@@ -259,6 +259,11 @@
   overscroll-behavior: contain;
   scrollbar-gutter: stable both-edges;
   -webkit-overflow-scrolling: touch;
+
+  &:focus-visible {
+    outline: 0.18rem solid var(--mat-sys-primary);
+    outline-offset: -0.18rem;
+  }
 }
 
 .word-cloud__summary-hero {

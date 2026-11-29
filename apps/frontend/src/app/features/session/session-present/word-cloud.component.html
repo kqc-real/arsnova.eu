@@ -105,12 +105,17 @@
         Das Wort konnte nicht ausgeblendet werden.
       </p>
     }
+    @let focusableStage =
+      presentationFrameScrollable() && words().length > 0 && !stagePlaceholder();
     <div
       #exportSurface
       #visualFrame
       class="word-cloud__visual-frame"
       data-word-cloud-backdrop
       [class.word-cloud__visual-frame--scrollable]="presentationFrameScrollable()"
+      [attr.tabindex]="focusableStage ? 0 : null"
+      [attr.role]="focusableStage ? 'region' : null"
+      [attr.aria-label]="focusableStage ? title() : null"
     >
       @if (stagePlaceholder(); as placeholder) {
         <ng-container *ngTemplateOutlet="placeholder" />

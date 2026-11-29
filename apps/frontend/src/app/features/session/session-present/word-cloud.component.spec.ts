@@ -2143,6 +2143,9 @@ describe('WordCloudComponent', () => {
     ) as HTMLElement;
 
     expect(visualFrame.classList.contains('word-cloud__visual-frame--scrollable')).toBe(true);
+    expect(visualFrame.getAttribute('tabindex')).toBe('0');
+    expect(visualFrame.getAttribute('role')).toBe('region');
+    expect(visualFrame.getAttribute('aria-label')).toBe(fixture.componentInstance.title());
     expect(component.cloudStageHeightPx()).toBe(180);
   });
 
@@ -2172,6 +2175,7 @@ describe('WordCloudComponent', () => {
     ) as HTMLElement;
 
     expect(visualFrame.classList.contains('word-cloud__visual-frame--scrollable')).toBe(false);
+    expect(visualFrame.hasAttribute('tabindex')).toBe(false);
     expect(component.cloudStageHeightPx()).toBe(220);
   });
 
