@@ -67,7 +67,7 @@ describe('ServerStatusHelpDialogComponent', () => {
     const help = fixture.nativeElement.querySelector(
       'button[aria-haspopup="dialog"]',
     ) as HTMLButtonElement;
-    expect(help.textContent).toContain('So wertet arsnova deine Beiträge aus');
+    expect(help.textContent).toContain('Was kann die lokale KI?');
     openWeightLlmProbeQuery.mockClear();
     help.click();
     fixture.detectChanges();
@@ -84,7 +84,17 @@ describe('ServerStatusHelpDialogComponent', () => {
       copy.statusUnknown,
       copy.statusUsed,
     ]);
-    expect(dialog.textContent).toContain(copy.neighborsInfo);
+    const capabilities = dialog.querySelector('mat-dialog-content > dl')!;
+    expect(capabilities.textContent).toContain(copy.neighborsInfo);
+    expect(capabilities.textContent).toContain(
+      'Fasst »Ergebnis«, »Ergebnisse« und »Ergebnissen« unter »Ergebnis« zusammen.',
+    );
+    expect(capabilities.textContent).not.toMatch(/Naive Bayes|k-NN|spaCy|Qwen|E5/);
+    const methods = dialog.querySelector('mat-dialog-content > details')!;
+    expect(methods.hasAttribute('open')).toBe(false);
+    expect(methods.textContent).toContain(
+      'Erkennt die gemeinsame Grundform unterschiedlich gebeugter Nomen. Grundformerkennung: spaCy.',
+    );
     expect(dialog.textContent).toContain(copy.statusEnabledInfo);
     expect(dialog.textContent).toContain(copy.statusUsedInfo);
     TestBed.inject(MatDialog).closeAll();
@@ -901,6 +911,16 @@ describe('ServerStatusHelpDialogComponent', () => {
     await fixture.whenStable();
     fixture.detectChanges();
     expect(openWeightLlmProbeQuery).toHaveBeenCalledWith({ refresh: true });
+    const methods = fixture.nativeElement.querySelector(
+      '.status-help-dialog__ai-method',
+    ) as HTMLDetailsElement;
+    expect(methods.open).toBe(false);
+    expect(live?.textContent).not.toContain('qwen3-4b-instruct-2507-q4_k_m');
+    const model = methods.querySelector(
+      'app-text-analysis-model-details details',
+    ) as HTMLDetailsElement;
+    expect(model.open).toBe(false);
+    expect(model.textContent).toContain('Konfigurierter Modellname: qwen3-4b-instruct-2507-q4_k_m');
     expect(live?.textContent).toContain('Verfügbarkeit');
     expect(live?.textContent).toContain('Themennamen');
     expect(live?.querySelectorAll('strong.status-help-dialog__metric-value--prose')).toHaveLength(

@@ -1087,21 +1087,27 @@
   font-weight: 700;
 }
 
-.word-cloud__analysis-context,
-.word-cloud__analysis-scope {
+.word-cloud__analysis-context {
   color: var(--mat-sys-on-surface-variant);
 }
 
-.word-cloud__analysis-scope {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.125rem 1rem;
+.word-cloud__coverage h4,
+.word-cloud__coverage p {
   margin: 0;
-  padding: 0;
-  list-style: none;
+}
 
-  &:not(:first-child) {
-    padding-block-start: 0.5rem;
-    border-block-start: 1px solid var(--mat-sys-outline-variant);
-  }
+.word-cloud__coverage h4 {
+  font: var(--mat-sys-title-small);
+  margin-block-end: 0.3rem;
+}
+
+.word-cloud__coverage {
+  display: grid;
+  gap: 0.2rem;
+  padding-block-start: 0.6rem;
+  border-block-start: 1px solid var(--mat-sys-outline-variant);
+}
+
+.word-cloud__coverage:empty {
+  display: none;
 }

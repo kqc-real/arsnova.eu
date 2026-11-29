@@ -1,4 +1,4 @@
-import { computed, Component, inject, signal, ViewChild } from '@angular/core';
+import { computed, Component, ElementRef, inject, signal, ViewChild } from '@angular/core';
 import { MatButton, MatIconButton } from '@angular/material/button';
 import { MatButtonToggle, MatButtonToggleGroup } from '@angular/material/button-toggle';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
@@ -6,7 +6,12 @@ import { MatFormField, MatLabel } from '@angular/material/form-field';
 import { MatIcon } from '@angular/material/icon';
 import { MatProgressBar } from '@angular/material/progress-bar';
 import { MatOption, MatSelect } from '@angular/material/select';
-import type { QaQuestionSortMode, WordCloudAnalysisVariant } from '@arsnova/shared-types';
+import {
+  QA_LIST_PAGE_SIZE_OPTIONS,
+  type QaListPageSize,
+  type QaQuestionSortMode,
+  type WordCloudAnalysisVariant,
+} from '@arsnova/shared-types';
 import type { WordCloudAnalysisInfo } from '../session-present/word-cloud-analysis-info';
 import { WordCloudComponent } from '../session-present/word-cloud.component';
 import type { WordCloudTerm } from '../session-present/word-cloud-term.service';
@@ -44,6 +49,9 @@ export type QaWordCloudDialogData = {
   wordLabelPlural: () => string;
   weightingHint: () => string | null;
   tooltipMetricLabel: () => string | null;
+  analysisSizeLabel?: () => string;
+  analysisLimit?: () => QaListPageSize;
+  setAnalysisLimit?: (limit: QaListPageSize) => void;
   analyzedQuestionCount: () => number;
   eligibleQuestionCount: () => number;
   analysisModelVersion?: () => string | null;
@@ -111,6 +119,8 @@ export class QaWordCloudDialogComponent {
   readonly projectionError = signal('');
   @ViewChild(WordCloudComponent) private wordCloud?: WordCloudComponent;
   @ViewChild(MatSelect) private sizeSelect?: MatSelect;
+  @ViewChild('freezeButton', { read: ElementRef })
+  private freezeButton?: ElementRef<HTMLButtonElement>;
 
   readonly responses = computed(() => this.data.responses());
   readonly responseTextsBySourceId = computed(() => this.data.responseTextsBySourceId());
@@ -178,6 +188,7 @@ export class QaWordCloudDialogComponent {
   readonly showThemeRefresh = computed(
     () =>
       this.analysisVariant() === 'SEMANTIC' &&
+      !this.themesPending() &&
       (this.smoothingBusy() ||
         (this.data.showThemeRefresh?.() ?? this.smoothingStatus() === 'stale')),
   );
@@ -199,6 +210,11 @@ export class QaWordCloudDialogComponent {
   readonly exportViewLabel = computed(() =>
     wordCloudExportViewLabel(this.analysisVariant(), this.displayMode()),
   );
+  protected readonly analysisLimits = QA_LIST_PAGE_SIZE_OPTIONS;
+  protected changeAnalysisLimit(value: string): void {
+    const limit = this.analysisLimits.find((option) => String(option) === value);
+    if (limit !== undefined) this.data.setAnalysisLimit?.(limit);
+  }
   readonly themeRefreshLabel = $localize`:@@sessionQa.wordCloudRefreshThemes:Themen aktualisieren`;
 
   async toggleProjection(): Promise<void> {
@@ -275,6 +291,19 @@ export class QaWordCloudDialogComponent {
   toggleFreeze(): void {
     if (this.projectionPending()) return;
     void this.data.toggleFreeze();
+  }
+
+  preserveFocusBeforeThemeProgress(): void {
+    const freeze = this.freezeButton?.nativeElement;
+    const active = freeze?.ownerDocument.activeElement;
+    if (
+      freeze &&
+      active?.classList.contains('qa-word-cloud-dialog__refresh') &&
+      active.parentElement === freeze.parentElement &&
+      !this.hasPreparedThemes()
+    ) {
+      freeze.focus();
+    }
   }
 
   toggleSmoothing(): void {

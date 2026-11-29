@@ -14,6 +14,8 @@ Optionale, **on-demand** Moderationszusammenfassung über dem deterministischen 
 
 Sie ist **kein** spaCy-Pfad, **keine** Q&A-Klassifikation und **kein** Wortwolken-Themenmodus. `NLP_ENABLED` bleibt 1.14b, `QA_NLP_ENABLED` bleibt 8.9b, `WORD_CLOUD_SEMANTIC_ENABLED` bleibt 1.14c. 8.9c nutzt `QA_SUMMARY_ENABLED`; der generative V2-Modus benötigt zusätzlich die bewusst konfigurierte private Runtime hinter `OPEN_WEIGHT_LLM_ENABLED`. Stufe-1-Encoder und Summary besitzen getrennte Verträge, Queues und Fallbacks.
 
+Der Moderationskompass zeigt die Herkunft der Kurzfassung neben dem Ergebnis. **Wie funktioniert das?** erklärt das tatsächlich verwendete Verfahren. **Technische Modelldaten** enthalten vorhandene Versionsdaten und Prüfsummen. Die Kontextvorschau beschreibt die Auswahl, die für eine Auswertung zur Verfügung steht.
+
 ## Betriebsgrenzen
 
 | Env                          | Default   | Wirkung                                                                                                                                                                                                               |

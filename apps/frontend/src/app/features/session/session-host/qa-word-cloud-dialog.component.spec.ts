@@ -218,7 +218,7 @@ describe('QaWordCloudDialogComponent', () => {
 
     expect(
       fixture.nativeElement.querySelector('.qa-word-cloud-dialog__view-hint')?.textContent,
-    ).toContain('»lernen« und »gelernt« zählen gemeinsam als »lernen«');
+    ).toContain('Fasst »Ergebnis«, »Ergebnisse« und »Ergebnissen« unter »Ergebnis« zusammen.');
   });
 
   it('projiziert erst auf ausdruecklichen Wunsch und behaelt Fokus und Sperre bis zur Bestaetigung', async () => {
@@ -352,22 +352,22 @@ describe('QaWordCloudDialogComponent', () => {
   it('kennzeichnet aktive Grundformbündelung mit einem Häkchen und dem gedrückten Zustand', () => {
     const { fixture } = setup('THEME', {
       smoothingStatus: () => 'active',
-      smoothingLabel: () => 'Nach Grundform gebündelt',
+      smoothingLabel: () => 'Wortformen zusammengefasst',
     });
     const button = (fixture.nativeElement as HTMLElement).querySelector(
       '.qa-word-cloud-dialog__smooth',
     );
     expect(button?.getAttribute('aria-pressed')).toBe('true');
     expect(button?.querySelector('mat-icon')?.textContent).toBe('check');
-    expect(button?.textContent).toContain('Nach Grundform gebündelt');
+    expect(button?.textContent).toContain('Wortformen zusammengefasst');
   });
 
-  it('kennzeichnet die Analysesprache mit einem Doppelpunkt', () => {
+  it('benennt die Analysesprache', () => {
     const { fixture } = setup('THEME', {
       analysisLanguage: () => 'de',
     });
 
-    expect(fixture.nativeElement.textContent).toContain('Sprache der Beiträge:');
+    expect(fixture.nativeElement.textContent).toContain('Analysesprache');
   });
 
   it('zeigt bei Haeufigkeit die Groessenoption ohne Coverage-Zeile', async () => {
@@ -477,7 +477,7 @@ describe('QaWordCloudDialogComponent', () => {
     expect(root.querySelector('.word-cloud__word')?.closest('details')).toBeNull();
     expect(root.querySelector('.word-cloud__visual--wrapped-presentation')).not.toBeNull();
     expect(root.querySelector('.word-cloud__responses-summary')?.textContent).toContain(
-      'Zugehörige Fragen',
+      'Originalfragen zu diesem Thema (1)',
     );
     expect(root.querySelector('.qa-word-cloud-dialog__freeze')?.closest('details')).toBeNull();
     const info = root.querySelector('.word-cloud__analysis-info');
@@ -487,9 +487,8 @@ describe('QaWordCloudDialogComponent', () => {
     for (const selector of [
       '.word-cloud__analysis-focus-heading',
       '.word-cloud__analysis-weight',
-      '.word-cloud__analysis-scope',
+      '.word-cloud__coverage',
       '.word-cloud__grouping-details',
-      '.word-cloud__summary-hero',
       '.word-cloud__responses-panel',
       '.word-cloud__actions',
       '.qa-word-cloud-dialog__language',
@@ -505,11 +504,14 @@ describe('QaWordCloudDialogComponent', () => {
     const focus = body.firstElementChild!;
     expect(focus.firstElementChild?.tagName).toBe('H3');
     expect(focus.firstElementChild?.textContent?.trim()).toBe(
-      'Fokus: Stichprobengrößen und p-Werte',
+      'Größtes Thema: Stichprobengrößen und p-Werte',
     );
-    expect(focus.lastElementChild?.textContent).toContain('In 1 von 12 analysierten Fragen');
-    expect(focus.nextElementSibling?.textContent).toContain('Gewichtung: Stimmensaldo');
-    expect(body.querySelector('.word-cloud__analysis-scope')?.textContent).toContain(
+    expect(focus.textContent).toContain('In 1 von 12 analysierten Fragen');
+    expect(focus.nextElementSibling?.textContent).toContain('Originalfragen zu diesem Thema (1)');
+    expect(body.querySelector('.word-cloud__analysis-weight')?.textContent).toContain(
+      'Gewichtung: Stimmensaldo',
+    );
+    expect(body.querySelector('.word-cloud__coverage')?.textContent).toContain(
       '12 von 18 Fragen analysiert',
     );
     expect(body.querySelector('.word-cloud__meta-pill--focus')).toBeNull();
@@ -536,7 +538,7 @@ describe('QaWordCloudDialogComponent', () => {
     next.click();
     fixture.detectChanges();
     expect(focus.firstElementChild?.textContent?.trim()).toBe(
-      'Fokus: Stichprobengrößen und p-Werte',
+      'Größtes Thema: Stichprobengrößen und p-Werte',
     );
 
     const largest = [...root.querySelectorAll<HTMLButtonElement>('.word-cloud__word')].find(
@@ -560,7 +562,7 @@ describe('QaWordCloudDialogComponent', () => {
     fixture.detectChanges();
     expect(disclosure.open).toBe(true);
     expect(focus.firstElementChild?.textContent?.trim()).toBe(
-      'Fokus: Stichprobengrößen und p-Werte',
+      'Größtes Thema: Stichprobengrößen und p-Werte',
     );
   });
 
@@ -669,11 +671,12 @@ describe('QaWordCloudDialogComponent', () => {
     const root = fixture.nativeElement as HTMLElement;
     const analysis = root.querySelector<HTMLDetailsElement>('.word-cloud__analysis-disclosure')!;
     const heading = () => analysis.querySelector('h3')?.textContent?.trim();
-    const scope = () => analysis.querySelector('.word-cloud__analysis-scope')?.textContent;
+    const scope = () =>
+      analysis.querySelector('.word-cloud__coverage h4 + p')?.parentElement?.textContent;
     analysis.querySelector('summary')!.click();
     fixture.detectChanges();
-    expect(heading()).toBe('Fokus: Klausur');
-    expect(scope()).toContain('1 Wort sichtbar');
+    expect(heading()).toBe('Größter Begriff: Klausur');
+    expect(scope()).toContain('in 1 Wort');
 
     variant.set('SEMANTIC');
     pending.set(true);
@@ -689,14 +692,14 @@ describe('QaWordCloudDialogComponent', () => {
     pending.set(false);
     fixture.detectChanges();
     expect(analysis.open).toBe(true);
-    expect(heading()).toBe('Fokus: Klausurvorbereitung');
-    expect(scope()).toContain('1 Thema sichtbar');
+    expect(heading()).toBe('Größtes Thema: Klausurvorbereitung');
+    expect(scope()).toContain('in 1 Thema');
 
     pending.set(true);
     fixture.detectChanges();
     expect(root.querySelector('.word-cloud__visual-frame mat-progress-bar')).toBeNull();
-    expect(heading()).toBe('Fokus: Klausurvorbereitung');
-    expect(scope()).toContain('1 Thema sichtbar');
+    expect(heading()).toBe('Größtes Thema: Klausurvorbereitung');
+    expect(scope()).toContain('in 1 Thema');
   });
 
   it('behält die bisherige Wolke beim Refresh und kündigt den Stand außerhalb der Analyse an', () => {
@@ -761,12 +764,49 @@ describe('QaWordCloudDialogComponent', () => {
     expect(toggleSmoothing).toHaveBeenCalledTimes(1);
   });
 
-  it('lässt einen ausgelösten Refresh fokussierbar und sperrt weitere Aktivierungen', () => {
+  it('blendet den Refresh beim Fortschrittsbalken aus und hält den Tastaturfokus im Dialog', () => {
+    const pending = signal(false);
+    const toggleSmoothing = vi.fn();
+    const { fixture } = setup('SEMANTIC', {
+      showThemeRefresh: () => true,
+      hasPreparedThemes: () => false,
+      smoothingStatus: () => (pending() ? 'pending' : 'idle'),
+      smoothingDisabled: pending,
+      toggleSmoothing,
+    });
+    toggleSmoothing.mockImplementation(() => {
+      fixture.componentInstance.preserveFocusBeforeThemeProgress();
+      pending.set(true);
+    });
+    const root = fixture.nativeElement as HTMLElement;
+    const refresh = () => root.querySelector<HTMLButtonElement>('.qa-word-cloud-dialog__refresh');
+    const freeze = root.querySelector<HTMLButtonElement>('.qa-word-cloud-dialog__freeze');
+    const progress = () => root.querySelector('.qa-word-cloud-dialog__progress mat-progress-bar');
+
+    refresh()!.focus();
+    refresh()!.click();
+    fixture.detectChanges();
+    expect(toggleSmoothing).toHaveBeenCalledTimes(1);
+    expect(progress()).not.toBeNull();
+    expect(refresh()).toBeNull();
+    expect(document.activeElement).toBe(freeze);
+
+    pending.set(false);
+    fixture.detectChanges();
+    expect(progress()).toBeNull();
+    expect(refresh()?.getAttribute('aria-disabled')).toBeNull();
+    expect(document.activeElement).toBe(freeze);
+    refresh()!.click();
+    expect(toggleSmoothing).toHaveBeenCalledTimes(2);
+  });
+
+  it('lässt den Refresh bei weiterhin sichtbaren Themen fokussierbar und sperrt weitere Aktivierungen', () => {
     const pending = signal(false);
     const available = signal(true);
     const toggleSmoothing = vi.fn(() => pending.set(true));
     const { fixture } = setup('SEMANTIC', {
       showThemeRefresh: available,
+      hasPreparedThemes: () => true,
       smoothingStatus: () => (pending() ? 'pending' : 'idle'),
       smoothingDisabled: pending,
       toggleSmoothing,

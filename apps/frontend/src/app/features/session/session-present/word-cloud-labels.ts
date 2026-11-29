@@ -4,12 +4,25 @@ import type { WordCloudWeightMetric } from '@arsnova/shared-types';
 export function qaWordCloudReadingHint(metric: WordCloudWeightMetric): string {
   switch (metric) {
     case 'BEST':
-      return $localize`:@@sessionQa.wordCloudHintBest:Ein höherer Dafür-Anteil und mehr Stimmen können das Gewicht erhöhen.`;
+      return $localize`:@@sessionQa.wordCloudHintBest:Fragen mit hoher Zustimmung und vielen Stimmen können ein Wort oder Thema größer erscheinen lassen.`;
     case 'CONTROVERSIAL':
-      return $localize`:@@sessionQa.wordCloudHintControversial:Eine ausgewogenere Stimmverteilung und mehr Stimmen können das Gewicht erhöhen.`;
+      return $localize`:@@sessionQa.wordCloudHintControversial:Fragen mit ähnlich vielen Dafür- und Dagegen-Stimmen können ein Wort oder Thema größer erscheinen lassen. Auch die Zahl der Stimmen spielt eine Rolle.`;
     case 'TIME':
       return $localize`:@@sessionQa.wordCloudHintTime:Je mehr Fragen einen Begriff enthalten, desto größer erscheint er.`;
     default:
-      return $localize`:@@sessionQa.wordCloudHintTop:Fragen mit größerem Vorsprung der Dafür-Stimmen zählen stärker.`;
+      return $localize`:@@sessionQa.wordCloudHintTop:Je größer der Vorsprung der Dafür-Stimmen, desto größer kann ein Wort oder Thema erscheinen.`;
+  }
+}
+
+export function qaWordCloudDisplaySizeLabel(metric: WordCloudWeightMetric): string {
+  switch (metric) {
+    case 'BEST':
+      return $localize`:@@wordCloud.sizeAgreement:Größe nach Zustimmung`;
+    case 'CONTROVERSIAL':
+      return $localize`:@@wordCloud.sizeSplitVotes:Größe nach geteilten Stimmen`;
+    case 'TIME':
+      return $localize`:@@wordCloud.sizeFrequency:Größe nach Häufigkeit`;
+    default:
+      return $localize`:@@wordCloud.sizeVoteBalance:Größe nach Stimmensaldo`;
   }
 }

@@ -38,36 +38,47 @@
         </summary>
         <div class="word-cloud__analysis-disclosure-body">
           <ng-container *ngTemplateOutlet="analysisFocus" />
-          @if (showCompleteEvidence()) {
+          @if (showCompleteEvidence() && hasFocusedOriginals()) {
             <ng-container *ngTemplateOutlet="responsePanel" />
           }
-          @if (!stagePlaceholder()) {
-            <ng-container *ngTemplateOutlet="disclosureMetadata" />
-          }
-          <ng-content select="[wordCloudAnalysisOptions]" />
-          <ng-container *ngTemplateOutlet="groupingDetails" />
-          <ng-container *ngTemplateOutlet="summaryContent" />
-          <ng-container *ngTemplateOutlet="supportingContent" />
-          @if (!outputOnly() && words().length > 0) {
-            <details #technicalDisclosure class="word-cloud__technical-details">
-              <summary (click)="closeTopicDiagnostics()" i18n="@@wordCloud.technicalDetails">
-                Technische Details
+          <ng-container *ngTemplateOutlet="disclosureMetadata" />
+          @if (showCompleteEvidence() && representedCount()) {
+            <details
+              class="word-cloud__responses-panel"
+              [attr.open]="evidenceScope() === 'stage' && showResponses() ? true : null"
+            >
+              <summary
+                #stageResponsesSummary
+                class="word-cloud__responses-summary"
+                (click)="$event.preventDefault(); toggleResponses('stage')"
+              >
+                <span>{{ evidenceListLabel('stage') }}</span>
+                <mat-icon aria-hidden="true">{{
+                  evidenceScope() === 'stage' && showResponses() ? 'expand_less' : 'expand_more'
+                }}</mat-icon>
               </summary>
-              <ng-container *ngTemplateOutlet="topicProvenance" />
-              <ng-container *ngTemplateOutlet="analysisDetails" />
-              @let diagnostics = selectedTopicDiagnostics();
-              @if (diagnostics.length > 0) {
-                <details #topicDiagnosticsDisclosure class="word-cloud__topic-diagnostics">
-                  <summary i18n="@@wordCloud.topicDiagnostics">Modell- und Versionsdaten</summary>
-                  <ul class="word-cloud__topic-provenance">
-                    @for (line of diagnostics; track $index) {
-                      <li>{{ line }}</li>
-                    }
-                  </ul>
-                </details>
+              @if (evidenceScope() === 'stage' && showResponses()) {
+                <ng-container *ngTemplateOutlet="evidenceContent" />
               }
             </details>
           }
+          <ng-container *ngTemplateOutlet="groupingDetails" />
+          <ng-template #analysisOptions
+            ><ng-content select="[wordCloudAnalysisOptions]"
+          /></ng-template>
+          @if (outputOnly()) {
+            <ng-container *ngTemplateOutlet="analysisOptions" />
+          } @else if (hasAnalysisOptions()) {
+            <details class="word-cloud__grouping-details">
+              <summary i18n="@@wordCloud.analysisOptions">Analyseoptionen</summary>
+              <ng-container *ngTemplateOutlet="analysisOptions" />
+            </details>
+          }
+          <ng-container *ngTemplateOutlet="summaryContent" />
+          @if (hasTechnicalDetails()) {
+            <ng-container *ngTemplateOutlet="methodDetails" />
+          }
+          <ng-container *ngTemplateOutlet="supportingContent" />
         </div>
       </details>
     } @else {
@@ -210,6 +221,9 @@
     </span>
     @if (!analysisDisclosureLabel()) {
       <ng-container *ngTemplateOutlet="summaryContent" />
+      @if (processDescriptions().length || selectedTopicDiagnostics().length) {
+        <ng-container *ngTemplateOutlet="methodDetails" />
+      }
     }
     @if (words().length > 0) {
       <ol class="sr-only" [attr.aria-label]="title()">
@@ -248,28 +262,46 @@
       @if (analysisFocusDescription(); as source) {
         <p class="word-cloud__analysis-context">{{ source }}</p>
       }
+      @if (focusProvenance(); as provenance) {
+        <p class="word-cloud__analysis-context">{{ provenance }}</p>
+      }
     </div>
   }
 </ng-template>
 
 <ng-template #disclosureMetadata>
-  @if (words().length > 0 && weightingHint(); as hint) {
+  @let metric = displaySizeLabel();
+  @let hint = weightingHint();
+  <section class="word-cloud__coverage">
+    @if (visibleWordCount() > 0 && analysisCoverageLabel(); as extent) {
+      <h4 i18n="@@wordCloud.analysisExtent">Analyseumfang</h4>
+      <p>{{ extent }}</p>
+      @if (representedCoverage(); as coverage) {
+        <p>{{ coverage }}</p>
+      }
+      @if (semanticTopics()) {
+        <p class="word-cloud__analysis-context" i18n="@@wordCloud.topicDisplayCap">
+          Die Wortwolke zeigt bis zu {{ topicCap }} Themen mit der höchsten Gewichtung.
+        </p>
+      }
+      @for (pill of contextPills(); track pill) {
+        <p>{{ pill }}</p>
+      }
+    }
+    <ng-content select="[wordCloudAnalysisExtent]" />
+  </section>
+  @if (visibleWordCount() > 0 && (metric || hint)) {
     <div class="word-cloud__analysis-weight">
-      @if (analysisMetricLine(); as metric) {
+      @if (metric) {
         <p>
           <strong>{{ metric }}</strong>
         </p>
       }
-      <p class="word-cloud__analysis-context">{{ hint }}</p>
+      @if (hint) {
+        <p class="word-cloud__analysis-context">{{ hint }}</p>
+      }
     </div>
   }
-  <ul class="word-cloud__analysis-scope" role="list">
-    <li>{{ analysisCoverageLabel() }}</li>
-    <li>{{ visibleTermsLabel() }}</li>
-    @for (pill of contextPills(); track pill) {
-      <li>{{ pill }}</li>
-    }
-  </ul>
 </ng-template>
 
 <ng-template #analysisMetadata>
@@ -320,16 +352,16 @@
 <ng-template #groupingDetails>
   @if (showConfidenceFilterToggle()) {
     <details class="word-cloud__grouping-details">
-      <summary i18n="@@wordCloud.groupingDetails">Gruppierung prüfen</summary>
-      <p i18n="@@wordCloud.groupingExplanation">
-        Die Einschätzung betrifft nur die automatische Gruppierung, nicht die fachliche Richtigkeit
-        oder das Verständnis der Teilnehmenden.
-      </p>
+      <summary i18n="@@wordCloud.groupingDetails">Wie gut passen die Beiträge zusammen?</summary>
       @if (groupingConfidence(); as confidence) {
-        <p>{{ confidence }}</p>
+        <p>
+          <strong>{{ confidence }}</strong>
+        </p>
       }
+      <p i18n="@@wordCloud.groupingExplanation">
+        Prüfe anhand der Originalbeiträge, ob sie auch fachlich zusammenpassen.
+      </p>
       <div class="word-cloud__analysis-toolbar">
-        <span class="word-cloud__analysis-toolbar-label">{{ confidenceFilterGroupLabel }}</span>
         <mat-button-toggle-group
           class="word-cloud__analysis-toggle"
           [value]="confidenceFilter()"
@@ -339,11 +371,16 @@
         >
           @for (option of confidenceFilterOptions(); track option.value) {
             <mat-button-toggle [value]="option.value" [disabled]="option.count === 0">
-              {{ option.label }} {{ option.count }}
+              {{ option.label }}
             </mat-button-toggle>
           }
         </mat-button-toggle-group>
       </div>
+      @if (confidenceFilter() !== 'all') {
+        <p role="status" i18n="@@wordCloud.topicsHidden">
+          Ausgeblendete Themen: {{ filteredTopicCount() }}
+        </p>
+      }
     </details>
   }
 </ng-template>
@@ -352,7 +389,7 @@
   @if (!showCompleteEvidence() && analysisSummaryHero(); as summary) {
     <section class="word-cloud__summary-hero">
       <h3 class="word-cloud__summary-hero-heading" i18n="@@wordCloud.summaryHeroHeading">
-        Beispiel aus den Originalbeiträgen
+        Beispiel aus diesem Thema
       </h3>
       <blockquote class="word-cloud__summary-hero-text">
         <p>{{ summary }}</p>
@@ -416,7 +453,7 @@
   <details
     #evidencePanel
     class="word-cloud__responses-panel"
-    [attr.open]="showResponses() ? true : null"
+    [attr.open]="showResponses() && evidenceScope() === 'term' ? true : null"
   >
     <summary
       #responsesSummary
@@ -424,14 +461,17 @@
       (click)="$event.preventDefault(); toggleResponses()"
     >
       <span>
-        {{
-          showCompleteEvidence()
-            ? itemLabel(responseSummary().visible)
-            : showResponsesLabel(responseSummary().visible)
-        }}
-        ({{ formatCount(responseSummary().visible) }})
+        @if (showCompleteEvidence()) {
+          {{ evidenceListLabel('term') }}
+        } @else {
+          {{ showResponsesLabel(responseSummary().visible) }} ({{
+            formatCount(responseSummary().visible)
+          }})
+        }
       </span>
-      <mat-icon aria-hidden="true">{{ showResponses() ? 'expand_less' : 'expand_more' }}</mat-icon>
+      <mat-icon aria-hidden="true">{{
+        showResponses() && evidenceScope() === 'term' ? 'expand_less' : 'expand_more'
+      }}</mat-icon>
     </summary>
     @if (hideEntry() && selectedWordLabel()) {
       <button
@@ -450,40 +490,46 @@
     @if (!outputOnly() && !analysisDisclosureLabel()) {
       <ng-container *ngTemplateOutlet="topicProvenance" />
     }
-    @if (selectedEvidenceCoverage(); as evidenceCoverage) {
-      <p>{{ evidenceCoverage }}</p>
-    }
-    @if (evidenceStatus(); as status) {
-      <p role="status" [class.sr-only]="status === 'ready'">{{ evidenceStatusLabel() }}</p>
-      @if (status === 'failed') {
-        <button mat-button type="button" (click)="retryEvidence()" i18n="@@wordCloud.evidenceRetry">
-          Belege erneut laden
-        </button>
-      }
-    }
-    <ul
-      class="word-cloud__responses"
-      [attr.tabindex]="visibleResponses().length ? 0 : -1"
-      [attr.aria-busy]="evidenceStatus() === 'pending' ? true : null"
-      [attr.aria-label]="
-        formatCount(responseSummary().visible) + ' ' + itemLabel(responseSummary().visible)
-      "
-    >
-      @for (response of visibleResponses(); track response + $index) {
-        <li>{{ response }}</li>
-      }
-    </ul>
-    @if (hasMoreResponses()) {
-      <button
-        mat-button
-        type="button"
-        class="word-cloud__responses-more"
-        (click)="showMoreResponses()"
-      >
-        {{ loadMoreResponsesLabel() }}
-      </button>
+    @if (!showCompleteEvidence() || (showResponses() && evidenceScope() === 'term')) {
+      <ng-container *ngTemplateOutlet="evidenceContent" />
     }
   </details>
+</ng-template>
+
+<ng-template #evidenceContent>
+  @if (selectedEvidenceCoverage(); as evidenceCoverage) {
+    <p>{{ evidenceCoverage }}</p>
+  }
+  @if (evidenceStatus(); as status) {
+    <p role="status" [class.sr-only]="status === 'ready'">{{ evidenceStatusLabel() }}</p>
+    @if (status === 'failed') {
+      <button mat-button type="button" (click)="retryEvidence()" i18n="@@wordCloud.evidenceRetry">
+        Belege erneut laden
+      </button>
+    }
+  }
+  <ul
+    class="word-cloud__responses"
+    [attr.tabindex]="visibleResponses().length ? 0 : -1"
+    [attr.aria-busy]="evidenceStatus() === 'pending' ? true : null"
+    [attr.aria-label]="
+      formatCount(responseSummary().visible) + ' ' + itemLabel(responseSummary().visible)
+    "
+  >
+    @for (response of visibleResponses(); track response + $index) {
+      <li>{{ response }}</li>
+    }
+  </ul>
+  @if (hasMoreResponses()) {
+    <button
+      mat-button
+      type="button"
+      class="word-cloud__responses-more"
+      (click)="showMoreResponses()"
+    >
+      {{ loadMoreResponsesLabel() }}
+    </button>
+  }
 </ng-template>
 
 <ng-template #topicProvenance>
@@ -512,4 +558,29 @@
       </p>
     </div>
   }
+</ng-template>
+
+<ng-template #methodDetails>
+  <details #technicalDisclosure class="word-cloud__technical-details">
+    <summary (click)="closeTopicDiagnostics()" i18n="@@wordCloud.technicalDetails">
+      So entsteht die Wortwolke
+    </summary>
+    @for (description of processDescriptions(); track description) {
+      <p>{{ description }}</p>
+    }
+    @if (analysisDisclosureLabel()) {
+      <ng-container *ngTemplateOutlet="analysisDetails" />
+    }
+    @let diagnostics = selectedTopicDiagnostics();
+    @if (diagnostics.length > 0) {
+      <details #topicDiagnosticsDisclosure class="word-cloud__topic-diagnostics">
+        <summary i18n="@@wordCloud.topicDiagnostics">Technische Modelldaten</summary>
+        <ul class="word-cloud__topic-provenance">
+          @for (line of diagnostics; track $index) {
+            <li>{{ line }}</li>
+          }
+        </ul>
+      </details>
+    }
+  </details>
 </ng-template>

@@ -580,12 +580,17 @@ export const wordCloudRouter = router({
       }
       const disconnect = createRequestDisconnectSignal(ctx.req);
       try {
-        return await analyzeWordCloudSnapshot(input, {
+        let analyzedItemCount = 0;
+        const analysis = await analyzeWordCloudSnapshot(input, {
+          onResolvedInput: ({ items }) => {
+            analyzedItemCount = items.length;
+          },
           cacheScope: { sessionId: session.id },
           signal: disconnect.signal,
           isCurrent: async () =>
             !!ctx.hostToken && isHostSessionTokenValid(sessionCode, ctx.hostToken),
         });
+        return { ...analysis, analyzedItemCount };
       } finally {
         disconnect.cleanup();
       }

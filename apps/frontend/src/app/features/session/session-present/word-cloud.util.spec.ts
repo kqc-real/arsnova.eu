@@ -16,9 +16,8 @@ import {
 describe('wordCloudViewHint', () => {
   it('erklärt Wörter, Wortgruppen und Themen in Lehrkraftsprache', () => {
     expect(wordCloudViewHint('LEXICAL')).toBe('Einzelne Wörter in der eingegebenen Form.');
-    expect(wordCloudViewHint('LEXICAL', true)).toContain('Einzelne Wörter nach Grundform');
-    expect(wordCloudViewHint('LEXICAL', true)).toContain(
-      '»lernen« und »gelernt« zählen gemeinsam als »lernen«',
+    expect(wordCloudViewHint('LEXICAL', true)).toBe(
+      'Fasst »Ergebnis«, »Ergebnisse« und »Ergebnissen« unter »Ergebnis« zusammen.',
     );
     expect(wordCloudViewHint('THEME')).toContain('Wörter und kurze Wortgruppen');
     expect(wordCloudViewHint('SEMANTIC')).toContain('zusammengefasst als Themen');

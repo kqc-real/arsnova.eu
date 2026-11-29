@@ -112,6 +112,7 @@
     </mat-form-field>
 
     <button
+      #freezeButton
       mat-button
       type="button"
       class="qa-word-cloud-dialog__freeze"
@@ -166,11 +167,13 @@
       [loadEvidence]="data.loadEvidence ?? null"
       [evidenceRankingRevision]="data.evidenceRankingRevision?.() ?? null"
       [analysisMode]="'qa'"
+      [semanticTopics]="displayMode() === 'SEMANTIC'"
       [analysisInfo]="analysisInfo()"
       [emptyMessage]="emptyMessage()"
       [title]="title()"
       [exportViewLabel]="exportViewLabel()"
       [analysisDisclosureLabel]="data.analysisLabel"
+      [hasAnalysisOptions]="true"
       [stagePlaceholder]="themesPending() ? themeProgress : null"
       [itemLabelSingular]="data.itemLabelSingular"
       [itemLabelPlural]="data.itemLabelPlural"
@@ -189,6 +192,7 @@
       [showResponsesPanel]="true"
       [weightingHint]="data.weightingHint()"
       [tooltipMetricLabel]="tooltipMetricLabel()"
+      [analysisSizeLabel]="data.analysisSizeLabel?.() ?? null"
       [analysisModelVersion]="analysisModelVersion()"
       [labelModelId]="labelModelId()"
       [labelModelVersion]="labelModelVersion()"
@@ -201,6 +205,23 @@
       [focusedGroupKey]="focusedGroupKey()"
       [openAnalysisOnFocus]="openAnalysisOnFocus()"
     >
+      @if (data.analysisLimit; as limit) {
+        <label wordCloudAnalysisExtent class="qa-word-cloud-dialog__language">
+          <span class="qa-word-cloud-dialog__language-label" i18n="@@wordCloud.maxQuestions"
+            >Fragen für die Analyse</span
+          >
+          <select
+            class="qa-word-cloud-dialog__language-select"
+            [disabled]="frozen() || projectionPending()"
+            [value]="limit()"
+            (change)="changeAnalysisLimit($any($event.target).value)"
+          >
+            @for (option of analysisLimits; track option) {
+              <option [value]="option" i18n="@@wordCloud.upToQuestions">Bis zu {{ option }}</option>
+            }
+          </select>
+        </label>
+      }
       <div wordCloudAnalysisOptions class="qa-word-cloud-dialog__analysis-options">
         <p class="qa-word-cloud-dialog__mode-note qa-word-cloud-dialog__view-hint">
           {{ viewHint() }}
@@ -226,7 +247,7 @@
           @if (data.analysisLanguage; as analysisLanguage) {
             <label class="qa-word-cloud-dialog__language">
               <span class="qa-word-cloud-dialog__language-label" i18n="@@wordCloud.analysisLanguage"
-                >Sprache der Beiträge:</span
+                >Analysesprache</span
               >
               <select
                 class="qa-word-cloud-dialog__language-select"

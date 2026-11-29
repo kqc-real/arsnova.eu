@@ -1033,3 +1033,9 @@ mat-dialog-actions {
     font: var(--mat-sys-label-small);
   }
 }
+
+.status-help-dialog__ai-method > summary {
+  min-block-size: 2.75rem;
+  align-content: center;
+  cursor: pointer;
+}

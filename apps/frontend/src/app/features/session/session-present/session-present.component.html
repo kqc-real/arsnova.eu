@@ -1310,6 +1310,7 @@
               [wordLabelPlural]="qaWordCloudWordLabelPlural()"
               [weightingHint]="qaWordCloudReadingHint()"
               [tooltipMetricLabel]="qaWordCloudMetricLabel()"
+              [analysisSizeLabel]="qaWordCloudAnalysisSizeLabel()"
               [emptyMessage]="qaWordCloudEmptyMessage"
               [presentationMode]="true"
               [disableCloudLayout]="true"
@@ -1532,36 +1533,39 @@
           [disableCloudLayout]="true"
           [outputOnly]="true"
         >
-          <div wordCloudAnalysisOptions class="session-present__word-cloud-analysis-options">
-            <p class="session-present__word-cloud-view-hint">
-              {{ presenterFreetextWordCloudViewHint() }}
-            </p>
-            @if (presenterFreetextShowSmoothing()) {
-              <div class="session-present__word-cloud-options-body">
-                <button
-                  mat-button
-                  type="button"
-                  class="session-present__word-cloud-action session-present__word-cloud-action--smooth"
-                  data-testid="presenter-freetext-word-cloud-smooth"
-                  [disabled]="
-                    presenterFreetextSmoothingDisabled() && !presenterFreetextLemmaPending()
-                  "
-                  [attr.aria-disabled]="presenterFreetextSmoothingDisabled() ? true : null"
-                  [attr.aria-pressed]="presenterFreetextSmoothingPressed()"
-                  [attr.aria-busy]="presenterFreetextLemmaPending() ? true : null"
-                  (click)="togglePresenterFreetextWordCloudSmoothing()"
-                >
-                  <mat-icon aria-hidden="true">{{ presenterFreetextSmoothingIcon() }}</mat-icon>
-                  <span>{{ presenterFreetextSmoothingLabel() }}</span>
-                </button>
-                @if (presenterFreetextSmoothingOptionHint(); as hint) {
-                  <p class="session-present__word-cloud-toolbar-status" role="status">
-                    {{ hint }}
-                  </p>
-                }
-              </div>
-            }
-          </div>
+          @let viewHint = presenterFreetextWordCloudViewHint();
+          @if (viewHint || presenterFreetextShowSmoothing()) {
+            <div wordCloudAnalysisOptions class="session-present__word-cloud-analysis-options">
+              @if (viewHint) {
+                <p class="session-present__word-cloud-view-hint">{{ viewHint }}</p>
+              }
+              @if (presenterFreetextShowSmoothing()) {
+                <div class="session-present__word-cloud-options-body">
+                  <button
+                    mat-button
+                    type="button"
+                    class="session-present__word-cloud-action session-present__word-cloud-action--smooth"
+                    data-testid="presenter-freetext-word-cloud-smooth"
+                    [disabled]="
+                      presenterFreetextSmoothingDisabled() && !presenterFreetextLemmaPending()
+                    "
+                    [attr.aria-disabled]="presenterFreetextSmoothingDisabled() ? true : null"
+                    [attr.aria-pressed]="presenterFreetextSmoothingPressed()"
+                    [attr.aria-busy]="presenterFreetextLemmaPending() ? true : null"
+                    (click)="togglePresenterFreetextWordCloudSmoothing()"
+                  >
+                    <mat-icon aria-hidden="true">{{ presenterFreetextSmoothingIcon() }}</mat-icon>
+                    <span>{{ presenterFreetextSmoothingLabel() }}</span>
+                  </button>
+                  @if (presenterFreetextSmoothingOptionHint(); as hint) {
+                    <p class="session-present__word-cloud-toolbar-status" role="status">
+                      {{ hint }}
+                    </p>
+                  }
+                </div>
+              }
+            </div>
+          }
         </app-word-cloud>
       </div>
     } @else if (quizQuestionAwaitingSnapshot()) {

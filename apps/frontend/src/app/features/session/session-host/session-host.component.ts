@@ -1,3 +1,4 @@
+import { TextAnalysisModelDetailsComponent } from '../../../shared/text-analysis/text-analysis-model-details.component';
 import { textAnalysisCopy as analysisCopy } from '../../../shared/text-analysis/text-analysis-copy';
 import {
   displayedWordCloudResult,
@@ -63,6 +64,10 @@ import {
   MatCardTitle,
 } from '@angular/material/card';
 import { MatDialog, MatDialogRef } from '@angular/material/dialog';
+import type {
+  QaWordCloudDialogComponent,
+  QaWordCloudDialogResult,
+} from './qa-word-cloud-dialog.component';
 import { MatFormField, MatHint, MatLabel } from '@angular/material/form-field';
 import { MatIcon } from '@angular/material/icon';
 import { MatInput } from '@angular/material/input';
@@ -261,7 +266,10 @@ import {
 } from './word-cloud-semantic-pending';
 import { WordCloudComponent } from '../session-present/word-cloud.component';
 import { SessionProjectionQuizComponent } from '../session-present/session-projection-quiz.component';
-import { qaWordCloudReadingHint } from '../session-present/word-cloud-labels';
+import {
+  qaWordCloudDisplaySizeLabel,
+  qaWordCloudReadingHint,
+} from '../session-present/word-cloud-labels';
 import { getQaWordCloudQuestionWeight } from '../session-present/word-cloud-weight.util';
 import {
   WordCloudTermExtractorService,
@@ -460,6 +468,11 @@ function wordCloudAnalysisRequestKey(request: AnalyzeWordCloudInput): string {
   return JSON.stringify({ ...request, refresh: undefined });
 }
 
+function qaWordCloudRequestKey(request: QaWordCloudAnalysisRequest): string {
+  const { items: _forumPage, refresh: _refresh, ...analysisInput } = request;
+  return JSON.stringify(analysisInput);
+}
+
 function persistWordCloudLemmaLocaleOverride(sessionCode: string, locale: SupportedLocale): void {
   if (!sessionCode || typeof sessionStorage === 'undefined') {
     return;
@@ -635,6 +648,7 @@ function musicTracksForPhase(
   selector: 'app-session-host',
   standalone: true,
   imports: [
+    TextAnalysisModelDetailsComponent,
     DecimalPipe,
     NgTemplateOutlet,
     PercentPipe,
@@ -772,6 +786,12 @@ export class SessionHostComponent implements OnInit, OnDestroy {
   readonly qaListRankingRevision = signal<string | null>(null);
   readonly qaListPageIndex = signal(0);
   readonly qaListPageSize = signal<QaListPageSize>(QA_LIST_DEFAULT_PAGE_SIZE);
+  readonly qaWordCloudAnalysisLimit = signal<QaListPageSize>(QA_LIST_DEFAULT_PAGE_SIZE);
+  private readonly effectiveQaWordCloudAnalysisLimit = computed(() =>
+    this.qaCompassFocusQuestionIds().size > 0
+      ? QA_LIST_PAGE_SIZE_OPTIONS[QA_LIST_PAGE_SIZE_OPTIONS.length - 1]!
+      : this.qaWordCloudAnalysisLimit(),
+  );
   /**
    * Seitengrößen-Kontingente, die zum aktuellen Fragenkorpus passen:
    * 250 nur bei mehr als 100 Fragen, 500 nur bei mehr als 250.
@@ -829,7 +849,8 @@ export class SessionHostComponent implements OnInit, OnDestroy {
   private qaToolsToggleRef?: ElementRef<HTMLButtonElement>;
   @ViewChild('qaReviewPending', { read: ElementRef })
   private qaReviewPendingRef?: ElementRef<HTMLButtonElement>;
-  readonly qaToolsOpen = signal(false);
+  @ViewChild('qaWordCloudTrigger', { read: ElementRef })
+  private qaWordCloudTriggerRef?: ElementRef<HTMLButtonElement>;
   @ViewChild('qaPendingSummary') qaPendingSummaryRef?: ElementRef<HTMLButtonElement>;
   @ViewChild('moderationCompassButton') moderationCompassButtonRef?: ElementRef<HTMLButtonElement>;
   @ViewChild('exitAnchor') private exitAnchorRef?: ElementRef<HTMLElement>;
@@ -840,6 +861,8 @@ export class SessionHostComponent implements OnInit, OnDestroy {
   private freetextWordCloudMaximizeRef?: ElementRef<HTMLButtonElement>;
   @ViewChild('freetextWordCloudClose', { read: ElementRef })
   private freetextWordCloudCloseRef?: ElementRef<HTMLButtonElement>;
+  @ViewChild('freetextWordCloudFreeze', { read: ElementRef })
+  private freetextWordCloudFreezeRef?: ElementRef<HTMLButtonElement>;
   @ViewChildren('lobbyTeamCard') lobbyTeamCardRefs?: QueryList<ElementRef<HTMLElement>>;
   readonly qaHighlightedQuestionIds = signal<Set<string>>(new Set());
   readonly qaCompassFocusQuestionId = signal<string | null>(null);
@@ -936,6 +959,7 @@ export class SessionHostComponent implements OnInit, OnDestroy {
     this.presentationState.hasDismissedStartOffer(this.code),
   );
   private readonly lastHostView = this.presentationState.hostView(this.code);
+  readonly qaToolsOpen = signal(this.lastHostView?.qaToolsOpen ?? false);
   private readonly requestedInitialTab = this.route.snapshot?.queryParamMap?.get('tab') ?? null;
   private readonly requestedQaCreateSetup =
     this.route.snapshot?.queryParamMap?.get('qaSetup') === '1';
@@ -1116,7 +1140,11 @@ export class SessionHostComponent implements OnInit, OnDestroy {
   readonly qaWordCloudIsProjected = computed(
     () => this.session()?.presenterSurface === 'qaWordCloud',
   );
-  private qaWordCloudDialogRef: { close?: (result?: unknown) => void } | null = null;
+  private qaWordCloudOpenedFromTools = false;
+  private qaWordCloudDialogRef: MatDialogRef<
+    QaWordCloudDialogComponent,
+    QaWordCloudDialogResult
+  > | null = null;
   private quizPickerDialogRef: MatDialogRef<
     SessionQuizPickerDialogComponent,
     SessionQuizPickerResult | false
@@ -1180,6 +1208,7 @@ export class SessionHostComponent implements OnInit, OnDestroy {
   private lastQaWordCloudAnalysisRequestKey: string | null = null;
   private lastQaWordCloudSemanticAnalysis: {
     requestKey: string;
+    forumPageKey: string;
     corpusRevision: string;
     observedListRevision: string | null;
   } | null = null;
@@ -1627,6 +1656,13 @@ export class SessionHostComponent implements OnInit, OnDestroy {
         )
       : null,
   );
+  protected readonly freetextWordCloudAnalyzedCount = computed(() => {
+    const result = this.displayedFreetextWordCloudResult();
+    if (result) return result.analyzedItemCount ?? null;
+    return this.displayedFreetextResponses().filter(
+      (text) => prepareWordCloudAnalysisText(text).segments.length > 0,
+    ).length;
+  });
   readonly freetextWordCloudSemanticAnalysisRequest = computed<AnalyzeWordCloudInput | null>(() =>
     this.buildFreetextWordCloudSemanticAnalysisRequest(),
   );
@@ -1663,9 +1699,15 @@ export class SessionHostComponent implements OnInit, OnDestroy {
   readonly freetextWordCloudSemanticProgressLabel = computed(() =>
     wordCloudTopicProgressLabel(this.freetextWordCloudDisplayMode() === 'SEMANTIC', true),
   );
+  protected readonly freetextWordCloudShowsThemeProgress = computed(
+    () =>
+      this.freetextWordCloudSemanticAnalysisPending() &&
+      this.freetextWordCloudDisplayMode() !== 'SEMANTIC',
+  );
   readonly freetextWordCloudShowThemeRefresh = computed(
     () =>
       this.freetextWordCloudMode() === 'SEMANTIC' &&
+      !this.freetextWordCloudShowsThemeProgress() &&
       this.qaWordCloudAnalysisLocale() !== null &&
       this.displayedFreetextResponses().length > 0,
   );
@@ -1747,11 +1789,11 @@ export class SessionHostComponent implements OnInit, OnDestroy {
       case 'pending':
         return $localize`:@@sessionQa.wordCloudSmoothPending:Analyse läuft`;
       case 'active':
-        return $localize`:@@sessionQa.wordCloudSmoothActive:Nach Grundform gebündelt`;
+        return $localize`:@@sessionQa.wordCloudSmoothActive:Wortformen zusammengefasst`;
       case 'stale':
         return $localize`:@@sessionQa.wordCloudSmoothRetry:Bündelung aktualisieren`;
       default:
-        return $localize`:@@sessionQa.wordCloudSmooth:Sprachformen glätten`;
+        return $localize`:@@sessionQa.wordCloudSmooth:Wortformen zusammenfassen`;
     }
   });
   readonly freetextWordCloudSmoothingHint = computed(() => {
@@ -2690,11 +2732,11 @@ export class SessionHostComponent implements OnInit, OnDestroy {
       case 'pending':
         return $localize`:@@sessionQa.wordCloudSmoothPending:Analyse läuft`;
       case 'active':
-        return $localize`:@@sessionQa.wordCloudSmoothActive:Nach Grundform gebündelt`;
+        return $localize`:@@sessionQa.wordCloudSmoothActive:Wortformen zusammengefasst`;
       case 'stale':
         return $localize`:@@sessionQa.wordCloudSmoothRetry:Bündelung aktualisieren`;
       default:
-        return $localize`:@@sessionQa.wordCloudSmooth:Sprachformen glätten`;
+        return $localize`:@@sessionQa.wordCloudSmooth:Wortformen zusammenfassen`;
     }
   });
   readonly qaWordCloudSmoothingHint = computed(() => {
@@ -2926,7 +2968,11 @@ export class SessionHostComponent implements OnInit, OnDestroy {
     const age = this.relativeTime(createdAt);
     return $localize`:@@sessionQa.oldestPendingAge:Älteste ungeprüfte Frage: ${age}:age:`;
   }
-  readonly openQaWordCloudDialog = async (focusedTerm: string | null = null): Promise<void> => {
+  readonly openQaWordCloudDialog = async (
+    focusedTerm: string | null = null,
+    { fromTools = false }: { fromTools?: boolean } = {},
+  ): Promise<void> => {
+    this.qaWordCloudOpenedFromTools = fromTools;
     this.qaWordCloudDialogGeneration += 1;
     this.moderationCompassFocusedTerm.set(focusedTerm);
     this.qaWordCloudProjectsToPresenter.set(false);
@@ -2976,6 +3022,9 @@ export class SessionHostComponent implements OnInit, OnDestroy {
           wordLabelPlural: () => this.qaWordCloudWordLabelPlural(),
           weightingHint: () => this.qaWordCloudWeightingHint(),
           tooltipMetricLabel: () => this.qaWordCloudMetricLabel(),
+          analysisSizeLabel: () => qaWordCloudDisplaySizeLabel(this.qaWordCloudDisplayMetric()),
+          analysisLimit: () => this.effectiveQaWordCloudAnalysisLimit(),
+          setAnalysisLimit: (limit: QaListPageSize) => this.setQaWordCloudAnalysisLimit(limit),
           analyzedQuestionCount: () => this.qaWordCloudAnalyzedCount(),
           eligibleQuestionCount: () => this.qaWordCloudEligibleCount(),
           analysisModelVersion: () =>
@@ -3053,9 +3102,21 @@ export class SessionHostComponent implements OnInit, OnDestroy {
         if (!returnToCompass && this.activeChannel() === 'qa') {
           this.qaToolsOpen.set(true);
         }
-        this.restoreQaFocusAfterWordCloudClose(fromResult.length > 0 ? fromResult : selectedIds);
+        this.restoreQaFocusAfterWordCloudClose(
+          fromResult.length > 0 ? fromResult : selectedIds,
+          !fromTools,
+        );
         if (returnToCompass) {
           void this.returnToModerationCompass();
+        } else if (fromTools) {
+          afterNextRender(
+            () => {
+              if ((this.dialog.openDialogs?.length ?? 0) === 0) {
+                this.focusQaWordCloudTrigger();
+              }
+            },
+            { injector: this.injector },
+          );
         }
       });
     } catch (error) {
@@ -3776,7 +3837,10 @@ export class SessionHostComponent implements OnInit, OnDestroy {
     }
   }
 
-  private restoreQaFocusAfterWordCloudClose(cloudSourceIds: readonly string[]): void {
+  private restoreQaFocusAfterWordCloudClose(
+    cloudSourceIds: readonly string[],
+    scrollToQuestion: boolean,
+  ): void {
     if (this.activeChannel() !== 'qa') {
       return;
     }
@@ -3816,6 +3880,7 @@ export class SessionHostComponent implements OnInit, OnDestroy {
         ? this.moderationCompassFocusedTerm()
         : undefined,
     );
+    if (!scrollToQuestion) return;
     const topFocusedId =
       this.qaVisibleQuestions().find((question) => this.isQaCompassFocused(question.id))?.id ??
       merged[0]!;
@@ -4855,6 +4920,7 @@ export class SessionHostComponent implements OnInit, OnDestroy {
         }
         return;
       }
+      this.qaListRankingRevision();
       untracked(() => this.queueQaWordCloudThemeAnalysis(request));
     });
     effect(() => {
@@ -8629,8 +8695,16 @@ export class SessionHostComponent implements OnInit, OnDestroy {
       normalizeHostSessionCode(presenterCode) === normalizeHostSessionCode(this.code)
     ) {
       this.presenterNavigationId = this.router.currentNavigation()?.id;
+      const channel = this.activeChannel();
+      const qaToolsOpen = this.qaToolsOpen();
       this.presentationState.rememberHostView(this.code, {
-        channel: this.activeChannel(),
+        channel,
+        qaToolsOpen,
+        focusQaWordCloud:
+          channel === 'qa' &&
+          qaToolsOpen &&
+          this.qaWordCloudDialogOpen() &&
+          this.qaWordCloudOpenedFromTools,
       });
       return true;
     }
@@ -12109,6 +12183,34 @@ export class SessionHostComponent implements OnInit, OnDestroy {
     });
   }
 
+  setQaWordCloudAnalysisLimit(limit: QaListPageSize): void {
+    if (
+      !QA_LIST_PAGE_SIZE_OPTIONS.includes(limit) ||
+      this.qaWordCloudFrozen() ||
+      this.effectiveQaWordCloudAnalysisLimit() === limit
+    )
+      return;
+    this.qaCompassFocusQuestionIds.set(new Set());
+    this.moderationCompassFocusedTerm.set(null);
+    this.invalidateQaWordCloudRequests();
+    this.clearQaWordCloudLemmaSmoothing();
+    this.qaWordCloudThemeAnalysisResult.set(null);
+    this.qaWordCloudCoverage.set(null);
+    this.qaWordCloudRetainedPhrases.set([]);
+    this.qaWordCloudSemanticStale.set(false);
+    this.qaWordCloudThemeFallbackActive.set(false);
+    this.lastQaWordCloudSemanticAnalysis = null;
+    this.qaWordCloudAnalysisLimit.set(limit);
+
+    const request = this.buildQaWordCloudAnalysisRequest();
+    if (!request) return;
+    if (request.mode === 'SEMANTIC') this.queueQaWordCloudSemanticAnalysis(request);
+    else this.queueQaWordCloudThemeAnalysis(request);
+    if (this.qaWordCloudLemmaPreferred() && request.mode !== 'SEMANTIC') {
+      void this.requestQaWordCloudLemmaSmoothing();
+    }
+  }
+
   setQaWordCloudAnalysisVariant(variant: WordCloudAnalysisVariant): void {
     const nextVariant =
       variant === 'THEME' && !this.qaWordCloudThemeModeAvailable() ? 'LEXICAL' : variant;
@@ -13755,6 +13857,14 @@ export class SessionHostComponent implements OnInit, OnDestroy {
       const root = this.hostElement.nativeElement;
       const active = this.document.activeElement;
       if (active instanceof HTMLElement && root.contains(active)) return;
+      if (
+        this.lastHostView?.focusQaWordCloud &&
+        this.activeChannel() === 'qa' &&
+        this.qaToolsOpen()
+      ) {
+        this.focusQaWordCloudTrigger();
+        return;
+      }
       this.focusHostQuizPhaseAction();
     };
     focus();
@@ -14189,6 +14299,21 @@ export class SessionHostComponent implements OnInit, OnDestroy {
       this.preserveQaToolsFocusBeforeRemoval('#qa-tools-content');
     }
     this.qaToolsOpen.update((open) => !open);
+  }
+
+  private focusQaWordCloudTrigger(): void {
+    if (this.destroyRef.destroyed || this.activeChannel() !== 'qa' || !this.qaToolsOpen()) return;
+    const trigger = this.qaWordCloudTriggerRef?.nativeElement;
+    if (!trigger || !this.isElementVisibleForFocus(trigger)) {
+      this.focusQaToolsToggle();
+      return;
+    }
+    const { left, top, width, height } = trigger.getBoundingClientRect();
+    const visibleTarget = this.document.elementFromPoint?.(left + width / 2, top + height / 2);
+    scrollAndFocusInAppMain(trigger, {
+      block: trigger.contains(visibleTarget ?? null) ? 'nearest' : 'start',
+      behavior: 'instant',
+    });
   }
 
   private focusQaToolsToggle(): void {
@@ -14732,12 +14857,16 @@ export class SessionHostComponent implements OnInit, OnDestroy {
 
   protected qaClassificationMethod(result: QaNlpResult): string {
     if (result.modelVersion === QA_NLP_FALLBACK_MODEL_VERSION) {
-      return 'k-NN · ' + analysisCopy.neighbors;
+      return analysisCopy.neighbors + ' ' + analysisCopy.neighborsMethod + '.';
     }
     if (result.status === 'classified' && result.modelVersion === QA_NLP_GATEKEEPER_MODEL_VERSION) {
-      return 'Naive Bayes · ' + analysisCopy.naiveBayes;
+      return analysisCopy.naiveBayes + ' ' + analysisCopy.naiveBayesMethod + '.';
     }
     return analysisCopy.classificationMethodUnknown;
+  }
+
+  protected qaClassificationModelData(result: QaNlpResult): readonly string[] {
+    return result.modelVersion ? [analysisCopy.methodVersion(result.modelVersion)] : [];
   }
 
   private moderationNlpCategoryLabels(): Record<QaNlpCategory, string> {
@@ -14773,8 +14902,6 @@ export class SessionHostComponent implements OnInit, OnDestroy {
       0,
       QA_WORD_CLOUD_MAX_FOCUS_QUESTION_IDS,
     );
-    const compassAnalysisLimit =
-      QA_LIST_PAGE_SIZE_OPTIONS[QA_LIST_PAGE_SIZE_OPTIONS.length - 1] ?? QA_LIST_DEFAULT_PAGE_SIZE;
     return {
       sessionCode: this.code.toUpperCase(),
       mode: variant,
@@ -14782,7 +14909,7 @@ export class SessionHostComponent implements OnInit, OnDestroy {
       metric: this.qaSortMode(),
       normalization: 'NONE',
       filter: this.qaShowPinnedOnly() ? 'PINNED_ONLY' : 'ALL_ELIGIBLE',
-      limit: focusQuestionIds.length > 0 ? compassAnalysisLimit : this.qaListPageSize(),
+      limit: this.effectiveQaWordCloudAnalysisLimit(),
       items,
       maxEntries: 40,
       ...(focusQuestionIds.length > 0 ? { focusQuestionIds } : {}),
@@ -14821,7 +14948,10 @@ export class SessionHostComponent implements OnInit, OnDestroy {
   }
 
   private queueQaWordCloudThemeAnalysis(request: QaWordCloudAnalysisRequest): void {
-    const requestKey = JSON.stringify(request);
+    const rankingRevision = this.qaListRankingRevision();
+    const requestKey = rankingRevision
+      ? JSON.stringify([qaWordCloudRequestKey(request), rankingRevision])
+      : wordCloudAnalysisRequestKey(request);
     if (requestKey === this.lastQaWordCloudAnalysisRequestKey) {
       return;
     }
@@ -14844,8 +14974,10 @@ export class SessionHostComponent implements OnInit, OnDestroy {
 
     const previousListRevision = analysis.observedListRevision;
     analysis.observedListRevision = listRevision;
-    if (wordCloudAnalysisRequestKey(request) !== analysis.requestKey) return true;
-    if (!listRevision || !analysis.corpusRevision) return false;
+    if (qaWordCloudRequestKey(request) !== analysis.requestKey) return true;
+    if (!listRevision || !analysis.corpusRevision) {
+      return wordCloudAnalysisRequestKey(request) !== analysis.forumPageKey;
+    }
 
     const [ranking, metric, rankingVersion] = listRevision.split(':');
     if (metric !== request.metric) return false;
@@ -14875,6 +15007,7 @@ export class SessionHostComponent implements OnInit, OnDestroy {
     const startedFresh =
       !this.qaWordCloudThemeAnalysisPending() || this.qaWordCloudSemanticPendingStartedAt <= 0;
     if (startedFresh) {
+      this.qaWordCloudDialogRef?.componentInstance?.preserveFocusBeforeThemeProgress();
       this.qaWordCloudSemanticPendingStartedAt = Date.now();
       this.scheduleQaWordCloudSemanticWaitHint();
     }
@@ -14887,6 +15020,16 @@ export class SessionHostComponent implements OnInit, OnDestroy {
       !this.freetextWordCloudSemanticAnalysisPending() ||
       this.freetextWordCloudSemanticPendingStartedAt <= 0;
     if (startedFresh) {
+      const freeze = this.freetextWordCloudFreezeRef?.nativeElement;
+      const active = this.document.activeElement;
+      if (
+        freeze &&
+        active?.classList.contains('session-host__extra-action--refresh') &&
+        active.parentElement === freeze.parentElement &&
+        this.freetextWordCloudDisplayMode() !== 'SEMANTIC'
+      ) {
+        scrollAndFocusInAppMain(freeze, { block: 'start', behavior: 'instant' });
+      }
       this.freetextWordCloudSemanticPendingStartedAt = Date.now();
       this.scheduleFreetextWordCloudSemanticWaitHint();
     }
@@ -15018,7 +15161,8 @@ export class SessionHostComponent implements OnInit, OnDestroy {
       this.qaWordCloudThemeFallbackActive.set(result.fallbackUsed);
       if (request.mode === 'SEMANTIC') {
         this.lastQaWordCloudSemanticAnalysis = {
-          requestKey: wordCloudAnalysisRequestKey(request),
+          requestKey: qaWordCloudRequestKey(request),
+          forumPageKey: wordCloudAnalysisRequestKey(request),
           corpusRevision: result.corpusRevision,
           observedListRevision: listRevisionAtStart,
         };
@@ -15310,7 +15454,7 @@ export class SessionHostComponent implements OnInit, OnDestroy {
       metric: this.qaSortMode(),
       normalization: 'LEMMA',
       filter: this.qaShowPinnedOnly() ? 'PINNED_ONLY' : 'ALL_ELIGIBLE',
-      limit: this.qaListPageSize(),
+      limit: this.effectiveQaWordCloudAnalysisLimit(),
       items,
       maxEntries: WORD_CLOUD_LEMMA_MAX_ENTRIES,
     };
@@ -15475,16 +15619,20 @@ export class SessionHostComponent implements OnInit, OnDestroy {
 
   private readonly loadQaWordCloudEvidence: WordCloudEvidenceLoader = async (sources, signal) => {
     const requestSignal = AbortSignal.any([signal, this.wordCloudHttpAbortController.signal]);
-    const idsBySnapshot = new Map<WordCloudEvidenceSnapshot, Set<string>>();
+    const idsBySnapshot = new Map<
+      string,
+      { snapshot: WordCloudEvidenceSnapshot; ids: Set<string> }
+    >();
     for (const { snapshot, sourceIds } of sources) {
-      const ids = idsBySnapshot.get(snapshot) ?? new Set<string>();
-      sourceIds.forEach((id) => ids.add(id));
-      idsBySnapshot.set(snapshot, ids);
+      const key = JSON.stringify(snapshot);
+      const group = idsBySnapshot.get(key) ?? { snapshot, ids: new Set<string>() };
+      sourceIds.forEach((id) => group.ids.add(id));
+      idsBySnapshot.set(key, group);
     }
 
     const texts = new Map<string, string>();
     try {
-      for (const [snapshot, ids] of idsBySnapshot) {
+      for (const { snapshot, ids } of idsBySnapshot.values()) {
         const questionIds = [...ids];
         for (
           let start = 0;

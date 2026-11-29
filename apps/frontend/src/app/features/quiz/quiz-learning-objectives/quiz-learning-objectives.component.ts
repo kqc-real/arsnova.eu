@@ -1,4 +1,5 @@
 import { textAnalysisCopy as copy } from '../../../shared/text-analysis/text-analysis-copy';
+import { TextAnalysisModelDetailsComponent } from '../../../shared/text-analysis/text-analysis-model-details.component';
 import {
   afterNextRender,
   effect,
@@ -167,6 +168,7 @@ export function mapQuestionForLearningObjectiveDerivation(
   selector: 'app-quiz-learning-objectives',
   standalone: true,
   imports: [
+    TextAnalysisModelDetailsComponent,
     MatButtonModule,
     MatCardModule,
     MatCheckboxModule,
@@ -279,6 +281,24 @@ export class QuizLearningObjectivesComponent {
     return $localize`:@@learningObjectives.derivationGroupsScale:Fertig sind ${completed}:completed: von ${total}:total: Fragegruppen.`;
   });
   protected readonly analysisCopy = copy;
+
+  protected objectiveMethod(
+    origin: Extract<QuizLearningObjectiveV1['origin'], { kind: 'model-derived' }>,
+  ): string {
+    const description = copy.objectiveResultProcess;
+    return /qwen/i.test(origin.modelId)
+      ? description + ' ' + copy.languageModel('Qwen') + '.'
+      : description;
+  }
+
+  protected objectiveModelData(
+    origin: Extract<QuizLearningObjectiveV1['origin'], { kind: 'model-derived' }>,
+  ): readonly string[] {
+    const lines = [copy.languageModel(origin.modelId)];
+    if (origin.modelVersion !== origin.modelId) lines.push(copy.modelVersion(origin.modelVersion));
+    lines.push(copy.methodVersion(origin.derivationVersion), copy.checksum(origin.sourceDigest));
+    return lines;
+  }
   protected readonly derivationPriorityPhase = computed(
     () => this.derivationProgress()?.priorityRetryPhase,
   );

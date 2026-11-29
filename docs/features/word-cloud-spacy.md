@@ -26,7 +26,7 @@ Ohne Sidecar und bei jedem Fehler bleibt die bestehende Wortwolke 2.5 der Standa
 | Sprache wählen  | **Wähle die Sprache der Beiträge** (kein Lemma-Modell für die Host-UI)                                    |
 | Fehler          | **Wörter konnten gerade nicht nach Grundform gebündelt werden. Die bisherige Auswertung bleibt nutzbar.** |
 
-Nicht in der Host-UI: `spaCy`, `NLP`, `Lemma`, `Lemmatisierung`. Modell- und Versionsangaben dürfen in Diagnose, Telemetrie und Export erscheinen. Texte sind in `de`, `en`, `fr`, `es` und `it` gepflegt.
+Die Hilfe erklärt **Wortformen zusammenfassen** mit Nomen. Auf Deutsch fasst sie »Ergebnis«, »Ergebnisse« und »Ergebnissen« unter »Ergebnis« zusammen. Die englische, französische, spanische und italienische Hilfe verwendet jeweils dieselbe Grundform eines Nomens im Singular und Plural. Für ein geglättetes Ergebnis erklärt die Wortwolke zuerst die Grundformerkennung und nennt anschließend spaCy. Technische Modell- und Versionsangaben stehen getrennt unter **Technische Modelldaten**.
 
 ## Host-Verhalten
 

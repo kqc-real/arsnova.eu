@@ -4606,6 +4606,8 @@ export const WordCloudAnalysisResultDTOSchema = z.object({
   modelId: z.string().min(1).max(128).nullable(),
   snapshotHash: z.string().regex(/^[a-f0-9]{64}$/),
   entries: z.array(WordCloudAnalysisEntryDTOSchema),
+  /** Usable contributions in the analysis request, including sources without a displayed entry. */
+  analyzedItemCount: z.number().int().min(0).max(WORD_CLOUD_MAX_ANALYZE_ITEMS).optional(),
   topicLabelsPending: z.boolean().optional(),
   /** A semantic request with too few usable sources or no reliable cluster. */
   semanticFallbackReason: z.literal('no_shared_topics').optional(),
@@ -4676,7 +4678,7 @@ export const AnalyzeQaWordCloudInputSchema = AnalyzeWordCloudInputSchema.omit({
     .max(QA_WORD_CLOUD_MAX_FOCUS_QUESTION_IDS)
     .optional(),
   /**
-   * Korpusgröße analog zur Host-Forum-Seitengröße (100/250/500).
+   * Korpusgröße der Wortwolke, unabhängig von der Host-Forum-Seitengröße.
    * Obergrenze bleibt das Analysebudget der Wortwolke.
    */
   limit: z

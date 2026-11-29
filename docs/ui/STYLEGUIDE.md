@@ -202,7 +202,9 @@ Regeln:
 ## Technische Details und Progressive Disclosure (MUSS)
 
 - **Nutzerfokus zuerst:** Primaransichten zeigen nur entscheidungsrelevante Informationen.
-- **Technische IDs/Links:** Nur sekundar, z. B. in aufklappbaren Details (`details/summary`) oder separaten Technikbereichen.
+- **Lokale KI:** Nenne zuerst den konkreten Nutzen. In einem geschlossenen Detailbereich folgt die verständliche Funktionsweise vor dem Verfahrensnamen. Lege exakte Modellkennungen, Versionen und Prüfsummen in geschlossene **Technische Modelldaten**.
+- **Herkunft von Ergebnissen:** Beschreibe nur die tatsächlich belegte Verarbeitung. Trenne die Möglichkeiten der lokalen KI und den Betriebsstatus von der Herkunft eines konkreten Ergebnisses.
+- **Technische IDs/Links:** Nur sekundär, etwa in aufklappbaren Details (`details/summary`) oder separaten Technikbereichen.
 
 ## Locale und Datumsformat (MUSS)
 

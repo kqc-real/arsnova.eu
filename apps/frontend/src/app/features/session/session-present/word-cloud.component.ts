@@ -39,6 +39,7 @@ import {
 import type { CloudLayout } from 'd3-cloud';
 import {
   freetextWordCloudVisibilityKey,
+  WORD_CLOUD_SEMANTIC_MAX_TOPICS,
   type WordCloudAnalysisEntryDTO,
 } from '@arsnova/shared-types';
 import { getEffectiveLocale, localeIdToSupported } from '../../../core/locale-from-path';
@@ -300,6 +301,7 @@ export class WordCloudComponent implements AfterViewInit, OnDestroy {
   readonly wordLabelSingular = input($localize`:@@wordCloud.wordSingular:Wort`);
   readonly wordLabelPlural = input($localize`:@@wordCloud.wordPlural:Wörter`);
   readonly showConfidenceFilter = input(true);
+  readonly hasAnalysisOptions = input(false);
   readonly showResponsesSingularLabel = input(
     $localize`:@@wordCloud.showResponsesSingular:Antwort anzeigen`,
   );
@@ -313,9 +315,12 @@ export class WordCloudComponent implements AfterViewInit, OnDestroy {
   readonly contextPills = input<readonly string[]>([]);
   readonly showReleaseNote = input(false);
   readonly selectedGroupKey = signal<string | null>(null);
-  readonly confidenceFilter = signal<ConfidenceFilter>('high');
+  readonly confidenceFilter = signal<ConfidenceFilter>('all');
   readonly statusMessage = signal<string | null>(null);
   readonly showResponses = signal(false);
+  protected readonly evidenceScope = signal<'term' | 'stage'>('term');
+  private readonly stageResponsesSummary =
+    viewChild<ElementRef<HTMLElement>>('stageResponsesSummary');
   readonly responsesVisibleLimit = signal(WordCloudComponent.RESPONSES_PAGE_SIZE);
   readonly positionedWords = signal<PositionedCloudWord[]>([]);
   readonly layoutPending = signal(false);
@@ -323,10 +328,11 @@ export class WordCloudComponent implements AfterViewInit, OnDestroy {
   readonly maximizeAriaLabel = $localize`:@@wordCloud.maximizeAria:Wortwolke maximieren`;
   readonly selectedFilterPrefix = $localize`:@@wordCloud.selectedFilterPrefix:Ausgewählt:`;
   readonly focusFilterPrefix = $localize`:@@wordCloud.focusFilterPrefix:Im Fokus:`;
-  private readonly disclosureFocusPrefix = $localize`:@@wordCloud.analysisFocusPrefix:Fokus:`;
+  private readonly largestTopicPrefix = $localize`:@@wordCloud.largestTopic:Größtes Thema:`;
+  private readonly largestTermPrefix = $localize`:@@wordCloud.largestTerm:Größter Begriff:`;
   private readonly relatedQuestionsLabel = $localize`:@@wordCloud.tooltipRelatedQuestions:Zugehörige Fragen`;
-  readonly exportCsvLabel = $localize`:@@wordCloud.exportCsv:CSV speichern`;
-  readonly exportPngLabel = $localize`:@@wordCloud.exportPngOrdered:PNG speichern`;
+  readonly exportCsvLabel = $localize`:@@wordCloud.exportCsv:Tabelle speichern (CSV)`;
+  readonly exportPngLabel = $localize`:@@wordCloud.exportPngOrdered:Wortwolke speichern (PNG)`;
   readonly hideWordLabel = $localize`:@@wordCloud.hideWord:Wort ausblenden`;
   readonly confidenceFilterGroupLabel = $localize`:@@wordCloud.themeConfidenceFilter:Gruppierung`;
   readonly showActionsPanel = computed(
@@ -338,8 +344,15 @@ export class WordCloudComponent implements AfterViewInit, OnDestroy {
       (!this.outputOnly() && (this.showResponsesPanel() || this.showReleaseNote())),
   );
   protected readonly showCompleteEvidence = computed(() =>
-    Boolean(this.analysisDisclosureLabel() && !this.outputOnly() && this.analysisSelectedEntry()),
+    Boolean(this.analysisDisclosureLabel() && !this.outputOnly() && this.showResponsesPanel()),
   );
+
+  private readonly evidenceGroupKeys = computed(() => {
+    if (!this.showCompleteEvidence()) return null;
+    if (this.evidenceScope() === 'stage') return this.renderedGroupKeys();
+    const entry = this.analysisDetailEntry();
+    return new Set(entry ? [entry.groupKey] : []);
+  });
   readonly selectedSourceIds = computed(() => {
     const selected = this.selectedGroupKey();
     if (!selected) {
@@ -459,9 +472,14 @@ export class WordCloudComponent implements AfterViewInit, OnDestroy {
 
   private readonly evidenceEntries = computed(() => {
     if (!this.loadEvidence() || this.outputOnly() || this.terms() !== null) return [];
+    const keys = this.evidenceGroupKeys();
     const selected = this.selectedGroupKey();
     const entries = this.filteredAnalysisEntries() ?? [];
-    return selected ? entries.filter((entry) => entry.key === selected) : entries;
+    return keys
+      ? entries.filter((entry) => keys.has(entry.key))
+      : selected
+        ? entries.filter((entry) => entry.key === selected)
+        : entries;
   });
   private readonly evidenceSources = computed(
     () => this.evidenceEntries().flatMap((entry) => entry.evidenceSource ?? []),
@@ -621,22 +639,22 @@ export class WordCloudComponent implements AfterViewInit, OnDestroy {
     return [
       {
         value: 'all',
-        label: $localize`:@@wordCloud.themeConfidenceAll:alle`,
+        label: $localize`:@@wordCloud.themeConfidenceAll:Alle`,
         count: entries.length,
       },
       {
         value: 'high',
-        label: this.confidenceFilterTierLabel('high'),
+        label: $localize`:@@wordCloud.filterHigh:Hoch`,
         count: counts.high,
       },
       {
         value: 'medium',
-        label: this.confidenceFilterTierLabel('medium'),
+        label: $localize`:@@wordCloud.filterMedium:Mittel`,
         count: counts.medium,
       },
       {
         value: 'low',
-        label: this.confidenceFilterTierLabel('low'),
+        label: $localize`:@@wordCloud.filterLow:Gering`,
         count: counts.low,
       },
     ];
@@ -743,11 +761,13 @@ export class WordCloudComponent implements AfterViewInit, OnDestroy {
   });
 
   readonly displayWords = computed<CloudWord[]>(() => {
-    const words = this.outputOnly()
-      ? this.words()
-          .filter((word) => word.size >= 30)
-          .slice(0, 24)
-      : this.words();
+    const words = this.semanticTopics()
+      ? this.words().slice(0, WORD_CLOUD_SEMANTIC_MAX_TOPICS)
+      : this.outputOnly()
+        ? this.words()
+            .filter((word) => word.size >= 30)
+            .slice(0, 24)
+        : this.words();
     const width = this.stageWidth();
     if (this.disableCloudLayout() || !shouldUseWordCloudLayout(width, words.length)) {
       if (this.presentationMode() && this.disableCloudLayout() && !this.analysisDisclosureLabel()) {
@@ -855,7 +875,53 @@ export class WordCloudComponent implements AfterViewInit, OnDestroy {
     return this.cloudLayoutActive() ? this.positionedWords() : this.displayWords();
   });
 
+  private readonly renderedGroupKeys = computed(
+    () => new Set(this.renderedWords().map(({ groupKey }) => groupKey)),
+  );
+  protected readonly representedCount = computed(() => {
+    const keys = this.renderedGroupKeys();
+    const entries = this.filteredAnalysisEntries();
+    if (entries?.some((entry) => keys.has(entry.key) && !this.hasCompleteMembership(entry)))
+      return null;
+    return this.originalsForGroups(keys).size;
+  });
+
+  private hasCompleteMembership(entry: WordCloudEntryWithEvidence): boolean {
+    const source = entry.evidenceSource;
+    return source ? new Set(source.sourceIds).size === source.memberCount : !entry.membersTruncated;
+  }
+
+  protected readonly hasFocusedOriginals = computed(() => {
+    const focused = this.analysisDetailEntry();
+    if (!focused?.sourceCount) return false;
+    const entry = this.filteredAnalysisEntries()?.find(({ key }) => key === focused.groupKey);
+    return !entry || this.hasCompleteMembership(entry);
+  });
+
   readonly visibleWordCount = computed(() => this.renderedWords().length);
+
+  protected readonly representedCoverage = computed(() => {
+    const count = this.representedCount();
+    const visible = this.visibleWordCount();
+    if (count === null || !visible) return null;
+    const sources = this.formatCount(count);
+    const entries = this.formatCount(visible);
+    const group = this.wordLabel(visible);
+    if (count === 1)
+      return this.analysisMode() === 'qa'
+        ? $localize`:@@wordCloud.oneRepresentedQuestion:In der Wortwolke vertreten: 1 Frage in ${entries}:entries: ${group}:group:.`
+        : $localize`:@@wordCloud.oneRepresentedAnswer:In der Wortwolke vertreten: 1 Antwort in ${entries}:entries: ${group}:group:.`;
+    return this.analysisMode() === 'qa'
+      ? $localize`:@@wordCloud.coverageRepresentedQuestions:In der Wortwolke vertreten: ${sources}:sources: Fragen in ${entries}:entries: ${group}:group:.`
+      : $localize`:@@wordCloud.coverageRepresentedAnswers:In der Wortwolke vertreten: ${sources}:sources: Antworten in ${entries}:entries: ${group}:group:.`;
+  });
+
+  protected readonly topicCap = WORD_CLOUD_SEMANTIC_MAX_TOPICS;
+
+  protected readonly filteredTopicCount = computed(() => {
+    const entries = this.visibleEntries(this.analysisEntries() ?? []);
+    return this.confidenceFilter() === 'all' ? 0 : entries.length - this.words().length;
+  });
 
   readonly isWordCountPartial = computed(() => this.visibleWordCount() < this.words().length);
 
@@ -878,16 +944,39 @@ export class WordCloudComponent implements AfterViewInit, OnDestroy {
   protected readonly selectedTopicDiagnostics = computed(() => {
     if (this.outputOnly()) return [];
     const entry = this.analysisDetailEntry();
-    return entry && this.topicNameOrigin(entry) ? this.topicDiagnostics(entry) : [];
+    if (!entry) return [];
+    const result = this.analysisInfo()?.result;
+    const lines = this.topicNameOrigin(entry) ? this.topicDiagnostics(entry) : [];
+    if (
+      result?.normalizationApplied === 'LEMMA' &&
+      result.modelVersion &&
+      !this.topicNameOrigin(entry)
+    )
+      lines.push(copy.lemmatization(result.modelVersion));
+    if (result?.analysisVersion) lines.push(copy.analysisVersion(result.analysisVersion));
+    if (result?.snapshotHash) lines.push(copy.checksum(result.snapshotHash));
+    return lines;
   });
+
+  protected readonly hasTechnicalDetails = computed(
+    () =>
+      !this.outputOnly() &&
+      (this.processDescriptions().length > 0 ||
+        this.selectedWordAnalysisDetails().length > 0 ||
+        this.selectedTopicDiagnostics().length > 0),
+  );
 
   protected readonly currentAnalysisInfo = computed(() => {
     const analysis = this.analysisInfo();
     if (this.outputOnly() || !analysis) return null;
-    return wordCloudAnalysisInfo(
-      analysis,
-      this.renderedWords().map(({ groupKey, labelOrigin }) => ({ key: groupKey, labelOrigin })),
-    );
+    return {
+      ...wordCloudAnalysisInfo(
+        analysis,
+        this.renderedWords().map(({ groupKey, labelOrigin }) => ({ key: groupKey, labelOrigin })),
+      ),
+      methods: this.processDescriptions(),
+      modelData: this.selectedTopicDiagnostics(),
+    };
   });
 
   protected openAnalysisInfo(): void {
@@ -931,16 +1020,83 @@ export class WordCloudComponent implements AfterViewInit, OnDestroy {
   readonly analysisDetailLabel = computed(() => this.analysisDetailEntry()?.word ?? null);
   readonly analysisFocusDescription = computed(() => {
     const entry = this.analysisDetailEntry();
-    if (!entry) return null;
+    if (!entry?.sourceCount) return null;
     return this.analysisMode() === 'qa'
       ? this.tooltipSourceCountLine(entry.sourceCount)
-      : this.tooltipMentionsLine(entry);
+      : this.analysisDisclosureLabel()
+        ? this.focusAnswerCount(entry.sourceCount)
+        : this.tooltipMentionsLine(entry);
   });
   readonly analysisMetricLine = computed(() => this.tooltipMetricLine());
 
+  protected readonly displaySizeLabel = computed(
+    () => this.analysisSizeLabel() ?? this.analysisMetricLine(),
+  );
+  readonly analysisSizeLabel = input<string | null>(null);
+
+  protected readonly focusProvenance = computed(() => {
+    const entry = this.analysisDetailEntry();
+    if (!entry || !this.topicNameOrigin(entry)) return null;
+    const grouping =
+      this.analysisMode() === 'qa'
+        ? $localize`:@@wordCloud.groupedQuestions:Ähnliche Fragen wurden automatisch gruppiert.`
+        : $localize`:@@wordCloud.groupedAnswers:Ähnliche Antworten wurden automatisch gruppiert.`;
+    if (entry.labelOrigin === 'model')
+      return (
+        grouping +
+        ' ' +
+        $localize`:@@wordCloud.nameByLocalAi:Die lokale KI hat den Themennamen formuliert.`
+      );
+    if (entry.labelOrigin === 'extractive' && this.analysisInfo()?.namingPending)
+      return (
+        grouping +
+        ' ' +
+        $localize`:@@wordCloud.namePending:Die endgültige Benennung läuft. Der vorläufige Name stammt aus einem Originalbeitrag.`
+      );
+    if (entry.labelOrigin === 'extractive')
+      return (
+        grouping +
+        ' ' +
+        $localize`:@@wordCloud.nameByOriginal:Der Themenname stammt aus einem Originalbeitrag.`
+      );
+    return (
+      grouping +
+      ' ' +
+      $localize`:@@wordCloud.nameUnknown:Die Herkunft des Themennamens ist unbekannt.`
+    );
+  });
+
+  protected readonly processDescriptions = computed(() => {
+    if (this.outputOnly()) return [];
+    const descriptions: string[] = [];
+    const result = this.analysisInfo()?.result;
+    const entry = this.analysisDetailEntry();
+    const encoder = result?.modelId ?? this.analysisModelVersion() ?? '';
+    if (entry && this.topicNameOrigin(entry)) {
+      descriptions.push(
+        /e5/i.test(encoder)
+          ? copy.e5 + ' ' + copy.embeddingModel('E5') + '.'
+          : $localize`:@@wordCloud.semanticProcess:Beiträge mit ähnlicher Bedeutung werden zu Themen zusammengefasst.`,
+      );
+    }
+    const nameModel = this.labelModelId() ?? this.labelModelVersion() ?? '';
+    if (entry?.labelOrigin === 'model') {
+      const method = $localize`:@@wordCloud.qwenProcess:Die lokale KI hat einen kurzen Namen für die bereits gebildete Gruppe formuliert.`;
+      descriptions.push(
+        /qwen/i.test(nameModel) ? method + ' ' + copy.languageModel('Qwen') + '.' : method,
+      );
+    }
+    if (result?.normalizationApplied === 'LEMMA') {
+      descriptions.push(copy.spacy + ' ' + copy.lemmatization('spaCy') + '.');
+    }
+    return descriptions;
+  });
+
   readonly analysisDetailPrefix = computed(() => {
     if (this.analysisSelectedEntry()) return this.selectedFilterPrefix;
-    return this.analysisDisclosureLabel() ? this.disclosureFocusPrefix : this.focusFilterPrefix;
+    if (!this.analysisDisclosureLabel()) return this.focusFilterPrefix;
+    const entry = this.analysisDetailEntry();
+    return entry && this.topicNameOrigin(entry) ? this.largestTopicPrefix : this.largestTermPrefix;
   });
 
   readonly analysisSummaryHero = computed(() => {
@@ -959,22 +1115,24 @@ export class WordCloudComponent implements AfterViewInit, OnDestroy {
       return [];
     }
 
+    if (this.analysisDisclosureLabel()) {
+      if (this.outputOnly()) return [];
+      const forms = this.tooltipExtraVariants(entry);
+      if (forms.length === 0) return [];
+      const topic = this.topicNameOrigin(entry);
+      if (topic) return [];
+      const variants = this.wordVariantPreview(forms);
+      return [
+        {
+          label: $localize`:@@wordCloud.variantsTooltip:Auch gezählt: ${variants}:variants:`,
+          tone: 'neutral',
+        },
+      ];
+    }
+
     const details: AnalysisDetailChip[] = [];
     const sourceCount = this.tooltipSourceCountLine(entry.sourceCount);
     const metric = this.analysisMetricLine();
-    if (this.analysisDisclosureLabel() && !this.outputOnly()) {
-      if (this.analysisMode() !== 'qa') {
-        details.push({ label: this.tooltipMentionsLine(entry), tone: 'neutral' });
-      }
-      const forms = this.tooltipExtraVariants(entry);
-      if (forms.length > 0) {
-        const variants = this.wordVariantPreview(forms);
-        details.push({
-          label: $localize`:@@wordCloud.variantsTooltip:Auch gezählt: ${variants}:variants:`,
-          tone: 'neutral',
-        });
-      }
-    }
     if (sourceCount) details.push({ label: sourceCount, tone: 'neutral' });
     if (metric) details.push({ label: metric, tone: 'neutral' });
 
@@ -983,7 +1141,7 @@ export class WordCloudComponent implements AfterViewInit, OnDestroy {
 
   readonly groupingConfidence = computed(() => {
     const entry = this.analysisDetailEntry();
-    return entry ? this.analysisConfidenceLine(entry.confidence) : null;
+    return this.similarityTierLine(entry?.confidence ?? null);
   });
 
   readonly qaCoverageLabel = computed(() => {
@@ -998,23 +1156,23 @@ export class WordCloudComponent implements AfterViewInit, OnDestroy {
     const count = this.responseSummary().total;
     const total = this.formatCount(count);
     const label = this.itemLabel(count);
-    if (this.analysisMode() !== 'qa') return total + ' ' + label;
+    if (this.analysisMode() !== 'qa') {
+      if (!this.analysisDisclosureLabel()) return total + ' ' + label;
+      if (this.outputOnly() && this.analysisEntries()?.some((entry) => entry.membersTruncated))
+        return null;
+      const eligible = this.eligibleItemCount();
+      const available = eligible === null ? null : this.formatCount(eligible);
+      if (this.itemCount() === null && available !== null)
+        return $localize`:@@wordCloud.answersAvailable:${available}:available: Antworten verfügbar.`;
+      return available !== null
+        ? $localize`:@@wordCloud.answersCoverage:${total}:analyzed: von ${available}:available: Antworten analysiert.`
+        : $localize`:@@wordCloud.answersAnalyzed:${total}:analyzed: Antworten analysiert.`;
+    }
 
     return (
       this.qaCoverageLabel() ??
       $localize`:@@wordCloud.qaAnalyzedCount:${total}:total: ${label}:label: analysiert`
     );
-  });
-
-  readonly visibleTermsLabel = computed(() => {
-    const count = this.words().length;
-    const total = this.formatCount(count);
-    const label = this.wordLabel(count);
-    if (this.isWordCountPartial()) {
-      const shown = this.formatCount(this.visibleWordCount());
-      return $localize`:@@wordCloud.termsPartiallyVisible:${total}:total: ${label}:label:, davon ${shown}:shown: sichtbar`;
-    }
-    return $localize`:@@wordCloud.termsVisible:${total}:total: ${label}:label: sichtbar`;
   });
 
   readonly selectedEvidenceCoverage = computed(() => {
@@ -1056,6 +1214,65 @@ export class WordCloudComponent implements AfterViewInit, OnDestroy {
     return grouped;
   });
 
+  private originalsForGroups(keys: ReadonlySet<string>): Map<string, string> {
+    const originals = new Map<string, string>();
+    const groups = this.filteredTerms() ?? this.filteredAnalysisEntries();
+    if (groups) {
+      for (const group of groups) {
+        if (!keys.has(group.key)) continue;
+        if ('evidenceSource' in group && group.evidenceSource) {
+          for (const id of group.evidenceSource.sourceIds) originals.set(id, '');
+          continue;
+        }
+        for (const { sourceId, text } of group.members)
+          originals.set(sourceId, this.displayResponseText(sourceId, text));
+      }
+      return originals;
+    }
+    const sources = this.aggregationSources();
+    sources.forEach(({ text }, index) => {
+      if (extractResponseGroupKeys(text, this.stopwordContext()).some((key) => keys.has(key)))
+        originals.set(String(index), normalizeFreeTextResponseForDisplay(text));
+    });
+    return originals;
+  }
+
+  protected evidenceListLabel(scope: 'term' | 'stage'): string {
+    const term = scope === 'term';
+    const entry = this.analysisDetailEntry();
+    const count = this.formatCount(
+      term ? (entry?.sourceCount ?? 0) : (this.representedCount() ?? 0),
+    );
+    const topic = this.semanticTopics() || Boolean(entry && this.topicNameOrigin(entry));
+    const phrase = entry?.groupKey.includes(' ') ?? false;
+    if (this.analysisMode() === 'qa') {
+      if (term)
+        return topic
+          ? $localize`:@@wordCloud.topicQuestions:Originalfragen zu diesem Thema (${count}:count:)`
+          : phrase
+            ? $localize`:@@wordCloud.phraseQuestions:Originalfragen zu dieser Wortgruppe (${count}:count:)`
+            : $localize`:@@wordCloud.wordQuestions:Originalfragen zu diesem Wort (${count}:count:)`;
+      return topic
+        ? $localize`:@@wordCloud.stageTopicQuestions:Alle Fragen der angezeigten Themen (${count}:count:)`
+        : $localize`:@@wordCloud.stageTermQuestions:Alle Fragen der angezeigten Begriffe (${count}:count:)`;
+    }
+    if (term)
+      return topic
+        ? $localize`:@@wordCloud.topicAnswers:Originalantworten zu diesem Thema (${count}:count:)`
+        : phrase
+          ? $localize`:@@wordCloud.phraseAnswers:Originalantworten zu dieser Wortgruppe (${count}:count:)`
+          : $localize`:@@wordCloud.wordAnswers:Originalantworten zu diesem Wort (${count}:count:)`;
+    return topic
+      ? $localize`:@@wordCloud.stageTopicAnswers:Alle Antworten der angezeigten Themen (${count}:count:)`
+      : $localize`:@@wordCloud.stageTermAnswers:Alle Antworten der angezeigten Begriffe (${count}:count:)`;
+  }
+
+  private focusAnswerCount(value: number): string {
+    const count = this.formatCount(value);
+    if (value === 1) return $localize`:@@wordCloud.focusAnswerOne:1 zugehörige Antwort`;
+    return $localize`:@@wordCloud.focusAnswerMany:${count}:count: zugehörige Antworten`;
+  }
+
   readonly filteredResponses = computed(() => {
     if (this.evidenceSources().length) {
       const evidence = this.currentEvidenceResult();
@@ -1069,6 +1286,8 @@ export class WordCloudComponent implements AfterViewInit, OnDestroy {
       }
       return [...texts.values()];
     }
+    const keys = this.evidenceGroupKeys();
+    if (keys && this.showResponses()) return [...this.originalsForGroups(keys).values()];
     const selected = this.selectedGroupKey();
     const termResponsesByGroupKey = this.termResponsesByGroupKey();
     if (this.terms() !== null) {
@@ -1292,6 +1511,15 @@ export class WordCloudComponent implements AfterViewInit, OnDestroy {
       this.previousSelectionScopeKey = scopeKey;
     });
 
+    effect(() => {
+      if (this.hasTechnicalDetails()) return;
+      const technical = this.technicalDisclosure()?.nativeElement;
+      const summary = this.analysisSummary()?.nativeElement;
+      if (technical?.contains(this.document.activeElement) && summary?.getClientRects().length) {
+        summary.focus();
+      }
+    });
+
     effect((onCleanup) => {
       this.evidenceResult.set(null);
       if (!this.showResponses() || !this.showResponsesPanel()) return;
@@ -1396,7 +1624,7 @@ export class WordCloudComponent implements AfterViewInit, OnDestroy {
 
       const activeOption = options.find((option) => option.value === filter);
       if (!activeOption || activeOption.count === 0) {
-        this.confidenceFilter.set(this.defaultConfidenceFilter(options));
+        this.confidenceFilter.set('all');
       }
     });
 
@@ -1517,7 +1745,8 @@ export class WordCloudComponent implements AfterViewInit, OnDestroy {
     const active = this.document.activeElement;
     if (
       active === this.hideWordButton()?.nativeElement ||
-      this.evidencePanel()?.nativeElement.contains(active)
+      this.evidencePanel()?.nativeElement.contains(active) ||
+      this.stageResponsesSummary()?.nativeElement.parentElement?.contains(active)
     ) {
       (this.analysisSummary() ?? this.heading())?.nativeElement.focus();
     }
@@ -1638,12 +1867,16 @@ export class WordCloudComponent implements AfterViewInit, OnDestroy {
     this.confidenceFilter.set(filter);
   }
 
-  toggleResponses(): void {
-    this.showResponses.update((value) => !value);
+  toggleResponses(scope: 'term' | 'stage' = 'term'): void {
+    const open = this.evidenceScope() === scope && this.showResponses();
+    this.evidenceScope.set(scope);
+    this.showResponses.set(!open);
   }
 
   protected retryEvidence(): void {
-    const summary = this.responsesSummary()?.nativeElement;
+    const summary = (
+      this.evidenceScope() === 'stage' ? this.stageResponsesSummary() : this.responsesSummary()
+    )?.nativeElement;
     if (summary?.getClientRects().length) summary.focus();
     this.evidenceAttempt.update((attempt) => attempt + 1);
   }
@@ -1692,6 +1925,7 @@ export class WordCloudComponent implements AfterViewInit, OnDestroy {
     if (!selected) return false;
 
     const hasAnalysis = Boolean(this.analysisDisclosureLabel());
+    this.evidenceScope.set('term');
     this.showResponses.set(!hasAnalysis);
     this.responsesVisibleLimit.set(WordCloudComponent.RESPONSES_PAGE_SIZE);
     if (hasAnalysis) {
@@ -1819,7 +2053,7 @@ export class WordCloudComponent implements AfterViewInit, OnDestroy {
     if (basisLine) {
       meta.push(basisLine);
     }
-    const confidenceLine = this.analysisConfidenceLine(entry.confidence);
+    const confidenceLine = this.similarityTierLine(entry.confidence);
     if (confidenceLine) {
       meta.push(confidenceLine);
     }
@@ -1900,17 +2134,15 @@ export class WordCloudComponent implements AfterViewInit, OnDestroy {
       lines.push(basisLine);
     }
 
-    const confidenceLine = this.analysisConfidenceLine(entry.confidence);
+    const confidenceLine = this.similarityTierLine(entry.confidence);
     if (confidenceLine) {
       lines.push(confidenceLine);
     }
 
     lines.push(...this.topicProvenance(entry));
 
-    if (entry.variants.length > 1) {
-      const variants = this.wordVariantPreview(entry.variants);
-      lines.push($localize`:@@wordCloud.variantsTooltip:Auch gezählt: ${variants}:variants:`);
-    }
+    const otherForms = this.otherWordFormsLine(entry);
+    if (otherForms) lines.push(otherForms);
 
     if (this.analysisMode() === 'qa') {
       const relatedResponses = this.relatedResponsePreview(entry.groupKey);
@@ -1923,6 +2155,20 @@ export class WordCloudComponent implements AfterViewInit, OnDestroy {
     return lines.join('\n');
   }
 
+  private otherWordFormsLine(entry: CloudWord): string | null {
+    const extra = this.tooltipExtraVariants(entry);
+    if (!extra.length) return null;
+    if (this.topicNameOrigin(entry)) {
+      const example = extra.find((text) => text !== entry.basisLabel);
+      if (!example) return null;
+      return this.analysisMode() === 'qa'
+        ? $localize`:@@wordCloud.analysisOtherQuestion:Weitere Frage zu diesem Thema: ${example}:example:`
+        : $localize`:@@wordCloud.analysisOtherAnswer:Weitere Antwort zu diesem Thema: ${example}:example:`;
+    }
+    const variants = this.wordVariantPreview(entry.variants);
+    return $localize`:@@wordCloud.variantsTooltip:Auch gezählt: ${variants}:variants:`;
+  }
+
   wordTooltipDisplay(entry: CloudWord): string {
     if (this.analysisDisclosureLabel() && !this.outputOnly()) return this.hostWordTooltip(entry);
     const lines = this.wordTooltipMetrics(entry);
@@ -1933,17 +2179,15 @@ export class WordCloudComponent implements AfterViewInit, OnDestroy {
       lines.push(basisLine);
     }
 
-    const confidenceLine = this.analysisConfidenceLine(entry.confidence);
+    const confidenceLine = this.similarityTierLine(entry.confidence);
     if (confidenceLine) {
       lines.push(confidenceLine);
     }
 
     lines.push(...this.topicProvenance(entry));
 
-    if (entry.variants.length > 1) {
-      const variants = this.wordVariantPreview(entry.variants);
-      lines.push($localize`:@@wordCloud.variantsTooltip:Auch gezählt: ${variants}:variants:`);
-    }
+    const otherForms = this.otherWordFormsLine(entry);
+    if (otherForms) lines.push(otherForms);
 
     if (this.analysisMode() === 'qa') {
       const relatedResponses = this.relatedResponsePreview(entry.groupKey);
@@ -2716,16 +2960,24 @@ export class WordCloudComponent implements AfterViewInit, OnDestroy {
     if (typeof reported === 'number' && Number.isFinite(reported)) {
       return Math.max(1, compactCount, Math.trunc(reported));
     }
-    return Math.max(1, compactCount);
+    return entry.membersTruncated ? 0 : Math.max(1, compactCount);
   }
 
-  private analysisBasisLine(entry: Pick<CloudWord, 'basisLabel' | 'word'>): string | null {
+  private analysisBasisLine(entry: CloudWord): string | null {
     const basisLabel = entry.basisLabel?.trim();
     if (!basisLabel || basisLabel === entry.word) {
       return null;
     }
 
-    return $localize`:@@wordCloud.groupedAsTooltip:Beispiel aus den Originalbeiträgen: ${basisLabel}:metric:`;
+    return this.topicNameOrigin(entry)
+      ? $localize`:@@wordCloud.analysisBasisTopic:Beispiel aus diesem Thema: ${basisLabel}:example:`
+      : $localize`:@@wordCloud.groupedAsTooltip:Beispiel aus den Originalbeiträgen: ${basisLabel}:metric:`;
+  }
+
+  private similarityTierLine(confidence: number | null): string | null {
+    if (confidence === null || this.outputOnly()) return null;
+    const tier = this.analysisConfidenceTierLabel(confidence);
+    return $localize`:@@wordCloud.similarityLabel:Inhaltliche Ähnlichkeit: ${tier}:tier:`;
   }
 
   private analysisConfidenceLine(confidence: number | null): string | null {
@@ -2740,7 +2992,7 @@ export class WordCloudComponent implements AfterViewInit, OnDestroy {
 
     const tier = this.analysisConfidenceTierLabel(confidence);
 
-    return $localize`:@@wordCloud.themeConfidenceLabel:Sicherheit der Gruppierung: ${tier}:tier: (${percent}:percent:)`;
+    return $localize`:@@wordCloud.similarityScore:Ähnlichkeitswert: ${percent}:percent: (${tier}:tier:). Dieser Wert beschreibt die Ähnlichkeit, keine Wahrscheinlichkeit für eine richtige Gruppierung.`;
   }
 
   private isTopicEntry(key: string, origin: CloudWord['labelOrigin']): boolean {
@@ -2764,7 +3016,6 @@ export class WordCloudComponent implements AfterViewInit, OnDestroy {
     if (this.outputOnly()) return [name];
 
     const lines = [copy.groupedByMeaning, copy.topicName + ' · ' + name];
-    if (!this.analysisDisclosureLabel()) lines.push(...this.topicDiagnostics(entry));
     const reuse = this.analysisInfo()?.result?.reuse;
     if (reuse?.snapshot || reuse?.topicLabelKeys?.includes(entry.groupKey))
       lines.push(copy.labelReused);
@@ -2777,12 +3028,14 @@ export class WordCloudComponent implements AfterViewInit, OnDestroy {
     const encoder = this.analysisInfo()?.result?.modelId ?? encoderVersion;
     const labelModel = modelLabel ? this.labelModelId() : null;
     const lines: string[] = [];
-    if (encoder) lines.push(copy.topicGrouping + ' · ' + encoder);
-    if (labelModel) lines.push(copy.topicName + ' · ' + labelModel);
+    const similarity = this.analysisConfidenceLine(entry.confidence);
+    if (similarity) lines.push(similarity);
+    if (encoder) lines.push(copy.embeddingModel(encoder));
+    if (labelModel) lines.push(copy.languageModel(labelModel));
     if (encoderVersion && encoderVersion !== encoder)
-      lines.push(copy.topicGrouping + ' · ' + copy.version + ' · ' + encoderVersion);
+      lines.push(copy.embeddingModel(copy.version + ' ' + encoderVersion));
     if (modelLabel && this.labelModelVersion())
-      lines.push(copy.topicName + ' · ' + copy.version + ' · ' + this.labelModelVersion());
+      lines.push(copy.languageModel(copy.version + ' ' + this.labelModelVersion()));
     if (modelLabel && this.labelPromptVersion())
       lines.push(copy.promptVersion + ' · ' + this.labelPromptVersion());
     return lines;
@@ -2795,11 +3048,11 @@ export class WordCloudComponent implements AfterViewInit, OnDestroy {
   private confidenceFilterTierLabel(tier: Exclude<ConfidenceFilter, 'all'>): string {
     switch (tier) {
       case 'high':
-        return $localize`:@@wordCloud.themeConfidenceHigh:sicher`;
+        return $localize`:@@wordCloud.themeConfidenceHigh:hoch`;
       case 'medium':
         return $localize`:@@wordCloud.themeConfidenceMedium:mittel`;
       case 'low':
-        return $localize`:@@wordCloud.themeConfidenceCautious:unsicher`;
+        return $localize`:@@wordCloud.themeConfidenceCautious:gering`;
     }
   }
 
@@ -2825,19 +3078,8 @@ export class WordCloudComponent implements AfterViewInit, OnDestroy {
     confidence: number | null,
     filter: Exclude<ConfidenceFilter, 'all'>,
   ): boolean {
-    if (confidence === null) {
-      return true;
-    }
-
+    if (confidence === null) return !this.semanticTopics();
     return this.resolveConfidenceFilterTier(confidence) === filter;
-  }
-
-  private defaultConfidenceFilter(options: readonly ConfidenceFilterOption[]): ConfidenceFilter {
-    if (options.find((option) => option.value === 'high')?.count) {
-      return 'high';
-    }
-
-    return 'all';
   }
 
   private relatedResponsePreview(groupKey: string): string[] {

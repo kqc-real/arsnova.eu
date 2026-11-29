@@ -15,6 +15,8 @@ Die Ableitung startet ausschließlich nach der ausdrücklichen Aktion einer Lehr
 
 Die Oberfläche erklärt den Unterschied zwischen manuellen Lernzielen und automatisch formulierten Vorschlägen. Jeder Modellvorschlag kommt als `draft` zurück und benötigt eine Hostprüfung. Er wird nie automatisch bestätigt, als Lernerfolg interpretiert oder in Teilnehmerpayloads aufgenommen. Anlegen, Bearbeiten und die Ableitung bleiben im Quiz-Editor. In der laufenden Session zeigt der Host nur bestätigte Lernziele: vor der ersten Quizfrage alle bestätigten Ziele, mit Fragennummern gekennzeichnet und danach sortiert, ab der ersten Frage nur die Ziele der aktuellen Frage. Entwürfe erscheinen dort nicht. Ein fehlgeschlagener Abruf leert eine schon geladene Liste nicht; der nächste Hilfs-Poll und der Reconnect holen die Ziele nach. Q&A-Forumsaufträge sind davon unabhängig: Sie entstehen nur manuell, ohne KI-Herleitung.
 
+Im Quiz-Editor erklärt **Wie funktioniert das?** die Ableitung aus den ausgewählten Quizfragen. Bei einem automatisch formulierten Lernziel stehen die gespeicherte Modellkennung, die Ableitungsversion und die Prüfsumme des verwendeten Datenstands in den geschlossenen **Technischen Modelldaten** des Vorschlags.
+
 ## Autorisierung und Ablauf
 
 Der lokale Quizentwurf liegt im Browser und besitzt deshalb keinen serverseitigen Host-Token. Der explizite Zwei-Schritt-Vertrag autorisiert ausschließlich begrenzte CPU-Arbeit und keinen Zugriff auf gespeicherte Quiz- oder Sessiondaten:

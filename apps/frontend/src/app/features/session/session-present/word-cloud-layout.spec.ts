@@ -71,6 +71,37 @@ describe('word-cloud layout helpers', () => {
     },
   );
 
+  it.each([false, true])(
+    'versetzt breite Themenkapseln zu beiden Seiten der Mitte (Randüberlappung: %s)',
+    (allowOverlap) => {
+      const stageWidth = 1440;
+      const sizes = [
+        { width: 448, height: 135 },
+        { width: 448, height: 135 },
+        { width: 448, height: 100 },
+        { width: 448, height: 91 },
+        { width: 413, height: 55 },
+        { width: 439, height: 60 },
+        { width: 368, height: 56 },
+        { width: 328, height: 54 },
+        { width: 331, height: 54 },
+        { width: 233, height: 54 },
+        { width: 203, height: 54 },
+        { width: 430, height: 55 },
+      ];
+      const layout = packWordCloudPills(sizes, stageWidth, 650, allowOverlap)!;
+      const wideCenters = layout.positions
+        .slice(0, 6)
+        .map(({ left, width }) => left + width / 2 - stageWidth / 2);
+
+      expect(wideCenters[0]).toBe(0);
+      expect(wideCenters.filter((center) => Math.abs(center) <= 20)).toHaveLength(1);
+      expect(Math.min(...wideCenters)).toBeLessThan(-180);
+      expect(Math.max(...wideCenters)).toBeGreaterThan(180);
+      expect(packWordCloudPills(sizes, stageWidth, 650, allowOverlap, layout)).toEqual(layout);
+    },
+  );
+
   it('lässt Platz für eine scrollbare Wolke und meldet unpassende Maße', () => {
     expect(packWordCloudPills([{ width: 590, height: 44 }], 600, 0, false)).toBeNull();
     expect(packWordCloudPills([{ width: 0, height: 44 }], 600, 0, false)).toBeNull();

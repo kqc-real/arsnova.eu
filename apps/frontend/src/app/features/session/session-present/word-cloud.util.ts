@@ -46,7 +46,7 @@ export function wordCloudViewHint(
   switch (displayedVariant) {
     case 'LEXICAL':
       return groupedByLemma
-        ? $localize`:@@wordCloud.viewHintWords:Einzelne Wörter nach Grundform: »lernen« und »gelernt« zählen gemeinsam als »lernen«.`
+        ? textAnalysisCopy.smoothInfo
         : $localize`:@@wordCloud.viewHintWordsOriginal:Einzelne Wörter in der eingegebenen Form.`;
     case 'THEME':
       return $localize`:@@wordCloud.viewHintPhrases:Wörter und kurze Wortgruppen wie »roter Faden«.`;

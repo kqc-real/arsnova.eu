@@ -3964,6 +3964,7 @@
                       </mat-button-toggle-group>
 
                       <button
+                        #freetextWordCloudFreeze
                         mat-button
                         type="button"
                         class="session-host__extra-action"
@@ -4017,8 +4018,6 @@
                         </div>
                       }
                     </div>
-                    @let themesPending = freetextWordCloudSemanticAnalysisPending();
-                    @let hasThemes = freetextWordCloudDisplayMode() === 'SEMANTIC';
                     <ng-template #freetextThemeProgress>
                       <div
                         class="session-host__word-cloud-progress"
@@ -4051,8 +4050,12 @@
                         [visibilityPending]="freetextVisibilityPending()"
                         [selectionScopeKey]="freetextWordCloudSelectionScope()"
                         [analysisDisclosureLabel]="freetextWordCloudAnalysisLabel"
+                        [hasAnalysisOptions]="true"
+                        [semanticTopics]="freetextWordCloudDisplayMode() === 'SEMANTIC'"
+                        [itemCount]="freetextWordCloudAnalyzedCount()"
+                        [eligibleItemCount]="displayedFreetextResponses().length"
                         [stagePlaceholder]="
-                          themesPending && !hasThemes ? freetextThemeProgress : null
+                          freetextWordCloudShowsThemeProgress() ? freetextThemeProgress : null
                         "
                         [wordLabelSingular]="freetextWordCloudWordLabelSingular()"
                         [wordLabelPlural]="freetextWordCloudWordLabelPlural()"
@@ -4099,7 +4102,7 @@
                           <label
                             class="session-host__extra-action session-host__word-cloud-language"
                           >
-                            <span i18n="@@wordCloud.analysisLanguage">Sprache der Beiträge:</span>
+                            <span i18n="@@wordCloud.analysisLanguage">Analysesprache</span>
                             <select
                               [value]="wordCloudTermLocale()"
                               [disabled]="wordCloudLocaleLocked()"
@@ -4607,9 +4610,10 @@
                     @if (qaWordCloudQuestions().length > 0) {
                       <div class="session-host__extra session-host__extra--tools-lead">
                         <button
+                          #qaWordCloudTrigger
                           type="button"
                           class="session-host__extra-summary session-host__extra-summary--button"
-                          (click)="openQaWordCloudDialog()"
+                          (click)="openQaWordCloudDialog(null, { fromTools: true })"
                           data-testid="qa-word-cloud"
                         >
                           <span class="session-host__extra-summary-main">
@@ -5405,6 +5409,9 @@
                                 <p>{{ analysisCopy.classificationUncertainInfo }}</p>
                               }
                               <p>{{ qaClassificationMethod(nlp) }}</p>
+                              <app-text-analysis-model-details
+                                [lines]="qaClassificationModelData(nlp)"
+                              />
                             </details>
                           }
                         }

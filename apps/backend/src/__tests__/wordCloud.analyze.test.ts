@@ -78,6 +78,7 @@ describe('wordCloud.analyze', () => {
         ],
       });
 
+      expect(result.analyzedItemCount).toBe(4);
       expect(result.mode).toBe('THEME');
       expect(result.metric).toBe('BEST');
       expect(result.fallbackUsed).toBe(false);

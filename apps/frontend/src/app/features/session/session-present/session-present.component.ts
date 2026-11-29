@@ -153,7 +153,7 @@ import {
   wordCloudViewHint,
 } from './word-cloud.util';
 import { formatQaSupportLabel } from '../session-qa-support-label.util';
-import { qaWordCloudReadingHint } from './word-cloud-labels';
+import { qaWordCloudDisplaySizeLabel, qaWordCloudReadingHint } from './word-cloud-labels';
 import {
   WordCloudTermExtractorService,
   type WordCloudTerm,
@@ -1534,14 +1534,16 @@ export class SessionPresentComponent implements OnInit, OnDestroy {
       }
     },
   );
-  readonly presenterFreetextWordCloudViewHint = computed(() =>
-    wordCloudViewHint(
-      this.presenterFreetextDisplayMode(),
+  readonly presenterFreetextWordCloudViewHint = computed(() => {
+    const displayMode = this.presenterFreetextDisplayMode();
+    if (displayMode === 'SEMANTIC') return null;
+    return wordCloudViewHint(
+      displayMode,
       this.presenterFreetextWordCloudModeOverride() === null
         ? this.presenterFreetextDisplayedSmoothingActive()
         : this.presenterFreetextLemmaDisplayEntries() !== null,
-    ),
-  );
+    );
+  });
   readonly presenterFreetextWordCloudWordLabelSingular = computed(() => {
     switch (this.presenterFreetextDisplayMode()) {
       case 'SEMANTIC':
@@ -1670,11 +1672,11 @@ export class SessionPresentComponent implements OnInit, OnDestroy {
       case 'pending':
         return $localize`:@@sessionQa.wordCloudSmoothPending:Analyse läuft`;
       case 'active':
-        return $localize`:@@sessionQa.wordCloudSmoothActive:Nach Grundform gebündelt`;
+        return $localize`:@@sessionQa.wordCloudSmoothActive:Wortformen zusammengefasst`;
       case 'stale':
         return $localize`:@@sessionQa.wordCloudSmoothRetry:Bündelung aktualisieren`;
       default:
-        return $localize`:@@sessionQa.wordCloudSmooth:Sprachformen glätten`;
+        return $localize`:@@sessionQa.wordCloudSmooth:Wortformen zusammenfassen`;
     }
   });
   readonly presenterFreetextSmoothingIcon = computed(() => {
@@ -1824,6 +1826,7 @@ export class SessionPresentComponent implements OnInit, OnDestroy {
       count: entry.count,
       basisLabel: entry.label,
       members: [{ sourceId: entry.key, text: entry.label, weight: entry.count }],
+      membersTruncated: true,
       variants: [entry.label],
       confidence: null,
       labelOrigin: entry.labelOrigin,
@@ -1944,6 +1947,9 @@ export class SessionPresentComponent implements OnInit, OnDestroy {
       ? $localize`:@@sessionQa.wordCloudMetricTime:Vorkommen in Fragen`
       : this.qaSortModeLabel(metric);
   });
+  readonly qaWordCloudAnalysisSizeLabel = computed(() =>
+    qaWordCloudDisplaySizeLabel(this.qaWordCloudProjection()?.metric ?? 'BEST'),
+  );
   readonly qaWordCloudReadingHint = computed(() =>
     qaWordCloudReadingHint(this.qaWordCloudProjection()?.metric ?? 'BEST'),
   );

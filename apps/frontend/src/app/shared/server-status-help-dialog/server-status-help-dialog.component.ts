@@ -1,5 +1,6 @@
 import { textAnalysisCopy as copy } from '../text-analysis/text-analysis-copy';
 import { TextAnalysisHelpDialogComponent } from '../text-analysis/text-analysis-help-dialog.component';
+import { TextAnalysisModelDetailsComponent } from '../text-analysis/text-analysis-model-details.component';
 import {
   Component,
   DestroyRef,
@@ -49,6 +50,7 @@ export interface ServerStatusHelpDialogData {
   selector: 'app-server-status-help-dialog',
   standalone: true,
   imports: [
+    TextAnalysisModelDetailsComponent,
     MatDialogTitle,
     MatDialogContent,
     MatDialogActions,
@@ -263,12 +265,6 @@ export interface ServerStatusHelpDialogData {
                     Die Prüfung zeigt, ob die lokale Text-KI erreichbar ist und gerade Anfragen
                     annehmen kann.
                   </p>
-                  @if (llmModelLabel(); as modelLabel) {
-                    <p class="status-help-dialog__copy status-help-dialog__copy--compact">
-                      <span i18n="@@app.footer.statusOpenWeightLlmModel">Modell:</span>
-                      {{ modelLabel }}
-                    </p>
-                  }
                   <div
                     class="status-help-dialog__llm-live"
                     role="status"
@@ -372,6 +368,16 @@ export interface ServerStatusHelpDialogData {
                       </div>
                     }
                   </div>
+                  <details class="status-help-dialog__ai-method">
+                    <summary>{{ analysisCopy.howItWorks }}</summary>
+                    <p class="status-help-dialog__copy status-help-dialog__copy--compact">
+                      {{ analysisCopy.qwen }}
+                    </p>
+                    <p class="status-help-dialog__copy status-help-dialog__copy--compact">
+                      {{ analysisCopy.statusUsedInfo }}
+                    </p>
+                    <app-text-analysis-model-details [lines]="llmModelData()" />
+                  </details>
                 </section>
 
                 <section
@@ -1811,10 +1817,15 @@ export class ServerStatusHelpDialogComponent {
   readonly llmProbe = signal<OpenWeightLlmRuntimeProbeDTO | null>(null);
   readonly llmProbeLoading = signal(false);
   readonly llmProbeError = signal(false);
-  readonly llmModelLabel = computed(() => {
+  protected readonly analysisCopy = copy;
+  protected readonly llmModelData = computed(() => {
     const probe = this.llmProbe();
-    if (!probe) return null;
-    return this.formatLlmModelLabel(probe.modelReported ?? probe.modelAlias);
+    if (!probe) return [];
+    const data: string[] = [];
+    if (probe.modelReported) data.push(copy.languageModel(probe.modelReported));
+    if (probe.modelAlias && probe.modelAlias !== probe.modelReported)
+      data.push(copy.modelAlias(probe.modelAlias));
+    return data;
   });
 
   readonly usageStats = computed<PublicUsageStats | null>(() => {
@@ -2079,15 +2090,6 @@ export class ServerStatusHelpDialogComponent {
       default:
         return $localize`:@@app.footer.dependencyUnknown:unbekannt`;
     }
-  }
-
-  private formatLlmModelLabel(raw: string | null | undefined): string | null {
-    if (!raw?.trim()) return null;
-    const value = raw.trim();
-    if (/qwen3-4b-instruct-2507-q4_k_m/i.test(value)) {
-      return 'Qwen3-4B Instruct (Q4_K_M)';
-    }
-    return value;
   }
 
   protected refreshLlmProbe(): void {
