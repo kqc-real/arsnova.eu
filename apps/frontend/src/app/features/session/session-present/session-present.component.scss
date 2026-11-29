@@ -1,3 +1,5 @@
+@use '@angular/material' as mat;
+
 :host {
   display: flex;
   flex-direction: column;
@@ -2678,8 +2680,21 @@ app-session-projection-quiz,
   pointer-events: auto;
 }
 
-.session-present__word-cloud-action--pressed {
-  background: color-mix(in srgb, var(--mat-sys-primary) 12%, transparent);
+.session-present__word-cloud-action--smooth {
+  @include mat.button-overrides(
+    (
+      text-label-text-color: var(--mat-sys-on-surface),
+      text-state-layer-color: var(--mat-sys-on-surface),
+      text-ripple-color: color-mix(in srgb, var(--mat-sys-on-surface) 12%, transparent),
+      text-with-icon-horizontal-padding: 0,
+      text-icon-offset: 0,
+    )
+  );
+
+  justify-self: start;
+  max-inline-size: 100%;
+  height: auto;
+  text-align: start;
 }
 
 .session-present__word-cloud-toolbar-status {
@@ -3014,6 +3029,20 @@ app-session-projection-quiz,
   display: grid;
   gap: 0.65rem;
   min-width: 0;
+}
+
+@media (max-width: 839px) {
+  .session-present--word-cloud.session-present--qa {
+    gap: 0.35rem;
+    padding-block-start: max(var(--present-inset-block), env(safe-area-inset-top, 0px));
+
+    > .session-present__host-return {
+      position: static;
+      flex: 0 0 auto;
+      align-self: flex-end;
+      max-width: 100%;
+    }
+  }
 }
 
 @media (max-width: 700px) {

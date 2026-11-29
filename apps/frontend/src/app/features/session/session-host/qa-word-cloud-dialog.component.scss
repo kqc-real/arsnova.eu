@@ -194,8 +194,7 @@
   gap: 0.5rem;
 }
 
-.qa-word-cloud-dialog__freeze--active,
-.qa-word-cloud-dialog__smooth--active {
+.qa-word-cloud-dialog__freeze--active {
   border-color: color-mix(in srgb, var(--mat-sys-primary) 42%, transparent);
   background: color-mix(in srgb, var(--mat-sys-primary-container) 72%, var(--mat-sys-surface));
   color: var(--mat-sys-on-primary-container);

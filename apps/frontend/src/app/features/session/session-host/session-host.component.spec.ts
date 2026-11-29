@@ -8450,7 +8450,9 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
     fixture.detectChanges();
 
     expect(analysis.open).toBe(true);
-    expect(analysis.textContent).toContain('2 Antworten');
+    const heading = analysis.querySelector('.word-cloud__analysis-focus-heading');
+    expect(heading?.textContent?.trim()).toMatch(/^Fokus:/);
+    expect(heading?.parentElement?.nextElementSibling?.textContent).toContain('2 Antworten');
     expect(analysis.textContent).toContain('Live-Freitext wird aktualisiert.');
     expect(analysis.querySelector('.session-host__word-cloud-view-hint')?.textContent).toContain(
       'Einzelne Wörter in der eingegebenen Form',
@@ -8463,8 +8465,18 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
     expect(analysis.querySelector('.word-cloud__actions')?.textContent).toContain('PNG speichern');
     expect(analysis.querySelector('.word-cloud__responses-panel')).not.toBeNull();
 
-    summary.click();
+    const word = cloud.querySelector<HTMLButtonElement>('button.word-cloud__word')!;
+    word.click();
+    fixture.detectChanges();
+    expect(heading?.textContent?.trim()).toMatch(/^Ausgewählt:/);
+    cloud.querySelector<HTMLElement>('.word-cloud__visual-frame')!.click();
+    fixture.detectChanges();
     expect(analysis.open).toBe(false);
+    expect(word.getAttribute('aria-pressed')).toBe('false');
+
+    summary.click();
+    fixture.detectChanges();
+    expect(heading?.textContent?.trim()).toMatch(/^Fokus:/);
     fixture.destroy();
   });
 
@@ -8657,8 +8669,14 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
     expect(document.activeElement).toBe(summary);
 
     summary.click();
-    action.focus();
-    action.click();
+    fixture.detectChanges();
+    expect(analysis.querySelector('.word-cloud__hide-action')).toBeNull();
+
+    findWord()!.click();
+    fixture.detectChanges();
+    const retry = analysis.querySelector<HTMLButtonElement>('.word-cloud__hide-action')!;
+    retry.focus();
+    retry.click();
     await fixture.whenStable();
     fixture.detectChanges();
 
@@ -8844,7 +8862,22 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
     });
 
     const component = fixture.componentInstance;
+    component.freetextWordCloudLemmaPreferred.set(false);
     component.wordCloudExpanded.set(true);
+    await component.setFreetextWordCloudMode('WORDS');
+    fixture.detectChanges();
+
+    const cloud = (fixture.nativeElement as HTMLElement).querySelector(
+      '#host-freetext-word-cloud',
+    )!;
+    const analysis = cloud.querySelector<HTMLDetailsElement>('.word-cloud__analysis-disclosure')!;
+    const heading = () => analysis.querySelector('h3')?.textContent?.trim();
+    const scope = () => analysis.querySelector('.word-cloud__analysis-scope')?.textContent;
+    analysis.querySelector('summary')!.click();
+    fixture.detectChanges();
+    expect(heading()).toMatch(/^Fokus: /);
+    expect(scope()).toMatch(/sichtbar/);
+
     await component.setFreetextWordCloudMode('SEMANTIC');
     fixture.detectChanges();
 
@@ -8852,6 +8885,11 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
     const visible = component.displayedFreetextVisibleTerms();
     expect(visible?.length).toBeGreaterThan(0);
     expect(component.freetextWordCloudSemanticAnalysisPending()).toBe(true);
+    expect(analysis.open).toBe(true);
+    expect(cloud.querySelector('.word-cloud__visual-frame mat-progress-bar')).not.toBeNull();
+    expect(cloud.querySelector('.word-cloud__word')).toBeNull();
+    expect(heading()).toBeUndefined();
+    expect(scope()).toBeUndefined();
 
     await component.toggleWordCloudFreeze();
     releaseInitialAnalysis(wordCloudAnalyzeResult({ mode: 'SEMANTIC', metric: 'TOP' }));
@@ -8873,6 +8911,10 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
     });
     fixture.detectChanges();
 
+    expect(analysis.open).toBe(true);
+    expect(cloud.querySelector('.word-cloud__visual-frame mat-progress-bar')).toBeNull();
+    expect(heading()).toBe('Fokus: lineare Regression');
+    expect(scope()).toContain('1 Begriff sichtbar');
     expect(component.freetextWordCloudMode()).toBe('SEMANTIC');
     expect(component.freetextWordCloudSemanticHint()).toBe(
       'Themen sind hier nicht verfügbar. Nutze Wörter oder Wortgruppen.',
@@ -10826,7 +10868,7 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
     };
     expect(data.title()).toBe('Q&A-Wortwolke');
     expect(data.tooltipMetricLabel()).toBe('Klare Zustimmung');
-    expect(data.weightingHint()).toContain('ein höherer Dafür-Anteil tendenziell stärker');
+    expect(data.weightingHint()).toContain('Ein höherer Dafür-Anteil und mehr Stimmen');
     expect(data.terms()).toBeNull();
     await vi.waitUntil(() => wordCloudAnalyzeQueryMock.mock.calls.length >= 1, {
       timeout: 5000,
@@ -13898,7 +13940,7 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
       expect(data.sortMode()).toBe('CONTROVERSIAL');
       expect(data.title()).toBe('Q&A-Wortwolke');
       expect(data.tooltipMetricLabel()).toBe('Geteilte Stimmen');
-      expect(data.weightingHint()).toContain('eine ausgewogenere Verteilung tendenziell stärker');
+      expect(data.weightingHint()).toContain('Eine ausgewogenere Stimmverteilung und mehr Stimmen');
       expect(data.presenterViewActionLabel()).toBe('Präsentationsansicht öffnen');
     } finally {
       if (previousDescriptor) {

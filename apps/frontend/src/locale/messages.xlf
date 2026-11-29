@@ -20575,21 +20575,6 @@
           <context context-type="linenumber">2477</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="sessionQa.wordCloudDescriptionPhrases" datatype="html">
-        <source>Wörter und Wortgruppen, zum Beispiel »roter Faden«.</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/session/session-host/session-host.component.ts</context>
-          <context context-type="linenumber">1308</context>
-        </context-group>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/session/session-host/session-host.component.ts</context>
-          <context context-type="linenumber">2150</context>
-        </context-group>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/session/session-present/session-present.component.ts</context>
-          <context context-type="linenumber">602</context>
-        </context-group>
-      </trans-unit>
       <trans-unit id="sessionQa.wordCloudThemeSingular" datatype="html">
         <source>Thema</source>
         <context-group purpose="location">
@@ -20994,54 +20979,32 @@
           <context context-type="linenumber">593</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="sessionQa.wordCloudDescriptionSemantic" datatype="html">
-        <source>Inhaltlich ähnliche Fragen sind zu Themen zusammengefasst.</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/session/session-host/session-host.component.ts</context>
-          <context context-type="linenumber">2146</context>
-        </context-group>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/session/session-present/session-present.component.ts</context>
-          <context context-type="linenumber">598</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="sessionQa.wordCloudDescriptionLexical" datatype="html">
-        <source>Einzelne Wörter aus den freigegebenen Fragen.</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/session/session-host/session-host.component.ts</context>
-          <context context-type="linenumber">2148</context>
-        </context-group>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/session/session-present/session-present.component.ts</context>
-          <context context-type="linenumber">600</context>
-        </context-group>
-      </trans-unit>
       <trans-unit id="sessionQa.wordCloudHintBest" datatype="html">
-        <source>Bei gleicher Stimmenzahl zählt ein höherer Dafür-Anteil tendenziell stärker. Bei gleichem Anteil können mehr Stimmen das Gewicht erhöhen. Durch Rundung und Obergrenze können Fragen gleiches Gewicht erhalten.</source>
+        <source>Ein höherer Dafür-Anteil und mehr Stimmen können das Gewicht erhöhen.</source>
         <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/session/session-host/session-host.component.ts</context>
-          <context context-type="linenumber">2176</context>
+          <context context-type="sourcefile">src/app/features/session/session-present/word-cloud-labels.ts</context>
+          <context context-type="linenumber">7</context>
         </context-group>
       </trans-unit>
       <trans-unit id="sessionQa.wordCloudHintControversial" datatype="html">
-        <source>Bei gleicher Stimmenzahl zählt eine ausgewogenere Verteilung tendenziell stärker. Bei gleicher Verteilung können mehr Stimmen das Gewicht erhöhen. Durch Rundung und Obergrenze können Fragen gleiches Gewicht erhalten.</source>
+        <source>Eine ausgewogenere Stimmverteilung und mehr Stimmen können das Gewicht erhöhen.</source>
         <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/session/session-host/session-host.component.ts</context>
-          <context context-type="linenumber">2178</context>
+          <context context-type="sourcefile">src/app/features/session/session-present/word-cloud-labels.ts</context>
+          <context context-type="linenumber">9</context>
         </context-group>
       </trans-unit>
       <trans-unit id="sessionQa.wordCloudHintTime" datatype="html">
-        <source>Je mehr freigegebene Fragen einen Begriff enthalten, desto größer erscheint er. Pro Frage zählt er einmal.</source>
+        <source>Je mehr Fragen einen Begriff enthalten, desto größer erscheint er.</source>
         <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/session/session-host/session-host.component.ts</context>
-          <context context-type="linenumber">2180</context>
+          <context context-type="sourcefile">src/app/features/session/session-present/word-cloud-labels.ts</context>
+          <context context-type="linenumber">11</context>
         </context-group>
       </trans-unit>
       <trans-unit id="sessionQa.wordCloudHintTop" datatype="html">
-        <source>Größer erscheinen Begriffe aus Fragen mit mehr Dafür- als Dagegen-Stimmen. Maßgeblich ist die Differenz.</source>
+        <source>Fragen mit größerem Vorsprung der Dafür-Stimmen zählen stärker.</source>
         <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/session/session-host/session-host.component.ts</context>
-          <context context-type="linenumber">2182</context>
+          <context context-type="sourcefile">src/app/features/session/session-present/word-cloud-labels.ts</context>
+          <context context-type="linenumber">13</context>
         </context-group>
       </trans-unit>
       <trans-unit id="sessionQa.wordCloudSmoothStale" datatype="html">
@@ -24522,6 +24485,13 @@
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/session/session-present/word-cloud.component.ts</context>
           <context context-type="linenumber">243</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="wordCloud.analysisFocusPrefix" datatype="html">
+        <source>Fokus:</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/session/session-present/word-cloud.component.ts</context>
+          <context context-type="linenumber">325</context>
         </context-group>
       </trans-unit>
       <trans-unit id="wordCloud.focusFilterPrefix" datatype="html">
@@ -32275,6 +32245,27 @@
       </trans-unit>
       <trans-unit id="wordCloud.analysisLanguage" datatype="html">
         <source>Sprache der Beiträge:</source>
+      </trans-unit>
+      <trans-unit id="wordCloud.qaAnalyzedCount" datatype="html">
+        <source><x id="total" equiv-text="total"/> <x id="label" equiv-text="label"/> analysiert</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/session/session-present/word-cloud.component.ts</context>
+          <context context-type="linenumber">979</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="wordCloud.termsPartiallyVisible" datatype="html">
+        <source><x id="total" equiv-text="total"/> <x id="label" equiv-text="label"/>, davon <x id="shown" equiv-text="shown"/> sichtbar</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/session/session-present/word-cloud.component.ts</context>
+          <context context-type="linenumber">988</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="wordCloud.termsVisible" datatype="html">
+        <source><x id="total" equiv-text="total"/> <x id="label" equiv-text="label"/> sichtbar</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/session/session-present/word-cloud.component.ts</context>
+          <context context-type="linenumber">990</context>
+        </context-group>
       </trans-unit>
       <trans-unit id="wordCloud.qaCoverage" datatype="html">
         <source><x id="analyzed"/> von <x id="eligible"/> Fragen analysiert</source>

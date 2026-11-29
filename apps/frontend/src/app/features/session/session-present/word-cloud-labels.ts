@@ -4,12 +4,12 @@ import type { WordCloudWeightMetric } from '@arsnova/shared-types';
 export function qaWordCloudReadingHint(metric: WordCloudWeightMetric): string {
   switch (metric) {
     case 'BEST':
-      return $localize`:@@sessionQa.wordCloudHintBest:Bei gleicher Stimmenzahl zählt ein höherer Dafür-Anteil tendenziell stärker. Bei gleichem Anteil können mehr Stimmen das Gewicht erhöhen. Durch Rundung und Obergrenze können Fragen gleiches Gewicht erhalten.`;
+      return $localize`:@@sessionQa.wordCloudHintBest:Ein höherer Dafür-Anteil und mehr Stimmen können das Gewicht erhöhen.`;
     case 'CONTROVERSIAL':
-      return $localize`:@@sessionQa.wordCloudHintControversial:Bei gleicher Stimmenzahl zählt eine ausgewogenere Verteilung tendenziell stärker. Bei gleicher Verteilung können mehr Stimmen das Gewicht erhöhen. Durch Rundung und Obergrenze können Fragen gleiches Gewicht erhalten.`;
+      return $localize`:@@sessionQa.wordCloudHintControversial:Eine ausgewogenere Stimmverteilung und mehr Stimmen können das Gewicht erhöhen.`;
     case 'TIME':
-      return $localize`:@@sessionQa.wordCloudHintTime:Je mehr freigegebene Fragen einen Begriff enthalten, desto größer erscheint er. Pro Frage zählt er einmal.`;
+      return $localize`:@@sessionQa.wordCloudHintTime:Je mehr Fragen einen Begriff enthalten, desto größer erscheint er.`;
     default:
-      return $localize`:@@sessionQa.wordCloudHintTop:Größer erscheinen Begriffe aus Fragen mit mehr Dafür- als Dagegen-Stimmen. Maßgeblich ist die Differenz.`;
+      return $localize`:@@sessionQa.wordCloudHintTop:Fragen mit größerem Vorsprung der Dafür-Stimmen zählen stärker.`;
   }
 }

@@ -86,6 +86,60 @@ describe('WordCloudComponent', () => {
     },
   );
 
+  it('zeigt auf der interaktiven Freitext-Bühne den ausgewählten Begriff ohne Host-Belege', () => {
+    const fixture = TestBed.createComponent(WordCloudComponent);
+    const root = fixture.nativeElement as HTMLElement;
+    const hide = vi.fn(async () => undefined);
+    fixture.componentRef.setInput('presentationMode', true);
+    fixture.componentRef.setInput('outputOnly', true);
+    fixture.componentRef.setInput('disableCloudLayout', true);
+    fixture.componentRef.setInput('analysisDisclosureLabel', 'Freitext-Analyse');
+    fixture.componentRef.setInput('responses', [
+      'Gravitation',
+      'Gravitation',
+      'Gravitation',
+      'Orbit',
+    ]);
+    fixture.componentRef.setInput('hideEntry', hide);
+    fixture.detectChanges();
+
+    const analysis = root.querySelector<HTMLDetailsElement>('.word-cloud__analysis-disclosure')!;
+    const summary = analysis.querySelector('summary')!;
+    const heading = () => analysis.querySelector('h3')?.textContent?.trim();
+    const mentions = () => analysis.querySelector('.word-cloud__analysis-context')?.textContent;
+    const orbit = [...root.querySelectorAll<HTMLButtonElement>('button.word-cloud__word')].find(
+      (word) => word.textContent.trim() === 'orbit',
+    )!;
+
+    summary.click();
+    expect(heading()).toBe('Fokus: gravitation');
+    expect(mentions()).toContain('Nennungen: 3');
+
+    orbit.click();
+    fixture.detectChanges();
+    expect(orbit.getAttribute('aria-pressed')).toBe('true');
+    expect(heading()).toBe('Ausgewählt: orbit');
+    expect(mentions()).toContain('Nennungen: 1');
+    expect(root.querySelector('.word-cloud__hide-action--stage')).not.toBeNull();
+    expect(analysis.querySelector('.word-cloud__responses-panel')).toBeNull();
+
+    root.querySelector<HTMLElement>('.word-cloud__visual-frame')!.click();
+    fixture.detectChanges();
+    expect(analysis.open).toBe(false);
+    expect(orbit.getAttribute('aria-pressed')).toBe('false');
+    expect(root.querySelector('.word-cloud__hide-action--stage')).toBeNull();
+
+    summary.click();
+    expect(heading()).toBe('Fokus: gravitation');
+    expect(mentions()).toContain('Nennungen: 3');
+    expect(hide).not.toHaveBeenCalled();
+
+    fixture.componentRef.setInput('hideEntry', null);
+    fixture.detectChanges();
+    expect(root.querySelector('button.word-cloud__word')).toBeNull();
+    expect(heading()).toBe('Fokus: gravitation');
+  });
+
   it('lässt auf der Freitext-Bühne bei Zeigerauswahl den Fokus und Tooltip am Begriff', async () => {
     const fixture = TestBed.createComponent(WordCloudComponent);
     const host = fixture.nativeElement as HTMLElement;
@@ -217,18 +271,26 @@ describe('WordCloudComponent', () => {
     trigger.click();
     fixture.detectChanges();
     expect(analysis.open).toBe(false);
+    expect(orbit!.getAttribute('aria-pressed')).toBe('false');
     trigger.click();
     fixture.detectChanges();
     expect(analysis.open).toBe(true);
+    expect(analysis.querySelector('h3')?.textContent?.trim()).toBe('Fokus: Orbit');
     expect(evidence()?.open).toBe(false);
     expect(technical.open).toBe(false);
+
     trigger.click();
     fixture.detectChanges();
     orbit!.click();
     fixture.detectChanges();
-    expect(analysis.open).toBe(false);
-    expect(orbit!.getAttribute('aria-pressed')).toBe('false');
+    expect(analysis.open).toBe(true);
+    expect(analysis.querySelector('h3')?.textContent?.trim()).toBe('Ausgewählt: Orbit');
+    expect(orbit!.getAttribute('aria-pressed')).toBe('true');
+    expect(evidence()?.open).toBe(false);
 
+    trigger.click();
+    fixture.detectChanges();
+    expect(analysis.open).toBe(false);
     fixture.componentRef.setInput('focusedGroupKey', 'semantic-b');
     fixture.detectChanges();
     await fixture.whenStable();
@@ -239,6 +301,23 @@ describe('WordCloudComponent', () => {
     expect(evidence()?.open).toBe(true);
     expect(evidence()?.textContent).toContain('Wie dreht sich die Erde?');
     expect(rotation!.getAttribute('aria-pressed')).toBe('true');
+
+    const focusHeading = analysis.querySelector('h3')!;
+    focusHeading.click();
+    expect(analysis.open).toBe(true);
+    expect(focusHeading.textContent?.trim()).toBe('Ausgewählt: Rotation');
+
+    vi.spyOn(trigger, 'getClientRects').mockReturnValue({ length: 1 } as DOMRectList);
+    evidence()?.querySelector('summary')?.focus();
+    host.querySelector<HTMLElement>('.word-cloud__visual')!.click();
+    fixture.detectChanges();
+    expect(analysis.open).toBe(false);
+    expect(rotation!.getAttribute('aria-pressed')).toBe('false');
+    expect(document.activeElement).toBe(trigger);
+
+    trigger.click();
+    fixture.detectChanges();
+    expect(analysis.querySelector('h3')?.textContent?.trim()).toBe('Fokus: Orbit');
   });
 
   it.each(['qa', 'default'] as const)(
@@ -1333,6 +1412,44 @@ describe('WordCloudComponent', () => {
     expect(tooltip).toContain('In 1 von 5 analysierten Fragen');
     expect(tooltip).not.toContain('private-model-v1');
     expect(tooltip).not.toContain('92');
+  });
+
+  it('zeigt im Q&A-Akkordeon sichtbare und ermittelte Begriffe in einer Zeile', () => {
+    const fixture = TestBed.createComponent(WordCloudComponent);
+    fixture.componentRef.setInput('analysisMode', 'qa');
+    fixture.componentRef.setInput('analysisDisclosureLabel', 'Q&A-Analyse');
+    fixture.componentRef.setInput('presentationMode', true);
+    fixture.componentRef.setInput('outputOnly', true);
+    fixture.componentRef.setInput('disableCloudLayout', true);
+    fixture.componentRef.setInput('wordLabelPlural', 'Begriffe');
+    fixture.componentRef.setInput('itemLabelPlural', 'Fragen');
+    fixture.componentRef.setInput(
+      'responses',
+      Array.from({ length: 52 }, (_, index) => 'Begriff' + index),
+    );
+    fixture.componentRef.setInput('itemCount', 100);
+    fixture.detectChanges();
+
+    const scope = () =>
+      [...fixture.nativeElement.querySelectorAll('.word-cloud__analysis-scope li')].map((item) =>
+        item.textContent.trim(),
+      );
+    const component = fixture.componentInstance;
+    expect(component.visibleWordCount()).toBeLessThan(52);
+    expect(scope()).toEqual([
+      '100 Fragen analysiert',
+      '52 Begriffe, davon ' + component.visibleWordCount() + ' sichtbar',
+    ]);
+    expect(fixture.nativeElement.querySelector('.word-cloud__remaining')).toBeNull();
+
+    fixture.componentRef.setInput('responses', []);
+    fixture.componentRef.setInput('itemCount', 0);
+    fixture.componentRef.setInput('eligibleItemCount', 0);
+    fixture.detectChanges();
+
+    expect(scope()).toEqual(['0 von 0 Fragen analysiert', '0 Begriffe sichtbar']);
+    expect(fixture.nativeElement.querySelector('.word-cloud__analysis-focus')).toBeNull();
+    expect(fixture.nativeElement.querySelector('.word-cloud__analysis-weight')).toBeNull();
   });
 
   it('keeps projected words readable and counts the undisplayed terms', () => {

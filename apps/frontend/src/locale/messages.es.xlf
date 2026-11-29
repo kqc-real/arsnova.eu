@@ -23145,22 +23145,6 @@
           <context context-type="linenumber">2477</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="sessionQa.wordCloudDescriptionPhrases" datatype="html">
-        <source>Wörter und Wortgruppen, zum Beispiel »roter Faden«.</source>
-        <target>Palabras y expresiones, como «hilo conductor».</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/session/session-host/session-host.component.ts</context>
-          <context context-type="linenumber">1308</context>
-        </context-group>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/session/session-host/session-host.component.ts</context>
-          <context context-type="linenumber">2150</context>
-        </context-group>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/session/session-present/session-present.component.ts</context>
-          <context context-type="linenumber">602</context>
-        </context-group>
-      </trans-unit>
       <trans-unit id="sessionQa.wordCloudThemeSingular" datatype="html">
         <source>Thema</source>
         <target>Tema</target>
@@ -23605,57 +23589,33 @@
           <context context-type="linenumber">593</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="sessionQa.wordCloudDescriptionSemantic" datatype="html">
-        <source>Inhaltlich ähnliche Fragen sind zu Themen zusammengefasst.</source>
-        <target>Las preguntas con contenido similar se agrupan por temas.</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/session/session-host/session-host.component.ts</context>
-          <context context-type="linenumber">2146</context>
-        </context-group>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/session/session-present/session-present.component.ts</context>
-          <context context-type="linenumber">598</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="sessionQa.wordCloudDescriptionLexical" datatype="html">
-        <source>Einzelne Wörter aus den freigegebenen Fragen.</source>
-        <target>Palabras individuales de las preguntas publicadas.</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/session/session-host/session-host.component.ts</context>
-          <context context-type="linenumber">2148</context>
-        </context-group>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/session/session-present/session-present.component.ts</context>
-          <context context-type="linenumber">600</context>
-        </context-group>
-      </trans-unit>
       <trans-unit id="sessionQa.wordCloudHintBest" datatype="html">
-        <source>Bei gleicher Stimmenzahl zählt ein höherer Dafür-Anteil tendenziell stärker. Bei gleichem Anteil können mehr Stimmen das Gewicht erhöhen. Durch Rundung und Obergrenze können Fragen gleiches Gewicht erhalten.</source>
-        <target>Con el mismo número de votos, una mayor proporción de votos a favor suele dar más peso. A igual proporción, más votos pueden aumentar el peso. El redondeo y el límite máximo pueden hacer que varias preguntas tengan el mismo peso.</target>
+        <source>Ein höherer Dafür-Anteil und mehr Stimmen können das Gewicht erhöhen.</source>
+        <target>Una mayor proporción de votos a favor y más votos pueden aumentar el peso.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/session/session-host/session-host.component.ts</context>
           <context context-type="linenumber">2176</context>
         </context-group>
       </trans-unit>
       <trans-unit id="sessionQa.wordCloudHintControversial" datatype="html">
-        <source>Bei gleicher Stimmenzahl zählt eine ausgewogenere Verteilung tendenziell stärker. Bei gleicher Verteilung können mehr Stimmen das Gewicht erhöhen. Durch Rundung und Obergrenze können Fragen gleiches Gewicht erhalten.</source>
-        <target>Con el mismo número de votos, un reparto más equilibrado suele dar más peso. A igual reparto, más votos pueden aumentar el peso. El redondeo y el límite máximo pueden hacer que varias preguntas tengan el mismo peso.</target>
+        <source>Eine ausgewogenere Stimmverteilung und mehr Stimmen können das Gewicht erhöhen.</source>
+        <target>Un reparto más equilibrado y más votos pueden aumentar el peso.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/session/session-host/session-host.component.ts</context>
           <context context-type="linenumber">2178</context>
         </context-group>
       </trans-unit>
       <trans-unit id="sessionQa.wordCloudHintTime" datatype="html">
-        <source>Je mehr freigegebene Fragen einen Begriff enthalten, desto größer erscheint er. Pro Frage zählt er einmal.</source>
-        <target>Cuantas más preguntas publicadas contienen un término, más grande aparece. Se cuenta una sola vez por pregunta.</target>
+        <source>Je mehr Fragen einen Begriff enthalten, desto größer erscheint er.</source>
+        <target>Cuantas más preguntas contienen un término, más grande se muestra.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/session/session-host/session-host.component.ts</context>
           <context context-type="linenumber">2180</context>
         </context-group>
       </trans-unit>
       <trans-unit id="sessionQa.wordCloudHintTop" datatype="html">
-        <source>Größer erscheinen Begriffe aus Fragen mit mehr Dafür- als Dagegen-Stimmen. Maßgeblich ist die Differenz.</source>
-        <target>Los términos de preguntas con más votos a favor que en contra aparecen más grandes. El tamaño depende de la diferencia entre ambos.</target>
+        <source>Fragen mit größerem Vorsprung der Dafür-Stimmen zählen stärker.</source>
+        <target>Las preguntas con mayor ventaja de votos a favor cuentan más.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/session/session-host/session-host.component.ts</context>
           <context context-type="linenumber">2182</context>
@@ -27686,6 +27646,10 @@
           <context context-type="sourcefile">src/app/features/session/session-present/word-cloud.component.ts</context>
           <context context-type="linenumber">243</context>
         </context-group>
+      </trans-unit>
+      <trans-unit id="wordCloud.analysisFocusPrefix" datatype="html">
+        <source>Fokus:</source>
+        <target>En foco:</target>
       </trans-unit>
       <trans-unit id="wordCloud.focusFilterPrefix" datatype="html">
         <source>Im Fokus:</source>
@@ -36570,6 +36534,18 @@
         <source>Sprache der Beiträge:</source>
         <target>Idioma de las aportaciones:</target>
         </trans-unit>
+      <trans-unit id="wordCloud.qaAnalyzedCount" datatype="html">
+        <source><x id="total" equiv-text="total"/> <x id="label" equiv-text="label"/> analysiert</source>
+        <target>Análisis de <x id="total" equiv-text="total"/> <x id="label" equiv-text="label"/></target>
+      </trans-unit>
+      <trans-unit id="wordCloud.termsPartiallyVisible" datatype="html">
+        <source><x id="total" equiv-text="total"/> <x id="label" equiv-text="label"/>, davon <x id="shown" equiv-text="shown"/> sichtbar</source>
+        <target><x id="total" equiv-text="total"/> <x id="label" equiv-text="label"/>, <x id="shown" equiv-text="shown"/> visibles</target>
+      </trans-unit>
+      <trans-unit id="wordCloud.termsVisible" datatype="html">
+        <source><x id="total" equiv-text="total"/> <x id="label" equiv-text="label"/> sichtbar</source>
+        <target>En la nube: <x id="total" equiv-text="total"/> <x id="label" equiv-text="label"/></target>
+      </trans-unit>
       <trans-unit id="wordCloud.qaCoverage" datatype="html">
         <source><x id="analyzed"/> von <x id="eligible"/> Fragen analysiert</source>
         <target><x id="analyzed"/> de <x id="eligible"/> preguntas analizadas</target>
