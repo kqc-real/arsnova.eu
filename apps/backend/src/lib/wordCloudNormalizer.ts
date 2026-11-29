@@ -2,6 +2,7 @@ import {
   createWordCloudLemmaFallback,
   prepareWordCloudAnalysisText,
   resolveWordCloudLemmaApplication,
+  wordCloudLemmaModelId,
   type AnalyzeWordCloudInput,
   type WordCloudAnalysisSourceItem,
   type WordCloudLemmaApplication,
@@ -30,7 +31,7 @@ import {
 } from './wordCloudNormalization';
 
 const NAME_ENTITY_TYPES = new Set(['PERSON', 'GPE', 'ORG', 'LOC']);
-const LEMMA_POS_TYPES = new Set(['NOUN', 'VERB', 'ADJ', 'ADV', 'AUX']);
+const LEMMA_POS_TYPES = new Set(['NOUN', 'VERB', 'ADJ', 'ADV']);
 const FINITE_VERB_TAGS = new Set([
   'VVFIN',
   'VAFIN',
@@ -60,7 +61,6 @@ const GERMAN_FINITE_VERB_SURFACES = new Set([
   'hilft',
   'braucht',
   'gelernt',
-  'gelernte',
 ]);
 
 export interface WordCloudNormalizer {
@@ -131,6 +131,7 @@ export interface NormalizeWordCloudResult {
   readonly tokensByItemId: ReadonlyMap<string, readonly WordCloudRawToken[]>;
   readonly meta: WordCloudNormalizationMeta;
   readonly cache: WordCloudNormalizationCacheStats;
+  readonly taggingFailed?: true;
 }
 
 export interface NormalizeWordCloudOptions {
@@ -146,8 +147,7 @@ const NO_TEXT_CACHE_STATS: WordCloudNormalizationCacheStats = {
 };
 
 /**
- * Wählt Identity- oder Lemma-Normalisierung. spaCy wird nur bei LEXICAL + LEMMA
- * und aktivem Kill-Switch angesprochen; THEME und SEMANTIC bleiben ohne Sidecar-Aufruf.
+ * Tags text with the configured sidecar independently of whether display lemmas are requested.
  */
 export async function normalizeWordCloudItems(
   input: AnalyzeWordCloudInput,
@@ -163,12 +163,26 @@ export async function normalizeWordCloudItems(
     sidecarAvailable: nlp.enabled,
   });
   const identity = new IdentityNormalizer();
-  const identityTokens = identity.normalize(input.items);
+  const contextualModelId = wordCloudLemmaModelId(input.locale);
+  const meta = toWordCloudNormalizationMeta(input, planned);
+  const contextualMeta: WordCloudNormalizationMeta = {
+    ...meta,
+    // spacyClient validates the model ID for every batch. The text cache is
+    // versioned with the same model pin and only populated with successful batches.
+    posAnalysis:
+      input.items.length && contextualModelId
+        ? { kind: 'contextual', modelId: contextualModelId }
+        : undefined,
+  };
+  const limitedMeta: WordCloudNormalizationMeta = {
+    ...meta,
+    posAnalysis: input.items.length ? { kind: 'limited' } : undefined,
+  };
 
-  if (planned.applied !== 'LEMMA') {
+  if (!nlp.enabled) {
     return {
-      tokensByItemId: identityTokens,
-      meta: toWordCloudNormalizationMeta(input, planned),
+      tokensByItemId: identity.normalize(input.items),
+      meta: limitedMeta,
       cache: NO_TEXT_CACHE_STATS,
     };
   }
@@ -197,7 +211,7 @@ export async function normalizeWordCloudItems(
   if (missItems.length === 0) {
     return {
       tokensByItemId: tokensByItemIdFromHashes(input.items, tokensByHash),
-      meta: toWordCloudNormalizationMeta(input, planned),
+      meta: contextualMeta,
       cache: { textHits, textMisses, sidecarCalled: false },
     };
   }
@@ -220,13 +234,19 @@ export async function normalizeWordCloudItems(
     }
     return {
       tokensByItemId: tokensByItemIdFromHashes(input.items, tokensByHash),
-      meta: toWordCloudNormalizationMeta(input, planned),
+      meta: contextualMeta,
       cache: { textHits, textMisses, sidecarCalled: true },
     };
   } catch (error) {
     return {
-      tokensByItemId: identityTokens,
-      meta: toWordCloudNormalizationMeta(input, fallbackFromSidecarError(input, planned, error)),
+      tokensByItemId: identity.normalize(input.items),
+      taggingFailed: true,
+      meta: {
+        ...limitedMeta,
+        ...(planned.applied === 'LEMMA'
+          ? toWordCloudNormalizationMeta(input, fallbackFromSidecarError(input, planned, error))
+          : {}),
+      },
       cache: { textHits, textMisses, sidecarCalled: true },
     };
   }
@@ -240,15 +260,16 @@ export function identityNormalizeWordCloudItems(
 
 export function mapSpacyTokenToWordCloud(
   token: SpacyNormalizeToken,
-  context: { readonly next?: SpacyNormalizeToken; readonly locale?: WordCloudLemmaLocale } = {},
+  context: { readonly previous?: SpacyNormalizeToken; readonly locale?: WordCloudLemmaLocale } = {},
 ): WordCloudRawToken {
   const entType = token.entType?.trim().toUpperCase() ?? '';
-  const nominalizedInfinitive = isNominalizedInfinitive(token, context.next);
+  const nominalizedInfinitive =
+    (context.locale ?? 'de') === 'de' && isNominalizedInfinitive(token, context.previous);
   const effectivePos =
-    context.locale === 'it' ? token.pos : resolveEffectiveSpacyPos(token, nominalizedInfinitive);
-  // Der italienische Lookup liefert Grundformen ohne Wortartbestimmung.
-  const canUseLemma =
-    LEMMA_POS_TYPES.has(effectivePos) || (context.locale === 'it' && effectivePos === 'X');
+    (context.locale ?? 'de') === 'de'
+      ? resolveEffectiveSpacyPos(token, nominalizedInfinitive)
+      : token.pos.toUpperCase();
+  const canUseLemma = LEMMA_POS_TYPES.has(effectivePos);
   const keepSurface =
     effectivePos === 'PROPN' ||
     NAME_ENTITY_TYPES.has(entType) ||
@@ -262,6 +283,9 @@ export function mapSpacyTokenToWordCloud(
     display: surfaceOrLemma,
     lookup,
     pos: effectivePos,
+    surface: token.text,
+    ...(token.degree ? { preserveForm: true } : {}),
+    ...(canUseLemma && !keepSurface && lemma ? { lemma } : {}),
     ...(surfaceLookup !== lookup ? { surfaceLookup } : {}),
   };
 }
@@ -276,7 +300,7 @@ function mapSidecarTokens(
       item.tokens.map((token, index) =>
         mapSpacyTokenToWordCloud(token, {
           locale,
-          next: item.tokens[index + 1],
+          previous: item.tokens[index - 1],
         }),
       ),
     ]),
@@ -371,38 +395,26 @@ export function chunkSpacyNormalizeTexts(
   return batches;
 }
 
-function isNominalizedInfinitive(token: SpacyNormalizeToken, next?: SpacyNormalizeToken): boolean {
-  if (token.pos.toUpperCase() !== 'VERB') {
-    return false;
-  }
-  if (isGermanFiniteVerbSurface(token.text) || isGermanFiniteVerbSurface(token.lemma)) {
-    return false;
-  }
-
-  const text = token.text.trim();
-  if (!hasNounCapitalization(text)) {
-    return false;
-  }
-
-  const lemma = token.lemma.trim();
-  if (!lemma || toWordCloudLookupToken(lemma) !== toWordCloudLookupToken(text)) {
-    return false;
-  }
-
-  const nextPos = next?.pos.toUpperCase();
-  return nextPos !== 'PRON' && nextPos !== 'AUX';
+function isNominalizedInfinitive(
+  token: SpacyNormalizeToken,
+  previous?: SpacyNormalizeToken,
+): boolean {
+  const article = previous?.text.toLowerCase() ?? '';
+  return (
+    token.pos.toUpperCase() === 'VERB' &&
+    ['das', 'beim', 'zum', 'vom', 'des', 'am'].includes(article) &&
+    previous?.pos !== 'PRON' &&
+    token.text === token.text.charAt(0).toUpperCase() + token.text.slice(1) &&
+    toWordCloudLookupToken(token.lemma) === toWordCloudLookupToken(token.text)
+  );
 }
 
 function resolveEffectiveSpacyPos(
   token: SpacyNormalizeToken,
   nominalizedInfinitive: boolean,
 ): string {
-  if (isFiniteVerbTag(token.tag)) {
-    return 'VERB';
-  }
-  if (nominalizedInfinitive) {
-    return 'NOUN';
-  }
+  if (nominalizedInfinitive) return 'NOUN';
+  if (isFiniteVerbTag(token.tag)) return 'VERB';
   if (isGermanFiniteVerbSurface(token.text) || isGermanFiniteVerbSurface(token.lemma)) {
     return 'VERB';
   }
@@ -420,19 +432,6 @@ function isGermanFiniteVerbSurface(value: string): boolean {
 
 function isFiniteVerbTag(tag: string | null | undefined): boolean {
   return Boolean(tag && FINITE_VERB_TAGS.has(tag.trim().toUpperCase()));
-}
-
-function hasNounCapitalization(text: string): boolean {
-  const first = [...text][0];
-  if (!first || !/\p{L}/u.test(first)) {
-    return false;
-  }
-
-  if (first !== first.toLocaleUpperCase() || first === first.toLocaleLowerCase()) {
-    return false;
-  }
-
-  return text !== text.toLocaleUpperCase() || text.length > 4;
 }
 
 function fallbackFromSidecarError(

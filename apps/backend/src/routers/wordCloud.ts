@@ -23,6 +23,7 @@ import { Prisma } from '@prisma/client';
 import { TRPCError } from '@trpc/server';
 import { prisma } from '../db';
 import { logger } from '../lib/logger';
+import { isNlpSidecarEnabled } from '../lib/nlpSidecarConfig';
 import { isHostSessionTokenValid } from '../lib/hostAuth';
 import { isOpenWeightLlmEnabled } from '../lib/openWeightLlmConfig';
 import { isOpenWeightLlmPriorityEnabled } from '../lib/openWeightLlmPriority';
@@ -53,6 +54,8 @@ import {
 } from '../lib/wordCloudNormalizer';
 import {
   buildWordCloudSnapshotHash,
+  resolveWordCloudNormalizationMeta,
+  resolveWordCloudWordSelection,
   type WordCloudNormalizationMeta,
 } from '../lib/wordCloudNormalization';
 import { analyzeSemanticWordCloudSnapshot } from '../lib/wordCloudSemanticAnalyze';
@@ -113,7 +116,11 @@ function analyzeFromNormalized(
   normalized: Awaited<ReturnType<typeof normalizeWordCloudItems>>,
 ): AnalyzeWordCloudOutput {
   if (isWordCloudPhraseAnalysisVariant(input.mode)) {
-    const analysis = buildThemeWordCloudAnalysis(input);
+    const analysis = buildThemeWordCloudAnalysis(
+      input,
+      normalized.tokensByItemId,
+      normalized.meta.normalizationApplied === 'LEMMA',
+    );
     if (!analysis.usedThemeAnchors || analysis.entries.length === 0) {
       return buildAnalysisOutput(
         input,
@@ -123,6 +130,8 @@ function analyzeFromNormalized(
           input.maxEntries,
           normalized.tokensByItemId,
           1,
+          resolveWordCloudWordSelection(input),
+          normalized.meta.normalizationApplied === 'LEMMA',
         ),
         true,
         normalized.meta,
@@ -139,6 +148,8 @@ function analyzeFromNormalized(
       input.maxEntries,
       normalized.tokensByItemId,
       input.maxNgramLength ?? 1,
+      resolveWordCloudWordSelection(input),
+      normalized.meta.normalizationApplied === 'LEMMA',
     ),
     false,
     normalized.meta,
@@ -329,22 +340,24 @@ export async function analyzeWordCloudSnapshot(
     };
   }
 
-  const normalized = await normalize(effectiveInput, {
+  const normalization = normalize(effectiveInput, {
     cache,
     env: options.env,
     sidecar: options.sidecar,
   });
+  // A coalesced encoder job may consume another caller’s normalization.
+  void normalization.catch(() => undefined);
   const semanticOptions = {
     sessionId: options.cacheScope?.sessionId,
     signal: options.signal,
     env: options.env,
-    tokensByItemId: normalized.tokensByItemId,
+    normalized: normalization,
   };
   let rawOutput: AnalyzeWordCloudOutput & { readonly encoderCalled?: boolean };
   if (previewInput) {
     const encoded = await (options.encode ?? analyzeSemanticWordCloudSnapshot)(
       effectiveInput,
-      normalized.meta,
+      resolveWordCloudNormalizationMeta(effectiveInput, env),
       semanticOptions,
     );
     const canLabel =
@@ -354,14 +367,19 @@ export async function analyzeWordCloudSnapshot(
     rawOutput = {
       ...encoded,
       ...(canLabel ? { topicLabelsPending: true } : {}),
-      entries: encoded.entries.map((entry) => ({ ...entry, labelOrigin: 'extractive' })),
+      entries: encoded.entries,
     };
   } else {
     rawOutput =
       effectiveInput.mode === 'SEMANTIC'
-        ? await labelSemanticWordCloudSnapshot(effectiveInput, normalized.meta, semanticOptions)
-        : analyzeFromNormalized(effectiveInput, normalized);
+        ? await labelSemanticWordCloudSnapshot(
+            effectiveInput,
+            resolveWordCloudNormalizationMeta(effectiveInput, env),
+            semanticOptions,
+          )
+        : analyzeFromNormalized(effectiveInput, await normalization);
   }
+  const normalized = await normalization;
   const topicLabelTelemetry = getWordCloudTopicLabelTelemetry(rawOutput);
   if (options.onFreshOutput) {
     try {
@@ -374,11 +392,20 @@ export async function analyzeWordCloudSnapshot(
   }
   const compact = options.compactOutput?.(rawOutput) ?? rawOutput;
   const output = { ...compact, effectiveMode: getWordCloudResultDisplayMode(compact) };
-  await cache.setSnapshot(
-    previewInput && rawOutput.topicLabelsPending ? previewInput : effectiveInput,
-    rawOutput.topicLabelsPending ? rawOutput : output,
-    options.cacheScope,
-  );
+  if (
+    (!normalized.taggingFailed &&
+      !(
+        rawOutput.posAnalysis?.kind === 'limited' &&
+        isNlpSidecarEnabled(env['NLP_ENABLED'] ?? 'false')
+      )) ||
+    rawOutput.topicLabelsPending
+  ) {
+    await cache.setSnapshot(
+      previewInput && rawOutput.topicLabelsPending ? previewInput : effectiveInput,
+      rawOutput.topicLabelsPending ? rawOutput : output,
+      options.cacheScope,
+    );
+  }
   recordWordCloudAnalyzeTelemetry({
     sessionCode: effectiveInput.sessionCode,
     mode: effectiveInput.mode,
@@ -580,12 +607,17 @@ export const wordCloudRouter = router({
       }
       const disconnect = createRequestDisconnectSignal(ctx.req);
       try {
-        return await analyzeWordCloudSnapshot(input, {
+        let analyzedItemCount = 0;
+        const analysis = await analyzeWordCloudSnapshot(input, {
+          onResolvedInput: ({ items }) => {
+            analyzedItemCount = items.length;
+          },
           cacheScope: { sessionId: session.id },
           signal: disconnect.signal,
           isCurrent: async () =>
             !!ctx.hostToken && isHostSessionTokenValid(sessionCode, ctx.hostToken),
         });
+        return { ...analysis, analyzedItemCount };
       } finally {
         disconnect.cleanup();
       }

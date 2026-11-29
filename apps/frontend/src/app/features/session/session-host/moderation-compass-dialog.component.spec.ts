@@ -192,8 +192,8 @@ describe('ModerationCompassDialogComponent', () => {
     expect(
       [...details[0]!.querySelectorAll('li')].map((basis) => basis.textContent?.trim()),
     ).toEqual([
-      'Grundlage: automatische Einordnung der Fragen',
-      'Grundlage: Beiträge aus der Themenwolke',
+      'Grundlage: automatische Einordnung der Fragen. Unterscheidet Fragen zum Inhalt, zum Ablauf und zur Technik.',
+      'Grundlage: Beiträge aus der Themenwolke. Beiträge nach ähnlicher Bedeutung gruppiert',
     ]);
     expect(details[1]!.querySelector('p')?.textContent).toContain(
       'Der Moderationskompass nutzt Regeln',
@@ -1573,6 +1573,12 @@ describe('ModerationCompassDialogComponent', () => {
       (item) => (item as HTMLElement).textContent?.trim(),
     );
     expect(statements).toEqual([firstQuestion, secondQuestion]);
+    const method = fixture.nativeElement.querySelector(
+      '[data-testid="moderation-summary-method"]',
+    ) as HTMLDetailsElement;
+    expect(method.open).toBe(false);
+    expect(method.querySelector('p')?.textContent).toContain('passende Originalfragen ausgewählt');
+    expect(method.textContent).not.toContain('Qwen');
     expect(fixture.nativeElement.textContent).not.toContain('Beispiele: Welche zu');
     expect(fixture.nativeElement.textContent).not.toContain('Übungen: Wie hängt');
 
@@ -1639,6 +1645,19 @@ describe('ModerationCompassDialogComponent', () => {
       '.moderation-compass-dialog__summary-sources',
     ) as HTMLDetailsElement;
     expect(sources.textContent).toContain('Verwendete Beiträge (2)');
+    const method = fixture.nativeElement.querySelector(
+      '[data-testid="moderation-summary-method"]',
+    ) as HTMLDetailsElement;
+    expect(method.open).toBe(false);
+    expect(method.querySelector('p')?.textContent).toMatch(
+      /^Die lokale KI hat .* Sprachmodell: Qwen\.$/,
+    );
+    const data = method.querySelector(
+      'app-text-analysis-model-details details',
+    ) as HTMLDetailsElement;
+    expect(data.open).toBe(false);
+    expect(data.textContent).toContain('Modellversion: qwen3-4b');
+    expect(data.textContent).toContain('a'.repeat(64));
     sources.open = true;
     fixture.detectChanges();
 

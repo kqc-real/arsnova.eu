@@ -1603,15 +1603,103 @@ trpcDodIt(
 
     await caller.setPresenterSurface({ code: 'ABC123', surface: 'default' });
     prismaMock.session.findUnique.mockResolvedValue(freetextSession('RESULTS'));
+    const projectionWithCount = { ...FREETEXT_WORD_CLOUD_PROJECTION, analyzedItemCount: 17 };
     await caller.setFreetextWordCloudProjection({
       code: 'ABC123',
-      projection: FREETEXT_WORD_CLOUD_PROJECTION,
+      projection: projectionWithCount,
     });
     await expect(caller.getFreetextWordCloudProjection({ code: 'ABC123' })).resolves.toEqual({
-      projection: FREETEXT_WORD_CLOUD_PROJECTION,
+      projection: projectionWithCount,
+    });
+    prismaMock.hiddenWordCloudEntry.findMany.mockResolvedValueOnce([{ label: 'ERSCHÖPFUNG' }]);
+    await expect(caller.getFreetextWordCloudProjection({ code: 'ABC123' })).resolves.toEqual({
+      projection: { ...projectionWithCount, entries: [], moderatedEmpty: true },
     });
   },
 );
+
+describe('session.setFreetextWordCloudWordSelection', () => {
+  const input = {
+    code: 'ABC123',
+    questionId: FREETEXT_WORD_CLOUD_PROJECTION.questionId,
+    wordSelection: 'QUALITIES' as const,
+  };
+
+  beforeEach(() => {
+    vi.resetAllMocks();
+    resetSessionReadCachesForTests();
+    prismaMock.$transaction.mockImplementation((run) => run(prismaMock));
+    hostAuthMocks.extractHostTokenMock.mockReturnValue('host-token-123');
+    hostAuthMocks.isHostSessionTokenValidMock.mockResolvedValue(true);
+    prismaMock.session.findUnique.mockResolvedValue({
+      ...freetextSession(),
+      currentQuestion: 2,
+      quiz: { questions: [{ order: 2 }] },
+    });
+  });
+
+  trpcDodIt(
+    {
+      procedure: 'session.setFreetextWordCloudWordSelection',
+      case: 'happy',
+      mode: 'direct',
+      title: 'speichert die Wortauswahl für eine Frage und verhindert veraltete Projektionen',
+    },
+    async () => {
+      await expect(caller.setFreetextWordCloudWordSelection(input)).resolves.toEqual({
+        questionId: input.questionId,
+        wordSelection: 'QUALITIES',
+      });
+      await expect(
+        caller.setFreetextWordCloudProjection({
+          code: input.code,
+          projection: { ...FREETEXT_WORD_CLOUD_PROJECTION, wordSelection: 'CONTENT' },
+        }),
+      ).resolves.toEqual({ projection: null });
+      const fresh = { ...FREETEXT_WORD_CLOUD_PROJECTION, wordSelection: 'QUALITIES' as const };
+      await expect(
+        caller.setFreetextWordCloudProjection({ code: input.code, projection: fresh }),
+      ).resolves.toEqual({ projection: fresh });
+    },
+  );
+
+  trpcDodIt(
+    {
+      procedure: 'session.setFreetextWordCloudWordSelection',
+      case: 'error',
+      mode: 'direct',
+      contract: 'UNAUTHORIZED',
+      title: 'verlangt den Host-Zugriff',
+    },
+    async () => {
+      hostAuthMocks.isHostSessionTokenValidMock.mockResolvedValue(false);
+      await expect(caller.setFreetextWordCloudWordSelection(input)).rejects.toMatchObject({
+        code: 'UNAUTHORIZED',
+      });
+      expect(prismaMock.$transaction).not.toHaveBeenCalled();
+    },
+  );
+
+  trpcDodIt(
+    {
+      procedure: 'session.setFreetextWordCloudWordSelection',
+      case: 'error',
+      mode: 'direct',
+      contract: 'BAD_REQUEST',
+      title: 'weist eine nicht aktive Frage zurück',
+    },
+    async () => {
+      prismaMock.session.findUnique.mockResolvedValue({
+        ...freetextSession(),
+        currentQuestion: 3,
+        quiz: { questions: [{ order: 2 }] },
+      });
+      await expect(caller.setFreetextWordCloudWordSelection(input)).rejects.toMatchObject({
+        code: 'BAD_REQUEST',
+      });
+    },
+  );
+});
 
 describe('session.setFreetextWordCloudEntryVisibility', () => {
   const input = {

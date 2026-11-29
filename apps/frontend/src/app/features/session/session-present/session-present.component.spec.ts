@@ -1,3 +1,6 @@
+import { registerLocaleData } from '@angular/common';
+import localeDe from '@angular/common/locales/de';
+import { LOCALE_ID } from '@angular/core';
 import { SessionMusicService } from '../session-music.service';
 import { SessionUnloadWarningService } from '../session-unload-warning.service';
 import { getSkewAdjustedNow, resetServerClockSkew } from '../session-server-clock';
@@ -291,9 +294,11 @@ describe('SessionPresentComponent', () => {
     subscribeMock.mockClear();
     subscribeMock.mockReturnValue({ unsubscribe: vi.fn() });
 
+    registerLocaleData(localeDe);
     TestBed.configureTestingModule({
       imports: [SessionPresentComponent],
       providers: [
+        { provide: LOCALE_ID, useValue: 'de' },
         SessionMusicService,
         SessionUnloadWarningService,
         provideRouter([]),
@@ -1160,7 +1165,7 @@ describe('SessionPresentComponent', () => {
     expect(text).toContain('Frage 2: Was war hilfreich?');
     expect(text).toContain('Wortgruppen');
     expect(text).toContain('Anzeige anhalten');
-    expect(text).toContain('Sprachformen glätten');
+    expect(text).toContain('Wortformen zusammenfassen');
     expect(text).toContain('Wörter und kurze Wortgruppen');
     expect(fixture.nativeElement.querySelector('.word-cloud__description')).toBeNull();
     const viewHint = fixture.nativeElement.querySelector(
@@ -1175,7 +1180,7 @@ describe('SessionPresentComponent', () => {
     fixture.detectChanges();
     expect(
       analysis?.querySelector('.word-cloud__analysis-focus-heading')?.textContent?.trim(),
-    ).toMatch(/^Fokus:/);
+    ).toMatch(/^Größte[rs] (?:Begriff|Thema):/);
     expect(
       fixture.nativeElement.querySelector('.word-cloud__visual--wrapped-presentation'),
     ).not.toBeNull();
@@ -1186,8 +1191,8 @@ describe('SessionPresentComponent', () => {
     expect(
       fixture.nativeElement.querySelector('.word-cloud__meta .word-cloud__reading-hint'),
     ).toBeNull();
-    expect(text).not.toContain('CSV speichern');
-    expect(text).not.toContain('PNG speichern');
+    expect(text).not.toContain('Tabelle speichern (CSV)');
+    expect(text).not.toContain('Wortwolke speichern (PNG)');
     expect(text).not.toContain('Antwort anzeigen');
     expect(text).not.toContain('Maximieren');
     fixture.destroy();
@@ -1252,6 +1257,7 @@ describe('SessionPresentComponent', () => {
     fixture.componentInstance.freetextQuestionId.set(questionId);
     fixture.componentInstance.freetextResponses.set([]);
     fixture.componentInstance.freetextWordCloudProjection.set({
+      wordSelection: 'CONTENT',
       mode: 'SEMANTIC',
       effectiveMode: 'SEMANTIC',
       analysisStatus: 'failed',
@@ -1304,6 +1310,7 @@ describe('SessionPresentComponent', () => {
 
     words.click();
     fixture.detectChanges();
+    await fixture.whenStable();
     expect(fixture.componentInstance.presenterFreetextWordCloudModeEffective()).toBe('WORDS');
     expect(fixture.nativeElement.querySelector('.word-cloud__description')).toBeNull();
     expect(setFreetextWordCloudProjectionMutateMock).toHaveBeenCalled();
@@ -1436,13 +1443,14 @@ describe('SessionPresentComponent', () => {
     expect(smoothingFeedback?.textContent).toContain(
       'Das Bündeln nach Grundform ist hier nicht verfügbar.',
     );
-    expect(fixture.nativeElement.textContent).not.toContain('Nach Grundform gebündelt');
+    expect(fixture.nativeElement.textContent).not.toContain('Wortformen zusammengefasst');
     const publishedFallback = setFreetextWordCloudProjectionMutateMock.mock.calls.at(-1)?.[0] as {
       projection: { smoothingActive: boolean };
     };
     expect(publishedFallback.projection.smoothingActive).toBe(false);
 
     fixture.componentInstance.freetextWordCloudProjection.set({
+      wordSelection: 'CONTENT',
       mode: 'LEXICAL',
       locale: 'de',
       questionId,
@@ -1461,6 +1469,7 @@ describe('SessionPresentComponent', () => {
     ).click();
     fixture.detectChanges();
     fixture.componentInstance.freetextWordCloudProjection.set({
+      wordSelection: 'CONTENT',
       mode: 'THEME',
       locale: 'de',
       questionId,
@@ -1487,6 +1496,7 @@ describe('SessionPresentComponent', () => {
       'Bitte 10 Minuten einplanen',
     ]);
     fixture.componentInstance.freetextWordCloudProjection.set({
+      wordSelection: 'CONTENT',
       mode: 'LEXICAL',
       locale: 'de',
       questionId,
@@ -1505,6 +1515,7 @@ describe('SessionPresentComponent', () => {
     ).click();
     fixture.detectChanges();
     fixture.componentInstance.freetextWordCloudProjection.set({
+      wordSelection: 'CONTENT',
       mode: 'THEME',
       locale: 'de',
       questionId,
@@ -1603,6 +1614,7 @@ describe('SessionPresentComponent', () => {
     component.freetextQuestionId.set(questionId);
     component.freetextResponses.set(['Die Stichprobe wird größer.', 'Größere Stichproben helfen.']);
     component.freetextWordCloudProjection.set({
+      wordSelection: 'CONTENT',
       mode: 'THEME',
       effectiveMode: 'THEME',
       locale: 'de',
@@ -1644,6 +1656,34 @@ describe('SessionPresentComponent', () => {
     fixture.destroy();
   });
 
+  it('verwendet bei einer Analyse auf der Bühne deren bestätigten Umfang', async () => {
+    const responses = ['Die Struktur war klar.', 'Klare Struktur.', 'https://example.org'];
+    liveQueryMock.mockResolvedValue({ ...(await liveQueryMock()), responses });
+    const fixture = TestBed.createComponent(SessionPresentComponent);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    const component = fixture.componentInstance;
+    await vi.waitFor(() => expect(component.freetextResponses()).toEqual(responses));
+    expect(component.freetextStageAnalyzedItemCount()).toBe(2);
+    analyzeWordCloudMutateMock.mockResolvedValueOnce({
+      mode: 'SEMANTIC',
+      effectiveMode: 'SEMANTIC',
+      status: 'ready',
+      analyzedItemCount: 2,
+      entries: [{ ...wordCloudEntry('Klare Struktur', 'struktur'), labelOrigin: 'model' }],
+    });
+
+    component.setPresenterFreetextWordCloudMode('SEMANTIC');
+    await vi.waitFor(() => expect(component.presenterFreetextSemanticPending()).toBe(false));
+    expect(component.freetextStageAnalyzedItemCount()).toBe(2);
+    component.freetextResponses.update((responses) => [...responses, 'Übung']);
+    expect(component.freetextStageAnalyzedItemCount()).toBe(2);
+    expect(setFreetextWordCloudProjectionMutateMock).toHaveBeenLastCalledWith(
+      expect.objectContaining({ projection: expect.objectContaining({ analyzedItemCount: 2 }) }),
+    );
+    fixture.destroy();
+  });
+
   it('meldet im Freitext-Presenter eine Änderung bei gleich vielen Antworten', async () => {
     const fixture = TestBed.createComponent(SessionPresentComponent);
     fixture.detectChanges();
@@ -1654,6 +1694,7 @@ describe('SessionPresentComponent', () => {
     const questionId = '7ed3cc25-3179-4a91-9dc3-acc00971fb46';
     component.freetextQuestionId.set(questionId);
     component.freetextWordCloudProjection.set({
+      wordSelection: 'CONTENT',
       mode: 'THEME',
       locale: 'de',
       questionId,
@@ -1726,6 +1767,7 @@ describe('SessionPresentComponent', () => {
     fixture.componentInstance.freetextResponses.set(['Wort']);
     fixture.componentInstance.presenterFreetextWordCloudModeOverride.set(null);
     fixture.componentInstance.freetextWordCloudProjection.set({
+      wordSelection: 'CONTENT',
       mode: 'LEXICAL',
       locale: 'de',
       questionId,
@@ -1738,6 +1780,7 @@ describe('SessionPresentComponent', () => {
       ?.click();
     fixture.detectChanges();
     fixture.componentInstance.freetextWordCloudProjection.set({
+      wordSelection: 'CONTENT',
       mode: 'LEXICAL',
       locale: 'de',
       questionId,
@@ -1770,6 +1813,7 @@ describe('SessionPresentComponent', () => {
     smoothedFixture.componentInstance.freetextResponses.set(['Glatt']);
     smoothedFixture.componentInstance.presenterFreetextWordCloudModeOverride.set(null);
     smoothedFixture.componentInstance.freetextWordCloudProjection.set({
+      wordSelection: 'CONTENT',
       mode: 'LEXICAL',
       locale: 'de',
       questionId,
@@ -1782,6 +1826,7 @@ describe('SessionPresentComponent', () => {
       ?.click();
     smoothedFixture.detectChanges();
     smoothedFixture.componentInstance.freetextWordCloudProjection.set({
+      wordSelection: 'CONTENT',
       mode: 'LEXICAL',
       locale: 'de',
       questionId,
@@ -1997,6 +2042,7 @@ describe('SessionPresentComponent', () => {
     const questionId = '7ed3cc25-3179-4a91-9dc3-acc00971fb46';
     fixture.componentInstance.freetextQuestionId.set(questionId);
     fixture.componentInstance.freetextWordCloudProjection.set({
+      wordSelection: 'CONTENT',
       mode: 'SEMANTIC',
       effectiveMode: 'SEMANTIC',
       analysisLanguage: 'de',
@@ -2010,6 +2056,46 @@ describe('SessionPresentComponent', () => {
     expect(fixture.componentInstance.presenterFreetextDisplayMode()).toBe('SEMANTIC');
     expect(fixture.componentInstance.freetextWordCloudTerms()).toBeNull();
 
+    const analysis = (fixture.nativeElement as HTMLElement).querySelector(
+      '.session-present__word-cloud-stage .word-cloud__analysis-disclosure',
+    )!;
+    analysis.querySelector('summary')!.click();
+    fixture.detectChanges();
+    expect(analysis.textContent).toContain('Größtes Thema: Stichprobengröße');
+    expect(analysis.textContent).toContain(
+      'Ähnliche Antworten wurden automatisch gruppiert. Die lokale KI hat den Themennamen formuliert.',
+    );
+    expect(analysis.querySelector('.session-present__word-cloud-analysis-options')).toBeNull();
+    expect(analysis.textContent).toContain('2 zugehörige Antworten');
+    expect(analysis.textContent).toContain('Sichtbar: 1 Thema.');
+    expect(analysis.textContent).not.toContain('Antworten analysiert');
+    expect(analysis.textContent).not.toContain('In der Wortwolke vertreten');
+
+    fixture.componentInstance.freetextWordCloudProjection.update((projection) =>
+      projection
+        ? {
+            ...projection,
+            analyzedItemCount: 9,
+            entries: [
+              ...projection.entries,
+              { key: 'zweites-thema', label: 'Statistikübung', count: 1, labelOrigin: 'model' },
+            ],
+          }
+        : null,
+    );
+    fixture.detectChanges();
+    expect(analysis.textContent).toContain('9 Antworten analysiert.');
+    expect(analysis.textContent).toContain('Sichtbar: 2 Themen.');
+    fixture.componentInstance.togglePresenterFreetextWordCloudFreeze();
+    fixture.componentInstance.freetextWordCloudProjection.update((projection) =>
+      projection ? { ...projection, analyzedItemCount: 12 } : null,
+    );
+    fixture.detectChanges();
+    expect(analysis.textContent).toContain('9 Antworten analysiert.');
+    fixture.componentInstance.togglePresenterFreetextWordCloudFreeze();
+    fixture.detectChanges();
+    expect(analysis.textContent).toContain('12 Antworten analysiert.');
+
     fixture.componentInstance.freetextWordCloudProjection.update((projection) =>
       projection ? { ...projection, analysisStatus: 'stale' } : null,
     );
@@ -2021,6 +2107,7 @@ describe('SessionPresentComponent', () => {
     ).toBe('Beiträge geändert');
 
     fixture.componentInstance.freetextWordCloudProjection.set({
+      wordSelection: 'CONTENT',
       mode: 'SEMANTIC',
       locale: 'de',
       questionId,
@@ -2031,6 +2118,7 @@ describe('SessionPresentComponent', () => {
     expect(fixture.componentInstance.presenterFreetextDisplayMode()).toBe('SEMANTIC');
 
     fixture.componentInstance.freetextWordCloudProjection.set({
+      wordSelection: 'CONTENT',
       mode: 'SEMANTIC',
       effectiveMode: 'LEXICAL',
       analysisStatus: 'fallback',
@@ -2045,6 +2133,9 @@ describe('SessionPresentComponent', () => {
       'Ähnliche Beiträge lassen sich gerade nicht zuverlässig zusammenfassen. Stattdessen werden Wörter oder Wortgruppen gezeigt.',
     );
     expect(fixture.nativeElement.querySelector('.word-cloud__analysis-toolbar')).toBeNull();
+    expect(
+      analysis.querySelector('.session-present__word-cloud-view-hint')?.textContent?.trim(),
+    ).toBe('Einzelne Wörter in der eingegebenen Form.');
 
     fixture.componentInstance.freetextWordCloudProjection.update((projection) =>
       projection ? { ...projection, effectiveMode: undefined, analysisStatus: undefined } : null,
@@ -2052,6 +2143,7 @@ describe('SessionPresentComponent', () => {
     expect(fixture.componentInstance.presenterFreetextDisplayMode()).toBe('LEXICAL');
 
     fixture.componentInstance.freetextWordCloudProjection.set({
+      wordSelection: 'CONTENT',
       mode: 'SEMANTIC',
       locale: 'de',
       questionId: '11111111-1111-4111-8111-111111111111',
@@ -2111,6 +2203,7 @@ describe('SessionPresentComponent', () => {
       responses: ['Praxis'],
       wordCloudVisibility: { questionId, hiddenLabels: [] },
       wordCloudProjection: {
+        wordSelection: 'CONTENT',
         questionId,
         mode: 'LEXICAL',
         locale: 'de',
@@ -4274,8 +4367,8 @@ describe('SessionPresentComponent', () => {
     expect(text).toContain('2 Fragen');
     expect(fixture.componentInstance.presenterQaWordCloudQuestions()).toHaveLength(2);
     expect(fixture.componentInstance.presenterQaWordCloudWeightedResponses()[0]?.weight).toBe(3);
-    expect(text).not.toContain('CSV speichern');
-    expect(text).not.toContain('PNG speichern');
+    expect(text).not.toContain('Tabelle speichern (CSV)');
+    expect(text).not.toContain('Wortwolke speichern (PNG)');
     expect(text).not.toContain('Antwort anzeigen');
     expect(text).not.toContain('Maximieren');
     expect(text).not.toContain('Als Nächstes…');
@@ -4667,8 +4760,10 @@ describe('SessionPresentComponent', () => {
     ]);
     expect(text).toContain('Themen in den Fragen');
     expect(text).toContain('Stichprobengröße');
-    expect(text).toContain('Gewichtung: Klare Zustimmung');
-    expect(text).toContain('Ein höherer Dafür-Anteil und mehr Stimmen können das Gewicht erhöhen.');
+    expect(text).toContain('Größe nach Zustimmung');
+    expect(text).toContain(
+      'Fragen mit hoher Zustimmung und vielen Stimmen können ein Wort oder Thema größer erscheinen lassen.',
+    );
     expect(text).not.toContain('ohne Wort-Glättung');
 
     fixture.componentInstance.qaWordCloudProjection.update((projection) =>
@@ -4693,7 +4788,8 @@ describe('SessionPresentComponent', () => {
     fixture.detectChanges();
     const hint = () =>
       analysis.querySelector('.session-present__word-cloud-view-hint')?.textContent?.trim();
-    expect(hint()).toBe('Ähnliche Beiträge, zusammengefasst als Themen.');
+    expect(hint()).toBeUndefined();
+    expect(analysis.textContent).toContain('Ähnliche Fragen wurden automatisch gruppiert.');
 
     for (const [effectiveMode, smoothingActive, label, expected] of [
       ['THEME', false, 'Roter Faden', 'Wörter und kurze Wortgruppen wie »roter Faden«.'],
@@ -4702,7 +4798,7 @@ describe('SessionPresentComponent', () => {
         'LEXICAL',
         true,
         'Lernen',
-        'Einzelne Wörter nach Grundform: »lernen« und »gelernt« zählen gemeinsam als »lernen«.',
+        'Fasst »Ergebnis«, »Ergebnisse« und »Ergebnissen« unter »Ergebnis« zusammen.',
       ],
     ] as const) {
       fixture.componentInstance.qaWordCloudProjection.update((projection) =>
@@ -4722,6 +4818,36 @@ describe('SessionPresentComponent', () => {
       expect(analysis.querySelectorAll('.session-present__word-cloud-view-hint')).toHaveLength(1);
       expect(hint()).toBe(expected);
     }
+    fixture.destroy();
+  });
+
+  it('filtert eine ältere Q&A-Projektion mit anderer Wortauswahl auf Begriffe', () => {
+    const fixture = TestBed.createComponent(SessionPresentComponent);
+    const component = fixture.componentInstance;
+    component.qaWordCloudProjection.set({
+      mode: 'LEXICAL',
+      effectiveMode: 'LEXICAL',
+      locale: 'de',
+      metric: 'TIME',
+      wordSelection: 'CONTENT',
+      analyzedQuestionCount: 1,
+      eligibleQuestionCount: 1,
+      modelVersion: null,
+      smoothingActive: false,
+      analysisEntries: ['Regression', 'berechnen'].map((label) => ({
+        key: label.toLowerCase(),
+        label,
+        count: 1,
+        basisLabel: label,
+        confidence: null,
+        variants: [label],
+        members: [{ sourceId: 'source-1', text: 'Regression berechnen', weight: 1 }],
+      })),
+    });
+
+    expect(component.presenterQaWordCloudAnalysisEntries()?.map(({ label }) => label)).toEqual([
+      'Regression',
+    ]);
     fixture.destroy();
   });
 
@@ -4759,6 +4885,7 @@ describe('SessionPresentComponent', () => {
     ]);
     getQaWordCloudProjectionQueryMock.mockResolvedValue({
       projection: {
+        wordSelection: 'CONCEPTS',
         mode: 'THEME',
         metric: 'TIME',
         locale: 'de',
@@ -4809,16 +4936,19 @@ describe('SessionPresentComponent', () => {
     const body = analysis?.querySelector('.word-cloud__analysis-disclosure-body');
     expect(body?.firstElementChild?.firstElementChild?.tagName).toBe('H3');
     expect(body?.firstElementChild?.firstElementChild?.textContent?.trim()).toBe(
-      'Fokus: Stichprobengrößen und p-Werte',
+      'Größter Begriff: Stichprobengrößen und p-Werte',
     );
     const sections = Array.from(body?.children ?? [], (child) =>
       (child.textContent ?? '').replace(/\s+/g, ' ').trim(),
     );
     expect(sections).toEqual([
       expect.stringContaining('In 80 von 120 analysierten Fragen'),
-      expect.stringContaining('Gewichtung: Vorkommen in Fragen'),
-      expect.stringMatching(/120 von 120 Fragen analysiert\s*1 Begriff sichtbar/),
+      expect.stringContaining('120 von 120 Fragen analysiert'),
+      expect.stringContaining('Größe nach Häufigkeit'),
       'Wörter und kurze Wortgruppen wie »roter Faden«.',
+      expect.stringContaining(
+        'Für dieses Ergebnis wurde die Art der Wortarterkennung nicht gespeichert.',
+      ),
     ]);
     summary?.click();
     expect(analysis?.open).toBe(false);
@@ -4877,9 +5007,9 @@ describe('SessionPresentComponent', () => {
     fixture.detectChanges();
 
     const weight = fixture.nativeElement.querySelector('.word-cloud__analysis-weight');
-    expect(weight?.textContent).toContain('Gewichtung: Geteilte Stimmen');
+    expect(weight?.textContent).toContain('Größe nach geteilten Stimmen');
     expect(weight?.textContent).toContain(
-      'Eine ausgewogenere Stimmverteilung und mehr Stimmen können das Gewicht erhöhen.',
+      'Fragen mit ähnlich vielen Dafür- und Dagegen-Stimmen können ein Wort oder Thema größer erscheinen lassen.',
     );
     fixture.destroy();
   });

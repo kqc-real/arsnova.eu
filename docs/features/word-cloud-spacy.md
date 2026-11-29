@@ -1,5 +1,13 @@
 <!-- markdownlint-disable MD013 -->
 
+### Wortauswahl
+
+Q&A verwendet für Wörter und Wortgruppen immer Begriffe. Bei Quiz-Freitext bestimmt **Was möchtest du sichtbar machen?** unter **Analyseoptionen**, welche Wörter und Wortgruppen erscheinen. **Begriffe** wählt Nomen und Eigennamen aus. **Tätigkeiten** berücksichtigt Verben. **Eigenschaften** zeigt Adjektive. **Alle Inhaltswörter** lässt diese Wortarten und bedeutungstragende Adverbien zu. Bei Freitext leitet arsnova einen Vorschlag aus der Frage ab und verwendet bei gemischten oder unklaren Fragen **Alle Inhaltswörter**. Die Änderung einer Lehrkraft gilt für diese Freitextfrage in Host und Presenter.
+
+Die Wortarterkennung läuft auch bei ausgeschalteter Grundformbündelung. Wortgruppen können Zusätze wie »nicht hilfreich« oder »lineare Regression« enthalten. Bei fehlenden Wortartdaten verwendet arsnova eine begrenzte Liste sprachlich geprüfter Formen. Für Italienisch liefert der mitgelieferte Dienst Grundformvorschläge ohne statistische Wortarterkennung, daher gilt dort ebenfalls diese begrenzte Erkennung.
+
+Die Themenansicht verwendet unabhängig von der Wortauswahl kurze nominale Namen. Die Vorschau sucht eine geeignete Bezeichnung in den Beiträgen und zeigt andernfalls ein nummeriertes Thema. Ein Modellvorschlag wird nur als geprüfte nominale Bezeichnung übernommen. Die vollständigen Beiträge, ihre Zuordnung und die Gewichtung bleiben dabei erhalten.
+
 # Wortwolke: optionale Sprachformen-Glättung (Story 1.14b)
 
 **Zielgruppe:** Product Owner, Entwickler, Betrieb, Lehre
@@ -10,9 +18,9 @@
 
 ## Zweck
 
-Die optionale Glättung führt in der **lexikalischen** Freitext- und Q&A-Wortwolke Flexionsformen zusammen (`Frage`/`Fragen`, `validieren`/`validiert`/`Validierung`). Sie erzeugt **keine** Synonym-, Intent- oder Themencluster.
+Die optionale Glättung führt in der **lexikalischen** Freitext- und Q&A-Wortwolke Flexionsformen zusammen (`Frage`/`Fragen`, `Ergebnis`/`Ergebnisse`/`Ergebnissen`). Sie erzeugt **keine** Synonym-, Intent- oder Themencluster.
 
-Ohne Sidecar und bei jedem Fehler bleibt die bestehende Wortwolke 2.5 der Standard. Mit Sidecar startet die Glättung, sobald die Wolke angezeigt wird. Die wirksame Analysesprache steht in beiden Host-Toolbars und gilt auch für den lokalen Ersatzpfad. Bei einer fehlgeschlagenen Glättung meldet die Oberfläche den Ausfall und zeigt die lexikalische Wolke ohne aktiven Glättungsstatus.
+Für die Auswahl von Wörtern und Wortgruppen prüft der Sidecar die Wortarten im Kontext des Beitrags. Das geschieht auch bei ausgeschalteter Grundformbündelung. Ist der Sidecar deaktiviert oder nicht erreichbar, verwendet die Auswahl begrenzte Wortlisten und Sprachregeln. Oberhalb der Analyse steht dann, dass Begriffe fehlen können. Unter **So entsteht die Wortwolke** lässt sich das Verfahren nachlesen. Bei älteren Ergebnissen kann die Angabe zum Verfahren fehlen. Bei Themen betrifft die Wortartprüfung die Vorbereitung der ersten Themennamen.
 
 ## UI-Begriffe
 
@@ -26,11 +34,11 @@ Ohne Sidecar und bei jedem Fehler bleibt die bestehende Wortwolke 2.5 der Standa
 | Sprache wählen  | **Wähle die Sprache der Beiträge** (kein Lemma-Modell für die Host-UI)                                    |
 | Fehler          | **Wörter konnten gerade nicht nach Grundform gebündelt werden. Die bisherige Auswertung bleibt nutzbar.** |
 
-Nicht in der Host-UI: `spaCy`, `NLP`, `Lemma`, `Lemmatisierung`. Modell- und Versionsangaben dürfen in Diagnose, Telemetrie und Export erscheinen. Texte sind in `de`, `en`, `fr`, `es` und `it` gepflegt.
+Die Hilfe erklärt **Wortformen zusammenfassen** mit Nomen. Auf Deutsch fasst sie »Ergebnis«, »Ergebnisse« und »Ergebnissen« unter »Ergebnis« zusammen. Die englische, französische, spanische und italienische Hilfe verwendet jeweils dieselbe Grundform eines Nomens im Singular und Plural. Für ein geglättetes Ergebnis erklärt die Wortwolke zuerst die Grundformerkennung und nennt anschließend spaCy. Technische Modell- und Versionsangaben stehen getrennt unter **Technische Modelldaten**.
 
 ## Host-Verhalten
 
-Nur der Host löst die Analyse aus. Es gibt keinen Participant-Toggle und keine automatische Runde bei jeder neuen Antwort, Frage oder Abstimmung. **Beim Anzeigen** der Wolke startet die Glättung von selbst (**Nach Grundform gebündelt**), wenn eine Wolkensprache existiert; der Host kann sie wieder ausschalten. Schlägt dieser automatische Lauf fehl, bleibt die Wortwolke ohne technischen Hinweis nutzbar. Erst nach einer ausdrücklich ausgelösten Bündelung erscheint die Rückmeldung im Host direkt unter der Aktion im jeweiligen Analyse-Akkordeon.
+Nur der Host löst die Analyse aus. Es gibt keinen Participant-Toggle und keine automatische Runde bei jeder neuen Antwort, Frage oder Abstimmung. **Beim Anzeigen** der Wolke startet die Glättung von selbst (**Nach Grundform gebündelt**), wenn eine Wolkensprache existiert; der Host kann sie wieder ausschalten. Schlägt die Wortarterkennung fehl, erscheint der Hinweis auf die eingeschränkte Wortauswahl. Nach einer ausdrücklich ausgelösten Bündelung erscheint deren eigene Rückmeldung im Host direkt unter der Aktion im Analyse-Akkordeon.
 
 | Kanal    | Vollansicht                                          | Ansichtsachsen                                                                             | Glättung                                                                                                                                                    |
 | -------- | ---------------------------------------------------- | ------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -85,7 +93,7 @@ Erste Qualitätsstufe:
 - Q&A **Wortgruppen** zeigt nur belastbare Kurzgruppen (2–3 Tokens) und keine einzigartigen Vollfragen
 - Q&A **Themen** in Vorbereitung oder 2.x-Fallback: sichtbare Wörter und Wortgruppen behalten die Glättung; `SEMANTIC + LEMMA` bleibt `MODE_UNSUPPORTED`
 
-Der Standard-Sidecar enthält die trainierten Modelle für `de`/`en` (MIT), `fr` (LGPL-LR) und `es` (GPL-3.0). Für `it` lädt spaCy die MIT-lizenzierte Tabelle aus `spacy-lookups-data==1.0.5` als `it_lemma_lookup@1.0.5`. Der Lookup arbeitet ohne kontextabhängige Wortarten oder Eigennamenerkennung. Das Image ist kein reines MIT-Artefakt. Hinweise: [NOTICE](../../NOTICE).
+Der Standard-Sidecar enthält die trainierten Modelle für `de`/`en` (MIT), `fr` (LGPL-LR) und `es` (GPL-3.0). Für Italienisch erstellt der Image-Build das Modell `it_arsnova_pos@1.0.0` (CC BY-SA 4.0) mit trainierter Wortarterkennung und Grundformermittlung. Er prüft die SHA-256-Hashes der UD-2.18-Trainingsdaten vor dem Training. Der laufende Sidecar lädt das Modell lokal. Der Produktionsrelease rollt `arsnova-spacy:3.8.15-pos1` bei aktiviertem NLP gemeinsam mit der App aus. Das Deploy-Gate prüft die italienische Wortarterkennung vor dem Start. [Produktions-Rollout](../operations/PRODUCTION-TEXT-SIDECARS.md) [Modellhinweise](../../docker/spacy/NOTICE)
 
 ## Betrieb
 
@@ -97,7 +105,7 @@ spaCy läuft als **optionaler Sidecar** hinter dem Backend, nicht im Angular-Fro
 | Socket              | `NLP_SOCKET_PATH` (Unix-Socket, kein TCP, `network_mode: none`)                                                                                                                                                    |
 | Timeout / Cache-TTL | `NLP_TIMEOUT_MS`, `NLP_CACHE_TTL_SECONDS` (Default 1800 s)                                                                                                                                                         |
 | Image               | `SPACY_IMAGE` (getrennt von `ARSNOVA_IMAGE`)                                                                                                                                                                       |
-| Compose             | Profil `nlp`; `deploy.sh` startet den Sidecar nicht                                                                                                                                                                |
+| Compose             | Profil `nlp`; bei `NLP_ENABLED=true` gemeinsam mit der App                                                                                                                                                         |
 | Lokal (Docker-App)  | `npm run docker:up:nlp` plus `NLP_ENABLED=true` im App-Container                                                                                                                                                   |
 | Lokal (Host-npm)    | `npm run dev` startet den Sidecar (`/tmp/arsnova-nlp.sock`, `NLP_ENABLED=true` nur im Backend-Prozess). Locale-Build: `npm run spacy:macos-dev`. Docker-Volume `/run/spacy/nlp.sock` ist für Host-Node unsichtbar. |
 | Limits              | 1 CPU / 1 GiB RAM / 64 PIDs, non-root, read-only                                                                                                                                                                   |

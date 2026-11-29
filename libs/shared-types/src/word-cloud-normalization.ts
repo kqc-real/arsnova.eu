@@ -13,7 +13,7 @@ type WordCloudNormalization = (typeof WORD_CLOUD_NORMALIZATION_VALUES)[number];
 export const WORD_CLOUD_DEFAULT_NORMALIZATION: WordCloudNormalization = 'NONE';
 
 /** Vertragsversion der Normalisierungsachse; Cache- und Snapshot-Schlüssel müssen sie enthalten. */
-export const WORD_CLOUD_NORMALIZATION_ANALYSIS_VERSION = '1.14b.15';
+export const WORD_CLOUD_NORMALIZATION_ANALYSIS_VERSION = '1.14b.17';
 
 /** Hartes Textbudget je Analyse-Item; identisch zum Sidecar-Client. */
 export const WORD_CLOUD_MAX_ITEM_TEXT_CHARS = 4_000;
@@ -58,7 +58,7 @@ export const WORD_CLOUD_LEMMA_MODELS = {
   en: { id: 'en_core_web_sm', version: '3.8.0', license: 'MIT' },
   fr: { id: 'fr_core_news_sm', version: '3.8.0', license: 'LGPL-LR' },
   es: { id: 'es_core_news_sm', version: '3.8.0', license: 'GPL-3.0' },
-  it: { id: 'it_lemma_lookup', version: '1.0.5', license: 'MIT' },
+  it: { id: 'it_arsnova_pos', version: '1.0.0', license: 'CC BY-SA 4.0' },
 } as const satisfies Record<WordCloudLemmaLocale, WordCloudLemmaModelPin>;
 
 export const WORD_CLOUD_NORMALIZATION_FALLBACK_REASONS = [
@@ -167,3 +167,11 @@ export function createWordCloudLemmaFallback(
     modelId: null,
   };
 }
+
+export const WORD_CLOUD_WORD_SELECTIONS = [
+  'CONCEPTS',
+  'ACTIVITIES',
+  'QUALITIES',
+  'CONTENT',
+] as const;
+export type WordCloudWordSelection = (typeof WORD_CLOUD_WORD_SELECTIONS)[number];

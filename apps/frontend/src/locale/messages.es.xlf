@@ -23334,8 +23334,8 @@
         </context-group>
       </trans-unit>
       <trans-unit id="sessionQa.wordCloudSmoothActive" datatype="html">
-        <source>Nach Grundform gebündelt</source>
-        <target>Agrupadas por forma base</target>
+        <source>Wortformen zusammengefasst</source>
+        <target>Formas de una misma palabra agrupadas</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/session/session-host/session-host.component.ts</context>
           <context context-type="linenumber">1536</context>
@@ -23362,8 +23362,8 @@
         </context-group>
       </trans-unit>
       <trans-unit id="sessionQa.wordCloudSmooth" datatype="html">
-        <source>Sprachformen glätten</source>
-        <target>Unificar formas de las palabras</target>
+        <source>Wortformen zusammenfassen</source>
+        <target>Agrupar formas de una misma palabra</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/session/session-host/session-host.component.ts</context>
           <context context-type="linenumber">1540</context>
@@ -23590,16 +23590,16 @@
         </context-group>
       </trans-unit>
       <trans-unit id="sessionQa.wordCloudHintBest" datatype="html">
-        <source>Ein höherer Dafür-Anteil und mehr Stimmen können das Gewicht erhöhen.</source>
-        <target>Una mayor proporción de votos a favor y más votos pueden aumentar el peso.</target>
+        <source>Fragen mit hoher Zustimmung und vielen Stimmen können ein Wort oder Thema größer erscheinen lassen.</source>
+        <target>Las preguntas con mucho apoyo y muchos votos pueden hacer que una palabra o un tema aparezcan más grandes.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/session/session-host/session-host.component.ts</context>
           <context context-type="linenumber">2176</context>
         </context-group>
       </trans-unit>
       <trans-unit id="sessionQa.wordCloudHintControversial" datatype="html">
-        <source>Eine ausgewogenere Stimmverteilung und mehr Stimmen können das Gewicht erhöhen.</source>
-        <target>Un reparto más equilibrado y más votos pueden aumentar el peso.</target>
+        <source>Fragen mit ähnlich vielen Dafür- und Dagegen-Stimmen können ein Wort oder Thema größer erscheinen lassen. Auch die Zahl der Stimmen spielt eine Rolle.</source>
+        <target>Las preguntas con un número parecido de votos a favor y en contra pueden hacer que una palabra o un tema aparezcan más grandes. También cuenta el total de votos.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/session/session-host/session-host.component.ts</context>
           <context context-type="linenumber">2178</context>
@@ -23614,8 +23614,8 @@
         </context-group>
       </trans-unit>
       <trans-unit id="sessionQa.wordCloudHintTop" datatype="html">
-        <source>Fragen mit größerem Vorsprung der Dafür-Stimmen zählen stärker.</source>
-        <target>Las preguntas con mayor ventaja de votos a favor cuentan más.</target>
+        <source>Je größer der Vorsprung der Dafür-Stimmen, desto größer kann ein Wort oder Thema erscheinen.</source>
+        <target>Cuanta más ventaja tengan los votos a favor, más grande puede aparecer una palabra o un tema.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/session/session-host/session-host.component.ts</context>
           <context context-type="linenumber">2182</context>
@@ -27647,10 +27647,6 @@
           <context context-type="linenumber">243</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="wordCloud.analysisFocusPrefix" datatype="html">
-        <source>Fokus:</source>
-        <target>En foco:</target>
-      </trans-unit>
       <trans-unit id="wordCloud.focusFilterPrefix" datatype="html">
         <source>Im Fokus:</source>
         <target>En foco:</target>
@@ -27660,16 +27656,16 @@
         </context-group>
       </trans-unit>
       <trans-unit id="wordCloud.exportCsv" datatype="html">
-        <source>CSV speichern</source>
-        <target>Guardar CSV</target>
+        <source>Tabelle speichern (CSV)</source>
+        <target>Guardar tabla (CSV)</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/session/session-present/word-cloud.component.ts</context>
           <context context-type="linenumber">245</context>
         </context-group>
       </trans-unit>
       <trans-unit id="wordCloud.exportPngOrdered" datatype="html">
-        <source>PNG speichern</source>
-        <target>Guardar PNG</target>
+        <source>Wortwolke speichern (PNG)</source>
+        <target>Guardar nube de palabras (PNG)</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/session/session-present/word-cloud.component.ts</context>
           <context context-type="linenumber">246</context>
@@ -27684,8 +27680,8 @@
         </context-group>
       </trans-unit>
       <trans-unit id="wordCloud.themeConfidenceAll" datatype="html">
-        <source>alle</source>
-        <target>todas</target>
+        <source>Alle</source>
+        <target>Todos</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/session/session-present/word-cloud.component.ts</context>
           <context context-type="linenumber">436</context>
@@ -27807,17 +27803,9 @@
           <context context-type="linenumber">1959</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="wordCloud.themeConfidenceLabel" datatype="html">
-        <source>Sicherheit der Gruppierung: <x id="tier" equiv-text="tier"/> (<x id="percent" equiv-text="percent"/>)</source>
-        <target>Fiabilidad de la agrupación: <x id="tier" equiv-text="tier"/> (<x id="percent" equiv-text="percent"/>)</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/session/session-present/word-cloud.component.ts</context>
-          <context context-type="linenumber">1988</context>
-        </context-group>
-      </trans-unit>
       <trans-unit id="wordCloud.themeConfidenceHigh" datatype="html">
-        <source>sicher</source>
-        <target>alta</target>
+        <source>hoch</source>
+        <target>Alta</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/session/session-present/word-cloud.component.ts</context>
           <context context-type="linenumber">2031</context>
@@ -27825,15 +27813,15 @@
       </trans-unit>
       <trans-unit id="wordCloud.themeConfidenceMedium" datatype="html">
         <source>mittel</source>
-        <target>media</target>
+        <target>Media</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/session/session-present/word-cloud.component.ts</context>
           <context context-type="linenumber">2033</context>
         </context-group>
       </trans-unit>
       <trans-unit id="wordCloud.themeConfidenceCautious" datatype="html">
-        <source>unsicher</source>
-        <target>baja</target>
+        <source>gering</source>
+        <target>Baja</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/session/session-present/word-cloud.component.ts</context>
           <context context-type="linenumber">2035</context>
@@ -32671,14 +32659,6 @@
           <context context-type="linenumber">1</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="app.footer.statusOpenWeightLlmModel" datatype="html">
-        <source>Modell:</source>
-        <target>Modelo:</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/shared/server-status-help-dialog/server-status-help-dialog.component.ts</context>
-          <context context-type="linenumber">1</context>
-        </context-group>
-      </trans-unit>
       <trans-unit id="app.footer.statusMetricOpenWeightLlmLearningHint" datatype="html">
         <source>Schlägt aus Quizfragen prüfbare Lernziele als Entwurf vor.</source>
         <target>Sugiere borradores de objetivos de aprendizaje a partir de las preguntas del cuestionario.</target>
@@ -36159,8 +36139,8 @@
         </context-group>
       </trans-unit>
       <trans-unit id="wordCloud.summaryHeroHeading" datatype="html">
-        <source> Beispiel aus den Originalbeiträgen</source>
-        <target>Ejemplo de las aportaciones originales</target>
+        <source> Beispiel aus diesem Thema </source>
+        <target>Ejemplo de este tema</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/session/session-present/word-cloud.component.html</context>
         </context-group>
@@ -36531,8 +36511,8 @@
         <target>Aún hay ventanas de tiempo personales. Espera o vuelve al anfitrión para cerrarlas.</target>
         </trans-unit>
       <trans-unit id="wordCloud.analysisLanguage" datatype="html">
-        <source>Sprache der Beiträge:</source>
-        <target>Idioma de las aportaciones:</target>
+        <source>Analysesprache</source>
+        <target>Idioma del análisis</target>
         </trans-unit>
       <trans-unit id="wordCloud.qaAnalyzedCount" datatype="html">
         <source><x id="total" equiv-text="total"/> <x id="label" equiv-text="label"/> analysiert</source>
@@ -36551,12 +36531,12 @@
         <target><x id="analyzed"/> de <x id="eligible"/> preguntas analizadas</target>
         </trans-unit>
       <trans-unit id="wordCloud.technicalDetails" datatype="html">
-        <source>Technische Details</source>
-        <target>Detalles técnicos</target>
+        <source> So entsteht die Wortwolke </source>
+        <target>Cómo se crea la nube de palabras</target>
       </trans-unit>
       <trans-unit id="wordCloud.topicDiagnostics" datatype="html">
-        <source>Modell- und Versionsdaten</source>
-        <target>Información sobre los modelos y sus versiones</target>
+        <source>Technische Modelldaten</source>
+        <target>Datos técnicos de los modelos</target>
       </trans-unit>
       <trans-unit id="wordCloud.evidenceLoading" datatype="html">
         <source>Originalbelege werden geladen.</source>
@@ -36613,13 +36593,6 @@
       <trans-unit id="sessionHost.moderationPreviewEntries" datatype="html">
         <source>Einträge</source>
         <target>entradas</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/session/session-host/moderation-compass-dialog.component.ts</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="sessionHost.moderationPreviewTechnicalDetails" datatype="html">
-        <source>Weitere Informationen zur Auswertung</source>
-        <target>Más información sobre el análisis</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/session/session-host/moderation-compass-dialog.component.ts</context>
         </context-group>
@@ -36749,10 +36722,6 @@
         <source>Auf der Präsentation ausblenden</source>
         <target>Ocultar en la pantalla</target>
         </trans-unit>
-      <trans-unit id="wordCloud.viewHintWords" datatype="html">
-        <source>Einzelne Wörter nach Grundform: »lernen« und »gelernt« zählen gemeinsam als »lernen«.</source>
-        <target>Palabras individuales agrupadas por su forma base: «aprender» y «aprendido» se cuentan juntas como «aprender».</target>
-        </trans-unit>
       <trans-unit id="wordCloud.viewHintWordsOriginal" datatype="html">
         <source>Einzelne Wörter in der eingegebenen Form.</source>
         <target>Palabras individuales tal como se introdujeron.</target>
@@ -36766,12 +36735,12 @@
         <target>Aportaciones similares, resumidas como temas.</target>
         </trans-unit>
       <trans-unit id="wordCloud.groupingDetails" datatype="html">
-        <source>Gruppierung prüfen</source>
-        <target>Revisar la agrupación</target>
+        <source>Wie gut passen die Beiträge zusammen?</source>
+        <target>¿Qué tan parecidas son las aportaciones?</target>
         </trans-unit>
       <trans-unit id="wordCloud.groupingExplanation" datatype="html">
-        <source>Die Einschätzung betrifft nur die automatische Gruppierung, nicht die fachliche Richtigkeit oder das Verständnis der Teilnehmenden.</source>
-        <target>Esta estimación solo se refiere a la agrupación automática. No evalúa la exactitud del contenido ni la comprensión de quienes participan.</target>
+        <source> Prüfe anhand der Originalbeiträge, ob sie auch fachlich zusammenpassen. </source>
+        <target>Revisa las aportaciones originales para comprobar si también encajan desde el punto de vista de tu materia.</target>
         </trans-unit>
       <trans-unit id="sessionHost.moderationOpenCloud" datatype="html">
         <source>Wortwolke öffnen</source>
@@ -37366,8 +37335,8 @@
         <target>Descubre los temas comunes, aunque tus estudiantes expresen la misma idea de formas muy distintas.</target>
       </trans-unit>
       <trans-unit id="textAnalysis.smoothInfo" datatype="html">
-        <source>Fasse unterschiedliche Formen desselben Wortes zusammen. So werden wiederkehrende Begriffe leichter sichtbar.</source>
-        <target>Agrupa las distintas formas de una misma palabra para detectar mejor los conceptos recurrentes.</target>
+        <source>Fasst »Ergebnis«, »Ergebnisse« und »Ergebnissen« unter »Ergebnis« zusammen.</source>
+        <target>Agrupa «resultado» y «resultados» bajo el término «resultado».</target>
       </trans-unit>
       <trans-unit id="textAnalysis.topicNamingInfo" datatype="html">
         <source>Die lokale KI bringt verwandte Beiträge mit kurzen Themennamen auf den Punkt.</source>
@@ -37378,8 +37347,8 @@
         <target>Clasificar preguntas</target>
       </trans-unit>
       <trans-unit id="textAnalysis.classificationInfo" datatype="html">
-        <source>Erkenne auf einen Blick, ob Fragen den Inhalt, den Ablauf oder die Technik betreffen.</source>
-        <target>Distingue de un vistazo si las preguntas se refieren al contenido, al desarrollo de la sesión o a cuestiones técnicas.</target>
+        <source>Unterscheidet Fragen zum Inhalt, zum Ablauf und zur Technik.</source>
+        <target>Distingue las preguntas sobre el contenido, el desarrollo de la sesión y los problemas técnicos.</target>
       </trans-unit>
       <trans-unit id="textAnalysis.summaryTitle" datatype="html">
         <source>Das Wesentliche auf einen Blick</source>
@@ -37398,20 +37367,20 @@
         <target>Descubre qué objetivos de aprendizaje se desprenden de las preguntas de tu cuestionario. La IA te propone borradores que puedes revisar y adaptar.</target>
       </trans-unit>
       <trans-unit id="textAnalysis.helpTitle" datatype="html">
-        <source>So wertet arsnova deine Beiträge aus</source>
-        <target>Cómo analiza arsnova tus aportaciones</target>
+        <source>Was kann die lokale KI?</source>
+        <target>¿Qué puede hacer la IA local?</target>
       </trans-unit>
       <trans-unit id="textAnalysis.helpIntro" datatype="html">
-        <source>Je nach Auswertung kommen unterschiedliche Verfahren zum Einsatz. Hier erfährst du, was sie leisten und wie dein Ergebnis zustande kommt.</source>
-        <target>Según el análisis elegido, se utilizan distintos métodos. Descubre qué hace cada uno y cómo se obtiene tu resultado.</target>
+        <source>Die lokale KI unterstützt dich beim Sichten und Auswerten deiner Beiträge. An den Ergebnissen siehst du, welche Schritte arsnova ausgeführt hat.</source>
+        <target>La IA local te ayuda a revisar y analizar las aportaciones. Cada resultado muestra los pasos que ha seguido arsnova.</target>
       </trans-unit>
       <trans-unit id="textAnalysis.normalizationDone" datatype="html">
         <source>Sprachformen vereinheitlicht</source>
         <target>Formas de las palabras unificadas</target>
       </trans-unit>
       <trans-unit id="textAnalysis.normalizationShort" datatype="html">
-        <source>Sprachformen geglättet</source>
-        <target>Formas unificadas</target>
+        <source>Wortformen zusammengefasst</source>
+        <target>Formas de una misma palabra agrupadas</target>
       </trans-unit>
       <trans-unit id="textAnalysis.topicPreview" datatype="html">
         <source>Themen erkannt · Themennamen werden vorbereitet …</source>
@@ -37473,10 +37442,6 @@
         <source>Herkunft des Themennamens unbekannt</source>
         <target>Origen del título desconocido</target>
       </trans-unit>
-      <trans-unit id="textAnalysis.topicGrouping" datatype="html">
-        <source>Themenbildung</source>
-        <target>Agrupación temática</target>
-      </trans-unit>
       <trans-unit id="textAnalysis.topicName" datatype="html">
         <source>Themenname</source>
         <target>Título del tema</target>
@@ -37510,24 +37475,24 @@
         <target>La docencia en directo tiene prioridad. Tus objetivos de aprendizaje están a la espera de que la IA quede libre.</target>
       </trans-unit>
       <trans-unit id="textAnalysis.spacy" datatype="html">
-        <source>Erkennt Grundformen von Wörtern, ohne ihre Bedeutung zu bewerten.</source>
-        <target>Identifica las formas básicas de las palabras sin valorar su significado.</target>
+        <source>Erkennt die gemeinsame Grundform unterschiedlich gebeugter Nomen.</source>
+        <target>Reconoce la forma básica común de distintas variantes flexionadas de un sustantivo.</target>
       </trans-unit>
       <trans-unit id="textAnalysis.naiveBayes" datatype="html">
-        <source>Ordnet Fragen anhand typischer Wort- und Zeichenmuster ein.</source>
-        <target>Clasifica las preguntas a partir de patrones habituales de palabras y caracteres.</target>
+        <source>Nutzt typische Wörter und Formulierungen, um eine Frage einer Kategorie zuzuordnen.</source>
+        <target>Usa palabras y expresiones típicas para asignar una pregunta a una categoría.</target>
       </trans-unit>
       <trans-unit id="textAnalysis.neighbors" datatype="html">
-        <source>Vergleicht bei unsicherer Einordnung die Frage mit ähnlichen Beispielen.</source>
-        <target>Si la clasificación es dudosa, compara la pregunta con ejemplos similares.</target>
+        <source>Vergleicht eine Frage mit ähnlichen, bereits eingeordneten Beispielen.</source>
+        <target>Compara una pregunta con ejemplos similares que ya se han clasificado.</target>
       </trans-unit>
       <trans-unit id="textAnalysis.e5" datatype="html">
-        <source>Erfasst die Ähnlichkeit der Bedeutung, damit verwandte Beiträge zu Themen gruppiert werden können.</source>
-        <target>Detecta similitudes de significado para agrupar las aportaciones relacionadas por temas.</target>
+        <source>Vergleicht die Bedeutung von Beiträgen, auch wenn sie unterschiedlich formuliert sind.</source>
+        <target>Compara el significado de las aportaciones, aunque estén formuladas de manera distinta.</target>
       </trans-unit>
       <trans-unit id="textAnalysis.qwen" datatype="html">
-        <source>Formuliert kurze Themennamen und Zusammenfassungen aus Beiträgen oder Lernzielentwürfe aus deinen Quizfragen.</source>
-        <target>Formula títulos breves y resúmenes a partir de las aportaciones, o propuestas de objetivos de aprendizaje a partir de las preguntas de tu cuestionario.</target>
+        <source>Ein Sprachmodell verarbeitet Texte und formuliert daraus neue Texte.</source>
+        <target>Un modelo de lenguaje procesa textos y redacta otros nuevos a partir de ellos.</target>
       </trans-unit>
       <trans-unit id="textAnalysis.infoButton" datatype="html">
         <source>Details zur Textauswertung</source>
@@ -37545,17 +37510,9 @@
         <source>Beiträge geändert</source>
         <target>Aportaciones modificadas</target>
       </trans-unit>
-      <trans-unit id="textAnalysis.lexicon" datatype="html">
-        <source>Wörter und Wortgruppen</source>
-        <target>Palabras y grupos de palabras</target>
-      </trans-unit>
       <trans-unit id="textAnalysis.lexiconInfo" datatype="html">
-        <source>Wörter und Wortgruppen werden gezählt. Auf Wunsch fasst spaCy verschiedene Formen desselben Wortes zusammen.</source>
-        <target>Se cuentan las palabras y los grupos de palabras. Si quieres, spaCy agrupa las distintas formas de una misma palabra.</target>
-      </trans-unit>
-      <trans-unit id="textAnalysis.rules" datatype="html">
-        <source>Regeln</source>
-        <target>Reglas</target>
+        <source>Wörter und Wortgruppen werden gezählt.</source>
+        <target>Se cuentan las palabras y los grupos de palabras.</target>
       </trans-unit>
       <trans-unit id="textAnalysis.rulesInfo" datatype="html">
         <source>Der Moderationskompass nutzt Regeln für Hinweise, etwa wenn mehrere Fragen auf Freigabe warten. Je nach Karte kommen Einordnungen oder Themenbelege hinzu.</source>
@@ -37631,7 +37588,7 @@
       </trans-unit>
       <trans-unit id="textAnalysis.neighborsInfo" datatype="html">
         <source>Wenn die erste Einordnung unsicher ist, helfen ähnliche Beispiele bei der Zuordnung.</source>
-        <target>Si la primera clasificación es dudosa, compararla con ejemplos similares ayuda a precisarla.</target>
+        <target>Compara ejemplos parecidos cuando la primera clasificación no es clara.</target>
       </trans-unit>
       <trans-unit id="textAnalysis.statusEnabled" datatype="html">
         <source>Aktiviert</source>
@@ -37670,20 +37627,20 @@
         <target>La configuración habilita el método para las tareas previstas.</target>
       </trans-unit>
       <trans-unit id="textAnalysis.statusReachableInfo" datatype="html">
-        <source>Die letzte Slot-Sonde konnte den Dienst erreichen.</source>
-        <target>La última comprobación ha contactado con el servicio.</target>
+        <source>Bei der letzten Prüfung war der Dienst erreichbar.</source>
+        <target>Se pudo acceder al servicio en la última comprobación.</target>
       </trans-unit>
       <trans-unit id="textAnalysis.statusBusyInfo" datatype="html">
-        <source>Die letzte Slot-Sonde hat den Dienst erreicht. Alle Plätze waren zu diesem Zeitpunkt belegt.</source>
-        <target>La última comprobación ha contactado con el servicio. En ese momento todas las plazas estaban ocupadas.</target>
+        <source>Der Dienst war bei der letzten Prüfung erreichbar. Alle Plätze waren zu diesem Zeitpunkt belegt.</source>
+        <target>Se pudo acceder al servicio en la última comprobación. En ese momento toda su capacidad estaba ocupada.</target>
       </trans-unit>
       <trans-unit id="textAnalysis.statusUnknownInfo" datatype="html">
         <source>Für diesen Zustand liegen keine verlässlichen Betriebsdaten vor.</source>
         <target>No hay datos fiables sobre este estado del servicio.</target>
       </trans-unit>
       <trans-unit id="textAnalysis.statusUsedInfo" datatype="html">
-        <source>Die Herkunft am konkreten Ergebnis zeigt, welches Verfahren daran beteiligt war. Die Slot-Sonde prüft Erreichbarkeit und Belegung.</source>
-        <target>El origen que acompaña al resultado indica qué método se ha usado. La comprobación del servicio indica si está accesible y si hay plazas libres.</target>
+        <source>Am Ergebnis steht, welches Verfahren daran beteiligt war. Die Betriebsprüfung erfasst Erreichbarkeit und Belegung.</source>
+        <target>El resultado indica qué método intervino. La comprobación del servicio mide si es accesible y si está ocupado.</target>
       </trans-unit>
       <trans-unit id="textAnalysis.topicProcess" datatype="html">
         <source>arsnova gruppiert Beiträge mit ähnlicher Bedeutung. Die lokale KI kann die Themennamen kürzen oder neu formulieren. Die Gruppen bleiben dabei unverändert.</source>
@@ -37753,6 +37710,634 @@
         <source>Die Lernzielableitung wird erneut versucht.</source>
         <target>Se está reintentando la solicitud de objetivos de aprendizaje.</target>
       </trans-unit>
-    </body>
+        <trans-unit id="wordCloud.analysisBasisTopic" datatype="html">
+        <source>Beispiel aus diesem Thema: <x id="example" equiv-text="basisLabel"/></source>
+        <target>Ejemplo de este tema: <x id="example" equiv-text="basisLabel"/></target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/session/session-present/word-cloud.component.ts</context>
+          <context context-type="linenumber">2957</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="wordCloud.analysisExtent" datatype="html">
+        <source>Analyseumfang</source>
+        <target>Alcance del análisis</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/session/session-present/word-cloud.component.html</context>
+          <context context-type="linenumber">293,294</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="wordCloud.analysisOptions" datatype="html">
+        <source>Analyseoptionen</source>
+        <target>Opciones de análisis</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/session/session-present/word-cloud.component.html</context>
+          <context context-type="linenumber">73,74</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="wordCloud.analysisOtherAnswer" datatype="html">
+        <source>Weitere Antwort zu diesem Thema: <x id="example" equiv-text="example"/></source>
+        <target>Otra respuesta sobre este tema: <x id="example" equiv-text="example"/></target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/session/session-present/word-cloud.component.ts</context>
+          <context context-type="linenumber">2150</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="wordCloud.analysisOtherQuestion" datatype="html">
+        <source>Weitere Frage zu diesem Thema: <x id="example" equiv-text="example"/></source>
+        <target>Otra pregunta sobre este tema: <x id="example" equiv-text="example"/></target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/session/session-present/word-cloud.component.ts</context>
+          <context context-type="linenumber">2149</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="wordCloud.answersAnalyzed" datatype="html">
+        <source><x id="analyzed" equiv-text="total"/> Antworten analysiert.</source>
+        <target>Se analizaron <x id="analyzed" equiv-text="total"/> respuestas.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/session/session-present/word-cloud.component.ts</context>
+          <context context-type="linenumber">1153</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="wordCloud.answersAvailable" datatype="html">
+        <source><x id="available" equiv-text="available"/> Antworten verfügbar.</source>
+        <target>Hay <x id="available" equiv-text="available"/> respuestas disponibles.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/session/session-present/word-cloud.component.ts</context>
+          <context context-type="linenumber">1150</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="wordCloud.answersCoverage" datatype="html">
+        <source><x id="analyzed" equiv-text="total"/> von <x id="available" equiv-text="available"/> Antworten analysiert.</source>
+        <target>Se analizaron <x id="analyzed" equiv-text="total"/> de <x id="available" equiv-text="available"/> respuestas.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/session/session-present/word-cloud.component.ts</context>
+          <context context-type="linenumber">1152</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="wordCloud.coverageRepresentedAnswers" datatype="html">
+        <source>In der Wortwolke vertreten: <x id="sources" equiv-text="sources"/> Antworten in <x id="entries" equiv-text="entries"/> <x id="group" equiv-text="group"/>.</source>
+        <target>En la nube: <x id="sources" equiv-text="sources"/> respuestas en <x id="entries" equiv-text="entries"/> <x id="group" equiv-text="group"/>.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/session/session-present/word-cloud.component.ts</context>
+          <context context-type="linenumber">916</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="wordCloud.coverageRepresentedQuestions" datatype="html">
+        <source>In der Wortwolke vertreten: <x id="sources" equiv-text="sources"/> Fragen in <x id="entries" equiv-text="entries"/> <x id="group" equiv-text="group"/>.</source>
+        <target>En la nube: <x id="sources" equiv-text="sources"/> preguntas en <x id="entries" equiv-text="entries"/> <x id="group" equiv-text="group"/>.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/session/session-present/word-cloud.component.ts</context>
+          <context context-type="linenumber">915</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="wordCloud.filterHigh" datatype="html">
+        <source>Hoch</source>
+        <target>Alta</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/session/session-present/word-cloud.component.ts</context>
+          <context context-type="linenumber">647</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="wordCloud.filterLow" datatype="html">
+        <source>Gering</source>
+        <target>Baja</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/session/session-present/word-cloud.component.ts</context>
+          <context context-type="linenumber">657</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="wordCloud.filterMedium" datatype="html">
+        <source>Mittel</source>
+        <target>Media</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/session/session-present/word-cloud.component.ts</context>
+          <context context-type="linenumber">652</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="wordCloud.focusAnswerMany" datatype="html">
+        <source><x id="count" equiv-text="count"/> zugehörige Antworten</source>
+        <target><x id="count" equiv-text="count"/> respuestas relacionadas</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/session/session-present/word-cloud.component.ts</context>
+          <context context-type="linenumber">1257</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="wordCloud.focusAnswerOne" datatype="html">
+        <source>1 zugehörige Antwort</source>
+        <target>1 respuesta relacionada</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/session/session-present/word-cloud.component.ts</context>
+          <context context-type="linenumber">1256</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="wordCloud.groupedAnswers" datatype="html">
+        <source>Ähnliche Antworten wurden automatisch gruppiert.</source>
+        <target>Las respuestas similares se agruparon automáticamente.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/session/session-present/word-cloud.component.ts</context>
+          <context context-type="linenumber">1031</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="wordCloud.groupedQuestions" datatype="html">
+        <source>Ähnliche Fragen wurden automatisch gruppiert.</source>
+        <target>Las preguntas similares se agruparon automáticamente.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/session/session-present/word-cloud.component.ts</context>
+          <context context-type="linenumber">1030</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="wordCloud.largestTerm" datatype="html">
+        <source>Größter Begriff:</source>
+        <target>Término principal:</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/session/session-present/word-cloud.component.ts</context>
+          <context context-type="linenumber">332</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="wordCloud.largestTopic" datatype="html">
+        <source>Größtes Thema:</source>
+        <target>Tema principal:</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/session/session-present/word-cloud.component.ts</context>
+          <context context-type="linenumber">331</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="wordCloud.maxQuestions" datatype="html">
+        <source>Fragen für die Analyse</source>
+        <target>Preguntas que se analizarán</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/session/session-host/qa-word-cloud-dialog.component.html</context>
+          <context context-type="linenumber">211,214</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="wordCloud.nameByLocalAi" datatype="html">
+        <source>Die lokale KI hat den Themennamen formuliert.</source>
+        <target>La IA local redactó el nombre del tema.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/session/session-present/word-cloud.component.ts</context>
+          <context context-type="linenumber">1036</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="wordCloud.nameByOriginal" datatype="html">
+        <source>Der Themenname stammt aus einem Originalbeitrag.</source>
+        <target>El nombre del tema procede de una aportación original.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/session/session-present/word-cloud.component.ts</context>
+          <context context-type="linenumber">1048</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="wordCloud.namePending" datatype="html">
+        <source>Die endgültige Benennung läuft. Der vorläufige Name stammt aus einem Originalbeitrag.</source>
+        <target>Se está preparando el nombre definitivo. El provisional procede de una aportación original.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/session/session-present/word-cloud.component.ts</context>
+          <context context-type="linenumber">1042</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="wordCloud.nameUnknown" datatype="html">
+        <source>Die Herkunft des Themennamens ist unbekannt.</source>
+        <target>Se desconoce el origen del nombre del tema.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/session/session-present/word-cloud.component.ts</context>
+          <context context-type="linenumber">1053</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="wordCloud.oneRepresentedAnswer" datatype="html">
+        <source>In der Wortwolke vertreten: 1 Antwort in <x id="entries" equiv-text="entries"/> <x id="group" equiv-text="group"/>.</source>
+        <target>En la nube: 1 respuesta en <x id="entries" equiv-text="entries"/> <x id="group" equiv-text="group"/>.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/session/session-present/word-cloud.component.ts</context>
+          <context context-type="linenumber">913</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="wordCloud.oneRepresentedQuestion" datatype="html">
+        <source>In der Wortwolke vertreten: 1 Frage in <x id="entries" equiv-text="entries"/> <x id="group" equiv-text="group"/>.</source>
+        <target>En la nube: 1 pregunta en <x id="entries" equiv-text="entries"/> <x id="group" equiv-text="group"/>.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/session/session-present/word-cloud.component.ts</context>
+          <context context-type="linenumber">912</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="wordCloud.phraseAnswers" datatype="html">
+        <source>Originalantworten zu dieser Wortgruppe (<x id="count" equiv-text="count"/>)</source>
+        <target>Respuestas originales de este grupo de palabras (<x id="count" equiv-text="count"/>)</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/session/session-present/word-cloud.component.ts</context>
+          <context context-type="linenumber">1247</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="wordCloud.phraseQuestions" datatype="html">
+        <source>Originalfragen zu dieser Wortgruppe (<x id="count" equiv-text="count"/>)</source>
+        <target>Preguntas originales de este grupo de palabras (<x id="count" equiv-text="count"/>)</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/session/session-present/word-cloud.component.ts</context>
+          <context context-type="linenumber">1237</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="wordCloud.qwenProcess" datatype="html">
+        <source>Die lokale KI hat einen kurzen Namen für die bereits gebildete Gruppe formuliert.</source>
+        <target>La IA local redactó un nombre breve para el grupo, que ya estaba formado.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/session/session-present/word-cloud.component.ts</context>
+          <context context-type="linenumber">1071</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="wordCloud.semanticProcess" datatype="html">
+        <source>Beiträge mit ähnlicher Bedeutung werden zu Themen zusammengefasst.</source>
+        <target>Las aportaciones con significados similares se agrupan por temas.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/session/session-present/word-cloud.component.ts</context>
+          <context context-type="linenumber">1065</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="wordCloud.similarityLabel" datatype="html">
+        <source>Inhaltliche Ähnlichkeit: <x id="tier" equiv-text="tier"/></source>
+        <target>Similitud de significado: <x id="tier" equiv-text="tier"/></target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/session/session-present/word-cloud.component.ts</context>
+          <context context-type="linenumber">2964</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="wordCloud.similarityScore" datatype="html">
+        <source>Ähnlichkeitswert: <x id="percent" equiv-text="percent"/> (<x id="tier" equiv-text="tier"/>). Dieser Wert beschreibt die Ähnlichkeit, keine Wahrscheinlichkeit für eine richtige Gruppierung.</source>
+        <target>Índice de similitud: <x id="percent" equiv-text="percent"/> (<x id="tier" equiv-text="tier"/>). Mide la semejanza, no la probabilidad de que la agrupación sea correcta.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/session/session-present/word-cloud.component.ts</context>
+          <context context-type="linenumber">2979</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="wordCloud.sizeAgreement" datatype="html">
+        <source>Größe nach Zustimmung</source>
+        <target>Tamaño según el apoyo</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/session/session-present/word-cloud-labels.ts</context>
+          <context context-type="linenumber">21</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="wordCloud.sizeFrequency" datatype="html">
+        <source>Größe nach Häufigkeit</source>
+        <target>Tamaño según la frecuencia</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/session/session-present/word-cloud-labels.ts</context>
+          <context context-type="linenumber">25</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="wordCloud.sizeSplitVotes" datatype="html">
+        <source>Größe nach geteilten Stimmen</source>
+        <target>Tamaño según la división de los votos</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/session/session-present/word-cloud-labels.ts</context>
+          <context context-type="linenumber">23</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="wordCloud.sizeVoteBalance" datatype="html">
+        <source>Größe nach Stimmensaldo</source>
+        <target>Tamaño según el saldo de votos</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/session/session-present/word-cloud-labels.ts</context>
+          <context context-type="linenumber">27</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="wordCloud.stageTermAnswers" datatype="html">
+        <source>Alle Antworten der angezeigten Begriffe (<x id="count" equiv-text="count"/>)</source>
+        <target>Todas las respuestas de los términos mostrados (<x id="count" equiv-text="count"/>)</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/session/session-present/word-cloud.component.ts</context>
+          <context context-type="linenumber">1251</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="wordCloud.stageTermQuestions" datatype="html">
+        <source>Alle Fragen der angezeigten Begriffe (<x id="count" equiv-text="count"/>)</source>
+        <target>Todas las preguntas de los términos mostrados (<x id="count" equiv-text="count"/>)</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/session/session-present/word-cloud.component.ts</context>
+          <context context-type="linenumber">1241</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="wordCloud.stageTopicAnswers" datatype="html">
+        <source>Alle Antworten der angezeigten Themen (<x id="count" equiv-text="count"/>)</source>
+        <target>Todas las respuestas de los temas mostrados (<x id="count" equiv-text="count"/>)</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/session/session-present/word-cloud.component.ts</context>
+          <context context-type="linenumber">1250</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="wordCloud.stageTopicQuestions" datatype="html">
+        <source>Alle Fragen der angezeigten Themen (<x id="count" equiv-text="count"/>)</source>
+        <target>Todas las preguntas de los temas mostrados (<x id="count" equiv-text="count"/>)</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/session/session-present/word-cloud.component.ts</context>
+          <context context-type="linenumber">1240</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="wordCloud.topicAnswers" datatype="html">
+        <source>Originalantworten zu diesem Thema (<x id="count" equiv-text="count"/>)</source>
+        <target>Respuestas originales de este tema (<x id="count" equiv-text="count"/>)</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/session/session-present/word-cloud.component.ts</context>
+          <context context-type="linenumber">1245</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="wordCloud.topicDisplayCap" datatype="html">
+        <source> Die Wortwolke zeigt bis zu <x id="INTERPOLATION" equiv-text="{{ topicCap }}"/> Themen mit der höchsten Gewichtung. </source>
+        <target>La nube muestra hasta <x id="INTERPOLATION" equiv-text="{{ topicCap }}"/> de los temas con mayor peso.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/session/session-present/word-cloud.component.html</context>
+          <context context-type="linenumber">300,302</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="wordCloud.topicQuestions" datatype="html">
+        <source>Originalfragen zu diesem Thema (<x id="count" equiv-text="count"/>)</source>
+        <target>Preguntas originales de este tema (<x id="count" equiv-text="count"/>)</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/session/session-present/word-cloud.component.ts</context>
+          <context context-type="linenumber">1235</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="wordCloud.topicsHidden" datatype="html">
+        <source> Ausgeblendete Themen: <x id="INTERPOLATION" equiv-text="{{ filteredTopicCount() }}"/> </source>
+        <target>Temas ocultos: <x id="INTERPOLATION" equiv-text="{{ filteredTopicCount() }}"/></target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/session/session-present/word-cloud.component.html</context>
+          <context context-type="linenumber">397,399</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="wordCloud.upToQuestions" datatype="html">
+        <source>Bis zu <x id="INTERPOLATION" equiv-text="{{ option }}"/></source>
+        <target>Hasta <x id="INTERPOLATION" equiv-text="{{ option }}"/></target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/session/session-host/qa-word-cloud-dialog.component.html</context>
+          <context context-type="linenumber">220,221</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="wordCloud.wordAnswers" datatype="html">
+        <source>Originalantworten zu diesem Wort (<x id="count" equiv-text="count"/>)</source>
+        <target>Respuestas originales de esta palabra (<x id="count" equiv-text="count"/>)</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/session/session-present/word-cloud.component.ts</context>
+          <context context-type="linenumber">1248</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="wordCloud.wordQuestions" datatype="html">
+        <source>Originalfragen zu diesem Wort (<x id="count" equiv-text="count"/>)</source>
+        <target>Preguntas originales de esta palabra (<x id="count" equiv-text="count"/>)</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/session/session-present/word-cloud.component.ts</context>
+          <context context-type="linenumber">1238</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="textAnalysis.embeddingModel" datatype="html">
+        <source>Einbettungsmodell: <x id="name" equiv-text="name"/></source>
+        <target>Modelo de representación vectorial: <x id="name" equiv-text="name"/></target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/text-analysis/text-analysis-copy.ts</context>
+          <context context-type="linenumber">35</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="textAnalysis.neighborsMethod" datatype="html">
+        <source>Nächste-Nachbarn-Verfahren: k-NN</source>
+        <target>Método de los vecinos más cercanos: k-NN</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/text-analysis/text-analysis-copy.ts</context>
+          <context context-type="linenumber">41</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="textAnalysis.lemmatization" datatype="html">
+        <source>Grundformerkennung: <x id="name" equiv-text="name"/></source>
+        <target>Lematización: <x id="name" equiv-text="name"/></target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/text-analysis/text-analysis-copy.ts</context>
+          <context context-type="linenumber">39</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="textAnalysis.languageModel" datatype="html">
+        <source>Sprachmodell: <x id="name" equiv-text="name"/></source>
+        <target>Modelo de lenguaje: <x id="name" equiv-text="name"/></target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/text-analysis/text-analysis-copy.ts</context>
+          <context context-type="linenumber">37</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="textAnalysis.naiveBayesMethod" datatype="html">
+        <source>Klassifikationsverfahren: Naive Bayes</source>
+        <target>Método de clasificación: Bayes ingenuo</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/text-analysis/text-analysis-copy.ts</context>
+          <context context-type="linenumber">40</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="textAnalysis.howItWorks" datatype="html">
+        <source>Wie funktioniert das?</source>
+        <target>¿Cómo funciona?</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/text-analysis/text-analysis-copy.ts</context>
+          <context context-type="linenumber">14</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="textAnalysis.technicalModelData" datatype="html">
+        <source>Technische Modelldaten</source>
+        <target>Datos técnicos de los modelos</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/text-analysis/text-analysis-copy.ts</context>
+          <context context-type="linenumber">15</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="textAnalysis.commonTopics" datatype="html">
+        <source>Gemeinsame Themen erkennen</source>
+        <target>Detectar temas comunes</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/text-analysis/text-analysis-copy.ts</context>
+          <context context-type="linenumber">16</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="textAnalysis.reviewClassification" datatype="html">
+        <source>Unsichere Einordnungen überprüfen</source>
+        <target>Revisar las clasificaciones dudosas</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/text-analysis/text-analysis-copy.ts</context>
+          <context context-type="linenumber">17</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="textAnalysis.combineWordForms" datatype="html">
+        <source>Wortformen zusammenfassen</source>
+        <target>Agrupar formas de una misma palabra</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/text-analysis/text-analysis-copy.ts</context>
+          <context context-type="linenumber">18</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="textAnalysis.writeTexts" datatype="html">
+        <source>Texte formulieren</source>
+        <target>Redactar textos</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/text-analysis/text-analysis-copy.ts</context>
+          <context context-type="linenumber">19</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="textAnalysis.writeTextsInfo" datatype="html">
+        <source>Erstellt kurze Themennamen, Zusammenfassungen und Lernzielentwürfe.</source>
+        <target>Redacta nombres breves para los temas, resúmenes y borradores de objetivos de aprendizaje.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/text-analysis/text-analysis-copy.ts</context>
+          <context context-type="linenumber">20</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="textAnalysis.reviewResults" datatype="html">
+        <source>Prüfe Einordnungen, Themen und Textentwürfe anhand der Originalbeiträge oder Quizfragen.</source>
+        <target>Contrasta las clasificaciones, los temas y los borradores con las aportaciones originales o las preguntas del cuestionario.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/text-analysis/text-analysis-copy.ts</context>
+          <context context-type="linenumber">21</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="textAnalysis.modelVersion" datatype="html">
+        <source>Modellversion: <x id="value" equiv-text="value"/></source>
+        <target>Versión del modelo: <x id="value" equiv-text="value"/></target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/text-analysis/text-analysis-copy.ts</context>
+          <context context-type="linenumber">23</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="textAnalysis.methodVersion" datatype="html">
+        <source>Verfahrensversion: <x id="value" equiv-text="value"/></source>
+        <target>Versión del método: <x id="value" equiv-text="value"/></target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/text-analysis/text-analysis-copy.ts</context>
+          <context context-type="linenumber">25</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="textAnalysis.analysisVersion" datatype="html">
+        <source>Analyseversion: <x id="value" equiv-text="value"/></source>
+        <target>Versión del análisis: <x id="value" equiv-text="value"/></target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/text-analysis/text-analysis-copy.ts</context>
+          <context context-type="linenumber">27</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="textAnalysis.modelAlias" datatype="html">
+        <source>Konfigurierter Modellname: <x id="value" equiv-text="value"/></source>
+        <target>Nombre del modelo configurado: <x id="value" equiv-text="value"/></target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/text-analysis/text-analysis-copy.ts</context>
+          <context context-type="linenumber">29</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="textAnalysis.checksum" datatype="html">
+        <source>Prüfsumme des Datenstands: <x id="value" equiv-text="value"/></source>
+        <target>Suma de comprobación del estado de los datos: <x id="value" equiv-text="value"/></target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/text-analysis/text-analysis-copy.ts</context>
+          <context context-type="linenumber">31</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="textAnalysis.objectiveProcess" datatype="html">
+        <source>Aus den ausgewählten Quizfragen formuliert die lokale KI Entwürfe für Lernziele. Prüfe, ob jedes Ziel zu deiner Lehre passt.</source>
+        <target>La IA local usa las preguntas seleccionadas para preparar borradores de objetivos de aprendizaje. Comprueba que cada objetivo encaje con lo que enseñas.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/text-analysis/text-analysis-copy.ts</context>
+          <context context-type="linenumber">32</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="textAnalysis.objectiveResultProcess" datatype="html">
+        <source>Ein Sprachmodell hat aus den zugeordneten Quizfragen diesen Lernzielentwurf formuliert.</source>
+        <target>Un modelo de lenguaje redactó este borrador a partir de las preguntas vinculadas.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/text-analysis/text-analysis-copy.ts</context>
+          <context context-type="linenumber">33</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="textAnalysis.summaryGeneratedProcess" datatype="html">
+        <source>Die lokale KI hat aus den ausgewählten Beiträgen eine Kurzfassung formuliert. Die Belege zeigen dir, worauf ihre Aussagen beruhen.</source>
+        <target>La IA local redactó un resumen a partir de las aportaciones seleccionadas. Consulta las fuentes para ver en qué se basa cada punto.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/text-analysis/text-analysis-copy.ts</context>
+          <context context-type="linenumber">34</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="textAnalysis.summaryExtractedProcess" datatype="html">
+        <source>arsnova hat passende Originalfragen ausgewählt und für die Moderation zusammengestellt.</source>
+        <target>arsnova seleccionó y reunió preguntas originales para ayudarte a moderar.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/text-analysis/text-analysis-copy.ts</context>
+          <context context-type="linenumber">35</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="textAnalysis.summaryRuleProcess" datatype="html">
+        <source>Der Überblick beruht auf festen Regeln, die etwa offene oder häufig unterstützte Fragen berücksichtigen.</source>
+        <target>Este resumen sigue reglas fijas que tienen en cuenta, por ejemplo, las preguntas pendientes o con mucho apoyo.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/text-analysis/text-analysis-copy.ts</context>
+          <context context-type="linenumber">36</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="textAnalysis.legacySummaryProcess" datatype="html">
+        <source>Für diese Kurzfassung stand dem Sprachmodell eine Auswahl an Fragetexten zur Verfügung.</source>
+        <target>El modelo de lenguaje dispuso de una selección de preguntas para redactar este resumen.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/text-analysis/text-analysis-copy.ts</context>
+          <context context-type="linenumber">37</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="textAnalysis.localQaCorpus" datatype="html">
+        <source>Ersatzansicht aus geladenen Fragen.</source>
+        <target>Vista alternativa a partir de las preguntas cargadas.</target>
+      </trans-unit>
+      <trans-unit id="wordCloud.visibleEntryCount" datatype="html">
+        <source>Sichtbar: <x id="entries" equiv-text="entries"/> <x id="group" equiv-text="group"/>.</source>
+        <target>En pantalla: <x id="entries" equiv-text="entries"/> <x id="group" equiv-text="group"/>.</target>
+      </trans-unit>
+      <trans-unit id="wordCloud.wordSelection" datatype="html">
+        <source>Was möchtest du sichtbar machen?</source>
+        <target>¿Qué quieres destacar?</target>
+      </trans-unit>
+      <trans-unit id="wordCloud.selectionConcepts" datatype="html">
+        <source>Begriffe</source>
+        <target>Conceptos</target>
+      </trans-unit>
+      <trans-unit id="wordCloud.selectionActivities" datatype="html">
+        <source>Tätigkeiten</source>
+        <target>Actividades</target>
+      </trans-unit>
+      <trans-unit id="wordCloud.selectionQualities" datatype="html">
+        <source>Eigenschaften</source>
+        <target>Características</target>
+      </trans-unit>
+      <trans-unit id="wordCloud.selectionContent" datatype="html">
+        <source>Alle Inhaltswörter</source>
+        <target>Todas las palabras con significado</target>
+      </trans-unit>
+      <trans-unit id="wordCloud.wordSelectionFailed" datatype="html">
+        <source>Die Wortauswahl konnte nicht übernommen werden.</source>
+        <target>No se ha podido guardar la selección de palabras.</target>
+      </trans-unit>
+      <trans-unit id="wordCloud.noMatchingWords" datatype="html">
+        <source>Keine passenden Einträge für diese Wortauswahl.</source>
+        <target>No hay resultados para esta selección de palabras.</target>
+      </trans-unit>
+      <trans-unit id="wordCloud.posContext" datatype="html">
+        <source>Die Wörter wurden im Zusammenhang des jeweiligen Beitrags geprüft. So lässt sich etwa erkennen, ob ein Wort als Nomen oder als Verb verwendet wurde.</source>
+        <target>Se han examinado las palabras en el contexto de cada aportación para distinguir, por ejemplo, un sustantivo de un verbo.</target>
+      </trans-unit>
+      <trans-unit id="wordCloud.posTopicContext" datatype="html">
+        <source>Für die ersten Themennamen wurden die Wörter im Zusammenhang ihrer Beiträge nach Wortart geprüft.</source>
+        <target>Para proponer los primeros nombres de los temas, el análisis comprobó la categoría gramatical de las palabras en su contexto.</target>
+      </trans-unit>
+      <trans-unit id="wordCloud.posLimited" datatype="html">
+        <source>Die Wortarterkennung ist eingeschränkt. Manche Begriffe können fehlen.</source>
+        <target>El reconocimiento de categorías gramaticales es limitado. Es posible que falten algunos términos.</target>
+      </trans-unit>
+      <trans-unit id="wordCloud.posLimitedMethod" datatype="html">
+        <source>Die Wortauswahl stützt sich auf eine begrenzte Wortliste und einfache Sprachregeln.</source>
+        <target>La selección se basa en una lista de palabras limitada y en reglas lingüísticas sencillas.</target>
+      </trans-unit>
+      <trans-unit id="wordCloud.posUnknown" datatype="html">
+        <source>Für dieses Ergebnis wurde die Art der Wortarterkennung nicht gespeichert.</source>
+        <target>En este resultado no se registró el método de reconocimiento de categorías gramaticales.</target>
+      </trans-unit>
+      <trans-unit id="wordCloud.posModel" datatype="html">
+        <source>Modell zur Wortarterkennung: <x id="id" equiv-text="id"/></source>
+        <target>Modelo de reconocimiento de categorías gramaticales: <x id="id" equiv-text="id"/></target>
+      </trans-unit>
+  </body>
   </file>
 </xliff>

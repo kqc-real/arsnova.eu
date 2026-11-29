@@ -8,14 +8,12 @@ remain third-party works; they are not relicensed as part of arsnova.eu.
 Default sidecar image (docker/spacy)
 ------------------------------------
 
-The default image aggregates official small pipelines. It is **not** a
-pure-MIT artifact, because `fr_core_news_sm` and `es_core_news_sm` keep
-their own licenses. The models are replaceable wheels (`requirements.txt`).
+The default image aggregates official small pipelines and a separate Italian
+model. Each model retains its own license.
 
 | Package         | Version | License | Source                                    |
 | --------------- | ------- | ------- | ----------------------------------------- |
 | spaCy           | 3.8.15  | MIT     | https://github.com/explosion/spaCy        |
-| spacy-lookups-data | 1.0.5 | MIT | https://github.com/explosion/spacy-lookups-data |
 | de_core_news_sm | 3.8.0   | MIT     | https://github.com/explosion/spacy-models |
 | en_core_web_sm  | 3.8.0   | MIT     | https://github.com/explosion/spacy-models |
 | fr_core_news_sm | 3.8.0   | LGPL-LR | https://github.com/explosion/spacy-models |
@@ -31,7 +29,11 @@ Not included
 | --------------- | --------------- | ----------------------------------------- |
 | it_core_news_sm | CC BY-NC-SA 3.0 | incompatible with the distributed default |
 
-Italian lemmatization uses the Italian lookup table from `spacy-lookups-data`.
+The Italian pipeline `it_arsnova_pos@1.0.0` uses contextual word-class
+recognition and lemmatization. It is distributed under CC BY-SA 4.0 and trained
+from UD Italian MarkIT (CC BY 4.0) and UD Italian ParlaMint (CC BY-SA 4.0),
+both UD 2.18. Source attribution and the SHA-256-pinned training recipe are
+in `docker/spacy/NOTICE` and `docker/spacy/train_italian.py`.
 
 Optional word-cloud encoder image (docker/wordcloud-encoder)
 ------------------------------------------------------------

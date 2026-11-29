@@ -1,4 +1,5 @@
 import { textAnalysisCopy as copy } from '../../../shared/text-analysis/text-analysis-copy';
+import { TextAnalysisModelDetailsComponent } from '../../../shared/text-analysis/text-analysis-model-details.component';
 import { DOCUMENT, NgTemplateOutlet } from '@angular/common';
 import { Component, computed, inject, LOCALE_ID, signal, ViewEncapsulation } from '@angular/core';
 import { MatButton, MatIconButton } from '@angular/material/button';
@@ -97,6 +98,7 @@ export type ModerationCompassDialogData = {
   selector: 'app-moderation-compass-dialog',
   standalone: true,
   imports: [
+    TextAnalysisModelDetailsComponent,
     NgTemplateOutlet,
     MatButton,
     MatIconButton,
@@ -388,7 +390,7 @@ export class ModerationCompassDialogComponent {
   protected readonly analysisCopy = copy;
   private readonly analysisBasis = {
     classification: { label: copy.classificationBasis, description: copy.classificationInfo },
-    topics: { label: copy.topicBasis, description: copy.topicProcess },
+    topics: { label: copy.topicBasis, description: copy.groupedByMeaning },
     lexical: { label: copy.lexicalBasis, description: copy.lexiconInfo },
     repeatedResponses: {
       label: copy.repeatedResponseBasis,
@@ -417,6 +419,45 @@ export class ModerationCompassDialogComponent {
       default:
         return null;
     }
+  }
+
+  protected summaryMethod(result: CompatibleQaSummaryResult): string | null {
+    if (!this.summaryOrigin(result) || !('execution' in result)) return null;
+
+    switch (result.execution.effectiveMode) {
+      case 'full-context':
+        return this.describeSummaryModel(copy.summaryGeneratedProcess, result.modelVersion);
+      case 'legacy-text':
+        return this.describeSummaryModel(copy.legacySummaryProcess, result.modelVersion);
+      case 'extractive':
+        return copy.summaryExtractedProcess;
+      case 'rule-based':
+        return copy.summaryRuleProcess;
+      default:
+        return null;
+    }
+  }
+
+  private describeSummaryModel(description: string, modelVersion?: string): string {
+    return /qwen/i.test(modelVersion ?? '')
+      ? description + ' ' + copy.languageModel('Qwen') + '.'
+      : description;
+  }
+
+  protected summaryModelData(result: CompatibleQaSummaryResult): readonly string[] {
+    if (result.status === 'pending' || !result.statements.length) return [];
+    const mode = 'execution' in result ? result.execution.effectiveMode : null;
+    const lines: string[] = [];
+    if (result.modelVersion) {
+      lines.push(
+        mode === 'full-context' || mode === 'legacy-text'
+          ? copy.modelVersion(result.modelVersion)
+          : copy.methodVersion(result.modelVersion),
+      );
+    }
+    if ('snapshotHash' in result && result.snapshotHash)
+      lines.push(copy.checksum(result.snapshotHash));
+    return lines;
   }
 
   summaryStatusText(result: CompatibleQaSummaryResult | null): string | null {

@@ -11,11 +11,14 @@ import {
 } from '@angular/material/dialog';
 import { MatIcon } from '@angular/material/icon';
 import { textAnalysisCopy as copy } from './text-analysis-copy';
+import { TextAnalysisModelDetailsComponent } from './text-analysis-model-details.component';
 
 interface TextAnalysisHelpContext {
   description: string;
   process: string | null;
   details: readonly string[];
+  methods?: readonly string[];
+  modelData?: readonly string[];
 }
 
 @Component({
@@ -28,6 +31,7 @@ interface TextAnalysisHelpContext {
     MatDialogContent,
     MatDialogTitle,
     MatIcon,
+    TextAnalysisModelDetailsComponent,
   ],
   styleUrls: ['../styles/dialog-title-header.scss'],
   template: `
@@ -42,9 +46,6 @@ interface TextAnalysisHelpContext {
     <mat-dialog-content>
       @if (context(); as current) {
         <p>{{ current.description }}</p>
-        @if (current.process; as process) {
-          <p>{{ process }}</p>
-        }
         @if (current.details.length) {
           <ul>
             @for (detail of current.details; track $index) {
@@ -63,6 +64,18 @@ interface TextAnalysisHelpContext {
             <dd>{{ copy.topicsInfo }}</dd>
           </dl>
         </details>
+        @if (current.process || current.methods?.length || current.modelData?.length) {
+          <details>
+            <summary>{{ copy.howItWorks }}</summary>
+            @if (current.process; as process) {
+              <p>{{ process }}</p>
+            }
+            @for (method of current.methods ?? []; track $index) {
+              <p>{{ method }}</p>
+            }
+            <app-text-analysis-model-details [lines]="current.modelData ?? []" />
+          </details>
+        }
         <details>
           <summary>{{ copy.helpTitle }}</summary>
           <ng-container *ngTemplateOutlet="overview" />
@@ -73,13 +86,24 @@ interface TextAnalysisHelpContext {
       <ng-template #overview>
         <p>{{ copy.helpIntro }}</p>
         <dl>
-          @for (path of paths; track path.title) {
-            <dt>{{ path.title }}</dt>
-            @for (description of path.descriptions; track $index) {
-              <dd>{{ description }}</dd>
-            }
+          @for (capability of capabilities; track capability.title) {
+            <dt>{{ capability.title }}</dt>
+            <dd>{{ capability.benefit }}</dd>
           }
         </dl>
+        <details>
+          <summary>{{ copy.howItWorks }}</summary>
+          <dl>
+            @for (capability of capabilities; track capability.title) {
+              <dt>{{ capability.title }}</dt>
+              <dd>{{ capability.method }} {{ capability.name }}.</dd>
+            }
+          </dl>
+          <p>{{ copy.topicPath }}</p>
+          <p>{{ copy.rulesInfo }}</p>
+          <p>{{ copy.summaryPath }}</p>
+          <p>{{ copy.reviewResults }}</p>
+        </details>
         <h3>{{ copy.statusHeading }}</h3>
         <dl>
           @for (state of statusLegend; track state.label) {
@@ -119,25 +143,36 @@ export class TextAnalysisHelpDialogComponent {
   protected readonly context =
     inject<Signal<TextAnalysisHelpContext | null> | null>(MAT_DIALOG_DATA) ?? (() => null);
   protected readonly copy = copy;
-  protected readonly paths = [
-    { title: copy.lexicon, descriptions: [copy.lexiconInfo, 'spaCy · ' + copy.spacy] },
-    {
-      title: copy.topics,
-      descriptions: [copy.topicProcess, copy.topicPath, 'E5 · ' + copy.e5, copy.topicNamingInfo],
-    },
+  protected readonly capabilities = [
     {
       title: copy.classification,
-      descriptions: [
-        copy.classificationInfo,
-        'Naive Bayes · ' + copy.naiveBayes,
-        copy.neighborsInfo,
-        'k-NN · ' + copy.neighbors,
-      ],
+      benefit: copy.classificationInfo,
+      method: copy.naiveBayes,
+      name: copy.naiveBayesMethod,
     },
-    { title: copy.rules, descriptions: [copy.rulesInfo, copy.summaryPath] },
     {
-      title: copy.objectivesAction,
-      descriptions: [copy.objectivesInfo, 'Qwen3-4B · ' + copy.qwen],
+      title: copy.reviewClassification,
+      benefit: copy.neighborsInfo,
+      method: copy.neighbors,
+      name: copy.neighborsMethod,
+    },
+    {
+      title: copy.commonTopics,
+      benefit: copy.topicsInfo,
+      method: copy.e5,
+      name: copy.embeddingModel('E5'),
+    },
+    {
+      title: copy.combineWordForms,
+      benefit: copy.smoothInfo,
+      method: copy.spacy,
+      name: copy.lemmatization('spaCy'),
+    },
+    {
+      title: copy.writeTexts,
+      benefit: copy.writeTextsInfo,
+      method: copy.qwen,
+      name: copy.languageModel('Qwen'),
     },
   ];
 

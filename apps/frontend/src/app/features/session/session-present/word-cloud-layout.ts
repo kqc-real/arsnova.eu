@@ -265,11 +265,14 @@ export function packWordCloudPills(
     return null;
   }
 
-  const aspect = 1.65;
+  const aspect = 2.1;
+  // Vary the preferred center so broad capsules do not form a single column.
+  const horizontalOffsets = [-0.86, 0.72, -0.43, 0.95, 0.28, -0.64, 0.51, -0.24];
+  const horizontalSpread = Math.min(stageWidth * 0.22, 320);
   const stagger = [-0.68, -0.32, 0.18, 0.48, 0.72];
   // The caller keeps the text at least 12 px inside the capsule.
   const minimumGap = allowOverlap ? -12 : 3;
-  const edgeGaps = allowOverlap ? [minimumGap, 2, -6, -9, 4, -3] : [minimumGap];
+  const edgeGaps = allowOverlap ? [-9, 12, -4, 7, minimumGap, 2, 16, -6] : [3, 11, 6, 15, 8];
   const placed = new Map<number, WordCloudPillSize & { x: number; y: number }>();
   let cloudTop = 0;
   let cloudBottom = 0;
@@ -322,23 +325,32 @@ export function packWordCloudPills(
     const halfWidth = size.width / 2;
     const halfHeight = size.height / 2;
     const gap = edgeGaps[index % edgeGaps.length]!;
-    const distance = (x: number, y: number) => (x / aspect) ** 2 + y ** 2;
+    const horizontalRange = halfStageWidth - halfWidth;
+    const preferredX =
+      index === 0
+        ? 0
+        : horizontalOffsets[(index - 1) % horizontalOffsets.length]! *
+          Math.min(horizontalSpread, horizontalRange);
+    const distance = (x: number, y: number) => ((x - preferredX) / aspect) ** 2 + y ** 2;
     // Beyond the lower edge there is always room, even when the stage has to scroll.
-    let x = 0;
+    let x = preferredX;
     let y = placed.size === 0 ? 0 : Math.max(top + halfHeight, cloudBottom + halfHeight + gap);
     let nearest = distance(x, y);
     const offer = (candidateX: number, candidateY: number) => {
-      const score = distance(candidateX, candidateY);
-      if (score >= nearest || !fits(size, candidateX, candidateY, top)) return;
-      x = candidateX;
+      const boundedX = clamp(-horizontalRange, candidateX, horizontalRange);
+      const score = distance(boundedX, candidateY);
+      if (score >= nearest || !fits(size, boundedX, candidateY, top)) return;
+      x = boundedX;
       y = candidateY;
       nearest = score;
     };
 
-    offer(0, cloudTop - halfHeight - gap);
+    offer(preferredX, cloudTop - halfHeight - gap);
     for (const pill of placed.values()) {
       const side = halfWidth + pill.width / 2 + gap;
       const rise = halfHeight + pill.height / 2 + gap;
+      offer(preferredX, pill.y - rise);
+      offer(preferredX, pill.y + rise);
       for (const offset of stagger) {
         const alongX = pill.x + Math.min(size.width, pill.width) * offset;
         const alongY = pill.y + Math.min(size.height, pill.height) * offset;

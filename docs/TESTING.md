@@ -358,6 +358,8 @@ npm test -w @arsnova/backend -- --run src/__tests__/wordCloud.analyze.test.ts sr
 npm run test -w @arsnova/frontend -- src/app/features/session/session-host/session-host.component.spec.ts
 npm run test:spacy-sidecar
 npm run test:spacy-compose
+# Mit laufendem spaCy-Sidecar auf dem angegebenen Unix-Socket:
+WORD_CLOUD_REAL_SPACY=1 NLP_SOCKET_PATH=/tmp/arsnova-nlp.sock npm run test -w @arsnova/backend -- wordCloudRealSpacy.test.ts
 ```
 
 Lokal den Sidecar nur bewusst starten. Auf **macOS** nicht `npm run docker:up:nlp` für Host-Node erwarten — der Socket im Volume ist unsichtbar. Stattdessen:
@@ -366,7 +368,7 @@ Lokal den Sidecar nur bewusst starten. Auf **macOS** nicht `npm run docker:up:nl
 npm run spacy:macos-dev
 ```
 
-Ablauf, Locale-URLs (`http://localhost:4200/de/` … `/it/`, **kein** `ng serve`) und Flags: [word-cloud-spacy.md](features/word-cloud-spacy.md#lokale-prüfung-auf-macos-host-npm). Unter Linux im App-Container: `npm run docker:up:nlp`. Produktion: Image selbst bauen, Compose-Profil `nlp`, `NLP_ENABLED=true`; Rollback `NLP_ENABLED=false` und `stop spacy`. `deploy.sh` startet den Sidecar nicht.
+Ablauf, Locale-URLs (`http://localhost:4200/de/` … `/it/`, **kein** `ng serve`) und Flags: [word-cloud-spacy.md](features/word-cloud-spacy.md#lokale-prüfung-auf-macos-host-npm). Unter Linux im App-Container: `npm run docker:up:nlp`. Produktion: Bei `NLP_ENABLED=true` prüft und startet der App-Deploy den versionierten spaCy-Digest. [Produktions-Rollout](operations/PRODUCTION-TEXT-SIDECARS.md).
 
 ### Optionaler Word-Cloud-Encoder (Story 1.14c Stufe 1)
 
@@ -974,6 +976,12 @@ bei einer Rotation über eine Replika den alten Socket schließen.
 [Produktions-Runbook](operations/PRODUCTION-REPLICAS.md).
 
 ### Rollout der Produktions-Sidecars
+
+`node --test scripts/deploy/deploy-by-digest.test.mjs` prüft den gemeinsamen
+App-/spaCy-Rollout, fehlende Digests, abgelehnte Modellproben und das
+Wiederherstellen der gespeicherten spaCy-Referenz. Das CI-Artefakt wird vor der
+Veröffentlichung auf ARM64 gebaut, mit dem echten italienischen Modell geprüft
+und gescannt.
 
 `node --test scripts/deploy/text-sidecar-rollout.test.mjs scripts/ci/staging-text-analysis.test.mjs`
 prüft den Deploy-Zustand, die unveränderlichen Image-Referenzen, den

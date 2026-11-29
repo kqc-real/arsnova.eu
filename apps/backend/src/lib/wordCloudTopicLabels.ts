@@ -1,3 +1,6 @@
+import { isNominalWordCloudTopic, tokenizeWordCloudWords } from '@arsnova/shared-types';
+import { resolveNlpSidecarConfig } from './nlpSidecarConfig';
+import { normalizeWithSpacySidecar } from './spacyClient';
 /**
  * Kurze Themennamen nach dem Encoder-Lauf.
  * Der Schritt hält die Session-Queue nicht: der Aufrufer startet ihn erst,
@@ -35,7 +38,10 @@ import {
   type OpenWeightLlmTelemetry,
 } from './openWeightLlmClient';
 import { isOpenWeightLlmPriorityEnabled } from './openWeightLlmPriority';
-import { analyzeSemanticWordCloudSnapshot } from './wordCloudSemanticAnalyze';
+import {
+  analyzeSemanticWordCloudSnapshot,
+  type SemanticAnalyzeOptions,
+} from './wordCloudSemanticAnalyze';
 import type { WordCloudNormalizationMeta } from './wordCloudNormalization';
 
 /**
@@ -296,10 +302,39 @@ function packRequest(
 function acceptLabel(label: string, sources: readonly { readonly text: string }[]): boolean {
   const trimmed = label.trim();
   if (trimmed.length === 0 || trimmed.length > 80) return false;
-  if (/[\r\n]/u.test(trimmed)) return false;
+  if (/[\r\n?!:;。！？]/u.test(trimmed) || /[.]$/u.test(trimmed)) return false;
   if (wordCount(trimmed) > 6) return false;
   const comparable = normalizeComparable(trimmed);
   return sources.every((source) => normalizeComparable(source.text) !== comparable);
+}
+
+async function nominalTopicNames(
+  labels: readonly string[],
+  locale: AnalyzeWordCloudInput['locale'],
+  env: NodeJS.ProcessEnv,
+): Promise<ReadonlySet<string>> {
+  const valid = new Set(
+    labels.filter((label) => isNominalWordCloudTopic(tokenizeWordCloudWords(label), locale)),
+  );
+  const unknown = labels.filter((label) => !valid.has(label));
+  const config = resolveNlpSidecarConfig(env);
+  if (!unknown.length || !config.enabled) return valid;
+  try {
+    const tagged = await normalizeWithSpacySidecar(
+      locale,
+      unknown.map((text, index) => ({ id: String(index), text })),
+      { ...config, timeoutMs: Math.min(config.timeoutMs, 1000) },
+    );
+    for (const { id, tokens } of tagged.items) {
+      if (isNominalWordCloudTopic(tokens, locale)) {
+        const label = unknown[Number(id)];
+        if (label) valid.add(label);
+      }
+    }
+  } catch {
+    // An unverified model label cannot replace the current name.
+  }
+  return valid;
 }
 
 function withOrigin(
@@ -313,7 +348,7 @@ function withOrigin(
     // Der Modellname ist nur die sichtbare Kurzform. Der interne Themenbeleg
     // braucht weiterhin den extraktiven Mitgliedstext als überprüfbare Quelle.
     basisLabel: entry.basisLabel ?? entry.label,
-    labelOrigin: origin,
+    labelOrigin: origin === 'model' ? origin : entry.labelOrigin,
   };
 }
 
@@ -599,12 +634,17 @@ export async function applyWordCloudTopicLabels(
         telemetry.labelModelCalled = true;
         const batchResult = await labelBatch(batch.batchRequest, { signal: callSignal });
         if (batchResult.status === 'completed' && !sessionSignal?.aborted) {
+          const names = await nominalTopicNames(
+            batchResult.output.labels.map(({ label }) => label),
+            input.locale,
+            env,
+          );
           for (const item of batchResult.output.labels) {
             const candidate = batch.byClusterId.get(item.clusterId);
             if (!candidate || resolvedEntries[candidate.entryIndex] !== null) {
               continue;
             }
-            if (acceptLabel(item.label, candidate.request.sources)) {
+            if (names.has(item.label) && acceptLabel(item.label, candidate.request.sources)) {
               const cleanLabel = item.label.trim();
               if (useProcessLabelCache) {
                 writeCachedClusterTopicLabel(candidate.labelCacheKey, cleanLabel, now());
@@ -724,7 +764,8 @@ export async function applyWordCloudTopicLabels(
     if (
       !sessionSignal?.aborted &&
       result.status === 'completed' &&
-      acceptLabel(result.output.label, request.sources)
+      acceptLabel(result.output.label, request.sources) &&
+      (await nominalTopicNames([result.output.label], input.locale, env)).has(result.output.label)
     ) {
       const cleanLabel = result.output.label.trim();
       if (useProcessLabelCache) {
@@ -765,13 +806,7 @@ export async function applyWordCloudTopicLabels(
 export async function labelSemanticWordCloudSnapshot(
   input: AnalyzeWordCloudInput,
   meta: WordCloudNormalizationMeta,
-  options: LabelOptions & {
-    readonly sessionId?: string;
-    readonly tokensByItemId?: ReadonlyMap<
-      string,
-      readonly import('./wordCloudAnalysis').WordCloudRawToken[]
-    >;
-  } = {},
+  options: LabelOptions & SemanticAnalyzeOptions = {},
 ): Promise<AnalyzeWordCloudOutput> {
   const encoded: AnalyzeWordCloudOutput & { readonly encoderCalled?: boolean } =
     await analyzeSemanticWordCloudSnapshot(input, meta, options);

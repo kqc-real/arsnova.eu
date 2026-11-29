@@ -26,6 +26,7 @@ import {
 import { WordCloudEncoderError } from './wordCloudEncoderClient';
 import type { WordCloudSemanticConfig } from './wordCloudSemanticConfig';
 import { resolveWordCloudNormalizationMeta } from './wordCloudNormalization';
+import { normalizeWordCloudItems } from './wordCloudNormalizer';
 
 const enabledConfig: WordCloudSemanticConfig = {
   enabled: true,
@@ -125,6 +126,36 @@ describe('wordCloudSemanticAnalyze', () => {
   afterEach(() => {
     resetWordCloudSemanticAnalyzeForTests();
     vi.unstubAllEnvs();
+  });
+
+  it('starts the encoder while POS tagging is still pending and keeps tagging provenance', async () => {
+    const input = qaSemanticInput();
+    const taggerGate = deferred();
+    const encoderStarted = deferred();
+    resetWordCloudSemanticAnalyzeForTests({
+      config: () => enabledConfig,
+      embed: async (request) => {
+        encoderStarted.resolve();
+        return {
+          modelId: 'intfloat/multilingual-e5-small',
+          modelVersion: 'fixture',
+          items: request.items.map((item) => ({
+            id: toWordCloudSemanticSourceId(item.id),
+            embedding: geometricEmbeddingForSeedText(item.text),
+          })),
+        };
+      },
+    });
+    const analysis = analyzeWordCloudSnapshot(input, {
+      cache: createMemoryWordCloudAnalysisCache(),
+      normalize: async () => {
+        await taggerGate.promise;
+        return normalizeWordCloudItems(input, { env: { NLP_ENABLED: 'false' } });
+      },
+    });
+    await encoderStarted.promise;
+    taggerGate.resolve();
+    expect((await analysis).posAnalysis).toEqual({ kind: 'limited' });
   });
 
   it('clustert Host-Q&A-Themen mit Encoder-Vektoren und versioniert den Digest', async () => {
@@ -454,7 +485,7 @@ describe('wordCloudSemanticAnalyze', () => {
     expect(result.status).toBe('fallback');
     expect(result.semanticFallbackReason).toBe('no_shared_topics');
     expect(result.fallbackUsed).toBe(true);
-    expect(result.entries.length).toBeGreaterThan(0);
+    expect(result.entries).toEqual([]);
     expect(result.modelVersion).toBeNull();
   });
 
@@ -601,7 +632,7 @@ describe('wordCloudSemanticAnalyze', () => {
 
       expect(result.status).toBe('fallback');
       expect(result.fallbackUsed).toBe(true);
-      expect(result.entries.length).toBeGreaterThan(0);
+      expect(result.entries).toEqual([]);
       expect(result.modelVersion).toBeNull();
     },
   );

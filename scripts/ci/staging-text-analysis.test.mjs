@@ -6,11 +6,15 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 import {
+  checkItalianPos,
   checkTextAnalysis,
   checkTextAnalysisHealth,
 } from '../../deploy/text-analysis-readiness.mjs';
 
-async function sidecars(t, { encoderLocales, italianLemma = 'andare' } = {}) {
+async function sidecars(
+  t,
+  { encoderLocales, italianLemma = 'registro', modelId = 'spaCy', italianTokens } = {},
+) {
   const directory = await mkdtemp(join(tmpdir(), 'n-'));
   const spacySocket = join(directory, 'nlp');
   const encoderSocket = join(directory, 'e5');
@@ -22,12 +26,17 @@ async function sidecars(t, { encoderLocales, italianLemma = 'andare' } = {}) {
     assert.equal(req.url, '/normalize');
     const body = await readJson(req);
     const token =
-      body.locale === 'it' ? { text: 'andavano', lemma: italianLemma } : { lemma: 'go' };
+      body.locale === 'it' ? { text: 'registri', lemma: italianLemma } : { lemma: 'go' };
     res.end(
       JSON.stringify({
         locale: body.locale,
-        modelId: 'spaCy',
-        items: [{ id: body.texts[0].id, tokens: [token] }],
+        modelId,
+        items: [
+          {
+            id: body.texts[0].id,
+            tokens: body.locale === 'it' && italianTokens ? italianTokens : [token],
+          },
+        ],
       }),
     );
   });
@@ -79,16 +88,33 @@ test('Staging bricht bei einem auf de/en begrenzten Encoder ab', async (t) => {
 });
 
 test('Staging erkennt fehlende italienische Lemmatisierung trotz gültiger HTTP-Antwort', async (t) => {
-  const config = await sidecars(t, { italianLemma: 'andavano' });
+  const config = await sidecars(t, { italianLemma: 'registri' });
   await assert.rejects(checkTextAnalysis(config), /it spaCy: Keine gültigen Lemmata/);
 });
 
 test('Rollback bestätigt die Socket-Readiness des bisherigen Sidecar-Paars', async (t) => {
-  const config = await sidecars(t, { encoderLocales: ['de', 'en'], italianLemma: 'andavano' });
+  const config = await sidecars(t, { encoderLocales: ['de', 'en'], italianLemma: 'registri' });
   await checkTextAnalysisHealth(config);
   await assert.rejects(checkTextAnalysis(config), /fr Encoder: HTTP 400/);
   await assert.rejects(
     checkTextAnalysisHealth({ ...config, encoderSocket: config.encoderSocket + '-missing' }),
     /Encoder:/,
+  );
+});
+
+test('App-Release prüft Modellkennung und kontextbezogene italienische Wortarten', async (t) => {
+  const modelId = 'it_arsnova_pos@1.0.0';
+  const italianTokens = [
+    { text: 'porta', pos: 'NOUN', lemma: 'porta' },
+    { text: 'porta', pos: 'VERB', lemma: 'portare' },
+  ];
+  const correct = await sidecars(t, { modelId, italianTokens });
+  assert.equal(await checkItalianPos(modelId, correct.spacySocket), modelId);
+  const old = await sidecars(t, { modelId: 'it_lemma_lookup@1.0.5', italianTokens });
+  await assert.rejects(checkItalianPos(modelId, old.spacySocket), /it_lemma_lookup@1.0.5/);
+  const incomplete = await sidecars(t, { modelId, italianTokens: [italianTokens[0]] });
+  await assert.rejects(
+    checkItalianPos(modelId, incomplete.spacySocket),
+    /Wortarterkennung erwartet/,
   );
 });

@@ -39,11 +39,10 @@ test('--help nennt Socket, venv, Modelle und npm run dev', () => {
   assert.match(result.stdout, /Kein TCP-Port/);
 });
 
-test('prueft spaCy-Modelle de/en/fr/es und italienische Lookup-Daten und startet server.py im Vordergrund', () => {
+test('lädt vier Modellpakete, trainiert das italienische Modell und startet server.py', () => {
   const source = readFileSync(script, 'utf8');
-  assert.match(source, /spacy_lookups_data/);
-  assert.match(source, /Lemmatisierung \(spaCy\)/);
-  assert.match(source, /Grundform zurückgeführt/);
+  assert.match(source, /train_italian\.py/);
+  assert.match(source, /Wortarterkennung und optionale Grundformbündelung/);
   assert.match(source, /de_core_news_sm/);
   assert.match(source, /en_core_web_sm/);
   assert.match(source, /fr_core_news_sm/);

@@ -8,7 +8,7 @@ const samples = {
   en: 'Learners read several examples.',
   fr: 'Les étudiantes lisaient plusieurs exemples.',
   es: 'Las estudiantes leían varios ejemplos.',
-  it: 'Le studentesse andavano a leggere diversi esempi.',
+  it: 'La porta è aperta. Lei porta i registri.',
 };
 
 function callSidecar(socketPath, path, payload) {
@@ -68,9 +68,33 @@ async function checkNormalization(socket, locale, item) {
     !Array.isArray(tokens) ||
     !tokens.some((token) => typeof token?.lemma === 'string' && token.lemma) ||
     (locale === 'it' &&
-      !tokens.some((token) => token.text === 'andavano' && token.lemma === 'andare'))
+      !tokens.some((token) => token.text === 'registri' && token.lemma === 'registro'))
   ) {
     throw new Error('Keine gültigen Lemmata');
+  }
+  return result.modelId;
+}
+
+export async function checkItalianPos(expectedModelId, socket = '/run/spacy/nlp.sock') {
+  const item = { id: 'readiness', text: samples.it };
+  const result = await callSidecar(socket, '/normalize', { locale: 'it', texts: [item] });
+  const tokens = result?.items?.[0]?.tokens;
+  if (
+    !expectedModelId ||
+    result?.modelId !== expectedModelId ||
+    result.locale !== 'it' ||
+    result.items?.[0]?.id !== item.id ||
+    !Array.isArray(tokens) ||
+    !tokens.some(
+      (token) => token?.text === 'porta' && token.pos === 'NOUN' && token.lemma === 'porta',
+    ) ||
+    !tokens.some(
+      (token) => token?.text === 'porta' && token.pos === 'VERB' && token.lemma === 'portare',
+    )
+  ) {
+    throw new Error(
+      `Italienische Wortarterkennung erwartet ${expectedModelId}, gemeldet ${result?.modelId ?? 'keine Modellkennung'}.`,
+    );
   }
   return result.modelId;
 }
@@ -128,6 +152,10 @@ if (process.argv[1] === '-' || process.argv[1] === fileURLToPath(import.meta.url
     if (process.argv[2] === '--health-only') {
       await checkTextAnalysisHealth();
       console.log('spaCy und Encoder sind über ihre Sockets erreichbar.');
+    } else if (process.argv[2] === '--spacy-it-pos') {
+      console.log(
+        `Italienische Wortarterkennung bereit (${await checkItalianPos(process.argv[3])}).`,
+      );
     } else {
       console.log(JSON.stringify(await checkTextAnalysis()));
     }

@@ -1,4 +1,4 @@
-import { LOCALE_ID } from '@angular/core';
+import { Component, LOCALE_ID, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { DOCUMENT } from '@angular/common';
 import { MatIconButton } from '@angular/material/button';
@@ -6,6 +6,7 @@ import { MatDialog } from '@angular/material/dialog';
 import { By } from '@angular/platform-browser';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { WordCloudComponent } from './word-cloud.component';
+import { textAnalysisCopy as copy } from '../../../shared/text-analysis/text-analysis-copy';
 import { WordCloudTermExtractorService } from './word-cloud-term.service';
 import { getWordCloudLayoutHeight } from './word-cloud-layout';
 import type { SpecAccess } from '../../../testing/spec-access';
@@ -22,6 +23,45 @@ describe('WordCloudComponent', () => {
   afterEach(() => {
     vi.restoreAllMocks();
   });
+
+  it.each([false, true])(
+    'explains actual POS processing and degraded results on both surfaces (%s)',
+    (outputOnly) => {
+      const fixture = TestBed.createComponent(WordCloudComponent);
+      fixture.componentRef.setInput('outputOnly', outputOnly);
+      fixture.componentRef.setInput('analysisDisclosureLabel', 'Analyse');
+      fixture.componentRef.setInput('responses', ['Regression']);
+      fixture.componentRef.setInput('posAnalysis', {
+        kind: 'contextual',
+        modelId: 'verified-model@1',
+      });
+      fixture.detectChanges();
+      const element = fixture.nativeElement as HTMLElement;
+      const method = element.querySelector<HTMLDetailsElement>('.word-cloud__technical-details');
+      expect(method?.textContent).toContain('im Zusammenhang des jeweiligen Beitrags');
+      expect(element.textContent).not.toContain('Die Wortarterkennung ist eingeschränkt.');
+      const diagnostics = element.querySelector<HTMLDetailsElement>(
+        '.word-cloud__topic-diagnostics',
+      );
+      if (!outputOnly) {
+        expect(diagnostics?.open).toBe(false);
+        expect(diagnostics?.textContent).toContain('verified-model@1');
+      } else {
+        expect(element.textContent).not.toContain('verified-model@1');
+      }
+      fixture.componentRef.setInput('posAnalysis', { kind: 'limited' });
+      fixture.detectChanges();
+      expect(element.querySelector('[role="status"]')?.textContent).toContain(
+        'Manche Begriffe können fehlen.',
+      );
+      expect(method?.textContent).toContain('begrenzte Wortliste');
+      expect(element.textContent).not.toContain('verified-model@1');
+      fixture.componentRef.setInput('posAnalysis', 'unknown');
+      fixture.detectChanges();
+      expect(method?.textContent).toContain('nicht gespeichert');
+      expect(element.textContent).not.toContain('Manche Begriffe können fehlen.');
+    },
+  );
 
   it('zeigt aggregierte Wörter und filtert Antworten per Klick', () => {
     const fixture = TestBed.createComponent(WordCloudComponent);
@@ -78,7 +118,7 @@ describe('WordCloudComponent', () => {
       await fixture.whenStable();
       fixture.detectChanges();
 
-      expect(hide).toHaveBeenCalledWith('gravitation');
+      expect(hide).toHaveBeenCalledWith('Gravitation');
       expect(component.words().map(({ word }) => word.toLowerCase())).toEqual(['orbit']);
       expect(host.querySelector('.word-cloud__hide-action')).toBeNull();
       expect(host.querySelector('details.word-cloud__responses-panel[open]')).toBeNull();
@@ -108,18 +148,18 @@ describe('WordCloudComponent', () => {
     const heading = () => analysis.querySelector('h3')?.textContent?.trim();
     const mentions = () => analysis.querySelector('.word-cloud__analysis-context')?.textContent;
     const orbit = [...root.querySelectorAll<HTMLButtonElement>('button.word-cloud__word')].find(
-      (word) => word.textContent.trim() === 'orbit',
+      (word) => word.textContent.trim() === 'Orbit',
     )!;
 
     summary.click();
-    expect(heading()).toBe('Fokus: gravitation');
-    expect(mentions()).toContain('Nennungen: 3');
+    expect(heading()).toBe('Größter Begriff: Gravitation');
+    expect(mentions()).toContain('3 zugehörige Antworten');
 
     orbit.click();
     fixture.detectChanges();
     expect(orbit.getAttribute('aria-pressed')).toBe('true');
-    expect(heading()).toBe('Ausgewählt: orbit');
-    expect(mentions()).toContain('Nennungen: 1');
+    expect(heading()).toBe('Ausgewählt: Orbit');
+    expect(mentions()).toContain('1 zugehörige Antwort');
     expect(root.querySelector('.word-cloud__hide-action--stage')).not.toBeNull();
     expect(analysis.querySelector('.word-cloud__responses-panel')).toBeNull();
 
@@ -130,14 +170,14 @@ describe('WordCloudComponent', () => {
     expect(root.querySelector('.word-cloud__hide-action--stage')).toBeNull();
 
     summary.click();
-    expect(heading()).toBe('Fokus: gravitation');
-    expect(mentions()).toContain('Nennungen: 3');
+    expect(heading()).toBe('Größter Begriff: Gravitation');
+    expect(mentions()).toContain('3 zugehörige Antworten');
     expect(hide).not.toHaveBeenCalled();
 
     fixture.componentRef.setInput('hideEntry', null);
     fixture.detectChanges();
     expect(root.querySelector('button.word-cloud__word')).toBeNull();
-    expect(heading()).toBe('Fokus: gravitation');
+    expect(heading()).toBe('Größter Begriff: Gravitation');
   });
 
   it('lässt auf der Freitext-Bühne bei Zeigerauswahl den Fokus und Tooltip am Begriff', async () => {
@@ -275,7 +315,7 @@ describe('WordCloudComponent', () => {
     trigger.click();
     fixture.detectChanges();
     expect(analysis.open).toBe(true);
-    expect(analysis.querySelector('h3')?.textContent?.trim()).toBe('Fokus: Orbit');
+    expect(analysis.querySelector('h3')?.textContent?.trim()).toBe('Größtes Thema: Orbit');
     expect(evidence()?.open).toBe(false);
     expect(technical.open).toBe(false);
 
@@ -317,7 +357,161 @@ describe('WordCloudComponent', () => {
 
     trigger.click();
     fixture.detectChanges();
-    expect(analysis.querySelector('h3')?.textContent?.trim()).toBe('Fokus: Orbit');
+    expect(analysis.querySelector('h3')?.textContent?.trim()).toBe('Größtes Thema: Orbit');
+  });
+
+  it('lädt die Originale für den größten Begriff und die Vereinigungsmenge der sichtbaren Themen getrennt', async () => {
+    const fixture = TestBed.createComponent(WordCloudComponent);
+    const host = fixture.nativeElement as HTMLElement;
+    const snapshot = {
+      sessionCode: 'ABC123',
+      corpusRevision: '1:BEST:',
+      metric: 'BEST',
+      filter: 'ALL_ELIGIBLE',
+    } as const;
+    const loadEvidence = vi.fn(async (sources: readonly { sourceIds: readonly string[] }[]) => ({
+      status: 'ready' as const,
+      texts: new Map(
+        sources.flatMap(({ sourceIds }) => sourceIds.map((id) => [id, 'Original ' + id] as const)),
+      ),
+    }));
+    fixture.componentRef.setInput('analysisMode', 'qa');
+    fixture.componentRef.setInput('analysisDisclosureLabel', 'Q&A-Analyse');
+    fixture.componentRef.setInput('semanticTopics', true);
+    fixture.componentRef.setInput('wordLabelSingular', 'Thema');
+    fixture.componentRef.setInput('wordLabelPlural', 'Themen');
+    fixture.componentRef.setInput('disableCloudLayout', true);
+    fixture.componentRef.setInput('itemCount', 5);
+    fixture.componentRef.setInput('eligibleItemCount', 9);
+    fixture.componentRef.setInput('loadEvidence', loadEvidence);
+    fixture.componentRef.setInput(
+      'analysisEntries',
+      [
+        {
+          key: 'a',
+          label: 'Regression',
+          count: 9,
+          confidence: 0.91,
+          labelOrigin: 'model',
+          sourceIds: ['1', '2'],
+        },
+        {
+          key: 'b',
+          label: 'Varianz',
+          count: 4,
+          confidence: 0.6,
+          labelOrigin: 'extractive',
+          sourceIds: ['2', '3'],
+        },
+      ].map(({ sourceIds, ...entry }) => ({
+        ...entry,
+        basisLabel: null,
+        variants: [],
+        membersTruncated: true,
+        memberCount: sourceIds.length,
+        members: [{ sourceId: sourceIds[0], text: 'Vorschau', weight: 1 }],
+        evidenceSource: { snapshot, sourceIds, memberCount: sourceIds.length },
+      })),
+    );
+    fixture.detectChanges();
+    const analysis = host.querySelector<HTMLDetailsElement>('.word-cloud__analysis-disclosure')!;
+    analysis.querySelector('summary')!.click();
+    const [term, all] = analysis.querySelectorAll<HTMLElement>('.word-cloud__responses-summary');
+    expect(analysis.textContent).toContain('5 von 9 Fragen analysiert');
+    expect(analysis.textContent).toContain('3 Fragen in 2 Themen');
+    expect(analysis.textContent).toContain('Die lokale KI hat den Themennamen formuliert.');
+    expect(term?.textContent).toContain('Originalfragen zu diesem Thema (2)');
+    expect(all?.textContent).toContain('Alle Fragen der angezeigten Themen (3)');
+    expect(loadEvidence).not.toHaveBeenCalled();
+
+    term!.click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(
+      [...host.querySelectorAll('.word-cloud__responses li')].map((el) => el.textContent),
+    ).toEqual(['Original 1', 'Original 2']);
+    all!.click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(
+      [...host.querySelectorAll('.word-cloud__responses li')].map((el) => el.textContent),
+    ).toEqual(['Original 1', 'Original 2', 'Original 3']);
+
+    fixture.componentInstance.setConfidenceFilter('low');
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(analysis.textContent).toContain('2 Fragen in 1 Thema');
+    expect(analysis.textContent).toContain('Ausgeblendete Themen: 1');
+    expect(analysis.textContent).toContain('Der Themenname stammt aus einem Originalbeitrag.');
+    expect(
+      [...host.querySelectorAll('.word-cloud__responses li')].map((el) => el.textContent),
+    ).toEqual(['Original 2', 'Original 3']);
+  });
+
+  it('zeigt technische Details nur bei zusätzlichen Angaben und erhält den Tastaturfokus', () => {
+    @Component({
+      imports: [WordCloudComponent],
+      template: `
+        <ng-template #progress>Themen werden gesucht …</ng-template>
+        <app-word-cloud
+          analysisMode="qa"
+          analysisDisclosureLabel="Q&A-Analyse"
+          [responses]="['Orbit']"
+          [disableCloudLayout]="true"
+          [semanticTopics]="topic()"
+          tooltipMetricLabel="Klare Zustimmung"
+          [stagePlaceholder]="loading() ? progress : null"
+        />
+      `,
+    })
+    class WordCloudLoadingHost {
+      readonly loading = signal(true);
+      readonly topic = signal(false);
+    }
+
+    const fixture = TestBed.createComponent(WordCloudLoadingHost);
+    const host = fixture.nativeElement as HTMLElement;
+    fixture.detectChanges();
+
+    const analysis = host.querySelector<HTMLDetailsElement>('.word-cloud__analysis-disclosure')!;
+    const summary = analysis.querySelector('summary')!;
+    const technical = () =>
+      analysis.querySelector<HTMLDetailsElement>('.word-cloud__technical-details');
+
+    summary.click();
+    expect(analysis.open).toBe(true);
+    expect(host.textContent).toContain('Themen werden gesucht');
+    expect(technical()).toBeNull();
+
+    fixture.componentInstance.loading.set(false);
+    fixture.detectChanges();
+    expect(analysis.querySelector('.word-cloud__analysis-focus')?.textContent).toContain(
+      'In 1 Frage gefunden',
+    );
+    expect(analysis.querySelector('.word-cloud__analysis-weight')?.textContent).toContain(
+      'Gewichtung: Klare Zustimmung',
+    );
+    expect(technical()).toBeNull();
+
+    fixture.componentInstance.topic.set(true);
+    fixture.detectChanges();
+    expect(technical()?.open).toBe(false);
+    expect(technical()?.textContent).toContain(
+      'Beiträge mit ähnlicher Bedeutung werden zu Themen zusammengefasst.',
+    );
+    const technicalSummary = technical()!.querySelector('summary')!;
+    vi.spyOn(summary, 'getClientRects').mockReturnValue({ length: 1 } as DOMRectList);
+    technicalSummary.focus();
+    expect(document.activeElement).toBe(technicalSummary);
+
+    fixture.componentInstance.loading.set(true);
+    fixture.detectChanges();
+    expect(technical()).toBeNull();
+    expect(analysis.open).toBe(true);
+    expect(document.activeElement).toBe(summary);
   });
 
   it.each(['qa', 'default'] as const)(
@@ -349,7 +543,7 @@ describe('WordCloudComponent', () => {
         label: 'Thema',
         count: 65,
         basisLabel: evidence[64]!.text,
-        variants: ['Thema'],
+        variants: ['Thema', 'Themen'],
         confidence: 0.9,
         labelOrigin: 'model',
         memberCount: 65,
@@ -377,7 +571,7 @@ describe('WordCloudComponent', () => {
       fixture.detectChanges();
 
       const technical = host.querySelector<HTMLDetailsElement>(
-        '.word-cloud__analysis-disclosure-body > details.word-cloud__technical-details:last-child',
+        '.word-cloud__analysis-disclosure-body > details.word-cloud__technical-details',
       )!;
       const summary = host.querySelector<HTMLElement>(
         '.word-cloud__analysis-disclosure > summary',
@@ -385,7 +579,7 @@ describe('WordCloudComponent', () => {
       summary.click();
       fixture.detectChanges();
       expect(technical.open).toBe(false);
-      expect(technical.textContent).toContain('Technische Details');
+      expect(technical.textContent).toContain('So entsteht die Wortwolke');
 
       host.querySelector<HTMLButtonElement>('.word-cloud__word')!.click();
       fixture.detectChanges();
@@ -413,28 +607,27 @@ describe('WordCloudComponent', () => {
       technicalSummary.click();
       fixture.detectChanges();
       expect(technical.open).toBe(true);
-      const provenance = technical.querySelector(':scope > .word-cloud__topic-provenance');
-      expect(provenance?.textContent).toContain('Beiträge nach ähnlicher Bedeutung gruppiert');
-      expect(provenance?.textContent).toContain('Von der lokalen KI formuliert');
+      expect(technical.textContent).toContain(
+        'Beiträge mit ähnlicher Bedeutung werden zu Themen zusammengefasst.',
+      );
+      const provenance = host.querySelector('.word-cloud__analysis-focus');
+      expect(provenance?.textContent).toContain('Die lokale KI hat den Themennamen formuliert.');
       expect(provenance?.textContent).not.toMatch(/sha256|test-prompt|internes-label/);
-      const analysisDetails = technical.querySelector(':scope > .word-cloud__filter-info');
-      if (analysisMode === 'qa') {
-        expect(analysisDetails?.textContent).toContain('In 65 Fragen gefunden');
-        expect(analysisDetails?.textContent).not.toMatch(/Größenwert|Nennungen/);
-      } else {
-        expect(analysisDetails?.textContent).toContain('Nennungen: 65');
-      }
+      expect(technical.textContent).not.toMatch(/In 65 Fragen gefunden|Nennungen: 65/);
+      expect(
+        summary.parentElement?.querySelector('.word-cloud__analysis-focus')?.textContent,
+      ).toContain(analysisMode === 'qa' ? 'In 65 Fragen gefunden' : '65 zugehörige Antworten');
       const diagnostics = technical.querySelector<HTMLDetailsElement>(
         ':scope > details.word-cloud__topic-diagnostics',
       )!;
       expect(diagnostics.open).toBe(false);
       const diagnosticsSummary = diagnostics.querySelector('summary')!;
-      expect(diagnosticsSummary.textContent).toContain('Modell- und Versionsdaten');
+      expect(diagnosticsSummary.textContent).toContain('Technische Modelldaten');
       diagnosticsSummary.click();
       fixture.detectChanges();
       expect(diagnostics.open).toBe(true);
-      expect(diagnostics.textContent).toContain('internes-label-testmodell');
-      expect(diagnostics.textContent).toContain('encoder@sha256:testdigest');
+      expect(diagnostics.textContent).toContain('Sprachmodell: internes-label-testmodell');
+      expect(diagnostics.textContent).toContain('Einbettungsmodell: encoder@sha256:testdigest');
       expect(diagnostics.textContent).toContain('test-prompt-v1');
       technicalSummary.click();
       technicalSummary.click();
@@ -697,10 +890,7 @@ describe('WordCloudComponent', () => {
       expect(cloud.wordTooltip(entry)).toContain('Nennungen: 8');
       if (!outputOnly) {
         cloud.toggleWord(entry.groupKey);
-        expect(cloud.selectedWordAnalysisDetails()).toContainEqual({
-          label: 'Nennungen: 8',
-          tone: 'neutral',
-        });
+        expect(cloud.analysisFocusDescription()).toBe('8 zugehörige Antworten');
       }
     },
   );
@@ -1044,7 +1234,7 @@ describe('WordCloudComponent', () => {
     fixture.detectChanges();
 
     const component = fixture.componentInstance;
-    expect(component.words().find((entry) => entry.word === 'motivation')?.count).toBe(2);
+    expect(component.words().find((entry) => entry.groupKey === 'motivation')?.count).toBe(2);
   });
 
   it('nutzt Singularformen fuer genau ein Wort und eine sichtbare Antwort', () => {
@@ -1078,7 +1268,7 @@ describe('WordCloudComponent', () => {
     expect(fixture.nativeElement.querySelector('h2[mat-card-title]')?.textContent).toContain(
       'Wortwolke',
     );
-    expect(entries[0]).toContain('motivation: Nennungen: 3');
+    expect(entries[0]).toContain('Motivation: Nennungen: 3');
     expect(entries).toHaveLength(fixture.componentInstance.words().length);
   });
 
@@ -1129,7 +1319,7 @@ describe('WordCloudComponent', () => {
     fixture.detectChanges();
 
     const component = fixture.componentInstance;
-    expect(component.words().find((entry) => entry.word === 'klausur')?.count).toBe(5);
+    expect(component.words().find((entry) => entry.groupKey === 'klausur')?.count).toBe(5);
     expect(component.responseSummary().total).toBe(2);
     expect(fixture.nativeElement.textContent).toContain('2 Fragen');
   });
@@ -1284,6 +1474,55 @@ describe('WordCloudComponent', () => {
     );
   });
 
+  it('erklärt die Grundformerkennung nur für eine entsprechend ausgewertete Wortwolke', () => {
+    const fixture = TestBed.createComponent(WordCloudComponent);
+    const host = fixture.nativeElement as HTMLElement;
+    const entries = [
+      {
+        key: 'ergebnis',
+        label: 'Ergebnis',
+        count: 3,
+        variants: ['Ergebnis', 'Ergebnisse', 'Ergebnissen'],
+        basisLabel: null,
+        confidence: null,
+        members: [{ sourceId: '1', text: 'Mit den Ergebnissen arbeiten', weight: 1 }],
+      },
+    ];
+    fixture.componentRef.setInput('analysisDisclosureLabel', 'Freitext-Analyse');
+    fixture.componentRef.setInput('analysisEntries', entries);
+    const analysisResult = {
+      mode: 'LEXICAL',
+      status: 'ready',
+      fallbackUsed: false,
+      entries,
+      analysisVersion: 'fixture-analysis-v1',
+      posAnalysis: { kind: 'contextual', modelId: 'de_core_news_sm@3.8.0' },
+      snapshotHash: 'b'.repeat(64),
+    };
+    fixture.componentRef.setInput('analysisInfo', {
+      mode: 'LEXICAL',
+      result: { ...analysisResult, normalizationApplied: 'LEMMA' },
+    });
+    fixture.detectChanges();
+
+    const methods = host.querySelector<HTMLDetailsElement>('.word-cloud__technical-details')!;
+    expect(methods.open).toBe(false);
+    expect(host.querySelector('.word-cloud__analysis-focus')?.textContent).not.toContain('spaCy');
+    expect(
+      [...methods.querySelectorAll(':scope > p')].map(({ textContent }) => textContent),
+    ).toEqual([copy.posContext, copy.spacy]);
+    expect(methods.querySelector('details')?.open).toBe(false);
+    expect(methods.querySelector('details')?.textContent).toContain('fixture-analysis-v1');
+
+    fixture.componentRef.setInput('analysisInfo', {
+      mode: 'LEXICAL',
+      result: { ...analysisResult, normalizationApplied: 'NONE', normalizationFallbackUsed: true },
+    });
+    fixture.detectChanges();
+    expect(methods.textContent).toContain(copy.posContext);
+    expect(methods.textContent).not.toContain(copy.spacy);
+  });
+
   it('rendert die Hilfe zur Textauswertung als Material-Icon-Button', () => {
     const fixture = TestBed.createComponent(WordCloudComponent);
     fixture.componentRef.setInput('analysisInfo', { mode: 'SEMANTIC', result: null });
@@ -1295,7 +1534,7 @@ describe('WordCloudComponent', () => {
     expect(help.nativeElement.getAttribute('aria-haspopup')).toBe('dialog');
   });
 
-  it('erklärt alle drei Modi vor der Moduswahl und den Themenprozess auf der ersten Detailebene', async () => {
+  it('erklärt die Ansichten zuerst und den Themenprozess in geschlossenen Details', async () => {
     const fixture = TestBed.createComponent(WordCloudComponent);
     fixture.componentRef.setInput('analysisInfo', { mode: 'LEXICAL', result: null });
     fixture.detectChanges();
@@ -1322,8 +1561,20 @@ describe('WordCloudComponent', () => {
     expect(topics.querySelector('mat-dialog-content > p')?.textContent).toContain(
       'Entdecke gemeinsame Themen',
     );
-    expect(topics.querySelector('mat-dialog-content > p:nth-child(2)')?.textContent).toContain(
-      'Die Gruppen bleiben dabei unverändert.',
+    const contextMethods = Array.from(
+      topics.querySelectorAll<HTMLDetailsElement>('mat-dialog-content > details'),
+    ).find((details) => details.querySelector('summary')?.textContent === 'Wie funktioniert das?')!;
+    expect(contextMethods.open).toBe(false);
+    expect(contextMethods.textContent).toContain('Die Gruppen bleiben dabei unverändert.');
+    const methodDescriptions = [...topics.querySelectorAll('dd')].map((item) => item.textContent);
+    expect(methodDescriptions).toEqual(
+      expect.arrayContaining([
+        expect.stringMatching(/^Erkennt .* Grundformerkennung: spaCy\.$/),
+        expect.stringMatching(/^Vergleicht .* Einbettungsmodell: E5\.$/),
+        expect.stringMatching(/^Nutzt .* Klassifikationsverfahren: Naive Bayes\.$/),
+        expect.stringMatching(/^Vergleicht .* Nächste-Nachbarn-Verfahren: k-NN\.$/),
+        expect.stringMatching(/^Ein Sprachmodell .* Sprachmodell: Qwen\.$/),
+      ]),
     );
     TestBed.inject(MatDialog).closeAll();
   });
@@ -1361,8 +1612,8 @@ describe('WordCloudComponent', () => {
 
     const text = fixture.nativeElement.textContent as string;
     expect(text).not.toContain('Maximieren');
-    expect(text).not.toContain('CSV speichern');
-    expect(text).not.toContain('PNG speichern');
+    expect(text).not.toContain('Tabelle speichern (CSV)');
+    expect(text).not.toContain('Wortwolke speichern (PNG)');
     expect(text).not.toContain('Antwort anzeigen');
     expect(fixture.nativeElement.querySelector('.word-cloud__supporting')).toBeNull();
     expect(fixture.nativeElement.querySelector('.word-cloud__word--output')).toBeTruthy();
@@ -1414,7 +1665,7 @@ describe('WordCloudComponent', () => {
     expect(tooltip).not.toContain('92');
   });
 
-  it('zeigt im Q&A-Akkordeon sichtbare und ermittelte Begriffe in einer Zeile', () => {
+  it('zählt im Q&A-Akkordeon nur die von sichtbaren Begriffen vertretenen Fragen', () => {
     const fixture = TestBed.createComponent(WordCloudComponent);
     fixture.componentRef.setInput('analysisMode', 'qa');
     fixture.componentRef.setInput('analysisDisclosureLabel', 'Q&A-Analyse');
@@ -1424,30 +1675,45 @@ describe('WordCloudComponent', () => {
     fixture.componentRef.setInput('wordLabelPlural', 'Begriffe');
     fixture.componentRef.setInput('itemLabelPlural', 'Fragen');
     fixture.componentRef.setInput(
-      'responses',
-      Array.from({ length: 52 }, (_, index) => 'Begriff' + index),
+      'analysisEntries',
+      Array.from({ length: 52 }, (_, index) => {
+        const label = 'Begriff' + index;
+        return {
+          key: label.toLowerCase(),
+          label,
+          count: 1,
+          basisLabel: null,
+          confidence: null,
+          variants: [label],
+          members: [{ sourceId: String(index), text: label, weight: 1 }],
+        };
+      }),
     );
     fixture.componentRef.setInput('itemCount', 100);
     fixture.detectChanges();
 
     const scope = () =>
-      [...fixture.nativeElement.querySelectorAll('.word-cloud__analysis-scope li')].map((item) =>
+      [...fixture.nativeElement.querySelectorAll('.word-cloud__coverage p')].map((item) =>
         item.textContent.trim(),
       );
     const component = fixture.componentInstance;
     expect(component.visibleWordCount()).toBeLessThan(52);
     expect(scope()).toEqual([
       '100 Fragen analysiert',
-      '52 Begriffe, davon ' + component.visibleWordCount() + ' sichtbar',
+      'In der Wortwolke vertreten: ' +
+        component.visibleWordCount() +
+        ' Fragen in ' +
+        component.visibleWordCount() +
+        ' Begriffe.',
     ]);
     expect(fixture.nativeElement.querySelector('.word-cloud__remaining')).toBeNull();
 
-    fixture.componentRef.setInput('responses', []);
+    fixture.componentRef.setInput('analysisEntries', []);
     fixture.componentRef.setInput('itemCount', 0);
     fixture.componentRef.setInput('eligibleItemCount', 0);
     fixture.detectChanges();
 
-    expect(scope()).toEqual(['0 von 0 Fragen analysiert', '0 Begriffe sichtbar']);
+    expect(scope()).toEqual([]);
     expect(fixture.nativeElement.querySelector('.word-cloud__analysis-focus')).toBeNull();
     expect(fixture.nativeElement.querySelector('.word-cloud__analysis-weight')).toBeNull();
   });
@@ -1455,8 +1721,19 @@ describe('WordCloudComponent', () => {
   it('keeps projected words readable and counts the undisplayed terms', () => {
     const fixture = TestBed.createComponent(WordCloudComponent);
     fixture.componentRef.setInput(
-      'responses',
-      Array.from({ length: 60 }, (_, index) => `Wortbegriff${index}`),
+      'analysisEntries',
+      Array.from({ length: 60 }, (_, index) => {
+        const label = `Wortbegriff${index}`;
+        return {
+          key: label.toLowerCase(),
+          label,
+          count: 1,
+          basisLabel: null,
+          confidence: null,
+          variants: [label],
+          members: [{ sourceId: String(index), text: label, weight: 1 }],
+        };
+      }),
     );
     fixture.componentRef.setInput('presentationMode', true);
     fixture.componentRef.setInput('outputOnly', true);
@@ -1510,12 +1787,12 @@ describe('WordCloudComponent', () => {
     expect(
       component.words().find((entry) => entry.groupKey === 'lineare regression'),
     ).toMatchObject({
-      word: 'lineare regression',
+      word: 'lineare Regression',
       count: 2,
       groupKey: 'lineare regression',
     });
     expect(component.words().find((entry) => entry.groupKey === 'kapitel 4')).toMatchObject({
-      word: 'kapitel 4',
+      word: 'Kapitel 4',
       count: 1,
       groupKey: 'kapitel 4',
     });
@@ -1866,6 +2143,9 @@ describe('WordCloudComponent', () => {
     ) as HTMLElement;
 
     expect(visualFrame.classList.contains('word-cloud__visual-frame--scrollable')).toBe(true);
+    expect(visualFrame.getAttribute('tabindex')).toBe('0');
+    expect(visualFrame.getAttribute('role')).toBe('region');
+    expect(visualFrame.getAttribute('aria-label')).toBe(fixture.componentInstance.title());
     expect(component.cloudStageHeightPx()).toBe(180);
   });
 
@@ -1895,6 +2175,7 @@ describe('WordCloudComponent', () => {
     ) as HTMLElement;
 
     expect(visualFrame.classList.contains('word-cloud__visual-frame--scrollable')).toBe(false);
+    expect(visualFrame.hasAttribute('tabindex')).toBe(false);
     expect(component.cloudStageHeightPx()).toBe(220);
   });
 
@@ -2078,32 +2359,29 @@ describe('WordCloudComponent', () => {
     fixture.detectChanges();
 
     const component = fixture.componentInstance;
-    expect(component.words().map((entry) => entry.word)).toEqual(['ki', 'pi']);
+    expect(component.words().map((entry) => entry.word)).toEqual(['KI', 'pi']);
   });
 
-  it('zeigt numerische Freitextwerte unverstueckelt an', () => {
+  it('zeigt reine Zahlen nur in den vollständigen Antworten', () => {
     const fixture = TestBed.createComponent(WordCloudComponent);
     fixture.componentRef.setInput('responses', ['3.14', '3,14', '7']);
     fixture.detectChanges();
 
-    const component = fixture.componentInstance;
-    expect(component.words().map((entry) => entry.word)).toEqual(['3.14', '7']);
-    expect(component.words().find((entry) => entry.word === '3.14')?.count).toBe(2);
+    expect(fixture.componentInstance.words()).toEqual([]);
+    expect(fixture.componentInstance.filteredResponses()).toEqual(['3.14', '3.14', '7']);
   });
 
-  it('zeigt gefilterte numerische Antworten in normalisierter Punktnotation', () => {
+  it('behält Zahlen und ihre Einheiten in Originalbelegen bei', () => {
     const fixture = TestBed.createComponent(WordCloudComponent);
-    fixture.componentRef.setInput('responses', ['3, 14529', '3.14529', '13.14529']);
+    fixture.componentRef.setInput('responses', ['Wert 3,14529', 'Wert 3.14529', 'Anzahl 13.14529']);
     fixture.detectChanges();
 
-    const component = fixture.componentInstance;
-    component.toggleWord('3.14529');
+    fixture.componentInstance.toggleWord('wert');
     fixture.detectChanges();
-
-    expect(component.filteredResponses()).toEqual(['3.14529', '3.14529']);
+    expect(fixture.componentInstance.filteredResponses()).toEqual(['Wert 3,14529', 'Wert 3.14529']);
   });
 
-  it('fasst Wortfamilien zusammen und filtert Antworten ueber den groupKey', () => {
+  it('filtert Originalbelege, ohne Nomen mit Verben derselben Wortfamilie zu bündeln', () => {
     const fixture = TestBed.createComponent(WordCloudComponent);
     fixture.componentRef.setInput('responses', [
       'Die Validierung fehlt noch',
@@ -2113,21 +2391,14 @@ describe('WordCloudComponent', () => {
     fixture.detectChanges();
 
     const component = fixture.componentInstance;
-    expect(component.words().find((entry) => entry.groupKey === 'validieren')).toMatchObject({
-      word: 'validieren',
-      count: 3,
-      groupKey: 'validieren',
+    expect(component.words().find((entry) => entry.groupKey === 'validierung')).toMatchObject({
+      word: 'Validierung',
+      count: 1,
     });
-
-    component.toggleWord('validieren');
+    component.toggleWord('validierung');
     fixture.detectChanges();
-
-    expect(component.selectedWordLabel()).toBe('validieren');
-    expect(component.filteredResponses()).toEqual([
-      'Die Validierung fehlt noch',
-      'Das ist schon validiert',
-      'Wir validieren morgen gemeinsam',
-    ]);
+    expect(component.selectedWordLabel()).toBe('Validierung');
+    expect(component.filteredResponses()).toEqual(['Die Validierung fehlt noch']);
   });
 
   it('setzt den aktiven Filter zurueck, wenn die Frage-Scope wechselt', () => {
@@ -2143,7 +2414,7 @@ describe('WordCloudComponent', () => {
     component.toggleWord('motivation');
     fixture.detectChanges();
 
-    expect(component.selectedWordLabel()).toBe('motivation');
+    expect(component.selectedWordLabel()).toBe('Motivation');
 
     fixture.componentRef.setInput('selectionScopeKey', 'question-b');
     fixture.componentRef.setInput('responses', ['Neue Frage mit Struktur']);
@@ -2196,22 +2467,28 @@ describe('WordCloudComponent', () => {
 
   it('zeigt Varianten im Wort-Tooltip fuer transparentere Gruppenbildung', () => {
     const fixture = TestBed.createComponent(WordCloudComponent);
-    fixture.componentRef.setInput('responses', [
-      'Validierung fehlt noch',
-      'Das ist schon validiert',
-      'Wir validieren morgen gemeinsam',
+    fixture.componentRef.setInput('analysisEntries', [
+      {
+        key: 'ergebnis',
+        label: 'Ergebnis',
+        count: 3,
+        basisLabel: null,
+        confidence: null,
+        members: [{ sourceId: '1', text: 'Meine Ergebnisse', weight: 1 }],
+        variants: ['Ergebnis', 'Ergebnisse', 'Ergebnissen'],
+      },
     ]);
     fixture.detectChanges();
 
     const component = fixture.componentInstance;
-    const entry = component.words().find((item) => item.groupKey === 'validieren');
+    const entry = component.words().find((item) => item.groupKey === 'ergebnis');
 
     expect(entry).toBeTruthy();
     expect(component.wordTooltip(entry!)).toContain('Nennungen: 3');
     expect(component.wordTooltip(entry!)).toContain('Auch gezählt:');
-    expect(component.wordTooltip(entry!)).toContain('validierung');
-    expect(component.wordTooltip(entry!)).toContain('validiert');
-    expect(component.wordTooltip(entry!)).toContain('validieren');
+    expect(component.wordTooltip(entry!)).toContain('Ergebnis');
+    expect(component.wordTooltip(entry!)).toContain('Ergebnisse');
+    expect(component.wordTooltip(entry!)).toContain('Ergebnissen');
     const blocks = component.wordTooltipBlocks(entry!);
     expect(
       blocks.some((block) => block.kind === 'heading' && block.text === 'Weitere gezählte Formen'),
@@ -2319,13 +2596,13 @@ describe('WordCloudComponent', () => {
     ]);
     const tooltip = component.wordTooltipDisplay(component.words()[0]!);
     expect(tooltip).toContain('Beispiel aus den Originalbeiträgen: Kapitel 4');
-    expect(tooltip).toMatch(/Sicherheit der Gruppierung:\s*sicher\s*\(92\s*%\)/);
+    expect(tooltip).toMatch(/Inhaltliche Ähnlichkeit:\s*hoch/);
     expect(tooltip).toContain('Kapitel 4 klausurrelevant?');
 
     const text = (fixture.nativeElement.textContent as string).replace(/\s+/g, ' ');
     expect(text).toContain('Pruefungsstoff Kapitel 4');
-    expect(text).toContain('Beispiel aus den Originalbeiträgen Kapitel 4');
-    expect(text).toMatch(/Sicherheit der Gruppierung:\s*sicher\s*\(92\s*%\)/);
+    expect(text).toContain('Beispiel aus diesem Thema Kapitel 4');
+    expect(text).toMatch(/Inhaltliche Ähnlichkeit:\s*hoch/);
     expect(text).toContain('Ausgewählt: Pruefungsstoff Kapitel 4');
     expect(
       fixture.nativeElement
@@ -2335,14 +2612,12 @@ describe('WordCloudComponent', () => {
     ).toBe('Ausgewählt: Pruefungsstoff Kapitel 4');
 
     const highBadge = fixture.nativeElement.querySelector('.word-cloud__grouping-details');
-    expect(highBadge?.textContent?.replace(/\s+/g, ' ')).toMatch(
-      /Sicherheit der Gruppierung:\s*sicher\s*\(92\s*%\)/,
-    );
+    expect(highBadge?.textContent?.replace(/\s+/g, ' ')).toMatch(/Inhaltliche Ähnlichkeit:\s*hoch/);
     const summaryHero = fixture.nativeElement.querySelector(
       '.word-cloud__summary-hero',
     ) as HTMLElement | null;
     expect(summaryHero?.textContent?.replace(/\s+/g, ' ').trim()).toBe(
-      'Beispiel aus den Originalbeiträgen Kapitel 4',
+      'Beispiel aus diesem Thema Kapitel 4',
     );
     expect(summaryHero?.querySelector('blockquote')?.textContent?.trim()).toBe('Kapitel 4');
     expect(summaryHero?.querySelector('.word-cloud__meta-pill')).toBeNull();
@@ -2449,17 +2724,17 @@ describe('WordCloudComponent', () => {
     expect(component.confidenceFilter()).toBe('all');
 
     expect(component.wordTooltipDisplay(component.words()[0]!)).toMatch(
-      /Sicherheit der Gruppierung:\s*mittel\s*\(72\s*%\)/,
+      /Inhaltliche Ähnlichkeit:\s*mittel/,
     );
     expect(component.wordTooltipDisplay(component.words()[1]!)).toMatch(
-      /Sicherheit der Gruppierung:\s*unsicher\s*\(54\s*%\)/,
+      /Inhaltliche Ähnlichkeit:\s*gering/,
     );
 
     component.setConfidenceFilter('low');
     fixture.detectChanges();
 
     expect(component.wordTooltipDisplay(component.words()[0]!)).toMatch(
-      /Sicherheit der Gruppierung:\s*unsicher\s*\(54\s*%\)/,
+      /Inhaltliche Ähnlichkeit:\s*gering/,
     );
 
     component.setConfidenceFilter('medium');
@@ -2470,7 +2745,7 @@ describe('WordCloudComponent', () => {
 
     const mediumBadge = fixture.nativeElement.querySelector('.word-cloud__grouping-details');
     expect(mediumBadge?.textContent?.replace(/\s+/g, ' ')).toMatch(
-      /Sicherheit der Gruppierung:\s*mittel\s*\(72\s*%\)/,
+      /Inhaltliche Ähnlichkeit:\s*mittel/,
     );
 
     component.setConfidenceFilter('low');
@@ -2481,7 +2756,7 @@ describe('WordCloudComponent', () => {
 
     const cautiousBadge = fixture.nativeElement.querySelector('.word-cloud__grouping-details');
     expect(cautiousBadge?.textContent?.replace(/\s+/g, ' ')).toMatch(
-      /Sicherheit der Gruppierung:\s*unsicher\s*\(54\s*%\)/,
+      /Inhaltliche Ähnlichkeit:\s*gering/,
     );
   });
 
@@ -2540,13 +2815,21 @@ describe('WordCloudComponent', () => {
 
     const component = fixture.componentInstance;
     const text = (fixture.nativeElement.textContent as string).replace(/\s+/g, ' ');
-    expect(text).toContain('Gruppierung');
-    expect(text).toContain('sicher');
-    expect(text).toContain('mittel');
-    expect(text).toContain('unsicher');
-    expect(component.confidenceFilter()).toBe('high');
-    expect(component.words().map((entry) => entry.groupKey)).toEqual(['hoch-cluster']);
-    expect(component.filteredResponses()).toEqual(['Frage A']);
+    expect(
+      fixture.nativeElement
+        .querySelector('.word-cloud__analysis-toggle')
+        ?.getAttribute('aria-label'),
+    ).toBe('Gruppierung');
+    expect(text).toContain('Hoch');
+    expect(text).toContain('Mittel');
+    expect(text).toContain('Gering');
+    expect(component.confidenceFilter()).toBe('all');
+    expect(component.words().map((entry) => entry.groupKey)).toEqual([
+      'hoch-cluster',
+      'mittel-cluster',
+      'niedrig-cluster',
+    ]);
+    expect(component.filteredResponses()).toEqual(['Frage A', 'Frage B', 'Frage C']);
 
     component.setConfidenceFilter('all');
     fixture.detectChanges();
@@ -2568,7 +2851,7 @@ describe('WordCloudComponent', () => {
     expect(component.words()).toHaveLength(3);
   });
 
-  it('zeigt Analyse-Fallbacks ohne Treffsicherheit trotz hohem Defaultfilter', () => {
+  it('zeigt Analyse-Fallbacks ohne Treffsicherheit mit ungefilterter Standardansicht', () => {
     const fixture = TestBed.createComponent(WordCloudComponent);
     fixture.componentRef.setInput('analysisMode', 'qa');
     fixture.componentRef.setInput('responses', ['Welche Frage gewinnt?']);
@@ -2607,7 +2890,7 @@ describe('WordCloudComponent', () => {
     fixture.detectChanges();
 
     const component = fixture.componentInstance;
-    expect(component.confidenceFilter()).toBe('high');
+    expect(component.confidenceFilter()).toBe('all');
     expect(component.showConfidenceFilterToggle()).toBe(false);
     expect(component.words().map((entry) => entry.groupKey)).toEqual(['gewinnt', 'offen']);
     expect(component.filteredResponses()).toEqual([
@@ -2674,19 +2957,23 @@ describe('WordCloudComponent', () => {
     fixture.detectChanges();
 
     const component = fixture.componentInstance;
-    expect(component.confidenceFilter()).toBe('high');
+    expect(component.confidenceFilter()).toBe('all');
     expect(component.showConfidenceFilterToggle()).toBe(false);
-    expect(component.words().map((entry) => entry.groupKey)).toEqual(['kapitel 4', 'klausur']);
+    expect(component.words().map((entry) => entry.groupKey)).toEqual([
+      'kapitel 4',
+      'klausur',
+      'regression',
+    ]);
   });
 
-  it('haelt beim asynchronen Eintreffen von Theme-Entries den Default auf hoch', () => {
+  it('haelt beim asynchronen Eintreffen von Theme-Entries alle Themen sichtbar', () => {
     const fixture = TestBed.createComponent(WordCloudComponent);
     fixture.componentRef.setInput('analysisMode', 'qa');
     fixture.componentRef.setInput('responses', ['Frage A', 'Frage B']);
     fixture.detectChanges();
 
     const component = fixture.componentInstance;
-    expect(component.confidenceFilter()).toBe('high');
+    expect(component.confidenceFilter()).toBe('all');
 
     fixture.componentRef.setInput('analysisEntries', [
       {
@@ -2722,9 +3009,12 @@ describe('WordCloudComponent', () => {
     ]);
     fixture.detectChanges();
 
-    expect(component.confidenceFilter()).toBe('high');
-    expect(component.words().map((entry) => entry.groupKey)).toEqual(['hoch-cluster']);
-    expect(component.filteredResponses()).toEqual(['Frage A']);
+    expect(component.confidenceFilter()).toBe('all');
+    expect(component.words().map((entry) => entry.groupKey)).toEqual([
+      'hoch-cluster',
+      'mittel-cluster',
+    ]);
+    expect(component.filteredResponses()).toEqual(['Frage A', 'Frage B']);
   });
 
   it('exportiert CSV mit Variantenliste und setzt eine Statusmeldung', async () => {
@@ -2752,7 +3042,7 @@ describe('WordCloudComponent', () => {
     expect(downloadSpy).toHaveBeenCalledTimes(1);
     const [csv, filename, mimeType] = downloadSpy.mock.calls[0] as [string, string, string];
     expect(csv).toContain('word,count,variants');
-    expect(csv).toContain('"validieren",4,"validierung | validiert | validieren"');
+    expect(csv).toContain('"Validierung",2,"Validierung"');
     expect(filename).toMatch(/^wordcloud_\d{4}-\d{2}-\d{2}\.csv$/);
     expect(mimeType).toBe('text/csv;charset=utf-8');
     expect(component.statusMessage()).toBe('CSV exportiert.');
@@ -2847,7 +3137,7 @@ describe('WordCloudComponent', () => {
     );
   });
 
-  it('erweitert Tooltip und CSV um Modellversion im Themenmodus', () => {
+  it('zeigt Modellkennungen in geschlossenen Details und im CSV-Export', () => {
     const fixture = TestBed.createComponent(WordCloudComponent);
     fixture.componentRef.setInput('analysisMode', 'qa');
     fixture.componentRef.setInput(
@@ -2915,13 +3205,29 @@ describe('WordCloudComponent', () => {
       .join(' ');
     expect(original).toContain('Aus einem Originalbeitrag');
     expect(original).not.toContain('test-label-model');
-    expect(tooltip).toContain('Themenbildung · intfloat/multilingual-e5-small@sha256:testdigest');
     expect(tooltip).toContain('Beiträge nach ähnlicher Bedeutung gruppiert');
     expect(tooltip).toContain('Themenname · Von der lokalen KI formuliert');
-    expect(tooltip.indexOf('Von der lokalen KI formuliert')).toBeLessThan(
-      tooltip.indexOf('intfloat/multilingual-e5-small'),
+    expect(tooltip).not.toMatch(/intfloat|test-label-model|\bE5\b/);
+    component.toggleWord(generated.groupKey);
+    fixture.detectChanges();
+    const methods = fixture.nativeElement.querySelector(
+      '.word-cloud__technical-details',
+    ) as HTMLDetailsElement;
+    expect(methods.open).toBe(false);
+    const description = methods.querySelector('p')?.textContent;
+    expect(description).toBe(
+      'Vergleicht die Bedeutung von Beiträgen, auch wenn sie unterschiedlich formuliert sind. Einbettungsmodell: E5.',
     );
-    expect(tooltip).toContain('Themenname · test-label-model');
+    const data = methods.querySelector('.word-cloud__topic-diagnostics') as HTMLDetailsElement;
+    expect(data.open).toBe(false);
+    expect(data.textContent).toContain(
+      'Einbettungsmodell: intfloat/multilingual-e5-small@sha256:testdigest',
+    );
+    expect(data.textContent).toContain('Sprachmodell: test-label-model');
+
+    component.toggleWord(extractive.groupKey);
+    fixture.detectChanges();
+    expect(data.textContent).not.toContain('test-label-model');
     expect(tooltip).toContain('Ist Kapitel 4 klausurrelevant?');
 
     const downloadSpy = vi
@@ -3012,7 +3318,7 @@ describe('WordCloudComponent', () => {
     );
     expect(clickSpy).toHaveBeenCalled();
     expect(component.statusMessage()).toBe('PNG exportiert.');
-    expect(fixture.nativeElement.textContent).toContain('PNG speichern');
+    expect(fixture.nativeElement.textContent).toContain('Wortwolke speichern (PNG)');
   });
 
   it('oeffnet die Wortwolke als maximalen Dialog', async () => {

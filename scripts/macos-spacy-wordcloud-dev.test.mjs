@@ -35,9 +35,9 @@ test('--help nennt Demo-Quiz, Clean, Produktions-Build und Locales', () => {
   assert.match(result.stdout, /Ein ng serve reicht nicht/);
 });
 
-test('prueft spaCy-Modelle de/en/fr/es und italienische Lookup-Daten', () => {
+test('prueft spaCy-Modelle de/en/fr/es und trainiert das italienische Wortartmodell', () => {
   const source = readFileSync(script, 'utf8');
-  assert.match(source, /spacy_lookups_data/);
+  assert.match(source, /train_italian\.py/);
   assert.match(source, /fr_core_news_sm/);
   assert.match(source, /es_core_news_sm/);
   assert.match(source, /Sprachformen glätten in de\/en\/fr\/es\/it/);
@@ -126,10 +126,10 @@ curl() {
   [[ "$*" == *'"locale":"it"'* && "$*" == *"$SOCKET"* ]] || return 1
   printf '.' >>"$PROBES_FILE"
   case "$scenario" in
-    busy) if [[ "$(cat "$PROBES_FILE")" == . ]]; then printf 503; else printf 200; fi ;;
+    busy) if [[ "$(cat "$PROBES_FILE")" == . ]]; then printf 503; else printf '{"modelId":"it_arsnova_pos@1.0.0"}200'; fi ;;
     still-busy) printf 503 ;;
-    ready) printf 200 ;;
-    *) if [[ "$(cat "$SIDECAR_PID_FILE")" == 123 ]]; then printf 400; else printf 200; fi ;;
+    ready) printf '{"modelId":"it_arsnova_pos@1.0.0"}200' ;;
+    *) if [[ "$(cat "$SIDECAR_PID_FILE")" == 123 ]]; then printf '{"modelId":"it_lemma_lookup@1.0.5"}200'; else printf '{"modelId":"it_arsnova_pos@1.0.0"}200'; fi ;;
   esac
 }
 ps() {
@@ -166,7 +166,7 @@ start_sidecar python
         output,
       );
       if (scenario === 'busy') {
-        assert.match(output, /Sidecar läuft bereits mit italienischer Glättung/);
+        assert.match(output, /Sidecar läuft bereits mit italienischer Wortarterkennung/);
         assert.equal(readFileSync(probesFile, 'utf8'), '..');
       }
       if (scenario === 'still-busy') {
@@ -175,7 +175,7 @@ start_sidecar python
       }
       if (scenario === 'managed') {
         assert.match(output, /stopped 123/);
-        assert.match(output, /Sidecar ist bereit und unterstützt italienische Glättung/);
+        assert.match(output, /Sidecar ist bereit und unterstützt italienische Wortarterkennung/);
         assert.notEqual(readFileSync(pidFile, 'utf8').trim(), '123');
       } else {
         assert.doesNotMatch(output, /stopped|Starte Host-Sidecar/);

@@ -1,6 +1,10 @@
 import { createHash, createHmac, randomBytes } from 'node:crypto';
 import {
   WORD_CLOUD_SEMANTIC_COSINE_THRESHOLD,
+  isNominalWordCloudTopic,
+  prepareWordCloudAnalysisText,
+  selectWordCloudWords,
+  tokenizeWordCloudWords,
   WORD_CLOUD_SEMANTIC_MAX_TOPICS,
   WORD_CLOUD_SEMANTIC_MIN_CLUSTER_SIZE,
   type AnalyzeWordCloudOutput,
@@ -247,13 +251,57 @@ export function rankSemanticClusters(
     .slice(0, maxTopics);
 }
 
+// Lexical evidence for previews where answers express activities or qualities.
+const previewNominalizations = {
+  de: {
+    üben: 'Übung',
+    geübt: 'Übung',
+    wiederholen: 'Wiederholung',
+    diskutieren: 'Diskussion',
+    austauschen: 'Austausch',
+    verständlich: 'Verständlichkeit',
+    klar: 'Klarheit',
+  },
+  en: {
+    practise: 'Practice',
+    practice: 'Practice',
+    repeat: 'Repetition',
+    discuss: 'Discussion',
+    understandable: 'Clarity',
+    clear: 'Clarity',
+  },
+  fr: {
+    pratiquer: 'Pratique',
+    répéter: 'Répétition',
+    discuter: 'Discussion',
+    compréhensible: 'Clarté',
+    clair: 'Clarté',
+  },
+  es: {
+    practicar: 'Práctica',
+    repetir: 'Repetición',
+    discutir: 'Discusión',
+    comprensible: 'Claridad',
+    claro: 'Claridad',
+  },
+  it: {
+    praticare: 'Esercizio',
+    esercitarsi: 'Esercizio',
+    ripetere: 'Ripetizione',
+    discutere: 'Discussione',
+    comprensibile: 'Chiarezza',
+    chiaro: 'Chiarezza',
+  },
+} satisfies Record<AnalyzeWordCloudOutput['locale'], Record<string, string>>;
+
 export function semanticClustersToEntries(
   clusters: readonly WordCloudSemanticCluster[],
   items: readonly WordCloudAnalysisSourceItem[],
-  context?: Pick<AnalyzeWordCloudInput, 'channel' | 'sessionCode'>,
+  context?: Pick<AnalyzeWordCloudInput, 'channel' | 'sessionCode' | 'locale'>,
+  tokensByItemId?: ReadonlyMap<string, readonly import('./wordCloudAnalysis').WordCloudRawToken[]>,
 ): AnalyzeWordCloudOutput['entries'] {
   const itemsById = new Map(items.map((item) => [item.id, item]));
-  return clusters.flatMap((cluster) => {
+  return clusters.flatMap((cluster, index) => {
     const members = cluster.memberIds
       .map((id) => itemsById.get(id))
       .filter((item): item is WordCloudAnalysisSourceItem => Boolean(item))
@@ -275,10 +323,72 @@ export function semanticClustersToEntries(
           .update(JSON.stringify([context.sessionCode, identities]))
           .digest('hex')
       : createHash('sha256').update(JSON.stringify(identities)).digest('hex');
+    const locale = context?.locale ?? 'de';
+    // Rank the observed nominal phrases without altering the actual cluster.
+    const names = new Map<
+      string,
+      { label: string; sources: number; length: number; direct: boolean }
+    >();
+    for (const member of members) {
+      const tagged = tokensByItemId?.get(member.sourceId);
+      const words = tagged
+        ? tagged.map((token) => ({
+            text: token.surface ?? token.display,
+            pos: token.pos,
+            lemma: token.lemma,
+            preserveForm: token.preserveForm,
+          }))
+        : prepareWordCloudAnalysisText(member.text).segments.flatMap((segment) => [
+            ...tokenizeWordCloudWords(segment),
+            { text: '.' },
+          ]);
+      const seen = new Set<string>();
+      const addName = (key: string, label: string, length: number, direct: boolean) => {
+        if (seen.has(key)) return;
+        seen.add(key);
+        const previous = names.get(key);
+        names.set(key, {
+          label: previous?.label ?? label,
+          sources: (previous?.sources ?? 0) + 1,
+          length,
+          direct: direct || (previous?.direct ?? false),
+        });
+      };
+      for (const candidate of selectWordCloudWords(words, {
+        locale,
+        wordSelection: 'CONCEPTS',
+        maxNgramLength: 3,
+      })) {
+        if (
+          candidate.label.length > 80 ||
+          seen.has(candidate.key) ||
+          !isNominalWordCloudTopic(candidate.words, locale)
+        )
+          continue;
+        addName(candidate.key, candidate.label, candidate.length, true);
+      }
+      const nominalizations: Readonly<Record<string, string>> = previewNominalizations[locale];
+      for (const wordSelection of ['ACTIVITIES', 'QUALITIES'] as const) {
+        for (const candidate of selectWordCloudWords(words, {
+          locale,
+          wordSelection,
+          normalize: true,
+          maxNgramLength: 1,
+        })) {
+          const label = nominalizations[candidate.key];
+          if (label) addName(label.toLowerCase(), label, 1, false);
+        }
+      }
+    }
+    const nominal = isNominalWordCloudTopic(tokenizeWordCloudWords(cluster.label), locale)
+      ? { label: cluster.label, direct: true }
+      : [...names.values()].sort((a, b) => b.sources - a.sources || b.length - a.length)[0];
+    const generic = { de: 'Thema', en: 'Topic', fr: 'Thème', es: 'Tema', it: 'Tema' }[locale];
     return [
       {
         key: `semantic-${digest}`,
-        label: cluster.label,
+        label: nominal?.label ?? `${generic} ${index + 1}`,
+        ...(nominal?.direct ? { labelOrigin: 'extractive' as const } : {}),
         count,
         basisLabel: cluster.label,
         members,

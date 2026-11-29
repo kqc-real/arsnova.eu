@@ -3,6 +3,7 @@ import type {
   AnalyzeWordCloudInput,
   AnalyzeWordCloudOutput,
   WordCloudLemmaApplication,
+  WordCloudWordSelection,
 } from '@arsnova/shared-types';
 import {
   resolveWordCloudLemmaApplication,
@@ -13,6 +14,7 @@ import {
 import { resolveNlpSidecarConfig } from './nlpSidecarConfig';
 
 export interface WordCloudNormalizationMeta {
+  readonly posAnalysis?: AnalyzeWordCloudOutput['posAnalysis'];
   readonly normalization: AnalyzeWordCloudOutput['normalization'];
   readonly normalizationApplied: AnalyzeWordCloudOutput['normalizationApplied'];
   readonly normalizationFallbackUsed: boolean;
@@ -23,10 +25,23 @@ export interface WordCloudNormalizationMeta {
   readonly snapshotHash: string;
 }
 
+export function resolveWordCloudWordSelection(
+  input: Pick<AnalyzeWordCloudInput, 'channel' | 'wordSelection'>,
+): WordCloudWordSelection {
+  return input.channel === 'FREETEXT' ? (input.wordSelection ?? 'CONTENT') : 'CONCEPTS';
+}
+
 export function buildWordCloudSnapshotHash(
   input: Pick<
     AnalyzeWordCloudInput,
-    'mode' | 'locale' | 'metric' | 'normalization' | 'items' | 'maxNgramLength' | 'channel'
+    | 'mode'
+    | 'locale'
+    | 'metric'
+    | 'normalization'
+    | 'items'
+    | 'maxNgramLength'
+    | 'channel'
+    | 'wordSelection'
   >,
 ): string {
   const analysisVersion =
@@ -36,10 +51,12 @@ export function buildWordCloudSnapshotHash(
   const canonical = JSON.stringify({
     analysisVersion,
     analysisTextVersion: WORD_CLOUD_ANALYSIS_TEXT_VERSION,
+    posVersion: WORD_CLOUD_NORMALIZATION_ANALYSIS_VERSION,
     mode: input.mode,
     locale: input.locale,
     metric: input.metric,
     channel: input.channel ?? null,
+    wordSelection: resolveWordCloudWordSelection(input),
     normalization: input.normalization,
     maxNgramLength: input.maxNgramLength ?? 1,
     items: [...input.items]

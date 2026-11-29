@@ -14,6 +14,7 @@ import {
   WORD_CLOUD_MAX_NGRAM_LENGTH_VALUES,
   WORD_CLOUD_NORMALIZATION_FALLBACK_REASONS,
   WORD_CLOUD_NORMALIZATION_VALUES,
+  WORD_CLOUD_WORD_SELECTIONS,
 } from './word-cloud-normalization';
 import { WORD_CLOUD_ANALYSIS_CHANNEL_VALUES } from './word-cloud-semantic';
 import {
@@ -3963,11 +3964,14 @@ export const GetPresenterQuizResultInputSchema = GetSessionInfoInputSchema.exten
   direction: z.enum(['previous', 'next']),
 });
 
+export const WordCloudWordSelectionEnum = z.enum(WORD_CLOUD_WORD_SELECTIONS);
+
 export const PresenterQuizResultSchema = z.object({
   question: HostCurrentQuestionDTOSchema,
   hasPrevious: z.boolean(),
   hasNext: z.boolean(),
   wordCloudUnavailable: z.boolean(),
+  wordCloudWordSelection: WordCloudWordSelectionEnum.optional(),
 });
 export type PresenterQuizResult = z.infer<typeof PresenterQuizResultSchema>;
 
@@ -4494,11 +4498,19 @@ export type WordCloudAnalysisLocale = z.infer<typeof WordCloudAnalysisLocaleEnum
 
 export const WordCloudDisplayLocaleEnum = WordCloudAnalysisLocaleEnum;
 
+export const WordCloudPosAnalysisSchema = z.discriminatedUnion('kind', [
+  z.object({ kind: z.literal('contextual'), modelId: z.string().trim().min(1).max(128) }),
+  z.object({ kind: z.literal('limited') }),
+]);
+export type WordCloudPosAnalysis = z.infer<typeof WordCloudPosAnalysisSchema>;
+
 /**
  * Darstellungsmetadaten. Bei älteren Snapshots und Projektionen können sie fehlen.
  * mode bleibt die angeforderte bzw. in der Toolbar gewählte Variante.
  */
 const WordCloudProjectionDisplaySchema = z.object({
+  posAnalysis: WordCloudPosAnalysisSchema.optional(),
+  wordSelection: WordCloudWordSelectionEnum.optional(),
   effectiveMode: WordCloudAnalysisVariantEnum.optional(),
   analysisStatus: WordCloudClusterStatusEnum.optional(),
   analysisLanguage: WordCloudDisplayLocaleEnum.optional(),
@@ -4526,6 +4538,7 @@ export const AnalyzeWordCloudInputSchema = z.object({
   locale: WordCloudAnalysisLocaleEnum,
   metric: WordCloudWeightMetricEnum,
   channel: WordCloudAnalysisChannelEnum.optional(),
+  wordSelection: WordCloudWordSelectionEnum.optional(),
   normalization: WordCloudNormalizationEnum.default(WORD_CLOUD_DEFAULT_NORMALIZATION),
   items: z.array(WordCloudAnalysisSourceItemSchema).max(WORD_CLOUD_MAX_ANALYZE_ITEMS),
   maxEntries: z.number().int().min(1).max(100).optional(),
@@ -4589,6 +4602,7 @@ export type WordCloudAnalysisEntryDTO = z.infer<typeof WordCloudAnalysisEntryDTO
 
 /** Output: Erklärbares Ergebnis einer Word-Cloud-Analyse. */
 export const WordCloudAnalysisResultDTOSchema = z.object({
+  posAnalysis: WordCloudPosAnalysisSchema.optional(),
   mode: WordCloudAnalysisVariantEnum,
   effectiveMode: WordCloudAnalysisVariantEnum.optional(),
   locale: WordCloudAnalysisLocaleEnum,
@@ -4606,6 +4620,8 @@ export const WordCloudAnalysisResultDTOSchema = z.object({
   modelId: z.string().min(1).max(128).nullable(),
   snapshotHash: z.string().regex(/^[a-f0-9]{64}$/),
   entries: z.array(WordCloudAnalysisEntryDTOSchema),
+  /** Usable contributions in the analysis request, including sources without a displayed entry. */
+  analyzedItemCount: z.number().int().min(0).max(WORD_CLOUD_MAX_ANALYZE_ITEMS).optional(),
   topicLabelsPending: z.boolean().optional(),
   /** A semantic request with too few usable sources or no reliable cluster. */
   semanticFallbackReason: z.literal('no_shared_topics').optional(),
@@ -4667,6 +4683,7 @@ export const QA_LIST_DEFAULT_PAGE_SIZE: QaListPageSize = 100;
 export const AnalyzeQaWordCloudInputSchema = AnalyzeWordCloudInputSchema.omit({
   items: true,
   channel: true,
+  wordSelection: true,
   corpusRevision: true,
 }).extend({
   filter: QaWordCloudFilterEnum.default('ALL_ELIGIBLE'),
@@ -4676,7 +4693,7 @@ export const AnalyzeQaWordCloudInputSchema = AnalyzeWordCloudInputSchema.omit({
     .max(QA_WORD_CLOUD_MAX_FOCUS_QUESTION_IDS)
     .optional(),
   /**
-   * Korpusgröße analog zur Host-Forum-Seitengröße (100/250/500).
+   * Korpusgröße der Wortwolke, unabhängig von der Host-Forum-Seitengröße.
    * Obergrenze bleibt das Analysebudget der Wortwolke.
    */
   limit: z
@@ -4772,6 +4789,8 @@ export const QaWordCloudPresenterProjectionDTOSchema = WordCloudProjectionDispla
     .max(QA_WORD_CLOUD_MAX_OUTPUT_ENTRIES),
   analyzedQuestionCount: z.number().int().min(0),
   eligibleQuestionCount: z.number().int().min(0),
+  /** The cloud uses the loaded host questions while a canonical snapshot is unavailable. */
+  localCorpus: z.literal(true).optional(),
   modelVersion: z.string().min(1).max(128).nullable(),
   /** Tatsächlich sichtbare Wortformen-Glättung, nicht nur der Host-Wunsch. */
   smoothingActive: z.boolean().default(false),
@@ -4817,6 +4836,7 @@ export const FreetextWordCloudPresenterProjectionDTOSchema =
     locale: WordCloudAnalysisLocaleEnum.nullable(),
     questionId: z.uuid(),
     smoothingActive: z.boolean(),
+    analyzedItemCount: z.number().int().min(0).optional(),
     entries: z.array(FreetextWordCloudStageEntrySchema).max(80),
   }).strict();
 export type FreetextWordCloudPresenterProjectionDTO = z.infer<
@@ -4833,9 +4853,17 @@ export const LiveFreetextDTOSchema = z.object({
   responses: z.array(z.string()),
   wordCloudVisibility: FreetextWordCloudVisibilitySchema.optional(),
   wordCloudProjection: FreetextWordCloudPresenterProjectionDTOSchema.nullable().optional(),
+  wordCloudWordSelection: WordCloudWordSelectionEnum.optional(),
   updatedAt: z.string(),
 });
 export type LiveFreetextDTO = z.infer<typeof LiveFreetextDTOSchema>;
+
+export const SetFreetextWordCloudWordSelectionInputSchema = GetSessionInfoInputSchema.extend({
+  questionId: z.uuid(),
+  wordSelection: WordCloudWordSelectionEnum,
+});
+export const SetFreetextWordCloudWordSelectionOutputSchema =
+  SetFreetextWordCloudWordSelectionInputSchema.pick({ questionId: true, wordSelection: true });
 
 export const SetFreetextWordCloudProjectionInputSchema = GetSessionInfoInputSchema.extend({
   projection: FreetextWordCloudPresenterProjectionDTOSchema,

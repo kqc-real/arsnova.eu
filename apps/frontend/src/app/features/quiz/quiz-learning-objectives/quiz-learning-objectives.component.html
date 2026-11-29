@@ -241,6 +241,10 @@
               }
             </div>
           }
+          <details class="learning-objectives__derivation-details">
+            <summary>{{ analysisCopy.howItWorks }}</summary>
+            <p>{{ analysisCopy.objectiveProcess }}</p>
+          </details>
         </section>
       }
 
@@ -276,6 +280,16 @@
                   <span i18n="@@learningObjectives.modelDerived">KI-Vorschlag</span>
                 }
               </div>
+              @if (objective.origin.kind === 'model-derived') {
+                <details
+                  class="learning-objectives__derivation-details"
+                  data-testid="learning-objective-method"
+                >
+                  <summary>{{ analysisCopy.howItWorks }}</summary>
+                  <p>{{ objectiveMethod(objective.origin) }}</p>
+                  <app-text-analysis-model-details [lines]="objectiveModelData(objective.origin)" />
+                </details>
+              }
               @if (reviewReason(objective); as reason) {
                 <p class="learning-objectives__review" role="status">
                   <mat-icon aria-hidden="true">warning</mat-icon>

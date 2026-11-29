@@ -240,7 +240,9 @@ zum `node`-User), capability-frei, read-only mit begrenztem `/tmp` und ist auf
 `nlp`; `deploy.sh` lässt ihn aus. Der Kill-Switch `NLP_ENABLED` bleibt Default
 `false`. Das Default-Image enthält `de_core_news_sm` und `en_core_web_sm`
 (MIT), `fr_core_news_sm` (LGPL-LR), `es_core_news_sm` (GPL-3.0) und
-`spacy-lookups-data` (MIT) für die italienische Lookup-Lemmatisierung. Es ist
+`it_arsnova_pos` (CC BY-SA 4.0) für italienische Wortarterkennung und
+Grundformermittlung. Die Italienisch-Trainingsdaten werden beim Build per
+SHA-256 geprüft. Das Image ist
 kein reines MIT-Artefakt. `it_core_news_sm` (CC BY-NC-SA 3.0) gehört nicht
 dazu ([NOTICE](../NOTICE)).
 Produktdoku: [word-cloud-spacy.md](features/word-cloud-spacy.md).

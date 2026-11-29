@@ -162,7 +162,7 @@ jobs:
           node --test scripts/ci/*.test.mjs scripts/deploy/*.test.mjs
           python3 -m py_compile scripts/monitoring/arsnova_monitor.py
           python3 -m unittest discover -s scripts/monitoring/tests -p 'test_*.py'
-          python3 -m py_compile docker/spacy/server.py docker/spacy/healthcheck.py
+          python3 -m py_compile docker/spacy/server.py docker/spacy/healthcheck.py docker/spacy/train_italian.py
           python3 -m unittest discover -s docker/spacy/tests -p 'test_*.py'
           python3 -m py_compile docker/wordcloud-encoder/server.py docker/wordcloud-encoder/healthcheck.py docker/wordcloud-encoder/embed.py
           python3 -m unittest discover -s docker/wordcloud-encoder/tests -p 'test_*.py'
@@ -1946,6 +1946,9 @@ jobs:
           scripts/ci/load-production-image.sh \
             "${{ runner.temp }}/production-image" \
             "${{ github.sha }}"
+          scripts/ci/load-production-image.sh \
+            "${{ runner.temp }}/production-image/spacy" \
+            "${{ github.sha }}"
           IMAGE_ID="$(docker image inspect --format '{{.Id}}' arsnova-eu:production)"
           echo "Gescanntes Image: arsnova-eu:production imageId=$IMAGE_ID"
           echo "image_id=$IMAGE_ID" >> "$GITHUB_OUTPUT"
@@ -1958,6 +1961,17 @@ jobs:
           TRIVY_PLATFORM: linux/arm64
         with:
           image-ref: arsnova-eu:production
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: '1'
+
+      - name: Run Trivy spaCy image scan
+        if: needs.changes.outputs.docs_only != 'true'
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25
+        env:
+          TRIVY_PLATFORM: linux/arm64
+        with:
+          image-ref: arsnova-spacy:3.8.15-pos1
           severity: HIGH,CRITICAL
           ignore-unfixed: true
           exit-code: '1'
@@ -1997,6 +2011,7 @@ jobs:
       packages: write
     outputs:
       image_ref: ${{ steps.push_ghcr.outputs.image_ref }}
+      spacy_image_ref: ${{ steps.push_ghcr.outputs.spacy_image_ref }}
 
     steps:
       - name: Docs-only fast pass
@@ -2022,6 +2037,9 @@ jobs:
           echo "Publish lädt dasselbe Docker-Build-Artefakt erneut; kein Image-Build."
           scripts/ci/load-production-image.sh \
             "${{ runner.temp }}/production-image" \
+            "${{ github.sha }}"
+          scripts/ci/load-production-image.sh \
+            "${{ runner.temp }}/production-image/spacy" \
             "${{ github.sha }}"
 
       - name: Log in to GHCR
@@ -2055,6 +2073,13 @@ jobs:
           echo "image_ref=$IMAGE_REF" >> "$GITHUB_OUTPUT"
           echo "Registry-Referenz (kanonisch): $IMAGE_REF"
           echo "Commit-Tag zusätzlich: $COMMIT_TAG"
+
+          SPACY_TAG="${IMAGE_NAME}:spacy-3.8.15-pos1-${GITHUB_SHA}"
+          SPACY_PUSH_LOG="${RUNNER_TEMP}/ghcr-spacy-push.log"
+          docker tag arsnova-spacy:3.8.15-pos1 "$SPACY_TAG"
+          docker push "$SPACY_TAG" | tee "$SPACY_PUSH_LOG"
+          SPACY_REF="$(scripts/ci/resolve-pushed-image-ref.sh "$IMAGE_NAME" "$SPACY_TAG" "$SPACY_PUSH_LOG")"
+          echo "spacy_image_ref=$SPACY_REF" >> "$GITHUB_OUTPUT"
 
   # ─── Docker Build (inkl. lokalisiertem Frontend-Build) ──────────────────────
   # Baut das Produktionsimage genau einmal nativ für linux/arm64 (Produktionsserver),
@@ -2106,6 +2131,30 @@ jobs:
         run: |
           set -euo pipefail
           scripts/ci/assert-native-arm64.sh arm64 arsnova-eu:production
+
+      - name: Build and load the paired spaCy image
+        if: needs.changes.outputs.docs_only != 'true'
+        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8
+        with:
+          context: docker/spacy
+          push: false
+          load: true
+          platforms: linux/arm64
+          tags: arsnova-spacy:3.8.15-pos1
+          cache-from: type=gha,scope=spacy-production-arm64
+          cache-to: type=gha,mode=max,scope=spacy-production-arm64
+
+      - name: Test the Italian model in the production spaCy image
+        if: needs.changes.outputs.docs_only != 'true'
+        run: |
+          set -euo pipefail
+          scripts/ci/assert-native-arm64.sh arm64 arsnova-spacy:3.8.15-pos1
+          docker run --rm --network none --read-only --cap-drop ALL --entrypoint python \
+            arsnova-spacy:3.8.15-pos1 -c 'from importlib.util import find_spec; assert find_spec("pip") is None'
+          docker run --rm --network none --cpus 1 --memory 1g --read-only --cap-drop ALL \
+            --tmpfs /tmp:rw,noexec,nosuid,nodev,size=128m \
+            -v "$PWD/docker/spacy/tests:/app/tests:ro" --entrypoint python \
+            arsnova-spacy:3.8.15-pos1 -m unittest discover -s /app/tests -p 'test_*.py'
 
       - name: Verify hardened production Compose runtime
         if: needs.changes.outputs.docs_only != 'true'
@@ -2241,11 +2290,16 @@ jobs:
         run: |
           set -euo pipefail
           IMAGE_ID="$(docker image inspect --format '{{.Id}}' arsnova-eu:production)"
-          echo "Einziger Produktionsimage-Build dieses Workflows: imageId=$IMAGE_ID"
+          echo "Produktives App-Image: imageId=$IMAGE_ID"
           chmod +x scripts/ci/save-production-image.sh
           scripts/ci/save-production-image.sh \
             arsnova-eu:production \
             "${{ runner.temp }}/production-image" \
+            "${{ github.sha }}"
+
+          scripts/ci/save-production-image.sh \
+            arsnova-spacy:3.8.15-pos1 \
+            "${{ runner.temp }}/production-image/spacy" \
             "${{ github.sha }}"
 
       - name: Upload production image artifact
@@ -2325,6 +2379,7 @@ jobs:
       DEPLOY_BRANCH: main
       DEPLOY_SHA: ${{ github.sha }}
       DEPLOY_IMAGE: ${{ needs.publish-image.outputs.image_ref }}
+      DEPLOY_SPACY_IMAGE: ${{ needs.publish-image.outputs.spacy_image_ref }}
       DEPLOY_SMOKE_URL: https://${{ secrets.DEPLOY_HOST }}
 
     steps:
@@ -2335,6 +2390,7 @@ jobs:
           test -n "${{ secrets.DEPLOY_USER }}" || (echo "Missing secret: DEPLOY_USER" && exit 1)
           test -n "${{ secrets.DEPLOY_SSH_KEY }}" || (echo "Missing secret: DEPLOY_SSH_KEY" && exit 1)
           test -n "${DEPLOY_IMAGE}" || (echo "Missing DEPLOY_IMAGE from publish-image.outputs.image_ref" && exit 1)
+          test -n "$DEPLOY_SPACY_IMAGE" || (echo "Missing spaCy digest from publish-image" && exit 1)
           echo "Deploy configuration looks complete."
           echo "DEPLOY_IMAGE=${DEPLOY_IMAGE}"
 
@@ -2345,7 +2401,7 @@ jobs:
           username: ${{ secrets.DEPLOY_USER }}
           key: ${{ secrets.DEPLOY_SSH_KEY }}
           port: 22
-          envs: DEPLOY_DIR,DEPLOY_BRANCH,DEPLOY_SHA,DEPLOY_IMAGE,DEPLOY_SMOKE_URL
+          envs: DEPLOY_DIR,DEPLOY_BRANCH,DEPLOY_SHA,DEPLOY_IMAGE,DEPLOY_SPACY_IMAGE,DEPLOY_SMOKE_URL
           command_timeout: 25m
           script: |
             set -e
@@ -2353,6 +2409,7 @@ jobs:
             export DEPLOY_BRANCH="${DEPLOY_BRANCH:-main}"
             export DEPLOY_SHA="$DEPLOY_SHA"
             export DEPLOY_IMAGE="$DEPLOY_IMAGE"
+            export DEPLOY_SPACY_IMAGE="$DEPLOY_SPACY_IMAGE"
             # Der Checkout selbst braucht freien Platz. Ein volles Dateisystem
             # darf den Server daher nicht vor deploy.sh in einem angerissenen
             # Zustand lassen. Nur reproduzierbaren Build-Cache und unreferenzierte

@@ -107,6 +107,32 @@ describe('wordCloudSemanticCluster', () => {
     );
   });
 
+  it('benennt Aktivitätscluster nominal, ohne Gewichte oder Originalantworten zu ändern', () => {
+    const sources = [
+      { id: 'a', text: 'üben', weight: 2 },
+      { id: 'b', text: 'geübt, Aufgaben lösen', weight: 3 },
+    ];
+    const [entry] = semanticClustersToEntries(
+      [
+        {
+          label: sources[0]!.text,
+          memberIds: ['a', 'b'],
+          confidence: 1,
+          variants: sources.map(({ text }) => text),
+        },
+      ],
+      sources,
+    );
+
+    expect(entry).toMatchObject({
+      label: 'Übung',
+      count: 5,
+      basisLabel: 'üben',
+      members: sources.map(({ id, ...member }) => ({ sourceId: id, ...member })),
+    });
+    expect(entry?.labelOrigin).toBeUndefined();
+  });
+
   it('trennt zwei dichte Familien, die Average-Linkage ueber gemeinsame Wrapper verketten wuerde', () => {
     const embeddings = [
       { id: 'a1', text: 'A', vector: [1, 0, 0, 0] },

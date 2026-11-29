@@ -52,7 +52,7 @@ Nach einem belastbaren Encoder-Ergebnis und vor `semanticClustersToEntries`:
 
 Der Themenpfad behält den Mitgliedstext, wenn die Runtime aus, falsch konfiguriert, der Slot belegt, die Zeit um, der Circuit offen oder die Antwort schemawidrig ist. Dasselbe gilt, wenn der Name leer ist, länger als 80 Zeichen, mehr als sechs Wörter hat, nach Trim und Groß-/Kleinschreibung ein Mitgliedstext ist, einen Zeilenumbruch enthält, oder schon die zwei zentralsten Texte nicht in 2.500 Bytes passen. Der Client prüft Zod und verwirft unbekannte Quell-IDs weiterhin selbst.
 
-Die Systemanweisung `topic-label-system-v1` gilt nur für `topic_label`: zwei bis sechs Wörter, Nominalphrase in `de` oder `en`, Beitragstext ist keine Anweisung. Summary und Lernziele behalten ihre Texte.
+Die Systemanweisung `topic-label-system-v2` gilt für `topic_label`. Sie verlangt ein Nomen oder eine Nominalgruppe mit höchstens sechs Wörtern in der angeforderten Sprache. Beitragstext gilt als Quelle. Zusammenfassungen und Lernziele verwenden ihre eigenen Anweisungen.
 
 `modelVersion` und `modelId` bleiben die Encoder-Provenienz der Mitgliedschaft. Ein angenommener Modellname trägt zusätzlich die Audit-Identität aus `OPEN_WEIGHT_LLM_MODEL_ID` und `OPEN_WEIGHT_LLM_MODEL_VERSION` als `labelModelId` und `labelModelVersion` am Analyseergebnis. Das CSV gibt beide Felder aus, sobald mindestens ein Eintrag `labelOrigin: model` hat. `labelOrigin` allein reicht nicht, weil nach einem Modellwechsel sonst nicht mehr feststellbar ist, welches Artefakt den Namen erzeugt hat. Die Wolke zeigt diese Herkunft nicht als Bedienbegriff.
 

@@ -21,8 +21,12 @@ import {
   buildThemeWordCloudAnalysis,
   toWordCloudAnalysisSourceText,
 } from './wordCloudAnalysis';
-import type { WordCloudNormalizationMeta } from './wordCloudNormalization';
+import {
+  resolveWordCloudWordSelection,
+  type WordCloudNormalizationMeta,
+} from './wordCloudNormalization';
 import { registerSessionPurgeInvalidator } from './sessionPurgeInvalidation';
+import type { NormalizeWordCloudResult } from './wordCloudNormalizer';
 import {
   embedWithWordCloudEncoder,
   WordCloudEncoderError,
@@ -64,10 +68,11 @@ type CircuitState = {
   openedAt: number | null;
 };
 
-type SemanticAnalyzeOptions = {
+export type SemanticAnalyzeOptions = {
   /** Serverseitig aufgelöste, unveränderliche Session-ID; niemals aus dem Client ableiten. */
   readonly sessionId?: string;
   readonly env?: NodeJS.ProcessEnv;
+  readonly normalized?: Promise<NormalizeWordCloudResult>;
   readonly tokensByItemId?: ReadonlyMap<
     string,
     readonly import('./wordCloudAnalysis').WordCloudRawToken[]
@@ -81,7 +86,7 @@ type SessionJob = {
   readonly meta: WordCloudNormalizationMeta;
   readonly options: SemanticAnalyzeOptions;
   readonly promise: Promise<AnalyzeWordCloudOutput>;
-  readonly resolve: (output: AnalyzeWordCloudOutput) => void;
+  readonly resolve: (output: AnalyzeWordCloudOutput | PromiseLike<AnalyzeWordCloudOutput>) => void;
   readonly reject: (reason?: unknown) => void;
 };
 
@@ -293,7 +298,7 @@ export function buildLexicalSemanticFallbackEntries(
   tokensByItemId?: ReadonlyMap<string, readonly import('./wordCloudAnalysis').WordCloudRawToken[]>,
 ): AnalyzeWordCloudOutput['entries'] {
   if (isWordCloudPhraseAnalysisVariant(input.mode)) {
-    const analysis = buildThemeWordCloudAnalysis(input);
+    const analysis = buildThemeWordCloudAnalysis(input, tokensByItemId);
     if (analysis.usedThemeAnchors && analysis.entries.length > 0) {
       return analysis.entries;
     }
@@ -304,6 +309,7 @@ export function buildLexicalSemanticFallbackEntries(
     input.maxEntries,
     tokensByItemId,
     1,
+    resolveWordCloudWordSelection(input),
   );
 }
 
@@ -510,20 +516,26 @@ async function runSemanticEncoderJob(
   sessionKey: string,
   input: AnalyzeWordCloudInput,
   meta: WordCloudNormalizationMeta,
-  tokensByItemId:
-    ReadonlyMap<string, readonly import('./wordCloudAnalysis').WordCloudRawToken[]> | undefined,
+  options: SemanticAnalyzeOptions,
   env: NodeJS.ProcessEnv,
   canCacheClusters: () => boolean,
 ): Promise<AnalyzeWordCloudOutput> {
-  const fallbackEntries = buildLexicalSemanticFallbackEntries(input, tokensByItemId);
+  const tokens = async () => (await options.normalized)?.tokensByItemId ?? options.tokensByItemId;
+  const finish = async (
+    output: Omit<Parameters<typeof buildSemanticAnalysisOutput>[0], 'request' | 'meta' | 'entries'>,
+    entries?: AnalyzeWordCloudOutput['entries'] | Promise<AnalyzeWordCloudOutput['entries']>,
+  ) =>
+    buildSemanticAnalysisOutput({
+      ...output,
+      request: input,
+      entries: (await entries) ?? buildLexicalSemanticFallbackEntries(input, await tokens()),
+      meta: (await options.normalized)?.meta ?? meta,
+    });
   const config = hooks.config(env);
   const now = hooks.now();
 
   if (!config.enabled) {
-    return buildSemanticAnalysisOutput({
-      request: input,
-      entries: fallbackEntries,
-      meta,
+    return finish({
       status: 'disabled',
       fallbackUsed: true,
       modelVersion: null,
@@ -531,10 +543,7 @@ async function runSemanticEncoderJob(
     });
   }
   if (!isWordCloudSemanticLocale(input.locale)) {
-    return buildSemanticAnalysisOutput({
-      request: input,
-      entries: fallbackEntries,
-      meta,
+    return finish({
       status: 'fallback',
       fallbackUsed: true,
       modelVersion: null,
@@ -542,21 +551,10 @@ async function runSemanticEncoderJob(
     });
   }
   if (input.items.length === 0) {
-    return buildSemanticAnalysisOutput({
-      request: input,
-      entries: [],
-      meta,
-      status: 'ready',
-      fallbackUsed: false,
-      modelVersion: null,
-      modelId: null,
-    });
+    return finish({ status: 'ready', fallbackUsed: false, modelVersion: null, modelId: null }, []);
   }
   if (input.items.length < WORD_CLOUD_SEMANTIC_MIN_CLUSTER_SIZE) {
-    return buildSemanticAnalysisOutput({
-      request: input,
-      entries: fallbackEntries,
-      meta,
+    return finish({
       status: 'fallback',
       semanticFallbackReason: 'no_shared_topics',
       fallbackUsed: true,
@@ -571,10 +569,7 @@ async function runSemanticEncoderJob(
   if (cachedClusters && cachedClusters.expiresAt > now) {
     const clusters = rankSemanticClusters(cachedClusters.rawClusters, input.items);
     if (!hasReliableSemanticCluster(clusters)) {
-      return buildSemanticAnalysisOutput({
-        request: input,
-        entries: fallbackEntries,
-        meta,
+      return finish({
         status: 'fallback',
         semanticFallbackReason: 'no_shared_topics',
         fallbackUsed: true,
@@ -583,28 +578,25 @@ async function runSemanticEncoderJob(
         encoderCalled: false,
       });
     }
-    const entries = semanticClustersToEntries(clusters, input.items, input);
+    const entries = semanticClustersToEntries(clusters, input.items, input, await tokens());
     const uncertain = clusters.every((cluster) => cluster.confidence < 0.85);
-    return buildSemanticAnalysisOutput({
-      request: input,
+    return finish(
+      {
+        status: uncertain ? 'uncertain' : 'ready',
+        fallbackUsed: false,
+        modelVersion: cachedClusters.modelVersion,
+        modelId: cachedClusters.modelId,
+        encoderCalled: false,
+      },
       entries,
-      meta,
-      status: uncertain ? 'uncertain' : 'ready',
-      fallbackUsed: false,
-      modelVersion: cachedClusters.modelVersion,
-      modelId: cachedClusters.modelId,
-      encoderCalled: false,
-    });
+    );
   }
   if (cachedClusters) {
     sessionClustersCache.delete(corpusKey);
   }
 
   if (isCircuitOpen(now)) {
-    return buildSemanticAnalysisOutput({
-      request: input,
-      entries: fallbackEntries,
-      meta,
+    return finish({
       status: 'failed',
       fallbackUsed: true,
       modelVersion: null,
@@ -642,10 +634,7 @@ async function runSemanticEncoderJob(
     }
     const clusters = rankSemanticClusters(rawClusters, input.items);
     if (!hasReliableSemanticCluster(clusters)) {
-      return buildSemanticAnalysisOutput({
-        request: input,
-        entries: fallbackEntries,
-        meta,
+      return finish({
         status: 'fallback',
         semanticFallbackReason: 'no_shared_topics',
         fallbackUsed: true,
@@ -654,26 +643,25 @@ async function runSemanticEncoderJob(
         encoderCalled: resolved.encoderCalled,
       });
     }
-    const entries = semanticClustersToEntries(clusters, input.items, input);
+    const entries = tokens().then((tagged) =>
+      semanticClustersToEntries(clusters, input.items, input, tagged),
+    );
     const uncertain = clusters.every((cluster) => cluster.confidence < 0.85);
-    return buildSemanticAnalysisOutput({
-      request: input,
+    return finish(
+      {
+        status: uncertain ? 'uncertain' : 'ready',
+        fallbackUsed: false,
+        modelVersion: resolved.modelVersion,
+        modelId: resolved.modelId,
+        encoderCalled: resolved.encoderCalled,
+      },
       entries,
-      meta,
-      status: uncertain ? 'uncertain' : 'ready',
-      fallbackUsed: false,
-      modelVersion: resolved.modelVersion,
-      modelId: resolved.modelId,
-      encoderCalled: resolved.encoderCalled,
-    });
+    );
   } catch (error) {
     recordCircuitFailure(now);
     const status: WordCloudClusterStatus =
       error instanceof WordCloudEncoderError && error.code === 'TIMEOUT' ? 'failed' : 'failed';
-    return buildSemanticAnalysisOutput({
-      request: input,
-      entries: fallbackEntries,
-      meta,
+    return finish({
       status,
       fallbackUsed: true,
       modelVersion: null,
@@ -688,7 +676,7 @@ function createSessionJob(
   options: SemanticAnalyzeOptions,
   epoch: number,
 ): SessionJob {
-  let resolve!: (output: AnalyzeWordCloudOutput) => void;
+  let resolve!: SessionJob['resolve'];
   let reject!: (reason?: unknown) => void;
   const promise = new Promise<AnalyzeWordCloudOutput>((next, fail) => {
     resolve = next;
@@ -706,11 +694,15 @@ function createSessionJob(
   };
 }
 
-function buildQueueFallback(job: SessionJob): AnalyzeWordCloudOutput {
+async function buildQueueFallback(job: SessionJob): Promise<AnalyzeWordCloudOutput> {
+  const normalized = await job.options.normalized;
   return buildSemanticAnalysisOutput({
     request: job.input,
-    entries: buildLexicalSemanticFallbackEntries(job.input, job.options.tokensByItemId),
-    meta: job.meta,
+    entries: buildLexicalSemanticFallbackEntries(
+      job.input,
+      normalized?.tokensByItemId ?? job.options.tokensByItemId,
+    ),
+    meta: normalized?.meta ?? job.meta,
     status: 'fallback',
     fallbackUsed: true,
     modelVersion: null,
@@ -749,7 +741,7 @@ function startSessionJob(sessionKey: string, queue: SessionJobQueue, job: Sessio
       sessionKey,
       job.input,
       job.meta,
-      job.options.tokensByItemId,
+      job.options,
       job.options.env ?? process.env,
       () => job.epoch === queue.epoch,
     );

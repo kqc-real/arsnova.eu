@@ -13,6 +13,7 @@ export * from './session-export-insights.js';
 export * from './word-cloud-normalization.js';
 export * from './word-cloud-analysis-text.js';
 export * from './word-cloud-semantic.js';
+export * from './word-cloud-word-selection.js';
 export * from './qa-summary-rank.js';
 export * from './qa-summary-scan.js';
 export * from './qa-summary-visibility.js';

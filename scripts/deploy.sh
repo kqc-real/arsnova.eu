@@ -66,6 +66,9 @@ Usage:
   ./scripts/deploy.sh --rollback   # nach erfolgreichem Deploy: previous.state
   ./scripts/deploy.sh --recover    # bei unvollständigem Deploy: current.state
 
+Für einen Release mit NLP_ENABLED=true und gebündeltem spaCy:
+  DEPLOY_SPACY_IMAGE=ghcr.io/kqc-real/arsnova.eu@sha256:<spaCy-Digest>
+
 Hinweis: Image-Rollback/Recover setzt keine DB-Migrationen zurück.
 EOF
 }
@@ -114,11 +117,14 @@ CANDIDATE_PURGE_RUNNER_IMAGE=''
 CANDIDATE_PURGE_RUNNER_SHA=''
 CURRENT_DEPLOY_IMAGE=''
 CURRENT_DEPLOY_SHA=''
+CURRENT_SPACY_IMAGE=''
+TARGET_SPACY_IMAGE=''
+REQUIRED_ITALIAN_POS=''
 REDIS_AOF_RESTART_PROBE_KEY=''
 REDIS_KEY_COUNT_BEFORE_RECREATE=''
 
 if [[ -e "${STATE_DIR}/current.state" ]]; then
-  if ! read_snapshot "${STATE_DIR}/current.state" CURRENT_DEPLOY_IMAGE CURRENT_DEPLOY_SHA; then
+  if ! read_snapshot "${STATE_DIR}/current.state" CURRENT_DEPLOY_IMAGE CURRENT_DEPLOY_SHA CURRENT_SPACY_IMAGE; then
     echo "Fehler: Ungültiger Current-Deploy-State unter ${STATE_DIR}/current.state." >&2
     exit 1
   fi
@@ -155,6 +161,7 @@ if [[ "$DEPLOY_MODE" == "rollback" ]]; then
   if ! load_previous_deploy_state "$STATE_DIR" DEPLOY_IMAGE DEPLOY_SHA; then
     exit 1
   fi
+  read_snapshot "${STATE_DIR}/previous.state" DEPLOY_IMAGE DEPLOY_SHA TARGET_SPACY_IMAGE
   echo ">>> Previous image: $DEPLOY_IMAGE"
   echo ">>> Previous sha:    $DEPLOY_SHA"
 elif [[ "$DEPLOY_MODE" == "recover" ]]; then
@@ -162,6 +169,7 @@ elif [[ "$DEPLOY_MODE" == "recover" ]]; then
   if ! load_current_deploy_state "$STATE_DIR" DEPLOY_IMAGE DEPLOY_SHA; then
     exit 1
   fi
+  TARGET_SPACY_IMAGE="$CURRENT_SPACY_IMAGE"
   echo ">>> Current image: $DEPLOY_IMAGE"
   echo ">>> Current sha:    $DEPLOY_SHA"
 fi
@@ -208,11 +216,11 @@ compose_for_image() {
   # ARSNOVA_IMAGE muss für Compose-Interpolation im Environment stehen.
   # Zusätzlich .env.arsnova-image laden, falls vorhanden (Operator-Persistenz).
   local -a env_args=("--env-file" "$ENV_FILE")
-  if [[ -f "$IMAGE_ENV_FILE" ]]; then
-    env_args+=("--env-file" "$IMAGE_ENV_FILE")
-  fi
   if [[ -f "$REPO_ROOT/.deploy-state/text-sidecars.env" ]]; then
     env_args+=("--env-file" "$REPO_ROOT/.deploy-state/text-sidecars.env")
+  fi
+  if [[ -f "$IMAGE_ENV_FILE" ]]; then
+    env_args+=("--env-file" "$IMAGE_ENV_FILE")
   fi
   ARSNOVA_IMAGE="$image" docker compose -f "$COMPOSE_FILE" "${env_args[@]}" "$@"
 }
@@ -517,6 +525,7 @@ import json, sys
 cfg = json.load(sys.stdin)
 print(cfg["services"]["app"]["image"])
 print(cfg["services"]["pdf-worker"]["image"])
+print(cfg["services"]["app"].get("environment", {}).get("NLP_ENABLED", "false"))
 '
     return
   fi
@@ -524,7 +533,9 @@ print(cfg["services"]["pdf-worker"]["image"])
   cfg="$(compose config)"
   resolved_app="$(printf '%s\n' "$cfg" | awk '/^  app:/{p=1} p&&/image:/{print $2; exit}')"
   resolved_pdf="$(printf '%s\n' "$cfg" | awk '/^  pdf-worker:/{p=1} p&&/image:/{print $2; exit}')"
-  printf '%s\n%s\n' "$resolved_app" "$resolved_pdf"
+  local resolved_nlp
+  resolved_nlp="$(printf '%s\n' "$cfg" | awk '/^  app:/{p=1; next} p&&/^  [a-z]/{exit} p&&/^[[:space:]]+NLP_ENABLED:/{print $2; exit}' | tr -d '\"')"
+  printf '%s\n%s\n%s\n' "$resolved_app" "$resolved_pdf" "$resolved_nlp"
 }
 
 compose_images="$(resolve_compose_images)"
@@ -539,6 +550,56 @@ if [[ "$app_image" != "$ARSNOVA_IMAGE" || "$pdf_image" != "$ARSNOVA_IMAGE" ]]; t
   exit 1
 fi
 echo ">>> Compose-Vertrag OK (app und pdf-worker → $ARSNOVA_IMAGE)."
+
+# Ein manuell begonnener Sidecar-Rollout muss zuerst zu Ende geführt werden.
+if [[ -f "$STATE_DIR/text-sidecars.env" ]] && grep -qx 'TEXT_SIDECARS_PENDING=true' "$STATE_DIR/text-sidecars.env"; then
+  echo 'Fehler: Zuerst den unterbrochenen Sidecar-Rollout wiederherstellen.' >&2
+  exit 1
+fi
+if [[ "$(printf '%s\n' "$compose_images" | sed -n '3p')" == true ]]; then
+  if [[ -f deploy/spacy-it-model-id ]]; then
+    REQUIRED_ITALIAN_POS="$(cat deploy/spacy-it-model-id)"
+    [[ "$REQUIRED_ITALIAN_POS" =~ ^[a-z0-9_]+@[0-9]+\.[0-9]+\.[0-9]+$ ]] || {
+      echo 'Fehler: Ungültige spaCy-Modellkennung im Ziel-Release.' >&2
+      exit 1
+    }
+    if [[ "$DEPLOY_MODE" == normal ]]; then
+      TARGET_SPACY_IMAGE="${DEPLOY_SPACY_IMAGE:-}"
+    fi
+    require_canonical_deploy_image "$TARGET_SPACY_IMAGE" DEPLOY_SPACY_IMAGE || exit 1
+    if [[ "$TARGET_SPACY_IMAGE" == "$ARSNOVA_IMAGE" ]]; then
+      echo 'Fehler: App und spaCy benötigen unterschiedliche Image-Digests.' >&2
+      exit 1
+    fi
+  fi
+
+  if [[ -n "$TARGET_SPACY_IMAGE" && "$TARGET_SPACY_IMAGE" != absent ]]; then
+    if is_canonical_deploy_image "$TARGET_SPACY_IMAGE"; then
+      docker pull "$TARGET_SPACY_IMAGE"
+    elif [[ "$DEPLOY_MODE" == normal || ! "$TARGET_SPACY_IMAGE" =~ ^sha256:[0-9a-f]{64}$ ]]; then
+      echo 'Fehler: Gespeicherter spaCy-Image-Digest ist ungültig.' >&2
+      exit 1
+    fi
+    require_image_compatible_with_host "$TARGET_SPACY_IMAGE" || exit 1
+    if [[ "$DEPLOY_MODE" == normal && -n "$CURRENT_DEPLOY_SHA" && -z "$CURRENT_SPACY_IMAGE" ]]; then
+      # Der erste gekoppelte Rollout übernimmt den aktiven Legacy-Sidecar in
+      # den Last-known-good-Snapshot, bevor ein Container verändert wird.
+      RUNNING_SPACY_ID="$(docker inspect --format '{{.Image}}' arsnova-v3-spacy 2>/dev/null || true)"
+      if [[ -n "$RUNNING_SPACY_ID" ]]; then
+        [[ "$RUNNING_SPACY_ID" =~ ^sha256:[0-9a-f]{64}$ ]] || exit 1
+        pin="arsnova-v3-release-spacy-${RUNNING_SPACY_ID#sha256:}"
+        if [[ "$(docker inspect --format '{{.Image}}' "$pin" 2>/dev/null || true)" != "$RUNNING_SPACY_ID" ]]; then
+          docker create --pull never --network none --read-only --name "$pin" "$RUNNING_SPACY_ID" >/dev/null
+        fi
+      else
+        RUNNING_SPACY_ID=absent
+      fi
+      write_atomic_snapshot "${STATE_DIR}/current.state" "$CURRENT_DEPLOY_IMAGE" "$CURRENT_DEPLOY_SHA" "$RUNNING_SPACY_ID"
+    fi
+  fi
+else
+  TARGET_SPACY_IMAGE=''
+fi
 
 echo ""
 echo ">>> Schritt 3: Redis-Persistenz vor einer möglichen Container-Neuerstellung absichern"
@@ -735,6 +796,20 @@ echo ">>> Finaler Word-Cloud-/Blitzlicht-Rollout-Purge AOF-bestätigt."
 
 echo ""
 echo ">>> Schritt 6: App und PDF-Worker starten"
+if [[ "$TARGET_SPACY_IMAGE" == absent ]]; then
+  compose --profile nlp stop spacy
+elif [[ -n "$TARGET_SPACY_IMAGE" ]]; then
+  echo '>>> Zum App-Release gehörendes spaCy-Image bereitstellen …'
+  SPACY_IMAGE="$TARGET_SPACY_IMAGE" compose --profile nlp up -d --no-deps --pull never --wait --wait-timeout 180 spacy
+  expected_spacy_id="$(docker image inspect --format '{{.Id}}' "$TARGET_SPACY_IMAGE")"
+  [[ "$(docker inspect --format '{{.Image}}' arsnova-v3-spacy)" == "$expected_spacy_id" ]] || {
+    echo 'Fehler: Laufender spaCy-Container nutzt nicht das erwartete Image.' >&2
+    exit 1
+  }
+  if [[ -n "$REQUIRED_ITALIAN_POS" ]]; then
+    compose run --rm -T --no-deps --entrypoint node app --input-type=module - --spacy-it-pos "$REQUIRED_ITALIAN_POS" < deploy/text-analysis-readiness.mjs
+  fi
+fi
 if [[ "$DEPLOY_MODE" == "normal" ]]; then
   # Der Candidate wird erst unmittelbar vor dem möglichen neuen Writer
   # persistiert. Ein älterer Candidate bleibt dadurch bis nach Drain, beiden
@@ -828,17 +903,19 @@ echo ">>> Schritt 10: Deploy-State und Operator-Image-Env schreiben …"
 case "$DEPLOY_MODE" in
   rollback)
     # Fehlgeschlagenen Release nicht als nächsten Rollback-Ziel speichern.
-    commit_rollback_deploy_state "$STATE_DIR" "$ARSNOVA_IMAGE" "$DEPLOY_SHA"
+    commit_rollback_deploy_state "$STATE_DIR" "$ARSNOVA_IMAGE" "$DEPLOY_SHA" "$TARGET_SPACY_IMAGE"
     ;;
   recover)
     # current war bereits korrekt; Snapshot nur bestätigen, previous unangetastet.
-    write_atomic_snapshot "${STATE_DIR}/current.state" "$ARSNOVA_IMAGE" "$DEPLOY_SHA"
+    write_atomic_snapshot "${STATE_DIR}/current.state" "$ARSNOVA_IMAGE" "$DEPLOY_SHA" "$TARGET_SPACY_IMAGE"
     ;;
   *)
-    rotate_deploy_state "$STATE_DIR" "$ARSNOVA_IMAGE" "$DEPLOY_SHA"
+    rotate_deploy_state "$STATE_DIR" "$ARSNOVA_IMAGE" "$DEPLOY_SHA" "$TARGET_SPACY_IMAGE"
     ;;
 esac
-write_operator_image_env "$REPO_ROOT" "$ARSNOVA_IMAGE"
+operator_spacy_image="$TARGET_SPACY_IMAGE"
+if [[ "$operator_spacy_image" == absent ]]; then operator_spacy_image=''; fi
+write_operator_image_env "$REPO_ROOT" "$ARSNOVA_IMAGE" "$operator_spacy_image"
 # Candidate-State bedeutet nur "Normal-Deploy noch nicht vollständig
 # committed". Erst nachdem Deploy-State und Operator-Env erfolgreich
 # geschrieben sind, ist die Generation abgeschlossen und der Marker obsolet.

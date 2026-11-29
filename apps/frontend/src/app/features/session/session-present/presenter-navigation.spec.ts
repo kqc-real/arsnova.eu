@@ -12,10 +12,12 @@ describe('Navigation zwischen Host und Presenter', () => {
     expect(sessionPresentationPath('abc123', 'host')).toContain('/session/ABC123/host');
   });
 
-  it('merkt den zuletzt benutzten Host-Kanal nur für die passende Session', () => {
+  it('merkt den Host-Kanal und die ausgeklappten Q&A-Werkzeuge nur für die passende Session', () => {
     const state = new SessionPresentationState();
     const preferences = {
       channel: 'qa',
+      qaToolsOpen: true,
+      focusQaWordCloud: true,
     } as const;
     state.rememberHostView('abc123', preferences);
     state.markStarted('abc123');

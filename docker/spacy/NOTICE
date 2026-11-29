@@ -6,21 +6,30 @@ arsnova.eu itself remains MIT-licensed. The bundled model packages are
 third-party works and are not relicensed as part of arsnova.eu.
 
 This image is not a pure-MIT artifact: it aggregates MIT, LGPL-LR, and
-GPL-3.0 model packages. The models remain replaceable pip wheels
-(see requirements.txt and requirements-models.txt).
+GPL-3.0 model wheels (requirements-models.txt) and a separately trained
+Italian model distributed under CC BY-SA 4.0.
 
 Included packages
 -----------------
 
 - spaCy 3.8.15 (MIT) — https://github.com/explosion/spaCy
-- spacy-lookups-data 1.0.5 (MIT) — https://github.com/explosion/spacy-lookups-data
-  The Italian lemma lookup is used by the Italian tokenizer pipeline.
 - de_core_news_sm 3.8.0 (MIT) — https://github.com/explosion/spacy-models
 - en_core_web_sm 3.8.0 (MIT) — https://github.com/explosion/spacy-models
 - fr_core_news_sm 3.8.0 (LGPL-LR) — https://github.com/explosion/spacy-models
   License text: licenses/LGPL-LR.txt
 - es_core_news_sm 3.8.0 (GPL-3.0) — https://github.com/explosion/spacy-models
   License text: licenses/GPL-3.0.txt
+
+Italian model and training data
+-------------------------------
+
+- it_arsnova_pos 1.0.0, trained with the spaCy Morphologizer and trainable lemmatizer.
+  Distribution license: https://creativecommons.org/licenses/by-sa/4.0/
+  Training recipe, versions and SHA-256 hashes: /app/train_italian.py.
+- UD Italian MarkIT (UD 2.18), Teresa Paccosi, Alessio Palmero Aprosio,
+  Sara Tonelli, CC BY 4.0 — https://universaldependencies.org/treebanks/it_markit/
+- UD Italian ParlaMint (UD 2.18), the ParlaMint-It and Universal Dependencies
+  contributors, CC BY-SA 4.0 — https://universaldependencies.org/treebanks/it_parlamint/
 
 Not included
 ------------

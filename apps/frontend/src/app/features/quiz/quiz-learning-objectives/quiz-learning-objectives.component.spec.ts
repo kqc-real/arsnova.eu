@@ -380,6 +380,23 @@ describe('QuizLearningObjectivesComponent', () => {
       '.learning-objectives__text.markdown-body',
     ) as HTMLElement;
     expect(rendered.querySelector('strong')?.textContent).toBe('Vererbung');
+    expect(rendered.textContent).not.toMatch(/fixture-model|Sprachmodell/);
+    const method = fixture.nativeElement.querySelector(
+      '[data-testid="learning-objective-method"]',
+    ) as HTMLDetailsElement;
+    expect(method.open).toBe(false);
+    expect(method.querySelector('p')?.textContent).toContain('aus den zugeordneten Quizfragen');
+    const model = method.querySelector(
+      'app-text-analysis-model-details details',
+    ) as HTMLDetailsElement;
+    expect(model.open).toBe(false);
+    const origin = store.getLearningObjectiveBundle(quiz.id).objectives[0]!.origin;
+    expect(origin.kind).toBe('model-derived');
+    if (origin.kind === 'model-derived') {
+      expect(model.textContent).toContain(origin.modelId);
+      expect(model.textContent).toContain(origin.derivationVersion);
+      expect(model.textContent).toContain(origin.sourceDigest);
+    }
     expect(rendered.querySelector('a, img, button, script, .markdown-code-block__copy')).toBeNull();
     expect(fixture.componentInstance.derivationMessage()).toBe(
       'Ein Lernzielvorschlag wurde als Entwurf hinzugefügt. Prüfe ihn vor dem Bestätigen.',

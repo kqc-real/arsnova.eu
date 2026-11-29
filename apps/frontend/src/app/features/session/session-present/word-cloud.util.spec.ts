@@ -16,9 +16,8 @@ import {
 describe('wordCloudViewHint', () => {
   it('erklärt Wörter, Wortgruppen und Themen in Lehrkraftsprache', () => {
     expect(wordCloudViewHint('LEXICAL')).toBe('Einzelne Wörter in der eingegebenen Form.');
-    expect(wordCloudViewHint('LEXICAL', true)).toContain('Einzelne Wörter nach Grundform');
-    expect(wordCloudViewHint('LEXICAL', true)).toContain(
-      '»lernen« und »gelernt« zählen gemeinsam als »lernen«',
+    expect(wordCloudViewHint('LEXICAL', true)).toBe(
+      'Fasst »Ergebnis«, »Ergebnisse« und »Ergebnissen« unter »Ergebnis« zusammen.',
     );
     expect(wordCloudViewHint('THEME')).toContain('Wörter und kurze Wortgruppen');
     expect(wordCloudViewHint('SEMANTIC')).toContain('zusammengefasst als Themen');
@@ -39,13 +38,13 @@ describe('aggregateWords', () => {
     ]);
 
     expect(result[0]).toMatchObject({
-      word: 'motivation',
+      word: 'Motivation',
       count: 3,
       groupKey: 'motivation',
-      variants: ['motivation'],
+      variants: ['Motivation'],
     });
-    expect(result.some((entry) => entry.word === 'und')).toBe(false);
-    expect(result.some((entry) => entry.word === 'teamarbeit')).toBe(true);
+    expect(result.some((entry) => entry.groupKey === 'und')).toBe(false);
+    expect(result.some((entry) => entry.groupKey === 'teamarbeit')).toBe(true);
   });
 
   it('filtert haeufige deutsche Fragewoerter aus der Q&A-Wortwolke', () => {
@@ -61,12 +60,12 @@ describe('aggregateWords', () => {
       'qa',
     );
 
-    expect(result.some((entry) => entry.word === 'wie')).toBe(false);
-    expect(result.some((entry) => entry.word === 'welche')).toBe(false);
-    expect(result.some((entry) => entry.word === 'was')).toBe(false);
-    expect(result.some((entry) => entry.word === 'genau')).toBe(false);
-    expect(result.some((entry) => entry.word === 'bitte')).toBe(false);
-    expect(result.some((entry) => entry.word === 'formel')).toBe(true);
+    expect(result.some((entry) => entry.groupKey === 'wie')).toBe(false);
+    expect(result.some((entry) => entry.groupKey === 'welche')).toBe(false);
+    expect(result.some((entry) => entry.groupKey === 'was')).toBe(false);
+    expect(result.some((entry) => entry.groupKey === 'genau')).toBe(false);
+    expect(result.some((entry) => entry.groupKey === 'bitte')).toBe(false);
+    expect(result.some((entry) => entry.groupKey === 'formel')).toBe(true);
   });
 
   it('filtert weitere deutsche Q&A-Traegerwoerter wie sich, werden oder schwaecht aus', () => {
@@ -81,25 +80,25 @@ describe('aggregateWords', () => {
       'qa',
     );
 
-    expect(result.some((entry) => entry.word === 'sich')).toBe(false);
-    expect(result.some((entry) => entry.word === 'werden')).toBe(false);
-    expect(result.some((entry) => entry.word === 'geben')).toBe(false);
-    expect(result.some((entry) => entry.word === 'mehr')).toBe(false);
-    expect(result.some((entry) => entry.word === 'beim')).toBe(false);
-    expect(result.some((entry) => entry.word === 'bleibt')).toBe(false);
-    expect(result.some((entry) => entry.word === 'direkt')).toBe(false);
-    expect(result.some((entry) => entry.word === 'dran')).toBe(false);
-    expect(result.some((entry) => entry.word === 'über')).toBe(false);
-    expect(result.some((entry) => entry.word === 'große')).toBe(false);
-    expect(result.some((entry) => entry.word === 'hilft')).toBe(false);
-    expect(result.some((entry) => entry.word === 'kleiner')).toBe(false);
-    expect(result.some((entry) => entry.word === 'lässt')).toBe(false);
-    expect(result.some((entry) => entry.word === 'liegt')).toBe(false);
-    expect(result.some((entry) => entry.word === 'erkläre')).toBe(false);
-    expect(result.some((entry) => entry.word === 'schwächt')).toBe(false);
-    expect(result.some((entry) => entry.word === 'trotz')).toBe(false);
-    expect(result.some((entry) => entry.word === 'eher')).toBe(false);
-    expect(result.some((entry) => entry.word === 'wahlrecht')).toBe(true);
+    expect(result.some((entry) => entry.groupKey === 'sich')).toBe(false);
+    expect(result.some((entry) => entry.groupKey === 'werden')).toBe(false);
+    expect(result.some((entry) => entry.groupKey === 'geben')).toBe(false);
+    expect(result.some((entry) => entry.groupKey === 'mehr')).toBe(false);
+    expect(result.some((entry) => entry.groupKey === 'beim')).toBe(false);
+    expect(result.some((entry) => entry.groupKey === 'bleibt')).toBe(false);
+    expect(result.some((entry) => entry.groupKey === 'direkt')).toBe(false);
+    expect(result.some((entry) => entry.groupKey === 'dran')).toBe(false);
+    expect(result.some((entry) => entry.groupKey === 'über')).toBe(false);
+    expect(result.some((entry) => entry.groupKey === 'große')).toBe(false);
+    expect(result.some((entry) => entry.groupKey === 'hilft')).toBe(false);
+    expect(result.some((entry) => entry.groupKey === 'kleiner')).toBe(false);
+    expect(result.some((entry) => entry.groupKey === 'lässt')).toBe(false);
+    expect(result.some((entry) => entry.groupKey === 'liegt')).toBe(false);
+    expect(result.some((entry) => entry.groupKey === 'erkläre')).toBe(false);
+    expect(result.some((entry) => entry.groupKey === 'schwächt')).toBe(false);
+    expect(result.some((entry) => entry.groupKey === 'trotz')).toBe(false);
+    expect(result.some((entry) => entry.groupKey === 'eher')).toBe(false);
+    expect(result.some((entry) => entry.groupKey === 'wahlrecht')).toBe(true);
   });
 
   it('bildet in der Q&A-Wortwolke leichte Themenphrasen statt nur Einzelwoerter', () => {
@@ -115,11 +114,11 @@ describe('aggregateWords', () => {
     );
 
     expect(result.find((entry) => entry.groupKey === 'kapitel 4')).toMatchObject({
-      word: 'kapitel 4',
+      word: 'Kapitel 4',
       groupKey: 'kapitel 4',
     });
     expect(result.find((entry) => entry.groupKey === 'lineare regression')).toMatchObject({
-      word: 'lineare regression',
+      word: 'lineare Regression',
       count: 2,
       groupKey: 'lineare regression',
     });
@@ -168,29 +167,17 @@ describe('aggregateWords', () => {
   it('laesst fachliche Kurzbegriffe mit zwei Zeichen zu, filtert aber Einzelzeichen', () => {
     const result = aggregateWords(['pi KI a b', 'KI hilft bei pi']);
 
-    expect(result.find((entry) => entry.word === 'pi')?.count).toBe(2);
-    expect(result.find((entry) => entry.word === 'ki')?.count).toBe(2);
-    expect(result.some((entry) => entry.word === 'a')).toBe(false);
-    expect(result.some((entry) => entry.word === 'b')).toBe(false);
+    expect(result.find((entry) => entry.groupKey === 'pi')?.count).toBe(2);
+    expect(result.find((entry) => entry.groupKey === 'ki')?.count).toBe(2);
+    expect(result.some((entry) => entry.groupKey === 'a')).toBe(false);
+    expect(result.some((entry) => entry.groupKey === 'b')).toBe(false);
   });
 
-  it('behaelt numerische Antworten als ganze Tokens und normalisiert Dezimaltrennzeichen', () => {
-    const result = aggregateWords(['3.14', '3,14', '7', 'a']);
-
-    expect(result.find((entry) => entry.word === '3.14')).toMatchObject({
-      word: '3.14',
-      count: 2,
-      groupKey: '3.14',
-      variants: ['3.14'],
-    });
-    expect(result.find((entry) => entry.word === '7')).toMatchObject({
-      word: '7',
-      count: 1,
-      groupKey: '7',
-      variants: ['7'],
-    });
-    expect(result.some((entry) => entry.word === '14')).toBe(false);
-    expect(result.some((entry) => entry.word === 'a')).toBe(false);
+  it('zeigt Zahlen nur als Teil passender Wortgruppen', () => {
+    expect(aggregateWords(['3.14', '3,14', '7', 'a'])).toEqual([]);
+    expect(
+      aggregateWords(['Kapitel 4'], DEFAULT_STOPWORDS, 'de', 'qa').map((entry) => entry.word),
+    ).toContain('Kapitel 4');
   });
 
   it('zaehlt Wortgruppen pro Antwort nur einmal, auch bei Wiederholung im selben Text', () => {
@@ -199,13 +186,13 @@ describe('aggregateWords', () => {
       'Teamarbeit schafft Motivation',
     ]);
 
-    expect(result.find((entry) => entry.word === 'motivation')).toMatchObject({
-      word: 'motivation',
+    expect(result.find((entry) => entry.groupKey === 'motivation')).toMatchObject({
+      word: 'Motivation',
       count: 2,
       groupKey: 'motivation',
     });
-    expect(result.find((entry) => entry.word === 'teamarbeit')).toMatchObject({
-      word: 'teamarbeit',
+    expect(result.find((entry) => entry.groupKey === 'teamarbeit')).toMatchObject({
+      word: 'Teamarbeit',
       count: 2,
       groupKey: 'teamarbeit',
     });
@@ -217,9 +204,9 @@ describe('aggregateWords', () => {
     expect(normalizeFreeTextResponseForDisplay('Pi ist 3,14')).toBe('Pi ist 3,14');
   });
 
-  it('filtert Antworten ueber normalisierte Tokens statt ueber rohe Teilstrings', () => {
-    expect(responseContainsWord('3, 14', '3.14')).toBe(true);
-    expect(responseContainsWord('13.14', '3.14')).toBe(false);
+  it('filtert Antworten anhand vollständiger geprüfter Wörter', () => {
+    expect(responseContainsWord('Beispiele zur Regression', 'Regression')).toBe(true);
+    expect(responseContainsWord('Beispiele zur Regression', 'Beispiel')).toBe(false);
     expect(responseContainsWord('spiel', 'pi')).toBe(false);
   });
 
@@ -245,49 +232,25 @@ describe('aggregateWords', () => {
     ).toBe(false);
   });
 
-  it('bündelt deutsche Wortfamilien auf Gruppenbasis und waehlt eine lesbare Anzeigeform', () => {
-    const result = aggregateWords(
-      [
-        'Validierung und validiert',
-        'Wir validieren die Lösung',
-        'Visualisierung hilft beim visualisieren',
-        'Das Layout hängt und haengt manchmal',
-      ],
-      DEFAULT_STOPWORDS,
-      'de',
-    );
-
-    expect(result.find((entry) => entry.groupKey === 'validieren')).toMatchObject({
+  it('behält Nomen und Verben im Ersatzpfad als eigenständige Formen', () => {
+    const result = aggregateWords(['Validierung und validiert', 'Wir validieren die Lösung']);
+    expect(result.find(({ groupKey }) => groupKey === 'validierung')).toMatchObject({
+      word: 'Validierung',
+      count: 1,
+      variants: ['Validierung'],
+    });
+    expect(result.find(({ groupKey }) => groupKey === 'validieren')).toMatchObject({
       word: 'validieren',
-      count: 2,
-      groupKey: 'validieren',
-    });
-    expect(result.find((entry) => entry.groupKey === 'validieren')?.variants).toEqual(
-      expect.arrayContaining(['validierung', 'validiert', 'validieren']),
-    );
-    expect(result.find((entry) => entry.groupKey === 'visualisieren')).toMatchObject({
-      word: 'visualisieren',
       count: 1,
-      groupKey: 'visualisieren',
+      variants: ['validieren'],
     });
-    expect(result.find((entry) => entry.groupKey === 'visualisieren')?.variants).toEqual(
-      expect.arrayContaining(['visualisierung', 'visualisieren']),
-    );
-    expect(result.find((entry) => entry.groupKey === 'haengen')).toMatchObject({
-      word: 'hängen',
-      count: 1,
-      groupKey: 'haengen',
-    });
-    expect(result.find((entry) => entry.groupKey === 'haengen')?.variants).toEqual(
-      expect.arrayContaining(['hängt', 'haengt']),
-    );
+    expect(result.find(({ groupKey }) => groupKey === 'validiert')?.count).toBe(1);
   });
 
-  it('filtert Antworten ueber groupKeys statt nur ueber exakte Tokenformen', () => {
-    expect(responseContainsWord('Die Validierung fehlt noch', 'validieren', 'de')).toBe(true);
-    expect(responseContainsWord('Die Visualisierung hilft', 'visualisieren', 'de')).toBe(true);
-    expect(responseContainsWord('Das Layout haengt fest', 'hängen', 'de')).toBe(true);
-    expect(responseContainsWord('Das Layout haengt fest', 'visualisieren', 'de')).toBe(false);
+  it('behält Originalbelege bei der Auswahl nominaler Tokens', () => {
+    expect(responseContainsWord('Die Validierung fehlt noch', 'validieren', 'de')).toBe(false);
+    expect(responseContainsWord('Die Validierung fehlt noch', 'Validierung', 'de')).toBe(true);
+    expect(responseContainsWord('Die Validierung fehlt noch', 'Validierungen', 'de')).toBe(false);
   });
 
   it('nutzt sprachspezifische Stoplisten fuer die unterstuetzten Locales', () => {
@@ -312,92 +275,30 @@ describe('aggregateWords', () => {
       'es',
     );
 
-    expect(english.some((entry) => entry.word === 'what')).toBe(false);
-    expect(english.some((entry) => entry.word === 'formula')).toBe(true);
+    expect(english.some((entry) => entry.groupKey === 'what')).toBe(false);
+    expect(english.some((entry) => entry.groupKey === 'formula')).toBe(true);
 
-    expect(french.some((entry) => entry.word === 'quelle')).toBe(false);
-    expect(french.some((entry) => entry.word === 'idée')).toBe(true);
-    expect(french.some((entry) => entry.word === 'formule')).toBe(true);
+    expect(french.some((entry) => entry.groupKey === 'quelle')).toBe(false);
+    expect(french.some((entry) => entry.groupKey === 'idée')).toBe(true);
+    expect(french.some((entry) => entry.groupKey === 'formule')).toBe(true);
 
-    expect(italian.some((entry) => entry.word === 'quale')).toBe(false);
-    expect(italian.some((entry) => entry.word === 'analisi')).toBe(true);
+    expect(italian.some((entry) => entry.groupKey === 'quale')).toBe(false);
+    expect(italian.some((entry) => entry.groupKey === 'analisi')).toBe(true);
 
-    expect(spanish.some((entry) => entry.word === 'qué')).toBe(false);
-    expect(spanish.some((entry) => entry.word === 'fórmula')).toBe(true);
+    expect(spanish.some((entry) => entry.groupKey === 'qué')).toBe(false);
+    expect(spanish.some((entry) => entry.groupKey === 'fórmula')).toBe(true);
   });
 
-  it('behaelt kuratierte deutsche Inhaltswoerter trotz aggressiver Upstream-Stopliste', () => {
+  it('behält Beispiele und filtert bedeutungslose Füllwörter in der lexikalischen Ersatzansicht', () => {
     const result = aggregateWords([
-      'Heute machen wir ein Beispiel, das wirklich besser erklaert wird.',
+      'Heute machen wir ein Beispiel, das wirklich besser erklärt wird.',
       'Morgen wird das Beispiel noch besser.',
     ]);
-
-    expect(result.find((entry) => entry.word === 'heute')).toMatchObject({
-      word: 'heute',
-      count: 1,
-    });
-    expect(result.find((entry) => entry.word === 'morgen')).toMatchObject({
-      word: 'morgen',
-      count: 1,
-    });
-    expect(result.find((entry) => entry.word === 'machen')).toMatchObject({
-      word: 'machen',
-      count: 1,
-    });
-    expect(result.find((entry) => entry.word === 'beispiel')).toMatchObject({
-      word: 'beispiel',
+    expect(result.find(({ groupKey }) => groupKey === 'beispiel')).toMatchObject({
+      word: 'Beispiel',
       count: 2,
     });
-    expect(result.find((entry) => entry.word === 'wirklich')).toMatchObject({
-      word: 'wirklich',
-      count: 1,
-    });
-    expect(result.find((entry) => entry.word === 'besser')).toMatchObject({
-      word: 'besser',
-      count: 2,
-    });
-  });
-
-  it('behaelt kuratierte englische Inhaltswoerter trotz aggressiver Upstream-Stopliste', () => {
-    const result = aggregateWords(
-      ['We make the example clearer now.', 'Now we make progress together.'],
-      getStopwordsForLocale('en'),
-      'en',
-    );
-
-    expect(result.find((entry) => entry.word === 'make')).toMatchObject({
-      word: 'make',
-      count: 2,
-    });
-    expect(result.find((entry) => entry.word === 'now')).toMatchObject({
-      word: 'now',
-      count: 2,
-    });
-    expect(result.find((entry) => entry.word === 'example')).toMatchObject({
-      word: 'example',
-      count: 1,
-    });
-  });
-
-  it('behaelt kuratierte franzoesische Inhaltswoerter trotz aggressiver Upstream-Stopliste', () => {
-    const result = aggregateWords(
-      ['Nous allons faire un exemple concret.', 'Faire cela aide pour la formule.'],
-      getStopwordsForLocale('fr'),
-      'fr',
-    );
-
-    expect(result.find((entry) => entry.word === 'faire')).toMatchObject({
-      word: 'faire',
-      count: 2,
-    });
-    expect(result.find((entry) => entry.word === 'exemple')).toMatchObject({
-      word: 'exemple',
-      count: 1,
-    });
-    expect(result.find((entry) => entry.word === 'formule')).toMatchObject({
-      word: 'formule',
-      count: 1,
-    });
+    expect(result.map(({ groupKey }) => groupKey)).not.toContain('wirklich');
   });
 
   it('filtert zusaetzliche deutsche Q&A-Fuellwoerter haerter als die Standardwolke', () => {
@@ -411,17 +312,17 @@ describe('aggregateWords', () => {
       'qa',
     );
 
-    expect(result.some((entry) => entry.word === 'eigentlich')).toBe(false);
-    expect(result.some((entry) => entry.word === 'kurz')).toBe(false);
-    expect(result.some((entry) => entry.word === 'paar')).toBe(false);
-    expect(result.some((entry) => entry.word === 'vielleicht')).toBe(false);
-    expect(result.some((entry) => entry.word === 'moment')).toBe(false);
-    expect(result.some((entry) => entry.word === 'machen')).toBe(false);
-    expect(result.some((entry) => entry.word === 'gemacht')).toBe(false);
-    expect(result.some((entry) => entry.word === 'frage')).toBe(false);
-    expect(result.some((entry) => entry.word === 'thema')).toBe(false);
-    expect(result.find((entry) => entry.word === 'formel')).toMatchObject({
-      word: 'formel',
+    expect(result.some((entry) => entry.groupKey === 'eigentlich')).toBe(false);
+    expect(result.some((entry) => entry.groupKey === 'kurz')).toBe(false);
+    expect(result.some((entry) => entry.groupKey === 'paar')).toBe(false);
+    expect(result.some((entry) => entry.groupKey === 'vielleicht')).toBe(false);
+    expect(result.some((entry) => entry.groupKey === 'moment')).toBe(false);
+    expect(result.some((entry) => entry.groupKey === 'machen')).toBe(false);
+    expect(result.some((entry) => entry.groupKey === 'gemacht')).toBe(false);
+    expect(result.some((entry) => entry.groupKey === 'frage')).toBe(false);
+    expect(result.some((entry) => entry.groupKey === 'thema')).toBe(false);
+    expect(result.find((entry) => entry.groupKey === 'formel')).toMatchObject({
+      word: 'Formel',
       count: 2,
     });
   });
@@ -437,15 +338,15 @@ describe('aggregateWords', () => {
       'qa',
     );
 
-    expect(result.some((entry) => entry.word === 'actually')).toBe(false);
-    expect(result.some((entry) => entry.word === 'just')).toBe(false);
-    expect(result.some((entry) => entry.word === 'maybe')).toBe(false);
-    expect(result.some((entry) => entry.word === 'moment')).toBe(false);
-    expect(result.some((entry) => entry.word === 'make')).toBe(false);
-    expect(result.some((entry) => entry.word === 'need')).toBe(false);
-    expect(result.some((entry) => entry.word === 'question')).toBe(false);
-    expect(result.some((entry) => entry.word === 'topic')).toBe(false);
-    expect(result.find((entry) => entry.word === 'formula')).toMatchObject({
+    expect(result.some((entry) => entry.groupKey === 'actually')).toBe(false);
+    expect(result.some((entry) => entry.groupKey === 'just')).toBe(false);
+    expect(result.some((entry) => entry.groupKey === 'maybe')).toBe(false);
+    expect(result.some((entry) => entry.groupKey === 'moment')).toBe(false);
+    expect(result.some((entry) => entry.groupKey === 'make')).toBe(false);
+    expect(result.some((entry) => entry.groupKey === 'need')).toBe(false);
+    expect(result.some((entry) => entry.groupKey === 'question')).toBe(false);
+    expect(result.some((entry) => entry.groupKey === 'topic')).toBe(false);
+    expect(result.find((entry) => entry.groupKey === 'formula')).toMatchObject({
       word: 'formula',
       count: 2,
     });
@@ -462,17 +363,17 @@ describe('aggregateWords', () => {
       'qa',
     );
 
-    expect(result.some((entry) => entry.word === 'comment')).toBe(false);
-    expect(result.some((entry) => entry.word === 'pourquoi')).toBe(false);
-    expect(result.some((entry) => entry.word === 'pouvez')).toBe(false);
-    expect(result.some((entry) => entry.word === 'besoin')).toBe(false);
-    expect(result.some((entry) => entry.word === 'moment')).toBe(false);
-    expect(result.some((entry) => entry.word === 'simplement')).toBe(false);
-    expect(result.some((entry) => entry.word === 'maintenant')).toBe(false);
-    expect(result.some((entry) => entry.word === 'faire')).toBe(false);
-    expect(result.some((entry) => entry.word === 'question')).toBe(false);
-    expect(result.some((entry) => entry.word === 'sujet')).toBe(false);
-    expect(result.find((entry) => entry.word === 'formule')).toMatchObject({
+    expect(result.some((entry) => entry.groupKey === 'comment')).toBe(false);
+    expect(result.some((entry) => entry.groupKey === 'pourquoi')).toBe(false);
+    expect(result.some((entry) => entry.groupKey === 'pouvez')).toBe(false);
+    expect(result.some((entry) => entry.groupKey === 'besoin')).toBe(false);
+    expect(result.some((entry) => entry.groupKey === 'moment')).toBe(false);
+    expect(result.some((entry) => entry.groupKey === 'simplement')).toBe(false);
+    expect(result.some((entry) => entry.groupKey === 'maintenant')).toBe(false);
+    expect(result.some((entry) => entry.groupKey === 'faire')).toBe(false);
+    expect(result.some((entry) => entry.groupKey === 'question')).toBe(false);
+    expect(result.some((entry) => entry.groupKey === 'sujet')).toBe(false);
+    expect(result.find((entry) => entry.groupKey === 'formule')).toMatchObject({
       word: 'formule',
       count: 1,
     });
@@ -489,16 +390,16 @@ describe('aggregateWords', () => {
       'qa',
     );
 
-    expect(result.some((entry) => entry.word === 'quando')).toBe(false);
-    expect(result.some((entry) => entry.word === 'fare')).toBe(false);
-    expect(result.some((entry) => entry.word === 'momento')).toBe(false);
-    expect(result.some((entry) => entry.word === 'perche')).toBe(false);
-    expect(result.some((entry) => entry.word === 'bisogno')).toBe(false);
-    expect(result.some((entry) => entry.word === 'semplicemente')).toBe(false);
-    expect(result.some((entry) => entry.word === 'adesso')).toBe(false);
-    expect(result.some((entry) => entry.word === 'domanda')).toBe(false);
-    expect(result.some((entry) => entry.word === 'argomento')).toBe(false);
-    expect(result.find((entry) => entry.word === 'formula')).toMatchObject({
+    expect(result.some((entry) => entry.groupKey === 'quando')).toBe(false);
+    expect(result.some((entry) => entry.groupKey === 'fare')).toBe(false);
+    expect(result.some((entry) => entry.groupKey === 'momento')).toBe(false);
+    expect(result.some((entry) => entry.groupKey === 'perche')).toBe(false);
+    expect(result.some((entry) => entry.groupKey === 'bisogno')).toBe(false);
+    expect(result.some((entry) => entry.groupKey === 'semplicemente')).toBe(false);
+    expect(result.some((entry) => entry.groupKey === 'adesso')).toBe(false);
+    expect(result.some((entry) => entry.groupKey === 'domanda')).toBe(false);
+    expect(result.some((entry) => entry.groupKey === 'argomento')).toBe(false);
+    expect(result.find((entry) => entry.groupKey === 'formula')).toMatchObject({
       word: 'formula',
       count: 2,
     });
@@ -515,14 +416,14 @@ describe('aggregateWords', () => {
       'qa',
     );
 
-    expect(result.some((entry) => entry.word === 'hacer')).toBe(false);
-    expect(result.some((entry) => entry.word === 'ahora')).toBe(false);
-    expect(result.some((entry) => entry.word === 'justo')).toBe(false);
-    expect(result.some((entry) => entry.word === 'momento')).toBe(false);
-    expect(result.some((entry) => entry.word === 'simplemente')).toBe(false);
-    expect(result.some((entry) => entry.word === 'pregunta')).toBe(false);
-    expect(result.some((entry) => entry.word === 'tema')).toBe(false);
-    expect(result.find((entry) => entry.word === 'formula')).toMatchObject({
+    expect(result.some((entry) => entry.groupKey === 'hacer')).toBe(false);
+    expect(result.some((entry) => entry.groupKey === 'ahora')).toBe(false);
+    expect(result.some((entry) => entry.groupKey === 'justo')).toBe(false);
+    expect(result.some((entry) => entry.groupKey === 'momento')).toBe(false);
+    expect(result.some((entry) => entry.groupKey === 'simplemente')).toBe(false);
+    expect(result.some((entry) => entry.groupKey === 'pregunta')).toBe(false);
+    expect(result.some((entry) => entry.groupKey === 'tema')).toBe(false);
+    expect(result.find((entry) => entry.groupKey === 'formula')).toMatchObject({
       word: 'formula',
       count: 2,
     });
@@ -530,42 +431,42 @@ describe('aggregateWords', () => {
 
   it('filtert auch dann deutsche Stopwoerter, wenn die UI-Locale englisch ist', () => {
     const result = aggregateWords(
-      ['Wie koennen wir das mit dem Beispiel und der Seite besser machen?'],
+      ['Wie koennen wir das mit der Regression besser machen?'],
       getStopwordsForLocale('en'),
       'en',
     );
 
-    expect(result.some((entry) => entry.word === 'wie')).toBe(false);
-    expect(result.some((entry) => entry.word === 'koennen')).toBe(false);
-    expect(result.some((entry) => entry.word === 'das')).toBe(false);
-    expect(result.some((entry) => entry.word === 'mit')).toBe(false);
-    expect(result.some((entry) => entry.word === 'dem')).toBe(false);
-    expect(result.some((entry) => entry.word === 'und')).toBe(false);
-    expect(result.some((entry) => entry.word === 'der')).toBe(false);
-    expect(result.some((entry) => entry.word === 'seite')).toBe(true);
+    expect(result.some((entry) => entry.groupKey === 'wie')).toBe(false);
+    expect(result.some((entry) => entry.groupKey === 'koennen')).toBe(false);
+    expect(result.some((entry) => entry.groupKey === 'das')).toBe(false);
+    expect(result.some((entry) => entry.groupKey === 'mit')).toBe(false);
+    expect(result.some((entry) => entry.groupKey === 'dem')).toBe(false);
+    expect(result.some((entry) => entry.groupKey === 'und')).toBe(false);
+    expect(result.some((entry) => entry.groupKey === 'der')).toBe(false);
+    expect(result.some((entry) => entry.groupKey === 'regression')).toBe(true);
   });
 
-  it('filtert Antwort-GroupKeys mit mehrsprachigem Stopwort-Fallback, ohne englisches "die" blind zu verlieren', () => {
+  it('filtert Antwort-GroupKeys mit mehrsprachigem Stopwort-Fallback, bei englischer Analysesprache', () => {
     const germanContext = createWordCloudStopwordContext(getStopwordsForLocale('en'), 'en');
     expect(
       responseContainsWord(
-        'Wie koennen wir das mit dem Beispiel und der Seite besser machen?',
-        'beispiel',
+        'Wie koennen wir das mit der Regression besser machen?',
+        'regression',
         'en',
       ),
     ).toBe(true);
     expect(
       new Set(
         aggregateWords(
-          ['To die or not to die in this example'],
+          ['Several examples explain regression.'],
           getStopwordsForLocale('en'),
           'en',
         ).map((entry) => entry.word),
-      ).has('die'),
+      ).has('explain'),
     ).toBe(true);
     expect(
       extractResponseGroupKeys(
-        'Wie koennen wir das mit dem Beispiel und der Seite besser machen?',
+        'Wie koennen wir das mit der Regression besser machen?',
         germanContext,
       ),
     ).not.toContain('und');

@@ -45,7 +45,7 @@ else if (args[0] === 'inspect') {
 } else process.exit(2);
 `;
 
-function fixture(t) {
+function fixture(t, managedSpacy = null) {
   const root = mkdtempSync(join(tmpdir(), 'text-sidecar-rollout-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   for (const path of [
@@ -58,6 +58,11 @@ function fixture(t) {
     copyFileSync(new URL(`../../${path}`, import.meta.url), join(root, path));
   }
   writeFileSync(join(root, '.env.production'), '');
+  if (managedSpacy)
+    writeFileSync(
+      join(root, '.env.arsnova-image'),
+      `ARSNOVA_IMAGE=app-fixture\nSPACY_IMAGE=${managedSpacy}\n`,
+    );
   writeFileSync(join(root, 'docker'), dockerStub, { mode: 0o700 });
   const runtime = join(root, 'docker-state.json');
   writeFileSync(
@@ -126,4 +131,18 @@ test('Mutable Tags werden vor dem Containerwechsel abgelehnt', (t) => {
   assert.equal(rejected.status, 1);
   assert.match(rejected.stderr, /Unveränderliche Image-Referenz erforderlich/);
   assert.equal(images().rollouts, 0);
+});
+
+test('Der Encoder-Operator darf gekoppeltes spaCy nicht separat ersetzen', (t) => {
+  const { run, state, images } = fixture(t, legacy[0]);
+  const wrong = run(['apply', ...candidate]);
+  assert.equal(wrong.status, 1);
+  assert.match(wrong.stderr, /spaCy gemeinsam mit der Anwendung ausrollen/);
+  assert.equal(images().rollouts, 0);
+
+  const encoder = run(['apply', legacy[0], candidate[1]]);
+  assert.equal(encoder.status, 0, encoder.stderr);
+  assert.equal(images().spacy, legacy[0]);
+  assert.equal(images()['wordcloud-encoder'], candidate[1]);
+  assert.ok(state().includes(`PREVIOUS_SPACY_IMAGE=${legacy[0]}`));
 });

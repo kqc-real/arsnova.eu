@@ -66,8 +66,10 @@ describe('WordCloudTermExtractorService', () => {
 
     expect(keys).toContain('c++');
     expect(keys).toContain('c#');
-    expect(keys).toContain('npm install');
-    expect(keys).toContain('docker compose');
+    expect(keys).toContain('npm');
+    expect(keys).not.toContain('npm install');
+    expect(keys).toContain('docker');
+    expect(keys).not.toContain('docker compose');
     expect(keys).toContain('http 404');
     expect(keys).not.toContain('404');
     expect(terms.find((term) => term.key === 'http 404')?.label).toBe('HTTP 404');
@@ -84,7 +86,8 @@ describe('WordCloudTermExtractorService', () => {
     );
 
     expect(terms.some((term) => term.label.includes('.') || term.key.includes('.'))).toBe(false);
-    expect(terms.some((term) => term.label === 'hängen' || term.key === 'haengen')).toBe(true);
+    expect(terms.some((term) => term.label === 'Stoff')).toBe(true);
+    expect(terms.some((term) => term.label === 'hängen')).toBe(false);
   });
 
   it('laesst nackte Zahlen als Unigramme weg und behaelt sie in Phrasen', () => {
@@ -120,7 +123,7 @@ describe('WordCloudTermExtractorService', () => {
   it('nutzt adaptive Mindesthaeufigkeit und wertet ubiquitaere Terme ab', () => {
     const documents = Array.from({ length: 50 }, (_, index) => ({
       id: `q${index + 1}`,
-      title: `Gemeinsam Thema ${index < 3 ? 'Datenschutz' : `Einzelwort${index}`}`,
+      title: `Analyse Thema ${index < 3 ? 'Datenschutz' : `Einzelwort${index}`}`,
     }));
 
     const terms = service.extractTerms(documents, {
@@ -131,7 +134,7 @@ describe('WordCloudTermExtractorService', () => {
 
     expect(terms.some((term) => term.key === 'einzelwort20')).toBe(false);
     expect(terms.find((term) => term.key === 'datenschutz')?.documentFrequency).toBe(3);
-    expect(terms.find((term) => term.key === 'gemeinsam')?.score ?? 999).toBeLessThan(
+    expect(terms.find((term) => term.key === 'analyse')?.score ?? 999).toBeLessThan(
       terms.find((term) => term.key === 'datenschutz')?.score ?? 0,
     );
   });

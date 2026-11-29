@@ -84,6 +84,23 @@ if [[ "$pending" == true && "$mode" != --recover ]]; then
   fail 'Ein unterbrochener Sidecar-Rollout erfordert zuerst --recover.'
 fi
 
+# Der App-Release besitzt spaCy, sobald sein Operator-Digest vorhanden ist.
+# Der manuelle Operator kann weiterhin den Encoder separat aktualisieren und
+# zurücksetzen. Übernommene Paar-Stände behalten den Encoder-Verlauf.
+if [[ -f "$root/.env.arsnova-image" ]]; then
+  managed_spacy="$(sed -n 's/^SPACY_IMAGE=//p' "$root/.env.arsnova-image")"
+  if [[ -n "$managed_spacy" ]]; then
+    managed_spacy_id=$(image_id "$managed_spacy") || fail 'spaCy-Image des App-Releases fehlt.'
+    if [[ "$mode" == apply ]]; then
+      [[ "$next_spacy_id" == "$managed_spacy_id" ]] || fail 'spaCy gemeinsam mit der Anwendung ausrollen.'
+      next_spacy="$managed_spacy"
+    fi
+    spacy="$managed_spacy"
+    if [[ -n "$previous_encoder" ]]; then previous_spacy="$managed_spacy"; fi
+    if [[ -z "$encoder" ]]; then encoder=$(running_image wordcloud-encoder) || fail 'Der bisherige Encoder muss laufen.'; fi
+  fi
+fi
+
 write_state() {
   local tmp
   mkdir -p "$state_dir" || return 1

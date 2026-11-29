@@ -24,7 +24,7 @@ export type WordCloudDialogData = {
   exportViewLabel?: string | null;
   eyebrow: string | null;
   description: string | null;
-  emptyMessage: string;
+  emptyMessage: string | null;
   itemLabelSingular: string;
   itemLabelPlural: string;
   wordLabelSingular: string;

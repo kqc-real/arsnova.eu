@@ -39,6 +39,8 @@ export function sessionPresentationPath(sessionCode: string, view: 'host' | 'pre
 
 interface HostViewPreferences {
   channel: SessionLiveChannel;
+  qaToolsOpen: boolean;
+  focusQaWordCloud: boolean;
 }
 
 /** Bedienkontext dieses Tabs. Der Zugriff auf beide Ansichten wird separat geprüft. */

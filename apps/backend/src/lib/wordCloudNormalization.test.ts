@@ -66,6 +66,18 @@ describe('wordCloudNormalization', () => {
     expect(buildWordCloudSnapshotHash(refreshed)).toBe(buildWordCloudSnapshotHash(baseInput));
   });
 
+  it('unterscheidet Wortauswahlen im Cache nur für Freitext', () => {
+    const qa = { ...baseInput, channel: 'QA' } as const;
+    const freetext = { ...baseInput, channel: 'FREETEXT' } as const;
+
+    expect(buildWordCloudSnapshotHash({ ...qa, wordSelection: 'ACTIVITIES' })).toBe(
+      buildWordCloudSnapshotHash({ ...qa, wordSelection: 'CONCEPTS' }),
+    );
+    expect(buildWordCloudSnapshotHash({ ...freetext, wordSelection: 'ACTIVITIES' })).not.toBe(
+      buildWordCloudSnapshotHash({ ...freetext, wordSelection: 'CONCEPTS' }),
+    );
+  });
+
   it('hasht Rohtexte stabil und ohne Klartext im Digest', () => {
     expect(hashWordCloudText('Häuser')).toMatch(/^[a-f0-9]{64}$/);
     expect(hashWordCloudText('Häuser')).toBe(hashWordCloudText('Häuser'));
@@ -87,7 +99,7 @@ describe('wordCloudNormalization', () => {
       normalizationFallbackUsed: true,
       normalizationFallbackReason: 'SIDECAR_UNAVAILABLE',
       fallbackLocale: 'de',
-      analysisVersion: '1.14b.15',
+      analysisVersion: '1.14b.17',
       modelId: null,
     });
     expect(

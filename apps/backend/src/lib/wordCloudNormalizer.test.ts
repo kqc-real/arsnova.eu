@@ -5,7 +5,6 @@ import { buildLexicalWordCloudEntries } from './wordCloudAnalysis';
 import { createMemoryWordCloudAnalysisCache } from './wordCloudAnalysisCache';
 import { hashWordCloudText } from './wordCloudNormalization';
 import {
-  IdentityNormalizer,
   LemmaNormalizer,
   chunkSpacyNormalizeTexts,
   mapSpacyTokenToWordCloud,
@@ -25,196 +24,67 @@ const lemmaInput = {
 } as const satisfies AnalyzeWordCloudInput;
 
 describe('wordCloudNormalizer', () => {
-  it('bündelt italienische Grundformen ohne POS und filtert italienische Stoppwörter', async () => {
+  it('erhält italienische Begriffe mit kontextbezogener Wortart', async () => {
     const items = [
-      { id: 'a', text: 'quale esame', weight: 1 },
-      { id: 'b', text: 'quali esami', weight: 1 },
+      { id: 'a', text: 'risultati', weight: 2 },
+      { id: 'b', text: 'risultato', weight: 1 },
+      { id: 'c', text: 'sconosciutissimo', weight: 1 },
     ];
     const tokens = await new LemmaNormalizer('it', async (locale, texts) => ({
       locale,
-      modelId: 'it_lemma_lookup@1.0.5',
+      modelId: 'it_arsnova_pos@1.0.0',
       items: texts.map(({ id, text }) => ({
         id,
-        tokens: text.split(' ').map((surface, index) => ({
-          text: surface,
-          lemma: index === 0 ? 'quale' : 'esame',
-          pos: 'X',
-        })),
+        tokens: [{ text, lemma: 'risultato', pos: text === 'sconosciutissimo' ? 'X' : 'NOUN' }],
       })),
     })).normalize(items);
 
-    expect(buildLexicalWordCloudEntries(items, 'it', 10, tokens)).toMatchObject([
-      { key: 'esame', count: 2 },
-    ]);
-  });
-  it('bildet Identity-Tokens wie die lexikalische Tokenisierung', () => {
-    const tokens = new IdentityNormalizer().normalize(lemmaInput.items);
-    expect(tokens.get('item-1')).toEqual([{ display: 'Häuser', lookup: 'häuser' }]);
-    expect(tokens.get('item-2')).toEqual([{ display: 'Haus', lookup: 'haus' }]);
+    expect(buildLexicalWordCloudEntries(items, 'it', 10, tokens).map(({ label }) => label)).toEqual(
+      ['risultati', 'risultato'],
+    );
+    expect(
+      buildLexicalWordCloudEntries(items, 'it', 10, tokens, 1, 'CONCEPTS', true),
+    ).toMatchObject([{ label: 'risultato', count: 3 }]);
   });
 
-  it('nutzt bei Nomen, Verben und Adjektiven das Lemma und laesst Namen unangetastet', () => {
-    expect(mapSpacyTokenToWordCloud({ text: 'Häuser', lemma: 'Haus', pos: 'NOUN' })).toEqual({
-      display: 'Haus',
+  it('behält Oberfläche und POS und normalisiert substantivierte Infinitive im Kontext', () => {
+    expect(mapSpacyTokenToWordCloud({ text: 'Häuser', lemma: 'Haus', pos: 'NOUN' })).toMatchObject({
+      surface: 'Häuser',
+      lemma: 'Haus',
       lookup: 'haus',
       pos: 'NOUN',
-      surfaceLookup: 'häuser',
-    });
-    expect(mapSpacyTokenToWordCloud({ text: 'macht', lemma: 'machen', pos: 'VERB' })).toEqual({
-      display: 'machen',
-      lookup: 'machen',
-      pos: 'VERB',
-      surfaceLookup: 'macht',
-    });
-    expect(mapSpacyTokenToWordCloud({ text: 'brauche', lemma: 'brauchen', pos: 'VERB' })).toEqual({
-      display: 'brauchen',
-      lookup: 'brauchen',
-      pos: 'VERB',
-      surfaceLookup: 'brauche',
-    });
-    expect(mapSpacyTokenToWordCloud({ text: 'verliere', lemma: 'verlieren', pos: 'VERB' })).toEqual(
-      {
-        display: 'verlieren',
-        lookup: 'verlieren',
-        pos: 'VERB',
-        surfaceLookup: 'verliere',
-      },
-    );
-    expect(mapSpacyTokenToWordCloud({ text: 'kurze', lemma: 'kurz', pos: 'ADJ' })).toEqual({
-      display: 'kurz',
-      lookup: 'kurz',
-      pos: 'ADJ',
-      surfaceLookup: 'kurze',
-    });
-    expect(mapSpacyTokenToWordCloud({ text: 'Berlins', lemma: 'Berlin', pos: 'PROPN' })).toEqual({
-      display: 'Berlins',
-      lookup: 'berlins',
-      pos: 'PROPN',
     });
     expect(
-      mapSpacyTokenToWordCloud({
-        text: 'Berlin',
-        lemma: 'berlin',
-        pos: 'NOUN',
-        entType: 'GPE',
+      mapSpacyTokenToWordCloud({ text: 'Berlin', lemma: 'berlin', pos: 'PROPN' }),
+    ).toMatchObject({ surface: 'Berlin', display: 'Berlin', pos: 'PROPN' });
+    const infinitive = { text: 'Lernen', lemma: 'lernen', pos: 'VERB' };
+    expect(mapSpacyTokenToWordCloud(infinitive)).toMatchObject({ surface: 'Lernen', pos: 'VERB' });
+    expect(
+      mapSpacyTokenToWordCloud(infinitive, {
+        previous: { text: 'das', lemma: 'der', pos: 'DET' },
       }),
-    ).toEqual({ display: 'Berlin', lookup: 'berlin', pos: 'NOUN' });
+    ).toMatchObject({ surface: 'Lernen', pos: 'NOUN', display: 'Lernen' });
     expect(
-      mapSpacyTokenToWordCloud({ text: 'validiert', lemma: 'validieren', pos: 'VERB' }),
-    ).toEqual({
-      display: 'validieren',
-      lookup: 'validieren',
-      pos: 'VERB',
-      surfaceLookup: 'validiert',
-    });
-    expect(mapSpacyTokenToWordCloud({ text: 'Lernen', lemma: 'lernen', pos: 'VERB' })).toEqual({
-      display: 'Lernen',
-      lookup: 'lernen',
-      pos: 'NOUN',
-    });
+      mapSpacyTokenToWordCloud({ text: 'Macht', lemma: 'Macht', pos: 'NOUN', tag: 'VVFIN' }),
+    ).toMatchObject({ surface: 'Macht', pos: 'VERB' });
     expect(
-      mapSpacyTokenToWordCloud(
-        { text: 'Machen', lemma: 'machen', pos: 'VERB' },
-        { next: { text: 'wir', lemma: 'wir', pos: 'PRON' } },
-      ),
-    ).toEqual({
-      display: 'machen',
-      lookup: 'machen',
-      pos: 'VERB',
-    });
-    expect(
-      mapSpacyTokenToWordCloud(
-        { text: 'Macht', lemma: 'Macht', pos: 'NOUN', tag: 'VVFIN' },
-        { next: { text: 'das', lemma: 'der', pos: 'PRON' } },
-      ),
-    ).toEqual({
-      display: 'Macht',
-      lookup: 'macht',
-      pos: 'VERB',
-    });
-    expect(
-      mapSpacyTokenToWordCloud(
-        { text: 'Macht', lemma: 'Macht', pos: 'NOUN', tag: 'NN' },
-        { next: { text: 'der', lemma: 'der', pos: 'DET' } },
-      ),
-    ).toEqual({
-      display: 'Macht',
-      lookup: 'macht',
-      pos: 'NOUN',
-    });
-    expect(
-      mapSpacyTokenToWordCloud(
-        { text: 'Zählt', lemma: 'Zählt', pos: 'PROPN' },
-        { next: { text: 'Online-Teilnahme', lemma: 'Online-Teilnahme', pos: 'NOUN' } },
-      ),
-    ).toEqual({
-      display: 'Zählt',
-      lookup: 'zählt',
-      pos: 'VERB',
-    });
-    expect(
-      mapSpacyTokenToWordCloud(
-        { text: 'Zählt', lemma: 'Zählt', pos: 'X' },
-        { next: { text: 'ungekennzeichnete', lemma: 'ungekennzeichnet', pos: 'ADJ' } },
-      ),
-    ).toEqual({
-      display: 'Zählt',
-      lookup: 'zählt',
-      pos: 'VERB',
-    });
-    expect(
-      mapSpacyTokenToWordCloud(
-        { text: 'Läuft', lemma: 'Läuft', pos: 'NOUN', tag: 'NN' },
-        { next: { text: 'der', lemma: 'der', pos: 'DET' } },
-      ),
-    ).toEqual({
-      display: 'Läuft',
-      lookup: 'läuft',
-      pos: 'VERB',
-    });
-    expect(
-      mapSpacyTokenToWordCloud({ text: 'zählt', lemma: 'zählen', pos: 'VERB', tag: 'VVFIN' }),
-    ).toEqual({
-      display: 'zählen',
-      lookup: 'zählen',
-      pos: 'VERB',
-      surfaceLookup: 'zählt',
-    });
-    expect(
-      mapSpacyTokenToWordCloud({ text: 'Gelernt', lemma: 'Gelernt', pos: 'VERB', tag: 'VVPP' }),
-    ).toEqual({
-      display: 'Gelernt',
-      lookup: 'gelernt',
-      pos: 'VERB',
-    });
-    expect(
-      mapSpacyTokenToWordCloud({ text: 'Gelernte', lemma: 'Gelernt', pos: 'NOUN', tag: 'NN' }),
-    ).toEqual({
-      display: 'Gelernt',
-      lookup: 'gelernt',
-      pos: 'VERB',
-      surfaceLookup: 'gelernte',
-    });
-    expect(
-      mapSpacyTokenToWordCloud(
-        { text: 'Berlin', lemma: 'Berlin', pos: 'PROPN', tag: 'NE', entType: 'GPE' },
-        { next: { text: 'ist', lemma: 'sein', pos: 'AUX' } },
-      ),
-    ).toEqual({
-      display: 'Berlin',
-      lookup: 'berlin',
-      pos: 'PROPN',
-    });
-    expect(
-      mapSpacyTokenToWordCloud(
-        { text: 'Angular', lemma: 'Angular', pos: 'PROPN', tag: 'NE' },
-        { next: { text: 'Framework', lemma: 'Framework', pos: 'NOUN' } },
-      ),
-    ).toEqual({
-      display: 'Angular',
-      lookup: 'angular',
-      pos: 'PROPN',
-    });
+      mapSpacyTokenToWordCloud({ text: 'Macht', lemma: 'Macht', pos: 'NOUN', tag: 'NN' }),
+    ).toMatchObject({ surface: 'Macht', pos: 'NOUN' });
+  });
+
+  it('wendet die Glättung getrennt von der Wortarterkennung an', async () => {
+    const sidecar = vi.fn(async () => ({
+      locale: 'de' as const,
+      modelId: 'de_core_news_sm',
+      items: [{ id: 'item-1::0', tokens: [{ text: 'Häuser', lemma: 'Haus', pos: 'NOUN' }] }],
+    }));
+    const input = { ...lemmaInput, items: [lemmaInput.items[0]], normalization: 'NONE' as const };
+    const tagged = await normalizeWordCloudItems(input, { env: { NLP_ENABLED: 'true' }, sidecar });
+    expect(sidecar).toHaveBeenCalledOnce();
+    expect(tagged.meta.normalizationApplied).toBe('NONE');
+    expect(buildLexicalWordCloudEntries(input.items, 'de', 5, tagged.tokensByItemId)).toMatchObject(
+      [{ label: 'Häuser' }],
+    );
   });
 
   it('wendet Lemma nur an, wenn der Sidecar Tokens liefert', async () => {
@@ -237,10 +107,17 @@ describe('wordCloudNormalizer', () => {
     expect(result.meta.normalizationApplied).toBe('LEMMA');
     expect(result.meta.modelId).toBe('de_core_news_sm@3.8.0');
     expect(result.tokensByItemId.get('item-1')).toEqual([
-      { display: 'Haus', lookup: 'haus', pos: 'NOUN', surfaceLookup: 'häuser' },
+      {
+        display: 'Haus',
+        lookup: 'haus',
+        pos: 'NOUN',
+        surfaceLookup: 'häuser',
+        lemma: 'Haus',
+        surface: 'Häuser',
+      },
     ]);
     expect(result.tokensByItemId.get('item-2')).toEqual([
-      { display: 'Haus', lookup: 'haus', pos: 'NOUN' },
+      { display: 'Haus', lookup: 'haus', pos: 'NOUN', lemma: 'Haus', surface: 'Haus' },
     ]);
   });
 
@@ -266,9 +143,32 @@ describe('wordCloudNormalizer', () => {
     expect(invalid.meta.normalizationFallbackReason).toBe('INVALID_RESPONSE');
   });
 
-  it('ruft den Sidecar bei THEME + LEMMA und SEMANTIC + LEMMA nicht an', async () => {
+  it.each(['NONE', 'LEMMA'] as const)(
+    'weist eingeschränkte Worterkennung für %s aus',
+    async (normalization) => {
+      const input = { ...lemmaInput, normalization };
+      const disabled = await normalizeWordCloudItems(input, { env: { NLP_ENABLED: 'false' } });
+      const timeout = await normalizeWordCloudItems(input, {
+        env: { NLP_ENABLED: 'true' },
+        sidecar: async () => {
+          throw new SpacyClientError('TIMEOUT');
+        },
+      });
+      expect(disabled.meta).toMatchObject({
+        normalizationApplied: 'NONE',
+        posAnalysis: { kind: 'limited' },
+      });
+      expect(timeout.meta).toMatchObject({
+        normalizationApplied: 'NONE',
+        posAnalysis: { kind: 'limited' },
+      });
+      expect(timeout.taggingFailed).toBe(true);
+    },
+  );
+
+  it('behält bei THEME und SEMANTIC die Wortarterkennung bei', async () => {
     const sidecar = vi.fn(async () => {
-      throw new Error('Sidecar darf bei THEME/SEMANTIC nicht aufgerufen werden');
+      throw new Error('simulierter Ausfall der Wortarterkennung');
     });
     const theme = await normalizeWordCloudItems(
       { ...lemmaInput, mode: 'THEME' },
@@ -278,7 +178,7 @@ describe('wordCloudNormalizer', () => {
       { ...lemmaInput, mode: 'SEMANTIC' },
       { env: { NLP_ENABLED: 'true' }, sidecar },
     );
-    expect(sidecar).not.toHaveBeenCalled();
+    expect(sidecar).toHaveBeenCalledTimes(2);
     expect(theme.meta.normalizationFallbackReason).toBe('MODE_UNSUPPORTED');
     expect(semantic.meta.normalizationFallbackReason).toBe('MODE_UNSUPPORTED');
     expect(theme.tokensByItemId.get('item-1')).toEqual([{ display: 'Häuser', lookup: 'häuser' }]);
@@ -297,7 +197,14 @@ describe('wordCloudNormalizer', () => {
       cacheTtlSeconds: 1800,
     }).normalize([{ id: 'a', text: 'cats', weight: 1 }]);
     expect(tokens.get('a')).toEqual([
-      { display: 'cat', lookup: 'cat', pos: 'NOUN', surfaceLookup: 'cats' },
+      {
+        display: 'cat',
+        lookup: 'cat',
+        pos: 'NOUN',
+        surfaceLookup: 'cats',
+        lemma: 'cat',
+        surface: 'cats',
+      },
     ]);
   });
 
@@ -313,13 +220,29 @@ describe('wordCloudNormalizer', () => {
     }));
     const options = { env: { NLP_ENABLED: 'true' }, sidecar, cache };
 
-    await normalizeWordCloudItems(lemmaInput, options);
+    const first = await normalizeWordCloudItems({ ...lemmaInput, normalization: 'NONE' }, options);
     const second = await normalizeWordCloudItems(lemmaInput, options);
+
+    expect(first.meta).toMatchObject({
+      normalizationApplied: 'NONE',
+      posAnalysis: { kind: 'contextual', modelId: 'de_core_news_sm@3.8.0' },
+    });
+    expect(second.meta).toMatchObject({
+      normalizationApplied: 'LEMMA',
+      posAnalysis: first.meta.posAnalysis,
+    });
 
     expect(sidecar).toHaveBeenCalledOnce();
     expect(second.cache).toEqual({ textHits: 2, textMisses: 0, sidecarCalled: false });
     expect(second.tokensByItemId.get('item-1')).toEqual([
-      { display: 'Haus', lookup: 'haus', pos: 'NOUN', surfaceLookup: 'häuser' },
+      {
+        display: 'Haus',
+        lookup: 'haus',
+        pos: 'NOUN',
+        surfaceLookup: 'häuser',
+        lemma: 'Haus',
+        surface: 'Häuser',
+      },
     ]);
   });
 
@@ -347,7 +270,7 @@ describe('wordCloudNormalizer', () => {
     expect(result.cache).toEqual({ textHits: 1, textMisses: 1, sidecarCalled: true });
     expect(result.tokensByItemId.get('item-1')).toEqual([{ display: 'Haus', lookup: 'haus' }]);
     expect(result.tokensByItemId.get('item-2')).toEqual([
-      { display: 'Haus', lookup: 'haus', pos: 'NOUN' },
+      { display: 'Haus', lookup: 'haus', pos: 'NOUN', lemma: 'Haus', surface: 'Haus' },
     ]);
   });
 
