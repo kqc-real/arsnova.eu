@@ -3,9 +3,11 @@
 ## spaCy im App-Release
 
 CI baut `arsnova-spacy:3.8.15-pos1` für ARM64, prüft das italienische Modell
-im Image und scannt das Artefakt. Die Veröffentlichung erfolgt im bestehenden
-GHCR-Paket unter `spacy-3.8.15-pos1-<App-Commit>`. Der Deploy übernimmt den
-unveränderlichen Registry-Digest als `DEPLOY_SPACY_IMAGE`.
+im Image und scannt das Artefakt. Der Build installiert verfügbare
+Debian-Sicherheitsupdates für das fest referenzierte Python-Basisimage und
+entfernt pip nach Prüfung der Python-Abhängigkeiten. CI veröffentlicht das
+Image im vorhandenen GHCR-Paket unter `spacy-3.8.15-pos1-<App-Commit>`. Der Deploy
+übernimmt den unveränderlichen Registry-Digest als `DEPLOY_SPACY_IMAGE`.
 
 Bei `NLP_ENABLED=true` lädt `deploy.sh` den spaCy-Digest vor dem Writer-Drain.
 Nach dem Drain startet es den Sidecar, vergleicht die Container-Image-ID und
