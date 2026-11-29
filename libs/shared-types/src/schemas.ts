@@ -4498,11 +4498,18 @@ export type WordCloudAnalysisLocale = z.infer<typeof WordCloudAnalysisLocaleEnum
 
 export const WordCloudDisplayLocaleEnum = WordCloudAnalysisLocaleEnum;
 
+export const WordCloudPosAnalysisSchema = z.discriminatedUnion('kind', [
+  z.object({ kind: z.literal('contextual'), modelId: z.string().trim().min(1).max(128) }),
+  z.object({ kind: z.literal('limited') }),
+]);
+export type WordCloudPosAnalysis = z.infer<typeof WordCloudPosAnalysisSchema>;
+
 /**
  * Darstellungsmetadaten. Bei älteren Snapshots und Projektionen können sie fehlen.
  * mode bleibt die angeforderte bzw. in der Toolbar gewählte Variante.
  */
 const WordCloudProjectionDisplaySchema = z.object({
+  posAnalysis: WordCloudPosAnalysisSchema.optional(),
   wordSelection: WordCloudWordSelectionEnum.optional(),
   effectiveMode: WordCloudAnalysisVariantEnum.optional(),
   analysisStatus: WordCloudClusterStatusEnum.optional(),
@@ -4595,6 +4602,7 @@ export type WordCloudAnalysisEntryDTO = z.infer<typeof WordCloudAnalysisEntryDTO
 
 /** Output: Erklärbares Ergebnis einer Word-Cloud-Analyse. */
 export const WordCloudAnalysisResultDTOSchema = z.object({
+  posAnalysis: WordCloudPosAnalysisSchema.optional(),
   mode: WordCloudAnalysisVariantEnum,
   effectiveMode: WordCloudAnalysisVariantEnum.optional(),
   locale: WordCloudAnalysisLocaleEnum,

@@ -14,8 +14,10 @@ import json
 import os
 import signal
 import socket
+import sys
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
 from typing import Any, Callable, Iterable, Mapping, Sequence
 
 MAX_REQUEST_BYTES = 1_048_576
@@ -31,7 +33,7 @@ MODEL_IDS = {
     "en": "en_core_web_sm@3.8.0",
     "fr": "fr_core_news_sm@3.8.0",
     "es": "es_core_news_sm@3.8.0",
-    "it": "it_lemma_lookup@1.0.5",
+    "it": "it_arsnova_pos@1.0.0",
 }
 MODEL_NAMES = {
     "de": "de_core_news_sm",
@@ -174,9 +176,15 @@ def load_models() -> dict[str, Nlp]:
     models: dict[str, Nlp] = {}
     for locale, name in MODEL_NAMES.items():
         models[locale] = spacy.load(name, exclude=list(LOAD_EXCLUDES))
-    italian = spacy.blank("it")
-    italian.add_pipe("lemmatizer", config={"mode": "lookup"})
-    italian.initialize()
+    model_name, version = MODEL_IDS["it"].split("@")
+    model_path = Path(sys.prefix, "share", "arsnova", f"{model_name}-{version}")
+    italian = spacy.load(model_path)
+    if (
+        not italian.has_pipe("morphologizer")
+        or not italian.has_pipe("trainable_lemmatizer")
+        or italian.meta["version"] != version
+    ):
+        raise RuntimeError("Das italienische spaCy-Modell enthält keine passende Wortarterkennung")
     models["it"] = italian
     return models
 

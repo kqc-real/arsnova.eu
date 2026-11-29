@@ -971,6 +971,9 @@
         <app-word-cloud
           class="session-present__word-cloud-stage"
           [terms]="historyWordCloudTerms()"
+          [posAnalysis]="
+            history.question.freeTextResponses?.length ? { kind: 'limited' } : undefined
+          "
           [title]="historyWordCloudTitle()"
           [selectionScopeKey]="history.question.questionId"
           [presentationMode]="true"
@@ -1297,6 +1300,7 @@
               [weightedResponses]="presenterQaWordCloudWeightedResponses()"
               [terms]="presenterQaWordCloudTerms()"
               [analysisEntries]="presenterQaWordCloudAnalysisEntries()"
+              [posAnalysis]="qaWordCloudPosAnalysis()"
               [analysisMode]="'qa'"
               [semanticTopics]="qaWordCloudDisplayMode() === 'SEMANTIC'"
               [analysisDisclosureLabel]="qaWordCloudAnalysisLabel"
@@ -1515,6 +1519,7 @@
           [responses]="presenterFreetextDisplayedResponses()"
           [terms]="freetextWordCloudTerms()"
           [analysisEntries]="freetextStageAnalysisEntries()"
+          [posAnalysis]="freetextStagePosAnalysis()"
           [itemCount]="freetextStageAnalyzedItemCount()"
           [hiddenLabels]="freetextVisibilitySnapshot()?.hiddenLabels ?? []"
           [hideEntry]="canHideFreetextWord() ? hideFreetextWord : null"

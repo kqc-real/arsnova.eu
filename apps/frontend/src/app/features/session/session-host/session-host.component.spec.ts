@@ -10734,7 +10734,7 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
         locale: 'it',
         normalization: 'LEMMA',
         normalizationApplied: 'LEMMA',
-        modelId: 'it_lemma_lookup@1.0.5',
+        modelId: 'it_arsnova_pos@1.0.0',
       }),
     );
     await component.toggleFreetextWordCloudSmoothing();
@@ -14444,7 +14444,7 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
           locale: 'it',
           normalization: input.normalization === 'LEMMA' ? 'LEMMA' : 'NONE',
           normalizationApplied: input.normalization === 'LEMMA' ? 'LEMMA' : 'NONE',
-          modelId: input.normalization === 'LEMMA' ? 'it_lemma_lookup@1.0.5' : null,
+          modelId: input.normalization === 'LEMMA' ? 'it_arsnova_pos@1.0.0' : null,
         }),
     );
     dialogOpenMock.mockReturnValueOnce({ afterClosed: () => NEVER });

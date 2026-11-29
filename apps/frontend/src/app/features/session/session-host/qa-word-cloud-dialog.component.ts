@@ -1,3 +1,4 @@
+import type { WordCloudPosAnalysis } from '@arsnova/shared-types';
 import { textAnalysisCopy } from '../../../shared/text-analysis/text-analysis-copy';
 import { computed, Component, ElementRef, inject, signal, ViewChild } from '@angular/core';
 import { MatButton, MatIconButton } from '@angular/material/button';
@@ -57,6 +58,7 @@ export type QaWordCloudDialogData = {
   eligibleQuestionCount: () => number;
   analysisModelVersion?: () => string | null;
   analysisInfo?: () => WordCloudAnalysisInfo;
+  posAnalysis?: () => WordCloudPosAnalysis | undefined;
   labelModelId?: () => string | null;
   labelModelVersion?: () => string | null;
   labelPromptVersion?: () => string | null;

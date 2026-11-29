@@ -18,9 +18,9 @@ Die Themenansicht verwendet unabhängig von der Wortauswahl kurze nominale Namen
 
 ## Zweck
 
-Die optionale Glättung führt in der **lexikalischen** Freitext- und Q&A-Wortwolke Flexionsformen zusammen (`Frage`/`Fragen`, `validieren`/`validiert`/`Validierung`). Sie erzeugt **keine** Synonym-, Intent- oder Themencluster.
+Die optionale Glättung führt in der **lexikalischen** Freitext- und Q&A-Wortwolke Flexionsformen zusammen (`Frage`/`Fragen`, `Ergebnis`/`Ergebnisse`/`Ergebnissen`). Sie erzeugt **keine** Synonym-, Intent- oder Themencluster.
 
-Ohne Sidecar und bei jedem Fehler bleibt die bestehende Wortwolke 2.5 der Standard. Mit Sidecar startet die Glättung, sobald die Wolke angezeigt wird. Die wirksame Analysesprache steht in beiden Host-Toolbars und gilt auch für den lokalen Ersatzpfad. Bei einer fehlgeschlagenen Glättung meldet die Oberfläche den Ausfall und zeigt die lexikalische Wolke ohne aktiven Glättungsstatus.
+Für die Auswahl von Wörtern und Wortgruppen prüft der Sidecar die Wortarten im Kontext des Beitrags. Das geschieht auch bei ausgeschalteter Grundformbündelung. Ist der Sidecar deaktiviert oder nicht erreichbar, verwendet die Auswahl begrenzte Wortlisten und Sprachregeln. Oberhalb der Analyse steht dann, dass Begriffe fehlen können. Unter **So entsteht die Wortwolke** lässt sich das Verfahren nachlesen. Bei älteren Ergebnissen kann die Angabe zum Verfahren fehlen. Bei Themen betrifft die Wortartprüfung die Vorbereitung der ersten Themennamen.
 
 ## UI-Begriffe
 
@@ -38,7 +38,7 @@ Die Hilfe erklärt **Wortformen zusammenfassen** mit Nomen. Auf Deutsch fasst si
 
 ## Host-Verhalten
 
-Nur der Host löst die Analyse aus. Es gibt keinen Participant-Toggle und keine automatische Runde bei jeder neuen Antwort, Frage oder Abstimmung. **Beim Anzeigen** der Wolke startet die Glättung von selbst (**Nach Grundform gebündelt**), wenn eine Wolkensprache existiert; der Host kann sie wieder ausschalten. Schlägt dieser automatische Lauf fehl, bleibt die Wortwolke ohne technischen Hinweis nutzbar. Erst nach einer ausdrücklich ausgelösten Bündelung erscheint die Rückmeldung im Host direkt unter der Aktion im jeweiligen Analyse-Akkordeon.
+Nur der Host löst die Analyse aus. Es gibt keinen Participant-Toggle und keine automatische Runde bei jeder neuen Antwort, Frage oder Abstimmung. **Beim Anzeigen** der Wolke startet die Glättung von selbst (**Nach Grundform gebündelt**), wenn eine Wolkensprache existiert; der Host kann sie wieder ausschalten. Schlägt die Wortarterkennung fehl, erscheint der Hinweis auf die eingeschränkte Wortauswahl. Nach einer ausdrücklich ausgelösten Bündelung erscheint deren eigene Rückmeldung im Host direkt unter der Aktion im Analyse-Akkordeon.
 
 | Kanal    | Vollansicht                                          | Ansichtsachsen                                                                             | Glättung                                                                                                                                                    |
 | -------- | ---------------------------------------------------- | ------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -93,7 +93,7 @@ Erste Qualitätsstufe:
 - Q&A **Wortgruppen** zeigt nur belastbare Kurzgruppen (2–3 Tokens) und keine einzigartigen Vollfragen
 - Q&A **Themen** in Vorbereitung oder 2.x-Fallback: sichtbare Wörter und Wortgruppen behalten die Glättung; `SEMANTIC + LEMMA` bleibt `MODE_UNSUPPORTED`
 
-Der Standard-Sidecar enthält die trainierten Modelle für `de`/`en` (MIT), `fr` (LGPL-LR) und `es` (GPL-3.0). Für `it` lädt spaCy die MIT-lizenzierte Tabelle aus `spacy-lookups-data==1.0.5` als `it_lemma_lookup@1.0.5`. Der Lookup arbeitet ohne kontextabhängige Wortarten oder Eigennamenerkennung. Das Image ist kein reines MIT-Artefakt. Hinweise: [NOTICE](../../NOTICE).
+Der Standard-Sidecar enthält die trainierten Modelle für `de`/`en` (MIT), `fr` (LGPL-LR) und `es` (GPL-3.0). Für Italienisch erstellt der Image-Build das Modell `it_arsnova_pos@1.0.0` (CC BY-SA 4.0) mit trainierter Wortarterkennung und Grundformermittlung. Er prüft die SHA-256-Hashes der UD-2.18-Trainingsdaten vor dem Training. Der laufende Sidecar lädt das Modell lokal. Für die neue Modellkennung müssen Backend und Sidecar auf den zusammengehörigen Stand aktualisiert werden. Das neue Image trägt das Tag `arsnova-spacy:3.8.15-pos1`. Bis zur Aktualisierung greift bei einem inkompatiblen italienischen Modell die eingeschränkte Wortauswahl. [Modellhinweise](../../docker/spacy/NOTICE)
 
 ## Betrieb
 

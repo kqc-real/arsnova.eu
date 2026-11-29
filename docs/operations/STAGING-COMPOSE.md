@@ -32,7 +32,7 @@ Sidecar bauen.
 
 ```bash
 docker build -t arsnova-staging:local .
-docker build -t arsnova-spacy:3.8.15 docker/spacy
+docker build -t arsnova-spacy:3.8.15-pos1 docker/spacy
 ```
 
 `STAGING_SPACY_IMAGE` kann auf eine versionierte Registry-Referenz zeigen.

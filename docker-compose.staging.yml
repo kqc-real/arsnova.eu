@@ -205,7 +205,7 @@ services:
     stop_grace_period: 15s
 
   spacy:
-    image: ${STAGING_SPACY_IMAGE:-arsnova-spacy:3.8.15}
+    image: ${STAGING_SPACY_IMAGE:-arsnova-spacy:3.8.15-pos1}
     init: true
     restart: unless-stopped
     network_mode: none

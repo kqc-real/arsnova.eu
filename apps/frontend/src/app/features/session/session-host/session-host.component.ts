@@ -1711,6 +1711,13 @@ export class SessionHostComponent implements OnInit, OnDestroy {
         )
       : null,
   );
+  readonly freetextWordCloudPosAnalysis = computed(() => {
+    const result = this.displayedFreetextWordCloudResult();
+    if (result) return result.posAnalysis;
+    return this.displayedFreetextResponses().length && this.displayedFreetextVisibleTerms() !== null
+      ? { kind: 'limited' as const }
+      : undefined;
+  });
   protected readonly freetextWordCloudAnalyzedCount = computed(() => {
     const result = this.displayedFreetextWordCloudResult();
     if (result) return result.analyzedItemCount ?? null;
@@ -2741,6 +2748,12 @@ export class SessionHostComponent implements OnInit, OnDestroy {
         ? this.qaWordCloudLemmaResult()
         : this.qaWordCloudBaseResult(),
   );
+  readonly qaWordCloudPosAnalysis = computed(() => {
+    if (this.qaWordCloudLocalTerms() && this.qaWordCloudQuestions().length) {
+      return { kind: 'limited' as const };
+    }
+    return this.displayedQaWordCloudResult()?.posAnalysis;
+  });
   readonly qaWordCloudFocusedGroupKey = computed(
     () => this.qaWordCloudThemeAnalysisResult()?.focusedGroupKey ?? null,
   );
@@ -3136,6 +3149,7 @@ export class SessionHostComponent implements OnInit, OnDestroy {
           labelModelVersion: () => this.displayedQaWordCloudResult()?.labelModelVersion ?? null,
           labelPromptVersion: () => this.displayedQaWordCloudResult()?.labelPromptVersion ?? null,
           analysisInfo: () => this.qaWordCloudAnalysisInfo(),
+          posAnalysis: () => this.qaWordCloudPosAnalysis(),
           analysisVariant: () => this.qaWordCloudEffectiveAnalysisVariant(),
           setAnalysisVariant: (variant: WordCloudAnalysisVariant) =>
             this.setQaWordCloudAnalysisVariant(variant),
@@ -13120,6 +13134,7 @@ export class SessionHostComponent implements OnInit, OnDestroy {
       effectiveMode: this.qaWordCloudDisplayMode(),
       wordSelection: 'CONCEPTS',
       analysisLanguage: this.wordCloudTermLocale(),
+      posAnalysis: this.qaWordCloudPosAnalysis(),
       analysisStatus:
         this.qaWordCloudEligibleCount() === 0
           ? undefined
@@ -13226,6 +13241,7 @@ export class SessionHostComponent implements OnInit, OnDestroy {
       effectiveMode: this.freetextWordCloudDisplayMode(),
       wordSelection: this.freetextWordSelection(),
       analysisLanguage: this.wordCloudTermLocale(),
+      posAnalysis: this.freetextWordCloudPosAnalysis(),
       analysisStatus:
         this.displayedFreetextResponses().length === 0
           ? undefined

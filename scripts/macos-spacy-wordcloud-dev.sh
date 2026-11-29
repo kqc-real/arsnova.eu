@@ -269,14 +269,20 @@ sidecar_healthy() {
 }
 
 sidecar_italian_status() {
-  curl --silent --noproxy '*' --max-time 3 --unix-socket "$SOCKET" \
+  local response status
+  response="$(curl --silent --noproxy '*' --max-time 3 --unix-socket "$SOCKET" \
     --header 'Content-Type: application/json' \
-    --data '{"locale":"it","texts":[{"id":"probe","text":"libri"}]}' \
-    --output /dev/null --write-out '%{http_code}' http://localhost/normalize
+    --data '{"locale":"it","texts":[{"id":"probe","text":"Leggo molti libri."}]}' \
+    --write-out '%{http_code}' http://localhost/normalize)" || return 1
+  status="${response: -3}"
+  if [[ "$status" == 200 && "$response" != *'"modelId":"it_arsnova_pos@1.0.0"'* ]]; then
+    status=400
+  fi
+  printf '%s' "$status"
 }
 
 python_has_models() {
-  "$1" -c 'import spacy, spacy_lookups_data; spacy.load("de_core_news_sm"); spacy.load("en_core_web_sm"); spacy.load("fr_core_news_sm"); spacy.load("es_core_news_sm")' \
+  "$1" -c 'import spacy; spacy.load("de_core_news_sm"); spacy.load("en_core_web_sm"); spacy.load("fr_core_news_sm"); spacy.load("es_core_news_sm")' \
     >/dev/null 2>&1
 }
 
@@ -354,10 +360,10 @@ start_sidecar() {
       sleep 1
     done
     case "$italian_status" in
-      200) info "Sidecar läuft bereits mit italienischer Glättung ($SOCKET)."; return 0 ;;
-      400) info "Laufender Sidecar unterstützt noch kein Italienisch ($SOCKET)." ;;
+      200) info "Sidecar läuft bereits mit italienischer Wortarterkennung ($SOCKET)."; return 0 ;;
+      400) info "Laufender Sidecar verwendet noch kein italienisches Wortartmodell ($SOCKET)." ;;
       503) fail "Sidecar auf $SOCKET ist weiterhin ausgelastet. Bitte erneut versuchen." ;;
-      *) fail "Italienische Glättung auf $SOCKET konnte nicht geprüft werden. Bitte erneut versuchen." ;;
+      *) fail "Italienisches Wortartmodell auf $SOCKET konnte nicht geprüft werden. Bitte erneut versuchen." ;;
     esac
   fi
 
@@ -397,7 +403,7 @@ start_sidecar() {
   i=0
   while [[ "$i" -lt 90 ]]; do
     if sidecar_healthy "$python_bin" && [[ "$(sidecar_italian_status)" == 200 ]]; then
-      info "Sidecar ist bereit und unterstützt italienische Glättung."
+      info "Sidecar ist bereit und unterstützt italienische Wortarterkennung."
       return 0
     fi
     sleep 1
@@ -711,6 +717,7 @@ ensure_postgres_redis
 ensure_schema
 ensure_python
 info "Python: $PYTHON_BIN"
+"$PYTHON_BIN" "$ROOT/docker/spacy/train_italian.py"
 start_sidecar "$PYTHON_BIN"
 ensure_env
 

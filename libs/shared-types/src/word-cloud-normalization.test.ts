@@ -28,16 +28,16 @@ describe('word-cloud-normalization (Story 1.14b)', () => {
     expect(WORD_CLOUD_LEMMA_MODELS.en.license).toBe('MIT');
     expect(WORD_CLOUD_LEMMA_MODELS.fr.license).toBe('LGPL-LR');
     expect(WORD_CLOUD_LEMMA_MODELS.es.license).toBe('GPL-3.0');
-    expect(WORD_CLOUD_LEMMA_MODELS.it.license).toBe('MIT');
+    expect(WORD_CLOUD_LEMMA_MODELS.it.license).toBe('CC BY-SA 4.0');
     expect(wordCloudLemmaModelId('de')).toBe('de_core_news_sm@3.8.0');
     expect(wordCloudLemmaModelId('fr')).toBe('fr_core_news_sm@3.8.0');
     expect(wordCloudLemmaModelId('es')).toBe('es_core_news_sm@3.8.0');
-    expect(wordCloudLemmaModelId('it')).toBe('it_lemma_lookup@1.0.5');
+    expect(wordCloudLemmaModelId('it')).toBe('it_arsnova_pos@1.0.0');
   });
 
   it('pinnt Runtime und Vertragsversion für Cache-Schlüssel', () => {
     expect(WORD_CLOUD_SPACY_RUNTIME_VERSION).toBe('3.8.15');
-    expect(WORD_CLOUD_NORMALIZATION_ANALYSIS_VERSION).toBe('1.14b.16');
+    expect(WORD_CLOUD_NORMALIZATION_ANALYSIS_VERSION).toBe('1.14b.17');
     expect(WORD_CLOUD_DEFAULT_NORMALIZATION).toBe('NONE');
     expect(WORD_CLOUD_DEFAULT_MAX_NGRAM_LENGTH).toBe(1);
     expect(WORD_CLOUD_PHRASE_MAX_NGRAM_LENGTH).toBe(3);
@@ -197,7 +197,7 @@ describe('word-cloud-normalization (Story 1.14b)', () => {
       applied: 'LEMMA',
       reason: null,
       fallbackLocale: 'it',
-      modelId: 'it_lemma_lookup@1.0.5',
+      modelId: 'it_arsnova_pos@1.0.0',
     });
   });
 });

@@ -24,7 +24,7 @@ const lemmaInput = {
 } as const satisfies AnalyzeWordCloudInput;
 
 describe('wordCloudNormalizer', () => {
-  it('prüft italienische Lookup-Tokens unabhängig von ihrer optionalen Grundform', async () => {
+  it('erhält italienische Begriffe mit kontextbezogener Wortart', async () => {
     const items = [
       { id: 'a', text: 'risultati', weight: 2 },
       { id: 'b', text: 'risultato', weight: 1 },
@@ -32,10 +32,10 @@ describe('wordCloudNormalizer', () => {
     ];
     const tokens = await new LemmaNormalizer('it', async (locale, texts) => ({
       locale,
-      modelId: 'it_lemma_lookup@1.0.5',
+      modelId: 'it_arsnova_pos@1.0.0',
       items: texts.map(({ id, text }) => ({
         id,
-        tokens: [{ text, lemma: 'risultato', pos: 'X' }],
+        tokens: [{ text, lemma: 'risultato', pos: text === 'sconosciutissimo' ? 'X' : 'NOUN' }],
       })),
     })).normalize(items);
 
@@ -143,6 +143,29 @@ describe('wordCloudNormalizer', () => {
     expect(invalid.meta.normalizationFallbackReason).toBe('INVALID_RESPONSE');
   });
 
+  it.each(['NONE', 'LEMMA'] as const)(
+    'weist eingeschränkte Worterkennung für %s aus',
+    async (normalization) => {
+      const input = { ...lemmaInput, normalization };
+      const disabled = await normalizeWordCloudItems(input, { env: { NLP_ENABLED: 'false' } });
+      const timeout = await normalizeWordCloudItems(input, {
+        env: { NLP_ENABLED: 'true' },
+        sidecar: async () => {
+          throw new SpacyClientError('TIMEOUT');
+        },
+      });
+      expect(disabled.meta).toMatchObject({
+        normalizationApplied: 'NONE',
+        posAnalysis: { kind: 'limited' },
+      });
+      expect(timeout.meta).toMatchObject({
+        normalizationApplied: 'NONE',
+        posAnalysis: { kind: 'limited' },
+      });
+      expect(timeout.taggingFailed).toBe(true);
+    },
+  );
+
   it('behält bei THEME und SEMANTIC die Wortarterkennung bei', async () => {
     const sidecar = vi.fn(async () => {
       throw new Error('simulierter Ausfall der Wortarterkennung');
@@ -197,8 +220,17 @@ describe('wordCloudNormalizer', () => {
     }));
     const options = { env: { NLP_ENABLED: 'true' }, sidecar, cache };
 
-    await normalizeWordCloudItems(lemmaInput, options);
+    const first = await normalizeWordCloudItems({ ...lemmaInput, normalization: 'NONE' }, options);
     const second = await normalizeWordCloudItems(lemmaInput, options);
+
+    expect(first.meta).toMatchObject({
+      normalizationApplied: 'NONE',
+      posAnalysis: { kind: 'contextual', modelId: 'de_core_news_sm@3.8.0' },
+    });
+    expect(second.meta).toMatchObject({
+      normalizationApplied: 'LEMMA',
+      posAnalysis: first.meta.posAnalysis,
+    });
 
     expect(sidecar).toHaveBeenCalledOnce();
     expect(second.cache).toEqual({ textHits: 2, textMisses: 0, sidecarCalled: false });

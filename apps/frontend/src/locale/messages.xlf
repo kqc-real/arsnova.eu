@@ -33740,6 +33740,24 @@
       <trans-unit id="wordCloud.noMatchingWords" datatype="html">
         <source>Keine passenden Einträge für diese Wortauswahl.</source>
       </trans-unit>
+      <trans-unit id="wordCloud.posContext" datatype="html">
+        <source>Die Wörter wurden im Zusammenhang des jeweiligen Beitrags geprüft. So lässt sich etwa erkennen, ob ein Wort als Nomen oder als Verb verwendet wurde.</source>
+      </trans-unit>
+      <trans-unit id="wordCloud.posTopicContext" datatype="html">
+        <source>Für die ersten Themennamen wurden die Wörter im Zusammenhang ihrer Beiträge nach Wortart geprüft.</source>
+      </trans-unit>
+      <trans-unit id="wordCloud.posLimited" datatype="html">
+        <source>Die Wortarterkennung ist eingeschränkt. Manche Begriffe können fehlen.</source>
+      </trans-unit>
+      <trans-unit id="wordCloud.posLimitedMethod" datatype="html">
+        <source>Die Wortauswahl stützt sich auf eine begrenzte Wortliste und einfache Sprachregeln.</source>
+      </trans-unit>
+      <trans-unit id="wordCloud.posUnknown" datatype="html">
+        <source>Für dieses Ergebnis wurde die Art der Wortarterkennung nicht gespeichert.</source>
+      </trans-unit>
+      <trans-unit id="wordCloud.posModel" datatype="html">
+        <source>Modell zur Wortarterkennung: <x id="id" equiv-text="id"/></source>
+      </trans-unit>
   </body>
   </file>
 </xliff>

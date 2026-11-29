@@ -41,6 +41,7 @@ import {
   freetextWordCloudVisibilityKey,
   WORD_CLOUD_SEMANTIC_MAX_TOPICS,
   type WordCloudAnalysisEntryDTO,
+  type WordCloudPosAnalysis,
 } from '@arsnova/shared-types';
 import { getEffectiveLocale, localeIdToSupported } from '../../../core/locale-from-path';
 import { formatLocaleCount } from '../../../core/locale-number.util';
@@ -262,6 +263,20 @@ export class WordCloudComponent implements AfterViewInit, OnDestroy {
   readonly exportViewLabel = input<string | null>(null);
   readonly analysisModelVersion = input<string | null>(null);
   readonly analysisInfo = input<WordCloudAnalysisInfo | null>(null);
+  readonly posAnalysis = input<WordCloudPosAnalysis | 'unknown'>();
+  private readonly posProcessing = computed(
+    () =>
+      this.posAnalysis() ??
+      this.analysisInfo()?.result?.posAnalysis ??
+      (this.analysisInfo()?.result ? 'unknown' : undefined),
+  );
+  private readonly posAnalysisKind = computed(() => {
+    const processing = this.posProcessing();
+    return processing === 'unknown' ? 'unknown' : processing?.kind;
+  });
+  protected readonly posLimitedHint = computed(() =>
+    this.posAnalysisKind() === 'limited' ? copy.posLimited : null,
+  );
   readonly analysisDisclosureLabel = input<string | null>(null);
   readonly stagePlaceholder = input<TemplateRef<unknown> | null>(null);
   readonly labelModelId = input<string | null>(null);
@@ -952,14 +967,12 @@ export class WordCloudComponent implements AfterViewInit, OnDestroy {
   protected readonly selectedTopicDiagnostics = computed(() => {
     if (this.outputOnly()) return [];
     const entry = this.analysisDetailEntry();
-    if (!entry) return [];
     const result = this.analysisInfo()?.result;
-    const lines = this.topicNameOrigin(entry) ? this.topicDiagnostics(entry) : [];
-    if (
-      result?.normalizationApplied === 'LEMMA' &&
-      result.modelVersion &&
-      !this.topicNameOrigin(entry)
-    )
+    const pos = this.posProcessing();
+    const lines = entry && this.topicNameOrigin(entry) ? this.topicDiagnostics(entry) : [];
+    if (pos && pos !== 'unknown' && pos.kind === 'contextual')
+      lines.push(copy.posModel(pos.modelId));
+    else if (result?.normalizationApplied === 'LEMMA' && result.modelVersion && entry)
       lines.push(copy.lemmatization(result.modelVersion));
     if (result?.analysisVersion) lines.push(copy.analysisVersion(result.analysisVersion));
     if (result?.snapshotHash) lines.push(copy.checksum(result.snapshotHash));
@@ -968,10 +981,10 @@ export class WordCloudComponent implements AfterViewInit, OnDestroy {
 
   protected readonly hasTechnicalDetails = computed(
     () =>
-      !this.outputOnly() &&
-      (this.processDescriptions().length > 0 ||
-        this.selectedWordAnalysisDetails().length > 0 ||
-        this.selectedTopicDiagnostics().length > 0),
+      this.processDescriptions().length > 0 ||
+      (!this.outputOnly() &&
+        (this.selectedWordAnalysisDetails().length > 0 ||
+          this.selectedTopicDiagnostics().length > 0)),
   );
 
   protected readonly currentAnalysisInfo = computed(() => {
@@ -1075,8 +1088,19 @@ export class WordCloudComponent implements AfterViewInit, OnDestroy {
   });
 
   protected readonly processDescriptions = computed(() => {
-    if (this.outputOnly()) return [];
     const descriptions: string[] = [];
+    switch (this.posAnalysisKind()) {
+      case 'contextual':
+        descriptions.push(this.semanticTopics() ? copy.posTopicContext : copy.posContext);
+        break;
+      case 'limited':
+        descriptions.push(copy.posLimitedMethod);
+        break;
+      case 'unknown':
+        descriptions.push(copy.posUnknown);
+        break;
+    }
+    if (this.outputOnly()) return descriptions;
     const result = this.analysisInfo()?.result;
     const entry = this.analysisDetailEntry();
     const encoder = result?.modelId ?? this.analysisModelVersion() ?? '';
@@ -1095,7 +1119,7 @@ export class WordCloudComponent implements AfterViewInit, OnDestroy {
       );
     }
     if (result?.normalizationApplied === 'LEMMA') {
-      descriptions.push(copy.spacy + ' ' + copy.lemmatization('spaCy') + '.');
+      descriptions.push(copy.spacy);
     }
     return descriptions;
   });

@@ -82,7 +82,7 @@ services:
   # Optionale Textanalyse: Ersteinrichtung per Compose, Updates über scripts/prod-text-sidecars.sh.
   spacy:
     profiles: ['nlp']
-    image: ${SPACY_IMAGE:-arsnova-spacy:3.8.15}
+    image: ${SPACY_IMAGE:-arsnova-spacy:3.8.15-pos1}
     container_name: arsnova-v3-spacy
     restart: always
     init: true

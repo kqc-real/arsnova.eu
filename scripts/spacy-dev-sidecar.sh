@@ -49,7 +49,7 @@ if [[ "${1:-}" == "--help" || "${1:-}" == "-h" ]]; then
 fi
 
 python_has_models() {
-  "$1" -c 'import spacy, spacy_lookups_data; spacy.load("de_core_news_sm"); spacy.load("en_core_web_sm"); spacy.load("fr_core_news_sm"); spacy.load("es_core_news_sm")' \
+  "$1" -c 'import spacy; spacy.load("de_core_news_sm"); spacy.load("en_core_web_sm"); spacy.load("fr_core_news_sm"); spacy.load("es_core_news_sm")' \
     >/dev/null 2>&1
 }
 
@@ -116,5 +116,6 @@ ensure_python() {
 }
 
 ensure_python
-info "Starte die Lemmatisierung (spaCy): Wörter werden auf ihre Grundform zurückgeführt. Die Sprachmodelle werden jetzt geladen …"
+"$PYTHON_BIN" "$ROOT/docker/spacy/train_italian.py"
+info "Starte den spaCy-Sidecar für Wortarterkennung und optionale Grundformbündelung …"
 exec env NLP_SOCKET_PATH="$SOCKET" "$PYTHON_BIN" "$ROOT/docker/spacy/server.py"

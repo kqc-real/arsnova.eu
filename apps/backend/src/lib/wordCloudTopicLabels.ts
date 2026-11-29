@@ -38,7 +38,10 @@ import {
   type OpenWeightLlmTelemetry,
 } from './openWeightLlmClient';
 import { isOpenWeightLlmPriorityEnabled } from './openWeightLlmPriority';
-import { analyzeSemanticWordCloudSnapshot } from './wordCloudSemanticAnalyze';
+import {
+  analyzeSemanticWordCloudSnapshot,
+  type SemanticAnalyzeOptions,
+} from './wordCloudSemanticAnalyze';
 import type { WordCloudNormalizationMeta } from './wordCloudNormalization';
 
 /**
@@ -803,13 +806,7 @@ export async function applyWordCloudTopicLabels(
 export async function labelSemanticWordCloudSnapshot(
   input: AnalyzeWordCloudInput,
   meta: WordCloudNormalizationMeta,
-  options: LabelOptions & {
-    readonly sessionId?: string;
-    readonly tokensByItemId?: ReadonlyMap<
-      string,
-      readonly import('./wordCloudAnalysis').WordCloudRawToken[]
-    >;
-  } = {},
+  options: LabelOptions & SemanticAnalyzeOptions = {},
 ): Promise<AnalyzeWordCloudOutput> {
   const encoded: AnalyzeWordCloudOutput & { readonly encoderCalled?: boolean } =
     await analyzeSemanticWordCloudSnapshot(input, meta, options);

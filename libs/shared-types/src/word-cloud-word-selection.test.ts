@@ -193,3 +193,84 @@ it('offers activities, qualities or all meaningful words based on the question',
   ).toBe('CONTENT');
   expect(suggestFreetextWordCloudSelection('Dein Feedback?', 'de')).toBe('CONTENT');
 });
+
+describe.each([
+  [
+    'de',
+    'nicht immer hilfreich',
+    'Ich finde diese Folien nicht durchgehend hilfreich',
+    'üben',
+    'nicht weiter üben',
+    'weniger hilfreich',
+  ],
+  [
+    'en',
+    'not always helpful',
+    'I do not find the slides helpful',
+    'discuss',
+    'never really discuss',
+    'less helpful',
+  ],
+  [
+    'fr',
+    'pas toujours utile',
+    'Je ne trouve pas ces exercices utile',
+    'discuter',
+    'ne pas toujours discuter',
+    'moins utile',
+  ],
+  [
+    'es',
+    'no siempre es útil',
+    'No considero que el ejercicio sea útil',
+    'practicar',
+    'no siempre practicar',
+    'menos útil',
+  ],
+  [
+    'it',
+    'non è sempre utile',
+    'Non trovo le slide del corso utile',
+    'discutere',
+    'non sempre discutere',
+    'meno utile',
+  ],
+] as const)('contexto de polaridad en %s', (locale, direct, distant, verb, negatedVerb, degree) => {
+  function labels(text: string, selection: WordCloudWordSelection) {
+    return selectWordCloudWords(tokenizeWordCloudWords(text), {
+      locale,
+      wordSelection: selection,
+      maxNgramLength: 3,
+      normalize: true,
+    }).map(({ label }) => label);
+  }
+
+  it('keeps adjacent modifiers and withholds a bare adjective under unresolved clause negation', () => {
+    const adjective = direct.split(' ').at(-1)!;
+    expect(labels(direct, 'QUALITIES')).toEqual([direct]);
+    expect(labels(distant, 'QUALITIES')).not.toContain(adjective);
+    expect(labels(distant + '. ' + adjective, 'QUALITIES')).toContain(adjective);
+    expect(labels(degree, 'QUALITIES')).toEqual([degree]);
+  });
+
+  it('never turns a negative activity into a positive activity', () => {
+    for (const selection of ['ACTIVITIES', 'CONTENT'] as const) {
+      expect(labels(negatedVerb, selection)).not.toContain(verb);
+    }
+  });
+});
+
+it.each([
+  ['Hilfreich war das nicht', 'Hilfreich', 'QUALITIES'],
+  ['Diskutieren konnten wir nicht', 'Diskutieren', 'ACTIVITIES'],
+] as const)(
+  'does not emit a fronted German predicate as positive in %s',
+  (text, head, wordSelection) => {
+    const candidates = selectWordCloudWords(tokenizeWordCloudWords(text), {
+      locale: 'de',
+      wordSelection,
+      maxNgramLength: 3,
+    });
+    expect(candidates.map(({ label }) => label)).not.toContain(head);
+  },
+);

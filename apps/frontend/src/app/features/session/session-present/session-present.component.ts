@@ -4,6 +4,7 @@ import {
   suggestFreetextWordCloudSelection,
   tokenizeWordCloudWords,
   type WordCloudWordSelection,
+  type WordCloudPosAnalysis,
 } from '@arsnova/shared-types';
 import { FreetextWordCloudWordSelection } from '../freetext-word-cloud-word-selection';
 import { WordCloudWordSelectionComponent } from '../word-cloud-word-selection.component';
@@ -244,6 +245,7 @@ function matchesLegacyWordCloudLabel(
 }
 
 type PresenterFreetextAnalysisSnapshot = {
+  posAnalysis?: WordCloudPosAnalysis;
   entries: WordCloudAnalysisEntryDTO[];
   analyzedItemCount: number | null;
 };
@@ -1911,6 +1913,7 @@ export class SessionPresentComponent implements OnInit, OnDestroy {
           );
       return {
         analyzedItemCount: projection.analyzedItemCount ?? null,
+        posAnalysis: projection.posAnalysis,
         entries: entries.map((entry) => ({
           key: entry.key,
           label: entry.label,
@@ -1928,6 +1931,13 @@ export class SessionPresentComponent implements OnInit, OnDestroy {
   readonly freetextStageAnalysisEntries = computed(
     () => this.freetextStageAnalysisSnapshot()?.entries ?? null,
   );
+  readonly freetextStagePosAnalysis = computed(() => {
+    const snapshot = this.freetextStageAnalysisSnapshot();
+    if (snapshot) return snapshot.posAnalysis ?? ('unknown' as const);
+    return this.presenterFreetextDisplayedResponses().length
+      ? { kind: 'limited' as const }
+      : undefined;
+  });
   readonly freetextStageAnalyzedItemCount = computed(() => {
     const snapshot = this.freetextStageAnalysisSnapshot();
     if (snapshot) return snapshot.analyzedItemCount;
@@ -2020,6 +2030,12 @@ export class SessionPresentComponent implements OnInit, OnDestroy {
     if (projection?.localCorpus) return textAnalysisCopy.localQaCorpus;
     const mode = this.qaWordCloudDisplayMode();
     return mode === 'SEMANTIC' ? null : wordCloudViewHint(mode, projection?.smoothingActive);
+  });
+  readonly qaWordCloudPosAnalysis = computed(() => {
+    const projection = this.qaWordCloudProjection();
+    if (projection?.posAnalysis) return projection.posAnalysis;
+    if (this.presenterQaWordCloudTerms()?.length) return { kind: 'limited' as const };
+    return projection?.analysisEntries.length ? ('unknown' as const) : undefined;
   });
   readonly qaWordCloudProjectionHint = computed(() => {
     const projection = this.qaWordCloudProjection();
@@ -3677,6 +3693,7 @@ export class SessionPresentComponent implements OnInit, OnDestroy {
       this.presenterFreetextSemanticSnapshot.set({
         entries: result.entries,
         analyzedItemCount: result.analyzedItemCount ?? null,
+        posAnalysis: result.posAnalysis,
       });
       this.presenterFreetextSemanticAnalyzedKey.set(analyzedKey);
       await this.publishPresenterFreetextWordCloud();
@@ -3701,6 +3718,7 @@ export class SessionPresentComponent implements OnInit, OnDestroy {
             this.presenterFreetextSemanticSnapshot.set({
               entries: updated.entries,
               analyzedItemCount: updated.analyzedItemCount ?? null,
+              posAnalysis: updated.posAnalysis,
             });
             void this.publishPresenterFreetextWordCloud();
           },
@@ -3855,6 +3873,7 @@ export class SessionPresentComponent implements OnInit, OnDestroy {
       this.presenterFreetextLexicalSnapshot.set({
         entries: result.entries,
         analyzedItemCount: result.analyzedItemCount ?? null,
+        posAnalysis: result.posAnalysis,
       });
       if (this.presenterFreetextWordCloudModeOverride())
         await this.publishPresenterFreetextWordCloud();
@@ -3902,6 +3921,7 @@ export class SessionPresentComponent implements OnInit, OnDestroy {
         this.presenterFreetextLemmaSnapshot.set({
           entries: result.entries,
           analyzedItemCount: result.analyzedItemCount ?? null,
+          posAnalysis: result.posAnalysis,
         });
         this.presenterFreetextLemmaApplied.set(true);
         this.presenterFreetextLemmaAnalyzedKey.set(analyzedKey);
@@ -3995,6 +4015,9 @@ export class SessionPresentComponent implements OnInit, OnDestroy {
           effectiveMode: this.presenterFreetextDisplayMode(),
           wordSelection: this.freetextWordSelection(),
           analysisLanguage: this.presenterFreetextTermLocale(),
+          posAnalysis:
+            this.freetextStageAnalysisSnapshot()?.posAnalysis ??
+            (analysis === null && terms?.length ? { kind: 'limited' } : undefined),
           analysisStatus: this.presenterFreetextSemanticStatus() ?? undefined,
           analyzedItemCount: this.freetextStageAnalyzedItemCount() ?? undefined,
           smoothingActive:

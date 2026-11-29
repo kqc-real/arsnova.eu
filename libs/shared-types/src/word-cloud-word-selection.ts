@@ -74,19 +74,39 @@ const negators: Record<Locale, ReadonlySet<string>> = {
 };
 const modifiers: Record<Locale, ReadonlySet<string>> = {
   de: /* @__PURE__ */ new Set(
-    'sehr zu nur besonders fast wirklich eher weniger mehr wenig ganz so'.split(' '),
+    'sehr zu nur besonders fast wirklich eher weniger mehr wenig ganz so immer oft manchmal selten völlig genug ausreichend'.split(
+      ' ',
+    ),
   ),
   en: /* @__PURE__ */ new Set(
-    'very too only quite almost really less more slightly somewhat'.split(' '),
+    'very too only quite almost really less more slightly somewhat always often sometimes seldom sufficiently fully enough'.split(
+      ' ',
+    ),
   ),
-  fr: /* @__PURE__ */ new Set('très trop seulement presque vraiment moins plus plutôt'.split(' ')),
+  fr: /* @__PURE__ */ new Set(
+    'très trop seulement presque vraiment moins plus plutôt toujours souvent parfois rarement suffisamment assez'.split(
+      ' ',
+    ),
+  ),
   es: /* @__PURE__ */ new Set(
-    'muy demasiado solo solamente casi realmente menos más bastante'.split(' '),
+    'muy demasiado solo solamente casi realmente menos más bastante siempre frecuentemente raramente suficientemente apenas'.split(
+      ' ',
+    ),
   ),
   it: /* @__PURE__ */ new Set(
-    'molto troppo solo soltanto quasi davvero meno più piuttosto'.split(' '),
+    'molto troppo solo soltanto quasi davvero meno più piuttosto sempre spesso talvolta raramente sufficientemente abbastanza'.split(
+      ' ',
+    ),
   ),
 };
+const clauseContrast: Record<Locale, ReadonlySet<string>> = {
+  de: /* @__PURE__ */ new Set(['aber', 'jedoch', 'sondern', 'obwohl', 'während']),
+  en: /* @__PURE__ */ new Set(['but', 'however', 'though', 'although', 'whereas', 'yet']),
+  fr: /* @__PURE__ */ new Set(['mais', 'pourtant', 'cependant', 'toutefois']),
+  es: /* @__PURE__ */ new Set(['pero', 'aunque', 'sino']),
+  it: /* @__PURE__ */ new Set(['ma', 'però', 'tuttavia', 'sebbene', 'bensì']),
+};
+const trailingDegree = /* @__PURE__ */ new Set(['enough', 'genug', 'abbastanza']);
 const conjunction: Record<Locale, string> = { de: 'und', en: 'and', fr: 'et', es: 'y', it: 'e' };
 const lemmatizedFallback: Record<Locale, string[]> = {
   de: [
@@ -285,7 +305,15 @@ function wordParts(words: readonly WordCloudTaggedWord[], locale: Locale, normal
       !negation &&
       !modifier &&
       (!token.lemma || lemmaPos === undefined || lemmaPos === pos) &&
-      !(locale === 'de' && pos === 'NOUN' && (/ieren$/u.test(lemma) || key === 'lernen'));
+      !(locale === 'de' && pos === 'NOUN' && (/ieren$/u.test(lemma) || key === 'lernen')) &&
+      // An isolated German -er form can be a comparative or an attributive ending.
+      !(
+        locale === 'de' &&
+        pos === 'ADJ' &&
+        (!taggedPos || taggedPos === 'X') &&
+        key.endsWith('er') &&
+        knownPos(foldWordCloudWord(words[index + 1]?.text ?? ''), key, locale) !== 'NOUN'
+      );
     const dictionaryLemma =
       locale === 'de' && pos === 'NOUN' ? lemma.charAt(0).toUpperCase() + lemma.slice(1) : lemma;
     const label =
@@ -301,6 +329,7 @@ function wordParts(words: readonly WordCloudTaggedWord[], locale: Locale, normal
       pos,
       negation,
       modifier,
+      boundary: /^[.,;:!?…]+$/u.test(key) || clauseContrast[locale].has(key),
       copula: tagIsCopula(token.pos, key, locale),
       connector:
         articles[locale].has(key) ||
@@ -336,7 +365,11 @@ export function selectWordCloudWords(
     if (!head.pos || head.negation || head.modifier) return index;
     let start = index;
     while (start > 0 && (parts[start - 1]!.negation || parts[start - 1]!.modifier)) start--;
-    if (head.pos === 'ADJ' && parts[start - 1]?.copula && parts[start - 2]?.negation) start -= 2;
+    if (head.pos === 'ADJ' && parts[start - 1]?.copula) {
+      let prefix = start - 1;
+      while (prefix > 0 && (parts[prefix - 1]!.negation || parts[prefix - 1]!.modifier)) prefix--;
+      if (parts.slice(prefix, start - 1).some(({ negation }) => negation)) start = prefix;
+    }
     if (
       head.pos === 'NOUN' &&
       index > 1 &&
@@ -348,13 +381,48 @@ export function selectWordCloudWords(
     }
     return start;
   });
-  const after = (index: number) =>
-    locale === 'fr' &&
-    parts[index + 1]?.negation &&
-    /^(pas|jamais|guère)$/u.test(parts[index + 1]!.key)
-      ? index + 2
-      : index + 1;
-  const join = (words: readonly string[]) => words.join(' ').replace(/(['’]) (?=\p{L})/gu, '$1');
+  const after = parts.map((_, index) => {
+    let end = index + 1;
+    while (
+      parts[end] &&
+      (trailingDegree.has(parts[end]!.key) ||
+        (locale === 'fr' && /^(pas|jamais|guère)$/u.test(parts[end]!.key)))
+    ) {
+      end++;
+    }
+    return end;
+  });
+  // A negative clause can modify a distant predicate. Keep short, directly
+  // attached spans, and omit predicates when the scope cannot be resolved.
+  const unresolved = new Set<number>();
+  let clauseStart = 0;
+  while (clauseStart < parts.length) {
+    let clauseEnd = clauseStart;
+    while (clauseEnd < parts.length && !parts[clauseEnd]!.boundary) clauseEnd++;
+    const clause = parts.slice(clauseStart, clauseEnd);
+    const firstNegation = clause.findIndex(({ negation }) => negation);
+    if (firstNegation !== -1) {
+      const first = clauseStart + firstNegation;
+      let last = clauseEnd - 1;
+      while (!parts[last]!.negation) last--;
+      for (let index = clauseStart; index < clauseEnd; index++) {
+        const head = parts[index]!;
+        if (
+          (head.pos === 'ADJ' || head.pos === 'VERB' || head.pos === 'ADV') &&
+          (index >= first || locale === 'fr' || locale === 'de') &&
+          (before[index]! > first || after[index]! <= last)
+        ) {
+          unresolved.add(index);
+        }
+      }
+    }
+    clauseStart = clauseEnd + 1;
+  }
+  const join = (words: readonly string[]) =>
+    words
+      .join(' ')
+      .replace(/ (n['’]t)\b/gu, '$1')
+      .replace(/(['’]) (?=\p{L})/gu, '$1');
   const add = (start: number, end: number, length: number) => {
     const span = parts.slice(start, end);
     const key =
@@ -365,8 +433,8 @@ export function selectWordCloudWords(
     candidates.set(comparable, { key, label, length, words: words.slice(start, end) });
   };
   for (const [index, head] of parts.entries()) {
-    if (!selected(head)) continue;
-    add(before[index]!, after(index), 1);
+    if (!selected(head) || unresolved.has(index)) continue;
+    add(before[index]!, after[index]!, 1);
     for (let start = Math.max(0, index - maxNgramLength + 1); start <= index; start++) {
       for (let end = index + 1; end <= Math.min(parts.length, start + maxNgramLength); end++) {
         const span = parts.slice(start, end);
@@ -397,9 +465,10 @@ export function selectWordCloudWords(
             span.some((part) => part.pos === 'VERB' || (part.pos === 'ADV' && !part.modifier)))
         )
           continue;
-        const startWithContext = Math.min(start, before[start]!);
-        if (start > before[index]! && startWithContext > before[index]!) continue;
-        add(startWithContext, Math.max(after(end - 1), after(index)), span.length);
+        if (span.some((part, offset) => part.boundary || unresolved.has(start + offset))) continue;
+        const startWithContext = Math.min(start, ...before.slice(start, end));
+        const endWithContext = Math.max(end, ...after.slice(start, end));
+        add(startWithContext, endWithContext, span.length);
       }
     }
   }

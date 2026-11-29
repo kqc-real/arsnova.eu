@@ -38314,6 +38314,30 @@
         <source>Keine passenden Einträge für diese Wortauswahl.</source>
         <target>Aucun résultat pour cette sélection de mots.</target>
       </trans-unit>
+      <trans-unit id="wordCloud.posContext" datatype="html">
+        <source>Die Wörter wurden im Zusammenhang des jeweiligen Beitrags geprüft. So lässt sich etwa erkennen, ob ein Wort als Nomen oder als Verb verwendet wurde.</source>
+        <target>Les mots ont été examinés dans le contexte de chaque contribution pour distinguer, par exemple, un nom d’un verbe.</target>
+      </trans-unit>
+      <trans-unit id="wordCloud.posTopicContext" datatype="html">
+        <source>Für die ersten Themennamen wurden die Wörter im Zusammenhang ihrer Beiträge nach Wortart geprüft.</source>
+        <target>Pour proposer les premiers noms de thèmes, l’analyse a vérifié la catégorie grammaticale des mots dans leur contexte.</target>
+      </trans-unit>
+      <trans-unit id="wordCloud.posLimited" datatype="html">
+        <source>Die Wortarterkennung ist eingeschränkt. Manche Begriffe können fehlen.</source>
+        <target>La reconnaissance des catégories grammaticales est limitée. Certains termes peuvent manquer.</target>
+      </trans-unit>
+      <trans-unit id="wordCloud.posLimitedMethod" datatype="html">
+        <source>Die Wortauswahl stützt sich auf eine begrenzte Wortliste und einfache Sprachregeln.</source>
+        <target>La sélection repose sur une liste de mots limitée et des règles linguistiques simples.</target>
+      </trans-unit>
+      <trans-unit id="wordCloud.posUnknown" datatype="html">
+        <source>Für dieses Ergebnis wurde die Art der Wortarterkennung nicht gespeichert.</source>
+        <target>La méthode de reconnaissance des catégories grammaticales n’a pas été enregistrée pour ce résultat.</target>
+      </trans-unit>
+      <trans-unit id="wordCloud.posModel" datatype="html">
+        <source>Modell zur Wortarterkennung: <x id="id" equiv-text="id"/></source>
+        <target>Modèle de reconnaissance des catégories grammaticales : <x id="id" equiv-text="id"/></target>
+      </trans-unit>
   </body>
   </file>
 </xliff>

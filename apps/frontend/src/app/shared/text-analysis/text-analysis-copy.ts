@@ -1,4 +1,11 @@
 export const textAnalysisCopy = {
+  posContext: $localize`:@@wordCloud.posContext:Die Wörter wurden im Zusammenhang des jeweiligen Beitrags geprüft. So lässt sich etwa erkennen, ob ein Wort als Nomen oder als Verb verwendet wurde.`,
+  posTopicContext: $localize`:@@wordCloud.posTopicContext:Für die ersten Themennamen wurden die Wörter im Zusammenhang ihrer Beiträge nach Wortart geprüft.`,
+  posLimited: $localize`:@@wordCloud.posLimited:Die Wortarterkennung ist eingeschränkt. Manche Begriffe können fehlen.`,
+  posLimitedMethod: $localize`:@@wordCloud.posLimitedMethod:Die Wortauswahl stützt sich auf eine begrenzte Wortliste und einfache Sprachregeln.`,
+  posUnknown: $localize`:@@wordCloud.posUnknown:Für dieses Ergebnis wurde die Art der Wortarterkennung nicht gespeichert.`,
+  posModel: (id: string) => $localize`:@@wordCloud.posModel:Modell zur Wortarterkennung: ${id}:id:`,
+
   localQaCorpus: $localize`:@@textAnalysis.localQaCorpus:Ersatzansicht aus geladenen Fragen.`,
   topics: $localize`:@@textAnalysis.topics:Themen`,
   wordsInfo: $localize`:@@textAnalysis.wordsInfo:Entdecke, welche Wörter in den Beiträgen besonders häufig vorkommen.`,

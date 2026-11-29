@@ -99,7 +99,7 @@ describe('wordCloudNormalization', () => {
       normalizationFallbackUsed: true,
       normalizationFallbackReason: 'SIDECAR_UNAVAILABLE',
       fallbackLocale: 'de',
-      analysisVersion: '1.14b.16',
+      analysisVersion: '1.14b.17',
       modelId: null,
     });
     expect(

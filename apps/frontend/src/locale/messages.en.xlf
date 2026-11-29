@@ -38368,6 +38368,30 @@
         <source>Keine passenden Einträge für diese Wortauswahl.</source>
         <target>No entries match this word selection.</target>
       </trans-unit>
+      <trans-unit id="wordCloud.posContext" datatype="html">
+        <source>Die Wörter wurden im Zusammenhang des jeweiligen Beitrags geprüft. So lässt sich etwa erkennen, ob ein Wort als Nomen oder als Verb verwendet wurde.</source>
+        <target>The words were checked in the context of each contribution to distinguish, for example, a noun from a verb.</target>
+      </trans-unit>
+      <trans-unit id="wordCloud.posTopicContext" datatype="html">
+        <source>Für die ersten Themennamen wurden die Wörter im Zusammenhang ihrer Beiträge nach Wortart geprüft.</source>
+        <target>To suggest the first topic names, the analysis checked how words were used in each contribution.</target>
+      </trans-unit>
+      <trans-unit id="wordCloud.posLimited" datatype="html">
+        <source>Die Wortarterkennung ist eingeschränkt. Manche Begriffe können fehlen.</source>
+        <target>Word class recognition is limited. Some terms may be missing.</target>
+      </trans-unit>
+      <trans-unit id="wordCloud.posLimitedMethod" datatype="html">
+        <source>Die Wortauswahl stützt sich auf eine begrenzte Wortliste und einfache Sprachregeln.</source>
+        <target>The selection uses a limited word list and simple language rules.</target>
+      </trans-unit>
+      <trans-unit id="wordCloud.posUnknown" datatype="html">
+        <source>Für dieses Ergebnis wurde die Art der Wortarterkennung nicht gespeichert.</source>
+        <target>The word class recognition method was not recorded for this result.</target>
+      </trans-unit>
+      <trans-unit id="wordCloud.posModel" datatype="html">
+        <source>Modell zur Wortarterkennung: <x id="id" equiv-text="id"/></source>
+        <target>Word class recognition model: <x id="id" equiv-text="id"/></target>
+      </trans-unit>
   </body>
   </file>
 </xliff>

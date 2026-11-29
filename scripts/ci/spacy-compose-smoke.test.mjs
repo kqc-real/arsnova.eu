@@ -38,30 +38,27 @@ test('docker-compose.prod.yml koppelt den Sidecar an SPACY_IMAGE, nicht ARSNOVA_
   const compose = readRepoFile('docker-compose.prod.yml');
   const spacy = extractServiceBlock(compose, 'spacy');
   assertSidecarHardening(spacy, 'prod');
-  assert.match(spacy, /image:\s*\$\{SPACY_IMAGE:-arsnova-spacy:3\.8\.15\}/);
+  assert.match(spacy, /image:\s*\$\{SPACY_IMAGE:-arsnova-spacy:3\.8\.15-pos1\}/);
   assert.doesNotMatch(spacy, /ARSNOVA_IMAGE/);
   const app = extractServiceBlock(compose, 'app');
   assert.match(app, /NLP_CACHE_TTL_SECONDS:\s*'1800'/);
 });
 
-test('spaCy verifies the language models and Italian lookup data in a separate pip hash check', () => {
+test('spaCy verifies the wheel hashes and trains its separate pinned Italian pipeline', () => {
   const packages = readRepoFile('docker/spacy/requirements-models.txt')
     .split('\n')
     .filter((line) => line && !line.startsWith('#'));
   assert.deepEqual(
     packages.map((line) => line.split(/ @ |==/)[0]),
-    [
-      'de-core-news-sm',
-      'en-core-web-sm',
-      'fr-core-news-sm',
-      'es-core-news-sm',
-      'spacy-lookups-data',
-    ],
+    ['de-core-news-sm', 'en-core-web-sm', 'fr-core-news-sm', 'es-core-news-sm'],
   );
   for (const requirement of packages.slice(0, 4)) {
     assert.match(requirement, /\.whl --hash=sha256:[a-f0-9]{64}$/);
   }
-  assert.match(packages.at(-1), /^spacy-lookups-data==1\.0\.5 --hash=sha256:[a-f0-9]{64}$/);
+  assert.match(readRepoFile('docker/spacy/Dockerfile'), /RUN python train_italian\.py/);
+  const recipe = readRepoFile('docker/spacy/train_italian.py');
+  assert.match(recipe, /["']morphologizer["']/);
+  assert.match(recipe, /hashlib\.sha256/);
   assert.doesNotMatch(
     readRepoFile('docker/spacy/requirements.txt'),
     /^\s*spacy[-_]lookups[-_]data\b/im,

@@ -142,20 +142,22 @@ class ParseNormalizeRequestTests(unittest.TestCase):
 
 
 @unittest.skipUnless(
-    importlib.util.find_spec("spacy_lookups_data"), "requires installed sidecar models"
+    importlib.util.find_spec("spacy")
+    and Path(sys.prefix, "share", "arsnova", "it_arsnova_pos-1.0.0", "meta.json").is_file(),
+    "requires the built sidecar models",
 )
-class ItalianLookupTests(unittest.TestCase):
-    def test_real_lookup_keeps_names_and_groups_inflected_forms(self) -> None:
+class ItalianModelTests(unittest.TestCase):
+    def test_real_model_distinguishes_the_same_word_in_context(self) -> None:
         model = server.load_models()["it"]
         result = server.normalize_texts(
-            "it", [{"id": "a", "text": "Per l’esame: esami, lezioni, Roma e TCP."}], model
+            "it", [{"id": "a", "text": "La porta è aperta. Lei porta i registri."}], model
         )
-        tokens = {token["text"]: token for token in result["items"][0]["tokens"]}
-        self.assertEqual(result["modelId"], "it_lemma_lookup@1.0.5")
-        self.assertEqual(tokens["esami"]["lemma"], "esame")
-        self.assertEqual(tokens["lezioni"]["lemma"], "lezione")
-        self.assertEqual(tokens["Roma"]["lemma"], "Roma")
-        self.assertEqual(tokens["TCP"]["lemma"], "TCP")
+        tokens = result["items"][0]["tokens"]
+        self.assertEqual(result["modelId"], "it_arsnova_pos@1.0.0")
+        self.assertEqual([(t["pos"], t["lemma"]) for t in tokens if t["text"] == "porta"],
+                         [("NOUN", "porta"), ("VERB", "portare")])
+        self.assertEqual([(t["pos"], t["lemma"]) for t in tokens if t["text"] == "registri"],
+                         [("NOUN", "registro")])
 
 
 class UnixSocketApiTests(unittest.TestCase):

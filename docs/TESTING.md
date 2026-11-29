@@ -358,6 +358,8 @@ npm test -w @arsnova/backend -- --run src/__tests__/wordCloud.analyze.test.ts sr
 npm run test -w @arsnova/frontend -- src/app/features/session/session-host/session-host.component.spec.ts
 npm run test:spacy-sidecar
 npm run test:spacy-compose
+# Mit laufendem spaCy-Sidecar auf dem angegebenen Unix-Socket:
+WORD_CLOUD_REAL_SPACY=1 NLP_SOCKET_PATH=/tmp/arsnova-nlp.sock npm run test -w @arsnova/backend -- wordCloudRealSpacy.test.ts
 ```
 
 Lokal den Sidecar nur bewusst starten. Auf **macOS** nicht `npm run docker:up:nlp` für Host-Node erwarten — der Socket im Volume ist unsichtbar. Stattdessen:

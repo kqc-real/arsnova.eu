@@ -23,6 +23,7 @@ import { Prisma } from '@prisma/client';
 import { TRPCError } from '@trpc/server';
 import { prisma } from '../db';
 import { logger } from '../lib/logger';
+import { isNlpSidecarEnabled } from '../lib/nlpSidecarConfig';
 import { isHostSessionTokenValid } from '../lib/hostAuth';
 import { isOpenWeightLlmEnabled } from '../lib/openWeightLlmConfig';
 import { isOpenWeightLlmPriorityEnabled } from '../lib/openWeightLlmPriority';
@@ -53,6 +54,7 @@ import {
 } from '../lib/wordCloudNormalizer';
 import {
   buildWordCloudSnapshotHash,
+  resolveWordCloudNormalizationMeta,
   resolveWordCloudWordSelection,
   type WordCloudNormalizationMeta,
 } from '../lib/wordCloudNormalization';
@@ -338,22 +340,24 @@ export async function analyzeWordCloudSnapshot(
     };
   }
 
-  const normalized = await normalize(effectiveInput, {
+  const normalization = normalize(effectiveInput, {
     cache,
     env: options.env,
     sidecar: options.sidecar,
   });
+  // A coalesced encoder job may consume another caller’s normalization.
+  void normalization.catch(() => undefined);
   const semanticOptions = {
     sessionId: options.cacheScope?.sessionId,
     signal: options.signal,
     env: options.env,
-    tokensByItemId: normalized.tokensByItemId,
+    normalized: normalization,
   };
   let rawOutput: AnalyzeWordCloudOutput & { readonly encoderCalled?: boolean };
   if (previewInput) {
     const encoded = await (options.encode ?? analyzeSemanticWordCloudSnapshot)(
       effectiveInput,
-      normalized.meta,
+      resolveWordCloudNormalizationMeta(effectiveInput, env),
       semanticOptions,
     );
     const canLabel =
@@ -368,9 +372,14 @@ export async function analyzeWordCloudSnapshot(
   } else {
     rawOutput =
       effectiveInput.mode === 'SEMANTIC'
-        ? await labelSemanticWordCloudSnapshot(effectiveInput, normalized.meta, semanticOptions)
-        : analyzeFromNormalized(effectiveInput, normalized);
+        ? await labelSemanticWordCloudSnapshot(
+            effectiveInput,
+            resolveWordCloudNormalizationMeta(effectiveInput, env),
+            semanticOptions,
+          )
+        : analyzeFromNormalized(effectiveInput, await normalization);
   }
+  const normalized = await normalization;
   const topicLabelTelemetry = getWordCloudTopicLabelTelemetry(rawOutput);
   if (options.onFreshOutput) {
     try {
@@ -383,7 +392,14 @@ export async function analyzeWordCloudSnapshot(
   }
   const compact = options.compactOutput?.(rawOutput) ?? rawOutput;
   const output = { ...compact, effectiveMode: getWordCloudResultDisplayMode(compact) };
-  if (!normalized.taggingFailed || rawOutput.topicLabelsPending) {
+  if (
+    (!normalized.taggingFailed &&
+      !(
+        rawOutput.posAnalysis?.kind === 'limited' &&
+        isNlpSidecarEnabled(env['NLP_ENABLED'] ?? 'false')
+      )) ||
+    rawOutput.topicLabelsPending
+  ) {
     await cache.setSnapshot(
       previewInput && rawOutput.topicLabelsPending ? previewInput : effectiveInput,
       rawOutput.topicLabelsPending ? rawOutput : output,

@@ -2,6 +2,7 @@ import {
   createWordCloudLemmaFallback,
   prepareWordCloudAnalysisText,
   resolveWordCloudLemmaApplication,
+  wordCloudLemmaModelId,
   type AnalyzeWordCloudInput,
   type WordCloudAnalysisSourceItem,
   type WordCloudLemmaApplication,
@@ -162,12 +163,26 @@ export async function normalizeWordCloudItems(
     sidecarAvailable: nlp.enabled,
   });
   const identity = new IdentityNormalizer();
-  const identityTokens = identity.normalize(input.items);
+  const contextualModelId = wordCloudLemmaModelId(input.locale);
+  const meta = toWordCloudNormalizationMeta(input, planned);
+  const contextualMeta: WordCloudNormalizationMeta = {
+    ...meta,
+    // spacyClient validates the model ID for every batch. The text cache is
+    // versioned with the same model pin and only populated with successful batches.
+    posAnalysis:
+      input.items.length && contextualModelId
+        ? { kind: 'contextual', modelId: contextualModelId }
+        : undefined,
+  };
+  const limitedMeta: WordCloudNormalizationMeta = {
+    ...meta,
+    posAnalysis: input.items.length ? { kind: 'limited' } : undefined,
+  };
 
   if (!nlp.enabled) {
     return {
-      tokensByItemId: identityTokens,
-      meta: toWordCloudNormalizationMeta(input, planned),
+      tokensByItemId: identity.normalize(input.items),
+      meta: limitedMeta,
       cache: NO_TEXT_CACHE_STATS,
     };
   }
@@ -196,7 +211,7 @@ export async function normalizeWordCloudItems(
   if (missItems.length === 0) {
     return {
       tokensByItemId: tokensByItemIdFromHashes(input.items, tokensByHash),
-      meta: toWordCloudNormalizationMeta(input, planned),
+      meta: contextualMeta,
       cache: { textHits, textMisses, sidecarCalled: false },
     };
   }
@@ -219,17 +234,19 @@ export async function normalizeWordCloudItems(
     }
     return {
       tokensByItemId: tokensByItemIdFromHashes(input.items, tokensByHash),
-      meta: toWordCloudNormalizationMeta(input, planned),
+      meta: contextualMeta,
       cache: { textHits, textMisses, sidecarCalled: true },
     };
   } catch (error) {
     return {
-      tokensByItemId: identityTokens,
+      tokensByItemId: identity.normalize(input.items),
       taggingFailed: true,
-      meta: toWordCloudNormalizationMeta(
-        input,
-        planned.applied === 'LEMMA' ? fallbackFromSidecarError(input, planned, error) : planned,
-      ),
+      meta: {
+        ...limitedMeta,
+        ...(planned.applied === 'LEMMA'
+          ? toWordCloudNormalizationMeta(input, fallbackFromSidecarError(input, planned, error))
+          : {}),
+      },
       cache: { textHits, textMisses, sidecarCalled: true },
     };
   }

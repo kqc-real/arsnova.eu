@@ -3,7 +3,7 @@
 #
 # Separates Python-Image, nicht der Node-App-Container.
 # Standard-Modelle: de/en (MIT), fr (LGPL-LR), es (GPL-3.0), jeweils 3.8.0.
-# Italienisch: Lookup-Tabelle aus spacy-lookups-data (MIT).
+# Italienisch: trainierte Wortarterkennung und Grundformbündelung (CC BY-SA 4.0).
 # Lizenztexte: licenses/LGPL-LR.txt, licenses/GPL-3.0.txt. Image ist kein reines MIT.
 #
 # Basisimage: Multi-Arch-Index python:3.12-slim-bookworm, geprüft 2026-08-15 via
@@ -31,6 +31,9 @@ RUN pip install --no-cache-dir --upgrade pip \
     && pip install --no-cache-dir --no-deps --require-hashes -r requirements-models.txt \
     && pip check \
     && rm -rf /root/.cache/pip
+
+COPY train_italian.py ./
+RUN python train_italian.py
 
 COPY --chown=spacy:spacy server.py healthcheck.py ./
 RUN chmod 0755 server.py healthcheck.py

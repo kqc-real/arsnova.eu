@@ -239,6 +239,9 @@
 </mat-card>
 
 <ng-template #analysisStatus>
+  @if (posLimitedHint(); as hint) {
+    <p class="word-cloud__analysis-context" role="status">{{ hint }}</p>
+  }
   @if (currentAnalysisInfo(); as info) {
     <div class="word-cloud__analysis-info">
       <span role="status" aria-atomic="true">{{ info.status }}</span>

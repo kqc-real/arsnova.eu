@@ -4946,6 +4946,9 @@ describe('SessionPresentComponent', () => {
       expect.stringContaining('120 von 120 Fragen analysiert'),
       expect.stringContaining('Größe nach Häufigkeit'),
       'Wörter und kurze Wortgruppen wie »roter Faden«.',
+      expect.stringContaining(
+        'Für dieses Ergebnis wurde die Art der Wortarterkennung nicht gespeichert.',
+      ),
     ]);
     summary?.click();
     expect(analysis?.open).toBe(false);

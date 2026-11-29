@@ -6,6 +6,7 @@ import { MatDialog } from '@angular/material/dialog';
 import { By } from '@angular/platform-browser';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { WordCloudComponent } from './word-cloud.component';
+import { textAnalysisCopy as copy } from '../../../shared/text-analysis/text-analysis-copy';
 import { WordCloudTermExtractorService } from './word-cloud-term.service';
 import { getWordCloudLayoutHeight } from './word-cloud-layout';
 import type { SpecAccess } from '../../../testing/spec-access';
@@ -22,6 +23,45 @@ describe('WordCloudComponent', () => {
   afterEach(() => {
     vi.restoreAllMocks();
   });
+
+  it.each([false, true])(
+    'explains actual POS processing and degraded results on both surfaces (%s)',
+    (outputOnly) => {
+      const fixture = TestBed.createComponent(WordCloudComponent);
+      fixture.componentRef.setInput('outputOnly', outputOnly);
+      fixture.componentRef.setInput('analysisDisclosureLabel', 'Analyse');
+      fixture.componentRef.setInput('responses', ['Regression']);
+      fixture.componentRef.setInput('posAnalysis', {
+        kind: 'contextual',
+        modelId: 'verified-model@1',
+      });
+      fixture.detectChanges();
+      const element = fixture.nativeElement as HTMLElement;
+      const method = element.querySelector<HTMLDetailsElement>('.word-cloud__technical-details');
+      expect(method?.textContent).toContain('im Zusammenhang des jeweiligen Beitrags');
+      expect(element.textContent).not.toContain('Die Wortarterkennung ist eingeschränkt.');
+      const diagnostics = element.querySelector<HTMLDetailsElement>(
+        '.word-cloud__topic-diagnostics',
+      );
+      if (!outputOnly) {
+        expect(diagnostics?.open).toBe(false);
+        expect(diagnostics?.textContent).toContain('verified-model@1');
+      } else {
+        expect(element.textContent).not.toContain('verified-model@1');
+      }
+      fixture.componentRef.setInput('posAnalysis', { kind: 'limited' });
+      fixture.detectChanges();
+      expect(element.querySelector('[role="status"]')?.textContent).toContain(
+        'Manche Begriffe können fehlen.',
+      );
+      expect(method?.textContent).toContain('begrenzte Wortliste');
+      expect(element.textContent).not.toContain('verified-model@1');
+      fixture.componentRef.setInput('posAnalysis', 'unknown');
+      fixture.detectChanges();
+      expect(method?.textContent).toContain('nicht gespeichert');
+      expect(element.textContent).not.toContain('Manche Begriffe können fehlen.');
+    },
+  );
 
   it('zeigt aggregierte Wörter und filtert Antworten per Klick', () => {
     const fixture = TestBed.createComponent(WordCloudComponent);
@@ -1456,6 +1496,7 @@ describe('WordCloudComponent', () => {
       fallbackUsed: false,
       entries,
       analysisVersion: 'fixture-analysis-v1',
+      posAnalysis: { kind: 'contextual', modelId: 'de_core_news_sm@3.8.0' },
       snapshotHash: 'b'.repeat(64),
     };
     fixture.componentRef.setInput('analysisInfo', {
@@ -1467,9 +1508,9 @@ describe('WordCloudComponent', () => {
     const methods = host.querySelector<HTMLDetailsElement>('.word-cloud__technical-details')!;
     expect(methods.open).toBe(false);
     expect(host.querySelector('.word-cloud__analysis-focus')?.textContent).not.toContain('spaCy');
-    expect(methods.querySelector('p')?.textContent).toBe(
-      'Erkennt die gemeinsame Grundform unterschiedlich gebeugter Nomen. Grundformerkennung: spaCy.',
-    );
+    expect(
+      [...methods.querySelectorAll(':scope > p')].map(({ textContent }) => textContent),
+    ).toEqual([copy.posContext, copy.spacy]);
     expect(methods.querySelector('details')?.open).toBe(false);
     expect(methods.querySelector('details')?.textContent).toContain('fixture-analysis-v1');
 
@@ -1478,7 +1519,8 @@ describe('WordCloudComponent', () => {
       result: { ...analysisResult, normalizationApplied: 'NONE', normalizationFallbackUsed: true },
     });
     fixture.detectChanges();
-    expect(methods.textContent).not.toContain('spaCy');
+    expect(methods.textContent).toContain(copy.posContext);
+    expect(methods.textContent).not.toContain(copy.spacy);
   });
 
   it('rendert die Hilfe zur Textauswertung als Material-Icon-Button', () => {

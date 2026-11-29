@@ -14,6 +14,7 @@ import {
 import { resolveNlpSidecarConfig } from './nlpSidecarConfig';
 
 export interface WordCloudNormalizationMeta {
+  readonly posAnalysis?: AnalyzeWordCloudOutput['posAnalysis'];
   readonly normalization: AnalyzeWordCloudOutput['normalization'];
   readonly normalizationApplied: AnalyzeWordCloudOutput['normalizationApplied'];
   readonly normalizationFallbackUsed: boolean;
@@ -50,6 +51,7 @@ export function buildWordCloudSnapshotHash(
   const canonical = JSON.stringify({
     analysisVersion,
     analysisTextVersion: WORD_CLOUD_ANALYSIS_TEXT_VERSION,
+    posVersion: WORD_CLOUD_NORMALIZATION_ANALYSIS_VERSION,
     mode: input.mode,
     locale: input.locale,
     metric: input.metric,
