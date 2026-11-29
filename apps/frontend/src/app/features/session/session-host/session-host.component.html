@@ -4085,6 +4085,13 @@
                         "
                       >
                         <div wordCloudAnalysisOptions class="session-host__word-cloud-options-body">
+                          <app-word-cloud-word-selection
+                            [value]="freetextWordSelection()"
+                            [disabled]="wordCloudFrozen()"
+                            [pending]="freetextWordSelectionState.pending()"
+                            [failed]="freetextWordSelectionState.failed()"
+                            (selectionChange)="setFreetextWordSelection($event)"
+                          />
                           <p class="session-host__word-cloud-view-hint">
                             {{ freetextWordCloudViewHint() }}
                           </p>

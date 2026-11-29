@@ -33719,6 +33719,27 @@
       <trans-unit id="wordCloud.visibleEntryCount" datatype="html">
         <source>Sichtbar: <x id="entries" equiv-text="entries"/> <x id="group" equiv-text="group"/>.</source>
       </trans-unit>
+      <trans-unit id="wordCloud.wordSelection" datatype="html">
+        <source>Was möchtest du sichtbar machen?</source>
+      </trans-unit>
+      <trans-unit id="wordCloud.selectionConcepts" datatype="html">
+        <source>Begriffe</source>
+      </trans-unit>
+      <trans-unit id="wordCloud.selectionActivities" datatype="html">
+        <source>Tätigkeiten</source>
+      </trans-unit>
+      <trans-unit id="wordCloud.selectionQualities" datatype="html">
+        <source>Eigenschaften</source>
+      </trans-unit>
+      <trans-unit id="wordCloud.selectionContent" datatype="html">
+        <source>Alle Inhaltswörter</source>
+      </trans-unit>
+      <trans-unit id="wordCloud.wordSelectionFailed" datatype="html">
+        <source>Die Wortauswahl konnte nicht übernommen werden.</source>
+      </trans-unit>
+      <trans-unit id="wordCloud.noMatchingWords" datatype="html">
+        <source>Keine passenden Einträge für diese Wortauswahl.</source>
+      </trans-unit>
   </body>
   </file>
 </xliff>

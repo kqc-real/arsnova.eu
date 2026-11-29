@@ -70,6 +70,8 @@ import {
   SetQaWordCloudProjectionOutputSchema,
   GetQaWordCloudProjectionOutputSchema,
   SetFreetextWordCloudProjectionInputSchema,
+  SetFreetextWordCloudWordSelectionInputSchema,
+  SetFreetextWordCloudWordSelectionOutputSchema,
   GetFreetextWordCloudProjectionOutputSchema,
   SessionFinishProjectionSchema,
   SessionTeamsPayloadSchema,
@@ -8522,6 +8524,60 @@ const sessionCoreRouter = router({
       return { projection: state.qaProjection ?? null };
     }),
 
+  setFreetextWordCloudWordSelection: hostProcedure
+    .input(SetFreetextWordCloudWordSelectionInputSchema)
+    .output(SetFreetextWordCloudWordSelectionOutputSchema)
+    .mutation(async ({ input }) => {
+      const identity = await prisma.session.findUnique({
+        where: { code: input.code.toUpperCase() },
+        select: { id: true },
+      });
+      if (!identity) throw new TRPCError({ code: 'NOT_FOUND' });
+      return prisma.$transaction(async (tx) => {
+        await lockSessionRow(tx, identity.id);
+        const session = await tx.session.findUnique({
+          where: { id: identity.id },
+          select: {
+            id: true,
+            status: true,
+            expiresAt: true,
+            currentQuestion: true,
+            quiz: {
+              select: {
+                questions: {
+                  where: { id: input.questionId, type: 'FREETEXT' },
+                  select: { order: true },
+                },
+              },
+            },
+          },
+        });
+        if (!session) throw new TRPCError({ code: 'NOT_FOUND' });
+        assertSessionAllowsProjectionMutation(session);
+        if (!session.quiz?.questions.some(({ order }) => order === session.currentQuestion)) {
+          throw new TRPCError({ code: 'BAD_REQUEST' });
+        }
+        return updateSessionPresenterState(session.id, (state) => {
+          state.freetextWordSelections = {
+            ...state.freetextWordSelections,
+            [input.questionId]: input.wordSelection,
+          };
+          const projection = state.freetextProjection;
+          if (
+            projection?.questionId === input.questionId &&
+            projection.wordSelection !== input.wordSelection
+          ) {
+            if (projection.wordSelection && projection.effectiveMode === 'SEMANTIC') {
+              state.freetextProjection = { ...projection, wordSelection: input.wordSelection };
+            } else {
+              delete state.freetextProjection;
+            }
+          }
+          return { questionId: input.questionId, wordSelection: input.wordSelection };
+        });
+      });
+    }),
+
   setFreetextWordCloudProjection: hostProcedure
     .input(SetFreetextWordCloudProjectionInputSchema)
     .output(GetFreetextWordCloudProjectionOutputSchema)
@@ -8535,10 +8591,14 @@ const sessionCoreRouter = router({
         throw new TRPCError({ code: 'NOT_FOUND', message: 'Session nicht gefunden.' });
       }
       assertSessionAllowsProjectionMutation(session);
-      await updateSessionPresenterState(session.id, (state) => {
+      return updateSessionPresenterState(session.id, (state) => {
+        const chosen = state.freetextWordSelections?.[input.projection.questionId];
+        if (chosen && input.projection.wordSelection !== chosen) {
+          return { projection: state.freetextProjection ?? null };
+        }
         state.freetextProjection = input.projection;
+        return { projection: input.projection };
       });
-      return { projection: input.projection };
     }),
 
   setFreetextWordCloudEntryVisibility: hostProcedure
@@ -9915,7 +9975,7 @@ const sessionCoreRouter = router({
       const currentRound = resolveEffectiveAggregationRound(
         latestVote ? [latestVote] : [],
       ).effectiveRound;
-      const [question, visibility] = await Promise.all([
+      const [question, visibility, presenterState] = await Promise.all([
         buildHostCurrentQuestionDto({
           ...session,
           status: 'RESULTS',
@@ -9923,6 +9983,7 @@ const sessionCoreRouter = router({
           currentRound,
         }),
         target.type === 'FREETEXT' ? readFreetextWordCloudVisibility(session.id, target.id) : null,
+        target.type === 'FREETEXT' ? readSessionPresenterState(session.id) : null,
       ]);
       if (!question) return null;
       // The live projection can hide phrases or themes that a newly generated word cloud
@@ -9933,6 +9994,7 @@ const sessionCoreRouter = router({
         hasPrevious: position > 0,
         hasNext: position < indices.length - 1,
         wordCloudUnavailable,
+        wordCloudWordSelection: presenterState?.freetextWordSelections?.[target.id],
       };
     }),
 
@@ -10646,9 +10708,10 @@ const sessionCoreRouter = router({
       const responses = votes
         .map((vote) => vote.freeText?.trim() ?? '')
         .filter((value) => value.length > 0);
-      const projection = input.includeWordCloudProjection
-        ? (await readSessionPresenterState(session.id)).freetextProjection
+      const presenterState = input.includeWordCloudProjection
+        ? await readSessionPresenterState(session.id)
         : undefined;
+      const projection = presenterState?.freetextProjection;
 
       return {
         sessionId: session.id,
@@ -10659,7 +10722,10 @@ const sessionCoreRouter = router({
         responses,
         wordCloudVisibility,
         ...(input.includeWordCloudProjection
-          ? { wordCloudProjection: projection?.questionId === question.id ? projection : null }
+          ? {
+              wordCloudProjection: projection?.questionId === question.id ? projection : null,
+              wordCloudWordSelection: presenterState?.freetextWordSelections?.[question.id],
+            }
           : {}),
         updatedAt: new Date().toISOString(),
       };

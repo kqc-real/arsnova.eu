@@ -1,7 +1,8 @@
+import localeDe from '@angular/common/locales/de';
 import { SessionMusicService } from '../session-music.service';
 import { SessionUnloadWarningService } from '../session-unload-warning.service';
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
-import { DOCUMENT } from '@angular/common';
+import { DOCUMENT, registerLocaleData } from '@angular/common';
 import { LOCALE_ID, type Provider, signal } from '@angular/core';
 import { ActivatedRoute, convertToParamMap, provideRouter, Router } from '@angular/router';
 import { MatDialog } from '@angular/material/dialog';
@@ -1010,9 +1011,11 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
   });
 
   const setup = (extraProviders: Provider[] = []) => {
+    registerLocaleData(localeDe);
     TestBed.configureTestingModule({
       imports: [SessionHostComponent],
       providers: [
+        { provide: LOCALE_ID, useValue: 'de' },
         provideRouter([]),
         SessionMusicService,
         SessionUnloadWarningService,
@@ -10157,7 +10160,22 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
     wordCloudAnalyzeQueryMock.mockImplementation(
       async (input: { maxNgramLength?: number; normalization?: string }) => {
         if (input.normalization !== 'LEMMA') {
-          return wordCloudAnalyzeResult();
+          return wordCloudAnalyzeResult({
+            mode: 'LEXICAL',
+            entries: [
+              {
+                key: 'regression',
+                label: 'Regression',
+                count: 2,
+                basisLabel: null,
+                members: [
+                  { sourceId: 'response-0', text: 'Lineare Regression im Projekt', weight: 1 },
+                ],
+                variants: ['Regression'],
+                confidence: null,
+              },
+            ],
+          });
         }
 
         if (input.maxNgramLength === 1) {
@@ -10357,8 +10375,10 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
     await new Promise((resolve) => setTimeout(resolve, 50));
     expect(lemmaAnalyzeCalls()).toHaveLength(3);
     expect(component.freetextWordCloudSmoothingStatus()).toBe('idle');
-    expect(component.displayedFreetextVisibleTerms()?.length).toBeGreaterThan(0);
-    expect(component.displayedFreetextAnalysisEntries()).toBeNull();
+    expect(component.displayedFreetextVisibleTerms()).toBeNull();
+    expect(component.displayedFreetextAnalysisEntries()).toEqual([
+      expect.objectContaining({ label: 'Regression' }),
+    ]);
     fixture.destroy();
   });
 
@@ -14535,6 +14555,7 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
         mode: 'THEME',
         locale: fixture.componentInstance.qaWordCloudAnalysisLocale(),
         metric: 'BEST',
+        wordSelection: 'CONCEPTS',
         filter: 'ALL_ELIGIBLE',
         normalization: 'NONE',
         maxEntries: 40,
@@ -29055,10 +29076,10 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
         'Nr.;Frage-ID;Status;Statusbezeichnung;Autor;Team;Frage;Score;Positive Stimmen;Negative Stimmen;Stimmen gesamt;Wilson-Score;Kontroverse-Score;Umstritten;Hervorgehoben;Erstellt am',
       );
       expect(exportedCsv).toContain(
-        '1;11111111-1111-4111-8111-111111111111;ACTIVE;"Freigegeben";"Luna";"";"Wann startet der Test?";4;6;2;8;0.625;0.375;false;true;2026-03-13T12:00:00.000Z',
+        '1;11111111-1111-4111-8111-111111111111;ACTIVE;"Freigegeben";"Luna";"";"Wann startet der Test?";4;6;2;8;0,625;0,375;false;true;2026-03-13T12:00:00.000Z',
       );
       expect(exportedCsv).toContain(
-        '2;22222222-2222-4222-8222-222222222222;DELETED;"Entfernt";"";"";"Ist die Abgabe schon geschlossen?";-1;1;2;3;0.12;0.52;true;false;2026-03-13T12:01:00.000Z',
+        '2;22222222-2222-4222-8222-222222222222;DELETED;"Entfernt";"";"";"Ist die Abgabe schon geschlossen?";-1;1;2;3;0,12;0,52;true;false;2026-03-13T12:01:00.000Z',
       );
       expect(fixture.componentInstance.exportStatus()).toBe('Q&A-CSV exportiert.');
       expect(
@@ -31524,7 +31545,7 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
       qaListQueryMock.mockResolvedValue([
         {
           id: '11111111-1111-4111-8111-111111111111',
-          text: 'Wie funktioniert serverlose Verarbeitung bei Ereignissen?',
+          text: 'Wie funktioniert serverlose Verarbeitung bei Lambda?',
           upvoteCount: 3,
           status: 'ACTIVE',
           createdAt: '2026-03-13T12:00:00.000Z',
@@ -31557,11 +31578,11 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
               key: 'serverlose-verarbeitung',
               label: 'Serverlose Verarbeitung',
               count: 2,
-              basisLabel: 'Wie funktioniert serverlose Verarbeitung bei Ereignissen?',
+              basisLabel: 'Wie funktioniert serverlose Verarbeitung bei Lambda?',
               members: [
                 {
                   sourceId: '11111111-1111-4111-8111-111111111111',
-                  text: 'Wie funktioniert serverlose Verarbeitung bei Ereignissen?',
+                  text: 'Wie funktioniert serverlose Verarbeitung bei Lambda?',
                   weight: 2,
                 },
               ],
@@ -32212,7 +32233,7 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
 
       const tempo = component.moderationCompassCards().find((card) => card.kind === 'tempo');
       expect(tempo?.title).toBe('Rückmeldungen');
-      expect(tempo?.sources[0]?.label).toBe('Durchschnitt 2.2 von 5 Sternen');
+      expect(tempo?.sources[0]?.label).toBe('Durchschnitt 2,2 von 5 Sternen');
       expect(tempo?.nextStepReason).toBe('feedback');
       fixture.destroy();
     });

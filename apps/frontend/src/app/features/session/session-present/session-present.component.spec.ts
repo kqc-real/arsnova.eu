@@ -1,3 +1,6 @@
+import { registerLocaleData } from '@angular/common';
+import localeDe from '@angular/common/locales/de';
+import { LOCALE_ID } from '@angular/core';
 import { SessionMusicService } from '../session-music.service';
 import { SessionUnloadWarningService } from '../session-unload-warning.service';
 import { getSkewAdjustedNow, resetServerClockSkew } from '../session-server-clock';
@@ -291,9 +294,11 @@ describe('SessionPresentComponent', () => {
     subscribeMock.mockClear();
     subscribeMock.mockReturnValue({ unsubscribe: vi.fn() });
 
+    registerLocaleData(localeDe);
     TestBed.configureTestingModule({
       imports: [SessionPresentComponent],
       providers: [
+        { provide: LOCALE_ID, useValue: 'de' },
         SessionMusicService,
         SessionUnloadWarningService,
         provideRouter([]),
@@ -1252,6 +1257,7 @@ describe('SessionPresentComponent', () => {
     fixture.componentInstance.freetextQuestionId.set(questionId);
     fixture.componentInstance.freetextResponses.set([]);
     fixture.componentInstance.freetextWordCloudProjection.set({
+      wordSelection: 'CONTENT',
       mode: 'SEMANTIC',
       effectiveMode: 'SEMANTIC',
       analysisStatus: 'failed',
@@ -1304,6 +1310,7 @@ describe('SessionPresentComponent', () => {
 
     words.click();
     fixture.detectChanges();
+    await fixture.whenStable();
     expect(fixture.componentInstance.presenterFreetextWordCloudModeEffective()).toBe('WORDS');
     expect(fixture.nativeElement.querySelector('.word-cloud__description')).toBeNull();
     expect(setFreetextWordCloudProjectionMutateMock).toHaveBeenCalled();
@@ -1443,6 +1450,7 @@ describe('SessionPresentComponent', () => {
     expect(publishedFallback.projection.smoothingActive).toBe(false);
 
     fixture.componentInstance.freetextWordCloudProjection.set({
+      wordSelection: 'CONTENT',
       mode: 'LEXICAL',
       locale: 'de',
       questionId,
@@ -1461,6 +1469,7 @@ describe('SessionPresentComponent', () => {
     ).click();
     fixture.detectChanges();
     fixture.componentInstance.freetextWordCloudProjection.set({
+      wordSelection: 'CONTENT',
       mode: 'THEME',
       locale: 'de',
       questionId,
@@ -1487,6 +1496,7 @@ describe('SessionPresentComponent', () => {
       'Bitte 10 Minuten einplanen',
     ]);
     fixture.componentInstance.freetextWordCloudProjection.set({
+      wordSelection: 'CONTENT',
       mode: 'LEXICAL',
       locale: 'de',
       questionId,
@@ -1505,6 +1515,7 @@ describe('SessionPresentComponent', () => {
     ).click();
     fixture.detectChanges();
     fixture.componentInstance.freetextWordCloudProjection.set({
+      wordSelection: 'CONTENT',
       mode: 'THEME',
       locale: 'de',
       questionId,
@@ -1603,6 +1614,7 @@ describe('SessionPresentComponent', () => {
     component.freetextQuestionId.set(questionId);
     component.freetextResponses.set(['Die Stichprobe wird größer.', 'Größere Stichproben helfen.']);
     component.freetextWordCloudProjection.set({
+      wordSelection: 'CONTENT',
       mode: 'THEME',
       effectiveMode: 'THEME',
       locale: 'de',
@@ -1682,6 +1694,7 @@ describe('SessionPresentComponent', () => {
     const questionId = '7ed3cc25-3179-4a91-9dc3-acc00971fb46';
     component.freetextQuestionId.set(questionId);
     component.freetextWordCloudProjection.set({
+      wordSelection: 'CONTENT',
       mode: 'THEME',
       locale: 'de',
       questionId,
@@ -1754,6 +1767,7 @@ describe('SessionPresentComponent', () => {
     fixture.componentInstance.freetextResponses.set(['Wort']);
     fixture.componentInstance.presenterFreetextWordCloudModeOverride.set(null);
     fixture.componentInstance.freetextWordCloudProjection.set({
+      wordSelection: 'CONTENT',
       mode: 'LEXICAL',
       locale: 'de',
       questionId,
@@ -1766,6 +1780,7 @@ describe('SessionPresentComponent', () => {
       ?.click();
     fixture.detectChanges();
     fixture.componentInstance.freetextWordCloudProjection.set({
+      wordSelection: 'CONTENT',
       mode: 'LEXICAL',
       locale: 'de',
       questionId,
@@ -1798,6 +1813,7 @@ describe('SessionPresentComponent', () => {
     smoothedFixture.componentInstance.freetextResponses.set(['Glatt']);
     smoothedFixture.componentInstance.presenterFreetextWordCloudModeOverride.set(null);
     smoothedFixture.componentInstance.freetextWordCloudProjection.set({
+      wordSelection: 'CONTENT',
       mode: 'LEXICAL',
       locale: 'de',
       questionId,
@@ -1810,6 +1826,7 @@ describe('SessionPresentComponent', () => {
       ?.click();
     smoothedFixture.detectChanges();
     smoothedFixture.componentInstance.freetextWordCloudProjection.set({
+      wordSelection: 'CONTENT',
       mode: 'LEXICAL',
       locale: 'de',
       questionId,
@@ -2025,6 +2042,7 @@ describe('SessionPresentComponent', () => {
     const questionId = '7ed3cc25-3179-4a91-9dc3-acc00971fb46';
     fixture.componentInstance.freetextQuestionId.set(questionId);
     fixture.componentInstance.freetextWordCloudProjection.set({
+      wordSelection: 'CONTENT',
       mode: 'SEMANTIC',
       effectiveMode: 'SEMANTIC',
       analysisLanguage: 'de',
@@ -2089,6 +2107,7 @@ describe('SessionPresentComponent', () => {
     ).toBe('Beiträge geändert');
 
     fixture.componentInstance.freetextWordCloudProjection.set({
+      wordSelection: 'CONTENT',
       mode: 'SEMANTIC',
       locale: 'de',
       questionId,
@@ -2099,6 +2118,7 @@ describe('SessionPresentComponent', () => {
     expect(fixture.componentInstance.presenterFreetextDisplayMode()).toBe('SEMANTIC');
 
     fixture.componentInstance.freetextWordCloudProjection.set({
+      wordSelection: 'CONTENT',
       mode: 'SEMANTIC',
       effectiveMode: 'LEXICAL',
       analysisStatus: 'fallback',
@@ -2123,6 +2143,7 @@ describe('SessionPresentComponent', () => {
     expect(fixture.componentInstance.presenterFreetextDisplayMode()).toBe('LEXICAL');
 
     fixture.componentInstance.freetextWordCloudProjection.set({
+      wordSelection: 'CONTENT',
       mode: 'SEMANTIC',
       locale: 'de',
       questionId: '11111111-1111-4111-8111-111111111111',
@@ -2182,6 +2203,7 @@ describe('SessionPresentComponent', () => {
       responses: ['Praxis'],
       wordCloudVisibility: { questionId, hiddenLabels: [] },
       wordCloudProjection: {
+        wordSelection: 'CONTENT',
         questionId,
         mode: 'LEXICAL',
         locale: 'de',
@@ -4833,6 +4855,7 @@ describe('SessionPresentComponent', () => {
     ]);
     getQaWordCloudProjectionQueryMock.mockResolvedValue({
       projection: {
+        wordSelection: 'CONCEPTS',
         mode: 'THEME',
         metric: 'TIME',
         locale: 'de',

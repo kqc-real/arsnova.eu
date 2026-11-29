@@ -3024,6 +3024,20 @@ app-session-projection-quiz,
   }
 }
 
+.session-present__word-cloud-selection {
+  text-align: start;
+
+  summary {
+    cursor: pointer;
+    min-block-size: 2.75rem;
+    align-content: center;
+  }
+
+  app-word-cloud-word-selection {
+    margin-block-end: var(--app-spacing-sm, 0.5rem);
+  }
+}
+
 .session-present__word-cloud-analysis-options,
 .session-present__word-cloud-options-body {
   display: grid;

@@ -81,12 +81,16 @@ def tokens_from_doc(doc: Iterable[Any]) -> list[dict[str, str | None]]:
             continue
         ent = str(getattr(token, "ent_type_", "") or "") or None
         tag = str(getattr(token, "tag_", "") or "") or None
+        morph = getattr(token, "morph", None)
+        degrees = morph.get("Degree") if morph is not None else []
+        degree = next((value for value in degrees if value in ("Cmp", "Sup")), None)
         tokens.append(
             {
                 "text": text[:256],
                 "lemma": lemma[:256],
                 "pos": pos[:16],
                 "tag": None if tag is None else tag[:16],
+                "degree": degree,
                 "entType": None if ent is None else ent[:32],
             }
         )

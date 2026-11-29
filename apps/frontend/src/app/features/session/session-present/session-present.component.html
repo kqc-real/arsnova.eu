@@ -1530,6 +1530,8 @@
             ':' +
             presenterFreetextWordCloudModeEffective() +
             ':' +
+            freetextWordSelection() +
+            ':' +
             presenterFreetextTermLocale()
           "
           [presentationMode]="true"
@@ -1537,8 +1539,20 @@
           [outputOnly]="true"
         >
           @let viewHint = presenterFreetextWordCloudViewHint();
-          @if (viewHint || presenterFreetextShowSmoothing()) {
+          @if (viewHint || presenterFreetextShowSmoothing() || canChangeFreetextWordSelection()) {
             <div wordCloudAnalysisOptions class="session-present__word-cloud-analysis-options">
+              @if (canChangeFreetextWordSelection()) {
+                <details class="session-present__word-cloud-selection">
+                  <summary i18n="@@wordCloud.analysisOptions">Analyseoptionen</summary>
+                  <app-word-cloud-word-selection
+                    [value]="freetextWordSelection()"
+                    [disabled]="presenterFreetextWordCloudFrozen()"
+                    [pending]="freetextWordSelectionState.pending()"
+                    [failed]="freetextWordSelectionState.failed()"
+                    (selectionChange)="setFreetextWordSelection($event)"
+                  />
+                </details>
+              }
               @if (viewHint) {
                 <p class="session-present__word-cloud-view-hint">{{ viewHint }}</p>
               }

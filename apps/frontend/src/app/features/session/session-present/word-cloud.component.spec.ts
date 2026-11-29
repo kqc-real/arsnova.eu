@@ -78,7 +78,7 @@ describe('WordCloudComponent', () => {
       await fixture.whenStable();
       fixture.detectChanges();
 
-      expect(hide).toHaveBeenCalledWith('gravitation');
+      expect(hide).toHaveBeenCalledWith('Gravitation');
       expect(component.words().map(({ word }) => word.toLowerCase())).toEqual(['orbit']);
       expect(host.querySelector('.word-cloud__hide-action')).toBeNull();
       expect(host.querySelector('details.word-cloud__responses-panel[open]')).toBeNull();
@@ -108,17 +108,17 @@ describe('WordCloudComponent', () => {
     const heading = () => analysis.querySelector('h3')?.textContent?.trim();
     const mentions = () => analysis.querySelector('.word-cloud__analysis-context')?.textContent;
     const orbit = [...root.querySelectorAll<HTMLButtonElement>('button.word-cloud__word')].find(
-      (word) => word.textContent.trim() === 'orbit',
+      (word) => word.textContent.trim() === 'Orbit',
     )!;
 
     summary.click();
-    expect(heading()).toBe('Größter Begriff: gravitation');
+    expect(heading()).toBe('Größter Begriff: Gravitation');
     expect(mentions()).toContain('3 zugehörige Antworten');
 
     orbit.click();
     fixture.detectChanges();
     expect(orbit.getAttribute('aria-pressed')).toBe('true');
-    expect(heading()).toBe('Ausgewählt: orbit');
+    expect(heading()).toBe('Ausgewählt: Orbit');
     expect(mentions()).toContain('1 zugehörige Antwort');
     expect(root.querySelector('.word-cloud__hide-action--stage')).not.toBeNull();
     expect(analysis.querySelector('.word-cloud__responses-panel')).toBeNull();
@@ -130,14 +130,14 @@ describe('WordCloudComponent', () => {
     expect(root.querySelector('.word-cloud__hide-action--stage')).toBeNull();
 
     summary.click();
-    expect(heading()).toBe('Größter Begriff: gravitation');
+    expect(heading()).toBe('Größter Begriff: Gravitation');
     expect(mentions()).toContain('3 zugehörige Antworten');
     expect(hide).not.toHaveBeenCalled();
 
     fixture.componentRef.setInput('hideEntry', null);
     fixture.detectChanges();
     expect(root.querySelector('button.word-cloud__word')).toBeNull();
-    expect(heading()).toBe('Größter Begriff: gravitation');
+    expect(heading()).toBe('Größter Begriff: Gravitation');
   });
 
   it('lässt auf der Freitext-Bühne bei Zeigerauswahl den Fokus und Tooltip am Begriff', async () => {
@@ -1194,7 +1194,7 @@ describe('WordCloudComponent', () => {
     fixture.detectChanges();
 
     const component = fixture.componentInstance;
-    expect(component.words().find((entry) => entry.word === 'motivation')?.count).toBe(2);
+    expect(component.words().find((entry) => entry.groupKey === 'motivation')?.count).toBe(2);
   });
 
   it('nutzt Singularformen fuer genau ein Wort und eine sichtbare Antwort', () => {
@@ -1228,7 +1228,7 @@ describe('WordCloudComponent', () => {
     expect(fixture.nativeElement.querySelector('h2[mat-card-title]')?.textContent).toContain(
       'Wortwolke',
     );
-    expect(entries[0]).toContain('motivation: Nennungen: 3');
+    expect(entries[0]).toContain('Motivation: Nennungen: 3');
     expect(entries).toHaveLength(fixture.componentInstance.words().length);
   });
 
@@ -1279,7 +1279,7 @@ describe('WordCloudComponent', () => {
     fixture.detectChanges();
 
     const component = fixture.componentInstance;
-    expect(component.words().find((entry) => entry.word === 'klausur')?.count).toBe(5);
+    expect(component.words().find((entry) => entry.groupKey === 'klausur')?.count).toBe(5);
     expect(component.responseSummary().total).toBe(2);
     expect(fixture.nativeElement.textContent).toContain('2 Fragen');
   });
@@ -1633,8 +1633,19 @@ describe('WordCloudComponent', () => {
     fixture.componentRef.setInput('wordLabelPlural', 'Begriffe');
     fixture.componentRef.setInput('itemLabelPlural', 'Fragen');
     fixture.componentRef.setInput(
-      'responses',
-      Array.from({ length: 52 }, (_, index) => 'Begriff' + index),
+      'analysisEntries',
+      Array.from({ length: 52 }, (_, index) => {
+        const label = 'Begriff' + index;
+        return {
+          key: label.toLowerCase(),
+          label,
+          count: 1,
+          basisLabel: null,
+          confidence: null,
+          variants: [label],
+          members: [{ sourceId: String(index), text: label, weight: 1 }],
+        };
+      }),
     );
     fixture.componentRef.setInput('itemCount', 100);
     fixture.detectChanges();
@@ -1655,7 +1666,7 @@ describe('WordCloudComponent', () => {
     ]);
     expect(fixture.nativeElement.querySelector('.word-cloud__remaining')).toBeNull();
 
-    fixture.componentRef.setInput('responses', []);
+    fixture.componentRef.setInput('analysisEntries', []);
     fixture.componentRef.setInput('itemCount', 0);
     fixture.componentRef.setInput('eligibleItemCount', 0);
     fixture.detectChanges();
@@ -1668,8 +1679,19 @@ describe('WordCloudComponent', () => {
   it('keeps projected words readable and counts the undisplayed terms', () => {
     const fixture = TestBed.createComponent(WordCloudComponent);
     fixture.componentRef.setInput(
-      'responses',
-      Array.from({ length: 60 }, (_, index) => `Wortbegriff${index}`),
+      'analysisEntries',
+      Array.from({ length: 60 }, (_, index) => {
+        const label = `Wortbegriff${index}`;
+        return {
+          key: label.toLowerCase(),
+          label,
+          count: 1,
+          basisLabel: null,
+          confidence: null,
+          variants: [label],
+          members: [{ sourceId: String(index), text: label, weight: 1 }],
+        };
+      }),
     );
     fixture.componentRef.setInput('presentationMode', true);
     fixture.componentRef.setInput('outputOnly', true);
@@ -1723,12 +1745,12 @@ describe('WordCloudComponent', () => {
     expect(
       component.words().find((entry) => entry.groupKey === 'lineare regression'),
     ).toMatchObject({
-      word: 'lineare regression',
+      word: 'lineare Regression',
       count: 2,
       groupKey: 'lineare regression',
     });
     expect(component.words().find((entry) => entry.groupKey === 'kapitel 4')).toMatchObject({
-      word: 'kapitel 4',
+      word: 'Kapitel 4',
       count: 1,
       groupKey: 'kapitel 4',
     });
@@ -2291,32 +2313,29 @@ describe('WordCloudComponent', () => {
     fixture.detectChanges();
 
     const component = fixture.componentInstance;
-    expect(component.words().map((entry) => entry.word)).toEqual(['ki', 'pi']);
+    expect(component.words().map((entry) => entry.word)).toEqual(['KI', 'pi']);
   });
 
-  it('zeigt numerische Freitextwerte unverstueckelt an', () => {
+  it('zeigt reine Zahlen nur in den vollständigen Antworten', () => {
     const fixture = TestBed.createComponent(WordCloudComponent);
     fixture.componentRef.setInput('responses', ['3.14', '3,14', '7']);
     fixture.detectChanges();
 
-    const component = fixture.componentInstance;
-    expect(component.words().map((entry) => entry.word)).toEqual(['3.14', '7']);
-    expect(component.words().find((entry) => entry.word === '3.14')?.count).toBe(2);
+    expect(fixture.componentInstance.words()).toEqual([]);
+    expect(fixture.componentInstance.filteredResponses()).toEqual(['3.14', '3.14', '7']);
   });
 
-  it('zeigt gefilterte numerische Antworten in normalisierter Punktnotation', () => {
+  it('behält Zahlen und ihre Einheiten in Originalbelegen bei', () => {
     const fixture = TestBed.createComponent(WordCloudComponent);
-    fixture.componentRef.setInput('responses', ['3, 14529', '3.14529', '13.14529']);
+    fixture.componentRef.setInput('responses', ['Wert 3,14529', 'Wert 3.14529', 'Anzahl 13.14529']);
     fixture.detectChanges();
 
-    const component = fixture.componentInstance;
-    component.toggleWord('3.14529');
+    fixture.componentInstance.toggleWord('wert');
     fixture.detectChanges();
-
-    expect(component.filteredResponses()).toEqual(['3.14529', '3.14529']);
+    expect(fixture.componentInstance.filteredResponses()).toEqual(['Wert 3,14529', 'Wert 3.14529']);
   });
 
-  it('fasst Wortfamilien zusammen und filtert Antworten ueber den groupKey', () => {
+  it('filtert Originalbelege, ohne Nomen mit Verben derselben Wortfamilie zu bündeln', () => {
     const fixture = TestBed.createComponent(WordCloudComponent);
     fixture.componentRef.setInput('responses', [
       'Die Validierung fehlt noch',
@@ -2326,21 +2345,14 @@ describe('WordCloudComponent', () => {
     fixture.detectChanges();
 
     const component = fixture.componentInstance;
-    expect(component.words().find((entry) => entry.groupKey === 'validieren')).toMatchObject({
-      word: 'validieren',
-      count: 3,
-      groupKey: 'validieren',
+    expect(component.words().find((entry) => entry.groupKey === 'validierung')).toMatchObject({
+      word: 'Validierung',
+      count: 1,
     });
-
-    component.toggleWord('validieren');
+    component.toggleWord('validierung');
     fixture.detectChanges();
-
-    expect(component.selectedWordLabel()).toBe('validieren');
-    expect(component.filteredResponses()).toEqual([
-      'Die Validierung fehlt noch',
-      'Das ist schon validiert',
-      'Wir validieren morgen gemeinsam',
-    ]);
+    expect(component.selectedWordLabel()).toBe('Validierung');
+    expect(component.filteredResponses()).toEqual(['Die Validierung fehlt noch']);
   });
 
   it('setzt den aktiven Filter zurueck, wenn die Frage-Scope wechselt', () => {
@@ -2356,7 +2368,7 @@ describe('WordCloudComponent', () => {
     component.toggleWord('motivation');
     fixture.detectChanges();
 
-    expect(component.selectedWordLabel()).toBe('motivation');
+    expect(component.selectedWordLabel()).toBe('Motivation');
 
     fixture.componentRef.setInput('selectionScopeKey', 'question-b');
     fixture.componentRef.setInput('responses', ['Neue Frage mit Struktur']);
@@ -2409,22 +2421,28 @@ describe('WordCloudComponent', () => {
 
   it('zeigt Varianten im Wort-Tooltip fuer transparentere Gruppenbildung', () => {
     const fixture = TestBed.createComponent(WordCloudComponent);
-    fixture.componentRef.setInput('responses', [
-      'Validierung fehlt noch',
-      'Das ist schon validiert',
-      'Wir validieren morgen gemeinsam',
+    fixture.componentRef.setInput('analysisEntries', [
+      {
+        key: 'ergebnis',
+        label: 'Ergebnis',
+        count: 3,
+        basisLabel: null,
+        confidence: null,
+        members: [{ sourceId: '1', text: 'Meine Ergebnisse', weight: 1 }],
+        variants: ['Ergebnis', 'Ergebnisse', 'Ergebnissen'],
+      },
     ]);
     fixture.detectChanges();
 
     const component = fixture.componentInstance;
-    const entry = component.words().find((item) => item.groupKey === 'validieren');
+    const entry = component.words().find((item) => item.groupKey === 'ergebnis');
 
     expect(entry).toBeTruthy();
     expect(component.wordTooltip(entry!)).toContain('Nennungen: 3');
     expect(component.wordTooltip(entry!)).toContain('Auch gezählt:');
-    expect(component.wordTooltip(entry!)).toContain('validierung');
-    expect(component.wordTooltip(entry!)).toContain('validiert');
-    expect(component.wordTooltip(entry!)).toContain('validieren');
+    expect(component.wordTooltip(entry!)).toContain('Ergebnis');
+    expect(component.wordTooltip(entry!)).toContain('Ergebnisse');
+    expect(component.wordTooltip(entry!)).toContain('Ergebnissen');
     const blocks = component.wordTooltipBlocks(entry!);
     expect(
       blocks.some((block) => block.kind === 'heading' && block.text === 'Weitere gezählte Formen'),
@@ -2978,7 +2996,7 @@ describe('WordCloudComponent', () => {
     expect(downloadSpy).toHaveBeenCalledTimes(1);
     const [csv, filename, mimeType] = downloadSpy.mock.calls[0] as [string, string, string];
     expect(csv).toContain('word,count,variants');
-    expect(csv).toContain('"validieren",4,"validierung | validiert | validieren"');
+    expect(csv).toContain('"Validierung",2,"Validierung"');
     expect(filename).toMatch(/^wordcloud_\d{4}-\d{2}-\d{2}\.csv$/);
     expect(mimeType).toBe('text/csv;charset=utf-8');
     expect(component.statusMessage()).toBe('CSV exportiert.');

@@ -1,3 +1,9 @@
+import {
+  foldWordCloudWord,
+  selectWordCloudWords,
+  tokenizeWordCloudWords,
+  type WordCloudWordSelection,
+} from '@arsnova/shared-types';
 import { Injectable } from '@angular/core';
 import { prepareWordCloudAnalysisText } from '@arsnova/shared-types/word-cloud-analysis-text';
 import type { SupportedLocale } from '../../../core/locale-from-path';
@@ -34,6 +40,7 @@ export interface WordCloudTerm {
 
 export interface WordCloudTermExtractionOptions {
   readonly locale: SupportedLocale;
+  readonly wordSelection?: WordCloudWordSelection;
   readonly customStopwords?: readonly string[];
   readonly maxEntries?: number;
   readonly maxNgramLength?: 1 | 2 | 3;
@@ -69,16 +76,6 @@ const TITLE_FIELD_WEIGHT = 1.45;
 const BODY_FIELD_WEIGHT = 1;
 const TAG_FIELD_WEIGHT = 1.35;
 const COMMON_TERM_THRESHOLD = 0.8;
-const TOKEN_PATTERN = /-?\d+(?:[.,]\d+)*|[\p{L}\p{N}][\p{L}\p{N}#+-]*/gu;
-const COMBINING_MARK_PATTERN = /\p{M}+/gu;
-const WHITESPACE_PATTERN = /\s+/gu;
-const TECHNICAL_TERM_PATTERNS: readonly RegExp[] = [
-  /(?:^|[^\p{L}\p{N}_])((?:C\+\+|C#|F#))(?![\p{L}\p{N}_])/giu,
-  /(?:^|[^\p{L}\p{N}_])((?:npm|pnpm|yarn)\s+(?:install|add|run|test|build))(?![\p{L}\p{N}_])/giu,
-  /(?:^|[^\p{L}\p{N}_])(docker\s+(?:compose|run|build|pull|push|up|down))(?![\p{L}\p{N}_])/giu,
-  /(?:^|[^\p{L}\p{N}_])(HTTP\s+\d{3})(?![\p{L}\p{N}_])/giu,
-];
-
 const FORUM_STOPWORDS_BY_LOCALE: Record<SupportedLocale, readonly string[]> = {
   de: [
     'frage',
@@ -174,6 +171,7 @@ export class WordCloudTermExtractorService {
         TITLE_FIELD_WEIGHT * documentWeight,
         stopwords,
         maxNgramLength,
+        options,
         documentCandidates,
       );
       this.collectFieldCandidates(
@@ -181,6 +179,7 @@ export class WordCloudTermExtractorService {
         BODY_FIELD_WEIGHT * documentWeight,
         stopwords,
         maxNgramLength,
+        options,
         documentCandidates,
       );
       for (const tag of document.tags ?? []) {
@@ -189,6 +188,7 @@ export class WordCloudTermExtractorService {
           TAG_FIELD_WEIGHT * documentWeight,
           stopwords,
           maxNgramLength,
+          options,
           documentCandidates,
         );
       }
@@ -231,97 +231,24 @@ export class WordCloudTermExtractorService {
     fieldWeight: number,
     stopwords: ReadonlySet<string>,
     maxNgramLength: 1 | 2 | 3,
+    options: WordCloudTermExtractionOptions,
     documentCandidates: Map<string, DocumentCandidate>,
   ): void {
-    const { segments } = prepareWordCloudAnalysisText(value);
-    for (const segment of segments) {
-      const { candidates: protectedCandidates, masked } = this.extractProtectedCandidates(
-        segment,
-        fieldWeight,
-      );
-      for (const candidate of protectedCandidates) {
-        if (stopwords.has(candidate.key)) {
-          continue;
-        }
-        this.addDocumentCandidate(documentCandidates, candidate);
-      }
-
-      const tokens = this.tokenize(masked, stopwords);
-      for (const token of tokens) {
-        if (!/\p{L}/u.test(token.key)) {
-          continue;
-        }
+    for (const segment of prepareWordCloudAnalysisText(value).segments) {
+      for (const candidate of selectWordCloudWords(tokenizeWordCloudWords(segment), {
+        locale: options.locale,
+        wordSelection: options.wordSelection ?? 'CONCEPTS',
+        maxNgramLength,
+        isStopword: (word) => stopwords.has(word),
+      })) {
         this.addDocumentCandidate(documentCandidates, {
-          key: token.key,
-          label: token.label,
-          kind: 'unigram',
-          contribution: fieldWeight,
-        });
-      }
-
-      for (let size = 2; size <= maxNgramLength; size += 1) {
-        for (let index = 0; index <= tokens.length - size; index += 1) {
-          const slice = tokens.slice(index, index + size);
-          this.addDocumentCandidate(documentCandidates, {
-            key: slice.map((token) => token.key).join(' '),
-            label: slice.map((token) => token.label).join(' '),
-            kind: size === 2 ? 'bigram' : 'trigram',
-            contribution: fieldWeight,
-          });
-        }
-      }
-    }
-  }
-
-  private extractProtectedCandidates(
-    value: string,
-    fieldWeight: number,
-  ): { candidates: FieldCandidate[]; masked: string } {
-    const candidates: FieldCandidate[] = [];
-    const chars = value.split('');
-    const mask = chars.map(() => false);
-
-    for (const pattern of TECHNICAL_TERM_PATTERNS) {
-      pattern.lastIndex = 0;
-      for (const match of value.matchAll(pattern)) {
-        const raw = (match[1] ?? match[0])?.trim();
-        if (!raw) {
-          continue;
-        }
-        const start = (match.index ?? 0) + (match[0]?.indexOf(raw) ?? 0);
-        const end = start + raw.length;
-        for (let index = start; index < end; index += 1) {
-          mask[index] = true;
-        }
-        candidates.push({
-          key: this.normalizeKey(raw),
-          label: this.normalizeProtectedLabel(raw),
-          kind: 'protected',
+          key: candidate.key,
+          label: candidate.label,
+          kind: candidate.length === 1 ? 'unigram' : candidate.length === 2 ? 'bigram' : 'trigram',
           contribution: fieldWeight,
         });
       }
     }
-
-    return {
-      candidates,
-      masked: chars.map((char, index) => (mask[index] ? ' ' : char)).join(''),
-    };
-  }
-
-  private tokenize(
-    value: string,
-    stopwords: ReadonlySet<string>,
-  ): Array<{ key: string; label: string }> {
-    const tokens: Array<{ key: string; label: string }> = [];
-    for (const match of value.matchAll(TOKEN_PATTERN)) {
-      const label = (match[0] ?? '').trim();
-      const key = this.normalizeKey(label);
-      if (!key || key.length < 2 || stopwords.has(key)) {
-        continue;
-      }
-      tokens.push({ key, label });
-    }
-    return tokens;
   }
 
   private addDocumentCandidate(
@@ -497,17 +424,7 @@ export class WordCloudTermExtractorService {
     return Math.max(0, Number(weight));
   }
 
-  private normalizeProtectedLabel(value: string): string {
-    const collapsed = value.trim().replace(WHITESPACE_PATTERN, ' ');
-    return /^http\s+\d{3}$/iu.test(collapsed) ? collapsed.toUpperCase() : collapsed;
-  }
-
   private normalizeKey(value: string): string {
-    return value
-      .trim()
-      .toLocaleLowerCase()
-      .replace(WHITESPACE_PATTERN, ' ')
-      .normalize('NFKD')
-      .replace(COMBINING_MARK_PATTERN, '');
+    return foldWordCloudWord(value.trim());
   }
 }

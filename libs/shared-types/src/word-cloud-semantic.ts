@@ -8,7 +8,7 @@
 
 import { APP_LOCALES } from './app-locale';
 
-export const WORD_CLOUD_SEMANTIC_ANALYSIS_VERSION = '1.14c.3';
+export const WORD_CLOUD_SEMANTIC_ANALYSIS_VERSION = '1.14c.4';
 
 /** Hugging-Face-Karte; Digest kommt vom Inferenzdienst. */
 export const WORD_CLOUD_SEMANTIC_MODEL_ID = 'intfloat/multilingual-e5-small';

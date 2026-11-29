@@ -45,6 +45,7 @@ const SpacyTokenSchema = z.object({
   lemma: z.string().min(1).max(256),
   pos: z.string().min(1).max(16),
   tag: z.string().max(16).nullable().optional(),
+  degree: z.enum(['Cmp', 'Sup']).nullable().optional(),
   entType: z.string().max(32).nullable().optional(),
 });
 

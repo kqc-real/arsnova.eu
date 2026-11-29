@@ -34,7 +34,7 @@ describe('wordCloudAnalysis token hook', () => {
     ];
 
     const identity = buildLexicalWordCloudEntries(items, 'de');
-    expect(identity.map((entry) => entry.key).sort()).toEqual(['haeuser', 'haus']);
+    expect(identity.map((entry) => entry.key).sort()).toEqual(['haus', 'häuser']);
 
     const smoothed = buildLexicalWordCloudEntries(
       items,
@@ -234,7 +234,7 @@ describe('wordCloudAnalysis token hook', () => {
     ];
 
     const identity = buildLexicalWordCloudEntries(items, 'de');
-    expect(identity.map((entry) => entry.key)).toEqual(['beispiele']);
+    expect(identity.map((entry) => entry.key).sort()).toEqual(['beispiele', 'nicht␟beispiele']);
     expect(identity[0]?.label).toBe('Beispiele');
 
     const smoothed = buildLexicalWordCloudEntries(

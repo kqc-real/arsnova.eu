@@ -29,6 +29,7 @@ class FakeToken:
         ent_type: str = "",
         tag: str = "",
         is_space: bool = False,
+        degree: str | None = None,
     ) -> None:
         self.text = text
         self.lemma_ = lemma
@@ -36,6 +37,7 @@ class FakeToken:
         self.ent_type_ = ent_type
         self.tag_ = tag
         self.is_space = is_space
+        self.morph = {"Degree": [degree] if degree else []}
 
 
 class FakeDoc:
@@ -124,15 +126,17 @@ class ParseNormalizeRequestTests(unittest.TestCase):
                 FakeToken("Häuser", "Haus", "NOUN"),
                 FakeToken("Berlin", "Berlin", "PROPN", ent_type="GPE"),
                 FakeToken("Macht", "Macht", "NOUN", tag="VVFIN"),
+                FakeToken("klarer", "klar", "ADJ", degree="Cmp"),
                 FakeToken(" ", " ", "SPACE", is_space=True),
             ]
         )
         self.assertEqual(
             server.tokens_from_doc(doc),
             [
-                {"text": "Häuser", "lemma": "Haus", "pos": "NOUN", "tag": None, "entType": None},
-                {"text": "Berlin", "lemma": "Berlin", "pos": "PROPN", "tag": None, "entType": "GPE"},
-                {"text": "Macht", "lemma": "Macht", "pos": "NOUN", "tag": "VVFIN", "entType": None},
+                {"text": "Häuser", "lemma": "Haus", "pos": "NOUN", "tag": None, "degree": None, "entType": None},
+                {"text": "Berlin", "lemma": "Berlin", "pos": "PROPN", "tag": None, "degree": None, "entType": "GPE"},
+                {"text": "Macht", "lemma": "Macht", "pos": "NOUN", "tag": "VVFIN", "degree": None, "entType": None},
+                {"text": "klarer", "lemma": "klar", "pos": "ADJ", "tag": None, "degree": "Cmp", "entType": None},
             ],
         )
 
@@ -194,7 +198,7 @@ class UnixSocketApiTests(unittest.TestCase):
         self.assertEqual(payload["modelId"], "de_core_news_sm@3.8.0")
         self.assertEqual(
             payload["items"][0]["tokens"],
-            [{"text": "Häuser", "lemma": "Haus", "pos": "NOUN", "tag": None, "entType": None}],
+            [{"text": "Häuser", "lemma": "Haus", "pos": "NOUN", "tag": None, "degree": None, "entType": None}],
         )
 
     def test_unknown_path_is_not_found(self) -> None:

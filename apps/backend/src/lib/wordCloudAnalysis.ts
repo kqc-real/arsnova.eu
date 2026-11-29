@@ -1,3 +1,8 @@
+import {
+  selectWordCloudWords,
+  tokenizeWordCloudWords,
+  type WordCloudWordSelection,
+} from '@arsnova/shared-types';
 import type {
   AnalyzeWordCloudInput,
   AnalyzeWordCloudOutput,
@@ -15,7 +20,10 @@ export interface WordCloudRawToken {
   readonly lookup: string;
   /** Ungeglättete Oberfläche; Stopwortfilter prüft sie zusätzlich zum Lemma. */
   readonly surfaceLookup?: string;
-  /** Universal-POS aus spaCy; ohne POS bleibt der Identity-Pfad ungefiltert. */
+  /** Contextual universal POS from the sidecar. */
+  readonly surface?: string;
+  readonly preserveForm?: boolean;
+  readonly lemma?: string;
   readonly pos?: string;
 }
 
@@ -24,7 +32,6 @@ interface Candidate {
   readonly label: string;
   readonly kind: GroupingKind;
   readonly containsNumeric: boolean;
-  readonly pos?: string;
 }
 
 interface CandidateStats {
@@ -38,7 +45,6 @@ interface CandidateStats {
 
 interface PreparedItem {
   readonly item: WordCloudAnalysisSourceItem;
-  readonly tokens: Candidate[];
   readonly candidates: Candidate[];
 }
 
@@ -66,113 +72,16 @@ export interface ThemeWordCloudAnalysisResult {
   readonly usedThemeAnchors: boolean;
 }
 
-interface GroupingRule {
-  readonly pattern: RegExp;
-  readonly toGroupKey: (match: RegExpExecArray) => string;
-  readonly toDisplay?: (match: RegExpExecArray) => string;
-}
-
-const MIN_TOKEN_LENGTH = 2;
-const LEMMA_UNIGRAM_POS_TYPES = new Set(['NOUN', 'PROPN', 'X']);
-const LEMMA_PHRASE_POS_TYPES = new Set(['NOUN', 'PROPN', 'NUM', 'X', 'ADJ']);
-const TOKEN_PATTERN = /-?\d+(?:[.,]\d+)*|[\p{L}\p{N}-]+/gu;
 const NUMBER_TOKEN_PATTERN = /^-?\d+(?:[.,]\d+)*\.?$/;
-const LETTER_PATTERN = /\p{L}/u;
-const NON_CONTENT_POS_TYPES = new Set(['PUNCT', 'SYM']);
 const COMBINING_MARK_PATTERN = /\p{M}+/gu;
 const DECIMAL_SEPARATOR_SPACING_PATTERN = /(\d)\s*([.,])\s*(?=\d)/g;
 /** Trennt Segmente in der Tokenliste; darf keine Unigramme/N-Gramme bilden. */
 export const WORD_CLOUD_SEGMENT_BREAK_TOKEN = '\uE012wcseg';
 
-const GERMAN_GROUPING_RULES: readonly GroupingRule[] = [
-  {
-    pattern: /^haeng(?:e|en|t|te|ten|tet|test|end|ende|endem|enden|ender|endes)$/u,
-    toGroupKey: () => 'haengen',
-    toDisplay: () => 'haengen',
-  },
-  {
-    pattern: /^(.{3,}(?:al|ar|aer|bar|ell|frei|haft|ig|isch|iv|lich|los|sam))e(?:m|n|r|s)$/u,
-    toGroupKey: ([, stem]) => `${stem}e`,
-    toDisplay: ([, stem]) => `${stem}e`,
-  },
-  {
-    pattern: /^(.{3,})isierung(?:en)?$/u,
-    toGroupKey: ([, stem]) => `${stem}isieren`,
-    toDisplay: ([, stem]) => `${stem}isieren`,
-  },
-  {
-    pattern: /^(.{3,})isiert(?:e|em|en|er|es|et|est)?$/u,
-    toGroupKey: ([, stem]) => `${stem}isieren`,
-    toDisplay: ([, stem]) => `${stem}isieren`,
-  },
-  {
-    pattern: /^(.{3,})isierend(?:e|em|en|er|es)?$/u,
-    toGroupKey: ([, stem]) => `${stem}isieren`,
-    toDisplay: ([, stem]) => `${stem}isieren`,
-  },
-  {
-    pattern: /^(.{3,})ierung(?:en)?$/u,
-    toGroupKey: ([, stem]) => `${stem}ieren`,
-    toDisplay: ([, stem]) => `${stem}ieren`,
-  },
-  {
-    pattern: /^(.{3,})iert(?:e|em|en|er|es|et|est)?$/u,
-    toGroupKey: ([, stem]) => `${stem}ieren`,
-    toDisplay: ([, stem]) => `${stem}ieren`,
-  },
-  {
-    pattern: /^(.{3,})ierend(?:e|em|en|er|es)?$/u,
-    toGroupKey: ([, stem]) => `${stem}ieren`,
-    toDisplay: ([, stem]) => `${stem}ieren`,
-  },
-];
-
-const ENGLISH_GROUPING_RULES: readonly GroupingRule[] = [
-  {
-    pattern: /^(.{3,})izations?$/u,
-    toGroupKey: ([, stem]) => `${stem}ize`,
-    toDisplay: ([, stem]) => `${stem}ize`,
-  },
-  {
-    pattern: /^(.{3,})iz(?:ed|es|ing|er|ers)$/u,
-    toGroupKey: ([, stem]) => `${stem}ize`,
-    toDisplay: ([, stem]) => `${stem}ize`,
-  },
-  {
-    pattern: /^validat(?:ed|es|ing|ion|ions|or|ors|ory)$/u,
-    toGroupKey: () => 'validate',
-    toDisplay: () => 'validate',
-  },
-];
-
-const GROUPING_RULES_BY_LOCALE: Record<SupportedLocale, readonly GroupingRule[]> = {
-  de: GERMAN_GROUPING_RULES,
-  en: ENGLISH_GROUPING_RULES,
-  fr: [],
-  es: [],
-  it: [],
-};
-
-/**
- * Inhaltswörter, die in der Upstream-Stopliste `stopword` stehen, in der Produktwolke
- * aber sichtbar bleiben sollen — analog `STOPWORD_ALLOWLIST_BY_LOCALE` im Frontend.
- */
 const STOPWORD_ALLOWLIST_BY_LOCALE: Record<SupportedLocale, readonly string[]> = {
-  de: [
-    'beispiel',
-    'beispiele',
-    'machen',
-    'macht',
-    'machte',
-    'gemacht',
-    'besser',
-    'wirklich',
-    'heute',
-    'morgen',
-    'jetzt',
-  ],
-  en: ['make', 'makes', 'made', 'making', 'now'],
-  fr: ['faire'],
+  de: ['beispiel', 'beispiele'],
+  en: ['example', 'examples'],
+  fr: [],
   es: [],
   it: [],
 };
@@ -478,29 +387,19 @@ export function buildLexicalWordCloudEntries(
   limit?: number,
   tokensByItemId?: ReadonlyMap<string, readonly WordCloudRawToken[]>,
   maxNgramLength: WordCloudMaxNgramLength = 1,
+  wordSelection: WordCloudWordSelection = 'CONCEPTS',
+  normalize = false,
 ): WordCloudAnalysisEntry[] {
   const tokenBuckets = new Map<string, LexicalBucket>();
   const phraseBuckets = new Map<string, LexicalBucket>();
 
   for (const item of items) {
-    const prepared = prepareItem(item, locale, tokensByItemId?.get(item.id));
-    const seenKeys = new Set<string>();
-    const contentTokens = prepared.tokens.filter(
-      (token) => token.key !== WORD_CLOUD_SEGMENT_BREAK_TOKEN,
-    );
-    const unigramTokens = contentTokens.filter(isLemmaUnigramCandidate);
-    const phraseTokens = prepared.tokens.filter(
-      (token) => token.key === WORD_CLOUD_SEGMENT_BREAK_TOKEN || isLemmaPhraseCandidate(token),
-    );
-
-    for (const candidate of [
-      ...unigramTokens,
-      ...buildLexicalNgramCandidates(phraseTokens, maxNgramLength),
-    ]) {
-      if (seenKeys.has(candidate.key) || candidate.key === WORD_CLOUD_SEGMENT_BREAK_TOKEN) {
-        continue;
-      }
-      seenKeys.add(candidate.key);
+    const { candidates } = prepareItem(item, locale, tokensByItemId?.get(item.id), {
+      wordSelection,
+      maxNgramLength,
+      normalize,
+    });
+    for (const candidate of candidates) {
       addLexicalCandidate(
         candidate.kind === 'phrase' ? phraseBuckets : tokenBuckets,
         candidate,
@@ -522,13 +421,20 @@ export function buildLexicalWordCloudEntries(
 }
 
 /**
- * THEME bleibt ohne spaCy: immer interne Tokenisierung, nie Lemma-Overrides.
- * Ohne belastbaren Kurzanker (Token/Phrase) entsteht kein Eintrag — keine Vollsätze.
+ * Scores repeated words and phrases without changing the source text or weights.
  */
 export function buildThemeWordCloudAnalysis(
   input: AnalyzeWordCloudInput,
+  tokensByItemId?: ReadonlyMap<string, readonly WordCloudRawToken[]>,
+  normalize = false,
 ): ThemeWordCloudAnalysisResult {
-  const preparedItems = input.items.map((item) => prepareItem(item, input.locale));
+  const preparedItems = input.items.map((item) =>
+    prepareItem(item, input.locale, tokensByItemId?.get(item.id), {
+      wordSelection: input.wordSelection ?? (input.channel === 'FREETEXT' ? 'CONTENT' : 'CONCEPTS'),
+      maxNgramLength: input.maxNgramLength ?? 3,
+      normalize,
+    }),
+  );
   const candidateStats = collectCandidateStats(preparedItems);
   const buckets = new Map<string, ThemeBucket>();
 
@@ -577,86 +483,39 @@ export function buildThemeWordCloudAnalysis(
 function prepareItem(
   item: WordCloudAnalysisSourceItem,
   locale: SupportedLocale,
-  rawTokens?: readonly WordCloudRawToken[],
+  rawTokens: readonly WordCloudRawToken[] | undefined,
+  options: {
+    wordSelection: WordCloudWordSelection;
+    maxNgramLength: WordCloudMaxNgramLength;
+    normalize: boolean;
+  },
 ): PreparedItem {
   const candidates = new Map<string, Candidate>();
-  const tokenGroups = splitTokenGroupsBySegmentBreak(rawTokens ?? tokenizeWordCloudText(item.text));
-  const tokens: Candidate[] = [];
-
-  for (let groupIndex = 0; groupIndex < tokenGroups.length; groupIndex += 1) {
-    const groupTokens = tokenGroups[groupIndex]!.filter((token) => isContentToken(token))
-      .filter((token) => !isStopwordRawToken(token, locale))
-      .map((token) => getTokenCandidate(token, locale));
-
-    tokens.push(...groupTokens);
-    if (groupIndex < tokenGroups.length - 1) {
-      tokens.push({
-        key: WORD_CLOUD_SEGMENT_BREAK_TOKEN,
-        label: WORD_CLOUD_SEGMENT_BREAK_TOKEN,
-        kind: 'token',
-        containsNumeric: false,
+  const groups = rawTokens
+    ? splitTokenGroupsBySegmentBreak(rawTokens).map((tokens) =>
+        tokens.map((token) => ({
+          text: token.surface ?? token.display,
+          pos: token.pos,
+          preserveForm: token.preserveForm,
+          lemma: token.lemma ?? (token.surface ? token.display : undefined),
+        })),
+      )
+    : prepareWordCloudAnalysisText(item.text).segments.map(tokenizeWordCloudWords);
+  for (const group of groups) {
+    for (const candidate of selectWordCloudWords(group, {
+      locale,
+      ...options,
+      isStopword: (word) => isStopwordToken(word, locale),
+    })) {
+      candidates.set(candidate.key, {
+        key: candidate.key,
+        label: candidate.label,
+        kind: candidate.length === 1 ? 'token' : 'phrase',
+        containsNumeric: /\d/u.test(candidate.label),
       });
     }
-
-    for (const token of groupTokens) {
-      candidates.set(token.key, token);
-    }
-
-    for (let index = 0; index < groupTokens.length - 1; index += 1) {
-      const left = groupTokens[index]!;
-      const right = groupTokens[index + 1]!;
-      if (!shouldCreatePhrase(left, right)) {
-        continue;
-      }
-
-      const phrase: Candidate = {
-        key: `${left.key} ${right.key}`,
-        label: `${left.label} ${right.label}`,
-        kind: 'phrase',
-        containsNumeric: left.containsNumeric || right.containsNumeric,
-      };
-      candidates.set(phrase.key, phrase);
-    }
   }
-
-  return {
-    item,
-    tokens,
-    candidates: [...candidates.values()],
-  };
-}
-
-function buildLexicalNgramCandidates(
-  tokens: readonly Candidate[],
-  maxNgramLength: WordCloudMaxNgramLength,
-): Candidate[] {
-  if (maxNgramLength <= 1 || tokens.length < 2) {
-    return [];
-  }
-
-  const phrases: Candidate[] = [];
-  for (const group of splitCandidateGroupsBySegmentBreak(tokens)) {
-    for (let size = 2; size <= maxNgramLength; size += 1) {
-      for (let index = 0; index <= group.length - size; index += 1) {
-        const slice = group.slice(index, index + size);
-        if (new Set(slice.map((token) => token.key)).size !== slice.length) {
-          continue;
-        }
-        if (!sliceHasLemmaNominalHead(slice)) {
-          continue;
-        }
-
-        phrases.push({
-          key: slice.map((token) => token.key).join(' '),
-          label: slice.map((token) => token.label).join(' '),
-          kind: 'phrase',
-          containsNumeric: slice.some((token) => token.containsNumeric),
-        });
-      }
-    }
-  }
-
-  return phrases;
+  return { item, candidates: [...candidates.values()] };
 }
 
 function addLexicalCandidate(
@@ -914,8 +773,7 @@ export function toWordCloudLookupToken(value: string): string {
 
 function tokenizeWordCloudSegment(value: string): WordCloudRawToken[] {
   const collapsed = collapseNumericSeparatorSpacing(value.trim());
-  return Array.from(collapsed.matchAll(TOKEN_PATTERN), (match) => {
-    const raw = match[0] ?? '';
+  return tokenizeWordCloudWords(collapsed).map(({ text: raw }) => {
     return {
       display: isNumericToken(raw) ? normalizeToken(raw) : raw,
       lookup: toWordCloudLookupToken(raw),
@@ -942,110 +800,6 @@ function splitTokenGroupsBySegmentBreak(
     groups.push(current);
   }
   return groups;
-}
-
-function splitCandidateGroupsBySegmentBreak(tokens: readonly Candidate[]): Candidate[][] {
-  const groups: Candidate[][] = [];
-  let current: Candidate[] = [];
-  for (const token of tokens) {
-    if (token.key === WORD_CLOUD_SEGMENT_BREAK_TOKEN) {
-      if (current.length > 0) {
-        groups.push(current);
-        current = [];
-      }
-      continue;
-    }
-    current.push(token);
-  }
-  if (current.length > 0) {
-    groups.push(current);
-  }
-  return groups;
-}
-
-function getTokenCandidate(token: WordCloudRawToken, locale: SupportedLocale): Candidate {
-  const pos = token.pos?.toUpperCase();
-  if (isNumericToken(token.lookup)) {
-    return {
-      key: token.lookup,
-      label: token.display,
-      kind: 'token',
-      containsNumeric: true,
-      ...(pos ? { pos } : {}),
-    };
-  }
-
-  const comparableToken = normalizeTokenForGrouping(token.lookup, locale);
-  if (!pos) {
-    for (const rule of GROUPING_RULES_BY_LOCALE[locale]) {
-      const match = rule.pattern.exec(comparableToken);
-      if (!match) {
-        continue;
-      }
-
-      return {
-        key: rule.toGroupKey(match),
-        label: rule.toDisplay?.(match) ?? token.display,
-        kind: 'token',
-        containsNumeric: false,
-      };
-    }
-  }
-
-  return {
-    key: comparableToken,
-    label: token.display,
-    kind: 'token',
-    containsNumeric: false,
-    ...(pos ? { pos } : {}),
-  };
-}
-
-function shouldCreatePhrase(left: Candidate, right: Candidate): boolean {
-  if (left.containsNumeric || left.key === right.key) {
-    return false;
-  }
-
-  if (
-    (!left.containsNumeric && left.label.length < 3) ||
-    (!right.containsNumeric && right.label.length < 3)
-  ) {
-    return false;
-  }
-
-  if (right.containsNumeric) {
-    return true;
-  }
-
-  return left.label.length >= 4 && right.label.length >= 4;
-}
-
-function isStopwordRawToken(token: WordCloudRawToken, locale: SupportedLocale): boolean {
-  if (isStopwordToken(token.lookup, locale)) {
-    return true;
-  }
-
-  return Boolean(token.surfaceLookup && isStopwordToken(token.surfaceLookup, locale));
-}
-
-function isLemmaUnigramCandidate(token: Candidate): boolean {
-  if (isLetterlessUnigram(token)) {
-    return false;
-  }
-
-  return !token.pos || LEMMA_UNIGRAM_POS_TYPES.has(token.pos);
-}
-
-function isLemmaPhraseCandidate(token: Candidate): boolean {
-  return !token.pos || LEMMA_PHRASE_POS_TYPES.has(token.pos);
-}
-
-function sliceHasLemmaNominalHead(tokens: readonly Candidate[]): boolean {
-  if (tokens.every((token) => !token.pos)) {
-    return true;
-  }
-
-  return tokens.some((token) => !token.pos || LEMMA_UNIGRAM_POS_TYPES.has(token.pos));
 }
 
 export function isStopwordToken(token: string, locale: SupportedLocale): boolean {
@@ -1076,44 +830,6 @@ function normalizeToken(value: string): string {
 
 function isNumericToken(value: string): boolean {
   return NUMBER_TOKEN_PATTERN.test(value);
-}
-
-function tokenHasLetter(value: string): boolean {
-  return LETTER_PATTERN.test(value);
-}
-
-function isContentToken(token: WordCloudRawToken): boolean {
-  const pos = token.pos?.toUpperCase();
-  if (pos && NON_CONTENT_POS_TYPES.has(pos)) {
-    return false;
-  }
-
-  if (isNumericToken(token.lookup) || isNumericToken(token.display)) {
-    return true;
-  }
-
-  return tokenHasLetter(token.lookup) && token.lookup.length >= MIN_TOKEN_LENGTH;
-}
-
-function isLetterlessUnigram(token: Candidate): boolean {
-  return !tokenHasLetter(token.key) && !tokenHasLetter(token.label);
-}
-
-function normalizeTokenForGrouping(token: string, locale: SupportedLocale): string {
-  if (isNumericToken(token)) {
-    return token;
-  }
-
-  let comparable = token;
-  if (locale === 'de') {
-    comparable = comparable
-      .replaceAll('ä', 'ae')
-      .replaceAll('ö', 'oe')
-      .replaceAll('ü', 'ue')
-      .replaceAll('ß', 'ss');
-  }
-
-  return comparable.normalize('NFKD').replace(COMBINING_MARK_PATTERN, '');
 }
 
 function sortVariantEntries(

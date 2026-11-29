@@ -163,7 +163,7 @@ describe('wordCloud.analyze', () => {
       items: [
         {
           id: 'dddddddd-dddd-4ddd-8ddd-dddddddddddd',
-          text: 'Welche Themen zur linearen Regression sind klausurrelevant?',
+          text: 'Welche Themen rund um lineare Regression sind klausurrelevant?',
           weight: 6,
         },
         {
@@ -345,15 +345,7 @@ describe('wordCloud.analyze', () => {
     });
 
     expect(result.fallbackUsed).toBe(true);
-    expect(result.entries).toMatchObject([
-      {
-        key: 'gewinnt',
-        label: 'gewinnt',
-        count: 4,
-        basisLabel: null,
-        variants: ['gewinnt'],
-      },
-    ]);
+    expect(result.entries).toEqual([]);
   });
 
   it('zeigt im Themenmodus keine einzigartigen Vollfragen neben belastbaren Kurzgruppen', async () => {
@@ -409,19 +401,8 @@ describe('wordCloud.analyze', () => {
 
     expect(result.fallbackUsed).toBe(false);
     expect(result.entries.map((entry) => entry.key)).not.toContain('welche frage gewinnt?');
-    expect(result.entries.slice(0, 2)).toMatchObject([
-      {
-        key: 'gewinnt',
-        label: 'gewinnt',
-        count: 2,
-        variants: ['gewinnt'],
-      },
-      {
-        key: 'regression',
-        label: 'Regression',
-        count: 1,
-        variants: ['Regression'],
-      },
+    expect(result.entries).toMatchObject([
+      { key: 'regression', label: 'Regression', count: 1, variants: ['Regression'] },
     ]);
   });
 
@@ -611,7 +592,7 @@ describe('wordCloud.analyze', () => {
       expect(result.fallbackUsed).toBe(false);
       expect(result.normalizationApplied).toBe('NONE');
       expect(result.normalizationFallbackReason).toBe('SIDECAR_UNAVAILABLE');
-      expect(result.entries.map((entry) => entry.key).sort()).toEqual(['haeuser', 'haus']);
+      expect(result.entries.map((entry) => entry.key).sort()).toEqual(['haus', 'häuser']);
     });
 
     it('buendelt Nomenformen, wenn der Sidecar Lemma-Tokens liefert', async () => {
@@ -718,7 +699,7 @@ describe('wordCloud.analyze', () => {
           }),
           expect.objectContaining({
             key: 'linear regression',
-            label: 'linear Regression',
+            label: 'lineare Regression',
             count: 2,
           }),
         ]),
@@ -749,7 +730,7 @@ describe('wordCloud.analyze', () => {
       expect(result.normalizationApplied).toBe('NONE');
       expect(result.normalizationFallbackReason).toBe('TIMEOUT');
       expect(result.fallbackUsed).toBe(false);
-      expect(result.entries[0]?.key).toBe('haeuser');
+      expect(result.entries[0]?.key).toBe('häuser');
     });
 
     it('meldet ungueltige Sidecar-Antworten als Normalisierungs-Fallback', async () => {
@@ -775,7 +756,7 @@ describe('wordCloud.analyze', () => {
 
       expect(result.normalizationApplied).toBe('NONE');
       expect(result.normalizationFallbackReason).toBe('INVALID_RESPONSE');
-      expect(result.entries[0]?.key).toBe('haeuser');
+      expect(result.entries[0]?.key).toBe('häuser');
     });
 
     it('liefert fuer leere Snapshots keine Eintraege', async () => {
@@ -791,7 +772,7 @@ describe('wordCloud.analyze', () => {
       expect(result.fallbackUsed).toBe(false);
     });
 
-    it('ruft den Sidecar bei THEME + LEMMA und SEMANTIC + LEMMA nicht an', async () => {
+    it('behält Wortarterkennung bei THEME und SEMANTIC auch ohne Grundformbündelung', async () => {
       vi.stubEnv('NLP_ENABLED', 'true');
       const sidecar = vi.spyOn(spacyClient, 'normalizeWithSpacySidecar');
 
@@ -835,7 +816,7 @@ describe('wordCloud.analyze', () => {
         ],
       });
 
-      expect(sidecar).not.toHaveBeenCalled();
+      expect(sidecar).toHaveBeenCalledTimes(2);
       expect(theme.normalizationFallbackReason).toBe('MODE_UNSUPPORTED');
       expect(theme.entries[0]).toMatchObject({
         key: 'kapitel 4',

@@ -26,7 +26,14 @@ export interface WordCloudNormalizationMeta {
 export function buildWordCloudSnapshotHash(
   input: Pick<
     AnalyzeWordCloudInput,
-    'mode' | 'locale' | 'metric' | 'normalization' | 'items' | 'maxNgramLength' | 'channel'
+    | 'mode'
+    | 'locale'
+    | 'metric'
+    | 'normalization'
+    | 'items'
+    | 'maxNgramLength'
+    | 'channel'
+    | 'wordSelection'
   >,
 ): string {
   const analysisVersion =
@@ -40,6 +47,7 @@ export function buildWordCloudSnapshotHash(
     locale: input.locale,
     metric: input.metric,
     channel: input.channel ?? null,
+    wordSelection: input.wordSelection ?? null,
     normalization: input.normalization,
     maxNgramLength: input.maxNgramLength ?? 1,
     items: [...input.items]

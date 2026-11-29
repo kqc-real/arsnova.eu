@@ -4,6 +4,7 @@ import {
   QaWordCloudPresenterProjectionDTOSchema,
   SessionPresenterSurfaceSchema,
   SetQaPresenterSortModeOutputSchema,
+  WordCloudWordSelectionEnum,
 } from '@arsnova/shared-types';
 import { TRPCError } from '@trpc/server';
 import { z } from 'zod';
@@ -22,6 +23,7 @@ const SessionPresenterStateSchema = z.strictObject({
   pageIdentity: z.string().optional(),
   qaProjection: QaWordCloudPresenterProjectionDTOSchema.optional(),
   freetextProjection: FreetextWordCloudPresenterProjectionDTOSchema.optional(),
+  freetextWordSelections: z.record(z.uuid(), WordCloudWordSelectionEnum).optional(),
   qaStageView: SetQaPresenterSortModeOutputSchema.required().optional(),
 });
 

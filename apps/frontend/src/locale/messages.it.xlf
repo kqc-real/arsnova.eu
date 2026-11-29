@@ -38286,6 +38286,34 @@
         <source>Sichtbar: <x id="entries" equiv-text="entries"/> <x id="group" equiv-text="group"/>.</source>
         <target>Visibili: <x id="entries" equiv-text="entries"/> <x id="group" equiv-text="group"/>.</target>
       </trans-unit>
+      <trans-unit id="wordCloud.wordSelection" datatype="html">
+        <source>Was möchtest du sichtbar machen?</source>
+        <target>Che cosa vuoi mettere in evidenza?</target>
+      </trans-unit>
+      <trans-unit id="wordCloud.selectionConcepts" datatype="html">
+        <source>Begriffe</source>
+        <target>Concetti</target>
+      </trans-unit>
+      <trans-unit id="wordCloud.selectionActivities" datatype="html">
+        <source>Tätigkeiten</source>
+        <target>Attività</target>
+      </trans-unit>
+      <trans-unit id="wordCloud.selectionQualities" datatype="html">
+        <source>Eigenschaften</source>
+        <target>Caratteristiche</target>
+      </trans-unit>
+      <trans-unit id="wordCloud.selectionContent" datatype="html">
+        <source>Alle Inhaltswörter</source>
+        <target>Tutte le parole significative</target>
+      </trans-unit>
+      <trans-unit id="wordCloud.wordSelectionFailed" datatype="html">
+        <source>Die Wortauswahl konnte nicht übernommen werden.</source>
+        <target>Non è stato possibile salvare la selezione delle parole.</target>
+      </trans-unit>
+      <trans-unit id="wordCloud.noMatchingWords" datatype="html">
+        <source>Keine passenden Einträge für diese Wortauswahl.</source>
+        <target>Nessuna voce corrisponde a questa selezione di parole.</target>
+      </trans-unit>
   </body>
   </file>
 </xliff>

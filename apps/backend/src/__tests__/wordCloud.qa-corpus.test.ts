@@ -304,10 +304,10 @@ describe('wordCloud.analyzeQa – kanonisch begrenzter Korpus', () => {
       result.entries.find((candidate) => candidate.key === key);
 
     expect(entry(byFrequency, 'konfidenzintervall')).toMatchObject({ memberCount: 2, count: 2 });
-    expect(entry(byFrequency, 'verzerrt')).toMatchObject({ memberCount: 1, count: 1 });
+    expect(entry(byFrequency, 'schätzung')).toMatchObject({ memberCount: 1, count: 1 });
     expect(entry(byQuality, 'konfidenzintervall')).toMatchObject({ memberCount: 2 });
-    expect(entry(byQuality, 'verzerrt')).toMatchObject({ memberCount: 1 });
-    expect(entry(byQuality, 'verzerrt')?.count).toBeGreaterThan(1);
+    expect(entry(byQuality, 'schätzung')).toMatchObject({ memberCount: 1 });
+    expect(entry(byQuality, 'schätzung')?.count).toBeGreaterThan(1);
     expect(entry(byQuality, 'konfidenzintervall')?.count).toBe(2);
   });
 

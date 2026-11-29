@@ -17,7 +17,7 @@ describe('word-cloud-semantic', () => {
     expect(isWordCloudSemanticLocale('fr')).toBe(true);
     expect(isWordCloudSemanticLocale('it')).toBe(true);
     expect(isWordCloudSemanticLocale('pt')).toBe(false);
-    expect(WORD_CLOUD_SEMANTIC_ANALYSIS_VERSION).toBe('1.14c.3');
+    expect(WORD_CLOUD_SEMANTIC_ANALYSIS_VERSION).toBe('1.14c.4');
     expect(WORD_CLOUD_SEMANTIC_MAX_TOPICS).toBe(12);
     expect(WORD_CLOUD_SEMANTIC_MIN_CLUSTER_SIZE).toBe(2);
   });

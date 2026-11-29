@@ -454,7 +454,7 @@ describe('wordCloudSemanticAnalyze', () => {
     expect(result.status).toBe('fallback');
     expect(result.semanticFallbackReason).toBe('no_shared_topics');
     expect(result.fallbackUsed).toBe(true);
-    expect(result.entries.length).toBeGreaterThan(0);
+    expect(result.entries).toEqual([]);
     expect(result.modelVersion).toBeNull();
   });
 
@@ -601,7 +601,7 @@ describe('wordCloudSemanticAnalyze', () => {
 
       expect(result.status).toBe('fallback');
       expect(result.fallbackUsed).toBe(true);
-      expect(result.entries.length).toBeGreaterThan(0);
+      expect(result.entries).toEqual([]);
       expect(result.modelVersion).toBeNull();
     },
   );

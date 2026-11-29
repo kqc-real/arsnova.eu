@@ -38286,6 +38286,34 @@
         <source>Sichtbar: <x id="entries" equiv-text="entries"/> <x id="group" equiv-text="group"/>.</source>
         <target>Éléments visibles : <x id="entries" equiv-text="entries"/> <x id="group" equiv-text="group"/>.</target>
       </trans-unit>
+      <trans-unit id="wordCloud.wordSelection" datatype="html">
+        <source>Was möchtest du sichtbar machen?</source>
+        <target>Que souhaites-tu mettre en évidence ?</target>
+      </trans-unit>
+      <trans-unit id="wordCloud.selectionConcepts" datatype="html">
+        <source>Begriffe</source>
+        <target>Notions</target>
+      </trans-unit>
+      <trans-unit id="wordCloud.selectionActivities" datatype="html">
+        <source>Tätigkeiten</source>
+        <target>Activités</target>
+      </trans-unit>
+      <trans-unit id="wordCloud.selectionQualities" datatype="html">
+        <source>Eigenschaften</source>
+        <target>Caractéristiques</target>
+      </trans-unit>
+      <trans-unit id="wordCloud.selectionContent" datatype="html">
+        <source>Alle Inhaltswörter</source>
+        <target>Tous les mots porteurs de sens</target>
+      </trans-unit>
+      <trans-unit id="wordCloud.wordSelectionFailed" datatype="html">
+        <source>Die Wortauswahl konnte nicht übernommen werden.</source>
+        <target>La sélection des mots n’a pas pu être enregistrée.</target>
+      </trans-unit>
+      <trans-unit id="wordCloud.noMatchingWords" datatype="html">
+        <source>Keine passenden Einträge für diese Wortauswahl.</source>
+        <target>Aucun résultat pour cette sélection de mots.</target>
+      </trans-unit>
   </body>
   </file>
 </xliff>

@@ -38340,6 +38340,34 @@
         <source>Sichtbar: <x id="entries" equiv-text="entries"/> <x id="group" equiv-text="group"/>.</source>
         <target>Visible: <x id="entries" equiv-text="entries"/> <x id="group" equiv-text="group"/>.</target>
       </trans-unit>
+      <trans-unit id="wordCloud.wordSelection" datatype="html">
+        <source>Was möchtest du sichtbar machen?</source>
+        <target>What would you like to highlight?</target>
+      </trans-unit>
+      <trans-unit id="wordCloud.selectionConcepts" datatype="html">
+        <source>Begriffe</source>
+        <target>Concepts</target>
+      </trans-unit>
+      <trans-unit id="wordCloud.selectionActivities" datatype="html">
+        <source>Tätigkeiten</source>
+        <target>Activities</target>
+      </trans-unit>
+      <trans-unit id="wordCloud.selectionQualities" datatype="html">
+        <source>Eigenschaften</source>
+        <target>Qualities</target>
+      </trans-unit>
+      <trans-unit id="wordCloud.selectionContent" datatype="html">
+        <source>Alle Inhaltswörter</source>
+        <target>All meaningful words</target>
+      </trans-unit>
+      <trans-unit id="wordCloud.wordSelectionFailed" datatype="html">
+        <source>Die Wortauswahl konnte nicht übernommen werden.</source>
+        <target>Your word selection could not be saved.</target>
+      </trans-unit>
+      <trans-unit id="wordCloud.noMatchingWords" datatype="html">
+        <source>Keine passenden Einträge für diese Wortauswahl.</source>
+        <target>No entries match this word selection.</target>
+      </trans-unit>
   </body>
   </file>
 </xliff>

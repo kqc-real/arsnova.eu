@@ -60,7 +60,8 @@ function fixture() {
     entries: [
       {
         key: 'regression',
-        label: 'Lineare Regression im Projekt',
+        label: 'Lineare Regression',
+        labelOrigin: 'extractive',
         basisLabel: 'Lineare Regression im Projekt',
         count: 2,
         confidence: 1,

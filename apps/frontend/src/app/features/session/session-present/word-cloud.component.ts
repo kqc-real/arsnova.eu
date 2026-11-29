@@ -285,13 +285,14 @@ export class WordCloudComponent implements AfterViewInit, OnDestroy {
   readonly showMaximizeAction = input(true);
   readonly maximizeActionHandler = input<(() => void | Promise<void>) | null>(null);
   readonly showExportActions = input(true);
-  readonly emptyMessage = input(
-    $localize`:@@wordCloud.empty:Noch keine Freitext-Antworten vorhanden.`,
-  );
+  readonly emptyMessage = input<string | null>(null);
   readonly visibleEmptyMessage = computed(() =>
     this.hiddenLabels().length > 0
       ? $localize`:@@wordCloud.noneVisible:Keine Wörter sichtbar.`
-      : this.emptyMessage(),
+      : (this.emptyMessage() ??
+        ((this.itemCount() ?? this.responses().length) > 0
+          ? $localize`:@@wordCloud.noMatchingWords:Keine passenden Einträge für diese Wortauswahl.`
+          : $localize`:@@wordCloud.empty:Noch keine Freitext-Antworten vorhanden.`)),
   );
   readonly itemLabelSingular = input($localize`:@@wordCloud.itemSingular:Antwort`);
   readonly itemLabelPlural = input($localize`:@@wordCloud.itemPlural:Antworten`);

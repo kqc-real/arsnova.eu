@@ -223,6 +223,13 @@
         </label>
       }
       <div wordCloudAnalysisOptions class="qa-word-cloud-dialog__analysis-options">
+        @if (data.wordSelection; as selection) {
+          <app-word-cloud-word-selection
+            [value]="selection()"
+            [disabled]="frozen()"
+            (selectionChange)="data.setWordSelection?.($event)"
+          />
+        }
         @if (data.localCorpus?.()) {
           <p class="qa-word-cloud-dialog__mode-note">{{ localCorpusNote }}</p>
         }

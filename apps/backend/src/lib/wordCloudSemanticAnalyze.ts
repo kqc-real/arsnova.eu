@@ -293,7 +293,7 @@ export function buildLexicalSemanticFallbackEntries(
   tokensByItemId?: ReadonlyMap<string, readonly import('./wordCloudAnalysis').WordCloudRawToken[]>,
 ): AnalyzeWordCloudOutput['entries'] {
   if (isWordCloudPhraseAnalysisVariant(input.mode)) {
-    const analysis = buildThemeWordCloudAnalysis(input);
+    const analysis = buildThemeWordCloudAnalysis(input, tokensByItemId);
     if (analysis.usedThemeAnchors && analysis.entries.length > 0) {
       return analysis.entries;
     }
@@ -304,6 +304,7 @@ export function buildLexicalSemanticFallbackEntries(
     input.maxEntries,
     tokensByItemId,
     1,
+    input.wordSelection ?? (input.channel === 'FREETEXT' ? 'CONTENT' : 'CONCEPTS'),
   );
 }
 
@@ -583,7 +584,7 @@ async function runSemanticEncoderJob(
         encoderCalled: false,
       });
     }
-    const entries = semanticClustersToEntries(clusters, input.items, input);
+    const entries = semanticClustersToEntries(clusters, input.items, input, tokensByItemId);
     const uncertain = clusters.every((cluster) => cluster.confidence < 0.85);
     return buildSemanticAnalysisOutput({
       request: input,
@@ -654,7 +655,7 @@ async function runSemanticEncoderJob(
         encoderCalled: resolved.encoderCalled,
       });
     }
-    const entries = semanticClustersToEntries(clusters, input.items, input);
+    const entries = semanticClustersToEntries(clusters, input.items, input, tokensByItemId);
     const uncertain = clusters.every((cluster) => cluster.confidence < 0.85);
     return buildSemanticAnalysisOutput({
       request: input,

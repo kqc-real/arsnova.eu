@@ -14,6 +14,7 @@ import {
   WORD_CLOUD_MAX_NGRAM_LENGTH_VALUES,
   WORD_CLOUD_NORMALIZATION_FALLBACK_REASONS,
   WORD_CLOUD_NORMALIZATION_VALUES,
+  WORD_CLOUD_WORD_SELECTIONS,
 } from './word-cloud-normalization';
 import { WORD_CLOUD_ANALYSIS_CHANNEL_VALUES } from './word-cloud-semantic';
 import {
@@ -3963,11 +3964,14 @@ export const GetPresenterQuizResultInputSchema = GetSessionInfoInputSchema.exten
   direction: z.enum(['previous', 'next']),
 });
 
+export const WordCloudWordSelectionEnum = z.enum(WORD_CLOUD_WORD_SELECTIONS);
+
 export const PresenterQuizResultSchema = z.object({
   question: HostCurrentQuestionDTOSchema,
   hasPrevious: z.boolean(),
   hasNext: z.boolean(),
   wordCloudUnavailable: z.boolean(),
+  wordCloudWordSelection: WordCloudWordSelectionEnum.optional(),
 });
 export type PresenterQuizResult = z.infer<typeof PresenterQuizResultSchema>;
 
@@ -4499,6 +4503,7 @@ export const WordCloudDisplayLocaleEnum = WordCloudAnalysisLocaleEnum;
  * mode bleibt die angeforderte bzw. in der Toolbar gewählte Variante.
  */
 const WordCloudProjectionDisplaySchema = z.object({
+  wordSelection: WordCloudWordSelectionEnum.optional(),
   effectiveMode: WordCloudAnalysisVariantEnum.optional(),
   analysisStatus: WordCloudClusterStatusEnum.optional(),
   analysisLanguage: WordCloudDisplayLocaleEnum.optional(),
@@ -4526,6 +4531,7 @@ export const AnalyzeWordCloudInputSchema = z.object({
   locale: WordCloudAnalysisLocaleEnum,
   metric: WordCloudWeightMetricEnum,
   channel: WordCloudAnalysisChannelEnum.optional(),
+  wordSelection: WordCloudWordSelectionEnum.optional(),
   normalization: WordCloudNormalizationEnum.default(WORD_CLOUD_DEFAULT_NORMALIZATION),
   items: z.array(WordCloudAnalysisSourceItemSchema).max(WORD_CLOUD_MAX_ANALYZE_ITEMS),
   maxEntries: z.number().int().min(1).max(100).optional(),
@@ -4838,9 +4844,17 @@ export const LiveFreetextDTOSchema = z.object({
   responses: z.array(z.string()),
   wordCloudVisibility: FreetextWordCloudVisibilitySchema.optional(),
   wordCloudProjection: FreetextWordCloudPresenterProjectionDTOSchema.nullable().optional(),
+  wordCloudWordSelection: WordCloudWordSelectionEnum.optional(),
   updatedAt: z.string(),
 });
 export type LiveFreetextDTO = z.infer<typeof LiveFreetextDTOSchema>;
+
+export const SetFreetextWordCloudWordSelectionInputSchema = GetSessionInfoInputSchema.extend({
+  questionId: z.uuid(),
+  wordSelection: WordCloudWordSelectionEnum,
+});
+export const SetFreetextWordCloudWordSelectionOutputSchema =
+  SetFreetextWordCloudWordSelectionInputSchema.pick({ questionId: true, wordSelection: true });
 
 export const SetFreetextWordCloudProjectionInputSchema = GetSessionInfoInputSchema.extend({
   projection: FreetextWordCloudPresenterProjectionDTOSchema,

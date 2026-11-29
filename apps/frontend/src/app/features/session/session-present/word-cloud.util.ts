@@ -1,4 +1,5 @@
 import { deu, eng, fra, ita, spa } from 'stopword';
+import { selectWordCloudWords, tokenizeWordCloudWords } from '@arsnova/shared-types';
 import {
   prepareWordCloudAnalysisText,
   WORD_CLOUD_ANALYSIS_TEXT_VERSION,
@@ -125,80 +126,10 @@ interface ResponseGroupingBucket {
   preferredDisplay: string | null;
 }
 
-interface GroupingRule {
-  readonly pattern: RegExp;
-  readonly toGroupKey: (match: RegExpExecArray) => string;
-  readonly toDisplay?: (match: RegExpExecArray) => string;
-}
-
-// Kurze Fachbegriffe wie "pi" oder "KI" sollen sichtbar bleiben.
-// Ein-Zeichen-Rauschen wird nur fuer Nicht-Zahlen gefiltert.
 const MIN_TEXT_TOKEN_LENGTH = 2;
 const NUMBER_TOKEN_PATTERN = /^-?\d+(?:[.,]\d+)*$/;
 const TOKEN_PATTERN = /-?\d+(?:[.,]\d+)*|[\p{L}\p{N}-]+/gu;
 const DECIMAL_SEPARATOR_SPACING_PATTERN = /(\d)\s*([.,])\s*(?=\d)/g;
-const COMBINING_MARK_PATTERN = /\p{M}+/gu;
-
-const GERMAN_GROUPING_RULES: readonly GroupingRule[] = [
-  {
-    pattern: /^haeng(?:e|en|t|te|ten|tet|test|end|ende|endem|enden|ender|endes)$/u,
-    toGroupKey: () => 'haengen',
-    toDisplay: () => 'hängen',
-  },
-  {
-    pattern: /^(.{3,})isierung(?:en)?$/u,
-    toGroupKey: ([, stem]) => `${stem}isieren`,
-    toDisplay: ([, stem]) => `${stem}isieren`,
-  },
-  {
-    pattern: /^(.{3,})isiert(?:e|em|en|er|es|et|est)?$/u,
-    toGroupKey: ([, stem]) => `${stem}isieren`,
-    toDisplay: ([, stem]) => `${stem}isieren`,
-  },
-  {
-    pattern: /^(.{3,})isierend(?:e|em|en|er|es)?$/u,
-    toGroupKey: ([, stem]) => `${stem}isieren`,
-    toDisplay: ([, stem]) => `${stem}isieren`,
-  },
-  {
-    pattern: /^(.{3,})ierung(?:en)?$/u,
-    toGroupKey: ([, stem]) => `${stem}ieren`,
-    toDisplay: ([, stem]) => `${stem}ieren`,
-  },
-  {
-    pattern: /^(.{3,})iert(?:e|em|en|er|es|et|est)?$/u,
-    toGroupKey: ([, stem]) => `${stem}ieren`,
-    toDisplay: ([, stem]) => `${stem}ieren`,
-  },
-  {
-    pattern: /^(.{3,})ierend(?:e|em|en|er|es)?$/u,
-    toGroupKey: ([, stem]) => `${stem}ieren`,
-    toDisplay: ([, stem]) => `${stem}ieren`,
-  },
-];
-
-const ENGLISH_GROUPING_RULES: readonly GroupingRule[] = [
-  {
-    pattern: /^(.{3,})izations?$/u,
-    toGroupKey: ([, stem]) => `${stem}ize`,
-    toDisplay: ([, stem]) => `${stem}ize`,
-  },
-  {
-    pattern: /^(.{3,})iz(?:ed|es|ing|er|ers)$/u,
-    toGroupKey: ([, stem]) => `${stem}ize`,
-    toDisplay: ([, stem]) => `${stem}ize`,
-  },
-  {
-    pattern: /^validat(?:ed|es|ing|ion|ions|or|ors|ory)$/u,
-    toGroupKey: () => 'validate',
-    toDisplay: () => 'validate',
-  },
-];
-
-const GROUPING_RULES_BY_LOCALE: Partial<Record<SupportedLocale, readonly GroupingRule[]>> = {
-  de: GERMAN_GROUPING_RULES,
-  en: ENGLISH_GROUPING_RULES,
-};
 
 const STOPWORDS_BY_LOCALE: Record<SupportedLocale, ReadonlySet<string>> = {
   de: new Set(deu),
@@ -208,22 +139,12 @@ const STOPWORDS_BY_LOCALE: Record<SupportedLocale, ReadonlySet<string>> = {
   es: new Set(spa),
 };
 
-const STOPWORD_ALLOWLIST_BY_LOCALE: Partial<Record<SupportedLocale, readonly string[]>> = {
-  de: [
-    'beispiel',
-    'beispiele',
-    'machen',
-    'macht',
-    'machte',
-    'gemacht',
-    'besser',
-    'wirklich',
-    'heute',
-    'morgen',
-    'jetzt',
-  ],
-  en: ['make', 'makes', 'made', 'making', 'now'],
-  fr: ['faire'],
+const STOPWORD_ALLOWLIST_BY_LOCALE: Record<SupportedLocale, readonly string[]> = {
+  de: ['beispiel', 'beispiele'],
+  en: ['example', 'examples'],
+  fr: [],
+  es: [],
+  it: [],
 };
 
 const QA_EXTRA_STOPWORDS_BY_LOCALE: Partial<Record<SupportedLocale, readonly string[]>> = {
@@ -570,13 +491,13 @@ export function responseContainsWord(
   locale: SupportedLocale = 'de',
   analysisMode: WordCloudAnalysisMode = 'default',
 ): boolean {
-  const targetGroupKey = getLookupGroupKey(word, locale);
-  if (!targetGroupKey) {
-    return false;
-  }
-
-  return collectResponseGroupings(response, new Set<string>(), locale, analysisMode).has(
-    targetGroupKey,
+  const keys = collectResponseGroupings(response, new Set<string>(), locale, analysisMode);
+  const targetLabel = word.normalize('NFC').trim().toLowerCase();
+  return (
+    keys.has(targetLabel) ||
+    [...keys.values()].some((entry) =>
+      [...entry.displays].some((display) => display.toLowerCase() === targetLabel),
+    )
   );
 }
 
@@ -633,27 +554,21 @@ function collectResponseGroupings(
   const activeStopwordLocales = resolveActiveStopwordLocales(segments, stopwordFilter);
 
   for (const segment of segments) {
-    const segmentGroupings: WordGrouping[] = [];
-    for (const word of tokenizeSegment(segment)) {
-      if (!isNumericToken(word) && word.length < MIN_TEXT_TOKEN_LENGTH) continue;
-      if (isStopwordToken(word, stopwordFilter, activeStopwordLocales)) continue;
-
-      const grouping = getWordGrouping(word, effectiveLocale);
-
-      segmentGroupings.push(grouping);
-      if (effectiveAnalysisMode === 'qa' && isNumericToken(word)) {
-        continue;
-      }
-      addResponseGrouping(groupings, grouping);
-    }
-
-    if (effectiveAnalysisMode === 'qa') {
-      for (const phrase of buildQaPhraseGroupings(segmentGroupings)) {
-        addResponseGrouping(groupings, phrase);
-      }
+    for (const word of selectWordCloudWords(tokenizeWordCloudWords(segment), {
+      locale: effectiveLocale,
+      wordSelection: effectiveAnalysisMode === 'qa' ? 'CONCEPTS' : 'CONTENT',
+      maxNgramLength: effectiveAnalysisMode === 'qa' ? 3 : 1,
+      isStopword: (token) => isStopwordToken(token, stopwordFilter, activeStopwordLocales),
+    })) {
+      addResponseGrouping(groupings, {
+        groupKey: word.key,
+        display: word.label,
+        preferredDisplay: null,
+        kind: word.length > 1 ? 'phrase' : 'token',
+        containsNumeric: /\d/u.test(word.label),
+      });
     }
   }
-
   return groupings;
 }
 
@@ -693,12 +608,6 @@ function tokenizeSegment(value: string): string[] {
   return Array.from(normalizedInput.matchAll(TOKEN_PATTERN), (match) => normalizeToken(match[0]!));
 }
 
-/** Alle Segmente eines Beitrags als flache Tokenliste (ohne Phrasen über Grenzen). */
-function tokenizePrepared(value: string): string[] {
-  const { segments } = prepareWordCloudAnalysisText(value);
-  return segments.flatMap((segment) => tokenizeSegment(segment));
-}
-
 function isNumericToken(value: string): boolean {
   return NUMBER_TOKEN_PATTERN.test(value);
 }
@@ -721,15 +630,15 @@ function createStopwordLookup(
   const allowlist = createStopwordAllowlistLookup(locale);
 
   for (const stopword of stopwords) {
-    if (isAllowlistedStopword(stopword, locale, allowlist)) {
+    if (allowlist.has(normalizeLookupToken(stopword))) {
       continue;
     }
 
-    addStopwordLookupEntry(lookup, stopword, locale);
+    lookup.add(normalizeLookupToken(stopword));
   }
 
   for (const stopword of getAnalysisStopwords(locale, analysisMode)) {
-    addStopwordLookupEntry(lookup, stopword, locale);
+    lookup.add(normalizeLookupToken(stopword));
   }
 
   return lookup;
@@ -776,9 +685,8 @@ function resolveActiveStopwordLocales(
 
     let score = 0;
     for (const token of textTokens) {
-      const matchedCandidate = matchesStopwordLookup(token, candidateLocale, lookup);
-      const matchedPrimary =
-        primaryLookup && matchesStopwordLookup(token, stopwordFilter.primaryLocale, primaryLookup);
+      const matchedCandidate = lookup.has(token);
+      const matchedPrimary = primaryLookup && primaryLookup.has(token);
       if (matchedCandidate && !matchedPrimary) {
         score += 1;
       }
@@ -804,7 +712,7 @@ function isStopwordToken(
   if (isWordCloudStopwordContext(stopwordFilter)) {
     for (const locale of activeLocales) {
       const lookup = stopwordFilter.lookupsByLocale.get(locale);
-      if (lookup && matchesStopwordLookup(token, locale, lookup)) {
+      if (lookup && lookup.has(token)) {
         return true;
       }
     }
@@ -814,96 +722,12 @@ function isStopwordToken(
   return stopwordFilter.has(token);
 }
 
-function matchesStopwordLookup(
-  token: string,
-  locale: SupportedLocale,
-  lookup: ReadonlySet<string>,
-): boolean {
-  return lookup.has(token) || lookup.has(getWordGrouping(token, locale).groupKey);
-}
-
 function createStopwordAllowlistLookup(locale: SupportedLocale): ReadonlySet<string> {
-  const lookup = new Set<string>();
-  for (const token of STOPWORD_ALLOWLIST_BY_LOCALE[locale] ?? []) {
-    addStopwordLookupEntry(lookup, token, locale);
-  }
-
-  return lookup;
-}
-
-function isAllowlistedStopword(
-  token: string,
-  locale: SupportedLocale,
-  allowlist: ReadonlySet<string>,
-): boolean {
-  const normalized = normalizeLookupToken(token);
-  if (!normalized) {
-    return false;
-  }
-
-  return allowlist.has(normalized) || allowlist.has(getWordGrouping(normalized, locale).groupKey);
-}
-
-function addStopwordLookupEntry(lookup: Set<string>, token: string, locale: SupportedLocale): void {
-  const normalized = normalizeLookupToken(token);
-  if (!normalized) {
-    return;
-  }
-
-  lookup.add(normalized);
-  lookup.add(getWordGrouping(normalized, locale).groupKey);
+  return new Set((STOPWORD_ALLOWLIST_BY_LOCALE[locale] ?? []).map(normalizeLookupToken));
 }
 
 function normalizeLookupToken(value: string): string {
   return normalizeToken(collapseNumericSeparatorSpacing(value).trim().toLowerCase());
-}
-
-function getLookupGroupKey(value: string, locale: SupportedLocale): string {
-  const tokens = tokenizePrepared(value).filter(
-    (token) => isNumericToken(token) || token.length >= MIN_TEXT_TOKEN_LENGTH,
-  );
-  if (tokens.length === 0) {
-    return '';
-  }
-
-  return tokens.map((token) => getWordGrouping(token, locale).groupKey).join(' ');
-}
-
-function getWordGrouping(token: string, locale: SupportedLocale): WordGrouping {
-  if (isNumericToken(token)) {
-    return {
-      groupKey: token,
-      display: token,
-      preferredDisplay: token,
-      kind: 'token',
-      containsNumeric: true,
-    };
-  }
-
-  const comparableToken = normalizeTokenForGrouping(token, locale);
-  const rules = GROUPING_RULES_BY_LOCALE[locale] ?? [];
-  for (const rule of rules) {
-    const match = rule.pattern.exec(comparableToken);
-    if (!match) {
-      continue;
-    }
-
-    return {
-      groupKey: rule.toGroupKey(match),
-      display: token,
-      preferredDisplay: rule.toDisplay?.(match) ?? null,
-      kind: 'token',
-      containsNumeric: false,
-    };
-  }
-
-  return {
-    groupKey: comparableToken,
-    display: token,
-    preferredDisplay: null,
-    kind: 'token',
-    containsNumeric: false,
-  };
 }
 
 function getAnalysisStopwords(
@@ -915,50 +739,6 @@ function getAnalysisStopwords(
   }
 
   return QA_EXTRA_STOPWORDS_BY_LOCALE[locale] ?? [];
-}
-
-function buildQaPhraseGroupings(tokens: readonly WordGrouping[]): WordGrouping[] {
-  const phrases: WordGrouping[] = [];
-  for (let index = 0; index < tokens.length - 1; index += 1) {
-    const left = tokens[index]!;
-    const right = tokens[index + 1]!;
-    if (!shouldCreateQaPhrase(left, right)) {
-      continue;
-    }
-
-    phrases.push({
-      groupKey: `${left.groupKey} ${right.groupKey}`,
-      display: `${left.display} ${right.display}`,
-      preferredDisplay: `${left.preferredDisplay ?? left.display} ${
-        right.preferredDisplay ?? right.display
-      }`,
-      kind: 'phrase',
-      containsNumeric: left.containsNumeric || right.containsNumeric,
-    });
-  }
-
-  return phrases;
-}
-
-function shouldCreateQaPhrase(left: WordGrouping, right: WordGrouping): boolean {
-  if (left.containsNumeric || left.groupKey === right.groupKey) {
-    return false;
-  }
-
-  const leftLabel = left.preferredDisplay ?? left.display;
-  const rightLabel = right.preferredDisplay ?? right.display;
-  if (
-    (!left.containsNumeric && leftLabel.length < 3) ||
-    (!right.containsNumeric && rightLabel.length < 3)
-  ) {
-    return false;
-  }
-
-  if (right.containsNumeric) {
-    return true;
-  }
-
-  return leftLabel.length >= 4 && rightLabel.length >= 4;
 }
 
 function shouldAggregatePhrase(
@@ -974,23 +754,6 @@ function shouldAggregatePhrase(
     (phraseResponseSupport.get(grouping.groupKey) ?? 0) > 1 ||
     (phraseWeightedSupport.get(grouping.groupKey) ?? 0) >= 3
   );
-}
-
-function normalizeTokenForGrouping(token: string, locale: SupportedLocale): string {
-  if (isNumericToken(token)) {
-    return token;
-  }
-
-  let comparable = token;
-  if (locale === 'de') {
-    comparable = comparable
-      .replaceAll('ä', 'ae')
-      .replaceAll('ö', 'oe')
-      .replaceAll('ü', 'ue')
-      .replaceAll('ß', 'ss');
-  }
-
-  return comparable.normalize('NFKD').replace(COMBINING_MARK_PATTERN, '');
 }
 
 function sortVariantEntries(

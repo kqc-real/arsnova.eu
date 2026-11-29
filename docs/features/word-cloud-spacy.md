@@ -1,5 +1,13 @@
 <!-- markdownlint-disable MD013 -->
 
+### Wortauswahl
+
+Unter **Analyseoptionen** bestimmt **Was möchtest du sichtbar machen?**, welche Wörter und Wortgruppen erscheinen. **Begriffe** wählt Nomen und Eigennamen aus. **Tätigkeiten** berücksichtigt Verben. **Eigenschaften** zeigt Adjektive. **Alle Inhaltswörter** lässt diese Wortarten und bedeutungstragende Adverbien zu. Q&A startet mit **Begriffe**. Bei Freitext leitet arsnova einen Vorschlag aus der Frage ab und verwendet bei gemischten oder unklaren Fragen **Alle Inhaltswörter**. Die Änderung einer Lehrkraft gilt für diese Freitextfrage in Host und Presenter.
+
+Die Wortarterkennung läuft auch bei ausgeschalteter Grundformbündelung. Wortgruppen können Zusätze wie »nicht hilfreich« oder »lineare Regression« enthalten. Bei fehlenden Wortartdaten verwendet arsnova eine begrenzte Liste sprachlich geprüfter Formen. Für Italienisch liefert der mitgelieferte Dienst Grundformvorschläge ohne statistische Wortarterkennung, daher gilt dort ebenfalls diese begrenzte Erkennung.
+
+Die Themenansicht verwendet unabhängig von der Wortauswahl kurze nominale Namen. Die Vorschau sucht eine geeignete Bezeichnung in den Beiträgen und zeigt andernfalls ein nummeriertes Thema. Ein Modellvorschlag wird nur als geprüfte nominale Bezeichnung übernommen. Die vollständigen Beiträge, ihre Zuordnung und die Gewichtung bleiben dabei erhalten.
+
 # Wortwolke: optionale Sprachformen-Glättung (Story 1.14b)
 
 **Zielgruppe:** Product Owner, Entwickler, Betrieb, Lehre

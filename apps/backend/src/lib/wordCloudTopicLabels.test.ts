@@ -55,6 +55,7 @@ function entry(label: string, members: readonly string[]): WordCloudAnalysisEntr
     label,
     count: members.length,
     basisLabel: label,
+    labelOrigin: 'extractive',
     confidence: 0.9,
     variants: [...members],
     members: members.map((text, index) => ({
@@ -147,9 +148,9 @@ describe('applyWordCloudTopicLabels', () => {
           ],
         ]),
       );
-      expect(buildLexicalWordCloudEntries(forms, 'de', 80, tokens)).toMatchObject([
-        { key: teachingCorpus.expected.lemma, count: 2 },
-      ]);
+      expect(
+        buildLexicalWordCloudEntries(forms, 'de', 80, tokens, 1, 'CONCEPTS', true),
+      ).toMatchObject([{ key: teachingCorpus.expected.lemma, count: 2 }]);
     },
   );
 
@@ -239,14 +240,18 @@ describe('applyWordCloudTopicLabels', () => {
     },
   );
 
-  it('lässt bei ausgeschalteter Runtime den Mitgliedstext stehen', async () => {
+  it('behält bei ausgeschalteter Runtime den extraktiven Themenbegriff und die Mitglieder', async () => {
     const result = await applyWordCloudTopicLabels(
       input,
-      output([entry('ich bin müde heute', ['ich bin müde heute', 'irgendwie erschöpft'])]),
+      output([entry('Erschöpfung', ['ich bin müde heute', 'irgendwie erschöpft'])]),
       { env: { OPEN_WEIGHT_LLM_ENABLED: 'false' } },
     );
     expect(result.labelSettlement).toBe('disabled');
-    expect(result.entries[0]?.label).toBe('ich bin müde heute');
+    expect(result.entries[0]?.label).toBe('Erschöpfung');
+    expect(result.entries[0]?.members.map(({ text }) => text)).toEqual([
+      'ich bin müde heute',
+      'irgendwie erschöpft',
+    ]);
     expect(result.entries[0]?.labelOrigin).toBe('extractive');
   });
 
@@ -294,7 +299,7 @@ describe('applyWordCloudTopicLabels', () => {
     expect(result.entries[1]?.labelOrigin).toBe('extractive');
     expect(result.labelSettlement).toBe('complete');
     expect(result.labelModelId).toContain('Qwen3-4B-Instruct-2507');
-    expect(result.labelPromptVersion).toBe('topic-label-system-v1');
+    expect(result.labelPromptVersion).toBe('topic-label-system-v2');
   });
 
   it('behandelt einen belegten Slot als vorübergehend und blockiert den zweiten Kanal nicht', async () => {
@@ -667,7 +672,7 @@ describe('applyWordCloudTopicLabels', () => {
         output: {
           schemaVersion: 1,
           taskType: 'topic_label',
-          label: `Thema Lauf ${llmCalls}`,
+          label: `Steigung ${llmCalls}`,
           sourceIds: [request.sources[0]!.id],
         },
         telemetry: {
@@ -696,8 +701,8 @@ describe('applyWordCloudTopicLabels', () => {
       useProcessLabelCache: true,
     });
     expect(llmCalls).toBe(2);
-    expect(firstA.entries[0]?.label).toBe('Thema Lauf 1');
-    expect(firstB.entries[0]?.label).toBe('Thema Lauf 2');
+    expect(firstA.entries[0]?.label).toBe('Steigung 1');
+    expect(firstB.entries[0]?.label).toBe('Steigung 2');
 
     invalidateWordCloudSemanticSession(sessionA);
 
@@ -714,8 +719,8 @@ describe('applyWordCloudTopicLabels', () => {
       useProcessLabelCache: true,
     });
     expect(llmCalls).toBe(3);
-    expect(afterPurgeB.entries[0]?.label).toBe('Thema Lauf 2');
-    expect(afterPurgeA.entries[0]?.label).toBe('Thema Lauf 3');
+    expect(afterPurgeB.entries[0]?.label).toBe('Steigung 2');
+    expect(afterPurgeA.entries[0]?.label).toBe('Steigung 3');
   });
 
   it('bricht die LLM-Cluster-Schleife sofort ab, wenn der Client die Verbindung trennt (AbortSignal) oder die Session invalidiert wird', async () => {
@@ -834,9 +839,53 @@ describe('applyWordCloudTopicLabels', () => {
     expect(result.entries.every((e) => e.labelOrigin === 'model')).toBe(true);
   });
 
-  it.each(['de', 'en', 'fr', 'es', 'it'] as const)(
+  it.each([
+    ['de', 'Lineare Regression', 'Regression berechnen'],
+    ['en', 'Linear regression', 'Calculate regression'],
+    ['fr', 'Régression linéaire', 'Calculer la régression'],
+    ['es', 'Regresión lineal', 'Calcular la regresión'],
+    ['it', 'Regressione lineare', 'Calcolare la regressione'],
+  ] as const)(
+    'behält in %s den geprüften Namen bei einem verbalen Vorschlag',
+    async (locale, previous, invalid) => {
+      const base = entry(previous, [`${previous} A`, `${previous} B`]);
+      const named = await applyWordCloudTopicLabels(
+        { ...input, locale },
+        { ...output([base]), locale },
+        {
+          env: enabledEnv,
+          label: labeler(async (request) => ({
+            status: 'completed',
+            output: {
+              schemaVersion: 1,
+              taskType: 'topic_label',
+              label: invalid,
+              sourceIds: request.sources.map(({ id }) => id),
+            },
+            telemetry: {
+              taskType: 'topic_label',
+              elapsedMs: 1,
+              model: null,
+              promptTokens: null,
+              completionTokens: null,
+            },
+          })),
+        },
+      );
+      expect(named.labelModelId).toBeNull();
+      expect(named.entries).toEqual([base]);
+    },
+  );
+
+  it.each([
+    ['de', 'Steigung linearer Funktionen', 'Ableitungsregeln'],
+    ['en', 'Function slope', 'Derivative methods'],
+    ['fr', 'Pente de la fonction', 'Méthodes de dérivation'],
+    ['es', 'Pendiente de la función', 'Métodos de derivación'],
+    ['it', 'Pendenza della funzione', 'Metodi di derivazione'],
+  ] as const)(
     'bündelt Cluster in %s in einem LLM-Aufruf',
-    async (locale) => {
+    async (locale, firstLabel, secondLabel) => {
       const firstCluster = entry('Was ist die Steigung?', [
         'Was ist die Steigung?',
         'Wie bestimmt man die Steigung?',
@@ -865,12 +914,12 @@ describe('applyWordCloudTopicLabels', () => {
                 labels: [
                   {
                     clusterId: batchRequest.clusters[0]!.clusterId,
-                    label: 'Steigung linearer Funktionen',
+                    label: firstLabel,
                     sourceIds: [batchRequest.clusters[0]!.sources[0]!.id],
                   },
                   {
                     clusterId: batchRequest.clusters[1]!.clusterId,
-                    label: 'Ableitungsregeln',
+                    label: secondLabel,
                     sourceIds: [batchRequest.clusters[1]!.sources[0]!.id],
                   },
                 ],
@@ -895,10 +944,10 @@ describe('applyWordCloudTopicLabels', () => {
         reusedLabelKeys: [],
       });
       expect(result.labelSettlement).toBe('complete');
-      expect(result.entries[0]?.label).toBe('Steigung linearer Funktionen');
+      expect(result.entries[0]?.label).toBe(firstLabel);
       expect(result.entries[0]?.labelOrigin).toBe('model');
       expect(result.entries[0]?.basisLabel).toBe('Was ist die Steigung?');
-      expect(result.entries[1]?.label).toBe('Ableitungsregeln');
+      expect(result.entries[1]?.label).toBe(secondLabel);
       expect(result.entries[1]?.labelOrigin).toBe('model');
       expect(result.entries[1]?.basisLabel).toBe('Was ist die Ableitung?');
     },
