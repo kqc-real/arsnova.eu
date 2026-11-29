@@ -1,9 +1,32 @@
 # Produktions-Rollout für spaCy und den Wortwolken-Encoder
 
-Die beiden Sidecars haben einen eigenen Image-Rollout. Der Operator prüft
-die Kandidaten vor der Produktionsfreigabe im isolierten Staging. Beide
-Sidecars verwenden weiterhin ihre produktiven, projektbezogenen
-Unix-Socket-Volumes. Der Rollout erneuert die Sidecar-Container.
+## spaCy im App-Release
+
+CI baut `arsnova-spacy:3.8.15-pos1` für ARM64, prüft das italienische Modell
+im Image und scannt das Artefakt. Die Veröffentlichung erfolgt im bestehenden
+GHCR-Paket unter `spacy-3.8.15-pos1-<App-Commit>`. Der Deploy übernimmt den
+unveränderlichen Registry-Digest als `DEPLOY_SPACY_IMAGE`.
+
+Bei `NLP_ENABLED=true` lädt `deploy.sh` den spaCy-Digest vor dem Writer-Drain.
+Nach dem Drain startet es den Sidecar, vergleicht die Container-Image-ID und
+prüft aus einem App-Container über das gemeinsame Unix-Socket-Volume die italienische
+Modellkennung sowie die nominale und verbale Lesart von »porta«. Erst danach
+startet der App-Writer. Ein fehlerhafter Sidecar bricht den Release ab und
+der Release-Runner stellt die vorherige App und ihre spaCy-Referenz wieder her.
+
+Die App-Snapshots `current.state` und `previous.state` speichern die
+zugehörige spaCy-Referenz gemeinsam mit App-Digest und Git-Commit.
+Der erste Wechsel übernimmt eine vorhandene lokale spaCy-Image-ID und hält
+das Image für den Rückweg vor. Die normale CI versorgt den Deploy mit dem
+Digest. Beim manuellen App-Deploy den zum App-Commit veröffentlichten Digest
+als `DEPLOY_SPACY_IMAGE` setzen. Bei ausgeschaltetem NLP startet der Release
+keinen spaCy-Sidecar.
+
+## Separater Encoder-Rollout und ältere Installationen
+
+Der manuelle Operator kann den Encoder mit der laufenden spaCy-Referenz
+aktualisieren. An Installationen ohne spaCy-Referenz im App-Deploy-Snapshot
+kann er weiterhin beide Sidecars gemeinsam verwalten.
 
 ## Images bauen und in Staging prüfen
 
@@ -11,11 +34,7 @@ Unix-Socket-Volumes. Der Rollout erneuert die Sidecar-Container.
 Git-Commit und verwendet dessen vollständigen SHA als Tag und OCI-Label.
 Der Build läuft für die Zielarchitektur des Builders, in Produktion ARM64.
 Die Ausgabe enthält die beiden lokalen Image-IDs zur eindeutigen Auswahl.
-Der spaCy-Build prüft vor der Installation die SHA-256-Werte der vier
-GitHub-Sprachmodell-Wheels und des PyPI-Wheels mit den italienischen Lookup-Daten.
-Die Pins und Hashes stehen in `docker/spacy/requirements-models.txt`. Bei einem
-Update Versionspin oder Release-URL, geprüften Wheel-Hash und Lizenzhinweise
-gemeinsam abgleichen.
+Der spaCy-Build prüft die SHA-256-Werte der vier Sprachmodell-Wheels und der Trainingsdaten für das italienische Modell. Die Pins stehen in `docker/spacy/requirements-models.txt` und `docker/spacy/train_italian.py`.
 Der Encoder-Build lädt aus der im Dockerfile festgelegten Xenova-Revision
 und bricht bei fehlenden oder abweichenden Dateien aus
 `docker/wordcloud-encoder/model.sha256` ab. Bei einem Update Revision und
@@ -31,7 +50,7 @@ Builder die Images laden oder Registry-Referenzen mit `@sha256:` pullen.
 In das [isolierte Staging](STAGING-COMPOSE.md#optionaler-aufbau-für-die-textanalyse)
 dieselben Images über `STAGING_SPACY_IMAGE` und `STAGING_ENCODER_IMAGE`
 eintragen. Beide Apps müssen für jede Locale Lemmata und einen Encoder-Vektor
-erhalten. Die italienische Probe erwartet `andare` für `andavano`.
+erhalten. Die Produktionsprobe prüft zusätzlich den Satzkontext und die Italienisch-Modellkennung.
 
 ## Ausrollen
 
@@ -41,7 +60,13 @@ Bei einer Ersteinrichtung können die beiden Dienste zunächst wie bisher
 Die Rollout- und Rollback-Images müssen lokal vorhanden sein.
 
 ```bash
-spacy_image=$(docker image inspect --format '{{.Id}}' "arsnova-spacy:$revision")
+spacy_image=''
+if [ -f .env.arsnova-image ]; then
+  spacy_image=$(sed -n 's/^SPACY_IMAGE=//p' .env.arsnova-image)
+fi
+if [ -z "$spacy_image" ]; then
+  spacy_image=$(docker image inspect --format '{{.Id}}' "arsnova-spacy:$revision")
+fi
 encoder_image=$(docker image inspect --format '{{.Id}}' "arsnova-wordcloud-encoder:$revision")
 ./scripts/prod-text-sidecars.sh apply "$spacy_image" "$encoder_image"
 ```
@@ -50,7 +75,7 @@ Der Befehl akzeptiert lokale Image-IDs oder lokal vorgeladene Registry-Digests.
 Er nutzt dieselbe Sperre wie App-Deploy und Replikatwechsel. Er hält das aktuell
 laufende Paar vor dem Tausch fest, wartet auf die Container-Readiness und
 prüft anschließend beide Socket-Aufrufe für `de`, `en`, `fr`, `es` und `it`
-aus jeder laufenden App. Der Befehl gibt Locale und Modellkennungen aus.
+aus jeder laufenden App. Der Befehl gibt Locale und Modellkennungen aus. Gekoppeltes spaCy lässt sich ausschließlich über den App-Release auf ein anderes Image umstellen.
 Während die Sidecars neu starten, können Analyseanfragen vorübergehend die
 etablierten Fallbacks verwenden.
 

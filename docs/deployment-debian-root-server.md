@@ -712,15 +712,14 @@ Starke Passwörter und `JWT_SECRET` z. B. mit `openssl rand -base64 32`,
 `openssl rand -base64 48` erzeugen. Die beiden Admin-Secrets dürfen nie
 identisch sein. `HOST_SESSION_TTL_SECONDS` ist optional; fehlt der Wert, nutzt
 das Backend 15 Minuten. Der ursprüngliche Host erneuert dieses kurzlebige Token
-aus seiner persistenten Browser-Capability vor dem Ablauf. `NLP_ENABLED` bleibt in Produktion `false`, bis der
-optionale spaCy-Sidecar bewusst eingeschaltet wird (Compose-Profil `nlp` plus
-`NLP_ENABLED=true`). `deploy.sh` startet den Sidecar nicht; siehe
-[ENVIRONMENT.md](ENVIRONMENT.md) und [NOTICE](../NOTICE). Lokal: `npm run docker:up:nlp`.
-Produktion: Image selbst bauen (`docker build -t arsnova-spacy:3.8.15-pos1 docker/spacy`),
-optional unter einem eigenen GHCR-Namen taggen (nicht `ARSNOVA_IMAGE`), dann
-`COMPOSE_PROFILES=nlp SPACY_IMAGE=arsnova-spacy:3.8.15-pos1 ./scripts/prod-compose.sh up -d spacy`
-und `NLP_ENABLED=true`. Rollback über Kill-Switch und `stop spacy`. Produktdoku:
-[word-cloud-spacy.md](features/word-cloud-spacy.md). Analog Encoder Stufe 1: Image
+aus seiner persistenten Browser-Capability vor dem Ablauf. Bei exakt
+`NLP_ENABLED=true` rollt der App-Release spaCy mit aus. CI baut und veröffentlicht
+`arsnova-spacy:3.8.15-pos1` und übergibt den GHCR-Digest als
+`DEPLOY_SPACY_IMAGE`. Das Deploy-Gate prüft das italienische Modell vor dem
+App-Start. Rollback und Recover lesen die zum Ziel gespeicherte spaCy-Referenz.
+Lokal: `npm run docker:up:nlp`. [Produktions-Rollout](operations/PRODUCTION-TEXT-SIDECARS.md)
+
+Analog Encoder Stufe 1: Image
 `docker build -t arsnova-wordcloud-encoder:e5-small docker/wordcloud-encoder`, dann
 `COMPOSE_PROFILES=encoder WORD_CLOUD_ENCODER_IMAGE=arsnova-wordcloud-encoder:e5-small ./scripts/prod-compose.sh up -d wordcloud-encoder`
 und `WORD_CLOUD_SEMANTIC_ENABLED=true`. Rollback `WORD_CLOUD_SEMANTIC_ENABLED=false` und

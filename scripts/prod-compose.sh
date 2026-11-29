@@ -49,6 +49,9 @@ read_image_env_file() {
 }
 
 args=(-f "$COMPOSE_FILE" --env-file "$ENV_FILE")
+if [[ -f "$TEXT_SIDECAR_ENV_FILE" ]]; then
+  args+=(--env-file "$TEXT_SIDECAR_ENV_FILE")
+fi
 if [[ -f "$IMAGE_ENV_FILE" ]]; then
   if ! ARSNOVA_IMAGE="$(read_image_env_file "$IMAGE_ENV_FILE")"; then
     echo "Fehler: $IMAGE_ENV_FILE enthält kein ARSNOVA_IMAGE=…" >&2
@@ -68,10 +71,6 @@ else
   echo "Warnung: weder $IMAGE_ENV_FILE noch ARSNOVA_IMAGE gesetzt." >&2
   echo "  Infra-Placeholder aktiv — nur postgres/redis (Disaster-Recovery/Fresh-Host)." >&2
   echo "  App/pdf-worker erst nach Digest-Deploy starten (schreibt $IMAGE_ENV_FILE)." >&2
-fi
-
-if [[ -f "$TEXT_SIDECAR_ENV_FILE" ]]; then
-  args+=(--env-file "$TEXT_SIDECAR_ENV_FILE")
 fi
 
 exec docker compose "${args[@]}" "$@"

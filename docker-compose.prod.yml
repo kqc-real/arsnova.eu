@@ -79,7 +79,7 @@ services:
       retries: 5
     stop_grace_period: 15s
 
-  # Optionale Textanalyse: Ersteinrichtung per Compose, Updates über scripts/prod-text-sidecars.sh.
+  # Optionale Textanalyse: spaCy wird bei aktiviertem NLP gemeinsam mit der App ausgerollt.
   spacy:
     profiles: ['nlp']
     image: ${SPACY_IMAGE:-arsnova-spacy:3.8.15-pos1}
@@ -224,7 +224,7 @@ services:
       # NODE_ENV=production immer per Redis-WAITAOF abgesichert; es gibt hier
       # keinen abschaltbaren Schalter.
       # NLP_ENABLED kommt aus `.env.production` (Default false).
-      # Sidecar nur mit Compose-Profil `nlp` starten; deploy.sh startet ihn nicht.
+      # deploy.sh startet das passende spaCy-Image über das Profil `nlp`.
       # QA_NLP_ENABLED kommt aus `.env.production` (Default false). Story 8.9b:
       # asynchrone Q&A-Klassifikation, getrennt von spaCy; Gatekeeper plus Seed-Kalibrierung.
       # QA_SUMMARY_ENABLED kommt aus `.env.production` (Default false). Story 8.9c:

@@ -73,8 +73,9 @@ const RUNNER_SHA_B = '2'.repeat(40);
 const RUNNER_SHA_C = '3'.repeat(40);
 const RUNNER_SHA_D = '4'.repeat(40);
 
-function writeRunnerSnapshot(stateDir, name, image, sha) {
-  writeFileSync(join(stateDir, name), `IMAGE=${image}\nSHA=${sha}\n`);
+function writeRunnerSnapshot(stateDir, name, image, sha, spacy) {
+  const sidecar = spacy ? `SPACY_IMAGE=${spacy}\n` : '';
+  writeFileSync(join(stateDir, name), `IMAGE=${image}\nSHA=${sha}\n${sidecar}`);
 }
 
 function runRunnerSelectionDeploy({
@@ -97,6 +98,11 @@ function runRunnerSelectionDeploy({
   redisProbeValue = '1',
   redisTimeoutSeconds = 3,
   activeReplica = '',
+  nlpEnabled = false,
+  expectedPos = '',
+  spacyImage = '',
+  runningSpacy = '',
+  failSpacyProbe = false,
 }) {
   const work = mkdtempSync(join(tmpdir(), `arsnova-runner-${mode}-`));
   const bin = join(work, 'mock-bin');
@@ -108,6 +114,16 @@ function runRunnerSelectionDeploy({
   mkdirSync(stateDir, { mode: 0o700 });
   copyFileSync(composeFile, join(work, 'docker-compose.prod.yml'));
   writeMinimalProdEnv(work);
+  if (expectedPos) {
+    mkdirSync(join(work, 'deploy'));
+    writeFileSync(join(work, 'deploy/spacy-it-model-id'), expectedPos + '\n');
+    copyFileSync(
+      join(repoRoot, 'deploy/text-analysis-readiness.mjs'),
+      join(work, 'deploy/text-analysis-readiness.mjs'),
+    );
+  }
+  const spacyState = join(work, 'spacy-image-id');
+  if (runningSpacy) writeFileSync(spacyState, runningSpacy + '\n');
   if (current) {
     writeFileSync(join(work, '.env.arsnova-image'), `ARSNOVA_IMAGE=${current.image}\n`);
   }
@@ -124,10 +140,10 @@ function runRunnerSelectionDeploy({
   chmodSync(join(work, 'scripts', 'deploy.sh'), 0o755);
 
   if (current) {
-    writeRunnerSnapshot(stateDir, 'current.state', current.image, current.sha);
+    writeRunnerSnapshot(stateDir, 'current.state', current.image, current.sha, current.spacy);
   }
   if (previous) {
-    writeRunnerSnapshot(stateDir, 'previous.state', previous.image, previous.sha);
+    writeRunnerSnapshot(stateDir, 'previous.state', previous.image, previous.sha, previous.spacy);
   }
   if (known) {
     writeRunnerSnapshot(stateDir, 'wordcloud-purge-runner.state', known.image, known.sha);
@@ -188,13 +204,27 @@ if [[ "$1" == "info" ]]; then
   exit 0
 fi
 
+if [[ "$1" == "pull" ]]; then
+  printf 'SPACY PULL %s\\n' "$2" >>"$MOCK_LOG"
+  exit 0
+fi
+
+if [[ "$1" == "create" ]]; then
+  printf 'SPACY PIN %s\\n' "\${!#}" >>"$MOCK_LOG"
+  exit 0
+fi
+
 if [[ "$1" == "image" && "$2" == "inspect" ]]; then
   if [[ "$*" == *"{{.Architecture}}"* ]]; then
     printf 'arm64\\n'
     exit 0
   fi
   if [[ "$*" == *"{{.Id}}"* ]]; then
-    printf 'sha256:runner-selection-test\\n'
+    ref="\${!#}"
+    if [[ "$ref" == sha256:* ]]; then printf '%s\\n' "$ref"
+    elif [[ "$ref" == "$MOCK_SPACY_IMAGE" || "$ref" == "$MOCK_PREVIOUS_SPACY" ]]; then
+      printf '%s\\n' "\${ref##*@}"
+    else printf 'sha256:runner-selection-test\\n'; fi
     exit 0
   fi
   if [[ "$*" == *"{{json .RepoDigests}}"* ]]; then
@@ -212,6 +242,12 @@ if [[ "$1" == "ps" ]]; then
 fi
 
 if [[ "$1" == "inspect" ]]; then
+  if [[ "\${!#}" == arsnova-v3-spacy ]]; then
+    [[ -f "$MOCK_SPACY_STATE" ]] || exit 1
+    cat "$MOCK_SPACY_STATE"
+    exit 0
+  fi
+  if [[ "\${!#}" == arsnova-v3-release-spacy-* ]]; then exit 1; fi
   if [[ "\${!#}" == "arsnova-v3-redis" && "$*" == *"{{.State.Running}}"* ]]; then
     if [[ "\${MOCK_REDIS_PRESENT:-0}" != "1" ]]; then
       exit 1
@@ -328,8 +364,8 @@ fi
 if [[ "$1" == "compose" ]]; then
   args="$*"
   if [[ "$args" == *"config --format json"* ]]; then
-    printf '{"services":{"app":{"image":"%s"},"pdf-worker":{"image":"%s"}}}\\n' \
-      "$ARSNOVA_IMAGE" "$ARSNOVA_IMAGE"
+    printf '{"services":{"app":{"image":"%s","environment":{"NLP_ENABLED":"%s"}},"pdf-worker":{"image":"%s"}}}\\n' \
+      "$ARSNOVA_IMAGE" "$MOCK_NLP_ENABLED" "$ARSNOVA_IMAGE"
     exit 0
   fi
   if [[ "$args" == *"config --quiet"* || "$args" == *" pull app pdf-worker"* ]]; then
@@ -368,6 +404,17 @@ if [[ "$1" == "compose" ]]; then
     printf 'INFRA %s\\n' "$ARSNOVA_IMAGE" >>"$MOCK_LOG"
     exit 0
   fi
+  if [[ "$args" == *"--wait-timeout 180 spacy" ]]; then
+    [[ "$args" == *"--no-deps --pull never --wait"* ]] || exit 2
+    printf 'SPACY START %s\\n' "$SPACY_IMAGE" >>"$MOCK_LOG"
+    printf '%s\\n' "\${SPACY_IMAGE##*@}" >"$MOCK_SPACY_STATE"
+    exit 0
+  fi
+  if [[ "$args" == *"--spacy-it-pos "* ]]; then
+    printf 'SPACY PROBE %s\\n' "\${!#}" >>"$MOCK_LOG"
+    [[ "$MOCK_FAIL_SPACY_PROBE" != 1 ]]
+    exit
+  fi
   if [[ "$args" == *" up -d pdf-worker app"* ]]; then
     printf 'START %s\\n' "$ARSNOVA_IMAGE" >>"$MOCK_LOG"
     if [[ "\${MOCK_FAIL_APP_START:-0}" == "1" ]]; then
@@ -396,6 +443,12 @@ exit 1
     DEPLOY_BRANCH: 'main',
     DEPLOY_IMAGE: mode === 'normal' ? target.image : '',
     DEPLOY_SHA: mode === 'normal' ? target.sha : '',
+    DEPLOY_SPACY_IMAGE: spacyImage,
+    MOCK_NLP_ENABLED: String(nlpEnabled),
+    MOCK_SPACY_IMAGE: spacyImage,
+    MOCK_PREVIOUS_SPACY: previous?.spacy ?? '',
+    MOCK_SPACY_STATE: spacyState,
+    MOCK_FAIL_SPACY_PROBE: failSpacyProbe ? '1' : '0',
     MOCK_ACTIVE_IMAGE: activeImage ?? '',
     MOCK_ACTIVE_REPLICA: activeReplica,
     MOCK_INITIAL_CHECKOUT_SHA: initialCheckoutSha,
@@ -879,6 +932,106 @@ test('fresh install without Redis state, containers, or volumes may initialize A
   assert.match(scenario.result.stdout, /AOF startet als Fresh-Install/);
   assert.match(scenario.log, /^REDIS VOLUME_LS$/m);
   assert.match(scenario.log, new RegExp(`^INFRA ${RUNNER_IMAGE_C}$`, 'm'));
+});
+
+const POS_MODEL = 'it_arsnova_pos@1.0.0';
+const SPACY_RELEASE = `ghcr.io/kqc-real/arsnova.eu@sha256:${'b'.repeat(64)}`;
+const LEGACY_SPACY_ID = `sha256:${'a'.repeat(64)}`;
+
+function runSpacyDeploy(overrides = {}) {
+  return runRunnerSelectionDeploy({
+    mode: 'normal',
+    current: { image: RUNNER_IMAGE_A, sha: RUNNER_SHA_A },
+    activeImage: RUNNER_IMAGE_A,
+    target: { image: RUNNER_IMAGE_C, sha: RUNNER_SHA_C },
+    probeOkImages: [RUNNER_IMAGE_A, RUNNER_IMAGE_C],
+    completeDeploy: true,
+    nlpEnabled: true,
+    expectedPos: POS_MODEL,
+    spacyImage: SPACY_RELEASE,
+    runningSpacy: LEGACY_SPACY_ID,
+    ...overrides,
+  });
+}
+
+test('NLP deploy rolls out the exact spaCy digest and verifies the app socket before app startup', () => {
+  const { result, log, stateDir } = runSpacyDeploy();
+  assert.equal(result.status, 0, result.stdout + result.stderr);
+  assert.ok(log.indexOf(`SPACY PULL ${SPACY_RELEASE}`) < log.indexOf('STOP '));
+  assert.match(log, new RegExp(`SPACY PIN ${LEGACY_SPACY_ID}`));
+  assert.match(log, new RegExp(`SPACY START ${SPACY_RELEASE}\nSPACY PROBE ${POS_MODEL}\nSTART `));
+  assert.ok(
+    readFileSync(join(stateDir, 'current.state'), 'utf8').includes(`SPACY_IMAGE=${SPACY_RELEASE}`),
+  );
+  assert.ok(
+    readFileSync(join(stateDir, 'previous.state'), 'utf8').includes(
+      `SPACY_IMAGE=${LEGACY_SPACY_ID}`,
+    ),
+  );
+});
+
+test('NLP deploy fails before mutation if the spaCy digest is missing', () => {
+  const { result, log } = runSpacyDeploy({ spacyImage: '' });
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /DEPLOY_SPACY_IMAGE fehlt/);
+  assert.doesNotMatch(log, /^(INFRA|MIGRATE|STOP|START) /m);
+});
+
+test('a failed model probe blocks app startup and keeps the legacy spaCy snapshot', () => {
+  const { result, log, stateDir } = runSpacyDeploy({ failSpacyProbe: true });
+  assert.equal(result.status, 1, result.stdout + result.stderr);
+  assert.match(log, /^SPACY PROBE /m);
+  assert.doesNotMatch(log, /^START /m);
+  assert.ok(
+    readFileSync(join(stateDir, 'current.state'), 'utf8').includes(
+      `SPACY_IMAGE=${LEGACY_SPACY_ID}`,
+    ),
+  );
+});
+
+test('rollback restores the recorded legacy spaCy digest before restarting the prior app', () => {
+  const { result, log, stateDir } = runSpacyDeploy({
+    mode: 'rollback',
+    expectedPos: '',
+    previous: { image: RUNNER_IMAGE_A, sha: RUNNER_SHA_A, spacy: LEGACY_SPACY_ID },
+    current: { image: RUNNER_IMAGE_C, sha: RUNNER_SHA_C, spacy: SPACY_RELEASE },
+    activeImage: RUNNER_IMAGE_C,
+  });
+  assert.equal(result.status, 0, result.stdout + result.stderr);
+  assert.match(log, new RegExp(`SPACY START ${LEGACY_SPACY_ID}\nSTART ${RUNNER_IMAGE_A}`));
+  assert.doesNotMatch(log, /SPACY PROBE/);
+  assert.ok(
+    readFileSync(join(stateDir, 'current.state'), 'utf8').includes(
+      `SPACY_IMAGE=${LEGACY_SPACY_ID}`,
+    ),
+  );
+});
+
+test('deploy preserves the NLP opt-in when optional analysis is off', () => {
+  const { result, log, stateDir } = runSpacyDeploy({ nlpEnabled: false, spacyImage: '' });
+  assert.equal(result.status, 0, result.stdout + result.stderr);
+  assert.doesNotMatch(log, /^SPACY /m);
+  assert.doesNotMatch(readFileSync(join(stateDir, 'current.state'), 'utf8'), /SPACY_IMAGE=/);
+});
+
+test('CI hands the tested spaCy artifact digest to the same SSH release as the app', () => {
+  const yaml = readFileSync(ciWorkflow, 'utf8');
+  const spaCyVersion = readFileSync(join(repoRoot, 'deploy/spacy-it-model-id'), 'utf8').trim();
+  assert.match(
+    readFileSync(join(repoRoot, 'docker/spacy/server.py'), 'utf8'),
+    new RegExp(`"it": "${spaCyVersion}"`),
+  );
+  assert.match(yaml, /context: docker\/spacy/);
+  assert.match(yaml, /image-ref: arsnova-spacy:3\.8\.15-pos1/);
+  assert.match(yaml, /spacy_image_ref: \$\{\{ steps\.push_ghcr\.outputs\.spacy_image_ref \}\}/);
+  assert.match(
+    yaml,
+    /DEPLOY_SPACY_IMAGE: \$\{\{ needs\.publish-image\.outputs\.spacy_image_ref \}\}/,
+  );
+  assert.match(
+    yaml,
+    /envs: DEPLOY_DIR,DEPLOY_BRANCH,DEPLOY_SHA,DEPLOY_IMAGE,DEPLOY_SPACY_IMAGE,DEPLOY_SMOKE_URL/,
+  );
 });
 
 test('normal first rollout uses the generation-aware target runner', () => {

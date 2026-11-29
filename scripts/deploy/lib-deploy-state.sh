@@ -23,7 +23,7 @@ ensure_deploy_state_dir() {
 write_atomic_snapshot() {
   local dest="${1:?}"
   local image="${2:?}"
-  local sha="${3:?}"
+  local sha="${3:?}" spacy_ref="${4:-}"
   local dir tmp
   dir="$(dirname "$dest")"
   ensure_deploy_state_dir "$dir"
@@ -31,6 +31,7 @@ write_atomic_snapshot() {
   {
     printf 'IMAGE=%s\n' "$image"
     printf 'SHA=%s\n' "$sha"
+    if [[ -n "$spacy_ref" ]]; then printf 'SPACY_IMAGE=%s\n' "$spacy_ref"; fi
   } >"$tmp"
   chmod 0600 "$tmp"
   mv -f "$tmp" "$dest"
@@ -42,7 +43,8 @@ read_snapshot() {
   local path="${1:?}"
   local image_var="${2:?}"
   local sha_var="${3:?}"
-  local image='' sha='' line key value
+  local spacy_var="${4:-}"
+  local image='' sha='' spacy_ref='' line key value
 
   if [[ ! -f "$path" ]]; then
     return 1
@@ -55,6 +57,7 @@ read_snapshot() {
     case "$key" in
       IMAGE) image="$value" ;;
       SHA) sha="$value" ;;
+      SPACY_IMAGE) spacy_ref="$value" ;;
     esac
   done <"$path"
 
@@ -64,6 +67,7 @@ read_snapshot() {
 
   printf -v "$image_var" '%s' "$image"
   printf -v "$sha_var" '%s' "$sha"
+  if [[ -n "$spacy_var" ]]; then printf -v "$spacy_var" '%s' "$spacy_ref"; fi
 }
 
 # Nach erfolgreichem Normal-Deploy:
@@ -75,20 +79,20 @@ rotate_deploy_state() {
   local state_dir="${1:?}"
   local new_image="${2:?}"
   local new_sha="${3:?}"
-  local current_image='' current_sha=''
+  local new_spacy="${4:-}" current_image='' current_sha='' current_spacy=''
 
   ensure_deploy_state_dir "$state_dir"
 
-  if read_snapshot "${state_dir}/current.state" current_image current_sha; then
+  if read_snapshot "${state_dir}/current.state" current_image current_sha current_spacy; then
     if [[ "$current_image" == "$new_image" && "$current_sha" == "$new_sha" ]]; then
       # Idempotenter Redeploy: previous bleibt der letzte bekannte andere Stand.
-      write_atomic_snapshot "${state_dir}/current.state" "$new_image" "$new_sha"
+      write_atomic_snapshot "${state_dir}/current.state" "$new_image" "$new_sha" "$new_spacy"
       return 0
     fi
-    write_atomic_snapshot "${state_dir}/previous.state" "$current_image" "$current_sha"
+    write_atomic_snapshot "${state_dir}/previous.state" "$current_image" "$current_sha" "$current_spacy"
   fi
 
-  write_atomic_snapshot "${state_dir}/current.state" "$new_image" "$new_sha"
+  write_atomic_snapshot "${state_dir}/current.state" "$new_image" "$new_sha" "$new_spacy"
 }
 
 # Nach erfolgreichem Rollback auf previous:
@@ -100,7 +104,7 @@ commit_rollback_deploy_state() {
   local restored_sha="${3:?}"
 
   ensure_deploy_state_dir "$state_dir"
-  write_atomic_snapshot "${state_dir}/current.state" "$restored_image" "$restored_sha"
+  write_atomic_snapshot "${state_dir}/current.state" "$restored_image" "$restored_sha" "${4:-}"
 }
 
 load_previous_deploy_state() {
@@ -158,7 +162,10 @@ write_operator_image_env() {
   local dest="${repo_root%/}/.env.arsnova-image"
   local tmp
   tmp="$(mktemp "${repo_root}/.env.arsnova-image.tmp.XXXXXX")"
-  printf 'ARSNOVA_IMAGE=%s\n' "$image" >"$tmp"
+  {
+    printf 'ARSNOVA_IMAGE=%s\n' "$image"
+    if [[ -n "${3:-}" ]]; then printf 'SPACY_IMAGE=%s\n' "$3"; fi
+  } >"$tmp"
   chmod 0600 "$tmp"
   mv -f "$tmp" "$dest"
   chmod 0600 "$dest"
