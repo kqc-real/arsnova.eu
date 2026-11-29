@@ -349,6 +349,19 @@ describe('QaWordCloudDialogComponent', () => {
     expect(text).not.toContain('berücksichtigten Fragen');
   });
 
+  it('kennzeichnet aktive Grundformbündelung mit einem Häkchen und dem gedrückten Zustand', () => {
+    const { fixture } = setup('THEME', {
+      smoothingStatus: () => 'active',
+      smoothingLabel: () => 'Nach Grundform gebündelt',
+    });
+    const button = (fixture.nativeElement as HTMLElement).querySelector(
+      '.qa-word-cloud-dialog__smooth',
+    );
+    expect(button?.getAttribute('aria-pressed')).toBe('true');
+    expect(button?.querySelector('mat-icon')?.textContent).toBe('check');
+    expect(button?.textContent).toContain('Nach Grundform gebündelt');
+  });
+
   it('kennzeichnet die Analysesprache mit einem Doppelpunkt', () => {
     const { fixture } = setup('THEME', {
       analysisLanguage: () => 'de',
@@ -424,7 +437,7 @@ describe('QaWordCloudDialogComponent', () => {
     expect(await select.isDisabled()).toBe(true);
   });
 
-  it('lässt die Hilfe sichtbar und bündelt Kennzahlen, Optionen, Belege und Exporte', () => {
+  it('stellt den Fokus vor Kennzahlen, Optionen, Belege und Exporte', () => {
     const setAnalysisLanguage = vi.fn();
     const { fixture } = setup('SEMANTIC', {
       analysisLanguage: () => 'de',
@@ -432,13 +445,24 @@ describe('QaWordCloudDialogComponent', () => {
       analysisInfo: () => ({ mode: 'SEMANTIC', result: null }),
       analysisEntries: () => [
         {
+          key: 'teststaerke',
+          label: 'Teststärke',
+          count: 2,
+          basisLabel: null,
+          confidence: 0.8,
+          variants: [],
+          members: [{ sourceId: 'frage-2', text: 'Wie steigt die Teststärke?', weight: 2 }],
+        },
+        {
           key: 'stichprobe',
-          label: 'Stichprobe',
+          label: 'Stichprobengrößen und p-Werte',
           count: 3,
           basisLabel: 'Beispiel mit Stichproben',
           confidence: 0.8,
           variants: [],
-          members: [],
+          members: [
+            { sourceId: 'frage-1', text: 'Wie hängt der p-Wert von der Stichprobe ab?', weight: 3 },
+          ],
         },
       ],
       weightingHint: () => 'Gewichtung nach Stimmensaldo',
@@ -461,8 +485,9 @@ describe('QaWordCloudDialogComponent', () => {
     expect(info?.querySelector('button[aria-haspopup="dialog"]')).not.toBeNull();
     expect(root.querySelectorAll('.word-cloud__analysis-info')).toHaveLength(1);
     for (const selector of [
-      '.word-cloud__meta',
-      '.word-cloud__reading-hint',
+      '.word-cloud__analysis-focus-heading',
+      '.word-cloud__analysis-weight',
+      '.word-cloud__analysis-scope',
       '.word-cloud__grouping-details',
       '.word-cloud__summary-hero',
       '.word-cloud__responses-panel',
@@ -476,11 +501,67 @@ describe('QaWordCloudDialogComponent', () => {
 
     summary.click();
     expect(disclosure.open).toBe(true);
+    const body = disclosure.querySelector('.word-cloud__analysis-disclosure-body')!;
+    const focus = body.firstElementChild!;
+    expect(focus.firstElementChild?.tagName).toBe('H3');
+    expect(focus.firstElementChild?.textContent?.trim()).toBe(
+      'Fokus: Stichprobengrößen und p-Werte',
+    );
+    expect(focus.lastElementChild?.textContent).toContain('In 1 von 12 analysierten Fragen');
+    expect(focus.nextElementSibling?.textContent).toContain('Gewichtung: Stimmensaldo');
+    expect(body.querySelector('.word-cloud__analysis-scope')?.textContent).toContain(
+      '12 von 18 Fragen analysiert',
+    );
+    expect(body.querySelector('.word-cloud__meta-pill--focus')).toBeNull();
+
     language.value = 'fr';
     language.dispatchEvent(new Event('change'));
     expect(setAnalysisLanguage).toHaveBeenCalledWith('fr');
     summary.click();
     expect(disclosure.open).toBe(false);
+
+    const next = [...root.querySelectorAll<HTMLButtonElement>('.word-cloud__word')].find(
+      (button) => button.textContent.trim() === 'Teststärke',
+    )!;
+    next.click();
+    fixture.detectChanges();
+    expect(disclosure.open).toBe(true);
+    expect(body.firstElementChild?.firstElementChild?.textContent?.trim()).toBe(
+      'Ausgewählt: Teststärke',
+    );
+    const evidence = body.querySelector<HTMLDetailsElement>('.word-cloud__responses-panel')!;
+    expect(evidence).toBe(body.firstElementChild?.nextElementSibling);
+    expect(evidence.open).toBe(false);
+
+    next.click();
+    fixture.detectChanges();
+    expect(focus.firstElementChild?.textContent?.trim()).toBe(
+      'Fokus: Stichprobengrößen und p-Werte',
+    );
+
+    const largest = [...root.querySelectorAll<HTMLButtonElement>('.word-cloud__word')].find(
+      (button) => button.textContent.trim() === 'Stichprobengrößen und p-Werte',
+    )!;
+    largest.click();
+    fixture.detectChanges();
+    expect(focus.firstElementChild?.textContent?.trim()).toBe(
+      'Ausgewählt: Stichprobengrößen und p-Werte',
+    );
+
+    next.click();
+    fixture.detectChanges();
+    expect(next.getAttribute('aria-pressed')).toBe('true');
+    summary.click();
+    fixture.detectChanges();
+    expect(disclosure.open).toBe(false);
+    expect(next.getAttribute('aria-pressed')).toBe('false');
+
+    summary.click();
+    fixture.detectChanges();
+    expect(disclosure.open).toBe(true);
+    expect(focus.firstElementChild?.textContent?.trim()).toBe(
+      'Fokus: Stichprobengrößen und p-Werte',
+    );
   });
 
   it('zeigt Glaettung bei Woertern ohne Sprachschalter', () => {

@@ -185,6 +185,7 @@ interface RoundedRectStyle {
   templateUrl: './word-cloud.component.html',
   styleUrl: './word-cloud.component.scss',
   host: {
+    '(click)': 'closeAnalysisOnBackdrop($event)',
     '[class.word-cloud-host--presentation]': 'presentationMode()',
     '[class.word-cloud-host--output]': 'outputOnly()',
     '[class.word-cloud-host--with-analysis-disclosure]': 'analysisDisclosureLabel()',
@@ -322,6 +323,7 @@ export class WordCloudComponent implements AfterViewInit, OnDestroy {
   readonly maximizeAriaLabel = $localize`:@@wordCloud.maximizeAria:Wortwolke maximieren`;
   readonly selectedFilterPrefix = $localize`:@@wordCloud.selectedFilterPrefix:Ausgewählt:`;
   readonly focusFilterPrefix = $localize`:@@wordCloud.focusFilterPrefix:Im Fokus:`;
+  private readonly disclosureFocusPrefix = $localize`:@@wordCloud.analysisFocusPrefix:Fokus:`;
   private readonly relatedQuestionsLabel = $localize`:@@wordCloud.tooltipRelatedQuestions:Zugehörige Fragen`;
   readonly exportCsvLabel = $localize`:@@wordCloud.exportCsv:CSV speichern`;
   readonly exportPngLabel = $localize`:@@wordCloud.exportPngOrdered:PNG speichern`;
@@ -908,14 +910,33 @@ export class WordCloudComponent implements AfterViewInit, OnDestroy {
       return null;
     }
 
+    if (this.analysisDisclosureLabel() || this.analysisMode() === 'qa') {
+      const visibleWords = this.cloudLayoutActive() ? this.positionedWords() : this.displayWords();
+      return visibleWords.reduce<CloudWord | null>(
+        (largest, word) => (largest === null || word.size > largest.size ? word : largest),
+        null,
+      );
+    }
+
     return this.words()[0] ?? null;
   });
 
   readonly analysisDetailLabel = computed(() => this.analysisDetailEntry()?.word ?? null);
+  readonly analysisFocusDescription = computed(() => {
+    const entry = this.analysisDetailEntry();
+    if (!entry) return null;
+    return this.analysisMode() === 'qa'
+      ? this.tooltipSourceCountLine(entry.sourceCount)
+      : this.tooltipMentionsLine(entry);
+  });
+  readonly analysisMetricLine = computed(() => this.tooltipMetricLine());
 
-  readonly showsSelectedFilterDetails = computed(
-    () => !this.outputOnly() && this.selectedWordEntry() !== null,
-  );
+  readonly analysisDetailPrefix = computed(() => {
+    if (!this.outputOnly() && this.selectedWordEntry()) {
+      return this.selectedFilterPrefix;
+    }
+    return this.analysisDisclosureLabel() ? this.disclosureFocusPrefix : this.focusFilterPrefix;
+  });
 
   readonly analysisSummaryHero = computed(() => {
     if (this.outputOnly()) return null;
@@ -935,7 +956,7 @@ export class WordCloudComponent implements AfterViewInit, OnDestroy {
 
     const details: AnalysisDetailChip[] = [];
     const sourceCount = this.tooltipSourceCountLine(entry.sourceCount);
-    const metric = this.tooltipMetricLine();
+    const metric = this.analysisMetricLine();
     if (this.analysisDisclosureLabel() && !this.outputOnly()) {
       if (this.analysisMode() !== 'qa') {
         details.push({ label: this.tooltipMentionsLine(entry), tone: 'neutral' });
@@ -966,6 +987,29 @@ export class WordCloudComponent implements AfterViewInit, OnDestroy {
     const analyzed = this.formatCount(this.responseSummary().total);
     const total = this.formatCount(eligible);
     return $localize`:@@wordCloud.qaCoverage:${analyzed}:analyzed: von ${total}:eligible: Fragen analysiert`;
+  });
+
+  readonly analysisCoverageLabel = computed(() => {
+    const count = this.responseSummary().total;
+    const total = this.formatCount(count);
+    const label = this.itemLabel(count);
+    if (this.analysisMode() !== 'qa') return total + ' ' + label;
+
+    return (
+      this.qaCoverageLabel() ??
+      $localize`:@@wordCloud.qaAnalyzedCount:${total}:total: ${label}:label: analysiert`
+    );
+  });
+
+  readonly visibleTermsLabel = computed(() => {
+    const count = this.words().length;
+    const total = this.formatCount(count);
+    const label = this.wordLabel(count);
+    if (this.isWordCountPartial()) {
+      const shown = this.formatCount(this.visibleWordCount());
+      return $localize`:@@wordCloud.termsPartiallyVisible:${total}:total: ${label}:label:, davon ${shown}:shown: sichtbar`;
+    }
+    return $localize`:@@wordCloud.termsVisible:${total}:total: ${label}:label: sichtbar`;
   });
 
   readonly selectedEvidenceCoverage = computed(() => {
@@ -1599,8 +1643,31 @@ export class WordCloudComponent implements AfterViewInit, OnDestroy {
     this.evidenceAttempt.update((attempt) => attempt + 1);
   }
 
+  protected closeAnalysisOnBackdrop(event: MouseEvent): void {
+    const disclosure = this.analysisDisclosure()?.nativeElement;
+    const target = event.target;
+    if (
+      !disclosure?.open ||
+      !(target instanceof HTMLElement) ||
+      (target !== event.currentTarget && !target.hasAttribute('data-word-cloud-backdrop'))
+    ) {
+      return;
+    }
+
+    const summary = this.analysisSummary()?.nativeElement;
+    if (disclosure.contains(this.document.activeElement) && summary?.getClientRects().length) {
+      summary.focus();
+    }
+    this.resetAnalysisPanels();
+    disclosure.open = false;
+  }
+
   protected resetAnalysisPanels(): void {
-    this.showResponses.set(false);
+    if (this.analysisDisclosure()?.nativeElement.open) {
+      this.clearWordSelection();
+    } else {
+      this.showResponses.set(false);
+    }
     this.closeTechnicalDetails();
   }
 

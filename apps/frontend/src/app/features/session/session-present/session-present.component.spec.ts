@@ -1169,7 +1169,13 @@ describe('SessionPresentComponent', () => {
     expect(viewHint).toBeTruthy();
     const analysis = viewHint.closest('details');
     expect(analysis?.open).toBe(false);
-    expect(analysis?.querySelector('summary')?.textContent).toContain('Freitext-Analyse');
+    const summary = analysis?.querySelector('summary');
+    expect(summary?.textContent).toContain('Freitext-Analyse');
+    summary?.click();
+    fixture.detectChanges();
+    expect(
+      analysis?.querySelector('.word-cloud__analysis-focus-heading')?.textContent?.trim(),
+    ).toMatch(/^Fokus:/);
     expect(
       fixture.nativeElement.querySelector('.word-cloud__visual--wrapped-presentation'),
     ).not.toBeNull();
@@ -4661,11 +4667,10 @@ describe('SessionPresentComponent', () => {
     ]);
     expect(text).toContain('Themen in den Fragen');
     expect(text).toContain('Stichprobengröße');
-    expect(text).toContain('Inhaltlich ähnliche Fragen sind zu Themen zusammengefasst.');
-    expect(fixture.componentInstance.qaWordCloudReadingHint()).toContain(
-      'Bei gleichem Anteil können mehr Stimmen das Gewicht erhöhen.',
+    expect(text).toContain('Gewichtung: Klare Zustimmung');
+    expect(text).toContain(
+      'Für die Größe zählen der Anteil der Dafür-Stimmen und die Stimmenzahl.',
     );
-    expect(text).toContain('Durch Rundung und Obergrenze können Fragen gleiches Gewicht erhalten.');
     expect(text).not.toContain('ohne Wort-Glättung');
 
     fixture.componentInstance.qaWordCloudProjection.update((projection) =>
@@ -4685,7 +4690,7 @@ describe('SessionPresentComponent', () => {
     fixture.destroy();
   });
 
-  it('zeigt in der Fragen-Pill die ausgewertete Korpusgroesse, nicht die gekuerzten Mitglieder', async () => {
+  it('ordnet Fokus, Gewichtung und Umfang der projizierten Q&A-Analyse von oben nach unten', async () => {
     getInfoQueryMock.mockResolvedValue({
       id: '6a8edced-5f8f-4cfa-9176-454fac9570ad',
       serverTime: MOCK_SERVER_TIME,
@@ -4707,7 +4712,7 @@ describe('SessionPresentComponent', () => {
     qaListQueryMock.mockResolvedValue([
       {
         id: '11111111-1111-4111-8111-111111111111',
-        text: 'Kommt Kapitel 4 in der Klausur vor?',
+        text: 'Wie hängen Stichprobengröße und p-Wert zusammen?',
         upvoteCount: 9,
         status: 'ACTIVE',
         createdAt: '2026-03-13T12:00:00.000Z',
@@ -4724,18 +4729,18 @@ describe('SessionPresentComponent', () => {
         locale: 'de',
         analysisEntries: [
           {
-            key: 'klausur',
-            label: 'Klausur',
+            key: 'stichprobengrößen und p-werte',
+            label: 'Stichprobengrößen und p-Werte',
             count: 1,
-            basisLabel: 'Klausur',
+            basisLabel: 'Stichprobengrößen und p-Werte',
             members: [
               {
                 sourceId: '11111111-1111-4111-8111-111111111111',
-                text: 'Kommt Kapitel 4 in der Klausur vor?',
+                text: 'Wie hängen Stichprobengröße und p-Wert zusammen?',
                 weight: 1,
               },
             ],
-            variants: ['Klausur'],
+            variants: ['Stichprobengrößen und p-Werte'],
             confidence: 0.8,
             memberCount: 80,
             membersTruncated: true,
@@ -4763,18 +4768,28 @@ describe('SessionPresentComponent', () => {
     expect(cloud.querySelector('.word-cloud__visual--wrapped-presentation')).not.toBeNull();
     expect(cloud.querySelector('.word-cloud__responses-panel')).toBeNull();
     expect(cloud.querySelector('.word-cloud__actions')).toBeNull();
-    const pills = [...fixture.nativeElement.querySelectorAll('.word-cloud__meta-pill')].map((el) =>
-      (el.textContent ?? '').replace(/\s+/g, ' ').trim(),
+    const summary = analysis?.querySelector('summary');
+    summary?.click();
+    expect(analysis?.open).toBe(true);
+    const body = analysis?.querySelector('.word-cloud__analysis-disclosure-body');
+    expect(body?.firstElementChild?.firstElementChild?.tagName).toBe('H3');
+    expect(body?.firstElementChild?.firstElementChild?.textContent?.trim()).toBe(
+      'Fokus: Stichprobengrößen und p-Werte',
     );
-    expect(pills).toContain('120 von 120 Fragen analysiert');
-    expect(fixture.nativeElement.textContent).toContain('Pro Frage zählt er einmal.');
-    expect(
-      pills.some((pill) => pill === '1 Frage' || pill === '12 Fragen' || pill === 'Zeit'),
-    ).toBe(false);
+    const sections = Array.from(body?.children ?? [], (child) =>
+      (child.textContent ?? '').replace(/\s+/g, ' ').trim(),
+    );
+    expect(sections).toEqual([
+      expect.stringContaining('In 80 von 120 analysierten Fragen'),
+      expect.stringContaining('Gewichtung: Vorkommen in Fragen'),
+      expect.stringMatching(/120 von 120 Fragen analysiert\s*1 Begriff sichtbar/),
+    ]);
+    summary?.click();
+    expect(analysis?.open).toBe(false);
     fixture.destroy();
   });
 
-  it('zeigt Option, Sortierung und Glättung als Pills neben Begriffe und Fragen', async () => {
+  it('erklärt auf der Bühne die sichtbare Gewichtung für geteilte Stimmen', async () => {
     getInfoQueryMock.mockResolvedValue({
       id: '6a8edced-5f8f-4cfa-9176-454fac9570ad',
       serverTime: MOCK_SERVER_TIME,
@@ -4825,18 +4840,10 @@ describe('SessionPresentComponent', () => {
     await new Promise((r) => setTimeout(r, 50));
     fixture.detectChanges();
 
-    const pills = [
-      ...fixture.nativeElement.querySelectorAll('.word-cloud__meta-pill--context'),
-    ].map((el) => (el.textContent ?? '').trim());
-    expect(fixture.componentInstance.qaWordCloudReadingHint()).toContain(
-      'Bei gleicher Verteilung können mehr Stimmen das Gewicht erhöhen.',
-    );
-    expect(fixture.componentInstance.qaWordCloudReadingHint()).toContain(
-      'Durch Rundung und Obergrenze können Fragen gleiches Gewicht erhalten.',
-    );
-    expect(pills).toEqual([]);
-    expect(fixture.nativeElement.textContent).toContain(
-      'eine ausgewogenere Verteilung tendenziell stärker',
+    const weight = fixture.nativeElement.querySelector('.word-cloud__analysis-weight');
+    expect(weight?.textContent).toContain('Gewichtung: Geteilte Stimmen');
+    expect(weight?.textContent).toContain(
+      'Für die Größe zählen die Ausgewogenheit von Dafür- und Dagegen-Stimmen und die Zahl der abgegebenen Stimmen.',
     );
     fixture.destroy();
   });

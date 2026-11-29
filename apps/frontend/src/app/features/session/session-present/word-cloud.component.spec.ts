@@ -217,18 +217,26 @@ describe('WordCloudComponent', () => {
     trigger.click();
     fixture.detectChanges();
     expect(analysis.open).toBe(false);
+    expect(orbit!.getAttribute('aria-pressed')).toBe('false');
     trigger.click();
     fixture.detectChanges();
     expect(analysis.open).toBe(true);
+    expect(analysis.querySelector('h3')?.textContent?.trim()).toBe('Fokus: Orbit');
     expect(evidence()?.open).toBe(false);
     expect(technical.open).toBe(false);
+
     trigger.click();
     fixture.detectChanges();
     orbit!.click();
     fixture.detectChanges();
-    expect(analysis.open).toBe(false);
-    expect(orbit!.getAttribute('aria-pressed')).toBe('false');
+    expect(analysis.open).toBe(true);
+    expect(analysis.querySelector('h3')?.textContent?.trim()).toBe('Ausgewählt: Orbit');
+    expect(orbit!.getAttribute('aria-pressed')).toBe('true');
+    expect(evidence()?.open).toBe(false);
 
+    trigger.click();
+    fixture.detectChanges();
+    expect(analysis.open).toBe(false);
     fixture.componentRef.setInput('focusedGroupKey', 'semantic-b');
     fixture.detectChanges();
     await fixture.whenStable();
@@ -239,6 +247,23 @@ describe('WordCloudComponent', () => {
     expect(evidence()?.open).toBe(true);
     expect(evidence()?.textContent).toContain('Wie dreht sich die Erde?');
     expect(rotation!.getAttribute('aria-pressed')).toBe('true');
+
+    const focusHeading = analysis.querySelector('h3')!;
+    focusHeading.click();
+    expect(analysis.open).toBe(true);
+    expect(focusHeading.textContent?.trim()).toBe('Ausgewählt: Rotation');
+
+    vi.spyOn(trigger, 'getClientRects').mockReturnValue({ length: 1 } as DOMRectList);
+    evidence()?.querySelector('summary')?.focus();
+    host.querySelector<HTMLElement>('.word-cloud__visual')!.click();
+    fixture.detectChanges();
+    expect(analysis.open).toBe(false);
+    expect(rotation!.getAttribute('aria-pressed')).toBe('false');
+    expect(document.activeElement).toBe(trigger);
+
+    trigger.click();
+    fixture.detectChanges();
+    expect(analysis.querySelector('h3')?.textContent?.trim()).toBe('Fokus: Orbit');
   });
 
   it.each(['qa', 'default'] as const)(
@@ -1333,6 +1358,44 @@ describe('WordCloudComponent', () => {
     expect(tooltip).toContain('In 1 von 5 analysierten Fragen');
     expect(tooltip).not.toContain('private-model-v1');
     expect(tooltip).not.toContain('92');
+  });
+
+  it('zeigt im Q&A-Akkordeon sichtbare und ermittelte Begriffe in einer Zeile', () => {
+    const fixture = TestBed.createComponent(WordCloudComponent);
+    fixture.componentRef.setInput('analysisMode', 'qa');
+    fixture.componentRef.setInput('analysisDisclosureLabel', 'Q&A-Analyse');
+    fixture.componentRef.setInput('presentationMode', true);
+    fixture.componentRef.setInput('outputOnly', true);
+    fixture.componentRef.setInput('disableCloudLayout', true);
+    fixture.componentRef.setInput('wordLabelPlural', 'Begriffe');
+    fixture.componentRef.setInput('itemLabelPlural', 'Fragen');
+    fixture.componentRef.setInput(
+      'responses',
+      Array.from({ length: 52 }, (_, index) => 'Begriff' + index),
+    );
+    fixture.componentRef.setInput('itemCount', 100);
+    fixture.detectChanges();
+
+    const scope = () =>
+      [...fixture.nativeElement.querySelectorAll('.word-cloud__analysis-scope li')].map((item) =>
+        item.textContent.trim(),
+      );
+    const component = fixture.componentInstance;
+    expect(component.visibleWordCount()).toBeLessThan(52);
+    expect(scope()).toEqual([
+      '100 Fragen analysiert',
+      '52 Begriffe, davon ' + component.visibleWordCount() + ' sichtbar',
+    ]);
+    expect(fixture.nativeElement.querySelector('.word-cloud__remaining')).toBeNull();
+
+    fixture.componentRef.setInput('responses', []);
+    fixture.componentRef.setInput('itemCount', 0);
+    fixture.componentRef.setInput('eligibleItemCount', 0);
+    fixture.detectChanges();
+
+    expect(scope()).toEqual(['0 von 0 Fragen analysiert', '0 Begriffe sichtbar']);
+    expect(fixture.nativeElement.querySelector('.word-cloud__analysis-focus')).toBeNull();
+    expect(fixture.nativeElement.querySelector('.word-cloud__analysis-weight')).toBeNull();
   });
 
   it('keeps projected words readable and counts the undisplayed terms', () => {

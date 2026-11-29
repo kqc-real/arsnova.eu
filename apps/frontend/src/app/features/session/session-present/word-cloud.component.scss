@@ -1012,7 +1012,7 @@
   z-index: 2;
   align-self: center;
   flex: 0 0 auto;
-  width: min(100%, 56rem);
+  width: min(100%, 36rem);
 
   > summary {
     display: flex;
@@ -1053,10 +1053,55 @@
 
 .word-cloud__analysis-disclosure-body {
   display: grid;
-  gap: 0.75rem;
-  margin-block: 0.5rem;
-  padding: clamp(0.8rem, 2vw, 1.25rem);
+  gap: 0.5rem;
+  margin-block: 0.5rem 0;
+  padding: 0.625rem clamp(0.75rem, 2vw, 1rem);
   border: 1px solid var(--mat-sys-outline-variant);
   border-radius: var(--mat-sys-corner-medium);
   background: var(--mat-sys-surface);
+  color: var(--mat-sys-on-surface);
+  font: var(--mat-sys-body-medium);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+
+  p {
+    margin: 0;
+  }
+}
+
+// The open panel can exceed the stage on short or zoomed viewports.
+:host(.word-cloud-host--presentation):has(.word-cloud__analysis-disclosure--output[open]) {
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+}
+
+.word-cloud__analysis-disclosure--output {
+  padding-block-start: 4px;
+}
+
+.word-cloud__analysis-focus-heading {
+  margin: 0 0 0.125rem;
+  color: var(--mat-sys-primary);
+  font: var(--mat-sys-headline-small);
+  font-weight: 700;
+}
+
+.word-cloud__analysis-context,
+.word-cloud__analysis-scope {
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.word-cloud__analysis-scope {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.125rem 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  &:not(:first-child) {
+    padding-block-start: 0.5rem;
+    border-block-start: 1px solid var(--mat-sys-outline-variant);
+  }
 }

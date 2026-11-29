@@ -1915,16 +1915,6 @@ export class SessionPresentComponent implements OnInit, OnDestroy {
       ? $localize`:@@sessionQa.wordCloudTitleSemantic:Themen in den Fragen`
       : $localize`:@@sessionQa.wordCloudTitle:Q&A-Wortwolke`,
   );
-  readonly qaWordCloudDescription = computed(() => {
-    switch (this.qaWordCloudDisplayMode()) {
-      case 'SEMANTIC':
-        return $localize`:@@sessionQa.wordCloudDescriptionSemantic:Inhaltlich ähnliche Fragen sind zu Themen zusammengefasst.`;
-      case 'LEXICAL':
-        return $localize`:@@sessionQa.wordCloudDescriptionLexical:Einzelne Wörter aus den freigegebenen Fragen.`;
-      default:
-        return $localize`:@@sessionQa.wordCloudDescriptionPhrases:Wörter und Wortgruppen, zum Beispiel »roter Faden«.`;
-    }
-  });
   readonly qaWordCloudWordLabelSingular = computed(() => {
     switch (this.qaWordCloudDisplayMode()) {
       case 'SEMANTIC':

@@ -1314,11 +1314,7 @@
               [presentationMode]="true"
               [disableCloudLayout]="true"
               [outputOnly]="true"
-            >
-              <p wordCloudAnalysisOptions class="session-present__word-cloud-view-hint">
-                {{ qaWordCloudDescription() }}
-              </p>
-            </app-word-cloud>
+            />
           </section>
         </section>
       }
@@ -1541,11 +1537,8 @@
                 <button
                   mat-button
                   type="button"
-                  class="session-present__word-cloud-action"
+                  class="session-present__word-cloud-action session-present__word-cloud-action--smooth"
                   data-testid="presenter-freetext-word-cloud-smooth"
-                  [class.session-present__word-cloud-action--pressed]="
-                    presenterFreetextSmoothingPressed()
-                  "
                   [disabled]="
                     presenterFreetextSmoothingDisabled() && !presenterFreetextLemmaPending()
                   "

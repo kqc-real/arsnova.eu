@@ -8450,7 +8450,9 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
     fixture.detectChanges();
 
     expect(analysis.open).toBe(true);
-    expect(analysis.textContent).toContain('2 Antworten');
+    const heading = analysis.querySelector('.word-cloud__analysis-focus-heading');
+    expect(heading?.textContent?.trim()).toMatch(/^Fokus:/);
+    expect(heading?.parentElement?.nextElementSibling?.textContent).toContain('2 Antworten');
     expect(analysis.textContent).toContain('Live-Freitext wird aktualisiert.');
     expect(analysis.querySelector('.session-host__word-cloud-view-hint')?.textContent).toContain(
       'Einzelne Wörter in der eingegebenen Form',
@@ -8463,8 +8465,18 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
     expect(analysis.querySelector('.word-cloud__actions')?.textContent).toContain('PNG speichern');
     expect(analysis.querySelector('.word-cloud__responses-panel')).not.toBeNull();
 
-    summary.click();
+    const word = cloud.querySelector<HTMLButtonElement>('button.word-cloud__word')!;
+    word.click();
+    fixture.detectChanges();
+    expect(heading?.textContent?.trim()).toMatch(/^Ausgewählt:/);
+    cloud.querySelector<HTMLElement>('.word-cloud__visual-frame')!.click();
+    fixture.detectChanges();
     expect(analysis.open).toBe(false);
+    expect(word.getAttribute('aria-pressed')).toBe('false');
+
+    summary.click();
+    fixture.detectChanges();
+    expect(heading?.textContent?.trim()).toMatch(/^Fokus:/);
     fixture.destroy();
   });
 
@@ -8657,8 +8669,14 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
     expect(document.activeElement).toBe(summary);
 
     summary.click();
-    action.focus();
-    action.click();
+    fixture.detectChanges();
+    expect(analysis.querySelector('.word-cloud__hide-action')).toBeNull();
+
+    findWord()!.click();
+    fixture.detectChanges();
+    const retry = analysis.querySelector<HTMLButtonElement>('.word-cloud__hide-action')!;
+    retry.focus();
+    retry.click();
     await fixture.whenStable();
     fixture.detectChanges();
 
@@ -10826,7 +10844,7 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
     };
     expect(data.title()).toBe('Q&A-Wortwolke');
     expect(data.tooltipMetricLabel()).toBe('Klare Zustimmung');
-    expect(data.weightingHint()).toContain('ein höherer Dafür-Anteil tendenziell stärker');
+    expect(data.weightingHint()).toContain('der Anteil der Dafür-Stimmen');
     expect(data.terms()).toBeNull();
     await vi.waitUntil(() => wordCloudAnalyzeQueryMock.mock.calls.length >= 1, {
       timeout: 5000,
@@ -13898,7 +13916,7 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
       expect(data.sortMode()).toBe('CONTROVERSIAL');
       expect(data.title()).toBe('Q&A-Wortwolke');
       expect(data.tooltipMetricLabel()).toBe('Geteilte Stimmen');
-      expect(data.weightingHint()).toContain('eine ausgewogenere Verteilung tendenziell stärker');
+      expect(data.weightingHint()).toContain('die Ausgewogenheit von Dafür- und Dagegen-Stimmen');
       expect(data.presenterViewActionLabel()).toBe('Präsentationsansicht öffnen');
     } finally {
       if (previousDescriptor) {

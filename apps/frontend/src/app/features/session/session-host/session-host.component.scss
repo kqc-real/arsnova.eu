@@ -6122,6 +6122,10 @@ button.session-host__btn-discussion {
   font-weight: 600;
 }
 
+.session-host__extra-action--smooth {
+  color: var(--mat-sys-on-surface);
+}
+
 .session-host__word-cloud-language {
   display: inline-flex;
   flex-wrap: wrap;
@@ -6168,12 +6172,6 @@ button.session-host__btn-discussion {
     line-height: 1;
     overflow: hidden;
   }
-}
-
-.session-host__extra-action--smooth-active {
-  border-color: color-mix(in srgb, var(--mat-sys-primary) 42%, transparent);
-  background: color-mix(in srgb, var(--mat-sys-primary-container) 72%, var(--mat-sys-surface));
-  color: var(--mat-sys-on-primary-container);
 }
 
 .session-host__smooth-cluster {
