@@ -3059,3 +3059,20 @@ app-session-projection-quiz,
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
+
+@media (max-width: 700px) and (max-height: 32rem) {
+  // Keep the panel in the page's scroll area when the toolbar wraps at high zoom.
+  .session-present--freetext .session-present__word-cloud-layout {
+    flex: 1 0 auto;
+    height: auto;
+  }
+
+  .session-present--freetext
+    .session-present__word-cloud-layout
+    .session-present__word-cloud-stage {
+    flex: none;
+    height: auto;
+    min-height: 16rem;
+    overflow-y: auto;
+  }
+}
