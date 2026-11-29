@@ -86,6 +86,60 @@ describe('WordCloudComponent', () => {
     },
   );
 
+  it('zeigt auf der interaktiven Freitext-Bühne den ausgewählten Begriff ohne Host-Belege', () => {
+    const fixture = TestBed.createComponent(WordCloudComponent);
+    const root = fixture.nativeElement as HTMLElement;
+    const hide = vi.fn(async () => undefined);
+    fixture.componentRef.setInput('presentationMode', true);
+    fixture.componentRef.setInput('outputOnly', true);
+    fixture.componentRef.setInput('disableCloudLayout', true);
+    fixture.componentRef.setInput('analysisDisclosureLabel', 'Freitext-Analyse');
+    fixture.componentRef.setInput('responses', [
+      'Gravitation',
+      'Gravitation',
+      'Gravitation',
+      'Orbit',
+    ]);
+    fixture.componentRef.setInput('hideEntry', hide);
+    fixture.detectChanges();
+
+    const analysis = root.querySelector<HTMLDetailsElement>('.word-cloud__analysis-disclosure')!;
+    const summary = analysis.querySelector('summary')!;
+    const heading = () => analysis.querySelector('h3')?.textContent?.trim();
+    const mentions = () => analysis.querySelector('.word-cloud__analysis-context')?.textContent;
+    const orbit = [...root.querySelectorAll<HTMLButtonElement>('button.word-cloud__word')].find(
+      (word) => word.textContent.trim() === 'orbit',
+    )!;
+
+    summary.click();
+    expect(heading()).toBe('Fokus: gravitation');
+    expect(mentions()).toContain('Nennungen: 3');
+
+    orbit.click();
+    fixture.detectChanges();
+    expect(orbit.getAttribute('aria-pressed')).toBe('true');
+    expect(heading()).toBe('Ausgewählt: orbit');
+    expect(mentions()).toContain('Nennungen: 1');
+    expect(root.querySelector('.word-cloud__hide-action--stage')).not.toBeNull();
+    expect(analysis.querySelector('.word-cloud__responses-panel')).toBeNull();
+
+    root.querySelector<HTMLElement>('.word-cloud__visual-frame')!.click();
+    fixture.detectChanges();
+    expect(analysis.open).toBe(false);
+    expect(orbit.getAttribute('aria-pressed')).toBe('false');
+    expect(root.querySelector('.word-cloud__hide-action--stage')).toBeNull();
+
+    summary.click();
+    expect(heading()).toBe('Fokus: gravitation');
+    expect(mentions()).toContain('Nennungen: 3');
+    expect(hide).not.toHaveBeenCalled();
+
+    fixture.componentRef.setInput('hideEntry', null);
+    fixture.detectChanges();
+    expect(root.querySelector('button.word-cloud__word')).toBeNull();
+    expect(heading()).toBe('Fokus: gravitation');
+  });
+
   it('lässt auf der Freitext-Bühne bei Zeigerauswahl den Fokus und Tooltip am Begriff', async () => {
     const fixture = TestBed.createComponent(WordCloudComponent);
     const host = fixture.nativeElement as HTMLElement;

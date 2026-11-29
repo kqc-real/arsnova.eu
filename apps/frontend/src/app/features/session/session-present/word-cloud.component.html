@@ -41,7 +41,9 @@
           @if (showCompleteEvidence()) {
             <ng-container *ngTemplateOutlet="responsePanel" />
           }
-          <ng-container *ngTemplateOutlet="disclosureMetadata" />
+          @if (!stagePlaceholder()) {
+            <ng-container *ngTemplateOutlet="disclosureMetadata" />
+          }
           <ng-content select="[wordCloudAnalysisOptions]" />
           <ng-container *ngTemplateOutlet="groupingDetails" />
           <ng-container *ngTemplateOutlet="summaryContent" />
@@ -122,7 +124,7 @@
         >
           @if (cloudLayoutActive()) {
             @for (entry of positionedWords(); track entry.groupKey) {
-              @if (outputOnly() && !hideEntry()) {
+              @if (!canSelectWords()) {
                 <span
                   class="word-cloud__word word-cloud__word--positioned word-cloud__word--output"
                   [class.word-cloud__word--top]="entry.rank < 2"
@@ -161,7 +163,7 @@
           } @else {
             @for (entry of displayWords(); track entry.groupKey) {
               @let placement = packedAnalysis()?.positions?.get(entry.groupKey);
-              @if (outputOnly() && !hideEntry()) {
+              @if (!canSelectWords()) {
                 <span
                   #analysisPill
                   class="word-cloud__word word-cloud__word--output"

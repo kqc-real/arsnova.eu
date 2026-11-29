@@ -4668,9 +4668,7 @@ describe('SessionPresentComponent', () => {
     expect(text).toContain('Themen in den Fragen');
     expect(text).toContain('Stichprobengröße');
     expect(text).toContain('Gewichtung: Klare Zustimmung');
-    expect(text).toContain(
-      'Für die Größe zählen der Anteil der Dafür-Stimmen und die Stimmenzahl.',
-    );
+    expect(text).toContain('Ein höherer Dafür-Anteil und mehr Stimmen können das Gewicht erhöhen.');
     expect(text).not.toContain('ohne Wort-Glättung');
 
     fixture.componentInstance.qaWordCloudProjection.update((projection) =>
@@ -4687,6 +4685,43 @@ describe('SessionPresentComponent', () => {
       projection ? { ...projection, effectiveMode: undefined } : null,
     );
     expect(fixture.componentInstance.qaWordCloudDisplayMode()).toBe('SEMANTIC');
+    fixture.detectChanges();
+    const analysis = (fixture.nativeElement as HTMLElement).querySelector(
+      '.session-present__word-cloud-card .word-cloud__analysis-disclosure',
+    )!;
+    analysis.querySelector('summary')!.click();
+    fixture.detectChanges();
+    const hint = () =>
+      analysis.querySelector('.session-present__word-cloud-view-hint')?.textContent?.trim();
+    expect(hint()).toBe('Ähnliche Beiträge, zusammengefasst als Themen.');
+
+    for (const [effectiveMode, smoothingActive, label, expected] of [
+      ['THEME', false, 'Roter Faden', 'Wörter und kurze Wortgruppen wie »roter Faden«.'],
+      ['LEXICAL', false, 'Lernen', 'Einzelne Wörter in der eingegebenen Form.'],
+      [
+        'LEXICAL',
+        true,
+        'Lernen',
+        'Einzelne Wörter nach Grundform: »lernen« und »gelernt« zählen gemeinsam als »lernen«.',
+      ],
+    ] as const) {
+      fixture.componentInstance.qaWordCloudProjection.update((projection) =>
+        projection
+          ? {
+              ...projection,
+              effectiveMode,
+              smoothingActive,
+              analysisStatus: 'fallback',
+              analysisEntries: [
+                { ...projection.analysisEntries[0]!, label, labelOrigin: undefined },
+              ],
+            }
+          : null,
+      );
+      fixture.detectChanges();
+      expect(analysis.querySelectorAll('.session-present__word-cloud-view-hint')).toHaveLength(1);
+      expect(hint()).toBe(expected);
+    }
     fixture.destroy();
   });
 
@@ -4783,6 +4818,7 @@ describe('SessionPresentComponent', () => {
       expect.stringContaining('In 80 von 120 analysierten Fragen'),
       expect.stringContaining('Gewichtung: Vorkommen in Fragen'),
       expect.stringMatching(/120 von 120 Fragen analysiert\s*1 Begriff sichtbar/),
+      'Wörter und kurze Wortgruppen wie »roter Faden«.',
     ]);
     summary?.click();
     expect(analysis?.open).toBe(false);
@@ -4843,7 +4879,7 @@ describe('SessionPresentComponent', () => {
     const weight = fixture.nativeElement.querySelector('.word-cloud__analysis-weight');
     expect(weight?.textContent).toContain('Gewichtung: Geteilte Stimmen');
     expect(weight?.textContent).toContain(
-      'Für die Größe zählen die Ausgewogenheit von Dafür- und Dagegen-Stimmen und die Zahl der abgegebenen Stimmen.',
+      'Eine ausgewogenere Stimmverteilung und mehr Stimmen können das Gewicht erhöhen.',
     );
     fixture.destroy();
   });

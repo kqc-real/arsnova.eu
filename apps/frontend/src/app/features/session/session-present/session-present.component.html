@@ -1314,7 +1314,11 @@
               [presentationMode]="true"
               [disableCloudLayout]="true"
               [outputOnly]="true"
-            />
+            >
+              <p wordCloudAnalysisOptions class="session-present__word-cloud-view-hint">
+                {{ qaWordCloudViewHint() }}
+              </p>
+            </app-word-cloud>
           </section>
         </section>
       }

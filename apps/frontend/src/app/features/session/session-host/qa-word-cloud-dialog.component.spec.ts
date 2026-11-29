@@ -644,31 +644,59 @@ describe('QaWordCloudDialogComponent', () => {
     );
   });
 
-  it('zeigt den Fortschritt auf der Bühne, solange nur der lexikalische Fallback vorliegt', () => {
-    const { fixture } = setup('SEMANTIC', {
-      smoothingStatus: () => 'pending',
-      hasPreparedThemes: () => false,
-      themeFallbackHint: () => 'Themen werden vorbereitet.',
-      analysisEntries: () => [
-        {
-          key: 'kapitel-4',
-          label: 'Kapitel 4',
-          count: 13,
-          basisLabel: 'Kapitel 4',
-          confidence: 0.8,
-          variants: ['Kapitel 4'],
-          members: [],
-        },
-      ],
+  it('zeigt im offenen Panel nur Begriffe aus der tatsächlich gerenderten Q&A-Ansicht', () => {
+    const variant = signal<WordCloudAnalysisVariant>('LEXICAL');
+    const displayed = signal<WordCloudAnalysisVariant>('LEXICAL');
+    const pending = signal(false);
+    const lexicalEntry: WordCloudAnalysisEntryDTO = {
+      key: 'klausur',
+      label: 'Klausur',
+      count: 13,
+      basisLabel: 'Klausur',
+      confidence: 0.8,
+      variants: [],
+      members: [],
+    };
+    const entries = signal([lexicalEntry]);
+    const { fixture } = setup('LEXICAL', {
+      analysisVariant: variant,
+      displayMode: displayed,
+      smoothingStatus: () => (pending() ? 'pending' : 'idle'),
+      hasPreparedThemes: () => displayed() === 'SEMANTIC',
+      wordLabelSingular: () => (displayed() === 'SEMANTIC' ? 'Thema' : 'Wort'),
+      analysisEntries: entries,
     });
+    const root = fixture.nativeElement as HTMLElement;
+    const analysis = root.querySelector<HTMLDetailsElement>('.word-cloud__analysis-disclosure')!;
+    const heading = () => analysis.querySelector('h3')?.textContent?.trim();
+    const scope = () => analysis.querySelector('.word-cloud__analysis-scope')?.textContent;
+    analysis.querySelector('summary')!.click();
+    fixture.detectChanges();
+    expect(heading()).toBe('Fokus: Klausur');
+    expect(scope()).toContain('1 Wort sichtbar');
 
-    const progress = fixture.nativeElement.querySelector(
-      '.qa-word-cloud-dialog__progress',
-    ) as HTMLElement | null;
-    expect(progress).not.toBeNull();
-    expect(progress?.closest('.word-cloud__visual-frame')).not.toBeNull();
-    expect(progress?.querySelector('mat-progress-bar')).not.toBeNull();
-    expect(fixture.nativeElement.querySelector('.word-cloud__word')).toBeNull();
+    variant.set('SEMANTIC');
+    pending.set(true);
+    fixture.detectChanges();
+    expect(analysis.open).toBe(true);
+    expect(root.querySelector('.word-cloud__visual-frame mat-progress-bar')).not.toBeNull();
+    expect(root.querySelector('.word-cloud__word')).toBeNull();
+    expect(heading()).toBeUndefined();
+    expect(scope()).toBeUndefined();
+
+    displayed.set('SEMANTIC');
+    entries.set([{ ...lexicalEntry, key: 'klausurvorbereitung', label: 'Klausurvorbereitung' }]);
+    pending.set(false);
+    fixture.detectChanges();
+    expect(analysis.open).toBe(true);
+    expect(heading()).toBe('Fokus: Klausurvorbereitung');
+    expect(scope()).toContain('1 Thema sichtbar');
+
+    pending.set(true);
+    fixture.detectChanges();
+    expect(root.querySelector('.word-cloud__visual-frame mat-progress-bar')).toBeNull();
+    expect(heading()).toBe('Fokus: Klausurvorbereitung');
+    expect(scope()).toContain('1 Thema sichtbar');
   });
 
   it('behält die bisherige Wolke beim Refresh und kündigt den Stand außerhalb der Analyse an', () => {

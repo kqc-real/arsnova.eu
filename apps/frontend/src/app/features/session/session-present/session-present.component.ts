@@ -1892,6 +1892,9 @@ export class SessionPresentComponent implements OnInit, OnDestroy {
       this.presenterQaWordCloudAnalysisEntries() ?? this.presenterQaWordCloudTerms() ?? [],
     );
   });
+  readonly qaWordCloudViewHint = computed(() =>
+    wordCloudViewHint(this.qaWordCloudDisplayMode(), this.qaWordCloudProjection()?.smoothingActive),
+  );
   readonly qaWordCloudProjectionHint = computed(() => {
     const projection = this.qaWordCloudProjection();
     if (projection?.mode !== 'SEMANTIC' || projection.analysisEntries.length === 0) return null;

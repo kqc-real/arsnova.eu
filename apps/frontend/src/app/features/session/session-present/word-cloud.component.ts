@@ -338,7 +338,7 @@ export class WordCloudComponent implements AfterViewInit, OnDestroy {
       (!this.outputOnly() && (this.showResponsesPanel() || this.showReleaseNote())),
   );
   protected readonly showCompleteEvidence = computed(() =>
-    Boolean(this.analysisDisclosureLabel() && !this.outputOnly() && this.selectedWordEntry()),
+    Boolean(this.analysisDisclosureLabel() && !this.outputOnly() && this.analysisSelectedEntry()),
   );
   readonly selectedSourceIds = computed(() => {
     const selected = this.selectedGroupKey();
@@ -850,9 +850,12 @@ export class WordCloudComponent implements AfterViewInit, OnDestroy {
       : this.cloudStageHeightPx(),
   );
 
-  readonly visibleWordCount = computed(() =>
-    this.cloudLayoutActive() ? this.positionedWords().length : this.displayWords().length,
-  );
+  private readonly renderedWords = computed<readonly CloudWord[]>(() => {
+    if (this.stagePlaceholder()) return [];
+    return this.cloudLayoutActive() ? this.positionedWords() : this.displayWords();
+  });
+
+  readonly visibleWordCount = computed(() => this.renderedWords().length);
 
   readonly isWordCountPartial = computed(() => this.visibleWordCount() < this.words().length);
 
@@ -881,10 +884,9 @@ export class WordCloudComponent implements AfterViewInit, OnDestroy {
   protected readonly currentAnalysisInfo = computed(() => {
     const analysis = this.analysisInfo();
     if (this.outputOnly() || !analysis) return null;
-    const visible = this.cloudLayoutActive() ? this.positionedWords() : this.displayWords();
     return wordCloudAnalysisInfo(
       analysis,
-      visible.map(({ groupKey, labelOrigin }) => ({ key: groupKey, labelOrigin })),
+      this.renderedWords().map(({ groupKey, labelOrigin }) => ({ key: groupKey, labelOrigin })),
     );
   });
 
@@ -896,11 +898,17 @@ export class WordCloudComponent implements AfterViewInit, OnDestroy {
 
   readonly selectedWordLabel = computed(() => this.selectedWordEntry()?.word ?? null);
 
+  protected readonly canSelectWords = computed(
+    () => !this.outputOnly() || this.hideEntry() !== null,
+  );
+
+  private readonly analysisSelectedEntry = computed(() =>
+    this.canSelectWords() && !this.stagePlaceholder() ? this.selectedWordEntry() : null,
+  );
+
   readonly analysisDetailEntry = computed<CloudWord | null>(() => {
-    const selected = this.outputOnly() ? null : this.selectedWordEntry();
-    if (selected) {
-      return selected;
-    }
+    const selected = this.analysisSelectedEntry();
+    if (selected) return selected;
 
     if (
       !this.analysisDisclosureLabel() &&
@@ -911,8 +919,7 @@ export class WordCloudComponent implements AfterViewInit, OnDestroy {
     }
 
     if (this.analysisDisclosureLabel() || this.analysisMode() === 'qa') {
-      const visibleWords = this.cloudLayoutActive() ? this.positionedWords() : this.displayWords();
-      return visibleWords.reduce<CloudWord | null>(
+      return this.renderedWords().reduce<CloudWord | null>(
         (largest, word) => (largest === null || word.size > largest.size ? word : largest),
         null,
       );
@@ -932,9 +939,7 @@ export class WordCloudComponent implements AfterViewInit, OnDestroy {
   readonly analysisMetricLine = computed(() => this.tooltipMetricLine());
 
   readonly analysisDetailPrefix = computed(() => {
-    if (!this.outputOnly() && this.selectedWordEntry()) {
-      return this.selectedFilterPrefix;
-    }
+    if (this.analysisSelectedEntry()) return this.selectedFilterPrefix;
     return this.analysisDisclosureLabel() ? this.disclosureFocusPrefix : this.focusFilterPrefix;
   });
 

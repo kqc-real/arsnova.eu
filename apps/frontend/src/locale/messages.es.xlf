@@ -23590,16 +23590,16 @@
         </context-group>
       </trans-unit>
       <trans-unit id="sessionQa.wordCloudHintBest" datatype="html">
-        <source>Für die Größe zählen der Anteil der Dafür-Stimmen und die Stimmenzahl.</source>
-        <target>El tamaño depende de la proporción de votos a favor y del número total de votos.</target>
+        <source>Ein höherer Dafür-Anteil und mehr Stimmen können das Gewicht erhöhen.</source>
+        <target>Una mayor proporción de votos a favor y más votos pueden aumentar el peso.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/session/session-host/session-host.component.ts</context>
           <context context-type="linenumber">2176</context>
         </context-group>
       </trans-unit>
       <trans-unit id="sessionQa.wordCloudHintControversial" datatype="html">
-        <source>Für die Größe zählen die Ausgewogenheit von Dafür- und Dagegen-Stimmen und die Zahl der abgegebenen Stimmen.</source>
-        <target>El tamaño depende del equilibrio entre los votos a favor y en contra y del número total de votos.</target>
+        <source>Eine ausgewogenere Stimmverteilung und mehr Stimmen können das Gewicht erhöhen.</source>
+        <target>Un reparto más equilibrado y más votos pueden aumentar el peso.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/session/session-host/session-host.component.ts</context>
           <context context-type="linenumber">2178</context>

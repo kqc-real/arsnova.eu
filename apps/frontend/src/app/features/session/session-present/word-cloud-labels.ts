@@ -4,9 +4,9 @@ import type { WordCloudWeightMetric } from '@arsnova/shared-types';
 export function qaWordCloudReadingHint(metric: WordCloudWeightMetric): string {
   switch (metric) {
     case 'BEST':
-      return $localize`:@@sessionQa.wordCloudHintBest:Für die Größe zählen der Anteil der Dafür-Stimmen und die Stimmenzahl.`;
+      return $localize`:@@sessionQa.wordCloudHintBest:Ein höherer Dafür-Anteil und mehr Stimmen können das Gewicht erhöhen.`;
     case 'CONTROVERSIAL':
-      return $localize`:@@sessionQa.wordCloudHintControversial:Für die Größe zählen die Ausgewogenheit von Dafür- und Dagegen-Stimmen und die Zahl der abgegebenen Stimmen.`;
+      return $localize`:@@sessionQa.wordCloudHintControversial:Eine ausgewogenere Stimmverteilung und mehr Stimmen können das Gewicht erhöhen.`;
     case 'TIME':
       return $localize`:@@sessionQa.wordCloudHintTime:Je mehr Fragen einen Begriff enthalten, desto größer erscheint er.`;
     default:
