@@ -53,6 +53,7 @@ import {
 } from '../lib/wordCloudNormalizer';
 import {
   buildWordCloudSnapshotHash,
+  resolveWordCloudWordSelection,
   type WordCloudNormalizationMeta,
 } from '../lib/wordCloudNormalization';
 import { analyzeSemanticWordCloudSnapshot } from '../lib/wordCloudSemanticAnalyze';
@@ -127,7 +128,7 @@ function analyzeFromNormalized(
           input.maxEntries,
           normalized.tokensByItemId,
           1,
-          input.wordSelection ?? (input.channel === 'FREETEXT' ? 'CONTENT' : 'CONCEPTS'),
+          resolveWordCloudWordSelection(input),
           normalized.meta.normalizationApplied === 'LEMMA',
         ),
         true,
@@ -145,7 +146,7 @@ function analyzeFromNormalized(
       input.maxEntries,
       normalized.tokensByItemId,
       input.maxNgramLength ?? 1,
-      input.wordSelection ?? (input.channel === 'FREETEXT' ? 'CONTENT' : 'CONCEPTS'),
+      resolveWordCloudWordSelection(input),
       normalized.meta.normalizationApplied === 'LEMMA',
     ),
     false,
@@ -796,7 +797,6 @@ export const wordCloudRouter = router({
             metric: input.metric,
             channel: 'QA',
             normalization: input.normalization,
-            wordSelection: input.wordSelection,
             items,
             maxEntries: input.maxEntries,
             maxNgramLength: input.maxNgramLength,

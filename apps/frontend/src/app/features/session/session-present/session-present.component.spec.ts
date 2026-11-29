@@ -4821,6 +4821,36 @@ describe('SessionPresentComponent', () => {
     fixture.destroy();
   });
 
+  it('filtert eine ältere Q&A-Projektion mit anderer Wortauswahl auf Begriffe', () => {
+    const fixture = TestBed.createComponent(SessionPresentComponent);
+    const component = fixture.componentInstance;
+    component.qaWordCloudProjection.set({
+      mode: 'LEXICAL',
+      effectiveMode: 'LEXICAL',
+      locale: 'de',
+      metric: 'TIME',
+      wordSelection: 'CONTENT',
+      analyzedQuestionCount: 1,
+      eligibleQuestionCount: 1,
+      modelVersion: null,
+      smoothingActive: false,
+      analysisEntries: ['Regression', 'berechnen'].map((label) => ({
+        key: label.toLowerCase(),
+        label,
+        count: 1,
+        basisLabel: label,
+        confidence: null,
+        variants: [label],
+        members: [{ sourceId: 'source-1', text: 'Regression berechnen', weight: 1 }],
+      })),
+    });
+
+    expect(component.presenterQaWordCloudAnalysisEntries()?.map(({ label }) => label)).toEqual([
+      'Regression',
+    ]);
+    fixture.destroy();
+  });
+
   it('ordnet Fokus, Gewichtung und Umfang der projizierten Q&A-Analyse von oben nach unten', async () => {
     getInfoQueryMock.mockResolvedValue({
       id: '6a8edced-5f8f-4cfa-9176-454fac9570ad',

@@ -3,6 +3,7 @@ import type {
   AnalyzeWordCloudInput,
   AnalyzeWordCloudOutput,
   WordCloudLemmaApplication,
+  WordCloudWordSelection,
 } from '@arsnova/shared-types';
 import {
   resolveWordCloudLemmaApplication,
@@ -21,6 +22,12 @@ export interface WordCloudNormalizationMeta {
   readonly analysisVersion: string;
   readonly modelId: string | null;
   readonly snapshotHash: string;
+}
+
+export function resolveWordCloudWordSelection(
+  input: Pick<AnalyzeWordCloudInput, 'channel' | 'wordSelection'>,
+): WordCloudWordSelection {
+  return input.channel === 'FREETEXT' ? (input.wordSelection ?? 'CONTENT') : 'CONCEPTS';
 }
 
 export function buildWordCloudSnapshotHash(
@@ -47,7 +54,7 @@ export function buildWordCloudSnapshotHash(
     locale: input.locale,
     metric: input.metric,
     channel: input.channel ?? null,
-    wordSelection: input.wordSelection ?? null,
+    wordSelection: resolveWordCloudWordSelection(input),
     normalization: input.normalization,
     maxNgramLength: input.maxNgramLength ?? 1,
     items: [...input.items]

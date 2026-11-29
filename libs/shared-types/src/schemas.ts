@@ -4675,6 +4675,7 @@ export const QA_LIST_DEFAULT_PAGE_SIZE: QaListPageSize = 100;
 export const AnalyzeQaWordCloudInputSchema = AnalyzeWordCloudInputSchema.omit({
   items: true,
   channel: true,
+  wordSelection: true,
   corpusRevision: true,
 }).extend({
   filter: QaWordCloudFilterEnum.default('ALL_ELIGIBLE'),

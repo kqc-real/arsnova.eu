@@ -2,7 +2,7 @@
 
 ### Wortauswahl
 
-Unter **Analyseoptionen** bestimmt **Was möchtest du sichtbar machen?**, welche Wörter und Wortgruppen erscheinen. **Begriffe** wählt Nomen und Eigennamen aus. **Tätigkeiten** berücksichtigt Verben. **Eigenschaften** zeigt Adjektive. **Alle Inhaltswörter** lässt diese Wortarten und bedeutungstragende Adverbien zu. Q&A startet mit **Begriffe**. Bei Freitext leitet arsnova einen Vorschlag aus der Frage ab und verwendet bei gemischten oder unklaren Fragen **Alle Inhaltswörter**. Die Änderung einer Lehrkraft gilt für diese Freitextfrage in Host und Presenter.
+Q&A verwendet für Wörter und Wortgruppen immer Begriffe. Bei Quiz-Freitext bestimmt **Was möchtest du sichtbar machen?** unter **Analyseoptionen**, welche Wörter und Wortgruppen erscheinen. **Begriffe** wählt Nomen und Eigennamen aus. **Tätigkeiten** berücksichtigt Verben. **Eigenschaften** zeigt Adjektive. **Alle Inhaltswörter** lässt diese Wortarten und bedeutungstragende Adverbien zu. Bei Freitext leitet arsnova einen Vorschlag aus der Frage ab und verwendet bei gemischten oder unklaren Fragen **Alle Inhaltswörter**. Die Änderung einer Lehrkraft gilt für diese Freitextfrage in Host und Presenter.
 
 Die Wortarterkennung läuft auch bei ausgeschalteter Grundformbündelung. Wortgruppen können Zusätze wie »nicht hilfreich« oder »lineare Regression« enthalten. Bei fehlenden Wortartdaten verwendet arsnova eine begrenzte Liste sprachlich geprüfter Formen. Für Italienisch liefert der mitgelieferte Dienst Grundformvorschläge ohne statistische Wortarterkennung, daher gilt dort ebenfalls diese begrenzte Erkennung.
 

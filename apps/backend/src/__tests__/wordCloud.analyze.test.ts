@@ -406,6 +406,29 @@ describe('wordCloud.analyze', () => {
     ]);
   });
 
+  it.each(['LEXICAL', 'THEME', 'SEMANTIC'] as const)(
+    'verwendet für Q&A in %s Begriffe und behält die Wahl bei Freitext bei',
+    async (mode) => {
+      const items = [
+        { id: 'item-1', text: 'Regression berechnen', weight: 1 },
+        { id: 'item-2', text: 'Regression berechnen', weight: 1 },
+      ];
+      const request = {
+        sessionCode: 'ABC123',
+        mode,
+        locale: 'de',
+        metric: 'TOP',
+        wordSelection: 'ACTIVITIES',
+        items,
+      } as const;
+      const qa = await hostCaller.analyze({ ...request, channel: 'QA' });
+      const freetext = await hostCaller.analyze({ ...request, channel: 'FREETEXT' });
+
+      expect(qa.entries.map(({ label }) => label)).toEqual(['Regression']);
+      expect(freetext.entries.map(({ label }) => label).join(' ')).toContain('berechnen');
+    },
+  );
+
   it('faellt bei angeforderter Lemma-Glaettung ohne NLP auf NONE zurueck', async () => {
     const result = await hostCaller.analyze({
       sessionCode: 'ABC123',

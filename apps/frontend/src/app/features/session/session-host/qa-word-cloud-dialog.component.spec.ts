@@ -362,12 +362,17 @@ describe('QaWordCloudDialogComponent', () => {
     expect(button?.textContent).toContain('Wortformen zusammengefasst');
   });
 
-  it('benennt die Analysesprache', () => {
+  it('bietet im Q&A-Dialog die Analysesprache ohne Wortauswahl an', () => {
     const { fixture } = setup('THEME', {
       analysisLanguage: () => 'de',
     });
 
-    expect(fixture.nativeElement.textContent).toContain('Analysesprache');
+    const root = fixture.nativeElement as HTMLElement;
+    const analysis = root.querySelector<HTMLDetailsElement>('.word-cloud__analysis-disclosure')!;
+    analysis.querySelector('summary')!.click();
+    fixture.detectChanges();
+    expect(analysis.textContent).toContain('Analysesprache');
+    expect(analysis.querySelector('app-word-cloud-word-selection')).toBeNull();
   });
 
   it('zeigt bei Haeufigkeit die Groessenoption ohne Coverage-Zeile', async () => {

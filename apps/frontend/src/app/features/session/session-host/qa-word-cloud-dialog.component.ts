@@ -1,5 +1,3 @@
-import type { WordCloudWordSelection } from '@arsnova/shared-types';
-import { WordCloudWordSelectionComponent } from '../word-cloud-word-selection.component';
 import { textAnalysisCopy } from '../../../shared/text-analysis/text-analysis-copy';
 import { computed, Component, ElementRef, inject, signal, ViewChild } from '@angular/core';
 import { MatButton, MatIconButton } from '@angular/material/button';
@@ -72,8 +70,6 @@ export type QaWordCloudDialogData = {
   themeModeAvailable: () => boolean;
   themeFallbackHint: () => string | null;
   localCorpus?: () => boolean;
-  wordSelection?: () => WordCloudWordSelection;
-  setWordSelection?: (selection: WordCloudWordSelection) => void;
   smoothingVisible?: () => boolean;
   themeWaitHint?: () => string | null;
   hasPreparedThemes?: () => boolean;
@@ -98,7 +94,6 @@ export type QaWordCloudDialogData = {
   selector: 'app-qa-word-cloud-dialog',
   standalone: true,
   imports: [
-    WordCloudWordSelectionComponent,
     MatButton,
     MatIconButton,
     MatIcon,

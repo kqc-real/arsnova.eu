@@ -1971,12 +1971,17 @@ export class SessionPresentComponent implements OnInit, OnDestroy {
     () => {
       const projection = this.qaWordCloudProjection();
       if (!projection?.analysisEntries.length) return null;
-      if (projection.wordSelection) return projection.analysisEntries;
       const mode =
         projection.effectiveMode ??
         (hasLegacyWordCloudTopics(projection.mode, projection.analysisEntries)
           ? 'SEMANTIC'
           : projection.mode);
+      if (
+        projection.wordSelection === 'CONCEPTS' ||
+        (mode === 'SEMANTIC' && projection.wordSelection)
+      ) {
+        return projection.analysisEntries;
+      }
       const locale = projection.analysisLanguage ?? projection.locale ?? this.wordCloudTermLocale();
       const entries = projection.analysisEntries.filter(({ label }) =>
         matchesLegacyWordCloudLabel(label, mode, locale, 'CONCEPTS'),
@@ -1994,7 +1999,6 @@ export class SessionPresentComponent implements OnInit, OnDestroy {
     if (projection?.effectiveMode && projection.analysisEntries.length === 0) return [];
     return this.wordCloudTermExtractor.extractTerms(this.presenterQaWordCloudTermDocuments(), {
       locale: projection?.analysisLanguage ?? projection?.locale ?? this.wordCloudTermLocale(),
-      wordSelection: projection?.wordSelection ?? 'CONCEPTS',
       maxEntries: 80,
       maxNgramLength: isWordCloudPhraseAnalysisVariant(mode)
         ? WORD_CLOUD_PHRASE_MAX_NGRAM_LENGTH

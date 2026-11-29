@@ -1526,7 +1526,6 @@ export class SessionHostComponent implements OnInit, OnDestroy {
       suggestFreetextWordCloudSelection(question?.text ?? '', this.wordCloudTermLocale())
     );
   });
-  readonly qaWordSelection = signal<WordCloudWordSelection>('CONCEPTS');
 
   protected async setFreetextWordSelection(selection: WordCloudWordSelection): Promise<void> {
     const questionId = this.displayedCurrentQuestionForHost()?.questionId;
@@ -2643,7 +2642,6 @@ export class SessionHostComponent implements OnInit, OnDestroy {
   readonly qaWordCloudTerms = computed<WordCloudTerm[]>(() =>
     this.wordCloudTermExtractor.extractTerms(this.qaWordCloudTermDocuments(), {
       locale: this.qaWordCloudTermLocale(),
-      wordSelection: this.qaWordSelection(),
       maxEntries: 80,
       maxNgramLength: isWordCloudPhraseAnalysisVariant(this.qaWordCloudEffectiveAnalysisVariant())
         ? 3
@@ -3127,9 +3125,6 @@ export class SessionHostComponent implements OnInit, OnDestroy {
           tooltipMetricLabel: () => this.qaWordCloudMetricLabel(),
           analysisSizeLabel: () => qaWordCloudDisplaySizeLabel(this.qaWordCloudDisplayMetric()),
           analysisLimit: () => this.effectiveQaWordCloudAnalysisLimit(),
-          wordSelection: () => this.qaWordSelection(),
-          setWordSelection: (selection: WordCloudWordSelection) =>
-            this.setQaWordSelection(selection),
           setAnalysisLimit: (limit: QaListPageSize) => this.setQaWordCloudAnalysisLimit(limit),
           analyzedQuestionCount: () => this.qaWordCloudAnalyzedCount(),
           eligibleQuestionCount: () => this.qaWordCloudEligibleCount(),
@@ -3606,7 +3601,6 @@ export class SessionHostComponent implements OnInit, OnDestroy {
     return this.toModerationCompassTerms(
       this.wordCloudTermExtractor.extractTerms(documents, {
         locale: this.qaWordCloudTermLocale(),
-        wordSelection: this.qaWordSelection(),
         maxEntries: QA_WORD_CLOUD_MAX_OUTPUT_ENTRIES,
         maxNgramLength: isWordCloudPhraseAnalysisVariant(analysisVariant)
           ? WORD_CLOUD_PHRASE_MAX_NGRAM_LENGTH
@@ -12324,12 +12318,6 @@ export class SessionHostComponent implements OnInit, OnDestroy {
     this.restartQaWordCloudAnalysis();
   }
 
-  setQaWordSelection(selection: WordCloudWordSelection): void {
-    if (this.qaWordCloudFrozen() || this.qaWordSelection() === selection) return;
-    this.qaWordSelection.set(selection);
-    this.restartQaWordCloudAnalysis();
-  }
-
   private restartQaWordCloudAnalysis(): void {
     this.moderationCompassFocusedTerm.set(null);
     this.invalidateQaWordCloudRequests();
@@ -13130,7 +13118,7 @@ export class SessionHostComponent implements OnInit, OnDestroy {
     return {
       mode: this.qaWordCloudEffectiveAnalysisVariant(),
       effectiveMode: this.qaWordCloudDisplayMode(),
-      wordSelection: this.qaWordSelection(),
+      wordSelection: 'CONCEPTS',
       analysisLanguage: this.wordCloudTermLocale(),
       analysisStatus:
         this.qaWordCloudEligibleCount() === 0
@@ -15032,7 +15020,6 @@ export class SessionHostComponent implements OnInit, OnDestroy {
       locale,
       metric: this.qaSortMode(),
       normalization: 'NONE',
-      wordSelection: this.qaWordSelection(),
       filter: this.qaShowPinnedOnly() ? 'PINNED_ONLY' : 'ALL_ELIGIBLE',
       limit: this.effectiveQaWordCloudAnalysisLimit(),
       items,
@@ -15574,7 +15561,6 @@ export class SessionHostComponent implements OnInit, OnDestroy {
       locale,
       metric: this.qaSortMode(),
       normalization: 'LEMMA',
-      wordSelection: this.qaWordSelection(),
       filter: this.qaShowPinnedOnly() ? 'PINNED_ONLY' : 'ALL_ELIGIBLE',
       limit: this.effectiveQaWordCloudAnalysisLimit(),
       items,

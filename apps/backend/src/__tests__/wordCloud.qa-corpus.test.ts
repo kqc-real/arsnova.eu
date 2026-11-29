@@ -160,6 +160,23 @@ describe('wordCloud.analyzeQa – kanonisch begrenzter Korpus', () => {
     });
   }
 
+  it('ignoriert eine Wortauswahl aus einer älteren Q&A-Anfrage', async () => {
+    prismaMock.$queryRaw.mockResolvedValue(
+      corpusRows(2, 2).map((row) => ({ ...row, text: 'Regression berechnen' })),
+    );
+    const legacyRequest = {
+      sessionCode: 'ABC123',
+      mode: 'LEXICAL',
+      locale: 'de',
+      metric: 'TOP',
+      wordSelection: 'ACTIVITIES',
+    } as const;
+    const analysis = await caller.analyzeQa(legacyRequest);
+
+    expect(analysis.entries.map(({ label }) => label)).toEqual(['Regression']);
+    expect(analysis.analyzedQuestionCount).toBe(2);
+  });
+
   describe('wordCloud.qaEvidence', () => {
     const [a, b] = corpusRows(2, 2);
     const request = {

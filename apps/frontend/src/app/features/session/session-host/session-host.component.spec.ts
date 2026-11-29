@@ -14555,7 +14555,6 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
         mode: 'THEME',
         locale: fixture.componentInstance.qaWordCloudAnalysisLocale(),
         metric: 'BEST',
-        wordSelection: 'CONCEPTS',
         filter: 'ALL_ELIGIBLE',
         normalization: 'NONE',
         maxEntries: 40,

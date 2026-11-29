@@ -10,6 +10,7 @@ import type {
 } from '@arsnova/shared-types';
 import { joinWordCloudAnalysisSegments, prepareWordCloudAnalysisText } from '@arsnova/shared-types';
 import { deu, eng, fra, ita, spa } from 'stopword';
+import { resolveWordCloudWordSelection } from './wordCloudNormalization';
 
 type WordCloudAnalysisEntry = AnalyzeWordCloudOutput['entries'][number];
 type SupportedLocale = AnalyzeWordCloudInput['locale'];
@@ -430,7 +431,7 @@ export function buildThemeWordCloudAnalysis(
 ): ThemeWordCloudAnalysisResult {
   const preparedItems = input.items.map((item) =>
     prepareItem(item, input.locale, tokensByItemId?.get(item.id), {
-      wordSelection: input.wordSelection ?? (input.channel === 'FREETEXT' ? 'CONTENT' : 'CONCEPTS'),
+      wordSelection: resolveWordCloudWordSelection(input),
       maxNgramLength: input.maxNgramLength ?? 3,
       normalize,
     }),

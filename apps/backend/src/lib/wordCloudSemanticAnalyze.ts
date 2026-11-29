@@ -21,7 +21,10 @@ import {
   buildThemeWordCloudAnalysis,
   toWordCloudAnalysisSourceText,
 } from './wordCloudAnalysis';
-import type { WordCloudNormalizationMeta } from './wordCloudNormalization';
+import {
+  resolveWordCloudWordSelection,
+  type WordCloudNormalizationMeta,
+} from './wordCloudNormalization';
 import { registerSessionPurgeInvalidator } from './sessionPurgeInvalidation';
 import {
   embedWithWordCloudEncoder,
@@ -304,7 +307,7 @@ export function buildLexicalSemanticFallbackEntries(
     input.maxEntries,
     tokensByItemId,
     1,
-    input.wordSelection ?? (input.channel === 'FREETEXT' ? 'CONTENT' : 'CONCEPTS'),
+    resolveWordCloudWordSelection(input),
   );
 }
 
