@@ -1,4 +1,5 @@
 export const textAnalysisCopy = {
+  localQaCorpus: $localize`:@@textAnalysis.localQaCorpus:Ersatzansicht aus geladenen Fragen.`,
   topics: $localize`:@@textAnalysis.topics:Themen`,
   wordsInfo: $localize`:@@textAnalysis.wordsInfo:Entdecke, welche Wörter in den Beiträgen besonders häufig vorkommen.`,
   phrasesInfo: $localize`:@@textAnalysis.phrasesInfo:Erkenne wiederkehrende Wortverbindungen und typische Formulierungen.`,

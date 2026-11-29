@@ -272,14 +272,22 @@
 <ng-template #disclosureMetadata>
   @let metric = displaySizeLabel();
   @let hint = weightingHint();
+  @let extent = analysisCoverageLabel();
+  @let coverage = representedCoverage();
   <section class="word-cloud__coverage">
-    @if (visibleWordCount() > 0 && analysisCoverageLabel(); as extent) {
+    @if (
+      visibleWordCount() > 0 && (extent || coverage || (outputOnly() && analysisMode() !== 'qa'))
+    ) {
       <h4 i18n="@@wordCloud.analysisExtent">Analyseumfang</h4>
-      <p>{{ extent }}</p>
-      @if (representedCoverage(); as coverage) {
-        <p>{{ coverage }}</p>
+      @if (extent) {
+        <p>{{ extent }}</p>
       }
-      @if (semanticTopics()) {
+      @if (coverage) {
+        <p>{{ coverage }}</p>
+      } @else if (outputOnly() && analysisMode() !== 'qa') {
+        <p>{{ visibleEntriesLabel() }}</p>
+      }
+      @if (semanticTopics() && !outputOnly()) {
         <p class="word-cloud__analysis-context" i18n="@@wordCloud.topicDisplayCap">
           Die Wortwolke zeigt bis zu {{ topicCap }} Themen mit der höchsten Gewichtung.
         </p>

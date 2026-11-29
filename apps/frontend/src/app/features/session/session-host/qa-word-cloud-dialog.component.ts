@@ -1,3 +1,4 @@
+import { textAnalysisCopy } from '../../../shared/text-analysis/text-analysis-copy';
 import { computed, Component, ElementRef, inject, signal, ViewChild } from '@angular/core';
 import { MatButton, MatIconButton } from '@angular/material/button';
 import { MatButtonToggle, MatButtonToggleGroup } from '@angular/material/button-toggle';
@@ -68,6 +69,8 @@ export type QaWordCloudDialogData = {
   setAnalysisVariant: (variant: WordCloudAnalysisVariant) => void | Promise<void>;
   themeModeAvailable: () => boolean;
   themeFallbackHint: () => string | null;
+  localCorpus?: () => boolean;
+  smoothingVisible?: () => boolean;
   themeWaitHint?: () => string | null;
   hasPreparedThemes?: () => boolean;
   sortMode: () => QaQuestionSortMode;
@@ -143,9 +146,11 @@ export class QaWordCloudDialogComponent {
   readonly viewHint = computed(() =>
     wordCloudViewHint(
       this.displayMode(),
-      this.smoothingStatus() === 'active' || this.smoothingStatus() === 'stale',
+      this.data.smoothingVisible?.() ??
+        (this.smoothingStatus() === 'active' || this.smoothingStatus() === 'stale'),
     ),
   );
+  protected readonly localCorpusNote = textAnalysisCopy.localQaCorpus;
   readonly themeModeAvailable = computed(() => this.data.themeModeAvailable());
   readonly themeFallbackHint = computed(() => this.data.themeFallbackHint());
   readonly themeWaitHint = computed(() => this.data.themeWaitHint?.() ?? null);

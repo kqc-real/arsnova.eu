@@ -1603,12 +1603,17 @@ trpcDodIt(
 
     await caller.setPresenterSurface({ code: 'ABC123', surface: 'default' });
     prismaMock.session.findUnique.mockResolvedValue(freetextSession('RESULTS'));
+    const projectionWithCount = { ...FREETEXT_WORD_CLOUD_PROJECTION, analyzedItemCount: 17 };
     await caller.setFreetextWordCloudProjection({
       code: 'ABC123',
-      projection: FREETEXT_WORD_CLOUD_PROJECTION,
+      projection: projectionWithCount,
     });
     await expect(caller.getFreetextWordCloudProjection({ code: 'ABC123' })).resolves.toEqual({
-      projection: FREETEXT_WORD_CLOUD_PROJECTION,
+      projection: projectionWithCount,
+    });
+    prismaMock.hiddenWordCloudEntry.findMany.mockResolvedValueOnce([{ label: 'ERSCHÖPFUNG' }]);
+    await expect(caller.getFreetextWordCloudProjection({ code: 'ABC123' })).resolves.toEqual({
+      projection: { ...projectionWithCount, entries: [], moderatedEmpty: true },
     });
   },
 );

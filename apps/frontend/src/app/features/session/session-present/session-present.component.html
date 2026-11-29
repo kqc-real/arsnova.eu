@@ -1316,9 +1316,11 @@
               [disableCloudLayout]="true"
               [outputOnly]="true"
             >
-              <p wordCloudAnalysisOptions class="session-present__word-cloud-view-hint">
-                {{ qaWordCloudViewHint() }}
-              </p>
+              @if (qaWordCloudViewHint(); as hint) {
+                <p wordCloudAnalysisOptions class="session-present__word-cloud-view-hint">
+                  {{ hint }}
+                </p>
+              }
             </app-word-cloud>
           </section>
         </section>
@@ -1513,6 +1515,7 @@
           [responses]="presenterFreetextDisplayedResponses()"
           [terms]="freetextWordCloudTerms()"
           [analysisEntries]="freetextStageAnalysisEntries()"
+          [itemCount]="freetextStageAnalyzedItemCount()"
           [hiddenLabels]="freetextVisibilitySnapshot()?.hiddenLabels ?? []"
           [hideEntry]="canHideFreetextWord() ? hideFreetextWord : null"
           [visibilityPending]="freetextVisibilityPending()"

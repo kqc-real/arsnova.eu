@@ -38278,6 +38278,14 @@
           <context context-type="linenumber">37</context>
         </context-group>
       </trans-unit>
+      <trans-unit id="textAnalysis.localQaCorpus" datatype="html">
+        <source>Ersatzansicht aus geladenen Fragen.</source>
+        <target>Vista alternativa basata sulle domande caricate.</target>
+      </trans-unit>
+      <trans-unit id="wordCloud.visibleEntryCount" datatype="html">
+        <source>Sichtbar: <x id="entries" equiv-text="entries"/> <x id="group" equiv-text="group"/>.</source>
+        <target>Visibili: <x id="entries" equiv-text="entries"/> <x id="group" equiv-text="group"/>.</target>
+      </trans-unit>
   </body>
   </file>
 </xliff>

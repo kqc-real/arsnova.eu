@@ -14745,7 +14745,7 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
     fixture.detectChanges();
 
     expect(fixture.componentInstance.qaWordCloudThemeFallbackHint()).toBeNull();
-    expect(fixture.componentInstance.qaWordCloudVisibleTerms()).toBeNull();
+    expect(fixture.componentInstance.qaWordCloudLocalTerms()).toBeNull();
 
     const [, config] = dialogOpenMock.mock.calls[0] as [unknown, Record<string, unknown>];
     const data = config['data'] as {
@@ -14872,15 +14872,17 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
     const component = fixture.componentInstance;
     await vi.waitFor(() => expect(semanticRequests).toBe(1));
     expect(component.qaWordCloudThemeAnalysisPending()).toBe(true);
-    const fallbackTerms = component.qaWordCloudVisibleTerms();
+    const fallbackTerms = component.qaWordCloudLocalTerms();
     expect(fallbackTerms?.length).toBeGreaterThan(0);
+    expect(component.qaWordCloudAnalyzedCount()).toBe(2);
     component.toggleQaWordCloudFreeze();
     releaseInitialAnalysis(wordCloudAnalyzeResult({ mode: 'SEMANTIC' }));
     await Promise.resolve();
     fixture.detectChanges();
     expect(component.qaWordCloudThemeAnalysisResult()).toBeNull();
     expect(component.qaWordCloudThemeAnalysisPending()).toBe(false);
-    expect(component.qaWordCloudVisibleTerms()).toEqual(fallbackTerms);
+    expect(component.qaWordCloudLocalTerms()).toEqual(fallbackTerms);
+    expect(component.qaWordCloudAnalyzedCount()).toBe(2);
     expect(component.qaWordCloudThemeFallbackHint()).toBeNull();
     component.toggleQaWordCloudFreeze();
     expect(component.qaWordCloudThemeAnalysisPending()).toBe(true);
@@ -14899,7 +14901,7 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
     expect(fixture.componentInstance.qaWordCloudSmoothingStatus()).toBe('idle');
     expect(fixture.componentInstance.qaWordCloudSmoothingHint()).toBeNull();
     expect(fixture.componentInstance.qaWordCloudAnalysisEntries()?.[0]?.label).toBe('Kapitel 4');
-    expect(fixture.componentInstance.qaWordCloudVisibleTerms()).toBeNull();
+    expect(fixture.componentInstance.qaWordCloudLocalTerms()).toBeNull();
     const qaEvidence = fixture.componentInstance
       .moderationCompassCards()
       .find((card) => card.kind === 'topics')
@@ -15089,6 +15091,207 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
     fixture.destroy();
   });
 
+  it.each([
+    [500, 100],
+    [100, 500],
+  ] as const)(
+    'zeigt bei %i geladenen Fragen und Grenze %i nur den tatsächlich verwendeten Korpus',
+    async (forumSize, limit) => {
+      getInfoQueryMock.mockResolvedValue({
+        ...defaultSession,
+        status: 'ACTIVE',
+        channels: configuredQaChannelResult.channels,
+      });
+      const questions = Array.from({ length: forumSize }, (_, index) => ({
+        id: '11111111-1111-4111-8111-' + String(index + 1).padStart(12, '0'),
+        text: index < 100 ? 'Stichprobengröße verstehen' : 'Varianz besser verstehen',
+        status: 'ACTIVE' as const,
+        upvoteCount: 1,
+        createdAt: '2026-03-13T12:00:00.000Z',
+        myVote: null,
+        isOwn: false,
+        hasUpvoted: false,
+        passagesRedacted: false,
+      }));
+      qaListQueryMock.mockResolvedValue(questions);
+      let rejectFirst: ((reason: Error) => void) | undefined;
+      wordCloudAnalyzeQueryMock.mockImplementationOnce(
+        () =>
+          new Promise((_resolve, reject) => {
+            rejectFirst = reject;
+          }),
+      );
+      const fixture = setup();
+      fixture.detectChanges();
+      await fixture.whenStable();
+      const component = fixture.componentInstance;
+      hostTestAccess(component).qaHostStatusCounts.set({
+        active: 500,
+        pinned: 0,
+        pending: 0,
+        archived: 0,
+      });
+      component.qaWordCloudLemmaPreferred.set(false);
+      component.qaWordCloudAnalysisLimit.set(limit);
+      dialogOpenMock.mockReturnValueOnce({ afterClosed: () => NEVER });
+      await component.openQaWordCloudDialog();
+
+      await vi.waitFor(() => expect(rejectFirst).toBeDefined());
+      expect(wordCloudAnalyzeQueryMock).toHaveBeenLastCalledWith(
+        expect.objectContaining({ limit }),
+        expect.anything(),
+      );
+      expect(component.qaWordCloudLocalTerms()).toBeNull();
+      expect(component.qaWordCloudAnalysisEntries()).toBeNull();
+      expect(component.qaWordCloudCoverage()).toBeNull();
+
+      rejectFirst!(new Error('timeout'));
+      await vi.waitFor(() => expect(component.qaWordCloudLocalTerms()).not.toBeNull());
+      const localTerms = component.qaWordCloudLocalTerms()!;
+      expect(component.qaWordCloudAnalyzedCount()).toBe(100);
+      expect(localTerms.some(({ label }) => /varianz/i.test(label))).toBe(false);
+      expect(
+        localTerms
+          .flatMap(({ members }) => members)
+          .every(({ sourceId }) => questions.slice(0, 100).some(({ id }) => id === sourceId)),
+      ).toBe(true);
+
+      const newLimit = limit === 100 ? 500 : 100;
+      wordCloudAnalyzeQueryMock.mockResolvedValue(
+        wordCloudAnalyzeResult({
+          analyzedQuestionCount: newLimit,
+          eligibleQuestionCount: 500,
+          corpusRevision: '9:',
+          entries: [
+            {
+              key: 'kanonischer-korpus',
+              label: 'Kanonischer Korpus',
+              count: 5,
+              basisLabel: null,
+              members: [{ sourceId: questions[0]!.id, text: questions[0]!.text, weight: 1 }],
+              variants: ['Kanonischer Korpus'],
+              confidence: null,
+            },
+          ],
+        }),
+      );
+      component.setQaWordCloudAnalysisLimit(newLimit);
+      expect(component.qaWordCloudLocalTerms()).toBeNull();
+      expect(component.qaWordCloudCoverage()).toBeNull();
+      await vi.waitFor(() =>
+        expect(component.qaWordCloudAnalysisEntries()?.[0]?.label).toBe('Kanonischer Korpus'),
+      );
+      expect(component.qaWordCloudAnalyzedCount()).toBe(newLimit);
+      expect(component.qaWordCloudEligibleCount()).toBe(500);
+      expect(component.qaWordCloudLocalTerms()).toBeNull();
+      fixture.destroy();
+    },
+  );
+
+  it('trennt geglättete Wörter und Wortgruppen aus unterschiedlichen kanonischen Revisionen', async () => {
+    getInfoQueryMock.mockResolvedValue({
+      ...defaultSession,
+      status: 'ACTIVE',
+      channels: configuredQaChannelResult.channels,
+    });
+    const questions = Array.from({ length: 100 }, (_, index) => ({
+      id: '11111111-1111-4111-8111-' + String(index + 1).padStart(12, '0'),
+      text: 'Stichprobengröße verstehen',
+      status: 'ACTIVE' as const,
+      upvoteCount: 1,
+      createdAt: '2026-03-13T12:00:00.000Z',
+      myVote: null,
+      isOwn: false,
+      hasUpvoted: false,
+      passagesRedacted: false,
+    }));
+    qaListQueryMock.mockResolvedValue(questions);
+    const outsideForum = '22222222-2222-4222-8222-222222222222';
+    const entry = (key: string, label: string) => ({
+      key,
+      label,
+      count: 1,
+      basisLabel: null,
+      members: [{ sourceId: outsideForum, text: label, weight: 1 }],
+      variants: [label],
+      confidence: null,
+    });
+    let revision = 10;
+    wordCloudAnalyzeQueryMock.mockImplementation(async (request) =>
+      wordCloudAnalyzeResult({
+        mode: request.mode,
+        metric: 'BEST',
+        filter: 'ALL_ELIGIBLE',
+        corpusRevision: revision + ':',
+        analyzedQuestionCount: revision === 10 ? 500 : 499,
+        eligibleQuestionCount: 500,
+        normalizationApplied: request.normalization,
+        entries:
+          request.normalization === 'LEMMA'
+            ? [entry('ergebnis', 'Ergebnis')]
+            : [entry('neuer begriff', revision === 10 ? 'Alter Begriff' : 'Neuer Begriff')],
+      }),
+    );
+    const fixture = setup();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    const component = fixture.componentInstance;
+    component.qaListRankingRevision.set('10:BEST:');
+    component.qaWordCloudAnalysisLimit.set(500);
+    dialogOpenMock.mockReturnValueOnce({ afterClosed: () => NEVER });
+    await component.openQaWordCloudDialog();
+    await vi.waitFor(() => expect(component.qaWordCloudSmoothingStatus()).toBe('active'));
+    expect(component.qaWordCloudAnalyzedCount()).toBe(500);
+    expect(component.qaWordCloudAnalysisEntries()?.map(({ label }) => label)).toEqual(
+      expect.arrayContaining(['Alter Begriff', 'Ergebnis']),
+    );
+
+    revision = 11;
+    component.qaListRankingRevision.set('11:BEST:');
+    fixture.detectChanges();
+    expect(component.qaWordCloudSmoothingStatus()).toBe('stale');
+    expect(component.qaWordCloudAnalyzedCount()).toBe(500);
+    await vi.waitFor(() => expect(component.qaWordCloudAnalyzedCount()).toBe(499));
+    expect(component.qaWordCloudAnalysisEntries()?.map(({ label }) => label)).toEqual([
+      'Neuer Begriff',
+    ]);
+    expect(component.qaWordCloudSmoothingStatus()).toBe('stale');
+
+    await component.toggleQaWordCloudSmoothing();
+    expect(component.qaWordCloudSmoothingStatus()).toBe('active');
+    expect(component.qaWordCloudAnalysisEntries()?.map(({ label }) => label)).toEqual(
+      expect.arrayContaining(['Neuer Begriff', 'Ergebnis']),
+    );
+    expect(wordCloudAnalyzeQueryMock).toHaveBeenLastCalledWith(
+      expect.objectContaining({ limit: 500, normalization: 'LEMMA' }),
+      expect.anything(),
+    );
+    wordCloudAnalyzeQueryMock.mockImplementation(async (request) =>
+      wordCloudAnalyzeResult({
+        mode: request.mode,
+        effectiveMode: 'THEME',
+        status: 'fallback',
+        fallbackUsed: true,
+        metric: 'BEST',
+        filter: 'ALL_ELIGIBLE',
+        corpusRevision: '12:',
+        analyzedQuestionCount: 498,
+        eligibleQuestionCount: 500,
+        entries: [entry('ersatz auswertung', 'Ersatz Auswertung')],
+      }),
+    );
+    component.qaListRankingRevision.set('12:BEST:');
+    component.setQaWordCloudAnalysisVariant('SEMANTIC');
+    await vi.waitFor(() => expect(component.qaWordCloudAnalyzedCount()).toBe(498), {
+      timeout: 5000,
+    });
+    expect(component.qaWordCloudAnalysisEntries()?.map(({ label }) => label)).toEqual([
+      'Ersatz Auswertung',
+    ]);
+    expect(component.qaWordCloudLemmaSnapshotVisible()).toBe(false);
+    fixture.destroy();
+  });
+
   it('entfernt Q&A-Themen und Belege beim Wechsel zum Pinfilter auch bei Analysefehler', async () => {
     getInfoQueryMock.mockResolvedValue({
       ...defaultSession,
@@ -15173,8 +15376,17 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
         expect.objectContaining({
           projection: expect.objectContaining({
             analysisStatus,
-            analysisEntries: [],
-            analyzedQuestionCount: 0,
+            ...(analysisStatus === 'pending'
+              ? { analysisEntries: [], analyzedQuestionCount: 0 }
+              : {
+                  localCorpus: true,
+                  analyzedQuestionCount: 1,
+                  analysisEntries: expect.arrayContaining([
+                    expect.objectContaining({
+                      members: [expect.objectContaining({ sourceId: pinned.id })],
+                    }),
+                  ]),
+                }),
             eligibleQuestionCount: 1,
           }),
         }),
@@ -15358,7 +15570,7 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
         expect.anything(),
       ),
     );
-    expect(component.qaWordCloudThemeAnalysisResult()).toEqual(result);
+    expect(component.qaWordCloudThemeAnalysisResult()).toMatchObject(result);
     expect(component.qaWordCloudAnalysisEntries()).not.toBeNull();
     expect(JSON.stringify(setQaWordCloudProjectionMutateMock.mock.calls)).not.toContain(
       '"analysisEntries":[]',
@@ -15941,7 +16153,7 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
     expect(fixture.componentInstance.qaWordCloudSmoothingLabel()).toBe(
       'Wortformen zusammengefasst',
     );
-    expect(fixture.componentInstance.qaWordCloudVisibleTerms()).toBeNull();
+    expect(fixture.componentInstance.qaWordCloudLocalTerms()).toBeNull();
     expect(fixture.componentInstance.qaWordCloudAnalysisEntries()).toMatchObject([
       { label: 'Kapitel 4' },
       { label: 'Klausur' },
@@ -15965,7 +16177,7 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
     expect(lemmaAnalyzeCalls()).toHaveLength(1);
     expect(fixture.componentInstance.qaWordCloudSmoothingStatus()).toBe('idle');
     expect(fixture.componentInstance.qaWordCloudEffectiveAnalysisVariant()).toBe('THEME');
-    expect(fixture.componentInstance.qaWordCloudVisibleTerms()).toBeNull();
+    expect(fixture.componentInstance.qaWordCloudLocalTerms()).toBeNull();
     expect(fixture.componentInstance.qaWordCloudAnalysisEntries()).toMatchObject([
       { label: 'Kapitel 4' },
     ]);
@@ -16690,7 +16902,7 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
     expect(fixture.componentInstance.qaWordCloudSmoothingStatus()).toBe('idle');
     expect(fixture.componentInstance.qaWordCloudLemmaSnapshotVisible()).toBe(false);
     expect(fixture.componentInstance.qaWordCloudAnalysisEntries() ?? []).toEqual([]);
-    expect(fixture.componentInstance.qaWordCloudVisibleTerms()?.length).toBeGreaterThan(0);
+    expect(fixture.componentInstance.qaWordCloudLocalTerms()?.length).toBeGreaterThan(0);
     fixture.destroy();
   });
 
@@ -17046,7 +17258,7 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
     expect(fixture.componentInstance.qaWordCloudSmoothingStatus()).toBe('idle');
     expect(fixture.componentInstance.qaWordCloudLemmaSnapshotVisible()).toBe(false);
     expect(fixture.componentInstance.qaWordCloudEffectiveAnalysisVariant()).toBe('THEME');
-    expect(fixture.componentInstance.qaWordCloudVisibleTerms()).toBeNull();
+    expect(fixture.componentInstance.qaWordCloudLocalTerms()).toBeNull();
     expect(fixture.componentInstance.qaWordCloudAnalysisEntries()).toMatchObject([
       { label: 'Kapitel 4' },
     ]);

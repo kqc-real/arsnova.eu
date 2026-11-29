@@ -916,6 +916,13 @@ export class WordCloudComponent implements AfterViewInit, OnDestroy {
       : $localize`:@@wordCloud.coverageRepresentedAnswers:In der Wortwolke vertreten: ${sources}:sources: Antworten in ${entries}:entries: ${group}:group:.`;
   });
 
+  protected readonly visibleEntriesLabel = computed(() => {
+    const count = this.visibleWordCount();
+    const entries = this.formatCount(count);
+    const group = this.wordLabel(count);
+    return $localize`:@@wordCloud.visibleEntryCount:Sichtbar: ${entries}:entries: ${group}:group:.`;
+  });
+
   protected readonly topicCap = WORD_CLOUD_SEMANTIC_MAX_TOPICS;
 
   protected readonly filteredTopicCount = computed(() => {
@@ -1158,8 +1165,7 @@ export class WordCloudComponent implements AfterViewInit, OnDestroy {
     const label = this.itemLabel(count);
     if (this.analysisMode() !== 'qa') {
       if (!this.analysisDisclosureLabel()) return total + ' ' + label;
-      if (this.outputOnly() && this.analysisEntries()?.some((entry) => entry.membersTruncated))
-        return null;
+      if (this.outputOnly() && this.itemCount() === null) return null;
       const eligible = this.eligibleItemCount();
       const available = eligible === null ? null : this.formatCount(eligible);
       if (this.itemCount() === null && available !== null)

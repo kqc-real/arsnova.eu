@@ -4774,6 +4774,8 @@ export const QaWordCloudPresenterProjectionDTOSchema = WordCloudProjectionDispla
     .max(QA_WORD_CLOUD_MAX_OUTPUT_ENTRIES),
   analyzedQuestionCount: z.number().int().min(0),
   eligibleQuestionCount: z.number().int().min(0),
+  /** The cloud uses the loaded host questions while a canonical snapshot is unavailable. */
+  localCorpus: z.literal(true).optional(),
   modelVersion: z.string().min(1).max(128).nullable(),
   /** Tatsächlich sichtbare Wortformen-Glättung, nicht nur der Host-Wunsch. */
   smoothingActive: z.boolean().default(false),
@@ -4819,6 +4821,7 @@ export const FreetextWordCloudPresenterProjectionDTOSchema =
     locale: WordCloudAnalysisLocaleEnum.nullable(),
     questionId: z.uuid(),
     smoothingActive: z.boolean(),
+    analyzedItemCount: z.number().int().min(0).optional(),
     entries: z.array(FreetextWordCloudStageEntrySchema).max(80),
   }).strict();
 export type FreetextWordCloudPresenterProjectionDTO = z.infer<

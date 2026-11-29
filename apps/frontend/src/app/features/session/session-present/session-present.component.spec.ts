@@ -1644,6 +1644,34 @@ describe('SessionPresentComponent', () => {
     fixture.destroy();
   });
 
+  it('verwendet bei einer Analyse auf der Bühne deren bestätigten Umfang', async () => {
+    const responses = ['Die Struktur war klar.', 'Klare Struktur.', 'https://example.org'];
+    liveQueryMock.mockResolvedValue({ ...(await liveQueryMock()), responses });
+    const fixture = TestBed.createComponent(SessionPresentComponent);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    const component = fixture.componentInstance;
+    await vi.waitFor(() => expect(component.freetextResponses()).toEqual(responses));
+    expect(component.freetextStageAnalyzedItemCount()).toBe(2);
+    analyzeWordCloudMutateMock.mockResolvedValueOnce({
+      mode: 'SEMANTIC',
+      effectiveMode: 'SEMANTIC',
+      status: 'ready',
+      analyzedItemCount: 2,
+      entries: [{ ...wordCloudEntry('Klare Struktur', 'struktur'), labelOrigin: 'model' }],
+    });
+
+    component.setPresenterFreetextWordCloudMode('SEMANTIC');
+    await vi.waitFor(() => expect(component.presenterFreetextSemanticPending()).toBe(false));
+    expect(component.freetextStageAnalyzedItemCount()).toBe(2);
+    component.freetextResponses.update((responses) => [...responses, 'Übung']);
+    expect(component.freetextStageAnalyzedItemCount()).toBe(2);
+    expect(setFreetextWordCloudProjectionMutateMock).toHaveBeenLastCalledWith(
+      expect.objectContaining({ projection: expect.objectContaining({ analyzedItemCount: 2 }) }),
+    );
+    fixture.destroy();
+  });
+
   it('meldet im Freitext-Presenter eine Änderung bei gleich vielen Antworten', async () => {
     const fixture = TestBed.createComponent(SessionPresentComponent);
     fixture.detectChanges();
@@ -2020,6 +2048,35 @@ describe('SessionPresentComponent', () => {
       'Ähnliche Antworten wurden automatisch gruppiert. Die lokale KI hat den Themennamen formuliert.',
     );
     expect(analysis.querySelector('.session-present__word-cloud-analysis-options')).toBeNull();
+    expect(analysis.textContent).toContain('2 zugehörige Antworten');
+    expect(analysis.textContent).toContain('Sichtbar: 1 Thema.');
+    expect(analysis.textContent).not.toContain('Antworten analysiert');
+    expect(analysis.textContent).not.toContain('In der Wortwolke vertreten');
+
+    fixture.componentInstance.freetextWordCloudProjection.update((projection) =>
+      projection
+        ? {
+            ...projection,
+            analyzedItemCount: 9,
+            entries: [
+              ...projection.entries,
+              { key: 'zweites-thema', label: 'Statistikübung', count: 1, labelOrigin: 'model' },
+            ],
+          }
+        : null,
+    );
+    fixture.detectChanges();
+    expect(analysis.textContent).toContain('9 Antworten analysiert.');
+    expect(analysis.textContent).toContain('Sichtbar: 2 Themen.');
+    fixture.componentInstance.togglePresenterFreetextWordCloudFreeze();
+    fixture.componentInstance.freetextWordCloudProjection.update((projection) =>
+      projection ? { ...projection, analyzedItemCount: 12 } : null,
+    );
+    fixture.detectChanges();
+    expect(analysis.textContent).toContain('9 Antworten analysiert.');
+    fixture.componentInstance.togglePresenterFreetextWordCloudFreeze();
+    fixture.detectChanges();
+    expect(analysis.textContent).toContain('12 Antworten analysiert.');
 
     fixture.componentInstance.freetextWordCloudProjection.update((projection) =>
       projection ? { ...projection, analysisStatus: 'stale' } : null,
@@ -4709,7 +4766,8 @@ describe('SessionPresentComponent', () => {
     fixture.detectChanges();
     const hint = () =>
       analysis.querySelector('.session-present__word-cloud-view-hint')?.textContent?.trim();
-    expect(hint()).toBe('Ähnliche Beiträge, zusammengefasst als Themen.');
+    expect(hint()).toBeUndefined();
+    expect(analysis.textContent).toContain('Ähnliche Fragen wurden automatisch gruppiert.');
 
     for (const [effectiveMode, smoothingActive, label, expected] of [
       ['THEME', false, 'Roter Faden', 'Wörter und kurze Wortgruppen wie »roter Faden«.'],

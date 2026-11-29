@@ -223,6 +223,9 @@
         </label>
       }
       <div wordCloudAnalysisOptions class="qa-word-cloud-dialog__analysis-options">
+        @if (data.localCorpus?.()) {
+          <p class="qa-word-cloud-dialog__mode-note">{{ localCorpusNote }}</p>
+        }
         <p class="qa-word-cloud-dialog__mode-note qa-word-cloud-dialog__view-hint">
           {{ viewHint() }}
         </p>
