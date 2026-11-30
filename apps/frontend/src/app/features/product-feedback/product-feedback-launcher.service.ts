@@ -1,5 +1,5 @@
 import { DOCUMENT } from '@angular/common';
-import { Injectable, Injector, LOCALE_ID, inject } from '@angular/core';
+import { DestroyRef, Injectable, Injector, LOCALE_ID, inject } from '@angular/core';
 import { Router } from '@angular/router';
 import type {
   ProductFeedbackActiveChannel,
@@ -15,6 +15,8 @@ import { trpc } from '../../core/trpc.client';
 import {
   detectProductFeedbackDeviceClass,
   flushProductFeedbackOutbox,
+  nextProductFeedbackOutboxRetryAt,
+  observeProductFeedbackOutbox,
   PRODUCT_FEEDBACK_SEND_TIMEOUT_MS,
 } from './product-feedback-storage';
 
@@ -64,6 +66,21 @@ export class ProductFeedbackLauncherService {
   private readonly router = inject(Router);
   private readonly localeId = inject(LOCALE_ID);
   private readonly document = inject(DOCUMENT);
+  private retryTimer?: number;
+  private flush?: Promise<void>;
+
+  constructor() {
+    const win = this.document.defaultView;
+    if (!win?.navigator) return;
+    const reschedule = () => this.scheduleOutboxRetry();
+    const stopObserving = observeProductFeedbackOutbox(win, reschedule);
+    win.addEventListener('offline', reschedule);
+    inject(DestroyRef).onDestroy(() => {
+      stopObserving();
+      win.removeEventListener('offline', reschedule);
+      win.clearTimeout(this.retryTimer);
+    });
+  }
 
   async open(
     launchContext: ProductFeedbackLaunchContext = {},
@@ -141,24 +158,50 @@ export class ProductFeedbackLauncherService {
     );
   }
 
-  async flushOutbox(): Promise<void> {
-    await flushProductFeedbackOutbox({
-      submit: (payload) => trpc.productFeedback.submit.mutate(payload as never),
-      followUp: (payload) => trpc.productFeedback.followUp.mutate(payload as never),
-      inAppSubmit: async (payload) => {
-        const draft = payload as Omit<ProductFeedbackInAppSubmitInput, 'challengeToken'>;
-        const { challengeToken } = await trpc.productFeedback.getInAppChallenge.mutate({
-          idempotencyKey: draft.idempotencyKey,
-        });
-        return trpc.productFeedback.submitInApp.mutate({ ...draft, challengeToken });
-      },
-      inAppFollowUp: (payload) => trpc.productFeedback.followUpInApp.mutate(payload as never),
-      submitV2: (payload) =>
-        trpc.productFeedback.submitV2.mutate(payload as never, {
-          signal: AbortSignal.timeout(PRODUCT_FEEDBACK_SEND_TIMEOUT_MS),
-        }),
-      inAppSubmitV2: (payload) => this.submitDraft(payload as ProductFeedbackInAppDraft),
+  flushOutbox(retryNow = false, v2Only = false): Promise<void> {
+    if (this.flush) return this.flush;
+    if (!this.document.defaultView?.navigator.onLine) return Promise.resolve();
+    this.flush = this.sendOutbox(retryNow, v2Only).finally(() => {
+      this.flush = undefined;
+      this.scheduleOutboxRetry();
     });
+    return this.flush;
+  }
+
+  private scheduleOutboxRetry(): void {
+    const win = this.document.defaultView;
+    if (!win) return;
+    win.clearTimeout(this.retryTimer);
+    if (!win.navigator.onLine || this.flush) return;
+    const at = nextProductFeedbackOutboxRetryAt();
+    if (at === undefined) return;
+    this.retryTimer = win.setTimeout(
+      () => void this.flushOutbox(false, true),
+      Math.max(0, at - Date.now()),
+    );
+  }
+
+  private async sendOutbox(retryNow: boolean, v2Only: boolean): Promise<void> {
+    await flushProductFeedbackOutbox(
+      {
+        submit: (payload) => trpc.productFeedback.submit.mutate(payload as never),
+        followUp: (payload) => trpc.productFeedback.followUp.mutate(payload as never),
+        inAppSubmit: async (payload) => {
+          const draft = payload as Omit<ProductFeedbackInAppSubmitInput, 'challengeToken'>;
+          const { challengeToken } = await trpc.productFeedback.getInAppChallenge.mutate({
+            idempotencyKey: draft.idempotencyKey,
+          });
+          return trpc.productFeedback.submitInApp.mutate({ ...draft, challengeToken });
+        },
+        inAppFollowUp: (payload) => trpc.productFeedback.followUpInApp.mutate(payload as never),
+        submitV2: (payload) =>
+          trpc.productFeedback.submitV2.mutate(payload as never, {
+            signal: AbortSignal.timeout(PRODUCT_FEEDBACK_SEND_TIMEOUT_MS),
+          }),
+        inAppSubmitV2: (payload) => this.submitDraft(payload as ProductFeedbackInAppDraft),
+      },
+      { retryNow, v2Only },
+    );
   }
 
   private isLiveRouteGroup(routeGroup: ProductFeedbackRouteGroup): boolean {

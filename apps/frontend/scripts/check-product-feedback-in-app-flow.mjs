@@ -293,6 +293,147 @@ async function verifyOfflineRetry(page) {
   }
 }
 
+const inAppSubmitRoute = /\/trpc\/[^?]*productFeedback\.submitInAppV2(?:[?,]|$)/;
+
+function rejectInAppSubmit(route, { status, code, number, retryAfter }) {
+  return route.fulfill({
+    status,
+    headers: retryAfter ? { 'Retry-After': String(retryAfter) } : {},
+    json: [
+      {
+        error: {
+          message: 'Testantwort für den Produktfeedback-Postausgang',
+          code: number,
+          data: { code, httpStatus: status, path: 'productFeedback.submitInAppV2' },
+        },
+      },
+    ],
+  });
+}
+
+async function verifyOnlineRecovery(page) {
+  await openImprove(page, { viaFooter: true });
+  const surface = dialog(page);
+  const requests = [];
+  let forwarded = 0;
+  const intercept = async (route) => {
+    requests.push({ at: Date.now(), body: route.request().postData() });
+    if (requests.length === 1) return route.abort('failed');
+    if (requests.length === 2) {
+      return rejectInAppSubmit(route, {
+        status: 429,
+        code: 'TOO_MANY_REQUESTS',
+        number: -32029,
+        retryAfter: 12,
+      });
+    }
+    forwarded += 1;
+    return route.continue();
+  };
+  await page.route(inAppSubmitRoute, intercept);
+  try {
+    await page.evaluate(() => {
+      document.body.dataset.feedbackOnlineEvents = '0';
+      window.addEventListener('online', () => {
+        document.body.dataset.feedbackOnlineEvents = '1';
+      });
+    });
+    await surface.getByRole('textbox').fill('Vorgemerkt trotz erreichbarer Browser-Verbindung.');
+    const saved = page.waitForResponse(
+      (response) => response.url().includes('productFeedback.submitInAppV2') && response.ok(),
+      { timeout: 40_000 },
+    );
+    await surface.locator('button[type="submit"]').click();
+    const done = surface.getByRole('button', { name: DONE_NAME });
+    await done.waitFor();
+    await done.click();
+    await saved;
+    await page.waitForFunction(() => localStorage.getItem('productFeedback:outbox:v2') === '[]');
+    ensure(
+      requests.length === 3 && forwarded === 1,
+      `Die Wiederholung muss genau eine echte Abgabe erzeugen (${requests.length} Versuche, ${forwarded} an die API)`,
+    );
+    ensure(requests[2].at - requests[1].at >= 12_000, 'Retry-After wurde unterschritten');
+    const keys = requests.map(({ body }) => JSON.parse(body)[0].idempotencyKey);
+    ensure(
+      keys.every((key) => key && key === keys[0]),
+      'Die Vorgangs-ID hat sich beim Retry geändert',
+    );
+    const stayedOnline = await page.evaluate(
+      () => navigator.onLine && document.body.dataset.feedbackOnlineEvents === '0',
+    );
+    ensure(stayedOnline, 'Die Wiederholung hat ein Online-Event oder einen Reload gebraucht');
+  } finally {
+    await page.unroute(inAppSubmitRoute, intercept);
+  }
+}
+
+async function verifyOfflineRejection(page) {
+  const context = page.context();
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  const message = 'Dieser <b>Entwurf</b> bleibt nach dauerhafter Ablehnung erhalten.';
+  const reject = (route) =>
+    rejectInAppSubmit(route, { status: 403, code: 'FORBIDDEN', number: -32003 });
+  await page.route(inAppSubmitRoute, reject);
+  try {
+    await openImprove(page, { viaFooter: true });
+    const surface = dialog(page);
+    const text = surface.getByRole('textbox');
+    const submit = surface.locator('button[type="submit"]');
+    await context.setOffline(true);
+    await text.fill('Zwischen Worten steht ein \u202e Steuerzeichen');
+    ensure(await submit.isDisabled(), 'Ungültiger Text kann offline vorgemerkt werden');
+    ensure(
+      (await text.getAttribute('aria-invalid')) === 'true',
+      'Die Eingabe meldet den Validierungsfehler nicht',
+    );
+    await text.fill(message);
+    await submit.click();
+    await surface.getByRole('button', { name: DONE_NAME }).click();
+    const failure = page.waitForResponse(
+      (response) =>
+        response.url().includes('productFeedback.submitInAppV2') && response.status() === 403,
+    );
+    await context.setOffline(false);
+    await failure;
+    await openImprove(page, { viaFooter: true });
+    await page.setViewportSize({ width: 320, height: 600 });
+    await surface.locator('.product-feedback-in-app-dialog__outbox summary').click();
+    const entry = surface.locator('[data-outbox-entry]');
+    await entry
+      .getByText(/^(Nicht gesendet|Not sent|Non envoyé|Sin enviar|Non inviato)$/)
+      .waitFor();
+    const stored = entry.getByText(message, { exact: true });
+    await stored.waitFor();
+    ensure(
+      (await stored.locator('b').count()) === 0,
+      'Gespeicherter Freitext wurde als HTML dargestellt',
+    );
+    await entry
+      .getByRole('button', {
+        name: /Text kopieren|Copy text|Copier le texte|Copiar el texto|Copia il testo/,
+      })
+      .click();
+    await page.waitForFunction(
+      async (text) => (await navigator.clipboard.readText()) === text,
+      message,
+    );
+    await shot(page, '01-footer-unsent-mobile');
+    await entry
+      .getByRole('button', { name: /^(Löschen|Delete|Supprimer|Eliminar|Elimina)$/ })
+      .click();
+    await entry.waitFor({ state: 'hidden' });
+    await page.waitForFunction(() =>
+      document.activeElement?.matches('[data-testid="product-feedback-in-app-dialog"] textarea'),
+    );
+    await closeDialog(page);
+  } finally {
+    await page.setViewportSize(DESKTOP);
+    await context.setOffline(false);
+    await page.unroute(inAppSubmitRoute, reject);
+  }
+}
+
 async function ensureNoImproveCta(page, label) {
   const count = await improveButton(page).count();
   ensure(count === 0, `${label}: „arsnova.eu verbessern“ darf nicht sichtbar sein (${count})`);
@@ -372,7 +513,7 @@ async function main() {
 
   try {
     // ── 1) Desktop-Footer Startseite ───────────────────────────────────────
-    const homeContext = await browser.newContext({ viewport: DESKTOP });
+    const homeContext = await browser.newContext({ viewport: DESKTOP, serviceWorkers: 'block' });
     const homePage = await homeContext.newPage();
     await homePage.goto(`${BASE_URL}/`, { waitUntil: 'domcontentloaded', timeout: 30_000 });
     await homePage.waitForTimeout(800);
@@ -384,8 +525,13 @@ async function main() {
     );
     await completeWrittenFeedback(homePage, '01-footer-home');
     await verifyOfflineRetry(homePage);
+    await verifyOnlineRecovery(homePage);
+    await verifyOfflineRejection(homePage);
     await homeContext.close();
-    logStep('Desktop-Footer', 'Freitext und Offline-Reconnect geprüft');
+    logStep(
+      'Desktop-Footer',
+      'Freitext, Offline-Reconnect, Online-Retry und dauerhafte Ablehnung geprüft',
+    );
 
     // ── 2) Mobile Hilfe ────────────────────────────────────────────────────
     const helpContext = await browser.newContext({ viewport: MOBILE });

@@ -26,6 +26,9 @@ export const PRODUCT_FEEDBACK_HOST_COOLDOWN_MS = 14 * 24 * 60 * 60 * 1000;
 export const PRODUCT_FEEDBACK_OUTBOX_MAX_AGE_MS =
   PRODUCT_FEEDBACK_OUTBOX_RETENTION_DAYS * 24 * 60 * 60 * 1000;
 export const PRODUCT_FEEDBACK_SEND_TIMEOUT_MS = 12_000;
+export const PRODUCT_FEEDBACK_OUTBOX_CHANGED = 'product-feedback-outbox-changed';
+const MAX_AUTOMATIC_RETRIES = 12;
+const MAX_BACKOFF_MS = 5 * 60_000;
 
 export type ProductFeedbackOutboxItem = {
   id: string;
@@ -33,6 +36,11 @@ export type ProductFeedbackOutboxItem = {
   payload: Record<string, unknown>;
   createdAt: number;
   expired?: boolean;
+  failed?: true;
+  retryAttempts?: number;
+  retryAt?: number;
+  rateLimitedUntil?: number;
+  postSessionRole?: ProductFeedbackRole;
 };
 
 export type PendingHostInvite = {
@@ -232,6 +240,7 @@ export function saveProductFeedbackOutbox(items: ProductFeedbackOutboxItem[]): v
   if (!canUseStorage()) return;
   localStorage.setItem(OUTBOX_KEY, JSON.stringify(items.filter((item) => !isV2(item))));
   localStorage.setItem(OUTBOX_V2_KEY, JSON.stringify(items.filter(isV2)));
+  notifyOutboxChanged();
 }
 
 export function enqueueProductFeedbackOutbox(item: ProductFeedbackOutboxItem): void {
@@ -239,14 +248,38 @@ export function enqueueProductFeedbackOutbox(item: ProductFeedbackOutboxItem): v
   const key = isV2(item) ? OUTBOX_V2_KEY : OUTBOX_KEY;
   const items = loadOutbox(key).filter((existing) => existing.id !== item.id);
   localStorage.setItem(key, JSON.stringify([...items, item]));
+  notifyOutboxChanged();
 }
 
 export function removeProductFeedbackOutboxItem(id: string): void {
   for (const key of [OUTBOX_KEY, OUTBOX_V2_KEY]) {
     const items = loadOutbox(key);
     const remaining = items.filter((item) => item.id !== id);
-    if (remaining.length !== items.length) localStorage.setItem(key, JSON.stringify(remaining));
+    if (remaining.length === items.length) continue;
+    localStorage.setItem(key, JSON.stringify(remaining));
+    notifyOutboxChanged();
   }
+}
+
+function notifyOutboxChanged(): void {
+  if (typeof window !== 'undefined')
+    window.dispatchEvent(new Event(PRODUCT_FEEDBACK_OUTBOX_CHANGED));
+}
+
+export function observeProductFeedbackOutbox(window: Window, onChange: () => void): () => void {
+  const onStorage = (event: StorageEvent) => {
+    if (event.key === OUTBOX_KEY || event.key === OUTBOX_V2_KEY || event.key === null) onChange();
+  };
+  window.addEventListener(PRODUCT_FEEDBACK_OUTBOX_CHANGED, onChange);
+  window.addEventListener('storage', onStorage);
+  return () => {
+    window.removeEventListener(PRODUCT_FEEDBACK_OUTBOX_CHANGED, onChange);
+    window.removeEventListener('storage', onStorage);
+  };
+}
+
+export function isProductFeedbackOutboxFailed(item: ProductFeedbackOutboxItem): boolean {
+  return Boolean(item.expired || item.failed);
 }
 
 function isV2(item: ProductFeedbackOutboxItem): boolean {
@@ -290,12 +323,124 @@ function isRetriableOutboxError(item: ProductFeedbackOutboxItem, error: unknown)
   const code = productFeedbackErrorCode(error);
   return (
     isRetriableProductFeedbackError(error) ||
-    (isV2(item) && (code === 'NOT_FOUND' || code === 'TOO_MANY_REQUESTS')) ||
+    (isV2(item) &&
+      (code === 'NOT_FOUND' ||
+        code === 'TOO_MANY_REQUESTS' ||
+        code === 'BAD_GATEWAY' ||
+        code === 'SERVICE_UNAVAILABLE' ||
+        code === 'GATEWAY_TIMEOUT')) ||
     (item.kind === 'inAppSubmitV2' && code === 'PRECONDITION_FAILED')
   );
 }
 
 const sending = new Set<string>();
+
+function retryAt(item: ProductFeedbackOutboxItem, retryNow: boolean): number {
+  if (retryNow) return item.rateLimitedUntil ?? 0;
+  if ((item.retryAttempts ?? 0) > MAX_AUTOMATIC_RETRIES) return Infinity;
+  return item.retryAt ?? 0;
+}
+
+export function nextProductFeedbackOutboxRetryAt(): number | undefined {
+  const at = loadOutbox(OUTBOX_V2_KEY).reduce((earliest, item) => {
+    if (isProductFeedbackOutboxFailed(item) || sending.has(item.id)) return earliest;
+    const next = retryAt(item, false);
+    return next < item.createdAt + PRODUCT_FEEDBACK_OUTBOX_MAX_AGE_MS
+      ? Math.min(earliest, next)
+      : earliest;
+  }, Infinity);
+  return Number.isFinite(at) ? at : undefined;
+}
+
+function getRateLimitDelay(error: unknown): number {
+  const value = error as {
+    data?: { retryAfterSeconds?: number; httpStatus?: number };
+    shape?: { data?: { retryAfterSeconds?: number } };
+    meta?: { response?: Response };
+  };
+  const response = value?.meta?.response;
+  if (
+    productFeedbackErrorCode(error) !== 'TOO_MANY_REQUESTS' &&
+    value?.data?.httpStatus !== 429 &&
+    response?.status !== 429
+  ) {
+    return 0;
+  }
+  const raw = response?.headers.get('Retry-After');
+  const headerDelay = !raw
+    ? 0
+    : /^\d+$/.test(raw)
+      ? Number(raw) * 1000
+      : Date.parse(raw) - Date.now();
+  const serverDelay =
+    (value?.data?.retryAfterSeconds ?? value?.shape?.data?.retryAfterSeconds ?? 0) * 1000;
+  return (
+    Math.max(
+      0,
+      Number.isFinite(headerDelay) ? headerDelay : 0,
+      Number.isFinite(serverDelay) ? serverDelay : 0,
+    ) || 60_000
+  );
+}
+
+function recordOutboxFailure(item: ProductFeedbackOutboxItem, error: unknown): boolean {
+  const retriable = isRetriableOutboxError(item, error);
+  if (!isV2(item)) {
+    if (!retriable) removeProductFeedbackOutboxItem(item.id);
+    return retriable;
+  }
+  const current = loadOutbox(OUTBOX_V2_KEY).find((entry) => entry.id === item.id);
+  if (!current) return false;
+  if (retriable) {
+    const retryAttempts = Math.max(current.retryAttempts ?? 0, item.retryAttempts ?? 0) + 1;
+    const now = Date.now();
+    const delay = Math.min(5_000 * 2 ** (retryAttempts - 1), MAX_BACKOFF_MS);
+    const rateLimitDelay = getRateLimitDelay(error);
+    const rateLimitedUntil = Math.max(current.rateLimitedUntil ?? 0, now + rateLimitDelay);
+    enqueueProductFeedbackOutbox({
+      ...current,
+      retryAttempts,
+      retryAt: Math.max(now + delay, rateLimitedUntil),
+      rateLimitedUntil,
+    });
+  } else {
+    enqueueProductFeedbackOutbox({
+      ...current,
+      failed: true,
+      expired:
+        item.kind === 'submitV2' && productFeedbackErrorCode(error) === 'PRECONDITION_FAILED',
+    });
+  }
+  return retriable;
+}
+
+function completeOutboxItem(item: ProductFeedbackOutboxItem): void {
+  if (item.kind === 'submitV2') {
+    if (item.postSessionRole)
+      markProductFeedbackCooldown(`POST_SESSION_V1:${item.postSessionRole}`);
+    // Clear matching tab-local invitations first, including entries queued before this release.
+    if (canUseSessionStorage()) {
+      const keys = Array.from({ length: sessionStorage.length }, (_, index) =>
+        sessionStorage.key(index),
+      );
+      for (const key of keys) {
+        if (!key?.startsWith(CLAIMED_INVITE_PREFIX)) continue;
+        try {
+          const invite = JSON.parse(
+            sessionStorage.getItem(key) ?? 'null',
+          ) as ClaimedProductFeedbackInvite | null;
+          if (invite?.inviteToken !== item.payload['inviteToken']) continue;
+          const role = key.slice(CLAIMED_INVITE_PREFIX.length).split(':', 1)[0];
+          markProductFeedbackCooldown(`POST_SESSION_V1:${role}`);
+          sessionStorage.removeItem(key);
+        } catch {
+          // Ignore malformed cached invitations.
+        }
+      }
+    }
+  }
+  removeProductFeedbackOutboxItem(item.id);
+}
 
 /** Store the complete explicit submission before attempting delivery, including across reloads. */
 export async function sendProductFeedback(
@@ -313,36 +458,42 @@ export async function sendProductFeedback(
     }
     if (typeof navigator !== 'undefined' && !navigator.onLine && stored) return 'queued';
     await send(AbortSignal.timeout(PRODUCT_FEEDBACK_SEND_TIMEOUT_MS));
-    if (stored) removeProductFeedbackOutboxItem(item.id);
+    if (stored) completeOutboxItem(item);
     return 'saved';
   } catch (error) {
-    if (stored && isRetriableOutboxError(item, error)) return 'queued';
-    if (stored) removeProductFeedbackOutboxItem(item.id);
+    if (stored && recordOutboxFailure(item, error)) return 'queued';
     throw error;
   } finally {
     sending.delete(item.id);
+    if (stored) notifyOutboxChanged();
   }
 }
 
 export async function flushProductFeedbackOutbox(
   sender: ProductFeedbackOutboxSender,
+  options: { retryNow?: boolean; v2Only?: boolean } = {},
 ): Promise<void> {
-  for (const item of loadProductFeedbackOutbox()) {
-    const send = sender[item.kind];
-    if (!send || item.expired || sending.has(item.id)) continue;
+  for (const queued of loadProductFeedbackOutbox()) {
+    if (sending.has(queued.id) || (options.v2Only && !isV2(queued))) continue;
+    const send = sender[queued.kind];
+    if (!send) continue;
+    const item = loadOutbox(isV2(queued) ? OUTBOX_V2_KEY : OUTBOX_KEY).find(
+      (entry) => entry.id === queued.id,
+    );
+    if (
+      !item ||
+      isProductFeedbackOutboxFailed(item) ||
+      retryAt(item, !!options.retryNow) > Date.now()
+    ) {
+      continue;
+    }
+    if (typeof navigator !== 'undefined' && !navigator.onLine) break;
     sending.add(item.id);
     try {
       await send(item.payload);
-      removeProductFeedbackOutboxItem(item.id);
+      completeOutboxItem(item);
     } catch (error) {
-      if (isRetriableOutboxError(item, error)) continue;
-      if (item.kind === 'submitV2' && productFeedbackErrorCode(error) === 'PRECONDITION_FAILED') {
-        if (loadOutbox(OUTBOX_V2_KEY).some((entry) => entry.id === item.id)) {
-          enqueueProductFeedbackOutbox({ ...item, expired: true });
-        }
-      } else {
-        removeProductFeedbackOutboxItem(item.id);
-      }
+      recordOutboxFailure(item, error);
     } finally {
       sending.delete(item.id);
     }

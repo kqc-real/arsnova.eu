@@ -734,19 +734,23 @@ export class AppComponent implements OnInit, OnDestroy {
     await this.injector.get(ProductFeedbackLauncherService).open({}, focusReturn);
   }
 
-  private async flushProductFeedbackOutbox(): Promise<void> {
+  private async flushProductFeedbackOutbox(retryNow = false): Promise<void> {
     const { ProductFeedbackLauncherService } =
       await import('./features/product-feedback/product-feedback-launcher.service');
     if (this.destroyed) return;
-    await this.injector.get(ProductFeedbackLauncherService).flushOutbox();
+    await this.injector.get(ProductFeedbackLauncherService).flushOutbox(retryNow);
   }
 
-  async checkApiConnection(): Promise<void> {
+  async checkApiConnection(options: { retryFeedback?: boolean } = {}): Promise<void> {
     try {
       const bundle = await trpc.health.footerBundle.query();
+      const recovered = !this.isOnline();
       this.apiStatus.set(bundle.check.status);
       this.footerStatus.set(bundle.stats);
       this.isOnline.set(true);
+      if ((recovered || options.retryFeedback) && isPlatformBrowser(this.platformId)) {
+        void this.flushProductFeedbackOutbox(true);
+      }
     } catch {
       this.apiStatus.set(null);
       this.footerStatus.set(null);
@@ -897,7 +901,7 @@ export class AppComponent implements OnInit, OnDestroy {
   async retryApiConnection(): Promise<void> {
     this.apiRetrying.set(true);
     this.footerHealthCheckDone.set(false);
-    await this.checkApiConnection();
+    await this.checkApiConnection({ retryFeedback: true });
     this.apiRetrying.set(false);
   }
 

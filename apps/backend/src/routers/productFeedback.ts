@@ -65,6 +65,7 @@ async function enforceClaimRate(ctx: Context): Promise<void> {
     throw new TRPCError({
       code: 'TOO_MANY_REQUESTS',
       message: 'Zu viele Anfragen. Bitte kurz warten.',
+      cause: { retryAfterSeconds: result.retryAfterSeconds },
     });
   }
 }
@@ -76,6 +77,7 @@ async function enforceMutateRate(ctx: Context): Promise<void> {
     throw new TRPCError({
       code: 'TOO_MANY_REQUESTS',
       message: 'Zu viele Anfragen. Bitte kurz warten.',
+      cause: { retryAfterSeconds: result.retryAfterSeconds },
     });
   }
 }

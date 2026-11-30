@@ -21,7 +21,7 @@ export const PRODUCT_FEEDBACK_ADMIN_MIN_SEGMENT = 5;
 export const PRODUCT_FEEDBACK_LLM_EXPORT_MAX_CASES = 300;
 /** Maximal gelesene Filtertreffer vor der Fallauswahl (Story 12.3). */
 export const PRODUCT_FEEDBACK_LLM_EXPORT_MAX_SCAN = 2_000;
-export const PRODUCT_FEEDBACK_LLM_EXPORT_PROMPT_VERSION = 3;
+export const PRODUCT_FEEDBACK_LLM_EXPORT_PROMPT_VERSION = 4;
 export const PRODUCT_FEEDBACK_LLM_EXPORT_MARKDOWN_MAX = 500_000;
 export const PRODUCT_FEEDBACK_PARTICIPANT_SAMPLE_RATE = 0.1;
 export const PRODUCT_FEEDBACK_PARTICIPANT_SAMPLE_MAX = 25;
@@ -50,6 +50,15 @@ function feedbackPlainText(max: number, min = 0) {
       return true;
     });
 }
+
+export const ProductFeedbackInAppMessageSchema = feedbackPlainText(
+  PRODUCT_FEEDBACK_IN_APP_MESSAGE_MAX,
+  1,
+);
+
+export const ProductFeedbackPostSessionMessageSchema = feedbackPlainText(
+  PRODUCT_FEEDBACK_POST_SESSION_MESSAGE_MAX,
+);
 
 export const ProductFeedbackSourceEnum = z.enum(['POST_SESSION', 'IN_APP']);
 export type ProductFeedbackSource = z.infer<typeof ProductFeedbackSourceEnum>;
@@ -323,7 +332,7 @@ export type ProductFeedbackSubmitInput = z.infer<typeof ProductFeedbackSubmitInp
 export const ProductFeedbackSubmitV2InputSchema = ProductFeedbackSubmitInputSchema.omit({
   area: true,
 }).extend({
-  message: feedbackPlainText(PRODUCT_FEEDBACK_POST_SESSION_MESSAGE_MAX).optional(),
+  message: ProductFeedbackPostSessionMessageSchema.optional(),
 });
 export type ProductFeedbackSubmitV2Input = z.infer<typeof ProductFeedbackSubmitV2InputSchema>;
 
@@ -579,7 +588,7 @@ export const ProductFeedbackInAppSubmitV2InputSchema = z
     idempotencyKey: z.uuid(),
     role: ProductFeedbackRoleEnum,
     area: ProductFeedbackInAppAreaEnum.optional(),
-    message: feedbackPlainText(PRODUCT_FEEDBACK_IN_APP_MESSAGE_MAX, 1),
+    message: ProductFeedbackInAppMessageSchema,
     context: ProductFeedbackInAppContextSchema,
   })
   .strict()
@@ -601,7 +610,7 @@ export const ProductFeedbackInAppFollowUpInputSchema = z
   .object({
     followUpCapability: z.string().trim().min(32).max(128),
     idempotencyKey: z.uuid(),
-    message: feedbackPlainText(PRODUCT_FEEDBACK_IN_APP_MESSAGE_MAX, 1).optional(),
+    message: ProductFeedbackInAppMessageSchema.optional(),
     impact: ProductFeedbackImpactEnum.optional(),
   })
   .strict()

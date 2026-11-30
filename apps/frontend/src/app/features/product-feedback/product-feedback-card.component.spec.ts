@@ -4,6 +4,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { getProductFeedbackSurveyDefinition } from '@arsnova/shared-types';
 import { ProductFeedbackCardComponent } from './product-feedback-card.component';
 import {
+  enqueueProductFeedbackOutbox,
+  flushProductFeedbackOutbox,
+  isProductFeedbackInCooldown,
   loadProductFeedbackOutbox,
   storeClaimedProductFeedbackInvite,
   storeProductFeedbackParticipantClaimToken,
@@ -117,6 +120,38 @@ describe('ProductFeedbackCard', () => {
         }),
       }),
     ]);
+  });
+
+  it('lässt bei gültiger Auswahl keinen offline ungültigen Text in die Outbox gelangen', async () => {
+    vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+    storeClaimedProductFeedbackInvite('ABC123', 'HOST', { inviteToken, survey: hostSurvey });
+    const fixture = await card();
+    fixture.componentInstance.primaryAnswer.set('EASY');
+    fixture.componentInstance.messageDraft.set('Ein Text mit \u202e Steuerzeichen');
+    await fixture.componentInstance.submit();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('textarea').getAttribute('aria-invalid')).toBe(
+      'true',
+    );
+    expect(fixture.nativeElement.querySelector('#product-feedback-message-error')).not.toBeNull();
+    expect(loadProductFeedbackOutbox()).toEqual([]);
+  });
+
+  it('unterdrückt nach dem globalen Flush vor Bootstrap eine erledigte Einladung', async () => {
+    storeClaimedProductFeedbackInvite('ABC123', 'HOST', { inviteToken, survey: hostSurvey });
+    enqueueProductFeedbackOutbox({
+      id: 'stable',
+      kind: 'submitV2',
+      createdAt: Date.now(),
+      payload: { inviteToken, message: 'Vor dem Reload bewusst gesendet' },
+    });
+    await flushProductFeedbackOutbox({ submit: vi.fn(), followUp: vi.fn(), submitV2: submit });
+    const fixture = await card();
+    expect(fixture.componentInstance.step()).toBe('hidden');
+    expect(fixture.nativeElement.querySelector('textarea')).toBeNull();
+    expect(claimInvite).not.toHaveBeenCalled();
+    expect(isProductFeedbackInCooldown('POST_SESSION_V1:HOST', 60_000)).toBe(true);
+    expect(submit).toHaveBeenCalledOnce();
   });
 
   it('hält den Entwurf nach Ablehnung und nutzt dieselbe ID für einen Retry', async () => {

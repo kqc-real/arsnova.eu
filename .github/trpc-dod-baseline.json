@@ -129,7 +129,7 @@
     },
     "admin.productFeedback.exportForLlm": {
       "kind": "mutation",
-      "fingerprint": "sha256:af976b3bf2458d438349e9779937556da76a001009961bfedbb274206bfe8776",
+      "fingerprint": "sha256:7b1405e5ebca4e82d46a2a2b7469e1e998286aab2b99302917630f2c28cbcec3",
       "missing": []
     },
     "admin.productFeedback.getDetail": {

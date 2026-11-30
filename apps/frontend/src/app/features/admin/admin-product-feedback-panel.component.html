@@ -189,7 +189,7 @@
         <mat-card appearance="outlined" class="admin-pf__card admin-pf__card--kpi">
           <mat-card-header>
             <mat-card-title i18n="@@admin.productFeedback.inAppVolume"
-              >In-App-Rückmeldungen</mat-card-title
+              >In-App-Rückmeldungen (V2)</mat-card-title
             >
           </mat-card-header>
           <mat-card-content
@@ -199,7 +199,7 @@
         <mat-card appearance="outlined" class="admin-pf__card admin-pf__card--kpi">
           <mat-card-header>
             <mat-card-title i18n="@@admin.productFeedback.blocking"
-              >Davon blockierend</mat-card-title
+              >Davon blockierend (V2)</mat-card-title
             >
           </mat-card-header>
           <mat-card-content
@@ -210,7 +210,9 @@
       <div class="admin-pf__grid">
         <mat-card appearance="outlined" class="admin-pf__card">
           <mat-card-header>
-            <mat-card-title i18n="@@admin.productFeedback.byKind">Feedbackarten</mat-card-title>
+            <mat-card-title i18n="@@admin.productFeedback.byKind"
+              >Feedbackarten (V2)</mat-card-title
+            >
           </mat-card-header>
           <mat-card-content>
             <ul class="admin-pf__bars">
@@ -226,7 +228,7 @@
         <mat-card appearance="outlined" class="admin-pf__card">
           <mat-card-header>
             <mat-card-title i18n="@@admin.productFeedback.versionTrend"
-              >App-Versionen (mindestens 5 Rückmeldungen)</mat-card-title
+              >App-Versionen (V2, mindestens 5 Rückmeldungen)</mat-card-title
             >
           </mat-card-header>
           <mat-card-content>
@@ -397,6 +399,7 @@
                   type="button"
                   class="admin-pf__inbox-item"
                   [class.admin-pf__inbox-item--selected]="selected()?.id === item.id"
+                  [attr.aria-disabled]="triageBusy() || null"
                   (click)="selectFeedback(item.id)"
                 >
                   <span class="admin-pf__inbox-item-head">
@@ -649,7 +652,9 @@
               id="pfIssuePreview"
               matButton="tonal"
               type="button"
-              [disabled]="triageBusy()"
+              [disabled]="triageBusy() || draftLoading()"
+              [disabledInteractive]="true"
+              [attr.aria-busy]="draftLoading() || null"
               (click)="createIssueDraft()"
             >
               <span i18n="@@admin.productFeedback.previewIssue">Issue-Entwurf prüfen</span>
@@ -668,6 +673,7 @@
                     matInput
                     id="pfIssueTitle"
                     [(ngModel)]="issueTitle"
+                    (ngModelChange)="issueApproved = false"
                     name="pfIssueTitle"
                     maxlength="160"
                     [readOnly]="triageBusy()"
@@ -680,6 +686,7 @@
                   <textarea
                     matInput
                     [(ngModel)]="issueObservation"
+                    (ngModelChange)="issueApproved = false"
                     name="pfIssueObservation"
                     maxlength="2000"
                     [readOnly]="triageBusy()"
@@ -692,6 +699,7 @@
                   <textarea
                     matInput
                     [(ngModel)]="issueExpected"
+                    (ngModelChange)="issueApproved = false"
                     name="pfIssueExpected"
                     maxlength="2000"
                     [readOnly]="triageBusy()"

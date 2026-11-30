@@ -1,6 +1,7 @@
 import {
   afterNextRender,
   Component,
+  computed,
   DestroyRef,
   ElementRef,
   Injector,
@@ -19,6 +20,7 @@ import { MatProgressSpinner } from '@angular/material/progress-spinner';
 import { MatRadioButton, MatRadioGroup } from '@angular/material/radio';
 import {
   PRODUCT_FEEDBACK_POST_SESSION_MESSAGE_MAX,
+  ProductFeedbackPostSessionMessageSchema,
   type ProductFeedbackLocale,
   type ProductFeedbackPrimaryAnswer,
   type ProductFeedbackRole,
@@ -35,6 +37,7 @@ import {
   detectProductFeedbackDeviceClass,
   getProductFeedbackParticipantClaimToken,
   isProductFeedbackInCooldown,
+  isProductFeedbackOutboxFailed,
   isProductFeedbackSuppressed,
   markProductFeedbackCooldown,
   newIdempotencyKey,
@@ -95,6 +98,10 @@ export class ProductFeedbackCardComponent implements OnInit {
   readonly inviteExpired = signal(false);
   readonly retryAvailable = signal(true);
   readonly messageMax = PRODUCT_FEEDBACK_POST_SESSION_MESSAGE_MAX;
+  private readonly parsedMessage = computed(() =>
+    ProductFeedbackPostSessionMessageSchema.safeParse(this.messageDraft()),
+  );
+  readonly messageInvalid = computed(() => !this.parsedMessage().success);
   readonly privacyHint = $localize`:@@productFeedback.v2.privacy:Bitte nenne keine Namen, Sessioncodes oder persönlichen Daten und füge keine Quiz- oder Q&A-Inhalte ein.`;
 
   constructor() {
@@ -122,16 +129,24 @@ export class ProductFeedbackCardComponent implements OnInit {
     const role = this.feedbackRole();
     try {
       const restored = peekClaimedProductFeedbackInvite(sessionCode, role);
-      if (
+      const cooldown =
+        role === 'HOST'
+          ? PRODUCT_FEEDBACK_HOST_COOLDOWN_MS
+          : PRODUCT_FEEDBACK_PARTICIPANT_COOLDOWN_MS;
+      if (isProductFeedbackInCooldown(this.cooldownScope(), cooldown)) {
+        this.forgetInvite();
+        this.step.set('hidden');
+        this.dismissed.emit();
+        return;
+      }
+      const submission =
         restored &&
-        loadProductFeedbackOutbox().some(
+        loadProductFeedbackOutbox().find(
           (item) =>
-            item.kind === 'submitV2' &&
-            !item.expired &&
-            item.payload['inviteToken'] === restored.inviteToken,
-        )
-      ) {
-        this.finishSubmission('queued');
+            item.kind === 'submitV2' && item.payload['inviteToken'] === restored.inviteToken,
+        );
+      if (submission) {
+        this.finishSubmission(isProductFeedbackOutboxFailed(submission) ? 'failed' : 'queued');
         return;
       }
       // Restore the already displayed invitation locally. The submit validates its
@@ -159,15 +174,7 @@ export class ProductFeedbackCardComponent implements OnInit {
         }
       }
       if (this.destroyRef.destroyed) return;
-      const cooldown =
-        role === 'HOST'
-          ? PRODUCT_FEEDBACK_HOST_COOLDOWN_MS
-          : PRODUCT_FEEDBACK_PARTICIPANT_COOLDOWN_MS;
-      if (
-        !invite ||
-        isProductFeedbackSuppressed(invite.survey.surveyKey) ||
-        isProductFeedbackInCooldown(this.cooldownScope(), cooldown)
-      ) {
+      if (!invite || isProductFeedbackSuppressed(invite.survey.surveyKey)) {
         this.step.set('hidden');
         this.dismissed.emit();
         return;
@@ -255,6 +262,11 @@ export class ProductFeedbackCardComponent implements OnInit {
       this.hostEl.nativeElement.querySelector<HTMLElement>('mat-radio-group input')?.focus();
       return;
     }
+    const message = this.parsedMessage();
+    if (!message.success) {
+      this.hostEl.nativeElement.querySelector('textarea')?.focus();
+      return;
+    }
     this.busy.set(true);
     this.error.set('');
     this.statusMessage.set(
@@ -266,12 +278,18 @@ export class ProductFeedbackCardComponent implements OnInit {
       primaryAnswer,
       locale,
       deviceClass: detectProductFeedbackDeviceClass(),
-      message: this.messageDraft().trim(),
+      message: message.data,
       idempotencyKey: this.idempotencyKey,
     };
     try {
       const result = await sendProductFeedback(
-        { id: this.idempotencyKey, kind: 'submitV2', payload, createdAt: Date.now() },
+        {
+          id: this.idempotencyKey,
+          kind: 'submitV2',
+          payload,
+          createdAt: Date.now(),
+          postSessionRole: this.feedbackRole(),
+        },
         (signal) => trpc.productFeedback.submitV2.mutate(payload, { signal }),
       );
       if (!this.destroyRef.destroyed) this.finishSubmission(result);
@@ -290,9 +308,11 @@ export class ProductFeedbackCardComponent implements OnInit {
     }
   }
 
-  private finishSubmission(result: 'saved' | 'queued'): void {
-    this.forgetInvite();
-    markProductFeedbackCooldown(this.cooldownScope());
+  private finishSubmission(result: 'saved' | 'queued' | 'failed'): void {
+    if (result === 'saved') {
+      this.forgetInvite();
+      markProductFeedbackCooldown(this.cooldownScope());
+    }
     this.step.set('done');
     this.statusMessage.set(
       result === 'saved'
@@ -305,7 +325,7 @@ export class ProductFeedbackCardComponent implements OnInit {
 
   dismiss(): void {
     if (this.busy()) return;
-    this.forgetInvite();
+    if (this.step() !== 'done') this.forgetInvite();
     if (this.step() === 'primary') markProductFeedbackCooldown(this.cooldownScope());
     this.step.set('hidden');
     const doc = this.hostEl.nativeElement.ownerDocument;

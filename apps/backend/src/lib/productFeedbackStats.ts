@@ -154,10 +154,12 @@ export async function buildProductFeedbackAdminStats(
       where,
       select: { featureAreas: true },
     }),
-    prisma.productFeedbackInviteLedger.aggregate({
-      where: ledgerWhere,
-      _sum: { count: true },
-    }),
+    input.collectionVersion
+      ? Promise.resolve(null)
+      : prisma.productFeedbackInviteLedger.aggregate({
+          where: ledgerWhere,
+          _sum: { count: true },
+        }),
   ]);
 
   const bySurveyAndPrimary = fineRows
@@ -178,7 +180,7 @@ export async function buildProductFeedbackAdminStats(
     .sort((a, b) => b.count - a.count);
 
   // Invitations can be answered by either client version during rollout.
-  const invitationsIssued = input.collectionVersion ? null : (inviteAgg._sum.count ?? 0);
+  const invitationsIssued = input.collectionVersion ? null : (inviteAgg?._sum.count ?? 0);
   const invitationCompletionRate = invitationsIssued
     ? Math.min(1, totals / invitationsIssued)
     : null;
@@ -270,20 +272,26 @@ export async function buildProductFeedbackTriageStats(
     },
     extraWhere,
   );
-  const inAppWhere = mergeWhere({ source: 'IN_APP', collectionVersion: 2 }, where);
-  const [totals, blocking, byKind, byArea, byStatus, byAppVersion, collection] = await Promise.all([
+  const [inApp, collection] = await Promise.all([
+    buildProductFeedbackInAppStats(where, 2),
+    buildProductFeedbackCollectionStats(where),
+  ]);
+  return { ...inApp, collection };
+}
+
+export async function buildProductFeedbackInAppStats(
+  where: Prisma.ProductFeedbackWhereInput,
+  collectionVersion: 1 | 2,
+): Promise<Omit<AdminProductFeedbackTriageStatsDTO, 'collection'>> {
+  const inAppWhere = mergeWhere({ source: 'IN_APP', collectionVersion }, where);
+  const kind = collectionVersion === 2 ? 'triageKind' : 'feedbackKind';
+  const area = collectionVersion === 2 ? 'triageArea' : 'area';
+  const impact = collectionVersion === 2 ? 'triageImpact' : 'impact';
+  const [totals, blocking, byKind, byArea, byStatus, byAppVersion] = await Promise.all([
     prisma.productFeedback.count({ where: inAppWhere }),
-    prisma.productFeedback.count({ where: { ...inAppWhere, triageImpact: 'BLOCKED' } }),
-    prisma.productFeedback.groupBy({
-      by: ['triageKind'],
-      where: inAppWhere,
-      _count: { _all: true },
-    }),
-    prisma.productFeedback.groupBy({
-      by: ['triageArea'],
-      where: inAppWhere,
-      _count: { _all: true },
-    }),
+    prisma.productFeedback.count({ where: { ...inAppWhere, [impact]: 'BLOCKED' } }),
+    prisma.productFeedback.groupBy({ by: [kind], where: inAppWhere, _count: { _all: true } }),
+    prisma.productFeedback.groupBy({ by: [area], where: inAppWhere, _count: { _all: true } }),
     prisma.productFeedback.groupBy({
       by: ['triageStatus'],
       where: inAppWhere,
@@ -294,23 +302,21 @@ export async function buildProductFeedbackTriageStats(
       where: inAppWhere,
       _count: { _all: true },
     }),
-    buildCollectionStats(where),
   ]);
   return {
     totals,
     blocking,
-    byKind: toBuckets(byKind.map((row) => ({ key: row.triageKind, count: row._count._all }))),
-    byArea: toBuckets(byArea.map((row) => ({ key: row.triageArea, count: row._count._all }))),
+    byKind: toBuckets(byKind.map((row) => ({ key: row[kind], count: row._count._all }))),
+    byArea: toBuckets(byArea.map((row) => ({ key: row[area], count: row._count._all }))),
     byStatus: toBuckets(byStatus.map((row) => ({ key: row.triageStatus, count: row._count._all }))),
     byAppVersion: toBuckets(
       byAppVersion.map((row) => ({ key: row.appVersion, count: row._count._all })),
       PRODUCT_FEEDBACK_ADMIN_MIN_SEGMENT,
     ),
-    collection,
   };
 }
 
-async function buildCollectionStats(
+export async function buildProductFeedbackCollectionStats(
   where: Prisma.ProductFeedbackWhereInput,
 ): Promise<AdminProductFeedbackTriageStatsDTO['collection']> {
   const metrics = {

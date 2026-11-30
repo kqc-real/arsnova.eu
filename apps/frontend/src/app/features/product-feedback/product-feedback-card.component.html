@@ -42,7 +42,12 @@
               [maxLength]="messageMax"
               [value]="messageDraft()"
               [readOnly]="busy() || inviteExpired()"
-              aria-describedby="product-feedback-privacy"
+              [attr.aria-invalid]="messageInvalid() || null"
+              [aria-describedby]="
+                messageInvalid()
+                  ? 'product-feedback-privacy product-feedback-message-error'
+                  : 'product-feedback-privacy'
+              "
               (input)="messageDraft.set($any($event.target).value)"
             ></textarea>
             <mat-hint i18n="@@productFeedback.v2.optional">Freiwillig</mat-hint>
@@ -51,6 +56,16 @@
           <p id="product-feedback-privacy" class="product-feedback-card__privacy">
             {{ privacyHint }}
           </p>
+          @if (messageInvalid()) {
+            <p
+              id="product-feedback-message-error"
+              role="alert"
+              class="product-feedback-card__error"
+              i18n="@@productFeedback.v2.invalidText"
+            >
+              Bitte prüfe die Textlänge und entferne unsichtbare Steuerzeichen.
+            </p>
+          }
           @if (error()) {
             <p role="alert" class="product-feedback-card__error">{{ error() }}</p>
           }
@@ -58,7 +73,7 @@
             <button
               matButton="filled"
               type="submit"
-              [disabled]="busy() || inviteExpired() || !primaryAnswer()"
+              [disabled]="busy() || inviteExpired() || !primaryAnswer() || messageInvalid()"
               [disabledInteractive]="true"
               i18n="@@productFeedback.v2.send"
             >

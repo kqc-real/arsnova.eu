@@ -28,7 +28,12 @@
             [maxLength]="messageMax"
             [value]="message()"
             [readOnly]="busy()"
-            aria-describedby="product-feedback-in-app-privacy"
+            [attr.aria-invalid]="messageInvalid() || null"
+            [aria-describedby]="
+              messageInvalid()
+                ? 'product-feedback-in-app-privacy product-feedback-in-app-message-error'
+                : 'product-feedback-in-app-privacy'
+            "
             (input)="message.set($any($event.target).value)"
           ></textarea>
           <mat-hint align="end">{{ message().length }} / {{ messageMax }}</mat-hint>
@@ -40,8 +45,27 @@
           Du brauchst kein Konto. Nur die Verantwortlichen dieser Plattform können deine Rückmeldung
           lesen.
         </p>
+        @if (messageInvalid()) {
+          <p
+            id="product-feedback-in-app-message-error"
+            role="alert"
+            class="product-feedback-in-app-dialog__error"
+            i18n="@@productFeedback.v2.invalidText"
+          >
+            Bitte prüfe die Textlänge und entferne unsichtbare Steuerzeichen.
+          </p>
+        }
         <details>
-          <summary i18n="@@productFeedback.v2.context">Bereich angeben (freiwillig)</summary>
+          <summary>
+            @if (selectedArea(); as areaLabel) {
+              <span i18n="@@productFeedback.v2.contextSelected">Bereich: {{ areaLabel }}</span>
+            } @else {
+              <span i18n="@@productFeedback.v2.context">Bereich angeben (freiwillig)</span>
+            }
+          </summary>
+          <p class="product-feedback-in-app-dialog__hint" i18n="@@productFeedback.v2.contextHint">
+            Wir senden auch grobe technische Angaben wie Browser, Gerätetyp und App-Bereich.
+          </p>
           <mat-form-field appearance="outline">
             <mat-label i18n="@@productFeedback.v2.area">Bereich</mat-label>
             <mat-select
@@ -99,26 +123,38 @@
     @if (outbox().length > 0) {
       <details class="product-feedback-in-app-dialog__outbox">
         <summary i18n="@@productFeedback.inApp.outboxSummary">
-          Ausstehende Rückmeldungen auf diesem Gerät ({{ outbox().length }})
+          Postausgang auf diesem Gerät ({{ outbox().length }})
         </summary>
         <ul>
           @for (item of outbox(); track item.id) {
-            <li>
+            <li [attr.data-outbox-entry]="item.id">
               <span>{{ item.createdAt | date: 'short' }}</span>
+              @if (isOutboxFailed(item)) {
+                <span role="status" i18n="@@productFeedback.outbox.unsent">Nicht gesendet</span>
+              }
               @if (item.expired) {
                 <span i18n="@@productFeedback.status.inviteExpired"
                   >Diese Einladung ist abgelaufen.</span
                 >
-                @if (item.payload['message']) {
-                  <p class="product-feedback-in-app-dialog__expired" dir="auto">
-                    {{ item.payload['message'] }}
-                  </p>
-                }
+              }
+              @if (isOutboxFailed(item) && item.payload['message']; as message) {
+                <p #text class="product-feedback-in-app-dialog__outbox-text" dir="auto">
+                  {{ message }}
+                </p>
+                <button
+                  matButton
+                  type="button"
+                  (click)="copyOutboxText(text)"
+                  i18n="@@productFeedback.outbox.copy"
+                >
+                  Text kopieren
+                </button>
               }
               <button
                 matButton
                 type="button"
                 [disabled]="busy()"
+                [disabledInteractive]="true"
                 (click)="removeOutboxItem(item.id)"
                 i18n="@@common.delete"
               >
@@ -128,6 +164,9 @@
           }
         </ul>
       </details>
+      <p role="status" aria-atomic="true" class="product-feedback-in-app-dialog__hint">
+        {{ outboxAnnouncement() }}
+      </p>
     }
   </div>
 </section>

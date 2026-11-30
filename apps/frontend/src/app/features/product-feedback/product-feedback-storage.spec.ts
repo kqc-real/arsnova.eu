@@ -5,6 +5,9 @@ import {
   isProductFeedbackInCooldown,
   loadProductFeedbackOutbox,
   markProductFeedbackCooldown,
+  nextProductFeedbackOutboxRetryAt,
+  PRODUCT_FEEDBACK_OUTBOX_MAX_AGE_MS,
+  sendProductFeedback,
   rememberPendingHostInvite,
   consumePendingHostInvite,
   suppressProductFeedbackSurvey,
@@ -30,13 +33,68 @@ describe('product-feedback-storage', () => {
       .mockRejectedValueOnce({ data: { code: 'PRECONDITION_FAILED' } });
     const sender = { submit: vi.fn(), followUp: vi.fn(), submitV2 };
     await flushProductFeedbackOutbox(sender);
-    expect(loadProductFeedbackOutbox()).toEqual([item]);
+    expect(loadProductFeedbackOutbox()).toMatchObject([{ ...item, retryAttempts: 1 }]);
     expect(localStorage.getItem('productFeedback:outbox:v1')).toBeNull();
     await flushProductFeedbackOutbox(sender);
-    expect(loadProductFeedbackOutbox()).toEqual([{ ...item, expired: true }]);
+    expect(submitV2).toHaveBeenCalledTimes(1);
+    await flushProductFeedbackOutbox(sender, { retryNow: true });
+    expect(loadProductFeedbackOutbox()).toMatchObject([{ ...item, expired: true, failed: true }]);
     await flushProductFeedbackOutbox(sender);
     expect(submitV2).toHaveBeenCalledTimes(2);
   });
+
+  it('respektiert Retry-After auch bei manueller erneuter Zustellung', async () => {
+    vi.useFakeTimers();
+    const item = {
+      id: 'rate-limited',
+      kind: 'inAppSubmitV2' as const,
+      createdAt: Date.now(),
+      payload: { message: 'Mein Feedback' },
+    };
+    const error = {
+      data: { code: 'TOO_MANY_REQUESTS' },
+      meta: {
+        response: new Response(null, {
+          status: 429,
+          headers: { 'Retry-After': '17' },
+        }),
+      },
+    };
+    expect(await sendProductFeedback(item, vi.fn().mockRejectedValue(error))).toBe('queued');
+    expect(nextProductFeedbackOutboxRetryAt()).toBe(Date.now() + 17_000);
+    const inAppSubmitV2 = vi.fn().mockResolvedValue({ ok: true });
+    const sender = { submit: vi.fn(), followUp: vi.fn(), inAppSubmitV2 };
+    await flushProductFeedbackOutbox(sender, { retryNow: true });
+    expect(inAppSubmitV2).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(17_000);
+    await Promise.all([flushProductFeedbackOutbox(sender), flushProductFeedbackOutbox(sender)]);
+    expect(inAppSubmitV2).toHaveBeenCalledTimes(1);
+    expect(loadProductFeedbackOutbox()).toEqual([]);
+    expect(nextProductFeedbackOutboxRetryAt()).toBeUndefined();
+  });
+
+  it.each(['BAD_REQUEST', 'FORBIDDEN', 'CONFLICT'])(
+    'erhält Text bei endgültiger Ablehnung %s bis zur Aufbewahrungsfrist',
+    async (code) => {
+      vi.useFakeTimers();
+      const item = {
+        id: 'failed',
+        kind: 'submitV2' as const,
+        createdAt: Date.now(),
+        payload: { message: 'Ein Text bleibt kopierbar' },
+      };
+      enqueueProductFeedbackOutbox(item);
+      const submitV2 = vi.fn().mockRejectedValue({ data: { code } });
+      const sender = { submit: vi.fn(), followUp: vi.fn(), submitV2 };
+      await flushProductFeedbackOutbox(sender);
+      await flushProductFeedbackOutbox(sender, { retryNow: true });
+      expect(submitV2).toHaveBeenCalledTimes(1);
+      expect(loadProductFeedbackOutbox()).toMatchObject([{ ...item, failed: true }]);
+      expect(nextProductFeedbackOutboxRetryAt()).toBeUndefined();
+      vi.advanceTimersByTime(PRODUCT_FEEDBACK_OUTBOX_MAX_AGE_MS);
+      expect(loadProductFeedbackOutbox()).toEqual([]);
+    },
+  );
 
   it('erhält beim Flush neu eingereihte Rückmeldungen', async () => {
     enqueueProductFeedbackOutbox({
@@ -58,6 +116,7 @@ describe('product-feedback-storage', () => {
     expect(loadProductFeedbackOutbox()).toEqual([second]);
   });
   afterEach(() => {
+    vi.useRealTimers();
     localStorage.clear();
     sessionStorage.clear();
   });

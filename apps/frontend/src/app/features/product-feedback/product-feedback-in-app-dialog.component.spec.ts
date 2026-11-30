@@ -70,6 +70,14 @@ describe('ProductFeedbackInAppDialogComponent', () => {
     component.message.set('   ');
     await component.submit();
     expect(submitDraft).not.toHaveBeenCalled();
+    component.message.set('Text mit \u202e Steuerzeichen');
+    await component.submit();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('textarea').getAttribute('aria-invalid')).toBe(
+      'true',
+    );
+    expect(submitDraft).not.toHaveBeenCalled();
+    expect(loadProductFeedbackOutbox()).toEqual([]);
     component.area.set(undefined);
     component.message.set('  Die Verbindung brach beim Abstimmen ab.  ');
     await component.submit();

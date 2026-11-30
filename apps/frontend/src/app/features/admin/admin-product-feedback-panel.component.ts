@@ -92,9 +92,10 @@ export class AdminProductFeedbackPanelComponent implements OnInit {
   readonly inbox = signal<AdminProductFeedbackListItem[]>([]);
   readonly nextCursor = signal<string | null>(null);
   readonly selected = signal<AdminProductFeedbackDetail | null>(null);
-  readonly issueDraft = signal<{ title: string; body: string } | null>(null);
+  readonly issueDraft = signal<{ feedbackId: string; title: string; body: string } | null>(null);
   readonly triageStats = signal<AdminProductFeedbackTriageStatsDTO | null>(null);
   readonly triageBusy = signal(false);
+  readonly draftLoading = signal(false);
 
   roleFilter: ProductFeedbackRole | '' = '';
   surveyKeyFilter: ProductFeedbackSurveyKey | '' = '';
@@ -433,6 +434,7 @@ export class AdminProductFeedbackPanelComponent implements OnInit {
 
   private reloadGeneration = 0;
   private inboxGeneration = 0;
+  private selectionGeneration = 0;
 
   onFiltersChanged(): void {
     this.syncFilterState();
@@ -533,8 +535,11 @@ export class AdminProductFeedbackPanelComponent implements OnInit {
   }
 
   onInboxFiltersChanged(): void {
-    this.selected.set(null);
-    this.issueDraft.set(null);
+    if (!this.triageBusy()) {
+      ++this.selectionGeneration;
+      this.selected.set(null);
+      this.resetIssueDraft();
+    }
     void this.loadInbox(true).catch((error) => {
       this.error.set(
         localizeKnownServerError(
@@ -594,22 +599,35 @@ export class AdminProductFeedbackPanelComponent implements OnInit {
   }
 
   async selectFeedback(id: string): Promise<void> {
-    this.triageBusy.set(true);
-    this.issueDraft.set(null);
+    if (this.triageBusy()) return;
+    const generation = ++this.selectionGeneration;
+    this.selected.set(null);
+    this.resetIssueDraft();
     try {
-      const detail = await trpc.admin.productFeedback.getDetail.query({ id });
-      this.selected.set(detail);
-      this.resolvedInVersion = detail.resolvedInVersion ?? '';
-      this.publicResolutionUrl = detail.publicResolutionUrl ?? '';
-      this.issueNumber = detail.githubIssueNumber;
-      this.issueUrl = detail.githubIssueUrl ?? '';
-      this.triageKind = detail.triageKind ?? null;
-      this.triageArea = detail.triageArea as AdminProductFeedbackUpdateTriageInput['area'];
-      this.triageImpact = detail.triageImpact ?? null;
-      this.triageActionability = detail.actionability;
-    } finally {
-      this.triageBusy.set(false);
+      await this.loadDetail(id, generation);
+    } catch (error) {
+      if (generation !== this.selectionGeneration) return;
+      this.error.set(
+        localizeKnownServerError(
+          error,
+          $localize`:@@admin.productFeedback.inboxLoadError:Die Rückmeldungen konnten nicht geladen werden. Versuche es erneut.`,
+        ),
+      );
     }
+  }
+
+  private async loadDetail(id: string, generation: number): Promise<void> {
+    const detail = await trpc.admin.productFeedback.getDetail.query({ id });
+    if (generation !== this.selectionGeneration) return;
+    this.selected.set(detail);
+    this.resolvedInVersion = detail.resolvedInVersion ?? '';
+    this.publicResolutionUrl = detail.publicResolutionUrl ?? '';
+    this.issueNumber = detail.githubIssueNumber;
+    this.issueUrl = detail.githubIssueUrl ?? '';
+    this.triageKind = detail.triageKind ?? null;
+    this.triageArea = detail.triageArea as AdminProductFeedbackUpdateTriageInput['area'];
+    this.triageImpact = detail.triageImpact ?? null;
+    this.triageActionability = detail.actionability;
   }
 
   async saveClassification(): Promise<void> {
@@ -667,56 +685,85 @@ export class AdminProductFeedbackPanelComponent implements OnInit {
   }
 
   async createIssueDraft(): Promise<void> {
-    const selected = this.selected();
-    if (!selected || this.triageBusy()) return;
-    this.triageBusy.set(true);
+    const feedbackId = this.selected()?.id;
+    if (!feedbackId || this.triageBusy() || this.draftLoading()) return;
+    const generation = this.selectionGeneration;
+    this.error.set(null);
+    this.resetIssueDraft();
+    this.draftLoading.set(true);
     try {
-      const draft = await trpc.admin.productFeedback.createIssueDraft.mutate({ id: selected.id });
-      this.issueTitle = '';
-      this.issueObservation = '';
-      this.issueExpected = '';
-      this.issueApproved = false;
-      this.issueDraft.set(draft);
+      const draft = await trpc.admin.productFeedback.createIssueDraft.mutate({ id: feedbackId });
+      if (generation !== this.selectionGeneration || this.triageBusy()) return;
+      this.issueDraft.set({ ...draft, feedbackId });
       afterNextRender(
-        () => this.host.nativeElement.querySelector<HTMLInputElement>('#pfIssueTitle')?.focus(),
+        () => {
+          if (
+            this.issueDraft()?.feedbackId !== feedbackId ||
+            generation !== this.selectionGeneration
+          )
+            return;
+          const host = this.host.nativeElement;
+          if (host.ownerDocument.activeElement !== host.querySelector('#pfIssuePreview')) return;
+          this.focusIssueField('#pfIssueTitle');
+        },
         { injector: this.injector },
       );
     } catch {
+      if (generation !== this.selectionGeneration || this.triageBusy()) return;
       this.error.set(
         $localize`:@@admin.productFeedback.v2.draftFailed:Der Issue-Entwurf konnte nicht geladen werden. Versuche es erneut.`,
       );
     } finally {
-      this.triageBusy.set(false);
+      if (generation === this.selectionGeneration) this.draftLoading.set(false);
     }
   }
 
+  private resetIssueDraft(): void {
+    this.issueDraft.set(null);
+    this.draftLoading.set(false);
+    this.issueTitle = '';
+    this.issueObservation = '';
+    this.issueExpected = '';
+    this.issueApproved = false;
+  }
+
+  private focusIssueField(selector: string): void {
+    const target = this.host.nativeElement.querySelector<HTMLElement>(selector);
+    if (target?.getClientRects().length && !target.closest('[inert]')) target.focus();
+  }
+
   async publishIssue(): Promise<void> {
-    const selected = this.selected();
+    const draft = this.issueDraft();
     if (
-      !selected ||
-      !this.issueDraft() ||
+      !draft ||
+      draft.feedbackId !== this.selected()?.id ||
       !this.issueApproved ||
       this.triageBusy() ||
       !this.issueTitle.trim() ||
       !this.issueObservation.trim()
     )
       return;
-    await this.runTriage(async () => {
-      const published = await trpc.admin.productFeedback.publishIssue.mutate({
-        id: selected.id,
+    const generation = this.selectionGeneration;
+    const submitted = await this.runTriage(() =>
+      trpc.admin.productFeedback.publishIssue.mutate({
+        id: draft.feedbackId,
         title: this.issueTitle,
         observation: this.issueObservation,
         expected: this.issueExpected,
         approved: true,
-      });
-      this.issueNumber = published.issueNumber;
-      this.issueUrl = published.issueUrl;
-      this.issueDraft.set(null);
+      }),
+    );
+    if (submitted) {
       afterNextRender(
-        () => this.host.nativeElement.querySelector<HTMLButtonElement>('#pfIssuePreview')?.focus(),
+        () => {
+          if (generation !== this.selectionGeneration || this.triageBusy()) return;
+          const host = this.host.nativeElement;
+          if (host.ownerDocument.activeElement === host.ownerDocument.body)
+            this.focusIssueField('#pfIssuePreview');
+        },
         { injector: this.injector },
       );
-    });
+    }
   }
 
   async clearQuarantine(): Promise<void> {
@@ -729,7 +776,7 @@ export class AdminProductFeedbackPanelComponent implements OnInit {
 
   async deleteSelected(): Promise<void> {
     const selected = this.selected();
-    if (!selected) return;
+    if (!selected || this.triageBusy()) return;
     if (
       typeof window !== 'undefined' &&
       !window.confirm(
@@ -742,21 +789,27 @@ export class AdminProductFeedbackPanelComponent implements OnInit {
     try {
       await trpc.admin.productFeedback.delete.mutate({ id: selected.id });
       this.selected.set(null);
+      ++this.selectionGeneration;
+      this.resetIssueDraft();
       await this.loadInbox(true);
     } finally {
       this.triageBusy.set(false);
     }
   }
 
-  private async runTriage(action: () => Promise<unknown>): Promise<void> {
+  private async runTriage(action: () => Promise<unknown>): Promise<boolean> {
     const selectedId = this.selected()?.id;
-    if (!selectedId || this.triageBusy()) return;
+    if (!selectedId || this.triageBusy()) return false;
+    const generation = this.selectionGeneration;
     this.triageBusy.set(true);
     this.error.set(null);
+    let saved = false;
     try {
       await action();
+      saved = true;
+      this.resetIssueDraft();
       await this.reload();
-      await this.selectFeedback(selectedId);
+      await this.loadDetail(selectedId, generation);
     } catch (error) {
       this.error.set(
         localizeKnownServerError(
@@ -767,5 +820,6 @@ export class AdminProductFeedbackPanelComponent implements OnInit {
     } finally {
       this.triageBusy.set(false);
     }
+    return saved;
   }
 }

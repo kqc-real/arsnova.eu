@@ -1856,17 +1856,14 @@ describe('adminProductFeedback Triage', () => {
       expect(output.includeMessages).toBe(false);
       expect(prismaMock.productFeedback.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
-          include: {
-            _count: {
-              select: {
-                duplicates: {
-                  where: expect.objectContaining({ triageStatus: { not: 'DISCARDED' } }),
-                },
-              },
-            },
-          },
+          where: expect.objectContaining({ triageStatus: { not: 'DISCARDED' } }),
+          take: expect.any(Number),
         }),
       );
+      const exportScan = prismaMock.productFeedback.findMany.mock.calls.find(
+        ([args]) => args?.take,
+      );
+      expect(exportScan?.[0]?.where).not.toHaveProperty('duplicateOfId');
       expect(prismaMock.productFeedbackExportLog.create).toHaveBeenCalledWith(
         expect.objectContaining({
           data: expect.objectContaining({
@@ -1912,6 +1909,63 @@ describe('adminProductFeedback Triage', () => {
       expect(JSON.stringify(scopedCalls)).toContain('"appVersion":"2026.9.0"');
     },
   );
+
+  it('exportiert gefilterte V2-Duplikate ohne V1-Hauptfall und trennt beide Erhebungen', async () => {
+    const root = adminFeedbackRow({
+      collectionVersion: 1,
+      source: 'POST_SESSION',
+      primaryAnswer: 'HARD',
+      message: null,
+    });
+    const child = adminFeedbackRow({
+      id: '22222222-2222-4222-8222-222222222222',
+      duplicateOfId: root.id,
+      collectionVersion: 2,
+      source: 'POST_SESSION',
+      primaryAnswer: 'YES',
+      triageKind: 'PRAISE',
+      message: 'Die gemeinsame Auswertung hat geholfen.',
+    });
+    prismaMock.productFeedback.findMany.mockImplementation(async (args) => {
+      if (args?.take) return args.where?.collectionVersion === 2 ? [child] : [root, child];
+      if (args?.select?.id)
+        return JSON.stringify(args.where).includes('"collectionVersion":2') ? [] : [root];
+      return [];
+    });
+    prismaMock.productFeedback.count.mockImplementation(async (args) =>
+      args?.where?.collectionVersion === 2 ? 1 : 2,
+    );
+    prismaMock.productFeedback.groupBy.mockImplementation(async (args) =>
+      args.by.includes('duplicateOfId')
+        ? [
+            {
+              duplicateOfId: root.id,
+              source: 'POST_SESSION',
+              collectionVersion: 2,
+              _count: { _all: 1 },
+            },
+          ]
+        : [],
+    );
+    const filtered = await adminCaller.exportForLlm({
+      collectionVersion: 2,
+      includeMessages: true,
+    });
+    expect(filtered.caseCount).toBe(1);
+    expect(filtered.truncated).toBe(false);
+    expect(filtered.markdown).toContain(child.message);
+    expect(filtered.markdown).toMatch(/\| Ja \| Positives Feedback \|.*\| 1 \| V2 \|/);
+    expect(filtered.markdown).not.toContain('### Post-Session V1');
+    expect(filtered.markdown).not.toContain(root.id);
+    const unfiltered = await adminCaller.exportForLlm({});
+    expect(unfiltered.caseCount).toBe(2);
+    expect(unfiltered.truncated).toBe(false);
+    expect(unfiltered.markdown).toContain('### Post-Session V1');
+    expect(unfiltered.markdown).toContain('### In-App V1');
+    expect(unfiltered.markdown).toContain('### Post-Session V2');
+    expect(unfiltered.markdown).toContain('### In-App V2');
+    expect(unfiltered.markdown).not.toContain(child.message);
+  });
 
   trpcDodIt(
     {

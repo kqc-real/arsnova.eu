@@ -110,9 +110,20 @@
 .product-feedback-in-app-dialog__outbox li {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
+  flex-wrap: wrap;
+  gap: 0.5rem;
   border-bottom: 1px solid var(--mat-sys-outline-variant);
+}
+
+.product-feedback-in-app-dialog__outbox-text {
+  flex: 0 0 100%;
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.product-feedback-in-app-dialog__outbox button {
+  min-height: 44px;
 }
 
 .product-feedback-in-app-dialog__status {

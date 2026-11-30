@@ -30,12 +30,14 @@ import {
   type AdminProductFeedbackListItem,
   type AdminProductFeedbackLlmExportInput,
 } from '@arsnova/shared-types';
-import type { Prisma } from '@prisma/client';
+import type { Prisma, ProductFeedback } from '@prisma/client';
 import { prisma } from '../db';
 import { productFeedbackReleaseLabel } from '../lib/appVersion';
 import { getRedis } from '../redis';
 import {
   buildProductFeedbackAdminStats,
+  buildProductFeedbackCollectionStats,
+  buildProductFeedbackInAppStats,
   buildProductFeedbackTriageStats,
 } from '../lib/productFeedbackStats';
 import { productFeedbackLabel } from '../lib/productFeedbackLabels';
@@ -43,6 +45,7 @@ import {
   buildProductFeedbackLlmExport,
   looksLikeSensitiveFreeText,
   plainTextMarkdownBlock,
+  productFeedbackLlmClusterKey,
   type ProductFeedbackLlmExportRow,
 } from '../lib/productFeedbackLlmExport';
 import {
@@ -218,18 +221,56 @@ function buildAdminFeedbackAttributeWhere(
   };
 }
 
-function buildAdminFeedbackWhere(input: FeedbackFilters): Prisma.ProductFeedbackWhereInput {
-  const attributes = buildAdminFeedbackAttributeWhere(input);
-  if (input.excludeDiscarded && input.status === 'DISCARDED') return attributes;
-  return { duplicateOfId: null, ...attributes };
+async function loadLlmExportRows(
+  where: Prisma.ProductFeedbackWhereInput,
+): Promise<ProductFeedbackLlmExportRow[]> {
+  const rows = await prisma.productFeedback.findMany({
+    where,
+    orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+    take: PRODUCT_FEEDBACK_LLM_EXPORT_MAX_SCAN,
+  });
+  const rootIds = [...new Set(rows.map((row) => row.duplicateOfId ?? row.id))];
+  if (rootIds.length === 0) return [];
+  // Count all matching members of the scanned clusters, including members beyond the scan cap.
+  const [duplicates, roots] = await Promise.all([
+    prisma.productFeedback.groupBy({
+      by: ['duplicateOfId', 'source', 'collectionVersion'],
+      where: { AND: [where, { duplicateOfId: { in: rootIds } }] },
+      _count: { _all: true },
+    }),
+    prisma.productFeedback.findMany({
+      where: { AND: [where, { id: { in: rootIds }, duplicateOfId: null }] },
+      select: { id: true, source: true, collectionVersion: true },
+    }),
+  ]);
+  const sizes = new Map<string, number>();
+  for (const group of duplicates) {
+    if (!group.duplicateOfId) continue;
+    sizes.set(
+      productFeedbackLlmClusterKey(group.duplicateOfId, group.source, group.collectionVersion),
+      group._count._all,
+    );
+  }
+  for (const root of roots) {
+    const key = productFeedbackLlmClusterKey(root.id, root.source, root.collectionVersion);
+    sizes.set(key, 1 + (sizes.get(key) ?? 0));
+  }
+  return rows.map((row) => {
+    const key = productFeedbackLlmClusterKey(
+      row.duplicateOfId ?? row.id,
+      row.source,
+      row.collectionVersion,
+    );
+    return toLlmExportRow(row, sizes.get(key));
+  });
 }
 
-function toLlmExportRow(row: FeedbackRow): ProductFeedbackLlmExportRow {
+function toLlmExportRow(row: ProductFeedback, clusterSize?: number): ProductFeedbackLlmExportRow {
   return {
     id: row.id,
     createdAt: row.createdAt,
     duplicateOfId: row.duplicateOfId,
-    duplicateCount: row._count.duplicates,
+    clusterSize,
     source: row.source,
     role: row.role,
     kind: row.triageKind ?? row.feedbackKind,
@@ -263,46 +304,34 @@ export const adminProductFeedbackRouter = router({
     .input(AdminProductFeedbackLlmExportInputSchema)
     .output(AdminProductFeedbackLlmExportOutputSchema)
     .mutation(async ({ input, ctx }) => {
-      const where = buildAdminFeedbackWhere(input);
-      const attributes = buildAdminFeedbackAttributeWhere(input);
-      const [rows, canonicalTotal, stats, triage] = await Promise.all([
-        prisma.productFeedback.findMany({
-          where,
-          orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
-          take: PRODUCT_FEEDBACK_LLM_EXPORT_MAX_SCAN,
-          include: {
-            _count: {
-              select: {
-                duplicates: { where: attributes },
-              },
-            },
-          },
-        }),
+      const where = buildAdminFeedbackAttributeWhere(input);
+      const versions: readonly (1 | 2)[] = input.collectionVersion
+        ? [input.collectionVersion]
+        : [1, 2];
+      const [rows, matchedTotal, aggregates, collection] = await Promise.all([
+        loadLlmExportRows(where),
         prisma.productFeedback.count({ where }),
-        buildProductFeedbackAdminStats(
-          {
-            ...(input.from ? { from: input.from } : {}),
-            ...(input.to ? { to: input.to } : {}),
-            ...(input.role ? { role: input.role } : {}),
-            collectionVersion: input.collectionVersion ?? 2,
-          },
-          attributes,
+        Promise.all(
+          versions.map(async (version) => {
+            const [postSession, inApp] = await Promise.all([
+              input.source === 'IN_APP'
+                ? undefined
+                : buildProductFeedbackAdminStats({ collectionVersion: version }, where),
+              input.source === 'POST_SESSION'
+                ? undefined
+                : buildProductFeedbackInAppStats(where, version),
+            ]);
+            return { version, postSession, inApp };
+          }),
         ),
-        buildProductFeedbackTriageStats(
-          {
-            ...(input.from ? { from: input.from } : {}),
-            ...(input.to ? { to: input.to } : {}),
-            ...(input.appVersion ? { appVersion: input.appVersion } : {}),
-          },
-          attributes,
-        ),
+        buildProductFeedbackCollectionStats(where),
       ]);
       const output = buildProductFeedbackLlmExport({
-        rows: rows.map(toLlmExportRow),
-        stats,
-        triage,
+        rows,
+        aggregates,
+        collection,
         input,
-        canonicalTotal,
+        matchedTotal,
       });
       await prisma.productFeedbackExportLog.create({
         data: {

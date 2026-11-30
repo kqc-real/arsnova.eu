@@ -1,6 +1,7 @@
 import {
   afterNextRender,
   Component,
+  DestroyRef,
   ElementRef,
   Injector,
   computed,
@@ -19,10 +20,13 @@ import {
   PRODUCT_FEEDBACK_IN_APP_MESSAGE_MAX,
   PRODUCT_FEEDBACK_IN_APP_PARTICIPANT_AREAS,
   isInAppAreaAllowedForRole,
+  ProductFeedbackInAppMessageSchema,
   type ProductFeedbackInAppArea,
 } from '@arsnova/shared-types';
 import {
+  isProductFeedbackOutboxFailed,
   loadProductFeedbackOutbox,
+  observeProductFeedbackOutbox,
   newIdempotencyKey,
   removeProductFeedbackOutboxItem,
   sendProductFeedback,
@@ -68,13 +72,24 @@ export class ProductFeedbackInAppDialogComponent {
   readonly area = signal(this.suggestedArea());
   readonly outbox = signal(loadProductFeedbackOutbox());
   readonly messageMax = PRODUCT_FEEDBACK_IN_APP_MESSAGE_MAX;
-  readonly canSend = computed(
-    () => Boolean(this.message().trim()) && this.message().length <= this.messageMax,
+  private readonly parsedMessage = computed(() =>
+    ProductFeedbackInAppMessageSchema.safeParse(this.message()),
   );
+  readonly canSend = computed(() => this.parsedMessage().success);
+  readonly messageInvalid = computed(() => Boolean(this.message().trim()) && !this.canSend());
+  readonly isOutboxFailed = isProductFeedbackOutboxFailed;
+  readonly selectedArea = computed(() => {
+    const area = this.area();
+    return area ? this.areaLabel(area) : '';
+  });
+  readonly outboxAnnouncement = signal('');
   readonly actionLabel = $localize`:@@productFeedback.inApp.action:arsnova.eu verbessern`;
   readonly privacyHint = $localize`:@@productFeedback.v2.privacy:Bitte nenne keine Namen, Sessioncodes oder persönlichen Daten und füge keine Quiz- oder Q&A-Inhalte ein.`;
 
   constructor() {
+    const win = this.host.nativeElement.ownerDocument.defaultView;
+    if (win)
+      inject(DestroyRef).onDestroy(observeProductFeedbackOutbox(win, () => this.refreshOutbox()));
     bindUpdateBannerSuppression(
       inject(UpdateBannerSuppressionService),
       'product-feedback-draft',
@@ -95,7 +110,8 @@ export class ProductFeedbackInAppDialogComponent {
 
   async submit(): Promise<void> {
     if (this.busy() || this.result()) return;
-    if (!this.canSend()) {
+    const message = this.parsedMessage();
+    if (!message.success) {
       this.host.nativeElement.querySelector('textarea')?.focus();
       return;
     }
@@ -111,7 +127,7 @@ export class ProductFeedbackInAppDialogComponent {
       role: this.data.role,
       ...(area ? { area } : {}),
       context: this.launcher.buildContext(this.data),
-      message: this.message().trim(),
+      message: message.data,
     };
     try {
       const result = await sendProductFeedback(
@@ -146,15 +162,46 @@ export class ProductFeedbackInAppDialogComponent {
   }
 
   removeOutboxItem(id: string): void {
-    removeProductFeedbackOutboxItem(id);
-    this.outbox.set(loadProductFeedbackOutbox());
+    if (!this.busy()) removeProductFeedbackOutboxItem(id);
+  }
+
+  async copyOutboxText(text: HTMLElement): Promise<void> {
+    const value = text.textContent ?? '';
+    const win = text.ownerDocument.defaultView;
+    try {
+      const clipboard = win?.navigator.clipboard;
+      if (!clipboard) throw new Error('Clipboard unavailable');
+      await clipboard.writeText(value);
+      this.outboxAnnouncement.set($localize`:@@productFeedback.outbox.copied:Text kopiert.`);
+    } catch {
+      const selection = win?.getSelection();
+      if (!selection) return;
+      selection.selectAllChildren(text);
+      this.outboxAnnouncement.set(
+        $localize`:@@productFeedback.outbox.selected:Der Text ist markiert und kann kopiert werden.`,
+      );
+    }
+  }
+
+  private refreshOutbox(): void {
+    const doc = this.host.nativeElement.ownerDocument;
+    const focused = doc.activeElement?.closest<HTMLElement>('[data-outbox-entry]');
+    const items = loadProductFeedbackOutbox();
+    this.outbox.set(items);
+    if (!focused || items.some((item) => item.id === focused.dataset['outboxEntry'])) return;
     afterNextRender(
-      () =>
-        this.host.nativeElement
-          .querySelector<HTMLElement>(
-            '.product-feedback-in-app-dialog__outbox summary, [data-feedback-complete], textarea',
-          )
-          ?.focus(),
+      () => {
+        if (
+          doc.activeElement !== doc.body &&
+          doc.activeElement !== focused &&
+          !focused.contains(doc.activeElement)
+        )
+          return;
+        const target = this.host.nativeElement.querySelector<HTMLElement>(
+          '.product-feedback-in-app-dialog__outbox summary, [data-feedback-complete], textarea',
+        );
+        if (target?.getClientRects().length && !target.closest('[inert]')) target.focus();
+      },
       { injector: this.injector },
     );
   }

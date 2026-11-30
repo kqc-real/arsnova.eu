@@ -4884,32 +4884,32 @@
         </context-group>
       </trans-unit>
       <trans-unit id="admin.productFeedback.inAppVolume" datatype="html">
-        <source>In-App-Rückmeldungen</source>
-        <target>In-app feedback submissions</target>
+        <source>In-App-Rückmeldungen (V2)</source>
+        <target>In-app feedback (V2)</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/admin-product-feedback-panel.component.html</context>
           <context context-type="linenumber">127</context>
         </context-group>
       </trans-unit>
       <trans-unit id="admin.productFeedback.blocking" datatype="html">
-        <source>Davon blockierend</source>
-        <target>Blocking issues</target>
+        <source>Davon blockierend (V2)</source>
+        <target>Blocking feedback (V2)</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/admin-product-feedback-panel.component.html</context>
           <context context-type="linenumber">137</context>
         </context-group>
       </trans-unit>
       <trans-unit id="admin.productFeedback.byKind" datatype="html">
-        <source>Feedbackarten</source>
-        <target>Feedback types</target>
+        <source>Feedbackarten (V2)</source>
+        <target>Feedback types (V2)</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/admin-product-feedback-panel.component.html</context>
           <context context-type="linenumber">148</context>
         </context-group>
       </trans-unit>
       <trans-unit id="admin.productFeedback.versionTrend" datatype="html">
-        <source>App-Versionen (mindestens 5 Rückmeldungen)</source>
-        <target>App versions (at least 5 feedback submissions)</target>
+        <source>App-Versionen (V2, mindestens 5 Rückmeldungen)</source>
+        <target>App versions (V2, at least 5 submissions)</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/admin-product-feedback-panel.component.html</context>
           <context context-type="linenumber">164</context>
@@ -11242,8 +11242,8 @@
         </context-group>
       </trans-unit>
       <trans-unit id="productFeedback.inApp.outboxSummary" datatype="html">
-        <source> Ausstehende Rückmeldungen auf diesem Gerät (<x id="INTERPOLATION" equiv-text="{{ outbox().length }}"/>)</source>
-        <target>Pending feedback submissions on this device (<x id="INTERPOLATION" equiv-text="{{ outbox().length }}"/>)</target>
+        <source> Postausgang auf diesem Gerät (<x id="INTERPOLATION" equiv-text="{{ outbox().length }}"/>)</source>
+        <target>Outbox on this device (<x id="INTERPOLATION" equiv-text="{{ outbox().length }}"/>)</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/product-feedback/product-feedback-in-app-dialog.component.html</context>
           <context context-type="linenumber">209,211</context>
@@ -38509,6 +38509,38 @@
       <trans-unit id="admin.productFeedback.v2.postHeading" datatype="html">
         <source>Bewertungen nach der Session (V2)</source>
         <target>Post-session ratings (V2)</target>
+      </trans-unit>
+      <trans-unit id="productFeedback.v2.invalidText" datatype="html">
+        <source>Bitte prüfe die Textlänge und entferne unsichtbare Steuerzeichen.</source>
+        <target>Check the text length and remove invisible control characters.</target>
+      </trans-unit>
+      <trans-unit id="productFeedback.v2.contextSelected" datatype="html">
+        <source>Bereich: <x id="INTERPOLATION" equiv-text="{{ areaLabel }}"/></source>
+        <target>Area: <x id="INTERPOLATION" equiv-text="{{ areaLabel }}"/></target>
+      </trans-unit>
+      <trans-unit id="productFeedback.v2.contextHint" datatype="html">
+        <source>Wir senden auch grobe technische Angaben wie Browser, Gerätetyp und App-Bereich.</source>
+        <target>We also send basic technical details such as your browser, device type and app area.</target>
+      </trans-unit>
+      <trans-unit id="productFeedback.v2.postUnsent" datatype="html">
+        <source>Deine Rückmeldung wurde nicht gesendet. Du findest sie im lokalen Postausgang unter »arsnova.eu verbessern«.</source>
+        <target>Your feedback wasn’t sent. You can find it in the outbox under “Help improve arsnova.eu”.</target>
+      </trans-unit>
+      <trans-unit id="productFeedback.outbox.unsent" datatype="html">
+        <source>Nicht gesendet</source>
+        <target>Not sent</target>
+      </trans-unit>
+      <trans-unit id="productFeedback.outbox.copy" datatype="html">
+        <source>Text kopieren</source>
+        <target>Copy text</target>
+      </trans-unit>
+      <trans-unit id="productFeedback.outbox.copied" datatype="html">
+        <source>Text kopiert.</source>
+        <target>Text copied.</target>
+      </trans-unit>
+      <trans-unit id="productFeedback.outbox.selected" datatype="html">
+        <source>Der Text ist markiert und kann kopiert werden.</source>
+        <target>The text is selected and ready to copy.</target>
       </trans-unit>
   </body>
   </file>

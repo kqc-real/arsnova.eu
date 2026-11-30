@@ -204,7 +204,7 @@ async function bodySnippet(page, max = 900) {
   return text.slice(0, max);
 }
 
-async function completeProductFeedbackCard(page, label, { withMessage = false } = {}) {
+async function completeProductFeedbackCard(page, label) {
   const card = page.locator('[data-testid="product-feedback-card"]');
   await card.waitFor({ state: 'visible', timeout: 25_000 });
   await dismissMotdIfPresent(page, { waitMs: 4_000 });
@@ -242,7 +242,6 @@ async function completeProductFeedbackCard(page, label, { withMessage = false } 
     await text.waitFor({ state: 'visible' });
     await primaryChoices.first().click();
     await primaryChoices.last().click();
-    if (withMessage) await text.fill('Kurzer Test-Hinweis für den E2E-Pfad.');
     ensure(requests.length === 0, `${label}: Auswahl wurde ohne Absenden gespeichert`);
     const response = page.waitForResponse((event) =>
       event.url().includes('productFeedback.submitV2'),
@@ -252,16 +251,73 @@ async function completeProductFeedbackCard(page, label, { withMessage = false } 
     const close = card.getByRole('button', { name: /Schließen|Close|Fermer|Cerrar|Chiudi/i });
     await close.waitFor({ state: 'visible' });
     ensure(requests.length === 1, `${label}: mehr als ein Submit`);
-    if (withMessage) {
-      ensure(
-        requests[0].postData()?.includes('Kurzer Test-Hinweis'),
-        `${label}: Text fehlt im Submit`,
-      );
-    }
     await close.click();
     logStep(`${label}: bewusste Abgabe gespeichert`);
   } finally {
     page.off('request', track);
+  }
+}
+
+async function verifyReloadBeforeCardBootstrap(page, code) {
+  const routePattern = /\/trpc\/[^?]*productFeedback\.submitV2(?:[?,]|$)/;
+  const firstRequest = Promise.withResolvers();
+  const release = Promise.withResolvers();
+  let held = false;
+  const intercept = async (route) => {
+    if (held) return route.continue();
+    held = true;
+    firstRequest.resolve(route.request());
+    await release.promise;
+    await route.abort().catch(() => undefined);
+  };
+  await page.route(routePattern, intercept);
+  try {
+    const card = page.locator('[data-testid="product-feedback-card"]');
+    await card.getByRole('radio').first().click();
+    await card.getByRole('textbox').fill('Kurzer Test-Hinweis für den E2E-Pfad.');
+    await card.locator('button[type="submit"]').click();
+    const first = await firstRequest.promise;
+    const resumed = page.waitForResponse(
+      (response) => response.url().includes('productFeedback.submitV2') && response.ok(),
+    );
+    await page.reload({ waitUntil: 'domcontentloaded', timeout: 30_000 });
+    release.resolve();
+    const response = await resumed;
+    ensure(first.postData() === response.request().postData(), 'Reload hat die Abgabe verändert');
+    await page.waitForFunction(() => localStorage.getItem('productFeedback:outbox:v2') === '[]');
+    const inviteKey = `productFeedback:claimedInvite:v1:HOST:${code}`;
+    ensure(
+      await page.evaluate((key) => sessionStorage.getItem(key) === null, inviteKey),
+      'Erledigte Einladung blieb im Cache',
+    );
+    await page.evaluate((sessionCode) => {
+      localStorage.setItem(
+        'productFeedback:pendingHost:v1',
+        JSON.stringify({ sessionCode, storedAt: Date.now() }),
+      );
+    }, code);
+    const claims = [];
+    const track = (request) => {
+      if (request.url().includes('productFeedback.claimInvite')) claims.push(request);
+    };
+    page.on('request', track);
+    try {
+      await page.reload({ waitUntil: 'domcontentloaded', timeout: 30_000 });
+      await page.waitForFunction(
+        () => localStorage.getItem('productFeedback:pendingHost:v1') === null,
+      );
+      await page.locator('.home-product-feedback-sheet').waitFor({ state: 'hidden' });
+      ensure(claims.length === 0, 'Eine erledigte Einladung wurde erneut geclaimt');
+      ensure(
+        (await card.getByRole('textbox').count()) === 0,
+        'Eine erledigte Einladung wurde erneut angezeigt',
+      );
+    } finally {
+      page.off('request', track);
+    }
+  } finally {
+    release.resolve();
+    await page.unroute(routePattern, intercept);
   }
 }
 
@@ -351,7 +407,7 @@ async function main() {
   logStep('Session', code);
 
   const browser = await launchBrowser();
-  const hostContext = await browser.newContext({ viewport: DESKTOP });
+  const hostContext = await browser.newContext({ viewport: DESKTOP, serviceWorkers: 'block' });
   const hostPage = await hostContext.newPage();
   const participants = [];
   for (let i = 0; i < 3; i += 1) {
@@ -480,7 +536,8 @@ async function main() {
     await dismissMotdIfPresent(hostPage);
     logStep('Host-Sheet', 'ProductFeedback sichtbar');
     await verifyLocalizedPostSession(browser, hostPage, code, hostToken);
-    await completeProductFeedbackCard(hostPage, 'host', { withMessage: true });
+    await verifyReloadBeforeCardBootstrap(hostPage, code);
+    logStep('Host-Reload', 'Globaler Flush vor dem nächsten Kartenaufruf geprüft');
 
     // Nach session.end (hostEnded) zeigt Vote das End-Gate sofort und claimt die Einladung.
     // Reload nur, wenn die Karte noch fehlt (Claim vor Invite-Job oder altes Wrap-up).
