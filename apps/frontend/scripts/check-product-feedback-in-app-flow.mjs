@@ -561,6 +561,27 @@ async function verifyLocalizedForms(browser) {
         const surface = dialog(page);
         const field = surface.getByRole('textbox', { name: label, exact: true });
         await field.fill('Test');
+        const context = surface.locator('.product-feedback-in-app-dialog__context');
+        const summary = context.locator('summary');
+        await summary.focus();
+        await page.keyboard.press('Enter');
+        const area = context.getByRole('combobox');
+        await area.waitFor({ state: 'visible' });
+        const spacing = await context.evaluate((section) => {
+          const summary = section.querySelector('summary').getBoundingClientRect();
+          const field = section.querySelector('mat-form-field').getBoundingClientRect();
+          const hint = section.querySelector('p').getBoundingClientRect();
+          return {
+            targetHeight: summary.height,
+            beforeArea: field.top - summary.bottom,
+            afterArea: hint.top - field.bottom,
+          };
+        });
+        ensure(
+          spacing.targetHeight >= 44 && spacing.beforeArea >= 10 && spacing.afterArea >= 12,
+          `${locale}: Bereichsauswahl und Hinweise haben bei ${viewport.width} px zu wenig Abstand`,
+        );
+        if (locale === 'de') await shot(page, `localized-${viewport.width}-expanded-area`);
         const submit = surface.locator('button[type="submit"]');
         await submit.scrollIntoViewIfNeeded();
         ensure(await submit.isEnabled(), `${locale}: Die Absendeaktion ist nicht erreichbar`);

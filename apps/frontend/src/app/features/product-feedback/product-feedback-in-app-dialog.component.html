@@ -12,7 +12,7 @@
         class="product-feedback-in-app-dialog__form"
         (submit)="$event.preventDefault(); submit()"
       >
-        <div>
+        <div class="product-feedback-in-app-dialog__intro">
           <p class="product-feedback-in-app-dialog__question" i18n="@@productFeedback.v2.lead">
             Was können wir für dich besser machen?
           </p>
@@ -38,13 +38,15 @@
           ></textarea>
           <mat-hint align="end">{{ message().length }} / {{ messageMax }}</mat-hint>
         </mat-form-field>
-        <p id="product-feedback-in-app-privacy" class="product-feedback-in-app-dialog__hint">
-          {{ privacyHint }}
-        </p>
-        <p class="product-feedback-in-app-dialog__hint" i18n="@@productFeedback.v2.account">
-          Du brauchst kein Konto. Nur die Verantwortlichen dieser Plattform können deine Rückmeldung
-          lesen.
-        </p>
+        <div class="product-feedback-in-app-dialog__privacy">
+          <p id="product-feedback-in-app-privacy" class="product-feedback-in-app-dialog__hint">
+            {{ privacyHint }}
+          </p>
+          <p class="product-feedback-in-app-dialog__hint" i18n="@@productFeedback.v2.account">
+            Du brauchst kein Konto. Nur die Verantwortlichen dieser Plattform können deine
+            Rückmeldung lesen.
+          </p>
+        </div>
         @if (messageInvalid()) {
           <p
             id="product-feedback-in-app-message-error"
@@ -55,7 +57,7 @@
             Bitte prüfe die Textlänge und entferne unsichtbare Steuerzeichen.
           </p>
         }
-        <details>
+        <details class="product-feedback-in-app-dialog__context">
           <summary>
             @if (selectedArea(); as areaLabel) {
               <span i18n="@@productFeedback.v2.contextSelected">Bereich: {{ areaLabel }}</span>
@@ -63,22 +65,24 @@
               <span i18n="@@productFeedback.v2.context">Bereich angeben (freiwillig)</span>
             }
           </summary>
-          <p class="product-feedback-in-app-dialog__hint" i18n="@@productFeedback.v2.contextHint">
-            Wir senden auch grobe technische Angaben wie Browser, Gerätetyp und App-Bereich.
-          </p>
-          <mat-form-field appearance="outline">
-            <mat-label i18n="@@productFeedback.v2.area">Bereich</mat-label>
-            <mat-select
-              [value]="area()"
-              [disabled]="busy()"
-              (selectionChange)="area.set($event.value)"
-            >
-              <mat-option i18n="@@productFeedback.v2.noArea">Keine Angabe</mat-option>
-              @for (option of areas(); track option) {
-                <mat-option [value]="option">{{ areaLabel(option) }}</mat-option>
-              }
-            </mat-select>
-          </mat-form-field>
+          <div class="product-feedback-in-app-dialog__context-content">
+            <mat-form-field appearance="outline" subscriptSizing="dynamic">
+              <mat-label i18n="@@productFeedback.v2.area">Bereich</mat-label>
+              <mat-select
+                [value]="area()"
+                [disabled]="busy()"
+                (selectionChange)="area.set($event.value)"
+              >
+                <mat-option i18n="@@productFeedback.v2.noArea">Keine Angabe</mat-option>
+                @for (option of areas(); track option) {
+                  <mat-option [value]="option">{{ areaLabel(option) }}</mat-option>
+                }
+              </mat-select>
+            </mat-form-field>
+            <p class="product-feedback-in-app-dialog__hint" i18n="@@productFeedback.v2.contextHint">
+              Wir senden auch grobe technische Angaben wie Browser, Gerätetyp und App-Bereich.
+            </p>
+          </div>
         </details>
         @if (error()) {
           <p role="alert" class="product-feedback-in-app-dialog__error">{{ error() }}</p>
@@ -186,7 +190,7 @@
           }
         </ul>
       </details>
-      <p role="status" aria-atomic="true" class="product-feedback-in-app-dialog__hint">
+      <p role="status" aria-atomic="true" class="product-feedback-in-app-dialog__status">
         {{ outboxAnnouncement() }}
       </p>
     }

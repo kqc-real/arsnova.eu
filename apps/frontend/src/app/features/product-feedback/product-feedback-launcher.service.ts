@@ -101,7 +101,7 @@ export class ProductFeedbackLauncherService {
       hasBackdrop: true,
       panelClass: 'product-feedback-in-app-dialog-panel',
       backdropClass: 'product-feedback-in-app-dialog-backdrop',
-      width: 'min(26rem, calc(100vw - 2rem))',
+      width: 'min(29rem, calc(100vw - 2rem))',
       maxWidth: '100vw',
       maxHeight: 'calc(100dvh - 0.5rem)',
       position: { bottom: '1.25rem', right: '1.25rem' },
