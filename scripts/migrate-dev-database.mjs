@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Wendet die versionierten Prisma-Migrationen auf die lokale Dev-DB an.
+ * Wendet die versionierten Prisma-Migrationen auf die lokale Dev-DB an und erzeugt den Prisma-Client.
  * `npm run dev` und `setup:dev` nutzen diesen Pfad statt `prisma db push`
  * oder der ALTER-Liste in ensure-schema.mjs.
  */
@@ -90,12 +90,17 @@ export function runMigrateDeploy(exec = execFileSync, { quietSuccess = false } =
   }
 }
 
+export function prepareDevDatabase(exec = execFileSync, options = {}) {
+  runMigrateDeploy(exec, options);
+  execPrisma(exec, ['generate', '--schema', SCHEMA], options);
+}
+
 function main() {
   const migrationCount = listMigrationNames().length;
   console.log('Datenbank wird geprüft …');
-  runMigrateDeploy(execFileSync, { quietSuccess: true });
+  prepareDevDatabase(execFileSync, { quietSuccess: true });
   console.log(
-    `✓ Datenbank bereit: ${migrationCount} vorbereitete Aktualisierungen wurden geprüft; fehlende Aktualisierungen wurden automatisch eingespielt.`,
+    `✓ Datenbank bereit: ${migrationCount} vorbereitete Aktualisierungen wurden geprüft; fehlende Aktualisierungen wurden eingespielt. Prisma-Client ist aktuell.`,
   );
   console.log('Hinweise für die Startseite werden vorbereitet …');
   seedMotdWelcomeSql(false);

@@ -81,6 +81,11 @@ Dann im Browser: **`http://localhost:4200`**
 
 Das ist absichtlich der einfachste Pfad: **Deutsch**, Backend, Frontend, Lemmatisierung mit spaCy und der E5-Themenencoder laufen parallel; Postgres + Redis sind gestartet, Prisma ist vorbereitet und die Workspace-Bibliotheken (`shared-types`, `session-export-report`) sind gebaut. Die Lemmatisierung braucht Python 3.10–3.13 (spaCy 3.8.15 hat keine Pakete für 3.14; ist `python3` bereits 3.14, zusätzlich z. B. `python3.13` installieren – das Skript bevorzugt es automatisch); der erste Lauf legt `docker/spacy/.venv` an und lädt die Modelle (oft mehrere Minuten, Terminalkanal `lemmatisierung`). Der Themenencoder läuft getrennt in Docker (Terminalkanal `themen`). **Qwen3-4B** für Themenbeschriftungen, Zusammenfassungen und Lernzielvorschläge ist kein Bestandteil dieses normalen Starts; ohne Modell und ohne SSH-Schlüssel läuft die App trotzdem. Wer alle KI-Pfade bewusst aktivieren will, verwendet [`npm run dev:ai`](#alle-ki-komponenten-starten-npm-run-devai). **Englisch** brauchst du erst später; dafür gibt es **`npm run dev:en`**. Die Startseite ist dann leer — für eine **volle Hörsaal-Session** (Freitext + Q&A, ~500 Einträge) den nächsten Abschnitt nutzen.
 
+Der Entwicklungsstarter aktualisiert nach den versionierten Migrationen auch den
+Prisma-Client und baut die Workspace-Bibliotheken vor dem Start der App. Für
+separat gestartete Watcher kannst du nach einem Branch- oder Schemawechsel
+`npm run prisma:generate` und `npm run build:libs` ausführen.
+
 **Wichtig für Windows:** Diese Befehle laufen dann in **WSL/Ubuntu**, nicht in PowerShell oder Git Bash.
 
 ### Volle lokale Session mit hoher Befüllung
@@ -596,7 +601,7 @@ Für Qualität und Tests sind diese Einstiege besonders relevant:
 - **Rate-Limiting:** Redis Sliding-Window für Session-Code, Vote-Submit, Session-Erstellung und weitere Live-Aktionen; tRPC-Error `TOO_MANY_REQUESTS` mit Retry-After.
 - **Service Layer:** SessionCode-, Scoring-/Effective-Vote-, Bonus-, Cleanup-, Plattformstatistik- und Admin-Logik sind integriert.
 - **DTO Layer:** Data-Stripping für `isCorrect` ist entlang des Session-Status umgesetzt.
-- **Prisma ORM 7.9.1:** Schema in `prisma/schema.prisma`; Migrations/Client per `prisma generate` und `prisma db push`.
+- **Prisma ORM 7.9.1:** Schema in `prisma/schema.prisma`; Migrationen mit `npm run prisma:migrate`, Client mit `npm run prisma:generate`.
 
 ### C. Infrastruktur
 
