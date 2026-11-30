@@ -1,292 +1,208 @@
 import { TestBed } from '@angular/core/testing';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { resolveProductFeedbackAreaPromptKind } from '@arsnova/shared-types';
+import { getProductFeedbackSurveyDefinition } from '@arsnova/shared-types';
+import { ProductFeedbackCardComponent } from './product-feedback-card.component';
 import {
-  PRODUCT_FEEDBACK_DONE_AUTO_DISMISS_MS,
-  ProductFeedbackCardComponent,
-} from './product-feedback-card.component';
-import {
+  enqueueProductFeedbackOutbox,
+  flushProductFeedbackOutbox,
+  isProductFeedbackInCooldown,
+  loadProductFeedbackOutbox,
   storeClaimedProductFeedbackInvite,
   storeProductFeedbackParticipantClaimToken,
 } from './product-feedback-storage';
 
-const { claimInviteMock, getSurveyMock, submitMock, followUpMock } = vi.hoisted(() => ({
-  claimInviteMock: vi.fn(),
-  getSurveyMock: vi.fn(),
-  submitMock: vi.fn(),
-  followUpMock: vi.fn(),
+const { claimInvite, getSurvey, submit } = vi.hoisted(() => ({
+  claimInvite: vi.fn(),
+  getSurvey: vi.fn(),
+  submit: vi.fn(),
 }));
-
 vi.mock('../../core/trpc.client', () => ({
   trpc: {
     productFeedback: {
-      claimInvite: { mutate: claimInviteMock },
-      getSurvey: { query: getSurveyMock },
-      submit: { mutate: submitMock },
-      followUp: { mutate: followUpMock },
+      claimInvite: { mutate: claimInvite },
+      getSurvey: { query: getSurvey },
+      submitV2: { mutate: submit },
     },
   },
 }));
 
-const hostSurvey = {
-  surveyKey: 'POST_SESSION_EASE_HOST_V1' as const,
-  surveyVersion: 1,
-  role: 'HOST' as const,
-  primaryQuestionKey: 'productFeedback.ease.host.primary',
-  primaryAnswers: ['EASY', 'MINOR_FRICTION', 'HARD'] as Array<'EASY' | 'MINOR_FRICTION' | 'HARD'>,
-  areaPromptKind: 'hurdle' as const,
-  areas: ['PREPARE_QUIZ', 'LIVE_CONTROL', 'TECH'] as Array<
-    'PREPARE_QUIZ' | 'LIVE_CONTROL' | 'TECH'
-  >,
-};
+const inviteToken = 'invite-token-value-123456789012345';
+const hostSurvey = getProductFeedbackSurveyDefinition('POST_SESSION_EASE_HOST_V1');
 
 describe('ProductFeedbackCard', () => {
   beforeEach(async () => {
-    vi.clearAllMocks();
+    vi.resetAllMocks();
     localStorage.clear();
     sessionStorage.clear();
-    getSurveyMock.mockRejectedValue(new Error('no restored invite'));
-    claimInviteMock.mockResolvedValue({
-      inviteToken: 'invite-token-value-123456789012345',
-      survey: hostSurvey,
-    });
-    submitMock.mockResolvedValue({
-      ok: true,
-      followUpCapability: 'follow-up-capability-value-1234567890',
-    });
-    followUpMock.mockResolvedValue({ ok: true });
+    claimInvite.mockResolvedValue({ inviteToken, survey: hostSurvey });
+    submit.mockResolvedValue({ ok: true });
     await TestBed.configureTestingModule({
       imports: [ProductFeedbackCardComponent],
       providers: [provideNoopAnimations()],
     }).compileComponents();
   });
+  afterEach(() => vi.restoreAllMocks());
 
-  afterEach(() => {
-    sessionStorage.clear();
-    document.querySelector('[data-test-focus-origin]')?.remove();
-  });
-
-  it('hält das mobile Sheet oberhalb der virtuellen Tastatur', async () => {
-    const { readFileSync } = await import('node:fs');
-    const { fileURLToPath } = await import('node:url');
-    const { dirname, join } = await import('node:path');
-    const dir = dirname(fileURLToPath(import.meta.url));
-    const index = readFileSync(join(dir, '../../../index.html'), 'utf8');
-
-    expect(index).toMatch(
-      /<meta\s+name="viewport"\s+content="[^"]*interactive-widget=resizes-content[^"]*"\s*\/>/,
-    );
-  });
-
-  it('mappt positive Antworten auf strength und Reibung auf hurdle', () => {
-    expect(resolveProductFeedbackAreaPromptKind('EASY')).toBe('strength');
-    expect(resolveProductFeedbackAreaPromptKind('YES')).toBe('strength');
-    expect(resolveProductFeedbackAreaPromptKind('HARD')).toBe('hurdle');
-    expect(resolveProductFeedbackAreaPromptKind('PARTIAL')).toBe('hurdle');
-    expect(resolveProductFeedbackAreaPromptKind('NO')).toBe('hurdle');
-    expect(resolveProductFeedbackAreaPromptKind('MINOR_FRICTION')).toBe('hurdle');
-  });
-
-  it('speichert nach genau zwei Pflichtauswahlen und bietet die freiwillige Ergänzung an', async () => {
+  async function card(role: 'HOST' | 'PARTICIPANT' = 'HOST') {
     const fixture = TestBed.createComponent(ProductFeedbackCardComponent);
     fixture.componentRef.setInput('sessionCode', 'ABC123');
-    fixture.componentRef.setInput('feedbackRole', 'HOST');
-    fixture.detectChanges();
-    await vi.waitFor(() => expect(fixture.componentInstance.step()).toBe('primary'));
-    fixture.detectChanges();
-
-    expect(submitMock).not.toHaveBeenCalled();
-    const easy = [...fixture.nativeElement.querySelectorAll('button')].find((button) =>
-      button.textContent.includes('Leicht'),
-    ) as HTMLButtonElement;
-    const status = fixture.nativeElement.querySelector('[role="status"]') as HTMLElement;
-    expect(status.getAttribute('aria-live')).toBe('polite');
-    easy.click();
-    fixture.detectChanges();
-    expect(submitMock).not.toHaveBeenCalled();
-
-    const area = [...fixture.nativeElement.querySelectorAll('button')].find((button) =>
-      button.textContent.includes('Quiz vorbereiten'),
-    ) as HTMLButtonElement;
-    area.click();
-    await vi.waitFor(() => expect(fixture.componentInstance.step()).toBe('thanks'));
-    fixture.detectChanges();
-
-    expect(submitMock).toHaveBeenCalledOnce();
-    expect(fixture.nativeElement.textContent).toContain('Möchtest du noch etwas ergänzen?');
-    expect(fixture.nativeElement.textContent).toContain('Deine Rückmeldung ist angekommen.');
-    expect(fixture.nativeElement.textContent).toContain('Ergänzung hinzufügen');
-  });
-
-  it('bindet den Teilnehmer-Claim an den lokal gespeicherten Besitznachweis', async () => {
-    storeProductFeedbackParticipantClaimToken('ABC123', 'participant-claim-token-value-1234567890');
-    claimInviteMock.mockResolvedValue({ inviteToken: null, survey: null });
-    const fixture = TestBed.createComponent(ProductFeedbackCardComponent);
-    fixture.componentRef.setInput('sessionCode', 'ABC123');
-    fixture.componentRef.setInput('feedbackRole', 'PARTICIPANT');
-    fixture.componentRef.setInput('participantId', '11111111-1111-4111-8111-111111111111');
+    fixture.componentRef.setInput('feedbackRole', role);
+    if (role === 'PARTICIPANT') fixture.componentRef.setInput('participantId', 'participant-1');
     fixture.detectChanges();
     await fixture.whenStable();
+    fixture.detectChanges();
+    return fixture;
+  }
 
-    expect(claimInviteMock).toHaveBeenCalledWith({
+  it('zeigt das optionale Textfeld vor der Auswahl und speichert erst auf Senden', async () => {
+    const fixture = await card();
+    const component = fixture.componentInstance;
+    expect(fixture.nativeElement.querySelector('textarea')).toBeTruthy();
+    expect(component.messageLabel()).toBe('Was möchtest du uns dazu sagen?');
+    component.primaryAnswer.set('MINOR_FRICTION');
+    expect(component.messageLabel()).toBe('Was könnte besser sein?');
+    component.primaryAnswer.set('HARD');
+    expect(component.messageLabel()).toBe('Was hat dich behindert?');
+    component.messageDraft.set(' Der nächste Schritt war unklar. ');
+    expect(submit).not.toHaveBeenCalled();
+    await component.submit();
+    expect(submit).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({
+        inviteToken,
+        primaryAnswer: 'HARD',
+        message: 'Der nächste Schritt war unklar.',
+      }),
+      expect.objectContaining({ signal: expect.any(AbortSignal) }),
+    );
+    expect(submit.mock.calls[0][0]).not.toHaveProperty('area');
+    expect(component.step()).toBe('done');
+  });
+
+  it('legt beim Überspringen weder Datensatz noch Vormerkung an', async () => {
+    const { componentInstance } = await card();
+    componentInstance.primaryAnswer.set('EASY');
+    componentInstance.dismiss();
+    expect(componentInstance.step()).toBe('hidden');
+    expect(submit).not.toHaveBeenCalled();
+    expect(loadProductFeedbackOutbox()).toEqual([]);
+  });
+
+  it('bindet den Claim von Teilnehmenden an den Besitznachweis', async () => {
+    storeProductFeedbackParticipantClaimToken('ABC123', 'claim-secret');
+    await card('PARTICIPANT');
+    expect(claimInvite).toHaveBeenCalledWith({
       sessionCode: 'ABC123',
       role: 'PARTICIPANT',
-      participantId: '11111111-1111-4111-8111-111111111111',
-      participantClaimToken: 'participant-claim-token-value-1234567890',
+      participantId: 'participant-1',
+      participantClaimToken: 'claim-secret',
     });
   });
 
-  it('stellt eine bereits geclaimte Einladung nach Reload aus sessionStorage wieder her', async () => {
-    storeClaimedProductFeedbackInvite('ABC123', 'PARTICIPANT', {
-      inviteToken: 'invite-token-value-123456789012345',
-      survey: {
-        ...hostSurvey,
-        surveyKey: 'POST_SESSION_EASE_PARTICIPANT_V1',
-        role: 'PARTICIPANT',
-        primaryQuestionKey: 'productFeedback.ease.participant.primary',
-        areas: ['JOIN', 'ANSWER', 'TECH'] as Array<'JOIN' | 'ANSWER' | 'TECH'>,
-      },
-    });
-    getSurveyMock.mockResolvedValue({
-      inviteToken: 'invite-token-value-123456789012345',
-      survey: {
-        ...hostSurvey,
-        surveyKey: 'POST_SESSION_EASE_PARTICIPANT_V1',
-        role: 'PARTICIPANT',
-      },
-    });
-    const fixture = TestBed.createComponent(ProductFeedbackCardComponent);
-    fixture.componentRef.setInput('sessionCode', 'ABC123');
-    fixture.componentRef.setInput('feedbackRole', 'PARTICIPANT');
-    fixture.componentRef.setInput('participantId', '11111111-1111-4111-8111-111111111111');
-    fixture.detectChanges();
-    await vi.waitFor(() => expect(fixture.componentInstance.step()).toBe('primary'));
-
-    expect(getSurveyMock).toHaveBeenCalledWith({
-      inviteToken: 'invite-token-value-123456789012345',
-    });
-    expect(claimInviteMock).not.toHaveBeenCalled();
+  it('stellt die Einladung nach dem Reload auch offline wieder her und merkt die vollständige Abgabe vor', async () => {
+    storeClaimedProductFeedbackInvite('ABC123', 'HOST', { inviteToken, survey: hostSurvey });
+    vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+    const { componentInstance } = await card();
+    expect(claimInvite).not.toHaveBeenCalled();
+    expect(getSurvey).not.toHaveBeenCalled();
+    componentInstance.primaryAnswer.set('EASY');
+    componentInstance.messageDraft.set('Ein verständlicher Einstieg.');
+    await componentInstance.submit();
+    expect(submit).not.toHaveBeenCalled();
+    expect(componentInstance.statusMessage()).toContain('vorgemerkt');
+    expect(loadProductFeedbackOutbox()).toEqual([
+      expect.objectContaining({
+        kind: 'submitV2',
+        payload: expect.objectContaining({
+          inviteToken,
+          primaryAnswer: 'EASY',
+          message: 'Ein verständlicher Einstieg.',
+        }),
+      }),
+    ]);
   });
 
-  it('bietet bei dauerhaft abgelehntem Invite-Claim keinen wirkungslosen Retry an', async () => {
-    claimInviteMock.mockRejectedValue({ data: { code: 'UNAUTHORIZED' } });
-    const fixture = TestBed.createComponent(ProductFeedbackCardComponent);
-    fixture.componentRef.setInput('sessionCode', 'ABC123');
-    fixture.componentRef.setInput('feedbackRole', 'HOST');
+  it('lässt bei gültiger Auswahl keinen offline ungültigen Text in die Outbox gelangen', async () => {
+    vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+    storeClaimedProductFeedbackInvite('ABC123', 'HOST', { inviteToken, survey: hostSurvey });
+    const fixture = await card();
+    fixture.componentInstance.primaryAnswer.set('EASY');
+    fixture.componentInstance.messageDraft.set('Ein Text mit \u202e Steuerzeichen');
+    await fixture.componentInstance.submit();
     fixture.detectChanges();
-    await vi.waitFor(() => expect(fixture.componentInstance.step()).toBe('error'));
-    fixture.detectChanges();
-
-    expect(fixture.nativeElement.textContent).toContain(
-      'Diese Rückmeldung kann nicht gesendet werden.',
+    expect(fixture.nativeElement.querySelector('textarea').getAttribute('aria-invalid')).toBe(
+      'true',
     );
-    expect(fixture.nativeElement.textContent).not.toContain('Erneut senden');
+    expect(fixture.nativeElement.querySelector('#product-feedback-message-error')).not.toBeNull();
+    expect(loadProductFeedbackOutbox()).toEqual([]);
   });
 
-  it('zeigt eine typisierte Einmaligkeitsablehnung ohne wirkungslosen Retry', async () => {
-    submitMock.mockRejectedValue({ data: { code: 'CONFLICT' } });
-    const fixture = TestBed.createComponent(ProductFeedbackCardComponent);
-    fixture.componentRef.setInput('sessionCode', 'ABC123');
-    fixture.componentRef.setInput('feedbackRole', 'HOST');
-    fixture.detectChanges();
-    await vi.waitFor(() => expect(fixture.componentInstance.step()).toBe('primary'));
-    fixture.detectChanges();
+  it('zeigt nach terminaler Offline-Abgabe erneut den Fehlerzustand mit Hinweis auf den Postausgang', async () => {
+    const online = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+    storeClaimedProductFeedbackInvite('ABC123', 'HOST', { inviteToken, survey: hostSurvey });
+    const initial = await card();
+    initial.componentInstance.primaryAnswer.set('EASY');
+    initial.componentInstance.messageDraft.set('Text für den Postausgang');
+    await initial.componentInstance.submit();
+    expect(initial.componentInstance.statusMessage()).toContain('vorgemerkt');
 
-    (
-      [...fixture.nativeElement.querySelectorAll('button')].find((button) =>
-        button.textContent.includes('Leicht'),
-      ) as HTMLButtonElement
-    ).click();
-    fixture.detectChanges();
-    (
-      [...fixture.nativeElement.querySelectorAll('button')].find((button) =>
-        button.textContent.includes('Quiz vorbereiten'),
-      ) as HTMLButtonElement
-    ).click();
-    await vi.waitFor(() => expect(fixture.componentInstance.step()).toBe('error'));
-    fixture.detectChanges();
+    online.mockReturnValue(true);
+    submit.mockRejectedValueOnce({ data: { code: 'CONFLICT' } });
+    await flushProductFeedbackOutbox({ submit: vi.fn(), followUp: vi.fn(), submitV2: submit });
+    initial.detectChanges();
+    expect(initial.nativeElement.querySelector('h2')?.textContent).toContain('Nicht gesendet');
+    initial.destroy();
 
-    expect(fixture.nativeElement.textContent).toContain('Diese Einladung wurde bereits verwendet.');
-    expect(fixture.nativeElement.textContent).not.toContain('Erneut senden');
+    const reloaded = await card();
+    expect(reloaded.componentInstance.step()).toBe('failed');
+    expect(reloaded.nativeElement.querySelector('h2')?.textContent).toContain('Nicht gesendet');
+    expect(reloaded.nativeElement.textContent).toContain('sieben Tage');
+    expect(reloaded.nativeElement.textContent).not.toMatch(/Vielen Dank|vorgemerkt/);
+    expect(claimInvite).not.toHaveBeenCalled();
+    expect(submit).toHaveBeenCalledOnce();
+    expect(loadProductFeedbackOutbox()).toMatchObject([
+      { failed: true, payload: { message: 'Text für den Postausgang' } },
+    ]);
   });
 
-  it('gibt den Fokus beim Schließen zuverlässig an den Auslöser zurück', async () => {
-    const origin = document.createElement('button');
-    origin.dataset['testFocusOrigin'] = 'true';
-    document.body.append(origin);
-    origin.focus();
-
-    const fixture = TestBed.createComponent(ProductFeedbackCardComponent);
-    fixture.componentRef.setInput('sessionCode', 'ABC123');
-    fixture.componentRef.setInput('feedbackRole', 'HOST');
-    fixture.detectChanges();
-    await vi.waitFor(() => expect(fixture.componentInstance.step()).toBe('primary'));
-    fixture.detectChanges();
-
-    const close = fixture.nativeElement.querySelector(
-      'button[aria-label="Schließen"]',
-    ) as HTMLButtonElement;
-    close.click();
-    fixture.detectChanges();
-    expect(document.activeElement).toBe(origin);
+  it('unterdrückt nach dem globalen Flush vor Bootstrap eine erledigte Einladung', async () => {
+    storeClaimedProductFeedbackInvite('ABC123', 'HOST', { inviteToken, survey: hostSurvey });
+    enqueueProductFeedbackOutbox({
+      id: 'stable',
+      kind: 'submitV2',
+      createdAt: Date.now(),
+      payload: { inviteToken, message: 'Vor dem Reload bewusst gesendet' },
+    });
+    await flushProductFeedbackOutbox({ submit: vi.fn(), followUp: vi.fn(), submitV2: submit });
+    const fixture = await card();
+    expect(fixture.componentInstance.step()).toBe('hidden');
+    expect(fixture.nativeElement.querySelector('textarea')).toBeNull();
+    expect(claimInvite).not.toHaveBeenCalled();
+    expect(isProductFeedbackInCooldown('POST_SESSION_V1:HOST', 60_000)).toBe(true);
+    expect(submit).toHaveBeenCalledOnce();
   });
 
-  it('hält den Dankeschön-Hinweis nach Freitext-Ergänzung ausreichend lange sichtbar und erlaubt direktes Schließen', async () => {
-    vi.useFakeTimers();
-    try {
-      const fixture = TestBed.createComponent(ProductFeedbackCardComponent);
-      const dismissedSpy = vi.fn();
-      fixture.componentInstance.dismissed.subscribe(dismissedSpy);
-      fixture.componentRef.setInput('sessionCode', 'ABC123');
-      fixture.componentRef.setInput('feedbackRole', 'HOST');
-      fixture.detectChanges();
-      await vi.waitFor(() => expect(fixture.componentInstance.step()).toBe('primary'));
-      fixture.detectChanges();
+  it('hält den Entwurf nach Ablehnung und nutzt dieselbe ID für einen Retry', async () => {
+    submit.mockRejectedValueOnce({ data: { code: 'FORBIDDEN' } });
+    const { componentInstance } = await card();
+    componentInstance.primaryAnswer.set('HARD');
+    componentInstance.messageDraft.set('Die Steuerung war schwer zu finden.');
+    await componentInstance.submit();
+    expect(componentInstance.error()).toContain('konnte nicht gesendet werden');
+    expect(componentInstance.step()).toBe('primary');
+    await componentInstance.submit();
+    expect(submit.mock.calls[1][0]).toEqual(submit.mock.calls[0][0]);
+  });
 
-      (
-        [...fixture.nativeElement.querySelectorAll('button')].find((button) =>
-          button.textContent.includes('Leicht'),
-        ) as HTMLButtonElement
-      ).click();
-      fixture.detectChanges();
-      (
-        [...fixture.nativeElement.querySelectorAll('button')].find((button) =>
-          button.textContent.includes('Quiz vorbereiten'),
-        ) as HTMLButtonElement
-      ).click();
-      await vi.waitFor(() => expect(fixture.componentInstance.step()).toBe('thanks'));
-      fixture.detectChanges();
-
-      (
-        [...fixture.nativeElement.querySelectorAll('button')].find((button) =>
-          button.textContent.includes('Ergänzung hinzufügen'),
-        ) as HTMLButtonElement
-      ).click();
-      fixture.detectChanges();
-
-      fixture.componentInstance.onMessageInput('Sehr hilfreiche Funktion!');
-      fixture.detectChanges();
-      await fixture.componentInstance.submitMessage();
-      fixture.detectChanges();
-
-      expect(fixture.componentInstance.step()).toBe('done');
-      expect(fixture.nativeElement.textContent).toContain('Vielen Dank!');
-      expect(fixture.nativeElement.textContent).toContain('Deine Ergänzung ist angekommen.');
-
-      // Nach 700 ms (bisheriger zu kurzer Wert) muss der Hinweis noch sichtbar sein.
-      await vi.advanceTimersByTimeAsync(1_000);
-      fixture.detectChanges();
-      expect(dismissedSpy).not.toHaveBeenCalled();
-      expect(fixture.componentInstance.step()).toBe('done');
-
-      // Nach Ablauf von PRODUCT_FEEDBACK_DONE_AUTO_DISMISS_MS (3.500 ms) schließt die Karte sauber.
-      await vi.advanceTimersByTimeAsync(PRODUCT_FEEDBACK_DONE_AUTO_DISMISS_MS);
-      fixture.detectChanges();
-      expect(dismissedSpy).toHaveBeenCalledOnce();
-      expect(fixture.componentInstance.step()).toBe('hidden');
-    } finally {
-      vi.useRealTimers();
-    }
+  it('lässt bei abgelaufener Einladung den Text zum Kopieren stehen', async () => {
+    submit.mockRejectedValueOnce({ data: { code: 'PRECONDITION_FAILED' } });
+    const { componentInstance } = await card();
+    componentInstance.primaryAnswer.set('HARD');
+    componentInstance.messageDraft.set('Die Navigation war unklar.');
+    await componentInstance.submit();
+    expect(componentInstance.inviteExpired()).toBe(true);
+    expect(componentInstance.messageDraft()).toBe('Die Navigation war unklar.');
+    await componentInstance.submit();
+    expect(submit).toHaveBeenCalledOnce();
   });
 });

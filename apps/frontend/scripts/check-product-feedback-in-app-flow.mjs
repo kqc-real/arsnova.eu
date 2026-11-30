@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 /**
- * Playwright E2E: ProductFeedback Story 12.2 — In-App „arsnova.eu verbessern“.
+ * Playwright E2E: Produktfeedback V2 — In-App „arsnova.eu verbessern“.
  *
  * Deckt ab:
- *  1. Desktop-Footer auf der Startseite: Dialog öffnen, Zwei-Klick absenden
+ *  1. Desktop-Footer auf der Startseite: Freitext senden und Offline-Reconnect prüfen
  *  2. Mobile Hilfe: Einstieg öffnen und schließen
  *  3. Zwei-Client-Session: Teilnehmende öffnen während ACTIVE, schließen,
  *     stimmen danach unverändert ab; Host bleibt steuerbar
@@ -29,8 +29,9 @@ const FEEDBACK_HOST_TOKEN_PREFIX = 'arsnova-feedback-host-token:';
 const DESKTOP = { width: 1280, height: 900 };
 const MOBILE = { width: 390, height: 844 };
 const IMPROVE_NAME =
-  /arsnova\.eu verbessern|improve arsnova\.eu|améliorer arsnova\.eu|mejorar arsnova\.eu|migliorare arsnova\.eu/i;
-const DONE_NAME = /Fertig|Done|Terminer|Listo|Fine|Fatto/i;
+  /arsnova\.eu verbessern|improve arsnova\.eu|améliore(?:r)? arsnova\.eu|mejorar arsnova\.eu|migliorare arsnova\.eu/i;
+const DONE_NAME = /Schließen|Close|Fermer|Cerrar|Chiudi/i;
+const CANCEL_NAME = /Abbrechen|Cancel|Annuler|Cancelar|Annulla/i;
 const REVEAL_RESULTS_NAME =
   /Ergebnis zeigen|Show results|Afficher le résultat|Mostrar resultado|Mostra risultato/i;
 
@@ -216,39 +217,314 @@ async function openImprove(page, { viaFooter = false } = {}) {
     await trigger.first().click();
   }
   await dialog(page).waitFor({ state: 'visible', timeout: 15_000 });
-  const icon = dialog(page).locator('.product-feedback-in-app-dialog__brand-icon');
-  ensure(
-    (await icon.textContent())?.trim() === 'insights',
-    'In-App-Dialog-Icon ist nicht insights',
-  );
+  await dialog(page).getByRole('textbox').waitFor({ state: 'visible', timeout: 10_000 });
 }
 
 async function closeDialog(page) {
   const surface = dialog(page);
   if (!(await surface.isVisible().catch(() => false))) return;
-  await surface.locator('.product-feedback-in-app-dialog__close').click();
+  await surface.getByRole('button', { name: CANCEL_NAME, exact: true }).click();
   await surface.waitFor({ state: 'hidden', timeout: 10_000 });
 }
 
-async function completeTwoClick(page, shotPrefix) {
+async function completeWrittenFeedback(page, shotPrefix) {
   const surface = dialog(page);
-  await surface.waitFor({ state: 'visible', timeout: 10_000 });
-  await shot(page, `${shotPrefix}-01-kind`);
-  const choices = surface.locator('button.product-feedback-in-app-dialog__choice');
-  await choices.first().click();
-  await surface
-    .locator('button.product-feedback-in-app-dialog__choice--area')
-    .first()
-    .waitFor({ state: 'visible', timeout: 10_000 });
-  await shot(page, `${shotPrefix}-02-area`);
-  await surface.locator('button.product-feedback-in-app-dialog__choice--area').first().click();
-  await surface
-    .getByRole('button', { name: DONE_NAME })
-    .waitFor({ state: 'visible', timeout: 20_000 });
-  await shot(page, `${shotPrefix}-03-saved`);
-  await surface.getByRole('button', { name: DONE_NAME }).click();
-  await surface.waitFor({ state: 'hidden', timeout: 15_000 });
-  logStep(shotPrefix, 'Zwei-Klick gespeichert');
+  const submit = surface.locator('button[type="submit"]');
+  const text = surface.getByRole('textbox');
+  const requests = [];
+  const track = (request) => {
+    if (request.url().includes('productFeedback.submitInApp')) requests.push(request);
+  };
+  page.on('request', track);
+  try {
+    await text.fill('   ');
+    ensure(await submit.isDisabled(), 'Leerraum darf nicht genügen');
+    await text.fill('Der Einstieg in die Hilfe ließ sich gut finden.');
+    ensure(requests.length === 0, 'Eine Eingabe wurde ohne Submit gespeichert');
+    await shot(page, `${shotPrefix}-01-draft`);
+    const response = page.waitForResponse((event) =>
+      event.url().includes('productFeedback.submitInAppV2'),
+    );
+    await submit.click();
+    ensure((await response).ok(), 'Freitext konnte nicht gespeichert werden');
+    await surface.getByRole('button', { name: DONE_NAME }).waitFor({ state: 'visible' });
+    ensure(requests.length === 1, 'Es muss genau einen V2-Submit geben');
+    ensure(
+      requests[0].postData()?.includes('Der Einstieg in die Hilfe'),
+      'Der Freitext fehlt im Submit',
+    );
+    await shot(page, `${shotPrefix}-02-saved`);
+    await surface.getByRole('button', { name: DONE_NAME }).click();
+    await surface.waitFor({ state: 'hidden' });
+  } finally {
+    page.off('request', track);
+  }
+}
+
+async function pauseQueuedFeedback(page, waitMs) {
+  return page.evaluate((delay) => {
+    const key = 'productFeedback:outbox:v2';
+    const items = JSON.parse(localStorage.getItem(key) ?? '[]');
+    if (items.length !== 1 || items[0].failed)
+      throw new Error('Genau eine vorgemerkte Abgabe erwartet');
+    const [item] = items;
+    const rateLimitedUntil = Date.now() + delay;
+    localStorage.setItem(
+      key,
+      JSON.stringify([
+        {
+          ...item,
+          retryAttempts: 30,
+          retryAt: rateLimitedUntil + 60_000,
+          rateLimitedUntil,
+        },
+      ]),
+    );
+    window.dispatchEvent(new Event('product-feedback-outbox-changed'));
+    return { key: item.id, rateLimitedUntil };
+  }, waitMs);
+}
+
+async function verifyOfflineRetry(page, restart) {
+  const context = page.context();
+  const requests = [];
+  const track = (request) => {
+    if (inAppSubmitRoute.test(request.url())) requests.push({ request, at: Date.now() });
+  };
+  await openImprove(page, { viaFooter: true });
+  const surface = dialog(page);
+  const text = 'Dieser Entwurf soll offline vollständig erhalten bleiben.';
+  page.on('request', track);
+  try {
+    await context.setOffline(true);
+    await surface.getByRole('textbox').fill(text);
+    await surface.locator('button[type="submit"]').click();
+    await surface.getByRole('button', { name: DONE_NAME }).waitFor({ state: 'visible' });
+    ensure(requests.length === 0, 'Explizit offline vorgemerkter Text wurde sofort versendet');
+    const outbox = await page.evaluate(() => localStorage.getItem('productFeedback:outbox:v2'));
+    ensure(outbox?.includes(text), 'In der Outbox fehlt der vollständige Text');
+    await surface.getByRole('button', { name: DONE_NAME }).click();
+    const paused = await pauseQueuedFeedback(page, 3_000);
+    if (restart) {
+      // Zur Wiederverbindung läuft keine App. Erst eine neue Navigation startet den Zustellzyklus.
+      await page.goto('about:blank');
+      await context.setOffline(false);
+    }
+    const response = page.waitForResponse((event) => inAppSubmitRoute.test(event.url()));
+    if (restart) {
+      await page.goto(`${BASE_URL}/`, { waitUntil: 'domcontentloaded' });
+    } else {
+      await context.setOffline(false);
+    }
+    ensure((await response).ok(), 'Die ausstehende Rückmeldung wurde nicht angenommen');
+    await page.waitForFunction(() => localStorage.getItem('productFeedback:outbox:v2') === '[]');
+    ensure(requests.length === 1, 'Der neue Zustellzyklus hat die Rückmeldung mehrfach übertragen');
+    ensure(
+      requests[0].at >= paused.rateLimitedUntil,
+      'Der neue Zustellzyklus hat Retry-After unterschritten',
+    );
+    ensure(
+      JSON.parse(requests[0].request.postData())[0].idempotencyKey === paused.key,
+      'Die Vorgangs-ID hat sich geändert',
+    );
+  } finally {
+    await context.setOffline(false);
+    page.off('request', track);
+  }
+}
+
+const inAppSubmitRoute = /\/trpc\/[^?]*productFeedback\.submitInAppV2(?:[?,]|$)/;
+
+function rejectInAppSubmit(route, { status, code, number, retryAfter }) {
+  return route.fulfill({
+    status,
+    headers: retryAfter ? { 'Retry-After': String(retryAfter) } : {},
+    json: [
+      {
+        error: {
+          message: 'Testantwort für den Produktfeedback-Postausgang',
+          code: number,
+          data: { code, httpStatus: status, path: 'productFeedback.submitInAppV2' },
+        },
+      },
+    ],
+  });
+}
+
+async function verifyOnlineRecovery(page) {
+  await openImprove(page, { viaFooter: true });
+  const surface = dialog(page);
+  const requests = [];
+  let forwarded = 0;
+  const intercept = async (route) => {
+    requests.push({ at: Date.now(), body: route.request().postData() });
+    if (requests.length === 1) return route.abort('failed');
+    if (requests.length === 2) {
+      return rejectInAppSubmit(route, {
+        status: 429,
+        code: 'TOO_MANY_REQUESTS',
+        number: -32029,
+        retryAfter: 12,
+      });
+    }
+    forwarded += 1;
+    return route.continue();
+  };
+  await page.route(inAppSubmitRoute, intercept);
+  try {
+    await page.evaluate(() => {
+      document.body.dataset.feedbackOnlineEvents = '0';
+      window.addEventListener('online', () => {
+        document.body.dataset.feedbackOnlineEvents = '1';
+      });
+    });
+    await surface.getByRole('textbox').fill('Vorgemerkt trotz erreichbarer Browser-Verbindung.');
+    const saved = page.waitForResponse(
+      (response) => response.url().includes('productFeedback.submitInAppV2') && response.ok(),
+      { timeout: 40_000 },
+    );
+    await surface.locator('button[type="submit"]').click();
+    const done = surface.getByRole('button', { name: DONE_NAME });
+    await done.waitFor();
+    await done.click();
+    await saved;
+    await page.waitForFunction(() => localStorage.getItem('productFeedback:outbox:v2') === '[]');
+    ensure(
+      requests.length === 3 && forwarded === 1,
+      `Die Wiederholung muss genau eine echte Abgabe erzeugen (${requests.length} Versuche, ${forwarded} an die API)`,
+    );
+    ensure(requests[2].at - requests[1].at >= 12_000, 'Retry-After wurde unterschritten');
+    const keys = requests.map(({ body }) => JSON.parse(body)[0].idempotencyKey);
+    ensure(
+      keys.every((key) => key && key === keys[0]),
+      'Die Vorgangs-ID hat sich beim Retry geändert',
+    );
+    const stayedOnline = await page.evaluate(
+      () => navigator.onLine && document.body.dataset.feedbackOnlineEvents === '0',
+    );
+    ensure(stayedOnline, 'Die Wiederholung hat ein Online-Event oder einen Reload gebraucht');
+  } finally {
+    await page.unroute(inAppSubmitRoute, intercept);
+  }
+}
+
+async function verifyManualResume(page) {
+  const requests = [];
+  const intercept = (route) => {
+    requests.push({ at: Date.now(), body: route.request().postData() });
+    if (requests.length === 1) return route.abort('failed');
+    return route.continue();
+  };
+  await page.route(inAppSubmitRoute, intercept);
+  try {
+    await dismissMotdIfPresent(page);
+    await openImprove(page, { viaFooter: true });
+    const surface = dialog(page);
+    await surface.getByRole('textbox').fill('Rückmeldung für den manuellen Zustellversuch.');
+    await surface.locator('button[type="submit"]').click();
+    const close = surface.getByRole('button', { name: DONE_NAME });
+    await close.waitFor({ state: 'visible' });
+    const paused = await pauseQueuedFeedback(page, 4_000);
+    await surface.locator('.product-feedback-in-app-dialog__outbox summary').click();
+    const entry = surface.locator('[data-outbox-entry]');
+    await entry
+      .getByText(
+        /^(Automatische Zustellung pausiert|Automatic delivery paused|Envoi automatique en pause|Envío automático en pausa|Invio automatico in pausa)$/,
+      )
+      .waitFor();
+    const retry = entry.locator('[data-outbox-retry]');
+    ensure(await retry.isVisible(), 'Die pausierte Meldung bietet keine Wiederholung an');
+    ensure(requests.length === 1, 'Eine pausierte Meldung wurde von selbst erneut übertragen');
+    const saved = page.waitForResponse(
+      (response) => inAppSubmitRoute.test(response.url()) && response.ok(),
+    );
+    await retry.focus();
+    await page.keyboard.press('Enter');
+    await page.waitForFunction(() => document.activeElement?.hasAttribute('data-outbox-remove'));
+    await saved;
+    await entry.waitFor({ state: 'hidden' });
+    await page.waitForFunction(() =>
+      document.activeElement?.hasAttribute('data-feedback-complete'),
+    );
+    ensure(requests.length === 2, 'Die manuelle Wiederaufnahme muss genau eine Abgabe zustellen');
+    ensure(
+      requests[1].at >= paused.rateLimitedUntil,
+      'Manuelle Wiederaufnahme hat Retry-After unterschritten',
+    );
+    ensure(
+      JSON.parse(requests[1].body)[0].idempotencyKey === paused.key,
+      'Die Vorgangs-ID hat sich geändert',
+    );
+    await close.click();
+  } finally {
+    await page.unroute(inAppSubmitRoute, intercept);
+  }
+}
+
+async function verifyOfflineRejection(page) {
+  const context = page.context();
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  const message = 'Dieser <b>Entwurf</b> bleibt nach dauerhafter Ablehnung erhalten.';
+  const reject = (route) =>
+    rejectInAppSubmit(route, { status: 403, code: 'FORBIDDEN', number: -32003 });
+  await page.route(inAppSubmitRoute, reject);
+  try {
+    await openImprove(page, { viaFooter: true });
+    const surface = dialog(page);
+    const text = surface.getByRole('textbox');
+    const submit = surface.locator('button[type="submit"]');
+    await context.setOffline(true);
+    await text.fill('Zwischen Worten steht ein \u202e Steuerzeichen');
+    ensure(await submit.isDisabled(), 'Ungültiger Text kann offline vorgemerkt werden');
+    ensure(
+      (await text.getAttribute('aria-invalid')) === 'true',
+      'Die Eingabe meldet den Validierungsfehler nicht',
+    );
+    await text.fill(message);
+    await submit.click();
+    await surface.getByRole('button', { name: DONE_NAME }).click();
+    const failure = page.waitForResponse(
+      (response) =>
+        response.url().includes('productFeedback.submitInAppV2') && response.status() === 403,
+    );
+    await context.setOffline(false);
+    await failure;
+    await openImprove(page, { viaFooter: true });
+    await page.setViewportSize({ width: 320, height: 600 });
+    await surface.locator('.product-feedback-in-app-dialog__outbox summary').click();
+    const entry = surface.locator('[data-outbox-entry]');
+    await entry
+      .getByText(/^(Nicht gesendet|Not sent|Non envoyé|Sin enviar|Non inviato)$/)
+      .waitFor();
+    const stored = entry.getByText(message, { exact: true });
+    await stored.waitFor();
+    ensure(
+      (await stored.locator('b').count()) === 0,
+      'Gespeicherter Freitext wurde als HTML dargestellt',
+    );
+    await entry
+      .getByRole('button', {
+        name: /Text kopieren|Copy text|Copier le texte|Copiar el texto|Copia il testo/,
+      })
+      .click();
+    await page.waitForFunction(
+      async (text) => (await navigator.clipboard.readText()) === text,
+      message,
+    );
+    await shot(page, '01-footer-unsent-mobile');
+    await entry
+      .getByRole('button', { name: /^(Löschen|Delete|Supprimer|Eliminar|Elimina)$/ })
+      .click();
+    await entry.waitFor({ state: 'hidden' });
+    await page.waitForFunction(() =>
+      document.activeElement?.matches('[data-testid="product-feedback-in-app-dialog"] textarea'),
+    );
+    await closeDialog(page);
+  } finally {
+    await page.setViewportSize(DESKTOP);
+    await context.setOffline(false);
+    await page.unroute(inAppSubmitRoute, reject);
+  }
 }
 
 async function ensureNoImproveCta(page, label) {
@@ -256,6 +532,82 @@ async function ensureNoImproveCta(page, label) {
   ensure(count === 0, `${label}: „arsnova.eu verbessern“ darf nicht sichtbar sein (${count})`);
   const footerUtility = await page.locator('button.app-footer__feedback-action').count();
   ensure(footerUtility === 0, `${label}: Footer-Utility darf nicht sichtbar sein`);
+}
+
+async function verifyLocalizedForms(browser) {
+  const base = new URL(BASE_URL);
+  const localizedBase = base.pathname.match(/^(.*)\/(?:de|en|fr|es|it)$/);
+  if (!localizedBase) return;
+  const labels = {
+    de: 'Deine Rückmeldung',
+    en: 'Your feedback',
+    fr: 'Ton avis',
+    es: 'Tu opinión',
+    it: 'Il tuo feedback',
+  };
+  for (const viewport of [DESKTOP, { width: 320, height: 420 }]) {
+    const context = await browser.newContext({
+      viewport,
+      serviceWorkers: 'block',
+      reducedMotion: 'reduce',
+    });
+    try {
+      const page = await context.newPage();
+      for (const [locale, label] of Object.entries(labels)) {
+        await page.goto(`${base.origin}${localizedBase[1]}/${locale}/help`, {
+          waitUntil: 'domcontentloaded',
+        });
+        await openImprove(page);
+        const surface = dialog(page);
+        const field = surface.getByRole('textbox', { name: label, exact: true });
+        await field.fill('Test');
+        const context = surface.locator('.product-feedback-in-app-dialog__context');
+        const summary = context.locator('summary');
+        await summary.focus();
+        await page.keyboard.press('Enter');
+        const area = context.getByRole('combobox');
+        await area.waitFor({ state: 'visible' });
+        const spacing = await context.evaluate((section) => {
+          const summary = section.querySelector('summary').getBoundingClientRect();
+          const field = section.querySelector('mat-form-field').getBoundingClientRect();
+          const hint = section.querySelector('p').getBoundingClientRect();
+          return {
+            targetHeight: summary.height,
+            beforeArea: field.top - summary.bottom,
+            afterArea: hint.top - field.bottom,
+          };
+        });
+        ensure(
+          spacing.targetHeight >= 44 && spacing.beforeArea >= 10 && spacing.afterArea >= 12,
+          `${locale}: Bereichsauswahl und Hinweise haben bei ${viewport.width} px zu wenig Abstand`,
+        );
+        if (locale === 'de') await shot(page, `localized-${viewport.width}-expanded-area`);
+        const submit = surface.locator('button[type="submit"]');
+        await submit.scrollIntoViewIfNeeded();
+        ensure(await submit.isEnabled(), `${locale}: Die Absendeaktion ist nicht erreichbar`);
+        ensure(
+          await surface.evaluate((element) => {
+            const body = element.querySelector('.product-feedback-in-app-dialog__body');
+            const viewport = element.ownerDocument.documentElement;
+            return (
+              body.scrollWidth <= body.clientWidth && viewport.scrollWidth <= viewport.clientWidth
+            );
+          }),
+          `${locale}: horizontaler Overflow bei ${viewport.width} px`,
+        );
+        await page.keyboard.press('Escape');
+        await surface.waitFor({ state: 'hidden' });
+        ensure(
+          await improveButton(page)
+            .first()
+            .evaluate((button) => button === document.activeElement),
+          `${locale}: Der Fokus muss nach Escape zum Auslöser zurückkehren`,
+        );
+      }
+    } finally {
+      await context.close();
+    }
+  }
 }
 
 async function main() {
@@ -275,7 +627,7 @@ async function main() {
 
   try {
     // ── 1) Desktop-Footer Startseite ───────────────────────────────────────
-    const homeContext = await browser.newContext({ viewport: DESKTOP });
+    const homeContext = await browser.newContext({ viewport: DESKTOP, serviceWorkers: 'block' });
     const homePage = await homeContext.newPage();
     await homePage.goto(`${BASE_URL}/`, { waitUntil: 'domcontentloaded', timeout: 30_000 });
     await homePage.waitForTimeout(800);
@@ -285,9 +637,17 @@ async function main() {
       (await homePage.locator('footer.app-footer .app-footer__primary').count()) === 3,
       'Footer muss genau drei primäre Navigationsziele behalten',
     );
-    await completeTwoClick(homePage, '01-footer-home');
+    await completeWrittenFeedback(homePage, '01-footer-home');
+    await verifyOfflineRetry(homePage, false);
+    await verifyOfflineRetry(homePage, true);
+    await verifyManualResume(homePage);
+    await verifyOnlineRecovery(homePage);
+    await verifyOfflineRejection(homePage);
     await homeContext.close();
-    logStep('Desktop-Footer', 'Startseite Zwei-Klick');
+    logStep(
+      'Desktop-Footer',
+      'Freitext, Neustart, Reconnect, manuelle Wiederaufnahme, Online-Retry und dauerhafte Ablehnung geprüft',
+    );
 
     // ── 2) Mobile Hilfe ────────────────────────────────────────────────────
     const helpContext = await browser.newContext({ viewport: MOBILE });
@@ -299,6 +659,7 @@ async function main() {
     await closeDialog(helpPage);
     await helpContext.close();
     logStep('Mobile Hilfe', 'Dialog geöffnet und geschlossen');
+    await verifyLocalizedForms(browser);
 
     // ── 3) Zwei-Client aktive Session + Host/Join/Presenter ───────────────
     const { quizId } = await publicTrpc.quiz.upload.mutate(QUIZ_PAYLOAD);
@@ -337,11 +698,7 @@ async function main() {
       throw error;
     }
     await dialog(hostPage).waitFor({ state: 'visible', timeout: 15_000 });
-    const immersiveIcon = dialog(hostPage).locator('.product-feedback-in-app-dialog__brand-icon');
-    ensure(
-      (await immersiveIcon.textContent())?.trim() === 'insights',
-      'In-App-Dialog-Icon ist nicht insights',
-    );
+    await dialog(hostPage).getByRole('textbox').waitFor({ state: 'visible' });
     await shot(hostPage, '03-host-immersive-open');
     await closeDialog(hostPage);
     logStep('Host-Utility', 'immersiv sichtbar und geklickt');
@@ -375,12 +732,17 @@ async function main() {
     // Während ACTIVE: Dialog öffnen, schließen, danach abstimmen
     await openImprove(votePage, { viaFooter: true });
     await shot(votePage, '05-vote-active-open');
-    ensure(
-      (await dialog(votePage).locator('.product-feedback-in-app-dialog__session-note').count()) >
-        0 || (await dialog(votePage).innerText()).length > 0,
-      'In-App-Dialog während aktiver Session ohne Inhalt',
-    );
+    const canceledSubmits = [];
+    const trackCanceled = (request) => {
+      if (request.url().includes('productFeedback.submitInApp')) canceledSubmits.push(request);
+    };
+    votePage.on('request', trackCanceled);
+    await dialog(votePage)
+      .getByRole('textbox')
+      .fill('Nicht abgeschickter Entwurf während der Live-Session.');
     await closeDialog(votePage);
+    votePage.off('request', trackCanceled);
+    ensure(canceledSubmits.length === 0, 'Beim Abbrechen wurde Feedback gespeichert');
     ensure(
       await votePage.locator('#vote-option-0').isVisible(),
       'Vote-Option nach Dialog-Schließen nicht mehr sichtbar',

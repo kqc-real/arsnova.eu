@@ -224,7 +224,7 @@ export class NewsArchivePageComponent {
 
   @HostListener('document:keydown.escape', ['$event'])
   onEscape(event: Event): void {
-    if (shouldDeferContentPageEscape(this.dialog)) {
+    if (shouldDeferContentPageEscape(this.dialog, event)) {
       return;
     }
     event.preventDefault();

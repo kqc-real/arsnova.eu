@@ -183,7 +183,6 @@ export class AppComponent implements OnInit, OnDestroy {
   private readonly injector = inject(Injector);
   private routerSub: Subscription | null = null;
   private presetSub: Subscription | null = null;
-  private removeProductFeedbackOnlineRetry: (() => void) | null = null;
   private destroyed = false;
   private footerStatusIntervalId: number | null = null;
   private footerStatsLoadedAt = 0;
@@ -284,15 +283,6 @@ export class AppComponent implements OnInit, OnDestroy {
       clearStaleContentPageFocusReturn();
       // Capture: Flag setzen bevor Material das Menü schließt (HostListener wäre zu spät).
       document.addEventListener('keydown', this.footerMoreEscapeCapture, true);
-      void import('./features/product-feedback/product-feedback-storage').then(
-        ({ installProductFeedbackOutboxOnlineRetry }) => {
-          if (this.destroyed) return;
-          this.removeProductFeedbackOnlineRetry = installProductFeedbackOutboxOnlineRetry({
-            submit: (payload) => trpc.productFeedback.submit.mutate(payload as never),
-            followUp: (payload) => trpc.productFeedback.followUp.mutate(payload as never),
-          });
-        },
-      );
     }
     this.presetSub = this.themePreset.presetChanged$.subscribe(() => this.onPresetChanged());
     this.routerSub = this.router.events
@@ -359,7 +349,7 @@ export class AppComponent implements OnInit, OnDestroy {
         setTimeout(() => void this.loadConnectionBanner(), 0);
       }
       this.scheduleNonCriticalStartupWork();
-      void this.flushProductFeedbackOutbox();
+      void this.resumeProductFeedbackOutbox();
       this.setupPwaInstallPrompt();
     }
   }
@@ -524,8 +514,6 @@ export class AppComponent implements OnInit, OnDestroy {
     this.destroyed = true;
     this.routerSub?.unsubscribe();
     this.presetSub?.unsubscribe();
-    this.removeProductFeedbackOnlineRetry?.();
-    this.removeProductFeedbackOnlineRetry = null;
     this.connectionBannerRef?.destroy();
     this.connectionBannerRef = null;
     if (this.snackbarTimer) clearTimeout(this.snackbarTimer);
@@ -707,7 +695,7 @@ export class AppComponent implements OnInit, OnDestroy {
   onOnline(): void {
     this.isOnline.set(true);
     this.refreshFooterStatusPollingState({ immediate: true });
-    void this.flushProductFeedbackOutbox();
+    void this.resumeProductFeedbackOutbox();
   }
 
   @HostListener('window:offline')
@@ -746,19 +734,23 @@ export class AppComponent implements OnInit, OnDestroy {
     await this.injector.get(ProductFeedbackLauncherService).open({}, focusReturn);
   }
 
-  private async flushProductFeedbackOutbox(): Promise<void> {
+  private async resumeProductFeedbackOutbox(retryNow = false): Promise<void> {
     const { ProductFeedbackLauncherService } =
       await import('./features/product-feedback/product-feedback-launcher.service');
     if (this.destroyed) return;
-    await this.injector.get(ProductFeedbackLauncherService).flushOutbox();
+    await this.injector.get(ProductFeedbackLauncherService).resumeOutbox(retryNow);
   }
 
-  async checkApiConnection(): Promise<void> {
+  async checkApiConnection(options: { retryFeedback?: boolean } = {}): Promise<void> {
     try {
       const bundle = await trpc.health.footerBundle.query();
+      const recovered = !this.isOnline();
       this.apiStatus.set(bundle.check.status);
       this.footerStatus.set(bundle.stats);
       this.isOnline.set(true);
+      if ((recovered || options.retryFeedback) && isPlatformBrowser(this.platformId)) {
+        void this.resumeProductFeedbackOutbox(true);
+      }
     } catch {
       this.apiStatus.set(null);
       this.footerStatus.set(null);
@@ -909,7 +901,7 @@ export class AppComponent implements OnInit, OnDestroy {
   async retryApiConnection(): Promise<void> {
     this.apiRetrying.set(true);
     this.footerHealthCheckDone.set(false);
-    await this.checkApiConnection();
+    await this.checkApiConnection({ retryFeedback: true });
     this.apiRetrying.set(false);
   }
 

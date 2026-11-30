@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
+  ProductFeedbackInAppSubmitV2InputSchema,
+  ProductFeedbackSubmitV2InputSchema,
   AdminProductFeedbackLinkDuplicateInputSchema,
   AdminProductFeedbackLlmExportInputSchema,
   AdminProductFeedbackPurgeInputSchema,
@@ -14,6 +16,82 @@ import {
   ProductFeedbackSubmitInputSchema,
   isInAppAreaAllowedForRole,
 } from './product-feedback';
+
+describe('ProductFeedback V2 contracts', () => {
+  const idempotencyKey = '11111111-1111-4111-8111-111111111111';
+  const inApp = {
+    challengeToken: 't'.repeat(43),
+    idempotencyKey,
+    role: 'GENERAL',
+    context: {
+      locale: 'de',
+      routeGroup: 'OTHER',
+      sessionPhase: 'NONE',
+      activeChannel: 'NONE',
+      deviceClass: 'UNKNOWN',
+      browserFamily: 'UNKNOWN',
+      osFamily: 'UNKNOWN',
+      onlineState: 'OFFLINE',
+    },
+  };
+
+  it('requires trimmed In-App text and preserves an unknown area', () => {
+    expect(
+      ProductFeedbackInAppSubmitV2InputSchema.parse({ ...inApp, message: '  x ' }),
+    ).toMatchObject({ message: 'x' });
+    for (const message of ['   ', 'x'.repeat(501)]) {
+      expect(ProductFeedbackInAppSubmitV2InputSchema.safeParse({ ...inApp, message }).success).toBe(
+        false,
+      );
+    }
+    expect(
+      ProductFeedbackInAppSubmitV2InputSchema.safeParse({
+        ...inApp,
+        message: 'x',
+        area: 'LIVE_CONTROL',
+      }).success,
+    ).toBe(false);
+    expect(
+      ProductFeedbackInAppSubmitV2InputSchema.safeParse({
+        ...inApp,
+        message: 'x',
+        context: { ...inApp.context, sessionCode: 'ABC123' },
+      }).success,
+    ).toBe(false);
+  });
+
+  it('allows a Post-Session rating without text or area and limits optional text', () => {
+    const input = {
+      inviteToken: 'opaque-token',
+      idempotencyKey,
+      primaryAnswer: 'YES',
+      locale: 'en',
+      deviceClass: 'PHONE',
+    };
+    expect(ProductFeedbackSubmitV2InputSchema.safeParse(input).success).toBe(true);
+    expect(ProductFeedbackSubmitV2InputSchema.safeParse({ ...input, area: 'OTHER' }).success).toBe(
+      false,
+    );
+    expect(
+      ProductFeedbackSubmitV2InputSchema.safeParse({ ...input, message: 'x'.repeat(301) }).success,
+    ).toBe(false);
+  });
+
+  it('accepts ordinary markup as text and rejects invisible control characters', () => {
+    const message = '<b>Lesbar</b>\n🙂';
+    expect(ProductFeedbackInAppSubmitV2InputSchema.parse({ ...inApp, message }).message).toBe(
+      message,
+    );
+    for (const control of ['\u0000', '\u202e', '\ud800']) {
+      expect(
+        ProductFeedbackInAppSubmitV2InputSchema.safeParse({
+          ...inApp,
+          message: `Text ${control} Ende`,
+        }).success,
+      ).toBe(false);
+    }
+  });
+});
 
 const context = {
   locale: 'de' as const,

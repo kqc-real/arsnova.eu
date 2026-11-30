@@ -30,16 +30,22 @@ import {
   type AdminProductFeedbackListItem,
   type AdminProductFeedbackLlmExportInput,
 } from '@arsnova/shared-types';
-import type { Prisma } from '@prisma/client';
+import type { Prisma, ProductFeedback } from '@prisma/client';
 import { prisma } from '../db';
+import { productFeedbackReleaseLabel } from '../lib/appVersion';
 import { getRedis } from '../redis';
 import {
   buildProductFeedbackAdminStats,
+  buildProductFeedbackCollectionStats,
+  buildProductFeedbackInAppStats,
   buildProductFeedbackTriageStats,
 } from '../lib/productFeedbackStats';
 import { productFeedbackLabel } from '../lib/productFeedbackLabels';
 import {
   buildProductFeedbackLlmExport,
+  looksLikeSensitiveFreeText,
+  plainTextMarkdownBlock,
+  productFeedbackLlmClusterKey,
   type ProductFeedbackLlmExportRow,
 } from '../lib/productFeedbackLlmExport';
 import {
@@ -62,10 +68,14 @@ function toListItem(row: FeedbackRow): AdminProductFeedbackListItem {
     id: row.id,
     source: row.source,
     role: row.role,
-    kind: row.feedbackKind as AdminProductFeedbackListItem['kind'],
+    kind: (row.triageKind ?? row.feedbackKind) as AdminProductFeedbackListItem['kind'],
     primaryAnswer: row.primaryAnswer,
-    area: row.area,
-    impact: row.impact as AdminProductFeedbackListItem['impact'],
+    area: (row.triageArea ?? row.area) || null,
+    impact: (row.triageImpact ?? row.impact) as AdminProductFeedbackListItem['impact'],
+    collectionVersion: row.collectionVersion === 2 ? 2 : 1,
+    hasMessage: Boolean(row.message),
+    submittedWithMessage: Boolean(row.submittedWithMessage),
+    actionability: (row.actionability ?? null) as AdminProductFeedbackListItem['actionability'],
     locale: row.locale as AdminProductFeedbackListItem['locale'],
     appVersion: row.appVersion,
     routeGroup: row.routeGroup as AdminProductFeedbackListItem['routeGroup'],
@@ -82,6 +92,12 @@ function toDetail(row: FeedbackRow): AdminProductFeedbackDetail {
   return {
     ...toListItem(row),
     message: row.message,
+    reportedKind: row.feedbackKind as AdminProductFeedbackDetail['reportedKind'],
+    reportedArea: row.area || null,
+    reportedImpact: row.impact as AdminProductFeedbackDetail['reportedImpact'],
+    triageKind: (row.triageKind ?? null) as AdminProductFeedbackDetail['triageKind'],
+    triageArea: row.triageArea ?? null,
+    triageImpact: (row.triageImpact ?? null) as AdminProductFeedbackDetail['triageImpact'],
     sessionPhase: row.sessionPhase as AdminProductFeedbackDetail['sessionPhase'],
     activeChannel: row.activeChannel as AdminProductFeedbackDetail['activeChannel'],
     deviceClass: row.deviceClass as AdminProductFeedbackDetail['deviceClass'],
@@ -98,23 +114,19 @@ function toDetail(row: FeedbackRow): AdminProductFeedbackDetail {
 }
 
 function buildIssueDraft(row: FeedbackRow): AdminProductFeedbackIssueDraftOutput {
-  const signal =
-    productFeedbackLabel(row.feedbackKind ?? row.primaryAnswer) ?? 'Allgemeine Rückmeldung';
-  const area = productFeedbackLabel(row.area) ?? row.area;
-  const title = `[Feedback] ${signal} – ${area}`.slice(0, 160);
+  const signal = productFeedbackLabel(row.triageKind ?? row.feedbackKind);
+  const area = productFeedbackLabel(row.triageArea ?? row.area);
+  const impact = productFeedbackLabel(row.triageImpact ?? row.impact);
+  const title = [signal, area].filter(Boolean).join(' – ') || 'Produktfeedback';
   const lines = [
-    '## Anonymisierte Rückmeldung',
-    '',
-    `- Art: ${signal}`,
-    `- Bereich: ${area}`,
+    signal ? `- Art: ${signal}` : null,
+    area ? `- Bereich: ${area}` : null,
     `- Perspektive: ${productFeedbackLabel(row.role)}`,
     `- Quelle: ${productFeedbackLabel(row.source)}`,
-    row.impact ? `- Auswirkung: ${productFeedbackLabel(row.impact)}` : null,
-    row.appVersion ? `- App-Version: ${row.appVersion}` : null,
+    impact ? `- Auswirkung: ${impact}` : null,
+    productFeedbackReleaseLabel(row.appVersion) ? `- App-Version: ${row.appVersion}` : null,
     row.routeGroup ? `- App-Bereich: ${productFeedbackLabel(row.routeGroup)}` : null,
     row.deviceClass ? `- Gerät: ${productFeedbackLabel(row.deviceClass)}` : null,
-    '',
-    '_Der freiwillige Originaltext ist aus Datenschutzgründen nicht enthalten._',
   ].filter((line): line is string => line !== null);
   return { title, body: lines.join('\n') };
 }
@@ -162,21 +174,15 @@ async function getFeedbackRow(id: string): Promise<FeedbackRow> {
   return row;
 }
 
+type FeedbackFilters = Omit<
+  AdminProductFeedbackLlmExportInput,
+  'includeMessages' | 'excludeDiscarded'
+> & {
+  excludeDiscarded?: boolean;
+};
+
 function buildAdminFeedbackAttributeWhere(
-  input: Pick<
-    AdminProductFeedbackLlmExportInput,
-    | 'from'
-    | 'to'
-    | 'source'
-    | 'role'
-    | 'kind'
-    | 'area'
-    | 'impact'
-    | 'appVersion'
-    | 'locale'
-    | 'status'
-    | 'excludeDiscarded'
-  >,
+  input: FeedbackFilters,
 ): Prisma.ProductFeedbackWhereInput {
   if (input.excludeDiscarded && input.status === 'DISCARDED') {
     return { id: { in: [] } };
@@ -192,9 +198,19 @@ function buildAdminFeedbackAttributeWhere(
       : {}),
     ...(input.source ? { source: input.source } : {}),
     ...(input.role ? { role: input.role } : {}),
-    ...(input.kind ? { feedbackKind: input.kind } : {}),
-    ...(input.area ? { area: input.area } : {}),
-    ...(input.impact ? { impact: input.impact } : {}),
+    AND: [
+      ...(input.kind
+        ? [{ OR: [{ triageKind: input.kind }, { triageKind: null, feedbackKind: input.kind }] }]
+        : []),
+      ...(input.area
+        ? [{ OR: [{ triageArea: input.area }, { triageArea: null, area: input.area }] }]
+        : []),
+      ...(input.impact
+        ? [{ OR: [{ triageImpact: input.impact }, { triageImpact: null, impact: input.impact }] }]
+        : []),
+    ],
+    ...(input.collectionVersion ? { collectionVersion: input.collectionVersion } : {}),
+    ...(input.text ? { message: input.text === 'WITH_TEXT' ? { not: null } : null } : {}),
     ...(input.appVersion ? { appVersion: input.appVersion } : {}),
     ...(input.locale ? { locale: input.locale } : {}),
     ...(input.status
@@ -205,39 +221,74 @@ function buildAdminFeedbackAttributeWhere(
   };
 }
 
-function buildAdminFeedbackWhere(
-  input: Pick<
-    AdminProductFeedbackLlmExportInput,
-    | 'from'
-    | 'to'
-    | 'source'
-    | 'role'
-    | 'kind'
-    | 'area'
-    | 'impact'
-    | 'appVersion'
-    | 'locale'
-    | 'status'
-    | 'excludeDiscarded'
-  >,
-): Prisma.ProductFeedbackWhereInput {
-  const attributes = buildAdminFeedbackAttributeWhere(input);
-  if (input.excludeDiscarded && input.status === 'DISCARDED') return attributes;
-  return { duplicateOfId: null, ...attributes };
+async function loadLlmExportRows(
+  where: Prisma.ProductFeedbackWhereInput,
+): Promise<ProductFeedbackLlmExportRow[]> {
+  const rows = await prisma.productFeedback.findMany({
+    where,
+    orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+    take: PRODUCT_FEEDBACK_LLM_EXPORT_MAX_SCAN,
+  });
+  const rootIds = [...new Set(rows.map((row) => row.duplicateOfId ?? row.id))];
+  if (rootIds.length === 0) return [];
+  // Count all matching members of the scanned clusters, including members beyond the scan cap.
+  const [duplicates, roots] = await Promise.all([
+    prisma.productFeedback.groupBy({
+      by: ['duplicateOfId', 'source', 'collectionVersion', 'role'],
+      where: { AND: [where, { duplicateOfId: { in: rootIds } }] },
+      _count: { _all: true },
+    }),
+    prisma.productFeedback.findMany({
+      where: { AND: [where, { id: { in: rootIds }, duplicateOfId: null }] },
+      select: { id: true, source: true, collectionVersion: true, role: true },
+    }),
+  ]);
+  const sizes = new Map<string, number>();
+  for (const group of duplicates) {
+    if (!group.duplicateOfId) continue;
+    sizes.set(
+      productFeedbackLlmClusterKey(
+        group.duplicateOfId,
+        group.source,
+        group.collectionVersion,
+        group.role,
+      ),
+      group._count._all,
+    );
+  }
+  for (const root of roots) {
+    const key = productFeedbackLlmClusterKey(
+      root.id,
+      root.source,
+      root.collectionVersion,
+      root.role,
+    );
+    sizes.set(key, 1 + (sizes.get(key) ?? 0));
+  }
+  return rows.map((row) => {
+    const key = productFeedbackLlmClusterKey(
+      row.duplicateOfId ?? row.id,
+      row.source,
+      row.collectionVersion,
+      row.role,
+    );
+    return toLlmExportRow(row, sizes.get(key));
+  });
 }
 
-function toLlmExportRow(row: FeedbackRow): ProductFeedbackLlmExportRow {
+function toLlmExportRow(row: ProductFeedback, clusterSize?: number): ProductFeedbackLlmExportRow {
   return {
     id: row.id,
     createdAt: row.createdAt,
     duplicateOfId: row.duplicateOfId,
-    duplicateCount: row._count.duplicates,
+    clusterSize,
     source: row.source,
     role: row.role,
-    kind: row.feedbackKind,
+    kind: row.triageKind ?? row.feedbackKind,
     primaryAnswer: row.primaryAnswer,
-    area: row.area,
-    impact: row.impact,
+    area: row.triageArea ?? row.area,
+    impact: row.triageImpact ?? row.impact,
+    collectionVersion: row.collectionVersion === 2 ? 2 : 1,
     locale: row.locale,
     deviceClass: row.deviceClass,
     sessionPhase: row.sessionPhase,
@@ -264,44 +315,34 @@ export const adminProductFeedbackRouter = router({
     .input(AdminProductFeedbackLlmExportInputSchema)
     .output(AdminProductFeedbackLlmExportOutputSchema)
     .mutation(async ({ input, ctx }) => {
-      const where = buildAdminFeedbackWhere(input);
-      const [rows, canonicalTotal, stats, triage] = await Promise.all([
-        prisma.productFeedback.findMany({
-          where,
-          orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
-          take: PRODUCT_FEEDBACK_LLM_EXPORT_MAX_SCAN,
-          include: {
-            _count: {
-              select: {
-                duplicates: { where: buildAdminFeedbackAttributeWhere(input) },
-              },
-            },
-          },
-        }),
+      const where = buildAdminFeedbackAttributeWhere(input);
+      const versions: readonly (1 | 2)[] = input.collectionVersion
+        ? [input.collectionVersion]
+        : [1, 2];
+      const [rows, matchedTotal, aggregates, collection] = await Promise.all([
+        loadLlmExportRows(where),
         prisma.productFeedback.count({ where }),
-        buildProductFeedbackAdminStats(
-          {
-            ...(input.from ? { from: input.from } : {}),
-            ...(input.to ? { to: input.to } : {}),
-            ...(input.role ? { role: input.role } : {}),
-          },
-          where,
+        Promise.all(
+          versions.map(async (version) => {
+            const [postSession, inApp] = await Promise.all([
+              input.source === 'IN_APP'
+                ? undefined
+                : buildProductFeedbackAdminStats({ collectionVersion: version }, where),
+              input.source === 'POST_SESSION'
+                ? undefined
+                : buildProductFeedbackInAppStats(where, version),
+            ]);
+            return { version, postSession, inApp };
+          }),
         ),
-        buildProductFeedbackTriageStats(
-          {
-            ...(input.from ? { from: input.from } : {}),
-            ...(input.to ? { to: input.to } : {}),
-            ...(input.appVersion ? { appVersion: input.appVersion } : {}),
-          },
-          where,
-        ),
+        buildProductFeedbackCollectionStats(where),
       ]);
       const output = buildProductFeedbackLlmExport({
-        rows: rows.map(toLlmExportRow),
-        stats,
-        triage,
+        rows,
+        aggregates,
+        collection,
         input,
-        canonicalTotal,
+        matchedTotal,
       });
       await prisma.productFeedbackExportLog.create({
         data: {
@@ -323,6 +364,8 @@ export const adminProductFeedbackRouter = router({
             appVersion: input.appVersion ?? null,
             locale: input.locale ?? null,
             status: input.status ?? null,
+            collectionVersion: input.collectionVersion ?? null,
+            text: input.text ?? null,
             includeMessages: input.includeMessages,
             excludeDiscarded: input.excludeDiscarded,
           }).slice(0, 1000),
@@ -336,27 +379,17 @@ export const adminProductFeedbackRouter = router({
     .input(AdminProductFeedbackListInputSchema)
     .output(AdminProductFeedbackListOutputSchema)
     .query(async ({ input }) => {
-      const where: Prisma.ProductFeedbackWhereInput = {
-        ...(input.from || input.to
-          ? {
-              createdAt: {
-                ...(input.from ? { gte: new Date(input.from) } : {}),
-                ...(input.to ? { lte: new Date(input.to) } : {}),
-              },
-            }
-          : {}),
-        ...(input.source ? { source: input.source } : {}),
-        ...(input.role ? { role: input.role } : {}),
-        ...(input.kind ? { feedbackKind: input.kind } : {}),
-        ...(input.area ? { area: input.area } : {}),
-        ...(input.impact ? { impact: input.impact } : {}),
-        ...(input.appVersion ? { appVersion: input.appVersion } : {}),
-        ...(input.locale ? { locale: input.locale } : {}),
-        ...(input.status ? { triageStatus: input.status } : {}),
-      };
       const rows = await prisma.productFeedback.findMany({
-        where,
-        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+        where: buildAdminFeedbackAttributeWhere(input),
+        orderBy: [
+          { triageStatus: 'asc' },
+          { submittedWithMessage: 'desc' },
+          { messageClearedAt: { sort: 'asc', nulls: 'first' } },
+          { triageImpact: { sort: 'asc', nulls: 'last' } },
+          { impact: { sort: 'asc', nulls: 'last' } },
+          { createdAt: 'desc' },
+          { id: 'desc' },
+        ],
         take: input.limit + 1,
         ...(input.cursor ? { cursor: { id: input.cursor }, skip: 1 } : {}),
         include: { _count: { select: { duplicates: true } } },
@@ -379,11 +412,20 @@ export const adminProductFeedbackRouter = router({
     .output(AdminProductFeedbackMutationOutputSchema)
     .mutation(async ({ input, ctx }) => {
       const current = await getFeedbackRow(input.id);
+      const classificationChanged =
+        input.kind !== undefined ||
+        input.area !== undefined ||
+        input.impact !== undefined ||
+        input.actionability !== undefined;
       await prisma.$transaction([
         prisma.productFeedback.update({
           where: { id: input.id },
           data: {
             triageStatus: input.status,
+            triageKind: input.kind,
+            triageArea: input.area,
+            triageImpact: input.impact,
+            actionability: input.actionability,
             ...(input.resolvedInVersion !== undefined
               ? { resolvedInVersion: input.resolvedInVersion }
               : {}),
@@ -398,10 +440,12 @@ export const adminProductFeedbackRouter = router({
             action:
               input.resolvedInVersion !== undefined || input.publicResolutionUrl !== undefined
                 ? 'RESOLUTION_LINKED'
-                : 'STATUS_CHANGED',
+                : classificationChanged
+                  ? 'TRIAGE_CLASSIFIED'
+                  : 'STATUS_CHANGED',
             adminIdentifier: adminIdentifier(ctx.adminToken),
             fromStatus: current.triageStatus,
-            toStatus: input.status,
+            toStatus: input.status ?? current.triageStatus,
           },
         }),
       ]);
@@ -497,6 +541,34 @@ export const adminProductFeedbackRouter = router({
       const row = await getFeedbackRow(input.id);
       const alreadyPublished = publishedIssueFromRow(row);
       if (alreadyPublished) return alreadyPublished;
+      const { title, observation, expected } = input;
+      const original = row.message
+        ?.normalize('NFKC')
+        .toLocaleLowerCase()
+        .replace(/\s+/g, ' ')
+        .trim();
+      const fields = [title, observation, expected].filter((value): value is string =>
+        Boolean(value),
+      );
+      if (
+        fields.some((value) => {
+          const normalized = value
+            .normalize('NFKC')
+            .toLocaleLowerCase()
+            .replace(/\s+/g, ' ')
+            .trim();
+          return (
+            looksLikeSensitiveFreeText(value) ||
+            (original &&
+              (normalized === original || (original.length >= 12 && normalized.includes(original))))
+          );
+        })
+      ) {
+        throw new TRPCError({
+          code: 'BAD_REQUEST',
+          message: 'Bitte formuliere den Sachverhalt ohne Originaltext oder persönliche Angaben.',
+        });
+      }
       const reserved = await reserveGithubPublish(input.id);
       if (!reserved) {
         const latest = publishedIssueFromRow(await getFeedbackRow(input.id));
@@ -506,7 +578,16 @@ export const adminProductFeedbackRouter = router({
           message: 'Die Veröffentlichung läuft bereits.',
         });
       }
-      const draft = buildIssueDraft(row);
+      const draft = {
+        title,
+        body: [
+          '## Beobachtung',
+          plainTextMarkdownBlock(observation),
+          ...(expected ? ['## Erwartetes Verhalten', plainTextMarkdownBlock(expected)] : []),
+          '## Technischer Kontext',
+          buildIssueDraft(row).body,
+        ].join('\n\n'),
+      };
       try {
         const response = await fetch(`https://api.github.com/repos/${repository}/issues`, {
           method: 'POST',

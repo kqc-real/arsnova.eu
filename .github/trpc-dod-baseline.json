@@ -129,7 +129,7 @@
     },
     "admin.productFeedback.exportForLlm": {
       "kind": "mutation",
-      "fingerprint": "sha256:b87e7ca320ed13b0344672a1c00a244cc0916c6a32d2d3aaa6a82a5470fece14",
+      "fingerprint": "sha256:7b1405e5ebca4e82d46a2a2b7469e1e998286aab2b99302917630f2c28cbcec3",
       "missing": []
     },
     "admin.productFeedback.getDetail": {
@@ -159,12 +159,12 @@
     },
     "admin.productFeedback.list": {
       "kind": "query",
-      "fingerprint": "sha256:93f80ade03d9c15c7504cb1744d2ad6f4a9de75232478f4e43874980e10e93a9",
+      "fingerprint": "sha256:935be4d1dc1baf2e823f39e58eab90e763ff0703cfbbf0c6ebab0a4413c462d0",
       "missing": []
     },
     "admin.productFeedback.publishIssue": {
       "kind": "mutation",
-      "fingerprint": "sha256:702e4f37433cc6361ab95d0dba508c828f7492fdb1950c11a59b72f03e07f256",
+      "fingerprint": "sha256:417e881383177b9694f1fc0160bb82809eeb62dfc47395c6be811cb139cbdfcd",
       "missing": []
     },
     "admin.productFeedback.purge": {
@@ -174,7 +174,7 @@
     },
     "admin.productFeedback.updateTriage": {
       "kind": "mutation",
-      "fingerprint": "sha256:0ed55c47f07ec309a1527733077ccf5d01abfbbf6e0dc5affb4f5fe81dac0326",
+      "fingerprint": "sha256:9c2adc0a96b6e506947407818b66a3f8cdb01de6f14803e6cd2d6217783b2247",
       "missing": []
     },
     "admin.resetMaxParticipantsRecord": {
@@ -259,17 +259,17 @@
     },
     "productFeedback.followUp": {
       "kind": "mutation",
-      "fingerprint": "sha256:3a550a276c137978f04afe26fce4e52e030c98f0a3f488a0f8069767891ce73e",
+      "fingerprint": "sha256:b3dcadf50a867c7e3ebe5668cf068bcef3d38f845de059008c51c0f3abebd34f",
       "missing": []
     },
     "productFeedback.followUpInApp": {
       "kind": "mutation",
-      "fingerprint": "sha256:dc3a4218490cca76ddc5bd31b13479556e6d72c5ebce4db241697f005e9d50ec",
+      "fingerprint": "sha256:bc75eace69c37902a542972f5d81c19301f1b030a6680808e3400229ec7583b0",
       "missing": []
     },
     "productFeedback.getInAppChallenge": {
       "kind": "mutation",
-      "fingerprint": "sha256:d8f8e067cf55f15d57be110f90c00f1f4d4854fe490b2643a253c6d2a7f04b5d",
+      "fingerprint": "sha256:41334bf631b7098ed3ddefd7340905ad579f9f7e6711aaa1976167ca8e2e8c26",
       "missing": []
     },
     "productFeedback.getSurvey": {
@@ -279,12 +279,22 @@
     },
     "productFeedback.submit": {
       "kind": "mutation",
-      "fingerprint": "sha256:0cf6c0be6844f1648c90b08c134ca70f8b339f985e5e79e7249c04a881c1c1ec",
+      "fingerprint": "sha256:90e788e72491f1be230be5f0f80737e7299f68642840fb467f851e941f5930dc",
       "missing": []
     },
     "productFeedback.submitInApp": {
       "kind": "mutation",
-      "fingerprint": "sha256:79de213e06ab521191247364f11d53b0f832d2c43ba601f9099e671aae8a6c6f",
+      "fingerprint": "sha256:ed999da22ecc0ec19806c82d86b5ee9d9885a09f0f8e47216072cac0cf63cdef",
+      "missing": []
+    },
+    "productFeedback.submitInAppV2": {
+      "kind": "mutation",
+      "fingerprint": "sha256:43c9379121ed2089fdb80045c9faf33e6d102faf3084f1c98745190e98124965",
+      "missing": []
+    },
+    "productFeedback.submitV2": {
+      "kind": "mutation",
+      "fingerprint": "sha256:b2e0b6973ae3b5e129d371c26d289fec70c4b52155a763670aa6e169371908f5",
       "missing": []
     },
     "qa.deleteOwn": {

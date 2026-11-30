@@ -44,26 +44,34 @@ export async function reserveInAppChallenge(
   challengeToken: string,
   idempotencyKey: string,
 ): Promise<boolean> {
+  return (await reserveInAppChallengeState(challengeToken, idempotencyKey)) === 'reserved';
+}
+
+export async function reserveInAppChallengeState(
+  challengeToken: string,
+  idempotencyKey: string,
+  leaseSeconds = PRODUCT_FEEDBACK_IN_APP_CHALLENGE_TTL_SECONDS,
+): Promise<'reserved' | 'busy' | 'invalid'> {
   const redis = getRedis();
   const raw = await redis.get(challengeKey(challengeToken));
-  if (!raw) return false;
+  if (!raw) return 'invalid';
 
   let payload: ChallengePayload;
   try {
     payload = JSON.parse(raw) as ChallengePayload;
   } catch {
-    return false;
+    return 'invalid';
   }
-  if (payload.idempotencyKey !== idempotencyKey) return false;
+  if (payload.idempotencyKey !== idempotencyKey) return 'invalid';
 
   const reserved = await redis.set(
     challengeConsumeKey(challengeToken),
     '1',
     'EX',
-    PRODUCT_FEEDBACK_IN_APP_CHALLENGE_TTL_SECONDS,
+    leaseSeconds,
     'NX',
   );
-  return reserved === 'OK';
+  return reserved === 'OK' ? 'reserved' : 'busy';
 }
 
 export async function releaseInAppChallenge(challengeToken: string): Promise<void> {
@@ -133,7 +141,7 @@ export function isProductFeedbackOriginAllowed(
 
 /** Auffälliger Text bleibt Plaintext, wird aber bis zur Adminprüfung quarantänemarkiert. */
 export function shouldQuarantineProductFeedbackMessage(message: string): boolean {
-  const normalized = message.trim();
+  const normalized = message.normalize('NFKC').trim();
   if (!normalized) return false;
   return (
     /https?:\/\/|www\./i.test(normalized) ||

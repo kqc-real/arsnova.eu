@@ -193,7 +193,7 @@ local additions = 0
 if redis.call('SISMEMBER', KEYS[3], KEYS[1]) == 0 then additions = additions + 1 end
 if redis.call('SISMEMBER', KEYS[3], KEYS[2]) == 0 then additions = additions + 1 end
 if redis.call('SCARD', KEYS[3]) + additions > tonumber(ARGV[4]) then return -1 end
-local created = redis.call('SET', KEYS[2], ARGV[2], 'EX', ttl, 'NX')
+local created = redis.call('SET', KEYS[2], ARGV[2], 'EX', math.min(ttl, tonumber(ARGV[6]) or ttl), 'NX')
 if not created then return 0 end
 redis.call('SADD', KEYS[3], KEYS[1], KEYS[2])
 local current_index_ttl = redis.call('TTL', KEYS[3])
@@ -693,6 +693,7 @@ export async function getInvitePayloadByToken(
  */
 export async function reserveInviteForSubmit(
   inviteToken: string,
+  leaseSeconds?: number,
 ): Promise<ProductFeedbackInvitePayload | null> {
   const redis = getRedis();
   const tokenHash = hashToken(inviteToken);
@@ -712,6 +713,7 @@ export async function reserveInviteForSubmit(
       String(PRODUCT_FEEDBACK_SESSION_PURGE_FENCE_TTL_SECONDS),
       String(PRODUCT_FEEDBACK_SESSION_INDEX_MAX_ENTRIES),
       sessionId,
+      String(leaseSeconds ?? ''),
     ),
   );
   assertInviteIndexCapacityResult(result);

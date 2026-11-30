@@ -48,10 +48,13 @@ describe('Footer-Rechtstexte', () => {
   it('verwendet die festgelegten Anführungszeichen', () => {
     expect(readLegal('privacy', 'de')).not.toMatch(/[„“]/);
     expect(readLegal('privacy', 'de')).toContain('»arsnova.eu verbessern«');
+    expect(readLegal('privacy', 'en')).toContain('“Help improve arsnova.eu”');
     expect(readLegal('privacy', 'fr')).not.toMatch(/« | »/);
-    expect(readLegal('privacy', 'fr')).toContain('« Améliorer arsnova.eu »');
+    expect(readLegal('privacy', 'fr')).toContain('« Améliore arsnova.eu avec nous »');
     expect(readLegal('privacy', 'es')).not.toMatch(/« | »/);
+    expect(readLegal('privacy', 'es')).toContain('«Ayúdanos a mejorar arsnova.eu»');
     expect(readLegal('privacy', 'it')).not.toMatch(/« | »/);
+    expect(readLegal('privacy', 'it')).toContain('«Aiutaci a migliorare arsnova.eu»');
   });
 
   it('enthält keine unbelegte jährliche TÜV-Aussage', () => {

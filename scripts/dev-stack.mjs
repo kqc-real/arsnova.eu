@@ -112,6 +112,7 @@ console.log('Datenbank, App-Anschlüsse und KI-Dienste werden geprüft.');
 console.log('');
 
 run(process.execPath, ['scripts/migrate-dev-database.mjs']);
+run('npm', ['run', 'build:libs']);
 run(process.execPath, ['scripts/free-dev-ports.mjs', ...profile.freePortArguments]);
 run(process.execPath, [
   'scripts/dev-stack-status.mjs',

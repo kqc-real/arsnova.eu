@@ -9,3 +9,18 @@ export function resolveAppVersion(clientVersion?: string | null): string {
     FALLBACK_APP_VERSION
   );
 }
+
+/** Release-Labels in Produktfeedback dürfen keine beliebigen Clienttexte enthalten. */
+export function productFeedbackReleaseLabel(value?: string | null): string | undefined {
+  const label = value?.trim();
+  return label && /^(?:[a-f0-9]{7,64}|v?\d+\.\d+\.\d+(?:[-+][a-z0-9.+-]+)?)$/i.test(label)
+    ? label
+    : undefined;
+}
+
+export function resolveProductFeedbackAppVersion(clientVersion?: string): string {
+  return (
+    productFeedbackReleaseLabel(resolveAppVersion(productFeedbackReleaseLabel(clientVersion))) ??
+    FALLBACK_APP_VERSION
+  );
+}

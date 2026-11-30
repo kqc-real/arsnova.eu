@@ -1,13 +1,13 @@
 #!/usr/bin/env node
 /**
- * Playwright E2E: ProductFeedback Story 12.1 — Host (Home-Sheet) + Vote (Session-Ende).
+ * Playwright E2E: Produktfeedback V2 — Host (Home-Sheet) + Vote (Session-Ende).
  *
  * Ablauf:
  *  1. Quiz/Session anlegen, 3 Teilnehmende joinen und abstimmen (Stichprobe ≥1)
  *  2. Session über die Host-UI beenden und zur Startseite zurückkehren → Home-Sheet
  *  3. Deterministisch gewählte:r Teilnehmende:r sieht die Karte am Session-Ende
  *     (sofort nach hostEnded; Reload nur falls Claim vor Invite-Job)
- *  4. Beide Rollen: Zwei-Klick → Schreiben → optionale Ergänzung → Senden
+ *  4. Beide Rollen: freiwilliger Text, korrigierbare Bewertung und ausdrückliche Abgabe
  *
  * Run (Dev):
  *   BASE_URL=http://localhost:4200 TRPC_URL=http://localhost:3000/trpc \
@@ -204,7 +204,7 @@ async function bodySnippet(page, max = 900) {
   return text.slice(0, max);
 }
 
-async function completeProductFeedbackCard(page, label, { withMessage = false } = {}) {
+async function completeProductFeedbackCard(page, label) {
   const card = page.locator('[data-testid="product-feedback-card"]');
   await card.waitFor({ state: 'visible', timeout: 25_000 });
   await dismissMotdIfPresent(page, { waitMs: 4_000 });
@@ -231,46 +231,235 @@ async function completeProductFeedbackCard(page, label, { withMessage = false } 
   await page.setViewportSize(priorViewport);
   await dismissMotdIfPresent(page, { waitMs: 2_500 });
 
-  const primaryChoices = card.locator('button.product-feedback-card__choice');
-  await primaryChoices.first().waitFor({ state: 'visible', timeout: 10_000 });
-  await primaryChoices.first().click();
-  await page.waitForTimeout(350);
-
-  const areaChoices = card.locator('button.product-feedback-card__choice');
-  await areaChoices.first().waitFor({ state: 'visible', timeout: 10_000 });
-  await areaChoices.first().click();
-
-  await card
-    .getByText(
-      /Möchtest du noch etwas ergänzen|Would you like to add anything|Souhaites-tu ajouter|Quieres añadir|Vuoi aggiungere/i,
-    )
-    .waitFor({ state: 'visible', timeout: 20_000 });
-
-  if (withMessage) {
-    await card
-      .getByRole('button', {
-        name: /Ergänzung hinzufügen|Add details|Ajouter un complément|Añadir información adicional|Aggiungi dettagli/i,
-      })
-      .click();
-    await card.locator('#product-feedback-message').waitFor({ state: 'visible', timeout: 10_000 });
-    await card.locator('#product-feedback-message').fill('Kurzer Test-Hinweis für den E2E-Pfad.');
-    await page.waitForTimeout(200);
-    await card
-      .getByRole('button', {
-        name: /Ergänzung senden|Send details|Envoyer le complément|Enviar información adicional|Invia dettagli/i,
-      })
-      .click();
-    await page.waitForTimeout(900);
-    logStep(`${label} Zwei-Klick + Freitext abgeschlossen`);
-    return;
+  const text = card.getByRole('textbox');
+  const primaryChoices = card.getByRole('radio');
+  const requests = [];
+  const track = (request) => {
+    if (request.url().includes('productFeedback.submit')) requests.push(request);
+  };
+  page.on('request', track);
+  try {
+    await text.waitFor({ state: 'visible' });
+    await primaryChoices.first().click();
+    await primaryChoices.last().click();
+    ensure(requests.length === 0, `${label}: Auswahl wurde ohne Absenden gespeichert`);
+    const response = page.waitForResponse((event) =>
+      event.url().includes('productFeedback.submitV2'),
+    );
+    await card.locator('button[type="submit"]').click();
+    ensure((await response).ok(), `${label}: V2-Submit fehlgeschlagen`);
+    const close = card.getByRole('button', { name: /Schließen|Close|Fermer|Cerrar|Chiudi/i });
+    await close.waitFor({ state: 'visible' });
+    ensure(requests.length === 1, `${label}: mehr als ein Submit`);
+    await close.click();
+    logStep(`${label}: bewusste Abgabe gespeichert`);
+  } finally {
+    page.off('request', track);
   }
+}
 
-  const doneBtn = card.getByRole('button', {
-    name: /Fertig|Done|Terminer|Listo|Fine/i,
+async function verifyReloadBeforeCardBootstrap(page, code) {
+  const routePattern = /\/trpc\/[^?]*productFeedback\.submitV2(?:[?,]|$)/;
+  const release = Promise.withResolvers();
+  let held = false;
+  const intercept = async (route) => {
+    if (held) return route.continue();
+    held = true;
+    await release.promise;
+    await route.abort().catch(() => undefined);
+  };
+  await page.route(routePattern, intercept);
+  try {
+    const card = page.locator('[data-testid="product-feedback-card"]');
+    await card.getByRole('radio').first().click();
+    await card.getByRole('textbox').fill('Kurzer Test-Hinweis für den E2E-Pfad.');
+    const firstRequest = page.waitForRequest((request) => routePattern.test(request.url()), {
+      timeout: 15_000,
+    });
+    await card.locator('button[type="submit"]').click();
+    const first = await firstRequest;
+    const resumed = page.waitForResponse(
+      (response) => response.url().includes('productFeedback.submitV2') && response.ok(),
+    );
+    await page.reload({ waitUntil: 'domcontentloaded', timeout: 30_000 });
+    release.resolve();
+    const response = await resumed;
+    ensure(first.postData() === response.request().postData(), 'Reload hat die Abgabe verändert');
+    await page.waitForFunction(() => localStorage.getItem('productFeedback:outbox:v2') === '[]');
+    const inviteKey = `productFeedback:claimedInvite:v1:HOST:${code}`;
+    ensure(
+      await page.evaluate((key) => sessionStorage.getItem(key) === null, inviteKey),
+      'Erledigte Einladung blieb im Cache',
+    );
+    await page.evaluate((sessionCode) => {
+      localStorage.setItem(
+        'productFeedback:pendingHost:v1',
+        JSON.stringify({ sessionCode, storedAt: Date.now() }),
+      );
+    }, code);
+    const claims = [];
+    const track = (request) => {
+      if (request.url().includes('productFeedback.claimInvite')) claims.push(request);
+    };
+    page.on('request', track);
+    try {
+      await page.reload({ waitUntil: 'domcontentloaded', timeout: 30_000 });
+      await page.waitForFunction(
+        () => localStorage.getItem('productFeedback:pendingHost:v1') === null,
+      );
+      await page.locator('.home-product-feedback-sheet').waitFor({ state: 'hidden' });
+      ensure(claims.length === 0, 'Eine erledigte Einladung wurde erneut geclaimt');
+      ensure(
+        (await card.getByRole('textbox').count()) === 0,
+        'Eine erledigte Einladung wurde erneut angezeigt',
+      );
+    } finally {
+      page.off('request', track);
+    }
+  } finally {
+    release.resolve();
+    await page.unroute(routePattern, intercept);
+  }
+}
+
+async function restoreHostInvite(page, code, hostToken, invite) {
+  await injectHostToken(page, code, hostToken);
+  await page.addInitScript(
+    ({ sessionCode, storedInvite }) => {
+      sessionStorage.setItem(`productFeedback:claimedInvite:v1:HOST:${sessionCode}`, storedInvite);
+      localStorage.setItem(
+        'productFeedback:pendingHost:v1',
+        JSON.stringify({ sessionCode, storedAt: Date.now() }),
+      );
+    },
+    { sessionCode: code, storedInvite: invite },
+  );
+}
+
+async function verifyRejectedPostSession(browser, hostPage, code, hostToken) {
+  const key = `productFeedback:claimedInvite:v1:HOST:${code}`;
+  const invite = await hostPage.evaluate((storageKey) => sessionStorage.getItem(storageKey), key);
+  ensure(invite, 'Geclaimte Einladung fehlt für den Offline-Ablehnungstest');
+  const context = await browser.newContext({
+    viewport: { width: 320, height: 700 },
+    serviceWorkers: 'block',
   });
-  await doneBtn.click();
-  await page.waitForTimeout(700);
-  logStep(`${label} Zwei-Klick abgeschlossen`);
+  try {
+    const page = await context.newPage();
+    const submits = [];
+    const claims = [];
+    const routePattern = /\/trpc\/[^?]*productFeedback\.submitV2(?:[?,]|$)/;
+    await page.route(routePattern, (route) => {
+      submits.push(route.request());
+      return route.fulfill({
+        status: 409,
+        json: [
+          {
+            error: {
+              message: 'Testantwort für eine dauerhaft abgelehnte Einladung',
+              code: -32009,
+              data: { code: 'CONFLICT', httpStatus: 409, path: 'productFeedback.submitV2' },
+            },
+          },
+        ],
+      });
+    });
+    page.on('request', (request) => {
+      if (request.url().includes('productFeedback.claimInvite')) claims.push(request);
+    });
+    await restoreHostInvite(page, code, hostToken, invite);
+    await page.goto(`${BASE_URL}/`, { waitUntil: 'domcontentloaded' });
+    await dismissMotdIfPresent(page);
+    const card = page.locator('[data-testid="product-feedback-card"]');
+    const close = card.getByRole('button', { name: /Schließen|Close|Fermer|Cerrar|Chiudi/i });
+    const status = card.getByRole('heading', {
+      name: /^(Nicht gesendet|Not sent|Non envoyé|Sin enviar|Non inviato)$/,
+    });
+    await card.getByRole('radio').first().waitFor();
+    await context.setOffline(true);
+    await card.getByRole('radio').first().click();
+    const message = 'Die Ansicht blieb nach dem Wechsel leer.';
+    await card.getByRole('textbox').fill(message);
+    await card.locator('button[type="submit"]').click();
+    await close.waitFor();
+    ensure(submits.length === 0, 'Die Offline-Abgabe wurde sofort gesendet');
+    const rejected = page.waitForResponse(
+      (response) => routePattern.test(response.url()) && response.status() === 409,
+    );
+    await close.focus();
+    await context.setOffline(false);
+    await rejected;
+    await status.waitFor();
+    ensure(
+      await close.evaluate((button) => document.activeElement === button),
+      'Die Hintergrundablehnung hat den Fokus aus dem sichtbaren Dialog verschoben',
+    );
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await status.waitFor();
+    await page.waitForFunction(() => document.activeElement?.id === 'product-feedback-heading');
+    ensure((await card.getByRole('radio').count()) === 0, 'Der Fragebogen wurde erneut angezeigt');
+    const retained = await page.evaluate(
+      (outboxText) =>
+        JSON.parse(localStorage.getItem('productFeedback:outbox:v2') ?? '[]').some(
+          ({ failed, payload }) => failed && payload.message === outboxText,
+        ),
+      message,
+    );
+    ensure(
+      retained && submits.length === 1 && claims.length === 0,
+      'Abgelehnter Text ging verloren oder Einladung wurde erneut verwendet',
+    );
+  } finally {
+    await context.close();
+  }
+}
+
+async function verifyLocalizedPostSession(browser, hostPage, code, hostToken) {
+  const base = new URL(BASE_URL);
+  const localizedBase = base.pathname.match(/^(.*)\/(?:de|en|fr|es|it)$/);
+  if (!localizedBase) return;
+  const key = `productFeedback:claimedInvite:v1:HOST:${code}`;
+  await hostPage
+    .locator('[data-testid="product-feedback-card"]')
+    .getByRole('radio')
+    .first()
+    .waitFor();
+  const invite = await hostPage.evaluate((storageKey) => sessionStorage.getItem(storageKey), key);
+  ensure(invite, 'Geclaimte Host-Einladung fehlt für den Locale-Test');
+  const labels = {
+    de: 'Was möchtest du uns dazu sagen?',
+    en: 'Is there anything you’d like to add?',
+    fr: /^Qu’aimerais-tu nous dire à ce sujet\s*\?$/,
+    es: '¿Qué te gustaría contarnos al respecto?',
+    it: 'Cosa vorresti dirci a riguardo?',
+  };
+  for (const viewport of [DESKTOP, { width: 320, height: 420 }]) {
+    for (const [locale, label] of Object.entries(labels)) {
+      const context = await browser.newContext({ viewport, serviceWorkers: 'block' });
+      try {
+        const page = await context.newPage();
+        await restoreHostInvite(page, code, hostToken, invite);
+        await page.goto(`${base.origin}${localizedBase[1]}/${locale}/`, {
+          waitUntil: 'domcontentloaded',
+        });
+        const card = page.locator('[data-testid="product-feedback-card"]');
+        await card.getByRole('textbox', { name: label, exact: true }).waitFor({ state: 'visible' });
+        await card.locator('button[type="submit"]').scrollIntoViewIfNeeded();
+        ensure(
+          await card.evaluate((element) => {
+            const body = element.querySelector('.product-feedback-card__body');
+            const viewport = element.ownerDocument.documentElement;
+            return (
+              body.scrollWidth <= body.clientWidth && viewport.scrollWidth <= viewport.clientWidth
+            );
+          }),
+          `${locale}: Post-Session-Karte bei ${viewport.width} px zu breit`,
+        );
+      } finally {
+        await context.close();
+      }
+    }
+  }
 }
 
 async function main() {
@@ -298,7 +487,7 @@ async function main() {
   logStep('Session', code);
 
   const browser = await launchBrowser();
-  const hostContext = await browser.newContext({ viewport: DESKTOP });
+  const hostContext = await browser.newContext({ viewport: DESKTOP, serviceWorkers: 'block' });
   const hostPage = await hostContext.newPage();
   const participants = [];
   for (let i = 0; i < 3; i += 1) {
@@ -380,7 +569,14 @@ async function main() {
     logStep('UI-Votes', '3 Antworten in getrennten Browser-Kontexten abgegeben');
 
     await closeHostJoinOverlay(hostPage, { waitForQrReopen: false });
-    await hostPage.getByTestId('host-more-actions').click();
+    await hostPage
+      .getByTestId('host-more-actions')
+      .click({ timeout: 12_000 })
+      .catch(async () => {
+        throw new Error(
+          `Host-Steuerung fehlt nach der Abstimmung.\n${await bodySnippet(hostPage)}`,
+        );
+      });
     await hostPage.getByRole('menuitem', { name: /Session beenden|End session/i }).click();
     await hostPage
       .locator('mat-dialog-container')
@@ -419,7 +615,11 @@ async function main() {
     }
     await dismissMotdIfPresent(hostPage);
     logStep('Host-Sheet', 'ProductFeedback sichtbar');
-    await completeProductFeedbackCard(hostPage, 'host', { withMessage: true });
+    await verifyLocalizedPostSession(browser, hostPage, code, hostToken);
+    await verifyRejectedPostSession(browser, hostPage, code, hostToken);
+    logStep('Host-Ablehnung', 'Offline-Abgabe, Fehlerzustand und Reload geprüft');
+    await verifyReloadBeforeCardBootstrap(hostPage, code);
+    logStep('Host-Reload', 'Globaler Flush vor dem nächsten Kartenaufruf geprüft');
 
     // Nach session.end (hostEnded) zeigt Vote das End-Gate sofort und claimt die Einladung.
     // Reload nur, wenn die Karte noch fehlt (Claim vor Invite-Job oder altes Wrap-up).
@@ -466,7 +666,7 @@ async function main() {
       });
     }
     logStep('Vote-Karte', 'ProductFeedback inline sichtbar');
-    await completeProductFeedbackCard(votePage, 'vote', { withMessage: true });
+    await completeProductFeedbackCard(votePage, 'vote');
 
     const exportData = await hostTrpc.session.getExportData.query({ code });
     const exportJson = JSON.stringify(exportData);

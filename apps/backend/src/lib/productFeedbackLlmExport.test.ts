@@ -44,6 +44,7 @@ function emptyTriage(): AdminProductFeedbackTriageStatsDTO {
     byKind: [],
     byArea: [],
     byStatus: [],
+    collection: [],
     byAppVersion: [],
   };
 }
@@ -53,8 +54,8 @@ function row(overrides: Partial<ProductFeedbackLlmExportRow> = {}): ProductFeedb
     id: '11111111-1111-4111-8111-111111111111',
     createdAt: new Date('2026-09-06T08:00:00.000Z'),
     duplicateOfId: null,
-    duplicateCount: 0,
     source: 'IN_APP',
+    collectionVersion: 2,
     role: 'PARTICIPANT',
     kind: 'NOT_WORKING',
     primaryAnswer: null,
@@ -87,6 +88,29 @@ describe('ProductFeedback LLM-Export', () => {
     expect(looksLikeSensitiveFreeText('Die Session war ACTIVE und HARD')).toBe(false);
   });
 
+  it('behandelt Markdown im Text als Inhalt und exportiert keine freien Versionsangaben', () => {
+    const freeText = 'Beispiel ``` und <b>Lesbar</b>';
+    const output = buildProductFeedbackLlmExport({
+      rows: [row({ message: freeText })],
+      aggregates: [
+        {
+          version: 2,
+          postSession: {
+            ...emptyStats(),
+            byAppVersion: [{ key: 'Beliebiger Altwert', count: 10 }],
+          },
+          inApp: emptyTriage(),
+        },
+      ],
+      collection: [],
+      input: parsedInput({ includeMessages: true, appVersion: 'Beliebiger Filterwert' }),
+      matchedTotal: 1,
+    });
+    expect(output.markdown).toContain('````text\nPF-001: ' + freeText + '\n````');
+    expect(output.markdown).not.toContain('Beliebiger Altwert');
+    expect(output.markdown).not.toContain('Beliebiger Filterwert');
+  });
+
   it('bevorzugt BLOCKED und kürzt auf das Falllimit', () => {
     const rows = [
       row({
@@ -115,19 +139,82 @@ describe('ProductFeedback LLM-Export', () => {
     expect(selected.clusterCount).toBe(3);
   });
 
-  it('zählt Duplikate nur als Cluster und lässt sie als eigene Fälle weg', () => {
-    const selected = selectProductFeedbackLlmExportCases(
-      [
-        row({ duplicateCount: 4 }),
-        row({
-          id: 'dddddddd-dddd-4ddd-8ddd-dddddddddddd',
-          duplicateOfId: '11111111-1111-4111-8111-111111111111',
-        }),
-      ],
-      { includeMessages: false },
+  it('trennt Clustergruppen nach Kanal, Version und Rolle und bevorzugt freigegebenen Text', () => {
+    const root = row({
+      collectionVersion: 1,
+      source: 'POST_SESSION',
+      primaryAnswer: 'HARD',
+      message: null,
+    });
+    const child = row({
+      id: 'child',
+      duplicateOfId: root.id,
+      clusterSize: 3,
+      message: 'Konkrete Beobachtung',
+    });
+    const quarantined = row({
+      id: 'flagged',
+      duplicateOfId: root.id,
+      clusterSize: 3,
+      impact: 'BLOCKED',
+      quarantineStatus: 'FLAGGED',
+    });
+    const otherChannel = row({
+      id: 'other',
+      duplicateOfId: root.id,
+      source: 'POST_SESSION',
+      primaryAnswer: 'YES',
+    });
+    const host = row({
+      id: 'host',
+      duplicateOfId: root.id,
+      role: 'HOST',
+      message: 'Beobachtung aus Sicht des Hosts',
+    });
+    const all = selectProductFeedbackLlmExportCases(
+      [root, child, quarantined, otherChannel, host],
+      {
+        includeMessages: true,
+      },
     );
-    expect(selected.selected).toHaveLength(1);
-    expect(selected.selected[0]?.clusterSize).toBe(5);
+    expect(all.clusterCount).toBe(4);
+    expect(all.selected).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          source: 'POST_SESSION',
+          collectionVersion: 1,
+          clusterSize: 1,
+          primaryAnswer: 'HARD',
+          kind: 'NOT_WORKING',
+        }),
+        expect.objectContaining({
+          source: 'POST_SESSION',
+          collectionVersion: 2,
+          clusterSize: 1,
+          primaryAnswer: 'YES',
+        }),
+        expect.objectContaining({
+          source: 'IN_APP',
+          collectionVersion: 2,
+          clusterSize: 3,
+          message: 'Konkrete Beobachtung',
+          role: 'PARTICIPANT',
+        }),
+        expect.objectContaining({
+          source: 'IN_APP',
+          collectionVersion: 2,
+          clusterSize: 1,
+          message: host.message,
+          role: 'HOST',
+        }),
+      ]),
+    );
+    const filtered = selectProductFeedbackLlmExportCases([child, quarantined], {
+      includeMessages: false,
+    });
+    expect(filtered.selected).toEqual([
+      expect.objectContaining({ clusterSize: 3, message: null, impact: 'BLOCKED' }),
+    ]);
   });
 
   it('stellt den Prompt vor die Daten und enthält die Auswertungsregeln', () => {
@@ -141,10 +228,10 @@ describe('ProductFeedback LLM-Export', () => {
 
     const output = buildProductFeedbackLlmExport({
       rows: [row()],
-      stats: emptyStats(),
-      triage: emptyTriage(),
+      aggregates: [{ version: 2, postSession: emptyStats(), inApp: emptyTriage() }],
+      collection: [],
       input: parsedInput(),
-      canonicalTotal: 1,
+      matchedTotal: 1,
       exportedAt: new Date('2026-09-06T12:00:00.000Z'),
     });
     const promptAt = output.markdown.indexOf('## Anweisung an das Modell');
@@ -179,10 +266,10 @@ describe('ProductFeedback LLM-Export', () => {
           kind: 'MISSING_FEATURE',
         }),
       ],
-      stats: emptyStats(),
-      triage: emptyTriage(),
+      aggregates: [{ version: 2, postSession: emptyStats(), inApp: emptyTriage() }],
+      collection: [],
       input: parsedInput({ includeMessages: true }),
-      canonicalTotal: 3,
+      matchedTotal: 3,
       exportedAt: new Date('2026-09-06T12:00:00.000Z'),
     });
     expect(output.includeMessages).toBe(true);

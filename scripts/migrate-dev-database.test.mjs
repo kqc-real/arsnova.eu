@@ -8,6 +8,7 @@ import {
   listMigrationNames,
   migrateDeployArgs,
   migrateResolveAppliedArgs,
+  prepareDevDatabase,
   runMigrateDeploy,
 } from './migrate-dev-database.mjs';
 
@@ -20,6 +21,17 @@ describe('migrate-dev-database', () => {
       'deploy',
       '--schema',
       'prisma/schema.prisma',
+    ]);
+  });
+
+  it('erzeugt den Prisma-Client nach den Migrationen aus dem Repo-Schema', () => {
+    const calls = [];
+    prepareDevDatabase((_bin, args) => {
+      calls.push(args);
+    });
+    assert.deepEqual(calls, [
+      migrateDeployArgs(),
+      ['generate', '--schema', 'prisma/schema.prisma'],
     ]);
   });
 
@@ -94,9 +106,18 @@ describe('migrate-dev-database', () => {
     assert.equal(written, '');
   });
 
-  it('baut in setup:dev und build:prod alle Workspace-Bibliotheken (#532)', () => {
+  it('baut die Workspace-Bibliotheken vor Entwicklung und Produktion', () => {
     const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
     // Das Backend importiert shared-types und session-export-report.
+    const starter = readFileSync(join(root, 'scripts/dev-stack.mjs'), 'utf8');
+    assert.match(
+      starter,
+      /run\('npm', \['run', 'build:libs'\]\);[\s\S]*?node_modules\/\.bin\/concurrently/,
+    );
+    assert.match(
+      pkg.scripts['dev:backend'],
+      /npm run build:libs && .*npm run dev -w @arsnova\/backend/,
+    );
     assert.match(pkg.scripts['setup:dev'], /npm run build:libs/);
     assert.match(pkg.scripts['build:prod'], /^npm run build:libs && /);
     assert.match(pkg.scripts['build:libs'], /@arsnova\/shared-types/);

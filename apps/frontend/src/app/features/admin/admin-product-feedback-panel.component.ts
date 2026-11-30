@@ -1,7 +1,18 @@
 import { DatePipe } from '@angular/common';
-import { Component, LOCALE_ID, OnInit, ViewEncapsulation, inject, signal } from '@angular/core';
+import {
+  Component,
+  ElementRef,
+  Injector,
+  LOCALE_ID,
+  OnInit,
+  ViewEncapsulation,
+  afterNextRender,
+  inject,
+  signal,
+} from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatButton } from '@angular/material/button';
+import { MatCheckbox } from '@angular/material/checkbox';
 import {
   MatCard,
   MatCardContent,
@@ -22,12 +33,14 @@ import type {
   AdminProductFeedbackDetail,
   AdminProductFeedbackListItem,
   ProductFeedbackImpact,
+  AdminProductFeedbackUpdateTriageInput,
   ProductFeedbackKind,
   ProductFeedbackRole,
   ProductFeedbackSource,
   ProductFeedbackSurveyKey,
   ProductFeedbackTriageStatus,
 } from '@arsnova/shared-types';
+import { ProductFeedbackAreaEnum, ProductFeedbackInAppAreaEnum } from '@arsnova/shared-types';
 import { localizeKnownServerError } from '../../core/localize-known-server-message';
 import { trpc } from '../../core/trpc.client';
 import {
@@ -43,6 +56,7 @@ import { AdminProductFeedbackPurgeDialogComponent } from './admin-product-feedba
     FormsModule,
     DatePipe,
     MatButton,
+    MatCheckbox,
     MatCard,
     MatCardContent,
     MatCardHeader,
@@ -70,15 +84,18 @@ export class AdminProductFeedbackPanelComponent implements OnInit {
     maximumFractionDigits: 1,
   });
   private readonly dialog = inject(MatDialog);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly injector = inject(Injector);
   readonly loading = signal(false);
   readonly error = signal<string | null>(null);
   readonly stats = signal<AdminProductFeedbackStatsDTO | null>(null);
   readonly inbox = signal<AdminProductFeedbackListItem[]>([]);
   readonly nextCursor = signal<string | null>(null);
   readonly selected = signal<AdminProductFeedbackDetail | null>(null);
-  readonly issueDraft = signal<{ title: string; body: string } | null>(null);
+  readonly issueDraft = signal<{ feedbackId: string; title: string; body: string } | null>(null);
   readonly triageStats = signal<AdminProductFeedbackTriageStatsDTO | null>(null);
   readonly triageBusy = signal(false);
+  readonly draftLoading = signal(false);
 
   roleFilter: ProductFeedbackRole | '' = '';
   surveyKeyFilter: ProductFeedbackSurveyKey | '' = '';
@@ -102,6 +119,16 @@ export class AdminProductFeedbackPanelComponent implements OnInit {
   inboxAppVersionFilter = '';
   inboxLocaleFilter: 'de' | 'en' | 'fr' | 'es' | 'it' | '' = '';
   inboxStatusFilter: ProductFeedbackTriageStatus | '' = '';
+  inboxTextFilter: 'WITH_TEXT' | 'WITHOUT_TEXT' | '' = '';
+  inboxVersionFilter: 1 | 2 | '' = '';
+  triageKind: AdminProductFeedbackUpdateTriageInput['kind'] = null;
+  triageArea: AdminProductFeedbackUpdateTriageInput['area'] = null;
+  triageImpact: AdminProductFeedbackUpdateTriageInput['impact'] = null;
+  triageActionability: AdminProductFeedbackUpdateTriageInput['actionability'] = null;
+  issueTitle = '';
+  issueObservation = '';
+  issueExpected = '';
+  issueApproved = false;
   duplicateTargetId = '';
   issueNumber: number | null = null;
   issueUrl = '';
@@ -116,6 +143,13 @@ export class AdminProductFeedbackPanelComponent implements OnInit {
     'PRAISE',
   ];
   readonly impactOptions: ProductFeedbackImpact[] = ['CONTINUED', 'RETRIED', 'BLOCKED'];
+  readonly areaOptions = [
+    ...new Set(
+      [...ProductFeedbackAreaEnum.options, ...ProductFeedbackInAppAreaEnum.options].flatMap(
+        (schema) => schema.options,
+      ),
+    ),
+  ];
   readonly localeOptions = ['de', 'en', 'fr', 'es', 'it'] as const;
   readonly statusOptions: ProductFeedbackTriageStatus[] = [
     'NEW',
@@ -127,11 +161,6 @@ export class AdminProductFeedbackPanelComponent implements OnInit {
 
   ngOnInit(): void {
     void this.reload();
-  }
-
-  formatRate(rate: number | null | undefined): string {
-    if (rate === null || rate === undefined) return '—';
-    return this.percentFormatter.format(rate);
   }
 
   formatShare(count: number, total: number): string {
@@ -297,7 +326,8 @@ export class AdminProductFeedbackPanelComponent implements OnInit {
     }
   }
 
-  areaLabel(key: string): string {
+  areaLabel(key: string | null): string {
+    if (!key) return '—';
     switch (key) {
       case 'JOIN':
         return $localize`:@@productFeedback.area.join:Session beitreten`;
@@ -403,6 +433,9 @@ export class AdminProductFeedbackPanelComponent implements OnInit {
   }
 
   private reloadGeneration = 0;
+  private inboxGeneration = 0;
+  private selectionGeneration = 0;
+  private issueDraftGeneration = 0;
 
   onFiltersChanged(): void {
     this.syncFilterState();
@@ -442,7 +475,7 @@ export class AdminProductFeedbackPanelComponent implements OnInit {
     this.loading.set(true);
     this.error.set(null);
     try {
-      const input: AdminProductFeedbackStatsInput = {};
+      const input: AdminProductFeedbackStatsInput = { collectionVersion: 2 };
       if (this.roleFilter) input.role = this.roleFilter;
       if (this.surveyKeyFilter) input.surveyKey = this.surveyKeyFilter;
       if (this.fromDate) input.from = this.dayBoundIso(this.fromDate, false);
@@ -477,6 +510,7 @@ export class AdminProductFeedbackPanelComponent implements OnInit {
   }
 
   async loadInbox(reset = true): Promise<void> {
+    const generation = ++this.inboxGeneration;
     const cursor = reset ? undefined : (this.nextCursor() ?? undefined);
     const output = await trpc.admin.productFeedback.list.query({
       limit: 25,
@@ -493,14 +527,20 @@ export class AdminProductFeedbackPanelComponent implements OnInit {
         : {}),
       ...(this.inboxLocaleFilter ? { locale: this.inboxLocaleFilter } : {}),
       ...(this.inboxStatusFilter ? { status: this.inboxStatusFilter } : {}),
+      ...(this.inboxTextFilter ? { text: this.inboxTextFilter } : {}),
+      ...(this.inboxVersionFilter ? { collectionVersion: this.inboxVersionFilter } : {}),
     });
+    if (generation !== this.inboxGeneration) return;
     this.inbox.update((current) => (reset ? output.items : [...current, ...output.items]));
     this.nextCursor.set(output.nextCursor);
   }
 
   onInboxFiltersChanged(): void {
-    this.selected.set(null);
-    this.issueDraft.set(null);
+    if (!this.triageBusy()) {
+      ++this.selectionGeneration;
+      this.selected.set(null);
+      this.resetIssueDraft();
+    }
     void this.loadInbox(true).catch((error) => {
       this.error.set(
         localizeKnownServerError(
@@ -554,22 +594,55 @@ export class AdminProductFeedbackPanelComponent implements OnInit {
         : {}),
       ...(this.inboxLocaleFilter ? { locale: this.inboxLocaleFilter } : {}),
       ...(this.inboxStatusFilter ? { status: this.inboxStatusFilter } : {}),
+      ...(this.inboxTextFilter ? { text: this.inboxTextFilter } : {}),
+      ...(this.inboxVersionFilter ? { collectionVersion: this.inboxVersionFilter } : {}),
     };
   }
 
   async selectFeedback(id: string): Promise<void> {
-    this.triageBusy.set(true);
-    this.issueDraft.set(null);
+    if (this.triageBusy()) return;
+    const generation = ++this.selectionGeneration;
+    this.selected.set(null);
+    this.resetIssueDraft();
     try {
-      const detail = await trpc.admin.productFeedback.getDetail.query({ id });
-      this.selected.set(detail);
-      this.resolvedInVersion = detail.resolvedInVersion ?? '';
-      this.publicResolutionUrl = detail.publicResolutionUrl ?? '';
-      this.issueNumber = detail.githubIssueNumber;
-      this.issueUrl = detail.githubIssueUrl ?? '';
-    } finally {
-      this.triageBusy.set(false);
+      await this.loadDetail(id, generation);
+    } catch (error) {
+      if (generation !== this.selectionGeneration) return;
+      this.error.set(
+        localizeKnownServerError(
+          error,
+          $localize`:@@admin.productFeedback.inboxLoadError:Die Rückmeldungen konnten nicht geladen werden. Versuche es erneut.`,
+        ),
+      );
     }
+  }
+
+  private async loadDetail(id: string, generation: number): Promise<void> {
+    const detail = await trpc.admin.productFeedback.getDetail.query({ id });
+    if (generation !== this.selectionGeneration) return;
+    this.selected.set(detail);
+    this.resolvedInVersion = detail.resolvedInVersion ?? '';
+    this.publicResolutionUrl = detail.publicResolutionUrl ?? '';
+    this.issueNumber = detail.githubIssueNumber;
+    this.issueUrl = detail.githubIssueUrl ?? '';
+    this.triageKind = detail.triageKind ?? null;
+    this.triageArea = detail.triageArea as AdminProductFeedbackUpdateTriageInput['area'];
+    this.triageImpact = detail.triageImpact ?? null;
+    this.triageActionability = detail.actionability;
+  }
+
+  async saveClassification(): Promise<void> {
+    const selected = this.selected();
+    if (!selected || this.triageBusy()) return;
+    await this.runTriage(() =>
+      trpc.admin.productFeedback.updateTriage.mutate({
+        id: selected.id,
+        kind: this.triageKind,
+        area: this.triageArea,
+        impact: this.triageImpact,
+        actionability: this.triageActionability,
+      }),
+    );
   }
 
   async updateStatus(status: ProductFeedbackTriageStatus): Promise<void> {
@@ -613,27 +686,86 @@ export class AdminProductFeedbackPanelComponent implements OnInit {
   }
 
   async createIssueDraft(): Promise<void> {
-    const selected = this.selected();
-    if (!selected) return;
-    this.triageBusy.set(true);
+    const feedbackId = this.selected()?.id;
+    if (!feedbackId || this.triageBusy() || this.draftLoading()) return;
+    this.error.set(null);
+    this.resetIssueDraft();
+    const generation = this.issueDraftGeneration;
+    this.draftLoading.set(true);
     try {
-      this.issueDraft.set(
-        await trpc.admin.productFeedback.createIssueDraft.mutate({ id: selected.id }),
+      const draft = await trpc.admin.productFeedback.createIssueDraft.mutate({ id: feedbackId });
+      if (generation !== this.issueDraftGeneration || this.triageBusy()) return;
+      this.issueDraft.set({ ...draft, feedbackId });
+      afterNextRender(
+        () => {
+          if (
+            this.issueDraft()?.feedbackId !== feedbackId ||
+            generation !== this.issueDraftGeneration
+          )
+            return;
+          const host = this.host.nativeElement;
+          if (host.ownerDocument.activeElement !== host.querySelector('#pfIssuePreview')) return;
+          this.focusIssueField('#pfIssueTitle');
+        },
+        { injector: this.injector },
+      );
+    } catch {
+      if (generation !== this.issueDraftGeneration || this.triageBusy()) return;
+      this.error.set(
+        $localize`:@@admin.productFeedback.v2.draftFailed:Der Issue-Entwurf konnte nicht geladen werden. Versuche es erneut.`,
       );
     } finally {
-      this.triageBusy.set(false);
+      if (generation === this.issueDraftGeneration) this.draftLoading.set(false);
     }
   }
 
+  private resetIssueDraft(): void {
+    ++this.issueDraftGeneration;
+    this.issueDraft.set(null);
+    this.draftLoading.set(false);
+    this.issueTitle = '';
+    this.issueObservation = '';
+    this.issueExpected = '';
+    this.issueApproved = false;
+  }
+
+  private focusIssueField(selector: string): void {
+    const target = this.host.nativeElement.querySelector<HTMLElement>(selector);
+    if (target?.getClientRects().length && !target.closest('[inert]')) target.focus();
+  }
+
   async publishIssue(): Promise<void> {
-    const selected = this.selected();
-    if (!selected || !this.issueDraft()) return;
-    await this.runTriage(async () => {
-      const published = await trpc.admin.productFeedback.publishIssue.mutate({ id: selected.id });
-      this.issueNumber = published.issueNumber;
-      this.issueUrl = published.issueUrl;
-      this.issueDraft.set(null);
-    });
+    const draft = this.issueDraft();
+    if (
+      !draft ||
+      draft.feedbackId !== this.selected()?.id ||
+      !this.issueApproved ||
+      this.triageBusy() ||
+      !this.issueTitle.trim() ||
+      !this.issueObservation.trim()
+    )
+      return;
+    const generation = this.selectionGeneration;
+    const submitted = await this.runTriage(() =>
+      trpc.admin.productFeedback.publishIssue.mutate({
+        id: draft.feedbackId,
+        title: this.issueTitle,
+        observation: this.issueObservation,
+        expected: this.issueExpected,
+        approved: true,
+      }),
+    );
+    if (submitted) {
+      afterNextRender(
+        () => {
+          if (generation !== this.selectionGeneration || this.triageBusy()) return;
+          const host = this.host.nativeElement;
+          if (host.ownerDocument.activeElement === host.ownerDocument.body)
+            this.focusIssueField('#pfIssuePreview');
+        },
+        { injector: this.injector },
+      );
+    }
   }
 
   async clearQuarantine(): Promise<void> {
@@ -646,7 +778,7 @@ export class AdminProductFeedbackPanelComponent implements OnInit {
 
   async deleteSelected(): Promise<void> {
     const selected = this.selected();
-    if (!selected) return;
+    if (!selected || this.triageBusy()) return;
     if (
       typeof window !== 'undefined' &&
       !window.confirm(
@@ -659,21 +791,27 @@ export class AdminProductFeedbackPanelComponent implements OnInit {
     try {
       await trpc.admin.productFeedback.delete.mutate({ id: selected.id });
       this.selected.set(null);
+      ++this.selectionGeneration;
+      this.resetIssueDraft();
       await this.loadInbox(true);
     } finally {
       this.triageBusy.set(false);
     }
   }
 
-  private async runTriage(action: () => Promise<unknown>): Promise<void> {
+  private async runTriage(action: () => Promise<unknown>): Promise<boolean> {
     const selectedId = this.selected()?.id;
-    if (!selectedId) return;
+    if (!selectedId || this.triageBusy()) return false;
+    const generation = this.selectionGeneration;
     this.triageBusy.set(true);
     this.error.set(null);
+    let saved = false;
     try {
       await action();
-      await this.loadInbox(true);
-      await this.selectFeedback(selectedId);
+      saved = true;
+      this.resetIssueDraft();
+      await this.reload();
+      await this.loadDetail(selectedId, generation);
     } catch (error) {
       this.error.set(
         localizeKnownServerError(
@@ -684,5 +822,6 @@ export class AdminProductFeedbackPanelComponent implements OnInit {
     } finally {
       this.triageBusy.set(false);
     }
+    return saved;
   }
 }

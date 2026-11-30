@@ -1,11 +1,12 @@
 import { DOCUMENT } from '@angular/common';
-import { Injectable, Injector, LOCALE_ID, inject } from '@angular/core';
+import { DestroyRef, Injectable, Injector, LOCALE_ID, inject } from '@angular/core';
 import { Router } from '@angular/router';
 import type {
   ProductFeedbackActiveChannel,
   ProductFeedbackInAppArea,
   ProductFeedbackInAppContext,
-  ProductFeedbackInAppSubmitOutput,
+  ProductFeedbackInAppSubmitInput,
+  ProductFeedbackInAppSubmitV2Input,
   ProductFeedbackRole,
   ProductFeedbackRouteGroup,
   ProductFeedbackSessionPhase,
@@ -14,6 +15,10 @@ import { trpc } from '../../core/trpc.client';
 import {
   detectProductFeedbackDeviceClass,
   flushProductFeedbackOutbox,
+  nextProductFeedbackOutboxRetryAt,
+  observeProductFeedbackOutbox,
+  resumePausedProductFeedbackOutboxItems,
+  PRODUCT_FEEDBACK_SEND_TIMEOUT_MS,
 } from './product-feedback-storage';
 
 export type ProductFeedbackLaunchContext = {
@@ -26,13 +31,7 @@ export type ProductFeedbackLaunchContext = {
   sessionRunning?: boolean;
 };
 
-export type ProductFeedbackInAppDraft = {
-  idempotencyKey: string;
-  role: ProductFeedbackRole;
-  kind: 'NOT_WORKING' | 'UNCLEAR' | 'MISSING_FEATURE' | 'PRAISE';
-  area: ProductFeedbackInAppArea;
-  context: ProductFeedbackInAppContext;
-};
+export type ProductFeedbackInAppDraft = Omit<ProductFeedbackInAppSubmitV2Input, 'challengeToken'>;
 
 export function resolveProductFeedbackRouteGroup(url: string): ProductFeedbackRouteGroup {
   const path = url.split(/[?#]/)[0].replace(/^\/(?:de|en|fr|it|es)(?=\/|$)/, '') || '/';
@@ -68,11 +67,28 @@ export class ProductFeedbackLauncherService {
   private readonly router = inject(Router);
   private readonly localeId = inject(LOCALE_ID);
   private readonly document = inject(DOCUMENT);
+  private retryTimer?: number;
+  private flush?: Promise<void>;
+
+  constructor() {
+    const win = this.document.defaultView;
+    if (!win?.navigator) return;
+    const reschedule = () => this.scheduleOutboxRetry();
+    const stopObserving = observeProductFeedbackOutbox(win, reschedule);
+    win.addEventListener('offline', reschedule);
+    inject(DestroyRef).onDestroy(() => {
+      stopObserving();
+      win.removeEventListener('offline', reschedule);
+      win.clearTimeout(this.retryTimer);
+    });
+  }
 
   async open(
     launchContext: ProductFeedbackLaunchContext = {},
     focusReturn?: HTMLElement | null,
   ): Promise<void> {
+    const path = this.router.url.split(/[?#]/)[0];
+    if (/^\/(?:de\/|en\/|fr\/|es\/|it\/)?session\/[^/]+\/present(?:\/|$)/.test(path)) return;
     const [{ MatDialog }, { ProductFeedbackInAppDialogComponent }] = await Promise.all([
       import('@angular/material/dialog'),
       import('./product-feedback-in-app-dialog.component'),
@@ -80,12 +96,12 @@ export class ProductFeedbackLauncherService {
     const data = this.resolveLaunchContext(launchContext);
     const ref = this.injector.get(MatDialog).open(ProductFeedbackInAppDialogComponent, {
       data,
-      autoFocus: false,
+      autoFocus: 'dialog',
       restoreFocus: false,
       hasBackdrop: true,
       panelClass: 'product-feedback-in-app-dialog-panel',
       backdropClass: 'product-feedback-in-app-dialog-backdrop',
-      width: 'min(26rem, calc(100vw - 2rem))',
+      width: 'min(29rem, calc(100vw - 2rem))',
       maxWidth: '100vw',
       maxHeight: 'calc(100dvh - 0.5rem)',
       position: { bottom: '1.25rem', right: '1.25rem' },
@@ -129,23 +145,74 @@ export class ProductFeedbackLauncherService {
     };
   }
 
-  async submitDraft(draft: ProductFeedbackInAppDraft): Promise<ProductFeedbackInAppSubmitOutput> {
-    const challenge = await trpc.productFeedback.getInAppChallenge.mutate({
-      idempotencyKey: draft.idempotencyKey,
-    });
-    return trpc.productFeedback.submitInApp.mutate({
-      ...draft,
-      challengeToken: challenge.challengeToken,
-    });
+  async submitDraft(
+    draft: ProductFeedbackInAppDraft,
+    signal = AbortSignal.timeout(PRODUCT_FEEDBACK_SEND_TIMEOUT_MS),
+  ): Promise<{ ok: true }> {
+    const challenge = await trpc.productFeedback.getInAppChallenge.mutate(
+      { idempotencyKey: draft.idempotencyKey },
+      { signal },
+    );
+    return trpc.productFeedback.submitInAppV2.mutate(
+      { ...draft, challengeToken: challenge.challengeToken },
+      { signal },
+    );
   }
 
-  async flushOutbox(): Promise<void> {
-    await flushProductFeedbackOutbox({
-      submit: (payload) => trpc.productFeedback.submit.mutate(payload as never),
-      followUp: (payload) => trpc.productFeedback.followUp.mutate(payload as never),
-      inAppSubmit: (payload) => this.submitDraft(payload as ProductFeedbackInAppDraft),
-      inAppFollowUp: (payload) => trpc.productFeedback.followUpInApp.mutate(payload as never),
+  resumeOutbox(retryNow = false): Promise<void> {
+    if (!this.document.defaultView?.navigator.onLine) return Promise.resolve();
+    resumePausedProductFeedbackOutboxItems();
+    return this.flushOutbox(retryNow);
+  }
+
+  resumeOutboxItem(id: string): void {
+    resumePausedProductFeedbackOutboxItems(id);
+  }
+
+  private flushOutbox(retryNow = false, v2Only = false): Promise<void> {
+    if (this.flush) return this.flush;
+    if (!this.document.defaultView?.navigator.onLine) return Promise.resolve();
+    this.flush = this.sendOutbox(retryNow, v2Only).finally(() => {
+      this.flush = undefined;
+      this.scheduleOutboxRetry();
     });
+    return this.flush;
+  }
+
+  private scheduleOutboxRetry(): void {
+    const win = this.document.defaultView;
+    if (!win) return;
+    win.clearTimeout(this.retryTimer);
+    if (!win.navigator.onLine || this.flush) return;
+    const at = nextProductFeedbackOutboxRetryAt();
+    if (at === undefined) return;
+    this.retryTimer = win.setTimeout(
+      () => void this.flushOutbox(false, true),
+      Math.max(0, at - Date.now()),
+    );
+  }
+
+  private async sendOutbox(retryNow: boolean, v2Only: boolean): Promise<void> {
+    await flushProductFeedbackOutbox(
+      {
+        submit: (payload) => trpc.productFeedback.submit.mutate(payload as never),
+        followUp: (payload) => trpc.productFeedback.followUp.mutate(payload as never),
+        inAppSubmit: async (payload) => {
+          const draft = payload as Omit<ProductFeedbackInAppSubmitInput, 'challengeToken'>;
+          const { challengeToken } = await trpc.productFeedback.getInAppChallenge.mutate({
+            idempotencyKey: draft.idempotencyKey,
+          });
+          return trpc.productFeedback.submitInApp.mutate({ ...draft, challengeToken });
+        },
+        inAppFollowUp: (payload) => trpc.productFeedback.followUpInApp.mutate(payload as never),
+        submitV2: (payload) =>
+          trpc.productFeedback.submitV2.mutate(payload as never, {
+            signal: AbortSignal.timeout(PRODUCT_FEEDBACK_SEND_TIMEOUT_MS),
+          }),
+        inAppSubmitV2: (payload) => this.submitDraft(payload as ProductFeedbackInAppDraft),
+      },
+      { retryNow, v2Only },
+    );
   }
 
   private isLiveRouteGroup(routeGroup: ProductFeedbackRouteGroup): boolean {
