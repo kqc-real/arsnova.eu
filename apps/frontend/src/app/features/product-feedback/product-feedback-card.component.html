@@ -1,209 +1,117 @@
-@if (visible() || busy()) {
+@if (step() !== 'hidden' && (step() !== 'idle' || busy())) {
   <section
     class="product-feedback-card"
     [class.product-feedback-card--sheet]="variant() === 'sheet'"
     [class.product-feedback-card--inline]="variant() === 'inline'"
-    [attr.aria-busy]="busy()"
-    [attr.aria-label]="brandAriaLabel()"
     aria-labelledby="product-feedback-heading"
     data-testid="product-feedback-card"
   >
-    <header class="product-feedback-card__top">
-      <div class="product-feedback-card__brand">
-        <span class="product-feedback-card__brand-icon-wrap" aria-hidden="true">
-          <mat-icon class="product-feedback-card__brand-icon">insights</mat-icon>
-        </span>
-        @if (step() === 'primary' || step() === 'area') {
-          <span class="product-feedback-card__step" aria-hidden="true">{{ stepNumber() }}/2</span>
-          <span class="sr-only" i18n="@@productFeedback.stepSr"
-            >Schritt {{ stepNumber() }} von 2</span
-          >
-        }
-      </div>
-      @if (step() === 'primary' || step() === 'area') {
-        <button
-          type="button"
-          matIconButton
-          class="product-feedback-card__close"
-          (click)="dismiss()"
-          i18n-aria-label="@@productFeedback.dismissAria"
-          aria-label="Schließen"
-        >
-          <mat-icon aria-hidden="true">close</mat-icon>
-        </button>
-      }
-    </header>
-
-    <h2
-      id="product-feedback-heading"
-      class="product-feedback-card__heading app-content-focus-target"
-      [class.product-feedback-card__heading--done]="step() === 'done'"
-      tabindex="-1"
-    >
-      {{ headingText() }}
-    </h2>
-
-    <p
-      class="product-feedback-card__status"
-      [class.product-feedback-card__status--visible]="!!statusMessage()"
-      role="status"
-      aria-live="polite"
-      aria-atomic="true"
-    >
-      {{ statusMessage() }}
-    </p>
-
     <div class="product-feedback-card__body">
-      @if (busy() && step() === 'idle') {
+      <h2 id="product-feedback-heading" class="product-feedback-card__heading" tabindex="-1">
+        @if (step() === 'primary') {
+          {{ primaryQuestion() }}
+        } @else if (step() === 'done') {
+          <span i18n="@@productFeedback.allDone">Vielen Dank!</span>
+        } @else {
+          <span i18n="@@productFeedback.title">Eine Frage zu arsnova.eu</span>
+        }
+      </h2>
+      @if (step() === 'idle') {
         <div class="product-feedback-card__loading">
           <mat-spinner diameter="28" />
         </div>
       }
-
       @if (step() === 'primary' && survey(); as s) {
-        <div
-          class="product-feedback-card__choices"
-          [class.product-feedback-card__choices--triad]="isPrimaryTriad()"
-          role="group"
-          [attr.aria-labelledby]="'product-feedback-heading'"
-        >
-          @for (answer of s.primaryAnswers; track answer) {
-            <button
-              type="button"
-              matButton="tonal"
-              class="product-feedback-card__choice"
-              [disabled]="busy()"
-              (click)="selectPrimary(answer)"
-            >
-              {{ primaryLabel(answer) }}
-            </button>
-          }
-        </div>
-      }
-
-      @if (step() === 'area' && survey(); as s) {
-        <div
-          class="product-feedback-card__choices product-feedback-card__choices--areas"
-          [style.--pf-area-rows]="areaRowCount()"
-          role="group"
-          [attr.aria-labelledby]="'product-feedback-heading'"
-        >
-          @for (area of s.areas; track area) {
-            <button
-              type="button"
-              matButton="tonal"
-              class="product-feedback-card__choice product-feedback-card__choice--area"
-              [disabled]="busy()"
-              (click)="selectArea(area)"
-            >
-              {{ areaLabel(area) }}
-            </button>
-          }
-        </div>
-      }
-
-      @if (step() === 'error') {
-        <div class="product-feedback-card__actions">
-          @if (retryAvailable()) {
-            <button
-              type="button"
-              matButton="filled"
-              (click)="retryLastAction()"
-              i18n="@@productFeedback.retry"
-            >
-              Erneut senden
-            </button>
-          }
-          <button
-            type="button"
-            matButton="text"
-            (click)="dismissError()"
-            i18n="@@productFeedback.dismissError"
+        <form class="product-feedback-card__form" (submit)="$event.preventDefault(); submit()">
+          <mat-radio-group
+            class="product-feedback-card__choices"
+            aria-labelledby="product-feedback-heading"
+            [value]="primaryAnswer()"
+            [disabled]="busy() || inviteExpired()"
+            (change)="primaryAnswer.set($event.value)"
           >
-            Schließen
-          </button>
-        </div>
-      }
-
-      @if (step() === 'thanks') {
-        <div class="product-feedback-card__actions">
-          @if (canAddMessage()) {
-            <button
-              type="button"
-              matButton="filled"
-              (click)="openMessage()"
-              i18n="@@productFeedback.addNote"
-            >
-              Ergänzung hinzufügen
-            </button>
+            @for (answer of s.primaryAnswers; track answer) {
+              <mat-radio-button [value]="answer">{{ primaryLabel(answer) }}</mat-radio-button>
+            }
+          </mat-radio-group>
+          <mat-form-field appearance="outline">
+            <mat-label>{{ messageLabel() }}</mat-label>
+            <textarea
+              matInput
+              rows="3"
+              [maxLength]="messageMax"
+              [value]="messageDraft()"
+              [readOnly]="busy() || inviteExpired()"
+              aria-describedby="product-feedback-privacy"
+              (input)="messageDraft.set($any($event.target).value)"
+            ></textarea>
+            <mat-hint i18n="@@productFeedback.v2.optional">Freiwillig</mat-hint>
+            <mat-hint align="end">{{ messageDraft().length }} / {{ messageMax }}</mat-hint>
+          </mat-form-field>
+          <p id="product-feedback-privacy" class="product-feedback-card__privacy">
+            {{ privacyHint }}
+          </p>
+          @if (error()) {
+            <p role="alert" class="product-feedback-card__error">{{ error() }}</p>
           }
-          <button type="button" matButton="text" (click)="finish()" i18n="@@productFeedback.done">
-            Fertig
-          </button>
-        </div>
-      }
-
-      @if (step() === 'done') {
-        <div class="product-feedback-card__actions">
-          <button type="button" matButton="filled" (click)="finish()" i18n="@@common.close">
-            Schließen
-          </button>
-        </div>
-      }
-
-      @if (step() === 'message') {
-        <div class="product-feedback-card__message">
-          <label
-            class="sr-only"
-            for="product-feedback-message"
-            i18n="@@productFeedback.messageLabel"
-            >Deine Ergänzung (maximal 300 Zeichen)</label
-          >
-          <textarea
-            id="product-feedback-message"
-            class="product-feedback-card__textarea"
-            rows="3"
-            maxlength="300"
-            [value]="messageDraft()"
-            (input)="onMessageInput($any($event.target).value)"
-          ></textarea>
-          <div class="product-feedback-card__message-meta">
-            <p class="product-feedback-card__privacy">{{ privacyHint }}</p>
-            <p class="product-feedback-card__counter">{{ messageLen() }} / 300</p>
-          </div>
           <div class="product-feedback-card__actions">
             <button
-              type="button"
               matButton="filled"
-              [disabled]="busy() || messageLen() === 0"
-              (click)="submitMessage()"
-              i18n="@@productFeedback.sendNote"
+              type="submit"
+              [disabled]="busy() || inviteExpired() || !primaryAnswer()"
+              [disabledInteractive]="true"
+              i18n="@@productFeedback.v2.send"
             >
-              Ergänzung senden
+              Feedback senden
             </button>
             <button
+              matButton
               type="button"
-              matButton="text"
-              (click)="finish()"
-              i18n="@@productFeedback.skipNote"
+              [disabled]="busy()"
+              [disabledInteractive]="true"
+              (click)="dismiss()"
+              i18n="@@productFeedback.v2.skip"
             >
-              Ohne Ergänzung abschließen
+              Überspringen
             </button>
           </div>
+          <button
+            matButton
+            class="product-feedback-card__never"
+            type="button"
+            [disabled]="busy()"
+            [disabledInteractive]="true"
+            (click)="neverAsk()"
+            i18n="@@productFeedback.neverAsk"
+          >
+            Nicht mehr fragen
+          </button>
+        </form>
+      }
+      <p class="product-feedback-card__status" role="status" aria-atomic="true">
+        {{ statusMessage() }}
+      </p>
+
+      @if (step() === 'error') {
+        <p role="alert" class="product-feedback-card__error">{{ error() }}</p>
+        <div class="product-feedback-card__actions">
+          @if (retryAvailable()) {
+            <button matButton type="button" (click)="bootstrap()" i18n="@@productFeedback.retry">
+              Erneut versuchen
+            </button>
+          }
+          <button matButton type="button" (click)="dismiss()" i18n="@@productFeedback.v2.skip">
+            Überspringen
+          </button>
+        </div>
+      }
+      @if (step() === 'done') {
+        <div class="product-feedback-card__actions">
+          <button matButton type="button" (click)="dismiss()" i18n="@@common.closeAria">
+            Schließen
+          </button>
         </div>
       }
     </div>
-
-    @if (step() === 'primary' || step() === 'area') {
-      <button
-        type="button"
-        matButton="text"
-        class="product-feedback-card__never"
-        (click)="neverAsk()"
-        i18n="@@productFeedback.neverAsk"
-      >
-        Auf diesem Gerät nicht mehr fragen
-      </button>
-    }
   </section>
 }

@@ -17,6 +17,7 @@ export type UpdateBannerSuppressionReason =
   | 'participant-draft'
   | 'feedback-submit'
   | 'product-feedback-draft'
+  | 'post-session-product-feedback-draft'
   | 'learning-objective-draft'
   | 'session-learning-objective-draft'
   | 'markdown-link-draft'

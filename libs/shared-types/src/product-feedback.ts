@@ -21,15 +21,42 @@ export const PRODUCT_FEEDBACK_ADMIN_MIN_SEGMENT = 5;
 export const PRODUCT_FEEDBACK_LLM_EXPORT_MAX_CASES = 300;
 /** Maximal gelesene Filtertreffer vor der Fallauswahl (Story 12.3). */
 export const PRODUCT_FEEDBACK_LLM_EXPORT_MAX_SCAN = 2_000;
-export const PRODUCT_FEEDBACK_LLM_EXPORT_PROMPT_VERSION = 2;
+export const PRODUCT_FEEDBACK_LLM_EXPORT_PROMPT_VERSION = 3;
 export const PRODUCT_FEEDBACK_LLM_EXPORT_MARKDOWN_MAX = 500_000;
 export const PRODUCT_FEEDBACK_PARTICIPANT_SAMPLE_RATE = 0.1;
 export const PRODUCT_FEEDBACK_PARTICIPANT_SAMPLE_MAX = 25;
 /** Ab dieser Anzahl Geeigneter mind. eine Einladung */
 export const PRODUCT_FEEDBACK_PARTICIPANT_SAMPLE_MIN_ELIGIBLE = 3;
 
+function feedbackPlainText(max: number, min = 0) {
+  return z
+    .string()
+    .trim()
+    .min(min)
+    .max(max)
+    .refine((text) => {
+      if (text.length > max) return false;
+      for (const character of text) {
+        const code = character.codePointAt(0)!;
+        if (
+          (code < 32 && code !== 9 && code !== 10 && code !== 13) ||
+          (code >= 127 && code <= 159) ||
+          (code >= 0x202a && code <= 0x202e) ||
+          (code >= 0x2066 && code <= 0x2069) ||
+          (code >= 0xd800 && code <= 0xdfff)
+        )
+          return false;
+      }
+      return true;
+    });
+}
+
 export const ProductFeedbackSourceEnum = z.enum(['POST_SESSION', 'IN_APP']);
 export type ProductFeedbackSource = z.infer<typeof ProductFeedbackSourceEnum>;
+
+export const ProductFeedbackCollectionVersionSchema = z.union([z.literal(1), z.literal(2)]);
+export const ProductFeedbackActionabilityEnum = z.enum(['ACTIONABLE', 'NOT_ACTIONABLE']);
+export const ProductFeedbackTextFilterEnum = z.enum(['WITH_TEXT', 'WITHOUT_TEXT']);
 
 export const ProductFeedbackRoleEnum = z.enum(['HOST', 'PARTICIPANT', 'GENERAL']);
 export type ProductFeedbackRole = z.infer<typeof ProductFeedbackRoleEnum>;
@@ -293,6 +320,15 @@ export const ProductFeedbackSubmitInputSchema = z
   .strict();
 export type ProductFeedbackSubmitInput = z.infer<typeof ProductFeedbackSubmitInputSchema>;
 
+export const ProductFeedbackSubmitV2InputSchema = ProductFeedbackSubmitInputSchema.omit({
+  area: true,
+}).extend({
+  message: feedbackPlainText(PRODUCT_FEEDBACK_POST_SESSION_MESSAGE_MAX).optional(),
+});
+export type ProductFeedbackSubmitV2Input = z.infer<typeof ProductFeedbackSubmitV2InputSchema>;
+
+export const ProductFeedbackSubmitV2OutputSchema = z.object({ ok: z.literal(true) });
+
 export const ProductFeedbackSubmitOutputSchema = z.object({
   ok: z.literal(true),
   followUpCapability: z.string().min(1),
@@ -302,7 +338,7 @@ export type ProductFeedbackSubmitOutput = z.infer<typeof ProductFeedbackSubmitOu
 export const ProductFeedbackFollowUpInputSchema = z
   .object({
     followUpCapability: z.string().trim().min(1).max(128),
-    message: z.string().trim().min(1).max(PRODUCT_FEEDBACK_MESSAGE_MAX),
+    message: feedbackPlainText(PRODUCT_FEEDBACK_MESSAGE_MAX, 1),
     idempotencyKey: z.uuid(),
   })
   .strict();
@@ -537,6 +573,21 @@ export const ProductFeedbackInAppSubmitInputSchema = z
   });
 export type ProductFeedbackInAppSubmitInput = z.infer<typeof ProductFeedbackInAppSubmitInputSchema>;
 
+export const ProductFeedbackInAppSubmitV2InputSchema = z
+  .object({
+    challengeToken: z.string().trim().min(32).max(128),
+    idempotencyKey: z.uuid(),
+    role: ProductFeedbackRoleEnum,
+    area: ProductFeedbackInAppAreaEnum.optional(),
+    message: feedbackPlainText(PRODUCT_FEEDBACK_IN_APP_MESSAGE_MAX, 1),
+    context: ProductFeedbackInAppContextSchema,
+  })
+  .strict()
+  .refine(({ role, area }) => !area || isInAppAreaAllowedForRole(role, area), { path: ['area'] });
+export type ProductFeedbackInAppSubmitV2Input = z.infer<
+  typeof ProductFeedbackInAppSubmitV2InputSchema
+>;
+
 export const ProductFeedbackInAppSubmitOutputSchema = z.object({
   ok: z.literal(true),
   followUpCapability: z.string().min(32).max(128),
@@ -550,7 +601,7 @@ export const ProductFeedbackInAppFollowUpInputSchema = z
   .object({
     followUpCapability: z.string().trim().min(32).max(128),
     idempotencyKey: z.uuid(),
-    message: z.string().trim().min(1).max(PRODUCT_FEEDBACK_IN_APP_MESSAGE_MAX).optional(),
+    message: feedbackPlainText(PRODUCT_FEEDBACK_IN_APP_MESSAGE_MAX, 1).optional(),
     impact: ProductFeedbackImpactEnum.optional(),
   })
   .strict()
@@ -581,6 +632,7 @@ export type ProductFeedbackTriageStatus = z.infer<typeof ProductFeedbackTriageSt
 
 export const ProductFeedbackAuditActionEnum = z.enum([
   'STATUS_CHANGED',
+  'TRIAGE_CLASSIFIED',
   'DUPLICATE_LINKED',
   'ISSUE_LINKED',
   'ISSUE_DRAFTED',
@@ -604,6 +656,8 @@ export const AdminProductFeedbackListInputSchema = z
     appVersion: z.string().trim().min(1).max(64).optional(),
     locale: ProductFeedbackLocaleEnum.optional(),
     status: ProductFeedbackTriageStatusEnum.optional(),
+    collectionVersion: ProductFeedbackCollectionVersionSchema.optional(),
+    text: ProductFeedbackTextFilterEnum.optional(),
   })
   .strict();
 export type AdminProductFeedbackListInput = z.infer<typeof AdminProductFeedbackListInputSchema>;
@@ -614,7 +668,11 @@ export const AdminProductFeedbackListItemSchema = z.object({
   role: ProductFeedbackRoleEnum,
   kind: ProductFeedbackKindEnum.nullable(),
   primaryAnswer: z.string().nullable(),
-  area: z.string(),
+  area: z.string().nullable(),
+  collectionVersion: ProductFeedbackCollectionVersionSchema,
+  hasMessage: z.boolean(),
+  submittedWithMessage: z.boolean(),
+  actionability: ProductFeedbackActionabilityEnum.nullable(),
   impact: ProductFeedbackImpactEnum.nullable(),
   locale: ProductFeedbackLocaleEnum,
   appVersion: z.string().nullable(),
@@ -639,6 +697,12 @@ export type AdminProductFeedbackByIdInput = z.infer<typeof AdminProductFeedbackB
 
 export const AdminProductFeedbackDetailSchema = AdminProductFeedbackListItemSchema.extend({
   message: z.string().max(PRODUCT_FEEDBACK_IN_APP_MESSAGE_MAX).nullable(),
+  reportedKind: ProductFeedbackKindEnum.nullable(),
+  reportedArea: z.string().nullable(),
+  reportedImpact: ProductFeedbackImpactEnum.nullable(),
+  triageKind: ProductFeedbackKindEnum.nullable(),
+  triageArea: z.string().nullable(),
+  triageImpact: ProductFeedbackImpactEnum.nullable(),
   sessionPhase: ProductFeedbackSessionPhaseEnum.nullable(),
   activeChannel: ProductFeedbackActiveChannelEnum.nullable(),
   deviceClass: ProductFeedbackDeviceClassEnum.nullable(),
@@ -657,11 +721,16 @@ export type AdminProductFeedbackDetail = z.infer<typeof AdminProductFeedbackDeta
 export const AdminProductFeedbackUpdateTriageInputSchema = z
   .object({
     id: z.uuid(),
-    status: ProductFeedbackTriageStatusEnum,
+    status: ProductFeedbackTriageStatusEnum.optional(),
+    kind: ProductFeedbackKindEnum.nullable().optional(),
+    area: z.union([ProductFeedbackAreaEnum, ProductFeedbackInAppAreaEnum]).nullable().optional(),
+    impact: ProductFeedbackImpactEnum.nullable().optional(),
+    actionability: ProductFeedbackActionabilityEnum.nullable().optional(),
     resolvedInVersion: z.string().trim().min(1).max(64).nullable().optional(),
     publicResolutionUrl: z.url().max(512).nullable().optional(),
   })
-  .strict();
+  .strict()
+  .refine(({ id: _id, ...changes }) => Object.values(changes).some((value) => value !== undefined));
 export type AdminProductFeedbackUpdateTriageInput = z.infer<
   typeof AdminProductFeedbackUpdateTriageInputSchema
 >;
@@ -706,7 +775,13 @@ export type AdminProductFeedbackMutationOutput = z.infer<
   typeof AdminProductFeedbackMutationOutputSchema
 >;
 
-export const AdminProductFeedbackPublishIssueInputSchema = AdminProductFeedbackByIdInputSchema;
+export const AdminProductFeedbackPublishIssueInputSchema =
+  AdminProductFeedbackByIdInputSchema.extend({
+    title: feedbackPlainText(160, 1).refine((text) => !/[\r\n\u2028\u2029]/.test(text)),
+    observation: feedbackPlainText(2_000, 1),
+    expected: feedbackPlainText(2_000).optional(),
+    approved: z.literal(true),
+  });
 export type AdminProductFeedbackPublishIssueInput = z.infer<
   typeof AdminProductFeedbackPublishIssueInputSchema
 >;
@@ -742,6 +817,21 @@ export const AdminProductFeedbackTriageStatsDTOSchema = z.object({
   byArea: z.array(AdminProductFeedbackTriageCountBucketSchema),
   byStatus: z.array(AdminProductFeedbackTriageCountBucketSchema),
   byAppVersion: z.array(AdminProductFeedbackTriageCountBucketSchema),
+  collection: z.array(
+    z.object({
+      source: ProductFeedbackSourceEnum,
+      role: ProductFeedbackRoleEnum,
+      version: ProductFeedbackCollectionVersionSchema,
+      total: z.number().int().nonnegative(),
+      submittedWithMessage: z.number().int().nonnegative(),
+      currentMessages: z.number().int().nonnegative(),
+      assessed: z.number().int().nonnegative(),
+      actionable: z.number().int().nonnegative(),
+      duplicates: z.number().int().nonnegative(),
+      linked: z.number().int().nonnegative(),
+      resolved: z.number().int().nonnegative(),
+    }),
+  ),
 });
 export type AdminProductFeedbackTriageStatsDTO = z.infer<
   typeof AdminProductFeedbackTriageStatsDTOSchema
@@ -752,6 +842,7 @@ export const AdminProductFeedbackStatsInputSchema = z.object({
   to: z.string().datetime().optional(),
   surveyKey: ProductFeedbackSurveyKeyEnum.optional(),
   role: ProductFeedbackRoleEnum.optional(),
+  collectionVersion: ProductFeedbackCollectionVersionSchema.optional(),
 });
 export type AdminProductFeedbackStatsInput = z.infer<typeof AdminProductFeedbackStatsInputSchema>;
 

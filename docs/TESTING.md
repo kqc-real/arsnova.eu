@@ -704,8 +704,8 @@ Beim allerersten manuellen Cutover muss der Ziel-Commit inline per `git fetch`, 
 | `smoke:webkit-participant-vote`    | WebKit/Safari-Engine: Smartphone-Teilnahme Join, Kanäle, Countdown, Vote                                                    |
 | `smoke:quiz-sync`                  | Quiz-Sync-Flow-Skript                                                                                                       |
 | `smoke:unified-session`            | Unified-Session-Flow inklusive axe                                                                                          |
-| `smoke:product-feedback`           | ProductFeedback 12.1: Host-Sheet + Vote-Sessionende                                                                         |
-| `smoke:product-feedback-in-app`    | ProductFeedback 12.2: Footer/Hilfe/Host/Vote/Join/Blitzlicht + Presenter-Negativ                                            |
+| `smoke:product-feedback`           | Produktfeedback V2: Host-Sheet, Vote-Sessionende, bewusste Abgabe, Text im Submit                                           |
+| `smoke:product-feedback-in-app`    | Produktfeedback V2: Freitext, Abbruch, Offline/Reconnect, Live-Session und Presenter                                        |
 | `smoke:epic-405-host-qa-lifecycle` | Epic #405: Host-Zugangskarte, Q&A-Footer, Self-Service-Wiederherstellung (lokal, nicht in `e2e-chromium`)                   |
 | `smoke:epic-405-participant-qa`    | Epic #405: Q&A-Join, Frage senden, Sortierung, Favoriten, Wortwolke, Schreibpfad nach Ende (lokal, nicht in `e2e-chromium`) |
 | `lighthouse:a11y`                  | Score und A11y-Einzelaudits (lokal)                                                                                         |

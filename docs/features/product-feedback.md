@@ -1,81 +1,21 @@
 # ProductFeedback (Stories 12.1–12.4)
 
-> **Status:** **12.1–12.4** sind implementiert und am **2026-09-10 manuell abgenommen** (12.1 Post-Session [#358](https://github.com/kqc-real/arsnova.eu/pull/358), 12.2 In-App + Admin-Triage [#361](https://github.com/kqc-real/arsnova.eu/pull/361), 12.3 LLM-Export und 12.4 Massenlöschung [#365](https://github.com/kqc-real/arsnova.eu/pull/365)). Epic 12 ist damit vollständig abgenommen.
-> **Abgleich mit Code:** `apps/backend` (`productFeedback`, `admin.productFeedback`), `apps/frontend/src/app/features/product-feedback/`, Admin-Tab unter `/admin`.
-
-Domäne `ProductFeedback` ist strikt getrennt von SessionFeedback (4.8) und
-quickFeedback/Blitzlicht. Öffentliche Mutationen sind Token-/Capability-basiert;
-in PostgreSQL landen keine Session-/Personen-IDs.
+[Produktfeedback V2 (#748)](https://github.com/kqc-real/arsnova.eu/issues/748) ersetzt die Formularabläufe der Stories 12.1 und 12.2. Produktfeedback bleibt eine eigene Domäne neben Session-Bewertung (4.8) und Blitzlicht.
 
 ## Ablauf
 
-**Post-Session (12.1):** Session-`FINISHED` → PG-Invite-Job +
-Redis-Eignungs-Slots (Stichprobe) → Claim → strukturierter Submit → optionales
-Follow-up. Admin: `admin.productFeedback.getStats`
-(Filter: Zeitraum, Perspektive, Frage; Aggregation inkl. Perspektive, Sprache, Sessiongröße,
-Gerät sowie Einladungs-/Rücklaufquote; UI mit lesbaren Labels und Anteilsbalken).
+- **In der App:** »arsnova.eu verbessern« öffnet einen Dialog mit sichtbarem Pflichtfeld für bis zu 500 Zeichen. Den optionalen Bereich kann man ergänzen, ändern oder offenlassen. Ein Vorschlag kommt nur aus einer bekannten Routengruppe oder einer typisierten Hürde. Ausschließlich »Feedback senden« löst eine Abgabe aus.
+- **Nach einer Session:** Die Einladung setzt die tatsächliche Nutzung einer abgeschlossenen Session voraus. Die Stichprobe, der Cooldown und die Fragefamilien Bedienbarkeit und Nutzen gelten weiter. Eine von drei Bewertungen ist Pflicht. Das sichtbare Freitextfeld ist freiwillig und erlaubt bis zu 300 Zeichen. Sein Schreibimpuls passt sich der Bewertung an. »Feedback senden« speichert beides zusammen. »Überspringen« beendet die Einladung ohne Antwort.
+- **Priorität und Einstieg:** Nach der Session erscheint die Produktfrage beim Host auf der Startseite und bei Teilnehmenden am Sessionende. Die Session-Bewertung hat Vorrang. Der In-App-Einstieg bleibt im Menü »Mehr«, in der Hilfe sowie in persönlichen Host-, Teilnahme- und Blitzlichtansichten. Angebote nach typisierten Hürden sind sekundär und öffnen den Dialog erst auf Wunsch. Die Presenteransicht hat keinen Einstieg. Die Session läuft beim Schreiben weiter.
+- **Entwurf und Outbox:** Im Formular bleibt der Text nach einem Fehler erhalten. Beim Senden wird die komplette Meldung mit einer stabilen Vorgangs-ID vorgemerkt. Der Browser unterscheidet zwischen bestätigter Abgabe und Vormerkung. Er versucht die Übertragung beim Start und bei erneuter Verbindung. Nach Ablauf der Post-Session-Einladung bleibt der Text bis zur lokalen Löschfrist im Postausgang kopierbar. Ausstehende Einträge können dort gelöscht werden. Ein Update-Hinweis wartet bei aktivem Entwurf.
 
-Host-Home: Pending-Host-Invite beim Anzeigen der Karte, damit `claimInvite` das
-`x-host-token` mitschickt. Host-Token bleibt bis Claim/Dismiss erhalten.
+## Kontext und Datenschutz
 
-**IN_APP (12.2):** sichtbarer Utility-Einstieg oder sekundäres Angebot nach
-einer typisierten Hürde → Art → Bereich → Same-Origin-Challenge →
-`submitInApp` → optional `followUpInApp`. Die strukturierte Rückmeldung ist
-nach zwei Auswahlen vollständig. Der optionale Follow-up kann nur innerhalb
-von 15 Minuten genau diesen Datensatz um Auswirkung und/oder höchstens 500
-Zeichen Plaintext ergänzen.
+Bei Post-Session-Feedback kommen Rolle, Fragefamilie, grobe Sessiongröße, Kanäle und verwendete Funktionsbereiche aus der Einladung. In-App-Feedback enthält Text, Rolle, den optionalen Bereich und ausschließlich die Felder aus der Shared-Whitelist: Sprache, App-Version, parameterlose Routengruppe, grobe Sessionphase, aktiver Kanal, Geräteklasse, Browserfamilie und Hauptversion, Betriebssystemfamilie, Onlinezustand und gegebenenfalls eine typisierte Fehler-/Request-ID. Vollständige URLs, Session- oder Personen-IDs, Zugangscodes, Nicknames, Quiz- und Q&A-Inhalte gehören nicht zum Kontext.
 
-## IN_APP-Kontext-Whitelist
+Der Datenschutzhinweis steht direkt am Freitextfeld. Die Verantwortlichen der jeweiligen Instanz sehen den Text in der geschützten Bearbeitungsansicht. Ein Konto oder eine E-Mail-Adresse sind für die Abgabe nicht erforderlich.
 
-Übertragen werden ausschließlich Quelle, Rolle, Art, Bereich, Auswirkung,
-Locale, App-Version, parameterlose Routengruppe, grobe Sessionphase, aktiver
-Kanal, Geräteklasse, Browserfamilie mit Hauptversion, Betriebssystemfamilie,
-Onlinezustand und eine vorhandene typisierte Fehler-/Request-ID. Nicht
-übertragen werden vollständige URLs, Sessioncode/-ID, Quiz-, Frage-, Antwort-
-oder Q&A-Inhalte, Nickname, Bonus-Code, Local-Storage-Inhalte, Zwischenablage,
-Screenshots oder IP-Adresse als Feedbackattribut.
-
-## UI
-
-Kompakte Mikro-Umfrage (Frage als Überschrift, tonale Chips, Schritt 1/2);
-Host als Bottom-Sheet, Teilnehmende inline auf Session-Ende. Der IN_APP-Dialog
-nutzt dieselbe Kartenoptik (Primary-Rand, Elevated Surface, Icon-Kachel,
-Schritt-Badge); modal mit 42-Prozent-Scrim und leichtem Blur, Desktop unten rechts,
-mobil als Bottom-Sheet. Session-Bewertung
-(4.8) hat Vorrang — Produktfrage erscheint bei Teilnehmenden erst nach Absenden
-der Session-Bewertung (oder wenn 4.8 fehlt / `quizStarted` false / `hostEnded`).
-Nach `session.end` erscheint die Karte sofort auf dem Vote-End-Gate. Ein Reload
-stellt eine bereits geclaimte, noch ungenutzte Einladung aus `sessionStorage`
-wieder her; ein zweiter serverseitiger Claim bleibt leer. Floating-Tray:
-Navigation/Bonus. Area-Chips folgen dem Nutzungsflow (linke Spalte frühe
-Schritte, rechte Spalte später/Meta; mobil einspaltig).
-
-**Icon:** Einstiege und Kacheln nutzen das MD3-Icon `insights` aus dem
-selbst gehosteten Subset. MOTD behält `campaign`; die Session-Bewertung (4.8)
-nutzt `rate_review`. Neue Icon-Namen vorab gegen
-`apps/frontend/src/assets/fonts/material-symbols-outlined.woff2` (bzw. `apps/frontend/scripts/subset-material-symbols.py`) prüfen.
-
-Fehlerzustände: Pending („Wird gesendet …“), Erfolg, Outbox-Hinweis bei
-Netzwerk/Timeout und typisierte Ablehnungen für Ablauf, Einmaligkeit,
-Berechtigung und Rate-Limit. Nur technisch erneut versuchbare Fehler bieten
-„Erneut versuchen“ an. Outbox max. 7 Tage; erfolgreiche, endgültig abgelehnte
-und abgelaufene Einträge werden aus localStorage entfernt. IN_APP-Entwürfe
-holen beim Retry eine frische Challenge und behalten ihren Idempotency-Key.
-Vorgemerkte Einträge sind im Dialog einsehbar und löschbar; der globale Retry
-läuft bei App-Start und beim `online`-Ereignis.
-
-Der globale Footer behält genau drei primäre Navigationsziele. »arsnova.eu
-verbessern« ist der letzte Eintrag im Menü »Mehr« und durch einen Trenner abgesetzt. Hilfe, immersive
-Hostansicht und eigenständige Blitzlichtansichten bieten gleichwertige,
-beschriftete Einstiege. Die Presenteransicht bleibt frei davon. Kontextuelle
-Host-/Vote-Angebote öffnen nie automatisch, ersetzen keinen Retry und
-verändern weder Session- noch Realtime-Zustand.
-
-Nach dem Speichern fragt die Post-Session-Karte, ob noch etwas ergänzt werden
-soll. Vor dem Textfeld werden Namen, Sessioncodes, Quiz- oder Q&A-Inhalte und
-andere personenbezogene Angaben ausdrücklich ausgeschlossen. Beim Schließen
-wird der Fokus an den Auslöser beziehungsweise die priorisierte Folgeaktion
-zurückgegeben.
+Die Adminansicht und der Browser-Postausgang geben Freitext als Text aus. Die API prüft Länge und Unicode-Zeichen, bevor PostgreSQL speichert. Bei einem Reload verwendet V2 die lokal hinterlegte Einladung. Der Server prüft ihren Besitznachweis bei der Abgabe über den Request-Body.
 
 ## Sicherheit & Retention
 
@@ -97,12 +37,9 @@ zurückgegeben.
 - Erledigte oder endgültig fehlgeschlagene Invite-Jobs werden nach sieben Tagen
   entfernt.
 - Einladungszähler (Ledger) ohne Session-/Personen-IDs für Admin-Abschlussquote.
-- Freitext erscheint **nicht** in der Admin-Statistik-UI von 12.1.
-- Auffälliger IN_APP-Text wird nur als Plaintext gespeichert und
-  quarantänemarkiert; keine Markdown-Darstellung und keine automatische
-  Veröffentlichung.
+- Beide V2-Submit-Pfade speichern Freitext als Plaintext und markieren verdächtige Inhalte für die Quarantäne. Während der Löschung nach spätestens 90 Tagen bleibt das Merkmal erhalten, ob bei der Abgabe Text vorlag.
 - Die App-Version kommt vorrangig aus `APP_VERSION` oder `GITHUB_SHA` des
-  Backends; der Clientwert ist nur ein Kompatibilitätsfallback.
+  Backends. Für den Client-Fallback und die Veröffentlichung kommen Versionsnummern und Commit-Hashes infrage.
 
 ## Admin-Triage (12.2)
 
@@ -112,11 +49,11 @@ Issue-Verknüpfung, Rückkanal und endgültige Löschung laufen ausschließlich
 über `adminProcedure` und erzeugen textfreie Auditmetadaten. Der
 Statusworkflow lautet `NEW → REVIEWED → PLANNED → RESOLVED` oder `DISCARDED`.
 
-Ein Issue-Entwurf enthält nur strukturierte, bereinigte Angaben. Der
-Originaltext wird nie übernommen. `publishIssue` benötigt
-`PRODUCT_FEEDBACK_GITHUB_REPOSITORY` und einen minimal berechtigten
-`PRODUCT_FEEDBACK_GITHUB_TOKEN`; erst die gesonderte Adminaktion nach sichtbarer
-Vorschau veröffentlicht. Ohne Konfiguration bleibt der Pfad geschlossen.
+Das Postfach filtert nach vorhandenen Texten und Erhebungsversion. Neue schriftliche Meldungen, darunter blockierende Fälle, stehen vorn. Admins können Art, Bereich, Auswirkung und Handlungsrelevanz erfassen. Die ursprünglichen Angaben bleiben im Detail sichtbar. Eine Meldung ist handlungsrelevant, wenn sie einen konkreten Ansatz für eine Verbesserung benennt. Die Auswertung zeigt den Anteil unter den beurteilten Meldungen sowie Text bei Abgabe und aktuell vorhandenen Text, jeweils pro Kanal, Rolle und Erhebungsversion. Bündelung, Issue-Verknüpfungen und umgesetzte Fälle werden gezählt.
+
+Die In-App-Meldungen stammen aus Selbstselektion, die Post-Session-Bewertungen aus einer Stichprobe. V1-Altdaten wurden bei der Bereichswahl automatisch gespeichert und werden getrennt ausgewiesen. Die Antworten beider Kanäle sind keine repräsentativen Zufriedenheitswerte.
+
+Ein Issue-Entwurf übernimmt nur strukturierten technischen Kontext. Der Admin formuliert Titel, beobachtetes Verhalten und bei Bedarf erwartetes Verhalten in eigenen Worten und entfernt personenbezogene Angaben. Erst die ausdrückliche Freigabe veröffentlicht. `publishIssue` benötigt `PRODUCT_FEEDBACK_GITHUB_REPOSITORY` und einen minimal berechtigten `PRODUCT_FEEDBACK_GITHUB_TOKEN`.
 Bereits verknüpfte Issues werden idempotent zurückgegeben; parallele
 Veröffentlichungen desselben Datensatzes werden atomar reserviert.
 
@@ -124,9 +61,7 @@ Veröffentlichungen desselben Datensatzes werden atomar reserviert.
 
 `admin.productFeedback.exportForLlm` erzeugt eine Markdown-Datei mit
 versioniertem Auswertungsprompt im Vorspann, Lexikon, Aggregaten und
-kanonischen Fällen (`PF-001` …). Aggregate nutzen dieselben Postfachfilter
-wie die Falltabelle (Quelle, Art, Bereich, Auswirkung, Locale, Status,
-App-Version, `excludeDiscarded`). arsnova.eu ruft kein Modell auf; Admins
+kanonischen Fällen (`PF-001` …). Fälle tragen die Erhebungsversion. Aggregate nutzen dieselben Postfachfilter wie die Falltabelle und fassen beide Erhebungen getrennt zusammen. arsnova.eu ruft kein Modell auf; Admins
 fügen die Datei in einem selbst gewählten Dienst ein (ADR-0007).
 
 Freitext ist standardmäßig nicht enthalten. Opt-in legt nur
@@ -135,6 +70,8 @@ nicht quarantänierte Texte bei und ersetzt heuristisch auffällige Inhalte
 `errorRequestId` kommen nicht in die Datei. Höchstens 300 Fälle, Priorität
 `BLOCKED`; ein textfreier `ProductFeedbackExportLog` hält Filter und Zähler
 fest.
+
+Markdown fasst Freitext und redaktionelle GitHub-Beschreibungen in Textblöcken ein. Die Begrenzung passt sich dem Inhalt an. Der Export-Prompt behandelt Freitext als Quelldaten. Beim Einsatz externer Modelle bleibt die Freigabe der Eingaben Aufgabe der Plattform-Admins.
 
 UI: Dialog **„Für LLM exportieren“** im Admin-Tab, `dialog-title-header`,
 Aktionen **Markdown herunterladen** und **Nur Anweisung kopieren**.
@@ -156,6 +93,8 @@ UI: Dialog **„Rückmeldungen löschen“** mit Datepicker oder Option **Alle**
 Warn-Icon, Zählvorschau und Phrase. Kein Undo.
 
 ## Betrieb
+
+Die additive Prisma-Migration muss vor dem V2-Backend laufen. Dieses verarbeitet weiterhin die V1-Prozeduren `submit`, `submitInApp`, `followUp` und `followUpInApp`. Die neuen Mutationen `submitV2` und `submitInAppV2` schreiben die Erhebungsversion gemeinsam mit der Abgabe. Die V2-Oberfläche hat einen eigenen lokalen Outbox-Schlüssel, den alte Clients beim Wiederanlauf nicht überschreiben. Eine fehlende V2-Prozedur während eines Rollouts hält die Abgabe in der Warteschlange. Ein Image-Rollback lässt die additive Migration und die gespeicherten Meldungen stehen. Die neuere Version des Admin-Tabs ist für die getrennte Auswertung erforderlich.
 
 Pflicht für öffentliche IN_APP-Schreibpfade in Produktion:
 
@@ -179,12 +118,12 @@ lädt `env_file` nicht neu). Details: `docs/ENVIRONMENT.md`,
   Admin-Panel-Specs unter `admin-product-feedback-panel`,
   `admin-product-feedback-llm-export-dialog` und
   `admin-product-feedback-purge-dialog`
-- E2E-Smoke Post-Session (12.1): `npm run smoke:product-feedback -w @arsnova/frontend`
+- E2E-Smoke Post-Session V2: `npm run smoke:product-feedback -w @arsnova/frontend`
   (getrennte Browser-Kontexte für Host und drei Teilnehmende, UI-Join,
   UI-Abstimmung, UI-Sessionende, Host-Sheet, Vote-Karte und negativer
   Sessionexport-Nachweis; Screenshots unter `SMOKE_ARTIFACT_DIR`, Default
   `tmp/product-feedback-e2e`).
-- E2E-Smoke In-App (12.2): `npm run smoke:product-feedback-in-app -w @arsnova/frontend`
+- E2E-Smoke In-App V2: `npm run smoke:product-feedback-in-app -w @arsnova/frontend`
   (Desktop-Footer, mobile Hilfe, Join, immersive Host-Utility nach Schließen
   des Beitritts-Overlays, Zwei-Client während ACTIVE inkl. anschließendem Vote,
   eigenständiges Blitzlicht Host/Vote, Presenter ohne CTA; Artefakte Default
@@ -206,5 +145,6 @@ lädt `env_file` nicht neu). Details: `docs/ENVIRONMENT.md`,
 
 | Datum      | Änderung                                                                                              |
 | ---------- | ----------------------------------------------------------------------------------------------------- |
+| 2026-11-30 | V2 mit Text im ersten Submit, bewusster Abgabe und getrennter Auswertung.                             |
 | 2026-09-10 | Stories **12.1–12.4** manuell abgenommen und in den Statusübersichten als implementiert dokumentiert. |
 | 2026-09-10 | Mermaid-Diagramme: Router-Kanten, ProductFeedback-ER, Session-Ende und Admin-Ablauf nachgezogen.      |

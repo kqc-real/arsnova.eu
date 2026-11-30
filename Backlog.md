@@ -2319,6 +2319,8 @@ ist abgeschlossen ✅. Damit ist Epic 6 geschlossen.
 
 ## Epic 12: Kontinuierliches Produktfeedback
 
+[Produktfeedback V2 (#748)](https://github.com/kqc-real/arsnova.eu/issues/748) ersetzt die Eingabeabläufe aus 12.1 und 12.2. Der aktuelle Ablauf einschließlich der getrennten V1-/V2-Auswertung steht in der [Fachdokumentation](docs/features/product-feedback.md).
+
 > **Rolle:** Betreiber/Product Owner lernt fortlaufend aus der realen Nutzung von arsnova.eu; Hosts und Teilnehmende können mit minimalem Aufwand verwertbares Produktfeedback geben.
 >
 > **Ziel:** Zwei komplementäre, accountfreie Rückkanäle ersetzen den Medienbruch über E-Mail oder externe Formulare: ein rollenspezifisches Zwei-Klick-Feedback unmittelbar nach tatsächlich genutzten Sessions und ein jederzeit erreichbares „arsnova.eu verbessern“. Beide Wege liefern bereits ohne Freitext auswertbare, kontextbezogene Signale.

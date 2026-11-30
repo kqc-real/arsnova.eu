@@ -5,7 +5,8 @@ import type {
   ProductFeedbackActiveChannel,
   ProductFeedbackInAppArea,
   ProductFeedbackInAppContext,
-  ProductFeedbackInAppSubmitOutput,
+  ProductFeedbackInAppSubmitInput,
+  ProductFeedbackInAppSubmitV2Input,
   ProductFeedbackRole,
   ProductFeedbackRouteGroup,
   ProductFeedbackSessionPhase,
@@ -14,6 +15,7 @@ import { trpc } from '../../core/trpc.client';
 import {
   detectProductFeedbackDeviceClass,
   flushProductFeedbackOutbox,
+  PRODUCT_FEEDBACK_SEND_TIMEOUT_MS,
 } from './product-feedback-storage';
 
 export type ProductFeedbackLaunchContext = {
@@ -26,13 +28,7 @@ export type ProductFeedbackLaunchContext = {
   sessionRunning?: boolean;
 };
 
-export type ProductFeedbackInAppDraft = {
-  idempotencyKey: string;
-  role: ProductFeedbackRole;
-  kind: 'NOT_WORKING' | 'UNCLEAR' | 'MISSING_FEATURE' | 'PRAISE';
-  area: ProductFeedbackInAppArea;
-  context: ProductFeedbackInAppContext;
-};
+export type ProductFeedbackInAppDraft = Omit<ProductFeedbackInAppSubmitV2Input, 'challengeToken'>;
 
 export function resolveProductFeedbackRouteGroup(url: string): ProductFeedbackRouteGroup {
   const path = url.split(/[?#]/)[0].replace(/^\/(?:de|en|fr|it|es)(?=\/|$)/, '') || '/';
@@ -73,6 +69,8 @@ export class ProductFeedbackLauncherService {
     launchContext: ProductFeedbackLaunchContext = {},
     focusReturn?: HTMLElement | null,
   ): Promise<void> {
+    const path = this.router.url.split(/[?#]/)[0];
+    if (/^\/(?:de\/|en\/|fr\/|es\/|it\/)?session\/[^/]+\/present(?:\/|$)/.test(path)) return;
     const [{ MatDialog }, { ProductFeedbackInAppDialogComponent }] = await Promise.all([
       import('@angular/material/dialog'),
       import('./product-feedback-in-app-dialog.component'),
@@ -80,7 +78,7 @@ export class ProductFeedbackLauncherService {
     const data = this.resolveLaunchContext(launchContext);
     const ref = this.injector.get(MatDialog).open(ProductFeedbackInAppDialogComponent, {
       data,
-      autoFocus: false,
+      autoFocus: 'dialog',
       restoreFocus: false,
       hasBackdrop: true,
       panelClass: 'product-feedback-in-app-dialog-panel',
@@ -129,22 +127,37 @@ export class ProductFeedbackLauncherService {
     };
   }
 
-  async submitDraft(draft: ProductFeedbackInAppDraft): Promise<ProductFeedbackInAppSubmitOutput> {
-    const challenge = await trpc.productFeedback.getInAppChallenge.mutate({
-      idempotencyKey: draft.idempotencyKey,
-    });
-    return trpc.productFeedback.submitInApp.mutate({
-      ...draft,
-      challengeToken: challenge.challengeToken,
-    });
+  async submitDraft(
+    draft: ProductFeedbackInAppDraft,
+    signal = AbortSignal.timeout(PRODUCT_FEEDBACK_SEND_TIMEOUT_MS),
+  ): Promise<{ ok: true }> {
+    const challenge = await trpc.productFeedback.getInAppChallenge.mutate(
+      { idempotencyKey: draft.idempotencyKey },
+      { signal },
+    );
+    return trpc.productFeedback.submitInAppV2.mutate(
+      { ...draft, challengeToken: challenge.challengeToken },
+      { signal },
+    );
   }
 
   async flushOutbox(): Promise<void> {
     await flushProductFeedbackOutbox({
       submit: (payload) => trpc.productFeedback.submit.mutate(payload as never),
       followUp: (payload) => trpc.productFeedback.followUp.mutate(payload as never),
-      inAppSubmit: (payload) => this.submitDraft(payload as ProductFeedbackInAppDraft),
+      inAppSubmit: async (payload) => {
+        const draft = payload as Omit<ProductFeedbackInAppSubmitInput, 'challengeToken'>;
+        const { challengeToken } = await trpc.productFeedback.getInAppChallenge.mutate({
+          idempotencyKey: draft.idempotencyKey,
+        });
+        return trpc.productFeedback.submitInApp.mutate({ ...draft, challengeToken });
+      },
       inAppFollowUp: (payload) => trpc.productFeedback.followUpInApp.mutate(payload as never),
+      submitV2: (payload) =>
+        trpc.productFeedback.submitV2.mutate(payload as never, {
+          signal: AbortSignal.timeout(PRODUCT_FEEDBACK_SEND_TIMEOUT_MS),
+        }),
+      inAppSubmitV2: (payload) => this.submitDraft(payload as ProductFeedbackInAppDraft),
     });
   }
 

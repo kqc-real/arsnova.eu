@@ -20,8 +20,11 @@ import {
   ProductFeedbackInAppFollowUpInputSchema,
   ProductFeedbackInAppSubmitInputSchema,
   ProductFeedbackInAppSubmitOutputSchema,
+  ProductFeedbackInAppSubmitV2InputSchema,
   ProductFeedbackSubmitInputSchema,
   ProductFeedbackSubmitOutputSchema,
+  ProductFeedbackSubmitV2InputSchema,
+  ProductFeedbackSubmitV2OutputSchema,
   isAreaAllowedForSurvey,
   isPrimaryAnswerAllowedForSurvey,
 } from '@arsnova/shared-types';
@@ -33,6 +36,7 @@ import {
   isProductFeedbackOriginAllowed,
   releaseInAppChallenge,
   reserveInAppChallenge,
+  reserveInAppChallengeState,
   shouldQuarantineProductFeedbackMessage,
 } from '../lib/productFeedbackInApp';
 import {
@@ -51,7 +55,7 @@ import {
   hashToken,
 } from '../lib/productFeedbackTokens';
 import { checkProductFeedbackClaimRate, checkProductFeedbackMutateRate } from '../lib/rateLimit';
-import { resolveAppVersion } from '../lib/appVersion';
+import { resolveProductFeedbackAppVersion } from '../lib/appVersion';
 import { publicProcedure, resolveClientIp, router, type Context } from '../trpc';
 
 async function enforceClaimRate(ctx: Context): Promise<void> {
@@ -83,6 +87,30 @@ function enforceInAppOrigin(ctx: Context): void {
       message: 'Produktfeedback ist nur aus der arsnova.eu-App zulässig.',
     });
   }
+}
+
+const SUBMIT_LEASE_SECONDS = 60;
+
+function feedbackTextData(
+  message?: string,
+): Pick<
+  Prisma.ProductFeedbackUncheckedCreateInput,
+  'message' | 'submittedWithMessage' | 'quarantineStatus'
+> {
+  return {
+    message: message || null,
+    submittedWithMessage: Boolean(message),
+    quarantineStatus:
+      message && shouldQuarantineProductFeedbackMessage(message) ? 'FLAGGED' : 'NONE',
+  };
+}
+
+function submitInProgress(): TRPCError {
+  return new TRPCError({ code: 'TIMEOUT', message: 'Die Rückmeldung wird gerade gespeichert.' });
+}
+
+function isUniqueConflict(error: unknown): boolean {
+  return error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002';
 }
 
 export const productFeedbackRouter = router({
@@ -170,6 +198,82 @@ export const productFeedbackRouter = router({
       };
     }),
 
+  submitV2: publicProcedure
+    .input(ProductFeedbackSubmitV2InputSchema)
+    .output(ProductFeedbackSubmitV2OutputSchema)
+    .mutation(async ({ input, ctx }) => {
+      await enforceMutateRate(ctx);
+      const inviteFingerprint = hashToken(input.inviteToken);
+      const submitIdempotencyHash = hashToken(input.idempotencyKey);
+      const finishExisting = async () => {
+        const row = await prisma.productFeedback.findUnique({
+          where: { submitIdempotencyHash },
+          select: { inviteFingerprint: true, collectionVersion: true },
+        });
+        if (!row) return false;
+        if (row.inviteFingerprint !== inviteFingerprint || row.collectionVersion !== 2) {
+          throw new TRPCError({
+            code: 'CONFLICT',
+            message: 'Die Rückmeldung gehört zu einer anderen Abgabe.',
+          });
+        }
+        const invite = await getInvitePayloadByToken(input.inviteToken);
+        if (invite) await finalizeInviteUsed(input.inviteToken, invite);
+        return true;
+      };
+      if (await finishExisting()) return { ok: true as const };
+
+      const invite = await getInvitePayloadByToken(input.inviteToken, { includeUsed: true });
+      if (!invite || invite.used) {
+        if (await finishExisting()) return { ok: true as const };
+        throw new TRPCError({
+          code: invite ? 'CONFLICT' : 'PRECONDITION_FAILED',
+          message: 'Einladung abgelaufen oder bereits verwendet.',
+        });
+      }
+      if (!isPrimaryAnswerAllowedForSurvey(invite.surveyKey, input.primaryAnswer)) {
+        throw new TRPCError({
+          code: 'BAD_REQUEST',
+          message: 'Primärantwort passt nicht zur Fragefamilie.',
+        });
+      }
+      const reserved = await reserveInviteForSubmit(input.inviteToken, SUBMIT_LEASE_SECONDS);
+      if (!reserved) {
+        if (await finishExisting()) return { ok: true as const };
+        throw submitInProgress();
+      }
+      try {
+        await prisma.productFeedback.create({
+          data: {
+            inviteFingerprint,
+            submitIdempotencyHash,
+            source: 'POST_SESSION',
+            role: reserved.role,
+            surveyKey: reserved.surveyKey,
+            surveyVersion: reserved.surveyVersion,
+            collectionVersion: 2,
+            primaryAnswer: input.primaryAnswer,
+            // Die Spalte bleibt für ältere Server lesbar. Leer steht für einen offenen Bereich.
+            area: '',
+            locale: input.locale,
+            appVersion: resolveProductFeedbackAppVersion(input.appVersion),
+            sessionKind: reserved.sessionKind,
+            featureAreas: reserved.featureAreas,
+            sessionSizeClass: reserved.sessionSizeClass,
+            deviceClass: input.deviceClass,
+            ...feedbackTextData(input.message),
+          },
+        });
+      } catch (error) {
+        await releaseInviteReservation(input.inviteToken);
+        if (!isUniqueConflict(error)) throw error;
+        if (await finishExisting()) return { ok: true as const };
+        throw new TRPCError({ code: 'CONFLICT', message: 'Einladung wurde bereits verwendet.' });
+      }
+      await finalizeInviteUsed(input.inviteToken, reserved);
+      return { ok: true as const };
+    }),
+
   submit: publicProcedure
     .input(ProductFeedbackSubmitInputSchema)
     .output(ProductFeedbackSubmitOutputSchema)
@@ -189,8 +293,9 @@ export const productFeedbackRouter = router({
         id: string;
         createdAt: Date;
         inviteFingerprint: string | null;
+        collectionVersion: number;
       }) => {
-        if (row.inviteFingerprint !== inviteFingerprint) {
+        if (row.inviteFingerprint !== inviteFingerprint || row.collectionVersion === 2) {
           throw new TRPCError({
             code: 'CONFLICT',
             message: 'Idempotency-Key gehört zu einer anderen Einladung.',
@@ -222,7 +327,7 @@ export const productFeedbackRouter = router({
 
       const existing = await prisma.productFeedback.findUnique({
         where: { submitIdempotencyHash },
-        select: { id: true, createdAt: true, inviteFingerprint: true },
+        select: { id: true, createdAt: true, inviteFingerprint: true, collectionVersion: true },
       });
       if (existing) return finishExistingSubmit(existing);
 
@@ -266,13 +371,13 @@ export const productFeedbackRouter = router({
             primaryAnswer: input.primaryAnswer,
             area: input.area,
             locale: input.locale,
-            appVersion: resolveAppVersion(input.appVersion),
+            appVersion: resolveProductFeedbackAppVersion(input.appVersion),
             sessionKind: reserved.sessionKind,
             featureAreas: reserved.featureAreas,
             sessionSizeClass: reserved.sessionSizeClass,
             deviceClass: input.deviceClass,
           },
-          select: { id: true, createdAt: true, inviteFingerprint: true },
+          select: { id: true, createdAt: true, inviteFingerprint: true, collectionVersion: true },
         });
 
         await finalizeInviteUsed(input.inviteToken, reserved);
@@ -284,7 +389,7 @@ export const productFeedbackRouter = router({
             where: {
               OR: [{ inviteFingerprint }, { submitIdempotencyHash }],
             },
-            select: { id: true, createdAt: true, inviteFingerprint: true },
+            select: { id: true, createdAt: true, inviteFingerprint: true, collectionVersion: true },
           });
           if (raced?.inviteFingerprint === inviteFingerprint) {
             return finishExistingSubmit(raced);
@@ -344,9 +449,14 @@ export const productFeedbackRouter = router({
       try {
         const existing = await prisma.productFeedback.findUnique({
           where: { id: capability.feedbackId },
-          select: { id: true, message: true, followUpIdempotencyHash: true },
+          select: {
+            id: true,
+            message: true,
+            followUpIdempotencyHash: true,
+            collectionVersion: true,
+          },
         });
-        if (!existing) {
+        if (!existing || existing.collectionVersion === 2) {
           throw new TRPCError({
             code: 'NOT_FOUND',
             message: 'Rückmeldung nicht gefunden.',
@@ -403,7 +513,7 @@ export const productFeedbackRouter = router({
         challengeToken: string;
         expiresAt: string;
       }>('inAppChallenge', input.idempotencyKey);
-      if (cached) return cached;
+      if (cached && Date.parse(cached.expiresAt) > Date.now() + 1_000) return cached;
 
       const output = await createInAppChallenge(input.idempotencyKey);
       await setIdempotentResult(
@@ -413,6 +523,65 @@ export const productFeedbackRouter = router({
         PRODUCT_FEEDBACK_IN_APP_CHALLENGE_TTL_SECONDS,
       );
       return output;
+    }),
+
+  submitInAppV2: publicProcedure
+    .input(ProductFeedbackInAppSubmitV2InputSchema)
+    .output(ProductFeedbackSubmitV2OutputSchema)
+    .mutation(async ({ input, ctx }) => {
+      enforceInAppOrigin(ctx);
+      await enforceMutateRate(ctx);
+      const submitIdempotencyHash = hashToken(input.idempotencyKey);
+      const alreadySaved = async () => {
+        const row = await prisma.productFeedback.findUnique({
+          where: { submitIdempotencyHash },
+          select: { source: true, collectionVersion: true },
+        });
+        if (!row) return false;
+        if (row.source !== 'IN_APP' || row.collectionVersion !== 2) {
+          throw new TRPCError({
+            code: 'CONFLICT',
+            message: 'Die Rückmeldung gehört zu einer anderen Abgabe.',
+          });
+        }
+        return true;
+      };
+      if (await alreadySaved()) return { ok: true as const };
+      const reservation = await reserveInAppChallengeState(
+        input.challengeToken,
+        input.idempotencyKey,
+        SUBMIT_LEASE_SECONDS,
+      );
+      if (reservation !== 'reserved') {
+        if (await alreadySaved()) return { ok: true as const };
+        if (reservation === 'busy') throw submitInProgress();
+        throw new TRPCError({
+          code: 'PRECONDITION_FAILED',
+          message: 'Challenge abgelaufen oder ungültig.',
+        });
+      }
+
+      const { appVersion, ...context } = input.context;
+      try {
+        await prisma.productFeedback.create({
+          data: {
+            ...context,
+            appVersion: resolveProductFeedbackAppVersion(appVersion),
+            submitIdempotencyHash,
+            source: 'IN_APP',
+            collectionVersion: 2,
+            role: input.role,
+            area: input.area ?? '',
+            ...feedbackTextData(input.message),
+          },
+        });
+      } catch (error) {
+        await releaseInAppChallenge(input.challengeToken);
+        if (isUniqueConflict(error) && (await alreadySaved())) return { ok: true as const };
+        throw error;
+      }
+      await finalizeInAppChallenge(input.challengeToken);
+      return { ok: true as const };
     }),
 
   /**
@@ -437,8 +606,9 @@ export const productFeedbackRouter = router({
         id: string;
         createdAt: Date;
         source: string;
+        collectionVersion: number;
       }) => {
-        if (row.source !== 'IN_APP') {
+        if (row.source !== 'IN_APP' || row.collectionVersion === 2) {
           throw new TRPCError({
             code: 'CONFLICT',
             message: 'Idempotency-Key gehört zu einer anderen Rückmeldung.',
@@ -469,7 +639,7 @@ export const productFeedbackRouter = router({
 
       const existing = await prisma.productFeedback.findUnique({
         where: { submitIdempotencyHash },
-        select: { id: true, createdAt: true, source: true },
+        select: { id: true, createdAt: true, source: true, collectionVersion: true },
       });
       if (existing) return finishExistingInAppSubmit(existing);
 
@@ -492,7 +662,7 @@ export const productFeedbackRouter = router({
             feedbackKind: input.kind,
             area: input.area,
             locale: input.context.locale,
-            appVersion: resolveAppVersion(input.context.appVersion),
+            appVersion: resolveProductFeedbackAppVersion(input.context.appVersion),
             deviceClass: input.context.deviceClass,
             routeGroup: input.context.routeGroup,
             sessionPhase: input.context.sessionPhase,
@@ -503,7 +673,7 @@ export const productFeedbackRouter = router({
             onlineState: input.context.onlineState,
             errorRequestId: input.context.errorRequestId ?? null,
           },
-          select: { id: true, createdAt: true, source: true },
+          select: { id: true, createdAt: true, source: true, collectionVersion: true },
         });
 
         return finishExistingInAppSubmit(row);
@@ -512,7 +682,7 @@ export const productFeedbackRouter = router({
         if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
           const raced = await prisma.productFeedback.findUnique({
             where: { submitIdempotencyHash },
-            select: { id: true, createdAt: true, source: true },
+            select: { id: true, createdAt: true, source: true, collectionVersion: true },
           });
           if (raced) return finishExistingInAppSubmit(raced);
         }
@@ -565,13 +735,14 @@ export const productFeedbackRouter = router({
           select: {
             id: true,
             source: true,
+            collectionVersion: true,
             feedbackKind: true,
             message: true,
             impact: true,
             followUpIdempotencyHash: true,
           },
         });
-        if (!existing || existing.source !== 'IN_APP') {
+        if (!existing || existing.source !== 'IN_APP' || existing.collectionVersion === 2) {
           throw new TRPCError({
             code: 'NOT_FOUND',
             message: 'Rückmeldung nicht gefunden.',

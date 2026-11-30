@@ -774,8 +774,8 @@ Unterstützt werden:
 
 Strikte Trennung von Session-Feedback und Blitzlicht: Bewertung von **Bedienbarkeit und Nutzen von arsnova.eu**, nur für Plattform-Admins sichtbar.
 
-- **Post-Session (12.1):** rollenspezifische Zwei-Klick-Mikroumfrage nach genutzten Sessions (Host-Sheet / Vote-Ende); optionale kurze Ergänzung; Stichprobe und Einmal-Tokens. Auf Mobilgeräten verkleinert die virtuelle Tastatur den App-Viewport, damit Texteingabe und Sheet-Aktionen sichtbar und scrollbar bleiben.
-- **In-App (12.2):** jederzeit **„arsnova.eu verbessern“** (letzter Eintrag im Footer-Menü »Mehr«, durch einen Trenner abgesetzt, Hilfe, immersive Hostansicht, eigenständiges Blitzlicht); Icon `insights`; Offline-Outbox; Admin-Triage inkl. optionalem GitHub-Entwurf ohne Originalfreitext.
+- **Post-Session (12.1):** rollenspezifische Bewertung nach genutzten Sessions (Host-Sheet / Vote-Ende), mit sofort sichtbarem freiwilligem Textfeld und ausdrücklicher Abgabe. Stichprobe und Einmal-Tokens bleiben erhalten. Auf Mobilgeräten verkleinert die virtuelle Tastatur den App-Viewport, damit Texteingabe und Sheet-Aktionen sichtbar und scrollbar bleiben.
+- **In-App (12.2):** jederzeit **„arsnova.eu verbessern“** (letzter Eintrag im Footer-Menü »Mehr«, durch einen Trenner abgesetzt, Hilfe, immersive Hostansicht, eigenständiges Blitzlicht); Dialog mit Pflichtfreitext, ausdrücklicher Abgabe und Offline-Outbox. Admins filtern nach Textverfügbarkeit, beurteilen Handlungsrelevanz und können einen bereinigten GitHub-Entwurf veröffentlichen. V1 und V2 werden nach Kanal und Rolle ausgewiesen.
 - **LLM-Export (12.3):** Admin-Markdown mit Auswertungsprompt für ein externes Modell; kein serverseitiger LLM-Aufruf; Freitext nur als Opt-in.
 - **Massenlöschung (12.4):** Admin-Dialog löscht Rückmeldungen und den Einladungszähler bis einschließlich eines Datums oder vollständig; Sicherheitsphrase; kein Undo.
 - Presenteransicht ohne CTA. Fachdoku: [features/product-feedback.md](features/product-feedback.md).
@@ -1023,7 +1023,7 @@ Wichtige Lebenszyklusregeln im Ist-Stand:
 - ein offener Q&A-Kanal (`qaOpen`, `qaClosesAt`) bleibt nach Quiz-`FINISHED` beschreibbar bis zum früheren Zeitpunkt aus `qaClosesAt` und `expiresAt`
 - Bonuscodes werden nach **90 Tagen** bereinigt
 - Session-Feedback wird nach **90 Tagen** bereinigt
-- Produktfeedback: strukturierte Datensätze höchstens **13 Monate**, optionale Freitexte höchstens **90 Tage**, lokale Outbox höchstens **7 Tage**
+- Produktfeedback: strukturierte Datensätze höchstens **13 Monate**, Freitexte höchstens **90 Tage**, lokale Outbox höchstens **7 Tage**
 - Quick-Feedback-Zustände laufen nach etwa **30 Minuten** ab
 - Presence-Daten sind kurzlebig
 - Readiness-Daten werden pro Frage separat gehalten

@@ -2,7 +2,6 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   enqueueProductFeedbackOutbox,
   flushProductFeedbackOutbox,
-  installProductFeedbackOutboxOnlineRetry,
   isProductFeedbackInCooldown,
   loadProductFeedbackOutbox,
   markProductFeedbackCooldown,
@@ -17,6 +16,47 @@ import {
 } from './product-feedback-storage';
 
 describe('product-feedback-storage', () => {
+  it('behält V2 bei einem älteren Server und hält abgelaufenen Text lokal verfügbar', async () => {
+    const item = {
+      id: 'v2',
+      kind: 'submitV2' as const,
+      createdAt: Date.now(),
+      payload: { message: 'Eine Beobachtung im Entwurf.' },
+    };
+    enqueueProductFeedbackOutbox(item);
+    const submitV2 = vi
+      .fn()
+      .mockRejectedValueOnce({ data: { code: 'NOT_FOUND' } })
+      .mockRejectedValueOnce({ data: { code: 'PRECONDITION_FAILED' } });
+    const sender = { submit: vi.fn(), followUp: vi.fn(), submitV2 };
+    await flushProductFeedbackOutbox(sender);
+    expect(loadProductFeedbackOutbox()).toEqual([item]);
+    expect(localStorage.getItem('productFeedback:outbox:v1')).toBeNull();
+    await flushProductFeedbackOutbox(sender);
+    expect(loadProductFeedbackOutbox()).toEqual([{ ...item, expired: true }]);
+    await flushProductFeedbackOutbox(sender);
+    expect(submitV2).toHaveBeenCalledTimes(2);
+  });
+
+  it('erhält beim Flush neu eingereihte Rückmeldungen', async () => {
+    enqueueProductFeedbackOutbox({
+      id: 'first',
+      kind: 'submit',
+      createdAt: Date.now(),
+      payload: {},
+    });
+    const second = {
+      id: 'second',
+      kind: 'inAppSubmitV2' as const,
+      createdAt: Date.now(),
+      payload: { message: 'Zweite Beobachtung' },
+    };
+    await flushProductFeedbackOutbox({
+      submit: async () => enqueueProductFeedbackOutbox(second),
+      followUp: vi.fn(),
+    });
+    expect(loadProductFeedbackOutbox()).toEqual([second]);
+  });
   afterEach(() => {
     localStorage.clear();
     sessionStorage.clear();
@@ -133,31 +173,17 @@ describe('product-feedback-storage', () => {
     expect(loadProductFeedbackOutbox()).toEqual([]);
   });
 
-  it('sendet die Outbox beim Installieren und bei späterem Online-Event erneut', async () => {
+  it('überträgt bei zwei gleichzeitigen Flushes denselben Eintrag nur einmal', async () => {
     enqueueProductFeedbackOutbox({
-      id: 'startup-1',
+      id: 'pending',
       kind: 'submit',
       payload: { a: 1 },
       createdAt: Date.now(),
     });
-    const submit = vi.fn().mockResolvedValue({ ok: true });
-    const remove = installProductFeedbackOutboxOnlineRetry({
-      submit,
-      followUp: vi.fn(),
-    });
-    await vi.waitFor(() => expect(submit).toHaveBeenCalledOnce());
+    const sender = { submit: vi.fn().mockResolvedValue({ ok: true }), followUp: vi.fn() };
+    await Promise.all([flushProductFeedbackOutbox(sender), flushProductFeedbackOutbox(sender)]);
+    expect(sender.submit).toHaveBeenCalledOnce();
     expect(loadProductFeedbackOutbox()).toEqual([]);
-
-    enqueueProductFeedbackOutbox({
-      id: 'reconnect-1',
-      kind: 'submit',
-      payload: { a: 2 },
-      createdAt: Date.now(),
-    });
-    window.dispatchEvent(new Event('online'));
-    await vi.waitFor(() => expect(submit).toHaveBeenCalledTimes(2));
-    expect(loadProductFeedbackOutbox()).toEqual([]);
-    remove();
   });
 
   it('verwirft fachlich endgültig abgelehnte Outbox-Einträge', async () => {

@@ -191,9 +191,9 @@ export function prepareContentPageDismiss(
   }
 }
 
-/** Escape soll Content-Pages nicht schließen, solange ein MatDialog (z. B. Lightbox) offen ist. */
-export function shouldDeferContentPageEscape(dialog: MatDialog): boolean {
-  return dialog.openDialogs.length > 0;
+/** A child dialog may consume Escape and close before the event reaches the document. */
+export function shouldDeferContentPageEscape(dialog: MatDialog, event: Event): boolean {
+  return event.defaultPrevented || dialog.openDialogs.length > 0;
 }
 
 /**

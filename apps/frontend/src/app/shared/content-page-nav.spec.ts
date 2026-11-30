@@ -135,8 +135,11 @@ describe('content-page-nav', () => {
   });
 
   it('erkennt offene MatDialogs als Escape-Deferral', () => {
-    expect(shouldDeferContentPageEscape({ openDialogs: [] } as never)).toBe(false);
-    expect(shouldDeferContentPageEscape({ openDialogs: [{}] } as never)).toBe(true);
+    const escape = new KeyboardEvent('keydown', { key: 'Escape', cancelable: true });
+    expect(shouldDeferContentPageEscape({ openDialogs: [] } as never, escape)).toBe(false);
+    expect(shouldDeferContentPageEscape({ openDialogs: [{}] } as never, escape)).toBe(true);
+    escape.preventDefault();
+    expect(shouldDeferContentPageEscape({ openDialogs: [] } as never, escape)).toBe(true);
   });
 
   it('fokussiert den Footer-Link und entfernt inert am Chrome', () => {

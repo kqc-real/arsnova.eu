@@ -266,30 +266,18 @@ Die folgenden Prozedurnamen und Aufgaben sind **kanonisch**. Für Rohaufrufe per
 
 ## ProductFeedback (Epic 12)
 
-**Status:** Stories **12.1–12.4** sind implementiert und am **2026-09-10 manuell abgenommen**. Fachdoku: [`docs/features/product-feedback.md`](../features/product-feedback.md).
+### Auswertung
 
-### Statistik (Story 12.1)
+- `admin.productFeedback.getStats` zeigt V2-Post-Session-Bewertungen zu Bedienbarkeit und Nutzen, gefiltert nach Zeitraum, Perspektive und Frage. Feine Segmente bleiben ab fünf Antworten sichtbar.
+- `getTriageStats` zeigt pro Kanal, Rolle und Erhebungsversion die Anzahl der Meldungen, ursprünglichen und noch vorhandenen Text, den Anteil handlungsrelevanter unter den beurteilten Meldungen sowie Bündelung, Issue-Verknüpfungen und umgesetzte Fälle.
+- V1-Altdaten stammen aus einer automatischen Abgabe bei Bereichswahl. Die Post-Session-Stichprobe und selbstselektierte In-App-Rückmeldungen erlauben keine repräsentativen Zufriedenheitsaussagen. Post-Session-Einladungen haben während des Rollouts keine versionsgebundene Rücklaufquote.
 
-- UI-Tab im Admin-Dashboard: aggregierte Post-Session-Produktsignale.
-- tRPC: `admin.productFeedback.getStats` (nur `adminProcedure`).
-- Filter: optional Zeitraum (`from`/`to`), Perspektive (`HOST`/`PARTICIPANT`), Frage;
-  Änderungen gelten sofort, mit optionalem Zurücksetzen.
-- Kennzahlen: Antworten, Einladungen (Ledger), Rücklauf; Verteilungen mit
-  lesbaren Labels und Anteilsbalken (Kurzbewertung, genannte Stellen, Frage, Perspektive,
-  Sprache, Sessiongröße, Gerät). Feine Kombinationen und Schwellen-Karten erst
-  ab ≥5 Antworten.
-- **Kein Freitext** und keine Session-/Personen-IDs in dieser Ansicht.
+### Postfach und Triage
 
-### Triage / In-App-Postfach (Story 12.2)
-
-- Dieselbe Admin-Fläche um paginierte Inbox, Detail und Triage-KPIs ergänzt.
-- tRPC (nur `adminProcedure`): `list`, `getDetail`, `getTriageStats` sowie Mutationen
-  für Status, Duplikatbündel, Quarantäne, Issue-Verknüpfung, Rückkanal und endgültige
-  Löschung; Auditmetadaten ohne Volltextkopien.
-- Statusworkflow: `NEW → REVIEWED → PLANNED → RESOLVED` oder `DISCARDED`.
-- Optionaler GitHub-Issue-Entwurf nur nach Vorschau und bewusster Adminaktion;
-  benötigt `PRODUCT_FEEDBACK_GITHUB_REPOSITORY` und `PRODUCT_FEEDBACK_GITHUB_TOKEN`.
-  Originalfreitext wird nie übernommen.
+- `list` und `getDetail` sind paginiert bzw. geschützt durch `adminProcedure`. Die Liste lässt sich nach Erhebungsversion und Textverfügbarkeit filtern. Sie zeigt keinen Originaltext.
+- Admins erfassen Art, Bereich, Auswirkung und Handlungsrelevanz. Maßstab ist ein erkennbarer Ansatz für eine Verbesserung. Ursprünglich gesendete Angaben bleiben im Detail sichtbar.
+- Statusworkflow: `NEW → REVIEWED → PLANNED → RESOLVED` oder `DISCARDED`. Duplikatbündel, Quarantäne, Issue-Verknüpfung, Rückkanal und Löschung werden ohne Textkopie auditiert.
+- GitHub-Entwürfe enthalten strukturierten technischen Kontext und einen redaktionell formulierten Titel sowie beobachtetes und gegebenenfalls erwartetes Verhalten. Die bewusste Freigabe veröffentlicht. Dazu benötigt der Server `PRODUCT_FEEDBACK_GITHUB_REPOSITORY` und `PRODUCT_FEEDBACK_GITHUB_TOKEN`. Originaltext und personenbezogene Angaben bleiben aus öffentlichen Issues heraus.
 - LLM-Export (Story 12.3): `exportForLlm` liefert Markdown mit Promptvorspann;
   Freitext nur bei ausdrücklichem Opt-in; Audit in `ProductFeedbackExportLog`
   ohne Textkopie. Kein serverseitiger Modellaufruf.

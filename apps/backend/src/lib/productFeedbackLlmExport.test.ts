@@ -44,6 +44,7 @@ function emptyTriage(): AdminProductFeedbackTriageStatsDTO {
     byKind: [],
     byArea: [],
     byStatus: [],
+    collection: [],
     byAppVersion: [],
   };
 }
@@ -55,6 +56,7 @@ function row(overrides: Partial<ProductFeedbackLlmExportRow> = {}): ProductFeedb
     duplicateOfId: null,
     duplicateCount: 0,
     source: 'IN_APP',
+    collectionVersion: 2,
     role: 'PARTICIPANT',
     kind: 'NOT_WORKING',
     primaryAnswer: null,
@@ -85,6 +87,20 @@ describe('ProductFeedback LLM-Export', () => {
     expect(looksLikeSensitiveFreeText('Siehe https://arsnova.eu/help')).toBe(true);
     expect(looksLikeSensitiveFreeText('Code ABC123 nicht nutzen')).toBe(true);
     expect(looksLikeSensitiveFreeText('Die Session war ACTIVE und HARD')).toBe(false);
+  });
+
+  it('behandelt Markdown im Text als Inhalt und exportiert keine freien Versionsangaben', () => {
+    const freeText = 'Beispiel ``` und <b>Lesbar</b>';
+    const output = buildProductFeedbackLlmExport({
+      rows: [row({ message: freeText })],
+      stats: { ...emptyStats(), byAppVersion: [{ key: 'Beliebiger Altwert', count: 10 }] },
+      triage: emptyTriage(),
+      input: parsedInput({ includeMessages: true, appVersion: 'Beliebiger Filterwert' }),
+      canonicalTotal: 1,
+    });
+    expect(output.markdown).toContain('````text\nPF-001: ' + freeText + '\n````');
+    expect(output.markdown).not.toContain('Beliebiger Altwert');
+    expect(output.markdown).not.toContain('Beliebiger Filterwert');
   });
 
   it('bevorzugt BLOCKED und kürzt auf das Falllimit', () => {

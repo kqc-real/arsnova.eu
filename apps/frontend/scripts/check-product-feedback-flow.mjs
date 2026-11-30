@@ -1,13 +1,13 @@
 #!/usr/bin/env node
 /**
- * Playwright E2E: ProductFeedback Story 12.1 — Host (Home-Sheet) + Vote (Session-Ende).
+ * Playwright E2E: Produktfeedback V2 — Host (Home-Sheet) + Vote (Session-Ende).
  *
  * Ablauf:
  *  1. Quiz/Session anlegen, 3 Teilnehmende joinen und abstimmen (Stichprobe ≥1)
  *  2. Session über die Host-UI beenden und zur Startseite zurückkehren → Home-Sheet
  *  3. Deterministisch gewählte:r Teilnehmende:r sieht die Karte am Session-Ende
  *     (sofort nach hostEnded; Reload nur falls Claim vor Invite-Job)
- *  4. Beide Rollen: Zwei-Klick → Schreiben → optionale Ergänzung → Senden
+ *  4. Beide Rollen: freiwilliger Text, korrigierbare Bewertung und ausdrückliche Abgabe
  *
  * Run (Dev):
  *   BASE_URL=http://localhost:4200 TRPC_URL=http://localhost:3000/trpc \
@@ -231,46 +231,99 @@ async function completeProductFeedbackCard(page, label, { withMessage = false } 
   await page.setViewportSize(priorViewport);
   await dismissMotdIfPresent(page, { waitMs: 2_500 });
 
-  const primaryChoices = card.locator('button.product-feedback-card__choice');
-  await primaryChoices.first().waitFor({ state: 'visible', timeout: 10_000 });
-  await primaryChoices.first().click();
-  await page.waitForTimeout(350);
-
-  const areaChoices = card.locator('button.product-feedback-card__choice');
-  await areaChoices.first().waitFor({ state: 'visible', timeout: 10_000 });
-  await areaChoices.first().click();
-
-  await card
-    .getByText(
-      /Möchtest du noch etwas ergänzen|Would you like to add anything|Souhaites-tu ajouter|Quieres añadir|Vuoi aggiungere/i,
-    )
-    .waitFor({ state: 'visible', timeout: 20_000 });
-
-  if (withMessage) {
-    await card
-      .getByRole('button', {
-        name: /Ergänzung hinzufügen|Add details|Ajouter un complément|Añadir información adicional|Aggiungi dettagli/i,
-      })
-      .click();
-    await card.locator('#product-feedback-message').waitFor({ state: 'visible', timeout: 10_000 });
-    await card.locator('#product-feedback-message').fill('Kurzer Test-Hinweis für den E2E-Pfad.');
-    await page.waitForTimeout(200);
-    await card
-      .getByRole('button', {
-        name: /Ergänzung senden|Send details|Envoyer le complément|Enviar información adicional|Invia dettagli/i,
-      })
-      .click();
-    await page.waitForTimeout(900);
-    logStep(`${label} Zwei-Klick + Freitext abgeschlossen`);
-    return;
+  const text = card.getByRole('textbox');
+  const primaryChoices = card.getByRole('radio');
+  const requests = [];
+  const track = (request) => {
+    if (request.url().includes('productFeedback.submit')) requests.push(request);
+  };
+  page.on('request', track);
+  try {
+    await text.waitFor({ state: 'visible' });
+    await primaryChoices.first().click();
+    await primaryChoices.last().click();
+    if (withMessage) await text.fill('Kurzer Test-Hinweis für den E2E-Pfad.');
+    ensure(requests.length === 0, `${label}: Auswahl wurde ohne Absenden gespeichert`);
+    const response = page.waitForResponse((event) =>
+      event.url().includes('productFeedback.submitV2'),
+    );
+    await card.locator('button[type="submit"]').click();
+    ensure((await response).ok(), `${label}: V2-Submit fehlgeschlagen`);
+    const close = card.getByRole('button', { name: /Schließen|Close|Fermer|Cerrar|Chiudi/i });
+    await close.waitFor({ state: 'visible' });
+    ensure(requests.length === 1, `${label}: mehr als ein Submit`);
+    if (withMessage) {
+      ensure(
+        requests[0].postData()?.includes('Kurzer Test-Hinweis'),
+        `${label}: Text fehlt im Submit`,
+      );
+    }
+    await close.click();
+    logStep(`${label}: bewusste Abgabe gespeichert`);
+  } finally {
+    page.off('request', track);
   }
+}
 
-  const doneBtn = card.getByRole('button', {
-    name: /Fertig|Done|Terminer|Listo|Fine/i,
-  });
-  await doneBtn.click();
-  await page.waitForTimeout(700);
-  logStep(`${label} Zwei-Klick abgeschlossen`);
+async function verifyLocalizedPostSession(browser, hostPage, code, hostToken) {
+  const base = new URL(BASE_URL);
+  const localizedBase = base.pathname.match(/^(.*)\/(?:de|en|fr|es|it)$/);
+  if (!localizedBase) return;
+  const key = `productFeedback:claimedInvite:v1:HOST:${code}`;
+  await hostPage
+    .locator('[data-testid="product-feedback-card"]')
+    .getByRole('radio')
+    .first()
+    .waitFor();
+  const invite = await hostPage.evaluate((storageKey) => sessionStorage.getItem(storageKey), key);
+  ensure(invite, 'Geclaimte Host-Einladung fehlt für den Locale-Test');
+  const labels = {
+    de: 'Was möchtest du uns dazu sagen?',
+    en: 'Is there anything you’d like to add?',
+    fr: /^Qu’aimerais-tu nous dire à ce sujet\s*\?$/,
+    es: '¿Qué te gustaría contarnos al respecto?',
+    it: 'Cosa vorresti dirci a riguardo?',
+  };
+  for (const viewport of [DESKTOP, { width: 320, height: 420 }]) {
+    for (const [locale, label] of Object.entries(labels)) {
+      const context = await browser.newContext({ viewport, serviceWorkers: 'block' });
+      try {
+        const page = await context.newPage();
+        await injectHostToken(page, code, hostToken);
+        await page.addInitScript(
+          ({ storageKey, storedInvite, sessionCode }) => {
+            sessionStorage.setItem(storageKey, storedInvite);
+            localStorage.setItem(
+              'productFeedback:pendingHost:v1',
+              JSON.stringify({
+                sessionCode,
+                storedAt: Date.now(),
+              }),
+            );
+          },
+          { storageKey: key, storedInvite: invite, sessionCode: code },
+        );
+        await page.goto(`${base.origin}${localizedBase[1]}/${locale}/`, {
+          waitUntil: 'domcontentloaded',
+        });
+        const card = page.locator('[data-testid="product-feedback-card"]');
+        await card.getByRole('textbox', { name: label, exact: true }).waitFor({ state: 'visible' });
+        await card.locator('button[type="submit"]').scrollIntoViewIfNeeded();
+        ensure(
+          await card.evaluate((element) => {
+            const body = element.querySelector('.product-feedback-card__body');
+            const viewport = element.ownerDocument.documentElement;
+            return (
+              body.scrollWidth <= body.clientWidth && viewport.scrollWidth <= viewport.clientWidth
+            );
+          }),
+          `${locale}: Post-Session-Karte bei ${viewport.width} px zu breit`,
+        );
+      } finally {
+        await context.close();
+      }
+    }
+  }
 }
 
 async function main() {
@@ -380,7 +433,14 @@ async function main() {
     logStep('UI-Votes', '3 Antworten in getrennten Browser-Kontexten abgegeben');
 
     await closeHostJoinOverlay(hostPage, { waitForQrReopen: false });
-    await hostPage.getByTestId('host-more-actions').click();
+    await hostPage
+      .getByTestId('host-more-actions')
+      .click({ timeout: 12_000 })
+      .catch(async () => {
+        throw new Error(
+          `Host-Steuerung fehlt nach der Abstimmung.\n${await bodySnippet(hostPage)}`,
+        );
+      });
     await hostPage.getByRole('menuitem', { name: /Session beenden|End session/i }).click();
     await hostPage
       .locator('mat-dialog-container')
@@ -419,6 +479,7 @@ async function main() {
     }
     await dismissMotdIfPresent(hostPage);
     logStep('Host-Sheet', 'ProductFeedback sichtbar');
+    await verifyLocalizedPostSession(browser, hostPage, code, hostToken);
     await completeProductFeedbackCard(hostPage, 'host', { withMessage: true });
 
     // Nach session.end (hostEnded) zeigt Vote das End-Gate sofort und claimt die Einladung.
@@ -466,7 +527,7 @@ async function main() {
       });
     }
     logStep('Vote-Karte', 'ProductFeedback inline sichtbar');
-    await completeProductFeedbackCard(votePage, 'vote', { withMessage: true });
+    await completeProductFeedbackCard(votePage, 'vote');
 
     const exportData = await hostTrpc.session.getExportData.query({ code });
     const exportJson = JSON.stringify(exportData);

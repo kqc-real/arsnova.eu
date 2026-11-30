@@ -213,6 +213,12 @@ function adminFeedbackRow(overrides: Record<string, unknown> = {}) {
     role: 'PARTICIPANT',
     surveyKey: null,
     surveyVersion: 1,
+    collectionVersion: 1,
+    submittedWithMessage: false,
+    triageKind: null,
+    triageArea: null,
+    triageImpact: null,
+    actionability: null,
     primaryAnswer: null,
     feedbackKind: 'NOT_WORKING',
     area: 'QUIZ_OR_ANSWER',
@@ -418,6 +424,136 @@ describe('productFeedback router', () => {
     prismaMock.productFeedback.findMany.mockResolvedValue([]);
     prismaMock.participant.findMany.mockResolvedValue([]);
   });
+
+  trpcDodIt(
+    {
+      procedure: 'productFeedback.submitInAppV2',
+      case: 'happy',
+      mode: 'direct',
+      title: 'schreibt Freitext atomar und bestätigt eine Wiederholung ohne zweiten Datensatz',
+    },
+    async () => {
+      const idempotencyKey = '99999999-9999-4999-8999-999999999999';
+      const { challengeToken } = await publicCaller.getInAppChallenge({ idempotencyKey });
+      const input = {
+        challengeToken,
+        idempotencyKey,
+        role: 'PARTICIPANT' as const,
+        context: { ...inAppContext, appVersion: 'Unzulässige Versionsangabe' },
+        message: '  Bei der Eingabe stand test@example.org im Feld.  ',
+      };
+      let persisted: { source: string; collectionVersion: number } | null = null;
+      prismaMock.productFeedback.findUnique.mockImplementation(async () => persisted);
+      prismaMock.productFeedback.create.mockImplementationOnce(async ({ data }) => {
+        persisted = data;
+        return data;
+      });
+      const results = await Promise.allSettled([
+        publicCaller.submitInAppV2(input),
+        publicCaller.submitInAppV2(input),
+      ]);
+      expect(results.some((result) => result.status === 'fulfilled')).toBe(true);
+      expect(await publicCaller.submitInAppV2(input)).toEqual({ ok: true });
+      expect(prismaMock.productFeedback.create).toHaveBeenCalledExactlyOnceWith({
+        data: expect.objectContaining({
+          source: 'IN_APP',
+          collectionVersion: 2,
+          area: '',
+          submittedWithMessage: true,
+          message: 'Bei der Eingabe stand test@example.org im Feld.',
+          quarantineStatus: 'FLAGGED',
+          appVersion: resolveAppVersion(),
+        }),
+      });
+    },
+  );
+
+  trpcDodIt(
+    {
+      procedure: 'productFeedback.submitInAppV2',
+      case: 'error',
+      mode: 'direct',
+      contract: 'BAD_REQUEST',
+      title: 'lehnt reinen Leerraum vor der Persistenz ab',
+    },
+    async () => {
+      await expect(
+        publicCaller.submitInAppV2({
+          challengeToken: 't'.repeat(43),
+          idempotencyKey: '99999999-9999-4999-8999-999999999999',
+          role: 'PARTICIPANT',
+          context: inAppContext,
+          message: '   ',
+        }),
+      ).rejects.toMatchObject({ code: 'BAD_REQUEST' });
+      expect(prismaMock.productFeedback.create).not.toHaveBeenCalled();
+    },
+  );
+
+  trpcDodIt(
+    {
+      procedure: 'productFeedback.submitV2',
+      case: 'happy',
+      mode: 'direct',
+      title: 'speichert Bewertung und Text gemeinsam und gibt Reservierung nach DB-Fehler frei',
+    },
+    async () => {
+      const inviteToken = await createHostInviteToken();
+      const input = {
+        inviteToken,
+        primaryAnswer: 'EASY' as const,
+        locale: 'de' as const,
+        deviceClass: 'PHONE' as const,
+        message: 'Der Einstieg gelang. Siehe https://example.org.',
+        idempotencyKey: '33333333-3333-4333-8333-333333333333',
+      };
+      prismaMock.productFeedback.create
+        .mockRejectedValueOnce(new Error('db down'))
+        .mockResolvedValueOnce({});
+      await expect(publicCaller.submitV2(input)).rejects.toThrow('db down');
+      expect(await publicCaller.submitV2(input)).toEqual({ ok: true });
+      expect(prismaMock.productFeedback.create).toHaveBeenLastCalledWith({
+        data: expect.objectContaining({
+          source: 'POST_SESSION',
+          collectionVersion: 2,
+          role: 'HOST',
+          primaryAnswer: 'EASY',
+          area: '',
+          message: input.message,
+          submittedWithMessage: true,
+          quarantineStatus: 'FLAGGED',
+        }),
+      });
+      prismaMock.productFeedback.findUnique.mockResolvedValueOnce({
+        inviteFingerprint: hashToken(inviteToken),
+        collectionVersion: 2,
+      });
+      expect(await publicCaller.submitV2(input)).toEqual({ ok: true });
+      expect(prismaMock.productFeedback.create).toHaveBeenCalledTimes(2);
+    },
+  );
+
+  trpcDodIt(
+    {
+      procedure: 'productFeedback.submitV2',
+      case: 'error',
+      mode: 'direct',
+      contract: 'PRECONDITION_FAILED',
+      title: 'lehnt eine abgelaufene Einladung ab',
+    },
+    async () => {
+      await expect(
+        publicCaller.submitV2({
+          inviteToken: 'expired-token',
+          primaryAnswer: 'EASY',
+          locale: 'de',
+          deviceClass: 'PHONE',
+          idempotencyKey: '33333333-3333-4333-8333-333333333333',
+        }),
+      ).rejects.toMatchObject({ code: 'PRECONDITION_FAILED' });
+      expect(prismaMock.productFeedback.create).not.toHaveBeenCalled();
+    },
+  );
 
   trpcDodIt(
     {
@@ -744,7 +880,7 @@ describe('productFeedback router', () => {
           appVersion: resolveAppVersion(inAppContext.appVersion),
           submitIdempotencyHash: hashToken(idempotencyKey),
         }),
-        select: { id: true, createdAt: true, source: true },
+        select: { id: true, createdAt: true, source: true, collectionVersion: true },
       });
       expect(prismaMock.productFeedback.create.mock.calls[0]?.[0].data).not.toHaveProperty(
         'sessionCode',
@@ -1130,6 +1266,14 @@ describe('admin productFeedback stats', () => {
   });
 });
 
+const approvedIssue = {
+  id: '11111111-1111-4111-8111-111111111111',
+  title: 'Abstimmen bei instabiler Verbindung',
+  observation: 'Nach einer kurzen Unterbrechung reagiert die Schaltfläche zum Abstimmen nicht.',
+  expected: 'Der Abstimmversuch lässt sich nach Wiederherstellung der Verbindung wiederholen.',
+  approved: true as const,
+};
+
 describe('adminProductFeedback Triage', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -1139,6 +1283,128 @@ describe('adminProductFeedback Triage', () => {
     prismaMock.productFeedback.delete.mockResolvedValue(adminFeedbackRow());
     prismaMock.productFeedbackAuditLog.create.mockResolvedValue({});
     prismaMock.productFeedbackExportLog.create.mockResolvedValue({});
+  });
+
+  it('kennzeichnet Textverfügbarkeit ohne Text in der Liste und trennt die Erhebungsversionen', async () => {
+    prismaMock.productFeedback.findMany.mockResolvedValue([
+      adminFeedbackRow({
+        collectionVersion: 2,
+        submittedWithMessage: true,
+        message: null,
+        messageClearedAt: new Date(),
+        area: '',
+      }),
+    ]);
+    const page = await adminCaller.list({ limit: 25, text: 'WITHOUT_TEXT', collectionVersion: 2 });
+    expect(page.items[0]).toMatchObject({
+      collectionVersion: 2,
+      hasMessage: false,
+      submittedWithMessage: true,
+      area: null,
+    });
+    expect(page.items[0]).not.toHaveProperty('message');
+    expect(prismaMock.productFeedback.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({ message: null, collectionVersion: 2 }),
+      }),
+    );
+  });
+
+  it('speichert die redaktionelle Einordnung getrennt von den gemeldeten Angaben', async () => {
+    const id = approvedIssue.id;
+    prismaMock.productFeedback.findUnique.mockResolvedValue(adminFeedbackRow());
+    await adminCaller.updateTriage({
+      id,
+      status: 'REVIEWED',
+      kind: 'UNCLEAR',
+      area: 'JOIN',
+      impact: 'BLOCKED',
+      actionability: 'ACTIONABLE',
+    });
+    expect(prismaMock.productFeedback.update).toHaveBeenCalledWith({
+      where: { id },
+      data: expect.objectContaining({
+        triageKind: 'UNCLEAR',
+        triageArea: 'JOIN',
+        triageImpact: 'BLOCKED',
+        actionability: 'ACTIONABLE',
+      }),
+    });
+    expect(prismaMock.productFeedback.update.mock.calls[0]?.[0].data).not.toHaveProperty(
+      'feedbackKind',
+    );
+    expect(prismaMock.productFeedbackAuditLog.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({ action: 'TRIAGE_CLASSIFIED' }),
+    });
+  });
+
+  it('zählt ursprünglichen Text, vorhandenen Text und Admin-Beurteilung getrennt', async () => {
+    const v2 = { source: 'IN_APP', role: 'HOST', collectionVersion: 2 };
+    const v1 = { source: 'POST_SESSION', role: 'PARTICIPANT', collectionVersion: 1 };
+    prismaMock.productFeedback.count.mockResolvedValue(0);
+    prismaMock.productFeedback.groupBy.mockImplementation(async ({ by, where }) => {
+      if (by[0] !== 'source') return [];
+      const conditions = JSON.stringify(where);
+      const bucket = (row: typeof v2, count: number) => ({ ...row, _count: { _all: count } });
+      if (conditions.includes('submittedWithMessage')) return [bucket(v2, 9)];
+      if (conditions.includes('"message"')) return [bucket(v2, 4), bucket(v1, 1)];
+      if (conditions.includes('ACTIONABLE')) return [bucket(v2, 3)];
+      if (conditions.includes('actionability')) return [bucket(v2, 5)];
+      if (conditions.includes('duplicateOfId')) return [bucket(v2, 2)];
+      if (conditions.includes('githubIssueNumber')) return [bucket(v2, 1)];
+      if (conditions.includes('RESOLVED')) return [bucket(v2, 1)];
+      return [bucket(v1, 2), bucket(v2, 9)];
+    });
+    const stats = await adminCaller.getTriageStats({});
+    expect(stats.collection).toEqual([
+      {
+        source: 'IN_APP',
+        role: 'HOST',
+        version: 2,
+        total: 9,
+        submittedWithMessage: 9,
+        currentMessages: 4,
+        assessed: 5,
+        actionable: 3,
+        duplicates: 2,
+        linked: 1,
+        resolved: 1,
+      },
+      {
+        source: 'POST_SESSION',
+        role: 'PARTICIPANT',
+        version: 1,
+        total: 2,
+        submittedWithMessage: 0,
+        currentMessages: 1,
+        assessed: 0,
+        actionable: 0,
+        duplicates: 0,
+        linked: 0,
+        resolved: 0,
+      },
+    ]);
+  });
+
+  it('gibt weder den Originaltext noch personenbezogene Angaben für GitHub frei', async () => {
+    vi.stubEnv('PRODUCT_FEEDBACK_GITHUB_REPOSITORY', 'example/project');
+    vi.stubEnv('PRODUCT_FEEDBACK_GITHUB_TOKEN', 'test-token');
+    prismaMock.productFeedback.findUnique.mockResolvedValue(adminFeedbackRow());
+    const publish = vi.spyOn(globalThis, 'fetch');
+    try {
+      for (const observation of [
+        'Die Abstimmung blieb hängen.',
+        'Rückfrage an test@example.org.',
+      ]) {
+        await expect(
+          adminCaller.publishIssue({ ...approvedIssue, observation }),
+        ).rejects.toMatchObject({ code: 'BAD_REQUEST' });
+      }
+      expect(publish).not.toHaveBeenCalled();
+    } finally {
+      publish.mockRestore();
+      vi.unstubAllEnvs();
+    }
   });
 
   trpcDodIt(
@@ -1171,11 +1437,12 @@ describe('adminProductFeedback Triage', () => {
     async () => {
       prismaMock.productFeedback.count.mockResolvedValueOnce(12).mockResolvedValueOnce(3);
       prismaMock.productFeedback.groupBy.mockImplementation(async (args: { by: string[] }) => {
-        if (args.by[0] === 'feedbackKind') {
-          return [{ feedbackKind: 'NOT_WORKING', _count: { _all: 7 } }];
+        if (args.by[0] === 'source') return [];
+        if (args.by[0] === 'triageKind') {
+          return [{ triageKind: 'NOT_WORKING', _count: { _all: 7 } }];
         }
-        if (args.by[0] === 'area') {
-          return [{ area: 'QUIZ_OR_ANSWER', _count: { _all: 7 } }];
+        if (args.by[0] === 'triageArea') {
+          return [{ triageArea: 'QUIZ_OR_ANSWER', _count: { _all: 7 } }];
         }
         if (args.by[0] === 'triageStatus') {
           return [{ triageStatus: 'NEW', _count: { _all: 7 } }];
@@ -1430,11 +1697,12 @@ describe('adminProductFeedback Triage', () => {
         ),
       );
       try {
-        const output = await adminCaller.publishIssue({
-          id: '11111111-1111-4111-8111-111111111111',
-        });
+        const output = await adminCaller.publishIssue(approvedIssue);
         expect(output.issueNumber).toBe(43);
         const request = JSON.parse(String(fetchMock.mock.calls[0]?.[1]?.body));
+        expect(request).toMatchObject({ title: approvedIssue.title });
+        expect(request.body).toContain(approvedIssue.observation);
+        expect(request.body).toContain(approvedIssue.expected);
         expect(request.body).not.toContain('Die Abstimmung blieb hängen.');
       } finally {
         fetchMock.mockRestore();
@@ -1467,9 +1735,7 @@ describe('adminProductFeedback Triage', () => {
       );
       const fetchMock = vi.spyOn(globalThis, 'fetch');
       try {
-        const output = await adminCaller.publishIssue({
-          id: '11111111-1111-4111-8111-111111111111',
-        });
+        const output = await adminCaller.publishIssue(approvedIssue);
         expect(output).toEqual({
           issueNumber: 43,
           issueUrl: 'https://github.com/kqc-real/arsnova.eu/issues/43',
@@ -1497,9 +1763,9 @@ describe('adminProductFeedback Triage', () => {
     async () => {
       delete process.env['PRODUCT_FEEDBACK_GITHUB_REPOSITORY'];
       delete process.env['PRODUCT_FEEDBACK_GITHUB_TOKEN'];
-      await expect(
-        adminCaller.publishIssue({ id: '11111111-1111-4111-8111-111111111111' }),
-      ).rejects.toMatchObject({ code: 'PRECONDITION_FAILED' });
+      await expect(adminCaller.publishIssue(approvedIssue)).rejects.toMatchObject({
+        code: 'PRECONDITION_FAILED',
+      });
     },
   );
 
@@ -1593,7 +1859,9 @@ describe('adminProductFeedback Triage', () => {
           include: {
             _count: {
               select: {
-                duplicates: { where: { triageStatus: { not: 'DISCARDED' } } },
+                duplicates: {
+                  where: expect.objectContaining({ triageStatus: { not: 'DISCARDED' } }),
+                },
               },
             },
           },

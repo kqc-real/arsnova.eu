@@ -620,6 +620,7 @@ enum ProductFeedbackQuarantineStatus {
 
 enum ProductFeedbackAuditAction {
   STATUS_CHANGED
+  TRIAGE_CLASSIFIED
   DUPLICATE_LINKED
   ISSUE_LINKED
   ISSUE_DRAFTED
@@ -641,6 +642,8 @@ model ProductFeedback {
   role                    ProductFeedbackRole
   surveyKey               String?
   surveyVersion           Int                             @default(1)
+  collectionVersion       Int                             @default(1)
+  submittedWithMessage    Boolean                         @default(false)
   primaryAnswer           String?
   feedbackKind            String?
   area                    String
@@ -662,6 +665,10 @@ model ProductFeedback {
   onlineState             String?
   errorRequestId          String?
   triageStatus            ProductFeedbackTriageStatus     @default(NEW)
+  triageKind              String?
+  triageArea              String?
+  triageImpact            String?
+  actionability           String?
   quarantineStatus        ProductFeedbackQuarantineStatus @default(NONE)
   duplicateOfId           String?
   duplicateOf             ProductFeedback?                @relation("ProductFeedbackDuplicates", fields: [duplicateOfId], references: [id], onDelete: SetNull)

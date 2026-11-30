@@ -193,7 +193,7 @@ export class HelpComponent implements AfterViewInit {
 
   @HostListener('document:keydown.escape', ['$event'])
   onEscape(event: Event): void {
-    if (shouldDeferContentPageEscape(this.dialog)) {
+    if (shouldDeferContentPageEscape(this.dialog, event)) {
       return;
     }
     event.preventDefault();

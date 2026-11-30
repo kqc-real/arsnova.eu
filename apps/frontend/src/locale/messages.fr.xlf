@@ -116,7 +116,7 @@
       </trans-unit>
       <trans-unit id="productFeedback.inApp.action" datatype="html">
         <source>arsnova.eu verbessern</source>
-        <target>Améliorer arsnova.eu</target>
+        <target>Améliore arsnova.eu avec nous</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/app.component.html</context>
           <context context-type="linenumber">172</context>
@@ -38267,6 +38267,194 @@
       <trans-unit id="wordCloud.wordSelectionTopicScope" datatype="html">
         <source>Die Wortauswahl gilt für Wörter &amp; Wortgruppen. Themen berücksichtigen die gesamten Beiträge.</source>
         <target>La sélection s’applique aux mots et expressions. Les thèmes tiennent compte de l’intégralité des contributions.</target>
+      </trans-unit>
+      <trans-unit id="productFeedback.v2.lead" datatype="html">
+        <source>Was können wir für dich besser machen?</source>
+        <target>Comment pouvons-nous améliorer arsnova.eu pour toi ?</target>
+      </trans-unit>
+      <trans-unit id="productFeedback.v2.prompt" datatype="html">
+        <source>Beschreibe kurz, was dich stört, was dir fehlt oder was dir besonders gut gefällt.</source>
+        <target>Dis-nous ce qui te gêne, ce qui te manque ou ce que tu apprécies particulièrement.</target>
+      </trans-unit>
+      <trans-unit id="productFeedback.v2.messageLabel" datatype="html">
+        <source>Deine Rückmeldung</source>
+        <target>Ton avis</target>
+      </trans-unit>
+      <trans-unit id="productFeedback.v2.privacy" datatype="html">
+        <source>Bitte nenne keine Namen, Sessioncodes oder persönlichen Daten und füge keine Quiz- oder Q&amp;A-Inhalte ein.</source>
+        <target>N’indique pas de noms, de codes de session ni de données personnelles, et ne reproduis pas de contenu de quiz ou de Q&amp;A.</target>
+      </trans-unit>
+      <trans-unit id="productFeedback.v2.account" datatype="html">
+        <source>Du brauchst kein Konto. Nur die Verantwortlichen dieser Plattform können deine Rückmeldung lesen.</source>
+        <target>Tu n’as pas besoin de compte. Seules les personnes qui administrent cette plateforme peuvent lire ton avis.</target>
+      </trans-unit>
+      <trans-unit id="productFeedback.v2.context" datatype="html">
+        <source>Bereich angeben (freiwillig)</source>
+        <target>Indiquer un domaine (facultatif)</target>
+      </trans-unit>
+      <trans-unit id="productFeedback.v2.area" datatype="html">
+        <source>Bereich</source>
+        <target>Domaine</target>
+      </trans-unit>
+      <trans-unit id="productFeedback.v2.noArea" datatype="html">
+        <source>Keine Angabe</source>
+        <target>Aucun domaine sélectionné</target>
+      </trans-unit>
+      <trans-unit id="productFeedback.v2.send" datatype="html">
+        <source>Feedback senden</source>
+        <target>Envoyer</target>
+      </trans-unit>
+      <trans-unit id="productFeedback.v2.cancel" datatype="html">
+        <source>Abbrechen</source>
+        <target>Annuler</target>
+      </trans-unit>
+      <trans-unit id="productFeedback.v2.skip" datatype="html">
+        <source>Überspringen</source>
+        <target>Passer</target>
+      </trans-unit>
+      <trans-unit id="productFeedback.v2.neutral" datatype="html">
+        <source>Was möchtest du uns dazu sagen?</source>
+        <target>Qu’aimerais-tu nous dire à ce sujet ?</target>
+      </trans-unit>
+      <trans-unit id="productFeedback.v2.positive" datatype="html">
+        <source>Was hat dir besonders geholfen?</source>
+        <target>Qu’est-ce qui t’a le plus aidé ?</target>
+      </trans-unit>
+      <trans-unit id="productFeedback.v2.middle" datatype="html">
+        <source>Was könnte besser sein?</source>
+        <target>Qu’est-ce qu’on pourrait améliorer ?</target>
+      </trans-unit>
+      <trans-unit id="productFeedback.v2.negative" datatype="html">
+        <source>Was hat dich behindert?</source>
+        <target>Qu’est-ce qui t’a posé problème ?</target>
+      </trans-unit>
+      <trans-unit id="productFeedback.v2.optional" datatype="html">
+        <source>Freiwillig</source>
+        <target>Facultatif</target>
+      </trans-unit>
+      <trans-unit id="productFeedback.v2.sendFailed" datatype="html">
+        <source>Deine Rückmeldung konnte nicht gesendet werden. Bitte versuche es erneut.</source>
+        <target>Ton avis n’a pas pu être envoyé. Réessaie.</target>
+      </trans-unit>
+      <trans-unit id="productFeedback.v2.inviteUnavailable" datatype="html">
+        <source>Diese Einladung ist abgelaufen oder wurde bereits verwendet. Du kannst deinen Text noch kopieren.</source>
+        <target>Cette invitation a expiré ou a déjà été utilisée. Tu peux encore copier ton texte.</target>
+      </trans-unit>
+      <trans-unit id="productFeedback.v2.postQueued" datatype="html">
+        <source>Deine Rückmeldung ist auf diesem Gerät vorgemerkt. Wir senden sie, sobald arsnova.eu wieder erreichbar und die Einladung noch gültig ist.</source>
+        <target>Ton avis est en attente sur cet appareil. Nous l’enverrons dès qu’arsnova.eu sera de nouveau accessible, si l’invitation est encore valable.</target>
+      </trans-unit>
+      <trans-unit id="admin.productFeedback.v2.sampling" datatype="html">
+        <source>Rückmeldungen aus der App kommen von Personen, die sich selbst dazu entscheiden. Nach der Session fragen wir eine Stichprobe aktiver Nutzender. Beide Kanäle liefern Hinweise für die Produktentwicklung.</source>
+        <target>Dans l’application, les personnes donnent leur avis de leur propre initiative. Après la session, nous interrogeons un échantillon de personnes actives. Les deux canaux éclairent les décisions sur le produit.</target>
+      </trans-unit>
+      <trans-unit id="admin.productFeedback.v2.deliberate" datatype="html">
+        <source>V2 · Bewusst gesendet</source>
+        <target>V2 · Envoi volontaire</target>
+      </trans-unit>
+      <trans-unit id="admin.productFeedback.v2.legacy" datatype="html">
+        <source>V1 · Altdaten mit automatischer Abgabe</source>
+        <target>V1 · Anciennes données avec envoi automatique</target>
+      </trans-unit>
+      <trans-unit id="admin.productFeedback.v2.submissions" datatype="html">
+        <source>Rückmeldungen</source>
+        <target>avis</target>
+      </trans-unit>
+      <trans-unit id="admin.productFeedback.v2.initialText" datatype="html">
+        <source>ursprünglich mit Text</source>
+        <target>avec du texte à l’envoi</target>
+      </trans-unit>
+      <trans-unit id="admin.productFeedback.v2.currentText" datatype="html">
+        <source>mit aktuell vorhandenem Text</source>
+        <target>avec du texte encore disponible</target>
+      </trans-unit>
+      <trans-unit id="admin.productFeedback.v2.actionableShare" datatype="html">
+        <source>handlungsrelevant unter den beurteilten Rückmeldungen</source>
+        <target>avis évalués qui appellent une action</target>
+      </trans-unit>
+      <trans-unit id="admin.productFeedback.v2.bundled" datatype="html">
+        <source>gebündelt</source>
+        <target>regroupés</target>
+      </trans-unit>
+      <trans-unit id="admin.productFeedback.v2.linked" datatype="html">
+        <source>mit Issue</source>
+        <target>avec ticket associé</target>
+      </trans-unit>
+      <trans-unit id="admin.productFeedback.v2.resolved" datatype="html">
+        <source>umgesetzt</source>
+        <target>traités</target>
+      </trans-unit>
+      <trans-unit id="admin.productFeedback.v2.textFilter" datatype="html">
+        <source>Textverfügbarkeit</source>
+        <target>Disponibilité du texte</target>
+      </trans-unit>
+      <trans-unit id="admin.productFeedback.v2.withText" datatype="html">
+        <source>Mit Text</source>
+        <target>Avec texte</target>
+      </trans-unit>
+      <trans-unit id="admin.productFeedback.v2.withoutText" datatype="html">
+        <source>Ohne Text</source>
+        <target>Sans texte</target>
+      </trans-unit>
+      <trans-unit id="admin.productFeedback.v2.version" datatype="html">
+        <source>Version der Erhebung</source>
+        <target>Version de la collecte</target>
+      </trans-unit>
+      <trans-unit id="admin.productFeedback.v2.rating" datatype="html">
+        <source>Bewertung</source>
+        <target>Évaluation</target>
+      </trans-unit>
+      <trans-unit id="admin.productFeedback.v2.reported" datatype="html">
+        <source>Übermittelte Einordnung</source>
+        <target>Détails fournis à l’envoi</target>
+      </trans-unit>
+      <trans-unit id="admin.productFeedback.v2.unclassified" datatype="html">
+        <source>Nicht eingeordnet</source>
+        <target>Non classé</target>
+      </trans-unit>
+      <trans-unit id="admin.productFeedback.v2.actionability" datatype="html">
+        <source>Handlungsrelevanz</source>
+        <target>Possibilité d’agir</target>
+      </trans-unit>
+      <trans-unit id="admin.productFeedback.v2.actionable" datatype="html">
+        <source>Konkreter Ansatz für eine Verbesserung</source>
+        <target>Piste d’amélioration concrète</target>
+      </trans-unit>
+      <trans-unit id="admin.productFeedback.v2.notActionable" datatype="html">
+        <source>Kein konkreter Ansatz erkennbar</source>
+        <target>Aucune piste concrète</target>
+      </trans-unit>
+      <trans-unit id="admin.productFeedback.v2.saveClassification" datatype="html">
+        <source>Einordnung speichern</source>
+        <target>Enregistrer le classement</target>
+      </trans-unit>
+      <trans-unit id="admin.productFeedback.v2.issueHint" datatype="html">
+        <source>Beschreibe den Sachverhalt in eigenen Worten. Entferne Namen, Sessioncodes und andere persönliche Angaben.</source>
+        <target>Décris la situation avec tes propres mots. Retire les noms, les codes de session et les autres données personnelles.</target>
+      </trans-unit>
+      <trans-unit id="admin.productFeedback.v2.issueTitle" datatype="html">
+        <source>Konkreter Titel</source>
+        <target>Titre précis</target>
+      </trans-unit>
+      <trans-unit id="admin.productFeedback.v2.observation" datatype="html">
+        <source>Beobachtetes Verhalten</source>
+        <target>Comportement observé</target>
+      </trans-unit>
+      <trans-unit id="admin.productFeedback.v2.expected" datatype="html">
+        <source>Erwartetes Verhalten (falls bekannt)</source>
+        <target>Comportement attendu (si connu)</target>
+      </trans-unit>
+      <trans-unit id="admin.productFeedback.v2.approved" datatype="html">
+        <source>Ich habe den Inhalt geprüft und gebe ihn zur öffentlichen Veröffentlichung frei.</source>
+        <target>J’ai relu le contenu et j’autorise sa publication.</target>
+      </trans-unit>
+      <trans-unit id="admin.productFeedback.v2.draftFailed" datatype="html">
+        <source>Der Issue-Entwurf konnte nicht geladen werden. Versuche es erneut.</source>
+        <target>Le brouillon du ticket n’a pas pu être chargé. Réessaie.</target>
+      </trans-unit>
+      <trans-unit id="admin.productFeedback.v2.postHeading" datatype="html">
+        <source>Bewertungen nach der Session (V2)</source>
+        <target>Évaluations après la session (V2)</target>
       </trans-unit>
   </body>
   </file>

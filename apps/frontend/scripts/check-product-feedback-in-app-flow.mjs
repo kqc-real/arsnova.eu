@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 /**
- * Playwright E2E: ProductFeedback Story 12.2 — In-App „arsnova.eu verbessern“.
+ * Playwright E2E: Produktfeedback V2 — In-App „arsnova.eu verbessern“.
  *
  * Deckt ab:
- *  1. Desktop-Footer auf der Startseite: Dialog öffnen, Zwei-Klick absenden
+ *  1. Desktop-Footer auf der Startseite: Freitext senden und Offline-Reconnect prüfen
  *  2. Mobile Hilfe: Einstieg öffnen und schließen
  *  3. Zwei-Client-Session: Teilnehmende öffnen während ACTIVE, schließen,
  *     stimmen danach unverändert ab; Host bleibt steuerbar
@@ -29,8 +29,9 @@ const FEEDBACK_HOST_TOKEN_PREFIX = 'arsnova-feedback-host-token:';
 const DESKTOP = { width: 1280, height: 900 };
 const MOBILE = { width: 390, height: 844 };
 const IMPROVE_NAME =
-  /arsnova\.eu verbessern|improve arsnova\.eu|améliorer arsnova\.eu|mejorar arsnova\.eu|migliorare arsnova\.eu/i;
-const DONE_NAME = /Fertig|Done|Terminer|Listo|Fine|Fatto/i;
+  /arsnova\.eu verbessern|improve arsnova\.eu|améliore(?:r)? arsnova\.eu|mejorar arsnova\.eu|migliorare arsnova\.eu/i;
+const DONE_NAME = /Schließen|Close|Fermer|Cerrar|Chiudi/i;
+const CANCEL_NAME = /Abbrechen|Cancel|Annuler|Cancelar|Annulla/i;
 const REVEAL_RESULTS_NAME =
   /Ergebnis zeigen|Show results|Afficher le résultat|Mostrar resultado|Mostra risultato/i;
 
@@ -216,39 +217,80 @@ async function openImprove(page, { viaFooter = false } = {}) {
     await trigger.first().click();
   }
   await dialog(page).waitFor({ state: 'visible', timeout: 15_000 });
-  const icon = dialog(page).locator('.product-feedback-in-app-dialog__brand-icon');
-  ensure(
-    (await icon.textContent())?.trim() === 'insights',
-    'In-App-Dialog-Icon ist nicht insights',
-  );
+  await dialog(page).getByRole('textbox').waitFor({ state: 'visible', timeout: 10_000 });
 }
 
 async function closeDialog(page) {
   const surface = dialog(page);
   if (!(await surface.isVisible().catch(() => false))) return;
-  await surface.locator('.product-feedback-in-app-dialog__close').click();
+  await surface.getByRole('button', { name: CANCEL_NAME, exact: true }).click();
   await surface.waitFor({ state: 'hidden', timeout: 10_000 });
 }
 
-async function completeTwoClick(page, shotPrefix) {
+async function completeWrittenFeedback(page, shotPrefix) {
   const surface = dialog(page);
-  await surface.waitFor({ state: 'visible', timeout: 10_000 });
-  await shot(page, `${shotPrefix}-01-kind`);
-  const choices = surface.locator('button.product-feedback-in-app-dialog__choice');
-  await choices.first().click();
-  await surface
-    .locator('button.product-feedback-in-app-dialog__choice--area')
-    .first()
-    .waitFor({ state: 'visible', timeout: 10_000 });
-  await shot(page, `${shotPrefix}-02-area`);
-  await surface.locator('button.product-feedback-in-app-dialog__choice--area').first().click();
-  await surface
-    .getByRole('button', { name: DONE_NAME })
-    .waitFor({ state: 'visible', timeout: 20_000 });
-  await shot(page, `${shotPrefix}-03-saved`);
-  await surface.getByRole('button', { name: DONE_NAME }).click();
-  await surface.waitFor({ state: 'hidden', timeout: 15_000 });
-  logStep(shotPrefix, 'Zwei-Klick gespeichert');
+  const submit = surface.locator('button[type="submit"]');
+  const text = surface.getByRole('textbox');
+  const requests = [];
+  const track = (request) => {
+    if (request.url().includes('productFeedback.submitInApp')) requests.push(request);
+  };
+  page.on('request', track);
+  try {
+    await text.fill('   ');
+    ensure(await submit.isDisabled(), 'Leerraum darf nicht genügen');
+    await text.fill('Der Einstieg in die Hilfe ließ sich gut finden.');
+    ensure(requests.length === 0, 'Eine Eingabe wurde ohne Submit gespeichert');
+    await shot(page, `${shotPrefix}-01-draft`);
+    const response = page.waitForResponse((event) =>
+      event.url().includes('productFeedback.submitInAppV2'),
+    );
+    await submit.click();
+    ensure((await response).ok(), 'Freitext konnte nicht gespeichert werden');
+    await surface.getByRole('button', { name: DONE_NAME }).waitFor({ state: 'visible' });
+    ensure(requests.length === 1, 'Es muss genau einen V2-Submit geben');
+    ensure(
+      requests[0].postData()?.includes('Der Einstieg in die Hilfe'),
+      'Der Freitext fehlt im Submit',
+    );
+    await shot(page, `${shotPrefix}-02-saved`);
+    await surface.getByRole('button', { name: DONE_NAME }).click();
+    await surface.waitFor({ state: 'hidden' });
+  } finally {
+    page.off('request', track);
+  }
+}
+
+async function verifyOfflineRetry(page) {
+  const context = page.context();
+  const requests = [];
+  const track = (request) => {
+    if (request.url().includes('productFeedback.submitInAppV2')) requests.push(request);
+  };
+  await openImprove(page, { viaFooter: true });
+  const surface = dialog(page);
+  const text = 'Dieser Entwurf soll offline vollständig erhalten bleiben.';
+  page.on('request', track);
+  try {
+    await context.setOffline(true);
+    await surface.getByRole('textbox').fill(text);
+    await surface.locator('button[type="submit"]').click();
+    await surface.getByRole('button', { name: DONE_NAME }).waitFor({ state: 'visible' });
+    ensure(requests.length === 0, 'Explizit offline vorgemerkter Text wurde sofort versendet');
+    const outbox = await page.evaluate(() => localStorage.getItem('productFeedback:outbox:v2'));
+    ensure(outbox?.includes(text), 'In der Outbox fehlt der vollständige Text');
+    await surface.getByRole('button', { name: DONE_NAME }).click();
+    const response = page.waitForResponse((event) =>
+      event.url().includes('productFeedback.submitInAppV2'),
+    );
+    await context.setOffline(false);
+    ensure((await response).ok(), 'Ausstehender Text wurde nach Reconnect nicht angenommen');
+    await page.waitForFunction(() => localStorage.getItem('productFeedback:outbox:v2') === '[]');
+    ensure(requests.length === 1, 'Reconnect hat die Rückmeldung mehrfach übertragen');
+  } finally {
+    await context.setOffline(false);
+    page.off('request', track);
+  }
 }
 
 async function ensureNoImproveCta(page, label) {
@@ -256,6 +298,61 @@ async function ensureNoImproveCta(page, label) {
   ensure(count === 0, `${label}: „arsnova.eu verbessern“ darf nicht sichtbar sein (${count})`);
   const footerUtility = await page.locator('button.app-footer__feedback-action').count();
   ensure(footerUtility === 0, `${label}: Footer-Utility darf nicht sichtbar sein`);
+}
+
+async function verifyLocalizedForms(browser) {
+  const base = new URL(BASE_URL);
+  const localizedBase = base.pathname.match(/^(.*)\/(?:de|en|fr|es|it)$/);
+  if (!localizedBase) return;
+  const labels = {
+    de: 'Deine Rückmeldung',
+    en: 'Your feedback',
+    fr: 'Ton avis',
+    es: 'Tu opinión',
+    it: 'Il tuo feedback',
+  };
+  for (const viewport of [DESKTOP, { width: 320, height: 420 }]) {
+    const context = await browser.newContext({
+      viewport,
+      serviceWorkers: 'block',
+      reducedMotion: 'reduce',
+    });
+    try {
+      const page = await context.newPage();
+      for (const [locale, label] of Object.entries(labels)) {
+        await page.goto(`${base.origin}${localizedBase[1]}/${locale}/help`, {
+          waitUntil: 'domcontentloaded',
+        });
+        await openImprove(page);
+        const surface = dialog(page);
+        const field = surface.getByRole('textbox', { name: label, exact: true });
+        await field.fill('Test');
+        const submit = surface.locator('button[type="submit"]');
+        await submit.scrollIntoViewIfNeeded();
+        ensure(await submit.isEnabled(), `${locale}: Die Absendeaktion ist nicht erreichbar`);
+        ensure(
+          await surface.evaluate((element) => {
+            const body = element.querySelector('.product-feedback-in-app-dialog__body');
+            const viewport = element.ownerDocument.documentElement;
+            return (
+              body.scrollWidth <= body.clientWidth && viewport.scrollWidth <= viewport.clientWidth
+            );
+          }),
+          `${locale}: horizontaler Overflow bei ${viewport.width} px`,
+        );
+        await page.keyboard.press('Escape');
+        await surface.waitFor({ state: 'hidden' });
+        ensure(
+          await improveButton(page)
+            .first()
+            .evaluate((button) => button === document.activeElement),
+          `${locale}: Der Fokus muss nach Escape zum Auslöser zurückkehren`,
+        );
+      }
+    } finally {
+      await context.close();
+    }
+  }
 }
 
 async function main() {
@@ -285,9 +382,10 @@ async function main() {
       (await homePage.locator('footer.app-footer .app-footer__primary').count()) === 3,
       'Footer muss genau drei primäre Navigationsziele behalten',
     );
-    await completeTwoClick(homePage, '01-footer-home');
+    await completeWrittenFeedback(homePage, '01-footer-home');
+    await verifyOfflineRetry(homePage);
     await homeContext.close();
-    logStep('Desktop-Footer', 'Startseite Zwei-Klick');
+    logStep('Desktop-Footer', 'Freitext und Offline-Reconnect geprüft');
 
     // ── 2) Mobile Hilfe ────────────────────────────────────────────────────
     const helpContext = await browser.newContext({ viewport: MOBILE });
@@ -299,6 +397,7 @@ async function main() {
     await closeDialog(helpPage);
     await helpContext.close();
     logStep('Mobile Hilfe', 'Dialog geöffnet und geschlossen');
+    await verifyLocalizedForms(browser);
 
     // ── 3) Zwei-Client aktive Session + Host/Join/Presenter ───────────────
     const { quizId } = await publicTrpc.quiz.upload.mutate(QUIZ_PAYLOAD);
@@ -337,11 +436,7 @@ async function main() {
       throw error;
     }
     await dialog(hostPage).waitFor({ state: 'visible', timeout: 15_000 });
-    const immersiveIcon = dialog(hostPage).locator('.product-feedback-in-app-dialog__brand-icon');
-    ensure(
-      (await immersiveIcon.textContent())?.trim() === 'insights',
-      'In-App-Dialog-Icon ist nicht insights',
-    );
+    await dialog(hostPage).getByRole('textbox').waitFor({ state: 'visible' });
     await shot(hostPage, '03-host-immersive-open');
     await closeDialog(hostPage);
     logStep('Host-Utility', 'immersiv sichtbar und geklickt');
@@ -375,12 +470,17 @@ async function main() {
     // Während ACTIVE: Dialog öffnen, schließen, danach abstimmen
     await openImprove(votePage, { viaFooter: true });
     await shot(votePage, '05-vote-active-open');
-    ensure(
-      (await dialog(votePage).locator('.product-feedback-in-app-dialog__session-note').count()) >
-        0 || (await dialog(votePage).innerText()).length > 0,
-      'In-App-Dialog während aktiver Session ohne Inhalt',
-    );
+    const canceledSubmits = [];
+    const trackCanceled = (request) => {
+      if (request.url().includes('productFeedback.submitInApp')) canceledSubmits.push(request);
+    };
+    votePage.on('request', trackCanceled);
+    await dialog(votePage)
+      .getByRole('textbox')
+      .fill('Nicht abgeschickter Entwurf während der Live-Session.');
     await closeDialog(votePage);
+    votePage.off('request', trackCanceled);
+    ensure(canceledSubmits.length === 0, 'Beim Abbrechen wurde Feedback gespeichert');
     ensure(
       await votePage.locator('#vote-option-0').isVisible(),
       'Vote-Option nach Dialog-Schließen nicht mehr sichtbar',

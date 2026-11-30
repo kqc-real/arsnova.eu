@@ -4,6 +4,7 @@
  */
 import {
   PRODUCT_FEEDBACK_INVITE_TTL_SECONDS,
+  PRODUCT_FEEDBACK_OUTBOX_RETENTION_DAYS,
   type ProductFeedbackDeviceClass,
   type ProductFeedbackInAppSubmitInput,
   type ProductFeedbackRole,
@@ -14,6 +15,7 @@ import {
 const COOLDOWN_PREFIX = 'productFeedback:cooldown:v1:';
 const SUPPRESS_PREFIX = 'productFeedback:suppress:v1:';
 const OUTBOX_KEY = 'productFeedback:outbox:v1';
+const OUTBOX_V2_KEY = 'productFeedback:outbox:v2';
 const PENDING_HOST_KEY = 'productFeedback:pendingHost:v1';
 const PARTICIPANT_CLAIM_PREFIX = 'productFeedback:participantClaim:v1:';
 const CLAIMED_INVITE_PREFIX = 'productFeedback:claimedInvite:v1:';
@@ -21,13 +23,16 @@ const CLAIMED_INVITE_MAX_AGE_MS = PRODUCT_FEEDBACK_INVITE_TTL_SECONDS * 1000;
 
 export const PRODUCT_FEEDBACK_PARTICIPANT_COOLDOWN_MS = 30 * 24 * 60 * 60 * 1000;
 export const PRODUCT_FEEDBACK_HOST_COOLDOWN_MS = 14 * 24 * 60 * 60 * 1000;
-export const PRODUCT_FEEDBACK_OUTBOX_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
+export const PRODUCT_FEEDBACK_OUTBOX_MAX_AGE_MS =
+  PRODUCT_FEEDBACK_OUTBOX_RETENTION_DAYS * 24 * 60 * 60 * 1000;
+export const PRODUCT_FEEDBACK_SEND_TIMEOUT_MS = 12_000;
 
 export type ProductFeedbackOutboxItem = {
   id: string;
-  kind: 'submit' | 'followUp' | 'inAppSubmit' | 'inAppFollowUp';
+  kind: 'submit' | 'followUp' | 'inAppSubmit' | 'inAppFollowUp' | 'submitV2' | 'inAppSubmitV2';
   payload: Record<string, unknown>;
   createdAt: number;
+  expired?: boolean;
 };
 
 export type PendingHostInvite = {
@@ -42,11 +47,19 @@ export type ClaimedProductFeedbackInvite = {
 };
 
 function canUseStorage(): boolean {
-  return typeof localStorage !== 'undefined';
+  try {
+    return typeof localStorage !== 'undefined';
+  } catch {
+    return false;
+  }
 }
 
 function canUseSessionStorage(): boolean {
-  return typeof sessionStorage !== 'undefined';
+  try {
+    return typeof sessionStorage !== 'undefined';
+  } catch {
+    return false;
+  }
 }
 
 function claimedInviteKey(sessionCode: string, role: ProductFeedbackRole): string {
@@ -74,7 +87,11 @@ export function isProductFeedbackInCooldown(scope: string, cooldownMs: number): 
 
 export function markProductFeedbackCooldown(scope: string): void {
   if (!canUseStorage()) return;
-  localStorage.setItem(`${COOLDOWN_PREFIX}${scope}`, String(Date.now()));
+  try {
+    localStorage.setItem(`${COOLDOWN_PREFIX}${scope}`, String(Date.now()));
+  } catch {
+    // Cooldown persistence is optional after an acknowledged submission.
+  }
 }
 
 export function rememberPendingHostInvite(sessionCode: string): void {
@@ -190,16 +207,20 @@ export function clearClaimedProductFeedbackInvite(
 }
 
 export function loadProductFeedbackOutbox(): ProductFeedbackOutboxItem[] {
+  return [...loadOutbox(OUTBOX_KEY), ...loadOutbox(OUTBOX_V2_KEY)];
+}
+
+function loadOutbox(key: string): ProductFeedbackOutboxItem[] {
   if (!canUseStorage()) return [];
   try {
-    const raw = localStorage.getItem(OUTBOX_KEY);
+    const raw = localStorage.getItem(key);
     if (!raw) return [];
     const items = JSON.parse(raw) as ProductFeedbackOutboxItem[];
     const now = Date.now();
     const fresh = items.filter((i) => now - i.createdAt < PRODUCT_FEEDBACK_OUTBOX_MAX_AGE_MS);
     // Abgelaufene Einträge aus localStorage entfernen (nicht nur aus dem Rückgabewert).
     if (fresh.length !== items.length) {
-      saveProductFeedbackOutbox(fresh);
+      localStorage.setItem(key, JSON.stringify(fresh));
     }
     return fresh;
   } catch {
@@ -209,17 +230,27 @@ export function loadProductFeedbackOutbox(): ProductFeedbackOutboxItem[] {
 
 export function saveProductFeedbackOutbox(items: ProductFeedbackOutboxItem[]): void {
   if (!canUseStorage()) return;
-  localStorage.setItem(OUTBOX_KEY, JSON.stringify(items));
+  localStorage.setItem(OUTBOX_KEY, JSON.stringify(items.filter((item) => !isV2(item))));
+  localStorage.setItem(OUTBOX_V2_KEY, JSON.stringify(items.filter(isV2)));
 }
 
 export function enqueueProductFeedbackOutbox(item: ProductFeedbackOutboxItem): void {
-  const items = loadProductFeedbackOutbox().filter((existing) => existing.id !== item.id);
-  items.push(item);
-  saveProductFeedbackOutbox(items);
+  if (!canUseStorage()) throw new Error('Feedback storage unavailable');
+  const key = isV2(item) ? OUTBOX_V2_KEY : OUTBOX_KEY;
+  const items = loadOutbox(key).filter((existing) => existing.id !== item.id);
+  localStorage.setItem(key, JSON.stringify([...items, item]));
 }
 
 export function removeProductFeedbackOutboxItem(id: string): void {
-  saveProductFeedbackOutbox(loadProductFeedbackOutbox().filter((i) => i.id !== id));
+  for (const key of [OUTBOX_KEY, OUTBOX_V2_KEY]) {
+    const items = loadOutbox(key);
+    const remaining = items.filter((item) => item.id !== id);
+    if (remaining.length !== items.length) localStorage.setItem(key, JSON.stringify(remaining));
+  }
+}
+
+function isV2(item: ProductFeedbackOutboxItem): boolean {
+  return item.kind === 'submitV2' || item.kind === 'inAppSubmitV2';
 }
 
 export type ProductFeedbackOutboxSender = {
@@ -227,17 +258,20 @@ export type ProductFeedbackOutboxSender = {
   followUp: (payload: Record<string, unknown>) => Promise<unknown>;
   inAppSubmit?: (payload: Record<string, unknown>) => Promise<unknown>;
   inAppFollowUp?: (payload: Record<string, unknown>) => Promise<unknown>;
+  submitV2?: (payload: Record<string, unknown>) => Promise<unknown>;
+  inAppSubmitV2?: (payload: Record<string, unknown>) => Promise<unknown>;
 };
 
-/** Nur echte Netzwerk-/Serverfehler bleiben retryfähig; fachliche Ablehnungen nicht. */
-export function isRetriableProductFeedbackError(err: unknown): boolean {
-  if (!err || typeof err !== 'object') return true;
-  const anyErr = err as {
+export function productFeedbackErrorCode(err: unknown): string | undefined {
+  const value = err as {
     data?: { code?: string };
     shape?: { data?: { code?: string } };
-    message?: string;
   };
-  const code = anyErr.data?.code ?? anyErr.shape?.data?.code;
+  return value?.data?.code ?? value?.shape?.data?.code;
+}
+
+export function isRetriableProductFeedbackError(err: unknown): boolean {
+  const code = productFeedbackErrorCode(err);
   if (
     code === 'BAD_REQUEST' ||
     code === 'UNAUTHORIZED' ||
@@ -249,60 +283,70 @@ export function isRetriableProductFeedbackError(err: unknown): boolean {
   ) {
     return false;
   }
-  const message = String(anyErr.message ?? '').toLowerCase();
+  return !code || code === 'INTERNAL_SERVER_ERROR' || code === 'TIMEOUT';
+}
+
+function isRetriableOutboxError(item: ProductFeedbackOutboxItem, error: unknown): boolean {
+  const code = productFeedbackErrorCode(error);
   return (
-    !code ||
-    code === 'INTERNAL_SERVER_ERROR' ||
-    code === 'TIMEOUT' ||
-    message.includes('failed to fetch') ||
-    message.includes('network') ||
-    message.includes('timeout')
+    isRetriableProductFeedbackError(error) ||
+    (isV2(item) && (code === 'NOT_FOUND' || code === 'TOO_MANY_REQUESTS')) ||
+    (item.kind === 'inAppSubmitV2' && code === 'PRECONDITION_FAILED')
   );
 }
 
-/** Sendet vorgemerkte Payloads erneut; erfolgreiche Einträge werden entfernt. */
+const sending = new Set<string>();
+
+/** Store the complete explicit submission before attempting delivery, including across reloads. */
+export async function sendProductFeedback(
+  item: ProductFeedbackOutboxItem,
+  send: (signal: AbortSignal) => Promise<unknown>,
+): Promise<'saved' | 'queued'> {
+  sending.add(item.id);
+  let stored = false;
+  try {
+    try {
+      enqueueProductFeedbackOutbox(item);
+      stored = true;
+    } catch {
+      // Online delivery can still succeed if the browser blocks storage.
+    }
+    if (typeof navigator !== 'undefined' && !navigator.onLine && stored) return 'queued';
+    await send(AbortSignal.timeout(PRODUCT_FEEDBACK_SEND_TIMEOUT_MS));
+    if (stored) removeProductFeedbackOutboxItem(item.id);
+    return 'saved';
+  } catch (error) {
+    if (stored && isRetriableOutboxError(item, error)) return 'queued';
+    if (stored) removeProductFeedbackOutboxItem(item.id);
+    throw error;
+  } finally {
+    sending.delete(item.id);
+  }
+}
+
 export async function flushProductFeedbackOutbox(
   sender: ProductFeedbackOutboxSender,
 ): Promise<void> {
-  const items = loadProductFeedbackOutbox();
-  if (items.length === 0) return;
-  const remaining: ProductFeedbackOutboxItem[] = [];
-  for (const item of items) {
+  for (const item of loadProductFeedbackOutbox()) {
+    const send = sender[item.kind];
+    if (!send || item.expired || sending.has(item.id)) continue;
+    sending.add(item.id);
     try {
-      switch (item.kind) {
-        case 'submit':
-          await sender.submit(item.payload);
-          break;
-        case 'followUp':
-          await sender.followUp(item.payload);
-          break;
-        case 'inAppSubmit':
-          if (!sender.inAppSubmit) throw new Error('IN_APP submit sender fehlt.');
-          await sender.inAppSubmit(item.payload);
-          break;
-        case 'inAppFollowUp':
-          if (!sender.inAppFollowUp) throw new Error('IN_APP follow-up sender fehlt.');
-          await sender.inAppFollowUp(item.payload);
-          break;
-      }
+      await send(item.payload);
+      removeProductFeedbackOutboxItem(item.id);
     } catch (error) {
-      if (isRetriableProductFeedbackError(error)) remaining.push(item);
+      if (isRetriableOutboxError(item, error)) continue;
+      if (item.kind === 'submitV2' && productFeedbackErrorCode(error) === 'PRECONDITION_FAILED') {
+        if (loadOutbox(OUTBOX_V2_KEY).some((entry) => entry.id === item.id)) {
+          enqueueProductFeedbackOutbox({ ...item, expired: true });
+        }
+      } else {
+        removeProductFeedbackOutboxItem(item.id);
+      }
+    } finally {
+      sending.delete(item.id);
     }
   }
-  saveProductFeedbackOutbox(remaining);
-}
-
-/** Globaler Reconnect-Hook; Rückgabe entfernt den Listener wieder. */
-export function installProductFeedbackOutboxOnlineRetry(
-  sender: ProductFeedbackOutboxSender,
-): () => void {
-  if (typeof window === 'undefined') return () => undefined;
-  const flush = () => {
-    void flushProductFeedbackOutbox(sender);
-  };
-  window.addEventListener('online', flush);
-  flush();
-  return () => window.removeEventListener('online', flush);
 }
 
 export function detectProductFeedbackDeviceClass(): ProductFeedbackDeviceClass {
