@@ -435,6 +435,7 @@ export class AdminProductFeedbackPanelComponent implements OnInit {
   private reloadGeneration = 0;
   private inboxGeneration = 0;
   private selectionGeneration = 0;
+  private issueDraftGeneration = 0;
 
   onFiltersChanged(): void {
     this.syncFilterState();
@@ -687,19 +688,19 @@ export class AdminProductFeedbackPanelComponent implements OnInit {
   async createIssueDraft(): Promise<void> {
     const feedbackId = this.selected()?.id;
     if (!feedbackId || this.triageBusy() || this.draftLoading()) return;
-    const generation = this.selectionGeneration;
     this.error.set(null);
     this.resetIssueDraft();
+    const generation = this.issueDraftGeneration;
     this.draftLoading.set(true);
     try {
       const draft = await trpc.admin.productFeedback.createIssueDraft.mutate({ id: feedbackId });
-      if (generation !== this.selectionGeneration || this.triageBusy()) return;
+      if (generation !== this.issueDraftGeneration || this.triageBusy()) return;
       this.issueDraft.set({ ...draft, feedbackId });
       afterNextRender(
         () => {
           if (
             this.issueDraft()?.feedbackId !== feedbackId ||
-            generation !== this.selectionGeneration
+            generation !== this.issueDraftGeneration
           )
             return;
           const host = this.host.nativeElement;
@@ -709,16 +710,17 @@ export class AdminProductFeedbackPanelComponent implements OnInit {
         { injector: this.injector },
       );
     } catch {
-      if (generation !== this.selectionGeneration || this.triageBusy()) return;
+      if (generation !== this.issueDraftGeneration || this.triageBusy()) return;
       this.error.set(
         $localize`:@@admin.productFeedback.v2.draftFailed:Der Issue-Entwurf konnte nicht geladen werden. Versuche es erneut.`,
       );
     } finally {
-      if (generation === this.selectionGeneration) this.draftLoading.set(false);
+      if (generation === this.issueDraftGeneration) this.draftLoading.set(false);
     }
   }
 
   private resetIssueDraft(): void {
+    ++this.issueDraftGeneration;
     this.issueDraft.set(null);
     this.draftLoading.set(false);
     this.issueTitle = '';

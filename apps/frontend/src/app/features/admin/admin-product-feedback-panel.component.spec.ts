@@ -7,10 +7,11 @@ import type { AdminProductFeedbackDetail } from '@arsnova/shared-types';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AdminProductFeedbackPanelComponent } from './admin-product-feedback-panel.component';
 
-const { getDetail, createIssueDraft, publishIssue } = vi.hoisted(() => ({
+const { getDetail, createIssueDraft, publishIssue, updateTriage } = vi.hoisted(() => ({
   getDetail: vi.fn(),
   createIssueDraft: vi.fn(),
   publishIssue: vi.fn(),
+  updateTriage: vi.fn(),
 }));
 vi.mock('../../core/trpc.client', () => ({
   trpc: {
@@ -19,6 +20,7 @@ vi.mock('../../core/trpc.client', () => ({
         getDetail: { query: getDetail },
         createIssueDraft: { mutate: createIssueDraft },
         publishIssue: { mutate: publishIssue },
+        updateTriage: { mutate: updateTriage },
       },
     },
   },
@@ -201,6 +203,16 @@ describe('AdminProductFeedbackPanelComponent Issue-Freigabe', () => {
       await submission;
       expect(component.issueDraft()).toBeNull();
       expect(component.issueApproved).toBe(false);
+
+      const outdated = Promise.withResolvers<{ title: string; body: string }>();
+      createIssueDraft.mockReturnValueOnce(outdated.promise);
+      updateTriage.mockResolvedValueOnce({ ok: true });
+      const pendingRefresh = component.createIssueDraft();
+      await component.saveClassification();
+      outdated.resolve({ title: 'B vor Bearbeitung', body: 'Veraltete Vorschau' });
+      await pendingRefresh;
+      expect(component.selected()?.id).toBe('B');
+      expect(component.issueDraft()).toBeNull();
     } finally {
       init.mockRestore();
     }
