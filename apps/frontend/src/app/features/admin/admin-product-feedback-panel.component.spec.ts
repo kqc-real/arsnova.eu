@@ -152,8 +152,8 @@ describe('AdminProductFeedbackPanelComponent Issue-Freigabe', () => {
     const init = vi
       .spyOn(AdminProductFeedbackPanelComponent.prototype, 'ngOnInit')
       .mockImplementation(() => undefined);
+    const fixture = TestBed.createComponent(AdminProductFeedbackPanelComponent);
     try {
-      const fixture = TestBed.createComponent(AdminProductFeedbackPanelComponent);
       const component = fixture.componentInstance;
       fixture.detectChanges();
       await component.selectFeedback('A');
@@ -214,6 +214,9 @@ describe('AdminProductFeedbackPanelComponent Issue-Freigabe', () => {
       expect(component.selected()?.id).toBe('B');
       expect(component.issueDraft()).toBeNull();
     } finally {
+      fixture.destroy();
+      // Material can have a floating-label measurement queued outside Angular's stability tracking.
+      await new Promise<void>((resolve) => setTimeout(resolve, 0));
       init.mockRestore();
     }
   });
