@@ -38264,6 +38264,10 @@
           <context context-type="linenumber">35,37</context>
         </context-group>
       </trans-unit>
+      <trans-unit id="wordCloud.wordSelectionTopicScope" datatype="html">
+        <source>Die Wortauswahl gilt für Wörter &amp; Wortgruppen. Themen berücksichtigen die gesamten Beiträge.</source>
+        <target>La sélection s’applique aux mots et expressions. Les thèmes tiennent compte de l’intégralité des contributions.</target>
+      </trans-unit>
   </body>
   </file>
 </xliff>

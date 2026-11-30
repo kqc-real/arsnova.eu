@@ -1,5 +1,8 @@
 /** Shared candidate rules for the server and the conservative browser fallback. */
-import type { WordCloudWordSelection } from './word-cloud-normalization';
+import {
+  WORD_CLOUD_DEFAULT_WORD_SELECTION,
+  type WordCloudWordSelection,
+} from './word-cloud-normalization';
 export type { WordCloudWordSelection } from './word-cloud-normalization';
 
 type Locale = 'de' | 'en' | 'fr' | 'es' | 'it';
@@ -557,4 +560,55 @@ export function withoutRedundantWordCloudUnigrams<
     }
   }
   return entries.filter(({ key }) => !redundant.has(key));
+}
+
+const purposeCues: Record<Locale, readonly [RegExp, RegExp]> = {
+  de: [
+    /\b(was (?:hast|habt|wirst|werdet|kannst|könnt|möchtest|macht)\b.*(?:gemacht|getan|geübt|tun|machen|üben|anwenden|diskutieren)|welche (?:tätigkeiten|aktivitäten)|was hast du (?:gelernt|ausprobiert))/iu,
+    /\b(wie (?:war|waren|hilfreich|verständlich|klar|fandest|findest|empfindest)|welche eigenschaften|wie würdest du .+ beschreiben)/iu,
+  ],
+  en: [
+    /\b(what (?:did|do|will|would) you (?:do|practi[cs]e|try|repeat)|which activit)/iu,
+    /\b(how (?:was|were|clear|helpful|useful)|how would you describe|which qualities)/iu,
+  ],
+  fr: [
+    /\b(qu['’]as-tu (?:fait|pratiqué|essayé)|quelles activités|que vas-tu (?:faire|pratiquer))/iu,
+    /\b(comment (?:était|étaient|décrirais-tu)|quelles qualités)/iu,
+  ],
+  es: [
+    /\b(qué (?:hiciste|practicaste|harías|vas a hacer)|qué actividades)/iu,
+    /\b(cómo (?:fue|fueron|describirías)|qué características)/iu,
+  ],
+  it: [
+    /\b(cosa (?:hai fatto|hai praticato|hai provato|farai)|quali attività)/iu,
+    /\b(come (?:era|erano|descriveresti)|quali caratteristiche)/iu,
+  ],
+};
+const conceptsCue: Record<Locale, RegExp> = {
+  de: /\bwelche (?:fachbegriffe|begriffe|konzepte|themen)\b/iu,
+  en: /\b(?:what|which) (?:terms|concepts|topics)\b/iu,
+  fr: /\bquel(?:s|les) (?:termes|concepts|notions|thèmes)\b/iu,
+  es: /(?:qué|cuáles) (?:términos|conceptos|temas)\b/iu,
+  it: /\bquali (?:termini|concetti|argomenti)\b/iu,
+};
+
+export function suggestFreetextWordCloudSelection(
+  question: string,
+  locale: Locale,
+): WordCloudWordSelection {
+  if (!question.trim()) return WORD_CLOUD_DEFAULT_WORD_SELECTION;
+  if (
+    /[?!].*\S|\b(?:und|and|et|y|e)\s+(?:warum|wie|how|why|comment|pourquoi|cómo|por qué|come|perché)\b/iu.test(
+      question,
+    )
+  )
+    return 'CONTENT';
+  const [activities, qualities] = purposeCues[locale];
+  const matches = [
+    ['ACTIVITIES', activities],
+    ['QUALITIES', qualities],
+    ['CONCEPTS', conceptsCue[locale]],
+  ] as const;
+  const relevant = matches.filter(([, cue]) => cue.test(question));
+  return relevant.length === 1 ? relevant[0]![0] : 'CONTENT';
 }

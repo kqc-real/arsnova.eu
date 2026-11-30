@@ -4534,7 +4534,7 @@ export const AnalyzeWordCloudInputSchema = z.object({
   locale: WordCloudAnalysisLocaleEnum,
   metric: WordCloudWeightMetricEnum,
   channel: WordCloudAnalysisChannelEnum.optional(),
-  /** Freitext ohne Auswahl, Themen und Q&A verwenden Begriffe. */
+  /** Auswahl für Freitext-Wörter und Wortgruppen, auch wenn Themen darauf zurückfallen. Q&A verwendet Begriffe. */
   wordSelection: WordCloudWordSelectionEnum.optional(),
   normalization: WordCloudNormalizationEnum.default(WORD_CLOUD_DEFAULT_NORMALIZATION),
   items: z.array(WordCloudAnalysisSourceItemSchema).max(WORD_CLOUD_MAX_ANALYZE_ITEMS),

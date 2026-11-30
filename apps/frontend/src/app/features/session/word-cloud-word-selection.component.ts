@@ -8,6 +8,7 @@ import { WordCloudWordSelectionEnum, type WordCloudWordSelection } from '@arsnov
       <span i18n="@@wordCloud.wordSelection">Was möchtest du sichtbar machen?</span>
       <select
         [value]="value()"
+        [attr.aria-describedby]="topicMode() ? 'freetext-word-selection-scope' : null"
         [attr.aria-disabled]="disabled() || pending() ? 'true' : null"
         [attr.aria-busy]="pending() ? 'true' : null"
         (change)="choose($event)"
@@ -28,6 +29,16 @@ import { WordCloudWordSelectionEnum, type WordCloudWordSelection } from '@arsnov
         </option>
       </select>
     </label>
+    @if (topicMode()) {
+      <p
+        id="freetext-word-selection-scope"
+        class="scope"
+        i18n="@@wordCloud.wordSelectionTopicScope"
+      >
+        Die Wortauswahl gilt für Wörter &amp; Wortgruppen. Themen berücksichtigen die gesamten
+        Beiträge.
+      </p>
+    }
     @if (failed()) {
       <p role="status" i18n="@@wordCloud.wordSelectionFailed">
         Die Wortauswahl konnte nicht übernommen werden.
@@ -64,6 +75,10 @@ import { WordCloudWordSelectionEnum, type WordCloudWordSelection } from '@arsnov
       font: var(--mat-sys-body-small);
       line-height: 1.4;
     }
+    p.scope {
+      max-inline-size: 45ch;
+      color: var(--mat-sys-on-surface-variant);
+    }
     select[aria-disabled='true'] {
       opacity: 0.65;
     }
@@ -76,6 +91,7 @@ import { WordCloudWordSelectionEnum, type WordCloudWordSelection } from '@arsnov
 export class WordCloudWordSelectionComponent {
   readonly value = input.required<WordCloudWordSelection>();
   readonly conceptsOnly = input(false);
+  readonly topicMode = input(false);
   readonly disabled = input(false);
   readonly pending = input(false);
   readonly failed = input(false);

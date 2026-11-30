@@ -1284,22 +1284,14 @@ describe('SessionPresentComponent', () => {
     fixture.destroy();
   });
 
-  it('bietet im Presenter die Wortauswahl mit Begriffe als Standard direkt an', async () => {
+  it('bietet im Presenter die Wortauswahl mit fragestellungsbezogener Vorauswahl direkt an', async () => {
     const liveFreetext = await liveQueryMock();
     const questionId = liveFreetext.questionId;
     liveQueryMock.mockResolvedValue({
       ...liveFreetext,
       questionText: 'Was hast du geübt?',
       wordCloudVisibility: { questionId, hiddenLabels: [] },
-      wordCloudProjection: {
-        questionId,
-        mode: 'THEME',
-        effectiveMode: 'THEME',
-        wordSelection: 'CONTENT',
-        locale: 'de',
-        smoothingActive: false,
-        entries: [{ key: 'berechnen', label: 'berechnen', count: 1 }],
-      },
+      wordCloudProjection: null,
     });
     const fixture = TestBed.createComponent(SessionPresentComponent);
     fixture.detectChanges();
@@ -1310,15 +1302,12 @@ describe('SessionPresentComponent', () => {
       );
     await vi.waitFor(() => {
       fixture.detectChanges();
-      expect(selectInToolbar()?.value).toBe('CONCEPTS');
+      expect(selectInToolbar()?.value).toBe('ACTIVITIES');
     });
     const selection = selectInToolbar()!;
     expect(
       root.querySelector('.word-cloud__analysis-disclosure app-word-cloud-word-selection'),
     ).toBeNull();
-    expect(
-      (fixture.componentInstance.freetextStageAnalysisEntries() ?? []).map(({ label }) => label),
-    ).not.toContain('berechnen');
 
     let resolveSave!: (value: unknown) => void;
     setFreetextWordCloudWordSelectionMutateMock.mockReturnValueOnce(
@@ -1331,7 +1320,7 @@ describe('SessionPresentComponent', () => {
     fixture.detectChanges();
     expect(selection.getAttribute('aria-busy')).toBe('true');
     expect(selection.getAttribute('aria-disabled')).toBe('true');
-    expect(selection.value).toBe('CONCEPTS');
+    expect(selection.value).toBe('ACTIVITIES');
     expect(setFreetextWordCloudWordSelectionMutateMock).toHaveBeenCalledWith({
       code: 'ABC123',
       questionId,
@@ -1346,6 +1335,10 @@ describe('SessionPresentComponent', () => {
 
     fixture.componentInstance.setPresenterFreetextWordCloudMode('SEMANTIC');
     fixture.detectChanges();
+    expect(selection.value).toBe('QUALITIES');
+    expect(selection.getAttribute('aria-disabled')).toBe('true');
+    await fixture.whenStable();
+    fixture.detectChanges();
     expect(selection.value).toBe('CONCEPTS');
     expect(
       Array.from(selection.options)
@@ -1358,6 +1351,109 @@ describe('SessionPresentComponent', () => {
     expect(Array.from(selection.options).every((option) => !option.disabled)).toBe(true);
     fixture.destroy();
   });
+
+  it.each([
+    ['disabled', 'ACTIVITIES', 'üben'],
+    ['no_shared_topics', 'QUALITIES', 'hilfreich'],
+    ['failed', 'QUALITIES', 'hilfreich'],
+  ] as const)(
+    'behält bei Themenersatz %s die Freitext-Wortauswahl auf der Bühne',
+    async (reason, selection, label) => {
+      const liveFreetext = await liveQueryMock();
+      liveQueryMock.mockResolvedValue({
+        ...liveFreetext,
+        wordCloudWordSelection: selection,
+        wordCloudVisibility: { questionId: liveFreetext.questionId, hiddenLabels: [] },
+        responses:
+          selection === 'ACTIVITIES' ? ['üben', 'diskutieren'] : ['hilfreich', 'verständlich'],
+      });
+      analyzeWordCloudMutateMock.mockImplementation(async ({ mode }) => ({
+        mode,
+        effectiveMode: 'LEXICAL',
+        fallbackUsed: mode === 'SEMANTIC',
+        status: mode !== 'SEMANTIC' ? 'ready' : reason === 'no_shared_topics' ? 'fallback' : reason,
+        semanticFallbackReason:
+          mode === 'SEMANTIC' && reason === 'no_shared_topics' ? reason : undefined,
+        entries: [wordCloudEntry(label, label)],
+      }));
+      const fixture = TestBed.createComponent(SessionPresentComponent);
+      fixture.detectChanges();
+      const component = fixture.componentInstance;
+      await vi.waitFor(() => expect(component.freetextQuestionId()).toBe(liveFreetext.questionId));
+      component.setPresenterFreetextWordCloudMode('SEMANTIC');
+      await vi.waitFor(() => {
+        fixture.detectChanges();
+        expect(setFreetextWordCloudProjectionMutateMock).toHaveBeenCalledWith(
+          expect.objectContaining({
+            projection: expect.objectContaining({
+              mode: 'SEMANTIC',
+              effectiveMode: 'LEXICAL',
+              wordSelection: selection,
+              entries: [expect.objectContaining({ label })],
+            }),
+          }),
+        );
+      });
+      expect(analyzeWordCloudMutateMock).toHaveBeenCalledWith(
+        expect.objectContaining({ mode: 'SEMANTIC', wordSelection: selection }),
+      );
+      expect(component.freetextStageAnalysisEntries()?.map((entry) => entry.label)).toEqual([
+        label,
+      ]);
+      component.setPresenterFreetextWordCloudMode('LEXICAL');
+      fixture.detectChanges();
+      expect(
+        (fixture.nativeElement as HTMLElement).querySelector<HTMLSelectElement>(
+          'app-word-cloud-word-selection select',
+        )?.value,
+      ).toBe(selection);
+      fixture.destroy();
+    },
+  );
+
+  it.each([
+    ['LEXICAL', 'QUALITIES', 'hilfreich'],
+    ['THEME', 'ACTIVITIES', 'diskutieren'],
+  ] as const)(
+    'erhält die gespeicherte Themen-Ersatzprojektion %s einschließlich Wortauswahl und Gewicht beim Einfrieren',
+    async (effectiveMode, wordSelection, label) => {
+      const live = await liveQueryMock();
+      const questionId = live.questionId;
+      const projection = {
+        questionId,
+        mode: 'SEMANTIC',
+        effectiveMode,
+        wordSelection,
+        locale: 'de' as const,
+        smoothingActive: false,
+        entries: [{ key: label, label, count: 4 }],
+      };
+      liveQueryMock.mockResolvedValue({
+        ...live,
+        wordCloudWordSelection: 'CONCEPTS',
+        wordCloudVisibility: { questionId, hiddenLabels: [] },
+        wordCloudProjection: projection,
+      });
+      const fixture = TestBed.createComponent(SessionPresentComponent);
+      fixture.detectChanges();
+      const component = fixture.componentInstance;
+      await vi.waitFor(() => {
+        fixture.detectChanges();
+        expect(component.freetextStageAnalysisEntries()?.[0]).toMatchObject({ label, count: 4 });
+      });
+      expect(analyzeWordCloudMutateMock).not.toHaveBeenCalled();
+      expect(
+        (fixture.nativeElement as HTMLElement).querySelector<HTMLSelectElement>(
+          'app-word-cloud-word-selection select',
+        )?.value,
+      ).toBe(wordSelection);
+      component.togglePresenterFreetextWordCloudFreeze();
+      component.freetextWordCloudProjection.set({ ...projection, mode: 'SEMANTIC', entries: [] });
+      fixture.detectChanges();
+      expect(component.freetextStageAnalysisEntries()?.[0]).toMatchObject({ label, count: 4 });
+      fixture.destroy();
+    },
+  );
 
   it('schaltet die Freitext-Wortwolke über die Presenter-Werkzeugleiste um', async () => {
     const fixture = TestBed.createComponent(SessionPresentComponent);

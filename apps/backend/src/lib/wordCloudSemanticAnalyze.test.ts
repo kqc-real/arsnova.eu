@@ -128,6 +128,54 @@ describe('wordCloudSemanticAnalyze', () => {
     vi.unstubAllEnvs();
   });
 
+  it.each(['disabled', 'no_shared_topics', 'failed'] as const)(
+    'hält bei %s die Wortauswahl je Anfrage fest und teilt den Encoder-Lauf',
+    async (reason) => {
+      const embed = vi.fn(async (request: AnalyzeWordCloudInput) => {
+        if (reason === 'failed') throw new Error('Encoder nicht erreichbar');
+        return {
+          modelId: 'intfloat/multilingual-e5-small',
+          modelVersion: 'fixture',
+          items: request.items.map((item, index) => ({
+            id: toWordCloudSemanticSourceId(item.id),
+            embedding: Array.from({ length: 384 }, (_, coordinate) =>
+              coordinate === index ? 1 : 0,
+            ),
+          })),
+        };
+      });
+      resetWordCloudSemanticAnalyzeForTests({
+        config: () => ({ ...enabledConfig, enabled: reason !== 'disabled' }),
+        embed,
+      });
+      const request = freetextSemanticInput(
+        [
+          { id: 'exercise', text: 'üben' },
+          { id: 'discuss', text: 'diskutieren' },
+          { id: 'helpful', text: 'hilfreich' },
+          { id: 'clear', text: 'verständlich' },
+        ],
+        'de',
+      );
+      const options = { cache: createMemoryWordCloudAnalysisCache() };
+      const [activities, qualities] = await Promise.all([
+        analyzeWordCloudSnapshot({ ...request, wordSelection: 'ACTIVITIES' }, options),
+        analyzeWordCloudSnapshot({ ...request, wordSelection: 'QUALITIES' }, options),
+      ]);
+      for (const result of [activities, qualities]) {
+        expect(result.effectiveMode).toBe('LEXICAL');
+        expect(result.status).toBe(reason === 'no_shared_topics' ? 'fallback' : reason);
+        expect(result.semanticFallbackReason).toBe(
+          reason === 'no_shared_topics' ? reason : undefined,
+        );
+      }
+      expect(activities.entries.map(({ label }) => label)).toEqual(['diskutieren', 'üben']);
+      expect(qualities.entries.map(({ label }) => label)).toEqual(['hilfreich', 'verständlich']);
+      expect(activities.snapshotHash).not.toBe(qualities.snapshotHash);
+      expect(embed).toHaveBeenCalledTimes(reason === 'disabled' ? 0 : 1);
+    },
+  );
+
   it('starts the encoder while POS tagging is still pending and keeps tagging provenance', async () => {
     const input = qaSemanticInput();
     const taggerGate = deferred();

@@ -28,11 +28,12 @@ export interface WordCloudNormalizationMeta {
 }
 
 export function resolveWordCloudWordSelection(
-  input: Pick<AnalyzeWordCloudInput, 'channel' | 'mode' | 'wordSelection'>,
+  input: Pick<AnalyzeWordCloudInput, 'channel' | 'wordSelection'>,
 ): WordCloudWordSelection {
-  return input.channel === 'FREETEXT' && input.mode !== 'SEMANTIC' && input.wordSelection
-    ? input.wordSelection
-    : WORD_CLOUD_DEFAULT_WORD_SELECTION;
+  return (
+    (input.channel === 'FREETEXT' ? input.wordSelection : undefined) ??
+    WORD_CLOUD_DEFAULT_WORD_SELECTION
+  );
 }
 
 export function buildWordCloudSnapshotHash(

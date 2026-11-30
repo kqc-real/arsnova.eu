@@ -1664,22 +1664,39 @@ describe('session.setFreetextWordCloudWordSelection', () => {
     },
   );
 
-  it('speichert Themen mit Begriffen unabhängig von der Wortauswahl für Wörter und Wortgruppen', async () => {
-    await caller.setFreetextWordCloudWordSelection(input);
+  it.each(['LEXICAL', 'THEME'] as const)(
+    'erhält den veröffentlichten lexikalischen Themenersatz mit effektiver Ansicht %s',
+    async (effectiveMode) => {
+      const projection = {
+        ...FREETEXT_WORD_CLOUD_PROJECTION,
+        effectiveMode,
+        wordSelection: 'QUALITIES' as const,
+        entries: [{ key: 'hilfreich', label: 'hilfreich', count: 4 }],
+      };
+      await caller.setFreetextWordCloudWordSelection(input);
+      await expect(
+        caller.setFreetextWordCloudProjection({ code: input.code, projection }),
+      ).resolves.toEqual({ projection });
+      await caller.setFreetextWordCloudWordSelection({ ...input, wordSelection: 'ACTIVITIES' });
+      await expect(
+        caller.setFreetextWordCloudProjection({ code: input.code, projection }),
+      ).resolves.toEqual({ projection });
+      const next = { ...projection, wordSelection: 'ACTIVITIES' as const };
+      await expect(
+        caller.setFreetextWordCloudProjection({ code: input.code, projection: next }),
+      ).resolves.toEqual({ projection: next });
+    },
+  );
+
+  it('erhält echte Themen bei Änderung der lexikalischen Wortauswahl', async () => {
     const projection = {
       ...FREETEXT_WORD_CLOUD_PROJECTION,
-      effectiveMode: 'THEME' as const,
-      wordSelection: 'CONCEPTS' as const,
+      effectiveMode: 'SEMANTIC' as const,
+      wordSelection: 'QUALITIES' as const,
     };
-    await expect(
-      caller.setFreetextWordCloudProjection({ code: input.code, projection }),
-    ).resolves.toEqual({ projection });
     await caller.setFreetextWordCloudWordSelection({ ...input, wordSelection: 'ACTIVITIES' });
     await expect(
-      caller.setFreetextWordCloudProjection({
-        code: input.code,
-        projection: { ...projection, wordSelection: 'QUALITIES' },
-      }),
+      caller.setFreetextWordCloudProjection({ code: input.code, projection }),
     ).resolves.toEqual({ projection });
   });
 

@@ -8409,7 +8409,7 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
     getCurrentQuestionForHostQueryMock.mockResolvedValue({
       questionId: '11111111-1111-4111-8111-111111111111',
       order: 5,
-      text: 'Warum bleibt ein Satellit im Orbit?',
+      text: 'Welche Fachbegriffe kennst du?',
       type: 'FREETEXT',
       answers: [],
     });
@@ -8418,7 +8418,7 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
       questionId: '11111111-1111-4111-8111-111111111111',
       questionOrder: 5,
       questionType: 'FREETEXT',
-      questionText: 'Warum bleibt ein Satellit im Orbit?',
+      questionText: 'Welche Fachbegriffe kennst du?',
       responses: ['Gravitation', 'Orbit'],
     });
 
@@ -8514,18 +8514,115 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
 
     await fixture.componentInstance.setFreetextWordCloudMode('SEMANTIC');
     fixture.detectChanges();
-    expect(wordSelection.value).toBe('CONCEPTS');
-    expect(
-      Array.from(wordSelection.options)
-        .filter((option) => !option.disabled)
-        .map(({ value }) => value),
-    ).toEqual(['CONCEPTS']);
+    expect(wordSelection.value).toBe('ACTIVITIES');
+    expect(wordSelection.getAttribute('aria-disabled')).toBe('true');
+    expect(actions.textContent).toContain('Themen berücksichtigen die gesamten Beiträge.');
     await fixture.componentInstance.setFreetextWordCloudMode('PHRASES');
     fixture.detectChanges();
     expect(wordSelection.value).toBe('ACTIVITIES');
     expect(Array.from(wordSelection.options).every((option) => !option.disabled)).toBe(true);
     fixture.destroy();
   });
+
+  it.each([
+    ['disabled', 'ACTIVITIES', 'üben'],
+    ['no_shared_topics', 'QUALITIES', 'hilfreich'],
+    ['failed', 'QUALITIES', 'hilfreich'],
+  ] as const)(
+    'behält die Freitext-Wortauswahl bei Themenersatz %s',
+    async (reason, selection, label) => {
+      const questionId = '11111111-1111-4111-8111-111111111111';
+      const questionText =
+        selection === 'ACTIVITIES' ? 'Was hast du heute geübt?' : 'Wie fandest du den Unterricht?';
+      const responses =
+        selection === 'ACTIVITIES' ? ['üben', 'diskutieren'] : ['hilfreich', 'verständlich'];
+      getInfoQueryMock.mockResolvedValue({
+        ...defaultSession,
+        status: 'ACTIVE',
+        currentQuestion: 5,
+      });
+      onStatusChangedSubscribeMock.mockImplementation(
+        (_input: unknown, opts: { onData: (data: unknown) => void }) => {
+          opts.onData({ status: 'ACTIVE', currentQuestion: 5 });
+          return { unsubscribe: unsubscribeMock };
+        },
+      );
+      getCurrentQuestionForHostQueryMock.mockResolvedValue({
+        questionId,
+        order: 5,
+        text: questionText,
+        type: 'FREETEXT',
+        answers: [],
+      });
+      getLiveFreetextQueryMock.mockResolvedValue({
+        ...defaultLiveFreetext,
+        questionId,
+        questionOrder: 5,
+        questionType: 'FREETEXT',
+        questionText,
+        wordCloudWordSelection: selection,
+        responses,
+      });
+      const entries = [
+        {
+          key: label,
+          label,
+          count: 1,
+          basisLabel: null,
+          variants: [label],
+          confidence: null,
+          members: [{ sourceId: 'response-0', text: label, weight: 1 }],
+        },
+      ];
+      wordCloudAnalyzeQueryMock.mockImplementation(async ({ mode }) =>
+        wordCloudAnalyzeResult({
+          mode,
+          metric: 'TOP',
+          fallbackUsed: mode === 'SEMANTIC',
+          status:
+            mode !== 'SEMANTIC' ? undefined : reason === 'no_shared_topics' ? 'fallback' : reason,
+          semanticFallbackReason:
+            mode === 'SEMANTIC' && reason === 'no_shared_topics' ? reason : undefined,
+          entries,
+        }),
+      );
+      const fixture = setup();
+      fixture.detectChanges();
+      await fixture.whenStable();
+      const component = fixture.componentInstance;
+      component.freetextWordCloudLemmaPreferred.set(false);
+      component.wordCloudExpanded.set(true);
+      fixture.detectChanges();
+      await component.setFreetextWordCloudMode('SEMANTIC');
+      await vi.waitFor(
+        () => {
+          fixture.detectChanges();
+          expect(
+            component.freetextWordCloudSemanticAnalysisResult()?.semanticFallbackReason ??
+              component.freetextWordCloudSemanticAnalysisResult()?.status,
+          ).toBe(reason);
+        },
+        { timeout: 5000 },
+      );
+      expect(wordCloudAnalyzeQueryMock).toHaveBeenCalledWith(
+        expect.objectContaining({ mode: 'SEMANTIC', wordSelection: selection }),
+        expect.anything(),
+      );
+      expect(component.displayedFreetextAnalysisEntries()?.map((entry) => entry.label)).toEqual([
+        label,
+      ]);
+      expect(component.freetextWordCloudDisplayMode()).toBe('LEXICAL');
+      expect(component.freetextExportViewLabel()).toBe('Ersatzansicht mit Wörtern und Wortgruppen');
+      await component.setFreetextWordCloudMode('LEXICAL');
+      fixture.detectChanges();
+      expect(
+        (fixture.nativeElement as HTMLElement).querySelector<HTMLSelectElement>(
+          'app-word-cloud-word-selection select',
+        )?.value,
+      ).toBe(selection);
+      fixture.destroy();
+    },
+  );
 
   it('scrollt die Freitext-Wortwolke nach dem Öffnen in den sichtbaren Bereich', async () => {
     getInfoQueryMock.mockResolvedValue({ ...defaultSession, status: 'ACTIVE' });

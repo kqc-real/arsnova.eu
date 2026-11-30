@@ -103,9 +103,9 @@ describe('wordCloud.analyze', () => {
   it.each([
     ['LEXICAL', 'Regression berechnen'],
     ['THEME', 'Regression berechnen'],
-    ['SEMANTIC', 'Regression'],
+    ['SEMANTIC', 'Regression berechnen'],
   ] as const)(
-    'verwendet für Q&A in %s Begriffe und bei Freitext die zum Modus passende Wortauswahl',
+    'verwendet für Q&A in %s Begriffe und bei Freitext die gewählte lexikalische Wortauswahl',
     async (mode, expectedFreetextLabel) => {
       const items = [
         { id: 'item-1', text: 'Regression berechnen', weight: 1 },

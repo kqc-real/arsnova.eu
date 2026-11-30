@@ -2,7 +2,7 @@
 
 ### Wortauswahl
 
-Q&A verwendet für Wörter und Wortgruppen immer Begriffe. Bei Quiz-Freitext ist **Begriffe** vorausgewählt und zeigt Nomen und Eigennamen. **Was möchtest du sichtbar machen?** steht direkt in der Wortwolken-Steuerung in Host und Presenter. **Tätigkeiten** berücksichtigt Verben. **Eigenschaften** zeigt Adjektive. **Alle Inhaltswörter** lässt diese Wortarten und bedeutungstragende Adverbien zu. Die Wahl für Wörter und Wortgruppen gilt für die jeweilige Freitextfrage und wird zwischen Host und Presenter synchronisiert. Für **Themen** ist **Begriffe** fest eingestellt. Beim Wechsel zu **Wörter & Wortgruppen** erscheint die gespeicherte Wahl wieder.
+Q&A verwendet für Wörter und Wortgruppen immer Begriffe. Bei Quiz-Freitext schlägt arsnova anhand der Fragestellung Begriffe, Tätigkeiten oder Eigenschaften vor. Bei offenen oder gemischten Fragen sind alle Inhaltswörter vorausgewählt. Die Lehrkraft kann die Auswahl direkt in der Wortwolken-Steuerung ändern. Eine gespeicherte Auswahl gilt für die jeweilige Frage und hat in Host, Presenter und Rückblick Vorrang. Sie gilt auch für sichtbare Wörter und Wortgruppen während der Themenberechnung oder als Ersatz. Die Themenbildung berücksichtigt die gesamten Beiträge. Bereits veröffentlichte lexikalische Themen-Ersatzansichten behalten ihre Einträge, Gewichte und Wortauswahl.
 
 Die Wortarterkennung läuft auch bei ausgeschalteter Grundformbündelung. Wortgruppen können Zusätze wie »nicht hilfreich« oder »lineare Regression« enthalten. Bei fehlenden Wortartdaten verwendet arsnova eine begrenzte Liste sprachlich geprüfter Formen. Das mitgelieferte italienische Modell unterstützt die Wortarterkennung und Grundformbündelung.
 

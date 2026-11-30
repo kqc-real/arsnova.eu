@@ -69,7 +69,6 @@ import {
   SetQaWordCloudProjectionInputSchema,
   SetQaWordCloudProjectionOutputSchema,
   GetQaWordCloudProjectionOutputSchema,
-  WORD_CLOUD_DEFAULT_WORD_SELECTION,
   SetFreetextWordCloudProjectionInputSchema,
   SetFreetextWordCloudWordSelectionInputSchema,
   SetFreetextWordCloudWordSelectionOutputSchema,
@@ -8591,11 +8590,9 @@ const sessionCoreRouter = router({
       assertSessionAllowsProjectionMutation(session);
       return updateSessionPresenterState(session.id, (state) => {
         const projection = input.projection;
-        const chosen =
-          projection.mode === 'SEMANTIC'
-            ? projection.wordSelection && WORD_CLOUD_DEFAULT_WORD_SELECTION
-            : state.freetextWordSelections?.[projection.questionId];
-        if (chosen && projection.wordSelection !== chosen) {
+        const chosen = state.freetextWordSelections?.[projection.questionId];
+        const displaysTopics = (projection.effectiveMode ?? projection.mode) === 'SEMANTIC';
+        if (chosen && !displaysTopics && projection.wordSelection !== chosen) {
           return { projection: state.freetextProjection ?? null };
         }
         state.freetextProjection = projection;

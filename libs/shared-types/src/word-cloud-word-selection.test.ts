@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   isNominalWordCloudTopic,
   selectWordCloudWords,
+  suggestFreetextWordCloudSelection,
   withoutRedundantWordCloudUnigrams,
   tokenizeWordCloudWords,
   type WordCloudWordSelection,
@@ -282,3 +283,50 @@ it('does not let negated or qualified phrases replace an unqualified word from t
 
   expect(withoutRedundantWordCloudUnigrams(entries, 'de')).toEqual(entries);
 });
+
+it.each([
+  [
+    'de',
+    'Welche Fachbegriffe hast du verstanden?',
+    'Was hast du heute geübt?',
+    'Wie fandest du den Unterricht?',
+    'Dein Feedback?',
+  ],
+  [
+    'en',
+    'Which concepts did you understand?',
+    'What did you practise?',
+    'How was the lesson?',
+    'Your feedback?',
+  ],
+  [
+    'fr',
+    'Quels termes as-tu compris ?',
+    'Qu’as-tu pratiqué ?',
+    'Comment était le cours ?',
+    'Ton avis ?',
+  ],
+  [
+    'es',
+    '¿Qué términos has entendido?',
+    '¿Qué practicaste?',
+    '¿Cómo fue la clase?',
+    '¿Tu opinión?',
+  ],
+  [
+    'it',
+    'Quali concetti hai capito?',
+    'Cosa hai praticato?',
+    'Come era la lezione?',
+    'Il tuo parere?',
+  ],
+] as const)(
+  'schlägt für %s alle vier Wortauswahlen passend zur Fragestellung vor',
+  (locale, concepts, activities, qualities, open) => {
+    expect(suggestFreetextWordCloudSelection(concepts, locale)).toBe('CONCEPTS');
+    expect(suggestFreetextWordCloudSelection(activities, locale)).toBe('ACTIVITIES');
+    expect(suggestFreetextWordCloudSelection(qualities, locale)).toBe('QUALITIES');
+    expect(suggestFreetextWordCloudSelection(open, locale)).toBe('CONTENT');
+    expect(suggestFreetextWordCloudSelection(activities + ' ' + qualities, locale)).toBe('CONTENT');
+  },
+);

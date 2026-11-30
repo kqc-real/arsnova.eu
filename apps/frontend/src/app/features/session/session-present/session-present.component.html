@@ -1477,9 +1477,17 @@
           </mat-button-toggle-group>
           @if (canChangeFreetextWordSelection()) {
             <app-word-cloud-word-selection
-              [value]="freetextWordSelection()"
-              [conceptsOnly]="presenterFreetextWordCloudModeEffective() === 'SEMANTIC'"
-              [disabled]="presenterFreetextWordCloudFrozen()"
+              [value]="
+                presenterFreetextDisplayMode() === 'SEMANTIC'
+                  ? 'CONCEPTS'
+                  : displayedFreetextWordSelection()
+              "
+              [conceptsOnly]="presenterFreetextDisplayMode() === 'SEMANTIC'"
+              [topicMode]="presenterFreetextWordCloudModeEffective() === 'SEMANTIC'"
+              [disabled]="
+                presenterFreetextWordCloudFrozen() ||
+                presenterFreetextWordCloudModeEffective() === 'SEMANTIC'
+              "
               [pending]="freetextWordSelectionState.pending()"
               [failed]="freetextWordSelectionState.failed()"
               (selectionChange)="setFreetextWordSelection($event)"
