@@ -30,7 +30,7 @@ describe('WordCloudTermExtractorService', () => {
     expect(moderation?.score).toBeLessThan(5);
   });
 
-  it('gewichtet Titel und Tags staerker als Body', () => {
+  it('zählt Beiträge aus Titel, Text und Tags mit denselben Gewichten', () => {
     const terms = service.extractTerms(
       [
         { id: 'q1', title: 'Datenschutz', body: 'Export Export', tags: ['Anonymisierung'] },
@@ -41,8 +41,8 @@ describe('WordCloudTermExtractorService', () => {
 
     const byKey = new Map(terms.map((term) => [term.key, term]));
 
-    expect(byKey.get('datenschutz')?.score).toBeGreaterThan(byKey.get('export')?.score ?? 0);
-    expect(byKey.get('anonymisierung')?.score).toBeGreaterThan(byKey.get('export')?.score ?? 0);
+    expect(byKey.get('datenschutz')?.score).toBe(byKey.get('export')?.score);
+    expect(byKey.get('anonymisierung')?.score).toBe(byKey.get('export')?.score);
   });
 
   it('schuetzt technische Begriffe vor der Tokenisierung', () => {
@@ -65,7 +65,7 @@ describe('WordCloudTermExtractorService', () => {
     const keys = terms.map((term) => term.key);
 
     expect(keys).toContain('c++');
-    expect(keys).toContain('c#');
+    expect(keys.some((key) => key.split(' ').includes('c#'))).toBe(true);
     expect(keys).toContain('npm');
     expect(keys).not.toContain('npm install');
     expect(keys).toContain('docker');
@@ -120,7 +120,7 @@ describe('WordCloudTermExtractorService', () => {
     expect(lineareRegression?.score ?? 0).toBeGreaterThan(regression?.score ?? 0);
   });
 
-  it('nutzt adaptive Mindesthaeufigkeit und wertet ubiquitaere Terme ab', () => {
+  it('nutzt adaptive Mindesthäufigkeit ohne Größenwert häufiger Begriffe zu ändern', () => {
     const documents = Array.from({ length: 50 }, (_, index) => ({
       id: `q${index + 1}`,
       title: `Analyse Thema ${index < 3 ? 'Datenschutz' : `Einzelwort${index}`}`,
@@ -134,9 +134,8 @@ describe('WordCloudTermExtractorService', () => {
 
     expect(terms.some((term) => term.key === 'einzelwort20')).toBe(false);
     expect(terms.find((term) => term.key === 'datenschutz')?.documentFrequency).toBe(3);
-    expect(terms.find((term) => term.key === 'analyse')?.score ?? 999).toBeLessThan(
-      terms.find((term) => term.key === 'datenschutz')?.score ?? 0,
-    );
+    expect(terms.find((term) => term.key === 'analyse')?.score).toBe(50);
+    expect(terms.find((term) => term.key === 'datenschutz')?.score).toBe(3);
   });
 
   it('unterstuetzt Forum- und Custom-Stopwoerter in mehreren Sprachen', () => {

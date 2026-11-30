@@ -1,12 +1,15 @@
 import {
   isNominalWordCloudTopic,
   selectWordCloudWords,
-  suggestFreetextWordCloudSelection,
   tokenizeWordCloudWords,
   type WordCloudWordSelection,
   type WordCloudPosAnalysis,
 } from '@arsnova/shared-types';
 import { FreetextWordCloudWordSelection } from '../freetext-word-cloud-word-selection';
+import {
+  wordCloudLexicalFallbackHint,
+  wordCloudTopicFailureHint,
+} from './word-cloud-analysis-info';
 import { WordCloudWordSelectionComponent } from '../word-cloud-word-selection.component';
 import { prepareWordCloudAnalysisText } from '@arsnova/shared-types/word-cloud-analysis-text';
 import { enrichCurrentTopicCloud } from './word-cloud-topic-labels';
@@ -38,7 +41,6 @@ import { MatIcon } from '@angular/material/icon';
 import { MatCard, MatCardContent } from '@angular/material/card';
 import { MatDialog } from '@angular/material/dialog';
 import { firstValueFrom } from 'rxjs';
-import { selectFreetextLemmaDisplayEntries } from '../session-host/qa-word-cloud-theme-merge';
 import { WordCloudComponent } from './word-cloud.component';
 import { SessionProjectionQuizComponent } from './session-projection-quiz.component';
 import type { Unsubscribable } from '@trpc/server/observable';
@@ -73,12 +75,11 @@ import {
   EMOJI_REACTIONS,
   isConfidenceDebriefRecommended,
   MODERATION_COMPASS_RULE_THRESHOLDS,
-  WORD_CLOUD_DEFAULT_MAX_NGRAM_LENGTH,
+  WORD_CLOUD_DEFAULT_WORD_SELECTION,
+  suggestFreetextWordCloudSelection,
   WORD_CLOUD_PHRASE_MAX_NGRAM_LENGTH,
   isWordCloudLemmaLocale,
-  getWordCloudLexicalDisplayMode,
   getWordCloudResultDisplayMode,
-  isWordCloudPhraseAnalysisVariant,
 } from '@arsnova/shared-types';
 import type {
   AnalyzeWordCloudInput,
@@ -240,29 +241,18 @@ function matchesLegacyWordCloudLabel(
   return selectWordCloudWords(words, {
     locale,
     wordSelection,
-    maxNgramLength: mode === 'THEME' ? 3 : 1,
+    maxNgramLength: WORD_CLOUD_PHRASE_MAX_NGRAM_LENGTH,
   }).some((candidate) => candidate.label.toLowerCase() === label.trim().toLowerCase());
 }
 
 type PresenterFreetextAnalysisSnapshot = {
   posAnalysis?: WordCloudPosAnalysis;
+  wordSelection?: WordCloudWordSelection;
   entries: WordCloudAnalysisEntryDTO[];
   analyzedItemCount: number | null;
 };
 
-type PresenterFreetextWordCloudMode = 'WORDS' | 'PHRASES' | 'SEMANTIC';
-
-function presenterFreetextLemmaSnapshotMaxNgramLength(snapshotKey: string | null): number | null {
-  if (!snapshotKey) {
-    return null;
-  }
-  try {
-    const parsed = JSON.parse(snapshotKey) as { maxNgramLength?: unknown };
-    return typeof parsed.maxNgramLength === 'number' ? parsed.maxNgramLength : null;
-  } catch {
-    return null;
-  }
-}
+type PresenterFreetextWordCloudMode = 'LEXICAL' | 'SEMANTIC';
 
 /**
  * Beamer-Ansicht / Presenter-Mode (Epic 2).
@@ -1454,7 +1444,22 @@ export class SessionPresentComponent implements OnInit, OnDestroy {
       this.frozenFreetextWordSelection() ??
       this.freetextWordSelectionState.selections()[questionId] ??
       this.currentFreetextWordCloudProjection()?.wordSelection ??
-      suggestFreetextWordCloudSelection(this.freetextPrompt(), this.presenterFreetextTermLocale())
+      (questionId
+        ? suggestFreetextWordCloudSelection(
+            this.freetextPrompt(),
+            this.presenterFreetextTermLocale(),
+          )
+        : WORD_CLOUD_DEFAULT_WORD_SELECTION)
+    );
+  });
+  protected readonly displayedFreetextWordSelection = computed(() => {
+    const projection = this.currentFreetextWordCloudProjection();
+    return (
+      this.frozenFreetextWordSelection() ??
+      (this.presenterFreetextWordCloudModeOverride() === null && projection?.mode === 'SEMANTIC'
+        ? projection.wordSelection
+        : undefined) ??
+      this.freetextWordSelection()
     );
   });
   private readonly presenterFreetextLexicalSnapshot =
@@ -1465,7 +1470,8 @@ export class SessionPresentComponent implements OnInit, OnDestroy {
     if (
       questionId &&
       this.freetextVisibilityAuthorized() &&
-      !this.presenterFreetextWordCloudFrozen()
+      !this.presenterFreetextWordCloudFrozen() &&
+      this.presenterFreetextWordCloudModeEffective() !== 'SEMANTIC'
     ) {
       await this.freetextWordSelectionState.save(this.sessionCode, questionId, selection);
     }
@@ -1527,6 +1533,9 @@ export class SessionPresentComponent implements OnInit, OnDestroy {
   );
   private readonly presenterFreetextSemanticAnalyzedKey = signal<string | null>(null);
   readonly presenterFreetextSemanticFailed = signal(false);
+  private readonly presenterFreetextSemanticFallbackReason = signal<'no_shared_topics' | undefined>(
+    undefined,
+  );
   readonly presenterFreetextSemanticStatus = signal<WordCloudClusterStatus | null>(null);
   private readonly presenterFreetextSemanticDisplayMode = signal<WordCloudAnalysisVariant | null>(
     null,
@@ -1562,13 +1571,12 @@ export class SessionPresentComponent implements OnInit, OnDestroy {
       if (projection && hasLegacyWordCloudTopics(projection.mode, projection.entries)) {
         return 'SEMANTIC';
       }
+      if (projection?.mode === 'THEME') return 'THEME';
     }
     if (override === 'SEMANTIC' && this.presenterFreetextSemanticDisplayMode() === 'SEMANTIC') {
       return 'SEMANTIC';
     }
-    return getWordCloudLexicalDisplayMode(
-      this.freetextStageAnalysisEntries() ?? this.freetextWordCloudTerms() ?? [],
-    );
+    return 'LEXICAL';
   });
   private presenterFreetextAnalysisGeneration = 0;
   private presenterTopicLabelsAbort?: AbortController;
@@ -1592,14 +1600,9 @@ export class SessionPresentComponent implements OnInit, OnDestroy {
           return frozenMode;
         }
       }
-      switch (this.currentFreetextWordCloudProjection()?.mode) {
-        case 'LEXICAL':
-          return 'WORDS';
-        case 'SEMANTIC':
-          return 'SEMANTIC';
-        default:
-          return 'PHRASES';
-      }
+      return this.currentFreetextWordCloudProjection()?.mode === 'SEMANTIC'
+        ? 'SEMANTIC'
+        : 'LEXICAL';
     },
   );
   readonly presenterFreetextWordCloudViewHint = computed(() => {
@@ -1616,20 +1619,16 @@ export class SessionPresentComponent implements OnInit, OnDestroy {
     switch (this.presenterFreetextDisplayMode()) {
       case 'SEMANTIC':
         return $localize`:@@sessionQa.wordCloudThemeSingular:Thema`;
-      case 'THEME':
-        return $localize`:@@sessionQa.wordCloudEntrySingular:Begriff`;
       default:
-        return $localize`:@@wordCloud.wordSingular:Wort`;
+        return $localize`:@@sessionQa.wordCloudEntrySingular:Begriff`;
     }
   });
   readonly presenterFreetextWordCloudWordLabelPlural = computed(() => {
     switch (this.presenterFreetextDisplayMode()) {
       case 'SEMANTIC':
         return $localize`:@@sessionQa.wordCloudThemePlural:Themen`;
-      case 'THEME':
-        return $localize`:@@sessionQa.wordCloudEntryPlural:Begriffe`;
       default:
-        return $localize`:@@wordCloud.wordPlural:Wörter`;
+        return $localize`:@@sessionQa.wordCloudEntryPlural:Begriffe`;
     }
   });
   readonly presenterFreetextWordCloudFreezeLabel = computed(() =>
@@ -1645,13 +1644,11 @@ export class SessionPresentComponent implements OnInit, OnDestroy {
     if (items.length === 0) {
       return null;
     }
-    const mode = this.presenterFreetextWordCloudModeEffective();
     return JSON.stringify({
       locale: this.presenterFreetextAnalysisLocale(),
       texts: items.map((item) => item.text),
       wordSelection: this.freetextWordSelection(),
-      maxNgramLength:
-        mode === 'WORDS' ? WORD_CLOUD_DEFAULT_MAX_NGRAM_LENGTH : WORD_CLOUD_PHRASE_MAX_NGRAM_LENGTH,
+      maxNgramLength: WORD_CLOUD_PHRASE_MAX_NGRAM_LENGTH,
     });
   });
   readonly presenterFreetextLemmaSnapshotVisible = computed(() => {
@@ -1670,29 +1667,14 @@ export class SessionPresentComponent implements OnInit, OnDestroy {
         this.presenterFreetextLemmaAnalyzedKey() === this.presenterFreetextLemmaFingerprint()
       );
     }
-    if (mode === 'WORDS') {
-      return true;
-    }
-    const snapshotNgram = presenterFreetextLemmaSnapshotMaxNgramLength(
-      this.presenterFreetextLemmaAnalyzedKey(),
-    );
-    return snapshotNgram !== null && snapshotNgram > WORD_CLOUD_DEFAULT_MAX_NGRAM_LENGTH;
+    return true;
   });
   readonly presenterFreetextLemmaDisplayEntries = computed(() => {
     if (!this.presenterFreetextLemmaSnapshotVisible()) {
       return null;
     }
     const entries = this.presenterFreetextLemmaEntries();
-    if (!entries) {
-      return null;
-    }
-    const mode = this.presenterFreetextWordCloudModeEffective();
-    const visible = selectFreetextLemmaDisplayEntries(
-      entries,
-      mode === 'SEMANTIC' ? 'PHRASES' : mode,
-      80,
-    );
-    return visible.length > 0 ? visible : null;
+    return entries?.length ? entries : null;
   });
   readonly presenterFreetextSmoothingStatus = computed(() => {
     if (this.presenterFreetextWordCloudModeEffective() === 'SEMANTIC') {
@@ -1797,7 +1779,7 @@ export class SessionPresentComponent implements OnInit, OnDestroy {
       this.presenterFreetextWordCloudModeEffective() === 'SEMANTIC' &&
       this.presenterFreetextSemanticFailed()
     ) {
-      return $localize`:@@sessionQa.wordCloudSemanticFailedHint:Themen konnten gerade nicht aktualisiert werden. Nutze die bisherige Ansicht oder versuche es erneut.`;
+      return wordCloudTopicFailureHint(this.presenterFreetextDisplayMode() === 'SEMANTIC');
     }
     const topicStatus =
       this.presenterFreetextWordCloudModeOverride() === null
@@ -1805,16 +1787,20 @@ export class SessionPresentComponent implements OnInit, OnDestroy {
         : this.presenterFreetextSemanticStatus();
     if (this.presenterFreetextWordCloudModeEffective() === 'SEMANTIC') {
       if (topicStatus === 'disabled') {
-        return $localize`:@@sessionQa.wordCloudSemanticDisabledHint:Themen sind hier nicht verfügbar. Nutze Wörter oder Wortgruppen.`;
+        return wordCloudLexicalFallbackHint('disabled');
       }
       if (topicStatus === 'fallback') {
-        return $localize`:@@sessionQa.wordCloudSemanticFallbackHint:Ähnliche Beiträge lassen sich gerade nicht zuverlässig zusammenfassen. Stattdessen werden Wörter oder Wortgruppen gezeigt.`;
+        return wordCloudLexicalFallbackHint(
+          (this.presenterFreetextWordCloudModeOverride() === null
+            ? this.currentFreetextWordCloudProjection()?.semanticFallbackReason
+            : this.presenterFreetextSemanticFallbackReason()) ?? 'fallback',
+        );
       }
       if (topicStatus === 'pending') {
         return wordCloudTopicProgressLabel(this.presenterFreetextDisplayMode() === 'SEMANTIC');
       }
       if (topicStatus === 'failed') {
-        return $localize`:@@sessionQa.wordCloudSemanticFailedHint:Themen konnten gerade nicht aktualisiert werden. Nutze die bisherige Ansicht oder versuche es erneut.`;
+        return wordCloudTopicFailureHint(this.presenterFreetextDisplayMode() === 'SEMANTIC');
       }
       if (
         topicStatus === 'stale' ||
@@ -1873,11 +1859,17 @@ export class SessionPresentComponent implements OnInit, OnDestroy {
       if (override === 'SEMANTIC') {
         if (this.presenterFreetextSemanticDisplayMode() !== 'SEMANTIC') {
           const fallback = this.presenterFreetextProjectedLemmaFallback();
+          const semantic = this.presenterFreetextSemanticSnapshot();
+          const lexical = this.presenterFreetextLexicalSnapshot();
+          const selection = this.freetextWordSelection();
           return (
             lemmaDisplay ??
-            this.presenterFreetextLexicalSnapshot() ??
-            (fallback?.responseKey === this.presenterFreetextResponseKey() ? fallback : null) ??
-            this.presenterFreetextSemanticSnapshot()
+            (fallback?.responseKey === this.presenterFreetextResponseKey() &&
+            fallback.wordSelection === selection
+              ? fallback
+              : null) ??
+            (semantic?.wordSelection === selection ? semantic : null) ??
+            (lexical?.wordSelection === selection ? lexical : null)
           );
         }
         return this.presenterFreetextSemanticSnapshot();
@@ -1895,6 +1887,7 @@ export class SessionPresentComponent implements OnInit, OnDestroy {
       }
       const currentMode = projection.effectiveMode ?? projection.mode;
       if (
+        projection.mode !== 'SEMANTIC' &&
         currentMode !== 'SEMANTIC' &&
         projection.wordSelection &&
         projection.wordSelection !== this.freetextWordSelection()
@@ -1914,6 +1907,7 @@ export class SessionPresentComponent implements OnInit, OnDestroy {
       return {
         analyzedItemCount: projection.analyzedItemCount ?? null,
         posAnalysis: projection.posAnalysis,
+        wordSelection: projection.wordSelection ?? this.freetextWordSelection(),
         entries: entries.map((entry) => ({
           key: entry.key,
           label: entry.label,
@@ -1949,7 +1943,6 @@ export class SessionPresentComponent implements OnInit, OnDestroy {
     if (this.freetextStageAnalysisEntries()) {
       return null;
     }
-    const mode = this.presenterFreetextWordCloudModeEffective();
     return this.wordCloudTermExtractor.extractTerms(
       this.presenterFreetextDisplayedResponses().map((response, index) => ({
         id: `response-${index}`,
@@ -1957,12 +1950,9 @@ export class SessionPresentComponent implements OnInit, OnDestroy {
       })),
       {
         locale: this.presenterFreetextTermLocale(),
-        wordSelection: this.freetextWordSelection(),
+        wordSelection: this.displayedFreetextWordSelection(),
         maxEntries: 80,
-        maxNgramLength:
-          mode === 'WORDS'
-            ? WORD_CLOUD_DEFAULT_MAX_NGRAM_LENGTH
-            : WORD_CLOUD_PHRASE_MAX_NGRAM_LENGTH,
+        maxNgramLength: WORD_CLOUD_PHRASE_MAX_NGRAM_LENGTH,
       },
     );
   });
@@ -2005,14 +1995,11 @@ export class SessionPresentComponent implements OnInit, OnDestroy {
     }
 
     const projection = this.qaWordCloudProjection();
-    const mode = projection?.effectiveMode ?? projection?.mode ?? 'THEME';
     if (projection?.effectiveMode && projection.analysisEntries.length === 0) return [];
     return this.wordCloudTermExtractor.extractTerms(this.presenterQaWordCloudTermDocuments(), {
       locale: projection?.analysisLanguage ?? projection?.locale ?? this.wordCloudTermLocale(),
       maxEntries: 80,
-      maxNgramLength: isWordCloudPhraseAnalysisVariant(mode)
-        ? WORD_CLOUD_PHRASE_MAX_NGRAM_LENGTH
-        : WORD_CLOUD_DEFAULT_MAX_NGRAM_LENGTH,
+      maxNgramLength: WORD_CLOUD_PHRASE_MAX_NGRAM_LENGTH,
     });
   });
   readonly qaWordCloudDisplayMode = computed(() => {
@@ -2021,9 +2008,8 @@ export class SessionPresentComponent implements OnInit, OnDestroy {
     if (projection && hasLegacyWordCloudTopics(projection.mode, projection.analysisEntries)) {
       return 'SEMANTIC';
     }
-    return getWordCloudLexicalDisplayMode(
-      this.presenterQaWordCloudAnalysisEntries() ?? this.presenterQaWordCloudTerms() ?? [],
-    );
+    if (projection?.mode === 'THEME') return 'THEME';
+    return 'LEXICAL';
   });
   readonly qaWordCloudViewHint = computed(() => {
     const projection = this.qaWordCloudProjection();
@@ -2046,11 +2032,11 @@ export class SessionPresentComponent implements OnInit, OnDestroy {
       case 'pending':
         return wordCloudTopicProgressLabel(this.qaWordCloudDisplayMode() === 'SEMANTIC');
       case 'failed':
-        return $localize`:@@sessionQa.wordCloudSemanticFailedHint:Themen konnten gerade nicht aktualisiert werden. Nutze die bisherige Ansicht oder versuche es erneut.`;
+        return wordCloudTopicFailureHint(this.qaWordCloudDisplayMode() === 'SEMANTIC');
       case 'disabled':
-        return $localize`:@@sessionQa.wordCloudSemanticDisabledHint:Themen sind hier nicht verfügbar. Nutze Wörter oder Wortgruppen.`;
+        return wordCloudLexicalFallbackHint('disabled');
       case 'fallback':
-        return $localize`:@@sessionQa.wordCloudSemanticFallbackHint:Ähnliche Beiträge lassen sich gerade nicht zuverlässig zusammenfassen. Stattdessen werden Wörter oder Wortgruppen gezeigt.`;
+        return wordCloudLexicalFallbackHint(projection.semanticFallbackReason ?? 'fallback');
       default:
         return null;
     }
@@ -2064,20 +2050,16 @@ export class SessionPresentComponent implements OnInit, OnDestroy {
     switch (this.qaWordCloudDisplayMode()) {
       case 'SEMANTIC':
         return $localize`:@@sessionQa.wordCloudThemeSingular:Thema`;
-      case 'THEME':
-        return $localize`:@@sessionQa.wordCloudEntrySingular:Begriff`;
       default:
-        return $localize`:@@wordCloud.wordSingular:Wort`;
+        return $localize`:@@sessionQa.wordCloudEntrySingular:Begriff`;
     }
   });
   readonly qaWordCloudWordLabelPlural = computed(() => {
     switch (this.qaWordCloudDisplayMode()) {
       case 'SEMANTIC':
         return $localize`:@@sessionQa.wordCloudThemePlural:Themen`;
-      case 'THEME':
-        return $localize`:@@sessionQa.wordCloudEntryPlural:Begriffe`;
       default:
-        return $localize`:@@wordCloud.wordPlural:Wörter`;
+        return $localize`:@@sessionQa.wordCloudEntryPlural:Begriffe`;
     }
   });
   readonly qaWordCloudMetricLabel = computed(() => {
@@ -2395,7 +2377,7 @@ export class SessionPresentComponent implements OnInit, OnDestroy {
         locale,
         wordSelection,
         maxEntries: 80,
-        maxNgramLength: WORD_CLOUD_DEFAULT_MAX_NGRAM_LENGTH,
+        maxNgramLength: WORD_CLOUD_PHRASE_MAX_NGRAM_LENGTH,
       },
     );
   });
@@ -3492,8 +3474,9 @@ export class SessionPresentComponent implements OnInit, OnDestroy {
     }
   }
 
-  setPresenterFreetextWordCloudMode(mode: string): void {
-    if (mode !== 'WORDS' && mode !== 'PHRASES' && mode !== 'SEMANTIC') {
+  setPresenterFreetextWordCloudMode(value: string): void {
+    const mode = value === 'WORDS' || value === 'PHRASES' ? 'LEXICAL' : value;
+    if (mode !== 'LEXICAL' && mode !== 'SEMANTIC') {
       return;
     }
     if (this.presenterFreetextWordCloudModeOverride() === mode) {
@@ -3511,6 +3494,7 @@ export class SessionPresentComponent implements OnInit, OnDestroy {
     this.presenterFreetextSemanticSnapshot.set(null);
     this.presenterFreetextSemanticDisplayMode.set(null);
     this.presenterFreetextSemanticStatus.set(null);
+    this.presenterFreetextSemanticFallbackReason.set(undefined);
     this.presenterFreetextSemanticAnalyzedKey.set(null);
     this.presenterFreetextLexicalSnapshot.set(null);
     void this.publishPresenterFreetextWordCloud();
@@ -3537,7 +3521,7 @@ export class SessionPresentComponent implements OnInit, OnDestroy {
     this.presenterFreetextFrozenSmoothing.set(this.presenterFreetextSmoothingPressed());
     this.presenterFreetextFrozenAnalysis.set(this.freetextStageAnalysisSnapshot());
     this.presenterFreetextFrozenResponses.set([...this.freetextResponses()]);
-    this.frozenFreetextWordSelection.set(this.freetextWordSelection());
+    this.frozenFreetextWordSelection.set(this.displayedFreetextWordSelection());
     this.presenterFreetextWordCloudFrozen.set(true);
   }
 
@@ -3613,6 +3597,7 @@ export class SessionPresentComponent implements OnInit, OnDestroy {
     this.presenterFreetextSemanticAnalyzedKey.set(null);
     this.presenterFreetextSemanticFailed.set(false);
     this.presenterFreetextSemanticStatus.set(null);
+    this.presenterFreetextSemanticFallbackReason.set(undefined);
     this.presenterFreetextSemanticDisplayMode.set(null);
   }
 
@@ -3621,7 +3606,7 @@ export class SessionPresentComponent implements OnInit, OnDestroy {
       nextMode !== 'SEMANTIC' ||
       this.presenterFreetextWordCloudModeOverride() !== null ||
       !this.presenterFreetextDisplayedSmoothingActive() ||
-      this.presenterFreetextWordCloudModeEffective() === 'WORDS'
+      this.displayedFreetextWordSelection() !== this.freetextWordSelection()
     ) {
       this.presenterFreetextProjectedLemmaFallback.set(null);
       return;
@@ -3629,7 +3614,11 @@ export class SessionPresentComponent implements OnInit, OnDestroy {
     const snapshot = this.freetextStageAnalysisSnapshot();
     this.presenterFreetextProjectedLemmaFallback.set(
       snapshot?.entries.length
-        ? { ...snapshot, responseKey: this.presenterFreetextResponseKey() }
+        ? {
+            ...snapshot,
+            responseKey: this.presenterFreetextResponseKey(),
+            wordSelection: this.freetextWordSelection(),
+          }
         : null,
     );
   }
@@ -3690,10 +3679,12 @@ export class SessionPresentComponent implements OnInit, OnDestroy {
       if (locale !== this.presenterFreetextAnalysisLocale()) return;
       this.presenterFreetextSemanticDisplayMode.set(getWordCloudResultDisplayMode(result));
       this.presenterFreetextSemanticStatus.set(result.status);
+      this.presenterFreetextSemanticFallbackReason.set(result.semanticFallbackReason);
       this.presenterFreetextSemanticSnapshot.set({
         entries: result.entries,
         analyzedItemCount: result.analyzedItemCount ?? null,
         posAnalysis: result.posAnalysis,
+        wordSelection: request.wordSelection,
       });
       this.presenterFreetextSemanticAnalyzedKey.set(analyzedKey);
       await this.publishPresenterFreetextWordCloud();
@@ -3719,6 +3710,7 @@ export class SessionPresentComponent implements OnInit, OnDestroy {
               entries: updated.entries,
               analyzedItemCount: updated.analyzedItemCount ?? null,
               posAnalysis: updated.posAnalysis,
+              wordSelection: request.wordSelection,
             });
             void this.publishPresenterFreetextWordCloud();
           },
@@ -3729,6 +3721,8 @@ export class SessionPresentComponent implements OnInit, OnDestroy {
         return;
       }
       this.presenterFreetextSemanticFailed.set(true);
+      this.presenterFreetextSemanticStatus.set('failed');
+      await this.publishPresenterFreetextWordCloud();
     } finally {
       if (generation === this.presenterFreetextAnalysisGeneration) {
         const restoreRefreshFocus = this.presenterFreetextThemeRefreshRetained();
@@ -3791,15 +3785,16 @@ export class SessionPresentComponent implements OnInit, OnDestroy {
 
   private watchFreetextWordSelection(): void {
     let previousScope: string | null = null;
-    let previousSelection: WordCloudWordSelection | undefined;
     effect(
       () => {
         if (this.presenterFreetextWordCloudFrozen() || !this.showPresenterFreetextResultsStage())
           return;
-        const selection = this.freetextWordSelection();
-        const changed = previousSelection !== undefined && previousSelection !== selection;
-        previousSelection = selection;
         const mode = this.presenterFreetextWordCloudModeEffective();
+        if (mode === 'SEMANTIC') {
+          previousScope = null;
+          return;
+        }
+        const selection = this.freetextWordSelection();
         const overrides = this.presenterFreetextWordCloudModeOverride() !== null;
         const projection = this.currentFreetextWordCloudProjection();
         const scope = JSON.stringify([
@@ -3813,16 +3808,6 @@ export class SessionPresentComponent implements OnInit, OnDestroy {
         if (!this.canChangeFreetextWordSelection() || scope === previousScope) return;
         previousScope = scope;
         untracked(() => {
-          if (mode === 'SEMANTIC') {
-            if (
-              changed &&
-              overrides &&
-              this.presenterFreetextSemanticDisplayMode() !== 'SEMANTIC'
-            ) {
-              void this.requestPresenterFreetextSemantic(false);
-            }
-            return;
-          }
           if (
             overrides ||
             !projection ||
@@ -3859,10 +3844,7 @@ export class SessionPresentComponent implements OnInit, OnDestroy {
         wordSelection,
         normalization: 'NONE',
         maxEntries: 80,
-        maxNgramLength:
-          mode === 'WORDS'
-            ? WORD_CLOUD_DEFAULT_MAX_NGRAM_LENGTH
-            : WORD_CLOUD_PHRASE_MAX_NGRAM_LENGTH,
+        maxNgramLength: WORD_CLOUD_PHRASE_MAX_NGRAM_LENGTH,
       });
       if (
         generation !== this.presenterFreetextAnalysisGeneration ||
@@ -3871,6 +3853,7 @@ export class SessionPresentComponent implements OnInit, OnDestroy {
       )
         return;
       this.presenterFreetextLexicalSnapshot.set({
+        wordSelection,
         entries: result.entries,
         analyzedItemCount: result.analyzedItemCount ?? null,
         posAnalysis: result.posAnalysis,
@@ -3905,10 +3888,7 @@ export class SessionPresentComponent implements OnInit, OnDestroy {
         normalization: 'LEMMA',
         items,
         maxEntries: 80,
-        maxNgramLength:
-          mode === 'WORDS'
-            ? WORD_CLOUD_DEFAULT_MAX_NGRAM_LENGTH
-            : WORD_CLOUD_PHRASE_MAX_NGRAM_LENGTH,
+        maxNgramLength: WORD_CLOUD_PHRASE_MAX_NGRAM_LENGTH,
       });
       if (
         generation !== this.presenterFreetextAnalysisGeneration ||
@@ -4009,16 +3989,18 @@ export class SessionPresentComponent implements OnInit, OnDestroy {
       await trpc.session.setFreetextWordCloudProjection.mutate({
         code: this.code.toUpperCase(),
         projection: {
-          mode: mode === 'WORDS' ? 'LEXICAL' : mode === 'SEMANTIC' ? 'SEMANTIC' : 'THEME',
+          mode,
           locale,
           questionId,
           effectiveMode: this.presenterFreetextDisplayMode(),
-          wordSelection: this.freetextWordSelection(),
+          wordSelection: this.displayedFreetextWordSelection(),
           analysisLanguage: this.presenterFreetextTermLocale(),
           posAnalysis:
             this.freetextStageAnalysisSnapshot()?.posAnalysis ??
             (analysis === null && terms?.length ? { kind: 'limited' } : undefined),
           analysisStatus: this.presenterFreetextSemanticStatus() ?? undefined,
+          semanticFallbackReason:
+            mode === 'SEMANTIC' ? this.presenterFreetextSemanticFallbackReason() : undefined,
           analyzedItemCount: this.freetextStageAnalyzedItemCount() ?? undefined,
           smoothingActive:
             this.presenterFreetextLemmaSnapshotVisible() ||
@@ -4065,6 +4047,7 @@ export class SessionPresentComponent implements OnInit, OnDestroy {
     this.presenterFreetextSemanticAnalyzedKey.set(null);
     this.presenterFreetextSemanticDisplayMode.set(null);
     this.presenterFreetextSemanticStatus.set(null);
+    this.presenterFreetextSemanticFallbackReason.set(undefined);
     this.presenterFreetextSemanticFailed.set(false);
   }
 

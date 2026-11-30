@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildLexicalWordCloudEntries, buildThemeWordCloudAnalysis } from './wordCloudAnalysis';
+import { buildLexicalWordCloudEntries } from './wordCloudAnalysis';
 
 describe('wordCloudAnalysis token hook', () => {
   it('schließt Markdown-Links und Formeln aus der lexikalischen Aggregation aus', () => {
@@ -56,7 +56,7 @@ describe('wordCloudAnalysis token hook', () => {
     ]);
   });
 
-  it('nimmt Lemma-Bigramme nur auf, wenn maxNgramLength Phrasen erlaubt', () => {
+  it('verdrängt ein redundantes Lemma durch die vollständig belegte Wortgruppe', () => {
     const items = [
       { id: 'item-1', text: 'lineare Regression hilft', weight: 1 },
       { id: 'item-2', text: 'lineare Regressionen helfen', weight: 1 },
@@ -85,7 +85,7 @@ describe('wordCloudAnalysis token hook', () => {
 
     const withPhrases = buildLexicalWordCloudEntries(items, 'de', undefined, lemmaTokens, 3);
     const phraseKeys = withPhrases.map((entry) => entry.key);
-    expect(phraseKeys).toEqual(['regression', 'lineare regression']);
+    expect(phraseKeys).toEqual(['lineare regression']);
     expect(phraseKeys).not.toContain('lineare');
     expect(phraseKeys).not.toContain('helfen');
     expect(phraseKeys).not.toContain('regression helfen');
@@ -204,7 +204,7 @@ describe('wordCloudAnalysis token hook', () => {
     expect(keys).not.toContain('zählt');
     expect(keys).not.toContain('laeuft');
     expect(keys).not.toContain('läuft');
-    expect(keys).toContain('kapitel');
+    expect(keys).toContain('kapitel 4');
   });
 
   it('filtert seltene Unigramme auch ohne Phrasenmodus', () => {
@@ -377,41 +377,34 @@ describe('wordCloudAnalysis token hook', () => {
   });
 });
 
-describe('buildThemeWordCloudAnalysis', () => {
-  it('laesst einzigartige Vollfragen weg und zeigt nur gemeinsame Kurzgruppen', () => {
-    const analysis = buildThemeWordCloudAnalysis({
-      sessionCode: 'ABC123',
-      mode: 'THEME',
-      locale: 'de',
-      metric: 'TOP',
-      normalization: 'NONE',
-      maxEntries: 80,
-      items: [
-        {
-          id: '11111111-1111-4111-8111-111111111111',
-          text: 'Kommt Kapitel 4 in der Klausur vor?',
-          weight: 8,
-        },
-        {
-          id: '22222222-2222-4222-8222-222222222222',
-          text: 'Brauchen wir Kapitel 4 fuer die Pruefung?',
-          weight: 5,
-        },
-        {
-          id: '33333333-3333-4333-8333-333333333333',
-          text: 'Sollen wir Zotero oder Citavi verwenden?',
-          weight: 4,
-        },
-        {
-          id: '44444444-4444-4444-8444-444444444444',
-          text: 'Gibt es eine verbindliche BibTeX-Vorlage?',
-          weight: 3,
-        },
+describe('gemeinsame lexikalische Wortwolke', () => {
+  const items = [
+    { id: 'a', text: 'lineare Regression. Stichprobe. Stichprobe.', weight: 5 },
+    { id: 'b', text: 'lineare Regression', weight: 2 },
+    { id: 'c', text: 'logistische Regression', weight: 3 },
+  ];
+
+  it('führt vollständige Belege für mehrere Einträge pro Beitrag und zählt Wiederholungen einmal', () => {
+    const entries = buildLexicalWordCloudEntries(items, 'de');
+    expect(entries.find(({ key }) => key === 'lineare regression')).toMatchObject({
+      count: 7,
+      members: [
+        { sourceId: 'a', text: items[0]!.text, weight: 5 },
+        { sourceId: 'b', text: items[1]!.text, weight: 2 },
       ],
     });
+    expect(entries.find(({ key }) => key === 'stichprobe')).toMatchObject({
+      count: 5,
+      members: [{ sourceId: 'a', text: items[0]!.text, weight: 5 }],
+    });
+    expect(entries.find(({ key }) => key === 'regression')).toMatchObject({ count: 10 });
+  });
 
-    expect(analysis.usedThemeAnchors).toBe(true);
-    expect(analysis.entries.map((entry) => entry.label)).toEqual(['Kapitel 4']);
-    expect(analysis.entries.some((entry) => /Zotero|Citavi|BibTeX/u.test(entry.label))).toBe(false);
+  it('entfernt vollständig abgedeckte Einzelwörter vor dem gemeinsamen Limit', () => {
+    const entries = buildLexicalWordCloudEntries(items.slice(0, 2), 'de', 2);
+    expect(entries.map(({ key, count }) => [key, count])).toEqual([
+      ['lineare regression', 7],
+      ['stichprobe', 5],
+    ]);
   });
 });

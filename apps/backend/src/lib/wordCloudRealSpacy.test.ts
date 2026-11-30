@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import type { AnalyzeWordCloudInput, WordCloudWordSelection } from '@arsnova/shared-types';
+import {
+  foldWordCloudWord,
+  type AnalyzeWordCloudInput,
+  type WordCloudWordSelection,
+} from '@arsnova/shared-types';
 import { analyzeWordCloudSnapshot } from '../routers/wordCloud';
 import { createMemoryWordCloudAnalysisCache } from './wordCloudAnalysisCache';
 import { WORD_CLOUD_SEMANTIC_DE_SEED } from './wordCloudSemanticFixtures';
@@ -86,6 +90,29 @@ function request(
 }
 
 describe.runIf(process.env['WORD_CLOUD_REAL_SPACY'] === '1')('real spaCy socket', () => {
+  it('erhält prädikative Adjektivreihen auch im lexikalischen Themenersatz', async () => {
+    const input = request('de', [
+      'Die Erklärung war hilfreich und verständlich.',
+      'Hilfreich und verständlich',
+      'Das hilft, den Stoff verständlich zu erklären.',
+    ]);
+    const result = await analyzeWordCloudSnapshot(
+      { ...input, mode: 'SEMANTIC', wordSelection: 'QUALITIES' },
+      {
+        cache: createMemoryWordCloudAnalysisCache(),
+        env: { ...process.env, NLP_ENABLED: 'true', WORD_CLOUD_SEMANTIC_ENABLED: 'false' },
+      },
+    );
+    expect(result.status).toBe('disabled');
+    expect(result.posAnalysis?.kind).toBe('contextual');
+    for (const label of ['hilfreich', 'verständlich']) {
+      const sources = result.entries
+        .filter(({ key }) => key.split(' ').includes(label))
+        .flatMap(({ members }) => members.map(({ sourceId }) => sourceId));
+      expect([...new Set(sources)].sort()).toEqual(['0', '1']);
+    }
+  });
+
   it.each(cases)(
     'supports all four selections with and without lemmatization in %s',
     async (locale, text, noun, nounLemma, verb, verbLemma, adjective, adjectiveLemma, article) => {
@@ -109,8 +136,14 @@ describe.runIf(process.env['WORD_CLOUD_REAL_SPACY'] === '1')('real spaCy socket'
           expect(result.normalizationApplied).toBe(normalization);
           expect(labels).not.toContain(article);
           for (const [wordIndex, label] of words.entries()) {
-            if (index === 3 || index === wordIndex) expect(labels).toContain(label);
-            else expect(labels).not.toContain(label);
+            if (index === 3 || index === wordIndex) {
+              const key = foldWordCloudWord(label);
+              expect(result.entries.some((entry) => entry.key.split(/[ ␟]/u).includes(key))).toBe(
+                true,
+              );
+            } else {
+              expect(labels).not.toContain(label);
+            }
           }
         }
       }
@@ -134,8 +167,19 @@ describe.runIf(process.env['WORD_CLOUD_REAL_SPACY'] === '1')('real spaCy socket'
         { ...input, wordSelection: 'ACTIVITIES' },
         { cache, env },
       );
-      expect(nouns.entries).toContainEqual(expect.objectContaining({ label: noun, count: 1 }));
-      expect(verbs.entries).toContainEqual(expect.objectContaining({ label: verb, count: 1 }));
+      expect(
+        nouns.entries.some(
+          (entry) => entry.count === 1 && entry.key.split(' ').includes(foldWordCloudWord(noun)),
+        ),
+      ).toBe(true);
+      expect(
+        verbs.entries.some(
+          (entry) => entry.count === 1 && entry.key.split(' ').includes(foldWordCloudWord(verb)),
+        ),
+      ).toBe(true);
+      expect(
+        nouns.entries.every(({ key }) => key !== foldWordCloudWord(verb) || noun === verb),
+      ).toBe(true);
       if (noun !== verb) {
         expect(nouns.entries.map(({ label }) => label)).not.toContain(verb);
         expect(verbs.entries.map(({ label }) => label)).not.toContain(noun);

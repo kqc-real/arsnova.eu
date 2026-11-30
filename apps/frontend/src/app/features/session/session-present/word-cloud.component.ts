@@ -720,12 +720,12 @@ export class WordCloudComponent implements AfterViewInit, OnDestroy {
         return [];
       }
 
-      const maxScore = Math.max(0.01, ...providedTerms.map((term) => term.score));
+      const maxScore = Math.max(1, ...providedTerms.map((term) => term.score));
       const { min: minFontSize, max: maxFontSize } = fontSizeRange;
 
       return providedTerms.map((term, index) => ({
         word: term.label,
-        count: Math.max(1, Math.round(term.score)),
+        count: term.score,
         sourceCount: term.sourceCount,
         groupKey: term.key,
         variants: term.variants.length > 0 ? term.variants : [term.label],
@@ -1868,7 +1868,10 @@ export class WordCloudComponent implements AfterViewInit, OnDestroy {
     }
 
     return [...loose].sort(
-      (left, right) => right.word.length - left.word.length || left.rank - right.rank,
+      (left, right) =>
+        (right.sourceCount ?? 0) - (left.sourceCount ?? 0) ||
+        right.word.length - left.word.length ||
+        left.rank - right.rank,
     )[0];
   }
 
@@ -2246,7 +2249,7 @@ export class WordCloudComponent implements AfterViewInit, OnDestroy {
         ...this.visibleEntries(terms).map((term) =>
           [
             this.escapeCsvField(term.label),
-            String(Math.round(term.score)),
+            String(term.score),
             String(term.documentFrequency),
             term.kind,
             this.escapeCsvField(term.variants.join(' | ')),

@@ -1463,18 +1463,11 @@
             i18n-aria-label="@@sessionHost.wordCloudAnalysisAria"
             aria-label="Wortwolken-Ansicht"
           >
-            <mat-button-toggle
-              value="WORDS"
-              data-testid="presenter-freetext-word-cloud-words"
-              i18n="@@sessionHost.wordCloudAnalysisWords"
-              >Wörter</mat-button-toggle
-            >
-            <mat-button-toggle
-              value="PHRASES"
-              data-testid="presenter-freetext-word-cloud-phrases"
-              i18n="@@sessionHost.wordCloudAnalysisPhrases"
-              >Wortgruppen</mat-button-toggle
-            >
+            <mat-button-toggle value="LEXICAL" data-testid="presenter-freetext-word-cloud-lexical">
+              <span class="word-cloud-mode-label" i18n="@@sessionHost.wordCloudAnalysisLexical"
+                >Wörter &amp; Wortgruppen</span
+              >
+            </mat-button-toggle>
             <mat-button-toggle
               value="SEMANTIC"
               data-testid="presenter-freetext-word-cloud-semantic"
@@ -1482,6 +1475,24 @@
               >Themen</mat-button-toggle
             >
           </mat-button-toggle-group>
+          @if (canChangeFreetextWordSelection()) {
+            <app-word-cloud-word-selection
+              [value]="
+                presenterFreetextDisplayMode() === 'SEMANTIC'
+                  ? 'CONCEPTS'
+                  : displayedFreetextWordSelection()
+              "
+              [conceptsOnly]="presenterFreetextDisplayMode() === 'SEMANTIC'"
+              [topicMode]="presenterFreetextWordCloudModeEffective() === 'SEMANTIC'"
+              [disabled]="
+                presenterFreetextWordCloudFrozen() ||
+                presenterFreetextWordCloudModeEffective() === 'SEMANTIC'
+              "
+              [pending]="freetextWordSelectionState.pending()"
+              [failed]="freetextWordSelectionState.failed()"
+              (selectionChange)="setFreetextWordSelection($event)"
+            />
+          }
           <button
             mat-button
             type="button"
@@ -1544,20 +1555,8 @@
           [outputOnly]="true"
         >
           @let viewHint = presenterFreetextWordCloudViewHint();
-          @if (viewHint || presenterFreetextShowSmoothing() || canChangeFreetextWordSelection()) {
+          @if (viewHint || presenterFreetextShowSmoothing()) {
             <div wordCloudAnalysisOptions class="session-present__word-cloud-analysis-options">
-              @if (canChangeFreetextWordSelection()) {
-                <details class="session-present__word-cloud-selection">
-                  <summary i18n="@@wordCloud.analysisOptions">Analyseoptionen</summary>
-                  <app-word-cloud-word-selection
-                    [value]="freetextWordSelection()"
-                    [disabled]="presenterFreetextWordCloudFrozen()"
-                    [pending]="freetextWordSelectionState.pending()"
-                    [failed]="freetextWordSelectionState.failed()"
-                    (selectionChange)="setFreetextWordSelection($event)"
-                  />
-                </details>
-              }
               @if (viewHint) {
                 <p class="session-present__word-cloud-view-hint">{{ viewHint }}</p>
               }

@@ -1051,8 +1051,51 @@
     outline-offset: 2px;
   }
 
-  &[open] > summary mat-icon {
+  &[open] > summary mat-icon:last-child {
     transform: rotate(180deg);
+  }
+}
+
+.word-cloud--with-freetext-disclosure,
+.word-cloud-card--presentation .word-cloud--with-freetext-disclosure:last-child {
+  display: flex;
+  flex-direction: column;
+  row-gap: 0.75rem;
+}
+
+.word-cloud-card:not(.word-cloud-card--presentation) .word-cloud--with-freetext-disclosure {
+  padding-block-start: 0.75rem;
+}
+
+.word-cloud--with-freetext-disclosure {
+  .word-cloud__analysis-tools {
+    text-align: center;
+
+    &:empty {
+      display: none;
+    }
+
+    p {
+      margin: 0;
+    }
+  }
+
+  .word-cloud__analysis-disclosure {
+    padding-block-start: 0;
+
+    > summary {
+      gap: 0.5rem;
+      border-radius: var(--mat-sys-corner-medium);
+      overflow-wrap: anywhere;
+    }
+
+    > summary mat-icon {
+      flex: 0 0 auto;
+    }
+
+    &[open] > summary {
+      background: var(--mat-sys-surface-container-high);
+    }
   }
 }
 

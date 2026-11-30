@@ -8,6 +8,8 @@ import type {
 import {
   resolveWordCloudLemmaApplication,
   WORD_CLOUD_ANALYSIS_TEXT_VERSION,
+  WORD_CLOUD_DEFAULT_WORD_SELECTION,
+  WORD_CLOUD_LEXICAL_ANALYSIS_VERSION,
   WORD_CLOUD_NORMALIZATION_ANALYSIS_VERSION,
   WORD_CLOUD_SEMANTIC_ANALYSIS_VERSION,
 } from '@arsnova/shared-types';
@@ -28,7 +30,10 @@ export interface WordCloudNormalizationMeta {
 export function resolveWordCloudWordSelection(
   input: Pick<AnalyzeWordCloudInput, 'channel' | 'wordSelection'>,
 ): WordCloudWordSelection {
-  return input.channel === 'FREETEXT' ? (input.wordSelection ?? 'CONTENT') : 'CONCEPTS';
+  return (
+    (input.channel === 'FREETEXT' ? input.wordSelection : undefined) ??
+    WORD_CLOUD_DEFAULT_WORD_SELECTION
+  );
 }
 
 export function buildWordCloudSnapshotHash(
@@ -50,6 +55,7 @@ export function buildWordCloudSnapshotHash(
       : WORD_CLOUD_NORMALIZATION_ANALYSIS_VERSION;
   const canonical = JSON.stringify({
     analysisVersion,
+    lexicalAnalysisVersion: WORD_CLOUD_LEXICAL_ANALYSIS_VERSION,
     analysisTextVersion: WORD_CLOUD_ANALYSIS_TEXT_VERSION,
     posVersion: WORD_CLOUD_NORMALIZATION_ANALYSIS_VERSION,
     mode: input.mode,
@@ -80,7 +86,7 @@ export function toWordCloudNormalizationMeta(
     normalizationFallbackUsed: decision.fallbackUsed,
     normalizationFallbackReason: decision.reason,
     fallbackLocale: input.locale,
-    analysisVersion: WORD_CLOUD_NORMALIZATION_ANALYSIS_VERSION,
+    analysisVersion: WORD_CLOUD_LEXICAL_ANALYSIS_VERSION,
     modelId: decision.modelId,
     snapshotHash: buildWordCloudSnapshotHash(input),
   };

@@ -12,6 +12,7 @@ type WordCloudTopicAnalysisState = {
   readonly progress: 'searching' | 'refreshing' | null;
   readonly freshness: WordCloudTopicFreshness | null;
   readonly failed: boolean;
+  readonly previousTopics: boolean;
   readonly outcome: 'uncertain' | 'no_shared_topics' | 'fallback' | 'disabled' | null;
   readonly channel: 'qa' | 'freetext';
 };
@@ -21,7 +22,6 @@ export type WordCloudAnalysisInfo = {
   readonly result: AnalyzeWordCloudOutput | null;
   readonly namingPending?: boolean;
   readonly topicState?: WordCloudTopicAnalysisState | null;
-  readonly phraseFallbackHint?: string | null;
 };
 
 export function displayedWordCloudResult(
@@ -52,9 +52,7 @@ export function wordCloudTopicAnalysisState(input: {
   if (!progress && !failed) {
     if (result?.status === 'fallback') {
       outcome =
-        result.semanticFallbackReason === 'no_shared_topics' || result.modelVersion
-          ? 'no_shared_topics'
-          : 'fallback';
+        result.semanticFallbackReason === 'no_shared_topics' ? 'no_shared_topics' : 'fallback';
     } else if (result?.status === 'uncertain') {
       outcome = 'uncertain';
     } else if (result?.status === 'disabled') {
@@ -63,7 +61,7 @@ export function wordCloudTopicAnalysisState(input: {
       outcome = 'fallback';
     }
   }
-  return { channel, progress, freshness, failed, outcome };
+  return { channel, progress, freshness, failed, outcome, previousTopics: input.previousTopics };
 }
 
 function topicOutcomeHint(state: WordCloudTopicAnalysisState): string | null {
@@ -73,18 +71,32 @@ function topicOutcomeHint(state: WordCloudTopicAnalysisState): string | null {
         ? $localize`:@@sessionQa.wordCloudSemanticUncertainHint:Einige Themen sind unsicher. Prüfe die Mitgliedsfragen.`
         : $localize`:@@sessionWordCloud.freetextSemanticUncertainHint:Einige Themen sind unsicher. Prüfe die zugehörigen Antworten.`;
     case 'no_shared_topics':
-      return copy.noSharedTopics;
     case 'fallback':
-      return $localize`:@@sessionQa.wordCloudSemanticFallbackHint:Ähnliche Beiträge lassen sich gerade nicht zuverlässig zusammenfassen. Stattdessen werden Wörter oder Wortgruppen gezeigt.`;
     case 'disabled':
-      return $localize`:@@sessionQa.wordCloudSemanticDisabledHint:Themen sind hier nicht verfügbar. Nutze Wörter oder Wortgruppen.`;
+      return wordCloudLexicalFallbackHint(state.outcome);
     default:
       return null;
   }
 }
 
-function topicFailureHint(): string {
-  return $localize`:@@sessionQa.wordCloudSemanticFailedHint:Themen konnten gerade nicht aktualisiert werden. Nutze die bisherige Ansicht oder versuche es erneut.`;
+export function wordCloudLexicalFallbackHint(
+  reason: 'no_shared_topics' | 'fallback' | 'disabled' | 'failed',
+): string {
+  const detail =
+    reason === 'no_shared_topics'
+      ? copy.noSharedTopics
+      : reason === 'disabled'
+        ? $localize`:@@sessionQa.wordCloudSemanticDisabledHint:Themen sind hier nicht verfügbar.`
+        : reason === 'failed'
+          ? $localize`:@@sessionQa.wordCloudSemanticFailedReason:Themen konnten gerade nicht aktualisiert werden.`
+          : $localize`:@@sessionQa.wordCloudSemanticFallbackHint:Ähnliche Beiträge lassen sich gerade nicht zuverlässig zusammenfassen.`;
+  return `${detail} ${copy.lexicalFallback}`;
+}
+
+export function wordCloudTopicFailureHint(previousTopics: boolean): string {
+  return previousTopics
+    ? $localize`:@@sessionQa.wordCloudSemanticFailedHint:Themen konnten gerade nicht aktualisiert werden. Der bisherige Stand bleibt sichtbar.`
+    : wordCloudLexicalFallbackHint('failed');
 }
 
 function topicFreshnessHint(freshness: WordCloudTopicFreshness | null): string | null {
@@ -97,7 +109,7 @@ export function wordCloudTopicAnalysisHint(
 ): string | null {
   if (!state) return null;
   if (state.progress) return wordCloudTopicProgressLabel(state.progress === 'refreshing');
-  if (state.failed) return topicFailureHint();
+  if (state.failed) return wordCloudTopicFailureHint(state.previousTopics);
   return topicFreshnessHint(state.freshness) ?? topicOutcomeHint(state);
 }
 
@@ -110,9 +122,15 @@ export function wordCloudAnalysisInfo(
   process: string | null;
   details: readonly string[];
 } {
-  const { mode, result, namingPending, topicState, phraseFallbackHint } = analysis;
-  const description =
-    mode === 'SEMANTIC' ? copy.topicsInfo : mode === 'THEME' ? copy.phrasesInfo : copy.wordsInfo;
+  const { mode, result, namingPending, topicState } = analysis;
+  const lexicalFallback =
+    result?.fallbackUsed ||
+    (topicState?.failed && !topicState.previousTopics) ||
+    topicState?.outcome === 'no_shared_topics' ||
+    topicState?.outcome === 'fallback' ||
+    topicState?.outcome === 'disabled';
+  const explainingTopics = mode === 'SEMANTIC' && !lexicalFallback;
+  const description = explainingTopics ? copy.topicsInfo : copy.lexicalInfo;
   const statusLines: { short: string; detail: string }[] = [];
   const semantic = result?.mode === 'SEMANTIC' && !result.fallbackUsed;
   const details = mode === 'SEMANTIC' ? [] : [copy.smoothInfo];
@@ -126,7 +144,10 @@ export function wordCloudAnalysisInfo(
   }
   const outcome = topicState ? topicOutcomeHint(topicState) : null;
   if (topicState?.failed) {
-    statusLines.push({ short: copy.topicUpdateFailed, detail: topicFailureHint() });
+    statusLines.push({
+      short: copy.topicUpdateFailed,
+      detail: wordCloudTopicFailureHint(topicState.previousTopics),
+    });
   }
   if (outcome && topicState?.outcome !== 'uncertain') {
     statusLines.push({ short: outcome, detail: outcome });
@@ -148,7 +169,6 @@ export function wordCloudAnalysisInfo(
   )
     statusLines.push({ short: copy.normalizationShort, detail: copy.normalizationDone });
   if (result?.reuse?.preview) details.push(copy.groupingReused);
-  if (phraseFallbackHint) details.push(phraseFallbackHint);
   if (topicState?.progress)
     details.push(wordCloudTopicProgressLabel(topicState.progress === 'refreshing'));
   if (topicState?.outcome === 'uncertain' && outcome) details.push(outcome);
@@ -169,7 +189,7 @@ export function wordCloudAnalysisInfo(
   const compactStatus =
     uncertainWithUnknownNames && !topicState?.freshness && !namingPending
       ? (outcome ?? statusLines[0]?.short)
-      : (statusLines[0]?.short ?? outcome ?? phraseFallbackHint);
+      : (statusLines[0]?.short ?? outcome ?? null);
   return {
     status:
       topicState?.progress === 'refreshing'
@@ -178,7 +198,7 @@ export function wordCloudAnalysisInfo(
           ? null
           : (compactStatus ?? null),
     description,
-    process: mode === 'SEMANTIC' ? copy.topicProcess : null,
+    process: explainingTopics ? copy.topicProcess : null,
     details,
   };
 }

@@ -73,15 +73,11 @@
       i18n-aria-label="@@sessionQa.wordCloudAnalysisAria"
       aria-label="Wortwolken-Ansicht"
     >
-      <mat-button-toggle value="LEXICAL" i18n="@@sessionQa.wordCloudAnalysisLexical"
-        >Wörter</mat-button-toggle
-      >
-      <mat-button-toggle
-        value="THEME"
-        [disabled]="!themeModeAvailable()"
-        i18n="@@sessionQa.wordCloudAnalysisTheme"
-        >Wortgruppen</mat-button-toggle
-      >
+      <mat-button-toggle value="LEXICAL">
+        <span class="word-cloud-mode-label" i18n="@@sessionQa.wordCloudAnalysisLexical"
+          >Wörter &amp; Wortgruppen</span
+        >
+      </mat-button-toggle>
       <mat-button-toggle value="SEMANTIC" i18n="@@sessionQa.wordCloudAnalysisSemantic"
         >Themen</mat-button-toggle
       >
@@ -162,7 +158,7 @@
       [responses]="responses()"
       [responseTextsBySourceId]="responseTextsBySourceId()"
       [weightedResponses]="weightedResponses()"
-      [terms]="terms()"
+      [terms]="terms() ?? (analysisEntries() === null ? [] : null)"
       [analysisEntries]="analysisEntries()"
       [loadEvidence]="data.loadEvidence ?? null"
       [evidenceRankingRevision]="data.evidenceRankingRevision?.() ?? null"

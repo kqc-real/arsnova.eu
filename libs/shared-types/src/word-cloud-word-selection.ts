@@ -1,5 +1,8 @@
 /** Shared candidate rules for the server and the conservative browser fallback. */
-import type { WordCloudWordSelection } from './word-cloud-normalization';
+import {
+  WORD_CLOUD_DEFAULT_WORD_SELECTION,
+  type WordCloudWordSelection,
+} from './word-cloud-normalization';
 export type { WordCloudWordSelection } from './word-cloud-normalization';
 
 type Locale = 'de' | 'en' | 'fr' | 'es' | 'it';
@@ -23,7 +26,7 @@ const lexicalForms: Record<Locale, Record<'NOUN' | 'VERB' | 'ADJ', string>> = {
   de: {
     NOUN: 'Regression Stichprobe Stichproben Ergebnis Ergebnisse Ergebnissen Validierung Validierungen Beispiel Beispiele Beispielen Übung Übungen Wiederholung Wiederholungen Aufgabe Aufgaben Austausch Diskussion Diskussionen Interpretation Interpretationen Erklärung Erklärungen Verständlichkeit Statistik Varianz Wahrscheinlichkeit Konfidenzintervall Konfidenzintervalle p-Wert p-Werte p-Werten Mittelwert Mittelwerte Hypothese Hypothesen Beweis Beweise Struktur Gliederung Berechnung Berechnungen Messung Messungen Methode Methoden Modell Modelle Modellierung Darstellung Lösung Lösungen Qualität Zeit Daten Wert Werte Zahlen Formel Formeln Analyse Analysen Seminar Vorlesung Gruppe Gruppen Team Teams Kurs Kurse Gesellschaft Digitalisierung Projekt Projekte Technologie Technologien Datenschutz Unterricht Verständnis Anwendung Anwendungen Modellannahme Modellannahmen Unterricht Lernziel Lernziele Methode Methoden Design Sprache Perspektive Perspektiven Fehler Test Tests Median Korrelation Software Werkzeug Werkzeuge Datenbank Datenbanken Algorithmus Algorithmen Konzept Konzepte Bonus System Systeme Strom Schaltung Schaltungen Signal Signale Literatur Quellen Quelle Prüfung Prüfungen Klausur Klausuren Punkte Punkt Tempo Dauer Bewertung Kriterien Zusammenhang Zusammenhänge Vergleich Vergleiche Verteilung Verteilungen Oberfläche Inhalt Inhalte Sicherheit Barrierefreiheit Haus Häuser Antworten Antwort Prüfungsaufgabe Prüfungsaufgaben Bayes-Regel Effektgröße Stichprobengröße Stichprobengrößen Intervallbreite Voraussetzungen Voraussetzung Freiheitsgrad Freiheitsgrade Zufallsvariable Zufallsvariablen Signifikanz Niveau Signifikanzniveau Durchführung Ablauf Technik Mittagspause Organisation Kapitel Folie Folien Minuten Sekunde Sekunden Wahlrecht Banane Schraubenzieher Skalierungsfrage Erschöpfung Vorhersage Vorhersagen Funktion Funktionen Steigung Steigungen Ableitung Ableitungen Ableitungsregeln Klausurtermine Cluster Alpha Beta Prüfungstermin Kurzthema Thema Themen Selbstselektion Stichprobenfehler Schätzung Schätzungen Verzerrung Auswertung Voraussetzungen Einordnung Verarbeitung Ereignis Ereignisse Ereignissen Datenschutz Moderation Freigabe Anonymisierung Export Visualisierung Stoff Eindruck Motivation Teamarbeit Pause Layout Orbit Gravitation Trägheit Rotation Schwerpunkt Beschleunigung Kreisbahn Fall Fallhöhe Fliehkraft Apfel Birne Kirsche Obst Gamma Delta Epsilon Praxis Anzahl Kapitel Zähler Nenner Standardabweichung Beispielrechnung Rechenbeispiel Hausaufgabe Auswahl Uhrzeit Prognose Prognosen Signifikanztest Praxisprojekt Punktzahl Verständlichkeit Klarheit',
     VERB: 'üben übt geübt übte übten diskutieren diskutiert diskutierte diskutierten berechnen berechnet berechnete berechneten lernen lernt lernte gelernt wiederholen wiederholt erklären erklärt erklärte erklärten verstehen versteht verstanden lösen löst gelöst analysieren analysiert untersuchen untersucht validieren validiert anwenden angewandt auswählen ausgewählt vergleichen verglichen beschreiben beschrieben programmieren programmiert schreiben geschrieben lesen gelesen rechnen rechnet',
-    ADJ: 'verständlich verständliche verständlichen verständlicher verständliches verständlichem hilfreich hilfreiche hilfreichen hilfreicher hilfreiches hilfreichem linear lineare linearen linearer lineares linearem klein kleine kleinen kleiner kleines kleinem groß große großen großer großes großem klar klare klaren klarer klares klarem serverlos serverlose serverlosen serverloser schwierig schwierige schwierigen komplex komplexe komplexen einfach einfache einfachen anschaulich anschauliche anschaulichen statistisch statistische statistischen statistischer relevant relevante relevanten konkret konkrete konkreten nützlich nützliche nützlichen',
+    ADJ: 'motivierend motivierende motivierenden motivierender motivierendes motivierendem verständlich verständliche verständlichen verständlicher verständliches verständlichem hilfreich hilfreiche hilfreichen hilfreicher hilfreiches hilfreichem linear lineare linearen linearer lineares linearem klein kleine kleinen kleiner kleines kleinem groß große großen großer großes großem klar klare klaren klarer klares klarem serverlos serverlose serverlosen serverloser schwierig schwierige schwierigen komplex komplexe komplexen einfach einfache einfachen anschaulich anschauliche anschaulichen statistisch statistische statistischen statistischer relevant relevante relevanten konkret konkrete konkreten nützlich nützliche nützlichen',
   },
   en: {
     NOUN: 'regression regressions result results example examples validation validations discussion discussions repetition repetitions explanation explanations clarity statistics variance probability interval intervals likelihood correlation concept concepts instruction instructions terminology exercises calculation calculations measurement measurements hypothesis hypotheses method methods information analysis analyses teaching software database databases algorithm algorithms context structure structures overview accuracy interpretation interpretations distribution distributions median deviation deviations p-value p-values dialogue dialogues understanding group groups quality qualities presentation presentations teamwork task tasks evidence ability abilities resource resources accessibility model models feedback comparison comparisons helpfulness usefulness formula formulas data number numbers experiment experiments response responses privacy export slope slopes function functions derivative derivatives differentiation method methods topic topics progress',
@@ -253,9 +256,21 @@ function fragmentPos(
 ): ContentPos | undefined {
   if (inferred !== 'ADJ' && inferred !== 'VERB') return undefined;
   if (tagged !== 'PROPN' && tagged !== 'ADV') return undefined;
-  const next = words[index + 1]?.text ?? '';
+  let start = index;
+  let end = index;
+  if (locale === 'de' && tagged === 'ADV' && inferred === 'ADJ') {
+    // German spaCy can tag predicative adjectives as ADV. Treat a coordinated
+    // adjective list like a single answer only in a fragment or after a copula.
+    const isAdjective = (position: number) =>
+      lexicon[locale].get(foldWordCloudWord(words[position]?.text ?? '')) === 'ADJ';
+    const isConjunction = (position: number) =>
+      foldWordCloudWord(words[position]?.text ?? '') === conjunction[locale];
+    while (isConjunction(start - 1) && isAdjective(start - 2)) start -= 2;
+    while (isConjunction(end + 1) && isAdjective(end + 2)) end += 2;
+  }
+  const next = words[end + 1]?.text ?? '';
   if (/[\p{L}\p{N}]/u.test(next)) return undefined;
-  for (let cursor = index - 1; cursor >= 0; cursor--) {
+  for (let cursor = start - 1; cursor >= 0; cursor--) {
     const previous = words[cursor]!;
     const key = foldWordCloudWord(previous.text);
     if (!/[\p{L}\p{N}]/u.test(key)) return inferred;
@@ -439,8 +454,26 @@ export function selectWordCloudWords(
       for (let end = index + 1; end <= Math.min(parts.length, start + maxNgramLength); end++) {
         const span = parts.slice(start, end);
         const last = span.at(-1)!;
+        const next = parts[end];
+        const previous = span.at(-2);
+        // Keep the noun with its adjective and avoid cutting off a verb's direct object.
+        const cutsOffNoun =
+          last.pos === 'ADJ' &&
+          (next?.pos === 'NOUN' || next?.pos === 'PROPN') &&
+          previous?.pos !== 'NOUN' &&
+          previous?.pos !== 'PROPN';
+        const cutsOffObject =
+          last.pos === 'VERB' &&
+          (previous?.pos === 'NOUN' || previous?.pos === 'PROPN') &&
+          next !== undefined &&
+          (next.pos === 'NOUN' ||
+            next.pos === 'PROPN' ||
+            next.pos === 'ADJ' ||
+            articles[locale].has(next.key));
         if (
           span.length < 2 ||
+          cutsOffNoun ||
+          cutsOffObject ||
           (!last.pos && !last.number) ||
           last.negation ||
           last.modifier ||
@@ -503,6 +536,44 @@ export function isNominalWordCloudTopic(
   );
 }
 
+/**
+ * Mehrere verschiedene Wortgruppen dürfen ein Wort nur jeweils für sich ersetzen.
+ * Belegt keine einzelne Wortgruppe sämtliche Beiträge des Worts, bleibt es sichtbar.
+ */
+export function withoutRedundantWordCloudUnigrams<
+  T extends {
+    readonly key: string;
+    readonly members: readonly { readonly sourceId: string }[];
+  },
+>(entries: readonly T[], locale: Locale): T[] {
+  const unigrams = new Map(
+    entries.filter(({ key }) => !/[\s␟]/u.test(key)).map((entry) => [entry.key, entry]),
+  );
+  const redundant = new Set<string>();
+  for (const entry of entries) {
+    if (!entry.key.includes(' ')) continue;
+    const keys = new Set(entry.key.split(' '));
+    // A qualified phrase can coexist with the unqualified word in one contribution.
+    if (
+      [...keys].some(
+        (key) =>
+          negators[locale].has(key) ||
+          modifiers[locale].has(key) ||
+          (locale === 'en' && key.endsWith("n't")),
+      )
+    )
+      continue;
+    let phraseSources: Set<string> | undefined;
+    for (const key of keys) {
+      const word = unigrams.get(key);
+      if (!word || redundant.has(key) || word.members.length > entry.members.length) continue;
+      const sources = (phraseSources ??= new Set(entry.members.map(({ sourceId }) => sourceId)));
+      if (word.members.every(({ sourceId }) => sources.has(sourceId))) redundant.add(key);
+    }
+  }
+  return entries.filter(({ key }) => !redundant.has(key));
+}
+
 const purposeCues: Record<Locale, readonly [RegExp, RegExp]> = {
   de: [
     /\b(was (?:hast|habt|wirst|werdet|kannst|könnt|möchtest|macht)\b.*(?:gemacht|getan|geübt|tun|machen|üben|anwenden|diskutieren)|welche (?:tätigkeiten|aktivitäten)|was hast du (?:gelernt|ausprobiert))/iu,
@@ -537,6 +608,7 @@ export function suggestFreetextWordCloudSelection(
   question: string,
   locale: Locale,
 ): WordCloudWordSelection {
+  if (!question.trim()) return WORD_CLOUD_DEFAULT_WORD_SELECTION;
   if (
     /[?!].*\S|\b(?:und|and|et|y|e)\s+(?:warum|wie|how|why|comment|pourquoi|cómo|por qué|come|perché)\b/iu.test(
       question,

@@ -22,6 +22,9 @@
     data-word-cloud-backdrop
     [class.word-cloud--presentation]="presentationMode()"
     [class.word-cloud--with-analysis-disclosure]="analysisDisclosureLabel()"
+    [class.word-cloud--with-freetext-disclosure]="
+      analysisDisclosureLabel() && analysisMode() !== 'qa'
+    "
   >
     @if (analysisDisclosureLabel(); as label) {
       <div class="word-cloud__analysis-tools">
@@ -33,6 +36,9 @@
         [class.word-cloud__analysis-disclosure--output]="outputOnly()"
       >
         <summary #analysisSummary (click)="resetAnalysisPanels()">
+          @if (analysisMode() !== 'qa') {
+            <mat-icon aria-hidden="true">analytics</mat-icon>
+          }
           <span>{{ label }}</span>
           <mat-icon aria-hidden="true">expand_more</mat-icon>
         </summary>

@@ -3,6 +3,7 @@ import {
   isNominalWordCloudTopic,
   selectWordCloudWords,
   suggestFreetextWordCloudSelection,
+  withoutRedundantWordCloudUnigrams,
   tokenizeWordCloudWords,
   type WordCloudWordSelection,
 } from './word-cloud-word-selection';
@@ -16,7 +17,6 @@ const examples = [
     'nicht hilfreich',
     'lineare Regression',
     'Wie war die Erklärung?',
-    'Welche Begriffe sind wichtig?',
   ],
   [
     'en',
@@ -26,7 +26,6 @@ const examples = [
     'not helpful',
     'linear regression',
     'How helpful was the explanation?',
-    'Which concepts helped?',
   ],
   [
     'fr',
@@ -36,7 +35,6 @@ const examples = [
     'pas utile',
     'régression linéaire',
     'Comment était la présentation ?',
-    'Quels concepts as-tu retenus ?',
   ],
   [
     'es',
@@ -46,7 +44,6 @@ const examples = [
     'no útil',
     'regresión lineal',
     '¿Cómo fue la explicación?',
-    '¿Qué conceptos recuerdas?',
   ],
   [
     'it',
@@ -56,13 +53,12 @@ const examples = [
     'non utile',
     'regressione lineare',
     'Com’era la spiegazione?',
-    'Quali concetti ricordi?',
   ],
 ] as const;
 
 describe.each(examples)(
   'word-cloud word selection in %s',
-  (locale, noun, verb, adj, negative, phrase, question, termsQuestion) => {
+  (locale, noun, verb, adj, negative, phrase, question) => {
     const pick = (text: string, wordSelection: WordCloudWordSelection, maxNgramLength: 1 | 3 = 1) =>
       selectWordCloudWords(tokenizeWordCloudWords(text), {
         locale,
@@ -94,12 +90,24 @@ describe.each(examples)(
         false,
       );
     });
-
-    it('offers concepts for questions explicitly about concepts', () => {
-      expect(suggestFreetextWordCloudSelection(termsQuestion, locale)).toBe('CONCEPTS');
-    });
   },
 );
+
+it('keeps an object and its adjective together in a short activity phrase', () => {
+  const words = [
+    { text: 'display', pos: 'VERB' },
+    { text: 'blurry', pos: 'ADJ' },
+    { text: 'images', pos: 'NOUN' },
+  ];
+  const labels = selectWordCloudWords(words, {
+    locale: 'en',
+    wordSelection: 'ACTIVITIES',
+    maxNgramLength: 3,
+  }).map(({ label }) => label);
+
+  expect(labels).toContain('display blurry images');
+  expect(labels).not.toContain('display blurry');
+});
 
 it('distinguishes a noun and a verb in their context, regardless of grouping', () => {
   const words = tokenizeWordCloudWords(
@@ -185,15 +193,6 @@ it('disambiguates capitalized fragments and predicative adjectives from POS mode
   ).toEqual(['Practicar']);
 });
 
-it('offers activities, qualities or all meaningful words based on the question', () => {
-  expect(suggestFreetextWordCloudSelection('Was hast du geübt?', 'de')).toBe('ACTIVITIES');
-  expect(suggestFreetextWordCloudSelection('Wie war der Unterricht?', 'de')).toBe('QUALITIES');
-  expect(
-    suggestFreetextWordCloudSelection('Was hast du geübt? Wie war der Unterricht?', 'de'),
-  ).toBe('CONTENT');
-  expect(suggestFreetextWordCloudSelection('Dein Feedback?', 'de')).toBe('CONTENT');
-});
-
 describe.each([
   [
     'de',
@@ -274,3 +273,86 @@ it.each([
     expect(candidates.map(({ label }) => label)).not.toContain(head);
   },
 );
+
+it('does not let negated or qualified phrases replace an unqualified word from the same response', () => {
+  const members = [{ sourceId: 'a' }];
+  const entries = ['hilfreich', 'nicht hilfreich erklärt', 'sehr hilfreich erklärt'].map((key) => ({
+    key,
+    members,
+  }));
+
+  expect(withoutRedundantWordCloudUnigrams(entries, 'de')).toEqual(entries);
+});
+
+it.each([
+  [
+    'de',
+    'Welche Fachbegriffe hast du verstanden?',
+    'Was hast du heute geübt?',
+    'Wie fandest du den Unterricht?',
+    'Dein Feedback?',
+  ],
+  [
+    'en',
+    'Which concepts did you understand?',
+    'What did you practise?',
+    'How was the lesson?',
+    'Your feedback?',
+  ],
+  [
+    'fr',
+    'Quels termes as-tu compris ?',
+    'Qu’as-tu pratiqué ?',
+    'Comment était le cours ?',
+    'Ton avis ?',
+  ],
+  [
+    'es',
+    '¿Qué términos has entendido?',
+    '¿Qué practicaste?',
+    '¿Cómo fue la clase?',
+    '¿Tu opinión?',
+  ],
+  [
+    'it',
+    'Quali concetti hai capito?',
+    'Cosa hai praticato?',
+    'Come era la lezione?',
+    'Il tuo parere?',
+  ],
+] as const)(
+  'schlägt für %s alle vier Wortauswahlen passend zur Fragestellung vor',
+  (locale, concepts, activities, qualities, open) => {
+    expect(suggestFreetextWordCloudSelection(concepts, locale)).toBe('CONCEPTS');
+    expect(suggestFreetextWordCloudSelection(activities, locale)).toBe('ACTIVITIES');
+    expect(suggestFreetextWordCloudSelection(qualities, locale)).toBe('QUALITIES');
+    expect(suggestFreetextWordCloudSelection(open, locale)).toBe('CONTENT');
+    expect(suggestFreetextWordCloudSelection(activities + ' ' + qualities, locale)).toBe('CONTENT');
+  },
+);
+
+it('erkennt koordinierte prädikative Adjektive trotz ADV-Tags und lässt adverbiale Verwendungen aus', () => {
+  const options = { locale: 'de', wordSelection: 'QUALITIES', maxNgramLength: 3 } as const;
+  const modelOutput = (words: readonly (readonly [string, string])[]) =>
+    words.map(([text, pos]) => ({ text, pos }));
+  expect(
+    selectWordCloudWords(
+      modelOutput([
+        ['war', 'AUX'],
+        ['hilfreich', 'ADV'],
+        ['und', 'CCONJ'],
+        ['verständlich', 'ADV'],
+      ]),
+      options,
+    ).map(({ key }) => key),
+  ).toContain('hilfreich und verständlich');
+  expect(
+    selectWordCloudWords(
+      modelOutput([
+        ['verständlich', 'ADV'],
+        ['erklären', 'VERB'],
+      ]),
+      options,
+    ),
+  ).toEqual([]);
+});

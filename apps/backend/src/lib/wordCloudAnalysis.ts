@@ -1,6 +1,8 @@
 import {
   selectWordCloudWords,
   tokenizeWordCloudWords,
+  withoutRedundantWordCloudUnigrams,
+  WORD_CLOUD_PHRASE_MAX_NGRAM_LENGTH,
   type WordCloudWordSelection,
 } from '@arsnova/shared-types';
 import type {
@@ -10,11 +12,9 @@ import type {
 } from '@arsnova/shared-types';
 import { joinWordCloudAnalysisSegments, prepareWordCloudAnalysisText } from '@arsnova/shared-types';
 import { deu, eng, fra, ita, spa } from 'stopword';
-import { resolveWordCloudWordSelection } from './wordCloudNormalization';
 
 type WordCloudAnalysisEntry = AnalyzeWordCloudOutput['entries'][number];
 type SupportedLocale = AnalyzeWordCloudInput['locale'];
-type GroupingKind = 'token' | 'phrase';
 
 export interface WordCloudRawToken {
   readonly display: string;
@@ -28,50 +28,14 @@ export interface WordCloudRawToken {
   readonly pos?: string;
 }
 
-interface Candidate {
-  readonly key: string;
-  readonly label: string;
-  readonly kind: GroupingKind;
-  readonly containsNumeric: boolean;
-}
-
-interface CandidateStats {
-  readonly key: string;
-  readonly kind: GroupingKind;
-  readonly containsNumeric: boolean;
-  readonly labels: Map<string, number>;
-  responseCount: number;
-  weightSum: number;
-}
-
-interface PreparedItem {
-  readonly item: WordCloudAnalysisSourceItem;
-  readonly candidates: Candidate[];
-}
-
 interface LexicalBucket {
   key: string;
   count: number;
   labels: Map<string, number>;
-  members: WordCloudAnalysisEntry['members'];
+  members: Map<string, WordCloudAnalysisEntry['members'][number]>;
 }
 
 type WordCloudMaxNgramLength = NonNullable<AnalyzeWordCloudInput['maxNgramLength']>;
-
-interface ThemeBucket {
-  readonly key: string;
-  readonly anchor: Candidate | null;
-  readonly anchorStats: CandidateStats | null;
-  readonly members: WordCloudAnalysisEntry['members'];
-  readonly textVariants: Map<string, number>;
-  readonly anchorLabels: Map<string, number>;
-  count: number;
-}
-
-export interface ThemeWordCloudAnalysisResult {
-  readonly entries: WordCloudAnalysisEntry[];
-  readonly usedThemeAnchors: boolean;
-}
 
 const NUMBER_TOKEN_PATTERN = /^-?\d+(?:[.,]\d+)*\.?$/;
 const COMBINING_MARK_PATTERN = /\p{M}+/gu;
@@ -387,98 +351,36 @@ export function buildLexicalWordCloudEntries(
   locale: SupportedLocale,
   limit?: number,
   tokensByItemId?: ReadonlyMap<string, readonly WordCloudRawToken[]>,
-  maxNgramLength: WordCloudMaxNgramLength = 1,
+  maxNgramLength: WordCloudMaxNgramLength = WORD_CLOUD_PHRASE_MAX_NGRAM_LENGTH,
   wordSelection: WordCloudWordSelection = 'CONCEPTS',
   normalize = false,
 ): WordCloudAnalysisEntry[] {
-  const tokenBuckets = new Map<string, LexicalBucket>();
-  const phraseBuckets = new Map<string, LexicalBucket>();
+  const buckets = new Map<string, LexicalBucket>();
 
   for (const item of items) {
-    const { candidates } = prepareItem(item, locale, tokensByItemId?.get(item.id), {
+    const candidates = prepareItem(item, locale, tokensByItemId?.get(item.id), {
       wordSelection,
       maxNgramLength,
       normalize,
     });
     for (const candidate of candidates) {
-      addLexicalCandidate(
-        candidate.kind === 'phrase' ? phraseBuckets : tokenBuckets,
-        candidate,
-        item,
-      );
+      addLexicalCandidate(buckets, candidate, item);
     }
   }
 
   const minDf = resolveLexicalMinDocumentFrequency(items.length);
-  const isFrequentEnough = (bucket: LexicalBucket): boolean =>
-    uniqueSourceCount(bucket.members) >= minDf;
-  const tokenEntries = lexicalBucketsToEntries(tokenBuckets, locale, isFrequentEnough);
-  if (maxNgramLength <= 1) {
-    return sortEntries(tokenEntries, limit);
-  }
-
-  const phraseEntries = lexicalBucketsToEntries(phraseBuckets, locale, isFrequentEnough);
-  return [...sortEntries(tokenEntries, limit), ...sortEntries(phraseEntries, limit)];
-}
-
-/**
- * Scores repeated words and phrases without changing the source text or weights.
- */
-export function buildThemeWordCloudAnalysis(
-  input: AnalyzeWordCloudInput,
-  tokensByItemId?: ReadonlyMap<string, readonly WordCloudRawToken[]>,
-  normalize = false,
-): ThemeWordCloudAnalysisResult {
-  const preparedItems = input.items.map((item) =>
-    prepareItem(item, input.locale, tokensByItemId?.get(item.id), {
-      wordSelection: resolveWordCloudWordSelection(input),
-      maxNgramLength: input.maxNgramLength ?? 3,
-      normalize,
-    }),
-  );
-  const candidateStats = collectCandidateStats(preparedItems);
-  const buckets = new Map<string, ThemeBucket>();
-
-  for (const prepared of preparedItems) {
-    const anchor = chooseThemeAnchor(prepared, candidateStats);
-    if (!anchor) {
-      continue;
-    }
-
-    const bucket = getOrCreateBucket(
-      buckets,
-      anchor.key,
-      anchor,
-      candidateStats.get(anchor.key) ?? null,
-    );
-
-    bucket.count += prepared.item.weight;
-    bucket.members.push({
-      sourceId: prepared.item.id,
-      text: prepared.item.text,
-      weight: prepared.item.weight,
-    });
-    bucket.textVariants.set(
-      prepared.item.text,
-      (bucket.textVariants.get(prepared.item.text) ?? 0) + prepared.item.weight,
-    );
-    if (anchor) {
-      bucket.anchorLabels.set(
-        anchor.label,
-        (bucket.anchorLabels.get(anchor.label) ?? 0) + prepared.item.weight,
-      );
-    }
-  }
-
-  const finalizedBuckets = [...buckets.values()];
-
-  return {
-    entries: sortEntries(
-      finalizedBuckets.map((bucket) => finalizeThemeBucket(bucket, input.locale)),
-      input.maxEntries,
-    ),
-    usedThemeAnchors: finalizedBuckets.some((bucket) => bucket.anchor !== null),
-  };
+  const entries = lexicalBucketsToEntries(buckets, locale, minDf);
+  const visible = withoutRedundantWordCloudUnigrams(entries, locale);
+  return visible
+    .sort(
+      (left, right) =>
+        right.count - left.count ||
+        right.members.length - left.members.length ||
+        Number(right.key.includes(' ')) - Number(left.key.includes(' ')) ||
+        left.label.localeCompare(right.label, locale) ||
+        left.key.localeCompare(right.key, locale),
+    )
+    .slice(0, limit);
 }
 
 function prepareItem(
@@ -490,8 +392,8 @@ function prepareItem(
     maxNgramLength: WordCloudMaxNgramLength;
     normalize: boolean;
   },
-): PreparedItem {
-  const candidates = new Map<string, Candidate>();
+): { key: string; label: string }[] {
+  const candidates = new Map<string, { key: string; label: string }>();
   const groups = rawTokens
     ? splitTokenGroupsBySegmentBreak(rawTokens).map((tokens) =>
         tokens.map((token) => ({
@@ -508,67 +410,52 @@ function prepareItem(
       ...options,
       isStopword: (word) => isStopwordToken(word, locale),
     })) {
-      candidates.set(candidate.key, {
-        key: candidate.key,
-        label: candidate.label,
-        kind: candidate.length === 1 ? 'token' : 'phrase',
-        containsNumeric: /\d/u.test(candidate.label),
-      });
+      candidates.set(candidate.key, { key: candidate.key, label: candidate.label });
     }
   }
-  return { item, candidates: [...candidates.values()] };
+  return [...candidates.values()];
 }
 
 function addLexicalCandidate(
   buckets: Map<string, LexicalBucket>,
-  candidate: Candidate,
+  candidate: { key: string; label: string },
   item: WordCloudAnalysisSourceItem,
 ): void {
-  const existing = buckets.get(candidate.key);
-  if (existing) {
-    existing.count += item.weight;
-    existing.labels.set(candidate.label, (existing.labels.get(candidate.label) ?? 0) + item.weight);
-    existing.members.push({
-      sourceId: item.id,
-      text: item.text,
-      weight: item.weight,
-    });
-    return;
+  let bucket = buckets.get(candidate.key);
+  if (!bucket) {
+    bucket = { key: candidate.key, count: 0, labels: new Map(), members: new Map() };
+    buckets.set(candidate.key, bucket);
   }
-
-  buckets.set(candidate.key, {
-    key: candidate.key,
-    count: item.weight,
-    labels: new Map([[candidate.label, item.weight]]),
-    members: [
-      {
-        sourceId: item.id,
-        text: item.text,
-        weight: item.weight,
-      },
-    ],
-  });
+  if (bucket.members.has(item.id)) return;
+  bucket.count += item.weight;
+  bucket.labels.set(candidate.label, (bucket.labels.get(candidate.label) ?? 0) + item.weight);
+  bucket.members.set(item.id, { sourceId: item.id, text: item.text, weight: item.weight });
 }
 
 function lexicalBucketsToEntries(
   buckets: Map<string, LexicalBucket>,
   locale: SupportedLocale,
-  isEligible: (bucket: LexicalBucket) => boolean = () => true,
+  minDocumentFrequency: number,
 ): WordCloudAnalysisEntry[] {
-  return [...buckets.values()].filter(isEligible).map((bucket) => {
-    const variants = sortVariantEntries(bucket.labels, locale).map(([variant]) => variant);
-    return {
-      key: bucket.key,
-      label: variants[0] ?? bucket.key,
-      count: bucket.count,
-      basisLabel: null,
-      members: bucket.members.sort(
-        (left, right) => right.weight - left.weight || left.text.localeCompare(right.text),
-      ),
-      variants,
-      confidence: null,
-    };
-  });
+  return [...buckets.values()]
+    .filter(({ members }) => members.size >= minDocumentFrequency)
+    .map((bucket) => {
+      const variants = sortVariantEntries(bucket.labels, locale).map(([variant]) => variant);
+      return {
+        key: bucket.key,
+        label: variants[0] ?? bucket.key,
+        count: bucket.count,
+        basisLabel: null,
+        members: [...bucket.members.values()].sort(
+          (left, right) =>
+            right.weight - left.weight ||
+            left.text.localeCompare(right.text, locale) ||
+            left.sourceId.localeCompare(right.sourceId),
+        ),
+        variants,
+        confidence: null,
+      };
+    });
 }
 
 /**
@@ -583,169 +470,6 @@ function resolveLexicalMinDocumentFrequency(totalItems: number): number {
     return 2;
   }
   return 3;
-}
-
-function uniqueSourceCount(members: WordCloudAnalysisEntry['members']): number {
-  return new Set(members.map((member) => member.sourceId)).size;
-}
-
-function collectCandidateStats(preparedItems: PreparedItem[]): Map<string, CandidateStats> {
-  const stats = new Map<string, CandidateStats>();
-
-  for (const prepared of preparedItems) {
-    for (const candidate of prepared.candidates) {
-      const existing = stats.get(candidate.key);
-      if (existing) {
-        existing.responseCount += 1;
-        existing.weightSum += prepared.item.weight;
-        existing.labels.set(
-          candidate.label,
-          (existing.labels.get(candidate.label) ?? 0) + prepared.item.weight,
-        );
-        continue;
-      }
-
-      stats.set(candidate.key, {
-        key: candidate.key,
-        kind: candidate.kind,
-        containsNumeric: candidate.containsNumeric,
-        labels: new Map([[candidate.label, prepared.item.weight]]),
-        responseCount: 1,
-        weightSum: prepared.item.weight,
-      });
-    }
-  }
-
-  return stats;
-}
-
-function chooseThemeAnchor(
-  prepared: PreparedItem,
-  candidateStats: ReadonlyMap<string, CandidateStats>,
-): Candidate | null {
-  const ranked = prepared.candidates
-    .map((candidate) => ({
-      candidate,
-      stats: candidateStats.get(candidate.key) ?? null,
-    }))
-    .filter(
-      (entry): entry is { candidate: Candidate; stats: CandidateStats } =>
-        entry.stats !== null && isThemeCandidateEligible(entry.candidate, entry.stats),
-    )
-    .sort(
-      (left, right) =>
-        scoreThemeCandidate(right.candidate, right.stats) -
-          scoreThemeCandidate(left.candidate, left.stats) ||
-        right.stats.weightSum - left.stats.weightSum ||
-        right.candidate.label.length - left.candidate.label.length ||
-        left.candidate.label.localeCompare(right.candidate.label),
-    );
-
-  return ranked[0]?.candidate ?? null;
-}
-
-function isThemeCandidateEligible(candidate: Candidate, stats: CandidateStats): boolean {
-  if (candidate.kind === 'phrase') {
-    return candidate.containsNumeric || stats.responseCount > 1;
-  }
-
-  return stats.responseCount > 1 && !candidate.containsNumeric && candidate.key.length >= 4;
-}
-
-function scoreThemeCandidate(candidate: Candidate, stats: CandidateStats): number {
-  return (
-    stats.responseCount * 100 +
-    Math.min(40, stats.weightSum) * 4 +
-    (candidate.kind === 'phrase' ? 30 : 0) +
-    (candidate.containsNumeric ? 40 : 0) +
-    Math.min(candidate.label.length, 20)
-  );
-}
-
-function getOrCreateBucket(
-  buckets: Map<string, ThemeBucket>,
-  key: string,
-  anchor: Candidate | null,
-  anchorStats: CandidateStats | null,
-): ThemeBucket {
-  const existing = buckets.get(key);
-  if (existing) {
-    return existing;
-  }
-
-  const created: ThemeBucket = {
-    key,
-    anchor,
-    anchorStats,
-    members: [],
-    textVariants: new Map(),
-    anchorLabels: new Map(),
-    count: 0,
-  };
-  buckets.set(key, created);
-  return created;
-}
-
-function finalizeThemeBucket(bucket: ThemeBucket, locale: SupportedLocale): WordCloudAnalysisEntry {
-  const lexicalVariants = sortVariantEntries(bucket.textVariants, locale).map(
-    ([variant]) => variant,
-  );
-  const members = [...bucket.members].sort(
-    (left, right) => right.weight - left.weight || left.text.localeCompare(right.text),
-  );
-
-  if (!bucket.anchor || !bucket.anchorStats) {
-    return {
-      key: bucket.key,
-      label: lexicalVariants[0] ?? bucket.key,
-      count: bucket.count,
-      basisLabel: null,
-      members,
-      variants: lexicalVariants,
-      confidence: null,
-    };
-  }
-
-  const anchorVariants = sortVariantEntries(bucket.anchorLabels, locale).map(
-    ([variant]) => variant,
-  );
-  const basisLabel = anchorVariants[0] ?? lexicalVariants[0] ?? bucket.anchor.label;
-
-  return {
-    key: bucket.key,
-    label: basisLabel,
-    count: bucket.count,
-    basisLabel,
-    members,
-    variants: anchorVariants.length > 0 ? anchorVariants : [basisLabel],
-    confidence: computeConfidence(bucket.anchor, bucket.anchorStats, members.length),
-  };
-}
-
-function computeConfidence(
-  anchor: Candidate,
-  stats: CandidateStats,
-  memberCount: number,
-): number | null {
-  const confidence =
-    0.12 +
-    Math.min(3, stats.responseCount) * 0.17 +
-    Math.min(3, memberCount) * 0.11 +
-    (anchor.kind === 'phrase' ? 0.08 : 0.03) +
-    (anchor.containsNumeric ? 0.03 : 0);
-
-  return Math.min(0.97, Number(confidence.toFixed(2)));
-}
-
-function sortEntries(entries: WordCloudAnalysisEntry[], limit?: number): WordCloudAnalysisEntry[] {
-  const sorted = [...entries].sort(
-    (left, right) => right.count - left.count || left.label.localeCompare(right.label),
-  );
-  if (!limit || sorted.length <= limit) {
-    return sorted;
-  }
-
-  return sorted.slice(0, limit);
 }
 
 export function tokenizeWordCloudText(value: string): WordCloudRawToken[] {

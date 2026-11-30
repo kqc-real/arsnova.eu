@@ -56,10 +56,8 @@ interface TextAnalysisHelpContext {
         <details>
           <summary>{{ copy.wordCloudModes }}</summary>
           <dl>
-            <dt>{{ copy.wordCloudWords }}</dt>
-            <dd>{{ copy.wordsInfo }}</dd>
-            <dt>{{ copy.wordCloudPhrases }}</dt>
-            <dd>{{ copy.phrasesInfo }}</dd>
+            <dt>{{ copy.lexical }}</dt>
+            <dd>{{ copy.lexicalInfo }}</dd>
             <dt>{{ copy.topics }}</dt>
             <dd>{{ copy.topicsInfo }}</dd>
           </dl>

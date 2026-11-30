@@ -8565,13 +8565,10 @@ const sessionCoreRouter = router({
           const projection = state.freetextProjection;
           if (
             projection?.questionId === input.questionId &&
+            projection.mode !== 'SEMANTIC' &&
             projection.wordSelection !== input.wordSelection
           ) {
-            if (projection.wordSelection && projection.effectiveMode === 'SEMANTIC') {
-              state.freetextProjection = { ...projection, wordSelection: input.wordSelection };
-            } else {
-              delete state.freetextProjection;
-            }
+            delete state.freetextProjection;
           }
           return { questionId: input.questionId, wordSelection: input.wordSelection };
         });
@@ -8592,12 +8589,14 @@ const sessionCoreRouter = router({
       }
       assertSessionAllowsProjectionMutation(session);
       return updateSessionPresenterState(session.id, (state) => {
-        const chosen = state.freetextWordSelections?.[input.projection.questionId];
-        if (chosen && input.projection.wordSelection !== chosen) {
+        const projection = input.projection;
+        const chosen = state.freetextWordSelections?.[projection.questionId];
+        const displaysTopics = (projection.effectiveMode ?? projection.mode) === 'SEMANTIC';
+        if (chosen && !displaysTopics && projection.wordSelection !== chosen) {
           return { projection: state.freetextProjection ?? null };
         }
-        state.freetextProjection = input.projection;
-        return { projection: input.projection };
+        state.freetextProjection = projection;
+        return { projection };
       });
     }),
 
