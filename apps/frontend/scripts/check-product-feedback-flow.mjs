@@ -322,6 +322,98 @@ async function verifyReloadBeforeCardBootstrap(page, code) {
   }
 }
 
+async function restoreHostInvite(page, code, hostToken, invite) {
+  await injectHostToken(page, code, hostToken);
+  await page.addInitScript(
+    ({ sessionCode, storedInvite }) => {
+      sessionStorage.setItem(`productFeedback:claimedInvite:v1:HOST:${sessionCode}`, storedInvite);
+      localStorage.setItem(
+        'productFeedback:pendingHost:v1',
+        JSON.stringify({ sessionCode, storedAt: Date.now() }),
+      );
+    },
+    { sessionCode: code, storedInvite: invite },
+  );
+}
+
+async function verifyRejectedPostSession(browser, hostPage, code, hostToken) {
+  const key = `productFeedback:claimedInvite:v1:HOST:${code}`;
+  const invite = await hostPage.evaluate((storageKey) => sessionStorage.getItem(storageKey), key);
+  ensure(invite, 'Geclaimte Einladung fehlt für den Offline-Ablehnungstest');
+  const context = await browser.newContext({
+    viewport: { width: 320, height: 700 },
+    serviceWorkers: 'block',
+  });
+  try {
+    const page = await context.newPage();
+    const submits = [];
+    const claims = [];
+    const routePattern = /\/trpc\/[^?]*productFeedback\.submitV2(?:[?,]|$)/;
+    await page.route(routePattern, (route) => {
+      submits.push(route.request());
+      return route.fulfill({
+        status: 409,
+        json: [
+          {
+            error: {
+              message: 'Testantwort für eine dauerhaft abgelehnte Einladung',
+              code: -32009,
+              data: { code: 'CONFLICT', httpStatus: 409, path: 'productFeedback.submitV2' },
+            },
+          },
+        ],
+      });
+    });
+    page.on('request', (request) => {
+      if (request.url().includes('productFeedback.claimInvite')) claims.push(request);
+    });
+    await restoreHostInvite(page, code, hostToken, invite);
+    await page.goto(`${BASE_URL}/`, { waitUntil: 'domcontentloaded' });
+    await dismissMotdIfPresent(page);
+    const card = page.locator('[data-testid="product-feedback-card"]');
+    const close = card.getByRole('button', { name: /Schließen|Close|Fermer|Cerrar|Chiudi/i });
+    const status = card.getByRole('heading', {
+      name: /^(Nicht gesendet|Not sent|Non envoyé|Sin enviar|Non inviato)$/,
+    });
+    await card.getByRole('radio').first().waitFor();
+    await context.setOffline(true);
+    await card.getByRole('radio').first().click();
+    const message = 'Die Ansicht blieb nach dem Wechsel leer.';
+    await card.getByRole('textbox').fill(message);
+    await card.locator('button[type="submit"]').click();
+    await close.waitFor();
+    ensure(submits.length === 0, 'Die Offline-Abgabe wurde sofort gesendet');
+    const rejected = page.waitForResponse(
+      (response) => routePattern.test(response.url()) && response.status() === 409,
+    );
+    await close.focus();
+    await context.setOffline(false);
+    await rejected;
+    await status.waitFor();
+    ensure(
+      await close.evaluate((button) => document.activeElement === button),
+      'Die Hintergrundablehnung hat den Fokus aus dem sichtbaren Dialog verschoben',
+    );
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await status.waitFor();
+    await page.waitForFunction(() => document.activeElement?.id === 'product-feedback-heading');
+    ensure((await card.getByRole('radio').count()) === 0, 'Der Fragebogen wurde erneut angezeigt');
+    const retained = await page.evaluate(
+      (outboxText) =>
+        JSON.parse(localStorage.getItem('productFeedback:outbox:v2') ?? '[]').some(
+          ({ failed, payload }) => failed && payload.message === outboxText,
+        ),
+      message,
+    );
+    ensure(
+      retained && submits.length === 1 && claims.length === 0,
+      'Abgelehnter Text ging verloren oder Einladung wurde erneut verwendet',
+    );
+  } finally {
+    await context.close();
+  }
+}
+
 async function verifyLocalizedPostSession(browser, hostPage, code, hostToken) {
   const base = new URL(BASE_URL);
   const localizedBase = base.pathname.match(/^(.*)\/(?:de|en|fr|es|it)$/);
@@ -346,20 +438,7 @@ async function verifyLocalizedPostSession(browser, hostPage, code, hostToken) {
       const context = await browser.newContext({ viewport, serviceWorkers: 'block' });
       try {
         const page = await context.newPage();
-        await injectHostToken(page, code, hostToken);
-        await page.addInitScript(
-          ({ storageKey, storedInvite, sessionCode }) => {
-            sessionStorage.setItem(storageKey, storedInvite);
-            localStorage.setItem(
-              'productFeedback:pendingHost:v1',
-              JSON.stringify({
-                sessionCode,
-                storedAt: Date.now(),
-              }),
-            );
-          },
-          { storageKey: key, storedInvite: invite, sessionCode: code },
-        );
+        await restoreHostInvite(page, code, hostToken, invite);
         await page.goto(`${base.origin}${localizedBase[1]}/${locale}/`, {
           waitUntil: 'domcontentloaded',
         });
@@ -537,6 +616,8 @@ async function main() {
     await dismissMotdIfPresent(hostPage);
     logStep('Host-Sheet', 'ProductFeedback sichtbar');
     await verifyLocalizedPostSession(browser, hostPage, code, hostToken);
+    await verifyRejectedPostSession(browser, hostPage, code, hostToken);
+    logStep('Host-Ablehnung', 'Offline-Abgabe, Fehlerzustand und Reload geprüft');
     await verifyReloadBeforeCardBootstrap(hostPage, code);
     logStep('Host-Reload', 'Globaler Flush vor dem nächsten Kartenaufruf geprüft');
 

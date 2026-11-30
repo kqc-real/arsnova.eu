@@ -25,6 +25,7 @@ import {
 } from '@arsnova/shared-types';
 import {
   isProductFeedbackOutboxFailed,
+  isProductFeedbackOutboxPaused,
   loadProductFeedbackOutbox,
   observeProductFeedbackOutbox,
   newIdempotencyKey,
@@ -78,6 +79,7 @@ export class ProductFeedbackInAppDialogComponent {
   readonly canSend = computed(() => this.parsedMessage().success);
   readonly messageInvalid = computed(() => Boolean(this.message().trim()) && !this.canSend());
   readonly isOutboxFailed = isProductFeedbackOutboxFailed;
+  readonly isOutboxPaused = isProductFeedbackOutboxPaused;
   readonly selectedArea = computed(() => {
     const area = this.area();
     return area ? this.areaLabel(area) : '';
@@ -165,6 +167,10 @@ export class ProductFeedbackInAppDialogComponent {
     if (!this.busy()) removeProductFeedbackOutboxItem(id);
   }
 
+  resumeOutboxItem(id: string): void {
+    if (!this.busy()) this.launcher.resumeOutboxItem(id);
+  }
+
   async copyOutboxText(text: HTMLElement): Promise<void> {
     const value = text.textContent ?? '';
     const win = text.ownerDocument.defaultView;
@@ -185,21 +191,23 @@ export class ProductFeedbackInAppDialogComponent {
 
   private refreshOutbox(): void {
     const doc = this.host.nativeElement.ownerDocument;
-    const focused = doc.activeElement?.closest<HTMLElement>('[data-outbox-entry]');
+    const active = doc.activeElement;
+    const focused = active?.closest<HTMLElement>('[data-outbox-entry]');
     const items = loadProductFeedbackOutbox();
     this.outbox.set(items);
-    if (!focused || items.some((item) => item.id === focused.dataset['outboxEntry'])) return;
+    if (!focused) return;
+    const current = items.find((item) => item.id === focused.dataset['outboxEntry']);
+    if (current && (!active?.hasAttribute('data-outbox-retry') || this.isOutboxPaused(current))) {
+      return;
+    }
     afterNextRender(
       () => {
-        if (
-          doc.activeElement !== doc.body &&
-          doc.activeElement !== focused &&
-          !focused.contains(doc.activeElement)
-        )
-          return;
-        const target = this.host.nativeElement.querySelector<HTMLElement>(
-          '.product-feedback-in-app-dialog__outbox summary, [data-feedback-complete], textarea',
-        );
+        if (doc.activeElement !== doc.body && doc.activeElement !== active) return;
+        const target = focused.isConnected
+          ? focused.querySelector<HTMLElement>('[data-outbox-remove]')
+          : this.host.nativeElement.querySelector<HTMLElement>(
+              '.product-feedback-in-app-dialog__outbox summary, [data-feedback-complete], textarea',
+            );
         if (target?.getClientRects().length && !target.closest('[inert]')) target.focus();
       },
       { injector: this.injector },

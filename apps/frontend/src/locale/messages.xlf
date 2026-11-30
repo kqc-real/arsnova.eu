@@ -33852,7 +33852,7 @@
         <source>Wir senden auch grobe technische Angaben wie Browser, Gerätetyp und App-Bereich.</source>
       </trans-unit>
       <trans-unit id="productFeedback.v2.postUnsent" datatype="html">
-        <source>Deine Rückmeldung wurde nicht gesendet. Du findest sie im lokalen Postausgang unter »arsnova.eu verbessern«.</source>
+        <source>Die Übertragung ist fehlgeschlagen. Du findest deine Rückmeldung bis zu sieben Tage nach der Abgabe im Postausgang unter »arsnova.eu verbessern«. Dort kannst du einen eingegebenen Text kopieren.</source>
       </trans-unit>
       <trans-unit id="productFeedback.outbox.unsent" datatype="html">
         <source>Nicht gesendet</source>
@@ -33865,6 +33865,12 @@
       </trans-unit>
       <trans-unit id="productFeedback.outbox.selected" datatype="html">
         <source>Der Text ist markiert und kann kopiert werden.</source>
+      </trans-unit>
+      <trans-unit id="productFeedback.outbox.paused" datatype="html">
+        <source>Automatische Zustellung pausiert</source>
+      </trans-unit>
+      <trans-unit id="productFeedback.outbox.queued" datatype="html">
+        <source>Vorgemerkt</source>
       </trans-unit>
   </body>
   </file>

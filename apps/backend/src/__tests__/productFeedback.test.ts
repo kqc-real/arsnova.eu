@@ -1910,10 +1910,11 @@ describe('adminProductFeedback Triage', () => {
     },
   );
 
-  it('exportiert gefilterte V2-Duplikate ohne V1-Hauptfall und trennt beide Erhebungen', async () => {
+  it('exportiert V1/V2-Duplikate mit Clustergrößen je Rolle und respektiert Rollenfilter', async () => {
     const root = adminFeedbackRow({
       collectionVersion: 1,
       source: 'POST_SESSION',
+      role: 'HOST',
       primaryAnswer: 'HARD',
       message: null,
     });
@@ -1922,44 +1923,75 @@ describe('adminProductFeedback Triage', () => {
       duplicateOfId: root.id,
       collectionVersion: 2,
       source: 'POST_SESSION',
+      role: 'PARTICIPANT',
       primaryAnswer: 'YES',
       triageKind: 'PRAISE',
       message: 'Die gemeinsame Auswertung hat geholfen.',
     });
+    const hostChild = adminFeedbackRow({
+      id: '33333333-3333-4333-8333-333333333333',
+      duplicateOfId: root.id,
+      collectionVersion: 2,
+      source: 'POST_SESSION',
+      role: 'HOST',
+      primaryAnswer: 'NO',
+      message: 'Der Start der Auswertung war unklar.',
+    });
+    const rows = [root, child, hostChild];
+    const matching = (where?: { collectionVersion?: unknown; role?: unknown }) =>
+      rows.filter(
+        (row) =>
+          (!where?.collectionVersion || row.collectionVersion === where.collectionVersion) &&
+          (!where?.role || row.role === where.role),
+      );
     prismaMock.productFeedback.findMany.mockImplementation(async (args) => {
-      if (args?.take) return args.where?.collectionVersion === 2 ? [child] : [root, child];
+      if (args?.take) return matching(args.where);
       if (args?.select?.id)
-        return JSON.stringify(args.where).includes('"collectionVersion":2') ? [] : [root];
+        return matching(args.where?.AND?.[0]).filter((row) => !row.duplicateOfId);
       return [];
     });
-    prismaMock.productFeedback.count.mockImplementation(async (args) =>
-      args?.where?.collectionVersion === 2 ? 1 : 2,
+    prismaMock.productFeedback.count.mockImplementation(
+      async (args) => matching(args?.where).length,
     );
     prismaMock.productFeedback.groupBy.mockImplementation(async (args) =>
       args.by.includes('duplicateOfId')
-        ? [
-            {
-              duplicateOfId: root.id,
-              source: 'POST_SESSION',
-              collectionVersion: 2,
-              _count: { _all: 1 },
-            },
-          ]
+        ? matching(args.where?.AND?.[0])
+            .filter((row) => row.duplicateOfId)
+            .map((row) => ({
+              duplicateOfId: row.duplicateOfId,
+              source: row.source,
+              collectionVersion: row.collectionVersion,
+              role: row.role,
+              _count: { _all: row.role === 'HOST' ? 2 : 1 },
+            }))
         : [],
     );
     const filtered = await adminCaller.exportForLlm({
       collectionVersion: 2,
+      role: 'PARTICIPANT',
       includeMessages: true,
     });
     expect(filtered.caseCount).toBe(1);
     expect(filtered.truncated).toBe(false);
     expect(filtered.markdown).toContain(child.message);
-    expect(filtered.markdown).toMatch(/\| Ja \| Positives Feedback \|.*\| 1 \| V2 \|/);
+    expect(filtered.markdown).not.toContain(hostChild.message);
+    expect(filtered.markdown).toMatch(
+      /\| Teilnehmende \| Ja \| Positives Feedback \|.*\| 1 \| V2 \|/,
+    );
     expect(filtered.markdown).not.toContain('### Post-Session V1');
     expect(filtered.markdown).not.toContain(root.id);
+    expect(prismaMock.productFeedback.groupBy).toHaveBeenCalledWith(
+      expect.objectContaining({
+        by: ['duplicateOfId', 'source', 'collectionVersion', 'role'],
+        where: { AND: [expect.objectContaining({ role: 'PARTICIPANT' }), expect.anything()] },
+      }),
+    );
     const unfiltered = await adminCaller.exportForLlm({});
-    expect(unfiltered.caseCount).toBe(2);
+    expect(unfiltered.caseCount).toBe(3);
     expect(unfiltered.truncated).toBe(false);
+    expect(unfiltered.markdown).toMatch(/\| Host \| Nein \|.*\| 2 \| V2 \|/);
+    expect(unfiltered.markdown).toMatch(/\| Host \| Schwierig \|.*\| 1 \| V1 \|/);
+    expect(unfiltered.markdown).toMatch(/\| Teilnehmende \| Ja \|.*\| 1 \| V2 \|/);
     expect(unfiltered.markdown).toContain('### Post-Session V1');
     expect(unfiltered.markdown).toContain('### In-App V1');
     expect(unfiltered.markdown).toContain('### Post-Session V2');

@@ -7,7 +7,7 @@
 - **In der App:** »arsnova.eu verbessern« öffnet einen Dialog mit sichtbarem Pflichtfeld für bis zu 500 Zeichen. Den optionalen Bereich kann man ergänzen, ändern oder offenlassen. Ein Vorschlag kommt nur aus einer bekannten Routengruppe oder einer typisierten Hürde. Ausschließlich »Feedback senden« löst eine Abgabe aus.
 - **Nach einer Session:** Die Einladung setzt die tatsächliche Nutzung einer abgeschlossenen Session voraus. Die Stichprobe, der Cooldown und die Fragefamilien Bedienbarkeit und Nutzen gelten weiter. Eine von drei Bewertungen ist Pflicht. Das sichtbare Freitextfeld ist freiwillig und erlaubt bis zu 300 Zeichen. Sein Schreibimpuls passt sich der Bewertung an. »Feedback senden« speichert beides zusammen. »Überspringen« beendet die Einladung ohne Antwort.
 - **Priorität und Einstieg:** Nach der Session erscheint die Produktfrage beim Host auf der Startseite und bei Teilnehmenden am Sessionende. Die Session-Bewertung hat Vorrang. Der In-App-Einstieg bleibt im Menü »Mehr«, in der Hilfe sowie in persönlichen Host-, Teilnahme- und Blitzlichtansichten. Angebote nach typisierten Hürden sind sekundär und öffnen den Dialog erst auf Wunsch. Die Presenteransicht hat keinen Einstieg. Die Session läuft beim Schreiben weiter.
-- **Entwurf und Postausgang:** Beim Senden wird die vollständige, lokal validierte Meldung mit einer stabilen Vorgangs-ID vorgemerkt. Bei vorübergehenden API-Fehlern arbeitet der Browser die V2-Warteschlange mit begrenzten Wiederholungen und wachsenden Abständen ab. Nach erfolgreicher Verbindungsprüfung kann die Übertragung früher fortgesetzt werden. Eine serverseitige Wartefrist gilt dabei weiterhin. Der Postausgang im Dialog »arsnova.eu verbessern« markiert endgültig abgelehnte Abgaben als »Nicht gesendet«. Ihr Text ist dort bis zu sieben Tage kopierbar und kann jederzeit gelöscht werden. Ein Update-Hinweis wartet bei aktivem Entwurf.
+- **Entwurf und Postausgang:** Beim Senden wird die vollständige, lokal validierte Meldung mit einer stabilen Vorgangs-ID vorgemerkt. Bei vorübergehenden API-Fehlern arbeitet der Browser die V2-Warteschlange mit begrenzten Wiederholungen und wachsenden Abständen ab. Nach ausgeschöpftem Budget zeigt der Postausgang »Automatische Zustellung pausiert« und bietet »Erneut versuchen« an. Ein Neustart, ein Reconnect oder eine erfolgreiche Verbindungsprüfung reaktivieren pausierte Abgaben ebenfalls. Ein neuer begrenzter Zustellzyklus beachtet die serverseitige Wartefrist und verwendet dieselbe Vorgangs-ID. Der Postausgang im Dialog »arsnova.eu verbessern« markiert endgültig abgelehnte Abgaben als »Nicht gesendet«. Die Post-Session-Karte zeigt die Ablehnung ebenfalls an und verweist auf den Postausgang. Dort bleibt der Text bis zu sieben Tage nach der Abgabe kopierbar und kann jederzeit gelöscht werden. Ein Update-Hinweis wartet bei aktivem Entwurf.
 
 ## Kontext und Datenschutz
 
@@ -61,9 +61,9 @@ Veröffentlichungen desselben Datensatzes werden atomar reserviert.
 
 `admin.productFeedback.exportForLlm` erzeugt eine Markdown-Datei mit
 versioniertem Auswertungsprompt im Vorspann, Lexikon, Aggregaten und
-repräsentativen Fällen (`PF-001` …). Pro Duplikatcluster, Quelle und Erhebungsversion
+repräsentativen Fällen (`PF-001` …). Pro Duplikatcluster, Quelle, Erhebungsversion und Rolle
 wird ein passendes Mitglied aus dem gefilterten Ausschnitt exportiert. Die Clustergröße
-zählt die gefilterten Mitglieder dieser Gruppe. Mit Freitextfreigabe hat ein
+zählt die gefilterten Mitglieder derselben Rolle innerhalb dieser Gruppe. Mit Freitextfreigabe hat ein
 beilegbarer Text innerhalb der Gruppe Vorrang. Die Falltabelle zeigt die ursprüngliche
 Kurzbewertung und die Klassifikation in getrennten Spalten. Aggregate nutzen dieselben
 Postfachfilter wie die Falltabelle und zeigen Post-Session und In-App jeweils nach
@@ -126,11 +126,11 @@ lädt `env_file` nicht neu). Details: `docs/ENVIRONMENT.md`,
   `admin-product-feedback-purge-dialog`
 - E2E-Smoke Post-Session V2: `npm run smoke:product-feedback -w @arsnova/frontend`
   (getrennte Browser-Kontexte für Host und drei Teilnehmende, UI-Join,
-  UI-Abstimmung, UI-Sessionende, Host-Sheet mit Reload und vorgelagertem Flush, Vote-Karte und negativer
+  UI-Abstimmung, UI-Sessionende, Host-Sheet mit globalem Flush vor Reload sowie terminaler Offline-Ablehnung vor und nach Reload, Vote-Karte und negativer
   Sessionexport-Nachweis; Screenshots unter `SMOKE_ARTIFACT_DIR`, Default
   `tmp/product-feedback-e2e`).
 - E2E-Smoke In-App V2: `npm run smoke:product-feedback-in-app -w @arsnova/frontend`
-  (Desktop-Footer mit Reconnect, Online-Retry, Retry-After und Wiederherstellung abgelehnter Texte, mobile Hilfe, Join, immersive Host-Utility nach Schließen
+  (Desktop-Footer mit Wiederaufnahme pausierter Abgaben durch Neustart, Reconnect und manuelle Aktion, Online-Retry, Retry-After und Wiederherstellung abgelehnter Texte, mobile Hilfe, Join, immersive Host-Utility nach Schließen
   des Beitritts-Overlays, Zwei-Client während ACTIVE inkl. anschließendem Vote,
   eigenständiges Blitzlicht Host/Vote, Presenter ohne CTA; Artefakte Default
   `tmp/product-feedback-in-app-e2e`).

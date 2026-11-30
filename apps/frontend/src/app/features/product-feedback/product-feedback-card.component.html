@@ -12,6 +12,8 @@
           {{ primaryQuestion() }}
         } @else if (step() === 'done') {
           <span i18n="@@productFeedback.allDone">Vielen Dank!</span>
+        } @else if (step() === 'failed') {
+          <span i18n="@@productFeedback.outbox.unsent">Nicht gesendet</span>
         } @else {
           <span i18n="@@productFeedback.title">Eine Frage zu arsnova.eu</span>
         }
@@ -120,7 +122,7 @@
           </button>
         </div>
       }
-      @if (step() === 'done') {
+      @if (step() === 'done' || step() === 'failed') {
         <div class="product-feedback-card__actions">
           <button matButton type="button" (click)="dismiss()" i18n="@@common.closeAria">
             Schließen

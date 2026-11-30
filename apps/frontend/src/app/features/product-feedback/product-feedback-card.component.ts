@@ -45,12 +45,13 @@ import {
   storeClaimedProductFeedbackInvite,
   clearClaimedProductFeedbackInvite,
   loadProductFeedbackOutbox,
+  observeProductFeedbackOutbox,
   productFeedbackErrorCode,
   sendProductFeedback,
   suppressProductFeedbackSurvey,
 } from './product-feedback-storage';
 
-type Step = 'idle' | 'primary' | 'done' | 'hidden' | 'error';
+type Step = 'idle' | 'primary' | 'done' | 'failed' | 'hidden' | 'error';
 
 @Component({
   selector: 'app-product-feedback-card',
@@ -76,6 +77,7 @@ export class ProductFeedbackCardComponent implements OnInit {
   private readonly injector = inject(Injector);
   private readonly destroyRef = inject(DestroyRef);
   private readonly idempotencyKey = newIdempotencyKey();
+  private queuedSubmissionId?: string;
   private focusOrigin: HTMLElement | null = null;
 
   readonly feedbackRole = input.required<ProductFeedbackRole>();
@@ -105,6 +107,18 @@ export class ProductFeedbackCardComponent implements OnInit {
   readonly privacyHint = $localize`:@@productFeedback.v2.privacy:Bitte nenne keine Namen, Sessioncodes oder persönlichen Daten und füge keine Quiz- oder Q&A-Inhalte ein.`;
 
   constructor() {
+    const win = this.hostEl.nativeElement.ownerDocument.defaultView;
+    if (win) {
+      this.destroyRef.onDestroy(
+        observeProductFeedbackOutbox(win, () => {
+          if (!this.queuedSubmissionId) return;
+          const submission = loadProductFeedbackOutbox().find(
+            (item) => item.id === this.queuedSubmissionId,
+          );
+          if (submission && isProductFeedbackOutboxFailed(submission)) this.showUnsentSubmission();
+        }),
+      );
+    }
     bindUpdateBannerSuppression(
       inject(UpdateBannerSuppressionService),
       'post-session-product-feedback-draft',
@@ -146,7 +160,10 @@ export class ProductFeedbackCardComponent implements OnInit {
             item.kind === 'submitV2' && item.payload['inviteToken'] === restored.inviteToken,
         );
       if (submission) {
-        this.finishSubmission(isProductFeedbackOutboxFailed(submission) ? 'failed' : 'queued');
+        this.finishSubmission(
+          isProductFeedbackOutboxFailed(submission) ? 'failed' : 'queued',
+          submission.id,
+        );
         return;
       }
       // Restore the already displayed invitation locally. The submit validates its
@@ -308,24 +325,38 @@ export class ProductFeedbackCardComponent implements OnInit {
     }
   }
 
-  private finishSubmission(result: 'saved' | 'queued' | 'failed'): void {
-    if (result === 'saved') {
-      this.forgetInvite();
-      markProductFeedbackCooldown(this.cooldownScope());
+  private finishSubmission(result: 'saved' | 'queued' | 'failed', id = this.idempotencyKey): void {
+    if (result === 'failed') {
+      this.showUnsentSubmission();
+    } else {
+      if (result === 'saved') {
+        this.forgetInvite();
+        markProductFeedbackCooldown(this.cooldownScope());
+      }
+      this.queuedSubmissionId = result === 'queued' ? id : undefined;
+      this.step.set('done');
+      this.statusMessage.set(
+        result === 'saved'
+          ? $localize`:@@productFeedback.status.saved:Deine Rückmeldung ist angekommen.`
+          : $localize`:@@productFeedback.v2.postQueued:Deine Rückmeldung ist auf diesem Gerät vorgemerkt. Wir senden sie, sobald arsnova.eu wieder erreichbar und die Einladung noch gültig ist.`,
+      );
     }
-    this.step.set('done');
-    this.statusMessage.set(
-      result === 'saved'
-        ? $localize`:@@productFeedback.status.saved:Deine Rückmeldung ist angekommen.`
-        : $localize`:@@productFeedback.v2.postQueued:Deine Rückmeldung ist auf diesem Gerät vorgemerkt. Wir senden sie, sobald arsnova.eu wieder erreichbar und die Einladung noch gültig ist.`,
-    );
     this.completed.emit();
     this.focusHeading();
   }
 
+  private showUnsentSubmission(): void {
+    this.queuedSubmissionId = undefined;
+    this.step.set('failed');
+    this.statusMessage.set(
+      $localize`:@@productFeedback.v2.postUnsent:Die Übertragung ist fehlgeschlagen. Du findest deine Rückmeldung bis zu sieben Tage nach der Abgabe im Postausgang unter »arsnova.eu verbessern«. Dort kannst du einen eingegebenen Text kopieren.`,
+    );
+  }
+
   dismiss(): void {
     if (this.busy()) return;
-    if (this.step() !== 'done') this.forgetInvite();
+    this.queuedSubmissionId = undefined;
+    if (this.step() !== 'done' && this.step() !== 'failed') this.forgetInvite();
     if (this.step() === 'primary') markProductFeedbackCooldown(this.cooldownScope());
     this.step.set('hidden');
     const doc = this.hostEl.nativeElement.ownerDocument;
@@ -358,7 +389,10 @@ export class ProductFeedbackCardComponent implements OnInit {
   private focusHeading(): void {
     afterNextRender(
       () => {
-        this.hostEl.nativeElement.querySelector<HTMLElement>('#product-feedback-heading')?.focus();
+        const heading = this.hostEl.nativeElement.querySelector<HTMLElement>(
+          '#product-feedback-heading',
+        );
+        if (heading?.getClientRects().length && !heading.closest('[inert]')) heading.focus();
       },
       { injector: this.injector },
     );

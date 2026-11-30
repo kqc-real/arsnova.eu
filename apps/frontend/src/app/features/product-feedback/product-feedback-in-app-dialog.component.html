@@ -129,9 +129,17 @@
           @for (item of outbox(); track item.id) {
             <li [attr.data-outbox-entry]="item.id">
               <span>{{ item.createdAt | date: 'short' }}</span>
-              @if (isOutboxFailed(item)) {
-                <span role="status" i18n="@@productFeedback.outbox.unsent">Nicht gesendet</span>
-              }
+              <span role="status" aria-atomic="true">
+                @if (isOutboxFailed(item)) {
+                  <span i18n="@@productFeedback.outbox.unsent">Nicht gesendet</span>
+                } @else if (isOutboxPaused(item)) {
+                  <span i18n="@@productFeedback.outbox.paused"
+                    >Automatische Zustellung pausiert</span
+                  >
+                } @else {
+                  <span i18n="@@productFeedback.outbox.queued">Vorgemerkt</span>
+                }
+              </span>
               @if (item.expired) {
                 <span i18n="@@productFeedback.status.inviteExpired"
                   >Diese Einladung ist abgelaufen.</span
@@ -150,11 +158,25 @@
                   Text kopieren
                 </button>
               }
+              @if (isOutboxPaused(item)) {
+                <button
+                  matButton
+                  type="button"
+                  data-outbox-retry
+                  [disabled]="busy()"
+                  [disabledInteractive]="true"
+                  (click)="resumeOutboxItem(item.id)"
+                  i18n="@@productFeedback.retry"
+                >
+                  Erneut versuchen
+                </button>
+              }
               <button
                 matButton
                 type="button"
                 [disabled]="busy()"
                 [disabledInteractive]="true"
+                data-outbox-remove
                 (click)="removeOutboxItem(item.id)"
                 i18n="@@common.delete"
               >

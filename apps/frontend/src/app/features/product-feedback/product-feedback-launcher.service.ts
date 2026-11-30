@@ -17,6 +17,7 @@ import {
   flushProductFeedbackOutbox,
   nextProductFeedbackOutboxRetryAt,
   observeProductFeedbackOutbox,
+  resumePausedProductFeedbackOutboxItems,
   PRODUCT_FEEDBACK_SEND_TIMEOUT_MS,
 } from './product-feedback-storage';
 
@@ -158,7 +159,17 @@ export class ProductFeedbackLauncherService {
     );
   }
 
-  flushOutbox(retryNow = false, v2Only = false): Promise<void> {
+  resumeOutbox(retryNow = false): Promise<void> {
+    if (!this.document.defaultView?.navigator.onLine) return Promise.resolve();
+    resumePausedProductFeedbackOutboxItems();
+    return this.flushOutbox(retryNow);
+  }
+
+  resumeOutboxItem(id: string): void {
+    resumePausedProductFeedbackOutboxItems(id);
+  }
+
+  private flushOutbox(retryNow = false, v2Only = false): Promise<void> {
     if (this.flush) return this.flush;
     if (!this.document.defaultView?.navigator.onLine) return Promise.resolve();
     this.flush = this.sendOutbox(retryNow, v2Only).finally(() => {

@@ -38523,8 +38523,8 @@
         <target>We also send basic technical details such as your browser, device type and app area.</target>
       </trans-unit>
       <trans-unit id="productFeedback.v2.postUnsent" datatype="html">
-        <source>Deine Rückmeldung wurde nicht gesendet. Du findest sie im lokalen Postausgang unter »arsnova.eu verbessern«.</source>
-        <target>Your feedback wasn’t sent. You can find it in the outbox under “Help improve arsnova.eu”.</target>
+        <source>Die Übertragung ist fehlgeschlagen. Du findest deine Rückmeldung bis zu sieben Tage nach der Abgabe im Postausgang unter »arsnova.eu verbessern«. Dort kannst du einen eingegebenen Text kopieren.</source>
+        <target>Delivery failed. You can find your feedback in the outbox under “Help improve arsnova.eu” for up to seven days after submitting. You can copy any text you entered there.</target>
       </trans-unit>
       <trans-unit id="productFeedback.outbox.unsent" datatype="html">
         <source>Nicht gesendet</source>
@@ -38541,6 +38541,14 @@
       <trans-unit id="productFeedback.outbox.selected" datatype="html">
         <source>Der Text ist markiert und kann kopiert werden.</source>
         <target>The text is selected and ready to copy.</target>
+      </trans-unit>
+      <trans-unit id="productFeedback.outbox.paused" datatype="html">
+        <source>Automatische Zustellung pausiert</source>
+        <target>Automatic delivery paused</target>
+      </trans-unit>
+      <trans-unit id="productFeedback.outbox.queued" datatype="html">
+        <source>Vorgemerkt</source>
+        <target>Queued</target>
       </trans-unit>
   </body>
   </file>

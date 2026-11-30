@@ -286,6 +286,27 @@ function isV2(item: ProductFeedbackOutboxItem): boolean {
   return item.kind === 'submitV2' || item.kind === 'inAppSubmitV2';
 }
 
+export function isProductFeedbackOutboxPaused(item: ProductFeedbackOutboxItem): boolean {
+  return (
+    isV2(item) &&
+    !isProductFeedbackOutboxFailed(item) &&
+    (item.retryAttempts ?? 0) > MAX_AUTOMATIC_RETRIES
+  );
+}
+
+export function resumePausedProductFeedbackOutboxItems(id?: string): void {
+  const items = loadOutbox(OUTBOX_V2_KEY);
+  let changed = false;
+  const resumed = items.map((item) => {
+    if ((id !== undefined && item.id !== id) || !isProductFeedbackOutboxPaused(item)) return item;
+    changed = true;
+    return { ...item, retryAttempts: 0, retryAt: item.rateLimitedUntil ?? 0 };
+  });
+  if (!changed) return;
+  localStorage.setItem(OUTBOX_V2_KEY, JSON.stringify(resumed));
+  notifyOutboxChanged();
+}
+
 export type ProductFeedbackOutboxSender = {
   submit: (payload: Record<string, unknown>) => Promise<unknown>;
   followUp: (payload: Record<string, unknown>) => Promise<unknown>;
@@ -336,8 +357,8 @@ function isRetriableOutboxError(item: ProductFeedbackOutboxItem, error: unknown)
 const sending = new Set<string>();
 
 function retryAt(item: ProductFeedbackOutboxItem, retryNow: boolean): number {
+  if (isProductFeedbackOutboxPaused(item)) return Infinity;
   if (retryNow) return item.rateLimitedUntil ?? 0;
-  if ((item.retryAttempts ?? 0) > MAX_AUTOMATIC_RETRIES) return Infinity;
   return item.retryAt ?? 0;
 }
 

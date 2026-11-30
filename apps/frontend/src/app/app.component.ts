@@ -349,7 +349,7 @@ export class AppComponent implements OnInit, OnDestroy {
         setTimeout(() => void this.loadConnectionBanner(), 0);
       }
       this.scheduleNonCriticalStartupWork();
-      void this.flushProductFeedbackOutbox();
+      void this.resumeProductFeedbackOutbox();
       this.setupPwaInstallPrompt();
     }
   }
@@ -695,7 +695,7 @@ export class AppComponent implements OnInit, OnDestroy {
   onOnline(): void {
     this.isOnline.set(true);
     this.refreshFooterStatusPollingState({ immediate: true });
-    void this.flushProductFeedbackOutbox();
+    void this.resumeProductFeedbackOutbox();
   }
 
   @HostListener('window:offline')
@@ -734,11 +734,11 @@ export class AppComponent implements OnInit, OnDestroy {
     await this.injector.get(ProductFeedbackLauncherService).open({}, focusReturn);
   }
 
-  private async flushProductFeedbackOutbox(retryNow = false): Promise<void> {
+  private async resumeProductFeedbackOutbox(retryNow = false): Promise<void> {
     const { ProductFeedbackLauncherService } =
       await import('./features/product-feedback/product-feedback-launcher.service');
     if (this.destroyed) return;
-    await this.injector.get(ProductFeedbackLauncherService).flushOutbox(retryNow);
+    await this.injector.get(ProductFeedbackLauncherService).resumeOutbox(retryNow);
   }
 
   async checkApiConnection(options: { retryFeedback?: boolean } = {}): Promise<void> {
@@ -749,7 +749,7 @@ export class AppComponent implements OnInit, OnDestroy {
       this.footerStatus.set(bundle.stats);
       this.isOnline.set(true);
       if ((recovered || options.retryFeedback) && isPlatformBrowser(this.platformId)) {
-        void this.flushProductFeedbackOutbox(true);
+        void this.resumeProductFeedbackOutbox(true);
       }
     } catch {
       this.apiStatus.set(null);

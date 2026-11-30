@@ -139,7 +139,7 @@ describe('ProductFeedback LLM-Export', () => {
     expect(selected.clusterCount).toBe(3);
   });
 
-  it('trennt Clustergruppen nach Kanal und Version und bevorzugt freigegebenen Text', () => {
+  it('trennt Clustergruppen nach Kanal, Version und Rolle und bevorzugt freigegebenen Text', () => {
     const root = row({
       collectionVersion: 1,
       source: 'POST_SESSION',
@@ -165,10 +165,19 @@ describe('ProductFeedback LLM-Export', () => {
       source: 'POST_SESSION',
       primaryAnswer: 'YES',
     });
-    const all = selectProductFeedbackLlmExportCases([root, child, quarantined, otherChannel], {
-      includeMessages: true,
+    const host = row({
+      id: 'host',
+      duplicateOfId: root.id,
+      role: 'HOST',
+      message: 'Beobachtung aus Sicht des Hosts',
     });
-    expect(all.clusterCount).toBe(3);
+    const all = selectProductFeedbackLlmExportCases(
+      [root, child, quarantined, otherChannel, host],
+      {
+        includeMessages: true,
+      },
+    );
+    expect(all.clusterCount).toBe(4);
     expect(all.selected).toEqual(
       expect.arrayContaining([
         expect.objectContaining({
@@ -189,6 +198,14 @@ describe('ProductFeedback LLM-Export', () => {
           collectionVersion: 2,
           clusterSize: 3,
           message: 'Konkrete Beobachtung',
+          role: 'PARTICIPANT',
+        }),
+        expect.objectContaining({
+          source: 'IN_APP',
+          collectionVersion: 2,
+          clusterSize: 1,
+          message: host.message,
+          role: 'HOST',
         }),
       ]),
     );

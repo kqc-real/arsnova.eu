@@ -234,25 +234,35 @@ async function loadLlmExportRows(
   // Count all matching members of the scanned clusters, including members beyond the scan cap.
   const [duplicates, roots] = await Promise.all([
     prisma.productFeedback.groupBy({
-      by: ['duplicateOfId', 'source', 'collectionVersion'],
+      by: ['duplicateOfId', 'source', 'collectionVersion', 'role'],
       where: { AND: [where, { duplicateOfId: { in: rootIds } }] },
       _count: { _all: true },
     }),
     prisma.productFeedback.findMany({
       where: { AND: [where, { id: { in: rootIds }, duplicateOfId: null }] },
-      select: { id: true, source: true, collectionVersion: true },
+      select: { id: true, source: true, collectionVersion: true, role: true },
     }),
   ]);
   const sizes = new Map<string, number>();
   for (const group of duplicates) {
     if (!group.duplicateOfId) continue;
     sizes.set(
-      productFeedbackLlmClusterKey(group.duplicateOfId, group.source, group.collectionVersion),
+      productFeedbackLlmClusterKey(
+        group.duplicateOfId,
+        group.source,
+        group.collectionVersion,
+        group.role,
+      ),
       group._count._all,
     );
   }
   for (const root of roots) {
-    const key = productFeedbackLlmClusterKey(root.id, root.source, root.collectionVersion);
+    const key = productFeedbackLlmClusterKey(
+      root.id,
+      root.source,
+      root.collectionVersion,
+      root.role,
+    );
     sizes.set(key, 1 + (sizes.get(key) ?? 0));
   }
   return rows.map((row) => {
@@ -260,6 +270,7 @@ async function loadLlmExportRows(
       row.duplicateOfId ?? row.id,
       row.source,
       row.collectionVersion,
+      row.role,
     );
     return toLlmExportRow(row, sizes.get(key));
   });

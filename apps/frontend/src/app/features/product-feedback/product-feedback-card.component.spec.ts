@@ -137,6 +137,34 @@ describe('ProductFeedbackCard', () => {
     expect(loadProductFeedbackOutbox()).toEqual([]);
   });
 
+  it('zeigt nach terminaler Offline-Abgabe erneut den Fehlerzustand mit Hinweis auf den Postausgang', async () => {
+    const online = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+    storeClaimedProductFeedbackInvite('ABC123', 'HOST', { inviteToken, survey: hostSurvey });
+    const initial = await card();
+    initial.componentInstance.primaryAnswer.set('EASY');
+    initial.componentInstance.messageDraft.set('Text für den Postausgang');
+    await initial.componentInstance.submit();
+    expect(initial.componentInstance.statusMessage()).toContain('vorgemerkt');
+
+    online.mockReturnValue(true);
+    submit.mockRejectedValueOnce({ data: { code: 'CONFLICT' } });
+    await flushProductFeedbackOutbox({ submit: vi.fn(), followUp: vi.fn(), submitV2: submit });
+    initial.detectChanges();
+    expect(initial.nativeElement.querySelector('h2')?.textContent).toContain('Nicht gesendet');
+    initial.destroy();
+
+    const reloaded = await card();
+    expect(reloaded.componentInstance.step()).toBe('failed');
+    expect(reloaded.nativeElement.querySelector('h2')?.textContent).toContain('Nicht gesendet');
+    expect(reloaded.nativeElement.textContent).toContain('sieben Tage');
+    expect(reloaded.nativeElement.textContent).not.toMatch(/Vielen Dank|vorgemerkt/);
+    expect(claimInvite).not.toHaveBeenCalled();
+    expect(submit).toHaveBeenCalledOnce();
+    expect(loadProductFeedbackOutbox()).toMatchObject([
+      { failed: true, payload: { message: 'Text für den Postausgang' } },
+    ]);
+  });
+
   it('unterdrückt nach dem globalen Flush vor Bootstrap eine erledigte Einladung', async () => {
     storeClaimedProductFeedbackInvite('ABC123', 'HOST', { inviteToken, survey: hostSurvey });
     enqueueProductFeedbackOutbox({

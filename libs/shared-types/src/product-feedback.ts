@@ -21,7 +21,7 @@ export const PRODUCT_FEEDBACK_ADMIN_MIN_SEGMENT = 5;
 export const PRODUCT_FEEDBACK_LLM_EXPORT_MAX_CASES = 300;
 /** Maximal gelesene Filtertreffer vor der Fallauswahl (Story 12.3). */
 export const PRODUCT_FEEDBACK_LLM_EXPORT_MAX_SCAN = 2_000;
-export const PRODUCT_FEEDBACK_LLM_EXPORT_PROMPT_VERSION = 4;
+export const PRODUCT_FEEDBACK_LLM_EXPORT_PROMPT_VERSION = 5;
 export const PRODUCT_FEEDBACK_LLM_EXPORT_MARKDOWN_MAX = 500_000;
 export const PRODUCT_FEEDBACK_PARTICIPANT_SAMPLE_RATE = 0.1;
 export const PRODUCT_FEEDBACK_PARTICIPANT_SAMPLE_MAX = 25;
@@ -908,6 +908,7 @@ export const AdminProductFeedbackLlmExportOutputSchema = z.object({
   prompt: z.string().min(1).max(20_000),
   promptVersion: z.number().int().positive(),
   caseCount: z.number().int().nonnegative(),
+  // Number of groups by duplicate root, source, collection version and role in the scanned rows.
   clusterCount: z.number().int().nonnegative(),
   messageCount: z.number().int().nonnegative(),
   truncated: z.boolean(),

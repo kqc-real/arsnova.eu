@@ -261,11 +261,35 @@ async function completeWrittenFeedback(page, shotPrefix) {
   }
 }
 
-async function verifyOfflineRetry(page) {
+async function pauseQueuedFeedback(page, waitMs) {
+  return page.evaluate((delay) => {
+    const key = 'productFeedback:outbox:v2';
+    const items = JSON.parse(localStorage.getItem(key) ?? '[]');
+    if (items.length !== 1 || items[0].failed)
+      throw new Error('Genau eine vorgemerkte Abgabe erwartet');
+    const [item] = items;
+    const rateLimitedUntil = Date.now() + delay;
+    localStorage.setItem(
+      key,
+      JSON.stringify([
+        {
+          ...item,
+          retryAttempts: 30,
+          retryAt: rateLimitedUntil + 60_000,
+          rateLimitedUntil,
+        },
+      ]),
+    );
+    window.dispatchEvent(new Event('product-feedback-outbox-changed'));
+    return { key: item.id, rateLimitedUntil };
+  }, waitMs);
+}
+
+async function verifyOfflineRetry(page, restart) {
   const context = page.context();
   const requests = [];
   const track = (request) => {
-    if (request.url().includes('productFeedback.submitInAppV2')) requests.push(request);
+    if (inAppSubmitRoute.test(request.url())) requests.push({ request, at: Date.now() });
   };
   await openImprove(page, { viaFooter: true });
   const surface = dialog(page);
@@ -280,13 +304,29 @@ async function verifyOfflineRetry(page) {
     const outbox = await page.evaluate(() => localStorage.getItem('productFeedback:outbox:v2'));
     ensure(outbox?.includes(text), 'In der Outbox fehlt der vollständige Text');
     await surface.getByRole('button', { name: DONE_NAME }).click();
-    const response = page.waitForResponse((event) =>
-      event.url().includes('productFeedback.submitInAppV2'),
-    );
-    await context.setOffline(false);
-    ensure((await response).ok(), 'Ausstehender Text wurde nach Reconnect nicht angenommen');
+    const paused = await pauseQueuedFeedback(page, 3_000);
+    if (restart) {
+      // Zur Wiederverbindung läuft keine App. Erst eine neue Navigation startet den Zustellzyklus.
+      await page.goto('about:blank');
+      await context.setOffline(false);
+    }
+    const response = page.waitForResponse((event) => inAppSubmitRoute.test(event.url()));
+    if (restart) {
+      await page.goto(`${BASE_URL}/`, { waitUntil: 'domcontentloaded' });
+    } else {
+      await context.setOffline(false);
+    }
+    ensure((await response).ok(), 'Die ausstehende Rückmeldung wurde nicht angenommen');
     await page.waitForFunction(() => localStorage.getItem('productFeedback:outbox:v2') === '[]');
-    ensure(requests.length === 1, 'Reconnect hat die Rückmeldung mehrfach übertragen');
+    ensure(requests.length === 1, 'Der neue Zustellzyklus hat die Rückmeldung mehrfach übertragen');
+    ensure(
+      requests[0].at >= paused.rateLimitedUntil,
+      'Der neue Zustellzyklus hat Retry-After unterschritten',
+    );
+    ensure(
+      JSON.parse(requests[0].request.postData())[0].idempotencyKey === paused.key,
+      'Die Vorgangs-ID hat sich geändert',
+    );
   } finally {
     await context.setOffline(false);
     page.off('request', track);
@@ -363,6 +403,59 @@ async function verifyOnlineRecovery(page) {
       () => navigator.onLine && document.body.dataset.feedbackOnlineEvents === '0',
     );
     ensure(stayedOnline, 'Die Wiederholung hat ein Online-Event oder einen Reload gebraucht');
+  } finally {
+    await page.unroute(inAppSubmitRoute, intercept);
+  }
+}
+
+async function verifyManualResume(page) {
+  const requests = [];
+  const intercept = (route) => {
+    requests.push({ at: Date.now(), body: route.request().postData() });
+    if (requests.length === 1) return route.abort('failed');
+    return route.continue();
+  };
+  await page.route(inAppSubmitRoute, intercept);
+  try {
+    await dismissMotdIfPresent(page);
+    await openImprove(page, { viaFooter: true });
+    const surface = dialog(page);
+    await surface.getByRole('textbox').fill('Rückmeldung für den manuellen Zustellversuch.');
+    await surface.locator('button[type="submit"]').click();
+    const close = surface.getByRole('button', { name: DONE_NAME });
+    await close.waitFor({ state: 'visible' });
+    const paused = await pauseQueuedFeedback(page, 4_000);
+    await surface.locator('.product-feedback-in-app-dialog__outbox summary').click();
+    const entry = surface.locator('[data-outbox-entry]');
+    await entry
+      .getByText(
+        /^(Automatische Zustellung pausiert|Automatic delivery paused|Envoi automatique en pause|Envío automático en pausa|Invio automatico in pausa)$/,
+      )
+      .waitFor();
+    const retry = entry.locator('[data-outbox-retry]');
+    ensure(await retry.isVisible(), 'Die pausierte Meldung bietet keine Wiederholung an');
+    ensure(requests.length === 1, 'Eine pausierte Meldung wurde von selbst erneut übertragen');
+    const saved = page.waitForResponse(
+      (response) => inAppSubmitRoute.test(response.url()) && response.ok(),
+    );
+    await retry.focus();
+    await page.keyboard.press('Enter');
+    await page.waitForFunction(() => document.activeElement?.hasAttribute('data-outbox-remove'));
+    await saved;
+    await entry.waitFor({ state: 'hidden' });
+    await page.waitForFunction(() =>
+      document.activeElement?.hasAttribute('data-feedback-complete'),
+    );
+    ensure(requests.length === 2, 'Die manuelle Wiederaufnahme muss genau eine Abgabe zustellen');
+    ensure(
+      requests[1].at >= paused.rateLimitedUntil,
+      'Manuelle Wiederaufnahme hat Retry-After unterschritten',
+    );
+    ensure(
+      JSON.parse(requests[1].body)[0].idempotencyKey === paused.key,
+      'Die Vorgangs-ID hat sich geändert',
+    );
+    await close.click();
   } finally {
     await page.unroute(inAppSubmitRoute, intercept);
   }
@@ -524,13 +617,15 @@ async function main() {
       'Footer muss genau drei primäre Navigationsziele behalten',
     );
     await completeWrittenFeedback(homePage, '01-footer-home');
-    await verifyOfflineRetry(homePage);
+    await verifyOfflineRetry(homePage, false);
+    await verifyOfflineRetry(homePage, true);
+    await verifyManualResume(homePage);
     await verifyOnlineRecovery(homePage);
     await verifyOfflineRejection(homePage);
     await homeContext.close();
     logStep(
       'Desktop-Footer',
-      'Freitext, Offline-Reconnect, Online-Retry und dauerhafte Ablehnung geprüft',
+      'Freitext, Neustart, Reconnect, manuelle Wiederaufnahme, Online-Retry und dauerhafte Ablehnung geprüft',
     );
 
     // ── 2) Mobile Hilfe ────────────────────────────────────────────────────
