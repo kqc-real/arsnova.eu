@@ -6101,6 +6101,11 @@ button.session-host__btn-discussion {
   margin: 0 0 0.5rem;
 }
 
+.word-cloud-mode-label {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
 .session-host__extra-analysis-toggle {
   width: fit-content;
   max-width: 100%;
@@ -6253,7 +6258,7 @@ button.session-host__btn-discussion {
 
   .session-host__extra--freetext .session-host__extra-analysis-toggle {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
   }
 
   .session-host__extra-analysis-toggle {

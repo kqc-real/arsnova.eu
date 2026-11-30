@@ -6,22 +6,19 @@ import { createHash } from 'node:crypto';
 import {
   AnalyzeWordCloudOutputSchema,
   fromWordCloudSemanticSourceId,
-  isWordCloudPhraseAnalysisVariant,
   isWordCloudSemanticLocale,
   toWordCloudSemanticSourceId,
   WORD_CLOUD_SEMANTIC_ANALYSIS_VERSION,
+  WORD_CLOUD_PHRASE_MAX_NGRAM_LENGTH,
   WORD_CLOUD_SEMANTIC_MIN_CLUSTER_SIZE,
   WORD_CLOUD_SEMANTIC_MODEL_ID,
   type AnalyzeWordCloudInput,
   type AnalyzeWordCloudOutput,
   type WordCloudClusterStatus,
 } from '@arsnova/shared-types';
+import { buildLexicalWordCloudEntries, toWordCloudAnalysisSourceText } from './wordCloudAnalysis';
 import {
-  buildLexicalWordCloudEntries,
-  buildThemeWordCloudAnalysis,
-  toWordCloudAnalysisSourceText,
-} from './wordCloudAnalysis';
-import {
+  buildWordCloudSnapshotHash,
   resolveWordCloudWordSelection,
   type WordCloudNormalizationMeta,
 } from './wordCloudNormalization';
@@ -297,18 +294,12 @@ export function buildLexicalSemanticFallbackEntries(
   input: AnalyzeWordCloudInput,
   tokensByItemId?: ReadonlyMap<string, readonly import('./wordCloudAnalysis').WordCloudRawToken[]>,
 ): AnalyzeWordCloudOutput['entries'] {
-  if (isWordCloudPhraseAnalysisVariant(input.mode)) {
-    const analysis = buildThemeWordCloudAnalysis(input, tokensByItemId);
-    if (analysis.usedThemeAnchors && analysis.entries.length > 0) {
-      return analysis.entries;
-    }
-  }
   return buildLexicalWordCloudEntries(
     input.items,
     input.locale,
     input.maxEntries,
     tokensByItemId,
-    1,
+    WORD_CLOUD_PHRASE_MAX_NGRAM_LENGTH,
     resolveWordCloudWordSelection(input),
   );
 }
@@ -683,7 +674,10 @@ function createSessionJob(
     reject = fail;
   });
   return {
-    snapshotHash: meta.snapshotHash,
+    snapshotHash:
+      input.channel === 'FREETEXT'
+        ? buildWordCloudSnapshotHash({ ...input, wordSelection: undefined })
+        : meta.snapshotHash,
     epoch,
     input,
     meta,
@@ -769,14 +763,31 @@ export async function analyzeSemanticWordCloudSnapshot(
     jobs.set(sessionKey, queue);
   }
 
-  if (queue.active?.epoch === queue.epoch && queue.active.snapshotHash === meta.snapshotHash) {
-    return queue.active.promise;
-  }
-  if (queue.latest?.epoch === queue.epoch && queue.latest.snapshotHash === meta.snapshotHash) {
-    return queue.latest.promise;
-  }
-
   const job = createSessionJob(input, meta, options, queue.epoch);
+  const existing = [queue.active, queue.latest].find(
+    (entry) => entry?.epoch === queue.epoch && entry.snapshotHash === job.snapshotHash,
+  );
+  if (existing) {
+    const result = await existing.promise;
+    if (existing.meta.snapshotHash === meta.snapshotHash) return result;
+    if (!result.fallbackUsed) return { ...result, snapshotHash: meta.snapshotHash };
+
+    const normalized = await options.normalized;
+    const fallbackMeta = normalized?.meta ?? meta;
+    return {
+      ...result,
+      ...fallbackMeta,
+      posAnalysis: fallbackMeta.posAnalysis,
+      // The shared grouping still determines the encoder model and semantic version.
+      modelId: result.modelId,
+      analysisVersion: result.analysisVersion,
+      snapshotHash: meta.snapshotHash,
+      entries: buildLexicalSemanticFallbackEntries(
+        input,
+        normalized?.tokensByItemId ?? options.tokensByItemId,
+      ),
+    };
+  }
   if (!queue.active) {
     startSessionJob(sessionKey, queue, job);
     return job.promise;

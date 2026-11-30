@@ -128,7 +128,9 @@ describe('applyWordCloudTopicLabels', () => {
     (channel) => {
       const entries = buildLexicalWordCloudEntries(teachingCorpus[channel], 'de', 80);
       const keys = entries.map(({ key }) => key);
-      expect(keys).toEqual(expect.arrayContaining(teachingCorpus.expected.surfaceForms));
+      for (const form of teachingCorpus.expected.surfaceForms) {
+        expect(keys.some((key) => key.split(' ').includes(form))).toBe(true);
+      }
       for (const stopword of teachingCorpus.expected.stopwords) {
         expect(keys).not.toContain(stopword);
       }

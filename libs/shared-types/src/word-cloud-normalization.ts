@@ -15,6 +15,9 @@ export const WORD_CLOUD_DEFAULT_NORMALIZATION: WordCloudNormalization = 'NONE';
 /** Vertragsversion der Normalisierungsachse; Cache- und Snapshot-Schlüssel müssen sie enthalten. */
 export const WORD_CLOUD_NORMALIZATION_ANALYSIS_VERSION = '1.14b.17';
 
+/** Gemeinsame Auswahl und Abdeckung in lexikalischen Ergebnissen und Ersatzansichten. */
+export const WORD_CLOUD_LEXICAL_ANALYSIS_VERSION = '1.14b.20';
+
 /** Hartes Textbudget je Analyse-Item; identisch zum Sidecar-Client. */
 export const WORD_CLOUD_MAX_ITEM_TEXT_CHARS = 4_000;
 
@@ -24,11 +27,7 @@ export const WORD_CLOUD_MAX_ITEM_ID_CHARS = 128;
 /** Snapshot-Größe; deckt Hörsaal-Q&A und Freitext ab. */
 export const WORD_CLOUD_MAX_ANALYZE_ITEMS = 500;
 
-/**
- * N-Gramm-Länge der lexikalischen Aggregation.
- * `1` = nur Unigramme (Q&A-Einzelwörter, Default).
- * `2`/`3` = zusätzlich Bigramme bzw. Trigramme für Freitext „Wörter & Phrasen“.
- */
+/** Erlaubte Längen in älteren Anfragen. Live-Ansichten umfassen bis zu drei Wörter. */
 export const WORD_CLOUD_MAX_NGRAM_LENGTH_VALUES = [1, 2, 3] as const;
 export type WordCloudMaxNgramLength = (typeof WORD_CLOUD_MAX_NGRAM_LENGTH_VALUES)[number];
 export const WORD_CLOUD_DEFAULT_MAX_NGRAM_LENGTH: WordCloudMaxNgramLength = 1;
@@ -175,3 +174,4 @@ export const WORD_CLOUD_WORD_SELECTIONS = [
   'CONTENT',
 ] as const;
 export type WordCloudWordSelection = (typeof WORD_CLOUD_WORD_SELECTIONS)[number];
+export const WORD_CLOUD_DEFAULT_WORD_SELECTION = 'CONCEPTS' satisfies WordCloudWordSelection;

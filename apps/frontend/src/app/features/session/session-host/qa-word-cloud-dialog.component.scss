@@ -38,9 +38,14 @@
   padding-inline: clamp(0.25rem, 1vw, 0.75rem);
 }
 
+.word-cloud-mode-label {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
 .qa-word-cloud-dialog__analysis-toggle {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
   width: fit-content;
   max-width: min(100%, 48rem);
   flex: 0 1 auto;

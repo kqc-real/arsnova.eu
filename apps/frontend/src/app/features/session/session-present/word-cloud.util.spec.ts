@@ -10,22 +10,28 @@ import {
   getStopwordsForLocale,
   normalizeFreeTextResponseForDisplay,
   responseContainsWord,
+  wordCloudExportViewLabel,
   wordCloudViewHint,
 } from './word-cloud.util';
 
 describe('wordCloudViewHint', () => {
-  it('erklärt Wörter, Wortgruppen und Themen in Lehrkraftsprache', () => {
-    expect(wordCloudViewHint('LEXICAL')).toBe('Einzelne Wörter in der eingegebenen Form.');
+  it('erklärt die gemeinsame lexikalische Ansicht und die Themenansicht', () => {
+    const lexicalHint = 'Entdecke wiederkehrende Wörter und Wortgruppen in den Beiträgen.';
+    expect(wordCloudViewHint('LEXICAL')).toBe(lexicalHint);
+    expect(wordCloudViewHint('THEME')).toBe(lexicalHint);
     expect(wordCloudViewHint('LEXICAL', true)).toBe(
       'Fasst »Ergebnis«, »Ergebnisse« und »Ergebnissen« unter »Ergebnis« zusammen.',
     );
-    expect(wordCloudViewHint('THEME')).toContain('Wörter und kurze Wortgruppen');
-    expect(wordCloudViewHint('SEMANTIC')).toContain('zusammengefasst als Themen');
+    expect(wordCloudViewHint('SEMANTIC')).toContain('Entdecke gemeinsame Themen');
   });
 
-  it('beschreibt Fallbacks nach der tatsächlich angezeigten Verarbeitung', () => {
-    expect(wordCloudViewHint('LEXICAL', false)).not.toContain('nach Grundform');
-    expect(wordCloudViewHint('THEME', false)).not.toContain('Themen');
+  it('benennt im Export die tatsächlich angezeigte Ansicht', () => {
+    expect(wordCloudExportViewLabel('LEXICAL', 'LEXICAL')).toBe('Wörter & Wortgruppen');
+    expect(wordCloudExportViewLabel('LEXICAL', 'THEME')).toBe('Wörter & Wortgruppen');
+    expect(wordCloudExportViewLabel('SEMANTIC', 'SEMANTIC')).toBe('Themen');
+    expect(wordCloudExportViewLabel('SEMANTIC', 'LEXICAL')).toBe(
+      'Ersatzansicht mit Wörtern und Wortgruppen',
+    );
   });
 });
 

@@ -914,12 +914,12 @@
     },
     "session.setFreetextWordCloudProjection": {
       "kind": "mutation",
-      "fingerprint": "sha256:d1177b482e1fb0efc5cdd988fd3b4fb6cff24b95c7daea90493f65be31b7d27f",
+      "fingerprint": "sha256:402863db5a983b5800200d8ac816517b560837753e21022c6ffcb6722626ce13",
       "missing": []
     },
     "session.setFreetextWordCloudWordSelection": {
       "kind": "mutation",
-      "fingerprint": "sha256:55d4bf507a831607ac3c5610d1c0167c3bd8d2908b348a0081bf262ca9649e4a",
+      "fingerprint": "sha256:1e4fd0f78e6a9e0a8b5c9d75b94d2c8abae6914d4c56aa8abd453a0bec9ae6b9",
       "missing": []
     },
     "session.setPreferredLiveChannel": {

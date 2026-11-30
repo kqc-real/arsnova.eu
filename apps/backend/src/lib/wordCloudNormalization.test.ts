@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import type { AnalyzeWordCloudInput } from '@arsnova/shared-types';
+import {
+  WORD_CLOUD_LEXICAL_ANALYSIS_VERSION,
+  type AnalyzeWordCloudInput,
+} from '@arsnova/shared-types';
 import {
   buildWordCloudSnapshotHash,
   hashWordCloudText,
@@ -76,6 +79,17 @@ describe('wordCloudNormalization', () => {
     expect(buildWordCloudSnapshotHash({ ...freetext, wordSelection: 'ACTIVITIES' })).not.toBe(
       buildWordCloudSnapshotHash({ ...freetext, wordSelection: 'CONCEPTS' }),
     );
+    expect(buildWordCloudSnapshotHash(freetext)).toBe(
+      buildWordCloudSnapshotHash({ ...freetext, wordSelection: 'CONCEPTS' }),
+    );
+    expect(buildWordCloudSnapshotHash(freetext)).not.toBe(
+      buildWordCloudSnapshotHash({ ...freetext, wordSelection: 'CONTENT' }),
+    );
+    expect(
+      buildWordCloudSnapshotHash({ ...freetext, mode: 'SEMANTIC', wordSelection: 'ACTIVITIES' }),
+    ).not.toBe(
+      buildWordCloudSnapshotHash({ ...freetext, mode: 'SEMANTIC', wordSelection: 'CONCEPTS' }),
+    );
   });
 
   it('hasht Rohtexte stabil und ohne Klartext im Digest', () => {
@@ -99,7 +113,7 @@ describe('wordCloudNormalization', () => {
       normalizationFallbackUsed: true,
       normalizationFallbackReason: 'SIDECAR_UNAVAILABLE',
       fallbackLocale: 'de',
-      analysisVersion: '1.14b.17',
+      analysisVersion: WORD_CLOUD_LEXICAL_ANALYSIS_VERSION,
       modelId: null,
     });
     expect(

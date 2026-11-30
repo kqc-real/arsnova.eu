@@ -69,7 +69,6 @@ export type QaWordCloudDialogData = {
   setAnalysisLanguage?: (locale: string) => void | Promise<void>;
   showThemeRefresh?: () => boolean;
   setAnalysisVariant: (variant: WordCloudAnalysisVariant) => void | Promise<void>;
-  themeModeAvailable: () => boolean;
   themeFallbackHint: () => string | null;
   localCorpus?: () => boolean;
   smoothingVisible?: () => boolean;
@@ -153,7 +152,6 @@ export class QaWordCloudDialogComponent {
     ),
   );
   protected readonly localCorpusNote = textAnalysisCopy.localQaCorpus;
-  readonly themeModeAvailable = computed(() => this.data.themeModeAvailable());
   readonly themeFallbackHint = computed(() => this.data.themeFallbackHint());
   readonly themeWaitHint = computed(() => this.data.themeWaitHint?.() ?? null);
   readonly themeProgressAria = computed(() => {

@@ -236,6 +236,7 @@ const {
   setPresenterSurfaceMutateMock,
   setQaWordCloudProjectionMutateMock,
   setFreetextWordCloudProjectionMutateMock,
+  setFreetextWordCloudWordSelectionMutateMock,
   setQaPresenterSortModeMutateMock,
   pauseQuizMutateMock,
   resumeQuizMutateMock,
@@ -312,6 +313,7 @@ const {
   setPresenterSurfaceMutateMock: vi.fn(),
   setQaWordCloudProjectionMutateMock: vi.fn(),
   setFreetextWordCloudProjectionMutateMock: vi.fn(),
+  setFreetextWordCloudWordSelectionMutateMock: vi.fn(),
   setQaPresenterSortModeMutateMock: vi.fn(),
   pauseQuizMutateMock: vi.fn(),
   resumeQuizMutateMock: vi.fn(),
@@ -393,6 +395,7 @@ vi.mock('../../../core/trpc.client', () => ({
       setPreferredLiveChannel: { mutate: setPreferredLiveChannelMutateMock },
       setPresenterSurface: { mutate: setPresenterSurfaceMutateMock },
       setQaWordCloudProjection: { mutate: setQaWordCloudProjectionMutateMock },
+      setFreetextWordCloudWordSelection: { mutate: setFreetextWordCloudWordSelectionMutateMock },
       setFreetextWordCloudProjection: { mutate: setFreetextWordCloudProjectionMutateMock },
       pauseQuiz: { mutate: pauseQuizMutateMock },
       resumeQuiz: { mutate: resumeQuizMutateMock },
@@ -649,6 +652,7 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
   });
 
   beforeEach(() => {
+    setFreetextWordCloudWordSelectionMutateMock.mockReset();
     sessionStorage.removeItem('arsnova.wordCloudLemmaLocale.ABC123');
     sessionStorage.removeItem('session-expiration-warning:ABC123:2:30');
     sessionStorage.removeItem('session-expiration-warning:ABC123:2:5');
@@ -891,7 +895,7 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
     quickFeedbackHostResultsQueryMock.mockResolvedValue({ totalVotes: 0, options: [] });
     quickFeedbackToggleLockMutateMock.mockResolvedValue({ locked: true, lockVersion: 1 });
     wordCloudAnalyzeQueryMock.mockResolvedValue({
-      mode: 'THEME',
+      mode: 'LEXICAL',
       locale: 'de',
       metric: 'TOP',
       generatedAt: '2026-03-24T12:00:00.000Z',
@@ -8403,8 +8407,9 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
       },
     );
     getCurrentQuestionForHostQueryMock.mockResolvedValue({
+      questionId: '11111111-1111-4111-8111-111111111111',
       order: 5,
-      text: 'Warum bleibt ein Satellit im Orbit?',
+      text: 'Welche Fachbegriffe kennst du?',
       type: 'FREETEXT',
       answers: [],
     });
@@ -8413,7 +8418,7 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
       questionId: '11111111-1111-4111-8111-111111111111',
       questionOrder: 5,
       questionType: 'FREETEXT',
-      questionText: 'Warum bleibt ein Satellit im Orbit?',
+      questionText: 'Welche Fachbegriffe kennst du?',
       responses: ['Gravitation', 'Orbit'],
     });
 
@@ -8445,6 +8450,11 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
     expect(actions.querySelector('.word-cloud__action--maximize')).not.toBeNull();
     expect(actions.textContent).not.toContain('Weitere Optionen');
     expect(analysis.open).toBe(false);
+    const wordSelection = actions.querySelector<HTMLSelectElement>(
+      'app-word-cloud-word-selection select',
+    )!;
+    expect(wordSelection.value).toBe('CONCEPTS');
+    expect(analysis.querySelector('app-word-cloud-word-selection')).toBeNull();
     expect(summary.textContent?.trim()).toContain('Freitext-Analyse');
     expect(cloud.querySelector('.word-cloud__analysis-info')?.closest('details')).toBe(cloud);
     expect(cloud.querySelector('.word-cloud__visual-frame')?.closest('details')).toBe(cloud);
@@ -8461,7 +8471,7 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
     );
     expect(analysis.textContent).toContain('Live-Freitext wird aktualisiert.');
     expect(analysis.querySelector('.session-host__word-cloud-view-hint')?.textContent).toContain(
-      'Einzelne Wörter in der eingegebenen Form',
+      'Entdecke wiederkehrende Wörter und Wortgruppen in den Beiträgen.',
     );
     expect(analysis.querySelector('.session-host__word-cloud-language select')).not.toBeNull();
     expect(
@@ -8487,8 +8497,132 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
     summary.click();
     fixture.detectChanges();
     expect(heading?.textContent?.trim()).toMatch(/^Größte[rs] (?:Begriff|Thema):/);
+    setFreetextWordCloudWordSelectionMutateMock.mockResolvedValueOnce({
+      questionId: '11111111-1111-4111-8111-111111111111',
+      wordSelection: 'ACTIVITIES',
+    });
+    wordSelection.value = 'ACTIVITIES';
+    wordSelection.dispatchEvent(new Event('change', { bubbles: true }));
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(setFreetextWordCloudWordSelectionMutateMock).toHaveBeenCalledWith({
+      code: 'ABC123',
+      questionId: '11111111-1111-4111-8111-111111111111',
+      wordSelection: 'ACTIVITIES',
+    });
+    expect(wordSelection.value).toBe('ACTIVITIES');
+
+    await fixture.componentInstance.setFreetextWordCloudMode('SEMANTIC');
+    fixture.detectChanges();
+    expect(wordSelection.value).toBe('ACTIVITIES');
+    expect(wordSelection.getAttribute('aria-disabled')).toBe('true');
+    expect(actions.textContent).toContain('Themen berücksichtigen die gesamten Beiträge.');
+    await fixture.componentInstance.setFreetextWordCloudMode('PHRASES');
+    fixture.detectChanges();
+    expect(wordSelection.value).toBe('ACTIVITIES');
+    expect(Array.from(wordSelection.options).every((option) => !option.disabled)).toBe(true);
     fixture.destroy();
   });
+
+  it.each([
+    ['disabled', 'ACTIVITIES', 'üben'],
+    ['no_shared_topics', 'QUALITIES', 'hilfreich'],
+    ['failed', 'QUALITIES', 'hilfreich'],
+  ] as const)(
+    'behält die Freitext-Wortauswahl bei Themenersatz %s',
+    async (reason, selection, label) => {
+      const questionId = '11111111-1111-4111-8111-111111111111';
+      const questionText =
+        selection === 'ACTIVITIES' ? 'Was hast du heute geübt?' : 'Wie fandest du den Unterricht?';
+      const responses =
+        selection === 'ACTIVITIES' ? ['üben', 'diskutieren'] : ['hilfreich', 'verständlich'];
+      getInfoQueryMock.mockResolvedValue({
+        ...defaultSession,
+        status: 'ACTIVE',
+        currentQuestion: 5,
+      });
+      onStatusChangedSubscribeMock.mockImplementation(
+        (_input: unknown, opts: { onData: (data: unknown) => void }) => {
+          opts.onData({ status: 'ACTIVE', currentQuestion: 5 });
+          return { unsubscribe: unsubscribeMock };
+        },
+      );
+      getCurrentQuestionForHostQueryMock.mockResolvedValue({
+        questionId,
+        order: 5,
+        text: questionText,
+        type: 'FREETEXT',
+        answers: [],
+      });
+      getLiveFreetextQueryMock.mockResolvedValue({
+        ...defaultLiveFreetext,
+        questionId,
+        questionOrder: 5,
+        questionType: 'FREETEXT',
+        questionText,
+        wordCloudWordSelection: selection,
+        responses,
+      });
+      const entries = [
+        {
+          key: label,
+          label,
+          count: 1,
+          basisLabel: null,
+          variants: [label],
+          confidence: null,
+          members: [{ sourceId: 'response-0', text: label, weight: 1 }],
+        },
+      ];
+      wordCloudAnalyzeQueryMock.mockImplementation(async ({ mode }) =>
+        wordCloudAnalyzeResult({
+          mode,
+          metric: 'TOP',
+          fallbackUsed: mode === 'SEMANTIC',
+          status:
+            mode !== 'SEMANTIC' ? undefined : reason === 'no_shared_topics' ? 'fallback' : reason,
+          semanticFallbackReason:
+            mode === 'SEMANTIC' && reason === 'no_shared_topics' ? reason : undefined,
+          entries,
+        }),
+      );
+      const fixture = setup();
+      fixture.detectChanges();
+      await fixture.whenStable();
+      const component = fixture.componentInstance;
+      component.freetextWordCloudLemmaPreferred.set(false);
+      component.wordCloudExpanded.set(true);
+      fixture.detectChanges();
+      await component.setFreetextWordCloudMode('SEMANTIC');
+      await vi.waitFor(
+        () => {
+          fixture.detectChanges();
+          expect(
+            component.freetextWordCloudSemanticAnalysisResult()?.semanticFallbackReason ??
+              component.freetextWordCloudSemanticAnalysisResult()?.status,
+          ).toBe(reason);
+        },
+        { timeout: 5000 },
+      );
+      expect(wordCloudAnalyzeQueryMock).toHaveBeenCalledWith(
+        expect.objectContaining({ mode: 'SEMANTIC', wordSelection: selection }),
+        expect.anything(),
+      );
+      expect(component.displayedFreetextAnalysisEntries()?.map((entry) => entry.label)).toEqual([
+        label,
+      ]);
+      expect(component.freetextWordCloudDisplayMode()).toBe('LEXICAL');
+      expect(component.freetextExportViewLabel()).toBe('Ersatzansicht mit Wörtern und Wortgruppen');
+      await component.setFreetextWordCloudMode('LEXICAL');
+      fixture.detectChanges();
+      expect(
+        (fixture.nativeElement as HTMLElement).querySelector<HTMLSelectElement>(
+          'app-word-cloud-word-selection select',
+        )?.value,
+      ).toBe(selection);
+      fixture.destroy();
+    },
+  );
 
   it('scrollt die Freitext-Wortwolke nach dem Öffnen in den sichtbaren Bereich', async () => {
     getInfoQueryMock.mockResolvedValue({ ...defaultSession, status: 'ACTIVE' });
@@ -8761,7 +8895,7 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
     fixture.destroy();
   });
 
-  it('schaltet fuer Freitext zwischen Einzelwoertern und Woertern mit Phrasen um', async () => {
+  it('überführt frühere Freitext-Ansichten in dieselbe gemeinsame Berechnung', async () => {
     getCurrentQuestionForHostQueryMock.mockResolvedValue({
       questionId: '11111111-1111-4111-8111-111111111111',
       order: 5,
@@ -8788,7 +8922,7 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
     });
 
     const component = fixture.componentInstance;
-    expect(component.freetextWordCloudMode()).toBe('PHRASES');
+    expect(component.freetextWordCloudMode()).toBe('LEXICAL');
     expect(component.displayedFreetextWordCloudTerms().some((term) => term.key.includes(' '))).toBe(
       true,
     );
@@ -8796,10 +8930,10 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
     component.setFreetextWordCloudMode('WORDS');
     fixture.detectChanges();
 
-    expect(component.freetextWordCloudMode()).toBe('WORDS');
-    expect(
-      component.displayedFreetextWordCloudTerms().every((term) => !term.key.includes(' ')),
-    ).toBe(true);
+    expect(component.freetextWordCloudMode()).toBe('LEXICAL');
+    expect(component.displayedFreetextWordCloudTerms().some((term) => term.key.includes(' '))).toBe(
+      true,
+    );
 
     component.setFreetextWordCloudMode('PHRASES');
     fixture.detectChanges();
@@ -8940,7 +9074,7 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
     expect(scope()).toContain('in 1 Begriff');
     expect(component.freetextWordCloudMode()).toBe('SEMANTIC');
     expect(component.freetextWordCloudSemanticHint()).toBe(
-      'Themen sind hier nicht verfügbar. Nutze Wörter oder Wortgruppen.',
+      'Themen sind hier nicht verfügbar. Stattdessen siehst du Wörter und Wortgruppen.',
     );
     expect(component.freetextWordCloudSmoothingDisabled()).toBe(true);
     expect(component.displayedFreetextAnalysisEntries()?.[0]?.label).toBe('lineare Regression');
@@ -9221,7 +9355,7 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
       expect.objectContaining({ signal: expect.any(AbortSignal) }),
     );
     expect(fixture.nativeElement.textContent).toContain(
-      'Ähnliche Beiträge lassen sich gerade nicht zuverlässig zusammenfassen. Stattdessen werden Wörter oder Wortgruppen gezeigt.',
+      'Ähnliche Beiträge lassen sich gerade nicht zuverlässig zusammenfassen. Stattdessen siehst du Wörter und Wortgruppen.',
     );
     fixture.destroy();
   });
@@ -9465,7 +9599,7 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
       }
       return Promise.resolve(
         wordCloudAnalyzeResult({
-          mode: input?.mode === 'THEME' ? 'THEME' : 'WORDS',
+          mode: input?.mode === 'LEXICAL' ? 'THEME' : 'WORDS',
           status: 'ready',
           entries: [],
         }),
@@ -9631,11 +9765,11 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
       expect(
         fixture.nativeElement.querySelector('.session-host--word-cloud-overlay'),
       ).not.toBeNull();
-      expect(component.freetextWordCloudMode()).toBe('WORDS');
+      expect(component.freetextWordCloudMode()).toBe('LEXICAL');
       expect(component.wordCloudFrozen()).toBe(true);
       expect(component.wordCloudFreezeLabel()).toBe('Anzeige fortsetzen');
       expect(
-        component.displayedFreetextVisibleTerms()?.every((term) => !term.key.includes(' ')),
+        component.displayedFreetextVisibleTerms()?.some((term) => term.key.includes(' ')),
       ).toBe(true);
       expect(wordCloudAnalyzeQueryMock).not.toHaveBeenCalled();
       expect(
@@ -9665,7 +9799,7 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
       expect(fixture.nativeElement.textContent).not.toContain('Maximieren');
 
       const phrasesToggle = fixture.nativeElement.querySelector(
-        '.session-host__extra--maximized mat-button-toggle[value="PHRASES"] button',
+        '.session-host__extra--maximized mat-button-toggle[value="LEXICAL"] button',
       ) as HTMLButtonElement | null;
       expect(phrasesToggle).not.toBeNull();
       expect(
@@ -9680,7 +9814,7 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
       fixture.detectChanges();
       await fixture.whenStable();
 
-      expect(component.freetextWordCloudMode()).toBe('PHRASES');
+      expect(component.freetextWordCloudMode()).toBe('LEXICAL');
       expect(
         component.displayedFreetextVisibleTerms()?.some((term) => term.key.includes(' ')),
       ).toBe(true);
@@ -10048,7 +10182,7 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
     fixture.destroy();
   });
 
-  it('zeigt Phrasen sofort wenn die geglaettete Einzelwort-Wolke umgeschaltet wird', async () => {
+  it('behält die geglättete Wolke beim Übernehmen einer früheren Ansicht', async () => {
     getInfoQueryMock.mockResolvedValue({ ...defaultSession, status: 'ACTIVE' });
     getCurrentQuestionForHostQueryMock.mockResolvedValue({
       questionId: '11111111-1111-4111-8111-111111111111',
@@ -10107,35 +10241,13 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
       component.displayedFreetextAnalysisEntries()?.some((entry) => entry.key.includes(' ')),
     ).toBe(false);
 
-    wordCloudAnalyzeQueryMock.mockImplementation(() => new Promise(() => undefined));
-    await vi.waitUntil(
-      () =>
-        fixture.nativeElement.querySelector(
-          '.session-host__extra--freetext mat-button-toggle[value="PHRASES"] button',
-        ) !== null,
-      { timeout: 5000, interval: 25 },
-    );
-
-    const phrasesToggle = fixture.nativeElement.querySelector(
-      '.session-host__extra--freetext mat-button-toggle[value="PHRASES"] button',
-    ) as HTMLButtonElement;
-    phrasesToggle.click();
+    const previous = component.displayedFreetextAnalysisEntries();
+    const requestCount = wordCloudAnalyzeQueryMock.mock.calls.length;
+    await component.setFreetextWordCloudMode('PHRASES');
     fixture.detectChanges();
-    await Promise.resolve();
-    fixture.detectChanges();
-
-    expect(component.freetextWordCloudMode()).toBe('PHRASES');
-    expect(component.freetextWordCloudSmoothingStatus()).toBe('pending');
-    expect(component.displayedFreetextAnalysisEntries()).toBeNull();
-    expect(component.displayedFreetextVisibleTerms()?.some((term) => term.key.includes(' '))).toBe(
-      true,
-    );
-    expect(component.displayedFreetextVisibleTerms()?.every((term) => term.key.includes(' '))).toBe(
-      true,
-    );
-    const cloud = fixture.debugElement.query(By.directive(WordCloudComponent))
-      ?.componentInstance as WordCloudComponent | undefined;
-    expect(cloud?.words().some((entry) => entry.groupKey.includes(' '))).toBe(true);
+    expect(component.freetextWordCloudMode()).toBe('LEXICAL');
+    expect(component.displayedFreetextAnalysisEntries()).toEqual(previous);
+    expect(wordCloudAnalyzeQueryMock).toHaveBeenCalledTimes(requestCount);
     fixture.destroy();
   });
 
@@ -10272,7 +10384,7 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
     fixture.detectChanges();
 
     const component = fixture.componentInstance;
-    expect(component.freetextWordCloudMode()).toBe('PHRASES');
+    expect(component.freetextWordCloudMode()).toBe('LEXICAL');
     expect(component.displayedFreetextVisibleTerms()?.some((term) => term.key.includes(' '))).toBe(
       true,
     );
@@ -10292,7 +10404,7 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
     ) as HTMLButtonElement | null;
     expect(activeSmoothButton?.getAttribute('aria-pressed')).toBe('true');
     expect(activeSmoothButton?.textContent).toContain('Wortformen zusammengefasst');
-    expect(component.freetextWordCloudMode()).toBe('PHRASES');
+    expect(component.freetextWordCloudMode()).toBe('LEXICAL');
     expect(lemmaAnalyzeCalls()).toHaveLength(1);
     expect(lemmaAnalyzeCalls()[0]).toEqual([
       expect.objectContaining({
@@ -10318,62 +10430,10 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
     );
     expect(component.displayedFreetextWordCloudTerms().length).toBeGreaterThan(0);
 
-    await component.setFreetextWordCloudMode('WORDS');
-    fixture.detectChanges();
-    await fixture.whenStable();
-    await vi.waitUntil(
-      () =>
-        component.freetextWordCloudSmoothingStatus() === 'active' &&
-        lemmaAnalyzeCalls().some(
-          (call) => (call[0] as { maxNgramLength?: number }).maxNgramLength === 1,
-        ),
-      {
-        timeout: 5000,
-        interval: 25,
-      },
-    );
-    expect(lemmaAnalyzeCalls()[1]).toEqual([
-      expect.objectContaining({
-        normalization: 'LEMMA',
-        maxNgramLength: 1,
-      }),
-    ]);
-    expect(component.freetextWordCloudSmoothingStatus()).toBe('active');
-    expect(component.displayedFreetextAnalysisEntries()).toEqual([
-      expect.objectContaining({ label: 'Lernen' }),
-    ]);
-    expect(
-      component.displayedFreetextAnalysisEntries()?.some((entry) => entry.key.includes(' ')),
-    ).toBe(false);
-
-    await component.setFreetextWordCloudMode('PHRASES');
-    fixture.detectChanges();
-    await fixture.whenStable();
-    await vi.waitUntil(
-      () =>
-        component.freetextWordCloudSmoothingStatus() === 'active' &&
-        lemmaAnalyzeCalls().filter(
-          (call) => (call[0] as { maxNgramLength?: number }).maxNgramLength === 3,
-        ).length === 2,
-      {
-        timeout: 5000,
-        interval: 25,
-      },
-    );
-    expect(lemmaAnalyzeCalls()[2]).toEqual([
-      expect.objectContaining({
-        normalization: 'LEMMA',
-        maxNgramLength: 3,
-      }),
-    ]);
-    expect(
-      component.displayedFreetextAnalysisEntries()?.some((entry) => entry.key.includes(' ')),
-    ).toBe(true);
-
     await component.toggleFreetextWordCloudSmoothing();
     fixture.detectChanges();
     await new Promise((resolve) => setTimeout(resolve, 50));
-    expect(lemmaAnalyzeCalls()).toHaveLength(3);
+    expect(lemmaAnalyzeCalls()).toHaveLength(1);
     expect(component.freetextWordCloudSmoothingStatus()).toBe('idle');
     expect(component.displayedFreetextVisibleTerms()).toBeNull();
     expect(component.displayedFreetextAnalysisEntries()).toEqual([
@@ -10438,7 +10498,8 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
     expect(component.displayedFreetextAnalysisEntries()?.length).toBeGreaterThan(0);
 
     wordCloudAnalyzeQueryMock.mockRejectedValue(new Error('sidecar timeout'));
-    await component.setFreetextWordCloudMode('WORDS');
+    await component.setWordCloudLemmaLocale('en');
+    await component.toggleFreetextWordCloudSmoothing();
     await vi.waitUntil(
       () =>
         component.freetextWordCloudSmoothingHint() ===
@@ -13970,15 +14031,13 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
       expect(config['height']).toBe('100dvh');
       const data = config['data'] as {
         analysisVariant: () => string;
-        themeModeAvailable: () => boolean;
         sortMode: () => string;
         title: () => string;
         tooltipMetricLabel: () => string;
         weightingHint: () => string | null;
         presenterViewActionLabel: () => string;
       };
-      expect(data.analysisVariant()).toBe('THEME');
-      expect(data.themeModeAvailable()).toBe(true);
+      expect(data.analysisVariant()).toBe('LEXICAL');
       expect(data.sortMode()).toBe('CONTROVERSIAL');
       expect(data.title()).toBe('Q&A-Wortwolke');
       expect(data.tooltipMetricLabel()).toBe('Geteilte Stimmen');
@@ -14241,7 +14300,7 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
     fixture.destroy();
   });
 
-  it('startet die Q&A-Wortwolke standardmaessig im Themenmodus', async () => {
+  it('startet Q&A in Wörter & Wortgruppen', async () => {
     getInfoQueryMock.mockResolvedValue({
       ...defaultSession,
       status: 'ACTIVE',
@@ -14276,7 +14335,7 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
       },
     ]);
     wordCloudAnalyzeQueryMock.mockResolvedValue({
-      mode: 'THEME',
+      mode: 'LEXICAL',
       locale: 'de',
       metric: 'BEST',
       generatedAt: '2026-03-24T12:00:00.000Z',
@@ -14328,11 +14387,11 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
     });
     fixture.detectChanges();
 
-    expect(fixture.componentInstance.qaWordCloudAnalysisVariant()).toBe('THEME');
+    expect(fixture.componentInstance.qaWordCloudAnalysisVariant()).toBe('LEXICAL');
     expect(wordCloudAnalyzeQueryMock).toHaveBeenCalledWith(
       expect.objectContaining({
         sessionCode: 'ABC123',
-        mode: 'THEME',
+        mode: 'LEXICAL',
       }),
       expect.objectContaining({ signal: expect.any(AbortSignal) }),
     );
@@ -14355,7 +14414,7 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
       expect.objectContaining({
         code: 'ABC123',
         projection: expect.objectContaining({
-          mode: 'THEME',
+          mode: 'LEXICAL',
           metric: 'BEST',
           smoothingActive: expect.any(Boolean),
           analysisEntries: expect.arrayContaining([
@@ -14458,7 +14517,7 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
     fixture.destroy();
   });
 
-  it('schaltet fuer die Q&A-Wortwolke in den Themenmodus und rendert erfolgreiche Theme-Entries', async () => {
+  it('zeigt die kanonischen Wortgruppen in Q&A', async () => {
     getInfoQueryMock.mockResolvedValue({
       ...defaultSession,
       status: 'ACTIVE',
@@ -14493,7 +14552,7 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
       },
     ]);
     wordCloudAnalyzeQueryMock.mockResolvedValue({
-      mode: 'THEME',
+      mode: 'LEXICAL',
       locale: 'de',
       metric: 'TOP',
       generatedAt: '2026-03-24T12:00:00.000Z',
@@ -14552,12 +14611,12 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
     expect(wordCloudAnalyzeQueryMock).toHaveBeenCalledWith(
       {
         sessionCode: 'ABC123',
-        mode: 'THEME',
+        mode: 'LEXICAL',
         locale: fixture.componentInstance.qaWordCloudAnalysisLocale(),
         metric: 'BEST',
         filter: 'ALL_ELIGIBLE',
         normalization: 'NONE',
-        maxEntries: 40,
+        maxEntries: 80,
         limit: 100,
       },
       expect.objectContaining({ signal: expect.any(AbortSignal) }),
@@ -14574,11 +14633,9 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
       analysisVariant: () => string;
       analysisEntries: () => Array<{ label: string }> | null;
       responseTextsBySourceId: () => Readonly<Record<string, string>>;
-      themeModeAvailable: () => boolean;
       themeFallbackHint: () => string | null;
     };
-    expect(data.analysisVariant()).toBe('THEME');
-    expect(data.themeModeAvailable()).toBe(true);
+    expect(data.analysisVariant()).toBe('LEXICAL');
     expect(data.analysisEntries()).toMatchObject([{ label: 'Kapitel 4' }]);
     expect(data.responseTextsBySourceId()).toEqual({
       '11111111-1111-4111-8111-111111111111': 'Kommt Kapitel 4 in der Klausur vor?',
@@ -14623,7 +14680,7 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
       },
     ]);
     wordCloudAnalyzeQueryMock.mockResolvedValue({
-      mode: 'THEME',
+      mode: 'LEXICAL',
       locale: 'de',
       metric: 'TOP',
       generatedAt: '2026-03-24T12:00:00.000Z',
@@ -14681,11 +14738,9 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
     const data = config['data'] as {
       analysisVariant: () => string;
       analysisEntries: () => Array<{ label: string }> | null;
-      themeModeAvailable: () => boolean;
       themeFallbackHint: () => string | null;
     };
-    expect(data.analysisVariant()).toBe('THEME');
-    expect(data.themeModeAvailable()).toBe(true);
+    expect(data.analysisVariant()).toBe('LEXICAL');
     expect(data.analysisEntries()?.[0]?.label).toBe('Kapitel 4');
     expect(data.themeFallbackHint()).toBeNull();
     fixture.destroy();
@@ -14715,7 +14770,7 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
       },
     ]);
     wordCloudAnalyzeQueryMock.mockResolvedValue({
-      mode: 'THEME',
+      mode: 'LEXICAL',
       locale: 'de',
       metric: 'TOP',
       generatedAt: '2026-03-24T12:00:00.000Z',
@@ -14770,13 +14825,11 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
     const [, config] = dialogOpenMock.mock.calls[0] as [unknown, Record<string, unknown>];
     const data = config['data'] as {
       analysisVariant: () => string;
-      themeModeAvailable: () => boolean;
       themeFallbackHint: () => string | null;
       terms: () => Array<{ key: string }> | null;
       analysisEntries: () => Array<{ label: string }> | null;
     };
-    expect(data.analysisVariant()).toBe('THEME');
-    expect(data.themeModeAvailable()).toBe(true);
+    expect(data.analysisVariant()).toBe('LEXICAL');
     expect(data.themeFallbackHint()).toBeNull();
     expect(data.terms()).toBeNull();
     expect(data.analysisEntries()?.[0]?.label).toBe('gewinnt');
@@ -14915,7 +14968,7 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
 
     expect(fixture.componentInstance.qaWordCloudAnalysisVariant()).toBe('SEMANTIC');
     expect(fixture.componentInstance.qaWordCloudThemeFallbackHint()).toBe(
-      'Themen sind hier nicht verfügbar. Nutze Wörter oder Wortgruppen.',
+      'Themen sind hier nicht verfügbar. Stattdessen siehst du Wörter und Wortgruppen.',
     );
     expect(fixture.componentInstance.qaWordCloudSmoothingDisabled()).toBe(true);
     expect(fixture.componentInstance.qaWordCloudSmoothingStatus()).toBe('idle');
@@ -15262,9 +15315,7 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
     await component.openQaWordCloudDialog();
     await vi.waitFor(() => expect(component.qaWordCloudSmoothingStatus()).toBe('active'));
     expect(component.qaWordCloudAnalyzedCount()).toBe(500);
-    expect(component.qaWordCloudAnalysisEntries()?.map(({ label }) => label)).toEqual(
-      expect.arrayContaining(['Alter Begriff', 'Ergebnis']),
-    );
+    expect(component.qaWordCloudAnalysisEntries()?.map(({ label }) => label)).toEqual(['Ergebnis']);
 
     revision = 11;
     component.qaListRankingRevision.set('11:BEST:');
@@ -15279,9 +15330,7 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
 
     await component.toggleQaWordCloudSmoothing();
     expect(component.qaWordCloudSmoothingStatus()).toBe('active');
-    expect(component.qaWordCloudAnalysisEntries()?.map(({ label }) => label)).toEqual(
-      expect.arrayContaining(['Neuer Begriff', 'Ergebnis']),
-    );
+    expect(component.qaWordCloudAnalysisEntries()?.map(({ label }) => label)).toEqual(['Ergebnis']);
     expect(wordCloudAnalyzeQueryMock).toHaveBeenLastCalledWith(
       expect.objectContaining({ limit: 500, normalization: 'LEMMA' }),
       expect.anything(),
@@ -15423,7 +15472,7 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
     await vi.waitFor(
       () => {
         expect(component.qaWordCloudThemeFallbackHint()).toBe(
-          'Themen konnten gerade nicht aktualisiert werden. Nutze die bisherige Ansicht oder versuche es erneut.',
+          'Themen konnten gerade nicht aktualisiert werden. Stattdessen siehst du Wörter und Wortgruppen.',
         );
         expectScopedProjection('failed');
       },
@@ -15457,7 +15506,7 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
     qaListQueryMock.mockResolvedValue([question]);
     wordCloudAnalyzeQueryMock.mockResolvedValue(
       wordCloudAnalyzeResult({
-        mode: 'THEME',
+        mode: 'LEXICAL',
         analyzedQuestionCount: 1,
         eligibleQuestionCount: 1,
         entries: [
@@ -15543,7 +15592,7 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
       status: 'PENDING' as const,
     };
     const result = wordCloudAnalyzeResult({
-      mode: 'THEME',
+      mode: 'LEXICAL',
       analyzedQuestionCount: 1,
       eligibleQuestionCount: 1,
       entries: [
@@ -15586,7 +15635,7 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
     );
     await vi.waitFor(() =>
       expect(wordCloudAnalyzeQueryMock).toHaveBeenLastCalledWith(
-        expect.objectContaining({ mode: 'THEME', filter: 'ALL_ELIGIBLE' }),
+        expect.objectContaining({ mode: 'LEXICAL', filter: 'ALL_ELIGIBLE' }),
         expect.anything(),
       ),
     );
@@ -15856,7 +15905,7 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
     expect(fixture.componentInstance.qaWordCloudThemeAnalysisResult()?.status).toBe('ready');
     expect(fixture.componentInstance.qaWordCloudSemanticStale()).toBe(true);
     expect(fixture.componentInstance.qaWordCloudThemeFallbackHint()).toContain(
-      'Themen konnten gerade nicht aktualisiert werden. Nutze die bisherige Ansicht oder versuche es erneut.',
+      'Themen konnten gerade nicht aktualisiert werden. Der bisherige Stand bleibt sichtbar.',
     );
     fixture.destroy();
   });
@@ -16011,7 +16060,7 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
 
   function wordCloudAnalyzeResult(overrides: Record<string, unknown> = {}) {
     return {
-      mode: 'THEME',
+      mode: 'LEXICAL',
       locale: 'de',
       metric: 'BEST',
       generatedAt: '2026-03-24T12:00:00.000Z',
@@ -16136,7 +16185,7 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
       () =>
         wordCloudAnalyzeQueryMock.mock.calls.some(
           (call) =>
-            (call[0] as { mode?: string; normalization?: string }).mode === 'THEME' &&
+            (call[0] as { mode?: string; normalization?: string }).mode === 'LEXICAL' &&
             (call[0] as { normalization?: string }).normalization === 'NONE',
         ) && lemmaAnalyzeCalls().length >= 1,
       { timeout: 5000, interval: 25 },
@@ -16148,13 +16197,13 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
     expect(lemmaAnalyzeCalls()).toHaveLength(1);
     expect(wordCloudAnalyzeQueryMock).toHaveBeenCalledWith(
       expect.objectContaining({
-        mode: 'THEME',
+        mode: 'LEXICAL',
         normalization: 'NONE',
       }),
       expect.objectContaining({ signal: expect.any(AbortSignal) }),
     );
 
-    expect(fixture.componentInstance.qaWordCloudEffectiveAnalysisVariant()).toBe('THEME');
+    expect(fixture.componentInstance.qaWordCloudEffectiveAnalysisVariant()).toBe('LEXICAL');
     expect(lemmaAnalyzeCalls()).toHaveLength(1);
     expect(lemmaAnalyzeCalls()[0]).toEqual([
       expect.objectContaining({
@@ -16175,7 +16224,6 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
     );
     expect(fixture.componentInstance.qaWordCloudLocalTerms()).toBeNull();
     expect(fixture.componentInstance.qaWordCloudAnalysisEntries()).toMatchObject([
-      { label: 'Kapitel 4' },
       { label: 'Klausur' },
     ]);
 
@@ -16189,14 +16237,13 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
     fixture.componentInstance.setQaWordCloudAnalysisVariant('THEME');
     fixture.detectChanges();
     expect(fixture.componentInstance.qaWordCloudAnalysisEntries()).toMatchObject([
-      { label: 'Kapitel 4' },
       { label: 'Klausur' },
     ]);
 
     await fixture.componentInstance.toggleQaWordCloudSmoothing();
     expect(lemmaAnalyzeCalls()).toHaveLength(1);
     expect(fixture.componentInstance.qaWordCloudSmoothingStatus()).toBe('idle');
-    expect(fixture.componentInstance.qaWordCloudEffectiveAnalysisVariant()).toBe('THEME');
+    expect(fixture.componentInstance.qaWordCloudEffectiveAnalysisVariant()).toBe('LEXICAL');
     expect(fixture.componentInstance.qaWordCloudLocalTerms()).toBeNull();
     expect(fixture.componentInstance.qaWordCloudAnalysisEntries()).toMatchObject([
       { label: 'Kapitel 4' },
@@ -16204,7 +16251,7 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
     fixture.destroy();
   });
 
-  it('glaettet Q&A-Woerter & Phrasen nur bei den Einzelwoertern und laesst Phrasen stehen', async () => {
+  it('verwendet nur den gemeinsamen geglätteten Q&A-Snapshot', async () => {
     getInfoQueryMock.mockResolvedValue({
       ...defaultSession,
       status: 'ACTIVE',
@@ -16250,7 +16297,7 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
         }
 
         return wordCloudAnalyzeResult({
-          mode: 'THEME',
+          mode: 'LEXICAL',
           entries: [
             {
               key: 'kommt',
@@ -16285,7 +16332,7 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
       timeout: 5000,
       interval: 25,
     });
-    expect(fixture.componentInstance.qaWordCloudEffectiveAnalysisVariant()).toBe('THEME');
+    expect(fixture.componentInstance.qaWordCloudEffectiveAnalysisVariant()).toBe('LEXICAL');
 
     expect(fixture.componentInstance.qaWordCloudLemmaSnapshotVisible()).toBe(true);
     expect(fixture.componentInstance.qaWordCloudSmoothingStatus()).toBe('active');
@@ -16388,7 +16435,7 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
       timeout: 5000,
       interval: 25,
     });
-    expect(fixture.componentInstance.qaWordCloudEffectiveAnalysisVariant()).toBe('THEME');
+    expect(fixture.componentInstance.qaWordCloudEffectiveAnalysisVariant()).toBe('LEXICAL');
 
     fixture.componentInstance.setQaWordCloudAnalysisVariant('SEMANTIC');
     fixture.detectChanges();
@@ -16407,7 +16454,7 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
     );
     expect(
       fixture.componentInstance.qaWordCloudAnalysisEntries()?.map((entry) => entry.label),
-    ).toEqual(['Kapitel 4', 'Klausur']);
+    ).toEqual(['Klausur']);
 
     const lemmaCount = lemmaAnalyzeCalls().length;
     await fixture.componentInstance.toggleQaWordCloudSmoothing();
@@ -16496,7 +16543,7 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
         }
 
         return wordCloudAnalyzeResult({
-          mode: 'THEME',
+          mode: 'LEXICAL',
           entries: [
             {
               key: 'kapitel 4',
@@ -16534,7 +16581,7 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
     );
     expect(
       fixture.componentInstance.qaWordCloudAnalysisEntries()?.map((entry) => entry.label),
-    ).toEqual(['Kapitel 4', 'Klausur']);
+    ).toEqual(['Klausur']);
 
     fixture.componentInstance.setQaWordCloudAnalysisVariant('SEMANTIC');
     fixture.detectChanges();
@@ -16552,7 +16599,7 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
     );
     expect(
       fixture.componentInstance.qaWordCloudAnalysisEntries()?.map((entry) => entry.label),
-    ).toEqual(['Kapitel 4', 'Klausur']);
+    ).toEqual(['Klausur']);
     const [, dialogConfig] = dialogOpenMock.mock.calls.at(-1) as [
       unknown,
       { data: { hasPreparedThemes?: () => boolean } },
@@ -17134,7 +17181,6 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
     );
     expect(lemmaAnalyzeCalls()).toHaveLength(1);
     expect(fixture.componentInstance.qaWordCloudAnalysisEntries()).toMatchObject([
-      { label: 'Kapitel 4' },
       { label: 'Klausur' },
     ]);
 
@@ -17182,7 +17228,7 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
     fixture.destroy();
   });
 
-  it('laesst den Themenmodus bei NONE, wenn die Glaettung fehlschlaegt oder abgeschaltet ist', async () => {
+  it('behält den lexikalischen Snapshot bei fehlender Glättung', async () => {
     getInfoQueryMock.mockResolvedValue({
       ...defaultSession,
       status: 'ACTIVE',
@@ -17277,7 +17323,7 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
 
     expect(fixture.componentInstance.qaWordCloudSmoothingStatus()).toBe('idle');
     expect(fixture.componentInstance.qaWordCloudLemmaSnapshotVisible()).toBe(false);
-    expect(fixture.componentInstance.qaWordCloudEffectiveAnalysisVariant()).toBe('THEME');
+    expect(fixture.componentInstance.qaWordCloudEffectiveAnalysisVariant()).toBe('LEXICAL');
     expect(fixture.componentInstance.qaWordCloudLocalTerms()).toBeNull();
     expect(fixture.componentInstance.qaWordCloudAnalysisEntries()).toMatchObject([
       { label: 'Kapitel 4' },
@@ -17288,18 +17334,12 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
       () =>
         wordCloudAnalyzeQueryMock.mock.calls.some(
           (call) =>
-            (call[0] as { mode?: string; normalization?: string }).mode === 'THEME' &&
+            (call[0] as { mode?: string; normalization?: string }).mode === 'LEXICAL' &&
             (call[0] as { normalization?: string }).normalization === 'NONE',
         ),
       { timeout: 5000, interval: 25 },
     );
-    const themeCalls = wordCloudAnalyzeQueryMock.mock.calls.filter(
-      (call) => (call[0] as { mode?: string }).mode === 'THEME',
-    );
-    expect(themeCalls.length).toBeGreaterThan(0);
-    expect(
-      themeCalls.every((call) => (call[0] as { normalization?: string }).normalization === 'NONE'),
-    ).toBe(true);
+    expect(lemmaAnalyzeCalls()).toHaveLength(1);
     fixture.destroy();
   });
 

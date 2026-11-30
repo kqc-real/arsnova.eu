@@ -44,31 +44,18 @@ export function wordCloudViewHint(
   displayedVariant: WordCloudAnalysisVariant,
   groupedByLemma = false,
 ): string {
-  switch (displayedVariant) {
-    case 'LEXICAL':
-      return groupedByLemma
-        ? textAnalysisCopy.smoothInfo
-        : $localize`:@@wordCloud.viewHintWordsOriginal:Einzelne Wörter in der eingegebenen Form.`;
-    case 'THEME':
-      return $localize`:@@wordCloud.viewHintPhrases:Wörter und kurze Wortgruppen wie »roter Faden«.`;
-    case 'SEMANTIC':
-      return $localize`:@@wordCloud.viewHintTopics:Ähnliche Beiträge, zusammengefasst als Themen.`;
-  }
+  if (displayedVariant === 'SEMANTIC') return textAnalysisCopy.topicsInfo;
+  return groupedByLemma ? textAnalysisCopy.smoothInfo : textAnalysisCopy.lexicalInfo;
 }
 
 export function wordCloudExportViewLabel(
   selected: WordCloudAnalysisVariant,
   displayed: WordCloudAnalysisVariant,
 ): string {
-  if (displayed === 'SEMANTIC') return $localize`:@@wordCloud.exportTopics:Themen`;
-  if (selected !== displayed) {
-    return displayed === 'THEME'
-      ? $localize`:@@wordCloud.exportFallbackPhrases:Ersatzansicht mit Wörtern und Wortgruppen`
-      : $localize`:@@wordCloud.exportFallbackWords:Ersatzansicht mit Wörtern`;
-  }
-  return displayed === 'THEME'
-    ? $localize`:@@wordCloud.exportPhrases:Wörter und Wortgruppen`
-    : $localize`:@@wordCloud.exportWords:Wörter`;
+  if (displayed === 'SEMANTIC') return textAnalysisCopy.topics;
+  return selected === 'SEMANTIC'
+    ? $localize`:@@wordCloud.exportFallbackPhrases:Ersatzansicht mit Wörtern und Wortgruppen`
+    : textAnalysisCopy.lexical;
 }
 export {
   getQaWordCloudQuestionWeight,

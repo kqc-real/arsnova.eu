@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { WORD_CLOUD_NORMALIZATION_ANALYSIS_VERSION } from '@arsnova/shared-types';
+import { WORD_CLOUD_LEXICAL_ANALYSIS_VERSION } from '@arsnova/shared-types';
 import { trpcDodIt } from './test-utils/trpc-dod-evidence';
 import { SpacyClientError } from '../lib/spacyClient';
 import * as spacyClient from '../lib/spacyClient';
@@ -45,339 +45,33 @@ describe('wordCloud.analyze', () => {
       procedure: 'wordCloud.analyze',
       case: 'happy',
       mode: 'direct',
-      title: 'buendelt paraphrasennahe Fragen im Themenmodus zu erklaerbaren Clustern',
+      title: 'verwendet für alte Wort- und Phrasenanfragen denselben lexikalischen Snapshot',
     },
     async () => {
-      const result = await hostCaller.analyze({
+      const request = {
         sessionCode: 'ABC123',
-        mode: 'THEME',
-        locale: 'de',
-        metric: 'BEST',
-        maxEntries: 5,
+        locale: 'de' as const,
+        metric: 'BEST' as const,
         items: [
-          {
-            id: '11111111-1111-4111-8111-111111111111',
-            text: 'Kommt Kapitel 4 in der Klausur vor?',
-            weight: 8,
-          },
-          {
-            id: '22222222-2222-4222-8222-222222222222',
-            text: 'Brauchen wir Kapitel 4 fuer die Pruefung?',
-            weight: 5,
-          },
-          {
-            id: '33333333-3333-4333-8333-333333333333',
-            text: 'Wie funktioniert lineare Regression im Praxisprojekt?',
-            weight: 3,
-          },
-          {
-            id: '44444444-4444-4444-8444-444444444444',
-            text: 'Wann nutzen wir lineare Regression fuer Prognosen?',
-            weight: 4,
-          },
+          { id: 'a', text: 'lineare Regression. Stichprobe.', weight: 8 },
+          { id: 'b', text: 'logistische Regression', weight: 5 },
         ],
-      });
-
-      expect(result.analyzedItemCount).toBe(4);
-      expect(result.mode).toBe('THEME');
-      expect(result.metric).toBe('BEST');
-      expect(result.fallbackUsed).toBe(false);
-      expect(result.status).toBe('ready');
-      expect(result.modelVersion).toBeNull();
-      expect(result.normalization).toBe('NONE');
-      expect(result.normalizationApplied).toBe('NONE');
-      expect(result.normalizationFallbackUsed).toBe(false);
-      expect(result.normalizationFallbackReason).toBeNull();
-      expect(result.analysisVersion).toBe(WORD_CLOUD_NORMALIZATION_ANALYSIS_VERSION);
-      expect(result.snapshotHash).toMatch(/^[a-f0-9]{64}$/);
-      expect(result.entries).toHaveLength(2);
-      expect(result.entries[0]).toMatchObject({
-        key: 'kapitel 4',
-        label: 'Kapitel 4',
-        count: 13,
-        basisLabel: 'Kapitel 4',
-        variants: ['Kapitel 4'],
-      });
-      expect(result.entries[0]?.members).toHaveLength(2);
-      expect(result.entries[0]?.members.map((member) => member.text)).toEqual([
-        'Kommt Kapitel 4 in der Klausur vor?',
-        'Brauchen wir Kapitel 4 fuer die Pruefung?',
-      ]);
-      expect(result.entries[0]?.confidence).toBeGreaterThanOrEqual(0.65);
-      expect(result.entries[0]?.confidence).toBeLessThan(0.85);
-      expect(result.entries[1]).toMatchObject({
-        key: 'lineare regression',
-        label: 'lineare Regression',
-        count: 7,
-        basisLabel: 'lineare Regression',
-        variants: ['lineare Regression'],
-      });
-      expect(result.entries[1]?.confidence).toBeGreaterThanOrEqual(0.65);
-      expect(result.entries[1]?.confidence).toBeLessThan(0.85);
-      expect(prismaMock.session.findUnique).toHaveBeenCalledWith({
-        where: { code: 'ABC123' },
-        select: { id: true },
-      });
+      };
+      const lexical = await hostCaller.analyze({ ...request, mode: 'LEXICAL', maxNgramLength: 1 });
+      const legacy = await hostCaller.analyze({ ...request, mode: 'THEME', maxNgramLength: 3 });
+      expect(lexical.mode).toBe('LEXICAL');
+      expect(legacy.snapshotHash).toBe(lexical.snapshotHash);
+      expect(legacy.entries).toEqual(lexical.entries);
+      expect(lexical.analysisVersion).toBe(WORD_CLOUD_LEXICAL_ANALYSIS_VERSION);
+      expect(lexical.entries).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({ key: 'regression', count: 13 }),
+          expect.objectContaining({ key: 'lineare regression', count: 8 }),
+          expect.objectContaining({ key: 'stichprobe', count: 8 }),
+        ]),
+      );
     },
   );
-
-  it('buendelt englische Paraphrasen im Themenmodus ueber gemeinsame Kernphrasen', async () => {
-    const result = await hostCaller.analyze({
-      sessionCode: 'ABC123',
-      mode: 'THEME',
-      locale: 'en',
-      metric: 'TOP',
-      items: [
-        {
-          id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
-          text: 'How does linear regression work in practice?',
-          weight: 4,
-        },
-        {
-          id: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
-          text: 'When do we use linear regression for forecasts?',
-          weight: 5,
-        },
-      ],
-    });
-
-    expect(result.fallbackUsed).toBe(false);
-    expect(result.entries).toMatchObject([
-      {
-        key: 'linear regression',
-        label: 'linear regression',
-        count: 9,
-        basisLabel: 'linear regression',
-        variants: ['linear regression'],
-      },
-    ]);
-    expect(result.entries[0]?.members).toHaveLength(2);
-  });
-
-  it('bevorzugt fachliche Kernphrasen vor generischen Q&A-Traegern im Deutschen', async () => {
-    const result = await hostCaller.analyze({
-      sessionCode: 'ABC123',
-      mode: 'THEME',
-      locale: 'de',
-      metric: 'TOP',
-      items: [
-        {
-          id: 'dddddddd-dddd-4ddd-8ddd-dddddddddddd',
-          text: 'Welche Themen rund um lineare Regression sind klausurrelevant?',
-          weight: 6,
-        },
-        {
-          id: 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee',
-          text: 'Koennen wir das Thema lineare Regression fuer die Pruefung einordnen?',
-          weight: 4,
-        },
-      ],
-    });
-
-    expect(result.fallbackUsed).toBe(false);
-    expect(result.entries).toMatchObject([
-      {
-        key: 'lineare regression',
-        label: 'lineare Regression',
-        count: 10,
-        basisLabel: 'lineare Regression',
-        variants: ['lineare Regression'],
-      },
-    ]);
-    expect(result.entries[0]?.label.toLocaleLowerCase()).not.toContain('thema');
-    expect(result.entries[0]?.label.toLocaleLowerCase()).not.toContain('klausur');
-  });
-
-  it('filtert zusaetzliche deutsche Traegerwoerter wie sich, werden oder schwaecht im Themenmodus', async () => {
-    const result = await hostCaller.analyze({
-      sessionCode: 'ABC123',
-      mode: 'THEME',
-      locale: 'de',
-      metric: 'TOP',
-      items: [
-        {
-          id: 'abababab-abab-4bab-8bab-abababababab',
-          text: 'Erkläre, warum sich beim Wahlrecht eher große Unterschiede zeigen und woran es direkt liegt.',
-          weight: 5,
-        },
-        {
-          id: 'cdcdcdcd-cdcd-4dcd-8dcd-cdcdcdcdcdcd',
-          text: 'Warum werden über das Wahlrecht trotz mehr Debatten neue Modelle diskutiert, obwohl manches dran bleibt?',
-          weight: 4,
-        },
-        {
-          id: 'efefefef-efef-4fef-8fef-efefefefefef',
-          text: 'Was hilft beim Wahlrecht, wenn ein Vorschlag kleiner wirkt, Parteien schwächt und sich schwer erklären lässt?',
-          weight: 3,
-        },
-      ],
-    });
-
-    expect(result.fallbackUsed).toBe(false);
-    expect(result.entries).toMatchObject([
-      {
-        key: 'wahlrecht',
-        label: 'Wahlrecht',
-        count: 12,
-        basisLabel: 'Wahlrecht',
-        variants: ['Wahlrecht'],
-      },
-    ]);
-    expect(result.entries[0]?.label.toLocaleLowerCase()).not.toContain('sich');
-    expect(result.entries[0]?.label.toLocaleLowerCase()).not.toContain('werden');
-    expect(result.entries[0]?.label.toLocaleLowerCase()).not.toContain('über');
-    expect(result.entries[0]?.label.toLocaleLowerCase()).not.toContain('schwächt');
-  });
-
-  it('bevorzugt fachliche Kernphrasen vor generischen Q&A-Traegern im Englischen', async () => {
-    const result = await hostCaller.analyze({
-      sessionCode: 'ABC123',
-      mode: 'THEME',
-      locale: 'en',
-      metric: 'TOP',
-      items: [
-        {
-          id: 'ffffffff-ffff-4fff-8fff-ffffffffffff',
-          text: 'Which topic about linear regression is exam relevant?',
-          weight: 5,
-        },
-        {
-          id: '99999999-9999-4999-8999-999999999999',
-          text: 'Can we place the topic linear regression for the exam?',
-          weight: 4,
-        },
-      ],
-    });
-
-    expect(result.fallbackUsed).toBe(false);
-    expect(result.entries).toMatchObject([
-      {
-        key: 'linear regression',
-        label: 'linear regression',
-        count: 9,
-        basisLabel: 'linear regression',
-        variants: ['linear regression'],
-      },
-    ]);
-    expect(result.entries[0]?.label.toLocaleLowerCase()).not.toContain('topic');
-    expect(result.entries[0]?.label.toLocaleLowerCase()).not.toContain('exam');
-  });
-
-  it('stuft einen einzelnen numerischen Themenanker vorsichtig ein', async () => {
-    const result = await hostCaller.analyze({
-      sessionCode: 'ABC123',
-      mode: 'THEME',
-      locale: 'de',
-      metric: 'TOP',
-      items: [
-        {
-          id: '12121212-1212-4212-8212-121212121212',
-          text: 'Kommt Kapitel 4 in der Klausur vor?',
-          weight: 4,
-        },
-      ],
-    });
-
-    expect(result.fallbackUsed).toBe(false);
-    expect(result.entries).toMatchObject([
-      {
-        key: 'kapitel 4',
-        label: 'Kapitel 4',
-        count: 4,
-        basisLabel: 'Kapitel 4',
-        variants: ['Kapitel 4'],
-      },
-    ]);
-    expect(result.entries[0]?.confidence).toBeLessThan(0.65);
-  });
-
-  it('stuft dreifach belegte Themencluster als hohe Sicherheit ein', async () => {
-    const result = await hostCaller.analyze({
-      sessionCode: 'ABC123',
-      mode: 'THEME',
-      locale: 'de',
-      metric: 'TOP',
-      items: [
-        {
-          id: '13131313-1313-4313-8313-131313131313',
-          text: 'Wie funktioniert lineare Regression im Praxisprojekt?',
-          weight: 4,
-        },
-        {
-          id: '14141414-1414-4414-8414-141414141414',
-          text: 'Wann nutzen wir lineare Regression fuer Prognosen?',
-          weight: 5,
-        },
-        {
-          id: '15151515-1515-4515-8515-151515151515',
-          text: 'Wo setzen wir lineare Regression in der Uebung ein?',
-          weight: 3,
-        },
-      ],
-    });
-
-    expect(result.fallbackUsed).toBe(false);
-    expect(result.entries).toMatchObject([
-      {
-        key: 'lineare regression',
-        label: 'lineare Regression',
-        count: 12,
-        basisLabel: 'lineare Regression',
-        variants: ['lineare Regression'],
-      },
-    ]);
-    expect(result.entries[0]?.confidence).toBeGreaterThanOrEqual(0.85);
-  });
-
-  it('faellt bei unsicherem Einzel-Theme kontrolliert lexikalisch zurueck', async () => {
-    const result = await hostCaller.analyze({
-      sessionCode: 'ABC123',
-      mode: 'THEME',
-      locale: 'de',
-      metric: 'TOP',
-      items: [
-        {
-          id: 'cccccccc-cccc-4ccc-8ccc-cccccccccccc',
-          text: 'Welche Frage gewinnt?',
-          weight: 4,
-        },
-      ],
-    });
-
-    expect(result.fallbackUsed).toBe(true);
-    expect(result.entries).toEqual([]);
-  });
-
-  it('zeigt im Themenmodus keine einzigartigen Vollfragen neben belastbaren Kurzgruppen', async () => {
-    const result = await hostCaller.analyze({
-      sessionCode: 'ABC123',
-      mode: 'THEME',
-      locale: 'de',
-      metric: 'TOP',
-      maxEntries: 80,
-      items: [
-        {
-          id: '11111111-1111-4111-8111-111111111111',
-          text: 'Kommt Kapitel 4 in der Klausur vor?',
-          weight: 8,
-        },
-        {
-          id: '22222222-2222-4222-8222-222222222222',
-          text: 'Brauchen wir Kapitel 4 fuer die Pruefung?',
-          weight: 5,
-        },
-        {
-          id: '33333333-3333-4333-8333-333333333333',
-          text: 'Sollen wir Zotero oder Citavi verwenden?',
-          weight: 4,
-        },
-      ],
-    });
-
-    expect(result.fallbackUsed).toBe(false);
-    expect(result.entries.map((entry) => entry.label)).toEqual(['Kapitel 4']);
-    expect(result.entries.some((entry) => /Zotero|Citavi/u.test(entry.label))).toBe(false);
-  });
 
   it('aggregiert im lexikalischen Pfad Tokens statt kompletter Fragetexte', async () => {
     const result = await hostCaller.analyze({
@@ -406,9 +100,13 @@ describe('wordCloud.analyze', () => {
     ]);
   });
 
-  it.each(['LEXICAL', 'THEME', 'SEMANTIC'] as const)(
-    'verwendet für Q&A in %s Begriffe und behält die Wahl bei Freitext bei',
-    async (mode) => {
+  it.each([
+    ['LEXICAL', 'Regression berechnen'],
+    ['THEME', 'Regression berechnen'],
+    ['SEMANTIC', 'Regression berechnen'],
+  ] as const)(
+    'verwendet für Q&A in %s Begriffe und bei Freitext die gewählte lexikalische Wortauswahl',
+    async (mode, expectedFreetextLabel) => {
       const items = [
         { id: 'item-1', text: 'Regression berechnen', weight: 1 },
         { id: 'item-2', text: 'Regression berechnen', weight: 1 },
@@ -423,9 +121,15 @@ describe('wordCloud.analyze', () => {
       } as const;
       const qa = await hostCaller.analyze({ ...request, channel: 'QA' });
       const freetext = await hostCaller.analyze({ ...request, channel: 'FREETEXT' });
+      const freetextDefault = await hostCaller.analyze({
+        ...request,
+        channel: 'FREETEXT',
+        wordSelection: undefined,
+      });
 
       expect(qa.entries.map(({ label }) => label)).toEqual(['Regression']);
-      expect(freetext.entries.map(({ label }) => label).join(' ')).toContain('berechnen');
+      expect(freetext.entries.map(({ label }) => label)).toEqual([expectedFreetextLabel]);
+      expect(freetextDefault.entries.map(({ label }) => label)).toEqual(['Regression']);
     },
   );
 
@@ -454,39 +158,7 @@ describe('wordCloud.analyze', () => {
     expect(result.entries.length).toBeGreaterThan(0);
   });
 
-  it('wendet THEME + LEMMA nicht an und laesst den Themenpfad unangetastet', async () => {
-    const result = await hostCaller.analyze({
-      sessionCode: 'ABC123',
-      mode: 'THEME',
-      locale: 'de',
-      metric: 'BEST',
-      normalization: 'LEMMA',
-      items: [
-        {
-          id: '11111111-1111-4111-8111-111111111111',
-          text: 'Kommt Kapitel 4 in der Klausur vor?',
-          weight: 8,
-        },
-        {
-          id: '22222222-2222-4222-8222-222222222222',
-          text: 'Brauchen wir Kapitel 4 fuer die Pruefung?',
-          weight: 5,
-        },
-      ],
-    });
-
-    expect(result.mode).toBe('THEME');
-    expect(result.fallbackUsed).toBe(false);
-    expect(result.normalization).toBe('LEMMA');
-    expect(result.normalizationApplied).toBe('NONE');
-    expect(result.normalizationFallbackReason).toBe('MODE_UNSUPPORTED');
-    expect(result.entries[0]).toMatchObject({
-      key: 'kapitel 4',
-      label: 'Kapitel 4',
-    });
-  });
-
-  it('faellt SEMANTIC ohne Encoder auf den 2.x-Themenpfad mit status disabled', async () => {
+  it('zeigt bei deaktivierten Themen denselben lexikalischen Ersatz', async () => {
     const sidecar = vi.spyOn(spacyClient, 'normalizeWithSpacySidecar');
     const result = await hostCaller.analyze({
       sessionCode: 'ABC123',
@@ -522,12 +194,9 @@ describe('wordCloud.analyze', () => {
     expect(result.status).toBe('disabled');
     expect(result.fallbackUsed).toBe(true);
     expect(result.modelVersion).toBeNull();
-    expect(result.entries).toHaveLength(2);
-    expect(result.entries[0]).toMatchObject({
-      key: 'kapitel 4',
-      label: 'Kapitel 4',
-    });
-    expect(result.entries[0]?.members).toHaveLength(2);
+    expect(result.effectiveMode).toBe('LEXICAL');
+    expect(result.entries.find(({ key }) => key === 'kapitel 4')?.members).toHaveLength(2);
+    expect(result.entries.some(({ key }) => key === 'lineare regression')).toBe(true);
   });
 
   it('liefert SEMANTIC ohne Items als disabled ohne leeren Sondervertrag', async () => {
@@ -668,7 +337,7 @@ describe('wordCloud.analyze', () => {
       ]);
     });
 
-    it('nimmt geglaettete Bigramme auf, wenn maxNgramLength Phrasen erlaubt', async () => {
+    it('bündelt beide Schreibweisen in einer gemeinsamen Wortgruppe', async () => {
       vi.stubEnv('NLP_ENABLED', 'true');
       vi.spyOn(spacyClient, 'normalizeWithSpacySidecar').mockResolvedValue({
         locale: 'de',
@@ -715,11 +384,6 @@ describe('wordCloud.analyze', () => {
       expect(result.normalizationApplied).toBe('LEMMA');
       expect(result.entries).toEqual(
         expect.arrayContaining([
-          expect.objectContaining({
-            key: 'regression',
-            label: 'Regression',
-            count: 2,
-          }),
           expect.objectContaining({
             key: 'linear regression',
             label: 'lineare Regression',
@@ -840,15 +504,15 @@ describe('wordCloud.analyze', () => {
       });
 
       expect(sidecar).toHaveBeenCalledTimes(2);
-      expect(theme.normalizationFallbackReason).toBe('MODE_UNSUPPORTED');
-      expect(theme.entries[0]).toMatchObject({
+      expect(theme.mode).toBe('LEXICAL');
+      expect(theme.entries.find(({ key }) => key === 'kapitel 4')).toMatchObject({
         key: 'kapitel 4',
         label: 'Kapitel 4',
       });
       expect(semantic.mode).toBe('SEMANTIC');
       expect(semantic.status).toBe('disabled');
       expect(semantic.normalizationFallbackReason).toBe('MODE_UNSUPPORTED');
-      expect(semantic.entries[0]).toMatchObject({
+      expect(semantic.entries.find(({ key }) => key === 'kapitel 4')).toMatchObject({
         key: 'kapitel 4',
         label: 'Kapitel 4',
       });

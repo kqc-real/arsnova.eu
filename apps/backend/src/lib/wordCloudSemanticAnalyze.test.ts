@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   toWordCloudSemanticSourceId,
+  wordCloudLemmaModelId,
+  WORD_CLOUD_PHRASE_MAX_NGRAM_LENGTH,
   WORD_CLOUD_SEMANTIC_ANALYSIS_VERSION,
   type AnalyzeWordCloudInput,
 } from '@arsnova/shared-types';
@@ -25,7 +27,11 @@ import {
 } from './wordCloudSemanticAnalyze';
 import { WordCloudEncoderError } from './wordCloudEncoderClient';
 import type { WordCloudSemanticConfig } from './wordCloudSemanticConfig';
-import { resolveWordCloudNormalizationMeta } from './wordCloudNormalization';
+import { SpacyClientError } from './spacyClient';
+import {
+  buildWordCloudSnapshotHash,
+  resolveWordCloudNormalizationMeta,
+} from './wordCloudNormalization';
 import { normalizeWordCloudItems } from './wordCloudNormalizer';
 
 const enabledConfig: WordCloudSemanticConfig = {
@@ -127,6 +133,159 @@ describe('wordCloudSemanticAnalyze', () => {
     resetWordCloudSemanticAnalyzeForTests();
     vi.unstubAllEnvs();
   });
+
+  it.each(['disabled', 'no_shared_topics', 'failed'] as const)(
+    'hält bei %s die Wortauswahl je Anfrage fest und teilt den Encoder-Lauf',
+    async (reason) => {
+      const embed = vi.fn(async (request: AnalyzeWordCloudInput) => {
+        if (reason === 'failed') throw new Error('Encoder nicht erreichbar');
+        return {
+          modelId: 'intfloat/multilingual-e5-small',
+          modelVersion: 'fixture',
+          items: request.items.map((item, index) => ({
+            id: toWordCloudSemanticSourceId(item.id),
+            embedding: Array.from({ length: 384 }, (_, coordinate) =>
+              coordinate === index ? 1 : 0,
+            ),
+          })),
+        };
+      });
+      resetWordCloudSemanticAnalyzeForTests({
+        config: () => ({ ...enabledConfig, enabled: reason !== 'disabled' }),
+        embed,
+      });
+      const request = freetextSemanticInput(
+        [
+          { id: 'exercise', text: 'üben' },
+          { id: 'discuss', text: 'diskutieren' },
+          { id: 'helpful', text: 'hilfreich' },
+          { id: 'clear', text: 'verständlich' },
+        ],
+        'de',
+      );
+      const options = { cache: createMemoryWordCloudAnalysisCache() };
+      const [activities, qualities] = await Promise.all([
+        analyzeWordCloudSnapshot({ ...request, wordSelection: 'ACTIVITIES' }, options),
+        analyzeWordCloudSnapshot({ ...request, wordSelection: 'QUALITIES' }, options),
+      ]);
+      for (const result of [activities, qualities]) {
+        expect(result.effectiveMode).toBe('LEXICAL');
+        expect(result.status).toBe(reason === 'no_shared_topics' ? 'fallback' : reason);
+        expect(result.semanticFallbackReason).toBe(
+          reason === 'no_shared_topics' ? reason : undefined,
+        );
+      }
+      expect(activities.entries.map(({ label }) => label)).toEqual(['diskutieren', 'üben']);
+      expect(qualities.entries.map(({ label }) => label)).toEqual(['hilfreich', 'verständlich']);
+      expect(activities.snapshotHash).not.toBe(qualities.snapshotHash);
+      expect(embed).toHaveBeenCalledTimes(reason === 'disabled' ? 0 : 1);
+    },
+  );
+
+  it.each(['ACTIVITIES', 'QUALITIES'] as const)(
+    'meldet bei zusammengefassten Anfragen die Wortartherkunft je Ersatz, wenn nur %s spaCy nutzt',
+    async (contextualSelection) => {
+      const encoderStarted = deferred();
+      const finishEncoder = deferred();
+      const finishTagging = deferred();
+      const encoderModel = {
+        modelId: 'intfloat/multilingual-e5-small',
+        modelVersion: 'intfloat/multilingual-e5-small@sha256:provenance',
+      };
+      const embed = vi.fn(async (request: AnalyzeWordCloudInput) => {
+        encoderStarted.resolve();
+        await finishEncoder.promise;
+        return {
+          ...encoderModel,
+          items: request.items.map(({ id }, index) => ({
+            id: toWordCloudSemanticSourceId(id),
+            embedding: Array.from({ length: 384 }, (_, coordinate) =>
+              coordinate === index ? 1 : 0,
+            ),
+          })),
+        };
+      });
+      resetWordCloudSemanticAnalyzeForTests({ config: () => enabledConfig, embed });
+      const request = {
+        ...freetextSemanticInput(
+          [
+            { id: 'practice', text: 'üben' },
+            { id: 'map', text: 'kartieren' },
+            { id: 'useful', text: 'hilfreich' },
+            { id: 'flawless', text: 'tadellos' },
+          ],
+          'de',
+        ),
+        maxNgramLength: WORD_CLOUD_PHRASE_MAX_NGRAM_LENGTH,
+      };
+      const cache = createMemoryWordCloudAnalysisCache();
+      const posModelId = wordCloudLemmaModelId('de')!;
+      const analyze = (wordSelection: 'ACTIVITIES' | 'QUALITIES') => {
+        const started = deferred();
+        const input = { ...request, wordSelection };
+        const contextual = wordSelection === contextualSelection;
+        const result = analyzeWordCloudSnapshot(input, {
+          cache,
+          env: { NLP_ENABLED: 'true' },
+          sidecar: async (locale, texts) => {
+            started.resolve();
+            await finishTagging.promise;
+            if (!contextual) throw new SpacyClientError('TIMEOUT');
+            return {
+              locale,
+              modelId: posModelId,
+              items: texts.map(({ id, text }) => ({
+                id,
+                tokens: [
+                  {
+                    text,
+                    lemma: text,
+                    pos: text === 'üben' || text === 'kartieren' ? 'VERB' : 'ADJ',
+                  },
+                ],
+              })),
+            };
+          },
+        });
+        return { started: started.promise, result, input, contextual };
+      };
+      const activities = analyze('ACTIVITIES');
+      await encoderStarted.promise;
+      const qualities = analyze('QUALITIES');
+      await Promise.all([activities.started, qualities.started]);
+      finishTagging.resolve();
+      finishEncoder.resolve();
+
+      const [activitiesResult, qualitiesResult] = await Promise.all([
+        activities.result,
+        qualities.result,
+      ]);
+      for (const [analysis, result] of [
+        [activities, activitiesResult],
+        [qualities, qualitiesResult],
+      ] as const) {
+        expect(result).toMatchObject({
+          ...encoderModel,
+          analysisVersion: WORD_CLOUD_SEMANTIC_ANALYSIS_VERSION,
+          status: 'fallback',
+          semanticFallbackReason: 'no_shared_topics',
+          effectiveMode: 'LEXICAL',
+          snapshotHash: buildWordCloudSnapshotHash(analysis.input),
+          posAnalysis: analysis.contextual
+            ? { kind: 'contextual', modelId: posModelId }
+            : { kind: 'limited' },
+        });
+      }
+      expect(activitiesResult.entries.map(({ label }) => label)).toEqual(
+        activities.contextual ? ['kartieren', 'üben'] : ['üben'],
+      );
+      expect(qualitiesResult.entries.map(({ label }) => label)).toEqual(
+        qualities.contextual ? ['hilfreich', 'tadellos'] : ['hilfreich'],
+      );
+      expect(activitiesResult.snapshotHash).not.toBe(qualitiesResult.snapshotHash);
+      expect(embed).toHaveBeenCalledOnce();
+    },
+  );
 
   it('starts the encoder while POS tagging is still pending and keeps tagging provenance', async () => {
     const input = qaSemanticInput();

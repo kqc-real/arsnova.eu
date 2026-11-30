@@ -45,7 +45,6 @@ describe('QaWordCloudDialogComponent', () => {
       analysisVariant: () => analysisVariant,
       displayMode: () => analysisVariant,
       setAnalysisVariant,
-      themeModeAvailable: () => true,
       themeFallbackHint: () =>
         analysisVariant === 'SEMANTIC'
           ? 'Themen sind hier nicht verfügbar. Nutze Wörter oder Wortgruppen. Es gelten Wörter und Wortgruppen.'
@@ -135,9 +134,9 @@ describe('QaWordCloudDialogComponent', () => {
   });
 
   it.each([
-    ['LEXICAL', 'Einzelne Wörter in der eingegebenen Form'],
-    ['THEME', 'Wörter und kurze Wortgruppen'],
-    ['SEMANTIC', 'zusammengefasst als Themen'],
+    ['LEXICAL', 'Entdecke wiederkehrende Wörter und Wortgruppen in den Beiträgen.'],
+    ['THEME', 'Entdecke wiederkehrende Wörter und Wortgruppen in den Beiträgen.'],
+    ['SEMANTIC', 'Entdecke gemeinsame Themen'],
   ] as const)('erklärt die Ansicht %s passend zur Auswahl', (analysisVariant, expected) => {
     const { fixture } = setup(analysisVariant);
     const hint = fixture.nativeElement.querySelector(
@@ -186,7 +185,7 @@ describe('QaWordCloudDialogComponent', () => {
     expect(analysis.open).toBe(true);
     summary.click();
 
-    for (const mode of ['LEXICAL', 'SEMANTIC', 'THEME'] as const) {
+    for (const mode of ['LEXICAL', 'SEMANTIC', 'LEXICAL'] as const) {
       const button = root.querySelector<HTMLButtonElement>(
         `mat-button-toggle[value="${mode}"] button`,
       )!;
@@ -337,7 +336,7 @@ describe('QaWordCloudDialogComponent', () => {
     const values = [...fixture.nativeElement.querySelectorAll('mat-button-toggle')]
       .map((toggle) => toggle.getAttribute('value'))
       .filter((value): value is string => value !== null);
-    expect(values).toEqual(['LEXICAL', 'THEME', 'SEMANTIC']);
+    expect(values).toEqual(['LEXICAL', 'SEMANTIC']);
 
     const freeze = fixture.nativeElement.querySelector(
       '.qa-word-cloud-dialog__freeze',
@@ -621,7 +620,7 @@ describe('QaWordCloudDialogComponent', () => {
     expect(progress?.textContent).not.toContain('Das kann einen Moment dauern');
     expect(
       fixture.nativeElement.querySelector('.qa-word-cloud-dialog__view-hint')?.textContent,
-    ).toContain('Ähnliche Beiträge, zusammengefasst als Themen');
+    ).toContain('Entdecke gemeinsame Themen');
     expect(stage?.querySelector('.qa-word-cloud-dialog__cloud')).not.toBeNull();
   });
 
@@ -717,6 +716,7 @@ describe('QaWordCloudDialogComponent', () => {
         topicState: {
           channel: 'qa',
           progress: 'refreshing',
+          previousTopics: true,
           freshness: null,
           failed: false,
           outcome: null,

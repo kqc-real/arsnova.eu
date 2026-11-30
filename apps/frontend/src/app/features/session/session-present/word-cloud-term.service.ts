@@ -2,6 +2,8 @@ import {
   foldWordCloudWord,
   selectWordCloudWords,
   tokenizeWordCloudWords,
+  WORD_CLOUD_DEFAULT_WORD_SELECTION,
+  withoutRedundantWordCloudUnigrams,
   type WordCloudWordSelection,
 } from '@arsnova/shared-types';
 import { Injectable } from '@angular/core';
@@ -63,7 +65,6 @@ interface DocumentCandidate {
 interface TermBucket {
   readonly key: string;
   kind: WordCloudTermKind;
-  rawScore: number;
   score: number;
   documentFrequency: number;
   readonly documentIds: Set<string>;
@@ -75,7 +76,6 @@ const DEFAULT_MAX_ENTRIES = 80;
 const TITLE_FIELD_WEIGHT = 1.45;
 const BODY_FIELD_WEIGHT = 1;
 const TAG_FIELD_WEIGHT = 1.35;
-const COMMON_TERM_THRESHOLD = 0.8;
 const FORUM_STOPWORDS_BY_LOCALE: Record<SupportedLocale, readonly string[]> = {
   de: [
     'frage',
@@ -196,7 +196,8 @@ export class WordCloudTermExtractorService {
       const memberText = this.documentText(document);
       for (const candidate of documentCandidates.values()) {
         const bucket = this.getOrCreateBucket(buckets, candidate);
-        bucket.rawScore += candidate.contribution * this.kindMultiplier(candidate.kind);
+        if (bucket.documentIds.has(document.id)) continue;
+        bucket.score += documentWeight;
         bucket.documentFrequency += 1;
         bucket.documentIds.add(document.id);
         bucket.variants.set(
@@ -206,22 +207,25 @@ export class WordCloudTermExtractorService {
         bucket.members.push({
           sourceId: document.id,
           text: memberText,
-          weight: Math.max(0, Number(document.weight ?? 1)),
+          weight: documentWeight,
         });
       }
     }
 
     const minDf = this.resolveMinDocumentFrequency(validDocuments.length);
-    const terms = [...buckets.values()]
-      .filter((bucket) => bucket.documentFrequency >= minDf)
-      .map((bucket) => this.finalizeBucket(bucket, validDocuments.length, buckets))
-      .sort(
-        (left, right) =>
-          right.score - left.score ||
-          right.documentFrequency - left.documentFrequency ||
-          this.kindRank(right.kind) - this.kindRank(left.kind) ||
-          left.label.localeCompare(right.label),
-      );
+    const terms = withoutRedundantWordCloudUnigrams(
+      [...buckets.values()]
+        .filter((bucket) => bucket.documentFrequency >= minDf)
+        .map((bucket) => this.finalizeBucket(bucket)),
+      options.locale,
+    ).sort(
+      (left, right) =>
+        right.score - left.score ||
+        right.documentFrequency - left.documentFrequency ||
+        this.kindRank(right.kind) - this.kindRank(left.kind) ||
+        left.label.localeCompare(right.label, options.locale) ||
+        left.key.localeCompare(right.key, options.locale),
+    );
 
     return terms.slice(0, options.maxEntries ?? DEFAULT_MAX_ENTRIES);
   }
@@ -237,7 +241,7 @@ export class WordCloudTermExtractorService {
     for (const segment of prepareWordCloudAnalysisText(value).segments) {
       for (const candidate of selectWordCloudWords(tokenizeWordCloudWords(segment), {
         locale: options.locale,
-        wordSelection: options.wordSelection ?? 'CONCEPTS',
+        wordSelection: options.wordSelection ?? WORD_CLOUD_DEFAULT_WORD_SELECTION,
         maxNgramLength,
         isStopword: (word) => stopwords.has(word),
       })) {
@@ -285,7 +289,6 @@ export class WordCloudTermExtractorService {
     const created: TermBucket = {
       key: candidate.key,
       kind: candidate.kind,
-      rawScore: 0,
       score: 0,
       documentFrequency: 0,
       documentIds: new Set(),
@@ -296,24 +299,14 @@ export class WordCloudTermExtractorService {
     return created;
   }
 
-  private finalizeBucket(
-    bucket: TermBucket,
-    totalDocuments: number,
-    buckets: ReadonlyMap<string, TermBucket>,
-  ): WordCloudTerm {
-    const ubiquityPenalty =
-      bucket.documentFrequency / totalDocuments > COMMON_TERM_THRESHOLD
-        ? this.resolveCommonTermPenalty(totalDocuments)
-        : 1;
-    const phraseCoveragePenalty = this.resolvePhraseCoveragePenalty(bucket, buckets);
-    bucket.score = Number((bucket.rawScore * ubiquityPenalty * phraseCoveragePenalty).toFixed(2));
+  private finalizeBucket(bucket: TermBucket): WordCloudTerm {
     const variants = this.sortedVariants(bucket.variants);
     const label = variants[0] ?? bucket.key;
 
     return {
       key: bucket.key,
       label,
-      score: Math.max(0.01, bucket.score),
+      score: bucket.score,
       documentFrequency: bucket.documentFrequency,
       sourceCount: bucket.documentFrequency,
       variants,
@@ -324,23 +317,6 @@ export class WordCloudTermExtractorService {
         (left, right) => right.weight - left.weight || left.text.localeCompare(right.text),
       ),
     };
-  }
-
-  private resolvePhraseCoveragePenalty(
-    bucket: TermBucket,
-    buckets: ReadonlyMap<string, TermBucket>,
-  ): number {
-    if (bucket.kind !== 'unigram') {
-      return 1;
-    }
-
-    const dominatedByPhrase = [...buckets.values()].some(
-      (candidate) =>
-        candidate.kind !== 'unigram' &&
-        candidate.key.split(' ').includes(bucket.key) &&
-        candidate.documentFrequency >= Math.ceil(bucket.documentFrequency * 0.65),
-    );
-    return dominatedByPhrase ? 0.55 : 1;
   }
 
   private sortedVariants(variants: ReadonlyMap<string, number>): string[] {
@@ -368,29 +344,6 @@ export class WordCloudTermExtractorService {
       return 2;
     }
     return 3;
-  }
-
-  private resolveCommonTermPenalty(totalDocuments: number): number {
-    if (totalDocuments < 15) {
-      return 0.35;
-    }
-    if (totalDocuments < 50) {
-      return 0.15;
-    }
-    return 0.05;
-  }
-
-  private kindMultiplier(kind: WordCloudTermKind): number {
-    switch (kind) {
-      case 'protected':
-        return 2;
-      case 'trigram':
-        return 1.85;
-      case 'bigram':
-        return 1.55;
-      case 'unigram':
-        return 1;
-    }
   }
 
   private kindRank(kind: WordCloudTermKind): number {
