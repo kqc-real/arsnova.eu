@@ -770,16 +770,22 @@ export async function analyzeSemanticWordCloudSnapshot(
   if (existing) {
     const result = await existing.promise;
     if (existing.meta.snapshotHash === meta.snapshotHash) return result;
-    const normalized = result.fallbackUsed ? await options.normalized : undefined;
+    if (!result.fallbackUsed) return { ...result, snapshotHash: meta.snapshotHash };
+
+    const normalized = await options.normalized;
+    const fallbackMeta = normalized?.meta ?? meta;
     return {
       ...result,
+      ...fallbackMeta,
+      posAnalysis: fallbackMeta.posAnalysis,
+      // The shared grouping still determines the encoder model and semantic version.
+      modelId: result.modelId,
+      analysisVersion: result.analysisVersion,
       snapshotHash: meta.snapshotHash,
-      entries: result.fallbackUsed
-        ? buildLexicalSemanticFallbackEntries(
-            input,
-            normalized?.tokensByItemId ?? options.tokensByItemId,
-          )
-        : result.entries,
+      entries: buildLexicalSemanticFallbackEntries(
+        input,
+        normalized?.tokensByItemId ?? options.tokensByItemId,
+      ),
     };
   }
   if (!queue.active) {
