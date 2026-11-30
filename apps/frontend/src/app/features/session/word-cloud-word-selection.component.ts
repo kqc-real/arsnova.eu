@@ -13,9 +13,19 @@ import { WordCloudWordSelectionEnum, type WordCloudWordSelection } from '@arsnov
         (change)="choose($event)"
       >
         <option value="CONCEPTS" i18n="@@wordCloud.selectionConcepts">Begriffe</option>
-        <option value="ACTIVITIES" i18n="@@wordCloud.selectionActivities">Tätigkeiten</option>
-        <option value="QUALITIES" i18n="@@wordCloud.selectionQualities">Eigenschaften</option>
-        <option value="CONTENT" i18n="@@wordCloud.selectionContent">Alle Inhaltswörter</option>
+        <option
+          value="ACTIVITIES"
+          [disabled]="conceptsOnly()"
+          i18n="@@wordCloud.selectionActivities"
+        >
+          Tätigkeiten
+        </option>
+        <option value="QUALITIES" [disabled]="conceptsOnly()" i18n="@@wordCloud.selectionQualities">
+          Eigenschaften
+        </option>
+        <option value="CONTENT" [disabled]="conceptsOnly()" i18n="@@wordCloud.selectionContent">
+          Alle Inhaltswörter
+        </option>
       </select>
     </label>
     @if (failed()) {
@@ -28,11 +38,13 @@ import { WordCloudWordSelectionEnum, type WordCloudWordSelection } from '@arsnov
     :host {
       display: block;
       min-inline-size: 0;
+      max-inline-size: 100%;
     }
     label {
-      display: grid;
-      gap: 0.375rem;
-      justify-items: start;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.5rem;
       text-align: start;
     }
     select {
@@ -46,6 +58,12 @@ import { WordCloudWordSelectionEnum, type WordCloudWordSelection } from '@arsnov
       background-color: var(--mat-sys-surface);
       font: inherit;
     }
+    p {
+      margin: 0.375rem 0 0;
+      color: var(--mat-sys-error);
+      font: var(--mat-sys-body-small);
+      line-height: 1.4;
+    }
     select[aria-disabled='true'] {
       opacity: 0.65;
     }
@@ -57,6 +75,7 @@ import { WordCloudWordSelectionEnum, type WordCloudWordSelection } from '@arsnov
 })
 export class WordCloudWordSelectionComponent {
   readonly value = input.required<WordCloudWordSelection>();
+  readonly conceptsOnly = input(false);
   readonly disabled = input(false);
   readonly pending = input(false);
   readonly failed = input(false);
@@ -66,7 +85,13 @@ export class WordCloudWordSelectionComponent {
     const select = event.target as HTMLSelectElement;
     const selected = WordCloudWordSelectionEnum.safeParse(select.value);
     select.value = this.value();
-    if (!this.disabled() && !this.pending() && selected.success && selected.data !== this.value())
+    if (
+      !this.conceptsOnly() &&
+      !this.disabled() &&
+      !this.pending() &&
+      selected.success &&
+      selected.data !== this.value()
+    )
       this.selectionChange.emit(selected.data);
   }
 }

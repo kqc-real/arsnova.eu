@@ -40,7 +40,6 @@ import {
   type ModerationCompassCardKind,
   type ModerationCompassMoreSourcesKind,
   type ModerationCompassNextStepReason,
-  type ModerationCompassSortMode,
   type ModerationCompassSource,
   type ModerationCompassSourceDestination,
   type ModerationSummaryScanParts,
@@ -86,12 +85,6 @@ export type ModerationCompassDialogData = {
   onRequestSummary?: () => void;
   onSummarySourceActivate?: (source: QaSummarySource) => void | boolean | Promise<void | boolean>;
   onRequestSummaryContextPreview?: () => Promise<QaSummaryContextPreviewDTO>;
-  /** Aktuelle Q&A-Sortierung für kontextbezogene Extra-Quellen-Labels. */
-  qaSortMode?: () => ModerationCompassSortMode;
-  /** True, wenn die Q&A-Wortwolken-Glättung aktiv und aktuell ist. */
-  wordCloudSmoothingActive?: () => boolean;
-  /** True, wenn die Q&A-Wortwolke im Einzelwort-Modus läuft (keine Phrasen). */
-  wordCloudSingleWordsOnly?: () => boolean;
 };
 
 @Component({
@@ -243,20 +236,14 @@ export class ModerationCompassDialogComponent {
   }
 
   moreSourcesKind(card: ModerationCompassCard): ModerationCompassMoreSourcesKind {
-    return resolveModerationCompassMoreSourcesKind(this.extraSources(card), {
-      qaSortMode: this.data.qaSortMode?.() ?? 'BEST',
-      wordCloudSmoothingActive: this.data.wordCloudSmoothingActive?.() === true,
-      wordCloudSingleWordsOnly: this.data.wordCloudSingleWordsOnly?.() === true,
-    });
+    return resolveModerationCompassMoreSourcesKind(this.extraSources(card));
   }
 
   moreSourcesLabel(card: ModerationCompassCard): string {
     const extras = this.extraSources(card);
     switch (this.moreSourcesKind(card)) {
-      case 'word-cloud-top':
-        return $localize`:@@sessionHost.moderationMoreWordCloudTop:Top-Themen der Wortwolke`;
       case 'word-cloud-more':
-        return $localize`:@@sessionHost.moderationMoreWordCloudTopics:Weitere Wortwolken-Themen`;
+        return $localize`:@@sessionHost.moderationMoreWordCloudTopics:Weitere Einträge aus der Wortwolke`;
       default:
         return $localize`:@@sessionHost.moderationMoreSources:Weitere Hinweise (${extras.length}:count:)`;
     }

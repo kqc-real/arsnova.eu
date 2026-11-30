@@ -13,10 +13,10 @@ import {
   qaWordCloudEvidenceIncludes,
   type AnalyzeWordCloudInput,
   AnalyzeWordCloudInputSchema,
+  WORD_CLOUD_PHRASE_MAX_NGRAM_LENGTH,
   AnalyzeWordCloudOutputSchema,
   type AnalyzeWordCloudOutput,
   getWordCloudResultDisplayMode,
-  isWordCloudPhraseAnalysisVariant,
   prepareWordCloudAnalysisText,
 } from '@arsnova/shared-types';
 import { Prisma } from '@prisma/client';
@@ -38,10 +38,7 @@ import {
   recordLatestQaSemanticTopicSnapshot,
   type QaSemanticTopicSnapshot,
 } from '../lib/qaSemanticTopicSnapshot';
-import {
-  buildLexicalWordCloudEntries,
-  buildThemeWordCloudAnalysis,
-} from '../lib/wordCloudAnalysis';
+import { buildLexicalWordCloudEntries } from '../lib/wordCloudAnalysis';
 import {
   buildWordCloudSnapshotCacheKey,
   getWordCloudAnalysisCache,
@@ -115,31 +112,6 @@ function analyzeFromNormalized(
   input: AnalyzeWordCloudInput,
   normalized: Awaited<ReturnType<typeof normalizeWordCloudItems>>,
 ): AnalyzeWordCloudOutput {
-  if (isWordCloudPhraseAnalysisVariant(input.mode)) {
-    const analysis = buildThemeWordCloudAnalysis(
-      input,
-      normalized.tokensByItemId,
-      normalized.meta.normalizationApplied === 'LEMMA',
-    );
-    if (!analysis.usedThemeAnchors || analysis.entries.length === 0) {
-      return buildAnalysisOutput(
-        input,
-        buildLexicalWordCloudEntries(
-          input.items,
-          input.locale,
-          input.maxEntries,
-          normalized.tokensByItemId,
-          1,
-          resolveWordCloudWordSelection(input),
-          normalized.meta.normalizationApplied === 'LEMMA',
-        ),
-        true,
-        normalized.meta,
-      );
-    }
-    return buildAnalysisOutput(input, analysis.entries, false, normalized.meta);
-  }
-
   return buildAnalysisOutput(
     input,
     buildLexicalWordCloudEntries(
@@ -147,7 +119,7 @@ function analyzeFromNormalized(
       input.locale,
       input.maxEntries,
       normalized.tokensByItemId,
-      input.maxNgramLength ?? 1,
+      WORD_CLOUD_PHRASE_MAX_NGRAM_LENGTH,
       resolveWordCloudWordSelection(input),
       normalized.meta.normalizationApplied === 'LEMMA',
     ),
@@ -278,13 +250,18 @@ export async function analyzeWordCloudSnapshot(
   const startedAt = Date.now();
   const cache = options.cache ?? getWordCloudAnalysisCache();
   const normalize = options.normalize ?? normalizeWordCloudItems;
-  const analyzableItems = input.items.filter(isAnalyzableWordCloudItem);
+  const canonical = {
+    ...input,
+    mode: input.mode === 'THEME' ? ('LEXICAL' as const) : input.mode,
+    maxNgramLength: WORD_CLOUD_PHRASE_MAX_NGRAM_LENGTH,
+  };
+  const analyzableItems = canonical.items.filter(isAnalyzableWordCloudItem);
   const requestedLabels = input.topicLabels;
   const effectiveInput: AnalyzeWordCloudInput =
     analyzableItems.length === input.items.length
-      ? { ...input, topicLabels: undefined }
+      ? { ...canonical, topicLabels: undefined }
       : AnalyzeWordCloudInputSchema.parse({
-          ...input,
+          ...canonical,
           topicLabels: undefined,
           items: analyzableItems,
         });
@@ -579,12 +556,9 @@ function createRequestDisconnectSignal(req?: import('node:http').IncomingMessage
 
 /**
  * Word-Cloud-Analysepfad für den Host.
- * THEME bleibt der deterministische Phrasen-/Anchor-Pfad ohne spaCy.
- * SEMANTIC (1.14c/1.14d) clustert Host-Q&A und Host-Freitext über den privaten Encoder;
- * ohne Kill-Switch oder bei totem Server bleibt der 2.x-Phrasenpfad.
- * LEXICAL + LEMMA glättet über den Sidecar und fällt hart auf Identity zurück.
- * Freitext-Phrasen kommen über `maxNgramLength` 2/3 in denselben LEXICAL-Snapshot;
- * Q&A-Einzelwörter bleiben bei Default 1. THEME-/SEMANTIC-Fallback bleibt unigram-only.
+ * LEXICAL analysiert Wörter und Wortgruppen gemeinsam. Frühere THEME-Anfragen
+ * verwenden denselben Pfad. SEMANTIC hält Gruppierung und Namensgebung getrennt
+ * und verwendet bei Bedarf den gemeinsamen lexikalischen Ersatz.
  */
 export const wordCloudRouter = router({
   analyze: hostProcedure

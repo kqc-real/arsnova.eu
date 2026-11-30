@@ -1650,18 +1650,38 @@ describe('session.setFreetextWordCloudWordSelection', () => {
         questionId: input.questionId,
         wordSelection: 'QUALITIES',
       });
+      const lexical = { ...FREETEXT_WORD_CLOUD_PROJECTION, mode: 'THEME' as const };
       await expect(
         caller.setFreetextWordCloudProjection({
           code: input.code,
-          projection: { ...FREETEXT_WORD_CLOUD_PROJECTION, wordSelection: 'CONTENT' },
+          projection: { ...lexical, wordSelection: 'CONTENT' },
         }),
       ).resolves.toEqual({ projection: null });
-      const fresh = { ...FREETEXT_WORD_CLOUD_PROJECTION, wordSelection: 'QUALITIES' as const };
+      const fresh = { ...lexical, wordSelection: 'QUALITIES' as const };
       await expect(
         caller.setFreetextWordCloudProjection({ code: input.code, projection: fresh }),
       ).resolves.toEqual({ projection: fresh });
     },
   );
+
+  it('speichert Themen mit Begriffen unabhängig von der Wortauswahl für Wörter und Wortgruppen', async () => {
+    await caller.setFreetextWordCloudWordSelection(input);
+    const projection = {
+      ...FREETEXT_WORD_CLOUD_PROJECTION,
+      effectiveMode: 'THEME' as const,
+      wordSelection: 'CONCEPTS' as const,
+    };
+    await expect(
+      caller.setFreetextWordCloudProjection({ code: input.code, projection }),
+    ).resolves.toEqual({ projection });
+    await caller.setFreetextWordCloudWordSelection({ ...input, wordSelection: 'ACTIVITIES' });
+    await expect(
+      caller.setFreetextWordCloudProjection({
+        code: input.code,
+        projection: { ...projection, wordSelection: 'QUALITIES' },
+      }),
+    ).resolves.toEqual({ projection });
+  });
 
   trpcDodIt(
     {

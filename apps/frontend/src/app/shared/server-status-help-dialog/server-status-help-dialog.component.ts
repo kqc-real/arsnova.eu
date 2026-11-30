@@ -374,6 +374,9 @@ export interface ServerStatusHelpDialogData {
                       {{ analysisCopy.qwen }}
                     </p>
                     <p class="status-help-dialog__copy status-help-dialog__copy--compact">
+                      {{ analysisCopy.wordCloudUseInOperations }}
+                    </p>
+                    <p class="status-help-dialog__copy status-help-dialog__copy--compact">
                       {{ analysisCopy.statusUsedInfo }}
                     </p>
                     <app-text-analysis-model-details [lines]="llmModelData()" />

@@ -208,8 +208,8 @@ export const WORD_CLOUD_LEMMA_FIXTURES: readonly WordCloudLemmaFixture[] = [
         ],
       },
     ],
-    expectedKeys: ['c++', 'http'],
-    unexpectedKeys: ['404'],
+    expectedKeys: ['c++', 'http 404'],
+    unexpectedKeys: ['http', '404'],
   },
   {
     id: 'en-noun-plural',

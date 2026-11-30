@@ -18682,17 +18682,9 @@
           <context context-type="linenumber">242,244</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="sessionHost.moderationMoreWordCloudTop" datatype="html">
-        <source>Top-Themen der Wortwolke</source>
-        <target>Temas principales de la nube de palabras</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/session/session-host/moderation-compass-dialog.component.ts</context>
-          <context context-type="linenumber">166</context>
-        </context-group>
-      </trans-unit>
       <trans-unit id="sessionHost.moderationMoreWordCloudTopics" datatype="html">
-        <source>Weitere Wortwolken-Themen</source>
-        <target>Más temas de la nube de palabras</target>
+        <source>Weitere Einträge aus der Wortwolke</source>
+        <target>Más elementos de la nube de palabras</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/session/session-host/moderation-compass-dialog.component.ts</context>
           <context context-type="linenumber">168</context>
@@ -19946,8 +19938,8 @@
         </context-group>
       </trans-unit>
       <trans-unit id="sessionQa.wordCloudAnalysisLexical" datatype="html">
-        <source>Wörter</source>
-        <target>Palabras</target>
+        <source>Wörter &amp; Wortgruppen</source>
+        <target>Palabras y expresiones</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/session/session-host/qa-word-cloud-dialog.component.html</context>
           <context context-type="linenumber">22</context>
@@ -19955,18 +19947,6 @@
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/session/session-present/session-present.component.ts</context>
           <context context-type="linenumber">645</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="sessionQa.wordCloudAnalysisTheme" datatype="html">
-        <source>Wortgruppen</source>
-        <target>Grupos de palabras</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/session/session-host/qa-word-cloud-dialog.component.html</context>
-          <context context-type="linenumber">28</context>
-        </context-group>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/session/session-present/session-present.component.ts</context>
-          <context context-type="linenumber">647</context>
         </context-group>
       </trans-unit>
       <trans-unit id="sessionQa.wordCloudAnalysisSemantic" datatype="html">
@@ -21749,22 +21729,6 @@
           <context context-type="linenumber">3734</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="sessionHost.wordCloudAnalysisWords" datatype="html">
-        <source>Wörter</source>
-        <target>Palabras</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/session/session-host/session-host.component.html</context>
-          <context context-type="linenumber">3740</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="sessionHost.wordCloudAnalysisPhrases" datatype="html">
-        <source>Wortgruppen</source>
-        <target>Grupos de palabras</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/session/session-host/session-host.component.html</context>
-          <context context-type="linenumber">3746</context>
-        </context-group>
-      </trans-unit>
       <trans-unit id="sessionHost.wordCloudAnalysisSemantic" datatype="html">
         <source>Themen</source>
         <target>Temas</target>
@@ -23282,8 +23246,8 @@
         </context-group>
       </trans-unit>
       <trans-unit id="sessionQa.wordCloudSemanticFailedHint" datatype="html">
-        <source>Themen konnten gerade nicht aktualisiert werden. Nutze die bisherige Ansicht oder versuche es erneut.</source>
-        <target>No se han podido actualizar los temas. Usa la vista actual o vuelve a intentarlo.</target>
+        <source>Themen konnten gerade nicht aktualisiert werden. Der bisherige Stand bleibt sichtbar.</source>
+        <target>No se han podido actualizar los temas. Se siguen mostrando los resultados anteriores.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/session/session-host/session-host.component.ts</context>
           <context context-type="linenumber">1459</context>
@@ -23294,8 +23258,8 @@
         </context-group>
       </trans-unit>
       <trans-unit id="sessionQa.wordCloudSemanticFallbackHint" datatype="html">
-        <source>Ähnliche Beiträge lassen sich gerade nicht zuverlässig zusammenfassen. Stattdessen werden Wörter oder Wortgruppen gezeigt.</source>
-        <target>Ahora no se pueden agrupar de forma fiable las aportaciones similares. Se muestran palabras o expresiones.</target>
+        <source>Ähnliche Beiträge lassen sich gerade nicht zuverlässig zusammenfassen.</source>
+        <target>Ahora mismo no se pueden agrupar con fiabilidad las aportaciones similares.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/session/session-host/session-host.component.ts</context>
           <context context-type="linenumber">1462</context>
@@ -23306,8 +23270,8 @@
         </context-group>
       </trans-unit>
       <trans-unit id="sessionQa.wordCloudSemanticDisabledHint" datatype="html">
-        <source>Themen sind hier nicht verfügbar. Nutze Wörter oder Wortgruppen.</source>
-        <target>Los temas no están disponibles aquí. Usa palabras o expresiones.</target>
+        <source>Themen sind hier nicht verfügbar.</source>
+        <target>Los temas no están disponibles aquí.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/session/session-host/session-host.component.ts</context>
           <context context-type="linenumber">1465</context>
@@ -23627,14 +23591,6 @@
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/session/session-host/session-host.component.ts</context>
           <context context-type="linenumber">2389</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="sessionQa.wordCloudThemeFallbackHint" datatype="html">
-        <source>Es werden Wörter gezeigt, bis Wortgruppen belastbar sind.</source>
-        <target>Se muestran palabras individuales hasta que se puedan identificar expresiones de forma fiable.</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/session/session-host/session-host.component.ts</context>
-          <context context-type="linenumber">2448</context>
         </context-group>
       </trans-unit>
       <trans-unit id="sessionQa.sortHintBest" datatype="html">
@@ -36570,40 +36526,6 @@
         <source>Die Themen werden aktualisiert. Der bisherige Stand bleibt sichtbar.</source>
         <target>Se están actualizando los temas. Los resultados anteriores siguen visibles.</target>
         </trans-unit>
-      <trans-unit id="wordCloud.exportTopics" datatype="html">
-        <source>Themen</source>
-        <target>Temas</target>
-        </trans-unit>
-      <trans-unit id="wordCloud.exportFallbackPhrases" datatype="html">
-        <source>Ersatzansicht mit Wörtern und Wortgruppen</source>
-        <target>Vista alternativa con palabras y expresiones</target>
-        </trans-unit>
-      <trans-unit id="wordCloud.exportFallbackWords" datatype="html">
-        <source>Ersatzansicht mit Wörtern</source>
-        <target>Vista alternativa con palabras</target>
-        </trans-unit>
-      <trans-unit id="wordCloud.exportPhrases" datatype="html">
-        <source>Wörter und Wortgruppen</source>
-        <target>Palabras y expresiones</target>
-        </trans-unit>
-      <trans-unit id="wordCloud.exportWords" datatype="html">
-        <source>Wörter</source>
-        <target>Palabras</target>
-        </trans-unit>
-      <trans-unit id="sessionHost.moderationPreviewEntries" datatype="html">
-        <source>Einträge</source>
-        <target>entradas</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/session/session-host/moderation-compass-dialog.component.ts</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="sessionHost.moderationPreviewTechnicalIntro" datatype="html">
-        <source> Diese Angaben helfen dem Support, falls bei der Auswertung ein Fehler auftritt.</source>
-        <target>Estos datos ayudan al equipo de soporte a investigar errores del análisis.</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/session/session-host/moderation-compass-dialog.component.html</context>
-        </context-group>
-      </trans-unit>
       <trans-unit id="sessionHost.moderationPreviewSourceQuestions" datatype="html">
         <source>Fragen</source>
         <target>Preguntas</target>
@@ -36722,62 +36644,6 @@
         <source>Auf der Präsentation ausblenden</source>
         <target>Ocultar en la pantalla</target>
         </trans-unit>
-      <trans-unit id="wordCloud.viewHintWordsOriginal" datatype="html">
-        <source>Einzelne Wörter in der eingegebenen Form.</source>
-        <target>Palabras individuales tal como se introdujeron.</target>
-        </trans-unit>
-      <trans-unit id="wordCloud.viewHintPhrases" datatype="html">
-        <source>Wörter und kurze Wortgruppen wie »roter Faden«.</source>
-        <target>Palabras y expresiones breves, como «hilo conductor».</target>
-        </trans-unit>
-      <trans-unit id="wordCloud.viewHintTopics" datatype="html">
-        <source>Ähnliche Beiträge, zusammengefasst als Themen.</source>
-        <target>Aportaciones similares, resumidas como temas.</target>
-        </trans-unit>
-      <trans-unit id="wordCloud.groupingDetails" datatype="html">
-        <source>Wie gut passen die Beiträge zusammen?</source>
-        <target>¿Qué tan parecidas son las aportaciones?</target>
-        </trans-unit>
-      <trans-unit id="wordCloud.groupingExplanation" datatype="html">
-        <source> Prüfe anhand der Originalbeiträge, ob sie auch fachlich zusammenpassen. </source>
-        <target>Revisa las aportaciones originales para comprobar si también encajan desde el punto de vista de tu materia.</target>
-        </trans-unit>
-      <trans-unit id="sessionHost.moderationOpenCloud" datatype="html">
-        <source>Wortwolke öffnen</source>
-        <target>Abrir nube de palabras</target>
-        </trans-unit>
-      <trans-unit id="sessionHost.moderationOpenResult" datatype="html">
-        <source>Ergebnis öffnen</source>
-        <target>Abrir resultados</target>
-        </trans-unit>
-      <trans-unit id="sessionHost.moderationOpenFeedback" datatype="html">
-        <source>Rückmeldungen öffnen</source>
-        <target>Abrir comentarios</target>
-        </trans-unit>
-      <trans-unit id="sessionHost.moderationOpenQuestion" datatype="html">
-        <source>Frage öffnen</source>
-        <target>Abrir pregunta</target>
-        </trans-unit>
-      <trans-unit id="sessionHost.moderationSourceFailed" datatype="html">
-        <source>Der Eintrag konnte nicht geöffnet werden. Versuche es erneut.</source>
-        <target>No se ha podido abrir este elemento. Vuelve a intentarlo.</target>
-        </trans-unit>
-      <trans-unit id="sessionHost.wordCloudFrozenStatus" datatype="html">
-        <source>Anzeige angehalten</source>
-        <target>Visualización en pausa</target>
-        </trans-unit>
-      <trans-unit id="sessionPresent.wordCloudChooseHostLocale" datatype="html">
-        <source>Wähle die Sprache der Beiträge in der Steueransicht.</source>
-        <target>Elige el idioma de las aportaciones en la vista de control.</target>
-        </trans-unit>
-      <trans-unit id="quizList.searchLabel" datatype="html">
-        <source>Quiz suchen</source>
-        <target>Buscar cuestionarios</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/quiz/quiz-list/quiz-list.component.html</context>
-          <context context-type="linenumber">35,37</context>
-        </context-group>
-      </trans-unit>
       <trans-unit id="quizList.searchHint" datatype="html">
         <source>Titel und Beschreibung durchsuchen</source>
         <target>Buscar en títulos y descripciones</target>
@@ -37322,14 +37188,6 @@
         <source>Themen</source>
         <target>Temas</target>
       </trans-unit>
-      <trans-unit id="textAnalysis.wordsInfo" datatype="html">
-        <source>Entdecke, welche Wörter in den Beiträgen besonders häufig vorkommen.</source>
-        <target>Descubre qué palabras aparecen con más frecuencia en las aportaciones.</target>
-      </trans-unit>
-      <trans-unit id="textAnalysis.phrasesInfo" datatype="html">
-        <source>Erkenne wiederkehrende Wortverbindungen und typische Formulierungen.</source>
-        <target>Identifica combinaciones de palabras y expresiones recurrentes.</target>
-      </trans-unit>
       <trans-unit id="textAnalysis.topicsInfo" datatype="html">
         <source>Entdecke gemeinsame Themen – auch wenn deine Lernenden dasselbe ganz unterschiedlich ausdrücken.</source>
         <target>Descubre los temas comunes, aunque tus estudiantes expresen la misma idea de formas muy distintas.</target>
@@ -37511,8 +37369,8 @@
         <target>Aportaciones modificadas</target>
       </trans-unit>
       <trans-unit id="textAnalysis.lexiconInfo" datatype="html">
-        <source>Wörter und Wortgruppen werden gezählt.</source>
-        <target>Se cuentan las palabras y los grupos de palabras.</target>
+        <source>Für jedes Wort und jede Wortgruppe zählt jeder zugehörige Beitrag einmal.</source>
+        <target>Cada aportación cuenta una sola vez por cada palabra o expresión que contiene.</target>
       </trans-unit>
       <trans-unit id="textAnalysis.rulesInfo" datatype="html">
         <source>Der Moderationskompass nutzt Regeln für Hinweise, etwa wenn mehrere Fragen auf Freigabe warten. Je nach Karte kommen Einordnungen oder Themenbelege hinzu.</source>
@@ -37539,8 +37397,8 @@
         <target>Basado en las aportaciones de la nube de temas</target>
       </trans-unit>
       <trans-unit id="textAnalysis.lexicalBasis" datatype="html">
-        <source>Grundlage: Wörter oder Wortgruppen aus den Beiträgen</source>
-        <target>Basado en palabras o grupos de palabras de las aportaciones</target>
+        <source>Grundlage: Wörter und Wortgruppen aus den Beiträgen</source>
+        <target>A partir de las palabras y expresiones de las aportaciones</target>
       </trans-unit>
       <trans-unit id="textAnalysis.ruleBasis" datatype="html">
         <source>Grundlage: Regeln und Rückmeldungen aus der Live-Runde</source>
@@ -37683,16 +37541,8 @@
         <target>Esta respuesta de texto libre se ha dado varias veces.</target>
       </trans-unit>
       <trans-unit id="textAnalysis.wordCloudModes" datatype="html">
-        <source>Wörter, Wortgruppen und Themen</source>
-        <target>Palabras, grupos de palabras y temas</target>
-      </trans-unit>
-      <trans-unit id="textAnalysis.wordCloudWords" datatype="html">
-        <source>Wörter</source>
-        <target>Palabras</target>
-      </trans-unit>
-      <trans-unit id="textAnalysis.wordCloudPhrases" datatype="html">
-        <source>Wortgruppen</source>
-        <target>Grupos de palabras</target>
+        <source>Ansichten der Wortwolke</source>
+        <target>Vistas de la nube de palabras</target>
       </trans-unit>
       <trans-unit id="textAnalysis.objectivesPreparing" datatype="html">
         <source>Lernziele werden vorbereitet …</source>
@@ -38337,6 +38187,82 @@
       <trans-unit id="wordCloud.posModel" datatype="html">
         <source>Modell zur Wortarterkennung: <x id="id" equiv-text="id"/></source>
         <target>Modelo de reconocimiento de categorías gramaticales: <x id="id" equiv-text="id"/></target>
+      </trans-unit>
+      <trans-unit id="sessionHost.wordCloudAnalysisLexical" datatype="html">
+        <source>Wörter &amp; Wortgruppen</source>
+        <target>Palabras y expresiones</target>
+      </trans-unit>
+      <trans-unit id="textAnalysis.lexical" datatype="html">
+        <source>Wörter &amp; Wortgruppen</source>
+        <target>Palabras y expresiones</target>
+      </trans-unit>
+      <trans-unit id="textAnalysis.lexicalInfo" datatype="html">
+        <source>Entdecke wiederkehrende Wörter und Wortgruppen in den Beiträgen.</source>
+        <target>Descubre qué palabras y expresiones se repiten en las aportaciones.</target>
+      </trans-unit>
+      <trans-unit id="textAnalysis.lexicalFallback" datatype="html">
+        <source>Stattdessen siehst du Wörter und Wortgruppen.</source>
+        <target>En su lugar, verás palabras y expresiones.</target>
+      </trans-unit>
+      <trans-unit id="sessionQa.wordCloudSemanticFailedReason" datatype="html">
+        <source>Themen konnten gerade nicht aktualisiert werden.</source>
+        <target>No se han podido actualizar los temas.</target>
+      </trans-unit>
+      <trans-unit id="textAnalysis.wordCloudUseInOperations" datatype="html">
+        <source>Für »Wörter &amp; Wortgruppen« prüft arsnova die Wortarten. In »Themen« kann das Sprachmodell den Gruppen Namen geben.</source>
+        <target>En «Palabras y expresiones», arsnova comprueba la categoría gramatical de las palabras. En «Temas», el modelo de lenguaje puede nombrar los grupos.</target>
+      </trans-unit>
+      <trans-unit id="wordCloud.exportFallbackPhrases" datatype="html">
+        <source>Ersatzansicht mit Wörtern und Wortgruppen</source>
+        <target>Vista de sustitución con palabras y expresiones</target>
+      </trans-unit>
+      <trans-unit id="wordCloud.groupingDetails" datatype="html">
+        <source>Wie gut passen die Beiträge zusammen?</source>
+        <target>¿Qué relación guardan las aportaciones entre sí?</target>
+      </trans-unit>
+      <trans-unit id="wordCloud.groupingExplanation" datatype="html">
+        <source>Prüfe anhand der Originalbeiträge, ob sie auch fachlich zusammenpassen.</source>
+        <target>Consulta las aportaciones originales para comprobar si también guardan relación por su contenido.</target>
+      </trans-unit>
+      <trans-unit id="sessionHost.wordCloudFrozenStatus" datatype="html">
+        <source>Anzeige angehalten</source>
+        <target>Visualización en pausa</target>
+      </trans-unit>
+      <trans-unit id="sessionPresent.wordCloudChooseHostLocale" datatype="html">
+        <source>Wähle die Sprache der Beiträge in der Steueransicht.</source>
+        <target>Elige el idioma de las aportaciones en la vista de control.</target>
+      </trans-unit>
+      <trans-unit id="sessionHost.moderationOpenCloud" datatype="html">
+        <source>Wortwolke öffnen</source>
+        <target>Abrir la nube de palabras</target>
+      </trans-unit>
+      <trans-unit id="sessionHost.moderationOpenFeedback" datatype="html">
+        <source>Rückmeldungen öffnen</source>
+        <target>Abrir los comentarios</target>
+      </trans-unit>
+      <trans-unit id="sessionHost.moderationOpenQuestion" datatype="html">
+        <source>Frage öffnen</source>
+        <target>Abrir la pregunta</target>
+      </trans-unit>
+      <trans-unit id="sessionHost.moderationOpenResult" datatype="html">
+        <source>Ergebnis öffnen</source>
+        <target>Abrir el resultado</target>
+      </trans-unit>
+      <trans-unit id="sessionHost.moderationSourceFailed" datatype="html">
+        <source>Der Eintrag konnte nicht geöffnet werden. Versuche es erneut.</source>
+        <target>No se ha podido abrir el elemento. Inténtalo de nuevo.</target>
+      </trans-unit>
+      <trans-unit id="sessionHost.moderationPreviewTechnicalIntro" datatype="html">
+        <source>Diese Angaben helfen dem Support, falls bei der Auswertung ein Fehler auftritt.</source>
+        <target>Estos datos ayudan al equipo de asistencia si se produce un error de análisis.</target>
+      </trans-unit>
+      <trans-unit id="quizList.searchLabel" datatype="html">
+        <source>Quiz suchen</source>
+        <target>Buscar cuestionarios</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/quiz/quiz-list/quiz-list.component.html</context>
+          <context context-type="linenumber">35,37</context>
+        </context-group>
       </trans-unit>
   </body>
   </file>

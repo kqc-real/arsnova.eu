@@ -61,6 +61,7 @@ const {
   getFreetextWordCloudProjectionQueryMock,
   setFreetextWordCloudEntryVisibilityMock,
   setFreetextWordCloudProjectionMutateMock,
+  setFreetextWordCloudWordSelectionMutateMock,
   analyzeWordCloudMutateMock,
   subscribeMock,
   presenterDialogOpenMock,
@@ -92,6 +93,7 @@ const {
   getQaWordCloudProjectionQueryMock: vi.fn(),
   getFreetextWordCloudProjectionQueryMock: vi.fn(),
   setFreetextWordCloudProjectionMutateMock: vi.fn(),
+  setFreetextWordCloudWordSelectionMutateMock: vi.fn(),
   analyzeWordCloudMutateMock: vi.fn(),
   subscribeMock: vi.fn((_input: never, _opts: never) => ({ unsubscribe: vi.fn() })),
   presenterDialogOpenMock: vi.fn(),
@@ -152,6 +154,7 @@ vi.mock('../../../core/trpc.client', () => ({
       getFreetextWordCloudProjection: {
         query: getFreetextWordCloudProjectionQueryMock,
       },
+      setFreetextWordCloudWordSelection: { mutate: setFreetextWordCloudWordSelectionMutateMock },
       setFreetextWordCloudProjection: {
         mutate: setFreetextWordCloudProjectionMutateMock,
       },
@@ -274,6 +277,7 @@ describe('SessionPresentComponent', () => {
     getQaWordCloudProjectionQueryMock.mockResolvedValue({ projection: null });
     getFreetextWordCloudProjectionQueryMock.mockResolvedValue({ projection: null });
     setFreetextWordCloudProjectionMutateMock.mockReset();
+    setFreetextWordCloudWordSelectionMutateMock.mockReset();
     setFreetextWordCloudProjectionMutateMock.mockResolvedValue({ ok: true });
     analyzeWordCloudMutateMock.mockReset();
     analyzeWordCloudMutateMock.mockResolvedValue({
@@ -1166,7 +1170,7 @@ describe('SessionPresentComponent', () => {
     expect(text).toContain('Wortgruppen');
     expect(text).toContain('Anzeige anhalten');
     expect(text).toContain('Wortformen zusammenfassen');
-    expect(text).toContain('Wörter und kurze Wortgruppen');
+    expect(text).toContain('Entdecke wiederkehrende Wörter und Wortgruppen in den Beiträgen.');
     expect(fixture.nativeElement.querySelector('.word-cloud__description')).toBeNull();
     const viewHint = fixture.nativeElement.querySelector(
       '.session-present__word-cloud-view-hint',
@@ -1185,7 +1189,7 @@ describe('SessionPresentComponent', () => {
       fixture.nativeElement.querySelector('.word-cloud__visual--wrapped-presentation'),
     ).not.toBeNull();
     expect(
-      fixture.nativeElement.querySelector('[data-testid="presenter-freetext-word-cloud-words"]'),
+      fixture.nativeElement.querySelector('[data-testid="presenter-freetext-word-cloud-lexical"]'),
     ).toBeTruthy();
     expect(text).not.toContain('Je größer ein Wort, desto öfter wurde es genannt.');
     expect(
@@ -1257,7 +1261,7 @@ describe('SessionPresentComponent', () => {
     fixture.componentInstance.freetextQuestionId.set(questionId);
     fixture.componentInstance.freetextResponses.set([]);
     fixture.componentInstance.freetextWordCloudProjection.set({
-      wordSelection: 'CONTENT',
+      wordSelection: 'CONCEPTS',
       mode: 'SEMANTIC',
       effectiveMode: 'SEMANTIC',
       analysisStatus: 'failed',
@@ -1280,6 +1284,81 @@ describe('SessionPresentComponent', () => {
     fixture.destroy();
   });
 
+  it('bietet im Presenter die Wortauswahl mit Begriffe als Standard direkt an', async () => {
+    const liveFreetext = await liveQueryMock();
+    const questionId = liveFreetext.questionId;
+    liveQueryMock.mockResolvedValue({
+      ...liveFreetext,
+      questionText: 'Was hast du geübt?',
+      wordCloudVisibility: { questionId, hiddenLabels: [] },
+      wordCloudProjection: {
+        questionId,
+        mode: 'THEME',
+        effectiveMode: 'THEME',
+        wordSelection: 'CONTENT',
+        locale: 'de',
+        smoothingActive: false,
+        entries: [{ key: 'berechnen', label: 'berechnen', count: 1 }],
+      },
+    });
+    const fixture = TestBed.createComponent(SessionPresentComponent);
+    fixture.detectChanges();
+    const root = fixture.nativeElement as HTMLElement;
+    const selectInToolbar = () =>
+      root.querySelector<HTMLSelectElement>(
+        '[data-testid="presenter-freetext-word-cloud-toolbar"] app-word-cloud-word-selection select',
+      );
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(selectInToolbar()?.value).toBe('CONCEPTS');
+    });
+    const selection = selectInToolbar()!;
+    expect(
+      root.querySelector('.word-cloud__analysis-disclosure app-word-cloud-word-selection'),
+    ).toBeNull();
+    expect(
+      (fixture.componentInstance.freetextStageAnalysisEntries() ?? []).map(({ label }) => label),
+    ).not.toContain('berechnen');
+
+    let resolveSave!: (value: unknown) => void;
+    setFreetextWordCloudWordSelectionMutateMock.mockReturnValueOnce(
+      new Promise((resolve) => {
+        resolveSave = resolve;
+      }),
+    );
+    selection.value = 'QUALITIES';
+    selection.dispatchEvent(new Event('change', { bubbles: true }));
+    fixture.detectChanges();
+    expect(selection.getAttribute('aria-busy')).toBe('true');
+    expect(selection.getAttribute('aria-disabled')).toBe('true');
+    expect(selection.value).toBe('CONCEPTS');
+    expect(setFreetextWordCloudWordSelectionMutateMock).toHaveBeenCalledWith({
+      code: 'ABC123',
+      questionId,
+      wordSelection: 'QUALITIES',
+    });
+    resolveSave({ questionId, wordSelection: 'QUALITIES' });
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(selectInToolbar()).toBe(selection);
+    expect(selection.value).toBe('QUALITIES');
+    expect(selection.hasAttribute('aria-busy')).toBe(false);
+
+    fixture.componentInstance.setPresenterFreetextWordCloudMode('SEMANTIC');
+    fixture.detectChanges();
+    expect(selection.value).toBe('CONCEPTS');
+    expect(
+      Array.from(selection.options)
+        .filter((option) => !option.disabled)
+        .map(({ value }) => value),
+    ).toEqual(['CONCEPTS']);
+    fixture.componentInstance.setPresenterFreetextWordCloudMode('PHRASES');
+    fixture.detectChanges();
+    expect(selection.value).toBe('QUALITIES');
+    expect(Array.from(selection.options).every((option) => !option.disabled)).toBe(true);
+    fixture.destroy();
+  });
+
   it('schaltet die Freitext-Wortwolke über die Presenter-Werkzeugleiste um', async () => {
     const fixture = TestBed.createComponent(SessionPresentComponent);
     fixture.detectChanges();
@@ -1288,10 +1367,7 @@ describe('SessionPresentComponent', () => {
     fixture.detectChanges();
 
     const words = fixture.nativeElement.querySelector(
-      '[data-testid="presenter-freetext-word-cloud-words"] button',
-    ) as HTMLButtonElement;
-    const phrases = fixture.nativeElement.querySelector(
-      '[data-testid="presenter-freetext-word-cloud-phrases"] button',
+      '[data-testid="presenter-freetext-word-cloud-lexical"] button',
     ) as HTMLButtonElement;
     const semantic = fixture.nativeElement.querySelector(
       '[data-testid="presenter-freetext-word-cloud-semantic"] button',
@@ -1303,7 +1379,6 @@ describe('SessionPresentComponent', () => {
       '[data-testid="presenter-freetext-word-cloud-smooth"]',
     ) as HTMLButtonElement;
     expect(words.disabled).toBe(false);
-    expect(phrases.disabled).toBe(false);
     expect(semantic.disabled).toBe(false);
     expect(freeze.disabled).toBe(false);
     expect(smooth.disabled).toBe(false);
@@ -1311,9 +1386,8 @@ describe('SessionPresentComponent', () => {
     words.click();
     fixture.detectChanges();
     await fixture.whenStable();
-    expect(fixture.componentInstance.presenterFreetextWordCloudModeEffective()).toBe('WORDS');
+    expect(fixture.componentInstance.presenterFreetextWordCloudModeEffective()).toBe('LEXICAL');
     expect(fixture.nativeElement.querySelector('.word-cloud__description')).toBeNull();
-    expect(setFreetextWordCloudProjectionMutateMock).toHaveBeenCalled();
 
     freeze.click();
     fixture.detectChanges();
@@ -1351,31 +1425,35 @@ describe('SessionPresentComponent', () => {
         }),
     );
 
-    const smooth = fixture.nativeElement.querySelector(
+    let smooth = fixture.nativeElement.querySelector(
       '[data-testid="presenter-freetext-word-cloud-smooth"]',
     ) as HTMLButtonElement;
     smooth.click();
     fixture.detectChanges();
     expect(fixture.componentInstance.presenterFreetextLemmaPending()).toBe(true);
 
-    (
-      fixture.nativeElement.querySelector(
-        '[data-testid="presenter-freetext-word-cloud-words"] button',
-      ) as HTMLButtonElement
-    ).click();
-    fixture.detectChanges();
-    expect(fixture.componentInstance.presenterFreetextLemmaPending()).toBe(false);
-    expect(smooth.disabled).toBe(false);
-    expect(fixture.nativeElement.textContent).not.toContain('Analyse läuft');
-
-    releaseAnalysis({
+    const releaseAbandonedLemma = releaseAnalysis;
+    analyzeWordCloudMutateMock.mockResolvedValue({
+      mode: 'SEMANTIC',
+      status: 'disabled',
+      fallbackUsed: true,
+      entries: [],
+    });
+    fixture.componentInstance.setPresenterFreetextWordCloudMode('SEMANTIC');
+    releaseAbandonedLemma({
       normalizationApplied: 'LEMMA',
       normalizationFallbackReason: null,
       entries: [wordCloudEntry('verspätet', 'verspatet')],
     });
+    await vi.waitUntil(() => !fixture.componentInstance.presenterFreetextLemmaPending());
+    fixture.componentInstance.setPresenterFreetextWordCloudMode('LEXICAL');
     await fixture.whenStable();
     fixture.detectChanges();
+    expect(fixture.componentInstance.presenterFreetextLemmaPending()).toBe(false);
     expect(fixture.nativeElement.textContent).not.toContain('verspätet');
+    smooth = fixture.nativeElement.querySelector(
+      '[data-testid="presenter-freetext-word-cloud-smooth"]',
+    ) as HTMLButtonElement;
 
     analyzeWordCloudMutateMock.mockResolvedValue({
       normalizationApplied: 'LEMMA',
@@ -1387,7 +1465,7 @@ describe('SessionPresentComponent', () => {
     });
     (
       fixture.nativeElement.querySelector(
-        '[data-testid="presenter-freetext-word-cloud-phrases"] button',
+        '[data-testid="presenter-freetext-word-cloud-lexical"] button',
       ) as HTMLButtonElement
     ).click();
     fixture.detectChanges();
@@ -1398,32 +1476,8 @@ describe('SessionPresentComponent', () => {
       fixture.componentInstance.presenterFreetextLemmaDisplayEntries()?.map((entry) => entry.key),
     ).toEqual(expect.arrayContaining(['klare struktur', 'struktur']));
     expect(fixture.componentInstance.presenterFreetextLemmaDisplayEntries()).toHaveLength(2);
-
-    (
-      fixture.nativeElement.querySelector(
-        '[data-testid="presenter-freetext-word-cloud-words"] button',
-      ) as HTMLButtonElement
-    ).click();
-    fixture.detectChanges();
-    expect(
-      fixture.componentInstance.presenterFreetextLemmaDisplayEntries()?.map((entry) => entry.key),
-    ).toEqual(['struktur']);
-
-    analyzeWordCloudMutateMock.mockResolvedValue({
-      normalizationApplied: 'LEMMA',
-      normalizationFallbackReason: null,
-      entries: [wordCloudEntry('Wort', 'wort')],
-    });
     smooth.click();
-    await fixture.whenStable();
     fixture.detectChanges();
-    (
-      fixture.nativeElement.querySelector(
-        '[data-testid="presenter-freetext-word-cloud-phrases"] button',
-      ) as HTMLButtonElement
-    ).click();
-    fixture.detectChanges();
-    expect(fixture.componentInstance.presenterFreetextLemmaDisplayEntries()).toBeNull();
 
     analyzeWordCloudMutateMock.mockResolvedValue({
       normalizationApplied: 'NONE',
@@ -1450,7 +1504,7 @@ describe('SessionPresentComponent', () => {
     expect(publishedFallback.projection.smoothingActive).toBe(false);
 
     fixture.componentInstance.freetextWordCloudProjection.set({
-      wordSelection: 'CONTENT',
+      wordSelection: 'CONCEPTS',
       mode: 'LEXICAL',
       locale: 'de',
       questionId,
@@ -1469,7 +1523,7 @@ describe('SessionPresentComponent', () => {
     ).click();
     fixture.detectChanges();
     fixture.componentInstance.freetextWordCloudProjection.set({
-      wordSelection: 'CONTENT',
+      wordSelection: 'CONCEPTS',
       mode: 'THEME',
       locale: 'de',
       questionId,
@@ -1477,12 +1531,12 @@ describe('SessionPresentComponent', () => {
       entries: [{ key: 'neu', label: 'NeueProjektion', count: 2 }],
     });
     fixture.detectChanges();
-    expect(fixture.componentInstance.presenterFreetextWordCloudModeEffective()).toBe('WORDS');
+    expect(fixture.componentInstance.presenterFreetextWordCloudModeEffective()).toBe('LEXICAL');
     expect(fixture.nativeElement.textContent).toContain('AlteProjektion');
     expect(fixture.nativeElement.querySelector('.word-cloud__description')).toBeNull();
     expect(fixture.nativeElement.textContent).not.toContain('NeueProjektion');
-    expect(fixture.nativeElement.textContent).not.toContain(
-      'Wörter und kurze Wortgruppen wie »roter Faden«.',
+    expect(fixture.nativeElement.textContent).toContain(
+      'Entdecke wiederkehrende Wörter und Wortgruppen in den Beiträgen.',
     );
 
     (
@@ -1496,7 +1550,7 @@ describe('SessionPresentComponent', () => {
       'Bitte 10 Minuten einplanen',
     ]);
     fixture.componentInstance.freetextWordCloudProjection.set({
-      wordSelection: 'CONTENT',
+      wordSelection: 'CONCEPTS',
       mode: 'LEXICAL',
       locale: 'de',
       questionId,
@@ -1507,7 +1561,7 @@ describe('SessionPresentComponent', () => {
     fixture.detectChanges();
     expect(
       fixture.componentInstance.freetextWordCloudTerms()?.some((term) => term.key === '10 minuten'),
-    ).toBe(false);
+    ).toBe(true);
     (
       fixture.nativeElement.querySelector(
         '[data-testid="presenter-freetext-word-cloud-freeze"]',
@@ -1515,7 +1569,7 @@ describe('SessionPresentComponent', () => {
     ).click();
     fixture.detectChanges();
     fixture.componentInstance.freetextWordCloudProjection.set({
-      wordSelection: 'CONTENT',
+      wordSelection: 'CONCEPTS',
       mode: 'THEME',
       locale: 'de',
       questionId,
@@ -1523,10 +1577,10 @@ describe('SessionPresentComponent', () => {
       entries: [],
     });
     fixture.detectChanges();
-    expect(fixture.componentInstance.presenterFreetextWordCloudModeEffective()).toBe('WORDS');
+    expect(fixture.componentInstance.presenterFreetextWordCloudModeEffective()).toBe('LEXICAL');
     expect(
       fixture.componentInstance.freetextWordCloudTerms()?.some((term) => term.key === '10 minuten'),
-    ).toBe(false);
+    ).toBe(true);
 
     fixture.componentInstance.presenterFreetextWordCloudFrozen.set(false);
     fixture.componentInstance.freetextResponses.set(['Alt']);
@@ -1563,7 +1617,7 @@ describe('SessionPresentComponent', () => {
 
     (
       fixture.nativeElement.querySelector(
-        '[data-testid="presenter-freetext-word-cloud-phrases"] button',
+        '[data-testid="presenter-freetext-word-cloud-lexical"] button',
       ) as HTMLButtonElement
     ).click();
     fixture.detectChanges();
@@ -1614,7 +1668,7 @@ describe('SessionPresentComponent', () => {
     component.freetextQuestionId.set(questionId);
     component.freetextResponses.set(['Die Stichprobe wird größer.', 'Größere Stichproben helfen.']);
     component.freetextWordCloudProjection.set({
-      wordSelection: 'CONTENT',
+      wordSelection: 'CONCEPTS',
       mode: 'THEME',
       effectiveMode: 'THEME',
       locale: 'de',
@@ -1640,17 +1694,17 @@ describe('SessionPresentComponent', () => {
       entries: [wordCloudEntry('Stichproben', 'stichproben')],
     });
     await vi.waitFor(() => expect(component.presenterFreetextSemanticPending()).toBe(false));
-    expect(component.presenterFreetextDisplayMode()).toBe('THEME');
+    expect(component.presenterFreetextDisplayMode()).toBe('LEXICAL');
     expect(component.presenterFreetextWordCloudViewHint()).toContain(
-      'Wörter und kurze Wortgruppen',
+      'Entdecke wiederkehrende Wörter und Wortgruppen in den Beiträgen.',
     );
     expect(component.presenterFreetextWordCloudViewHint()).not.toContain(
-      'zusammengefasst als Themen',
+      'Entdecke gemeinsame Themen',
     );
     expect(component.freetextStageAnalysisEntries()?.[0]?.label).toBe('Große Stichprobe');
     expect(setFreetextWordCloudProjectionMutateMock).toHaveBeenLastCalledWith(
       expect.objectContaining({
-        projection: expect.objectContaining({ effectiveMode: 'THEME', smoothingActive: true }),
+        projection: expect.objectContaining({ effectiveMode: 'LEXICAL', smoothingActive: true }),
       }),
     );
     fixture.destroy();
@@ -1694,7 +1748,7 @@ describe('SessionPresentComponent', () => {
     const questionId = '7ed3cc25-3179-4a91-9dc3-acc00971fb46';
     component.freetextQuestionId.set(questionId);
     component.freetextWordCloudProjection.set({
-      wordSelection: 'CONTENT',
+      wordSelection: 'CONCEPTS',
       mode: 'THEME',
       locale: 'de',
       questionId,
@@ -1767,7 +1821,7 @@ describe('SessionPresentComponent', () => {
     fixture.componentInstance.freetextResponses.set(['Wort']);
     fixture.componentInstance.presenterFreetextWordCloudModeOverride.set(null);
     fixture.componentInstance.freetextWordCloudProjection.set({
-      wordSelection: 'CONTENT',
+      wordSelection: 'CONCEPTS',
       mode: 'LEXICAL',
       locale: 'de',
       questionId,
@@ -1780,7 +1834,7 @@ describe('SessionPresentComponent', () => {
       ?.click();
     fixture.detectChanges();
     fixture.componentInstance.freetextWordCloudProjection.set({
-      wordSelection: 'CONTENT',
+      wordSelection: 'CONCEPTS',
       mode: 'LEXICAL',
       locale: 'de',
       questionId,
@@ -1813,7 +1867,7 @@ describe('SessionPresentComponent', () => {
     smoothedFixture.componentInstance.freetextResponses.set(['Glatt']);
     smoothedFixture.componentInstance.presenterFreetextWordCloudModeOverride.set(null);
     smoothedFixture.componentInstance.freetextWordCloudProjection.set({
-      wordSelection: 'CONTENT',
+      wordSelection: 'CONCEPTS',
       mode: 'LEXICAL',
       locale: 'de',
       questionId,
@@ -1826,7 +1880,7 @@ describe('SessionPresentComponent', () => {
       ?.click();
     smoothedFixture.detectChanges();
     smoothedFixture.componentInstance.freetextWordCloudProjection.set({
-      wordSelection: 'CONTENT',
+      wordSelection: 'CONCEPTS',
       mode: 'LEXICAL',
       locale: 'de',
       questionId,
@@ -2042,7 +2096,7 @@ describe('SessionPresentComponent', () => {
     const questionId = '7ed3cc25-3179-4a91-9dc3-acc00971fb46';
     fixture.componentInstance.freetextQuestionId.set(questionId);
     fixture.componentInstance.freetextWordCloudProjection.set({
-      wordSelection: 'CONTENT',
+      wordSelection: 'CONCEPTS',
       mode: 'SEMANTIC',
       effectiveMode: 'SEMANTIC',
       analysisLanguage: 'de',
@@ -2107,7 +2161,7 @@ describe('SessionPresentComponent', () => {
     ).toBe('Beiträge geändert');
 
     fixture.componentInstance.freetextWordCloudProjection.set({
-      wordSelection: 'CONTENT',
+      wordSelection: 'CONCEPTS',
       mode: 'SEMANTIC',
       locale: 'de',
       questionId,
@@ -2118,7 +2172,7 @@ describe('SessionPresentComponent', () => {
     expect(fixture.componentInstance.presenterFreetextDisplayMode()).toBe('SEMANTIC');
 
     fixture.componentInstance.freetextWordCloudProjection.set({
-      wordSelection: 'CONTENT',
+      wordSelection: 'CONCEPTS',
       mode: 'SEMANTIC',
       effectiveMode: 'LEXICAL',
       analysisStatus: 'fallback',
@@ -2130,12 +2184,12 @@ describe('SessionPresentComponent', () => {
     fixture.detectChanges();
     expect(fixture.componentInstance.presenterFreetextDisplayMode()).toBe('LEXICAL');
     expect(fixture.nativeElement.textContent).toContain(
-      'Ähnliche Beiträge lassen sich gerade nicht zuverlässig zusammenfassen. Stattdessen werden Wörter oder Wortgruppen gezeigt.',
+      'Ähnliche Beiträge lassen sich gerade nicht zuverlässig zusammenfassen. Stattdessen siehst du Wörter und Wortgruppen.',
     );
     expect(fixture.nativeElement.querySelector('.word-cloud__analysis-toolbar')).toBeNull();
     expect(
       analysis.querySelector('.session-present__word-cloud-view-hint')?.textContent?.trim(),
-    ).toBe('Einzelne Wörter in der eingegebenen Form.');
+    ).toBe('Entdecke wiederkehrende Wörter und Wortgruppen in den Beiträgen.');
 
     fixture.componentInstance.freetextWordCloudProjection.update((projection) =>
       projection ? { ...projection, effectiveMode: undefined, analysisStatus: undefined } : null,
@@ -2143,7 +2197,7 @@ describe('SessionPresentComponent', () => {
     expect(fixture.componentInstance.presenterFreetextDisplayMode()).toBe('LEXICAL');
 
     fixture.componentInstance.freetextWordCloudProjection.set({
-      wordSelection: 'CONTENT',
+      wordSelection: 'CONCEPTS',
       mode: 'SEMANTIC',
       locale: 'de',
       questionId: '11111111-1111-4111-8111-111111111111',
@@ -2203,7 +2257,7 @@ describe('SessionPresentComponent', () => {
       responses: ['Praxis'],
       wordCloudVisibility: { questionId, hiddenLabels: [] },
       wordCloudProjection: {
-        wordSelection: 'CONTENT',
+        wordSelection: 'CONCEPTS',
         questionId,
         mode: 'LEXICAL',
         locale: 'de',
@@ -4792,8 +4846,18 @@ describe('SessionPresentComponent', () => {
     expect(analysis.textContent).toContain('Ähnliche Fragen wurden automatisch gruppiert.');
 
     for (const [effectiveMode, smoothingActive, label, expected] of [
-      ['THEME', false, 'Roter Faden', 'Wörter und kurze Wortgruppen wie »roter Faden«.'],
-      ['LEXICAL', false, 'Lernen', 'Einzelne Wörter in der eingegebenen Form.'],
+      [
+        'THEME',
+        false,
+        'Roter Faden',
+        'Entdecke wiederkehrende Wörter und Wortgruppen in den Beiträgen.',
+      ],
+      [
+        'LEXICAL',
+        false,
+        'Lernen',
+        'Entdecke wiederkehrende Wörter und Wortgruppen in den Beiträgen.',
+      ],
       [
         'LEXICAL',
         true,
@@ -4945,7 +5009,7 @@ describe('SessionPresentComponent', () => {
       expect.stringContaining('In 80 von 120 analysierten Fragen'),
       expect.stringContaining('120 von 120 Fragen analysiert'),
       expect.stringContaining('Größe nach Häufigkeit'),
-      'Wörter und kurze Wortgruppen wie »roter Faden«.',
+      'Entdecke wiederkehrende Wörter und Wortgruppen in den Beiträgen.',
       expect.stringContaining(
         'Für dieses Ergebnis wurde die Art der Wortarterkennung nicht gespeichert.',
       ),

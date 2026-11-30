@@ -131,9 +131,6 @@ describe('ModerationCompassDialogComponent', () => {
     },
     moreSourcesContext?: {
       recommendation?: ModerationCompassRecommendation | null;
-      qaSortMode?: 'TOP' | 'BEST' | 'CONTROVERSIAL' | 'TIME';
-      wordCloudSmoothingActive?: boolean;
-      wordCloudSingleWordsOnly?: boolean;
     },
   ) {
     const closed = new Subject<void>();
@@ -161,9 +158,6 @@ describe('ModerationCompassDialogComponent', () => {
             onRequestSummary: summary?.onRequestSummary,
             onSummarySourceActivate: summary?.onSummarySourceActivate,
             onRequestSummaryContextPreview: summary?.onRequestSummaryContextPreview,
-            qaSortMode: () => moreSourcesContext?.qaSortMode ?? 'BEST',
-            wordCloudSmoothingActive: () => moreSourcesContext?.wordCloudSmoothingActive === true,
-            wordCloudSingleWordsOnly: () => moreSourcesContext?.wordCloudSingleWordsOnly === true,
           },
         },
         { provide: MatDialogRef, useValue: dialogRef },
@@ -626,15 +620,10 @@ describe('ModerationCompassDialogComponent', () => {
       vi.fn(),
       'rule-based',
       undefined,
-      {
-        qaSortMode: 'BEST',
-        wordCloudSmoothingActive: true,
-        wordCloudSingleWordsOnly: true,
-      },
+      {},
     );
 
-    expect(fixture.nativeElement.textContent).toContain('Top-Themen der Wortwolke');
-    expect(fixture.nativeElement.textContent).not.toContain('Weitere Wortwolken-Themen');
+    expect(fixture.nativeElement.textContent).toContain('Weitere Einträge aus der Wortwolke');
 
     const details = fixture.nativeElement.querySelector(
       '.moderation-compass-card__more',
@@ -646,7 +635,7 @@ describe('ModerationCompassDialogComponent', () => {
     );
   });
 
-  it('zeigt Weitere Wortwolken-Themen wenn Phrasen aktiv sind', () => {
+  it('zeigt Weitere Einträge aus der Wortwolke wenn Phrasen aktiv sind', () => {
     const { fixture } = setup(
       [
         {
@@ -678,14 +667,10 @@ describe('ModerationCompassDialogComponent', () => {
       vi.fn(),
       'rule-based',
       undefined,
-      {
-        qaSortMode: 'BEST',
-        wordCloudSmoothingActive: true,
-        wordCloudSingleWordsOnly: false,
-      },
+      {},
     );
 
-    expect(fixture.nativeElement.textContent).toContain('Weitere Wortwolken-Themen');
+    expect(fixture.nativeElement.textContent).toContain('Weitere Einträge aus der Wortwolke');
     expect(fixture.nativeElement.textContent).not.toContain('Top-Themen der Wortwolke');
   });
 

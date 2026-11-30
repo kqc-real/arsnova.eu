@@ -884,9 +884,21 @@ describe('WordCloudComponent', () => {
       fixture.componentRef.setInput('terms', terms);
       fixture.componentRef.setInput('outputOnly', outputOnly);
       fixture.detectChanges();
+      const root = fixture.nativeElement as HTMLElement;
+      const disclosure = root.querySelector<HTMLDetailsElement>(
+        '.word-cloud--with-freetext-disclosure .word-cloud__analysis-disclosure',
+      )!;
+      const summary = disclosure.querySelector('summary')!;
+      expect(summary.querySelector('span')?.textContent).toBe('Freitext-Analyse');
+      expect(disclosure.open).toBe(false);
+      summary.click();
+      expect(disclosure.open).toBe(true);
+      summary.click();
+      expect(disclosure.open).toBe(false);
+
       const cloud = fixture.componentInstance;
       const entry = cloud.words().find(({ groupKey }) => groupKey === 'lineare regression')!;
-      expect(entry.count).not.toBe(8);
+      expect(entry.count).toBe(8);
       expect(cloud.wordTooltip(entry)).toContain('Nennungen: 8');
       if (!outputOnly) {
         cloud.toggleWord(entry.groupKey);
@@ -1396,7 +1408,7 @@ describe('WordCloudComponent', () => {
     expect(component.words()).toMatchObject([
       {
         word: 'docker compose',
-        count: 13,
+        count: 12.5,
         sourceCount: 2,
         groupKey: 'docker compose',
       },
@@ -1544,10 +1556,9 @@ describe('WordCloudComponent', () => {
     await fixture.whenStable();
     const dialog = document.querySelector('app-text-analysis-help-dialog')!;
     const modeHelp = dialog.querySelector('details')!;
-    expect(modeHelp.querySelector('summary')?.textContent).toBe('Wörter, Wortgruppen und Themen');
+    expect(modeHelp.querySelector('summary')?.textContent).toBe('Ansichten der Wortwolke');
     expect([...modeHelp.querySelectorAll('dt')].map((term) => term.textContent)).toEqual([
-      'Wörter',
-      'Wortgruppen',
+      'Wörter & Wortgruppen',
       'Themen',
     ]);
     TestBed.inject(MatDialog).closeAll();

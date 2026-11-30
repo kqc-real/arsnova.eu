@@ -439,8 +439,26 @@ export function selectWordCloudWords(
       for (let end = index + 1; end <= Math.min(parts.length, start + maxNgramLength); end++) {
         const span = parts.slice(start, end);
         const last = span.at(-1)!;
+        const next = parts[end];
+        const previous = span.at(-2);
+        // Keep the noun with its adjective and avoid cutting off a verb's direct object.
+        const cutsOffNoun =
+          last.pos === 'ADJ' &&
+          (next?.pos === 'NOUN' || next?.pos === 'PROPN') &&
+          previous?.pos !== 'NOUN' &&
+          previous?.pos !== 'PROPN';
+        const cutsOffObject =
+          last.pos === 'VERB' &&
+          (previous?.pos === 'NOUN' || previous?.pos === 'PROPN') &&
+          next !== undefined &&
+          (next.pos === 'NOUN' ||
+            next.pos === 'PROPN' ||
+            next.pos === 'ADJ' ||
+            articles[locale].has(next.key));
         if (
           span.length < 2 ||
+          cutsOffNoun ||
+          cutsOffObject ||
           (!last.pos && !last.number) ||
           last.negation ||
           last.modifier ||
@@ -503,52 +521,40 @@ export function isNominalWordCloudTopic(
   );
 }
 
-const purposeCues: Record<Locale, readonly [RegExp, RegExp]> = {
-  de: [
-    /\b(was (?:hast|habt|wirst|werdet|kannst|könnt|möchtest|macht)\b.*(?:gemacht|getan|geübt|tun|machen|üben|anwenden|diskutieren)|welche (?:tätigkeiten|aktivitäten)|was hast du (?:gelernt|ausprobiert))/iu,
-    /\b(wie (?:war|waren|hilfreich|verständlich|klar|fandest|findest|empfindest)|welche eigenschaften|wie würdest du .+ beschreiben)/iu,
-  ],
-  en: [
-    /\b(what (?:did|do|will|would) you (?:do|practi[cs]e|try|repeat)|which activit)/iu,
-    /\b(how (?:was|were|clear|helpful|useful)|how would you describe|which qualities)/iu,
-  ],
-  fr: [
-    /\b(qu['’]as-tu (?:fait|pratiqué|essayé)|quelles activités|que vas-tu (?:faire|pratiquer))/iu,
-    /\b(comment (?:était|étaient|décrirais-tu)|quelles qualités)/iu,
-  ],
-  es: [
-    /\b(qué (?:hiciste|practicaste|harías|vas a hacer)|qué actividades)/iu,
-    /\b(cómo (?:fue|fueron|describirías)|qué características)/iu,
-  ],
-  it: [
-    /\b(cosa (?:hai fatto|hai praticato|hai provato|farai)|quali attività)/iu,
-    /\b(come (?:era|erano|descriveresti)|quali caratteristiche)/iu,
-  ],
-};
-const conceptsCue: Record<Locale, RegExp> = {
-  de: /\bwelche (?:fachbegriffe|begriffe|konzepte|themen)\b/iu,
-  en: /\b(?:what|which) (?:terms|concepts|topics)\b/iu,
-  fr: /\bquel(?:s|les) (?:termes|concepts|notions|thèmes)\b/iu,
-  es: /(?:qué|cuáles) (?:términos|conceptos|temas)\b/iu,
-  it: /\bquali (?:termini|concetti|argomenti)\b/iu,
-};
-
-export function suggestFreetextWordCloudSelection(
-  question: string,
-  locale: Locale,
-): WordCloudWordSelection {
-  if (
-    /[?!].*\S|\b(?:und|and|et|y|e)\s+(?:warum|wie|how|why|comment|pourquoi|cómo|por qué|come|perché)\b/iu.test(
-      question,
+/**
+ * Mehrere verschiedene Wortgruppen dürfen ein Wort nur jeweils für sich ersetzen.
+ * Belegt keine einzelne Wortgruppe sämtliche Beiträge des Worts, bleibt es sichtbar.
+ */
+export function withoutRedundantWordCloudUnigrams<
+  T extends {
+    readonly key: string;
+    readonly members: readonly { readonly sourceId: string }[];
+  },
+>(entries: readonly T[], locale: Locale): T[] {
+  const unigrams = new Map(
+    entries.filter(({ key }) => !/[\s␟]/u.test(key)).map((entry) => [entry.key, entry]),
+  );
+  const redundant = new Set<string>();
+  for (const entry of entries) {
+    if (!entry.key.includes(' ')) continue;
+    const keys = new Set(entry.key.split(' '));
+    // A qualified phrase can coexist with the unqualified word in one contribution.
+    if (
+      [...keys].some(
+        (key) =>
+          negators[locale].has(key) ||
+          modifiers[locale].has(key) ||
+          (locale === 'en' && key.endsWith("n't")),
+      )
     )
-  )
-    return 'CONTENT';
-  const [activities, qualities] = purposeCues[locale];
-  const matches = [
-    ['ACTIVITIES', activities],
-    ['QUALITIES', qualities],
-    ['CONCEPTS', conceptsCue[locale]],
-  ] as const;
-  const relevant = matches.filter(([, cue]) => cue.test(question));
-  return relevant.length === 1 ? relevant[0]![0] : 'CONTENT';
+      continue;
+    let phraseSources: Set<string> | undefined;
+    for (const key of keys) {
+      const word = unigrams.get(key);
+      if (!word || redundant.has(key) || word.members.length > entry.members.length) continue;
+      const sources = (phraseSources ??= new Set(entry.members.map(({ sourceId }) => sourceId)));
+      if (word.members.every(({ sourceId }) => sources.has(sourceId))) redundant.add(key);
+    }
+  }
+  return entries.filter(({ key }) => !redundant.has(key));
 }

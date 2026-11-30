@@ -3944,17 +3944,15 @@
                         aria-label="Wortwolken-Ansicht"
                       >
                         <mat-button-toggle
-                          value="WORDS"
-                          (click)="setFreetextWordCloudMode('WORDS')"
-                          i18n="@@sessionHost.wordCloudAnalysisWords"
-                          >Wörter</mat-button-toggle
+                          value="LEXICAL"
+                          (click)="setFreetextWordCloudMode('LEXICAL')"
                         >
-                        <mat-button-toggle
-                          value="PHRASES"
-                          (click)="setFreetextWordCloudMode('PHRASES')"
-                          i18n="@@sessionHost.wordCloudAnalysisPhrases"
-                          >Wortgruppen</mat-button-toggle
-                        >
+                          <span
+                            class="word-cloud-mode-label"
+                            i18n="@@sessionHost.wordCloudAnalysisLexical"
+                            >Wörter &amp; Wortgruppen</span
+                          >
+                        </mat-button-toggle>
                         <mat-button-toggle
                           value="SEMANTIC"
                           (click)="setFreetextWordCloudMode('SEMANTIC')"
@@ -3962,6 +3960,14 @@
                           >Themen</mat-button-toggle
                         >
                       </mat-button-toggle-group>
+                      <app-word-cloud-word-selection
+                        [value]="freetextWordSelection()"
+                        [conceptsOnly]="freetextWordCloudMode() === 'SEMANTIC'"
+                        [disabled]="wordCloudFrozen()"
+                        [pending]="freetextWordSelectionState.pending()"
+                        [failed]="freetextWordSelectionState.failed()"
+                        (selectionChange)="setFreetextWordSelection($event)"
+                      />
 
                       <button
                         #freetextWordCloudFreeze
@@ -4086,13 +4092,6 @@
                         "
                       >
                         <div wordCloudAnalysisOptions class="session-host__word-cloud-options-body">
-                          <app-word-cloud-word-selection
-                            [value]="freetextWordSelection()"
-                            [disabled]="wordCloudFrozen()"
-                            [pending]="freetextWordSelectionState.pending()"
-                            [failed]="freetextWordSelectionState.failed()"
-                            (selectionChange)="setFreetextWordSelection($event)"
-                          />
                           <p class="session-host__word-cloud-view-hint">
                             {{ freetextWordCloudViewHint() }}
                           </p>

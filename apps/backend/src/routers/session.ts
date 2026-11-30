@@ -69,6 +69,7 @@ import {
   SetQaWordCloudProjectionInputSchema,
   SetQaWordCloudProjectionOutputSchema,
   GetQaWordCloudProjectionOutputSchema,
+  WORD_CLOUD_DEFAULT_WORD_SELECTION,
   SetFreetextWordCloudProjectionInputSchema,
   SetFreetextWordCloudWordSelectionInputSchema,
   SetFreetextWordCloudWordSelectionOutputSchema,
@@ -8565,13 +8566,10 @@ const sessionCoreRouter = router({
           const projection = state.freetextProjection;
           if (
             projection?.questionId === input.questionId &&
+            projection.mode !== 'SEMANTIC' &&
             projection.wordSelection !== input.wordSelection
           ) {
-            if (projection.wordSelection && projection.effectiveMode === 'SEMANTIC') {
-              state.freetextProjection = { ...projection, wordSelection: input.wordSelection };
-            } else {
-              delete state.freetextProjection;
-            }
+            delete state.freetextProjection;
           }
           return { questionId: input.questionId, wordSelection: input.wordSelection };
         });
@@ -8592,12 +8590,16 @@ const sessionCoreRouter = router({
       }
       assertSessionAllowsProjectionMutation(session);
       return updateSessionPresenterState(session.id, (state) => {
-        const chosen = state.freetextWordSelections?.[input.projection.questionId];
-        if (chosen && input.projection.wordSelection !== chosen) {
+        const projection = input.projection;
+        const chosen =
+          projection.mode === 'SEMANTIC'
+            ? projection.wordSelection && WORD_CLOUD_DEFAULT_WORD_SELECTION
+            : state.freetextWordSelections?.[projection.questionId];
+        if (chosen && projection.wordSelection !== chosen) {
           return { projection: state.freetextProjection ?? null };
         }
-        state.freetextProjection = input.projection;
-        return { projection: input.projection };
+        state.freetextProjection = projection;
+        return { projection };
       });
     }),
 

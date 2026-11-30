@@ -6,21 +6,17 @@ import { createHash } from 'node:crypto';
 import {
   AnalyzeWordCloudOutputSchema,
   fromWordCloudSemanticSourceId,
-  isWordCloudPhraseAnalysisVariant,
   isWordCloudSemanticLocale,
   toWordCloudSemanticSourceId,
   WORD_CLOUD_SEMANTIC_ANALYSIS_VERSION,
+  WORD_CLOUD_PHRASE_MAX_NGRAM_LENGTH,
   WORD_CLOUD_SEMANTIC_MIN_CLUSTER_SIZE,
   WORD_CLOUD_SEMANTIC_MODEL_ID,
   type AnalyzeWordCloudInput,
   type AnalyzeWordCloudOutput,
   type WordCloudClusterStatus,
 } from '@arsnova/shared-types';
-import {
-  buildLexicalWordCloudEntries,
-  buildThemeWordCloudAnalysis,
-  toWordCloudAnalysisSourceText,
-} from './wordCloudAnalysis';
+import { buildLexicalWordCloudEntries, toWordCloudAnalysisSourceText } from './wordCloudAnalysis';
 import {
   resolveWordCloudWordSelection,
   type WordCloudNormalizationMeta,
@@ -297,18 +293,12 @@ export function buildLexicalSemanticFallbackEntries(
   input: AnalyzeWordCloudInput,
   tokensByItemId?: ReadonlyMap<string, readonly import('./wordCloudAnalysis').WordCloudRawToken[]>,
 ): AnalyzeWordCloudOutput['entries'] {
-  if (isWordCloudPhraseAnalysisVariant(input.mode)) {
-    const analysis = buildThemeWordCloudAnalysis(input, tokensByItemId);
-    if (analysis.usedThemeAnchors && analysis.entries.length > 0) {
-      return analysis.entries;
-    }
-  }
   return buildLexicalWordCloudEntries(
     input.items,
     input.locale,
     input.maxEntries,
     tokensByItemId,
-    1,
+    WORD_CLOUD_PHRASE_MAX_NGRAM_LENGTH,
     resolveWordCloudWordSelection(input),
   );
 }

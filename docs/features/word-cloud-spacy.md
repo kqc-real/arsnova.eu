@@ -2,9 +2,9 @@
 
 ### Wortauswahl
 
-Q&A verwendet für Wörter und Wortgruppen immer Begriffe. Bei Quiz-Freitext bestimmt **Was möchtest du sichtbar machen?** unter **Analyseoptionen**, welche Wörter und Wortgruppen erscheinen. **Begriffe** wählt Nomen und Eigennamen aus. **Tätigkeiten** berücksichtigt Verben. **Eigenschaften** zeigt Adjektive. **Alle Inhaltswörter** lässt diese Wortarten und bedeutungstragende Adverbien zu. Bei Freitext leitet arsnova einen Vorschlag aus der Frage ab und verwendet bei gemischten oder unklaren Fragen **Alle Inhaltswörter**. Die Änderung einer Lehrkraft gilt für diese Freitextfrage in Host und Presenter.
+Q&A verwendet für Wörter und Wortgruppen immer Begriffe. Bei Quiz-Freitext ist **Begriffe** vorausgewählt und zeigt Nomen und Eigennamen. **Was möchtest du sichtbar machen?** steht direkt in der Wortwolken-Steuerung in Host und Presenter. **Tätigkeiten** berücksichtigt Verben. **Eigenschaften** zeigt Adjektive. **Alle Inhaltswörter** lässt diese Wortarten und bedeutungstragende Adverbien zu. Die Wahl für Wörter und Wortgruppen gilt für die jeweilige Freitextfrage und wird zwischen Host und Presenter synchronisiert. Für **Themen** ist **Begriffe** fest eingestellt. Beim Wechsel zu **Wörter & Wortgruppen** erscheint die gespeicherte Wahl wieder.
 
-Die Wortarterkennung läuft auch bei ausgeschalteter Grundformbündelung. Wortgruppen können Zusätze wie »nicht hilfreich« oder »lineare Regression« enthalten. Bei fehlenden Wortartdaten verwendet arsnova eine begrenzte Liste sprachlich geprüfter Formen. Für Italienisch liefert der mitgelieferte Dienst Grundformvorschläge ohne statistische Wortarterkennung, daher gilt dort ebenfalls diese begrenzte Erkennung.
+Die Wortarterkennung läuft auch bei ausgeschalteter Grundformbündelung. Wortgruppen können Zusätze wie »nicht hilfreich« oder »lineare Regression« enthalten. Bei fehlenden Wortartdaten verwendet arsnova eine begrenzte Liste sprachlich geprüfter Formen. Das mitgelieferte italienische Modell unterstützt die Wortarterkennung und Grundformbündelung.
 
 Die Themenansicht verwendet unabhängig von der Wortauswahl kurze nominale Namen. Die Vorschau sucht eine geeignete Bezeichnung in den Beiträgen und zeigt andernfalls ein nummeriertes Thema. Ein Modellvorschlag wird nur als geprüfte nominale Bezeichnung übernommen. Die vollständigen Beiträge, ihre Zuordnung und die Gewichtung bleiben dabei erhalten.
 
@@ -26,7 +26,7 @@ Für die Auswahl von Wörtern und Wortgruppen prüft der Sidecar die Wortarten i
 
 | Zustand         | Host-Text                                                                                                 |
 | --------------- | --------------------------------------------------------------------------------------------------------- |
-| Auslöser        | **Nach Grundform bündeln** (Q&A und Freitext jeweils in **Wörter** und **Wortgruppen**)                   |
+| Auslöser        | **Nach Grundform bündeln** (Q&A und Freitext jeweils in **Wörter & Wortgruppen**)                         |
 | Läuft           | **Analyse läuft**                                                                                         |
 | Aktiv           | **Nach Grundform gebündelt**                                                                              |
 | Neue Daten      | **Neue Antworten/Fragen noch nicht nach Grundform gebündelt** plus **Bündelung aktualisieren**            |
@@ -40,14 +40,14 @@ Die Hilfe erklärt **Wortformen zusammenfassen** mit Nomen. Auf Deutsch fasst si
 
 Nur der Host löst die Analyse aus. Es gibt keinen Participant-Toggle und keine automatische Runde bei jeder neuen Antwort, Frage oder Abstimmung. **Beim Anzeigen** der Wolke startet die Glättung von selbst (**Nach Grundform gebündelt**), wenn eine Wolkensprache existiert; der Host kann sie wieder ausschalten. Schlägt die Wortarterkennung fehl, erscheint der Hinweis auf die eingeschränkte Wortauswahl. Nach einer ausdrücklich ausgelösten Bündelung erscheint deren eigene Rückmeldung im Host direkt unter der Aktion im Analyse-Akkordeon.
 
-| Kanal    | Vollansicht                                          | Ansichtsachsen                                                                             | Glättung                                                                                                                                                    |
-| -------- | ---------------------------------------------------- | ------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Freitext | dieselbe `app-word-cloud`-Instanz, In-Place-Maximize | `Wörter` / `Wortgruppen` / `Themen` (`SEMANTIC`, 1.14d: Encoder für alle fünf App-Locales) | sichtbar bei `WORDS` und `PHRASES`; `SEMANTIC` blendet sie aus                                                                                              |
-| Q&A      | eigener `MatDialog`                                  | `Wörter` (`LEXICAL`) / `Wortgruppen` (`THEME`) / `Themen` (`SEMANTIC`, Stufe 1 Encoder)    | sichtbar bei `LEXICAL` und `THEME`; `SEMANTIC` blendet sie aus. `THEME + LEMMA` bleibt `MODE_UNSUPPORTED` (Lemma nur für Unigramme, Phrasen weiter `THEME`) |
+| Kanal    | Vollansicht                              | Ansichten                            | Grundformbündelung          |
+| -------- | ---------------------------------------- | ------------------------------------ | --------------------------- |
+| Freitext | Dieselbe Wortwolke, bei Bedarf maximiert | **Wörter & Wortgruppen**, **Themen** | In **Wörter & Wortgruppen** |
+| Q&A      | Eigener Wortwolken-Dialog                | **Wörter & Wortgruppen**, **Themen** | In **Wörter & Wortgruppen** |
 
 Der Presenter übernimmt die Host-Projektion als Ausgangszustand. Seine Werkzeugleiste kann Ansicht, Sprache und Grundform-Bündelung für die Projektion lokal überschreiben; diese Auswahl bleibt bestehen, wenn der Host später erneut projiziert. Der Host behält davon unabhängig seine eigene Steueransicht.
 
-Die **Wolkensprache** steht im Host unter **Q&A-Analyse** beziehungsweise **Freitext-Analyse**. Dort steht in den Ansichten **Wörter** und **Wortgruppen** auch **Nach Grundform bündeln**. Sie ist unabhängig von Quiz und Participant-Browser. Standard ist die Host-UI-Sprache (`de`, `en`, `fr`, `es`, `it`). Ein Wechsel bei aktiver Glättung analysiert denselben Snapshot mit dem neuen Modell neu. Die Wahl gilt für die Session (Freitext und Q&A) und bleibt im `sessionStorage` des Tabs.
+Die **Wolkensprache** steht im Host unter **Q&A-Analyse** beziehungsweise **Freitext-Analyse**. Dort steht in **Wörter & Wortgruppen** auch **Nach Grundform bündeln**. Sie ist unabhängig von Quiz und Participant-Browser. Standard ist die Host-UI-Sprache (`de`, `en`, `fr`, `es`, `it`). Ein Wechsel bei aktiver Glättung analysiert denselben Snapshot mit dem neuen Modell neu. Die Wahl gilt für die Session (Freitext und Q&A) und bleibt im `sessionStorage` des Tabs.
 
 In der Q&A-Wolke steht **Größe nach:** (Geteilte Stimmen / Klare Zustimmung / Stimmensaldo / Vorkommen in Fragen) als kompaktes Menü neben der Ansicht; **Einfrieren** ist ein Icon. **Themen aktualisieren** erscheint nur, wenn die Themenanalyse veraltet ist.
 
@@ -59,22 +59,24 @@ Bei der Rückkehr aus der Q&A-Wortwolke ins Forum ist »Auswertung & Werkzeuge«
 
 - **Wolke anzeigen:** Freitext aufgeklappt/maximiert bzw. Q&A-Dialog geöffnet startet die Glättung, sofern eine Wolkensprache existiert und der Host sie nicht ausgeschaltet hat.
 - **Neue eingehende Daten:** Snapshot wird **veraltet** markiert; keine automatische Neuberechnung.
-- **Freitext-Ansicht wechseln** bei aktiver Glättung: dieselbe Antwortmenge mit der anderen N-Gramm-Länge neu analysieren.
 - **Wolkensprache wechseln** bei aktiver Glättung: dieselbe Datenmenge mit dem anderen Modell neu analysieren.
 - **Q&A-Sortierung** `Größe nach: Geteilte Stimmen` / `Klare Zustimmung` / `Stimmensaldo` / `Vorkommen in Fragen` (Forumsliste: `Geteilte Stimmen` / `Klare Zustimmung` / `Stimmensaldo` / `Zeit`) bei aktiver Glättung: dieselbe Fragenmenge mit der neuen Metrik neu glätten. `Stimmensaldo` ist Stimmen dafür minus Stimmen dagegen. `Klare Zustimmung` gewichtet Fragen nach der Wilson-Untergrenze aus Dafür-Anteil und Stimmenzahl. `Geteilte Stimmen` gewichtet Fragen danach, wie ausgeglichen die abgegebenen Stimmen verteilt sind, und dämpft den Wert bei wenigen Stimmen. `Vorkommen in Fragen` zählt, in wie vielen sichtbaren Fragen ein Wort steht; jede Frage zählt einmal. Die Fragenliste bleibt nach Eingangszeit sortiert. In diesem Modus zählt für die Wortgröße allein das Vorkommen in Fragen.
-- **Q&A `Wortgruppen`:** Sortwechsel startet die bestehende Themenanalyse mit `normalization: NONE` und, wenn Glättung aktiv ist, danach den Lemma-Pfad nur für Unigramme (`mode: LEXICAL`). Die Session-Sperre erlaubt nur eine `analyzeQa`-Analyse gleichzeitig; der Host reiht Theme- und Lemma-Aufrufe und wiederholt `CONFLICT`. Phrasen bleiben `THEME`. `THEME + LEMMA` ist `MODE_UNSUPPORTED`.
-- **Q&A `Themen`:** Story 1.14c Stufe 1. Encoder + Clustering nur hinter `WORD_CLOUD_SEMANTIC_ENABLED`; ohne Kill-Switch `status: disabled` plus 2.x. `SEMANTIC + LEMMA` ist `MODE_UNSUPPORTED`. Die Glättung bleibt wie im Freitext ausgeblendet und wechselt nicht still auf `LEXICAL`. Kanonisch: [word-cloud-semantic.md](word-cloud-semantic.md).
-- **Freitext `Themen`:** Story 1.14d verwendet in allen fünf Locales denselben privaten Encoder- und Clusteringpfad wie Q&A. Der gemeinsame Kill-Switch bleibt default aus; eine Produktivaktivierung ist nicht belegt. Der Q&A-Presenter übernimmt die aktuelle Host-Projektion; Freitext-Presenter bleibt ohne eigenen semantischen Analysejob. `maxNgramLength` 1 beziehungsweise 3 gilt weiter für `Wörter` / `Wortgruppen`.
+- **Q&A `Themen`:** Story 1.14c Stufe 1. Encoder + Clustering nur hinter `WORD_CLOUD_SEMANTIC_ENABLED`; ohne Kill-Switch `status: disabled` mit **Wörter & Wortgruppen**. `SEMANTIC + LEMMA` ist `MODE_UNSUPPORTED`. Die Glättung bleibt wie im Freitext ausgeblendet und wechselt nicht still auf `LEXICAL`. Kanonisch: [word-cloud-semantic.md](word-cloud-semantic.md).
+- **Freitext `Themen`:** Story 1.14d verwendet in allen fünf Locales denselben privaten Encoder- und Clusteringpfad wie Q&A. Der gemeinsame Kill-Switch bleibt default aus; eine Produktivaktivierung ist nicht belegt. Der Q&A-Presenter übernimmt die aktuelle Host-Projektion; der Freitext-Presenter kann mit Host-Berechtigung selbst Themen analysieren.
 
-Während der Analyse bleibt die lexikalische Wolke sichtbar und bedienbar. Sidecar-Ausfall, Timeout oder unsupported Locale fallen hart auf den 2.x-Pfad zurück.
+Während der Analyse bleibt die lexikalische Wolke sichtbar und bedienbar. Sidecar-Ausfall, Timeout oder unsupported Locale fallen hart auf die gemeinsame lexikalische Ansicht zurück.
 
 ## Pipeline
 
 `Daten holen → Markdown/KaTeX-Aufbereitung (Übergang bis #498) → optional spaCy (Token, Lemma, POS) → lexikalisch aggregieren → rendern / Tooltip / CSV / PNG`
 
-Die gemeinsame Funktion `prepareWordCloudAnalysisText` (`@arsnova/shared-types`, Version `WORD_CLOUD_ANALYSIS_TEXT_VERSION`) nutzt `marked.lexer` (eigene `Marked`-Instanz mit KaTeX-Tokenizer-Erweiterungen inkl. Escape-Parität für `$`) als Strukturgrundlage: ein Token-Walker überspringt Links, Bilder, Code, KaTeX und HTML-Ausschlüsse, reduziert Hervorhebungen auf Text und setzt Segmentgrenzen. Zusätzlich vor dem Lexer: Q&A-Schwärzungen (kein eigener Markdown-Parser). Frontend-Fallback und Backend nutzen dieselbe Aufbereitung inkl. Ergebnis-Cache. Analyseversionen: Normalisierung `1.14b.15`, Semantik `1.14c.3`. Gespeicherte Beiträge und ihre Darstellung bleiben unverändert. Formel-Pills und Schreibweisen-Toleranz bleiben #498.
+Die gemeinsame Funktion `prepareWordCloudAnalysisText` (`@arsnova/shared-types`, Version `WORD_CLOUD_ANALYSIS_TEXT_VERSION`) nutzt `marked.lexer` (eigene `Marked`-Instanz mit KaTeX-Tokenizer-Erweiterungen inkl. Escape-Parität für `$`) als Strukturgrundlage: ein Token-Walker überspringt Links, Bilder, Code, KaTeX und HTML-Ausschlüsse, reduziert Hervorhebungen auf Text und setzt Segmentgrenzen. Zusätzlich vor dem Lexer: Q&A-Schwärzungen (kein eigener Markdown-Parser). Frontend-Fallback und Backend nutzen dieselbe Aufbereitung inkl. Ergebnis-Cache. Analyseversionen: Lexikalische Auswahl `1.14b.18`, Normalisierung `1.14b.17`, Semantik `1.14c.4`. Gespeicherte Beiträge und ihre Darstellung bleiben unverändert. Formel-Pills und Schreibweisen-Toleranz bleiben #498.
 
 Der Renderer analysiert keine Rohtexte. Gruppierungsschlüssel und Anzeigelabel bleiben getrennt; sichtbare Labels sind häufige Oberflächenformen, keine rohen Lemmaformen.
+
+**Wörter & Wortgruppen** ermittelt Einzelwörter und passende Gruppen aus bis zu drei Wörtern gemeinsam. Der gleiche Analyselauf prüft Wortarten und bündelt bei aktivierter Option Schreibformen nach ihrer Grundform. Jeder Beitrag kann mehreren Einträgen zugeordnet werden und zählt pro Eintrag einmal. Ein Einzelwort entfällt, wenn eine einzelne spezifischere Wortgruppe sämtliche dazugehörigen Beiträge abdeckt. Die Schriftgröße folgt weiterhin der gewählten Gewichtung. Die Abdeckung zählt jeden sichtbaren Originalbeitrag einmal.
+
+Neue Berechnungen verwenden `LEXICAL`. Der Server übernimmt ältere `THEME`-Anfragen in denselben Pfad und verwendet versionierte Snapshot-Schlüssel. Frühere Freitextansichten `WORDS` und `PHRASES` öffnen **Wörter & Wortgruppen**. Eingefrorene und bereits veröffentlichte Projektionen behalten ihre gespeicherten Einträge und Gewichte.
 
 Erste Qualitätsstufe:
 
@@ -89,9 +91,7 @@ Erste Qualitätsstufe:
 - substantivierte Infinitive (`Lernen`) bleiben sichtbar
 - Stopwortfilter auf Lemma **und** gebeugte Oberfläche
 - leere Unigramm-Liste fällt nicht auf die lokale ungeglättete Aggregation zurück
-- Q&A **Wortgruppen** mit Glättung: Unigramme vom Lemma-Pfad, Phrasen weiter aus `THEME` (kein `THEME + LEMMA`)
-- Q&A **Wortgruppen** zeigt nur belastbare Kurzgruppen (2–3 Tokens) und keine einzigartigen Vollfragen
-- Q&A **Themen** in Vorbereitung oder 2.x-Fallback: sichtbare Wörter und Wortgruppen behalten die Glättung; `SEMANTIC + LEMMA` bleibt `MODE_UNSUPPORTED`
+- Q&A **Themen** in Vorbereitung oder lexikalischem Ersatz: sichtbare Wörter und Wortgruppen behalten die Glättung; `SEMANTIC + LEMMA` bleibt `MODE_UNSUPPORTED`
 
 Der Standard-Sidecar enthält die trainierten Modelle für `de`/`en` (MIT), `fr` (LGPL-LR) und `es` (GPL-3.0). Für Italienisch erstellt der Image-Build das Modell `it_arsnova_pos@1.0.0` (CC BY-SA 4.0) mit trainierter Wortarterkennung und Grundformermittlung. Er prüft die SHA-256-Hashes der UD-2.18-Trainingsdaten vor dem Training. Der laufende Sidecar lädt das Modell lokal. Der Produktionsrelease rollt `arsnova-spacy:3.8.15-pos1` bei aktiviertem NLP gemeinsam mit der App aus. Das Deploy-Gate prüft die italienische Wortarterkennung vor dem Start. [Produktions-Rollout](../operations/PRODUCTION-TEXT-SIDECARS.md) [Modellhinweise](../../docker/spacy/NOTICE)
 

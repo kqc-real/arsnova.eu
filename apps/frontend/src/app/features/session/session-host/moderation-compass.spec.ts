@@ -1064,62 +1064,22 @@ describe('resolveModerationCompassMoreSourcesKind', () => {
     },
   ];
 
-  it('liefert Top-Themen nur bei BEST, Glättung und Einzelwörtern', () => {
+  it('kennzeichnet Wörter und Wortgruppen als Einträge aus der Wortwolke', () => {
+    expect(resolveModerationCompassMoreSourcesKind(singleWordTerms)).toBe('word-cloud-more');
     expect(
-      resolveModerationCompassMoreSourcesKind(singleWordTerms, {
-        qaSortMode: 'BEST',
-        wordCloudSmoothingActive: true,
-        wordCloudSingleWordsOnly: true,
-      }),
-    ).toBe('word-cloud-top');
-  });
-
-  it('fällt bei Phrasen-Modus auf Weitere Wortwolken-Themen zurück', () => {
-    expect(
-      resolveModerationCompassMoreSourcesKind(singleWordTerms, {
-        qaSortMode: 'BEST',
-        wordCloudSmoothingActive: true,
-        wordCloudSingleWordsOnly: false,
-      }),
-    ).toBe('word-cloud-more');
-  });
-
-  it('fällt bei mehrwortigen Term-Labels auf Weitere Wortwolken-Themen zurück', () => {
-    expect(
-      resolveModerationCompassMoreSourcesKind(
-        [
-          {
-            kind: 'qa-term',
-            label: 'peer instruction',
-            target: {
-              channel: 'qa',
-              surface: 'word-cloud',
-              termLabel: 'peer instruction',
-            },
-          },
-        ],
-        {
-          qaSortMode: 'BEST',
-          wordCloudSmoothingActive: true,
-          wordCloudSingleWordsOnly: true,
-        },
-      ),
+      resolveModerationCompassMoreSourcesKind([
+        ...singleWordTerms,
+        { kind: 'qa-term', label: 'peer instruction' },
+      ]),
     ).toBe('word-cloud-more');
   });
 
   it('liefert generic bei gemischten Quellen', () => {
     expect(
-      resolveModerationCompassMoreSourcesKind(
-        [
-          { kind: 'qa-term', label: 'Median' },
-          { kind: 'qa-question', label: 'Was ist der Median?' },
-        ],
-        {
-          qaSortMode: 'BEST',
-          wordCloudSmoothingActive: true,
-          wordCloudSingleWordsOnly: true,
-        },
-      ),
+      resolveModerationCompassMoreSourcesKind([
+        { kind: 'qa-term', label: 'Median' },
+        { kind: 'qa-question', label: 'Was ist der Median?' },
+      ]),
     ).toBe('generic');
   });
 });

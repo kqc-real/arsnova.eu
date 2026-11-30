@@ -4455,7 +4455,8 @@ export function freetextWordCloudVisibilityKey(label: string): string {
 
 /**
  * Analyseansicht der Host-Wortwolke für Q&A und Freitext.
- * `LEXICAL` = Einzelwörter, `THEME` = Wörter & Phrasen (2.x), `SEMANTIC` = semantische Themen (1.14c/1.14d).
+ * `LEXICAL` analysiert Wörter und Wortgruppen gemeinsam. `THEME` bleibt als ältere Kennung lesbar.
+ * `SEMANTIC` steht für semantische Themen.
  */
 export const WORD_CLOUD_ANALYSIS_VARIANT_VALUES = ['LEXICAL', 'THEME', 'SEMANTIC'] as const;
 export const WordCloudAnalysisVariantEnum = z.enum(WORD_CLOUD_ANALYSIS_VARIANT_VALUES);
@@ -4473,12 +4474,6 @@ export const WORD_CLOUD_CLUSTER_STATUS_VALUES = [
 ] as const;
 export const WordCloudClusterStatusEnum = z.enum(WORD_CLOUD_CLUSTER_STATUS_VALUES);
 export type WordCloudClusterStatus = z.infer<typeof WordCloudClusterStatusEnum>;
-
-export function isWordCloudPhraseAnalysisVariant(
-  mode: WordCloudAnalysisVariant,
-): mode is 'THEME' | 'SEMANTIC' {
-  return mode === 'THEME' || mode === 'SEMANTIC';
-}
 
 /** Optionale sprachliche Glättung (Story 1.14b); orthogonal zu LEXICAL/THEME. */
 export const WordCloudNormalizationEnum = z.enum(WORD_CLOUD_NORMALIZATION_VALUES);
@@ -4513,6 +4508,7 @@ const WordCloudProjectionDisplaySchema = z.object({
   wordSelection: WordCloudWordSelectionEnum.optional(),
   effectiveMode: WordCloudAnalysisVariantEnum.optional(),
   analysisStatus: WordCloudClusterStatusEnum.optional(),
+  semanticFallbackReason: z.literal('no_shared_topics').optional(),
   analysisLanguage: WordCloudDisplayLocaleEnum.optional(),
 });
 
@@ -4538,10 +4534,12 @@ export const AnalyzeWordCloudInputSchema = z.object({
   locale: WordCloudAnalysisLocaleEnum,
   metric: WordCloudWeightMetricEnum,
   channel: WordCloudAnalysisChannelEnum.optional(),
+  /** Freitext ohne Auswahl, Themen und Q&A verwenden Begriffe. */
   wordSelection: WordCloudWordSelectionEnum.optional(),
   normalization: WordCloudNormalizationEnum.default(WORD_CLOUD_DEFAULT_NORMALIZATION),
   items: z.array(WordCloudAnalysisSourceItemSchema).max(WORD_CLOUD_MAX_ANALYZE_ITEMS),
   maxEntries: z.number().int().min(1).max(100).optional(),
+  /** Ältere Clients senden die bisher gewählte Länge. Live-Analysen verwenden bis zu drei Wörter. */
   maxNgramLength: z
     .union([
       z.literal(WORD_CLOUD_MAX_NGRAM_LENGTH_VALUES[0]),
@@ -4645,13 +4643,6 @@ export type WordCloudAnalysisResultDTO = z.infer<typeof WordCloudAnalysisResultD
 export const AnalyzeWordCloudOutputSchema = WordCloudAnalysisResultDTOSchema;
 export type AnalyzeWordCloudOutput = z.infer<typeof AnalyzeWordCloudOutputSchema>;
 
-/** Lexical keys represent individual words or space-separated n-grams. */
-export function getWordCloudLexicalDisplayMode(
-  entries: readonly { key: string }[],
-): 'LEXICAL' | 'THEME' {
-  return entries.some(({ key }) => key.includes(' ')) ? 'THEME' : 'LEXICAL';
-}
-
 export function getWordCloudResultDisplayMode(
   result: Pick<AnalyzeWordCloudOutput, 'mode' | 'status' | 'fallbackUsed' | 'entries'>,
 ): WordCloudAnalysisVariant {
@@ -4663,7 +4654,7 @@ export function getWordCloudResultDisplayMode(
   ) {
     return 'SEMANTIC';
   }
-  return getWordCloudLexicalDisplayMode(result.entries);
+  return 'LEXICAL';
 }
 
 export const QaWordCloudFilterEnum = z.enum(['ALL_ELIGIBLE', 'PINNED_ONLY']);

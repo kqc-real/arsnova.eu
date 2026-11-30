@@ -221,7 +221,7 @@ describe('Provenienz der angezeigten Wortwolke', () => {
       expect(info.status).toBe(copy.corpusStaleShort);
       expect(info.details).toContain(copy.corpusStale);
       expect(info.details).toContain(
-        'Themen konnten gerade nicht aktualisiert werden. Nutze die bisherige Ansicht oder versuche es erneut.',
+        'Themen konnten gerade nicht aktualisiert werden. Der bisherige Stand bleibt sichtbar.',
       );
       expect(info.details).toContain(copy.allExtractive);
     },
@@ -233,7 +233,11 @@ describe('Provenienz der angezeigten Wortwolke', () => {
       semanticFallbackReason: 'no_shared_topics',
       expected: copy.noSharedTopics,
     },
-    { status: 'fallback', modelVersion: 'encoder', expected: copy.noSharedTopics },
+    {
+      status: 'fallback',
+      modelVersion: 'encoder',
+      expected: 'Ähnliche Beiträge lassen sich gerade nicht zuverlässig zusammenfassen.',
+    },
     {
       status: 'fallback',
       expected: 'Ähnliche Beiträge lassen sich gerade nicht zuverlässig zusammenfassen.',
@@ -259,7 +263,10 @@ describe('Provenienz der angezeigten Wortwolke', () => {
     });
     const info = wordCloudAnalysisInfo({ mode: 'SEMANTIC', result, topicState }, result.entries);
     expect(info.status).toContain(expected);
-    expect(info.details.includes(copy.noSharedTopics)).toBe(expected === copy.noSharedTopics);
+    expect(info.details.some((detail) => detail.includes(copy.noSharedTopics))).toBe(
+      expected === copy.noSharedTopics,
+    );
+    expect(info.details.some((detail) => detail.endsWith(copy.lexicalFallback))).toBe(true);
     expect(info.details).not.toContain(copy.allExtractive);
   });
 
