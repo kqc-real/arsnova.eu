@@ -260,13 +260,11 @@ async function completeProductFeedbackCard(page, label) {
 
 async function verifyReloadBeforeCardBootstrap(page, code) {
   const routePattern = /\/trpc\/[^?]*productFeedback\.submitV2(?:[?,]|$)/;
-  const firstRequest = Promise.withResolvers();
   const release = Promise.withResolvers();
   let held = false;
   const intercept = async (route) => {
     if (held) return route.continue();
     held = true;
-    firstRequest.resolve(route.request());
     await release.promise;
     await route.abort().catch(() => undefined);
   };
@@ -275,8 +273,11 @@ async function verifyReloadBeforeCardBootstrap(page, code) {
     const card = page.locator('[data-testid="product-feedback-card"]');
     await card.getByRole('radio').first().click();
     await card.getByRole('textbox').fill('Kurzer Test-Hinweis für den E2E-Pfad.');
+    const firstRequest = page.waitForRequest((request) => routePattern.test(request.url()), {
+      timeout: 15_000,
+    });
     await card.locator('button[type="submit"]').click();
-    const first = await firstRequest.promise;
+    const first = await firstRequest;
     const resumed = page.waitForResponse(
       (response) => response.url().includes('productFeedback.submitV2') && response.ok(),
     );
