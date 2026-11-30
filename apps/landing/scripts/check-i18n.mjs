@@ -137,6 +137,7 @@ const removedNavAnchors = [
   'host-pairing',
 ];
 const deSmokePhrases = [
+  'Verstehen, was deine Gruppe bewegt.',
   'Preset Spielerisch',
   'Die Rangliste, die den Hörsaal mitzieht',
   'Jetzt ausprobieren',
@@ -224,6 +225,125 @@ function checkLocalePaths() {
     }
     if (!html.includes(`https://arsnova.eu/${locale}/`)) {
       fail(`/${locale}/ missing locale-safe app URL https://arsnova.eu/${locale}/`);
+    }
+  }
+}
+
+// The brand promise must be visible in the H1, not just in SEO metadata.
+const brandCopy = {
+  de: {
+    title: 'arsnova.eu – Live-Moderation mit KI',
+    headline: 'Verstehen, was deine Gruppe bewegt.',
+    lexical: 'Wörter &amp; Wortgruppen',
+    topic: 'Themen',
+    comparisonHeading: 'Über die Abstimmung hinaus',
+    aiQuestion: 'Wie arbeitet die KI bei der Textanalyse?',
+    quizTransfer: 'überträgt arsnova.eu eine Kopie des gewählten Quiz an den Server',
+    analysisInput: 'analysiert den Text aus Freitextantworten und Q&A-Fragen',
+    analysisExclusions: 'filtert sie als Formeln oder Code formatierte Textstellen aus',
+    quizLibraryFeature:
+      'Lokal im Browser gespeicherte Quiz-Sammlung und Betrieb mit Ausrichtung auf die DSGVO',
+  },
+  en: {
+    title: 'arsnova.eu – AI-assisted live facilitation',
+    headline: 'Understand what matters to your group.',
+    lexical: 'Words &amp; phrases',
+    topic: 'Topics',
+    comparisonHeading: 'Beyond polling',
+    aiQuestion: 'How does AI analyze text?',
+    quizTransfer: 'arsnova.eu sends a copy of the selected quiz to the server',
+    analysisInput: 'analyzes text from free-text answers and Q&A questions',
+    analysisExclusions: 'filters out text formatted as formulas or code',
+    quizLibraryFeature:
+      'Quiz library stored locally in the browser and operation with GDPR in mind',
+  },
+  fr: {
+    title: 'arsnova.eu – Animation en direct avec l’IA',
+    headline: 'Comprends ce qui compte pour ton groupe.',
+    lexical: 'Mots et expressions',
+    topic: 'Thèmes',
+    comparisonHeading: 'Au-delà du vote',
+    aiQuestion: 'Comment l’IA analyse-t-elle les textes ?',
+    quizTransfer: 'arsnova.eu envoie une copie du quiz choisi au serveur',
+    analysisInput: 'analyse le texte des réponses libres et des questions du mur de Q&R',
+    analysisExclusions: 'écarte les passages mis en forme comme des formules ou du code',
+    quizLibraryFeature:
+      'Bibliothèque de quiz conservée localement dans le navigateur et fonctionnement dans le respect du RGPD',
+  },
+  es: {
+    title: 'arsnova.eu – Moderación en directo con IA',
+    headline: 'Entiende lo que le importa a tu grupo.',
+    lexical: 'Palabras y expresiones',
+    topic: 'Temas',
+    comparisonHeading: 'Más allá de las votaciones',
+    aiQuestion: '¿Cómo analiza los textos la IA?',
+    quizTransfer: 'arsnova.eu envía al servidor una copia del cuestionario elegido',
+    analysisInput: 'analiza el texto de las respuestas libres y de las preguntas de Q&A',
+    analysisExclusions: 'filtra los fragmentos con formato de fórmula o de código',
+    quizLibraryFeature:
+      'Biblioteca de cuestionarios guardada localmente en el navegador y funcionamiento respetuoso con el RGPD',
+  },
+  it: {
+    title: 'arsnova.eu – Moderazione in diretta con IA',
+    headline: 'Comprendi ciò che conta per il tuo gruppo.',
+    lexical: 'Parole ed espressioni',
+    topic: 'Temi',
+    comparisonHeading: 'Oltre il voto',
+    aiQuestion: 'Come analizza i testi l’IA?',
+    quizTransfer: 'arsnova.eu invia al server una copia del quiz selezionato',
+    analysisInput: 'analizza il testo delle risposte libere e delle domande di Q&A',
+    analysisExclusions: 'esclude i passaggi formattati come formule o codice',
+    quizLibraryFeature:
+      'Raccolta di quiz salvata in locale nel browser e funzionamento nel rispetto del GDPR',
+  },
+};
+
+function checkBrandPromise() {
+  for (const locale of locales) {
+    const html = readFileSync(join(dist, locale, 'index.html'), 'utf8');
+    const expected = brandCopy[locale];
+    const title = html.match(/<title>([^<]*)<\/title>/)?.[1];
+    const h1 = html
+      .match(/<h1\b[^>]*id="hero-heading"[^>]*>([\s\S]*?)<\/h1>/)?.[1]
+      ?.replace(/\s+/g, ' ')
+      .trim();
+    if (title !== expected.title || title.length > 60) {
+      fail(`/${locale}/ expected concise localized brand title ${JSON.stringify(expected.title)}`);
+    }
+    if (h1 !== expected.headline) {
+      fail(`/${locale}/ expected brand headline ${JSON.stringify(expected.headline)}`);
+    }
+    const qa = html.match(/id="qa-wall"[\s\S]*?<\/section>/)?.[0] ?? '';
+    for (const label of [expected.lexical, expected.topic]) {
+      if (!qa.includes(label)) fail(`/${locale}/ missing analysis view ${JSON.stringify(label)}`);
+    }
+    const comparison = html.match(/id="comparison"[\s\S]*?<\/section>/)?.[0] ?? '';
+    for (const phrase of [expected.comparisonHeading, 'Mentimeter', 'Slido']) {
+      if (!comparison.includes(phrase)) {
+        fail(`/${locale}/ missing comparison copy ${JSON.stringify(phrase)}`);
+      }
+    }
+    const faq = html.match(/id="faq"[\s\S]*?<\/section>/)?.[0] ?? '';
+    for (const phrase of [
+      expected.aiQuestion,
+      expected.quizTransfer,
+      expected.analysisInput.replaceAll('&', '&amp;'),
+      expected.analysisExclusions,
+    ]) {
+      if (!faq.includes(phrase)) fail(`/${locale}/ missing FAQ copy ${JSON.stringify(phrase)}`);
+    }
+    const structuredData = html.match(
+      /<script\b[^>]*type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/,
+    )?.[1];
+    try {
+      const webApp = JSON.parse(structuredData ?? '')['@graph']?.find(
+        (item) => item['@type'] === 'WebApplication',
+      );
+      if (!webApp?.featureList?.includes(expected.quizLibraryFeature)) {
+        fail(`/${locale}/ missing browser quiz-library feature in JSON-LD`);
+      }
+    } catch {
+      fail(`/${locale}/ invalid JSON-LD`);
     }
   }
 }
@@ -409,7 +529,7 @@ const localeContentSmoke = {
       'Bei der Selbsteinschätzung geben Teilnehmende nach ihrer Antwort an, wie sicher sie sind',
       'falsche Antworten mit hoher Antwortsicherheit',
       'im jeweiligen didaktischen Kontext relevant sind',
-      'Aussagekräftige Wortwolke',
+      'Wortwolken mit Bedeutung',
       'Live-Aktualisierung pausiert',
       'Was arsnova.eu auszeichnet',
       'Die Rangliste, die den Hörsaal mitzieht',
@@ -421,7 +541,7 @@ const localeContentSmoke = {
       'Kann ich Quiz und Session wirklich komplett vom Handy machen',
       'vollständig auf dem Smartphone, in allen Frageformaten',
       'Frei im Raum präsentieren',
-      'Alleinstellungsmerkmal',
+      'Mobile Moderation',
       'Ohne Account am Handy',
       'Keine Zugangsdaten weitergeben',
       'Warum das Pairing anders ist als eine Fernbedienung',
@@ -955,6 +1075,7 @@ ensureBuild();
 if (!errors.length) assertDictionaries();
 if (!errors.length) {
   checkLocalePaths();
+  checkBrandPromise();
   checkNoGermanFallback();
   checkSitemap();
   checkRootRedirectPreservesHash();

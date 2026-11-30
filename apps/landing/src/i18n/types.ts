@@ -54,10 +54,8 @@ export interface CtaMessages {
 
 export interface HeroMessages {
   eyebrow: string;
-  titleLine1: string;
-  titleLine2: string;
-  titleAccent1: string;
-  titleAccent2: string;
+  title: string;
+  trustLine: string;
   lead: string;
   a11yLink: string;
   a11ySuffix: string;

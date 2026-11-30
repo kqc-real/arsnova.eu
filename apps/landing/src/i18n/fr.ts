@@ -2,9 +2,9 @@ import type { Messages } from './types';
 
 const fr: Messages = {
   meta: {
-    homeTitle: 'arsnova.eu | Quiz en direct, questions d’estimation numérique et mur de questions',
+    homeTitle: 'arsnova.eu – Animation en direct avec l’IA',
     homeDescription:
-      'Quiz en direct, questions du public, nuages de mots et feedback express : crée et anime depuis un smartphone. arsnova.eu est gratuit, open source, utilisable sans compte et auto-hébergeable. Avec confiance dans la réponse, rapport PDF et conformité WCAG 2.2 AA.',
+      'Quiz, Q&R et feedback express avec une IA transparente. Repère les thèmes communs et anime en direct. Gratuit, open source, sans compte.',
     siteNameInfo: 'arsnova.eu – Informations',
     ogLocale: 'fr_FR',
   },
@@ -48,12 +48,10 @@ const fr: Messages = {
     viewOpenSource: 'Voir le code source',
   },
   hero: {
-    eyebrow: 'Faire participer le public dans l’enseignement et les organisations',
-    titleLine1: 'Animer des quiz, sonder,',
-    titleLine2: 'recueillir les questions',
-    titleAccent1: 'en direct et gratuitement',
-    titleAccent2: ' sans compte.',
-    lead: 'Réunis quiz en direct, estimations numériques, confiance dans la réponse, questions du public, nuages de mots et feedback express dans une même session. arsnova.eu accompagne les cours, les formations, les ateliers et les réunions. Crée des questions de tous types et anime depuis un smartphone. La plateforme est open source, auto-hébergeable et conçue pour un fonctionnement respectueux du RGPD.',
+    eyebrow: 'Animation en direct pour l’enseignement et les organisations',
+    title: 'Comprends ce qui compte pour ton groupe.',
+    trustLine: 'Gratuit · Open source · Sans compte · Conçu en Europe',
+    lead: 'Quiz, Q&R et feedback express pour enseigner et animer, avec une analyse transparente des textes par l’IA. Repère les thèmes communs, les divergences et les points à approfondir. Crée des questions de tous types et anime depuis ton smartphone.',
     a11yLink: 'Conforme aux WCAG 2.2, niveau AA',
     a11ySuffix: '— clavier, lecteur d’écran et temps de réponse ajustable individuellement.',
     cards: [
@@ -62,16 +60,16 @@ const fr: Messages = {
         text: 'Crée des questions de tous types et anime une session en direct depuis ton smartphone',
       },
       {
-        title: 'Q&R avec mur de questions',
-        text: 'Modération, votes, nuage de mots et boussole de modération',
+        title: 'Les mots et leur sens',
+        text: 'Mots, expressions et thèmes communs dans les questions et les réponses libres',
       },
       {
-        title: 'Autoévaluation et suivi',
-        text: 'Repérer de possibles conceptions erronées et exporter le rapport PDF',
+        title: 'Boussole de modération',
+        text: 'Questions, quiz et feedback express t’aident à choisir la suite',
       },
       {
         title: 'Open source et auto-hébergeable',
-        text: 'Docker, Postgres, Redis et journal d’administration',
+        text: 'Analyse des textes par l’IA sans service externe',
       },
     ],
   },
@@ -142,8 +140,8 @@ const fr: Messages = {
   },
   qaWall: {
     eyebrow: 'Un espace Q&R en direct',
-    title: 'Recueillir les questions, définir les priorités et repérer les thèmes',
-    lead: 'L’espace Q&R est un canal dédié aux questions du public. Publie les contributions, repère les priorités et les sujets controversés, puis affiche les thèmes importants dans un nuage de mots pondéré.',
+    title: 'Recueillir les questions, définir les priorités et découvrir les thèmes communs',
+    lead: 'Intègre les préoccupations de ton groupe à la discussion. Deux vues d’analyse font ressortir les expressions récurrentes et les thèmes communs, même si les questions sont formulées très différemment.',
     signals: [
       {
         label: 'Pré-modération',
@@ -154,12 +152,20 @@ const fr: Messages = {
         text: 'Les votes pour et contre indiquent les priorités, les désaccords et les besoins de clarification.',
       },
       {
-        label: 'Nuage thématique',
-        text: 'La taille des termes peut être pondérée selon le solde des votes, la forte adhésion, les votes partagés ou le nombre de questions qui contiennent le terme.',
+        label: 'Mots et expressions',
+        text: 'Les termes restent dans leur contexte. Des formes comme « résultat » et « résultats » peuvent être regroupées.',
+      },
+      {
+        label: 'Thèmes',
+        text: 'Les contributions sont regroupées selon leur sens. L’IA hébergée localement peut donner un nom court à chaque groupe.',
+      },
+      {
+        label: 'Sources et pondération',
+        text: 'Consulte les questions originales. Pondère le nuage selon la fréquence, le solde des votes, la forte adhésion ou les votes partagés.',
       },
       {
         label: 'Boussole de modération',
-        text: 'Une prochaine étape proposée à partir des questions, du nuage de mots, du quiz et du retour sur le rythme.',
+        text: 'Repère les préoccupations que tu pourrais aborder ensuite avec ton groupe.',
       },
     ],
     docsLink: 'Comprendre le tri des questions et la mesure de controverse sur GitHub',
@@ -206,7 +212,7 @@ const fr: Messages = {
   compass: {
     eyebrow: 'Pendant la session',
     title: 'La boussole de modération t’aide à choisir la prochaine étape',
-    lead: 'Pendant une session, la boussole propose une prochaine étape à partir des questions en attente, du nuage de mots, des résultats du quiz et du retour sur le rythme. Tu peux consulter les signaux et essayer l’action proposée avec le groupe.',
+    lead: 'Pendant la session, la boussole t’aide à choisir la prochaine étape à partir des questions en attente, des nuages de mots, des résultats du quiz et des retours sur le rythme. Consulte les signaux et leurs sources, puis décide de la suite.',
     summary: [
       'Ouvre « Boussole » depuis une vue en direct.',
       'En haut, « Prochaine étape » propose une action concrète.',
@@ -283,7 +289,7 @@ const fr: Messages = {
     ],
   },
   pairing: {
-    eyebrow: 'Ce qui nous distingue',
+    eyebrow: 'Animation mobile',
     title: 'Piloter la présentation depuis un téléphone ou une tablette',
     lead: 'Connecte un téléphone ou une tablette pour piloter la session en te déplaçant dans la salle. Scanne le code QR et confirme la connexion sur l’ordinateur. L’appareil connecté reçoit uniquement les commandes de la session en cours, sans compte supplémentaire.',
     whyTitle: 'Les possibilités de l’appareil connecté',
@@ -304,8 +310,8 @@ const fr: Messages = {
   },
   features: {
     eyebrow: 'Ce qui distingue arsnova.eu',
-    title: 'Tout pour faire participer le public en direct',
-    lead: 'Démarre sans compte et dispose d’outils pour préparer, animer et analyser les échanges. Le code source ouvert permet aussi d’examiner le fonctionnement de la plateforme.',
+    title: 'De la participation à la compréhension',
+    lead: 'Tire des enseignements vérifiables des questions, réponses et retours. Repère les préoccupations communes et décide comment poursuivre la session.',
     peerInstructionDescription:
       'Les participants votent d’abord individuellement, discutent de leurs raisonnements, puis votent à nouveau. La comparaison des deux tours montre comment les réponses ont évolué.',
     items: [
@@ -358,10 +364,16 @@ const fr: Messages = {
         icon: 'qa',
       },
       {
-        title: 'Faire ressortir les thèmes dans un nuage de mots',
+        title: 'Des nuages de mots qui ont du sens',
         description:
-          'Les réponses libres et les questions Q&R sont regroupées en mots et groupes de mots. Pour les Q&R, la pondération suit le mode de tri : solde des votes, forte adhésion ou controverse.',
+          'Passe de « Mots et expressions » à « Thèmes ». Pour les réponses libres, arsnova.eu te propose des catégories de mots adaptées à la question : notions, activités ou qualités. En Q&R, la pondération fait aussi ressortir les désaccords.',
         icon: 'cloud',
+      },
+      {
+        title: 'Une IA dont tu comprends les résultats',
+        description:
+          'Consulte les contributions originales, repère les regroupements incertains et découvre comment l’analyse a été produite. Les noms de thèmes servent à s’orienter, pas à évaluer les personnes.',
+        icon: 'ai',
       },
       {
         title: 'Boussole de modération en session',
@@ -384,7 +396,7 @@ const fr: Messages = {
       {
         title: 'Confidentialité et contrôle',
         description:
-          'Les contenus de quiz restent sur ton appareil. La suppression optionnelle des données et l’exploitation sur ta propre infrastructure te donnent plus de contrôle sur les contenus et les données en direct.',
+          'Ta bibliothèque de quiz est enregistrée dans ton navigateur. La suppression optionnelle des données et l’exploitation sur ta propre infrastructure te donnent plus de contrôle sur les contenus et les données en direct.',
         icon: 'tools',
       },
       {
@@ -551,33 +563,38 @@ const fr: Messages = {
   },
   comparison: {
     eyebrow: 'Positionnement',
-    title: 'Comparer arsnova.eu avec Mentimeter et Kahoot!',
-    lead: 'L’objectif n’est pas seulement de voter, mais de couvrir tout le déroulement en direct : préparer sur le téléphone, animer n’importe où dans la salle, rendre les résultats visibles et garder le contrôle sur les contenus et l’exploitation.',
+    title: 'Au-delà du vote',
+    lead: 'Mentimeter et Slido proposent aussi des nuages de mots et des regroupements par l’IA. arsnova.eu réunit l’analyse linguistique, les thèmes communs, les indices pédagogiques et les suggestions d’animation sur une plateforme ouverte.',
     points: [
       {
-        title: 'Créer et animer depuis un smartphone',
+        title: 'Les mots dans leur contexte',
         description:
-          'Crée des questions de tous types et pilote le quiz, les Q&R, le feedback express et les résultats depuis un smartphone. Tu peux aussi utiliser un ordinateur et un projecteur. Toutes les commandes restent disponibles sur téléphone.',
+          'Le nuage extrait des mots et des expressions du texte des questions et des réponses. Pour les réponses libres, tu choisis les catégories de mots adaptées à ta question. Tu peux distinguer « pas utile » d’« utile ».',
       },
       {
-        title: 'Animer en se déplaçant dans la salle',
+        title: 'Des thèmes étayés par les contributions',
         description:
-          'D’autres outils proposent une télécommande avec une connexion séparée ou limitée au défilement des diapositives. Ici, scanne le code QR et confirme la connexion sur l’ordinateur. Le téléphone pilote les questions, les résultats, les Q&R, le feedback express et la fin de session, sans compte propre. La collection de quiz reste sur l’ordinateur.',
+          'Repère les préoccupations communes au-delà des différences de formulation. Consulte les contributions originales d’un thème et les incertitudes du regroupement.',
       },
       {
-        title: 'Un accès simple pour tous',
+        title: 'Des résultats à l’action',
         description:
-          'La création et la participation sont accessibles sans compte. Lance une session et invite les participants à la rejoindre avec un code ou un code QR.',
+          'La boussole associe Q&R, nuages de mots, quiz et feedback express pour t’aider à éclaircir les points en suspens, à discuter des désaccords et à ajuster le rythme.',
       },
       {
-        title: 'Plus de formats d’interaction',
+        title: 'Anime en toute liberté',
         description:
-          'Outre le quiz : association, mise en ordre, classement, estimation numérique, phase de lecture, Peer Instruction, feedback express, mur de questions, nuage de mots pondéré et boussole de modération sur la même plateforme.',
+          'Crée des questions de tous types et anime ta session depuis ton smartphone. Au besoin, associe un second appareil pour présenter, sans compte supplémentaire.',
       },
       {
-        title: 'Plus de contrôle sur les données et l’accès',
+        title: 'Démarre facilement',
         description:
-          'Open source, exploitable sur ta propre infrastructure et avec des contenus de quiz conservés localement — plus la conformité aux WCAG 2.2, niveau AA. Pertinent pour les écoles, universités et organisations avec des exigences de confidentialité et d’inclusion.',
+          'Lance une session gratuitement et sans compte. Les participants la rejoignent par code ou code QR. Des commandes accessibles facilitent la participation.',
+      },
+      {
+        title: 'Maîtrise de l’IA et des données',
+        description:
+          'Open source et auto-hébergeable, avec une bibliothèque de quiz enregistrée dans ton navigateur. L’analyse des textes par l’IA est conçue pour des serveurs auto-hébergés, sans service d’IA externe.',
       },
     ],
     comparePrefix: 'Tu trouveras toujours la comparaison complète des fonctions dans la doc :',
@@ -606,7 +623,7 @@ const fr: Messages = {
       {
         question: 'Où sont les données ?',
         answer:
-          'Les contenus de quiz restent sur ton appareil. Pour les sessions en direct, seules les données de session techniquement nécessaires sont traitées ; si tu héberges toi-même, l’exploitation reste dans ton infrastructure.',
+          'Ta bibliothèque de quiz est enregistrée dans ton navigateur. Quand tu lances une session en direct avec un quiz, arsnova.eu envoie une copie du quiz choisi au serveur. L’analyse des textes par l’IA est conçue pour des serveurs auto-hébergés, sans service d’IA externe.',
       },
       {
         question:
@@ -640,9 +657,14 @@ const fr: Messages = {
           'Les participants posent des questions et votent pour ou contre celles des autres. La modération peut publier, épingler, archiver ou supprimer les questions et les trier par solde des votes, forte adhésion ou controverse.',
       },
       {
-        question: 'En quoi le nuage de mots Q&R est-il différent ?',
+        question: 'En quoi le nuage de mots est-il différent ?',
         answer:
-          'Il regroupe les questions visibles en mots et groupes de mots, avec la pondération du mode de tri actif. Il met ainsi en évidence les thèmes issus des questions soutenues, suscitant une forte adhésion ou controversées.',
+          'Le nuage analyse le texte des réponses libres et des questions du mur de Q&R. Avant l’analyse, il écarte les passages mis en forme comme des formules ou du code. « Mots et expressions » fait ressortir les formulations concrètes. Pour les réponses libres, choisis les catégories de mots et regroupe leurs formes fléchies. « Thèmes » rassemble les contributions selon leur sens. Tu peux toujours consulter les contributions d’origine. En Q&R, pondère le nuage selon le solde des votes, la forte adhésion, les votes partagés ou la fréquence.',
+      },
+      {
+        question: 'Comment l’IA analyse-t-elle les textes ?',
+        answer:
+          'La reconnaissance des catégories de mots, le regroupement thématique et la formulation des noms se complètent. La vue des thèmes explique comment les groupes et noms sont produits et indique les incertitudes du regroupement. Si les thèmes sont indisponibles, les mots et expressions restent utilisables. L’analyse est conçue pour des serveurs auto-hébergés ; l’interprétation et les décisions te reviennent.',
       },
       {
         question: 'Que fait la boussole de modération ?',
@@ -664,12 +686,12 @@ const fr: Messages = {
   },
   ctaSection: {
     title: 'Prêt·e pour la prochaine session en direct ?',
-    lead: 'Essaie les formats en direct et la boussole de modération dans l’application. Tu peux aussi consulter le code source, le fonctionnement des Q&R et des nuages de mots, ainsi que la documentation de déploiement et d’exploitation.',
+    lead: 'Découvre ce qui compte pour ton groupe. Essaie le quiz, les Q&R, les nuages de mots et la boussole de modération dans l’application, ou consulte le code source et la documentation d’hébergement.',
   },
   jsonLd: {
     websiteName: 'arsnova.eu – Informations',
     webAppDescription:
-      'Plateforme gratuite et open source pour faire participer le public : quiz en direct, estimations numériques, questions-réponses, nuages de mots et feedback express. Création et animation depuis un smartphone, confiance dans la réponse, rapports PDF, conformité WCAG 2.2 AA, sans compte et auto-hébergeable.',
+      'Plateforme gratuite et open source pour quiz, Q&R et feedback express en direct, avec analyse transparente des textes par l’IA. Découvre les expressions et thèmes communs, consulte les contributions originales et utilise la boussole de modération. Création et animation sur smartphone, sans compte et auto-hébergeable.',
     featureList: [
       'Quiz en direct et votes',
       'Autoévaluation sur les questions notées',
@@ -683,7 +705,8 @@ const fr: Messages = {
       'Types de questions QCM/QCU/réponses courtes/texte libre/sondage/évaluation/estimation numérique/association/mise en ordre/classement',
       'Markdown et KaTeX',
       'Phase de lecture et Peer Instruction',
-      'Nuages de mots issus des Q&R et des réponses libres, avec groupes de mots et pondération',
+      'Nuages de mots Q&R et réponses libres : mots, expressions et thèmes sémantiques avec contributions originales',
+      'Analyse transparente des textes par l’IA sur ta propre infrastructure, avec une sélection des mots adaptée aux questions ouvertes',
       'Tri par solde des votes, forte adhésion et controverse',
       'Mode équipe et préréglages',
       'Classement, séries de bonnes réponses et codes bonus',
@@ -692,7 +715,7 @@ const fr: Messages = {
       'Interface en cinq langues',
       'Conforme aux WCAG 2.2, niveau AA',
       'Exploitation Docker sur ton infrastructure et journal d’administration',
-      'Contenus de quiz conservés localement et fonctionnement dans le respect du RGPD',
+      'Bibliothèque de quiz conservée localement dans le navigateur et fonctionnement dans le respect du RGPD',
     ],
   },
 };

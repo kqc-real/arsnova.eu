@@ -24,13 +24,13 @@ const h = t.hero;
       {h.eyebrow}
     </p>
     <h1 id="hero-heading" class="mx-auto max-w-[22rem] font-display text-3xl font-extrabold tracking-tight text-landing-fg sm:max-w-4xl sm:text-5xl lg:text-6xl">
-      <span class="block">{h.titleLine1}</span>
-      <span class="block">{h.titleLine2}</span>
-      <span class="mt-2 block text-landing-primary sm:inline">{h.titleAccent1}</span>
-      <span class="block text-landing-primary sm:inline">{h.titleAccent2}</span>
+      {h.title}
     </h1>
     <p class="mx-auto mt-6 max-w-3xl text-base leading-8 text-landing-fg-body sm:text-xl">
       {h.lead}
+    </p>
+    <p class="mx-auto mt-5 max-w-2xl text-sm font-semibold leading-7 text-landing-primary sm:text-base">
+      {h.trustLine}
     </p>
     <div class="mt-10 flex flex-col items-center justify-center gap-4 sm:flex-row sm:flex-wrap" id="start">
       <a href={appHomeUrl(locale)} class="landing-btn-primary w-full max-w-xs sm:w-auto">

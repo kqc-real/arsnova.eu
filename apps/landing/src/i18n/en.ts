@@ -2,9 +2,9 @@ import type { Messages } from './types';
 
 const en: Messages = {
   meta: {
-    homeTitle: 'arsnova.eu | Live quizzes, Q&A, and word clouds',
+    homeTitle: 'arsnova.eu – AI-assisted live facilitation',
     homeDescription:
-      'Run live quizzes, Q&A, word clouds, and Pulse Checks from your phone. Free, open source, self-hostable, and usable without an account. WCAG 2.2 AA.',
+      'Live quizzes, Q&A and Pulse Checks with transparent AI. Find shared themes and guide your session. Free, open source, no account required.',
     siteNameInfo: 'arsnova.eu – Information',
     ogLocale: 'en_US',
   },
@@ -48,12 +48,10 @@ const en: Messages = {
     viewOpenSource: 'View source code',
   },
   hero: {
-    eyebrow: 'Audience participation for education and organizations',
-    titleLine1: 'Run quizzes, collect questions,',
-    titleLine2: 'hear from your audience',
-    titleAccent1: 'live and free',
-    titleAccent2: ' without an account.',
-    lead: 'Bring live quizzes, numeric estimates, answer confidence, audience questions, word clouds, and Pulse Checks into one session. Create every question type and host from your phone, whether you’re running a class, workshop, training session, or meeting. arsnova.eu is open source, self-hostable, and designed with GDPR requirements in mind.',
+    eyebrow: 'Live facilitation for education and organizations',
+    title: 'Understand what matters to your group.',
+    trustLine: 'Free · Open source · No account needed · Made in Europe',
+    lead: 'Live quizzes, Q&A and Pulse Checks for teaching and facilitation, with transparent AI text analysis. Discover shared themes, different perspectives and what deserves your attention next. Create every question type and host live from your phone.',
     a11yLink: 'Conforms to WCAG 2.2 Level AA',
     a11ySuffix: '—keyboard support, screen readers, and adjustable response time.',
     cards: [
@@ -62,16 +60,16 @@ const en: Messages = {
         text: 'Create every question type and run a live session from your phone',
       },
       {
-        title: 'Q&A with a question wall',
-        text: 'Moderation, voting, word cloud and moderation compass',
+        title: 'Language and meaning',
+        text: 'Words, phrases and shared themes in questions and free-text answers',
       },
       {
-        title: 'Answer confidence and follow-up',
-        text: 'Identify possible misconceptions and export a PDF debriefing report',
+        title: 'Moderation compass',
+        text: 'Signals from quizzes, Q&A and Pulse Checks suggest your next step',
       },
       {
         title: 'Open source and self-hostable',
-        text: 'Docker, PostgreSQL, Redis, and an admin activity log',
+        text: 'AI text analysis without external AI services',
       },
     ],
   },
@@ -141,8 +139,8 @@ const en: Messages = {
   },
   qaWall: {
     eyebrow: 'A dedicated space for audience questions',
-    title: 'Collect questions, set priorities, and spot recurring topics',
-    lead: 'Use Q&A to publish audience questions, identify priorities, and address disagreements. A weighted word cloud helps bring recurring topics into the discussion.',
+    title: 'Collect questions, weigh priorities and discover shared topics',
+    lead: 'Bring your group’s concerns into the discussion. With two analysis views, you can identify recurring expressions and shared topics, even when people phrase their questions very differently.',
     signals: [
       {
         label: 'Pre-moderation',
@@ -153,12 +151,20 @@ const en: Messages = {
         text: 'Upvotes and downvotes indicate priorities, points of disagreement and areas needing clarification.',
       },
       {
-        label: 'Topic word cloud',
-        text: 'Term size can be weighted by net votes, strong support, split votes, or how many questions contain each term.',
+        label: 'Words & phrases',
+        text: 'Keep terms in context. Related word forms can be combined, such as “result” and “results”.',
+      },
+      {
+        label: 'Topics',
+        text: 'Contributions are grouped by meaning. Locally operated AI can give groups short topic names.',
+      },
+      {
+        label: 'Evidence and weighting',
+        text: 'Review original questions. Size the cloud by frequency, net votes, strong support or split votes.',
       },
       {
         label: 'Moderation compass',
-        text: 'A suggested next step based on questions, word clouds, quiz results, and pace feedback.',
+        text: 'See which concerns you could address next with your group.',
       },
     ],
     docsLink: 'Read about Q&A sorting and controversy on GitHub',
@@ -205,7 +211,7 @@ const en: Messages = {
   compass: {
     eyebrow: 'Now in the live session',
     title: 'The moderation compass helps you choose your next step',
-    lead: 'During a session, the compass suggests a next step based on unanswered questions, word clouds, quiz results, and pace feedback. Review the signals, open the source, and decide what to do next.',
+    lead: 'During a session, the compass helps you choose a next step based on unanswered questions, word clouds, quiz results and pace feedback. Review the signals, open their sources and decide what to do next.',
     summary: [
       'Tap “Compass” in any live view.',
       '“Next step” at the top suggests one concrete action.',
@@ -282,7 +288,7 @@ const en: Messages = {
     ],
   },
   pairing: {
-    eyebrow: 'What sets us apart',
+    eyebrow: 'Mobile facilitation',
     title: 'Control the presentation from your phone or tablet',
     lead: 'Connect a phone or tablet to control the session while moving around the room. Scan the QR code and confirm the connection on the computer. The connected device gets controls for the current session without needing a separate account.',
     whyTitle: 'What the connected device can do',
@@ -302,8 +308,8 @@ const en: Messages = {
   },
   features: {
     eyebrow: 'What sets arsnova.eu apart',
-    title: 'Everything you need for live audience participation',
-    lead: 'Start without an account and use tools to prepare, host, and review live sessions. Open source code lets you examine how the platform works.',
+    title: 'From participation to understanding',
+    lead: 'Turn questions, answers and feedback into insights you can check. Identify shared concerns and decide how to continue your session.',
     peerInstructionDescription:
       'Participants vote individually, discuss the reasoning behind their answers, and then vote again. Comparing the two rounds shows how the answers changed.',
     items: [
@@ -356,10 +362,16 @@ const en: Messages = {
         icon: 'qa',
       },
       {
-        title: 'Rich word cloud',
+        title: 'Word clouds with meaning',
         description:
-          'Group free-text responses and Q&A questions into words and phrases. In Q&A, term size follows the selected sort: net votes, strong support, or controversy.',
+          'Switch between “Words & phrases” and “Topics”. For free-text answers, arsnova.eu suggests word types suited to your question, such as concepts, activities or qualities. Q&A weighting also reveals disagreements.',
         icon: 'cloud',
+      },
+      {
+        title: 'AI you can understand',
+        description:
+          'Review the original contributions, see where grouping is uncertain and learn how the analysis was produced. Topic names help you navigate the feedback, not assess people.',
+        icon: 'ai',
       },
       {
         title: 'Moderation compass in the live session',
@@ -382,7 +394,7 @@ const en: Messages = {
       {
         title: 'Privacy and control',
         description:
-          'Quiz content stays on your device. Optional data removal and operation on your own infrastructure give you more control over content and live data.',
+          'Your quiz library is stored in your browser. Optional data removal and operation on your own infrastructure give you more control over content and live data.',
         icon: 'tools',
       },
       {
@@ -539,33 +551,38 @@ const en: Messages = {
   },
   comparison: {
     eyebrow: 'Differentiation',
-    title: 'Compare arsnova.eu with Mentimeter and Kahoot!',
-    lead: 'The focus is not only voting, but the full live flow: prepare on your phone, facilitate from anywhere in the room, make results visible and keep control of content and operations.',
+    title: 'Beyond polling',
+    lead: 'Mentimeter and Slido also offer word clouds and AI-powered grouping. arsnova.eu brings language analysis, shared topics, teaching insights and practical facilitation suggestions together on an open platform.',
     points: [
       {
-        title: 'Create and host on your phone',
+        title: 'Language in context',
         description:
-          'Create every question type and control quizzes, Q&A, Pulse Check, and results from your phone. You can also use a computer and projector. All host controls remain available on your phone.',
+          'The word cloud extracts words and phrases from the text of questions and answers. In free-text analysis, select word types suited to your question. This helps distinguish “not helpful” from “helpful”.',
       },
       {
-        title: 'Freedom to move, not tied to the laptop',
+        title: 'Shared themes backed by evidence',
         description:
-          'Some tools offer a remote that needs a separate login or only advances slides. Here, scan a QR code and confirm on the computer. The phone can control questions, results, Q&A, Pulse Check, and the end of the session without its own account. The quiz library stays on the computer.',
+          'Discover common concerns across different expressions. Review the original contributions behind a topic and see where the grouping is uncertain.',
       },
       {
-        title: 'Lower barriers to entry',
+        title: 'From results to action',
         description:
-          'Both hosts and participants can start without an account. Open a session and invite participants to join with a code or QR code.',
+          'The moderation compass combines Q&A, word clouds, quizzes and Pulse Checks to help you address unresolved issues, discuss disagreements and adjust the pace.',
       },
       {
-        title: 'More interaction formats',
+        title: 'Free to move as you host',
         description:
-          'Alongside quizzes: matching, ordering, categorization, numeric estimation questions, reading phase, Peer Instruction, Pulse Check, Q&A wall, weighted word cloud and moderation compass in one platform — not only slide polls.',
+          'Create every question type and run the session from your phone. Optionally connect a second device for the presentation without a separate account.',
       },
       {
-        title: 'More control over data and access',
+        title: 'Get started easily',
         description:
-          'Open source, ready to run on your own infrastructure and with quiz content kept locally — plus conformance to WCAG 2.2 Level AA. Relevant for schools, universities and organizations with privacy and inclusion requirements.',
+          'Hosts start for free without an account. Participants join by code or QR code. Accessible controls help more people take part.',
+      },
+      {
+        title: 'AI and data under your control',
+        description:
+          'Open source and self-hostable, with a quiz library stored in your browser. AI text analysis is designed for self-hosted servers without an external AI service.',
       },
     ],
     comparePrefix: 'You can still find the full feature comparison in the docs:',
@@ -594,7 +611,7 @@ const en: Messages = {
       {
         question: 'Where is the data stored?',
         answer:
-          'Quiz content stays on your device. For live sessions only the technically necessary session data is processed; when you run it yourself, operations stay within your own infrastructure.',
+          'Your quiz library is stored in your browser. When you start a live session with a quiz, arsnova.eu sends a copy of the selected quiz to the server. AI text analysis is designed for self-hosted servers without an external AI service.',
       },
       {
         question: 'Can I use my quiz library on another device or with colleagues?',
@@ -627,9 +644,14 @@ const en: Messages = {
           'Participants submit questions and upvote or downvote them. Hosts can review, publish, pin, archive, or delete questions and sort by net votes, strong support, or controversy.',
       },
       {
-        question: 'What makes the Q&A word cloud different?',
+        question: 'What makes the word cloud different?',
         answer:
-          'It groups visible questions into words and phrases, weighted by the active sort. This highlights topics from questions with high net votes, strong support, or split opinions.',
+          'The word cloud analyzes text from free-text answers and Q&A questions. It filters out text formatted as formulas or code. “Words & phrases” highlights actual expressions. For free-text answers, choose word types and combine inflected forms. “Topics” groups contributions by meaning. You can still review the original contributions behind the results. In Q&A, weight the cloud by net votes, strong support, split votes or frequency.',
+      },
+      {
+        question: 'How does AI analyze text?',
+        answer:
+          'Word type recognition, topic grouping and topic naming work together. The topic view explains how groups and names are produced and indicates uncertainty in grouping. If topics are unavailable, words and phrases remain usable. Text analysis is designed for self-hosted servers; you interpret the results and decide what to do.',
       },
       {
         question: 'What does the moderation compass do?',
@@ -651,12 +673,12 @@ const en: Messages = {
   },
   ctaSection: {
     title: 'Ready for the next live session?',
-    lead: 'Try the live formats and moderation compass in the app. You can also explore the source code and read how Q&A, word clouds, deployment, and operations work.',
+    lead: 'Discover what matters to your group. Try live quizzes, Q&A, word clouds and the moderation compass in the app, or explore the open source code and deployment documentation.',
   },
   jsonLd: {
     websiteName: 'arsnova.eu – Information',
     webAppDescription:
-      'Free, open-source audience participation with live quizzes, numeric estimates, Q&A, word clouds, and Pulse Checks. Create and host from your phone, use answer confidence and PDF debriefing reports, and self-host if needed. No account required. Conforms to WCAG 2.2 Level AA.',
+      'Free, open-source live participation with quizzes, Q&A, Pulse Checks and transparent AI text analysis. Discover recurring expressions and shared topics, review original contributions and use the moderation compass. Create and host from your phone, without an account, and self-host if needed.',
     featureList: [
       'Live quiz and voting',
       'Answer confidence on scored questions',
@@ -670,7 +692,8 @@ const en: Messages = {
       'Question types MC/SC/short answer/free text/survey/rating/numeric estimation/matching/ordering/categorization',
       'Markdown and KaTeX',
       'Reading phase and Peer Instruction',
-      'Q&A and free-text word cloud with phrases and weighting',
+      'Q&A and free-text word clouds: words, phrases and semantic topics with original contributions',
+      'Transparent AI text analysis on your own infrastructure, with word selection suited to each free-text question',
       'Sorting by net votes, strong support, and controversy',
       'Team mode and presets',
       'Leaderboard, streak, bonus code',
@@ -679,7 +702,7 @@ const en: Messages = {
       'UI in five languages',
       'Conforms to WCAG 2.2 Level AA',
       'Docker on your own infrastructure and admin activity log',
-      'Locally kept quiz content and operation with GDPR in mind',
+      'Quiz library stored locally in the browser and operation with GDPR in mind',
     ],
   },
 };
