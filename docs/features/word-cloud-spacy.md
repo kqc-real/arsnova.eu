@@ -20,7 +20,7 @@ Die Themenansicht verwendet unabhängig von der Wortauswahl kurze nominale Namen
 
 Die optionale Glättung führt in der **lexikalischen** Freitext- und Q&A-Wortwolke Flexionsformen zusammen (`Frage`/`Fragen`, `Ergebnis`/`Ergebnisse`/`Ergebnissen`). Sie erzeugt **keine** Synonym-, Intent- oder Themencluster.
 
-Für die Auswahl von Wörtern und Wortgruppen prüft der Sidecar die Wortarten im Kontext des Beitrags. Das geschieht auch bei ausgeschalteter Grundformbündelung. Ist der Sidecar deaktiviert oder nicht erreichbar, verwendet die Auswahl begrenzte Wortlisten und Sprachregeln. Oberhalb der Analyse steht dann, dass Begriffe fehlen können. Unter **So entsteht die Wortwolke** lässt sich das Verfahren nachlesen. Bei älteren Ergebnissen kann die Angabe zum Verfahren fehlen. Bei Themen betrifft die Wortartprüfung die Vorbereitung der ersten Themennamen.
+Für die Auswahl von Wörtern und Wortgruppen prüft der Sidecar die Wortarten im Kontext des Beitrags. Das geschieht auch bei ausgeschalteter Grundformbündelung. Die deutsche Analyse berücksichtigt auch prädikative Adjektive in Antworten wie »Die Erklärung war hilfreich und verständlich«. Ist der Sidecar deaktiviert oder nicht erreichbar, verwendet die Auswahl begrenzte Wortlisten und Sprachregeln. Oberhalb der Analyse steht dann, dass Begriffe fehlen können. Unter **So entsteht die Wortwolke** lässt sich das Verfahren nachlesen. Bei älteren Ergebnissen kann die Angabe zum Verfahren fehlen. Bei Themen betrifft die Wortartprüfung die Vorbereitung der ersten Themennamen.
 
 ## UI-Begriffe
 
@@ -70,7 +70,7 @@ Während der Analyse bleibt die lexikalische Wolke sichtbar und bedienbar. Sidec
 
 `Daten holen → Markdown/KaTeX-Aufbereitung (Übergang bis #498) → optional spaCy (Token, Lemma, POS) → lexikalisch aggregieren → rendern / Tooltip / CSV / PNG`
 
-Die gemeinsame Funktion `prepareWordCloudAnalysisText` (`@arsnova/shared-types`, Version `WORD_CLOUD_ANALYSIS_TEXT_VERSION`) nutzt `marked.lexer` (eigene `Marked`-Instanz mit KaTeX-Tokenizer-Erweiterungen inkl. Escape-Parität für `$`) als Strukturgrundlage: ein Token-Walker überspringt Links, Bilder, Code, KaTeX und HTML-Ausschlüsse, reduziert Hervorhebungen auf Text und setzt Segmentgrenzen. Zusätzlich vor dem Lexer: Q&A-Schwärzungen (kein eigener Markdown-Parser). Frontend-Fallback und Backend nutzen dieselbe Aufbereitung inkl. Ergebnis-Cache. Analyseversionen: Lexikalische Auswahl `1.14b.19`, Normalisierung `1.14b.17`, Semantik `1.14c.4`. Gespeicherte Beiträge und ihre Darstellung bleiben unverändert. Formel-Pills und Schreibweisen-Toleranz bleiben #498.
+Die gemeinsame Funktion `prepareWordCloudAnalysisText` (`@arsnova/shared-types`, Version `WORD_CLOUD_ANALYSIS_TEXT_VERSION`) nutzt `marked.lexer` (eigene `Marked`-Instanz mit KaTeX-Tokenizer-Erweiterungen inkl. Escape-Parität für `$`) als Strukturgrundlage: ein Token-Walker überspringt Links, Bilder, Code, KaTeX und HTML-Ausschlüsse, reduziert Hervorhebungen auf Text und setzt Segmentgrenzen. Zusätzlich vor dem Lexer: Q&A-Schwärzungen (kein eigener Markdown-Parser). Frontend-Fallback und Backend nutzen dieselbe Aufbereitung inkl. Ergebnis-Cache. Analyseversionen: Lexikalische Auswahl `1.14b.20`, Normalisierung `1.14b.17`, Semantik `1.14c.4`. Gespeicherte Beiträge und ihre Darstellung bleiben unverändert. Formel-Pills und Schreibweisen-Toleranz bleiben #498.
 
 Der Renderer analysiert keine Rohtexte. Gruppierungsschlüssel und Anzeigelabel bleiben getrennt; sichtbare Labels sind häufige Oberflächenformen, keine rohen Lemmaformen.
 

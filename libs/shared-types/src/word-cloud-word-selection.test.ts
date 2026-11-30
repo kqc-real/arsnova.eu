@@ -330,3 +330,29 @@ it.each([
     expect(suggestFreetextWordCloudSelection(activities + ' ' + qualities, locale)).toBe('CONTENT');
   },
 );
+
+it('erkennt koordinierte prädikative Adjektive trotz ADV-Tags und lässt adverbiale Verwendungen aus', () => {
+  const options = { locale: 'de', wordSelection: 'QUALITIES', maxNgramLength: 3 } as const;
+  const modelOutput = (words: readonly (readonly [string, string])[]) =>
+    words.map(([text, pos]) => ({ text, pos }));
+  expect(
+    selectWordCloudWords(
+      modelOutput([
+        ['war', 'AUX'],
+        ['hilfreich', 'ADV'],
+        ['und', 'CCONJ'],
+        ['verständlich', 'ADV'],
+      ]),
+      options,
+    ).map(({ key }) => key),
+  ).toContain('hilfreich und verständlich');
+  expect(
+    selectWordCloudWords(
+      modelOutput([
+        ['verständlich', 'ADV'],
+        ['erklären', 'VERB'],
+      ]),
+      options,
+    ),
+  ).toEqual([]);
+});

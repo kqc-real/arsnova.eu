@@ -90,6 +90,29 @@ function request(
 }
 
 describe.runIf(process.env['WORD_CLOUD_REAL_SPACY'] === '1')('real spaCy socket', () => {
+  it('erhält prädikative Adjektivreihen auch im lexikalischen Themenersatz', async () => {
+    const input = request('de', [
+      'Die Erklärung war hilfreich und verständlich.',
+      'Hilfreich und verständlich',
+      'Das hilft, den Stoff verständlich zu erklären.',
+    ]);
+    const result = await analyzeWordCloudSnapshot(
+      { ...input, mode: 'SEMANTIC', wordSelection: 'QUALITIES' },
+      {
+        cache: createMemoryWordCloudAnalysisCache(),
+        env: { ...process.env, NLP_ENABLED: 'true', WORD_CLOUD_SEMANTIC_ENABLED: 'false' },
+      },
+    );
+    expect(result.status).toBe('disabled');
+    expect(result.posAnalysis?.kind).toBe('contextual');
+    for (const label of ['hilfreich', 'verständlich']) {
+      const sources = result.entries
+        .filter(({ key }) => key.split(' ').includes(label))
+        .flatMap(({ members }) => members.map(({ sourceId }) => sourceId));
+      expect([...new Set(sources)].sort()).toEqual(['0', '1']);
+    }
+  });
+
   it.each(cases)(
     'supports all four selections with and without lemmatization in %s',
     async (locale, text, noun, nounLemma, verb, verbLemma, adjective, adjectiveLemma, article) => {

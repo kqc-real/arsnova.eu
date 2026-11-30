@@ -16,7 +16,7 @@ export const WORD_CLOUD_DEFAULT_NORMALIZATION: WordCloudNormalization = 'NONE';
 export const WORD_CLOUD_NORMALIZATION_ANALYSIS_VERSION = '1.14b.17';
 
 /** Gemeinsame Auswahl und Abdeckung in lexikalischen Ergebnissen und Ersatzansichten. */
-export const WORD_CLOUD_LEXICAL_ANALYSIS_VERSION = '1.14b.19';
+export const WORD_CLOUD_LEXICAL_ANALYSIS_VERSION = '1.14b.20';
 
 /** Hartes Textbudget je Analyse-Item; identisch zum Sidecar-Client. */
 export const WORD_CLOUD_MAX_ITEM_TEXT_CHARS = 4_000;
