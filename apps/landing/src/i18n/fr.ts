@@ -61,7 +61,7 @@ const fr: Messages = {
       },
       {
         title: 'Les mots et leur sens',
-        text: 'Mots, expressions et thèmes communs à partir de contributions complètes',
+        text: 'Mots, expressions et thèmes communs dans les questions et les réponses libres',
       },
       {
         title: 'Boussole de modération',
@@ -396,7 +396,7 @@ const fr: Messages = {
       {
         title: 'Confidentialité et contrôle',
         description:
-          'Les contenus de quiz restent sur ton appareil. La suppression optionnelle des données et l’exploitation sur ta propre infrastructure te donnent plus de contrôle sur les contenus et les données en direct.',
+          'Ta bibliothèque de quiz est enregistrée dans ton navigateur. La suppression optionnelle des données et l’exploitation sur ta propre infrastructure te donnent plus de contrôle sur les contenus et les données en direct.',
         icon: 'tools',
       },
       {
@@ -569,7 +569,7 @@ const fr: Messages = {
       {
         title: 'Les mots dans leur contexte',
         description:
-          'Les questions et réponses complètes deviennent des mots et expressions. Pour les réponses libres, les catégories de mots s’adaptent à ta question. Tu peux distinguer « pas utile » d’« utile ».',
+          'Le nuage extrait des mots et des expressions du texte des questions et des réponses. Pour les réponses libres, tu choisis les catégories de mots adaptées à ta question. Tu peux distinguer « pas utile » d’« utile ».',
       },
       {
         title: 'Des thèmes étayés par les contributions',
@@ -594,7 +594,7 @@ const fr: Messages = {
       {
         title: 'Maîtrise de l’IA et des données',
         description:
-          'Open source, auto-hébergeable et avec des quiz conservés sur ton appareil. L’analyse des textes par l’IA est conçue pour des serveurs auto-hébergés, sans service d’IA externe.',
+          'Open source et auto-hébergeable, avec une bibliothèque de quiz enregistrée dans ton navigateur. L’analyse des textes par l’IA est conçue pour des serveurs auto-hébergés, sans service d’IA externe.',
       },
     ],
     comparePrefix: 'Tu trouveras toujours la comparaison complète des fonctions dans la doc :',
@@ -623,7 +623,7 @@ const fr: Messages = {
       {
         question: 'Où sont les données ?',
         answer:
-          'Les contenus de quiz restent sur ton appareil. Les données en direct sont traitées pour la session. L’analyse des textes par l’IA est conçue pour des serveurs auto-hébergés, sans service d’IA externe.',
+          'Ta bibliothèque de quiz est enregistrée dans ton navigateur. Quand tu lances une session en direct avec un quiz, arsnova.eu envoie une copie du quiz choisi au serveur. L’analyse des textes par l’IA est conçue pour des serveurs auto-hébergés, sans service d’IA externe.',
       },
       {
         question:
@@ -659,7 +659,7 @@ const fr: Messages = {
       {
         question: 'En quoi le nuage de mots est-il différent ?',
         answer:
-          'Il analyse les réponses libres et les questions Q&R complètes. « Mots et expressions » fait ressortir les formulations concrètes ; pour les réponses libres, choisis les catégories de mots et regroupe leurs formes fléchies. « Thèmes » rassemble les contributions selon leur sens. Consulte les contributions originales. En Q&R, pondère le nuage selon le solde des votes, la forte adhésion, les votes partagés ou la fréquence.',
+          'Le nuage analyse le texte des réponses libres et des questions du mur de Q&R. Avant l’analyse, il écarte les formules et les passages mis en forme comme du code. « Mots et expressions » fait ressortir les formulations concrètes. Pour les réponses libres, choisis les catégories de mots et regroupe leurs formes fléchies. « Thèmes » rassemble les contributions selon leur sens. Tu peux toujours consulter les contributions d’origine. En Q&R, pondère le nuage selon le solde des votes, la forte adhésion, les votes partagés ou la fréquence.',
       },
       {
         question: 'Comment l’IA analyse-t-elle les textes ?',

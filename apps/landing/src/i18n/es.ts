@@ -61,7 +61,7 @@ const es: Messages = {
       },
       {
         title: 'Lenguaje y significado',
-        text: 'Palabras, expresiones y temas comunes a partir de aportaciones completas',
+        text: 'Palabras, expresiones y temas comunes en preguntas y respuestas libres',
       },
       {
         title: 'Brújula de moderación',
@@ -395,7 +395,7 @@ const es: Messages = {
       {
         title: 'Privacidad y control',
         description:
-          'Los cuestionarios se guardan en tu dispositivo. Las opciones de eliminación de datos y el alojamiento en tus propios servidores te dan más control sobre los contenidos y los datos de las sesiones.',
+          'La biblioteca de cuestionarios se guarda en tu navegador. Las opciones de eliminación de datos y el alojamiento en tus propios servidores te dan más control sobre los contenidos y los datos de las sesiones.',
         icon: 'tools',
       },
       {
@@ -561,7 +561,7 @@ const es: Messages = {
       {
         title: 'Lenguaje en contexto',
         description:
-          'Las preguntas y respuestas completas se convierten en palabras y expresiones. En texto libre seleccionas los tipos de palabras adecuados a la pregunta. Así distingues «no útil» de «útil».',
+          'La nube extrae palabras y expresiones del texto de las preguntas y respuestas. En el análisis de respuestas libres eliges los tipos de palabras que mejor encajan con tu pregunta. Así distingues «no útil» de «útil».',
       },
       {
         title: 'Temas comunes con aportaciones originales',
@@ -586,7 +586,7 @@ const es: Messages = {
       {
         title: 'IA y datos bajo tu control',
         description:
-          'Código abierto, autoalojable y con los cuestionarios guardados en tu dispositivo. El análisis de textos con IA está diseñado para servidores propios, sin servicios de IA externos.',
+          'Código abierto y autoalojable, con la biblioteca de cuestionarios guardada en tu navegador. El análisis de textos con IA está diseñado para servidores propios, sin servicios de IA externos.',
       },
     ],
     comparePrefix: 'La comparación completa de funciones sigue en la documentación:',
@@ -615,7 +615,7 @@ const es: Messages = {
       {
         question: '¿Dónde están los datos?',
         answer:
-          'Los contenidos del cuestionario permanecen en tu dispositivo. Los datos en directo se procesan para la sesión. El análisis de textos con IA está diseñado para servidores propios, sin servicios de IA externos.',
+          'La biblioteca de cuestionarios se guarda en tu navegador. Cuando inicias una sesión en directo con un cuestionario, arsnova.eu envía al servidor una copia del cuestionario elegido. El análisis de textos con IA está diseñado para servidores propios, sin servicios de IA externos.',
       },
       {
         question:
@@ -651,7 +651,7 @@ const es: Messages = {
       {
         question: '¿En qué se diferencia la nube de palabras?',
         answer:
-          'Analiza las respuestas libres y las preguntas completas de Q&A. «Palabras y expresiones» muestra las formulaciones concretas; en el texto libre, elige tipos de palabras y agrupa sus formas flexionadas. «Temas» agrupa las aportaciones por su significado. Puedes consultar las aportaciones originales. En Q&A, pondera la nube según el saldo de votos, el apoyo claro, los votos divididos o la frecuencia.',
+          'La nube analiza el texto de las respuestas libres y de las preguntas de Q&A. Antes del análisis, filtra las fórmulas y los fragmentos con formato de código. «Palabras y expresiones» muestra las formulaciones concretas. En el análisis de respuestas libres, elige los tipos de palabras y agrupa sus formas flexionadas. «Temas» agrupa las aportaciones por su significado. Puedes seguir consultando las aportaciones originales. En Q&A, pondera la nube según el saldo de votos, el apoyo claro, los votos divididos o la frecuencia.',
       },
       {
         question: '¿Cómo analiza los textos la IA?',

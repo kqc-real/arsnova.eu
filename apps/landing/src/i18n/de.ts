@@ -61,7 +61,7 @@ const de: Messages = {
       },
       {
         title: 'Sprache und Bedeutung',
-        text: 'Wörter, Wortgruppen und gemeinsame Themen aus vollständigen Beiträgen',
+        text: 'Wörter, Wortgruppen und gemeinsame Themen aus Fragen und Freitextantworten',
       },
       {
         title: 'Moderationskompass',
@@ -394,7 +394,7 @@ const de: Messages = {
       {
         title: 'Datenschutz und Kontrolle',
         description:
-          'Quiz-Inhalte bleiben lokal, optionale Datenbereinigung und Betrieb auf eigener Infrastruktur geben dir mehr Kontrolle über Inhalte und Live-Daten.',
+          'Deine Quiz-Sammlung liegt in deinem Browser. Optionale Datenbereinigung und Betrieb auf eigener Infrastruktur geben dir mehr Kontrolle über Inhalte und Live-Daten.',
         icon: 'tools',
       },
       {
@@ -560,7 +560,7 @@ const de: Messages = {
       {
         title: 'Sprache im Zusammenhang',
         description:
-          'Aus vollständigen Fragen und Antworten entstehen Wörter und Wortgruppen. Bei Freitext passt die Wortauswahl zur Frage. So bleiben etwa »nicht hilfreich« und »hilfreich« unterscheidbar.',
+          'Die Wortwolke zeigt Wörter und Wortgruppen aus dem Text von Fragen und Antworten. Bei Freitext passt die Wortauswahl zur Frage. So bleiben etwa »nicht hilfreich« und »hilfreich« unterscheidbar.',
       },
       {
         title: 'Gemeinsame Themen mit Belegen',
@@ -585,7 +585,7 @@ const de: Messages = {
       {
         title: 'KI und Daten unter eigener Kontrolle',
         description:
-          'Open Source, selbst betreibbar und lokal gespeicherte Quiz-Inhalte. Die KI-Textanalyse ist für eigene Server ausgelegt und braucht keinen externen KI-Dienst.',
+          'Open Source, selbst betreibbar und mit einer Quiz-Sammlung in deinem Browser. Die KI-Textanalyse ist für eigene Server ausgelegt und braucht keinen externen KI-Dienst.',
       },
     ],
     comparePrefix: 'Den vollständigen Featurevergleich findest du weiterhin in der Doku:',
@@ -614,7 +614,7 @@ const de: Messages = {
       {
         question: 'Wo liegen die Daten?',
         answer:
-          'Quiz-Inhalte bleiben lokal auf deinem Gerät. Live-Daten werden für die Session verarbeitet. Die KI-Textanalyse ist für eigene Server ausgelegt und benötigt keinen externen KI-Dienst.',
+          'Deine Quiz-Sammlung liegt in deinem Browser. Wenn du eine Live-Session mit einem Quiz startest, überträgt arsnova.eu eine Kopie des gewählten Quiz an den Server. Die KI-Textanalyse ist für eigene Server ausgelegt und benötigt keinen externen KI-Dienst.',
       },
       {
         question:
@@ -650,7 +650,7 @@ const de: Messages = {
       {
         question: 'Was macht die Wortwolke anders?',
         answer:
-          'Sie analysiert vollständige Freitextantworten und Q&A-Fragen. »Wörter & Wortgruppen« zeigt konkrete Formulierungen; bei Freitext wählst du passende Wortarten und kannst Grundformen bündeln. »Themen« gruppiert ähnliche Beiträge nach Bedeutung. Die Originalbeiträge bleiben prüfbar. In Q&A kannst du nach Stimmensaldo, klarer Zustimmung, geteilten Stimmen oder Häufigkeit gewichten.',
+          'Die Wortwolke analysiert den Text aus Freitextantworten und Q&A-Fragen. Für die Analyse filtert sie Formeln und als Code formatierte Textstellen aus. »Wörter & Wortgruppen« zeigt konkrete Formulierungen. Bei Freitext wählst du passende Wortarten und kannst Grundformen bündeln. »Themen« gruppiert ähnliche Beiträge nach Bedeutung. Die Originalbeiträge bleiben einsehbar. In Q&A kannst du nach Stimmensaldo, klarer Zustimmung, geteilten Stimmen oder Häufigkeit gewichten.',
       },
       {
         question: 'Wie arbeitet die KI bei der Textanalyse?',

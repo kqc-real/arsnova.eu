@@ -61,7 +61,7 @@ const it: Messages = {
       },
       {
         title: 'Lingua e significato',
-        text: 'Parole, espressioni e temi comuni dai contributi completi',
+        text: 'Parole, espressioni e temi comuni nelle domande e nelle risposte libere',
       },
       {
         title: 'Bussola di moderazione',
@@ -395,7 +395,7 @@ const it: Messages = {
       {
         title: 'Privacy e controllo',
         description:
-          'I quiz vengono salvati sul tuo dispositivo. Le opzioni di cancellazione dei dati e l’installazione sui tuoi server ti danno più controllo sui contenuti e sui dati delle sessioni.',
+          'La raccolta di quiz è salvata nel tuo browser. Le opzioni di cancellazione dei dati e l’installazione sui tuoi server ti danno più controllo sui contenuti e sui dati delle sessioni.',
         icon: 'tools',
       },
       {
@@ -560,7 +560,7 @@ const it: Messages = {
       {
         title: 'La lingua nel suo contesto',
         description:
-          'Domande e risposte complete diventano parole ed espressioni. Nelle risposte libere scegli categorie di parole adatte alla domanda. Così distingui «non utile» da «utile».',
+          'La nuvola estrae parole ed espressioni dal testo di domande e risposte. Per le risposte libere scegli le categorie di parole più adatte alla domanda. Così distingui «non utile» da «utile».',
       },
       {
         title: 'Temi comuni fondati sui contributi',
@@ -585,7 +585,7 @@ const it: Messages = {
       {
         title: 'IA e dati sotto il tuo controllo',
         description:
-          'Open source, installabile sui tuoi server e con i quiz salvati sul tuo dispositivo. L’analisi dei testi con IA è progettata per server propri, senza servizi di IA esterni.',
+          'Open source e installabile sui tuoi server, con la raccolta di quiz salvata nel tuo browser. L’analisi dei testi con IA è progettata per server propri, senza servizi di IA esterni.',
       },
     ],
     comparePrefix: 'Il confronto completo delle funzioni resta nella documentazione:',
@@ -614,7 +614,7 @@ const it: Messages = {
       {
         question: 'Dove sono i dati?',
         answer:
-          'I contenuti dei quiz restano sul tuo dispositivo. I dati in diretta vengono elaborati per la sessione. L’analisi dei testi con IA è progettata per server propri, senza servizi di IA esterni.',
+          'La raccolta di quiz è salvata nel tuo browser. Quando avvii una sessione in diretta con un quiz, arsnova.eu invia al server una copia del quiz selezionato. L’analisi dei testi con IA è progettata per server propri, senza servizi di IA esterni.',
       },
       {
         question: 'Posso usare la raccolta di quiz su un altro dispositivo o con altre persone?',
@@ -649,7 +649,7 @@ const it: Messages = {
       {
         question: 'Cosa rende diversa la nuvola di parole?',
         answer:
-          'Analizza le risposte libere e le domande Q&A complete. «Parole ed espressioni» mostra le formulazioni concrete; nelle risposte libere scegli le categorie di parole e raggruppa le forme flesse. «Temi» raggruppa i contributi per significato. Puoi consultare i contributi originali. In Q&A, pondera la nuvola per saldo dei voti, consenso solido, voti divisi o frequenza.',
+          'La nuvola analizza il testo delle risposte libere e delle domande di Q&A. Prima dell’analisi esclude le formule e i passaggi formattati come codice. «Parole ed espressioni» mostra le formulazioni concrete. Per le risposte libere scegli le categorie di parole e raggruppa le forme flesse. «Temi» raggruppa i contributi per significato. Puoi sempre consultare i contributi originali. In Q&A, pondera la nuvola per saldo dei voti, consenso solido, voti divisi o frequenza.',
       },
       {
         question: 'Come analizza i testi l’IA?',

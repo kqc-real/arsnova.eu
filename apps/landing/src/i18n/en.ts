@@ -61,7 +61,7 @@ const en: Messages = {
       },
       {
         title: 'Language and meaning',
-        text: 'Words, phrases and shared themes from complete audience contributions',
+        text: 'Words, phrases and shared themes in questions and free-text answers',
       },
       {
         title: 'Moderation compass',
@@ -394,7 +394,7 @@ const en: Messages = {
       {
         title: 'Privacy and control',
         description:
-          'Quiz content stays on your device. Optional data removal and operation on your own infrastructure give you more control over content and live data.',
+          'Your quiz library is stored in your browser. Optional data removal and operation on your own infrastructure give you more control over content and live data.',
         icon: 'tools',
       },
       {
@@ -557,7 +557,7 @@ const en: Messages = {
       {
         title: 'Language in context',
         description:
-          'Complete questions and answers become words and phrases. In free-text analysis, select word types suited to your question. This helps distinguish “not helpful” from “helpful”.',
+          'The word cloud extracts words and phrases from the text of questions and answers. In free-text analysis, select word types suited to your question. This helps distinguish “not helpful” from “helpful”.',
       },
       {
         title: 'Shared themes backed by evidence',
@@ -582,7 +582,7 @@ const en: Messages = {
       {
         title: 'AI and data under your control',
         description:
-          'Open source, self-hostable, with quiz content stored locally. AI text analysis is designed for self-hosted servers without an external AI service.',
+          'Open source and self-hostable, with a quiz library stored in your browser. AI text analysis is designed for self-hosted servers without an external AI service.',
       },
     ],
     comparePrefix: 'You can still find the full feature comparison in the docs:',
@@ -611,7 +611,7 @@ const en: Messages = {
       {
         question: 'Where is the data stored?',
         answer:
-          'Quiz content stays on your device. Live data is processed for the session. AI text analysis is designed for self-hosted servers without an external AI service.',
+          'Your quiz library is stored in your browser. When you start a live session with a quiz, arsnova.eu sends a copy of the selected quiz to the server. AI text analysis is designed for self-hosted servers without an external AI service.',
       },
       {
         question: 'Can I use my quiz library on another device or with colleagues?',
@@ -646,7 +646,7 @@ const en: Messages = {
       {
         question: 'What makes the word cloud different?',
         answer:
-          'It analyzes complete free-text answers and Q&A questions. “Words & phrases” highlights actual expressions; for free-text answers, choose word types and combine inflected forms. “Topics” groups contributions by meaning. Review the original contributions behind the results. In Q&A, weight the cloud by net votes, strong support, split votes or frequency.',
+          'The word cloud analyzes text from free-text answers and Q&A questions. It filters out formulas and text formatted as code. “Words & phrases” highlights actual expressions. For free-text answers, choose word types and combine inflected forms. “Topics” groups contributions by meaning. You can still review the original contributions behind the results. In Q&A, weight the cloud by net votes, strong support, split votes or frequency.',
       },
       {
         question: 'How does AI analyze text?',

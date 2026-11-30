@@ -238,6 +238,9 @@ const brandCopy = {
     topic: 'Themen',
     comparisonHeading: 'Über die Abstimmung hinaus',
     aiQuestion: 'Wie arbeitet die KI bei der Textanalyse?',
+    quizTransfer: 'überträgt arsnova.eu eine Kopie des gewählten Quiz an den Server',
+    analysisInput: 'analysiert den Text aus Freitextantworten und Q&A-Fragen',
+    analysisExclusions: 'filtert sie Formeln und als Code formatierte Textstellen aus',
   },
   en: {
     title: 'arsnova.eu – AI-assisted live facilitation',
@@ -246,6 +249,9 @@ const brandCopy = {
     topic: 'Topics',
     comparisonHeading: 'Beyond polling',
     aiQuestion: 'How does AI analyze text?',
+    quizTransfer: 'arsnova.eu sends a copy of the selected quiz to the server',
+    analysisInput: 'analyzes text from free-text answers and Q&A questions',
+    analysisExclusions: 'filters out formulas and text formatted as code',
   },
   fr: {
     title: 'arsnova.eu – Animation en direct avec l’IA',
@@ -254,6 +260,9 @@ const brandCopy = {
     topic: 'Thèmes',
     comparisonHeading: 'Au-delà du vote',
     aiQuestion: 'Comment l’IA analyse-t-elle les textes ?',
+    quizTransfer: 'arsnova.eu envoie une copie du quiz choisi au serveur',
+    analysisInput: 'analyse le texte des réponses libres et des questions du mur de Q&R',
+    analysisExclusions: 'écarte les formules et les passages mis en forme comme du code',
   },
   es: {
     title: 'arsnova.eu – Moderación en directo con IA',
@@ -262,6 +271,9 @@ const brandCopy = {
     topic: 'Temas',
     comparisonHeading: 'Más allá de las votaciones',
     aiQuestion: '¿Cómo analiza los textos la IA?',
+    quizTransfer: 'arsnova.eu envía al servidor una copia del cuestionario elegido',
+    analysisInput: 'analiza el texto de las respuestas libres y de las preguntas de Q&A',
+    analysisExclusions: 'filtra las fórmulas y los fragmentos con formato de código',
   },
   it: {
     title: 'arsnova.eu – Moderazione in diretta con IA',
@@ -270,6 +282,9 @@ const brandCopy = {
     topic: 'Temi',
     comparisonHeading: 'Oltre il voto',
     aiQuestion: 'Come analizza i testi l’IA?',
+    quizTransfer: 'arsnova.eu invia al server una copia del quiz selezionato',
+    analysisInput: 'analizza il testo delle risposte libere e delle domande di Q&A',
+    analysisExclusions: 'esclude le formule e i passaggi formattati come codice',
   },
 };
 
@@ -298,8 +313,14 @@ function checkBrandPromise() {
         fail(`/${locale}/ missing comparison copy ${JSON.stringify(phrase)}`);
       }
     }
-    if (!html.includes(expected.aiQuestion)) {
-      fail(`/${locale}/ missing FAQ about how the AI analyzes text`);
+    const faq = html.match(/id="faq"[\s\S]*?<\/section>/)?.[0] ?? '';
+    for (const phrase of [
+      expected.aiQuestion,
+      expected.quizTransfer,
+      expected.analysisInput.replaceAll('&', '&amp;'),
+      expected.analysisExclusions,
+    ]) {
+      if (!faq.includes(phrase)) fail(`/${locale}/ missing FAQ copy ${JSON.stringify(phrase)}`);
     }
   }
 }
