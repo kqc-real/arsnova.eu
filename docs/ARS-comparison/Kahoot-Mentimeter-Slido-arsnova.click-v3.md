@@ -100,7 +100,7 @@ Das ist didaktisch relevant: Nicht nur die lauteste oder früheste Frage gewinnt
 
 **Ergänzt am 30. November 2026; Zielstand nach PR [#746](https://github.com/kqc-real/arsnova.eu/pull/746).** Mentimeter gruppiert offene Antworten mit KI und lässt die zugehörigen Antworten prüfen. Slido bietet Q&A-Themen sowie KI-gestützte Gruppierung in Slido Ideas an. KI-Gruppierung allein ist daher kein Alleinstellungsmerkmal.
 
-arsnova.eu verbindet zwei Perspektiven auf den Text aus Q&A-Fragen und Freitextantworten. Für die Analyse werden Formeln und als Code formatierte Textstellen ausgefiltert. Die Originalbeiträge bleiben einsehbar.
+arsnova.eu verbindet zwei Perspektiven auf den Text aus Q&A-Fragen und Freitextantworten. Für die Analyse werden als Formeln oder Code formatierte Textstellen ausgefiltert. Die Originalbeiträge bleiben einsehbar.
 
 - **Wörter & Wortgruppen:** Wortarterkennung, optionale Grundformbündelung, zur Freitextfrage passende Wortauswahl und gemeinsame, quellenbezogene Zählung.
 - **Themen:** semantische Gruppierung nach der Bedeutung der aufbereiteten Texte. Die lokal betreibbare KI kann kurze Themennamen formulieren. Die Gruppierung und die Namensgebung sind getrennt.

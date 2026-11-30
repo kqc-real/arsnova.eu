@@ -659,7 +659,7 @@ const fr: Messages = {
       {
         question: 'En quoi le nuage de mots est-il différent ?',
         answer:
-          'Le nuage analyse le texte des réponses libres et des questions du mur de Q&R. Avant l’analyse, il écarte les formules et les passages mis en forme comme du code. « Mots et expressions » fait ressortir les formulations concrètes. Pour les réponses libres, choisis les catégories de mots et regroupe leurs formes fléchies. « Thèmes » rassemble les contributions selon leur sens. Tu peux toujours consulter les contributions d’origine. En Q&R, pondère le nuage selon le solde des votes, la forte adhésion, les votes partagés ou la fréquence.',
+          'Le nuage analyse le texte des réponses libres et des questions du mur de Q&R. Avant l’analyse, il écarte les passages mis en forme comme des formules ou du code. « Mots et expressions » fait ressortir les formulations concrètes. Pour les réponses libres, choisis les catégories de mots et regroupe leurs formes fléchies. « Thèmes » rassemble les contributions selon leur sens. Tu peux toujours consulter les contributions d’origine. En Q&R, pondère le nuage selon le solde des votes, la forte adhésion, les votes partagés ou la fréquence.',
       },
       {
         question: 'Comment l’IA analyse-t-elle les textes ?',
@@ -715,7 +715,7 @@ const fr: Messages = {
       'Interface en cinq langues',
       'Conforme aux WCAG 2.2, niveau AA',
       'Exploitation Docker sur ton infrastructure et journal d’administration',
-      'Contenus de quiz conservés localement et fonctionnement dans le respect du RGPD',
+      'Bibliothèque de quiz conservée localement dans le navigateur et fonctionnement dans le respect du RGPD',
     ],
   },
 };

@@ -646,7 +646,7 @@ const en: Messages = {
       {
         question: 'What makes the word cloud different?',
         answer:
-          'The word cloud analyzes text from free-text answers and Q&A questions. It filters out formulas and text formatted as code. “Words & phrases” highlights actual expressions. For free-text answers, choose word types and combine inflected forms. “Topics” groups contributions by meaning. You can still review the original contributions behind the results. In Q&A, weight the cloud by net votes, strong support, split votes or frequency.',
+          'The word cloud analyzes text from free-text answers and Q&A questions. It filters out text formatted as formulas or code. “Words & phrases” highlights actual expressions. For free-text answers, choose word types and combine inflected forms. “Topics” groups contributions by meaning. You can still review the original contributions behind the results. In Q&A, weight the cloud by net votes, strong support, split votes or frequency.',
       },
       {
         question: 'How does AI analyze text?',
@@ -702,7 +702,7 @@ const en: Messages = {
       'UI in five languages',
       'Conforms to WCAG 2.2 Level AA',
       'Docker on your own infrastructure and admin activity log',
-      'Locally kept quiz content and operation with GDPR in mind',
+      'Quiz library stored locally in the browser and operation with GDPR in mind',
     ],
   },
 };

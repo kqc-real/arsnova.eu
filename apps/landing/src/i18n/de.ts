@@ -650,7 +650,7 @@ const de: Messages = {
       {
         question: 'Was macht die Wortwolke anders?',
         answer:
-          'Die Wortwolke analysiert den Text aus Freitextantworten und Q&A-Fragen. Für die Analyse filtert sie Formeln und als Code formatierte Textstellen aus. »Wörter & Wortgruppen« zeigt konkrete Formulierungen. Bei Freitext wählst du passende Wortarten und kannst Grundformen bündeln. »Themen« gruppiert ähnliche Beiträge nach Bedeutung. Die Originalbeiträge bleiben einsehbar. In Q&A kannst du nach Stimmensaldo, klarer Zustimmung, geteilten Stimmen oder Häufigkeit gewichten.',
+          'Die Wortwolke analysiert den Text aus Freitextantworten und Q&A-Fragen. Für die Analyse filtert sie als Formeln oder Code formatierte Textstellen aus. »Wörter & Wortgruppen« zeigt konkrete Formulierungen. Bei Freitext wählst du passende Wortarten und kannst Grundformen bündeln. »Themen« gruppiert ähnliche Beiträge nach Bedeutung. Die Originalbeiträge bleiben einsehbar. In Q&A kannst du nach Stimmensaldo, klarer Zustimmung, geteilten Stimmen oder Häufigkeit gewichten.',
       },
       {
         question: 'Wie arbeitet die KI bei der Textanalyse?',
@@ -706,7 +706,7 @@ const de: Messages = {
       'UI in fünf Sprachen',
       'Barrierefreiheit nach WCAG 2.2 AA',
       'Docker-Betrieb auf eigener Infrastruktur und Admin-Protokollierung',
-      'Lokal gehaltene Quiz-Inhalte und Betrieb mit Ausrichtung auf die DSGVO',
+      'Lokal im Browser gespeicherte Quiz-Sammlung und Betrieb mit Ausrichtung auf die DSGVO',
     ],
   },
 };

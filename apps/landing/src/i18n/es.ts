@@ -651,7 +651,7 @@ const es: Messages = {
       {
         question: '¿En qué se diferencia la nube de palabras?',
         answer:
-          'La nube analiza el texto de las respuestas libres y de las preguntas de Q&A. Antes del análisis, filtra las fórmulas y los fragmentos con formato de código. «Palabras y expresiones» muestra las formulaciones concretas. En el análisis de respuestas libres, elige los tipos de palabras y agrupa sus formas flexionadas. «Temas» agrupa las aportaciones por su significado. Puedes seguir consultando las aportaciones originales. En Q&A, pondera la nube según el saldo de votos, el apoyo claro, los votos divididos o la frecuencia.',
+          'La nube analiza el texto de las respuestas libres y de las preguntas de Q&A. Antes del análisis, filtra los fragmentos con formato de fórmula o de código. «Palabras y expresiones» muestra las formulaciones concretas. En el análisis de respuestas libres, elige los tipos de palabras y agrupa sus formas flexionadas. «Temas» agrupa las aportaciones por su significado. Puedes seguir consultando las aportaciones originales. En Q&A, pondera la nube según el saldo de votos, el apoyo claro, los votos divididos o la frecuencia.',
       },
       {
         question: '¿Cómo analiza los textos la IA?',
@@ -707,7 +707,7 @@ const es: Messages = {
       'Interfaz en cinco idiomas',
       'Cumple las WCAG 2.2, nivel AA',
       'Ejecución Docker en tu infraestructura y registro de administración',
-      'Contenidos del cuestionario conservados en el dispositivo y funcionamiento respetuoso con el RGPD',
+      'Biblioteca de cuestionarios guardada localmente en el navegador y funcionamiento respetuoso con el RGPD',
     ],
   },
 };

@@ -649,7 +649,7 @@ const it: Messages = {
       {
         question: 'Cosa rende diversa la nuvola di parole?',
         answer:
-          'La nuvola analizza il testo delle risposte libere e delle domande di Q&A. Prima dell’analisi esclude le formule e i passaggi formattati come codice. «Parole ed espressioni» mostra le formulazioni concrete. Per le risposte libere scegli le categorie di parole e raggruppa le forme flesse. «Temi» raggruppa i contributi per significato. Puoi sempre consultare i contributi originali. In Q&A, pondera la nuvola per saldo dei voti, consenso solido, voti divisi o frequenza.',
+          'La nuvola analizza il testo delle risposte libere e delle domande di Q&A. Prima dell’analisi esclude i passaggi formattati come formule o codice. «Parole ed espressioni» mostra le formulazioni concrete. Per le risposte libere scegli le categorie di parole e raggruppa le forme flesse. «Temi» raggruppa i contributi per significato. Puoi sempre consultare i contributi originali. In Q&A, pondera la nuvola per saldo dei voti, consenso solido, voti divisi o frequenza.',
       },
       {
         question: 'Come analizza i testi l’IA?',
@@ -705,7 +705,7 @@ const it: Messages = {
       'Interfaccia in cinque lingue',
       'Conforme alle WCAG 2.2, livello AA',
       'Esecuzione Docker sulla propria infrastruttura e registro di amministrazione',
-      'Contenuti del quiz conservati in locale e funzionamento nel rispetto del GDPR',
+      'Raccolta di quiz salvata in locale nel browser e funzionamento nel rispetto del GDPR',
     ],
   },
 };

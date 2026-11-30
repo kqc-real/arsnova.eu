@@ -240,7 +240,9 @@ const brandCopy = {
     aiQuestion: 'Wie arbeitet die KI bei der Textanalyse?',
     quizTransfer: 'überträgt arsnova.eu eine Kopie des gewählten Quiz an den Server',
     analysisInput: 'analysiert den Text aus Freitextantworten und Q&A-Fragen',
-    analysisExclusions: 'filtert sie Formeln und als Code formatierte Textstellen aus',
+    analysisExclusions: 'filtert sie als Formeln oder Code formatierte Textstellen aus',
+    quizLibraryFeature:
+      'Lokal im Browser gespeicherte Quiz-Sammlung und Betrieb mit Ausrichtung auf die DSGVO',
   },
   en: {
     title: 'arsnova.eu – AI-assisted live facilitation',
@@ -251,7 +253,9 @@ const brandCopy = {
     aiQuestion: 'How does AI analyze text?',
     quizTransfer: 'arsnova.eu sends a copy of the selected quiz to the server',
     analysisInput: 'analyzes text from free-text answers and Q&A questions',
-    analysisExclusions: 'filters out formulas and text formatted as code',
+    analysisExclusions: 'filters out text formatted as formulas or code',
+    quizLibraryFeature:
+      'Quiz library stored locally in the browser and operation with GDPR in mind',
   },
   fr: {
     title: 'arsnova.eu – Animation en direct avec l’IA',
@@ -262,7 +266,9 @@ const brandCopy = {
     aiQuestion: 'Comment l’IA analyse-t-elle les textes ?',
     quizTransfer: 'arsnova.eu envoie une copie du quiz choisi au serveur',
     analysisInput: 'analyse le texte des réponses libres et des questions du mur de Q&R',
-    analysisExclusions: 'écarte les formules et les passages mis en forme comme du code',
+    analysisExclusions: 'écarte les passages mis en forme comme des formules ou du code',
+    quizLibraryFeature:
+      'Bibliothèque de quiz conservée localement dans le navigateur et fonctionnement dans le respect du RGPD',
   },
   es: {
     title: 'arsnova.eu – Moderación en directo con IA',
@@ -273,7 +279,9 @@ const brandCopy = {
     aiQuestion: '¿Cómo analiza los textos la IA?',
     quizTransfer: 'arsnova.eu envía al servidor una copia del cuestionario elegido',
     analysisInput: 'analiza el texto de las respuestas libres y de las preguntas de Q&A',
-    analysisExclusions: 'filtra las fórmulas y los fragmentos con formato de código',
+    analysisExclusions: 'filtra los fragmentos con formato de fórmula o de código',
+    quizLibraryFeature:
+      'Biblioteca de cuestionarios guardada localmente en el navegador y funcionamiento respetuoso con el RGPD',
   },
   it: {
     title: 'arsnova.eu – Moderazione in diretta con IA',
@@ -284,7 +292,9 @@ const brandCopy = {
     aiQuestion: 'Come analizza i testi l’IA?',
     quizTransfer: 'arsnova.eu invia al server una copia del quiz selezionato',
     analysisInput: 'analizza il testo delle risposte libere e delle domande di Q&A',
-    analysisExclusions: 'esclude le formule e i passaggi formattati come codice',
+    analysisExclusions: 'esclude i passaggi formattati come formule o codice',
+    quizLibraryFeature:
+      'Raccolta di quiz salvata in locale nel browser e funzionamento nel rispetto del GDPR',
   },
 };
 
@@ -321,6 +331,19 @@ function checkBrandPromise() {
       expected.analysisExclusions,
     ]) {
       if (!faq.includes(phrase)) fail(`/${locale}/ missing FAQ copy ${JSON.stringify(phrase)}`);
+    }
+    const structuredData = html.match(
+      /<script\b[^>]*type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/,
+    )?.[1];
+    try {
+      const webApp = JSON.parse(structuredData ?? '')['@graph']?.find(
+        (item) => item['@type'] === 'WebApplication',
+      );
+      if (!webApp?.featureList?.includes(expected.quizLibraryFeature)) {
+        fail(`/${locale}/ missing browser quiz-library feature in JSON-LD`);
+      }
+    } catch {
+      fail(`/${locale}/ invalid JSON-LD`);
     }
   }
 }
