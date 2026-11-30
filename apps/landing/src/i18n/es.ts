@@ -2,9 +2,9 @@ import type { Messages } from './types';
 
 const es: Messages = {
   meta: {
-    homeTitle: 'arsnova.eu | Cuestionarios, Q&A y nubes de palabras en directo',
+    homeTitle: 'arsnova.eu – Moderación en directo con IA',
     homeDescription:
-      'Crea y dirige cuestionarios, Q&A, nubes de palabras y sondeos rápidos desde el móvil. Gratis, de código abierto, autoalojable y sin cuenta. WCAG 2.2 AA.',
+      'Cuestionarios, Q&A y sondeos rápidos con IA transparente. Descubre los temas comunes y dirige en directo. Gratis, código abierto, sin cuenta.',
     siteNameInfo: 'arsnova.eu – Información',
     ogLocale: 'es_ES',
   },
@@ -48,12 +48,10 @@ const es: Messages = {
     viewOpenSource: 'Ver el código fuente',
   },
   hero: {
-    eyebrow: 'Participación del público para educación y organizaciones',
-    titleLine1: 'Crea cuestionarios, recoge preguntas,',
-    titleLine2: 'escucha a tu público',
-    titleAccent1: 'en directo y gratis',
-    titleAccent2: ' sin cuenta.',
-    lead: 'Combina cuestionarios en directo, estimaciones numéricas, seguridad en la respuesta, preguntas del público, nubes de palabras y sondeos rápidos en una sesión. Crea todos los tipos de pregunta y dirige desde el móvil una clase, un taller, una formación o una reunión. arsnova.eu es de código abierto, se puede alojar en tus propios servidores y está diseñado teniendo en cuenta los requisitos del RGPD.',
+    eyebrow: 'Moderación en directo para educación y organizaciones',
+    title: 'Entiende lo que le importa a tu grupo.',
+    trustLine: 'Gratis · Código abierto · Sin cuenta · Creado en Europa',
+    lead: 'Cuestionarios, Q&A y sondeos rápidos para la enseñanza y la moderación, con análisis transparente de textos mediante IA. Descubre temas comunes, distintos puntos de vista y qué merece atención. Crea preguntas de todos los tipos y dirige la sesión desde el móvil.',
     a11yLink: 'Cumple las WCAG 2.2, nivel AA',
     a11ySuffix: ': teclado, lectores de pantalla y tiempo de respuesta ajustable.',
     cards: [
@@ -62,16 +60,16 @@ const es: Messages = {
         text: 'Crea todos los tipos de pregunta y dirige una sesión en directo desde el móvil',
       },
       {
-        title: 'Q&A con muro de preguntas',
-        text: 'Moderación, votos, nube de palabras y brújula de moderación',
+        title: 'Lenguaje y significado',
+        text: 'Palabras, expresiones y temas comunes a partir de aportaciones completas',
       },
       {
-        title: 'Seguridad en la respuesta y seguimiento',
-        text: 'Detecta posibles concepciones erróneas y exporta un informe de resultados en PDF',
+        title: 'Brújula de moderación',
+        text: 'Las preguntas, los cuestionarios y los sondeos te orientan sobre el siguiente paso',
       },
       {
         title: 'Código abierto y autoalojable',
-        text: 'Docker, PostgreSQL, Redis y registro de actividad de administración',
+        text: 'Análisis de textos con IA sin servicios externos',
       },
     ],
   },
@@ -142,8 +140,8 @@ const es: Messages = {
   },
   qaWall: {
     eyebrow: 'Un espacio para las preguntas del público',
-    title: 'Recoge preguntas, establece prioridades y detecta temas recurrentes',
-    lead: 'Usa Q&A para publicar las preguntas del público, identificar prioridades y abordar desacuerdos. Una nube de palabras ponderada ayuda a llevar los temas recurrentes al debate.',
+    title: 'Recoge preguntas, establece prioridades y descubre temas comunes',
+    lead: 'Lleva las inquietudes de tu grupo al debate. Dos vistas de análisis te ayudan a detectar expresiones recurrentes y temas comunes, aunque las preguntas se formulen de manera muy distinta.',
     signals: [
       {
         label: 'Premoderación',
@@ -154,12 +152,20 @@ const es: Messages = {
         text: 'Los votos a favor y en contra indican las prioridades, los puntos de desacuerdo y las necesidades de aclaración.',
       },
       {
-        label: 'Nube temática',
-        text: 'El tamaño de los términos puede ponderarse según el saldo de votos, el apoyo claro, los votos divididos o el número de preguntas que contienen cada término.',
+        label: 'Palabras y expresiones',
+        text: 'Los términos conservan su contexto. Puedes agrupar formas como «resultado» y «resultados».',
+      },
+      {
+        label: 'Temas',
+        text: 'Las aportaciones se agrupan por su significado. La IA alojada localmente puede asignar nombres breves a los grupos.',
+      },
+      {
+        label: 'Aportaciones y ponderación',
+        text: 'Consulta las preguntas originales. Pondera la nube según la frecuencia, el saldo de votos, el apoyo claro o los votos divididos.',
       },
       {
         label: 'Brújula de moderación',
-        text: 'Un siguiente paso sugerido a partir de las preguntas, las nubes de palabras, los resultados y las opiniones sobre el ritmo.',
+        text: 'Identifica los asuntos que podrías abordar a continuación con tu grupo.',
       },
     ],
     docsLink: 'Leer sobre la ordenación de Q&A y la controversia en GitHub',
@@ -206,7 +212,7 @@ const es: Messages = {
   compass: {
     eyebrow: 'Ya en la sesión en directo',
     title: 'La brújula de moderación te ayuda a elegir el siguiente paso',
-    lead: 'Durante la sesión, la brújula sugiere un siguiente paso a partir de preguntas sin responder, nubes de palabras, resultados del cuestionario y opiniones sobre el ritmo. Revisa las señales, abre la fuente y decide cómo continuar.',
+    lead: 'Durante la sesión, la brújula te ayuda a elegir el siguiente paso a partir de preguntas sin responder, nubes de palabras, resultados y opiniones sobre el ritmo. Revisa las señales y sus fuentes, y decide cómo continuar.',
     summary: [
       'Toca «Brújula» en cualquier vista en directo.',
       '«Siguiente paso» propone una acción concreta en la parte superior.',
@@ -283,7 +289,7 @@ const es: Messages = {
     ],
   },
   pairing: {
-    eyebrow: 'Lo que nos distingue',
+    eyebrow: 'Moderación desde el móvil',
     title: 'Controla la presentación desde el móvil o la tableta',
     lead: 'Conecta un móvil o una tableta para controlar la sesión mientras te mueves por la sala. Escanea el código QR y confirma la conexión en el ordenador. El dispositivo conectado recibe controles para la sesión actual sin necesitar otra cuenta.',
     whyTitle: 'Qué puede hacer el dispositivo conectado',
@@ -303,8 +309,8 @@ const es: Messages = {
   },
   features: {
     eyebrow: 'Lo que distingue a arsnova.eu',
-    title: 'Todo lo necesario para la participación del público en directo',
-    lead: 'Empieza sin cuenta y prepara, dirige y analiza sesiones en directo. El código abierto permite comprobar cómo funciona la plataforma.',
+    title: 'De la participación a la comprensión',
+    lead: 'Convierte las preguntas, las respuestas y las opiniones en información que puedes comprobar. Identifica inquietudes comunes y decide cómo continuar la sesión.',
     peerInstructionDescription:
       'Los participantes votan primero de forma individual, debaten sus razonamientos y después vuelven a votar. La comparación de ambas rondas muestra cómo cambiaron las respuestas.',
     items: [
@@ -357,10 +363,16 @@ const es: Messages = {
         icon: 'qa',
       },
       {
-        title: 'Nubes de palabras que muestran temas recurrentes',
+        title: 'Nubes de palabras con significado',
         description:
-          'Resume texto libre y preguntas de Q&A en palabras y expresiones. En Q&A, el tamaño depende de la ponderación elegida: saldo de votos, apoyo claro o controversia.',
+          'Alterna entre «Palabras y expresiones» y «Temas». En las respuestas libres, arsnova.eu te propone tipos de palabras adecuados a la pregunta: conceptos, actividades o características. La ponderación de Q&A también revela desacuerdos.',
         icon: 'cloud',
+      },
+      {
+        title: 'IA que puedes entender',
+        description:
+          'Consulta las aportaciones originales, detecta los agrupamientos inciertos y descubre cómo se ha realizado el análisis. Los nombres de los temas orientan, no evalúan a las personas.',
+        icon: 'ai',
       },
       {
         title: 'Brújula de moderación en la sesión',
@@ -543,33 +555,38 @@ const es: Messages = {
   },
   comparison: {
     eyebrow: 'Diferenciación',
-    title: 'Compara arsnova.eu con Mentimeter y Kahoot!',
-    lead: 'Prepara contenidos desde el móvil, dirige la sesión mientras te mueves por la sala, muestra los resultados y mantén el control sobre contenidos y funcionamiento.',
+    title: 'Más allá de las votaciones',
+    lead: 'Mentimeter y Slido también ofrecen nubes de palabras y agrupación mediante IA. arsnova.eu reúne el análisis lingüístico, los temas comunes, las señales didácticas y las sugerencias de moderación en una plataforma abierta.',
     points: [
       {
-        title: 'Crear y dirigir desde el móvil',
+        title: 'Lenguaje en contexto',
         description:
-          'Crea todos los tipos de pregunta en el móvil y controla cuestionarios, Q&A, sondeos rápidos y resultados en la misma vista. Puedes usar un ordenador y un proyector si lo necesitas.',
+          'Las preguntas y respuestas completas se convierten en palabras y expresiones. En texto libre seleccionas los tipos de palabras adecuados a la pregunta. Así distingues «no útil» de «útil».',
       },
       {
-        title: 'Control de la sesión mientras te mueves por la sala',
+        title: 'Temas comunes con aportaciones originales',
         description:
-          'Escanea el QR y confirma la conexión en el ordenador. El móvil controla preguntas, resultados, Q&A, sondeos rápidos y el final de la sesión sin otra cuenta. La biblioteca permanece en el ordenador.',
+          'Descubre inquietudes comunes pese a las distintas formulaciones. Consulta las aportaciones que forman un tema y detecta las agrupaciones inciertas.',
       },
       {
-        title: 'Menos barreras de entrada',
+        title: 'De los resultados a la acción',
         description:
-          'Puedes iniciar una sesión sin cuenta. Los participantes entran con el código de sesión o el código QR.',
+          'La brújula combina Q&A, nubes de palabras, cuestionarios y sondeos rápidos para ayudarte a aclarar dudas, debatir desacuerdos y ajustar el ritmo.',
       },
       {
-        title: 'Más formatos de interacción',
+        title: 'Libertad para moverte mientras moderas',
         description:
-          'Además del cuestionario: relacionar, ordenar, clasificar, estimación numérica, fase de lectura, Peer Instruction, sondeo rápido, muro de preguntas, nube de palabras ponderada y brújula de moderación en una sola plataforma.',
+          'Crea preguntas de todos los tipos y dirige la sesión desde el móvil. Si lo necesitas, conecta un segundo dispositivo para presentar, sin otra cuenta.',
       },
       {
-        title: 'Más control sobre datos y acceso',
+        title: 'Empieza sin complicaciones',
         description:
-          'Código abierto, instalación en tus propios servidores y almacenamiento local de cuestionarios, junto con accesibilidad según WCAG 2.2 AA. Opciones relevantes para instituciones con requisitos de privacidad e inclusión.',
+          'Inicia una sesión gratis y sin cuenta. Los participantes entran mediante código o QR. Los controles accesibles facilitan la participación.',
+      },
+      {
+        title: 'IA y datos bajo tu control',
+        description:
+          'Código abierto, autoalojable y con los cuestionarios guardados en tu dispositivo. El análisis de textos con IA está diseñado para servidores propios, sin servicios de IA externos.',
       },
     ],
     comparePrefix: 'La comparación completa de funciones sigue en la documentación:',
@@ -598,7 +615,7 @@ const es: Messages = {
       {
         question: '¿Dónde están los datos?',
         answer:
-          'Los contenidos del cuestionario permanecen en tu dispositivo. En sesiones en directo solo se procesan los datos de sesión técnicamente necesarios; con autoalojamiento, la operación permanece en tu infraestructura.',
+          'Los contenidos del cuestionario permanecen en tu dispositivo. Los datos en directo se procesan para la sesión. El análisis de textos con IA está diseñado para servidores propios, sin servicios de IA externos.',
       },
       {
         question:
@@ -632,9 +649,14 @@ const es: Messages = {
           'Los participantes envían preguntas y votan a favor o en contra. Quien dirige la sesión puede revisar antes de publicar, fijar, archivar o eliminar preguntas y ordenarlas por saldo de votos, apoyo claro o controversia.',
       },
       {
-        question: '¿En qué se diferencia la nube de palabras Q&A?',
+        question: '¿En qué se diferencia la nube de palabras?',
         answer:
-          'Resume las preguntas visibles en palabras y expresiones. Su tamaño sigue la ponderación de la ordenación activa: saldo de votos, apoyo claro o controversia. Esto ayuda a identificar temas recurrentes; no evalúa la exactitud de las preguntas.',
+          'Analiza las respuestas libres y las preguntas completas de Q&A. «Palabras y expresiones» muestra las formulaciones concretas; en el texto libre, elige tipos de palabras y agrupa sus formas flexionadas. «Temas» agrupa las aportaciones por su significado. Puedes consultar las aportaciones originales. En Q&A, pondera la nube según el saldo de votos, el apoyo claro, los votos divididos o la frecuencia.',
+      },
+      {
+        question: '¿Cómo analiza los textos la IA?',
+        answer:
+          'La identificación de categorías gramaticales, la agrupación temática y los nombres de los temas se complementan. La vista de temas explica cómo se forman los grupos y sus nombres, e indica la incertidumbre de la agrupación. Si no hay temas disponibles, las palabras y expresiones siguen siendo útiles. El análisis está diseñado para servidores propios; tú interpretas los resultados y decides.',
       },
       {
         question: '¿Qué hace la brújula de moderación?',
@@ -656,12 +678,12 @@ const es: Messages = {
   },
   ctaSection: {
     title: '¿Listo para la próxima sesión en directo?',
-    lead: 'Prueba una sesión en directo y la brújula de moderación, o consulta el código fuente y la documentación de las funciones y del alojamiento.',
+    lead: 'Descubre lo que le importa a tu grupo. Prueba los cuestionarios, Q&A, las nubes de palabras y la brújula en la aplicación, o consulta el código abierto y la documentación de alojamiento.',
   },
   jsonLd: {
     websiteName: 'arsnova.eu – Información',
     webAppDescription:
-      'Cuestionarios, Q&A, nubes de palabras y sondeos rápidos en directo para educación y organizaciones. Crea todos los tipos de pregunta y dirige desde el móvil. Incluye seguridad en la respuesta e informes PDF. Gratis, de código abierto, autoalojable y sin cuenta. WCAG 2.2 AA.',
+      'Plataforma gratuita y de código abierto para cuestionarios, Q&A y sondeos rápidos en directo con análisis transparente de textos mediante IA. Descubre expresiones y temas comunes, consulta las aportaciones originales y utiliza la brújula de moderación. Crea y dirige desde el móvil, sin cuenta y en tus propios servidores si lo necesitas.',
     featureList: [
       'Cuestionario en directo y votaciones',
       'Seguridad en la respuesta para preguntas puntuables',
@@ -675,7 +697,8 @@ const es: Messages = {
       'Respuesta única y múltiple, respuesta corta, texto libre, encuesta, valoración, estimación numérica, emparejamiento, ordenación y clasificación',
       'Markdown y KaTeX',
       'Fase de lectura y Peer Instruction',
-      'Nubes de palabras de Q&A y texto libre, con expresiones y ponderación',
+      'Nubes de palabras de Q&A y texto libre: palabras, expresiones y temas semánticos con aportaciones originales',
+      'Análisis transparente de textos con IA en tu propia infraestructura, con selección de palabras según la pregunta abierta',
       'Ordenación por saldo de votos, apoyo claro y controversia',
       'Modo equipo y ajustes previos',
       'Clasificación, rachas y códigos de bonificación',

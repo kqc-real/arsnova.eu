@@ -96,16 +96,18 @@ Die Q&A-Fragenwand unterstützt eine klare Moderationslogik:
 
 Das ist didaktisch relevant: Nicht nur die lauteste oder früheste Frage gewinnt. Sichtbar werden auch Fragen, die den Raum spalten, Missverständnisse anzeigen oder eine Diskussion brauchen.
 
-### 3. Word Cloud auf höherem Analyse-Niveau
+### 3. Von der Wortwolke zum Verstehen
 
-arsnova.eu behandelt Word Clouds nicht nur als dekoratives Live-Bild:
+**Ergänzt am 30. November 2026; Zielstand nach PR [#746](https://github.com/kqc-real/arsnova.eu/pull/746).** Mentimeter gruppiert offene Antworten mit KI und lässt die zugehörigen Antworten prüfen. Slido bietet Q&A-Themen sowie KI-gestützte Gruppierung in Slido Ideas an. KI-Gruppierung allein ist daher kein Alleinstellungsmerkmal.
 
-- **Freitext-Wortwolken** verdichten Antworten mit Termgewichtung, Freeze und Export.
-- **Q&A-Wortwolken** entstehen aus sichtbaren Fragen und übernehmen die gewählte Q&A-Sortiermetrik.
-- Wörter und Phrasen werden termbasiert extrahiert; technische und didaktische Begriffe können geschützt werden.
-- Tooltips machen nachvollziehbar, aus welchen Fragen und Gewichtungen Begriffe stammen.
+arsnova.eu verbindet zwei Perspektiven auf vollständige Fragen und Freitextantworten:
 
-Der nächste fachliche Schritt ist gestuft: zuerst ein **deterministischer Live-Moderationskompass**, danach optional eine **asynchrone Q&A-NLP-Kaskade** für Kategorien und Unsicherheiten und erst später eine **generative, quellengebundene Zusammenfassung**. Wichtig bleibt dabei: KI-/NLP-Signale sollen Moderation unterstützen, nicht Beiträge intransparent bewerten.
+- **Wörter & Wortgruppen:** Wortarterkennung, optionale Grundformbündelung, zur Freitextfrage passende Wortauswahl und gemeinsame, quellenbezogene Zählung.
+- **Themen:** semantische Gruppierung ganzer Beiträge; die lokal betreibbare KI kann kurze Themennamen formulieren. Die Gruppierung und die Namensgebung sind getrennt.
+- **Originalbelege und Transparenz:** zugehörige Beiträge, Umfang, gewählte Gewichtung, Herkunft der Themen und Hinweise auf unsichere Gruppierungen. Ist die Themenbildung nicht verfügbar, bleibt die lexikalische Ansicht nutzbar.
+- **Didaktische Orientierung:** Q&A-Gewichtung nach Häufigkeit, Stimmensaldo, klarer Zustimmung oder geteilten Stimmen; der Moderationskompass verbindet Signale aus Q&A, Wortwolke, Quiz und Blitzlicht für Handlungsvorschläge. Die Lehrkraft entscheidet selbst.
+
+Der Unterschied ist die Kombination der Textanalyse mit der laufenden didaktischen Moderation sowie dem Betrieb auf eigener Infrastruktur. Die KI bewertet weder die fachliche Richtigkeit von Fragen noch das individuelle Verständnis anhand der Gruppierung.
 
 ### 4. Numerische Schätzfrage mit zwei Runden
 
@@ -134,9 +136,12 @@ arsnova.eu ist für Einrichtungen interessant, die nicht nur eine SaaS-Funktion 
 - Kahoot! 360 Pricing und Feature-Vergleich: [kahoot360.com/pricing](https://kahoot360.com/pricing/)
 - Mentimeter Word Cloud: [mentimeter.com/features/word-cloud](https://www.mentimeter.com/features/word-cloud)
 - Mentimeter Live Q&A: [mentimeter.com/features/live-questions-and-answers](https://www.mentimeter.com/features/live-questions-and-answers)
+- Mentimeter KI-Gruppierung offener Antworten: [Mentimeter Help Center](https://help.mentimeter.com/en/articles/8300577-group-responses-to-your-open-ended-questions-using-ai)
 - Mentimeter AI Quiz Generator: [mentimeter.com/features/ai-quiz-generator](https://www.mentimeter.com/features/ai-quiz-generator)
 - Slido Live Q&A: [slido.com/features-live-qa](https://www.slido.com/features-live-qa)
 - Slido Word Cloud: [slido.com/features-word-cloud](https://www.slido.com/features-word-cloud)
+- Slido Q&A-Themen: [Slido Community](https://community.slido.com/live-q-a-management-216/run-a-q-a-session-404)
+- Slido Ideas und KI-Gruppierung: [Slido Community](https://community.slido.com/product-news-announcements-108/introducing-slido-ideas-8088)
 - Slido Pricing: [slido.com/pricing](https://www.slido.com/pricing)
 
 ### arsnova.eu-Quellen im Repo

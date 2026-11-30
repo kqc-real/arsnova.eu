@@ -2,9 +2,9 @@ import type { Messages } from './types';
 
 const de: Messages = {
   meta: {
-    homeTitle: 'arsnova.eu | Live-Quiz, Schätzfragen und Q&A-Fragenwand',
+    homeTitle: 'arsnova.eu – Live-Moderation mit KI',
     homeDescription:
-      'Open-Source-Audience-Response-System für Bildung, Training und Organisationen: Quiz-Erstellung und Host-Ansicht zuerst fürs Smartphone, Live-Quiz mit Zuordnung, Sortierung und Kategorisierung, Selbsteinschätzung, Ergebnisbericht (PDF), numerische Schätzfragen, moderierbare Q&A-Fragenwand, Wortwolke und Rückmeldung — barrierefrei nach WCAG 2.2 AA, kostenlos, auf eigener Infrastruktur betreibbar und ohne Account startklar.',
+      'Quiz, Q&A und Blitzlicht mit nachvollziehbarer KI. Entdecke gemeinsame Themen und moderiere live. Kostenlos, Open Source, ohne Anmeldung.',
     siteNameInfo: 'arsnova.eu – Informationen',
     ogLocale: 'de_DE',
   },
@@ -48,12 +48,10 @@ const de: Messages = {
     viewOpenSource: 'Open Source ansehen',
   },
   hero: {
-    eyebrow: 'Audience Response für Bildung und Organisationen',
-    titleLine1: 'Quizzen, schätzen,',
-    titleLine2: 'Fragen moderieren',
-    titleAccent1: 'live und kostenlos',
-    titleAccent2: ' ohne Account.',
-    lead: 'arsnova.eu bündelt Live-Quiz, numerische Schätzfragen, Selbsteinschätzung bei bewertbaren Fragen, Q&A-Fragenwand, Wortwolken-Analyse und Blitzlicht-Rückmeldung in einer Oberfläche für Schulen, Hochschulen, Weiterbildung, Workshops und Unternehmen. Quiz-Erstellung und Host-Ansicht für Lehrende und Vortragende sind zuerst fürs Smartphone gebaut — alle Frageformate, nicht vom Desktop heruntergebrochen. Open Source, auf eigener Infrastruktur betreibbar und für den Betrieb mit Ausrichtung auf die DSGVO ausgelegt.',
+    eyebrow: 'Live-Moderation für Bildung und Organisationen',
+    title: 'Verstehen, was deine Gruppe bewegt.',
+    trustLine: 'Kostenlos · Open Source · Ohne Anmeldung · Made in Europe',
+    lead: 'Quiz, Q&A und Blitzlicht für Lehre und Moderation mit nachvollziehbarer KI-Textanalyse. Entdecke gemeinsame Themen, erkenne unterschiedliche Sichtweisen und entscheide, was jetzt wichtig ist. Erstelle Fragen in allen Formaten und moderiere live vom Smartphone.',
     a11yLink: 'Barrierefrei nach WCAG 2.2 AA',
     a11ySuffix: '— Tastatur, Screenreader und individuell anpassbare Bearbeitungszeit.',
     cards: [
@@ -62,16 +60,16 @@ const de: Messages = {
         text: 'Quiz in allen Formaten erstellen und live steuern — vom Smartphone her gedacht, nicht vom Desktop geschrumpft',
       },
       {
-        title: 'Q&A mit Fragenwand',
-        text: 'Moderation, Abstimmung, Wortwolke und Moderationskompass',
+        title: 'Sprache und Bedeutung',
+        text: 'Wörter, Wortgruppen und gemeinsame Themen aus vollständigen Beiträgen',
       },
       {
-        title: 'Selbsteinschätzung & Nachbereitung',
-        text: 'Fehlkonzepte erkennen, Ergebnisbericht als PDF',
+        title: 'Moderationskompass',
+        text: 'Signale aus Quiz, Fragenwand und Blitzlicht geben Hinweise für deinen nächsten Schritt',
       },
       {
         title: 'Open Source & selbst betreibbar',
-        text: 'Docker, Postgres, Redis und Admin-Protokollierung',
+        text: 'KI-Textanalyse ohne externen KI-Dienst',
       },
     ],
   },
@@ -141,8 +139,8 @@ const de: Messages = {
   },
   qaWall: {
     eyebrow: 'Live-Q&A als Moderationsraum',
-    title: 'Fragen sammeln, priorisieren und als Themenbild lesen',
-    lead: 'Die Fragenwand ist kein Chat am Rande. Sie ist ein eigener Live-Kanal für Lehrende und Vortragende: Beiträge moderieren, kollektive Prioritäten erkennen, kontroverse Punkte sichtbar machen und die wichtigsten Themen über eine gewichtete Q&A-Wortwolke in den Raum holen.',
+    title: 'Fragen sammeln, gewichten und gemeinsame Themen entdecken',
+    lead: 'Die Fragenwand bringt die Anliegen deiner Gruppe in die Diskussion. Mit den beiden Analyseansichten erkennst du wiederkehrende Formulierungen und gemeinsame Themen – auch wenn Fragen ganz unterschiedlich gestellt werden.',
     signals: [
       {
         label: 'Vorab-Moderation',
@@ -153,12 +151,20 @@ const de: Messages = {
         text: 'Zustimmungs- und Ablehnungsstimmen zeigen Prioritäten, Unstimmigkeiten und Klärungsbedarf.',
       },
       {
-        label: 'Themen-Wortwolke',
-        text: 'Die Wortgröße lässt sich nach Stimmensaldo, klarer Zustimmung, geteilten Stimmen oder nach dem Vorkommen in Fragen gewichten.',
+        label: 'Wörter & Wortgruppen',
+        text: 'Begriffe bleiben im sprachlichen Zusammenhang. »Ergebnis«, »Ergebnisse« und »Ergebnissen« lassen sich unter »Ergebnis« bündeln.',
+      },
+      {
+        label: 'Themen',
+        text: 'Ähnliche Beiträge werden nach ihrer Bedeutung gruppiert. Die lokale KI kann den Gruppen kurze Themennamen geben.',
+      },
+      {
+        label: 'Belege und Gewichtung',
+        text: 'Prüfe die Originalfragen. Gewichte die Wolke nach Vorkommen in Fragen, Stimmensaldo, klarer Zustimmung oder geteilten Stimmen.',
       },
       {
         label: 'Moderationskompass',
-        text: 'Ein Blick, und du siehst den nächsten Schritt — aus Fragen, Wortwolke, Quiz und Tempo.',
+        text: 'Erkenne, welche Anliegen du als Nächstes mit deiner Gruppe aufgreifen könntest.',
       },
     ],
     docsLink: 'Q&A-Bewertung und Kontroversität auf GitHub öffnen',
@@ -205,7 +211,7 @@ const de: Messages = {
   compass: {
     eyebrow: 'Jetzt live in der Session',
     title: 'Der Moderationskompass zeigt, wo der Raum gerade steht',
-    lead: 'Mitten in der Veranstaltung ein Blick — und du siehst den nächsten sinnvollen Schritt. Aus offenen Fragen, Wortwolke, Quiz und Tempo. Kein Dashboard zum Studieren: ein Vorschlag, den du sofort im Raum ausprobieren kannst.',
+    lead: 'Mitten in der Veranstaltung hilft dir der Kompass, aus offenen Fragen, Wortwolke, Quiz-Ergebnissen und Tempo-Rückmeldungen einen sinnvollen nächsten Schritt abzuleiten. Prüfe die Signale, öffne ihre Quellen und entscheide selbst.',
     summary: [
       'Tippe »Kompass« in jeder Live-Ansicht.',
       'Oben steht »Als Nächstes«: ein klarer Handlungsschritt.',
@@ -282,7 +288,7 @@ const de: Messages = {
     ],
   },
   pairing: {
-    eyebrow: 'Alleinstellungsmerkmal',
+    eyebrow: 'Mobile Moderation',
     title: 'Frei im Raum präsentieren — vom Smartphone oder Tablet',
     lead: 'Die Gerätekopplung funktioniert, weil die Host-Ansicht selbst zuerst fürs Smartphone gedacht ist. Andere Audience-Response-Systeme bieten oft eine Fernbedienung — als Folienklicker oder mit einem zusätzlichen Konto auf dem Handy. Bei arsnova.eu scannst du einen QR-Code, bestätigst die Verbindung am Laptop und das Handy steuert nur die laufende Veranstaltung.',
     whyTitle: 'Warum das Pairing anders ist als eine Fernbedienung',
@@ -302,8 +308,8 @@ const de: Messages = {
   },
   features: {
     eyebrow: 'Was arsnova.eu auszeichnet',
-    title: 'Gebaut für Live-Interaktion statt nur für Abstimmungsfolien',
-    lead: 'arsnova.eu verbindet schnellen Einstieg, didaktische Stärke und einen transparenten technischen Unterbau. So bleibt die Plattform im Alltag einfach, ohne in den Möglichkeiten klein zu werden.',
+    title: 'Vom Mitmachen zum Verstehen',
+    lead: 'Fragen, Antworten und Rückmeldungen werden zu nachvollziehbaren Erkenntnissen. Erkenne gemeinsame Anliegen und bleibe frei in deiner Entscheidung, wie du die Veranstaltung weiterführst.',
     peerInstructionDescription:
       'Die Teilnehmenden stimmen zuerst einzeln ab, diskutieren ihre Begründungen und stimmen danach erneut ab. Der Vergleich der beiden Runden zeigt, wie sich die Antworten verändert haben.',
     items: [
@@ -356,10 +362,16 @@ const de: Messages = {
         icon: 'qa',
       },
       {
-        title: 'Aussagekräftige Wortwolke',
+        title: 'Wortwolken mit Bedeutung',
         description:
-          'Freitext und Q&A werden als Wörter und Phrasen verdichtet; die Fragenwand gewichtet nach Zustimmung, klarer Mehrheitsbewertung oder Kontroverse.',
+          'Wähle zwischen »Wörter & Wortgruppen« und »Themen«. arsnova.eu schlägt bei Freitext zur Frage passende Wortarten vor, etwa Begriffe, Tätigkeiten oder Eigenschaften. In Q&A wird auch Kontroverse sichtbar.',
         icon: 'cloud',
+      },
+      {
+        title: 'Nachvollziehbare KI',
+        description:
+          'Prüfe Originalbeiträge, erkenne unsichere Gruppierungen und erfahre, wie die Analyse entstanden ist. Themennamen helfen bei der Orientierung, nicht bei der Bewertung von Menschen.',
+        icon: 'ai',
       },
       {
         title: 'Moderationskompass in der Live-Session',
@@ -542,33 +554,38 @@ const de: Messages = {
   },
   comparison: {
     eyebrow: 'Abgrenzung',
-    title: 'Nicht nur ein Ersatz für Mentimeter oder Kahoot',
-    lead: 'Im Mittelpunkt steht nicht nur Abstimmung, sondern der komplette Live-Ablauf: vom Handy vorbereiten, frei im Raum moderieren, Ergebnisse sichtbar machen und dabei die Kontrolle über Inhalte und Betrieb behalten.',
+    title: 'Über die Abstimmung hinaus',
+    lead: 'Mentimeter und Slido bieten ebenfalls Wortwolken und KI-gestützte Gruppierung. arsnova.eu verbindet sprachliche Analyse, gemeinsame Themen, didaktische Signale und konkrete Moderationsschritte auf einer offenen Plattform.',
     points: [
       {
-        title: 'Erstellen und hosten zuerst fürs Handy',
+        title: 'Sprache im Zusammenhang',
         description:
-          'Andere Audience-Response-Systeme bauen Erstellung und Lehrkraft-Rolle oft vom großen Bildschirm her. Hier erstellst du alle Frageformate auf dem Smartphone und steuerst Quiz, Q&A, Blitzlicht und Ergebnisse in der Hand. Laptop und Beamer bleiben möglich — sie sind kein Muss, damit etwas bedienbar wird.',
+          'Aus vollständigen Fragen und Antworten entstehen Wörter und Wortgruppen. Bei Freitext passt die Wortauswahl zur Frage. So bleiben etwa »nicht hilfreich« und »hilfreich« unterscheidbar.',
       },
       {
-        title: 'Bewegungsfreiheit statt Laptop-Fessel',
+        title: 'Gemeinsame Themen mit Belegen',
         description:
-          'Andere Systeme bieten oft eine Fernbedienung als Folienklicker oder mit einem zusätzlichen Login. Hier scannst du einen QR und bestätigst am Laptop. Das Handy steuert die Session ohne eigenes Konto: Fragen, Ergebnisse, Q&A, Blitzlicht, Session beenden. Die Quiz-Sammlung bleibt am Laptop.',
+          'Entdecke gemeinsame Anliegen auch in unterschiedlich formulierten Beiträgen. Prüfe, welche Originalbeiträge zu einem Thema gehören, und erkenne Unsicherheiten der Gruppierung.',
       },
       {
-        title: 'Weniger Einstiegshürden',
+        title: 'Vom Ergebnis zum nächsten Schritt',
         description:
-          'Keine getrennte Produktlogik für »Erstellen« und »Beitreten«. Hosts starten ohne Account, Teilnehmende kommen per Code oder QR in die Session.',
+          'Der Moderationskompass verbindet Fragen, Wortwolke, Quiz und Blitzlicht. Die Signale helfen dir, offene oder kontroverse Punkte zu besprechen und das Tempo anzupassen.',
       },
       {
-        title: 'Mehr Interaktionsformate',
+        title: 'Frei im Raum moderieren',
         description:
-          'Neben Quiz auch Zuordnen, Sortieren, Kategorisieren, numerische Schätzfragen, Lesephase, Peer Instruction, Blitzlicht, Q&A-Fragenwand, gewichtete Wortwolke und Moderationskompass in derselben Plattform statt nur Folien-Abstimmungen.',
+          'Erstelle Fragen in allen Formaten am Smartphone und steuere deine Live-Session dort. Koppel optional ein zweites Gerät für die Präsentation, ohne ein zusätzliches Konto.',
       },
       {
-        title: 'Mehr Kontrolle über Daten und Zugang',
+        title: 'Einfach loslegen',
         description:
-          'Open Source, auf eigener Infrastruktur betreibbar und mit lokal gehaltenen Quiz-Inhalten — plus Barrierefreiheit nach WCAG 2.2 AA. Relevant für Schulen, Hochschulen und Organisationen mit Datenschutz- und Inklusionsanforderungen.',
+          'Hosts starten kostenlos ohne Anmeldung. Teilnehmende kommen per Code oder QR direkt in die Session. Barrierefreie Bedienung erleichtert die Teilnahme.',
+      },
+      {
+        title: 'KI und Daten unter eigener Kontrolle',
+        description:
+          'Open Source, selbst betreibbar und lokal gespeicherte Quiz-Inhalte. Die KI-Textanalyse ist für eigene Server ausgelegt und braucht keinen externen KI-Dienst.',
       },
     ],
     comparePrefix: 'Den vollständigen Featurevergleich findest du weiterhin in der Doku:',
@@ -597,7 +614,7 @@ const de: Messages = {
       {
         question: 'Wo liegen die Daten?',
         answer:
-          'Quiz-Inhalte bleiben lokal auf deinem Gerät. Für Live-Sessions werden nur die technisch nötigen Sitzungsdaten verarbeitet; bei Betrieb auf eigener Infrastruktur liegt der Betrieb bei dir.',
+          'Quiz-Inhalte bleiben lokal auf deinem Gerät. Live-Daten werden für die Session verarbeitet. Die KI-Textanalyse ist für eigene Server ausgelegt und benötigt keinen externen KI-Dienst.',
       },
       {
         question:
@@ -631,9 +648,14 @@ const de: Messages = {
           'Teilnehmende reichen Fragen ein und gewichten sie mit Zustimmungs- und Ablehnungsstimmen. Hosts können vorab moderieren, Fragen anheften, archivieren oder entfernen und die Liste nach Unterstützung, klarer Mehrheitszustimmung oder Kontroverse sortieren.',
       },
       {
-        question: 'Was macht die Q&A-Wortwolke anders?',
+        question: 'Was macht die Wortwolke anders?',
         answer:
-          'Sie verdichtet sichtbare Fragen zu Wörtern und Phrasen und übernimmt die aktive Sortierlogik. Dadurch zeigt sie nicht nur häufige Begriffe, sondern Themengruppen aus unterstützten, klar positiv bewerteten oder kontroversen Fragen.',
+          'Sie analysiert vollständige Freitextantworten und Q&A-Fragen. »Wörter & Wortgruppen« zeigt konkrete Formulierungen; bei Freitext wählst du passende Wortarten und kannst Grundformen bündeln. »Themen« gruppiert ähnliche Beiträge nach Bedeutung. Die Originalbeiträge bleiben prüfbar. In Q&A kannst du nach Stimmensaldo, klarer Zustimmung, geteilten Stimmen oder Häufigkeit gewichten.',
+      },
+      {
+        question: 'Wie arbeitet die KI bei der Textanalyse?',
+        answer:
+          'Verfahren zur Wortarterkennung, Themenbildung und Benennung wirken zusammen. Die Themenansicht erklärt, wie Gruppen und Namen entstehen, und zeigt Unsicherheiten der Gruppierung. Sind keine Themen verfügbar, bleiben Wörter und Wortgruppen nutzbar. Die Textanalyse ist für eigene Server ausgelegt; die fachliche Einordnung und Entscheidung liegen bei dir.',
       },
       {
         question: 'Was macht der Moderationskompass?',
@@ -655,12 +677,12 @@ const de: Messages = {
   },
   ctaSection: {
     title: 'Bereit für die nächste Live-Session?',
-    lead: 'Teste den Live-Ablauf und den Moderationskompass direkt in der App — oder wirf einen Blick auf den offenen Code, die Q&A-Logik, die Wortwolken-Verarbeitung und die technischen Grundlagen für Bereitstellung und Betrieb.',
+    lead: 'Entdecke, was deine Gruppe bewegt: Probiere Quiz, Fragenwand, Wortwolke und Moderationskompass direkt aus. Du kannst auch den offenen Code und die technischen Grundlagen für Bereitstellung und Betrieb erkunden.',
   },
   jsonLd: {
     websiteName: 'arsnova.eu – Informationen',
     webAppDescription:
-      'Open-Source-Audience-Response-System für Bildung, Training und Organisationen: Quiz-Erstellung und Host-Ansicht zuerst fürs Smartphone, Live-Quiz mit Zuordnung, Sortierung und Kategorisierung, Selbsteinschätzung, Ergebnisbericht (PDF), numerische Schätzfragen, moderierbare Q&A-Fragenwand, Wortwolke und Rückmeldung — barrierefrei nach WCAG 2.2 AA, kostenlos, auf eigener Infrastruktur betreibbar und ohne Account startklar.',
+      'Kostenlose Open-Source-Plattform für Live-Quiz, Q&A und Blitzlicht mit nachvollziehbarer KI-Textanalyse. Erkenne Formulierungen und gemeinsame Themen, prüfe Originalbeiträge und nutze den Moderationskompass. Vom Smartphone erstellbar und steuerbar, ohne Anmeldung und selbst betreibbar.',
     featureList: [
       'Live-Quiz und Abstimmungen',
       'Selbsteinschätzung bei bewertbaren Fragen',
@@ -674,7 +696,8 @@ const de: Messages = {
       'Fragetypen MC/SC/Kurzantwort/Freitext/Umfrage/Bewertungsskala/Schätzfrage/Zuordnung/Sortierung/Kategorisierung',
       'Markdown und KaTeX',
       'Lesephase und Peer Instruction',
-      'Q&A- und Freitext-Wortwolke mit Phrasen und Gewichtung',
+      'Q&A- und Freitext-Wortwolke: Wörter, Wortgruppen und semantische Themen mit Originalbelegen',
+      'Nachvollziehbare KI-Textanalyse auf eigener Infrastruktur; Wortauswahl passend zur Freitextfrage',
       'Sortierung nach Unterstützung, klarer Mehrheitszustimmung und Kontroverse',
       'Team-Modus und Voreinstellungen',
       'Rangliste, Serie, Bonus-Code',
