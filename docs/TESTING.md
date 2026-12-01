@@ -302,7 +302,8 @@ HTTP 404, Deep-Links liefern HTML und WAV-Dateien einen Audio-MIME-Typ.
 Die PWA- und API-Vorschauen lauschen auf IPv4-Loopback. Die PWA-Vorschau
 leitet tRPC nur an ihren lokalen Backend-Port weiter und erlaubt Dateizugriff
 innerhalb des Build-Verzeichnisses. Die API-Vorschau lädt die HTML-Fallbacks
-und Metadateien beim Start ein.
+und Metadateien beim Start ein und leitet WebSockets an die konfigurierten
+lokalen Ports weiter.
 Der lokale Lighthouse-Einstieg ist
 `npm run lighthouse:serve -w @arsnova/frontend` auf Port 4173.
 
