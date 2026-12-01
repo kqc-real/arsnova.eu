@@ -154,6 +154,13 @@ if (fs.existsSync(frontendDist)) {
     next();
   });
 
+  // Discovery-Probes erwarten für fehlende Dateien einen 404 vor dem SPA-Fallback.
+  app.use(
+    '/.well-known',
+    express.static(path.join(frontendDist, '.well-known'), { index: false, redirect: false }),
+    (_req, res) => res.sendStatus(404),
+  );
+
   if (hasLocalizedBuild) {
     // i18n-Build legt Root-Metadateien nur unter /<locale>/ ab; ohne eigene Route liefert SPA-Fallback HTML.
     const robotsLocaleOrder = [

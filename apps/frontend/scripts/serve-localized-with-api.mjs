@@ -74,6 +74,12 @@ serveRootMetaFile('robots.txt', 'text/plain; charset=utf-8');
 serveRootMetaFile('sitemap.xml', 'application/xml; charset=utf-8');
 serveRootMetaFile('llms.txt', 'text/markdown; charset=utf-8');
 
+app.use(
+  '/.well-known',
+  express.static(path.join(distBrowser, '.well-known'), { index: false, redirect: false }),
+  (_req, res) => res.sendStatus(404),
+);
+
 // /assets/* aus de/ (lokalisiert: Icons/Manifest unter /de/ nutzen /assets/ absolut)
 app.use('/assets', express.static(path.join(distBrowser, 'de', 'assets')));
 // Locale-prefixed assets (Legal-Seiten laden z. B. /en/assets/legal/imprint.en.md).

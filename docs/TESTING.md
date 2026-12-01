@@ -284,6 +284,11 @@ Artifacts findest du in einem Run unter: **Actions → CI-Run öffnen → Artifa
 
 ### Produktions-/Deploy-Checks
 
+Der HTTP-Smoke `npm run verify:production-serving -- https://<domain>` erwartet
+für die unveröffentlichten ARD-Manifeste `/.well-known/ard.json` und
+`/.well-known/ai-catalog.json` HTTP 404. Lighthouse stuft die ARD-Prüfung dann
+als nicht anwendbar ein, solange die Seite kein Manifest ankündigt.
+
 Für produktionsrelevante Änderungen zusätzlich prüfen:
 
 ```bash
