@@ -37,18 +37,29 @@ ab. Zusätzlich sind i18n-Hydration, statische Above-the-fold-Copy und ein von
 **Lighthouse immer gegen einen Production-Build laufen lassen.** Im Development-Modus (`ng serve`) ist das Bundle unminifiziert und nicht optimiert – das führt zu schlechten Performance-Werten (~50 %).
 
 ```bash
-npm run build:prod
-node scripts/serve-static-compressed.mjs apps/frontend/dist/browser 4173
+npm run lighthouse:serve -w @arsnova/frontend
 # Dann in Chrome: http://localhost:4173/de/ → DevTools → Lighthouse → Performance (Mobile)
 ```
 
 Hinweis: Der lokalisierte Build-Output liegt unter **`apps/frontend/dist/browser/`**. Beim Servieren immer **`dist/browser`** als Dokument-Wurzel nutzen, damit `/de/`, `/en/`, `/fr/`, `/it/` und `/es/` die App laden und nicht ein Verzeichnislisting.
 
-Alternativ: `npx http-server dist/browser -p 8080 -c-1`
+Bei einem vorhandenen Build kann der CI-Server direkt gestartet werden.
+
+```bash
+node scripts/serve-static-compressed.mjs apps/frontend/dist/browser 4173
+```
+
+Für clientseitige Deep-Links startet `npm run serve:dist -w @arsnova/frontend`
+denselben Server mit einem SPA-Fallback auf Port 3000. Beide Modi liefern für
+fehlende Dateien unter `/.well-known/` HTTP 404.
 
 ### robots.txt: „not valid“, viele Fehler (z. B. 40)?
 
-Wenn der Server **nicht** aus **`dist/browser`** bedient wird, liefert die SPA bei Anfragen wie `/robots.txt` die **index.html** aus (Fallback). Lighthouse parst dann HTML als robots.txt → sehr viele Syntaxfehler. **Lösung:** Server mit Wurzel **`dist/browser`** starten (`npx serve dist/browser -s`), dann liefert `/robots.txt` die echte Datei. Die `robots.txt` im Projekt ist minimal und RFC-konform (`User-agent: *` + leeres `Disallow:`).
+Lighthouse erwartet unter `/robots.txt` eine Textdatei. Meldet der Audit HTML
+oder zahlreiche Syntaxfehler, prüfe die Dokument-Wurzel und den Servermodus.
+`npm run lighthouse:serve -w @arsnova/frontend` serviert aus `dist/browser`
+und beantwortet fehlende Dateien mit HTTP 404. Der produktive Express-Server
+liefert `/robots.txt` aus dem lokalisierten Build aus.
 
 ### App wird nicht angezeigt / weiße Seite?
 

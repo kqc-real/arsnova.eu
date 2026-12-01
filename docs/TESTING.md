@@ -284,6 +284,21 @@ Artifacts findest du in einem Run unter: **Actions → CI-Run öffnen → Artifa
 
 ### Produktions-/Deploy-Checks
 
+Der HTTP-Smoke `npm run verify:production-serving -- https://<domain>` erwartet
+für die unveröffentlichten ARD-Manifeste `/.well-known/ard.json` und
+`/.well-known/ai-catalog.json` HTTP 404. Lighthouse stuft die ARD-Prüfung dann
+als nicht anwendbar ein, solange die Seite kein Manifest ankündigt.
+
+Der Container-Runtime-Smoke prüft vor dem Deployment denselben Vertrag am
+Produktionsimage. Er fordert beide Pfade mit GET und HEAD an und ruft einen
+lokalisierten SPA-Deep-Link auf. CI startet den Smoke mit
+`--require-well-known-fixture` und prüft damit zusätzlich die Auslieferung der
+schreibgeschützt eingebundenen JSON-Datei unter `/.well-known/`.
+Die lokalen Static- und SPA-Modi werden mit
+`node --test apps/frontend/scripts/serve-static-compressed.test.mjs`
+gegen eine temporäre Fixture geprüft. Der lokale Lighthouse-Einstieg ist
+`npm run lighthouse:serve -w @arsnova/frontend` auf Port 4173.
+
 Für produktionsrelevante Änderungen zusätzlich prüfen:
 
 ```bash
@@ -316,8 +331,9 @@ npm run validate:pdfua
 
 Der Worker-Smoke prüft im echten Compose-Service Netzwerk-/Secret-Abwesenheit,
 UID, Capabilities, `NoNewPrivs`, read-only Rootfs, Socketmodus und die
-PID-/RAM-/CPU-/`tmpfs`-Grenzen. Der App-Smoke prüft den read-only Socket-Mount
-und rendert einen 200-Fragen-/500-Teilnehmenden-Bericht im `pdfUa`-Profil über
+PID-/RAM-/CPU-/`tmpfs`-Grenzen. Der gezeigte manuelle App-Smoke prüft die
+ARD-Statuscodes, den SPA-Deep-Link und den read-only Socket-Mount. Er rendert
+anschließend einen 200-Fragen-/500-Teilnehmenden-Bericht im `pdfUa`-Profil über
 den Unix-Socket. Der Smoke prüft, dass das Ergebnis mehrere Seiten enthält. CI
 prüft während dieses Render-Tests zusätzlich, dass der PID-Limit-Zähler des
 Workers nicht steigt. CI beendet den Worker zuvor einmal hart und erwartet einen

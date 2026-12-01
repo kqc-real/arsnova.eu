@@ -2179,15 +2179,29 @@ jobs:
           TRUST_PROXY_HOPS=1
           ARSNOVA_IMAGE=arsnova-eu:production
           EOF
+          printf '%s\n' '{"available":true}' > "$RUNNER_TEMP/well-known-smoke.json"
+          cat > "$RUNNER_TEMP/runtime-smoke.compose.yml" <<'EOF'
+          services:
+            app:
+              volumes:
+                - type: bind
+                  source: ${RUNNER_TEMP}/well-known-smoke.json
+                  target: /app/apps/frontend/dist/.well-known/runtime-smoke.json
+                  read_only: true
+                  bind:
+                    create_host_path: false
+          EOF
+          runtime_compose=(docker compose -f docker-compose.prod.yml
+            -f "$RUNNER_TEMP/runtime-smoke.compose.yml" --env-file .env.production)
           cleanup() {
-            docker compose -f docker-compose.prod.yml --env-file .env.production \
+            "${runtime_compose[@]}" \
               down --volumes --remove-orphans >/dev/null 2>&1 || true
             rm -f .env.production
           }
           trap cleanup EXIT
 
-          docker compose -f docker-compose.prod.yml --env-file .env.production config --quiet
-          docker compose -f docker-compose.prod.yml --env-file .env.production up -d app
+          "${runtime_compose[@]}" config --quiet
+          "${runtime_compose[@]}" up -d app
 
           for attempt in {1..60}; do
             state="$(docker inspect --format '{{.State.Status}}' arsnova-v3-app)"
@@ -2196,13 +2210,13 @@ jobs:
               break
             fi
             if [[ "$state" == "exited" || "$state" == "dead" || "$attempt" -eq 60 ]]; then
-              docker compose -f docker-compose.prod.yml --env-file .env.production logs app
+              "${runtime_compose[@]}" logs app
               exit 1
             fi
             sleep 2
           done
 
-          docker compose -f docker-compose.prod.yml --env-file .env.production \
+          "${runtime_compose[@]}" \
             exec -T pdf-worker node /app/scripts/pdf-worker-runtime-smoke.mjs
 
           # Fail-fast-Lifecycle: Ein non-zero Worker-Exit muss Chromium mitsamt
@@ -2217,7 +2231,7 @@ jobs:
           worker_restarts_before="$(
             docker inspect --format '{{.RestartCount}}' arsnova-v3-pdf-worker
           )"
-          docker compose -f docker-compose.prod.yml --env-file .env.production \
+          "${runtime_compose[@]}" \
             exec -T pdf-worker node --input-type=module <<'NODE' || true
           import { readdirSync, readFileSync } from 'node:fs';
           const workerPid = readdirSync('/proc').find((entry) => {
@@ -2244,7 +2258,7 @@ jobs:
               break
             fi
             if [[ "$attempt" -eq 30 ]]; then
-              docker compose -f docker-compose.prod.yml --env-file .env.production \
+              "${runtime_compose[@]}" \
                 logs pdf-worker
               exit 1
             fi
@@ -2252,12 +2266,13 @@ jobs:
           done
 
           worker_pid_limit_hits() {
-            docker compose -f docker-compose.prod.yml --env-file .env.production \
-              exec -T pdf-worker awk '$1 == "max" { print $2 }' /sys/fs/cgroup/pids.events
+            "${runtime_compose[@]}" \
+              exec -T pdf-worker cat /sys/fs/cgroup/pids.events \
+              | awk '$1 == "max" { print $2 }'
           }
           pid_limit_hits_before="$(worker_pid_limit_hits)"
-          docker compose -f docker-compose.prod.yml --env-file .env.production \
-            exec -T app node /app/scripts/container-runtime-smoke.mjs
+          "${runtime_compose[@]}" \
+            exec -T app node /app/scripts/container-runtime-smoke.mjs --require-well-known-fixture
           pid_limit_hits_after="$(worker_pid_limit_hits)"
           if [[ ! "$pid_limit_hits_before" =~ ^[0-9]+$ || "$pid_limit_hits_after" != "$pid_limit_hits_before" ]]; then
             echo "PDF-Worker hat beim Rendern das PID-Limit erreicht oder der Zähler fehlt."
@@ -2265,19 +2280,19 @@ jobs:
           fi
 
           # deploy.sh Schritt 5b: Image ohne npm, Gate nur über node.
-          if docker compose -f docker-compose.prod.yml --env-file .env.production \
+          if "${runtime_compose[@]}" \
             exec -T app sh -c 'command -v npm'; then
             echo "Produktionsimage darf kein npm enthalten."
             exit 1
           fi
-          docker compose -f docker-compose.prod.yml --env-file .env.production \
+          "${runtime_compose[@]}" \
             run --rm --no-deps --entrypoint "" app node /app/apps/backend/dist/runRetentionCleanup.js
 
           # Produktionsimage/Compose: Yjs-Protokoll, Offline-Update und Reconnect
           # gegen den gehärteten Relay auf dem tatsächlich veröffentlichten Port.
           # Ohne Share-Token lehnt der Relay seit dem Legacy-Cutoff (2026-10-01) ab;
           # yjs-sync-load legt den Share selbst über quizSync.createShare an.
-          docker compose -f docker-compose.prod.yml --env-file .env.production \
+          "${runtime_compose[@]}" \
             exec -T \
             -e YJS_WS_URL=ws://127.0.0.1:3002 \
             -e ARSNOVA_HTTP_URL=http://127.0.0.1:3000 \

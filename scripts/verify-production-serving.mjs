@@ -3,6 +3,7 @@
  * Prüft den aktuellen lokalen Production-Serve:
  * - Root-Redirect-Seite auf /
  * - lokalisierte App unter /de/
+ * - HTTP 404 für unveröffentlichte ARD-Manifeste
  * - Compression und API-Erreichbarkeit
  *
  * Voraussetzung: Backend läuft (z. B. `npm run start:prod`).
@@ -103,9 +104,7 @@ async function main() {
 
     const root = await fetchText('/');
     const locale = await fetchText('/de/');
-    const api = await fetchJson(
-      '/trpc/health.stats?batch=1&input=%7B%220%22%3A%7B%7D%7D',
-    );
+    const api = await fetchJson('/trpc/health.stats?batch=1&input=%7B%220%22%3A%7B%7D%7D');
 
     console.log('Root /');
     printCheck('Status 200', root.ok, String(root.status));
@@ -115,7 +114,7 @@ async function main() {
     });
     printCheck(
       'Locale-Redirect-Hinweis',
-      root.text.includes("location.replace('/" ) && root.text.includes('/de/'),
+      root.text.includes("location.replace('/") && root.text.includes('/de/'),
       'Root-Index leitet per Script auf Locale um',
     );
     printCheck(
@@ -127,11 +126,7 @@ async function main() {
 
     console.log('Locale /de/');
     printCheck('Status 200', locale.ok, String(locale.status));
-    printCheck(
-      'Content-Type HTML',
-      locale.contentType.includes('text/html'),
-      locale.contentType,
-    );
+    printCheck('Content-Type HTML', locale.contentType.includes('text/html'), locale.contentType);
     printCheck('HTML lang=de', locale.text.includes('<html lang="de"'), 'de locale');
     printCheck('base href /de/', locale.text.includes('<base href="/de/">'), '/de/');
     printCheck('Angular app-root', locale.text.includes('<app-root'), 'SSR/SSG entry');
@@ -143,13 +138,15 @@ async function main() {
     );
     console.log('');
 
+    for (const manifestPath of ['/.well-known/ard.json', '/.well-known/ai-catalog.json']) {
+      const manifest = await fetchText(manifestPath);
+      printCheck(`${manifestPath} Status 404`, manifest.status === 404, String(manifest.status));
+    }
+    console.log('');
+
     console.log('API /trpc/health.stats');
     printCheck('Status 200', api.ok, String(api.status));
-    printCheck(
-      'Content-Type JSON',
-      api.contentType.includes('application/json'),
-      api.contentType,
-    );
+    printCheck('Content-Type JSON', api.contentType.includes('application/json'), api.contentType);
     const stats = Array.isArray(api.json) ? api.json[0]?.result?.data : null;
     printCheck(
       'ServerStatsDTO plausibel',

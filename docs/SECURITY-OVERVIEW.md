@@ -186,6 +186,13 @@ empfohlene Patchversion; die CI prüft Node 24 als Referenzpfad und Node 22 als
 unterstützten Kompatibilitätspfad. Node 20 ist wegen EOL aus Engine-Regel, CI
 und Produktionsimage entfernt.
 
+### Produktionsabhängigkeiten
+
+Der Prisma-Abhängigkeitsbaum erhält `cross-spawn` 7.1.2 aus
+[`package-lock.json`](../package-lock.json). Diese Version enthält die Korrektur
+für CVE-2026-137199. Die CI prüft die Produktionsabhängigkeiten mit
+`npm audit --audit-level=high --omit=dev` und erzeugt ein CycloneDX-SBOM. [GitHub Advisory](https://github.com/advisories/GHSA-ghv9-86vm-4v8m)
+
 ### Container-Basisimage
 
 Kontrollierte Aktualisierung des gepinnten Digests:

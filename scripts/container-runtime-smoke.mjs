@@ -1,10 +1,14 @@
 import { access, mkdtemp, readFile, rm, statfs, writeFile } from 'node:fs/promises';
 import { constants } from 'node:fs';
 import { join } from 'node:path';
+import { parseArgs } from 'node:util';
 import { PDFDocument } from 'pdf-lib';
 import { buildSessionResultsPdf } from '../apps/backend/dist/lib/session-results-report-pdf.js';
 
 const EXPECTED_TMPFS_BYTES = 256 * 1024 * 1024;
+const {
+  values: { 'require-well-known-fixture': requireWellKnownFixture },
+} = parseArgs({ options: { 'require-well-known-fixture': { type: 'boolean' } } });
 
 function assert(condition, message) {
   if (!condition) {
@@ -66,6 +70,50 @@ async function assertSocketMountReadOnly(probe, label) {
   throw new Error(`App kann in das ${label}-Socket-Volume schreiben`);
 }
 
+async function assertFrontendRouting(requireFixture) {
+  const request = (pathname, method = 'GET') =>
+    fetch(`http://127.0.0.1:3000${pathname}`, {
+      method,
+      redirect: 'manual',
+      signal: AbortSignal.timeout(5_000),
+    });
+
+  for (const pathname of ['/.well-known/ard.json', '/.well-known/ai-catalog.json']) {
+    const get = await request(pathname);
+    assert(get.status === 404, `GET ${pathname}: erwartet 404, erhalten ${get.status}`);
+    assert(
+      get.headers.get('content-type')?.startsWith('text/plain'),
+      `GET ${pathname}: kein Klartext`,
+    );
+    await get.text();
+
+    const head = await request(pathname, 'HEAD');
+    assert(head.status === 404, `HEAD ${pathname}: erwartet 404, erhalten ${head.status}`);
+    assert((await head.text()) === '', `HEAD ${pathname}: unerwarteter Body`);
+  }
+
+  if (requireFixture) {
+    const fixture = await request('/.well-known/runtime-smoke.json');
+    assert(fixture.status === 200, `Well-known-Fixture: erwartet 200, erhalten ${fixture.status}`);
+    assert(
+      fixture.headers.get('content-type')?.startsWith('application/json'),
+      'Well-known-Fixture: kein JSON',
+    );
+    assert((await fixture.json()).available === true, 'Well-known-Fixture: falscher Inhalt');
+    console.log('Frontend-Routing: statische JSON-Datei geprüft.');
+  }
+
+  const spa = await request('/de/session/ABCDEF/vote');
+  assert(spa.status === 200, `SPA-Deep-Link: erwartet 200, erhalten ${spa.status}`);
+  assert(spa.headers.get('content-type')?.startsWith('text/html'), 'SPA-Deep-Link: kein HTML');
+  const html = await spa.text();
+  assert(
+    html.includes('<base href="/de/">') && html.includes('<app-root'),
+    'SPA-Deep-Link: deutsche App-Shell fehlt',
+  );
+  console.log('Frontend-Routing: ARD-404 und SPA-Deep-Link geprüft.');
+}
+
 async function assertPdfRuntime() {
   const questions = Array.from({ length: 200 }, (_, questionOrder) => ({
     questionOrder,
@@ -105,6 +153,7 @@ await assertReadOnlyRootFilesystem();
 await assertWritableTmp();
 await assertSocketMountReadOnly('/run/pdf-worker/app-must-not-write', 'PDF-Worker');
 await assertSocketMountReadOnly('/run/spacy/app-must-not-write', 'spaCy');
+await assertFrontendRouting(requireWellKnownFixture);
 await assertPdfRuntime();
 
 console.log('Container-Härtung und Chromium-PDF-Smoke erfolgreich.');

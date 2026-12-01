@@ -48,6 +48,11 @@ const server = createServer((req, res) => {
   let filePath = join(DIST, pathname === '/' ? 'index.html' : pathname);
   const isSpaFallback = !existsSync(filePath) || statSync(filePath).isDirectory();
   if (isSpaFallback) {
+    if (pathname === '/.well-known' || pathname.startsWith('/.well-known/')) {
+      res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
+      res.end('Not Found');
+      return;
+    }
     filePath = join(DIST, 'index.html');
   }
 
