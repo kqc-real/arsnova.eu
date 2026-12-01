@@ -2272,7 +2272,7 @@ jobs:
           }
           pid_limit_hits_before="$(worker_pid_limit_hits)"
           "${runtime_compose[@]}" \
-            exec -T app node /app/scripts/container-runtime-smoke.mjs
+            exec -T app node /app/scripts/container-runtime-smoke.mjs --require-well-known-fixture
           pid_limit_hits_after="$(worker_pid_limit_hits)"
           if [[ ! "$pid_limit_hits_before" =~ ^[0-9]+$ || "$pid_limit_hits_after" != "$pid_limit_hits_before" ]]; then
             echo "PDF-Worker hat beim Rendern das PID-Limit erreicht oder der Zähler fehlt."
