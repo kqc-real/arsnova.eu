@@ -101,7 +101,7 @@ Jeder bestehende Startseiten-Chip startet direkt ein sessiongebundenes Format oh
 
 In der Gesamtauswertung und in der Abschlussprojektion bleiben bereits geladene Ranglisten während weiterer Abrufe sichtbar. Der Host zeigt die Ladeanzeige für die Selbsteinschätzung beim ersten Abruf. Weitere Abrufe laufen im Hintergrund.
 
-Beim globalen Sessionende prüft der Host erst nach der Bestätigung durch den Server, ob Quiz-Ergebnisse für die Abschlussansicht vorliegen. Ohne Ergebnisse führt der Weg direkt zur Startseite. Wenn der Ergebnisabruf fehlschlägt, bleibt die Abschlussansicht mit ihren Exportaktionen erreichbar. Aus dem Blitzlicht führt das globale Sessionende direkt zur Startseite.
+Beim globalen Sessionende prüft der Host erst nach der Bestätigung durch den Server, ob Quiz-Ergebnisse für die Abschlussansicht vorliegen. Ohne Ergebnisse führt der Weg direkt zur Startseite. Wenn der Ergebnisabruf fehlschlägt, bleibt die Abschlussansicht mit ihren Exportaktionen erreichbar. Aus dem Blitzlicht führt das globale Sessionende direkt zur Startseite. In der Abschlussansicht wird die Überschrift sichtbar in den Scrollbereich geholt und erhält den Fokus.
 
 Der Beitrittsdialog reserviert die Fläche für den QR-Code ab dem Öffnen. Bei verzögerter QR-Erzeugung behalten der Session-Code und die Dialogaktionen ihre Position. `Escape` schließt den Dialog und gibt den Fokus an den QR-Button zurück.
 

@@ -4439,11 +4439,19 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
     expect(document.activeElement).toBe(presenter);
 
     const component = fixture.componentInstance;
-    component.statusUpdate.set({ status: 'FINISHED', currentQuestion: null });
-    fixture.detectChanges();
-    await fixture.whenStable();
+    const originalScrollIntoView = HTMLElement.prototype.scrollIntoView;
+    const scrollIntoView = vi.fn();
+    HTMLElement.prototype.scrollIntoView = scrollIntoView;
+    try {
+      component.statusUpdate.set({ status: 'FINISHED', currentQuestion: null });
+      fixture.detectChanges();
+      await fixture.whenStable();
+    } finally {
+      HTMLElement.prototype.scrollIntoView = originalScrollIntoView;
+    }
 
     const heading = host.querySelector('#session-finished-heading');
+    expect(scrollIntoView).toHaveBeenCalledWith({ block: 'center', behavior: 'instant' });
     expect(heading?.textContent?.trim()).toBe('Quiz beendet');
     expect(host.querySelector('.session-host__quiz-tools')).toBeNull();
     expect(document.activeElement).toBe(heading);

@@ -11771,8 +11771,9 @@ export class SessionHostComponent implements OnInit, OnDestroy {
             (host.querySelector('#session-finished-heading') as HTMLElement | null) ??
             (this.sessionFinishedHeadingRef?.nativeElement as HTMLElement | undefined) ??
             null;
-          if (target?.isConnected) {
-            scrollAndFocusInAppMain(target, { block: 'start' });
+          if (target && this.isElementVisibleForFocus(target)) {
+            target.scrollIntoView?.({ block: 'center', behavior: 'instant' });
+            target.focus({ preventScroll: true });
             return;
           }
           if (remaining > 0) {
