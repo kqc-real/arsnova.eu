@@ -152,7 +152,11 @@ test('PWA preview confines files to the build and forwards tRPC to its loopback 
   await writeFile(join(temp, 'outside.txt'), 'local fixture outside the build');
   await symlink('../outside.txt', join(root, 'outside-link.txt'));
 
-  const backend = createServer((req, res) => res.end(req.url));
+  let forwardedPath;
+  const backend = createServer((req, res) => {
+    forwardedPath = req.url;
+    res.end('local fixture');
+  });
   backend.listen(0, 'localhost');
   await once(backend, 'listening');
   t.after(() => new Promise((resolve) => backend.close(resolve)));
@@ -187,5 +191,6 @@ test('PWA preview confines files to the build and forwards tRPC to its loopback 
       .on('error', reject)
       .end();
   });
-  assert.equal(body, '/trpc/health.check?test=1');
+  assert.equal(body, 'local fixture');
+  assert.equal(forwardedPath, '/trpc/health.check?test=1');
 });
