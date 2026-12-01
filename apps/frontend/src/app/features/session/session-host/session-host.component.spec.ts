@@ -7763,7 +7763,7 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
     fixture.destroy();
   });
 
-  it.each(['Ergebnissen', 'fehlgeschlagenem Abruf'])(
+  it.each(['Ergebnissen', 'fehlgeschlagenem Abruf', 'Zeitüberschreitung'])(
     'zeigt und fokussiert nach dem Ende aus Q&A bei %s den Quiz-Abschluss',
     async (lookup) => {
       getInfoQueryMock.mockResolvedValue({
@@ -7775,7 +7775,9 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
           quickFeedback: { enabled: true, open: false },
         },
       });
-      if (lookup === 'fehlgeschlagenem Abruf') {
+      if (lookup === 'Zeitüberschreitung') {
+        getExportDataQueryMock.mockReturnValueOnce(new Promise(() => {}));
+      } else if (lookup === 'fehlgeschlagenem Abruf') {
         getExportDataQueryMock.mockRejectedValueOnce(new Error('Export unavailable'));
       } else {
         getExportDataQueryMock.mockResolvedValueOnce({ questions: [{ participantCount: 1 }] });
@@ -7792,8 +7794,21 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
         '.session-host__exit-anchor-button--end',
       );
       expect(button).not.toBeNull();
+      if (lookup === 'Zeitüberschreitung') vi.useFakeTimers();
       button?.focus();
       button?.click();
+
+      if (lookup === 'Zeitüberschreitung') {
+        try {
+          await vi.advanceTimersByTimeAsync(0);
+          expect(fixture.componentInstance.sessionEndResultsPending()).toBe(true);
+          await vi.advanceTimersByTimeAsync(10_000);
+          expect(getExportDataQueryMock.mock.calls[0]?.[1].signal.aborted).toBe(true);
+        } finally {
+          vi.useRealTimers();
+        }
+      }
+
       await vi.waitFor(() => {
         fixture.detectChanges();
         const heading = host.querySelector<HTMLHeadingElement>('h1#session-finished-heading');

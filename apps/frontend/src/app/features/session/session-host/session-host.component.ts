@@ -8632,15 +8632,24 @@ export class SessionHostComponent implements OnInit, OnDestroy {
   }
 
   private async hasExportableResultsAfterSessionEnd(code: string): Promise<boolean> {
+    const controller = new AbortController();
+    let timeout: ReturnType<typeof setTimeout> | undefined;
     try {
-      const signal = AbortSignal.timeout(10_000);
-      const data = await this.withHostAccessRetry(() =>
-        trpc.session.getExportData.query({ code }, { signal }),
-      );
-      return this.hasExportableSessionResults(data);
+      const lookup = this.withHostAccessRetry(() =>
+        trpc.session.getExportData.query({ code }, { signal: controller.signal }),
+      ).then((data) => this.hasExportableSessionResults(data));
+      // A shared tRPC batch can keep running after an individual request is aborted.
+      const fallback = new Promise<boolean>((resolve) => {
+        timeout = setTimeout(() => {
+          resolve(true);
+          controller.abort();
+        }, 10_000);
+      });
+      return await Promise.race([lookup, fallback]);
     } catch {
-      // Keep the finished view available if the result lookup failed.
       return true;
+    } finally {
+      clearTimeout(timeout);
     }
   }
 
