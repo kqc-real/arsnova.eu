@@ -299,6 +299,10 @@ Der HTTP-Vertragstest
 prüft den lokalen Static-Server und die drei SPA-Vorschauen mit temporären
 Dateien. In den SPA-Vorschauen liefern fehlende Assets für GET und HEAD
 HTTP 404, Deep-Links liefern HTML und WAV-Dateien einen Audio-MIME-Typ.
+Die PWA- und API-Vorschauen lauschen auf IPv4-Loopback. Die PWA-Vorschau
+leitet tRPC nur an ihren lokalen Backend-Port weiter und erlaubt Dateizugriff
+innerhalb des Build-Verzeichnisses. Die API-Vorschau lädt die HTML-Fallbacks
+und Metadateien beim Start ein.
 Der lokale Lighthouse-Einstieg ist
 `npm run lighthouse:serve -w @arsnova/frontend` auf Port 4173.
 

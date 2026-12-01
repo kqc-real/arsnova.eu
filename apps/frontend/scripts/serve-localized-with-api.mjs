@@ -25,25 +25,15 @@ const SUPPORTED_LOCALES = ['de', 'en', 'fr', 'it', 'es'];
 
 export function createLocalizedFrontendRouter(distBrowser) {
   const router = express.Router();
-  const rootIndexFile = path.join(distBrowser, 'index.html');
-  const rootIndexHtml = fs.readFileSync(rootIndexFile, 'utf8');
-
-  const resolveRootMetaFile = (fileName) => {
-    for (const locale of SUPPORTED_LOCALES) {
-      const candidate = path.join(distBrowser, locale, fileName);
-      if (fs.existsSync(candidate)) return candidate;
-    }
-    const rootFile = path.join(distBrowser, fileName);
-    return fs.existsSync(rootFile) ? rootFile : null;
-  };
-
+  const rootIndexHtml = fs.readFileSync(path.join(distBrowser, 'index.html'));
   const serveRootMetaFile = (fileName, contentType) => {
-    const filePath = resolveRootMetaFile(fileName);
-    if (!filePath) return;
-    router.get(`/${fileName}`, (_, res) => {
-      res.type(contentType);
-      res.sendFile(filePath);
-    });
+    const filePath = [...SUPPORTED_LOCALES, '']
+      .map((locale) => path.join(distBrowser, locale, fileName))
+      .find((candidate) => fs.existsSync(candidate));
+    if (filePath) {
+      const content = fs.readFileSync(filePath);
+      router.get(`/${fileName}`, (_, res) => res.type(contentType).send(content));
+    }
   };
 
   serveRootMetaFile('robots.txt', 'text/plain; charset=utf-8');
@@ -69,9 +59,9 @@ export function createLocalizedFrontendRouter(distBrowser) {
 
   for (const locale of SUPPORTED_LOCALES) {
     const localeIndex = path.join(distBrowser, locale, 'index.html');
-    router.get(`/${locale}`, (_, res) => res.sendFile(localeIndex));
-    router.get(`/${locale}/`, (_, res) => res.sendFile(localeIndex));
-    router.get(new RegExp(`^/${locale}/.+`), (_, res) => res.sendFile(localeIndex));
+    if (!fs.existsSync(localeIndex)) continue;
+    const html = fs.readFileSync(localeIndex);
+    router.get(new RegExp(`^/${locale}(?:/.*)?$`), (_, res) => res.type('html').send(html));
   }
 
   router.get('/', (_, res) => res.type('html').send(rootIndexHtml));
@@ -201,7 +191,7 @@ server.on('upgrade', (req, socket, head) => {
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   app.use(createLocalizedFrontendRouter(distBrowser));
-  server.listen(PORT, () => {
+  server.listen(PORT, '127.0.0.1', () => {
     console.log(`Lokalisierter Build: http://localhost:${PORT}/ (→ /de/)`);
     console.log(`  /trpc → ${BACKEND_URL}`);
     console.log(`  /trpc-ws → ws://localhost:${WS_PORT}`);

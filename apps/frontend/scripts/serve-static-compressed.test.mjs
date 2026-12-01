@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
-import { createServer } from 'node:http';
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { createServer, request } from 'node:http';
+import { mkdir, mkdtemp, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -141,4 +141,51 @@ test('SPA previews distinguish emitted files, missing assets and navigation', as
       assert.deepEqual(Buffer.from(await sound.arrayBuffer()), audio);
     });
   }
+});
+
+test('PWA preview confines files to the build and forwards tRPC to its loopback backend', async (t) => {
+  const temp = await mkdtemp(join(tmpdir(), 'arsnova-preview-boundary-'));
+  t.after(() => rm(temp, { recursive: true, force: true }));
+  const root = join(temp, 'dist');
+  await mkdir(root);
+  await writeFile(join(root, 'index.html'), '<html>Preview</html>');
+  await writeFile(join(temp, 'outside.txt'), 'local fixture outside the build');
+  await symlink('../outside.txt', join(root, 'outside-link.txt'));
+
+  const backend = createServer((req, res) => res.end(req.url));
+  backend.listen(0, 'localhost');
+  await once(backend, 'listening');
+  t.after(() => new Promise((resolve) => backend.close(resolve)));
+
+  const preview = createPwaPreviewServer(root, { backendPort: backend.address().port });
+  preview.listen(0, '127.0.0.1');
+  await once(preview, 'listening');
+  t.after(() => new Promise((resolve) => preview.close(resolve)));
+
+  const base = `http://127.0.0.1:${preview.address().port}`;
+  for (const [pathname, status] of [
+    ['/%FF', 400],
+    ['/%2e%2e%2foutside.txt', 404],
+    ['/outside-link.txt', 404],
+  ]) {
+    const response = await fetch(base + pathname);
+    assert.equal(response.status, status);
+    assert.doesNotMatch(await response.text(), /local fixture outside the build/);
+  }
+
+  const body = await new Promise((resolve, reject) => {
+    request(base, { path: 'http://example.test/trpc/health.check?test=1' }, (res) => {
+      assert.equal(res.statusCode, 200);
+      res.setEncoding('utf8');
+      let body = '';
+      res.on('data', (chunk) => {
+        body += chunk;
+      });
+      res.on('end', () => resolve(body));
+      res.on('error', reject);
+    })
+      .on('error', reject)
+      .end();
+  });
+  assert.equal(body, '/trpc/health.check?test=1');
 });

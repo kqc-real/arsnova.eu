@@ -7130,7 +7130,10 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
     const canLeave = await fixture.componentInstance.canDeactivate();
 
     expect(canLeave).toBe(false);
-    expect(endMutateMock).toHaveBeenCalledWith({ code: 'ABC123' });
+    expect(endMutateMock).toHaveBeenCalledWith(
+      { code: 'ABC123' },
+      { signal: expect.any(AbortSignal) },
+    );
     // Token bleibt bis ProductFeedback-Claim/Dismiss auf der Startseite.
     expect(clearHostTokenMock).not.toHaveBeenCalled();
     expect(navigateByUrlSpy).toHaveBeenCalledWith('/', { replaceUrl: true });
@@ -7707,6 +7710,13 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
     const ending = component.onSessionEndAnchorClick();
     await vi.waitFor(() => expect(endMutateMock).toHaveBeenCalledOnce());
 
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      const pending = host.querySelector('[data-testid="host-session-end-pending"]');
+      expect(pending?.textContent).toContain('Die Session wird beendet');
+      expect(status?.textContent).toContain('Die Session wird beendet');
+      expect(document.activeElement).toBe(pending);
+    });
     expect(component.sessionEndPending()).toBe(true);
     expect(component.effectiveStatus()).toBe('ACTIVE');
     expect(getExportDataQueryMock).not.toHaveBeenCalled();
@@ -7722,7 +7732,7 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
     expect(component.session()?.hostEnded).toBe(true);
     expect(component.sessionEndPending()).toBe(true);
     expect(status?.textContent).toContain('Die Session ist beendet. Die Ergebnisse werden geladen');
-    expect(host.querySelector('[data-testid="host-session-results-pending"]')).not.toBeNull();
+    expect(host.querySelector('[data-testid="host-session-end-pending"]')).not.toBeNull();
     expect(host.querySelector('#session-finished-heading')).toBeNull();
 
     await component.onSessionEndAnchorClick();
@@ -7736,11 +7746,91 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
     await ending;
     fixture.detectChanges();
     expect(component.sessionEndPending()).toBe(false);
-    expect(host.querySelector('[data-testid="host-session-results-pending"]')).toBeNull();
+    expect(host.querySelector('[data-testid="host-session-end-pending"]')).toBeNull();
     expect(host.querySelector('#session-finished-heading')).not.toBeNull();
     expect(navigate).not.toHaveBeenCalled();
     fixture.destroy();
   });
+
+  it.each(['active', 'finished', 'unknown'] as const)(
+    'prüft nach offener Ende-Anfrage den Serverstatus (%s) vor einem erneuten Beenden',
+    async (outcome) => {
+      const current = { ...defaultSession, status: 'ACTIVE', hostEnded: false };
+      const finished = { ...current, status: 'FINISHED', hostEnded: true };
+      getInfoQueryMock.mockResolvedValue(current);
+      getExportDataQueryMock.mockResolvedValue({ questions: [{ participantCount: 1 }] });
+      endMutateMock.mockReturnValueOnce(new Promise(() => {}));
+
+      const fixture = setup();
+      const component = fixture.componentInstance;
+      const host: HTMLElement = fixture.nativeElement;
+      const navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
+      fixture.detectChanges();
+      await fixture.whenStable();
+      getInfoQueryMock.mockClear();
+      let resolveSnapshot!: (value: typeof current) => void;
+      getInfoQueryMock.mockReturnValueOnce(new Promise((resolve) => (resolveSnapshot = resolve)));
+
+      vi.useFakeTimers();
+      try {
+        const ending = component.onSessionEndAnchorClick();
+        await vi.advanceTimersByTimeAsync(0);
+        expect(component.sessionEndPhase()).toBe('ending');
+        expect(component.effectiveStatus()).toBe('ACTIVE');
+        expect(await component.canDeactivate()).toBe(false);
+        expect(endMutateMock).toHaveBeenCalledOnce();
+        expect(getInfoQueryMock).not.toHaveBeenCalled();
+
+        await vi.advanceTimersByTimeAsync(10_000);
+        fixture.detectChanges();
+        expect(endMutateMock.mock.calls[0]?.[1].signal.aborted).toBe(true);
+        expect(component.sessionEndPhase()).toBe('checking');
+        expect(
+          host.querySelector('[data-testid="host-session-end-pending"]')?.textContent,
+        ).toContain('Der Session-Status wird geprüft');
+        expect(component.effectiveStatus()).toBe('ACTIVE');
+        expect(getExportDataQueryMock).not.toHaveBeenCalled();
+        expect(component.hostSteeringCallout()).toBeNull();
+
+        if (outcome === 'unknown') await vi.advanceTimersByTimeAsync(10_000);
+        else resolveSnapshot(outcome === 'finished' ? finished : current);
+        await ending;
+      } finally {
+        vi.useRealTimers();
+      }
+
+      expect(endMutateMock).toHaveBeenCalledOnce();
+      expect(component.sessionEndPending()).toBe(false);
+      expect(navigate).not.toHaveBeenCalled();
+
+      if (outcome === 'finished') {
+        expect(component.session()?.hostEnded).toBe(true);
+        expect(component.effectiveStatus()).toBe('FINISHED');
+        expect(getExportDataQueryMock).toHaveBeenCalledOnce();
+        await vi.waitFor(() => {
+          fixture.detectChanges();
+          expect(document.activeElement?.id).toBe('session-finished-heading');
+        });
+      } else {
+        expect(getExportDataQueryMock).not.toHaveBeenCalled();
+        expect(component.effectiveStatus()).toBe('ACTIVE');
+        const retry = component.hostSteeringCallout()?.retry;
+        expect(retry).toBeTypeOf('function');
+        await vi.waitFor(() => {
+          fixture.detectChanges();
+          expect(document.activeElement?.getAttribute('data-testid')).toBe('host-steering-retry');
+        });
+        if (outcome === 'unknown') {
+          expect(component.hostSteeringCallout()?.retryLabel).toBe('Status prüfen');
+          getInfoQueryMock.mockResolvedValueOnce(finished);
+          retry?.();
+          await vi.waitFor(() => expect(component.effectiveStatus()).toBe('FINISHED'));
+          expect(endMutateMock).toHaveBeenCalledOnce();
+        }
+      }
+      fixture.destroy();
+    },
+  );
 
   it('kehrt nach einem Quiz ohne Ergebnisse trotz anwesender Teilnehmender zur Startseite zurück', async () => {
     getInfoQueryMock.mockResolvedValue({
@@ -7801,7 +7891,7 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
       if (lookup === 'Zeitüberschreitung') {
         try {
           await vi.advanceTimersByTimeAsync(0);
-          expect(fixture.componentInstance.sessionEndResultsPending()).toBe(true);
+          expect(fixture.componentInstance.sessionEndPhase()).toBe('results');
           await vi.advanceTimersByTimeAsync(10_000);
           expect(getExportDataQueryMock.mock.calls[0]?.[1].signal.aborted).toBe(true);
         } finally {
@@ -8024,7 +8114,10 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
           }),
         }),
       );
-      expect(endMutateMock).toHaveBeenCalledWith({ code: 'ABC123' });
+      expect(endMutateMock).toHaveBeenCalledWith(
+        { code: 'ABC123' },
+        { signal: expect.any(AbortSignal) },
+      );
       fixture.destroy();
     },
   );
@@ -8068,7 +8161,10 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
         }),
       }),
     );
-    expect(endMutateMock).toHaveBeenCalledWith({ code: 'ABC123' });
+    expect(endMutateMock).toHaveBeenCalledWith(
+      { code: 'ABC123' },
+      { signal: expect.any(AbortSignal) },
+    );
     fixture.destroy();
   });
 
@@ -8102,6 +8198,32 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
     const dialogConfig = dialogOpenMock.mock.calls[0]?.[1] as
       { data?: { consequences?: string[] } } | undefined;
     expect(dialogConfig?.data?.consequences?.join(' ')).not.toContain('Bonus-Code');
+    fixture.destroy();
+  });
+
+  it('öffnet den Ende-Dialog nach begrenzter Bonus-Code-Abfrage mit dem vorsorglichen Hinweis', async () => {
+    getInfoQueryMock.mockResolvedValue({ ...defaultSession, status: 'ACTIVE', bonusTokenCount: 3 });
+    const fixture = setup();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    getLeaderboardQueryMock.mockReturnValueOnce(new Promise(() => {}));
+    dialogOpenMock.mockReturnValueOnce({ afterClosed: () => of(false) });
+    vi.useFakeTimers();
+    try {
+      const ending = fixture.componentInstance.onSessionEndAnchorClick();
+      await vi.advanceTimersByTimeAsync(0);
+      expect(dialogOpenMock).not.toHaveBeenCalled();
+      await vi.advanceTimersByTimeAsync(2_000);
+      await ending;
+    } finally {
+      vi.useRealTimers();
+    }
+
+    expect(dialogOpenMock.mock.calls[0]?.[1]?.data?.consequences?.join(' ')).toContain(
+      'Bonus-Codes',
+    );
+    expect(fixture.componentInstance.sessionEndPending()).toBe(false);
+    expect(endMutateMock).not.toHaveBeenCalled();
     fixture.destroy();
   });
 
@@ -25786,7 +25908,10 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
 
     await fixture.componentInstance.onSessionEndAnchorClick();
 
-    expect(endMutateMock).toHaveBeenCalledWith({ code: 'ABC123' });
+    expect(endMutateMock).toHaveBeenCalledWith(
+      { code: 'ABC123' },
+      { signal: expect.any(AbortSignal) },
+    );
     expect(navigateByUrlSpy).toHaveBeenCalledWith('/', { replaceUrl: true });
     fixture.destroy();
   });
@@ -26819,7 +26944,10 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
     const canLeave = await fixture.componentInstance.canDeactivate();
 
     expect(canLeave).toBe(true);
-    expect(dismissFinishProjectionMutateMock).toHaveBeenCalledWith({ code: 'ABC123' });
+    expect(dismissFinishProjectionMutateMock).toHaveBeenCalledWith(
+      { code: 'ABC123' },
+      { signal: expect.any(AbortSignal) },
+    );
     expect(clearHostTokenMock).not.toHaveBeenCalled();
     expect(clearStoredHostTokenMock).not.toHaveBeenCalled();
     expect(navSpy).toHaveBeenCalledWith('/', { replaceUrl: true });
@@ -26849,12 +26977,15 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
     const canLeave = await fixture.componentInstance.canDeactivate();
 
     expect(canLeave).toBe(true);
-    expect(dismissFinishProjectionMutateMock).toHaveBeenCalledWith({ code: 'ABC123' });
+    expect(dismissFinishProjectionMutateMock).toHaveBeenCalledWith(
+      { code: 'ABC123' },
+      { signal: expect.any(AbortSignal) },
+    );
     expect(clearHostTokenMock).not.toHaveBeenCalled();
     fixture.destroy();
   });
 
-  it('dismissed beim Retry einer schon beendeten Session trotzdem noch die Abschlussprojektion', async () => {
+  it('schließt beim Verlassen einer schon beendeten Session trotzdem noch die Abschlussprojektion', async () => {
     getInfoQueryMock.mockResolvedValue({ ...defaultSession, status: 'ACTIVE' });
     endMutateMock.mockRejectedValueOnce(new Error('Session ist bereits beendet.'));
 
@@ -26864,17 +26995,16 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
     fixture.detectChanges();
     await flushComponentAfterStable(fixture, 50);
 
-    await (
-      fixture.componentInstance as unknown as SpecAccess<
-        SessionHostComponent,
-        {
-          retryEndSessionAndNavigateHome: () => Promise<void>;
-        }
-      >
-    ).retryEndSessionAndNavigateHome();
+    await fixture.componentInstance.canDeactivate();
 
-    expect(endMutateMock).toHaveBeenCalledWith({ code: 'ABC123' });
-    expect(dismissFinishProjectionMutateMock).toHaveBeenCalledWith({ code: 'ABC123' });
+    expect(endMutateMock).toHaveBeenCalledWith(
+      { code: 'ABC123' },
+      { signal: expect.any(AbortSignal) },
+    );
+    expect(dismissFinishProjectionMutateMock).toHaveBeenCalledWith(
+      { code: 'ABC123' },
+      { signal: expect.any(AbortSignal) },
+    );
     // Host-Token bleibt für ProductFeedback-Claim auf der Startseite.
     expect(clearHostTokenMock).not.toHaveBeenCalled();
     expect(navSpy).toHaveBeenCalledWith('/', { replaceUrl: true });

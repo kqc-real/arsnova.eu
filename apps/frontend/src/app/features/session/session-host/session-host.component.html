@@ -1,5 +1,5 @@
 @if (activeChannel() === 'qa' && session()?.presenterPage; as page) {
-  @if (showProjectionPageNavigation() && !sessionEndResultsPending()) {
+  @if (showProjectionPageNavigation() && !sessionEndPhase()) {
     <nav
       class="session-host__projection-pages"
       [class.session-host__projection-pages--app-frame]="!isImmersiveMode()"
@@ -125,8 +125,8 @@
   [class.session-host--revoked]="hostAccessRevoked()"
 >
   <div class="cdk-visually-hidden" role="status" data-testid="host-session-results-status">
-    @if (sessionEndResultsPending() && !hostAccessRevoked()) {
-      {{ sessionEndResultsPendingMessage }}
+    @if (!hostAccessRevoked()) {
+      {{ sessionEndMessage() }}
     }
   </div>
   @if (hostAccessRevoked()) {
@@ -174,15 +174,16 @@
         </button>
       </div>
     </div>
-  } @else if (sessionEndResultsPending()) {
+  } @else if (sessionEndMessage(); as message) {
     <mat-card appearance="outlined" class="session-placeholder">
       <mat-card-content>
         <p
           class="session-placeholder__text"
-          aria-hidden="true"
-          data-testid="host-session-results-pending"
+          id="host-session-end-pending"
+          tabindex="-1"
+          data-testid="host-session-end-pending"
         >
-          {{ sessionEndResultsPendingMessage }}
+          {{ message }}
         </p>
       </mat-card-content>
     </mat-card>

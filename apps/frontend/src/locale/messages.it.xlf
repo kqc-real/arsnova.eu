@@ -24475,12 +24475,52 @@
           <context context-type="linenumber">7210</context>
         </context-group>
       </trans-unit>
+      <trans-unit id="sessionHost.sessionEndRequestPending" datatype="html">
+        <source>Die Session wird beendet …</source>
+        <target>Chiusura della sessione in corso…</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/session/session-host/session-host.component.ts</context>
+          <context context-type="linenumber">761</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="sessionHost.sessionEndStatusPending" datatype="html">
+        <source>Der Session-Status wird geprüft …</source>
+        <target>Verifica dello stato della sessione in corso…</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/session/session-host/session-host.component.ts</context>
+          <context context-type="linenumber">763</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="sessionHost.sessionEndStatusUnknownTitle" datatype="html">
+        <source>Session-Status unklar</source>
+        <target>Stato della sessione sconosciuto</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/session/session-host/session-host.component.ts</context>
+          <context context-type="linenumber">16723</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="sessionHost.sessionEndStatusUnknownBody" datatype="html">
+        <source>Der Server hat das Ende noch nicht bestätigt. Prüfe den aktuellen Session-Status.</source>
+        <target>Il server deve ancora confermare la chiusura della sessione. Verifica lo stato attuale.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/session/session-host/session-host.component.ts</context>
+          <context context-type="linenumber">16724</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="sessionHost.sessionEndStatusRetry" datatype="html">
+        <source>Status prüfen</source>
+        <target>Verifica lo stato</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/session/session-host/session-host.component.ts</context>
+          <context context-type="linenumber">16725</context>
+        </context-group>
+      </trans-unit>
       <trans-unit id="sessionHost.sessionEndResultsPending" datatype="html">
         <source>Die Session ist beendet. Die Ergebnisse werden geladen …</source>
         <target>La sessione è terminata. Caricamento dei risultati in corso…</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/session/session-host/session-host.component.ts</context>
-          <context context-type="linenumber">733</context>
+          <context context-type="linenumber">765</context>
         </context-group>
       </trans-unit>
       <trans-unit id="sessionHost.leaveConsequenceExportAfterEnd" datatype="html">
