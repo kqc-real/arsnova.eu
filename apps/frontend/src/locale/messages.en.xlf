@@ -24528,6 +24528,14 @@
           <context context-type="linenumber">7210</context>
         </context-group>
       </trans-unit>
+      <trans-unit id="sessionHost.sessionEndResultsPending" datatype="html">
+        <source>Die Session ist beendet. Die Ergebnisse werden geladen …</source>
+        <target>The session has ended. Loading the results …</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/session/session-host/session-host.component.ts</context>
+          <context context-type="linenumber">733</context>
+        </context-group>
+      </trans-unit>
       <trans-unit id="sessionHost.leaveConsequenceExportAfterEnd" datatype="html">
         <source>Wenn Ergebnisse vorliegen, kannst du sie nach dem Beenden in der Abschlussansicht exportieren oder Feedback ansehen.</source>
         <target>If results are available, you can export them or review feedback in the finished view after ending the session.</target>

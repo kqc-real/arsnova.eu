@@ -729,6 +729,8 @@ export class SessionHostComponent implements OnInit, OnDestroy {
   readonly statusUpdate = signal<SessionStatusUpdate | null>(null);
   readonly controlPending = signal(false);
   readonly sessionEndPending = signal(false);
+  readonly sessionEndResultsPending = signal(false);
+  readonly sessionEndResultsPendingMessage = $localize`:@@sessionHost.sessionEndResultsPending:Die Session ist beendet. Die Ergebnisse werden geladen …`;
   readonly sessionLifecycle = signal<SessionLifecycleHostDTO | null>(null);
   readonly sessionLifecyclePending = signal(false);
   private readonly sessionDeadline = new SessionDeadlineController();
@@ -5111,7 +5113,7 @@ export class SessionHostComponent implements OnInit, OnDestroy {
           }
         });
       }
-      if (finished && !this.previousFinishedForAutoScroll) {
+      if (finished && !this.previousFinishedForAutoScroll && !this.sessionEndPending()) {
         untracked(() => this.scrollHostFinishedIntoView());
       }
       this.previousFinishedForAutoScroll = finished;
@@ -6347,6 +6349,9 @@ export class SessionHostComponent implements OnInit, OnDestroy {
     if (runId !== this.sessionInfoRefreshRunId || (options.isCurrent && !options.isCurrent())) {
       return session;
     }
+    if (this.session()?.hostEnded === true && session.hostEnded !== true) {
+      return session;
+    }
     recordServerTimeSample(session.serverTime, requestedAt);
     this.sessionUnavailable.set(false);
     this.keepHostTokenOnDeactivate = false;
@@ -6791,6 +6796,7 @@ export class SessionHostComponent implements OnInit, OnDestroy {
       },
       {
         onData: (data) => {
+          if (this.session()?.hostEnded === true && data.status !== 'FINISHED') return;
           if (data.serverTime) {
             recordServerTimeIso(data.serverTime);
           }
@@ -8257,17 +8263,16 @@ export class SessionHostComponent implements OnInit, OnDestroy {
     this.clearSessionTokens(options);
   }
 
-  private markSessionFinishedLocally(): void {
+  private markSessionFinishedLocally(result: SessionStatusUpdate | null): void {
+    this.sessionInfoRefreshRunId += 1;
     this.abortInflightWordCloudHttpRequests();
     this.stopCountdown();
     this.countdownSeconds.set(null);
+    this.statusUpdate.set(result ?? { status: 'FINISHED', currentQuestion: null, hostEnded: true });
     this.syncCurrentQuestionForHost(null);
-    this.statusUpdate.set({
-      status: 'FINISHED',
-      currentQuestion: null,
-      activeAt: undefined,
-    });
-    this.session.update((session) => (session ? { ...session, status: 'FINISHED' } : session));
+    this.session.update((session) =>
+      session ? { ...session, status: 'FINISHED', hostEnded: true } : session,
+    );
   }
 
   private async navigateHomeAfterSessionUnavailable(): Promise<void> {
@@ -8617,18 +8622,21 @@ export class SessionHostComponent implements OnInit, OnDestroy {
     const canShowQuizResults =
       this.session()?.type === 'QUIZ' && this.activeChannel() !== 'quickFeedback';
     this.sessionEndPending.set(true);
+    let confirmed: boolean;
     try {
-      if (await this.confirmSessionEnd(undefined, canShowQuizResults, focusReturn)) {
-        await this.endSession(canShowQuizResults);
-      }
+      confirmed = await this.confirmSessionEnd(undefined, canShowQuizResults, focusReturn);
     } finally {
       this.sessionEndPending.set(false);
     }
+    if (confirmed) await this.endSession(canShowQuizResults);
   }
 
   private async hasExportableResultsAfterSessionEnd(code: string): Promise<boolean> {
     try {
-      const data = await this.withHostAccessRetry(() => trpc.session.getExportData.query({ code }));
+      const signal = AbortSignal.timeout(10_000);
+      const data = await this.withHostAccessRetry(() =>
+        trpc.session.getExportData.query({ code }, { signal }),
+      );
       return this.hasExportableSessionResults(data);
     } catch {
       // Keep the finished view available if the result lookup failed.
@@ -8674,6 +8682,10 @@ export class SessionHostComponent implements OnInit, OnDestroy {
   }
 
   async canDeactivate(presenterCode?: string | null): Promise<boolean> {
+    if (this.sessionEndPending() && !this.sessionUnavailable() && !this.hostAccessRevoked()) {
+      return false;
+    }
+
     if (
       presenterCode &&
       normalizeHostSessionCode(presenterCode) === normalizeHostSessionCode(this.code)
@@ -8840,8 +8852,8 @@ export class SessionHostComponent implements OnInit, OnDestroy {
     if (!this.code) {
       return;
     }
-    await this.requestSessionEnd(this.code.toUpperCase());
-    this.markSessionFinishedLocally();
+    const result = await this.requestSessionEnd(this.code.toUpperCase());
+    this.markSessionFinishedLocally(result);
     await this.navigateHomeAfterSessionEnd();
   }
 
@@ -12303,7 +12315,12 @@ export class SessionHostComponent implements OnInit, OnDestroy {
 
   async selectChannel(channel: string, options?: { readonly present?: boolean }): Promise<void> {
     if (channel === 'quiz' || channel === 'qa' || channel === 'quickFeedback') {
-      if (!this.isChannelEnabled(channel) || this.channelNavigationBusy()) return;
+      if (
+        !this.isChannelEnabled(channel) ||
+        this.channelNavigationBusy() ||
+        this.sessionEndPending()
+      )
+        return;
       // Eine bewusste Auswahl darf nicht von einem noch ausstehenden Initial-Snapshot überschrieben werden.
       this.initialPreferredChannelApplied = true;
       this.initialUrlTabApplied = true;
@@ -13903,8 +13920,15 @@ export class SessionHostComponent implements OnInit, OnDestroy {
   }
 
   private ensureActiveChannel(): void {
+    if (this.sessionEndPending()) return;
+
     const visible = this.visibleChannels();
     if (visible.length === 0) {
+      return;
+    }
+
+    if (this.session()?.hostEnded === true && visible.includes('quiz')) {
+      this.activeChannel.set('quiz');
       return;
     }
 
@@ -16631,23 +16655,20 @@ export class SessionHostComponent implements OnInit, OnDestroy {
     if (this.controlPending() || !this.code) return;
     const code = this.code.toUpperCase();
     this.controlPending.set(true);
+    this.sessionEndPending.set(true);
     try {
       this.stopCountdown();
       this.countdownSeconds.set(null);
-      this.abortInflightWordCloudHttpRequests();
       const result = await this.requestSessionEnd(code);
       if (this.destroyRef.destroyed || this.code.toUpperCase() !== code) return;
+      this.sessionEndResultsPending.set(canShowQuizResults);
+      this.markSessionFinishedLocally(result);
+      this.dismissHostSteeringCallout();
       const showResults =
         canShowQuizResults && (await this.hasExportableResultsAfterSessionEnd(code));
       if (this.destroyRef.destroyed || this.code.toUpperCase() !== code) return;
-      if (result) {
-        this.statusUpdate.set(result);
-        this.syncCurrentQuestionForHost(null);
-      } else {
-        this.markSessionFinishedLocally();
-      }
-      this.dismissHostSteeringCallout();
       if (showResults) {
+        this.activeChannel.set('quiz');
         this.scrollHostFinishedIntoView();
       } else {
         await this.navigateHomeFromFinishedSession();
@@ -16662,6 +16683,8 @@ export class SessionHostComponent implements OnInit, OnDestroy {
         () => void this.endSession(canShowQuizResults),
       );
     } finally {
+      this.sessionEndResultsPending.set(false);
+      this.sessionEndPending.set(false);
       this.controlPending.set(false);
     }
   }

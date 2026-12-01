@@ -294,9 +294,12 @@ Produktionsimage. Er fordert beide Pfade mit GET und HEAD an und ruft einen
 lokalisierten SPA-Deep-Link auf. CI startet den Smoke mit
 `--require-well-known-fixture` und prüft damit zusätzlich die Auslieferung der
 schreibgeschützt eingebundenen JSON-Datei unter `/.well-known/`.
-Die lokalen Static- und SPA-Modi werden mit
+Der HTTP-Vertragstest
 `node --test apps/frontend/scripts/serve-static-compressed.test.mjs`
-gegen eine temporäre Fixture geprüft. Der lokale Lighthouse-Einstieg ist
+prüft den lokalen Static-Server und die drei SPA-Vorschauen mit temporären
+Dateien. In den SPA-Vorschauen liefern fehlende Assets für GET und HEAD
+HTTP 404, Deep-Links liefern HTML und WAV-Dateien einen Audio-MIME-Typ.
+Der lokale Lighthouse-Einstieg ist
 `npm run lighthouse:serve -w @arsnova/frontend` auf Port 4173.
 
 Für produktionsrelevante Änderungen zusätzlich prüfen:

@@ -1,5 +1,5 @@
 @if (activeChannel() === 'qa' && session()?.presenterPage; as page) {
-  @if (showProjectionPageNavigation()) {
+  @if (showProjectionPageNavigation() && !sessionEndResultsPending()) {
     <nav
       class="session-host__projection-pages"
       [class.session-host__projection-pages--app-frame]="!isImmersiveMode()"
@@ -124,6 +124,11 @@
   [class.session-host--qa-word-cloud-overlay]="qaWordCloudDialogOpen()"
   [class.session-host--revoked]="hostAccessRevoked()"
 >
+  <div class="cdk-visually-hidden" role="status" data-testid="host-session-results-status">
+    @if (sessionEndResultsPending() && !hostAccessRevoked()) {
+      {{ sessionEndResultsPendingMessage }}
+    }
+  </div>
   @if (hostAccessRevoked()) {
     <div
       class="session-host__revoked"
@@ -169,6 +174,18 @@
         </button>
       </div>
     </div>
+  } @else if (sessionEndResultsPending()) {
+    <mat-card appearance="outlined" class="session-placeholder">
+      <mat-card-content>
+        <p
+          class="session-placeholder__text"
+          aria-hidden="true"
+          data-testid="host-session-results-pending"
+        >
+          {{ sessionEndResultsPendingMessage }}
+        </p>
+      </mat-card-content>
+    </mat-card>
   } @else if (session(); as s) {
     @if (hostSteeringCallout(); as steer) {
       <div

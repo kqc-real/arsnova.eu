@@ -24,6 +24,7 @@ const contentTypes = new Map([
   ['.mp3', 'audio/mpeg'],
   ['.pdf', 'application/pdf'],
   ['.png', 'image/png'],
+  ['.wav', 'audio/wav'],
   ['.webp', 'image/webp'],
   ['.woff2', 'font/woff2'],
 ]);
@@ -38,6 +39,19 @@ const compressibleExtensions = new Set([
   '.webmanifest',
   '.xml',
 ]);
+
+// Match the production SPA's file extensions and asset directories.
+const staticDirectory = /^\/(?:[a-z]{2}\/)?(?:assets|media)(?:\/|$)/i;
+const staticExtension =
+  /(?:\.|%2e)(?:[cm]?js|css|map|woff2?|ttf|otf|webmanifest|json|html|txt|xml|svg|ico|png|jpe?g|gif|webp|avif|mp3|wav)\/?$/i;
+
+export function isStaticFileRequest(pathname) {
+  return (
+    /^\/\.well-known(?:\/|$)/.test(pathname) ||
+    staticDirectory.test(pathname) ||
+    staticExtension.test(pathname)
+  );
+}
 
 async function resolveFile(root, pathname) {
   const relativePath = pathname.replace(/^\/+/, '');
@@ -88,7 +102,7 @@ export function createStaticServer(root, { spa = false } = {}) {
       return;
     }
     let resolved = await resolveFile(root, pathname);
-    if (!resolved && spa && !/^\/\.well-known(?:\/|$)/.test(pathname)) {
+    if (!resolved && spa && !isStaticFileRequest(pathname)) {
       const locale = /^\/(de|en|fr|it|es)(?:\/|$)/.exec(pathname)?.[1];
       const localeIndex = locale ? await resolveFile(root, `/${locale}/index.html`) : null;
       resolved = localeIndex ?? (await resolveFile(root, '/index.html'));

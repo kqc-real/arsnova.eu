@@ -7686,32 +7686,59 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
     fixture.destroy();
   });
 
-  it('fragt Quiz-Ergebnisse erst nach dem bestätigten Session-Ende ab', async () => {
+  it('zeigt das bestätigte Ende ohne WebSocket sofort und wartet gesperrt auf die Ergebnisse', async () => {
     getInfoQueryMock.mockResolvedValue({ ...defaultSession, status: 'ACTIVE' });
-    getExportDataQueryMock.mockResolvedValue({
-      questions: [{ participantCount: 1 }],
-    });
-    const finished = { status: 'FINISHED', currentQuestion: null, activeAt: null };
+    const data = { questions: [{ participantCount: 1 }] };
+    let resolveExport!: (value: typeof data) => void;
+    getExportDataQueryMock.mockReturnValueOnce(new Promise((resolve) => (resolveExport = resolve)));
+    const finished = { status: 'FINISHED', currentQuestion: null, activeAt: null, hostEnded: true };
     let resolveEnd!: (value: typeof finished) => void;
     endMutateMock.mockReturnValueOnce(new Promise((resolve) => (resolveEnd = resolve)));
 
     const fixture = setup();
+    const component = fixture.componentInstance;
+    const host: HTMLElement = fixture.nativeElement;
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
     fixture.detectChanges();
     await fixture.whenStable();
-    const ending = fixture.componentInstance.onSessionEndAnchorClick();
+    const status = host.querySelector('[data-testid="host-session-results-status"]');
+    expect(status?.getAttribute('role')).toBe('status');
+    expect(status?.textContent?.trim()).toBe('');
+    const ending = component.onSessionEndAnchorClick();
     await vi.waitFor(() => expect(endMutateMock).toHaveBeenCalledOnce());
 
-    expect(fixture.componentInstance.sessionEndPending()).toBe(true);
-    await fixture.componentInstance.onSessionEndAnchorClick();
-    expect(endMutateMock).toHaveBeenCalledOnce();
+    expect(component.sessionEndPending()).toBe(true);
+    expect(component.effectiveStatus()).toBe('ACTIVE');
     expect(getExportDataQueryMock).not.toHaveBeenCalled();
     resolveEnd(finished);
-    await ending;
 
-    expect(fixture.componentInstance.sessionEndPending()).toBe(false);
-    expect(getExportDataQueryMock).toHaveBeenCalledWith({ code: 'ABC123' });
-    expect(fixture.componentInstance.effectiveStatus()).toBe('FINISHED');
+    await vi.waitFor(() => expect(getExportDataQueryMock).toHaveBeenCalledOnce());
+    fixture.detectChanges();
+    expect(getExportDataQueryMock).toHaveBeenCalledWith(
+      { code: 'ABC123' },
+      { signal: expect.any(AbortSignal) },
+    );
+    expect(component.effectiveStatus()).toBe('FINISHED');
+    expect(component.session()?.hostEnded).toBe(true);
+    expect(component.sessionEndPending()).toBe(true);
+    expect(status?.textContent).toContain('Die Session ist beendet. Die Ergebnisse werden geladen');
+    expect(host.querySelector('[data-testid="host-session-results-pending"]')).not.toBeNull();
+    expect(host.querySelector('#session-finished-heading')).toBeNull();
+
+    await component.onSessionEndAnchorClick();
+    expect(await component.canDeactivate()).toBe(false);
+    expect(dialogOpenMock).toHaveBeenCalledOnce();
+    expect(endMutateMock).toHaveBeenCalledOnce();
     expect(dismissFinishProjectionMutateMock).not.toHaveBeenCalled();
+    expect(navigate).not.toHaveBeenCalled();
+
+    resolveExport(data);
+    await ending;
+    fixture.detectChanges();
+    expect(component.sessionEndPending()).toBe(false);
+    expect(host.querySelector('[data-testid="host-session-results-pending"]')).toBeNull();
+    expect(host.querySelector('#session-finished-heading')).not.toBeNull();
+    expect(navigate).not.toHaveBeenCalled();
     fixture.destroy();
   });
 
@@ -7728,24 +7755,59 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
 
     await fixture.componentInstance.onSessionEndAnchorClick();
 
-    expect(getExportDataQueryMock).toHaveBeenCalledWith({ code: 'ABC123' });
+    expect(getExportDataQueryMock).toHaveBeenCalledWith(
+      { code: 'ABC123' },
+      { signal: expect.any(AbortSignal) },
+    );
     expect(navigate).toHaveBeenCalledWith('/', { replaceUrl: true });
     fixture.destroy();
   });
 
-  it('lässt die Abschlussansicht bei einem fehlgeschlagenen Ergebnisabruf erreichbar', async () => {
-    getInfoQueryMock.mockResolvedValue({ ...defaultSession, status: 'ACTIVE' });
-    getExportDataQueryMock.mockRejectedValueOnce(new Error('Export unavailable'));
-    const fixture = setup();
-    fixture.detectChanges();
-    await fixture.whenStable();
+  it.each(['Ergebnissen', 'fehlgeschlagenem Abruf'])(
+    'zeigt und fokussiert nach dem Ende aus Q&A bei %s den Quiz-Abschluss',
+    async (lookup) => {
+      getInfoQueryMock.mockResolvedValue({
+        ...defaultSession,
+        status: 'ACTIVE',
+        channels: {
+          quiz: { enabled: true },
+          qa: { enabled: true, open: false, title: null, moderationMode: false },
+          quickFeedback: { enabled: true, open: false },
+        },
+      });
+      if (lookup === 'fehlgeschlagenem Abruf') {
+        getExportDataQueryMock.mockRejectedValueOnce(new Error('Export unavailable'));
+      } else {
+        getExportDataQueryMock.mockResolvedValueOnce({ questions: [{ participantCount: 1 }] });
+      }
+      const fixture = setup();
+      const host: HTMLElement = fixture.nativeElement;
+      const navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
+      fixture.detectChanges();
+      await fixture.whenStable();
+      fixture.componentInstance.activeChannel.set('qa');
+      fixture.detectChanges();
 
-    await fixture.componentInstance.onSessionEndAnchorClick();
+      const button = host.querySelector<HTMLButtonElement>(
+        '.session-host__exit-anchor-button--end',
+      );
+      expect(button).not.toBeNull();
+      button?.focus();
+      button?.click();
+      await vi.waitFor(() => {
+        fixture.detectChanges();
+        const heading = host.querySelector<HTMLHeadingElement>('h1#session-finished-heading');
+        expect(heading).not.toBeNull();
+        expect(document.activeElement).toBe(heading);
+      });
 
-    expect(fixture.componentInstance.effectiveStatus()).toBe('FINISHED');
-    expect(dismissFinishProjectionMutateMock).not.toHaveBeenCalled();
-    fixture.destroy();
-  });
+      expect(fixture.componentInstance.activeChannel()).toBe('quiz');
+      expect(fixture.componentInstance.effectiveStatus()).toBe('FINISHED');
+      expect(dismissFinishProjectionMutateMock).not.toHaveBeenCalled();
+      expect(navigate).not.toHaveBeenCalled();
+      fixture.destroy();
+    },
+  );
 
   it('fragt nach einem fehlgeschlagenen Session-Ende erst beim erfolgreichen Retry nach Ergebnissen', async () => {
     getInfoQueryMock.mockResolvedValue({ ...defaultSession, status: 'ACTIVE' });
