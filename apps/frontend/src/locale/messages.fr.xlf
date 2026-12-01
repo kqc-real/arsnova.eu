@@ -24476,16 +24476,16 @@
         </context-group>
       </trans-unit>
       <trans-unit id="sessionHost.leaveConsequenceExportAfterEnd" datatype="html">
-        <source>Du hast bereits Ergebnisse. Nach dem Beenden kannst du sie in der Abschlussansicht exportieren oder Feedback ansehen.</source>
-        <target>Tu as déjà des résultats. Après avoir terminé, tu peux les exporter ou consulter les retours dans la vue finale.</target>
+        <source>Wenn Ergebnisse vorliegen, kannst du sie nach dem Beenden in der Abschlussansicht exportieren oder Feedback ansehen.</source>
+        <target>Si des résultats sont disponibles, tu peux les exporter ou consulter les retours dans la vue finale après la fin de la session.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/session/session-host/session-host.component.ts</context>
           <context context-type="linenumber">7215</context>
         </context-group>
       </trans-unit>
       <trans-unit id="sessionHost.leaveConsequenceNoResultsYet" datatype="html">
-        <source>Es liegen noch keine verwertbaren Ergebnisse vor. Nach dem Beenden wirst du direkt zur Startseite geführt.</source>
-        <target>Il n&apos;y a pas encore de résultats exploitables. Après avoir terminé, tu seras redirigé·e directement vers l&apos;accueil.</target>
+        <source>Nach dem Beenden wirst du direkt zur Startseite geführt.</source>
+        <target>Après la fin de la session, tu seras redirigé·e directement vers l&apos;accueil.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/session/session-host/session-host.component.ts</context>
           <context context-type="linenumber">7219</context>

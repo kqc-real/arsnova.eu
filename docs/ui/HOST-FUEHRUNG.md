@@ -101,6 +101,10 @@ Jeder bestehende Startseiten-Chip startet direkt ein sessiongebundenes Format oh
 
 In der Gesamtauswertung und in der Abschlussprojektion bleiben bereits geladene Ranglisten während weiterer Abrufe sichtbar. Der Host zeigt die Ladeanzeige für die Selbsteinschätzung beim ersten Abruf. Weitere Abrufe laufen im Hintergrund.
 
+Beim globalen Sessionende prüft der Host erst nach der Bestätigung durch den Server, ob Quiz-Ergebnisse für die Abschlussansicht vorliegen. Ohne Ergebnisse führt der Weg direkt zur Startseite. Wenn der Ergebnisabruf fehlschlägt, bleibt die Abschlussansicht mit ihren Exportaktionen erreichbar. Aus dem Blitzlicht führt das globale Sessionende direkt zur Startseite.
+
+Der Beitrittsdialog reserviert die Fläche für den QR-Code ab dem Öffnen. Bei verzögerter QR-Erzeugung behalten der Session-Code und die Dialogaktionen ihre Position. `Escape` schließt den Dialog und gibt den Fokus an den QR-Button zurück.
+
 Der Verlassenpfad bei offenem Q&A versucht das Blitzlicht zu schließen, bevor er zur Startseite navigiert. Scheitert dieser Schließrequest, blockiert das bestehende Fehlerverhalten das Verlassen nicht; Q&A bleibt offen und Blitzlicht kann weiterhin offen sein. Die Regel betrifft `leaveHostViewKeepingQaOpen` und den entsprechenden `canDeactivate`-Pfad. Sie darf weder als globales Ende noch als Zusage ausgelegt werden, beim Verlassen sämtliche Nebenformate offen zu halten. Der eigene Home-Pfad aus der bereits erreichten Quiz-Abschlussansicht bleibt davon getrennt.
 
 **Bestehende Ausnahme zum pauschalen Issue-Wortlaut:** Bei offenem Q&A bleibt »Zur Startseite« der Verlassen-Pfad, der die Fragenwand erhält. »Session beenden« steht zusätzlich im Menü und öffnet den globalen Enddialog. Das gilt auch nach Quiz-`FINISHED`, solange Host-Chrome sichtbar bleibt (offenes oder noch unkonfiguriertes Q&A, Nachbereitung). »Zur Startseite« in der Abschlussansicht bleibt ein reiner Home-Pfad ohne globales Sessionende. Die Aussage aus #470, Sessionende sei immer direkt erreichbar, darf daher nicht vorbehaltlos als umgesetzt markiert werden. Slice 5 verändert diesen Lifecycle-Vertrag nicht.

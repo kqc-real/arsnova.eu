@@ -40,6 +40,7 @@ import { resolveYjsRelayConfig, YjsRelayServer } from './lib/yjsRelay';
 import { createCspReportRouter } from './lib/cspReportIngest';
 import { createCspReportOnlyMiddleware } from './lib/cspReportOnly';
 import { createHttpCorsMiddleware } from './lib/httpCors';
+import { createFrontendStaticFilesRouter } from './lib/frontendStaticFiles';
 import { beginWordCloudAnalysisCacheShutdown } from './lib/wordCloudAnalysisCache';
 import {
   assertYjsShareTokenSecretConfigured,
@@ -206,16 +207,9 @@ if (fs.existsSync(frontendDist)) {
       });
     }
 
-    // /assets/* aus de/ (lokalisiert: Manifest-Icons werden unter /assets referenziert)
+    // Manifest-Icons werden in lokalisierten Builds auch unter /assets referenziert.
     app.use('/assets', express.static(path.join(frontendDist, fallbackLocale ?? 'en', 'assets')));
-    // Locale-prefixed assets: fallthrough false → fehlende Dateien liefern 404 statt SPA-index
-    for (const locale of availableLocales) {
-      app.use(
-        `/${locale}/assets`,
-        express.static(path.join(frontendDist, locale, 'assets'), { fallthrough: false }),
-      );
-    }
-    app.use(express.static(frontendDist));
+    app.use(createFrontendStaticFilesRouter(frontendDist));
 
     for (const locale of availableLocales) {
       const localeIndexPath = path.join(frontendDist, locale, 'index.html');
@@ -245,7 +239,7 @@ if (fs.existsSync(frontendDist)) {
       }
     });
   } else {
-    app.use(express.static(frontendDist));
+    app.use(createFrontendStaticFilesRouter(frontendDist));
     const spaFallbackHtml = readFirstAvailableHtml(rootIndexPath, csrPath);
     app.get(/.*/, (_req, res, next) => {
       if (spaFallbackHtml) {

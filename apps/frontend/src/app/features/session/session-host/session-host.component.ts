@@ -8605,7 +8605,7 @@ export class SessionHostComponent implements OnInit, OnDestroy {
    */
   async onSessionEndAnchorClick(event?: Event): Promise<void> {
     const canEndGlobalSession = this.isSessionActive() || this.effectiveStatus() === 'FINISHED';
-    if (!canEndGlobalSession || this.sessionEndPending()) {
+    if (!canEndGlobalSession || this.sessionEndPending() || this.controlPending()) {
       return;
     }
     const focusReturn =
@@ -8614,40 +8614,25 @@ export class SessionHostComponent implements OnInit, OnDestroy {
         : this.document.activeElement instanceof HTMLElement
           ? this.document.activeElement
           : null;
+    const canShowQuizResults =
+      this.session()?.type === 'QUIZ' && this.activeChannel() !== 'quickFeedback';
     this.sessionEndPending.set(true);
-    let shouldShowFinishedView = false;
     try {
-      const hasExportableResults = await this.hasExportableResultsAfterSessionEnd();
-      shouldShowFinishedView = this.activeChannel() !== 'quickFeedback' && hasExportableResults;
-      const confirmed = await this.confirmSessionEnd(undefined, hasExportableResults, focusReturn);
-      if (!confirmed || !this.code) {
-        return;
+      if (await this.confirmSessionEnd(undefined, canShowQuizResults, focusReturn)) {
+        await this.endSession(canShowQuizResults);
       }
-      if (shouldShowFinishedView) {
-        await this.endSession();
-      } else {
-        await this.endSessionAndNavigateHome();
-      }
-    } catch {
-      const retry = shouldShowFinishedView
-        ? () => void this.endSession()
-        : () => void this.retryEndSessionAndNavigateHome();
-      this.openHostSteeringCalloutForSteeringFailure(retry);
     } finally {
       this.sessionEndPending.set(false);
     }
   }
 
-  private async hasExportableResultsAfterSessionEnd(): Promise<boolean> {
-    if (!this.code) {
-      return false;
-    }
+  private async hasExportableResultsAfterSessionEnd(code: string): Promise<boolean> {
     try {
-      const data = await trpc.session.getExportData.query({ code: this.code.toUpperCase() });
+      const data = await this.withHostAccessRetry(() => trpc.session.getExportData.query({ code }));
       return this.hasExportableSessionResults(data);
     } catch {
-      const participantCount = this.participantsPayload()?.participantCount ?? 0;
-      return participantCount > 0;
+      // Keep the finished view available if the result lookup failed.
+      return true;
     }
   }
 
@@ -8751,7 +8736,7 @@ export class SessionHostComponent implements OnInit, OnDestroy {
 
   private async confirmSessionEnd(
     onCancelUserGesture?: () => void,
-    hasExportableResults = false,
+    canShowQuizResults = false,
     focusReturn: HTMLElement | null = this.document.activeElement instanceof HTMLElement
       ? this.document.activeElement
       : null,
@@ -8768,13 +8753,13 @@ export class SessionHostComponent implements OnInit, OnDestroy {
         $localize`:@@sessionHost.leaveConsequenceWaitingCount:${participants}:participantCount: Teilnehmende sind noch in der Session.`,
       );
     }
-    if (hasExportableResults) {
+    if (canShowQuizResults) {
       consequences.push(
-        $localize`:@@sessionHost.leaveConsequenceExportAfterEnd:Du hast bereits Ergebnisse. Nach dem Beenden kannst du sie in der Abschlussansicht exportieren oder Feedback ansehen.`,
+        $localize`:@@sessionHost.leaveConsequenceExportAfterEnd:Wenn Ergebnisse vorliegen, kannst du sie nach dem Beenden in der Abschlussansicht exportieren oder Feedback ansehen.`,
       );
     } else {
       consequences.push(
-        $localize`:@@sessionHost.leaveConsequenceNoResultsYet:Es liegen noch keine verwertbaren Ergebnisse vor. Nach dem Beenden wirst du direkt zur Startseite geführt.`,
+        $localize`:@@sessionHost.leaveConsequenceNoResultsYet:Nach dem Beenden wirst du direkt zur Startseite geführt.`,
       );
     }
     if (shouldWarnAboutBonusCodes) {
@@ -8855,14 +8840,23 @@ export class SessionHostComponent implements OnInit, OnDestroy {
     if (!this.code) {
       return;
     }
+    await this.requestSessionEnd(this.code.toUpperCase());
+    this.markSessionFinishedLocally();
+    await this.navigateHomeAfterSessionEnd();
+  }
+
+  private async requestSessionEnd(code: string) {
     try {
-      await trpc.session.end.mutate({ code: this.code.toUpperCase() });
+      return await trpc.session.end.mutate({ code });
     } catch (error) {
       if (!this.isSessionAlreadyFinishedError(error)) {
         throw error;
       }
+      return null;
     }
-    this.markSessionFinishedLocally();
+  }
+
+  private async navigateHomeAfterSessionEnd(): Promise<void> {
     await this.dismissFinishProjection();
     // Host-Token behalten: Claim auf der Startseite braucht x-host-token.
     rememberPendingHostInvite(this.code.toUpperCase());
@@ -8879,13 +8873,7 @@ export class SessionHostComponent implements OnInit, OnDestroy {
       return;
     }
     try {
-      await this.dismissFinishProjection();
-      rememberPendingHostInvite(this.code.toUpperCase());
-      this.markSessionUnavailable({ keepHostToken: true });
-      await this.exitFullscreenBeforeHomeNavigation();
-      await this.ngZone.run(async () => {
-        await this.router.navigateByUrl(this.localizedPath('/'), { replaceUrl: true });
-      });
+      await this.navigateHomeAfterSessionEnd();
     } catch {
       this.openHostSteeringCalloutForSteeringFailure(
         () => void this.navigateHomeFromFinishedSession(),
@@ -16638,26 +16626,40 @@ export class SessionHostComponent implements OnInit, OnDestroy {
     URL.revokeObjectURL(url);
   }
 
-  async endSession(): Promise<void> {
+  private async endSession(canShowQuizResults: boolean): Promise<void> {
     if (this.controlPending() || !this.code) return;
+    const code = this.code.toUpperCase();
     this.controlPending.set(true);
     try {
       this.stopCountdown();
       this.countdownSeconds.set(null);
       this.abortInflightWordCloudHttpRequests();
-      const result = await trpc.session.end.mutate({ code: this.code.toUpperCase() });
-      this.statusUpdate.set(result);
-      this.syncCurrentQuestionForHost(null);
+      const result = await this.requestSessionEnd(code);
+      if (this.destroyRef.destroyed || this.code.toUpperCase() !== code) return;
+      const showResults =
+        canShowQuizResults && (await this.hasExportableResultsAfterSessionEnd(code));
+      if (this.destroyRef.destroyed || this.code.toUpperCase() !== code) return;
+      if (result) {
+        this.statusUpdate.set(result);
+        this.syncCurrentQuestionForHost(null);
+      } else {
+        this.markSessionFinishedLocally();
+      }
       this.dismissHostSteeringCallout();
-      if (result.status === 'FINISHED') {
+      if (showResults) {
         this.scrollHostFinishedIntoView();
+      } else {
+        await this.navigateHomeFromFinishedSession();
       }
     } catch (error) {
+      if (this.destroyRef.destroyed || this.code.toUpperCase() !== code) return;
       if (this.isSessionNotFoundError(error)) {
         await this.navigateHomeAfterSessionUnavailable();
         return;
       }
-      this.openHostSteeringCalloutForSteeringFailure(() => void this.endSession());
+      this.openHostSteeringCalloutForSteeringFailure(
+        () => void this.endSession(canShowQuizResults),
+      );
     } finally {
       this.controlPending.set(false);
     }

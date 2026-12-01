@@ -9,8 +9,7 @@ const SOUND_PATHS: Record<SoundKey, string> = {
 };
 
 /** Kurzer stiller Clip, damit die erste Nutzeraktion das Media-Element freigibt. */
-const MUSIC_UNLOCK_SRC =
-  'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQAAAAA=';
+const MUSIC_UNLOCK_SRC = 'assets/sound/music-unlock.wav';
 
 const MUSIC_PATHS: Record<string, string> = {
   LOBBY_0: 'assets/sound/lobby/Song0.mp3',

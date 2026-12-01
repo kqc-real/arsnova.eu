@@ -667,6 +667,13 @@ Online-Navigationen Runtime-Header nicht aus einem alten App-Shell-Cache
 übernehmen. Die vorhandenen A11y-Gates gegen diesen Build ausführen. Ein legitimer Report ist
 Beobachtungsevidenz und darf nicht allein zum Aufweiten von `script-src` führen.
 
+`npm run test -w @arsnova/backend -- src/lib/frontendStaticFiles.test.ts`
+prüft vorhandene Fonts und JS-Dateien, HTTP 404 für fehlende Dateien sowie
+den HTML-Fallback für direkte Aufrufe von App-Routen. Die Audio-Freigabe im
+Host lädt den stillen Clip `assets/sound/music-unlock.wav` beim ersten Klick
+von derselben Origin. Im Browser-Smoke nach einem Klick den späteren Start
+der Hintergrundmusik und die Konsole auf CSP-Meldungen prüfen.
+
 Für W2.5 zusätzlich:
 
 ```bash

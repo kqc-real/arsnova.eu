@@ -2663,6 +2663,7 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
     fixture.detectChanges();
     fixture.nativeElement.setAttribute('tabindex', '-1');
     fixture.nativeElement.focus();
+    fixture.componentInstance.qrDataUrl.set('');
     fixture.componentInstance.joinInfoPopoverOpen.set(true);
     fixture.detectChanges();
     await fixture.whenStable();
@@ -2686,6 +2687,18 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
     expect(overlayCode?.hasAttribute('aria-label')).toBe(false);
     expect(overlayCode?.querySelector('.sr-only')?.textContent?.trim()).toBe('Session-Code ABC123');
     expect(overlayCode?.querySelector('[aria-hidden="true"]')?.textContent?.trim()).toBe('ABC123');
+    const qrSlot = overlay?.querySelector('.session-host__join-menu-qr-slot');
+    expect(qrSlot).toBeTruthy();
+    expect(qrSlot?.querySelector('img')).toBeNull();
+
+    fixture.componentInstance.qrDataUrl.set(
+      'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7',
+    );
+    fixture.detectChanges();
+
+    expect(overlay?.querySelector('.session-host__join-menu-qr-slot')).toBe(qrSlot);
+    expect(qrSlot?.querySelector('img')?.alt).toBe(fixture.componentInstance.joinUrl);
+    expect(closeButton?.isConnected).toBe(true);
 
     (
       fixture.componentInstance as unknown as {
@@ -7656,11 +7669,95 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
     fixture.detectChanges();
     await fixture.whenStable();
 
-    await fixture.componentInstance.endSession();
+    await fixture.componentInstance.onSessionEndAnchorClick();
 
     expect(clearHostTokenMock).toHaveBeenCalledWith('ABC123');
     expect(navigateByUrlSpy).toHaveBeenCalledWith('/', { replaceUrl: true });
     expect(fixture.componentInstance.hostSteeringCallout()).toBeNull();
+    expect(getExportDataQueryMock).not.toHaveBeenCalled();
+    fixture.destroy();
+  });
+
+  it('fragt Quiz-Ergebnisse erst nach dem bestätigten Session-Ende ab', async () => {
+    getInfoQueryMock.mockResolvedValue({ ...defaultSession, status: 'ACTIVE' });
+    getExportDataQueryMock.mockResolvedValue({
+      questions: [{ participantCount: 1 }],
+    });
+    const finished = { status: 'FINISHED', currentQuestion: null, activeAt: null };
+    let resolveEnd!: (value: typeof finished) => void;
+    endMutateMock.mockReturnValueOnce(new Promise((resolve) => (resolveEnd = resolve)));
+
+    const fixture = setup();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    const ending = fixture.componentInstance.onSessionEndAnchorClick();
+    await vi.waitFor(() => expect(endMutateMock).toHaveBeenCalledOnce());
+
+    expect(fixture.componentInstance.sessionEndPending()).toBe(true);
+    await fixture.componentInstance.onSessionEndAnchorClick();
+    expect(endMutateMock).toHaveBeenCalledOnce();
+    expect(getExportDataQueryMock).not.toHaveBeenCalled();
+    resolveEnd(finished);
+    await ending;
+
+    expect(fixture.componentInstance.sessionEndPending()).toBe(false);
+    expect(getExportDataQueryMock).toHaveBeenCalledWith({ code: 'ABC123' });
+    expect(fixture.componentInstance.effectiveStatus()).toBe('FINISHED');
+    expect(dismissFinishProjectionMutateMock).not.toHaveBeenCalled();
+    fixture.destroy();
+  });
+
+  it('kehrt nach einem Quiz ohne Ergebnisse trotz anwesender Teilnehmender zur Startseite zurück', async () => {
+    getInfoQueryMock.mockResolvedValue({
+      ...defaultSession,
+      status: 'ACTIVE',
+      participantCount: 3,
+    });
+    const fixture = setup();
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    await fixture.componentInstance.onSessionEndAnchorClick();
+
+    expect(getExportDataQueryMock).toHaveBeenCalledWith({ code: 'ABC123' });
+    expect(navigate).toHaveBeenCalledWith('/', { replaceUrl: true });
+    fixture.destroy();
+  });
+
+  it('lässt die Abschlussansicht bei einem fehlgeschlagenen Ergebnisabruf erreichbar', async () => {
+    getInfoQueryMock.mockResolvedValue({ ...defaultSession, status: 'ACTIVE' });
+    getExportDataQueryMock.mockRejectedValueOnce(new Error('Export unavailable'));
+    const fixture = setup();
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    await fixture.componentInstance.onSessionEndAnchorClick();
+
+    expect(fixture.componentInstance.effectiveStatus()).toBe('FINISHED');
+    expect(dismissFinishProjectionMutateMock).not.toHaveBeenCalled();
+    fixture.destroy();
+  });
+
+  it('fragt nach einem fehlgeschlagenen Session-Ende erst beim erfolgreichen Retry nach Ergebnissen', async () => {
+    getInfoQueryMock.mockResolvedValue({ ...defaultSession, status: 'ACTIVE' });
+    getExportDataQueryMock.mockResolvedValue({ questions: [{ participantCount: 1 }] });
+    endMutateMock.mockRejectedValueOnce(new Error('End unavailable'));
+    const fixture = setup();
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    await fixture.componentInstance.onSessionEndAnchorClick();
+
+    expect(fixture.componentInstance.sessionEndPending()).toBe(false);
+    expect(fixture.componentInstance.effectiveStatus()).toBe('ACTIVE');
+    expect(getExportDataQueryMock).not.toHaveBeenCalled();
+    const retry = fixture.componentInstance.hostSteeringCallout()?.retry;
+    expect(retry).toBeTypeOf('function');
+    retry?.();
+    await vi.waitFor(() => expect(fixture.componentInstance.effectiveStatus()).toBe('FINISHED'));
+    expect(endMutateMock).toHaveBeenCalledTimes(2);
+    expect(getExportDataQueryMock).toHaveBeenCalledOnce();
     fixture.destroy();
   });
 
