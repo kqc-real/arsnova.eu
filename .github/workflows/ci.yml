@@ -2267,7 +2267,8 @@ jobs:
 
           worker_pid_limit_hits() {
             "${runtime_compose[@]}" \
-              exec -T pdf-worker awk '$1 == "max" { print $2 }' /sys/fs/cgroup/pids.events
+              exec -T pdf-worker cat /sys/fs/cgroup/pids.events \
+              | awk '$1 == "max" { print $2 }'
           }
           pid_limit_hits_before="$(worker_pid_limit_hits)"
           "${runtime_compose[@]}" \
