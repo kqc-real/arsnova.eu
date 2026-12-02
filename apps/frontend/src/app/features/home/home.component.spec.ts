@@ -1,3 +1,4 @@
+import { mockTrpcRequest } from '../../testing/trpc-test-mock';
 /**
  * Unit-Tests für HomeComponent (Session-Code, Navigation, Controls, Preset-Integration).
  */
@@ -1473,11 +1474,11 @@ describe('HomeComponent', () => {
       const pendingIssue = new Promise<ReturnType<typeof issuedHostAccess>>((resolve) => {
         releaseIssue = resolve;
       });
-      vi.mocked(trpc.session.issueHostAccessToken.mutate).mockImplementationOnce(
+      mockTrpcRequest(trpc.session.issueHostAccessToken.mutate).mockImplementationOnce(
         () => pendingIssue,
       );
       let getInfoCalls = 0;
-      vi.mocked(trpc.session.getInfo.query).mockImplementation(async () => {
+      mockTrpcRequest(trpc.session.getInfo.query).mockImplementation(async () => {
         getInfoCalls += 1;
         return hostSessionGetInfo('ABC123', true, {
           qaQuestionCount: 2,
@@ -1536,11 +1537,11 @@ describe('HomeComponent', () => {
       vi.mocked(trpc.session.issueHostAccessToken.mutate).mockClear();
       vi.mocked(setHostTokenFromTrpc).mockClear();
       let issued = false;
-      vi.mocked(trpc.session.issueHostAccessToken.mutate).mockImplementation(async () => {
+      mockTrpcRequest(trpc.session.issueHostAccessToken.mutate).mockImplementation(async () => {
         issued = true;
         return issuedHostAccess('fresh-host-token');
       });
-      vi.mocked(trpc.session.getInfo.query).mockImplementation(async () =>
+      mockTrpcRequest(trpc.session.getInfo.query).mockImplementation(async () =>
         hostSessionGetInfo('ABC123', true, {
           qaQuestionCount: 2,
           ...(issued ? { qaPendingQuestionCount: 1 } : {}),
@@ -1579,17 +1580,21 @@ describe('HomeComponent', () => {
       storeHostBrowserCapability('AAA111', 'older-browser-capability-abcdefghijklmnopqrstuvwxyz');
       storeHostBrowserCapability('BBB222', 'newer-browser-capability-abcdefghijklmnopqrstuvwxyz');
       const callOrder: string[] = [];
-      vi.mocked(trpc.session.issueHostAccessToken.mutate).mockImplementation(async (input) => {
-        callOrder.push(`issue:${input.code}`);
-        return issuedHostAccess('issued-host-token', input.code);
-      });
-      vi.mocked(trpc.session.getInfo.query).mockImplementation(async (input: { code: string }) => {
-        callOrder.push(`info:${input.code}`);
-        return hostSessionGetInfo(input.code, true, {
-          qaQuestionCount: 1,
-          qaPendingQuestionCount: 0,
-        });
-      });
+      mockTrpcRequest(trpc.session.issueHostAccessToken.mutate).mockImplementation(
+        async (input) => {
+          callOrder.push(`issue:${input.code}`);
+          return issuedHostAccess('issued-host-token', input.code);
+        },
+      );
+      mockTrpcRequest(trpc.session.getInfo.query).mockImplementation(
+        async (input: { code: string }) => {
+          callOrder.push(`info:${input.code}`);
+          return hostSessionGetInfo(input.code, true, {
+            qaQuestionCount: 1,
+            qaPendingQuestionCount: 0,
+          });
+        },
+      );
 
       const fixture = createHomeFixture();
       fixture.detectChanges();
@@ -1828,8 +1833,8 @@ describe('HomeComponent', () => {
       const { trpc } = await import('../../core/trpc.client');
       storeHostBrowserCapability('AAA111', 'older-browser-capability-abcdefghijklmnopqrstuvwxyz');
       storeHostBrowserCapability('BBB222', 'newer-browser-capability-abcdefghijklmnopqrstuvwxyz');
-      vi.mocked(trpc.session.getInfo.query).mockImplementation(async (input: { code: string }) =>
-        hostSessionGetInfo(input.code, input.code === 'AAA111'),
+      mockTrpcRequest(trpc.session.getInfo.query).mockImplementation(
+        async (input: { code: string }) => hostSessionGetInfo(input.code, input.code === 'AAA111'),
       );
       const fixture = createHomeFixture();
       fixture.detectChanges();
@@ -1871,8 +1876,8 @@ describe('HomeComponent', () => {
       const { trpc } = await import('../../core/trpc.client');
       storeHostBrowserCapability('AAA111', 'older-browser-capability-abcdefghijklmnopqrstuvwxyz');
       storeHostBrowserCapability('BBB222', 'newer-browser-capability-abcdefghijklmnopqrstuvwxyz');
-      vi.mocked(trpc.session.getInfo.query).mockImplementation(async (input: { code: string }) =>
-        hostSessionGetInfo(input.code, true),
+      mockTrpcRequest(trpc.session.getInfo.query).mockImplementation(
+        async (input: { code: string }) => hostSessionGetInfo(input.code, true),
       );
       const fixture = createHomeFixture();
       fixture.detectChanges();
@@ -1904,21 +1909,23 @@ describe('HomeComponent', () => {
       storeHostBrowserCapability('MMM555', 'mid-browser-capability-abcdefghijklmnopqrstuvwxyz');
       storeHostBrowserCapability('AAA111', 'closed-browser-capability-abcdefghijklmnopqrstuvwxyz');
       localStorage.removeItem('arsnova-last-hosted-session');
-      vi.mocked(trpc.session.getInfo.query).mockImplementation(async (input: { code: string }) => {
-        if (input.code === 'AAA111') {
-          return hostSessionGetInfo(input.code, false, {
-            postProcessingEndsAt: '2026-10-01T12:00:00.000Z',
-          });
-        }
-        if (input.code === 'ZZZ999') {
+      mockTrpcRequest(trpc.session.getInfo.query).mockImplementation(
+        async (input: { code: string }) => {
+          if (input.code === 'AAA111') {
+            return hostSessionGetInfo(input.code, false, {
+              postProcessingEndsAt: '2026-10-01T12:00:00.000Z',
+            });
+          }
+          if (input.code === 'ZZZ999') {
+            return hostSessionGetInfo(input.code, true, {
+              qaClosesAt: '2026-09-20T10:00:00.000Z',
+            });
+          }
           return hostSessionGetInfo(input.code, true, {
-            qaClosesAt: '2026-09-20T10:00:00.000Z',
+            qaClosesAt: '2026-09-19T18:00:00.000Z',
           });
-        }
-        return hostSessionGetInfo(input.code, true, {
-          qaClosesAt: '2026-09-19T18:00:00.000Z',
-        });
-      });
+        },
+      );
       const fixture = createHomeFixture();
       fixture.detectChanges();
       await fixture.whenStable();
@@ -1970,8 +1977,8 @@ describe('HomeComponent', () => {
       }
       storeHostBrowserCapability('ZZZ999', 'open-browser-capability-abcdefghijklmnopqrstuvwxyz');
       localStorage.removeItem('arsnova-last-hosted-session');
-      vi.mocked(trpc.session.getInfo.query).mockImplementation(async (input: { code: string }) =>
-        hostSessionGetInfo(input.code, input.code === 'ZZZ999'),
+      mockTrpcRequest(trpc.session.getInfo.query).mockImplementation(
+        async (input: { code: string }) => hostSessionGetInfo(input.code, input.code === 'ZZZ999'),
       );
       const fixture = createHomeFixture();
       fixture.detectChanges();
@@ -2023,8 +2030,8 @@ describe('HomeComponent', () => {
       const { trpc } = await import('../../core/trpc.client');
       storeHostBrowserCapability('AAA111', 'older-browser-capability-abcdefghijklmnopqrstuvwxyz');
       storeHostBrowserCapability('BBB222', 'newer-browser-capability-abcdefghijklmnopqrstuvwxyz');
-      vi.mocked(trpc.session.getInfo.query).mockImplementation(async (input: { code: string }) =>
-        hostSessionGetInfo(input.code, true),
+      mockTrpcRequest(trpc.session.getInfo.query).mockImplementation(
+        async (input: { code: string }) => hostSessionGetInfo(input.code, true),
       );
       const fixture = createHomeFixture();
       fixture.detectChanges();
@@ -2065,8 +2072,8 @@ describe('HomeComponent', () => {
       for (const code of ['AAA111', 'BBB222', 'CCC333']) {
         storeHostBrowserCapability(code, `${code}-browser-capability-abcdefghijklmnopqrstuvwxyz`);
       }
-      vi.mocked(trpc.session.getInfo.query).mockImplementation(async (input: { code: string }) =>
-        hostSessionGetInfo(input.code, input.code === 'AAA111'),
+      mockTrpcRequest(trpc.session.getInfo.query).mockImplementation(
+        async (input: { code: string }) => hostSessionGetInfo(input.code, input.code === 'AAA111'),
       );
       const fixture = createHomeFixture();
       fixture.detectChanges();
@@ -2128,8 +2135,8 @@ describe('HomeComponent', () => {
       for (const code of ['AAA111', 'BBB222', 'CCC333']) {
         storeHostBrowserCapability(code, `${code}-browser-capability-abcdefghijklmnopqrstuvwxyz`);
       }
-      vi.mocked(trpc.session.getInfo.query).mockImplementation(async (input: { code: string }) =>
-        hostSessionGetInfo(input.code, true),
+      mockTrpcRequest(trpc.session.getInfo.query).mockImplementation(
+        async (input: { code: string }) => hostSessionGetInfo(input.code, true),
       );
       const fixture = createHomeFixture();
       fixture.detectChanges();
@@ -2179,8 +2186,8 @@ describe('HomeComponent', () => {
       storeHostBrowserCapability('AAA111', 'older-browser-capability-abcdefghijklmnopqrstuvwxyz');
       storeHostBrowserCapability('BBB222', 'newer-browser-capability-abcdefghijklmnopqrstuvwxyz');
       localStorage.removeItem('arsnova-last-hosted-session');
-      vi.mocked(trpc.session.getInfo.query).mockImplementation(async (input: { code: string }) =>
-        hostSessionGetInfo(input.code, true),
+      mockTrpcRequest(trpc.session.getInfo.query).mockImplementation(
+        async (input: { code: string }) => hostSessionGetInfo(input.code, true),
       );
       const fixture = createHomeFixture();
       fixture.detectChanges();
@@ -2318,14 +2325,14 @@ describe('HomeComponent', () => {
       const { trpc } = await import('../../core/trpc.client');
       seedHostCapability();
       storeHostBrowserCapability('XYZ789', 'other-browser-capability-abcdefghijklmnopqrstuvwxyz');
-      vi.mocked(trpc.session.getInfo.query).mockImplementation((input: { code: string }) =>
+      mockTrpcRequest(trpc.session.getInfo.query).mockImplementation((input: { code: string }) =>
         Promise.resolve(hostSessionGetInfo(input.code, true, { qaQuestionCount: 1 })),
       );
       let releaseEnd!: (value: ReturnType<typeof finishedHostSession>) => void;
       const pendingEnd = new Promise<ReturnType<typeof finishedHostSession>>((resolve) => {
         releaseEnd = resolve;
       });
-      vi.mocked(trpc.session.end.mutate).mockImplementationOnce(() => pendingEnd);
+      mockTrpcRequest(trpc.session.end.mutate).mockImplementationOnce(() => pendingEnd);
       const fixture = createHomeFixture();
       fixture.detectChanges();
       await fixture.whenStable();
@@ -2388,7 +2395,7 @@ describe('HomeComponent', () => {
         releaseInfo = resolve;
       });
       let infoCalls = 0;
-      vi.mocked(trpc.session.getInfo.query).mockImplementation(() => {
+      mockTrpcRequest(trpc.session.getInfo.query).mockImplementation(() => {
         infoCalls += 1;
         if (infoCalls === 1) {
           return pendingInfo;
@@ -3545,7 +3552,7 @@ describe('HomeComponent', () => {
     it('sperrt die Live-Aktionen während eine Host-Session angelegt wird', async () => {
       const { trpc } = await import('../../core/trpc.client');
       let resolveCreate!: (value: ReturnType<typeof createdHostSession>) => void;
-      vi.mocked(trpc.session.create.mutate).mockImplementationOnce(
+      mockTrpcRequest(trpc.session.create.mutate).mockImplementationOnce(
         () =>
           new Promise((resolve) => {
             resolveCreate = resolve;
@@ -4467,7 +4474,7 @@ describe('HomeComponent', () => {
           endsAt: string;
         };
       }) => void;
-      vi.mocked(trpc.motd.getCurrent.query).mockReturnValueOnce(
+      mockTrpcRequest(trpc.motd.getCurrent.query).mockReturnValueOnce(
         new Promise((resolve) => {
           resolveCurrent = resolve;
         }),
@@ -4652,7 +4659,7 @@ describe('HomeComponent', () => {
     it('schließt das MOTD-Overlay sofort, auch wenn recordInteraction noch hängt', async () => {
       const { trpc } = await import('../../core/trpc.client');
       let resolveRecord!: (value: { ok: true }) => void;
-      vi.mocked(trpc.motd.recordInteraction.mutate).mockImplementationOnce(
+      mockTrpcRequest(trpc.motd.recordInteraction.mutate).mockImplementationOnce(
         () =>
           new Promise((resolve) => {
             resolveRecord = resolve;
