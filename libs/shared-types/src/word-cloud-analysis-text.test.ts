@@ -149,6 +149,12 @@ describe('prepareWordCloudAnalysisText', () => {
     });
   });
 
+  it('behält bewusst als Text maskierte numerische Entities', () => {
+    expect(prepareWordCloudAnalysisText('Vor &amp;#999999999; nach')).toEqual({
+      segments: ['Vor &#999999999; nach'],
+    });
+  });
+
   it('behält Listen-, Tabellen- und Zitatinhalte ohne Marker und mit Grenzen', () => {
     expect(prepareWordCloudAnalysisText('- Eins\n- Zwei')).toEqual({
       segments: ['Eins', 'Zwei'],
