@@ -459,6 +459,10 @@ SOAK_DURATION_MINUTES=30 npm run load:soak:live-session
 SOAK_DURATION_MINUTES=60 npm run load:soak:live-session
 ```
 
+Der Freitext-Lasttest prüft die aktuelle `LEXICAL`-Anfrage und den
+kompatiblen Alias `THEME`. Beide liefern eine nicht leere Analyse mit
+Antwortmodus `LEXICAL`.
+
 Das lokale Q&A-Classroom-Szenario verwendet weiterhin ein
 `SUBMIT_P95_LIMIT_MS` von 1.000 ms. Der CI-Workflow setzt für denselben
 30-Personen-Funktionssmoke explizit 1.500 ms, um Schwankungen geteilter
