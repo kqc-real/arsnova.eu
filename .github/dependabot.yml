@@ -33,25 +33,65 @@ updates:
       # @y/websocket-server 0.1.5 kollidiert mit @y/y (yjs 14) und Root-Override (yjs 13.6.31).
       # exclude-patterns in groups reicht nicht — Dependabot öffnet sonst weiterhin Einzel-PRs.
       - dependency-name: '@y/websocket-server'
+      # Major-Migrationen für Vitest und den Wortwolken-Benchmark laufen separat.
+      - dependency-name: vitest
+        update-types: ['version-update:semver-major']
+      - dependency-name: '@vitest/*'
+        update-types: ['version-update:semver-major']
+      - dependency-name: d3-cloud
+        update-types: ['version-update:semver-major']
     groups:
       angular:
         patterns:
           - '@angular/*'
           - '@angular-devkit/*'
-        update-types:
-          - minor
-          - patch
+          - '@angular-eslint/*'
+          - angular-eslint
+        update-types: [minor, patch]
+      prisma:
+        patterns:
+          - prisma
+          - '@prisma/*'
+          - pg
+          - '@types/pg'
+        update-types: [minor, patch]
+      realtime:
+        patterns:
+          - ws
+          - '@types/ws'
+          - yjs
+          - y-websocket
+          - y-indexeddb
+          - y-protocols
+        update-types: [minor, patch]
+      trpc:
+        patterns:
+          - '@trpc/*'
+          - zod
+        update-types: [minor, patch]
+      content-rendering:
+        patterns:
+          - dompurify
+          - marked
+          - katex
+          - highlight.js
+        update-types: [minor, patch]
+      pdf:
+        patterns:
+          - pdfkit
+          - '@types/pdfkit'
+          - pdf-lib
+          - pdfjs-dist
+        update-types: [minor, patch]
+      playwright:
+        patterns:
+          - playwright
+          - '@playwright/*'
+        update-types: [minor, patch]
       testing:
-        dependency-type: development
         patterns:
           - vitest
           - '@vitest/*'
-          - playwright
-      production-patches:
-        dependency-type: production
-        update-types:
-          - patch
-          - minor
-        exclude-patterns:
-          # @y/websocket-server 0.1.5 kollidiert mit @y/y (yjs 14) und Root-Override (yjs 13.6.31).
-          - '@y/websocket-server'
+          - '@analogjs/*'
+          - jsdom
+        update-types: [minor, patch]
