@@ -1,3 +1,4 @@
+import { mockTrpcRequest } from '../../testing/trpc-test-mock';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { readFileSync } from 'node:fs';
@@ -211,7 +212,7 @@ describe('AdminComponent', () => {
     const detailA = detailFor(sessionA, 'AAAAAA', 'ARS-AAAA-2345');
     const detailB = detailFor(sessionB, 'BBBBBB', 'ARS-BBBB-2345');
     let resolveReset!: (value: ReturnType<typeof resetOutput>) => void;
-    vi.mocked(trpc.admin.resetSessionHostAccess.mutate).mockReturnValue(
+    mockTrpcRequest(trpc.admin.resetSessionHostAccess.mutate).mockReturnValue(
       new Promise((resolve) => {
         resolveReset = resolve;
       }),
@@ -233,7 +234,7 @@ describe('AdminComponent', () => {
     const component = createComponent();
     const detailA = detailFor(sessionA, 'AAAAAA');
     let resolveReset!: (value: ReturnType<typeof resetOutput>) => void;
-    vi.mocked(trpc.admin.resetSessionHostAccess.mutate).mockReturnValue(
+    mockTrpcRequest(trpc.admin.resetSessionHostAccess.mutate).mockReturnValue(
       new Promise((resolve) => {
         resolveReset = resolve;
       }),
