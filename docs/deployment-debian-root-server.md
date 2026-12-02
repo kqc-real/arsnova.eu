@@ -84,9 +84,12 @@ Die Webanwendung ist über Nginx auf **80** und **443** erreichbar. Port **22** 
 
 ### 2.1 System aktualisieren
 
+Bei der Erstinstallation auf einem leeren Host die Pakete wie unten aktualisieren.
+Auf einem bestehenden App-Host gilt zuerst der [Wartungs-Preflight](#82-paketupdates-und-neustarts).
+
 ```bash
 sudo apt update && sudo apt full-upgrade -y
-sudo apt install -y ca-certificates curl git openssl dnsutils ripgrep
+sudo apt install -y ca-certificates curl git openssl dnsutils ripgrep python3
 ```
 
 ### 2.2 Benutzer und SSH härten
@@ -1048,6 +1051,157 @@ Die HTTPS-Smokes verwendeten das Test-CA-Zertifikat in der VM.
 Für die Produktionsabnahme bleiben öffentliches DNS und Let’s Encrypt, der
 SSH-Aufruf aus GitHub Actions, der Offsite-Restore und externe Alarme zu prüfen.
 Die vollständige Go-Live-Checkliste gilt weiterhin für den Zielhost.
+
+### 8.2 Paketupdates und Neustarts
+
+#### Startvertrag
+
+Auf bestehenden App-Hosts startet der aktivierte Docker-Dienst die **bereits
+angelegten Container** anhand ihrer Restart-Policies aus
+`docker-compose.prod.yml`. PostgreSQL, Redis, App A, PDF-Worker und die
+aktivierten Sidecars verwenden `always`. App B, App C und der Yjs-Relay
+verwenden `unless-stopped` und müssen vor der Wartung laufen, wenn sie zum
+Sollprofil gehören. Ein von Hand gestoppter Container mit dieser Policy bleibt
+beim nächsten Boot gestoppt. Compose-`depends_on` steuert den expliziten
+Compose-Start. Beim Host-Neustart gelten die Restart-Policies und die
+Laufzeit-Reconnects der Dienste. [Docker-Dokumentation zu Restart-Policies](https://docs.docker.com/engine/containers/start-containers-automatically/)
+
+Ein zusätzlicher systemd-Start oder -Stop des Compose-Stacks ist auf
+Produktionshosts zu entfernen. Für die explizite Wiederherstellung gilt der
+Produktionswrapper mit `.env.production`, `.env.arsnova-image` und, soweit
+vorhanden, `.deploy-state/text-sidecars.env`. App A, Replikate, PDF-Worker
+und Relay verwenden denselben freigegebenen App-Digest. Bei aktivierten
+Sidecars sind Registry-Digests oder die im
+[Sidecar-Runbook](operations/PRODUCTION-TEXT-SIDECARS.md) vorgesehenen
+unveränderlichen lokalen Image-IDs Pflicht. PostgreSQL und Redis bleiben
+auf den vorhandenen Datenvolumes. Der Wiederanlauf umfasst weder einen
+lokalen Build noch einen neuen Release.
+
+#### Verbindlicher Preflight
+
+Vor **jedem Paketupdate auf einem bestehenden Host** und vor jedem geplanten
+Reboot das Wartungsfenster abstimmen, laufende Sessions beenden und Deploys
+sowie Topologie- und Sidecar-Wechsel bis zur Abnahme aussetzen. Einen
+alternativen Administrationszugang über die Host-Konsole prüfen.
+
+```bash
+cd /home/deploy/arsnova.eu
+python3 scripts/monitoring/arsnova_host_preflight.py --role app --app-dir "$PWD"
+systemctl is-enabled docker nginx
+systemctl --failed
+systemctl list-timers arsnova-backup.timer arsnova-restore-check.timer
+sudo stat -c '%y %n' /var/lib/arsnova-backup/last-success /var/lib/arsnova-restore-check/last-success
+```
+
+Der lesende Preflight meldet verdächtige aktivierte oder laufende Stack-Units,
+Alt-Timer, fehlende oder inkonsistente Offsite-Timer und eine vorhandene
+Deploy-Sperre. Er gibt keine Unit-Befehlszeilen aus. Bei einem Befund zuerst
+die Unit, ihre Drop-ins und gegebenenfalls aufrufende Timer oder
+Abhängigkeiten lokal prüfen. Die Kommandos `ExecStart*`, `ExecStop` und
+`ExecStopPost` vollständig verfolgen, auch bei aufgerufenen Wrappern.
+Ausgaben zu Unit-Konfigurationen können Zugangsdaten enthalten und bleiben
+auf dem Host. [Migration für bestehende Hosts](server-erste-hilfe.md#legacy-units-sicher-ablösen)
+
+Vor Freigabe des Updates oder Reboots:
+
+1. Offsite-Backup und isolierten Restore anhand der Erfolgsmarker und
+   Service-Journale bestätigen. Der lokale Wartungscheck warnt standardmäßig
+   ab 30 Stunden beziehungsweise 40 Tagen. Bei fehlendem oder zu altem
+   Nachweis zuerst nach dem [Backup-/Restore-Runbook](operations/BACKUP-RESTORE-RUNBOOK.md#systemd-installieren)
+   einen erfolgreichen Lauf herstellen. Laufende Backups und Restores
+   abwarten.
+2. Den Sollmodus und die aktivierten Sidecars festhalten.
+   `./scripts/prod-replicas.sh mode` liefert bei konfiguriertem Nginx-Control
+   `single`, `dual` oder `triple`. `primary` ist ein Übergangszustand.
+   Ältere Single-Installationen ohne Control-Endpoint bestätigen den
+   Single-Betrieb anhand der Nginx-Konfiguration und des Containerbestands.
+3. `.env.arsnova-image` und `.deploy-state/current.state` mit der laufenden
+   Version abgleichen. Eine abgebrochene Release-Rotation mit dem
+   [Deploy-Recover](#105-manuelles-deploy-auf-dem-server) klären. Bei
+   `TEXT_SIDECARS_PENDING=true` zuerst den dokumentierten
+   [Sidecar-Recover](operations/PRODUCTION-TEXT-SIDECARS.md) ausführen.
+   Für jeden vorgesehenen Dienst die aufgelöste Referenz (mit
+   `./scripts/prod-compose.sh config --images <Dienst>`, bei Replikaten
+   zusätzlich mit `-f docker-compose.prod.replicas.yml`) und die lokale
+   Image-ID abgleichen. Keine vollständige Compose-Konfiguration ausgeben.
+4. Den folgenden Bestand vor der Wartung aufnehmen. Erwartet werden
+   PostgreSQL, Redis, App A und PDF-Worker. In `dual` kommen App B und Relay
+   hinzu, in `triple` auch App C. Ergänzend gelten die konfigurierten
+   Sidecars (spaCy, Encoder und gegebenenfalls die Same-Host-Labor-LLM).
+   Alle erwarteten Container müssen laufen und healthy sein. Das Image,
+   die passende Restart-Policy und die tatsächlichen PostgreSQL- und
+   Redis-Volume-Namen festhalten. Den Compose-Projektnamen aus dem Label
+   `com.docker.compose.project` von App A notieren.
+
+```bash
+uname -r
+docker version --format '{{.Server.Version}}'
+docker compose version --short
+docker ps -a --filter 'name=arsnova-v3-' --format '{{.Names}} {{.Status}}'
+docker ps --filter 'name=arsnova-v3-' --format '{{.Names}}' |
+  xargs -r docker inspect --format '{{.Name}} {{.Id}} {{.Image}} {{.HostConfig.RestartPolicy.Name}}'
+docker inspect --format '{{.Name}} {{range .Mounts}}{{if eq .Type "volume"}}{{.Name}}->{{.Destination}} {{end}}{{end}}' \
+  arsnova-v3-postgres arsnova-v3-redis
+docker inspect --format '{{index .Config.Labels "com.docker.compose.project"}}' arsnova-v3-app
+```
+
+#### Abnahme nach dem Reboot
+
+Die Bestandsaufnahme wiederholen, bis alle Dienste im gewählten Sollprofil
+healthy sind. Den **laufenden** Kernel sowie Docker- und Compose-Version
+mit dem Wartungsziel abgleichen. Nginx-Modus, Container- und Image-IDs sowie
+die Mounts für PostgreSQL und Redis mit dem Vorher-Bestand vergleichen.
+Vorhandene Daten mit einer bekannten Datenprobe bestätigen. Bei
+Abweichungen und HTTP 502 der [Erste-Hilfe-Checkliste](server-erste-hilfe.md#wartung-und-wiederanlauf)
+folgen.
+
+- Offsite- und Restore-Timer sowie fehlgeschlagene systemd-Units erneut
+  prüfen. Bei einem Fehler den betroffenen Service im Journal prüfen.
+- Von außerhalb des Hosts `https://arsnova.eu/de/` und
+  `https://arsnova.eu/trpc/health.check` abrufen. Erwartet werden HTTP 200
+  sowie `status: ok` und `redis: ok`.
+- Ein Testquiz mit getrennten Host- und Teilnehmer-Clients ausführen. Die
+  Abstimmung muss live erscheinen. Eine Änderung der Quiz-Sammlung muss
+  über `/yjs-ws` im zweiten Client ankommen. Einen Client kurz trennen,
+  offline ändern und die Synchronisation nach Wiederverbindung prüfen.
+- Bei aktivem LLM-Pfad den
+  [privaten LLM-Healthcheck vom App-Host](operations/OPEN-WEIGHT-LLM-SECOND-HOST-RUNBOOK.md#11-verbindung-vom-app-host-prüfen)
+  und die für den aktivierten Consumer vorgesehene kurze Funktionsprobe
+  ausführen.
+
+#### Neustartnachweis in der Debian-VM
+
+Am 2. Dezember 2026 lief der Test auf Debian 13 ARM64 mit Kernel
+`6.12.118+deb13-cloud-arm64`, Docker 29.10.1 und Compose 5.8.1. Der
+Checkout `98b4305e` lief mit gepinntem App-Image im Modus `dual`,
+spaCy per Registry-Digest und dem Encoder per unveränderlicher lokaler
+Image-ID.
+
+- Vor dem Reboot meldete der Preflight eine testweise aktivierte
+  `arsnova.service` mit Compose-Start und -Stop sowie einen alten
+  PG-Backup-Timer. Beide blieben inaktiv. Nach Deaktivierung meldete der
+  Check die beiden offiziellen Timer als konsistent. Die offiziellen
+  Services hatten einen verschlüsselten Restic-Snapshot über ein lokales
+  SFTP-Testziel erstellt und daraus 43 Tabellen isoliert wiederhergestellt.
+- Nach `systemctl reboot` bestätigte die neue Kernel-Boot-ID den
+  Neustart. Alle acht vorgesehenen Container waren ohne Compose-Aufruf
+  healthy. Container-IDs, Image-IDs und lokaler Image-Bestand blieben
+  gleich. PostgreSQL und Redis nutzten dieselben Volumes. Die drei
+  vorhandenen Testquizze und ein per Redis-AOF persistierter Testwert
+  überstanden den Neustart.
+- Die Website und `health.check` lieferten über Nginx-HTTPS mit lokaler
+  ACME-CA HTTP 200. Der tRPC-Heartbeat, die Abstimmung mit Host und
+  Teilnehmer und der Yjs-Offline/Reconnect-Test waren erfolgreich.
+- In separaten Prüfungen wurde ein fehlender Relay mit dem bisherigen
+  Digest wieder angelegt. PostgreSQL- und Redis-Container sowie ihre
+  Volumes blieben erhalten. Eine aktive Test-Unit wurde nach Deaktivierung
+  und neutralisierten Stop-Hooks angehalten. Die ursprünglichen
+  Test-Stop-Hooks wurden dabei nicht ausgeführt.
+
+Der dedizierte Inferenz-Host ist separat abgenommen. Der Betreiber
+bestätigte den automatischen Start desselben Containers und private
+Healthchecks auf dem Host und vom App-Host aus.
+[Wartungsprotokoll des Inferenz-Hosts](https://github.com/kqc-real/arsnova.eu/issues/784#issuecomment-7350654728)
 
 ---
 

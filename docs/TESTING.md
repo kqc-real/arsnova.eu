@@ -1010,6 +1010,28 @@ prüfen. Yjs muss vor und nach der Umschaltung per Nginx erreichbar sein und
 bei einer Rotation über eine Replika den alten Socket schließen.
 [Produktions-Runbook](operations/PRODUCTION-REPLICAS.md).
 
+### Host-Wartung und Neustart
+
+```bash
+python3 -m unittest discover -s scripts/monitoring/tests -p 'test_*.py'
+```
+
+Der Preflight-Test deckt laufende und aktivierte konkurrierende Units,
+Start- und Stop-Hooks, abweichende Timer-Ziele, fehlende persistente
+Kalender-Timer, eine aktive Produktionssperre und bereinigte Meldungen ab.
+
+Für den Integrationstest einen laufenden Stack auf einem separaten
+Debian-Host oder in einer VM verwenden. Die offiziellen Backup-Timer
+mit frischen Backup- und Restore-Nachweisen einrichten. Eine Legacy-Start-Unit
+und ihren alten Backup-Timer zunächst ausschließlich aktivieren, ohne sie
+zu starten. Der Check muss beide melden und nach ihrer Deaktivierung
+wieder erfolgreich sein. Vor dem Reboot Container-, Image- und Volume-IDs
+sowie eine PostgreSQL- und Redis-Datenprobe aufnehmen. Nach dem Reboot
+den neuen Boot, das erwartete Sollprofil und die unveränderten Identitäten
+und Daten nachweisen. Website, API und Live-Sync vor einem manuellen
+Compose-Aufruf prüfen.
+[Wartungsverfahren und VM-Nachweis](deployment-debian-root-server.md#82-paketupdates-und-neustarts)
+
 ### Rollout der Produktions-Sidecars
 
 `node --test scripts/deploy/deploy-by-digest.test.mjs` prüft den gemeinsamen
