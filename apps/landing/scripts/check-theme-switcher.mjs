@@ -21,12 +21,34 @@ async function waitForServer() {
   throw new Error(`Landing unter ${BASE_URL} nicht erreichbar.`);
 }
 
-async function waitForColorScheme(page, expected, timeoutMs = 3000) {
-  await page.waitForFunction(
-    (mode) => getComputedStyle(document.documentElement).colorScheme.includes(mode),
-    expected,
-    { timeout: timeoutMs },
-  );
+async function waitForSystemPalette(page, expected, label) {
+  // The media-query styles and the JS color-scheme update can settle on different frames.
+  try {
+    await page.waitForFunction(
+      (mode) => {
+        const scheme = getComputedStyle(document.documentElement).colorScheme;
+        const background = getComputedStyle(document.body).backgroundColor;
+        const channels = background.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/i);
+        if (!scheme.includes(mode) || !channels) return false;
+        const [, r, g, b] = channels.map(Number);
+        const luminance = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
+        return mode === 'dark' ? luminance <= 0.5 : luminance > 0.5;
+      },
+      expected,
+      { timeout: 3000 },
+    );
+  } catch (error) {
+    const palette = await page.evaluate(() => ({
+      scheme: getComputedStyle(document.documentElement).colorScheme,
+      background: getComputedStyle(document.body).backgroundColor,
+    }));
+    throw new Error(
+      `${label}: system+${expected} did not render its palette (${JSON.stringify(palette)})`,
+      {
+        cause: error,
+      },
+    );
+  }
 }
 
 function assertVisibleFocus(styles, label) {
@@ -236,40 +258,11 @@ async function assertThemeSwitcher(page, buttonId, label) {
   }
 
   await page.emulateMedia({ colorScheme: 'light' });
-  await waitForColorScheme(page, 'light');
-  let themeColor = await page.evaluate(() => {
-    const explicit = document.querySelector('meta[data-landing-theme-color="explicit"]');
-    return {
-      colorScheme: getComputedStyle(document.documentElement).colorScheme,
-      bg: getComputedStyle(document.body).backgroundColor,
-      explicitMedia: explicit?.getAttribute('media'),
-    };
-  });
-  if (!themeColor.colorScheme.includes('light')) {
-    throw new Error(
-      `${label}: system+light OS did not resolve to light (${themeColor.colorScheme})`,
-    );
-  }
-
+  await waitForSystemPalette(page, 'light', label);
   await page.emulateMedia({ colorScheme: 'dark' });
-  await waitForColorScheme(page, 'dark');
-  themeColor = await page.evaluate(() => ({
-    colorScheme: getComputedStyle(document.documentElement).colorScheme,
-    bg: getComputedStyle(document.body).backgroundColor,
-  }));
-  if (!themeColor.colorScheme.includes('dark')) {
-    throw new Error(`${label}: system+dark OS did not resolve to dark (${themeColor.colorScheme})`);
-  }
-  const darkBg = themeColor.bg.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/i);
-  if (!darkBg) throw new Error(`${label}: could not parse dark body bg ${themeColor.bg}`);
-  const darkLum =
-    (0.2126 * Number(darkBg[1]) + 0.7152 * Number(darkBg[2]) + 0.0722 * Number(darkBg[3])) / 255;
-  if (darkLum > 0.5) {
-    throw new Error(`${label}: system+dark expected dark background, got ${themeColor.bg}`);
-  }
-
+  await waitForSystemPalette(page, 'dark', label);
   await page.emulateMedia({ colorScheme: 'light' });
-  await waitForColorScheme(page, 'light');
+  await waitForSystemPalette(page, 'light', label);
 }
 
 async function assertFallbackWithoutStoredValue(browser) {
