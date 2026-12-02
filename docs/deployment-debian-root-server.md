@@ -1,18 +1,17 @@
 # Deployment: arsnova.eu auf Debian Root-Server
 
-> **Stand:** 2026-07-05 — abgeglichen mit `docker-compose.prod.yml`, `.env.production.example`, `scripts/deploy.sh`, Root-[README](../README.md), [ENVIRONMENT.md](ENVIRONMENT.md), [SECURITY-OVERVIEW.md](SECURITY-OVERVIEW.md), [TESTING.md](TESTING.md) und [server-erste-hilfe.md](server-erste-hilfe.md).
+> **Abgleich vom 2. Dezember 2026** mit `docker-compose.prod.yml`, der Env-Vorlage und den Release-Skripten. Der [lokale Installationstest](#81-lokaler-installationstest) umfasst Erstdeploy, Replikatfreigabe und Wiederherstellung.
 >
-> **Domain:** Die hier beschriebene Produktionsinstanz ist unter
-> https://arsnova.eu erreichbar. Falls bei künftigen Deployments ein
-> anderer Hostname verwendet wird, passe die Nginx-Konfiguration sowie
-> DNS‑Einträge entsprechend an. Optional kann eine ältere Subdomain per **301**
-> auf `https://arsnova.eu` zeigen, falls noch alte URLs in Umlauf sind.
+> Die Beispiele verwenden `arsnova.eu`. Für eine andere Domain DNS, Nginx,
+> Zertifikat und `PUBLIC_FRONTEND_URL` gemeinsam anpassen. Für den GitHub-Deploy
+> muss `DEPLOY_HOST` ein öffentlich über HTTPS erreichbarer Hostname sein.
 >
-> **Incident-Runbook:** Für akute Serverprobleme wie 500er/404, ungültige
-> Zertifikate, volle Platte oder Neustarts von Nginx/Docker Compose siehe
-> [server-erste-hilfe.md](server-erste-hilfe.md).
+> Bei akuten Störungen hilft die [Server-Erste-Hilfe](server-erste-hilfe.md).
 
-Vorschlag für das Deployment auf einem externen Linux-Root-Server (Debian) nach aktuellem Stand der Technik: Let's Encrypt, Firewall, gehärteter Server. **Bei Hetzner** (Cloud oder Root) gelten die gleichen Schritte; Besonderheiten und Vereinfachungen sind in Abschnitt 2.7 und Abschnitt 11 beschrieben.
+Für den veröffentlichten Produktions-Digest einen **ARM64-Server mit Debian 12
+oder 13** wählen. App A dient der Erstinstallation. Der reguläre
+[Produktionsbetrieb mit Replikaten](operations/PRODUCTION-REPLICAS.md)
+verwendet zwei Apps auf demselben Host und einen dedizierten Yjs-Relay.
 
 ---
 
@@ -77,7 +76,7 @@ Im Rest dieser Anleitung verwenden wir `micro` zum Bearbeiten von Dateien – du
 - **3001** – WebSocket (tRPC-Subscriptions)
 - **3002** – WebSocket (Yjs Quiz-Sync)
 
-Nach außen werden nur **80** und **443** exponiert; Nginx leitet auf die Container-Ports weiter.
+Die Webanwendung ist über Nginx auf **80** und **443** erreichbar. Port **22** dient SSH. Für Replikate bleiben die weiteren App-, Relay- und Kontrollports an Loopback gebunden.
 
 ---
 
@@ -87,16 +86,21 @@ Nach außen werden nur **80** und **443** exponiert; Nginx leitet auf die Contai
 
 ```bash
 sudo apt update && sudo apt full-upgrade -y
+sudo apt install -y ca-certificates curl git openssl dnsutils ripgrep
 ```
 
 ### 2.2 Benutzer und SSH härten
+
+Für die Serverinstallation brauchst du einen dauerhaft erreichbaren
+Admin-Zugang mit `sudo`. Falls bisher nur `root` erreichbar ist, richte zuerst
+einen persönlichen Admin-Account ein und prüfe die SSH-Key-Anmeldung und
+`sudo -v` in einer zweiten Sitzung. Die folgenden Administrationsbefehle
+laufen über diesen Zugang.
 
 **Dedizierten User für Deployment anlegen** (z. B. `deploy`):
 
 ```bash
 sudo adduser deploy
-sudo usermod -aG docker deploy   # nach Docker-Installation
-sudo usermod -aG sudo deploy    # optional, für Admin-Aufgaben
 ```
 
 **SSH-Schlüsselpaar erstellen (auf deinem Mac):**
@@ -113,6 +117,11 @@ Du wirst nach einem Speicherort gefragt (Standard: `~/.ssh/id_ed25519`) und opti
 ssh-copy-id -i ~/.ssh/id_ed25519.pub deploy@<server-ip>
 ```
 
+Wenn der Server noch keine Anmeldung für den neuen Account zulässt, trage
+den öffentlichen Schlüssel aus der bestehenden Admin-Sitzung in
+`/home/deploy/.ssh/authorized_keys` ein. Verzeichnis und Datei müssen `deploy`
+gehören. Verwende Modus `0700` für `.ssh` und `0600` für `authorized_keys`.
+
 **Testen:** Verbinde dich in einer neuen Terminal-Session per Key:
 
 ```bash
@@ -121,27 +130,29 @@ ssh deploy@<server-ip>
 
 Wenn das funktioniert (kein Passwort nötig), erst **dann** SSH härten.
 
-**SSH härten** – öffne die SSH-Konfiguration **auf dem Server**:
-
-```bash
-sudo micro /etc/ssh/sshd_config
-```
-
-Setze folgende Werte (oder ergänze sie am Ende):
+**SSH härten.** Halte die bestehende Admin-Sitzung offen. Prüfe
+`/etc/ssh/sshd_config` und die eingebundenen Dateien unter
+`/etc/ssh/sshd_config.d/`. OpenSSH verwendet für die meisten Direktiven den
+ersten gelesenen Wert. Hinterlege deshalb die folgenden Werte im wirksamen
+globalen Abschnitt und prüfe auf frühere widersprechende Einstellungen.
 
 ```text
 PermitRootLogin no
 PasswordAuthentication no
+KbdInteractiveAuthentication no
 PubkeyAuthentication yes
 ```
 
-**Wichtig:** Nach jeder Änderung an `/etc/ssh/sshd_config` muss der SSH-Dienst neu gestartet werden:
-
 ```bash
-sudo systemctl restart sshd
+sudo sshd -t &&
+  sudo sshd -T | grep -E '^(permitrootlogin|passwordauthentication|kbdinteractiveauthentication|pubkeyauthentication) '
 ```
 
-> **Tipp:** Teste den SSH-Zugang vorher in einer **zweiten, offenen SSH-Session**, bevor du die erste schließt. Falls die Konfiguration fehlerhaft ist, kannst du über die zweite Session korrigieren, ohne dich auszusperren.
+Prüfe bei vorhandenen `Match`-Regeln auch die für den Deploy-Zugang wirksame
+Konfiguration mit `sshd -T -C`. Lade den Dienst nach der erfolgreichen Prüfung
+mit `sudo systemctl reload ssh` neu und teste eine **neue** Key-Anmeldung,
+bevor du die bestehende Admin-Sitzung schließt.
+[Debian-Dokumentation zu sshd_config](https://manpages.debian.org/trixie/openssh-server/sshd_config.5.en.html)
 
 ### 2.3 Firewall (UFW)
 
@@ -183,7 +194,7 @@ sudo dpkg-reconfigure -plow unattended-upgrades   # "Yes" wählen
 
 ### 2.7 Hetzner (Cloud oder Root-Server)
 
-- **Image:** Debian 12 (oder 13) beim Anlegen des Servers wählen – dann sind die Befehle in diesem Dokument 1:1 anwendbar.
+- **Image:** ARM64 mit Debian 12 oder 13 für den veröffentlichten App-Digest wählen.
 - **Firewall:** Zusätzlich zur UFW (Abschnitt 2.3) bietet die **Hetzner Cloud** eine **Cloud Firewall** in der Konsole (Netzwerk-Ebene). Optional: Regeln dort setzen (SSH 22, HTTP 80, HTTPS 443) und UFW nur als zweite Ebene nutzen oder weglassen. Bei **Root-Servern** nur UFW.
 - **SSH vor UFW:** Vor `ufw enable` unbedingt Port 22 freigeben, sonst Aussperrung (bei Cloud: ggf. Konsole/Recovery nutzen).
 - **DNS:** Wenn die Domain bei Hetzner (DNS) verwaltet wird: A- und ggf. AAAA-Einträge auf die Server-IP (bzw. IPv6) zeigen lassen, bevor Let's Encrypt läuft.
@@ -193,14 +204,36 @@ sudo dpkg-reconfigure -plow unattended-upgrades   # "Yes" wählen
 
 ## 3. Docker und Docker Compose
 
+Installiere Docker Engine und das Compose-Plugin aus dem
+[offiziellen Docker-APT-Repository für Debian](https://docs.docker.com/engine/install/debian/#install-using-the-apt-repository).
+Auf einem frischen Debian-Host:
+
 ```bash
-# Offizielle Docker-Installation (Debian)
-curl -fsSL https://get.docker.com -o get-docker.sh
-sudo sh get-docker.sh
-sudo usermod -aG docker $USER   # bzw. deploy
+sudo install -m 0755 -d /etc/apt/keyrings
+sudo curl -fsSL https://download.docker.com/linux/debian/gpg -o /etc/apt/keyrings/docker.asc
+sudo chmod a+r /etc/apt/keyrings/docker.asc
+
+. /etc/os-release
+sudo tee /etc/apt/sources.list.d/docker.sources >/dev/null <<EOF
+Types: deb
+URIs: https://download.docker.com/linux/debian
+Suites: $VERSION_CODENAME
+Components: stable
+Architectures: $(dpkg --print-architecture)
+Signed-By: /etc/apt/keyrings/docker.asc
+EOF
+
+sudo apt update
+sudo apt install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
+sudo systemctl enable --now docker
+sudo usermod -aG docker deploy
 ```
 
-Docker Compose V2 ist bei neueren Docker-Installationen enthalten (`docker compose`).
+Melde dich anschließend in einer **neuen SSH-Sitzung als `deploy`** an und
+prüfe den Zugriff mit `docker info` sowie `docker compose version`. Die
+Docker-Gruppe hat praktisch Root-Rechte. Verwende für GitHub Actions einen
+eigenen SSH-Schlüssel für diesen Account.
+[Docker-Dokumentation zu Gruppenrechten](https://docs.docker.com/engine/install/linux-postinstall/)
 
 ---
 
@@ -253,7 +286,17 @@ sudo ln -s /etc/nginx/sites-available/arsnova-click /etc/nginx/sites-enabled/
 sudo nginx -t && sudo systemctl reload nginx
 ```
 
-Wenn `nginx -t` „syntax is ok" meldet, ist alles bereit für Certbot.
+Nach dem Reload den benannten Virtual Host lokal prüfen. Ersetze den
+Beispielnamen durch den Namen aus deiner Nginx-Konfiguration.
+
+```bash
+curl --noproxy '*' -fsSI --resolve arsnova.eu:80:127.0.0.1 http://arsnova.eu/
+```
+
+Erwartet werden HTTP `301` und `Location: https://arsnova.eu/`. Unmittelbar
+nach dem Reload kann noch die bisherige Site antworten. Dann die Prüfung
+wiederholen. Liefert sie weiter die Nginx-Standardseite, prüfe den Link unter
+`sites-enabled` und den `server_name`, bevor du mit Certbot fortfährst.
 
 ---
 
@@ -267,13 +310,21 @@ sudo apt install -y certbot python3-certbot-nginx
 
 ### 5.2 Zertifikat beantragen
 
-**Voraussetzung:** Die Domain muss per DNS (A- und ggf. AAAA-Eintrag) bereits auf die Server-IP zeigen. Das lässt sich z. B. prüfen mit:
+Jeder mit `-d` angeforderte Name muss über öffentliches DNS auf den Server
+führen. Let’s Encrypt muss den Server über Port 80 erreichen können. Wenn du
+nur die Hauptdomain betreibst, verwende sie bei `server_name` und bei Certbot.
+Prüfe für alle beantragten Namen die IPv4- und gegebenenfalls IPv6-Einträge.
 
 ```bash
-dig arsnova.eu +short    # sollte eure Server-IP zeigen
+dig arsnova.eu A +short
+dig arsnova.eu AAAA +short
+dig www.arsnova.eu A +short
+dig www.arsnova.eu AAAA +short
 ```
 
-Dann Certbot starten:
+Wenn die Namen auf den Server zeigen und Port 80 erreichbar ist, starte
+Certbot. Für einen isolierten VM-Test ohne öffentliche Domain siehe
+[Abschnitt 8.1](#81-lokaler-installationstest).
 
 ```bash
 sudo mkdir -p /var/www/certbot
@@ -420,8 +471,7 @@ liefern. Bei einer bestehenden Installation muss der Wert vor dem App-Deploy
 auch in der aktiven Host-Datei `/etc/nginx/sites-available/arsnova-click` stehen;
 `scripts/deploy.sh` verwaltet diese Nginx-Datei nicht. Nach einer Änderung
 `sudo nginx -t` ausführen und Nginx erst bei erfolgreichem Test neu laden.
-Die vorhandene `.env.production` bleibt beim Deploy erhalten: Dort muss
-`OPEN_WEIGHT_LLM_LEARNING_TIMEOUT_MS=300000` stehen. Ein alter Wert von
+Die vorhandene `.env.production` bleibt beim Deploy erhalten. Wenn die Lernzielableitung aktiviert ist, verwende dort das aktuelle Batch-Budget `OPEN_WEIGHT_LLM_LEARNING_TIMEOUT_MS=300000`. Ein alter Wert von
 `120000` würde auch mit dem neuen App-Image jeden Batch nach zwei Minuten
 abbrechen.
 Falls die aktive Konfiguration zusätzlich eine eigene HTTP-`location /trpc`
@@ -563,17 +613,19 @@ sudo chmod +x /etc/letsencrypt/renewal-hooks/deploy/reload-nginx.sh
 
 Das Repository enthält die aktuelle Produktionsvorlage in [`docker-compose.prod.yml`](../docker-compose.prod.yml). Diese Datei ist die Quelle der Wahrheit; die wichtigsten Eigenschaften:
 
-- Genau **eine** App-Instanz bedient HTTP, tRPC-WebSockets und Yjs. Live-Signale
-  und Teile des Presenter-/Cache-Zustands sind prozesslokal; ein Mehrinstanzbetrieb
-  ist nicht freigegeben. Plan und Gate:
-  [operations/MULTI-INSTANCE-PLAN.md](operations/MULTI-INSTANCE-PLAN.md).
+- App A bedient im Basismodus HTTP, tRPC-WebSockets und Yjs. Der
+  [Replikabetrieb](operations/PRODUCTION-REPLICAS.md) ergänzt App B und
+  optional App C, einen dedizierten Yjs-Relay und gemeinsame Redis-Signale.
+  Alle Apps verwenden dasselbe PostgreSQL, denselben Redis und denselben
+  PDF-Worker. App A führt Migrationen und die geplante Bereinigung aus.
 - `postgres`, `redis` und `app` laufen in einem internen Docker-Netzwerk.
   Der separate `pdf-worker` besitzt mit `network_mode: none` überhaupt keinen
   Netzwerk-Stack außerhalb von Loopback.
 - App-Ports `3000`, `3001`, `3002` sind nur auf `127.0.0.1` gebunden; externer Zugriff läuft ausschließlich über Nginx/TLS.
-- `.env.production` wird per `env_file` nur in Datenbank, Redis und App geladen.
-  Das vermeidet leere App-Secrets, während der PDF-Worker bewusst keine
-  Datenbank-, Redis-, JWT-, Admin- oder Diagnose-Secrets erhält.
+- Compose lädt `.env.production` für PostgreSQL und die App-Dienste.
+  Der dedizierte Yjs-Relay nutzt dieselbe Konfiguration für Redis und die
+  Share-Token-Schlüssel. Der PDF-Worker erhält keine Datenbank-, Redis-,
+  JWT-, Admin- oder Diagnose-Secrets.
 - Der App-Container läuft non-root, ohne Linux-Capabilities und mit
   `no-new-privileges`. Sein Root-Dateisystem ist read-only.
 - Chromium läuft ausschließlich im ebenfalls non-root/capability-freien
@@ -590,10 +642,11 @@ Das Repository enthält die aktuelle Produktionsvorlage in [`docker-compose.prod
   konsistent mit dem App-Service ab.
 - Der App-Healthcheck prüft `http://localhost:3000/trpc/health.check`.
 - Der Worker-Healthcheck prüft ausschließlich `/health` auf dem Unix-Socket.
-- Der optionale spaCy-Sidecar (Story 1.14b, umgesetzt) ist ein eigenes Python-Image ohne
-  TCP-Port, Compose-Profil `nlp`. `deploy.sh` startet ihn nicht. Die App mountet
-  `spacy_socket` read-only; `NLP_ENABLED` kommt aus `.env.production` und bleibt
-  Default `false`. Standard-Modelle sind MIT `de`/`en` ([NOTICE](../NOTICE)).
+- Der optionale spaCy-Sidecar läuft ohne TCP-Port im Compose-Profil
+  `nlp`. Bei `NLP_ENABLED=true` rollt `deploy.sh` den zum App-Commit
+  veröffentlichten spaCy-Digest mit aus. Die App bindet `spacy_socket`
+  schreibgeschützt ein. Die Vorlage lässt NLP ausgeschaltet.
+  [Sidecar-Rollout](operations/PRODUCTION-TEXT-SIDECARS.md)
 - Der optionale Word-Cloud-Encoder (Story 1.14c Stufe 1) ist ein eigenes Python-Image ohne
   TCP-Port, Compose-Profil `encoder`. `deploy.sh` startet ihn nicht. Die App mountet
   `wordcloud_encoder_socket` read-only; `WORD_CLOUD_SEMANTIC_ENABLED` kommt aus
@@ -619,112 +672,53 @@ Das Repository enthält die aktuelle Produktionsvorlage in [`docker-compose.prod
   bleiben für Provider-Rebroadcasts zulässig. Eigene Ausgangsbudgets begrenzen
   die Sync-/Reconnect-Verstärkung.
 
-Start über den Operator-Wrapper (lädt `.env.production` und `.env.arsnova-image`):
-
-```bash
-./scripts/prod-compose.sh up -d
-```
-
-Ohne `.env.arsnova-image` (Fresh-Host) nur Infrastruktur starten, danach Digest-Deploy:
-
-```bash
-./scripts/prod-compose.sh up -d postgres redis
-export DEPLOY_DIR=/home/deploy/arsnova.eu
-export DEPLOY_IMAGE='ghcr.io/kqc-real/arsnova.eu@sha256:<64-hex>'
-export DEPLOY_SHA='<40-hex>'
-export DEPLOY_BRANCH=main
-./scripts/deploy/checkout-deploy-sha.sh
-./scripts/deploy.sh
-```
+Nach einem erfolgreichen Digest-Deploy lädt der Operator-Wrapper
+`.env.production` und die gespeicherte Image-Referenz aus `.env.arsnova-image`.
+Für Status und Logs `./scripts/prod-compose.sh ps` und
+`./scripts/prod-compose.sh logs app --tail 80` verwenden. Für eine
+Neuinstallation zuerst die Umgebung anlegen und dann den Digest-Deploy
+aus Abschnitt 7 ausführen.
 
 ### 6.2 Umgebungsvariablen (Produktion)
 
-**Datei:** `.env.production` (nicht ins Git, nur auf dem Server). Ausgangspunkt ist [`.env.production.example`](../.env.production.example):
+Klonen und Konfiguration als `deploy` anlegen. Bei einem Fork die URL des
+eigenen Repositories verwenden.
 
-```dotenv
-POSTGRES_USER=arsnova_user
-POSTGRES_PASSWORD=<starkes-Passwort-setzen>
-POSTGRES_DB=arsnova_v3
-DATABASE_URL="postgresql://arsnova_user:<starkes-Passwort>@postgres:5432/arsnova_v3?schema=public"
-REDIS_URL="redis://redis:6379"
-JWT_SECRET=<starker-zufälliger-Schlüssel>
-ADMIN_SECRET=<starker-admin-schlüssel>
-ADMIN_DIAGNOSTIC_SECRET=<separat-setzen>
-CSP_REPORT_HASH_SECRET=<separater-zufälliger-csp-report-hash-schlüssel>
-
-NODE_ENV=production
-PORT=3000
-HOST=0.0.0.0
-WS_PORT=3001
-WS_HOST=0.0.0.0
-TRPC_WS_MAX_CONNECTIONS=1200
-TRPC_WS_MAX_CONNECTIONS_PER_SESSION=1100
-TRPC_WS_MAX_CONNECTIONS_PER_PARTICIPANT=2
-TRPC_WS_MAX_UPGRADES_PER_MINUTE=3000
-TRPC_WS_MAX_MESSAGES_PER_10_SECONDS=120
-TRPC_WS_MAX_MESSAGES_GLOBAL_PER_10_SECONDS=30000
-YJS_WS_PORT=3002
-YJS_WS_HOST=0.0.0.0
-YJS_WS_MAX_CONNECTIONS=1000
-YJS_WS_MAX_CONNECTIONS_PER_ROOM=200
-YJS_WS_MAX_UPGRADES_PER_MINUTE=3000
-YJS_WS_MAX_UPGRADES_PER_ROOM_PER_MINUTE=600
-YJS_WS_MAX_PAYLOAD_BYTES=16777216
-YJS_WS_MAX_MESSAGES_PER_10_SECONDS=600
-YJS_WS_MAX_BYTES_PER_10_SECONDS=33554432
-YJS_WS_MAX_MESSAGES_PER_ROOM_PER_10_SECONDS=6000
-YJS_WS_MAX_BYTES_PER_ROOM_PER_10_SECONDS=268435456
-YJS_WS_MAX_MESSAGES_GLOBAL_PER_10_SECONDS=30000
-YJS_WS_MAX_BYTES_GLOBAL_PER_10_SECONDS=1073741824
-YJS_WS_MAX_DOCUMENT_BYTES_PER_ROOM=15728640
-YJS_WS_MAX_DOCUMENT_BYTES_GLOBAL=268435456
-YJS_WS_MAX_AWARENESS_STATE_BYTES=4096
-YJS_WS_MAX_OUTBOUND_BYTES_PER_10_SECONDS=33554432
-YJS_WS_MAX_OUTBOUND_BYTES_PER_ROOM_PER_10_SECONDS=268435456
-YJS_WS_MAX_OUTBOUND_BYTES_GLOBAL_PER_10_SECONDS=1073741824
-TRUST_PROXY_HOPS=1
-
-ADMIN_SESSION_TTL_SECONDS=28800
-ADMIN_LEGAL_HOLD_DEFAULT_DAYS=30
-
-RATE_LIMIT_SESSION_CODE_WINDOW_SECONDS=60
-RATE_LIMIT_SESSION_CODE_CLIENT_FAILURES_PER_WINDOW=5
-RATE_LIMIT_SESSION_CODE_CODE_SOFT_CAP_PER_WINDOW=600
-RATE_LIMIT_SESSION_CODE_GLOBAL_SOFT_CAP_PER_WINDOW=5000
-RATE_LIMIT_SESSION_CODE_DELAY_BASE_MS=100
-RATE_LIMIT_SESSION_CODE_DELAY_MAX_MS=1500
-RATE_LIMIT_VOTE_REQUESTS_PER_SECOND=2
-RATE_LIMIT_SESSION_CREATE_PER_HOUR=480
-RATE_LIMIT_SESSION_CREATE_GLOBAL_PER_HOUR=2400
-RATE_LIMIT_SESSION_CREATE_BYPASS_LOCALHOST=false
-CSP_REPORT_GLOBAL_PER_MINUTE=6000
-CSP_REPORT_PER_IP_PER_MINUTE=120
-CSP_REPORT_FALLBACK_GLOBAL_PER_MINUTE=6000
-CSP_REPORT_RETENTION_SECONDS=604800
-RATE_LIMIT_MOTD_GET_CURRENT_PER_MINUTE=1200
-RATE_LIMIT_MOTD_GET_CURRENT_BYPASS_LOCALHOST=false
-RATE_LIMIT_MOTD_LIST_ARCHIVE_PER_MINUTE=180
-RATE_LIMIT_MOTD_RECORD_INTERACTION_PER_MINUTE=120
+```bash
+git clone https://github.com/kqc-real/arsnova.eu.git /home/deploy/arsnova.eu
+cd /home/deploy/arsnova.eu
+if [ ! -e .env.production ]; then
+  (umask 077 && cp .env.production.example .env.production)
+fi
+chmod 600 .env.production
 ```
 
-Starke Passwörter und `JWT_SECRET` z. B. mit `openssl rand -base64 32`,
-`ADMIN_SECRET` und `ADMIN_DIAGNOSTIC_SECRET` jeweils separat mit
-`openssl rand -base64 48` erzeugen. Die beiden Admin-Secrets dürfen nie
-identisch sein. `HOST_SESSION_TTL_SECONDS` ist optional; fehlt der Wert, nutzt
-das Backend 15 Minuten. Der ursprüngliche Host erneuert dieses kurzlebige Token
-aus seiner persistenten Browser-Capability vor dem Ablauf. Bei exakt
-`NLP_ENABLED=true` rollt der App-Release spaCy mit aus. CI baut und veröffentlicht
-`arsnova-spacy:3.8.15-pos1` und übergibt den GHCR-Digest als
-`DEPLOY_SPACY_IMAGE`. Das Deploy-Gate prüft das italienische Modell vor dem
-App-Start. Rollback und Recover lesen die zum Ziel gespeicherte spaCy-Referenz.
-Lokal: `npm run docker:up:nlp`. [Produktions-Rollout](operations/PRODUCTION-TEXT-SIDECARS.md)
+Bearbeite die vollständige [Produktionsvorlage](../.env.production.example)
+auf dem Server. Die bereits verwendeten Schlüssel bei Updates und Restores
+aus der bestehenden Konfiguration beziehungsweise dem Backup übernehmen.
 
-Analog Encoder Stufe 1: Image
-`docker build -t arsnova-wordcloud-encoder:e5-small docker/wordcloud-encoder`, dann
-`COMPOSE_PROFILES=encoder WORD_CLOUD_ENCODER_IMAGE=arsnova-wordcloud-encoder:e5-small ./scripts/prod-compose.sh up -d wordcloud-encoder`
-und `WORD_CLOUD_SEMANTIC_ENABLED=true`. Rollback `WORD_CLOUD_SEMANTIC_ENABLED=false` und
-`stop wordcloud-encoder`. `deploy.sh` startet den Encoder nicht. Produktdoku:
-[word-cloud-semantic.md](features/word-cloud-semantic.md).
+| Wert                                         | Einstellung für die Erstinstallation                                                                                                                                                                        |
+| -------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POSTGRES_PASSWORD` und `DATABASE_URL`       | Dasselbe starke Passwort für PostgreSQL und die Verbindungs-URL verwenden. Mit `openssl rand -hex 32` ist es direkt URL-tauglich. Andere Passwörter im Passwortteil der URL prozentkodieren.                |
+| `JWT_SECRET`                                 | Separat mit `openssl rand -base64 32` erzeugen. Das Secret dient standardmäßig auch zur Ableitung des Yjs-Share-Schlüssels.                                                                                 |
+| `CAPABILITY_ENVELOPE_KEY_BASE64`             | Separat mit `openssl rand -base64 32` erzeugen. Das Backend verlangt in Produktion genau 32 dekodierte Bytes. Den Schlüssel für Host-Recovery und Admin-Übergaben mit der Produktionskonfiguration sichern. |
+| `ADMIN_SECRET` und `ADMIN_DIAGNOSTIC_SECRET` | Zwei unterschiedliche Werte mit je `openssl rand -base64 48` erzeugen.                                                                                                                                      |
+| `CSP_REPORT_HASH_SECRET`                     | Separaten Wert mit `openssl rand -base64 32` erzeugen.                                                                                                                                                      |
+| `PUBLIC_FRONTEND_URL`                        | Öffentliche HTTPS-Origin der App. Die App verwendet sie für die Origin-Prüfung beim Produktfeedback.                                                                                                        |
+| `TRUST_PROXY_HOPS`                           | Bei genau einem vorgeschalteten Nginx auf `1` belassen.                                                                                                                                                     |
+
+`HOST_SESSION_TTL_SECONDS` ist optional und verwendet standardmäßig
+15 Minuten. Der Host-Browser erneuert dieses Token mit seiner gespeicherten
+Browser-Capability. Im Replikabetrieb verwaltet der Operator die gemeinsamen
+Limits und DB-Poolgrößen. Für Q&A-Moderationszusammenfassungen im
+Replikabetrieb zusätzlich den
+[separaten Redis-Vertrag](operations/PRODUCTION-REPLICAS.md) beachten.
+
+Bei einem manuellen Deploy mit `NLP_ENABLED=true` muss `DEPLOY_SPACY_IMAGE`
+den spaCy-Registry-Digest zum App-Commit enthalten. CI liefert die Referenz
+automatisch. Rollback und Recover verwenden die Referenz aus dem jeweiligen
+Deploy-Snapshot. Den optionalen Wortwolken-Encoder separat gemäß dem
+[Sidecar-Rollout](operations/PRODUCTION-TEXT-SIDECARS.md) betreiben.
 
 W2.4b wird bewusst zweistufig ausgerollt:
 
@@ -746,8 +740,10 @@ Erwartet: `204`, kein Antwortkörper und kein
 3. Vor Aktivierung in einem bestehenden PWA-Browser prüfen, dass der neue
    `/de/ngsw-worker.js` installiert/aktiv ist und eine Online-Navigation den
    aktuellen Netzwerk-Response verwendet.
-4. `CSP_REPORT_ONLY_ENABLED=true` setzen und nur den App-Container neu
-   erstellen/starten.
+4. `CSP_REPORT_ONLY_ENABLED=true` setzen und die App im Einzelbetrieb neu
+   erstellen. Bei zwei oder drei Apps die Änderung über den
+   [Ablauf für App-Umgebungsvariablen](operations/PRODUCTION-REPLICAS.md#app-umgebung-ändern)
+   auf alle aktiven Consumer übernehmen.
 5. Header-Scope auch mit kontrollierendem Service Worker prüfen:
 
 ```bash
@@ -767,8 +763,8 @@ Erwartet: genau ein Report-Only-Header auf HTML; kein Enforcement-Header und
 kein CSP-Header auf API, Asset oder Report-Ingest. Danach 24–72 Stunden die
 aggregierten CSP-Signale beobachten. Erst ein späteres, getrenntes Security-
 Review darf über Nonces/Hashes oder Enforcement entscheiden. Rollback:
-`CSP_REPORT_ONLY_ENABLED=false`, App neu starten und denselben Scope-Smoke
-wiederholen. Redis-/PostgreSQL-Daten und Schema-Migrationen sind nicht
+`CSP_REPORT_ONLY_ENABLED=false` über denselben Ablauf ausrollen und die
+Header-Prüfung wiederholen. Redis-/PostgreSQL-Daten und Schema-Migrationen sind nicht
 betroffen; die vorhandenen CSP-Aggregate dürfen für einen bewusst neuen
 Beobachtungszeitraum optional unter `csp:*` gelöscht werden.
 
@@ -791,17 +787,33 @@ Lokale Entwicklung (localhost) verwendet weiterhin die Ports 3001 und 3002. Kein
 
 ## 7. Deployment-Ablauf
 
-GitHub Actions führt den Wechsel nach
-[einmaliger Freigabe des Nginx-Helfers](operations/PRODUCTION-REPLICAS.md#automatische-releases-aus-github-actions)
-im selben Rollout-Job aus. Bei einem manuellen Digest-Deploy mit aktiven
-Replikaten im Wartungsfenster zuerst
-`sudo ./scripts/prod-replicas.sh rollback` ausführen und den Modus
-`single` bestätigen. Das gilt für Normal-Deploy, Image-Rollback und Recover.
-Der Digest-Deploy prüft vor Änderungen, ob eine Replika oder der dedizierte
-Relay noch läuft. Nach erfolgreichem Deploy kann der Operator die
-gewünschte Topologie wieder einschalten. [Produktions-Replikabetrieb](operations/PRODUCTION-REPLICAS.md#umschalten-und-zurückrollen).
+Der erste App-Deploy läuft als `deploy` im Einzelbetrieb. Danach kann der
+[Nginx-Helfer für automatische Releases](operations/PRODUCTION-REPLICAS.md#automatische-releases-aus-github-actions)
+eingerichtet werden. Bei manuellen Arbeiten an einem bestehenden Release
+parallele automatische Deploys und Topologiewechsel ausschließen.
 
-Empfohlen ist der versionierte Bootstrap vor dem Deploy-Skript. Das ist auch beim manuellen ersten Rollout verbindlich: Eine bereits laufende Bash liest ihre Logik nicht aus einem späteren Git-Checkout neu ein. Weil der installierte Altstand den neuen Helper noch nicht enthalten muss, erfolgt der erste Bootstrap inline und startet das Deploy-Skript nur nach erfolgreich verifiziertem Checkout:
+Bei gesunden aktiven Replikaten vor dem manuellen Digest-Deploy,
+Image-Rollback oder Recover `./scripts/prod-replicas.sh rollback` im
+Wartungsfenster ausführen und mit `./scripts/prod-replicas.sh mode` den
+Modus `single` bestätigen. Wenn App A ausgefallen ist und ein abgebrochener
+Rollout auf den letzten guten Stand zurück muss, gilt der gesonderte
+[Recover-Ablauf in Abschnitt 10.5](#105-manuelles-deploy-auf-dem-server).
+Der automatische Release-Runner steuert die Topologie selbst.
+
+Beim manuellen Erstdeploy die Registry-Referenz (`image_ref`) aus dem
+erfolgreichen `publish-image`-Job und dessen vollständigen Commit-SHA
+verwenden. Der Job veröffentlicht das App-Image auch unter dem vollständigen
+Commit-SHA als Tag. Bei aktivem NLP `spacy_image_ref` desselben Jobs übernehmen
+und die auskommentierte Export-Zeile unten aktivieren. Git-Prüfung und
+Checkout müssen erfolgreich sein, bevor die Logik aus dem Ziel-Commit startet.
+
+Für die **Neuinstallation** PostgreSQL und Redis nach dem Checkout zuerst
+über den Operator-Wrapper starten und ihre Healthchecks abwarten. Der
+Compose-Vorabtest des Deploy-Skripts kann bereits benannte Volumes anlegen.
+Im Test mit Compose 5.8.1 führte das zu einem Redis-Volume ohne Container
+und zum Abbruch durch die Schutzprüfung für bestehende Daten. Bei einem
+bestehenden Host gelten die [Redis-Prüfungen zur AOF-Aktivierung](#einmalig-vor-der-ersten-aof-aktivierung)
+vor einem möglichen Containerwechsel.
 
 ```bash
 cd /home/deploy/arsnova.eu
@@ -809,21 +821,25 @@ export DEPLOY_DIR=/home/deploy/arsnova.eu
 export DEPLOY_IMAGE='ghcr.io/kqc-real/arsnova.eu@sha256:<64-hex>'
 export DEPLOY_SHA='<40-hex-commit>'
 export DEPLOY_BRANCH=main
+# export DEPLOY_SPACY_IMAGE='ghcr.io/kqc-real/arsnova.eu@sha256:<spaCy-Digest>'
 git fetch --prune origin "$DEPLOY_BRANCH" &&
   git cat-file -e "${DEPLOY_SHA}^{commit}" &&
   git checkout --detach --force "$DEPLOY_SHA" &&
   test "$(git rev-parse HEAD)" = "$DEPLOY_SHA" &&
+  ./scripts/prod-compose.sh up -d --wait postgres redis &&
   ./scripts/deploy.sh
 ```
 
-Bei späteren manuellen Deploys darf der nun nachweislich vorhandene
-`./scripts/deploy/checkout-deploy-sha.sh` die vier Git-Prüfschritte ersetzen;
-`./scripts/deploy.sh` folgt nur nach erfolgreichem Helper-Lauf. Rollback und
-Recover verwenden dagegen keinen Vorab-Checkout.
+Bei späteren manuellen Deploys kann der bereits installierte Helfer
+`./scripts/deploy/checkout-deploy-sha.sh && ./scripts/deploy.sh`
+übernehmen. Den Checkout aus Abschnitt 7 bei Rollback oder Recover
+überspringen. Das Deploy-Skript liest das Ziel aus dem jeweiligen Snapshot.
 
-CI setzt `DEPLOY_IMAGE` aus `publish-image.outputs.image_ref` und `DEPLOY_SHA` auf
-den geprüften Commit, checkt `DEPLOY_SHA` per SSH **vor** `./scripts/deploy.sh` aus
-(Bootstrap gegen altes Working-Tree-Skript) und führt dann aus:
+CI setzt `DEPLOY_IMAGE` aus `publish-image.outputs.image_ref` und `DEPLOY_SHA`
+auf den geprüften Commit. Der SSH-Job lädt `scripts/deploy/release.sh` aus
+diesem Commit. Der Runner hält die Produktionssperre über Checkout,
+Digest-Deploy, Replikatfreigabe und öffentlichen Smoke-Test. Der
+Digest-Deploy im Einzelbetrieb führt folgende Schritte aus:
 
 1. Bootstrap: `DEPLOY_SHA` prüfen und auschecken, **bevor** `scripts/deploy.sh` startet.
 2. `DEPLOY_IMAGE`/`DEPLOY_SHA` erneut prüfen und `ARSNOVA_IMAGE` exportieren (vor Änderung laufender App-Container).
@@ -840,22 +856,9 @@ den geprüften Commit, checkt `DEPLOY_SHA` per SSH **vor** `./scripts/deploy.sh`
 
 **Bei Architekturfehler (Operator):** laufende Container nicht mit dem inkompatiblen Digest neu erstellen; Image-/Hostarchitektur prüfen (`docker info`, `docker image inspect`); auf ein natives ARM64-Digest-Deploy warten bzw. `--recover` auf den letzten OK-Stand. Kein Server-Build, keine Emulation (`platform: linux/amd64`).
 
-Rollback nach fehlgeschlagenem Post-Deploy-Smoke (Deploy war erfolgreich, State rotiert):
-
-```bash
-./scripts/deploy.sh --rollback
-```
-
-Das lädt `previous.state` (nicht `github.event.before`) und schreibt danach nur `current.state`
-neu — der fehlgeschlagene Release wird **nicht** zum nächsten Rollback-Ziel.
-
-Bei unvollständigem Deploy (Abbruch vor State-Rotation; State noch auf dem letzten OK-Stand):
-
-```bash
-./scripts/deploy.sh --recover
-```
-
-**Wichtig:** Image-Rollback/Recover setzt **keine** Datenbankmigrationen zurück.
+Der automatische Release-Runner stellt bei einem Fehler während des
+Wechsels den letzten guten Digest und die vorherige Topologie wieder her.
+Für manuelle Eingriffe siehe [Abschnitt 10.5](#105-manuelles-deploy-auf-dem-server).
 
 **Einmalige Cutover-Grenze:** `--rollback` und `--recover` starten kein
 pre-Gate-Image. Zeigt beim ersten Rollout `previous.state` oder `current.state`
@@ -943,25 +946,12 @@ andernfalls schlagen diese Pfade in Produktion fail-closed fehl. Der globale
 Sweep setzt den einzelnen Redis-Primary aus `docker-compose.prod.yml` voraus;
 Redis Cluster wird nicht unterstützt.
 
-Optionaler HTTP-Smoke aus Nutzerperspektive:
+Den öffentlichen HTTP-Smoke aus dem App-Container ausführen. Die URL
+gegebenenfalls durch die eigene Produktionsdomain ersetzen.
 
 ```bash
-npm run verify:production-serving -- https://<domain>
-```
-
-**Manueller Fallback** ohne CI (Digest-Deploy, **kein** Server-Build):
-
-```bash
-cd /home/deploy/arsnova.eu
-export DEPLOY_DIR=/home/deploy/arsnova.eu
-export DEPLOY_IMAGE='ghcr.io/kqc-real/arsnova.eu@sha256:<64-hex>'
-export DEPLOY_SHA='<40-hex-commit>'
-export DEPLOY_BRANCH=main
-git fetch --prune origin "$DEPLOY_BRANCH" &&
-  git cat-file -e "${DEPLOY_SHA}^{commit}" &&
-  git checkout --detach --force "$DEPLOY_SHA" &&
-  test "$(git rev-parse HEAD)" = "$DEPLOY_SHA" &&
-  ./scripts/deploy.sh
+docker exec -i arsnova-v3-app node --input-type=module - https://arsnova.eu \
+  < scripts/verify-production-serving.mjs
 ```
 
 Nur Infrastruktur / Diagnose danach:
@@ -981,7 +971,7 @@ curl -fsS https://arsnova.eu/de/ | grep -qi "<app-root"
 
 ### 7.1 Laufende Quiz-Sessions während eines Deployments
 
-Ein Rollout ersetzt den **App-Container** (Node/tRPC). Das bedeutet:
+Ein automatischer Release startet die App-Dienste und den Yjs-Relay neu. Ein Wartungsfenster einplanen, in dem kurzzeitige Unterbrechungen zulässig sind.
 
 | Thema                                       | Verhalten                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -989,15 +979,18 @@ Ein Rollout ersetzt den **App-Container** (Node/tRPC). Das bedeutet:
 | **WebSocket / tRPC-Subscriptions**          | Die Verbindung bricht kurz ab. Der **Angular-Client** nutzt `createWSClient` mit **exponentiellem Backoff** (500 ms bis max. 10 s zwischen Versuchen) plus **Zufalls-Jitter** (0–349 ms), um Reconnect-Stürme zu entzerren — `apps/frontend/src/app/core/trpc.client.ts` (Story 4.3). **Lazy Connect** (60 s ohne Subscription → Verbindung zu). Subscriptions werden nach Reconnect wieder aufgebaut. Zusätzlich: **HTTP-Fallback-Polling** (Host ca. 3 s, Spieler ca. 2 s) und bei **Subscription-`onError`** ein sofortiger Resync (Host: ein Poll-Zyklus; Spieler: Session-Info + Frage/Q&A). |
 | **HTTP-Mutationen** (z. B. Abstimmen)       | In den wenigen Sekunden des Container-Wechsels können Anfragen **fehlschlagen**; ein **erneuter Versuch** ist üblich und unkritisch, solange die Session dieselbe Frage noch aktiv hat.                                                                                                                                                                                                                                                                                                                                                                                                           |
 | **Blitzlicht / Quick Feedback**             | Zustand in **Redis**. Bleibt erhalten, wenn nur die **App** neu startet und der **Redis-Container** weiterläuft. Bei `docker compose down` / Redis-Neustart sind aktive Blitzlicht-Runden **flüchtig** (TTL-Konzept).                                                                                                                                                                                                                                                                                                                                                                             |
-| **Emoji-Reaktionen in der Live-Session**    | Werden im Backend **nur im RAM** gehalten — nach App-Neustart **leer**.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| **Emoji-Reaktionen in der Live-Session**    | Im Einzelbetrieb prozesslokal. Im Replikabetrieb lesen die Apps die Reaktionen aus Redis. Beim Wechsel in den Einzelbetrieb wechselt auch diese Speicherung auf lokalen Zustand.                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | **Prisma `migrate deploy`**                 | Kann die DB kurz **sperren**; bei großen Migrationen Deploy-Zeitfenster planen. Schema-Änderungen ohne kompatible App-Version vermeiden (Blue/Green oder wartungsbedingter Stop).                                                                                                                                                                                                                                                                                                                                                                                                                 |
 
 **Yjs** (`/yjs-ws`, Quiz-Sync zwischen Geräten): Eigener WebSocket —
 Verbindungsabbruch beim Backend-Neustart analog; der Yjs-Provider verbindet
 automatisch wieder und synchronisiert lokal entstandene Offline-Änderungen.
-Die Raum-UUID bleibt bis zum Share-Token-Slice der Bearer-Nachweis. Caps nicht
-spontan anheben oder durch enge IP-Limits ersetzen; zuerst
-`health.securityStats` und den Yjs-Reconnect-Lasttest auswerten.
+Für tokenisierte Räume prüft der Relay den signierten Share-Token und die
+Generation in Redis. Ein Einstieg allein per Raum-UUID ist nur für noch
+nicht tokenisierte Räume innerhalb des Legacy-Fensters möglich.
+Bei Reconnect-Problemen zuerst `health.securityStats` und den
+Yjs-Reconnect-Lasttest auswerten. Enge IP-Limits würden Teilnehmende hinter
+derselben NAT-Adresse gemeinsam treffen.
 
 ---
 
@@ -1009,8 +1002,10 @@ spontan anheben oder durch enge IP-Limits ersetzen; zuerst
 - [ ] Let's Encrypt Zertifikat installiert, Timer für Erneuerung aktiv
 - [ ] Docker: App-Ports nur auf 127.0.0.1 gebunden
 - [ ] Docker: App läuft non-root; `CapEff` ist leer, `NoNewPrivs` aktiv und nur `/tmp` beschreibbar
-- [ ] Starke Passwörter, `JWT_SECRET`, `ADMIN_SECRET` und separates `ADMIN_DIAGNOSTIC_SECRET`; keine Defaults aus `.env.example`
-- [ ] `.env.production` entspricht `.env.production.example`; `TRUST_PROXY_HOPS=1` hinter Nginx gesetzt
+- [ ] `.env.production` hat Modus `0600` und alle Schlüssel aus Abschnitt 6.2, einschließlich `CAPABILITY_ENVELOPE_KEY_BASE64`
+- [ ] `PUBLIC_FRONTEND_URL` und `TRUST_PROXY_HOPS=1` entsprechen der öffentlichen Domain und dem Nginx-Aufbau
+- [ ] App, PDF-Worker, PostgreSQL und Redis sind bereit. Bei Replikaten sind auch App B, gegebenenfalls App C und der dedizierte Yjs-Relay geprüft
+- [ ] Vor CI-Aktivierung: ARM64-Digest erfolgreich ausgerollt, aktueller Deploy-State vorhanden, Nginx-Operator-Check grün und mindestens 15 GiB freier Platz für das Release-Gate
 - [ ] Yjs-Sync inkl. Offline-Änderung/Reconnect bestanden; Diagnosemetriken zeigen aktive Räume und keine unerwarteten Ablehnungen
 - [ ] Admin-Login, Legal-Hold, Löschung, Behördenexport, MOTD-Admin und Rekord-Reset getestet
 - [ ] Test-Session mit Host-, Present- und Teilnehmergerät inkl. tRPC-WebSocket und Yjs-Sync durchgeführt
@@ -1025,201 +1020,186 @@ spontan anheben oder durch enge IP-Limits ersetzen; zuerst
       systemd-Timer aktiv und isolierter Restore gemäß
       [Backup-/Restore-Runbook](operations/BACKUP-RESTORE-RUNBOOK.md) erfolgreich
 
+### 8.1 Lokaler Installationstest
+
+Am 2. Dezember 2026 wurde der Standardaufbau in einer frischen Debian-13.8-VM
+auf ARM64 geprüft. Die VM hatte vier vCPUs, 6 GiB RAM und ein virtuelles
+Laufwerk mit 36 GiB. Installiert waren Docker Engine 29.10.1 und Compose 5.8.1.
+
+Für HTTPS verwendete die VM die Testdomain `arsnova-install.test`, einen
+privaten DNS-Resolver und [Pebble](https://github.com/letsencrypt/pebble) als
+lokale ACME-Teststelle. Certbot stellte nach einer HTTP-01-Prüfung über Nginx
+das Zertifikat aus und simulierte die Erneuerung mit Reload-Hook erfolgreich.
+Die HTTPS-Smokes verwendeten das Test-CA-Zertifikat in der VM.
+
+- Der Erstdeploy von `98b4305e` mit dem Infrastrukturstart aus Abschnitt 7
+  legte frische PostgreSQL- und Redis-Datenvolumes an und führte 114
+  Prisma-Migrationen aus. Alle fünf App-Sprachen waren über Nginx und HTTPS
+  erreichbar. Der PDF-Worker erzeugte im Test 202 Seiten.
+- Ein Testquiz prüfte Host-Aktionen, Beitritt, Abstimmung und das Ergebnis
+  für die Präsentation über die App-API. Admin-Login und Logout,
+  tRPC-Heartbeat und Yjs-Synchronisation einer Offline-Änderung nach dem
+  Reconnect wurden ebenfalls geprüft.
+- Das 15-GiB-Gate beim Release auf `0fdd5686` bestand. Der lokal aufgerufene
+  Release-Runner schaltete auf `dual`. Der Recover bei ausgefallener App A
+  und der Image-Rollback auf den ersten Digest waren erfolgreich. Die drei
+  Testquizze blieben erhalten.
+
+Für die Produktionsabnahme bleiben öffentliches DNS und Let’s Encrypt, der
+SSH-Aufruf aus GitHub Actions, der Offsite-Restore und externe Alarme zu prüfen.
+Die vollständige Go-Live-Checkliste gilt weiterhin für den Zielhost.
+
 ---
 
 ## 9. Kurzreferenz Befehle
 
-| Aktion                  | Befehl                                                                                                                                          |
-| ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| Erster manueller Deploy | Inline-Bootstrap aus Abschnitt 7; `deploy.sh` ist per `&&` an den verifizierten Ziel-Checkout gebunden                                          |
-| Späterer Deploy         | `./scripts/deploy/checkout-deploy-sha.sh && ./scripts/deploy.sh` (mit exportiertem `DEPLOY_DIR`, `DEPLOY_IMAGE`, `DEPLOY_SHA`, `DEPLOY_BRANCH`) |
-| Stack starten           | `./scripts/prod-compose.sh up -d`                                                                                                               |
-| App starten             | `./scripts/prod-compose.sh up -d app`                                                                                                           |
-| App stoppen             | `./scripts/prod-compose.sh stop app`                                                                                                            |
-| Logs anzeigen           | `./scripts/prod-compose.sh logs -f app`                                                                                                         |
-| Migrationen             | `./scripts/prod-compose.sh run --rm --entrypoint "" app /app/node_modules/.bin/prisma migrate deploy --schema /app/prisma/schema.prisma`        |
-| Retention-Gate          | `./scripts/prod-compose.sh run --rm --no-deps --entrypoint "" app node /app/apps/backend/dist/runRetentionCleanup.js`                           |
-| Recover (unvollständig) | `./scripts/deploy.sh --recover`                                                                                                                 |
-| Rollback                | `./scripts/deploy.sh --rollback`                                                                                                                |
-| Nginx neu laden         | `sudo systemctl reload nginx`                                                                                                                   |
-| Zertifikat erneuern     | `sudo certbot renew` (läuft automatisch per Timer)                                                                                              |
+| Aktion                         | Befehl oder Ablauf                                                                                             |
+| ------------------------------ | -------------------------------------------------------------------------------------------------------------- |
+| Erstdeploy                     | [Abschnitt 7](#7-deployment-ablauf) mit dem verifizierten App-Digest und Commit                                |
+| Späterer manueller Deploy      | `./scripts/deploy/checkout-deploy-sha.sh && ./scripts/deploy.sh` nach Setzen der Release-Werte aus Abschnitt 7 |
+| Status und Logs                | `./scripts/prod-compose.sh ps` und `./scripts/prod-compose.sh logs app --tail 80`                              |
+| Replikatstatus                 | `./scripts/prod-replicas.sh status`                                                                            |
+| Migrationen und Retention-Gate | Teil des Digest-Deploys aus [Abschnitt 7](#7-deployment-ablauf)                                                |
+| Rollback und Recover           | [Abschnitt 10.5](#105-manuelles-deploy-auf-dem-server)                                                         |
+| Nginx neu laden                | `sudo nginx -t && sudo systemctl reload nginx`                                                                 |
+| Zertifikat erneuern            | `certbot.timer`, manuell `sudo certbot renew`                                                                  |
 
 ---
 
 ## 10. CI/CD (GitHub Actions)
 
-Deployments laufen automatisch, **nur wenn alle CI-Jobs erfolgreich sind** (Build, Lint, Tests, Docker-Build). Standard ist ein Deploy bei **Push auf `main`**; ein eigener Deploy-Branch funktioniert nur, wenn er zusätzlich im Workflow-Trigger steht (siehe 10.4). Pull Requests deployen nicht.
-
 ### 10.1 Ablauf
 
-1. Push auf `main` oder einen zusätzlich konfigurierten Deploy-Branch → CI startet (Build, Lint, Tests, Docker Build). Ein reiner Doku-/Memory-Commit auf `main` nutzt **keinen** docs-only-Fast-Pass, damit Freshness und Deploy den aktuellen HEAD noch ausrollen können.
-2. Sind alle Jobs grün und die Variable **`DEPLOY_ENABLED`** ist auf `true` gesetzt → **Deploy-Job** startet. **Ohne Server:** `DEPLOY_ENABLED` nicht setzen → Deploy wird übersprungen, CI bleibt grün.
-3. Deploy-Job verbindet sich per SSH mit dem Server, übergibt `DEPLOY_IMAGE` (Digest aus `publish-image`) und `DEPLOY_SHA`, und führt `./scripts/deploy.sh` aus (Image-Pull, kein Server-Build).
+Ein Push auf `main` baut und prüft das Release. Pull Requests und andere
+Branches lösen keinen Produktionsdeploy aus. Ein reiner Doku-Commit auf
+`main` durchläuft die regulären Release-Gates. Der Deploy startet bei
+`DEPLOY_ENABLED=true` nur für den beim Freshness-Check aktuellen
+`main`-Commit. Der SSH-Job lädt den Runner aus genau diesem Commit und
+übergibt die Digest-Referenzen sowie die öffentliche HTTPS-Smoke-Adresse.
+
+Vor dem Checkout entfernt CI reproduzierbaren Build-Cache und ältere
+unreferenzierte Images. Verlangt werden anschließend **mindestens 15 GiB
+freier Platz auf `/`**. Der Runner stellt nach dem Digest-Deploy die
+Replikate bereit und prüft die öffentliche App über Nginx. Aus dem
+Einzelbetrieb wechselt der automatische Release in den Standardmodus
+`dual`. Ein bewusst eingerichteter `triple`-Modus wird wieder aktiviert.
 
 ### 10.2 Server-Voraussetzung
 
-- Repo auf dem Server geklont (z. B. `/home/deploy/arsnova.eu`).
-- Datei `.env.production` im Repo-Verzeichnis (siehe Abschnitt 6.2).
-- SSH-Zugang für den User `deploy` (oder gewählten User) mit **Private Key**; der zugehörige **Public Key** liegt in `~/.ssh/authorized_keys` des Servers.
-- Der User muss ohne Passwort `docker` und `git` ausführen können (User in Gruppe `docker`, Key-Auth für Git falls nötig).
+1. Den ersten manuellen Digest-Deploy aus Abschnitt 7 erfolgreich
+   abschließen. Er schreibt `.deploy-state/current.state` und
+   `.env.arsnova-image`.
+2. Die [Nginx-Pool-Datei und den Release-Helfer](operations/PRODUCTION-REPLICAS.md#nginx-einmalig-vorbereiten)
+   einrichten. Danach den
+   [sudoers-Eintrag für den Release-Account](operations/PRODUCTION-REPLICAS.md#automatische-releases-aus-github-actions)
+   mit Admin-Rechten aus dem geprüften Checkout installieren. Bei einem
+   privaten `/home/deploy` für die Installationsbefehle absolute Quellpfade
+   mit `sudo` verwenden. `./scripts/prod-replicas.sh check` anschließend
+   als `deploy` im Checkout ausführen.
+3. Den öffentlichen HTTPS-Smoke aus Abschnitt 7 ausführen. Der spätere
+   CI-Job verwendet dafür `https://` plus `DEPLOY_HOST`.
+4. Erst dann die Secrets für die GitHub-Umgebung `production` setzen und
+   den automatischen Deploy mit `DEPLOY_ENABLED=true` freigeben.
 
 ### 10.3 GitHub Repository Secrets & Variables (Settings → Secrets and variables → Actions)
 
-**Deploy ist standardmäßig aus:** Ohne weitere Einstellung wird der Deploy-Job **übersprungen** (CI bleibt grün). Erst wenn du einen Server bereitstellst, setze die Variable und die Secrets.
+| Typ                 | Name             | Wert                                                                                                                                           |
+| ------------------- | ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| Repository-Variable | `DEPLOY_ENABLED` | `true` nach erfolgreicher Serverprüfung. Ohne Freigabe überspringt CI den Deploy.                                                              |
+| Secret              | `DEPLOY_HOST`    | Öffentlicher Hostname mit gültigem TLS-Zertifikat, beispielsweise `arsnova.eu`. Der Workflow verwendet ihn für SSH und für den HTTPS-Smoke.    |
+| Secret              | `DEPLOY_USER`    | `deploy` bei der Standardinstallation. Der Account braucht Docker-, Git- und die geprüfte Nginx-Freigabe.                                      |
+| Secret              | `DEPLOY_SSH_KEY` | Privater Schlüssel des dedizierten GitHub-Deploy-Zugangs. Der zugehörige öffentliche Schlüssel liegt beim Deploy-Account in `authorized_keys`. |
 
-| Typ          | Name              | Pflicht          | Beschreibung                                                                                                           |
-| ------------ | ----------------- | ---------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| **Variable** | `DEPLOY_ENABLED`  | Ja (für Deploy)  | Auf `true` setzen, sobald der Server steht und deployt werden soll. Ohne diese Variable: kein Deploy, kein Fehlschlag. |
-| Secret       | `DEPLOY_SSH_KEY`  | Ja (wenn Deploy) | Privater SSH-Schlüssel des Deploy-Users (kompletter Inhalt von z. B. `~/.ssh/id_ed25519`).                             |
-| Secret       | `DEPLOY_HOST`     | Ja (wenn Deploy) | Hostname oder IP des Servers (z. B. `arsnova.eu` oder `123.45.67.89`).                                                 |
-| Secret       | `DEPLOY_USER`     | Ja (wenn Deploy) | SSH-User (z. B. `deploy`).                                                                                             |
-| Secret       | `DEPLOY_SSH_PORT` | Nein             | SSH-Port, falls nicht 22 (z. B. `2222`).                                                                               |
-| **Variable** | `DEPLOY_DIR`      | Nein             | Pfad zum Repo auf dem Server. Standard: `/home/deploy/arsnova.eu`.                                                     |
+### 10.4 Eigener Deploy-Branch, Pfad oder SSH-Port
 
-**Hinweis:** Unter **Variables** (nicht Secrets) `DEPLOY_DIR` setzen, wenn das Repo woanders liegt.
-
-### 10.4 Eigenen Deploy-Branch nutzen (optional)
-
-Soll nur ein eigener Branch (z. B. `deploy`) deployen statt `main`:
-
-1. In `.github/workflows/ci.yml` im Trigger `branches` um `deploy` erweitern:  
-   `push: branches: [main, deploy]`
-2. In den Repository-Variablen `DEPLOY_BRANCH=deploy` setzen.
-3. Die bestehende Deploy-Bedingung liest `vars.DEPLOY_BRANCH || 'main'`; weitere YAML-Anpassungen sind dafür nicht nötig.
-
-Dann wird nur bei Push auf `deploy` deployt; Merge von `main` → `deploy` löst das Deployment aus.
+Der [eingecheckte Workflow](../.github/workflows/ci.yml) verwendet `main`,
+`/home/deploy/arsnova.eu` und SSH-Port `22`. Bei einem abweichenden Branch
+müssen Trigger, Deploy-Freshness-Bedingung, Abfrage des Branch-Heads und
+`DEPLOY_BRANCH` zusammen angepasst werden. Installationspfad und SSH-Port
+werden im Deploy-Job gesetzt. Bei einem anderen SSH-Benutzer muss auch die
+Nginx-Freigabe zum Account passen.
 
 ### 10.5 Manuelles Deploy auf dem Server
 
-Ohne CI (z. B. Hotfix oder bei ausgefallener CI):
+Für einen normalen manuellen Deploy den Ablauf aus [Abschnitt 7](#7-deployment-ablauf)
+verwenden. Bei aktivem spaCy den in Abschnitt 7 gezeigten Digest zum
+App-Commit setzen.
+
+Wenn der Deploy-State bereits auf den fehlerhaften Release rotiert wurde,
+wählt `--rollback` den Digest aus `previous.state`. Bei einem vor der
+State-Rotation abgebrochenen Deploy wählt `--recover` den letzten guten
+Digest aus `current.state`. Beide Befehle im Produktionscheckout und im
+Einzelbetrieb ausführen. Sie lassen bereits angewendete DB-Migrationen
+bestehen.
 
 ```bash
-cd /home/deploy/arsnova.eu   # oder $DEPLOY_DIR
-export DEPLOY_DIR=/home/deploy/arsnova.eu
-export DEPLOY_IMAGE='ghcr.io/kqc-real/arsnova.eu@sha256:<64-hex>'
-export DEPLOY_SHA='<40-hex-commit>'
-export DEPLOY_BRANCH=main
-git fetch --prune origin "$DEPLOY_BRANCH" &&
-  git cat-file -e "${DEPLOY_SHA}^{commit}" &&
-  git checkout --detach --force "$DEPLOY_SHA" &&
-  test "$(git rev-parse HEAD)" = "$DEPLOY_SHA" &&
-  ./scripts/deploy.sh
-```
-
-Rollback nach erfolgreichem Deploy (lädt `previous.state`, ohne DB-Migrations-Rollback):
-
-```bash
+# Nach einem abgeschlossenen Deploy mit rotiertem State:
 ./scripts/deploy.sh --rollback
-```
 
-Das Ziel muss bereits das All-Cache-Purge-Gate enthalten. Beim einmaligen
-Cutover auf diesen Vertrag wird ein pre-Gate-`previous.state` absichtlich
-abgelehnt; dann den kompatiblen aktuellen Stand recovern oder ein kompatibles
-Forward-Fix-/Revert-Image normal deployen.
-
-Recover bei unvollständigem Deploy (lädt `current.state`):
-
-```bash
+# Alternativ bei Abbruch vor der State-Rotation:
 ./scripts/deploy.sh --recover
 ```
 
-Ist `current.state` beim ersten fehlgeschlagenen Cutover noch pre-Gate, darf es
-nicht neu gestartet werden. Denselben kompatiblen Candidate erneut normal
-deployen oder durch ein kompatibles Forward-Fix ersetzen; der persistierte
-Candidate wird vor dem Wechsel verpflichtend zum Cache-Sweep verwendet.
+Bei einem abgebrochenen Replikat-Rollout mit ausgefallener App A kann der
+reguläre Topologie-Rollback auf deren Readiness warten. Für diesen
+Recover-Fall zuerst `./scripts/prod-replicas.sh drain` ausführen und erst
+nach Erfolg mit `./scripts/deploy.sh --recover` fortfahren. `drain` nimmt
+die Replikate und den Relay aus dem Verkehr. Bis App A wieder bereit ist,
+kann der öffentliche Dienst ausfallen. Dieser Pfad setzt eine eingerichtete
+Nginx-Pool-Konfiguration und einen gültigen `current.state` voraus.
 
-Operator-Compose nach Deploy (nutzt `.env.arsnova-image`):
+Beide Wiederherstellungsbefehle setzen ein zum Purge-Gate kompatibles Ziel
+voraus. Weist der gespeicherte Stand bei einer erstmaligen Umstellung noch
+auf ein pre-Gate-Image, den kompatiblen Candidate oder ein geprüftes
+Forward-Fix-Image normal deployen. Ein gespeicherter Candidate bleibt für
+die Cache-Bereinigung maßgeblich.
 
-```bash
-./scripts/prod-compose.sh ps
-./scripts/prod-compose.sh logs app --tail 80
-```
+Nach erfolgreichem Rückweg App und öffentliche Domain prüfen. Die zuvor
+gewünschte Topologie gemäß dem
+[Replikat-Runbook](operations/PRODUCTION-REPLICAS.md#umschalten-und-zurückrollen)
+wieder aktivieren und dort erneut Readiness, WebSockets und Yjs prüfen.
 
 ---
 
 ## 11. Hetzner: Kurz-Checkliste (ohne eigenen Server)
 
-Wenn ihr bei Hetzner startet und noch keinen Server habt:
+1. ARM64-Host mit Debian 12 oder 13 bereitstellen und die Domain per A- beziehungsweise AAAA-Record zum Server führen.
+2. Admin- und Deploy-SSH-Zugang einrichten, Firewall prüfen und Docker Engine mit Compose installieren.
+3. Nginx zunächst für HTTP und danach mit Certbot für HTTPS einrichten. Jeder beantragte Name braucht einen funktionierenden DNS-Eintrag.
+4. Als `deploy` klonen und `.env.production` aus der Vorlage anlegen. Den [Erstdeploy aus Abschnitt 7](#7-deployment-ablauf) mit dem vorbereitenden PostgreSQL- und Redis-Start ausführen. Der Host braucht Pull-Zugriff auf die veröffentlichten GHCR-Images.
+5. Nginx-Pool und den Helfer mit begrenzter `sudoers`-Freigabe installieren. `./scripts/prod-replicas.sh check` als `deploy` und den öffentlichen HTTPS-Smoke ausführen.
+6. Danach GitHub-Secrets und `DEPLOY_ENABLED=true` setzen. Die [Go-Live-Checkliste](#8-checkliste-vor-go-live) einschließlich Backup und Monitoring abarbeiten.
 
-1. **Server anlegen:** Hetzner Cloud oder Root – Image **Debian 12** (oder 13). (Optional: Cloud Firewall anlegen mit Regeln für 22, 80, 443.)
-2. **Zugang:** Per SSH mit Root (oder angelegtem User); sofort SSH-Keys einrichten, Root-Login/Passwort-Login deaktivieren (Abschnitt 2.2).
-3. **Reihenfolge:** System aktualisieren (2.1) → User `deploy` anlegen (2.2) → UFW: 22, 80, 443 erlauben, dann aktivieren (2.3) → Docker (3) → Nginx nur mit HTTP starten (4.2) → Certbot Zertifikat beantragen (5.2) → finale Nginx-Config (5.3) → Repo klonen, `.env.production` anlegen (6.2) → erstes Digest-Deploy mit `DEPLOY_IMAGE`/`DEPLOY_SHA` ausführen (7). Danach CI/CD-Secrets setzen und `DEPLOY_ENABLED=true` (10.3). Der Server braucht Pull-Zugriff auf das öffentliche GHCR-Paket (Owner-Schritt aus Slice 1B).
+## 12. Hetzner Cloud: Dimensionierung
 
-**Vereinfachung mit Hetzner:** Es gibt keine speziellen Hetzner-Pakete für diese App – der Stack (Debian + Docker + Nginx + Certbot) ist Standard. Die Hetzner Cloud Firewall ist optional und kann UFW ergänzen oder (wenn gewünscht) ersetzen; UFW auf dem System bleibt für viele Setups die einfachste Option.
+Die aktuelle [Zielhost-Messung](operations/TARGET-HOST-LOAD-2026-11-20.md)
+verglich zwei und drei Apps auf einem Hetzner-Host mit 8 vCPUs und
+15,2 GiB RAM. Staging und Lastgenerator teilten sich sechs CPUs. Für den
+regulären Aufbau wurden zwei Apps mit je 30 PostgreSQL-Verbindungen
+gewählt. Eine dritte App mit dann je 20 Verbindungen erleichterte
+gleichzeitige Abstimmungen vieler Räume und brauchte zusätzliche CPU.
 
-**Kleinster Cloud-Server für geringes Lastaufkommen (Erstphase):** Siehe Abschnitt 12.
+In der letzten Messreihe mit zwei Apps lagen die Mediane der Lauf-p95 bei
+rund 1,55 s für 500 gleichzeitige Joins und 0,94 s für die zugehörigen
+500er-Abstimmungen. Diese Werte gelten für den gemessenen Aufbau und die
+beschriebenen Lastprofile. Für eine andere Hostgröße Join-Spitzen,
+Abstimmungen, PDF-Exporte und die vorgesehenen Sidecars mit dem eigenen
+Profil abnehmen. Für automatische Deploys zusätzlich Platz für die
+15-GiB-Freigrenze und das Laden der neuen Images einplanen.
 
----
+## 13. Ein Host mit Replikaten und Mehrhost-Betrieb
 
-## 12. Hetzner Cloud: Instanzen und voraussichtliche Auslastung
+Auf einem Host kann Nginx HTTP und tRPC-WebSockets nach `least_conn` auf
+zwei oder drei Apps verteilen. PostgreSQL und Redis werden gemeinsam
+verwendet. Der dedizierte Yjs-Relay übernimmt den Quiz-Sync. Der Host bleibt
+der gemeinsame Ausfallpunkt. Details zu Ports, Readiness und Reconnect
+stehen im [Replikat-Runbook](operations/PRODUCTION-REPLICAS.md).
 
-Für die **Erstphase** mit geringem Lastaufkommen reicht die kleinste sinnvolle Instanz (4 GB). Die Werte unten sind **konservative Schätzungen** aus dem aktuellen Architekturstand (ein Node-Prozess, ein WebSocket-Server, Redis, PostgreSQL, Yjs); Basis: `docs/capacity-estimate-16gb-16cores.md` (16 GB = 20–25 Quizze, ~1.000 Teilnehmer). Engpass ist vor allem der Node-Heap für WebSocket-Verbindungen (~1–2 MB pro Client).
-
-### 12.1 Größenklassen
-
-| Größenklasse | Typische Ausstattung | Vorauss. max. gleichz. Quizze (Ø 30 Teiln./Quiz) | Vorauss. max. Teilnehmer (alle verbunden) |
-| ------------ | -------------------- | ------------------------------------------------ | ----------------------------------------- |
-| Klein        | 2 vCPU / 4 GB RAM    | 3–6                                              | ~150–250                                  |
-| Mittel       | 4 vCPU / 8 GB RAM    | 8–12                                             | ~400–600                                  |
-| Stabil       | 8 vCPU / 16 GB RAM   | 20–25                                            | ~1.000                                    |
-| Groß         | 16 vCPU / 32 GB RAM  | 25–35                                            | ~1.200–1.500                              |
-
-- **Bedeutung:** „Gleichzeitige Quizze“ = Sessions mit Status ≠ `FINISHED`. „Teilnehmer (alle verbunden)“ = gleichzeitig verbundene Clients (praktische Obergrenze). Bei höherer Teilnehmerzahl pro Quiz sinkt die Quiz-Anzahl.
-- **CX vs. CAX:** **CX** = x86_64 (Intel/AMD), **CAX** = ARM64 (Ampere Altra). Die **aktuelle Produktion und das CI-Produktionsimage sind linux/arm64** (nativer Build auf `ubuntu-24.04-arm`, siehe [#229](https://github.com/kqc-real/arsnova.eu/issues/229)). Ein Multi-Arch-Basisimage macht das Anwendungsimage nicht automatisch multi-arch.
-- **2 vCPU:** Bei hoher Last kann CPU (Node Event-Loop + PostgreSQL) zum Engpass werden; für Dauerlast ab mittlerer Auslastung 4 vCPU oder mehr wählen.
-- **Preise:** Anbieterpreise ändern sich. Vor Beschaffung immer die aktuelle Preisliste und den gewünschten Standort prüfen.
-
-### 12.2 Empfehlung nach Phase
-
-| Phase / Last               | Sinnvolle Größenklasse | Ungefährer Bereich                  |
-| -------------------------- | ---------------------- | ----------------------------------- |
-| Erstphase, geringe Last    | Klein                  | 1–2 Quizze, wenige Teilnehmer       |
-| Wachsende Nutzung          | Mittel                 | Mehrere Quizze, bis ~400–600 Teiln. |
-| Stabile Produktion         | Stabil                 | Bis ~20–25 Quizze, ~1.000 Teiln.    |
-| Hohe Last / viele Sessions | Groß                   | Bis ~35 Quizze, ~1.500 Teiln.       |
-
-- **Aufrüsten ohne Neuinstallation:** In der Hetzner Cloud Console „Resize“ / Servertyp ändern → größeren Typ wählen. Nach Neustart bleiben OS, Docker, App und Daten erhalten. Nur nach oben aufrüsten; Verkleinern oft nicht möglich.
-
----
-
-## 13. Vergleich: Ein-Server vs. Cluster mit Load Balancer
-
-Für **geringes bis mittleres Lastaufkommen** reicht ein einzelner Server (Abschnitte 1–12). Wenn ihr **höhere Verfügbarkeit**, **horizontale Skalierung** oder **mehr Durchsatz** braucht, kommt ein **Cluster** mit Load Balancer und mehreren App-Instanzen infrage. Kurzvergleich:
-
-### 13.1 Architektur
-
-| Aspekt         | Ein-Server (aktuell)                    | Cluster (Load Balancer + mehrere App-Server)                                                                                                                                                                                                                                                             |
-| -------------- | --------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Einstieg**   | 1 × Nginx (auf demselben Server)        | Load Balancer (Hetzner LB oder eigener Nginx/HAProxy) → mehrere App-Server                                                                                                                                                                                                                               |
-| **App**        | 1 × Node (Docker)                       | 2+ × Node (je ein Server oder Container pro Instanz)                                                                                                                                                                                                                                                     |
-| **Daten**      | PostgreSQL + Redis auf demselben Server | PostgreSQL + Redis **getrennt** (eigener Server oder Managed DB), von allen App-Instanzen genutzt                                                                                                                                                                                                        |
-| **WebSockets** | Direkt zu einer Instanz                 | **Sticky Sessions** nötig: gleicher Client muss immer dieselbe App-Instanz treffen (tRPC-WS, Yjs-WS). Hetzner LB bietet nur Round Robin / Least Connections, **keine** Session-Affinität → daher typisch **eigener Reverse Proxy (Nginx/HAProxy)** mit Sticky (Cookie oder IP-Hash) vor den App-Servern. |
-
-### 13.2 Vor- und Nachteile
-
-|               | Ein-Server                                                                                                   | Cluster                                                                                                                                                                                                   |
-| ------------- | ------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Vorteile**  | Einfach zu betreiben, ein System zu patchen, ein Backup. Geringe Kosten. Keine Sticky-Session-Konfiguration. | Höhere Ausfallsicherheit (eine App-Instanz down → andere übernehmen). Horizontale Skalierung (mehr Instanzen = mehr Verbindungen/Throughput). Getrennte DB ermöglicht unabhängiges Skalieren und Backups. |
-| **Nachteile** | Single Point of Failure: Ausfall oder Wartung = Downtime. Skalierung nur vertikal (größerer Server).         | Deutlich mehr Aufwand: mehrere Server, LB, Sticky Sessions, gemeinsame DB/Redis, Deployment auf alle App-Server, ggf. PgBouncer. Höhere Kosten.                                                           |
-| **Betrieb**   | Ein Server, ein Docker Compose, ein Nginx.                                                                   | LB + N App-Server + 1 DB-Server (+ optional 1 Redis-Server oder Redis auf DB-Server). CI/CD muss alle App-Server deployen oder über zentralen Platz (shared storage) laufen.                              |
-
-### 13.3 Kosten- und Betriebswirkung
-
-Ein Cluster ist immer spürbar teurer und operativ aufwendiger als ein Ein-Server-Setup: Load Balancer, mehrere App-Instanzen, getrennte Datenhaltung, Backups, Monitoring, Rollout-Koordination und Sticky-Session-Konfiguration kommen hinzu. Er lohnt sich vor allem bei Anforderungen an **Verfügbarkeit** (kein einzelner App-Ausfallpunkt) oder **mehr Last**, als ein großer Ein-Server stemmen kann.
-
-### 13.4 Technische Anforderungen für einen Cluster
-
-- **Sticky Sessions:** Nginx oder HAProxy mit `ip_hash` oder Cookie-basierter Affinität, sodass HTTP und WebSocket eines Clients dieselbe App-Instanz treffen. Ohne Sticky brechen tRPC-Subscriptions und Yjs-Verbindungen beim nächsten Request.
-- **Gemeinsame Daten:** PostgreSQL und Redis müssen für alle App-Instanzen erreichbar sein (privates Netzwerk). Redis wird für Rate-Limits, Token-TTLs und Live-Hilfsdaten gemeinsam genutzt.
-- **Deployment:** Identischer Code auf allen App-Servern; CI/CD z. B. per Ansible, parallelem SSH oder „golden image“ mit Neuaufsetzen der Instanzen.
-- **Zertifikate:** TLS am Load Balancer (Hetzner LB: TLS Termination) oder am zentralen Nginx/HAProxy (Let’s Encrypt wie bisher).
-
-### 13.5 Wann welches Modell?
-
-- **Ein-Server:** Erstphase, geringe bis mittlere Last, einfacher Betrieb, begrenztes Budget. Skalierung durch Resize (größeren Server wählen).
-- **Cluster:** Wenn ihr **hohe Verfügbarkeit** (z. B. geplante Wartung ohne komplette Downtime) oder **mehr Last** als ein großer Ein-Server (z. B. CX53) abdeckt braucht, und den höheren Betriebsaufwand und die Kosten in Kauf nehmt.
-
----
+Ein verteilter Mehrhost-Betrieb braucht eine eigene Abnahme von Routing,
+WebSocket-Reconnects, Redis- und PostgreSQL-Failover sowie Rollout und
+Wiederherstellung. Die Mehrinstanz-Messungen auf einem Host belegen diese
+Eigenschaften für einen Mehrhost-Aufbau noch nicht.
+[Architektur und Plan](operations/MULTI-INSTANCE-PLAN.md)
 
 ## 14. Cloud-Lösung / Cloud-native (Kubernetes, Managed Services)
 
@@ -1253,16 +1233,16 @@ Cloud-native Betrieb ist nicht primär ein Sparmodell. Rechne mit zusätzlichen 
 
 ### 14.5 Kurzvergleich aller Optionen
 
-| Modell                              | Komplexität | Kostenwirkung   | Skalierung                       | Verfügbarkeit                 |
-| ----------------------------------- | ----------- | --------------- | -------------------------------- | ----------------------------- |
-| **Ein-Server**                      | Niedrig     | Niedrig         | Vertikal (Resize)                | Ein Ausfallpunkt              |
-| **Cluster (LB + VMs)**              | Mittel      | Mittel          | Horizontal (mehr App-Server)     | Höher (mehrere App-Instanzen) |
-| **Cloud-native (K8s + Managed DB)** | Hoch        | Mittel bis hoch | Horizontal + automatisch möglich | Hoch (K8s + Managed Services) |
+| Modell                              | Komplexität | Kostenwirkung   | Skalierung                        | Verfügbarkeit                 |
+| ----------------------------------- | ----------- | --------------- | --------------------------------- | ----------------------------- |
+| **Ein-Server**                      | Niedrig     | Niedrig         | Vertikal und mehrere Apps je Host | Ein Ausfallpunkt              |
+| **Cluster (LB + VMs)**              | Mittel      | Mittel          | Horizontal (mehr App-Server)      | Höher (mehrere App-Instanzen) |
+| **Cloud-native (K8s + Managed DB)** | Hoch        | Mittel bis hoch | Horizontal + automatisch möglich  | Hoch (K8s + Managed Services) |
 
 Für **arsnova.eu** in der Erstphase reicht der **Ein-Server**; Cluster oder cloud-native lohnen sich, wenn Last oder Anforderungen an Verfügbarkeit und Skalierung wachsen.
 
 ---
 
-Dieses Dokument ist als Vorschlag und Referenz gedacht. Die genaue Nginx-Konfiguration (insbesondere WebSocket-Pfade) solltet ihr an eure tatsächlichen Client-Verbindungs-URLs anpassen; bei Bedarf kann das Backend/Frontend so erweitert werden, dass ein gemeinsamer Host und Pfad für HTTP und WebSockets verwendet wird.
-
-**Stand:** 2026-07-05 — im Gleichschritt mit [ENVIRONMENT.md](ENVIRONMENT.md), [TESTING.md](TESTING.md) und [server-erste-hilfe.md](server-erste-hilfe.md) gepflegt.
+Weitere Betriebsreferenzen finden sich in
+[ENVIRONMENT.md](ENVIRONMENT.md), [TESTING.md](TESTING.md) und der
+[Server-Erste-Hilfe](server-erste-hilfe.md).
