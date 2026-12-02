@@ -196,3 +196,11 @@ test('lokales playwright:install nutzt die Projekt-CLI und läuft in setup:dev',
   );
   assert.doesNotMatch(pkg.scripts['setup:dev'], /install-deps/);
 });
+
+test('Finish-Dismiss-Smoke nutzt die mit setup:dev installierte Playwright-Version', () => {
+  const smoke = readFileSync(
+    join(repoRoot, 'apps/frontend/scripts/check-finish-dismiss-flow.mjs'),
+    'utf8',
+  );
+  assert.match(smoke, /import \{ chromium, webkit \} from 'playwright';/);
+});
