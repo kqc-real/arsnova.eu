@@ -62,7 +62,7 @@
     "@types/node": "^22.0.0",
     "@types/pg": "^8.16.0",
     "@types/proxy-addr": "^2.0.3",
-    "@types/ws": "^8.18.1",
+    "@types/ws": "^8.18.2",
     "@vitest/coverage-v8": "5.1.2",
     "tsx": "^4.23.1",
     "typescript": "~6.0.2",
