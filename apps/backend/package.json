@@ -60,7 +60,7 @@
     "@types/cors": "^2.8.17",
     "@types/express": "^5.0.0",
     "@types/node": "^22.0.0",
-    "@types/pg": "^8.16.0",
+    "@types/pg": "^8.23.1",
     "@types/proxy-addr": "^2.0.3",
     "@types/ws": "^8.18.1",
     "@vitest/coverage-v8": "5.1.2",
