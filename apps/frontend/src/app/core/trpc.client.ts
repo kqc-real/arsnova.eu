@@ -99,18 +99,19 @@ function resolveActiveHostToken(): string | null {
   return getHostToken(hostSessionCode);
 }
 
-function createTrpcHeaders(): Record<string, string> {
+function createTrpcHeaders(hostSessionCode?: string): Record<string, string> {
   const headers: Record<string, string> = {};
 
   if (adminToken) {
     headers['x-admin-token'] = adminToken;
   }
 
-  const hostToken = resolveActiveHostToken();
+  const hostToken = hostSessionCode ? getHostToken(hostSessionCode) : resolveActiveHostToken();
   if (hostToken) {
     headers['x-host-token'] = hostToken;
   }
-  const participantCode = resolveRouteHostSessionCode() ? null : resolveRouteSessionCode();
+  const participantCode =
+    hostSessionCode || resolveRouteHostSessionCode() ? null : resolveRouteSessionCode();
   const participantCapability = participantCode ? getParticipantCapability(participantCode) : null;
   if (participantCapability) {
     headers['x-participant-capability'] = participantCapability;
@@ -138,16 +139,19 @@ export function shouldUseUnbatchedHttpTransport(path: string): boolean {
 }
 
 function createHttpRequestLink(): TRPCLink<AppRouter> {
-  const options = {
-    url: resolveTrpcBatchLinkUrl(),
-    headers() {
-      return createTrpcHeaders();
-    },
-  };
+  const url = resolveTrpcBatchLinkUrl();
   return splitLink({
-    condition: (operation) => shouldUseUnbatchedHttpTransport(operation.path),
-    true: httpLink<AppRouter>(options),
-    false: httpBatchLink<AppRouter>(options),
+    condition: (operation) =>
+      typeof operation.context?.['hostSessionCode'] === 'string' ||
+      shouldUseUnbatchedHttpTransport(operation.path),
+    true: httpLink<AppRouter>({
+      url,
+      headers({ op }) {
+        const code = op.context['hostSessionCode'];
+        return createTrpcHeaders(typeof code === 'string' ? code : undefined);
+      },
+    }),
+    false: httpBatchLink<AppRouter>({ url, headers: () => createTrpcHeaders() }),
   });
 }
 

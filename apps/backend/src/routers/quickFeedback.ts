@@ -14,6 +14,7 @@ import {
   QuickFeedbackIsActiveOutputSchema,
   QuickFeedbackLockStateSchema,
   QuickFeedbackResultSchema,
+  SessionQuickFeedbackHostResultSchema,
   MoodValueEnum,
   AbcdValueEnum,
   YesNoValueEnum,
@@ -27,7 +28,7 @@ import {
   quickFeedbackDefaultsToLiveResults,
   isQaChannelJoinable,
 } from '@arsnova/shared-types';
-import { publicProcedure, resolveClientIp, router } from '../trpc';
+import { hostProcedure, publicProcedure, resolveClientIp, router } from '../trpc';
 import { getRedis } from '../redis';
 import { prisma } from '../db';
 import { recordVoteActivity } from '../lib/loadSignal';
@@ -826,6 +827,16 @@ async function loadQuickFeedbackForHost(
   return result;
 }
 
+async function buildQuickFeedbackHostResult(result: StoredQuickFeedbackResult, code: string) {
+  await enrichOpinionShift(result, code);
+  await enrichTempoTrend(result, code);
+  return {
+    ...result,
+    showLiveResults: showLiveResults(result),
+    resultsVisible: true,
+  };
+}
+
 const QUICK_FEEDBACK_AUDIENCE_CACHE_MS = 250;
 const QUICK_FEEDBACK_AUDIENCE_CACHE_MAX_ENTRIES = 512;
 type QuickFeedbackAudienceCacheEntry = {
@@ -1342,13 +1353,24 @@ export const quickFeedbackRouter = router({
     .query(async ({ input, ctx }) => {
       const code = input.sessionCode.toUpperCase();
       const result = await loadQuickFeedbackForHost(ctx, code, true);
-      await enrichOpinionShift(result, code);
-      await enrichTempoTrend(result, code);
-      return QuickFeedbackResultSchema.parse({
-        ...result,
-        showLiveResults: showLiveResults(result),
-        resultsVisible: true,
-      });
+      return buildQuickFeedbackHostResult(result, code);
+    }),
+
+  sessionHostResults: hostProcedure
+    .input(QuickFeedbackVoteInputSchema.pick({ sessionCode: true }))
+    .output(SessionQuickFeedbackHostResultSchema)
+    .query(async ({ input }) => {
+      const code = input.sessionCode.toUpperCase();
+      const raw = await getRedis().get(feedbackKey(code));
+      if (!raw) return null;
+
+      const result = parseStoredQuickFeedbackResult(raw);
+      if (result.sessionBound !== true) return null;
+
+      const session = await loadSessionQuickFeedbackGate(code);
+      if (result.sessionId !== session.id) return null;
+
+      return buildQuickFeedbackHostResult(result, code);
     }),
 
   onResults: publicProcedure
@@ -1387,13 +1409,9 @@ export const quickFeedbackRouter = router({
           return;
         }
 
-        await enrichOpinionShift(result, code);
-        await enrichTempoTrend(result, code);
-        const payload = QuickFeedbackResultSchema.parse({
-          ...result,
-          showLiveResults: showLiveResults(result),
-          resultsVisible: true,
-        });
+        const payload = QuickFeedbackResultSchema.parse(
+          await buildQuickFeedbackHostResult(result, code),
+        );
         const json = JSON.stringify(payload);
         if (json !== lastJson) {
           lastJson = json;

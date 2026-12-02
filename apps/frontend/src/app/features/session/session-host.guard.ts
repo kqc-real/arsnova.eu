@@ -20,6 +20,7 @@ import {
 } from '../../core/host-recovery-access';
 import { localizeCommands } from '../../core/locale-router';
 import { trpc } from '../../core/trpc.client';
+import { readRecoveryErrorCode } from './host-recovery/host-recovery-errors';
 import { readSessionCodeFromSnapshot } from './session-route-code';
 
 /**
@@ -33,6 +34,9 @@ export async function resolveHostRouteAccess(route: ActivatedRouteSnapshot, rout
   }
 
   const code = normalizeHostSessionCode(codeParam);
+  // Während des Guards zeigt location noch auf die bisherige Route. Der Token
+  // für die Zielsession gehört ausschließlich zu diesem einzelnen Request.
+  const hostRequest = { context: { hostSessionCode: code } };
   const activeCapability = getHostBrowserCapability(code);
   const candidateCapability = getHostRecoveryCandidate(code);
 
@@ -44,9 +48,7 @@ export async function resolveHostRouteAccess(route: ActivatedRouteSnapshot, rout
       });
       setHostToken(code, issued.hostToken);
     } catch (error: unknown) {
-      const message =
-        error && typeof error === 'object' && 'message' in error ? String(error.message) : '';
-      if (message.includes('UNAUTHORIZED')) {
+      if (readRecoveryErrorCode(error) === 'UNAUTHORIZED') {
         clearHostBrowserCapability(code);
       }
     }
@@ -61,8 +63,6 @@ export async function resolveHostRouteAccess(route: ActivatedRouteSnapshot, rout
       promoteHostRecoveryCandidate(code, candidateCapability);
       setHostToken(code, issued.hostToken);
     } catch (error: unknown) {
-      const message =
-        error && typeof error === 'object' && 'message' in error ? String(error.message) : '';
       const resume = findHostRecoveryResumeByCode(code);
       if (canActivatePendingCandidate(code) && resume) {
         try {
@@ -75,7 +75,7 @@ export async function resolveHostRouteAccess(route: ActivatedRouteSnapshot, rout
         } catch {
           // Bereits gestartete Aktivierung bleibt auf der Recovery-Seite wiederaufnehmbar.
         }
-      } else if (message.includes('UNAUTHORIZED') && resume?.phase !== 'prepared') {
+      } else if (readRecoveryErrorCode(error) === 'UNAUTHORIZED' && resume?.phase !== 'prepared') {
         clearHostRecoveryCandidate(code);
       }
     }
@@ -86,13 +86,13 @@ export async function resolveHostRouteAccess(route: ActivatedRouteSnapshot, rout
   }
 
   try {
-    await trpc.session.getParticipantSummary.query({ code });
+    await trpc.session.getParticipantSummary.query({ code }, hostRequest);
     if (!getHostBrowserCapability(code)) {
       try {
-        const prepared = await trpc.session.prepareHostCredentialBootstrap.mutate({
-          code,
-          recoveryExchangeId: getOrCreateRecoveryExchangeId(code),
-        });
+        const prepared = await trpc.session.prepareHostCredentialBootstrap.mutate(
+          { code, recoveryExchangeId: getOrCreateRecoveryExchangeId(code) },
+          hostRequest,
+        );
         persistInitialHostRecovery({
           code: prepared.code,
           browserCapability: prepared.browserCapability,
@@ -110,25 +110,22 @@ export async function resolveHostRouteAccess(route: ActivatedRouteSnapshot, rout
     }
     return true;
   } catch (error: unknown) {
-    const message =
-      error && typeof error === 'object' && 'message' in error ? String(error.message) : '';
-    if (
-      (message.startsWith('UNAUTHORIZED:') || message.startsWith('NOT_FOUND:')) &&
-      getHostBrowserCapability(code)
-    ) {
+    const errorCode = readRecoveryErrorCode(error);
+    const accessDenied = errorCode === 'UNAUTHORIZED' || errorCode === 'NOT_FOUND';
+    if (accessDenied && getHostBrowserCapability(code)) {
       try {
         const issued = await trpc.session.issueHostAccessToken.mutate({
           code,
           browserCapability: getHostBrowserCapability(code) as string,
         });
         setHostToken(code, issued.hostToken);
-        await trpc.session.getParticipantSummary.query({ code });
+        await trpc.session.getParticipantSummary.query({ code }, hostRequest);
         return true;
       } catch {
         clearHostToken(code);
       }
     }
-    if (message.startsWith('UNAUTHORIZED:') || message.startsWith('NOT_FOUND:')) {
+    if (accessDenied) {
       clearHostToken(code);
       return router.createUrlTree(localizeCommands(['host-recovery']));
     }

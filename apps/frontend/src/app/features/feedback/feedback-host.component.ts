@@ -535,9 +535,12 @@ export class FeedbackHostComponent implements OnInit, OnDestroy {
     }
 
     const requestEpoch = ++this.hostResultEpoch;
-    let data: QuickFeedbackResult | undefined;
+    let data: QuickFeedbackResult | null;
     try {
-      data = await trpc.quickFeedback.hostResults.query({ sessionCode: code });
+      const results = this.embeddedInSession()
+        ? trpc.quickFeedback.sessionHostResults
+        : trpc.quickFeedback.hostResults;
+      data = await results.query({ sessionCode: code });
     } catch (error) {
       if (this.destroyed || requestEpoch !== this.hostResultEpoch) {
         return;
@@ -561,10 +564,7 @@ export class FeedbackHostComponent implements OnInit, OnDestroy {
       return;
     }
 
-    if (!data?.type) {
-      if (this.result()?.type) {
-        return;
-      }
+    if (!data) {
       this.markFeedbackRoundMissing(code);
       return;
     }

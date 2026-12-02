@@ -75,6 +75,7 @@ vi.mock('../lib/hostAuth', () => ({
     return token;
   }),
   extractHostToken: extractHostTokenMock,
+  extractHostTokenFromContext: (ctx: { req?: unknown }) => extractHostTokenMock(ctx.req),
   isHostSessionTokenValid: isHostSessionTokenValidMock,
 }));
 
@@ -1408,6 +1409,50 @@ describe('quickFeedback.vote und Session-Status', () => {
       activeParticipants: 0,
       tempoVotes: 0,
     });
+  });
+
+  it('liefert für einen berechtigten Session-Host ohne Blitzlicht-Runde null', async () => {
+    redisMock.get.mockResolvedValueOnce(null);
+    await expect(hostCaller.sessionHostResults({ sessionCode: 'ABC123' })).resolves.toBeNull();
+    expect(isHostSessionTokenValidMock).toHaveBeenCalledWith('ABC123', 'host-token-123');
+  });
+
+  it('verweigert den Session-Ergebnisabruf ohne gültigen Host-Token auch ohne Runde', async () => {
+    isHostSessionTokenValidMock.mockResolvedValueOnce(false);
+    await expect(hostCaller.sessionHostResults({ sessionCode: 'ABC123' })).rejects.toMatchObject({
+      code: 'UNAUTHORIZED',
+    });
+    expect(redisMock.get).not.toHaveBeenCalled();
+  });
+
+  it('liefert die Runde der aktuellen Session und ignoriert Ergebnisse eines wiederverwendeten Codes', async () => {
+    const stored = {
+      type: 'MOOD',
+      locked: true,
+      totalVotes: 2,
+      distribution: { POSITIVE: 2, NEUTRAL: 0, NEGATIVE: 0 },
+      sessionBound: true,
+      sessionId: SESSION_ID,
+    };
+    prismaMock.session.findUnique.mockResolvedValue({
+      id: SESSION_ID,
+      status: 'FINISHED',
+      quickFeedbackEnabled: true,
+      quickFeedbackOpen: false,
+      _count: { participants: 2 },
+    });
+    redisMock.get.mockResolvedValueOnce(JSON.stringify(stored));
+    await expect(hostCaller.sessionHostResults({ sessionCode: 'ABC123' })).resolves.toMatchObject({
+      type: 'MOOD',
+      totalVotes: 2,
+      resultsVisible: true,
+    });
+
+    redisMock.get.mockResolvedValueOnce(JSON.stringify({ ...stored, sessionId: VOTER_ID }));
+    await expect(hostCaller.sessionHostResults({ sessionCode: 'ABC123' })).resolves.toBeNull();
+
+    redisMock.get.mockResolvedValueOnce(JSON.stringify({ ...stored, sessionBound: false }));
+    await expect(hostCaller.sessionHostResults({ sessionCode: 'ABC123' })).resolves.toBeNull();
   });
 
   it('zaehlt bei sessiongebundenem Tempo gespeicherte Abweichungen ohne Presence nicht als online', async () => {

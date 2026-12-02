@@ -4,8 +4,8 @@
   "quiz": {
     "name": "Live team quiz demo",
     "description": "![Live team quiz demo](https://upload.wikimedia.org/wikipedia/commons/2/2a/Pi-unrolled-720.gif)\n\n# Live team quiz demo\n\nThese 13 questions introduce all ten arsnova.eu question types in a short live session. Use images, Markdown, and KaTeX, ask participants to rate their answer confidence, and try a numeric estimate with two votes separated by a discussion.\n\nThe demo also shows how to **order steps**, **match terms**, **categorize examples**, and collect free-text responses in a word cloud. Answer keys and response distributions help identify uncertainty and possible misconceptions.\n\nTime limits, teams, the leaderboard, and bonus codes add energy to the session. Join on a second device, then open the editor to see how each question is built.",
-    "motifImageUrl": "https://upload.wikimedia.org/wikipedia/commons/b/b4/Sixteen_faces_expressing_the_human_passions._Wellcome_L0068375_%28cropped%29.jpg",
-    "motifImageCredit": "Pass / Le Brun (1821), via Wikimedia Commons",
+    "motifImageUrl": "/assets/demo/wellcome-sixteen-faces-6a329941ff83.webp",
+    "motifImageCredit": "J. Pass / C. Le Brun (1821), Wellcome Collection · CC BY 4.0",
     "showLeaderboard": true,
     "allowCustomNicknames": false,
     "defaultTimer": 60,
@@ -26,7 +26,7 @@
     "readingPhaseEnabled": false,
     "questions": [
       {
-        "text": "### How is the room feeling right now?\n\n![Overview of emotions](https://upload.wikimedia.org/wikipedia/commons/b/b4/Sixteen_faces_expressing_the_human_passions._Wellcome_L0068375_%28cropped%29.jpg)\n\n*[credit] Pass / Le Brun (1821), via Wikimedia Commons*\n\n*Open the image to enlarge it.*",
+        "text": "### How is the room feeling right now?\n\n![Overview of emotions](/assets/demo/wellcome-sixteen-faces-6a329941ff83.webp)\n\n*[credit] J. Pass / C. Le Brun (1821), Wellcome Collection · [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Sixteen_faces_expressing_the_human_passions._Wellcome_L0068375_%28cropped%29.jpg) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)*\n\n*Open the image to enlarge it.*",
         "type": "SURVEY",
         "shuffleAnswerOptions": false,
         "timer": null,

@@ -14,11 +14,14 @@ describe('Frontend-Dateien vor dem SPA-Fallback', () => {
   beforeAll(async () => {
     frontendDist = await mkdtemp(join(tmpdir(), 'arsnova-frontend-files-'));
     await mkdir(join(frontendDist, 'de/media'), { recursive: true });
+    await mkdir(join(frontendDist, 'de/assets/demo'), { recursive: true });
     await writeFile(join(frontendDist, 'de/media/test.woff2'), 'wOF2');
     await writeFile(join(frontendDist, 'de/chunk-TEST.js'), 'export {};');
+    await writeFile(join(frontendDist, 'de/assets/demo/bild-012345abcdef.webp'), 'webp');
+    await writeFile(join(frontendDist, 'de/assets/demo/bild.webp'), 'webp');
 
     const app = express();
-    app.use(createFrontendStaticFilesRouter(frontendDist));
+    app.use(createFrontendStaticFilesRouter(frontendDist, 'de'));
     app.get(/.*/, (_req, res) =>
       res.status(200).type('html').send('<!doctype html><title>App</title>'),
     );
@@ -45,6 +48,18 @@ describe('Frontend-Dateien vor dem SPA-Fallback', () => {
     expect(await response.text()).toBe(body);
   });
 
+  it.each(['/assets/demo', '/de/assets/demo'])(
+    'cached versionierte Bilder unter %s',
+    async (path) => {
+      const versioned = await fetch(`${baseUrl}${path}/bild-012345abcdef.webp`);
+      expect(versioned.status).toBe(200);
+      expect(versioned.headers.get('cache-control')).toBe('public, max-age=31536000, immutable');
+      const unversioned = await fetch(`${baseUrl}${path}/bild.webp`);
+      expect(unversioned.status).toBe(200);
+      expect(unversioned.headers.get('cache-control')).toBe('public, max-age=0');
+    },
+  );
+
   it.each([
     '/de/media/alt.woff2',
     '/de/chunk-ALT.js?v=1',
@@ -52,6 +67,7 @@ describe('Frontend-Dateien vor dem SPA-Fallback', () => {
     '/en/chunk-ALT%2Ejs',
     '/fr/assets/fehlendes-bild',
     '/assets/fehlendes-bild',
+    '/assets/demo/fehlend-012345abcdef.webp',
     '/main.js',
   ])('liefert 404 für fehlende Dateien unter %s', async (path) => {
     const response = await fetch(`${baseUrl}${path}`, { headers: { Accept: 'text/html' } });

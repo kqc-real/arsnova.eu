@@ -306,6 +306,16 @@ und Metadateien beim Start ein und leitet WebSockets an die konfigurierten
 lokalen Ports weiter.
 Der lokale Lighthouse-Einstieg ist
 `npm run lighthouse:serve -w @arsnova/frontend` auf Port 4173.
+Für eine Aufzeichnung mit Interaktionen den Produktionsbuild mit API starten.
+Beim Wechsel von Blitzlicht zu einem Demo-Quiz lassen sich dabei die
+Host-Requests und das erste Quizbild prüfen. Das Bild ist ein lokal
+gespeichertes WebP mit reduziertem Format (1280 Pixel Höhe).
+[Vorlage von J. Pass nach C. Le Brun, Wellcome Collection](https://commons.wikimedia.org/wiki/File:Sixteen_faces_expressing_the_human_passions._Wellcome_L0068375_%28cropped%29.jpg) ·
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+Der Inhalts-Hash im WebP-Dateinamen ermöglicht ein Jahr HTTP-Cache.
+Der Browser-Build liefert referenzierte JavaScript-Source-Maps ohne eingebettete
+Quelltexte aus. Der Prerender-Schriftpreload und das eingebettete CSS referenzieren
+denselben Schriftpfad unter der jeweiligen Locale.
 
 Für produktionsrelevante Änderungen zusätzlich prüfen:
 

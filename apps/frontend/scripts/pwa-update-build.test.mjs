@@ -5,9 +5,38 @@ import os from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { patchPrerenderFontPreloads } from './patch-prerender-font-preload.mjs';
 import { regenerateLocalizedServiceWorkers } from './regenerate-ngsw-localized.mjs';
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
+
+test('verwendet denselben lokalen Schriftpfad im kritischen CSS und im Preload', (t) => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'arsnova-prerender-font-'));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const font = 'media/material-symbols-outlined-HASH.woff2';
+  for (const locale of ['de', 'en', 'fr', 'it', 'es']) {
+    const localeDir = path.join(root, locale);
+    fs.mkdirSync(path.join(localeDir, 'media'), { recursive: true });
+    fs.mkdirSync(path.join(localeDir, 'help'), { recursive: true });
+    fs.writeFileSync(path.join(localeDir, font), 'wOF2');
+    fs.writeFileSync(
+      path.join(localeDir, 'index.html'),
+      `<head><link rel="preload" as="font" crossorigin="anonymous" href="/${font}"><style>@font-face{src:url("/${font}")}</style></head>`,
+    );
+    fs.writeFileSync(path.join(localeDir, 'help/index.html'), '<head></head>');
+  }
+
+  assert.equal(patchPrerenderFontPreloads(root), 10);
+  assert.equal(patchPrerenderFontPreloads(root), 0);
+  for (const locale of ['de', 'en', 'fr', 'it', 'es']) {
+    const html = fs.readFileSync(path.join(root, locale, 'index.html'), 'utf8');
+    const help = fs.readFileSync(path.join(root, locale, 'help/index.html'), 'utf8');
+    assert.ok(html.includes(`src:url("/${locale}/${font}")`));
+    assert.equal(html.split('rel="preload"').length, 2);
+    assert.ok(html.includes(`href="/${locale}/${font}"`));
+    assert.ok(help.includes(`href="/${locale}/${font}"`));
+  }
+});
 
 test('build identities cover all locales, prerender/SSR documents and preserve SW integrity', (t) => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'arsnova-pwa-build-'));

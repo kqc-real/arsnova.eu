@@ -433,7 +433,7 @@ vi.mock('../../../core/trpc.client', () => ({
     },
     quickFeedback: {
       results: { query: vi.fn().mockResolvedValue({ totalVotes: 0, options: [] }) },
-      hostResults: { query: quickFeedbackHostResultsQueryMock },
+      sessionHostResults: { query: quickFeedbackHostResultsQueryMock },
       onHostResults: { subscribe: quickFeedbackOnHostResultsSubscribeMock },
       toggleLock: { mutate: quickFeedbackToggleLockMutateMock },
     },
@@ -892,7 +892,7 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
       qa: { enabled: false, open: false, title: null, moderationMode: false },
       quickFeedback: { enabled: true, open: true },
     });
-    quickFeedbackHostResultsQueryMock.mockResolvedValue({ totalVotes: 0, options: [] });
+    quickFeedbackHostResultsQueryMock.mockResolvedValue(null);
     quickFeedbackToggleLockMutateMock.mockResolvedValue({ locked: true, lockVersion: 1 });
     wordCloudAnalyzeQueryMock.mockResolvedValue({
       mode: 'LEXICAL',
@@ -3697,12 +3697,7 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
     expect(navigate).toHaveBeenCalledExactlyOnceWith('/session/ABC123/present');
     expect(dialogOpenMock).not.toHaveBeenCalled();
     expect(open).not.toHaveBeenCalled();
-    expect(setQaPresenterSortModeMutateMock).toHaveBeenCalledWith({
-      code: 'ABC123',
-      sortMode: 'BEST',
-      search: '',
-      pinnedOnly: false,
-    });
+    expect(setQaPresenterSortModeMutateMock).not.toHaveBeenCalled();
     expect(setPresenterSurfaceMutateMock).toHaveBeenCalledWith({
       code: 'ABC123',
       surface: 'default',
@@ -3714,6 +3709,36 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
     );
 
     open.mockRestore();
+    fixture.destroy();
+  });
+
+  it('publiziert sortierte Projektion bei geschlossenem Q&A und überspringt beendete Sessions', async () => {
+    const fixture = setup();
+    const component = fixture.componentInstance as unknown as SpecAccess<
+      SessionHostComponent,
+      { publishQaPresenterSortMode(sortMode: 'BEST' | 'TIME'): Promise<void> }
+    >;
+    const session = {
+      ...defaultSession,
+      channels: {
+        quiz: { enabled: true },
+        qa: { enabled: true, open: false, title: 'Fragen', moderationMode: false },
+        quickFeedback: { enabled: false, open: false },
+      },
+    };
+    component.session.set(session);
+
+    await component.publishQaPresenterSortMode('BEST');
+    expect(setQaPresenterSortModeMutateMock).toHaveBeenCalledOnce();
+    expect(setQaPresenterSortModeMutateMock).toHaveBeenCalledWith(
+      expect.objectContaining({ code: 'ABC123', sortMode: 'BEST' }),
+    );
+
+    const queued = component.publishQaPresenterSortMode('TIME');
+    component.session.set({ ...session, status: 'FINISHED' });
+    await queued;
+    await component.publishQaPresenterSortMode('TIME');
+    expect(setQaPresenterSortModeMutateMock).toHaveBeenCalledOnce();
     fixture.destroy();
   });
 

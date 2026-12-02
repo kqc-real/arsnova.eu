@@ -1,4 +1,5 @@
 import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
@@ -8,6 +9,7 @@ import { getDemoQuizPayload, getDemoQuizSeedFingerprint } from './demo-quiz-payl
 
 const demoQuizGeneratorPath = resolve(process.cwd(), 'scripts/apply-demo-quiz-locale-strings.mjs');
 const demoQuizLocales = ['de', 'en', 'fr', 'es', 'it'] as const;
+const emotionImageUrl = '/assets/demo/wellcome-sixteen-faces-6a329941ff83.webp';
 
 describe('getDemoQuizSeedFingerprint', () => {
   it('regeneriert alle Locale-Dateien ohne Abweichung vom ausgelieferten Payload', async () => {
@@ -33,21 +35,28 @@ describe('getDemoQuizSeedFingerprint', () => {
   it('ändert sich mit exportVersion, Motiv-URL und komplettem Payload (Demo-Reseed)', () => {
     const de = getDemoQuizSeedFingerprint('de');
     expect(de).toMatch(/^de\|1\|/);
-    expect(de).toContain(
-      'https://upload.wikimedia.org/wikipedia/commons/b/b4/Sixteen_faces_expressing_the_human_passions._Wellcome_L0068375_%28cropped%29.jpg',
-    );
+    expect(de).toContain(emotionImageUrl);
     expect(de.split('|').length).toBeGreaterThanOrEqual(5);
   });
 
-  it('nennt die Bildquelle unter dem Emotionsbild der ersten Frage', () => {
+  it('liefert Motiv und erstes Fragenbild mit Inhalts-Hash und Herkunftsnachweis aus', async () => {
+    const image = await readFile(resolve(process.cwd(), `src${emotionImageUrl}`));
+    const digest = createHash('sha256').update(image).digest('hex').slice(0, 12);
+    expect(emotionImageUrl).toContain(`-${digest}.webp`);
     for (const locale of ['de', 'en', 'fr', 'es', 'it'] as const) {
       const payload = getDemoQuizPayload(locale) as {
-        quiz?: { motifImageCredit?: string | null; questions?: Array<{ text?: string }> };
+        quiz?: {
+          motifImageUrl?: string | null;
+          motifImageCredit?: string | null;
+          questions?: Array<{ text?: string }>;
+        };
       };
-      expect(payload.quiz?.motifImageCredit).toBe('Pass / Le Brun (1821), via Wikimedia Commons');
-      expect(payload.quiz?.questions?.[0]?.text).toContain(
-        '[credit] Pass / Le Brun (1821), via Wikimedia Commons',
-      );
+      expect(payload.quiz?.motifImageUrl).toBe(emotionImageUrl);
+      expect(payload.quiz?.motifImageCredit).toContain('Wellcome Collection · CC BY 4.0');
+      const question = payload.quiz?.questions?.[0]?.text;
+      expect(question).toContain(`](${emotionImageUrl})`);
+      expect(question).toContain('[credit] J. Pass / C. Le Brun (1821), Wellcome Collection');
+      expect(question).toContain('[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)');
     }
   });
 

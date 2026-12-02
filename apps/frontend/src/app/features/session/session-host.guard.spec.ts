@@ -76,7 +76,10 @@ describe('requireHostToken', () => {
     expect(result).toBe(true);
     expect(issueMock).toHaveBeenCalledWith({ code: CODE, browserCapability: BROWSER_CAPABILITY });
     expect(getHostToken(CODE)).toBe('short-lived-host-token-abcdefghijklmnopqrstuvwxyz');
-    expect(participantsMock).toHaveBeenCalledWith({ code: CODE });
+    expect(participantsMock).toHaveBeenCalledWith(
+      { code: CODE },
+      { context: { hostSessionCode: CODE } },
+    );
   });
 
   it('verleiht ohne gültige Capability keine Hostrechte und leitet zum Recovery-Formular', async () => {
@@ -87,6 +90,24 @@ describe('requireHostToken', () => {
     expect(result).not.toBe(true);
     expect(router.serializeUrl(result as never)).toContain('/host-recovery');
     expect(participantsMock).not.toHaveBeenCalled();
+  });
+
+  it('erneuert bei einem abgelaufenen Token den Zugang anhand des tRPC-Fehlercodes', async () => {
+    setHostToken(CODE, 'expired-host-token-abcdefghijklmnopqrstuvwxyz');
+    persistInitialHostRecovery({ code: CODE, browserCapability: BROWSER_CAPABILITY });
+    participantsMock.mockRejectedValueOnce({
+      message: 'Host-Session ungültig oder abgelaufen.',
+      data: { code: 'UNAUTHORIZED' },
+    });
+
+    const result = await TestBed.runInInjectionContext(() =>
+      Promise.resolve(requireHostToken(route(), {} as never)),
+    );
+
+    expect(result).toBe(true);
+    expect(issueMock).toHaveBeenCalledOnce();
+    expect(participantsMock).toHaveBeenCalledTimes(2);
+    expect(getHostToken(CODE)).toBe('short-lived-host-token-abcdefghijklmnopqrstuvwxyz');
   });
 
   it('migriert einen gültigen Legacy-Host idempotent auf Browser-Capability und Zugangskarte', async () => {
@@ -103,10 +124,10 @@ describe('requireHostToken', () => {
     );
 
     expect(result).toBe(true);
-    expect(bootstrapMock).toHaveBeenCalledWith({
-      code: CODE,
-      recoveryExchangeId: expect.stringMatching(/^[A-Za-z0-9_-]{43}$/u),
-    });
+    expect(bootstrapMock).toHaveBeenCalledWith(
+      { code: CODE, recoveryExchangeId: expect.stringMatching(/^[A-Za-z0-9_-]{43}$/u) },
+      { context: { hostSessionCode: CODE } },
+    );
     expect(getHostBrowserCapability(CODE)).toBe(BROWSER_CAPABILITY);
     expect(getStagedHostRecoveryCard(CODE)).toEqual({
       supportId: 'ARS-ABCD-2345',

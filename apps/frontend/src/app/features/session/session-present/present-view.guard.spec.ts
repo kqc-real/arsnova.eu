@@ -133,7 +133,10 @@ describe('presentViewGuard', () => {
     await expect(runGuard()).resolves.toBe(true);
     expect(getStoredHostTokenMock).not.toHaveBeenCalled();
     expect(clearStoredHostTokenMock).not.toHaveBeenCalled();
-    expect(getParticipantSummaryQueryMock).toHaveBeenCalledWith({ code: 'ABC123' });
+    expect(getParticipantSummaryQueryMock).toHaveBeenCalledWith(
+      { code: 'ABC123' },
+      { context: { hostSessionCode: 'ABC123' } },
+    );
   });
 
   it('stellt den Host-Token aus IndexedDB wieder her und konsumiert den Handoff', async () => {
@@ -143,7 +146,10 @@ describe('presentViewGuard', () => {
     await expect(runGuard()).resolves.toBe(true);
     expect(getStoredHostTokenMock).toHaveBeenCalledWith('ABC123');
     expect(setHostTokenMock).toHaveBeenCalledWith('ABC123', 'stored-host-token');
-    expect(getParticipantSummaryQueryMock).toHaveBeenCalledWith({ code: 'ABC123' });
+    expect(getParticipantSummaryQueryMock).toHaveBeenCalledWith(
+      { code: 'ABC123' },
+      { context: { hostSessionCode: 'ABC123' } },
+    );
     expect(clearStoredHostTokenMock).toHaveBeenCalledWith('ABC123');
   });
 

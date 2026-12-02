@@ -13197,9 +13197,10 @@ export class SessionHostComponent implements OnInit, OnDestroy {
       readonly takeover?: boolean;
     },
   ): Promise<void> {
-    if (!this.code) {
+    if (!this.code || !this.channels().qa || this.effectiveStatus() === 'FINISHED') {
       return Promise.resolve();
     }
+    const code = this.code.toUpperCase();
     const search = this.qaSearch();
     const pinnedOnly = this.qaShowPinnedOnly();
     const authorNickname = this.qaSelectedAuthorNickname();
@@ -13214,9 +13215,21 @@ export class SessionHostComponent implements OnInit, OnDestroy {
     this.lastQaPresenterStageViewKey = stageViewKey;
     this.lastQaPresenterStageViewTookOver = takeover;
     return this.enqueuePresenterProjectionSync(async () => {
+      if (
+        this.destroyRef.destroyed ||
+        this.code.toUpperCase() !== code ||
+        !this.channels().qa ||
+        this.effectiveStatus() === 'FINISHED'
+      ) {
+        if (this.lastQaPresenterStageViewKey === stageViewKey) {
+          this.lastQaPresenterStageViewKey = null;
+          this.lastQaPresenterStageViewTookOver = false;
+        }
+        return;
+      }
       try {
         await trpc.qa.setPresenterSortMode.mutate({
-          code: this.code.toUpperCase(),
+          code,
           sortMode,
           search,
           pinnedOnly,
@@ -15784,7 +15797,7 @@ export class SessionHostComponent implements OnInit, OnDestroy {
 
     const runId = ++this.quickFeedbackRefreshRunId;
     try {
-      const result = await trpc.quickFeedback.hostResults.query({
+      const result = await trpc.quickFeedback.sessionHostResults.query({
         sessionCode: this.code.toUpperCase(),
       });
       if (runId !== this.quickFeedbackRefreshRunId || (options.isCurrent && !options.isCurrent())) {
