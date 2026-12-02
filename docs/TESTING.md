@@ -748,8 +748,11 @@ Das PDF/UA-Gate liegt im Root-Workspace:
 npm run validate:pdfua
 ```
 
-Es benötigt Docker und validiert die committed PDF/UA-Demos mit veraPDF 1.30.2
-gegen das Profil `ua1`. Das manuelle Prüfprotokoll steht unter
+Es benötigt Docker und validiert standardmäßig die committed PDF/UA-Demos mit
+veraPDF 1.30.2 gegen das Profil `ua1`. CI erzeugt alle fünf Demos frisch und
+prüft die erzeugten Dateien. Bei einem Validierungsfehler enthält das
+CI-Artefakt `pdfua-validation-inputs` die erzeugten PDFs und ihre HTML-Quellen
+für eine lokale Reproduktion. Das manuelle Prüfprotokoll steht unter
 [`praktikum/ACCESSIBILITY-PDFUA-PRUEFPROTOKOLL.md`](praktikum/ACCESSIBILITY-PDFUA-PRUEFPROTOKOLL.md).
 
 `a11y:axe:static`, `a11y:layout`, `smoke:presenter-viewports`,
