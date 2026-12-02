@@ -399,7 +399,7 @@
     },
     "quickFeedback.hostResults": {
       "kind": "query",
-      "fingerprint": "sha256:84b0be86f096a565bcf4a198235ac5979609a5a8ac389ec93306b5b637b0f14b",
+      "fingerprint": "sha256:7c0c872601cbd8f0f022f22e821454bf4ab04b6c3e497fc4fdc1cae7db6a85e5",
       "missing": []
     },
     "quickFeedback.isActive": {
@@ -419,7 +419,7 @@
     },
     "quickFeedback.onHostResults": {
       "kind": "subscription",
-      "fingerprint": "sha256:9a9e23bfdd0f50c744ed78e3084d8d65c26b51837868d4a2faff35ab6a010b54",
+      "fingerprint": "sha256:4266ac19670186f84248ffb788e1fe0b7bc8c918612543a7184c11f4ac22e596",
       "missing": []
     },
     "quickFeedback.onResults": {
@@ -435,6 +435,11 @@
     "quickFeedback.results": {
       "kind": "query",
       "fingerprint": "sha256:6a0d7291b41471e98f8431613d120eff60aaaca0373c96bc8d3e7fa6a000ae51",
+      "missing": []
+    },
+    "quickFeedback.sessionHostResults": {
+      "kind": "query",
+      "fingerprint": "sha256:8dc55e4b21f4a75ea2e0e915cb2e1de99b443feea318be635fa5bed000e76367",
       "missing": []
     },
     "quickFeedback.setLiveResults": {
