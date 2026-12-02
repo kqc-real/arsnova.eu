@@ -1,3 +1,4 @@
+import { mockTrpcRequest } from '../../testing/trpc-test-mock';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
 import { MatSnackBar } from '@angular/material/snack-bar';
@@ -187,7 +188,7 @@ describe('FeedbackHostComponent', () => {
       sessionCode: string;
       hostToken: string | null;
     }) => void;
-    vi.mocked(trpc.quickFeedback.create.mutate).mockImplementationOnce(
+    mockTrpcRequest(trpc.quickFeedback.create.mutate).mockImplementationOnce(
       () =>
         new Promise((resolve) => {
           finish = resolve;
@@ -408,7 +409,7 @@ describe('FeedbackHostComponent', () => {
       '[data-testid="feedback-reset-round"]',
     ) as HTMLButtonElement;
     let reject!: (error: Error) => void;
-    vi.mocked(trpc.quickFeedback.reset.mutate).mockImplementationOnce(
+    mockTrpcRequest(trpc.quickFeedback.reset.mutate).mockImplementationOnce(
       () =>
         new Promise((_resolve, rejectPromise) => {
           reject = rejectPromise;
@@ -689,7 +690,7 @@ describe('FeedbackHostComponent', () => {
   it('startet nach Zerstörung während des ersten Abrufs weder Polling noch Subscription', async () => {
     const { trpc } = await import('../../core/trpc.client');
     let resolveHostResults: (value: QuickFeedbackResult) => void = () => undefined;
-    vi.mocked(trpc.quickFeedback.hostResults.query).mockImplementationOnce(
+    mockTrpcRequest(trpc.quickFeedback.hostResults.query).mockImplementationOnce(
       () =>
         new Promise<QuickFeedbackResult>((resolve) => {
           resolveHostResults = resolve;
@@ -812,7 +813,9 @@ describe('FeedbackHostComponent', () => {
   it('startet im eingebetteten Modus nach spaetem Start sofort die Live-Subscription', async () => {
     const { trpc } = await import('../../core/trpc.client');
     const onResultsSubscribeMock = vi
-      .mocked(trpc.quickFeedback.onHostResults.subscribe)
+      .mocked(
+        trpc.quickFeedback.onHostResults.subscribe as (...args: never[]) => { unsubscribe(): void },
+      )
       .mockReturnValue({ unsubscribe: vi.fn() });
     vi.mocked(trpc.quickFeedback.hostResults.query)
       .mockRejectedValueOnce(new Error('not found'))
