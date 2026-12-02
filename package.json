@@ -177,7 +177,7 @@
     "concurrently": "^10.0.7",
     "cookie": "^2.0.1",
     "eslint": "^10.0.0",
-    "globals": "^17.3.0",
+    "globals": "17.14.0",
     "husky": "^9.1.7",
     "ip-address": "10.7.6",
     "js-yaml": "4.3.2",
