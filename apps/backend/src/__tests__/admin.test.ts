@@ -1,4 +1,5 @@
 import { TRPCError } from '@trpc/server';
+import { PDFDocument } from 'pdf-lib';
 import { trpcDodIt } from './test-utils/trpc-dod-evidence';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -699,6 +700,17 @@ describe('admin router (Epic 9)', () => {
           }),
         }),
       );
+
+      const pdf = await caller.exportForAuthorities({
+        sessionId: SESSION_ID,
+        format: 'PDF',
+        reason: 'Behördenanfrage',
+      });
+      const document = await PDFDocument.load(Buffer.from(pdf.contentBase64, 'base64'));
+      expect(pdf.mimeType).toBe('application/pdf');
+      expect(pdf.fileName).toMatch(/\.pdf$/);
+      expect(document.getTitle()).toBe(`Behördenauszug ${SESSION_CODE}`);
+      expect(document.getPageCount()).toBeGreaterThan(0);
     },
   );
 

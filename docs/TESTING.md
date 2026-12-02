@@ -902,6 +902,7 @@ BASE_URL=http://localhost:4200 npm run smoke:numeric-estimate -w @arsnova/fronte
 BASE_URL=http://localhost:4200 npm run smoke:host-music -w @arsnova/frontend
 BASE_URL=http://localhost:4200 TRPC_URL=http://localhost:3000/trpc npm run smoke:host-phase-controls -w @arsnova/frontend
 BASE_URL=http://localhost:4200/de TRPC_URL=http://localhost:3000/trpc npm run smoke:presenter-viewports -w @arsnova/frontend
+BASE_URL=http://localhost:4200/de TRPC_URL=http://localhost:3000/trpc node apps/frontend/scripts/check-finish-dismiss-flow.mjs
 BASE_URL=http://localhost:4200/de TRPC_URL=http://localhost:3000/trpc npm run smoke:session-question-progress -w @arsnova/frontend
 BASE_URL=http://localhost:4200 npm run smoke:unified-session -w @arsnova/frontend
 BASE_URL=http://localhost:4200 TRPC_URL=http://localhost:3000/trpc npm run smoke:product-feedback -w @arsnova/frontend

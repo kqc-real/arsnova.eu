@@ -9,7 +9,7 @@
  *     node apps/frontend/scripts/check-finish-dismiss-flow.mjs
  */
 import { createTRPCProxyClient, httpBatchLink } from '@trpc/client';
-import { chromium, webkit } from '@playwright/test';
+import { chromium, webkit } from 'playwright';
 
 const BASE_URL = (process.env.BASE_URL || 'http://localhost:4200').replace(/\/$/, '');
 const TRPC_URL = (process.env.TRPC_URL || 'http://localhost:3000/trpc').replace(/\/$/, '');
@@ -55,20 +55,9 @@ const QUIZ_PAYLOAD = {
   ],
 };
 
-function createPublicTrpc() {
+function createTrpc(headers) {
   return createTRPCProxyClient({
-    links: [httpBatchLink({ url: TRPC_URL })],
-  });
-}
-
-function createHostTrpc(hostToken) {
-  return createTRPCProxyClient({
-    links: [
-      httpBatchLink({
-        url: TRPC_URL,
-        headers: () => ({ 'x-host-token': hostToken }),
-      }),
-    ],
+    links: [httpBatchLink({ url: TRPC_URL, headers })],
   });
 }
 
@@ -102,12 +91,13 @@ async function injectHostToken(page, code, hostToken) {
   );
 }
 
-async function injectParticipantToken(page, code, participantId) {
+async function injectParticipantAccess(page, code, { participantId, rejoinToken }) {
   await page.addInitScript(
-    ({ sessionCode, pid }) => {
-      globalThis.localStorage.setItem(`arsnova-participant-${sessionCode}`, pid);
+    ({ code, participantId, rejoinToken }) => {
+      globalThis.localStorage.setItem(`arsnova-participant-${code}`, participantId);
+      globalThis.localStorage.setItem(`arsnova-participant-capability-${code}`, rejoinToken);
     },
-    { sessionCode: code, pid: participantId },
+    { code, participantId, rejoinToken },
   );
 }
 
@@ -126,7 +116,7 @@ async function main() {
     `Backend nicht erreichbar: ${TRPC_URL}`,
   );
 
-  const publicTrpc = createPublicTrpc();
+  const publicTrpc = createTrpc();
   const { quizId } = await publicTrpc.quiz.upload.mutate(QUIZ_PAYLOAD);
   const created = await publicTrpc.session.create.mutate({
     quizId,
@@ -141,14 +131,16 @@ async function main() {
     typeof hostToken === 'string' && hostToken.length > 10,
     'session.create lieferte keinen hostToken',
   );
-  const hostTrpc = createHostTrpc(hostToken);
+  const hostTrpc = createTrpc({ 'x-host-token': hostToken });
 
   const joined = await publicTrpc.session.join.mutate({
     code,
     nickname: 'FinishCheck',
     anonymousClientId: globalThis.crypto.randomUUID(),
+    joinIdempotencyKey: globalThis.crypto.randomUUID(),
   });
   assert(typeof joined.participantId === 'string', 'session.join lieferte keine participantId');
+  const participantTrpc = createTrpc({ 'x-participant-capability': joined.rejoinToken });
 
   const browser = await launchBrowser();
   const hostPage = await browser.newPage();
@@ -158,7 +150,7 @@ async function main() {
   try {
     await injectHostToken(hostPage, code, hostToken);
     await injectHostToken(presentPage, code, hostToken);
-    await injectParticipantToken(votePage, code, joined.rejoinToken || joined.participantId);
+    await injectParticipantAccess(votePage, code, joined);
 
     await Promise.all([
       hostPage.goto(`${BASE_URL}/session/${code}/host`, {
@@ -186,7 +178,7 @@ async function main() {
       question?.id && question.answers?.[0]?.id,
       'Aktuelle Frage/Antwort fehlt nach nextQuestion',
     );
-    await publicTrpc.vote.submit.mutate({
+    await participantTrpc.vote.submit.mutate({
       sessionId: joined.id,
       participantId: joined.participantId,
       questionId: question.id,
