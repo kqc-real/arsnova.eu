@@ -42,7 +42,7 @@
     "marked": "^18.0.7",
     "pdf-lib": "^1.17.1",
     "pdf-parse": "^2.4.5",
-    "pdfkit": "^0.19.1",
+    "pdfkit": "0.21.0",
     "pg": "^8.18.0",
     "playwright": "^1.62.0",
     "proxy-addr": "^2.0.8",
