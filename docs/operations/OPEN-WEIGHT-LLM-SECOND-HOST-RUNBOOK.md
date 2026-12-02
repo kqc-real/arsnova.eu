@@ -136,7 +136,7 @@ Nicht fortfahren, wenn einer dieser Punkte zutrifft:
 ```bash
 sudo apt update
 sudo DEBIAN_FRONTEND=noninteractive apt upgrade -y
-sudo apt install -y ca-certificates curl git gnupg jq nano openssl procps ufw
+sudo apt install -y ca-certificates curl git gnupg jq nano openssl procps python3 ufw
 ```
 
 Falls `/var/run/reboot-required` existiert, jetzt neu starten und erneut anmelden:
@@ -1035,13 +1035,102 @@ docker inspect --format 'Status={{.State.Status}} Health={{.State.Health.Status}
 docker stats --no-stream arsnova-open-weight-llm
 ```
 
+### Vor Paketupdates und Reboot
+
+Den Wartungszugang über die Konsole des Providers testen und eine zweite
+SSH-Verbindung offen halten. Paketupdates und Reboot mit dem App-Host
+abstimmen. Läuft ein Consumer, die laufenden Inferenzaufträge beenden und
+dessen vorgesehenen Wartungsablauf aus [Abschnitt 14.1](#141-app-consumer-vor-der-wartung-ausschalten)
+anwenden. Reine Host-Wartung verwendet den freigegebenen Runtime-Digest
+und das vorhandene Modell weiter.
+
+```bash
+cd /opt/arsnova-llm/repository
+python3 scripts/monitoring/arsnova_host_preflight.py --role llm --app-dir "$PWD"
+systemctl --failed
+systemctl is-enabled docker
+ip -4 route show default
+docker inspect --format 'Container={{.Id}} Image={{.Image}} Restart={{.HostConfig.RestartPolicy.Name}} Netz={{.HostConfig.NetworkMode}}' \
+  arsnova-open-weight-llm
+```
+
+- Für den LLM-Dienst sind `Restart=always`, `Network=host`, ein
+  freigegebener Registry-Digest in `.env.llm` und der laufende,
+  gesunde Container im Sollstand zu bestätigen. Container- und Image-ID
+  für den Vorher-/Nachher-Vergleich festhalten. Bei einem Befund zur
+  [konkurrierenden Unit](../server-erste-hilfe.md#legacy-units-sicher-ablösen)
+  vor einem Stop auch deren Stop-Hooks prüfen.
+- Den Dienst für die Netzwerkkonfiguration prüfen. Auf einem
+  ifupdown-Host `systemctl status networking.service --no-pager` und
+  bei einem Fehler `sudo journalctl -u networking.service -b --no-pager`
+  lesen. Bei anderen Netzwerkmanagern gilt deren Dienst. Aus den
+  persistenten Dateien muss hervorgehen, welches Interface die
+  Standardroute setzt. Die laufende Route allein belegt den nächsten Boot
+  nicht. Zusätzlich mit `ip -4 route get <PRIVATE-IP-DES-APP-HOSTS>` das
+  private Ziel prüfen.
+- Alle von `/etc/network/interfaces` eingebundenen Dateien prüfen.
+  Bei ifupdown zeigt `ifquery lo` die aufgelöste Loopback-Konfiguration.
+  Mehrfache `iface lo`-Definitionen und `up`/`post-up`/`pre-down`-Hooks
+  für die Standardroute im Loopback-Abschnitt beseitigen. Bei einer
+  Konkurrenz mit Cloud-init, einem Provider-Dienst oder einem anderen
+  Netzwerkmanager die Zuständigkeit zuerst ermitteln.
+
+#### Hetzner-Beispiel vom 2. Dezember 2026
+
+Auf dem betroffenen privaten Inferenz-Host meldete
+`networking.service` beim Loopback-Start `Nexthop has invalid gateway`.
+Cloud-init definierte `lo` bereits. Eine zweite Definition und manuelle
+Routen-Hooks in `/etc/network/interfaces` griffen auf dieselbe
+Netzwerkkonfiguration zu. Die bestehende Datei wurde gesichert und auf
+`source /etc/network/interfaces.d/*` reduziert. Cloud-init behielt
+Loopback. Das private Interface gehörte bereits Hetzners
+`hc-net-ifup@enp7s0.service` mit `dhcpcd`.
+
+Bei **dieser** Topologie setzte ein Drop-in für genau diese Instanz
+`/etc/systemd/system/hc-net-ifup@enp7s0.service.d/override.conf`
+die verifizierte Standardroute nach der DHCP-Konfiguration.
+
+```ini
+[Service]
+ExecStartPost=/usr/sbin/ip -4 route replace default via 10.0.0.1 dev enp7s0 onlink
+```
+
+Vor einer Übernahme des Musters Interface, Gateway, DHCP-Ablauf und
+Konsolenzugang anhand der konkreten Installation bestätigen. Andere
+Topologien behalten ihre eigene Netzwerkkonfiguration. Die Änderung mit
+`sudo systemctl daemon-reload` einlesen und mit
+`systemctl cat hc-net-ifup@enp7s0.service` kontrollieren.
+Netzwerkdienste über die laufende SSH-Verbindung nicht neu starten.
+Die Aktivierung beim geplanten Reboot an der Provider-Konsole beobachten.
+[Dokumentierter Wartungsbefund](https://github.com/kqc-real/arsnova.eu/issues/784#issuecomment-7350654728) · [Hetzner zu privaten Netzen und DHCP](https://docs.hetzner.com/networking/networks/faq/)
+
 ### Nach jedem Host-Reboot
 
 ```bash
+uname -r
+docker version --format '{{.Server.Version}}'
+docker compose version --short
+node --version
 systemctl is-active docker
-docker inspect --format 'Status={{.State.Status}} Health={{.State.Health.Status}} Neustarts={{.RestartCount}}' \
+systemctl --failed
+ip -4 route show default
+docker inspect --format 'Container={{.Id}} Image={{.Image}} Restart={{.HostConfig.RestartPolicy.Name}} Netz={{.HostConfig.NetworkMode}} Status={{.State.Status}} Health={{.State.Health.Status}}' \
   arsnova-open-weight-llm
 ```
+
+Die erwarteten Versionen, persistente Standardroute und private Route zum
+App-Host bestätigen. Vor einem Eingriff abwarten, bis der vorhandene
+Container automatisch `running` und `healthy` meldet. Container-ID und
+Image-ID müssen zum Vorher-Bestand passen. `/health` muss lokal an
+der privaten Bind-Adresse und vom App-Host aus jeweils HTTP 200 und
+`{"status":"ok"}` liefern. [Lokale Bind-Adresse und Health](#101-bind-adresse-und-ressourcen-prüfen) · [Privater Aufruf vom App-Host](#11-verbindung-vom-app-host-prüfen)
+
+Bei fehlender Route über die Provider-Konsole diagnostizieren. Bei
+fehlendem Container den gepinnten Digest, das lokale Image, das
+unveränderte Modell und `.env.llm` prüfen. Für einen gezielten erneuten
+Start den Produktionswrapper `npm run llm:prod -- up -d --no-build --pull never`
+verwenden. Bei aktivem Consumer nach der Abnahme eine kurze künstliche
+Inferenz ausführen. [Fehlersuche](#13-fehlersuche) · [Testinferenz](#103-künstliche-testinferenz-ausführen)
 
 ### Logs der letzten Stunde
 

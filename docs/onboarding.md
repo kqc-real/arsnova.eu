@@ -2,7 +2,7 @@
 
 # 🎓 Onboarding: arsnova.eu
 
-**Stand:** 2026-10-18
+**Stand:** 2. Dezember 2026 (`main`)
 
 Willkommen im Entwickler-Team von **arsnova.eu**. Dieses Dokument hilft dir als Studierende oder Studierender dabei, das Projekt zu verstehen, die Entwicklungsumgebung aufzusetzen und produktiv mitzuarbeiten.
 
@@ -16,12 +16,12 @@ Willkommen im Entwickler-Team von **arsnova.eu**. Dieses Dokument hilft dir als 
 
 | Tool                    | Version                                                                           | Prüfbefehl               |
 | ----------------------- | --------------------------------------------------------------------------------- | ------------------------ |
-| Node.js                 | **24.18.0 LTS** empfohlen (`.nvmrc`; `nvm use` / `fnm use`), 22.23.4+ unterstützt | `node -v`                |
-| npm                     | ≥ 10 (nach `npm ci` zur Lockfile-Passung)                                         | `npm -v`                 |
+| Node.js                 | **24.18.0** aus `.nvmrc`. Unterstützt werden `>=22.23.4 <23` und `>=24.15.0 <25`. | `node -v`                |
+| npm                     | npm aus der gewählten Node-Installation und das eingecheckte Lockfile.            | `npm -v`                 |
 | Docker & Docker Compose | aktuell                                                                           | `docker compose version` |
 | Git                     | aktuell                                                                           | `git -v`                 |
 
-**Node-Version:** Nimm für den Einstieg die per `.nvmrc` gepinnte **24.18.0 LTS**. Node **22.23.4+ LTS** bleibt als Kompatibilitätspfad unterstützt (Untergrenze durch Astro; Angular 22 ist ebenfalls kompatibel). EOL- und ungerade Majors sind nicht unterstützt; `.npmrc` setzt `engine-strict=true`, daher bricht `npm ci` mit einer nicht passenden Node-Version sofort mit `EBADENGINE` ab. Die vollständige Regel steht in der Root-[`package.json`](../package.json) (`engines`); die CI baut mit **Node 22 und 24** (GitHub Actions).
+Wähle die Version aus [`.nvmrc`](../.nvmrc) vor `npm ci`, etwa mit `nvm use` oder `fnm use`. `.npmrc` erzwingt die in [`package.json`](../package.json) definierten Node-Bereiche. `EBADENGINE` beim Installieren weist auf eine unpassende Version hin. GitHub Actions prüft Node 22 und 24.
 
 ### Windows? Bitte direkt WSL2 nutzen
 
@@ -64,7 +64,7 @@ wsl --install -d Ubuntu
 
 Danach Windows neu starten, Ubuntu einmal initial einrichten, Docker Desktop starten und erst dann den Linux-Block oben ausführen.
 
-### Schnellster Weg zur ersten laufenden Minute
+### Erster lokaler Start
 
 Wenn du das Repo zum **ersten Mal** startest und einfach nur eine **laufende Entwicklungsumgebung** brauchst, nimm genau diesen Weg:
 
@@ -79,12 +79,18 @@ npm run dev
 
 Dann im Browser: **`http://localhost:4200`**
 
-Das ist absichtlich der einfachste Pfad: **Deutsch**, Backend, Frontend, Lemmatisierung mit spaCy und der E5-Themenencoder laufen parallel; Postgres + Redis sind gestartet, Prisma ist vorbereitet und die Workspace-Bibliotheken (`shared-types`, `session-export-report`) sind gebaut. Die Lemmatisierung braucht Python 3.10–3.13 (spaCy 3.8.15 hat keine Pakete für 3.14; ist `python3` bereits 3.14, zusätzlich z. B. `python3.13` installieren – das Skript bevorzugt es automatisch); der erste Lauf legt `docker/spacy/.venv` an und lädt die Modelle (oft mehrere Minuten, Terminalkanal `lemmatisierung`). Der Themenencoder läuft getrennt in Docker (Terminalkanal `themen`). **Qwen3-4B** für Themenbeschriftungen, Zusammenfassungen und Lernzielvorschläge ist kein Bestandteil dieses normalen Starts; ohne Modell und ohne SSH-Schlüssel läuft die App trotzdem. Wer alle KI-Pfade bewusst aktivieren will, verwendet [`npm run dev:ai`](#alle-ki-komponenten-starten-npm-run-devai). **Englisch** brauchst du erst später; dafür gibt es **`npm run dev:en`**. Die Startseite ist dann leer — für eine **volle Hörsaal-Session** (Freitext + Q&A, ~500 Einträge) den nächsten Abschnitt nutzen.
+`setup:dev` startet PostgreSQL und Redis, wendet Migrationen an, erzeugt den Prisma-Client, baut die beiden Bibliotheken und installiert das passende Playwright-Chromium. `dev` aktualisiert Migrationen, Prisma-Client und Bibliotheken vor dem Start der Entwicklungsprozesse. Deutsch ist der Standard. `npm run dev:en` öffnet die englische Fassung unter `http://localhost:4200/en/`.
 
-Der Entwicklungsstarter aktualisiert nach den versionierten Migrationen auch den
-Prisma-Client und baut die Workspace-Bibliotheken vor dem Start der App. Für
-separat gestartete Watcher kannst du nach einem Branch- oder Schemawechsel
-`npm run prisma:generate` und `npm run build:libs` ausführen.
+Das Standardprofil startet auch spaCy und den E5-Themenencoder. spaCy benötigt Python 3.10–3.13. Beim ersten Start installiert der Sidecar vier Sprachmodelle unter `docker/spacy/.venv` und trainiert das italienische Modell für Wortarterkennung und Grundformbündelung aus versionierten Sprachdaten. Der Themenencoder läuft in Docker. Für Quiz, Q&A und Blitzlicht kannst du die [Kern-App in zwei Terminals](#entwicklungsserver-starten) starten. Für den vollständigen KI-Pfad mit privater Qwen-Runtime gibt es [`npm run dev:ai`](#alle-ki-komponenten-starten-npm-run-devai).
+
+### Erste Testsession
+
+1. Öffne auf der Startseite »Quiz auswählen« und starte ein Demo-Quiz.
+2. Öffne den Beitrittslink in einem privaten Browserfenster oder gib dort den Sessioncode ein.
+3. Starte die erste Frage als Host, gib eine Antwort im Teilnahmefenster ab und zeige danach das Ergebnis. Probiere »Session erweitern« aus, um Q&A oder Blitzlicht unter demselben Code zu verwenden. Beim Einrichten von Q&A zeigt die App die Host-Zugangskarte zum Sichern an.
+4. Öffne an einem größeren Bildschirm die Präsentationsansicht und wechsle zurück zum Host. Beende die Testsession im Host-Fenster.
+
+Die [Host-Führung](ui/HOST-FUEHRUNG.md) beschreibt die Bedienelemente für die einzelnen Phasen und Kanäle. Für größere lokale Datenmengen gibt es die Seeds im nächsten Abschnitt.
 
 **Wichtig für Windows:** Diese Befehle laufen dann in **WSL/Ubuntu**, nicht in PowerShell oder Git Bash.
 
@@ -98,7 +104,7 @@ Wenn du sofort eine **gefüllte Host-Session** willst (Freitext-Wortwolke, Q&A-W
 cp .env.example .env   # falls noch nicht geschehen
 npm ci
 npm run setup:dev      # Postgres, Redis, Prisma, shared-types + session-export-report, Playwright-Chromium
-npm run spacy:macos-dev
+npm run spacy:macos-dev -- --skip-clean
 ```
 
 1. Im Browser **http://localhost:4200/de/** öffnen (Root `/` leitet nach `/de/`).
@@ -118,7 +124,7 @@ Der optionale Themenmodus ist davon getrennt. Story 1.14d verarbeitet Host-Freit
 | es     | http://localhost:4200/es/ |
 | it     | http://localhost:4200/it/ |
 
-Nicht parallel zu `npm run dev` starten — der Helfer belegt 3000 und 4200. Erster Lauf dauert (Locale-Build, ggf. spaCy-Modelle). Wiederholung nur mit **vollständigem** Locale-Dist (`de`/`en`/`fr`/`es`/`it`); `ng serve` reicht nicht:
+Beende `npm run dev` vor dem Helfer, da beide Port 3000 und 4200 verwenden. Der normale Helferaufruf räumt generierte Dateien und Docker-Images auf. `--skip-clean` bewahrt diese Bestände. Der erste Lauf baut alle Sprachfassungen und lädt bei Bedarf spaCy-Daten. Mit einem vollständigen Locale-Dist (`de`, `en`, `fr`, `es`, `it`) kannst du den Build beim Wiederholen überspringen:
 
 ```bash
 npm run spacy:macos-dev -- --yes --skip-clean --skip-build --code ABC123
@@ -169,7 +175,9 @@ npm run prisma:generate
 npm run build:libs
 ```
 
-**Kurz:** Einmalig **`npm run setup:dev`** (startet Postgres + Redis, `prisma migrate deploy`, `prisma:generate`, **Build von `shared-types` und `session-export-report`** via `build:libs`, danach Playwright-Chromium der Projektversion) — deckt die Schritte 3–6 ab und installiert den Browser für den Pre-Commit-Hook, danach **`npm run dev`**. Auf macOS für eine volle Hörsaal-Session stattdessen **`npm run spacy:macos-dev`** ([hohe Befüllung](#volle-lokale-session-mit-hoher-befüllung)).
+**Kurz:** Einmalig **`npm run setup:dev`** (startet Postgres + Redis, `prisma migrate deploy`, `prisma:generate`, **Build von `shared-types` und `session-export-report`** via `build:libs`, danach Playwright-Chromium der Projektversion) — deckt die Schritte 3–6 ab und installiert den Browser für den Pre-Commit-Hook, danach **`npm run dev`**. Auf macOS für eine volle Hörsaal-Session stattdessen **`npm run spacy:macos-dev -- --skip-clean`** ([hohe Befüllung](#volle-lokale-session-mit-hoher-befüllung)).
+
+Bei einer abweichenden lokalen Datenbankadresse exportiere `DATABASE_URL` vor `npm run setup:dev`, `npm run prisma:migrate` und den Dev-Startern in der Shell. Prisma liest die Adresse in `prisma.config.ts` aus der Prozessumgebung und verwendet andernfalls die Standarddatenbank auf Port 5432. Die Backend-App lädt ihre Einstellung zusätzlich aus `.env`.
 
 **Vor dem ersten Commit / bei Git-Hooks:** Ist nach `npm ci` noch kein Prisma-Client da, **`npm run prisma:generate`** ausführen (sonst schlägt `tsc` beim Pre-Push fehl). Pre-commit prüft Format/Lint und die zu den gestagten Dateien gehörenden Tests sequenziell in `lint-staged --concurrent false`. Pre-push führt `npm run typecheck` aus. Die volle Suite (`npm test`) bleibt CI- und PR-Pflicht. Wenn Related-Tests PDF-Export treffen, brauchen sie den Chromium-Build der Projekt-Playwright-Version. `setup:dev` installiert ihn über **`npm run playwright:install`**. Nicht `npx playwright install` aus dem Repo-Root nutzen: Das löst auf die ältere Playwright-CLI aus `artillery` auf und lädt den falschen Build. Auf einem frischen Ubuntu/WSL2 können zusätzlich Systembibliotheken für Chromium fehlen (`Host system is missing dependencies to run browsers.`); dann einmalig **`npm run playwright:install-deps`** ausführen (fragt nach `sudo`, nutzt `apt-get`, daher nur Debian/Ubuntu).
 
@@ -185,14 +193,19 @@ npm run dev:de
 # Oberfläche auf Englisch:
 npm run dev:en
 
-# Oder einzeln:
+# Deutsches Profil mit Q&A-Kategorisierung und Zusammenfassungsdienst:
+npm run dev:qa-summary
+
+# Kern-App in zwei Terminals:
 npm run dev:backend       # → http://localhost:3000 (tRPC-API)
 npm run dev:frontend      # → http://localhost:4200 (Angular, DE-Quelltexte)
+
+# Frontend-Alternativen:
 npm run dev:frontend:en   # → http://localhost:4200/en/ (Angular, EN)
 npm run dev:frontend:de   # → http://localhost:4200 (Angular, DE-Quelltexte)
 ```
 
-**Funktioniert alles?** Öffne **`http://localhost:4200`** im Browser (Standard-`dev`). Du solltest die Startseite mit dem **Server-Status-Widget** sehen. Wenn du **`npm run dev:en`** oder **`npm run dev:frontend:en`** nutzt, ist die URL **`http://localhost:4200/en/`**. Backend-Health (inkl. Redis) und tRPC laufen auf Port 3000; WebSocket auf 3001, Yjs auf 3002. Leere Startseite ist normal; Befüllung: [hohe Befüllung](#volle-lokale-session-mit-hoher-befüllung).
+Unter **`http://localhost:4200`** zeigt der Footer den Server-Status. Englisch erreichst du unter **`http://localhost:4200/en/`**. Die Backend-API läuft auf Port `3000`, tRPC-Subscriptions auf `3001` und das Yjs-Relay auf `3002`. Für eine gefüllte Session nutze die [Demo-Seeds](#volle-lokale-session-mit-hoher-befüllung).
 
 **SQM-Schwerpunkt Last/Performance?** Nach dem lokalen Start:
 [`docs/praktikum/Arbeitsanweisungen SQM/05-last-pilot-durchfuehren.md`](praktikum/Arbeitsanweisungen%20SQM/05-last-pilot-durchfuehren.md)
@@ -228,12 +241,13 @@ belegt die Korrekturen der damals roten Gates.
 Willst du **lokal einen production-ähnlichen** Lauf (optimierter Build, ein Prozess liefert alles aus):
 
 ```bash
-npm run build:prod    # Backend + Frontend für Production bauen
-npm run start:prod    # Port 3000 freigeben, Backend starten (liefert Frontend aus)
+npm run build:prod    # Backend und alle fünf Browser-Fassungen bauen
+npm run start:prod    # Backend mit Auslieferung des gebauten Frontends starten
+# In einem zweiten Terminal:
 npm run verify:production-serving
 ```
 
-Im Browser **`http://localhost:3000`** öffnen. Bei belegtem Port zuerst `npm run free-port-3000`, dann `npm run start:prod`; oder mit anderem Port: `PORT=3010 npm run start:prod` → dann **`http://localhost:3010`** und `npm run verify:production-serving -- http://localhost:3010`. Für den Einstieg reicht das; Details zu Auslieferung, Gzip und Fallbacks stehen im Root-[`README.md`](../README.md). Auf **macOS** kombiniert **`npm run spacy:macos-dev`** diesen Prod-Pfad mit Locale-UI auf 4200, spaCy und Seeds ([hohe Befüllung](#volle-lokale-session-mit-hoher-befüllung)).
+Im Browser **`http://localhost:3000`** öffnen. Bei belegtem Port zuerst `npm run free-port-3000`, dann `npm run start:prod`; oder mit anderem Port: `PORT=3010 npm run start:prod` → dann **`http://localhost:3010`** und `npm run verify:production-serving -- http://localhost:3010`. Für den Einstieg reicht das; Details zu Auslieferung, Gzip und Fallbacks stehen im Root-[`README.md`](../README.md). Auf **macOS** kombiniert **`npm run spacy:macos-dev -- --skip-clean`** diesen Prod-Pfad mit Locale-UI auf 4200, spaCy und Seeds ([hohe Befüllung](#volle-lokale-session-mit-hoher-befüllung)).
 
 ### Alle KI-Komponenten starten: `npm run dev:ai`
 
@@ -261,13 +275,13 @@ gestarteten Stack und den lokalen E5-Container.
 Die folgende Tabelle trennt feste Prozessgrenzen von Planungswerten. Sie ist keine
 Lastfreigabe für 500 Clients.
 
-| Bestandteil                             | CPU-Kerne                                              | RAM                                                    | Festplatte                                                                                          |
-| --------------------------------------- | ------------------------------------------------------ | ------------------------------------------------------ | --------------------------------------------------------------------------------------------------- |
-| Backend, Frontend und Summary-Helfer    | keine feste Begrenzung                                 | keine feste Begrenzung                                 | bestehende `node_modules`, Angular-Cache und Projektdaten                                           |
-| spaCy-Lemmatisierung auf dem Host       | keine feste Begrenzung im Host-Starter; Compose: 1 CPU | keine feste Begrenzung im Host-Starter; Compose: 1 GiB | Python-venv und vier Sprachmodelle werden beim ersten Lauf unter `docker/spacy/.venv` gespeichert   |
-| E5-Themenencoder im Dev-Container       | **1 CPU**                                              | **2 GiB**                                              | Docker-Image, Python-Abhängigkeiten und ONNX-Modell; erster Build benötigt zusätzlichen Build-Cache |
-| Qwen über SSH auf einem getrennten Host | lokal praktisch nur Tunnel-Overhead                    | lokal praktisch nur Tunnel-Overhead                    | lokal keine GGUF-Datei erforderlich                                                                 |
-| Qwen als eigener lokaler Laborcontainer | **4 CPUs**                                             | **5 GiB Containerlimit**                               | exakt 2.497.281.120 Byte GGUF plus Runtime-Image und Docker-Build-Cache                             |
+| Bestandteil                             | CPU-Kerne                                              | RAM                                                    | Festplatte                                                                                                           |
+| --------------------------------------- | ------------------------------------------------------ | ------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------- |
+| Backend, Frontend und Summary-Helfer    | keine feste Begrenzung                                 | keine feste Begrenzung                                 | bestehende `node_modules`, Angular-Cache und Projektdaten                                                            |
+| spaCy-Lemmatisierung auf dem Host       | keine feste Begrenzung im Host-Starter; Compose: 1 CPU | keine feste Begrenzung im Host-Starter; Compose: 1 GiB | Python-venv, vier installierte Sprachmodelle und das lokal trainierte italienische Modell unter `docker/spacy/.venv` |
+| E5-Themenencoder im Dev-Container       | **1 CPU**                                              | **2 GiB**                                              | Docker-Image, Python-Abhängigkeiten und ONNX-Modell; erster Build benötigt zusätzlichen Build-Cache                  |
+| Qwen über SSH auf einem getrennten Host | lokal praktisch nur Tunnel-Overhead                    | lokal praktisch nur Tunnel-Overhead                    | lokal keine GGUF-Datei erforderlich                                                                                  |
+| Qwen als eigener lokaler Laborcontainer | **4 CPUs**                                             | **5 GiB Containerlimit**                               | exakt 2.497.281.120 Byte GGUF plus Runtime-Image und Docker-Build-Cache                                              |
 
 Praktische Planungswerte für den **Entwicklungsrechner**:
 
@@ -379,272 +393,99 @@ Technischer Vertrag, Pins und Produktionshost: [features/open-weight-llm-runtime
 
 ## 2. Projektstruktur (Monorepo)
 
-Das Projekt nutzt **npm Workspaces**, um Backend, Frontend und geteilte Typen in einem Repository zu verwalten. Änderungen an `@arsnova/shared-types` wirken sich sofort auf Backend und Frontend aus.
+Die Root-`package.json` definiert die npm Workspaces, die gemeinsamen Befehle und die unterstützten Node-Versionen.
 
-```text
-arsnova.eu/
-├── apps/
-│   ├── backend/              # Node.js + tRPC API-Server
-│   │   └── src/
-│   │       ├── index.ts      # Express-Server, Startpunkt
-│   │       ├── trpc.ts       # tRPC-Initialisierung (Router, Procedures)
-│   │       └── routers/      # tRPC-Router (API-Endpunkte)
-│   │           ├── index.ts  # appRouter – vereint alle Sub-Router
-│   │           ├── health.ts # health.check, health.footerBundle, health.stats, health.ping
-│   │           ├── session.ts# session.create, getInfo, join, getExportData
-│   │           └── vote.ts   # vote.submit (mit Rate-Limit)
-│   └── frontend/             # Angular 22 Single-Page-App (Angular-Style: core/shared/features)
-│       └── src/app/
-│           ├── app.component.ts   # Root-Komponente
-│           ├── app.routes.ts     # Routing-Konfiguration
-│           ├── app.config.ts     # Angular-App-Konfiguration (mit withFetch für SSR)
-│           ├── core/             # App-weite Singletons
-│           │   ├── ws-urls.ts    # WebSocket-URLs (tRPC, Yjs)
-│           │   ├── trpc.client.ts# tRPC-Client (HTTP + WebSocket im Browser; SSR nur HTTP)
-│           │   └── theme-preset.service.ts
-│           ├── shared/           # Wiederverwendbare UI (preset-toast, server-status-widget)
-│           └── features/         # Pro Route/Feature: home, quiz, session, legal, help
-├── libs/
-│   └── shared-types/         # Geteilte Zod-Schemas und TypeScript-Typen
-│       └── src/
-│           ├── index.ts      # Re-Exports
-│           └── schemas.ts    # ALLE Zod-Schemas, DTOs und Enums
-├── prisma/
-│   └── schema.prisma         # Datenbankmodell (Single Source of Truth)
-├── docs/                     # Dokumentation
-│   ├── architecture/         # Architektur-Handbuch + ADRs
-│   └── diagrams/             # Mermaid-Architekturdiagramme
-├── docker-compose.yml        # PostgreSQL + Redis
-├── AGENTS.md                  # ⚠️ KI-Coding-Regeln (Pflichtlektüre!)
-├── Backlog.md                # Alle User Stories mit Akzeptanzkriterien
-└── package.json              # Root: npm Workspaces + globale Scripts
-```
+| Verzeichnis                  | Workspace                        | Aufgabe                                                                                                                 |
+| ---------------------------- | -------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `apps/frontend`              | `@arsnova/frontend`              | Angular-Web-App. Einstieg in `src/app/app.routes.ts`, gemeinsame Dienste in `core` und Produktfunktionen in `features`. |
+| `apps/backend`               | `@arsnova/backend`               | Express und tRPC. Der Server startet in `src/index.ts`, die Router liegen unter `src/routers`.                          |
+| `apps/landing`               | `@arsnova/landing`               | Eigenständige Astro-Website für `info.arsnova.eu`. Lokal startbar mit `npm run dev:landing`.                            |
+| `libs/shared-types`          | `@arsnova/shared-types`          | Gemeinsame Zod-Schemas und TypeScript-Typen für API, Sessions und Exportformate.                                        |
+| `libs/session-export-report` | `@arsnova/session-export-report` | Aufbereitung des Nachbesprechungsplans für die serverseitige PDF-Erzeugung.                                             |
+| `prisma`                     |                                  | Datenmodell, versionierte Migrationen und SQL-Seeds.                                                                    |
+| `docs`, `scripts`, `.github` |                                  | Fachdokumentation, lokale Prüf- und Betriebsbefehle sowie GitHub Actions.                                               |
 
-### Wichtige Zusammenhänge
-
-| Paket               | npm-Name                | Aufgabe                                                                              |
-| ------------------- | ----------------------- | ------------------------------------------------------------------------------------ |
-| `apps/backend`      | `@arsnova/backend`      | API-Server – empfängt Requests, validiert mit Zod, greift auf DB zu                  |
-| `apps/frontend`     | `@arsnova/frontend`     | Browser-App – Angular-Standalone-Components mit Angular Material 3 und SCSS-Patterns |
-| `libs/shared-types` | `@arsnova/shared-types` | Geteilte Verträge – Zod-Schemas, die **beide** Seiten importieren                    |
-
-**tRPC v11:** Backend und Frontend nutzen `@trpc/server` bzw. `@trpc/client` in Version 11. Das Frontend listet zusätzlich `@trpc/server` als Dependency – nur für die Bundler-Auflösung, da der Client intern darauf verweist; es wird keine Server-Logik im Browser ausgeführt.
-
-> **Typsicherheit:** Wenn du ein Feld im Prisma-Schema änderst, muss das passende Zod-Schema in `libs/shared-types/src/schemas.ts` aktualisiert werden. Andernfalls schlägt der Build fehl.
+Bei einer API-Änderung zuerst den Shared-Vertrag ändern, darauf Backend und zuletzt Frontend sowie Tests nachziehen. `npm run build:libs` baut die beiden Bibliotheken für die Workspaces. Nach einem Datenbankschemawechsel bei separat laufenden Watchern `npm run prisma:migrate` und `npm run prisma:generate` ausführen und die betroffenen Prozesse neu starten.
 
 ---
 
 ## 3. Architektur-Philosophie
 
-Das System ist nach dem **Local-First**-Prinzip entworfen:
+Die Quiz-Sammlung folgt dem Local-first-Prinzip. Die Lehrperson bearbeitet und speichert Quizze primär im Browser. Ein berechtigter Geräte-Link ermöglicht die Synchronisation über Yjs. Beim Live-Start legt das Backend eine Quiz-Kopie an. PostgreSQL hält Sessions und ihre persistierten Daten für den weiteren Ablauf und die Nachbereitung. Redis stützt unter anderem Presence, Rate-Limits, kurzlebige Nachweise und Blitzlicht-Runden.
 
-- **Zero-Knowledge / Local-First:** Die dauerhafte Quelle für Quizzes ist die lokale Browser-Datenbank der Lehrperson. Für laufende Sessions wird serverseitig nur die temporär nötige Kopie gehalten.
-- **Datensouveränität:** Das geistige Eigentum (die Fragen) verbleibt bei der Lehrperson — keine zentrale Quiz-Cloud, kein Account-Zwang.
-- **Relay-Modell:** Das Backend fungiert als _flüchtiger Vermittler_ für Live-Daten während einer Hörsaal-Sitzung.
+Die Live-Session hat einen gemeinsamen Code. Für den Beitritt, die Host-Steuerung, die optionale Gerätekopplung und die Administration gelten jeweils eigene Berechtigungen. Das Backend prüft den jeweiligen Nachweis für die angeforderte Aktion. [Session-Capabilities](features/session-capabilities.md) · [Architektur-Handbuch](architecture/handbook.md)
 
 ---
 
 ## 4. Aktueller Stand vs. Ziel-Architektur
 
-> **Epics 0–6, 7.1, 9, 10 und 12 sind umgesetzt.** **Epic #405** (absoluter Session-Lebenszyklus, Host-Recovery, Q&A-Skalierung auf 10 Fragen je Teilnahme) ist im Produkt. Epic 12: Stories 12.1–12.4 implementiert und am 2026-09-10 manuell abgenommen. **Für Story 6.5 sind technische A11y-Gates und die formale Assistive-Technology-/Zoom-/OS-/Reader-Abnahme nach WCAG 2.2 AA abgeschlossen; Story 6.6 (UX-Testreihen) ist ebenfalls fertig. Epic 8 ist im Kern mit 8.1–8.4, 8.6–8.8, 8.9a und 8.9b umgesetzt (8.9b Kill-Switch default aus); **8.9c** Slices 1–3 sind im Repo (Kill-Switch default aus), Slice 4 bleibt offen. Vertrauenswürdige Co-Hosts werden ausschließlich über die offene Story **2.10** geplant.** Zusätzlich sind die numerische Schätzfrage 1.2d, Zuordnung 1.2g, Reihenfolge 1.2h, Confidence 1.2i, Kategorisierung 1.2j, Last-/Performance-Tests 0.7 sowie die Kurzantwort-/Scoring-Bausteine 1.2e–1.2eb umgesetzt. **Geschlossen (nicht umgesetzt)** sind **0.8** (McCabe-Refactor) und **1.2f** (Hotspot auf Bild, A11y). Offen bleiben u. a. **1.2ec–1.2ed**, **1.14c Stufe 2** (LLM-Labels), **2.9** und **2.10**; **1.14a/1.14b** sind fertig, **1.14c Stufe 1** (Host-Q&A) und **1.14d** (Host-Freitext) sind im Repo mit gemeinsamem Encoderpfad und Kill-Switch default aus. Für 1.14d ist keine Produktivaktivierung belegt. Bei **1.6c** steht nur noch der betriebliche Legacy-Cutoff aus, **1.6d** ist geschlossen. Dieser Abschnitt zeigt den groben aktuellen Stand; für Architekturdetails sind `docs/architecture/handbook.md`, `docs/diagrams/` und die ADRs maßgeblich. A11y-Status: [`Accessibility-Umsetzungsjournal`](praktikum/ACCESSIBILITY-UMSETZUNGSJOURNAL.md). Offene Stories: [`Backlog.md`](../Backlog.md).
+Der veröffentlichte Release ist [v1.4.0](https://github.com/kqc-real/arsnova.eu/releases/tag/v1.4.0). Der folgende Überblick beschreibt den Stand von `main`.
 
-### Was bereits funktioniert (✅ Implementiert – Grundstand: 2026-09-21, Ergänzung 1.14d: 2026-10-03)
+| Arbeitsbereich   | Im Repository verfügbar                                                                                                                       | Wo du weiterliest                                                                                              |
+| ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| Quiz vorbereiten | Lokale Sammlung, Suche und Sortierung, zehn Fragetypen, Import und Export, Mehrgeräte-Sync, manuelle Lernziele und optionale Modellvorschläge | [App-Funktionsübersicht](APP-FUNKTIONSUEBERSICHT.md#3-quiz-sammlung-editor-und-vorbereitung)                   |
+| Session leiten   | Quiz, Q&A und Blitzlicht unter einem Code, phasenbezogene Host-Steuerung, Präsentation, Host-Recovery und widerrufbare Gerätekopplung         | [Host-Führung](ui/HOST-FUEHRUNG.md), [Session-Lebenszyklus](features/session-lifecycle.md)                     |
+| Nachbereiten     | Lernstand und Nachbesprechungsplan mit PDF- und PDF/UA-1-Profil, CSV, Scorecards, Teamwertung und Bonuscodes                                  | [Session-Ergebnisbericht](features/session-export-pdf.md)                                                      |
+| App verbessern   | Produktfeedback V2 mit ausdrücklicher Abgabe, lokalem Postausgang, Admin-Triage und getrennten Kennzahlen für V1 und V2                       | [Produktfeedback](features/product-feedback.md)                                                                |
+| Texte auswerten  | Wortwolken zu Q&A und Freitext, optional spaCy, privater Encoder und generative Themenlabels, quellengebundene Moderationszusammenfassung     | [Semantische Wortwolke](features/word-cloud-semantic.md), [Moderationszusammenfassung](features/qa-summary.md) |
 
-| Komponente                                                                                | Beschreibung                                                                                                                                                                        |
-| ----------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Express + tRPC-Server                                                                     | Backend auf Port 3000 mit `health.check`, `health.footerBundle`, `health.stats`, `health.ping` (Subscription)                                                                       |
-| Angular 22.2.x Frontend                                                                   | Standalone Components, Signals, Angular Material 3, tokenbasiertes Theming, Startseite mit Server-Status-Widget                                                                     |
-| tRPC-Client                                                                               | `httpBatchLink` (Queries/Mutations) + `wsLink` (Subscriptions)                                                                                                                      |
-| Redis-Anbindung                                                                           | `ioredis`-Client, Health-Check, Rate-Limiting, NAT-tauglicher Session-Code-Soft-Cap                                                                                                 |
-| tRPC WebSocket                                                                            | Separater WebSocket-Server (Port 3001) für Subscriptions                                                                                                                            |
-| Yjs y-websocket Relay                                                                     | Backend startet y-websocket-Server (Port 3002) für Multi-Device-Sync                                                                                                                |
-| Server-Status (Epic 0.4)                                                                  | `health.footerBundle` im Footer, `health.stats` im Detaildialog, `PlatformStatistic`/`DailyStatistic`, Service-/Laststatus                                                          |
-| Session-, Vote-, Q&A-, Blitzlicht-, Word-Cloud-, Admin-, MOTD- und ProductFeedback-Router | `session`, `vote`, `qa`, `quickFeedback`, `wordCloud`, `admin`, `motd`, `productFeedback` mit Rate-Limiting; Live-Subscriptions für Session-Pfad; Epic 12.1–12.4 manuell abgenommen |
-| Tempo-Blitzlicht                                                                          | `TEMPO` als `quickFeedback`-Template mit vier Icons, mutablem Redis-Hotpath, Tendenzmodus und Spotlight-Einstiegen                                                                  |
-| Quiz-Scoring, Kurzantwort und Schätzfrage                                                 | `SINGLE_CHOICE`, `MULTIPLE_CHOICE`, `SHORT_TEXT` und `NUMERIC_ESTIMATE` sind bewertbar; Auswertungen nutzen die Effective-Vote-Regel                                                |
-| Strukturierte Fragentypen                                                                 | `MATCHING`, `ORDERING` und `CATEGORIZATION` inklusive mobiler Abstimmung, Lösungsschutz und Ergebnismatrizen                                                                        |
-| Prisma-Schema                                                                             | Vollständiges Datenbankmodell inkl. Q&A, MOTD, Admin-Audit, `PlatformStatistic` und `DailyStatistic`                                                                                |
-| Zod v4-Schemas (`shared-types`)                                                           | Alle Input-/Output-Schemas, DTOs, Enums und Exportverträge definiert                                                                                                                |
-| Docker Compose                                                                            | PostgreSQL 16 + Redis 7 (+ optional App-Container) per `docker compose up`                                                                                                          |
-| CI/CD-Pipeline                                                                            | GitHub Actions: Prisma, TypeScript, Tests, Docker sowie Template-A11y, axe, Lighthouse, Reflow und PDF/UA (Node 22/24)                                                              |
-| Session- und Besitzhärtung                                                                | Host-Token, `hostProcedure`, Feedback-Host-Token, datensparsame Teilnehmerpfade und `accessProof` für Quiz-Historie                                                                 |
-| Last-/Performance-Teststrecke                                                             | k6, Artillery, sechs Classroom-Smokes, Yjs, Freitext, Soak, standardisierte Reports und Browser-Referenzflows; lokaler QA-Nachlauf grün                                             |
-| Absoluter Session-Lebenszyklus (Epic #405)                                                | `expiresAt`/`endedAt`/`qaClosesAt`, Host-Nachbereitung 14 Tage, `/host-recovery`, 10 Q&A-Fragen je Teilnahme; Q&A bleibt nach Quiz-`FINISHED` beschreibbar, solange offen           |
-| Semantischer Host-Themenmodus (1.14c/1.14d)                                               | Q&A und Freitext über gemeinsamen privaten Encoder-/Clusteringpfad; `de`, `en`, `fr`, `es`, `it` semantisch; Kill-Switch default aus, keine Produktivfreigabe                       |
-
-### Was als nächstes ansteht (🔲 Geplant / offen)
-
-| Thema                 | Kurzbeschreibung                                                                                                                                                                                              | Backlog / Referenz           |
-| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------- |
-| Barrierefreiheit & UX | Story **6.5** und **6.6** sind abgeschlossen; A11y-Journal bleibt Referenz für Nachweise                                                                                                                      | Epic 6 / A11y-Journal        |
-| Kurzantwort-Ausbau    | **1.2ec–1.2ed**: verbleibende Schlüsselwort-/Token-Bewertung (**1.2f** geschlossen)                                                                                                                           | Epic 1                       |
-| Q&A-Moderation        | Host-Moderation und Moderationskompass (**8.9a**) fertig; **8.9b** fertig (Kill-Switch default aus); **8.9c** Slices 1–3 im Repo, Slice 4 (Modell) offen; vertrauenswürdige Co-Hosts über **2.10** geplant    | Epic 8, Story 2.10, ADR-0032 |
-| Last & Performance    | **0.7** lokal technisch grün; offen sind Staging-Langlauf, Produktionsbaseline und regelmäßiger Regressionsvergleich                                                                                          | Epic 0, ADR-0013             |
-| Sync & Word Cloud     | **1.6c** Cutover 1. Oktober 2026; **1.14c** Stufe 1 und **1.14d** im Repo (Kill-Switch default aus, keine Produktivfreigabe), Stufe 2 LLM-Labels offen (**1.14a/1.14b** fertig; **0.8**/**1.6d** geschlossen) | Backlog                      |
-
-**Hinweis für neue Stories:** **Epic 11** ist aktuell nur ein nicht beauftragter Erweiterungspfad für Verlagszugänge und ein Redaktionsbackend.
-
-Vollständige Story-Liste und Status: [`Backlog.md`](../Backlog.md).
+Prüfe für neue Aufgaben Akzeptanzkriterien und Abnahmestand im [Backlog](../Backlog.md). Der technische Stand eines Workflows und seine betriebliche Freigabe werden in der jeweiligen Fachdoku geführt. Nachweise zu Barrierefreiheit, Browsern und Last stehen im [Barrierefreiheitsjournal](praktikum/ACCESSIBILITY-UMSETZUNGSJOURNAL.md) und in der [Testdokumentation](TESTING.md).
 
 ---
 
-## 5. Komponentenbeschreibung (Stand: 2026-09-21)
-
-Das folgende Diagramm zeigt eine vereinfachte **Backend-/Frontend-Architektur** des aktuellen Projektstands. Neben Quiz und Session sind `Q&A`, `Blitzlicht` inkl. Tempo-Template, `wordCloud`, `Admin`, **`motd` (Epic 10)**, **`productFeedback` (Epic 12)** und Epic-#405-Session-Lifecycle (`/host-recovery`, absolute Fristen) integriert. Vollständige Frontend-Routen: [ROUTES_AND_STORIES.md](ROUTES_AND_STORIES.md).
+## 5. Komponentenbeschreibung
 
 ```mermaid
-graph TB
-    subgraph Entry["Entry Point"]
-        express[Express Server - Port 3000]
-        cors["Dev-CORS - Prod ohne CORS"]
-        trpcmw["tRPC Middleware"]
-    end
+flowchart LR
+    Browser["Angular-App im Browser"]
+    Local["IndexedDB und lokale Quiz-Sammlung"]
+    API["Express und tRPC · 3000"]
+    Live["tRPC-WebSocket · 3001"]
+    Sync["Yjs-Relay · 3002"]
+    DB[("PostgreSQL 16")]
+    Redis[("Redis 7.4")]
 
-    subgraph Router["appRouter - tRPC"]
-        health["healthRouter ✅"]
-        quiz["quizRouter ✅"]
-        session["sessionRouter ✅"]
-        vote["voteRouter ✅"]
-        qa["qaRouter ✅"]
-        quickfb["quickFeedbackRouter ✅"]
-        wordcloud["wordCloudRouter ✅"]
-        admin["adminRouter ✅"]
-        motd["motdRouter ✅"]
-        productfb["productFeedbackRouter ✅"]
-    end
-
-    subgraph Services["Services"]
-        ratelimit[RateLimitService ✅]
-        scoring[Scoring / Effective Vote ✅]
-        wcanalysis[WordCloudAnalysis ✅]
-        streak[Streak / Bonus Logic ✅]
-        codegen[SessionCodeService ✅]
-        cleanup[CleanupService ✅]
-    end
-
-    subgraph DTO["DTO Layer"]
-        prevdto["QuestionPreviewDTO ✅"]
-        studdto["QuestionStudentDTO ✅"]
-        revdto["QuestionRevealedDTO ✅"]
-        sessiondto["SessionInfoDTO ✅"]
-    end
-
-    pg[(PostgreSQL ✅)]
-    redis[("Redis ✅")]
-    wss[WebSocket 3001 ✅]
-    yws[y-websocket 3002 ✅]
-
-    express --> cors --> trpcmw
-    trpcmw --> health
-    trpcmw --> quiz
-    trpcmw --> session
-    trpcmw --> vote
-    trpcmw --> qa
-    trpcmw --> quickfb
-    trpcmw --> wordcloud
-    trpcmw --> admin
-    trpcmw --> motd
-    trpcmw --> productfb
-    session --> codegen
-    vote --> ratelimit
-    session --> ratelimit
-    qa --> ratelimit
-    quickfb --> ratelimit
-    wordcloud --> wcanalysis
-    motd --> ratelimit
-    productfb --> ratelimit
-    productfb --> pg
-    productfb --> redis
-    session --> prevdto
-    session --> studdto
-    session --> revdto
-    session --> sessiondto
-    codegen --> pg
-    motd --> pg
-    scoring --> pg
-    ratelimit --> redis
-    session --> redis
-    express --> wss
-    express --> yws
+    Browser --- Local
+    Browser -->|Queries und Mutations| API
+    Browser -->|Subscriptions| Live
+    Browser -->|Berechtigter Geräte-Sync| Sync
+    API --> DB
+    API --> Redis
+    Live --> DB
+    Live --> Redis
 ```
 
-> ✅ = im Projektstand 2026-09-10 umgesetzt
+- **Frontend:** Angular Framework, Compiler, Material und CDK sind bei 22.3.2. CLI, Build und SSR verwenden 22.3.0. Standalone Components und Signals tragen die App. Alle fünf Sprachen `de`, `en`, `fr`, `es`, `it` gehören zum lokalisierten Produktionsbuild.
+- **Backend:** Express bindet den tRPC-Router ein. `@trpc/client` und `@trpc/server` sind bei 11.32.2. Gemeinsame Zod-Schemas formen die Requests und Antworten. Der Server entscheidet über Session-Zustand, Rechte und darüber, wann die Lösung sichtbar wird.
+- **Infrastruktur:** PostgreSQL 16 läuft mit Prisma, Prisma Client und PG-Adapter 7.10.1. Redis 7.4 stützt Live- und Betriebsdaten. Der Produktionsbetrieb verwendet ein per Digest referenziertes Docker-Image. Für Betrieb und Rollback gelten die [Deployment-Anleitung](deployment-debian-root-server.md) und die [Umgebungsreferenz](ENVIRONMENT.md).
+- **Tests:** Vor einer Änderung die passende Arbeitsschicht wählen. Die [Testdokumentation](TESTING.md) nennt Unit-Tests, Browser-Smokes und CI-Gates. Für den SQM-Schwerpunkt gibt es das [Last- und Performance-Handout](praktikum/HANDOUT-LAST-UND-PERFORMANCE-TESTS.md).
 
-### A. Frontend (Angular 22.2.x)
-
-Der aktuelle Patchstand ist Angular Framework 22.2.5 sowie CLI, Build, SSR und
-Material/CDK 22.2.6. Die exakten aufgelösten Versionen stehen in `package-lock.json`.
-
-Das Frontend nutzt modernste Angular-Features:
-
-- **Standalone Components:** Keine `NgModules` – jede Komponente ist eigenständig importierbar.
-- **Angular Signals:** Reaktiver UI-Zustand; keine manuellen Subscriptions für State.
-- **tRPC-Client:** `httpBatchLink` (Queries/Mutations) und `wsLink` (Subscriptions) – beide aktiv.
-- **Server-Status-Widget:** Footer-Dot über `health.footerBundle`; Detaildialog lädt `health.stats` inkl. Tagesrekord-Chart.
-- **Yjs & IndexedDB:** Quiz-Daten Local-First im Browser; Yjs für Multi-Device-Sync.
-
-### B. Praktikum und Dokumentation
-
-Wenn du dich noch orientierst, starte immer mit der kompakten Landkarte für Studierende: [`docs/praktikum/EINSTIEG-TOOLS-UND-STACK.md`](praktikum/EINSTIEG-TOOLS-UND-STACK.md). Dort sind die wichtigen Grundbegriffe, Setup-Schritte und der Weg zu den restlichen Praktikumsdokumenten gebündelt.
-
-Für Qualität und Tests sind diese Einstiege besonders relevant:
-
-- [`docs/TESTING.md`](TESTING.md)
-- [`docs/praktikum/HANDOUT-LAST-UND-PERFORMANCE-TESTS.md`](praktikum/HANDOUT-LAST-UND-PERFORMANCE-TESTS.md)
-- [`docs/praktikum/PRAKTIKUM-SQM.md`](praktikum/PRAKTIKUM-SQM.md)
-- **Unified Live Session:** Session-Shell mit Kanälen für Quiz, Q&A und Blitzlicht; zusätzlich Standalone-Blitzlicht über die Startseite.
-- **MOTD:** Startseiten-Overlay, Archivzugang und Admin-Pflege sind in die Angular-App integriert.
-
-### B. Backend (Node.js + tRPC)
-
-- **tRPC Router:** health, quiz, session, vote, qa, quickFeedback, wordCloud, admin, motd. Typen und Zod-v4-Verträge über `@arsnova/shared-types`.
-- **Rate-Limiting:** Redis Sliding-Window für Session-Code, Vote-Submit, Session-Erstellung und weitere Live-Aktionen; tRPC-Error `TOO_MANY_REQUESTS` mit Retry-After.
-- **Service Layer:** SessionCode-, Scoring-/Effective-Vote-, Bonus-, Cleanup-, Plattformstatistik- und Admin-Logik sind integriert.
-- **DTO Layer:** Data-Stripping für `isCorrect` ist entlang des Session-Status umgesetzt.
-- **Prisma ORM 7.9.1:** Schema in `prisma/schema.prisma`; Migrationen mit `npm run prisma:migrate`, Client mit `npm run prisma:generate`.
-
-### C. Infrastruktur
-
-- **PostgreSQL:** Live-Session-Daten, Session-Quizkopien, Votes, Q&A, MOTD, Admin-Audit und Plattformstatistiken. Docker Compose.
-- **Redis (✅):** Health-Check, Rate-Limiting (`ioredis`), QuickFeedback-Zustand, Presence-/Load-Signale und sessionnahe Live-Hilfsdaten; kein globaler Pub/Sub-Pfad für jedes Frage-Event.
-- **WebSocket (Port 3001):** tRPC-Subscriptions (z. B. `health.ping`).
-- **y-websocket (Port 3002):** Yjs-Relay für den Multi-Device-Sync der Lehrperson.
+Die Paketauflösung steht in [`package-lock.json`](../package-lock.json). Weitere Abläufe und Datenbeziehungen zeigen die [Architekturdiagramme](diagrams/diagrams.md).
 
 ---
 
 ## 6. Das Zusammenspiel in einer Live-Session (Referenzmodell)
 
-> Dieser Ablauf beschreibt das aktuelle Referenzmodell. Details dazu stehen in `docs/diagrams/diagrams.md`, `ADR-0009` und `ADR-0010`.
+1. **Start:** Die Lehrperson wählt ein lokales Quiz. Das Frontend lädt die Quiz-Kopie mit `quiz.upload` hoch und legt über `session.create` die Live-Session an. Die Host-Berechtigung bleibt im Browser gespeichert. Beim Einrichten von Q&A zeigt die App die Zugangskarte zur Wiederherstellung an.
+2. **Beitritt:** Teilnehmende öffnen den QR-Link oder geben den Code ein. Eine bestätigte Teilnahme erhält ihren eigenen Besitznachweis. Host und Präsentation zeigen Zugang und Lobby.
+3. **Frage:** Eine optionale Lesephase (`QUESTION_OPEN`) zeigt zunächst den Fragenstamm. In der Abstimmung (`ACTIVE`) liefert das Backend teilnehmendengerechte Fragedaten. Mit der Ergebnisfreigabe (`RESULTS`) kommen die Lösungen hinzu.
+4. **Peer Instruction:** Nach der Diskussion kann die Lehrperson eine zweite Abstimmung öffnen. Sobald für eine Frage Stimmen aus Runde 2 vorliegen, zählt diese Runde für deren Wertung. Andernfalls gilt Runde 1.
+5. **Weitere Kanäle:** Der Host kann Q&A und Blitzlicht unter demselben Code nutzen. Ein offener Q&A-Kanal kann nach dem Quizabschluss bis zur eigenen Frist weiterlaufen. Das globale Session-Ende beendet die Live-Teilnahme.
+6. **Nachbereitung:** Der gespeicherte Quiz-Verlauf bestimmt, welche durchgeführten Fragen in die Nachbesprechung eingehen. Geöffnete Fragen bleiben auch ohne Antworten sichtbar. Der Nachbesprechungsplan steht bei aktivierter Lernstandsauswertung auch als PDF/UA-1 bereit. Die Session-Bewertung ist eine gesonderte Quiz-Einstellung.
 
-1. **Quiz-Upload:** Die Lehrperson wählt ein Quiz aus ihrer lokalen IndexedDB. Das Frontend sendet eine Kopie via `quiz.upload` (Zod-validiert) an das Backend.
-2. **Session-Initialisierung:** Das Backend speichert die Quiz-Kopie in PostgreSQL, generiert einen 6-stelligen Code, erzeugt ein Host-Token und registriert die Session-/Token-Zustände in PostgreSQL bzw. Redis.
-3. **Lobby-Phase:** Teilnehmende treten mit dem Code bei. Das Backend erstellt einen `Participant`-Eintrag; die Host-Ansicht aktualisiert sich über tRPC-Subscriptions mit Resync/Fallbacks. Redis stützt dabei Presence-, Rate-Limit- und einzelne Live-Hilfszustände.
-4. **Frage-Aktivierung (Security):**
-   - Die Lehrperson klickt „Nächste Frage“.
-   - Das Backend setzt den Status auf `ACTIVE`.
-   - Das **DTO-Stripping** entfernt `isCorrect` aus den Antwortoptionen.
-   - Die gefilterten Daten (`QuestionStudentDTO`) werden via tRPC Subscription an die Geräte aller Teilnehmenden gepusht.
-5. **Abstimmung:** Teilnehmende senden ihre Votes. Der ScoringService berechnet Punkte basierend auf Korrektheit, Antwortzeit und Schwierigkeitsgrad; `SHORT_TEXT` wird als bewertbarer Fragetyp mit Text-/Zahlen-/Einheitenlogik behandelt.
-6. **Auflösung:** Die Lehrperson beendet die Frage (Status → `RESULTS`). _Erst jetzt_ sendet das Backend das vollständige Objekt (`QuestionRevealedDTO` inkl. `isCorrect`) an die Teilnehmenden.
-7. **Auswertung:** Scorecards, Leaderboards, Teamwertung und Bonus-Codes nutzen die Effective-Vote-Regel: Bei Peer Instruction ersetzt Runde 2 die Runde 1; ohne Runde 2 zählt Runde 1.
-8. **Parallele Live-Kanäle:** Innerhalb derselben Session können zusätzlich `Q&A` und `Blitzlicht` aktiv sein. Blitzlicht ist sowohl im Session-Kanal als auch direkt über die Startseite verfügbar; Standalone-Blitzlicht nutzt dabei ein eigenes Feedback-Host-Token. **Tempo** ist als vordefiniertes Blitzlicht-Template umgesetzt, nicht als vierter Session-Kanal.
+[Diagramme](diagrams/diagrams.md) · [Session-Lebenszyklus](features/session-lifecycle.md) · [Ergebnisbericht](features/session-export-pdf.md)
 
 ---
 
 ## 7. Wichtige Regeln für Entwickler
 
-> Diese Regeln sind ausführlich in [`AGENTS.md`](../AGENTS.md) beschrieben. Hier die Kurzfassung:
+- Beginne API-Änderungen in `libs/shared-types`. Prüfe anschließend die tRPC-Verträge, Host- und Teilnahmeberechtigungen und alle betroffenen Aufrufstellen.
+- Halte Teilnahmedaten schlank und beachte den Lösungsschutz während der Frage. Bewahre die Effective-Vote-Regel in Wertung, Analyse und Export.
+- Verwende im Frontend Standalone Components, Signals für UI-Zustand und Material-3-Tokens. Halte geänderte App-Texte in allen fünf Sprachen synchron.
+- Ergänze die nächstliegenden Tests für geändertes Verhalten. Für Markdown genügen mindestens `npx prettier --check <Dateien>` und `git diff --check`. Für Änderungen an App und Build wähle die relevanten Prüfungen aus der Testdokumentation.
+- Vor einem Pull Request die [PR-Vorlage](../.github/pull_request_template.md) vollständig ausfüllen und die tatsächlich ausgeführten Prüfungen festhalten.
 
-| Regel                                  | Beschreibung                                                                                                               |
-| -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| **Kein `any`**                         | TypeScript-Typen immer aus `@arsnova/shared-types` importieren                                                             |
-| **Zod-Verträge pflegen**               | Neue API-Felder in `libs/shared-types/src/schemas.ts` und den tRPC-`.input()`/`.output()`-Verträgen nachziehen             |
-| **Signals statt RxJS**                 | Für UI-State ausschließlich Angular Signals verwenden. RxJS nur für WebSocket-Streams                                      |
-| **Security First**                     | Neues Feld an einer Frage? → Prüfen, ob es im `QuestionStudentDTO` entfernt werden muss                                    |
-| **Scoring konsistent halten**          | Bewertbare Fragetypen und Scoreboards müssen der Effective-Vote-Regel aus ADR-0028 folgen                                  |
-| **Standalone Components**              | Keine `NgModules`. Neue `@if`/`@for` Control-Flow-Syntax, kein `*ngIf`/`*ngFor`                                            |
-| **Angular Material 3 + SCSS-Patterns** | Styling über Material-Komponenten, Design-Tokens und zentrale SCSS-Patterns (ohne Tailwind)                                |
-| **ADRs schreiben**                     | Architekturentscheidungen als ADR in `docs/architecture/decisions/` dokumentieren; Zielbilder sauber vom Ist-Stand trennen |
+[AGENTS.md](../AGENTS.md) · [UI-Styleguide](ui/STYLEGUIDE.md) · [Tests und CI](TESTING.md)
 
 ---
 
@@ -655,7 +496,7 @@ Für Qualität und Tests sind diese Einstiege besonders relevant:
 | [`AGENTS.md`](../AGENTS.md)                                                                             | KI-Coding-Regeln und Architektur-Leitplanken                                               |
 | [`Backlog.md`](../Backlog.md)                                                                           | Alle User Stories mit Priorität und Akzeptanzkriterien                                     |
 | [`docs/architecture/handbook.md`](architecture/handbook.md)                                             | Ausführliches Architektur-Handbuch                                                         |
-| [`docs/architecture/architecture-consistency-check.md`](architecture/architecture-consistency-check.md) | Aktueller Architektur-/Code-Abgleich und dokumentierte Driftpunkte                         |
+| [`docs/architecture/architecture-consistency-check.md`](architecture/architecture-consistency-check.md) | Architektur-/Code-Abgleich und dokumentierte Driftpunkte                                   |
 | [`docs/README.md`](README.md)                                                                           | Doku-Landkarte nach Rolle und Thema                                                        |
 | [`docs/ENVIRONMENT.md`](ENVIRONMENT.md)                                                                 | Umgebungsvariablen (Backend, Rate-Limits, Admin)                                           |
 | [`docs/features/open-weight-llm-runtime.md`](features/open-weight-llm-runtime.md)                       | Private Text-KI (technisch); lokales Labor: [§ Text-KI](#optional-lokale-text-ki-qwen3-4b) |
@@ -694,10 +535,10 @@ Wenn du bewusst auf einen historischen Zwischenstand zurückspringen willst, pr�
 
 | Begriff                  | Erklärung                                                                                                                                                                                                 |
 | ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Monorepo**             | Ein einzelnes Git-Repository, das mehrere Pakete enthält (hier: Backend, Frontend, shared-types). Verwaltet über npm Workspaces.                                                                          |
+| **Monorepo**             | Ein Git-Repository mit Web-App, Backend, Landingpage und gemeinsam verwendeten Bibliotheken. npm Workspaces verwaltet die Pakete.                                                                         |
 | **tRPC v11**             | TypeScript Remote Procedure Call – Framework für typsichere API-Kommunikation ohne REST-Boilerplate. Frontend und Backend teilen sich die Typen direkt.                                                   |
 | **Zod v4**               | TypeScript-Validierungsbibliothek. Definiert Schemas, die sowohl zur Laufzeit (Eingabevalidierung) als auch zur Compile-Zeit (Typen) genutzt werden.                                                      |
-| **Prisma 7.9.1**         | ORM (Object-Relational Mapping) für Node.js. Übersetzt TypeScript-Objekte in SQL-Queries. Das Schema in `schema.prisma` definiert die Datenbankstruktur.                                                  |
+| **Prisma 7.10.1**        | ORM (Object-Relational Mapping) für Node.js. Übersetzt TypeScript-Objekte in SQL-Queries. Das Schema in `schema.prisma` definiert die Datenbankstruktur.                                                  |
 | **DTO**                  | Data Transfer Object – ein gefiltertes Datenobjekt, das nur die Felder enthält, die der Empfänger sehen darf. Zentral für die Sicherheit (kein `isCorrect` für Teilnehmende).                             |
 | **CRDT**                 | Conflict-free Replicated Data Type – Datenstruktur, die parallele Änderungen auf mehreren Geräten automatisch und ohne Konflikte zusammenführt. Verwendet über die Bibliothek Yjs.                        |
 | **Yjs**                  | JavaScript-Bibliothek für CRDTs. Speichert Daten in IndexedDB (Browser-Datenbank) und synchronisiert Änderungen als kleine Deltas über WebSockets.                                                        |
@@ -706,10 +547,10 @@ Wenn du bewusst auf einen historischen Zwischenstand zurückspringen willst, pr�
 | **Subscription**         | tRPC-Mechanismus für Echtzeit-Kommunikation über WebSockets. Der Client registriert sich für Events, die der Server aktiv pusht (z. B. „neuer Teilnehmer beigetreten").                                   |
 | **IndexedDB**            | Browsereigene NoSQL-Datenbank für große Datenmengen. Wird hier von Yjs genutzt, um Quizzes lokal zu persistieren – auch nach Browser-Neustart.                                                            |
 | **Data-Stripping**       | Sicherheitsmechanismus: Das Backend entfernt sensible Felder (z. B. `isCorrect`) aus Objekten, _bevor_ sie an Teilnehmende gesendet werden – verhindert Schummeln via DevTools.                           |
-| **Effective Vote**       | Auswertungsregel für Quiz-Wertungen: Bei Peer Instruction ersetzt Runde 2 die Runde 1; ohne Runde 2 zählt Runde 1. Gilt für Leaderboards, Scorecards, Teamwertung und Bonus-Codes.                        |
+| **Effective Vote**       | Auswertungsregel für Quiz-Wertungen: Sobald eine Frage Stimmen aus Runde 2 hat, zählt diese Runde. Sonst zählt Runde 1. Gilt für Leaderboards, Scorecards, Teamwertung und Bonus-Codes.                   |
 | **SHORT_TEXT**           | Bewertbarer Kurzantwort-Fragetyp für kurze Text-, Zahlen- und Einheitenantworten. Technisch eigener `QuestionType`, nicht Freitext mit Punkten.                                                           |
 | **MOTD**                 | Message of the Day – Plattform-Kommunikation mit öffentlicher Read-API, Admin-Pflege, Archiv und aggregierten Interaktionszählern.                                                                        |
-| **Service-/Load-Status** | `serviceStatus` beschreibt den Betriebszustand, `loadStatus` die aktuelle Systemlast. Beide kommen über `health.footerBundle`/`health.stats` in den Footer und Detaildialog.                              |
+| **Service-/Load-Status** | `serviceStatus` beschreibt den Betriebszustand, `loadStatus` die aktuelle Systemlast. Der Footer nutzt `health.footerBundle`, der Detaildialog `health.stats`.                                            |
 
 ---
 

@@ -4,9 +4,9 @@
 
 [![CI](https://github.com/kqc-real/arsnova.eu/actions/workflows/ci.yml/badge.svg)](https://github.com/kqc-real/arsnova.eu/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-0f766e.svg?style=flat-square)](./LICENSE)
-[![Tech Stack: Angular](https://img.shields.io/badge/Frontend-Angular%2022.2-DD0031.svg?style=flat-square&logo=angular)](https://angular.dev/)
+[![Tech Stack: Angular](https://img.shields.io/badge/Frontend-Angular%2022.3-DD0031.svg?style=flat-square&logo=angular)](https://angular.dev/)
 [![Tech Stack: tRPC](https://img.shields.io/badge/API-tRPC%20v11-2596be.svg?style=flat-square&logo=trpc)](https://trpc.io/)
-[![Tech Stack: Prisma](https://img.shields.io/badge/ORM-Prisma%207.9-2D3748.svg?style=flat-square&logo=prisma)](https://www.prisma.io/)
+[![Tech Stack: Prisma](https://img.shields.io/badge/ORM-Prisma%207.10-2D3748.svg?style=flat-square&logo=prisma)](https://www.prisma.io/)
 [![Docs: Architecture](https://img.shields.io/badge/Docs-Architecture%20%26%20ADRs-007A8A.svg?style=flat-square)](./docs/architecture/)
 [![Status](https://img.shields.io/badge/status-Better%20Stack-2ea44f.svg?style=flat-square)](https://arsnova.betteruptime.com/)
 [![Ask DeepWiki](https://deepwiki.com/badge.svg)](https://deepwiki.com/kqc-real/arsnova.eu)
@@ -15,11 +15,7 @@
 
 Die öffentliche Referenzinstanz läuft unter **https://arsnova.eu**; die getrennte Marketing- und Informationsseite unter **https://info.arsnova.eu/**. Der externe Betriebsstatus ist unter **https://arsnova.betteruptime.com/** einsehbar. Dieses Repository richtet sich an Organisationen, die arsnova.eu evaluieren, forken, anpassen oder auf eigener Infrastruktur produktiv betreiben möchten.
 
-**Aktueller Versionsstand: 1.4.0.** Neuerungen sowie Upgrade-, Betriebs- und
-Rollbackhinweise stehen in den [Release Notes 1.4.0](./docs/releases/1.4.0.md).
-Der letzte bestätigte Produktionsrelease ist
-[v1.3.0](https://github.com/kqc-real/arsnova.eu/releases/tag/v1.3.0).
-Der Produktionsnachweis für 1.4.0 wird nach erfolgreichem Rollout ergänzt.
+Der neueste veröffentlichte Release ist [v1.4.0](https://github.com/kqc-real/arsnova.eu/releases/tag/v1.4.0) vom 8. November 2026. Hinweise zu Upgrade und Rollback stehen in den [Release Notes 1.4.0](./docs/releases/1.4.0.md). Der technische Überblick unten beschreibt `main` mit Stand 2. Dezember 2026.
 
 ## Für wen ist dieses Repository relevant?
 
@@ -32,16 +28,17 @@ Der Produktionsnachweis für 1.4.0 wird nach erfolgreichem Rollout ergänzt.
 
 arsnova.eu bündelt mehrere Live-Formate in einer App:
 
-| Bereich                         | Zweck                                                                                                    |
-| ------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| **Quiz**                        | Single Choice, Multiple Choice, Freitext, Kurzantwort, Umfrage und Bewertungsskala                       |
-| **Q&A**                         | Fragen sammeln, sortieren, moderieren und in Sessions sichtbar machen                                    |
-| **Blitzlicht / Quick Feedback** | Schnelle Stimmungs-, Ja/Nein-, Sterne-, ABCD- und Tempo-Feedback-Runden, standalone oder sessiongebunden |
-| **Team- und Bonusmodus**        | Teamzuordnung, Leaderboards, Scorecards, Bonuscodes und Ergebnisexporte                                  |
-| **Present-Ansicht**             | Beamer- bzw. Raumansicht für öffentliche Session-Darstellung                                             |
-| **Admin-Bereich**               | Betreiberzugriff für Session-Inspektion, Legal Hold, Löschung, Export und MOTD                           |
-| **MOTD / News**                 | Plattformweite Mitteilungen, Archiv, Interaktionen und Admin-Vorlagen                                    |
-| **PWA und i18n**                | Installierbare Web-App mit lokalisierten Builds für `de`, `en`, `fr`, `es`, `it`                         |
+| Bereich                      | Zweck                                                                                                                                                                                      |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Quiz-Sammlung und Editor** | Lokale Sammlung mit Suche, Sortierung, Import, Export und optionalem Geräte-Sync. Zehn Fragetypen, darunter Kurzantwort, numerische Schätzung, Zuordnung, Reihenfolge und Kategorisierung. |
+| **Q&A**                      | Fragen sammeln, bewerten und moderieren. Der Host steuert Fristen, Sortierung und Wortwolken.                                                                                              |
+| **Blitzlicht**               | Stimmungsbild, Ja/Nein, Sterne, ABCD oder Tempo. Die Startseiten-Vorlagen öffnen eine Session mit Blitzlicht. Ein separater Standalone-Pfad ist ebenfalls verfügbar.                       |
+| **Auswertung**               | Peer Instruction, Teamwertung, persönliche Scorecards, Bonuscodes, Lernstandsübersicht und Nachbesprechungsplan als PDF oder PDF/UA-1. Session-Ergebnisse sind auch als CSV verfügbar.     |
+| **Host und Präsentation**    | Quiz-Phasen, Kanäle und Projektion steuern, Host-Zugang wiederherstellen und ein Smartphone für dieselbe Session verbinden.                                                                |
+| **Produktfeedback**          | »arsnova.eu verbessern« und stichprobenartige Einladungen nach einer Session. Plattform-Admins bearbeiten die Rückmeldungen im Admin-Postfach.                                             |
+| **Admin-Bereich**            | Betreiberzugriff für Session-Inspektion, Legal Hold, Löschung, Behördenexport, Produktfeedback und MOTD.                                                                                   |
+| **MOTD / News**              | Plattformweite Mitteilungen, Archiv, Interaktionen und Admin-Vorlagen                                                                                                                      |
+| **PWA und i18n**             | Installierbare Web-App mit lokalisierten Builds für `de`, `en`, `fr`, `es`, `it`                                                                                                           |
 
 Die ausführliche, codebasierte Funktionsübersicht steht in [docs/APP-FUNKTIONSUEBERSICHT.md](./docs/APP-FUNKTIONSUEBERSICHT.md).
 
@@ -49,9 +46,9 @@ Die ausführliche, codebasierte Funktionsübersicht steht in [docs/APP-FUNKTIONS
 
 arsnova.eu ist auf institutionellen Eigenbetrieb ausgelegt:
 
-- **Keine Pflichtkonten für Lehrende oder Teilnehmende.** Sessions laufen über Codes, QR-Links und kurzlebige Rollen-Tokens.
-- **Local-first Quiz-Erstellung.** Die Quiz-Sammlung liegt primär im Browser der Lehrperson; beim Live-Start wird eine serverseitige Session-Kopie erzeugt.
-- **Serverseitiges Data-Stripping.** Lösungsrelevante Felder werden erst in der Ergebnisphase ausgeliefert.
+- **Teilnahme über Code oder QR-Link.** Der Browser speichert den Host-Zugang. Beim Einrichten von Q&A können Lehrende zusätzlich die Zugangskarte für die Wiederherstellung sichern. Das Backend prüft die jeweilige Berechtigung. Lehrende und Teilnehmende nutzen diese Abläufe ohne Pflichtkonto.
+- **Local-first Quiz-Erstellung.** Die Quiz-Sammlung liegt primär im Browser der Lehrperson. Beim Live-Start legt das Backend eine Quiz-Kopie für die Session an.
+- **Serverseitiges Data-Stripping.** Während der Frage erhalten Teilnehmende reduzierte Daten. Die Lösungen folgen mit der Freigabe der Ergebnisse.
 - **Rollen- und Token-Schutz.** Host-, Present-, Feedback-Host- und Admin-Pfade sind getrennt abgesichert.
 - **Kurzlebige Live-Daten.** Redis wird für Rate-Limits, Token-TTLs und Live-Hilfsdaten genutzt; persistente Session-, Audit-, Statistik- und MOTD-Daten liegen in PostgreSQL.
 - **Betreiberkontrolle.** Admin-Pfade unterstützen Inspektion, Löschung, Legal Hold, Behördenexport und Audit-Logging.
@@ -60,16 +57,17 @@ Wichtig: arsnova.eu ersetzt keine organisationsweite IAM-, LMS-, Prüfungs- oder
 
 ## Technischer Überblick
 
-| Schicht            | Technologie                                                                 |
-| ------------------ | --------------------------------------------------------------------------- |
-| Frontend           | Angular 22.2.x, Standalone Components, Signals, Angular Material 3          |
-| API                | Node.js, Express, tRPC v11, HTTP und WebSocket-Subscriptions                |
-| Schemas / DTOs     | Zod v4 in `@arsnova/shared-types`, gemeinsam genutzt von Backend/Frontend   |
-| Persistenz         | PostgreSQL 16 via Prisma ORM 7.9.1                                          |
-| Kurzzeitdaten      | Redis 7 für Rate-Limits, Token-TTLs, Presence-/Live-Hilfsdaten, Blitzlicht  |
-| Local-first Sync   | Yjs / y-websocket für Quiz-Sammlungen                                       |
-| Deployment         | Docker Compose, Nginx Reverse Proxy, Let's Encrypt, GitHub Actions optional |
-| Qualitätssicherung | TypeScript, ESLint, Prettier, Vitest, CI-Matrix für Node 22 und 24          |
+| Schicht            | Technologie                                                                                                                            |
+| ------------------ | -------------------------------------------------------------------------------------------------------------------------------------- |
+| Web-App            | Angular Framework, Compiler, Material und CDK 22.3.2. CLI, Build und SSR 22.3.0. Standalone Components, Signals und Material-3-Tokens. |
+| Landingpage        | Eigener Astro-7-Workspace in `apps/landing` für `info.arsnova.eu`.                                                                     |
+| API                | Node.js, Express und tRPC 11.32.2 für HTTP und WebSocket-Subscriptions.                                                                |
+| Schemas / DTOs     | Zod 4 in `@arsnova/shared-types`, gemeinsam genutzt von Backend und Frontend.                                                          |
+| Persistenz         | PostgreSQL 16 mit Prisma, Prisma Client und PG-Adapter 7.10.1.                                                                         |
+| Kurzzeitdaten      | Redis 7.4 für Rate-Limits, Token-Gültigkeit, Presence und Blitzlicht.                                                                  |
+| Local-first Sync   | IndexedDB, Yjs und `y-websocket` für Quiz-Sammlungen.                                                                                  |
+| Deployment         | Docker Compose, Nginx mit TLS und WebSocket-Proxy, Image-Deploy per Digest.                                                            |
+| Qualitätssicherung | TypeScript, ESLint, Prettier, Vitest, Playwright und CI für Node 22 und 24.                                                            |
 
 Die Architektur ist als Living Documentation gepflegt:
 
@@ -83,10 +81,10 @@ Die Architektur ist als Living Documentation gepflegt:
 Für eine institutionelle Installation ist der vorgesehene Produktionspfad:
 
 1. **Fork erstellen** und Verantwortlichkeiten für Betrieb, Datenschutz und Security klären.
-2. **Server bereitstellen**, z. B. Debian 12/13 mit Docker Compose, Nginx, TLS, Firewall und Backups.
-3. **Produktions-Env konfigurieren** auf Basis von [`.env.production.example`](./.env.production.example).
-4. **Deployment mit Docker Compose** über [docker-compose.prod.yml](./docker-compose.prod.yml) und optional GitHub Actions.
-5. **Domain, TLS und Reverse Proxy** nach [docs/deployment-debian-root-server.md](./docs/deployment-debian-root-server.md) einrichten.
+2. **Server bereitstellen.** Der veröffentlichte Produktions-Digest ist für ARM64. Das Handbuch beschreibt Debian 12 und 13 mit Firewall und Docker Compose.
+3. **Domain, TLS und Reverse Proxy** nach dem [Debian-Betriebshandbuch](./docs/deployment-debian-root-server.md) einrichten.
+4. **Produktions-Env konfigurieren** auf Basis von [`.env.production.example`](./.env.production.example).
+5. **Produktionsimage per Digest deployen.** Beim [Erstdeploy](./docs/deployment-debian-root-server.md#7-deployment-ablauf) PostgreSQL und Redis über [`scripts/prod-compose.sh`](./scripts/prod-compose.sh) starten und die Healthchecks abwarten. Danach rollt [`scripts/deploy.sh`](./scripts/deploy.sh) App und PDF-Worker aus und wendet die versionierten Prisma-Migrationen an.
 6. **Go/No-Go prüfen**, inklusive Healthcheck, Admin-Login, Session-Start, WebSockets, Yjs-Sync, Backup und Restore.
 
 Minimaler Server-Stack:
@@ -132,9 +130,10 @@ Für eine technische Evaluation reicht ein lokaler Lauf mit PostgreSQL und Redis
 
 ### Voraussetzungen
 
-- Node.js gemäß [`.nvmrc`](./.nvmrc): Node 24 LTS ist der Referenz- und Produktionspfad; Node 22 wird in CI als Kompatibilitätspfad geprüft.
+- Node.js gemäß [`.nvmrc`](./.nvmrc) (`24.18.0`). Die [Workspaces](./package.json) unterstützen `>=22.23.4 <23` oder `>=24.15.0 <25`.
 - npm mit dem mitgelieferten Lockfile.
 - Docker / Docker Compose für PostgreSQL und Redis.
+- Für `npm run dev` Python 3.10–3.13 für den lokalen spaCy-Sidecar. Die Kern-App kann separat gestartet werden.
 
 ### Schnellstart
 
@@ -148,6 +147,8 @@ npm run dev
 ```
 
 Danach ist die App lokal unter **http://localhost:4200** erreichbar. Backend, tRPC-WebSocket und Yjs-Relay laufen standardmäßig auf den Ports `3000`, `3001` und `3002`.
+
+`setup:dev` startet PostgreSQL und Redis, wendet Migrationen an, erzeugt den Prisma-Client, baut die Bibliotheken und installiert den projektgebundenen Chromium-Build. `dev` startet zusätzlich spaCy und den Themenencoder. Für die Kern-App kannst du nach dem Setup `npm run dev:backend` und `npm run dev:frontend` in zwei Terminals ausführen. Weitere Startprofile stehen im [Onboarding](./docs/onboarding.md#entwicklungsserver-starten).
 
 Für den Admin-Bereich (`/admin`) muss in `.env` ein starkes `ADMIN_SECRET` gesetzt sein.
 
@@ -200,7 +201,7 @@ Schritt-für-Schritt, Hardware, `.env` und typische Fehler stehen in [docs/onboa
 npm run typecheck
 npm test
 npm run lint
-npm run build
+npm run build:prod
 ```
 
 Weitere Hinweise zu Dev-Servern, lokalisierten Builds, Smoke-Tests und CI stehen in [docs/TESTING.md](./docs/TESTING.md) und [docs/I18N-ANGULAR.md](./docs/I18N-ANGULAR.md).
@@ -225,13 +226,14 @@ Vor größeren Änderungen sollten diese Dokumente gelesen werden:
 
 ## Qualität und Status
 
-Der aktuelle Codebestand ist auf produktionsnahen Betrieb ausgerichtet und wird über CI geprüft. Die öffentliche Referenzinstanz wird extern über Better Stack überwacht; die Status Page steht unter **https://arsnova.betteruptime.com/**. Implementiert sind insbesondere die Kern-Epics für Live-Session, Quiz, Q&A, Blitzlicht, Team-Modus, Admin, MOTD, i18n und Server-Status. Offen bleiben laut Backlog unter anderem die abschließende Barrierefreiheitsprüfung, UX-Testreihen, vollständige Last-/Performance-Strecken und weitere fachliche Ausbaustufen.
+Die CI prüft unter anderem Workspaces und Migrationen, Browser-Smokes, Barrierefreiheits-Audits und die PDF/UA-1-Demos. Lasttests und betriebliche Abnahmen haben eigene Nachweise. Den aktuellen Status der Referenzinstanz zeigt [Better Stack](https://arsnova.betteruptime.com/).
 
-Der konkrete Produkt- und Story-Stand wird nicht in dieser README fortgeschrieben, sondern in:
+Produktstand, geplante Arbeiten und Prüfnachweise stehen in:
 
 - [Backlog.md](./Backlog.md)
 - [docs/APP-FUNKTIONSUEBERSICHT.md](./docs/APP-FUNKTIONSUEBERSICHT.md)
 - [docs/architecture/handbook.md](./docs/architecture/handbook.md)
+- [docs/TESTING.md](./docs/TESTING.md)
 
 ## Lizenz
 

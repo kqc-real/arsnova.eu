@@ -184,6 +184,14 @@ sudo cat /var/lib/arsnova-backup/last-success
 sudo cat /var/lib/arsnova-restore-check/last-success
 ```
 
+Vor Paketupdates und Reboots beide offiziellen Timer und die Erfolgsmarker
+prüfen. Ein früherer lokaler `arsnova-pg-backup.timer` zählt als eigener
+Zusatzdienst. Seine Stilllegung setzt ein erfolgreiches verschlüsseltes
+Offsite-Backup und einen isolierten Restore voraus. Der
+[Wartungs-Preflight](../deployment-debian-root-server.md#verbindlicher-preflight)
+meldet die alte Timer-Konfiguration getrennt von den offiziellen Diensten.
+[Legacy-Timer sicher ablösen](../server-erste-hilfe.md#legacy-units-sicher-ablösen)
+
 Die Skripte schreiben keine Secrets in Logs. Das temporäre Staging wird auch
 bei Fehlern entfernt. Der Restic-Cache enthält verschlüsselte
 Repository-Metadaten, bleibt aber root-only. Die systemd-Services führen nur
