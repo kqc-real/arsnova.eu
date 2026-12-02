@@ -7,17 +7,15 @@ updates:
       day: monday
       time: '04:00'
       timezone: Europe/Berlin
-    open-pull-requests-limit: 5
+    open-pull-requests-limit: 10
     versioning-strategy: increase-if-necessary
     ignore:
-      # Angular 22 erfordert koordinierte Migration aller @angular/*-Pakete (Runtime + Tooling).
+      # Angular-Majors erfordern eine koordinierte Migration (Runtime + Tooling).
       - dependency-name: '@angular/*'
         update-types: ['version-update:semver-major']
       - dependency-name: '@angular-devkit/*'
         update-types: ['version-update:semver-major']
-      # Astro ist koordiniert auf 7.1.3 migriert. Major-Updates bleiben ignoriert,
-      # damit ein 8.x-Sprung mit Toolchain-, Cookie-Hoisting- und Landing-CI-
-      # Auswirkungen nicht unkoordiniert per Dependabot erfolgt.
+      # Astro-Majors werden wegen der Landing-Toolchain separat migriert.
       - dependency-name: 'astro'
         update-types: ['version-update:semver-major']
       - dependency-name: '@astrojs/*'
@@ -26,13 +24,15 @@ updates:
       # Angular, Astro und allen Workspace-Builds gemeinsam migriert werden.
       - dependency-name: 'typescript'
         update-types: ['version-update:semver-major']
-      # @types/node >=23 sowie TypeScript-Majors werden koordiniert mit der
-      # unterstützten Node-22/24-Runtime- und Workspace-Matrix migriert.
+      # Node-Typen werden mit der unterstützten Node-22/24-Matrix migriert.
       - dependency-name: '@types/node'
         versions: ['>=23']
-      # @y/websocket-server 0.1.5 kollidiert mit @y/y (yjs 14) und Root-Override (yjs 13.6.31).
-      # exclude-patterns in groups reicht nicht — Dependabot öffnet sonst weiterhin Einzel-PRs.
+      # @y/websocket-server 0.1.5 kollidiert mit @y/y (yjs 14) und dem Yjs-13-Override.
       - dependency-name: '@y/websocket-server'
+    # Versionsupdates nach fachlichen Verträgen gruppieren. Kein Sammel-PR für
+    # unabhängige Produktionspakete; nicht zugeordnete Updates bleiben einzeln.
+    # Kein dependency-type: Pakete in Root und Workspaces können unterschiedliche
+    # Rollen haben (z. B. Angular und Playwright). Sicherheitsupdates bleiben separat.
     groups:
       angular:
         patterns:
@@ -41,17 +41,60 @@ updates:
         update-types:
           - minor
           - patch
+      prisma:
+        patterns:
+          - prisma
+          - '@prisma/*'
+      database-driver:
+        patterns:
+          - pg
+          - '@types/pg'
+      realtime:
+        patterns:
+          - yjs
+          - y-websocket
+          - y-indexeddb
+          - ws
+          - '@types/ws'
+          - ioredis
+        update-types:
+          - minor
+          - patch
+      trpc:
+        patterns:
+          - '@trpc/*'
+          - zod
+      content-rendering:
+        patterns:
+          - dompurify
+          - marked
+          - '@types/marked'
+          - katex
+          - '@types/katex'
+          - highlight.js
+        update-types:
+          - minor
+          - patch
+      pdf:
+        patterns:
+          - pdfkit
+          - '@types/pdfkit'
+          - pdf-lib
+          - pdf-parse
+          - pdfjs-dist
+        update-types:
+          - minor
+          - patch
+      browser-testing:
+        # Playwright wird auch im produktiven PDF-Renderer verwendet; separat
+        # aktualisieren und sowohl PDF/UA als auch Browser-Smokes prüfen.
+        patterns:
+          - playwright
+          - '@playwright/*'
+          - '@axe-core/playwright'
       testing:
-        dependency-type: development
         patterns:
           - vitest
           - '@vitest/*'
-          - playwright
-      production-patches:
-        dependency-type: production
-        update-types:
-          - patch
-          - minor
-        exclude-patterns:
-          # @y/websocket-server 0.1.5 kollidiert mit @y/y (yjs 14) und Root-Override (yjs 13.6.31).
-          - '@y/websocket-server'
+          - '@analogjs/vitest-angular'
+          - '@analogjs/vite-plugin-angular'
