@@ -33,6 +33,7 @@ const UNICODE_EMOJI_PATTERN =
   /(?:\p{Regional_Indicator}{2}|[#*0-9]\uFE0F?\u20E3|[\p{Extended_Pictographic}\p{Emoji_Presentation}](?:\uFE0F|\u200D[\p{Extended_Pictographic}\p{Emoji_Presentation}])*)/gu;
 const BARE_URL_PATTERN = /(?:https?:\/\/|www\.)[^\s<>()[\]{}|"']+/gi;
 const HTML_ENTITY_PATTERN = /&(?:#x?[0-9a-fA-F]+|[a-zA-Z][a-zA-Z0-9]+);/g;
+const NUMERIC_HTML_ENTITY_PATTERN = /&#(?:x[0-9a-f]+|[0-9]+);/gi;
 
 const EMPHASIS_HTML_TAGS = new Set(['em', 'i', 'strong', 'b', 's', 'strike', 'del', 'u', 'mark']);
 const EXCLUDE_HTML_TAGS = new Set(['sub', 'sup', 'code', 'pre', 'script', 'style', 'kbd', 'samp']);
@@ -230,7 +231,11 @@ export function clearWordCloudAnalysisTextCacheForTests(): void {
 }
 
 function prepareWordCloudAnalysisTextUncached(clipped: string): PrepareWordCloudAnalysisTextResult {
-  const prepared = replaceRedactionBoundaries(clipped);
+  // Normalize malformed references before marked can escape them as literal text.
+  const prepared = replaceRedactionBoundaries(clipped).replace(
+    NUMERIC_HTML_ENTITY_PATTERN,
+    (reference) => (decodeNumericEntity(reference) === null ? BOUNDARY : reference),
+  );
 
   let tokens: Token[];
   try {
@@ -499,14 +504,18 @@ function decodeBasicEntities(value: string): string {
     if (named[entity]) {
       return named[entity]!;
     }
-    if (entity.startsWith('&#x') || entity.startsWith('&#X')) {
-      return codePointToChar(Number.parseInt(entity.slice(3, -1), 16)) ?? BOUNDARY;
-    }
     if (entity.startsWith('&#')) {
-      return codePointToChar(Number.parseInt(entity.slice(2, -1), 10)) ?? BOUNDARY;
+      return decodeNumericEntity(entity) ?? BOUNDARY;
     }
     return BOUNDARY;
   });
+}
+
+function decodeNumericEntity(reference: string): string | null {
+  const hexadecimal = reference[2]?.toLowerCase() === 'x';
+  return codePointToChar(
+    Number.parseInt(reference.slice(hexadecimal ? 3 : 2, -1), hexadecimal ? 16 : 10),
+  );
 }
 
 function codePointToChar(code: number): string | null {
