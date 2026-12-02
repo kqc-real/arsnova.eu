@@ -11227,6 +11227,8 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
       },
     ]);
 
+    wordCloudAnalyzeQueryMock.mockResolvedValue(wordCloudAnalyzeResult({ metric: 'BEST' }));
+
     const fixture = setup();
     fixture.detectChanges();
     await fixture.whenStable();
@@ -11264,6 +11266,11 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
       interval: 10,
     });
 
+    await vi.waitUntil(() => fixture.componentInstance.qaWordCloudThemeAnalysisResult() !== null, {
+      timeout: 5000,
+      interval: 25,
+    });
+
     const [, config] = dialogOpenMock.mock.calls[0] as [unknown, Record<string, unknown>];
     const data = config['data'] as QaWordCloudDialogData;
     expect(data.title()).toBe('Q&A-Wortwolke');
@@ -11281,7 +11288,9 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
       timeout: 5000,
       interval: 25,
     });
-    expect(wordCloudAnalyzeQueryMock.mock.calls[0]?.[0]).not.toHaveProperty('items');
+    const request = wordCloudAnalyzeQueryMock.mock.calls[0]?.[0];
+    expect(request).toMatchObject({ metric: 'BEST' });
+    expect(request).not.toHaveProperty('items');
     fixture.destroy();
   });
 
