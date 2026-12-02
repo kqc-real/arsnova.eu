@@ -111,39 +111,161 @@ curl -fsS http://127.0.0.1:3000/trpc/health.check
 curl -I https://arsnova.eu/de/
 ```
 
-### Stack kontrolliert hochziehen
+### Wartung und Wiederanlauf
 
-Wenn Container fehlen oder ein Deploy unvollständig war:
-
-```bash
-cd /home/deploy/arsnova.eu
-COMPOSE='./scripts/prod-compose.sh'
-
-$COMPOSE up -d postgres redis
-$COMPOSE up -d app
-$COMPOSE ps
-```
-
-### Voller Compose-Neustart
-
-Nur wenn App-Neustart nicht reicht. Das erzeugt kurze Downtime; Redis-Zustand ist bei Redis-Neustart für flüchtige Live-Daten relevant.
+Vor einem Paketupdate oder Reboot auf einem bestehenden Host den
+[verbindlichen Wartungs-Preflight](deployment-debian-root-server.md#verbindlicher-preflight)
+ausführen. Bei 502 direkt nach dem Boot zuerst den Ist-Zustand sichern.
 
 ```bash
 cd /home/deploy/arsnova.eu
-COMPOSE='./scripts/prod-compose.sh'
-
-$COMPOSE restart
-$COMPOSE ps
-$COMPOSE logs --tail=100 app
+uname -r
+docker version --format '{{.Server.Version}}'
+docker compose version --short
+systemctl --failed
+python3 scripts/monitoring/arsnova_host_preflight.py --role app --app-dir "$PWD"
+docker ps -a --filter 'name=arsnova-v3-' --format '{{.Names}} {{.Image}} {{.Status}}'
+docker volume ls
 ```
 
-Nicht verwenden, außer bewusst geplant:
+Der Preflight lässt den Host unverändert. Auch frühere Startversuche im
+Journal prüfen, insbesondere die aktuelle und vorherige Boot-Periode.
+Erst danach entscheiden, ob ein regulärer Start noch läuft, Container fehlen
+oder ein falscher Stack angelegt wurde. Bei einem konkurrierenden Stack
+dessen Herkunft und Mounts erst eindeutig zuordnen.
 
-```bash
-# Nicht im Incident ausführen:
-./scripts/prod-compose.sh down -v
-docker volume prune
-```
+#### Legacy-Units sicher ablösen
+
+1. Betroffene Units aus dem Preflight prüfen. Beispiel für den bekannten
+   Altbestand. `systemctl cat` und `show` nur lokal auswerten, da Argumente
+   Zugangsdaten enthalten können.
+
+   ```bash
+   unit=arsnova.service
+   sudo systemctl cat "$unit"
+   sudo systemctl show "$unit" -p Type -p RemainAfterExit -p WorkingDirectory \
+     -p ExecStartPre -p ExecStart -p ExecStartPost -p ExecStop -p ExecStopPost -p TriggeredBy
+   systemctl list-dependencies --reverse "$unit"
+   ```
+
+2. Die Alt-Unit mit `sudo systemctl disable "$unit"` deaktivieren und
+   weitere Auslöser entfernen. Ohne `--now` bleibt ein aktiver Dienst
+   zunächst unberührt. Eine aktive Unit mit destruktivem Stop-Hook kann auch
+   beim Herunterfahren den Stack abbauen. Die Migration vor dem Reboot
+   abschließen.
+
+3. Nur für eine überprüfte `Type=oneshot`-Unit, die lediglich Compose
+   detached gestartet hat, die Stop-Hooks per dauerhaftem Drop-in
+   neutralisieren. Mit `sudo systemctl edit "$unit"` eine lokale
+   Ergänzung anlegen und vorhandene Drop-ins berücksichtigen.
+
+   ```ini
+   [Service]
+   ExecStop=
+   ExecStop=/usr/bin/true
+   ExecStopPost=
+   ```
+
+   Mit `sudo systemctl daemon-reload` einlesen und mit
+   `sudo systemctl show "$unit" -p ExecStop -p ExecStopPost` bestätigen,
+   dass nur der harmlose Ersatz wirksam ist. Erst dann eine noch aktive
+   Alt-Unit stoppen. Bei einem anderen Unit-Typ oder Wrapper zuerst klären,
+   welche Prozesse und Hooks beim Stop oder Shutdown ausgeführt werden.
+   Danach die Unit als deaktiviert und inaktiv sowie den unveränderten
+   Container- und Volume-Bestand bestätigen. Beim wiederholten Durchlauf
+   sind deaktivierte, inaktive Units bereits stillgelegt.
+   [Debian-Referenz zu systemd-Service-Hooks](https://manpages.debian.org/trixie/systemd/systemd.service.5.en.html)
+
+4. `arsnova-pg-backup.timer` erst nach einem erfolgreichen verschlüsselten
+   Offsite-Backup und isolierten Restore sowie nach Betreiberentscheidung
+   stilllegen. Nach Prüfung des Timer-Ziels und Abschluss laufender Jobs
+   den **Timer** mit `sudo systemctl disable --now arsnova-pg-backup.timer`
+   deaktivieren. `arsnova-backup.timer` und `arsnova-restore-check.timer`
+   bleiben aktiv. Einen historischen Fehler des stillgelegten Altservices
+   nach Sichtung des Journals gezielt mit
+   `sudo systemctl reset-failed arsnova-pg-backup.service` quittieren.
+   Soll ein zusätzlicher lokaler Dump weiterlaufen, ihn als separat benannten
+   Zusatzdienst einrichten. Für Containerzugriffe die Produktionskonfiguration
+   über den Wrapper oder den bestehenden Container verwenden. Schreibziel,
+   Retention, Testlauf und Prüfergebnis des Zusatzdienstes dokumentieren.
+   [Vorgesehene Offsite-Backup- und Restore-Dienste](operations/BACKUP-RESTORE-RUNBOOK.md)
+
+5. Den Preflight erneut ausführen und die [Reboot-Abnahme](#abnahme-im-incident)
+   durchführen. Für eigene Startskripte, Cronjobs oder indirekte
+   systemd-Aufrufe auch die lokale Automatisierung prüfen. Das Inventar
+   erkennt sichtbare Stack-Befehle in Unit-Eigenschaften.
+
+#### Fehlende Container gezielt hochziehen
+
+Die folgenden Schritte sind für einen bestehenden Produktionsstand mit
+bekannten, vorhandenen Datenvolumes. Einen unterbrochenen Release oder
+Sidecar-Rollout zuerst über die jeweiligen Recover-Verfahren klären. Bei
+fehlenden, leeren oder nicht eindeutig identifizierten Datenvolumes den
+[Disaster-Recovery-Pfad](operations/BACKUP-RESTORE-RUNBOOK.md#disaster-recovery-auf-einem-frischen-host)
+verwenden.
+
+1. Den freigegebenen App-Digest in `.env.arsnova-image` und die
+   Sidecar-Referenzen mit dem dokumentierten Sollstand abgleichen.
+   Die App-Referenz muss ein Registry-Digest sein. Sidecars verwenden
+   Registry-Digests oder unveränderliche lokale Image-IDs. Ein leeres
+   Image-Env, der Infrastruktur-Placeholder aus dem Wrapper oder ein
+   aufgelöster Sidecar-Tag blockiert den Wiederanlauf.
+2. Aus dem Vorher-Bestand den Compose-Projektnamen und die Volumes für
+   PostgreSQL und Redis übernehmen. Der Projektname steht auch im Label
+   `com.docker.compose.project` der vorhandenen Produktionscontainer.
+   Beide Volume-Namen im eingeschränkten Compose-Auszug mit dem bekannten
+   Bestand vergleichen und beide über `docker volume inspect <Name>`
+   bestätigen. Vorhandene Mounts der DB-Container zusätzlich prüfen.
+3. Je nach dokumentiertem Sollprofil die folgenden Dienstlisten anpassen.
+   Der Block zeigt `dual` mit beiden Text-Sidecars. Für `single` das
+   Replica-Overlay weglassen und `realtime=()` sowie `apps=(app)` verwenden. Für `triple`
+   zusätzlich `app-c` aufnehmen. Jeweils nur aktivierte Sidecars
+   einsetzen. Der dedizierte LLM-Host hat einen eigenen
+   [Wiederanlaufpfad](operations/OPEN-WEIGHT-LLM-SECOND-HOST-RUNBOOK.md#nach-jedem-host-reboot).
+
+   ```bash
+   cd /home/deploy/arsnova.eu
+   project='<verifizierter Compose-Projektname>'
+   compose=(./scripts/prod-compose.sh -p "$project" -f docker-compose.prod.replicas.yml)
+   sidecars=(spacy wordcloud-encoder)
+   realtime=(yjs-relay)
+   apps=(app app-b)
+   "${compose[@]}" config --format json --no-env-resolution |
+     python3 -c 'import json, sys; v=json.load(sys.stdin)["volumes"]; print(v["postgres_data"]["name"], v["redis_data"]["name"])'
+   "${compose[@]}" config --images postgres redis pdf-worker "${sidecars[@]}" "${realtime[@]}" "${apps[@]}"
+   ```
+
+   Jeden ausgegebenen Image-Ref mit `docker image inspect --format '{{.Id}}' <Ref>` als lokal
+   vorhanden bestätigen. Den Vergleich der Volume-Namen auch bei fehlenden
+   Datenbankcontainern abschließen. Erst nach diesen Prüfungen in derselben
+   Shell die bestätigten Dienste hochziehen.
+
+   ```bash
+   up=(up -d --no-build --pull never --no-recreate --no-deps --wait --wait-timeout 180)
+   "${compose[@]}" "${up[@]}" postgres redis pdf-worker &&
+     { (( ${#sidecars[@]} == 0 )) || "${compose[@]}" "${up[@]}" "${sidecars[@]}"; } &&
+     { (( ${#realtime[@]} == 0 )) || "${compose[@]}" "${up[@]}" "${realtime[@]}"; } &&
+     "${compose[@]}" "${up[@]}" "${apps[@]}"
+   ```
+
+   Bei einem Fehler in einer Stufe das Journal beziehungsweise die
+   Container-Logs prüfen. Ein vorhandener Container mit falschem Image oder
+   falschen Mounts erfordert eine eigene Entscheidung zum Release-Recover.
+   Keine pauschalen Compose-`down`- oder Volume-Löschbefehle einsetzen.
+
+#### Abnahme im Incident
+
+1. Laufenden Kernel, Docker-/Compose-Version, Docker-/Nginx-Status und den
+   erwarteten Replikamodus mit dem Vorher-Bestand vergleichen.
+2. PostgreSQL, Redis, PDF-Worker, App A, erwartete Replikate, Relay und
+   aktivierte Sidecars auf `healthy` prüfen. App-Digest und Volume-Mounts
+   vergleichen und vorhandene Daten mit einer bekannten Probe bestätigen.
+3. Öffentlich `/de/` und `/trpc/health.check` auf HTTP 200 prüfen. Die API
+   muss `status: ok` und `redis: ok` melden.
+4. Eine Abstimmung in Host- und Teilnehmeransicht live verfolgen und den
+   Yjs-Offline/Reconnect-Test durchführen. Bei aktivem LLM-Pfad den
+   privaten Healthcheck vom App-Host und die kurze Consumer-Probe
+   wiederholen. [Vollständige Reboot-Abnahme](deployment-debian-root-server.md#abnahme-nach-dem-reboot)
 
 <a id="nginx-restart" name="nginx-restart"></a>
 
@@ -199,6 +321,10 @@ Interpretation:
 
 ### Sofortmaßnahmen
 
+Nach einem Reboot zuerst [Wartung und Wiederanlauf](#wartung-und-wiederanlauf)
+prüfen. Ist App A vorhanden und betrifft der Ausfall nur diese Instanz,
+gezielt neu starten.
+
 ```bash
 $COMPOSE restart app
 curl -fsS http://127.0.0.1:3000/trpc/health.check
@@ -211,7 +337,11 @@ git log --oneline -5
 $COMPOSE logs --tail=200 app
 ```
 
-Ein Rollback sollte nur auf einen bekannten guten Commit/Tag erfolgen und danach Migrationen/Schema beachten. Bei Datenbankmigrationen ist Rückrollen ohne expliziten Plan riskant.
+Für einen Rollback den bekannten funktionsfähigen Release-Digest und
+den zugehörigen Commit verwenden. Datenbankmigrationen und den
+Schema-Stand vorher anhand des
+[Rollback-Verfahrens](deployment-debian-root-server.md#105-manuelles-deploy-auf-dem-server)
+prüfen.
 
 <a id="http-404" name="http-404"></a>
 
@@ -225,15 +355,12 @@ curl -i http://127.0.0.1:3000/de/
 $COMPOSE logs --tail=120 app
 ```
 
-Wenn lokal `/de/` nicht ausgeliefert wird:
-
-```bash
-cd /home/deploy/arsnova.eu
-npm run build:prod
-$COMPOSE up -d app
-```
-
-Auf dem Server ist normalerweise `./scripts/deploy.sh` der bessere Weg, weil Image-Pull, Migrationen und Healthcheck zusammenlaufen. Beim ersten Rollout darf ein neuer Helper im installierten Altstand nicht vorausgesetzt werden. Deshalb Ziel-Commit inline verifizieren und das Deploy per `&&` daran binden:
+Wenn lokal `/de/` fehlt, zuerst die laufende App-Image-ID und den
+freigegebenen Digest abgleichen. Fehlt der Produktionscontainer, den
+[gezielten Wiederanlauf](#fehlende-container-gezielt-hochziehen) verwenden.
+Für einen nötigen korrigierten Release führt `./scripts/deploy.sh`
+Image-Pull, Migrationen und Healthcheck zusammen aus. Beim ersten Rollout
+zuerst den Ziel-Commit verifizieren und den Deploy per `&&` daran binden:
 
 ```bash
 export DEPLOY_DIR=/home/deploy/arsnova.eu
@@ -804,7 +931,7 @@ Der lokale Check prüft:
 - `/`-Belegung und Inodes
 - Alter des letzten erfolgreichen Offsite-Backups und Restore-Tests
 - fehlgeschlagene systemd Units
-- aktive Wartungstimer
+- aktive Wartungstimer und konkurrierende Stack-Units
 - Containerstatus und Docker-Healthchecks
 - lokale und öffentliche App-Healthchecks
 - TLS-Zertifikat mit Warnschwelle
@@ -815,6 +942,8 @@ Konfiguration anlegen. `ALERT_OK_URL` und `ALERT_FAIL_URL` können leer bleiben 
 sudo tee /etc/arsnova-maintenance.env >/dev/null <<'EOF'
 ALERT_OK_URL=""
 ALERT_FAIL_URL=""
+APP_DIR="/home/deploy/arsnova.eu"
+APP_USER="deploy"
 DISK_WARN_PERCENT="80"
 INODE_WARN_PERCENT="80"
 BACKUP_MAX_AGE_SECONDS="108000"
@@ -846,6 +975,13 @@ BACKUP_MARKER="/var/lib/arsnova-backup/last-success"
 RESTORE_MARKER="/var/lib/arsnova-restore-check/last-success"
 
 problems=()
+
+if ! preflight_output="$(runuser -u "${APP_USER:-deploy}" -- python3 \
+  "${APP_DIR:-/home/deploy/arsnova.eu}/scripts/monitoring/arsnova_host_preflight.py" \
+  --role app --app-dir "${APP_DIR:-/home/deploy/arsnova.eu}" 2>&1)"; then
+  problems+=("Wartungs-Preflight meldet einen Befund. Details im lokalen Journal.")
+  printf '%s\n' "$preflight_output"
+fi
 
 disk_used="$(df -P / | awk 'NR==2 {gsub("%","",$5); print $5}')"
 if [ "$disk_used" -ge "$DISK_WARN_PERCENT" ]; then
