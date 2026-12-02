@@ -313,9 +313,18 @@ gespeichertes WebP mit reduziertem Format (1280 Pixel Höhe).
 [Vorlage von J. Pass nach C. Le Brun, Wellcome Collection](https://commons.wikimedia.org/wiki/File:Sixteen_faces_expressing_the_human_passions._Wellcome_L0068375_%28cropped%29.jpg) ·
 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 Der Inhalts-Hash im WebP-Dateinamen ermöglicht ein Jahr HTTP-Cache.
-Der Browser-Build liefert referenzierte JavaScript-Source-Maps ohne eingebettete
-Quelltexte aus. Der Prerender-Schriftpreload und das eingebettete CSS referenzieren
-denselben Schriftpfad unter der jeweiligen Locale.
+Bei einer Bildänderung die neue Fassung mit ihrem eigenen Hash ausliefern und
+die bisherige Datei unter `apps/frontend/src/assets/demo` behalten, solange
+gespeicherte oder importierte Quizze ihren Pfad verwenden können.
+
+Der Prerender-Schriftpreload und das eingebettete CSS referenzieren denselben
+Schriftpfad unter der jeweiligen Locale. Der Browser-Build liefert referenzierte
+JavaScript-Source-Maps ohne eingebettete Quelltexte aus. Die Maps erleichtern
+die Diagnose in Produktion und belegen im ersten Build rund 36 MiB über fünf
+Sprachfassungen. Beim Release die Größe des Browser-Build-Artefakts
+`frontend-dist-browser` erfassen und mit dem zuletzt gemessenen Wert vergleichen.
+Nach dem Deployment einen referenzierten `.js.map`-Pfad am ausgerollten Build
+abrufen.
 
 Für produktionsrelevante Änderungen zusätzlich prüfen:
 
