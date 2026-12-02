@@ -1017,8 +1017,11 @@ python3 -m unittest discover -s scripts/monitoring/tests -p 'test_*.py'
 ```
 
 Der Preflight-Test deckt laufende und aktivierte konkurrierende Units,
-Start- und Stop-Hooks, abweichende Timer-Ziele, fehlende persistente
-Kalender-Timer, eine aktive Produktionssperre und bereinigte Meldungen ab.
+inaktive Zielservices aktiver oder aktivierter Timer, Start- und Stop-Hooks,
+abweichende Timer-Ziele, fehlende persistente Kalender-Timer, eine aktive
+Produktionssperre und bereinigte Meldungen ab. Mehrere Timer für einen
+Zielservice führen zu einem Befund. Unauffällige Zielservices bleiben ohne
+Befund.
 
 Für den Integrationstest einen laufenden Stack auf einem separaten
 Debian-Host oder in einer VM verwenden. Die offiziellen Backup-Timer

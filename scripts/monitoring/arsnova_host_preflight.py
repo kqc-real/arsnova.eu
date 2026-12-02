@@ -63,6 +63,13 @@ def read_units():
         if len(row) >= 2 and UNIT_NAME.fullmatch(row[0]) and "@." not in row[0]:
             if row[1] in ENABLED or row[0] in watched_timers:
                 names.add(row[0])
+    units = read_unit_properties(names)
+    known_names = {name for unit in units for name in unit_names(unit)}
+    units.extend(read_unit_properties(timer_targets(units) - known_names))
+    return list({unit["Id"]: unit for unit in units}.values())
+
+
+def read_unit_properties(names):
     if not names:
         return []
     # Exec* metadata can contain credentials. Only report the matched field names.
@@ -78,12 +85,29 @@ def read_units():
     return units
 
 
+def unit_names(unit):
+    return {unit["Id"], *unit.get("Names", "").split()}
+
+
+def is_enabled_or_active(unit):
+    return unit.get("UnitFileState") in ENABLED or unit.get("ActiveState") in ACTIVE
+
+
+def timer_targets(units):
+    return {
+        target
+        for unit in units
+        if unit["Id"].endswith(".timer") and is_enabled_or_active(unit)
+        for target in unit.get("Triggers", "").split()
+        if target.endswith(".service") and UNIT_NAME.fullmatch(target)
+    }
+
+
 def deployment_command(unit, checkout):
     directory = unit.get("WorkingDirectory", "").removeprefix("-").lstrip("!")
     working_dir = Path(directory).resolve() if directory.startswith("/") else None
     checkout_unit = working_dir is not None and working_dir.is_relative_to(checkout)
-    names = {unit["Id"], *unit.get("Names", "").split()}
-    known_unit = bool(LEGACY_START_UNITS & names)
+    known_unit = bool(LEGACY_START_UNITS & unit_names(unit))
     checkout_reference = re.compile(rf"{re.escape(str(checkout))}(?=[/\s;\x22\x27]|$)")
     return [
         field for field in LIFECYCLE_FIELDS
@@ -102,22 +126,26 @@ def deployment_command(unit, checkout):
 def inspect_units(units, checkout, role):
     findings = []
     by_name = {}
+    scheduled_services = timer_targets(units)
     for unit in units:
         unit_id = unit["Id"]
         if not UNIT_NAME.fullmatch(unit_id):
             raise ValueError("Invalid systemd unit name")
-        names = set(unit.get("Names", "").split()) | {unit_id}
+        names = unit_names(unit)
         for name in names:
             by_name[name] = unit
-        if unit.get("UnitFileState") not in ENABLED and unit.get("ActiveState") not in ACTIVE:
-            continue
+        enabled_or_active = is_enabled_or_active(unit)
         if unit_id.endswith(".service"):
-            if fields := deployment_command(unit, checkout):
+            if (enabled_or_active or names & scheduled_services) and (
+                fields := deployment_command(unit, checkout)
+            ):
                 findings.append(
                     f"{unit_id}: konkurrierende Stack-Verwaltung ({', '.join(fields)}). "
                     "Unit und Drop-ins prüfen. Vor einem Stop ExecStop und ExecStopPost prüfen."
                 )
-        elif LEGACY_TIMER in names or LEGACY_BACKUP in unit.get("Triggers", "").split():
+        elif enabled_or_active and (
+            LEGACY_TIMER in names or LEGACY_BACKUP in unit.get("Triggers", "").split()
+        ):
             findings.append(
                 f"{unit_id}: alter PG-Backup-Timer ist aktiviert oder läuft. "
                 "Offsite-Backup und isolierten Restore prüfen und über Ablösung entscheiden."

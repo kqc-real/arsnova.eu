@@ -1093,9 +1093,11 @@ systemctl list-timers arsnova-backup.timer arsnova-restore-check.timer
 sudo stat -c '%y %n' /var/lib/arsnova-backup/last-success /var/lib/arsnova-restore-check/last-success
 ```
 
-Der lesende Preflight meldet verdächtige aktivierte oder laufende Stack-Units,
-Alt-Timer, fehlende oder inkonsistente Offsite-Timer und eine vorhandene
-Deploy-Sperre. Er gibt keine Unit-Befehlszeilen aus. Bei einem Befund zuerst
+Der lesende Preflight prüft aktivierte und laufende Units sowie die Zielservices
+aktiver oder aktivierter Timer. Er meldet konkurrierende Stack-Befehle auch
+dann, wenn der Zielservice zwischen zwei Timer-Ausführungen inaktiv ist.
+Außerdem meldet er Alt-Timer, fehlende oder inkonsistente Offsite-Timer und
+eine vorhandene Deploy-Sperre. Er gibt keine Unit-Befehlszeilen aus. Bei einem Befund zuerst
 die Unit, ihre Drop-ins und gegebenenfalls aufrufende Timer oder
 Abhängigkeiten lokal prüfen. Die Kommandos `ExecStart*`, `ExecStop` und
 `ExecStopPost` vollständig verfolgen, auch bei aufgerufenen Wrappern.

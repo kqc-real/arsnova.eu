@@ -107,6 +107,71 @@ class HostPreflightTests(unittest.TestCase):
             "arsnova-backup.timer", "arsnova.service", "running.service",
         ))
 
+    def test_reads_enabled_or_running_timer_targets_once(self):
+        stack = unit(
+            "legacy-stack.service", enabled="static", active="inactive",
+            Names="legacy-stack.service stack-alias.service",
+        )
+        observe = unit("observe.service", enabled="static", active="inactive")
+        initial = [
+            unit("armed.timer", active="inactive", Triggers="legacy-stack.service"),
+            unit("running.timer", enabled="disabled", Triggers="legacy-stack.service observe.service"),
+            unit("alias.timer", Triggers="stack-alias.service monitor-alias.service"),
+            unit("arsnova-backup.timer", enabled="disabled", active="inactive", Triggers="ignored.service"),
+            unit("monitor.service", Names="monitor.service monitor-alias.service"),
+        ]
+
+        def properties(units):
+            return "\n\n".join(
+                "\n".join(f"{key}={value}" for key, value in unit.items()) for unit in units
+            )
+
+        with mock.patch.object(preflight, "systemctl", side_effect=[
+            "armed.timer enabled enabled\nalias.timer enabled enabled\n"
+            "arsnova-backup.timer disabled enabled\nlegacy-stack.service static -\n",
+            "running.timer loaded active waiting Timer\nmonitor.service loaded active running Monitor\n",
+            properties(initial),
+            properties([stack, observe, stack]),
+        ]) as systemctl:
+            units = preflight.read_units()
+
+        self.assertEqual([call.args[0] for call in systemctl.call_args_list], [
+            "list-unit-files", "list-units", "show", "show",
+        ])
+        self.assertEqual(systemctl.call_args.args[-4:], (
+            "--", "legacy-stack.service", "observe.service", "stack-alias.service",
+        ))
+        self.assertEqual(units, [*initial, stack, observe])
+
+    def test_detects_scheduled_inactive_stack_service_and_allows_other_targets(self):
+        stack = unit(
+            "legacy-stack.service", enabled="static", active="inactive",
+            WorkingDirectory=str(CHECKOUT), ExecStart="/usr/bin/docker compose up -d",
+            ExecStopPost="/usr/bin/docker compose down", Names="legacy-stack.service stack-alias.service",
+        )
+        observe = unit(
+            "observe.service", enabled="static", active="inactive",
+            WorkingDirectory=str(CHECKOUT), ExecStart="./scripts/prod-compose.sh ps",
+        )
+        outside = unit(
+            "outside.service", enabled="static", active="inactive",
+            WorkingDirectory="/srv/other", ExecStart="/usr/bin/docker compose up -d",
+        )
+        timers = [
+            unit("legacy-stack.timer", active="inactive", Triggers="stack-alias.service"),
+            unit("another-stack.timer", enabled="disabled", Triggers="legacy-stack.service"),
+            unit("observe.timer", Triggers="observe.service"),
+            unit("outside.timer", Triggers="outside.service"),
+        ]
+        findings = preflight.inspect_units([stack, observe, outside, *timers], CHECKOUT, "llm")
+        self.assertEqual(len(findings), 1)
+        self.assertIn("legacy-stack.service", findings[0])
+        self.assertIn("(ExecStart, ExecStopPost)", findings[0])
+
+        for timer in timers:
+            timer.update(UnitFileState="disabled", ActiveState="inactive")
+        self.assertEqual(preflight.inspect_units([stack, observe, outside, *timers], CHECKOUT, "llm"), [])
+
     def test_inventory_failure_and_deploy_lock_fail_with_safe_diagnostics(self):
         with tempfile.TemporaryDirectory() as checkout, mock.patch.object(
             sys, "argv", ["preflight", "--role", "app", "--app-dir", checkout],
