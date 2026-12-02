@@ -663,6 +663,7 @@ jobs:
           cache: npm
 
       - name: Install dependencies
+        id: audit_dependencies
         if: needs.changes.outputs.docs_only != 'true'
         run: npm ci
 
@@ -671,7 +672,7 @@ jobs:
         run: npm audit --audit-level=high --omit=dev
 
       - name: Generate CycloneDX production SBOM
-        if: needs.changes.outputs.docs_only != 'true'
+        if: ${{ !cancelled() && needs.changes.outputs.docs_only != 'true' && steps.audit_dependencies.outcome == 'success' }}
         run: npm sbom --omit=dev --sbom-format=cyclonedx > sbom.cdx.json
 
       - name: Upload production SBOM
@@ -959,8 +960,20 @@ jobs:
             npm run generate:session-pdf-demo -w @arsnova/frontend
 
       - name: Validate five PDF/UA locale demos
+        id: validate_pdfua
         if: needs.changes.outputs.docs_only != 'true'
         run: node scripts/validate-pdfua.mjs
+
+      - name: Upload PDF/UA inputs when validation fails
+        if: failure() && steps.validate_pdfua.outcome == 'failure'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: pdfua-validation-inputs
+          path: |
+            apps/frontend/src/assets/demo/demo-session-results-30.*-pdfua.pdf
+            output/pdf/demo-session-results-30.*-pdfua.html
+          if-no-files-found: error
+          retention-days: 7
 
       - name: Upload veraPDF report
         if: always() && needs.changes.outputs.docs_only != 'true'
