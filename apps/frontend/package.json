@@ -84,8 +84,8 @@
     "stopword": "^3.1.5",
     "tslib": "^2.7.0",
     "y-indexeddb": "^9.0.12",
-    "y-websocket": "^3.0.0",
-    "yjs": "^13.6.30"
+    "y-websocket": "3.1.0",
+    "yjs": "13.6.33"
   },
   "devDependencies": {
     "@analogjs/vite-plugin-angular": "2.9.1",
