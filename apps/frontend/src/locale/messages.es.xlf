@@ -24475,17 +24475,65 @@
           <context context-type="linenumber">7210</context>
         </context-group>
       </trans-unit>
+      <trans-unit id="sessionHost.sessionEndRequestPending" datatype="html">
+        <source>Die Session wird beendet …</source>
+        <target>Cerrando la sesión…</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/session/session-host/session-host.component.ts</context>
+          <context context-type="linenumber">761</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="sessionHost.sessionEndStatusPending" datatype="html">
+        <source>Der Session-Status wird geprüft …</source>
+        <target>Comprobando el estado de la sesión…</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/session/session-host/session-host.component.ts</context>
+          <context context-type="linenumber">763</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="sessionHost.sessionEndStatusUnknownTitle" datatype="html">
+        <source>Session-Status unklar</source>
+        <target>Estado de la sesión desconocido</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/session/session-host/session-host.component.ts</context>
+          <context context-type="linenumber">16723</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="sessionHost.sessionEndStatusUnknownBody" datatype="html">
+        <source>Der Server hat das Ende noch nicht bestätigt. Prüfe den aktuellen Session-Status.</source>
+        <target>El servidor aún no ha confirmado el cierre de la sesión. Comprueba su estado actual.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/session/session-host/session-host.component.ts</context>
+          <context context-type="linenumber">16724</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="sessionHost.sessionEndStatusRetry" datatype="html">
+        <source>Status prüfen</source>
+        <target>Comprobar el estado</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/session/session-host/session-host.component.ts</context>
+          <context context-type="linenumber">16725</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="sessionHost.sessionEndResultsPending" datatype="html">
+        <source>Die Session ist beendet. Die Ergebnisse werden geladen …</source>
+        <target>La sesión ha terminado. Cargando los resultados …</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/session/session-host/session-host.component.ts</context>
+          <context context-type="linenumber">765</context>
+        </context-group>
+      </trans-unit>
       <trans-unit id="sessionHost.leaveConsequenceExportAfterEnd" datatype="html">
-        <source>Du hast bereits Ergebnisse. Nach dem Beenden kannst du sie in der Abschlussansicht exportieren oder Feedback ansehen.</source>
-        <target>Ya tienes resultados. Después de finalizar, puedes exportarlos o revisar el feedback en la vista final.</target>
+        <source>Wenn Ergebnisse vorliegen, kannst du sie nach dem Beenden in der Abschlussansicht exportieren oder Feedback ansehen.</source>
+        <target>Si hay resultados, al finalizar la sesión puedes exportarlos o consultar los comentarios en la vista final.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/session/session-host/session-host.component.ts</context>
           <context context-type="linenumber">7215</context>
         </context-group>
       </trans-unit>
       <trans-unit id="sessionHost.leaveConsequenceNoResultsYet" datatype="html">
-        <source>Es liegen noch keine verwertbaren Ergebnisse vor. Nach dem Beenden wirst du direkt zur Startseite geführt.</source>
-        <target>Todavía no hay resultados aprovechables. Después de finalizar, irás directamente a la página de inicio.</target>
+        <source>Nach dem Beenden wirst du direkt zur Startseite geführt.</source>
+        <target>Al finalizar la sesión, irás directamente a la página de inicio.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/session/session-host/session-host.component.ts</context>
           <context context-type="linenumber">7219</context>

@@ -243,7 +243,7 @@ describe('SoundService', () => {
 
     const el = FakeMusicAudio.instances[0];
     expect(el.playCount).toBe(1);
-    expect(el.src).toContain('data:audio/wav');
+    expect(el.src).toBe('assets/sound/music-unlock.wav');
   });
 
   it('regelt die Lautstärke über den Gain-Knoten', async () => {

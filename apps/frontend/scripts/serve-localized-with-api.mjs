@@ -8,9 +8,10 @@
 import express from 'express';
 import fs from 'fs';
 import path from 'path';
-import { fileURLToPath } from 'url';
+import { fileURLToPath, pathToFileURL } from 'url';
 import { createServer } from 'http';
 import { WebSocketServer, WebSocket } from 'ws';
+import { isStaticFileRequest } from '../../../scripts/serve-static-compressed.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const distBrowser = path.resolve(__dirname, '../dist/browser');
@@ -21,28 +22,55 @@ const YJS_WS_PORT = process.env.YJS_WS_PORT || '3002';
 const BACKEND_WS_URL = `ws://localhost:${WS_PORT}`;
 const BACKEND_YJS_WS_URL = `ws://localhost:${YJS_WS_PORT}`;
 const SUPPORTED_LOCALES = ['de', 'en', 'fr', 'it', 'es'];
-const rootIndexFile = path.join(distBrowser, 'index.html');
-const rootIndexHtml = fs.readFileSync(rootIndexFile, 'utf8');
+
+export function createLocalizedFrontendRouter(distBrowser) {
+  const router = express.Router();
+  const rootIndexHtml = fs.readFileSync(path.join(distBrowser, 'index.html'));
+  const serveRootMetaFile = (fileName, contentType) => {
+    const filePath = [...SUPPORTED_LOCALES, '']
+      .map((locale) => path.join(distBrowser, locale, fileName))
+      .find((candidate) => fs.existsSync(candidate));
+    if (filePath) {
+      const content = fs.readFileSync(filePath);
+      router.get(`/${fileName}`, (_, res) => res.type(contentType).send(content));
+    }
+  };
+
+  serveRootMetaFile('robots.txt', 'text/plain; charset=utf-8');
+  serveRootMetaFile('sitemap.xml', 'application/xml; charset=utf-8');
+  serveRootMetaFile('llms.txt', 'text/markdown; charset=utf-8');
+
+  router.use(
+    '/.well-known',
+    express.static(path.join(distBrowser, '.well-known'), { index: false, redirect: false }),
+    (_req, res) => res.sendStatus(404),
+  );
+
+  // /assets/* aus de/ (lokalisiert: Icons/Manifest unter /de/ nutzen /assets/ absolut)
+  router.use('/assets', express.static(path.join(distBrowser, 'de', 'assets')));
+  router.use(express.static(distBrowser));
+  router.get(/.*/, (req, res, next) => {
+    if (isStaticFileRequest(req.path)) {
+      res.status(404).type('text').send('Not found');
+      return;
+    }
+    next();
+  });
+
+  for (const locale of SUPPORTED_LOCALES) {
+    const localeIndex = path.join(distBrowser, locale, 'index.html');
+    if (!fs.existsSync(localeIndex)) continue;
+    const html = fs.readFileSync(localeIndex);
+    router.get(new RegExp(`^/${locale}(?:/.*)?$`), (_, res) => res.type('html').send(html));
+  }
+
+  router.get('/', (_, res) => res.type('html').send(rootIndexHtml));
+  router.get(/.*/, (_, res) => res.type('html').send(rootIndexHtml));
+
+  return router;
+}
 
 const app = express();
-
-const resolveRootMetaFile = (fileName) => {
-  for (const locale of SUPPORTED_LOCALES) {
-    const candidate = path.join(distBrowser, locale, fileName);
-    if (fs.existsSync(candidate)) return candidate;
-  }
-  const rootFile = path.join(distBrowser, fileName);
-  return fs.existsSync(rootFile) ? rootFile : null;
-};
-
-const serveRootMetaFile = (fileName, contentType) => {
-  const filePath = resolveRootMetaFile(fileName);
-  if (!filePath) return;
-  app.get(`/${fileName}`, (_, res) => {
-    res.type(contentType);
-    res.sendFile(filePath);
-  });
-};
 
 app.use('/trpc', express.raw({ type: '*/*' }), async (req, res) => {
   const pathAndQuery = req.url?.startsWith('/') ? req.url : `/${req.url ?? ''}`;
@@ -69,38 +97,6 @@ app.use('/trpc', express.raw({ type: '*/*' }), async (req, res) => {
       );
   }
 });
-
-serveRootMetaFile('robots.txt', 'text/plain; charset=utf-8');
-serveRootMetaFile('sitemap.xml', 'application/xml; charset=utf-8');
-serveRootMetaFile('llms.txt', 'text/markdown; charset=utf-8');
-
-app.use(
-  '/.well-known',
-  express.static(path.join(distBrowser, '.well-known'), { index: false, redirect: false }),
-  (_req, res) => res.sendStatus(404),
-);
-
-// /assets/* aus de/ (lokalisiert: Icons/Manifest unter /de/ nutzen /assets/ absolut)
-app.use('/assets', express.static(path.join(distBrowser, 'de', 'assets')));
-// Locale-prefixed assets (Legal-Seiten laden z. B. /en/assets/legal/imprint.en.md).
-// fallthrough: false → fehlende Dateien liefern 404 (nicht SPA-index.html), damit Fallback auf .de.md funktioniert
-for (const locale of SUPPORTED_LOCALES) {
-  app.use(
-    `/${locale}/assets`,
-    express.static(path.join(distBrowser, locale, 'assets'), { fallthrough: false }),
-  );
-}
-app.use(express.static(distBrowser));
-
-for (const locale of SUPPORTED_LOCALES) {
-  const localeIndex = path.join(distBrowser, locale, 'index.html');
-  app.get(`/${locale}`, (_, res) => res.sendFile(localeIndex));
-  app.get(`/${locale}/`, (_, res) => res.sendFile(localeIndex));
-  app.get(new RegExp(`^/${locale}/.+`), (_, res) => res.sendFile(localeIndex));
-}
-
-app.get('/', (_, res) => res.type('html').send(rootIndexHtml));
-app.get(/.*/, (_, res) => res.type('html').send(rootIndexHtml));
 
 const server = createServer(app);
 
@@ -143,8 +139,10 @@ trpcWss.on('connection', (clientWs, req) => {
 const yjsWss = new WebSocketServer({ noServer: true });
 let yjsBackendErrorLogged = false;
 yjsWss.on('connection', (clientWs, req) => {
-  const path = req.url?.startsWith('/yjs-ws') ? req.url.slice('/yjs-ws'.length) || '/' : '/';
-  const backendUrl = `${BACKEND_YJS_WS_URL}${path}`;
+  const incoming = new URL(req.url, 'http://localhost');
+  const backendUrl = new URL(BACKEND_YJS_WS_URL);
+  backendUrl.pathname = incoming.pathname.slice('/yjs-ws'.length) || '/';
+  backendUrl.search = incoming.search;
   const backendWs = new WebSocket(backendUrl);
   const pendingMessages = [];
   clientWs.on('message', (data, isBinary) => {
@@ -193,10 +191,13 @@ server.on('upgrade', (req, socket, head) => {
   }
 });
 
-server.listen(PORT, () => {
-  console.log(`Lokalisierter Build: http://localhost:${PORT}/ (→ /de/)`);
-  console.log(`  /trpc → ${BACKEND_URL}`);
-  console.log(`  /trpc-ws → ws://localhost:${WS_PORT}`);
-  console.log(`  /yjs-ws → ws://localhost:${YJS_WS_PORT}`);
-  console.log('Backend muss laufen (z. B. npm run dev -w @arsnova/backend).');
-});
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  app.use(createLocalizedFrontendRouter(distBrowser));
+  server.listen(PORT, '127.0.0.1', () => {
+    console.log(`Lokalisierter Build: http://localhost:${PORT}/ (→ /de/)`);
+    console.log(`  /trpc → ${BACKEND_URL}`);
+    console.log(`  /trpc-ws → ws://localhost:${WS_PORT}`);
+    console.log(`  /yjs-ws → ws://localhost:${YJS_WS_PORT}`);
+    console.log('Backend muss laufen (z. B. npm run dev -w @arsnova/backend).');
+  });
+}

@@ -1,5 +1,5 @@
 @if (activeChannel() === 'qa' && session()?.presenterPage; as page) {
-  @if (showProjectionPageNavigation()) {
+  @if (showProjectionPageNavigation() && !sessionEndPhase()) {
     <nav
       class="session-host__projection-pages"
       [class.session-host__projection-pages--app-frame]="!isImmersiveMode()"
@@ -124,6 +124,11 @@
   [class.session-host--qa-word-cloud-overlay]="qaWordCloudDialogOpen()"
   [class.session-host--revoked]="hostAccessRevoked()"
 >
+  <div class="cdk-visually-hidden" role="status" data-testid="host-session-results-status">
+    @if (!hostAccessRevoked()) {
+      {{ sessionEndMessage() }}
+    }
+  </div>
   @if (hostAccessRevoked()) {
     <div
       class="session-host__revoked"
@@ -169,6 +174,19 @@
         </button>
       </div>
     </div>
+  } @else if (sessionEndMessage(); as message) {
+    <mat-card appearance="outlined" class="session-placeholder">
+      <mat-card-content>
+        <p
+          class="session-placeholder__text"
+          id="host-session-end-pending"
+          tabindex="-1"
+          data-testid="host-session-end-pending"
+        >
+          {{ message }}
+        </p>
+      </mat-card-content>
+    </mat-card>
   } @else if (session(); as s) {
     @if (hostSteeringCallout(); as steer) {
       <div
@@ -619,19 +637,21 @@
                     </p>
                   </div>
                 </div>
-                @if (qrDataUrl()) {
-                  <div class="session-host__join-menu-qr-wrap">
-                    <img
-                      appMarkdownImageLightbox
-                      [src]="qrDataUrl()"
-                      [attr.alt]="joinUrl"
-                      data-markdown-image-lightbox="true"
-                      class="session-host__join-menu-qr session-host__join-menu-qr--viewport-overlay app-qr-image"
-                      width="320"
-                      height="320"
-                    />
+                <div class="session-host__join-menu-qr-wrap">
+                  <div class="session-host__join-menu-qr-slot">
+                    @if (qrDataUrl(); as qr) {
+                      <img
+                        appMarkdownImageLightbox
+                        [src]="qr"
+                        [attr.alt]="joinUrl"
+                        data-markdown-image-lightbox="true"
+                        class="session-host__join-menu-qr session-host__join-menu-qr--viewport-overlay app-qr-image"
+                        width="320"
+                        height="320"
+                      />
+                    }
                   </div>
-                }
+                </div>
                 <button
                   mat-flat-button
                   color="primary"

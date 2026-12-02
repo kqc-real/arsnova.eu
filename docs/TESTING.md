@@ -294,9 +294,17 @@ Produktionsimage. Er fordert beide Pfade mit GET und HEAD an und ruft einen
 lokalisierten SPA-Deep-Link auf. CI startet den Smoke mit
 `--require-well-known-fixture` und prüft damit zusätzlich die Auslieferung der
 schreibgeschützt eingebundenen JSON-Datei unter `/.well-known/`.
-Die lokalen Static- und SPA-Modi werden mit
+Der HTTP-Vertragstest
 `node --test apps/frontend/scripts/serve-static-compressed.test.mjs`
-gegen eine temporäre Fixture geprüft. Der lokale Lighthouse-Einstieg ist
+prüft den lokalen Static-Server und die drei SPA-Vorschauen mit temporären
+Dateien. In den SPA-Vorschauen liefern fehlende Assets für GET und HEAD
+HTTP 404, Deep-Links liefern HTML und WAV-Dateien einen Audio-MIME-Typ.
+Die PWA- und API-Vorschauen lauschen auf IPv4-Loopback. Die PWA-Vorschau
+leitet tRPC nur an ihren lokalen Backend-Port weiter und erlaubt Dateizugriff
+innerhalb des Build-Verzeichnisses. Die API-Vorschau lädt die HTML-Fallbacks
+und Metadateien beim Start ein und leitet WebSockets an die konfigurierten
+lokalen Ports weiter.
+Der lokale Lighthouse-Einstieg ist
 `npm run lighthouse:serve -w @arsnova/frontend` auf Port 4173.
 
 Für produktionsrelevante Änderungen zusätzlich prüfen:
@@ -666,6 +674,13 @@ Service-Worker-Spec stellt `navigationRequestStrategy: freshness` sicher, damit
 Online-Navigationen Runtime-Header nicht aus einem alten App-Shell-Cache
 übernehmen. Die vorhandenen A11y-Gates gegen diesen Build ausführen. Ein legitimer Report ist
 Beobachtungsevidenz und darf nicht allein zum Aufweiten von `script-src` führen.
+
+`npm run test -w @arsnova/backend -- src/lib/frontendStaticFiles.test.ts`
+prüft vorhandene Fonts und JS-Dateien, HTTP 404 für fehlende Dateien sowie
+den HTML-Fallback für direkte Aufrufe von App-Routen. Die Audio-Freigabe im
+Host lädt den stillen Clip `assets/sound/music-unlock.wav` beim ersten Klick
+von derselben Origin. Im Browser-Smoke nach einem Klick den späteren Start
+der Hintergrundmusik und die Konsole auf CSP-Meldungen prüfen.
 
 Für W2.5 zusätzlich:
 

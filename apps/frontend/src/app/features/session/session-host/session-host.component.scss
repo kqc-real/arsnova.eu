@@ -1793,10 +1793,15 @@
   color: var(--mat-sys-on-surface-variant);
 }
 
+.session-host__join-menu-qr-slot {
+  /* QR-Code wird asynchron erzeugt. Die Fläche hält die Dialogaktionen an ihrer Position. */
+  width: min(16rem, 62vmin, 42dvh, calc(100vw - 4rem), calc(100dvh - 17rem));
+  max-width: 100%;
+  aspect-ratio: 1;
+}
+
 .session-host__join-menu-qr--viewport-overlay {
-  /* Höhe nicht separat deckeln: sonst wird die Fläche breiter als der Code und der weiße Hintergrund steht links und rechts an. */
-  width: min(16rem, 18rem, 62vmin, 42dvh, calc(100vw - 4rem), calc(100dvh - 17rem)) !important;
-  max-width: 100% !important;
+  width: 100% !important;
   height: auto !important;
   max-height: none !important;
   aspect-ratio: 1;
@@ -1837,11 +1842,11 @@
     padding: 0.2rem 0 0.35rem;
   }
 
+  .session-host__join-menu-qr-slot {
+    width: min(19rem, 36dvh, calc(100vw - 6rem), calc(100dvh - 18rem));
+  }
+
   .session-host__join-menu-qr--viewport-overlay {
-    width: min(19rem, 20rem, 36dvh, calc(100vw - 6rem), calc(100dvh - 18rem)) !important;
-    max-width: 100% !important;
-    height: auto !important;
-    max-height: none !important;
     padding: 0.25rem;
   }
 
