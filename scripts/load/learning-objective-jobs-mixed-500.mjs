@@ -5,7 +5,9 @@ import { randomBytes, randomUUID } from 'node:crypto';
 import { performance } from 'node:perf_hooks';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { promisify } from 'node:util';
+import pg from 'pg';
 import { createArtillery500Session, ARTILLERY_QUIZ_PAYLOAD } from './artillery/setup-session.mjs';
+import { verifyLearningObjectiveWorkerRestart } from './lib/learning-objective-worker-restart.mjs';
 import { summarizeDurations } from './lib/percentiles.mjs';
 import { writeScenarioReport } from './lib/reporting.mjs';
 import {
@@ -19,15 +21,17 @@ const participants = 500;
 const candidate = process.env.ISSUE710_TARGET === 'candidate';
 const realModelProfile = process.env.ISSUE710_LIVE_AI === '1';
 const restartWorker = process.env.ISSUE710_RESTART_WORKER_PATH;
+const workerDatabase = process.env.ISSUE710_DATABASE_URL;
 
-function localUrls(value, protocols) {
+function localUrls(value, protocols, allowCredentials = false) {
   return value.split(',').map((raw) => {
     const target = new URL(raw);
     assert(
       ['localhost', '127.0.0.1', '[::1]'].includes(target.hostname),
       'Nur isolierte lokale Ziele sind erlaubt',
     );
-    assert(protocols.includes(target.protocol) && !target.username && !target.password);
+    assert(protocols.includes(target.protocol));
+    if (!allowCredentials) assert(!target.username && !target.password);
     return target.href;
   });
 }
@@ -110,9 +114,14 @@ async function startBacklog() {
       ),
     );
   const stop = new AbortController();
+  let restartingWorker = false;
   const poll = (async () => {
     while (!stop.signal.aborted) {
-      await read();
+      try {
+        await read();
+      } catch (error) {
+        if (!restartingWorker) throw error;
+      }
       await sleep(2000, undefined, { signal: stop.signal }).catch(() => undefined);
     }
   })();
@@ -124,6 +133,14 @@ async function startBacklog() {
     active,
     progress,
     cancel,
+    async duringRestart(check) {
+      restartingWorker = true;
+      try {
+        return await check();
+      } finally {
+        restartingWorker = false;
+      }
+    },
     async stop() {
       stop.abort();
       try {
@@ -228,9 +245,14 @@ function subscribe(session, joined, index) {
 
 async function run() {
   assert(
-    !candidate || !realModelProfile || restartWorker,
-    'Für das Abnahmeprofil ist ein isolierter Worker-Neustart erforderlich',
+    !candidate || !realModelProfile || (restartWorker && workerDatabase),
+    'Für das Abnahmeprofil sind ein isolierter Worker-Neustart und PostgreSQL-Beobachtung erforderlich',
   );
+  if (candidate && restartWorker) {
+    assert(workerDatabase, 'ISSUE710_DATABASE_URL fehlt');
+    localUrls(workerDatabase, ['postgres:', 'postgresql:'], true);
+    assert(http.length > 1 && ws.length > 1, 'Der Workerwechsel benötigt mehrere App-Replikate');
+  }
   await Promise.all(http.map((url) => waitForBackend(url)));
   const session = await createArtillery500Session(http[0]);
   const host = createHttpTrpcSingle(http[0], session.hostToken);
@@ -304,12 +326,35 @@ async function run() {
       'Ergebniszustellung',
     );
     const update = clients.map(({ state }) => delayedStatus(state, published, 'RESULTS'));
+    const model = await ai;
+    let workerRestart = null;
+    if (backlog && restartWorker) {
+      const pool = new pg.Pool({
+        connectionString: workerDatabase,
+        max: 1,
+        connectionTimeoutMillis: 1000,
+        statement_timeout: 1500,
+        query_timeout: 2000,
+      });
+      try {
+        workerRestart = await backlog.duringRestart(() =>
+          verifyLearningObjectiveWorkerRestart(
+            pool,
+            backlog.active.map(({ access }) => access.operationId),
+            async (action, address) => {
+              await promisify(execFile)(restartWorker, [action, address], { timeout: 30_000 });
+            },
+            until,
+          ),
+        );
+      } finally {
+        await pool.end();
+      }
+      await Promise.all(http.map((url) => waitForBackend(url)));
+    }
     const firstErrors = clients.reduce((sum, { state }) => sum + state.errors, 0);
     await Promise.all(clients.map(({ close }) => close()));
     await sleep(400);
-    if (candidate && restartWorker)
-      await promisify(execFile)(restartWorker, [], { timeout: 30_000 });
-    const model = await ai;
     const reconnectStarted = performance.now();
     clients = joined.map((participant, index) => subscribe(session, participant, index));
     const reconnect = await Promise.all(
@@ -357,7 +402,7 @@ async function run() {
       environment: {
         candidate,
         realModelProfile,
-        restartTested: Boolean(candidate && restartWorker),
+        restartTested: workerRestart !== null,
         participants,
         httpReplicas: http.length,
         wsReplicas: ws.length,
@@ -372,6 +417,7 @@ async function run() {
         wsErrors,
         cancelObserved,
         backgroundFinishedGroup,
+        workerRestart,
         model,
       },
       failures,

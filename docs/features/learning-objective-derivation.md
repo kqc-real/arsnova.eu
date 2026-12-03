@@ -132,8 +132,11 @@ werden. Nur die Lehrkraft mit dem im Browser gespeicherten Auftragsnachweis
 kann Status und Entwürfe abrufen, den Auftrag abbrechen oder die Übernahme
 quittieren. Der Nachweis synchronisiert sich nicht mit der Quiz-Sammlung.
 Der Editor prüft die eingereichten Fragen und Lösungen sowie die letzte
-akzeptierte Lernzielrevision vor jeder Übernahme. Die lokale Quittung erlaubt
-die Wiederaufnahme nach einem Browserabbruch während der Übernahme.
+akzeptierte Lernzielrevision vor jeder Übernahme. Weicht der Fragenstand im
+Editor beim Start vom gespeicherten Stand ab, fordert der Editor zum Neuladen
+auf. Die lokale Quittung erlaubt die Wiederaufnahme nach einem Browserabbruch
+während der Übernahme. Der Server behält seine Kopie, bis der Browser die
+gespeicherten Entwürfe mit ihrer Bundle-Revision nachweisen kann.
 
 Start, Status, Abbruch und Übernahmequittung verwenden die tRPC-Verträge
 in `learning-objective-job.ts`. Die bisherige Einmal-Capability bleibt die
@@ -144,8 +147,10 @@ denselben Auftrag.
 
 Die globalen Standardgrenzen sind acht offene Aufträge, 512 KiB Eingabedaten
 pro Auftrag, insgesamt 2 MiB offene Eingabedaten und 15 Minuten bis zur
-ersten Modellzulassung. Ab der ersten Zulassung bleiben höchstens 20 Minuten,
-einschließlich späterer Wartephasen. Eine verarbeitete Fragegruppe gibt
+ersten Modellzulassung. Der Worker speichert den Zulassungszeitpunkt nach
+Reservierung des Modellslots und vor dem Inferenzaufruf. Auch beim
+Worker-Wechsel gilt die Erstwartefrist bis zu diesem Zeitpunkt. Ab der
+Zulassung bleiben höchstens 20 Minuten einschließlich späterer Wartephasen. Eine verarbeitete Fragegruppe gibt
 anderen wartenden Lernzielaufträgen den Vorrang. Themenlabels und die
 Moderationszusammenfassung behalten ihren Modellvorrang. Der Worker beendet
 einen laufenden Abbruch nach einer bestätigten freien Modell-Runtime.
@@ -163,9 +168,10 @@ Beim Abschluss entfernt der Worker die Frage- und Lösungsdaten aus der
 Auftragstabelle. Entwürfe laufen nach einer Stunde ab oder werden vorher
 durch die bestätigte Übernahme entfernt. Status und Prüfsummen laufen nach
 24 Stunden ab. Eine periodische Bereinigung entfernt die abgelaufenen
-Daten auch bei deaktivierter Auftragsverarbeitung. Der generative Debug-Dump
-für den früheren Editorpfad gilt
-nicht für Hintergrundaufträge. Die Auftragsdaten fließen weder in Redis
+Daten auch bei deaktivierter Auftragsverarbeitung. Sie beendet überfällige
+verwaiste Aufträge samt Eingabedaten unter derselben PostgreSQL-Sperre,
+die aktive Worker schützt. Der generative Debug-Dump für den früheren
+Editorpfad gilt nicht für Hintergrundaufträge. Die Auftragsdaten fließen weder in Redis
 AOF/RDB noch in das reguläre PostgreSQL-Datenbackup. Die Auftragsdaten
 gehören auch in externen Backups und Volume-Snapshots zum ausgeschlossenen
 ephemeren Datenbestand. [Backup-Betrieb](../operations/BACKUP-RESTORE-RUNBOOK.md)

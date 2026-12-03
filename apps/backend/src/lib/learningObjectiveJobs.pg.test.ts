@@ -43,7 +43,7 @@ const signal = () => new AbortController().signal;
 
 async function execute(job: Parameters<RunGroup>[0]): Promise<Awaited<ReturnType<RunGroup>>> {
   return runLearningObjectiveJobGroup(job, async (request, options) => {
-    options?.backgroundLearningJob?.onAdmitted();
+    await options?.backgroundLearningJob?.onAdmitted();
     return {
       status: 'completed',
       output: {
@@ -158,10 +158,14 @@ describe.skipIf(process.env['RUN_PG_LEARNING_OBJECTIVE_JOB_TESTS'] !== '1')(
       const worker = queue(0, async (group) => {
         operations.push(group.progress.completedGroups);
         if (operations.length === 1) {
-          group.onAdmitted();
+          await group.onAdmitted();
           return 'preempted';
         }
-        if (operations.length === 3) interruption.abort();
+        if (operations.length === 3) {
+          await group.onAdmitted();
+          interruption.abort();
+          return execute({ ...group, onAdmitted: async () => undefined });
+        }
         return execute(group);
       });
       await worker.start(a, authorize);
@@ -194,10 +198,10 @@ describe.skipIf(process.env['RUN_PG_LEARNING_OBJECTIVE_JOB_TESTS'] !== '1')(
         0,
         async (group) => {
           if (group.progress.completedGroups === 0) return execute(group);
-          group.onAdmitted();
+          await group.onAdmitted();
           translating.open();
           await deliver.wait;
-          return execute({ ...group, onAdmitted: () => undefined });
+          return execute({ ...group, onAdmitted: async () => undefined });
         },
         false,
       );
@@ -248,7 +252,7 @@ describe.skipIf(process.env['RUN_PG_LEARNING_OBJECTIVE_JOB_TESTS'] !== '1')(
       try {
         const interruptedWorker = queue(0, async (group) => {
           expect(group.progress.completedGroups).toBe(1);
-          group.onAdmitted();
+          await group.onAdmitted();
           await new Promise<void>((resolve) =>
             group.signal.addEventListener('abort', () => resolve(), { once: true }),
           );
@@ -291,6 +295,40 @@ describe.skipIf(process.env['RUN_PG_LEARNING_OBJECTIVE_JOB_TESTS'] !== '1')(
       expect((await worker.read(job))?.state).toBe('completed');
     });
 
+    it('keeps the first wait deadline when the owner stops before admitting the model', async () => {
+      const job = input();
+      const waiting = gate();
+      const owner = queue(0, async ({ signal: workerSignal }) => {
+        waiting.open();
+        await new Promise<void>((resolve) =>
+          workerSignal.addEventListener('abort', () => resolve(), { once: true }),
+        );
+        return 'aborted';
+      });
+      await owner.start(job, authorize);
+      const active = owner.step(signal());
+      await waiting.wait;
+      const { rows: locks } = await db.query<{ pid: number }>(
+        "SELECT pid FROM pg_locks WHERE locktype = 'advisory' AND classid = 0 AND objid = 710001 AND objsubid = 1 AND granted",
+      );
+      expect(locks).toHaveLength(1);
+      expect(
+        (await db.query('SELECT pg_terminate_backend($1) AS terminated', [locks[0]!.pid])).rows,
+      ).toEqual([{ terminated: true }]);
+      await active;
+      const { rows } = await db.query(
+        "UPDATE learning_objective_job SET first_deadline = now() - interval '1 second' WHERE operation_id = $1 RETURNING state, started_at",
+        [job.operationId],
+      );
+      expect(rows).toEqual([{ state: 'running', started_at: null }]);
+
+      const run = vi.fn(execute);
+      const successor = queue(1, run);
+      await successor.step(signal());
+      expect(run).not.toHaveBeenCalled();
+      expect((await successor.read(job))?.state).toBe('expired');
+    });
+
     it('removes expired input, results and metadata when job processing is disabled', async () => {
       const expired = input();
       const result = input();
@@ -321,17 +359,58 @@ describe.skipIf(process.env['RUN_PG_LEARNING_OBJECTIVE_JOB_TESTS'] !== '1')(
         "UPDATE learning_objective_job SET forget_at = now() - interval '1 second' WHERE operation_id = $1",
         [expired.operationId],
       );
+      const abandoned = [input(), input()];
+      for (const [index, job] of abandoned.entries()) {
+        await worker.start(job, authorize);
+        await db.query(
+          "UPDATE learning_objective_job SET state = $2, started_at = now() - interval '21 minutes' WHERE operation_id = $1",
+          [job.operationId, index === 0 ? 'running' : 'cancelling'],
+        );
+      }
       const run = vi.fn(execute);
       const disabledWorker = queue(1, run);
+      const lockHolder = await db.connect();
+      try {
+        await lockHolder.query('SELECT pg_advisory_lock($1)', [710001]);
+        disabledWorker.startScheduler(false);
+        try {
+          await vi.waitFor(async () => {
+            const { rows } = await db.query<{ progress: unknown }>(
+              'SELECT progress FROM learning_objective_job WHERE operation_id = $1',
+              [result.operationId],
+            );
+            expect(rows[0]?.progress).toBeNull();
+          });
+          expect((await worker.read(abandoned[0]!))?.state).toBe('running');
+          expect((await worker.read(abandoned[1]!))?.state).toBe('cancelling');
+        } finally {
+          await disabledWorker.stopScheduler();
+        }
+      } finally {
+        await lockHolder.query('SELECT pg_advisory_unlock($1)', [710001]);
+        lockHolder.release();
+      }
+
       disabledWorker.startScheduler(false);
       try {
         await vi.waitFor(async () => {
           const { rows } = await db.query(
-            'SELECT operation_id, state, progress FROM learning_objective_job ORDER BY created_at',
+            'SELECT operation_id, state, progress, requests IS NOT NULL AS has_input FROM learning_objective_job ORDER BY created_at',
           );
           expect(rows).toEqual([
-            { operation_id: result.operationId, state: 'completed', progress: null },
-            { operation_id: pending.operationId, state: 'queued', progress: null },
+            {
+              operation_id: result.operationId,
+              state: 'completed',
+              progress: null,
+              has_input: false,
+            },
+            { operation_id: pending.operationId, state: 'queued', progress: null, has_input: true },
+            ...abandoned.map(({ operationId }) => ({
+              operation_id: operationId,
+              state: 'expired',
+              progress: null,
+              has_input: false,
+            })),
           ]);
         });
         expect(await worker.read(expired)).toBeNull();

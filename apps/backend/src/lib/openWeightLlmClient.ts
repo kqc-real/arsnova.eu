@@ -853,7 +853,7 @@ async function waitForInterruptedPost(
 
 type OpenWeightLlmRunOptions = {
   readonly signal?: AbortSignal;
-  readonly backgroundLearningJob?: { readonly onAdmitted: () => void };
+  readonly backgroundLearningJob?: { readonly onAdmitted: () => Promise<void> };
 };
 
 export async function runOpenWeightLlm(
@@ -973,7 +973,10 @@ export async function runOpenWeightLlm(
         return { status: 'unavailable' };
       }
       admissionSignal.throwIfAborted();
-      options.backgroundLearningJob?.onAdmitted();
+      if (options.backgroundLearningJob) {
+        await options.backgroundLearningJob.onAdmitted();
+        admissionSignal.throwIfAborted();
+      }
       const inferenceId = priorityTicket?.id ?? randomUUID();
       interruptedPost = () => waitForInterruptedPost(inferenceId, slot.body, target);
       const completion = await hooks.request({

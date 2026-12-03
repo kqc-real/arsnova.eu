@@ -1632,6 +1632,7 @@ RUN_PG_LEARNING_OBJECTIVE_JOB_TESTS=1 npm test -w @arsnova/backend -- \
   src/lib/learningObjectiveJobs.pg.test.ts
 npm test -w @arsnova/frontend -- \
   src/app/features/quiz/quiz-learning-objectives/learning-objective-job.client.spec.ts
+node --test scripts/load/lib/learning-objective-worker-restart.test.mjs
 ```
 
 Der lokale Läufer nutzt eine neu angelegte Quiz-Session mit genau 500
@@ -1639,15 +1640,20 @@ Teilnehmenden einschließlich Shared NAT. Er hält zu Beginn der Abstimmung
 500 WebSockets offen und prüft danach die Ergebniszustellung und den
 Zielzustand nach der Reconnect-Welle. Der Kandidat füllt die Warteschlange,
 provoziert die Kapazitätsablehnung und liest Status mit Editor- und
-Quizlistenprojektionen. Abbruch und optionaler Worker-Neustart werden
-während des Szenarios ausgeführt.
+Quizlistenprojektionen. Im Abnahmeprofil bleiben die 500 Abonnements
+während des Worker-Wechsels geöffnet. Der Läufer ermittelt den Lock-Inhaber
+für einen Auftrag mit gespeichertem Zwischenstand in PostgreSQL. Die
+andere App muss denselben Auftrag übernehmen, die bisherigen Vorschläge
+und Fragebezüge erhalten und eine weitere Gruppe abschließen, während der
+bisherige Inhaber gestoppt bleibt.
 
 ```bash
 TRPC_URLS=http://127.0.0.1:3000/trpc,http://127.0.0.1:3010/trpc \
 WS_URLS=ws://127.0.0.1:3001,ws://127.0.0.1:3011 \
 ISSUE710_TARGET=candidate \
 ISSUE710_LIVE_AI=1 \
-ISSUE710_RESTART_WORKER_PATH=/absolute/path/to/isolated-worker-restart \
+ISSUE710_RESTART_WORKER_PATH=/absolute/path/to/isolated-worker-control \
+ISSUE710_DATABASE_URL="$ISOLATED_STAGING_DATABASE_URL" \
 REPORT_FILE=artifacts/issue-710-candidate.json \
 node scripts/load/learning-objective-jobs-mixed-500.mjs
 ```
@@ -1656,9 +1662,15 @@ Für die Referenz `ISSUE710_TARGET=reference` mit identischer Topologie und
 aktivierter Live-KI verwenden. Die Hosts konfigurieren PostgreSQL, Redis,
 den Encoder, die Moderationszusammenfassung und den gepinnten Modellserver
 wie im vorgesehenen Staging. Im Kandidaten setzt die Staging-Umgebung
-`STAGING_LEARNING_OBJECTIVE_JOBS_ENABLED=true`. Das Neustartprogramm darf ausschließlich den
-isolierten Kandidaten betreffen. A/A- und A/B-Paare in wechselnder Folge
-wiederholen. In die Abnahme gehören die vorhandenen absoluten Budgets,
+`STAGING_LEARNING_OBJECTIVE_JOBS_ENABLED=true`. Für den Nachweis einen
+lokalen oder weitergeleiteten PostgreSQL-Zugang des isolierten Kandidaten
+mit Leserechten auf der Auftragstabelle und Sicht auf die Worker-Sitzungen
+verwenden. Die App-Replikate müssen aus PostgreSQL-Sicht unterschiedliche
+Client-Adressen haben. Das Steuerprogramm erhält `stop <Client-Adresse>`
+beziehungsweise `start <Client-Adresse>` für dieselbe App und wartet jeweils
+auf Abschluss. Es darf ausschließlich den isolierten Kandidaten betreffen.
+Der Läufer ruft `start` auch bei einem fehlgeschlagenen Nachweis auf.
+A/A- und A/B-Paare in wechselnder Folge wiederholen. In die Abnahme gehören die vorhandenen absoluten Budgets,
 nachgewiesene vollständige Zustellung, p95/p99 pro Livepfad und die
 gepaarten Differenzen mit A/A-Messstreuung. Eine reproduzierbare Regression
 blockiert die Freigabe. Läufe ohne echte Modellinferenz dienen der lokalen

@@ -171,12 +171,18 @@ export class LearningObjectiveJobComponent {
     this.focusStatus();
     this.acting.set(true);
     this.feedback.set($localize`:@@learningObjectiveJobStarting:Lernzielauftrag wird gestartet …`);
+    let refresh = true;
     try {
       const response = await this.client.start(this.quizId(), this.questionId(), this.locale);
       if (this.generation !== generation) return;
       if (response.status === 'found') {
         this.job.set(response.job);
         this.feedback.set('');
+      } else if (response.status === 'source_conflict') {
+        refresh = false;
+        this.feedback.set(
+          $localize`:@@learningObjectiveJobSourceConflict:Die Fragen wurden seit dem Öffnen geändert. Lade den Editor neu und starte den Auftrag erneut.`,
+        );
       } else {
         this.feedback.set(
           response.status === 'full'
@@ -195,7 +201,7 @@ export class LearningObjectiveJobComponent {
     } finally {
       if (this.generation === generation) {
         this.acting.set(false);
-        if (this.client.getHandle(this.quizId()))
+        if (refresh && this.client.getHandle(this.quizId()))
           this.document.defaultView?.dispatchEvent(new Event(LOCAL_LEARNING_OBJECTIVE_JOB_EVENT));
       }
     }

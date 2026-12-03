@@ -547,7 +547,7 @@ export async function runLearningObjectiveJobGroup(
     maximumDrafts: number;
     createdAt: Date;
     startedAt: () => Date;
-    onAdmitted: () => void;
+    onAdmitted: () => Promise<void>;
     signal: AbortSignal;
   },
   run = runOpenWeightLlmLearningObjectives,

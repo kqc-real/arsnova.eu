@@ -2273,6 +2273,27 @@ describe('openWeightLlmClient', () => {
     );
   });
 
+  it('sendet vor dem bestätigten Auftragscheckpoint keinen Modell-POST', async () => {
+    const request = vi.fn(async () => ({ status: 200, body: '[]' }));
+    resetOpenWeightLlmClientForTests({ config: () => defaultConfig, request });
+    let rejectCheckpoint!: (error: Error) => void;
+    const onAdmitted = vi.fn(
+      () =>
+        new Promise<void>((_resolve, reject) => {
+          rejectCheckpoint = reject;
+        }),
+    );
+
+    const result = runOpenWeightLlm(requests.learning_objectives, {
+      backgroundLearningJob: { onAdmitted },
+    });
+    await waitFor(() => onAdmitted.mock.calls.length > 0);
+    expect(request).toHaveBeenCalledOnce();
+    rejectCheckpoint(new Error('PostgreSQL write failed'));
+    await expect(result).resolves.toMatchObject({ status: 'unavailable' });
+    expect(request).toHaveBeenCalledOnce();
+  });
+
   it('fragt für einen bestätigten freien Slot auch während einer lokalen Inferenz die Runtime ab', async () => {
     let release: (() => void) | undefined;
     let slotStatus = 200;

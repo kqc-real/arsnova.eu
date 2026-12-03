@@ -2899,20 +2899,37 @@ export class QuizStoreService implements OnDestroy {
     return this.readNormalizedQuizFromLocalStorage(quizId, false);
   }
 
-  hasPersistedLearningObjectiveJobRevision(quizId: string, revision: number): boolean {
+  hasPersistedLearningObjectiveJobRevision(
+    quizId: string,
+    revision: number,
+    ids: readonly string[],
+  ): boolean {
     const roomId = this.syncRoomId();
     if (!roomId || !isPlatformBrowser(this.platformId)) return false;
     try {
       const stored: unknown = JSON.parse(
         localStorage.getItem(this.learningObjectiveStorageKey(roomId)) ?? '[]',
       );
+      if (!Array.isArray(stored)) return false;
+      const bundle = QuizLearningObjectiveBundleV1Schema.safeParse(
+        stored.find((entry) => entry?.quizId === quizId),
+      );
       return (
-        Array.isArray(stored) &&
-        stored.some((entry) => entry?.quizId === quizId && entry?.revision === revision)
+        bundle.success &&
+        bundle.data.revision === revision &&
+        ids.every((id) =>
+          bundle.data.objectives.some(
+            (objective) => objective.id === id && objective.revision === 1,
+          ),
+        )
       );
     } catch {
       return false;
     }
+  }
+
+  retryLearningObjectiveJobPersistence(): void {
+    this.persistLearningObjectiveMirror();
   }
 
   refreshLocalLearningObjectivesForJob(): void {

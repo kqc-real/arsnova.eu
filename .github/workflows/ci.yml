@@ -393,6 +393,10 @@ jobs:
           RUN_PG_LEARNING_OBJECTIVE_JOB_TESTS: '1'
         run: npx vitest run src/lib/learningObjectiveJobs.pg.test.ts
 
+      - name: Learning-objective worker failover harness
+        if: needs.changes.outputs.docs_only != 'true'
+        run: node --test scripts/load/lib/learning-objective-worker-restart.test.mjs
+
       - name: Capability and Q&A scale PostgreSQL and Redis regressions
         if: needs.changes.outputs.docs_only != 'true'
         working-directory: apps/backend

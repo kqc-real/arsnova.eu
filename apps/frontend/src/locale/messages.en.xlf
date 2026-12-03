@@ -38769,6 +38769,10 @@
           <context context-type="sourcefile">src/app/features/quiz/quiz-learning-objectives/learning-objective-job.component.ts</context>
         </context-group>
       </trans-unit>
+      <trans-unit id="learningObjectiveJobSourceConflict" datatype="html">
+        <source>Die Fragen wurden seit dem Öffnen geändert. Lade den Editor neu und starte den Auftrag erneut.</source>
+        <target>The questions changed after you opened the editor. Reload the editor and start the job again.</target>
+      </trans-unit>
       <trans-unit id="learningObjectiveJobStarting" datatype="html">
         <source>Lernzielauftrag wird gestartet …</source>
         <target>Starting learning objective job…</target>

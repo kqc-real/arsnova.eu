@@ -31,6 +31,8 @@ describe('local learning objective job recovery', () => {
   let revision: number;
   let correct: boolean;
   let persistedCorrect: boolean;
+  let storageAvailable: boolean;
+  let persistedRevision: number;
   let objectives: Array<Omit<LearningObjectiveDerivedDraft, 'revision'> & { revision: number }>;
   let client: LearningObjectiveJobClient;
   let apply: ReturnType<typeof vi.fn>;
@@ -42,6 +44,8 @@ describe('local learning objective job recovery', () => {
     revision = 0;
     correct = true;
     persistedCorrect = true;
+    storageAvailable = true;
+    persistedRevision = 0;
     objectives = [];
     let last = Promise.resolve();
     Object.defineProperty(navigator, 'locks', {
@@ -61,6 +65,7 @@ describe('local learning objective job recovery', () => {
     });
     apply = vi.fn((_quizId, _revision, _operationId, drafts: LearningObjectiveDerivedDraft[]) => {
       revision += 1;
+      if (storageAvailable) persistedRevision = revision;
       objectives.push(...drafts.map((draft) => ({ ...draft, revision: 1 as const })));
     });
     const quiz = (correct: boolean) => ({
@@ -90,7 +95,10 @@ describe('local learning objective job recovery', () => {
             getLearningObjectiveBundle: () => ({ revision, objectives }),
             refreshLocalLearningObjectivesForJob: () => undefined,
             hasPersistedLearningObjectiveJobRevision: (_quizId: string, expected: number) =>
-              expected === revision,
+              expected === persistedRevision,
+            retryLearningObjectiveJobPersistence: () => {
+              if (storageAvailable) persistedRevision = revision;
+            },
             applyDerivedLearningObjectiveDrafts: apply,
           },
         },
@@ -209,7 +217,7 @@ describe('local learning objective job recovery', () => {
     expect(mutations.acknowledge).toHaveBeenCalledTimes(1);
   });
 
-  it('refuses stale drafts after another tab changes a stored solution and allows a new start', async () => {
+  it('blocks a stale start after another tab saves a changed solution until the editor is current', async () => {
     await client.start(quizId, null, 'de');
     const completed = update(liveJob, [crypto.randomUUID()], 'completed');
     persistedCorrect = false;
@@ -217,11 +225,34 @@ describe('local learning objective job recovery', () => {
     expect(apply).not.toHaveBeenCalled();
     expect(mutations.acknowledge).not.toHaveBeenCalled();
 
-    correct = false;
     mutations.read.mockResolvedValue({ status: 'found', job: completed });
+    await expect(client.start(quizId, null, 'de')).resolves.toEqual({ status: 'source_conflict' });
+    expect(mutations.start).toHaveBeenCalledTimes(1);
+    expect(client.getHandle(quizId)?.access.operationId).toBe(completed.operationId);
+
+    correct = false;
     await client.start(quizId, null, 'de');
     expect(mutations.start).toHaveBeenCalledTimes(2);
     expect(client.getHandle(quizId)?.access.operationId).not.toBe(completed.operationId);
+  });
+
+  it('retains the pending receipt and server result until the recovered drafts are persisted', async () => {
+    await client.start(quizId, null, 'de');
+    const id = crypto.randomUUID();
+    const completed = update(liveJob, [id], 'completed');
+    storageAvailable = false;
+
+    expect(await client.apply(quizId, completed)).toBe('conflict');
+    expect(await client.apply(quizId, completed)).toBe('conflict');
+    expect(client.getHandle(quizId)?.pending).toEqual({ revision: 1, ids: [id] });
+    expect(mutations.acknowledge).not.toHaveBeenCalled();
+
+    storageAvailable = true;
+    expect(await client.apply(quizId, completed)).toBe('applied');
+    expect(client.getHandle(quizId)?.pending).toBeUndefined();
+    expect(client.getHandle(quizId)?.appliedIds).toEqual([id]);
+    expect(apply).toHaveBeenCalledTimes(1);
+    expect(mutations.acknowledge).toHaveBeenCalledTimes(1);
   });
 
   it('refuses another result after a local source change or a competing bundle revision', async () => {

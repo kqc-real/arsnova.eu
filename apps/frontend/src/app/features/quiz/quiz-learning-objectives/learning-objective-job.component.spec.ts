@@ -1,16 +1,19 @@
 import { TestBed } from '@angular/core/testing';
-import type { StartLearningObjectiveJobOutput } from '@arsnova/shared-types';
 import { describe, expect, it, vi } from 'vitest';
 import { QuizStoreService } from '../data/quiz-store.service';
 import { LearningObjectiveJobClient } from './learning-objective-job.client';
 import { LearningObjectiveJobComponent } from './learning-objective-job.component';
 
 describe('LearningObjectiveJobComponent', () => {
-  it('keeps focus in the editor and announces a pending or full queue once', async () => {
-    let finish!: (result: StartLearningObjectiveJobOutput) => void;
+  it.each([
+    ['full', 'Die Warteschlange ist voll'],
+    ['source_conflict', 'Lade den Editor neu'],
+  ] as const)('keeps focus and announces the start outcome %s', async (outcome, message) => {
+    type Result = Awaited<ReturnType<LearningObjectiveJobClient['start']>>;
+    let finish!: (result: Result) => void;
     const start = vi.fn(
       () =>
-        new Promise<StartLearningObjectiveJobOutput>((resolve) => {
+        new Promise<Result>((resolve) => {
           finish = resolve;
         }),
     );
@@ -49,11 +52,11 @@ describe('LearningObjectiveJobComponent', () => {
     expect(document.activeElement).toBe(status);
     expect(startButton.disabled).toBe(true);
     expect(status.textContent).toContain('Lernzielauftrag wird gestartet');
-    finish({ status: 'full' });
+    finish({ status: outcome });
     await fixture.whenStable();
     fixture.detectChanges();
     expect(document.activeElement).toBe(status);
-    expect(status.textContent).toContain('Die Warteschlange ist voll');
+    expect(status.textContent).toContain(message);
     expect(startButton.disabled).toBe(false);
     expect(start).toHaveBeenCalledTimes(1);
   });

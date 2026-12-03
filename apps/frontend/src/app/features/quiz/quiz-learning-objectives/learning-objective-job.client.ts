@@ -31,6 +31,7 @@ const JobHandleSchema = z.object({
   applyConflict: z.boolean().optional(),
 });
 type JobHandle = z.infer<typeof JobHandleSchema>;
+type StartJobResult = StartLearningObjectiveJobOutput | { status: 'source_conflict' };
 
 export function isOpenLearningObjectiveJob(job: LearningObjectiveJobStatus): boolean {
   return ['queued', 'running', 'cancelling'].includes(job.state);
@@ -102,7 +103,7 @@ export class LearningObjectiveJobClient {
     quizId: string,
     questionId: string | null,
     locale: LearningObjectiveDerivationInput['locale'],
-  ): Promise<StartLearningObjectiveJobOutput> {
+  ): Promise<StartJobResult> {
     return navigator.locks.request(JOB_STORAGE_PREFIX + quizId, async () => {
       const roomId = this.store.syncRoomId();
       const last = this.getHandle(quizId);
@@ -131,15 +132,14 @@ export class LearningObjectiveJobClient {
         expectedBundleRevision: bundle.revision,
       };
       const jobCapability = newCapability();
+      const serialized = JSON.stringify(questions);
       const handle: JobHandle = {
         access: { ...correlation, jobCapability },
         questionId,
-        sourceHash: await sourceHash(JSON.stringify(questions)),
+        sourceHash: await sourceHash(serialized),
         acceptedRevision: bundle.revision,
         appliedIds: [],
       };
-      if (this.store.syncRoomId() !== roomId) return { status: 'disabled' };
-      this.save(roomId, handle);
       const browserId = await navigator.locks.request(BROWSER_ID_KEY, () => {
         const existing = localStorage.getItem(BROWSER_ID_KEY);
         if (existing) return existing;
@@ -147,6 +147,11 @@ export class LearningObjectiveJobClient {
         localStorage.setItem(BROWSER_ID_KEY, id);
         return id;
       });
+      if (this.store.syncRoomId() !== roomId) return { status: 'disabled' };
+      if (!this.matchesCurrentSources(quizId, questionId, serialized)) {
+        return { status: 'source_conflict' };
+      }
+      this.save(roomId, handle);
       const submit = async () => {
         const prepared = await trpc.quiz.prepareLearningObjectiveDerivation.mutate(correlation);
         return trpc.quiz.startLearningObjectiveJob.mutate({
@@ -212,13 +217,7 @@ export class LearningObjectiveJobClient {
       const currentHash = await sourceHash(serialized);
       if (this.store.syncRoomId() !== roomId) return 'irrelevant';
       if (currentHash !== handle.sourceHash) return recordConflict();
-      // A local tab can have a stale in-memory quiz while another tab has saved changes.
-      const current = this.readQuestions(this.store.getQuizById(quizId), handle.questionId);
-      const persisted = this.readQuestions(
-        this.store.readPersistedQuizForLearningObjectiveJob(quizId),
-        handle.questionId,
-      );
-      if (serialized !== JSON.stringify(current) || serialized !== JSON.stringify(persisted)) {
+      if (!this.matchesCurrentSources(quizId, handle.questionId, serialized)) {
         return recordConflict();
       }
 
@@ -233,8 +232,28 @@ export class LearningObjectiveJobClient {
             bundle.objectives.some((objective) => objective.id === id && objective.revision === 1),
           )
         ) {
+          if (
+            !this.store.hasPersistedLearningObjectiveJobRevision(
+              quizId,
+              pending.revision,
+              pending.ids,
+            )
+          ) {
+            this.store.retryLearningObjectiveJobPersistence();
+            if (
+              !this.store.hasPersistedLearningObjectiveJobRevision(
+                quizId,
+                pending.revision,
+                pending.ids,
+              )
+            ) {
+              return 'conflict';
+            }
+          }
           handle.appliedIds.push(...pending.ids);
           handle.acceptedRevision = pending.revision;
+        } else if (bundle.revision !== handle.acceptedRevision) {
+          return recordConflict();
         }
         delete handle.pending;
         this.save(roomId, handle);
@@ -251,7 +270,13 @@ export class LearningObjectiveJobClient {
           job.operationId,
           drafts,
         );
-        if (!this.store.hasPersistedLearningObjectiveJobRevision(quizId, handle.pending.revision)) {
+        if (
+          !this.store.hasPersistedLearningObjectiveJobRevision(
+            quizId,
+            handle.pending.revision,
+            handle.pending.ids,
+          )
+        ) {
           return 'conflict';
         }
         handle.acceptedRevision = handle.pending.revision;
@@ -264,5 +289,18 @@ export class LearningObjectiveJobClient {
       }
       return 'applied';
     });
+  }
+  private matchesCurrentSources(
+    quizId: string,
+    questionId: string | null,
+    serialized: string,
+  ): boolean {
+    const current = this.readQuestions(this.store.getQuizById(quizId), questionId);
+    // A local tab can hold an older in-memory quiz after another tab saves an edit.
+    const persisted = this.readQuestions(
+      this.store.readPersistedQuizForLearningObjectiveJob(quizId),
+      questionId,
+    );
+    return serialized === JSON.stringify(current) && serialized === JSON.stringify(persisted);
   }
 }

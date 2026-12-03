@@ -250,7 +250,10 @@ export class LearningObjectiveJobQueue {
   private async maintainRetention(signal: AbortSignal, processJobs: boolean): Promise<void> {
     while (!signal.aborted) {
       try {
-        if (!processJobs) await this.expireQueuedJobs(this.pool);
+        if (!processJobs) {
+          await this.expireOverdueJobs(this.pool, false);
+          await this.withWorkerLock(signal, (client) => this.expireOverdueJobs(client, true));
+        }
         await this.pool.query(
           'DELETE FROM learning_objective_job WHERE forget_at <= statement_timestamp()',
         );
@@ -278,6 +281,34 @@ export class LearningObjectiveJobQueue {
 
   /** One shared session lock across replicas. A lost session cannot commit with a previous owner. */
   async step(signal: AbortSignal): Promise<boolean> {
+    return this.withWorkerLock(signal, async (client, workerSignal) => {
+      await this.expireOverdueJobs(client, true);
+      const { rows } = await client.query<JobRow>(
+        'SELECT * FROM learning_objective_job WHERE ' +
+          OPEN +
+          " ORDER BY (state IN ('running', 'cancelling')) DESC, queue_order LIMIT 1",
+      );
+      const job = rows[0];
+      if (!job || job.next_attempt_at.getTime() > Date.now()) return false;
+      if (job.state === 'cancelling') {
+        return await this.finishCancellation(client, job, workerSignal);
+      }
+      const owner = randomUUID();
+      const claim = await client.query(
+        "UPDATE learning_objective_job SET state = 'running', worker_id = $2" +
+          " WHERE operation_id = $1 AND state IN ('queued', 'running')",
+        [job.operation_id, owner],
+      );
+      if (claim.rowCount !== 1) return false;
+      await this.run(client, job, owner, workerSignal);
+      return true;
+    });
+  }
+
+  private async withWorkerLock(
+    signal: AbortSignal,
+    run: (client: pg.PoolClient, signal: AbortSignal) => Promise<boolean>,
+  ): Promise<boolean> {
     if (signal.aborted) return false;
     const client = await this.pool.connect();
     let locked = false;
@@ -295,36 +326,7 @@ export class LearningObjectiveJobQueue {
       );
       locked = lock.rows[0]?.locked ?? false;
       if (!locked || signal.aborted) return false;
-      const workerSignal = AbortSignal.any([signal, ownershipLost.signal]);
-      await this.expireQueuedJobs(client);
-      const { rows } = await client.query<JobRow>(
-        'SELECT * FROM learning_objective_job WHERE ' +
-          OPEN +
-          " ORDER BY (state IN ('running', 'cancelling')) DESC, queue_order LIMIT 1",
-      );
-      const job = rows[0];
-      if (!job || job.next_attempt_at.getTime() > Date.now()) return false;
-      if (job.state === 'cancelling') {
-        return await this.finishCancellation(client, job, workerSignal);
-      }
-      if (
-        job.state === 'running' &&
-        (job.started_at ? job.started_at.getTime() + WORK_MS : job.first_deadline.getTime()) <=
-          Date.now()
-      ) {
-        await this.finish(client, job.operation_id, 'expired');
-        return true;
-      }
-
-      const owner = randomUUID();
-      const claim = await client.query(
-        "UPDATE learning_objective_job SET state = 'running', worker_id = $2" +
-          " WHERE operation_id = $1 AND state IN ('queued', 'running')",
-        [job.operation_id, owner],
-      );
-      if (claim.rowCount !== 1) return false;
-      await this.run(client, job, owner, workerSignal);
-      return true;
+      return await run(client, AbortSignal.any([signal, ownershipLost.signal]));
     } finally {
       if (locked && !destroy) {
         try {
@@ -338,13 +340,19 @@ export class LearningObjectiveJobQueue {
     }
   }
 
-  private async expireQueuedJobs(client: pg.Pool | pg.PoolClient): Promise<void> {
-    await client.query(
+  private async expireOverdueJobs(
+    client: pg.Pool | pg.PoolClient,
+    includeClaimed: boolean,
+  ): Promise<boolean> {
+    const { rowCount } = await client.query(
       "UPDATE learning_objective_job SET state = 'expired'," +
         FINISH +
-        " WHERE state = 'queued' AND coalesce(started_at + $1 * interval '1 ms', first_deadline) <= statement_timestamp()",
+        ' WHERE ' +
+        (includeClaimed ? OPEN : "state = 'queued'") +
+        " AND coalesce(started_at + $1 * interval '1 ms', first_deadline) <= statement_timestamp()",
       [WORK_MS, RESULT_MS, STATUS_MS],
     );
+    return (rowCount ?? 0) > 0;
   }
 
   private async finishCancellation(
@@ -355,21 +363,13 @@ export class LearningObjectiveJobQueue {
     if ((await this.inspect({ signal, requireFreeSlot: true })) !== 'ready' || signal.aborted) {
       return false;
     }
-    await this.finish(client, job.operation_id, 'cancelled');
-    return true;
-  }
-
-  private async finish(
-    client: pg.PoolClient,
-    operationId: string,
-    state: 'expired' | 'cancelled',
-  ): Promise<void> {
     await client.query(
-      'UPDATE learning_objective_job SET state = $4,' +
+      "UPDATE learning_objective_job SET state = 'cancelled'," +
         FINISH +
-        " WHERE operation_id = $1 AND state = CASE WHEN $4 = 'cancelled' THEN 'cancelling' ELSE 'running' END",
-      [operationId, RESULT_MS, STATUS_MS, state],
+        " WHERE operation_id = $1 AND state = 'cancelling'",
+      [job.operation_id, RESULT_MS, STATUS_MS],
     );
+    return true;
   }
 
   private async run(
@@ -394,7 +394,6 @@ export class LearningObjectiveJobQueue {
     ]);
     let storageInterrupted = false;
     let startedAt = job.started_at;
-    let modelAdmitted = false;
     let deadline: ReturnType<typeof setTimeout>;
     const armDeadline = (at: Date) => {
       clearTimeout(deadline);
@@ -423,33 +422,38 @@ export class LearningObjectiveJobQueue {
     })();
     let result: Awaited<ReturnType<typeof runLearningObjectiveJobGroup>>;
     try {
-      // Persist a provisional timestamp before touching the model slot. This
-      // bounds recovery even if the worker dies immediately after sending POST.
-      const admission = await client.query<{ started_at: Date }>(
-        'UPDATE learning_objective_job SET started_at = coalesce(started_at, statement_timestamp())' +
-          " WHERE operation_id = $1 AND worker_id = $2 AND state = 'running'" +
-          " AND coalesce(started_at + $3 * interval '1 ms', first_deadline) > statement_timestamp() RETURNING started_at",
-        [job.operation_id, owner, WORK_MS],
-      );
-      if (!admission.rows[0] || runSignal.aborted) {
-        result = 'timeout';
-      } else {
-        startedAt = admission.rows[0].started_at;
-        result = await this.runGroup({
-          operationId: job.operation_id,
-          request: group,
-          progress,
-          maximumDrafts: job.maximum_drafts,
-          createdAt: job.created_at,
-          startedAt: () => startedAt ?? job.created_at,
-          signal: runSignal,
-          onAdmitted: () => {
-            modelAdmitted = true;
-            if (job.started_at === null) startedAt = new Date();
-            armDeadline(new Date(startedAt!.getTime() + WORK_MS));
-          },
-        });
-      }
+      result = await this.runGroup({
+        operationId: job.operation_id,
+        request: group,
+        progress,
+        maximumDrafts: job.maximum_drafts,
+        createdAt: job.created_at,
+        startedAt: () => startedAt ?? job.created_at,
+        signal: runSignal,
+        onAdmitted: async () => {
+          runSignal.throwIfAborted();
+          try {
+            // The slot is reserved. Commit the first admission before sending the model POST.
+            const { rows } = await client.query<{ started_at: Date }>(
+              'UPDATE learning_objective_job SET started_at = coalesce(started_at, statement_timestamp())' +
+                " WHERE operation_id = $1 AND worker_id = $2 AND state = 'running'" +
+                " AND coalesce(started_at + $3 * interval '1 ms', first_deadline) > statement_timestamp() RETURNING started_at",
+              [job.operation_id, owner, WORK_MS],
+            );
+            if (!rows[0]) {
+              executionDeadline.abort();
+            } else {
+              startedAt = rows[0].started_at;
+              armDeadline(new Date(startedAt.getTime() + WORK_MS));
+            }
+          } catch (error) {
+            storageInterrupted = true;
+            requestStopped.abort();
+            throw error;
+          }
+          runSignal.throwIfAborted();
+        },
+      });
     } finally {
       clearTimeout(deadline!);
       poll.abort();
@@ -486,7 +490,7 @@ export class LearningObjectiveJobQueue {
           : 'failed';
     const savedProgress = completed ?? progress;
     await client.query(
-      'UPDATE learning_objective_job SET state = $3, progress = $4, completed_groups = $5, worker_id = NULL, started_at = $10,' +
+      'UPDATE learning_objective_job SET state = $3, progress = $4, completed_groups = $5, worker_id = NULL,' +
         " queue_order = CASE WHEN $6 THEN nextval('learning_objective_job_order') ELSE queue_order END," +
         " next_attempt_at = statement_timestamp() + $7 * interval '1 ms'," +
         " requests = CASE WHEN $3 = 'queued' THEN requests ELSE NULL END," +
@@ -504,7 +508,6 @@ export class LearningObjectiveJobQueue {
         retry ? 1000 : 0,
         RESULT_MS,
         STATUS_MS,
-        retry && !modelAdmitted ? job.started_at : startedAt,
       ],
     );
   }
