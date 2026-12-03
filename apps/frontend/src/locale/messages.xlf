@@ -33914,6 +33914,36 @@
       <trans-unit id="productFeedback.outbox.queued" datatype="html">
         <source>Vorgemerkt</source>
       </trans-unit>
+      <trans-unit id="instanceCreate.title" datatype="html">
+        <source>Live-Start freigeben</source>
+      </trans-unit>
+      <trans-unit id="instanceCreate.hint" datatype="html">
+        <source>Du brauchst einen Freigabecode, um eigene Inhalte live zu schalten. Den Code bekommst du vom Betreiber der Website.</source>
+      </trans-unit>
+      <trans-unit id="instanceCreate.duration" datatype="html">
+        <source>Die Freigabe gilt <x id="INTERPOLATION" equiv-text="{{ duration }}"/> in diesem Browser-Tab. Danach brauchst du den Code beim nächsten Live-Start erneut.</source>
+      </trans-unit>
+      <trans-unit id="instanceCreate.label" datatype="html">
+        <source>Freigabecode</source>
+      </trans-unit>
+      <trans-unit id="instanceCreate.checking" datatype="html">
+        <source>Freigabecode wird geprüft …</source>
+      </trans-unit>
+      <trans-unit id="instanceCreate.cancel" datatype="html">
+        <source>Abbrechen</source>
+      </trans-unit>
+      <trans-unit id="instanceCreate.unlock" datatype="html">
+        <source>Freigeben</source>
+      </trans-unit>
+      <trans-unit id="instanceCreate.invalid" datatype="html">
+        <source>Der Freigabecode ist ungültig.</source>
+      </trans-unit>
+      <trans-unit id="instanceCreate.rateLimited" datatype="html">
+        <source>Zu viele Versuche. Warte kurz und versuche es erneut.</source>
+      </trans-unit>
+      <trans-unit id="instanceCreate.unavailable" datatype="html">
+        <source>Die Freigabe konnte nicht geprüft werden. Versuche es erneut.</source>
+      </trans-unit>
   </body>
   </file>
 </xliff>

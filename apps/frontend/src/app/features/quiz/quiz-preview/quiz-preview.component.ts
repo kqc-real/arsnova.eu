@@ -54,6 +54,7 @@ import {
   setPendingHostSessionCode,
   trpc,
 } from '../../../core/trpc.client';
+import { InstanceCreateAccessService } from '../../../core/instance-create-access.service';
 import { navigateToHostSession } from '../../../core/session-host-navigation';
 import { persistInitialHostRecovery } from '../../../core/host-recovery-access';
 import { resolveBrowserSessionTimeZone } from '../../session/session-time-zone';
@@ -151,6 +152,7 @@ export class QuizPreviewComponent implements OnDestroy {
   private readonly platformId = inject(PLATFORM_ID);
   private readonly snackBar = inject(MatSnackBar);
   private readonly dialog = inject(MatDialog);
+  private readonly instanceCreateAccess = inject(InstanceCreateAccessService);
   private readonly localeGuard = inject(LocaleSwitchGuardService);
   private readonly markdownCache = new Map<string, SafeHtml>();
   private readonly answerMarkdownCache = new Map<string, SafeHtml>();
@@ -1540,18 +1542,28 @@ export class QuizPreviewComponent implements OnDestroy {
         // Preset-Optionen nicht lesbar → Quiz-Einstellungen unverändert nutzen
       }
 
-      const { quizId: uploadedQuizId } = await trpc.quiz.upload.mutate(payload);
+      const upload = await this.instanceCreateAccess.run(
+        () => trpc.quiz.upload.mutate(payload),
+        this.destroyRef,
+      );
+      if (!upload) return;
+      const uploadedQuizId = upload.quizId;
       this.quizStore.setLastServerUploadAccess(
         this.id,
         uploadedQuizId,
         await createQuizHistoryAccessProof(payload),
       );
-      const result: CreateSessionOutput = await trpc.session.create.mutate({
-        quizId: uploadedQuizId,
-        type: 'QUIZ',
-        timeZone: resolveBrowserSessionTimeZone(),
-        ...(startQuestionIndex > 0 ? { startQuestionIndex } : {}),
-      });
+      const result: CreateSessionOutput | undefined = await this.instanceCreateAccess.run(
+        () =>
+          trpc.session.create.mutate({
+            quizId: uploadedQuizId,
+            type: 'QUIZ',
+            timeZone: resolveBrowserSessionTimeZone(),
+            ...(startQuestionIndex > 0 ? { startQuestionIndex } : {}),
+          }),
+        this.destroyRef,
+      );
+      if (!result) return;
 
       setHostToken(result.code, result.hostToken);
       persistInitialHostRecovery({

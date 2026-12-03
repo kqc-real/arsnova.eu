@@ -20,6 +20,7 @@ export * from './qa-summary-visibility.js';
 export * from './qa-summary-v2.js';
 export * from './product-feedback.js';
 export * from './host-pairing.js';
+export * from './instance-create.js';
 export * from './learning-objectives.js';
 export * from './learning-objective-derivation.js';
 export * from './learning-objective-derivation-capability.js';

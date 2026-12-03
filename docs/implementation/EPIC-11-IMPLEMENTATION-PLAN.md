@@ -19,7 +19,7 @@ Stattdessen werden drei vorhandene Staerken gezielt wiederverwendet:
 
 1. `QuizStoreService` bleibt die bestehende lokale Bearbeitungs-Engine fuer Quizentwuerfe.
 2. `QuizExportSchema` / `importQuiz(...)` / `exportQuiz(...)` bleiben das gemeinsame Dateiformat zwischen lokalem Editor und serverseitigem Redaktionsspeicher.
-3. Der heutige Live-Start ueber `getUploadPayload(...)`, `quiz.upload` und `session.create` bleibt der einzige Pfad in die Live-Session.
+3. Freier Live-Start und Verlagslink verwenden nach ihrer jeweiligen serverseitigen Freigabe dieselben internen Funktionen fuer Quiz-Upload und Session-Erstellung.
 
 Der neue Redaktionsbereich wird daher als **separater Workspace-Modus** ueber dieselben Quiz-Komponenten eingefuehrt:
 
@@ -28,7 +28,7 @@ Der neue Redaktionsbereich wird daher als **separater Workspace-Modus** ueber di
 - kleine Frontend-Fassade, die in Verlagsmodus dieselben Quiz-Komponenten mit servergespeicherten Daten speist
 - lokale Entwurfsbearbeitung weiter ueber `QuizStoreService`, serverseitiges Speichern bewusst nur explizit
 
-So bleibt der bestehende Local-First-Flow fuer normale Hosts unberuehrt, waehrend der Westermann-Redaktionsbereich optisch und fachlich moeglichst nah am heutigen Quiz-Flow bleibt.
+Die lokale Bearbeitung bleibt fuer Hosts unberuehrt. Auf der gemeinsamen Instanz gilt fuer das Live-Schalten eigener Inhalte die optionale Instanzfreigabe aus [ADR-0037](../architecture/decisions/0037-optional-instance-create-gate.md). Der Verlagslink verwendet den Startschutz des jeweiligen Quiz.
 
 ---
 
@@ -51,7 +51,7 @@ So bleibt der bestehende Local-First-Flow fuer normale Hosts unberuehrt, waehren
 | Lokale Bearbeitung   | `QuizStoreService`                                                  | bleibt Entwurfs- und Bearbeitungs-Engine, auch fuer Redaktionsentwuerfe         |
 | Import               | `importQuiz(...)`, `normalizeQuizImportPayload(...)`                | Remote-Quiz wird fuer die Bearbeitung mit stabiler Server-ID lokal hydratisiert |
 | Export               | `exportQuiz(...)`, `QuizExportSchema`                               | identisches Format fuer serverseitiges Speichern und accountbezogenen Export    |
-| Live-Start           | `getUploadPayload(...)`, `quiz.upload`, `session.create`            | einziger Pfad fuer aus Verlagsspeicher gestartete Sessions                      |
+| Live-Start           | `getUploadPayload(...)`, `quiz.upload`, `session.create`            | gemeinsames Mapping und interne Funktionen fuer Upload, Session und Limits      |
 | Admin-Session-Muster | `adminAuth.ts`, `adminProcedure`, Token-Verwaltung im `trpc.client` | nur das Session-Token-Muster wiederverwenden, nicht das Shared-Secret-Modell    |
 | Login-UI-Muster      | `admin.component.ts`                                                | einfacher Login-Screen mit eigener Auth, aber ohne Admin-Dashboard-Komplexitaet |
 
@@ -110,7 +110,7 @@ Die bestehenden Quiz-Komponenten werden auf einen schmalen `QuizWorkspaceFacade`
 
 ## Zielarchitektur
 
-## 1. Backend: neuer Verlagsbereich, keine Aenderung am normalen Host-Flow
+## 1. Backend: Verlagsbereich und gemeinsamer Live-Start
 
 ### 1.1 Auth
 
@@ -190,15 +190,15 @@ Neuer Router `apps/backend/src/routers/publisher.ts` mit drei Ebenen:
 
 ### 1.4 Live-Start ueber bestehende Infrastruktur
 
-Der Verlagslink soll keine eigene Session-Engine bekommen.
+Der Verlagslink nutzt dieselbe Session-Erstellung und dieselben Upload- und Erstellungsbudgets wie der freie Live-Start.
 
 Empfohlener Pfad:
 
 1. Redaktionsbackend speichert `QuizExport`-kompatibles JSON in `PublisherQuiz.document`.
-2. Oeffentlicher Quizlink verweist auf einen kleinen Launch-Flow.
-3. Optionaler Passwort-/Token-Schutz wird serverseitig geprueft.
-4. Backend baut aus dem gespeicherten Dokument ein bestehendes `QuizUploadInput`.
-5. Danach wird derselbe interne Pfad genutzt wie heute beim normalen Live-Start: `quiz.upload` plus `session.create`.
+2. `publisher.startProtectedSession` loest den Link serverseitig zum veroeffentlichten Verlagsquiz auf und prueft dessen Startschutz.
+3. Der Server baut `QuizUploadInput` aus dem gespeicherten Quiz auf. Der Client liefert den Link und gegebenenfalls das Passwort oder Token.
+4. Der Server ruft nach erfolgreicher Pruefung die internen Funktionen fuer Quiz-Upload und Session-Erstellung auf, die auch `quiz.upload` und `session.create` nutzen. Die Startfreigabe gilt fuer dieses eine Quiz.
+5. Die Session erhaelt serverseitig ihre Herkunft aus dem Verlagsstart. Fuer einen spaeteren Wechsel auf ein eigenes Quiz prueft `session.attachQuizToSession` das Host-Token und bei aktivem Instanz-Gate zusaetzlich die Instanzfreigabe.
 
 Dafuer wird ein gemeinsamer Helper benoetigt, der ein `QuizExport`-Dokument in `QuizUploadInput` ueberfuehrt. Diese Logik soll **aus `QuizStoreService.getUploadPayload(...)` extrahiert** werden, damit Frontend und Backend dieselbe Abbildung nutzen.
 
@@ -288,9 +288,9 @@ Oeffentlicher Ablauf:
 1. Lehrkraft oeffnet den Quizlink.
 2. Backend liefert Metadaten des Verlagsquiz ohne Frageninhalt.
 3. Falls Schutz aktiv ist, wird Passwort oder Token abgefragt.
-4. Server prueft den Schutz und erstellt danach eine neue Live-Session ueber den bestehenden Upload-/Create-Pfad.
+4. Server prueft den Startschutz und erstellt danach eine neue Live-Session fuer dieses Quiz.
 
-**Wichtig:** Der Schutz wird serverseitig erzwungen. Im Frontend wird nur die Eingabe eingesammelt.
+Auf einer Instanz mit aktiviertem Instanz-Gate genuegt die Freigabe am Verlagslink fuer dieses Quiz. Bei `NONE` darf jede Person mit dem Link dieses Quiz starten. Bei `PASSWORD` oder `TOKEN` ist der konfigurierte Nachweis auch bei vorhandener Instanzfreigabe erforderlich. Jeder weitere Start derselben Verlagsvorlage folgt erneut ihrem Startschutz, auch wenn bereits eine Live-Kopie existiert. Freie Uploads und Live-Starts pruefen die Instanzfreigabe gemaess ADR-0037. Das Redaktionskonto berechtigt zur Pflege und Veroeffentlichung des Verlagsquiz.
 
 ---
 
@@ -408,19 +408,23 @@ Ziel: neue, bestehende und importierte Verlagsquizze lassen sich in derselben UX
 
 Ziel: pro gespeichertes Verlagsquiz existiert ein direkter Link mit optionalem Passwort-/Token-Schutz.
 
-| #   | Task                         | Beschreibung                                                                               | Hauptorte                               |
-| --- | ---------------------------- | ------------------------------------------------------------------------------------------ | --------------------------------------- |
-| 5.1 | Public-Link-Felder           | `publicLinkSlug`, `launchAccessMode`, `launchSecretHash`                                   | `prisma/schema.prisma`                  |
-| 5.2 | Quizlink bereitstellen       | Link nach Save/Create in Liste und Vorschau anzeigen                                       | `quiz-list`, `quiz-preview`, Fassade    |
-| 5.3 | Oeffentliche Quiz-Metadaten  | Metadaten fuer Launch-Seite ohne Fragentext                                                | `apps/backend/src/routers/publisher.ts` |
-| 5.4 | Startschutz pruefen          | Passwort/Token serverseitig validieren                                                     | `apps/backend/src/routers/publisher.ts` |
-| 5.5 | Live-Session aus Verlagsquiz | gespeichertes Dokument in `QuizUploadInput` umwandeln und bestehenden Session-Start nutzen | Backend-Helper + Router                 |
+| #   | Task                         | Beschreibung                                                                              | Hauptorte                               |
+| --- | ---------------------------- | ----------------------------------------------------------------------------------------- | --------------------------------------- |
+| 5.1 | Public-Link-Felder           | `publicLinkSlug`, `launchAccessMode`, `launchSecretHash`                                  | `prisma/schema.prisma`                  |
+| 5.2 | Quizlink bereitstellen       | Link nach Save/Create in Liste und Vorschau anzeigen                                      | `quiz-list`, `quiz-preview`, Fassade    |
+| 5.3 | Oeffentliche Quiz-Metadaten  | Metadaten fuer Launch-Seite ohne Fragentext                                               | `apps/backend/src/routers/publisher.ts` |
+| 5.4 | Startschutz pruefen          | Passwort/Token serverseitig validieren                                                    | `apps/backend/src/routers/publisher.ts` |
+| 5.5 | Live-Session aus Verlagsquiz | gespeichertes Quiz ueber die gemeinsame interne Startlogik starten und Herkunft speichern | Backend-Helper + Router                 |
+| 5.6 | Quizwechsel absichern        | beim Wechsel auf ein eigenes Quiz Host-Token und gegebenenfalls Instanzfreigabe pruefen   | `apps/backend/src/routers/session.ts`   |
 
 **Akzeptanz fuer Phase 5**
 
 - jedes gespeicherte Verlagsquiz hat einen stabilen Link
 - der Link kann optional durch Passwort oder Token geschuetzt werden
-- Session-Start nutzt weiterhin den bestehenden Live-Pfad
+- bei aktiviertem Instanz-Gate startet ein Verlagsquiz mit gueltiger Linkfreigabe auch ohne Instanz-Create-Token
+- bei einem geschuetzten Link lehnt der Server einen fehlenden oder falschen Nachweis vor Upload und Session-Anlage ab, auch wenn eine gueltige Instanzfreigabe vorliegt
+- freie Uploads und Live-Starts erfordern bei aktivem Gate eine gueltige Instanzfreigabe
+- ein nach den bestehenden Session-Regeln zulaessiger Wechsel von einer Verlags-Session auf ein eigenes Quiz gelingt bei aktivem Gate mit gueltigem Host-Token und gueltiger Instanzfreigabe. Fehlt die Instanzfreigabe, bleibt das bisherige Quiz erhalten
 
 ## Phase 6 - Account-Gesamtexport, Tests und Harter Rueckschnitt (Story 11.4)
 
@@ -519,4 +523,4 @@ Empfehlung fuer v1:
 
 ## Umsetzungsempfehlung in einem Satz
 
-**Redaktionszugaenge als separaten, serverseitig authentifizierten Workspace einfuehren, dabei den bestehenden Quiz-Editor, das bestehende Import-/Exportformat und den bestehenden Live-Start unveraendert wiederverwenden und nur ueber eine schmale Workspace-Fassade an den Verlagsspeicher anbinden.**
+**Redaktionszugaenge als separaten, serverseitig authentifizierten Workspace einfuehren, Quiz-Editor und Import-/Exportformat wiederverwenden und beide Live-Startwege nach ihrer jeweiligen Freigabe an dieselbe interne Session-Erstellung anbinden.**

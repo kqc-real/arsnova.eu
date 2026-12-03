@@ -38598,6 +38598,46 @@
         <source>Vorgemerkt</source>
         <target>Queued</target>
       </trans-unit>
+      <trans-unit id="instanceCreate.title" datatype="html">
+        <source>Live-Start freigeben</source>
+        <target>Unlock live hosting</target>
+      </trans-unit>
+      <trans-unit id="instanceCreate.hint" datatype="html">
+        <source>Du brauchst einen Freigabecode, um eigene Inhalte live zu schalten. Den Code bekommst du vom Betreiber der Website.</source>
+        <target>You need an access code to go live with your own content. Ask the person who runs this site for the code.</target>
+      </trans-unit>
+      <trans-unit id="instanceCreate.duration" datatype="html">
+        <source>Die Freigabe gilt <x id="INTERPOLATION" equiv-text="{{ duration }}"/> in diesem Browser-Tab. Danach brauchst du den Code beim nächsten Live-Start erneut.</source>
+        <target>Access lasts for <x id="INTERPOLATION" equiv-text="{{ duration }}"/> in this browser tab. After that, you’ll need the code the next time you go live.</target>
+      </trans-unit>
+      <trans-unit id="instanceCreate.label" datatype="html">
+        <source>Freigabecode</source>
+        <target>Access code</target>
+      </trans-unit>
+      <trans-unit id="instanceCreate.checking" datatype="html">
+        <source>Freigabecode wird geprüft …</source>
+        <target>Checking the access code…</target>
+      </trans-unit>
+      <trans-unit id="instanceCreate.cancel" datatype="html">
+        <source>Abbrechen</source>
+        <target>Cancel</target>
+      </trans-unit>
+      <trans-unit id="instanceCreate.unlock" datatype="html">
+        <source>Freigeben</source>
+        <target>Unlock</target>
+      </trans-unit>
+      <trans-unit id="instanceCreate.invalid" datatype="html">
+        <source>Der Freigabecode ist ungültig.</source>
+        <target>The access code is invalid.</target>
+      </trans-unit>
+      <trans-unit id="instanceCreate.rateLimited" datatype="html">
+        <source>Zu viele Versuche. Warte kurz und versuche es erneut.</source>
+        <target>Too many attempts. Wait a moment and try again.</target>
+      </trans-unit>
+      <trans-unit id="instanceCreate.unavailable" datatype="html">
+        <source>Die Freigabe konnte nicht geprüft werden. Versuche es erneut.</source>
+        <target>Could not verify access. Try again.</target>
+      </trans-unit>
   </body>
   </file>
 </xliff>

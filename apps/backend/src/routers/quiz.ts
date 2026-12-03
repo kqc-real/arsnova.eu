@@ -41,6 +41,7 @@ import {
   checkLearningObjectiveDerivationPrepareRate,
   checkQuizUploadStorageRate,
 } from '../lib/rateLimit';
+import { requireInstanceCreateAccess } from '../lib/instanceCreateAccess';
 import { calculateQuizUploadComplexity } from '../lib/publicCreateCapacity';
 import { buildQuizLearningObjectiveBundleCreate } from '../lib/sessionLearningObjectives';
 import {
@@ -317,6 +318,7 @@ export const quizRouter = router({
     .input(QuizUploadInputSchema)
     .output(QuizUploadOutputSchema)
     .mutation(async ({ ctx, input }) => {
+      await requireInstanceCreateAccess(ctx.req);
       const payloadBytes = new TextEncoder().encode(JSON.stringify(input)).byteLength;
       const limit = await checkQuizUploadStorageRate(resolveClientIp(ctx.req).ip, {
         payloadBytes,

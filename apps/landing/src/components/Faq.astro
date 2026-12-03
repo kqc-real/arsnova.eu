@@ -1,5 +1,5 @@
 ---
-import { appAccessibilityUrl } from '@/config/github';
+import { appAccessibilityUrl, GITHUB_URL } from '@/config/github';
 import type { Locale, Messages } from '@/i18n';
 
 export interface Props {
@@ -9,6 +9,10 @@ export interface Props {
 
 const { locale, t } = Astro.props;
 const f = t.faq;
+const linkUrls = {
+  accessibility: appAccessibilityUrl(locale),
+  instanceCreateAccess: `${GITHUB_URL}/blob/main/README.md#live-starts-mit-freigabecode-absichern`,
+};
 ---
 
 <section id="faq" class="px-4 py-16 sm:px-6 sm:py-24" aria-labelledby="faq-heading">
@@ -27,13 +31,10 @@ const f = t.faq;
             </span>
           </summary>
           <p class="mt-4 max-w-3xl leading-7 text-landing-fg-muted">{item.answer}</p>
-          {item.linkLabel ? (
+          {item.link ? (
             <p class="mt-3">
-              <a
-                href={appAccessibilityUrl(locale)}
-                class="landing-link text-sm"
-              >
-                {item.linkLabel}
+              <a href={linkUrls[item.link.target]} class="landing-link text-sm">
+                {item.link.label}
               </a>
             </p>
           ) : null}

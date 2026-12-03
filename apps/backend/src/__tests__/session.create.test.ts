@@ -1,5 +1,5 @@
 import type { IncomingMessage } from 'node:http';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { trpcDodIt } from './test-utils/trpc-dod-evidence';
 
 const {
@@ -63,6 +63,8 @@ const HOST_TOKEN = 'host-token-123';
 const HOST_TOKEN_EXPIRES_AT = '2026-03-14T12:15:00.000Z';
 
 describe('session.create (Story 2.1a)', () => {
+  afterEach(() => vi.unstubAllEnvs());
+
   beforeEach(() => {
     vi.clearAllMocks();
     checkSessionCreateRateMock.mockResolvedValue({ allowed: true });
@@ -101,6 +103,16 @@ describe('session.create (Story 2.1a)', () => {
       quiz: { name: 'Mein Quiz', teamMode: false, teamCount: null, teamNames: [] },
     });
   });
+
+  it.each([{ quizId: QUIZ_ID }, {}, { qaEnabled: true }])(
+    'lehnt Starts bei aktivierter Instanzfreigabe vor der Session-Anlage ab (%j)',
+    async (input) => {
+      vi.stubEnv('INSTANCE_CREATE_SECRET', 'fixture-session-instance-code');
+      await expect(caller.create(input)).rejects.toMatchObject({ code: 'UNAUTHORIZED' });
+      expect(checkSessionCreateRateMock).not.toHaveBeenCalled();
+      expect(prismaMock.session.create).not.toHaveBeenCalled();
+    },
+  );
 
   trpcDodIt(
     {

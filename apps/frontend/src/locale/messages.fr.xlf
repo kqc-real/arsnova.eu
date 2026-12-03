@@ -38544,6 +38544,46 @@
         <source>Vorgemerkt</source>
         <target>En attente</target>
       </trans-unit>
+      <trans-unit id="instanceCreate.title" datatype="html">
+        <source>Live-Start freigeben</source>
+        <target>Débloquer le lancement en direct</target>
+      </trans-unit>
+      <trans-unit id="instanceCreate.hint" datatype="html">
+        <source>Du brauchst einen Freigabecode, um eigene Inhalte live zu schalten. Den Code bekommst du vom Betreiber der Website.</source>
+        <target>Tu as besoin d’un code d’accès pour lancer tes propres contenus en direct. Demande-le à la personne qui gère le site.</target>
+      </trans-unit>
+      <trans-unit id="instanceCreate.duration" datatype="html">
+        <source>Die Freigabe gilt <x id="INTERPOLATION" equiv-text="{{ duration }}"/> in diesem Browser-Tab. Danach brauchst du den Code beim nächsten Live-Start erneut.</source>
+        <target>L’accès est valable pendant <x id="INTERPOLATION" equiv-text="{{ duration }}"/> dans cet onglet. Après ce délai, tu devras saisir le code au prochain lancement en direct.</target>
+      </trans-unit>
+      <trans-unit id="instanceCreate.label" datatype="html">
+        <source>Freigabecode</source>
+        <target>Code d’accès</target>
+      </trans-unit>
+      <trans-unit id="instanceCreate.checking" datatype="html">
+        <source>Freigabecode wird geprüft …</source>
+        <target>Vérification du code d’accès…</target>
+      </trans-unit>
+      <trans-unit id="instanceCreate.cancel" datatype="html">
+        <source>Abbrechen</source>
+        <target>Annuler</target>
+      </trans-unit>
+      <trans-unit id="instanceCreate.unlock" datatype="html">
+        <source>Freigeben</source>
+        <target>Déverrouiller</target>
+      </trans-unit>
+      <trans-unit id="instanceCreate.invalid" datatype="html">
+        <source>Der Freigabecode ist ungültig.</source>
+        <target>Le code d’accès est incorrect.</target>
+      </trans-unit>
+      <trans-unit id="instanceCreate.rateLimited" datatype="html">
+        <source>Zu viele Versuche. Warte kurz und versuche es erneut.</source>
+        <target>Trop de tentatives. Patiente un instant, puis réessaie.</target>
+      </trans-unit>
+      <trans-unit id="instanceCreate.unavailable" datatype="html">
+        <source>Die Freigabe konnte nicht geprüft werden. Versuche es erneut.</source>
+        <target>Impossible de vérifier l’accès. Réessaie.</target>
+      </trans-unit>
   </body>
   </file>
 </xliff>

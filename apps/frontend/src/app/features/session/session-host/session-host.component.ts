@@ -108,6 +108,7 @@ import {
   type SupportedLocale,
 } from '../../../core/locale-from-path';
 import { forceReconnectTrpcWs, trpc } from '../../../core/trpc.client';
+import { InstanceCreateAccessService } from '../../../core/instance-create-access.service';
 import { WsConnectionService } from '../../../core/ws-connection.service';
 import {
   clearHostBrowserCapability,
@@ -974,6 +975,7 @@ export class SessionHostComponent implements OnInit, OnDestroy {
   private readonly unloadWarning = inject(SessionUnloadWarningService);
   private readonly hostDisplayMode = inject(HostDisplayModeService);
   private readonly dialog = inject(MatDialog);
+  private readonly instanceCreateAccess = inject(InstanceCreateAccessService);
   private readonly snackBar = inject(MatSnackBar);
   private readonly liveAnnouncer = inject(LiveAnnouncer);
   private readonly sessionResultsExport = inject(SessionResultsExportService);
@@ -12500,7 +12502,15 @@ export class SessionHostComponent implements OnInit, OnDestroy {
         if (learningObjectiveWarning) {
           this.snackBar.open(learningObjectiveWarning, '', { duration: 8000 });
         }
-        const { quizId: uploadedQuizId } = await trpc.quiz.upload.mutate(payload);
+        const upload = await this.instanceCreateAccess.run(
+          () => trpc.quiz.upload.mutate(payload),
+          this.destroyRef,
+        );
+        if (!upload) {
+          if (!this.destroyRef.destroyed) this.restoreChannelAfterQuizPickerDismissed();
+          return;
+        }
+        const uploadedQuizId = upload.quizId;
         this.quizStore.setLastServerUploadAccess(
           choice.quizId,
           uploadedQuizId,

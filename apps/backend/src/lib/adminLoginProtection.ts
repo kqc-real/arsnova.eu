@@ -75,18 +75,32 @@ function parseRedisNumber(value: unknown): number {
  * Ohne Permit darf der Aufrufer das Admin-Secret nicht vergleichen.
  */
 export async function checkAdminLoginAttempt(): Promise<AdminLoginFailureDecision> {
-  const limits = ADMIN_LOGIN_PROTECTION_LIMITS;
+  return checkSharedSecretLoginAttempt(
+    `${KEY_PREFIX}global-attempts`,
+    ADMIN_LOGIN_PROTECTION_LIMITS,
+  );
+}
+
+export async function checkSharedSecretLoginAttempt(
+  key: string,
+  limits: {
+    globalAttemptsPerWindow: number;
+    windowSeconds: number;
+    delayBaseMs: number;
+    delayMaxMs: number;
+  },
+): Promise<AdminLoginFailureDecision> {
   const raw = await getRedis().eval(
     ADMIN_LOGIN_FAILURE_LUA,
     1,
-    `${KEY_PREFIX}global-attempts`,
+    key,
     String(limits.globalAttemptsPerWindow),
     String(limits.windowSeconds),
     String(limits.delayBaseMs),
     String(limits.delayMaxMs),
   );
   if (!Array.isArray(raw) || raw.length < 3) {
-    throw new Error('Unerwartete Redis-Antwort beim Admin-Login-Schutz.');
+    throw new Error('Unerwartete Redis-Antwort beim Login-Schutz.');
   }
 
   const allowed = parseRedisNumber(raw[0]) === 1;
@@ -94,10 +108,7 @@ export async function checkAdminLoginAttempt(): Promise<AdminLoginFailureDecisio
     return {
       allowed: false,
       delayMs: 0,
-      retryAfterSeconds: Math.max(
-        1,
-        parseRedisNumber(raw[2]) || ADMIN_LOGIN_PROTECTION_LIMITS.windowSeconds,
-      ),
+      retryAfterSeconds: Math.max(1, parseRedisNumber(raw[2]) || limits.windowSeconds),
     };
   }
   return {

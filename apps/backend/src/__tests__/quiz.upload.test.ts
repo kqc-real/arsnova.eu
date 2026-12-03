@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { trpcDodIt } from './test-utils/trpc-dod-evidence';
 
 const { prismaMock, checkQuizUploadAttemptRateMock, checkQuizUploadStorageRateMock } = vi.hoisted(
@@ -37,6 +37,8 @@ const SOURCE_QUESTION_ID = '33333333-3333-4333-8333-333333333333';
 const OBJECTIVE_ID = '44444444-4444-4444-8444-444444444444';
 
 describe('quiz.upload (Story 2.1a)', () => {
+  afterEach(() => vi.unstubAllEnvs());
+
   beforeEach(() => {
     vi.clearAllMocks();
     prismaMock.quiz.create.mockResolvedValue({ id: QUIZ_ID });
@@ -47,6 +49,39 @@ describe('quiz.upload (Story 2.1a)', () => {
     );
     checkQuizUploadAttemptRateMock.mockResolvedValue({ allowed: true, remaining: 1199 });
     checkQuizUploadStorageRateMock.mockResolvedValue({ allowed: true, remaining: 299 });
+  });
+
+  it('lehnt einen Upload bei aktivierter Instanzfreigabe vor dem Speicherbudget ab', async () => {
+    vi.stubEnv('INSTANCE_CREATE_SECRET', 'fixture-upload-instance-code');
+    await expect(
+      caller.upload({
+        name: 'Test-Quiz',
+        showLeaderboard: true,
+        allowCustomNicknames: true,
+        enableSoundEffects: true,
+        enableRewardEffects: true,
+        enableMotivationMessages: true,
+        enableEmojiReactions: true,
+        anonymousMode: false,
+        teamMode: false,
+        teamNames: [],
+        nicknameTheme: 'NOBEL_LAUREATES',
+        questions: [
+          {
+            text: 'Was ist 2+2?',
+            type: 'SINGLE_CHOICE',
+            difficulty: 'EASY',
+            order: 0,
+            answers: [
+              { text: '3', isCorrect: false },
+              { text: '4', isCorrect: true },
+            ],
+          },
+        ],
+      }),
+    ).rejects.toMatchObject({ code: 'UNAUTHORIZED' });
+    expect(checkQuizUploadStorageRateMock).not.toHaveBeenCalled();
+    expect(prismaMock.$transaction).not.toHaveBeenCalled();
   });
 
   trpcDodIt(

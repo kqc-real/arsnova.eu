@@ -509,6 +509,7 @@ function checkLocalizedLegalPages() {
  */
 const localeContentSmoke = {
   de: {
+    accessCodeFaq: 'Kann ich auf meiner Instanz einen Freigabecode für Live-Starts verlangen?',
     structured: [
       'Zuordnen',
       'Sortieren',
@@ -562,6 +563,7 @@ const localeContentSmoke = {
     ],
   },
   en: {
+    accessCodeFaq: 'Can I require an access code to go live on my instance?',
     structured: [
       'Matching',
       'Ordering',
@@ -619,6 +621,8 @@ const localeContentSmoke = {
     ],
   },
   fr: {
+    accessCodeFaq:
+      'Puis-je exiger un code d’accès pour les lancements en direct sur mon instance ?',
     structured: [
       'Associer',
       'Ordonner',
@@ -681,6 +685,7 @@ const localeContentSmoke = {
     ],
   },
   it: {
+    accessCodeFaq: 'Posso richiedere un codice di accesso per avviare sessioni sulla mia istanza?',
     structured: [
       'Abbinamento',
       'Ordinamento',
@@ -734,6 +739,7 @@ const localeContentSmoke = {
     ],
   },
   es: {
+    accessCodeFaq: '¿Puedo exigir un código de acceso para iniciar sesiones en mi instancia?',
     structured: [
       'Emparejamiento',
       'Ordenación',
@@ -825,6 +831,13 @@ function checkLocaleContentSmoke() {
     for (const banned of smoke.banned || []) {
       if (html.includes(banned))
         fail(`/${locale}/ contains banned phrase ${JSON.stringify(banned)}`);
+    }
+    const faqHtml = html.match(/id="faq"[\s\S]*?<\/section>/)?.[0] ?? '';
+    const accessCodeFaq = faqHtml
+      .match(/<details\b[\s\S]*?<\/details>/g)
+      ?.find((item) => item.includes(smoke.accessCodeFaq));
+    if (!accessCodeFaq?.includes('/blob/main/README.md#live-starts-mit-freigabecode-absichern"')) {
+      fail(`/${locale}/ missing access code FAQ with setup link`);
     }
     const workflowHtml = html.match(/id="workflow"[\s\S]*?<\/section>/)?.[0] ?? '';
     if (!workflowHtml) {

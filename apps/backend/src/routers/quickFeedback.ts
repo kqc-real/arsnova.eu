@@ -34,6 +34,7 @@ import { prisma } from '../db';
 import { recordVoteActivity } from '../lib/loadSignal';
 import { getActiveParticipantIdsForSession, touchParticipantPresence } from '../lib/presence';
 import { assertHostSessionAccessFromContext, type HostTokenContext } from '../lib/hostAuth';
+import { requireInstanceCreateAccess } from '../lib/instanceCreateAccess';
 import {
   assertFeedbackHostAccess,
   createFeedbackHostToken,
@@ -1002,7 +1003,6 @@ export const quickFeedbackRouter = router({
     .input(CreateQuickFeedbackInputSchema)
     .output(CreateQuickFeedbackOutputSchema)
     .mutation(async ({ ctx, input }) => {
-      const redis = getRedis();
       const code = input.sessionCode?.toUpperCase() ?? generateCode();
       const sessionBound = !!input.sessionCode;
       let sessionId: string | undefined;
@@ -1018,6 +1018,7 @@ export const quickFeedbackRouter = router({
         }
         sessionId = (await assertSessionQuickFeedbackEnabled(code)).id;
       } else {
+        await requireInstanceCreateAccess(ctx.req);
         const limit = await checkQuickFeedbackStandaloneCreateRate(resolveClientIp(ctx.req).ip);
         if (!limit.allowed) {
           throw new TRPCError({
@@ -1027,6 +1028,7 @@ export const quickFeedbackRouter = router({
           });
         }
       }
+      const redis = getRedis();
       const key = feedbackKey(code);
 
       const initial: StoredQuickFeedbackResult = {

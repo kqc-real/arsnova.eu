@@ -36,6 +36,7 @@ import { firstValueFrom } from 'rxjs';
 import { setFeedbackHostToken } from '../../core/feedback-host-token';
 import { clearHostToken, hasHostToken } from '../../core/host-session-token';
 import { setHostToken, setPendingHostSessionCode, trpc } from '../../core/trpc.client';
+import { InstanceCreateAccessService } from '../../core/instance-create-access.service';
 import {
   forgetHostedSessionOnThisDevice,
   getHostBrowserCapability,
@@ -227,6 +228,7 @@ export class HomeComponent implements OnInit, AfterViewInit, OnDestroy {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly dialog = inject(MatDialog);
+  private readonly instanceCreateAccess = inject(InstanceCreateAccessService);
   private readonly snackBar = inject(MatSnackBar);
   private readonly focusService = inject(PresetSnackbarFocusService);
   @ViewChild('sessionCodeInput') private readonly sessionCodeInput?: ElementRef<HTMLInputElement>;
@@ -1527,19 +1529,24 @@ export class HomeComponent implements OnInit, AfterViewInit, OnDestroy {
           participationProfile.identityMode === 'CUSTOM_NICKNAME';
         onboardingProfile.anonymousMode = participationProfile.identityMode === 'ANONYMOUS';
       }
-      const result = await trpc.session.create.mutate({
-        type: 'QUIZ',
-        ...(tab === 'qa'
-          ? {
-              qaEnabled: true,
-              qaTitle: $localize`:@@qaConfig.defaultTitle:Fragen der Teilnehmenden`,
-            }
-          : tab === 'quickFeedback'
-            ? { quickFeedbackEnabled: true }
-            : {}),
-        timeZone: resolveBrowserSessionTimeZone(),
-        ...onboardingProfile,
-      });
+      const result = await this.instanceCreateAccess.run(
+        () =>
+          trpc.session.create.mutate({
+            type: 'QUIZ',
+            ...(tab === 'qa'
+              ? {
+                  qaEnabled: true,
+                  qaTitle: $localize`:@@qaConfig.defaultTitle:Fragen der Teilnehmenden`,
+                }
+              : tab === 'quickFeedback'
+                ? { quickFeedbackEnabled: true }
+                : {}),
+            timeZone: resolveBrowserSessionTimeZone(),
+            ...onboardingProfile,
+          }),
+        this.destroyRef,
+      );
+      if (!result) return;
       setHostToken(result.code, result.hostToken);
       persistInitialHostRecovery({
         code: result.code,
@@ -1680,9 +1687,11 @@ export class HomeComponent implements OnInit, AfterViewInit, OnDestroy {
     this.quickFeedbackStarting.set(type);
 
     try {
-      const result = await trpc.quickFeedback.create.mutate({
-        type,
-      });
+      const result = await this.instanceCreateAccess.run(
+        () => trpc.quickFeedback.create.mutate({ type }),
+        this.destroyRef,
+      );
+      if (!result) return;
       if (result.hostToken) {
         setFeedbackHostToken(result.sessionCode, result.hostToken);
       }

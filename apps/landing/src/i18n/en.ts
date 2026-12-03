@@ -624,6 +624,12 @@ const en: Messages = {
           'Yes. The platform is open source and designed to run with Docker, PostgreSQL and Redis.',
       },
       {
+        question: 'Can I require an access code to go live on my instance?',
+        answer:
+          'Yes. If you self-host, you can require an access code for quiz uploads, new live sessions, and standalone Pulse Checks. Hosts get the code from you and enter it the first time they use a protected action in a browser tab. Access lasts for eight hours by default. Participants join with a session code or QR link. You can create and edit quizzes locally without an access code.',
+        link: { label: 'Set up the access code (in German)', target: 'instanceCreateAccess' },
+      },
+      {
         question: 'What is answer confidence?',
         answer:
           'For scored questions, participants can rate their confidence in their answer from 1 to 5. This does not affect points. Comparing correctness and confidence helps identify possible misconceptions, especially when incorrect answers are given with high confidence. These findings appear in the debrief and PDF report after the session.',
@@ -667,7 +673,7 @@ const en: Messages = {
         question: 'Is arsnova.eu accessible?',
         answer:
           'arsnova.eu conforms to WCAG 2.2 Level AA. Core flows are keyboard-operable, screen readers announce status changes, response time on timed questions is individually adjustable (standard time, tenfold response time or no time limit), and the accessibly structured results report is PDF/UA-1-validated.',
-        linkLabel: 'Open the accessibility statement',
+        link: { label: 'Open the accessibility statement', target: 'accessibility' },
       },
     ],
   },

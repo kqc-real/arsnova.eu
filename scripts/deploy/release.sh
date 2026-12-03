@@ -57,7 +57,7 @@ replicas() {
 }
 
 smoke() {
-  docker exec -i arsnova-v3-app node --input-type=module - "$DEPLOY_SMOKE_URL" \
+  docker exec -i arsnova-v3-app node --input-type=module - "$DEPLOY_SMOKE_URL" --verify-instance-create-policy \
     <"$root/scripts/verify-production-serving.mjs"
 }
 

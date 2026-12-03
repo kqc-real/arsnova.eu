@@ -628,6 +628,12 @@ const de: Messages = {
           'Ja. Die Plattform ist Open Source und für den Betrieb mit Docker, PostgreSQL und Redis ausgelegt.',
       },
       {
+        question: 'Kann ich auf meiner Instanz einen Freigabecode für Live-Starts verlangen?',
+        answer:
+          'Ja. Im Eigenbetrieb kannst du Quiz-Uploads, neue Live-Sessions und eigenständige Blitzlichter mit einem Freigabecode schützen. Hosts erhalten den Code von dir und geben ihn bei der ersten geschützten Aktion im Browser-Tab ein. Die Freigabe gilt standardmäßig acht Stunden. Teilnehmende treten per Session-Code oder QR-Link bei. Quizze lassen sich auch ohne Freigabecode lokal erstellen und bearbeiten.',
+        link: { label: 'Freigabecode einrichten (GitHub)', target: 'instanceCreateAccess' },
+      },
+      {
         question: 'Was ist die Selbsteinschätzung im Quiz?',
         answer:
           'Eine optionale Zusatzabfrage nach bewertbaren Fragen: Teilnehmende geben auf einer Skala von 1–5 an, wie sicher sie sich ihrer Antwort sind. Punkte bleiben unverändert; in der Host-Auswertung siehst du Korrektheit × Antwortsicherheit und markierst falsche Antworten mit hoher Antwortsicherheit als Fehlkonzept-Signal. Nach Session-Ende fließt der Lernstand in Nachbesprechung und Ergebnisbericht (PDF) ein.',
@@ -671,7 +677,7 @@ const de: Messages = {
         question: 'Ist arsnova.eu barrierefrei?',
         answer:
           'arsnova.eu erfüllt WCAG 2.2 AA. Zentrale Abläufe sind per Tastatur bedienbar, Screenreader geben Statusänderungen aus, bei zeitlich begrenzten Fragen ist die Bearbeitungszeit individuell anpassbar (Standardzeit, zehnfache Bearbeitungszeit oder ohne Zeitlimit), und der barrierefrei strukturierte Ergebnisbericht ist PDF/UA-1-validiert.',
-        linkLabel: 'Erklärung zur Barrierefreiheit öffnen',
+        link: { label: 'Erklärung zur Barrierefreiheit öffnen', target: 'accessibility' },
       },
     ],
   },

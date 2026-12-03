@@ -356,6 +356,14 @@ export ARSNOVA_IMAGE=arsnova-eu:production
 npm run validate:pdfua
 ```
 
+Der Produktionsimage-Smoke prüft zuerst die offene Instanz-Policy. Anschließend
+startet er den App-Container im isolierten CI-Stack mit Freigabecode und einer
+Gültigkeitsdauer von 180 Sekunden neu. `scripts/ci/instance-create-http-smoke.mjs`
+prüft über HTTP mit echtem PostgreSQL und Redis die drei geschützten
+Create-Mutationen, die Fehlerkennzeichnung für den erneuten Angular-Versuch, die
+bestehenden Kapazitätsgrenzen und den sessiongebundenen Blitzlicht-Start mit
+Host-Token. Die bewusst kleinen Limits gelten für den Teststack.
+
 Der Worker-Smoke prüft im echten Compose-Service Netzwerk-/Secret-Abwesenheit,
 UID, Capabilities, `NoNewPrivs`, read-only Rootfs, Socketmodus und die
 PID-/RAM-/CPU-/`tmpfs`-Grenzen. Der gezeigte manuelle App-Smoke prüft die

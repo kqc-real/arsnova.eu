@@ -9,8 +9,12 @@ import {
 } from '@trpc/client';
 import { observable } from '@trpc/server/observable';
 import type { AppRouter } from '@arsnova/api';
-import type { TrpcWebSocketParticipantBinding } from '@arsnova/shared-types';
+import {
+  INSTANCE_CREATE_TOKEN_HEADER,
+  type TrpcWebSocketParticipantBinding,
+} from '@arsnova/shared-types';
 import { getFeedbackHostToken, normalizeFeedbackCode } from './feedback-host-token';
+import { getInstanceCreateGrant } from './instance-create-grant';
 import {
   getHostToken,
   normalizeHostSessionCode,
@@ -138,17 +142,25 @@ export function shouldUseUnbatchedHttpTransport(path: string): boolean {
   );
 }
 
+const INSTANCE_CREATE_PATHS = new Set(['quiz.upload', 'session.create', 'quickFeedback.create']);
+
 function createHttpRequestLink(): TRPCLink<AppRouter> {
   const url = resolveTrpcBatchLinkUrl();
   return splitLink({
     condition: (operation) =>
       typeof operation.context?.['hostSessionCode'] === 'string' ||
+      (INSTANCE_CREATE_PATHS.has(operation.path) && getInstanceCreateGrant() !== null) ||
       shouldUseUnbatchedHttpTransport(operation.path),
     true: httpLink<AppRouter>({
       url,
       headers({ op }) {
         const code = op.context['hostSessionCode'];
-        return createTrpcHeaders(typeof code === 'string' ? code : undefined);
+        const headers = createTrpcHeaders(typeof code === 'string' ? code : undefined);
+        if (INSTANCE_CREATE_PATHS.has(op.path)) {
+          const grant = getInstanceCreateGrant();
+          if (grant) headers[INSTANCE_CREATE_TOKEN_HEADER] = grant.token;
+        }
+        return headers;
       },
     }),
     false: httpBatchLink<AppRouter>({ url, headers: () => createTrpcHeaders() }),
