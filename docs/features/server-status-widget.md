@@ -366,13 +366,17 @@ monoton in `PlatformStatistic` geführt wird.
 
 Im Tab **Nutzung** speichert `SessionCompletionStatistic` qualifizierte UTC-Abschlusstage.
 `SessionQaDailyStatistic` erfasst je Session und UTC-Tag die Anzahl neu eingereichter Beiträge.
-Blitzlicht schreibt beim Erreichen der Schwelle eine Meldung mit Session-ID und UTC-Tag in die
-Redis-Warteschlange `qf:usage:pending:v1`. Der Nutzungs-Worker übernimmt sie idempotent in
+Blitzlicht zählt eindeutige IDs aus der Redis-Voter-Menge für Standard-Runden und aus dem
+Choices-Hash für Tempo-Runden. Beim Erreichen der Schwelle schreibt es eine Meldung mit
+Session-ID und UTC-Tag in die Redis-Warteschlange `qf:usage:pending:v1`.
+Der Nutzungs-Worker übernimmt sie idempotent in
 `QuickFeedbackParticipationStatistic` und entfernt sie nach erfolgreichem Commit aus Redis.
 Der Nutzungsbericht gruppiert alle Kriterien nach Session-ID. Die Quellen überdauern den Purge
 und enthalten weder Beiträge noch Stimm- oder Teilnehmerdaten.
 
-Die Migration übernimmt noch vorhandene Abschlüsse und Q&A-Beiträge. Frühere gelöschte
+Die Migration übernimmt noch vorhandene Abschlüsse und Q&A-Beiträge. Der gestartete
+Blitzlicht-Schreibpfad hält seinen ersten UTC-Tag fest, auch wenn noch keine Runde die
+Schwelle erreicht hat. Frühere gelöschte
 Abschlüsse oder Beiträge und Blitzlicht-Runden vor Beginn der Erfassung lassen sich nicht
 vollständig rückwirkend zählen. Liegt der gewählte Zeitraum vor Beginn der Blitzlicht-Erfassung,
 zeigt der Anteil »Keine Daten«. Überschneidet sich der Zeitraum nur teilweise mit der Erfassung,

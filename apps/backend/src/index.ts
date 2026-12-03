@@ -77,7 +77,6 @@ getYjsShareLegacyUuidCutoffAt();
 getRedis();
 startQaPlatformProjectionScheduler();
 startWebSocketTelemetryClusterPublisher();
-startUsageStatisticOutboxScheduler();
 void startSessionPurgeInvalidationSubscriber().catch((error: unknown) => {
   logger.warn(
     'Session-Purge-Invalidierungs-Subscriber konnte nicht starten:',
@@ -255,6 +254,7 @@ if (fs.existsSync(frontendDist)) {
 const server = app.listen(PORT, () => {
   logger.info(`🚀 Backend HTTP auf http://localhost:${PORT}`);
   logger.info(`   tRPC: http://localhost:${PORT}/trpc`);
+  startUsageStatisticOutboxScheduler();
   if (process.env['SESSION_CLEANUP_SCHEDULER_ENABLED'] !== 'false') {
     startSessionCleanupScheduler();
   }

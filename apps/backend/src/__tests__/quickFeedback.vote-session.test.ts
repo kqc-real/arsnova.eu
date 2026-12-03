@@ -1,3 +1,5 @@
+import { randomUUID } from 'node:crypto';
+import Redis from 'ioredis';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { trpcDodIt } from './test-utils/trpc-dod-evidence';
 import { TRPCError } from '@trpc/server';
@@ -1041,6 +1043,124 @@ describe('quickFeedback.vote und Session-Status', () => {
     );
   });
 
+  describe.skipIf(process.env['RUN_REDIS_QUICK_FEEDBACK_PARTICIPATION_TESTS'] !== '1')(
+    'Beteiligungszähler mit Redis',
+    () => {
+      const code = 'ABCDEF';
+      const feedbackKey = `qf:${code}`;
+      const votersKey = `qf:voters:${code}`;
+      const choicesKey = `qf:choices:${code}`;
+      const pendingKey = 'qf:usage:pending:v1';
+      const voters = Array.from({ length: 5 }, () => randomUUID());
+      let redis: Redis;
+
+      beforeEach(() => {
+        redis = new Redis(process.env['REDIS_URL'] ?? 'redis://127.0.0.1:6379', {
+          keyPrefix: `quick-feedback-participation-test:${randomUUID()}:`,
+        });
+        redisMock.get.mockImplementation((key: string) => redis.get(key));
+        redisMock.eval.mockImplementation((script: string, keyCount: number, ...args: string[]) =>
+          redis.eval(script, keyCount, ...args),
+        );
+        prismaMock.session.findUnique.mockResolvedValue({
+          id: SESSION_ID,
+          quickFeedbackEnabled: true,
+          quickFeedbackOpen: true,
+          status: 'ACTIVE',
+          endedAt: null,
+          expiresAt: new Date(Date.now() + 60_000),
+          _count: { participants: 5 },
+        });
+      });
+
+      afterEach(async () => {
+        try {
+          await redis.del(
+            feedbackKey,
+            votersKey,
+            choicesKey,
+            pendingKey,
+            `qf:known:${code}`,
+            `qf:tempo:buckets:${code}`,
+          );
+        } finally {
+          await redis.quit();
+        }
+      });
+
+      it('zählt die fünfte Standard-Stimme nach einer konkurrierenden Sperre', async () => {
+        await redis.set(
+          feedbackKey,
+          JSON.stringify({
+            type: 'MOOD',
+            locked: false,
+            totalVotes: 0,
+            distribution: { POSITIVE: 0, NEUTRAL: 0, NEGATIVE: 0 },
+            sessionBound: true,
+            sessionId: SESSION_ID,
+          }),
+        );
+        const vote = (voterId: string) =>
+          caller.vote({ sessionCode: code, voterId, value: 'POSITIVE' });
+        for (const voter of voters.slice(0, 3)) {
+          await vote(voter);
+        }
+
+        // Der Host hat den alten Stand gelesen. Stimme vier trifft vor dem Lua-Write ein.
+        redisMock.eval.mockImplementationOnce(
+          async (script: string, keyCount: number, ...args: string[]) => {
+            expect(script).toContain('QUICK_FEEDBACK_MUTATE');
+            await vote(voters[3]!);
+            return redis.eval(script, keyCount, ...args);
+          },
+        );
+        await expect(hostCaller.toggleLock({ sessionCode: code })).resolves.toMatchObject({
+          locked: true,
+        });
+        await expect(vote(voters[4]!)).rejects.toMatchObject({ code: 'FORBIDDEN' });
+        await expect(redis.smembers(pendingKey)).resolves.toEqual([]);
+
+        await expect(hostCaller.toggleLock({ sessionCode: code })).resolves.toMatchObject({
+          locked: false,
+        });
+        await vote(voters[4]!);
+        await expect(redis.scard(votersKey)).resolves.toBe(5);
+        await expect(redis.smembers(pendingKey)).resolves.toEqual([
+          expect.stringMatching(new RegExp(`^\\d+\\|${SESSION_ID}$`)),
+        ]);
+      });
+
+      it('berücksichtigt vier vor dem Rollout gespeicherte Tempo-Stimmen', async () => {
+        await redis.set(
+          feedbackKey,
+          JSON.stringify({
+            type: 'TEMPO',
+            locked: false,
+            totalVotes: 4,
+            distribution: { SPEED_UP: 0, FOLLOWING: 4, SLOW_DOWN: 0, LOST: 0 },
+            sessionBound: true,
+            sessionId: SESSION_ID,
+          }),
+        );
+        await redis.hset(
+          choicesKey,
+          Object.fromEntries(voters.slice(0, 4).map((id) => [id, 'FOLLOWING'])),
+        );
+
+        const vote = (voterId: string) =>
+          caller.vote({ sessionCode: code, voterId, value: 'SLOW_DOWN' });
+        await vote(voters[0]!);
+        await expect(redis.smembers(pendingKey)).resolves.toEqual([]);
+
+        await vote(voters[4]!);
+        await expect(redis.hlen(choicesKey)).resolves.toBe(5);
+        await expect(redis.smembers(pendingKey)).resolves.toEqual([
+          expect.stringMatching(new RegExp(`^\\d+\\|${SESSION_ID}$`)),
+        ]);
+      });
+    },
+  );
+
   it('speichert bei Tempo Auswahlen ohne One-Shot-Sperre', async () => {
     redisMock.get.mockResolvedValue(
       JSON.stringify({
@@ -1064,14 +1184,13 @@ describe('quickFeedback.vote und Session-Status', () => {
     expect(redisMock.hget).toHaveBeenCalledWith('qf:choices:ABCDEF', VOTER_ID);
     expect(redisMock.eval).toHaveBeenCalledWith(
       expect.any(String),
-      7,
+      6,
       'qf:ABCDEF',
       'qf:choices:ABCDEF',
       'qf:tempo:buckets:ABCDEF',
       'qf:known:ABCDEF',
       'qf:purged-session:v1:standalone',
       'qf:usage:pending:v1',
-      'qf:voters:ABCDEF',
       '',
       VOTER_ID,
       'SLOW_DOWN',

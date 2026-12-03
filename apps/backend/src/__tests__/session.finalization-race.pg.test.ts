@@ -30,7 +30,9 @@ import { prisma } from '../db';
 import { hashCapability } from '../lib/capabilityCrypto';
 import { loadVoteParticipant, persistChoiceVote } from '../lib/choiceVoteBatch';
 import { PLATFORM_STATISTIC_ID } from '../lib/platformStatistic';
-import { buildUsageReport } from '../lib/usageStatistic';
+import { processQuickFeedbackUsageStatistics } from '../lib/quickFeedbackUsageStatistic';
+import { buildUsageReport, stopUsageStatisticOutboxScheduler } from '../lib/usageStatistic';
+import { closeRedis } from '../redis';
 import { sessionRouter } from '../routers/session';
 
 const RUN_PG = process.env['RUN_PG_SESSION_RACE_TESTS'] === '1';
@@ -104,12 +106,44 @@ describe.skipIf(!RUN_PG)('session finalization races (PostgreSQL)', () => {
 
   afterAll(async () => {
     if (!dbReady) return;
+    await stopUsageStatisticOutboxScheduler();
+    await closeRedis();
     if (createdSessionIds.length > 0) {
       await prisma.session.deleteMany({ where: { id: { in: createdSessionIds } } });
     }
     if (createdQuizIds.length > 0) {
       await prisma.quiz.deleteMany({ where: { id: { in: createdQuizIds } } });
     }
+  });
+
+  it('erfasst Blitzlicht erst ab dem UTC-Tag des gestarteten Schreibpfads', async () => {
+    const dayMs = 86_400_000;
+    const now = new Date();
+    const today = now.toISOString().slice(0, 10);
+    const yesterday = new Date(now.getTime() - dayMs).toISOString().slice(0, 10);
+    await expect(participation(today)).resolves.toMatchObject({
+      quickFeedback: null,
+      allCriteria: null,
+      quickFeedbackTrackedFrom: null,
+    });
+
+    const clock = vi.spyOn(Date, 'now').mockReturnValue(now.getTime());
+    try {
+      await processQuickFeedbackUsageStatistics();
+    } finally {
+      clock.mockRestore();
+    }
+
+    await expect(participation(yesterday)).resolves.toMatchObject({
+      quickFeedback: null,
+      allCriteria: null,
+      quickFeedbackTrackedFrom: today,
+    });
+    await expect(participation(today)).resolves.toMatchObject({
+      quickFeedback: 0,
+      allCriteria: 0,
+      quickFeedbackTrackedFrom: today,
+    });
   });
 
   it('speichert Choice-Batches und Outbox atomar, dedupliziert Wiederholungen und prüft die Runde', async () => {
@@ -324,6 +358,7 @@ describe.skipIf(!RUN_PG)('session finalization races (PostgreSQL)', () => {
   });
 
   it('zählt offene Q&A-Sessions mit drei Beiträgen im Zeitraum und dedupliziert alle drei Kanäle', async () => {
+    await processQuickFeedbackUsageStatistics();
     const today = new Date().toISOString().slice(0, 10);
     const yesterday = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
     const todayBefore = await participationTotal(today);

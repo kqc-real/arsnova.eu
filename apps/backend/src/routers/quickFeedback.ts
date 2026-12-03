@@ -69,10 +69,10 @@ const QUICK_FEEDBACK_POLL_IDLE_MS = 1200;
 const TEMPO_DEFAULT_VALUE = 'FOLLOWING';
 const TEMPO_DEVIATION_VALUES = ['SPEED_UP', 'SLOW_DOWN', 'LOST'] as const;
 const RECORD_USAGE_LUA = `
-local function recordUsage(result, totalVotes, sessionId, pendingKey)
+local function recordUsage(result, sessionId, pendingKey, countCommand, votersKey)
   local round = result['roundStartedAt'] or 'legacy'
-  if sessionId == '' or totalVotes < ${QUICK_FEEDBACK_PARTICIPATION_MIN_VOTERS}
-    or result['usageRecordedRound'] == round then
+  if sessionId == '' or result['usageRecordedRound'] == round
+    or redis.call(countCommand, votersKey) < ${QUICK_FEEDBACK_PARTICIPATION_MIN_VOTERS} then
     return
   end
 
@@ -162,10 +162,10 @@ if expectedSessionId ~= '' then
   result['validatedParticipantVoteCount'] =
     (tonumber(result['validatedParticipantVoteCount']) or 0) + 1
 end
-recordUsage(result, result['totalVotes'], expectedSessionId, KEYS[6])
 local ttl = tonumber(ARGV[4])
-redis.call('SET', KEYS[1], cjson.encode(result), 'EX', ttl)
 redis.call('SADD', KEYS[2], ARGV[2])
+recordUsage(result, expectedSessionId, KEYS[6], 'SCARD', KEYS[2])
+redis.call('SET', KEYS[1], cjson.encode(result), 'EX', ttl)
 redis.call('EXPIRE', KEYS[2], ttl)
 redis.call('HSET', KEYS[3], ARGV[2], value)
 redis.call('EXPIRE', KEYS[3], ttl)
@@ -250,11 +250,7 @@ if expectedSessionId ~= '' then
   result['sessionId'] = expectedSessionId
 end
 local ttl = tonumber(ARGV[4])
-if expectedSessionId ~= '' and result['usageRecordedRound'] ~= (result['roundStartedAt'] or 'legacy') then
-  redis.call('SADD', KEYS[7], ARGV[2])
-  redis.call('EXPIRE', KEYS[7], ttl)
-  recordUsage(result, redis.call('SCARD', KEYS[7]), expectedSessionId, KEYS[6])
-end
+recordUsage(result, expectedSessionId, KEYS[6], 'HLEN', KEYS[2])
 redis.call('SET', KEYS[1], cjson.encode(result), 'EX', ttl)
 redis.call('EXPIRE', KEYS[2], ttl)
 redis.call('SET', KEYS[4], '1', 'EX', tonumber(ARGV[6]))
@@ -1503,14 +1499,13 @@ async function submitTempoVote(
   const bucketKey = tempoBucketsKey(code);
   const raw = await redis.eval(
     TEMPO_VOTE_SCRIPT,
-    7,
+    6,
     key,
     cKey,
     bucketKey,
     knownFeedbackKey(code),
     sessionFenceKey(sessionId),
     QUICK_FEEDBACK_USAGE_PENDING_KEY,
-    votersKey(code),
     sessionId ?? '',
     input.voterId,
     input.value,

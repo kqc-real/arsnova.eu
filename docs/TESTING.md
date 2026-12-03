@@ -1268,11 +1268,19 @@ RUN_PG_SESSION_RACE_TESTS=1 npm run test -w @arsnova/backend -- \
   src/__tests__/session.finalization-race.pg.test.ts
 ```
 
-Die Suite prüft auch den zeitraumbezogenen Beteiligungszähler im Nutzungstab. Sie deckt
+Die Suite benötigt PostgreSQL mit angewendeten Migrationen sowie Redis. Sie prüft auch den
+zeitraumbezogenen Beteiligungszähler im Nutzungstab und den Start der Blitzlicht-Erfassung
+am UTC-Tag des gestarteten Schreibpfads. Sie deckt
 fünf Erstteilnahmen beim Abschluss, drei Q&A-Beiträge über UTC-Tage in offenen Sessions,
 Einmalzählung bei mehreren Kanälen, Wiederöffnen, Sessionlöschung und konkurrierende
-Host-Übergänge ab. Die Blitzlicht-Abstimmung prüft die Übergabe der Qualifikation ab fünf
-verschiedenen Abstimmenden für Standard- und Tempo-Runden.
+Host-Übergänge ab. Zwei Regressionstests mit Redis 7.4 prüfen die Schwelle von fünf
+verschiedenen Abstimmenden nach parallelem Sperren und Entsperren einer Standard-Runde
+sowie beim Versionswechsel während einer Tempo-Runde.
+
+```bash
+RUN_REDIS_QUICK_FEEDBACK_PARTICIPATION_TESTS=1 npm run test -w @arsnova/backend -- \
+  src/__tests__/quickFeedback.vote-session.test.ts -t Beteiligungszähler
+```
 
 Der Zielhost-Vergleich verwendet insgesamt 60 DB-Verbindungen pro
 Aufbau, frische Daten und dieselben 500er- und 30 × 30-Profile.
