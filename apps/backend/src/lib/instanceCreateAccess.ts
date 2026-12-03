@@ -4,6 +4,7 @@ import { setTimeout } from 'node:timers/promises';
 import {
   INSTANCE_CREATE_TOKEN_HEADER,
   InstanceCreateTokenSchema,
+  InstanceCreateUnlockDurationSchema,
   type InstanceCreateGrant,
 } from '@arsnova/shared-types';
 import { TRPCError } from '@trpc/server';
@@ -40,6 +41,13 @@ export function instanceCreateRequiresUnlock(): boolean {
   return readInstanceCreateSecret() !== null;
 }
 
+export function getInstanceCreateUnlockDurationSeconds(): number {
+  const duration = InstanceCreateUnlockDurationSchema.safeParse(
+    Number(process.env['INSTANCE_CREATE_SESSION_TTL_SECONDS']),
+  );
+  return duration.data ?? DEFAULT_TTL_SECONDS;
+}
+
 export class InstanceCreateAccessRequired extends Error {}
 
 function digest(value: string): Buffer {
@@ -65,7 +73,7 @@ export async function requireInstanceCreateAccess(req?: IncomingMessage): Promis
   }
   throw new TRPCError({
     code: 'UNAUTHORIZED',
-    message: 'Freigabe dieser Instanz erforderlich.',
+    message: 'Für den Live-Start ist ein Freigabecode erforderlich.',
     cause: new InstanceCreateAccessRequired(),
   });
 }
@@ -75,7 +83,7 @@ export async function unlockInstanceCreates(candidate: string): Promise<Instance
   if (secret === null) {
     throw new TRPCError({
       code: 'PRECONDITION_FAILED',
-      message: 'Diese Instanz benötigt keinen Freigabecode.',
+      message: 'Dieser Live-Start benötigt keinen Freigabecode.',
     });
   }
 
@@ -96,11 +104,7 @@ export async function unlockInstanceCreates(candidate: string): Promise<Instance
     throw new TRPCError({ code: 'UNAUTHORIZED', message: 'Ungültiger Freigabecode.' });
   }
 
-  const configuredTtl = Number(process.env['INSTANCE_CREATE_SESSION_TTL_SECONDS']);
-  const ttl =
-    Number.isSafeInteger(configuredTtl) && configuredTtl >= 60 && configuredTtl <= 604_800
-      ? configuredTtl
-      : DEFAULT_TTL_SECONDS;
+  const ttl = getInstanceCreateUnlockDurationSeconds();
   const token = randomBytes(32).toString('base64url');
   const expiresAt = new Date(Date.now() + ttl * 1000).toISOString();
   const stored = await getRedis().set(grantKey(token), grantProof(secret, token), 'EX', ttl);

@@ -38545,12 +38545,16 @@
         <target>In attesa di invio</target>
       </trans-unit>
       <trans-unit id="instanceCreate.title" datatype="html">
-        <source>Freigabecode dieser Instanz</source>
-        <target>Codice di accesso per questa istanza</target>
+        <source>Live-Start freigeben</source>
+        <target>Sblocca l’avvio in diretta</target>
       </trans-unit>
       <trans-unit id="instanceCreate.hint" datatype="html">
-        <source>Gib den Freigabecode dieser Instanz ein, um eigene Inhalte live zu schalten.</source>
-        <target>Inserisci il codice di accesso di questa istanza per usare i tuoi contenuti in diretta.</target>
+        <source>Du brauchst einen Freigabecode, um eigene Inhalte live zu schalten. Den Code bekommst du vom Betreiber der Website.</source>
+        <target>Ti serve un codice di accesso per usare i tuoi contenuti in diretta. Chiedilo a chi gestisce il sito.</target>
+      </trans-unit>
+      <trans-unit id="instanceCreate.duration" datatype="html">
+        <source>Die Freigabe gilt <x id="INTERPOLATION" equiv-text="{{ duration }}"/> in diesem Browser-Tab. Danach brauchst du den Code beim nächsten Live-Start erneut.</source>
+        <target>L’accesso dura <x id="INTERPOLATION" equiv-text="{{ duration }}"/> in questa scheda del browser. Poi ti servirà di nuovo il codice al prossimo avvio in diretta.</target>
       </trans-unit>
       <trans-unit id="instanceCreate.label" datatype="html">
         <source>Freigabecode</source>

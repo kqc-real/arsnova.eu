@@ -297,7 +297,7 @@ erfordern Code-, Lasttest- und Deployment-Review.
 
 Erstelle danach die App-Container mit der aktualisierten Umgebung neu. Für mehrere Replikate gilt der [Ablauf für App-Umgebungsvariablen](operations/PRODUCTION-REPLICAS.md#app-umgebung-ändern). Die öffentliche tRPC-Query `instance.getCreatePolicy` zeigt danach `publicCreatesRequireUnlock: true`. Für die Rückkehr zum offenen Betrieb entfernst du `INSTANCE_CREATE_SECRET`, erstellst die App-Container erneut und prüfst den Wert `false`.
 
-Der Code wird vor Quiz-Uploads, freien Live-Starts und Standalone-Blitzlicht benötigt. Die Freigabe endet standardmäßig nach acht Stunden. `INSTANCE_CREATE_SESSION_TTL_SECONDS` akzeptiert 60 bis 604.800 Sekunden. Eine Rotation des Codes macht alte Freigaben ungültig. Lokal gespeicherte Quizze, Teilnahme und bestehende Host-Berechtigungen folgen ihren bisherigen Regeln. Der Redis-Ausfallpfad lässt geschützte Schreibzugriffe geschlossen. [ADR-0037](architecture/decisions/0037-optional-instance-create-gate.md)
+Der Code wird vor Quiz-Uploads, freien Live-Starts und Standalone-Blitzlicht benötigt. Die Freigabe endet standardmäßig nach acht Stunden. `INSTANCE_CREATE_SESSION_TTL_SECONDS` akzeptiert 60 bis 604.800 Sekunden. Der Dialog »Live-Start freigeben« zeigt die konfigurierte Dauer pro Browser-Tab an. Eine Rotation des Codes macht alte Freigaben ungültig. Lokal gespeicherte Quizze, Teilnahme und bestehende Host-Berechtigungen folgen ihren bisherigen Regeln. Der Redis-Ausfallpfad lässt geschützte Schreibzugriffe geschlossen. [ADR-0037](architecture/decisions/0037-optional-instance-create-gate.md)
 
 ### Security- und Lastmonitoring
 

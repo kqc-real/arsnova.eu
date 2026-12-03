@@ -56,10 +56,11 @@ describe('InstanceCreateAccessService', () => {
   });
 
   it('wartet auf die Freigabe und startet nach Abbruch keine Mutation', async () => {
-    query.mockResolvedValue({ publicCreatesRequireUnlock: true });
+    query.mockResolvedValue({ publicCreatesRequireUnlock: true, unlockDurationSeconds: 5_403 });
     const action = vi.fn().mockResolvedValue('created');
     const attempt = gate.run(action, view);
     await vi.waitFor(() => expect(open).toHaveBeenCalledOnce());
+    expect(open).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ data: 5_403 }));
     expect(action).not.toHaveBeenCalled();
     closed.next(undefined);
     await expect(attempt).resolves.toBeUndefined();
@@ -67,6 +68,7 @@ describe('InstanceCreateAccessService', () => {
   });
 
   it('wiederholt nur den abgelehnten Aufruf nach Erneuerung einer widerrufenen Freigabe', async () => {
+    query.mockResolvedValue({ publicCreatesRequireUnlock: true, unlockDurationSeconds: 3_600 });
     setInstanceCreateGrant(grant('a'.repeat(43)));
     const action = vi
       .fn()
@@ -74,6 +76,7 @@ describe('InstanceCreateAccessService', () => {
       .mockResolvedValueOnce('created');
     const attempt = gate.run(action, view);
     await vi.waitFor(() => expect(open).toHaveBeenCalledOnce());
+    expect(open).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ data: 3_600 }));
     expect(getInstanceCreateGrant()).toBeNull();
     expect(action).toHaveBeenCalledOnce();
     setInstanceCreateGrant(grant('b'.repeat(43)));

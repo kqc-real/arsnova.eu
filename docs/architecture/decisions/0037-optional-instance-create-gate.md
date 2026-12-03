@@ -90,7 +90,7 @@ Für den gemeinsamen Betrieb prüfen die Vertragstests einen erfolgreichen Verla
 
 Ablauf:
 
-1. `instance.getCreatePolicy` liefert `{ publicCreatesRequireUnlock: boolean }` für die freien Einstiegspunkte aus Abschnitt 2.
+1. `instance.getCreatePolicy` meldet, ob freie Uploads und Live-Starts eine Freigabe erfordern. Bei aktivem Schutz liefert die Query zusätzlich die konfigurierte Gültigkeitsdauer `unlockDurationSeconds` für den Dialog.
 2. `instance.unlockCreates` prüft das Secret und legt ein opakes Redis-Token mit TTL an.
 3. Freie Uploads und Starts prüfen das Token mit `requireInstanceCreateAccess` vor dem ersten Schreibzugriff. Der HTTP-Header lautet `x-instance-create-token`.
 4. Frontend speichert das Token in `sessionStorage`, nicht in `localStorage`.
@@ -109,7 +109,7 @@ Local-First bleibt frei. Die Sperre erscheint erst, wenn die Nutzerin oder der N
 Verhalten:
 
 - Ist die Instanz offen: keine zusätzliche UI.
-- Ist sie geschlossen und kein gültiges Token vorhanden: Dialog »Freigabecode dieser Instanz« vor dem freien Upload, dem freien Start oder dem Wechsel auf ein eigenes Quiz.
+- Ist der Schutz aktiviert und fehlt eine gültige Freigabe, öffnet sich der Dialog »Live-Start freigeben« vor dem freien Upload, dem freien Start oder dem Wechsel auf ein eigenes Quiz. Der Dialog nennt den Betreiber der Website als Bezugsquelle für den Code und zeigt die Gültigkeitsdauer für den aktuellen Browser-Tab. Nach Ablauf wird der Code beim nächsten geschützten Start erneut abgefragt.
 - Falscher Code: klare Fehlermeldung, Fokus bleibt im Dialog, Create wird nicht gesendet.
 - Erfolgreicher Unlock: Token setzen, ursprüngliche Aktion fortsetzen, kein Redirect auf `/admin`.
 - Ablauf oder `UNAUTHORIZED`: Dialog erneut, laufende Host-Session bleibt gültig.

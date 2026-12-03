@@ -1,5 +1,6 @@
 import { DestroyRef, inject, Injectable } from '@angular/core';
 import { MatDialog } from '@angular/material/dialog';
+import type { InstanceCreatePolicy } from '@arsnova/shared-types';
 import { TRPCClientError } from '@trpc/client';
 import { firstValueFrom } from 'rxjs';
 import { InstanceCreateUnlockDialogComponent } from '../shared/instance-create-unlock-dialog.component';
@@ -10,16 +11,11 @@ import { trpc } from './trpc.client';
 export class InstanceCreateAccessService {
   private readonly dialog = inject(MatDialog);
   private openPolicyConfirmed = false;
-  private policyCheck?: Promise<boolean>;
+  private policyCheck?: Promise<InstanceCreatePolicy>;
   private unlock?: Promise<boolean>;
 
   async run<T>(action: () => Promise<T>, view: DestroyRef): Promise<T | undefined> {
-    if (!getInstanceCreateGrant() && (await this.requiresUnlock())) {
-      if (view.destroyed || (!getInstanceCreateGrant() && !(await this.requestUnlock()))) {
-        return undefined;
-      }
-    }
-    if (view.destroyed) return undefined;
+    if (!(await this.ensureAccess(view)) || view.destroyed) return undefined;
     const attemptedToken = getInstanceCreateGrant()?.token;
     try {
       return await action();
@@ -37,23 +33,30 @@ export class InstanceCreateAccessService {
 
       this.openPolicyConfirmed = false;
       if (getInstanceCreateGrant()?.token === attemptedToken) setInstanceCreateGrant(null);
-      if (view.destroyed || (!getInstanceCreateGrant() && !(await this.requestUnlock()))) {
-        return undefined;
-      }
+      if (!(await this.ensureAccess(view)) || view.destroyed) return undefined;
       // Der Server hat genau diese Mutation vor dem Schreibvorgang abgelehnt.
-      return view.destroyed ? undefined : action();
+      return action();
     }
   }
 
-  private requiresUnlock(): Promise<boolean> {
-    if (this.openPolicyConfirmed) return Promise.resolve(false);
+  private async ensureAccess(view: DestroyRef): Promise<boolean> {
+    if (view.destroyed) return false;
+    if (getInstanceCreateGrant() || this.openPolicyConfirmed) return true;
+
+    const policy = await this.readPolicy();
+    if (view.destroyed) return false;
+    if (!policy.publicCreatesRequireUnlock || getInstanceCreateGrant()) return true;
+    return this.requestUnlock(policy.unlockDurationSeconds);
+  }
+
+  private readPolicy(): Promise<InstanceCreatePolicy> {
     this.policyCheck ??= trpc.instance.getCreatePolicy
       .query()
-      .then(({ publicCreatesRequireUnlock }) => {
-        this.openPolicyConfirmed = !publicCreatesRequireUnlock;
-        return publicCreatesRequireUnlock;
+      .then((policy) => {
+        this.openPolicyConfirmed = !policy.publicCreatesRequireUnlock;
+        return policy;
       })
-      .catch((error: unknown) => {
+      .catch((error: unknown): InstanceCreatePolicy => {
         if (error instanceof TRPCClientError) {
           const data: unknown = error.data;
           // Ein noch nicht aktualisierter Server kennt den Policy-Endpunkt nicht.
@@ -63,7 +66,7 @@ export class InstanceCreateAccessService {
             'code' in data &&
             data.code === 'NOT_FOUND'
           ) {
-            return false;
+            return { publicCreatesRequireUnlock: false };
           }
         }
         throw error;
@@ -74,7 +77,7 @@ export class InstanceCreateAccessService {
     return this.policyCheck;
   }
 
-  private requestUnlock(): Promise<boolean> {
+  private requestUnlock(durationSeconds: number): Promise<boolean> {
     this.unlock ??= firstValueFrom(
       this.dialog
         .open(InstanceCreateUnlockDialogComponent, {
@@ -82,6 +85,8 @@ export class InstanceCreateAccessService {
           maxWidth: 'calc(100vw - 1.5rem)',
           autoFocus: 'first-tabbable',
           restoreFocus: true,
+          ariaDescribedBy: 'instance-create-hint instance-create-duration',
+          data: durationSeconds,
         })
         .afterClosed(),
     )

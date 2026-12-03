@@ -1,5 +1,6 @@
+import { LOCALE_ID } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { MatDialogRef, MatDialogState } from '@angular/material/dialog';
+import { MAT_DIALOG_DATA, MatDialogRef, MatDialogState } from '@angular/material/dialog';
 import { TRPCClientError } from '@trpc/client';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { getInstanceCreateGrant, setInstanceCreateGrant } from '../core/instance-create-grant';
@@ -18,7 +19,11 @@ describe('InstanceCreateUnlockDialogComponent', () => {
     dialog.getState.mockReturnValue(MatDialogState.OPEN);
     TestBed.configureTestingModule({
       imports: [InstanceCreateUnlockDialogComponent],
-      providers: [{ provide: MatDialogRef, useValue: dialog }],
+      providers: [
+        { provide: MatDialogRef, useValue: dialog },
+        { provide: MAT_DIALOG_DATA, useValue: 5_403 },
+        { provide: LOCALE_ID, useValue: 'de-DE' },
+      ],
     });
   });
 
@@ -37,6 +42,13 @@ describe('InstanceCreateUnlockDialogComponent', () => {
       submit: () => element.querySelector('form')!.dispatchEvent(new Event('submit')),
     };
   }
+
+  it('nennt die konfigurierte Dauer und den nächsten Zeitpunkt für die Codeabfrage', () => {
+    const { element } = enterCode();
+    const hint = element.querySelector('#instance-create-duration')?.textContent;
+    expect(hint).toContain('1 Stunde, 30 Minuten und 3 Sekunden');
+    expect(hint).toContain('nächsten Live-Start erneut');
+  });
 
   it('meldet einen falschen Code am fokussierten Feld und erlaubt eine Wiederholung', async () => {
     mutate.mockRejectedValueOnce(

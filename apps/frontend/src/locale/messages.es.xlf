@@ -38545,12 +38545,16 @@
         <target>Pendiente de envío</target>
       </trans-unit>
       <trans-unit id="instanceCreate.title" datatype="html">
-        <source>Freigabecode dieser Instanz</source>
-        <target>Código de acceso de esta instancia</target>
+        <source>Live-Start freigeben</source>
+        <target>Desbloquear el inicio en directo</target>
       </trans-unit>
       <trans-unit id="instanceCreate.hint" datatype="html">
-        <source>Gib den Freigabecode dieser Instanz ein, um eigene Inhalte live zu schalten.</source>
-        <target>Introduce el código de acceso de esta instancia para publicar tu propio contenido en directo.</target>
+        <source>Du brauchst einen Freigabecode, um eigene Inhalte live zu schalten. Den Code bekommst du vom Betreiber der Website.</source>
+        <target>Necesitas un código de acceso para usar tu propio contenido en directo. Pídeselo a la persona que gestiona el sitio.</target>
+      </trans-unit>
+      <trans-unit id="instanceCreate.duration" datatype="html">
+        <source>Die Freigabe gilt <x id="INTERPOLATION" equiv-text="{{ duration }}"/> in diesem Browser-Tab. Danach brauchst du den Code beim nächsten Live-Start erneut.</source>
+        <target>El acceso dura <x id="INTERPOLATION" equiv-text="{{ duration }}"/> en esta pestaña. Después, volverás a necesitar el código la próxima vez que inicies una sesión en directo.</target>
       </trans-unit>
       <trans-unit id="instanceCreate.label" datatype="html">
         <source>Freigabecode</source>

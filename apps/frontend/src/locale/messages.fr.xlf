@@ -38545,12 +38545,16 @@
         <target>En attente</target>
       </trans-unit>
       <trans-unit id="instanceCreate.title" datatype="html">
-        <source>Freigabecode dieser Instanz</source>
-        <target>Code d’accès à cette instance</target>
+        <source>Live-Start freigeben</source>
+        <target>Débloquer le lancement en direct</target>
       </trans-unit>
       <trans-unit id="instanceCreate.hint" datatype="html">
-        <source>Gib den Freigabecode dieser Instanz ein, um eigene Inhalte live zu schalten.</source>
-        <target>Saisis le code d’accès de cette instance pour diffuser tes propres contenus.</target>
+        <source>Du brauchst einen Freigabecode, um eigene Inhalte live zu schalten. Den Code bekommst du vom Betreiber der Website.</source>
+        <target>Tu as besoin d’un code d’accès pour lancer tes propres contenus en direct. Demande-le à la personne qui gère le site.</target>
+      </trans-unit>
+      <trans-unit id="instanceCreate.duration" datatype="html">
+        <source>Die Freigabe gilt <x id="INTERPOLATION" equiv-text="{{ duration }}"/> in diesem Browser-Tab. Danach brauchst du den Code beim nächsten Live-Start erneut.</source>
+        <target>L’accès est valable pendant <x id="INTERPOLATION" equiv-text="{{ duration }}"/> dans cet onglet. Après ce délai, tu devras saisir le code au prochain lancement en direct.</target>
       </trans-unit>
       <trans-unit id="instanceCreate.label" datatype="html">
         <source>Freigabecode</source>

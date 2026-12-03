@@ -1,12 +1,39 @@
-import { Component, DestroyRef, ElementRef, inject, signal, viewChild } from '@angular/core';
+import {
+  Component,
+  DestroyRef,
+  ElementRef,
+  LOCALE_ID,
+  inject,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
-import { MatDialogModule, MatDialogRef, MatDialogState } from '@angular/material/dialog';
+import {
+  MAT_DIALOG_DATA,
+  MatDialogModule,
+  MatDialogRef,
+  MatDialogState,
+} from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { TRPCClientError } from '@trpc/client';
 import { setInstanceCreateGrant } from '../core/instance-create-grant';
 import { trpc } from '../core/trpc.client';
+
+function formatUnlockDuration(seconds: number, locale: string): string {
+  const parts = [
+    { unit: 'day', value: Math.floor(seconds / 86_400) },
+    { unit: 'hour', value: Math.floor((seconds % 86_400) / 3_600) },
+    { unit: 'minute', value: Math.floor((seconds % 3_600) / 60) },
+    { unit: 'second', value: seconds % 60 },
+  ]
+    .filter(({ value }) => value > 0)
+    .map(({ unit, value }) =>
+      new Intl.NumberFormat(locale, { style: 'unit', unit, unitDisplay: 'long' }).format(value),
+    );
+  return new Intl.ListFormat(locale).format(parts);
+}
 
 @Component({
   selector: 'app-instance-create-unlock-dialog',
@@ -29,14 +56,19 @@ import { trpc } from '../core/trpc.client';
       <span class="dialog-title-header__icon"><mat-icon aria-hidden="true">lock</mat-icon></span>
       <span class="dialog-title-header__copy">
         <span class="dialog-title-header__heading" i18n="@@instanceCreate.title"
-          >Freigabecode dieser Instanz</span
+          >Live-Start freigeben</span
         >
       </span>
     </h2>
     <form (submit)="unlock($event)" novalidate>
       <mat-dialog-content>
-        <p i18n="@@instanceCreate.hint">
-          Gib den Freigabecode dieser Instanz ein, um eigene Inhalte live zu schalten.
+        <p id="instance-create-hint" i18n="@@instanceCreate.hint">
+          Du brauchst einen Freigabecode, um eigene Inhalte live zu schalten. Den Code bekommst du
+          vom Betreiber der Website.
+        </p>
+        <p id="instance-create-duration" i18n="@@instanceCreate.duration">
+          Die Freigabe gilt {{ duration }} in diesem Browser-Tab. Danach brauchst du den Code beim
+          nächsten Live-Start erneut.
         </p>
         <mat-form-field appearance="outline">
           <mat-label i18n="@@instanceCreate.label">Freigabecode</mat-label>
@@ -83,6 +115,10 @@ export class InstanceCreateUnlockDialogComponent {
     inject<MatDialogRef<InstanceCreateUnlockDialogComponent, boolean>>(MatDialogRef);
   private readonly view = inject(DestroyRef);
   private readonly input = viewChild.required<ElementRef<HTMLInputElement>>('codeInput');
+  protected readonly duration = formatUnlockDuration(
+    inject<number>(MAT_DIALOG_DATA),
+    inject(LOCALE_ID),
+  );
   protected readonly pending = signal(false);
   protected readonly secret = signal('');
   protected readonly error = signal<string | null>(null);

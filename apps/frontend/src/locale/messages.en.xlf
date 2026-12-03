@@ -38599,12 +38599,16 @@
         <target>Queued</target>
       </trans-unit>
       <trans-unit id="instanceCreate.title" datatype="html">
-        <source>Freigabecode dieser Instanz</source>
-        <target>Access code for this instance</target>
+        <source>Live-Start freigeben</source>
+        <target>Unlock live hosting</target>
       </trans-unit>
       <trans-unit id="instanceCreate.hint" datatype="html">
-        <source>Gib den Freigabecode dieser Instanz ein, um eigene Inhalte live zu schalten.</source>
-        <target>Enter this instance’s access code to go live with your own content.</target>
+        <source>Du brauchst einen Freigabecode, um eigene Inhalte live zu schalten. Den Code bekommst du vom Betreiber der Website.</source>
+        <target>You need an access code to go live with your own content. Ask the person who runs this site for the code.</target>
+      </trans-unit>
+      <trans-unit id="instanceCreate.duration" datatype="html">
+        <source>Die Freigabe gilt <x id="INTERPOLATION" equiv-text="{{ duration }}"/> in diesem Browser-Tab. Danach brauchst du den Code beim nächsten Live-Start erneut.</source>
+        <target>Access lasts for <x id="INTERPOLATION" equiv-text="{{ duration }}"/> in this browser tab. After that, you’ll need the code the next time you go live.</target>
       </trans-unit>
       <trans-unit id="instanceCreate.label" datatype="html">
         <source>Freigabecode</source>

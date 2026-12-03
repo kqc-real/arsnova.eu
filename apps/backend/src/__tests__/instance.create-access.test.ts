@@ -71,7 +71,10 @@ describe('Instanzfreigabe', () => {
       vi.stubEnv('INSTANCE_CREATE_SECRET', secret);
       const now = new Date('2026-12-03T08:00:00Z');
       vi.setSystemTime(now);
-      await expect(caller.getCreatePolicy()).resolves.toEqual({ publicCreatesRequireUnlock: true });
+      await expect(caller.getCreatePolicy()).resolves.toEqual({
+        publicCreatesRequireUnlock: true,
+        unlockDurationSeconds: 28_800,
+      });
       const grant = await caller.unlockCreates({ secret });
       expect(grant.expiresAt).toBe('2026-12-03T16:00:00.000Z');
       const [key, proof, mode, ttl] = redis.set.mock.calls[0]!;
@@ -126,6 +129,22 @@ describe('Instanzfreigabe', () => {
       cause: { retryAfterSeconds: 17 },
     });
     expect(redis.set).not.toHaveBeenCalled();
+  });
+
+  it('meldet und verwendet eine individuell konfigurierte Freigabedauer', async () => {
+    vi.stubEnv('INSTANCE_CREATE_SECRET', secret);
+    vi.stubEnv('INSTANCE_CREATE_SESSION_TTL_SECONDS', '5403');
+    const now = new Date('2026-12-03T08:00:00Z');
+    vi.setSystemTime(now);
+
+    await expect(caller.getCreatePolicy()).resolves.toEqual({
+      publicCreatesRequireUnlock: true,
+      unlockDurationSeconds: 5_403,
+    });
+    await expect(caller.unlockCreates({ secret })).resolves.toMatchObject({
+      expiresAt: '2026-12-03T09:30:03.000Z',
+    });
+    expect(redis.set).toHaveBeenCalledWith(expect.any(String), expect.any(String), 'EX', 5_403);
   });
 
   it('weist ein vorhandenes Token nach Rotation und bei Redis-Ausfall zurück', async () => {
