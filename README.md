@@ -105,6 +105,16 @@ Produktionsrelevante Dokumente:
 - [Tests & CI](./docs/TESTING.md)
 - [Admin-Flow](./docs/implementation/ADMIN-FLOW.md)
 
+### Live-Starts mit Freigabecode absichern
+
+Mit dem optionalen Instanzschutz können Betreiber einer selbst gehosteten Installation Quiz-Uploads, neue Live-Sessions (auch leere Räume und Q&A) und eigenständige Blitzlichter auf Hosts mit Freigabecode beschränken. Quizze lassen sich weiterhin lokal erstellen und bearbeiten. Teilnehmende treten per Session-Code oder QR-Link bei. Hosts steuern laufende Sessions und sessiongebundene Blitzlichter mit ihrem vorhandenen Host-Zugang. [PR #785](https://github.com/kqc-real/arsnova.eu/pull/785)
+
+1. **Aktivieren.** In `.env.production` die Variable `INSTANCE_CREATE_SECRET` auf einen zufälligen Freigabecode mit 16 bis 256 Zeichen setzen, etwa erzeugt mit `openssl rand -hex 24`. Der Wert muss sich von `ADMIN_SECRET` und `ADMIN_DIAGNOSTIC_SECRET` unterscheiden. Anschließend alle App-Container mit der aktualisierten Umgebung neu erstellen. Für Replikate gilt der [Ablauf für Änderungen der App-Umgebung](./docs/operations/PRODUCTION-REPLICAS.md#app-umgebung-ändern).
+2. **Code ausgeben und prüfen.** Den Freigabecode an berechtigte Lehrende und Moderierende weitergeben. Bei aktivem Schutz meldet `/trpc/instance.getCreatePolicy` den Wert `publicCreatesRequireUnlock: true`. Bei der ersten geschützten Aktion im Browser-Tab fragt der Dialog »Live-Start freigeben« nach dem Code. Die Freigabe gilt standardmäßig acht Stunden. Für eine andere Dauer `INSTANCE_CREATE_SESSION_TTL_SECONDS` auf eine ganze Zahl zwischen 60 und 604.800 Sekunden setzen. Nach Ablauf fragt die App bei der nächsten geschützten Aktion erneut. Ein Wechsel des Codes macht bereits erteilte Freigaben ungültig.
+3. **Offenen Betrieb wiederherstellen.** Ohne gesetzten Freigabecode sind Uploads und Live-Starts standardmäßig offen. Zum Deaktivieren `INSTANCE_CREATE_SECRET` entfernen, alle App-Container neu erstellen und `publicCreatesRequireUnlock: false` prüfen.
+
+Die [Produktionsvorlage](./.env.production.example) und die [Referenz der Umgebungsvariablen](./docs/ENVIRONMENT.md) dokumentieren die Einstellungen.
+
 ### Go-Live-Checkliste für Institutionen
 
 Vor öffentlichem Betrieb sollten mindestens diese Punkte geklärt und getestet sein:

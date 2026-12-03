@@ -244,7 +244,11 @@ export interface FaqMessages {
   eyebrow: string;
   title: string;
   answerLabel: string;
-  items: Array<{ question: string; answer: string; linkLabel?: string }>;
+  items: Array<{
+    question: string;
+    answer: string;
+    link?: { label: string; target: 'accessibility' | 'instanceCreateAccess' };
+  }>;
 }
 
 export interface CtaSectionMessages {

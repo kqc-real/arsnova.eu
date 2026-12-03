@@ -637,6 +637,12 @@ const fr: Messages = {
           'Oui. La plateforme est open source et conçue pour fonctionner avec Docker, PostgreSQL et Redis.',
       },
       {
+        question: 'Puis-je exiger un code d’accès pour les lancements en direct sur mon instance ?',
+        answer:
+          'Oui. Si tu héberges la plateforme, tu peux exiger un code d’accès pour envoyer des quiz sur le serveur, lancer de nouvelles sessions en direct et démarrer un feedback express autonome. Les animateurs reçoivent le code de ta part et le saisissent lors de la première action protégée dans un onglet. L’accès dure huit heures par défaut. Les participants rejoignent la session avec un code de session ou un lien QR. Tu peux créer et modifier des quiz sur ton appareil sans code d’accès.',
+        link: { label: 'Configurer le code d’accès (en allemand)', target: 'instanceCreateAccess' },
+      },
+      {
         question: 'À quoi sert la confiance dans la réponse ?',
         answer:
           'Pour les questions notées, tu peux demander aux participants d’indiquer leur confiance dans leur réponse sur une échelle de 1 à 5. Cela ne change pas les points. Le croisement entre l’exactitude des réponses et la confiance aide à repérer de possibles conceptions erronées, notamment lorsqu’une réponse incorrecte est donnée avec une confiance élevée. Ces informations alimentent le débriefing et le rapport PDF après la session.',
@@ -680,7 +686,7 @@ const fr: Messages = {
         question: 'arsnova.eu est-il accessible ?',
         answer:
           'arsnova.eu est conforme aux WCAG 2.2, niveau AA. Les parcours centraux sont utilisables au clavier, les lecteurs d’écran annoncent les changements d’état, le temps de réponse des questions chronométrées est ajustable individuellement (temps standard, temps décuplé ou sans limite), et le rapport de résultats structuré de façon accessible est validé PDF/UA-1.',
-        linkLabel: 'Ouvrir la déclaration d’accessibilité',
+        link: { label: 'Ouvrir la déclaration d’accessibilité', target: 'accessibility' },
       },
     ],
   },

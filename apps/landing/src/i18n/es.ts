@@ -629,6 +629,15 @@ const es: Messages = {
           'Sí. La plataforma es de código abierto y está diseñada para funcionar con Docker, PostgreSQL y Redis.',
       },
       {
+        question: '¿Puedo exigir un código de acceso para iniciar sesiones en mi instancia?',
+        answer:
+          'Sí. Si alojas la plataforma, puedes exigir un código de acceso para subir cuestionarios, iniciar nuevas sesiones en directo y lanzar sondeos rápidos independientes. Comparte el código con quienes dirigen las sesiones. Lo introducirán al realizar la primera acción protegida en una pestaña. El acceso dura ocho horas de forma predeterminada. Los participantes entran con un código de sesión o un enlace QR. Puedes crear y editar cuestionarios en tu dispositivo sin código de acceso.',
+        link: {
+          label: 'Configurar el código de acceso (en alemán)',
+          target: 'instanceCreateAccess',
+        },
+      },
+      {
         question: '¿Qué es la seguridad en la respuesta?',
         answer:
           'Es un ajuste opcional para las preguntas puntuables. Después de responder, los participantes indican su seguridad del 1 al 5. No afecta a los puntos. Al mostrar los resultados, puedes comparar el acierto con la seguridad. Una respuesta incorrecta con alta seguridad puede indicar una concepción errónea. Estos datos también aparecen en el informe PDF.',
@@ -672,7 +681,7 @@ const es: Messages = {
         question: '¿Es accesible arsnova.eu?',
         answer:
           'arsnova.eu cumple las WCAG 2.2, nivel AA. Los recorridos principales se pueden usar con teclado y los lectores de pantalla anuncian cambios importantes. En preguntas con temporizador, el tiempo de respuesta es ajustable: estándar, «Tiempo ×10» o «Sin plazo». Hay una versión del informe PDF validada según PDF/UA-1.',
-        linkLabel: 'Abrir la declaración de accesibilidad',
+        link: { label: 'Abrir la declaración de accesibilidad', target: 'accessibility' },
       },
     ],
   },

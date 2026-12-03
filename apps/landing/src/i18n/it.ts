@@ -627,6 +627,15 @@ const it: Messages = {
           'Sì. La piattaforma è open source e progettata per funzionare con Docker, PostgreSQL e Redis.',
       },
       {
+        question: 'Posso richiedere un codice di accesso per avviare sessioni sulla mia istanza?',
+        answer:
+          'Sì. Se ospiti la piattaforma, puoi richiedere un codice di accesso per caricare quiz, avviare nuove sessioni in diretta e lanciare sondaggi rapidi indipendenti. Chi conduce riceve il codice da te e lo inserisce alla prima azione protetta in una scheda del browser. L’accesso dura otto ore per impostazione predefinita. I partecipanti entrano con un codice di sessione o un link QR. Puoi creare e modificare i quiz sul tuo dispositivo senza codice di accesso.',
+        link: {
+          label: 'Configurare il codice di accesso (in tedesco)',
+          target: 'instanceCreateAccess',
+        },
+      },
+      {
         question: 'Che cos’è la sicurezza nella risposta?',
         answer:
           'È un’impostazione facoltativa per le domande con punteggio. Dopo aver risposto, i partecipanti indicano la propria sicurezza da 1 a 5. Non influisce sui punti. Dopo aver mostrato i risultati, puoi confrontare correttezza e sicurezza. Una risposta errata data con alta sicurezza può indicare una concezione errata. Questi dati compaiono anche nel rapporto PDF.',
@@ -670,7 +679,7 @@ const it: Messages = {
         question: 'arsnova.eu è accessibile?',
         answer:
           'arsnova.eu è conforme alle WCAG 2.2, livello AA. I percorsi principali si possono usare da tastiera e gli screen reader annunciano i cambiamenti importanti. Nelle domande con timer il tempo di risposta è regolabile: standard, «Tempo ×10» o «Senza scadenza». È disponibile una versione del rapporto PDF validata secondo PDF/UA-1.',
-        linkLabel: 'Apri la dichiarazione di accessibilità',
+        link: { label: 'Apri la dichiarazione di accessibilità', target: 'accessibility' },
       },
     ],
   },
