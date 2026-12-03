@@ -1162,3 +1162,32 @@ model MotdAuditLog {
   @@index([motdId, createdAt])
   @@index([createdAt])
 }
+
+// Ephemeral PostgreSQL worker state. The migration makes this table UNLOGGED
+// and adds partial indexes for open jobs and per-browser quiz reservations.
+model LearningObjectiveJob {
+  operationId     String    @id @map("operation_id") @db.Uuid
+  quizId          String    @map("quiz_id") @db.Uuid
+  browserId       String    @map("browser_id") @db.Uuid
+  startRevision   Int       @map("start_revision")
+  capabilityHash  String    @map("capability_hash")
+  inputHash       String    @map("input_hash")
+  state           String
+  queueOrder      BigInt    @default(autoincrement()) @map("queue_order")
+  createdAt       DateTime  @default(dbgenerated("statement_timestamp()")) @map("created_at") @db.Timestamptz(6)
+  firstDeadline   DateTime  @map("first_deadline") @db.Timestamptz(6)
+  startedAt       DateTime? @map("started_at") @db.Timestamptz(6)
+  nextAttemptAt   DateTime  @default(dbgenerated("statement_timestamp()")) @map("next_attempt_at") @db.Timestamptz(6)
+  workerId        String?   @map("worker_id") @db.Uuid
+  requests        Json?
+  progress        Json?
+  completedGroups Int       @default(0) @map("completed_groups")
+  totalGroups     Int       @map("total_groups")
+  maximumDrafts   Int       @map("maximum_drafts")
+  inputBytes      Int       @map("input_bytes")
+  resultExpiresAt DateTime? @map("result_expires_at") @db.Timestamptz(6)
+  forgetAt        DateTime? @map("forget_at") @db.Timestamptz(6)
+
+  @@map("learning_objective_job")
+  @@ignore
+}

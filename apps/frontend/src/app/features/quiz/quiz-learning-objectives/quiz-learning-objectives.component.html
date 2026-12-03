@@ -112,7 +112,15 @@
         </section>
       }
 
-      @if (hasEligibleQuestionsForDerivation()) {
+      @if (backgroundJobs.enabled()) {
+        <section class="learning-objectives__derivation">
+          <app-learning-objective-job
+            [quizId]="quizId()"
+            [questionId]="focusedQuestionId()"
+            [editor]="true"
+          />
+        </section>
+      } @else if (hasEligibleQuestionsForDerivation()) {
         <section
           class="learning-objectives__derivation"
           aria-labelledby="learning-objective-derivation-title"

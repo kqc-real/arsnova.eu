@@ -477,9 +477,19 @@
       "fingerprint": "sha256:f1573adba810577b182f225a046c358d225734110eafd1eea51a8e24adeb8def",
       "missing": []
     },
+    "quiz.acknowledgeLearningObjectiveJob": {
+      "kind": "mutation",
+      "fingerprint": "sha256:5b0343428966341c1dba7c10816ae97f2e4a4b3fb799d508770eab8f4eaa7b5c",
+      "missing": []
+    },
+    "quiz.cancelLearningObjectiveJob": {
+      "kind": "mutation",
+      "fingerprint": "sha256:573c9ce673d529b0da5de1d2833c87dfe4ee156f33d24f468deda3beba62d388",
+      "missing": []
+    },
     "quiz.deriveLearningObjectives": {
       "kind": "mutation",
-      "fingerprint": "sha256:5f8dc32f64d51addd4da2126d87e20a96c5340932320208683549265e6d1b789",
+      "fingerprint": "sha256:034350ca224f7c355623204eb577293e047adf375ed7d4d364b9fbaee2a44be6",
       "missing": []
     },
     "quiz.getLearningObjectiveDerivationProgress": {
@@ -487,9 +497,24 @@
       "fingerprint": "sha256:9c2524a32aad13a4032e52bb46bc07978b9b073e685e2db071cd58eaadf00ab8",
       "missing": []
     },
+    "quiz.getLearningObjectiveJob": {
+      "kind": "mutation",
+      "fingerprint": "sha256:9f9516adfd542238def1cb1b634c451383c4a5a1e7b24715fb63681e8f114896",
+      "missing": []
+    },
+    "quiz.learningObjectiveJobsEnabled": {
+      "kind": "query",
+      "fingerprint": "sha256:b3c54c4c27a640bc9e033658efe9f852eb3b0d8f6cc8f49a1b940d2986b7af52",
+      "missing": []
+    },
     "quiz.prepareLearningObjectiveDerivation": {
       "kind": "mutation",
       "fingerprint": "sha256:80dddfeb23cc029d6d9ecc92b6822ed8209564fe857611419de60d807a520f59",
+      "missing": []
+    },
+    "quiz.startLearningObjectiveJob": {
+      "kind": "mutation",
+      "fingerprint": "sha256:5e982368cf6389e3799b5223f14d6b825cabdbbcc657f8a07f1c1f671fd86885",
       "missing": []
     },
     "quiz.upload": {

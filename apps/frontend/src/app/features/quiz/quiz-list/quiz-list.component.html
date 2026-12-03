@@ -536,6 +536,7 @@
         <div class="quiz-list-item__main">
           <a class="quiz-list-item__link" [routerLink]="quiz.id">
             <h2 class="quiz-list-item__title">{{ quiz.name }}</h2>
+            <app-learning-objective-job [quizId]="quiz.id" />
             @if (isQuizLive(quiz.id)) {
               <div class="quiz-list-item__badges">
                 <span

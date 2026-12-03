@@ -1637,7 +1637,11 @@ export class QuizStoreService implements OnDestroy {
     this.malformedLearningObjectiveKeys.delete(quizId);
     this.learningObjectiveBundles.update((current) => ({ ...current, [quizId]: nextBundle }));
     this.markDemoQuizUserModified(quizId);
-    this.persistToStorage();
+    this.recordLocalChange();
+    this.capturePendingInitialLearningObjectiveOperations();
+    const serialized = this.serializeLearningObjectiveBundles();
+    this.persistLearningObjectiveMirror(serialized);
+    this.writeYjsSnapshot(undefined, serialized, undefined, 'learning-objectives');
     return objectives;
   }
 
@@ -2155,7 +2159,10 @@ export class QuizStoreService implements OnDestroy {
   }
 
   /** Liest ein normalisiertes Quiz aus dem Browser-Spiegel (gleicher Sync-Raum). */
-  private readNormalizedQuizFromLocalStorage(quizId: string): QuizDocument | null {
+  private readNormalizedQuizFromLocalStorage(
+    quizId: string,
+    allowLegacyFallback = true,
+  ): QuizDocument | null {
     if (!isPlatformBrowser(this.platformId)) return null;
     const roomId = this.syncRoomId();
     if (!roomId) return null;
@@ -2163,7 +2170,7 @@ export class QuizStoreService implements OnDestroy {
       const storageKey = this.storageKeyForRoom(roomId);
       const raw =
         globalThis.localStorage.getItem(storageKey) ??
-        globalThis.localStorage.getItem(QUIZ_STORAGE_LEGACY_KEY);
+        (allowLegacyFallback ? globalThis.localStorage.getItem(QUIZ_STORAGE_LEGACY_KEY) : null);
       if (!raw) return null;
       const parsed = JSON.parse(raw) as unknown;
       if (!Array.isArray(parsed)) return null;
@@ -2886,6 +2893,53 @@ export class QuizStoreService implements OnDestroy {
       objectives,
     });
     this.learningObjectiveBundles.update((current) => ({ ...current, [quizId]: nextBundle }));
+  }
+
+  readPersistedQuizForLearningObjectiveJob(quizId: string): QuizDocument | null {
+    return this.readNormalizedQuizFromLocalStorage(quizId, false);
+  }
+
+  hasPersistedLearningObjectiveJobRevision(
+    quizId: string,
+    revision: number,
+    ids: readonly string[],
+  ): boolean {
+    const roomId = this.syncRoomId();
+    if (!roomId || !isPlatformBrowser(this.platformId)) return false;
+    try {
+      const stored: unknown = JSON.parse(
+        localStorage.getItem(this.learningObjectiveStorageKey(roomId)) ?? '[]',
+      );
+      if (!Array.isArray(stored)) return false;
+      const bundle = QuizLearningObjectiveBundleV1Schema.safeParse(
+        stored.find((entry) => entry?.quizId === quizId),
+      );
+      return (
+        bundle.success &&
+        bundle.data.revision === revision &&
+        ids.every((id) =>
+          bundle.data.objectives.some(
+            (objective) => objective.id === id && objective.revision === 1,
+          ),
+        )
+      );
+    } catch {
+      return false;
+    }
+  }
+
+  retryLearningObjectiveJobPersistence(): void {
+    this.persistLearningObjectiveMirror();
+  }
+
+  refreshLocalLearningObjectivesForJob(): void {
+    if (!isPlatformBrowser(this.platformId)) return;
+    const roomId = this.syncRoomId();
+    if (!roomId) return;
+    const raw = localStorage.getItem(this.learningObjectiveStorageKey(roomId));
+    if (raw !== null && raw !== this.lastSerializedLearningObjectives) {
+      this.loadLearningObjectivesFromStorage(roomId);
+    }
   }
 
   getQuizById(id: string): QuizDocument | null {
@@ -4845,12 +4899,12 @@ export class QuizStoreService implements OnDestroy {
     serialized?: string,
     serializedLearningObjectives?: string,
     serializedHomePreset?: string | null,
+    scope: 'all' | 'learning-objectives' = 'all',
   ): void {
     if (!this.yRoot || !this.yLearningObjectivesRoot || !this.yDoc || this.isApplyingYjsSnapshot) {
       return;
     }
     if (this.pendingImportedShareToken?.roomId === this.syncRoomId()) return;
-    const payload = serialized ?? this.serializeQuizDocuments();
     const deferLearningObjectives = this.learningObjectiveYjsRestorePending;
     try {
       if (!deferLearningObjectives) this.migrateLegacyLearningObjectiveEntries();
@@ -4861,7 +4915,9 @@ export class QuizStoreService implements OnDestroy {
       ]);
       this.isWritingYjsSnapshot = true;
       this.yDoc.transact(() => {
-        this.yRoot!.set(QUIZ_YDOC_ROOT_KEY, payload);
+        if (scope === 'all') {
+          this.yRoot!.set(QUIZ_YDOC_ROOT_KEY, serialized ?? this.serializeQuizDocuments());
+        }
         if (!deferLearningObjectives) {
           this.yRoot!.set(QUIZ_LEARNING_OBJECTIVES_INITIALIZED_KEY, '1');
           for (const quizId of [...quizIds].sort()) {
@@ -4882,6 +4938,7 @@ export class QuizStoreService implements OnDestroy {
           serializedLearningObjectives ?? this.serializeLearningObjectiveBundles(),
         );
       }
+      if (scope === 'learning-objectives') return;
       if (serializedHomePreset === undefined) {
         this.writePresetSnapshotToYjs();
       } else if (serializedHomePreset === null) {

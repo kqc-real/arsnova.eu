@@ -851,9 +851,14 @@ async function waitForInterruptedPost(
   if (remaining > 0) await new Promise<void>((resolve) => setTimeout(resolve, remaining));
 }
 
+type OpenWeightLlmRunOptions = {
+  readonly signal?: AbortSignal;
+  readonly backgroundLearningJob?: { readonly onAdmitted: () => Promise<void> };
+};
+
 export async function runOpenWeightLlm(
   rawRequest: OpenWeightLlmRequest,
-  options: { readonly signal?: AbortSignal } = {},
+  options: OpenWeightLlmRunOptions = {},
 ): Promise<OpenWeightLlmRunResult> {
   const request = OpenWeightLlmRequestSchema.safeParse(rawRequest);
   if (!request.success) return { status: 'invalid_response' };
@@ -932,6 +937,7 @@ export async function runOpenWeightLlm(
       const requestBody = buildChatCompletionBody(request.data, config);
       const debugLearningObjectives =
         request.data.taskType === 'learning_objectives' &&
+        !options.backgroundLearningJob &&
         process.env['OPEN_WEIGHT_LLM_LEARNING_DEBUG_LOG'] === 'true';
       if (debugLearningObjectives) {
         // Request body contains the prompt and output schema, never the bearer header.
@@ -967,6 +973,10 @@ export async function runOpenWeightLlm(
         return { status: 'unavailable' };
       }
       admissionSignal.throwIfAborted();
+      if (options.backgroundLearningJob) {
+        await options.backgroundLearningJob.onAdmitted();
+        admissionSignal.throwIfAborted();
+      }
       const inferenceId = priorityTicket?.id ?? randomUUID();
       interruptedPost = () => waitForInterruptedPost(inferenceId, slot.body, target);
       const completion = await hooks.request({
@@ -1067,6 +1077,7 @@ export async function inspectOpenWeightLlmAvailability(
     readonly timeoutMs?: number;
     readonly reportBusy?: boolean;
     readonly acceptOccupiedSlot?: boolean;
+    readonly requireFreeSlot?: boolean;
   } = {},
 ): Promise<OpenWeightLlmAvailabilityStatus> {
   let config: OpenWeightLlmConfig;
@@ -1079,7 +1090,7 @@ export async function inspectOpenWeightLlmAvailability(
   if (!config.transport || !config.token) return 'misconfigured';
   if (options.signal?.aborted) return 'unavailable';
   if (isCircuitOpen(hooks.now())) return 'circuit_open';
-  if (inFlight) return options.reportBusy ? 'busy' : 'ready';
+  if (inFlight && !options.requireFreeSlot) return options.reportBusy ? 'busy' : 'ready';
 
   const timeoutMs = Math.min(
     5_000,
@@ -1101,7 +1112,9 @@ export async function inspectOpenWeightLlmAvailability(
       body: null,
       signal,
     });
-    if (slot.status === 503) return options.acceptOccupiedSlot ? 'ready' : 'busy';
+    if (slot.status === 503) {
+      return options.acceptOccupiedSlot && !options.requireFreeSlot ? 'ready' : 'busy';
+    }
     if (slot.status === 401 || slot.status === 403 || slot.status === 501) return 'misconfigured';
     if (slot.status !== 200) return 'unavailable';
     return 'ready';
@@ -1197,7 +1210,7 @@ export async function runOpenWeightLlmSummaryV2(
 
 export async function runOpenWeightLlmLearningObjectives(
   request: OpenWeightLlmLearningObjectivesRequest,
-  options: { readonly signal?: AbortSignal } = {},
+  options: OpenWeightLlmRunOptions = {},
 ): Promise<
   | {
       readonly status: 'completed';

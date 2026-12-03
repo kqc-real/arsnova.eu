@@ -69,7 +69,7 @@ echo ">>> Erzeuge konsistenten PostgreSQL-Dump …"
 # Expansion erfolgt absichtlich erst in der Container-Shell.
 # shellcheck disable=SC2016
 docker exec "$POSTGRES_CONTAINER" sh -eu -c \
-  'exec pg_dump --format=custom --compress=9 --no-owner --no-acl --username="$POSTGRES_USER" --dbname="$POSTGRES_DB"' \
+  'exec pg_dump --format=custom --compress=9 --no-owner --no-acl --exclude-table-data=public.learning_objective_job --username="$POSTGRES_USER" --dbname="$POSTGRES_DB"' \
   >"$RUN_DIR/postgres.dump"
 
 [[ -s "$RUN_DIR/postgres.dump" ]] || fail "PostgreSQL-Dump ist leer."

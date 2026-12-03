@@ -115,7 +115,7 @@ describe('trpc.client host transport', () => {
     globalThis.window.history.replaceState({}, '', '/');
   });
 
-  it('nimmt langlaufende LLM-Operationen (Lernziel-Herleitung und Runtime-Probe) aus dem HTTP-Batching', async () => {
+  it('trennt Modellpfade und Lernzielaufträge von normalen HTTP-Batches', async () => {
     const { shouldUseUnbatchedHttpTransport } = await loadClientModule('/de/quiz');
     const httpSplitOptions = splitLinkMock.mock.calls[0]?.[0] as {
       condition: (op: { path: string }) => boolean;
@@ -129,16 +129,23 @@ describe('trpc.client host transport', () => {
     expect(shouldUseUnbatchedHttpTransport('wordCloud.analyzeQa')).toBe(true);
     expect(shouldUseUnbatchedHttpTransport('wordCloud.qaEvidence')).toBe(true);
     expect(shouldUseUnbatchedHttpTransport('health.stats')).toBe(false);
-    expect(shouldUseUnbatchedHttpTransport('quiz.prepareLearningObjectiveDerivation')).toBe(false);
+    for (const path of [
+      'quiz.prepareLearningObjectiveDerivation',
+      'quiz.learningObjectiveJobsEnabled',
+      'quiz.startLearningObjectiveJob',
+      'quiz.getLearningObjectiveJob',
+      'quiz.cancelLearningObjectiveJob',
+      'quiz.acknowledgeLearningObjectiveJob',
+    ]) {
+      expect(shouldUseUnbatchedHttpTransport(path)).toBe(true);
+      expect(httpSplitOptions.condition({ path })).toBe(true);
+    }
     expect(shouldUseUnbatchedHttpTransport('quiz.upload')).toBe(false);
     expect(httpSplitOptions.condition({ path: 'quiz.deriveLearningObjectives' })).toBe(true);
     expect(httpSplitOptions.condition({ path: 'health.openWeightLlmProbe' })).toBe(true);
     expect(httpSplitOptions.condition({ path: 'wordCloud.analyze' })).toBe(true);
     expect(httpSplitOptions.condition({ path: 'wordCloud.analyzeQa' })).toBe(true);
     expect(httpSplitOptions.condition({ path: 'health.stats' })).toBe(false);
-    expect(httpSplitOptions.condition({ path: 'quiz.prepareLearningObjectiveDerivation' })).toBe(
-      false,
-    );
     expect(httpSplitOptions.true).toBe(httpLinkMock.mock.results[0]?.value);
     expect(httpSplitOptions.false).toBe(httpBatchLinkMock.mock.results[0]?.value);
     expect(httpLinkMock).toHaveBeenCalledTimes(1);

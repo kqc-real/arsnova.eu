@@ -132,14 +132,22 @@ function createTrpcHeaders(hostSessionCode?: string): Record<string, string> {
   return headers;
 }
 
+const UNBATCHED_HTTP_PATHS = new Set([
+  'quiz.deriveLearningObjectives',
+  'quiz.prepareLearningObjectiveDerivation',
+  'quiz.learningObjectiveJobsEnabled',
+  'quiz.startLearningObjectiveJob',
+  'quiz.getLearningObjectiveJob',
+  'quiz.cancelLearningObjectiveJob',
+  'quiz.acknowledgeLearningObjectiveJob',
+  'health.openWeightLlmProbe',
+  'wordCloud.analyze',
+  'wordCloud.analyzeQa',
+  'wordCloud.qaEvidence',
+]);
+
 export function shouldUseUnbatchedHttpTransport(path: string): boolean {
-  return (
-    path === 'quiz.deriveLearningObjectives' ||
-    path === 'health.openWeightLlmProbe' ||
-    path === 'wordCloud.analyze' ||
-    path === 'wordCloud.analyzeQa' ||
-    path === 'wordCloud.qaEvidence'
-  );
+  return UNBATCHED_HTTP_PATHS.has(path);
 }
 
 const INSTANCE_CREATE_PATHS = new Set(['quiz.upload', 'session.create', 'quickFeedback.create']);

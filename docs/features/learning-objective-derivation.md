@@ -123,3 +123,62 @@ npm exec -w @arsnova/frontend -- vitest run \
   src/app/features/quiz/data/quiz-store.service.spec.ts \
   src/app/features/quiz/quiz-learning-objectives/quiz-learning-objectives.component.spec.ts
 ```
+
+## Hintergrundaufträge im Quiz-Editor (#710)
+
+Ist die Hintergrundverarbeitung aktiviert, arbeiten Editor und Quizliste mit
+einem gemeinsamen Serverauftrag. Der Editor kann nach dem Start geschlossen
+werden. Nur die Lehrkraft mit dem im Browser gespeicherten Auftragsnachweis
+kann Status und Entwürfe abrufen, den Auftrag abbrechen oder die Übernahme
+quittieren. Der Nachweis synchronisiert sich nicht mit der Quiz-Sammlung.
+Der Editor prüft die eingereichten Fragen und Lösungen sowie die letzte
+akzeptierte Lernzielrevision vor jeder Übernahme. Weicht der Fragenstand im
+Editor beim Start vom gespeicherten Stand ab, fordert der Editor zum Neuladen
+auf. Die lokale Quittung erlaubt die Wiederaufnahme nach einem Browserabbruch
+während der Übernahme. Der Server behält seine Kopie, bis der Browser die
+gespeicherten Entwürfe mit ihrer Bundle-Revision nachweisen kann.
+
+Start, Status, Abbruch und Übernahmequittung verwenden die tRPC-Verträge
+in `learning-objective-job.ts`. Die bisherige Einmal-Capability bleibt die
+Startberechtigung. Der Browser speichert den getrennten zufälligen
+Auftragsnachweis vor der Anfrage. PostgreSQL hält dessen Hash. Ein
+wiederholter Start mit identischem Nachweis und identischem Inhalt liefert
+denselben Auftrag.
+
+Die globalen Standardgrenzen sind acht offene Aufträge, 512 KiB Eingabedaten
+pro Auftrag, insgesamt 2 MiB offene Eingabedaten und 15 Minuten bis zur
+ersten Modellzulassung. Der Worker speichert den Zulassungszeitpunkt nach
+Reservierung des Modellslots und vor dem Inferenzaufruf. Auch beim
+Worker-Wechsel gilt die Erstwartefrist bis zu diesem Zeitpunkt. Ab der
+Zulassung bleiben höchstens 20 Minuten einschließlich späterer Wartephasen. Eine verarbeitete Fragegruppe gibt
+anderen wartenden Lernzielaufträgen den Vorrang. Themenlabels und die
+Moderationszusammenfassung behalten ihren Modellvorrang. Der Worker beendet
+einen laufenden Abbruch nach einer bestätigten freien Modell-Runtime.
+
+Die Warteschlange nutzt pro App einen separaten PostgreSQL-Pool mit höchstens
+drei Verbindungen. PostgreSQL koordiniert eine aktive Bearbeitung zwischen
+allen Apps. Join, Vote und Live-Subscriptions rufen die Auftragswarteschlange
+nicht auf. Ein App-Neustart und ein geplanter Neustart der Speicher mit
+intaktem Volume erhalten Aufträge und festgeschriebene Gruppen. Bei einem
+ungeplanten PostgreSQL-Absturz kann die UNLOGGED-Tabelle geleert werden.
+Der Browser meldet dann den fehlenden Auftrag. Eine neue Generierung setzt
+eine ausdrückliche Aktion voraus.
+
+Beim Abschluss entfernt der Worker die Frage- und Lösungsdaten aus der
+Auftragstabelle. Entwürfe laufen nach einer Stunde ab oder werden vorher
+durch die bestätigte Übernahme entfernt. Status und Prüfsummen laufen nach
+24 Stunden ab. Eine periodische Bereinigung entfernt die abgelaufenen
+Daten auch bei deaktivierter Auftragsverarbeitung. Sie beendet überfällige
+verwaiste Aufträge samt Eingabedaten unter derselben PostgreSQL-Sperre,
+die aktive Worker schützt. Der generative Debug-Dump für den früheren
+Editorpfad gilt nicht für Hintergrundaufträge. Die Auftragsdaten fließen weder in Redis
+AOF/RDB noch in das reguläre PostgreSQL-Datenbackup. Die Auftragsdaten
+gehören auch in externen Backups und Volume-Snapshots zum ausgeschlossenen
+ephemeren Datenbestand. [Backup-Betrieb](../operations/BACKUP-RESTORE-RUNBOOK.md)
+
+Für die Freigabe müssen alle beteiligten Apps dieselben Einstellungen
+verwenden. Vor Aktivierung von `LEARNING_OBJECTIVE_JOBS_ENABLED=true` muss
+die Mischlastabnahme bestanden sein. Sie setzt eine gemeinsame Runtime
+mit aktivierter Prioritätsübergabe und gemeinsamem Redis voraus. Vor einem
+Rollback aktive Aufträge auslaufen lassen oder abbrechen und die
+Auftragstabelle prüfen. [Mischlastabnahme](../TESTING.md#lernzielaufträge-issue-710)

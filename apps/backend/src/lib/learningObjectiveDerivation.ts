@@ -508,6 +508,87 @@ function commitLearningObjectiveDrafts(input: {
  * Executes deterministic batches sequentially. Each finished batch publishes its
  * drafts. A later failure keeps those drafts and the questions they already covered.
  */
+export function planLearningObjectiveJob(input: LearningObjectiveDerivationInput) {
+  const eligibleQuestions = input.questions
+    .slice()
+    .sort(
+      (left, right) =>
+        left.order - right.order || compareCodeUnits(left.sourceQuestionId, right.sourceQuestionId),
+    )
+    .map(projectLearningObjectiveDerivationQuestion)
+    .filter((question): question is CanonicalQuestion => question !== null);
+
+  return eligibleQuestions.length === 0
+    ? { status: 'no_eligible_questions' as const }
+    : planBatches(input, eligibleQuestions);
+}
+
+function validateCompletedBatch(request: OpenWeightLlmLearningObjectivesRequest, value: unknown) {
+  const output = OpenWeightLlmLearningObjectivesOutputSchema.safeParse(value);
+  if (!output.success) return { ok: false as const, reason: 'output_schema' };
+  if (!hasOnlyAllowedOpenWeightLlmReferences(request, output.data)) {
+    return { ok: false as const, reason: 'question_references' };
+  }
+  if (
+    output.data.objectives.some(
+      ({ questionIds }) => new Set(questionIds).size !== questionIds.length,
+    )
+  ) {
+    return { ok: false as const, reason: 'duplicate_question_references' };
+  }
+  return { ok: true as const, output: output.data };
+}
+
+export async function runLearningObjectiveJobGroup(
+  input: {
+    operationId: string;
+    request: OpenWeightLlmLearningObjectivesRequest;
+    progress: LearningObjectiveDerivationProgress;
+    maximumDrafts: number;
+    createdAt: Date;
+    startedAt: () => Date;
+    onAdmitted: () => Promise<void>;
+    signal: AbortSignal;
+  },
+  run = runOpenWeightLlmLearningObjectives,
+) {
+  const result = await run(input.request, {
+    signal: input.signal,
+    backgroundLearningJob: { onAdmitted: input.onAdmitted },
+  });
+  if (result.status !== 'completed') return result.status;
+  const validated = validateCompletedBatch(input.request, result.output);
+  if (!validated.ok) return 'invalid_response';
+  const canonicalById = new Map(input.request.questions.map((question) => [question.id, question]));
+  const completed = commitLearningObjectiveDrafts({
+    operation: {
+      operationId: input.operationId,
+      locale: input.request.locale,
+      maximumDrafts: Math.max(0, input.maximumDrafts - input.progress.drafts.length),
+    },
+    completed: [{ request: input.request, output: validated.output }],
+    canonicalById,
+    createdAt: input.createdAt.toISOString(),
+    modelId: OPEN_WEIGHT_LLM_MODEL_ID,
+    modelVersion: modelVersionFor(undefined),
+  });
+  const drafts = [...input.progress.drafts, ...completed.drafts];
+  return LearningObjectiveDerivationProgressSchema.parse({
+    completedGroups: input.progress.completedGroups + 1,
+    totalGroups: input.progress.totalGroups,
+    elapsedMs: Math.max(0, Date.now() - input.startedAt().getTime()),
+    promptTokens: input.progress.promptTokens + tokenCount(result.telemetry.promptTokens),
+    completionTokens:
+      input.progress.completionTokens + tokenCount(result.telemetry.completionTokens),
+    queuedObjectives: drafts.length,
+    drafts,
+    coveredSourceQuestionIds: [
+      ...input.progress.coveredSourceQuestionIds,
+      ...completed.coveredSourceQuestionIds,
+    ],
+  });
+}
+
 export async function deriveLearningObjectiveDrafts(
   rawInput: LearningObjectiveDerivationInput,
   hooks: DerivationHooks = {},
@@ -592,28 +673,14 @@ export async function deriveLearningObjectiveDrafts(
     return interrupted('aborted');
   }
 
-  const eligibleQuestions = input.questions
-    .slice()
-    .sort(
-      (left, right) =>
-        left.order - right.order || compareCodeUnits(left.sourceQuestionId, right.sourceQuestionId),
-    )
-    .map(projectLearningObjectiveDerivationQuestion)
-    .filter((question): question is CanonicalQuestion => question !== null);
-
-  if (eligibleQuestions.length === 0) {
-    return { ...resultCorrelation, status: 'no_eligible_questions' };
+  const planned = planLearningObjectiveJob(input);
+  if (planned.status !== 'ready') {
+    return { ...resultCorrelation, ...planned };
   }
-  canonicalById = new Map(eligibleQuestions.map((question) => [question.id, question]));
-
-  const plan = planBatches(input, eligibleQuestions);
-  if (plan.status === 'input_too_large') {
-    return {
-      ...resultCorrelation,
-      status: 'input_too_large',
-      sourceQuestionId: plan.sourceQuestionId,
-    };
-  }
+  const plan = planned;
+  canonicalById = new Map(
+    plan.requests.flatMap(({ questions }) => questions.map((question) => [question.id, question])),
+  );
 
   const run = hooks.run ?? runOpenWeightLlmLearningObjectives;
   const deadlineSignal = AbortSignal.timeout(
@@ -718,29 +785,13 @@ export async function deriveLearningObjectiveDrafts(
       }
       return partialFailure(batchResult.status === 'busy' ? 'busy' : batchResult.status);
     }
-    const output = OpenWeightLlmLearningObjectivesOutputSchema.safeParse(batchResult.output);
-    if (!output.success) {
+    const validated = validateCompletedBatch(request, batchResult.output);
+    if (!validated.ok) {
       logger.warn('learning_objectives:batch_failed', {
         batch,
         batchCount,
         status: 'invalid_response',
-        reason: 'output_schema',
-      });
-      return partialFailure('invalid_response');
-    }
-    const invalidReason = !hasOnlyAllowedOpenWeightLlmReferences(request, output.data)
-      ? 'question_references'
-      : output.data.objectives.some(
-            ({ questionIds }) => new Set(questionIds).size !== questionIds.length,
-          )
-        ? 'duplicate_question_references'
-        : null;
-    if (invalidReason) {
-      logger.warn('learning_objectives:batch_failed', {
-        batch,
-        batchCount,
-        status: 'invalid_response',
-        reason: invalidReason,
+        reason: validated.reason,
       });
       return partialFailure('invalid_response');
     }
@@ -751,7 +802,7 @@ export async function deriveLearningObjectiveDrafts(
       promptTokens: batchResult.telemetry.promptTokens,
       completionTokens: batchResult.telemetry.completionTokens,
     });
-    completed.push({ request, output: output.data });
+    completed.push({ request, output: validated.output });
     promptTokens += tokenCount(batchResult.telemetry.promptTokens);
     completionTokens += tokenCount(batchResult.telemetry.completionTokens);
     await publish(snapshot(completed.length));
