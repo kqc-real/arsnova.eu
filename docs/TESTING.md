@@ -1619,3 +1619,47 @@ zweiten Lauf einzelne Zustände aus (zum Beispiel `numeric-results,freetext-resu
 720p-Fall pro Zustand. Native Vollbildberechtigung wird in diesen
 Geometrieprüfungen simuliert; Dialog-/Popup-/Guard-Tests prüfen den Einstieg separat.
 Die reale HDMI-Probe aus der letzten Reihe bleibt eine zusätzliche manuelle Abnahme.
+
+## Lernzielaufträge (Issue #710)
+
+Eine isolierte PostgreSQL-Datenbank mit vollständig angewandter Migration und
+Redis für die Modellpriorisierung verwenden. Die PostgreSQL-Tests vergeben
+Aufträge über zwei Pools, steuern den Modellfortschritt und prüfen
+Kapazitätsgrenze, FIFO, Unterbrechung, Besitzwechsel, Abbruch und Löschung.
+
+```bash
+RUN_PG_LEARNING_OBJECTIVE_JOB_TESTS=1 npm test -w @arsnova/backend -- \
+  src/lib/learningObjectiveJobs.pg.test.ts
+npm test -w @arsnova/frontend -- \
+  src/app/features/quiz/quiz-learning-objectives/learning-objective-job.client.spec.ts
+```
+
+Der lokale Läufer nutzt eine neu angelegte Quiz-Session mit genau 500
+Teilnehmenden einschließlich Shared NAT. Er hält zu Beginn der Abstimmung
+500 WebSockets offen und prüft danach die Ergebniszustellung und den
+Zielzustand nach der Reconnect-Welle. Der Kandidat füllt die Warteschlange,
+provoziert die Kapazitätsablehnung und liest Status mit Editor- und
+Quizlistenprojektionen. Abbruch und optionaler Worker-Neustart werden
+während des Szenarios ausgeführt.
+
+```bash
+TRPC_URLS=http://127.0.0.1:3000/trpc,http://127.0.0.1:3010/trpc \
+WS_URLS=ws://127.0.0.1:3001,ws://127.0.0.1:3011 \
+ISSUE710_TARGET=candidate \
+ISSUE710_LIVE_AI=1 \
+ISSUE710_RESTART_WORKER_PATH=/absolute/path/to/isolated-worker-restart \
+REPORT_FILE=artifacts/issue-710-candidate.json \
+node scripts/load/learning-objective-jobs-mixed-500.mjs
+```
+
+Für die Referenz `ISSUE710_TARGET=reference` mit identischer Topologie und
+aktivierter Live-KI verwenden. Die Hosts konfigurieren PostgreSQL, Redis,
+den Encoder, die Moderationszusammenfassung und den gepinnten Modellserver
+wie im vorgesehenen Staging. Im Kandidaten setzt die Staging-Umgebung
+`STAGING_LEARNING_OBJECTIVE_JOBS_ENABLED=true`. Das Neustartprogramm darf ausschließlich den
+isolierten Kandidaten betreffen. A/A- und A/B-Paare in wechselnder Folge
+wiederholen. In die Abnahme gehören die vorhandenen absoluten Budgets,
+nachgewiesene vollständige Zustellung, p95/p99 pro Livepfad und die
+gepaarten Differenzen mit A/A-Messstreuung. Eine reproduzierbare Regression
+blockiert die Freigabe. Läufe ohne echte Modellinferenz dienen der lokalen
+Funktionsprüfung. [Performance-Testprofile](PERFORMANCE-TESTING.md)

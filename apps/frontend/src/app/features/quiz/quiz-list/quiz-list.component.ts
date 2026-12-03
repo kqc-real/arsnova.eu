@@ -94,6 +94,7 @@ import { buildQuizExportJsonFilename } from '../../../core/export-filename.util'
 import { SessionResultsExportService } from '../../../core/session-results-export.service';
 import { HostScenarioService, type HostScenario } from '../../../core/host-scenario.service';
 import { localizeCommands } from '../../../core/locale-router';
+import { LearningObjectiveJobComponent } from '../quiz-learning-objectives/learning-objective-job.component';
 
 const QUIZ_HISTORY_SCOPE_ID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -117,6 +118,7 @@ type QuizSortMode = (typeof QUIZ_SORT_OPTIONS)[number]['value'];
   selector: 'app-quiz-list',
   standalone: true,
   imports: [
+    LearningObjectiveJobComponent,
     RouterLink,
     DatePipe,
     NgTemplateOutlet,

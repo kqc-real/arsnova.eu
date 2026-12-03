@@ -14,6 +14,12 @@ import {
   GetLearningObjectiveDerivationProgressOutputSchema,
   LEARNING_OBJECTIVE_DERIVATION_SCHEMA_VERSION,
   LearningObjectiveDerivationResultSchema,
+  LearningObjectiveJobAccessSchema,
+  LearningObjectiveJobsEnabledSchema,
+  ReadLearningObjectiveJobInputSchema,
+  ReadLearningObjectiveJobOutputSchema,
+  StartLearningObjectiveJobInputSchema,
+  StartLearningObjectiveJobOutputSchema,
   PrepareLearningObjectiveDerivationInputSchema,
   PrepareLearningObjectiveDerivationOutputSchema,
   RunLearningObjectiveDerivationInputSchema,
@@ -23,6 +29,7 @@ import {
   isNumericToleranceMode,
   resolveNumericEstimateToleranceMode,
   resolveShortTextMaxLength,
+  type LearningObjectiveJobStatus,
   type NumericInputKind,
   type NumericUnitFamily,
   type QuizUploadInput,
@@ -51,6 +58,10 @@ import {
   reserveLearningObjectiveDerivationCapability,
 } from '../lib/learningObjectiveDerivationCapability';
 import { deriveLearningObjectiveDrafts } from '../lib/learningObjectiveDerivation';
+import {
+  getLearningObjectiveJobQueue,
+  learningObjectiveJobsEnabled,
+} from '../lib/learningObjectiveJobs';
 import {
   readLearningObjectiveDerivationProgress,
   writeLearningObjectiveDerivationProgress,
@@ -230,7 +241,68 @@ function buildQuizUploadPayloadFromStoredQuiz(quiz: {
   };
 }
 
+async function readLearningObjectiveJob(
+  operation: () => Promise<LearningObjectiveJobStatus | null>,
+) {
+  try {
+    const job = await operation();
+    return job ? { status: 'found' as const, job } : { status: 'missing' as const };
+  } catch {
+    throw new TRPCError({ code: 'SERVICE_UNAVAILABLE' });
+  }
+}
+
 export const quizRouter = router({
+  learningObjectiveJobsEnabled: publicProcedure
+    .output(LearningObjectiveJobsEnabledSchema)
+    .query(() => learningObjectiveJobsEnabled()),
+
+  startLearningObjectiveJob: publicProcedure
+    .input(StartLearningObjectiveJobInputSchema)
+    .output(StartLearningObjectiveJobOutputSchema)
+    .mutation(async ({ input }) => {
+      if (!learningObjectiveJobsEnabled()) return { status: 'disabled' as const };
+      let reserved = false;
+      let result;
+      try {
+        result = await getLearningObjectiveJobQueue().start(input, async () => {
+          reserved = await reserveLearningObjectiveDerivationCapability(input);
+          return reserved;
+        });
+      } catch {
+        throw new TRPCError({ code: 'SERVICE_UNAVAILABLE' });
+      } finally {
+        if (reserved) {
+          await finalizeLearningObjectiveDerivationCapability(input.capability).catch(
+            () => undefined,
+          );
+        }
+      }
+      if (!result) throw new TRPCError({ code: 'UNAUTHORIZED' });
+      return result;
+    }),
+
+  // A POST keeps the job bearer out of URL histories and reverse-proxy query logs.
+  getLearningObjectiveJob: publicProcedure
+    .input(ReadLearningObjectiveJobInputSchema)
+    .output(ReadLearningObjectiveJobOutputSchema)
+    .mutation(({ input }) =>
+      readLearningObjectiveJob(() => getLearningObjectiveJobQueue().read(input, input.summaryOnly)),
+    ),
+
+  cancelLearningObjectiveJob: publicProcedure
+    .input(LearningObjectiveJobAccessSchema)
+    .output(ReadLearningObjectiveJobOutputSchema)
+    .mutation(({ input }) =>
+      readLearningObjectiveJob(() => getLearningObjectiveJobQueue().cancel(input)),
+    ),
+
+  acknowledgeLearningObjectiveJob: publicProcedure
+    .input(LearningObjectiveJobAccessSchema)
+    .output(ReadLearningObjectiveJobOutputSchema)
+    .mutation(({ input }) =>
+      readLearningObjectiveJob(() => getLearningObjectiveJobQueue().acknowledge(input)),
+    ),
   /**
    * Explicit preparation action for local quiz editing. It grants no data
    * access; it only issues a short-lived, request-bound CPU-work bearer.
@@ -262,6 +334,7 @@ export const quizRouter = router({
     .input(RunLearningObjectiveDerivationInputSchema)
     .output(LearningObjectiveDerivationResultSchema)
     .mutation(async ({ input, signal }) => {
+      if (learningObjectiveJobsEnabled()) throw new TRPCError({ code: 'PRECONDITION_FAILED' });
       const reserved = await reserveLearningObjectiveDerivationCapability(input).catch(() => {
         throw new TRPCError({
           code: 'SERVICE_UNAVAILABLE',

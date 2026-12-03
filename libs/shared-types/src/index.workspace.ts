@@ -21,6 +21,7 @@ export * from './instance-create';
 export * from './learning-objectives';
 export * from './learning-objective-derivation';
 export * from './learning-objective-derivation-capability';
+export * from './learning-objective-job';
 export * from './moderation-compass-rules';
 export * from './moderation-prompt-context';
 export * from './moderation-prompt-context-fixtures';

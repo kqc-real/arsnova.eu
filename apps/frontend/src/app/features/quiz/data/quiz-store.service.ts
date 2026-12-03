@@ -2888,6 +2888,32 @@ export class QuizStoreService implements OnDestroy {
     this.learningObjectiveBundles.update((current) => ({ ...current, [quizId]: nextBundle }));
   }
 
+  hasPersistedLearningObjectiveJobRevision(quizId: string, revision: number): boolean {
+    const roomId = this.syncRoomId();
+    if (!roomId || !isPlatformBrowser(this.platformId)) return false;
+    try {
+      const stored: unknown = JSON.parse(
+        localStorage.getItem(this.learningObjectiveStorageKey(roomId)) ?? '[]',
+      );
+      return (
+        Array.isArray(stored) &&
+        stored.some((entry) => entry?.quizId === quizId && entry?.revision === revision)
+      );
+    } catch {
+      return false;
+    }
+  }
+
+  refreshLocalLearningObjectivesForJob(): void {
+    if (!isPlatformBrowser(this.platformId)) return;
+    const roomId = this.syncRoomId();
+    if (!roomId) return;
+    const raw = localStorage.getItem(this.learningObjectiveStorageKey(roomId));
+    if (raw !== null && raw !== this.lastSerializedLearningObjectives) {
+      this.loadLearningObjectivesFromStorage(roomId);
+    }
+  }
+
   getQuizById(id: string): QuizDocument | null {
     this.ensureHostLibraryReady();
     return this.quizDocuments().find((quiz) => quiz.id === id) ?? null;

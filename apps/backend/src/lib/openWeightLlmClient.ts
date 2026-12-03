@@ -851,9 +851,14 @@ async function waitForInterruptedPost(
   if (remaining > 0) await new Promise<void>((resolve) => setTimeout(resolve, remaining));
 }
 
+type OpenWeightLlmRunOptions = {
+  readonly signal?: AbortSignal;
+  readonly backgroundLearningJob?: { readonly onAdmitted: () => void };
+};
+
 export async function runOpenWeightLlm(
   rawRequest: OpenWeightLlmRequest,
-  options: { readonly signal?: AbortSignal } = {},
+  options: OpenWeightLlmRunOptions = {},
 ): Promise<OpenWeightLlmRunResult> {
   const request = OpenWeightLlmRequestSchema.safeParse(rawRequest);
   if (!request.success) return { status: 'invalid_response' };
@@ -932,6 +937,7 @@ export async function runOpenWeightLlm(
       const requestBody = buildChatCompletionBody(request.data, config);
       const debugLearningObjectives =
         request.data.taskType === 'learning_objectives' &&
+        !options.backgroundLearningJob &&
         process.env['OPEN_WEIGHT_LLM_LEARNING_DEBUG_LOG'] === 'true';
       if (debugLearningObjectives) {
         // Request body contains the prompt and output schema, never the bearer header.
@@ -967,6 +973,7 @@ export async function runOpenWeightLlm(
         return { status: 'unavailable' };
       }
       admissionSignal.throwIfAborted();
+      options.backgroundLearningJob?.onAdmitted();
       const inferenceId = priorityTicket?.id ?? randomUUID();
       interruptedPost = () => waitForInterruptedPost(inferenceId, slot.body, target);
       const completion = await hooks.request({
@@ -1197,7 +1204,7 @@ export async function runOpenWeightLlmSummaryV2(
 
 export async function runOpenWeightLlmLearningObjectives(
   request: OpenWeightLlmLearningObjectivesRequest,
-  options: { readonly signal?: AbortSignal } = {},
+  options: OpenWeightLlmRunOptions = {},
 ): Promise<
   | {
       readonly status: 'completed';

@@ -6,6 +6,11 @@ import path from 'path';
 import fs from 'fs';
 import compression from 'compression';
 import express from 'express';
+import {
+  getLearningObjectiveJobQueue,
+  learningObjectiveJobsEnabled,
+  shutdownLearningObjectiveJobs,
+} from './lib/learningObjectiveJobs';
 import { createExpressMiddleware } from '@trpc/server/adapters/express';
 import { applyWSSHandler } from '@trpc/server/adapters/ws';
 import { appRouter } from './routers';
@@ -255,6 +260,7 @@ const server = app.listen(PORT, () => {
   logger.info(`🚀 Backend HTTP auf http://localhost:${PORT}`);
   logger.info(`   tRPC: http://localhost:${PORT}/trpc`);
   startUsageStatisticOutboxScheduler();
+  if (learningObjectiveJobsEnabled()) getLearningObjectiveJobQueue().startWorker();
   if (process.env['SESSION_CLEANUP_SCHEDULER_ENABLED'] !== 'false') {
     startSessionCleanupScheduler();
   }
@@ -311,6 +317,7 @@ async function shutdown(): Promise<void> {
     trpcWebSocketServer.close(),
     yjsRelay?.close(),
     shutdownAbuseTelemetry(),
+    shutdownLearningObjectiveJobs(),
     shutdownPdfTelemetry(),
     shutdownQaApiDiagnostics(),
     stopSessionPurgeInvalidationSubscriber(),

@@ -32,7 +32,8 @@ vi.mock('../lib/learningObjectiveDerivationCapability', () => ({
   reserveLearningObjectiveDerivationCapability: capabilityMocks.reserve,
   finalizeLearningObjectiveDerivationCapability: capabilityMocks.finalize,
 }));
-vi.mock('../lib/learningObjectiveDerivation', () => ({
+vi.mock(import('../lib/learningObjectiveDerivation'), async (importOriginal) => ({
+  ...(await importOriginal()),
   deriveLearningObjectiveDrafts: deriveLearningObjectiveDraftsMock,
 }));
 vi.mock('../lib/learningObjectiveDerivationProgress', () => ({

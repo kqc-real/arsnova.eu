@@ -17,6 +17,10 @@ Nicht Bestandteil des Offsite-Backups:
 - Redis: überwiegend TTL-/Live-Daten; die lokale AOF-Persistenz bleibt
   ausreichend. Nach vollständigem Hostverlust müssen Yjs-Links bei Bedarf neu
   geteilt werden.
+- Laufende Lernzielaufträge und noch nicht übernommene Vorschläge (#710).
+  Der PostgreSQL-Dump enthält das Schema von `public.learning_objective_job`,
+  seine Daten sind vom Dump ausgeschlossen. Dieselbe Ausgrenzung gilt für
+  ergänzende externe Backups oder Snapshots.
 - Docker-Images, Quellcode, TLS-Zertifikate und Nginx-Vorlagen: Sie sind aus
   Git, Deployment-Dokumentation und Certbot reproduzierbar.
 - `pdf_worker_socket`: rein flüchtiges IPC-Volume.

@@ -30,13 +30,9 @@ import {
   LEARNING_OBJECTIVE_MAX_OBJECTIVES,
   LEARNING_OBJECTIVE_MAX_REFERENCES,
   LEARNING_OBJECTIVE_TEXT_MAX_LENGTH,
-  LearningObjectiveDerivationQuestionSchema,
   RunLearningObjectiveDerivationInputSchema,
-  isNumericToleranceMode,
   normalizeLearningObjectiveText,
   stripLearningObjectiveQuestionIdCitations,
-  questionSupportsConfidence,
-  resolveNumericEstimateToleranceMode,
   type LearningObjectiveDerivationProgress,
   type LearningObjectiveDerivationQuestion,
   type LearningObjectiveDerivationResult,
@@ -48,6 +44,18 @@ import { getEffectiveLocale, localeIdToSupported } from '../../../core/locale-fr
 import { renderMarkdownWithKatex } from '../../../shared/markdown-katex.util';
 import { QuizStoreService, type QuizQuestion } from '../data/quiz-store.service';
 import { LearningObjectiveDerivationClient } from './learning-objective-derivation.client';
+import {
+  isQuizQuestionEligibleForLearningObjectiveDerivation,
+  mapQuestionForLearningObjectiveDerivation,
+} from './learning-objective-derivation-question';
+import { LearningObjectiveJobComponent } from './learning-objective-job.component';
+import { LearningObjectiveJobClient } from './learning-objective-job.client';
+
+export {
+  isQuizQuestionEligibleForLearningObjectiveDerivation,
+  mapQuestionForLearningObjectiveDerivation,
+} from './learning-objective-derivation-question';
+
 import {
   LEARNING_OBJECTIVE_DERIVATION_PROGRESS_POLL_MS,
   derivationProgressPercent,
@@ -61,108 +69,6 @@ import {
 } from '../../../core/update-banner-suppression.service';
 
 type DerivationUiStatus = 'idle' | 'pending' | LearningObjectiveDerivationResult['status'];
-
-export function isQuizQuestionEligibleForLearningObjectiveDerivation(
-  question: QuizQuestion,
-): boolean {
-  if (!question.enabled) return false;
-  switch (question.type) {
-    case 'MULTIPLE_CHOICE':
-    case 'SINGLE_CHOICE':
-      return question.answers.some((answer) => answer.isCorrect);
-    case 'SHORT_TEXT':
-    case 'NUMERIC_ESTIMATE':
-    case 'MATCHING':
-    case 'ORDERING':
-    case 'CATEGORIZATION':
-      return true;
-    case 'FREETEXT':
-    case 'SURVEY':
-    case 'RATING':
-    default:
-      return false;
-  }
-}
-
-export function mapQuestionForLearningObjectiveDerivation(
-  question: QuizQuestion,
-): LearningObjectiveDerivationQuestion {
-  return LearningObjectiveDerivationQuestionSchema.parse({
-    sourceQuestionId: question.id,
-    enabled: question.enabled,
-    text: question.text,
-    type: question.type,
-    difficulty: question.difficulty,
-    order: question.order,
-    timer: question.timer ?? null,
-    answers: question.answers.map(({ text, isCorrect }) => ({ text, isCorrect })),
-    skipReadingPhase: question.skipReadingPhase ?? false,
-    ...(question.type === 'RATING'
-      ? {
-          ratingMin: question.ratingMin ?? undefined,
-          ratingMax: question.ratingMax ?? undefined,
-          ratingLabelMin: question.ratingLabelMin ?? undefined,
-          ratingLabelMax: question.ratingLabelMax ?? undefined,
-        }
-      : {}),
-    ...(question.type === 'SHORT_TEXT'
-      ? {
-          shortTextEvaluationKind: question.shortTextEvaluationKind ?? undefined,
-          shortTextMaxLength: question.shortTextMaxLength ?? undefined,
-          shortTextCaseSensitive: question.shortTextCaseSensitive ?? undefined,
-          shortTextEvaluationMode: question.shortTextEvaluationMode ?? undefined,
-          shortTextToleranceLevel: question.shortTextToleranceLevel ?? undefined,
-          shortTextAllowPartialCredit: question.shortTextAllowPartialCredit ?? undefined,
-          shortTextTrimWhitespace: question.shortTextTrimWhitespace ?? undefined,
-          shortTextNormalizeWhitespace: question.shortTextNormalizeWhitespace ?? undefined,
-          numericInputKind: question.numericInputKind ?? undefined,
-          numericToleranceMode: isNumericToleranceMode(question.numericToleranceMode)
-            ? question.numericToleranceMode
-            : undefined,
-          numericAbsoluteTolerance: question.numericAbsoluteTolerance ?? undefined,
-          numericRelativeTolerancePercent: question.numericRelativeTolerancePercent ?? undefined,
-          numericUnitFamily: question.numericUnitFamily ?? undefined,
-          numericRequireUnit: question.numericRequireUnit ?? undefined,
-          numericAcceptEquivalentUnits: question.numericAcceptEquivalentUnits ?? undefined,
-        }
-      : {}),
-    ...(question.type === 'NUMERIC_ESTIMATE'
-      ? {
-          numericToleranceMode: resolveNumericEstimateToleranceMode(question.numericToleranceMode),
-          numericReferenceValue: question.numericReferenceValue ?? undefined,
-          numericTolerancePercent: question.numericTolerancePercent ?? undefined,
-          numericIntervalLeft: question.numericIntervalLeft ?? undefined,
-          numericIntervalRight: question.numericIntervalRight ?? undefined,
-          numericInputType: question.numericInputType ?? undefined,
-          numericDecimalPlaces: question.numericDecimalPlaces ?? undefined,
-          numericMin: question.numericMin ?? undefined,
-          numericMax: question.numericMax ?? undefined,
-          numericTwoRounds: question.numericTwoRounds ?? undefined,
-        }
-      : {}),
-    ...(question.type === 'MATCHING'
-      ? {
-          matchingPairs: question.matchingPairs ?? undefined,
-          matchingShuffleRight: question.matchingShuffleRight ?? true,
-        }
-      : {}),
-    ...(question.type === 'ORDERING' ? { orderingItems: question.orderingItems ?? undefined } : {}),
-    ...(question.type === 'CATEGORIZATION'
-      ? {
-          categories: question.categories ?? undefined,
-          categorizationItems: question.categorizationItems ?? undefined,
-          categorizationShuffleItems: question.categorizationShuffleItems ?? true,
-        }
-      : {}),
-    ...(questionSupportsConfidence(question.type)
-      ? {
-          confidenceEnabled: question.confidenceEnabled ?? false,
-          confidenceLabelLow: question.confidenceLabelLow ?? undefined,
-          confidenceLabelHigh: question.confidenceLabelHigh ?? undefined,
-        }
-      : {}),
-  });
-}
 
 @Component({
   selector: 'app-quiz-learning-objectives',
@@ -178,6 +84,7 @@ export function mapQuestionForLearningObjectiveDerivation(
     MatInputModule,
     MatRadioModule,
     MatProgressBar,
+    LearningObjectiveJobComponent,
   ],
   templateUrl: './quiz-learning-objectives.component.html',
   styleUrls: [
@@ -189,6 +96,7 @@ export function mapQuestionForLearningObjectiveDerivation(
 export class QuizLearningObjectivesComponent {
   private readonly quizStore = inject(QuizStoreService);
   private readonly derivationClient = inject(LearningObjectiveDerivationClient);
+  readonly backgroundJobs = inject(LearningObjectiveJobClient);
   private readonly injector = inject(Injector);
   private readonly sanitizer = inject(DomSanitizer);
   private readonly destroyRef = inject(DestroyRef);
@@ -400,6 +308,7 @@ export class QuizLearningObjectivesComponent {
   private readonly textArea = viewChild<ElementRef<HTMLTextAreaElement>>('objectiveText');
 
   constructor() {
+    void this.backgroundJobs.checkAvailability();
     bindUpdateBannerSuppression(this.updateBannerSuppression, 'learning-objective-draft', () =>
       this.learningObjectiveDraftBlocksUpdateBanner(),
     );

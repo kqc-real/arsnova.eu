@@ -24,6 +24,7 @@ export * from './instance-create.js';
 export * from './learning-objectives.js';
 export * from './learning-objective-derivation.js';
 export * from './learning-objective-derivation-capability.js';
+export * from './learning-objective-job.js';
 export * from './moderation-compass-rules.js';
 export * from './moderation-prompt-context.js';
 export * from './moderation-prompt-context-fixtures.js';

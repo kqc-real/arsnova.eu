@@ -38652,6 +38652,132 @@
         <source>Die Freigabe konnte nicht geprüft werden. Versuche es erneut.</source>
         <target>Impossible de vérifier l’accès. Réessaie.</target>
       </trans-unit>
+      <trans-unit id="learningObjectiveJobQueued" datatype="html">
+        <source>Wartet auf die Text-KI</source>
+        <target>En attente de l’IA locale</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/quiz/quiz-learning-objectives/learning-objective-job.component.ts</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="learningObjectiveJobRunning" datatype="html">
+        <source>Lernziele werden formuliert</source>
+        <target>Rédaction des objectifs d’apprentissage</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/quiz/quiz-learning-objectives/learning-objective-job.component.ts</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="learningObjectiveJobCancelling" datatype="html">
+        <source>Abbruch angefordert</source>
+        <target>Annulation demandée</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/quiz/quiz-learning-objectives/learning-objective-job.component.ts</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="learningObjectiveJobCompleted" datatype="html">
+        <source>Lernzielauftrag abgeschlossen</source>
+        <target>Création des objectifs d’apprentissage terminée</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/quiz/quiz-learning-objectives/learning-objective-job.component.ts</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="learningObjectiveJobCancelled" datatype="html">
+        <source>Lernzielauftrag abgebrochen</source>
+        <target>Création des objectifs d’apprentissage annulée</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/quiz/quiz-learning-objectives/learning-objective-job.component.ts</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="learningObjectiveJobExpired" datatype="html">
+        <source>Zeitlimit des Lernzielauftrags erreicht</source>
+        <target>Temps imparti pour les objectifs d’apprentissage écoulé</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/quiz/quiz-learning-objectives/learning-objective-job.component.ts</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="learningObjectiveJobFailed" datatype="html">
+        <source>Lernzielauftrag unterbrochen</source>
+        <target>Création des objectifs d’apprentissage interrompue</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/quiz/quiz-learning-objectives/learning-objective-job.component.ts</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="learningObjectiveJobGroups" datatype="html">
+        <source><x id="done" equiv-text="job.completedGroups"/> von <x id="total" equiv-text="job.totalGroups"/> Fragegruppen</source>
+        <target><x id="done" equiv-text="job.completedGroups"/> groupes de questions sur <x id="total" equiv-text="job.totalGroups"/></target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/quiz/quiz-learning-objectives/learning-objective-job.component.ts</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="learningObjectiveJobConflict" datatype="html">
+        <source>Fragen oder Lernziele wurden geändert. Die Vorschläge wurden für diesen Stand nicht übernommen.</source>
+        <target>Les questions ou les objectifs d’apprentissage ont changé. Les suggestions n’ont pas été ajoutées à cette version.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/quiz/quiz-learning-objectives/learning-objective-job.component.ts</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="learningObjectiveJobStarting" datatype="html">
+        <source>Lernzielauftrag wird gestartet …</source>
+        <target>Lancement de la création des objectifs d’apprentissage…</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/quiz/quiz-learning-objectives/learning-objective-job.component.ts</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="learningObjectiveJobFull" datatype="html">
+        <source>Die Warteschlange ist voll. Versuche es später erneut.</source>
+        <target>La file d’attente est pleine. Réessaie plus tard.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/quiz/quiz-learning-objectives/learning-objective-job.component.ts</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="learningObjectiveJobActive" datatype="html">
+        <source>Für dieses Quiz läuft bereits ein Lernzielauftrag.</source>
+        <target>Une création d’objectifs d’apprentissage est déjà en cours pour ce quiz.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/quiz/quiz-learning-objectives/learning-objective-job.component.ts</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="learningObjectiveJobTooLarge" datatype="html">
+        <source>Die Fragen sind für einen Auftrag zu umfangreich.</source>
+        <target>Les questions sont trop volumineuses pour une seule tâche.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/quiz/quiz-learning-objectives/learning-objective-job.component.ts</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="learningObjectiveJobNoQuestions" datatype="html">
+        <source>Es gibt keine geeignete aktive Frage mit Lösung.</source>
+        <target>Aucune question active avec solution ne peut être utilisée.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/quiz/quiz-learning-objectives/learning-objective-job.component.ts</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="learningObjectiveJobUnavailable" datatype="html">
+        <source>Der Lernzielauftrag ist gerade nicht erreichbar. Versuche es später erneut.</source>
+        <target>La création des objectifs d’apprentissage est momentanément indisponible. Réessaie plus tard.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/quiz/quiz-learning-objectives/learning-objective-job.component.ts</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="learningObjectiveJobMissing" datatype="html">
+        <source>Dieser Lernzielauftrag ist nicht mehr verfügbar.</source>
+        <target>Cette tâche de création des objectifs d’apprentissage n’est plus disponible.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/quiz/quiz-learning-objectives/learning-objective-job.component.ts</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="learningObjectiveJobIntro" datatype="html">
+        <source>Du kannst den Editor während der Erstellung verlassen. Vorschläge erscheinen als prüfbare Entwürfe.</source>
+        <target>Tu peux quitter l’éditeur pendant la création. Les suggestions apparaissent sous forme de brouillons à vérifier.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/quiz/quiz-learning-objectives/learning-objective-job.component.html</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="learningObjectiveJobStart" datatype="html">
+        <source>Lernzielauftrag starten</source>
+        <target>Lancer la création des objectifs d’apprentissage</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/quiz/quiz-learning-objectives/learning-objective-job.component.html</context>
+        </context-group>
+      </trans-unit>
   </body>
   </file>
 </xliff>
