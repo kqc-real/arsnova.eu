@@ -1268,14 +1268,17 @@ RUN_PG_SESSION_RACE_TESTS=1 npm run test -w @arsnova/backend -- \
   src/__tests__/session.finalization-race.pg.test.ts
 ```
 
-Die Suite benötigt PostgreSQL mit angewendeten Migrationen sowie Redis. Sie prüft auch den
+Die Suite benötigt eine separate PostgreSQL-Testdatenbank mit angewendeten Migrationen
+sowie eine Redis-Testinstanz. Sie stellt den Blitzlicht-Erfassungsbeginn nach dem Lauf
+wieder her und räumt die Beteiligungsaggregate ihrer Test-Sessions auf. Sie prüft auch den
 zeitraumbezogenen Beteiligungszähler im Nutzungstab und den Start der Blitzlicht-Erfassung
 am UTC-Tag des gestarteten Schreibpfads. Sie deckt
 fünf Erstteilnahmen beim Abschluss, drei Q&A-Beiträge über UTC-Tage in offenen Sessions,
 Einmalzählung bei mehreren Kanälen, Wiederöffnen, Sessionlöschung und konkurrierende
-Host-Übergänge ab. Zwei Regressionstests mit Redis 7.4 prüfen die Schwelle von fünf
+Host-Übergänge ab. Regressionstests mit Redis 7.4 prüfen die Schwelle von fünf
 verschiedenen Abstimmenden nach parallelem Sperren und Entsperren einer Standard-Runde
-sowie beim Versionswechsel während einer Tempo-Runde.
+sowie beim Versionswechsel während einer Tempo-Runde. Sie prüfen außerdem, dass
+Host-Aktionen die Laufzeit der Wählerdaten von Standard- und Tempo-Runden verlängern.
 
 ```bash
 RUN_REDIS_QUICK_FEEDBACK_PARTICIPATION_TESTS=1 npm run test -w @arsnova/backend -- \

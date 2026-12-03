@@ -1158,6 +1158,63 @@ describe('quickFeedback.vote und Session-Status', () => {
           expect.stringMatching(new RegExp(`^\\d+\\|${SESSION_ID}$`)),
         ]);
       });
+
+      it.each([
+        {
+          type: 'MOOD',
+          value: 'POSITIVE',
+          distribution: { POSITIVE: 0, NEUTRAL: 0, NEGATIVE: 0 },
+          voteKeys: [votersKey, choicesKey],
+          updateHost: () =>
+            hostCaller.setLiveResults({ sessionCode: code, showLiveResults: false }),
+        },
+        {
+          type: 'TEMPO',
+          value: 'SLOW_DOWN',
+          distribution: { SPEED_UP: 0, FOLLOWING: 0, SLOW_DOWN: 0, LOST: 0 },
+          voteKeys: [choicesKey],
+          updateHost: async () => {
+            await hostCaller.toggleLock({ sessionCode: code });
+            await hostCaller.toggleLock({ sessionCode: code });
+          },
+        },
+      ] as const)(
+        'verlängert die Wählerdaten einer $type-Runde mit der Host-Aktion',
+        async ({ type, value, distribution, voteKeys, updateHost }) => {
+          await redis.set(
+            feedbackKey,
+            JSON.stringify({
+              type,
+              locked: false,
+              totalVotes: 0,
+              distribution,
+              sessionBound: true,
+              sessionId: SESSION_ID,
+            }),
+          );
+          const vote = (voterId: string) => caller.vote({ sessionCode: code, voterId, value });
+          for (const voter of voters.slice(0, 4)) {
+            await vote(voter);
+          }
+          await expect(redis.smembers(pendingKey)).resolves.toEqual([]);
+
+          for (const key of [feedbackKey, ...voteKeys]) {
+            await expect(redis.pexpire(key, 60_000)).resolves.toBe(1);
+          }
+          const previousExpiry = await redis.pexpiretime(feedbackKey);
+          await updateHost();
+          const roundExpiry = await redis.pexpiretime(feedbackKey);
+          expect(roundExpiry).toBeGreaterThan(previousExpiry);
+          for (const key of voteKeys) {
+            await expect(redis.pexpiretime(key)).resolves.toBe(roundExpiry);
+          }
+
+          await vote(voters[4]!);
+          await expect(redis.smembers(pendingKey)).resolves.toEqual([
+            expect.stringMatching(new RegExp(`^\\d+\\|${SESSION_ID}$`)),
+          ]);
+        },
+      );
     },
   );
 

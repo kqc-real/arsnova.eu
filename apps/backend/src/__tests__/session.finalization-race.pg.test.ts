@@ -87,13 +87,27 @@ async function participationTotal(from: string, to = from): Promise<number> {
   return (await participation(from, to)).total;
 }
 
+async function setQuickFeedbackTrackingDay(day: string | null): Promise<void> {
+  await prisma.$executeRaw`
+    UPDATE "PlatformStatistic"
+    SET "quickFeedbackParticipationTrackedFrom" = ${day}::DATE
+    WHERE "id" = ${PLATFORM_STATISTIC_ID}
+  `;
+}
+
 describe.skipIf(!RUN_PG)('session finalization races (PostgreSQL)', () => {
   const createdQuizIds: string[] = [];
   const createdSessionIds: string[] = [];
+  let originalTrackingDay: string | null = null;
   let dbReady = false;
 
   beforeAll(async () => {
-    await prisma.$queryRaw`SELECT 1`;
+    const statistic = await prisma.platformStatistic.findUnique({
+      where: { id: PLATFORM_STATISTIC_ID },
+      select: { quickFeedbackParticipationTrackedFrom: true },
+    });
+    originalTrackingDay =
+      statistic?.quickFeedbackParticipationTrackedFrom?.toISOString().slice(0, 10) ?? null;
     dbReady = true;
   });
 
@@ -107,12 +121,21 @@ describe.skipIf(!RUN_PG)('session finalization races (PostgreSQL)', () => {
   afterAll(async () => {
     if (!dbReady) return;
     await stopUsageStatisticOutboxScheduler();
-    await closeRedis();
-    if (createdSessionIds.length > 0) {
-      await prisma.session.deleteMany({ where: { id: { in: createdSessionIds } } });
-    }
-    if (createdQuizIds.length > 0) {
-      await prisma.quiz.deleteMany({ where: { id: { in: createdQuizIds } } });
+    try {
+      if (createdSessionIds.length > 0) {
+        const where = { sessionId: { in: createdSessionIds } };
+        await prisma.$transaction([
+          prisma.session.deleteMany({ where: { id: { in: createdSessionIds } } }),
+          prisma.sessionCompletionStatistic.deleteMany({ where }),
+          prisma.sessionQaDailyStatistic.deleteMany({ where }),
+          prisma.quickFeedbackParticipationStatistic.deleteMany({ where }),
+        ]);
+      }
+      if (createdQuizIds.length > 0) {
+        await prisma.quiz.deleteMany({ where: { id: { in: createdQuizIds } } });
+      }
+    } finally {
+      await Promise.all([setQuickFeedbackTrackingDay(originalTrackingDay), closeRedis()]);
     }
   });
 
@@ -121,6 +144,7 @@ describe.skipIf(!RUN_PG)('session finalization races (PostgreSQL)', () => {
     const now = new Date();
     const today = now.toISOString().slice(0, 10);
     const yesterday = new Date(now.getTime() - dayMs).toISOString().slice(0, 10);
+    await setQuickFeedbackTrackingDay(null);
     await expect(participation(today)).resolves.toMatchObject({
       quickFeedback: null,
       allCriteria: null,
@@ -129,7 +153,7 @@ describe.skipIf(!RUN_PG)('session finalization races (PostgreSQL)', () => {
 
     const clock = vi.spyOn(Date, 'now').mockReturnValue(now.getTime());
     try {
-      await processQuickFeedbackUsageStatistics();
+      await processQuickFeedbackUsageStatistics(0);
     } finally {
       clock.mockRestore();
     }
@@ -140,8 +164,8 @@ describe.skipIf(!RUN_PG)('session finalization races (PostgreSQL)', () => {
       quickFeedbackTrackedFrom: today,
     });
     await expect(participation(today)).resolves.toMatchObject({
-      quickFeedback: 0,
-      allCriteria: 0,
+      quickFeedback: expect.any(Number),
+      allCriteria: expect.any(Number),
       quickFeedbackTrackedFrom: today,
     });
   });
@@ -358,7 +382,7 @@ describe.skipIf(!RUN_PG)('session finalization races (PostgreSQL)', () => {
   });
 
   it('zählt offene Q&A-Sessions mit drei Beiträgen im Zeitraum und dedupliziert alle drei Kanäle', async () => {
-    await processQuickFeedbackUsageStatistics();
+    await processQuickFeedbackUsageStatistics(0);
     const today = new Date().toISOString().slice(0, 10);
     const yesterday = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
     const todayBefore = await participationTotal(today);

@@ -384,6 +384,9 @@ zeigt die Kachel, ab welchem UTC-Tag Blitzlichtdaten vorliegen.
 
 ### Blitz-Runden (Redis)
 
+Wenn Host-Aktionen eine laufende Runde verlängern, erhalten vorhandene Stimm- und
+Wählerdaten dieselbe Ablaufzeit wie die Runde.
+
 | Auslöser      | Beschreibung                                                                                                                                          | Timing                  |
 | ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------- |
 | **TTL**       | Haupt- und Rundendaten laufen nach **30 Minuten** ab; `qf:known:<CODE>` lebt als Tombstone fünf Minuten länger und zählt nicht als aktive Blitz-Runde | Automatisch durch Redis |

@@ -108,7 +108,10 @@ result['showLiveResults'] = ARGV[2] == '1'
 if expectedSessionId ~= '' then
   result['sessionId'] = expectedSessionId
 end
-redis.call('SET', KEYS[1], cjson.encode(result), 'EX', tonumber(ARGV[3]))
+local ttl = tonumber(ARGV[3])
+redis.call('SET', KEYS[1], cjson.encode(result), 'EX', ttl)
+redis.call('EXPIRE', KEYS[4], ttl)
+redis.call('EXPIRE', KEYS[5], ttl)
 redis.call('SET', KEYS[2], '1', 'EX', tonumber(ARGV[4]))
 return cjson.encode({ showLiveResults = result['showLiveResults'] })
 `;
@@ -324,6 +327,7 @@ local currentLockVersion = tonumber(current['lockVersion']) or 0
 local lockVersion = currentLockVersion + 1
 nextResult['lockVersion'] = lockVersion
 nextResult['usageRecordedRound'] = current['usageRecordedRound']
+local ttl = tonumber(ARGV[3])
 
 if action == 'RESET_ALL' then
   for index = 3, 6 do
@@ -337,11 +341,13 @@ elseif action == 'DISCUSSION' then
   redis.call('DEL', KEYS[5])
   if #choices > 0 then
     redis.call('HSET', KEYS[5], unpack(choices))
-    redis.call('EXPIRE', KEYS[5], tonumber(ARGV[3]))
+    redis.call('EXPIRE', KEYS[5], ttl)
   end
 end
 
-redis.call('SET', KEYS[1], cjson.encode(nextResult), 'EX', tonumber(ARGV[3]))
+redis.call('SET', KEYS[1], cjson.encode(nextResult), 'EX', ttl)
+redis.call('EXPIRE', KEYS[3], ttl)
+redis.call('EXPIRE', KEYS[4], ttl)
 redis.call('SET', KEYS[2], '1', 'EX', tonumber(ARGV[4]))
 return cjson.encode({
   ok = true,
@@ -1124,10 +1130,12 @@ export const quickFeedbackRouter = router({
       const sessionId = result.sessionBound === true ? (result.sessionId ?? null) : null;
       const raw = await redis.eval(
         SET_LIVE_RESULTS_SCRIPT,
-        3,
+        5,
         feedbackKey(code),
         knownFeedbackKey(code),
         sessionFenceKey(sessionId),
+        votersKey(code),
+        choicesKey(code),
         sessionId ?? '',
         input.showLiveResults ? '1' : '0',
         String(FEEDBACK_TTL_SECONDS),
