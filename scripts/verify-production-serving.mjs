@@ -160,11 +160,21 @@ async function main() {
     if (verifyInstanceCreatePolicy) {
       const { ok, json } = await fetchJson('/trpc/instance.getCreatePolicy');
       const expected = Boolean(process.env.INSTANCE_CREATE_SECRET);
+      const policy = json.result?.data;
       printCheck(
         'Instanzschutz entspricht der Produktionskonfiguration',
-        ok && json.result?.data?.publicCreatesRequireUnlock === expected,
+        ok && policy?.publicCreatesRequireUnlock === expected,
         expected ? 'aktiviert' : 'deaktiviert',
       );
+      if (expected) {
+        const expectedDuration = Number(process.env.INSTANCE_CREATE_SESSION_TTL_SECONDS ?? '28800');
+        const duration = policy?.unlockDurationSeconds;
+        printCheck(
+          'Gültigkeitsdauer der Freigabe entspricht der Produktionskonfiguration',
+          ok && duration === expectedDuration,
+          `erwartet ${expectedDuration} s, gemeldet ${typeof duration === 'number' ? `${duration} s` : 'keine Dauer'}`,
+        );
+      }
     }
 
     if (failedRequiredChecks > 0) {

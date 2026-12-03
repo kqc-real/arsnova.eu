@@ -7,6 +7,7 @@ const redis = vi.hoisted(() => ({ eval: vi.fn(), get: vi.fn(), set: vi.fn() }));
 vi.mock('../redis', () => ({ getRedis: () => redis }));
 
 import {
+  assertInstanceCreateConfiguration,
   instanceCreateRequiresUnlock,
   requireInstanceCreateAccess,
 } from '../lib/instanceCreateAccess';
@@ -146,6 +147,26 @@ describe('Instanzfreigabe', () => {
     });
     expect(redis.set).toHaveBeenCalledWith(expect.any(String), expect.any(String), 'EX', 5_403);
   });
+
+  it.each([60, 604_800])('akzeptiert %i Sekunden als Grenzwert', async (duration) => {
+    vi.stubEnv('INSTANCE_CREATE_SECRET', secret);
+    vi.stubEnv('INSTANCE_CREATE_SESSION_TTL_SECONDS', String(duration));
+    expect(assertInstanceCreateConfiguration).not.toThrow();
+    await expect(caller.getCreatePolicy()).resolves.toEqual({
+      publicCreatesRequireUnlock: true,
+      unlockDurationSeconds: duration,
+    });
+  });
+
+  it.each(['', ' ', 'NaN', 'Infinity', '59', '60.5', '604801'])(
+    'lehnt die explizite Gültigkeitsdauer %j beim Start ab',
+    (duration) => {
+      vi.stubEnv('INSTANCE_CREATE_SESSION_TTL_SECONDS', duration);
+      expect(assertInstanceCreateConfiguration).toThrow('INSTANCE_CREATE_SESSION_TTL_SECONDS');
+      vi.stubEnv('INSTANCE_CREATE_SECRET', secret);
+      expect(assertInstanceCreateConfiguration).toThrow('INSTANCE_CREATE_SESSION_TTL_SECONDS');
+    },
+  );
 
   it('weist ein vorhandenes Token nach Rotation und bei Redis-Ausfall zurück', async () => {
     vi.stubEnv('INSTANCE_CREATE_SECRET', secret);

@@ -2213,21 +2213,24 @@ jobs:
           }
           trap cleanup EXIT
 
+          wait_for_app() {
+            for attempt in {1..60}; do
+              state="$(docker inspect --format '{{.State.Status}}' arsnova-v3-app)"
+              health="$(docker inspect --format '{{.State.Health.Status}}' arsnova-v3-app)"
+              if [[ "$health" == "healthy" ]]; then
+                return 0
+              fi
+              if [[ "$state" == "exited" || "$state" == "dead" || "$attempt" -eq 60 ]]; then
+                "${runtime_compose[@]}" logs app
+                return 1
+              fi
+              sleep 2
+            done
+          }
+
           "${runtime_compose[@]}" config --quiet
           "${runtime_compose[@]}" up -d app
-
-          for attempt in {1..60}; do
-            state="$(docker inspect --format '{{.State.Status}}' arsnova-v3-app)"
-            health="$(docker inspect --format '{{.State.Health.Status}}' arsnova-v3-app)"
-            if [[ "$health" == "healthy" ]]; then
-              break
-            fi
-            if [[ "$state" == "exited" || "$state" == "dead" || "$attempt" -eq 60 ]]; then
-              "${runtime_compose[@]}" logs app
-              exit 1
-            fi
-            sleep 2
-          done
+          wait_for_app
 
           "${runtime_compose[@]}" exec -T app node --input-type=module -e '
             const response = await fetch("http://127.0.0.1:3000/trpc/instance.getCreatePolicy", {
@@ -2321,6 +2324,19 @@ jobs:
             -e CLIENTS=30 \
             -e UPDATE_CONCURRENCY=15 \
             app node --input-type=module < scripts/load/yjs-sync-load.mjs
+
+          # Aktivierung nur im isolierten CI-Stack, nach den Smokes im offenen Betrieb.
+          cat >> .env.production <<'EOF'
+          INSTANCE_CREATE_SECRET=container-smoke-instance-create-code-00001
+          INSTANCE_CREATE_SESSION_TTL_SECONDS=180
+          RATE_LIMIT_QUIZ_UPLOAD_PER_IP_PER_HOUR=1
+          RATE_LIMIT_SESSION_CREATE_PER_HOUR=2
+          RATE_LIMIT_QUICK_FEEDBACK_STANDALONE_PER_IP_PER_HOUR=1
+          EOF
+          "${runtime_compose[@]}" up -d --no-deps --force-recreate app
+          wait_for_app
+          "${runtime_compose[@]}" exec -T app node --input-type=module \
+            < scripts/ci/instance-create-http-smoke.mjs
 
       - name: Export production image artifact
         if: needs.changes.outputs.docs_only != 'true'

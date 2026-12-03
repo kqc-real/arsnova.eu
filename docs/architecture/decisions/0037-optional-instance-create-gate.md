@@ -44,6 +44,7 @@ Trennregeln:
 - **Erstinstallation:** Die [Produktionsvorlage](../../../.env.production.example) lässt `INSTANCE_CREATE_SECRET` ungesetzt. Die daraus erstellte `.env.production` startet mit deaktiviertem Instanz-Gate.
 - **Bestehende Produktion:** Der [Deploy](../../../scripts/deploy.sh) übernimmt die vorhandene `.env.production`. Ein Update ohne gesetztes Secret startet weiterhin mit deaktiviertem Gate. Installation, Deploy und Migrationen erzeugen dafür keinen Wert. Die Aktivierung erfordert, dass der Betreiber das Secret ausdrücklich in der serverseitigen `.env.production` setzt. Ein späterer Deploy übernimmt diese Einstellung.
 - **Abnahme:** Ein Erstdeploy aus der Vorlage und ein Upgrade mit bestehender `.env.production` ohne diesen Schlüssel melden `publicCreatesRequireUnlock: false`. Die Tests prüfen in beiden Fällen freie Quiz-Uploads, Session-Starts und Standalone-Blitzlicht innerhalb der bestehenden Limits ohne Instanz-Create-Token. Der Release-Smoke vergleicht die öffentlich gemeldete Policy mit der Konfiguration im App-Container. Auf der öffentlichen Referenzinstanz ist der erwartete Wert `false`, solange der Freigabecode ungesetzt ist.
+- **Spätere Aktivierung:** Bei der Betriebsabnahme einer geschützten Hochschulinstanz zeitgleiche reguläre Host-Freigaben und die Ressourcenbegrenzung bei gehäuften Fehlversuchen prüfen. Der Release-Smoke gleicht bei aktiver Policy auch die Gültigkeitsdauer ab.
 
 ### 2. Instanzfreigabe für eigene Inhalte
 
@@ -95,7 +96,7 @@ Ablauf:
 3. Freie Uploads und Starts prüfen das Token mit `requireInstanceCreateAccess` vor dem ersten Schreibzugriff. Der HTTP-Header lautet `x-instance-create-token`.
 4. Frontend speichert das Token in `sessionStorage`, nicht in `localStorage`.
 
-TTL-Default: **8 Stunden** (`INSTANCE_CREATE_SESSION_TTL_SECONDS`, 60 bis 604.800 Sekunden). Beim Wechsel des Freigabecodes verlieren bisherige Freigaben ihre Gültigkeit. Ein separates globales Redis-Budget deckelt die Prüfung auf 120 Versuche je 60 Sekunden. Falsche Codes werden zunehmend verzögert.
+Die Freigabe gilt **8 Stunden**, wenn `INSTANCE_CREATE_SESSION_TTL_SECONDS` fehlt. Ein expliziter Wert muss eine ganze Zahl zwischen 60 und 604.800 Sekunden sein. Ungültige Werte stoppen den App-Start. Beim Wechsel des Freigabecodes verlieren bisherige Freigaben ihre Gültigkeit. Ein separates globales Redis-Budget deckelt die Prüfung auf 120 Versuche je 60 Sekunden. Falsche Codes werden zunehmend verzögert.
 
 ### 5. UX bei freiem Start und Quizwechsel
 

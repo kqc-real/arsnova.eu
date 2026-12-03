@@ -41,11 +41,22 @@ export function instanceCreateRequiresUnlock(): boolean {
   return readInstanceCreateSecret() !== null;
 }
 
+export function assertInstanceCreateConfiguration(): void {
+  readInstanceCreateSecret();
+  getInstanceCreateUnlockDurationSeconds();
+}
+
 export function getInstanceCreateUnlockDurationSeconds(): number {
-  const duration = InstanceCreateUnlockDurationSchema.safeParse(
-    Number(process.env['INSTANCE_CREATE_SESSION_TTL_SECONDS']),
-  );
-  return duration.data ?? DEFAULT_TTL_SECONDS;
+  const raw = process.env['INSTANCE_CREATE_SESSION_TTL_SECONDS'];
+  if (raw === undefined) return DEFAULT_TTL_SECONDS;
+
+  const duration = InstanceCreateUnlockDurationSchema.safeParse(Number(raw));
+  if (!duration.success) {
+    throw new Error(
+      'INSTANCE_CREATE_SESSION_TTL_SECONDS muss eine ganze Zahl zwischen 60 und 604800 sein.',
+    );
+  }
+  return duration.data;
 }
 
 export class InstanceCreateAccessRequired extends Error {}

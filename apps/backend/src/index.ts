@@ -48,7 +48,7 @@ import {
   usesExternalYjsRelay,
 } from './lib/yjsShareToken';
 import { assertCapabilityEnvelopeKeyConfigured } from './lib/capabilityCrypto';
-import { instanceCreateRequiresUnlock } from './lib/instanceCreateAccess';
+import { assertInstanceCreateConfiguration } from './lib/instanceCreateAccess';
 import { assertQaSummaryReplicaStateConfigured } from './lib/qaSummaryConfig';
 import {
   startQaPlatformProjectionScheduler,
@@ -69,7 +69,7 @@ const PORT = Number(process.env['PORT']) || 3000;
 // Produktion: Yjs-Share-HMAC ohne starkes Secret hart abbrechen (W3.4).
 assertYjsShareTokenSecretConfigured();
 assertCapabilityEnvelopeKeyConfigured();
-instanceCreateRequiresUnlock();
+assertInstanceCreateConfiguration();
 assertQaSummaryReplicaStateConfigured();
 getYjsShareLegacyUuidCutoffAt();
 
