@@ -529,7 +529,7 @@ Die App richtet sich auch an Trainer:innen, Workshop- und Event-Moderation sowie
 
 ## Performance (Lighthouse)
 
-- **Fonts:** Material Symbols (`material-symbols-outlined.woff2`) nutzen `font-display: swap`, damit Lighthouse keine unsichtbare Textphase meldet und die Icons nach dem Font-Load regulär ersetzen. Kein Preload im statischen Basis-Index, um Ladepfade nicht zu stören (Prerender-Seiten erhalten den gehashten Preload-Link über `patch-prerender-font-preload.mjs`).
+- **Fonts:** Material Symbols (`material-symbols-outlined.woff2`) nutzen `font-display: swap`, damit Lighthouse keine unsichtbare Textphase meldet und die Icons nach dem Font-Load regulär ersetzen. Der statische Basis-Index enthält keinen Preload. Auf Prerender-Seiten richtet `patch-prerender-font-preload.mjs` das kritische CSS und den Preload auf die gehashte Schriftdatei unter dem Sprachpfad aus.
 - **Aktueller Mobile-Nachweis:** Der CI-nahe lokale Lauf vom 2026-07-10
   erreichte fuer `/de/` und `/en/` reproduzierbar nur **55 % Performance** und
   rund **11,1 s LCP**. Damit sind die verbindlichen Gates von 60 % und 5 s

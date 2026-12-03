@@ -50,6 +50,7 @@ vi.mock('../../core/trpc.client', () => ({
       results: { query: vi.fn().mockRejectedValue(new Error('not found')) },
       onResults: { subscribe: vi.fn() },
       hostResults: { query: vi.fn().mockRejectedValue(new Error('not found')) },
+      sessionHostResults: { query: vi.fn().mockResolvedValue(null) },
       onHostResults: { subscribe: onHostResultsSubscribeMock },
       toggleLock: { mutate: vi.fn() },
       startDiscussion: { mutate: vi.fn() },
@@ -194,7 +195,7 @@ describe('FeedbackHostComponent', () => {
           finish = resolve;
         }),
     );
-    vi.mocked(trpc.quickFeedback.hostResults.query).mockResolvedValueOnce({
+    vi.mocked(trpc.quickFeedback.sessionHostResults.query).mockResolvedValueOnce({
       type: 'TEMPO',
       locked: false,
       totalVotes: 0,
@@ -371,7 +372,7 @@ describe('FeedbackHostComponent', () => {
     expect(fixture.nativeElement.querySelector('[role="alert"]').textContent).toContain(
       'Bitte erneut versuchen.',
     );
-    vi.mocked(trpc.quickFeedback.hostResults.query).mockResolvedValueOnce({
+    vi.mocked(trpc.quickFeedback.sessionHostResults.query).mockResolvedValueOnce({
       type: 'TEMPO',
       locked: false,
       totalVotes: 0,
@@ -671,7 +672,7 @@ describe('FeedbackHostComponent', () => {
     const route = TestBed.inject(ActivatedRoute);
     (route.snapshot as { queryParamMap: ReturnType<typeof convertToParamMap> }).queryParamMap =
       convertToParamMap({ feedbackType: 'TEMPO' });
-    vi.mocked(trpc.quickFeedback.hostResults.query).mockRejectedValueOnce(
+    vi.mocked(trpc.quickFeedback.sessionHostResults.query).mockRejectedValueOnce(
       new Error('temporärer Fehler'),
     );
     vi.mocked(trpc.quickFeedback.create.mutate).mockClear();
@@ -690,7 +691,7 @@ describe('FeedbackHostComponent', () => {
   it('startet nach Zerstörung während des ersten Abrufs weder Polling noch Subscription', async () => {
     const { trpc } = await import('../../core/trpc.client');
     let resolveHostResults: (value: QuickFeedbackResult) => void = () => undefined;
-    mockTrpcRequest(trpc.quickFeedback.hostResults.query).mockImplementationOnce(
+    mockTrpcRequest(trpc.quickFeedback.sessionHostResults.query).mockImplementationOnce(
       () =>
         new Promise<QuickFeedbackResult>((resolve) => {
           resolveHostResults = resolve;
@@ -703,7 +704,7 @@ describe('FeedbackHostComponent', () => {
     fixture.componentRef.setInput('embeddedInSession', true);
     fixture.componentRef.setInput('sessionCode', 'ABC123');
     fixture.detectChanges();
-    await vi.waitFor(() => expect(trpc.quickFeedback.hostResults.query).toHaveBeenCalled());
+    await vi.waitFor(() => expect(trpc.quickFeedback.sessionHostResults.query).toHaveBeenCalled());
     // Host wechselt den Kanal, bevor der erste Abruf antwortet.
     fixture.destroy();
     resolveHostResults({
@@ -729,7 +730,7 @@ describe('FeedbackHostComponent', () => {
     ).toThrow(/client\[bind\] is not a function/);
 
     const { trpc } = await import('../../core/trpc.client');
-    const hostResultsQuery = vi.mocked(trpc.quickFeedback.hostResults.query);
+    const hostResultsQuery = vi.mocked(trpc.quickFeedback.sessionHostResults.query);
     hostResultsQuery.mockReset();
     hostResultsQuery.mockResolvedValue({
       type: 'MOOD',
@@ -765,7 +766,7 @@ describe('FeedbackHostComponent', () => {
     const route = TestBed.inject(ActivatedRoute);
     (route.snapshot as { queryParamMap: ReturnType<typeof convertToParamMap> }).queryParamMap =
       convertToParamMap({ feedbackType: 'STARS' });
-    vi.mocked(trpc.quickFeedback.hostResults.query).mockResolvedValue({
+    vi.mocked(trpc.quickFeedback.sessionHostResults.query).mockResolvedValue({
       type: 'MOOD',
       locked: false,
       totalVotes: 1,
@@ -817,8 +818,8 @@ describe('FeedbackHostComponent', () => {
         trpc.quickFeedback.onHostResults.subscribe as (...args: never[]) => { unsubscribe(): void },
       )
       .mockReturnValue({ unsubscribe: vi.fn() });
-    vi.mocked(trpc.quickFeedback.hostResults.query)
-      .mockRejectedValueOnce(new Error('not found'))
+    vi.mocked(trpc.quickFeedback.sessionHostResults.query)
+      .mockResolvedValueOnce(null)
       .mockResolvedValueOnce({
         type: 'TRUEFALSE_UNKNOWN',
         locked: false,
@@ -849,7 +850,7 @@ describe('FeedbackHostComponent', () => {
   it('pollt im eingebetteten Modus weiter als Fallback, auch wenn eine Subscription aktiv ist', async () => {
     vi.useFakeTimers();
     const { trpc } = await import('../../core/trpc.client');
-    vi.mocked(trpc.quickFeedback.hostResults.query).mockResolvedValue({
+    vi.mocked(trpc.quickFeedback.sessionHostResults.query).mockResolvedValue({
       type: 'TRUEFALSE_UNKNOWN',
       locked: false,
       totalVotes: 0,
@@ -871,7 +872,9 @@ describe('FeedbackHostComponent', () => {
 
     await vi.advanceTimersByTimeAsync(3000);
 
-    expect(trpc.quickFeedback.hostResults.query).toHaveBeenCalledWith({ sessionCode: 'ABC123' });
+    expect(trpc.quickFeedback.sessionHostResults.query).toHaveBeenCalledWith({
+      sessionCode: 'ABC123',
+    });
     if (comp.pollTimer) {
       clearInterval(comp.pollTimer);
       comp.pollTimer = null;

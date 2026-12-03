@@ -4,8 +4,8 @@
   "quiz": {
     "name": "Cuestionario por equipos de ejemplo",
     "description": "![Cuestionario por equipos de ejemplo](https://upload.wikimedia.org/wikipedia/commons/2/2a/Pi-unrolled-720.gif)\n\n# Cuestionario por equipos de ejemplo\n\nEstas 13 preguntas presentan los diez tipos de pregunta de arsnova.eu en una breve sesión en directo. Usa imágenes, Markdown y KaTeX, recoge la seguridad en la respuesta y prueba una estimación numérica con dos votaciones separadas por un debate.\n\nLa demostración también muestra cómo **ordenar pasos**, **relacionar términos uno a uno**, **clasificar ejemplos** y recoger respuestas abiertas para comentarlas en forma de nube de palabras. Al mostrar los resultados, las soluciones y las distribuciones de respuestas ayudan a detectar dudas y posibles concepciones erróneas.\n\nLos temporizadores, los equipos, la clasificación y los códigos de bonificación aportan ritmo. Entra desde un segundo dispositivo durante la demostración y abre después el editor para explorar cada pregunta.",
-    "motifImageUrl": "https://upload.wikimedia.org/wikipedia/commons/b/b4/Sixteen_faces_expressing_the_human_passions._Wellcome_L0068375_%28cropped%29.jpg",
-    "motifImageCredit": "Pass / Le Brun (1821), via Wikimedia Commons",
+    "motifImageUrl": "/assets/demo/wellcome-sixteen-faces-6a329941ff83.webp",
+    "motifImageCredit": "J. Pass / C. Le Brun (1821), Wellcome Collection · CC BY 4.0",
     "showLeaderboard": true,
     "allowCustomNicknames": false,
     "defaultTimer": 60,
@@ -26,7 +26,7 @@
     "readingPhaseEnabled": false,
     "questions": [
       {
-        "text": "### ¿Cómo está el grupo ahora mismo?\n\n![Resumen de emociones](https://upload.wikimedia.org/wikipedia/commons/b/b4/Sixteen_faces_expressing_the_human_passions._Wellcome_L0068375_%28cropped%29.jpg)\n\n*[credit] Pass / Le Brun (1821), via Wikimedia Commons*\n\n*Abre la imagen para ampliarla.*",
+        "text": "### ¿Cómo está el grupo ahora mismo?\n\n![Resumen de emociones](/assets/demo/wellcome-sixteen-faces-6a329941ff83.webp)\n\n*[credit] J. Pass / C. Le Brun (1821), Wellcome Collection · [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Sixteen_faces_expressing_the_human_passions._Wellcome_L0068375_%28cropped%29.jpg) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)*\n\n*Abre la imagen para ampliarla.*",
         "type": "SURVEY",
         "shuffleAnswerOptions": false,
         "timer": null,

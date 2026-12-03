@@ -210,7 +210,10 @@ describe('app routes', () => {
     );
 
     expect(normalizeHostSessionCodeMock).toHaveBeenCalledWith('abc123');
-    expect(getParticipantSummaryQueryMock).toHaveBeenCalledWith({ code: 'ABC123' });
+    expect(getParticipantSummaryQueryMock).toHaveBeenCalledWith(
+      { code: 'ABC123' },
+      { context: { hostSessionCode: 'ABC123' } },
+    );
     expect(result).toBe(true);
   });
 

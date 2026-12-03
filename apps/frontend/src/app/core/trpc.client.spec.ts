@@ -157,6 +157,30 @@ describe('trpc.client host transport', () => {
     expect(normalizeHostSessionCodeMock).toHaveBeenCalledWith('abc123');
   });
 
+  it('verwendet vor einem Routenwechsel nur im Einzelrequest den Token der Zielsession', async () => {
+    getHostTokenMock.mockImplementation((code) =>
+      code === 'NEW456' ? 'new-host-token' : 'old-host-token',
+    );
+    await loadClientModule('/de/session/OLD123/host');
+
+    const operation = {
+      path: 'session.getParticipantSummary',
+      context: { hostSessionCode: 'NEW456' },
+    };
+    const split = splitLinkMock.mock.calls[0]?.[0] as {
+      condition: (op: typeof operation) => boolean;
+    };
+    const single = httpLinkMock.mock.calls[0]?.[0] as {
+      headers: (options: { op: typeof operation }) => Record<string, string>;
+    };
+    const batched = httpBatchLinkMock.mock.calls[0]?.[0] as {
+      headers: () => Record<string, string>;
+    };
+    expect(split.condition(operation)).toBe(true);
+    expect(single.headers({ op: operation })).toEqual({ 'x-host-token': 'new-host-token' });
+    expect(batched.headers()).toEqual({ 'x-host-token': 'old-host-token' });
+  });
+
   it('haengt Host-Token auf lokalisierter Presenter-Route an HTTP-Requests', async () => {
     getHostTokenMock.mockReturnValue('host-token-123');
 

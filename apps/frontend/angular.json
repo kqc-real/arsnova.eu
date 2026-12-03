@@ -75,6 +75,11 @@
                 }
               ],
               "outputHashing": "all",
+              "sourceMap": {
+                "scripts": true,
+                "styles": false,
+                "sourcesContent": false
+              },
               "serviceWorker": "ngsw-config.json",
               "ssr": true,
               "prerender": true

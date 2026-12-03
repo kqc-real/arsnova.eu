@@ -4,8 +4,8 @@
   "quiz": {
     "name": "Praxis-Showcase: Team-Quiz",
     "description": "![Praxis-Showcase](https://upload.wikimedia.org/wikipedia/commons/2/2a/Pi-unrolled-720.gif)\n\n# Praxis-Showcase für den Unterricht\n\nDie 13 Fragen zeigen alle zehn Quiz-Fragetypen von arsnova.eu in einem kompakten Live-Ablauf. Du kannst Bilder, Markdown und KaTeX einsetzen, die Antwortsicherheit als Selbsteinschätzung nach bewertbaren Fragen erheben und numerische Fragen auch in zwei Diskussionsrunden durchführen.\n\nDie Demo zeigt außerdem, wie du **Schritte sortierst**, **Begriffe eindeutig zuordnest**, **Beispiele kategorisierst** sowie mit einer offenen Freitextfrage Antworten aus dem Raum sammelst und als Wortwolke besprichst. Nach der Auflösung machen Musterlösungen und Antwortverteilungen typische Unsicherheiten und Fehlvorstellungen sichtbar.\n\nTimer, Teams, Rangliste und Bonus-Codes ergänzen den spielerischen Ablauf. Tritt der Session für die Demo auf einem zweiten Gerät bei und öffne das Quiz anschließend im Bearbeitungsmodus, um die Umsetzung zu erkunden.",
-    "motifImageUrl": "https://upload.wikimedia.org/wikipedia/commons/b/b4/Sixteen_faces_expressing_the_human_passions._Wellcome_L0068375_%28cropped%29.jpg",
-    "motifImageCredit": "Pass / Le Brun (1821), via Wikimedia Commons",
+    "motifImageUrl": "/assets/demo/wellcome-sixteen-faces-6a329941ff83.webp",
+    "motifImageCredit": "J. Pass / C. Le Brun (1821), Wellcome Collection · CC BY 4.0",
     "showLeaderboard": true,
     "allowCustomNicknames": false,
     "defaultTimer": 60,
@@ -26,7 +26,7 @@
     "readingPhaseEnabled": false,
     "questions": [
       {
-        "text": "### Wie ist die Stimmung im Raum gerade?\n\n![Emotionen im Überblick](https://upload.wikimedia.org/wikipedia/commons/b/b4/Sixteen_faces_expressing_the_human_passions._Wellcome_L0068375_%28cropped%29.jpg)\n\n*[credit] Pass / Le Brun (1821), via Wikimedia Commons*\n\n*Für die Vollansicht anklicken.*",
+        "text": "### Wie ist die Stimmung im Raum gerade?\n\n![Emotionen im Überblick](/assets/demo/wellcome-sixteen-faces-6a329941ff83.webp)\n\n*[credit] J. Pass / C. Le Brun (1821), Wellcome Collection · [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Sixteen_faces_expressing_the_human_passions._Wellcome_L0068375_%28cropped%29.jpg) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)*\n\n*Für die Vollansicht anklicken.*",
         "type": "SURVEY",
         "shuffleAnswerOptions": false,
         "timer": null,

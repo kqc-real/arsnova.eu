@@ -7333,6 +7333,9 @@ export const QuickFeedbackResultSchema = z.object({
 });
 export type QuickFeedbackResult = z.infer<typeof QuickFeedbackResultSchema>;
 
+/** Ein Session-Kanal kann aktiviert sein, bevor es eine Blitzlicht-Runde gibt. */
+export const SessionQuickFeedbackHostResultSchema = QuickFeedbackResultSchema.nullable();
+
 export const QuickFeedbackLockStateSchema = z.object({
   locked: z.boolean(),
   lockVersion: z.number().int().nonnegative(),

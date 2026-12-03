@@ -19,8 +19,12 @@ function md(strings, ...values) {
 const EXPORT_VERSION = 1;
 const EXPORTED_AT = '2026-05-24T10:00:00.000Z';
 
-const EMOTION_IMAGE_URL =
-  'https://upload.wikimedia.org/wikipedia/commons/b/b4/Sixteen_faces_expressing_the_human_passions._Wellcome_L0068375_%28cropped%29.jpg';
+const EMOTION_IMAGE_URL = '/assets/demo/wellcome-sixteen-faces-6a329941ff83.webp';
+const EMOTION_IMAGE_CREDIT = 'J. Pass / C. Le Brun (1821), Wellcome Collection';
+const EMOTION_IMAGE_SOURCE =
+  'https://commons.wikimedia.org/wiki/File:Sixteen_faces_expressing_the_human_passions._Wellcome_L0068375_%28cropped%29.jpg';
+const EMOTION_IMAGE_LICENSE = 'https://creativecommons.org/licenses/by/4.0/';
+const EMOTION_IMAGE_CREDIT_MARKDOWN = `*[credit] ${EMOTION_IMAGE_CREDIT} · [Wikimedia Commons](${EMOTION_IMAGE_SOURCE}) · [CC BY 4.0](${EMOTION_IMAGE_LICENSE})*`;
 const PI_IMAGE_URL = 'https://upload.wikimedia.org/wikipedia/commons/2/2a/Pi-unrolled-720.gif';
 const ROOFTOP_SCENE_IMAGE_URL = '/assets/demo/Bettgestell%20auf%20der%20Dachspitze.png';
 const CODE_FENCE = '```';
@@ -105,7 +109,7 @@ function buildPayload(locale) {
       name: locale.name,
       description: locale.description,
       motifImageUrl: EMOTION_IMAGE_URL,
-      motifImageCredit: 'Pass / Le Brun (1821), via Wikimedia Commons',
+      motifImageCredit: `${EMOTION_IMAGE_CREDIT} · CC BY 4.0`,
       showLeaderboard: true,
       allowCustomNicknames: false,
       defaultTimer: 60,
@@ -344,7 +348,7 @@ Timer, Teams, Rangliste und Bonus-Codes ergänzen den spielerischen Ablauf. Trit
 
 ![Emotionen im Überblick](${EMOTION_IMAGE_URL})
 
-*[credit] Pass / Le Brun (1821), via Wikimedia Commons*
+${EMOTION_IMAGE_CREDIT_MARKDOWN}
 
 *Für die Vollansicht anklicken.*`,
         answers: [
@@ -603,7 +607,7 @@ Time limits, teams, the leaderboard, and bonus codes add energy to the session. 
 
 ![Overview of emotions](${EMOTION_IMAGE_URL})
 
-*[credit] Pass / Le Brun (1821), via Wikimedia Commons*
+${EMOTION_IMAGE_CREDIT_MARKDOWN}
 
 *Open the image to enlarge it.*`,
         answers: [
@@ -859,7 +863,7 @@ Les limites de temps, le jeu en équipe, le classement et les codes bonus donnen
 
 ![Aperçu des émotions](${EMOTION_IMAGE_URL})
 
-*[credit] Pass / Le Brun (1821), via Wikimedia Commons*
+${EMOTION_IMAGE_CREDIT_MARKDOWN}
 
 *Ouvre l’image pour l’agrandir.*`,
         answers: [
@@ -1118,7 +1122,7 @@ Los temporizadores, los equipos, la clasificación y los códigos de bonificaci�
 
 ![Resumen de emociones](${EMOTION_IMAGE_URL})
 
-*[credit] Pass / Le Brun (1821), via Wikimedia Commons*
+${EMOTION_IMAGE_CREDIT_MARKDOWN}
 
 *Abre la imagen para ampliarla.*`,
         answers: [
@@ -1374,7 +1378,7 @@ Timer, squadre, classifica e codici bonus danno ritmo. Partecipa da un secondo d
 
 ![Panoramica delle emozioni](${EMOTION_IMAGE_URL})
 
-*[credit] Pass / Le Brun (1821), via Wikimedia Commons*
+${EMOTION_IMAGE_CREDIT_MARKDOWN}
 
 *Apri l’immagine per ingrandirla.*`,
         answers: [

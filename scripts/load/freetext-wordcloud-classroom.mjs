@@ -479,12 +479,11 @@ function buildAssertions(config, joinResults, rounds, finishedStatus) {
       actualMinimumPct: minimumCompleteness,
     },
     {
-      name: 'LEXICAL- und THEME-Analysen erfolgreich',
+      name: 'LEXICAL-Ausgabe für LEXICAL- und THEME-Anfragen',
       passed:
         allAnalyses.length === config.iterations * 2 &&
         allAnalyses.every(
-          (analysis) =>
-            analysis.ok && analysis.resultMode === analysis.mode && analysis.entries > 0,
+          (analysis) => analysis.ok && analysis.resultMode === 'LEXICAL' && analysis.entries > 0,
         ),
       expected: config.iterations * 2,
       successful: allAnalyses.filter((analysis) => analysis.ok).length,

@@ -208,8 +208,7 @@ if (fs.existsSync(frontendDist)) {
     }
 
     // Manifest-Icons werden in lokalisierten Builds auch unter /assets referenziert.
-    app.use('/assets', express.static(path.join(frontendDist, fallbackLocale ?? 'en', 'assets')));
-    app.use(createFrontendStaticFilesRouter(frontendDist));
+    app.use(createFrontendStaticFilesRouter(frontendDist, fallbackLocale ?? 'en'));
 
     for (const locale of availableLocales) {
       const localeIndexPath = path.join(frontendDist, locale, 'index.html');
