@@ -56,6 +56,10 @@ import { isSessionEffectivelyFinished } from '../lib/sessionLifecycle';
 import { buildQuickFeedbackSessionPurgeFenceKey } from '../lib/quickFeedbackSessionPurge';
 import { registerSessionPurgeInvalidator } from '../lib/sessionPurgeInvalidation';
 import { assertParticipantCapability } from '../lib/participantAuth';
+import {
+  QUICK_FEEDBACK_PARTICIPATION_MIN_VOTERS,
+  QUICK_FEEDBACK_USAGE_PENDING_KEY,
+} from '../lib/quickFeedbackUsageStatistic';
 
 const FEEDBACK_TTL_SECONDS = 30 * 60;
 const KNOWN_FEEDBACK_GRACE_SECONDS = 5 * 60;
@@ -64,6 +68,19 @@ const QUICK_FEEDBACK_POLL_ACTIVE_MS = 500;
 const QUICK_FEEDBACK_POLL_IDLE_MS = 1200;
 const TEMPO_DEFAULT_VALUE = 'FOLLOWING';
 const TEMPO_DEVIATION_VALUES = ['SPEED_UP', 'SLOW_DOWN', 'LOST'] as const;
+const RECORD_USAGE_LUA = `
+local function recordUsage(result, totalVotes, sessionId, pendingKey)
+  local round = result['roundStartedAt'] or 'legacy'
+  if sessionId == '' or totalVotes < ${QUICK_FEEDBACK_PARTICIPATION_MIN_VOTERS}
+    or result['usageRecordedRound'] == round then
+    return
+  end
+
+  local utcDay = math.floor(tonumber(redis.call('TIME')[1]) / 86400)
+  redis.call('SADD', pendingKey, utcDay .. '|' .. sessionId)
+  result['usageRecordedRound'] = round
+end
+`;
 const SET_LIVE_RESULTS_SCRIPT = `
 -- QUICK_FEEDBACK_SET_LIVE_RESULTS
 local raw = redis.call('GET', KEYS[1])
@@ -97,6 +114,7 @@ return cjson.encode({ showLiveResults = result['showLiveResults'] })
 `;
 const STANDARD_VOTE_SCRIPT = `
 -- QUICK_FEEDBACK_STANDARD_VOTE
+${RECORD_USAGE_LUA}
 local raw = redis.call('GET', KEYS[1])
 if not raw then
   return cjson.encode({ error = 'MISSING' })
@@ -144,6 +162,7 @@ if expectedSessionId ~= '' then
   result['validatedParticipantVoteCount'] =
     (tonumber(result['validatedParticipantVoteCount']) or 0) + 1
 end
+recordUsage(result, result['totalVotes'], expectedSessionId, KEYS[6])
 local ttl = tonumber(ARGV[4])
 redis.call('SET', KEYS[1], cjson.encode(result), 'EX', ttl)
 redis.call('SADD', KEYS[2], ARGV[2])
@@ -154,6 +173,7 @@ redis.call('SET', KEYS[4], '1', 'EX', tonumber(ARGV[5]))
 return cjson.encode({ totalVotes = result['totalVotes'] })
 `;
 const TEMPO_VOTE_SCRIPT = `
+${RECORD_USAGE_LUA}
 local raw = redis.call('GET', KEYS[1])
 if not raw then
   return cjson.encode({ error = 'MISSING' })
@@ -230,6 +250,11 @@ if expectedSessionId ~= '' then
   result['sessionId'] = expectedSessionId
 end
 local ttl = tonumber(ARGV[4])
+if expectedSessionId ~= '' and result['usageRecordedRound'] ~= (result['roundStartedAt'] or 'legacy') then
+  redis.call('SADD', KEYS[7], ARGV[2])
+  redis.call('EXPIRE', KEYS[7], ttl)
+  recordUsage(result, redis.call('SCARD', KEYS[7]), expectedSessionId, KEYS[6])
+end
 redis.call('SET', KEYS[1], cjson.encode(result), 'EX', ttl)
 redis.call('EXPIRE', KEYS[2], ttl)
 redis.call('SET', KEYS[4], '1', 'EX', tonumber(ARGV[6]))
@@ -302,6 +327,7 @@ end
 local currentLockVersion = tonumber(current['lockVersion']) or 0
 local lockVersion = currentLockVersion + 1
 nextResult['lockVersion'] = lockVersion
+nextResult['usageRecordedRound'] = current['usageRecordedRound']
 
 if action == 'RESET_ALL' then
   for index = 3, 6 do
@@ -1437,12 +1463,13 @@ async function submitStandardVote(
   const code = input.sessionCode.toUpperCase();
   const raw = await redis.eval(
     STANDARD_VOTE_SCRIPT,
-    5,
+    6,
     key,
     votersKey(code),
     choicesKey(code),
     knownFeedbackKey(code),
     sessionFenceKey(sessionId),
+    QUICK_FEEDBACK_USAGE_PENDING_KEY,
     sessionId ?? '',
     input.voterId,
     input.value,
@@ -1476,12 +1503,14 @@ async function submitTempoVote(
   const bucketKey = tempoBucketsKey(code);
   const raw = await redis.eval(
     TEMPO_VOTE_SCRIPT,
-    5,
+    7,
     key,
     cKey,
     bucketKey,
     knownFeedbackKey(code),
     sessionFenceKey(sessionId),
+    QUICK_FEEDBACK_USAGE_PENDING_KEY,
+    votersKey(code),
     sessionId ?? '',
     input.voterId,
     input.value,

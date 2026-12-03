@@ -1026,12 +1026,13 @@ describe('quickFeedback.vote und Session-Status', () => {
 
     expect(redisMock.eval).toHaveBeenCalledWith(
       expect.stringContaining('QUICK_FEEDBACK_STANDARD_VOTE'),
-      5,
+      6,
       'qf:ABCDEF',
       'qf:voters:ABCDEF',
       'qf:choices:ABCDEF',
       'qf:known:ABCDEF',
       `qf:purged-session:v1:${sessionId}`,
+      'qf:usage:pending:v1',
       sessionId,
       VOTER_ID,
       'POSITIVE',
@@ -1063,12 +1064,14 @@ describe('quickFeedback.vote und Session-Status', () => {
     expect(redisMock.hget).toHaveBeenCalledWith('qf:choices:ABCDEF', VOTER_ID);
     expect(redisMock.eval).toHaveBeenCalledWith(
       expect.any(String),
-      5,
+      7,
       'qf:ABCDEF',
       'qf:choices:ABCDEF',
       'qf:tempo:buckets:ABCDEF',
       'qf:known:ABCDEF',
       'qf:purged-session:v1:standalone',
+      'qf:usage:pending:v1',
+      'qf:voters:ABCDEF',
       '',
       VOTER_ID,
       'SLOW_DOWN',

@@ -1268,6 +1268,12 @@ RUN_PG_SESSION_RACE_TESTS=1 npm run test -w @arsnova/backend -- \
   src/__tests__/session.finalization-race.pg.test.ts
 ```
 
+Die Suite prüft auch den zeitraumbezogenen Beteiligungszähler im Nutzungstab. Sie deckt
+fünf Erstteilnahmen beim Abschluss, drei Q&A-Beiträge über UTC-Tage in offenen Sessions,
+Einmalzählung bei mehreren Kanälen, Wiederöffnen, Sessionlöschung und konkurrierende
+Host-Übergänge ab. Die Blitzlicht-Abstimmung prüft die Übergabe der Qualifikation ab fünf
+verschiedenen Abstimmenden für Standard- und Tempo-Runden.
+
 Der Zielhost-Vergleich verwendet insgesamt 60 DB-Verbindungen pro
 Aufbau, frische Daten und dieselben 500er- und 30 × 30-Profile.
 Bei der Profilierung Nginx- und Node-Zeitmarken pro Request korrelieren,

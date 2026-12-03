@@ -36,6 +36,7 @@ ausgeblendet (Polling unterdrückt).
 | Aktive Sessions     | Nutzbare Sessions mit ≥5 Presence-Identitäten                                           |
 | Aktive Q&A-Sessions | Nutzbare Q&A-Kanäle inkl. nach Quizende; Presence-Fenster                               |
 | Teilnehmende        | Anwesende über nutzbare Sessions (Redis-Presence)                                       |
+| Abgeschlossen       | Gesamtzahl beendeter Sessions                                                           |
 | Dynamik             | Votes/Q&A/Statuswechsel/Countdowns der letzten Minute                                   |
 
 ### Bereich Nutzung
@@ -43,17 +44,34 @@ ausgeblendet (Polling unterdrückt).
 Öffentliche Nutzungskennzahlen beantworten: **Wie häufig und wofür wird arsnova.eu genutzt?**
 Kernzahlen (Sessions, Teilnahmen, Quiz/Q&A) stehen zuerst. Tages-/Monatsverlauf und die
 **Join-Rekorde (Legacy)** sind standardmäßig eingeklappt, damit sie die neuen Aggregate nicht
-überlagern.
+überlagern. Im Tages- und Monatsverlauf stehen die jüngsten Einträge oben.
+
+Die Kachel **Sessions mit Beteiligung** zeigt Sessions, die im gewählten UTC-Zeitraum
+mindestens eines dieser Kriterien erfüllen:
+
+- Abschluss mit mindestens fünf Erstteilnahmen
+- Mindestens drei im Zeitraum eingereichte Q&A-Beiträge derselben Session
+- Eine Blitzlicht-Runde innerhalb der Session erreicht im Zeitraum mindestens fünf verschiedene Abstimmende
+
+Q&A und Blitzlicht zählen auch bei offenen Sessions. Wiedereintritte und geänderte Tempo-Stimmen
+zählen nicht als zusätzliche Teilnehmende. Der Gesamtwert zählt jede Session einmal. Die Anteile
+zeigen die einzelnen Kriterien und die Überschneidungen »Abschluss und Q&A« und »Alle drei
+Kriterien«. Sessions mit allen drei Kriterien sind auch in »Abschluss und Q&A« enthalten.
+Alle Prozentwerte beziehen sich auf den Gesamtwert. Vor Beginn der Blitzlicht-Erfassung steht
+auch für »Alle drei Kriterien« der Hinweis »Keine Daten«.
+
+| Kennzahl                   | Berechnung                                                                                                                                                                |
 | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Zeitraum | `LAST_30_DAYS`, `CURRENT_SEMESTER` oder `CUSTOM` (max. 366 UTC-Tage) über `health.usage` bzw. Default in stats |
-| Genutzte Sessions | Purge-sichere Tagesaggregate (`DailyUsageStatistic`) + Session-Projektion (`SessionUsageProjection`) |
-| Teilnahmen / Antworten | Erstbeitritte und Quizstimmen; fehlende Tage/`null`, nie als 0 maskiert |
-| Q&A / Bewertungen | Akzeptierte Fragen und Rating-Aktionen im Zeitraum |
-| Funktionen | Nur Quiz / nur Q&A / kombiniert (Kohorte nach `firstUsedUtcDate`) |
-| Größenklassen | XS–XL aus `DailyUsageStatistic`-Histogrammen (Kohorte); Median/Q1/Q3 näherungsweise über Klassenmitten |
-| Q&A-Fragen gesamt | Monotone, purge-sichere Lifetime-Zählung |
+| Zeitraum                   | `LAST_30_DAYS`, `CURRENT_SEMESTER` oder `CUSTOM` (max. 366 UTC-Tage) über `health.usage` bzw. Default in stats                                                            |
+| Sessions mit Beteiligung   | Anteil je Kriterium und eindeutige Sessions über alle drei Kriterien im Zeitraum                                                                                          |
+| Genutzte Sessions          | Purge-sichere Tagesaggregate (`DailyUsageStatistic`) + Session-Projektion (`SessionUsageProjection`)                                                                      |
+| Teilnahmen / Antworten     | Erstbeitritte und Quizstimmen; fehlende Tage/`null`, nie als 0 maskiert                                                                                                   |
+| Q&A / Bewertungen          | Akzeptierte Fragen und Rating-Aktionen im Zeitraum                                                                                                                        |
+| Funktionen                 | Nur Quiz / nur Q&A / kombiniert (Kohorte nach `firstUsedUtcDate`)                                                                                                         |
+| Größenklassen              | XS–XL aus `DailyUsageStatistic`-Histogrammen (Kohorte); Median/Q1/Q3 näherungsweise über Klassenmitten                                                                    |
+| Q&A-Fragen gesamt          | Monotone, purge-sichere Lifetime-Zählung                                                                                                                                  |
 | Join-Rekord / Tagesrekorde | Legacy-`DailyStatistic`: Lebenszeit-Max (kumulierte Erstbeitritte); 100-UTC-Tage-Serie (Lücken/`0` als `null`); Median/IQR/Max + `sampleSize` nur über positive Messwerte |
-| Datenqualität | Zeitzone UTC, Erfassungsbeginn, `historyComplete` |
+| Datenqualität              | Zeitzone UTC, Erfassungsbeginn, `historyComplete`                                                                                                                         |
 
 Der Footer ruft alle 5 Minuten **`health.footerBundle`** ab. Dieser Endpoint kombiniert `health.check`
 mit einem schlanken `FooterStatusDTO` (`serviceStatus`, `loadStatus`, `measurementAvailable`). Beim Öffnen des Dialogs lädt
@@ -345,6 +363,20 @@ dieselbe Sessionzeilensperre: Sie committen entweder vor dem Purge und werden
 mitbereinigt, oder sie legen nach dem Purge keinen neuen Sessionbezug an.
 Der angezeigte Gesamtwert `completedSessions` sinkt dadurch nicht, weil `completedSessionsTotal`
 monoton in `PlatformStatistic` geführt wird.
+
+Im Tab **Nutzung** speichert `SessionCompletionStatistic` qualifizierte UTC-Abschlusstage.
+`SessionQaDailyStatistic` erfasst je Session und UTC-Tag die Anzahl neu eingereichter Beiträge.
+Blitzlicht schreibt beim Erreichen der Schwelle eine Meldung mit Session-ID und UTC-Tag in die
+Redis-Warteschlange `qf:usage:pending:v1`. Der Nutzungs-Worker übernimmt sie idempotent in
+`QuickFeedbackParticipationStatistic` und entfernt sie nach erfolgreichem Commit aus Redis.
+Der Nutzungsbericht gruppiert alle Kriterien nach Session-ID. Die Quellen überdauern den Purge
+und enthalten weder Beiträge noch Stimm- oder Teilnehmerdaten.
+
+Die Migration übernimmt noch vorhandene Abschlüsse und Q&A-Beiträge. Frühere gelöschte
+Abschlüsse oder Beiträge und Blitzlicht-Runden vor Beginn der Erfassung lassen sich nicht
+vollständig rückwirkend zählen. Liegt der gewählte Zeitraum vor Beginn der Blitzlicht-Erfassung,
+zeigt der Anteil »Keine Daten«. Überschneidet sich der Zeitraum nur teilweise mit der Erfassung,
+zeigt die Kachel, ab welchem UTC-Tag Blitzlichtdaten vorliegen.
 
 ### Blitz-Runden (Redis)
 

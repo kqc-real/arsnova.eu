@@ -377,6 +377,16 @@ mat-dialog-actions {
   color: var(--mat-sys-primary);
 }
 
+.status-help-dialog__metric-head--participation {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  row-gap: 0.3rem;
+}
+
+.status-help-dialog__metric-head--participation > strong {
+  grid-column: 2;
+}
+
 .status-help-dialog__status-badge {
   display: inline-flex;
   align-items: center;
@@ -442,6 +452,24 @@ mat-dialog-actions {
   font: var(--mat-sys-body-small);
   line-height: 1.4;
   color: var(--mat-sys-on-surface-variant);
+}
+
+.status-help-dialog__metric-breakdown {
+  display: grid;
+  gap: 0.3rem;
+  margin: 0;
+  font: var(--mat-sys-body-small);
+}
+
+.status-help-dialog__metric-breakdown > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.5rem;
+}
+
+.status-help-dialog__metric-breakdown dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
 }
 
 .status-help-dialog__leitfrage {

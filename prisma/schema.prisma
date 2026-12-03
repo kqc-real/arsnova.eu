@@ -356,7 +356,33 @@ model PlatformStatistic {
   /// Beginn der purge-sicheren Nutzungsaggregate (Issue #483).
   usageStatisticsTrackingStartedAt DateTime?
   usageStatisticsProjectedAt       DateTime?
+  quickFeedbackParticipationTrackedFrom DateTime? @db.Date
   updatedAt                        DateTime  @updatedAt
+}
+
+/// Purge-sichere UTC-Abschlusstage von Sessions mit mindestens fünf Erstteilnahmen.
+model SessionCompletionStatistic {
+  date      DateTime @db.Date
+  sessionId String
+
+  @@id([date, sessionId])
+}
+
+/// Purge-sichere Anzahl eingereichter Beiträge je Session und UTC-Tag.
+model SessionQaDailyStatistic {
+  date          DateTime @db.Date
+  sessionId     String
+  contributions Int
+
+  @@id([date, sessionId])
+}
+
+/// UTC-Tag einer Blitzlicht-Runde mit mindestens fünf Abstimmenden, ohne Stimm- oder Teilnehmerdaten.
+model QuickFeedbackParticipationStatistic {
+  date      DateTime @db.Date
+  sessionId String
+
+  @@id([date, sessionId])
 }
 
 /// Purge-sichere, idempotente Quelle der asynchronen Q&A-Plattformprojektion.

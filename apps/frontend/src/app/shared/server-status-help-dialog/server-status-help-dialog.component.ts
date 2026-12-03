@@ -1088,6 +1088,109 @@ export interface ServerStatusHelpDialogData {
                         >Kennzahlen im Zeitraum</span
                       >
                     </h4>
+                    @if (u.sessionsWithParticipation; as participation) {
+                      <article class="status-help-dialog__metric">
+                        <div
+                          class="status-help-dialog__metric-head status-help-dialog__metric-head--participation"
+                        >
+                          <mat-icon aria-hidden="true">groups</mat-icon>
+                          <span i18n="@@app.footer.statusMetricParticipatingSessions"
+                            >Sessions mit Beteiligung</span
+                          >
+                          <strong>{{ formatCount(participation.total) }}</strong>
+                        </div>
+                        <p
+                          class="status-help-dialog__metric-hint"
+                          i18n="@@app.footer.statusMetricParticipatingSessionsHint"
+                        >
+                          Jede Session zählt einmal. Q&A und Blitzlicht zählen auch, wenn die
+                          Session noch offen ist. Die Anteile können sich überschneiden.
+                        </p>
+                        <dl class="status-help-dialog__metric-breakdown">
+                          <div>
+                            <dt i18n="@@app.footer.statusParticipationCompleted">
+                              Abgeschlossen mit mindestens fünf Teilnahmen
+                            </dt>
+                            <dd>
+                              {{
+                                formatCountWithShare(participation.completed, participation.total)
+                              }}
+                            </dd>
+                          </div>
+                          <div>
+                            <dt i18n="@@app.footer.statusParticipationQa">
+                              Mindestens drei Q&A-Beiträge
+                            </dt>
+                            <dd>
+                              {{ formatCountWithShare(participation.qa, participation.total) }}
+                            </dd>
+                          </div>
+                          <div>
+                            <dt i18n="@@app.footer.statusParticipationQuickFeedback">
+                              Mindestens fünf Abstimmende im Blitzlicht
+                            </dt>
+                            <dd>
+                              @if (participation.quickFeedback !== null) {
+                                {{
+                                  formatCountWithShare(
+                                    participation.quickFeedback,
+                                    participation.total
+                                  )
+                                }}
+                              } @else {
+                                <span i18n="@@app.footer.statusParticipationNotTracked"
+                                  >Keine Daten</span
+                                >
+                              }
+                            </dd>
+                          </div>
+                          <div>
+                            <dt i18n="@@app.footer.statusParticipationCompletedAndQa">
+                              Abschluss und Q&A
+                            </dt>
+                            <dd>
+                              {{
+                                formatCountWithShare(
+                                  participation.completedAndQa,
+                                  participation.total
+                                )
+                              }}
+                            </dd>
+                          </div>
+                          <div>
+                            <dt i18n="@@app.footer.statusParticipationAllCriteria">
+                              Alle drei Kriterien
+                            </dt>
+                            <dd>
+                              @if (participation.allCriteria !== null) {
+                                {{
+                                  formatCountWithShare(
+                                    participation.allCriteria,
+                                    participation.total
+                                  )
+                                }}
+                              } @else {
+                                <span i18n="@@app.footer.statusParticipationNotTracked"
+                                  >Keine Daten</span
+                                >
+                              }
+                            </dd>
+                          </div>
+                        </dl>
+                        @if (participation.quickFeedbackTrackedFrom; as trackedFrom) {
+                          @if (u.periodFrom <= trackedFrom) {
+                            <p class="status-help-dialog__metric-hint">
+                              <span i18n="@@app.footer.statusParticipationTrackedFrom"
+                                >Blitzlicht-Erfassung ab</span
+                              >
+                              <time [attr.datetime]="trackedFrom">{{
+                                formatUsageDay(trackedFrom)
+                              }}</time>
+                            </p>
+                          }
+                        }
+                      </article>
+                    }
                     <div
                       class="status-help-dialog__metrics status-help-dialog__metrics--usage-core"
                     >
@@ -1390,7 +1493,7 @@ export interface ServerStatusHelpDialogData {
                             <span i18n="@@app.footer.statusUsageSeriesTitle">Nutzung je Tag</span>
                           </h3>
                           <div class="status-help-dialog__usage-series" role="list">
-                            @for (day of u.dailySeries; track day.date) {
+                            @for (day of dailyUsageNewestFirst(); track day.date) {
                               <div class="status-help-dialog__usage-day" role="listitem">
                                 <time [attr.datetime]="day.date">{{
                                   formatUsageDay(day.date)
@@ -1472,7 +1575,7 @@ export interface ServerStatusHelpDialogData {
                             >
                           </h3>
                           <div class="status-help-dialog__usage-series" role="list">
-                            @for (month of u.monthlySeries; track month.yearMonth) {
+                            @for (month of monthlyUsageNewestFirst(); track month.yearMonth) {
                               <div class="status-help-dialog__usage-day" role="listitem">
                                 <time [attr.datetime]="month.yearMonth">{{ month.yearMonth }}</time>
                                 <span class="status-help-dialog__usage-stat">
@@ -1835,10 +1938,23 @@ export class ServerStatusHelpDialogComponent {
     return this.usageOverride() ?? this.effectiveStats()?.usage ?? null;
   });
 
+  protected readonly dailyUsageNewestFirst = computed(
+    () =>
+      this.usageStats()
+        ?.dailySeries.slice()
+        .sort((a, b) => b.date.localeCompare(a.date)) ?? [],
+  );
+
+  protected readonly monthlyUsageNewestFirst = computed(
+    () =>
+      this.usageStats()
+        ?.monthlySeries.slice()
+        .sort((a, b) => b.yearMonth.localeCompare(a.yearMonth)) ?? [],
+  );
+
   protected selectUsagePeriod(period: Exclude<UsagePeriodKind, 'CUSTOM'>): void {
     this.showCustomRange.set(false);
     if (this.usagePeriod() === period && this.usageOverride()) return;
-    this.usagePeriod.set(period);
     void this.loadUsagePeriod({ kind: period });
   }
 
@@ -1869,7 +1985,6 @@ export class ServerStatusHelpDialogComponent {
       this.usageError.set(true);
       return;
     }
-    this.usagePeriod.set('CUSTOM');
     void this.loadUsagePeriod({ kind: 'CUSTOM', from, to });
   }
 
@@ -1883,6 +1998,7 @@ export class ServerStatusHelpDialogComponent {
     try {
       const usage = await trpc.health.usage.query(input);
       this.usageOverride.set(usage);
+      this.usagePeriod.set(usage.periodKind);
     } catch {
       this.usageError.set(true);
     } finally {
@@ -2023,6 +2139,13 @@ export class ServerStatusHelpDialogComponent {
 
   protected formatCount(value: number): string {
     return formatLocaleCount(value, this.locale);
+  }
+
+  protected formatCountWithShare(count: number, total: number): string {
+    const formattedCount = this.formatCount(count);
+    if (total === 0) return formattedCount;
+    const share = new Intl.NumberFormat(this.locale, { style: 'percent' }).format(count / total);
+    return `${formattedCount} (${share})`;
   }
 
   protected formatSizeClassShare(count: number, sampleSize: number): string {

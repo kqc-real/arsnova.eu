@@ -29490,6 +29490,65 @@
           <context context-type="linenumber">886</context>
         </context-group>
       </trans-unit>
+      <trans-unit id="app.footer.statusMetricParticipatingSessions" datatype="html">
+        <source>Sessions mit Beteiligung</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/server-status-help-dialog/server-status-help-dialog.component.ts</context>
+          <context context-type="linenumber">1088</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="app.footer.statusMetricParticipatingSessionsHint" datatype="html">
+        <source> Jede Session zählt einmal. Q&amp;A und Blitzlicht zählen auch, wenn die Session noch offen ist. Die Anteile können sich überschneiden.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/server-status-help-dialog/server-status-help-dialog.component.ts</context>
+          <context context-type="linenumber">1095,1099</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="app.footer.statusParticipationCompleted" datatype="html">
+        <source> Abgeschlossen mit mindestens fünf Teilnahmen</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/server-status-help-dialog/server-status-help-dialog.component.ts</context>
+          <context context-type="linenumber">1103,1105</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="app.footer.statusParticipationQa" datatype="html">
+        <source> Mindestens drei Q&amp;A-Beiträge</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/server-status-help-dialog/server-status-help-dialog.component.ts</context>
+          <context context-type="linenumber">1109,1111</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="app.footer.statusParticipationQuickFeedback" datatype="html">
+        <source> Mindestens fünf Abstimmende im Blitzlicht</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/server-status-help-dialog/server-status-help-dialog.component.ts</context>
+          <context context-type="linenumber">1115,1117</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="app.footer.statusParticipationNotTracked" datatype="html">
+        <source>Keine Daten</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/server-status-help-dialog/server-status-help-dialog.component.ts</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="app.footer.statusParticipationCompletedAndQa" datatype="html">
+        <source> Abschluss und Q&amp;A</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/server-status-help-dialog/server-status-help-dialog.component.ts</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="app.footer.statusParticipationAllCriteria" datatype="html">
+        <source> Alle drei Kriterien</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/server-status-help-dialog/server-status-help-dialog.component.ts</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="app.footer.statusParticipationTrackedFrom" datatype="html">
+        <source>Blitzlicht-Erfassung ab</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/server-status-help-dialog/server-status-help-dialog.component.ts</context>
+        </context-group>
+      </trans-unit>
       <trans-unit id="app.footer.statusMetricSessionsUsed" datatype="html">
         <source>Genutzte Sessions</source>
         <context-group purpose="location">

@@ -5427,6 +5427,21 @@ export const PublicUsageStatsSchema = z.object({
     }),
   ),
   sizeDistribution: UsageSizeDistributionSchema.nullable(),
+  /** Im UTC-Zeitraum abgeschlossen mit ≥5 Erstteilnahmen, ≥3 Q&A-Beiträgen oder ≥5 Blitzlicht-Abstimmenden. */
+  sessionsWithParticipation: z
+    .object({
+      total: z.number().int().min(0),
+      completed: z.number().int().min(0),
+      qa: z.number().int().min(0),
+      quickFeedback: z.number().int().min(0).nullable(),
+      completedAndQa: z.number().int().min(0),
+      allCriteria: z.number().int().min(0).nullable(),
+      quickFeedbackTrackedFrom: z
+        .string()
+        .regex(/^\d{4}-\d{2}-\d{2}$/)
+        .nullable(),
+    })
+    .optional(),
   qaQuestionsTotalLifetime: z.number().int().min(0),
   completedSessionsLifetime: z.number().int().min(0),
 });
