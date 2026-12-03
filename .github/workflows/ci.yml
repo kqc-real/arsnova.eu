@@ -2229,6 +2229,15 @@ jobs:
             sleep 2
           done
 
+          "${runtime_compose[@]}" exec -T app node --input-type=module -e '
+            const response = await fetch("http://127.0.0.1:3000/trpc/instance.getCreatePolicy", {
+              signal: AbortSignal.timeout(5000),
+            });
+            if (!response.ok || (await response.json()).result?.data?.publicCreatesRequireUnlock !== false) {
+              throw new Error("Der Instanzschutz muss ohne Konfiguration deaktiviert sein.");
+            }
+          '
+
           "${runtime_compose[@]}" \
             exec -T pdf-worker node /app/scripts/pdf-worker-runtime-smoke.mjs
 

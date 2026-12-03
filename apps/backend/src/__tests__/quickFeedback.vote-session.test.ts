@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { trpcDodIt } from './test-utils/trpc-dod-evidence';
 import { TRPCError } from '@trpc/server';
 
@@ -1673,7 +1673,17 @@ describe('quickFeedback.vote und Session-Status', () => {
     },
   );
 
-  it('speichert bei sessiongebundener Erstellung die autoritative Session-ID', async () => {
+  afterEach(() => vi.unstubAllEnvs());
+
+  it('lehnt Standalone-Blitzlicht bei aktivierter Instanzfreigabe vor dem Redis-Write ab', async () => {
+    vi.stubEnv('INSTANCE_CREATE_SECRET', 'fixture-quickfeedback-instance-code');
+    await expect(caller.create({ type: 'MOOD' })).rejects.toMatchObject({ code: 'UNAUTHORIZED' });
+    expect(checkQuickFeedbackStandaloneCreateRateMock).not.toHaveBeenCalled();
+    expect(redisMock.multi).not.toHaveBeenCalled();
+  });
+
+  it('speichert bei aktivem Instanz-Gate die autoritative ID einer sessiongebundenen Runde', async () => {
+    vi.stubEnv('INSTANCE_CREATE_SECRET', 'fixture-quickfeedback-instance-code');
     const sessionId = '6a8edced-5f8f-4cfa-9176-454fac9570ad';
     prismaMock.session.findUnique.mockResolvedValue({
       id: sessionId,

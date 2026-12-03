@@ -2,6 +2,7 @@ import { DatePipe, DOCUMENT, NgTemplateOutlet } from '@angular/common';
 import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
 import {
   Component,
+  DestroyRef,
   ElementRef,
   LOCALE_ID,
   OnInit,
@@ -63,6 +64,7 @@ import {
   setPendingHostSessionCode,
   trpc,
 } from '../../../core/trpc.client';
+import { InstanceCreateAccessService } from '../../../core/instance-create-access.service';
 import { navigateToHostSession } from '../../../core/session-host-navigation';
 import {
   persistInitialHostRecovery,
@@ -150,6 +152,8 @@ export class QuizListComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly themePreset = inject(ThemePresetService);
   private readonly dialog = inject(MatDialog);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly instanceCreateAccess = inject(InstanceCreateAccessService);
   private readonly snackBar = inject(MatSnackBar);
   private readonly sessionResultsExport = inject(SessionResultsExportService);
   private readonly sanitizer = inject(DomSanitizer);
@@ -1561,17 +1565,27 @@ export class QuizListComponent implements OnInit {
       } catch {
         // Preset-Optionen nicht lesbar → Quiz-Einstellungen unverändert nutzen
       }
-      const { quizId: uploadedQuizId } = await trpc.quiz.upload.mutate(payload);
+      const upload = await this.instanceCreateAccess.run(
+        () => trpc.quiz.upload.mutate(payload),
+        this.destroyRef,
+      );
+      if (!upload) return;
+      const uploadedQuizId = upload.quizId;
       this.quizStore.setLastServerUploadAccess(
         options.quizId,
         uploadedQuizId,
         await createQuizHistoryAccessProof(payload),
       );
-      const result: CreateSessionOutput = await trpc.session.create.mutate({
-        quizId: uploadedQuizId,
-        type: 'QUIZ',
-        timeZone: resolveBrowserSessionTimeZone(),
-      });
+      const result: CreateSessionOutput | undefined = await this.instanceCreateAccess.run(
+        () =>
+          trpc.session.create.mutate({
+            quizId: uploadedQuizId,
+            type: 'QUIZ',
+            timeZone: resolveBrowserSessionTimeZone(),
+          }),
+        this.destroyRef,
+      );
+      if (!result) return;
 
       setHostToken(result.code, result.hostToken);
       this.hostScenario.assignToSession(result.code, options.scenario);

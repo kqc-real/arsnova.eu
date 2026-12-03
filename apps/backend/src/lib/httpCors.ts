@@ -13,6 +13,7 @@ const DEV_ALLOWED_HEADERS = [
   'X-Host-Token',
   'X-Admin-Token',
   'X-Feedback-Host-Token',
+  'X-Instance-Create-Token',
   'X-Admin-Diagnostic-Secret',
 ];
 

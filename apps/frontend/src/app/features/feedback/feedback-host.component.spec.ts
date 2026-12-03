@@ -42,6 +42,9 @@ vi.mock('../../core/host-session-token', () => ({
 
 vi.mock('../../core/trpc.client', () => ({
   trpc: {
+    instance: {
+      getCreatePolicy: { query: vi.fn().mockResolvedValue({ publicCreatesRequireUnlock: false }) },
+    },
     session: {
       end: { mutate: vi.fn().mockResolvedValue({ status: 'FINISHED' }) },
       dismissFinishProjection: { mutate: vi.fn().mockResolvedValue({ finishProjection: 'idle' }) },

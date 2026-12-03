@@ -12,6 +12,7 @@
  * Default BASE_URL: http://localhost:3000
  */
 const base = process.argv[2] || 'http://localhost:3000';
+const verifyInstanceCreatePolicy = process.argv.includes('--verify-instance-create-policy');
 const REQUEST_TIMEOUT_MS = Number(process.env.VERIFY_REQUEST_TIMEOUT_MS || '8000');
 const RETRY_ATTEMPTS = Number(process.env.VERIFY_RETRY_ATTEMPTS || '8');
 const RETRY_DELAY_MS = Number(process.env.VERIFY_RETRY_DELAY_MS || '1500');
@@ -155,6 +156,16 @@ async function main() {
       ),
       stats ? `${stats.serviceStatus} / ${stats.loadStatus}` : 'keine Daten',
     );
+
+    if (verifyInstanceCreatePolicy) {
+      const { ok, json } = await fetchJson('/trpc/instance.getCreatePolicy');
+      const expected = Boolean(process.env.INSTANCE_CREATE_SECRET);
+      printCheck(
+        'Instanzschutz entspricht der Produktionskonfiguration',
+        ok && json.result?.data?.publicCreatesRequireUnlock === expected,
+        expected ? 'aktiviert' : 'deaktiviert',
+      );
+    }
 
     if (failedRequiredChecks > 0) {
       console.error(

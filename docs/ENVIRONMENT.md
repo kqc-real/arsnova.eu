@@ -291,6 +291,14 @@ Der Cap folgt aus der Zielhost-Lastabnahme. Zwei gleichzeitige Renderjobs
 ließen die Vote-Latenz deutlich über die SLOs steigen. Änderungen am Cap
 erfordern Code-, Lasttest- und Deployment-Review.
 
+### Optionaler Freigabecode für Live-Inhalte
+
+`INSTANCE_CREATE_SECRET` bleibt bei Erstinstallation und bei Updates standardmäßig ungesetzt. Die öffentliche Referenzinstanz führt weiterhin offene Live-Starts. Für einen geschützten Betrieb trägst du in `.env.production` einen zufälligen, separaten Freigabecode mit 16 bis 256 Zeichen ein, beispielsweise erzeugt mit `openssl rand -hex 24`. Der Code muss von `ADMIN_SECRET` und `ADMIN_DIAGNOSTIC_SECRET` verschieden sein. Eine ungültige Konfiguration stoppt den App-Start.
+
+Erstelle danach die App-Container mit der aktualisierten Umgebung neu. Für mehrere Replikate gilt der [Ablauf für App-Umgebungsvariablen](operations/PRODUCTION-REPLICAS.md#app-umgebung-ändern). Die öffentliche tRPC-Query `instance.getCreatePolicy` zeigt danach `publicCreatesRequireUnlock: true`. Für die Rückkehr zum offenen Betrieb entfernst du `INSTANCE_CREATE_SECRET`, erstellst die App-Container erneut und prüfst den Wert `false`.
+
+Der Code wird vor Quiz-Uploads, freien Live-Starts und Standalone-Blitzlicht benötigt. Die Freigabe endet standardmäßig nach acht Stunden. `INSTANCE_CREATE_SESSION_TTL_SECONDS` akzeptiert 60 bis 604.800 Sekunden. Eine Rotation des Codes macht alte Freigaben ungültig. Lokal gespeicherte Quizze, Teilnahme und bestehende Host-Berechtigungen folgen ihren bisherigen Regeln. Der Redis-Ausfallpfad lässt geschützte Schreibzugriffe geschlossen. [ADR-0037](architecture/decisions/0037-optional-instance-create-gate.md)
+
 ### Security- und Lastmonitoring
 
 `health.stats` bleibt öffentlich und liefert UX-/Produktstatistiken sowie

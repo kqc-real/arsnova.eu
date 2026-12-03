@@ -17,6 +17,7 @@ export * from './qa-summary-visibility';
 export * from './qa-summary-v2';
 export * from './product-feedback';
 export * from './host-pairing';
+export * from './instance-create';
 export * from './learning-objectives';
 export * from './learning-objective-derivation';
 export * from './learning-objective-derivation-capability';

@@ -20,6 +20,9 @@ vi.mock('../../../core/trpc.client', () => ({
   setHostToken: vi.fn(),
   setPendingHostSessionCode: vi.fn(),
   trpc: {
+    instance: {
+      getCreatePolicy: { query: vi.fn().mockResolvedValue({ publicCreatesRequireUnlock: false }) },
+    },
     quiz: {
       upload: { mutate: quizUploadMutationMock },
     },

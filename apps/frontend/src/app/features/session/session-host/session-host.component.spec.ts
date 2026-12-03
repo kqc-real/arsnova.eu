@@ -356,6 +356,9 @@ vi.mock('../../../core/trpc.client', () => ({
   getWsConnectionState: () => 'connected',
   onWsStateChange: () => () => undefined,
   trpc: {
+    instance: {
+      getCreatePolicy: { query: vi.fn().mockResolvedValue({ publicCreatesRequireUnlock: false }) },
+    },
     health: {
       check: { query: healthCheckQueryMock },
     },

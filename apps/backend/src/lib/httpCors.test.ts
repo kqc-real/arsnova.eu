@@ -117,14 +117,14 @@ describe('HTTP-CORS', () => {
       Origin: 'http://localhost:4200',
       'Access-Control-Request-Method': 'POST',
       'Access-Control-Request-Headers':
-        'content-type,x-host-token,x-admin-token,x-feedback-host-token,x-admin-diagnostic-secret',
+        'content-type,x-host-token,x-admin-token,x-feedback-host-token,x-instance-create-token,x-admin-diagnostic-secret',
     });
 
     expect(response.status).toBe(204);
     expect(response.headers['access-control-allow-origin']).toBe('http://localhost:4200');
     expect(response.headers['access-control-allow-methods']).toBe('GET,POST,OPTIONS');
     expect(response.headers['access-control-allow-headers']).toBe(
-      'Content-Type,X-Host-Token,X-Admin-Token,X-Feedback-Host-Token,X-Admin-Diagnostic-Secret',
+      'Content-Type,X-Host-Token,X-Admin-Token,X-Feedback-Host-Token,X-Instance-Create-Token,X-Admin-Diagnostic-Secret',
     );
     expect(response.headers['access-control-allow-origin']).not.toBe('*');
     expect(response.headers['access-control-allow-credentials']).toBeUndefined();

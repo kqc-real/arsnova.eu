@@ -2,6 +2,7 @@ import { DOCUMENT, NgTemplateOutlet } from '@angular/common';
 import { CdkTrapFocus } from '@angular/cdk/a11y';
 import {
   Component,
+  DestroyRef,
   ElementRef,
   HostListener,
   Injector,
@@ -27,6 +28,7 @@ import { MatSlideToggle } from '@angular/material/slide-toggle';
 import { clearFeedbackHostToken, setFeedbackHostToken } from '../../core/feedback-host-token';
 import { formatLocaleCount, formatLocalePercent } from '../../core/locale-number.util';
 import { trpc } from '../../core/trpc.client';
+import { InstanceCreateAccessService } from '../../core/instance-create-access.service';
 import {
   localizeCommands,
   localizePath,
@@ -93,6 +95,8 @@ interface StarAverageSummary {
 })
 export class FeedbackHostComponent implements OnInit, OnDestroy {
   private readonly route = inject(ActivatedRoute);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly instanceCreateAccess = inject(InstanceCreateAccessService);
   private readonly router = inject(Router);
   private readonly ngZone = inject(NgZone);
   private readonly snackBar = inject(MatSnackBar);
@@ -1038,7 +1042,10 @@ export class FeedbackHostComponent implements OnInit, OnDestroy {
 
   async startRound(type: QuickFeedbackType): Promise<'applied' | 'blocked' | 'failed'> {
     const code = this.code();
-    if (this.embeddedInSession() && this.roundActionBusy()) {
+    if (
+      (!code && this.roundActionPending()) ||
+      (this.embeddedInSession() && this.roundActionBusy())
+    ) {
       return 'failed';
     }
     if (this.shouldBlockTypeChange(type)) {
@@ -1070,15 +1077,19 @@ export class FeedbackHostComponent implements OnInit, OnDestroy {
         return 'applied';
       }
 
-      const res = await trpc.quickFeedback.create.mutate({
-        type,
-        sessionCode: code || undefined,
-      });
       if (code) {
+        await trpc.quickFeedback.create.mutate({ type, sessionCode: code });
         await this.loadInitialResult();
         this.subscribeToResults();
         return 'applied';
       }
+
+      this.roundActionPending.set(true);
+      const res = await this.instanceCreateAccess.run(
+        () => trpc.quickFeedback.create.mutate({ type }),
+        this.destroyRef,
+      );
+      if (!res) return 'blocked';
 
       if (res.hostToken) {
         setFeedbackHostToken(res.sessionCode, res.hostToken);

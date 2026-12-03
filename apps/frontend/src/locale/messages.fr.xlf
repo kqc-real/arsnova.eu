@@ -38544,6 +38544,42 @@
         <source>Vorgemerkt</source>
         <target>En attente</target>
       </trans-unit>
+      <trans-unit id="instanceCreate.title" datatype="html">
+        <source>Freigabecode dieser Instanz</source>
+        <target>Code d’accès à cette instance</target>
+      </trans-unit>
+      <trans-unit id="instanceCreate.hint" datatype="html">
+        <source>Gib den Freigabecode dieser Instanz ein, um eigene Inhalte live zu schalten.</source>
+        <target>Saisis le code d’accès de cette instance pour diffuser tes propres contenus.</target>
+      </trans-unit>
+      <trans-unit id="instanceCreate.label" datatype="html">
+        <source>Freigabecode</source>
+        <target>Code d’accès</target>
+      </trans-unit>
+      <trans-unit id="instanceCreate.checking" datatype="html">
+        <source>Freigabecode wird geprüft …</source>
+        <target>Vérification du code d’accès…</target>
+      </trans-unit>
+      <trans-unit id="instanceCreate.cancel" datatype="html">
+        <source>Abbrechen</source>
+        <target>Annuler</target>
+      </trans-unit>
+      <trans-unit id="instanceCreate.unlock" datatype="html">
+        <source>Freigeben</source>
+        <target>Déverrouiller</target>
+      </trans-unit>
+      <trans-unit id="instanceCreate.invalid" datatype="html">
+        <source>Der Freigabecode ist ungültig.</source>
+        <target>Le code d’accès est incorrect.</target>
+      </trans-unit>
+      <trans-unit id="instanceCreate.rateLimited" datatype="html">
+        <source>Zu viele Versuche. Warte kurz und versuche es erneut.</source>
+        <target>Trop de tentatives. Patiente un instant, puis réessaie.</target>
+      </trans-unit>
+      <trans-unit id="instanceCreate.unavailable" datatype="html">
+        <source>Die Freigabe konnte nicht geprüft werden. Versuche es erneut.</source>
+        <target>Impossible de vérifier l’accès. Réessaie.</target>
+      </trans-unit>
   </body>
   </file>
 </xliff>

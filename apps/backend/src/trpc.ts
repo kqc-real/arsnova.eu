@@ -27,6 +27,7 @@ import {
   type RateLimitCategory,
 } from './lib/abuseTelemetry';
 import { checkQuizUploadAttemptRate } from './lib/rateLimit';
+import { InstanceCreateAccessRequired } from './lib/instanceCreateAccess';
 import { isSessionLifecycleDatabaseError } from './lib/sessionLifecycle';
 import { recordQaApiDiagnostic } from './lib/qaApiDiagnostics';
 
@@ -41,6 +42,9 @@ export type Context = {
 
 const t = initTRPC.context<Context>().create({
   errorFormatter({ shape, error }) {
+    if (error.cause instanceof InstanceCreateAccessRequired) {
+      return { ...shape, data: { ...shape.data, instanceCreateAccessRequired: true as const } };
+    }
     const cause =
       error.cause && typeof error.cause === 'object'
         ? (error.cause as unknown as Record<string, unknown>)

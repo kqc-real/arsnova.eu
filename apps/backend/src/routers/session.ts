@@ -331,6 +331,7 @@ import {
   issueProductFeedbackInvitesAfterFinishAwait,
 } from '../lib/productFeedbackInvite';
 import { checkSessionCreateRate, shouldBypassSessionCreateRate } from '../lib/rateLimit';
+import { requireInstanceCreateAccess } from '../lib/instanceCreateAccess';
 import { orderChoiceAnswersForParticipant } from '../lib/answerDisplayOrder';
 import { answerOptionOrderBy } from '../lib/answerOptionOrder';
 import {
@@ -5844,6 +5845,7 @@ const sessionCoreRouter = router({
     .input(CreateSessionInputSchema)
     .output(CreateSessionOutputSchema)
     .mutation(async ({ ctx, input }) => {
+      await requireInstanceCreateAccess(ctx.req);
       const ip = getClientIp(ctx);
       if (!shouldBypassSessionCreateRate(ip)) {
         const limit = await checkSessionCreateRate(ip);
