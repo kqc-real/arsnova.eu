@@ -30,6 +30,7 @@ describe('local learning objective job recovery', () => {
   const jobKey = 'arsnova-learning-objective-job:v1:room:' + quizId;
   let revision: number;
   let correct: boolean;
+  let persistedCorrect: boolean;
   let objectives: Array<Omit<LearningObjectiveDerivedDraft, 'revision'> & { revision: number }>;
   let client: LearningObjectiveJobClient;
   let apply: ReturnType<typeof vi.fn>;
@@ -40,6 +41,7 @@ describe('local learning objective job recovery', () => {
     vi.resetAllMocks();
     revision = 0;
     correct = true;
+    persistedCorrect = true;
     objectives = [];
     let last = Promise.resolve();
     Object.defineProperty(navigator, 'locks', {
@@ -61,28 +63,30 @@ describe('local learning objective job recovery', () => {
       revision += 1;
       objectives.push(...drafts.map((draft) => ({ ...draft, revision: 1 as const })));
     });
+    const quiz = (correct: boolean) => ({
+      questions: [
+        {
+          id: questionId,
+          enabled: true,
+          order: 0,
+          text: 'Welche Antwort stimmt?',
+          type: 'SINGLE_CHOICE',
+          difficulty: 'MEDIUM',
+          answers: [
+            { text: 'Ja', isCorrect: correct },
+            { text: 'Nein', isCorrect: !correct },
+          ],
+        },
+      ],
+    });
     TestBed.configureTestingModule({
       providers: [
         {
           provide: QuizStoreService,
           useValue: {
             syncRoomId: () => 'room',
-            getQuizById: () => ({
-              questions: [
-                {
-                  id: questionId,
-                  enabled: true,
-                  order: 0,
-                  text: 'Welche Antwort stimmt?',
-                  type: 'SINGLE_CHOICE',
-                  difficulty: 'MEDIUM',
-                  answers: [
-                    { text: 'Ja', isCorrect: correct },
-                    { text: 'Nein', isCorrect: !correct },
-                  ],
-                },
-              ],
-            }),
+            getQuizById: () => quiz(correct),
+            readPersistedQuizForLearningObjectiveJob: () => quiz(persistedCorrect),
             getLearningObjectiveBundle: () => ({ revision, objectives }),
             refreshLocalLearningObjectivesForJob: () => undefined,
             hasPersistedLearningObjectiveJobRevision: (_quizId: string, expected: number) =>
@@ -163,6 +167,29 @@ describe('local learning objective job recovery', () => {
     expect(mutations.start).toHaveBeenCalledTimes(1);
   });
 
+  it('recovers unapplied drafts after losing both the start response and the first status read', async () => {
+    const implementation = mutations.start.getMockImplementation()!;
+    mutations.start.mockImplementationOnce((request) => {
+      implementation(request);
+      throw new Error('lost response');
+    });
+    mutations.read.mockRejectedValueOnce(new Error('offline'));
+    await expect(client.start(quizId, null, 'de')).rejects.toThrow('offline');
+
+    const proof = client.getHandle(quizId)?.access;
+    const completed = update(liveJob, [crypto.randomUUID()], 'completed');
+    mutations.read.mockResolvedValue({ status: 'found', job: completed });
+    await expect(client.start(quizId, null, 'de')).resolves.toEqual({
+      status: 'found',
+      job: completed,
+    });
+    expect(mutations.read).toHaveBeenLastCalledWith({ ...proof, summaryOnly: false });
+    expect(mutations.start).toHaveBeenCalledTimes(1);
+    expect(client.getHandle(quizId)?.access).toEqual(proof);
+    expect(await client.apply(quizId, completed)).toBe('applied');
+    expect(objectives).toHaveLength(1);
+  });
+
   it('replays a local receipt once across tabs and applies the next group after restoring the handle', async () => {
     await client.start(quizId, null, 'de');
     const first = update(liveJob, [crypto.randomUUID()]);
@@ -180,6 +207,21 @@ describe('local learning objective job recovery', () => {
     expect(apply).toHaveBeenCalledTimes(2);
     expect(objectives).toHaveLength(2);
     expect(mutations.acknowledge).toHaveBeenCalledTimes(1);
+  });
+
+  it('refuses stale drafts after another tab changes a stored solution and allows a new start', async () => {
+    await client.start(quizId, null, 'de');
+    const completed = update(liveJob, [crypto.randomUUID()], 'completed');
+    persistedCorrect = false;
+    expect(await client.apply(quizId, completed)).toBe('conflict');
+    expect(apply).not.toHaveBeenCalled();
+    expect(mutations.acknowledge).not.toHaveBeenCalled();
+
+    correct = false;
+    mutations.read.mockResolvedValue({ status: 'found', job: completed });
+    await client.start(quizId, null, 'de');
+    expect(mutations.start).toHaveBeenCalledTimes(2);
+    expect(client.getHandle(quizId)?.access.operationId).not.toBe(completed.operationId);
   });
 
   it('refuses another result after a local source change or a competing bundle revision', async () => {

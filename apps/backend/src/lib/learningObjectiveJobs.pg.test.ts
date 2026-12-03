@@ -1,6 +1,6 @@
 import { randomBytes, randomUUID } from 'node:crypto';
 import pg from 'pg';
-import { afterAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { StartLearningObjectiveJobInput } from '@arsnova/shared-types';
 import { LearningObjectiveJobQueue } from './learningObjectiveJobs';
 import { runLearningObjectiveJobGroup } from './learningObjectiveDerivation';
@@ -212,13 +212,68 @@ describe.skipIf(process.env['RUN_PG_LEARNING_OBJECTIVE_JOB_TESTS'] !== '1')(
       expect((await remote.read(job))?.completedGroups).toBe(1);
       expect(await queue(1, execute, false).step(signal())).toBe(false);
       expect((await remote.read(job))?.state).toBe('cancelling');
-      await remote.step(signal());
+      const inspecting = gate();
+      const slotResponse = gate();
+      const finalizer = new LearningObjectiveJobQueue(pools[1]!, execute, async (options) => {
+        expect(options?.requireFreeSlot).toBe(true);
+        inspecting.open();
+        await slotResponse.wait;
+        return 'ready';
+      });
+      const finalize = finalizer.step(signal());
+      await inspecting.wait;
+      try {
+        expect(await owner.step(signal())).toBe(false);
+        expect((await remote.read(job))?.state).toBe('cancelling');
+      } finally {
+        slotResponse.open();
+        await finalize;
+      }
+      expect(await finalize).toBe(true);
       expect((await remote.read(job))?.state).toBe('cancelled');
       expect((await remote.read(job))?.progress?.drafts).toHaveLength(1);
       const next = input();
       await remote.start(next, authorize);
       await remote.step(signal());
       expect((await remote.read(next))?.state).toBe('completed');
+    });
+
+    it('retries the same checkpoint when the ownership poll loses its database connection', async () => {
+      const job = input(2);
+      const worker = queue();
+      await worker.start(job, authorize);
+      await worker.step(signal());
+      const checkpoint = await worker.read(job);
+      const query = vi.spyOn(db, 'query').mockRejectedValueOnce(new Error('poll connection lost'));
+      try {
+        const interruptedWorker = queue(0, async (group) => {
+          expect(group.progress.completedGroups).toBe(1);
+          group.onAdmitted();
+          await new Promise<void>((resolve) =>
+            group.signal.addEventListener('abort', () => resolve(), { once: true }),
+          );
+          return 'timeout';
+        });
+        expect(await interruptedWorker.step(signal())).toBe(true);
+        expect(query).toHaveBeenCalledOnce();
+      } finally {
+        query.mockRestore();
+      }
+      expect(await worker.read(job)).toMatchObject({
+        state: 'queued',
+        completedGroups: 1,
+        progress: checkpoint?.progress,
+        resultExpiresAt: null,
+      });
+      await db.query(
+        'UPDATE learning_objective_job SET next_attempt_at = now() WHERE operation_id = $1',
+        [job.operationId],
+      );
+      expect(await queue(1).step(signal())).toBe(true);
+      expect(await worker.read(job)).toMatchObject({
+        state: 'completed',
+        completedGroups: 2,
+      });
     });
 
     it('waits through temporary unavailability before the first admission without spending execution time', async () => {
@@ -236,7 +291,7 @@ describe.skipIf(process.env['RUN_PG_LEARNING_OBJECTIVE_JOB_TESTS'] !== '1')(
       expect((await worker.read(job))?.state).toBe('completed');
     });
 
-    it('removes expired input and result payloads and distinguishes an absent record', async () => {
+    it('removes expired input, results and metadata when job processing is disabled', async () => {
       const expired = input();
       const result = input();
       const worker = queue();
@@ -260,21 +315,30 @@ describe.skipIf(process.env['RUN_PG_LEARNING_OBJECTIVE_JOB_TESTS'] !== '1')(
         "UPDATE learning_objective_job SET result_expires_at = now() - interval '1 second' WHERE operation_id = $1",
         [result.operationId],
       );
-      expect((await queue(1).read(result))?.progress).toBeNull();
-      await queue(1).step(signal());
-      expect(
-        (
-          await db.query('SELECT progress FROM learning_objective_job WHERE operation_id = $1', [
-            result.operationId,
-          ])
-        ).rows[0],
-      ).toEqual({ progress: null });
+      const pending = input();
+      await worker.start(pending, authorize);
       await db.query(
         "UPDATE learning_objective_job SET forget_at = now() - interval '1 second' WHERE operation_id = $1",
-        [result.operationId],
+        [expired.operationId],
       );
-      await queue(1).step(signal());
-      expect(await worker.read(result)).toBeNull();
+      const run = vi.fn(execute);
+      const disabledWorker = queue(1, run);
+      disabledWorker.startScheduler(false);
+      try {
+        await vi.waitFor(async () => {
+          const { rows } = await db.query(
+            'SELECT operation_id, state, progress FROM learning_objective_job ORDER BY created_at',
+          );
+          expect(rows).toEqual([
+            { operation_id: result.operationId, state: 'completed', progress: null },
+            { operation_id: pending.operationId, state: 'queued', progress: null },
+          ]);
+        });
+        expect(await worker.read(expired)).toBeNull();
+        expect(run).not.toHaveBeenCalled();
+      } finally {
+        await disabledWorker.stopScheduler();
+      }
     });
   },
 );

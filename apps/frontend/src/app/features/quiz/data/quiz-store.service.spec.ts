@@ -3164,6 +3164,12 @@ describe('QuizStoreService', () => {
       updatedAt: '2026-10-05T10:00:00.000Z',
     };
     const operationId = '20000000-0000-4000-8000-000000000001';
+    const storageKey = `${QUIZ_STORAGE_KEY}:${service.syncRoomId()}`;
+    const saved = JSON.parse(localStorage.getItem(storageKey)!) as QuizDocument[];
+    saved.find(({ id }) => id === quiz.id)!.name = 'Umbenannt im zweiten Tab';
+    const storedByOtherTab = JSON.stringify(saved);
+    localStorage.setItem(storageKey, storedByOtherTab);
+    localStorage.setItem(QUIZ_STORAGE_KEY, storedByOtherTab);
 
     const [applied] = service.applyDerivedLearningObjectiveDrafts(
       quiz.id,
@@ -3179,6 +3185,12 @@ describe('QuizStoreService', () => {
         origin: expect.objectContaining({ kind: 'model-derived' }),
       }),
     );
+
+    expect(service.readPersistedQuizForLearningObjectiveJob(quiz.id)?.name).toBe(
+      'Umbenannt im zweiten Tab',
+    );
+    expect(localStorage.getItem(storageKey)).toBe(storedByOtherTab);
+    expect(localStorage.getItem(QUIZ_STORAGE_KEY)).toBe(storedByOtherTab);
 
     const confirmed = service.saveQuizLearningObjective(
       quiz.id,

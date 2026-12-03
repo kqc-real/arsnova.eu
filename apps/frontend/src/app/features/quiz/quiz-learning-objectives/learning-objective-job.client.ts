@@ -10,7 +10,7 @@ import {
 } from '@arsnova/shared-types';
 import { z } from 'zod';
 import { trpc } from '../../../core/trpc.client';
-import { QuizStoreService } from '../data/quiz-store.service';
+import { QuizStoreService, type QuizDocument } from '../data/quiz-store.service';
 import { mapQuestionForLearningObjectiveDerivation } from './learning-objective-derivation-question';
 
 const JOB_STORAGE_PREFIX = 'arsnova-learning-objective-job:v1:';
@@ -28,6 +28,7 @@ const JobHandleSchema = z.object({
   acceptedRevision: z.number().int().nonnegative(),
   appliedIds: z.array(z.uuid()),
   pending: ReceiptSchema.optional(),
+  applyConflict: z.boolean().optional(),
 });
 type JobHandle = z.infer<typeof JobHandleSchema>;
 
@@ -39,10 +40,8 @@ function key(roomId: string, quizId: string): string {
   return JOB_STORAGE_PREFIX + roomId + ':' + quizId;
 }
 
-async function sourceHash(
-  questions: LearningObjectiveDerivationInput['questions'],
-): Promise<string> {
-  const bytes = new TextEncoder().encode(JSON.stringify(questions));
+async function sourceHash(serializedQuestions: string): Promise<string> {
+  const bytes = new TextEncoder().encode(serializedQuestions);
   const digest = await crypto.subtle.digest('SHA-256', bytes);
   return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, '0')).join('');
 }
@@ -90,11 +89,10 @@ export class LearningObjectiveJobClient {
     window.dispatchEvent(new Event(LOCAL_LEARNING_OBJECTIVE_JOB_EVENT));
   }
 
-  private readQuestions(quizId: string, questionId: string | null) {
+  private readQuestions(quiz: QuizDocument | null, questionId: string | null) {
     return (
-      this.store
-        .getQuizById(quizId)
-        ?.questions.filter(({ id }) => !questionId || questionId === id)
+      quiz?.questions
+        .filter(({ id }) => !questionId || questionId === id)
         .sort((left, right) => left.order - right.order || left.id.localeCompare(right.id))
         .map(mapQuestionForLearningObjectiveDerivation) ?? []
     );
@@ -110,14 +108,19 @@ export class LearningObjectiveJobClient {
       const last = this.getHandle(quizId);
       if (last) {
         const previous = await this.read(last.access);
-        if (previous.status === 'found' && isOpenLearningObjectiveJob(previous.job)) {
+        if (
+          previous.status === 'found' &&
+          (isOpenLearningObjectiveJob(previous.job) ||
+            (!last.applyConflict &&
+              previous.job.progress?.drafts.some(({ id }) => !last.appliedIds.includes(id))))
+        ) {
           return previous;
         }
       }
       this.store.refreshLocalLearningObjectivesForJob();
       const bundle = this.store.getLearningObjectiveBundle(quizId);
       const maximumDrafts = LEARNING_OBJECTIVE_MAX_OBJECTIVES - bundle.objectives.length;
-      const questions = this.readQuestions(quizId, questionId);
+      const questions = this.readQuestions(this.store.getQuizById(quizId), questionId);
       if (!roomId || maximumDrafts <= 0 || questions.length === 0) {
         return { status: 'no_eligible_questions' };
       }
@@ -131,7 +134,7 @@ export class LearningObjectiveJobClient {
       const handle: JobHandle = {
         access: { ...correlation, jobCapability },
         questionId,
-        sourceHash: await sourceHash(questions),
+        sourceHash: await sourceHash(JSON.stringify(questions)),
         acceptedRevision: bundle.revision,
         appliedIds: [],
       };
@@ -197,14 +200,27 @@ export class LearningObjectiveJobClient {
         job.expectedBundleRevision !== handle.access.expectedBundleRevision
       )
         return 'irrelevant';
-      const snapshot = this.readQuestions(quizId, handle.questionId);
-      const currentHash = await sourceHash(snapshot);
-      if (
-        currentHash !== handle.sourceHash ||
-        this.store.syncRoomId() !== roomId ||
-        JSON.stringify(snapshot) !== JSON.stringify(this.readQuestions(quizId, handle.questionId))
-      )
-        return 'conflict';
+      const recordConflict = () => {
+        if (!handle.applyConflict) {
+          handle.applyConflict = true;
+          this.save(roomId, handle);
+        }
+        return 'conflict' as const;
+      };
+      const snapshot = this.readQuestions(this.store.getQuizById(quizId), handle.questionId);
+      const serialized = JSON.stringify(snapshot);
+      const currentHash = await sourceHash(serialized);
+      if (this.store.syncRoomId() !== roomId) return 'irrelevant';
+      if (currentHash !== handle.sourceHash) return recordConflict();
+      // A local tab can have a stale in-memory quiz while another tab has saved changes.
+      const current = this.readQuestions(this.store.getQuizById(quizId), handle.questionId);
+      const persisted = this.readQuestions(
+        this.store.readPersistedQuizForLearningObjectiveJob(quizId),
+        handle.questionId,
+      );
+      if (serialized !== JSON.stringify(current) || serialized !== JSON.stringify(persisted)) {
+        return recordConflict();
+      }
 
       this.store.refreshLocalLearningObjectivesForJob();
       const bundle = this.store.getLearningObjectiveBundle(quizId);
@@ -223,7 +239,7 @@ export class LearningObjectiveJobClient {
         delete handle.pending;
         this.save(roomId, handle);
       }
-      if (bundle.revision !== handle.acceptedRevision) return 'conflict';
+      if (bundle.revision !== handle.acceptedRevision) return recordConflict();
       const seen = new Set(handle.appliedIds);
       const drafts = progress.drafts.filter(({ id }) => !seen.has(id));
       if (drafts.length > 0) {

@@ -1074,6 +1074,7 @@ export async function inspectOpenWeightLlmAvailability(
     readonly timeoutMs?: number;
     readonly reportBusy?: boolean;
     readonly acceptOccupiedSlot?: boolean;
+    readonly requireFreeSlot?: boolean;
   } = {},
 ): Promise<OpenWeightLlmAvailabilityStatus> {
   let config: OpenWeightLlmConfig;
@@ -1086,7 +1087,7 @@ export async function inspectOpenWeightLlmAvailability(
   if (!config.transport || !config.token) return 'misconfigured';
   if (options.signal?.aborted) return 'unavailable';
   if (isCircuitOpen(hooks.now())) return 'circuit_open';
-  if (inFlight) return options.reportBusy ? 'busy' : 'ready';
+  if (inFlight && !options.requireFreeSlot) return options.reportBusy ? 'busy' : 'ready';
 
   const timeoutMs = Math.min(
     5_000,
@@ -1108,7 +1109,9 @@ export async function inspectOpenWeightLlmAvailability(
       body: null,
       signal,
     });
-    if (slot.status === 503) return options.acceptOccupiedSlot ? 'ready' : 'busy';
+    if (slot.status === 503) {
+      return options.acceptOccupiedSlot && !options.requireFreeSlot ? 'ready' : 'busy';
+    }
     if (slot.status === 401 || slot.status === 403 || slot.status === 501) return 'misconfigured';
     if (slot.status !== 200) return 'unavailable';
     return 'ready';

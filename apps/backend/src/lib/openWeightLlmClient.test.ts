@@ -2273,6 +2273,34 @@ describe('openWeightLlmClient', () => {
     );
   });
 
+  it('fragt für einen bestätigten freien Slot auch während einer lokalen Inferenz die Runtime ab', async () => {
+    let release: (() => void) | undefined;
+    let slotStatus = 200;
+    const request = vi.fn(async (input: { path: string }) => {
+      if (input.path.startsWith('/slots')) return { status: slotStatus, body: '[]' };
+      await new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      return completionResponse(outputs.topic_label);
+    });
+    resetOpenWeightLlmClientForTests({ config: () => defaultConfig, request });
+    const inference = runOpenWeightLlm(requests.topic_label);
+    await waitFor(() => release !== undefined);
+    try {
+      slotStatus = 503;
+      const callsBefore = request.mock.calls.length;
+      await expect(inspectOpenWeightLlmAvailability({ requireFreeSlot: true })).resolves.toBe(
+        'busy',
+      );
+      expect(request.mock.calls.slice(callsBefore)).toEqual([
+        [expect.objectContaining({ method: 'GET', path: '/slots?fail_on_no_slot=1' })],
+      ]);
+    } finally {
+      release?.();
+      await inference;
+    }
+  });
+
   it.each(ORDERED_DISTINCT_TASK_PAIRS)(
     'isoliert den gemeinsamen Slot: %s belegt vor %s',
     async (firstType, secondType) => {

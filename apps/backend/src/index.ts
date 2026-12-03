@@ -260,7 +260,7 @@ const server = app.listen(PORT, () => {
   logger.info(`🚀 Backend HTTP auf http://localhost:${PORT}`);
   logger.info(`   tRPC: http://localhost:${PORT}/trpc`);
   startUsageStatisticOutboxScheduler();
-  if (learningObjectiveJobsEnabled()) getLearningObjectiveJobQueue().startWorker();
+  getLearningObjectiveJobQueue().startScheduler(learningObjectiveJobsEnabled());
   if (process.env['SESSION_CLEANUP_SCHEDULER_ENABLED'] !== 'false') {
     startSessionCleanupScheduler();
   }

@@ -162,7 +162,9 @@ eine ausdrückliche Aktion voraus.
 Beim Abschluss entfernt der Worker die Frage- und Lösungsdaten aus der
 Auftragstabelle. Entwürfe laufen nach einer Stunde ab oder werden vorher
 durch die bestätigte Übernahme entfernt. Status und Prüfsummen laufen nach
-24 Stunden ab. Der generative Debug-Dump für den früheren Editorpfad gilt
+24 Stunden ab. Eine periodische Bereinigung entfernt die abgelaufenen
+Daten auch bei deaktivierter Auftragsverarbeitung. Der generative Debug-Dump
+für den früheren Editorpfad gilt
 nicht für Hintergrundaufträge. Die Auftragsdaten fließen weder in Redis
 AOF/RDB noch in das reguläre PostgreSQL-Datenbackup. Die Auftragsdaten
 gehören auch in externen Backups und Volume-Snapshots zum ausgeschlossenen

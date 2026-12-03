@@ -26,6 +26,7 @@ const MAX_TOTAL_INPUT_BYTES = 2 * 1024 * 1024;
 const FIRST_WAIT_MS = 15 * 60_000;
 const RESULT_MS = 60 * 60_000;
 const STATUS_MS = 24 * 60 * 60_000;
+const RETENTION_INTERVAL_MS = 60_000;
 const WORKER_LOCK = 710001;
 const ADMISSION_LOCK = 710002;
 const OPEN = "state IN ('queued', 'running', 'cancelling')";
@@ -104,7 +105,7 @@ export function learningObjectiveJobsEnabled(): boolean {
 
 export class LearningObjectiveJobQueue {
   private scheduler: AbortController | undefined;
-  private task: Promise<void> | undefined;
+  private tasks: Promise<void>[] = [];
 
   constructor(
     private readonly pool: pg.Pool,
@@ -231,17 +232,36 @@ export class LearningObjectiveJobQueue {
     return this.read(access);
   }
 
-  startWorker(): void {
+  startScheduler(processJobs: boolean): void {
     if (this.scheduler) return;
     this.scheduler = new AbortController();
-    this.task = this.work(this.scheduler.signal);
+    const { signal } = this.scheduler;
+    this.tasks = [this.maintainRetention(signal, processJobs)];
+    if (processJobs) this.tasks.push(this.work(signal));
   }
 
-  async stopWorker(): Promise<void> {
+  async stopScheduler(): Promise<void> {
     this.scheduler?.abort();
-    await this.task;
+    await Promise.all(this.tasks);
     this.scheduler = undefined;
-    this.task = undefined;
+    this.tasks = [];
+  }
+
+  private async maintainRetention(signal: AbortSignal, processJobs: boolean): Promise<void> {
+    while (!signal.aborted) {
+      try {
+        if (!processJobs) await this.expireQueuedJobs(this.pool);
+        await this.pool.query(
+          'DELETE FROM learning_objective_job WHERE forget_at <= statement_timestamp()',
+        );
+        await this.pool.query(
+          'UPDATE learning_objective_job SET progress = NULL WHERE progress IS NOT NULL AND result_expires_at <= statement_timestamp()',
+        );
+      } catch {
+        logger.warn('learning_objective_jobs:retention_storage_unavailable');
+      }
+      await sleep(RETENTION_INTERVAL_MS, undefined, { signal, ref: false }).catch(() => undefined);
+    }
   }
 
   private async work(signal: AbortSignal): Promise<void> {
@@ -276,7 +296,7 @@ export class LearningObjectiveJobQueue {
       locked = lock.rows[0]?.locked ?? false;
       if (!locked || signal.aborted) return false;
       const workerSignal = AbortSignal.any([signal, ownershipLost.signal]);
-      await this.sweep(client);
+      await this.expireQueuedJobs(client);
       const { rows } = await client.query<JobRow>(
         'SELECT * FROM learning_objective_job WHERE ' +
           OPEN +
@@ -285,7 +305,7 @@ export class LearningObjectiveJobQueue {
       const job = rows[0];
       if (!job || job.next_attempt_at.getTime() > Date.now()) return false;
       if (job.state === 'cancelling') {
-        return this.finishCancellation(client, job, workerSignal);
+        return await this.finishCancellation(client, job, workerSignal);
       }
       if (
         job.state === 'running' &&
@@ -318,18 +338,12 @@ export class LearningObjectiveJobQueue {
     }
   }
 
-  private async sweep(client: pg.PoolClient): Promise<void> {
+  private async expireQueuedJobs(client: pg.Pool | pg.PoolClient): Promise<void> {
     await client.query(
       "UPDATE learning_objective_job SET state = 'expired'," +
         FINISH +
         " WHERE state = 'queued' AND coalesce(started_at + $1 * interval '1 ms', first_deadline) <= statement_timestamp()",
       [WORK_MS, RESULT_MS, STATUS_MS],
-    );
-    await client.query(
-      'UPDATE learning_objective_job SET progress = NULL WHERE progress IS NOT NULL AND result_expires_at <= statement_timestamp()',
-    );
-    await client.query(
-      'DELETE FROM learning_objective_job WHERE forget_at <= statement_timestamp()',
     );
   }
 
@@ -338,7 +352,9 @@ export class LearningObjectiveJobQueue {
     job: JobRow,
     signal: AbortSignal,
   ): Promise<boolean> {
-    if ((await this.inspect({ signal })) !== 'ready' || signal.aborted) return false;
+    if ((await this.inspect({ signal, requireFreeSlot: true })) !== 'ready' || signal.aborted) {
+      return false;
+    }
     await this.finish(client, job.operation_id, 'cancelled');
     return true;
   }
@@ -369,29 +385,39 @@ export class LearningObjectiveJobQueue {
       job.progress === null
         ? { ...emptyLearningObjectiveDerivationProgress(), totalGroups: job.total_groups }
         : LearningObjectiveDerivationProgressSchema.parse(job.progress);
-    const stop = new AbortController();
-    const runSignal = AbortSignal.any([workerSignal, stop.signal]);
+    const executionDeadline = new AbortController();
+    const requestStopped = new AbortController();
+    const runSignal = AbortSignal.any([
+      workerSignal,
+      executionDeadline.signal,
+      requestStopped.signal,
+    ]);
+    let storageInterrupted = false;
     let startedAt = job.started_at;
     let modelAdmitted = false;
     let deadline: ReturnType<typeof setTimeout>;
     const armDeadline = (at: Date) => {
       clearTimeout(deadline);
-      deadline = setTimeout(() => stop.abort(), Math.max(0, at.getTime() - Date.now()));
+      deadline = setTimeout(
+        () => executionDeadline.abort(),
+        Math.max(0, at.getTime() - Date.now()),
+      );
     };
     armDeadline(startedAt ? new Date(startedAt.getTime() + WORK_MS) : job.first_deadline);
     const poll = new AbortController();
     const pollTask = (async () => {
-      while (!poll.signal.aborted) {
+      while (!poll.signal.aborted && !runSignal.aborted) {
         await sleep(350, undefined, { signal: poll.signal }).catch(() => undefined);
-        if (poll.signal.aborted) return;
+        if (poll.signal.aborted || runSignal.aborted) return;
         try {
           const state = await this.pool.query(
             "SELECT 1 FROM learning_objective_job WHERE operation_id = $1 AND worker_id = $2 AND state = 'running'",
             [job.operation_id, owner],
           );
-          if (state.rowCount !== 1) stop.abort();
+          if (state.rowCount !== 1) requestStopped.abort();
         } catch {
-          stop.abort();
+          storageInterrupted = true;
+          requestStopped.abort();
         }
       }
     })();
@@ -439,11 +465,14 @@ export class LearningObjectiveJobQueue {
       await this.finishCancellation(client, job, workerSignal);
       return;
     }
-    const timedOut = stop.signal.aborted || result === 'timeout';
-    const completed = typeof result === 'string' || timedOut ? null : result;
+    if (current.rows[0]?.state !== 'running') return;
+    const timedOut =
+      executionDeadline.signal.aborted || (!storageInterrupted && result === 'timeout');
+    const completed = typeof result === 'string' || timedOut || storageInterrupted ? null : result;
     const retry =
       !timedOut &&
-      (result === 'busy' ||
+      (storageInterrupted ||
+        result === 'busy' ||
         result === 'preempted' ||
         result === 'circuit_open' ||
         result === 'unavailable');
@@ -501,6 +530,6 @@ export function getLearningObjectiveJobQueue(): LearningObjectiveJobQueue {
 }
 
 export async function shutdownLearningObjectiveJobs(): Promise<void> {
-  await queue?.stopWorker();
+  await queue?.stopScheduler();
   await pool?.end();
 }
