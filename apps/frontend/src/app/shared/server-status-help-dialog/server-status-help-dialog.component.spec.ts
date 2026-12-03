@@ -8,6 +8,7 @@ import { textAnalysisCopy as copy } from '../text-analysis/text-analysis-copy';
 import type { SpecAccess } from '../../testing/spec-access';
 
 const openWeightLlmProbeQuery = vi.fn();
+const usageQuery = vi.fn();
 
 vi.mock('../../core/trpc.client', () => ({
   trpc: {
@@ -15,7 +16,7 @@ vi.mock('../../core/trpc.client', () => ({
       openWeightLlmProbe: {
         query: (...args: unknown[]) => openWeightLlmProbeQuery(...args),
       },
-      usage: { query: vi.fn() },
+      usage: { query: (...args: unknown[]) => usageQuery(...args) },
     },
   },
 }));
@@ -31,6 +32,7 @@ function buildDailyHighscores() {
 describe('ServerStatusHelpDialogComponent', () => {
   beforeEach(() => {
     vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
+    usageQuery.mockReset();
     openWeightLlmProbeQuery.mockReset();
     openWeightLlmProbeQuery.mockResolvedValue({
       enabled: false,
@@ -101,7 +103,7 @@ describe('ServerStatusHelpDialogComponent', () => {
     expect(openWeightLlmProbeQuery).not.toHaveBeenCalled();
   });
 
-  it('shows live metrics and the session attendance record when stats are available', () => {
+  it('shows live metrics and period-specific usage metrics when stats are available', async () => {
     TestBed.configureTestingModule({
       imports: [ServerStatusHelpDialogComponent],
       providers: [
@@ -214,6 +216,15 @@ describe('ServerStatusHelpDialogComponent', () => {
                 lastAggregatedAt: null,
                 historyComplete: false,
                 sessionsUsed: null,
+                sessionsWithParticipation: {
+                  total: 27,
+                  completed: 22,
+                  qa: 10,
+                  quickFeedback: 8,
+                  completedAndQa: 7,
+                  allCriteria: 3,
+                  quickFeedbackTrackedFrom: '2026-04-01',
+                },
                 sessionParticipations: null,
                 quizAnswers: null,
                 qaQuestionsAccepted: null,
@@ -227,6 +238,20 @@ describe('ServerStatusHelpDialogComponent', () => {
                     quizAnswers: 8,
                     qaQuestionsAccepted: 2,
                   },
+                  {
+                    date: '2026-05-04',
+                    sessionsUsed: 1,
+                    sessionParticipations: 5,
+                    quizAnswers: 4,
+                    qaQuestionsAccepted: 1,
+                  },
+                  {
+                    date: '2026-04-20',
+                    sessionsUsed: 0,
+                    sessionParticipations: 0,
+                    quizAnswers: 0,
+                    qaQuestionsAccepted: 0,
+                  },
                 ],
                 monthlySeries: [
                   {
@@ -235,6 +260,13 @@ describe('ServerStatusHelpDialogComponent', () => {
                     sessionParticipations: 12,
                     quizAnswers: 8,
                     qaQuestionsAccepted: 2,
+                  },
+                  {
+                    yearMonth: '2026-05',
+                    sessionsUsed: 1,
+                    sessionParticipations: 5,
+                    quizAnswers: 4,
+                    qaQuestionsAccepted: 1,
                   },
                 ],
                 sizeDistribution: {
@@ -303,6 +335,8 @@ describe('ServerStatusHelpDialogComponent', () => {
     expect(text).toContain('Erfolgreiche Quizantworten im rollierenden Minutenfenster');
     expect(text).toContain('Monotone Gesamtzahl beendeter Sessions');
     expect(text).toContain('98');
+    const completionHint = 'Sessions mit Beteiligung';
+    expect(text).not.toContain(completionHint);
     expect(text).toContain('Kernfunktionen');
     expect(text).toContain('Servicequalität');
     expect(text).toContain('Betrieb');
@@ -319,6 +353,24 @@ describe('ServerStatusHelpDialogComponent', () => {
     fixture.detectChanges();
     const usageText = (fixture.nativeElement as HTMLElement).textContent ?? '';
     expect(usageText).toContain('Wie häufig und wofür wird arsnova.eu genutzt?');
+    const container = fixture.nativeElement as HTMLElement;
+    const completedUsageValue = () =>
+      Array.from(container.querySelectorAll('article'))
+        .find((card) => card.textContent?.includes(completionHint))
+        ?.querySelector('strong')
+        ?.textContent?.trim();
+    expect(completedUsageValue()).toBe('27');
+    expect(usageText).toMatch(/22 \(81\s*%\)/);
+    expect(usageText).toMatch(/10 \(37\s*%\)/);
+    expect(usageText).toMatch(/8 \(30\s*%\)/);
+    const breakdownValue = (label: string) =>
+      Array.from(container.querySelectorAll('.status-help-dialog__metric-breakdown dt'))
+        .find((term) => term.textContent?.trim() === label)
+        ?.nextElementSibling?.textContent?.trim();
+    expect(breakdownValue('Abschluss und Q&A')).toMatch(/^7 \(26\s*%\)$/);
+    expect(breakdownValue('Alle drei Kriterien')).toMatch(/^3 \(11\s*%\)$/);
+    expect(usageText.indexOf('Zeitraum wählen')).toBeLessThan(usageText.indexOf(completionHint));
+    expect(usageText).not.toContain('Monotone Gesamtzahl beendeter Sessions');
     expect(usageText).toContain('Kennzahlen im Zeitraum');
     expect(usageText).toContain('Tages- und Monatsverlauf');
     expect(usageText).toContain('Join-Rekorde (Legacy)');
@@ -341,6 +393,11 @@ describe('ServerStatusHelpDialogComponent', () => {
     ) as HTMLDetailsElement | null;
     expect(seriesDetails).not.toBeNull();
     expect(seriesDetails!.open).toBe(false);
+    seriesDetails!.open = true;
+    fixture.detectChanges();
+    expect(
+      Array.from(seriesDetails!.querySelectorAll('time'), (time) => time.getAttribute('datetime')),
+    ).toEqual(['2026-05-04', '2026-04-20', '2026-04-05', '2026-05', '2026-04']);
 
     // Verlauf und Legacy sind standardmäßig eingeklappt (Chart erst nach Öffnen).
     expect((fixture.nativeElement as HTMLElement).querySelector('canvas')).toBeNull();
@@ -361,6 +418,54 @@ describe('ServerStatusHelpDialogComponent', () => {
     expect(expandedText).toContain('25 Joins');
     expect(expandedText).toContain('412');
     expect((fixture.nativeElement as HTMLElement).querySelector('canvas')).not.toBeNull();
+
+    const periodButtons = Array.from(
+      container.querySelectorAll<HTMLButtonElement>('.status-help-dialog__period-btn'),
+    );
+    const semester = periodButtons.find(
+      (button) => button.textContent?.trim() === 'Aktuelles Semester',
+    )!;
+    const last30Days = periodButtons.find(
+      (button) => button.textContent?.trim() === 'Letzte 30 Tage',
+    )!;
+    usageQuery.mockRejectedValueOnce(new Error('unavailable')).mockResolvedValueOnce({
+      ...fixture.componentInstance.usageStats(),
+      periodKind: 'CURRENT_SEMESTER',
+      periodFrom: '2026-04-01',
+      sessionsWithParticipation: {
+        total: 31,
+        completed: 22,
+        qa: 12,
+        quickFeedback: null,
+        completedAndQa: 3,
+        allCriteria: null,
+        quickFeedbackTrackedFrom: '2026-05-05',
+      },
+    });
+
+    semester.click();
+    fixture.detectChanges();
+    expect(semester.disabled).toBe(true);
+    expect(last30Days.getAttribute('aria-pressed')).toBe('true');
+    expect(completedUsageValue()).toBe('27');
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(container.querySelector('[role="alert"]')?.textContent).toContain('Nutzungskennzahlen');
+    expect(semester.disabled).toBe(false);
+    expect(last30Days.getAttribute('aria-pressed')).toBe('true');
+    expect(completedUsageValue()).toBe('27');
+
+    semester.click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(usageQuery).toHaveBeenLastCalledWith({ kind: 'CURRENT_SEMESTER' });
+    expect(semester.getAttribute('aria-pressed')).toBe('true');
+    expect(completedUsageValue()).toBe('31');
+    expect(container.querySelector('.status-help-dialog__metric-breakdown')?.textContent).toContain(
+      'Keine Daten',
+    );
+    expect(breakdownValue('Abschluss und Q&A')).toMatch(/^3 \(10\s*%\)$/);
+    expect(breakdownValue('Alle drei Kriterien')).toBe('Keine Daten');
   });
 
   it('shows a loading fallback when the first live request has not finished yet', () => {

@@ -36,6 +36,7 @@ import {
 describe('usageStatistic', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.mocked(prisma.$queryRaw).mockResolvedValue([]);
     resetUsageTrackingThrottleForTests();
   });
 
@@ -197,6 +198,45 @@ describe('usageStatistic', () => {
       { id: 'XL', label: '301+', count: 0 },
     ]);
     expect(report.sizeDistribution?.median).toBe(43);
+  });
+
+  it('fragt Gesamtwert und Anteile für beide Grenzen des gewählten UTC-Zeitraums ab', async () => {
+    vi.mocked(prisma.$queryRaw)
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([
+        {
+          total: 6,
+          completed: 3,
+          qa: 4,
+          quickFeedback: null,
+          completedAndQa: 1,
+          allCriteria: null,
+          quickFeedbackTrackedFrom: '2026-04-10',
+        },
+      ]);
+    vi.mocked(prisma.dailyUsageStatistic.findMany).mockResolvedValue([]);
+
+    const report = await buildUsageReport({
+      kind: 'CUSTOM',
+      from: '2026-04-08',
+      to: '2026-04-09',
+      now: new Date('2026-05-04T15:00:00.000Z'),
+    });
+
+    expect(report.sessionsWithParticipation).toEqual({
+      total: 6,
+      completed: 3,
+      qa: 4,
+      quickFeedback: null,
+      completedAndQa: 1,
+      allCriteria: null,
+      quickFeedbackTrackedFrom: '2026-04-10',
+    });
+    expect(prisma.$queryRaw).toHaveBeenLastCalledWith(
+      expect.arrayContaining([expect.stringContaining('WHERE "date" BETWEEN')]),
+      '2026-04-08',
+      '2026-04-09',
+    );
   });
 
   it('setzt historyComplete nur wenn Erfassung den gesamten 30-Tage-Zeitraum abdeckt', async () => {

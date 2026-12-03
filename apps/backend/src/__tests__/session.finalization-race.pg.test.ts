@@ -30,6 +30,9 @@ import { prisma } from '../db';
 import { hashCapability } from '../lib/capabilityCrypto';
 import { loadVoteParticipant, persistChoiceVote } from '../lib/choiceVoteBatch';
 import { PLATFORM_STATISTIC_ID } from '../lib/platformStatistic';
+import { processQuickFeedbackUsageStatistics } from '../lib/quickFeedbackUsageStatistic';
+import { buildUsageReport, stopUsageStatisticOutboxScheduler } from '../lib/usageStatistic';
+import { closeRedis } from '../redis';
 import { sessionRouter } from '../routers/session';
 
 const RUN_PG = process.env['RUN_PG_SESSION_RACE_TESTS'] === '1';
@@ -72,13 +75,39 @@ async function completedSessionsTotal(): Promise<number> {
   return statistic.completedSessionsTotal;
 }
 
+async function participation(from: string, to = from) {
+  const statistic = await buildUsageReport({ kind: 'CUSTOM', from, to });
+  if (statistic.sessionsWithParticipation === undefined) {
+    throw new Error('Die Beteiligungsstatistik fehlt.');
+  }
+  return statistic.sessionsWithParticipation;
+}
+
+async function participationTotal(from: string, to = from): Promise<number> {
+  return (await participation(from, to)).total;
+}
+
+async function setQuickFeedbackTrackingDay(day: string | null): Promise<void> {
+  await prisma.$executeRaw`
+    UPDATE "PlatformStatistic"
+    SET "quickFeedbackParticipationTrackedFrom" = ${day}::DATE
+    WHERE "id" = ${PLATFORM_STATISTIC_ID}
+  `;
+}
+
 describe.skipIf(!RUN_PG)('session finalization races (PostgreSQL)', () => {
   const createdQuizIds: string[] = [];
   const createdSessionIds: string[] = [];
+  let originalTrackingDay: string | null = null;
   let dbReady = false;
 
   beforeAll(async () => {
-    await prisma.$queryRaw`SELECT 1`;
+    const statistic = await prisma.platformStatistic.findUnique({
+      where: { id: PLATFORM_STATISTIC_ID },
+      select: { quickFeedbackParticipationTrackedFrom: true },
+    });
+    originalTrackingDay =
+      statistic?.quickFeedbackParticipationTrackedFrom?.toISOString().slice(0, 10) ?? null;
     dbReady = true;
   });
 
@@ -91,12 +120,54 @@ describe.skipIf(!RUN_PG)('session finalization races (PostgreSQL)', () => {
 
   afterAll(async () => {
     if (!dbReady) return;
-    if (createdSessionIds.length > 0) {
-      await prisma.session.deleteMany({ where: { id: { in: createdSessionIds } } });
+    await stopUsageStatisticOutboxScheduler();
+    try {
+      if (createdSessionIds.length > 0) {
+        const where = { sessionId: { in: createdSessionIds } };
+        await prisma.$transaction([
+          prisma.session.deleteMany({ where: { id: { in: createdSessionIds } } }),
+          prisma.sessionCompletionStatistic.deleteMany({ where }),
+          prisma.sessionQaDailyStatistic.deleteMany({ where }),
+          prisma.quickFeedbackParticipationStatistic.deleteMany({ where }),
+        ]);
+      }
+      if (createdQuizIds.length > 0) {
+        await prisma.quiz.deleteMany({ where: { id: { in: createdQuizIds } } });
+      }
+    } finally {
+      await Promise.all([setQuickFeedbackTrackingDay(originalTrackingDay), closeRedis()]);
     }
-    if (createdQuizIds.length > 0) {
-      await prisma.quiz.deleteMany({ where: { id: { in: createdQuizIds } } });
+  });
+
+  it('erfasst Blitzlicht erst ab dem UTC-Tag des gestarteten Schreibpfads', async () => {
+    const dayMs = 86_400_000;
+    const now = new Date();
+    const today = now.toISOString().slice(0, 10);
+    const yesterday = new Date(now.getTime() - dayMs).toISOString().slice(0, 10);
+    await setQuickFeedbackTrackingDay(null);
+    await expect(participation(today)).resolves.toMatchObject({
+      quickFeedback: null,
+      allCriteria: null,
+      quickFeedbackTrackedFrom: null,
+    });
+
+    const clock = vi.spyOn(Date, 'now').mockReturnValue(now.getTime());
+    try {
+      await processQuickFeedbackUsageStatistics(0);
+    } finally {
+      clock.mockRestore();
     }
+
+    await expect(participation(yesterday)).resolves.toMatchObject({
+      quickFeedback: null,
+      allCriteria: null,
+      quickFeedbackTrackedFrom: today,
+    });
+    await expect(participation(today)).resolves.toMatchObject({
+      quickFeedback: expect.any(Number),
+      allCriteria: expect.any(Number),
+      quickFeedbackTrackedFrom: today,
+    });
   });
 
   it('speichert Choice-Batches und Outbox atomar, dedupliziert Wiederholungen und prüft die Runde', async () => {
@@ -272,6 +343,99 @@ describe.skipIf(!RUN_PG)('session finalization races (PostgreSQL)', () => {
     }
   });
 
+  it('zählt den fünften Beitritt in einer beendeten Session genau einmal und über den Purge hinaus', async () => {
+    const today = new Date().toISOString().slice(0, 10);
+    const metricBefore = await participationTotal(today);
+    const previousDay = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+    const previousDayBefore = await participationTotal(previousDay);
+    const session = await prisma.session.create({
+      data: {
+        code: uniqueSessionCode(),
+        qaEnabled: true,
+        qaOpen: true,
+        qaClosesAt: new Date(Date.now() + 60 * 60 * 1000),
+        participants: {
+          create: Array.from({ length: 4 }, (_, index) => ({ nickname: `Früh ${index + 1}` })),
+        },
+      },
+    });
+    createdSessionIds.push(session.id);
+    const where = { id: session.id };
+
+    await prisma.session.update({ where, data: { status: 'FINISHED' } });
+    await expect(participationTotal(today)).resolves.toBe(metricBefore);
+
+    await prisma.participant.create({ data: { sessionId: session.id, nickname: 'Fünft' } });
+    await expect(participationTotal(today)).resolves.toBe(metricBefore + 1);
+    await expect(participationTotal(previousDay)).resolves.toBe(previousDayBefore);
+
+    await prisma.participant.create({ data: { sessionId: session.id, nickname: 'Sechst' } });
+    await prisma.session.update({ where, data: { status: 'LOBBY', endedAt: null } });
+    await prisma.session.update({ where, data: { status: 'FINISHED' } });
+    await expect(participationTotal(today)).resolves.toBe(metricBefore + 1);
+
+    await prisma.session.delete({ where });
+    await expect(prisma.$queryRaw`
+      SELECT "sessionId" FROM "SessionCompletionStatistic" WHERE "sessionId" = ${session.id}
+    `).resolves.toEqual([{ sessionId: session.id }]);
+    await expect(participationTotal(today)).resolves.toBe(metricBefore + 1);
+  });
+
+  it('zählt offene Q&A-Sessions mit drei Beiträgen im Zeitraum und dedupliziert alle drei Kanäle', async () => {
+    await processQuickFeedbackUsageStatistics(0);
+    const today = new Date().toISOString().slice(0, 10);
+    const yesterday = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+    const todayBefore = await participationTotal(today);
+    const combinedBefore = await participation(yesterday, today);
+    const session = await prisma.session.create({
+      data: {
+        code: uniqueSessionCode(),
+        qaEnabled: true,
+        qaOpen: true,
+        qaClosesAt: new Date(Date.now() + 60 * 60 * 1000),
+        participants: { create: { nickname: 'Ada' } },
+      },
+      include: { participants: true },
+    });
+    createdSessionIds.push(session.id);
+    const contribution = { sessionId: session.id, participantId: session.participants[0]!.id };
+    await prisma.qaQuestion.createMany({
+      data: [
+        { ...contribution, text: 'Erster Beitrag', createdAt: new Date(`${yesterday}T12:00:00Z`) },
+        { ...contribution, text: 'Zweiter Beitrag' },
+      ],
+    });
+    await expect(participationTotal(yesterday, today)).resolves.toBe(combinedBefore.total);
+
+    await prisma.qaQuestion.create({ data: { ...contribution, text: 'Dritter Beitrag' } });
+    await expect(participationTotal(today)).resolves.toBe(todayBefore);
+    await expect(participationTotal(yesterday, today)).resolves.toBe(combinedBefore.total + 1);
+
+    await prisma.$executeRaw`
+      INSERT INTO "QuickFeedbackParticipationStatistic" ("date", "sessionId")
+      VALUES (${today}::DATE, ${session.id})
+    `;
+    await expect(participationTotal(today)).resolves.toBe(todayBefore + 1);
+    await expect(participation(yesterday, today)).resolves.toMatchObject({
+      total: combinedBefore.total + 1,
+      completedAndQa: combinedBefore.completedAndQa,
+      allCriteria: combinedBefore.allCriteria,
+    });
+
+    await prisma.participant.createMany({
+      data: Array.from({ length: 4 }, (_, index) => ({
+        sessionId: session.id,
+        nickname: `Spät ${index + 1}`,
+      })),
+    });
+    await prisma.session.update({ where: { id: session.id }, data: { status: 'FINISHED' } });
+    await expect(participation(yesterday, today)).resolves.toMatchObject({
+      total: combinedBefore.total + 1,
+      completedAndQa: combinedBefore.completedAndQa + 1,
+      allCriteria: (combinedBefore.allCriteria ?? 0) + 1,
+    });
+  });
+
   it('lässt nextQuestion eine zuerst beendete Session nicht wieder öffnen', async () => {
     const quiz = await prisma.quiz.create({
       data: {
@@ -294,6 +458,9 @@ describe.skipIf(!RUN_PG)('session finalization races (PostgreSQL)', () => {
         status: 'RESULTS',
         currentQuestion: 0,
         quizStarted: true,
+        participants: {
+          create: Array.from({ length: 5 }, (_, index) => ({ nickname: `Gruppe ${index + 1}` })),
+        },
         questionProgressComplete: true,
         questionProgress: {
           [quiz.questions[0]!.id]: {
@@ -305,6 +472,8 @@ describe.skipIf(!RUN_PG)('session finalization races (PostgreSQL)', () => {
     });
     createdSessionIds.push(session.id);
     const metricBefore = await completedSessionsTotal();
+    const today = new Date().toISOString().slice(0, 10);
+    const filteredMetricBefore = await participationTotal(today);
 
     const blocker = new Client({ connectionString: DATABASE_URL });
     const monitor = new Client({ connectionString: DATABASE_URL });
@@ -349,6 +518,7 @@ describe.skipIf(!RUN_PG)('session finalization races (PostgreSQL)', () => {
       endedAt: expect.any(Date),
     });
     await expect(completedSessionsTotal()).resolves.toBe(metricBefore + 1);
+    await expect(participationTotal(today)).resolves.toBe(filteredMetricBefore + 1);
     await expect(prisma.bonusToken.count({ where: { sessionId: session.id } })).resolves.toBe(0);
   });
 

@@ -454,7 +454,7 @@
     },
     "quickFeedback.setLiveResults": {
       "kind": "mutation",
-      "fingerprint": "sha256:918aa1494cae26d62f5dd6334fde0a2f0f7d43f8eaf1c4651101779d7780f6d9",
+      "fingerprint": "sha256:b10e33033a430f35d532536e8366995c22900626a6865f2e25f5163dc6e63441",
       "missing": []
     },
     "quickFeedback.startDiscussion": {

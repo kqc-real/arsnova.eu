@@ -361,6 +361,13 @@ jobs:
           RUN_PG_SESSION_RACE_TESTS: '1'
         run: npx vitest run src/__tests__/session.finalization-race.pg.test.ts
 
+      - name: Quick feedback participation Redis regressions
+        if: needs.changes.outputs.docs_only != 'true'
+        working-directory: apps/backend
+        env:
+          RUN_REDIS_QUICK_FEEDBACK_PARTICIPATION_TESTS: '1'
+        run: npx vitest run src/__tests__/quickFeedback.vote-session.test.ts -t Beteiligungszähler
+
       - name: Usage statistic PostgreSQL race regression
         if: needs.changes.outputs.docs_only != 'true'
         working-directory: apps/backend

@@ -3,8 +3,10 @@
  * Schreibpfade sind atomar/idempotent (FOR UPDATE) und scheitern den Live-Pfad nicht.
  */
 import { randomUUID } from 'node:crypto';
+import type { PublicUsageStats } from '@arsnova/shared-types';
 import { prisma } from '../db';
 import { logger } from './logger';
+import { processQuickFeedbackUsageStatistics } from './quickFeedbackUsageStatistic';
 
 /** Gleicher Plattform-Singleton wie `platformStatistic` (ohne Mock-Kopplung in Router-Tests). */
 const PLATFORM_STATISTIC_ID = 'default';
@@ -596,10 +598,16 @@ let outboxDrainInFlight: Promise<void> | null = null;
 
 export function scheduleUsageStatisticOutboxDrain(): void {
   if (outboxDrainInFlight) return;
-  outboxDrainInFlight = processUsageStatisticOutbox()
-    .then(() => undefined)
-    .catch((error) => {
-      logger.warn('usageStatistic.outbox: Drain übersprungen', error);
+  outboxDrainInFlight = Promise.allSettled([
+    processUsageStatisticOutbox(),
+    processQuickFeedbackUsageStatistics(),
+  ])
+    .then((results) => {
+      for (const result of results) {
+        if (result.status === 'rejected') {
+          logger.warn('usageStatistic.outbox: Verarbeitung fehlgeschlagen', result.reason);
+        }
+      }
     })
     .finally(() => {
       outboxDrainInFlight = null;
@@ -789,6 +797,7 @@ export type UsageReport = {
   } | null;
   qaQuestionsTotalLifetime: number;
   completedSessionsLifetime: number;
+  sessionsWithParticipation?: PublicUsageStats['sessionsWithParticipation'];
 };
 
 function buildMonthlySeries(dailySeries: UsageReport['dailySeries']): UsageReport['monthlySeries'] {
@@ -849,7 +858,7 @@ export async function buildUsageReport(input: {
     input.kind === 'CUSTOM' ? { from: input.from!, to: input.to! } : undefined,
   );
 
-  const [platformRows, dailyRows] = await Promise.all([
+  const [platformRows, dailyRows, completionRows] = await Promise.all([
     prisma.$queryRaw<
       Array<{
         usageStatisticsTrackingStartedAt: Date | null;
@@ -892,6 +901,51 @@ export async function buildUsageReport(input: {
         },
       })
       .catch(() => []),
+    prisma.$queryRaw<Array<NonNullable<PublicUsageStats['sessionsWithParticipation']>>>`
+      WITH period AS (
+        SELECT ${formatUtcDate(period.from)}::DATE AS "fromDay",
+               ${formatUtcDate(period.to)}::DATE AS "toDay"
+      ), coverage AS (
+        SELECT "quickFeedbackParticipationTrackedFrom" AS "trackedFrom",
+               "quickFeedbackParticipationTrackedFrom" <= "toDay" AS "quickFeedbackAvailable"
+        FROM "PlatformStatistic", period
+        WHERE "id" = 'default'
+      ), qualifying_sessions AS (
+        SELECT "sessionId", 'completed' AS criterion
+        FROM "SessionCompletionStatistic", period
+        WHERE "date" BETWEEN "fromDay" AND "toDay"
+        UNION ALL
+        SELECT "sessionId", 'qa' AS criterion
+        FROM "SessionQaDailyStatistic", period
+        WHERE "date" BETWEEN "fromDay" AND "toDay"
+        GROUP BY "sessionId"
+        HAVING SUM("contributions") >= 3
+        UNION ALL
+        SELECT "sessionId", 'quickFeedback' AS criterion
+        FROM "QuickFeedbackParticipationStatistic", period
+        WHERE "date" BETWEEN "fromDay" AND "toDay"
+      ), by_session AS (
+        SELECT
+          BOOL_OR(criterion = 'completed') AS "completed",
+          BOOL_OR(criterion = 'qa') AS "qa",
+          BOOL_OR(criterion = 'quickFeedback') AS "quickFeedback"
+        FROM qualifying_sessions
+        GROUP BY "sessionId"
+      )
+      SELECT
+        COUNT(*)::INTEGER AS "total",
+        (COUNT(*) FILTER (WHERE "completed"))::INTEGER AS "completed",
+        (COUNT(*) FILTER (WHERE "qa"))::INTEGER AS "qa",
+        CASE WHEN (SELECT "quickFeedbackAvailable" FROM coverage)
+          THEN (COUNT(*) FILTER (WHERE "quickFeedback"))::INTEGER
+        END AS "quickFeedback",
+        (COUNT(*) FILTER (WHERE "completed" AND "qa"))::INTEGER AS "completedAndQa",
+        CASE WHEN (SELECT "quickFeedbackAvailable" FROM coverage)
+          THEN (COUNT(*) FILTER (WHERE "completed" AND "qa" AND "quickFeedback"))::INTEGER
+        END AS "allCriteria",
+        (SELECT TO_CHAR("trackedFrom", 'YYYY-MM-DD') FROM coverage) AS "quickFeedbackTrackedFrom"
+      FROM by_session
+    `.catch(() => []),
   ]);
 
   const platform = platformRows[0] ?? null;
@@ -985,5 +1039,6 @@ export async function buildUsageReport(input: {
     sizeDistribution,
     qaQuestionsTotalLifetime: Number(platform?.qaQuestionsTotal ?? 0),
     completedSessionsLifetime: Number(platform?.completedSessionsTotal ?? 0),
+    sessionsWithParticipation: completionRows[0],
   };
 }
