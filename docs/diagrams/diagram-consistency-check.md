@@ -265,22 +265,22 @@ Story 0.4: Das **ServerStatusWidget** ist in diagrams.md (App-Shell / Shared) ab
 
 Der repo-weite Mermaid-Render-Audit vom 2026-05-30 bleibt die letzte vollständige `mmdc`-Render-Prüfung. Am 2026-08-20 wurden Wortwolke, Moderationskompass und optionale Inferenzpfade (Stories **1.14 / 1.14a / 1.14b**, **8.9a–8.9c**) nachgeführt. Am 2026-09-10 kam ProductFeedback (Epic 12). Am **2026-09-21** wurden Epic #405, Host-Recovery, Q&A nach `FINISHED` und das MOTD-Gating des Update-Banners in Diagrammen und Fachdokus nachgezogen. Prisma-Felder `QaQuestion.nlpStatus` / `nlpCategory` sind in den ER-Diagrammen sichtbar; 8.9c bleibt ephemer. Es gab **keinen** neuen `mmdc`-Render-Audit. Zusätzlich zu `docs/diagrams/*` wurden alle weiteren Markdown-Dateien mit Mermaid-Blöcken geprüft:
 
-| Datei                                              | Ergebnis                                                                                                                           |
-| -------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| `docs/features/server-status-widget.md`            | Aktualisiert auf `health.footerBundle`, `health.stats`, `DailyStatistic`, Presence-/Load-/SLO-Signale und aktuellen Cleanup-Ablauf |
-| `docs/features/team-mode.md`                       | Aktualisiert auf Session-Onboarding-Felder, effektive Peer-Instruction-Votes und normalisiertes Team-Leaderboard                   |
-| `docs/features/bonus-codes.md`                     | Aktualisiert auf effektive Rundenwertung, letzte-Frage-Guard und Token-/Feedback-Retention vor Session-Purge                       |
-| `docs/features/blitzlicht-quickfeedback-api.md`    | Fehlende `quickFeedback`-Procedures `isActive`, `hostResults`, `onHostResults` ergänzt                                             |
-| `docs/features/preset-modes.md`                    | Foyer-Einflug an lokales UI-Preset `spielerisch` und Reward-Effekte gebunden; keine Host-Übersteuerung von Client-Presets          |
-| `docs/features/numeric-estimate.md`                | Neu: didaktisches Konzept, Plausibilitäts-/Toleranzband, Zwei-Runden-Flow, Data-Stripping, Nähe-Scoring, Statistik und Import      |
-| `docs/features/moderation-compass.md`              | Neu 2026-08-20: kanonische 8.9a-Doku; Diagramm §1.3                                                                                |
-| `docs/onboarding.md`                               | 2026-09-21: Epic #405 in Stand, Tabelle und Backend-Mermaid; Router inkl. `productFeedback`                                        |
-| `docs/features/product-feedback.md`                | Neu 2026-09-10: kanonische Epic-12-Doku; ER und Abläufe in diagrams.md §3.4 / §5.2 / §5b.3                                         |
-| `docs/features/session-lifecycle.md`               | 2026-09-21: State-Mermaid für absolute Fristen und Q&A nach FINISHED                                                               |
-| `docs/features/motd.md`                            | 2026-09-21: PWA-Update-Banner nicht gleichzeitig mit Auto-Overlay                                                                  |
-| `docs/didaktik/dritter-kurs-data-analytics-nlp.md` | Zielbild an bestehenden `wordCloudRouter` und deterministische `wordCloudAnalysis`-Baseline angepasst                              |
-| `docs/praktikum/HANDOUT-TAGESREKORD-KI-AGENT.md`   | Tagesrekord-Sequenzen auf `footerBundle`/`stats`-Trennung und dynamisches Chart-Lazy-Loading aktualisiert                          |
-| `docs/architecture/quiz-library-sync.md`           | Geprüft; keine fachliche Änderung nötig                                                                                            |
+| Datei                                              | Ergebnis                                                                                                                                 |
+| -------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `docs/features/server-status-widget.md`            | Aktualisiert auf `health.footerBundle`, `health.stats`, `DailyStatistic`, Presence-/Load-/SLO-Signale und aktuellen Cleanup-Ablauf       |
+| `docs/features/team-mode.md`                       | Aktualisiert auf Session-Onboarding-Felder, effektive Peer-Instruction-Votes und normalisiertes Team-Leaderboard                         |
+| `docs/features/bonus-codes.md`                     | Aktualisiert auf effektive Rundenwertung, letzte-Frage-Guard und Token-/Feedback-Retention vor Session-Purge                             |
+| `docs/features/blitzlicht-quickfeedback-api.md`    | Fehlende `quickFeedback`-Procedures `isActive`, `hostResults`, `onHostResults` ergänzt                                                   |
+| `docs/features/preset-modes.md`                    | Foyer-Einflug an lokales UI-Preset `spielerisch` und Reward-Effekte gebunden; keine Host-Übersteuerung von Client-Presets                |
+| `docs/features/numeric-estimate.md`                | Neu: didaktisches Konzept, Plausibilitäts-/Toleranzband, Zwei-Runden-Flow, Data-Stripping, Nähe-Scoring, Statistik und Import            |
+| `docs/features/moderation-compass.md`              | Neu 2026-08-20: kanonische 8.9a-Doku; Diagramm §1.3                                                                                      |
+| `docs/onboarding.md`                               | 2026-09-21: Epic #405 in Stand, Tabelle und Backend-Mermaid; Router inkl. `productFeedback`                                              |
+| `docs/features/product-feedback.md`                | Neu 2026-09-10: kanonische Epic-12-Doku; ER und Abläufe in diagrams.md §3.4 / §5.2 / §5b.3                                               |
+| `docs/features/session-lifecycle.md`               | 2026-09-21: State-Mermaid für absolute Fristen und Q&A nach FINISHED. 2026-12-04: Host-Kanal und Fristzeile nach `hostEnded` nachgezogen |
+| `docs/features/motd.md`                            | 2026-09-21: PWA-Update-Banner nicht gleichzeitig mit Auto-Overlay                                                                        |
+| `docs/didaktik/dritter-kurs-data-analytics-nlp.md` | Zielbild an bestehenden `wordCloudRouter` und deterministische `wordCloudAnalysis`-Baseline angepasst                                    |
+| `docs/praktikum/HANDOUT-TAGESREKORD-KI-AGENT.md`   | Tagesrekord-Sequenzen auf `footerBundle`/`stats`-Trennung und dynamisches Chart-Lazy-Loading aktualisiert                                |
+| `docs/architecture/quiz-library-sync.md`           | Geprüft; keine fachliche Änderung nötig                                                                                                  |
 
 Technische Plausibilitätschecks: Mermaid-Fences balanciert; alle 26 Prisma-Modelle erscheinen in den zentralen ER-Diagrammen; alle `appRouter`-Keys (`health`, `quiz`, `session`, `vote`, `qa`, `quickFeedback`, `wordCloud`, `admin`, `motd`, `productFeedback`) sind in Diagramm-/Onboarding-Doku abgebildet. Inventar 2026-09-21: **87 Mermaid-Blöcke in 17 Markdown-Dateien**. Der letzte vollständige Render-Audit vom 2026-05-30 hat damals 68 Blöcke aus 11 Dateien mit `mmdc 11.15.0` geprüft. 2026-08-20 und 2026-09-10 waren fachliche Nachzüge ohne neuen `mmdc`-Lauf; 2026-09-21 ebenfalls nur Fence- und Inhaltsabgleich.
 

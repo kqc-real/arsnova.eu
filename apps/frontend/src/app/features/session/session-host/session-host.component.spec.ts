@@ -39,6 +39,7 @@ import { ConfirmLeaveDialogComponent } from '../../../shared/confirm-leave-dialo
 import { PresentationStartDialogComponent } from '../host-pairing/presentation-start-dialog.component';
 import { HostPairingDialogComponent } from '../host-pairing/host-pairing-dialog.component';
 import { WordCloudComponent } from '../session-present/word-cloud.component';
+import { SessionPresentationState } from '../session-present/presenter-navigation';
 import { SessionTokenStorageService } from '../session-present/session-token-storage.service';
 import { ThemePresetService } from '../../../core/theme-preset.service';
 import { HostScenarioService } from '../../../core/host-scenario.service';
@@ -4786,6 +4787,305 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
       ),
     );
     expect(enableQaChannelMutateMock).not.toHaveBeenCalled();
+    fixture.destroy();
+  });
+
+  it('öffnet bei hostEnded mit ?tab=qa das Q&A-Forum statt der Quiz-Gesamtergebnisseite', async () => {
+    const postProcessingEndsAt = '2026-12-18T15:00:00.000Z';
+    const endedQaSession = {
+      ...defaultSession,
+      status: 'FINISHED' as const,
+      hostEnded: true,
+      preferredChannel: 'quiz' as const,
+      qaClosesAt: '2026-12-10T15:00:00.000Z',
+      postProcessingEndsAt,
+      channels: {
+        quiz: { enabled: true },
+        qa: {
+          enabled: true,
+          open: false,
+          title: 'Fragen zur Vorlesung',
+          moderationMode: true,
+          state: 'MANUALLY_CLOSED' as const,
+          closesAt: '2026-12-10T15:00:00.000Z',
+        },
+        quickFeedback: { enabled: false, open: false },
+      },
+    };
+    getInfoQueryMock.mockResolvedValue(endedQaSession);
+    getLifecycleForHostQueryMock.mockResolvedValue({
+      ...defaultLifecycle,
+      status: 'FINISHED',
+      serverNow: '2026-12-04T08:00:00.000Z',
+      endedAt: '2026-12-01T11:00:00.000Z',
+      expiresAt: '2026-12-10T15:00:00.000Z',
+      qaClosesAt: '2026-12-10T15:00:00.000Z',
+      postProcessingEndsAt,
+    });
+    qaListQueryMock.mockResolvedValue({
+      questions: [
+        {
+          id: 'q-ended-1',
+          sessionId: defaultSession.id,
+          text: 'Wird die Aufzeichnung bereitgestellt?',
+          status: 'APPROVED',
+          score: 5,
+          myVote: 0,
+          isOwner: false,
+          pinned: false,
+          createdAt: '2026-12-01T10:00:00.000Z',
+          updatedAt: '2026-12-01T10:00:00.000Z',
+          answeredAt: null,
+          hostNote: null,
+        },
+      ],
+      state: 'ACTIVE',
+      sessionLifecycleRevision: 2,
+      serverNow: '2026-12-04T08:00:00.000Z',
+      expiresAt: '2026-12-10T15:00:00.000Z',
+      qaClosesAt: '2026-12-10T15:00:00.000Z',
+      endedAt: '2026-12-01T11:00:00.000Z',
+      postProcessingEndsAt,
+      rankingRevision: '1:BEST:',
+      nextCursor: null,
+      totalCount: 1,
+      pendingCount: 0,
+    });
+    const fixture = setup([
+      {
+        provide: ActivatedRoute,
+        useValue: {
+          parent: {
+            snapshot: {
+              paramMap: convertToParamMap({ code: 'ABC123' }),
+            },
+          },
+          snapshot: {
+            queryParamMap: convertToParamMap({ tab: 'qa' }),
+            paramMap: convertToParamMap({}),
+          },
+          queryParamMap: of(convertToParamMap({ tab: 'qa' })),
+        },
+      },
+    ]);
+    await fixture.componentInstance.ngOnInit();
+    fixture.detectChanges();
+
+    expect(fixture.componentInstance.activeChannel()).toBe('qa');
+    expect(fixture.componentInstance.qaDeadlineLabel()).toBeNull();
+    expect(
+      fixture.nativeElement.querySelector('[data-testid="qa-channel-heading"]'),
+    ).not.toBeNull();
+    expect(fixture.nativeElement.querySelector('.session-host__results')).toBeNull();
+    expect(fixture.nativeElement.querySelector('#session-finished-heading')).toBeNull();
+    expect(fixture.nativeElement.querySelector('[data-testid="qa-settings"]')).toBeNull();
+    expect(fixture.nativeElement.textContent).toContain('ausschließlich lesen und exportieren');
+    expect(fixture.nativeElement.textContent).toContain('Wird die Aufzeichnung bereitgestellt?');
+    expect(fixture.nativeElement.textContent).not.toContain('Zugang für Teilnehmende endet');
+    expect(qaListQueryMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        sessionId: defaultSession.id,
+        moderatorView: true,
+      }),
+    );
+    fixture.destroy();
+  });
+
+  it('öffnet bei hostEnded ohne tab-Parameter mit konfiguriertem Q&A auch bei zuvor gespeichertem Quiz-Kanal direkt das Q&A-Forum', async () => {
+    const withConfiguredQa = {
+      ...defaultSession,
+      status: 'FINISHED' as const,
+      hostEnded: true,
+      preferredChannel: 'quiz' as const,
+      qaClosesAt: '2026-12-10T15:00:00.000Z',
+      channels: {
+        quiz: { enabled: true },
+        qa: {
+          enabled: true,
+          open: false,
+          title: 'Fragen',
+          moderationMode: true,
+          state: 'MANUALLY_CLOSED' as const,
+          closesAt: '2026-12-10T15:00:00.000Z',
+        },
+        quickFeedback: { enabled: false, open: false },
+      },
+    };
+    const presentationState = new SessionPresentationState();
+    presentationState.rememberHostView('ABC123', {
+      channel: 'quiz',
+      qaToolsOpen: false,
+      focusQaWordCloud: false,
+    });
+    getInfoQueryMock.mockResolvedValue(withConfiguredQa);
+    const fixture = setup([{ provide: SessionPresentationState, useValue: presentationState }]);
+    await fixture.componentInstance.ngOnInit();
+    fixture.componentInstance.postProcessingEnded.set(false);
+    fixture.detectChanges();
+
+    expect(fixture.componentInstance.activeChannel()).toBe('qa');
+    expect(presentationState.consumeHostView('ABC123')).toBeUndefined();
+    expect(
+      fixture.nativeElement.querySelector('[data-testid="qa-channel-heading"]'),
+    ).not.toBeNull();
+    expect(fixture.nativeElement.querySelector('#session-finished-heading')).toBeNull();
+    fixture.destroy();
+  });
+
+  it('stellt bei Browser-Zurück aus der Präsentation nach regulärem Quizabschluss den gemerkten Quiz-Kanal wieder her', async () => {
+    const finishedQuizOpenQa = {
+      ...defaultSession,
+      status: 'FINISHED' as const,
+      hostEnded: false,
+      preferredChannel: 'quiz' as const,
+      qaClosesAt: '2026-12-10T15:00:00.000Z',
+      channels: {
+        quiz: { enabled: true },
+        qa: {
+          enabled: true,
+          open: true,
+          title: 'Fragen',
+          moderationMode: true,
+          state: 'OPEN' as const,
+          closesAt: '2026-12-10T15:00:00.000Z',
+        },
+        quickFeedback: { enabled: false, open: false },
+      },
+    };
+    const presentationState = new SessionPresentationState();
+    presentationState.rememberHostView('ABC123', {
+      channel: 'quiz',
+      qaToolsOpen: false,
+      focusQaWordCloud: false,
+    });
+    getInfoQueryMock.mockResolvedValue(finishedQuizOpenQa);
+    const fixture = setup([{ provide: SessionPresentationState, useValue: presentationState }]);
+    await fixture.componentInstance.ngOnInit();
+    fixture.detectChanges();
+
+    expect(fixture.componentInstance.activeChannel()).toBe('quiz');
+    expect(fixture.componentInstance.showChannelTabs()).toBe(true);
+    expect(fixture.nativeElement.querySelector('#session-finished-heading')).not.toBeNull();
+    expect(presentationState.consumeHostView('ABC123')).toBeUndefined();
+    fixture.destroy();
+  });
+
+  it('öffnet bei hostEnded ohne tab-Parameter mit unkonfiguriertem Q&A die Quiz-Abschlussseite', async () => {
+    const withUnconfiguredQa = {
+      ...defaultSession,
+      status: 'FINISHED' as const,
+      hostEnded: true,
+      preferredChannel: 'quiz' as const,
+      qaClosesAt: null,
+      channels: {
+        quiz: { enabled: true },
+        qa: {
+          enabled: true,
+          open: false,
+          title: null,
+          moderationMode: true,
+          state: 'UNCONFIGURED' as const,
+          closesAt: null,
+        },
+        quickFeedback: { enabled: false, open: false },
+      },
+    };
+    getInfoQueryMock.mockResolvedValue(withUnconfiguredQa);
+    const fixture = setup();
+    await fixture.componentInstance.ngOnInit();
+    fixture.detectChanges();
+
+    expect(fixture.componentInstance.activeChannel()).toBe('quiz');
+    expect(fixture.nativeElement.querySelector('#session-finished-heading')).not.toBeNull();
+    fixture.destroy();
+  });
+
+  it('respektiert ?tab=quiz bei hostEnded mit konfiguriertem Q&A', async () => {
+    const endedSession = {
+      ...defaultSession,
+      status: 'FINISHED' as const,
+      hostEnded: true,
+      preferredChannel: 'quiz' as const,
+      qaClosesAt: '2026-12-10T15:00:00.000Z',
+      channels: {
+        quiz: { enabled: true },
+        qa: {
+          enabled: true,
+          open: false,
+          title: 'Fragen',
+          moderationMode: true,
+          state: 'MANUALLY_CLOSED' as const,
+          closesAt: '2026-12-10T15:00:00.000Z',
+        },
+        quickFeedback: { enabled: true, open: false },
+      },
+    };
+    getInfoQueryMock.mockResolvedValue(endedSession);
+
+    const fixture = setup([
+      {
+        provide: ActivatedRoute,
+        useValue: {
+          parent: { snapshot: { paramMap: convertToParamMap({ code: 'ABC123' }) } },
+          snapshot: {
+            queryParamMap: convertToParamMap({ tab: 'quiz' }),
+            paramMap: convertToParamMap({}),
+          },
+          queryParamMap: of(convertToParamMap({ tab: 'quiz' })),
+        },
+      },
+    ]);
+    await fixture.componentInstance.ngOnInit();
+    fixture.detectChanges();
+
+    expect(fixture.componentInstance.activeChannel()).toBe('quiz');
+    expect(fixture.nativeElement.querySelector('#session-finished-heading')).not.toBeNull();
+    fixture.destroy();
+  });
+
+  it('fällt bei hostEnded von ?tab=quickFeedback auf das konfigurierte Q&A-Forum zurück', async () => {
+    const endedSession = {
+      ...defaultSession,
+      status: 'FINISHED' as const,
+      hostEnded: true,
+      preferredChannel: 'quiz' as const,
+      qaClosesAt: '2026-12-10T15:00:00.000Z',
+      channels: {
+        quiz: { enabled: true },
+        qa: {
+          enabled: true,
+          open: false,
+          title: 'Fragen',
+          moderationMode: true,
+          state: 'MANUALLY_CLOSED' as const,
+          closesAt: '2026-12-10T15:00:00.000Z',
+        },
+        quickFeedback: { enabled: true, open: false },
+      },
+    };
+    getInfoQueryMock.mockResolvedValue(endedSession);
+
+    const fixture = setup([
+      {
+        provide: ActivatedRoute,
+        useValue: {
+          parent: { snapshot: { paramMap: convertToParamMap({ code: 'ABC123' }) } },
+          snapshot: {
+            queryParamMap: convertToParamMap({ tab: 'quickFeedback' }),
+            paramMap: convertToParamMap({}),
+          },
+          queryParamMap: of(convertToParamMap({ tab: 'quickFeedback' })),
+        },
+      },
+    ]);
+    await fixture.componentInstance.ngOnInit();
+    fixture.componentInstance.postProcessingEnded.set(false);
+    fixture.detectChanges();
+
+    expect(fixture.componentInstance.activeChannel()).toBe('qa');
+    expect(
+      fixture.nativeElement.querySelector('[data-testid="qa-channel-heading"]'),
+    ).not.toBeNull();
     fixture.destroy();
   });
 

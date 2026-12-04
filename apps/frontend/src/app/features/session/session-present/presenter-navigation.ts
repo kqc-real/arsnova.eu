@@ -70,9 +70,13 @@ export class SessionPresentationState {
     this.lastHostView = { code: normalizeHostSessionCode(code), preferences };
   }
 
-  hostView(code: string): HostViewPreferences | undefined {
-    return this.lastHostView?.code === normalizeHostSessionCode(code)
-      ? this.lastHostView.preferences
-      : undefined;
+  consumeHostView(code: string): HostViewPreferences | undefined {
+    const normalized = normalizeHostSessionCode(code);
+    if (this.lastHostView?.code !== normalized) {
+      return undefined;
+    }
+    const preferences = this.lastHostView.preferences;
+    this.lastHostView = null;
+    return preferences;
   }
 }
