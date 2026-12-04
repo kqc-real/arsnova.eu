@@ -996,7 +996,10 @@ export class SessionHostComponent implements OnInit, OnDestroy {
   private readonly presenterStartOfferDismissed = signal(
     this.presentationState.hasDismissedStartOffer(this.code),
   );
-  private readonly lastHostView = this.presentationState.hostView(this.code);
+  private readonly returningFromPresenter = this.presentationState.consumeReturningToHost(
+    this.code,
+  );
+  private readonly lastHostView = this.presentationState.consumeHostView(this.code);
   readonly qaToolsOpen = signal(this.lastHostView?.qaToolsOpen ?? false);
   private readonly requestedInitialTab = this.route.snapshot?.queryParamMap?.get('tab') ?? null;
   private readonly requestedQaCreateSetup =
@@ -13993,14 +13996,19 @@ export class SessionHostComponent implements OnInit, OnDestroy {
       this.activeChannel.set(active);
     }
 
-    const urlTab = this.requestedInitialTab ?? this.lastHostView?.channel;
+    const explicitTab = this.requestedInitialTab;
+    const presenterReturnTab = this.returningFromPresenter ? this.lastHostView?.channel : undefined;
+    const rememberedTab = this.lastHostView?.channel;
     if (
       !this.initialUrlTabApplied &&
-      (urlTab === 'quiz' || urlTab === 'qa' || urlTab === 'quickFeedback')
+      (explicitTab === 'quiz' || explicitTab === 'qa' || explicitTab === 'quickFeedback')
     ) {
-      if (visible.includes(urlTab) && !(hostEnded && urlTab === 'quickFeedback' && endedFallback)) {
-        if (active !== urlTab) {
-          this.activeChannel.set(urlTab);
+      if (
+        visible.includes(explicitTab) &&
+        !(hostEnded && explicitTab === 'quickFeedback' && endedFallback)
+      ) {
+        if (active !== explicitTab) {
+          this.activeChannel.set(explicitTab);
         }
         this.initialUrlTabApplied = true;
         this.initialPreferredChannelApplied = true;
@@ -14014,6 +14022,19 @@ export class SessionHostComponent implements OnInit, OnDestroy {
       this.initialUrlTabApplied = true;
     }
 
+    if (!this.initialPreferredChannelApplied && !hostEnded && presenterReturnTab) {
+      if (visible.includes(presenterReturnTab)) {
+        this.initialPreferredChannelApplied = true;
+        if (active !== presenterReturnTab) {
+          this.activeChannel.set(presenterReturnTab);
+        }
+        return;
+      }
+      if (!this.session()?.channels) {
+        return;
+      }
+    }
+
     if (
       !this.initialPreferredChannelApplied &&
       qaConfigured &&
@@ -14024,6 +14045,23 @@ export class SessionHostComponent implements OnInit, OnDestroy {
         this.activeChannel.set('qa');
       }
       return;
+    }
+
+    if (
+      !this.initialPreferredChannelApplied &&
+      rememberedTab &&
+      !(hostEnded && rememberedTab === 'quickFeedback' && endedFallback)
+    ) {
+      if (visible.includes(rememberedTab)) {
+        this.initialPreferredChannelApplied = true;
+        if (active !== rememberedTab) {
+          this.activeChannel.set(rememberedTab);
+        }
+        return;
+      }
+      if (!this.session()?.channels) {
+        return;
+      }
     }
 
     const preferred = this.session()?.preferredChannel;

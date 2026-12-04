@@ -813,6 +813,7 @@ export class SessionPresentComponent implements OnInit, OnDestroy {
     if (this.returnToHostPending()) return;
     this.returnToHostPending.set(true);
     this.returnToHostError.set('');
+    this.presentationState.markReturningToHost(this.sessionCode);
     try {
       if (await this.router.navigateByUrl(sessionPresentationPath(this.sessionCode, 'host'))) {
         return;
@@ -822,6 +823,7 @@ export class SessionPresentComponent implements OnInit, OnDestroy {
     } finally {
       this.returnToHostPending.set(false);
     }
+    this.presentationState.consumeReturningToHost(this.sessionCode);
     if (!this.destroyRef.destroyed) {
       this.returnToHostError.set(
         $localize`:@@sessionPresent.returnToHostError:Die Host-Ansicht konnte nicht geöffnet werden. Bitte versuche es erneut.`,

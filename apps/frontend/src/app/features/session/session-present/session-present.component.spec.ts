@@ -16,6 +16,7 @@ import { MatButton } from '@angular/material/button';
 import { By } from '@angular/platform-browser';
 import { buildConfidenceResult, type HostCurrentQuestionDTO } from '@arsnova/shared-types';
 import { SessionPresentComponent } from './session-present.component';
+import { SessionPresentationState } from './presenter-navigation';
 import { ThemePresetService } from '../../../core/theme-preset.service';
 import { getQaWordCloudQuestionWeight } from './word-cloud-weight.util';
 import { NICKNAME_LISTS } from '../../join/nickname-themes';
@@ -1148,11 +1149,14 @@ describe('SessionPresentComponent', () => {
       .mockResolvedValueOnce(false)
       .mockResolvedValueOnce(true);
 
+    const presentationState = TestBed.inject(SessionPresentationState);
     await component.returnToHost();
     expect(component.returnToHostError()).toContain('Bitte versuche es erneut.');
     expect(component.returnToHostPending()).toBe(false);
+    expect(presentationState.consumeReturningToHost('ABC123')).toBe(false);
     await component.returnToHost();
     expect(component.returnToHostError()).toBe('');
+    expect(presentationState.consumeReturningToHost('ABC123')).toBe(true);
     expect(navigate).toHaveBeenCalledTimes(2);
     fixture.destroy();
   });

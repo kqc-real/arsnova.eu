@@ -49,6 +49,7 @@ export class SessionPresentationState {
   private startedCode: string | null = null;
   private dismissedStartOfferCode: string | null = null;
   private lastHostView: { code: string; preferences: HostViewPreferences } | null = null;
+  private pendingHostReturnCode: string | null = null;
 
   hasStarted(code: string): boolean {
     return this.startedCode === normalizeHostSessionCode(code);
@@ -67,12 +68,39 @@ export class SessionPresentationState {
   }
 
   rememberHostView(code: string, preferences: HostViewPreferences): void {
-    this.lastHostView = { code: normalizeHostSessionCode(code), preferences };
+    const normalized = normalizeHostSessionCode(code);
+    this.lastHostView = { code: normalized, preferences };
+    if (this.pendingHostReturnCode === normalized) {
+      this.pendingHostReturnCode = null;
+    }
   }
 
   hostView(code: string): HostViewPreferences | undefined {
     return this.lastHostView?.code === normalizeHostSessionCode(code)
       ? this.lastHostView.preferences
       : undefined;
+  }
+
+  consumeHostView(code: string): HostViewPreferences | undefined {
+    const normalized = normalizeHostSessionCode(code);
+    if (this.lastHostView?.code !== normalized) {
+      return undefined;
+    }
+    const preferences = this.lastHostView.preferences;
+    this.lastHostView = null;
+    return preferences;
+  }
+
+  markReturningToHost(code: string): void {
+    this.pendingHostReturnCode = normalizeHostSessionCode(code);
+  }
+
+  consumeReturningToHost(code: string): boolean {
+    const normalized = normalizeHostSessionCode(code);
+    if (this.pendingHostReturnCode !== normalized) {
+      return false;
+    }
+    this.pendingHostReturnCode = null;
+    return true;
   }
 }

@@ -28,6 +28,19 @@ describe('Navigation zwischen Host und Presenter', () => {
     expect(state.hasStarted('XYZ789')).toBe(false);
     expect(state.hasDismissedStartOffer('XYZ789')).toBe(false);
     expect(state.hostView('XYZ789')).toBeUndefined();
+    expect(state.consumeHostView('XYZ789')).toBeUndefined();
+    expect(state.consumeHostView('ABC123')).toEqual(preferences);
+    expect(state.hostView('ABC123')).toBeUndefined();
+    expect(state.consumeHostView('ABC123')).toBeUndefined();
+
+    state.markReturningToHost('abc123');
+    expect(state.consumeReturningToHost('XYZ789')).toBe(false);
+    expect(state.consumeReturningToHost('ABC123')).toBe(true);
+    expect(state.consumeReturningToHost('ABC123')).toBe(false);
+
+    state.markReturningToHost('abc123');
+    state.rememberHostView('abc123', preferences);
+    expect(state.consumeReturningToHost('ABC123')).toBe(false);
   });
 
   it('bietet die Presenter-Ansicht ohne matchMedia als Desktop an', () => {

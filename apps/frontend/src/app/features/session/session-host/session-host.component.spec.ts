@@ -39,6 +39,7 @@ import { ConfirmLeaveDialogComponent } from '../../../shared/confirm-leave-dialo
 import { PresentationStartDialogComponent } from '../host-pairing/presentation-start-dialog.component';
 import { HostPairingDialogComponent } from '../host-pairing/host-pairing-dialog.component';
 import { WordCloudComponent } from '../session-present/word-cloud.component';
+import { SessionPresentationState } from '../session-present/presenter-navigation';
 import { SessionTokenStorageService } from '../session-present/session-token-storage.service';
 import { ThemePresetService } from '../../../core/theme-preset.service';
 import { HostScenarioService } from '../../../core/host-scenario.service';
@@ -4890,7 +4891,7 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
     fixture.destroy();
   });
 
-  it('öffnet bei hostEnded ohne tab-Parameter mit konfiguriertem Q&A direkt das Q&A-Forum', async () => {
+  it('öffnet bei hostEnded ohne tab-Parameter mit konfiguriertem Q&A auch bei zuvor gespeichertem Quiz-Kanal direkt das Q&A-Forum', async () => {
     const withConfiguredQa = {
       ...defaultSession,
       status: 'FINISHED' as const,
@@ -4910,17 +4911,63 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
         quickFeedback: { enabled: false, open: false },
       },
     };
+    const presentationState = new SessionPresentationState();
+    presentationState.rememberHostView('ABC123', {
+      channel: 'quiz',
+      qaToolsOpen: false,
+      focusQaWordCloud: false,
+    });
     getInfoQueryMock.mockResolvedValue(withConfiguredQa);
-    const fixture = setup();
+    const fixture = setup([{ provide: SessionPresentationState, useValue: presentationState }]);
     await fixture.componentInstance.ngOnInit();
     fixture.componentInstance.postProcessingEnded.set(false);
     fixture.detectChanges();
 
     expect(fixture.componentInstance.activeChannel()).toBe('qa');
+    expect(presentationState.hostView('ABC123')).toBeUndefined();
     expect(
       fixture.nativeElement.querySelector('[data-testid="qa-channel-heading"]'),
     ).not.toBeNull();
     expect(fixture.nativeElement.querySelector('#session-finished-heading')).toBeNull();
+    fixture.destroy();
+  });
+
+  it('stellt bei direkter Rückkehr aus dem Presenter den Quiz-Kanal nach Quiz-FINISHED (ohne hostEnded) wieder her und verbraucht den Zustand', async () => {
+    const finishedQuizOpenQa = {
+      ...defaultSession,
+      status: 'FINISHED' as const,
+      hostEnded: false,
+      preferredChannel: 'quiz' as const,
+      qaClosesAt: '2026-12-10T15:00:00.000Z',
+      channels: {
+        quiz: { enabled: true },
+        qa: {
+          enabled: true,
+          open: true,
+          title: 'Fragen',
+          moderationMode: true,
+          state: 'OPEN' as const,
+          closesAt: '2026-12-10T15:00:00.000Z',
+        },
+        quickFeedback: { enabled: false, open: false },
+      },
+    };
+    const presentationState = new SessionPresentationState();
+    presentationState.rememberHostView('ABC123', {
+      channel: 'quiz',
+      qaToolsOpen: false,
+      focusQaWordCloud: false,
+    });
+    presentationState.markReturningToHost('ABC123');
+    getInfoQueryMock.mockResolvedValue(finishedQuizOpenQa);
+    const fixture = setup([{ provide: SessionPresentationState, useValue: presentationState }]);
+    await fixture.componentInstance.ngOnInit();
+    fixture.detectChanges();
+
+    expect(fixture.componentInstance.activeChannel()).toBe('quiz');
+    expect(fixture.componentInstance.showChannelTabs()).toBe(true);
+    expect(presentationState.hostView('ABC123')).toBeUndefined();
+    expect(presentationState.consumeReturningToHost('ABC123')).toBe(false);
     fixture.destroy();
   });
 
