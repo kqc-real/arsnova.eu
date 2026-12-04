@@ -4924,7 +4924,7 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
     fixture.detectChanges();
 
     expect(fixture.componentInstance.activeChannel()).toBe('qa');
-    expect(presentationState.hostView('ABC123')).toBeUndefined();
+    expect(presentationState.consumeHostView('ABC123')).toBeUndefined();
     expect(
       fixture.nativeElement.querySelector('[data-testid="qa-channel-heading"]'),
     ).not.toBeNull();
@@ -4932,7 +4932,7 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
     fixture.destroy();
   });
 
-  it('stellt bei direkter Rückkehr aus dem Presenter den Quiz-Kanal nach Quiz-FINISHED (ohne hostEnded) wieder her und verbraucht den Zustand', async () => {
+  it('stellt bei Browser-Zurück aus der Präsentation nach regulärem Quizabschluss den gemerkten Quiz-Kanal wieder her', async () => {
     const finishedQuizOpenQa = {
       ...defaultSession,
       status: 'FINISHED' as const,
@@ -4958,7 +4958,6 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
       qaToolsOpen: false,
       focusQaWordCloud: false,
     });
-    presentationState.markReturningToHost('ABC123');
     getInfoQueryMock.mockResolvedValue(finishedQuizOpenQa);
     const fixture = setup([{ provide: SessionPresentationState, useValue: presentationState }]);
     await fixture.componentInstance.ngOnInit();
@@ -4966,8 +4965,8 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
 
     expect(fixture.componentInstance.activeChannel()).toBe('quiz');
     expect(fixture.componentInstance.showChannelTabs()).toBe(true);
-    expect(presentationState.hostView('ABC123')).toBeUndefined();
-    expect(presentationState.consumeReturningToHost('ABC123')).toBe(false);
+    expect(fixture.nativeElement.querySelector('#session-finished-heading')).not.toBeNull();
+    expect(presentationState.consumeHostView('ABC123')).toBeUndefined();
     fixture.destroy();
   });
 

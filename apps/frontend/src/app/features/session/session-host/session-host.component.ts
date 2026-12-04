@@ -996,9 +996,6 @@ export class SessionHostComponent implements OnInit, OnDestroy {
   private readonly presenterStartOfferDismissed = signal(
     this.presentationState.hasDismissedStartOffer(this.code),
   );
-  private readonly returningFromPresenter = this.presentationState.consumeReturningToHost(
-    this.code,
-  );
   private readonly lastHostView = this.presentationState.consumeHostView(this.code);
   readonly qaToolsOpen = signal(this.lastHostView?.qaToolsOpen ?? false);
   private readonly requestedInitialTab = this.route.snapshot?.queryParamMap?.get('tab') ?? null;
@@ -13997,7 +13994,6 @@ export class SessionHostComponent implements OnInit, OnDestroy {
     }
 
     const explicitTab = this.requestedInitialTab;
-    const presenterReturnTab = this.returningFromPresenter ? this.lastHostView?.channel : undefined;
     const rememberedTab = this.lastHostView?.channel;
     if (
       !this.initialUrlTabApplied &&
@@ -14022,11 +14018,12 @@ export class SessionHostComponent implements OnInit, OnDestroy {
       this.initialUrlTabApplied = true;
     }
 
-    if (!this.initialPreferredChannelApplied && !hostEnded && presenterReturnTab) {
-      if (visible.includes(presenterReturnTab)) {
+    // Both the presenter action and browser history reuse the view saved when leaving the host.
+    if (!this.initialPreferredChannelApplied && !hostEnded && rememberedTab) {
+      if (visible.includes(rememberedTab)) {
         this.initialPreferredChannelApplied = true;
-        if (active !== presenterReturnTab) {
-          this.activeChannel.set(presenterReturnTab);
+        if (active !== rememberedTab) {
+          this.activeChannel.set(rememberedTab);
         }
         return;
       }
@@ -14045,23 +14042,6 @@ export class SessionHostComponent implements OnInit, OnDestroy {
         this.activeChannel.set('qa');
       }
       return;
-    }
-
-    if (
-      !this.initialPreferredChannelApplied &&
-      rememberedTab &&
-      !(hostEnded && rememberedTab === 'quickFeedback' && endedFallback)
-    ) {
-      if (visible.includes(rememberedTab)) {
-        this.initialPreferredChannelApplied = true;
-        if (active !== rememberedTab) {
-          this.activeChannel.set(rememberedTab);
-        }
-        return;
-      }
-      if (!this.session()?.channels) {
-        return;
-      }
     }
 
     const preferred = this.session()?.preferredChannel;
