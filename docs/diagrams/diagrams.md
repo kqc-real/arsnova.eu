@@ -847,7 +847,7 @@ sequenceDiagram
         BE->>PG: Credential-Generation pruefen
         BE->>BE: session.issueHostAccessToken
         BE-->>FE: Host-Token und Capability
-        FE->>D: /session/:code/host
+        FE->>D: /session/:code/host?tab=qa
     end
 ```
 

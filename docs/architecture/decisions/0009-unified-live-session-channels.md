@@ -6,7 +6,7 @@
 **Datum:** 2026-03-13  
 **Entscheider:** Projektteam
 
-**Letzter Repo-Abgleich:** 2026-05-31
+**Letzter Repo-Abgleich:** 2026-12-04
 
 ## Kontext
 
@@ -184,13 +184,18 @@ Stand 2026-06-06:
 - `FINISHED` ist im Vote-Client ein globaler Session-Endzustand und hat Vorrang vor `preferredChannel`, lokaler Kanalwahl und Q&A-/Blitzlicht-Views.
 - Beim Session-Ende stoppt der Vote-Client Countdown, Fallback-Polling sowie Q&A- und Blitzlicht-Subscriptions; danach erscheint Abschluss-Gate oder Home-Redirect gemaess ADR-0020.
 
-Stand 2026-09-18:
+Stand 2026-09-18, präzisiert am 2026-12-04:
 
-- Ist Q&A eingerichtet, öffnet der Host nach `FINISHED` (inkl. Live-Karten-CTA `?tab=qa`) den Q&A-Kanal statt der Quiz-Abschlussansicht. Die Kanalwahl entfällt im Endzustand.
+- Ist Q&A eingerichtet (`qa` sichtbar und nicht `UNCONFIGURED` oder `DISABLED`), öffnet der Host nach `FINISHED` das Q&A-Forum. Das gilt für den Live-Karten- und Recovery-Link `?tab=qa` und für den Aufruf ohne `tab`, auch wenn im selben Tab zuvor der Quiz-Kanal für die Präsentation gemerkt wurde.
+- Ein explizites `?tab=quiz` öffnet weiterhin die Quiz-Abschlussansicht. `?tab=quickFeedback` fällt nach `hostEnded` auf das eingerichtete Q&A-Forum, sonst auf die Quiz-Abschlussansicht.
+- Die Kanalwahl entfällt erst bei `hostEnded`. Nach einem Quiz-`FINISHED` mit noch offenem Q&A bleiben die Tabs sichtbar.
+- Die direkte Rückkehr aus der Präsentationsansicht stellt den gemerkten Host-Kanal nur wieder her, solange `hostEnded` nicht gesetzt ist. `SessionPresentationState` verbraucht diesen Blick einmalig.
+- Das aktive Beenden einer laufenden Quiz-Session mit auswertbaren Ergebnissen bleibt auf der Quiz-Abschlussansicht. Ein späterer Aufruf folgt wieder den Regeln oben.
+- Nach `hostEnded` entfällt die Host-Fristzeile samt `Q&A-Einstellungen`. Sichtbar bleibt der Hinweis, vorhandene Inhalte bis zum Ende der Nachbereitung ausschließlich zu lesen und zu exportieren.
 
 Stand 2026-09-21 (Epic #405):
 
 - Die frühere Leitlinie „`FINISHED` beendet kanalübergreifend auch Q&A“ gilt nicht mehr als Produktvertrag.
-- Quiz-`FINISHED` und Q&A sind orthogonal: solange `qaOpen` und `qaClosesAt` in der Zukunft liegen, bleibt das Forum beschreibbar, auch nach `session.end`.
-- Vote-Clients räumen Quiz- und Blitzlicht-Live bei `FINISHED` ab; der Q&A-Kanal bleibt in diesem Fall offen. Das End-Gate erscheint erst, wenn Q&A nicht mehr joinbar ist oder `expiresAt` erreicht ist.
+- Quiz-`FINISHED` und Q&A sind orthogonal: solange `qaOpen` wahr ist, `qaClosesAt` in der Zukunft liegt und `hostEnded` nicht gesetzt ist, bleibt das Forum beschreibbar. `session.end` schließt Q&A und Blitzlicht (`qaOpen` und `quickFeedbackOpen` werden falsch) und setzt `hostEnded`.
+- Vote-Clients räumen Quiz- und Blitzlicht-Live bei `FINISHED` ab. Bei Quiz-`FINISHED` mit noch joinbarem Q&A bleibt der Q&A-Kanal offen. Das End-Gate erscheint erst, wenn Q&A nicht mehr joinbar ist oder `expiresAt` erreicht ist.
 - Kanonisch: [session-lifecycle.md](../../features/session-lifecycle.md), [session-entry-host-vote.md](../../features/session-entry-host-vote.md).

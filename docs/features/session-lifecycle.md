@@ -1,6 +1,6 @@
 # Absoluter Session-Lebenszyklus
 
-**Stand:** 2026-09-21 · Epic #405, Slices #407, #409 und #412
+**Stand:** 2026-12-04 · Epic #405, Slices #407, #409 und #412; Host-Kanal nach `hostEnded`
 
 ```mermaid
 stateDiagram-v2
@@ -234,10 +234,25 @@ Sessionende ohne offenen Kanal sind Teilnehmerreads und fachliche Schreibpfade
 geschlossen. Nach `postProcessingEndsAt = endedAt + 14 Tage` endet auch der
 Inhaltszugriff des Hosts.
 
+Öffnet der Host eine beendete Session erneut, bestimmt `ensureActiveChannel()` den
+ersten Kanal. Ein explizites `?tab=quiz` oder `?tab=qa` gilt auch bei
+`hostEnded`. Ohne `tab` öffnet ein eingerichtetes Q&A-Forum die lesbare
+Nachbereitung, auch wenn zuvor der Quiz-Kanal für die Präsentation gemerkt
+wurde. Ohne eingerichtetes Q&A bleibt die Quiz-Abschlussansicht.
+`?tab=quickFeedback` fällt nach `hostEnded` auf das eingerichtete Forum, sonst
+auf die Quiz-Abschlussansicht. Die Kanalwahl bleibt nach `hostEnded`
+ausgeblendet. Die direkte Rückkehr aus der Präsentationsansicht stellt den
+gemerkten Kanal nur wieder her, solange `hostEnded` nicht gesetzt ist; der
+gemerkte Blick wird einmalig verbraucht. Das aktive Beenden einer laufenden
+Quiz-Session mit auswertbaren Ergebnissen bleibt auf der Quiz-Abschlussansicht.
+
 Die Join-Kapsel neben dem QR-Code bleibt kompakt: Code und Teilnehmerzahl,
-ohne Sessionende und ohne Löschtermin. Die Q&A-Fristzeile des Hosts nennt den
-Zugang für Teilnehmende und, darunter, die 14-tägige Nachbereitung ab diesem
-Zugang. Eine kürzere Öffnung zieht bei einer Q&A-Session das Sessionende mit;
+ohne Sessionende und ohne Löschtermin. Solange `hostEnded` nicht gesetzt ist,
+nennt die Q&A-Fristzeile des Hosts den Zugang für Teilnehmende und, darunter,
+die 14-tägige Nachbereitung ab diesem Zugang; dort liegen auch die
+Q&A-Einstellungen. Nach `hostEnded` entfällt diese Zeile. Der Host sieht dann
+den Hinweis, vorhandene Inhalte bis zum Ende der Nachbereitung ausschließlich
+zu lesen und zu exportieren. Eine kürzere Öffnung zieht bei einer Q&A-Session das Sessionende mit;
 dasselbe gilt, wenn das bisherige Sessionende dieselbe Frist war. Ein unabhängig
 späteres Sessionende einer Quiz-Session bleibt bestehen. Vote zeigt die offene-bis-Zeile mit hervorgehobener absoluter
 Fristzeit und relativer Restzeit, den Kurzstatus eigener Fragen
@@ -245,7 +260,7 @@ Fristzeit und relativer Restzeit, den Kurzstatus eigener Fragen
 für angepinnte Fragen sowie einen Leerzustand mit Quota- und Frist-Hinweis.
 Eigene archivierte Fragen bleiben nachvollziehbar (Status »Beantwortet«, Snackbar).
 Q&A-Einstellungen bleiben host-only und sind der Einstieg, um die
-Teilnehmer-Öffnungszeit anzupassen. Quiz- und Blitzlichtansicht behalten
+Teilnehmer-Öffnungszeit anzupassen, solange `hostEnded` nicht gesetzt ist. Quiz- und Blitzlichtansicht behalten
 dieselbe kompakte Kapsel. Die 30- und 5-Minuten-Warnung gilt weiter
 sessionweit für das globale Sessionende. Der technische Löschtermin bleibt
 eine Betreiberangelegenheit und erscheint nicht in der Host-Ansicht.
