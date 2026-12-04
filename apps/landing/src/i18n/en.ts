@@ -626,7 +626,7 @@ const en: Messages = {
       {
         question: 'Can I require an access code to go live on my instance?',
         answer:
-          'Yes. If you self-host, you can require an access code for quiz uploads, new live sessions, and standalone Pulse Checks. Hosts get the code from you and enter it the first time they use a protected action in a browser tab. Access lasts for eight hours by default. Participants join with a session code or QR link. You can create and edit quizzes locally without an access code.',
+          'Yes. If you self-host, you can require an access code for quiz uploads and new live sessions. A Pulse Check then starts with the session host access. Hosts get the code from you and enter it the first time they use a protected action in a browser tab. Access lasts for eight hours by default. Participants join with a session code or QR link. You can create and edit quizzes locally without an access code.',
         link: { label: 'Set up the access code (in German)', target: 'instanceCreateAccess' },
       },
       {

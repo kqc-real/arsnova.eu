@@ -6,7 +6,7 @@
 **Datum:** 2026-05-27
 **Entscheider:** Projektteam
 
-**Letzter Repo-Abgleich:** 2026-06-04
+**Letzter Repo-Abgleich:** 2026-12-04. Story 8.10 hat den kanallosen Start entfernt. Tempo bleibt ein Template im Session-Blitzlicht. Die folgenden Abschnitte zum Standalone-Pfad beschreiben den Entscheid vor diesem Rückbau.
 
 ## Kontext
 

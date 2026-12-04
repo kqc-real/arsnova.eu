@@ -5,7 +5,7 @@
 **Status:** Proposed
 **Datum:** 2026-10-23
 **Entscheider:** ausstehend (Issue [#575](https://github.com/kqc-real/arsnova.eu/issues/575))
-**Letzter Repo-Abgleich:** 2026-12-03
+**Letzter Repo-Abgleich:** 2026-12-04
 
 ## Kontext
 
@@ -16,7 +16,7 @@ Issue [#575](https://github.com/kqc-real/arsnova.eu/issues/575) fragt, ob eine �
 Drei Feststellungen begrenzen die Lösung:
 
 1. **Lokal anlegen ist kein Serverereignis.** Nach [ADR-0004](0004-use-yjs-for-local-first-storage.md) lebt die Quiz-Sammlung im Browser. Rechtlich und operativ relevant wird Inhalt erst, wenn er den Server erreicht oder live läuft.
-2. **Quiz ist nicht der einzige Publikationskanal.** Leere Räume, Q&A-only-Sessions, Standalone-Blitzlicht und Session-Titel tragen dieselben Inhalte.
+2. **Quiz ist nicht der einzige Publikationskanal.** Leere Räume, Q&A-only-Sessions und Session-Titel tragen dieselben Inhalte. Blitzlicht entsteht seit Story 8.10 nur noch in einer bereits angelegten Session.
 3. **Ein Shared Secret ist keine Identität.** Es senkt die Zahl Unbefugter, macht Inhalte nicht rechtssicher und ersetzt weder Notice-and-Takedown noch Admin-Löschung.
 
 Die öffentliche Referenzinstanz soll accountfrei und sofort nutzbar bleiben ([SECURITY-HARDENING-PLAN](../../SECURITY-HARDENING-PLAN.md)). Self-Hoster und geschlossene Hochschul- oder Verbundinstanzen brauchen trotzdem einen **Instanzmodus**, ohne Nutzerkonten einzuführen.
@@ -43,7 +43,7 @@ Trennregeln:
 
 - **Erstinstallation:** Die [Produktionsvorlage](../../../.env.production.example) lässt `INSTANCE_CREATE_SECRET` ungesetzt. Die daraus erstellte `.env.production` startet mit deaktiviertem Instanz-Gate.
 - **Bestehende Produktion:** Der [Deploy](../../../scripts/deploy.sh) übernimmt die vorhandene `.env.production`. Ein Update ohne gesetztes Secret startet weiterhin mit deaktiviertem Gate. Installation, Deploy und Migrationen erzeugen dafür keinen Wert. Die Aktivierung erfordert, dass der Betreiber das Secret ausdrücklich in der serverseitigen `.env.production` setzt. Ein späterer Deploy übernimmt diese Einstellung.
-- **Abnahme:** Ein Erstdeploy aus der Vorlage und ein Upgrade mit bestehender `.env.production` ohne diesen Schlüssel melden `publicCreatesRequireUnlock: false`. Die Tests prüfen in beiden Fällen freie Quiz-Uploads, Session-Starts und Standalone-Blitzlicht innerhalb der bestehenden Limits ohne Instanz-Create-Token. Der Release-Smoke vergleicht die öffentlich gemeldete Policy mit der Konfiguration im App-Container. Auf der öffentlichen Referenzinstanz ist der erwartete Wert `false`, solange der Freigabecode ungesetzt ist.
+- **Abnahme:** Ein Erstdeploy aus der Vorlage und ein Upgrade mit bestehender `.env.production` ohne diesen Schlüssel melden `publicCreatesRequireUnlock: false`. Die Tests prüfen in beiden Fällen freie Quiz-Uploads und Session-Starts innerhalb der bestehenden Limits ohne Instanz-Create-Token. Der Release-Smoke vergleicht die öffentlich gemeldete Policy mit der Konfiguration im App-Container. Auf der öffentlichen Referenzinstanz ist der erwartete Wert `false`, solange der Freigabecode ungesetzt ist.
 - **Spätere Aktivierung:** Bei der Betriebsabnahme einer geschützten Hochschulinstanz zeitgleiche reguläre Host-Freigaben und die Ressourcenbegrenzung bei gehäuften Fehlversuchen prüfen. Der Release-Smoke gleicht bei aktiver Policy auch die Gültigkeitsdauer ab.
 
 ### 2. Instanzfreigabe für eigene Inhalte
@@ -55,12 +55,7 @@ Serverseitig zu sperren, sobald das Secret gesetzt ist:
 | `quiz.upload`    | persistiert Quizinhalt in PostgreSQL                       |
 | `session.create` | startet Live-Raum, Q&A-only, leeren Raum oder Quiz-Session |
 
-`quickFeedback.create` ist **eine** `publicProcedure` mit zwei Eingangspfaden, nicht zwei Procedures und nicht `hostProcedure`:
-
-- **Standalone** (kein `sessionCode`): Public Create. Hier greift das Instanz-Gate, sobald das Secret gesetzt ist.
-- **Sessiongebunden** (`sessionCode` gesetzt): zuerst die bestehende Host-Prüfung (`assertHostSessionAccessFromContext`). Wer die Session schon als Host steuert, braucht keinen zweiten Freigabecode.
-
-Ein pauschaler `instanceCreateProcedure`-Wrapper um die ganze Mutation ist falsch: Er würde sessiongebundene Starts sperren oder Standalone-Starts offen lassen. Die Gate-Prüfung ist deshalb **inputabhängig** in derselben Procedure, nicht durch Aufteilen oder durch ein Host-Procedure-Rewrite.
+`quickFeedback.create` verlangt seit Story 8.10 (2026-12-04) einen `sessionCode` und prüft zuerst den Session-Host (`assertHostSessionAccessFromContext`). Die Procedure bleibt `publicProcedure`, liegt aber nicht in `INSTANCE_CREATE_PATHS` und ruft `requireInstanceCreateAccess` nicht auf. Wer die Session schon als Host steuert, braucht keinen zweiten Freigabecode. Ein Aufruf ohne `sessionCode` scheitert an der Eingabeprüfung, bevor Redis geschrieben wird. Ein pauschaler `instanceCreateProcedure`-Wrapper um diese Mutation wäre falsch, weil er sessiongebundene Starts sperren würde.
 
 Bewusst **nicht** im ersten Schnitt:
 
@@ -104,8 +99,9 @@ Local-First bleibt frei. Die Sperre erscheint erst, wenn die Nutzerin oder der N
 
 - Startseite: leerer Raum, Q&A, Blitzlicht, Quiz live schalten
 - Quiz-Liste / Vorschau: »Live schalten«
-- Standalone-Blitzlicht-Start
 - Aus einer Verlags-Session auf ein eigenes Quiz wechseln
+
+Blitzlicht auf der Startseite legt zuerst eine Session an. Das Instanz-Gate prüft diesen `session.create`. Der anschließende Rundenstart in derselben Session ist Host-Steuerung und kein zweiter Freigabeschritt.
 
 Verhalten:
 

@@ -13,7 +13,6 @@ import {
   INSTANCE_CREATE_TOKEN_HEADER,
   type TrpcWebSocketParticipantBinding,
 } from '@arsnova/shared-types';
-import { getFeedbackHostToken, normalizeFeedbackCode } from './feedback-host-token';
 import { getInstanceCreateGrant } from './instance-create-grant';
 import {
   getHostToken,
@@ -86,15 +85,6 @@ function resolveRouteSessionCode(): string | null {
   return normalizeRouteCode(segments[1], normalizeHostSessionCode);
 }
 
-function resolveRouteFeedbackCode(): string | null {
-  const segments = getRouteSegments();
-  if (segments[0] !== 'feedback') {
-    return null;
-  }
-
-  return normalizeRouteCode(segments[1], normalizeFeedbackCode);
-}
-
 function resolveActiveHostToken(): string | null {
   const hostSessionCode = resolveRouteHostSessionCode() ?? pendingHostSessionCode;
   if (!hostSessionCode) {
@@ -121,14 +111,6 @@ function createTrpcHeaders(hostSessionCode?: string): Record<string, string> {
     headers['x-participant-capability'] = participantCapability;
   }
 
-  const feedbackCode = resolveRouteFeedbackCode();
-  if (feedbackCode) {
-    const feedbackHostToken = getFeedbackHostToken(feedbackCode);
-    if (feedbackHostToken) {
-      headers['x-feedback-host-token'] = feedbackHostToken;
-    }
-  }
-
   return headers;
 }
 
@@ -150,7 +132,7 @@ export function shouldUseUnbatchedHttpTransport(path: string): boolean {
   return UNBATCHED_HTTP_PATHS.has(path);
 }
 
-const INSTANCE_CREATE_PATHS = new Set(['quiz.upload', 'session.create', 'quickFeedback.create']);
+const INSTANCE_CREATE_PATHS = new Set(['quiz.upload', 'session.create']);
 
 function createHttpRequestLink(): TRPCLink<AppRouter> {
   const url = resolveTrpcBatchLinkUrl();
@@ -212,18 +194,15 @@ function createWsConnectionParamsFingerprint(params: Record<string, string> | nu
 }
 
 function createWsConnectionParams(): Record<string, string> | null {
-  const feedbackCode = resolveRouteFeedbackCode();
-  const feedbackHostToken = feedbackCode ? getFeedbackHostToken(feedbackCode) : null;
   const hostToken = resolveActiveHostToken();
   const participantBinding = resolveWsParticipantBinding();
-  if (!hostToken && !feedbackHostToken && !participantBinding) {
+  if (!hostToken && !participantBinding) {
     return null;
   }
 
   return {
     ...(participantBinding ?? {}),
     ...(hostToken ? { 'x-host-token': hostToken } : {}),
-    ...(feedbackHostToken ? { 'x-feedback-host-token': feedbackHostToken } : {}),
   };
 }
 

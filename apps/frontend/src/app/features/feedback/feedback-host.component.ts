@@ -2,7 +2,6 @@ import { DOCUMENT, NgTemplateOutlet } from '@angular/common';
 import { CdkTrapFocus } from '@angular/cdk/a11y';
 import {
   Component,
-  DestroyRef,
   ElementRef,
   HostListener,
   Injector,
@@ -25,12 +24,10 @@ import { MatButton, MatIconButton } from '@angular/material/button';
 import { MatIcon } from '@angular/material/icon';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatSlideToggle } from '@angular/material/slide-toggle';
-import { clearFeedbackHostToken, setFeedbackHostToken } from '../../core/feedback-host-token';
+import { clearFeedbackHostToken } from '../../core/feedback-host-token';
 import { formatLocaleCount, formatLocalePercent } from '../../core/locale-number.util';
 import { trpc } from '../../core/trpc.client';
-import { InstanceCreateAccessService } from '../../core/instance-create-access.service';
 import {
-  localizeCommands,
   localizePath,
   resolveLocalizedAppUrl,
   resolveLocalizedJoinUrl,
@@ -95,8 +92,6 @@ interface StarAverageSummary {
 })
 export class FeedbackHostComponent implements OnInit, OnDestroy {
   private readonly route = inject(ActivatedRoute);
-  private readonly destroyRef = inject(DestroyRef);
-  private readonly instanceCreateAccess = inject(InstanceCreateAccessService);
   private readonly router = inject(Router);
   private readonly ngZone = inject(NgZone);
   private readonly snackBar = inject(MatSnackBar);
@@ -1084,20 +1079,8 @@ export class FeedbackHostComponent implements OnInit, OnDestroy {
         return 'applied';
       }
 
-      this.roundActionPending.set(true);
-      const res = await this.instanceCreateAccess.run(
-        () => trpc.quickFeedback.create.mutate({ type }),
-        this.destroyRef,
-      );
-      if (!res) return 'blocked';
-
-      if (res.hostToken) {
-        setFeedbackHostToken(res.sessionCode, res.hostToken);
-      }
-
-      await this.router.navigateByUrl(localizePath('/'), { skipLocationChange: true });
-      await this.router.navigate(localizeCommands(['feedback', res.sessionCode]));
-      return 'applied';
+      this.reportEmbeddedRoundActionFailure();
+      return 'failed';
     } catch {
       this.reportEmbeddedRoundActionFailure();
       return 'failed';

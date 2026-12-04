@@ -126,6 +126,22 @@ let lastTempoChoiceAction: {
 } | null = null;
 
 describe('quickFeedback.vote und Session-Status', () => {
+  function mockOpenQuickFeedbackSession(participantCount = 1): void {
+    prismaMock.session.findUnique.mockResolvedValue({
+      id: SESSION_ID,
+      status: 'ACTIVE',
+      type: 'QUIZ',
+      quickFeedbackEnabled: true,
+      quickFeedbackOpen: true,
+      endedAt: null,
+      expiresAt: new Date(Date.now() + 60_000),
+      qaEnabled: false,
+      qaOpen: false,
+      qaClosesAt: null,
+      _count: { participants: participantCount },
+    });
+  }
+
   beforeEach(() => {
     resetQuickFeedbackAudienceCacheForTests();
     vi.clearAllMocks();
@@ -149,6 +165,7 @@ describe('quickFeedback.vote und Session-Status', () => {
     redisMock.exists.mockResolvedValue(0);
     rejectInvalidSessionCodeMock.mockRejectedValue(new TRPCError({ code: 'NOT_FOUND' }));
     assertParticipantCapabilityMock.mockResolvedValue(undefined);
+    mockOpenQuickFeedbackSession();
     lastTempoEvalResult = null;
     lastTempoChoiceAction = null;
     redisMock.eval.mockImplementation(
@@ -350,7 +367,7 @@ describe('quickFeedback.vote und Session-Status', () => {
       procedure: 'quickFeedback.isActive',
       case: 'happy',
       mode: 'direct',
-      title: 'liefert aktive Standalone-Runden ohne Session-Nachschlag',
+      title: 'liefert aktive Session-Blitzlichter mit Routing-Metadaten',
     },
     async () => {
       redisMock.get.mockResolvedValue(
@@ -359,47 +376,39 @@ describe('quickFeedback.vote und Session-Status', () => {
           locked: false,
           totalVotes: 0,
           distribution: { YES: 0, NO: 0, MAYBE: 0 },
-          sessionBound: false,
+          sessionBound: true,
+          sessionId: SESSION_ID,
         }),
       );
 
-      await expect(
-        caller.isActive({
-          sessionCode: 'ABC123',
-        }),
-      ).resolves.toEqual({ active: true });
+      await expect(caller.isActive({ sessionCode: 'ABC123' })).resolves.toEqual({
+        active: true,
+        sessionStatus: 'ACTIVE',
+        sessionType: 'QUIZ',
+        qaJoinable: false,
+      });
 
-      expect(prismaMock.session.findUnique).not.toHaveBeenCalled();
+      expect(prismaMock.session.findUnique).toHaveBeenCalledOnce();
       expect(rejectInvalidSessionCodeMock).not.toHaveBeenCalled();
     },
   );
 
-  it('liefert für aktive Session-Blitzlichter die Routing-Metadaten mit', async () => {
+  it('behandelt ein kanalloses Redis-Blitzlicht nicht als aktiven Einstieg', async () => {
     redisMock.get.mockResolvedValue(
       JSON.stringify({
         type: 'YESNO',
         locked: false,
         totalVotes: 0,
         distribution: { YES: 0, NO: 0, MAYBE: 0 },
-        sessionBound: true,
-        sessionId: SESSION_ID,
+        sessionBound: false,
       }),
     );
-    prismaMock.session.findUnique.mockResolvedValue({
-      id: SESSION_ID,
-      status: 'ACTIVE',
-      type: 'QUIZ',
-    });
+    prismaMock.session.findUnique.mockResolvedValue(null);
 
-    await expect(caller.isActive({ sessionCode: 'ABC123' })).resolves.toEqual({
-      active: true,
-      sessionStatus: 'ACTIVE',
-      sessionType: 'QUIZ',
-      qaJoinable: false,
+    await expect(caller.isActive({ sessionCode: 'ABC123' })).rejects.toMatchObject({
+      code: 'NOT_FOUND',
     });
-
     expect(prismaMock.session.findUnique).toHaveBeenCalledOnce();
-    expect(rejectInvalidSessionCodeMock).not.toHaveBeenCalled();
   });
 
   it('behandelt verwaiste sessiongebundene Redis-Ergebnisse nicht als aktives Standalone', async () => {
@@ -556,10 +565,10 @@ describe('quickFeedback.vote und Session-Status', () => {
         showLiveResults: false,
         totalVotes: 3,
         distribution: { YES: 2, NO: 1, MAYBE: 0 },
-        sessionBound: false,
+        sessionBound: true,
+        sessionId: SESSION_ID,
       }),
     );
-    prismaMock.session.findUnique.mockResolvedValue(null);
 
     await expect(caller.results({ sessionCode: 'ABC123' })).resolves.toMatchObject({
       showLiveResults: false,
@@ -577,10 +586,10 @@ describe('quickFeedback.vote und Session-Status', () => {
         showLiveResults: false,
         totalVotes: 3,
         distribution: { YES: 2, NO: 1, MAYBE: 0 },
-        sessionBound: false,
+        sessionBound: true,
+        sessionId: SESSION_ID,
       }),
     );
-    prismaMock.session.findUnique.mockResolvedValue(null);
 
     const stream = await caller.onResults({ sessionCode: 'ABC123' });
     const iterator = stream[Symbol.asyncIterator]();
@@ -602,10 +611,10 @@ describe('quickFeedback.vote und Session-Status', () => {
         showLiveResults: true,
         totalVotes: 3,
         distribution: { YES: 2, NO: 1, MAYBE: 0 },
-        sessionBound: false,
+        sessionBound: true,
+        sessionId: SESSION_ID,
       }),
     );
-    prismaMock.session.findUnique.mockResolvedValue(null);
 
     const iterators = await Promise.all(
       Array.from({ length: 500 }, async () => {
@@ -617,7 +626,7 @@ describe('quickFeedback.vote und Session-Status', () => {
 
     expect(firstResults).toHaveLength(500);
     expect(firstResults.every((result) => result.value?.totalVotes === 3)).toBe(true);
-    expect(prismaMock.session.findUnique).not.toHaveBeenCalled();
+    expect(prismaMock.session.findUnique).toHaveBeenCalledOnce();
     expect(redisMock.get).toHaveBeenCalledTimes(1);
 
     await Promise.all(iterators.map((iterator) => iterator.return?.()));
@@ -732,10 +741,10 @@ describe('quickFeedback.vote und Session-Status', () => {
         showLiveResults: false,
         totalVotes: 3,
         distribution: { YES: 2, NO: 1, MAYBE: 0 },
-        sessionBound: false,
+        sessionBound: true,
+        sessionId: SESSION_ID,
       }),
     );
-    prismaMock.session.findUnique.mockResolvedValue(null);
 
     await expect(caller.results({ sessionCode: 'ABC123' })).resolves.toMatchObject({
       resultsVisible: true,
@@ -771,6 +780,8 @@ describe('quickFeedback.vote und Session-Status', () => {
           locked: false,
           totalVotes: 0,
           distribution: { YES: 0, NO: 0, MAYBE: 0 },
+          sessionBound: true,
+          sessionId: SESSION_ID,
         }),
       );
 
@@ -785,14 +796,14 @@ describe('quickFeedback.vote und Session-Status', () => {
         'qf:choices:OLD999',
         'qf:choices:r1:OLD999',
         'qf:tempo:buckets:OLD999',
-        'qf:purged-session:v1:standalone',
-        '',
+        `qf:purged-session:v1:${SESSION_ID}`,
+        SESSION_ID,
         expect.any(String),
         '1800',
         '300',
         'END',
       );
-      expect(invalidateFeedbackHostTokenMock).toHaveBeenCalledWith('OLD999');
+      expect(invalidateFeedbackHostTokenMock).not.toHaveBeenCalled();
     },
   );
 
@@ -871,7 +882,7 @@ describe('quickFeedback.vote und Session-Status', () => {
       procedure: 'quickFeedback.vote',
       case: 'happy',
       mode: 'direct',
-      title: 'erlaubt Standalone-Blitzlicht-Stimmen ohne Session-Nachschlag',
+      title: 'erlaubt sessiongebundene Blitzlicht-Stimmen mit Teilnehmerprüfung',
     },
     async () => {
       redisMock.get
@@ -882,7 +893,8 @@ describe('quickFeedback.vote und Session-Status', () => {
             showLiveResults: false,
             totalVotes: 0,
             distribution: { POSITIVE: 0, NEUTRAL: 0, NEGATIVE: 0 },
-            sessionBound: false,
+            sessionBound: true,
+            sessionId: SESSION_ID,
           }),
         )
         .mockResolvedValueOnce(
@@ -892,7 +904,8 @@ describe('quickFeedback.vote und Session-Status', () => {
             showLiveResults: true,
             totalVotes: 0,
             distribution: { POSITIVE: 0, NEUTRAL: 0, NEGATIVE: 0 },
-            sessionBound: false,
+            sessionBound: true,
+            sessionId: SESSION_ID,
           }),
         );
 
@@ -904,8 +917,13 @@ describe('quickFeedback.vote und Session-Status', () => {
         }),
       ).resolves.toEqual({ ok: true });
 
-      expect(prismaMock.session.findUnique).not.toHaveBeenCalled();
-      expect(assertParticipantCapabilityMock).not.toHaveBeenCalled();
+      expect(prismaMock.session.findUnique).toHaveBeenCalled();
+      expect(assertParticipantCapabilityMock).toHaveBeenCalledWith(
+        expect.objectContaining({
+          sessionId: SESSION_ID,
+          participantId: VOTER_ID,
+        }),
+      );
       expect(redisMock.sismember).toHaveBeenCalledWith('qf:voters:ABCDEF', VOTER_ID);
       const saved = redisMock.set.mock.calls.find(([key]) => key === 'qf:ABCDEF')?.[1] as string;
       expect(JSON.parse(saved)).toMatchObject({
@@ -1225,7 +1243,8 @@ describe('quickFeedback.vote und Session-Status', () => {
         locked: false,
         totalVotes: 0,
         distribution: { SPEED_UP: 0, FOLLOWING: 0, SLOW_DOWN: 0, LOST: 0 },
-        sessionBound: false,
+        sessionBound: true,
+        sessionId: SESSION_ID,
       }),
     );
 
@@ -1246,9 +1265,9 @@ describe('quickFeedback.vote und Session-Status', () => {
       'qf:choices:ABCDEF',
       'qf:tempo:buckets:ABCDEF',
       'qf:known:ABCDEF',
-      'qf:purged-session:v1:standalone',
+      `qf:purged-session:v1:${SESSION_ID}`,
       'qf:usage:pending:v1',
-      '',
+      SESSION_ID,
       VOTER_ID,
       'SLOW_DOWN',
       expect.any(String),
@@ -1282,7 +1301,8 @@ describe('quickFeedback.vote und Session-Status', () => {
         locked: false,
         totalVotes: 1,
         distribution: { SPEED_UP: 0, FOLLOWING: 0, SLOW_DOWN: 1, LOST: 0 },
-        sessionBound: false,
+        sessionBound: true,
+        sessionId: SESSION_ID,
       }),
     );
 
@@ -1312,7 +1332,7 @@ describe('quickFeedback.vote und Session-Status', () => {
       procedure: 'quickFeedback.leaveTempo',
       case: 'happy',
       mode: 'direct',
-      title: 'entfernt Standalone-Tempo-Auswahl beim Verlassen aus dem Barometer',
+      title: 'lässt die Verteilung eines sessiongebundenen Tempos beim Verlassen unverändert',
     },
     async () => {
       redisMock.hget.mockResolvedValue('FOLLOWING');
@@ -1322,7 +1342,8 @@ describe('quickFeedback.vote und Session-Status', () => {
           locked: false,
           totalVotes: 1,
           distribution: { SPEED_UP: 0, FOLLOWING: 1, SLOW_DOWN: 0, LOST: 0 },
-          sessionBound: false,
+          sessionBound: true,
+          sessionId: SESSION_ID,
         }),
       );
 
@@ -1333,38 +1354,15 @@ describe('quickFeedback.vote und Session-Status', () => {
         }),
       ).resolves.toEqual({ ok: true });
 
-      const multi = redisMock.multi.mock.results[redisMock.multi.mock.results.length - 1]
-        ?.value as {
-        set: ReturnType<typeof vi.fn>;
-        hdel: ReturnType<typeof vi.fn>;
-        hset: ReturnType<typeof vi.fn>;
-        expire: ReturnType<typeof vi.fn>;
-        exec: ReturnType<typeof vi.fn>;
-      };
-      expect(multi.hdel).toHaveBeenCalledWith('qf:choices:ABCDEF', VOTER_ID);
-      expect(multi.set).toHaveBeenCalledWith(
-        'qf:ABCDEF',
-        expect.any(String),
-        'EX',
-        expect.any(Number),
+      expect(assertParticipantCapabilityMock).toHaveBeenCalledWith(
+        expect.objectContaining({
+          sessionId: SESSION_ID,
+          participantId: VOTER_ID,
+        }),
       );
-      const stored = JSON.parse(String(multi.set.mock.calls[0]?.[1])) as {
-        totalVotes: number;
-        distribution: Record<string, number>;
-      };
-      expect(stored.totalVotes).toBe(0);
-      expect(stored.distribution).toMatchObject({
-        SPEED_UP: 0,
-        FOLLOWING: 0,
-        SLOW_DOWN: 0,
-        LOST: 0,
-      });
-      expect(multi.hset).toHaveBeenCalledWith(
-        'qf:tempo:buckets:ABCDEF',
-        expect.any(String),
-        expect.stringContaining('"totalVotes":0'),
-      );
-      expect(multi.expire).toHaveBeenCalledWith('qf:choices:ABCDEF', expect.any(Number));
+      expect(redisMock.hget).not.toHaveBeenCalled();
+      expect(redisMock.hdel).not.toHaveBeenCalled();
+      expect(redisMock.multi).not.toHaveBeenCalled();
     },
   );
 
@@ -1376,7 +1374,8 @@ describe('quickFeedback.vote und Session-Status', () => {
         locked: false,
         totalVotes: 1,
         distribution: { SPEED_UP: 1, FOLLOWING: 0, SLOW_DOWN: 0, LOST: 0 },
-        sessionBound: false,
+        sessionBound: true,
+        sessionId: SESSION_ID,
       }),
     );
 
@@ -1409,7 +1408,8 @@ describe('quickFeedback.vote und Session-Status', () => {
         locked: false,
         totalVotes: 1,
         distribution: { SPEED_UP: 0, FOLLOWING: 0, SLOW_DOWN: 1, LOST: 0 },
-        sessionBound: false,
+        sessionBound: true,
+        sessionId: SESSION_ID,
       }),
     );
 
@@ -1442,7 +1442,8 @@ describe('quickFeedback.vote und Session-Status', () => {
         locked: false,
         totalVotes: 1,
         distribution: { POSITIVE: 1, NEUTRAL: 0, NEGATIVE: 0 },
-        sessionBound: false,
+        sessionBound: true,
+        sessionId: SESSION_ID,
       }),
     );
 
@@ -1784,9 +1785,13 @@ describe('quickFeedback.vote und Session-Status', () => {
         locked: false,
         totalVotes: 1,
         distribution: { SPEED_UP: 1, FOLLOWING: 0, SLOW_DOWN: 0, LOST: 0 },
-        sessionBound: false,
+        sessionBound: true,
+        sessionId: SESSION_ID,
       }),
     );
+
+    getActiveParticipantIdsForSessionMock.mockResolvedValue(new Set(['voter-1']));
+    redisMock.hgetall.mockResolvedValue({ 'voter-1': 'SPEED_UP' });
 
     const result = await caller.hostResults({ sessionCode: 'ABCDEF' });
 
@@ -1806,9 +1811,27 @@ describe('quickFeedback.vote und Session-Status', () => {
         locked: false,
         totalVotes: 200,
         distribution: { SPEED_UP: 40, FOLLOWING: 80, SLOW_DOWN: 55, LOST: 25 },
-        sessionBound: false,
+        sessionBound: true,
+        sessionId: SESSION_ID,
       }),
     );
+
+    const choices: Record<string, string> = {};
+    const activeIds = new Set<string>();
+    for (const [value, count] of [
+      ['SPEED_UP', 40],
+      ['FOLLOWING', 80],
+      ['SLOW_DOWN', 55],
+      ['LOST', 25],
+    ] as const) {
+      for (let index = 0; index < count; index += 1) {
+        const id = `${value}-${index}`;
+        choices[id] = value;
+        activeIds.add(id);
+      }
+    }
+    getActiveParticipantIdsForSessionMock.mockResolvedValue(activeIds);
+    redisMock.hgetall.mockResolvedValue(choices);
 
     const result = await caller.hostResults({ sessionCode: 'ABCDEF' });
 
@@ -1826,39 +1849,44 @@ describe('quickFeedback.vote und Session-Status', () => {
       procedure: 'quickFeedback.create',
       case: 'happy',
       mode: 'direct',
-      title: 'erlaubt Standalone-Blitzlicht ohne Host-Token',
+      title: 'legt eine sessiongebundene Runde ohne Feedback-Host-Token an',
     },
     async () => {
-      const result = await caller.create({
+      const result = await hostCaller.create({
         type: 'MOOD',
+        sessionCode: 'ABC123',
       });
 
-      expect(result.sessionCode).toHaveLength(6);
-      expect(result.hostToken).toBe('feedback-owner-token');
-      expect(createFeedbackHostTokenMock).toHaveBeenCalledWith(result.sessionCode);
-      expect(redisMock.multi).toHaveBeenCalledTimes(1);
-      const multi = redisMock.multi.mock.results[0]?.value as {
-        set: ReturnType<typeof vi.fn>;
-      };
-      expect(multi.set).toHaveBeenCalledWith(`qf:known:${result.sessionCode}`, '1', 'EX', 2_100);
-      const stored = multi.set.mock.calls.find(([key]) => key === `qf:${result.sessionCode}`)?.[1];
-      const storedResult = JSON.parse(String(stored));
-      expect(storedResult).toMatchObject({
-        showLiveResults: true,
-        roundStartedAt: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T/),
-      });
-      expect(storedResult).not.toHaveProperty('participantVotesValidated');
-      expect(storedResult).not.toHaveProperty('validatedParticipantVoteCount');
+      expect(result).toEqual({ feedbackId: 'qf:ABC123', sessionCode: 'ABC123' });
+      expect(createFeedbackHostTokenMock).not.toHaveBeenCalled();
+      expect(redisMock.multi).not.toHaveBeenCalled();
+      expect(redisMock.eval).toHaveBeenCalledWith(
+        expect.stringContaining('QUICK_FEEDBACK_CREATE_SESSION_BOUND'),
+        7,
+        'qf:ABC123',
+        'qf:known:ABC123',
+        'qf:voters:ABC123',
+        'qf:choices:ABC123',
+        'qf:choices:r1:ABC123',
+        'qf:tempo:buckets:ABC123',
+        `qf:purged-session:v1:${SESSION_ID}`,
+        SESSION_ID,
+        expect.stringContaining('"participantVotesValidated":true'),
+        '1800',
+        '2100',
+      );
     },
   );
 
   afterEach(() => vi.unstubAllEnvs());
 
-  it('lehnt Standalone-Blitzlicht bei aktivierter Instanzfreigabe vor dem Redis-Write ab', async () => {
-    vi.stubEnv('INSTANCE_CREATE_SECRET', 'fixture-quickfeedback-instance-code');
-    await expect(caller.create({ type: 'MOOD' })).rejects.toMatchObject({ code: 'UNAUTHORIZED' });
-    expect(checkQuickFeedbackStandaloneCreateRateMock).not.toHaveBeenCalled();
+  it('lehnt ein Blitzlicht ohne Session-Code ab', async () => {
+    await expect(caller.create({ type: 'MOOD' } as never)).rejects.toMatchObject({
+      code: 'BAD_REQUEST',
+    });
+    expect(redisMock.eval).not.toHaveBeenCalled();
     expect(redisMock.multi).not.toHaveBeenCalled();
+    expect(createFeedbackHostTokenMock).not.toHaveBeenCalled();
   });
 
   it('speichert bei aktivem Instanz-Gate die autoritative ID einer sessiongebundenen Runde', async () => {
@@ -1874,9 +1902,10 @@ describe('quickFeedback.vote und Session-Status', () => {
       _count: { participants: 0 },
     });
 
-    await expect(hostCaller.create({ type: 'MOOD', sessionCode: 'ABC123' })).resolves.toMatchObject(
-      { sessionCode: 'ABC123', hostToken: null },
-    );
+    await expect(hostCaller.create({ type: 'MOOD', sessionCode: 'ABC123' })).resolves.toEqual({
+      feedbackId: 'qf:ABC123',
+      sessionCode: 'ABC123',
+    });
 
     expect(redisMock.eval).toHaveBeenCalledWith(
       expect.stringContaining('QUICK_FEEDBACK_CREATE_SESSION_BOUND'),
@@ -1910,39 +1939,6 @@ describe('quickFeedback.vote und Session-Status', () => {
       sessionId,
       roundStartedAt: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T/),
     });
-  });
-
-  it('ignoriert gefälschte Proxy-Header für den Standalone-Create-Bucket', async () => {
-    const trustedIpCaller = quickFeedbackRouter.createCaller({
-      req: {
-        ip: '198.51.100.77',
-        headers: {
-          'cf-connecting-ip': '203.0.113.1',
-          'true-client-ip': '203.0.113.2',
-          'x-forwarded-for': '203.0.113.3',
-        },
-        socket: { remoteAddress: '127.0.0.1' },
-      } as never,
-    });
-
-    await trustedIpCaller.create({ type: 'MOOD' });
-
-    expect(checkQuickFeedbackStandaloneCreateRateMock).toHaveBeenCalledWith('198.51.100.77');
-  });
-
-  it('begrenzt Standalone-Create-Spam ohne Redis-Runde anzulegen', async () => {
-    checkQuickFeedbackStandaloneCreateRateMock.mockResolvedValue({
-      allowed: false,
-      remaining: 0,
-      retryAfterSeconds: 300,
-    });
-
-    await expect(caller.create({ type: 'MOOD' })).rejects.toMatchObject({
-      code: 'TOO_MANY_REQUESTS',
-      cause: { retryAfterSeconds: 300 },
-    });
-    expect(redisMock.multi).not.toHaveBeenCalled();
-    expect(createFeedbackHostTokenMock).not.toHaveBeenCalled();
   });
 
   trpcDodIt(
@@ -1986,7 +1982,6 @@ describe('quickFeedback.vote und Session-Status', () => {
       cause: { retryAfterSeconds: 20 },
     });
     expect(checkQuickFeedbackSessionCreateRateMock).toHaveBeenCalledWith('ABC123');
-    expect(checkQuickFeedbackStandaloneCreateRateMock).not.toHaveBeenCalled();
     expect(redisMock.multi).not.toHaveBeenCalled();
   });
 
@@ -1995,7 +1990,7 @@ describe('quickFeedback.vote und Session-Status', () => {
       procedure: 'quickFeedback.toggleLock',
       case: 'happy',
       mode: 'direct',
-      title: 'erlaubt Standalone-Blitzlicht-Steuerung mit Blitzlicht-Host-Token',
+      title: 'sperrt eine sessiongebundene Runde mit dem Session-Host-Token',
     },
     async () => {
       redisMock.get.mockResolvedValue(
@@ -2004,25 +1999,29 @@ describe('quickFeedback.vote und Session-Status', () => {
           locked: false,
           totalVotes: 0,
           distribution: { POSITIVE: 0, NEUTRAL: 0, NEGATIVE: 0 },
-          sessionBound: false,
+          sessionBound: true,
+          sessionId: SESSION_ID,
         }),
       );
 
       const result = await caller.toggleLock({ sessionCode: 'ABC123' });
 
-      expect(assertFeedbackHostAccessMock).toHaveBeenCalledWith(undefined, 'ABC123', undefined);
+      expect(extractHostTokenMock).toHaveBeenCalled();
+      expect(assertFeedbackHostAccessMock).not.toHaveBeenCalled();
       expect(result).toEqual({ locked: true, lockVersion: 1 });
     },
   );
 
-  it('erlaubt Standalone-Blitzlicht-Steuerung ueber WebSocket-connectionParams', async () => {
+  it('autorisiert eine Session-Runde nicht über ein altes Feedback-Host-Token', async () => {
+    extractHostTokenMock.mockReturnValue(null);
     redisMock.get.mockResolvedValue(
       JSON.stringify({
         type: 'MOOD',
         locked: false,
         totalVotes: 0,
         distribution: { POSITIVE: 0, NEUTRAL: 0, NEGATIVE: 0 },
-        sessionBound: false,
+        sessionBound: true,
+        sessionId: SESSION_ID,
       }),
     );
 
@@ -2031,12 +2030,11 @@ describe('quickFeedback.vote und Session-Status', () => {
       connectionParams: { 'x-feedback-host-token': 'feedback-owner-token' },
     });
 
-    const result = await wsCaller.toggleLock({ sessionCode: 'ABC123' });
-
-    expect(assertFeedbackHostAccessMock).toHaveBeenCalledWith(undefined, 'ABC123', {
-      'x-feedback-host-token': 'feedback-owner-token',
+    await expect(wsCaller.toggleLock({ sessionCode: 'ABC123' })).rejects.toMatchObject({
+      code: 'UNAUTHORIZED',
+      message: 'Host-Authentifizierung erforderlich.',
     });
-    expect(result).toEqual({ locked: true, lockVersion: 1 });
+    expect(assertFeedbackHostAccessMock).not.toHaveBeenCalled();
   });
 
   it('vergibt bei parallelen Sperrmutationen atomar strikt steigende Versionen', async () => {
@@ -2046,7 +2044,8 @@ describe('quickFeedback.vote und Session-Status', () => {
       lockVersion: 0,
       totalVotes: 0,
       distribution: { POSITIVE: 0, NEUTRAL: 0, NEGATIVE: 0 },
-      sessionBound: false,
+      sessionBound: true,
+      sessionId: SESSION_ID,
     });
     let stored = initial;
     let initialReaders = 0;
@@ -2095,50 +2094,28 @@ describe('quickFeedback.vote und Session-Status', () => {
       case: 'error',
       mode: 'direct',
       contract: 'UNAUTHORIZED',
-      title: 'lehnt Standalone-Blitzlicht-Steuerung ohne Blitzlicht-Host-Token ab',
+      title: 'lehnt sessiongebundene Blitzlicht-Steuerung ohne Host-Token ab',
     },
     async () => {
-      const { TRPCError } = await import('@trpc/server');
-      assertFeedbackHostAccessMock.mockRejectedValue(
-        new TRPCError({
-          code: 'UNAUTHORIZED',
-          message: 'Blitzlicht-Host-Authentifizierung erforderlich.',
-        }),
-      );
+      extractHostTokenMock.mockReturnValue(null);
       redisMock.get.mockResolvedValue(
         JSON.stringify({
           type: 'MOOD',
           locked: false,
           totalVotes: 0,
           distribution: { POSITIVE: 0, NEUTRAL: 0, NEGATIVE: 0 },
-          sessionBound: false,
+          sessionBound: true,
+          sessionId: SESSION_ID,
         }),
       );
 
       await expect(caller.toggleLock({ sessionCode: 'ABC123' })).rejects.toMatchObject({
         code: 'UNAUTHORIZED',
-        message: 'Blitzlicht-Host-Authentifizierung erforderlich.',
+        message: 'Host-Authentifizierung erforderlich.',
       });
+      expect(assertFeedbackHostAccessMock).not.toHaveBeenCalled();
     },
   );
-
-  it('lehnt sessiongebundene Blitzlicht-Steuerung ohne Host-Token ab', async () => {
-    extractHostTokenMock.mockReturnValue(null);
-    redisMock.get.mockResolvedValue(
-      JSON.stringify({
-        type: 'MOOD',
-        locked: false,
-        totalVotes: 0,
-        distribution: { POSITIVE: 0, NEUTRAL: 0, NEGATIVE: 0 },
-        sessionBound: true,
-      }),
-    );
-
-    await expect(hostCaller.toggleLock({ sessionCode: 'ABC123' })).rejects.toMatchObject({
-      code: 'UNAUTHORIZED',
-      message: 'Host-Authentifizierung erforderlich.',
-    });
-  });
 
   it('verhindert atomar eine späte Host-Mutation nach gesetzter Purge-Fence', async () => {
     const sessionId = '6a8edced-5f8f-4cfa-9176-454fac9570ad';
@@ -2303,7 +2280,8 @@ describe('quickFeedback.vote und Session-Status', () => {
           locked: true,
           totalVotes: 4,
           distribution: { POSITIVE: 3, NEUTRAL: 1, NEGATIVE: 0 },
-          sessionBound: false,
+          sessionBound: true,
+          sessionId: SESSION_ID,
           discussion: true,
           currentRound: 2,
         }),
@@ -2334,17 +2312,18 @@ describe('quickFeedback.vote und Session-Status', () => {
       case: 'error',
       mode: 'direct',
       contract: 'UNAUTHORIZED',
-      title: 'fordert für einen Typwechsel einen gültigen Blitzlicht-Host-Token',
+      title: 'fordert für einen Typwechsel ein gültiges Session-Host-Token',
     },
     async () => {
-      assertFeedbackHostAccessMock.mockRejectedValue(new TRPCError({ code: 'UNAUTHORIZED' }));
+      extractHostTokenMock.mockReturnValue(null);
       redisMock.get.mockResolvedValue(
         JSON.stringify({
           type: 'MOOD',
           locked: false,
           totalVotes: 0,
           distribution: { POSITIVE: 0, NEUTRAL: 0, NEGATIVE: 0 },
-          sessionBound: false,
+          sessionBound: true,
+          sessionId: SESSION_ID,
         }),
       );
 
@@ -2373,7 +2352,8 @@ describe('quickFeedback.vote und Session-Status', () => {
             showLiveResults: false,
             totalVotes: 3,
             distribution: { YES: 2, NO: 1, MAYBE: 0 },
-            sessionBound: false,
+            sessionBound: true,
+            sessionId: SESSION_ID,
           }),
         )
         .mockResolvedValueOnce(
@@ -2383,7 +2363,8 @@ describe('quickFeedback.vote und Session-Status', () => {
             showLiveResults: false,
             totalVotes: 4,
             distribution: { YES: 3, NO: 1, MAYBE: 0 },
-            sessionBound: false,
+            sessionBound: true,
+            sessionId: SESSION_ID,
           }),
         );
 
@@ -2406,10 +2387,10 @@ describe('quickFeedback.vote und Session-Status', () => {
       case: 'error',
       mode: 'direct',
       contract: 'UNAUTHORIZED',
-      title: 'schützt die Ergebnisfreigabe mit dem Host-Token',
+      title: 'schützt die Ergebnisfreigabe mit dem Session-Host-Token',
     },
     async () => {
-      assertFeedbackHostAccessMock.mockRejectedValue(new TRPCError({ code: 'UNAUTHORIZED' }));
+      extractHostTokenMock.mockReturnValue(null);
       redisMock.get.mockResolvedValue(
         JSON.stringify({
           type: 'YESNO',
@@ -2417,7 +2398,8 @@ describe('quickFeedback.vote und Session-Status', () => {
           showLiveResults: false,
           totalVotes: 0,
           distribution: { YES: 0, NO: 0, MAYBE: 0 },
-          sessionBound: false,
+          sessionBound: true,
+          sessionId: SESSION_ID,
         }),
       );
 
@@ -2442,7 +2424,8 @@ describe('quickFeedback.vote und Session-Status', () => {
           locked: true,
           totalVotes: 3,
           distribution: { YES: 2, NO: 1, MAYBE: 0 },
-          sessionBound: false,
+          sessionBound: true,
+          sessionId: SESSION_ID,
           discussion: true,
           currentRound: 2,
         }),
@@ -2470,17 +2453,18 @@ describe('quickFeedback.vote und Session-Status', () => {
       case: 'error',
       mode: 'direct',
       contract: 'UNAUTHORIZED',
-      title: 'verweigert das Zurücksetzen ohne Blitzlicht-Host-Token',
+      title: 'verweigert das Zurücksetzen ohne Session-Host-Token',
     },
     async () => {
-      assertFeedbackHostAccessMock.mockRejectedValue(new TRPCError({ code: 'UNAUTHORIZED' }));
+      extractHostTokenMock.mockReturnValue(null);
       redisMock.get.mockResolvedValue(
         JSON.stringify({
           type: 'YESNO',
           locked: false,
           totalVotes: 0,
           distribution: { YES: 0, NO: 0, MAYBE: 0 },
-          sessionBound: false,
+          sessionBound: true,
+          sessionId: SESSION_ID,
         }),
       );
 
@@ -2505,7 +2489,8 @@ describe('quickFeedback.vote und Session-Status', () => {
           locked: false,
           totalVotes: 3,
           distribution: { YES: 2, NO: 1, MAYBE: 0 },
-          sessionBound: false,
+          sessionBound: true,
+          sessionId: SESSION_ID,
         }),
       );
       redisMock.hgetall.mockResolvedValue({ [VOTER_ID]: 'YES' });
@@ -2544,7 +2529,8 @@ describe('quickFeedback.vote und Session-Status', () => {
           locked: true,
           totalVotes: 3,
           distribution: { YES: 2, NO: 1, MAYBE: 0 },
-          sessionBound: false,
+          sessionBound: true,
+          sessionId: SESSION_ID,
           discussion: true,
         }),
       );
@@ -2570,7 +2556,8 @@ describe('quickFeedback.vote und Session-Status', () => {
           locked: true,
           totalVotes: 3,
           distribution: { YES: 2, NO: 1, MAYBE: 0 },
-          sessionBound: false,
+          sessionBound: true,
+          sessionId: SESSION_ID,
           discussion: true,
           currentRound: 1,
           round1Total: 3,
@@ -2613,7 +2600,8 @@ describe('quickFeedback.vote und Session-Status', () => {
           locked: false,
           totalVotes: 0,
           distribution: { YES: 0, NO: 0, MAYBE: 0 },
-          sessionBound: false,
+          sessionBound: true,
+          sessionId: SESSION_ID,
           discussion: false,
         }),
       );

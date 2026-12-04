@@ -8,7 +8,7 @@
  *  3. Zwei-Client-Session: Teilnehmende öffnen während ACTIVE, schließen,
  *     stimmen danach unverändert ab; Host bleibt steuerbar
  *  4. Immersive Host-Utility und Join-Footer
- *  5. Eigenständiges Blitzlicht (Host + Vote)
+ *  5. Sitzungsgebundenes Blitzlicht (Host + Vote)
  *  6. Negativ: Presenteransicht ohne CTA
  *
  * Run (Dev):
@@ -25,7 +25,6 @@ const BASE_URL = (process.env.BASE_URL || 'http://localhost:4200').replace(/\/+$
 const TRPC_URL = (process.env.TRPC_URL || 'http://localhost:3000/trpc').replace(/\/+$/, '');
 const ARTIFACT_DIR = process.env.SMOKE_ARTIFACT_DIR || 'tmp/product-feedback-in-app-e2e';
 const HOST_TOKEN_STORAGE_PREFIX = 'arsnova-host-token:';
-const FEEDBACK_HOST_TOKEN_PREFIX = 'arsnova-feedback-host-token:';
 const DESKTOP = { width: 1280, height: 900 };
 const MOBILE = { width: 390, height: 844 };
 const IMPROVE_NAME =
@@ -794,20 +793,30 @@ async function main() {
     await hostContext.close();
     await voteContext.close();
 
-    // ── 4) Eigenständiges Blitzlicht ───────────────────────────────────────
-    const blitz = await publicTrpc.quickFeedback.create.mutate({ type: 'MOOD' });
-    const blitzCode = String(blitz.sessionCode).toUpperCase();
-    const blitzHostToken = blitz.hostToken;
-    ensure(blitzCode.length >= 4, 'quickFeedback.create ohne Code');
+    // ── 4) Sitzungsgebundenes Blitzlicht ───────────────────────────────────
+    const blitzSession = await publicTrpc.session.create.mutate({
+      type: 'QUIZ',
+      quickFeedbackEnabled: true,
+      title: 'Product Feedback Blitzlicht',
+    });
+    const blitzCode = String(blitzSession.code).toUpperCase();
+    const blitzHostToken = blitzSession.hostToken;
+    ensure(blitzCode.length >= 4, 'session.create ohne Code');
     ensure(
       typeof blitzHostToken === 'string' && blitzHostToken.length > 10,
-      'ohne Feedback-Host-Token',
+      'session.create ohne hostToken',
     );
+    const blitzHostTrpc = createHostTrpc(blitzHostToken);
+    const blitzRound = await blitzHostTrpc.quickFeedback.create.mutate({
+      type: 'MOOD',
+      sessionCode: blitzCode,
+    });
+    ensure(blitzRound.sessionCode === blitzCode, 'Blitzlicht ohne Session-Code');
 
     const blitzHostContext = await browser.newContext({ viewport: DESKTOP });
     const blitzHostPage = await blitzHostContext.newPage();
-    await injectHostToken(blitzHostPage, blitzCode, blitzHostToken, FEEDBACK_HOST_TOKEN_PREFIX);
-    await blitzHostPage.goto(`${BASE_URL}/feedback/${blitzCode}`, {
+    await injectHostToken(blitzHostPage, blitzCode, blitzHostToken);
+    await blitzHostPage.goto(`${BASE_URL}/session/${blitzCode}/host?tab=quickFeedback`, {
       waitUntil: 'domcontentloaded',
       timeout: 30_000,
     });
@@ -824,7 +833,7 @@ async function main() {
 
     const blitzVoteContext = await browser.newContext({ viewport: DESKTOP });
     const blitzVotePage = await blitzVoteContext.newPage();
-    await blitzVotePage.goto(`${BASE_URL}/feedback/${blitzCode}/vote`, {
+    await blitzVotePage.goto(`${BASE_URL}/session/${blitzCode}/vote?tab=quickFeedback`, {
       waitUntil: 'domcontentloaded',
       timeout: 30_000,
     });

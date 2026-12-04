@@ -12,7 +12,6 @@ import {
   getLocaleFromPath,
   getPreferredJoinLocale,
 } from './core/locale-from-path';
-import { hasFeedbackHostToken, normalizeFeedbackCode } from './core/feedback-host-token';
 import { getSessionEntryCommands } from './core/host-session-token';
 import { localizeCommands } from './core/locale-router';
 import type { SessionHostComponent } from './features/session/session-host/session-host.component';
@@ -133,18 +132,19 @@ const redirectJoinToPreferredLocale: CanActivateFn = (route) => {
   });
 };
 
-const requireFeedbackHostToken: CanActivateFn = (route) => {
+const redirectLegacyFeedbackToSessionVote: CanActivateFn = (route) => {
+  const router = inject(Router);
   const codeParam = getCodeParamFromRoute(route);
-  if (!codeParam) {
-    return inject(Router).createUrlTree(localizeCommands(['']));
+  if (!codeParam || !/^[a-zA-Z0-9]{6}$/.test(codeParam.trim())) {
+    return router.createUrlTree(localizeCommands(['']));
   }
 
-  const code = normalizeFeedbackCode(codeParam);
-  if (hasFeedbackHostToken(code)) {
-    return true;
-  }
-
-  return inject(Router).createUrlTree(localizeCommands(['feedback', code, 'vote']));
+  return router.createUrlTree(
+    localizeCommands(['session', codeParam.trim().toUpperCase(), 'vote']),
+    {
+      queryParams: { tab: 'quickFeedback' },
+    },
+  );
 };
 
 const SUPPORTED_LOCALES = ['de', 'en', 'fr', 'it', 'es'];
@@ -256,15 +256,14 @@ const mainRoutes: Routes = [
     ],
   },
   {
-    path: 'feedback/:code',
-    canActivate: [requireFeedbackHostToken],
-    loadComponent: () =>
-      import('./features/feedback/feedback-host.component').then((m) => m.FeedbackHostComponent),
+    path: 'feedback/:code/vote',
+    canActivate: [redirectLegacyFeedbackToSessionVote],
+    loadComponent: () => import('./features/home/home.component').then((m) => m.HomeComponent),
   },
   {
-    path: 'feedback/:code/vote',
-    loadComponent: () =>
-      import('./features/feedback/feedback-vote.component').then((m) => m.FeedbackVoteComponent),
+    path: 'feedback/:code',
+    canActivate: [redirectLegacyFeedbackToSessionVote],
+    loadComponent: () => import('./features/home/home.component').then((m) => m.HomeComponent),
   },
   {
     path: 'join/:code',

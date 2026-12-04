@@ -142,10 +142,8 @@ Sie konkretisiert ADR `docs/architecture/decisions/0010-blitzlicht-as-core-live-
 
 ### Beenden
 
-- Standalone-Blitzlicht und Blitzlicht-in-Session brauchen beide eine sichtbare Beenden-Aktion.
-- Das Verhalten ist kontextabhaengig:
-  - in einer Veranstaltung: Session beenden
-  - standalone: Blitzlicht-Runde beenden
+- Die Blitzlicht-Runde in der Session braucht eine sichtbare Beenden-Aktion. Sie beendet die Redis-Runde und nicht automatisch die ganze Session.
+- Session beenden bleibt die eigene Aktion der Veranstaltung.
 - Beenden erfolgt nie stillschweigend, sondern mit klarer Bestaetigung.
 
 ### Tempo

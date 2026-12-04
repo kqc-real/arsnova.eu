@@ -670,6 +670,34 @@ describe('FeedbackHostComponent', () => {
     expect(navigateByUrlSpy).not.toHaveBeenCalled();
   });
 
+  it('startet eine eingebettete Session-Runde nur mit dem Session-Code', async () => {
+    const { trpc } = await import('../../core/trpc.client');
+    const route = TestBed.inject(ActivatedRoute);
+    (route.snapshot as { paramMap: ReturnType<typeof convertToParamMap> }).paramMap =
+      convertToParamMap({});
+    const router = TestBed.inject(Router);
+    const navigateSpy = vi.spyOn(router, 'navigate').mockResolvedValue(true);
+    vi.mocked(trpc.quickFeedback.create.mutate).mockClear();
+    setFeedbackHostTokenMock.mockClear();
+
+    const fixture = TestBed.createComponent(FeedbackHostComponent);
+    fixture.componentRef.setInput('embeddedInSession', true);
+    fixture.componentRef.setInput('sessionCode', 'SES123');
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    await fixture.componentInstance.startRound('TEMPO');
+
+    expect(trpc.quickFeedback.create.mutate).toHaveBeenCalledTimes(1);
+    expect(trpc.quickFeedback.create.mutate).toHaveBeenCalledWith({
+      sessionCode: 'SES123',
+      type: 'TEMPO',
+    });
+    expect(setFeedbackHostTokenMock).not.toHaveBeenCalled();
+    expect(navigateSpy).not.toHaveBeenCalled();
+    fixture.destroy();
+  });
+
   it('startet nach einem fehlgeschlagenen Ergebnisabruf keine neue Runde', async () => {
     const { trpc } = await import('../../core/trpc.client');
     const route = TestBed.inject(ActivatedRoute);

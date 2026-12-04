@@ -1,7 +1,7 @@
 /**
  * Quick-Feedback Router – One-Shot-Feedback (Mood / Sterne / ABCD / YesNo).
- * Standalone-Daten liegen mit 30 Minuten TTL in Redis; sessiongebundene Pfade
- * gleichen zusätzlich mit PostgreSQL ab.
+ * Blitzlicht liegt nur noch in einer Live-Session: Redis hält die Runde,
+ * PostgreSQL die Session und den Host-Zugang.
  */
 import { TRPCError } from '@trpc/server';
 import {
@@ -28,28 +28,19 @@ import {
   quickFeedbackDefaultsToLiveResults,
   isQaChannelJoinable,
 } from '@arsnova/shared-types';
-import { hostProcedure, publicProcedure, resolveClientIp, router } from '../trpc';
+import { hostProcedure, publicProcedure, router } from '../trpc';
 import { getRedis } from '../redis';
 import { prisma } from '../db';
 import { recordVoteActivity } from '../lib/loadSignal';
 import { getActiveParticipantIdsForSession, touchParticipantPresence } from '../lib/presence';
 import { assertHostSessionAccessFromContext, type HostTokenContext } from '../lib/hostAuth';
-import { requireInstanceCreateAccess } from '../lib/instanceCreateAccess';
-import {
-  assertFeedbackHostAccess,
-  createFeedbackHostToken,
-  invalidateFeedbackHostToken,
-} from '../lib/feedbackHostAuth';
 import {
   calculateTempoTrend,
   parseTempoBucketPayloads,
   tempoBucketStartMs,
   type TempoBucketSnapshot,
 } from '../lib/quickFeedbackTempo';
-import {
-  checkQuickFeedbackSessionCreateRate,
-  checkQuickFeedbackStandaloneCreateRate,
-} from '../lib/rateLimit';
+import { checkQuickFeedbackSessionCreateRate } from '../lib/rateLimit';
 import type { SessionCodeFailureSource } from '../lib/abuseTelemetry';
 import { rejectInvalidSessionCode } from '../lib/invalidSessionCode';
 import { isSessionEffectivelyFinished } from '../lib/sessionLifecycle';
@@ -432,9 +423,9 @@ async function resolveQuickFeedbackAvailability(
   let feedback: StoredQuickFeedbackResult | null = null;
   if (raw) {
     try {
-      feedback = parseStoredQuickFeedbackResult(raw);
-      if (feedback.sessionBound !== true) {
-        return { active: true as const };
+      const parsed = parseStoredQuickFeedbackResult(raw);
+      if (parsed.sessionBound === true) {
+        feedback = parsed;
       }
     } catch {
       feedback = null;
@@ -596,17 +587,6 @@ async function mutateQuickFeedback(
     locked: typeof payload.locked === 'boolean' ? payload.locked : undefined,
     lockVersion: typeof payload.lockVersion === 'number' ? payload.lockVersion : undefined,
   };
-}
-
-function generateCode(): string {
-  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-  let code = '';
-  const bytes = new Uint8Array(6);
-  crypto.getRandomValues(bytes);
-  for (const b of bytes) {
-    code += chars[b % chars.length];
-  }
-  return code;
 }
 
 function validValues(type: QuickFeedbackType): readonly string[] {
@@ -844,14 +824,16 @@ async function loadQuickFeedbackForHost(
   }
 
   const result = parseStoredQuickFeedbackResult(raw);
-  if (result.sessionBound === true) {
-    await assertHostSessionAccessFromContext(ctx, code);
-    const gate = await loadSessionQuickFeedbackGate(code);
-    assertStoredQuickFeedbackSession(result, gate);
-    if (!allowEndedRead) assertSessionQuickFeedbackEnabledGate(gate);
-  } else {
-    await assertFeedbackHostAccess(ctx.req, code, ctx.connectionParams);
+  if (result.sessionBound !== true) {
+    throw new TRPCError({
+      code: 'NOT_FOUND',
+      message: 'Feedback-Runde nicht gefunden oder abgelaufen.',
+    });
   }
+  await assertHostSessionAccessFromContext(ctx, code);
+  const gate = await loadSessionQuickFeedbackGate(code);
+  assertStoredQuickFeedbackSession(result, gate);
+  if (!allowEndedRead) assertSessionQuickFeedbackEnabledGate(gate);
 
   return result;
 }
@@ -917,8 +899,10 @@ async function buildQuickFeedbackAudienceSnapshot(
   sourcePromise: Promise<QuickFeedbackAudienceSource>,
 ): Promise<QuickFeedbackResult | null> {
   const { result } = await sourcePromise;
-  if (!result) {
-    await protectMissingQuickFeedbackCode(code, 'pollReconnect');
+  if (!result || result.sessionBound !== true) {
+    if (!result) {
+      await protectMissingQuickFeedbackCode(code, 'pollReconnect');
+    }
     return null;
   }
   const gate =
@@ -1031,34 +1015,18 @@ export const quickFeedbackRouter = router({
     .input(CreateQuickFeedbackInputSchema)
     .output(CreateQuickFeedbackOutputSchema)
     .mutation(async ({ ctx, input }) => {
-      const code = input.sessionCode?.toUpperCase() ?? generateCode();
-      const sessionBound = !!input.sessionCode;
-      let sessionId: string | undefined;
-      if (input.sessionCode) {
-        await assertHostSessionAccessFromContext(ctx, code);
-        const limit = await checkQuickFeedbackSessionCreateRate(code);
-        if (!limit.allowed) {
-          throw new TRPCError({
-            code: 'TOO_MANY_REQUESTS',
-            message: 'Zu viele Blitzlicht-Starts. Bitte kurz warten.',
-            cause: { retryAfterSeconds: limit.retryAfterSeconds },
-          });
-        }
-        sessionId = (await assertSessionQuickFeedbackEnabled(code)).id;
-      } else {
-        await requireInstanceCreateAccess(ctx.req);
-        const limit = await checkQuickFeedbackStandaloneCreateRate(resolveClientIp(ctx.req).ip);
-        if (!limit.allowed) {
-          throw new TRPCError({
-            code: 'TOO_MANY_REQUESTS',
-            message: 'Zu viele Blitzlicht-Erstellungen. Bitte später erneut versuchen.',
-            cause: { retryAfterSeconds: limit.retryAfterSeconds },
-          });
-        }
+      const code = input.sessionCode.trim().toUpperCase();
+      await assertHostSessionAccessFromContext(ctx, code);
+      const limit = await checkQuickFeedbackSessionCreateRate(code);
+      if (!limit.allowed) {
+        throw new TRPCError({
+          code: 'TOO_MANY_REQUESTS',
+          message: 'Zu viele Blitzlicht-Starts. Bitte kurz warten.',
+          cause: { retryAfterSeconds: limit.retryAfterSeconds },
+        });
       }
-      const redis = getRedis();
+      const sessionId = (await assertSessionQuickFeedbackEnabled(code)).id;
       const key = feedbackKey(code);
-
       const initial: StoredQuickFeedbackResult = {
         type: input.type,
         locked: false,
@@ -1067,31 +1035,14 @@ export const quickFeedbackRouter = router({
         totalVotes: 0,
         distribution: emptyDistribution(input.type),
         roundStartedAt: new Date().toISOString(),
-        sessionBound,
-        ...(sessionId
-          ? {
-              sessionId,
-              participantVotesValidated: true as const,
-              validatedParticipantVoteCount: 0,
-            }
-          : {}),
+        sessionBound: true,
+        sessionId,
+        participantVotesValidated: true,
+        validatedParticipantVoteCount: 0,
       };
 
-      if (sessionId) {
-        await createSessionBoundQuickFeedback(code, sessionId, initial);
-      } else {
-        const multi = redis.multi();
-        multi.set(key, JSON.stringify(initial), 'EX', FEEDBACK_TTL_SECONDS);
-        multi.del(votersKey(code));
-        multi.del(choicesKey(code));
-        multi.del(choicesR1Key(code));
-        multi.del(tempoBucketsKey(code));
-        multi.set(knownFeedbackKey(code), '1', 'EX', KNOWN_FEEDBACK_TTL_SECONDS);
-        await multi.exec();
-      }
-
-      const hostToken = sessionBound ? null : await createFeedbackHostToken(code);
-      return { feedbackId: key, sessionCode: code, hostToken };
+      await createSessionBoundQuickFeedback(code, sessionId, initial);
+      return { feedbackId: key, sessionCode: code };
     }),
 
   changeType: publicProcedure
@@ -1184,7 +1135,6 @@ export const quickFeedbackRouter = router({
       const result = await loadQuickFeedbackForHost(ctx, code);
 
       await mutateQuickFeedback(code, result, 'END', KNOWN_FEEDBACK_GRACE_SECONDS);
-      await invalidateFeedbackHostToken(code);
 
       return { ok: true };
     }),
@@ -1254,8 +1204,9 @@ export const quickFeedbackRouter = router({
     }),
 
   /**
-   * Rückwärtskompatibler kombinierter Join-Resolver: aktives Blitzlicht wird
-   * allein in Redis erkannt; andernfalls folgt genau ein Session-Lookup.
+   * Kombinierter Join-Resolver: nur ein sessiongebundenes Blitzlicht gilt als
+   * aktiv. Ein übrig gebliebener kanalloser Redis-Stand wird ignoriert, danach
+   * folgt genau ein Session-Lookup.
    */
   isActive: publicProcedure
     .input(QuickFeedbackIsActiveInputSchema)
@@ -1278,16 +1229,19 @@ export const quickFeedbackRouter = router({
       throw error;
     });
 
-    const gate =
-      result.sessionBound === true ? await assertSessionAllowsQuickFeedbackVote(code) : null;
-    if (result.sessionBound === true) {
-      const sessionId = assertStoredQuickFeedbackSession(result, gate);
-      await assertParticipantCapability({
-        ctx,
-        sessionId,
-        participantId: input.voterId,
+    if (result.sessionBound !== true) {
+      throw new TRPCError({
+        code: 'NOT_FOUND',
+        message: 'Feedback-Runde nicht gefunden oder abgelaufen.',
       });
     }
+    const gate = await assertSessionAllowsQuickFeedbackVote(code);
+    const sessionId = assertStoredQuickFeedbackSession(result, gate);
+    await assertParticipantCapability({
+      ctx,
+      sessionId,
+      participantId: input.voterId,
+    });
 
     if (result.locked) {
       throw new TRPCError({ code: 'FORBIDDEN', message: 'Abstimmung ist geschlossen.' });
@@ -1317,15 +1271,19 @@ export const quickFeedbackRouter = router({
     .input(QuickFeedbackVoteInputSchema.pick({ sessionCode: true, voterId: true }))
     .mutation(async ({ ctx, input }) => {
       const result = await loadQuickFeedbackForVote(input.sessionCode.toUpperCase());
-      if (result.sessionBound === true) {
-        const gate = await assertSessionAllowsQuickFeedbackVote(input.sessionCode.toUpperCase());
-        assertStoredQuickFeedbackSession(result, gate);
-        await assertParticipantCapability({
-          ctx,
-          sessionId: gate.id,
-          participantId: input.voterId,
+      if (result.sessionBound !== true) {
+        throw new TRPCError({
+          code: 'NOT_FOUND',
+          message: 'Feedback-Runde nicht gefunden oder abgelaufen.',
         });
       }
+      const gate = await assertSessionAllowsQuickFeedbackVote(input.sessionCode.toUpperCase());
+      assertStoredQuickFeedbackSession(result, gate);
+      await assertParticipantCapability({
+        ctx,
+        sessionId: gate.id,
+        participantId: input.voterId,
+      });
       await clearTempoVote(input);
       return { ok: true };
     }),
@@ -1347,13 +1305,14 @@ export const quickFeedbackRouter = router({
       }
 
       const result = parseStoredQuickFeedbackResult(raw);
-      const gate =
-        result.sessionBound === true
-          ? await loadSessionQuickFeedbackGate(code).catch(() => null)
-          : null;
-      if (result.sessionBound === true) {
-        assertStoredQuickFeedbackSession(result, gate);
+      if (result.sessionBound !== true) {
+        throw new TRPCError({
+          code: 'NOT_FOUND',
+          message: 'Feedback-Runde nicht gefunden oder abgelaufen.',
+        });
       }
+      const gate = await loadSessionQuickFeedbackGate(code).catch(() => null);
+      assertStoredQuickFeedbackSession(result, gate);
       if (gate) {
         if (!gate.quickFeedbackEnabled) {
           throw new TRPCError({
@@ -1554,44 +1513,10 @@ async function clearTempoVote(
     return;
   }
 
-  const cKey = choicesKey(code);
-  const previous = await redis.hget(cKey, input.voterId);
-  const tempoValues = TempoValueEnum.options as readonly string[];
-
-  if (typeof previous !== 'string' || !tempoValues.includes(previous)) {
-    await redis.hdel(cKey, input.voterId);
-    return;
-  }
-
-  result.distribution = Object.fromEntries(
-    TempoValueEnum.options.map((value) => [value, tempoCount(result.distribution, value)]),
-  ) as Record<string, number>;
-  result.distribution[previous] = Math.max(0, tempoCount(result.distribution, previous) - 1);
-  result.totalVotes = TempoValueEnum.options.reduce(
-    (sum, value) => sum + tempoCount(result.distribution, value),
-    0,
-  );
-  result.currentRound = undefined;
-  result.discussion = undefined;
-  result.round1Distribution = undefined;
-  result.round1Total = undefined;
-  result.opinionShift = undefined;
-  result.tempoTrend = undefined;
-
-  const bucketPayload = JSON.stringify({
-    distribution: result.distribution,
-    totalVotes: result.totalVotes,
+  throw new TRPCError({
+    code: 'NOT_FOUND',
+    message: 'Feedback-Runde nicht gefunden oder abgelaufen.',
   });
-  const bucketKey = tempoBucketsKey(code);
-  const multi = redis.multi();
-  multi.set(key, JSON.stringify(result), 'EX', FEEDBACK_TTL_SECONDS);
-  multi.set(knownFeedbackKey(code), '1', 'EX', KNOWN_FEEDBACK_TTL_SECONDS);
-  multi.hdel(cKey, input.voterId);
-  multi.expire(cKey, FEEDBACK_TTL_SECONDS);
-  multi.hset(bucketKey, String(tempoBucketStartMs()), bucketPayload);
-  multi.expire(bucketKey, FEEDBACK_TTL_SECONDS);
-  await multi.exec();
-  void recordVoteActivity();
 }
 
 async function resolveTempoActiveParticipants(

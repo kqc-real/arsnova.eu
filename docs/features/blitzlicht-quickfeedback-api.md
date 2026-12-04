@@ -1,7 +1,7 @@
 # Blitzlicht · tRPC `quickFeedback` (API-Referenz)
 
 > **Zielgruppe:** Entwickler  
-> **Stand:** 2026-08-25 · Abgleich mit `apps/backend/src/routers/quickFeedback.ts`
+> **Stand:** 2026-12-04 · Abgleich mit `apps/backend/src/routers/quickFeedback.ts`
 
 In der **UI** heißt der Modus **Blitzlicht** ([ADR-0010](../architecture/decisions/0010-blitzlicht-as-core-live-mode.md), [BLITZLICHT-GUIDELINES](../ui/BLITZLICHT-GUIDELINES.md)). Technisch liegt die Domäne im tRPC-Router **`quickFeedback`** (kein Prisma; Zustand in **Redis**, TTL ca. 30 Min.).
 
@@ -10,18 +10,18 @@ In der **UI** heißt der Modus **Blitzlicht** ([ADR-0010](../architecture/decisi
 ## Einbettung in Sessions
 
 - Feld **`Session.quickFeedbackEnabled`**: Blitzlicht-Kanal für dieselbe Session ([ADR-0009](../architecture/decisions/0009-unified-live-session-channels.md)).
-- **`quickFeedback.create`** mit `sessionCode`: Backend prüft, ob die Session existiert und Blitzlicht aktiviert ist (`assertSessionQuickFeedbackEnabled`).
-- **Standalone** (Startseite): `create` ohne Session-Code erzeugt einen neuen 6-stelligen Code und schreibt nur Redis-Keys.
-- **Kombinierte Codeauflösung:** `isActive` und `isActiveForReconnect` lösen einen aktiven Standalone-Code direkt über den Redis-Hauptdatensatz auf. Für einen gültigen Standalone-Code findet kein Session-Lookup in PostgreSQL statt; nur wenn kein aktiver Redis-Datensatz existiert, wird der Session-Kontext genau einmal geprüft.
-- **Create-Limits:** Standalone-Create nutzt großzügige kombinierte Global-/Shared-NAT-Budgets. Der IP-Key stammt nur aus Express' gemäß `TRUST_PROXY_HOPS` berechnetem `req.ip`, nicht aus rohen Proxy-Headern. Session-Create wird nach erfolgreicher Host-Prüfung pro Session begrenzt (120/Minute im Standardprofil), niemals eng pro Hörsaal-IP.
-- **Session-Ende:** `session.end` ist nicht `quickFeedback.end`. Die Session setzt `FINISHED` und der Session-Vote verlaesst jeden aktiven Kanal; `quickFeedback.end` beendet nur die Redis-Runde zum Code.
+- **`quickFeedback.create`** verlangt `sessionCode`. Das Backend prüft den Session-Host und, ob die Session Blitzlicht erlaubt (`assertSessionQuickFeedbackEnabled`). Die Antwort ist `{ feedbackId, sessionCode }` ohne Host-Token.
+- **Kein kanalloser Start:** Ein Aufruf ohne `sessionCode` scheitert an der Eingabeprüfung. Das Instanz-Gate und ein IP-Budget gelten für diese Procedure nicht. Alte Redis-Datensätze mit `sessionBound !== true` werden nicht ausgeliefert und nicht exportiert; sie laufen über ihre TTL aus.
+- **Codeauflösung:** `isActive` behandelt nur einen Redis-Datensatz mit `sessionBound === true` als Blitzlicht und lädt danach die Session. Ein kanalloser Rest verdeckt keinen Session-Code. Die Antwort enthält bei einer aktiven Session `sessionStatus`, `sessionType` und `qaJoinable`.
+- **Create-Limits:** Nach der Host-Prüfung gilt das Session-Budget (120 Starts pro Session und Minute im Standardprofil), niemals eng pro Hörsaal-IP.
+- **Session-Ende:** `session.end` ist nicht `quickFeedback.end`. Die Session setzt `FINISHED` und der Session-Vote verlässt jeden aktiven Kanal; `quickFeedback.end` beendet nur die Redis-Runde zum Session-Code.
+- **Alte Adressen:** `/feedback/:code` und `/feedback/:code/vote` leiten auf `/session/:code/vote?tab=quickFeedback` um. Die Startseite öffnet ein aktives Session-Blitzlicht direkt dort.
 
 ## Autorisierung
 
-- **Session-gebundenes Blitzlicht:** host-only Mutationen erwarten das normale Session-Host-Token über `x-host-token`.
-- **Standalone-Blitzlicht:** host-only Mutationen erwarten ein eigenes **Feedback-Host-Token** über `x-feedback-host-token`.
-- **Teilnehmendenpfad:** `/feedback/:code/vote` bleibt ohne Host-Token nutzbar; geschützt werden nur host-only Aktionen wie `changeType`, `setLiveResults`, `toggleLock`, `reset`, `end` oder `startSecondRound`.
-- Die Architektur dazu ist in [ADR-0019](../architecture/decisions/0019-host-hardening-and-owner-bound-session-access.md) festgehalten.
+- **Host:** Mutationen und Host-Abfragen erwarten das Session-Host-Token über `x-host-token`. Ein Header `x-feedback-host-token` wird nicht gelesen.
+- **Teilnehmende:** `vote`, `leaveTempo` und öffentliche `results` prüfen die Session und die Teilnehmer-Capability. Geschützt bleiben host-only Aktionen wie `changeType`, `setLiveResults`, `toggleLock`, `reset`, `end` oder `startSecondRound`.
+- Die frühere Trennung über ein Feedback-Host-Token steht historisch in [ADR-0019](../architecture/decisions/0019-host-hardening-and-owner-bound-session-access.md), Abschnitt 3. Story 8.10 hat sie aufgehoben.
 
 ---
 
@@ -29,15 +29,15 @@ In der **UI** heißt der Modus **Blitzlicht** ([ADR-0010](../architecture/decisi
 
 | Procedure          | Art          | Kurzbeschreibung                                                                                                                                             |
 | ------------------ | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `create`           | Mutation     | Neue Runde; optional `sessionCode` für eingebettetes Blitzlicht                                                                                              |
+| `create`           | Mutation     | Neue Runde in einer bestehenden Session; `sessionCode` ist erforderlich                                                                                      |
 | `changeType`       | Mutation     | Formatwechsel im laufenden Code-Kontext; setzt Verteilung/Zähler zurück                                                                                      |
 | `setLiveResults`   | Mutation     | Ändert die öffentliche Live-Freigabe der Verteilung ohne Stimmen oder Runde zurückzusetzen                                                                   |
 | `reset`            | Mutation     | Stimmen und Runden-Metadaten zurücksetzen, Format bleibt                                                                                                     |
-| `end`              | Mutation     | Redis-Keys zum Code entfernen (Standalone-/Blitzlicht-Runde beenden; nicht identisch mit `session.end`)                                                      |
+| `end`              | Mutation     | Redis-Keys der Session-Runde entfernen; nicht identisch mit `session.end`                                                                                    |
 | `toggleLock`       | Mutation     | Abstimmung sperren / entsperren (`locked`)                                                                                                                   |
 | `startDiscussion`  | Mutation     | Runde 1 einfrieren (API-Name „Discussion“); UI: **Vergleichsrunde** vorbereiten ([ADR-0010](../architecture/decisions/0010-blitzlicht-as-core-live-mode.md)) |
 | `startSecondRound` | Mutation     | Zweite Abstimmung öffnen (`currentRound = 2`)                                                                                                                |
-| `isActive`         | Query        | Prüft, ob zum Code ein aktiver Redis-Snapshot existiert                                                                                                      |
+| `isActive`         | Query        | Prüft ein sessiongebundenes Blitzlicht und liefert die Routing-Metadaten der Session                                                                         |
 | `vote`             | Mutation     | Teilnehmer-Stimme (`voterId`, `value`); klassische Formate einmal pro Runde, `TEMPO` mutable mit Wechsel und Re-Tap-Entfernen                                |
 | `results`          | Query        | Aktueller `QuickFeedbackResult` inkl. berechneter Verschiebung (Runde 2) und optionaler `tempoTrend`                                                         |
 | `hostResults`      | Query        | Host-Snapshot mit Host-Autorisierung                                                                                                                         |
@@ -47,7 +47,7 @@ In der **UI** heißt der Modus **Blitzlicht** ([ADR-0010](../architecture/decisi
 Eingaben/Ausgaben: Zod-Schemas in `@arsnova/shared-types` (z. B. `QuickFeedbackVoteInputSchema`, `QuickFeedbackResultSchema`).
 Aktuelle Formate: `MOOD`, `YESNO`, `YESNO_BINARY`, `TRUEFALSE_UNKNOWN`, `STARS`, `ABCD`, `TEMPO`.
 
-**Abgrenzung zu UI-Presets:** Blitzlicht-Ergebnisse enthalten kein globales UI-Theme und kein UI-Preset. Host-, Vote- und Present-Clients behalten ihre lokalen Browserwerte aus `ThemePresetService`; das gilt sowohl für `/session/:code/vote` als auch für `/feedback/:code/vote`.
+**Abgrenzung zu UI-Presets:** Blitzlicht-Ergebnisse enthalten kein globales UI-Theme und kein UI-Preset. Host-, Vote- und Present-Clients behalten ihre lokalen Browserwerte aus `ThemePresetService` auf `/session/:code/vote`.
 
 ### Öffentliche Ergebnisfreigabe
 
@@ -65,12 +65,11 @@ Aktuelle Formate: `MOOD`, `YESNO`, `YESNO_BINARY`, `TRUEFALSE_UNKNOWN`, `STARS`,
 - Jede schreibende Mutation, die den Hauptdatensatz erneut mit 30 Minuten TTL
   speichert, erneuert auch den Tombstone auf 35 Minuten. `end` löscht die
   Rundendaten und hält den Tombstone noch fünf Minuten.
-- So wird ein gerade abgelaufener oder bewusst beendeter Standalone-Code nicht
+- So wird ein gerade abgelaufener oder bewusst beendeter Session-Code nicht
   nachträglich als unbekannte Codeeingabe in das Fehlbudget gebucht.
-- Standalone-HTTP-Polling und die zugehörige Subscription stoppen bei
-  `NOT_FOUND`; sie erzeugen danach keine fortlaufenden automatischen
-  Fehlanfragen. Eingebettete Session-Clients folgen zusätzlich dem
-  Session-/Kanalstatus.
+- Polling und Subscription stoppen bei `NOT_FOUND` und erzeugen danach keine
+  fortlaufenden automatischen Fehlanfragen. Session-Clients folgen zusätzlich
+  dem Session-/Kanalstatus.
 
 `TEMPO` nutzt eigene Werte (`SPEED_UP`, `FOLLOWING`, `SLOW_DOWN`, `LOST`) und erweitert `QuickFeedbackResult` um `tempoTrend`. Diese Tendenz enthaelt u. a. `activeParticipants`, `tempoVotes`, `requiredVotes`, `windowSeconds` und `bucketSeconds`; die UI benennt die Host-Kennzahlen als `Online` und `Rueckmeldungen`.
 
@@ -118,7 +117,7 @@ flowchart LR
   subgraph Client
     C1[vote]
     C2[onResults / results]
-    C3[Standalone: abgelaufen/geschlossen + Home-CTA]
+    C3[Vote: Runde fehlt]
     C4[Session-Vote: Abschluss-Gate oder Home]
   end
 
@@ -136,11 +135,10 @@ flowchart LR
   S1 -.->|session.onStatusChanged FINISHED| C4
 ```
 
-Standalone-Vote erkennt eine beendete Runde über `onResults`/`results`, stoppt
-Polling und Subscription bei `NOT_FOUND` und zeigt den Fehlerzustand mit „Zur
-Startseite“. Eingebettete Session-Votes folgen dagegen dem Session-Status: Bei
-`FINISHED` wird Blitzlicht wie Q&A und Quiz verlassen;
-Q&A-/Blitzlicht-Subscriptions werden clientseitig gestoppt.
+Eine beendete Runde beendet `onResults` und lässt `results` mit `NOT_FOUND`
+enden. Der Session-Vote folgt dem Session-Status: Bei `FINISHED` wird Blitzlicht
+wie Q&A und Quiz verlassen; Q&A- und Blitzlicht-Subscriptions werden
+clientseitig gestoppt.
 
 ---
 

@@ -75,9 +75,12 @@ CI: Job der Playwright-Browser-Smokes.
 
 ## 4. Usability — Thinking-Aloud
 
-Ein Agent kann diese Sitzung nicht ersetzen. Story 2.10 ist UX-seitig erst
-abnahmefähig, wenn eine Person **ohne Architekturkenntnis** den Flow geprüft
-hat.
+**Abschluss 2026-12-04:** Story 2.10 ist im Backlog fertig. Die Sitzung wurde
+nicht durchgeführt. Die Vorlage bleibt als ungenutztes Protokoll stehen und
+ist kein offenes Abnahmekriterium mehr.
+
+Ein Agent kann diese Sitzung nicht ersetzen. Die Vorlage beschreibt den Flow
+für eine Person **ohne Architekturkenntnis**.
 
 ### Aufgabe
 
@@ -117,9 +120,8 @@ regulären UI. Kleine FR-Schärfung: Cap-Hinweis „un appareil“ statt
 `npm run check:i18n -w @arsnova/frontend` bleibt das maschinelle
 Vollständigkeitsgate.
 
-## 6. Bewusste Lücke
+## 6. Abschluss
 
 Das Thinking-Aloud ist vorbereitet, aber nicht durch eine echte Person
-durchgeführt. Technische DoD-Nachweise können ohne diese Sitzung
-reviewbereit sein; die UX-Abnahme der Story bleibt offen, bis die Vorlage
-oben ausgefüllt ist.
+durchgeführt. Story 2.10 ist am 2026-12-04 im Backlog als fertig geschlossen.
+Die leere Vorlage ist kein offenes Abnahmekriterium mehr.

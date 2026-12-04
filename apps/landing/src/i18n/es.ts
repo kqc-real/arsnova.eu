@@ -631,7 +631,7 @@ const es: Messages = {
       {
         question: '¿Puedo exigir un código de acceso para iniciar sesiones en mi instancia?',
         answer:
-          'Sí. Si alojas la plataforma, puedes exigir un código de acceso para subir cuestionarios, iniciar nuevas sesiones en directo y lanzar sondeos rápidos independientes. Comparte el código con quienes dirigen las sesiones. Lo introducirán al realizar la primera acción protegida en una pestaña. El acceso dura ocho horas de forma predeterminada. Los participantes entran con un código de sesión o un enlace QR. Puedes crear y editar cuestionarios en tu dispositivo sin código de acceso.',
+          'Sí. Si alojas la plataforma, puedes exigir un código de acceso para subir cuestionarios e iniciar nuevas sesiones en directo. El sondeo rápido empieza después con el acceso de la sesión. Comparte el código con quienes dirigen las sesiones. Lo introducirán al realizar la primera acción protegida en una pestaña. El acceso dura ocho horas de forma predeterminada. Los participantes entran con un código de sesión o un enlace QR. Puedes crear y editar cuestionarios en tu dispositivo sin código de acceso.',
         link: {
           label: 'Configurar el código de acceso (en alemán)',
           target: 'instanceCreateAccess',
