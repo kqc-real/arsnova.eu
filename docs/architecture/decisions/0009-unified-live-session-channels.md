@@ -189,7 +189,7 @@ Stand 2026-09-18, präzisiert am 2026-12-04:
 - Ist Q&A eingerichtet (`qa` sichtbar und nicht `UNCONFIGURED` oder `DISABLED`), öffnet der Host nach `FINISHED` das Q&A-Forum. Das gilt für den Live-Karten- und Recovery-Link `?tab=qa` und für den Aufruf ohne `tab`, auch wenn im selben Tab zuvor der Quiz-Kanal für die Präsentation gemerkt wurde.
 - Ein explizites `?tab=quiz` öffnet weiterhin die Quiz-Abschlussansicht. `?tab=quickFeedback` fällt nach `hostEnded` auf das eingerichtete Q&A-Forum, sonst auf die Quiz-Abschlussansicht.
 - Die Kanalwahl entfällt erst bei `hostEnded`. Nach einem Quiz-`FINISHED` mit noch offenem Q&A bleiben die Tabs sichtbar.
-- Die direkte Rückkehr aus der Präsentationsansicht stellt den gemerkten Host-Kanal nur wieder her, solange `hostEnded` nicht gesetzt ist. `SessionPresentationState` verbraucht diesen Blick einmalig.
+- Zurück zum Host, das Verlassen des Vollbilds und die Zurück-Funktion des Browsers stellen den gemerkten Host-Kanal wieder her, solange `hostEnded` nicht gesetzt ist. `SessionPresentationState` verbraucht diesen Blick einmalig.
 - Das aktive Beenden einer laufenden Quiz-Session mit auswertbaren Ergebnissen bleibt auf der Quiz-Abschlussansicht. Ein späterer Aufruf folgt wieder den Regeln oben.
 - Nach `hostEnded` entfällt die Host-Fristzeile samt `Q&A-Einstellungen`. Sichtbar bleibt der Hinweis, vorhandene Inhalte bis zum Ende der Nachbereitung ausschließlich zu lesen und zu exportieren.
 

@@ -219,8 +219,10 @@ Vote-Exit hinzu und ändert Q&A-Öffnung nicht
 
 Der Host-Wiedereinstieg nach `FINISHED` folgt zusätzlich der Kanalregel in
 [session-lifecycle.md](session-lifecycle.md): Live-Karte und Recovery öffnen
-mit `?tab=qa` das eingerichtete Forum. Ein Aufruf ohne `tab` tut dasselbe und
-ignoriert einen zuvor gemerkten Quiz-Kanal. `?tab=quiz` öffnet die
+mit `?tab=qa` das eingerichtete Forum. Nach `hostEnded` öffnet ein Aufruf ohne
+`tab` dasselbe Forum und ignoriert einen zuvor gemerkten Quiz-Kanal. Solange
+`hostEnded` nicht gesetzt ist, stellen Zurück zum Host und die
+Browser-Zurück-Funktion den gemerkten Kanal wieder her. `?tab=quiz` öffnet die
 Quiz-Abschlussansicht. Nach `hostEnded` gibt es keine Kanalwahl mehr.
 
 Quellen: `session.ts` `join`, `vote.ts` `submit`, `isQaOpenForParticipants`,

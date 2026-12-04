@@ -241,9 +241,10 @@ Nachbereitung, auch wenn zuvor der Quiz-Kanal für die Präsentation gemerkt
 wurde. Ohne eingerichtetes Q&A bleibt die Quiz-Abschlussansicht.
 `?tab=quickFeedback` fällt nach `hostEnded` auf das eingerichtete Forum, sonst
 auf die Quiz-Abschlussansicht. Die Kanalwahl bleibt nach `hostEnded`
-ausgeblendet. Die direkte Rückkehr aus der Präsentationsansicht stellt den
-gemerkten Kanal nur wieder her, solange `hostEnded` nicht gesetzt ist; der
-gemerkte Blick wird einmalig verbraucht. Das aktive Beenden einer laufenden
+ausgeblendet. Zurück zum Host, das Verlassen des Vollbilds und die
+Zurück-Funktion des Browsers stellen denselben gemerkten Kanal wieder her,
+solange `hostEnded` nicht gesetzt ist. Der gemerkte Blick wird dabei einmalig
+verbraucht. Das aktive Beenden einer laufenden
 Quiz-Session mit auswertbaren Ergebnissen bleibt auf der Quiz-Abschlussansicht.
 
 Die Join-Kapsel neben dem QR-Code bleibt kompakt: Code und Teilnehmerzahl,
