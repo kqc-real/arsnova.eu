@@ -11341,6 +11341,9 @@ export class SessionHostComponent implements OnInit, OnDestroy {
   }
 
   qaDeadlineLabel(): string | null {
+    if (this.session()?.hostEnded === true) {
+      return null;
+    }
     const parts = resolveQaDeadlineClockParts({
       closesAt: this.qaDeadlineInstant(),
       nowMs: this.qaDeadlineNow(),
@@ -11799,7 +11802,7 @@ export class SessionHostComponent implements OnInit, OnDestroy {
   }
 
   private scrollHostFinishedIntoView(): void {
-    if (this.destroyRef.destroyed) return;
+    if (this.destroyRef.destroyed || this.activeChannel() !== 'quiz') return;
     afterNextRender(
       () => {
         const attempt = (remaining: number): void => {
@@ -13974,14 +13977,19 @@ export class SessionHostComponent implements OnInit, OnDestroy {
       return;
     }
 
-    if (this.session()?.hostEnded === true && visible.includes('quiz')) {
-      this.activeChannel.set('quiz');
-      return;
-    }
+    const hostEnded = this.session()?.hostEnded === true;
+    const qaConfigured = visible.includes('qa') && !this.qaChannelNeedsConfiguration();
+    const endedFallback: SessionChannelTab | null = hostEnded
+      ? qaConfigured
+        ? 'qa'
+        : visible.includes('quiz')
+          ? 'quiz'
+          : null
+      : null;
 
     let active = this.activeChannel();
     if (!visible.includes(active)) {
-      active = visible[0]!;
+      active = endedFallback ?? visible[0]!;
       this.activeChannel.set(active);
     }
 
@@ -13990,7 +13998,7 @@ export class SessionHostComponent implements OnInit, OnDestroy {
       !this.initialUrlTabApplied &&
       (urlTab === 'quiz' || urlTab === 'qa' || urlTab === 'quickFeedback')
     ) {
-      if (visible.includes(urlTab)) {
+      if (visible.includes(urlTab) && !(hostEnded && urlTab === 'quickFeedback' && endedFallback)) {
         if (active !== urlTab) {
           this.activeChannel.set(urlTab);
         }
@@ -14008,7 +14016,7 @@ export class SessionHostComponent implements OnInit, OnDestroy {
 
     if (
       !this.initialPreferredChannelApplied &&
-      visible.includes('qa') &&
+      qaConfigured &&
       this.effectiveStatus() === 'FINISHED'
     ) {
       this.initialPreferredChannelApplied = true;
@@ -14019,13 +14027,22 @@ export class SessionHostComponent implements OnInit, OnDestroy {
     }
 
     const preferred = this.session()?.preferredChannel;
-    if (!this.initialPreferredChannelApplied && preferred && visible.includes(preferred)) {
+    if (
+      !this.initialPreferredChannelApplied &&
+      preferred &&
+      visible.includes(preferred) &&
+      !(hostEnded && preferred === 'quickFeedback' && endedFallback)
+    ) {
       this.initialPreferredChannelApplied = true;
       if (active !== preferred) {
         this.activeChannel.set(preferred);
       }
     } else if (!this.initialPreferredChannelApplied && this.session()) {
       this.initialPreferredChannelApplied = true;
+    }
+
+    if (hostEnded && this.activeChannel() === 'quickFeedback' && endedFallback) {
+      this.activeChannel.set(endedFallback);
     }
   }
 
@@ -16770,6 +16787,8 @@ export class SessionHostComponent implements OnInit, OnDestroy {
         canShowQuizResults && (await this.hasExportableResultsAfterSessionEnd(code));
       if (!isCurrent()) return;
       if (showResults) {
+        this.initialUrlTabApplied = true;
+        this.initialPreferredChannelApplied = true;
         this.activeChannel.set('quiz');
         this.scrollHostFinishedIntoView();
       } else {
