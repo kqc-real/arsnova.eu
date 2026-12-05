@@ -8458,7 +8458,25 @@ const sessionCoreRouter = router({
               message: 'Die Q&A-Wortwolke ist nicht präsentationsbereit.',
             });
           }
-          state.qaProjection = input.projection;
+          const projection = input.projection;
+          const transitionId = projection.firstTopicsTransitionId;
+          if (
+            transitionId &&
+            (!projection.firstTopicsFilter ||
+              state.wordCloudFirstTopics?.[`QA:${projection.firstTopicsFilter}`]?.transitionId !==
+                transitionId)
+          ) {
+            throw new TRPCError({ code: 'PRECONDITION_FAILED' });
+          }
+          if (
+            !input.activate &&
+            projection.firstTopicsFilter &&
+            state.qaStageView &&
+            (projection.firstTopicsFilter === 'PINNED_ONLY') !== state.qaStageView.pinnedOnly
+          ) {
+            throw new TRPCError({ code: 'CONFLICT' });
+          }
+          state.qaProjection = projection;
           if (!input.activate) return;
           if (state.surface !== 'qaWordCloud' || switchChannel) {
             delete state.page;
@@ -8592,6 +8610,13 @@ const sessionCoreRouter = router({
       assertSessionAllowsProjectionMutation(session);
       return updateSessionPresenterState(session.id, (state) => {
         const projection = input.projection;
+        if (
+          projection.firstTopicsTransitionId &&
+          state.wordCloudFirstTopics?.[`FREETEXT:${projection.questionId}`]?.transitionId !==
+            projection.firstTopicsTransitionId
+        ) {
+          throw new TRPCError({ code: 'PRECONDITION_FAILED' });
+        }
         const chosen = state.freetextWordSelections?.[projection.questionId];
         const displaysTopics = (projection.effectiveMode ?? projection.mode) === 'SEMANTIC';
         if (chosen && !displaysTopics && projection.wordSelection !== chosen) {

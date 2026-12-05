@@ -70,6 +70,8 @@ export type SemanticAnalyzeOptions = {
   readonly sessionId?: string;
   readonly env?: NodeJS.ProcessEnv;
   readonly normalized?: Promise<NormalizeWordCloudResult>;
+  readonly signal?: AbortSignal;
+  readonly waitForCapacity?: () => Promise<void>;
   readonly tokensByItemId?: ReadonlyMap<
     string,
     readonly import('./wordCloudAnalysis').WordCloudRawToken[]
@@ -371,6 +373,7 @@ async function resolveIncrementalEmbeddings(
   config: WordCloudSemanticConfig,
   nowMs: number,
   canCache: () => boolean,
+  options: SemanticAnalyzeOptions,
 ): Promise<{
   readonly embeddings: WordCloudEmbedding[];
   readonly modelId: string;
@@ -410,12 +413,28 @@ async function resolveIncrementalEmbeddings(
   let modelId: string | null = null;
   let modelVersion: string | null = null;
   let encoderCalled = false;
+  const embed = async (sources: AnalyzeWordCloudInput) => {
+    for (;;) {
+      options.signal?.throwIfAborted();
+      try {
+        return await hooks.embed(sources, snapshotHash, config);
+      } catch (error) {
+        if (
+          !(error instanceof WordCloudEncoderError) ||
+          error.code !== 'BACKPRESSURE' ||
+          !options.waitForCapacity
+        )
+          throw error;
+        await options.waitForCapacity();
+      }
+    }
+  };
 
   if (missingItems.length > 0) {
     encoderCalled = true;
     const partialInput: AnalyzeWordCloudInput =
       missingItems.length === input.items.length ? input : { ...input, items: missingItems };
-    const response = await hooks.embed(partialInput, snapshotHash, config);
+    const response = await embed(partialInput);
     recordCircuitSuccess();
     modelId = response.modelId;
     modelVersion = response.modelVersion;
@@ -450,7 +469,7 @@ async function resolveIncrementalEmbeddings(
     cachedVectorsById.size > 0 &&
     Array.from(cachedVectorsById.values()).some((entry) => entry.modelVersion !== modelVersion)
   ) {
-    const fullResponse = await hooks.embed(input, snapshotHash, config);
+    const fullResponse = await embed(input);
     recordCircuitSuccess();
     if (canCache()) {
       const expiresAt = hooks.now() + config.cacheTtlSeconds * 1_000;
@@ -603,6 +622,7 @@ async function runSemanticEncoderJob(
       config,
       now,
       canCacheClusters,
+      options,
     );
     const rawClusters = clusterWordCloudEmbeddings(resolved.embeddings);
     if (canCacheClusters()) {
@@ -649,7 +669,7 @@ async function runSemanticEncoderJob(
       entries,
     );
   } catch (error) {
-    recordCircuitFailure(now);
+    if (!options.signal?.aborted) recordCircuitFailure(now);
     const status: WordCloudClusterStatus =
       error instanceof WordCloudEncoderError && error.code === 'TIMEOUT' ? 'failed' : 'failed';
     return finish({

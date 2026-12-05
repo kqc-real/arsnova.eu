@@ -63,6 +63,57 @@ describe('WordCloudComponent', () => {
     },
   );
 
+  it.each([false, true])('uses one stable three-second reveal (stage: %s)', async (stage) => {
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue(
+      new DOMRect(30, 40, 100, 40),
+    );
+    const fixture = TestBed.createComponent(WordCloudComponent);
+    const host = fixture.nativeElement as HTMLElement;
+    fixture.componentRef.setInput('firstTopicsScope', 'question');
+    fixture.componentRef.setInput('firstTopicsStage', stage);
+    fixture.componentRef.setInput('disableCloudLayout', true);
+    fixture.componentRef.setInput('responses', [
+      'Motivation durch Teamarbeit',
+      'Teamarbeit in Gruppen',
+    ]);
+    fixture.detectChanges();
+    const initial = host.querySelector('.word-cloud__visual .word-cloud__word');
+    expect(initial).not.toBeNull();
+    const clusters = [
+      {
+        key: 'team',
+        label: 'Teamarbeit',
+        basisLabel: 'Teamarbeit',
+        count: 2,
+        confidence: 1,
+        members: [{ sourceId: 'a', text: 'Teamarbeit', weight: 1 }],
+        variants: [],
+      },
+    ];
+    fixture.componentRef.setInput('analysisEntries', clusters);
+    fixture.componentRef.setInput('semanticTopics', true);
+    fixture.componentRef.setInput('firstTopicsTransitionId', 'one-confirmed-transition');
+    fixture.detectChanges();
+    fixture.detectChanges();
+    expect(host.querySelector('.word-cloud__first-topics-outgoing')?.hasAttribute('inert')).toBe(
+      true,
+    );
+    expect(Boolean(host.querySelector('.word-cloud__first-topics-card'))).toBe(stage);
+    fixture.componentRef.setInput('analysisEntries', [
+      { ...clusters[0], label: 'Gemeinsame Arbeit im Team' },
+    ]);
+    fixture.detectChanges();
+    const pill = host.querySelector('.word-cloud__semantic-pill-label');
+    expect(pill?.querySelector('[aria-hidden="true"]')?.textContent?.trim()).toBe('Teamarbeit');
+    expect(pill?.lastElementChild?.textContent?.trim()).toBe('Gemeinsame Arbeit im Team');
+    fixture.componentRef.setInput('hiddenLabels', ['Teamarbeit']);
+    fixture.detectChanges();
+    fixture.detectChanges();
+    expect(host.querySelector('.word-cloud__first-topics-outgoing')).toBeNull();
+    expect(host.querySelector('.word-cloud__first-topics-card')).toBeNull();
+    fixture.destroy();
+  });
+
   it('zeigt aggregierte Wörter und filtert Antworten per Klick', () => {
     const fixture = TestBed.createComponent(WordCloudComponent);
     fixture.componentRef.setInput('responses', [

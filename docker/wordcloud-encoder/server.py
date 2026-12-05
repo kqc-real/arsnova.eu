@@ -117,19 +117,19 @@ def create_handler(embedder: Embedder, inflight: threading.BoundedSemaphore, loc
 
         def do_POST(self) -> None:
             if self.path.split("?", 1)[0] != "/embed":
-                self._send(404)
+                self._send(404, close=True)
                 return
             if not inflight.acquire(blocking=False):
-                self._send(503)
+                self._send(503, close=True)
                 return
             try:
                 length_header = self.headers.get("Content-Length")
                 if length_header is None or not length_header.isdigit():
-                    self._send(400)
+                    self._send(400, close=True)
                     return
                 length = int(length_header)
                 if length > MAX_REQUEST_BYTES:
-                    self._send(413)
+                    self._send(413, close=True)
                     return
                 raw = self.rfile.read(length)
                 parsed = parse_embed_request(raw)
@@ -148,8 +148,14 @@ def create_handler(embedder: Embedder, inflight: threading.BoundedSemaphore, loc
             finally:
                 inflight.release()
 
-        def _send(self, status: int, body: bytes = b"", content_type: str | None = None) -> None:
+        def _send(
+            self, status: int, body: bytes = b"", content_type: str | None = None, *, close: bool = False
+        ) -> None:
             self.send_response(status)
+            if close:
+                # A rejected POST may still have an unread body on the connection.
+                self.close_connection = True
+                self.send_header("Connection", "close")
             self.send_header("Content-Length", str(len(body)))
             self.send_header("Cache-Control", "no-store")
             if content_type:

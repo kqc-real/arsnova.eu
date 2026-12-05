@@ -117,6 +117,10 @@
       #exportSurface
       #visualFrame
       class="word-cloud__visual-frame"
+      [class.word-cloud__visual-frame--first-topics]="firstTopicsReveal()"
+      [class.word-cloud__visual-frame--first-topics-waiting]="firstTopicsReveal()?.waiting"
+      [class.word-cloud__visual-frame--first-topics-stage]="firstTopicsStage()"
+      (focusout)="onFirstTopicsFocusOut()"
       data-word-cloud-backdrop
       [class.word-cloud__visual-frame--scrollable]="presentationFrameScrollable()"
       [attr.tabindex]="focusableStage ? 0 : null"
@@ -197,7 +201,14 @@
                   [style.font-size.px]="entry.size"
                   [appWordCloudMarkdownTooltip]="wordTooltipBlocks(entry)"
                 >
-                  {{ entry.word }}
+                  @if (semanticPillSizingLabel(entry.groupKey); as sizingLabel) {
+                    <span class="word-cloud__semantic-pill-label">
+                      <span aria-hidden="true">{{ sizingLabel }}</span>
+                      <span>{{ entry.word }}</span>
+                    </span>
+                  } @else {
+                    {{ entry.word }}
+                  }
                 </span>
               } @else {
                 <button
@@ -217,14 +228,49 @@
                   [attr.aria-disabled]="visibilityPending() || null"
                   (click)="toggleWord(entry.groupKey, $event)"
                 >
-                  {{ entry.word }}
+                  @if (semanticPillSizingLabel(entry.groupKey); as sizingLabel) {
+                    <span class="word-cloud__semantic-pill-label">
+                      <span aria-hidden="true">{{ sizingLabel }}</span>
+                      <span>{{ entry.word }}</span>
+                    </span>
+                  } @else {
+                    {{ entry.word }}
+                  }
                 </button>
               }
             }
           }
         </div>
       }
+      @if (firstTopicsReveal(); as reveal) {
+        <div class="word-cloud__first-topics-outgoing" aria-hidden="true" inert>
+          @for (pill of reveal.pills; track $index) {
+            <span
+              class="word-cloud__word word-cloud__word--output word-cloud__first-topics-pill"
+              [style.left.px]="pill.left"
+              [style.top.px]="pill.top"
+              [style.width.px]="pill.width"
+              [style.height.px]="pill.height"
+              [style.font-size]="pill.font"
+              >{{ pill.word }}</span
+            >
+          }
+        </div>
+        @if (firstTopicsStage() && !reveal.waiting) {
+          <div class="word-cloud__first-topics-card" aria-hidden="true" inert>
+            <p class="word-cloud__first-topics-title">{{ firstTopicsTitle }}</p>
+            <p class="word-cloud__first-topics-subtitle">{{ firstTopicsSubtitle }}</p>
+          </div>
+        }
+      }
     </div>
+    @if (firstTopicsStage()) {
+      <span class="sr-only" role="status">
+        @if (firstTopicsReveal() && !firstTopicsReveal()?.waiting) {
+          {{ firstTopicsAnnouncement }}
+        }
+      </span>
+    }
     <span class="sr-only" role="status">
       @if (visibilityFeedback() === 'hidden') {
         <ng-container i18n="@@wordCloud.wordHidden">Wort ausgeblendet.</ng-container>

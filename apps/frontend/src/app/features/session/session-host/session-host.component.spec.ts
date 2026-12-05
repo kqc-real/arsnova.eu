@@ -445,6 +445,8 @@ vi.mock('../../../core/trpc.client', () => ({
       analyze: { mutate: wordCloudAnalyzeQueryMock },
       analyzeQa: { mutate: wordCloudAnalyzeQueryMock },
       qaEvidence: { query: qaEvidenceQueryMock },
+      firstTopicsState: { query: vi.fn().mockResolvedValue({ phase: 'unavailable' }) },
+      setFirstTopicsDecision: { mutate: vi.fn().mockResolvedValue({ phase: 'dismissed' }) },
     },
   },
 }));

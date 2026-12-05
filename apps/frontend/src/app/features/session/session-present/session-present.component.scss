@@ -2635,6 +2635,36 @@ app-session-projection-quiz,
   min-height: 16rem;
 }
 
+.session-present__first-topics-question {
+  margin: 0;
+  color: var(--mat-sys-on-surface);
+  font: var(--mat-sys-title-large);
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.session-present__word-cloud-stage-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem 0.6rem;
+  min-block-size: 2rem;
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-body-medium);
+  overflow-wrap: anywhere;
+}
+
+.session-present__first-topics-label {
+  align-self: start;
+  justify-self: start;
+  margin: 0;
+  padding: 0.25rem 0.7rem;
+  border-radius: var(--mat-sys-corner-full);
+  background: var(--mat-sys-surface-container-high);
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-label-large);
+}
+
 .session-present__word-cloud-layout {
   display: flex;
   flex-direction: column;

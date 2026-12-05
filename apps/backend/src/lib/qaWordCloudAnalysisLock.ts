@@ -1,5 +1,6 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { getRedis } from '../redis';
+import { acquireRedisLease } from './redisLease';
 
 const LOCK_PREFIX = 'qa:word-cloud:analysis:v1:';
 const LOCK_TTL_SECONDS = 120;
@@ -24,7 +25,29 @@ function lockKey(sessionCode: string): string {
  */
 export async function acquireQaWordCloudAnalysisLock(
   sessionCode: string,
-): Promise<(() => Promise<void>) | null> {
+  renewable = false,
+): Promise<((() => Promise<void>) & { signal?: AbortSignal }) | null> {
+  if (renewable) {
+    const lease = await acquireRedisLease(lockKey(sessionCode), 15_000);
+    if (!lease) return null;
+    const abort = new AbortController();
+    const heartbeat = setInterval(() => {
+      void lease
+        .refresh()
+        .then((renewed) => {
+          if (!renewed) abort.abort();
+        })
+        .catch(() => abort.abort());
+    }, 5_000);
+    heartbeat.unref();
+    return Object.assign(
+      async () => {
+        clearInterval(heartbeat);
+        await lease.release();
+      },
+      { signal: abort.signal },
+    );
+  }
   const redis = getRedis();
   const key = lockKey(sessionCode);
   const owner = randomBytes(16).toString('hex');

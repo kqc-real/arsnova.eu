@@ -69,16 +69,18 @@
       [value]="analysisVariant()"
       [hideSingleSelectionIndicator]="true"
       [disabled]="frozen() || projectionPending()"
-      (valueChange)="setAnalysisVariant($any($event))"
       i18n-aria-label="@@sessionQa.wordCloudAnalysisAria"
       aria-label="Wortwolken-Ansicht"
     >
-      <mat-button-toggle value="LEXICAL">
+      <mat-button-toggle value="LEXICAL" (change)="setAnalysisVariant('LEXICAL')">
         <span class="word-cloud-mode-label" i18n="@@sessionQa.wordCloudAnalysisLexical"
           >Wörter &amp; Wortgruppen</span
         >
       </mat-button-toggle>
-      <mat-button-toggle value="SEMANTIC" i18n="@@sessionQa.wordCloudAnalysisSemantic"
+      <mat-button-toggle
+        value="SEMANTIC"
+        (change)="analysisVariant() !== 'SEMANTIC' && setAnalysisVariant('SEMANTIC')"
+        i18n="@@sessionQa.wordCloudAnalysisSemantic"
         >Themen</mat-button-toggle
       >
     </mat-button-toggle-group>
@@ -153,6 +155,24 @@
   </ng-template>
 
   <div class="qa-word-cloud-dialog__stage">
+    @if (data.firstTopicsHint?.(); as hint) {
+      <p role="status">{{ hint }}</p>
+      @if (data.firstTopicsSearching?.()) {
+        <mat-progress-bar mode="indeterminate" [attr.aria-label]="hint" />
+      }
+    }
+    @if (data.firstTopicsFailed?.()) {
+      <button
+        mat-button
+        type="button"
+        [attr.aria-disabled]="data.firstTopicsRetryBlocked?.() || null"
+        data-first-topics-retry
+        (click)="data.retryFirstTopics?.()"
+        i18n="@@sessionWordCloud.firstTopicsRetry"
+      >
+        Erneut versuchen
+      </button>
+    }
     <app-word-cloud
       class="qa-word-cloud-dialog__cloud"
       [responses]="responses()"
@@ -163,6 +183,8 @@
       [loadEvidence]="data.loadEvidence ?? null"
       [evidenceRankingRevision]="data.evidenceRankingRevision?.() ?? null"
       [analysisMode]="'qa'"
+      [firstTopicsScope]="data.evidenceScope?.() ?? null"
+      [firstTopicsTransitionId]="data.firstTopicsId?.() ?? null"
       [semanticTopics]="displayMode() === 'SEMANTIC'"
       [posAnalysis]="data.posAnalysis?.()"
       [analysisInfo]="analysisInfo()"

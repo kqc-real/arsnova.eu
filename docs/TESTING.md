@@ -138,7 +138,8 @@ mit 500 Plätzen und die Nachfüllrate von 125 Plätzen pro Sekunde,
 atomare Schreibgruppen für freie Nicknames mit Replays und Namens-/Client-Konflikten,
 sessiongebundenen Wiederbeitritt, Host-Credential-Rotation, Wiederherstellung
 nach Redis-Verlust und auditierten Widerruf. Die Q&A-Suite prüft die parallelen
-10./11.- und 25.000./25.001.-Grenzen, idempotenten Retry, physisches Delete,
+10./11.- und 25.000./25.001.-Grenzen, idempotenten Retry, Fremdschlüsselzugriffe
+während Q&A-Submits, direkte Inserts bei geschlossenem Kanal, physisches Delete,
 persistente Plattformprojektion und konkurrierende Richtungsstimmen. Der
 Migrations-Backfill läuft in einer kurzlebigen Datenbank und entfernt sie
 anschließend wieder.

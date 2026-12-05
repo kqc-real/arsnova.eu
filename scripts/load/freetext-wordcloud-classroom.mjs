@@ -14,6 +14,9 @@
  *   PARTICIPANTS                    30..500, Default: 100
  *   ITERATIONS                      2..10, Default: 3
  *   JOIN_CONCURRENCY                1..500, Default: 25
+ *   WS_URL                          Optional; hält alle Teilnehmenden per WebSocket verbunden
+ *   AUTOMATIC_TOPICS                0 oder 1, Default: 0
+ *   VOTE_WAVE_MS                    Ankunftsverteilung für A/B, Default: 0
  *   VOTE_CONCURRENCY                1..500, Default: PARTICIPANTS
  *   VOTE_P95_LIMIT_MS               Default: 1500
  *   HOST_VISIBILITY_P95_LIMIT_MS    Default: 2000
@@ -27,10 +30,15 @@
  * Exitcodes: 0 = bestanden, 1 = Messschwelle/Integritaet verletzt,
  * 2 = Konfiguration oder Laufzeitfehler.
  */
+import { randomUUID } from 'node:crypto';
 import { performance } from 'node:perf_hooks';
 import { resolve } from 'node:path';
 import { waitForBackend } from './lib/wait-for-backend.mjs';
-import { createHttpTrpcSingle, requireRejoinToken } from './lib/trpc-runtime.mjs';
+import {
+  createHttpTrpcSingle,
+  createPublicWsTrpc,
+  requireRejoinToken,
+} from './lib/trpc-runtime.mjs';
 import { writeLoadReport } from './lib/reporting.mjs';
 
 const EXIT_OK = 0;
@@ -76,6 +84,9 @@ function readConfig() {
   return {
     trpcUrl: String(process.env.TRPC_URL || 'http://127.0.0.1:3000/trpc').trim(),
     participants,
+    wsUrl: String(process.env.WS_URL || '').trim(),
+    automaticTopics: readNumber('AUTOMATIC_TOPICS', 0, { integer: true, min: 0, max: 1 }) === 1,
+    voteWaveMs: readNumber('VOTE_WAVE_MS', 0, { integer: true, min: 0 }),
     iterations: readNumber('ITERATIONS', 3, { integer: true, min: 2, max: 10 }),
     joinConcurrency: readNumber('JOIN_CONCURRENCY', 25, {
       integer: true,
@@ -144,6 +155,7 @@ function summarize(values) {
     samples: values.length,
     p50Ms: percentile(values, 50),
     p95Ms: percentile(values, 95),
+    p99Ms: percentile(values, 99),
     maxMs: values.length > 0 ? rounded(Math.max(...values)) : null,
   };
 }
@@ -264,6 +276,9 @@ async function joinParticipants(publicTrpc, code, config) {
 async function submitVoteWave(publicTrpc, participants, questionId, config) {
   const waveStartedAt = performance.now();
   const results = await mapLimit(participants, config.voteConcurrency, async (entry) => {
+    const plannedDelay = (entry.index / Math.max(1, participants.length - 1)) * config.voteWaveMs;
+    const remaining = waveStartedAt + plannedDelay - performance.now();
+    if (remaining > 0) await sleep(remaining);
     const startedAt = performance.now();
     try {
       const voter = createHttpTrpcSingle(
@@ -376,14 +391,118 @@ async function analyzeModes(hostTrpc, code, responses, iteration) {
   );
 }
 
-async function runIteration({ iteration, publicTrpc, hostTrpc, code, joinedParticipants, config }) {
+function connectParticipantStatus(entry, code, wsUrl) {
+  const startedAt = performance.now();
+  const { participantId, rejoinToken } = entry.participant;
+  const { trpc, wsClient } = createPublicWsTrpc(wsUrl, {
+    sessionCode: code,
+    participantId,
+    participantCapability: rejoinToken,
+  });
+  const peer = { connectedAt: null, resultsAt: null, errors: 0 };
+  const subscription = trpc.session.onStatusChanged.subscribe(
+    { code },
+    {
+      onStarted: () => {
+        peer.connectedAt = performance.now() - startedAt;
+      },
+      onData: ({ status }) => {
+        if (status === 'RESULTS' && peer.resultsAt === null) peer.resultsAt = performance.now();
+      },
+      onError: () => {
+        peer.errors++;
+      },
+    },
+  );
+  peer.close = () => {
+    subscription.unsubscribe();
+    void wsClient.close();
+  };
+  return peer;
+}
+
+async function waitForParticipantStatus(peers, field, timeoutMs) {
+  const deadline = performance.now() + timeoutMs;
+  while (performance.now() < deadline && peers.some((peer) => peer[field] === null)) {
+    await sleep(20);
+  }
+  return peers.flatMap((peer) => (peer[field] === null ? [] : [peer[field]]));
+}
+
+async function analyzeFirstTopicsDuringVotes(hostTrpc, code, questionId, config) {
+  const scope = { channel: 'FREETEXT', questionId };
+  try {
+    const decision = await hostTrpc.wordCloud.firstTopicsState.query({ code, scope });
+    if (decision.phase !== 'open') return { status: decision.phase };
+    const deadline = performance.now() + config.visibilityTimeoutMs;
+    let eligible = false;
+    while (performance.now() < deadline) {
+      const { responses } = await hostTrpc.session.getLiveFreetext.query({ code });
+      if (responses.length >= 2) {
+        eligible = true;
+        break;
+      }
+      await sleep(config.pollIntervalMs);
+    }
+    if (!eligible) return { status: 'too_few' };
+    await sleep(1_000);
+    const startedAt = performance.now();
+    const attemptId = randomUUID();
+    const result = await hostTrpc.wordCloud.analyze.mutate({
+      sessionCode: code,
+      mode: 'SEMANTIC',
+      locale: 'de',
+      metric: 'TOP',
+      channel: 'FREETEXT',
+      wordSelection: 'CONCEPTS',
+      items: [],
+      maxEntries: 40,
+      topicLabels: 'preview',
+      firstTopics: { id: attemptId, scope },
+    });
+    const qualifies =
+      !result.fallbackUsed &&
+      ['ready', 'uncertain'].includes(result.status) &&
+      result.entries.some((entry) => (entry.memberCount ?? entry.members.length) >= 2);
+    if (qualifies) {
+      await hostTrpc.wordCloud.setFirstTopicsDecision.mutate({
+        code,
+        scope,
+        action: { kind: 'complete', attemptId: result.firstTopicsAttemptId ?? attemptId },
+      });
+    }
+    return {
+      status: result.status,
+      modelVersion: result.modelVersion,
+      qualified: qualifies,
+      startedAt,
+      durationMs: rounded(performance.now() - startedAt),
+    };
+  } catch (error) {
+    return { status: 'error', error: errorMessage(error) };
+  }
+}
+
+async function runIteration({
+  iteration,
+  publicTrpc,
+  hostTrpc,
+  code,
+  joinedParticipants,
+  config,
+  peers,
+}) {
   const opened = await hostTrpc.session.nextQuestion.mutate({ code });
   const question = await publicTrpc.session.getCurrentQuestionForStudent.query({ code });
   if (!question?.id || question.type !== 'FREETEXT') {
     throw new Error(`Iteration ${iteration}: aktive Frage ist nicht der erwartete FREETEXT-Typ.`);
   }
 
+  for (const peer of peers) peer.resultsAt = null;
   const expectedResponses = joinedParticipants.map((entry) => responseFor(entry.index));
+  const firstTopics = config.automaticTopics
+    ? analyzeFirstTopicsDuringVotes(hostTrpc, code, question.id, config)
+    : null;
   const voteWave = await submitVoteWave(publicTrpc, joinedParticipants, question.id, config);
   const successfulVotes = voteWave.results.filter((result) => result.ok);
   const visibility = await waitForHostVisibility(
@@ -395,7 +514,29 @@ async function runIteration({ iteration, publicTrpc, hostTrpc, code, joinedParti
   );
   const responses = visibility.snapshot?.responses ?? [];
   const analyses = await analyzeModes(hostTrpc, code, responses, iteration);
+  const firstTopicsResult = await firstTopics;
+  const revealedAt = performance.now();
   const resultsStatus = await hostTrpc.session.revealResults.mutate({ code });
+  let websocket = null;
+  if (peers.length) {
+    const received = await waitForParticipantStatus(peers, 'resultsAt', 10_000);
+    const errors = peers.reduce((sum, peer) => sum + peer.errors, 0);
+    const reconnectAt = performance.now();
+    for (const peer of peers) peer.close();
+    peers.splice(
+      0,
+      peers.length,
+      ...joinedParticipants.map((participant) =>
+        connectParticipantStatus(participant, code, config.wsUrl),
+      ),
+    );
+    const reconnected = await waitForParticipantStatus(peers, 'resultsAt', 30_000);
+    websocket = {
+      status: summarize(received.map((at) => Math.max(0, at - revealedAt))),
+      reconnect: summarize(reconnected.map((at) => at - reconnectAt)),
+      errors,
+    };
+  }
 
   return {
     iteration,
@@ -422,10 +563,15 @@ async function runIteration({ iteration, publicTrpc, hostTrpc, code, joinedParti
       completenessPct: rounded((responses.length / config.participants) * 100),
     },
     analyses,
+    websocket,
+    automaticTopics: firstTopicsResult && {
+      ...firstTopicsResult,
+      startedDuringVotes: firstTopicsResult.startedAt < voteWave.finishedAt,
+    },
   };
 }
 
-function buildAssertions(config, joinResults, rounds, finishedStatus) {
+function buildAssertions(config, joinResults, rounds, finishedStatus, initialWs) {
   const voteDurations = rounds.flatMap((round) => round.votes.durationSamplesMs);
   const visibilityValues = rounds.map((round) => round.hostVisibility.latencyMs);
   const analysisDurations = rounds.flatMap((round) =>
@@ -441,6 +587,33 @@ function buildAssertions(config, joinResults, rounds, finishedStatus) {
   );
 
   return [
+    ...(initialWs
+      ? [
+          {
+            name: 'WebSocket-Quote, Ergebnisstatus und Wiederverbindung innerhalb Live-SLO',
+            passed:
+              initialWs.samples >= Math.ceil(config.participants * 0.99) &&
+              rounds.every(
+                ({ websocket }) =>
+                  websocket.status.samples >= Math.ceil(config.participants * 0.99) &&
+                  websocket.status.p95Ms <= 1500 &&
+                  websocket.status.p99Ms <= 3000 &&
+                  websocket.reconnect.samples >= Math.ceil(config.participants * 0.95),
+              ),
+          },
+        ]
+      : []),
+    ...(config.automaticTopics
+      ? [
+          {
+            name: 'Themenautomatik überlappt die Vote-Welle und erkennt Themen',
+            passed: rounds.every(
+              (round) =>
+                round.automaticTopics?.startedDuringVotes && round.automaticTopics.qualified,
+            ),
+          },
+        ]
+      : []),
     {
       name: 'Alle Teilnehmenden beigetreten',
       passed: joined === config.participants,
@@ -516,24 +689,35 @@ async function execute(config) {
   const joinedParticipants = joinResults.filter((result) => result.ok);
   console.log(`Join: ${joinedParticipants.length}/${config.participants}`);
 
+  const peers = config.wsUrl
+    ? joinedParticipants.map((entry) => connectParticipantStatus(entry, session.code, config.wsUrl))
+    : [];
+  const initialWs = config.wsUrl
+    ? summarize(await waitForParticipantStatus(peers, 'connectedAt', 15_000))
+    : null;
   const rounds = [];
-  if (joinedParticipants.length === config.participants) {
-    for (let iteration = 1; iteration <= config.iterations; iteration += 1) {
-      if (iteration > 1) await sleep(config.voteCooldownMs);
-      const round = await runIteration({
-        iteration,
-        publicTrpc,
-        hostTrpc,
-        code: session.code,
-        joinedParticipants,
-        config,
-      });
-      rounds.push(round);
-      console.log(
-        `Runde ${iteration}: Votes ${round.votes.accepted}/${config.participants}, ` +
-          `Vote-p95 ${round.votes.p95Ms} ms, Host sichtbar ${round.hostVisibility.latencyMs} ms`,
-      );
+  try {
+    if (joinedParticipants.length === config.participants) {
+      for (let iteration = 1; iteration <= config.iterations; iteration += 1) {
+        if (iteration > 1) await sleep(config.voteCooldownMs);
+        const round = await runIteration({
+          iteration,
+          publicTrpc,
+          hostTrpc,
+          code: session.code,
+          joinedParticipants,
+          config,
+          peers,
+        });
+        rounds.push(round);
+        console.log(
+          `Runde ${iteration}: Votes ${round.votes.accepted}/${config.participants}, ` +
+            `Vote-p95 ${round.votes.p95Ms} ms, Host sichtbar ${round.hostVisibility.latencyMs} ms`,
+        );
+      }
     }
+  } finally {
+    for (const peer of peers) peer.close();
   }
 
   const finished =
@@ -542,7 +726,7 @@ async function execute(config) {
       : { status: null };
   const assertions =
     rounds.length === config.iterations
-      ? buildAssertions(config, joinResults, rounds, finished.status)
+      ? buildAssertions(config, joinResults, rounds, finished.status, initialWs)
       : [
           {
             name: 'Alle Teilnehmenden beigetreten',
@@ -585,6 +769,9 @@ async function execute(config) {
         iterations: config.iterations,
         joinConcurrency: config.joinConcurrency,
         voteConcurrency: config.voteConcurrency,
+        voteWaveMs: config.voteWaveMs,
+        automaticTopics: config.automaticTopics,
+        websocket: Boolean(config.wsUrl),
       },
       session: {
         code: session.code,
@@ -601,7 +788,13 @@ async function execute(config) {
       metrics: {
         joinedParticipants: joinedParticipants.length,
         joinErrors: summarizeErrorMessages(joinResults),
+        joinLatency: summarize(joinResults.map((result) => result.durationMs)),
+        initialWs,
         voteP95Ms,
+        voteP99Ms: percentile(
+          rounds.flatMap((round) => round.votes.durationSamplesMs),
+          99,
+        ),
         hostVisibilityP95Ms: visibilityP95Ms,
         analysisP95Ms,
         rounds: reportRounds,

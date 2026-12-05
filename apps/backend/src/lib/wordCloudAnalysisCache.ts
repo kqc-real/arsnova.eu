@@ -208,6 +208,52 @@ export function buildQaSemanticTopicSnapshotCacheKey(
   ].join(':');
 }
 
+function firstTopicsSnapshotKey(sessionId: string, owner: string): string {
+  return `${snapshotSessionPrefix(sessionId)}:value:first-topics:${owner}`;
+}
+
+/** A finished preview follows the same session purge fence as other analysis snapshots. */
+export async function readWordCloudFirstTopicsSnapshot(
+  sessionId: string,
+  owner: string,
+): Promise<unknown> {
+  if (!isWordCloudSemanticEnabled()) return null;
+  try {
+    const [fence, value] = await getRedis().mget(
+      buildWordCloudSnapshotPurgeFenceKey(sessionId),
+      firstTopicsSnapshotKey(sessionId, owner),
+    );
+    return fence === null && value !== null ? JSON.parse(value) : null;
+  } catch {
+    return null;
+  }
+}
+
+export async function writeWordCloudFirstTopicsSnapshot(
+  sessionId: string,
+  owner: string,
+  result: AnalyzeWordCloudOutput,
+): Promise<boolean> {
+  if (snapshotWritesDisabledForShutdown) return false;
+  const ttl = resolveWordCloudEncoderCacheTtlSeconds();
+  try {
+    const stored = await getRedis().eval(
+      WRITE_INDEXED_SNAPSHOT_LUA,
+      3,
+      firstTopicsSnapshotKey(sessionId, owner),
+      buildWordCloudSnapshotIndexKey(sessionId),
+      buildWordCloudSnapshotPurgeFenceKey(sessionId),
+      JSON.stringify(result),
+      String(ttl),
+      String(ttl + SNAPSHOT_INDEX_TTL_GRACE_SECONDS),
+      String(SNAPSHOT_INDEX_MAX_ENTRIES),
+    );
+    return stored === 1;
+  } catch {
+    return false;
+  }
+}
+
 export function buildWordCloudSnapshotIndexKey(sessionId: string): string {
   return `${snapshotSessionPrefix(sessionId)}:index`;
 }

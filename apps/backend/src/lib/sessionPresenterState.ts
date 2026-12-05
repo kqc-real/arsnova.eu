@@ -5,6 +5,7 @@ import {
   SessionPresenterSurfaceSchema,
   SetQaPresenterSortModeOutputSchema,
   WordCloudWordSelectionEnum,
+  WordCloudFirstTopicsStateSchema,
 } from '@arsnova/shared-types';
 import { TRPCError } from '@trpc/server';
 import { z } from 'zod';
@@ -16,6 +17,28 @@ import {
 } from './sessionRuntimeDataPurge';
 import { isSessionPubSubEnabled } from './sessionStatusPubSub';
 
+const WordCloudFirstTopicsRecordSchema = WordCloudFirstTopicsStateSchema.extend({
+  serverRun: z.string(),
+  misses: z.number().int().min(0).optional(),
+  fingerprint: z.string().optional(),
+  startedAt: z.number().optional(),
+  readyPreview: z.object({ owner: z.uuid(), context: z.string() }).optional(),
+  retryOf: z.uuid().optional(),
+  busySince: z.number().optional(),
+  capacityRetries: z.number().int().min(0).optional(),
+  sourceDigests: z
+    .array(z.tuple([z.string(), z.string()]))
+    .max(500)
+    .optional(),
+});
+export type WordCloudFirstTopicsRecord = z.infer<typeof WordCloudFirstTopicsRecordSchema>;
+
+const WordCloudFirstTopicsOwnerSchema = z.object({
+  id: z.uuid(),
+  scopeKey: z.string(),
+  expiresAt: z.number(),
+});
+
 const SessionPresenterStateSchema = z.strictObject({
   surface: SessionPresenterSurfaceSchema.optional(),
   finishedQaWordCloud: z.boolean().optional(),
@@ -25,6 +48,8 @@ const SessionPresenterStateSchema = z.strictObject({
   freetextProjection: FreetextWordCloudPresenterProjectionDTOSchema.optional(),
   freetextWordSelections: z.record(z.uuid(), WordCloudWordSelectionEnum).optional(),
   qaStageView: SetQaPresenterSortModeOutputSchema.required().optional(),
+  wordCloudFirstTopics: z.record(z.string(), WordCloudFirstTopicsRecordSchema).optional(),
+  wordCloudFirstTopicsOwner: WordCloudFirstTopicsOwnerSchema.optional(),
 });
 
 export type SessionPresenterState = z.infer<typeof SessionPresenterStateSchema>;

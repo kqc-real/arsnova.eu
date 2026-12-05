@@ -128,6 +128,27 @@ laufende Sessions kurz unterbrochen werden dürfen. Die Apps und der Relay
 starten neu und WebSockets verbinden sich erneut. Ein Image-Rollback
 setzt keine Datenbankmigrationen zurück.
 
+Die Themenautomatik der Wortwolke ergänzt im Redis-Presenter-Zustand
+`wordCloudFirstTopics` und `wordCloudFirstTopicsOwner`. Die Entscheidung und
+Projektion werden gemeinsam geschrieben. Ein laufender Auftrag hält seine
+Reservierung 15 Sekunden und verlängert sie alle 5 Sekunden. Nach einem
+Redis-Neustart mit fehlendem Entscheidungszustand bleiben ältere Sessions bei
+der manuellen Themenwahl. Für einen bereits angezeigten Retry ohne gespeicherte
+Frist gilt eine gemeinsame Ersatzsperre bis fünf Sekunden nach Ende der
+Redis-Startsekunde. Die Sekundenauflösung kann die Sperre um weniger als eine
+Sekunde verlängern. Eine erhaltene Frist hat Vorrang. Während
+Redis unerreichbar ist, bleibt der Retry gesperrt. Der Browser merkt sich für
+Reloads nur die Kennung des letzten bestätigten Fehlers innerhalb des Tabs.
+Redis prüft Frist und Zulassung. Ein manuell wiederaufgenommener Retry startet
+keinen automatischen Bühnenübergang.
+
+Beim Rollback auf einen früheren Digest mit strengem Presenter-Schema zuerst
+die schreibenden Replikate des neuen Digests anhalten. In den betroffenen
+`session:runtime-data:v1:*:presenter`-Einträgen die beiden neuen Felder entfernen
+und die vorhandene TTL erhalten. Anschließend den früheren Digest gemäß dem
+Release-Ablauf in der bestehenden Topologie starten. Die übrigen
+Presenter-Felder enthalten den weiterhin freigegebenen Stand.
+
 ### Staging-Nachweis
 
 Der isolierte Release-Test am 20. November 2026 verwendete die beiden

@@ -4049,6 +4049,23 @@
                         </div>
                       }
                     </div>
+                    @if (freetextFirstTopicsHint(); as hint) {
+                      <p role="status">{{ hint }}</p>
+                      @if (freetextFirstTopics.showingProgress()) {
+                        <mat-progress-bar mode="indeterminate" [attr.aria-label]="hint" />
+                      }
+                    }
+                    @if (freetextFirstTopics.showRetry()) {
+                      <button
+                        mat-button
+                        type="button"
+                        [attr.aria-disabled]="freetextFirstTopics.retryDisabled() || null"
+                        data-first-topics-retry
+                        (click)="freetextFirstTopics.retry()"
+                      >
+                        {{ firstTopicsRetryLabel }}
+                      </button>
+                    }
                     <ng-template #freetextThemeProgress>
                       <div
                         class="session-host__word-cloud-progress"
@@ -4072,6 +4089,13 @@
                     <div class="session-host__word-cloud-stage">
                       <app-word-cloud
                         #freetextWordCloud
+                        [firstTopicsScope]="displayedCurrentQuestionForHost()?.questionId ?? null"
+                        [firstTopicsTransitionId]="
+                          freetextFirstTopicsReveal()?.questionId ===
+                          displayedCurrentQuestionForHost()?.questionId
+                            ? (freetextFirstTopicsReveal()?.id ?? null)
+                            : null
+                        "
                         [responses]="displayedFreetextResponses()"
                         [terms]="displayedFreetextVisibleTerms()"
                         [analysisEntries]="displayedFreetextAnalysisEntries()"

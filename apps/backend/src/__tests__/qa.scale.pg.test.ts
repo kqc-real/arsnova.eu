@@ -7,6 +7,7 @@ const RUN_PG = process.env['RUN_PG_QA_SCALE_TESTS'] === '1';
 
 type CreatedQuestionRow = {
   id: string;
+  status: string;
   replayed: boolean;
   participantQuestionCount: number;
   sessionQuestionCount: number;
@@ -26,13 +27,16 @@ function code(prefix: string): string {
   return `${prefix}${randomUUID().replaceAll('-', '').slice(0, 5)}`.toUpperCase();
 }
 
-async function createQuestion(input: {
-  sessionId: string;
-  participantId: string;
-  key: string;
-  text?: string;
-}): Promise<CreatedQuestionRow> {
-  const rows = await prisma.$queryRaw<CreatedQuestionRow[]>`
+async function createQuestion(
+  input: {
+    sessionId: string;
+    participantId: string;
+    key: string;
+    text?: string;
+  },
+  db: Pick<typeof prisma, '$queryRaw'> = prisma,
+): Promise<CreatedQuestionRow> {
+  const rows = await db.$queryRaw<CreatedQuestionRow[]>`
     SELECT *
     FROM arsnova_create_qa_question(
       ${input.sessionId},
@@ -92,6 +96,9 @@ describe.skipIf(!RUN_PG)('Q&A scale invariants (PostgreSQL)', () => {
       await prisma.qaSessionStatisticProjection.deleteMany({
         where: { sessionId: { in: sessionIds } },
       });
+      await prisma.sessionQaDailyStatistic.deleteMany({
+        where: { sessionId: { in: sessionIds } },
+      });
     }
     if (platformBefore) {
       await prisma.$executeRaw`
@@ -109,6 +116,67 @@ describe.skipIf(!RUN_PG)('Q&A scale invariants (PostgreSQL)', () => {
     } else {
       await prisma.platformStatistic.deleteMany({ where: { id: 'default' } });
     }
+  });
+
+  it('erlaubt Fremdschlüsselzugriffe und löst verbuchte Retries ohne Session-Schreibsperre auf', async () => {
+    const now = Date.now();
+    const session = await prisma.session.create({
+      data: {
+        id: randomUUID(),
+        code: code('S'),
+        type: 'Q_AND_A',
+        status: 'ACTIVE',
+        qaEnabled: true,
+        qaOpen: true,
+        qaModerationMode: true,
+        qaClosesAt: new Date(now + 3_600_000),
+        expiresAt: new Date(now + 7_200_000),
+      },
+    });
+    sessionIds.push(session.id);
+    const participant = await prisma.participant.create({
+      data: { id: randomUUID(), sessionId: session.id, nickname: 'Parallel' },
+    });
+    const input = { sessionId: session.id, participantId: participant.id, key: 'idempotent' };
+    const submitWithLockTimeout = () =>
+      prisma.$transaction(async (tx) => {
+        await tx.$executeRaw`SET LOCAL lock_timeout = '1s'`;
+        return createQuestion(input, tx);
+      });
+
+    const accepted = await prisma.$transaction(async (holder) => {
+      await holder.$queryRaw`SELECT id FROM "Session" WHERE id = ${session.id} FOR KEY SHARE`;
+      const results = await Promise.all([submitWithLockTimeout(), submitWithLockTimeout()]);
+      expect(results.map(({ replayed }) => replayed).sort()).toEqual([false, true]);
+      expect(results[0]!.id).toBe(results[1]!.id);
+      for (const result of results) {
+        expect(result).toMatchObject({
+          status: 'PENDING',
+          participantQuestionCount: 1,
+          sessionQuestionCount: 1,
+        });
+      }
+      return results[0]!;
+    });
+
+    await prisma.$transaction(async (holder) => {
+      await holder.$queryRaw`SELECT id FROM "Session" WHERE id = ${session.id} FOR NO KEY UPDATE`;
+      await expect(submitWithLockTimeout()).resolves.toMatchObject({
+        id: accepted.id,
+        replayed: true,
+        sessionQuestionCount: 1,
+      });
+    });
+
+    await expect(
+      prisma.$queryRaw`SELECT "contributions" FROM "SessionQaDailyStatistic" WHERE "sessionId" = ${session.id}`,
+    ).resolves.toEqual([{ contributions: 1 }]);
+    await expect(
+      prisma.session.findUniqueOrThrow({
+        where: { id: session.id },
+        select: { qaRankingRevision: true, qaQuestionsAcceptedTotal: true },
+      }),
+    ).resolves.toEqual({ qaRankingRevision: 1, qaQuestionsAcceptedTotal: 1n });
   });
 
   it('linearisiert zehnte/elfte Frage und replayt einen Commit ohne zweiten Platz', async () => {
@@ -191,6 +259,15 @@ describe.skipIf(!RUN_PG)('Q&A scale invariants (PostgreSQL)', () => {
         key: 'after-close',
       }),
     ).rejects.toThrow(/ARSNOVA_QA_CLOSED/u);
+    await expect(
+      prisma.qaQuestion.create({
+        data: {
+          sessionId: session.id,
+          participantId: participant.id,
+          text: 'Direkter Insert nach Kanalschluss',
+        },
+      }),
+    ).rejects.toThrow(/ARSNOVA_QA_CLOSED/u);
     const counters = await prisma.session.findUniqueOrThrow({
       where: { id: session.id },
       select: {
@@ -224,21 +301,32 @@ describe.skipIf(!RUN_PG)('Q&A scale invariants (PostgreSQL)', () => {
     const participant = await prisma.participant.create({
       data: { id: randomUUID(), sessionId: session.id, nickname: 'Gesamtlimit' },
     });
-    const finalQuestion = await createQuestion({
-      sessionId: session.id,
-      participantId: participant.id,
-      key: 'question-25000',
-    });
-    await expect(
-      createQuestion({
-        sessionId: session.id,
-        participantId: participant.id,
-        key: 'question-25001',
-      }),
-    ).rejects.toThrow(/ARSNOVA_QA_SESSION_LIMIT/u);
     const rollbackParticipant = await prisma.participant.create({
       data: { id: randomUUID(), sessionId: session.id, nickname: 'Rollback' },
     });
+    const simultaneous = await Promise.allSettled([
+      createQuestion({
+        sessionId: session.id,
+        participantId: participant.id,
+        key: 'question-25000',
+      }),
+      prisma.qaQuestion.create({
+        data: {
+          sessionId: session.id,
+          participantId: rollbackParticipant.id,
+          text: 'Konkurrierender Legacy-Insert',
+        },
+        select: { id: true },
+      }),
+    ]);
+    const accepted = simultaneous.filter((result) => result.status === 'fulfilled');
+    const rejected = simultaneous.filter((result) => result.status === 'rejected');
+    expect(accepted).toHaveLength(1);
+    expect(rejected).toHaveLength(1);
+    expect(rejected[0]!.reason).toMatchObject({
+      message: expect.stringMatching(/ARSNOVA_QA_SESSION_LIMIT/u),
+    });
+    const finalQuestion = accepted[0]!.value;
     await expect(
       prisma.qaQuestion.create({
         data: {

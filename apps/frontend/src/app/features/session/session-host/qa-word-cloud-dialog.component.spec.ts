@@ -147,6 +147,29 @@ describe('QaWordCloudDialogComponent', () => {
     expect(hint.closest('details')?.open).toBe(false);
   });
 
+  it('meldet einen Ansichtswechsel nur bei manueller Auswahl', async () => {
+    const variant = signal<WordCloudAnalysisVariant>('LEXICAL');
+    const setAnalysisVariant = vi.fn((mode: WordCloudAnalysisVariant) => variant.set(mode));
+    const { fixture } = setup('LEXICAL', { analysisVariant: variant, setAnalysisVariant });
+    await fixture.whenStable();
+    expect(setAnalysisVariant).not.toHaveBeenCalled();
+
+    variant.set('SEMANTIC');
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(setAnalysisVariant).not.toHaveBeenCalled();
+
+    const lexical = (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>(
+      'mat-button-toggle[value="LEXICAL"] button',
+    )!;
+    lexical.click();
+    expect(setAnalysisVariant).toHaveBeenCalledExactlyOnceWith('LEXICAL');
+
+    setAnalysisVariant.mockClear();
+    lexical.click();
+    expect(setAnalysisVariant).toHaveBeenCalledExactlyOnceWith('LEXICAL');
+  });
+
   it('behält den Analysezustand bei Anzeigewahl mit verspätetem Gruppenfokus bei', async () => {
     const variant = signal<WordCloudAnalysisVariant>('THEME');
     const focusedGroupKey = signal<string | null>(null);
