@@ -6,7 +6,7 @@
 **Datum:** 2026-04-03  
 **Entscheider:** Projektteam
 
-**Letzter Repo-Abgleich:** 2026-08-26
+**Letzter Repo-Abgleich:** 2026-12-04
 
 ## Kontext
 
@@ -40,10 +40,12 @@ Die Architektur bleibt bewusst **accountfrei** und **local-first**. Daraus folgt
 
 ### 3. Standalone-Blitzlicht erhält ein eigenes Besitzer-Token
 
-- Der Host eines Standalone-Blitzlichts (`/feedback/:code`) erhält **kein Session-Host-Token**, sondern ein eigenes **Feedback-Host-Token**.
-- Dieses Token wird separat in `sessionStorage` gespeichert und über `x-feedback-host-token` übertragen.
-- Session-eingebettetes Blitzlicht nutzt weiterhin das normale Session-Host-Token.
-- Damit bleiben Session-Host und Standalone-Blitzlicht **fachlich getrennte Besitzkontexte**.
+Dieser Abschnitt beschreibt die Entscheidung vom 2026-04-03. Story 8.10 hat den kanallosen Pfad am 2026-12-04 entfernt. Es gibt kein Feedback-Host-Token und keinen Header `x-feedback-host-token` mehr. Blitzlicht-Host-Aktionen prüfen das Session-Host-Token. Die folgenden Punkte bleiben als historischer Stand der damaligen Trennung:
+
+- Der Host eines Standalone-Blitzlichts (`/feedback/:code`) erhielt **kein Session-Host-Token**, sondern ein eigenes **Feedback-Host-Token**.
+- Dieses Token wurde separat in `sessionStorage` gespeichert und über `x-feedback-host-token` übertragen.
+- Session-eingebettetes Blitzlicht nutzte weiterhin das normale Session-Host-Token.
+- Damit blieben Session-Host und Standalone-Blitzlicht **fachlich getrennte Besitzkontexte**.
 
 ### 4. Öffentliche Session-Pfade werden datensparsam geschnitten
 
@@ -69,10 +71,9 @@ Die Architektur bleibt bewusst **accountfrei** und **local-first**. Daraus folgt
 
 Für alle Live-Zugriffe gilt künftig konsistent:
 
-- **URL-Segmente** zeigen nur den **Anwendungsort** (`host`, `present`, `vote`, `join`, `feedback`).
+- **URL-Segmente** zeigen nur den **Anwendungsort** (`host`, `present`, `vote`, `join`). Alte `/feedback/:code`-Adressen leiten in den Session-Vote um.
 - **Rechte** kommen aus einem **serverseitig prüfbaren Nachweis**:
-  - Host-Token
-  - Feedback-Host-Token
+  - Host-Token, auch für Blitzlicht in der Session
   - besitzgebundener `accessProof` für Quiz-Sammlungs-Historie
   - Admin-Token
 
@@ -104,13 +105,13 @@ Für alle Live-Zugriffe gilt künftig konsistent:
 ## Umsetzungsleitplanken
 
 - Neue host-only Prozeduren müssen auf **`hostProcedure`** oder ein äquivalentes rollenbezogenes Middleware-Modell gehen.
-- Neue standalone-Blitzlicht-Host-Aktionen dürfen nicht implizit an Session-Host-Rechte gebunden werden.
+- Neue Blitzlicht-Host-Aktionen prüfen den Session-Host. Ein separates Feedback-Host-Token wird nicht wieder eingeführt.
 - Neue quizbezogene Sammlungs-/Historie-Endpunkte müssen prüfen, ob `quizId` allein ausreicht; im Zweifel denselben **`accessProof`** nutzen.
 - Öffentliche Endpunkte müssen auf **zweckgebundene Minimaldaten** geprüft werden, besonders bei Teilnehmerlisten und Session-Historie.
 
 ## Repo-Abgleich 2026-05-31
 
-Die Härtung ist weiterhin im Code sichtbar: `hostProcedure` schuetzt Host- und Presenter-nahe Sessionpfade, `x-host-token` und `x-feedback-host-token` werden im tRPC-Client gesetzt, Quiz-Historienzugriffe laufen ueber `accessProof` bzw. gebundene `historyScopeId`, und `getActiveQuizIds`, Bonus-Codes sowie letztes Session-Feedback pruefen den Besitznachweis.
+Die Härtung ist weiterhin im Code sichtbar: `hostProcedure` schuetzt Host- und Presenter-nahe Sessionpfade, `x-host-token` wird im tRPC-Client gesetzt, Quiz-Historienzugriffe laufen ueber `accessProof` bzw. gebundene `historyScopeId`, und `getActiveQuizIds`, Bonus-Codes sowie letztes Session-Feedback pruefen den Besitznachweis. `x-feedback-host-token` setzt der Client seit Story 8.10 nicht mehr.
 
 ---
 

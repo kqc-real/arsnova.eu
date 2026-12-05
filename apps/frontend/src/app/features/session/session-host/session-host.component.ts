@@ -86,7 +86,6 @@ import { MatSlideToggle } from '@angular/material/slide-toggle';
 import { MatTooltip } from '@angular/material/tooltip';
 import { firstValueFrom } from 'rxjs';
 import type { Unsubscribable } from '@trpc/server/observable';
-import { clearFeedbackHostToken } from '../../../core/feedback-host-token';
 import {
   UpdateBannerSuppressionService,
   bindUpdateBannerSuppression,
@@ -8341,7 +8340,6 @@ export class SessionHostComponent implements OnInit, OnDestroy {
       clearHostToken(this.code);
       void this.sessionTokenStorage.clearHostToken(this.code);
     }
-    clearFeedbackHostToken(this.code);
   }
 
   private abortInflightWordCloudHttpRequests(): void {

@@ -111,7 +111,7 @@ Ein zusätzlicher Lighthouse-Lauf wurde nicht durchgeführt: Die geänderten aut
 - Safari auf macOS mit beiden Einstellungen für vollständige Tastaturnavigation; zusätzlich echte 400%-Zoom-Abnahme. 320-CSS-Pixel-Reflow allein ersetzt die Zoom-Abnahme nicht.
 - Vollständige Kombination aller Aufgaben, Phasen, Sprachen, Presets, Light/Dark und Bewegungspräferenzen; die automatisierte Matrix ist eine gezielte paarweise Stichprobe.
 - Manuelle Bewertung der axe-`incomplete`-Ergebnisse, insbesondere Kontrast und nicht automatisch bewertbare ARIA-Zustände. Keine umfassende WCAG-Konformität oder vollständige Reduced-Motion-Abnahme aus einzelnen automatischen Checks ableiten.
-- Kein Ausbau oder Rückbau der Standalone-Blitzlicht-Routen in Slice 5 allein aufgrund dieser Gruppierung; separaten Story-8.10-Auftrag beachten.
+- Kein Ausbau der alten Blitzlicht-Routen in Slice 5. Story 8.10 hat den kanallosen Start am 2026-12-04 entfernt; `/feedback/:code` leitet in den Session-Vote um.
 
 ## Betrieb und Rücknahme
 

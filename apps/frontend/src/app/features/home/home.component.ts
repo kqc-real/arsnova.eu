@@ -33,7 +33,6 @@ import { MatDialog } from '@angular/material/dialog';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatTooltip } from '@angular/material/tooltip';
 import { firstValueFrom } from 'rxjs';
-import { setFeedbackHostToken } from '../../core/feedback-host-token';
 import { clearHostToken, hasHostToken } from '../../core/host-session-token';
 import { setHostToken, setPendingHostSessionCode, trpc } from '../../core/trpc.client';
 import { InstanceCreateAccessService } from '../../core/instance-create-access.service';
@@ -254,7 +253,6 @@ export class HomeComponent implements OnInit, AfterViewInit, OnDestroy {
   syncLinkValue = signal('');
   syncLinkError = signal<string | null>(null);
   quickFeedbackError = signal<string | null>(null);
-  quickFeedbackStarting = signal<QuickFeedbackType | null>(null);
   hostSessionError = signal<string | null>(null);
   hostSessionErrorTab = signal<'qa' | 'quickFeedback' | null>(null);
   hostSessionStarting = signal<'quiz' | 'qa' | 'quickFeedback' | null>(null);
@@ -816,9 +814,7 @@ export class HomeComponent implements OnInit, AfterViewInit, OnDestroy {
       const target = await this.resolveJoinTarget(code);
       if (target === 'feedback') {
         this.addToRecentSessionCodes(code);
-        await this.router.navigate(localizeCommands(['feedback', code, 'vote']), {
-          replaceUrl: true,
-        });
+        await this.navigateToSessionQuickFeedback(code, true);
         return;
       }
       if (target === 'finished') {
@@ -1680,31 +1676,6 @@ export class HomeComponent implements OnInit, AfterViewInit, OnDestroy {
     );
   }
 
-  async startQuickFeedback(type: QuickFeedbackType): Promise<void> {
-    if (this.quickFeedbackStarting()) return;
-
-    this.quickFeedbackError.set(null);
-    this.quickFeedbackStarting.set(type);
-
-    try {
-      const result = await this.instanceCreateAccess.run(
-        () => trpc.quickFeedback.create.mutate({ type }),
-        this.destroyRef,
-      );
-      if (!result) return;
-      if (result.hostToken) {
-        setFeedbackHostToken(result.sessionCode, result.hostToken);
-      }
-      await this.router.navigate(this.localizedCommands(['feedback', result.sessionCode]));
-    } catch {
-      this.quickFeedbackError.set(
-        $localize`:@@homeFeedbackCard.startError:Das Blitzlicht konnte nicht gestartet werden. Bitte versuche es erneut.`,
-      );
-    } finally {
-      this.quickFeedbackStarting.set(null);
-    }
-  }
-
   onSessionCodeInput(event: Event): void {
     const target = event.target as HTMLInputElement;
     const prev = this.sessionCode();
@@ -1742,7 +1713,7 @@ export class HomeComponent implements OnInit, AfterViewInit, OnDestroy {
       const target = await this.resolveJoinTarget(code);
       if (target === 'feedback') {
         this.addToRecentSessionCodes(code);
-        await this.router.navigate(localizeCommands(['feedback', code, 'vote']));
+        await this.navigateToSessionQuickFeedback(code);
         return;
       }
       if (target === 'finished') {
@@ -1759,6 +1730,13 @@ export class HomeComponent implements OnInit, AfterViewInit, OnDestroy {
     } finally {
       this.isJoining.set(false);
     }
+  }
+
+  private navigateToSessionQuickFeedback(code: string, replaceUrl = false): Promise<boolean> {
+    return this.router.navigate(localizeCommands(['session', code, 'vote']), {
+      queryParams: { tab: 'quickFeedback' },
+      ...(replaceUrl ? { replaceUrl: true } : {}),
+    });
   }
 
   private async resolveJoinTarget(code: string): Promise<'feedback' | 'join' | 'finished'> {

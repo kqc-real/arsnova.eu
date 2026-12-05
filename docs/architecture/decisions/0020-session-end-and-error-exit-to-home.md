@@ -134,6 +134,11 @@ Stand 2026-09-21 (Epic #405):
 - Vote-Clients räumen bei `FINISHED` Quiz-Countdown und Blitzlicht-Live ab; Q&A-Subscriptions bleiben, solange `qaClosesAt` in der Zukunft liegt.
 - Kanonisch: [session-entry-host-vote.md](../../features/session-entry-host-vote.md).
 
+Stand 2026-12-04 (Story 8.10):
+
+- Einen kanallosen Blitzlicht-Vote gibt es nicht mehr. `/feedback/:code` und `/feedback/:code/vote` leiten auf `/session/:code/vote?tab=quickFeedback` um.
+- `quickFeedback.end` löscht weiterhin die Redis-Runde der Session. `session.end` beendet die Session. Der Session-Vote folgt dem Session-Status.
+
 ---
 
 **Referenzen:** [ADR-0009: Einheitliche Live-Session mit Tabs fuer Quiz, Q&A und Blitzlicht](./0009-unified-live-session-channels.md), [ADR-0014: Mobile-first Informationsarchitektur fuer Host-Views](./0014-mobile-first-information-architecture-for-host-views.md), [ADR-0019: Host-Haertung und besitzgebundene Session-Zugriffe ohne Accounts](./0019-host-hardening-and-owner-bound-session-access.md), [join.component.ts](../../../apps/frontend/src/app/features/join/join.component.ts), [join.component.html](../../../apps/frontend/src/app/features/join/join.component.html), [session-present.component.ts](../../../apps/frontend/src/app/features/session/session-present/session-present.component.ts), [session-present.component.html](../../../apps/frontend/src/app/features/session/session-present/session-present.component.html), [feedback-vote.component.ts](../../../apps/frontend/src/app/features/feedback/feedback-vote.component.ts), [feedback-vote.component.html](../../../apps/frontend/src/app/features/feedback/feedback-vote.component.html), [session-host.component.ts](../../../apps/frontend/src/app/features/session/session-host/session-host.component.ts), [session-vote.component.ts](../../../apps/frontend/src/app/features/session/session-vote/session-vote.component.ts).

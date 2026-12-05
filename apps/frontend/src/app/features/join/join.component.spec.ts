@@ -906,6 +906,47 @@ describe('JoinComponent', () => {
     });
   });
 
+  it('führt nach der Teamwahl in den angeforderten Blitzlicht-Tab zurück', async () => {
+    vi.mocked(trpc.session.getInfo.query).mockResolvedValue({
+      ...mockSession,
+      allowCustomNicknames: false,
+      teamMode: true,
+      teamAssignment: 'MANUAL',
+      preferredChannel: 'quiz',
+    });
+    vi.mocked(trpc.session.getTeams.query).mockResolvedValue({
+      teamCount: 2,
+      teams: [
+        { id: 'team-a', name: 'Team A', color: '#1E88E5', memberCount: 1 },
+        { id: 'team-b', name: 'Team B', color: '#43A047', memberCount: 2 },
+      ],
+    });
+    TestBed.overrideProvider(ActivatedRoute, {
+      useValue: {
+        snapshot: {
+          paramMap: { get: (key: string) => (key === 'code' ? 'ABC123' : null) },
+          queryParamMap: { get: (key: string) => (key === 'tab' ? 'quickFeedback' : null) },
+        },
+      },
+    });
+
+    const fixture = TestBed.createComponent(JoinComponent);
+    const comp = fixture.componentInstance;
+    const navSpy = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    await new Promise((r) => setTimeout(r, 80));
+
+    comp.selectedNickname.set('Kant');
+    comp.selectedTeamId.set('team-a');
+    await comp.submitJoin();
+    await fixture.whenStable();
+
+    expect(navSpy).toHaveBeenCalledWith(['session', 'ABC123', 'vote'], {
+      queryParams: { tab: 'quickFeedback' },
+    });
+  });
+
   it('zeigt im manuellen Teammodus nach Pseudonymauswahl die fehlende Teamwahl im Submitbereich', async () => {
     vi.mocked(trpc.session.getInfo.query).mockResolvedValue({
       ...mockSession,

@@ -7358,7 +7358,7 @@ export type TempoTrend = z.infer<typeof TempoTrendSchema>;
 
 export const CreateQuickFeedbackInputSchema = z.object({
   type: QuickFeedbackTypeEnum,
-  sessionCode: z.string().trim().length(6).optional(),
+  sessionCode: z.string().trim().length(6),
   showLiveResults: z.boolean().optional(),
 });
 export type CreateQuickFeedbackInput = z.infer<typeof CreateQuickFeedbackInputSchema>;
@@ -7380,7 +7380,6 @@ export type UpdateQuickFeedbackPresentationInput = z.infer<
 export const CreateQuickFeedbackOutputSchema = z.object({
   feedbackId: z.string(),
   sessionCode: z.string(),
-  hostToken: z.string().min(1).nullable(),
 });
 export type CreateQuickFeedbackOutput = z.infer<typeof CreateQuickFeedbackOutputSchema>;
 

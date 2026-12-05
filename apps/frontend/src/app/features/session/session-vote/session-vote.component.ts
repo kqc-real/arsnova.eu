@@ -508,7 +508,7 @@ export class SessionVoteComponent implements OnInit, OnDestroy {
   readonly localizedPath = localizePath;
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
-  private redirectingToCustomNicknameJoin = false;
+  private redirectingToParticipantJoin = false;
   private readonly sanitizer = inject(DomSanitizer);
   private readonly themePreset = inject(ThemePresetService);
   private readonly cdr = inject(ChangeDetectorRef);
@@ -4118,7 +4118,7 @@ export class SessionVoteComponent implements OnInit, OnDestroy {
       recordServerTimeSample(session.serverTime, requestedAt);
       this.sessionId.set(session.id);
       this.sessionSettings.set(session);
-      if (this.redirectIfCustomNicknameRequired(session.status)) {
+      if (this.redirectIfParticipantJoinFormRequired(session.status)) {
         return true;
       }
       this.scheduleQaDeadlineCheck();
@@ -4597,7 +4597,7 @@ export class SessionVoteComponent implements OnInit, OnDestroy {
       const previousTeamMode = this.sessionSettings().teamMode === true;
       this.sessionId.set(session.id);
       this.sessionSettings.set(session);
-      if (this.redirectIfCustomNicknameRequired(session.status)) {
+      if (this.redirectIfParticipantJoinFormRequired(session.status)) {
         return;
       }
       this.scheduleQaDeadlineCheck();
@@ -5806,7 +5806,7 @@ export class SessionVoteComponent implements OnInit, OnDestroy {
     this.quickFeedbackIdentityPending.set(true);
     const request = this.resolveParticipantIdentity()
       .then((identity) => {
-        if (this.redirectingToCustomNicknameJoin) {
+        if (this.redirectingToParticipantJoin) {
           this.quickFeedbackIdentityError.set(null);
           return;
         }
@@ -5849,24 +5849,33 @@ export class SessionVoteComponent implements OnInit, OnDestroy {
     return session.allowCustomNicknames === true && session.anonymousMode !== true;
   }
 
-  private redirectIfCustomNicknameRequired(status: string | null | undefined): boolean {
+  private requiresManualTeamJoin(): boolean {
+    const session = this.sessionSettings();
+    return session.teamMode === true && session.teamAssignment === 'MANUAL';
+  }
+
+  private requiresParticipantJoinForm(): boolean {
+    return this.requiresCustomNicknameJoin() || this.requiresManualTeamJoin();
+  }
+
+  private redirectIfParticipantJoinFormRequired(status: string | null | undefined): boolean {
     if (
       status === 'FINISHED' ||
-      !this.requiresCustomNicknameJoin() ||
+      !this.requiresParticipantJoinForm() ||
       isParticipantUuid(this.participantId()) ||
       isParticipantUuid(this.readStoredParticipantId())
     ) {
       return false;
     }
-    this.redirectToCustomNicknameJoin();
+    this.redirectToParticipantJoin();
     return true;
   }
 
-  private redirectToCustomNicknameJoin(): void {
-    if (this.redirectingToCustomNicknameJoin || !this.code) {
+  private redirectToParticipantJoin(): void {
+    if (this.redirectingToParticipantJoin || !this.code) {
       return;
     }
-    this.redirectingToCustomNicknameJoin = true;
+    this.redirectingToParticipantJoin = true;
     const requestedTab = this.route.snapshot.queryParamMap.get('tab');
     const returnTab =
       requestedTab === 'quiz' || requestedTab === 'qa' || requestedTab === 'quickFeedback'
@@ -5904,8 +5913,8 @@ export class SessionVoteComponent implements OnInit, OnDestroy {
       this.participantId.set(participantId);
     }
 
-    if (!isParticipantUuid(participantId) && this.code && this.requiresCustomNicknameJoin()) {
-      this.redirectToCustomNicknameJoin();
+    if (!isParticipantUuid(participantId) && this.code && this.requiresParticipantJoinForm()) {
+      this.redirectToParticipantJoin();
       return null;
     }
 
@@ -5937,7 +5946,7 @@ export class SessionVoteComponent implements OnInit, OnDestroy {
   } | null> {
     const identity = await this.resolveParticipantIdentity();
     if (!identity) {
-      if (!this.redirectingToCustomNicknameJoin) {
+      if (!this.redirectingToParticipantJoin) {
         this.showQaError($localize`:@@sessionQa.submitError:Frage konnte nicht gesendet werden.`);
       }
       return null;

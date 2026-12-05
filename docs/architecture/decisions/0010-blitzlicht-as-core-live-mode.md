@@ -122,4 +122,8 @@ Aktionen wie `Session beenden` muessen in beiden Blitzlicht-Pfaden vorhanden sei
 
 ## Repo-Abgleich 2026-06-04
 
-Standalone-Blitzlicht und Session-Blitzlicht nutzen weiterhin denselben fachlichen `quickFeedback`-Kern, aber getrennte Besitzkontexte: Standalone ueber Feedback-Host-Token, eingebettet ueber Session-Host-Token. ADR-0029 erweitert dieses Zielbild fuer `Tempo`; `QuickFeedbackTypeEnum` enthaelt inzwischen `TEMPO`, und die mutable Tempo-Semantik bleibt innerhalb des Blitzlicht-Hotpaths statt einen vierten Session-Kanal einzufuehren.
+Standalone-Blitzlicht und Session-Blitzlicht nutzten denselben fachlichen `quickFeedback`-Kern, aber getrennte Besitzkontexte: Standalone ueber Feedback-Host-Token, eingebettet ueber Session-Host-Token. ADR-0029 erweitert dieses Zielbild fuer `Tempo`; `QuickFeedbackTypeEnum` enthaelt inzwischen `TEMPO`, und die mutable Tempo-Semantik bleibt innerhalb des Blitzlicht-Hotpaths statt einen vierten Session-Kanal einzufuehren.
+
+## Repo-Abgleich 2026-12-04
+
+Story 8.10 hat den kanallosen Start entfernt. Blitzlicht nutzt denselben Kern nur noch in einer Session und mit dem Session-Host-Token. Abschnitt 3 und die Leitplanke zu zwei Pfaden beschreiben den Stand vor diesem Rückbau. Tempo bleibt ein Template in diesem Kanal.

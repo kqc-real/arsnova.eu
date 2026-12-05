@@ -1228,7 +1228,7 @@ flowchart LR
     B6 -.->|session.onStatusChanged FINISHED| V6
 ```
 
-**Hinweis:** Standalone-Blitzlicht (`/feedback/:code`, `/feedback/:code/vote`) und Blitzlicht im Session-Kanal teilen sich denselben Fachkern. Unterschiedlich ist der Endpfad: `quickFeedback.end` loescht die Redis-Runde und der Standalone-Vote zeigt den abgelaufen/geschlossen-Zustand mit Home-CTA; `session.end` setzt die Session auf `FINISHED` und stoppt Quiz- sowie Blitzlicht-Live. Ein noch offener Q&A-Kanal (`qaOpen`, `qaClosesAt` in der Zukunft) bleibt bis zum Q&A-Schluss beschreibbar (Epic #405). **Technische Procedure-Namen und Tabelle:** [blitzlicht-quickfeedback-api.md](../features/blitzlicht-quickfeedback-api.md). Produktbegriffe (z. B. „Vergleichsrunde“) siehe [ADR-0010](../architecture/decisions/0010-blitzlicht-as-core-live-mode.md) und [BLITZLICHT-GUIDELINES.md](../ui/BLITZLICHT-GUIDELINES.md).
+**Hinweis:** Blitzlicht lebt nur noch im Session-Kanal. `quickFeedback.end` loescht die Redis-Runde; `session.end` setzt die Session auf `FINISHED` und stoppt Quiz- sowie Blitzlicht-Live. Alte Adressen `/feedback/:code` und `/feedback/:code/vote` leiten auf `/session/:code/vote?tab=quickFeedback` um. Ein noch offener Q&A-Kanal (`qaOpen`, `qaClosesAt` in der Zukunft) bleibt bis zum Q&A-Schluss beschreibbar (Epic #405). **Technische Procedure-Namen und Tabelle:** [blitzlicht-quickfeedback-api.md](../features/blitzlicht-quickfeedback-api.md). Produktbegriffe (z. B. „Vergleichsrunde“) siehe [ADR-0010](../architecture/decisions/0010-blitzlicht-as-core-live-mode.md) und [BLITZLICHT-GUIDELINES.md](../ui/BLITZLICHT-GUIDELINES.md).
 
 ### 6.4 Host-Recovery (Epic #405)
 

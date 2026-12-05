@@ -2,11 +2,6 @@ import { TestBed } from '@angular/core/testing';
 import { ActivatedRouteSnapshot, Router, type CanActivateFn, provideRouter } from '@angular/router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const { hasFeedbackHostTokenMock, normalizeFeedbackCodeMock } = vi.hoisted(() => ({
-  hasFeedbackHostTokenMock: vi.fn(),
-  normalizeFeedbackCodeMock: vi.fn((code: string) => code.trim().toUpperCase()),
-}));
-
 const { clearHostTokenMock, hasHostTokenMock, normalizeHostSessionCodeMock, setHostTokenMock } =
   vi.hoisted(() => ({
     clearHostTokenMock: vi.fn(),
@@ -52,11 +47,6 @@ const { getLocaleFromPathMock, getLocaleFromBaseHrefMock, getPreferredJoinLocale
     getPreferredJoinLocaleMock: vi.fn(),
   }),
 );
-
-vi.mock('./core/feedback-host-token', () => ({
-  hasFeedbackHostToken: hasFeedbackHostTokenMock,
-  normalizeFeedbackCode: normalizeFeedbackCodeMock,
-}));
 
 vi.mock('./core/host-session-token', () => ({
   clearHostToken: clearHostTokenMock,
@@ -174,31 +164,35 @@ describe('app routes', () => {
     });
   });
 
-  it('erlaubt die Standalone-Blitzlicht-Host-Route mit gespeichertem Host-Token', () => {
-    hasFeedbackHostTokenMock.mockReturnValue(true);
-    const guard = findRoute('feedback/:code').canActivate?.[0] as CanActivateFn;
-
-    const result = TestBed.runInInjectionContext(() =>
-      guard(createRouteSnapshot('abc123'), {} as never),
-    );
-
-    expect(normalizeFeedbackCodeMock).toHaveBeenCalledWith('abc123');
-    expect(result).toBe(true);
-  });
-
-  it('leitet die Standalone-Blitzlicht-Host-Route ohne Host-Token zur Vote-Ansicht um', () => {
-    hasFeedbackHostTokenMock.mockReturnValue(false);
-    const guard = findRoute('feedback/:code').canActivate?.[0] as CanActivateFn;
+  it('leitet alte Blitzlicht-Routen in den Session-Vote um', () => {
     const router = TestBed.inject(Router);
 
-    const result = TestBed.runInInjectionContext(() =>
-      guard(createRouteSnapshot('abc123'), {} as never),
-    );
+    for (const path of ['feedback/:code', 'feedback/:code/vote']) {
+      const guard = findRoute(path).canActivate?.[0] as CanActivateFn;
+      const result = TestBed.runInInjectionContext(() =>
+        guard(createRouteSnapshot('abc123'), {} as never),
+      );
+      expect(router.serializeUrl(result as ReturnType<Router['createUrlTree']>)).toBe(
+        '/session/ABC123/vote?tab=quickFeedback',
+      );
+    }
+  });
 
-    expect(normalizeFeedbackCodeMock).toHaveBeenCalledWith('abc123');
-    expect(router.serializeUrl(result as ReturnType<Router['createUrlTree']>)).toBe(
-      '/feedback/ABC123/vote',
-    );
+  it('navigiert alte Blitzlicht-Adressen in den Session-Vote und ungültige Codes zur Startseite', async () => {
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      providers: [provideRouter(routes)],
+    });
+    const router = TestBed.inject(Router);
+
+    await router.navigateByUrl('/feedback/abc123');
+    expect(router.url).toBe('/session/ABC123/vote?tab=quickFeedback');
+
+    await router.navigateByUrl('/feedback/abc123/vote');
+    expect(router.url).toBe('/session/ABC123/vote?tab=quickFeedback');
+
+    await router.navigateByUrl('/feedback/nope');
+    expect(router.url).toBe('/');
   });
 
   it('erlaubt die Session-Host-Route mit gültigem gespeichertem Host-Token', async () => {

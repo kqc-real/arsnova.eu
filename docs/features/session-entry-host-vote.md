@@ -123,8 +123,8 @@ Q&A fliegt raus, `FINISHED` mit offenem Q&A bleibt.
 | `/join/:code`             | Auch mit Host-Token               | Bleibt Join. Kein Host-Redirect.                              | Code+Test |
 | `/join/:code` ohne Locale | —                                 | Redirect `/{preferredLocale}/join/{code}`                     | Code      |
 | `/host-recovery`          | —                                 | Formular (Support-ID + Geheimnis), **keine** Capability-Liste | Code+Test |
-| `/feedback/:code`         | Kein Feedback-Host-Token          | Redirect `/feedback/:code/vote`                               | Code      |
-| `/feedback/:code/vote`    | —                                 | Standalone-Blitzlicht-Vote                                    | Code      |
+| `/feedback/:code`         | —                                 | Redirect `/session/:code/vote?tab=quickFeedback`              | Code+Test |
+| `/feedback/:code/vote`    | —                                 | Dieselbe Umleitung                                            | Code+Test |
 
 QR und Deep-Link `/join/CODE` sind der vorgesehene Weg, als Host die **eigene**
 Session als Vote zu betreten. Nacktes `/session/CODE` führt denselben Browser
@@ -202,7 +202,7 @@ Vote-Exit hinzu und ändert Q&A-Öffnung nicht
 | Peer Instruction Runde 2                                   | Dieselbe Teilnahme                                                                                                                                            | Zweite Stimme **erlaubt** (andere `round`)                                                                          | Code+Test |
 | Q&A-Upvote                                                 | Pro Frage ein Toggle                                                                                                                                          | Kein zweites dauerhaftes Upvote                                                                                     | Code+Test |
 | Session-Feedback                                           | Einmal; sonst »Du hast bereits bewertet.«                                                                                                                     | —                                                                                                                   | Code+Test |
-| Standalone-Blitzlicht                                      | Redis `ALREADY_VOTED`                                                                                                                                         | Nein                                                                                                                | Code      |
+| Session-Blitzlicht, klassisches Format                     | Redis `ALREADY_VOTED` je Runde                                                                                                                                | Nein                                                                                                                | Code      |
 
 ---
 
@@ -257,14 +257,14 @@ Quellen: `session.ts` `join`, `vote.ts` `submit`, `isQaOpenForParticipants`,
 
 ---
 
-## 11. Standalone-Blitzlicht gegen einheitliche Session
+## 11. Blitzlicht in der Session
 
-| Situation                                              | Wirkung                                                     | Beleg     |
-| ------------------------------------------------------ | ----------------------------------------------------------- | --------- |
-| Home-Join, Resolver `active`                           | `/feedback/:code/vote`                                      | Code+Test |
-| Unified Vote, QF-Kanal                                 | Eingebettetes Blitzlicht, `voterId` = `participantId`       | Code      |
-| `/feedback/:code/vote` bei noch laufender Quiz-Session | Redirect `/session/:code/vote?tab=quickFeedback`            | Code      |
-| Host verlässt bei offenem Q&A                          | QF wird geschlossen, damit der nächste Join ins Forum fällt | Code+Test |
+| Situation                                    | Wirkung                                                     | Beleg     |
+| -------------------------------------------- | ----------------------------------------------------------- | --------- |
+| Home-Join, Resolver `active`                 | `/session/:code/vote?tab=quickFeedback`                     | Code+Test |
+| Unified Vote, QF-Kanal                       | Eingebettetes Blitzlicht, `voterId` = `participantId`       | Code      |
+| `/feedback/:code` und `/feedback/:code/vote` | Dieselbe Umleitung, auch ohne laufende Quiz-Session         | Code+Test |
+| Host verlässt bei offenem Q&A                | QF wird geschlossen, damit der nächste Join ins Forum fällt | Code+Test |
 
 ---
 

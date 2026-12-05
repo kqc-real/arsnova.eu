@@ -60,8 +60,6 @@ const wsLinkMock = vi.fn(() => () => () => ({ subscribe: wsRequestSubscribeMock 
 const getHostTokenMock = vi.fn();
 const normalizeHostSessionCodeMock = vi.fn((code: string) => code.trim().toUpperCase());
 const storeHostTokenMock = vi.fn();
-const getFeedbackHostTokenMock = vi.fn();
-const normalizeFeedbackCodeMock = vi.fn((code: string) => code.trim().toUpperCase());
 const getTrpcWsUrlMock = vi.fn(() => 'ws://localhost:3001');
 
 async function loadClientModule(pathname: string, beforeImport?: () => void) {
@@ -96,10 +94,6 @@ async function loadClientModule(pathname: string, beforeImport?: () => void) {
     getHostToken: getHostTokenMock,
     normalizeHostSessionCode: normalizeHostSessionCodeMock,
     setHostToken: storeHostTokenMock,
-  }));
-  vi.doMock('./feedback-host-token', () => ({
-    getFeedbackHostToken: getFeedbackHostTokenMock,
-    normalizeFeedbackCode: normalizeFeedbackCodeMock,
   }));
   vi.doMock('./ws-urls', () => ({
     getTrpcWsUrl: getTrpcWsUrlMock,
@@ -483,35 +477,19 @@ describe('trpc.client host transport', () => {
     expect(mockConnectionId).toBe(2);
   });
 
-  it('sendet Blitzlicht-Host-Token ueber WebSocket-Connection-Params fuer Standalone-Host-Subscriptions', async () => {
-    getFeedbackHostTokenMock.mockReturnValue('feedback-token-456');
-
+  it('hängt an alten Blitzlicht-Routen kein Feedback-Host-Token an', async () => {
     await loadClientModule('/en/feedback/abc123');
 
     const wsOptions = createWSClientMock.mock.calls[0]?.[0] as unknown as {
       connectionParams: () =>
         Promise<Record<string, string> | undefined> | Record<string, string> | undefined;
     };
-    const connectionParams = await wsOptions.connectionParams();
-
-    expect(normalizeFeedbackCodeMock).toHaveBeenCalledWith('abc123');
-    expect(connectionParams).toEqual({
-      'x-feedback-host-token': 'feedback-token-456',
-    });
-  });
-
-  it('erkennt lokalisierte Blitzlicht-Host-Routen weiter fuer Header-Injektion', async () => {
-    getFeedbackHostTokenMock.mockReturnValue('feedback-token-456');
-
-    await loadClientModule('/fr/feedback/abc123');
-
     const httpOptions = httpBatchLinkMock.mock.calls[0]?.[0] as {
       headers: () => Record<string, string>;
     };
-    const headers = httpOptions.headers();
 
-    expect(normalizeFeedbackCodeMock).toHaveBeenCalledWith('abc123');
-    expect(headers).toEqual({ 'x-feedback-host-token': 'feedback-token-456' });
+    expect(await wsOptions.connectionParams()).toBeNull();
+    expect(httpOptions.headers()).toEqual({});
   });
 });
 
