@@ -248,7 +248,12 @@ describe('SessionVoteComponent', { timeout: 30_000 }, () => {
     );
   });
 
+  const routeQueryParams: Record<string, string> = {};
+
   beforeEach(() => {
+    for (const key of Object.keys(routeQueryParams)) {
+      delete routeQueryParams[key];
+    }
     vi.clearAllMocks();
     getInfoForReconnectQueryMock.mockImplementation(() => getInfoQueryMock());
     localStorage.setItem('arsnova-participant-ABC123', '11111111-1111-4111-8111-111111111111');
@@ -352,7 +357,13 @@ describe('SessionVoteComponent', { timeout: 30_000 }, () => {
           provide: ActivatedRoute,
           useValue: {
             snapshot: {
-              queryParamMap: convertToParamMap({}),
+              queryParamMap: {
+                get: (key: string) => routeQueryParams[key] ?? null,
+                has: (key: string) => Object.hasOwn(routeQueryParams, key),
+                getAll: (key: string) =>
+                  routeQueryParams[key] ? [routeQueryParams[key] as string] : [],
+                keys: [] as string[],
+              },
             },
             parent: {
               snapshot: {
@@ -6066,6 +6077,45 @@ describe('SessionVoteComponent', { timeout: 30_000 }, () => {
     expect(qaSubmitMutateMock).not.toHaveBeenCalled();
     expect(navSpy).toHaveBeenCalledWith(['join', 'ABC123'], {
       queryParams: undefined,
+    });
+    fixture.destroy();
+  });
+
+  it('leitet bei manueller Teamwahl auf die Beitrittsseite und behält den Blitzlicht-Tab', async () => {
+    localStorage.removeItem('arsnova-participant-ABC123');
+    localStorage.removeItem('arsnova-nickname-ABC123');
+    routeQueryParams['tab'] = 'quickFeedback';
+    getInfoQueryMock.mockResolvedValue({
+      id: '6a8edced-5f8f-4cfa-9176-454fac9570ad',
+      serverTime: MOCK_SERVER_TIME,
+      code: 'ABC123',
+      type: 'QUIZ',
+      status: 'ACTIVE',
+      quizName: 'Team-Quiz',
+      title: null,
+      participantCount: 2,
+      allowCustomNicknames: false,
+      anonymousMode: false,
+      teamMode: true,
+      teamAssignment: 'MANUAL',
+      channels: {
+        quiz: { enabled: true },
+        qa: { enabled: false, open: false, title: null, moderationMode: false },
+        quickFeedback: { enabled: true, open: true },
+      },
+    });
+    currentQuestionQueryMock.mockResolvedValue(null);
+
+    const fixture = TestBed.createComponent(SessionVoteComponent);
+    const navSpy = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    fixture.detectChanges();
+    await flushComponentAfterStable(fixture, 50);
+    fixture.detectChanges();
+
+    expect(joinMutateMock).not.toHaveBeenCalled();
+    expect(fixture.componentInstance.quickFeedbackIdentityError()).toBeNull();
+    expect(navSpy).toHaveBeenCalledWith(['join', 'ABC123'], {
+      queryParams: { tab: 'quickFeedback' },
     });
     fixture.destroy();
   });

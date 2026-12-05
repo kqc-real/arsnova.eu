@@ -1,7 +1,7 @@
 # Blitzlicht · tRPC `quickFeedback` (API-Referenz)
 
 > **Zielgruppe:** Entwickler  
-> **Stand:** 2026-12-04 · Abgleich mit `apps/backend/src/routers/quickFeedback.ts`
+> **Stand:** 2026-12-05 · Abgleich mit `apps/backend/src/routers/quickFeedback.ts`
 
 In der **UI** heißt der Modus **Blitzlicht** ([ADR-0010](../architecture/decisions/0010-blitzlicht-as-core-live-mode.md), [BLITZLICHT-GUIDELINES](../ui/BLITZLICHT-GUIDELINES.md)). Technisch liegt die Domäne im tRPC-Router **`quickFeedback`** (kein Prisma; Zustand in **Redis**, TTL ca. 30 Min.).
 
@@ -12,15 +12,17 @@ In der **UI** heißt der Modus **Blitzlicht** ([ADR-0010](../architecture/decisi
 - Feld **`Session.quickFeedbackEnabled`**: Blitzlicht-Kanal für dieselbe Session ([ADR-0009](../architecture/decisions/0009-unified-live-session-channels.md)).
 - **`quickFeedback.create`** verlangt `sessionCode`. Das Backend prüft den Session-Host und, ob die Session Blitzlicht erlaubt (`assertSessionQuickFeedbackEnabled`). Die Antwort ist `{ feedbackId, sessionCode }` ohne Host-Token.
 - **Kein kanalloser Start:** Ein Aufruf ohne `sessionCode` scheitert an der Eingabeprüfung. Das Instanz-Gate und ein IP-Budget gelten für diese Procedure nicht. Alte Redis-Datensätze mit `sessionBound !== true` werden nicht ausgeliefert und nicht exportiert; sie laufen über ihre TTL aus.
-- **Codeauflösung:** `isActive` behandelt nur einen Redis-Datensatz mit `sessionBound === true` als Blitzlicht und lädt danach die Session. Ein kanalloser Rest verdeckt keinen Session-Code. Die Antwort enthält bei einer aktiven Session `sessionStatus`, `sessionType` und `qaJoinable`.
+- **Codeauflösung:** `isActive` behandelt nur einen Redis-Datensatz mit `sessionBound === true` als Blitzlicht, und nur solange der Kanal aktiviert und geöffnet ist. Ein geschlossener Kanal mit vorhandenem Snapshot liefert `active: false` plus die Session-Metadaten, damit die Codeeingabe den normalen Beitritt öffnet. Ein kanalloser Rest verdeckt keinen Session-Code. Die Antwort enthält bei einer gefundenen Session `sessionStatus`, `sessionType` und `qaJoinable`.
 - **Create-Limits:** Nach der Host-Prüfung gilt das Session-Budget (120 Starts pro Session und Minute im Standardprofil), niemals eng pro Hörsaal-IP.
 - **Session-Ende:** `session.end` ist nicht `quickFeedback.end`. Die Session setzt `FINISHED` und der Session-Vote verlässt jeden aktiven Kanal; `quickFeedback.end` beendet nur die Redis-Runde zum Session-Code.
-- **Alte Adressen:** `/feedback/:code` und `/feedback/:code/vote` leiten auf `/session/:code/vote?tab=quickFeedback` um. Die Startseite öffnet ein aktives Session-Blitzlicht direkt dort.
+- **Alte Adressen:** `/feedback/:code` und `/feedback/:code/vote` leiten auf `/session/:code/vote?tab=quickFeedback` um. Die Startseite öffnet ein aktives Session-Blitzlicht direkt dort. Fehlt bei manueller Teamwahl noch die Teilnahme, führt der Vote auf `/join/:code?tab=quickFeedback` und nach der Teamwahl zurück in die Abstimmung.
 
 ## Autorisierung
 
 - **Host:** Mutationen und Host-Abfragen erwarten das Session-Host-Token über `x-host-token`. Ein Header `x-feedback-host-token` wird nicht gelesen.
-- **Teilnehmende:** `vote`, `leaveTempo` und öffentliche `results` prüfen die Session und die Teilnehmer-Capability. Geschützt bleiben host-only Aktionen wie `changeType`, `setLiveResults`, `toggleLock`, `reset`, `end` oder `startSecondRound`.
+- **Teilnehmende, Schreiben:** `vote` und `leaveTempo` prüfen die Session, den offenen Kanal und die Teilnehmer-Capability.
+- **Teilnehmende, Lesen:** `results` und `onResults` prüfen die Session, den Kanalzustand und die öffentliche Ergebnisfreigabe. Sie verlangen keine Teilnehmer-Capability.
+- Geschützt bleiben host-only Aktionen wie `changeType`, `setLiveResults`, `toggleLock`, `reset`, `end` oder `startSecondRound`.
 - Die frühere Trennung über ein Feedback-Host-Token steht historisch in [ADR-0019](../architecture/decisions/0019-host-hardening-and-owner-bound-session-access.md), Abschnitt 3. Story 8.10 hat sie aufgehoben.
 
 ---

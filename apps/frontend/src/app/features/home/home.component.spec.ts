@@ -3047,6 +3047,25 @@ describe('HomeComponent', () => {
       });
     });
 
+    it('öffnet bei geschlossenem Blitzlicht den normalen Session-Beitritt', async () => {
+      const { trpc } = await import('../../core/trpc.client');
+      vi.mocked(trpc.quickFeedback.isActive.query).mockResolvedValueOnce({
+        active: false,
+        sessionStatus: 'ACTIVE',
+        sessionType: 'QUIZ',
+        qaJoinable: false,
+      });
+
+      const comp = createHomeComponent();
+      const router = TestBed.inject(Router);
+      const navSpy = vi.spyOn(router, 'navigate').mockResolvedValue(true);
+
+      comp.sessionCode.set('QF1234');
+      await comp.joinSession();
+
+      expect(navSpy).toHaveBeenCalledWith(['join', 'QF1234']);
+    });
+
     it('öffnet ein aktives Session-Blitzlicht direkt im Session-Vote', async () => {
       const { trpc } = await import('../../core/trpc.client');
       vi.mocked(trpc.quickFeedback.isActive.query).mockResolvedValueOnce({

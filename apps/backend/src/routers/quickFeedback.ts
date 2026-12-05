@@ -443,6 +443,8 @@ async function resolveQuickFeedbackAvailability(
       qaEnabled: true,
       qaOpen: true,
       qaClosesAt: true,
+      quickFeedbackEnabled: true,
+      quickFeedbackOpen: true,
     },
   });
   const now = new Date();
@@ -453,9 +455,11 @@ async function resolveQuickFeedbackAvailability(
     isQaChannelJoinable(session, now);
   const matchingSessionFeedback =
     feedback?.sessionBound === true && session !== null && feedback.sessionId === session.id;
+  const quickFeedbackChannelOpen =
+    session?.quickFeedbackEnabled === true && session.quickFeedbackOpen === true;
   if (matchingSessionFeedback) {
     return {
-      active: !effectivelyFinished,
+      active: !effectivelyFinished && quickFeedbackChannelOpen,
       sessionStatus: effectivelyFinished ? ('FINISHED' as const) : session.status,
       sessionType: session.type,
       qaJoinable,
@@ -1204,9 +1208,11 @@ export const quickFeedbackRouter = router({
     }),
 
   /**
-   * Kombinierter Join-Resolver: nur ein sessiongebundenes Blitzlicht gilt als
-   * aktiv. Ein übrig gebliebener kanalloser Redis-Stand wird ignoriert, danach
-   * folgt genau ein Session-Lookup.
+   * Kombinierter Join-Resolver: nur ein sessiongebundenes Blitzlicht mit
+   * geöffnetem Kanal gilt als aktiv. Ein geschlossener Kanal behält den
+   * Redis-Snapshot, liefert aber `active: false`. Ein übrig gebliebener
+   * kanalloser Redis-Stand wird ignoriert, danach folgt genau ein
+   * Session-Lookup.
    */
   isActive: publicProcedure
     .input(QuickFeedbackIsActiveInputSchema)

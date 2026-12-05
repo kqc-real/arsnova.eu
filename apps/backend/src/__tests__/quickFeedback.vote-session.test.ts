@@ -846,6 +846,43 @@ describe('quickFeedback.vote und Session-Status', () => {
     },
   );
 
+  it('meldet ein geschlossenes Blitzlicht mit Redis-Snapshot nicht als aktiven Einstieg', async () => {
+    redisMock.get.mockResolvedValue(
+      JSON.stringify({
+        type: 'MOOD',
+        locked: false,
+        totalVotes: 1,
+        distribution: { POSITIVE: 1, NEUTRAL: 0, NEGATIVE: 0 },
+        sessionBound: true,
+        sessionId: SESSION_ID,
+      }),
+    );
+    prismaMock.session.findUnique.mockResolvedValue({
+      id: SESSION_ID,
+      status: 'ACTIVE',
+      type: 'QUIZ',
+      quickFeedbackEnabled: true,
+      quickFeedbackOpen: false,
+      endedAt: null,
+      expiresAt: new Date(Date.now() + 60_000),
+      qaEnabled: true,
+      qaOpen: false,
+      qaClosesAt: null,
+      _count: { participants: 1 },
+    });
+
+    await expect(caller.isActive({ sessionCode: 'ABC123' })).resolves.toEqual({
+      active: false,
+      sessionStatus: 'ACTIVE',
+      sessionType: 'QUIZ',
+      qaJoinable: false,
+    });
+    await expect(caller.results({ sessionCode: 'ABC123' })).rejects.toMatchObject({
+      code: 'FORBIDDEN',
+      message: 'Der Blitzlicht-Kanal ist aktuell geschlossen.',
+    });
+  });
+
   it('lehnt ab, wenn der Blitzlicht-Kanal für Teilnehmende geschlossen ist', async () => {
     redisMock.get.mockResolvedValue(
       JSON.stringify({
