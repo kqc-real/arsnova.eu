@@ -4,8 +4,8 @@ import type {
   WordCloudConfirmedTopics,
   WordCloudFirstTopicsAttempt,
   WordCloudFirstTopicsProjection,
+  WordCloudFirstTopicsReadState,
   WordCloudFirstTopicsScope,
-  WordCloudFirstTopicsState,
 } from '@arsnova/shared-types';
 import { trpc } from '../../../core/trpc.client';
 import { wordCloudLexicalFallbackHint } from '../session-present/word-cloud-analysis-info';
@@ -27,7 +27,7 @@ export interface FirstTopicsPlan<Result extends AnalyzeWordCloudOutput> {
 }
 
 export class WordCloudFirstTopics<Result extends AnalyzeWordCloudOutput> {
-  readonly state = signal<WordCloudFirstTopicsState | null>(null);
+  readonly state = signal<WordCloudFirstTopicsReadState | null>(null);
   readonly running = signal(false);
   readonly retryBlocked = signal(false);
   readonly scheduled = signal(false);

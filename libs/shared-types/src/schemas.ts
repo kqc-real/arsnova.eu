@@ -4598,6 +4598,7 @@ export const AnalyzeWordCloudInputSchema = z.object({
   refresh: z.boolean().optional(),
   /** Serverseitige Q&A-Korpusrevision; trennt fachlich veraltete Cacheeinträge. */
   corpusRevision: z.string().min(1).max(100).optional(),
+  /** Bei nachgelagerten Freitext-Labels verweist `id` auf den bestätigten Erstversuch. */
   firstTopics: WordCloudFirstTopicsAttemptSchema.optional(),
 });
 export type AnalyzeWordCloudInput = z.infer<typeof AnalyzeWordCloudInputSchema>;

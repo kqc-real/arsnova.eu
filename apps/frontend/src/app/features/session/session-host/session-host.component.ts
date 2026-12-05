@@ -5047,7 +5047,7 @@ export class SessionHostComponent implements OnInit, OnDestroy {
       const firstTopics = this.freetextFirstTopics.state();
       const preserveConfirmed =
         (projection?.effectiveMode === 'LEXICAL' &&
-          (!firstTopics || firstTopics.phase === 'complete')) ||
+          (!firstTopics || firstTopics.confirmed?.channel === 'FREETEXT')) ||
         (this.restoredFreetextTopics !== null &&
           this.restoredFreetextTopics === this.freetextWordCloudSemanticAnalysisResult());
       untracked(() => {
@@ -15243,7 +15243,9 @@ export class SessionHostComponent implements OnInit, OnDestroy {
       question?.type !== 'FREETEXT' ||
       this.wordCloudFrozen() ||
       this.hostAccessRevoked() ||
-      (!this.wordCloudExpanded() && !this.freetextWordCloudMaximized())
+      (session.presenterSurface !== 'freetextWordCloud' &&
+        !this.wordCloudExpanded() &&
+        !this.freetextWordCloudMaximized())
     )
       return null;
     const request = this.buildFreetextWordCloudSemanticAnalysisRequest(true);
@@ -15267,7 +15269,7 @@ export class SessionHostComponent implements OnInit, OnDestroy {
       this.reconcileFreetextWordCloudSemanticStaleAfterAnalysis(analyzedKey, {
         allowAutoRefreshOnResults: true,
       });
-      if (!restored) this.enrichFirstFreetextWordCloudNames(request, result);
+      if (!restored) this.enrichFirstFreetextWordCloudNames(request, scope, result);
     };
     return {
       code: this.code.toUpperCase(),
@@ -15354,21 +15356,26 @@ export class SessionHostComponent implements OnInit, OnDestroy {
 
   private enrichFirstFreetextWordCloudNames(
     request: AnalyzeWordCloudInput,
+    scope: { channel: 'FREETEXT'; questionId: string },
     result: AnalyzeWordCloudOutput,
   ): void {
-    if (!result.topicLabelsPending) return;
+    const id = result.firstTopicsAttemptId;
+    if (!result.topicLabelsPending || !id) return;
     const controller = new AbortController();
     this.freetextTopicLabelsAbort = controller;
     void enrichCurrentTopicCloud({
       base: result,
       injector: this.injector,
       signal: AbortSignal.any([controller.signal, this.wordCloudHttpAbortController.signal]),
-      isCurrent: () =>
-        this.freetextWordCloudSemanticAnalysisResult() === result &&
-        !this.freetextWordCloudSemanticStale(),
+      isCurrent: () => this.freetextWordCloudSemanticAnalysisResult() === result,
       fetch: (topicLabels, signal) =>
         trpc.wordCloud.analyze.mutate(
-          { ...request, topicLabels: { ...topicLabels, deferred: true } },
+          {
+            ...request,
+            items: [],
+            firstTopics: { scope, id },
+            topicLabels: { ...topicLabels, deferred: true },
+          },
           { signal },
         ),
       apply: (updated) => this.applyFreetextTopicNames(result, updated),

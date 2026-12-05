@@ -77,7 +77,9 @@ import {
   labelSemanticWordCloudSnapshot,
 } from '../lib/wordCloudTopicLabels';
 import { hostProcedure, router } from '../trpc';
+import { readSessionPresenterState } from '../lib/sessionPresenterState';
 import {
+  firstTopicsScopeKey,
   readWordCloudFirstTopics,
   setWordCloudFirstTopicsDecision,
   withFirstTopicsAttempt,
@@ -655,6 +657,34 @@ async function firstTopicsSourcesApproved(
   return digests.every(([id, digest]) => current.get(id) === digest);
 }
 
+async function readConfirmedFreetextTopicLabelItems(
+  sessionId: string,
+  scope: Extract<WordCloudFirstTopicsScope, { channel: 'FREETEXT' }>,
+  attemptId: string,
+): Promise<WordCloudAnalysisSourceItem[]> {
+  const unavailable = () => new TRPCError({ code: 'PRECONDITION_FAILED' });
+  const state = await readSessionPresenterState(sessionId);
+  const record = state.wordCloudFirstTopics?.[firstTopicsScopeKey(scope)];
+  if (
+    !record?.readyPreview ||
+    (record.transitionId !== attemptId && record.completedRetryId !== attemptId)
+  ) {
+    throw unavailable();
+  }
+  const snapshot = await readWordCloudFirstTopicsSnapshot(sessionId, record.readyPreview.owner);
+  if (!snapshot?.sourceDigests?.length) throw unavailable();
+  const items = await readFirstTopicsFreetext(
+    sessionId,
+    scope.questionId,
+    snapshot.sourceDigests.map(([id]) => id),
+  );
+  const current = new Map(wordCloudSourceDigests(items));
+  if (snapshot.sourceDigests.some(([id, digest]) => current.get(id) !== digest)) {
+    throw unavailable();
+  }
+  return items;
+}
+
 function firstTopicsPreview<T extends AnalyzeWordCloudOutput>(
   sessionId: string,
   input: Pick<
@@ -669,6 +699,7 @@ function firstTopicsPreview<T extends AnalyzeWordCloudOutput>(
 ): FirstTopicsPreview<T> {
   return {
     context: JSON.stringify([
+      ...(scope.channel === 'FREETEXT' ? ['vote-ids'] : []),
       input.locale,
       input.metric,
       input.normalization,
@@ -798,22 +829,31 @@ export const wordCloudRouter = router({
           if (!release) throw new TRPCError({ code: 'CONFLICT' });
         }
         if (first) {
+          const scope = first.scope;
           if (
-            first.scope.channel !== 'FREETEXT' ||
+            scope.channel !== 'FREETEXT' ||
             input.channel !== 'FREETEXT' ||
-            input.mode !== 'SEMANTIC' ||
-            input.topicLabels !== 'preview'
+            input.mode !== 'SEMANTIC'
           ) {
             throw new TRPCError({ code: 'BAD_REQUEST' });
           }
-          await resolveFirstTopicsSession(sessionCode, first.scope);
-          const sources = await readFirstTopicsFreetext(session.id, first.scope.questionId);
-          // Stable vote IDs fence replay and approval. The lexical/label caches retain their response-index IDs.
-          const items = sources.map((source, index) => ({ ...source, id: `response-${index}` }));
+          await resolveFirstTopicsSession(sessionCode, scope);
+          if (typeof input.topicLabels === 'object') {
+            const readItems = () =>
+              readConfirmedFreetextTopicLabelItems(session.id, scope, first.id);
+            const analysis = await analyze({ ...input, items: await readItems() });
+            await resolveFirstTopicsSession(sessionCode, scope);
+            await readItems();
+            return { ...analysis, analyzedItemCount };
+          }
+          if (input.topicLabels !== 'preview') throw new TRPCError({ code: 'BAD_REQUEST' });
+          const items = (await readFirstTopicsFreetext(session.id, scope.questionId)).filter(
+            isAnalyzableWordCloudItem,
+          );
           return await withFirstTopicsAttempt(
             session,
             first,
-            sources.filter(isAnalyzableWordCloudItem),
+            items,
             ({ signal, waitForCapacity }) =>
               withFirstTopicsEncoderLock(sessionCode, signal, async (ownerSignal) => {
                 const result = await analyze(

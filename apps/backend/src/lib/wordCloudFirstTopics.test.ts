@@ -195,4 +195,30 @@ describe('automatic word cloud topics', () => {
       nextAttemptAt: start + 15_000,
     });
   });
+
+  it('starts the no-topics interval at completion even if new responses arrive during analysis', async () => {
+    vi.useFakeTimers();
+    const start = Date.now();
+    const session = sessionIdentity();
+    const noTopics = { ...result, entries: [] };
+    const running = withFirstTopicsAttempt(session, attempt(), items, async () => {
+      await new Promise<void>((resolve) => setTimeout(resolve, 12_000));
+      return noTopics;
+    });
+    const newItems = [...items, { id: 'c', text: 'Neue Frage', weight: 1 }];
+    await vi.advanceTimersByTimeAsync(12_000);
+    await running;
+
+    await expect(readWordCloudFirstTopics(session, scope)).resolves.toMatchObject({
+      attemptStatus: 'no_topics',
+      nextAttemptAt: start + 17_000,
+    });
+    await expect(
+      withFirstTopicsAttempt(session, attempt(), newItems, async () => result),
+    ).rejects.toMatchObject({ code: 'CONFLICT' });
+    await vi.advanceTimersByTimeAsync(5000);
+    await expect(
+      withFirstTopicsAttempt(session, attempt(), newItems, async () => result),
+    ).resolves.toBe(result);
+  });
 });

@@ -128,15 +128,36 @@ class EncoderServerTests(unittest.TestCase):
             finally:
                 connection.close()
 
+        def send_headers(sock, length: int) -> None:
+            sock.sendall((
+                "POST /embed HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n"
+                f"Expect: 100-continue\r\nContent-Length: {length}\r\n\r\n"
+            ).encode("ascii"))
+
+        def connect():
+            sock = socket(AF_UNIX, SOCK_STREAM)
+            sock.settimeout(2)
+            sock.connect(socket_path)
+            return sock
+
         with ThreadPoolExecutor(max_workers=1) as executor:
             active = executor.submit(request)
             try:
                 self.assertTrue(started.wait(2))
                 self.assertEqual(request(), (503, "close"))
+                with connect() as sock, sock.makefile("rb") as response:
+                    send_headers(sock, 500_000)
+                    self.assertTrue(response.readline().startswith(b"HTTP/1.1 503"))
+                    self.assertIn(b"Connection: close\r\n", response.read())
             finally:
                 release.set()
             self.assertEqual(active.result(timeout=2)[0], 200)
-        self.assertEqual(request()[0], 200)
+        with connect() as sock, sock.makefile("rb") as response:
+            send_headers(sock, len(payload))
+            self.assertEqual(response.readline(), b"HTTP/1.1 100 Continue\r\n")
+            self.assertEqual(response.readline(), b"\r\n")
+            sock.sendall(payload)
+            self.assertTrue(response.readline().startswith(b"HTTP/1.1 200"))
 
     def test_rejects_extra_snapshot_fields(self) -> None:
         payload = {

@@ -1,8 +1,13 @@
 import { randomUUID } from 'node:crypto';
-import type { AnalyzeQaWordCloudOutput } from '@arsnova/shared-types';
-import { afterEach, beforeEach, describe, expect, vi } from 'vitest';
+import {
+  WORD_CLOUD_PHRASE_MAX_NGRAM_LENGTH,
+  type AnalyzeQaWordCloudOutput,
+  type AnalyzeWordCloudInput,
+} from '@arsnova/shared-types';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { clearLocalSessionPresenterState } from '../lib/sessionPresenterState';
 import { withFirstTopicsAttempt, wordCloudSourceDigests } from '../lib/wordCloudFirstTopics';
+import { buildWordCloudSnapshotHash } from '../lib/wordCloudNormalization';
 import { wordCloudRouter } from '../routers/wordCloud';
 import { trpcDodIt } from './test-utils/trpc-dod-evidence';
 
@@ -11,10 +16,20 @@ const mocks = vi.hoisted(() => ({
   validToken: vi.fn(),
   session: vi.fn(),
   questions: vi.fn(),
+  votes: vi.fn(),
   readSnapshot: vi.fn(),
+  writeSnapshot: vi.fn(),
+  getSnapshot: vi.fn(),
 }));
 vi.mock('../db', () => ({
-  prisma: { session: { findUnique: mocks.session }, qaQuestion: { findMany: mocks.questions } },
+  prisma: {
+    session: { findUnique: mocks.session },
+    qaQuestion: { findMany: mocks.questions },
+    vote: { findMany: mocks.votes },
+  },
+}));
+vi.mock('../lib/qaWordCloudAnalysisLock', () => ({
+  acquireQaWordCloudAnalysisLock: async () => async () => {},
 }));
 vi.mock('../lib/hostAuth', () => ({
   extractHostTokenFromContext: mocks.extractToken,
@@ -23,7 +38,9 @@ vi.mock('../lib/hostAuth', () => ({
 vi.mock('../lib/sessionStatusPubSub', () => ({ isSessionPubSubEnabled: () => false }));
 vi.mock('../lib/wordCloudAnalysisCache', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../lib/wordCloudAnalysisCache')>()),
+  getWordCloudAnalysisCache: () => ({ getSnapshot: mocks.getSnapshot }),
   readWordCloudFirstTopicsSnapshot: mocks.readSnapshot,
+  writeWordCloudFirstTopicsSnapshot: mocks.writeSnapshot,
 }));
 
 const caller = wordCloudRouter.createCaller({ req: {} as never });
@@ -99,9 +116,98 @@ beforeEach(() => {
   mocks.questions.mockResolvedValue(items);
   mocks.readSnapshot.mockResolvedValue({ result, sourceDigests: wordCloudSourceDigests(items) });
 });
-afterEach(() => clearLocalSessionPresenterState());
+afterEach(() => {
+  clearLocalSessionPresenterState();
+  vi.unstubAllEnvs();
+});
 
 describe('host-only first topics endpoints', () => {
+  it('beschriftet den bestätigten Freitext-Korpus anhand der gespeicherten Stimmen', async () => {
+    vi.stubEnv('OPEN_WEIGHT_LLM_ENABLED', 'true');
+    const scope = { channel: 'FREETEXT', questionId: randomUUID() } as const;
+    const firstTopics = { scope, id: randomUUID() };
+    const session = {
+      ...sessionIdentity(),
+      type: 'QUIZ',
+      currentQuestion: 0,
+      quiz: { questions: [{ order: 0 }] },
+    };
+    const votes = items.map(({ id, text }) => ({ id, freeText: text }));
+    mocks.session.mockResolvedValue(session);
+    mocks.votes.mockResolvedValue(votes);
+    mocks.writeSnapshot.mockResolvedValue(true);
+    const request = {
+      sessionCode: input.code,
+      channel: 'FREETEXT',
+      metric: 'TIME',
+      locale: 'de',
+      normalization: 'NONE',
+      mode: 'SEMANTIC',
+      firstTopics,
+      items: [],
+    } satisfies AnalyzeWordCloudInput;
+    const snapshotHash = buildWordCloudSnapshotHash({
+      ...request,
+      items,
+      maxNgramLength: WORD_CLOUD_PHRASE_MAX_NGRAM_LENGTH,
+    });
+    const preview = {
+      ...result,
+      snapshotHash,
+      topicLabelsPending: true,
+      entries: [
+        {
+          ...result.entries[0]!,
+          members: items.map(({ id, ...item }) => ({ sourceId: id, ...item })),
+        },
+      ],
+    };
+    mocks.getSnapshot.mockImplementation(async (canonical: AnalyzeWordCloudInput) =>
+      canonical.topicLabels === 'preview' ? preview : null,
+    );
+    await expect(caller.analyze({ ...request, topicLabels: 'preview' })).resolves.toMatchObject({
+      snapshotHash,
+      firstTopicsAttemptId: firstTopics.id,
+      entries: [{ members: [{ sourceId: 'a' }, { sourceId: 'b' }] }],
+    });
+    expect(mocks.getSnapshot).toHaveBeenCalledWith(
+      expect.objectContaining({ items, topicLabels: 'preview' }),
+      { sessionId: session.id },
+    );
+    mocks.readSnapshot.mockResolvedValue({
+      result: preview,
+      sourceDigests: wordCloudSourceDigests(items),
+    });
+    const enrichment = {
+      ...request,
+      items: [{ id: 'response-0', text: 'Neue Antwort außerhalb des Snapshots', weight: 1 }],
+      topicLabels: { snapshotHash, deferred: true },
+    } satisfies AnalyzeWordCloudInput;
+    await expect(caller.analyze(enrichment)).rejects.toMatchObject({ code: 'PRECONDITION_FAILED' });
+    await caller.setFirstTopicsDecision({
+      code: input.code,
+      scope,
+      action: { kind: 'complete', attemptId: firstTopics.id },
+    });
+    const labeled = {
+      ...preview,
+      topicLabelsPending: false,
+      entries: [{ ...preview.entries[0]!, label: 'Lerntempo' }],
+    };
+    mocks.getSnapshot.mockResolvedValue(labeled);
+    mocks.votes.mockResolvedValue([...votes].reverse());
+    await expect(caller.analyze(enrichment)).resolves.toMatchObject({
+      snapshotHash,
+      analyzedItemCount: 2,
+      entries: [{ label: 'Lerntempo' }],
+    });
+    expect(mocks.votes).toHaveBeenLastCalledWith(
+      expect.objectContaining({ where: expect.objectContaining({ id: { in: ['a', 'b'] } }) }),
+    );
+    mocks.votes.mockResolvedValue([votes[0]]);
+    await expect(caller.analyze(enrichment)).rejects.toMatchObject({ code: 'PRECONDITION_FAILED' });
+  });
+
   trpcDodIt(
     {
       procedure: 'wordCloud.firstTopicsState',

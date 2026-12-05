@@ -79,7 +79,7 @@ Freitextfrage bleibt sichtbar. Bei reduzierter Bewegung steht die Titelkarte
 für dieselbe Zeit ohne Überblendung.
 
 Bei ausbleibenden Themen startet ein geänderter Beitragsstand nach mindestens
-5, 10, 20 und danach jeweils 30 Sekunden seit dem letzten Analysestart einen
+5, 10, 20 und danach jeweils 30 Sekunden seit Abschluss der letzten Analyse einen
 Folgeversuch. Die kompakte Host-Zeile unterscheidet Warten, vorgemerkte Analyse,
 laufenden Abruf und belegte Encoder-Kapazität. Die explizite Wortansicht, das
 Einschalten der Grundformbündelung und das Anhalten der Anzeige sperren den
@@ -97,13 +97,18 @@ weiterhin die Freigabe und den Inhalt aller analysierten Beiträge. Änderungen
 oder Widerrufe entwerten die Vorschau. Die erneute Bestätigung verwendet
 weiterhin denselben Übergang. Schlägt das Speichern vorübergehend fehl, bestätigt
 der Host die fertige Vorschau erneut, auch wenn seitdem keine Beiträge
-hinzugekommen sind.
+hinzugekommen sind. Die nachgelagerte Freitext-Benennung verwendet die stabilen
+Antwort-IDs und genau den bestätigten Korpus. Neu hinzugekommene Antworten
+bleiben aus dieser Benennung ausgeklammert. Vor der Ausgabe prüft die App den
+analysierten Stand erneut.
 
 Nach einem Host-Reload stellt die App den bestätigten Stand wieder her, sofern
 der Snapshot noch im sessiongebundenen Cache liegt und die Beiträge weiterhin
-freigegeben sind. Die Überblendung entfällt beim Wiederherstellen. Ein initialer
-Freitext-Stand lässt die freigegebene Bühnenprojektion bestehen. Wählt der Host ausdrücklich wieder die
-Wortansicht, gilt diese Auswahl auch nach dem Reload. In Q&A verwendet die
+freigegeben sind. Die Überblendung entfällt beim Wiederherstellen. Die
+Freitext-Bühne behält während der Prüfung ihren Themenstand. Fehlt der
+bestätigte Snapshot oder ist eine analysierte Antwort geändert oder entfernt,
+übernimmt die Bühne die Wortansicht. Eine ausdrückliche Auswahl der Wortansicht
+gilt auch nach dem Reload. In Q&A verwendet die
 Bühnenwolke ihren eigenen Filter. Die Sortierung und Filter der Presenter-Liste
 können davon abweichen.
 
@@ -205,7 +210,10 @@ Bühne verwendet die bereits projizierte Herkunft und zeigt einen kurzen Hinweis
 ## Betrieb
 
 Der Encoder läuft als **optionaler Sidecar** hinter dem Backend, analog spaCy: Compose-Profil `encoder`, Unix-Socket, `network_mode: none`, kein öffentlicher Port. Alternativ internes HTTP analog 8.9c (`WORD_CLOUD_ENCODER_URL`), nur Loopback (`localhost`, `127.0.0.0/8`, `::1`) oder RFC1918/`fc00::/7`-Literale. Browser sprechen den Dienst nie an. Öffentliche DNS-Namen, öffentliche IPs und SaaS-Hosts sind blockiert. `deploy.sh` startet den Encoder nicht.
-Bei ausgelastetem Encoder beendet die HTTP-503-Antwort die Verbindung, wenn der POST-Body noch aussteht. Ein Wiederholungsversuch beginnt dann auf einer neuen Verbindung.
+Am Unix-Socket kündigt die App den POST-Body mit `Expect: 100-continue` an.
+Der Encoder bestätigt verfügbare Kapazität mit `100 Continue`. Bei Auslastung
+antwortet er vor der Übertragung des Korpus mit HTTP 503 und beendet die
+Verbindung. Der Wiederholungsversuch beginnt auf einer neuen Verbindung.
 
 | Größe                 | Wert                                                                                                                                                  |
 | --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |

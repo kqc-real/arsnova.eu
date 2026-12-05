@@ -237,6 +237,7 @@ const {
   setPresenterSurfaceMutateMock,
   setQaWordCloudProjectionMutateMock,
   setFreetextWordCloudProjectionMutateMock,
+  firstTopicsStateQueryMock,
   setFreetextWordCloudWordSelectionMutateMock,
   setQaPresenterSortModeMutateMock,
   pauseQuizMutateMock,
@@ -314,6 +315,7 @@ const {
   setPresenterSurfaceMutateMock: vi.fn(),
   setQaWordCloudProjectionMutateMock: vi.fn(),
   setFreetextWordCloudProjectionMutateMock: vi.fn(),
+  firstTopicsStateQueryMock: vi.fn(),
   setFreetextWordCloudWordSelectionMutateMock: vi.fn(),
   setQaPresenterSortModeMutateMock: vi.fn(),
   pauseQuizMutateMock: vi.fn(),
@@ -445,7 +447,7 @@ vi.mock('../../../core/trpc.client', () => ({
       analyze: { mutate: wordCloudAnalyzeQueryMock },
       analyzeQa: { mutate: wordCloudAnalyzeQueryMock },
       qaEvidence: { query: qaEvidenceQueryMock },
-      firstTopicsState: { query: vi.fn().mockResolvedValue({ phase: 'unavailable' }) },
+      firstTopicsState: { query: firstTopicsStateQueryMock },
       setFirstTopicsDecision: { mutate: vi.fn().mockResolvedValue({ phase: 'dismissed' }) },
     },
   },
@@ -658,6 +660,7 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
   });
 
   beforeEach(() => {
+    firstTopicsStateQueryMock.mockReset().mockResolvedValue({ phase: 'unavailable' });
     setFreetextWordCloudWordSelectionMutateMock.mockReset();
     sessionStorage.removeItem('arsnova.wordCloudLemmaLocale.ABC123');
     sessionStorage.removeItem('session-expiration-warning:ABC123:2:30');
@@ -23266,6 +23269,68 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
     expect(scrollToSpy).toHaveBeenCalledWith({ behavior: 'auto', top: 520 });
 
     scrollToSpy.mockRestore();
+    fixture.destroy();
+  });
+
+  it('setzt die Freitext-Bühne nach Host-Reload bei fehlendem bestätigten Snapshot auf Wörter', async () => {
+    const questionId = '11111111-1111-4111-8111-111111111111';
+    const responses = ['Orbit', 'Gravitation'];
+    getInfoQueryMock.mockResolvedValue({
+      ...defaultSession,
+      status: 'ACTIVE',
+      currentQuestion: 0,
+      presenterSurface: 'freetextWordCloud',
+    });
+    getCurrentQuestionForHostQueryMock.mockResolvedValue({
+      questionId,
+      order: 0,
+      totalQuestions: 1,
+      text: 'Was fällt dir ein?',
+      type: 'FREETEXT',
+      answers: [],
+      freeTextResponses: responses,
+    });
+    getLiveFreetextQueryMock.mockResolvedValue({
+      ...defaultLiveFreetext,
+      questionId,
+      questionOrder: 0,
+      questionType: 'FREETEXT',
+      responses,
+    });
+    let finish!: (value: { phase: 'complete' }) => void;
+    const pending = new Promise<{ phase: 'complete' }>((resolve) => (finish = resolve));
+    firstTopicsStateQueryMock.mockReturnValue(pending);
+
+    const fixture = setup();
+    fixture.detectChanges();
+    await flushComponentAfterStable(fixture, 50);
+    fixture.detectChanges();
+    expect(fixture.componentInstance.session()?.presenterSurface).toBe('freetextWordCloud');
+    expect(fixture.componentInstance.displayedCurrentQuestionForHost()?.questionId).toBe(
+      questionId,
+    );
+    expect(fixture.componentInstance.wordCloudFrozen()).toBe(false);
+    expect(fixture.componentInstance.hostAccessRevoked()).toBe(false);
+    expect(firstTopicsStateQueryMock).toHaveBeenCalledWith({
+      code: 'ABC123',
+      scope: { channel: 'FREETEXT', questionId },
+    });
+    await vi.waitFor(() =>
+      expect(setFreetextWordCloudProjectionMutateMock.mock.lastCall?.[0]).toMatchObject({
+        preserveConfirmed: true,
+        projection: { questionId, effectiveMode: 'LEXICAL' },
+      }),
+    );
+
+    finish({ phase: 'complete' });
+    await flushComponentAfterStable(fixture, 0);
+    fixture.detectChanges();
+    await vi.waitFor(() => {
+      const request = setFreetextWordCloudProjectionMutateMock.mock.lastCall?.[0];
+      expect(request).toMatchObject({ projection: { questionId, effectiveMode: 'LEXICAL' } });
+      expect(request).not.toHaveProperty('preserveConfirmed');
+    });
+    expect(wordCloudAnalyzeQueryMock).not.toHaveBeenCalled();
     fixture.destroy();
   });
 

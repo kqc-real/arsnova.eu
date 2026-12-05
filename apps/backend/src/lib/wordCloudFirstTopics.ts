@@ -213,7 +213,12 @@ export async function setWordCloudFirstTopicsDecision(
       action.kind === 'dismiss'
         ? { phase: 'dismissed', serverRun: clock.serverRun }
         : manual
-          ? { phase: 'unavailable', serverRun: clock.serverRun, completedRetryId: action.attemptId }
+          ? {
+              phase: 'unavailable',
+              serverRun: clock.serverRun,
+              completedRetryId: action.attemptId,
+              readyPreview: current.readyPreview,
+            }
           : {
               phase: 'complete',
               serverRun: clock.serverRun,
@@ -437,7 +442,7 @@ export async function withFirstTopicsAttempt<T extends AnalyzeWordCloudOutput>(
         const misses = (previous.misses ?? 0) + 1;
         record.attemptStatus = 'no_topics';
         record.misses = misses;
-        record.nextAttemptAt = clock.now + NO_TOPICS_DELAYS[Math.min(misses - 1, 3)]!;
+        record.nextAttemptAt = now + NO_TOPICS_DELAYS[Math.min(misses - 1, 3)]!;
       } else {
         record.attemptStatus = result.status === 'disabled' ? 'disabled' : 'failed';
         if (manualRetry && capacityRetries > 0) record.nextAttemptAt = now + BLOCKED_RETRY_MS;

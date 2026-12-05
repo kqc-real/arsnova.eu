@@ -105,6 +105,7 @@ def embed_items(payload: dict[str, Any], embedder: Embedder, lock: threading.Loc
 def create_handler(embedder: Embedder, inflight: threading.BoundedSemaphore, lock: threading.Lock):
     class Handler(BaseHTTPRequestHandler):
         protocol_version = "HTTP/1.1"
+        expected_body_length: int | None = None
 
         def log_message(self, format: str, *args: object) -> None:  # noqa: A003
             return
@@ -115,22 +116,50 @@ def create_handler(embedder: Embedder, inflight: threading.BoundedSemaphore, loc
                 return
             self._send(204)
 
-        def do_POST(self) -> None:
+        def _admit_embedding(self) -> int | None:
             if self.path.split("?", 1)[0] != "/embed":
                 self._send(404, close=True)
-                return
+                return None
+            length_header = self.headers.get("Content-Length")
+            if length_header is None or not length_header.isascii() or not length_header.isdecimal():
+                self._send(400, close=True)
+                return None
+            try:
+                length = int(length_header)
+            except ValueError:
+                self._send(400, close=True)
+                return None
+            if length > MAX_REQUEST_BYTES:
+                self._send(413, close=True)
+                return None
             if not inflight.acquire(blocking=False):
                 self._send(503, close=True)
+                return None
+            return length
+
+        def handle_expect_100(self) -> bool:
+            if self.command != "POST":
+                self._send(417, close=True)
+                return False
+            length = self._admit_embedding()
+            if length is None:
+                return False
+            try:
+                super().handle_expect_100()
+            except OSError:
+                inflight.release()
+                raise
+            self.expected_body_length = length
+            return True
+
+        def do_POST(self) -> None:
+            length = self.expected_body_length
+            self.expected_body_length = None
+            if length is None:
+                length = self._admit_embedding()
+            if length is None:
                 return
             try:
-                length_header = self.headers.get("Content-Length")
-                if length_header is None or not length_header.isdigit():
-                    self._send(400, close=True)
-                    return
-                length = int(length_header)
-                if length > MAX_REQUEST_BYTES:
-                    self._send(413, close=True)
-                    return
                 raw = self.rfile.read(length)
                 parsed = parse_embed_request(raw)
                 if parsed == "too_large":

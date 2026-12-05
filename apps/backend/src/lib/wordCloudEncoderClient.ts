@@ -259,6 +259,7 @@ function defaultSocketRequest(input: {
   readonly body: Buffer | null;
 }): Promise<{ statusCode: number; body: Buffer }> {
   return new Promise<{ statusCode: number; body: Buffer }>((resolve, reject) => {
+    const body = input.body;
     let settled = false;
     const finish = (callback: () => void): void => {
       if (settled) {
@@ -274,14 +275,16 @@ function defaultSocketRequest(input: {
         path: input.path,
         method: input.method,
         headers:
-          input.body === null
+          body === null
             ? { 'content-length': '0' }
             : {
                 'content-type': 'application/json',
-                'content-length': String(input.body.byteLength),
+                'content-length': String(body.byteLength),
+                expect: '100-continue',
               },
       },
       (response) => {
+        if (!request.writableEnded) request.end();
         const chunks: Buffer[] = [];
         let bytes = 0;
         response.on('data', (chunk: Buffer | string) => {
@@ -323,7 +326,12 @@ function defaultSocketRequest(input: {
         error.message.includes('Zeitlimit');
       finish(() => reject(new WordCloudEncoderError(timeoutError ? 'TIMEOUT' : 'UNAVAILABLE')));
     });
-    request.end(input.body);
+    if (body === null) {
+      request.end();
+    } else {
+      request.once('continue', () => request.end(body));
+      request.flushHeaders();
+    }
   });
 }
 
