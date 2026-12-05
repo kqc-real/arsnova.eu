@@ -103,7 +103,7 @@ import type {
   WordCloudAnalysisVariant,
   WordCloudNormalizationFallbackReason,
 } from '@arsnova/shared-types';
-import { recordServerTimeSample } from '../session-server-clock';
+import { getSkewAdjustedNow, recordServerTimeSample } from '../session-server-clock';
 import {
   enrichDeadlineSnapshot,
   SessionDeadlineController,
@@ -329,7 +329,9 @@ export class SessionPresentComponent implements OnInit, OnDestroy {
     if (document.hidden) {
       this.stopPolling();
       this.stopBoardPageTimer();
-      this.qaFirstTopicsResync = true;
+      this.resyncQaFirstTopics();
+      this.qaWordCloudProjectionRead += 1;
+      this.qaFirstTopicsTransition.set(null);
       this.freetextFirstTopicsResync = true;
       return;
     }
@@ -454,6 +456,7 @@ export class SessionPresentComponent implements OnInit, OnDestroy {
   protected readonly stageTopicsLabel = $localize`:@@sessionQa.wordCloudThemePlural:Themen`;
   private readonly stageNewContributions = $localize`:@@sessionWordCloud.firstTopicsNewContributions:Neue Beiträge noch nicht enthalten`;
   private qaWordCloudProjectionRead = 0;
+  private qaFirstTopicsLiveSince: number | null = null;
   private qaFirstTopicsResync = false;
   private freetextFirstTopicsResync = false;
   private readonly seenFirstTopicsTransitions = new Set<string>();
@@ -2626,6 +2629,15 @@ export class SessionPresentComponent implements OnInit, OnDestroy {
     this.musicReady.set(!this.sessionMusic.enter(this.sessionCode));
     effect(
       () => {
+        if (!this.showQaWordCloud()) {
+          this.qaWordCloudProjection.set(null);
+          this.qaFirstTopicsTransition.set(null);
+        }
+      },
+      { injector: this.injector },
+    );
+    effect(
+      () => {
         if (!this.quizHistory() || this.earlierQuizResult()) return;
         const active = this.quizActionTrigger();
         this.quizHistory.set(null);
@@ -3155,6 +3167,10 @@ export class SessionPresentComponent implements OnInit, OnDestroy {
         return;
       }
       this.session.set(session);
+      if (!this.document.hidden && this.qaFirstTopicsLiveSince === null) {
+        const serverTime = Date.parse(session.serverTime);
+        if (Number.isFinite(serverTime)) this.qaFirstTopicsLiveSince = serverTime;
+      }
       this.dropStalePresenterQuestion();
       this.moveFocusFromQuestionGate(this.focusedQuestionGate());
       this.ensurePresenterSubscriptions();
@@ -3163,7 +3179,7 @@ export class SessionPresentComponent implements OnInit, OnDestroy {
       if (this.destroyRef.destroyed || refreshEpoch !== this.presentSessionMetaRefreshEpoch) return;
       if (!this.isDefinitiveSessionError(error)) {
         this.snapshotRefreshFailed.set(true);
-        this.qaFirstTopicsResync = true;
+        this.resyncQaFirstTopics();
         this.freetextFirstTopicsResync = true;
         this.showHomeCta.set(false);
         if (!this.session()) {
@@ -3487,6 +3503,11 @@ export class SessionPresentComponent implements OnInit, OnDestroy {
     }
   }
 
+  private resyncQaFirstTopics(): void {
+    this.qaFirstTopicsResync = true;
+    this.qaFirstTopicsLiveSince = null;
+  }
+
   private async refreshQaWordCloudProjection(): Promise<void> {
     const read = ++this.qaWordCloudProjectionRead;
     if (!this.showQaWordCloud() || this.presentDeadlineClosed) {
@@ -3509,18 +3530,34 @@ export class SessionPresentComponent implements OnInit, OnDestroy {
       const current = this.qaWordCloudProjection();
       const next = result.projection;
       const id = next?.firstTopicsTransitionId;
-      const resync = this.qaFirstTopicsResync || this.connectionDegraded();
+      const filter = next?.firstTopicsFilter;
+      const degraded = this.connectionDegraded();
+      const resync = this.qaFirstTopicsResync || degraded;
       this.qaFirstTopicsResync = false;
       const seen = id ? this.seenFirstTopicsTransitions.has(id) : false;
       if (id) this.seenFirstTopicsTransitions.add(id);
-      if (!id || resync || next?.firstTopicsFilter !== current?.firstTopicsFilter) {
+      if (!id || !filter || (next.effectiveMode ?? next.mode) !== 'SEMANTIC') {
         this.qaFirstTopicsTransition.set(null);
-      } else if (current && (current.effectiveMode ?? current.mode) !== 'SEMANTIC') {
-        this.qaFirstTopicsTransition.set(seen ? null : id);
+      } else if (this.qaFirstTopicsTransition() !== id) {
+        const publishedAt = next.firstTopicsTransitionAt;
+        // A live stage may receive the confirmed topics before its first lexical snapshot.
+        const liveSwitch =
+          publishedAt === undefined
+            ? !resync &&
+              current?.firstTopicsFilter === filter &&
+              (current.effectiveMode ?? current.mode) !== 'SEMANTIC'
+            : publishedAt !== null &&
+              this.qaFirstTopicsLiveSince !== null &&
+              !degraded &&
+              publishedAt > this.qaFirstTopicsLiveSince;
+        this.qaFirstTopicsTransition.set(!seen && liveSwitch ? id : null);
       }
       this.qaWordCloudProjection.set(result.projection);
+      if (this.qaFirstTopicsLiveSince === null && !degraded) {
+        this.qaFirstTopicsLiveSince = getSkewAdjustedNow();
+      }
     } catch {
-      this.qaFirstTopicsResync = true;
+      if (read === this.qaWordCloudProjectionRead) this.resyncQaFirstTopics();
       // Preserve the last confirmed snapshot while the projection is temporarily unavailable.
     }
   }

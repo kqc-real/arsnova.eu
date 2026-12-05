@@ -4728,6 +4728,92 @@ describe('SessionPresentComponent', () => {
     fixture.destroy();
   });
 
+  it.each(['live', 'reload', 'reconnect', 'reconnected-before', 'reprojected'] as const)(
+    'zeigt den automatischen Q&A-Erstwechsel mit 50 Fragen höchstens einmal (%s)',
+    async (scenario) => {
+      vi.spyOn(document, 'hidden', 'get').mockReturnValue(false);
+      const sessionInfo = {
+        id: '6a8edced-5f8f-4cfa-9176-454fac9570ad',
+        serverTime: MOCK_SERVER_TIME,
+        code: 'ABC123',
+        type: 'Q_AND_A',
+        status: 'ACTIVE',
+        preferredChannel: 'qa',
+        presenterSurface: 'default',
+        channels: { qa: { enabled: true, open: true, moderationMode: false } },
+      };
+      getInfoQueryMock.mockResolvedValue(sessionInfo);
+      const fixture = TestBed.createComponent(SessionPresentComponent);
+      const component = fixture.componentInstance;
+      const refreshProjection = () => component['refreshQaWordCloudProjection']();
+      const titleCard = () =>
+        (fixture.nativeElement as HTMLElement).querySelector('.word-cloud__first-topics-card');
+      try {
+        fixture.detectChanges();
+        await fixture.whenStable();
+        expect(component.showQaWordCloud()).toBe(false);
+        component.session.update((session) =>
+          session ? { ...session, presenterSurface: 'qaWordCloud' } : null,
+        );
+        if (scenario === 'reconnect' || scenario === 'reconnected-before') {
+          getQaWordCloudProjectionQueryMock.mockRejectedValueOnce(new Error('offline'));
+          await refreshProjection();
+        }
+        if (scenario === 'reconnected-before') {
+          getInfoQueryMock.mockResolvedValue({ ...sessionInfo, presenterSurface: 'qaWordCloud' });
+          await component['refreshSessionMeta']();
+        }
+
+        const transitionAt = Date.parse(MOCK_SERVER_TIME) + (scenario === 'reload' ? -1 : 1);
+        getQaWordCloudProjectionQueryMock.mockResolvedValue({
+          projection: {
+            mode: 'SEMANTIC',
+            effectiveMode: 'SEMANTIC',
+            firstTopicsFilter: 'ALL_ELIGIBLE',
+            firstTopicsTransitionId: '11111111-1111-4111-8111-111111111111',
+            firstTopicsTransitionAt: scenario === 'reprojected' ? null : transitionAt,
+            metric: 'TIME',
+            locale: 'de',
+            analyzedQuestionCount: 50,
+            eligibleQuestionCount: 50,
+            analysisEntries: [
+              { key: 'tempo', label: 'Tempo', count: 10, members: [], variants: [] },
+            ],
+          },
+        });
+        await refreshProjection();
+        fixture.detectChanges();
+        fixture.detectChanges();
+
+        expect(component.qaWordCloudDisplayMode()).toBe('SEMANTIC');
+        const card = titleCard();
+        expect(Boolean(card)).toBe(scenario === 'live' || scenario === 'reconnected-before');
+        if (card) {
+          expect(card.textContent).toContain('Ähnliche Beiträge stehen jetzt beisammen.');
+          expect(card.hasAttribute('inert')).toBe(true);
+          await refreshProjection();
+          fixture.detectChanges();
+          expect(titleCard()).toBe(card);
+        }
+
+        component.session.update((session) =>
+          session ? { ...session, presenterSurface: 'default' } : null,
+        );
+        fixture.detectChanges();
+        component.session.update((session) =>
+          session ? { ...session, presenterSurface: 'qaWordCloud' } : null,
+        );
+        await refreshProjection();
+        fixture.detectChanges();
+        fixture.detectChanges();
+        expect(titleCard()).toBeNull();
+      } finally {
+        fixture.destroy();
+        vi.restoreAllMocks();
+      }
+    },
+  );
+
   it('zeigt eine ausdrücklich projizierte Q&A-Wortwolke auch nach Quizabschluss', async () => {
     getInfoQueryMock.mockResolvedValue({
       id: '6a8edced-5f8f-4cfa-9176-454fac9570ad',

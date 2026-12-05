@@ -243,19 +243,21 @@
         </div>
       }
       @if (firstTopicsReveal(); as reveal) {
-        <div class="word-cloud__first-topics-outgoing" aria-hidden="true" inert>
-          @for (pill of reveal.pills; track $index) {
-            <span
-              class="word-cloud__word word-cloud__word--output word-cloud__first-topics-pill"
-              [style.left.px]="pill.left"
-              [style.top.px]="pill.top"
-              [style.width.px]="pill.width"
-              [style.height.px]="pill.height"
-              [style.font-size]="pill.font"
-              >{{ pill.word }}</span
-            >
-          }
-        </div>
+        @if (reveal.pills.length) {
+          <div class="word-cloud__first-topics-outgoing" aria-hidden="true" inert>
+            @for (pill of reveal.pills; track $index) {
+              <span
+                class="word-cloud__word word-cloud__word--output word-cloud__first-topics-pill"
+                [style.left.px]="pill.left"
+                [style.top.px]="pill.top"
+                [style.width.px]="pill.width"
+                [style.height.px]="pill.height"
+                [style.font-size]="pill.font"
+                >{{ pill.word }}</span
+              >
+            }
+          </div>
+        }
         @if (firstTopicsStage() && !reveal.waiting) {
           <div class="word-cloud__first-topics-card" aria-hidden="true" inert>
             <p class="word-cloud__first-topics-title">{{ firstTopicsTitle }}</p>
