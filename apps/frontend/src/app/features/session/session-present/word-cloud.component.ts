@@ -1861,23 +1861,25 @@ export class WordCloudComponent implements AfterViewInit, OnDestroy {
         this.lastFirstTopicsWords = { scope, visibility, pills };
         return;
       }
-      const before = this.lastFirstTopicsWords;
+      const previous = this.lastFirstTopicsWords;
+      const before =
+        previous?.scope === scope && previous.visibility === visibility ? previous : null;
+      const qaStage = this.firstTopicsStage() && this.analysisMode() === 'qa';
       if (
         !id ||
         this.seenFirstTopicsIds.has(id) ||
-        !before?.pills.length ||
-        before.scope !== scope ||
-        before.visibility !== visibility ||
+        (!before?.pills.length && !qaStage) ||
         this.hasFocusedCloudPill()
       )
         return;
+      const reveal = { scope, visibility, pills: before?.pills ?? [], id };
       if (pending || !output.length) {
-        if (!active) this.firstTopicsReveal.set({ ...before, id, waiting: true });
+        if (!active) this.firstTopicsReveal.set({ ...reveal, waiting: true });
         return;
       }
       this.seenFirstTopicsIds.add(id);
       this.lastFirstTopicsWords = null;
-      this.firstTopicsReveal.set({ ...before, id, waiting: false });
+      this.firstTopicsReveal.set({ ...reveal, waiting: false });
       if (this.firstTopicsTimer !== null) clearTimeout(this.firstTopicsTimer);
       this.firstTopicsTimer = setTimeout(() => {
         this.firstTopicsReveal.set(null);

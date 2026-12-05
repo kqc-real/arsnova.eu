@@ -233,9 +233,15 @@ export async function setWordCloudFirstTopicsDecision(
         state.surface === 'qaWordCloud' &&
         state.qaProjection?.firstTopicsFilter === scope.filter
       ) {
+        const previous = state.qaProjection;
         state.qaProjection = {
           ...projection.value,
           firstTopicsTransitionId: manual ? undefined : action.attemptId,
+          firstTopicsTransitionAt: manual
+            ? undefined
+            : (previous.effectiveMode ?? previous.mode) === 'SEMANTIC'
+              ? null
+              : Date.now(),
         };
       }
       if (

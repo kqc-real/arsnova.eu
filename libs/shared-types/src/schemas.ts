@@ -4833,6 +4833,11 @@ export type QaWordCloudPresenterProjectionDTO = z.infer<
   typeof QaWordCloudPresenterProjectionDTOSchema
 >;
 
+/** Null kennzeichnet die erneute Projektion eines bereits bestätigten Wechsels. */
+export const PublishedQaWordCloudProjectionSchema = QaWordCloudPresenterProjectionDTOSchema.extend({
+  firstTopicsTransitionAt: z.number().int().nonnegative().nullable().optional(),
+});
+
 export const SetQaWordCloudProjectionInputSchema = GetSessionInfoInputSchema.extend({
   projection: QaWordCloudPresenterProjectionDTOSchema,
   expectedFirstTopicsFilter: QaWordCloudFilterEnum.nullable().optional(),
@@ -4842,7 +4847,7 @@ export const SetQaWordCloudProjectionInputSchema = GetSessionInfoInputSchema.ext
 export type SetQaWordCloudProjectionInput = z.infer<typeof SetQaWordCloudProjectionInputSchema>;
 
 export const GetQaWordCloudProjectionOutputSchema = z.object({
-  projection: QaWordCloudPresenterProjectionDTOSchema.nullable(),
+  projection: PublishedQaWordCloudProjectionSchema.nullable(),
 });
 export type GetQaWordCloudProjectionOutput = z.infer<typeof GetQaWordCloudProjectionOutputSchema>;
 

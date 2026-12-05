@@ -1136,6 +1136,55 @@ describe('session.enable channel mutations', () => {
     });
   });
 
+  it('behält den bestätigten Erstwechsel nur bei Fortschreibungen derselben Projektion', async () => {
+    prismaMock.session.findUnique.mockResolvedValue({
+      ...ACTIVE_SESSION,
+      preferredChannel: 'qa',
+      type: 'Q_AND_A',
+      quizId: null,
+      qaEnabled: true,
+      qaOpen: true,
+    });
+    const transitionId = '11111111-1111-4111-8111-111111111111';
+    const firstTopicsTransitionAt = Date.now();
+    const projection = {
+      ...QA_WORD_CLOUD_PROJECTION,
+      firstTopicsFilter: 'ALL_ELIGIBLE',
+      firstTopicsTransitionId: transitionId,
+    } as const;
+    await updateSessionPresenterState(SESSION_ID, (state) => {
+      state.surface = 'qaWordCloud';
+      state.qaProjection = { ...projection, firstTopicsTransitionAt };
+      state.wordCloudFirstTopics = {
+        'QA:ALL_ELIGIBLE': { phase: 'complete', serverRun: 'local', transitionId },
+      };
+    });
+    const read = () => caller.getQaWordCloudProjection({ code: 'ABC123' });
+
+    await caller.setQaWordCloudProjection({
+      code: 'ABC123',
+      projection: { ...projection, metric: 'TIME' },
+    });
+    await expect(read()).resolves.toMatchObject({
+      projection: {
+        firstTopicsTransitionId: transitionId,
+        firstTopicsTransitionAt,
+        metric: 'TIME',
+      },
+    });
+
+    // Ein Host kann einen bestätigten Wechsel erneut projizieren. Den Zeitstempel vergibt der Server.
+    const reprojection = { ...projection, firstTopicsTransitionAt };
+    await caller.setQaWordCloudProjection({
+      code: 'ABC123',
+      projection: reprojection,
+      activate: true,
+    });
+    await expect(read()).resolves.toMatchObject({
+      projection: { firstTopicsTransitionId: transitionId, firstTopicsTransitionAt: null },
+    });
+  });
+
   it('projiziert die Q&A-Wortwolke in der laufenden Nachbesprechungsfrist', async () => {
     prismaMock.session.findUnique.mockResolvedValue({
       ...ACTIVE_SESSION,

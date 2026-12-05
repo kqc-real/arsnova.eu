@@ -189,12 +189,18 @@ describe.skipIf(process.env['RUN_REDIS_SESSION_REPLICA_TESTS'] !== '1')(
         await expect(
           appB.setWordCloudFirstTopicsDecision(session, scope, decision, async () => true),
         ).resolves.toMatchObject({ phase: 'complete', transitionId: after.id });
+        const stampedProjection = (await appA.readSessionPresenterState(session.id)).qaProjection;
+        expect(stampedProjection).toMatchObject({
+          firstTopicsTransitionId: after.id,
+          firstTopicsTransitionAt: expect.any(Number),
+          mode: 'SEMANTIC',
+        });
         await expect(
           appA.setWordCloudFirstTopicsDecision(session, scope, decision, async () => false),
         ).resolves.toMatchObject({ phase: 'complete', transitionId: after.id });
-        await expect(appA.readSessionPresenterState(session.id)).resolves.toMatchObject({
-          qaProjection: { firstTopicsTransitionId: after.id, mode: 'SEMANTIC' },
-        });
+        expect((await appB.readSessionPresenterState(session.id)).qaProjection).toEqual(
+          stampedProjection,
+        );
       } finally {
         finishA();
         await aOutcome;

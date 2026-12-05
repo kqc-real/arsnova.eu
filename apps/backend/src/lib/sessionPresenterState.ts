@@ -1,7 +1,7 @@
 import {
   FreetextWordCloudPresenterProjectionDTOSchema,
   PresenterPageSchema,
-  QaWordCloudPresenterProjectionDTOSchema,
+  PublishedQaWordCloudProjectionSchema,
   SessionPresenterSurfaceSchema,
   SetQaPresenterSortModeOutputSchema,
   WordCloudWordSelectionEnum,
@@ -44,7 +44,7 @@ const SessionPresenterStateSchema = z.strictObject({
   finishedQaWordCloud: z.boolean().optional(),
   page: PresenterPageSchema.optional(),
   pageIdentity: z.string().optional(),
-  qaProjection: QaWordCloudPresenterProjectionDTOSchema.optional(),
+  qaProjection: PublishedQaWordCloudProjectionSchema.optional(),
   freetextProjection: FreetextWordCloudPresenterProjectionDTOSchema.optional(),
   freetextWordSelections: z.record(z.uuid(), WordCloudWordSelectionEnum).optional(),
   qaStageView: SetQaPresenterSortModeOutputSchema.required().optional(),

@@ -8475,7 +8475,18 @@ const sessionCoreRouter = router({
           ) {
             throw new TRPCError({ code: 'CONFLICT' });
           }
-          state.qaProjection = projection;
+          const previous = state.qaProjection;
+          const sameTransition =
+            !input.activate &&
+            previous?.firstTopicsTransitionId === transitionId &&
+            previous?.firstTopicsFilter === projection.firstTopicsFilter;
+          const firstTopicsTransitionAt = sameTransition
+            ? (previous?.firstTopicsTransitionAt ?? null)
+            : null;
+          state.qaProjection = {
+            ...projection,
+            ...(transitionId && { firstTopicsTransitionAt }),
+          };
           if (!input.activate) return;
           if (state.surface !== 'qaWordCloud' || switchChannel) {
             delete state.page;

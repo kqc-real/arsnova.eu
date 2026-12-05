@@ -15164,8 +15164,11 @@ export class SessionHostComponent implements OnInit, OnDestroy {
       sessionId: session.id,
       key: JSON.stringify([session.id, filter, request?.locale, request?.metric, request?.limit]),
       scope,
-      beforeConfirm: (signal) =>
-        this.waitForWordCloudFocusExit('.qa-word-cloud-dialog__cloud', signal),
+      beforeConfirm: async (signal) => {
+        await this.waitForWordCloudFocusExit('.qa-word-cloud-dialog__cloud', signal);
+        // Account for a Q&A projection the host already started while the preview was running.
+        await this.presenterProjectionSyncQueue.catch(() => undefined);
+      },
       fingerprint: JSON.stringify([
         this.qaWordCloudKnownEligibleCount(),
         request?.items.map(({ id, text }) => [id, text]).sort(),

@@ -114,6 +114,40 @@ describe('WordCloudComponent', () => {
     fixture.destroy();
   });
 
+  it('zeigt die Q&A-Titelkarte ohne vorherige Wörter genau drei Sekunden', () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    const fixture = TestBed.createComponent(WordCloudComponent);
+    try {
+      const inputs = fixture.componentRef;
+      inputs.setInput('analysisMode', 'qa');
+      inputs.setInput('firstTopicsScope', 'ALL_ELIGIBLE');
+      inputs.setInput('firstTopicsStage', true);
+      inputs.setInput('disableCloudLayout', true);
+      inputs.setInput('outputOnly', true);
+      inputs.setInput('semanticTopics', true);
+      inputs.setInput('analysisEntries', [
+        { key: 'team', label: 'Teamarbeit', count: 2, members: [], variants: [] },
+      ]);
+      inputs.setInput('firstTopicsTransitionId', 'confirmed');
+      fixture.detectChanges();
+      fixture.detectChanges();
+      const host = fixture.nativeElement as HTMLElement;
+      const card = () => host.querySelector('.word-cloud__first-topics-card');
+      expect(card()).not.toBeNull();
+      expect(host.querySelector('.word-cloud__first-topics-outgoing')).toBeNull();
+      vi.advanceTimersByTime(2999);
+      fixture.detectChanges();
+      expect(card()).not.toBeNull();
+      vi.advanceTimersByTime(1);
+      fixture.detectChanges();
+      expect(card()).toBeNull();
+      expect(host.querySelector('.word-cloud__visual')?.textContent).toContain('Teamarbeit');
+    } finally {
+      fixture.destroy();
+      vi.useRealTimers();
+    }
+  });
+
   it('zeigt aggregierte Wörter und filtert Antworten per Klick', () => {
     const fixture = TestBed.createComponent(WordCloudComponent);
     fixture.componentRef.setInput('responses', [

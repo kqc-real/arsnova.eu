@@ -78,6 +78,13 @@ Bühnenansicht blendet ihre Titelkarte über drei Sekunden ein und aus. Die
 Freitextfrage bleibt sichtbar. Bei reduzierter Bewegung steht die Titelkarte
 für dieselbe Zeit ohne Überblendung.
 
+Die bereits verbundene Q&A-Bühne zeigt die Titelkarte auch dann einmal, wenn
+sie bei einem schnellen Wechsel zwischen zwei Abrufen direkt den bestätigten
+Themenstand erhält. Der Server bestätigt den Live-Wechsel mit Kennung und
+Zeitpunkt zusammen mit der Projektion. Ein späterer Einstieg oder Reload,
+eine Wiederverbindung nach dem Wechsel und ein erneutes Projizieren der
+fertigen Themen übernehmen den Stand direkt.
+
 Bei ausbleibenden Themen startet ein geänderter Beitragsstand nach mindestens
 5, 10, 20 und danach jeweils 30 Sekunden seit Abschluss der letzten Analyse einen
 Folgeversuch. Die kompakte Host-Zeile unterscheidet Warten, vorgemerkte Analyse,
