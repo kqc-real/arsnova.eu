@@ -9,10 +9,11 @@ const mocks = vi.hoisted(() => ({
   del: vi.fn(),
   budget: vi.fn(),
   send: vi.fn(),
+  getSender: vi.fn(),
 }));
 
 vi.mock('../redis', () => ({ getRedis: () => mocks }));
-vi.mock('../lib/contactMail', () => ({ getContactSender: () => mocks.send }));
+vi.mock('../lib/contactMail', () => ({ getContactSender: mocks.getSender }));
 vi.mock('../lib/rateLimit', () => ({
   RATE_LIMIT_ENV: { contactGlobalPerMinute: 20 },
   checkFixedWindowBudgets: mocks.budget,
@@ -43,7 +44,41 @@ describe('contact.submit', () => {
     mocks.del.mockImplementation(async (key: string) => Number(records.delete(key)));
     mocks.budget.mockResolvedValue({ allowed: true });
     mocks.send.mockResolvedValue(undefined);
+    mocks.getSender.mockReturnValue(mocks.send);
   });
+
+  trpcDodIt(
+    {
+      procedure: 'contact.getAvailability',
+      case: 'happy',
+      mode: 'direct',
+      title: 'reports only the configured availability without accessing Redis or SMTP',
+    },
+    async () => {
+      await expect(post.getAvailability()).resolves.toEqual({ enabled: true });
+      mocks.getSender.mockReturnValue(undefined);
+      await expect(post.getAvailability()).resolves.toEqual({ enabled: false });
+      await expect(post.submit(submission)).rejects.toMatchObject({ code: 'PRECONDITION_FAILED' });
+      expect(mocks.get).not.toHaveBeenCalled();
+      expect(mocks.send).not.toHaveBeenCalled();
+    },
+  );
+
+  trpcDodIt(
+    {
+      procedure: 'contact.getAvailability',
+      case: 'error',
+      mode: 'direct',
+      contract: 'INTERNAL_SERVER_ERROR',
+      title: 'does not claim availability if transport initialization fails',
+    },
+    async () => {
+      mocks.getSender.mockImplementationOnce(() => {
+        throw new Error('transport unavailable');
+      });
+      await expect(post.getAvailability()).rejects.toMatchObject({ code: 'INTERNAL_SERVER_ERROR' });
+    },
+  );
 
   it.each(['invalid', 'person@example.org\n'])(
     'rejects invalid addresses before SMTP',
@@ -111,7 +146,7 @@ describe('contact.submit', () => {
     await expect(post.submit(submission)).rejects.toMatchObject({ code: 'SERVICE_UNAVAILABLE' });
     mocks.send.mockRejectedValueOnce(new Error('SMTP connection lost'));
     await expect(post.submit(submission)).rejects.toMatchObject({ code: 'BAD_GATEWAY' });
-    await expect(post.submit(submission)).rejects.toMatchObject({ code: 'CONFLICT' });
+    await expect(post.submit(submission)).rejects.toMatchObject({ code: 'BAD_GATEWAY' });
     expect(mocks.send).toHaveBeenCalledTimes(2);
   });
 });

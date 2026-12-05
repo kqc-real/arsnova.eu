@@ -10,6 +10,7 @@
 }
 
 .contact-form__privacy,
+.contact-availability,
 .contact-form__status,
 .contact-form__error {
   margin: 0;
@@ -39,6 +40,7 @@
 }
 
 .contact-form__status:empty,
+.contact-availability:empty,
 .contact-form__error:empty {
   position: absolute;
 }

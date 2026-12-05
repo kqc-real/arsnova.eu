@@ -40,69 +40,113 @@
           </span>
         </header>
 
-        <form class="contact-form" [formGroup]="form" (ngSubmit)="submit()">
-          <mat-form-field appearance="outline" subscriptSizing="dynamic">
-            <mat-label i18n="@@contact.email">Deine E-Mail-Adresse</mat-label>
-            <input
-              matInput
-              #emailField
-              type="email"
-              autocomplete="email"
-              formControlName="email"
-              [maxlength]="maxEmailLength"
-              [readOnly]="pending()"
-              required
-            />
-            <mat-error i18n="@@contact.emailError">Gib eine gültige E-Mail-Adresse ein.</mat-error>
-          </mat-form-field>
-          <mat-form-field appearance="outline" subscriptSizing="dynamic">
-            <mat-label i18n="@@contact.message">Deine Nachricht</mat-label>
-            <textarea
-              matInput
-              #messageField
-              rows="5"
-              formControlName="message"
-              [maxlength]="maxMessageLength"
-              [readOnly]="pending()"
-              required
-            ></textarea>
-            <mat-error i18n="@@contact.messageError"
-              >Schreib eine Nachricht mit höchstens 5.000 Zeichen.</mat-error
-            >
-          </mat-form-field>
+        <p class="contact-availability" role="status">
+          @switch (availability()) {
+            @case ('checking') {
+              <span i18n="@@contact.checking">Verfügbarkeit wird geprüft …</span>
+            }
+            @case ('disabled') {
+              <span i18n="@@contact.disabled"
+                >Das Kontaktformular ist derzeit nicht verfügbar.</span
+              >
+            }
+            @case ('unavailable') {
+              <span i18n="@@contact.availabilityError"
+                >Die Verfügbarkeit konnte nicht geprüft werden.</span
+              >
+            }
+          }
+        </p>
+        @if (availability() === 'enabled') {
+          <form class="contact-form" [formGroup]="form" (ngSubmit)="submit()">
+            <mat-form-field appearance="outline" subscriptSizing="dynamic">
+              <mat-label i18n="@@contact.email">Deine E-Mail-Adresse</mat-label>
+              <input
+                matInput
+                #emailField
+                type="email"
+                autocomplete="email"
+                formControlName="email"
+                [maxlength]="maxEmailLength"
+                [readOnly]="pending() || deliveryUncertain()"
+                required
+              />
+              <mat-error i18n="@@contact.emailError"
+                >Gib eine gültige E-Mail-Adresse ein.</mat-error
+              >
+            </mat-form-field>
+            <mat-form-field appearance="outline" subscriptSizing="dynamic">
+              <mat-label i18n="@@contact.message">Deine Nachricht</mat-label>
+              <textarea
+                matInput
+                #messageField
+                rows="5"
+                formControlName="message"
+                [maxlength]="maxMessageLength"
+                [readOnly]="pending() || deliveryUncertain()"
+                required
+              ></textarea>
+              <mat-error i18n="@@contact.messageError"
+                >Schreib eine Nachricht mit höchstens 5.000 Zeichen.</mat-error
+              >
+            </mat-form-field>
 
-          <p class="contact-form__privacy">
-            <span i18n="@@contact.privacyNotice"
-              >Wir verwenden deine Angaben, um deine Anfrage zu beantworten.</span
-            >
+            <p class="contact-form__privacy">
+              <span i18n="@@contact.privacyNotice"
+                >Wir verwenden deine Angaben, um deine Anfrage zu beantworten.</span
+              >
+              <a
+                routerLink="../privacy"
+                target="_blank"
+                rel="noopener noreferrer"
+                i18n-aria-label="@@contact.privacyLinkAria"
+                aria-label="Datenschutzerklärung (öffnet in einem neuen Tab)"
+                i18n="@@contact.privacyLink"
+                >Datenschutzerklärung</a
+              >
+            </p>
+
+            <div class="contact-form__actions">
+              <button
+                matButton="filled"
+                type="submit"
+                [attr.aria-disabled]="pending() || deliveryUncertain() ? 'true' : null"
+              >
+                <mat-icon aria-hidden="true">outbox</mat-icon>
+                @if (pending()) {
+                  <span i18n="@@contact.pending">Wird gesendet …</span>
+                } @else {
+                  <span i18n="@@contact.send">Nachricht senden</span>
+                }
+              </button>
+              <p class="contact-form__status" role="status">{{ status() }}</p>
+              <p class="contact-form__error" role="alert">{{ error() }}</p>
+              @if (deliveryUncertain()) {
+                <button
+                  mat-button
+                  type="button"
+                  (click)="startNewMessage()"
+                  i18n="@@contact.newMessage"
+                >
+                  Neue Nachricht
+                </button>
+              }
+            </div>
+          </form>
+        }
+        @if (availability() === 'disabled' || availability() === 'unavailable' || error()) {
+          <p>
             <a
-              routerLink="../privacy"
+              routerLink="../imprint"
               target="_blank"
               rel="noopener noreferrer"
-              i18n-aria-label="@@contact.privacyLinkAria"
-              aria-label="Datenschutzerklärung (öffnet in einem neuen Tab)"
-              i18n="@@contact.privacyLink"
-              >Datenschutzerklärung</a
+              i18n-aria-label="@@contact.alternativeAria"
+              aria-label="Kontaktadresse im Impressum (öffnet in einem neuen Tab)"
+              i18n="@@contact.alternative"
+              >Kontaktadresse im Impressum</a
             >
           </p>
-
-          <div class="contact-form__actions">
-            <button
-              matButton="filled"
-              type="submit"
-              [attr.aria-disabled]="pending() ? 'true' : null"
-            >
-              <mat-icon aria-hidden="true">outbox</mat-icon>
-              @if (pending()) {
-                <span i18n="@@contact.pending">Wird gesendet …</span>
-              } @else {
-                <span i18n="@@contact.send">Nachricht senden</span>
-              }
-            </button>
-            <p class="contact-form__status" role="status">{{ status() }}</p>
-            <p class="contact-form__error" role="alert">{{ error() }}</p>
-          </div>
-        </form>
+        }
       </div>
     </div>
   </div>

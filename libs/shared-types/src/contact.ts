@@ -21,3 +21,4 @@ export const ContactSubmitInputSchema = z.strictObject({
 });
 
 export const ContactSubmitOutputSchema = z.object({ ok: z.literal(true) });
+export const ContactAvailabilitySchema = z.strictObject({ enabled: z.boolean() });

@@ -1,5 +1,9 @@
 import { TRPCError } from '@trpc/server';
-import { ContactSubmitInputSchema, ContactSubmitOutputSchema } from '@arsnova/shared-types';
+import {
+  ContactAvailabilitySchema,
+  ContactSubmitInputSchema,
+  ContactSubmitOutputSchema,
+} from '@arsnova/shared-types';
 import { getContactSender } from '../lib/contactMail';
 import { logger } from '../lib/logger';
 import { checkFixedWindowBudgets, RATE_LIMIT_ENV } from '../lib/rateLimit';
@@ -10,6 +14,9 @@ const submissionTtlSeconds = 600;
 const success = { ok: true } as const;
 
 export const contactRouter = router({
+  getAvailability: publicProcedure.output(ContactAvailabilitySchema).query(() => ({
+    enabled: Boolean(getContactSender()),
+  })),
   submit: publicProcedure
     .input(ContactSubmitInputSchema)
     .output(ContactSubmitOutputSchema)
@@ -17,13 +24,14 @@ export const contactRouter = router({
       if (ctx.req?.method !== 'POST') throw new TRPCError({ code: 'METHOD_NOT_SUPPORTED' });
 
       const send = getContactSender();
-      if (!send) throw new TRPCError({ code: 'SERVICE_UNAVAILABLE' });
+      if (!send) throw new TRPCError({ code: 'PRECONDITION_FAILED' });
 
       const key = `contact:submission:${input.requestId.toLowerCase()}`;
       try {
         const redis = getRedis();
         const previous = await redis.get(key);
         if (previous === 'sent') return success;
+        if (previous === 'uncertain') throw new TRPCError({ code: 'BAD_GATEWAY' });
         if (previous !== null) throw new TRPCError({ code: 'CONFLICT' });
 
         // The global cap applies to contact only and does not penalize shared IPs.
@@ -50,6 +58,7 @@ export const contactRouter = router({
             throw new TRPCError({ code: 'SERVICE_UNAVAILABLE' });
           }
           // A lost SMTP acknowledgement may still mean delivery. Keep the reservation.
+          await redis.set(key, 'uncertain', 'KEEPTTL', 'XX').catch(() => undefined);
           throw new TRPCError({ code: 'BAD_GATEWAY' });
         }
 

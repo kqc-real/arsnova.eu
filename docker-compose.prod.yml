@@ -198,6 +198,8 @@ services:
       - open_weight_llm_socket:/run/open-weight-llm:ro
     env_file:
       - .env.production
+      - path: .env.contact.local
+        required: false
     ports:
       - '127.0.0.1:3000:3000'
       - '127.0.0.1:3001:3001'

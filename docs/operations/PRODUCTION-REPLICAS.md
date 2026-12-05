@@ -210,7 +210,7 @@ Migrationen oder den Rollout-Purge aus.
 
 ### App-Umgebung ändern
 
-Für eine Änderung an `.env.production` im Replikabetrieb ebenfalls
+Für eine Änderung an `.env.production` oder der App-spezifischen `.env.contact.local` im Replikabetrieb ebenfalls
 `rollback` im Wartungsfenster ausführen. Die Basis-App mit der neuen
 Konfiguration prüfen und danach die gewünschte Topologie mit `up` oder
 `enable-third` erneut aktivieren. `up` allein kann bei unveränderter

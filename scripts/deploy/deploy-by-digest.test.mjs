@@ -733,6 +733,10 @@ test('Produktionsprofile begrenzen den gemeinsamen Pool und verwenden denselben 
   assert.equal(single['app-c'], undefined);
   assert.equal(single['yjs-relay'], undefined);
   assert.equal(single.app.entrypoint ?? undefined, undefined);
+  assert.equal(single.app.environment.CONTACT_SMTP_PASSWORD, undefined);
+
+  // App-only contact configuration is optional and not exposed to infrastructure services.
+  writeFileSync(join(projectDir, '.env.contact.local'), 'CONTACT_SMTP_PASSWORD=test-only\n');
 
   for (const [profiles, pool, services] of [
     [['app-replicas'], '30', ['app', 'app-b']],
@@ -741,8 +745,12 @@ test('Produktionsprofile begrenzen den gemeinsamen Pool und verwenden denselben 
     const cfg = resolveServices(overlay, profiles, pool);
     if (services.length === 2) assert.equal(cfg['app-c'], undefined);
     assert.equal(cfg['yjs-relay'].image, VALID_DIGEST);
+    for (const name of ['postgres', 'redis', 'pdf-worker', 'yjs-relay']) {
+      assert.equal(cfg[name].environment?.CONTACT_SMTP_PASSWORD, undefined);
+    }
     for (const name of services) {
       const app = cfg[name];
+      assert.equal(app.environment.CONTACT_SMTP_PASSWORD, 'test-only');
       assert.equal(app.image, VALID_DIGEST);
       assert.equal(app.environment.DATABASE_POOL_MAX, pool);
       assert.equal(app.environment.SESSION_STATUS_PUBSUB_ENABLED, 'true');

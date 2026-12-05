@@ -203,15 +203,16 @@ tRPC-HTTP-Anfragen und tRPC-WebSocket-Nachrichten sind generell auf **2 MiB** be
 ### Kontaktformular
 
 Die App-Seite `/<sprache>/legal/contact` ist unter »Mehr → Kontakt« erreichbar. Der HTTP-Aufruf `contact.submit` ist auf 36 KiB begrenzt.
-Der Versand ist aktiv, wenn `CONTACT_SMTP_PASSWORD` im Backend gesetzt ist.
+Der Versand ist konfiguriert, wenn `CONTACT_SMTP_PASSWORD` im Backend gesetzt ist. Die öffentliche Query `contact.getAvailability` liefert nur diesen Konfigurationszustand als `{ enabled: boolean }`, keine Adresse oder SMTP-Daten. Ohne Freigabe oder bei nicht erreichbarer API werden keine Eingabefelder angezeigt; der Kontaktweg im Impressum bleibt erreichbar. Die Query bestätigt keine tatsächliche Zustellung.
+In Produktion das Passwort ausschließlich in der optionalen, nicht versionierten `.env.contact.local` mit restriktiven Dateirechten setzen (Compose lädt diese Datei nur in App A/B/C). Nicht in die mit anderen Diensten geteilte `.env.production` schreiben. Auf einer eigenen Instanz bleibt das Formular ohne Zugang zum betreuten Projektpostfach deaktiviert.
 `CONTACT_SMTP_HOST` ist optional und verwendet standardmäßig `mail.your-server.de`.
 Der Host muss vom App-Container auf Port 587 erreichbar sein und gültiges STARTTLS anbieten.
 SMTP-Anmeldung, Absender und Ziel verwenden das betreute Postfach `mail@arsnova.eu`.
 Die eingegebene Adresse wird als `Reply-To` verwendet. Mailtext und SMTP-Zugangsdaten gehören nicht in Logs.
 
-`RATE_LIMIT_CONTACT_GLOBAL_PER_MINUTE` begrenzt Versandversuche global über Redis, standardmäßig auf 20 und höchstens auf 60 pro Minute. Das Budget ist unabhängig von den Limits für Sessions und Abstimmungen. Es verwendet keine IP-Adresse. Bei Redis-Ausfall pausiert der Versand. Redis hält außerdem für zehn Minuten eine zufällige Vorgangs-ID mit Versandstatus zur Duplikatvermeidung. Die SMTP-Annahme kann bei einem Verbindungsabbruch unklar bleiben. Das Formular wiederholt den Versand nicht automatisch.
+`RATE_LIMIT_CONTACT_GLOBAL_PER_MINUTE` begrenzt Versandversuche global über Redis, standardmäßig auf 20 und höchstens auf 60 pro Minute. Das Budget ist unabhängig von den Limits für Sessions und Abstimmungen. Es verwendet keine IP-Adresse. Bei Redis-Ausfall pausiert der Versand. Redis hält außerdem für zehn Minuten eine zufällige Vorgangs-ID mit Versandstatus zur Duplikatvermeidung. Bei einer eindeutig abgelehnten Übermittlung ist ein manueller Retry derselben Vorgangs-ID möglich. Bei laufendem oder unklarem Versand bleibt die Reservierung erhalten; die Oberfläche warnt vor erneutem Senden und erhält den Entwurf. Das Formular wiederholt den Versand nicht automatisch.
 
-Vor der Freigabe den SMTP-Host mit dem gebuchten Konto abgleichen, Zustellung und Antwortverhalten aus der Zielumgebung prüfen und den Zugriff sowie die Löschung im Postfach organisieren. Zum Abschalten das SMTP-Passwort aus der App-Umgebung entfernen und die App neu starten.
+Vor der Freigabe den SMTP-Host mit dem gebuchten Konto abgleichen, Zustellung und Antwortverhalten aus der Zielumgebung prüfen und den Zugriff sowie die Löschung im Postfach organisieren. Zum Abschalten das SMTP-Passwort aus der App-Umgebung entfernen und die App-Container neu erstellen. Änderungen folgen dem Ablauf für die [App-Umgebung im Replikabetrieb](operations/PRODUCTION-REPLICAS.md#app-umgebung-ändern).
 
 ### CSP-Report-Ingest (W2.4a)
 

@@ -1,6 +1,15 @@
-import { Location } from '@angular/common';
+import { isPlatformBrowser, Location } from '@angular/common';
 import { CdkTrapFocus } from '@angular/cdk/a11y';
-import { Component, ElementRef, HostListener, inject, signal, viewChild } from '@angular/core';
+import {
+  Component,
+  ElementRef,
+  HostListener,
+  inject,
+  OnInit,
+  PLATFORM_ID,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { MatButton } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
@@ -39,10 +48,11 @@ import { dismissContentPage, shouldDeferContentPageEscape } from '../../shared/c
     './contact-page.component.scss',
   ],
 })
-export class ContactPageComponent {
+export class ContactPageComponent implements OnInit {
   private readonly location = inject(Location);
   private readonly router = inject(Router);
   private readonly dialog = inject(MatDialog);
+  private readonly platformId = inject(PLATFORM_ID);
   private readonly emailField = viewChild.required<ElementRef<HTMLInputElement>>('emailField');
   private readonly messageField =
     viewChild.required<ElementRef<HTMLTextAreaElement>>('messageField');
@@ -63,8 +73,24 @@ export class ContactPageComponent {
     }),
   });
   protected readonly pending = signal(false);
+  protected readonly availability = signal<'checking' | 'enabled' | 'disabled' | 'unavailable'>(
+    'checking',
+  );
+  protected readonly deliveryUncertain = signal(false);
   protected readonly status = signal('');
   protected readonly error = signal('');
+
+  async ngOnInit(): Promise<void> {
+    if (!isPlatformBrowser(this.platformId)) return;
+    try {
+      const { enabled } = await trpc.contact.getAvailability.query(undefined, {
+        signal: AbortSignal.timeout(10_000),
+      });
+      this.availability.set(enabled ? 'enabled' : 'disabled');
+    } catch {
+      this.availability.set('unavailable');
+    }
+  }
 
   @HostListener('document:keydown.escape', ['$event'])
   protected onEscape(event: Event): void {
@@ -78,7 +104,7 @@ export class ContactPageComponent {
   }
 
   protected async submit(): Promise<void> {
-    if (this.pending()) return;
+    if (this.pending() || this.availability() !== 'enabled' || this.deliveryUncertain()) return;
     this.status.set('');
     this.error.set('');
     if (this.form.invalid) {
@@ -102,13 +128,44 @@ export class ContactPageComponent {
     } catch (error) {
       const code: unknown = error instanceof TRPCClientError ? error.data?.code : undefined;
       this.status.set('');
-      this.error.set(
-        code === 'TOO_MANY_REQUESTS'
-          ? $localize`:@@contact.rateLimit:Gerade gehen viele Anfragen ein. Versuch es in einer Minute erneut.`
-          : $localize`:@@contact.sendError:Der Versand konnte nicht bestätigt werden. Deine Eingaben bleiben erhalten. Versuch es später erneut.`,
-      );
+      if (code === 'CONFLICT') {
+        this.deliveryUncertain.set(true);
+        this.error.set(
+          $localize`:@@contact.inProgress:Deine Nachricht wird möglicherweise noch verarbeitet. Bitte sende sie nicht erneut.`,
+        );
+      } else if (code === 'PRECONDITION_FAILED') {
+        this.error.set(
+          $localize`:@@contact.disabled:Das Kontaktformular ist derzeit nicht verfügbar.`,
+        );
+      } else if (code === 'TOO_MANY_REQUESTS') {
+        this.error.set(
+          $localize`:@@contact.rateLimit:Gerade gehen viele Anfragen ein. Versuch es in einer Minute erneut.`,
+        );
+      } else if (
+        code === 'SERVICE_UNAVAILABLE' ||
+        code === 'BAD_REQUEST' ||
+        code === 'METHOD_NOT_SUPPORTED'
+      ) {
+        this.error.set(
+          $localize`:@@contact.sendError:Die Nachricht konnte nicht gesendet werden. Deine Eingaben bleiben erhalten. Versuch es später erneut.`,
+        );
+      } else {
+        this.deliveryUncertain.set(true);
+        this.error.set(
+          $localize`:@@contact.uncertain:Deine Nachricht wurde möglicherweise zugestellt. Bitte sende sie nicht erneut. Deine Eingaben bleiben erhalten.`,
+        );
+      }
     } finally {
       this.pending.set(false);
     }
+  }
+
+  protected startNewMessage(): void {
+    this.form.reset();
+    this.previous = undefined;
+    this.error.set('');
+    this.status.set('');
+    this.deliveryUncertain.set(false);
+    this.emailField().nativeElement.focus();
   }
 }

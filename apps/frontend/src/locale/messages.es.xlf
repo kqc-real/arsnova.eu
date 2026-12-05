@@ -38948,11 +38948,67 @@
         </context-group>
       </trans-unit>
       <trans-unit id="contact.sendError" datatype="html">
-        <source>Der Versand konnte nicht bestätigt werden. Deine Eingaben bleiben erhalten. Versuch es später erneut.</source>
-        <target>No se ha podido confirmar el envío. Los datos que has introducido se conservan. Vuelve a intentarlo más tarde.</target>
+        <source>Die Nachricht konnte nicht gesendet werden. Deine Eingaben bleiben erhalten. Versuch es später erneut.</source>
+        <target>No se ha podido enviar tu mensaje. Se conservan tus datos. Vuelve a intentarlo más tarde.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/contact/contact-page.component.ts</context>
           <context context-type="linenumber">108</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="contact.checking" datatype="html">
+        <source>Verfügbarkeit wird geprüft …</source>
+        <target>Comprobando disponibilidad…</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/contact/contact-page.component.html</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="contact.disabled" datatype="html">
+        <source>Das Kontaktformular ist derzeit nicht verfügbar.</source>
+        <target>El formulario de contacto no está disponible en este momento.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/contact/contact-page.component.html</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="contact.availabilityError" datatype="html">
+        <source>Die Verfügbarkeit konnte nicht geprüft werden.</source>
+        <target>No se ha podido comprobar la disponibilidad.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/contact/contact-page.component.html</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="contact.alternative" datatype="html">
+        <source>Kontaktadresse im Impressum</source>
+        <target>Dirección de contacto en el aviso legal</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/contact/contact-page.component.html</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="contact.newMessage" datatype="html">
+        <source>Neue Nachricht</source>
+        <target>Nuevo mensaje</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/contact/contact-page.component.html</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="contact.inProgress" datatype="html">
+        <source>Deine Nachricht wird möglicherweise noch verarbeitet. Bitte sende sie nicht erneut.</source>
+        <target>Es posible que tu mensaje aún se esté procesando. No lo envíes de nuevo.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/contact/contact-page.component.ts</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="contact.uncertain" datatype="html">
+        <source>Deine Nachricht wurde möglicherweise zugestellt. Bitte sende sie nicht erneut. Deine Eingaben bleiben erhalten.</source>
+        <target>Es posible que tu mensaje se haya entregado. No lo envíes de nuevo. Se conservan tus datos.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/contact/contact-page.component.ts</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="contact.alternativeAria" datatype="html">
+        <source>Kontaktadresse im Impressum (öffnet in einem neuen Tab)</source>
+        <target>Dirección de contacto en el aviso legal (se abre en una pestaña nueva)</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/contact/contact-page.component.html</context>
         </context-group>
       </trans-unit>
   </body>

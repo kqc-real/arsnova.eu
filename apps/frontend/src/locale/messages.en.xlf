@@ -39002,11 +39002,67 @@
         </context-group>
       </trans-unit>
       <trans-unit id="contact.sendError" datatype="html">
-        <source>Der Versand konnte nicht bestätigt werden. Deine Eingaben bleiben erhalten. Versuch es später erneut.</source>
-        <target>We couldn’t confirm delivery. Your entries are still here. Try again later.</target>
+        <source>Die Nachricht konnte nicht gesendet werden. Deine Eingaben bleiben erhalten. Versuch es später erneut.</source>
+        <target>Your message couldn’t be sent. Your entries are still here. Try again later.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/contact/contact-page.component.ts</context>
           <context context-type="linenumber">108</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="contact.checking" datatype="html">
+        <source>Verfügbarkeit wird geprüft …</source>
+        <target>Checking availability …</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/contact/contact-page.component.html</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="contact.disabled" datatype="html">
+        <source>Das Kontaktformular ist derzeit nicht verfügbar.</source>
+        <target>The contact form is currently unavailable.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/contact/contact-page.component.html</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="contact.availabilityError" datatype="html">
+        <source>Die Verfügbarkeit konnte nicht geprüft werden.</source>
+        <target>We couldn’t check availability.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/contact/contact-page.component.html</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="contact.alternative" datatype="html">
+        <source>Kontaktadresse im Impressum</source>
+        <target>Contact address in the legal notice</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/contact/contact-page.component.html</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="contact.newMessage" datatype="html">
+        <source>Neue Nachricht</source>
+        <target>New message</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/contact/contact-page.component.html</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="contact.inProgress" datatype="html">
+        <source>Deine Nachricht wird möglicherweise noch verarbeitet. Bitte sende sie nicht erneut.</source>
+        <target>Your message may still be processing. Please don’t send it again.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/contact/contact-page.component.ts</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="contact.uncertain" datatype="html">
+        <source>Deine Nachricht wurde möglicherweise zugestellt. Bitte sende sie nicht erneut. Deine Eingaben bleiben erhalten.</source>
+        <target>Your message may have been delivered. Please don’t send it again. Your entries are still here.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/contact/contact-page.component.ts</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="contact.alternativeAria" datatype="html">
+        <source>Kontaktadresse im Impressum (öffnet in einem neuen Tab)</source>
+        <target>Contact address in the legal notice (opens in a new tab)</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/contact/contact-page.component.html</context>
         </context-group>
       </trans-unit>
   </body>
