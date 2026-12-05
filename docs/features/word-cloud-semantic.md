@@ -95,7 +95,17 @@ Analysesprache, Metrik und Auswahl die Vorschau samt ursprünglicher Kennung
 und Abdeckung. Neue Beiträge dürfen bereits hinzugekommen sein. Die App prüft
 weiterhin die Freigabe und den Inhalt aller analysierten Beiträge. Änderungen
 oder Widerrufe entwerten die Vorschau. Die erneute Bestätigung verwendet
-weiterhin denselben Übergang.
+weiterhin denselben Übergang. Schlägt das Speichern vorübergehend fehl, bestätigt
+der Host die fertige Vorschau erneut, auch wenn seitdem keine Beiträge
+hinzugekommen sind.
+
+Nach einem Host-Reload stellt die App den bestätigten Stand wieder her, sofern
+der Snapshot noch im sessiongebundenen Cache liegt und die Beiträge weiterhin
+freigegeben sind. Die Überblendung entfällt beim Wiederherstellen. Ein initialer
+Freitext-Stand lässt die freigegebene Bühnenprojektion bestehen. Wählt der Host ausdrücklich wieder die
+Wortansicht, gilt diese Auswahl auch nach dem Reload. In Q&A verwendet die
+Bühnenwolke ihren eigenen Filter. Die Sortierung und Filter der Presenter-Liste
+können davon abweichen.
 
 Nach dem Wechsel kennzeichnet die Bühne bei belegtem Zuwachs den alten
 Themenstand mit **Neue Beiträge noch nicht enthalten**. Der Host löst eine

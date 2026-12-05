@@ -66,6 +66,42 @@ beforeEach(() => {
 afterEach(() => vi.useRealTimers());
 
 describe('automatic topics in the host', () => {
+  it('restores a confirmed result on reload without analyzing or starting a new reveal', async () => {
+    const confirmed = { channel: 'FREETEXT', result: outcome } as const;
+    state.mockResolvedValue({ phase: 'complete', transitionId: crypto.randomUUID(), confirmed });
+    const controller = new WordCloudFirstTopics();
+    const plan = { ...makePlan(), restore: vi.fn() };
+    controller.update(plan);
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(plan.restore).toHaveBeenCalledExactlyOnceWith(confirmed);
+    expect(plan.analyze).not.toHaveBeenCalled();
+    expect(plan.apply).not.toHaveBeenCalled();
+    expect(decide).not.toHaveBeenCalled();
+    controller.update(null);
+  });
+
+  it('retries confirmation of the original ready snapshot without a new contribution or analysis', async () => {
+    const controller = new WordCloudFirstTopics();
+    const plan = makePlan();
+    const attemptId = crypto.randomUUID();
+    const preview = { ...outcome, firstTopicsAttemptId: attemptId };
+    plan.analyze = vi.fn(async () => preview);
+    state.mockResolvedValue({ phase: 'open', attemptStatus: 'ready', attemptId });
+    decide.mockRejectedValueOnce(new Error('Presenter conflict'));
+    controller.update(plan);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(decide).toHaveBeenCalledTimes(1);
+    expect(plan.apply).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(decide).toHaveBeenCalledTimes(2);
+    expect(decide).toHaveBeenLastCalledWith(
+      expect.objectContaining({ action: expect.objectContaining({ kind: 'complete', attemptId }) }),
+    );
+    expect(plan.analyze).toHaveBeenCalledTimes(1);
+    expect(plan.apply).toHaveBeenCalledExactlyOnceWith(preview, attemptId);
+    controller.update(null);
+  });
+
   it('samples the latest source cohort one second after eligibility despite continued arrivals', async () => {
     const controller = new WordCloudFirstTopics();
     const initial = makePlan();

@@ -20,6 +20,7 @@ import {
   prepareWordCloudAnalysisText,
   SetWordCloudFirstTopicsInputSchema,
   WordCloudFirstTopicsInputSchema,
+  WordCloudFirstTopicsReadStateSchema,
   WordCloudFirstTopicsStateSchema,
   WORD_CLOUD_MAX_ANALYZE_ITEMS,
   type WordCloudFirstTopicsScope,
@@ -677,10 +678,12 @@ function firstTopicsPreview<T extends AnalyzeWordCloudOutput>(
       limit,
     ]),
     read: async (owner) => {
-      const parsed = schema.safeParse(await readWordCloudFirstTopicsSnapshot(sessionId, owner));
+      const snapshot = await readWordCloudFirstTopicsSnapshot(sessionId, owner);
+      const parsed = schema.safeParse(snapshot?.result);
       return parsed.success ? parsed.data : null;
     },
-    write: (owner, result) => writeWordCloudFirstTopicsSnapshot(sessionId, owner, result),
+    write: (owner, result, digests) =>
+      writeWordCloudFirstTopicsSnapshot(sessionId, owner, result, digests),
     stillApproved: (sources) =>
       firstTopicsSourcesApproved(sessionId, code, hostToken, scope, sources),
   };
@@ -704,13 +707,31 @@ async function withFirstTopicsEncoderLock<T>(
 export const wordCloudRouter = router({
   firstTopicsState: hostProcedure
     .input(WordCloudFirstTopicsInputSchema)
-    .output(WordCloudFirstTopicsStateSchema)
+    .output(WordCloudFirstTopicsReadStateSchema)
     .query(async ({ input, ctx }) => {
-      const session = await resolveFirstTopicsSession(
-        ctx.hostSessionCode ?? input.code,
-        input.scope,
-      );
-      return readWordCloudFirstTopics(session, input.scope);
+      const code = ctx.hostSessionCode ?? input.code;
+      const session = await resolveFirstTopicsSession(code, input.scope);
+      return readWordCloudFirstTopics(session, input.scope, async (owner) => {
+        const snapshot = await readWordCloudFirstTopicsSnapshot(session.id, owner);
+        if (!snapshot?.sourceDigests?.length) return;
+        if (
+          !(await firstTopicsSourcesApproved(
+            session.id,
+            code,
+            ctx.hostToken,
+            input.scope,
+            snapshot.sourceDigests,
+          ))
+        ) {
+          return;
+        }
+        if (input.scope.channel === 'QA') {
+          const parsed = AnalyzeQaWordCloudOutputSchema.safeParse(snapshot.result);
+          return parsed.success ? { channel: 'QA', result: parsed.data } : undefined;
+        }
+        const parsed = AnalyzeWordCloudOutputSchema.safeParse(snapshot.result);
+        return parsed.success ? { channel: 'FREETEXT', result: parsed.data } : undefined;
+      });
     }),
 
   setFirstTopicsDecision: hostProcedure

@@ -4834,6 +4834,7 @@ export type QaWordCloudPresenterProjectionDTO = z.infer<
 
 export const SetQaWordCloudProjectionInputSchema = GetSessionInfoInputSchema.extend({
   projection: QaWordCloudPresenterProjectionDTOSchema,
+  expectedFirstTopicsFilter: QaWordCloudFilterEnum.nullable().optional(),
   /** Übernimmt Kanal, Snapshot und Presenter-Fläche in einem Host-Kommando. */
   activate: z.boolean().optional().default(false),
 });
@@ -4900,6 +4901,7 @@ export const SetFreetextWordCloudWordSelectionOutputSchema =
 
 export const SetFreetextWordCloudProjectionInputSchema = GetSessionInfoInputSchema.extend({
   projection: FreetextWordCloudPresenterProjectionDTOSchema,
+  preserveConfirmed: z.boolean().optional(),
 });
 export type SetFreetextWordCloudProjectionInput = z.infer<
   typeof SetFreetextWordCloudProjectionInputSchema
@@ -4924,9 +4926,20 @@ export const WordCloudFirstTopicsProjectionSchema = z.discriminatedUnion('channe
 ]);
 export type WordCloudFirstTopicsProjection = z.infer<typeof WordCloudFirstTopicsProjectionSchema>;
 
+const WordCloudConfirmedTopicsSchema = z.discriminatedUnion('channel', [
+  z.object({ channel: z.literal('QA'), result: AnalyzeQaWordCloudOutputSchema }),
+  z.object({ channel: z.literal('FREETEXT'), result: AnalyzeWordCloudOutputSchema }),
+]);
+export type WordCloudConfirmedTopics = z.infer<typeof WordCloudConfirmedTopicsSchema>;
+
+export const WordCloudFirstTopicsReadStateSchema = WordCloudFirstTopicsStateSchema.extend({
+  confirmed: WordCloudConfirmedTopicsSchema.optional(),
+});
+export type WordCloudFirstTopicsReadState = z.infer<typeof WordCloudFirstTopicsReadStateSchema>;
+
 export const SetWordCloudFirstTopicsInputSchema = WordCloudFirstTopicsInputSchema.extend({
   action: z.discriminatedUnion('kind', [
-    z.object({ kind: z.literal('dismiss') }),
+    z.object({ kind: z.literal('dismiss'), discardConfirmed: z.boolean().optional() }),
     z.object({
       kind: z.literal('complete'),
       attemptId: z.uuid(),

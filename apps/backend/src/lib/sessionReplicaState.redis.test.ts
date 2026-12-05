@@ -4,6 +4,7 @@ import type {
   QaWordCloudPresenterProjectionDTO,
 } from '@arsnova/shared-types';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import type { FirstTopicsPreview } from './wordCloudFirstTopics';
 
 async function loadReplica() {
   vi.resetModules();
@@ -132,6 +133,13 @@ describe.skipIf(process.env['RUN_REDIS_SESSION_REPLICA_TESTS'] !== '1')(
       await appA.updateSessionPresenterState(session.id, (state) => {
         state.surface = 'qaWordCloud';
         state.qaProjection = lexical;
+        state.qaStageView = {
+          source: 'presenter',
+          sortMode: 'TOP',
+          pinnedOnly: true,
+          search: '',
+          authorNickname: null,
+        };
       });
       let finishA!: () => void;
       const delayed = new Promise<void>((resolve) => {
@@ -169,6 +177,15 @@ describe.skipIf(process.env['RUN_REDIS_SESSION_REPLICA_TESTS'] !== '1')(
             value: { ...lexical, mode: 'SEMANTIC', analysisEntries: semantic.entries },
           },
         } as const;
+        await appA.updateSessionPresenterState(session.id, (state) => {
+          state.qaProjection = { ...lexical, firstTopicsFilter: 'PINNED_ONLY' };
+        });
+        await expect(
+          appB.setWordCloudFirstTopicsDecision(session, scope, decision, async () => true),
+        ).rejects.toMatchObject({ code: 'CONFLICT' });
+        await appA.updateSessionPresenterState(session.id, (state) => {
+          state.qaProjection = lexical;
+        });
         await expect(
           appB.setWordCloudFirstTopicsDecision(session, scope, decision, async () => true),
         ).resolves.toMatchObject({ phase: 'complete', transitionId: after.id });
@@ -225,14 +242,13 @@ describe.skipIf(process.env['RUN_REDIS_SESSION_REPLICA_TESTS'] !== '1')(
             },
           ],
         } satisfies AnalyzeWordCloudOutput;
-        const preview = (app: typeof appA, valid: boolean) => ({
+        const preview = (app: typeof appA, valid: boolean): FirstTopicsPreview<typeof result> => ({
           context: 'de:TIME',
-          read: (owner: string) =>
-            app.readWordCloudFirstTopicsSnapshot(session.id, owner) as Promise<
-              typeof result | null
-            >,
-          write: (owner: string, value: typeof result) =>
-            app.writeWordCloudFirstTopicsSnapshot(session.id, owner, value),
+          read: async (owner) =>
+            ((await app.readWordCloudFirstTopicsSnapshot(session.id, owner))?.result as
+              typeof result | undefined) ?? null,
+          write: (owner, value, digests) =>
+            app.writeWordCloudFirstTopicsSnapshot(session.id, owner, value, digests),
           stillApproved: vi.fn(async () => valid),
         });
         const saved = { id: randomUUID(), scope };

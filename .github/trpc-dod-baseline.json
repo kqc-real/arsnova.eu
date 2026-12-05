@@ -964,7 +964,7 @@
     },
     "session.setFreetextWordCloudProjection": {
       "kind": "mutation",
-      "fingerprint": "sha256:402863db5a983b5800200d8ac816517b560837753e21022c6ffcb6722626ce13",
+      "fingerprint": "sha256:dcdf04aa6b9082e2fbb70556b8aac41928f754220ef45c61f87276f8faad1bf4",
       "missing": []
     },
     "session.setFreetextWordCloudWordSelection": {
@@ -984,7 +984,7 @@
     },
     "session.setQaWordCloudProjection": {
       "kind": "mutation",
-      "fingerprint": "sha256:6d5ab26cb2b00d4094d8987e1c59a593ff04ac11bc23a4effeddc3b1605f2dbd",
+      "fingerprint": "sha256:1081e1f1ec254bff874cd353dfebffcfbbf8fc7a4259004378388c02da64753a",
       "missing": []
     },
     "session.setTimerAccommodation": {
@@ -1039,17 +1039,27 @@
     },
     "wordCloud.analyze": {
       "kind": "mutation",
-      "fingerprint": "sha256:3ea785f9ee2c990fd411ca1c7f4adbb74b13a934f51ca06cb1686aab036dd3bc",
+      "fingerprint": "sha256:ae23299a1c71a142a95bf632802c689904f09ce4d0db58d3985071d189bb4587",
       "missing": []
     },
     "wordCloud.analyzeQa": {
       "kind": "mutation",
-      "fingerprint": "sha256:5ee41654d5e676612a597b099a706a2ae8e87a45ba5ebdd61a66110b52a4040f",
+      "fingerprint": "sha256:6ba92ac338de5fe811b2f5503ad9684038cb7a8c0d000ad9b967c4158ff9fc74",
+      "missing": []
+    },
+    "wordCloud.firstTopicsState": {
+      "kind": "query",
+      "fingerprint": "sha256:8053ad8513a55f86c80871af6372b228920bce2665c495af87aff4697781c77b",
       "missing": []
     },
     "wordCloud.qaEvidence": {
       "kind": "query",
       "fingerprint": "sha256:a7cfb82202a903937e5ce5e953b1a3962094c45abba8f5b1f08bf17915f59358",
+      "missing": []
+    },
+    "wordCloud.setFirstTopicsDecision": {
+      "kind": "mutation",
+      "fingerprint": "sha256:397d253fcde7c27894696b1d2aecd1d23d04411d0034304eb70c815984e02b49",
       "missing": []
     }
   }

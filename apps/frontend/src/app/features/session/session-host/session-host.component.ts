@@ -1264,9 +1264,12 @@ export class SessionHostComponent implements OnInit, OnDestroy {
   private freetextTopicLabelsAbort?: AbortController;
   private readonly freetextTopicLabelsPending = signal(false);
   private lastFreetextWordCloudProjectionKey: string | null = null;
+  private restoredFreetextTopics: AnalyzeWordCloudOutput | null = null;
   private freetextProjectionScope: string | null = null;
   private presenterProjectionSyncQueue: Promise<void> = Promise.resolve();
   private lastQaWordCloudProjectionKey: string | null = null;
+  private projectedQaWordCloudFilter:
+    QaWordCloudPresenterProjectionDTO['firstTopicsFilter'] | null = null;
   private lastQaPresenterStageViewKey: string | null = null;
   /** Ob der letzte Publish dieser Ansicht die Presenter-Sortierung übernommen hat. */
   private lastQaPresenterStageViewTookOver = false;
@@ -3263,6 +3266,7 @@ export class SessionHostComponent implements OnInit, OnDestroy {
           throw new Error('closed');
         }
         this.lastQaWordCloudProjectionKey = JSON.stringify(projection);
+        this.projectedQaWordCloudFilter = projection.firstTopicsFilter ?? null;
         this.qaWordCloudProjectsToPresenter.set(true);
       } else {
         if (this.qaWordCloudIsProjected() && !(await this.mutatePresenterSurfaceNow('default'))) {
@@ -5040,13 +5044,19 @@ export class SessionHostComponent implements OnInit, OnDestroy {
         String(Math.floor(Date.parse(this.session()?.serverTime ?? '') / 60_000)),
       ].join('|');
       const projection = this.buildFreetextWordCloudPresenterProjection();
+      const firstTopics = this.freetextFirstTopics.state();
+      const preserveConfirmed =
+        (projection?.effectiveMode === 'LEXICAL' &&
+          (!firstTopics || firstTopics.phase === 'complete')) ||
+        (this.restoredFreetextTopics !== null &&
+          this.restoredFreetextTopics === this.freetextWordCloudSemanticAnalysisResult());
       untracked(() => {
         if (scope !== this.freetextProjectionScope) {
           this.freetextProjectionScope = scope;
           this.lastFreetextWordCloudProjectionKey = null;
         }
         if (projection) {
-          this.publishFreetextWordCloudProjection(projection);
+          this.publishFreetextWordCloudProjection(projection, preserveConfirmed);
         }
       });
     });
@@ -5467,7 +5477,7 @@ export class SessionHostComponent implements OnInit, OnDestroy {
       this.freetextFirstTopics.retry();
       return;
     }
-    if (nextMode === 'LEXICAL') this.freetextFirstTopics.dismiss();
+    if (nextMode === 'LEXICAL') this.freetextFirstTopics.dismiss(true);
     if (nextMode === this.freetextWordCloudMode()) {
       return;
     }
@@ -12322,7 +12332,7 @@ export class SessionHostComponent implements OnInit, OnDestroy {
       this.qaFirstTopics.retry();
       return;
     }
-    if (!this.qaWordCloudFrozen()) this.qaFirstTopics.dismiss();
+    if (!this.qaWordCloudFrozen()) this.qaFirstTopics.dismiss(nextVariant === 'LEXICAL');
     if (nextVariant === this.qaWordCloudAnalysisVariant() || this.qaWordCloudFrozen()) {
       return;
     }
@@ -13252,23 +13262,27 @@ export class SessionHostComponent implements OnInit, OnDestroy {
 
   private publishFreetextWordCloudProjection(
     projection: FreetextWordCloudPresenterProjectionDTO,
+    preserveConfirmed: boolean,
   ): void {
     if (!this.code) {
       return;
     }
-    const key = JSON.stringify(projection);
+    const key = JSON.stringify([projection, preserveConfirmed]);
     if (key === this.lastFreetextWordCloudProjectionKey) {
       return;
     }
     this.lastFreetextWordCloudProjectionKey = key;
     void this.enqueuePresenterProjectionSync(async () => {
+      if (key !== this.lastFreetextWordCloudProjectionKey) return;
       try {
         await trpc.session.setFreetextWordCloudProjection.mutate({
           code: this.code.toUpperCase(),
           projection,
+          ...(preserveConfirmed ? { preserveConfirmed } : {}),
         });
       } catch {
-        this.lastFreetextWordCloudProjectionKey = null;
+        if (key === this.lastFreetextWordCloudProjectionKey)
+          this.lastFreetextWordCloudProjectionKey = null;
       }
     });
   }
@@ -13284,13 +13298,17 @@ export class SessionHostComponent implements OnInit, OnDestroy {
     }
     this.lastQaWordCloudProjectionKey = key;
     void this.enqueuePresenterProjectionSync(async () => {
+      if (key !== this.lastQaWordCloudProjectionKey || !this.qaWordCloudProjectsToPresenter())
+        return;
       try {
         await trpc.session.setQaWordCloudProjection.mutate({
           code: this.code.toUpperCase(),
           projection,
+          expectedFirstTopicsFilter: this.projectedQaWordCloudFilter,
         });
+        this.projectedQaWordCloudFilter = projection.firstTopicsFilter ?? null;
       } catch {
-        this.lastQaWordCloudProjectionKey = null;
+        if (key === this.lastQaWordCloudProjectionKey) this.lastQaWordCloudProjectionKey = null;
       }
     });
   }
@@ -15115,7 +15133,6 @@ export class SessionHostComponent implements OnInit, OnDestroy {
       !session ||
       !this.qaWordCloudDialogOpen() ||
       this.qaWordCloudFrozen() ||
-      this.qaWordCloudAnalysisVariant() === 'SEMANTIC' ||
       this.qaShowPendingOnly() ||
       this.qaShowArchivedOnly() ||
       this.hostAccessRevoked()
@@ -15124,6 +15141,26 @@ export class SessionHostComponent implements OnInit, OnDestroy {
     const request = this.buildQaWordCloudAnalysisRequest('SEMANTIC');
     const filter = this.qaShowPinnedOnly() ? 'PINNED_ONLY' : 'ALL_ELIGIBLE';
     const scope = { channel: 'QA', filter } as const;
+    const apply = (result: QaWordCloudHostResult, id: string | null, restored = false): void => {
+      if (!request) return;
+      this.invalidateQaWordCloudRequests();
+      this.qaWordCloudThemeAnalysisResult.set(result);
+      this.lastQaWordCloudSemanticAnalysis = {
+        requestKey: qaWordCloudRequestKey(request),
+        forumPageKey: wordCloudAnalysisRequestKey(request),
+        corpusRevision: result.corpusRevision,
+        observedListRevision: this.qaListRankingRevision(),
+      };
+      this.qaWordCloudSemanticStale.set(
+        (this.qaWordCloudKnownEligibleCount() ?? 0) > result.eligibleQuestionCount ||
+          Number(this.qaListRankingRevision()?.split(':')[0]) >
+            Number(result.corpusRevision.split(':')[0]),
+      );
+      this.qaFirstTopicsReveal.set(id ? { id, scope: filter } : null);
+      this.preserveFocusAfterFirstTopicsRetry('.qa-word-cloud-dialog__analysis-toggle');
+      this.qaWordCloudAnalysisVariant.set('SEMANTIC');
+      if (!restored) this.enrichFirstQaWordCloudNames(request, result);
+    };
     return {
       code: this.code.toUpperCase(),
       sessionId: session.id,
@@ -15135,14 +15172,16 @@ export class SessionHostComponent implements OnInit, OnDestroy {
         this.qaWordCloudKnownEligibleCount(),
         request?.items.map(({ id, text }) => [id, text]).sort(),
       ]),
-      eligible: Boolean(
-        request &&
-        Math.max(
-          this.qaWordCloudKnownEligibleCount() ?? 0,
-          request.items.filter(({ text }) => prepareWordCloudAnalysisText(text).segments.length)
-            .length,
-        ) >= 2,
-      ),
+      eligible:
+        this.qaWordCloudAnalysisVariant() !== 'SEMANTIC' &&
+        Boolean(
+          request &&
+          Math.max(
+            this.qaWordCloudKnownEligibleCount() ?? 0,
+            request.items.filter(({ text }) => prepareWordCloudAnalysisText(text).segments.length)
+              .length,
+          ) >= 2,
+        ),
       analyze: async (firstTopics, signal) => {
         if (!request) throw new DOMException('Aborted', 'AbortError');
         const { items: _items, ...input } = request;
@@ -15176,25 +15215,22 @@ export class SessionHostComponent implements OnInit, OnDestroy {
           },
         };
       },
-      apply: (result, id) => {
-        if (!request) return;
-        this.invalidateQaWordCloudRequests();
-        this.qaWordCloudThemeAnalysisResult.set(result);
-        this.lastQaWordCloudSemanticAnalysis = {
-          requestKey: qaWordCloudRequestKey(request),
-          forumPageKey: wordCloudAnalysisRequestKey(request),
-          corpusRevision: result.corpusRevision,
-          observedListRevision: this.qaListRankingRevision(),
-        };
-        this.qaWordCloudSemanticStale.set(
-          (this.qaWordCloudKnownEligibleCount() ?? 0) > result.eligibleQuestionCount ||
-            Number(this.qaListRankingRevision()?.split(':')[0]) >
-              Number(result.corpusRevision.split(':')[0]),
+      apply,
+      restore: (confirmed) => {
+        if (
+          !request ||
+          confirmed.channel !== 'QA' ||
+          this.qaWordCloudAnalysisVariant() === 'SEMANTIC'
+        )
+          return;
+        apply(
+          {
+            ...this.bindQaWordCloudEvidence(confirmed.result, request.sessionCode),
+            analysisLimit: request.limit,
+          },
+          null,
+          true,
         );
-        this.qaFirstTopicsReveal.set(id ? { id, scope: filter } : null);
-        this.preserveFocusAfterFirstTopicsRetry('.qa-word-cloud-dialog__analysis-toggle');
-        this.qaWordCloudAnalysisVariant.set('SEMANTIC');
-        this.enrichFirstQaWordCloudNames(request, result);
       },
     };
   }
@@ -15206,13 +15242,33 @@ export class SessionHostComponent implements OnInit, OnDestroy {
       !session ||
       question?.type !== 'FREETEXT' ||
       this.wordCloudFrozen() ||
-      this.freetextWordCloudMode() === 'SEMANTIC' ||
       this.hostAccessRevoked() ||
       (!this.wordCloudExpanded() && !this.freetextWordCloudMaximized())
     )
       return null;
     const request = this.buildFreetextWordCloudSemanticAnalysisRequest(true);
     const scope = { channel: 'FREETEXT', questionId: question.questionId } as const;
+    const apply = (result: AnalyzeWordCloudOutput, id: string | null, restored = false): void => {
+      if (!request) return;
+      this.invalidateFreetextWordCloudRequests();
+      this.restoredFreetextTopics = restored ? result : null;
+      const analyzedCount = result.analyzedItemCount ?? request.items.length;
+      const analyzedItems = request.items
+        .filter(({ text }) => prepareWordCloudAnalysisText(text).segments.length)
+        .slice(0, analyzedCount);
+      const analyzedKey = wordCloudAnalysisRequestKey({ ...request, items: analyzedItems });
+      this.freetextSemanticResultSelection.set(request.wordSelection ?? null);
+      this.freetextWordCloudSemanticAnalysisResult.set(result);
+      this.lastFreetextWordCloudSemanticAnalyzedKey = analyzedKey;
+      this.lastFreetextWordCloudSemanticItemCount = analyzedCount;
+      this.freetextFirstTopicsReveal.set(id ? { id, questionId: scope.questionId } : null);
+      this.preserveFocusAfterFirstTopicsRetry('.session-host__extra-analysis-toggle');
+      this.freetextWordCloudMode.set('SEMANTIC');
+      this.reconcileFreetextWordCloudSemanticStaleAfterAnalysis(analyzedKey, {
+        allowAutoRefreshOnResults: true,
+      });
+      if (!restored) this.enrichFirstFreetextWordCloudNames(request, result);
+    };
     return {
       code: this.code.toUpperCase(),
       sessionId: session.id,
@@ -15222,6 +15278,7 @@ export class SessionHostComponent implements OnInit, OnDestroy {
         this.waitForWordCloudFocusExit('.session-host__word-cloud-stage', signal),
       fingerprint: JSON.stringify(request?.items.map(({ text }) => text)),
       eligible:
+        this.freetextWordCloudMode() !== 'SEMANTIC' &&
         (request?.items.filter(({ text }) => prepareWordCloudAnalysisText(text).segments.length)
           .length ?? 0) >= 2,
       analyze: (firstTopics, signal) => {
@@ -15256,25 +15313,15 @@ export class SessionHostComponent implements OnInit, OnDestroy {
           },
         };
       },
-      apply: (result, id) => {
-        if (!request) return;
-        this.invalidateFreetextWordCloudRequests();
-        const analyzedCount = result.analyzedItemCount ?? request.items.length;
-        const analyzedItems = request.items
-          .filter(({ text }) => prepareWordCloudAnalysisText(text).segments.length)
-          .slice(0, analyzedCount);
-        const analyzedKey = wordCloudAnalysisRequestKey({ ...request, items: analyzedItems });
-        this.freetextSemanticResultSelection.set(request.wordSelection ?? null);
-        this.freetextWordCloudSemanticAnalysisResult.set(result);
-        this.lastFreetextWordCloudSemanticAnalyzedKey = analyzedKey;
-        this.lastFreetextWordCloudSemanticItemCount = analyzedCount;
-        this.freetextFirstTopicsReveal.set(id ? { id, questionId: scope.questionId } : null);
-        this.preserveFocusAfterFirstTopicsRetry('.session-host__extra-analysis-toggle');
-        this.freetextWordCloudMode.set('SEMANTIC');
-        this.reconcileFreetextWordCloudSemanticStaleAfterAnalysis(analyzedKey, {
-          allowAutoRefreshOnResults: true,
-        });
-        this.enrichFirstFreetextWordCloudNames(request, result);
+      apply,
+      restore: (confirmed) => {
+        if (
+          !request ||
+          confirmed.channel !== 'FREETEXT' ||
+          this.freetextWordCloudMode() === 'SEMANTIC'
+        )
+          return;
+        apply(confirmed.result, null, true);
       },
     };
   }
@@ -15414,6 +15461,7 @@ export class SessionHostComponent implements OnInit, OnDestroy {
   }
 
   private invalidateFreetextWordCloudRequests(): void {
+    this.restoredFreetextTopics = null;
     this.freetextTopicLabelsAbort?.abort();
     this.freetextWordCloudSemanticAnalysisRunId += 1;
     this.freetextWordCloudLemmaAnalysisRunId += 1;
@@ -15638,6 +15686,7 @@ export class SessionHostComponent implements OnInit, OnDestroy {
             qaWordCloudRequestKey(active) === qaWordCloudRequestKey(request) &&
             this.qaListRankingRevision() === listRevisionAtStart
           ) {
+            this.qaFirstTopics.dismiss(true);
             this.qaNoCurrentTopics.set(this.qaFirstTopicsScope());
             this.qaFirstTopicsReveal.set(null);
             this.qaWordCloudThemeAnalysisResult.set(null);
@@ -15853,6 +15902,7 @@ export class SessionHostComponent implements OnInit, OnDestroy {
         if (result.semanticFallbackReason === 'no_shared_topics') {
           const current = this.buildFreetextWordCloudSemanticAnalysisRequest();
           if (current && wordCloudAnalysisRequestKey(current) === analyzedKey) {
+            this.freetextFirstTopics.dismiss(true);
             this.freetextNoCurrentTopics.set(
               this.displayedCurrentQuestionForHost()?.questionId ?? null,
             );

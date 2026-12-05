@@ -18,6 +18,7 @@ import {
   AnalyzeWordCloudOutputSchema,
   isTransientWordCloudNormalizationFallback,
   WORD_CLOUD_NORMALIZATION_ANALYSIS_VERSION,
+  WORD_CLOUD_MAX_ANALYZE_ITEMS,
   type AnalyzeWordCloudInput,
   type AnalyzeWordCloudOutput,
 } from '@arsnova/shared-types';
@@ -30,6 +31,7 @@ import {
   OPEN_WEIGHT_LLM_TOPIC_LABEL_SYSTEM_PROMPT_VERSION,
 } from './openWeightLlmConfig';
 import type Redis from 'ioredis';
+import { z } from 'zod';
 import { getRedis } from '../redis';
 import { logger } from './logger';
 import { resolveNlpSidecarConfig } from './nlpSidecarConfig';
@@ -212,18 +214,31 @@ function firstTopicsSnapshotKey(sessionId: string, owner: string): string {
   return `${snapshotSessionPrefix(sessionId)}:value:first-topics:${owner}`;
 }
 
+const FirstTopicsSnapshotSchema = z
+  .object({
+    result: z.unknown(),
+    sourceDigests: z
+      .array(z.tuple([z.string(), z.string()]))
+      .max(WORD_CLOUD_MAX_ANALYZE_ITEMS)
+      .optional(),
+  })
+  .strict();
+
 /** A finished preview follows the same session purge fence as other analysis snapshots. */
 export async function readWordCloudFirstTopicsSnapshot(
   sessionId: string,
   owner: string,
-): Promise<unknown> {
+): Promise<z.infer<typeof FirstTopicsSnapshotSchema> | null> {
   if (!isWordCloudSemanticEnabled()) return null;
   try {
     const [fence, value] = await getRedis().mget(
       buildWordCloudSnapshotPurgeFenceKey(sessionId),
       firstTopicsSnapshotKey(sessionId, owner),
     );
-    return fence === null && value !== null ? JSON.parse(value) : null;
+    if (fence !== null || value === null) return null;
+    const stored: unknown = JSON.parse(value);
+    const snapshot = FirstTopicsSnapshotSchema.safeParse(stored);
+    return snapshot.success ? snapshot.data : { result: stored };
   } catch {
     return null;
   }
@@ -233,6 +248,7 @@ export async function writeWordCloudFirstTopicsSnapshot(
   sessionId: string,
   owner: string,
   result: AnalyzeWordCloudOutput,
+  sourceDigests: NonNullable<z.infer<typeof FirstTopicsSnapshotSchema>['sourceDigests']>,
 ): Promise<boolean> {
   if (snapshotWritesDisabledForShutdown) return false;
   const ttl = resolveWordCloudEncoderCacheTtlSeconds();
@@ -243,7 +259,7 @@ export async function writeWordCloudFirstTopicsSnapshot(
       firstTopicsSnapshotKey(sessionId, owner),
       buildWordCloudSnapshotIndexKey(sessionId),
       buildWordCloudSnapshotPurgeFenceKey(sessionId),
-      JSON.stringify(result),
+      JSON.stringify({ result, sourceDigests }),
       String(ttl),
       String(ttl + SNAPSHOT_INDEX_TTL_GRACE_SECONDS),
       String(SNAPSHOT_INDEX_MAX_ENTRIES),

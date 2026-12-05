@@ -1,6 +1,7 @@
 import { computed, signal } from '@angular/core';
 import type {
   AnalyzeWordCloudOutput,
+  WordCloudConfirmedTopics,
   WordCloudFirstTopicsAttempt,
   WordCloudFirstTopicsProjection,
   WordCloudFirstTopicsScope,
@@ -22,6 +23,7 @@ export interface FirstTopicsPlan<Result extends AnalyzeWordCloudOutput> {
   beforeConfirm?(signal: AbortSignal): Promise<void>;
   projection(result: Result): WordCloudFirstTopicsProjection | undefined;
   apply(result: Result, transitionId: string | null): void;
+  restore?(confirmed: WordCloudConfirmedTopics): void;
 }
 
 export class WordCloudFirstTopics<Result extends AnalyzeWordCloudOutput> {
@@ -90,6 +92,13 @@ export class WordCloudFirstTopics<Result extends AnalyzeWordCloudOutput> {
   private epoch = 0;
   private refreshId = 0;
   private confirming = false;
+  private nextConfirmationAt = 0;
+  private pendingConfirmation: {
+    result: Result;
+    attemptId: string;
+    retryOf?: string;
+    recoverRetry?: true;
+  } | null = null;
 
   update(plan: FirstTopicsPlan<Result> | null): void {
     const previous = this.plan;
@@ -101,6 +110,8 @@ export class WordCloudFirstTopics<Result extends AnalyzeWordCloudOutput> {
       this.abort?.abort();
       this.abort = null;
       this.confirming = false;
+      this.nextConfirmationAt = 0;
+      this.pendingConfirmation = null;
       this.running.set(false);
       this.state.set(null);
       this.lastFailedAttempt.set(plan ? this.readFailedAttempt(plan) : null);
@@ -120,19 +131,20 @@ export class WordCloudFirstTopics<Result extends AnalyzeWordCloudOutput> {
     this.schedule();
   }
 
-  dismiss(): void {
+  dismiss(discardConfirmed = false): void {
     const plan = this.plan;
     if (!plan || this.state()?.phase === 'dismissed') return;
     this.abort?.abort();
     this.clearTimer();
     this.clearStatusTimer();
+    this.pendingConfirmation = null;
     this.state.set({ phase: 'dismissed' });
     this.rememberFailedAttempt(plan, null);
     void trpc.wordCloud.setFirstTopicsDecision
       .mutate({
         code: plan.code,
         scope: plan.scope,
-        action: { kind: 'dismiss' },
+        action: { kind: 'dismiss', discardConfirmed },
       })
       .catch(() => undefined);
   }
@@ -192,6 +204,17 @@ export class WordCloudFirstTopics<Result extends AnalyzeWordCloudOutput> {
         return;
       this.statusUnavailable.set(false);
       this.state.set(state);
+      if (state.phase === 'complete' && state.confirmed && plan.restore && !this.running()) {
+        const abort = new AbortController();
+        this.abort = abort;
+        try {
+          await plan.beforeConfirm?.(abort.signal);
+          if (epoch !== this.epoch || refreshId !== this.refreshId || abort.signal.aborted) return;
+          this.plan?.restore?.(state.confirmed);
+        } finally {
+          if (this.abort === abort) this.abort = null;
+        }
+      }
       if (state.attemptStatus === 'failed' && state.attemptId) {
         this.rememberFailedAttempt(plan, state.attemptId);
       } else if (
@@ -254,30 +277,34 @@ export class WordCloudFirstTopics<Result extends AnalyzeWordCloudOutput> {
   private schedule(): void {
     const plan = this.plan;
     const state = this.state();
+    const ready = state?.attemptStatus === 'ready';
+    const pending =
+      ready && this.pendingConfirmation?.attemptId === state.attemptId
+        ? this.pendingConfirmation
+        : null;
     if (
       !plan?.eligible ||
       !state ||
-      state.phase !== 'open' ||
+      (state.phase !== 'open' && !(state.phase === 'unavailable' && pending?.recoverRetry)) ||
       this.running() ||
       this.statusUnavailable() ||
       state.attemptStatus === 'failed' ||
       state.attemptStatus === 'disabled' ||
       state.attemptStatus === 'running' ||
       state.attemptStatus === 'busy' ||
-      this.attemptedFingerprint === plan.fingerprint ||
+      (!ready && this.attemptedFingerprint === plan.fingerprint) ||
       this.timer !== null
     )
       return;
-    const due =
-      state.attemptStatus === 'ready'
-        ? Date.now()
-        : Math.max((this.changedAt ?? Date.now()) + BUNDLE_MS, this.nextDueAt);
+    const due = ready
+      ? Math.max(Date.now(), this.nextConfirmationAt)
+      : Math.max((this.changedAt ?? Date.now()) + BUNDLE_MS, this.nextDueAt);
     this.scheduled.set(true);
     this.timer = setTimeout(
       () => {
         this.timer = null;
         this.scheduled.set(false);
-        void this.start();
+        void this.start(pending?.retryOf, pending?.recoverRetry);
       },
       Math.max(0, due - Date.now()),
     );
@@ -303,10 +330,14 @@ export class WordCloudFirstTopics<Result extends AnalyzeWordCloudOutput> {
     const id = crypto.randomUUID();
     this.poll(plan.key, 0);
     try {
-      const result = await plan.analyze(
-        { scope: plan.scope, id, retryOf, recoverRetry },
-        abort.signal,
-      );
+      const state = this.state();
+      const pending =
+        state?.attemptStatus === 'ready' && this.pendingConfirmation?.attemptId === state.attemptId
+          ? this.pendingConfirmation
+          : null;
+      const result =
+        pending?.result ??
+        (await plan.analyze({ scope: plan.scope, id, retryOf, recoverRetry }, abort.signal));
       if (epoch !== this.epoch || abort.signal.aborted) return;
       if (
         !result.fallbackUsed &&
@@ -316,19 +347,29 @@ export class WordCloudFirstTopics<Result extends AnalyzeWordCloudOutput> {
         await plan.beforeConfirm?.(abort.signal);
         if (epoch !== this.epoch || abort.signal.aborted) return;
         this.confirming = true;
-        const attemptId = result.firstTopicsAttemptId ?? id;
+        const attemptId = pending?.attemptId ?? result.firstTopicsAttemptId ?? id;
+        this.pendingConfirmation = { result, attemptId, retryOf, recoverRetry };
         const state = await trpc.wordCloud.setFirstTopicsDecision
           .mutate({
             code: plan.code,
             scope: plan.scope,
             action: { kind: 'complete', attemptId, projection: plan.projection(result) },
           })
-          .catch(() =>
-            trpc.wordCloud.firstTopicsState.query({ code: plan.code, scope: plan.scope }),
-          );
+          .catch((error: unknown) => {
+            if (
+              epoch === this.epoch &&
+              !abort.signal.aborted &&
+              (error as { data?: { code?: string } } | null)?.data?.code === 'PRECONDITION_FAILED'
+            ) {
+              this.pendingConfirmation = null;
+            }
+            return trpc.wordCloud.firstTopicsState.query({ code: plan.code, scope: plan.scope });
+          });
         if (epoch !== this.epoch || abort.signal.aborted) return;
         this.state.set(state);
         if (state.transitionId === attemptId || state.completedRetryId === attemptId) {
+          this.pendingConfirmation = null;
+          this.nextConfirmationAt = 0;
           this.rememberFailedAttempt(plan, null);
           plan.apply(result, state.transitionId ?? null);
         }
@@ -346,8 +387,12 @@ export class WordCloudFirstTopics<Result extends AnalyzeWordCloudOutput> {
         this.abort = null;
         this.confirming = false;
         this.running.set(false);
+        this.nextConfirmationAt = Date.now() + BUNDLE_MS;
         this.clearStatusTimer();
-        if (!abort.signal.aborted) void this.refresh(plan.key);
+        const state = this.state();
+        if (!abort.signal.aborted && state?.phase !== 'complete' && !state?.completedRetryId) {
+          void this.refresh(plan.key);
+        }
       }
     }
   }

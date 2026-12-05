@@ -3,8 +3,10 @@ import { setTimeout as wait } from 'node:timers/promises';
 import {
   type AnalyzeWordCloudOutput,
   type WordCloudAnalysisSourceItem,
+  type WordCloudConfirmedTopics,
   type WordCloudFirstTopicsAttempt,
   type WordCloudFirstTopicsProjection,
+  type WordCloudFirstTopicsReadState,
   type WordCloudFirstTopicsScope,
   type WordCloudFirstTopicsState,
   WordCloudFirstTopicsStateSchema,
@@ -29,7 +31,7 @@ type Clock = { now: number; serverRun: string; startupBoundary: number };
 export type FirstTopicsPreview<T> = {
   context: string;
   read: (owner: string) => Promise<T | null>;
-  write: (owner: string, preview: T) => Promise<boolean>;
+  write: (owner: string, preview: T, sources: SourceDigests) => Promise<boolean>;
   stillApproved: (sources: SourceDigests) => Promise<boolean>;
 };
 
@@ -116,13 +118,11 @@ export function wordCloudSourceDigests(
 export async function readWordCloudFirstTopics(
   session: SessionIdentity,
   scope: WordCloudFirstTopicsScope,
-): Promise<WordCloudFirstTopicsState> {
+  loadConfirmed?: (owner: string) => Promise<WordCloudConfirmedTopics | undefined>,
+): Promise<WordCloudFirstTopicsReadState> {
   const [state, clock] = await Promise.all([readSessionPresenterState(session.id), redisClock()]);
-  const record = scopedRecord(
-    state.wordCloudFirstTopics?.[firstTopicsScopeKey(scope)],
-    session,
-    clock,
-  );
+  const key = firstTopicsScopeKey(scope);
+  const record = scopedRecord(state.wordCloudFirstTopics?.[key], session, clock);
   if (
     (record.attemptStatus === 'running' || record.attemptStatus === 'busy') &&
     (state.wordCloudFirstTopicsOwner?.scopeKey !== firstTopicsScopeKey(scope) ||
@@ -135,14 +135,27 @@ export async function readWordCloudFirstTopics(
       serverNow: clock.now,
     });
   }
-  return WordCloudFirstTopicsStateSchema.parse({ ...record, serverNow: clock.now });
+  const output = WordCloudFirstTopicsStateSchema.parse({ ...record, serverNow: clock.now });
+  if (record.phase === 'complete' && record.readyPreview && loadConfirmed) {
+    const confirmed = await loadConfirmed(record.readyPreview.owner);
+    if (confirmed) {
+      const current = (await readSessionPresenterState(session.id)).wordCloudFirstTopics?.[key];
+      if (
+        current?.readyPreview?.owner === record.readyPreview.owner &&
+        current.phase === 'complete'
+      ) {
+        return { ...output, confirmed };
+      }
+    }
+  }
+  return output;
 }
 
 export async function setWordCloudFirstTopicsDecision(
   session: SessionIdentity,
   scope: WordCloudFirstTopicsScope,
   action:
-    | { kind: 'dismiss' }
+    | { kind: 'dismiss'; discardConfirmed?: boolean }
     | {
         kind: 'complete';
         attemptId: string;
@@ -171,7 +184,12 @@ export async function setWordCloudFirstTopicsDecision(
     const records = (state.wordCloudFirstTopics = { ...state.wordCloudFirstTopics });
     const current = scopedRecord(records[key], session, clock);
     const manual = current.phase === 'unavailable';
-    if (current.phase !== 'open' && !manual) return WordCloudFirstTopicsStateSchema.parse(current);
+    if (current.phase !== 'open' && !manual) {
+      if (current.phase === 'complete' && action.kind === 'dismiss' && action.discardConfirmed) {
+        records[key] = { ...current, readyPreview: undefined, sourceDigests: undefined };
+      }
+      return WordCloudFirstTopicsStateSchema.parse(current);
+    }
     if (action.kind === 'complete' && current.completedRetryId === action.attemptId) {
       return WordCloudFirstTopicsStateSchema.parse(current);
     }
@@ -186,8 +204,7 @@ export async function setWordCloudFirstTopicsDecision(
       action.projection?.channel === 'QA' &&
       scope.channel === 'QA' &&
       state.surface === 'qaWordCloud' &&
-      (state.qaProjection?.firstTopicsFilter !== scope.filter ||
-        (state.qaStageView && state.qaStageView.pinnedOnly !== (scope.filter === 'PINNED_ONLY')))
+      state.qaProjection?.firstTopicsFilter !== scope.filter
     ) {
       throw new TRPCError({ code: 'CONFLICT' });
     }
@@ -197,7 +214,12 @@ export async function setWordCloudFirstTopicsDecision(
         ? { phase: 'dismissed', serverRun: clock.serverRun }
         : manual
           ? { phase: 'unavailable', serverRun: clock.serverRun, completedRetryId: action.attemptId }
-          : { phase: 'complete', serverRun: clock.serverRun, transitionId: action.attemptId };
+          : {
+              phase: 'complete',
+              serverRun: clock.serverRun,
+              transitionId: action.attemptId,
+              readyPreview: current.readyPreview,
+            };
     if (action.kind === 'complete' && action.projection) {
       const projection = action.projection;
       if (
@@ -399,7 +421,7 @@ export async function withFirstTopicsAttempt<T extends AnalyzeWordCloudOutput>(
           (entry.memberCount ?? new Set(entry.members.map(({ sourceId }) => sourceId)).size) >= 2,
       );
     const readyPreview =
-      qualifies && preview && (await preview.write(id, result))
+      qualifies && preview && (await preview.write(id, result, sources))
         ? { owner: id, context: preview.context }
         : undefined;
     signal.throwIfAborted();

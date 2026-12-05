@@ -1,4 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { setQaPresenterStageView } from '../lib/qaPresenterSortMode';
+import { updateSessionPresenterState } from '../lib/sessionPresenterState';
 import { trpcDodIt } from './test-utils/trpc-dod-evidence';
 
 const { prismaMock, hostAuthMocks } = vi.hoisted(() => ({
@@ -1089,6 +1091,51 @@ describe('session.enable channel mutations', () => {
     ).resolves.toMatchObject({ presenterSurface: 'qaWordCloud' });
   });
 
+  it('wechselt den Wortwolkenfilter bei unveränderter Presenter-Sortierung und wehrt alte Publikationen ab', async () => {
+    prismaMock.session.findUnique.mockResolvedValue({
+      ...ACTIVE_SESSION,
+      preferredChannel: 'qa',
+      type: 'Q_AND_A',
+      quizId: null,
+      qaEnabled: true,
+      qaOpen: true,
+      qaModerationMode: false,
+      moderationMode: false,
+    });
+    const all = { ...QA_WORD_CLOUD_PROJECTION, firstTopicsFilter: 'ALL_ELIGIBLE' } as const;
+    const pinned = { ...QA_WORD_CLOUD_PROJECTION, firstTopicsFilter: 'PINNED_ONLY' } as const;
+    await caller.setQaWordCloudProjection({
+      code: 'ABC123',
+      projection: { ...all },
+      activate: true,
+    });
+    await setQaPresenterStageView(SESSION_ID, { source: 'presenter', sortMode: 'TOP' });
+    await expect(
+      setQaPresenterStageView(SESSION_ID, {
+        source: 'host',
+        sortMode: 'BEST',
+        pinnedOnly: true,
+      }),
+    ).resolves.toMatchObject({ pinnedOnly: false, source: 'presenter', sortMode: 'TOP' });
+    await expect(
+      caller.setQaWordCloudProjection({
+        code: 'ABC123',
+        expectedFirstTopicsFilter: 'ALL_ELIGIBLE',
+        projection: { ...pinned },
+      }),
+    ).resolves.toMatchObject({ projection: { firstTopicsFilter: 'PINNED_ONLY' } });
+    await expect(
+      caller.setQaWordCloudProjection({
+        code: 'ABC123',
+        expectedFirstTopicsFilter: 'ALL_ELIGIBLE',
+        projection: { ...all },
+      }),
+    ).rejects.toMatchObject({ code: 'CONFLICT' });
+    await expect(caller.getQaWordCloudProjection({ code: 'ABC123' })).resolves.toMatchObject({
+      projection: { firstTopicsFilter: 'PINNED_ONLY' },
+    });
+  });
+
   it('projiziert die Q&A-Wortwolke in der laufenden Nachbesprechungsfrist', async () => {
     prismaMock.session.findUnique.mockResolvedValue({
       ...ACTIVE_SESSION,
@@ -1529,6 +1576,35 @@ function freetextSession(status: 'ACTIVE' | 'RESULTS' = 'ACTIVE') {
     quickFeedbackOpen: false,
   };
 }
+
+it('belässt die bestätigte Freitext-Bühne beim Host-Reload und übernimmt danach eine ausdrückliche Wortansicht', async () => {
+  resetSessionReadCachesForTests();
+  hostAuthMocks.extractHostTokenMock.mockReturnValue('host-token-123');
+  hostAuthMocks.isHostSessionTokenValidMock.mockResolvedValue(true);
+  prismaMock.session.findUnique.mockResolvedValue(freetextSession());
+  const confirmed = { ...FREETEXT_WORD_CLOUD_PROJECTION, analyzedItemCount: 2 };
+  const lexical = { ...confirmed, mode: 'LEXICAL' as const, entries: [] };
+  await updateSessionPresenterState(SESSION_ID, (state) => {
+    state.surface = 'freetextWordCloud';
+    state.freetextProjection = confirmed;
+    state.wordCloudFirstTopics = {
+      [`FREETEXT:${confirmed.questionId}`]: { phase: 'complete', serverRun: 'local' },
+    };
+  });
+  await expect(
+    caller.setFreetextWordCloudProjection({
+      code: 'ABC123',
+      projection: lexical,
+      preserveConfirmed: true,
+    }),
+  ).resolves.toEqual({ projection: confirmed });
+  await expect(
+    caller.setFreetextWordCloudProjection({
+      code: 'ABC123',
+      projection: lexical,
+    }),
+  ).resolves.toEqual({ projection: lexical });
+});
 
 trpcDodIt(
   {

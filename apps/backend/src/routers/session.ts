@@ -8470,9 +8470,8 @@ const sessionCoreRouter = router({
           }
           if (
             !input.activate &&
-            projection.firstTopicsFilter &&
-            state.qaStageView &&
-            (projection.firstTopicsFilter === 'PINNED_ONLY') !== state.qaStageView.pinnedOnly
+            input.expectedFirstTopicsFilter !== undefined &&
+            input.expectedFirstTopicsFilter !== (state.qaProjection?.firstTopicsFilter ?? null)
           ) {
             throw new TRPCError({ code: 'CONFLICT' });
           }
@@ -8610,6 +8609,25 @@ const sessionCoreRouter = router({
       assertSessionAllowsProjectionMutation(session);
       return updateSessionPresenterState(session.id, (state) => {
         const projection = input.projection;
+        const current = state.freetextProjection;
+        if (
+          input.preserveConfirmed &&
+          current?.questionId === projection.questionId &&
+          (current.effectiveMode ?? current.mode) === 'SEMANTIC' &&
+          state.wordCloudFirstTopics?.[`FREETEXT:${projection.questionId}`]?.phase === 'complete'
+        ) {
+          if (
+            projection.hasNewContributions &&
+            projection.analyzedItemCount === current.analyzedItemCount
+          ) {
+            state.freetextProjection = {
+              ...current,
+              hasNewContributions: true,
+              analysisStatus: 'stale',
+            };
+          }
+          return { projection: state.freetextProjection ?? null };
+        }
         if (
           projection.firstTopicsTransitionId &&
           state.wordCloudFirstTopics?.[`FREETEXT:${projection.questionId}`]?.transitionId !==
