@@ -399,12 +399,12 @@
     },
     "quickFeedback.create": {
       "kind": "mutation",
-      "fingerprint": "sha256:9652bcb864190c2fde727a3042f7422b35692b229e7a40ade2dae6fa7f815a0f",
+      "fingerprint": "sha256:2b673ad8c27b1f3e0432bf4cb48e061f17c0b57e351db1a327f78cf2a3b22ded",
       "missing": []
     },
     "quickFeedback.end": {
       "kind": "mutation",
-      "fingerprint": "sha256:1b7eb905c454df5eb5c1bd06f98162213e34649b393b452be6049f9033f30c24",
+      "fingerprint": "sha256:7c80a8ed519ebbe5fc2807818fca950acdf4ba3b53481e5f05310a60c80b155d",
       "missing": []
     },
     "quickFeedback.hostResults": {
@@ -424,7 +424,7 @@
     },
     "quickFeedback.leaveTempo": {
       "kind": "mutation",
-      "fingerprint": "sha256:3d48e06b0d1f364fb0cd8ae99e819e41876aae85ad6a0345a5a331fb8ecf8ce9",
+      "fingerprint": "sha256:68073a058d6d78364af73fa41d563abeaed67a847d813edabbccee54a29cb160",
       "missing": []
     },
     "quickFeedback.onHostResults": {
@@ -444,7 +444,7 @@
     },
     "quickFeedback.results": {
       "kind": "query",
-      "fingerprint": "sha256:6a0d7291b41471e98f8431613d120eff60aaaca0373c96bc8d3e7fa6a000ae51",
+      "fingerprint": "sha256:d65e881eca43ee23bc4bc2c86317941ecbcf2110b165f793a1274cae0f71d726",
       "missing": []
     },
     "quickFeedback.sessionHostResults": {
@@ -474,7 +474,7 @@
     },
     "quickFeedback.vote": {
       "kind": "mutation",
-      "fingerprint": "sha256:f1573adba810577b182f225a046c358d225734110eafd1eea51a8e24adeb8def",
+      "fingerprint": "sha256:890a5ec8d4e4a88c22934cf7975d751932f1518e9d681a73f6933365343b96c4",
       "missing": []
     },
     "quiz.acknowledgeLearningObjectiveJob": {

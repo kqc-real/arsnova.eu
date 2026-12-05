@@ -825,7 +825,12 @@ async function main() {
       .first()
       .waitFor({ state: 'visible', timeout: 20_000 });
     await closeHostJoinOverlay(blitzHostPage);
-    await openImprove(blitzHostPage);
+    await blitzHostPage.getByTestId('host-more-actions').click();
+    const blitzHostFeedbackAction = blitzHostPage.getByTestId('host-product-feedback-action');
+    await blitzHostFeedbackAction.waitFor({ state: 'visible', timeout: 20_000 });
+    await blitzHostFeedbackAction.click();
+    await dialog(blitzHostPage).waitFor({ state: 'visible', timeout: 15_000 });
+    await dialog(blitzHostPage).getByRole('textbox').waitFor({ state: 'visible', timeout: 10_000 });
     await shot(blitzHostPage, '08-blitzlicht-host-open');
     await closeDialog(blitzHostPage);
     await blitzHostContext.close();
@@ -838,7 +843,7 @@ async function main() {
       timeout: 30_000,
     });
     await blitzVotePage.waitForTimeout(800);
-    await openImprove(blitzVotePage);
+    await openImprove(blitzVotePage, { viaFooter: true });
     await shot(blitzVotePage, '09-blitzlicht-vote-open');
     await closeDialog(blitzVotePage);
     await blitzVoteContext.close();
