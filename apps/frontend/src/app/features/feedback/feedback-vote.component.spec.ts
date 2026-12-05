@@ -147,7 +147,7 @@ describe('FeedbackVoteComponent', () => {
     expect(getInfoQueryMock).not.toHaveBeenCalled();
     expect(navigateByUrlSpy).not.toHaveBeenCalled();
     expect(text).toContain('Feedback-Runde nicht gefunden oder abgelaufen.');
-    expect(text).toContain('Zur Startseite');
+    expect(text).not.toContain('Zur Startseite');
     expect(text).not.toContain('Bewertung absenden');
     expect(text).not.toContain('Die Session ist beendet.');
     fixture.destroy();
@@ -735,7 +735,7 @@ describe('FeedbackVoteComponent', () => {
 
     const text = fixture.nativeElement.textContent ?? '';
     expect(text).toContain('Feedback-Runde nicht gefunden oder abgelaufen.');
-    expect(text).toContain('Zur Startseite');
+    expect(text).not.toContain('Zur Startseite');
     expect(quickFeedbackOnResultsSubscribeMock).not.toHaveBeenCalled();
     expect(
       (fixture.componentInstance as unknown as { pollTimer: ReturnType<typeof setInterval> | null })
@@ -760,7 +760,7 @@ describe('FeedbackVoteComponent', () => {
     expect(text).toContain(
       'Der Blitzlicht-Kanal wurde von der Lehrperson geschlossen. Neue Abstimmungen sind gerade nicht möglich.',
     );
-    expect(text).toContain('Zur Startseite');
+    expect(text).not.toContain('Zur Startseite');
     fixture.destroy();
   });
 
@@ -792,7 +792,7 @@ describe('FeedbackVoteComponent', () => {
 
     const text = fixture.nativeElement.textContent ?? '';
     expect(text).toContain('Feedback-Runde nicht gefunden oder abgelaufen.');
-    expect(text).toContain('Zur Startseite');
+    expect(text).not.toContain('Zur Startseite');
     expect(
       (fixture.componentInstance as unknown as { pollTimer: ReturnType<typeof setInterval> | null })
         .pollTimer,

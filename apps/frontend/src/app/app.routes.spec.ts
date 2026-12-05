@@ -178,6 +178,23 @@ describe('app routes', () => {
     }
   });
 
+  it('navigiert alte Blitzlicht-Adressen in den Session-Vote und ungültige Codes zur Startseite', async () => {
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      providers: [provideRouter(routes)],
+    });
+    const router = TestBed.inject(Router);
+
+    await router.navigateByUrl('/feedback/abc123');
+    expect(router.url).toBe('/session/ABC123/vote?tab=quickFeedback');
+
+    await router.navigateByUrl('/feedback/abc123/vote');
+    expect(router.url).toBe('/session/ABC123/vote?tab=quickFeedback');
+
+    await router.navigateByUrl('/feedback/nope');
+    expect(router.url).toBe('/');
+  });
+
   it('erlaubt die Session-Host-Route mit gültigem gespeichertem Host-Token', async () => {
     hasHostTokenMock.mockReturnValue(true);
     const guard = findChildRoute('session/:code', 'host').canActivate?.[0] as CanActivateFn;

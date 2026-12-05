@@ -75,12 +75,10 @@ CI: Job der Playwright-Browser-Smokes.
 
 ## 4. Usability — Thinking-Aloud
 
-**Abschluss 2026-12-04:** Story 2.10 ist im Backlog fertig. Die Sitzung wurde
-nicht durchgeführt. Die Vorlage bleibt als ungenutztes Protokoll stehen und
-ist kein offenes Abnahmekriterium mehr.
-
-Ein Agent kann diese Sitzung nicht ersetzen. Die Vorlage beschreibt den Flow
-für eine Person **ohne Architekturkenntnis**.
+**Produktentscheidung 2026-12-05:** Die UX-Abnahme von Story 2.10 erfolgt durch
+den Product Owner. Die Sitzung ist kein offenes Entwicklungskriterium. Ein
+Agent ersetzt sie nicht. Die Vorlage bleibt das Protokoll für eine Person
+**ohne Architekturkenntnis**.
 
 ### Aufgabe
 
@@ -122,6 +120,5 @@ Vollständigkeitsgate.
 
 ## 6. Abschluss
 
-Das Thinking-Aloud ist vorbereitet, aber nicht durch eine echte Person
-durchgeführt. Story 2.10 ist am 2026-12-04 im Backlog als fertig geschlossen.
-Die leere Vorlage ist kein offenes Abnahmekriterium mehr.
+Story 2.10 ist fertig. Die UX-Abnahme erfolgt durch den Product Owner. Die
+Thinking-Aloud-Vorlage bleibt das Protokoll dieser Abnahme.

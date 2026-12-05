@@ -4,12 +4,9 @@ import {
   Component,
   ElementRef,
   HostListener,
-  Injector,
   LOCALE_ID,
-  NgZone,
   OnDestroy,
   OnInit,
-  afterNextRender,
   computed,
   effect,
   inject,
@@ -24,16 +21,10 @@ import { MatButton, MatIconButton } from '@angular/material/button';
 import { MatIcon } from '@angular/material/icon';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatSlideToggle } from '@angular/material/slide-toggle';
-import { clearFeedbackHostToken } from '../../core/feedback-host-token';
 import { formatLocaleCount, formatLocalePercent } from '../../core/locale-number.util';
 import { trpc } from '../../core/trpc.client';
-import {
-  localizePath,
-  resolveLocalizedAppUrl,
-  resolveLocalizedJoinUrl,
-} from '../../core/locale-router';
+import { resolveLocalizedJoinUrl } from '../../core/locale-router';
 import { sessionCodeAriaLabel as i18nSessionCodeAria } from '../../core/session-code-aria';
-import { MarkdownImageLightboxDirective } from '../../shared/markdown-image-lightbox/markdown-image-lightbox.directive';
 import {
   feedbackDisplayIcon,
   feedbackDisplayLabel,
@@ -53,13 +44,11 @@ import {
   type QuickFeedbackType,
 } from '@arsnova/shared-types';
 import type { Unsubscribable } from '@trpc/server/observable';
-import { ProductFeedbackLauncherService } from '../product-feedback/product-feedback-launcher.service';
 import { scrollAndFocusInAppMain } from '../session/session-auto-scroll.util';
 import { PresenterIconComponent } from '../session/presenter-icon.component';
 
 type StarAverageIcon = 'star' | 'star_half' | 'star_border';
 type TempoViewMode = 'details' | 'trend';
-const BOTTOM_ACTIONS_TOUCH_SCROLL_THRESHOLD_PX = 6;
 const ROUND_ACTION_STATUS_DELAY_MS = 400;
 
 interface StarAverageSummary {
@@ -80,7 +69,6 @@ interface StarAverageSummary {
     MatIcon,
     MatSlideToggle,
     CdkTrapFocus,
-    MarkdownImageLightboxDirective,
     PresenterIconComponent,
   ],
   templateUrl: './feedback-host.component.html',
@@ -93,13 +81,10 @@ interface StarAverageSummary {
 export class FeedbackHostComponent implements OnInit, OnDestroy {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
-  private readonly ngZone = inject(NgZone);
   private readonly snackBar = inject(MatSnackBar);
   private readonly document = inject(DOCUMENT);
   private readonly elementRef = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly localeId = inject(LOCALE_ID) as string;
-  private readonly injector = inject(Injector);
-  private readonly productFeedbackLauncher = inject(ProductFeedbackLauncherService);
   private subscription: Unsubscribable | null = null;
   private pollTimer: ReturnType<typeof setInterval> | null = null;
   /** Nach `ngOnDestroy` dürfen späte Antworten weder Polling noch Subscription starten. */
@@ -225,45 +210,18 @@ export class FeedbackHostComponent implements OnInit, OnDestroy {
     }
   }
 
-  openProductFeedback(event: Event): void {
-    const target = event.currentTarget instanceof HTMLElement ? event.currentTarget : null;
-    void this.productFeedbackLauncher.open(
-      {
-        role: 'HOST',
-        routeGroup: 'QUICK_FEEDBACK',
-        activeChannel: 'QUICK_FEEDBACK',
-        sessionPhase: 'ACTIVE',
-        suggestedArea: 'QUICK_FEEDBACK',
-        sessionRunning: true,
-      },
-      target,
-    );
-  }
-
   readonly code = computed(() =>
     (this.sessionCode() || (this.route.snapshot.paramMap.get('code') ?? '')).toUpperCase(),
   );
   readonly result = signal<QuickFeedbackResult | null>(null);
-  readonly qrDataUrl = signal<string>('');
   readonly error = signal<string | null>(null);
   readonly resetting = signal(false);
   readonly liveResultsPending = signal(false);
   readonly locked = signal(false);
   readonly tempoViewMode = signal<TempoViewMode>('details');
-  private priorFeedbackHadResultForMenu = false;
-  private priorFeedbackQrReadyForMenu = false;
-  private suppressFeedbackJoinMenuAutopen = false;
-  readonly feedbackJoinPopoverOpen = signal(false);
-  private feedbackJoinFocusReturn: HTMLElement | null = null;
   private tempoHelpFocusReturn: HTMLElement | null = null;
-  private bottomActionsTouchStartY: number | null = null;
-  private bottomActionsTouchLastY: number | null = null;
-  private bottomActionsTouchScrolling = false;
   readonly showEmbeddedEmptyState = computed(
     () => this.embeddedInSession() && this.result() === null,
-  );
-  readonly showStandaloneBottomActionBar = computed(
-    () => !this.embeddedInSession() && this.result() !== null && this.isStandaloneFeedbackRoute(),
   );
   readonly showLiveResults = computed(() => {
     const result = this.result();
@@ -312,131 +270,22 @@ export class FeedbackHostComponent implements OnInit, OnDestroy {
       }, ROUND_ACTION_STATUS_DELAY_MS);
       onCleanup(() => clearTimeout(handle));
     });
-
-    /** Wie Session-Host Lobby: Beitritts-Menü mit QR nach Laden einmal automatisch öffnen. */
-    effect(() => {
-      if (this.embeddedInSession()) {
-        return;
-      }
-      const hasResult = this.result() !== null;
-      const hasQr = this.qrDataUrl().length > 0;
-      const entered = hasResult && !this.priorFeedbackHadResultForMenu;
-      const qrReady = hasResult && hasQr && !this.priorFeedbackQrReadyForMenu;
-
-      if (entered || qrReady) {
-        afterNextRender(
-          () => {
-            if (
-              this.suppressFeedbackJoinMenuAutopen ||
-              !this.result() ||
-              this.embeddedInSession()
-            ) {
-              return;
-            }
-            queueMicrotask(() => {
-              if (this.suppressFeedbackJoinMenuAutopen) {
-                return;
-              }
-              try {
-                this.feedbackJoinPopoverOpen.set(true);
-              } catch {
-                /* Menü/Trigger ggf. noch nicht im DOM (Tests, schnelle Navigation) */
-              }
-            });
-          },
-          { injector: this.injector },
-        );
-      }
-
-      this.priorFeedbackHadResultForMenu = hasResult;
-      this.priorFeedbackQrReadyForMenu = hasQr;
-    });
   }
 
   get joinUrl(): string {
-    const code = this.code();
-    return this.embeddedInSession()
-      ? resolveLocalizedJoinUrl(code)
-      : resolveLocalizedAppUrl(`/feedback/${code}/vote`);
-  }
-
-  /** Hostname für Join-Menü, analog Session-Host. */
-  toggleFeedbackJoinPopover(event?: Event): void {
-    if (this.feedbackJoinPopoverOpen()) {
-      this.closeFeedbackJoinPopover();
-      return;
-    }
-    this.feedbackJoinFocusReturn = this.focusReturnTarget(event);
-    this.feedbackJoinPopoverOpen.set(true);
-  }
-
-  closeFeedbackJoinPopover(): void {
-    const focusReturn =
-      this.feedbackJoinFocusReturn ??
-      this.document.querySelector<HTMLElement>('[aria-controls="feedback-host-join-info"]');
-    this.feedbackJoinFocusReturn = null;
-    this.feedbackJoinPopoverOpen.set(false);
-    // The closing focus trap must finish before restoring the join trigger.
-    afterNextRender(() => this.restoreFocus(focusReturn), { injector: this.injector });
-  }
-
-  /** Wie Session-Host Kanal Blitzlicht: Beitritts-URL (hier Vote-Link) kopieren. */
-  async copyJoinLinkToClipboard(event?: Event): Promise<void> {
-    event?.stopPropagation();
-    const url = this.joinUrl;
-    const clipboard = this.document.defaultView?.navigator.clipboard;
-    try {
-      if (!clipboard) {
-        throw new Error('clipboard unavailable');
-      }
-      await clipboard.writeText(url);
-      this.snackBar.open($localize`:@@feedback.copyJoinLinkSuccess:Link kopiert.`, '', {
-        duration: 2500,
-      });
-    } catch {
-      this.snackBar.open(
-        $localize`:@@feedback.copyJoinLinkFailed:Kopieren fehlgeschlagen. Bitte versuche es noch einmal.`,
-        '',
-        { duration: 4000 },
-      );
-    }
+    return resolveLocalizedJoinUrl(this.code());
   }
 
   @HostListener('document:keydown', ['$event'])
-  onDocumentKeydownCloseFeedbackJoinPopover(ev: KeyboardEvent): void {
-    if (ev.key !== 'Escape') {
+  onDocumentKeydownCloseTempoHelp(ev: KeyboardEvent): void {
+    if (ev.key !== 'Escape' || !this.tempoHelpOpen()) {
       return;
     }
-    if (this.tempoHelpOpen()) {
-      this.closeTempoHelp();
-      ev.preventDefault();
-      return;
-    }
-    if (this.feedbackJoinPopoverOpen()) {
-      this.closeFeedbackJoinPopover();
-      ev.preventDefault();
-    }
-  }
-
-  joinOriginForMenu(): string {
-    const url = this.joinUrl;
-    try {
-      if (url.startsWith('http://') || url.startsWith('https://')) {
-        return new URL(url).host;
-      }
-    } catch {
-      /* ungültige URL */
-    }
-    const host = this.document.defaultView?.location?.host;
-    return typeof host === 'string' && host.length > 0 ? host : '';
-  }
-
-  private isStandaloneFeedbackRoute(): boolean {
-    return this.document.defaultView?.location?.pathname?.includes('/feedback/') ?? false;
+    this.closeTempoHelp();
+    ev.preventDefault();
   }
 
   async ngOnInit(): Promise<void> {
-    await this.generateQrCode();
     await this.loadInitialResult();
     await this.consumeRequestedFeedbackType();
     if (this.destroyed) {
@@ -450,7 +299,6 @@ export class FeedbackHostComponent implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     this.destroyed = true;
-    this.suppressFeedbackJoinMenuAutopen = true;
     if (this.pollTimer) {
       clearInterval(this.pollTimer);
       this.pollTimer = null;
@@ -556,7 +404,7 @@ export class FeedbackHostComponent implements OnInit, OnDestroy {
         );
         return;
       }
-      this.markFeedbackRoundMissing(code);
+      this.markFeedbackRoundMissing();
       return;
     }
     if (this.destroyed || requestEpoch !== this.hostResultEpoch) {
@@ -564,7 +412,7 @@ export class FeedbackHostComponent implements OnInit, OnDestroy {
     }
 
     if (!data) {
-      this.markFeedbackRoundMissing(code);
+      this.markFeedbackRoundMissing();
       return;
     }
 
@@ -576,16 +424,13 @@ export class FeedbackHostComponent implements OnInit, OnDestroy {
     }
   }
 
-  private markFeedbackRoundMissing(code: string): void {
+  private markFeedbackRoundMissing(): void {
     this.hostResultEpoch += 1;
     this.hostResultLoad = 'missing';
     this.prepareEmbeddedResultFocus(null);
     this.result.set(null);
     this.hostResultChange.emit(null);
     this.locked.set(false);
-    if (!this.embeddedInSession()) {
-      clearFeedbackHostToken(code);
-    }
     this.error.set(
       this.embeddedInSession() ? null : $localize`Feedback-Runde nicht gefunden oder abgelaufen.`,
     );
@@ -614,27 +459,6 @@ export class FeedbackHostComponent implements OnInit, OnDestroy {
         },
       },
     );
-  }
-
-  private async generateQrCode(): Promise<void> {
-    try {
-      const qrcodeModule = await import('qrcode-generator');
-      const qrcodeFactory = (qrcodeModule.default ?? qrcodeModule) as unknown as (
-        typeNumber: 0,
-        errorCorrectionLevel: 'L' | 'M' | 'Q' | 'H',
-      ) => {
-        addData(data: string): void;
-        make(): void;
-        createDataURL(cellSize?: number, margin?: number): string;
-      };
-      const qr = qrcodeFactory(0, 'M');
-      qr.addData(this.joinUrl);
-      qr.make();
-      const url = qr.createDataURL(8, 2);
-      this.qrDataUrl.set(url);
-    } catch {
-      // best-effort
-    }
   }
 
   async toggleLock(): Promise<void> {
@@ -691,136 +515,6 @@ export class FeedbackHostComponent implements OnInit, OnDestroy {
     return this.effectiveRoundLocked()
       ? $localize`Abstimmung fortsetzen`
       : $localize`Abstimmung einfrieren`;
-  }
-
-  standalonePrimaryActionKind(): 'second-round' | 'discussion' | 'lock-toggle' {
-    const data = this.result();
-    if (!data) {
-      return 'lock-toggle';
-    }
-    if (isTempoFeedbackType(data.type)) {
-      return 'lock-toggle';
-    }
-    if (this.isDiscussion()) {
-      return 'second-round';
-    }
-    if (!this.isRound2() && data.totalVotes > 0) {
-      return 'discussion';
-    }
-    return 'lock-toggle';
-  }
-
-  standalonePrimaryActionLabel(): string {
-    switch (this.standalonePrimaryActionKind()) {
-      case 'second-round':
-        return $localize`Zweite Abstimmung`;
-      case 'discussion':
-        return $localize`:@@feedback.compareRoundLabel:Vergleichsrunde`;
-      default:
-        return this.lockToggleLabel();
-    }
-  }
-
-  standalonePrimaryActionAriaLabel(): string {
-    switch (this.standalonePrimaryActionKind()) {
-      case 'second-round':
-        return $localize`Zweite Abstimmung starten`;
-      case 'discussion':
-        return $localize`:@@feedback.compareRoundStartAria:Vergleichsrunde starten`;
-      default:
-        return this.lockToggleAriaLabel();
-    }
-  }
-
-  standalonePrimaryActionIcon(): string {
-    switch (this.standalonePrimaryActionKind()) {
-      case 'second-round':
-        return 'replay';
-      case 'discussion':
-        return 'forum';
-      default:
-        return this.effectiveRoundLocked() ? 'play_arrow' : 'stop';
-    }
-  }
-
-  onBottomActionsWheel(event: WheelEvent): void {
-    if (event.ctrlKey) {
-      return;
-    }
-
-    const scrollContainer = this.document.getElementById('main-content');
-    if (!scrollContainer || event.deltaY === 0) {
-      return;
-    }
-    const deltaScale =
-      event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? scrollContainer.clientHeight : 1;
-    scrollContainer.scrollTop += event.deltaY * deltaScale;
-    if (event.cancelable) {
-      event.preventDefault();
-    }
-  }
-
-  onBottomActionsTouchStart(event: TouchEvent): void {
-    const touch = event.touches[0];
-    if (event.touches.length !== 1 || !touch) {
-      this.resetBottomActionsTouchScroll();
-      return;
-    }
-    this.bottomActionsTouchStartY = touch.clientY;
-    this.bottomActionsTouchLastY = touch.clientY;
-    this.bottomActionsTouchScrolling = false;
-  }
-
-  onBottomActionsTouchMove(event: TouchEvent): void {
-    const touch = event.touches[0];
-    const scrollContainer = this.document.getElementById('main-content');
-    if (
-      event.touches.length !== 1 ||
-      !touch ||
-      !scrollContainer ||
-      this.bottomActionsTouchStartY === null ||
-      this.bottomActionsTouchLastY === null
-    ) {
-      return;
-    }
-
-    if (
-      !this.bottomActionsTouchScrolling &&
-      Math.abs(touch.clientY - this.bottomActionsTouchStartY) <
-        BOTTOM_ACTIONS_TOUCH_SCROLL_THRESHOLD_PX
-    ) {
-      return;
-    }
-
-    this.bottomActionsTouchScrolling = true;
-    scrollContainer.scrollTop += this.bottomActionsTouchLastY - touch.clientY;
-    this.bottomActionsTouchLastY = touch.clientY;
-    if (event.cancelable) {
-      event.preventDefault();
-    }
-  }
-
-  onBottomActionsTouchEnd(): void {
-    this.resetBottomActionsTouchScroll();
-  }
-
-  private resetBottomActionsTouchScroll(): void {
-    this.bottomActionsTouchStartY = null;
-    this.bottomActionsTouchLastY = null;
-    this.bottomActionsTouchScrolling = false;
-  }
-
-  async runStandalonePrimaryAction(): Promise<void> {
-    switch (this.standalonePrimaryActionKind()) {
-      case 'second-round':
-        await this.startSecondRound();
-        return;
-      case 'discussion':
-        await this.startDiscussion();
-        return;
-      default:
-        await this.toggleLock();
-    }
   }
 
   readonly isDiscussion = computed(() => !!this.result()?.discussion);
@@ -1000,38 +694,6 @@ export class FeedbackHostComponent implements OnInit, OnDestroy {
     } finally {
       this.resetting.set(false);
       this.roundActionPending.set(false);
-    }
-  }
-
-  endSession(): void {
-    const code = this.code();
-    if (!code || this.embeddedInSession()) {
-      return;
-    }
-
-    const ref = this.snackBar.open(
-      $localize`:@@feedback.endStandaloneWarning:Das Blitzlicht wird beendet. Es werden alle Ergebnisse gelöscht.`,
-      $localize`:@@feedback.endSessionConfirm:Trotzdem beenden`,
-      { duration: 7000 },
-    );
-
-    ref.onAction().subscribe(() => {
-      this.ngZone.run(() => {
-        void this.confirmEndStandaloneFeedback(code);
-      });
-    });
-  }
-
-  private async confirmEndStandaloneFeedback(code: string): Promise<void> {
-    try {
-      await trpc.quickFeedback.end.mutate({ sessionCode: code });
-    } catch {
-      /* z. B. Host-Token abgelaufen: Client-Token trotzdem löschen und weiter */
-    } finally {
-      clearFeedbackHostToken(code);
-      await this.ngZone.run(async () => {
-        await this.router.navigateByUrl(localizePath('/'), { replaceUrl: true });
-      });
     }
   }
 
