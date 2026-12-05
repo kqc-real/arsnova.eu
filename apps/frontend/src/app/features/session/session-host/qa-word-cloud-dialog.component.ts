@@ -45,6 +45,12 @@ export type QaWordCloudDialogData = {
   loadEvidence?: WordCloudEvidenceLoader;
   evidenceRankingRevision?: () => string | null;
   evidenceScope?: () => string;
+  firstTopicsId?: () => string | null;
+  firstTopicsHint?: () => string | null;
+  firstTopicsSearching?: () => boolean;
+  firstTopicsFailed?: () => boolean;
+  firstTopicsRetryBlocked?: () => boolean;
+  retryFirstTopics?: () => void;
   title: () => string;
   analysisLabel: string;
   wordLabelSingular: () => string;
@@ -285,7 +291,7 @@ export class QaWordCloudDialogComponent {
   }
 
   setAnalysisVariant(variant: WordCloudAnalysisVariant): void {
-    if (this.projectionPending() || this.frozen() || variant === this.analysisVariant()) {
+    if (this.projectionPending() || this.frozen()) {
       return;
     }
 

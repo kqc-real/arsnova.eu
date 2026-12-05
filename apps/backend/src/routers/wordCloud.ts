@@ -18,6 +18,13 @@ import {
   type AnalyzeWordCloudOutput,
   getWordCloudResultDisplayMode,
   prepareWordCloudAnalysisText,
+  SetWordCloudFirstTopicsInputSchema,
+  WordCloudFirstTopicsInputSchema,
+  WordCloudFirstTopicsReadStateSchema,
+  WordCloudFirstTopicsStateSchema,
+  WORD_CLOUD_MAX_ANALYZE_ITEMS,
+  type WordCloudFirstTopicsScope,
+  type WordCloudAnalysisSourceItem,
 } from '@arsnova/shared-types';
 import { Prisma } from '@prisma/client';
 import { TRPCError } from '@trpc/server';
@@ -42,6 +49,8 @@ import { buildLexicalWordCloudEntries } from '../lib/wordCloudAnalysis';
 import {
   buildWordCloudSnapshotCacheKey,
   getWordCloudAnalysisCache,
+  readWordCloudFirstTopicsSnapshot,
+  writeWordCloudFirstTopicsSnapshot,
   type WordCloudAnalysisCache,
   type WordCloudSnapshotCacheScope,
 } from '../lib/wordCloudAnalysisCache';
@@ -68,12 +77,22 @@ import {
   labelSemanticWordCloudSnapshot,
 } from '../lib/wordCloudTopicLabels';
 import { hostProcedure, router } from '../trpc';
+import { readSessionPresenterState } from '../lib/sessionPresenterState';
+import {
+  firstTopicsScopeKey,
+  readWordCloudFirstTopics,
+  setWordCloudFirstTopicsDecision,
+  withFirstTopicsAttempt,
+  wordCloudSourceDigests,
+  type FirstTopicsPreview,
+} from '../lib/wordCloudFirstTopics';
 
 export interface AnalyzeWordCloudSnapshotOptions {
   readonly cache?: WordCloudAnalysisCache;
   /** Ausschließlich serverseitig aus der autoritativen Session laden. */
   readonly cacheScope?: WordCloudSnapshotCacheScope;
   readonly signal?: AbortSignal;
+  readonly waitForCapacity?: () => Promise<void>;
   readonly normalize?: typeof normalizeWordCloudItems;
   readonly env?: NodeJS.ProcessEnv;
   readonly sidecar?: NormalizeWordCloudOptions['sidecar'];
@@ -267,13 +286,13 @@ export async function analyzeWordCloudSnapshot(
         });
   options.onResolvedInput?.(effectiveInput);
   const env = options.env ?? process.env;
-  const progressive =
-    isOpenWeightLlmPriorityEnabled(env) &&
-    isOpenWeightLlmEnabled(env['OPEN_WEIGHT_LLM_ENABLED']) &&
+  const semanticChannel =
     effectiveInput.mode === 'SEMANTIC' &&
     (effectiveInput.channel === 'QA' || effectiveInput.channel === 'FREETEXT');
+  const labelsEnabled = semanticChannel && isOpenWeightLlmEnabled(env['OPEN_WEIGHT_LLM_ENABLED']);
+  const progressive = labelsEnabled && isOpenWeightLlmPriorityEnabled(env);
   if (typeof requestedLabels === 'object') {
-    if (!progressive) {
+    if (!progressive && !(labelsEnabled && requestedLabels.deferred)) {
       throw new TRPCError({
         code: 'PRECONDITION_FAILED',
         message: 'Themenlabels sind gerade nicht verfügbar.',
@@ -282,7 +301,9 @@ export async function analyzeWordCloudSnapshot(
     return enrichWordCloudSnapshot(effectiveInput, requestedLabels.snapshotHash, cache, options);
   }
   const previewInput: AnalyzeWordCloudInput | null =
-    progressive && requestedLabels === 'preview' && options.cacheScope
+    (progressive || (semanticChannel && Boolean(input.firstTopics))) &&
+    requestedLabels === 'preview' &&
+    options.cacheScope
       ? { ...effectiveInput, topicLabels: 'preview' }
       : null;
 
@@ -329,6 +350,7 @@ export async function analyzeWordCloudSnapshot(
     signal: options.signal,
     env: options.env,
     normalized: normalization,
+    waitForCapacity: options.waitForCapacity,
   };
   let rawOutput: AnalyzeWordCloudOutput & { readonly encoderCalled?: boolean };
   if (previewInput) {
@@ -338,6 +360,7 @@ export async function analyzeWordCloudSnapshot(
       semanticOptions,
     );
     const canLabel =
+      labelsEnabled &&
       !encoded.fallbackUsed &&
       (encoded.status === 'ready' || encoded.status === 'uncertain') &&
       encoded.entries.some((entry) => entry.members.length >= 2);
@@ -554,13 +577,205 @@ function createRequestDisconnectSignal(req?: import('node:http').IncomingMessage
   };
 }
 
-/**
- * Word-Cloud-Analysepfad für den Host.
- * LEXICAL analysiert Wörter und Wortgruppen gemeinsam. Frühere THEME-Anfragen
- * verwenden denselben Pfad. SEMANTIC hält Gruppierung und Namensgebung getrennt
- * und verwendet bei Bedarf den gemeinsamen lexikalischen Ersatz.
- */
+async function resolveFirstTopicsSession(code: string, scope: WordCloudFirstTopicsScope) {
+  const session = await prisma.session.findUnique({
+    where: { code: code.toUpperCase() },
+    select: {
+      id: true,
+      createdAt: true,
+      expiresAt: true,
+      hostEnded: true,
+      qaEnabled: true,
+      type: true,
+      currentQuestion: true,
+      quiz: {
+        select: {
+          questions: {
+            where: { id: scope.channel === 'FREETEXT' ? scope.questionId : '', type: 'FREETEXT' },
+            select: { order: true },
+          },
+        },
+      },
+    },
+  });
+  if (!session) throw new TRPCError({ code: 'NOT_FOUND' });
+  if (
+    session.hostEnded ||
+    session.expiresAt.getTime() <= Date.now() ||
+    (scope.channel === 'QA'
+      ? session.type !== 'Q_AND_A' && !session.qaEnabled
+      : !session.quiz?.questions.some(({ order }) => order === session.currentQuestion))
+  ) {
+    throw new TRPCError({ code: 'PRECONDITION_FAILED' });
+  }
+  return session;
+}
+
+async function readFirstTopicsFreetext(
+  sessionId: string,
+  questionId: string,
+  sourceIds?: string[],
+): Promise<WordCloudAnalysisSourceItem[]> {
+  const votes = await prisma.vote.findMany({
+    where: { sessionId, questionId, freeText: { not: null }, id: sourceIds && { in: sourceIds } },
+    select: { id: true, freeText: true },
+    orderBy: [{ votedAt: 'asc' }, { id: 'asc' }],
+    take: sourceIds ? undefined : WORD_CLOUD_MAX_ANALYZE_ITEMS,
+  });
+  return votes.flatMap(({ id, freeText }) => {
+    const text = freeText?.trim();
+    return text ? [{ id, text, weight: 1 }] : [];
+  });
+}
+
+async function firstTopicsSourcesApproved(
+  sessionId: string,
+  code: string,
+  hostToken: string | null | undefined,
+  scope: WordCloudFirstTopicsScope,
+  digests: ReturnType<typeof wordCloudSourceDigests>,
+): Promise<boolean> {
+  if (!hostToken || !(await isHostSessionTokenValid(code, hostToken))) return false;
+  const sources =
+    scope.channel === 'QA'
+      ? await prisma.qaQuestion.findMany({
+          where: {
+            sessionId,
+            id: { in: digests.map(([id]) => id) },
+            status: scope.filter === 'PINNED_ONLY' ? 'PINNED' : { in: ['PINNED', 'ACTIVE'] },
+          },
+          select: { id: true, text: true },
+        })
+      : await readFirstTopicsFreetext(
+          sessionId,
+          scope.questionId,
+          digests.map(([id]) => id),
+        );
+  const current = new Map(
+    wordCloudSourceDigests(sources.map((source) => ({ ...source, weight: 1 }))),
+  );
+  return digests.every(([id, digest]) => current.get(id) === digest);
+}
+
+async function readConfirmedFreetextTopicLabelItems(
+  sessionId: string,
+  scope: Extract<WordCloudFirstTopicsScope, { channel: 'FREETEXT' }>,
+  attemptId: string,
+): Promise<WordCloudAnalysisSourceItem[]> {
+  const unavailable = () => new TRPCError({ code: 'PRECONDITION_FAILED' });
+  const state = await readSessionPresenterState(sessionId);
+  const record = state.wordCloudFirstTopics?.[firstTopicsScopeKey(scope)];
+  if (
+    !record?.readyPreview ||
+    (record.transitionId !== attemptId && record.completedRetryId !== attemptId)
+  ) {
+    throw unavailable();
+  }
+  const snapshot = await readWordCloudFirstTopicsSnapshot(sessionId, record.readyPreview.owner);
+  if (!snapshot?.sourceDigests?.length) throw unavailable();
+  const items = await readFirstTopicsFreetext(
+    sessionId,
+    scope.questionId,
+    snapshot.sourceDigests.map(([id]) => id),
+  );
+  const current = new Map(wordCloudSourceDigests(items));
+  if (snapshot.sourceDigests.some(([id, digest]) => current.get(id) !== digest)) {
+    throw unavailable();
+  }
+  return items;
+}
+
+function firstTopicsPreview<T extends AnalyzeWordCloudOutput>(
+  sessionId: string,
+  input: Pick<
+    AnalyzeWordCloudInput,
+    'locale' | 'metric' | 'normalization' | 'maxEntries' | 'maxNgramLength' | 'wordSelection'
+  >,
+  scope: WordCloudFirstTopicsScope,
+  limit: number | undefined,
+  code: string,
+  hostToken: string | null | undefined,
+  schema: { safeParse: (input: unknown) => { success: true; data: T } | { success: false } },
+): FirstTopicsPreview<T> {
+  return {
+    context: JSON.stringify([
+      ...(scope.channel === 'FREETEXT' ? ['vote-ids'] : []),
+      input.locale,
+      input.metric,
+      input.normalization,
+      input.wordSelection,
+      input.maxEntries,
+      input.maxNgramLength,
+      limit,
+    ]),
+    read: async (owner) => {
+      const snapshot = await readWordCloudFirstTopicsSnapshot(sessionId, owner);
+      const parsed = schema.safeParse(snapshot?.result);
+      return parsed.success ? parsed.data : null;
+    },
+    write: (owner, result, digests) =>
+      writeWordCloudFirstTopicsSnapshot(sessionId, owner, result, digests),
+    stillApproved: (sources) =>
+      firstTopicsSourcesApproved(sessionId, code, hostToken, scope, sources),
+  };
+}
+
+async function withFirstTopicsEncoderLock<T>(
+  sessionCode: string,
+  signal: AbortSignal,
+  run: (signal: AbortSignal) => Promise<T>,
+): Promise<T> {
+  const release = await acquireQaWordCloudAnalysisLock(sessionCode, true);
+  if (!release) throw new TRPCError({ code: 'CONFLICT' });
+  try {
+    return await run(release.signal ? AbortSignal.any([signal, release.signal]) : signal);
+  } finally {
+    await release().catch(() => undefined);
+  }
+}
+
+/** Host analysis for words, phrases and semantic groups. */
 export const wordCloudRouter = router({
+  firstTopicsState: hostProcedure
+    .input(WordCloudFirstTopicsInputSchema)
+    .output(WordCloudFirstTopicsReadStateSchema)
+    .query(async ({ input, ctx }) => {
+      const code = ctx.hostSessionCode ?? input.code;
+      const session = await resolveFirstTopicsSession(code, input.scope);
+      return readWordCloudFirstTopics(session, input.scope, async (owner) => {
+        const snapshot = await readWordCloudFirstTopicsSnapshot(session.id, owner);
+        if (!snapshot?.sourceDigests?.length) return;
+        if (
+          !(await firstTopicsSourcesApproved(
+            session.id,
+            code,
+            ctx.hostToken,
+            input.scope,
+            snapshot.sourceDigests,
+          ))
+        ) {
+          return;
+        }
+        if (input.scope.channel === 'QA') {
+          const parsed = AnalyzeQaWordCloudOutputSchema.safeParse(snapshot.result);
+          return parsed.success ? { channel: 'QA', result: parsed.data } : undefined;
+        }
+        const parsed = AnalyzeWordCloudOutputSchema.safeParse(snapshot.result);
+        return parsed.success ? { channel: 'FREETEXT', result: parsed.data } : undefined;
+      });
+    }),
+
+  setFirstTopicsDecision: hostProcedure
+    .input(SetWordCloudFirstTopicsInputSchema)
+    .output(WordCloudFirstTopicsStateSchema)
+    .mutation(async ({ input, ctx }) => {
+      const code = ctx.hostSessionCode ?? input.code;
+      const session = await resolveFirstTopicsSession(code, input.scope);
+      return setWordCloudFirstTopicsDecision(session, input.scope, input.action, (digests) =>
+        firstTopicsSourcesApproved(session.id, code, ctx.hostToken, input.scope, digests),
+      );
+    }),
+
   analyze: hostProcedure
     .input(AnalyzeWordCloudInputSchema)
     .output(AnalyzeWordCloudOutputSchema)
@@ -574,26 +789,96 @@ export const wordCloudRouter = router({
       }
       const session = await prisma.session.findUnique({
         where: { code: sessionCode },
-        select: { id: true },
+        select: { id: true, createdAt: true },
       });
       if (!session) {
         throw new TRPCError({ code: 'NOT_FOUND', message: 'Session nicht gefunden.' });
       }
       const disconnect = createRequestDisconnectSignal(ctx.req);
+      const first = input.firstTopics;
+      let release: Awaited<ReturnType<typeof acquireQaWordCloudAnalysisLock>> = null;
       try {
         let analyzedItemCount = 0;
-        const analysis = await analyzeWordCloudSnapshot(input, {
-          onResolvedInput: ({ items }) => {
-            analyzedItemCount = items.length;
-          },
-          cacheScope: { sessionId: session.id },
-          signal: disconnect.signal,
-          isCurrent: async () =>
-            !!ctx.hostToken && isHostSessionTokenValid(sessionCode, ctx.hostToken),
-        });
+        const analyze = (
+          request: AnalyzeWordCloudInput,
+          options: {
+            signal?: AbortSignal;
+            waitForCapacity?: () => Promise<void>;
+          } = {},
+        ) =>
+          analyzeWordCloudSnapshot(request, {
+            onResolvedInput: ({ items }) => {
+              analyzedItemCount = items.length;
+            },
+            cacheScope: { sessionId: session.id },
+            signal:
+              options.signal && disconnect.signal
+                ? AbortSignal.any([disconnect.signal, options.signal])
+                : (options.signal ?? disconnect.signal),
+            waitForCapacity: options.waitForCapacity,
+            isCurrent: async () =>
+              !!ctx.hostToken && isHostSessionTokenValid(sessionCode, ctx.hostToken),
+          });
+        if (
+          !first &&
+          input.channel === 'FREETEXT' &&
+          input.mode === 'SEMANTIC' &&
+          typeof input.topicLabels !== 'object'
+        ) {
+          release = await acquireQaWordCloudAnalysisLock(sessionCode, Boolean(first));
+          if (!release) throw new TRPCError({ code: 'CONFLICT' });
+        }
+        if (first) {
+          const scope = first.scope;
+          if (
+            scope.channel !== 'FREETEXT' ||
+            input.channel !== 'FREETEXT' ||
+            input.mode !== 'SEMANTIC'
+          ) {
+            throw new TRPCError({ code: 'BAD_REQUEST' });
+          }
+          await resolveFirstTopicsSession(sessionCode, scope);
+          if (typeof input.topicLabels === 'object') {
+            const readItems = () =>
+              readConfirmedFreetextTopicLabelItems(session.id, scope, first.id);
+            const analysis = await analyze({ ...input, items: await readItems() });
+            await resolveFirstTopicsSession(sessionCode, scope);
+            await readItems();
+            return { ...analysis, analyzedItemCount };
+          }
+          if (input.topicLabels !== 'preview') throw new TRPCError({ code: 'BAD_REQUEST' });
+          const items = (await readFirstTopicsFreetext(session.id, scope.questionId)).filter(
+            isAnalyzableWordCloudItem,
+          );
+          return await withFirstTopicsAttempt(
+            session,
+            first,
+            items,
+            ({ signal, waitForCapacity }) =>
+              withFirstTopicsEncoderLock(sessionCode, signal, async (ownerSignal) => {
+                const result = await analyze(
+                  { ...input, items },
+                  { signal: ownerSignal, waitForCapacity },
+                );
+                return { ...result, analyzedItemCount };
+              }),
+            disconnect.signal,
+            firstTopicsPreview(
+              session.id,
+              input,
+              first.scope,
+              undefined,
+              sessionCode,
+              ctx.hostToken,
+              AnalyzeWordCloudOutputSchema,
+            ),
+          );
+        }
+        const analysis = await analyze(input);
         return { ...analysis, analyzedItemCount };
       } finally {
         disconnect.cleanup();
+        await release?.().catch(() => undefined);
       }
     }),
 
@@ -644,8 +929,8 @@ export const wordCloudRouter = router({
   analyzeQa: hostProcedure
     .input(AnalyzeQaWordCloudInputSchema)
     .use(async ({ input, next }) => {
-      if (typeof input.topicLabels === 'object') return next();
-      let release: (() => Promise<void>) | null;
+      if (input.firstTopics || typeof input.topicLabels === 'object') return next();
+      let release: Awaited<ReturnType<typeof acquireQaWordCloudAnalysisLock>>;
       try {
         release = await acquireQaWordCloudAnalysisLock(input.sessionCode);
       } catch {
@@ -679,12 +964,22 @@ export const wordCloudRouter = router({
       }
       const session = await prisma.session.findUnique({
         where: { code: sessionCode },
-        select: { id: true, qaRankingRevision: true },
+        select: { id: true, createdAt: true, qaRankingRevision: true },
       });
       if (!session) {
         throw new TRPCError({ code: 'NOT_FOUND', message: 'Session nicht gefunden.' });
       }
-      const corpusRevision = qaRankingCorpusRevision(session.qaRankingRevision, input.metric);
+      const first = input.firstTopics;
+      if (
+        first &&
+        (first.scope.channel !== 'QA' ||
+          first.scope.filter !== input.filter ||
+          input.mode !== 'SEMANTIC' ||
+          input.topicLabels !== 'preview')
+      ) {
+        throw new TRPCError({ code: 'BAD_REQUEST' });
+      }
+      if (first) await resolveFirstTopicsSession(sessionCode, first.scope);
       const statusFilter =
         input.filter === 'PINNED_ONLY'
           ? Prisma.sql`question."status" = 'PINNED'`
@@ -705,6 +1000,7 @@ export const wordCloudRouter = router({
         bestScore: number;
         controversyScore: number;
         eligibleCount: bigint | number;
+        rankingRevision: number;
       };
       const corpus = await prisma.$queryRaw<CorpusRow[]>`
         WITH scored AS (
@@ -725,7 +1021,7 @@ export const wordCloudRouter = router({
           SELECT scored.*, COUNT(*) OVER() AS "eligibleCount"
           FROM scored
         )
-        SELECT *
+        SELECT ranked.*, (SELECT "qaRankingRevision" FROM "Session" WHERE id = ${session.id}) AS "rankingRevision"
         FROM ranked
         ORDER BY
           ${modeOrder}
@@ -733,11 +1029,17 @@ export const wordCloudRouter = router({
           ranked."id" ASC
         LIMIT ${input.limit}
       `;
-      const current = await prisma.session.findUnique({
-        where: { id: session.id },
-        select: { qaRankingRevision: true },
-      });
-      if (current?.qaRankingRevision !== session.qaRankingRevision) {
+      const rankingRevision = corpus[0]?.rankingRevision ?? session.qaRankingRevision;
+      const corpusRevision = qaRankingCorpusRevision(rankingRevision, input.metric);
+      if (
+        !first &&
+        (
+          await prisma.session.findUnique({
+            where: { id: session.id },
+            select: { qaRankingRevision: true },
+          })
+        )?.qaRankingRevision !== session.qaRankingRevision
+      ) {
         throw new TRPCError({
           code: 'CONFLICT',
           message: 'Der Q&A-Korpus hat sich geändert. Starte die Analyse bitte erneut.',
@@ -775,87 +1077,130 @@ export const wordCloudRouter = router({
       const cache = getWordCloudAnalysisCache();
       const disconnect = createRequestDisconnectSignal(ctx.req);
       let resolvedAnalysisInput: AnalyzeWordCloudInput | null = null;
-      let analysis: Omit<AnalyzeWordCloudOutput, 'entries'> & {
-        entries: AnalyzeQaWordCloudOutput['entries'];
-      };
       try {
-        analysis = (await analyzeWordCloudSnapshot(
-          {
-            sessionCode: input.sessionCode.toUpperCase(),
-            mode: input.mode,
-            locale: input.locale,
-            metric: input.metric,
-            channel: 'QA',
-            normalization: input.normalization,
-            items,
-            maxEntries: input.maxEntries,
-            maxNgramLength: input.maxNgramLength,
-            refresh: input.refresh,
-            topicLabels: input.topicLabels,
-            corpusRevision: `${corpusRevision}:limit=${input.limit}`,
-          },
-          {
-            cache,
-            signal: disconnect.signal,
-            isCurrent: async () => {
-              if (!ctx.hostToken || !(await isHostSessionTokenValid(sessionCode, ctx.hostToken)))
-                return false;
-              const latest = await prisma.session.findUnique({
-                where: { id: session.id },
-                select: { qaRankingRevision: true },
-              });
-              return latest?.qaRankingRevision === session.qaRankingRevision;
+        const analyze = async (
+          options: {
+            signal?: AbortSignal;
+            waitForCapacity?: () => Promise<void>;
+          } = {},
+        ): Promise<AnalyzeQaWordCloudOutput> => {
+          const analysis = (await analyzeWordCloudSnapshot(
+            {
+              sessionCode: input.sessionCode.toUpperCase(),
+              mode: input.mode,
+              locale: input.locale,
+              metric: input.metric,
+              channel: 'QA',
+              normalization: input.normalization,
+              items,
+              maxEntries: input.maxEntries,
+              maxNgramLength: input.maxNgramLength,
+              refresh: input.refresh,
+              topicLabels: input.topicLabels,
+              firstTopics: first,
+              corpusRevision: `${corpusRevision}:limit=${input.limit}`,
             },
-            compactOutput: (output) => compactQaWordCloudOutput(output, sourceIndices),
-            cacheScope: { sessionId: session.id },
-            onResolvedInput: (effectiveAnalysisInput) => {
-              resolvedAnalysisInput = effectiveAnalysisInput;
+            {
+              cache,
+              signal: AbortSignal.any(
+                [disconnect.signal, options.signal].filter(
+                  (signal): signal is AbortSignal => signal instanceof AbortSignal,
+                ),
+              ),
+              waitForCapacity: options.waitForCapacity,
+              isCurrent: async () => {
+                if (!ctx.hostToken || !(await isHostSessionTokenValid(sessionCode, ctx.hostToken)))
+                  return false;
+                const latest = await prisma.session.findUnique({
+                  where: { id: session.id },
+                  select: { qaRankingRevision: true },
+                });
+                return latest?.qaRankingRevision === session.qaRankingRevision;
+              },
+              compactOutput: (output) => compactQaWordCloudOutput(output, sourceIndices),
+              cacheScope: { sessionId: session.id },
+              onResolvedInput: (effectiveAnalysisInput) => {
+                resolvedAnalysisInput = effectiveAnalysisInput;
+              },
+              onFreshOutput: async (rawAnalysis, effectiveAnalysisInput, previous) => {
+                if (
+                  first &&
+                  (
+                    await prisma.session.findUnique({
+                      where: { id: session.id },
+                      select: { qaRankingRevision: true },
+                    })
+                  )?.qaRankingRevision !== rankingRevision
+                )
+                  return;
+                await recordLatestQaSemanticTopicSnapshot(
+                  {
+                    cache,
+                    scope: { sessionId: session.id },
+                    analysisInput: effectiveAnalysisInput,
+                    request: input,
+                    analysis: rawAnalysis,
+                    corpusRevision,
+                    eligibleQuestionCount,
+                    corpusItems: effectiveAnalysisInput.items,
+                  },
+                  previous,
+                );
+              },
             },
-            onFreshOutput: async (rawAnalysis, effectiveAnalysisInput, previous) => {
-              await recordLatestQaSemanticTopicSnapshot(
-                {
-                  cache,
-                  scope: { sessionId: session.id },
-                  analysisInput: effectiveAnalysisInput,
-                  request: input,
-                  analysis: rawAnalysis,
-                  corpusRevision,
-                  eligibleQuestionCount,
-                  corpusItems: effectiveAnalysisInput.items,
-                },
-                previous,
-              );
-            },
-          },
-        )) as Omit<AnalyzeWordCloudOutput, 'entries'> & {
-          entries: AnalyzeQaWordCloudOutput['entries'];
+          )) as Omit<AnalyzeWordCloudOutput, 'entries'> & {
+            entries: AnalyzeQaWordCloudOutput['entries'];
+          };
+          const focusQuestionIds = input.focusQuestionIds ?? [];
+          const semanticSnapshot =
+            focusQuestionIds.length > 0 &&
+            input.mode === 'SEMANTIC' &&
+            resolvedAnalysisInput !== null
+              ? await cache.getQaSemanticTopicSnapshot(resolvedAnalysisInput, {
+                  sessionId: session.id,
+                })
+              : null;
+          const focusedGroupKey = resolveFocusedQaWordCloudGroupKey({
+            focusQuestionIds,
+            analysis,
+            semanticSnapshot,
+            corpusRevision,
+            corpusItems: items,
+          });
+          return {
+            ...analysis,
+            evidenceQuestionIdPages,
+            eligibleQuestionCount,
+            analyzedQuestionCount: items.filter(isAnalyzableWordCloudItem).length,
+            corpusRevision,
+            sortMode: input.metric,
+            filter: input.filter,
+            ...(focusQuestionIds.length > 0 ? { focusedGroupKey } : {}),
+          };
         };
+        return first
+          ? await withFirstTopicsAttempt(
+              session,
+              first,
+              items.filter(isAnalyzableWordCloudItem),
+              ({ signal, waitForCapacity }) =>
+                withFirstTopicsEncoderLock(sessionCode, signal, (ownerSignal) =>
+                  analyze({ signal: ownerSignal, waitForCapacity }),
+                ),
+              disconnect.signal,
+              firstTopicsPreview(
+                session.id,
+                input,
+                first.scope,
+                input.limit,
+                sessionCode,
+                ctx.hostToken,
+                AnalyzeQaWordCloudOutputSchema,
+              ),
+            )
+          : await analyze();
       } finally {
         disconnect.cleanup();
       }
-      const focusQuestionIds = input.focusQuestionIds ?? [];
-      const semanticSnapshot =
-        focusQuestionIds.length > 0 && input.mode === 'SEMANTIC' && resolvedAnalysisInput !== null
-          ? await cache.getQaSemanticTopicSnapshot(resolvedAnalysisInput, {
-              sessionId: session.id,
-            })
-          : null;
-      const focusedGroupKey = resolveFocusedQaWordCloudGroupKey({
-        focusQuestionIds,
-        analysis,
-        semanticSnapshot,
-        corpusRevision,
-        corpusItems: items,
-      });
-      return {
-        ...analysis,
-        evidenceQuestionIdPages,
-        eligibleQuestionCount,
-        analyzedQuestionCount: items.filter(isAnalyzableWordCloudItem).length,
-        corpusRevision,
-        sortMode: input.metric,
-        filter: input.filter,
-        ...(focusQuestionIds.length > 0 ? { focusedGroupKey } : {}),
-      };
     }),
 });

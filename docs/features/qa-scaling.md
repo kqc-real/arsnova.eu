@@ -34,10 +34,14 @@ belegen im Drei-Minuten-Fenster nur einen Redis-Sorted-Set-Eintrag.
 
 ## Fragen, Stimmen und Ranking
 
-`arsnova_create_qa_question` sperrt nur die betroffene Sessionzeile und führt
-Fristprüfung, Capability-vorbereitete Teilnahmeprüfung, beide Kontingente,
-Idempotency und Insert in einer PostgreSQL-Transaktion aus. Ein Retry mit
-demselben session- und teilnahmegebundenen Schlüssel liefert dieselbe Frage.
+`arsnova_create_qa_question` liefert einen bereits verbuchten Retry mit demselben
+session- und teilnahmegebundenen Schlüssel aus einem lesenden Snapshot. Beim
+Schreiben serialisiert `FOR NO KEY UPDATE` Moderation und Insert gegen
+Sessionänderungen. Fremdschlüsselzugriffe mit `FOR KEY SHARE` können parallel
+laufen. Unter der Sperre wird ein konkurrierender Retry erneut geprüft. Ein
+gemeinsamer Insert-Trigger prüft Frist, Teilnahme und beide Kontingente auch bei
+direkten Inserts älterer App-Versionen. Die Migration behält die Signatur der
+Schreibfunktion für Rolling Deployments und Image-Rollbacks bei.
 
 Trigger pflegen `qaQuestionCount`, `qaQuestionPeakCount`,
 `qaQuestionPeakReachedAt`, `qaQuestionsAcceptedTotal` und

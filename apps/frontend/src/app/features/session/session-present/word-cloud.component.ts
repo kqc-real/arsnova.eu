@@ -14,6 +14,7 @@ import {
   effect,
   inject,
   input,
+  linkedSignal,
   signal,
   untracked,
   viewChild,
@@ -196,6 +197,33 @@ interface RoundedRectStyle {
   },
 })
 export class WordCloudComponent implements AfterViewInit, OnDestroy {
+  readonly firstTopicsScope = input<string | null>(null);
+  readonly firstTopicsTransitionId = input<string | null>(null);
+  readonly firstTopicsStage = input(false);
+  protected readonly firstTopicsTitle = $localize`:@@sessionQa.wordCloudThemePlural:Themen`;
+  protected readonly firstTopicsSubtitle = $localize`:@@sessionWordCloud.firstTopicsSubtitle:Ähnliche Beiträge stehen jetzt beisammen.`;
+  protected readonly firstTopicsAnnouncement = $localize`:@@sessionWordCloud.firstTopicsAnnouncement:Themen. Ähnliche Beiträge stehen jetzt beisammen.`;
+  protected readonly firstTopicsReveal = signal<{
+    id: string;
+    scope: string;
+    visibility: string;
+    pills: {
+      word: string;
+      top: number;
+      left: number;
+      width: number;
+      height: number;
+      font: string;
+    }[];
+    waiting: boolean;
+  } | null>(null);
+  private lastFirstTopicsWords: Pick<
+    NonNullable<ReturnType<typeof this.firstTopicsReveal>>,
+    'scope' | 'visibility' | 'pills'
+  > | null = null;
+  private readonly seenFirstTopicsIds = new Set<string>();
+  private firstTopicsTimer: ReturnType<typeof setTimeout> | null = null;
+  private readonly firstTopicsFocusChanged = signal(0);
   private readonly document = inject(DOCUMENT);
   private readonly injector = inject(Injector);
   private readonly sanitizer = inject(DomSanitizer);
@@ -416,6 +444,8 @@ export class WordCloudComponent implements AfterViewInit, OnDestroy {
     height: number;
     scope: string | null;
     positions: ReadonlyMap<string, WordCloudPillPlacement>;
+    frameHeight: number;
+    overlap: boolean;
   } | null>(null);
   protected readonly packedAnalysis = computed(() => {
     const layout = this.analysisPacking();
@@ -841,6 +871,30 @@ export class WordCloudComponent implements AfterViewInit, OnDestroy {
 
     return this.shouldAllowPresentationFrameScroll(this.stageWidth(), availableHeight);
   });
+
+  private readonly semanticPillLabels = linkedSignal({
+    source: () => ({
+      scope: this.firstTopicsScope(),
+      words: this.semanticTopics() && this.disableCloudLayout() ? this.displayWords() : [],
+    }),
+    computation: ({ scope, words }, previous): ReadonlyMap<string, string> => {
+      if (!scope || !words.length) return new Map();
+      const sameArrangement =
+        previous?.source.scope === scope &&
+        previous.source.words.length === words.length &&
+        words.every((word, index) => {
+          const before = previous.source.words[index];
+          return word.groupKey === before?.groupKey && word.count === before.count;
+        });
+      return sameArrangement
+        ? previous.value
+        : new Map(words.map((word) => [word.groupKey, word.word]));
+    },
+  });
+
+  protected semanticPillSizingLabel(groupKey: string): string | undefined {
+    return this.semanticPillLabels().get(groupKey);
+  }
 
   readonly layoutContentSignature = computed(() =>
     this.displayWords()
@@ -1448,6 +1502,24 @@ export class WordCloudComponent implements AfterViewInit, OnDestroy {
           if (geometry === previousGeometry) return;
           previousGeometry = geometry;
           const previous = untracked(this.analysisPacking);
+          if (
+            previous?.width === width &&
+            previous.scope === scope &&
+            previous.frameHeight === height &&
+            previous.overlap === allowOverlap &&
+            previous.words.length === words.length &&
+            words.every(({ groupKey }, index) => {
+              const position = previous.positions.get(groupKey);
+              return (
+                position?.width === sizes[index]?.width &&
+                position?.height === sizes[index]?.height &&
+                previous.words[index]?.groupKey === groupKey
+              );
+            })
+          ) {
+            this.analysisPacking.set({ ...previous, words });
+            return;
+          }
           const anchors =
             previous?.width === width && previous.scope === scope
               ? {
@@ -1463,6 +1535,8 @@ export class WordCloudComponent implements AfterViewInit, OnDestroy {
                   width,
                   height: packed.height,
                   scope,
+                  frameHeight: height,
+                  overlap: allowOverlap,
                   positions: new Map(
                     words.map((word, index) => [word.groupKey, packed.positions[index]!]),
                   ),
@@ -1705,6 +1779,7 @@ export class WordCloudComponent implements AfterViewInit, OnDestroy {
         debounceMs,
       );
     });
+    afterRenderEffect({ read: () => this.readFirstTopicsFrame() });
   }
 
   ngAfterViewInit(): void {
@@ -1714,11 +1789,101 @@ export class WordCloudComponent implements AfterViewInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    if (this.firstTopicsTimer !== null) clearTimeout(this.firstTopicsTimer);
     this.layoutRunId += 1;
     this.clearScheduledLayout();
     this.stopCloudLayout();
     this.resizeObserver?.disconnect();
     this.frameResizeObserver?.disconnect();
+  }
+
+  protected onFirstTopicsFocusOut(): void {
+    if (this.firstTopicsTransitionId()) this.firstTopicsFocusChanged.update((value) => value + 1);
+  }
+
+  hasFocusedCloudPill(): boolean {
+    const active = this.document.activeElement;
+    return (
+      this.visualFrame()?.nativeElement.contains(active) === true &&
+      active?.classList.contains('word-cloud__word') === true
+    );
+  }
+
+  private readFirstTopicsFrame(): void {
+    const scope = this.firstTopicsScope();
+    if (!scope) {
+      if (untracked(this.firstTopicsReveal)) this.firstTopicsReveal.set(null);
+      this.lastFirstTopicsWords = null;
+      return;
+    }
+    const visibility = this.visibilitySignature();
+    const id = this.firstTopicsTransitionId();
+    const ownFrame = this.visualFrame()?.nativeElement;
+    const output = this.renderedWords();
+    const semantic = this.semanticTopics();
+    this.firstTopicsFocusChanged();
+    this.packedAnalysis();
+    const pending = this.layoutPending();
+    untracked(() => {
+      const active = this.firstTopicsReveal();
+      if (
+        active &&
+        (active.scope !== scope ||
+          active.id !== id ||
+          active.visibility !== visibility ||
+          !semantic)
+      ) {
+        this.firstTopicsReveal.set(null);
+        if (this.firstTopicsTimer !== null) clearTimeout(this.firstTopicsTimer);
+      }
+      if (!scope || !ownFrame) {
+        this.lastFirstTopicsWords = null;
+        return;
+      }
+      if (!semantic) {
+        const bounds = ownFrame.getBoundingClientRect();
+        const pills = Array.from(
+          ownFrame.querySelectorAll<HTMLElement>('.word-cloud__visual .word-cloud__word'),
+        )
+          .slice(0, output.length)
+          .map((pill) => {
+            const box = pill.getBoundingClientRect();
+            return {
+              word: pill.textContent?.trim() ?? '',
+              left: box.left - bounds.left + ownFrame.scrollLeft,
+              top: box.top - bounds.top + ownFrame.scrollTop,
+              width: box.width,
+              height: box.height,
+              font: this.document.defaultView?.getComputedStyle(pill).fontSize ?? '',
+            };
+          })
+          .filter(({ word, width }) => word && width > 0);
+        this.lastFirstTopicsWords = { scope, visibility, pills };
+        return;
+      }
+      const before = this.lastFirstTopicsWords;
+      if (
+        !id ||
+        this.seenFirstTopicsIds.has(id) ||
+        !before?.pills.length ||
+        before.scope !== scope ||
+        before.visibility !== visibility ||
+        this.hasFocusedCloudPill()
+      )
+        return;
+      if (pending || !output.length) {
+        if (!active) this.firstTopicsReveal.set({ ...before, id, waiting: true });
+        return;
+      }
+      this.seenFirstTopicsIds.add(id);
+      this.lastFirstTopicsWords = null;
+      this.firstTopicsReveal.set({ ...before, id, waiting: false });
+      if (this.firstTopicsTimer !== null) clearTimeout(this.firstTopicsTimer);
+      this.firstTopicsTimer = setTimeout(() => {
+        this.firstTopicsReveal.set(null);
+        this.firstTopicsTimer = null;
+      }, 3000);
+    });
   }
 
   itemLabel(count: number): string {

@@ -7,6 +7,8 @@ import tempfile
 import threading
 import time
 import unittest
+from collections.abc import Sequence
+from concurrent.futures import ThreadPoolExecutor
 from http.client import HTTPConnection
 from pathlib import Path
 from socket import AF_UNIX, SOCK_STREAM, socket
@@ -22,19 +24,22 @@ import server  # noqa: E402
 
 class UnixHttpConnection(HTTPConnection):
     def __init__(self, socket_path: str) -> None:
-        super().__init__("localhost")
+        super().__init__("localhost", timeout=5)
         self.socket_path = socket_path
 
     def connect(self) -> None:
         sock = socket(AF_UNIX, SOCK_STREAM)
+        sock.settimeout(self.timeout)
         sock.connect(self.socket_path)
         self.sock = sock
 
 
-def start_server() -> tuple[str, object, threading.Thread, tempfile.TemporaryDirectory]:
+def start_server(
+    encoder: embed.StubEmbedder | None = None,
+) -> tuple[str, object, threading.Thread, tempfile.TemporaryDirectory]:
     directory = tempfile.TemporaryDirectory(prefix="arsnova-encoder-")
     socket_path = os.path.join(directory.name, "encoder.sock")
-    http_server = server.create_unix_server(socket_path, embed.StubEmbedder())
+    http_server = server.create_unix_server(socket_path, encoder or embed.StubEmbedder())
     thread = threading.Thread(target=http_server.serve_forever, kwargs={"poll_interval": 0.1}, daemon=True)
     thread.start()
     deadline = time.time() + 2
@@ -91,6 +96,68 @@ class EncoderServerTests(unittest.TestCase):
         self.assertIn("embedding", parsed["items"][0])
         self.assertNotIn("text", parsed["items"][0])
         self.assertNotIn("Klausur", raw)
+
+    def test_busy_response_closes_the_socket_and_allows_a_retry(self) -> None:
+        started = threading.Event()
+        release = threading.Event()
+
+        class BlockingEmbedder(embed.StubEmbedder):
+            def embed(self, texts: Sequence[str]) -> list[list[float]]:
+                started.set()
+                if not release.wait(5):
+                    raise RuntimeError("The test did not release the encoder")
+                return super().embed(texts)
+
+        socket_path, http_server, _, directory = start_server(BlockingEmbedder())
+        self.addCleanup(directory.cleanup)
+        self.addCleanup(http_server.server_close)
+        self.addCleanup(http_server.shutdown)
+        payload = json.dumps({
+            "locale": "de",
+            "snapshotHash": "a" * 64,
+            "items": [{"id": "q1", "text": "Die Steigung der Regressionsgeraden"}],
+        }).encode("utf-8")
+
+        def request() -> tuple[int, str | None]:
+            connection = UnixHttpConnection(socket_path)
+            try:
+                connection.request("POST", "/embed", body=payload)
+                response = connection.getresponse()
+                response.read()
+                return response.status, response.getheader("Connection")
+            finally:
+                connection.close()
+
+        def send_headers(sock, length: int) -> None:
+            sock.sendall((
+                "POST /embed HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n"
+                f"Expect: 100-continue\r\nContent-Length: {length}\r\n\r\n"
+            ).encode("ascii"))
+
+        def connect():
+            sock = socket(AF_UNIX, SOCK_STREAM)
+            sock.settimeout(2)
+            sock.connect(socket_path)
+            return sock
+
+        with ThreadPoolExecutor(max_workers=1) as executor:
+            active = executor.submit(request)
+            try:
+                self.assertTrue(started.wait(2))
+                self.assertEqual(request(), (503, "close"))
+                with connect() as sock, sock.makefile("rb") as response:
+                    send_headers(sock, 500_000)
+                    self.assertTrue(response.readline().startswith(b"HTTP/1.1 503"))
+                    self.assertIn(b"Connection: close\r\n", response.read())
+            finally:
+                release.set()
+            self.assertEqual(active.result(timeout=2)[0], 200)
+        with connect() as sock, sock.makefile("rb") as response:
+            send_headers(sock, len(payload))
+            self.assertEqual(response.readline(), b"HTTP/1.1 100 Continue\r\n")
+            self.assertEqual(response.readline(), b"\r\n")
+            sock.sendall(payload)
+            self.assertTrue(response.readline().startswith(b"HTTP/1.1 200"))
 
     def test_rejects_extra_snapshot_fields(self) -> None:
         payload = {

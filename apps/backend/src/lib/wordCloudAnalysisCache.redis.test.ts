@@ -9,7 +9,9 @@ import {
   evictAllWordCloudAnalysisCacheForRollout,
   evictLegacyWordCloudAnalysisSnapshots,
   evictWordCloudAnalysisSnapshotsForSession,
+  readWordCloudFirstTopicsSnapshot,
   resetWordCloudAnalysisCacheMigrationForTests,
+  writeWordCloudFirstTopicsSnapshot,
   WORD_CLOUD_SNAPSHOT_PURGE_FENCE_TTL_SECONDS,
 } from './wordCloudAnalysisCache';
 
@@ -89,6 +91,25 @@ describe.skipIf(!RUN_REDIS)('Word-Cloud Snapshot-Fence mit echtem Redis 7', () =
       delete process.env['WORD_CLOUD_PURGE_REQUIRE_DURABILITY'];
     } else {
       process.env['WORD_CLOUD_PURGE_REQUIRE_DURABILITY'] = previousDurabilityRequirement;
+    }
+  });
+
+  it('speichert Wiederherstellungsdaten mit der Vorschau und verwirft sie beim Session-Purge', async () => {
+    vi.stubEnv('WORD_CLOUD_SEMANTIC_ENABLED', 'true');
+    const owner = '10000000-0000-4000-8000-000000000003';
+    const sourceDigests: [string, string][] = [['item-1', 'a'.repeat(64)]];
+    try {
+      await expect(
+        writeWordCloudFirstTopicsSnapshot(SESSION_A, owner, output, sourceDigests),
+      ).resolves.toBe(true);
+      await expect(readWordCloudFirstTopicsSnapshot(SESSION_A, owner)).resolves.toEqual({
+        result: output,
+        sourceDigests,
+      });
+      await evictWordCloudAnalysisSnapshotsForSession(SESSION_A);
+      await expect(readWordCloudFirstTopicsSnapshot(SESSION_A, owner)).resolves.toBeNull();
+    } finally {
+      vi.unstubAllEnvs();
     }
   });
 

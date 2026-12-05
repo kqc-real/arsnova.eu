@@ -329,6 +329,8 @@ export class SessionPresentComponent implements OnInit, OnDestroy {
     if (document.hidden) {
       this.stopPolling();
       this.stopBoardPageTimer();
+      this.qaFirstTopicsResync = true;
+      this.freetextFirstTopicsResync = true;
       return;
     }
     if (this.sessionDeadline.isAbsoluteDeadlineReached()) {
@@ -447,6 +449,28 @@ export class SessionPresentComponent implements OnInit, OnDestroy {
   readonly qaWordCloudItemPlural = $localize`:@@sessionQa.wordCloudItemPlural:Fragen`;
   readonly qaWordCloudEmptyMessage = $localize`:@@sessionQa.wordCloudEmpty:Noch keine sichtbaren Q&A-Fragen.`;
   readonly qaWordCloudProjection = signal<QaWordCloudPresenterProjectionDTO | null>(null);
+  protected readonly qaFirstTopicsTransition = signal<string | null>(null);
+  protected readonly freetextFirstTopicsTransition = signal<string | null>(null);
+  protected readonly stageTopicsLabel = $localize`:@@sessionQa.wordCloudThemePlural:Themen`;
+  private readonly stageNewContributions = $localize`:@@sessionWordCloud.firstTopicsNewContributions:Neue Beiträge noch nicht enthalten`;
+  private qaWordCloudProjectionRead = 0;
+  private qaFirstTopicsResync = false;
+  private freetextFirstTopicsResync = false;
+  private readonly seenFirstTopicsTransitions = new Set<string>();
+  private readonly freetextStageCloud = viewChild<WordCloudComponent>('freetextStageCloud');
+  private pendingFreetextTopicProjection: GetFreetextWordCloudProjectionOutput['projection'] = null;
+  protected readonly freetextStageTopicNotice = computed(() => {
+    const projection = this.currentFreetextWordCloudProjection();
+    if (
+      !projection ||
+      this.presenterFreetextWordCloudModeOverride() ||
+      this.presenterFreetextDisplayMode() !== 'SEMANTIC'
+    )
+      return null;
+    if (projection.hasNewContributions) return this.stageNewContributions;
+    return projection.analysisStatus === 'stale' ? textAnalysisCopy.corpusStaleShort : null;
+  });
+
   readonly quizPausedTitle = $localize`:@@sessionPresent.quizPausedTitle:Quiz pausiert`;
   readonly quizPausedMessage = $localize`:@@sessionPresent.quizPausedMessage:Gleich geht es mit derselben Frage weiter.`;
   readonly isPlayfulPreset = computed(() => this.themePreset.preset() === 'spielerisch');
@@ -1797,17 +1821,23 @@ export class SessionPresentComponent implements OnInit, OnDestroy {
         );
       }
       if (topicStatus === 'pending') {
-        return wordCloudTopicProgressLabel(this.presenterFreetextDisplayMode() === 'SEMANTIC');
+        return this.currentFreetextWordCloudProjection() &&
+          !this.presenterFreetextWordCloudModeOverride()
+          ? null
+          : wordCloudTopicProgressLabel(this.presenterFreetextDisplayMode() === 'SEMANTIC');
       }
       if (topicStatus === 'failed') {
-        return wordCloudTopicFailureHint(this.presenterFreetextDisplayMode() === 'SEMANTIC');
+        return this.currentFreetextWordCloudProjection() &&
+          !this.presenterFreetextWordCloudModeOverride()
+          ? null
+          : wordCloudTopicFailureHint(this.presenterFreetextDisplayMode() === 'SEMANTIC');
       }
       if (
         topicStatus === 'stale' ||
         (this.presenterFreetextSemanticAnalyzedKey() !== null &&
           this.presenterFreetextSemanticAnalyzedKey() !== this.presenterFreetextResponseKey())
       ) {
-        return textAnalysisCopy.corpusStaleShort;
+        return this.freetextStageTopicNotice() ?? textAnalysisCopy.corpusStaleShort;
       }
     }
     if (this.presenterFreetextWordCloudFrozen()) {
@@ -2026,13 +2056,13 @@ export class SessionPresentComponent implements OnInit, OnDestroy {
   readonly qaWordCloudProjectionHint = computed(() => {
     const projection = this.qaWordCloudProjection();
     if (!projection?.analysisEntries.length) return null;
+    if (projection.hasNewContributions) return this.stageNewContributions;
     if (projection.analysisStatus === 'stale') return textAnalysisCopy.corpusStaleShort;
     if (projection.mode !== 'SEMANTIC') return null;
     switch (projection.analysisStatus) {
       case 'pending':
-        return wordCloudTopicProgressLabel(this.qaWordCloudDisplayMode() === 'SEMANTIC');
       case 'failed':
-        return wordCloudTopicFailureHint(this.qaWordCloudDisplayMode() === 'SEMANTIC');
+        return null;
       case 'disabled':
         return wordCloudLexicalFallbackHint('disabled');
       case 'fallback':
@@ -3133,6 +3163,8 @@ export class SessionPresentComponent implements OnInit, OnDestroy {
       if (this.destroyRef.destroyed || refreshEpoch !== this.presentSessionMetaRefreshEpoch) return;
       if (!this.isDefinitiveSessionError(error)) {
         this.snapshotRefreshFailed.set(true);
+        this.qaFirstTopicsResync = true;
+        this.freetextFirstTopicsResync = true;
         this.showHomeCta.set(false);
         if (!this.session()) {
           this.presenterInfo.set(this.connectionStatusMessage());
@@ -3363,7 +3395,7 @@ export class SessionPresentComponent implements OnInit, OnDestroy {
         data.wordCloudWordSelection,
       );
       if (data.wordCloudProjection !== undefined) {
-        this.freetextWordCloudProjection.set(data.wordCloudProjection);
+        this.applyFreetextWordCloudProjection(data.wordCloudProjection);
         this.invalidatePresenterFreetextAfterLanguageChange(previousLanguage);
       }
 
@@ -3456,8 +3488,10 @@ export class SessionPresentComponent implements OnInit, OnDestroy {
   }
 
   private async refreshQaWordCloudProjection(): Promise<void> {
+    const read = ++this.qaWordCloudProjectionRead;
     if (!this.showQaWordCloud() || this.presentDeadlineClosed) {
       this.qaWordCloudProjection.set(null);
+      this.qaFirstTopicsTransition.set(null);
       return;
     }
 
@@ -3465,12 +3499,29 @@ export class SessionPresentComponent implements OnInit, OnDestroy {
       const result = await trpc.session.getQaWordCloudProjection.query({
         code: this.code.toUpperCase(),
       });
-      if (this.presentDeadlineClosed) {
+      if (
+        this.presentDeadlineClosed ||
+        read !== this.qaWordCloudProjectionRead ||
+        !this.showQaWordCloud()
+      ) {
         return;
+      }
+      const current = this.qaWordCloudProjection();
+      const next = result.projection;
+      const id = next?.firstTopicsTransitionId;
+      const resync = this.qaFirstTopicsResync || this.connectionDegraded();
+      this.qaFirstTopicsResync = false;
+      const seen = id ? this.seenFirstTopicsTransitions.has(id) : false;
+      if (id) this.seenFirstTopicsTransitions.add(id);
+      if (!id || resync || next?.firstTopicsFilter !== current?.firstTopicsFilter) {
+        this.qaFirstTopicsTransition.set(null);
+      } else if (current && (current.effectiveMode ?? current.mode) !== 'SEMANTIC') {
+        this.qaFirstTopicsTransition.set(seen ? null : id);
       }
       this.qaWordCloudProjection.set(result.projection);
     } catch {
-      // Optionale Host-Projektion: ohne Snapshot bleibt der lexikalische Presenter-Pfad.
+      this.qaFirstTopicsResync = true;
+      // Preserve the last confirmed snapshot while the projection is temporarily unavailable.
     }
   }
 
@@ -4027,11 +4078,55 @@ export class SessionPresentComponent implements OnInit, OnDestroy {
         return;
       }
       const previousLanguage = this.presenterFreetextTermLocale();
-      this.freetextWordCloudProjection.set(result.projection);
+      this.applyFreetextWordCloudProjection(result.projection);
       this.invalidatePresenterFreetextAfterLanguageChange(previousLanguage);
     } catch {
+      this.freetextFirstTopicsResync = true;
       // Ohne Projektion bleibt die bisherige lokale Phrasenwolke.
     }
+  }
+
+  protected resumeFreetextTopicProjection(): void {
+    if (!this.pendingFreetextTopicProjection) return;
+    queueMicrotask(() => {
+      const next = this.pendingFreetextTopicProjection;
+      if (next && next.questionId === this.freetextQuestionId())
+        this.applyFreetextWordCloudProjection(next);
+    });
+  }
+
+  private applyFreetextWordCloudProjection(
+    next: GetFreetextWordCloudProjectionOutput['projection'],
+  ): void {
+    const current = this.currentFreetextWordCloudProjection();
+    const id = next?.firstTopicsTransitionId;
+    const liveTransition = Boolean(
+      next &&
+      id &&
+      !this.connectionDegraded() &&
+      !this.freetextFirstTopicsResync &&
+      next.questionId === current?.questionId &&
+      !this.presenterFreetextWordCloudModeOverride() &&
+      !this.presenterFreetextWordCloudFrozen(),
+    );
+    if (
+      liveTransition &&
+      current &&
+      (current.effectiveMode ?? current.mode) !== 'SEMANTIC' &&
+      this.freetextStageCloud()?.hasFocusedCloudPill()
+    ) {
+      this.pendingFreetextTopicProjection = next;
+      return;
+    }
+    this.pendingFreetextTopicProjection = null;
+    this.freetextFirstTopicsResync = false;
+    const seen = id ? this.seenFirstTopicsTransitions.has(id) : false;
+    if (id) this.seenFirstTopicsTransitions.add(id);
+    if (!liveTransition) this.freetextFirstTopicsTransition.set(null);
+    else if (current && (current.effectiveMode ?? current.mode) !== 'SEMANTIC') {
+      this.freetextFirstTopicsTransition.set(seen ? null : (id ?? null));
+    }
+    this.freetextWordCloudProjection.set(next);
   }
 
   private invalidatePresenterFreetextAfterLanguageChange(previousLanguage: SupportedLocale): void {

@@ -2252,9 +2252,18 @@ describe('SessionPresentComponent', () => {
     fixture.detectChanges();
     expect(
       fixture.nativeElement
-        .querySelector('.session-present__word-cloud-toolbar-status[role="status"]')
+        .querySelector('.session-present__word-cloud-stage-meta > [role="status"]')
         ?.textContent?.trim(),
     ).toBe('Beiträge geändert');
+    fixture.componentInstance.freetextWordCloudProjection.update((projection) =>
+      projection ? { ...projection, hasNewContributions: true } : null,
+    );
+    fixture.detectChanges();
+    expect(
+      fixture.nativeElement
+        .querySelector('.session-present__word-cloud-stage-meta > [role="status"]')
+        ?.textContent?.trim(),
+    ).toBe('Neue Beiträge noch nicht enthalten');
 
     fixture.componentInstance.freetextWordCloudProjection.set({
       wordSelection: 'CONCEPTS',
@@ -4922,9 +4931,22 @@ describe('SessionPresentComponent', () => {
     fixture.detectChanges();
     expect(
       fixture.nativeElement
-        .querySelector('.session-present__word-cloud-card > [role="status"]')
+        .querySelector(
+          '.session-present__word-cloud-card .session-present__word-cloud-stage-meta > [role="status"]',
+        )
         ?.textContent?.trim(),
     ).toBe('Beiträge geändert');
+    fixture.componentInstance.qaWordCloudProjection.update((projection) =>
+      projection ? { ...projection, hasNewContributions: true } : null,
+    );
+    fixture.detectChanges();
+    expect(
+      fixture.nativeElement
+        .querySelector(
+          '.session-present__word-cloud-card .session-present__word-cloud-stage-meta > [role="status"]',
+        )
+        ?.textContent?.trim(),
+    ).toBe('Neue Beiträge noch nicht enthalten');
 
     fixture.componentInstance.qaWordCloudProjection.update((projection) =>
       projection ? { ...projection, effectiveMode: undefined } : null,

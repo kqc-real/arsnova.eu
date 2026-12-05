@@ -1292,9 +1292,12 @@
       @if (showQaWordCloud()) {
         <section class="session-present__qa-stage">
           <section class="session-present__word-cloud-card">
-            @if (qaWordCloudProjectionHint(); as hint) {
-              <p role="status">{{ hint }}</p>
-            }
+            <div class="session-present__word-cloud-stage-meta">
+              @if (qaWordCloudDisplayMode() === 'SEMANTIC') {
+                <span class="session-present__first-topics-label">{{ stageTopicsLabel }}</span>
+              }
+              <span role="status">{{ qaWordCloudProjectionHint() }}</span>
+            </div>
             <app-word-cloud
               [responses]="presenterQaWordCloudResponses()"
               [weightedResponses]="presenterQaWordCloudWeightedResponses()"
@@ -1303,6 +1306,9 @@
               [posAnalysis]="qaWordCloudPosAnalysis()"
               [analysisMode]="'qa'"
               [semanticTopics]="qaWordCloudDisplayMode() === 'SEMANTIC'"
+              [firstTopicsStage]="true"
+              [firstTopicsScope]="qaWordCloudProjection()?.firstTopicsFilter ?? null"
+              [firstTopicsTransitionId]="qaFirstTopicsTransition()"
               [analysisDisclosureLabel]="qaWordCloudAnalysisLabel"
               [title]="qaWordCloudTitle()"
               [itemLabelSingular]="qaWordCloudItemSingular"
@@ -1525,8 +1531,17 @@
         @if (presenterFreetextWordCloudHint(); as hint) {
           <p class="session-present__word-cloud-toolbar-status" role="status">{{ hint }}</p>
         }
+        <h2 class="session-present__first-topics-question">{{ freetextWordCloudStageTitle() }}</h2>
+        <div class="session-present__word-cloud-stage-meta">
+          @if (presenterFreetextDisplayMode() === 'SEMANTIC') {
+            <span class="session-present__first-topics-label">{{ stageTopicsLabel }}</span>
+          }
+          <span role="status">{{ freetextStageTopicNotice() }}</span>
+        </div>
         <app-word-cloud
+          #freetextStageCloud
           class="session-present__word-cloud-stage"
+          (focusout)="resumeFreetextTopicProjection()"
           [responses]="presenterFreetextDisplayedResponses()"
           [terms]="freetextWordCloudTerms()"
           [analysisEntries]="freetextStageAnalysisEntries()"
@@ -1541,6 +1556,9 @@
           [wordLabelPlural]="presenterFreetextWordCloudWordLabelPlural()"
           [weightingHint]="null"
           [semanticTopics]="presenterFreetextDisplayMode() === 'SEMANTIC'"
+          [firstTopicsStage]="true"
+          [firstTopicsScope]="freetextQuestionId()"
+          [firstTopicsTransitionId]="freetextFirstTopicsTransition()"
           [selectionScopeKey]="
             freetextQuestionId() +
             ':' +
@@ -1554,7 +1572,7 @@
           [disableCloudLayout]="true"
           [outputOnly]="true"
         >
-          @let viewHint = presenterFreetextWordCloudViewHint();
+          @let viewHint = freetextStageTopicNotice() ? null : presenterFreetextWordCloudViewHint();
           @if (viewHint || presenterFreetextShowSmoothing()) {
             <div wordCloudAnalysisOptions class="session-present__word-cloud-analysis-options">
               @if (viewHint) {

@@ -69,6 +69,57 @@ Q&A-Dialog und Bühne erklären die Größe mit demselben, zur angezeigten Snaps
 
 ## Host-Verhalten
 
+Q&A und Quiz-Freitext beginnen mit **Wörter & Wortgruppen**. Sobald mindestens
+zwei geeignete Beiträge vorliegen, sammelt der Host für eine Sekunde den
+jüngsten Stand. Fortlaufende Zugänge verlängern dieses Fenster nicht. Ergibt
+die Vorschau mindestens ein gemeinsames Thema, wechselt die sichtbare Wolke
+zu **Themen**. Extraktive Namen sind sofort verfügbar. Eine freigegebene
+Bühnenansicht blendet ihre Titelkarte über drei Sekunden ein und aus. Die
+Freitextfrage bleibt sichtbar. Bei reduzierter Bewegung steht die Titelkarte
+für dieselbe Zeit ohne Überblendung.
+
+Bei ausbleibenden Themen startet ein geänderter Beitragsstand nach mindestens
+5, 10, 20 und danach jeweils 30 Sekunden seit Abschluss der letzten Analyse einen
+Folgeversuch. Die kompakte Host-Zeile unterscheidet Warten, vorgemerkte Analyse,
+laufenden Abruf und belegte Encoder-Kapazität. Die explizite Wortansicht, das
+Einschalten der Grundformbündelung und das Anhalten der Anzeige sperren den
+Erstwechsel für die laufende Freitextfrage beziehungsweise den Q&A-Filter.
+Das Öffnen des Q&A-Dialogs mit der Wortansicht als Voreinstellung lässt die
+Automatik aktiv.
+Manuelle Themenwahl bleibt verfügbar. Ein bestätigter Wechsel wird bei der
+Rückkehr zur Frage, zum Filter oder auf die Bühne direkt übernommen.
+
+Eine fertige Vorschau erhält vor der Bestätigung eine Referenz im
+sessiongebundenen Analyse-Cache. Ein anderes Replikat übernimmt bei gleicher
+Analysesprache, Metrik und Auswahl die Vorschau samt ursprünglicher Kennung
+und Abdeckung. Neue Beiträge dürfen bereits hinzugekommen sein. Die App prüft
+weiterhin die Freigabe und den Inhalt aller analysierten Beiträge. Änderungen
+oder Widerrufe entwerten die Vorschau. Die erneute Bestätigung verwendet
+weiterhin denselben Übergang. Schlägt das Speichern vorübergehend fehl, bestätigt
+der Host die fertige Vorschau erneut, auch wenn seitdem keine Beiträge
+hinzugekommen sind. Die nachgelagerte Freitext-Benennung verwendet die stabilen
+Antwort-IDs und genau den bestätigten Korpus. Neu hinzugekommene Antworten
+bleiben aus dieser Benennung ausgeklammert. Vor der Ausgabe prüft die App den
+analysierten Stand erneut.
+
+Nach einem Host-Reload stellt die App den bestätigten Stand wieder her, sofern
+der Snapshot noch im sessiongebundenen Cache liegt und die Beiträge weiterhin
+freigegeben sind. Die Überblendung entfällt beim Wiederherstellen. Die
+Freitext-Bühne behält während der Prüfung ihren Themenstand. Fehlt der
+bestätigte Snapshot oder ist eine analysierte Antwort geändert oder entfernt,
+übernimmt die Bühne die Wortansicht. Eine ausdrückliche Auswahl der Wortansicht
+gilt auch nach dem Reload. In Q&A verwendet die
+Bühnenwolke ihren eigenen Filter. Die Sortierung und Filter der Presenter-Liste
+können davon abweichen.
+
+Nach dem Wechsel kennzeichnet die Bühne bei belegtem Zuwachs den alten
+Themenstand mit **Neue Beiträge noch nicht enthalten**. Der Host löst eine
+Aktualisierung aus. Für Quiz-Freitext bleibt der einmalige Abgleich des finalen
+Antwortstands bei `RESULTS` erhalten. Bei einem technischen Fehler bleibt der
+freigegebene Themenstand sichtbar. Ergibt der aktuelle Stand fachlich keine
+Themen, wechselt die Ansicht zur Wortwolke zurück. Aktualisierungen und
+Rückwechsel verwenden keine Titelkarte.
+
 Die Endpunkte `wordCloud.analyzeQa`, `wordCloud.qaEvidence` und `wordCloud.analyze` setzen eine geprüfte Host-Berechtigung voraus. Neue Beiträge und Abstimmungen kennzeichnen einen bestehenden Themenstand bei Bedarf als veraltet.
 
 | Kanal     | Encoder-Clustering                                                                                                            | Ohne Kill-Switch / tot / Timeout                       |
@@ -93,7 +144,7 @@ möglich bleibt. Bei belegter fehlender Clusterbildung meldet das Host-Ergebnis
 aus den sichtbaren Einträgen des Lemma-Ergebnisses ab und gilt auch für einen
 lexikalischen Ersatz im Themenmodus.
 
-Einfrieren hält die sichtbare Wolke samt Ergebnistyp, Einträgen, Abdeckung und Glättung fest. Beim Einfrieren vor der ersten Themenvorschau bleibt eine vorhandene lexikalische Ansicht sichtbar. Gibt es im Q&A-Dialog noch kein Ergebnis, zeigt er einen neutralen Leerzustand. Die Ansicht verwirft verspätete Antworten und zeigt einen Hinweis auf den Encoderbetrieb erst aus einem belegten Analyseergebnis. Beim Fortsetzen startet die Themenanalyse für den aktuellen Stand erneut. Analyseaktionen im Host werden bis **Live fortsetzen** gesperrt. Der kanonische Q&A-Endpunkt lädt für jede Analyse die aktuellen Serverdaten. Der Freitext-Presenter kann mit dem eingefrorenen Antwortstand lokal weiterarbeiten. Wechselt der Host währenddessen die Sprache, übernimmt der Presenter sie beim Fortsetzen und verwirft eigene Ergebnisse der vorherigen Sprache. Eine passende geglättete Phrasenwolke bleibt beim Themenabruf und im lexikalischen Ersatzfall sichtbar.
+Einfrieren hält die sichtbare Wolke samt Ergebnistyp, Einträgen, Abdeckung und Glättung fest. Beim Einfrieren vor der ersten Themenvorschau bleibt eine vorhandene lexikalische Ansicht sichtbar. Gibt es im Q&A-Dialog noch kein Ergebnis, zeigt er einen neutralen Leerzustand. Die Ansicht verwirft verspätete Antworten und zeigt einen Hinweis auf den Encoderbetrieb erst aus einem belegten Analyseergebnis. Beim Fortsetzen kann der Host die Themenanalyse für den aktuellen Stand manuell starten. Analyseaktionen im Host werden bis **Live fortsetzen** gesperrt. Der kanonische Q&A-Endpunkt lädt für jede Analyse die aktuellen Serverdaten. Der Freitext-Presenter kann mit dem eingefrorenen Antwortstand lokal weiterarbeiten. Wechselt der Host währenddessen die Sprache, übernimmt der Presenter sie beim Fortsetzen und verwirft eigene Ergebnisse der vorherigen Sprache. Eine passende geglättete Phrasenwolke bleibt beim Themenabruf und im lexikalischen Ersatzfall sichtbar.
 
 In Q&A zeigt das Blasendetail die Anzahl der zugeordneten Fragen und die gewählte Gewichtung. Für serverseitig analysierte Wörter, Wortgruppen und Themen ergibt sich die Schriftgröße aus der Summe der Gewichte dieser Fragen relativ zu den anderen Einträgen derselben Wolke. Bei **Vorkommen in Fragen** zählt jede zugeordnete Frage einmal. Der CSV-Export führt die Gewichtssumme in der Spalte `count` auf. Lokal extrahierte Begriffe exportieren ihre Kennzahl in der Spalte `score`. Die Abdeckung zeigt ausgewertete und geeignete Fragen. Host-Ansichten öffnen zu einer ausgewählten Themenblase die vorhandenen Mitgliedsbelege und geben bei Kürzung den sichtbaren und gesamten Umfang an. Die organische Bühne übernimmt im selben Analysekontext vorhandene Positionen anhand stabiler Eintragsschlüssel. Wenn eine Kapsel nach einer Aktualisierung unter den geltenden Abstandsregeln passt, bleibt ihr Mittelpunkt erhalten. Die kompakten Tooltips zeigen in Q&A die Frageabdeckung und in Freitext die Nennungen. Auf der Q&A-Bühne steht auch die gewählte Gewichtung. Bei Themen geben die Tooltips die Namensherkunft an. Im Host lassen sich die Hinweise mit Mauszeiger oder Tastaturfokus lesen. Escape schließt den Hinweis am fokussierten Begriff. Die Originalbelege öffnen sich im Analyse-Akkordeon bei der Begriffsauswahl.
 
@@ -159,6 +210,10 @@ Bühne verwendet die bereits projizierte Herkunft und zeigt einen kurzen Hinweis
 ## Betrieb
 
 Der Encoder läuft als **optionaler Sidecar** hinter dem Backend, analog spaCy: Compose-Profil `encoder`, Unix-Socket, `network_mode: none`, kein öffentlicher Port. Alternativ internes HTTP analog 8.9c (`WORD_CLOUD_ENCODER_URL`), nur Loopback (`localhost`, `127.0.0.0/8`, `::1`) oder RFC1918/`fc00::/7`-Literale. Browser sprechen den Dienst nie an. Öffentliche DNS-Namen, öffentliche IPs und SaaS-Hosts sind blockiert. `deploy.sh` startet den Encoder nicht.
+Am Unix-Socket kündigt die App den POST-Body mit `Expect: 100-continue` an.
+Der Encoder bestätigt verfügbare Kapazität mit `100 Continue`. Bei Auslastung
+antwortet er vor der Übertragung des Korpus mit HTTP 503 und beendet die
+Verbindung. Der Wiederholungsversuch beginnt auf einer neuen Verbindung.
 
 | Größe                 | Wert                                                                                                                                                  |
 | --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -279,6 +334,19 @@ CI-Fixtures (geometrische Einheitsvektoren, kein Modell-Download): die drei Klau
 e5-small liegt bei deutschsprachigen Vorlesungsfragen oft schon bei Kosinus ~0,80 zwischen verschiedenen Themen; identische Satzrahmen („Kurze Nachfrage“, „Kann das jemand einordnen“) ziehen fremde Familien auf ~0,84–0,89. Average-Linkage bei 0,80 verkettet daraus ein Mega-Thema. Complete-Linkage bei 0,87 hält Paraphrasen zusammen und die Familien getrennt. Die Host-Stufe **sicher** (≥ 0,85) bleibt davon unabhängig; engere Cluster liegen typisch darüber.
 
 ## Tests
+
+Für den Freitext-A/B-Vergleich mit 500 Teilnehmenden starten beide Läufe mit
+`PARTICIPANTS=500 VOTE_WAVE_MS=3000 WS_URL=wss://…` und demselben Produktions-Overlay.
+Mit `WS_URL` bleiben alle Testteilnehmenden während der Antwortwelle per
+WebSocket verbunden. Der Bericht misst die Ergebnisbenachrichtigung und einen
+Wiederverbindungsdurchlauf mit demselben Ergebnisstand.
+`AUTOMATIC_TOPICS=0` misst den Vergleichslauf und `AUTOMATIC_TOPICS=1` startet
+die Encoder-Vorschau nach der Bündelungsfrist während der Antwortwelle. Der
+Bericht prüft die Überlappung und weist die Analysedauer separat aus. Mindestens
+drei abwechselnd geordnete Laufpaare pro Replikazahl auswerten. Zu den absoluten
+Live-SLOs kommen maximal 100 ms p95 und 200 ms p99 Zusatzlatenz je gemessenem
+Pfad im Median der paarweisen Differenzen. Bei einem bereits verletzten
+Ausgangs-SLO bleibt die Lastabnahme dieses Pfads offen.
 
 | Check                                                       | Befehl / Ort                                                                                                                                                                                                                                  |
 | ----------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

@@ -38782,6 +38782,59 @@
           <context context-type="sourcefile">src/app/features/quiz/quiz-learning-objectives/learning-objective-job.component.html</context>
         </context-group>
       </trans-unit>
+
+      <trans-unit id="sessionWordCloud.firstTopicsBusy" datatype="html">
+        <source>Themenanalyse wartet auf freie Kapazität</source>
+        <target>L’analisi tematica è in attesa di risorse</target>
+      </trans-unit>
+      <trans-unit id="sessionWordCloud.firstTopicsSearching" datatype="html">
+        <source>Themen werden gesucht …</source>
+        <target>Ricerca dei temi…</target>
+      </trans-unit>
+      <trans-unit id="sessionWordCloud.firstTopicsCooldown" datatype="html">
+        <source>Themenanalyse gerade nicht verfügbar. Ein neuer Versuch ist in Kürze möglich.</source>
+        <target>L’analisi tematica non è disponibile. Potrai riprovare tra poco.</target>
+      </trans-unit>
+      <trans-unit id="sessionWordCloud.firstTopicsUnavailable" datatype="html">
+        <source>Themenanalyse gerade nicht verfügbar</source>
+        <target>Analisi tematica non disponibile</target>
+      </trans-unit>
+      <trans-unit id="sessionWordCloud.firstTopicsScheduled" datatype="html">
+        <source>Nächste Themenanalyse vorgemerkt</source>
+        <target>Prossima analisi tematica programmata</target>
+      </trans-unit>
+      <trans-unit id="sessionWordCloud.firstTopicsWaiting" datatype="html">
+        <source>Noch keine gemeinsamen Themen · Warten auf neue Beiträge</source>
+        <target>Ancora nessun tema comune · In attesa di nuovi contributi</target>
+      </trans-unit>
+      <trans-unit id="sessionWordCloud.firstTopicsRetry" datatype="html">
+        <source>Erneut versuchen</source>
+        <target>Riprova</target>
+      </trans-unit>
+      <trans-unit id="sessionWordCloud.firstTopicsSubtitle" datatype="html">
+        <source>Ähnliche Beiträge stehen jetzt beisammen.</source>
+        <target>I contributi simili sono ora raggruppati.</target>
+      </trans-unit>
+      <trans-unit id="sessionWordCloud.firstTopicsAnnouncement" datatype="html">
+        <source>Themen. Ähnliche Beiträge stehen jetzt beisammen.</source>
+        <target>Temi. I contributi simili sono ora raggruppati.</target>
+      </trans-unit>
+      <trans-unit id="sessionWordCloud.firstTopicsNewContributions" datatype="html">
+        <source>Neue Beiträge noch nicht enthalten</source>
+        <target>I nuovi contributi non sono ancora inclusi</target>
+      </trans-unit>
+      <trans-unit id="sessionWordCloud.firstTopicsNoneCurrent" datatype="html">
+        <source>Keine gemeinsamen Themen im aktuellen Stand.</source>
+        <target>Nessun tema comune nei contributi attuali.</target>
+      </trans-unit>
+      <trans-unit id="sessionWordCloud.firstTopicsRetryReady" datatype="html">
+        <source>Du kannst die Themenanalyse erneut starten.</source>
+        <target>Puoi avviare di nuovo l’analisi tematica.</target>
+      </trans-unit>
+      <trans-unit id="sessionWordCloud.firstTopicsRecognized" datatype="html">
+        <source>Themen erkannt</source>
+        <target>Temi individuati</target>
+      </trans-unit>
   </body>
   </file>
 </xliff>

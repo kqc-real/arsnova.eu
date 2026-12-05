@@ -4499,6 +4499,39 @@ export const WordCloudPosAnalysisSchema = z.discriminatedUnion('kind', [
 ]);
 export type WordCloudPosAnalysis = z.infer<typeof WordCloudPosAnalysisSchema>;
 
+export const QaWordCloudFilterEnum = z.enum(['ALL_ELIGIBLE', 'PINNED_ONLY']);
+export type QaWordCloudFilter = z.infer<typeof QaWordCloudFilterEnum>;
+
+export const WordCloudFirstTopicsScopeSchema = z.discriminatedUnion('channel', [
+  z.object({ channel: z.literal('QA'), filter: QaWordCloudFilterEnum }),
+  z.object({ channel: z.literal('FREETEXT'), questionId: z.uuid() }),
+]);
+export type WordCloudFirstTopicsScope = z.infer<typeof WordCloudFirstTopicsScopeSchema>;
+
+const WordCloudFirstTopicsAttemptSchema = z.object({
+  scope: WordCloudFirstTopicsScopeSchema,
+  id: z.uuid(),
+  retryOf: z.uuid().optional(),
+  recoverRetry: z.literal(true).optional(),
+});
+export type WordCloudFirstTopicsAttempt = z.infer<typeof WordCloudFirstTopicsAttemptSchema>;
+
+export const WordCloudFirstTopicsStateSchema = z.object({
+  phase: z.enum(['open', 'dismissed', 'complete', 'unavailable']),
+  transitionId: z.uuid().optional(),
+  completedRetryId: z.uuid().optional(),
+  retryAfterRestartAt: z.number().int().nonnegative().optional(),
+  attemptId: z.uuid().optional(),
+  attemptStatus: z.enum(['running', 'busy', 'ready', 'no_topics', 'failed', 'disabled']).optional(),
+  nextAttemptAt: z.number().int().nonnegative().optional(),
+  serverNow: z.number().int().nonnegative().optional(),
+});
+export type WordCloudFirstTopicsState = z.infer<typeof WordCloudFirstTopicsStateSchema>;
+
+export const WordCloudFirstTopicsInputSchema = GetSessionInfoInputSchema.extend({
+  scope: WordCloudFirstTopicsScopeSchema,
+});
+
 /**
  * Darstellungsmetadaten. Bei älteren Snapshots und Projektionen können sie fehlen.
  * mode bleibt die angeforderte bzw. in der Toolbar gewählte Variante.
@@ -4510,6 +4543,8 @@ const WordCloudProjectionDisplaySchema = z.object({
   analysisStatus: WordCloudClusterStatusEnum.optional(),
   semanticFallbackReason: z.literal('no_shared_topics').optional(),
   analysisLanguage: WordCloudDisplayLocaleEnum.optional(),
+  firstTopicsTransitionId: z.uuid().optional(),
+  hasNewContributions: z.literal(true).optional(),
 });
 
 /** Gewichtungsbasis für Q&A-Word-Cloud-Analysen. */
@@ -4551,13 +4586,20 @@ export const AnalyzeWordCloudInputSchema = z.object({
   topicLabels: z
     .union([
       z.literal('preview'),
-      z.object({ snapshotHash: z.string().regex(/^[a-f0-9]{64}$/) }).strict(),
+      z
+        .object({
+          snapshotHash: z.string().regex(/^[a-f0-9]{64}$/),
+          deferred: z.literal(true).optional(),
+        })
+        .strict(),
     ])
     .optional(),
   /** Host-Neuanalyse: Snapshot-Cache umgehen, Hash bleibt gleich. */
   refresh: z.boolean().optional(),
   /** Serverseitige Q&A-Korpusrevision; trennt fachlich veraltete Cacheeinträge. */
   corpusRevision: z.string().min(1).max(100).optional(),
+  /** Bei nachgelagerten Freitext-Labels verweist `id` auf den bestätigten Erstversuch. */
+  firstTopics: WordCloudFirstTopicsAttemptSchema.optional(),
 });
 export type AnalyzeWordCloudInput = z.infer<typeof AnalyzeWordCloudInputSchema>;
 
@@ -4620,6 +4662,8 @@ export const WordCloudAnalysisResultDTOSchema = z.object({
   entries: z.array(WordCloudAnalysisEntryDTOSchema),
   /** Usable contributions in the analysis request, including sources without a displayed entry. */
   analyzedItemCount: z.number().int().min(0).max(WORD_CLOUD_MAX_ANALYZE_ITEMS).optional(),
+  /** Actual attempt behind an automatic preview, including replays from another replica. */
+  firstTopicsAttemptId: z.uuid().optional(),
   topicLabelsPending: z.boolean().optional(),
   /** A semantic request with too few usable sources or no reliable cluster. */
   semanticFallbackReason: z.literal('no_shared_topics').optional(),
@@ -4657,8 +4701,6 @@ export function getWordCloudResultDisplayMode(
   return 'LEXICAL';
 }
 
-export const QaWordCloudFilterEnum = z.enum(['ALL_ELIGIBLE', 'PINNED_ONLY']);
-export type QaWordCloudFilter = z.infer<typeof QaWordCloudFilterEnum>;
 export const QA_WORD_CLOUD_MAX_OUTPUT_ENTRIES = 80;
 export const QA_WORD_CLOUD_MAX_EXPLANATION_MEMBERS = 1;
 export const QA_WORD_CLOUD_MAX_EXPLANATION_TEXT_CHARS = 128;
@@ -4772,6 +4814,7 @@ export const QaWordCloudEvidenceOutputSchema = z
 
 /** Host-Q&A-Wortwolke, die der Presenter 1:1 projiziert (Variante, Metrik, Glättung, Analyse). */
 export const QaWordCloudPresenterProjectionDTOSchema = WordCloudProjectionDisplaySchema.extend({
+  firstTopicsFilter: QaWordCloudFilterEnum.optional(),
   mode: WordCloudAnalysisVariantEnum,
   metric: WordCloudWeightMetricEnum,
   locale: WordCloudAnalysisLocaleEnum.nullable(),
@@ -4792,6 +4835,7 @@ export type QaWordCloudPresenterProjectionDTO = z.infer<
 
 export const SetQaWordCloudProjectionInputSchema = GetSessionInfoInputSchema.extend({
   projection: QaWordCloudPresenterProjectionDTOSchema,
+  expectedFirstTopicsFilter: QaWordCloudFilterEnum.nullable().optional(),
   /** Übernimmt Kanal, Snapshot und Presenter-Fläche in einem Host-Kommando. */
   activate: z.boolean().optional().default(false),
 });
@@ -4858,6 +4902,7 @@ export const SetFreetextWordCloudWordSelectionOutputSchema =
 
 export const SetFreetextWordCloudProjectionInputSchema = GetSessionInfoInputSchema.extend({
   projection: FreetextWordCloudPresenterProjectionDTOSchema,
+  preserveConfirmed: z.boolean().optional(),
 });
 export type SetFreetextWordCloudProjectionInput = z.infer<
   typeof SetFreetextWordCloudProjectionInputSchema
@@ -4872,6 +4917,37 @@ export const GetFreetextWordCloudProjectionOutputSchema = z.object({
 export type GetFreetextWordCloudProjectionOutput = z.infer<
   typeof GetFreetextWordCloudProjectionOutputSchema
 >;
+
+export const WordCloudFirstTopicsProjectionSchema = z.discriminatedUnion('channel', [
+  z.object({ channel: z.literal('QA'), value: QaWordCloudPresenterProjectionDTOSchema }),
+  z.object({
+    channel: z.literal('FREETEXT'),
+    value: FreetextWordCloudPresenterProjectionDTOSchema,
+  }),
+]);
+export type WordCloudFirstTopicsProjection = z.infer<typeof WordCloudFirstTopicsProjectionSchema>;
+
+const WordCloudConfirmedTopicsSchema = z.discriminatedUnion('channel', [
+  z.object({ channel: z.literal('QA'), result: AnalyzeQaWordCloudOutputSchema }),
+  z.object({ channel: z.literal('FREETEXT'), result: AnalyzeWordCloudOutputSchema }),
+]);
+export type WordCloudConfirmedTopics = z.infer<typeof WordCloudConfirmedTopicsSchema>;
+
+export const WordCloudFirstTopicsReadStateSchema = WordCloudFirstTopicsStateSchema.extend({
+  confirmed: WordCloudConfirmedTopicsSchema.optional(),
+});
+export type WordCloudFirstTopicsReadState = z.infer<typeof WordCloudFirstTopicsReadStateSchema>;
+
+export const SetWordCloudFirstTopicsInputSchema = WordCloudFirstTopicsInputSchema.extend({
+  action: z.discriminatedUnion('kind', [
+    z.object({ kind: z.literal('dismiss'), discardConfirmed: z.boolean().optional() }),
+    z.object({
+      kind: z.literal('complete'),
+      attemptId: z.uuid(),
+      projection: WordCloudFirstTopicsProjectionSchema.optional(),
+    }),
+  ]),
+});
 
 /** DTO: Live-Zustand authorisierter Quiz-Kopien (Story 1.10). */
 export const ActiveQuizLiveStateDTOSchema = z.object({
