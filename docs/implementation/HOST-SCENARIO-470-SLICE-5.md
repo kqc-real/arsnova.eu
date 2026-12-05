@@ -22,7 +22,7 @@ Die [Host-Führung mit vollständiger Abnahmematrix](../ui/HOST-FUEHRUNG.md) ord
 
 Keine Änderungen an Backend, Prisma, tRPC oder Shared-Zod; keine neuen Aufgabenfelder auf dem Server. Aufgaben bleiben optionale lokale Präferenzen. `channels`, `preferredChannel`, Fristen und Berechtigungen stammen weiter vom Server. Keine Migration, Löschung bestehender Sessions oder Änderung von Host-Capabilities, Quiz-Sammlungen, Effective-Vote-Regeln, fachlichen Defaults, Teilnahme- oder Present-Payloads.
 
-`showChannelNavigation` und `showChannelTabs` bleiben unabhängig, `#host-live-content` und Scrollziele erhalten. Ein geschlossener Kanal bleibt aktiviert. Keine zusätzlichen Presenter-, Musik- oder Stopp-Trigger. Standalone-Blitzlicht bleibt Legacy bis Story 8.10. Die Korrektur der Codeanzeige betrifft lediglich deren zugänglichen Text, keinen neuen Legacy-Einstieg.
+`showChannelNavigation` und `showChannelTabs` bleiben unabhängig, `#host-live-content` und Scrollziele erhalten. Ein geschlossener Kanal bleibt aktiviert. Keine zusätzlichen Presenter-, Musik- oder Stopp-Trigger. Story 8.10 hat den kanallosen Start entfernt. Die Korrektur der Codeanzeige betrifft lediglich deren zugänglichen Text, keinen neuen Legacy-Einstieg.
 
 Die [getrennten Endeaktionen](../ui/HOST-FUEHRUNG.md#quizabschluss-fragenwand-schließen-home-und-sessionende) sind ausdrücklich dokumentiert: Quizabschluss erhält offene Nebenformate; Fragenwand schließen ist eine Kanalaktion; laufendes Verlassen mit offenem Q&A versucht zusätzlich Blitzlicht zu schließen, blockiert aber bei dessen Fehler die Navigation nicht. Home aus `FINISHED` verwendet seinen bisherigen eigenen Abschluss-/Presenter-Dismiss. Globales Sessionende benötigt die bestehende Bestätigung.
 

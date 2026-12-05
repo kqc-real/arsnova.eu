@@ -7,15 +7,6 @@ import { FeedbackHostComponent } from './feedback-host.component';
 import type { QuickFeedbackResult } from '@arsnova/shared-types';
 import type { SpecAccess } from '../../testing/spec-access';
 
-const { clearFeedbackHostTokenMock, setFeedbackHostTokenMock } = vi.hoisted(() => ({
-  clearFeedbackHostTokenMock: vi.fn(),
-  setFeedbackHostTokenMock: vi.fn(),
-}));
-
-const { clearHostTokenMock } = vi.hoisted(() => ({
-  clearHostTokenMock: vi.fn(),
-}));
-
 const { onHostResultsSubscribeMock } = vi.hoisted(() => {
   const impl = vi.fn((_input: never, _opts: never) => ({ unsubscribe: vi.fn() }));
   return {
@@ -30,15 +21,6 @@ const { onHostResultsSubscribeMock } = vi.hoisted(() => {
     }),
   };
 });
-
-vi.mock('../../core/feedback-host-token', () => ({
-  clearFeedbackHostToken: clearFeedbackHostTokenMock,
-  setFeedbackHostToken: setFeedbackHostTokenMock,
-}));
-
-vi.mock('../../core/host-session-token', () => ({
-  clearHostToken: clearHostTokenMock,
-}));
 
 vi.mock('../../core/trpc.client', () => ({
   trpc: {
@@ -103,21 +85,27 @@ describe('FeedbackHostComponent', () => {
   }
 
   function createEmbeddedFixture(initial?: QuickFeedbackResult) {
-    const fixture = TestBed.createComponent(FeedbackHostComponent);
-    fixture.componentRef.setInput('embeddedInSession', true);
-    fixture.componentRef.setInput('sessionCode', 'ABC123');
-    const comp = fixture.componentInstance;
-    vi.spyOn(comp, 'ngOnInit').mockResolvedValue(undefined);
-    const applyResult = (data: QuickFeedbackResult) => {
-      (comp as unknown as { applyHostResult(data: QuickFeedbackResult): void }).applyHostResult(
-        data,
-      );
-    };
-    if (initial) {
-      applyResult(initial);
+    const ngOnInit = vi
+      .spyOn(FeedbackHostComponent.prototype, 'ngOnInit')
+      .mockResolvedValue(undefined);
+    try {
+      const fixture = TestBed.createComponent(FeedbackHostComponent);
+      fixture.componentRef.setInput('embeddedInSession', true);
+      fixture.componentRef.setInput('sessionCode', 'ABC123');
+      const comp = fixture.componentInstance;
+      const applyResult = (data: QuickFeedbackResult) => {
+        (comp as unknown as { applyHostResult(data: QuickFeedbackResult): void }).applyHostResult(
+          data,
+        );
+      };
+      if (initial) {
+        applyResult(initial);
+      }
+      fixture.detectChanges();
+      return { fixture, comp, applyResult };
+    } finally {
+      ngOnInit.mockRestore();
     }
-    fixture.detectChanges();
-    return { fixture, comp, applyResult };
   }
 
   const moodRound: QuickFeedbackResult = {
@@ -566,22 +554,6 @@ describe('FeedbackHostComponent', () => {
     }
   });
 
-  it('baut Standalone-Feedback-Links unter einem localized production base href', () => {
-    const base = document.createElement('base');
-    base.setAttribute('href', '/es/');
-    document.head.prepend(base);
-
-    try {
-      const fixture = TestBed.createComponent(FeedbackHostComponent);
-      expect(fixture.componentInstance.joinUrl).toBe(
-        `${window.location.origin}/es/feedback/ABC123/vote`,
-      );
-      fixture.destroy();
-    } finally {
-      base.remove();
-    }
-  });
-
   it('blockiert den Formatwechsel nach Stimmen und zeigt einen Hinweis', async () => {
     const { trpc } = await import('../../core/trpc.client');
     const snackBarSpy = vi.spyOn(TestBed.inject(MatSnackBar), 'open');
@@ -668,6 +640,32 @@ describe('FeedbackHostComponent', () => {
     });
     expect(navigateSpy).not.toHaveBeenCalled();
     expect(navigateByUrlSpy).not.toHaveBeenCalled();
+  });
+
+  it('startet eine eingebettete Session-Runde nur mit dem Session-Code', async () => {
+    const { trpc } = await import('../../core/trpc.client');
+    const route = TestBed.inject(ActivatedRoute);
+    (route.snapshot as { paramMap: ReturnType<typeof convertToParamMap> }).paramMap =
+      convertToParamMap({});
+    const router = TestBed.inject(Router);
+    const navigateSpy = vi.spyOn(router, 'navigate').mockResolvedValue(true);
+    vi.mocked(trpc.quickFeedback.create.mutate).mockClear();
+
+    const fixture = TestBed.createComponent(FeedbackHostComponent);
+    fixture.componentRef.setInput('embeddedInSession', true);
+    fixture.componentRef.setInput('sessionCode', 'SES123');
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    await fixture.componentInstance.startRound('TEMPO');
+
+    expect(trpc.quickFeedback.create.mutate).toHaveBeenCalledTimes(1);
+    expect(trpc.quickFeedback.create.mutate).toHaveBeenCalledWith({
+      sessionCode: 'SES123',
+      type: 'TEMPO',
+    });
+    expect(navigateSpy).not.toHaveBeenCalled();
+    fixture.destroy();
   });
 
   it('startet nach einem fehlgeschlagenen Ergebnisabruf keine neue Runde', async () => {
@@ -885,254 +883,6 @@ describe('FeedbackHostComponent', () => {
     fixture.destroy();
   });
 
-  it('rendert aktualisierte Standalone-Ergebnisse auch bei offenem Beitritts-Overlay', async () => {
-    const fixture = TestBed.createComponent(FeedbackHostComponent);
-    fixture.componentInstance.result.set({
-      type: 'MOOD',
-      locked: false,
-      totalVotes: 0,
-      distribution: { POSITIVE: 0, NEUTRAL: 0, NEGATIVE: 0 },
-    });
-
-    fixture.componentInstance.feedbackJoinPopoverOpen.set(true);
-    fixture.detectChanges();
-    fixture.componentInstance.result.set({
-      type: 'MOOD',
-      locked: false,
-      totalVotes: 1,
-      distribution: { POSITIVE: 1, NEUTRAL: 0, NEGATIVE: 0 },
-    });
-    fixture.detectChanges();
-
-    expect(fixture.componentInstance.feedbackJoinPopoverOpen()).toBe(true);
-    expect(fixture.nativeElement.textContent).toContain('1 Stimme');
-    expect(fixture.nativeElement.querySelectorAll('.cdk-focus-trap-anchor')).toHaveLength(2);
-    expect(
-      fixture.nativeElement.querySelector(
-        '.feedback-host__join-menu-head .dialog-title-header__icon',
-      ),
-    ).toBeNull();
-    fixture.destroy();
-  });
-
-  it('zeigt den Standalone-Join-Trigger nur als QR-Icon mit zugaenglichem Namen', () => {
-    const fixture = TestBed.createComponent(FeedbackHostComponent);
-    fixture.componentRef.setInput('embeddedInSession', false);
-    fixture.componentInstance.result.set({
-      type: 'MOOD',
-      locked: false,
-      totalVotes: 0,
-      distribution: { POSITIVE: 0, NEUTRAL: 0, NEGATIVE: 0 },
-    });
-    fixture.detectChanges();
-
-    const joinControl = fixture.nativeElement.querySelector(
-      '.feedback-host__standalone-join-control',
-    ) as HTMLButtonElement | null;
-
-    expect(joinControl).not.toBeNull();
-    expect(joinControl?.getAttribute('aria-label')).toBe('Beitrittsinformationen öffnen');
-    expect(joinControl?.querySelector('mat-icon')?.textContent?.trim()).toBe('qr_code_2');
-    expect(joinControl?.textContent?.replace(/\s+/g, ' ').trim()).toBe('qr_code_2');
-    const liveCode = fixture.nativeElement.querySelector(
-      '.feedback-host__standalone-code',
-    ) as HTMLElement;
-    expect(liveCode).not.toBeNull();
-    expect(liveCode.hasAttribute('aria-label')).toBe(false);
-    expect(liveCode.querySelector('.sr-only')?.textContent?.trim()).toBe('Session-Code ABC123');
-    expect(liveCode.querySelector('[aria-hidden="true"]')?.textContent?.trim()).toBe('ABC123');
-    fixture.destroy();
-  });
-
-  it('zeigt im Beitritts-Overlay Host und Code und stellt nach Abbau der Fokusfalle den Trigger wieder her', async () => {
-    const fixture = TestBed.createComponent(FeedbackHostComponent);
-    fixture.componentRef.setInput('embeddedInSession', false);
-    fixture.componentInstance.result.set({
-      type: 'MOOD',
-      locked: false,
-      totalVotes: 0,
-      distribution: { POSITIVE: 0, NEUTRAL: 0, NEGATIVE: 0 },
-    });
-    fixture.detectChanges();
-    fixture.nativeElement.setAttribute('tabindex', '-1');
-    fixture.nativeElement.focus();
-    fixture.componentInstance.feedbackJoinPopoverOpen.set(true);
-    fixture.detectChanges();
-    await fixture.whenStable();
-
-    const overlay = fixture.nativeElement.querySelector(
-      '.feedback-host__join-viewport-overlay',
-    ) as HTMLElement | null;
-    expect(overlay).not.toBeNull();
-    const overlayCode = overlay?.querySelector('.feedback-host__join-menu-origin--code');
-    expect(overlayCode).not.toBeNull();
-    expect(overlayCode?.hasAttribute('aria-label')).toBe(false);
-    expect(overlayCode?.querySelector('.sr-only')?.textContent?.trim()).toBe('Session-Code ABC123');
-    expect(overlayCode?.querySelector('[aria-hidden="true"]')?.textContent?.trim()).toBe('ABC123');
-    expect(overlay?.textContent).toContain('Link kopieren');
-    expect(overlay?.textContent).not.toContain('Session-Link kopieren');
-    fixture.componentInstance.closeFeedbackJoinPopover();
-    await Promise.resolve();
-    fixture.detectChanges();
-    await fixture.whenStable();
-    expect(fixture.nativeElement.querySelector('.feedback-host__join-viewport-overlay')).toBeNull();
-    expect(document.activeElement).toBe(
-      fixture.nativeElement.querySelector('[aria-controls="feedback-host-join-info"]'),
-    );
-    fixture.destroy();
-  });
-
-  it('überlässt das globale Ende im eingebetteten Modus dem gemeinsamen Session-Host', async () => {
-    const { trpc } = await import('../../core/trpc.client');
-    const router = TestBed.inject(Router);
-    const navigateByUrlSpy = vi.spyOn(router, 'navigateByUrl').mockResolvedValue(true);
-    const snackBarSpy = vi.spyOn(TestBed.inject(MatSnackBar), 'open');
-
-    const fixture = TestBed.createComponent(FeedbackHostComponent);
-    fixture.componentRef.setInput('embeddedInSession', true);
-    fixture.detectChanges();
-    const comp = fixture.componentInstance;
-
-    comp.endSession();
-
-    expect(snackBarSpy).not.toHaveBeenCalled();
-    expect(trpc.session.end.mutate).not.toHaveBeenCalled();
-    expect(trpc.session.dismissFinishProjection.mutate).not.toHaveBeenCalled();
-    expect(clearHostTokenMock).not.toHaveBeenCalled();
-    expect(clearFeedbackHostTokenMock).not.toHaveBeenCalled();
-    expect(navigateByUrlSpy).not.toHaveBeenCalled();
-    fixture.destroy();
-  });
-
-  it('beendet ein direkt gestartetes Blitzlicht und navigiert zur Startseite', async () => {
-    const { trpc } = await import('../../core/trpc.client');
-    const router = TestBed.inject(Router);
-    const navigateByUrlSpy = vi.spyOn(router, 'navigateByUrl').mockResolvedValue(true);
-    const onActionSubscribe = vi.fn((callback: () => void) => {
-      callback();
-      return { unsubscribe: vi.fn() };
-    });
-    const snackBarSpy = vi.spyOn(TestBed.inject(MatSnackBar), 'open').mockReturnValue({
-      onAction: () => ({ subscribe: onActionSubscribe }),
-    } as never);
-
-    const comp = createComponent();
-
-    comp.endSession();
-    await Promise.resolve();
-
-    expect(snackBarSpy).toHaveBeenCalledWith(
-      'Das Blitzlicht wird beendet. Es werden alle Ergebnisse gelöscht.',
-      'Trotzdem beenden',
-      { duration: 7000 },
-    );
-    expect(trpc.quickFeedback.end.mutate).toHaveBeenCalledWith({ sessionCode: 'ABC123' });
-    expect(clearFeedbackHostTokenMock).toHaveBeenCalledWith('ABC123');
-    expect(trpc.session.end.mutate).not.toHaveBeenCalled();
-    expect(navigateByUrlSpy).toHaveBeenCalledWith('/', { replaceUrl: true });
-    expect(onActionSubscribe).toHaveBeenCalled();
-  });
-
-  it('fixiert im Standalone-Host die primaere Aktion "Vergleichsrunde" unten neben "Blitzlicht beenden"', () => {
-    const fixture = TestBed.createComponent(FeedbackHostComponent);
-    const comp = fixture.componentInstance;
-    comp.result.set({
-      type: 'MOOD',
-      locked: false,
-      totalVotes: 4,
-      distribution: { POSITIVE: 2, NEUTRAL: 1, NEGATIVE: 1 },
-    });
-    fixture.detectChanges();
-
-    const bottomActions = fixture.nativeElement.querySelector(
-      '.feedback-host__bottom-actions',
-    ) as HTMLElement | null;
-    const inlineActions = fixture.nativeElement.querySelector(
-      '.feedback-host__actions',
-    ) as HTMLElement | null;
-
-    expect(bottomActions?.textContent).toContain('Vergleichsrunde');
-    expect(bottomActions?.textContent).toContain('Blitzlicht beenden');
-    expect(inlineActions?.textContent).not.toContain('Link kopieren');
-    expect(inlineActions?.textContent).toContain('Zurücksetzen');
-    expect(inlineActions?.textContent).not.toContain('Vergleichsrunde');
-    expect(inlineActions?.textContent).not.toContain('Blitzlicht beenden');
-  });
-
-  it('fixiert im Standalone-Host bei Diskussionsphase die Aktion "Zweite Abstimmung" unten', () => {
-    const fixture = TestBed.createComponent(FeedbackHostComponent);
-    const comp = fixture.componentInstance;
-    comp.result.set({
-      type: 'MOOD',
-      locked: false,
-      discussion: true,
-      totalVotes: 4,
-      distribution: { POSITIVE: 2, NEUTRAL: 1, NEGATIVE: 1 },
-    });
-    fixture.detectChanges();
-
-    const bottomActions = fixture.nativeElement.querySelector(
-      '.feedback-host__bottom-actions',
-    ) as HTMLElement | null;
-
-    expect(bottomActions?.textContent).toContain('Zweite Abstimmung');
-    expect(bottomActions?.textContent).toContain('Blitzlicht beenden');
-  });
-
-  it('leitet Wheel- und Touch-Scrollen über den Standalone-Aktionen an den Hauptinhalt weiter', () => {
-    const fixture = TestBed.createComponent(FeedbackHostComponent);
-    const main = document.createElement('main');
-    main.id = 'main-content';
-    main.scrollTop = 100;
-    document.body.append(main);
-
-    const wheelPreventDefault = vi.fn();
-    const zoomPreventDefault = vi.fn();
-    const shortTouchPreventDefault = vi.fn();
-    const scrollTouchPreventDefault = vi.fn();
-
-    try {
-      fixture.componentInstance.onBottomActionsWheel({
-        deltaY: 2,
-        deltaMode: 1,
-        cancelable: true,
-        preventDefault: wheelPreventDefault,
-      } as unknown as WheelEvent);
-
-      fixture.componentInstance.onBottomActionsWheel({
-        ctrlKey: true,
-        deltaY: 100,
-        deltaMode: 0,
-        cancelable: true,
-        preventDefault: zoomPreventDefault,
-      } as unknown as WheelEvent);
-
-      fixture.componentInstance.onBottomActionsTouchStart({
-        touches: [{ clientY: 300 }],
-      } as unknown as TouchEvent);
-      fixture.componentInstance.onBottomActionsTouchMove({
-        touches: [{ clientY: 296 }],
-        cancelable: true,
-        preventDefault: shortTouchPreventDefault,
-      } as unknown as TouchEvent);
-      fixture.componentInstance.onBottomActionsTouchMove({
-        touches: [{ clientY: 280 }],
-        cancelable: true,
-        preventDefault: scrollTouchPreventDefault,
-      } as unknown as TouchEvent);
-      fixture.componentInstance.onBottomActionsTouchEnd();
-
-      expect(main.scrollTop).toBe(152);
-      expect(wheelPreventDefault).toHaveBeenCalledOnce();
-      expect(zoomPreventDefault).not.toHaveBeenCalled();
-      expect(shortTouchPreventDefault).not.toHaveBeenCalled();
-      expect(scrollTouchPreventDefault).toHaveBeenCalledOnce();
-    } finally {
-      main.remove();
-      fixture.destroy();
-    }
-  });
-
   it('priorisiert die destruktiven MD3-Farben vor nachgeladenen Tonal-Button-Stilen', async () => {
     const { readFileSync } = await import('node:fs');
     const { fileURLToPath } = await import('node:url');
@@ -1231,72 +981,6 @@ describe('FeedbackHostComponent', () => {
     expect(
       primary.compareDocumentPosition(settings) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
-    fixture.destroy();
-  });
-
-  it('zeigt im Standalone-Tempo-Modus Tendenz, Zaehler, Umschalter und Ende-Aktion', () => {
-    const fixture = TestBed.createComponent(FeedbackHostComponent);
-    const comp = fixture.componentInstance;
-    comp.result.set({
-      type: 'TEMPO',
-      locked: false,
-      totalVotes: 9,
-      distribution: { SPEED_UP: 0, FOLLOWING: 7, SLOW_DOWN: 2, LOST: 0 },
-      tempoTrend: {
-        status: 'FOLLOWING',
-        active: true,
-        activeParticipants: 12,
-        tempoVotes: 9,
-        requiredVotes: 3,
-        windowSeconds: 60,
-        bucketSeconds: 15,
-      },
-    });
-    comp.tempoViewMode.set('trend');
-    fixture.detectChanges();
-
-    const text = fixture.nativeElement.textContent;
-    expect(text).toContain('Die Mehrheit kann folgen.');
-    expect(text).toContain('Online');
-    expect(text).toContain('Im Barometer');
-    expect(text).not.toContain('12 aktive Personen');
-    expect(text).not.toContain('9 Rückmeldungen');
-    expect(text).toContain('Details');
-    expect(text).toContain('Tendenz');
-    expect(text).toContain('Blitzlicht beenden');
-    const trendPane = fixture.nativeElement.querySelector(
-      '.feedback-host__tempo-pane:has(.feedback-host__tempo-trend)',
-    );
-    const detailsPane = fixture.nativeElement.querySelector(
-      '.feedback-host__tempo-pane:has(.feedback-host__tempo-strip)',
-    );
-    expect(trendPane?.getAttribute('aria-hidden')).toBeNull();
-    expect(detailsPane?.getAttribute('aria-hidden')).toBe('true');
-    expect(detailsPane?.hasAttribute('inert')).toBe(true);
-    expect(
-      fixture.nativeElement.querySelector('.feedback-host__tempo-trend--standalone'),
-    ).toBeTruthy();
-    expect(
-      fixture.nativeElement.querySelector('.feedback-host__tempo-trend-icon')?.textContent?.trim(),
-    ).toBe('🙂');
-
-    const detailsButton = Array.from(
-      (fixture.nativeElement as HTMLElement).querySelectorAll<HTMLButtonElement>(
-        '.feedback-host__tempo-view-button',
-      ),
-    ).find((button) => button.textContent?.includes('Details'));
-    detailsButton?.click();
-    fixture.detectChanges();
-
-    expect(fixture.nativeElement.querySelector('.feedback-host__tempo-strip')).toBeTruthy();
-    expect(fixture.nativeElement.textContent).toContain('9 Teilnehmende im Barometer');
-    expect(
-      fixture.nativeElement.querySelector('.feedback-host__tempo-strip-icon')?.textContent?.trim(),
-    ).toBe('🙂');
-    expect(fixture.nativeElement.querySelector('.feedback-host__bars')).toBeTruthy();
-    expect(trendPane?.getAttribute('aria-hidden')).toBe('true');
-    expect(detailsPane?.getAttribute('aria-hidden')).toBeNull();
-    expect(fixture.nativeElement.querySelector('.feedback-host__tempo-trend')).not.toBeNull();
     fixture.destroy();
   });
 

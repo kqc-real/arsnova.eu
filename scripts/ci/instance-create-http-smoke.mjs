@@ -68,11 +68,9 @@ const quiz = {
   ],
 };
 const qa = { qaEnabled: true, title: 'HTTP-Smoke Q&A' };
-const standaloneFeedback = { type: 'TEMPO' };
 const creates = [
   ['quiz.upload', quiz],
   ['session.create', qa],
-  ['quickFeedback.create', standaloneFeedback],
 ];
 
 assert.deepEqual(await succeed('instance.getCreatePolicy', { method: 'GET' }), {
@@ -118,15 +116,6 @@ const qaInfo = await succeed('session.getInfo', {
 });
 assert.equal(qaInfo.channels?.qa.open, true);
 assert.equal(qaInfo.channels?.qa.title, qa.title);
-const standalone = await succeed('quickFeedback.create', { input: standaloneFeedback, headers });
-assert.ok(standalone.hostToken);
-assert.equal(standalone.sessionCode.length, 6);
-const results = await succeed('quickFeedback.hostResults', {
-  input: { sessionCode: standalone.sessionCode },
-  headers: { 'x-feedback-host-token': standalone.hostToken },
-  method: 'GET',
-});
-assert.equal(results.type, standaloneFeedback.type);
 
 for (const [path, input] of creates) {
   const error = await reject(path, { input, headers }, 429, 'TOO_MANY_REQUESTS');
@@ -148,7 +137,7 @@ const round = await succeed('quickFeedback.create', {
   headers: hostHeaders,
 });
 assert.equal(round.sessionCode, session.code);
-assert.equal(round.hostToken, null);
+assert.equal(round.feedbackId, `qf:${session.code}`);
 const sessionResults = await succeed('quickFeedback.sessionHostResults', {
   input: { sessionCode: session.code },
   headers: hostHeaders,

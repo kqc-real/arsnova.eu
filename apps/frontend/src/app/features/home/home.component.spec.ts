@@ -22,14 +22,6 @@ import {
 } from '../../core/host-recovery-access';
 import type { SessionInfoDTO } from '@arsnova/shared-types';
 
-const { setFeedbackHostTokenMock } = vi.hoisted(() => ({
-  setFeedbackHostTokenMock: vi.fn(),
-}));
-
-vi.mock('../../core/feedback-host-token', () => ({
-  setFeedbackHostToken: setFeedbackHostTokenMock,
-}));
-
 vi.mock('../../core/trpc.client', () => ({
   setHostToken: vi.fn(),
   setPendingHostSessionCode: vi.fn(),
@@ -3050,7 +3042,50 @@ describe('HomeComponent', () => {
       comp.sessionCode.set('QF1234');
       await comp.joinSession();
 
-      expect(navSpy).toHaveBeenCalledWith(['feedback', 'QF1234', 'vote']);
+      expect(navSpy).toHaveBeenCalledWith(['session', 'QF1234', 'vote'], {
+        queryParams: { tab: 'quickFeedback' },
+      });
+    });
+
+    it('öffnet bei geschlossenem Blitzlicht den normalen Session-Beitritt', async () => {
+      const { trpc } = await import('../../core/trpc.client');
+      vi.mocked(trpc.quickFeedback.isActive.query).mockResolvedValueOnce({
+        active: false,
+        sessionStatus: 'ACTIVE',
+        sessionType: 'QUIZ',
+        qaJoinable: false,
+      });
+
+      const comp = createHomeComponent();
+      const router = TestBed.inject(Router);
+      const navSpy = vi.spyOn(router, 'navigate').mockResolvedValue(true);
+
+      comp.sessionCode.set('QF1234');
+      await comp.joinSession();
+
+      expect(navSpy).toHaveBeenCalledWith(['join', 'QF1234']);
+    });
+
+    it('öffnet ein aktives Session-Blitzlicht direkt im Session-Vote', async () => {
+      const { trpc } = await import('../../core/trpc.client');
+      vi.mocked(trpc.quickFeedback.isActive.query).mockResolvedValueOnce({
+        active: true,
+        sessionStatus: 'ACTIVE',
+        sessionType: 'QUIZ',
+        qaJoinable: false,
+      });
+
+      const comp = createHomeComponent();
+      const router = TestBed.inject(Router);
+      const navSpy = vi.spyOn(router, 'navigate').mockResolvedValue(true);
+
+      comp.sessionCode.set('QF1234');
+      await comp.joinSession();
+
+      expect(navSpy).toHaveBeenCalledWith(['session', 'QF1234', 'vote'], {
+        queryParams: { tab: 'quickFeedback' },
+      });
+      expect(navSpy).not.toHaveBeenCalledWith(['join', 'QF1234']);
     });
 
     it('speichert Code in recentSessionCodes', async () => {
@@ -3180,29 +3215,7 @@ describe('HomeComponent', () => {
     });
   });
 
-  describe('startQuickFeedback', () => {
-    it('erstellt ein Blitzlicht und navigiert direkt zur Host-Ansicht', async () => {
-      const { trpc } = await import('../../core/trpc.client');
-      vi.mocked(trpc.quickFeedback.create.mutate).mockResolvedValueOnce({
-        feedbackId: 'qf:ABC123',
-        sessionCode: 'ABC123',
-        hostToken: 'feedback-owner-token',
-      });
-
-      const comp = createHomeComponent();
-      const router = TestBed.inject(Router);
-      const navSpy = vi.spyOn(router, 'navigate').mockResolvedValue(true);
-
-      await comp.startQuickFeedback('TRUEFALSE_UNKNOWN');
-
-      expect(trpc.quickFeedback.create.mutate).toHaveBeenCalledWith({
-        type: 'TRUEFALSE_UNKNOWN',
-      });
-      expect(setFeedbackHostTokenMock).toHaveBeenCalledWith('ABC123', 'feedback-owner-token');
-      expect(navSpy).toHaveBeenCalledWith(['feedback', 'ABC123']);
-      expect(comp.quickFeedbackError()).toBeNull();
-    });
-
+  describe('startSessionBoundQuickFeedback', () => {
     it.each(QUICK_FEEDBACK_HOME_CHIPS)(
       'startet den sichtbaren $type-Chip ohne Dialog genau einmal in einer Session',
       async ({ type, label }) => {

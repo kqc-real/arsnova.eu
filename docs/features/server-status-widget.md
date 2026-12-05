@@ -15,10 +15,11 @@ ein schmales Warnbanner **unterhalb der Header-Leiste** mit Kurztext und Link
 „Mehr erfahren“ auf denselben Dialog. Bei Grün oder Grau (inkl. `unknown` / Messausfall)
 bleibt das Banner ausgeblendet.
 
-Der Footer (und damit Status-Einstieg sowie Banner) wird **nicht** angezeigt auf der
-**Standalone-Blitzlicht-Route** (`/feedback/...`) und in der **immersiven Host-Ansicht**
-(`isImmersiveHostView`). Auf Join- und Session-Live-Routen bleibt der Status-Einstieg
-ausgeblendet (Polling unterdrückt).
+Der Footer (und damit Status-Einstieg sowie Banner) wird in der **immersiven Host-Ansicht**
+(`isImmersiveHostView`) nicht angezeigt. Alte `/feedback/...`-Adressen leiten in den
+Session-Vote um; solange die Adresse noch `/feedback/` enthält, bleibt der Footer ebenfalls
+ausgeblendet. Auf Join- und Session-Live-Routen bleibt der Status-Einstieg ausgeblendet
+(Polling unterdrückt).
 
 ### Bereich Betrieb
 

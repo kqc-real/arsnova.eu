@@ -630,7 +630,7 @@ const de: Messages = {
       {
         question: 'Kann ich auf meiner Instanz einen Freigabecode für Live-Starts verlangen?',
         answer:
-          'Ja. Im Eigenbetrieb kannst du Quiz-Uploads, neue Live-Sessions und eigenständige Blitzlichter mit einem Freigabecode schützen. Hosts erhalten den Code von dir und geben ihn bei der ersten geschützten Aktion im Browser-Tab ein. Die Freigabe gilt standardmäßig acht Stunden. Teilnehmende treten per Session-Code oder QR-Link bei. Quizze lassen sich auch ohne Freigabecode lokal erstellen und bearbeiten.',
+          'Ja. Im Eigenbetrieb kannst du Quiz-Uploads und neue Live-Sessions mit einem Freigabecode schützen. Blitzlicht startet danach mit dem Zugang der Session. Hosts erhalten den Code von dir und geben ihn bei der ersten geschützten Aktion im Browser-Tab ein. Die Freigabe gilt standardmäßig acht Stunden. Teilnehmende treten per Session-Code oder QR-Link bei. Quizze lassen sich auch ohne Freigabecode lokal erstellen und bearbeiten.',
         link: { label: 'Freigabecode einrichten (GitHub)', target: 'instanceCreateAccess' },
       },
       {

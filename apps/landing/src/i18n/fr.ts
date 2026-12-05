@@ -639,7 +639,7 @@ const fr: Messages = {
       {
         question: 'Puis-je exiger un code d’accès pour les lancements en direct sur mon instance ?',
         answer:
-          'Oui. Si tu héberges la plateforme, tu peux exiger un code d’accès pour envoyer des quiz sur le serveur, lancer de nouvelles sessions en direct et démarrer un feedback express autonome. Les animateurs reçoivent le code de ta part et le saisissent lors de la première action protégée dans un onglet. L’accès dure huit heures par défaut. Les participants rejoignent la session avec un code de session ou un lien QR. Tu peux créer et modifier des quiz sur ton appareil sans code d’accès.',
+          'Oui. Si tu héberges la plateforme, tu peux exiger un code d’accès pour envoyer des quiz sur le serveur et lancer de nouvelles sessions en direct. Le feedback express démarre ensuite avec l’accès de la session. Les animateurs reçoivent le code de ta part et le saisissent lors de la première action protégée dans un onglet. L’accès dure huit heures par défaut. Les participants rejoignent la session avec un code de session ou un lien QR. Tu peux créer et modifier des quiz sur ton appareil sans code d’accès.',
         link: { label: 'Configurer le code d’accès (en allemand)', target: 'instanceCreateAccess' },
       },
       {

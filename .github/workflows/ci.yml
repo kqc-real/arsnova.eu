@@ -2349,7 +2349,6 @@ jobs:
           INSTANCE_CREATE_SESSION_TTL_SECONDS=180
           RATE_LIMIT_QUIZ_UPLOAD_PER_IP_PER_HOUR=1
           RATE_LIMIT_SESSION_CREATE_PER_HOUR=2
-          RATE_LIMIT_QUICK_FEEDBACK_STANDALONE_PER_IP_PER_HOUR=1
           EOF
           "${runtime_compose[@]}" up -d --no-deps --force-recreate app
           wait_for_app

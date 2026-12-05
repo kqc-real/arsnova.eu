@@ -22,7 +22,7 @@ Die App ist für Lehrende und Teilnehmende **accountfrei**; Sessions und Quiz-Da
 - **Admin-Modell:** Das Admin-Secret mit opakem Session-Token in Redis und zentraler `adminProcedure` ist umgesetzt.
 - **Host-Modell:** Das Host-Token-Zielbild ist im Repo jetzt weitgehend umgesetzt: `session.create` liefert ein Host-Token, Host-only-Endpunkte laufen über `hostProcedure`, und Host-/Present-Routen sind clientseitig tokengebunden.
 - **`/session/:code` ohne Segment:** Der Router entscheidet kontextabhängig zwischen Host-Ansicht (mit Token) und Join-Pfad (ohne Token).
-- **Standalone-Blitzlicht:** `/feedback/:code` verwendet einen separaten Feedback-Host-Token statt des Session-Host-Tokens.
+- **Blitzlicht:** seit Story 8.10 nur noch im Session-Kanal mit dem Session-Host-Token. `/feedback/:code` und `/feedback/:code/vote` leiten auf `/session/:code/vote?tab=quickFeedback` um.
 - **Delegierte Host-Nutzung:** Q&A-Moderation läuft über die Host-Ansicht und `qa.moderate` als `hostProcedure`. Vertrauenswürdige Tutor:innen oder Moderator:innen sollen künftig als separat widerrufbare Paired Hosts dieselbe Host-Route nutzen.
 
 Die konkrete Härtung des Ist-Stands ist in [ADR-0019](./0019-host-hardening-and-owner-bound-session-access.md) beschrieben.

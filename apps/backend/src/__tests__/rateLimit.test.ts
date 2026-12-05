@@ -59,8 +59,6 @@ describe('RATE_LIMIT_ENV – Umgebungsvariablen-Defaults (Story 0.5)', () => {
     expect(RATE_LIMIT_ENV.quizUploadGlobalComplexityPerHour).toBe(100_000);
     expect(RATE_LIMIT_ENV.learningObjectiveDerivationPreparePerIpPerHour).toBe(600);
     expect(RATE_LIMIT_ENV.learningObjectiveDerivationPrepareGlobalPerHour).toBe(3_000);
-    expect(RATE_LIMIT_ENV.quickFeedbackStandalonePerIpPerHour).toBe(600);
-    expect(RATE_LIMIT_ENV.quickFeedbackStandaloneGlobalPerHour).toBe(3000);
     expect(RATE_LIMIT_ENV.quickFeedbackSessionPerMinute).toBe(120);
     expect(RATE_LIMIT_ENV.hostPairingInvitePerSessionPerHour).toBe(30);
     expect(RATE_LIMIT_ENV.hostPairingDecisionPerSessionPerHour).toBe(60);

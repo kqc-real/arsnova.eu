@@ -36,28 +36,27 @@ Die App trennt klar zwischen vier Rollen:
 
 Rollenrechte werden dabei **nicht nur über die URL**, sondern zusätzlich über Tokens bzw. serverseitige Prüfungen abgesichert:
 
-- Host- und Present-Zugriffe sind an **Host-Tokens** gebunden.
-- Standalone-Blitzlicht nutzt eigene **Feedback-Host-Tokens**.
+- Host- und Present-Zugriffe sind an **Host-Tokens** gebunden. Dasselbe Token steuert das Blitzlicht der Session.
 - Admin-Funktionen laufen über separate **Admin-Session-Tokens**.
 - Teilnehmendenpfade bleiben kontoarm und ohne Host-Credential nutzbar.
 
 ## 1. Hauptbestandteile der App
 
-| Bereich               | Zentrale Routen                                                                      | Zweck                                                                                  |
-| --------------------- | ------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------- |
-| Startseite            | `/`                                                                                  | Session-Code eingeben, letzte Sessions öffnen, Quiz/Q&A/Blitzlicht starten, MOTD sehen |
-| Quiz-Sammlung         | `/quiz`                                                                              | Eigene Quizze lokal verwalten, importieren, exportieren, live schalten                 |
-| Quiz-Erstellung       | `/quiz/new`, `/quiz/:id`, `/quiz/:id/preview`                                        | Quiz anlegen, bearbeiten, prüfen, direkt aus der Vorschau starten                      |
-| Quiz-Sync             | `/quiz/sync/:docId`                                                                  | Quiz-Sammlung auf einem zweiten Gerät oder mit anderen Personen synchron öffnen        |
-| Join                  | `/join`, `/join/:code`                                                               | Code-Eingabe bzw. direkter Einstieg für Teilnehmende in eine Session                   |
-| Session Host          | `/session/:code/host`                                                                | Lehrendensteuerung für Quiz, Q&A und Blitzlicht                                        |
-| Session Present       | `/session/:code/present`                                                             | Beamer- / Raumansicht                                                                  |
-| Session Vote          | `/session/:code/vote`                                                                | Teilnehmendenansicht für Antworten, Q&A, Blitzlicht, Ergebnis und Feedback             |
-| Session Pair          | `/session/:code/pair`                                                                | Smartphone fragt eine Host-Verbindung an; Freigabe bleibt auf `/host`                  |
-| Standalone-Blitzlicht | `/feedback/:code`, `/feedback/:code/vote`                                            | Schnelle Feedback-Runden außerhalb einer normalen Quiz-Session                         |
-| Admin                 | `/admin`                                                                             | Betreiberzugriff auf Sessions, Exporte, Löschungen, Legal Hold, MOTD, Produktfeedback  |
-| Host-Recovery         | `/host-recovery`                                                                     | Self-Service: Support-ID + Geheimnis aus der Zugangskarte (Epic #405)                  |
-| Hilfe und Info        | `/help`, `/news-archive`, `/legal/imprint`, `/legal/privacy`, `/legal/accessibility` | Produktbeschreibung, Nachrichtenarchiv, Impressum, Datenschutz, Barrierefreiheit       |
+| Bereich         | Zentrale Routen                                                                      | Zweck                                                                                  |
+| --------------- | ------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------- |
+| Startseite      | `/`                                                                                  | Session-Code eingeben, letzte Sessions öffnen, Quiz/Q&A/Blitzlicht starten, MOTD sehen |
+| Quiz-Sammlung   | `/quiz`                                                                              | Eigene Quizze lokal verwalten, importieren, exportieren, live schalten                 |
+| Quiz-Erstellung | `/quiz/new`, `/quiz/:id`, `/quiz/:id/preview`                                        | Quiz anlegen, bearbeiten, prüfen, direkt aus der Vorschau starten                      |
+| Quiz-Sync       | `/quiz/sync/:docId`                                                                  | Quiz-Sammlung auf einem zweiten Gerät oder mit anderen Personen synchron öffnen        |
+| Join            | `/join`, `/join/:code`                                                               | Code-Eingabe bzw. direkter Einstieg für Teilnehmende in eine Session                   |
+| Session Host    | `/session/:code/host`                                                                | Lehrendensteuerung für Quiz, Q&A und Blitzlicht                                        |
+| Session Present | `/session/:code/present`                                                             | Beamer- / Raumansicht                                                                  |
+| Session Vote    | `/session/:code/vote`                                                                | Teilnehmendenansicht für Antworten, Q&A, Blitzlicht, Ergebnis und Feedback             |
+| Session Pair    | `/session/:code/pair`                                                                | Smartphone fragt eine Host-Verbindung an; Freigabe bleibt auf `/host`                  |
+| Blitzlicht      | `/session/:code/host?tab=quickFeedback`, `/session/:code/vote?tab=quickFeedback`     | Kurze Live-Abfrage im Session-Kanal; alte `/feedback/:code`-Adressen leiten dorthin um |
+| Admin           | `/admin`                                                                             | Betreiberzugriff auf Sessions, Exporte, Löschungen, Legal Hold, MOTD, Produktfeedback  |
+| Host-Recovery   | `/host-recovery`                                                                     | Self-Service: Support-ID + Geheimnis aus der Zugangskarte (Epic #405)                  |
+| Hilfe und Info  | `/help`, `/news-archive`, `/legal/imprint`, `/legal/privacy`, `/legal/accessibility` | Produktbeschreibung, Nachrichtenarchiv, Impressum, Datenschutz, Barrierefreiheit       |
 
 Zusätzlich werden **Locale-Präfixe** wie `/de/...`, `/en/...`, `/fr/...`, `/es/...`, `/it/...` unterstützt. Fachlich sind das dieselben Routen mit lokalisierter Oberfläche.
 
@@ -605,8 +604,7 @@ Im aktuellen Stand sind umgesetzt:
 
 Blitzlicht kann laufen:
 
-- **standalone** mit eigenem Code und Host-Token als Legacy-Pfad; kein neuer Start über die Startseite (Rückbau: Story 8.10)
-- **sessiongebunden** als Kanal einer normalen Live-Session
+- **sessiongebunden** als Kanal einer Live-Session. Story 8.10 hat den kanallosen Start entfernt.
 
 ### 6.3 Host-Funktionen
 

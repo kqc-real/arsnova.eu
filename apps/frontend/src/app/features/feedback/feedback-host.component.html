@@ -19,14 +19,6 @@
     <p class="feedback-host__action-error" role="alert">{{ message }}</p>
   }
 }
-@if (!embeddedInSession()) {
-  <div class="feedback-host__product-feedback-utility">
-    <button mat-button type="button" (click)="openProductFeedback($event)">
-      <mat-icon aria-hidden="true">insights</mat-icon>
-      <span i18n="@@productFeedback.inApp.action">arsnova.eu verbessern</span>
-    </button>
-  </div>
-}
 @if (showEmbeddedEmptyState()) {
   <mat-card
     appearance="outlined"
@@ -96,14 +88,6 @@
   </mat-card>
 } @else if (result(); as data) {
   <ng-template #feedbackHostJoinActions>
-    @if (!embeddedInSession()) {
-      <div class="feedback-host__actions">
-        <ng-container *ngTemplateOutlet="feedbackResetAction" />
-      </div>
-    }
-    @if (!embeddedInSession()) {
-      <ng-container *ngTemplateOutlet="tempoViewToggle" />
-    }
     <div class="feedback-host__template-switch">
       <button
         type="button"
@@ -172,9 +156,6 @@
         </button>
       }
     </div>
-    @if (!embeddedInSession()) {
-      <ng-container *ngTemplateOutlet="feedbackLiveSyncControl" />
-    }
   </ng-template>
 
   <ng-template #feedbackLiveSyncControl>
@@ -190,11 +171,7 @@
         aria-describedby="feedback-live-results-hint"
         (change)="setLiveResults($event.checked)"
       >
-        @if (embeddedInSession()) {
-          <span i18n="@@feedback.showLiveSync">Live-Sync</span>
-        } @else {
-          <span i18n="@@feedback.showLiveResults">Ergebnisse während der Runde live zeigen</span>
-        }
+        <span i18n="@@feedback.showLiveSync">Live-Sync</span>
       </mat-slide-toggle>
       <p
         id="feedback-live-results-hint"
@@ -299,126 +276,10 @@
   <div
     class="feedback-host app-live-channel-shell"
     [class.feedback-host--embedded]="embeddedInSession()"
-    [class.feedback-host--with-bottom-actions]="showStandaloneBottomActionBar()"
     [attr.inert]="tempoHelpOpen() ? '' : null"
   >
     <div class="feedback-host__wrapper">
-      @if (!embeddedInSession()) {
-        <section class="feedback-host__join feedback-host__join--standalone-shell">
-          <div class="feedback-host__join-panel">
-            <section class="feedback-host__standalone-live-banner">
-              <div class="feedback-host__standalone-live-main">
-                <div class="feedback-host__standalone-live-access">
-                  <button
-                    mat-icon-button
-                    type="button"
-                    class="feedback-host__standalone-join-control"
-                    (click)="toggleFeedbackJoinPopover($event)"
-                    [attr.aria-expanded]="feedbackJoinPopoverOpen()"
-                    aria-haspopup="dialog"
-                    aria-controls="feedback-host-join-info"
-                    i18n-aria-label="@@sessionHost.joinControlAria"
-                    aria-label="Beitrittsinformationen öffnen"
-                  >
-                    <mat-icon aria-hidden="true">qr_code_2</mat-icon>
-                  </button>
-                  <div class="feedback-host__standalone-code-block">
-                    <p class="feedback-host__standalone-code">
-                      <span class="sr-only">{{ sessionCodeDisplayAria(code()) }}</span>
-                      <span aria-hidden="true">{{ code() }}</span>
-                    </p>
-                  </div>
-                </div>
-              </div>
-            </section>
-            @if (feedbackJoinPopoverOpen()) {
-              <div
-                class="feedback-host__join-viewport-overlay"
-                role="presentation"
-                (click)="closeFeedbackJoinPopover()"
-              >
-                <!-- Pointer bubbling would close the backdrop; Escape and the close button are keyboard equivalents. -->
-                <!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events -->
-                <div
-                  class="feedback-host__join-viewport-overlay__surface feedback-host__join-menu-panel"
-                  role="dialog"
-                  aria-modal="true"
-                  aria-labelledby="feedback-host-join-origin"
-                  id="feedback-host-join-info"
-                  tabindex="-1"
-                  cdkTrapFocus
-                  [cdkTrapFocusAutoCapture]="true"
-                  (click)="$event.stopPropagation()"
-                >
-                  <button
-                    mat-icon-button
-                    type="button"
-                    class="feedback-host__join-viewport-overlay__close"
-                    cdkFocusInitial
-                    (click)="closeFeedbackJoinPopover()"
-                    i18n-aria-label="@@sessionHost.joinOverlayCloseAria"
-                    aria-label="Beitrittsinformationen schließen"
-                  >
-                    <mat-icon aria-hidden="true">close</mat-icon>
-                  </button>
-                  <div
-                    class="feedback-host__join-menu-head dialog-title-header feedback-host__join-menu-title-header"
-                  >
-                    <div class="dialog-title-header__copy feedback-host__join-menu-title-copy">
-                      <p id="feedback-host-join-origin" class="feedback-host__join-menu-origin">
-                        <strong class="feedback-host__join-menu-origin-text">
-                          {{ joinOriginForMenu() }}
-                        </strong>
-                      </p>
-                      <p
-                        class="feedback-host__join-menu-origin feedback-host__join-menu-origin--code"
-                      >
-                        <span class="sr-only">{{ sessionCodeDisplayAria(code()) }}</span>
-                        <strong class="feedback-host__join-menu-origin-text" aria-hidden="true">
-                          {{ code() }}
-                        </strong>
-                      </p>
-                    </div>
-                  </div>
-                  @if (qrDataUrl()) {
-                    <div class="feedback-host__join-menu-qr-wrap">
-                      <img
-                        appMarkdownImageLightbox
-                        [src]="qrDataUrl()"
-                        [attr.alt]="joinUrl"
-                        data-markdown-image-lightbox="true"
-                        class="feedback-host__join-menu-qr feedback-host__join-menu-qr--viewport-overlay app-qr-image"
-                        width="320"
-                        height="320"
-                      />
-                    </div>
-                  }
-                  <button
-                    mat-stroked-button
-                    type="button"
-                    class="feedback-host__join-menu-copy-link"
-                    (click)="copyJoinLinkToClipboard($event)"
-                    i18n-aria-label="@@feedback.copyJoinLinkAria"
-                    aria-label="Beitrittslink kopieren"
-                  >
-                    <mat-icon aria-hidden="true">content_copy</mat-icon>
-                    <span i18n="@@feedback.copyJoinLinkButton">Link kopieren</span>
-                  </button>
-                </div>
-              </div>
-            }
-            <ng-container *ngTemplateOutlet="feedbackHostJoinActions" />
-          </div>
-        </section>
-      }
-
       <section class="feedback-host__results">
-        <div class="feedback-host__title-row">
-          @if (!embeddedInSession()) {
-            <h2 class="feedback-host__title">{{ feedbackTitle(data.type) }}</h2>
-          }
-        </div>
-
         @if (data.type === 'TEMPO') {
           <div class="feedback-host__tempo-stage">
             <div
@@ -429,7 +290,6 @@
             >
               <div
                 class="feedback-host__tempo-trend"
-                [class.feedback-host__tempo-trend--standalone]="!embeddedInSession()"
                 [class.feedback-host__tempo-trend--good]="
                   tempoTrendTone(data.tempoTrend?.status) === 'good'
                 "
@@ -970,36 +830,6 @@
         </div>
       }
     </div>
-    @if (showStandaloneBottomActionBar()) {
-      <div
-        class="feedback-host__bottom-actions"
-        (wheel)="onBottomActionsWheel($event)"
-        (touchstart)="onBottomActionsTouchStart($event)"
-        (touchmove)="onBottomActionsTouchMove($event)"
-        (touchend)="onBottomActionsTouchEnd()"
-        (touchcancel)="onBottomActionsTouchEnd()"
-      >
-        <button
-          matButton="tonal"
-          type="button"
-          class="feedback-host__bottom-action-secondary"
-          (click)="endSession()"
-        >
-          <span i18n="@@feedback.endStandaloneAction">Blitzlicht beenden</span>
-        </button>
-        <button
-          matButton="filled"
-          type="button"
-          class="feedback-host__bottom-action-primary"
-          [class.feedback-host__next-round-cta]="standalonePrimaryActionKind() === 'second-round'"
-          (click)="runStandalonePrimaryAction()"
-          [attr.aria-label]="standalonePrimaryActionAriaLabel()"
-        >
-          <mat-icon>{{ standalonePrimaryActionIcon() }}</mat-icon>
-          <span>{{ standalonePrimaryActionLabel() }}</span>
-        </button>
-      </div>
-    }
   </div>
 } @else {
   <div class="feedback-host__loading">

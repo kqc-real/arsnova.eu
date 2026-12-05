@@ -629,7 +629,7 @@ const it: Messages = {
       {
         question: 'Posso richiedere un codice di accesso per avviare sessioni sulla mia istanza?',
         answer:
-          'Sì. Se ospiti la piattaforma, puoi richiedere un codice di accesso per caricare quiz, avviare nuove sessioni in diretta e lanciare sondaggi rapidi indipendenti. Chi conduce riceve il codice da te e lo inserisce alla prima azione protetta in una scheda del browser. L’accesso dura otto ore per impostazione predefinita. I partecipanti entrano con un codice di sessione o un link QR. Puoi creare e modificare i quiz sul tuo dispositivo senza codice di accesso.',
+          'Sì. Se ospiti la piattaforma, puoi richiedere un codice di accesso per caricare quiz e avviare nuove sessioni in diretta. Il sondaggio rapido parte poi con l’accesso della sessione. Chi conduce riceve il codice da te e lo inserisce alla prima azione protetta in una scheda del browser. L’accesso dura otto ore per impostazione predefinita. I partecipanti entrano con un codice di sessione o un link QR. Puoi creare e modificare i quiz sul tuo dispositivo senza codice di accesso.',
         link: {
           label: 'Configurare il codice di accesso (in tedesco)',
           target: 'instanceCreateAccess',

@@ -12,7 +12,7 @@ import {
   signal,
   untracked,
 } from '@angular/core';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { MatButton, MatFabButton } from '@angular/material/button';
 import { MatCard, MatCardContent } from '@angular/material/card';
 import { MatIcon } from '@angular/material/icon';
@@ -23,7 +23,6 @@ import { localizePath } from '../../core/locale-router';
 import { sessionCodeAriaLabel as i18nSessionCodeAria } from '../../core/session-code-aria';
 import { feedbackOptions, feedbackTitle, isTempoFeedbackType } from './feedback.config';
 import type { QuickFeedbackResult, QuickFeedbackType } from '@arsnova/shared-types';
-import { ProductFeedbackLauncherService } from '../product-feedback/product-feedback-launcher.service';
 import {
   UpdateBannerSuppressionService,
   bindUpdateBannerSuppression,
@@ -86,7 +85,7 @@ function writeStoredTempoSelection(code: string, value: string | null): void {
 @Component({
   selector: 'app-feedback-vote',
   standalone: true,
-  imports: [MatButton, MatFabButton, MatCard, MatCardContent, MatIcon, RouterLink],
+  imports: [MatButton, MatFabButton, MatCard, MatCardContent, MatIcon],
   templateUrl: './feedback-vote.component.html',
   styleUrls: [
     '../../shared/styles/session-channel-card-lead-icon.scss',
@@ -104,7 +103,6 @@ export class FeedbackVoteComponent implements OnInit, OnDestroy {
   readonly localizedPath = localizePath;
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
-  private readonly productFeedbackLauncher = inject(ProductFeedbackLauncherService);
   private pollTimer: ReturnType<typeof setInterval> | null = null;
   private subscription: Unsubscribable | null = null;
   private subscriptionEpoch = 0;
@@ -117,20 +115,6 @@ export class FeedbackVoteComponent implements OnInit, OnDestroy {
   readonly sessionCode = input('');
   readonly participantId = input('');
 
-  openProductFeedback(event: Event): void {
-    const target = event.currentTarget instanceof HTMLElement ? event.currentTarget : null;
-    void this.productFeedbackLauncher.open(
-      {
-        role: 'PARTICIPANT',
-        routeGroup: 'QUICK_FEEDBACK',
-        activeChannel: 'QUICK_FEEDBACK',
-        sessionPhase: 'ACTIVE',
-        suggestedArea: 'QUICK_FEEDBACK',
-        sessionRunning: true,
-      },
-      target,
-    );
-  }
   readonly participantName = input<string | null>(null);
   readonly participantAvatar = input<string | null>(null);
   readonly participantAvatarSequence = input<string | null>(null);

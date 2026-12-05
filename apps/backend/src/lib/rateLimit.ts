@@ -101,14 +101,6 @@ export const RATE_LIMIT_ENV = {
     'RATE_LIMIT_OBJECTIVE_DERIVE_GLOBAL_PER_HOUR',
     3_000,
   ),
-  quickFeedbackStandalonePerIpPerHour: positiveIntegerEnv(
-    'RATE_LIMIT_QUICK_FEEDBACK_STANDALONE_PER_IP_PER_HOUR',
-    600,
-  ),
-  quickFeedbackStandaloneGlobalPerHour: positiveIntegerEnv(
-    'RATE_LIMIT_QUICK_FEEDBACK_STANDALONE_GLOBAL_PER_HOUR',
-    3000,
-  ),
   quickFeedbackSessionPerMinute: positiveIntegerEnv(
     'RATE_LIMIT_QUICK_FEEDBACK_SESSION_PER_MINUTE',
     120,
@@ -451,22 +443,6 @@ export async function checkLearningObjectiveDerivationPrepareRate(ip: string) {
       {
         key: `learningObjectiveDerivation:prepare:ip:${ip}`,
         limit: RATE_LIMIT_ENV.learningObjectiveDerivationPreparePerIpPerHour,
-      },
-    ],
-    3600,
-  );
-}
-
-export async function checkQuickFeedbackStandaloneCreateRate(ip: string) {
-  return checkFixedWindowBudgets(
-    [
-      {
-        key: 'quickFeedback:standalone:global',
-        limit: RATE_LIMIT_ENV.quickFeedbackStandaloneGlobalPerHour,
-      },
-      {
-        key: `quickFeedback:standalone:ip:${ip}`,
-        limit: RATE_LIMIT_ENV.quickFeedbackStandalonePerIpPerHour,
       },
     ],
     3600,
