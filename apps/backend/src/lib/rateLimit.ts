@@ -29,6 +29,7 @@ function boundedPositiveIntegerEnv(name: string, fallback: number, maximum: numb
 }
 
 export const RATE_LIMIT_ENV = {
+  contactGlobalPerMinute: boundedPositiveIntegerEnv('RATE_LIMIT_CONTACT_GLOBAL_PER_MINUTE', 20, 60),
   voteRequestsPerSecond: Number(process.env['RATE_LIMIT_VOTE_REQUESTS_PER_SECOND']) || 1,
   sessionCreatePerHour: positiveIntegerEnv(
     'RATE_LIMIT_SESSION_CREATE_PER_HOUR',

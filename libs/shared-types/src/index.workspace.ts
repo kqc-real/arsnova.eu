@@ -16,6 +16,7 @@ export * from './qa-summary-rank';
 export * from './qa-summary-visibility';
 export * from './qa-summary-v2';
 export * from './product-feedback';
+export * from './contact';
 export * from './host-pairing';
 export * from './instance-create';
 export * from './learning-objectives';

@@ -337,6 +337,8 @@ npm run verify:production-serving
 ./scripts/prod-compose.sh config
 ```
 
+Für das Kontaktformular zuerst die Tests zu `contact` und `contactMail` im Backend sowie die Tests zu `contact-page` und dem Footer im Frontend ausführen. Der Produktionsimage-Smoke prüft die deaktivierte Verfügbarkeit ohne SMTP-Konfiguration. Der Komponenten-Test prüft, dass in diesem Zustand keine personenbezogenen Daten erfasst werden, sowie eindeutige Ablehnung, unklare Annahme und Fokus beim Start einer neuen Nachricht. Für einen Versand-Smoke je zwei und drei App-Replikate im eigenen Testnetz mit gemeinsamem Redis und einem STARTTLS-Test-Mailserver starten. Dieselbe Vorgangs-ID parallel an verschiedene Replikate senden und genau eine akzeptierte Klartextmail erwarten. Danach mehr verschiedene Anfragen als das konfigurierte Kontaktbudget verteilen. Das Budget muss über alle Replikate gelten und die übrigen App-APIs dürfen von diesem Limit unberührt bleiben. Ungültige Rückantwortadressen und Anfragen über 36 KiB vor dem SMTP-Versand ablehnen.
+
 Für W2.1b zusätzlich (Compose-Smokes brauchen ein **bereits gebautes** Image —
 kein `compose build` auf dem Produktionsserver; lokal/CI z. B. wie der Docker-Build-Job):
 

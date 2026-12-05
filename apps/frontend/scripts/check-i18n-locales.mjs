@@ -2,6 +2,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { Xliff1TranslationParser } from '@angular/localize/tools';
 
 const scriptDir = path.dirname(fileURLToPath(import.meta.url));
 const localeDir = path.resolve(scriptDir, '../src/locale');
@@ -18,9 +19,9 @@ const sourceRegex = /<source>([\s\S]*?)<\/source>/;
 const targetRegex = /<target(?:\s[^>]*)?>([\s\S]*?)<\/target>/;
 const placeholderRegex = /<x\b[^>]*\bid="([^"]+)"[^>]*\/?>/g;
 const inlinePlaceholderRegex = /\{\$([^}]+)\}/g;
+const xliffParser = new Xliff1TranslationParser();
 
-function parseUnits(file) {
-  const content = fs.readFileSync(path.join(localeDir, file), 'utf8');
+function parseUnits(content) {
   const units = new Map();
   const duplicates = [];
 
@@ -129,8 +130,17 @@ function quoteErrors(file, id, field, value) {
 }
 
 function validateLocale(file, sourceUnits) {
-  const { units, duplicates } = parseUnits(file);
+  const filePath = path.join(localeDir, file);
+  const content = fs.readFileSync(filePath, 'utf8');
+  const { units, duplicates } = parseUnits(content);
   const errors = duplicates.map((id) => `${file}: doppelte trans-unit-ID ${id}`);
+  const analysis = xliffParser.analyze(filePath, content);
+  const diagnostics = analysis.canParse
+    ? xliffParser.parse(filePath, content, analysis.hint).diagnostics
+    : analysis.diagnostics;
+  if (!analysis.canParse || diagnostics.hasErrors) {
+    errors.push(diagnostics.formatDiagnostics(`${file}: Ungültiger Angular-Zielkatalog.`));
+  }
 
   for (const [id, sourceUnit] of sourceUnits) {
     const translatedUnit = units.get(id);
@@ -161,7 +171,9 @@ function validateLocale(file, sourceUnits) {
   return { errors, unitCount: units.size };
 }
 
-const { units: sourceUnits, duplicates: sourceDuplicates } = parseUnits(sourceFile);
+const { units: sourceUnits, duplicates: sourceDuplicates } = parseUnits(
+  fs.readFileSync(path.join(localeDir, sourceFile), 'utf8'),
+);
 const failures = sourceDuplicates.map((id) => `${sourceFile}: doppelte trans-unit-ID ${id}`);
 for (const [id, sourceUnit] of sourceUnits) {
   failures.push(...quoteErrors(sourceFile, id, 'source', sourceUnit.source));

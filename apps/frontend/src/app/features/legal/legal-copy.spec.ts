@@ -18,10 +18,16 @@ describe('Footer-Rechtstexte', () => {
       expect(copy).toMatch(/IU (?:Internationale Hochschule|International University)/);
       expect(copy).toContain('https://arsnova.eu');
       expect(copy).toContain('https://www.iu-dualesstudium.de');
-      expect(copy).toContain('mailto:klaus.quibeldey-cirkel@iu.org');
       expect(copy).toContain('Hetzner Online GmbH');
       expect(copy).toContain('DDG');
       expect(copy).toContain('MStV');
+    }
+  });
+
+  it.each(['imprint', 'privacy', 'accessibility'])('verlinkt in %s das Projektpostfach', (slug) => {
+    for (const locale of locales) {
+      const addresses = readLegal(slug, locale).match(/mailto:[^\s)]+/g);
+      expect([...new Set(addresses)]).toEqual(['mailto:mail@arsnova.eu']);
     }
   });
 

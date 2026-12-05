@@ -197,6 +197,16 @@
       "fingerprint": "sha256:f1c4a96b93a78df5ac50e6d20c4029449163d0ecee3c042482bd8a2294ba6089",
       "missing": []
     },
+    "contact.getAvailability": {
+      "kind": "query",
+      "fingerprint": "sha256:581ff9b1cd6144ad80a504341c011fc2df55b0f7751dc3af4767a2725efdd0b3",
+      "missing": []
+    },
+    "contact.submit": {
+      "kind": "mutation",
+      "fingerprint": "sha256:feb7116c7834b4efc152aa12dc3840b8091f2ebace93f5e140d3c3396b18e3d3",
+      "missing": []
+    },
     "health.check": {
       "kind": "query",
       "fingerprint": "sha256:c539196db4f021a6be67ea45bacacd57d20e47f3b35ea00f71698d4e76928096",

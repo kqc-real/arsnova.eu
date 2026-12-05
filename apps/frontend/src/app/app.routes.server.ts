@@ -8,6 +8,7 @@ export const serverRoutes: ServerRoute[] = [
   { path: 'news-archive', renderMode: RenderMode.Prerender },
   { path: 'quiz', renderMode: RenderMode.Prerender },
   { path: 'legal/imprint', renderMode: RenderMode.Prerender },
+  { path: 'legal/contact', renderMode: RenderMode.Prerender },
   { path: 'legal/privacy', renderMode: RenderMode.Prerender },
   { path: 'legal/accessibility', renderMode: RenderMode.Prerender },
   { path: '**', renderMode: RenderMode.Client },

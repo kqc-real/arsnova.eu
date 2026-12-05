@@ -265,6 +265,10 @@
           <mat-icon class="app-footer__icon" aria-hidden="true">gavel</mat-icon>
           <span i18n="@@app.footer.imprint">Impressum</span>
         </a>
+        <a mat-menu-item [routerLink]="localizedPath('/legal/contact')">
+          <mat-icon class="app-footer__icon" aria-hidden="true">mark_email_unread</mat-icon>
+          <span i18n="@@app.footer.contact">Kontakt</span>
+        </a>
         <a
           mat-menu-item
           [routerLink]="localizedPath('/legal/privacy')"

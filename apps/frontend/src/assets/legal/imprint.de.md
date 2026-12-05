@@ -14,7 +14,7 @@ Das Webangebot arsnova.eu wird im Rahmen der beruflichen Tätigkeit von Prof. Dr
 
 ## Kontakt
 
-E-Mail: [klaus.quibeldey-cirkel@iu.org](mailto:klaus.quibeldey-cirkel@iu.org)  
+E-Mail: [mail@arsnova.eu](mailto:mail@arsnova.eu)\
 Web: [https://arsnova.eu](https://arsnova.eu)  
 Weitere Informationen zur IU: [https://www.iu-dualesstudium.de](https://www.iu-dualesstudium.de)
 

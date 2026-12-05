@@ -296,6 +296,11 @@ const mainRoutes: Routes = [
         data: { slug: 'imprint' },
       },
       {
+        path: 'contact',
+        loadComponent: () =>
+          import('./features/contact/contact-page.component').then((m) => m.ContactPageComponent),
+      },
+      {
         path: 'privacy',
         loadComponent: () =>
           import('./features/legal/legal-page.component').then((m) => m.LegalPageComponent),

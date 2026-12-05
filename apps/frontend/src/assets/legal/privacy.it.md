@@ -9,7 +9,7 @@ Juri-Gagarin-Ring 152
 99084 Erfurt  
 Germania
 
-E-mail: [klaus.quibeldey-cirkel@iu.org](mailto:klaus.quibeldey-cirkel@iu.org)
+E-mail: [mail@arsnova.eu](mailto:mail@arsnova.eu)
 
 ## 2. Ambito di applicazione
 
@@ -45,11 +45,15 @@ Per quanto riguarda i tuoi dati personali, hai i seguenti diritti nei confronti 
 - **Revoca** del consenso prestato (art. 7, par. 3 GDPR), con effetto per il futuro.
 - **Reclamo** presso un'autorità di controllo della protezione dei dati (art. 77 GDPR).
 
-Per informazioni o per esercitare i tuoi diritti, ti preghiamo di contattare: [klaus.quibeldey-cirkel@iu.org](mailto:klaus.quibeldey-cirkel@iu.org).
+Per informazioni o per esercitare i tuoi diritti, ti preghiamo di contattare: [mail@arsnova.eu](mailto:mail@arsnova.eu).
 
 ## 7. Obbligo di conferimento dei dati
 
 Per una semplice visita informativa senza la creazione di un account, non sei obbligato per legge o per contratto a fornire alcun dato personale. Puoi utilizzare liberamente arsnova.eu senza inviare informazioni personali, e saremo comunque in grado di fornirti tecnicamente i contenuti. Se ci contatti via e-mail, avremo ovviamente bisogno del tuo indirizzo e-mail per poterti rispondere.
+
+### Modulo di contatto
+
+Se usi il modulo di contatto, utilizziamo il tuo indirizzo e-mail e il tuo messaggio per gestire la tua richiesta e risponderti. Per le richieste generiche, la base giuridica è l’articolo 6, paragrafo 1, lettera f), del GDPR. Il nostro interesse legittimo è gestire la tua richiesta. L’app inoltra il messaggio alla casella che presidiamo presso il nostro fornitore di posta elettronica. Conserviamo le richieste per il tempo necessario a gestirle o a rispettare gli obblighi di legge. Per prevenire abusi e invii duplicati, il server conserva un contatore globale e, per un massimo di dieci minuti, un identificativo casuale con lo stato dell’invio. L’indirizzo e-mail e il messaggio non vengono conservati per questo scopo.
 
 ## 8. Utilizzo dell'applicazione arsnova.eu
 

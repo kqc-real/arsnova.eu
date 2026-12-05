@@ -2259,6 +2259,15 @@ jobs:
             }
           '
 
+          "${runtime_compose[@]}" exec -T app node --input-type=module -e '
+            import assert from "node:assert/strict";
+            const response = await fetch("http://127.0.0.1:3000/trpc/contact.getAvailability", {
+              signal: AbortSignal.timeout(5000),
+            });
+            assert.equal(response.status, 200);
+            assert.deepEqual((await response.json()).result?.data, { enabled: false });
+          '
+
           "${runtime_compose[@]}" \
             exec -T pdf-worker node /app/scripts/pdf-worker-runtime-smoke.mjs
 

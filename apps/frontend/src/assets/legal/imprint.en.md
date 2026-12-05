@@ -14,7 +14,7 @@ The arsnova.eu website is provided as part of the professional activities of Pro
 
 ## Contact
 
-Email: [klaus.quibeldey-cirkel@iu.org](mailto:klaus.quibeldey-cirkel@iu.org)\
+Email: [mail@arsnova.eu](mailto:mail@arsnova.eu)\
 Website: [https://arsnova.eu](https://arsnova.eu)\
 More information about IU: [https://www.iu-dualesstudium.de](https://www.iu-dualesstudium.de)
 

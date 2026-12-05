@@ -14,7 +14,7 @@ Il sito arsnova.eu è offerto nell’ambito dell’attività professionale del P
 
 ## Contatto
 
-E-mail: [klaus.quibeldey-cirkel@iu.org](mailto:klaus.quibeldey-cirkel@iu.org)\
+E-mail: [mail@arsnova.eu](mailto:mail@arsnova.eu)\
 Sito web: [https://arsnova.eu](https://arsnova.eu)\
 Maggiori informazioni sulla IU: [https://www.iu-dualesstudium.de](https://www.iu-dualesstudium.de)
 

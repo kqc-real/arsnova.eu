@@ -44,6 +44,6 @@ Esta información se refiere a las funciones de arsnova.eu y a los documentos ge
 
 Si encuentras una barrera o necesitas una alternativa adicional, ponte en contacto con nosotros:
 
-[klaus.quibeldey-cirkel@iu.org](mailto:klaus.quibeldey-cirkel@iu.org)
+[mail@arsnova.eu](mailto:mail@arsnova.eu)
 
 Siempre que sea posible, indica la página o el paso afectado, el dispositivo y el navegador, las tecnologías de asistencia utilizadas y una breve descripción del comportamiento esperado.

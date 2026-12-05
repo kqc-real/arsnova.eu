@@ -417,6 +417,13 @@ function checkLegalPagesOmitHomeHreflang() {
 }
 
 function checkLocalizedLegalPages() {
+  for (const slug of ['impressum', 'datenschutz']) {
+    const german = readFileSync(join(dist, slug, 'index.html'), 'utf8');
+    const article = german.match(/<article\b[^>]*>([\s\S]*?)<\/article>/)?.[1] ?? '';
+    if (!article.includes('mailto:mail@arsnova.eu')) {
+      fail(`/${slug}/ missing mailto:mail@arsnova.eu`);
+    }
+  }
   const legalCopy = {
     en: {
       notice: 'Legal notice',
@@ -477,7 +484,7 @@ function checkLocalizedLegalPages() {
       for (const required of [
         'https://info.arsnova.eu',
         'https://arsnova.eu',
-        'mailto:klaus.quibeldey-cirkel@iu.org',
+        'mailto:mail@arsnova.eu',
       ]) {
         if (!article.includes(required)) fail(`/${locale}/${slug}/ missing ${required}`);
       }

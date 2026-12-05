@@ -13,6 +13,7 @@ import {
 } from './lib/learningObjectiveJobs';
 import { createExpressMiddleware } from '@trpc/server/adapters/express';
 import { applyWSSHandler } from '@trpc/server/adapters/ws';
+import { CONTACT_MAX_BODY_BYTES } from '@arsnova/shared-types';
 import { appRouter } from './routers';
 import { beginRedisShutdown, getRedis, closeRedis } from './redis';
 import { disconnectDatabase } from './db';
@@ -22,7 +23,7 @@ import { shutdownPdfTelemetry } from './lib/pdfTelemetry';
 import { shutdownQaApiDiagnostics } from './lib/qaApiDiagnostics';
 import { closeQaSummaryStateRedis } from './lib/qaSummaryStateStore';
 import { pickLocaleFromAcceptLanguage } from './lib/pick-locale-from-accept-language';
-import { TRPC_MAX_BODY_SIZE_BYTES } from './lib/requestLimits';
+import { includesContactProcedure, TRPC_MAX_BODY_SIZE_BYTES } from './lib/requestLimits';
 import { startSessionCleanupScheduler, stopSessionCleanupScheduler } from './lib/sessionCleanup';
 import {
   startSessionPurgeInvalidationSubscriber,
@@ -122,14 +123,20 @@ const httpCorsMiddleware = createHttpCorsMiddleware(process.env['NODE_ENV']);
 if (httpCorsMiddleware) {
   app.use(httpCorsMiddleware);
 }
-app.use(
-  '/trpc',
-  createExpressMiddleware({
+function createTrpcMiddleware(maxBodySize: number) {
+  return createExpressMiddleware({
     router: appRouter,
     createContext: async ({ req }) => ({ req }),
-    maxBodySize: TRPC_MAX_BODY_SIZE_BYTES,
-  }),
-);
+    maxBodySize,
+  });
+}
+const trpcMiddleware = createTrpcMiddleware(TRPC_MAX_BODY_SIZE_BYTES);
+const contactMiddleware = createTrpcMiddleware(CONTACT_MAX_BODY_BYTES);
+app.use('/trpc', (req, res, next) => {
+  const path = req.path.slice(req.path.lastIndexOf('/') + 1);
+  const handler = includesContactProcedure(path) ? contactMiddleware : trpcMiddleware;
+  return handler(req, res, next);
+});
 
 // In Production: Angular-Build als statische Dateien ausliefern (Docker / lokaler Prod-Build)
 const frontendDistBase = path.resolve(__dirname, '../../frontend/dist');
