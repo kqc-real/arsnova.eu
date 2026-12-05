@@ -88,7 +88,9 @@ describe('ContactPageComponent', () => {
     await fixture.whenStable();
     fixture.detectChanges();
     expect(mutate.mock.calls[1][0]).toEqual(mutate.mock.calls[0][0]);
+    expect(email.value).toBe('');
     expect(message.value).toBe('');
+    expect(root.querySelector('mat-error')).toBeNull();
     expect(root.querySelector('.contact-form__status')?.textContent).toContain(
       'Deine Nachricht wurde gesendet.',
     );
@@ -179,7 +181,9 @@ describe('ContactPageComponent', () => {
       )!;
       newMessage.click();
       fixture.detectChanges();
+      expect(email.value).toBe('');
       expect(message.value).toBe('');
+      expect(root.querySelector('mat-error')).toBeNull();
       expect(document.activeElement).toBe(email);
     },
   );

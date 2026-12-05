@@ -10,7 +10,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
+import { FormControl, FormGroup, FormGroupDirective, ReactiveFormsModule } from '@angular/forms';
 import { MatButton } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
 import { MatError, MatFormField, MatLabel } from '@angular/material/form-field';
@@ -53,6 +53,7 @@ export class ContactPageComponent implements OnInit {
   private readonly router = inject(Router);
   private readonly dialog = inject(MatDialog);
   private readonly platformId = inject(PLATFORM_ID);
+  private readonly formDirective = viewChild.required(FormGroupDirective);
   private readonly emailField = viewChild.required<ElementRef<HTMLInputElement>>('emailField');
   private readonly messageField =
     viewChild.required<ElementRef<HTMLTextAreaElement>>('messageField');
@@ -114,6 +115,7 @@ export class ContactPageComponent implements OnInit {
       return;
     }
 
+    const formDirective = this.formDirective();
     this.pending.set(true);
     this.status.set($localize`:@@contact.sending:Deine Nachricht wird gesendet.`);
     try {
@@ -122,7 +124,7 @@ export class ContactPageComponent implements OnInit {
         this.previous = { email, message, requestId: globalThis.crypto.randomUUID() };
       }
       await trpc.contact.submit.mutate(this.previous, { signal: AbortSignal.timeout(30_000) });
-      this.form.reset();
+      formDirective.resetForm();
       this.previous = undefined;
       this.status.set($localize`:@@contact.success:Danke! Deine Nachricht wurde gesendet.`);
     } catch (error) {
@@ -161,7 +163,7 @@ export class ContactPageComponent implements OnInit {
   }
 
   protected startNewMessage(): void {
-    this.form.reset();
+    this.formDirective().resetForm();
     this.previous = undefined;
     this.error.set('');
     this.status.set('');
