@@ -11,6 +11,7 @@ import { motdRouter } from './motd';
 import { wordCloudRouter } from './wordCloud';
 import { quizSyncRouter } from './quizSync';
 import { productFeedbackRouter } from './productFeedback';
+import { contactRouter } from './contact';
 
 /**
  * Der zentrale App-Router.
@@ -30,6 +31,7 @@ export const appRouter = router({
   admin: adminRouter,
   motd: motdRouter,
   productFeedback: productFeedbackRouter,
+  contact: contactRouter,
 });
 
 /** Der exportierte Typ für den tRPC-Client im Frontend */

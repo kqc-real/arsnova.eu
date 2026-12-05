@@ -9,7 +9,7 @@ Juri-Gagarin-Ring 152
 99084 Erfurt  
 Germany
 
-Email: [klaus.quibeldey-cirkel@iu.org](mailto:klaus.quibeldey-cirkel@iu.org)
+Email: [mail@arsnova.eu](mailto:mail@arsnova.eu)
 
 ## 2. Scope of This Policy
 
@@ -45,11 +45,15 @@ You have the following rights regarding your personal data:
 - **Right to withdraw consent** (Art. 7(3) GDPR) with future effect.
 - **Right to file a complaint** with a supervisory data protection authority (Art. 77 GDPR).
 
-For inquiries or to exercise your rights, please contact: [klaus.quibeldey-cirkel@iu.org](mailto:klaus.quibeldey-cirkel@iu.org).
+For inquiries or to exercise your rights, please contact: [mail@arsnova.eu](mailto:mail@arsnova.eu).
 
 ## 7. Are You Required to Provide Data?
 
 If you are just browsing the site without creating an account, you aren't legally or contractually required to provide any personal information. You can view the site without actively providing personal details. If you contact us by email, we need your email address to reply.
+
+### Contact form
+
+When you use the contact form, we use your email address and message to handle and respond to your inquiry. For general inquiries, the legal basis is Article 6(1)(f) GDPR. Our legitimate interest is handling your inquiry. The app forwards the message to our monitored mailbox with our email provider. We retain inquiries there for as long as needed to handle them or meet legal obligations. To prevent abuse and duplicate submissions, the server stores an overall counter and, for up to ten minutes, a random request ID with its delivery status. We do not store the email address or message for that purpose.
 
 ## 8. Using the arsnova.eu App
 

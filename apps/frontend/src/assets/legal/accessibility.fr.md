@@ -44,6 +44,6 @@ Ces informations concernent les fonctions d’arsnova.eu et les documents géné
 
 Si tu rencontres un obstacle ou as besoin d’une solution supplémentaire, contacte-nous à l’adresse suivante :
 
-[klaus.quibeldey-cirkel@iu.org](mailto:klaus.quibeldey-cirkel@iu.org)
+[mail@arsnova.eu](mailto:mail@arsnova.eu)
 
 Indique si possible la page ou l’étape concernée, ton appareil et ton navigateur, les technologies d’assistance utilisées ainsi qu’une brève description du comportement attendu.

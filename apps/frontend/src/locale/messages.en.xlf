@@ -840,7 +840,7 @@
       </trans-unit>
       <trans-unit id="sessionReport.sessionScopeTemplate" datatype="html">
         <source>{0} von {1} Fragen durchgeführt · {2} ausgelassen</source>
-        <target>{0} of {1} questions completed · {2} skipped</target>
+        <target>&#123;0&#125; of &#123;1&#125; questions completed · &#123;2&#125; skipped</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/session-results-report-labels.ts</context>
           <context context-type="linenumber">14</context>
@@ -848,7 +848,7 @@
       </trans-unit>
       <trans-unit id="sessionReport.sessionStartTemplate" datatype="html">
         <source>Start bei Frage {0}</source>
-        <target>Started at question {0}</target>
+        <target>Started at question &#123;0&#125;</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/session-results-report-labels.ts</context>
           <context context-type="linenumber">15</context>
@@ -888,7 +888,7 @@
       </trans-unit>
       <trans-unit id="sessionReport.feedbackCoverageCompactTemplate" datatype="html">
         <source>{0} Rückmeldungen · Rücklauf {1}</source>
-        <target>{0} responses · {1} response rate</target>
+        <target>&#123;0&#125; responses · &#123;1&#125; response rate</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/session-results-report-labels.ts</context>
           <context context-type="linenumber">20</context>
@@ -960,7 +960,7 @@
       </trans-unit>
       <trans-unit id="sessionReport.coverActionWrongTemplate" datatype="html">
         <source>{0} von {1} falsch und sicher</source>
-        <target>{0} of {1} incorrect answers given with high confidence</target>
+        <target>&#123;0&#125; of &#123;1&#125; incorrect answers given with high confidence</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/session-results-report-labels.ts</context>
           <context context-type="linenumber">29</context>
@@ -968,7 +968,7 @@
       </trans-unit>
       <trans-unit id="sessionReport.coverActionStartTemplate" datatype="html">
         <source>Empfohlener Einstieg: Beginne mit Frage {0}.</source>
-        <target>Recommended starting point: Begin with question {0}.</target>
+        <target>Recommended starting point: Begin with question &#123;0&#125;.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/session-results-report-labels.ts</context>
           <context context-type="linenumber">30</context>
@@ -1096,7 +1096,7 @@
       </trans-unit>
       <trans-unit id="sessionReport.confidenceCoverageTemplate" datatype="html">
         <source>Selbsteinschätzung wurde bei {0} von {1} Fragen erhoben. Dabei entstanden {2} Antworten.</source>
-        <target>Self-rated confidence was collected for {0} of {1} questions, producing {2} responses.</target>
+        <target>Self-rated confidence was collected for &#123;0&#125; of &#123;1&#125; questions, producing &#123;2&#125; responses.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/session-results-report-labels.ts</context>
           <context context-type="linenumber">46</context>
@@ -1104,7 +1104,7 @@
       </trans-unit>
       <trans-unit id="sessionReport.confidenceCoverageFormulaTemplate" datatype="html">
         <source>{0} Fragen × {1} Teilnehmende = {2} Antworten mit Selbsteinschätzung.</source>
-        <target>{0} questions × {1} participants = {2} self-rated confidence responses.</target>
+        <target>&#123;0&#125; questions × &#123;1&#125; participants = &#123;2&#125; self-rated confidence responses.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/session-results-report-labels.ts</context>
           <context context-type="linenumber">47</context>
@@ -1112,7 +1112,7 @@
       </trans-unit>
       <trans-unit id="sessionReport.confidenceNotCollectedTemplate" datatype="html">
         <source>Keine auswertbare Selbsteinschätzung für {0}.</source>
-        <target>No usable self-rated confidence data for {0}.</target>
+        <target>No usable self-rated confidence data for &#123;0&#125;.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/session-results-report-labels.ts</context>
           <context context-type="linenumber">48</context>
@@ -1120,7 +1120,7 @@
       </trans-unit>
       <trans-unit id="sessionReport.confidenceNotSupportedTemplate" datatype="html">
         <source>Selbsteinschätzung wird nicht erhoben für {0}.</source>
-        <target>Answer confidence is not collected for {0}.</target>
+        <target>Answer confidence is not collected for &#123;0&#125;.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/session-results-report-labels.ts</context>
           <context context-type="linenumber">49</context>
@@ -1128,7 +1128,7 @@
       </trans-unit>
       <trans-unit id="sessionReport.confidenceDisabledTemplate" datatype="html">
         <source>Die Selbsteinschätzung war in diesem Quiz für {0} deaktiviert.</source>
-        <target>Answer confidence was disabled for {0} in this quiz.</target>
+        <target>Answer confidence was disabled for &#123;0&#125; in this quiz.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/session-results-report-labels.ts</context>
           <context context-type="linenumber">50</context>
@@ -1144,7 +1144,7 @@
       </trans-unit>
       <trans-unit id="sessionReport.confidenceNotSupportedForQuestion" datatype="html">
         <source>Selbsteinschätzung wird für den Fragetyp »{0}« nicht angeboten.</source>
-        <target>Answer confidence is not collected for “{0}” questions.</target>
+        <target>Answer confidence is not collected for “&#123;0&#125;” questions.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/session-results-report-labels.ts</context>
           <context context-type="linenumber">52</context>
@@ -1168,7 +1168,7 @@
       </trans-unit>
       <trans-unit id="sessionReport.confidencePriorityRuleTemplate" datatype="html">
         <source>{0} Fragen werden zur Nachbesprechung empfohlen. Mindestens 2 Personen und mindestens 10 % antworteten falsch und mit hoher Sicherheit. Einzelne Fälle werden nur zur Information angezeigt.</source>
-        <target>{0} questions are recommended for debriefing. At least two participants—and at least 10% of respondents—answered incorrectly with high confidence. Individual cases are shown for information only.</target>
+        <target>&#123;0&#125; questions are recommended for debriefing. At least two participants—and at least 10% of respondents—answered incorrectly with high confidence. Individual cases are shown for information only.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/session-results-report-labels.ts</context>
           <context context-type="linenumber">55</context>
@@ -1176,7 +1176,7 @@
       </trans-unit>
       <trans-unit id="sessionReport.confidenceSignalRuleTemplate" datatype="html">
         <source>{0} Fragen auf Hinweisstufe, weil dort mindestens eine falsche Antwort mit hoher Sicherheit abgegeben wurde.</source>
-        <target>{0} questions are flagged for reference: each received at least one incorrect answer with high confidence.</target>
+        <target>&#123;0&#125; questions are flagged for reference: each received at least one incorrect answer with high confidence.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/session-results-report-labels.ts</context>
           <context context-type="linenumber">56</context>
@@ -1200,7 +1200,7 @@
       </trans-unit>
       <trans-unit id="sessionReport.countOfTemplate" datatype="html">
         <source>{0} von {1}</source>
-        <target>{0} of {1}</target>
+        <target>&#123;0&#125; of &#123;1&#125;</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/session-results-report-labels.ts</context>
           <context context-type="linenumber">59</context>
@@ -1296,7 +1296,7 @@
       </trans-unit>
       <trans-unit id="sessionReport.lowSuccessRateHintTemplate" datatype="html">
         <source>Nur {0} antworteten richtig in dieser Session. Formulierung, Vorwissen und Zeitlimit prüfen.</source>
-        <target>Only {0} answered correctly in this session. Consider reviewing the wording, required prior knowledge, and time limit.</target>
+        <target>Only &#123;0&#125; answered correctly in this session. Consider reviewing the wording, required prior knowledge, and time limit.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/session-results-report-labels.ts</context>
           <context context-type="linenumber">71</context>
@@ -1312,7 +1312,7 @@
       </trans-unit>
       <trans-unit id="sessionReport.questionOfTotal" datatype="html">
         <source>Frage {0} von {1}</source>
-        <target>Question {0} of {1}</target>
+        <target>Question &#123;0&#125; of &#123;1&#125;</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/session-results-report-labels.ts</context>
           <context context-type="linenumber">73</context>
@@ -1320,7 +1320,7 @@
       </trans-unit>
       <trans-unit id="sessionReport.questionContinuationTemplate" datatype="html">
         <source>Frage {0} – Fortsetzung: {1}</source>
-        <target>Question {0} – continued: {1}</target>
+        <target>Question &#123;0&#125; – continued: &#123;1&#125;</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/session-results-report-labels.ts</context>
           <context context-type="linenumber">74</context>
@@ -1328,7 +1328,7 @@
       </trans-unit>
       <trans-unit id="sessionReport.questionContinuationShortTemplate" datatype="html">
         <source>Frage {0} – Fortsetzung</source>
-        <target>Question {0} – continued</target>
+        <target>Question &#123;0&#125; – continued</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/session-results-report-labels.ts</context>
           <context context-type="linenumber">75</context>
@@ -1336,7 +1336,7 @@
       </trans-unit>
       <trans-unit id="sessionReport.pageNumberFooter" datatype="html">
         <source>Seite {0} / {1}</source>
-        <target>Page {0} / {1}</target>
+        <target>Page &#123;0&#125; / &#123;1&#125;</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/session-results-report-labels.ts</context>
           <context context-type="linenumber">76</context>
@@ -1408,7 +1408,7 @@
       </trans-unit>
       <trans-unit id="sessionReport.optionDistributionValueTemplate" datatype="html">
         <source>{0} · {1} von {2}</source>
-        <target>{0} · {1} of {2}</target>
+        <target>&#123;0&#125; · &#123;1&#125; of &#123;2&#125;</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/session-results-report-labels.ts</context>
           <context context-type="linenumber">85</context>
@@ -1504,7 +1504,7 @@
       </trans-unit>
       <trans-unit id="sessionReport.confidenceTopSignalTemplate" datatype="html">
         <source>{1} Teilnehmende wählten »{0}« falsch und mit hoher Sicherheit.</source>
-        <target>{1} participants chose the incorrect option “{0}” with high confidence.</target>
+        <target>&#123;1&#125; participants chose the incorrect option “&#123;0&#125;” with high confidence.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/session-results-report-labels.ts</context>
           <context context-type="linenumber">97</context>
@@ -1512,7 +1512,7 @@
       </trans-unit>
       <trans-unit id="sessionReport.confidenceActionRecommendationTemplate" datatype="html">
         <source>Empfehlung: Greife »{0}« erneut auf, lasse die Wahl begründen und stelle sie der richtigen Lösung gegenüber.</source>
-        <target>Recommendation: Revisit the option “{0}”, ask participants to explain their choice, and compare it with the correct answer.</target>
+        <target>Recommendation: Revisit the option “&#123;0&#125;”, ask participants to explain their choice, and compare it with the correct answer.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/session-results-report-labels.ts</context>
           <context context-type="linenumber">98</context>
@@ -1520,7 +1520,7 @@
       </trans-unit>
       <trans-unit id="sessionReport.confidenceOmissionSignalTemplate" datatype="html">
         <source>{1} Teilnehmende beantworteten die Frage falsch und mit hoher Sicherheit. Häufig übersehen: »{0}« ({2}×).</source>
-        <target>{1} participants answered incorrectly with high confidence. Most often overlooked: “{0}” ({2}×).</target>
+        <target>&#123;1&#125; participants answered incorrectly with high confidence. Most often overlooked: “&#123;0&#125;” (&#123;2&#125;×).</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/session-results-report-labels.ts</context>
           <context context-type="linenumber">99</context>
@@ -1528,7 +1528,7 @@
       </trans-unit>
       <trans-unit id="sessionReport.confidenceOmissionActionTemplate" datatype="html">
         <source>Empfehlung: Kläre, warum »{0}« zur vollständigen Lösung gehört, und lasse typische Auslassungen begründen.</source>
-        <target>Recommendation: Clarify why “{0}” is required for a fully correct response, and discuss typical omissions.</target>
+        <target>Recommendation: Clarify why “&#123;0&#125;” is required for a fully correct response, and discuss typical omissions.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/session-results-report-labels.ts</context>
           <context context-type="linenumber">100</context>
@@ -1536,7 +1536,7 @@
       </trans-unit>
       <trans-unit id="sessionReport.confidenceMcCombinedAllOmittedTemplate" datatype="html">
         <source>{0} Teilnehmende beantworteten die Frage falsch und mit hoher Sicherheit. Alle übersahen die richtige Option »{1}«. {2} wählten zusätzlich »{3}«.</source>
-        <target>{0} participants answered incorrectly with high confidence. All of them missed the correct option “{1}”. {2} also selected “{3}”.</target>
+        <target>&#123;0&#125; participants answered incorrectly with high confidence. All of them missed the correct option “&#123;1&#125;”. &#123;2&#125; also selected “&#123;3&#125;”.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/session-results-report-labels.ts</context>
           <context context-type="linenumber">101</context>
@@ -1544,7 +1544,7 @@
       </trans-unit>
       <trans-unit id="sessionReport.confidenceMcCombinedActionTemplate" datatype="html">
         <source>Kläre zuerst, dass »{0}« zur vollständigen Lösung gehört. Stelle anschließend heraus, weshalb »{1}« nicht zutrifft.</source>
-        <target>First clarify why “{0}” is required for a fully correct response. Then discuss why “{1}” does not apply.</target>
+        <target>First clarify why “&#123;0&#125;” is required for a fully correct response. Then discuss why “&#123;1&#125;” does not apply.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/session-results-report-labels.ts</context>
           <context context-type="linenumber">102</context>
@@ -1552,7 +1552,7 @@
       </trans-unit>
       <trans-unit id="sessionReport.confidenceScCombinedActionTemplate" datatype="html">
         <source>Erkläre zuerst, warum »{0}« die richtige Antwort ist. Stelle anschließend heraus, weshalb »{1}« nicht zutrifft.</source>
-        <target>First explain why “{0}” is the correct answer. Then discuss why “{1}” is incorrect.</target>
+        <target>First explain why “&#123;0&#125;” is the correct answer. Then discuss why “&#123;1&#125;” is incorrect.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/session-results-report-labels.ts</context>
           <context context-type="linenumber">103</context>
@@ -1560,7 +1560,7 @@
       </trans-unit>
       <trans-unit id="sessionReport.confidenceResponseCountTemplate" datatype="html">
         <source>{0} Antworten</source>
-        <target>{0} responses</target>
+        <target>&#123;0&#125; responses</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/session-results-report-labels.ts</context>
           <context context-type="linenumber">104</context>
@@ -1568,7 +1568,7 @@
       </trans-unit>
       <trans-unit id="sessionReport.confidenceDegenerateAllHighWrongTemplate" datatype="html">
         <source>Antwortsicherheit: Alle {0} Antworten mit hoher Sicherheit</source>
-        <target>Confidence: All {0} responses were given with high confidence</target>
+        <target>Confidence: All &#123;0&#125; responses were given with high confidence</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/session-results-report-labels.ts</context>
           <context context-type="linenumber">105</context>
@@ -1576,7 +1576,7 @@
       </trans-unit>
       <trans-unit id="sessionReport.confidenceDegenerateAllHighWrongResult" datatype="html">
         <source>Ergebnis: Alle {0} Antworten vollständig falsch</source>
-        <target>Result: All {0} responses were fully incorrect</target>
+        <target>Result: All &#123;0&#125; responses were fully incorrect</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/session-results-report-labels.ts</context>
           <context context-type="linenumber">106</context>
@@ -1584,7 +1584,7 @@
       </trans-unit>
       <trans-unit id="sessionReport.confidenceHighWrongGenericTemplate" datatype="html">
         <source>{0} Teilnehmende beantworteten die Frage falsch und mit hoher Sicherheit.</source>
-        <target>{0} participants answered incorrectly with high confidence.</target>
+        <target>&#123;0&#125; participants answered incorrectly with high confidence.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/session-results-report-labels.ts</context>
           <context context-type="linenumber">107</context>
@@ -1600,7 +1600,7 @@
       </trans-unit>
       <trans-unit id="sessionReport.confidenceCompactDistributionTemplate" datatype="html">
         <source>Selbsteinschätzung: {0} niedrig · {1} mittel · {2} hoch</source>
-        <target>Answer confidence: {0} low · {1} medium · {2} high</target>
+        <target>Answer confidence: &#123;0&#125; low · &#123;1&#125; medium · &#123;2&#125; high</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/session-results-report-labels.ts</context>
           <context context-type="linenumber">109</context>
@@ -1608,7 +1608,7 @@
       </trans-unit>
       <trans-unit id="sessionReport.confidenceMetricsBasisTemplate" datatype="html">
         <source>Gerundeter Anteil an allen {0} Antworten mit Selbsteinschätzung (Summe 100 %)</source>
-        <target>Rounded share of all {0} responses with self-rated confidence (sums to 100%)</target>
+        <target>Rounded share of all &#123;0&#125; responses with self-rated confidence (sums to 100%)</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/session-results-report-labels.ts</context>
           <context context-type="linenumber">110</context>
@@ -1648,7 +1648,7 @@
       </trans-unit>
       <trans-unit id="sessionReport.roundParticipationGap" datatype="html">
         <source>Runde 1: {0} Stimmen · Ausgewertet in Runde 2: {1} Stimmen</source>
-        <target>Round 1: {0} votes · Evaluated in round 2: {1} votes</target>
+        <target>Round 1: &#123;0&#125; votes · Evaluated in round 2: &#123;1&#125; votes</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/session-results-report-labels.ts</context>
           <context context-type="linenumber">115</context>
@@ -1744,7 +1744,7 @@
       </trans-unit>
       <trans-unit id="sessionReport.numericNoChangeTemplate" datatype="html">
         <source>Keine Veränderung zwischen den Runden: {0} von {1} Antworten.</source>
-        <target>No change between rounds: {0} of {1} responses.</target>
+        <target>No change between rounds: &#123;0&#125; of &#123;1&#125; responses.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/session-results-report-labels.ts</context>
           <context context-type="linenumber">127</context>
@@ -1752,7 +1752,7 @@
       </trans-unit>
       <trans-unit id="sessionReport.numericChangeTemplate" datatype="html">
         <source>Veränderung: {0} näher am Referenzwert · {1} weiter entfernt · {2} unverändert</source>
-        <target>Change: {0} closer to the reference · {1} farther away · {2} unchanged</target>
+        <target>Change: &#123;0&#125; closer to the reference · &#123;1&#125; farther away · &#123;2&#125; unchanged</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/session-results-report-labels.ts</context>
           <context context-type="linenumber">128</context>
@@ -1840,7 +1840,7 @@
       </trans-unit>
       <trans-unit id="sessionReport.finalSummaryPriorityTemplate" datatype="html">
         <source>{0} Fragen sollten nachbesprochen werden</source>
-        <target>{0} questions should be debriefed</target>
+        <target>&#123;0&#125; questions should be debriefed</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/session-results-report-labels.ts</context>
           <context context-type="linenumber">139</context>
@@ -1848,7 +1848,7 @@
       </trans-unit>
       <trans-unit id="sessionReport.finalSummaryMasteryTemplate" datatype="html">
         <source>{0} der Antworten mit gefestigtem Wissen</source>
-        <target>{0} of responses indicate solid understanding</target>
+        <target>&#123;0&#125; of responses indicate solid understanding</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/session-results-report-labels.ts</context>
           <context context-type="linenumber">140</context>
@@ -1856,7 +1856,7 @@
       </trans-unit>
       <trans-unit id="sessionReport.finalSummaryRiskTemplate" datatype="html">
         <source>{0} der Antworten mit Fehlkonzept-Hinweis</source>
-        <target>{0} of responses indicating a possible misconception</target>
+        <target>&#123;0&#125; of responses indicating a possible misconception</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/session-results-report-labels.ts</context>
           <context context-type="linenumber">141</context>
@@ -1864,7 +1864,7 @@
       </trans-unit>
       <trans-unit id="sessionReport.finalSummaryTopTeamTemplate" datatype="html">
         <source>{0} erreichte den höchsten Team-Score</source>
-        <target>{0} achieved the highest team score</target>
+        <target>&#123;0&#125; achieved the highest team score</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/session-results-report-labels.ts</context>
           <context context-type="linenumber">142</context>
@@ -1872,7 +1872,7 @@
       </trans-unit>
       <trans-unit id="sessionReport.nextStepsDebriefFirstTemplate" datatype="html">
         <source>Frage {0} zuerst nachbesprechen (Fehlkonzept-Hinweis)</source>
-        <target>Start the debrief with question {0}: an indicator of a possible misconception.</target>
+        <target>Start the debrief with question &#123;0&#125;: an indicator of a possible misconception.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/session-results-report-labels.ts</context>
           <context context-type="linenumber">143</context>
@@ -1880,7 +1880,7 @@
       </trans-unit>
       <trans-unit id="sessionReport.nextStepsDebriefNextTemplate" datatype="html">
         <source>Frage {0} als Nächstes klären</source>
-        <target>Continue the debrief with question {0}.</target>
+        <target>Continue the debrief with question &#123;0&#125;.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/session-results-report-labels.ts</context>
           <context context-type="linenumber">144</context>
@@ -1888,7 +1888,7 @@
       </trans-unit>
       <trans-unit id="sessionReport.nextStepsDebriefOmitTemplate" datatype="html">
         <source>Bei Frage {0} die übersehene Option »{1}« klären.</source>
-        <target>For Question {0}, address the missed option “{1}”.</target>
+        <target>For Question &#123;0&#125;, address the missed option “&#123;1&#125;”.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/session-results-report-labels.ts</context>
           <context context-type="linenumber">145</context>
@@ -1896,7 +1896,7 @@
       </trans-unit>
       <trans-unit id="sessionReport.nextStepsDebriefWrongTemplate" datatype="html">
         <source>Bei Frage {0} die Unterscheidung bei »{1}« erklären.</source>
-        <target>For question {0}, explain the distinction involving “{1}”.</target>
+        <target>For question &#123;0&#125;, explain the distinction involving “&#123;1&#125;”.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/session-results-report-labels.ts</context>
           <context context-type="linenumber">146</context>
@@ -1904,7 +1904,7 @@
       </trans-unit>
       <trans-unit id="sessionReport.nextStepsDebriefWrongVsCorrectTemplate" datatype="html">
         <source>Bei Frage {0} erklären, warum »{1}« falsch und »{2}« richtig ist.</source>
-        <target>For question {0}, explain why “{1}” is incorrect and “{2}” is correct.</target>
+        <target>For question &#123;0&#125;, explain why “&#123;1&#125;” is incorrect and “&#123;2&#125;” is correct.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/session-results-report-labels.ts</context>
           <context context-type="linenumber">147</context>
@@ -1912,7 +1912,7 @@
       </trans-unit>
       <trans-unit id="sessionReport.nextStepsReteachTemplate" datatype="html">
         <source>Frage {0} erneut erklären</source>
-        <target>For Question {0}, revisit the underlying concepts</target>
+        <target>For Question &#123;0&#125;, revisit the underlying concepts</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/session-results-report-labels.ts</context>
           <context context-type="linenumber">148</context>
@@ -1920,7 +1920,7 @@
       </trans-unit>
       <trans-unit id="sessionReport.nextStepsReteachListTemplate" datatype="html">
         <source>Fragen {0} erneut erklären</source>
-        <target>For Questions {0}, revisit the underlying concepts</target>
+        <target>For Questions &#123;0&#125;, revisit the underlying concepts</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/session-results-report-labels.ts</context>
           <context context-type="linenumber">149</context>
@@ -1928,7 +1928,7 @@
       </trans-unit>
       <trans-unit id="sessionReport.nextStepsReteachConcreteTemplate" datatype="html">
         <source>Bei Fragen {0} die zugrunde liegenden Fachbegriffe wiederholen.</source>
-        <target>For Questions {0}, revisit the underlying concepts.</target>
+        <target>For Questions &#123;0&#125;, revisit the underlying concepts.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/session-results-report-labels.ts</context>
           <context context-type="linenumber">150</context>
@@ -1936,7 +1936,7 @@
       </trans-unit>
       <trans-unit id="sessionReport.nextStepsReinforceTemplate" datatype="html">
         <source>Fragen {0} kurz absichern (richtig, aber noch unsicher)</source>
-        <target>Briefly reinforce correct answers for questions {0}</target>
+        <target>Briefly reinforce correct answers for questions &#123;0&#125;</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/session-results-report-labels.ts</context>
           <context context-type="linenumber">151</context>
@@ -1944,7 +1944,7 @@
       </trans-unit>
       <trans-unit id="sessionReport.nextStepsReinforceConcreteTemplate" datatype="html">
         <source>Bei Frage {0} die korrekte Lösung bestätigen (Lösungsquote {1} – richtig, aber noch unsicher).</source>
-        <target>For Question {0}, reinforce the correct answer; the correct-response rate was {1}, but confidence was not consistently high.</target>
+        <target>For Question &#123;0&#125;, reinforce the correct answer; the correct-response rate was &#123;1&#125;, but confidence was not consistently high.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/session-results-report-labels.ts</context>
           <context context-type="linenumber">152</context>
@@ -1952,7 +1952,7 @@
       </trans-unit>
       <trans-unit id="sessionReport.nextStepsReinforceLowConfidenceTemplate" datatype="html">
         <source>Bei Frage {0} die korrekte Lösung bestätigen (Lösungsquote {1} – richtig, aber durchgängig mit niedriger Sicherheit).</source>
-        <target>For Question {0}, confirm the correct reasoning; the correct-response rate was {1}, but all responses were given with low confidence.</target>
+        <target>For Question &#123;0&#125;, confirm the correct reasoning; the correct-response rate was &#123;1&#125;, but all responses were given with low confidence.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/session-results-report-labels.ts</context>
           <context context-type="linenumber">153</context>
@@ -2064,7 +2064,7 @@
       </trans-unit>
       <trans-unit id="sessionReport.shortTextIncorrectItemTemplate" datatype="html">
         <source>»{0}« · {1} von {2}</source>
-        <target>“{0}” · {1} of {2}</target>
+        <target>“&#123;0&#125;” · &#123;1&#125; of &#123;2&#125;</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/session-results-report-labels.ts</context>
           <context context-type="linenumber">167</context>
@@ -2088,7 +2088,7 @@
       </trans-unit>
       <trans-unit id="sessionReport.numericInBandSummaryTemplate" datatype="html">
         <source>{0} von {1} Antworten lagen im akzeptierten Bereich {2}–{3}.</source>
-        <target>{0} of {1} responses were within the accepted range {2}–{3}.</target>
+        <target>&#123;0&#125; of &#123;1&#125; responses were within the accepted range &#123;2&#125;–&#123;3&#125;.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/session-results-report-labels.ts</context>
           <context context-type="linenumber">170</context>
@@ -2320,7 +2320,7 @@
       </trans-unit>
       <trans-unit id="sessionReport.coverSummaryFeedbackAvgTemplate" datatype="html">
         <source>{0} von 5 ★</source>
-        <target>{0} out of 5 ★</target>
+        <target>&#123;0&#125; out of 5 ★</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/session-results-report-labels.ts</context>
           <context context-type="linenumber">194</context>
@@ -2328,7 +2328,7 @@
       </trans-unit>
       <trans-unit id="sessionReport.coverSummaryFeedbackMetaTemplate" datatype="html">
         <source>{0} Rückmeldungen</source>
-        <target>{0} responses</target>
+        <target>&#123;0&#125; responses</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/session-results-report-labels.ts</context>
           <context context-type="linenumber">195</context>
@@ -2376,7 +2376,7 @@
       </trans-unit>
       <trans-unit id="sessionReport.priorityJumpToQuestion" datatype="html">
         <source>→ Frage {0}</source>
-        <target>→ Question {0}</target>
+        <target>→ Question &#123;0&#125;</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/session-results-report-labels.ts</context>
           <context context-type="linenumber">201</context>
@@ -2480,7 +2480,7 @@
       </trans-unit>
       <trans-unit id="sessionReport.freetextMoreTemplate" datatype="html">
         <source>+ {0} weitere Antworten</source>
-        <target>+ {0} more responses</target>
+        <target>+ &#123;0&#125; more responses</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/session-results-report-labels.ts</context>
           <context context-type="linenumber">214</context>
@@ -2560,7 +2560,7 @@
       </trans-unit>
       <trans-unit id="sessionReport.structuredMatrixCellTemplate" datatype="html">
         <source>{0} ({1} %)</source>
-        <target>{0} ({1}%)</target>
+        <target>&#123;0&#125; (&#123;1&#125;%)</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/session-results-report-labels.ts</context>
           <context context-type="linenumber">224</context>
@@ -2608,7 +2608,7 @@
       </trans-unit>
       <trans-unit id="sessionReport.structuredHitRateItemTemplate" datatype="html">
         <source>{0} → {1}: {2} %</source>
-        <target>{0} → {1}: {2}%</target>
+        <target>&#123;0&#125; → &#123;1&#125;: &#123;2&#125;%</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/session-results-report-labels.ts</context>
           <context context-type="linenumber">230</context>
@@ -2616,7 +2616,7 @@
       </trans-unit>
       <trans-unit id="sessionReport.structuredSwapItemTemplate" datatype="html">
         <source>»{0}« ↔ »{1}« ({2})</source>
-        <target>“{0}” ↔ “{1}” ({2})</target>
+        <target>“&#123;0&#125;” ↔ “&#123;1&#125;” (&#123;2&#125;)</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/session-results-report-labels.ts</context>
           <context context-type="linenumber">231</context>
@@ -2624,7 +2624,7 @@
       </trans-unit>
       <trans-unit id="sessionReport.structuredConfusionItemTemplate" datatype="html">
         <source>{0} → {1} ({2})</source>
-        <target>{0} → {1} · {2}</target>
+        <target>&#123;0&#125; → &#123;1&#125; · &#123;2&#125;</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/session-results-report-labels.ts</context>
           <context context-type="linenumber">232</context>
@@ -2632,7 +2632,7 @@
       </trans-unit>
       <trans-unit id="sessionReport.structuredMisclassificationItemTemplate" datatype="html">
         <source>{0} → {1} ({2})</source>
-        <target>{0} → {1} · {2}</target>
+        <target>&#123;0&#125; → &#123;1&#125; · &#123;2&#125;</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/session-results-report-labels.ts</context>
           <context context-type="linenumber">233</context>
@@ -2648,7 +2648,7 @@
       </trans-unit>
       <trans-unit id="sessionReport.ratingAverageTemplate" datatype="html">
         <source>Ø {0} von 5 ★</source>
-        <target>Avg. {0} out of 5 ★</target>
+        <target>Avg. &#123;0&#125; out of 5 ★</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/session-results-report-labels.ts</context>
           <context context-type="linenumber">235</context>
@@ -2656,7 +2656,7 @@
       </trans-unit>
       <trans-unit id="sessionReport.ratingAverageWithSigmaTemplate" datatype="html">
         <source>Ø {0} von 5 ★ · σ {1}</source>
-        <target>Avg. {0} out of 5 ★ · σ {1}</target>
+        <target>Avg. &#123;0&#125; out of 5 ★ · σ &#123;1&#125;</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/session-results-report-labels.ts</context>
           <context context-type="linenumber">236</context>
@@ -2672,7 +2672,7 @@
       </trans-unit>
       <trans-unit id="sessionReport.qaCoverageTemplate" datatype="html">
         <source>Gezeigt werden die {0} höchstplatzierten von {1} exportierbaren Fragen.</source>
-        <target>Showing the {0} highest-ranked of {1} exportable questions.</target>
+        <target>Showing the &#123;0&#125; highest-ranked of &#123;1&#125; exportable questions.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/session-results-report-labels.ts</context>
           <context context-type="linenumber">238</context>
@@ -2744,7 +2744,7 @@
       </trans-unit>
       <trans-unit id="sessionReport.exportFooterMeta" datatype="html">
         <source>Export {0} · Session {1}</source>
-        <target>Export {0} · Session {1}</target>
+        <target>Export &#123;0&#125; · Session &#123;1&#125;</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/session-results-report-labels.ts</context>
           <context context-type="linenumber">247</context>
@@ -2800,7 +2800,7 @@
       </trans-unit>
       <trans-unit id="sessionReport.actionPlanStartTemplate" datatype="html">
         <source>Empfohlener Einstieg: Frage {0}</source>
-        <target>Recommended starting point: Question {0}</target>
+        <target>Recommended starting point: Question &#123;0&#125;</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/session-results-report-labels.ts</context>
           <context context-type="linenumber">254</context>
@@ -2840,7 +2840,7 @@
       </trans-unit>
       <trans-unit id="sessionReport.hardestQuestionRateTemplate" datatype="html">
         <source>Lösungsquote {0} ({1} von {2} vollständig richtig)</source>
-        <target>Correct-response rate: {0} ({1} of {2} fully correct)</target>
+        <target>Correct-response rate: &#123;0&#125; (&#123;1&#125; of &#123;2&#125; fully correct)</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/session-results-report-labels.ts</context>
           <context context-type="linenumber">259</context>
@@ -2848,7 +2848,7 @@
       </trans-unit>
       <trans-unit id="sessionReport.hardestQuestionDifficultyMismatchTemplate" datatype="html">
         <source>Als »{0}« konfiguriert, aber nur {1} der bewerteten Antworten vollständig richtig – Schwierigkeit oder Formulierung prüfen.</source>
-        <target>Set to “{0}”, but only {1} of scored responses were fully correct. Check the difficulty or wording.</target>
+        <target>Set to “&#123;0&#125;”, but only &#123;1&#125; of scored responses were fully correct. Check the difficulty or wording.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/session-results-report-labels.ts</context>
           <context context-type="linenumber">260</context>
@@ -2888,7 +2888,7 @@
       </trans-unit>
       <trans-unit id="sessionReport.participationDropTemplate" datatype="html">
         <source>Seit Beginn gingen {0} von {1} Antwortenden verloren.</source>
-        <target>{0} of the initial {1} respondents stopped participating.</target>
+        <target>&#123;0&#125; of the initial &#123;1&#125; respondents stopped participating.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/session-results-report-labels.ts</context>
           <context context-type="linenumber">265</context>
@@ -2896,7 +2896,7 @@
       </trans-unit>
       <trans-unit id="sessionReport.participationStableTemplate" datatype="html">
         <source>Stabile Teilnahme: An allen {0} Fragen beteiligten sich jeweils {1} Personen.</source>
-        <target>Participation was stable: all {0} questions received {1} responses.</target>
+        <target>Participation was stable: all &#123;0&#125; questions received &#123;1&#125; responses.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/session-results-report-labels.ts</context>
           <context context-type="linenumber">266</context>
@@ -2904,7 +2904,7 @@
       </trans-unit>
       <trans-unit id="sessionReport.participationDeclineTemplate" datatype="html">
         <source>Die Beteiligung sank von {0} auf {1} Antworten.</source>
-        <target>Participation fell from {0} to {1} responses.</target>
+        <target>Participation fell from &#123;0&#125; to &#123;1&#125; responses.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/session-results-report-labels.ts</context>
           <context context-type="linenumber">267</context>
@@ -2912,7 +2912,7 @@
       </trans-unit>
       <trans-unit id="sessionReport.questionParticipationTemplate" datatype="html">
         <source>Antwortquote: {0} von {1} · {2}</source>
-        <target>Response rate: {0} of {1} · {2}</target>
+        <target>Response rate: &#123;0&#125; of &#123;1&#125; · &#123;2&#125;</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/session-results-report-labels.ts</context>
           <context context-type="linenumber">268</context>
@@ -2920,7 +2920,7 @@
       </trans-unit>
       <trans-unit id="sessionReport.questionParticipationMissingTemplate" datatype="html">
         <source>{0} Teilnehmende gaben keine Antwort ab.</source>
-        <target>{0} participants did not answer.</target>
+        <target>&#123;0&#125; participants did not answer.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/session-results-report-labels.ts</context>
           <context context-type="linenumber">269</context>
@@ -2928,7 +2928,7 @@
       </trans-unit>
       <trans-unit id="sessionReport.roundParticipationDropTemplate" datatype="html">
         <source>Runde 1: {0} Antworten · Runde 2: {1} Antworten · {2} Personen nahmen an der zweiten Runde nicht mehr teil.</source>
-        <target>Round 1: {0} responses · Round 2: {1} responses · {2} participants did not take part in round 2.</target>
+        <target>Round 1: &#123;0&#125; responses · Round 2: &#123;1&#125; responses · &#123;2&#125; participants did not take part in round 2.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/session-results-report-labels.ts</context>
           <context context-type="linenumber">270</context>
@@ -2952,7 +2952,7 @@
       </trans-unit>
       <trans-unit id="sessionReport.distractorChosenByTemplate" datatype="html">
         <source>gewählt von {0} Personen</source>
-        <target>selected by {0} participants</target>
+        <target>selected by &#123;0&#125; participants</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/session-results-report-labels.ts</context>
           <context context-type="linenumber">273</context>
@@ -2960,7 +2960,7 @@
       </trans-unit>
       <trans-unit id="sessionReport.optionChosenByTemplate" datatype="html">
         <source>gewählt von {0} Personen</source>
-        <target>selected by {0} participants</target>
+        <target>selected by &#123;0&#125; participants</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/session-results-report-labels.ts</context>
           <context context-type="linenumber">274</context>
@@ -2992,7 +2992,7 @@
       </trans-unit>
       <trans-unit id="sessionReport.mcOmissionCountTemplate" datatype="html">
         <source>von {0} Personen übersehen</source>
-        <target>missed by {0} participants</target>
+        <target>missed by &#123;0&#125; participants</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/session-results-report-labels.ts</context>
           <context context-type="linenumber">278</context>
@@ -3000,7 +3000,7 @@
       </trans-unit>
       <trans-unit id="sessionReport.unusedDistractorTemplate" datatype="html">
         <source>Die falsche Option »{0}« wurde in dieser Session nicht gewählt. Bei wiederholtem Auftreten Überarbeitung prüfen.</source>
-        <target>Incorrect option “{0}” was not chosen in this session. If this repeats, consider revising it.</target>
+        <target>Incorrect option “&#123;0&#125;” was not chosen in this session. If this repeats, consider revising it.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/session-results-report-labels.ts</context>
           <context context-type="linenumber">279</context>
@@ -3016,7 +3016,7 @@
       </trans-unit>
       <trans-unit id="sessionReport.piGainCorrectTemplate" datatype="html">
         <source>Vollständig richtig: {0} von {1} → {2} von {3}</source>
-        <target>Fully correct: {0} of {1} → {2} of {3}</target>
+        <target>Fully correct: &#123;0&#125; of &#123;1&#125; → &#123;2&#125; of &#123;3&#125;</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/session-results-report-labels.ts</context>
           <context context-type="linenumber">281</context>
@@ -3024,7 +3024,7 @@
       </trans-unit>
       <trans-unit id="sessionReport.piGainDeltaUpTemplate" datatype="html">
         <source>+{0} Prozentpunkte</source>
-        <target>+{0} percentage points</target>
+        <target>+&#123;0&#125; percentage points</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/session-results-report-labels.ts</context>
           <context context-type="linenumber">282</context>
@@ -3032,7 +3032,7 @@
       </trans-unit>
       <trans-unit id="sessionReport.piGainDeltaDownTemplate" datatype="html">
         <source>−{0} Prozentpunkte</source>
-        <target>−{0} percentage points</target>
+        <target>−&#123;0&#125; percentage points</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/session-results-report-labels.ts</context>
           <context context-type="linenumber">283</context>
@@ -3048,7 +3048,7 @@
       </trans-unit>
       <trans-unit id="sessionReport.piGainCeilingTemplate" datatype="html">
         <source>Kein weiterer Lernzuwachs messbar: Bereits in Runde 1 lagen {0} von {1} Antworten vollständig richtig. Eine zweite Runde war fachlich nicht erforderlich.</source>
-        <target>No further increase was measurable: in round 1, {0} of {1} responses were already fully correct.</target>
+        <target>No further increase was measurable: in round 1, &#123;0&#125; of &#123;1&#125; responses were already fully correct.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/session-results-report-labels.ts</context>
           <context context-type="linenumber">285</context>
@@ -3056,7 +3056,7 @@
       </trans-unit>
       <trans-unit id="sessionReport.piGainCeilingNumericTemplate" datatype="html">
         <source>Kein weiterer Lernzuwachs messbar: Bereits in Runde 1 lagen {0} von {1} Antworten im akzeptierten Bereich. Eine zweite Runde war fachlich nicht erforderlich.</source>
-        <target>No further increase was measurable: in round 1, {0} of {1} responses were already within the accepted range.</target>
+        <target>No further increase was measurable: in round 1, &#123;0&#125; of &#123;1&#125; responses were already within the accepted range.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/session-results-report-labels.ts</context>
           <context context-type="linenumber">286</context>
@@ -3064,7 +3064,7 @@
       </trans-unit>
       <trans-unit id="sessionReport.piGainWrongToCorrectTemplate" datatype="html">
         <source>{0} Teilnehmende wechselten von falsch zu richtig.</source>
-        <target>{0} participants switched from incorrect to correct.</target>
+        <target>&#123;0&#125; participants switched from incorrect to correct.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/session-results-report-labels.ts</context>
           <context context-type="linenumber">287</context>
@@ -3072,7 +3072,7 @@
       </trans-unit>
       <trans-unit id="sessionReport.piGainCorrectToWrongTemplate" datatype="html">
         <source>{0} Personen wechselten von richtig zu falsch.</source>
-        <target>{0} participants switched from correct to incorrect.</target>
+        <target>&#123;0&#125; participants switched from correct to incorrect.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/session-results-report-labels.ts</context>
           <context context-type="linenumber">288</context>
@@ -3080,7 +3080,7 @@
       </trans-unit>
       <trans-unit id="sessionReport.numericPiGainInBandTemplate" datatype="html">
         <source>Im akzeptierten Bereich: {0} von {1} → {2} von {3}</source>
-        <target>Within accepted range: {0} of {1} → {2} of {3}</target>
+        <target>Within accepted range: &#123;0&#125; of &#123;1&#125; → &#123;2&#125; of &#123;3&#125;</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/session-results-report-labels.ts</context>
           <context context-type="linenumber">289</context>
@@ -3088,7 +3088,7 @@
       </trans-unit>
       <trans-unit id="sessionReport.numericPiGainPairedTemplate" datatype="html">
         <source>{0} näher am Referenzwert · {1} weiter entfernt · {2} unverändert</source>
-        <target>{0} closer to the reference · {1} farther away · {2} unchanged</target>
+        <target>&#123;0&#125; closer to the reference · &#123;1&#125; farther away · &#123;2&#125; unchanged</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/session-results-report-labels.ts</context>
           <context context-type="linenumber">290</context>
@@ -3096,7 +3096,7 @@
       </trans-unit>
       <trans-unit id="sessionReport.numericPlainInBandTemplate" datatype="html">
         <source>{0} von {1} Antworten lagen im akzeptierten Bereich.</source>
-        <target>{0} of {1} responses were within the accepted range.</target>
+        <target>&#123;0&#125; of &#123;1&#125; responses were within the accepted range.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/session-results-report-labels.ts</context>
           <context context-type="linenumber">291</context>
@@ -3104,7 +3104,7 @@
       </trans-unit>
       <trans-unit id="sessionReport.numericPlainIqrTemplate" datatype="html">
         <source>Die mittleren 50 % der Schätzungen lagen zwischen {0} und {1}.</source>
-        <target>The middle 50% of estimates were between {0} and {1}.</target>
+        <target>The middle 50% of estimates were between &#123;0&#125; and &#123;1&#125;.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/session-results-report-labels.ts</context>
           <context context-type="linenumber">292</context>
@@ -3112,7 +3112,7 @@
       </trans-unit>
       <trans-unit id="sessionReport.numericPlainExactHalfTemplate" datatype="html">
         <source>Mindestens die Hälfte der Teilnehmenden gab exakt {0} an.</source>
-        <target>At least half of the participants gave exactly {0}.</target>
+        <target>At least half of the participants gave exactly &#123;0&#125;.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/session-results-report-labels.ts</context>
           <context context-type="linenumber">293</context>
@@ -3120,7 +3120,7 @@
       </trans-unit>
       <trans-unit id="sessionReport.numericPlainMaeTemplate" datatype="html">
         <source>Die durchschnittliche Abweichung vom Referenzwert betrug {0}.</source>
-        <target>The average deviation from the reference value was {0}.</target>
+        <target>The average deviation from the reference value was &#123;0&#125;.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/session-results-report-labels.ts</context>
           <context context-type="linenumber">294</context>
@@ -3144,7 +3144,7 @@
       </trans-unit>
       <trans-unit id="sessionReport.responseTimeMedianTemplate" datatype="html">
         <source>Median: {0} Sekunden</source>
-        <target>Median: {0} seconds</target>
+        <target>Median: &#123;0&#125; seconds</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/session-results-report-labels.ts</context>
           <context context-type="linenumber">297</context>
@@ -3160,7 +3160,7 @@
       </trans-unit>
       <trans-unit id="sessionReport.responseTimeNearDeadlineTemplate" datatype="html">
         <source>{0} von {1} Antworten wurden in den letzten 20 % der verfügbaren Zeit abgegeben.</source>
-        <target>{0} of {1} responses were submitted in the last 20% of the available time.</target>
+        <target>&#123;0&#125; of &#123;1&#125; responses were submitted in the last 20% of the available time.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/session-results-report-labels.ts</context>
           <context context-type="linenumber">299</context>
@@ -3176,7 +3176,7 @@
       </trans-unit>
       <trans-unit id="sessionReport.feedbackCoverageTemplate" datatype="html">
         <source>Feedbackquote: {0} von {1} · {2}</source>
-        <target>Rating response rate: {0} of {1} · {2}</target>
+        <target>Rating response rate: &#123;0&#125; of &#123;1&#125; · &#123;2&#125;</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/session-results-report-labels.ts</context>
           <context context-type="linenumber">301</context>
@@ -3184,7 +3184,7 @@
       </trans-unit>
       <trans-unit id="sessionReport.feedbackWouldRepeatSummaryTemplate" datatype="html">
         <source>{0} von {1} wünschen sich weitere Quizze · {2}</source>
-        <target>{0} of {1} participants would like more quizzes · {2}</target>
+        <target>&#123;0&#125; of &#123;1&#125; participants would like more quizzes · &#123;2&#125;</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/session-results-report-labels.ts</context>
           <context context-type="linenumber">302</context>
@@ -3192,7 +3192,7 @@
       </trans-unit>
       <trans-unit id="sessionReport.feedbackOverallHighlightTemplate" datatype="html">
         <source>{0} der Rückmeldungen bewerteten die Session mit vier oder fünf Sternen.</source>
-        <target>{0} of respondents gave the session four or five stars.</target>
+        <target>&#123;0&#125; of respondents gave the session four or five stars.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/session-results-report-labels.ts</context>
           <context context-type="linenumber">303</context>
@@ -3208,7 +3208,7 @@
       </trans-unit>
       <trans-unit id="sessionReport.feedbackQualityHighlightTemplate" datatype="html">
         <source>{0} der Rückmeldungen bewerteten die Fragenqualität mit vier oder fünf Sternen.</source>
-        <target>{0} of respondents rated the quality of the questions four or five stars.</target>
+        <target>&#123;0&#125; of respondents rated the quality of the questions four or five stars.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/session-results-report-labels.ts</context>
           <context context-type="linenumber">305</context>
@@ -3256,7 +3256,7 @@
       </trans-unit>
       <trans-unit id="sessionReport.qaFollowUpCountsTemplate" datatype="html">
         <source>{0} Fragen eingereicht · {1} beantwortet oder archiviert · {2} noch offen</source>
-        <target>{0} questions submitted · {1} answered or archived · {2} still unanswered</target>
+        <target>&#123;0&#125; questions submitted · &#123;1&#125; answered or archived · &#123;2&#125; still unanswered</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/session-results-report-labels.ts</context>
           <context context-type="linenumber">311</context>
@@ -14860,7 +14860,7 @@
       </trans-unit>
       <trans-unit id="quizEdit.numericToleranceAbsoluteSummary" datatype="html">
         <source>±<x id="tolerance" equiv-text="numericSettings.absoluteTolerance"/> absolut</source>
-        <target>±{$tolerance} absolute</target>
+        <target>±<x id="tolerance" equiv-text="numericSettings.absoluteTolerance"/> absolute</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/quiz/quiz-edit/quiz-edit.component.ts</context>
           <context context-type="linenumber">1572</context>
@@ -14868,7 +14868,7 @@
       </trans-unit>
       <trans-unit id="quizEdit.numericToleranceRelativeSummary" datatype="html">
         <source>±<x id="tolerance" equiv-text="numericSettings.relativeTolerancePercent"/> % relativ</source>
-        <target>±{$tolerance}% relative</target>
+        <target>±<x id="tolerance" equiv-text="numericSettings.relativeTolerancePercent"/>% relative</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/quiz/quiz-edit/quiz-edit.component.ts</context>
           <context context-type="linenumber">1580</context>
@@ -14876,7 +14876,7 @@
       </trans-unit>
       <trans-unit id="quizEdit.numericUnitFamilySummary" datatype="html">
         <source>Einheiten: <x id="unitFamily" equiv-text="this.numericUnitFamilyLabel(numericSettings.unitFamily)"/></source>
-        <target>Units: {$unitFamily}</target>
+        <target>Units: <x id="unitFamily" equiv-text="this.numericUnitFamilyLabel(numericSettings.unitFamily)"/></target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/quiz/quiz-edit/quiz-edit.component.ts</context>
           <context context-type="linenumber">1586</context>
@@ -38888,6 +38888,126 @@
       <trans-unit id="sessionWordCloud.firstTopicsRecognized" datatype="html">
         <source>Themen erkannt</source>
         <target>Topics found</target>
+      </trans-unit>
+      <trans-unit id="app.footer.contact" datatype="html">
+        <source>Kontakt</source>
+        <target>Contact</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/app.component.html</context>
+          <context context-type="linenumber">270</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="contact.title" datatype="html">
+        <source>Kontakt</source>
+        <target>Contact</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/contact/contact-page.component.html</context>
+          <context context-type="linenumber">37</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="contact.email" datatype="html">
+        <source>Deine E-Mail-Adresse</source>
+        <target>Your email address</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/contact/contact-page.component.html</context>
+          <context context-type="linenumber">45</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="contact.emailError" datatype="html">
+        <source>Gib eine gültige E-Mail-Adresse ein.</source>
+        <target>Enter a valid email address.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/contact/contact-page.component.html</context>
+          <context context-type="linenumber">56</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="contact.message" datatype="html">
+        <source>Deine Nachricht</source>
+        <target>Your message</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/contact/contact-page.component.html</context>
+          <context context-type="linenumber">59</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="contact.messageError" datatype="html">
+        <source>Schreib eine Nachricht mit höchstens 5.000 Zeichen.</source>
+        <target>Write a message of up to 5,000 characters.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/contact/contact-page.component.html</context>
+          <context context-type="linenumber">69</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="contact.privacyNotice" datatype="html">
+        <source>Wir verwenden deine Angaben, um deine Anfrage zu beantworten.</source>
+        <target>We use your details to respond to your inquiry.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/contact/contact-page.component.html</context>
+          <context context-type="linenumber">75</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="contact.privacyLink" datatype="html">
+        <source>Datenschutzerklärung</source>
+        <target>Privacy notice</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/contact/contact-page.component.html</context>
+          <context context-type="linenumber">82</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="contact.privacyLinkAria" datatype="html">
+        <source>Datenschutzerklärung (öffnet in einem neuen Tab)</source>
+        <target>Privacy notice (opens in a new tab)</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/contact/contact-page.component.html</context>
+          <context context-type="linenumber">82</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="contact.pending" datatype="html">
+        <source>Wird gesendet …</source>
+        <target>Sending …</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/contact/contact-page.component.html</context>
+          <context context-type="linenumber">97</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="contact.send" datatype="html">
+        <source>Nachricht senden</source>
+        <target>Send message</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/contact/contact-page.component.html</context>
+          <context context-type="linenumber">99</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="contact.sending" datatype="html">
+        <source>Deine Nachricht wird gesendet.</source>
+        <target>Your message is being sent.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/contact/contact-page.component.ts</context>
+          <context context-type="linenumber">92</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="contact.success" datatype="html">
+        <source>Danke! Deine Nachricht wurde gesendet.</source>
+        <target>Thanks! Your message has been sent.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/contact/contact-page.component.ts</context>
+          <context context-type="linenumber">101</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="contact.rateLimit" datatype="html">
+        <source>Gerade gehen viele Anfragen ein. Versuch es in einer Minute erneut.</source>
+        <target>We’re receiving a lot of requests. Try again in a minute.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/contact/contact-page.component.ts</context>
+          <context context-type="linenumber">107</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="contact.sendError" datatype="html">
+        <source>Der Versand konnte nicht bestätigt werden. Deine Eingaben bleiben erhalten. Versuch es später erneut.</source>
+        <target>We couldn’t confirm delivery. Your entries are still here. Try again later.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/contact/contact-page.component.ts</context>
+          <context context-type="linenumber">108</context>
+        </context-group>
       </trans-unit>
   </body>
   </file>

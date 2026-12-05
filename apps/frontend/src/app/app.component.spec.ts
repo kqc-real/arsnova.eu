@@ -1140,25 +1140,27 @@ describe('AppComponent', () => {
     expect(menu).toBeTruthy();
     expect(itemLabels).toEqual([
       expect.stringContaining('Impressum'),
+      expect.stringContaining('Kontakt'),
       expect.stringContaining('Datenschutz'),
       expect.stringContaining('Barrierefreiheit'),
       expect.stringContaining('Betrieb & Nutzung'),
       expect.stringContaining('arsnova.eu verbessern'),
     ]);
-    expect(items).toHaveLength(5);
+    expect(items).toHaveLength(6);
     const divider = document.querySelector('.app-footer__more-divider');
     expect(divider?.getAttribute('role')).toBe('separator');
-    expect(divider?.nextElementSibling).toBe(items[4]);
+    expect(divider?.nextElementSibling).toBe(items[5]);
     expect(
       (fixture.nativeElement as HTMLElement).querySelector(
         '.app-footer__utility, button.app-footer__feedback-action',
       ),
     ).toBeNull();
     expect(items[0]?.querySelector('mat-icon')?.textContent?.trim()).not.toBe('insights');
-    expect(items[4]?.querySelector('mat-icon')?.textContent?.trim()).toBe('insights');
+    expect(items[5]?.querySelector('mat-icon')?.textContent?.trim()).toBe('insights');
     expect((items[0] as HTMLAnchorElement).getAttribute('href')).toContain('/legal/imprint');
-    expect((items[1] as HTMLAnchorElement).getAttribute('href')).toContain('/legal/privacy');
-    expect((items[2] as HTMLAnchorElement).getAttribute('href')).toContain('/legal/accessibility');
+    expect((items[1] as HTMLAnchorElement).getAttribute('href')).toContain('/legal/contact');
+    expect((items[2] as HTMLAnchorElement).getAttribute('href')).toContain('/legal/privacy');
+    expect((items[3] as HTMLAnchorElement).getAttribute('href')).toContain('/legal/accessibility');
 
     fixture.destroy();
   });

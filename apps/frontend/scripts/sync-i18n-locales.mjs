@@ -186,6 +186,8 @@ async function syncLocale(localeConfig, sourceUnits) {
       await new Promise((resolve) => setTimeout(resolve, 350));
     }
 
+    // Bare braces in XLIFF targets start an ICU expression in Angular.
+    targetMarkup = targetMarkup.replace(/\{(\d+)\}/g, '&#123;$1&#125;');
     rebuiltUnits.push(
       `${sourceUnit.openTag}${insertTarget(sourceUnit.inner, targetMarkup)}</trans-unit>`,
     );

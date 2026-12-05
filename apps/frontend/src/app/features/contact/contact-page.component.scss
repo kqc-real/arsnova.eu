@@ -1,0 +1,44 @@
+.contact-form {
+  display: grid;
+  gap: 1rem;
+  max-inline-size: 30rem;
+  margin-block-start: 1.5rem;
+}
+
+.contact-form mat-form-field {
+  min-inline-size: 0;
+}
+
+.contact-form__privacy,
+.contact-form__status,
+.contact-form__error {
+  margin: 0;
+  font: var(--mat-sys-body-medium);
+  line-height: 1.5;
+}
+
+.contact-form__privacy a {
+  color: var(--mat-sys-primary);
+  text-underline-offset: 0.15em;
+}
+
+.contact-form__privacy {
+  display: grid;
+  justify-items: start;
+  gap: 0.2rem;
+}
+
+.contact-form__actions {
+  display: grid;
+  justify-items: start;
+  gap: 0.5rem;
+}
+
+.contact-form__error {
+  color: var(--mat-sys-error);
+}
+
+.contact-form__status:empty,
+.contact-form__error:empty {
+  position: absolute;
+}

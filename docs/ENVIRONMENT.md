@@ -198,7 +198,20 @@ Variablen, die der Node-Backend-Prozess unter `apps/backend` typischerweise lies
 
 ### tRPC-Payload-Limits
 
-tRPC-HTTP-Anfragen und tRPC-WebSocket-Nachrichten sind fest auf **2 MiB** begrenzt (`TRPC_MAX_BODY_SIZE_BYTES` in `apps/backend/src/lib/requestLimits.ts`). Übergroße WebSocket-Nachrichten werden mit Close-Code `1009` beendet. Die Nginx-Produktionskonfiguration verwendet für HTTP mit `client_max_body_size 8m;` ein separates Infrastruktur-Hard-Cap oberhalb dieser Grenze. Dadurch erzeugt tRPC die anwendungsspezifische, auch für `httpBatchLink` kompatible HTTP-413-Antwort; Nginx verwirft nur deutlich größere HTTP-Requests vor dem Backend. Die Limits sind bewusst nicht per Env abschaltbar; Änderungen erfordern Code-, Test- und Deployment-Review.
+tRPC-HTTP-Anfragen und tRPC-WebSocket-Nachrichten sind generell auf **2 MiB** begrenzt (`TRPC_MAX_BODY_SIZE_BYTES` in `apps/backend/src/lib/requestLimits.ts`). Übergroße WebSocket-Nachrichten werden mit Close-Code `1009` beendet. Die Nginx-Produktionskonfiguration verwendet für HTTP mit `client_max_body_size 8m;` ein separates Infrastruktur-Hard-Cap oberhalb dieser Grenze. Dadurch erzeugt tRPC die anwendungsspezifische, auch für `httpBatchLink` kompatible HTTP-413-Antwort; Nginx verwirft nur deutlich größere HTTP-Requests vor dem Backend. Die Limits sind bewusst nicht per Env abschaltbar; Änderungen erfordern Code-, Test- und Deployment-Review.
+
+### Kontaktformular
+
+Die App-Seite `/<sprache>/legal/contact` ist unter »Mehr → Kontakt« erreichbar. Der HTTP-Aufruf `contact.submit` ist auf 36 KiB begrenzt.
+Der Versand ist aktiv, wenn `CONTACT_SMTP_PASSWORD` im Backend gesetzt ist.
+`CONTACT_SMTP_HOST` ist optional und verwendet standardmäßig `mail.your-server.de`.
+Der Host muss vom App-Container auf Port 587 erreichbar sein und gültiges STARTTLS anbieten.
+SMTP-Anmeldung, Absender und Ziel verwenden das betreute Postfach `mail@arsnova.eu`.
+Die eingegebene Adresse wird als `Reply-To` verwendet. Mailtext und SMTP-Zugangsdaten gehören nicht in Logs.
+
+`RATE_LIMIT_CONTACT_GLOBAL_PER_MINUTE` begrenzt Versandversuche global über Redis, standardmäßig auf 20 und höchstens auf 60 pro Minute. Das Budget ist unabhängig von den Limits für Sessions und Abstimmungen. Es verwendet keine IP-Adresse. Bei Redis-Ausfall pausiert der Versand. Redis hält außerdem für zehn Minuten eine zufällige Vorgangs-ID mit Versandstatus zur Duplikatvermeidung. Die SMTP-Annahme kann bei einem Verbindungsabbruch unklar bleiben. Das Formular wiederholt den Versand nicht automatisch.
+
+Vor der Freigabe den SMTP-Host mit dem gebuchten Konto abgleichen, Zustellung und Antwortverhalten aus der Zielumgebung prüfen und den Zugriff sowie die Löschung im Postfach organisieren. Zum Abschalten das SMTP-Passwort aus der App-Umgebung entfernen und die App neu starten.
 
 ### CSP-Report-Ingest (W2.4a)
 

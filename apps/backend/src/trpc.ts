@@ -14,7 +14,7 @@ import {
   isHostSessionTokenValid,
   isOriginalHostSessionToken,
 } from './lib/hostAuth';
-import { TRPC_MAX_BODY_SIZE_LABEL } from './lib/requestLimits';
+import { includesContactProcedure, TRPC_MAX_BODY_SIZE_LABEL } from './lib/requestLimits';
 import {
   coreActionGroupForProcedure,
   isTrackedLiveProcedure,
@@ -41,7 +41,7 @@ export type Context = {
 };
 
 const t = initTRPC.context<Context>().create({
-  errorFormatter({ shape, error }) {
+  errorFormatter({ shape, error, path }) {
     if (error.cause instanceof InstanceCreateAccessRequired) {
       return { ...shape, data: { ...shape.data, instanceCreateAccessRequired: true as const } };
     }
@@ -74,7 +74,7 @@ const t = initTRPC.context<Context>().create({
 
     return {
       ...formattedShape,
-      message: `Die Anfrage ist zu groß. Maximal ${TRPC_MAX_BODY_SIZE_LABEL} sind erlaubt.`,
+      message: `Die Anfrage ist zu groß. Maximal ${path && includesContactProcedure(path) ? '36 KiB' : TRPC_MAX_BODY_SIZE_LABEL} sind erlaubt.`,
     };
   },
 });

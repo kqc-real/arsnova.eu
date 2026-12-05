@@ -141,6 +141,8 @@ ng extract-i18n
 
 Das Extraktionsziel erfasst über `src/main.i18n.ts` auch die Quelltexte für die serverseitigen PDF-Berichte. Der normale App-Build benötigt diesen Einstieg nicht.
 
+In XLIFF-Zieltexten stehen Angular-Platzhalter als `<x>`-Elemente. Nummerierte Textvorlagen für PDF-Berichte behalten ihre literalen Platzhalter wie `{0}` nach dem Einlesen. Im XLIFF-Zieltext werden die Klammern deshalb als `&#123;` und `&#125;` geschrieben. `npm run check:i18n -w @arsnova/frontend` prüft die Zielkataloge zusätzlich mit dem Angular-XLIFF-Parser.
+
 - Erzeugt standardmäßig `messages.xlf` (XLIFF 1.2) im Projektroot. **Angular CLI (inkl. v22):** Default-Format ist `xlf`; erlaubt sind `xlf`, `xlf2`, `xliff`, `xliff2`, `json`, `arb`, `xmb`, `legacy-migrate`. Es gibt keine explizite „Empfehlung für v22“; der Default XLIFF unterstützt alle Metadaten.
 - **Optionen (Auszug):**
   - `--format=xlf` | `xlf2` | `json` | `arb` (z. B. `--format=json` für JSON).

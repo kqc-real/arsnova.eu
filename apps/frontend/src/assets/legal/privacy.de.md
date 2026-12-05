@@ -9,7 +9,7 @@ Juri-Gagarin-Ring 152
 99084 Erfurt  
 Deutschland
 
-E-Mail: [klaus.quibeldey-cirkel@iu.org](mailto:klaus.quibeldey-cirkel@iu.org)
+E-Mail: [mail@arsnova.eu](mailto:mail@arsnova.eu)
 
 ## 2. Geltungsbereich
 
@@ -45,11 +45,15 @@ Du hast gegenüber dem Verantwortlichen u. a. folgende Rechte:
 - **Widerruf** einer erteilten Einwilligung (Art. 7 Abs. 3 DSGVO) mit Wirkung für die Zukunft
 - **Beschwerde** bei einer Aufsichtsbehörde (Art. 77 DSGVO)
 
-Für Auskünfte und die Ausübung deiner Rechte wendest du dich bitte an: [klaus.quibeldey-cirkel@iu.org](mailto:klaus.quibeldey-cirkel@iu.org).
+Für Auskünfte und die Ausübung deiner Rechte wendest du dich bitte an: [mail@arsnova.eu](mailto:mail@arsnova.eu).
 
 ## 7. Bereitstellungspflicht
 
 Für einen reinen Informationsbesuch ohne Anmeldung bist du weder gesetzlich noch vertraglich verpflichtet, personenbezogene Daten anzugeben. Du kannst arsnova.eu ohne solche Angaben nutzen; wir können dir die Inhalte anzeigen und technisch ausliefern. Für eine Kontaktaufnahme per E-Mail benötigen wir eine E-Mail-Adresse von dir.
+
+### Kontaktformular
+
+Wenn du über das Kontaktformular schreibst, verwenden wir deine E-Mail-Adresse und deine Nachricht zur Bearbeitung und Beantwortung deiner Anfrage. Für allgemeine Anfragen ist die Rechtsgrundlage Art. 6 Abs. 1 lit. f DSGVO. Unser berechtigtes Interesse ist die Bearbeitung deiner Anfrage. Die App übermittelt die Nachricht an unser betreutes Postfach beim E-Mail-Dienst. Wir bewahren Anfragen dort so lange auf, wie es für ihre Bearbeitung oder aufgrund gesetzlicher Pflichten erforderlich ist. Zur Missbrauchs- und Duplikatvermeidung speichert der Server einen globalen Zähler und bis zu zehn Minuten eine zufällige Vorgangs-ID mit Versandstatus. E-Mail-Adresse und Nachricht werden dafür nicht gespeichert.
 
 ## 8. Hinweis zur Anwendung arsnova.eu
 

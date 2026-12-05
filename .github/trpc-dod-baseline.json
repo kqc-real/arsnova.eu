@@ -197,6 +197,11 @@
       "fingerprint": "sha256:f1c4a96b93a78df5ac50e6d20c4029449163d0ecee3c042482bd8a2294ba6089",
       "missing": []
     },
+    "contact.submit": {
+      "kind": "mutation",
+      "fingerprint": "sha256:40f977a91aea18ca04b07688325c4b19538ca81e3d58b8c5a130ba25e2a473f2",
+      "missing": []
+    },
     "health.check": {
       "kind": "query",
       "fingerprint": "sha256:c539196db4f021a6be67ea45bacacd57d20e47f3b35ea00f71698d4e76928096",

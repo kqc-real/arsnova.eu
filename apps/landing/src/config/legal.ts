@@ -1,3 +1,5 @@
+const contactEmail = 'mail@arsnova.eu';
+
 /**
  * Rechtliche Angaben für Impressum & Datenschutz.
  */
@@ -17,7 +19,7 @@ export const legal = {
     },
     contact: {
       /** E-Mail für Kontakt */
-      email: 'klaus.quibeldey-cirkel@iu.org',
+      email: contactEmail,
       /** Website (optional) */
       website: 'https://www.iu-dualesstudium.de',
       /** Telefon (optional, leer lassen wenn nicht gewünscht) */
@@ -33,7 +35,7 @@ export const legal = {
   },
   privacy: {
     /** E-Mail für Datenschutzanfragen */
-    email: 'klaus.quibeldey-cirkel@iu.org',
+    email: contactEmail,
   },
   hosting: {
     /** Hosting der Landing-Seite */

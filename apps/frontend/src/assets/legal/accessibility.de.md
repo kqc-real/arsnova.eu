@@ -44,6 +44,6 @@ Diese Angaben beziehen sich auf die Funktionen von arsnova.eu und die von der An
 
 Wenn dir eine Barriere begegnet oder du eine zusätzliche Alternative benötigst, schreib uns:
 
-[klaus.quibeldey-cirkel@iu.org](mailto:klaus.quibeldey-cirkel@iu.org)
+[mail@arsnova.eu](mailto:mail@arsnova.eu)
 
 Hilfreich sind Angaben zur betroffenen Seite oder zum Arbeitsschritt, zu Gerät und Browser, zu verwendeten Hilfsmitteln sowie eine kurze Beschreibung des erwarteten Verhaltens.

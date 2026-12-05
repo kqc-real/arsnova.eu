@@ -44,6 +44,6 @@ Queste informazioni riguardano le funzioni di arsnova.eu e i documenti generati 
 
 Se incontri una barriera o hai bisogno di un’alternativa, contattaci:
 
-[klaus.quibeldey-cirkel@iu.org](mailto:klaus.quibeldey-cirkel@iu.org)
+[mail@arsnova.eu](mailto:mail@arsnova.eu)
 
 Se possibile, indica la pagina o il passaggio interessato, il dispositivo e il browser, le eventuali tecnologie assistive utilizzate e una breve descrizione del comportamento atteso.

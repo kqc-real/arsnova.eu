@@ -116,6 +116,7 @@ function createTrpcHeaders(hostSessionCode?: string): Record<string, string> {
 
 const UNBATCHED_HTTP_PATHS = new Set([
   'quiz.deriveLearningObjectives',
+  'contact.submit',
   'quiz.prepareLearningObjectiveDerivation',
   'quiz.learningObjectiveJobsEnabled',
   'quiz.startLearningObjectiveJob',

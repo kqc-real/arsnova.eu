@@ -44,6 +44,6 @@ This information applies to the features of arsnova.eu and to documents generate
 
 If you encounter a barrier or need another way to access a feature, contact us at:
 
-[klaus.quibeldey-cirkel@iu.org](mailto:klaus.quibeldey-cirkel@iu.org)
+[mail@arsnova.eu](mailto:mail@arsnova.eu)
 
 Please include the affected page or step, your device and browser, any assistive technology you were using, and a brief description of what you expected to happen.
