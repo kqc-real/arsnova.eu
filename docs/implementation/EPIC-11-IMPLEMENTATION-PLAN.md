@@ -138,6 +138,10 @@ Die bestehenden Quiz-Komponenten werden auf einen schmalen `QuizWorkspaceFacade`
 
 ## 1. Backend: Verlagsbereich und gemeinsamer Live-Start
 
+### Gemeinsames Durchlaufmodell als Voraussetzung
+
+Vor Phase 1 den [gemeinsamen Vertrag mit Story 2.9](STORY-2.9-IMPLEMENTATION-PLAN.md#gemeinsames-durchlaufmodell) für `QuizRun` zugrunde legen. Der Verlagsstart legt den ersten Durchlauf zusammen mit der Live-Kopie an. Der Durchlauf trägt Herkunft, Fragenumfang, Aufbewahrungsregel und kanonischen Abschlusszeitpunkt. Ein späterer zulässiger Quizwechsel im selben Raum legt einen neuen Durchlauf an. Die Verlagsfristen laufen weiter für den ursprünglichen Durchlauf, auch bei erneut geöffneter Session oder einem Folgedurchlauf mit anderer Herkunft.
+
 ### 1.1 Auth
 
 Neuer Auth-Baustein analog zum Admin-Session-Muster, aber accountbasiert:
@@ -196,7 +200,7 @@ Minimaler Prisma-Schnitt fuer v1:
 
 PostgreSQL erzwingt eindeutige Anmeldenamen und Link-Slugs. Lesen, Ändern, Löschen und Exportieren beschränken die Datenbankabfrage auf das aus dem Verlagstoken ermittelte Konto. Beim Speichern wird die erwartete Revision atomar geprüft und hochgezählt. Bei einem Konflikt bleibt der neuere Serverstand erhalten und die Redaktion kann ihn neu laden.
 
-Die Verlagsvorlage liegt dauerhaft in `PublisherQuiz`. Beim Live-Start entsteht eine eigene Quizkopie, die dem bestehenden Session-Lebenszyklus und der regulären Bereinigung unterliegt. Die Session erhält serverseitig eine optionale Herkunftsangabe für den Verlagsstart. Die Migration ergänzt das Schema additiv. Bestehende Sessions ohne Herkunftsangabe folgen ihrem bisherigen Pfad.
+Die Verlagsvorlage liegt dauerhaft in `PublisherQuiz`. Beim Live-Start entsteht eine eigene Quizkopie mit einem `QuizRun`, dessen Herkunft der Server aus der Vorlage bestimmt. Der Durchlauf bindet seine Kopie und Ergebnisdaten über den Quizwechsel hinaus. Die Migration ergänzt das Schema additiv. Bestehende Sessions ohne Durchlaufreferenz folgen ihrem bisherigen Pfad.
 
 ### 1.3 Router
 
@@ -240,7 +244,7 @@ Den [Abgleich älterer Quizkopien](../../apps/backend/src/routers/quiz.ts#L579) 
 
 **Wechsel auf ein eigenes Quiz**
 
-[`session.attachQuizToSession`](../../apps/backend/src/routers/session.ts#L6986) behält `hostProcedure`, die Transaktion mit Sperre der Session-Zeile sowie die Revisions- und Wiederholungslogik des Lernkontexts. Bei einer Verlags-Session mit aktivem Instanz-Gate prüft der Server zusätzlich die Instanzfreigabe, bevor er ein eigenes Quiz übernimmt. Bei Ablehnung bleiben Quiz und Lernkontext erhalten.
+[`session.attachQuizToSession`](../../apps/backend/src/routers/session.ts#L6986) behält `hostProcedure`, die Transaktion mit Sperre der Session-Zeile sowie die Revisions- und Wiederholungslogik des Lernkontexts. Bei einer Verlags-Session mit aktivem Instanz-Gate prüft der Server zusätzlich die Instanzfreigabe, bevor er ein eigenes Quiz übernimmt. Bei Ablehnung bleiben der aktuelle Durchlauf und sein Lernkontext erhalten. Bei Erfolg erhält das eigene Quiz einen neuen `QuizRun` mit eigener Herkunft und eigener Aufbewahrungsregel. Ein erfolgreicher Wechsel verändert die Fristen eines früheren Verlagsdurchlaufs nicht.
 
 ### 1.5 Wiedereinstieg in ein laufendes Verlagsquiz
 
@@ -249,12 +253,13 @@ Nach einem WLAN-Ausfall oder versehentlichen Schliessen des Browsers kehren Lehr
 - Fuer Lehrkraefte vorhandene Host-Berechtigung und Host-Wiederherstellung wiederverwenden. Fuer Schueler:innen den bestehenden teilnehmergebundenen Nachweis fuer den Wiederbeitritt ueber `session.join` nutzen. Die Nachweise fuer den Wiedereinstieg muessen auch nach erneutem Oeffnen des Browsers nutzbar sein.
 - Das Backend bindet beide Nachweise an die bestehende Session und prueft sie unabhaengig vom App-Replikat. Ein Raumcode, Nickname oder Verlagslink allein reicht zur Wiederaufnahme einer bestehenden Rolle nicht aus. Ein Klick auf den Verlagslink startet einen neuen Quizraum.
 
-### 1.6 CSV-Ergebnisexport und Loeschfrist
+### 1.6 CSV-Ergebnisexport und Löschfrist
 
-- **CSV-Export fuer die Lehrkraft:** ab Quizende bis 24 Stunden danach. Die Ergebnisansicht zeigt die konkrete Frist. CSV wird bei Bedarf aus den vorhandenen Sitzungsdaten erstellt und im Browser heruntergeladen. Das Redaktionskonto berechtigt zum Export seiner Quizdokumente.
-- **Loeschung:** spaetestens 25 Stunden nach Quizende loescht der Server die Ergebnisdaten des Durchlaufs, einschliesslich Nicknames, Antworten, Punkten und daraus abgeleiteten Ranglisten und Auswertungen in der aktiven Datenhaltung. Ergebnisbezogene Zwischenspeicher und Kopien werden mitbereinigt. Bei einer Wiederherstellung aus Sicherungen werden abgelaufene Ergebnisdaten vor der Freigabe bereinigt.
-- Grundlage beider Fristen ist der serverseitig festgestellte Abschluss des jeweiligen Durchlaufs, auch bei automatischem Ablauf. Ein Wiederbeitritt, Exportabruf oder Folgedurchlauf startet die Fristen des abgeschlossenen Durchlaufs nicht neu. Bei Wiederverwendung eines Raums bleiben Daten und Fristen dem jeweiligen Durchlauf zugeordnet.
-- Die Westermann-Fristen an der serverseitig gespeicherten Herkunft des Durchlaufs festmachen. Den vorhandenen Host-Export und den Session-Cleanup erweitern. Ab Ablauf der 24 Stunden sperrt der Server den CSV-Export auf allen fuer die betreffenden Daten erreichbaren Pfaden, einschliesslich etwaiger Zugriffe ueber die Quiz-Historie. Der Loeschjob verarbeitet faellige Durchlaeufe wiederholbar und ueberwacht die 25-Stunden-Grenze.
+Maßgeblich ist der unveränderliche Abschlusszeitpunkt des einzelnen Verlagsdurchlaufs. Die folgenden Grenzen gelten unabhängig vom Zustand des Raums und von Folgedurchläufen.
+
+- **Bis 24 Stunden nach Quizende.** Berechtigte Lehrkräfte können die Ergebnis-CSV aus dem Durchlauf erzeugen. Die Ergebnisansicht zeigt die konkrete Frist. Die gleiche Grenze gilt für bestehende reguläre Ergebnisansichten und weitere Ergebnisformate mit Daten dieses Durchlaufs. Dazu gehören persönliche Auswertungen, Ranglisten und Bonusdaten, Host-Daten über `getExportData`, PDF-Ergebnisberichte sowie Ergebniszugriffe aus der Quiz-Historie. Der Server prüft die Frist auf jedem dieser Pfade einschließlich Weitergabe aus einem Cache oder durch einen Exportjob. Ein zusammengesetzter Export kann nach Fristablauf keine Ergebnisdaten dieses Durchlaufs liefern. Der Export der Quizvorlagen aus dem Redaktionsaccount folgt weiterhin seinem eigenen Vertrag.
+- **Spätestens 25 Stunden nach Quizende.** Ein wiederholbarer, durchlaufbezogener Löschlauf entfernt Antworten, ergebnisbezogene Namen und Teilnahmezuordnungen, Punkte, Ranglisten, Bonusdaten, abgeleitete Ergebnisprojektionen, Historieneinträge mit Ergebnisdaten und Ergebnis-Caches. Der Lauf entfernt die Zuordnung zum alten Ergebnis, wenn Teilnehmer- oder Raumdaten für ein laufendes Quiz oder für Q&A noch gebraucht werden. Quizvorlage, Folgedurchläufe und Q&A folgen ihren eigenen Lebenszyklen. Bei einer Wiederherstellung aus Sicherungen gelten die ursprünglichen Fristen und der aktuell gültige Hold-Stand. Abgelaufene Ergebnisdaten und Projektionen vor erneuter Freigabe bereinigen oder bei aktivem Hold ausschließlich für den Hold geschützt halten.
+- **Vorrang bei Nachbereitung und Legal Hold.** Die Westermann-Fristen gehen der allgemeinen 14-tägigen Nachbereitung für Quiz-Ergebnisse vor. Ein aktiver, dokumentierter Legal Hold des berechtigten Plattformbetriebs hat für die von ihm erfassten Daten Vorrang vor der physischen Löschung. Er verlängert weder die 24-Stunden-Frist für regulären Ergebniszugriff noch die Laufzeit von Zugangsdaten, Exportartefakten oder Caches. Nur die autoritativen Daten im dokumentierten Umfang bleiben geschützt für den Hold-Zweck erhalten. Reguläre Host-, Historien- und Teilnahmezugriffe bleiben nach 24 Stunden gesperrt. Admin-Inspektion und Behördenexport können diese Sperre nicht als reguläre Ergebniswege umgehen. Ein Zugriff auf gehaltene Daten setzt die bestehende separate Admin-Berechtigung und den dokumentierten Hold-Zweck voraus. Nach Ablauf oder Aufhebung des Holds bereinigt der nächste Löschlauf bereits fällige Daten. Hold und Löschlauf prüfen die betroffenen Durchläufe und den aktuellen Hold-Stand atomar. Maßgeblich für den Plattformbetrieb ist der [Lifecycle-Vertrag](../features/session-lifecycle.md#nachbereitung-und-technische-löschung).
 
 ---
 
@@ -375,8 +380,10 @@ Den Release-Kandidaten nach dem [Staging-Runbook](../operations/STAGING-COMPOSE.
 2. **Link, Freigaben und Parallelität (11.3, 11.4).** Zwei unabhängige Starts desselben Links über A und B erhalten unterschiedliche Session-Codes, Live-Kopien und Host-Zugänge. Ein nach Timeout erneut übermittelter Startversuch erzeugt nach dem App-Wechsel keine zweite Session. Fehlende oder falsche Nachweise führen bei geschütztem Quiz zu keiner Anlage. Mit gültiger Linkfreigabe gelingt der Start auch bei aktivem Instanz-Gate. Ein anschließender Wechsel auf ein eigenes Quiz ohne erforderliche Instanzfreigabe lässt Quiz und Lernkontext unverändert.
 3. **App-Wechsel und Reconnect (11.3).** Verlagsquiz über A starten, Host und Teilnehmende über Nginx mit A und B verbinden. Nach dem Ausfall einer App mit der anderen App zur gleichen Session zurückkehren. Der Host kann weiter steuern. Stimmen und Fortschritt stimmen über HTTP und WebSocket überein. Für beide Rollen nach einer bestätigten Antwort auch einen WLAN-Ausfall und ein versehentlich geschlossenes Browserfenster prüfen. Beim Wiedereinstieg über B bleiben Session, Berechtigungen, Teilnehmeridentität und abgegebene Antworten erhalten. Der Verlagslink startet separat einen neuen Raum. Nach dem Session-Ende bleibt die Verlagsvorlage öffnungs- und startfähig.
 4. **Lastregression (11.3).** Eine über den Verlagslink gestartete Session im [Hörsaalszenario mit 500 Clients](../TESTING.md#artillery-lasttest-realtime-bis-500-tn) prüfen. Zusätzlich im folgenden Lasttest Verlagsstarts mit bereits laufenden Abstimmungen überlagern.
-5. **Migration und Rollback (alle Stories).** Die additive Migration aus einem bestehenden Datenstand über den regulären [Digest-Deploy](../operations/PRODUCTION-REPLICAS.md#automatische-releases-aus-github-actions) einmal anwenden. Den Nginx-Pool nach den Readiness-Checks auf beide Apps schalten. Den Rückweg auf das vorige App-Image mit migrierter Datenbank prüfen. Noch gültige Sessions bleiben lesbar. Nach erneuter Bereitstellung des Kandidaten sind die gespeicherten Verlagsvorlagen weiterhin verfügbar.
-6. **Export- und Löschgrenzen (11.4).** Mit kontrollierter Serverzeit unmittelbar nach Quizende und kurz vor Ablauf der 24 Stunden über beide Apps als berechtigte Lehrkraft exportieren. Ab der Frist lehnen beide Apps den Export ab. Die Prüfung umfasst erreichbare Historienpfade und Anfragen ohne Host-Berechtigung. Spätestens 25 Stunden nach Quizende sind die Ergebnisdaten im aktiven Datenbestand und in den Ergebniszwischenspeichern gelöscht. Manuellen und automatischen Quizabschluss sowie einen wiederholten Löschlauf prüfen.
+5. **Migration und Rollback (alle Stories).** Die additive Migration aus einem bestehenden Datenstand über den regulären [Digest-Deploy](../operations/PRODUCTION-REPLICAS.md#automatische-releases-aus-github-actions) einmal anwenden. Den Nginx-Pool nach den Readiness-Checks auf beide Apps schalten. Den Rückweg auf ein kompatibles App-Image mit migrierter Datenbank prüfen. Sobald Durchlaufdaten vorliegen, muss das Rückfall-Image deren Ergebnisfristen und Zuordnung einhalten. Bei einem älteren Image ohne diesen Vertrag den Zugriff auf betroffene Räume sperren. Noch gültige Sessions bleiben über kompatible Apps lesbar. Nach erneuter Bereitstellung des Kandidaten sind die gespeicherten Verlagsvorlagen weiterhin verfügbar.
+6. **Export- und Löschgrenzen (11.4).** Mit kontrollierter Serverzeit unmittelbar nach Quizende und kurz vor Ablauf der 24 Stunden über beide Apps als berechtigte Lehrkraft exportieren. Ab der Frist lehnen beide Apps reguläre Ergebniszugriffe ab. CSV, PDF, persönliche Auswertung, Historien- und kombinierte Exporte einschließlich Caches und verspäteter Exportjobs sowie Anfragen ohne Berechtigung prüfen. Spätestens 25 Stunden nach Quizende sind die nicht von einem Hold erfassten Ergebnisdaten und Projektionen gelöscht. Manuellen und automatischen Quizabschluss, erneuten Löschlauf und Restore aus einem älteren Stand prüfen.
+7. **Folgedurchlauf und offener Q&A-Kanal (11.3, 11.4).** Verlagsquiz A beenden und bei offenem Kanal ein eigenes Quiz B im selben Raum starten. Ein Versuch ohne erforderliche Instanzfreigabe verändert nichts. Nach zulässigem Start hat B eine eigene Durchlauf-ID und Auswertung. A behält seinen Abschlusszeitpunkt und die 24-/25-Stunden-Fristen. Verspätete Abstimmungen, Realtime-Meldungen oder der Löschlauf für A verändern B nicht. Im weiterhin offenen Q&A-Kanal bleiben Beitritt, Lesen, Schreiben und Moderation gemäß seiner eigenen Frist möglich.
+8. **Aktiver Legal Hold (11.4).** Einen Durchlauf mit bereits aktivem Hold bis über die 25-Stunden-Grenze prüfen. Reguläre Ergebniszugriffe enden nach 24 Stunden, Ergebnis-Caches werden entwertet. Nur die vom Hold erfassten autoritativen Daten bleiben erhalten. Den Hold aufheben oder ablaufen lassen und die Bereinigung im nächsten Löschlauf nachweisen. Außerdem einen parallel zur Löschung aktivierten Hold und eine Wiederherstellung mit inzwischen geändertem Hold-Stand prüfen.
 
 Im Abnahmeprotokoll Image-Digest, Topologie, betroffene Upstreams, Testdatenumfang und Ergebnis je Prüffall festhalten. Protokoll und Testartefakte vor der Weitergabe um Zugangsdaten bereinigen. Die relevanten Vertrags-, Browser- und Deploy-Checks stehen in der [Testdokumentation](../TESTING.md).
 
@@ -406,24 +413,27 @@ Das Zielprofil umfasst **100 gleichzeitig laufende Quizze mit je 30 Schueler:inn
 
 ## Implementierungsphasen
 
+**Voraussetzung für Phase 1:** Das gemeinsame Durchlaufmodell und den Vertrag für Ergebnisfristen aus Abschnitt 1 in Schema, Migration und Abnahme zugrunde legen.
+
 ## Phase 1 - Vertrags- und Auth-Grundlage (Story 11.1)
 
 Ziel: persoenliche Verlagsaccounts koennen sich anmelden; bestehende App-Pfade bleiben unberuehrt.
 
-| #   | Task                   | Beschreibung                                                                                                              | Hauptorte                                    |
-| --- | ---------------------- | ------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------- |
-| 1.1 | Shared Types erweitern | Schemas fuer `PublisherLogin`, `PublisherWhoAmI`, `PublisherQuizSummary`, `PublisherQuizDetail`, `PublisherAccountExport` | `libs/shared-types/src/schemas.ts`           |
-| 1.2 | Prisma-Modelle anlegen | `PublisherAccount`, `PublisherQuiz`                                                                                       | `prisma/schema.prisma`                       |
-| 1.3 | Publisher-Auth bauen   | Passwortpruefung, Token-Erzeugung, Token-Invalidierung                                                                    | `apps/backend/src/lib/publisherAuth.ts`      |
-| 1.4 | tRPC absichern         | `publisherProcedure` ergaenzen                                                                                            | `apps/backend/src/trpc.ts`                   |
-| 1.5 | Login-Router           | `login`, `logout`, `whoami`                                                                                               | `apps/backend/src/routers/publisher.ts`      |
-| 1.6 | Frontend-Tokenhandling | `get/setPublisherToken`, Header-Injektion analog zu Admin                                                                 | `apps/frontend/src/app/core/trpc.client.ts`  |
-| 1.7 | Login-UI               | einfacher Verlagslogin, Stil nah am vorhandenen Admin-Login                                                               | `apps/frontend/src/app/features/publisher/*` |
-| 1.8 | Route Guard            | `requirePublisherToken` und Verlagsrouten                                                                                 | `apps/frontend/src/app/app.routes.ts`        |
+| #   | Task                           | Beschreibung                                                                                                                                        | Hauptorte                                                                           |
+| --- | ------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| 1.1 | Shared Types erweitern         | Schemas fuer `PublisherLogin`, `PublisherWhoAmI`, `PublisherQuizSummary`, `PublisherQuizDetail`, `PublisherAccountExport`                           | `libs/shared-types/src/schemas.ts`                                                  |
+| 1.2 | Prisma-Modelle anlegen         | `PublisherAccount`, `PublisherQuiz`                                                                                                                 | `prisma/schema.prisma`                                                              |
+| 1.3 | Passwort-Hashing               | Passwort je Konto mit eigenem Salt hashen und bei der Anmeldung prüfen, bevorzugt mit `crypto.scrypt`                                               | `apps/backend/src/lib/publisherAuth.ts`                                             |
+| 1.4 | Konto-Bereitstellung           | Erstausstattung und weitere Konten über denselben Seed-/Ops-Pfad mit generierten Passworthashes bereitstellen                                       | `apps/backend/scripts/*` oder DB-Provisioning                                       |
+| 1.5 | Verlagssitzung und tRPC        | Token-Erzeugung, Token-Invalidierung und `publisherProcedure`                                                                                       | `apps/backend/src/lib/publisherAuth.ts`, `apps/backend/src/trpc.ts`                 |
+| 1.6 | Login-Router                   | `login`, `logout`, `whoami`                                                                                                                         | `apps/backend/src/routers/publisher.ts`                                             |
+| 1.7 | Frontend-Tokenhandling         | `get/setPublisherToken`, Header-Injektion analog zu Admin                                                                                           | `apps/frontend/src/app/core/trpc.client.ts`                                         |
+| 1.8 | Login-UI und Route Guard       | Verlagslogin und geschützte Verlagsrouten über `requirePublisherToken`                                                                              | `apps/frontend/src/app/features/publisher/*`, `apps/frontend/src/app/app.routes.ts` |
+| 1.9 | Konto- und Login-Vertragstests | Hashes bei Provisionierung, gültiges und falsches Passwort, gesperrtes Konto, Kontoisolation sowie Ablauf und Widerruf auf beiden Replikaten prüfen | Backend-Vertragstests und Staging                                                   |
 
 **Akzeptanz fuer Phase 1**
 
-- Die sieben Konten der Erstausstattung können sich einzeln serverseitig anmelden. Der Bereitstellungstest deckt auch eine abweichende Kontenzahl ab.
+- Die sieben Konten der Erstausstattung können sich einzeln serverseitig anmelden. Der Bereitstellungstest deckt auch eine abweichende Kontenzahl ab. Die Datenbank enthält ausschließlich gesalzene Passworthashes. Die Konto- und Login-Vertragstests für erfolgreiche Anmeldung, Ablehnung, Ablauf und replikatübergreifenden Widerruf sind bestanden.
 - `/quiz` bleibt unveraendert
 - `/publisher/quiz` ist nur mit gueltigem Verlagstoken erreichbar
 
@@ -431,14 +441,12 @@ Ziel: persoenliche Verlagsaccounts koennen sich anmelden; bestehende App-Pfade b
 
 Ziel: Quizdokumente koennen serverseitig pro Account gelistet, geladen, gespeichert und geloescht werden.
 
-| #   | Task                            | Beschreibung                                                                                                      | Hauptorte                                     |
-| --- | ------------------------------- | ----------------------------------------------------------------------------------------------------------------- | --------------------------------------------- |
-| 2.1 | Dokumentformat festziehen       | Server speichert validiertes `QuizExport` als JSON                                                                | `apps/backend/src/routers/publisher.ts`       |
-| 2.2 | Summary-Felder pflegen          | Name, Beschreibung, Frageanzahl aus Dokument ableiten                                                             | `apps/backend/src/routers/publisher.ts`       |
-| 2.3 | CRUD-APIs                       | `listQuizzes`, `getQuiz`, `createQuiz`, `saveQuiz`, `deleteQuiz`; Liste nur als Summary-Endpunkt mit Paging/Suche | `apps/backend/src/routers/publisher.ts`       |
-| 2.4 | Passwort-Hashing                | accountbasiert, ohne neue schwere Runtime-Abhaengigkeit; bevorzugt `crypto.scrypt`                                | `apps/backend/src/lib/publisherAuth.ts`       |
-| 2.5 | Initiale Account-Bereitstellung | Konfigurierbarer Seed-/Ops-Pfad für die Erstausstattung und weitere Konten                                        | `apps/backend/scripts/*` oder DB-Provisioning |
-| 2.6 | Paralleles Speichern            | Erwartete Revision beim Update atomar prüfen und bei Konflikt den neueren Stand erhalten                          | `prisma/schema.prisma` und Publisher-Router   |
+| #   | Task                      | Beschreibung                                                                                                      | Hauptorte                                   |
+| --- | ------------------------- | ----------------------------------------------------------------------------------------------------------------- | ------------------------------------------- |
+| 2.1 | Dokumentformat festziehen | Server speichert validiertes `QuizExport` als JSON                                                                | `apps/backend/src/routers/publisher.ts`     |
+| 2.2 | Summary-Felder pflegen    | Name, Beschreibung, Frageanzahl aus Dokument ableiten                                                             | `apps/backend/src/routers/publisher.ts`     |
+| 2.3 | CRUD-APIs                 | `listQuizzes`, `getQuiz`, `createQuiz`, `saveQuiz`, `deleteQuiz`; Liste nur als Summary-Endpunkt mit Paging/Suche | `apps/backend/src/routers/publisher.ts`     |
+| 2.4 | Paralleles Speichern      | Erwartete Revision beim Update atomar prüfen und bei Konflikt den neueren Stand erhalten                          | `prisma/schema.prisma` und Publisher-Router |
 
 **Akzeptanz fuer Phase 2**
 
@@ -521,15 +529,15 @@ Ziel: accountbezogener Export der Quizdokumente, fristgebundener CSV-Ergebnisexp
 | 6.3 | Router- und Auth-Tests        | Login, Guard, Tokenablauf, Accounttrennung                                                                                | Backend + Frontend Specs                         |
 | 6.4 | Workspace-Regressionstests    | lokaler `/quiz`-Flow darf nicht brechen                                                                                   | bestehende Quiz-Specs plus neue Fassade-Specs    |
 | 6.5 | Dokumentation                 | Backlog, Routenuebersicht, ggf. ADR fuer Workspace-Fassade                                                                | `Backlog.md`, `docs/*`                           |
-| 6.6 | CSV-Frist durchsetzen         | serverseitige Frist im Host-Export und in erreichbaren Historienpfaden pruefen, Frist anzeigen                            | Shared Types, Session-Router, Host-UI            |
-| 6.7 | Ergebnisdaten loeschen        | bestehenden Session-Cleanup fuer die Westermann-Frist erweitern und die Grenzen auf zwei Replikaten abnehmen              | Session-Cleanup, Backend- und Mehrreplikat-Tests |
+| 6.6 | Ergebniszugriff befristen     | Die 24-Stunden-Frist je Durchlauf in Ansichten, CSV/PDF, Historienpfaden und Exportjobs durchsetzen                       | Shared Types, Session-Router, Host-UI            |
+| 6.7 | Ergebnisse bereinigen         | Durchlaufbezogenen Löschlauf mit Hold-Ausnahme, Restore und offenem Q&A-Kanal prüfen                                      | Session-Cleanup, Backend- und Mehrreplikat-Tests |
 | 6.8 | Zielprofil unter Last pruefen | Deployment fuer sechs ARM64-App-Prozesse und privaten Modellhost vorbereiten und das Zielprofil nach Abschnitt 4.5 testen | Deployment, Betriebsdokumentation, Lasttests     |
 | 6.9 | Abnahme mit zwei Apps         | Parallele Verlagsstarts unter Abstimmungslast, Reconnect, Migration und Rollback prüfen                                   | Staging-Compose, Backend- und Browser-Smokes     |
 
 **Akzeptanz fuer Phase 6**
 
 - accountbezogener Gesamtexport funktioniert
-- Host-CSV-Export und Loeschung der Ergebnisdaten erfuellen die Fristen aus Abschnitt 1.6 und die Abnahmekriterien aus Abschnitt 4.4
+- Ergebniszugriffe und Löschlauf erfüllen Abschnitt 1.6. Abschnitt 4.4 deckt den aktiven Legal Hold, den offenen Q&A-Kanal und den Folgedurchlauf im selben Raum ab.
 - der separate Lasttest weist die Kapazitaet des Westermann-Zielprofils gemaess Abschnitt 4.5 nach
 - der normale Host-/Quiz-Flow zeigt keine funktionale Regression
 - DoD aus dem Backlog bleibt fuer betroffene Stories eingehalten
@@ -549,7 +557,18 @@ Die Schätzung setzt die unten beschriebene erste Ausbaustufe mit JSON, bestehen
 | 11.4 · Startschutz und Gesamtexport       |       6–9 PT |      7 PT | Startschutz, Export je Konto, Abnahme des Deploy- und Rollbackpfads                                |
 | **Gesamt**                                | **28–43 PT** | **35 PT** | **Inklusive 4–6 PT für Replikatbetrieb und die zusätzlichen Backend-Vertragstests**                |
 
-Die bereits vorliegende Schätzung umfasst den oben ausgewiesenen Funktionsumfang einschließlich des Replikatwechsels und des Lastvergleichs mit zwei Apps. Zusätzliche Aufwände für die Ergebnisfristen und den Kapazitätsnachweis des Westermann-Zielprofils sind darin nicht bewertet. Excel, Audio und Video sowie eine Exportschnittstelle sind optionale Angebotspositionen mit eigener Schätzung.
+Die vorliegende Basis umfasst den Replikatwechsel und den Lastvergleich mit zwei Apps. Excel, Audio und Video sowie eine Exportschnittstelle sind optionale Angebotspositionen mit eigener Schätzung.
+
+### Zusätzliche Arbeitspakete
+
+Die folgenden Planungsspannen gelten zusätzlich zur Basis. Der gemeinsam genutzte Unterbau wird bei gemeinsamer Umsetzung von Story 2.9 und Epic 11 nur einmal angesetzt.
+
+| Arbeitspaket                |       Spanne |  Planwert | Enthaltene Arbeiten                                                                                                                        |
+| --------------------------- | -----------: | --------: | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| Gemeinsames Durchlaufmodell |      8–14 PT |     11 PT | Durchlaufbindung und Migration für Quizwechsel, Antworten, Auswertung und Realtime über mehrere Durchläufe sowie Rollback und Regressionen |
+| Westermann-Ergebnisfristen  |      7–12 PT |      9 PT | Zugriff bis 24 Stunden, Löschung bis 25 Stunden, Legal Hold, Restore und Abnahme mit offenem Kanal und Folgedurchlauf                      |
+| Sechs-App-Zielprofil        |      6–10 PT |      8 PT | App- und Proxy-Konfiguration, gemeinsame Budgets, Einbindung des privaten Modellhosts und Kapazitätsnachweis für 100 Quizze                |
+| **Zusatzaufwand**           | **21–36 PT** | **28 PT** | **Planungsschätzung für die drei Arbeitspakete**                                                                                           |
 
 ---
 

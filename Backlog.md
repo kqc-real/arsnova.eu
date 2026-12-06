@@ -1192,6 +1192,7 @@ Eine Story gilt als **fertig**, wenn **alle** folgenden Kriterien erfüllt sind:
     - **Persistenz und DTOs:** Pacing-Modus und Feedback-Strategie werden in Quiz-/Session-Konfiguration, Zod-Schemas, Prisma-Modell und Import-/Exportformat eindeutig serialisiert. Alte Quizdaten ohne diese Felder werden migriert bzw. beim Laden auf `Synchron (host-gesteuert)` normalisiert.
     - **Synchroner Legacy-Flow:** Im Modus `Synchron` bleiben Statusmodell, Host-Steuerung, Presenter-Ansicht, Countdown, Lesephase, Peer-Instruction-Flow und Ergebnisfreigabe kompatibel zu Stories 2.3, 2.6, 2.7, 3.3a/b, 3.4 und 4.4.
     - **Asynchron manuell:** Teilnehmende sehen ihren eigenen Quizfortschritt, beantworten Frage für Frage und können nach einer gültig gespeicherten Antwort selbst zur nächsten Frage wechseln. Zurücknavigation ist nur lesend erlaubt, solange dadurch keine bereits gespeicherte Antwort verändert oder doppelt gesendet wird.
+    - **Durchlaufidentität:** Jeder betroffene Quizdurchlauf hat eine eigene ID und einen einmaligen Abschlusszeitpunkt. Antwortfreigabe, Ergebnis und Bereinigung bleiben beim Wechsel im selben Raum an den jeweiligen Durchlauf gebunden.
     - **Antwortfreigabe:** Einzel- und Batch-Schreibpfad prüfen die freigegebene Frage für die konkrete Teilnahme und den aktiven Durchlauf. Erst die gespeicherte Antwort oder ein zulässiger Timeout gibt die nächste Frage frei.
     - **Asynchron zeitgesteuert (Folgeausbau):** PostgreSQL speichert pro geöffneter Frage und Teilnahme die serverseitige Öffnungszeit und die maßgebliche Frist. Die Eingabe wird bei Ablauf gesperrt und der Client wechselt zur nächsten Frage oder zum Abschluss. Reload, Reconnect, App-Wechsel und Redis-Ausfall setzen die Frist nicht zurück.
     - **Unbeantwortete Fragen:** Nach Fristablauf speichert Timeboxed einen expliziten Timeout zusätzlich zum bestehenden Antwortmodell. Er zählt mit null Punkten und wird in Auswertung, Export und Dashboard von abgegebenen Antworten unterschieden.
@@ -2315,7 +2316,7 @@ ist abgeschlossen ✅. Damit ist Epic 6 geschlossen.
     - Der Link ist zur Verwendung in den jeweiligen Verlagsprodukten vorgesehen.
     - Die Quiz-Erstellung und Link-Bereitstellung bleiben auf Verlagsaccounts beschränkt.
     - Die fachliche Verknüpfung zwischen gespeichertem Quiz und ausgegebenem Link ist nachvollziehbar.
-    - Ein Verlagsstart erstellt einen eigenen Live-Durchlauf über die gemeinsame Startlogik. Der Legacy-Historienabgleich bleibt im freien Quiz-Upload.
+    - Ein Verlagsstart erstellt einen eigenen Live-Durchlauf über die gemeinsame Startlogik. Ein Folgedurchlauf im selben Raum erhält eine eigene ID und Aufbewahrungsregel. Der Legacy-Historienabgleich bleibt im freien Quiz-Upload.
     - Lehrkräfte und Schüler:innen können nach Verbindungsabbruch oder versehentlich geschlossenem Browserfenster in denselben laufenden Durchlauf zurückkehren.
     - Die Funktionsabnahme prüft parallele Verlagsstarts während laufender Abstimmungen auf beiden App-Replikaten.
 
@@ -2326,7 +2327,7 @@ ist abgeschlossen ✅. Damit ist Epic 6 geschlossen.
     - Der gewählte Zugriffsschutz wird zusammen mit dem Quiz gespeichert.
     - Ein **Gesamt-Export aller Quizdaten je Redaktionsaccount** ist möglich.
     - Der Gesamt-Export ist mindestens **manuell** möglich. Eine **Schnittstelle** ist als optionale Ausprägung gesondert festzulegen.
-    - Berechtigte Lehrkräfte können die Ergebnisdaten ihres Durchlaufs bis **24 Stunden nach Quizende** als CSV exportieren. Spätestens **25 Stunden nach Quizende** werden die Ergebnisdaten gelöscht.
+    - Ergebniszugriffe einschließlich des CSV-Exports für Lehrkräfte enden **24 Stunden nach Quizende**. Spätestens **25 Stunden nach Quizende** löscht der Server die Ergebnisdaten des jeweiligen Durchlaufs. Ein aktiver Legal Hold verzögert ausschließlich die physische Löschung der von ihm erfassten Daten. Die Zugriffsfrist und der Lebenszyklus von Q&A und Folgedurchläufen bleiben unabhängig davon.
 
 ---
 
