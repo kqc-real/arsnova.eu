@@ -2753,7 +2753,7 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
     fixture.destroy();
   });
 
-  it('aktualisiert den Host-Abstimmungsfortschritt ueber die Vote-Progress-Subscription waehrend ACTIVE', async () => {
+  it('aktualisiert den Host-Abstimmungsfortschritt nur für die aktive Runde', async () => {
     let onData:
       | ((
           data: {
@@ -2777,7 +2777,7 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
       status: 'ACTIVE',
       participantCount: 501,
       currentQuestion: 0,
-      currentRound: 1,
+      currentRound: 2,
     });
     getParticipantsQueryMock.mockResolvedValue({ participantCount: 501, participants: [] });
     getCurrentQuestionForHostQueryMock.mockResolvedValue({
@@ -2793,7 +2793,7 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
         { id: 'bbbbbbbb-2222-4222-8222-222222222222', text: '4', isCorrect: true },
       ],
       totalVotes: 0,
-      currentRound: 1,
+      currentRound: 2,
     });
 
     const fixture = setup();
@@ -2805,6 +2805,17 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
       questionId: '11111111-1111-4111-8111-111111111111',
       questionOrder: 0,
       round: 1,
+      totalVotes: 501,
+      correctVoterCount: 501,
+    });
+    fixture.detectChanges();
+
+    expect(fixture.componentInstance.liveVoteProgress()?.votes).toBe(0);
+
+    onData?.({
+      questionId: '11111111-1111-4111-8111-111111111111',
+      questionOrder: 0,
+      round: 2,
       totalVotes: 1,
       correctVoterCount: 1,
     });

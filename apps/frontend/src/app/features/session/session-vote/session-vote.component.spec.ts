@@ -1291,6 +1291,82 @@ describe('SessionVoteComponent', { timeout: 30_000 }, () => {
     fixture.destroy();
   });
 
+  it('stellt eine bestätigte Stimme nach Reload nur für dieselbe Frage und Runde wieder her', async () => {
+    const firstQuestion = {
+      id: '18a15865-8e88-4e8d-a3aa-f1dfd246acf1',
+      order: 0,
+      text: 'Wie entsteht Wasserdampf?',
+      type: 'SINGLE_CHOICE',
+      difficulty: 'EASY',
+      totalQuestions: 2,
+      answers: [
+        { id: 'a1', text: 'Verdunstung' },
+        { id: 'a2', text: 'Kondensation' },
+      ],
+      timer: null,
+      currentRound: 1,
+      participantCount: 2,
+      totalVotes: 0,
+    };
+    const nextQuestion = {
+      ...firstQuestion,
+      id: '95735f15-8518-434c-8e54-1891ec32db97',
+      order: 1,
+      text: 'Wie entstehen Wassertröpfchen?',
+    };
+    getInfoQueryMock.mockResolvedValue({
+      id: '6a8edced-5f8f-4cfa-9176-454fac9570ad',
+      serverTime: MOCK_SERVER_TIME,
+      code: 'ABC123',
+      type: 'QUIZ',
+      status: 'ACTIVE',
+      quizName: 'Wasserkreislauf',
+      participantCount: 2,
+      channels: {
+        quiz: { enabled: true },
+        qa: { enabled: false, open: false, title: null, moderationMode: false },
+        quickFeedback: { enabled: false, open: false },
+      },
+    });
+    currentQuestionQueryMock.mockResolvedValue(firstQuestion);
+
+    const fixture = TestBed.createComponent(SessionVoteComponent);
+    fixture.detectChanges();
+    const component = fixture.componentInstance;
+    await vi.waitFor(() => expect(component.currentQuestion()?.id).toBe(firstQuestion.id));
+    await component.submitVote(['a1']);
+    expect(voteSubmitMutateMock).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ questionId: firstQuestion.id, answerIds: ['a1'], round: 1 }),
+    );
+    expect(component.voteSent()).toBe(true);
+    expect(getPersonalScorecardQueryMock).not.toHaveBeenCalled();
+    fixture.destroy();
+
+    const reloaded = TestBed.createComponent(SessionVoteComponent);
+    reloaded.detectChanges();
+    const resumed = reloaded.componentInstance;
+    await vi.waitFor(() => expect(resumed.voteSent()).toBe(true));
+    expect(resumed.currentQuestion()?.id).toBe(firstQuestion.id);
+    expect([...resumed.selectedAnswerIds()]).toEqual(['a1']);
+    expect(getPersonalScorecardQueryMock).not.toHaveBeenCalled();
+
+    currentQuestionQueryMock.mockResolvedValue({ ...firstQuestion, currentRound: 2 });
+    await resumed['refreshQuestion']();
+    expect(resumed.currentQuestion()?.id).toBe(firstQuestion.id);
+    expect(resumed.currentRound()).toBe(2);
+    expect(resumed.voteSent()).toBe(false);
+    expect([...resumed.selectedAnswerIds()]).toEqual([]);
+
+    currentQuestionQueryMock.mockResolvedValue(nextQuestion);
+    await resumed['refreshQuestion']();
+    expect(resumed.currentQuestion()?.id).toBe(nextQuestion.id);
+    expect(resumed.voteSent()).toBe(false);
+    expect([...resumed.selectedAnswerIds()]).toEqual([]);
+    expect(getPersonalScorecardQueryMock).not.toHaveBeenCalled();
+    expect(voteSubmitMutateMock).toHaveBeenCalledOnce();
+    reloaded.destroy();
+  });
+
   it('stellt vor dem Absenden eine gültige Teilnahme her, statt eine leere participantId zu senden', async () => {
     localStorage.setItem('arsnova-participant-ABC123', 'kein-uuid');
     joinMutateMock.mockResolvedValue({
