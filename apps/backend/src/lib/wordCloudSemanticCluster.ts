@@ -1,6 +1,7 @@
 import { createHash, createHmac, randomBytes } from 'node:crypto';
 import {
   WORD_CLOUD_SEMANTIC_COSINE_THRESHOLD,
+  freetextWordCloudVisibilityKey,
   isNominalWordCloudTopic,
   prepareWordCloudAnalysisText,
   selectWordCloudWords,
@@ -294,6 +295,55 @@ const previewNominalizations = {
   },
 } satisfies Record<AnalyzeWordCloudOutput['locale'], Record<string, string>>;
 
+type TopicName = { label: string; direct: boolean };
+
+const numberedTopic = { de: 'Thema', en: 'Topic', fr: 'Thème', es: 'Tema', it: 'Tema' };
+
+function reserveTopicName(label: string, used: Set<string>): boolean {
+  const key = freetextWordCloudVisibilityKey(label.replace(/\s+/gu, ' '));
+  if (used.has(key)) return false;
+  used.add(key);
+  return true;
+}
+
+function reserveNumberedTopic(
+  locale: AnalyzeWordCloudOutput['locale'],
+  number: number,
+  used: Set<string>,
+): string {
+  let label = `${numberedTopic[locale]} ${number}`;
+  while (!reserveTopicName(label, used)) {
+    number += 1;
+    label = `${numberedTopic[locale]} ${number}`;
+  }
+  return label;
+}
+
+/** Reuse legacy previews while keeping their clusters and source evidence intact. */
+export function withUniqueWordCloudPreviewNames<T extends AnalyzeWordCloudOutput>(output: T): T {
+  if (
+    output.mode !== 'SEMANTIC' ||
+    output.fallbackUsed ||
+    (!output.topicLabelsPending &&
+      output.entries.some(({ labelOrigin }) => labelOrigin === 'model'))
+  ) {
+    return output;
+  }
+  const used = new Set<string>();
+  const entries = output.entries.map((entry, index) =>
+    reserveTopicName(entry.label, used)
+      ? entry
+      : {
+          ...entry,
+          label: reserveNumberedTopic(output.locale, index + 1, used),
+          labelOrigin: undefined,
+        },
+  );
+  return entries.every((entry, index) => entry === output.entries[index])
+    ? output
+    : { ...output, entries };
+}
+
 export function semanticClustersToEntries(
   clusters: readonly WordCloudSemanticCluster[],
   items: readonly WordCloudAnalysisSourceItem[],
@@ -301,6 +351,7 @@ export function semanticClustersToEntries(
   tokensByItemId?: ReadonlyMap<string, readonly import('./wordCloudAnalysis').WordCloudRawToken[]>,
 ): AnalyzeWordCloudOutput['entries'] {
   const itemsById = new Map(items.map((item) => [item.id, item]));
+  const usedNames = new Set<string>();
   return clusters.flatMap((cluster, index) => {
     const members = cluster.memberIds
       .map((id) => itemsById.get(id))
@@ -380,14 +431,22 @@ export function semanticClustersToEntries(
         }
       }
     }
-    const nominal = isNominalWordCloudTopic(tokenizeWordCloudWords(cluster.label), locale)
-      ? { label: cluster.label, direct: true }
-      : [...names.values()].sort((a, b) => b.sources - a.sources || b.length - a.length)[0];
-    const generic = { de: 'Thema', en: 'Topic', fr: 'Thème', es: 'Tema', it: 'Tema' }[locale];
+    let nominal: TopicName | undefined;
+    if (
+      cluster.label.length <= 80 &&
+      isNominalWordCloudTopic(tokenizeWordCloudWords(cluster.label), locale) &&
+      reserveTopicName(cluster.label, usedNames)
+    ) {
+      nominal = { label: cluster.label, direct: true };
+    } else {
+      nominal = [...names.values()]
+        .sort((a, b) => b.sources - a.sources || b.length - a.length)
+        .find(({ label }) => reserveTopicName(label, usedNames));
+    }
     return [
       {
         key: `semantic-${digest}`,
-        label: nominal?.label ?? `${generic} ${index + 1}`,
+        label: nominal?.label ?? reserveNumberedTopic(locale, index + 1, usedNames),
         ...(nominal?.direct ? { labelOrigin: 'extractive' as const } : {}),
         count,
         basisLabel: cluster.label,

@@ -15,6 +15,7 @@
  * Rohtexte stehen nicht im Redis-Schlüssel.
  */
 import {
+  AnalyzeQaWordCloudOutputSchema,
   AnalyzeWordCloudOutputSchema,
   isTransientWordCloudNormalizationFallback,
   WORD_CLOUD_NORMALIZATION_ANALYSIS_VERSION,
@@ -41,6 +42,7 @@ import {
 } from './qaSemanticTopicSnapshot';
 import type { WordCloudRawToken } from './wordCloudAnalysis';
 import { buildWordCloudSnapshotHash } from './wordCloudNormalization';
+import { withUniqueWordCloudPreviewNames } from './wordCloudSemanticCluster';
 import {
   isWordCloudSemanticEnabled,
   resolveWordCloudEncoderCacheTtlSeconds,
@@ -238,7 +240,11 @@ export async function readWordCloudFirstTopicsSnapshot(
     if (fence !== null || value === null) return null;
     const stored: unknown = JSON.parse(value);
     const snapshot = FirstTopicsSnapshotSchema.safeParse(stored);
-    return snapshot.success ? snapshot.data : { result: stored };
+    if (!snapshot.success) return { result: stored };
+    const qa = AnalyzeQaWordCloudOutputSchema.safeParse(snapshot.data.result);
+    if (!qa.success) return snapshot.data;
+    const result = withUniqueWordCloudPreviewNames(qa.data);
+    return result === qa.data ? snapshot.data : { ...snapshot.data, result };
   } catch {
     return null;
   }
@@ -610,7 +616,7 @@ export function createMemoryWordCloudAnalysisCache(
       if (!shouldServeCachedWordCloudSnapshot(input)) {
         return null;
       }
-      return entry.output;
+      return input.channel === 'QA' ? withUniqueWordCloudPreviewNames(entry.output) : entry.output;
     },
     async setSnapshot(input, output, scope, labelJobOwner) {
       if (labelJobOwner ? !scope : !shouldCacheWordCloudSnapshot(output)) return;
@@ -731,7 +737,7 @@ export function createRedisWordCloudAnalysisCache(
         if (!parsed.success || !shouldServeCachedWordCloudSnapshot(input)) {
           return null;
         }
-        return parsed.data;
+        return input.channel === 'QA' ? withUniqueWordCloudPreviewNames(parsed.data) : parsed.data;
       } catch {
         return null;
       }
