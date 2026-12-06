@@ -1037,6 +1037,55 @@ describe('QuizStoreService', () => {
     expect(an?.enabled).toBe(true);
   });
 
+  it('bewahrt lokale Fragen-IDs beim Bearbeiten und Umsortieren und trennt importierte Kopien', () => {
+    const service = TestBed.inject(QuizStoreService);
+    const quiz = service.createQuiz({ name: 'Wasserkreislauf' });
+    const first = service.addQuestion(quiz.id, {
+      text: 'Wie entsteht Wasserdampf?',
+      type: 'FREETEXT',
+      difficulty: 'EASY',
+      answers: [],
+    });
+    const second = service.addQuestion(quiz.id, {
+      text: 'Wie entstehen Wassertröpfchen?',
+      type: 'FREETEXT',
+      difficulty: 'MEDIUM',
+      answers: [],
+    });
+    service.updateQuestion(quiz.id, first.id, {
+      text: 'Wie heißt der Übergang zu Wasserdampf?',
+      type: 'FREETEXT',
+      difficulty: 'EASY',
+      answers: [],
+    });
+    service.reorderQuestions(quiz.id, 0, 1);
+    service.setQuestionEnabled(quiz.id, second.id, false);
+
+    const exported = service.exportQuiz(quiz.id);
+    expect(exported.quiz.questions).toMatchObject([
+      { sourceQuestionId: second.id, order: 0, enabled: false },
+      { sourceQuestionId: first.id, order: 1, text: 'Wie heißt der Übergang zu Wasserdampf?' },
+    ]);
+    expect(service.getUploadPayload(quiz.id)).toMatchObject({
+      sourceQuizId: quiz.id,
+      historyScopeId: quiz.id,
+      questions: [{ sourceQuestionId: first.id, order: 0 }],
+    });
+
+    const imported = service.importQuiz(exported).quiz;
+    expect(imported.id).not.toBe(quiz.id);
+    expect(imported.questions).toMatchObject([
+      { text: second.text, enabled: false },
+      { text: 'Wie heißt der Übergang zu Wasserdampf?', enabled: true },
+    ]);
+    const originalQuestionIds = [first.id, second.id];
+    expect(imported.questions.every(({ id }) => !originalQuestionIds.includes(id))).toBe(true);
+    expect(service.getQuizById(quiz.id)?.questions.map(({ id }) => id)).toEqual([
+      second.id,
+      first.id,
+    ]);
+  });
+
   it('exportiert SHORT_TEXT-Konfiguration mit Musterlösungen', () => {
     const service = TestBed.inject(QuizStoreService);
     const created = service.createQuiz({ name: 'Kurzantwort Export' });

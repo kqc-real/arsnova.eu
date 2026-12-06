@@ -1,441 +1,170 @@
 <!-- markdownlint-disable MD013 -->
 
-# Story 2.9 - Implementierungsplan: Asynchrone Quiz-Modi und Feedback-Strategien
+# Story 2.9 – Implementierungsplan für asynchrone Quiz-Modi und Feedback-Strategien
 
-**Epic 2 - Live-Sitzung & Lobby**  
-**Ziel:** arsnova.eu ergaenzt den bestehenden host-gesteuerten Live-Quiz-Flow um zwei asynchrone Pacing-Modi, ohne eine zweite Quiz-Infrastruktur aufzubauen. Der Performance-Impact muss minimal bleiben; bestehende Vote-, Scorecard-, Leaderboard-, Bonus- und Exportpfade werden wiederverwendet.
+**Epic 2 – Live-Sitzung und Lobby**
 
-**Backlog-Bezug:** `Story 2.9 Asynchrone Quiz-Modi und Feedback-Strategien` in [`../../Backlog.md`](../../Backlog.md)  
-**Architekturbezug:** `ADR-0013`, `ADR-0014`, `ADR-0019`, `ADR-0025`, bestehende Data-Stripping-Regel aus Story 2.4  
-**Status:** Planungsdokument / vor Implementierung
+**Status** · Planungsstand und noch nicht beauftragt. Maßgeblich für den Produktumfang ist [Story 2.9 im Backlog](../../Backlog.md).
 
----
+**MVP** · Self-Paced (`ASYNC_MANUAL`) mit verzögertem Feedback (`DELAYED`).
 
 ## Zielbild
 
-Lehrpersonen koennen beim Start einer Quiz-Instanz einen Pacing-Modus waehlen:
+Lehrpersonen wählen den Modus beim Start eines Quizdurchlaufs.
 
-1. **Synchron (host-gesteuert):** bestehender Ablauf ohne Regression.
-2. **Asynchron manuell (Self-Paced):** Teilnehmende bearbeiten Frage fuer Frage im eigenen Tempo.
-3. **Asynchron zeitgesteuert (timeboxed):** Teilnehmende bearbeiten Frage fuer Frage im eigenen Tempo, aber jede Frage hat ein eigenes Zeitfenster.
+| Modus                          | Ablauf                                                                                                                      | Reihenfolge der Umsetzung |
+| ------------------------------ | --------------------------------------------------------------------------------------------------------------------------- | ------------------------- |
+| `SYNCHRONOUS`                  | Der Host steuert Fragen, Runden und Ergebnisfreigabe.                                                                       | Bestehender Standard      |
+| `ASYNC_MANUAL` mit `DELAYED`   | Teilnehmende beantworten Fragen nacheinander im eigenen Tempo. Fachliches Feedback folgt nach persönlichem Abschluss.       | MVP                       |
+| `ASYNC_MANUAL` mit `IMMEDIATE` | Persönliches Feedback zur jeweiligen Frage folgt nach der gespeicherten Antwort.                                            | Folgeausbau               |
+| `ASYNC_TIMEBOXED`              | Für jede Person läuft nach Freigabe der Frage eine eigene serverseitige Frist. Die Lehrperson wählt die Feedback-Strategie. | Folgeausbau               |
 
-Fuer asynchrone Modi wird zusaetzlich festgelegt:
+Quiz-Editor, Join, Antwort-Controls und Bewertungsfunktionen werden weiterverwendet. Async bleibt Teil der bestehenden Session mit derselben absoluten Frist, Nachbereitung und Bereinigung. Der Modus führt keine eigene Retention für Hausaufgaben ein. Die vorhandenen Routen für Teilnehmende, Host und Presenter zeigen den zum Modus passenden Ablauf. UI, Live-Updates und Aggregation verwenden die vorhandenen Angular-, tRPC- und Redis-Bausteine.
 
-- **Sofortiges Feedback:** eigene Korrektheit, Punkte und Aufloesung nach jeder Frage.
-- **Verzoegertes Feedback:** nur Eingangsbestaetigung pro Frage, fachliche Rueckmeldung erst nach Quizabschluss.
+## Unterrichtsszenario – Ein Quiz zum Wasserkreislauf
 
-Die Host-/Presenter-Ansicht zeigt bei asynchronen Sessions ein Live-Dashboard mit aggregiertem Fortschritt pro Frage. Einzelantworten oder personenbezogene Verlaufsdaten werden nicht oeffentlich sichtbar.
+Frau Kaya möchte am Ende der Stunde mit ihrer Klasse den Wasserkreislauf wiederholen. Lina liest gern gründlich, Amir antwortet meistens schneller. Beide sollen dieselben fünf Fragen in ihrem eigenen Tempo bearbeiten können.
 
----
+### Erste Ausbaustufe – Self-Paced mit verzögertem Feedback
 
-## Harte Leitplanken
+1. **Quiz vorbereiten.** Frau Kaya legt in arsnova.eu das Quiz »Der Wasserkreislauf« an. Eine ihrer Fragen lautet »Wie nennt man es, wenn flüssiges Wasser zu Wasserdampf wird?« Als richtige Antwort hinterlegt sie »Verdunstung«.
+2. **Ablauf wählen.** Frau Kaya wählt beim Quizstart »Self-Paced« mit verzögertem Feedback. Sie erklärt der Klasse, dass alle selbst zur nächsten Frage wechseln und die Lösungen sehen, sobald sie mit dem ganzen Quiz fertig sind.
+3. **Beitreten und starten.** Frau Kaya zeigt den QR-Code am Beamer. Lina scannt ihn. Amir öffnet arsnova.eu und gibt den sechsstelligen Raumcode ein. Beide warten im Quizraum, bis Frau Kaya den Durchlauf startet.
+4. **Im eigenen Tempo antworten.** Lina wählt »Verdunstung« und gibt ihre Antwort ab. Die Anzeige bestätigt, dass die Antwort gespeichert wurde. Lina entscheidet selbst, wann sie zur nächsten Frage geht. Sie kann eine frühere Antwort noch einmal ansehen. Ihre abgegebene Auswahl bleibt gespeichert. Amir kann inzwischen schon bei Frage vier sein. Frau Kaya sieht den gemeinsamen Fortschritt, etwa »18 von 24 haben Frage 3 beantwortet«.
+5. **Persönliches Ergebnis ansehen.** Nach seiner fünften gespeicherten Antwort sieht Amir auf seinem Gerät seine Antworten, die richtigen Lösungen und seine Punkte. Lina kann währenddessen weiterarbeiten. Wenn ihr WLAN kurz ausfällt, öffnet sie den Quizraum im selben Browser wieder und macht bei ihrer offenen Frage weiter.
+6. **Gemeinsam abschließen.** Frau Kaya kündigt das Ende an, beendet den Durchlauf und bespricht mit der Klasse den Unterschied zwischen Verdunstung und Kondensation. Wer beim Quizende noch Fragen offen hat, sieht den Status »unvollständig«. Die persönliche Lösungsansicht setzt im MVP voraus, dass alle Fragen beantwortet sind.
 
-1. **Kein zweiter Quiz-Stack.** Keine neue Async-App, keine neue Route, kein paralleles Vote-Modell.
-2. **Bestehende Votes bleiben Quelle der Wahrheit.** Antworten, Timeouts, Score, Leaderboard, Bonuscodes und Exporte laufen ueber `Vote`, `VoteAnswer`, bestehende Scoring-Helfer und vorhandene Ergebnislogik.
-3. **Redis nur fuer transienten Fortschritt.** Teilnehmendenfortschritt, aktuelle Async-Frage und per-Participant-Frage-Startzeit werden kurzlebig in Redis gehalten; keine langlebige `AsyncProgress`-Tabelle im ersten Schritt.
-4. **Keine neue Library.** Keine State-Machine-, Chart- oder Dashboard-Bibliothek. UI nutzt Angular Signals, bestehende Komponenten und einfache CSS/HTML-Strukturen.
-5. **Keine breite Komponenten-Aufblaehung.** Bestehende `session-vote`, `session-host` und `session-present` werden gezielt erweitert; neue Dateien nur fuer klar geteilte Typ-/Helperlogik.
-6. **Performance zuerst.** Keine Vollaggregation aller Votes pro Polling-Tick. Dashboard-Daten werden gecacht, gebatcht oder ueber kleine Redis-/SQL-Aggregate berechnet.
-7. **Data-Stripping bleibt unverhandelbar.** Loesungen und `isCorrect` duerfen in verzoegertem Feedback nicht vor Abschluss an Teilnehmende gelangen.
+### Optionen für dieselbe Stunde
 
----
+- **Synchron · bereits verfügbar.** Alle bearbeiten zur gleichen Zeit dieselbe Frage. Frau Kaya entscheidet, wann sie die Lösung zeigt und zur nächsten Frage wechselt.
+- **Self-Paced mit sofortigem Feedback · später.** Lina sieht direkt nach ihrer Abgabe, ob »Verdunstung« richtig war. Amir erhält die Rückmeldung zu dieser Frage nach seiner eigenen Abgabe. Beide arbeiten weiterhin im eigenen Tempo.
+- **Timeboxed · später.** Frau Kaya stellt beispielsweise 30 Sekunden pro Frage ein. Linas Zeit beginnt, sobald ihre Frage geöffnet wird. Gibt sie bis zum Ablauf keine Antwort ab, zählt die Frage als unbeantwortet mit null Punkten und das Quiz wechselt weiter. Frau Kaya wählt, ob die Rückmeldung sofort oder erst nach dem persönlichen Abschluss erscheint.
 
-## Wiederverwendung bestehender Funktionalitaet
+Im Vollumfang kann die persönliche Auswertung nach dem gemeinsamen Quizende auch den endgültigen Rang und gegebenenfalls einen Bonuscode anzeigen, wenn Frau Kaya diese Optionen aktiviert hat.
 
-| Bedarf        | Wiederverwenden                                                                                         | Erweiterung                                                                                                           |
-| ------------- | ------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| Antwortabgabe | `vote.submit`, `SubmitVoteInputSchema`, `Vote`, `VoteAnswer`                                            | Async-Modus erlaubt beliebige Frage statt nur `Session.currentQuestion`; Timeout als servervalidierter Nullpunkt-Vote |
-| Bewertung     | `calculateVoteScore`, `evaluateShortAnswer`, `evaluateNumericAnswer`, `selectEffectiveCompetitionVotes` | Gemeinsame Helper fuer Scorecard/Review extrahieren, keine zweite Scoring-Engine                                      |
-| Timings       | `resolveEffectiveQuestionTimer`, serverzeitbasierte Countdown-Logik                                     | Per-Participant-Frage-Startzeit in Redis statt globalem `statusChangedAt`                                             |
-| Feedback      | `QuestionStudentDTO`, `QuestionRevealedDTO`, `PersonalScorecardDTO`                                     | Batched Async-Review fuer Abschluss; Scorecard-Endpunkt kontrolliert fuer Async freigeben                             |
-| Leaderboard   | bestehende Ranking- und Team-Leaderboard-Logik                                                          | Timeouts als 0-Punkte-Votes einschliessen                                                                             |
-| Bonuscodes    | `generateBonusTokens`, `getPersonalResult`                                                              | Session-Ende unveraendert nutzen; Async-Completion loest nicht automatisch Bonusgenerierung aus                       |
-| Export        | `session.getExportData`, `SessionExportDTO`                                                             | Pacing-/Feedback-Metadaten und Timeout-/Completion-Aggregate ergaenzen                                                |
-| Live-Updates  | bestehende tRPC Subscriptions/EventEmitter-Pattern                                                      | schmale Async-Dashboard-Subscription mit gecachtem Payload                                                            |
-| UI            | `session-vote`, `session-host`, `session-present`, bestehende Antwort-Controls                          | Async-Zustandszweig innerhalb derselben Komponenten                                                                   |
+## Gemeinsames Durchlaufmodell
 
----
+Vor Phase 1 von Story 2.9 und Epic 11 gilt dieselbe Modellentscheidung. PostgreSQL speichert jeden betroffenen Quizdurchlauf als eigenen `QuizRun` mit stabiler ID und zugehöriger Session. Die Session bleibt der Raum für Beitritt, Rollen und Kanäle. Ihr aktueller Durchlauf kann wechseln. Fest zum Durchlauf gehören die Live-Quizkopie, der geordnete Fragenumfang, die serverseitig bestimmte Herkunft und daraus abgeleitete Aufbewahrungsregel, Pacing und Feedback. Der kanonische Abschlusszeitpunkt `endedAt` wird unter der serverseitigen Lifecycle-Sperre einmalig für diesen Durchlauf gesetzt. Bei automatischem Abschluss zählt der maßgebliche Fristzeitpunkt, auch wenn der Abschluss später verarbeitet wird.
 
-## Nicht-Ziele
+- **Wechsel im selben Raum.** `session.attachQuizToSession` prüft weiterhin Host-Berechtigung, Instanzfreigabe und Lernkontextrevision. In Räumen mit expliziten Durchläufen legt ein zulässiger Wechsel einen neuen Durchlauf an und aktualisiert den aktiven Verweis in derselben Transaktion. Das gilt auch beim Wechsel von einer Verlagsvorlage auf ein eigenes synchrones Quiz. Fragenumfang, Herkunft, Abschlusszeitpunkt und Ergebnisfristen des vorherigen Durchlaufs bleiben erhalten. Wiederholungen desselben Wechsels finden den bereits angelegten Durchlauf.
+- **Schreib- und Lesepfade.** Der Server prüft Durchlauf, Session und Rolle gemeinsam. Einzel- und Batch-Abgaben binden ihre Frage, Runde und Teilnahme an den aktiven Durchlauf. Die Datenbank erzwingt je Durchlauf höchstens eine Antwort derselben Teilnahme auf dieselbe Frage und Runde. Persönlicher Review, Rangliste, Bonus, Export und Bereinigung verwenden den jeweils angeforderten Durchlauf auch nach dessen Abschluss. Fortschrittsprojektionen, Caches und tRPC-Subscriptions tragen die Durchlauf-ID. Verspätete Writes oder Realtime-Meldungen aus einem früheren Durchlauf dürfen den aktiven Zustand nicht verändern.
+- **Migration und Rollout.** Das Schema additiv erweitern und die bisherige Eindeutigkeit für Altstimmen bis zur abgesicherten Umstellung erhalten. Für neue durchlaufbezogene Stimmen gilt der Schlüssel aus Durchlauf, Teilnahme, Frage und Runde. Bestehende Sessions ohne Durchlaufreferenz behalten ihre bisherigen Pfade und ihren Schutz gegen Mehrfachabgabe. Vor der Freischaltung auf allen Replikaten die parallele Gültigkeit beider Verträge, Datenmigration und einen Rollback mit unversehrten Durchlaufdaten prüfen. Nach der Freischaltung darf ein Rollback die betroffenen Räume nur über eine Version mit demselben Durchlauf- und Fristvertrag bedienen.
 
-- Kein langfristiger Hausaufgabenmodus mit mehrtaegiger Retention.
-- Keine Benutzerkonten, keine neuen Rollen und keine Redaktionsverwaltung.
-- Keine parallele Persistenz einzelner Fortschrittsschritte in PostgreSQL.
-- Keine personenbezogene Host-Heatmap.
-- Keine neue Presenter-Route.
-- Keine Ueberarbeitung aller Quiz-Einstellungen ausserhalb der fuer 2.9 noetigen Felder.
-- Keine perfekte Offline-Fortsetzung. Bei Serverneustart bleiben gespeicherte Votes erhalten; transienter Async-Fortschritt darf aus Votes rekonstruiert werden.
-
----
+Bei der Abnahme ein Verlagsquiz A abschließen und bei offenem Kanal ein eigenes Quiz B im selben Raum starten. A bleibt im eigenen Ergebnisfenster auswertbar. Wiederholung des Wechsels, verspätete Nachrichten aus A und die Bereinigung von A dürfen Antwortannahme, Fortschritt, Ergebnis und Fristen von B nicht ändern. Der [Epic-11-Plan](EPIC-11-IMPLEMENTATION-PLAN.md#16-csv-ergebnisexport-und-löschfrist) ergänzt die Prüfungen für Export, Legal Hold und Löschlauf.
 
 ## Daten- und Vertragsmodell
 
-### Minimaler Prisma-Zuschnitt
-
-Neue Felder, bevorzugt als Strings mit Zod-Enums validiert, um Prisma-Enum-Migrationen und Folgekosten gering zu halten:
-
-| Modell    | Feld                                        | Zweck                                               |
-| --------- | ------------------------------------------- | --------------------------------------------------- |
-| `Quiz`    | `pacingMode String @default("SYNCHRONOUS")` | Default fuer neue Sessions aus diesem Quiz          |
-| `Quiz`    | `asyncFeedbackMode String?`                 | `IMMEDIATE` oder `DELAYED`, nur fuer async relevant |
-| `Session` | `pacingMode String @default("SYNCHRONOUS")` | tatsaechlicher Modus der gestarteten Instanz        |
-| `Session` | `asyncFeedbackMode String?`                 | Snapshot fuer laufende Instanz                      |
-
-Keine neue Tabelle fuer Fortschritt. Beantwortete und abgeschlossene Fragen werden aus `Vote` abgeleitet.
-
-### Shared Types
-
-In `libs/shared-types/src/schemas.ts`:
-
-- `QuizPacingModeEnum = z.enum(["SYNCHRONOUS", "ASYNC_MANUAL", "ASYNC_TIMEBOXED"])`
-- `AsyncFeedbackModeEnum = z.enum(["IMMEDIATE", "DELAYED"])`
-- Erweiterung von Quiz-Upload-, Import-/Export-, Session-Create-, Session-Info- und Export-DTOs.
-- Validierung: `asyncFeedbackMode` ist nur bei async Modi gueltig; bei `SYNCHRONOUS` wird es auf `null` normalisiert.
-
-### Redis-Schluessel
-
-Kleiner Helper in `apps/backend/src/lib/asyncQuizProgress.ts`:
-
-```text
-async-quiz:participant:{sessionId}:{participantId}
-  currentQuestionIndex
-  questionStartedAt
-  completedAt?
-
-async-quiz:dashboard:{sessionId}
-  optional gecachter Summary-Snapshot mit kurzer TTL
-```
-
-TTL an Session-Cleanup-Fenster koppeln, z. B. 24h plus kleiner Puffer. Votes bleiben davon unabhaengig in PostgreSQL.
-
----
+- **Quizkonfiguration.** Den gewählten Modus `pacingMode` und die Feedback-Strategie `asyncFeedbackMode` im gemeinsamen Durchlaufmodell als serverseitigen Snapshot speichern. Bestehende Sessions und Quizdaten ohne Modus verwenden `SYNCHRONOUS`. Für Sync ist die Async-Feedback-Strategie leer. Der Modus bleibt ab Start für diesen Durchlauf fest. Quiz-Defaults und versionierter JSON-Austausch gehören zum Vollumfang. Alte Versionen bleiben importierbar. Der heutige strikte [QuizExport-Vertrag](../../libs/shared-types/src/schemas.ts#L6025) ist bei Formatänderungen zu berücksichtigen.
+- **Antworten.** Gültige Antworten bleiben in `Vote` und `VoteAnswer`. Der MVP leitet Reihenfolge und persönlichen Abschluss aus den eigenen gespeicherten Antworten im festgelegten Fragenumfang ab. Der Wechsel zur nächsten offenen Frage braucht keinen separaten dauerhaften Navigationszustand.
+- **Timeboxed-Nachweise.** Im Folgeausbau einen eigenen PostgreSQL-Datensatz je Durchlauf, Teilnahme und erstmals geöffneter Frage vorsehen. Er hält die erste serverseitige Öffnungszeit `openedAt`, die persönliche `deadlineAt` und den Ausgang des Versuchs fest. Die Zuordnung ist eindeutig. Der Datensatz folgt der bestehenden Session- und Teilnehmerbereinigung. Ein Timeout ist ein expliziter Ausgang mit null Punkten in der Ergebnisprojektion und zählt separat im Dashboard. `Vote` enthält die tatsächlich abgegebenen, validierten Antworten.
+- **Verträge.** Zuerst gemeinsame Zod-Schemas in `libs/shared-types` definieren, dann Backend und Frontend anschließen. Getrennte DTOs für offene Fragen, persönliche Rückmeldung und aggregierten Fortschritt vorsehen. Tests für die neuen oder fachlich geänderten tRPC-Procedures decken Erfolgs- und Ablehnungsfälle nach dem [tRPC-DoD](../TESTING.md#trpc-dod-non-regression-gate) ab.
 
 ## Backend-Strategie
 
-### Session-Status
+### Start und teilnehmerbezogene Antwortfreigabe
 
-Asynchrone Quiz-Sessions laufen global als `ACTIVE` mit `currentQuestion = null`.
+1. `session.create` validiert die Konfiguration. Die bestehende Instanzprüfung und die gemeinsamen Erstellungsbudgets bleiben wirksam. Das Quiz startet aus der Lobby über einen hostgeschützten Übergang. Der Start legt den Fragenumfang fest und setzt den für Async vorgesehenen Zustand aktiv. `currentQuestion` bleibt die globale Frage des synchronen Modus. Async-Lesen und -Schreiben wählen den Modus anhand des serverseitig gespeicherten Durchlaufs.
+2. Jeder Aufruf für persönlichen Fortschritt, Fragen, Antworten oder Abschlussreview validiert die bestehende [Teilnehmer-Capability](../../apps/backend/src/lib/participantAuth.ts#L123) für Session und Teilnahme. Im aktiven Self-Paced-Durchlauf ist die erste noch unbeantwortete Frage im festen Ablauf freigegeben. Die nächste Frage wird nach erfolgreicher Speicherung der vorherigen verfügbar. Bereits beantwortete Fragen können lesend angezeigt werden. Die Auswahl der lesenden Ansicht verändert die Antwortfreigabe nicht.
+3. `vote.submit` nutzt je Modus die passende Zulassungsprüfung. Der synchrone Pfad prüft weiter globale Frage und Runde. Der Async-Pfad prüft unter dem bestehenden Session-Lifecycle-Gate unmittelbar beim Schreiben den Durchlauf, die Teilnahme, ihre freigegebene Frage und im Timeboxed-Ausbau ihre Frist. Die Prüfung umfasst den [Einzel- und den Batch-Schreibpfad](../../apps/backend/src/lib/choiceVoteBatch.ts#L40). Aufrufe für dieselbe Teilnahme werden transaktional koordiniert. Zwei Geräte, Wiederholungen und ein Wechsel von App A nach B können so weder die Reihenfolge überspringen noch eine gespeicherte Antwort ersetzen.
+4. Ergebnis- und Exportpfade verwenden den festgelegten Fragenumfang und die für den Async-Durchlauf vorhandenen Antworten beziehungsweise Ausgänge. Das heutige [globale `questionProgress`](../../apps/backend/src/lib/sessionQuestionProgress.ts#L82) liefert den Fragenumfang für Sync. Für Async werden Rangliste, Bonus, Review und Export auf dieselbe Ergebnisgrundlage gestellt. Die [Effective-Vote-Regel](../architecture/decisions/0028-quiz-scoring-and-effective-vote-rule.md#5-effective-vote-regel) bleibt für Wettbewerbswertungen maßgeblich.
 
-Gruende:
+| Einstiegspunkt                         | Nachweis und Aufgabe                                                                                                                                                                                                      |
+| -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Konfiguration und Quizstart            | Bestehende Instanzfreigabe bei der Erstellung gemäß [ADR-0037](../architecture/decisions/0037-optional-instance-create-gate.md#2-instanzfreigabe-für-eigene-inhalte). Validiertes Host-Token beim Übergang aus der Lobby. |
+| Persönlicher Async-Zustand und Frage   | Teilnehmer-Capability. Der Server liefert Fortschritt und die freigegebene Frage oder eine zulässige frühere Ansicht.                                                                                                     |
+| `vote.submit`                          | Teilnehmer-Capability und transaktionale Freigabeprüfung. Im MVP enthält der Erfolg eine Bestätigung der gespeicherten Antwort.                                                                                           |
+| Erste Timeboxed-Öffnung                | Teilnehmer-Capability. Eine Mutation speichert einmalig Öffnung und Frist. Wiederholungen liefern den bestehenden Zustand.                                                                                                |
+| Persönliches Review                    | Teilnehmer-Capability und individuelle Feedback-Freigabe. Der Abschlussreview wird gebündelt abgerufen.                                                                                                                   |
+| Host-/Presenter-Fortschritt und Export | Bestehende Berechtigungsprüfung für Host und Presenter. Fortschrittsprojektion enthält nur für die Oberfläche freigegebene Aggregate. Exporte bleiben geschützt.                                                          |
 
-- `vote.submit` kann bereits Fragen zulassen, wenn `currentQuestion` nicht numerisch ist.
-- Es braucht keinen neuen `SessionStatus`.
-- Bestehende Session-Lifecycle- und Cleanup-Logik bleibt nutzbar.
-- Der Host steuert nicht pro Frage, sondern sieht Dashboard und beendet die Session.
+Unzulässige Kombinationen sind serverseitig zu prüfen und im Startdialog verständlich zu kennzeichnen. Im MVP bleiben Peer Instruction und zweirundige Schätzfragen auf Sync beschränkt. Für den Vollumfang ist eine Kompatibilitätsmatrix für die Fragetypen und Kombinationen aus dem Backlog vorgesehen. Dazu zählen Team-Modus, Presets, Lesephase, Timer-Anpassungen, anonymes Onboarding und Lernziele. Synchrone Host-Aktionen für Fragen, Runden und öffentliche Lösungsfreigabe bleiben auf Sync beschränkt. Gültige Host- und Paired-Host-Berechtigungen gelten weiter für die jeweils zulässigen Aktionen.
 
-Synchroner Flow bleibt unveraendert.
+### Dauerhafte Timeboxed-Fristen im Folgeausbau
 
-### Neue oder erweiterte Endpunkte
+- Die erste zulässige Öffnung setzt `openedAt` anhand der PostgreSQL-Zeit. Die persönliche Deadline ergibt sich aus dem effektiven Fragetimer und der geltenden Timer-Anpassung. Bei zulässiger Anpassung `OFF` bleibt die persönliche Deadline leer. Die absolute Sessionfrist gilt weiterhin. Der Plan verwendet für Timeboxed die gespeicherte Deadline als Annahmegrenze für Antworten. Die bestehende Karenz des synchronen Modus bleibt bestehen.
+- Reload, Reconnect, App-Wechsel und Redis-Verlust lesen dieselbe gespeicherte Frist. Schreibende Aufrufe prüfen unter den bestehenden Lifecycle-Sperren die Datenbankzeit nach einem möglichen Lock-Wait gegen die persönliche Deadline und `expiresAt`. Eine Änderung der Sessionfrist setzt die Fragefrist nicht neu. Der Countdown tickt im Browser auf Basis der gelesenen Serverzeiten.
+- Bei abgelaufener persönlicher Deadline wird eine unbeantwortete geöffnete Frage einmalig als Timeout abgeschlossen. Die Freigabe der nächsten Frage kann den fälligen Übergang materialisieren. Für getrennte Clients stellt ein begrenzter serverseitiger Verarbeitungsschritt fällige Versuche auch ohne Aufruf des Browsers fest. Es gibt keine Schreiboperation pro Countdown-Sekunde. Antwort, Timeout und Host-Ende werden so koordiniert, dass ein Versuch höchstens einen Ausgang hat.
+- Beendet der Host oder die globale Frist den Durchlauf vor dem persönlichen Timeout, bleibt dieser Versuch fachlich unterbrochen. Die Auswertung trennt ihn von einem bereits fälligen Timeout und von einer gültigen Antwort. Offene Fristen werden am globalen Abschluss zum kanonischen Endzeitpunkt ausgewertet. Der bestehende [Schutz nach Fristablauf](../features/session-lifecycle.md#linearisierung-und-ausfallverhalten) gilt weiter.
+- Timeboxed nutzt für die Antwortzeit die gespeicherte persönliche Öffnung. Vor Freigabe einer Zeitwertung für Self-Paced ist fachlich festzulegen, ob eine private Öffnungszeit für den Tiebreaker benötigt wird. Der MVP benötigt für persönliche Rückmeldung und Fortschritt keine Zeitwertung anhand von Client-Angaben.
 
-| Endpunkt                                                       | Typ                     | Zweck                                                                                                    |
-| -------------------------------------------------------------- | ----------------------- | -------------------------------------------------------------------------------------------------------- |
-| `session.startAsyncQuiz` oder Erweiterung von `session.create` | Host-Mutation           | Session mit `pacingMode != SYNCHRONOUS` direkt in `ACTIVE/currentQuestion=null` starten                  |
-| `session.getAsyncParticipantState`                             | Public Query            | naechste/offene Frage, beantwortete Anzahl, Completion-Status, erlaubtes Feedback                        |
-| `session.getAsyncQuestion`                                     | Public Query            | liefert `QuestionStudentDTO` oder kontrolliert `QuestionRevealedDTO` fuer genau eine teilnehmende Person |
-| `session.advanceAsyncQuestion`                                 | Public Mutation         | setzt transienten Redis-Fortschritt auf naechste Frage, ohne DB-Schreiblast                              |
-| `vote.submit` erweitert                                        | Public Mutation         | akzeptiert async Frage, wenn Session async und Frage zum Quiz gehoert                                    |
-| `vote.submit` oder `vote.recordTimeout`                        | Public Mutation         | erzeugt servervalidierten 0-Punkte-Vote bei timeboxed Timeout                                            |
-| `session.getAsyncPersonalReview`                               | Public Query            | batched Abschlussrueckmeldung statt N Scorecard-Roundtrips                                               |
-| `session.getAsyncDashboard`                                    | Host Query/Subscription | aggregierter Fortschritt pro Frage fuer Host/Presenter                                                   |
+### Persönliche und globale Ergebnisfreigabe
 
-Wenn moeglich wird `vote.submit` nur erweitert statt ein zweiter Vote-Endpunkt eingefuehrt. Ein separater `recordTimeout` ist nur vertretbar, wenn die Timeout-Validierung dadurch klarer und sicherer bleibt.
+| Zeitpunkt                                                       | Berechtigung und Anzeige                                                                                                                                                                                                                                                                                                         |
+| --------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `DELAYED`, Frage offen oder persönlich noch nicht abgeschlossen | Bestätigung der eigenen Antwort und Fortschritt. Lösungen, Punkte, Korrektheit und Auflösungstexte bleiben gesperrt. Rückwärtsnavigation ist lesend.                                                                                                                                                                             |
+| `DELAYED`, persönlich vollständig abgeschlossen                 | Authentifizierter Abschlussreview mit je Frage erlaubter eigener Rückmeldung und Gesamtpunkten. Die anderen Teilnehmenden können weiterarbeiten.                                                                                                                                                                                 |
+| `IMMEDIATE` im Folgeausbau                                      | Nach endgültiger Antwort oder Timeout darf die betreffende Person die Lösung und ihr eigenes Ergebnis zu dieser Frage abrufen.                                                                                                                                                                                                   |
+| Globale Wertung finalisiert                                     | Persönliches Review kann um den finalen Rang und einen berechtigten Bonuscode ergänzt werden. Rangliste, Bonus und Host-Export verwenden denselben abgeschlossenen Bewertungsstand. Der Export enthält Pacing, Feedback-Strategie, Abschlussstatus und Fortschrittsaggregate. Für Nicknames gelten die bestehenden Exportrechte. |
+| Vorzeitiges Quizende                                            | Den persönlichen Status als unvollständig anzeigen, wenn Fragen fehlen. Für verzögertes Feedback bleibt der persönliche Abschluss die Voraussetzung für die Lösungsfreigabe.                                                                                                                                                     |
 
-### Timeout als 0-Punkte-Vote
+Den persönlichen DTO-Vertrag aus erlaubten Feldern aufbauen. Das heutige [`QuestionRevealedDTO`](../../libs/shared-types/src/schemas.ts#L4096) enthält auch Stimmenzahlen und fremde Freitextantworten und bleibt dem vorgesehenen synchronen Ergebnispfad zugeordnet. Bestehende Frage- und Ergebnisendpunkte, darunter `getCurrentQuestionForStudent`, `getPersonalScorecard`, `getPersonalResult` und `getLeaderboard`, sowie ihre Subscriptions und Caches berücksichtigen den Async-Modus serverseitig. Persönliche Ergebnisse werden an Durchlauf, Teilnahme und Freigabezustand gebunden.
 
-Timeouts werden als `Vote` ohne Antwortauswahl und mit `score = 0` gespeichert:
+Der **persönliche Abschluss** ist erreicht, sobald alle Fragen des Durchlaufs für die Teilnahme beantwortet oder im Timeboxed-Modus als Timeout abgeschlossen sind. Die Session bleibt dabei für die anderen Teilnehmenden aktiv. Der **globale Quizabschluss** schließt den bewerteten Durchlauf und legt die Ergebnisse einschließlich Rang und Bonus verbindlich fest. Ob ein Durchlauf automatisch endet, hängt von einem eindeutig bestimmten Teilnehmerkreis und der Behandlung später Beitritte ab. Für den MVP beendet der berechtigte Host den Async-Quizdurchlauf, zusätzlich greift der absolute Session-Lebenszyklus. Das **Ende der gesamten Session** und ein nach Quizende noch offener Q&A-Kanal folgen dem [bestehenden Kanalvertrag](../features/session-lifecycle.md#nachbereitung-und-technische-löschung).
 
-- nutzt den bestehenden Unique-Constraint `sessionId_participantId_questionId_round`
-- verhindert spaetere Doppelabgabe
-- fliesst automatisch in Export, Completion und Scorecard ein
-- vermeidet neue Tabellen und Sonderpfade
+### Fortschrittsprojektion und Replikate
 
-Die normale manuelle Antwortvalidierung bleibt streng. Ein leerer SC/MC-Vote ist nur erlaubt, wenn:
-
-1. Session `ASYNC_TIMEBOXED` ist,
-2. Redis-Frage-Startzeit existiert,
-3. effektive Deadline serverseitig abgelaufen ist,
-4. noch kein Vote fuer diese Frage existiert.
-
-### Dashboard-Aggregation
-
-Ziel: maximal kleine, seltene Berechnung.
-
-Empfohlene Berechnung:
-
-1. Teilnehmerzahl aus `Session._count.participants` oder bestehender Presence-Helfer.
-2. Vote-Aggregate per `groupBy(questionId)` fuer beantwortet/timeout.
-3. Optional Korrektheit aus `score > 0` fuer scored types, nur aggregiert.
-4. Redis-Fortschritt fuer "begonnen" und "aktuell bei Frage X" nur best effort.
-5. Summary-Cache mit kurzer TTL (z. B. 1000-2000 ms) und Invalidierung bei Vote/Timeout/Advance.
-
-Keine Dashboard-Abfrage darf pro Frage und pro Teilnehmendem eigene SQL-Queries ausloesen.
-
----
+- Der MVP zeigt im Host-/Presenter-Dashboard aggregiert, wie viele Antworten je Frage vorliegen, wie viele ausstehen und wie viele Teilnehmende das Quiz abgeschlossen haben. »Begonnen« muss, sobald es angezeigt wird, aus einem eindeutig definierten Öffnungsereignis stammen. Timeboxed ergänzt die gespeicherten Timeouts. Eine optionale Korrektheitsdarstellung benötigt eine eigene Freigabe für die Beamer-Ansicht.
+- Änderungen pro Durchlauf zusammenfassen und die bestehende [Redis-Signalbündelung](../../apps/backend/src/lib/sessionStatusPubSub.ts#L169) für replikatübergreifende Aktualisierung nutzen. Je Durchlauf gibt es einen gemeinsam genutzten Fortschritts-Snapshot. Die Neuberechnung wird auf ungefähr ein bis zwei Sekunden gebündelt. Vote, Timeout und Weiterklicken starten keine synchrone Vollaggregation.
+- Ein Snapshot enthält eine begrenzte Menge Daten pro Frage. Bei Redis-Verlust kommt der Fortschritt aus PostgreSQL zurück. Der Fallback für Host und Presenter bleibt begrenzt. Persönliche Frage, Deadline und Freigabe dürfen beim Fallback nicht durch einen unvollständigen Cache bestimmt werden.
 
 ## Frontend-Strategie
 
-### Session-Start / Quiz-Konfiguration
-
-Betroffene Stellen:
-
-- `quiz-edit` fuer Defaultwerte, falls Quiz-spezifisch konfigurierbar
-- Session-Startdialog / Startlogik in Quiz-Liste, Preview und Host
-- `QuizStoreService` Import/Export-Normalisierung
-
-UI-Regel:
-
-- Sync bleibt Default.
-- Async-Modi werden als bewusst gewaehlt dargestellt.
-- Feedback-Strategie erscheint nur bei Async.
-- Nicht unterstuetzte Kombinationen werden im Startdialog deaktiviert, nicht erst im Live-Flow.
-
-### Teilnehmendenansicht
-
-Betroffene Primaerdateien:
-
-- `apps/frontend/src/app/features/session/session-vote/session-vote.component.ts`
-- `apps/frontend/src/app/features/session/session-vote/session-vote.component.html`
-- `apps/frontend/src/app/features/session/session-vote/session-vote.component.scss`
-
-Vorgehen:
-
-- bestehende Antwortcontrols fuer SC/MC/Short Text/Freetext/Rating weiterverwenden
-- `currentQuestion` weiterhin als Rendergrundlage nutzen
-- neue Computeds fuer `isAsyncQuiz`, `asyncFeedbackMode`, `asyncProgress`
-- manuelle Navigation als kleiner Zweig um bestehende `submitVote()`-Logik
-- timeboxed Countdown auf bestehender Countdown-Anzeige aufbauen, aber mit per-Participant-`activeAt`
-- Abschlussreview als eigener Abschnitt innerhalb der bestehenden Finished-/Scorecard-UI
-
-Keine neue `AsyncVoteComponent`, solange die bestehende Komponente mit klaren Computeds beherrschbar bleibt. Wenn Komplexitaet steigt, nur kleine presentational components extrahieren, keine neue Feature-Domaene.
-
-### Host- und Presenter-Dashboard
-
-Betroffene Primaerdateien:
-
-- `apps/frontend/src/app/features/session/session-host/session-host.component.*`
-- `apps/frontend/src/app/features/session/session-present/session-present.component.*`
-
-Vorgehen:
-
-- bei async Quiz statt Frage-Steuerbuttons ein Dashboard anzeigen
-- vorhandene Karten-/Balkenstile aus Ergebnisvisualisierung wiederverwenden
-- keine neue Chart-Bibliothek
-- Dashboard-Snapshot 1-2x pro Sekunde maximal aktualisieren oder subscription-getrieben nach Cache-Invalidierung
-- Korrektheitsdarstellung nur aggregiert und mit Beamer-Schutz
-
----
+- **Start und Konfiguration.** Vorhandene Startdialoge übernehmen den Modus. Sync ist der Standard. Im MVP bietet Async ausschließlich »Self-Paced« mit verzögertem Feedback an. Der Client erklärt nicht freigegebene Kombinationen anhand derselben Regeln, die der Server prüft.
+- **Teilnehmende.** Die bestehende Vote-Route und ihre Antwort-Controls verwenden den persönlichen Serverzustand. Antwort speichern, Bestätigung anzeigen, dann bewusst weitergehen. Reload oder Reconnect laden denselben Stand. Eine lesende Rücknavigation kann die nächste freigegebene Frage nicht verschieben. Sofortiges Feedback und automatisches Weitergehen nach Timeout folgen im Ausbau.
+- **Host und Presenter.** Die bestehenden Routen zeigen in Async ein Fortschrittsdashboard und zulässige Abschlussaktionen. Der Presenter erhält den für die Bühne vorgesehenen aggregierten Stand.
+- **Barrierefreiheit.** Pending, Erfolg, Fehler, Retry und Timeout erhalten nachvollziehbare Fokus- und Ansagezustände. Bedienung und Legenden funktionieren per Tastatur, Screenreader und ohne Farbcodierung allein. Neue Texte werden in `de`, `en`, `fr`, `es` und `it` gepflegt.
 
 ## Implementierungsphasen
 
-## Phase 1: Vertrag und Defaults
+| Phase                                             | Ergebnis und Abnahme                                                                                                                                                                                                                                                   |
+| ------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **1 · Verträge und Defaults**                     | Shared Types und additive Migration nach dem gemeinsamen Durchlaufmodell. Modus-Snapshot und serverseitige Kombinationsprüfung. Alte Sessions und Quizdateien starten wie bisher synchron.                                                                             |
+| **2 · Self-Paced-Schreibpfad**                    | Hostgeschützter Start, fester Fragenumfang, capability-gebundener State sowie persönliche Antwortfreigabe im Einzel- und Batchpfad. Tests über zwei Verbindungen für falsche Frage, andere Teilnahme, Wiederholung, konkurrierende Abgabe und gleichzeitiges Quizende. |
+| **3 · Verzögertes Feedback und UI**               | Persönlicher Abschlussreview, geschützte Ergebnispfade, lesende Rücknavigation und aggregierter Host-/Presenter-Fortschritt. Prüfen, dass ein früher persönlicher Abschluss für andere keine Lösung sichtbar macht.                                                    |
+| **4 · MVP-Abnahme**                               | Mischlast und Reconnect auf zwei Apps, normaler Sync-Quiz-Smoke, mobile Bedienung und Rollout-Verträglichkeit. MVP bleibt Self-Paced mit verzögertem Feedback.                                                                                                         |
+| **5 · Weitere Ergebnis- und Feedback-Funktionen** | Sofortiges persönliches Feedback, finaler Rang, Bonus und Export gemäß gemeinsamem Bewertungsstand. Quiz-Defaults und JSON-Rundlauf für den Vollumfang ergänzen.                                                                                                       |
+| **6 · Timeboxed**                                 | Persistente Öffnung und Frist, explizite Timeouts, persönliche Timer-Anpassungen, automatisches Weitergehen, Timeout-Welle und Ausfalltests.                                                                                                                           |
 
-Ziel: Modus kann beschrieben werden, ohne bestehendes Verhalten zu aendern.
+Für den MVP genügen persönliche Ergebnisanzeige und aggregierter Fortschritt. Solange die globale Async-Wertung fehlt, bleiben Rangliste und Bonus für Async deaktiviert. Beides gehört zum Vollumfang der Story. Vor einer Aktivierung prüfen, dass der endgültige Fragenumfang und alle Abschlusszustände in Scorecard, Rangliste, Bonus und Export dieselbe Bedeutung haben. Freischaltung für den Replikabetrieb erst nach Migration und Aktualisierung aller aktiven Apps prüfen. Der [bestehende Rollout- und Rollbackpfad](../operations/PRODUCTION-REPLICAS.md#automatische-releases-aus-github-actions) bleibt maßgeblich.
 
-| #   | Task                         | Beschreibung                                                            |
-| --- | ---------------------------- | ----------------------------------------------------------------------- |
-| 1.1 | Zod-Enums ergaenzen          | `QuizPacingModeEnum`, `AsyncFeedbackModeEnum`, Validierungshelper       |
-| 1.2 | Prisma-Felder ergaenzen      | Vier String-Felder auf `Quiz`/`Session`, Defaults fuer Sync             |
-| 1.3 | Upload/Create DTOs erweitern | `quiz.upload`, `session.create`, `SessionInfoDTO`                       |
-| 1.4 | Import/Export normalisieren  | alte Quiz-JSONs auf Sync defaulten, async Kombinationen validieren      |
-| 1.5 | Tests fuer Defaults          | Schema-Tests und Importnormalizer-Tests fuer fehlende/ungueltige Felder |
+## Aufwandsschätzung
 
-Akzeptanz fuer Phase 1:
+Die Schätzung in Personentagen (PT) setzt Vertrautheit mit dem Repository und das gemeinsame Durchlaufmodell voraus. Der zusätzliche Aufwand für dessen geteilte Implementierung und Migration steht einmalig in der [Epic-11-Aufwandsschätzung](EPIC-11-IMPLEMENTATION-PLAN.md#zusätzliche-arbeitspakete). Sie umfasst Entwicklung, Lokalisierung, Regressionstests und die technische Abnahme auf zwei App-Replikaten. Der Folgeausbau baut auf dem abgenommenen MVP auf.
 
-- bestehende Tests laufen ohne UI-Aenderung
-- ein bestehendes Quiz startet weiterhin synchron
-- kein neuer Runtime-Pfad fuer Async ist aktiv
+| Arbeitspaket                            |       Spanne |  Planwert | Schwerpunkt                                                                                                            |
+| --------------------------------------- | -----------: | --------: | ---------------------------------------------------------------------------------------------------------------------- |
+| Self-Paced-MVP mit verzögertem Feedback |     15–22 PT |     19 PT | Antwortfreigabe pro Teilnahme, persönlicher Abschlussreview, Fortschrittsdashboard und Mischlastabnahme                |
+| Sofortiges Feedback                     |       3–5 PT |      4 PT | Persönliche Rückmeldung nach gespeicherter Antwort und Freigabetests für beide Feedback-Strategien                     |
+| Timeboxed                               |      9–14 PT |     11 PT | Gespeicherte Fristen, Timer-Anpassungen, konkurrierende Antworten und Timeouts, Reconnect und gemeinsame Timeout-Welle |
+| Globale Wertung und Austauschformate    |       5–8 PT |      6 PT | Finale Rangliste, Bonuscodes, Ergebnisexport, Quiz-Defaults und versionierter JSON-Import/-Export                      |
+| **Vollumfang Story 2.9**                | **32–49 PT** | **40 PT** | **Summe der vier Arbeitspakete**                                                                                       |
 
-## Phase 2: Async-Session-Start und Backend-Progress
+Sofortiges Feedback und Timeboxed zusammen erfordern nach dem MVP **12–19 PT** (Planwert **15 PT**). MVP und diese beiden Ausbauschritte ergeben zusammen **27–41 PT** (Planwert **34 PT**). Die größte Unsicherheit liegt bei Timeboxed, insbesondere bei gleichzeitigen Antworten, Timeouts und Session-Ende.
 
-Ziel: Async-Session kann gestartet werden und liefert teilnehmerbezogenen Zustand.
+## Mischlasttest auf zwei App-Replikaten
 
-| #   | Task                        | Beschreibung                                                                                   |
-| --- | --------------------------- | ---------------------------------------------------------------------------------------------- |
-| 2.1 | `session.create` verzweigen | Bei Async: `status=ACTIVE`, `currentQuestion=null`, `pacingMode`/`asyncFeedbackMode` speichern |
-| 2.2 | Redis-Helper bauen          | `get/set/clear` fuer per-Participant-Progress, TTL, best-effort Fehlerbehandlung               |
-| 2.3 | Async-State-Endpunkt        | naechste unbeantwortete Frage aus Votes ableiten, Redis-Fortschritt nur als Beschleunigung     |
-| 2.4 | Async-Question-Endpunkt     | `QuestionStudentDTO` fuer offene Frage; bei erlaubtem Feedback `QuestionRevealedDTO`           |
-| 2.5 | Unit-/Routertests           | Startmodus, State-Rekonstruktion aus Votes, Data-Stripping bei delayed feedback                |
+Die Abnahmekonfiguration verwendet den [Staging-Modus mit zwei Apps](../TESTING.md#staging-compose-mit-zwei-apps). Nginx verteilt den Verkehr auf beide Apps, die sich PostgreSQL und Redis teilen. Beide Apps verwenden denselben Release-Kandidaten und die Standardpools mit je 30 Datenbankverbindungen. Das [bestehende 500-Client-Profil](../TESTING.md#artillery-lasttest-realtime-bis-500-tn) und den [Reconnect-Lauf](../TESTING.md#artillery-reconnect-welle-bis-500-tn) als Ausgangspunkt verwenden.
 
-Performance-Vorgabe:
+1. **Kontrolllauf und Mischprofil.** Erst eine synchrone Referenz auf derselben Topologie messen. Im Mischprofil insgesamt 500 Clients in parallelen Sync- und Self-Paced-Sessions betreiben, inklusive gebündelter Beitritte und Shared NAT. Zeitgleich Antworten auf mehreren persönlichen Fragen und synchrone Votes auslösen. Host- und Presenter-Dashboard bleiben geöffnet. Verteilung, zeitliche Überlappung und Anzahl der Clients je Arm dokumentieren. Beide Läufe mit gleichen Rahmenbedingungen wiederholen.
+2. **Replikatwechsel.** Teilnehmende kommen nach einem Wechsel von App A nach B auf derselben Frage oder im bereits erreichten persönlichen Review an. Der Stand des Dashboards auf der jeweils anderen App folgt der gebündelten Aktualisierung. Mehrfachsendungen erzeugen weder zusätzliche Antworten noch eine vorzeitige Freigabe.
+3. **Timeboxed-Variante im Folgeausbau.** Eine größere Gruppe Fragen so öffnen lassen, dass ihre persönlichen Fristen in einem engen Zeitfenster ablaufen. Parallel in anderen Sessions synchron abstimmen lassen. Anfragen kurz vor und nach der Grenze, gemeinsam fällige Timeouts, App-Wechsel und Redis-Ausfall prüfen. Die gespeicherten Fristen und die finalen Ausgänge bleiben über beide Apps konsistent. Die laufende Ergebnisprojektion hält die Zahl der echten Antworten von den Timeouts getrennt.
+4. **Messwerte und Abnahme.** Erfolgsquote und p95 für Join, Vote und persönliche Zustandsabfragen, Dashboard-Aktualität, Wartezeit im DB-Pool, Rate-Limit-Antworten und Reconnect erfassen. Gegen den synchronen Kontrolllauf und die bestehenden Lastgates bewerten. Regelverletzungen wie zusätzliche Antworten, verlorener Fortschritt oder früh sichtbare Lösungen schließen die Freigabe aus. Wiederholbare Verschlechterungen der Sync-Pfade und ihre Ursache vor Freigabe klären. Die [Zielhostmessung](../operations/TARGET-HOST-LOAD-2026-11-20.md#nachmessung-des-pr-stands-mit-zwei-apps) dient als historische Referenz.
 
-- State-Endpunkt nutzt maximal eine Query fuer Session+Quizfragen und eine Query fuer eigene Votes.
-- Kein Join ueber alle Teilnehmer fuer einzelne Teilnehmendenabfragen.
+## Performance-Leitplanken und Regressionen
 
-## Phase 3: Vote- und Timeout-Pfad
+| Pfad                       | Leitplanke                                                                                                                                                 |
+| -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Antwort schreiben          | Prüfung der eigenen Freigabe im bestehenden Schreibpfad. Synchrone Batch-Verarbeitung und Lifecycle-Schutz erhalten.                                       |
+| Persönlichen Zustand lesen | Auf den Quizdurchlauf und die eigenen Antworten oder Versuche begrenzen. Antwort, Weiterschalten und Review gezielt laden.                                 |
+| Timeboxed                  | Eine dauerhafte Öffnung pro Frage und Teilnahme. Countdown im Client, einmalige fällige Übergänge und begrenzte Bereinigung.                               |
+| Host und Presenter         | Ein gebündelter Fortschrittsstand je Durchlauf. Keine SQL-Abfragen pro Teilnehmendem und keine Vollaggregation pro Stimme.                                 |
+| Ergebnis und Export        | Gemeinsamer bewerteter Fragenumfang und vorhandene Effective-Vote-Logik. Persönliches Review gebündelt. Ein vorläufiger Stand löst keine Bonusvergabe aus. |
 
-Ziel: vorhandener Vote-Pfad traegt Async ohne zweite Scoring-Engine.
+Zum Abschluss die Fehler- und Race-Fälle mit PostgreSQL prüfen. Dazu zählen verspätete Abgabe, doppelte Abgabe, Host-Ende, absoluter Ablauf und Wiederholung über die andere App. Direkte tRPC-Aufrufe, WebSocket-Payloads sowie Haupt- und Rückkehrpfade müssen die getrennten Ergebnisfreigaben einhalten. Für Timeboxed kommen Wiederanlauf und eine ausstehende persönliche Deadline nach Redis-Verlust hinzu. Browser-Smokes prüfen Reload, Reconnect, Mobile und Barrierefreiheit.
 
-| #   | Task                              | Beschreibung                                                                         |
-| --- | --------------------------------- | ------------------------------------------------------------------------------------ |
-| 3.1 | `vote.submit` async-faehig machen | Frage muss zum Session-Quiz gehoeren; `currentQuestion`-Gate nur fuer Sync erzwingen |
-| 3.2 | Per-Participant-Timer pruefen     | Timeboxed nutzt Redis-`questionStartedAt` und `resolveEffectiveQuestionTimer`        |
-| 3.3 | Timeout-Vote                      | servervalidierter 0-Punkte-Vote, idempotent ueber bestehenden Unique-Constraint      |
-| 3.4 | Cache invalidieren                | bestehende Vote-Cache-Invalidierung plus Async-Dashboard-Invalidierung               |
-| 3.5 | Tests                             | Antwort in Async manual, zu spaete Antwort, Timeout, Doppelabgabe, falsche Quizfrage |
+## Betroffene Bereiche
 
-Performance-Vorgabe:
-
-- Pro Vote keine neue Vollaggregation.
-- Timeout nutzt denselben Schreibpfad wie Vote oder eine kleine gemeinsame Helper-Funktion.
-- Keine synchronen Dashboard-Neuberechnungen im Vote-Hotpath; nur Cache/Event invalidieren.
-
-## Phase 4: Teilnehmenden-UI
-
-Ziel: Async Quiz ist fuer Teilnehmende nutzbar, ohne bestehende Vote-UI zu duplizieren.
-
-| #   | Task                  | Beschreibung                                                                                |
-| --- | --------------------- | ------------------------------------------------------------------------------------------- |
-| 4.1 | SessionInfo auswerten | `pacingMode`/`asyncFeedbackMode` in `session-vote` aufnehmen                                |
-| 4.2 | Async-Frage laden     | statt globaler Current-Question-Subscription gezielt `getAsyncQuestion` nutzen              |
-| 4.3 | Manuelle Navigation   | nach gespeichertem Vote Button "Naechste Frage" anzeigen                                    |
-| 4.4 | Timeboxed Navigation  | Countdown aus per-Participant-`activeAt`; Timeout erzeugt 0-Punkte-Vote und wechselt weiter |
-| 4.5 | Feedback-Zweige       | immediate zeigt bestehende Scorecard/Aufloesung; delayed nur Eingangsbestaetigung           |
-| 4.6 | Abschlussreview       | `getAsyncPersonalReview` als ein batched Request, nicht N Scorecard-Queries                 |
-| 4.7 | Specs                 | Component-Tests fuer Manual, Timeboxed, Immediate, Delayed, Timeout                         |
-
-Repo-Bloat-Grenze:
-
-- Keine neue Async-Feature-Route.
-- Keine Duplikate fuer Antwortbuttons.
-- Neue Template-Bloecke nur dort, wo der Zustand wirklich anders ist.
-
-## Phase 5: Host-/Presenter-Dashboard
-
-Ziel: Lehrperson sieht Fortschritt, ohne Daten preiszugeben oder Last zu erzeugen.
-
-| #   | Task            | Beschreibung                                                                                        |
-| --- | --------------- | --------------------------------------------------------------------------------------------------- |
-| 5.1 | Dashboard-DTO   | kompakter Summary-Typ: pro Frage `answered`, `timeout`, `open`, `completed`, optional `correctRate` |
-| 5.2 | Backend-Summary | SQL-`groupBy` + Redis-Fortschritt; kurzer Cache; Event-Invalidierung                                |
-| 5.3 | Host-UI         | Session-Steuerbereich fuer Async durch Dashboard + Session-Ende ersetzen                            |
-| 5.4 | Presenter-UI    | Fortschrittsansicht ohne Loesungsverrat; Korrektheit nur optional/aggregiert                        |
-| 5.5 | Tests           | Routertest fuer Aggregation, Component-Spec fuer Anzeige und Beamer-Schutz                          |
-
-Performance-Vorgabe:
-
-- Dashboard-Snapshot maximal alle 1-2 Sekunden neu berechnen.
-- Keine per-Teilnehmer-Zeilen im Payload.
-- Payload-Groesse proportional zu Fragenzahl, nicht zu Teilnehmerzahl.
-
-## Phase 6: Ergebnis, Bonus, Export
-
-Ziel: Async fuegt sich in Abschluss- und Exportpfade ein.
-
-| #   | Task                 | Beschreibung                                                                     |
-| --- | -------------------- | -------------------------------------------------------------------------------- |
-| 6.1 | Session-Ende         | `session.end`/bestehendes Finish generiert Bonuscodes wie bisher                 |
-| 6.2 | Personal Result      | bestehendes `getPersonalResult` fuer Async unveraendert nutzbar halten           |
-| 6.3 | Export-DTO erweitern | Pacing, Feedback, Completion-/Timeout-Aggregate aufnehmen                        |
-| 6.4 | CSV-Export erweitern | vorhandenes `exportSessionResultsCsv()` um neue Metadaten/Zeilen ergaenzen       |
-| 6.5 | Tests                | Export enthaelt Modus, Timeouts, Completion, keine personenbezogenen Zusatzdaten |
-
-## Phase 7: Performance- und Regression-Absicherung
-
-Ziel: minimale Last belegen und bestehende Live-Flows schuetzen.
-
-| #   | Task                    | Beschreibung                                                                  |
-| --- | ----------------------- | ----------------------------------------------------------------------------- |
-| 7.1 | Hotpath-Review          | Vote, Async-State, Dashboard gegen ADR-0025 pruefen                           |
-| 7.2 | Focused Load Smoke      | kleines Skript: 100-500 Teilnehmende, async manual/timeboxed, Dashboard offen |
-| 7.3 | Sync-Regression         | bestehender synchroner Quiz-Smoke bleibt unveraendert                         |
-| 7.4 | Browser-Viewport-Checks | Mobile Vote-Flow fuer beide Async-Modi pruefen                                |
-| 7.5 | Dokumentation           | Backlog/Routes/Funktionsuebersicht nur gezielt aktualisieren                  |
-
----
-
-## Betroffene Dateien
-
-### Primaer
-
-- `prisma/schema.prisma`
-- `libs/shared-types/src/schemas.ts`
-- `apps/backend/src/routers/session.ts`
-- `apps/backend/src/routers/vote.ts`
-- `apps/frontend/src/app/features/session/session-vote/session-vote.component.ts`
-- `apps/frontend/src/app/features/session/session-vote/session-vote.component.html`
-- `apps/frontend/src/app/features/session/session-vote/session-vote.component.scss`
-- `apps/frontend/src/app/features/session/session-host/session-host.component.ts`
-- `apps/frontend/src/app/features/session/session-host/session-host.component.html`
-- `apps/frontend/src/app/features/session/session-host/session-host.component.scss`
-- `apps/frontend/src/app/features/session/session-present/session-present.component.ts`
-- `apps/frontend/src/app/features/session/session-present/session-present.component.html`
-- `apps/frontend/src/app/features/session/session-present/session-present.component.scss`
-- `apps/frontend/src/app/features/quiz/data/quiz-store.service.ts`
-
-### Kleine neue Helper-Dateien, falls noetig
-
-- `apps/backend/src/lib/asyncQuizProgress.ts`
-- `apps/backend/src/lib/asyncQuizSummary.ts`
-- `apps/frontend/src/app/features/session/async-quiz-progress.util.ts`
-
-Neue Dateien sind nur gerechtfertigt, wenn sie bestehende Grossdateien entlasten und keine neue Domaene duplizieren.
-
-### Tests
-
-- `apps/backend/src/__tests__/session*.test.ts` oder fokussierter neuer Backend-Test fuer Async-Session
-- `apps/backend/src/__tests__/vote*.test.ts`
-- `apps/frontend/src/app/features/session/session-vote/session-vote.component.spec.ts`
-- `apps/frontend/src/app/features/session/session-host/session-host.component.spec.ts`
-- Export-/Quiz-Store-Specs fuer Import/Export und Defaults
-
----
-
-## Performance-Budget
-
-| Pfad                       | Budget / Leitplanke                                                              |
-| -------------------------- | -------------------------------------------------------------------------------- |
-| `vote.submit`              | hoechstens bestehende Vote-Queries plus kleine Async-Pruefung; keine Aggregation |
-| Async-State pro Teilnehmer | O(Fragenzahl + eigene Votes), nicht O(Teilnehmerzahl)                            |
-| Dashboard                  | O(Fragenzahl) Payload; Aggregation gecacht; keine personenbezogenen Details      |
-| Timeboxed Countdown        | Client tickt lokal; Server prueft nur bei Submit/Timeout                         |
-| Redis                      | kleine Hashes mit TTL; kein unbounded Eventlog                                   |
-| SQL                        | keine neue Schreiboperation pro Navigation im Manual-Modus                       |
-| Frontend                   | keine grossen neuen Komponentenbaeume; bestehende Antwort-Controls bleiben       |
-
----
-
-## Risiken und Gegenmassnahmen
-
-| Risiko                                        | Gegenmassnahme                                                                              |
-| --------------------------------------------- | ------------------------------------------------------------------------------------------- |
-| `session-vote.component` wird zu komplex      | nur kleine Computeds/Helper extrahieren; keine zweite Feature-Kopie                         |
-| Dashboard erzeugt Lastspitzen                 | TTL-Cache, Event-Invalidierung, Payload pro Frage statt pro Teilnehmer                      |
-| Delayed Feedback leakt Loesungen              | separate DTO-Gates und Tests gegen `isCorrect`/Loesungstexte vor Abschluss                  |
-| Timeboxed Deadline durch Client manipulierbar | Redis-Startzeit + serverseitige Deadline-Pruefung, Client-Zeit nur Anzeige                  |
-| Async und Peer Instruction kollidieren        | Peer Instruction im ersten 2.9-Schritt fuer Async deaktivieren und im Startdialog erklaeren |
-| Restart verliert transienten Fortschritt      | aus Votes rekonstruieren; offene Frage startet im Zweifel neu, da kein Langzeitmodus        |
-| Export wird zu breit                          | nur aggregierte neue Felder; keine Rohverlaeufe                                             |
-
----
-
-## Erste sinnvolle Umsetzungseinheit
-
-Ein schlanker MVP fuer 2.9 sollte nur Folgendes enthalten:
-
-1. `ASYNC_MANUAL` + `DELAYED`
-2. bestehende Fragetypen, keine Peer Instruction in Async
-3. Fortschritt aus Votes ableiten
-4. Abschlussreview als batched Query
-5. einfaches Host-Dashboard: beantwortet/offen/abgeschlossen pro Frage
-
-Danach:
-
-1. `IMMEDIATE`
-2. `ASYNC_TIMEBOXED` mit Timeout-Votes
-3. optionale aggregierte Korrektheits-Heatmap
-4. Export-Verfeinerung
-
-Diese Reihenfolge haelt den Performance- und Repo-Impact klein und verhindert, dass der komplexeste Modus die Grundlagen dominiert.
-
----
-
-## Abnahmekriterien fuer den Implementierungsplan
-
-- Bestehende synchrone Sessions verhalten sich unveraendert.
-- Async Manual funktioniert ohne neue Persistenz-Tabelle.
-- Async Timeboxed erzeugt keine Timer-Schreiblast pro Sekunde.
-- Dashboard aktualisiert sich live, ohne pro Update alle Teilnehmenden als Payload zu senden.
-- Immediate/Delayed Feedback sind durch DTO-Tests gegen Loesungs-Leaks abgesichert.
-- Keine neue externe Dependency.
-- Neue Dateien bleiben auf Helper und Tests begrenzt.
+- `libs/shared-types/src` und `prisma/schema.prisma` für Verträge, Modus-Snapshot und später persistierte Zeitfenster.
+- `apps/backend/src/routers/session.ts`, `apps/backend/src/routers/vote.ts` und `apps/backend/src/lib/choiceVoteBatch.ts` für Start, Antwortfreigabe, Schreibpfade und Ergebnisse. Lifecycle, Capabilities und Signalbündelung aus den bestehenden Backend-Bausteinen weiterverwenden.
+- `apps/frontend/src/app/features/session/` für Teilnehmenden-, Host- und Presenter-Ansicht. Bestehende Quiz-Startlogik und im Vollumfang den Quiz-Import/-Export anbinden.
+- Naheliegende Vertrags-, PostgreSQL-, Frontend- und Lasttests erweitern. Die vorhandenen Regressionspfade für Sync, Peer Instruction und Bonuscodes bleiben Teil der Abnahme.

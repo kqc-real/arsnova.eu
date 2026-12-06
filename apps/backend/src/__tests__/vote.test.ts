@@ -1476,9 +1476,14 @@ describe('vote.submit', () => {
     ).rejects.toMatchObject({ code: 'BAD_REQUEST' });
   });
 
-  it.each(['QUESTION_OPEN', 'PAUSED'] as const)(
-    'verwirft einen Vote, wenn die Session unter dem Lock bereits nach %s gewechselt ist',
-    async (status) => {
+  it.each([
+    { change: 'Lesephase', status: 'QUESTION_OPEN', currentQuestion: 0, currentRound: 1 },
+    { change: 'Pause', status: 'PAUSED', currentQuestion: 0, currentRound: 1 },
+    { change: 'nächste Frage', status: 'ACTIVE', currentQuestion: 1, currentRound: 1 },
+    { change: 'zweite Runde', status: 'ACTIVE', currentQuestion: 0, currentRound: 2 },
+  ])(
+    'verwirft eine beim Prüfen noch gültige Stimme nach einem Wechsel unter dem Lock ($change)',
+    async ({ change: _change, ...lockedPhase }) => {
       prismaMock.question.findFirst.mockResolvedValue({
         id: 'question-1',
         quizId: 'quiz-1',
@@ -1492,11 +1497,7 @@ describe('vote.submit', () => {
         ratingMax: null,
         answers: [{ id: ANSWER_ID_1, text: '4', isCorrect: true }],
       });
-      prismaMock.session.findUnique.mockResolvedValue({
-        status,
-        currentQuestion: 1,
-        currentRound: 1,
-      });
+      prismaMock.session.findUnique.mockResolvedValue(lockedPhase);
 
       await expect(
         caller.submit({
@@ -1509,7 +1510,9 @@ describe('vote.submit', () => {
         code: 'BAD_REQUEST',
         message: 'Die Frage ist nicht mehr aktiv.',
       });
+      expect(prismaMock.$transaction).toHaveBeenCalledOnce();
       expect(prismaMock.vote.create).not.toHaveBeenCalled();
+      expect(prismaMock.usageStatisticOutbox.create).not.toHaveBeenCalled();
     },
   );
 
