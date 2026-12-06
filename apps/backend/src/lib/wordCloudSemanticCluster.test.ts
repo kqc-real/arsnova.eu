@@ -133,6 +133,59 @@ describe('wordCloudSemanticCluster', () => {
     expect(entry?.labelOrigin).toBeUndefined();
   });
 
+  it.each(['QA', 'FREETEXT'] as const)(
+    'vergibt bei gleichen Vorschlägen verschiedene Namen mit unveränderten Gruppen (%s)',
+    (channel) => {
+      const items = [
+        { id: 'a1', text: 'Regressionsgeraden', weight: 4 },
+        { id: 'a2', text: 'Regressionsgeraden', weight: 3 },
+        { id: 'b1', text: 'Regressionsgeraden. Achsenabschnitt', weight: 2 },
+        { id: 'b2', text: 'Regressionsgeraden', weight: 3 },
+        { id: 'c1', text: 'Regressionsgeraden?', weight: 2 },
+        { id: 'c2', text: 'Regressionsgeraden!', weight: 1 },
+      ];
+      const clusters = [
+        ['a1', 'a2'],
+        ['b1', 'b2'],
+        ['c1', 'c2'],
+      ].map((memberIds) => ({
+        memberIds,
+        label: 'Regressionsgeraden',
+        confidence: 0.9,
+        variants: ['Regressionsgeraden'],
+      }));
+      const tokens = new Map(
+        items.map(({ id, text }) => [
+          id,
+          (text.match(/\p{L}+|\./gu) ?? []).map((display) => ({
+            display,
+            lookup: display.toLowerCase(),
+            pos: display === '.' ? 'PUNCT' : 'NOUN',
+          })),
+        ]),
+      );
+      const entries = semanticClustersToEntries(
+        clusters,
+        items,
+        { channel, sessionCode: 'ABC123', locale: 'de' },
+        tokens,
+      );
+
+      expect(entries.map(({ label }) => label)).toEqual([
+        'Regressionsgeraden',
+        'Achsenabschnitt',
+        'Thema 3',
+      ]);
+      expect(new Set(entries.map(({ key }) => key)).size).toBe(3);
+      expect(entries.map(({ members }) => members.map(({ sourceId }) => sourceId))).toEqual(
+        clusters.map(({ memberIds }) => memberIds),
+      );
+      expect(
+        entries.map(({ count, confidence, basisLabel }) => [count, confidence, basisLabel]),
+      ).toEqual([7, 5, 3].map((count) => [count, 0.9, 'Regressionsgeraden']));
+    },
+  );
+
   it('trennt zwei dichte Familien, die Average-Linkage ueber gemeinsame Wrapper verketten wuerde', () => {
     const embeddings = [
       { id: 'a1', text: 'A', vector: [1, 0, 0, 0] },

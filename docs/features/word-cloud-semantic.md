@@ -6,7 +6,7 @@ Q&A verwendet für Wörter und Wortgruppen immer Begriffe. Bei Quiz-Freitext sch
 
 Die Wortarterkennung läuft auch bei ausgeschalteter Grundformbündelung. Wortgruppen können Zusätze wie »nicht hilfreich« oder »lineare Regression« enthalten. Bei fehlenden Wortartdaten verwendet arsnova eine begrenzte Liste sprachlich geprüfter Formen. Das mitgelieferte italienische Modell unterstützt die Wortarterkennung und Grundformbündelung.
 
-Die Themenansicht verwendet unabhängig von der Wortauswahl kurze nominale Namen. Die Vorschau sucht eine geeignete Bezeichnung in den Beiträgen und zeigt andernfalls ein nummeriertes Thema. Ein Modellvorschlag wird nur als geprüfte nominale Bezeichnung übernommen. Die vollständigen Beiträge, ihre Zuordnung und die Gewichtung bleiben dabei erhalten.
+Die Themenansicht verwendet unabhängig von der Wortauswahl kurze nominale Namen. In der Vorschau belegt jede Gruppe ihren ersten noch freien Namensvorschlag aus den eigenen Beiträgen. Gibt es keinen passenden freien Vorschlag, erhält sie eine freie Themennummer. Auch ältere Q&A-Vorschauen erhalten beim Wiederherstellen eindeutige Namen. Ein Modellvorschlag wird nur als geprüfte nominale Bezeichnung übernommen. Die vollständigen Beiträge, ihre Zuordnung und die Gewichtung bleiben dabei erhalten.
 
 # Wortwolke: semantischer Themenmodus für Q&A und Freitext (Stories 1.14c/1.14d)
 

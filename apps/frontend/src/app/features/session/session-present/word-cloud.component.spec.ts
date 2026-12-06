@@ -114,6 +114,52 @@ describe('WordCloudComponent', () => {
     fixture.destroy();
   });
 
+  it.each([false, true])(
+    'zeigt getrennte Vorschauthemen mit derselben Quellenbezeichnung (Bühne: %s)',
+    (stage) => {
+      const fixture = TestBed.createComponent(WordCloudComponent);
+      fixture.componentRef.setInput('analysisMode', 'qa');
+      fixture.componentRef.setInput('semanticTopics', true);
+      fixture.componentRef.setInput('outputOnly', stage);
+      fixture.componentRef.setInput('disableCloudLayout', true);
+      fixture.componentRef.setInput('analysisEntries', [
+        {
+          key: 'semantic-steigung',
+          label: 'Regressionsgeraden',
+          basisLabel: 'Regressionsgeraden',
+          count: 7,
+          members: [{ sourceId: 'steigung', text: 'Wie bestimme ich die Steigung?', weight: 7 }],
+          variants: [],
+          labelOrigin: 'extractive',
+        },
+        {
+          key: 'semantic-achsenabschnitt',
+          label: 'Achsenabschnitt',
+          basisLabel: 'Regressionsgeraden',
+          count: 5,
+          members: [{ sourceId: 'achse', text: 'Was bedeutet der Achsenabschnitt?', weight: 5 }],
+          variants: [],
+          labelOrigin: 'extractive',
+        },
+      ]);
+      fixture.detectChanges();
+
+      const host = fixture.nativeElement as HTMLElement;
+      const labels = [...host.querySelectorAll('.word-cloud__visual .word-cloud__word')].map(
+        (pill) =>
+          (
+            pill.querySelector('.word-cloud__semantic-pill-label span:last-child') ?? pill
+          ).textContent?.trim(),
+      );
+      expect(labels).toEqual(['Regressionsgeraden', 'Achsenabschnitt']);
+      if (!stage) {
+        fixture.componentInstance.toggleWord('semantic-achsenabschnitt');
+        expect(fixture.componentInstance.selectedWordLabel()).toBe('Achsenabschnitt');
+      }
+      fixture.destroy();
+    },
+  );
+
   it('zeigt die Q&A-Titelkarte ohne vorherige Wörter genau drei Sekunden', () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
     const fixture = TestBed.createComponent(WordCloudComponent);

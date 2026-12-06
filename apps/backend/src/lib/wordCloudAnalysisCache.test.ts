@@ -3,6 +3,7 @@ import {
   WORD_CLOUD_SEMANTIC_ANALYSIS_VERSION,
   type AnalyzeWordCloudInput,
   type AnalyzeWordCloudOutput,
+  type AnalyzeQaWordCloudOutput,
 } from '@arsnova/shared-types';
 import { hashWordCloudText } from './wordCloudNormalization';
 
@@ -38,6 +39,7 @@ import {
   evictLegacyWordCloudAnalysisSnapshots,
   evictWordCloudAnalysisSnapshotsForSession,
   evictWordCloudAnalysisSnapshotsForSessions,
+  readWordCloudFirstTopicsSnapshot,
   resetWordCloudAnalysisCacheMigrationForTests,
   shouldCacheWordCloudSnapshot,
   topicLabelCacheSegment,
@@ -121,6 +123,67 @@ describe('wordCloudAnalysisCache', () => {
   afterEach(() => {
     vi.useRealTimers();
     vi.unstubAllEnvs();
+  });
+
+  it('unterscheidet ältere Q&A-Vorschaunamen auch bei Wiederverwendung einer bestätigten Vorschau', async () => {
+    vi.stubEnv('WORD_CLOUD_SEMANTIC_ENABLED', 'true');
+    const request = { ...input, channel: 'QA', mode: 'SEMANTIC', topicLabels: 'preview' } as const;
+    const preview = {
+      ...output,
+      mode: 'SEMANTIC',
+      topicLabelsPending: true,
+      sortMode: 'TOP',
+      filter: 'ALL_ELIGIBLE',
+      corpusRevision: '1:2',
+      analyzedQuestionCount: 2,
+      eligibleQuestionCount: 2,
+      entries: [
+        {
+          ...output.entries[0],
+          key: 'first',
+          label: 'Haus',
+          labelOrigin: 'extractive',
+          memberCount: 1,
+          membersTruncated: false,
+        },
+        {
+          ...output.entries[0],
+          key: 'second',
+          label: 'HAUS',
+          labelOrigin: 'extractive',
+          members: [{ sourceId: 'item-2', text: 'Hausplanung', weight: 2 }],
+          memberCount: 1,
+          membersTruncated: false,
+        },
+      ],
+    } satisfies AnalyzeQaWordCloudOutput;
+    const memory = createMemoryWordCloudAnalysisCache();
+    await memory.setSnapshot(request, preview, scope);
+    const digests = [['item-1', 'digest']] as const;
+    mocks.getRedis.mockReturnValue({
+      mget: vi
+        .fn()
+        .mockResolvedValueOnce([null, JSON.stringify(preview)])
+        .mockResolvedValue([null, JSON.stringify({ result: preview, sourceDigests: digests })]),
+    });
+
+    const expected = {
+      entries: [
+        preview.entries[0],
+        { ...preview.entries[1], label: 'Thema 2', labelOrigin: undefined },
+      ],
+    };
+    await expect(memory.getSnapshot(request, scope)).resolves.toMatchObject(expected);
+    await expect(
+      createRedisWordCloudAnalysisCache().getSnapshot(request, scope),
+    ).resolves.toMatchObject(expected);
+    await expect(
+      readWordCloudFirstTopicsSnapshot(scope.sessionId, 'preview-owner'),
+    ).resolves.toMatchObject({
+      result: { ...expected, analyzedQuestionCount: 2 },
+      sourceDigests: digests,
+    });
+    expect(preview.entries[1]?.label).toBe('HAUS');
   });
 
   it('bildet Text-Schluessel ohne Rohtext und mit Analyseversion', () => {
