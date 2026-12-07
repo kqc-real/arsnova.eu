@@ -303,6 +303,12 @@ Der Cap folgt aus der Zielhost-Lastabnahme. Zwei gleichzeitige Renderjobs
 ließen die Vote-Latenz deutlich über die SLOs steigen. Änderungen am Cap
 erfordern Code-, Lasttest- und Deployment-Review.
 
+Compose begrenzt den PDF-Worker standardmäßig auf eine CPU. Nach einem
+Mischlasttest kann der Operator das Kontingent für den jeweiligen Host in
+`.env.production` über `ARSNOVA_PDF_WORKER_CPUS` setzen. Compose übernimmt
+den Wert bei der nächsten Erstellung des Workers. Das Kontingent gilt für
+das Rendering eines Auftrags. Der gemeinsame Export-Slot bleibt bei eins.
+
 ### Optionaler Freigabecode für Live-Inhalte
 
 `INSTANCE_CREATE_SECRET` bleibt bei Erstinstallation und bei Updates standardmäßig ungesetzt. Die öffentliche Referenzinstanz führt weiterhin offene Live-Starts. Für einen geschützten Betrieb trägst du in `.env.production` einen zufälligen, separaten Freigabecode mit 16 bis 256 Zeichen ein, beispielsweise erzeugt mit `openssl rand -hex 24`. Der Code muss von `ADMIN_SECRET` und `ADMIN_DIAGNOSTIC_SECRET` verschieden sein. Eine ungültige Konfiguration stoppt den App-Start.
