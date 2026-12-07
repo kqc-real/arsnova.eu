@@ -1,9 +1,6 @@
 #!/usr/bin/env bash
-# Architektur-Hilfen für Digest-Deploy (Produktion: linux/arm64).
+# Architektur-Hilfen für Digest-Deploy auf Linux ARM64 und amd64.
 # shellcheck shell=bash
-
-# Aktuelle Produktion akzeptiert ausschließlich arm64-Hosts und -Images.
-ARSNOVA_REQUIRED_DEPLOY_ARCH="${ARSNOVA_REQUIRED_DEPLOY_ARCH:-arm64}"
 
 normalize_docker_arch() {
   local raw
@@ -71,13 +68,14 @@ arch_reject() {
 # Bei Fehler: klare Meldung, kein Container-Recreate, kein State-/Env-Schreiben.
 require_image_compatible_with_host() {
   local image_ref="${1:?}"
-  local required="${2:-$ARSNOVA_REQUIRED_DEPLOY_ARCH}"
+  local required="${2:-${ARSNOVA_REQUIRED_DEPLOY_ARCH:-}}"
   local host_arch image_arch
 
-  required="$(normalize_docker_arch "$required")"
-  # Erneut normalisieren, falls Aufrufer/Mocks Aliase liefern.
+  # CI bindet den Deploy an das gewählte Ziel. Operatoraufrufe und Rollbacks
+  # ohne Vorgabe verwenden die erkannte Docker-Hostarchitektur.
   host_arch="$(normalize_docker_arch "$(docker_host_architecture)")"
   image_arch="$(normalize_docker_arch "$(image_architecture "$image_ref")")"
+  required="$(normalize_docker_arch "${required:-$host_arch}")"
 
   if [[ -z "$host_arch" ]]; then
     arch_reject "Docker-Hostarchitektur ist leer oder unbekannt." \
@@ -99,8 +97,8 @@ require_image_compatible_with_host() {
       "$host_arch" "$image_arch" "$required"
     return 1
   fi
-  if [[ "$required" != "arm64" ]]; then
-    arch_reject "erforderliche Produktionsarchitektur muss arm64 sein (ist: ${required})." \
+  if ! is_known_deploy_arch "$required"; then
+    arch_reject "unbekannte erforderliche Produktionsarchitektur: ${required}." \
       "$host_arch" "$image_arch" "$required"
     return 1
   fi

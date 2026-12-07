@@ -203,7 +203,7 @@ Kontrollierte Aktualisierung des gepinnten Digests:
    obersten Ebene), nicht den `linux/amd64`- oder `linux/arm64`-Einzeldigest.
 3. Beide `FROM`-Zeilen im Dockerfile auf dieselbe neue Referenz setzen und das
    Prüfdatum im Dockerfile-Kommentar aktualisieren.
-4. Produktionsimage **nativ für `linux/arm64`** neu bauen (CI-Job „Docker Build“
+4. Produktionsimages **nativ für `linux/arm64` und `linux/amd64`** neu bauen (CI-Job „Docker Build“
    auf `ubuntu-24.04-arm`) und die bestehenden Container-Runtime-Smokes
    ausführen (siehe [TESTING.md](TESTING.md)). Ein Multi-Arch-Basisimage
    garantiert kein Multi-Arch-Anwendungsimage — der Build-Runner bestimmt die
