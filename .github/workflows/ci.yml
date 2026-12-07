@@ -2462,6 +2462,7 @@ jobs:
       DEPLOY_DIR: /home/deploy/arsnova.eu
       DEPLOY_BRANCH: main
       DEPLOY_SHA: ${{ github.sha }}
+      DEPLOY_RUN_KEY: ${{ github.run_id }}-${{ github.run_attempt }}
       ARSNOVA_REQUIRED_DEPLOY_ARCH: ${{ matrix.target.arch }}
       DEPLOY_DISABLE_PRIVATE_LLM: ${{ matrix.target.disable_private_llm }}
       DEPLOY_IMAGE: ${{ needs.publish-image.outputs[format('image_ref_{0}', matrix.target.arch)] }}
@@ -2484,13 +2485,14 @@ jobs:
           echo "Deploy $DEPLOY_SHA to $ARSNOVA_REQUIRED_DEPLOY_ARCH with $DEPLOY_IMAGE and $DEPLOY_SPACY_IMAGE"
 
       - name: Deploy via SSH
+        id: release
         uses: appleboy/ssh-action@029f5b4aeeeb58fdfe1410a5d17f967dacf36262
         with:
           host: ${{ secrets[format('DEPLOY_HOST{0}', matrix.target.secret_suffix)] }}
           username: ${{ secrets[format('DEPLOY_USER{0}', matrix.target.secret_suffix)] }}
           key: ${{ secrets[format('DEPLOY_SSH_KEY{0}', matrix.target.secret_suffix)] }}
           port: 22
-          envs: DEPLOY_DIR,DEPLOY_BRANCH,DEPLOY_SHA,DEPLOY_IMAGE,DEPLOY_SPACY_IMAGE,DEPLOY_SMOKE_URL,ARSNOVA_REQUIRED_DEPLOY_ARCH,DEPLOY_DISABLE_PRIVATE_LLM
+          envs: DEPLOY_DIR,DEPLOY_BRANCH,DEPLOY_SHA,DEPLOY_IMAGE,DEPLOY_SPACY_IMAGE,DEPLOY_SMOKE_URL,ARSNOVA_REQUIRED_DEPLOY_ARCH,DEPLOY_DISABLE_PRIVATE_LLM,DEPLOY_RUN_KEY
           command_timeout: 25m
           script: |
             set -e
@@ -2538,3 +2540,19 @@ jobs:
             fi
             release_runner="$(git show "$DEPLOY_SHA:scripts/deploy/release.sh")"
             bash -c "$release_runner"
+
+      - name: Öffentlicher Smoke-Test
+        if: ${{ !cancelled() && (steps.release.outcome == 'success' || steps.release.outcome == 'failure') }}
+        uses: appleboy/ssh-action@029f5b4aeeeb58fdfe1410a5d17f967dacf36262
+        with:
+          host: ${{ secrets[format('DEPLOY_HOST{0}', matrix.target.secret_suffix)] }}
+          username: ${{ secrets[format('DEPLOY_USER{0}', matrix.target.secret_suffix)] }}
+          key: ${{ secrets[format('DEPLOY_SSH_KEY{0}', matrix.target.secret_suffix)] }}
+          port: 22
+          envs: DEPLOY_DIR,DEPLOY_SHA,DEPLOY_RUN_KEY
+          command_timeout: 1m
+          script: |
+            set -e
+            cd "$DEPLOY_DIR"
+            smoke_reporter="$(git show "$DEPLOY_SHA:scripts/deploy/report-public-smoke.sh")"
+            bash -c "$smoke_reporter"

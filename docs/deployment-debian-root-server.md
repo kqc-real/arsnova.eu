@@ -1235,7 +1235,10 @@ Branches lösen keinen Produktionsdeploy aus. Ein reiner Doku-Commit auf
 übergibt pro Ziel das Digest-Paar, die erwartete Architektur und die
 öffentliche HTTPS-Smoke-Adresse. Bei zwei ausgewählten Hosts rollen beide
 denselben Commit aus. Jeder Host führt seinen Smoke und einen gegebenenfalls
-nötigen Rollback anhand seines eigenen Deploy-State aus.
+nötigen Rollback anhand seines eigenen Deploy-State aus. Der CI-Schritt
+**Öffentlicher Smoke-Test** zeigt das Ergebnis des Release-Smokes für diesen
+Host und CI-Versuch. Die Protokolle des Rollouts, der öffentlichen Prüfung
+und eines möglichen Rollbacks stehen unter **Deploy via SSH**.
 
 Vor dem Checkout entfernt CI reproduzierbaren Build-Cache und ältere
 unreferenzierte Images. Verlangt werden anschließend **mindestens 15 GiB

@@ -464,9 +464,11 @@ Ziel-Commit und wechselt darunter den Checkout. Der Runner fährt vor dem
 Digest-Deploy auf eine App zurück, aktiviert anschließend die Replikate
 und prüft die öffentliche HTTPS-Adresse über Nginx. Bei einem Fehler nach
 Beginn der Umschaltung stellt der Runner den vorigen Digest und die
-Ausgangstopologie wieder her. Release und Recovery verwenden dieselbe
-Sperre. Ein erfolgreicher Rückweg ändert den Fehlerstatus des Releases
-nicht. Der [Betriebsablauf](operations/PRODUCTION-REPLICAS.md#automatische-releases-aus-github-actions)
+Ausgangstopologie wieder her. Release, Smoke-Test und Recovery verwenden
+dieselbe Sperre. Der Schritt **Öffentlicher Smoke-Test** liest danach das
+gespeicherte Prüfergebnis für Commit und CI-Versuch vom Deploy-Host. Ein
+fehlgeschlagener Test bleibt nach erfolgreichem Rückweg rot. Der
+Rollout und der Rückweg stehen im Log von **Deploy via SSH**. Der [Betriebsablauf](operations/PRODUCTION-REPLICAS.md#automatische-releases-aus-github-actions)
 beschreibt die einmalige Nginx-Freigabe und die Readiness-Kriterien.
 
 ---

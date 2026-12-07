@@ -1134,6 +1134,21 @@ test('CI hands the tested spaCy artifact digest to the same SSH release as the a
   assert.ok(yaml.includes('group: deploy-main-${{ matrix.target.arch }}'));
 });
 
+test('CI zeigt das öffentliche Smoke-Ergebnis nach dem SSH-Release für denselben Versuch', () => {
+  const yaml = readFileSync(ciWorkflow, 'utf8');
+  const stepIndex = yaml.indexOf('- name: Öffentlicher Smoke-Test');
+  assert.ok(stepIndex > yaml.indexOf('bash -c "$release_runner"'));
+  const deployStep = yaml.slice(yaml.indexOf('- name: Deploy via SSH'), stepIndex);
+  const smokeStep = yaml.slice(stepIndex);
+  assert.match(deployStep, /id: release/);
+  assert.match(deployStep, /envs: [^\n]+,DEPLOY_RUN_KEY/);
+  assert.match(smokeStep, /steps\.release\.outcome == 'success'/);
+  assert.match(smokeStep, /!cancelled\(\).*steps\.release\.outcome == 'failure'/);
+  assert.match(smokeStep, /envs: DEPLOY_DIR,DEPLOY_SHA,DEPLOY_RUN_KEY/);
+  assert.match(smokeStep, /git show "\$DEPLOY_SHA:scripts\/deploy\/report-public-smoke\.sh"/);
+  assert.ok(yaml.includes('DEPLOY_RUN_KEY: ${{ github.run_id }}-${{ github.run_attempt }}'));
+});
+
 test('normal first rollout uses the generation-aware target runner', () => {
   const scenario = runRunnerSelectionDeploy({
     mode: 'normal',
@@ -2133,6 +2148,12 @@ for (const scenario of [
     failure: 'platform',
     steps: 'check mode',
   },
+  {
+    name: 'Smoke erfolgreich mit blockiertem Ergebnisverzeichnis',
+    failure: '',
+    reportBlocked: true,
+    steps: 'check mode rollback deploy up smoke',
+  },
   { name: 'konkurrierender Topologiewechsel', failure: 'lock', steps: '' },
   { name: 'fehlende Nginx-Rechte', failure: 'check', steps: 'check' },
   {
@@ -2141,13 +2162,21 @@ for (const scenario of [
     steps: 'check mode rollback deploy drain --recover up smoke',
   },
   {
-    name: 'fehlgeschlagener Smoke nach State-Rotation mit LLM-Abschaltung',
+    name: 'ARM64-Smoke schlägt nach State-Rotation fehl',
+    arch: 'arm64',
+    disableLlm: true,
+    failure: 'smoke',
+    steps: 'check mode rollback deploy up smoke drain --rollback up smoke',
+  },
+  {
+    name: 'amd64-Smoke schlägt nach State-Rotation fehl',
+    arch: 'amd64',
     disableLlm: true,
     failure: 'smoke',
     steps: 'check mode rollback deploy up smoke drain --rollback up smoke',
   },
 ]) {
-  test(`Release unter einer Sperre: ${scenario.name}`, (t) => {
+  test(`Release und Smoke-Ergebnis unter einer Sperre: ${scenario.name}`, (t) => {
     const work = mkdtempSync(join(tmpdir(), 'arsnova-release-'));
     t.after(() => rmSync(work, { recursive: true, force: true }));
     const stateDir = join(work, '.deploy-state');
@@ -2159,6 +2188,7 @@ for (const scenario of [
     const steps = join(work, 'steps');
     const lock = join(work, '.arsnova-prod-operation.lock');
     if (scenario.failure === 'lock') mkdirSync(lock);
+    if (scenario.reportBlocked) mkdirSync(join(stateDir, 'public-smoke.state'));
     const deployLibs = [
       'lib-operation-lock.sh',
       'lib-deploy-state.sh',
@@ -2248,6 +2278,7 @@ case "$1" in
     fi
     ;;
   exec)
+    test -f "$DEPLOY_DIR/.arsnova-prod-operation.lock/release-pid"
     printf 'smoke\\n' >> "$TEST_STEPS"
     if [[ "$TEST_FAILURE" == smoke && ! -f "$TEST_STEPS.smoke-failed" ]]; then
       touch "$TEST_STEPS.smoke-failed"
@@ -2269,6 +2300,7 @@ esac
         DEPLOY_SPACY_IMAGE: RUNNER_IMAGE_D,
         DEPLOY_SHA: RUNNER_SHA_B,
         DEPLOY_SMOKE_URL: 'https://staging.test',
+        DEPLOY_RUN_KEY: '12345-2',
         ARSNOVA_REQUIRED_DEPLOY_ARCH: scenario.arch ?? 'arm64',
         TEST_ARCH: scenario.arch ?? 'arm64',
         DEPLOY_DISABLE_PRIVATE_LLM: String(scenario.disableLlm === true),
@@ -2291,6 +2323,32 @@ esac
       assert.match(result.stderr, /Image-Architektur arm64.*Docker-Hostarchitektur amd64/);
     }
     assert.equal(existsSync(lock), scenario.failure === 'lock');
+
+    const reporter = join(repoRoot, 'scripts/deploy/report-public-smoke.sh');
+    const report = (attempt = '12345-2', sha = RUNNER_SHA_B) =>
+      spawnSync('bash', [reporter], {
+        encoding: 'utf8',
+        env: { ...process.env, DEPLOY_DIR: work, DEPLOY_SHA: sha, DEPLOY_RUN_KEY: attempt },
+      });
+    const smokeResult = report();
+    if (!scenario.failure && !scenario.reportBlocked) {
+      assert.equal(smokeResult.status, 0, smokeResult.stderr);
+      assert.match(smokeResult.stdout, /Smoke-Test für diesen Release bestanden/);
+      const staleAttempt = report('12345-1');
+      assert.equal(staleAttempt.status, 1);
+      assert.match(staleAttempt.stderr, /Kein gültiges öffentliches Smoke-Ergebnis/);
+      const wrongSha = report('12345-2', RUNNER_SHA_A);
+      assert.equal(wrongSha.status, 1);
+      assert.match(wrongSha.stderr, /Kein gültiges öffentliches Smoke-Ergebnis/);
+    } else {
+      assert.equal(smokeResult.status, 1);
+      assert.match(
+        smokeResult.stderr,
+        scenario.failure === 'smoke'
+          ? /Öffentlicher HTTPS-Smoke-Test fehlgeschlagen/
+          : /Kein öffentliches Smoke-Ergebnis vorhanden/,
+      );
+    }
     assert.equal(
       readFileSync(prodEnv, 'utf8'),
       `OPEN_WEIGHT_LLM_ENABLED=${scenario.disableLlm && scenario.failure !== 'platform' ? 'false' : 'true'}\n${localConfig}`,
