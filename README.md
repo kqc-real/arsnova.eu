@@ -81,7 +81,7 @@ Die Architektur ist als Living Documentation gepflegt:
 Für eine institutionelle Installation ist der vorgesehene Produktionspfad:
 
 1. **Fork erstellen** und Verantwortlichkeiten für Betrieb, Datenschutz und Security klären.
-2. **Server bereitstellen.** Der veröffentlichte Produktions-Digest ist für ARM64. Das Handbuch beschreibt Debian 12 und 13 mit Firewall und Docker Compose.
+2. **Server bereitstellen.** Für Debian-Server gibt es freigegebene Produktions-Digests für ARM64 und amd64. Das Handbuch beschreibt Debian 12 und 13 mit Firewall und Docker Compose.
 3. **Domain, TLS und Reverse Proxy** nach dem [Debian-Betriebshandbuch](./docs/deployment-debian-root-server.md) einrichten.
 4. **Produktions-Env konfigurieren** auf Basis von [`.env.production.example`](./.env.production.example).
 5. **Produktionsimage per Digest deployen.** Beim [Erstdeploy](./docs/deployment-debian-root-server.md#7-deployment-ablauf) PostgreSQL und Redis über [`scripts/prod-compose.sh`](./scripts/prod-compose.sh) starten und die Healthchecks abwarten. Danach rollt [`scripts/deploy.sh`](./scripts/deploy.sh) App und PDF-Worker aus und wendet die versionierten Prisma-Migrationen an.
@@ -136,7 +136,7 @@ Vor öffentlichem Betrieb sollten mindestens diese Punkte geklärt und getestet 
 
 ## Lokale Evaluation
 
-Für eine technische Evaluation reicht ein lokaler Lauf mit PostgreSQL und Redis in Docker.
+Für eine technische Evaluation auf ARM64 oder x86-64 reicht ein lokaler Lauf mit PostgreSQL und Redis in Docker.
 
 ### Voraussetzungen
 

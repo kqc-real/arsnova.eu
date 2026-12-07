@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
 # Lädt ein zuvor exportiertes Produktionsimage und prüft Image-ID sowie Archiv-SHA-256.
-# Usage: load-production-image.sh <in-dir> <expected-github-sha>
+# Usage: load-production-image.sh <in-dir> <expected-github-sha> <expected-platform>
 set -euo pipefail
 
 IN_DIR="${1:?input directory required}"
 EXPECTED_GITHUB_SHA="${2:?expected github sha required}"
+EXPECTED_PLATFORM="${3:?expected linux platform required}"
 META_PATH="$IN_DIR/arsnova-eu-production.meta.json"
 
 if [[ ! -f "$META_PATH" ]]; then
@@ -77,6 +78,12 @@ if [[ "$LOADED_IMAGE_ID" != "$EXPECTED_IMAGE_ID" ]]; then
   exit 1
 fi
 
-echo "Image geladen: tag=$LOCAL_TAG imageId=$LOADED_IMAGE_ID"
+LOADED_PLATFORM="$(docker image inspect --format '{{.Os}}/{{.Architecture}}' "$LOCAL_TAG")"
+if [[ "$LOADED_PLATFORM" != "$EXPECTED_PLATFORM" ]]; then
+  echo "Plattform des geladenen Images stimmt nicht: erwartet $EXPECTED_PLATFORM, gefunden $LOADED_PLATFORM" >&2
+  exit 1
+fi
+
+echo "Image geladen: tag=$LOCAL_TAG imageId=$LOADED_IMAGE_ID platform=$LOADED_PLATFORM"
 echo "LOADED_TAG=$LOCAL_TAG"
 echo "LOADED_IMAGE_ID=$LOADED_IMAGE_ID"

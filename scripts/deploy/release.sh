@@ -22,7 +22,14 @@ source "$root/scripts/deploy/lib-deploy-state.sh"
 source "$root/scripts/deploy/lib-image-ref.sh"
 # shellcheck disable=SC1091
 source "$root/scripts/deploy/lib-arch.sh"
+# shellcheck disable=SC1091
+source "$root/scripts/deploy/lib-llm-policy.sh"
 require_canonical_deploy_image "${DEPLOY_IMAGE:-}" DEPLOY_IMAGE
+require_canonical_deploy_image "${DEPLOY_SPACY_IMAGE:-}" DEPLOY_SPACY_IMAGE
+if [[ "$DEPLOY_IMAGE" == "$DEPLOY_SPACY_IMAGE" ]]; then
+  echo 'Fehler: App und spaCy benötigen unterschiedliche Image-Digests.' >&2
+  exit 1
+fi
 if [[ ! "${DEPLOY_SMOKE_URL:-}" =~ ^https://[a-zA-Z0-9.-]+(:[0-9]+)?$ ||
   "${DEPLOY_SMOKE_URL#https://}" =~ ^[0-9.]+(:[0-9]+)?$ ]]; then
   echo 'DEPLOY_SMOKE_URL muss eine HTTPS-URL mit TLS-Hostnamen sein.' >&2
@@ -93,14 +100,21 @@ case "$initial_mode" in
   *) echo 'Nginx-Modus vor Rollout unbekannt.' >&2; exit 1 ;;
 esac
 
-# Das neue Image vor dem Wechsel laden und den Rückweg auf den alten Digest prüfen.
+# Beide Ziel-Images vor der Replikatumschaltung prüfen und den Rückweg absichern.
 if [[ "$(docker inspect --format '{{.Config.Image}}' arsnova-v3-app)" != "$initial_image" ]]; then
   echo 'Laufendes Image stimmt nicht mit current.state überein.' >&2
   exit 1
 fi
 docker pull "$DEPLOY_IMAGE"
 require_image_compatible_with_host "$DEPLOY_IMAGE"
+docker pull "$DEPLOY_SPACY_IMAGE"
+require_image_compatible_with_host "$DEPLOY_SPACY_IMAGE"
 docker image inspect "$initial_image" >/dev/null
+case "${DEPLOY_DISABLE_PRIVATE_LLM:-false}" in
+  true) disable_private_llm "$root/.env.production" ;;
+  false) ;;
+  *) echo 'DEPLOY_DISABLE_PRIVATE_LLM muss true oder false sein.' >&2; exit 1 ;;
+esac
 if replicas rollback &&
   bash "$root/scripts/deploy.sh" &&
   replicas "$target_topology" &&

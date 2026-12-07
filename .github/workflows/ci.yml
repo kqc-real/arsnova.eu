@@ -1949,11 +1949,15 @@ jobs:
   # ─── Security Scan (Docker Image) ──────────────────────────────────────────
   # Scannt genau das vom Job „Docker Build“ exportierte Artefakt (kein zweiter Build).
   # Read-only: kein packages:write, kein GHCR-Login/Push (siehe publish-image).
-  trivy-image:
-    name: Trivy Image Scan
+  trivy-image-scan:
+    name: Trivy Image Scan (${{ matrix.arch }})
     runs-on: ubuntu-24.04
     needs: [changes, docker]
     if: github.event_name != 'schedule'
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: [arm64, amd64]
     permissions:
       contents: read
 
@@ -1970,33 +1974,24 @@ jobs:
         if: needs.changes.outputs.docs_only != 'true'
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
-          name: production-image-${{ github.sha }}
+          name: production-image-${{ github.sha }}-${{ matrix.arch }}
           path: ${{ runner.temp }}/production-image
 
       - name: Load production image artifact
         if: needs.changes.outputs.docs_only != 'true'
-        id: load_image
+        env:
+          ARTIFACT_DIR: ${{ runner.temp }}/production-image
+          EXPECTED_PLATFORM: linux/${{ matrix.arch }}
         run: |
           set -euo pipefail
-          chmod +x scripts/ci/load-production-image.sh
-          # Bewusst kein docker build / build-push-action in diesem Job.
-          echo "Trivy Image Scan lädt das Docker-Build-Artefakt; es findet kein zweiter Image-Build statt."
-          scripts/ci/load-production-image.sh \
-            "${{ runner.temp }}/production-image" \
-            "${{ github.sha }}"
-          scripts/ci/load-production-image.sh \
-            "${{ runner.temp }}/production-image/spacy" \
-            "${{ github.sha }}"
-          IMAGE_ID="$(docker image inspect --format '{{.Id}}' arsnova-eu:production)"
-          echo "Gescanntes Image: arsnova-eu:production imageId=$IMAGE_ID"
-          echo "image_id=$IMAGE_ID" >> "$GITHUB_OUTPUT"
+          bash scripts/ci/load-production-image.sh "$ARTIFACT_DIR" "$GITHUB_SHA" "$EXPECTED_PLATFORM"
+          bash scripts/ci/load-production-image.sh "$ARTIFACT_DIR/spacy" "$GITHUB_SHA" "$EXPECTED_PLATFORM"
 
       - name: Run Trivy image scan
         if: needs.changes.outputs.docs_only != 'true'
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25
         env:
-          # Produktionsartefakt ist arm64-only (#229); Trivy defaultet sonst auf amd64.
-          TRIVY_PLATFORM: linux/arm64
+          TRIVY_PLATFORM: linux/${{ matrix.arch }}
         with:
           image-ref: arsnova-eu:production
           severity: HIGH,CRITICAL
@@ -2007,7 +2002,7 @@ jobs:
         if: needs.changes.outputs.docs_only != 'true'
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25
         env:
-          TRIVY_PLATFORM: linux/arm64
+          TRIVY_PLATFORM: linux/${{ matrix.arch }}
         with:
           image-ref: arsnova-spacy:3.8.15-pos1
           severity: HIGH,CRITICAL
@@ -2018,7 +2013,7 @@ jobs:
         if: always() && needs.changes.outputs.docs_only != 'true'
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25
         env:
-          TRIVY_PLATFORM: linux/arm64
+          TRIVY_PLATFORM: linux/${{ matrix.arch }}
         with:
           image-ref: arsnova-eu:production
           severity: HIGH,CRITICAL
@@ -2031,10 +2026,22 @@ jobs:
         if: always() && needs.changes.outputs.docs_only != 'true'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: trivy-image-report
+          name: trivy-image-report-${{ matrix.arch }}
           path: trivy-image.sarif
           if-no-files-found: error
           retention-days: 7
+
+  # Stabiler Pflichtcheck für beide Scan-Ergebnisse, auch bei Fehler/Abbruch.
+  trivy-image:
+    name: Trivy Image Scan
+    runs-on: ubuntu-24.04
+    needs: trivy-image-scan
+    if: always() && github.event_name != 'schedule'
+    steps:
+      - name: Require both platform scans
+        env:
+          RESULT: ${{ needs.trivy-image-scan.result }}
+        run: test "$RESULT" = success
 
   # ─── GHCR publish (nur main, nach erfolgreichem Scan) ───────────────────────
   # Separater Job: packages:write kommt nicht mit PR-Checkout/Trivy-Skripten zusammen.
@@ -2048,8 +2055,10 @@ jobs:
       contents: read
       packages: write
     outputs:
-      image_ref: ${{ steps.push_ghcr.outputs.image_ref }}
-      spacy_image_ref: ${{ steps.push_ghcr.outputs.spacy_image_ref }}
+      image_ref_arm64: ${{ steps.push_ghcr.outputs.image_ref_arm64 }}
+      spacy_image_ref_arm64: ${{ steps.push_ghcr.outputs.spacy_image_ref_arm64 }}
+      image_ref_amd64: ${{ steps.push_ghcr.outputs.image_ref_amd64 }}
+      spacy_image_ref_amd64: ${{ steps.push_ghcr.outputs.spacy_image_ref_amd64 }}
 
     steps:
       - name: Docs-only fast pass
@@ -2060,25 +2069,12 @@ jobs:
         if: needs.changes.outputs.docs_only != 'true'
         uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd
 
-      - name: Download production image artifact
+      - name: Download both production image artifacts
         if: needs.changes.outputs.docs_only != 'true'
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
-          name: production-image-${{ github.sha }}
-          path: ${{ runner.temp }}/production-image
-
-      - name: Load scanned production image
-        if: needs.changes.outputs.docs_only != 'true'
-        run: |
-          set -euo pipefail
-          chmod +x scripts/ci/load-production-image.sh scripts/ci/resolve-pushed-image-ref.sh
-          echo "Publish lädt dasselbe Docker-Build-Artefakt erneut; kein Image-Build."
-          scripts/ci/load-production-image.sh \
-            "${{ runner.temp }}/production-image" \
-            "${{ github.sha }}"
-          scripts/ci/load-production-image.sh \
-            "${{ runner.temp }}/production-image/spacy" \
-            "${{ github.sha }}"
+          pattern: production-image-${{ github.sha }}-*
+          path: ${{ runner.temp }}/production-images
 
       - name: Log in to GHCR
         if: needs.changes.outputs.docs_only != 'true'
@@ -2088,46 +2084,25 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Push scanned image to GHCR
+      - name: Push scanned images to GHCR
         if: needs.changes.outputs.docs_only != 'true'
         id: push_ghcr
         env:
           IMAGE_NAME: ghcr.io/${{ github.repository }}
-        run: |
-          set -euo pipefail
-          LOCAL_TAG='arsnova-eu:production'
-          LOCAL_ID="$(docker image inspect --format '{{.Id}}' "$LOCAL_TAG")"
-          COMMIT_TAG="${IMAGE_NAME}:${GITHUB_SHA}"
-          PUSH_LOG="${RUNNER_TEMP}/ghcr-push.log"
-
-          echo "Push des bereits gebauten und gescannten Images (kein Rebuild)."
-          echo "localTag=$LOCAL_TAG localImageId=$LOCAL_ID"
-          echo "commitTag=$COMMIT_TAG"
-
-          docker tag "$LOCAL_TAG" "$COMMIT_TAG"
-          docker push "$COMMIT_TAG" | tee "$PUSH_LOG"
-
-          IMAGE_REF="$(scripts/ci/resolve-pushed-image-ref.sh "$IMAGE_NAME" "$COMMIT_TAG" "$PUSH_LOG")"
-          echo "image_ref=$IMAGE_REF" >> "$GITHUB_OUTPUT"
-          echo "Registry-Referenz (kanonisch): $IMAGE_REF"
-          echo "Commit-Tag zusätzlich: $COMMIT_TAG"
-
-          SPACY_TAG="${IMAGE_NAME}:spacy-3.8.15-pos1-${GITHUB_SHA}"
-          SPACY_PUSH_LOG="${RUNNER_TEMP}/ghcr-spacy-push.log"
-          docker tag arsnova-spacy:3.8.15-pos1 "$SPACY_TAG"
-          docker push "$SPACY_TAG" | tee "$SPACY_PUSH_LOG"
-          SPACY_REF="$(scripts/ci/resolve-pushed-image-ref.sh "$IMAGE_NAME" "$SPACY_TAG" "$SPACY_PUSH_LOG")"
-          echo "spacy_image_ref=$SPACY_REF" >> "$GITHUB_OUTPUT"
+          ARTIFACT_DIR: ${{ runner.temp }}/production-images
+        run: bash scripts/ci/publish-production-images.sh
 
   # ─── Docker Build (inkl. lokalisiertem Frontend-Build) ──────────────────────
-  # Baut das Produktionsimage genau einmal nativ für linux/arm64 (Produktionsserver),
-  # führt Runtime-Smokes aus und exportiert dasselbe lokale Image als kurzlebiges
-  # Actions-Artefakt für Trivy/GHCR. Kein Multi-Arch-Manifest in diesem Job (#229).
-  docker:
-    name: Docker Build
-    runs-on: ubuntu-24.04-arm
+  # Jede Plattform baut App und spaCy einmal nativ und testet genau diese Images.
+  docker-build:
+    name: Docker Build (${{ matrix.arch }})
+    runs-on: ${{ matrix.arch == 'arm64' && 'ubuntu-24.04-arm' || 'ubuntu-24.04' }}
     needs: [changes, build]
     if: github.event_name != 'schedule'
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: [arm64, amd64]
 
     steps:
       - name: Docs-only fast pass
@@ -2138,12 +2113,9 @@ jobs:
         if: needs.changes.outputs.docs_only != 'true'
         uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd
 
-      - name: Assert native ARM64 runner and Docker host
+      - name: Assert native Linux runner and Docker host
         if: needs.changes.outputs.docs_only != 'true'
-        run: |
-          set -euo pipefail
-          chmod +x scripts/ci/assert-native-arm64.sh
-          scripts/ci/assert-native-arm64.sh arm64
+        run: bash scripts/ci/assert-native-platform.sh ${{ matrix.arch }}
 
       - name: Set up Docker Buildx
         if: needs.changes.outputs.docs_only != 'true'
@@ -2156,19 +2128,16 @@ jobs:
           context: .
           push: false
           load: true
-          platforms: linux/arm64
+          platforms: linux/${{ matrix.arch }}
           tags: arsnova-eu:production
           build-args: |
             APP_VERSION=${{ github.sha }}
-          # Separater Cache-Scope, damit amd64-GHA-Cache den ARM64-Build nicht vergiftet.
-          cache-from: type=gha,scope=production-arm64
-          cache-to: type=gha,mode=max,scope=production-arm64
+          cache-from: type=gha,scope=production-${{ matrix.arch }}
+          cache-to: type=gha,mode=max,scope=production-${{ matrix.arch }}
 
-      - name: Assert built image is linux/arm64
+      - name: Assert built image matches the target platform
         if: needs.changes.outputs.docs_only != 'true'
-        run: |
-          set -euo pipefail
-          scripts/ci/assert-native-arm64.sh arm64 arsnova-eu:production
+        run: bash scripts/ci/assert-native-platform.sh ${{ matrix.arch }} arsnova-eu:production
 
       - name: Build and load the paired spaCy image
         if: needs.changes.outputs.docs_only != 'true'
@@ -2177,16 +2146,16 @@ jobs:
           context: docker/spacy
           push: false
           load: true
-          platforms: linux/arm64
+          platforms: linux/${{ matrix.arch }}
           tags: arsnova-spacy:3.8.15-pos1
-          cache-from: type=gha,scope=spacy-production-arm64
-          cache-to: type=gha,mode=max,scope=spacy-production-arm64
+          cache-from: type=gha,scope=spacy-production-${{ matrix.arch }}
+          cache-to: type=gha,mode=max,scope=spacy-production-${{ matrix.arch }}
 
       - name: Test the Italian model in the production spaCy image
         if: needs.changes.outputs.docs_only != 'true'
         run: |
           set -euo pipefail
-          scripts/ci/assert-native-arm64.sh arm64 arsnova-spacy:3.8.15-pos1
+          bash scripts/ci/assert-native-platform.sh ${{ matrix.arch }} arsnova-spacy:3.8.15-pos1
           docker run --rm --network none --read-only --cap-drop ALL --entrypoint python \
             arsnova-spacy:3.8.15-pos1 -c 'from importlib.util import find_spec; assert find_spec("pip") is None'
           docker run --rm --network none --cpus 1 --memory 1g --read-only --cap-drop ALL \
@@ -2392,11 +2361,23 @@ jobs:
         if: needs.changes.outputs.docs_only != 'true'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: production-image-${{ github.sha }}
+          name: production-image-${{ github.sha }}-${{ matrix.arch }}
           path: ${{ runner.temp }}/production-image/
           if-no-files-found: error
           retention-days: 1
           overwrite: true
+
+  # Stabiler Pflichtcheck für beide Docker-Builds, auch bei Fehler/Abbruch.
+  docker:
+    name: Docker Build
+    runs-on: ubuntu-24.04
+    needs: docker-build
+    if: always() && github.event_name != 'schedule'
+    steps:
+      - name: Require both native builds
+        env:
+          RESULT: ${{ needs.docker-build.result }}
+        run: test "$RESULT" = success
 
   # ─── Deploy Freshness Check (nur aktueller main-HEAD darf deployen) ──────────
   deploy-freshness:
@@ -2425,6 +2406,7 @@ jobs:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.DEPLOY_ENABLED == 'true' && needs.changes.outputs.docs_only != 'true'
     outputs:
       should_deploy: ${{ steps.check.outputs.should_deploy }}
+      targets: ${{ steps.targets.outputs.targets }}
 
     steps:
       - name: Check current main head
@@ -2445,49 +2427,70 @@ jobs:
           echo "Deploy SHA ist aktueller main-HEAD: $DEPLOY_SHA"
           echo "should_deploy=true" >> "$GITHUB_OUTPUT"
 
+      - name: Checkout
+        if: steps.check.outputs.should_deploy == 'true'
+        uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd
+
+      - name: Resolve production deploy targets
+        if: steps.check.outputs.should_deploy == 'true'
+        id: targets
+        env:
+          DEPLOY_TARGETS: ${{ vars.DEPLOY_TARGETS }}
+          DEPLOY_LLM_DISABLED_TARGETS: ${{ vars.DEPLOY_LLM_DISABLED_TARGETS }}
+        run: bash scripts/ci/resolve-deploy-targets.sh >> "$GITHUB_OUTPUT"
+
   # ─── Deploy (nur Push auf main, nach allen Qualitäts-Gates) ───────────────────
   # Läuft nur, wenn Repository-Variable DEPLOY_ENABLED = 'true' gesetzt ist.
   # Ohne Server: Variable weglassen → Deploy wird übersprungen, CI bleibt grün.
   deploy:
-    name: Deploy to Server
+    name: Deploy to Server (${{ matrix.target.arch }})
     runs-on: ubuntu-latest
     needs: [deploy-freshness, publish-image]
     if: needs.deploy-freshness.outputs.should_deploy == 'true'
+    strategy:
+      fail-fast: false
+      matrix:
+        target: ${{ fromJSON(needs.deploy-freshness.outputs.targets) }}
     timeout-minutes: 30
     concurrency:
-      group: deploy-main
+      group: deploy-main-${{ matrix.target.arch }}
       cancel-in-progress: false
     environment:
-      name: production
+      name: ${{ matrix.target.environment }}
 
     env:
       DEPLOY_DIR: /home/deploy/arsnova.eu
       DEPLOY_BRANCH: main
       DEPLOY_SHA: ${{ github.sha }}
-      DEPLOY_IMAGE: ${{ needs.publish-image.outputs.image_ref }}
-      DEPLOY_SPACY_IMAGE: ${{ needs.publish-image.outputs.spacy_image_ref }}
-      DEPLOY_SMOKE_URL: https://${{ secrets.DEPLOY_HOST }}
+      ARSNOVA_REQUIRED_DEPLOY_ARCH: ${{ matrix.target.arch }}
+      DEPLOY_DISABLE_PRIVATE_LLM: ${{ matrix.target.disable_private_llm }}
+      DEPLOY_IMAGE: ${{ needs.publish-image.outputs[format('image_ref_{0}', matrix.target.arch)] }}
+      DEPLOY_SPACY_IMAGE: ${{ needs.publish-image.outputs[format('spacy_image_ref_{0}', matrix.target.arch)] }}
+      DEPLOY_SMOKE_URL: https://${{ secrets[format('DEPLOY_HOST{0}', matrix.target.secret_suffix)] }}
 
     steps:
       - name: Validate deploy configuration
+        env:
+          DEPLOY_HOST: ${{ secrets[format('DEPLOY_HOST{0}', matrix.target.secret_suffix)] }}
+          DEPLOY_USER: ${{ secrets[format('DEPLOY_USER{0}', matrix.target.secret_suffix)] }}
+          DEPLOY_SSH_KEY: ${{ secrets[format('DEPLOY_SSH_KEY{0}', matrix.target.secret_suffix)] }}
         run: |
           set -euo pipefail
-          test -n "${{ secrets.DEPLOY_HOST }}" || (echo "Missing secret: DEPLOY_HOST" && exit 1)
-          test -n "${{ secrets.DEPLOY_USER }}" || (echo "Missing secret: DEPLOY_USER" && exit 1)
-          test -n "${{ secrets.DEPLOY_SSH_KEY }}" || (echo "Missing secret: DEPLOY_SSH_KEY" && exit 1)
-          test -n "${DEPLOY_IMAGE}" || (echo "Missing DEPLOY_IMAGE from publish-image.outputs.image_ref" && exit 1)
-          test -n "$DEPLOY_SPACY_IMAGE" || (echo "Missing spaCy digest from publish-image" && exit 1)
-          echo "Deploy configuration looks complete."
-          echo "DEPLOY_IMAGE=${DEPLOY_IMAGE}"
+          : "${DEPLOY_HOST:?Missing SSH host for selected target}"
+          : "${DEPLOY_USER:?Missing SSH user for selected target}"
+          : "${DEPLOY_SSH_KEY:?Missing SSH key for selected target}"
+          : "${DEPLOY_IMAGE:?Missing app digest for selected architecture}"
+          : "${DEPLOY_SPACY_IMAGE:?Missing spaCy digest for selected architecture}"
+          echo "Deploy $DEPLOY_SHA to $ARSNOVA_REQUIRED_DEPLOY_ARCH with $DEPLOY_IMAGE and $DEPLOY_SPACY_IMAGE"
 
       - name: Deploy via SSH
         uses: appleboy/ssh-action@029f5b4aeeeb58fdfe1410a5d17f967dacf36262
         with:
-          host: ${{ secrets.DEPLOY_HOST }}
-          username: ${{ secrets.DEPLOY_USER }}
-          key: ${{ secrets.DEPLOY_SSH_KEY }}
+          host: ${{ secrets[format('DEPLOY_HOST{0}', matrix.target.secret_suffix)] }}
+          username: ${{ secrets[format('DEPLOY_USER{0}', matrix.target.secret_suffix)] }}
+          key: ${{ secrets[format('DEPLOY_SSH_KEY{0}', matrix.target.secret_suffix)] }}
           port: 22
-          envs: DEPLOY_DIR,DEPLOY_BRANCH,DEPLOY_SHA,DEPLOY_IMAGE,DEPLOY_SPACY_IMAGE,DEPLOY_SMOKE_URL
+          envs: DEPLOY_DIR,DEPLOY_BRANCH,DEPLOY_SHA,DEPLOY_IMAGE,DEPLOY_SPACY_IMAGE,DEPLOY_SMOKE_URL,ARSNOVA_REQUIRED_DEPLOY_ARCH,DEPLOY_DISABLE_PRIVATE_LLM
           command_timeout: 25m
           script: |
             set -e
@@ -2496,6 +2499,8 @@ jobs:
             export DEPLOY_SHA="$DEPLOY_SHA"
             export DEPLOY_IMAGE="$DEPLOY_IMAGE"
             export DEPLOY_SPACY_IMAGE="$DEPLOY_SPACY_IMAGE"
+            export ARSNOVA_REQUIRED_DEPLOY_ARCH="$ARSNOVA_REQUIRED_DEPLOY_ARCH"
+            export DEPLOY_DISABLE_PRIVATE_LLM="$DEPLOY_DISABLE_PRIVATE_LLM"
             # Der Checkout selbst braucht freien Platz. Ein volles Dateisystem
             # darf den Server daher nicht vor deploy.sh in einem angerissenen
             # Zustand lassen. Nur reproduzierbaren Build-Cache und unreferenzierte

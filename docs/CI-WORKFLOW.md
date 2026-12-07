@@ -362,11 +362,11 @@ nicht die offene S6.5-Zielhostabnahme.
 
 ### 4.14 trivy-image
 
-- **Was?** Lädt das vom Job `docker` exportierte Produktionsimage-Artefakt, prüft
-  Archiv-SHA-256 sowie Image-ID und führt Trivy-Image-Scan aus (HIGH/CRITICAL)
-  mit `TRIVY_PLATFORM=linux/arm64` (ARM64-only Artefakt; Trivy defaultet sonst
-  auf amd64). Der Job ist read-only (`contents: read`), enthält keinen
-  Image-Build und kein GHCR-Login/Push.
+- **Was?** Lädt je Architektur das App-/spaCy-Artefakt aus dem Docker-Build,
+  prüft Commit, Archiv-SHA-256, Image-ID und Plattform und scannt beide Images
+  mit `TRIVY_PLATFORM=linux/<arch>` (HIGH/CRITICAL). Der Scan hat nur Leserechte
+  (`contents: read`). Der bestehende Pflichtcheck `Trivy Image Scan` meldet
+  Erfolg, wenn beide Plattform-Scans erfolgreich sind.
 - **Wo?** In [../.github/workflows/ci.yml](../.github/workflows/ci.yml); Hilfsskript
   [../scripts/ci/load-production-image.sh](../scripts/ci/load-production-image.sh).
 - **Wann?** Nach `docker`, außer bei `schedule`.
@@ -376,11 +376,13 @@ nicht die offene S6.5-Zielhostabnahme.
 ### 4.14b publish-image
 
 - **Was?** Nur bei `push` auf `main` und nur nach erfolgreichem `trivy-image`:
-  lädt dasselbe Produktionsimage-Artefakt erneut, pusht es nach
-  `ghcr.io/kqc-real/arsnova.eu:<github.sha>` und setzt Job-Output `image_ref` auf
-  die kanonische Digest-Referenz `ghcr.io/kqc-real/arsnova.eu@sha256:…`. Der Digest
-  kommt aus dem `docker push`-Log (Fallback: `RepoDigests`), nicht aus einem
-  ungültigen `imagetools`-Templatefeld.
+  lädt und verifiziert beide gescannten App-/spaCy-Artefakte erneut und
+  veröffentlicht sie als plattformspezifische Digests in
+  `ghcr.io/kqc-real/arsnova.eu`. Die ARM64-Commit-Tags bleiben erhalten. Die
+  entsprechenden amd64-Tags enden auf `-amd64`. Die Outputs
+  `image_ref_<arch>` und `spacy_image_ref_<arch>` enthalten jeweils die
+  kanonische Referenz `ghcr.io/kqc-real/arsnova.eu@sha256:…`. Der Digest kommt
+  aus dem `docker push`-Log mit `RepoDigests` als Fallback.
 - **Wo?** Job `Publish Scanned Image` in
   [../.github/workflows/ci.yml](../.github/workflows/ci.yml); Hilfsskript
   [../scripts/ci/resolve-pushed-image-ref.sh](../scripts/ci/resolve-pushed-image-ref.sh).
@@ -390,36 +392,45 @@ nicht die offene S6.5-Zielhostabnahme.
 
 ### 4.15 docker
 
-- **Was?** Baut das Produktionsimage genau einmal **nativ auf
-  `ubuntu-24.04-arm`** für `linux/arm64` (aktuelle Produktions-Zielplattform),
-  prüft Runner-/Docker-/Image-Architektur, führt Compose-/Runtime-Smokes aus und
-  exportiert dasselbe lokale Image als kurzlebiges Actions-Artefakt
-  (`production-image-<github.sha>`, Retention 1 Tag, `overwrite: true` für
-  Job-Reruns) inkl. Image-ID und Archiv-SHA-256. Kein Multi-Arch-Manifest
-  (siehe [#229](https://github.com/kqc-real/arsnova.eu/issues/229)).
+- **Was?** Baut App und spaCy je einmal nativ für `linux/arm64` auf
+  `ubuntu-24.04-arm` und für `linux/amd64` auf `ubuntu-24.04`. Nach
+  Runner-, Docker- und Image-Prüfung führt jeder Build die Compose-, Runtime-
+  und Modell-Smokes aus. Das Archiv `production-image-<github.sha>-<arch>`
+  enthält Image-IDs und Archiv-SHA-256 und ist einen Tag verfügbar. Der
+  bestehende Pflichtcheck `Docker Build` meldet Erfolg, wenn beide nativen
+  Builds erfolgreich sind.
 - **Wo?** Job in [../.github/workflows/ci.yml](../.github/workflows/ci.yml),
   Build-Definition in [../Dockerfile](../Dockerfile); Export über
   [../scripts/ci/save-production-image.sh](../scripts/ci/save-production-image.sh).
 - **Wann?** Nach `build`, außer bei `schedule`.
-- **Warum?** Produktion läuft auf ARM64; ein Multi-Arch-Basisimage garantiert
-  kein Multi-Arch-Anwendungsimage. Build/Scan/Publish bleiben ein Artefakt.
+- **Warum?** Build, Laufzeittest, Scan und Publish verwenden pro Plattform
+  dasselbe gebaute Image-Paar.
 
 ### 4.16 deploy-freshness
 
-- **Was?** Prüft kurz vor dem Production-Deploy, ob der geprüfte Commit (`github.sha`) noch der aktuelle `main`-HEAD ist.
+- **Was?** Prüft kurz vor dem Production-Deploy, ob der geprüfte Commit
+  (`github.sha`) noch der aktuelle `main`-HEAD ist. Liest danach
+  `DEPLOY_TARGETS` für die Deploy-Matrix. Zulässig sind `arm64` (Standard),
+  `amd64` oder beide als Kommaliste. Ein ungültiger Wert stoppt den Deploy.
+  `DEPLOY_LLM_DISABLED_TARGETS` verwendet dieselbe Zielliste und markiert
+  ausgewählte Hosts, auf denen der Release den privaten LLM-Zugriff über
+  `OPEN_WEIGHT_LLM_ENABLED=false` dauerhaft deaktiviert. Ohne Eintrag
+  verbleibt die lokale Einstellung des App-Hosts.
 - **Wo?** Deploy-Freshness-Job in [../.github/workflows/ci.yml](../.github/workflows/ci.yml).
 - **Wann?** Nur bei `push` auf `main` und wenn `DEPLOY_ENABLED=true` gesetzt ist, nach allen Quality-Gates. Läuft auch nach einem docs-only-Commit auf `main`, weil `docs_only` dort nicht gesetzt wird.
 - **Warum?** Verhindert stale Deployments: Ein älterer, langsamer CI-Lauf darf keinen inzwischen überholten Commit mehr produktiv ausrollen. Der neuere `main`-HEAD muss dann selbst deployen können, sonst bleibt ein bereits gebautes UI-Image unveröffentlicht.
 
 ### 4.17 deploy
 
-- **Was?** Server-Deploy via SSH; übergibt `DEPLOY_IMAGE` aus
-  `needs.publish-image.outputs.image_ref` (kanonische Digest-Referenz) sowie
-  `DEPLOY_SHA` (`github.sha`). Per SSH wird `DEPLOY_SHA` unter der
-  Produktionssperre des Release-Runners ausgecheckt. Der Runner startet
-  [../scripts/deploy.sh](../scripts/deploy.sh) im Einzelbetrieb.
-  Das Skript setzt `ARSNOVA_IMAGE`, pullt `app`/`pdf-worker` (kein
-  Server-Build), prüft Host- vs. Image-Architektur (`arm64`) und stellt vor
+- **Was?** Rollt den geprüften Commit per SSH auf jeden ausgewählten
+  Produktionshost aus. Der ARM64-Job verwendet `production`, der amd64-Job
+  `production-amd64`. Jeder Job lädt die Secrets und das Digest-Paar für sein
+  Ziel und hält eine hostbezogene CI-Sperre. Der Release-Runner prüft Host, App
+  und spaCy gegen die gewählte Architektur, bevor er Replikate umschaltet.
+  Unter der Produktionssperre führt er auch Checkout, Rollout und einen
+  gegebenenfalls nötigen Rollback auf diesem Host aus.
+  [../scripts/deploy.sh](../scripts/deploy.sh) setzt `ARSNOVA_IMAGE`,
+  pullt `app`/`pdf-worker` (kein Server-Build) und stellt vor
   einer möglichen Redis-Neuerstellung die Persistenz sicher. Einen bestehenden
   RDB-only-Compose-Redis konvertiert es live per `CONFIG SET appendonly yes`,
   wartet auf erfolgreichen AOF-Rewrite und bestätigt vor dem Restart eine
@@ -479,7 +490,7 @@ Vor dem eigentlichen Deploy müssen erfolgreich sein:
 13. audit
 14. trivy-fs
 15. trivy-image
-16. publish-image (Digest-`image_ref` für `DEPLOY_IMAGE`)
+16. publish-image (App- und spaCy-Digests pro Architektur)
 17. deploy-freshness (`should_deploy=true`)
 
 Wenn eines der Quality-Gates (1–16) fehlschlägt, wird nicht deployt. Wenn danach

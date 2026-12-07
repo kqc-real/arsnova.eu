@@ -103,6 +103,10 @@ function runRunnerSelectionDeploy({
   spacyImage = '',
   runningSpacy = '',
   failSpacyProbe = false,
+  hostArch = 'arm64',
+  requiredArch = '',
+  appArch = hostArch,
+  spacyArch = appArch,
 }) {
   const work = mkdtempSync(join(tmpdir(), `arsnova-runner-${mode}-`));
   const bin = join(work, 'mock-bin');
@@ -200,7 +204,7 @@ contains_image() {
 }
 
 if [[ "$1" == "info" ]]; then
-  printf 'arm64\\n'
+  printf '%s\\n' "$MOCK_HOST_ARCH"
   exit 0
 fi
 
@@ -216,7 +220,11 @@ fi
 
 if [[ "$1" == "image" && "$2" == "inspect" ]]; then
   if [[ "$*" == *"{{.Architecture}}"* ]]; then
-    printf 'arm64\\n'
+    if [[ "\${!#}" == "$MOCK_SPACY_IMAGE" || "\${!#}" == "$MOCK_PREVIOUS_SPACY" ]]; then
+      printf '%s\\n' "$MOCK_SPACY_ARCH"
+    else
+      printf '%s\\n' "$MOCK_APP_ARCH"
+    fi
     exit 0
   fi
   if [[ "$*" == *"{{.Id}}"* ]]; then
@@ -444,9 +452,13 @@ exit 1
     DEPLOY_IMAGE: mode === 'normal' ? target.image : '',
     DEPLOY_SHA: mode === 'normal' ? target.sha : '',
     DEPLOY_SPACY_IMAGE: spacyImage,
+    ARSNOVA_REQUIRED_DEPLOY_ARCH: requiredArch,
+    MOCK_HOST_ARCH: hostArch,
+    MOCK_APP_ARCH: appArch,
+    MOCK_SPACY_ARCH: spacyArch,
     MOCK_NLP_ENABLED: String(nlpEnabled),
     MOCK_SPACY_IMAGE: spacyImage,
-    MOCK_PREVIOUS_SPACY: previous?.spacy ?? '',
+    MOCK_PREVIOUS_SPACY: previous?.spacy ?? current?.spacy ?? '',
     MOCK_SPACY_STATE: spacyState,
     MOCK_FAIL_SPACY_PROBE: failSpacyProbe ? '1' : '0',
     MOCK_ACTIVE_IMAGE: activeImage ?? '',
@@ -466,13 +478,13 @@ exit 1
     MOCK_REDIS_AOF_STATE: mockRedisAofState,
     REDIS_AOF_MIGRATION_TIMEOUT_SECONDS: String(redisTimeoutSeconds),
   };
-  const runDeploy = (nextMode = mode) => {
+  const runDeploy = (nextMode = mode, envOverrides = {}) => {
     const args = [join(work, 'scripts', 'deploy.sh')];
     if (nextMode !== 'normal') args.push(`--${nextMode}`);
     return spawnSync('bash', args, {
       encoding: 'utf8',
       cwd: work,
-      env: baseEnv,
+      env: { ...baseEnv, ...envOverrides },
     });
   };
   const result = runDeploy();
@@ -483,6 +495,7 @@ exit 1
     mockLog,
     runDeploy,
     stateDir,
+    work,
   };
 }
 
@@ -591,7 +604,7 @@ test('architecture preflight rejects empty or unknown architectures with full di
     require_image_compatible_with_host "${VALID_DIGEST}"
   `);
   assert.notEqual(result.status, 0);
-  assertArchDiag(result.stderr, '<leer>', 'arm64', 'arm64');
+  assertArchDiag(result.stderr, '<leer>', 'arm64', '<leer>');
 
   result = sourceCheck(`
     docker_host_architecture() { printf 'arm64\\n'; }
@@ -962,20 +975,85 @@ function runSpacyDeploy(overrides = {}) {
   });
 }
 
-test('NLP deploy rolls out the exact spaCy digest and verifies the app socket before app startup', () => {
+for (const arch of ['arm64', 'amd64']) {
+  test(`Deploy, Rollback und Recover verwenden das passende Image-Paar auf ${arch}`, (t) => {
+    const { result, log, mockLog, runDeploy, stateDir, work } = runSpacyDeploy({
+      hostArch: arch,
+      requiredArch: arch,
+      current: { image: RUNNER_IMAGE_A, sha: RUNNER_SHA_A, spacy: RUNNER_IMAGE_D },
+    });
+    t.after(() => rmSync(work, { recursive: true, force: true }));
+    assert.equal(result.status, 0, result.stdout + result.stderr);
+    assert.ok(log.indexOf(`SPACY PULL ${SPACY_RELEASE}`) < log.indexOf('STOP '));
+    assert.match(log, /^SPACY PROBE .*\nSTART /m);
+    assert.deepEqual(readSnapshot(join(stateDir, 'current.state')), {
+      image: RUNNER_IMAGE_C,
+      sha: RUNNER_SHA_C,
+    });
+    assert.ok(
+      readFileSync(join(stateDir, 'current.state'), 'utf8').includes(
+        `SPACY_IMAGE=${SPACY_RELEASE}`,
+      ),
+    );
+    assert.ok(
+      readFileSync(join(stateDir, 'previous.state'), 'utf8').includes(
+        `SPACY_IMAGE=${RUNNER_IMAGE_D}`,
+      ),
+    );
+
+    const recover = runDeploy('recover', { ARSNOVA_REQUIRED_DEPLOY_ARCH: '' });
+    assert.equal(recover.status, 0, recover.stdout + recover.stderr);
+    assert.ok(
+      readFileSync(join(stateDir, 'current.state'), 'utf8').includes(
+        `SPACY_IMAGE=${SPACY_RELEASE}`,
+      ),
+    );
+
+    const rollback = runDeploy('rollback');
+    assert.equal(rollback.status, 0, rollback.stdout + rollback.stderr);
+    assert.ok(readFileSync(mockLog, 'utf8').includes(`SPACY START ${RUNNER_IMAGE_D}`));
+    assert.deepEqual(readSnapshot(join(stateDir, 'current.state')), {
+      image: RUNNER_IMAGE_A,
+      sha: RUNNER_SHA_A,
+    });
+    assert.ok(
+      readFileSync(join(stateDir, 'current.state'), 'utf8').includes(
+        `SPACY_IMAGE=${RUNNER_IMAGE_D}`,
+      ),
+    );
+  });
+}
+
+test('erster NLP-Rollout übernimmt und hält die laufende Legacy-spaCy-ID', () => {
   const { result, log, stateDir } = runSpacyDeploy();
   assert.equal(result.status, 0, result.stdout + result.stderr);
-  assert.ok(log.indexOf(`SPACY PULL ${SPACY_RELEASE}`) < log.indexOf('STOP '));
-  assert.match(log, new RegExp(`SPACY PIN ${LEGACY_SPACY_ID}`));
-  assert.match(log, new RegExp(`SPACY START ${SPACY_RELEASE}\nSPACY PROBE ${POS_MODEL}\nSTART `));
-  assert.ok(
-    readFileSync(join(stateDir, 'current.state'), 'utf8').includes(`SPACY_IMAGE=${SPACY_RELEASE}`),
-  );
+  assert.ok(log.includes(`SPACY PIN ${LEGACY_SPACY_ID}`));
   assert.ok(
     readFileSync(join(stateDir, 'previous.state'), 'utf8').includes(
       `SPACY_IMAGE=${LEGACY_SPACY_ID}`,
     ),
   );
+});
+
+test('amd64-Host lehnt ARM64-Images und eine falsch adressierte CI-Auswahl ab', () => {
+  for (const overrides of [
+    { appArch: 'arm64' },
+    { spacyArch: 'arm64' },
+    { requiredArch: 'arm64' },
+  ]) {
+    const { result, log, stateDir } = runSpacyDeploy({
+      hostArch: 'amd64',
+      requiredArch: 'amd64',
+      ...overrides,
+    });
+    assert.equal(result.status, 1, result.stdout + result.stderr);
+    assert.match(result.stderr, /Abbruch vor Migration/);
+    assert.doesNotMatch(log, /^(INFRA|MIGRATE|STOP|START|SPACY START) /m);
+    assert.deepEqual(readSnapshot(join(stateDir, 'current.state')), {
+      image: RUNNER_IMAGE_A,
+      sha: RUNNER_SHA_A,
+    });
+  }
 });
 
 test('NLP deploy fails before mutation if the spaCy digest is missing', () => {
@@ -1031,15 +1109,29 @@ test('CI hands the tested spaCy artifact digest to the same SSH release as the a
   );
   assert.match(yaml, /context: docker\/spacy/);
   assert.match(yaml, /image-ref: arsnova-spacy:3\.8\.15-pos1/);
-  assert.match(yaml, /spacy_image_ref: \$\{\{ steps\.push_ghcr\.outputs\.spacy_image_ref \}\}/);
+  for (const arch of ['arm64', 'amd64']) {
+    assert.ok(
+      yaml.includes(
+        `spacy_image_ref_${arch}: \${{ steps.push_ghcr.outputs.spacy_image_ref_${arch} }}`,
+      ),
+    );
+  }
+  for (const [env, output] of [
+    ['DEPLOY_IMAGE', 'image_ref'],
+    ['DEPLOY_SPACY_IMAGE', 'spacy_image_ref'],
+  ]) {
+    assert.ok(
+      yaml.includes(
+        `${env}: \${{ needs.publish-image.outputs[format('${output}_{0}', matrix.target.arch)] }}`,
+      ),
+    );
+  }
   assert.match(
     yaml,
-    /DEPLOY_SPACY_IMAGE: \$\{\{ needs\.publish-image\.outputs\.spacy_image_ref \}\}/,
+    /envs: DEPLOY_DIR,DEPLOY_BRANCH,DEPLOY_SHA,DEPLOY_IMAGE,DEPLOY_SPACY_IMAGE,DEPLOY_SMOKE_URL,ARSNOVA_REQUIRED_DEPLOY_ARCH/,
   );
-  assert.match(
-    yaml,
-    /envs: DEPLOY_DIR,DEPLOY_BRANCH,DEPLOY_SHA,DEPLOY_IMAGE,DEPLOY_SPACY_IMAGE,DEPLOY_SMOKE_URL/,
-  );
+  assert.ok(yaml.includes('ARSNOVA_REQUIRED_DEPLOY_ARCH: ${{ matrix.target.arch }}'));
+  assert.ok(yaml.includes('group: deploy-main-${{ matrix.target.arch }}'));
 });
 
 test('normal first rollout uses the generation-aware target runner', () => {
@@ -1426,26 +1518,18 @@ exit 0
   assert.equal(existsSync(join(work, '.deploy-state', 'previous.state')), false);
 });
 
-test('CI Trivy image scan sets TRIVY_PLATFORM=linux/arm64', () => {
+test('Build und Scan prüfen beide Plattformen unter den bestehenden Pflichtchecks', () => {
   const yaml = readFileSync(ciWorkflow, 'utf8');
-  const trivy = yaml.split('name: Trivy Image Scan')[1]?.split(/^ {2}[a-z]/m)[0];
-  assert.ok(trivy, 'Trivy Image Scan job missing');
-  assert.match(trivy, /runs-on:\s*ubuntu-24\.04\b/);
-  assert.match(trivy, /TRIVY_PLATFORM:\s*linux\/arm64/);
-});
-
-test('Docker Build job runs natively on ubuntu-24.04-arm for linux/arm64', () => {
-  const yaml = readFileSync(ciWorkflow, 'utf8');
-  const dockerSection = yaml.split('name: Docker Build')[1]?.split(/^ {2}[a-z]/m)[0];
-  assert.ok(dockerSection, 'Docker Build job missing');
-  assert.match(dockerSection, /runs-on:\s*ubuntu-24\.04-arm/);
-  assert.match(dockerSection, /platforms:\s*linux\/arm64/);
-  assert.match(dockerSection, /assert-native-arm64\.sh/);
-  assert.match(dockerSection, /scope=production-arm64/);
-  assert.doesNotMatch(
-    dockerSection.split('Build Docker image')[0] || '',
-    /runs-on:\s*ubuntu-latest/,
+  assert.match(yaml, /trivy-image:\n {4}name: Trivy Image Scan\n[\s\S]*?needs: trivy-image-scan/);
+  assert.match(yaml, /docker:\n {4}name: Docker Build\n[\s\S]*?needs: docker-build/);
+  assert.ok(
+    yaml.includes("runs-on: ${{ matrix.arch == 'arm64' && 'ubuntu-24.04-arm' || 'ubuntu-24.04' }}"),
   );
+  assert.equal(yaml.split('arch: [arm64, amd64]').length - 1, 2);
+  assert.equal(yaml.split('TRIVY_PLATFORM: linux/${{ matrix.arch }}').length - 1, 3);
+  assert.equal(yaml.split('platforms: linux/${{ matrix.arch }}').length - 1, 2);
+  assert.ok(yaml.includes('name: production-image-${{ github.sha }}-${{ matrix.arch }}'));
+  assert.ok(yaml.includes('pattern: production-image-${{ github.sha }}-*'));
 });
 
 test('atomic snapshot rotation writes current/previous with safe modes', () => {
@@ -2028,7 +2112,27 @@ test('ops docs use prod-compose / digest-deploy, not bare compose or server buil
 });
 
 for (const scenario of [
-  { name: 'rollout', failure: '', steps: 'check mode rollback deploy up smoke' },
+  {
+    name: 'ARM64-Rollout',
+    arch: 'arm64',
+    disableLlm: true,
+    failure: '',
+    steps: 'check mode rollback deploy up smoke',
+  },
+  {
+    name: 'amd64-Rollout',
+    arch: 'amd64',
+    disableLlm: true,
+    failure: '',
+    steps: 'check mode rollback deploy up smoke',
+  },
+  {
+    name: 'spaCy-Plattformkonflikt',
+    arch: 'amd64',
+    disableLlm: true,
+    failure: 'platform',
+    steps: 'check mode',
+  },
   { name: 'konkurrierender Topologiewechsel', failure: 'lock', steps: '' },
   { name: 'fehlende Nginx-Rechte', failure: 'check', steps: 'check' },
   {
@@ -2037,7 +2141,8 @@ for (const scenario of [
     steps: 'check mode rollback deploy drain --recover up smoke',
   },
   {
-    name: 'fehlgeschlagener Smoke nach State-Rotation',
+    name: 'fehlgeschlagener Smoke nach State-Rotation mit LLM-Abschaltung',
+    disableLlm: true,
     failure: 'smoke',
     steps: 'check mode rollback deploy up smoke drain --rollback up smoke',
   },
@@ -2058,6 +2163,8 @@ for (const scenario of [
       'lib-operation-lock.sh',
       'lib-deploy-state.sh',
       'lib-image-ref.sh',
+      'lib-arch.sh',
+      'lib-llm-policy.sh',
       'release.sh',
     ];
     for (const name of deployLibs) {
@@ -2070,11 +2177,10 @@ for (const scenario of [
       join(repoRoot, 'deploy', 'production', 'nginx-pools.sh'),
       join(work, 'deploy', 'production', 'nginx-pools.sh'),
     );
-    writeFileSync(
-      join(work, 'scripts/deploy/lib-arch.sh'),
-      'require_image_compatible_with_host() { :; }\n',
-    );
     writeFileSync(join(work, 'scripts/verify-production-serving.mjs'), '');
+    const prodEnv = join(work, '.env.production');
+    const localConfig = 'OPEN_WEIGHT_LLM_URL=http://10.0.0.20:8080\nQA_SUMMARY_ENABLED=true\n';
+    writeFileSync(prodEnv, `OPEN_WEIGHT_LLM_ENABLED=true\n${localConfig}`, { mode: 0o600 });
     writeRunnerSnapshot(stateDir, 'current.state', RUNNER_IMAGE_A, RUNNER_SHA_A);
     writeRunnerSnapshot(stateDir, 'target.state', RUNNER_IMAGE_B, RUNNER_SHA_B);
 
@@ -2104,6 +2210,9 @@ case "$step" in
     cp "$DEPLOY_DIR/.deploy-state/target.state" "$DEPLOY_DIR/.deploy-state/current.state"
     ;;
   --rollback)
+    if [[ "$DEPLOY_DISABLE_PRIVATE_LLM" == true ]]; then
+      grep -qx OPEN_WEIGHT_LLM_ENABLED=false "$DEPLOY_DIR/.env.production"
+    fi
     cp "$DEPLOY_DIR/.deploy-state/previous.state" "$DEPLOY_DIR/.deploy-state/current.state"
     rm "$DEPLOY_DIR/scripts/deploy/lib-operation-lock.sh"
     ;;
@@ -2127,7 +2236,17 @@ esac
 set -eu
 case "$1" in
   inspect) printf '%s\\n' '${RUNNER_IMAGE_A}' ;;
-  pull|image) ;;
+  info) printf '%s\\n' "$TEST_ARCH" ;;
+  pull) ;;
+  image)
+    if [[ "$*" == *Architecture* ]]; then
+      if [[ "\${!#}" == "$DEPLOY_SPACY_IMAGE" && "$TEST_FAILURE" == platform ]]; then
+        printf 'arm64\\n'
+      else
+        printf '%s\\n' "$TEST_ARCH"
+      fi
+    fi
+    ;;
   exec)
     printf 'smoke\\n' >> "$TEST_STEPS"
     if [[ "$TEST_FAILURE" == smoke && ! -f "$TEST_STEPS.smoke-failed" ]]; then
@@ -2147,8 +2266,12 @@ esac
         ...process.env,
         DEPLOY_DIR: work,
         DEPLOY_IMAGE: RUNNER_IMAGE_B,
+        DEPLOY_SPACY_IMAGE: RUNNER_IMAGE_D,
         DEPLOY_SHA: RUNNER_SHA_B,
         DEPLOY_SMOKE_URL: 'https://staging.test',
+        ARSNOVA_REQUIRED_DEPLOY_ARCH: scenario.arch ?? 'arm64',
+        TEST_ARCH: scenario.arch ?? 'arm64',
+        DEPLOY_DISABLE_PRIVATE_LLM: String(scenario.disableLlm === true),
         TEST_FAILURE: scenario.failure,
         TEST_STEPS: steps,
         PATH: `${mockBin}:${process.env.PATH}`,
@@ -2164,7 +2287,14 @@ esac
       existsSync(steps) ? readFileSync(steps, 'utf8').trim().replaceAll('\n', ' ') : '',
       scenario.steps,
     );
+    if (scenario.failure === 'platform') {
+      assert.match(result.stderr, /Image-Architektur arm64.*Docker-Hostarchitektur amd64/);
+    }
     assert.equal(existsSync(lock), scenario.failure === 'lock');
+    assert.equal(
+      readFileSync(prodEnv, 'utf8'),
+      `OPEN_WEIGHT_LLM_ENABLED=${scenario.disableLlm && scenario.failure !== 'platform' ? 'false' : 'true'}\n${localConfig}`,
+    );
     assert.deepEqual(
       readSnapshot(join(stateDir, 'current.state')),
       scenario.failure
@@ -2173,3 +2303,32 @@ esac
     );
   });
 }
+
+test('private LLM-Abschaltung schreibt einmalig eine maßgebliche Einstellung und erhält andere Werte', (t) => {
+  const dir = mkdtempSync(join(tmpdir(), 'arsnova-off-llm-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const file = join(dir, '.env.production');
+  const disabled = 'OPEN_WEIGHT_LLM_ENABLED=false\nQA_SUMMARY_ENABLED=true\n';
+  const lib = join(repoRoot, 'scripts/deploy/lib-llm-policy.sh');
+  for (const original of [
+    'OPEN_WEIGHT_LLM_ENABLED=true\nQA_SUMMARY_ENABLED=true\nOPEN_WEIGHT_LLM_ENABLED = "true"\n',
+    'QA_SUMMARY_ENABLED=true\n',
+  ]) {
+    writeFileSync(file, original);
+    const run = () =>
+      bash('source "$LLM_LIB"; disable_private_llm "$ENV_FILE"', {
+        LLM_LIB: lib,
+        ENV_FILE: file,
+      });
+    const first = run();
+    assert.equal(first.status, 0, first.stderr);
+    assert.deepEqual(
+      readFileSync(file, 'utf8').trim().split('\n').sort(),
+      disabled.trim().split('\n').sort(),
+    );
+    assert.equal(fileMode(file), '600');
+    const retry = run();
+    assert.equal(retry.status, 0, retry.stderr);
+    assert.equal(readFileSync(file, 'utf8').split('OPEN_WEIGHT_LLM_ENABLED=').length, 2);
+  }
+});
