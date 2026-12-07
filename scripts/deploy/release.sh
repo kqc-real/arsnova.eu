@@ -10,6 +10,11 @@ cd "$root"
   echo 'DEPLOY_SHA muss eine Commit-SHA sein.' >&2
   exit 1
 }
+run_key="${DEPLOY_RUN_KEY:-}"
+if [[ -n "$run_key" && ! "$run_key" =~ ^[0-9]+-[0-9]+$ ]]; then
+  echo 'DEPLOY_RUN_KEY muss aus Lauf-ID und Versuch bestehen.' >&2
+  exit 1
+fi
 lock_lib=$(git show "$DEPLOY_SHA:scripts/deploy/lib-operation-lock.sh")
 # shellcheck disable=SC1091
 source /dev/stdin <<<"$lock_lib"
@@ -68,6 +73,33 @@ smoke() {
     <"$root/scripts/verify-production-serving.mjs"
 }
 
+record_public_smoke() {
+  local outcome="$1" tmp
+  [[ -n "$run_key" ]] || return 0
+  if [[ -d "$state_dir/public-smoke.state" ]]; then
+    echo 'Fehler: Öffentliches Smoke-Ergebnis konnte nicht gespeichert werden.' >&2
+    return 1
+  fi
+  tmp="$(mktemp "$state_dir/.public-smoke.XXXXXX")" || return 1
+  if ! printf '%s %s %s\n' "$run_key" "$DEPLOY_SHA" "$outcome" >"$tmp" ||
+    ! mv -f -- "$tmp" "$state_dir/public-smoke.state"; then
+    rm -f -- "$tmp"
+    echo 'Fehler: Öffentliches Smoke-Ergebnis konnte nicht gespeichert werden.' >&2
+    return 1
+  fi
+}
+
+check_release_smoke() {
+  local outcome=failure status=0
+  if smoke; then
+    outcome=success
+  else
+    status=$?
+  fi
+  record_public_smoke "$outcome" || true
+  return "$status"
+}
+
 restore_release() {
   local current_image='' current_sha='' previous_image='' previous_sha='' action
   read_snapshot "$state_dir/current.state" current_image current_sha || return 1
@@ -118,7 +150,7 @@ esac
 if replicas rollback &&
   bash "$root/scripts/deploy.sh" &&
   replicas "$target_topology" &&
-  smoke; then
+  check_release_smoke; then
   echo 'Release inklusive Replikat-Readiness und öffentlichem Smoke-Test abgeschlossen.'
   exit 0
 fi
