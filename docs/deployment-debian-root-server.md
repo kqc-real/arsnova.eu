@@ -92,6 +92,11 @@ sudo apt update && sudo apt full-upgrade -y
 sudo apt install -y ca-certificates curl git openssl dnsutils ripgrep python3
 ```
 
+Vergleiche bei der Neuinstallation `uname -r` mit dem installierten Kernel
+unter `/boot`. Hat das Upgrade einen neueren Kernel installiert, starte den
+Host vor der öffentlichen DNS-Umschaltung neu und prüfe den SSH-Zugang erneut.
+Falls die App schon läuft, verwende den [Neustart-Preflight](#82-paketupdates-und-neustarts).
+
 ### 2.2 Benutzer und SSH härten
 
 Für die Serverinstallation brauchst du einen dauerhaft erreichbaren
@@ -275,9 +280,10 @@ server {
         allow all;
     }
 
-    # Alles andere → HTTPS (funktioniert erst nach Zertifikatserstellung)
+    # Bis das Zertifikat installiert ist, keine dauerhafte Weiterleitung senden.
     location / {
-        return 301 https://$host$request_uri;
+        add_header Retry-After 120 always;
+        return 503;
     }
 }
 ```
@@ -293,10 +299,10 @@ Nach dem Reload den benannten Virtual Host lokal prüfen. Ersetze den
 Beispielnamen durch den Namen aus deiner Nginx-Konfiguration.
 
 ```bash
-curl --noproxy '*' -fsSI --resolve arsnova.eu:80:127.0.0.1 http://arsnova.eu/
+curl --noproxy '*' -sSI --resolve arsnova.eu:80:127.0.0.1 http://arsnova.eu/
 ```
 
-Erwartet werden HTTP `301` und `Location: https://arsnova.eu/`. Unmittelbar
+Erwartet werden HTTP `503` und `Retry-After: 120`. Unmittelbar
 nach dem Reload kann noch die bisherige Site antworten. Dann die Prüfung
 wiederholen. Liefert sie weiter die Nginx-Standardseite, prüfe den Link unter
 `sites-enabled` und den `server_name`, bevor du mit Certbot fortfährst.
@@ -316,7 +322,40 @@ sudo apt install -y certbot python3-certbot-nginx
 Jeder mit `-d` angeforderte Name muss über öffentliches DNS auf den Server
 führen. Let’s Encrypt muss den Server über Port 80 erreichen können. Wenn du
 nur die Hauptdomain betreibst, verwende sie bei `server_name` und bei Certbot.
-Prüfe für alle beantragten Namen die IPv4- und gegebenenfalls IPv6-Einträge.
+Lass in diesem Fall auch den separaten HTTPS-Block für `www` in Abschnitt 5.3
+weg.
+
+Bei einer bestehenden Weiterleitung oder einem Serverwechsel den öffentlichen
+ACME-Pfad vor der DNS-Umschaltung von einem Rechner außerhalb des Zielservers
+prüfen. Bei einer Neuinstallation mit einem geplanten Umschaltfenster kannst
+du den Erstdeploy aus Abschnitten 6 und 7 schon vor dem DNS-Wechsel
+durchführen. Prüfe App und Health-Endpunkt dann zunächst über Loopback.
+Lege für den DNS-Wechsel auf dem Zielserver eine temporäre Prüfdatei an:
+
+```bash
+sudo install -d -m 0755 /var/www/certbot/.well-known/acme-challenge
+printf '%s\n' 'arsnova-acme-ready' | sudo tee \
+  /var/www/certbot/.well-known/acme-challenge/arsnova-deploy-check >/dev/null
+```
+
+Rufe die Datei für jeden beantragten Namen über die neue IP auf. Ersetze in
+diesem Beispiel die reservierten Adressen durch die Adressen des Zielservers:
+
+```bash
+curl -4 --noproxy '*' -fsS --resolve arsnova.eu:80:192.0.2.10 \
+  http://arsnova.eu/.well-known/acme-challenge/arsnova-deploy-check
+curl -6 --noproxy '*' -fsS --resolve 'arsnova.eu:80:[2001:db8::10]' \
+  http://arsnova.eu/.well-known/acme-challenge/arsnova-deploy-check
+```
+
+Erst nach erfolgreichem Test die Anbieter-Weiterleitung entfernen und die
+Web-DNS-Einträge auf den Zielserver umstellen. `AAAA` nur für erfolgreich
+geprüfte IPv6-Ziele veröffentlichen. Let’s Encrypt bevorzugt bei der Validierung
+IPv6, wenn ein `AAAA`-Eintrag vorhanden ist. Die temporäre Prüfdatei danach
+entfernen. [IPv6-Validierung bei Let’s Encrypt](https://letsencrypt.org/docs/ipv6-support/)
+
+Prüfe nach der Umschaltung für alle beantragten Namen die Antworten der
+öffentlichen DNS-Auflösung:
 
 ```bash
 dig arsnova.eu A +short
@@ -331,7 +370,7 @@ Certbot. Für einen isolierten VM-Test ohne öffentliche Domain siehe
 
 ```bash
 sudo mkdir -p /var/www/certbot
-sudo certbot --nginx -d arsnova.eu -d www.arsnova.eu
+sudo certbot --nginx --no-redirect -d arsnova.eu -d www.arsnova.eu
 ```
 
 **Was passiert dabei?** Certbot erledigt automatisch drei Dinge:
@@ -340,7 +379,8 @@ sudo certbot --nginx -d arsnova.eu -d www.arsnova.eu
 2. Er erstellt die Zertifikatsdateien unter `/etc/letsencrypt/live/arsnova.eu/`.
 3. Er erweitert die Nginx-Konfiguration um einen HTTPS-Block (Port 443) mit den SSL-Pfaden.
 
-Nach dem Lauf steht in `/etc/nginx/sites-available/arsnova-click` bereits ein funktionsfähiger HTTPS-Block.
+Certbot ergänzt die TLS-Direktiven. Aktiviere direkt danach die App- und
+Weiterleitungsregeln aus Abschnitt 5.3 und prüfe beide Namen per HTTPS.
 
 ### 5.3 Schritt 2 – Finale Nginx-Konfiguration (HTTPS + App-Proxy)
 
@@ -384,7 +424,7 @@ server {
     }
 
     location / {
-        return 301 https://$host$request_uri;
+        return 301 https://arsnova.eu$request_uri;
     }
 }
 
@@ -393,7 +433,7 @@ server {
 server {
     listen 443 ssl http2;
     listen [::]:443 ssl http2;
-    server_name arsnova.eu www.arsnova.eu;
+    server_name arsnova.eu;
 
     ssl_certificate     /etc/letsencrypt/live/arsnova.eu/fullchain.pem;
     ssl_certificate_key /etc/letsencrypt/live/arsnova.eu/privkey.pem;
@@ -463,6 +503,22 @@ server {
         proxy_read_timeout 86400;
     }
 }
+
+# www verwendet dieselbe HTTPS-Origin wie PUBLIC_FRONTEND_URL.
+server {
+    listen 443 ssl http2;
+    listen [::]:443 ssl http2;
+    server_name www.arsnova.eu;
+
+    ssl_certificate     /etc/letsencrypt/live/arsnova.eu/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/arsnova.eu/privkey.pem;
+    include /etc/letsencrypt/options-ssl-nginx.conf;
+    ssl_dhparam /etc/letsencrypt/ssl-dhparams.pem;
+
+    access_log /var/log/nginx/arsnova_click_access.log arsnova_privacy;
+    add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
+    return 301 https://arsnova.eu$request_uri;
+}
 ```
 
 `proxy_read_timeout` gilt hier für normale HTTP-Anfragen einschließlich
@@ -524,6 +580,9 @@ Konfiguration testen und aktivieren:
 
 ```bash
 sudo nginx -t && sudo systemctl reload nginx
+curl -fsS https://arsnova.eu/trpc/health.check
+# Nur wenn www eingerichtet wurde. Erwartet: 301 auf https://arsnova.eu/de/.
+curl -fsSI https://www.arsnova.eu/de/
 ```
 
 > **Falls `nginx -t` einen Fehler zeigt:** Prüfe, ob die SSL-Pfade existieren (`ls /etc/letsencrypt/live/arsnova.eu/`). Falls nicht, hat Certbot das Zertifikat noch nicht erstellt – zurück zu Abschnitt 5.2.
@@ -716,6 +775,13 @@ Browser-Capability. Im Replikabetrieb verwaltet der Operator die gemeinsamen
 Limits und DB-Poolgrößen. Für Q&A-Moderationszusammenfassungen im
 Replikabetrieb zusätzlich den
 [separaten Redis-Vertrag](operations/PRODUCTION-REPLICAS.md) beachten.
+
+Für eine App-Instanz ohne Inferenzdienst `OPEN_WEIGHT_LLM_ENABLED=false`
+bereits vor dem manuellen Erstdeploy in `.env.production` belassen. Die
+CI-Zielvariable `DEPLOY_LLM_DISABLED_TARGETS` greift erst bei automatischen
+Releases. Die Umschaltung von `www` auf die kanonische HTTPS-Origin in
+Abschnitt 5.3 stellt sicher, dass auch das Produktfeedback dieselbe Origin
+wie `PUBLIC_FRONTEND_URL` verwendet.
 
 Bei einem manuellen Deploy mit `NLP_ENABLED=true` muss `DEPLOY_SPACY_IMAGE`
 den spaCy-Registry-Digest zum App-Commit enthalten. CI liefert die Referenz
