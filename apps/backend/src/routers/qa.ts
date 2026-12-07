@@ -210,6 +210,7 @@ function buildQaQuestionsSnapshot(
     | 'rankingRevision'
     | 'nextCursor'
     | 'autoLabelProfile'
+    | 'autoLabelingAvailable'
     | 'labelCatalogProfile'
     | 'manualLabelsDisabled'
     | 'customLabels'
@@ -1351,6 +1352,20 @@ async function findQaLabelSettingsSession(code: string) {
   return session;
 }
 
+async function withOpenQaLabelSettings<T>(
+  sessionId: string,
+  update: (tx: Prisma.TransactionClient) => Promise<T>,
+): Promise<T> {
+  try {
+    return await prisma.$transaction(async (tx) => {
+      await tx.$executeRaw`SELECT arsnova_lock_qa_contribution_open(${sessionId})`;
+      return update(tx);
+    });
+  } catch (error) {
+    rethrowQaContributionError(error);
+  }
+}
+
 async function saveQaLabel(
   sessionId: string,
   questionId: string,
@@ -1457,10 +1472,8 @@ async function analyzeModerationHints(
   if (!question || qaQuestionTextVersion(question.text) !== input.expectedTextVersion) {
     return { status: 'stale' };
   }
-  if (question.moderationLabelProfile) {
-    if (question.moderationLabelState !== 'READY') {
-      return { status: question.moderationLabelState === 'PENDING' ? 'busy' : 'unavailable' };
-    }
+  if (question.moderationLabelState === 'PENDING') return { status: 'busy' };
+  if (question.moderationLabelProfile && question.moderationLabelState === 'READY') {
     return {
       status: 'ready',
       analysis: QaModerationAnalysisSchema.parse({
@@ -1476,7 +1489,13 @@ async function analyzeModerationHints(
   }
   const { runQaModerationInference } = await import('../lib/qaModerationInference');
   const result = await runQaModerationInference(input.profile, question.text, signal);
-  if (result.status === 'busy') return { status: 'busy' };
+  if (
+    result.status === 'busy' ||
+    result.status === 'preempted' ||
+    result.status === 'circuit_open'
+  ) {
+    return { status: 'busy' };
+  }
   if (
     result.status !== 'completed' ||
     result.output.taskType !== 'moderation_hints' ||
@@ -1689,6 +1708,7 @@ export const qaRouter = router({
         rankingRevision,
         ...(input.moderatorView
           ? {
+              autoLabelingAvailable: isQaModerationHintsEnabled(),
               autoLabelProfile: QaModerationProfileSchema.nullable().parse(
                 session.qaAutoLabelProfile ?? null,
               ),
@@ -1854,15 +1874,17 @@ export const qaRouter = router({
         throw new TRPCError({ code: 'PRECONDITION_FAILED', message: 'Text-KI ist deaktiviert.' });
       }
       const session = await findQaLabelSettingsSession(ctx.hostSessionCode);
-      const saved = await prisma.session.update({
-        where: { id: session.id },
-        data: {
-          qaAutoLabelProfile: input.profile,
-          ...(input.profile ? { qaLabelCatalogProfile: input.profile } : {}),
-          qaLabelRevision: { increment: 1 },
-        },
-        select: { qaLabelCatalogProfile: true, qaManualLabelsDisabled: true },
-      });
+      const saved = await withOpenQaLabelSettings(session.id, (tx) =>
+        tx.session.update({
+          where: { id: session.id },
+          data: {
+            qaAutoLabelProfile: input.profile,
+            ...(input.profile ? { qaLabelCatalogProfile: input.profile } : {}),
+            qaLabelRevision: { increment: 1 },
+          },
+          select: { qaLabelCatalogProfile: true, qaManualLabelsDisabled: true },
+        }),
+      );
       notifyQaQuestionsChanged(session.id);
       return {
         enabled,
@@ -1878,42 +1900,49 @@ export const qaRouter = router({
     .mutation(async ({ input, ctx }) => {
       const session = await findQaLabelSettingsSession(ctx.hostSessionCode);
       const { profile } = input;
-      const revision = { increment: 1 };
-      let changed;
-      if (profile === 'none') {
-        changed = await prisma.session.updateMany({
-          where: { id: session.id, qaManualLabelsDisabled: false },
-          data: { qaManualLabelsDisabled: true, qaLabelRevision: revision },
-        });
-      } else {
-        changed = await prisma.session.updateMany({
-          where: {
-            id: session.id,
-            OR: [{ qaLabelCatalogProfile: null }, { qaLabelCatalogProfile: { not: profile } }],
-          },
-          data: {
-            qaLabelCatalogProfile: profile,
-            qaAutoLabelProfile: null,
-            qaManualLabelsDisabled: false,
-            qaLabelRevision: revision,
-          },
-        });
-        if (!changed.count) {
-          changed = await prisma.session.updateMany({
-            where: { id: session.id, qaLabelCatalogProfile: profile, qaManualLabelsDisabled: true },
-            data: { qaManualLabelsDisabled: false, qaLabelRevision: revision },
+      const { saved, changed } = await withOpenQaLabelSettings(session.id, async (tx) => {
+        const revision = { increment: 1 };
+        let changed;
+        if (profile === 'none') {
+          changed = await tx.session.updateMany({
+            where: { id: session.id, qaManualLabelsDisabled: false },
+            data: { qaManualLabelsDisabled: true, qaLabelRevision: revision },
           });
+        } else {
+          changed = await tx.session.updateMany({
+            where: {
+              id: session.id,
+              OR: [{ qaLabelCatalogProfile: null }, { qaLabelCatalogProfile: { not: profile } }],
+            },
+            data: {
+              qaLabelCatalogProfile: profile,
+              qaAutoLabelProfile: null,
+              qaManualLabelsDisabled: false,
+              qaLabelRevision: revision,
+            },
+          });
+          if (!changed.count) {
+            changed = await tx.session.updateMany({
+              where: {
+                id: session.id,
+                qaLabelCatalogProfile: profile,
+                qaManualLabelsDisabled: true,
+              },
+              data: { qaManualLabelsDisabled: false, qaLabelRevision: revision },
+            });
+          }
         }
-      }
-      if (changed.count) notifyQaQuestionsChanged(session.id);
-      const saved = await prisma.session.findUniqueOrThrow({
-        where: { id: session.id },
-        select: {
-          qaLabelCatalogProfile: true,
-          qaAutoLabelProfile: true,
-          qaManualLabelsDisabled: true,
-        },
+        const saved = await tx.session.findUniqueOrThrow({
+          where: { id: session.id },
+          select: {
+            qaLabelCatalogProfile: true,
+            qaAutoLabelProfile: true,
+            qaManualLabelsDisabled: true,
+          },
+        });
+        return { saved, changed: changed.count > 0 };
       });
+      if (changed) notifyQaQuestionsChanged(session.id);
       return {
         enabled: isQaModerationHintsEnabled(),
         autoLabelProfile: QaModerationProfileSchema.nullable().parse(saved.qaAutoLabelProfile),
@@ -2396,7 +2425,8 @@ export const qaRouter = router({
             ${input.participantId},
             ${input.text.trim()},
             ${idempotencyHash}::CHAR(64),
-            ${nlpEnabled ? 'PENDING' : 'DISABLED'}::"QaNlpStatus"
+            ${nlpEnabled ? 'PENDING' : 'DISABLED'}::"QaNlpStatus",
+            ${isQaModerationHintsEnabled()}
           )
         `;
         const row = rows[0];

@@ -76,6 +76,17 @@ describe('Q&A Moderationshinweise', () => {
     vi.resetAllMocks();
     vi.stubEnv('QA_WORKSHOP_HINTS_ENABLED', 'true');
     vi.stubEnv('OPEN_WEIGHT_LLM_ENABLED', 'true');
+    transaction.mockImplementation((fn) =>
+      fn({
+        $executeRaw: executeRaw,
+        qaQuestion: { findUnique: findQuestion, updateMany },
+        session: {
+          findUniqueOrThrow: findLabelSettings,
+          update: updateSession,
+          updateMany: updateSessions,
+        },
+      }),
+    );
     validToken.mockImplementation(
       async (sessionCode, token) => sessionCode === code && token === 'host-token',
     );
@@ -247,6 +258,43 @@ describe('Q&A Moderationshinweise', () => {
     },
   );
 
+  it('erlaubt nach einem fehlgeschlagenen Auto-Label den manuellen Wiederholungsversuch', async () => {
+    findFirst.mockResolvedValue({
+      text,
+      moderationLabelProfile: 'panel',
+      moderationLabelState: 'FAILED',
+      session: { status: 'ACTIVE', endedAt: null, expiresAt: new Date(Date.now() + 60_000) },
+    });
+    infer.mockResolvedValueOnce({ status: 'preempted' }).mockResolvedValueOnce({
+      status: 'completed',
+      output: { taskType: 'moderation_hints', analysis: panelAnalysis },
+    });
+    await expect(host.analyzeModerationHints(panelInput)).resolves.toEqual({ status: 'busy' });
+    await expect(host.analyzeModerationHints(panelInput)).resolves.toEqual({
+      status: 'ready',
+      analysis: panelAnalysis,
+    });
+  });
+
+  it.each([
+    ['ARSNOVA_QA_CLOSED', 'FORBIDDEN'],
+    ['ARSNOVA_SESSION_ENDED', 'BAD_REQUEST'],
+  ])(
+    'weist beide Einstellungen an der transaktionalen Lifecycle-Grenze %s ab',
+    async (reason, errorCode) => {
+      findSession.mockResolvedValue({ id: 'session', type: 'Q_AND_A', status: 'ACTIVE' });
+      executeRaw.mockRejectedValue(new Error(reason));
+      await expect(host.setAutoLabelProfile({ code, profile: 'panel' })).rejects.toMatchObject({
+        code: errorCode,
+      });
+      await expect(host.setLabelCatalogProfile({ code, profile: 'none' })).rejects.toMatchObject({
+        code: errorCode,
+      });
+      expect(updateSession).not.toHaveBeenCalled();
+      expect(updateSessions).not.toHaveBeenCalled();
+    },
+  );
+
   it('nimmt ein Ergebnis aus dem falschen Profil nicht an', async () => {
     await expect(host.analyzeModerationHints(panelInput)).resolves.toEqual({
       status: 'unavailable',
@@ -366,13 +414,6 @@ describe('Q&A Moderationshinweise', () => {
         qaManualLabelsDisabled: source !== undefined,
       },
     });
-    transaction.mockImplementation((fn) =>
-      fn({
-        $executeRaw: executeRaw,
-        qaQuestion: { findUnique: findQuestion, updateMany },
-        session: { findUniqueOrThrow: findLabelSettings, update: updateSession },
-      }),
-    );
     updateMany.mockResolvedValue({ count: 1 });
   }
 

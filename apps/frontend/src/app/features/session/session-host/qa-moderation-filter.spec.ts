@@ -132,6 +132,23 @@ describe('QaModerationFilter', () => {
     expect(filter.hintsFor(time)).toEqual(ready.analysis.hints);
   });
 
+  it('filtert früher fehlgeschlagene Auto-Labels nach einer manuellen Wiederholung', async () => {
+    const filter = new QaModerationFilter();
+    const failed = {
+      ...multiple,
+      moderationLabel: { profile: 'workshop', state: 'FAILED', label: null } as const,
+    };
+    expect(filter.needsManualAnalysis(failed)).toBe(true);
+    await filter.analyze([failed], async () => ({ status: 'busy' }));
+    expect(filter.state()).toBe('busy');
+    expect(filter.needsManualAnalysis(failed)).toBe(true);
+    await filter.analyze([failed], async () => ready);
+    expect(filter.needsManualAnalysis(failed)).toBe(false);
+    filter.toggle('teilnahme_blockiert');
+    expect(filter.filter([failed])).toEqual([failed]);
+    expect(filter.filter([{ ...failed, text: '[geschwärzt]' }])).toEqual([]);
+  });
+
   it('bricht beim Profilwechsel ab und hält die Ergebnisse beider Profile getrennt', async () => {
     const filter = new QaModerationFilter();
     await filter.analyze([time], async () => ready);

@@ -212,7 +212,7 @@ const {
   qaListQueryMock,
   qaPresentProjectionQueryMock,
   qaNlpRuntimeQueryMock,
-  qaModerationHintsAvailabilityQueryMock,
+  qaSetHostLabelMutateMock,
   qaAnalyzeModerationHintsMutateMock,
   qaSummaryRuntimeQueryMock,
   qaSummaryContextPreviewQueryMock,
@@ -290,7 +290,7 @@ const {
   qaListQueryMock: vi.fn(),
   qaPresentProjectionQueryMock: vi.fn(),
   qaNlpRuntimeQueryMock: vi.fn(),
-  qaModerationHintsAvailabilityQueryMock: vi.fn(),
+  qaSetHostLabelMutateMock: vi.fn(),
   qaAnalyzeModerationHintsMutateMock: vi.fn(),
   qaSummaryRuntimeQueryMock: vi.fn(),
   qaSummaryContextPreviewQueryMock: vi.fn(),
@@ -430,7 +430,7 @@ vi.mock('../../../core/trpc.client', () => ({
       list: { query: qaListQueryMock },
       presentProjection: { query: qaPresentProjectionQueryMock },
       nlpRuntime: { query: qaNlpRuntimeQueryMock },
-      moderationHintsAvailability: { query: qaModerationHintsAvailabilityQueryMock },
+      setHostLabel: { mutate: qaSetHostLabelMutateMock },
       analyzeModerationHints: { mutate: qaAnalyzeModerationHintsMutateMock },
       summaryRuntime: { query: qaSummaryRuntimeQueryMock },
       summaryContextPreview: { query: qaSummaryContextPreviewQueryMock },
@@ -764,7 +764,6 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
     // Default: kein Snapshot → Host fällt auf Forum-Liste zurück (Tests setzen oft nur qaQuestions).
     qaPresentProjectionQueryMock.mockRejectedValue(new Error('presentProjection not stubbed'));
     qaNlpRuntimeQueryMock.mockResolvedValue({ enabled: false });
-    qaModerationHintsAvailabilityQueryMock.mockResolvedValue({ enabled: false });
     qaSummaryRuntimeQueryMock.mockResolvedValue({
       enabled: false,
       inferenceConfigured: false,
@@ -13381,6 +13380,96 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
     fixture.destroy();
   });
 
+  it('vergibt und entfernt am Host-Beitrag ein Standardlabel ohne eigene Labels', async () => {
+    const fixture = await setupQaWorkspace(false);
+    const component = fixture.componentInstance;
+    const question: QaQuestionDTO = { ...pendingCompassQuestion(), status: 'ACTIVE' };
+    component.qaQuestions.set([question]);
+    qaSetHostLabelMutateMock.mockImplementation(async ({ label }) => ({
+      profile: 'general',
+      state: 'READY',
+      label,
+    }));
+    fixture.detectChanges();
+
+    const trigger = (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>(
+      '[data-testid="qa-host-label"]',
+    )!;
+    const choose = async (label: string) => {
+      trigger.focus();
+      trigger.click();
+      fixture.detectChanges();
+      await fixture.whenStable();
+      const items = Array.from(
+        document.querySelectorAll<HTMLButtonElement>('.cdk-overlay-container [role^="menuitem"]'),
+      );
+      const item = items.find((button) =>
+        Array.from(button.querySelectorAll('span')).some(
+          (span) => span.textContent?.trim() === label,
+        ),
+      );
+      expect(item).toBeDefined();
+      item!.click();
+      await vi.waitUntil(() => component.qaLabelSavePending().size === 0);
+      fixture.detectChanges();
+    };
+    expect(component.qaCustomLabels()).toEqual([]);
+    await choose('Technische Hilfe');
+    expect(qaSetHostLabelMutateMock).toHaveBeenLastCalledWith(
+      expect.objectContaining({ questionId: question.id, label: 'technik' }),
+    );
+    expect(trigger.textContent).toContain('Technische Hilfe');
+    expect(document.activeElement).toBe(trigger);
+
+    await choose('Label entfernen');
+    expect(qaSetHostLabelMutateMock).toHaveBeenLastCalledWith(
+      expect.objectContaining({ questionId: question.id, label: null }),
+    );
+    expect(trigger.textContent).toContain('Label auswählen');
+    expect(document.activeElement).toBe(trigger);
+    fixture.destroy();
+  });
+
+  it('zeigt ein konfiguriertes KI-Profil bei abgeschaltetem Dienst als pausiert und sperrt geschlossene Q&A-Einstellungen', async () => {
+    const fixture = await setupQaWorkspace(false);
+    const component = fixture.componentInstance;
+    component.qaToolsOpen.set(true);
+    qaListQueryMock.mockResolvedValue({
+      ...qaHostSnapshot([]),
+      autoLabelingAvailable: false,
+      autoLabelProfile: 'panel',
+      labelCatalogProfile: 'panel',
+    });
+    await component['refreshQaQuestions']();
+    fixture.detectChanges();
+    const host = fixture.nativeElement as HTMLElement;
+    const section = host.querySelector<HTMLDetailsElement>('[data-testid="qa-moderation-hints"]')!;
+    section.open = true;
+    expect(section.textContent).toContain('Automatisches Labeling für Panel pausiert.');
+    expect(section.querySelector('[data-testid="qa-moderation-analyze"]')).toBeNull();
+
+    component.session.update(
+      (session) =>
+        session && {
+          ...session,
+          channels: {
+            ...session.channels!,
+            qa: { ...session.channels!.qa, open: false },
+          },
+        },
+    );
+    fixture.detectChanges();
+    for (const control of [
+      'qa-label-catalog-save',
+      'qa-label-catalog-none',
+      'qa-auto-label-profile',
+    ]) {
+      const button = section.querySelector<HTMLButtonElement>(`[data-testid="${control}"]`)!;
+      expect(button.getAttribute('aria-disabled')).toBe('true');
+    }
+    fixture.destroy();
+  });
+
   it('wechselt zwischen Workshop und Panel und filtert Mehrfachhinweise im Host-Forum', async () => {
     getInfoQueryMock.mockResolvedValue({
       ...defaultSession,
@@ -13391,7 +13480,6 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
         quickFeedback: { enabled: false, open: false },
       },
     });
-    qaModerationHintsAvailabilityQueryMock.mockResolvedValue({ enabled: true });
     const multiple: QaQuestionDTO = {
       ...pendingCompassQuestion(),
       text: 'Welche Spalten sollen wir auswerten? Ohne die Datei kommen wir nicht weiter.',
@@ -13410,6 +13498,7 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
     };
     qaListQueryMock.mockResolvedValue({
       ...qaHostSnapshot([multiple, extraTime, other]),
+      autoLabelingAvailable: true,
       labelCatalogProfile: 'general',
     });
     qaAnalyzeModerationHintsMutateMock.mockImplementation(async ({ profile, questionId }) => ({

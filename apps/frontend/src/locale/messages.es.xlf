@@ -39263,6 +39263,10 @@
         <source>Automatisches Labeling für <x id="INTERPOLATION" equiv-text="{{ profileName }}"/> aktiv.</source>
         <target>El etiquetado automático está activado para el formato «<x id="INTERPOLATION" equiv-text="{{ profileName }}"/>».</target>
       </trans-unit>
+      <trans-unit id="sessionQa.autoLabelPaused" datatype="html">
+        <source>Automatisches Labeling für <x id="INTERPOLATION" equiv-text="{{ profileName }}"/> pausiert.</source>
+        <target>El etiquetado automático para «<x id="INTERPOLATION" equiv-text="{{ profileName }}"/>» está en pausa.</target>
+      </trans-unit>
       <trans-unit id="sessionQa.autoLabelPending" datatype="html">
         <source><x id="INTERPOLATION" equiv-text="{{ formatCount(pending) }}"/> in der Warteschlange.</source>
         <target><x id="INTERPOLATION" equiv-text="{{ formatCount(pending) }}"/> en cola.</target>

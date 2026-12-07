@@ -28,6 +28,7 @@ const job = {
   text: 'Welche Studie stützt das?',
   profile: 'panel',
   failures: 0,
+  deferrals: 0,
 };
 const signal = () => new AbortController().signal;
 
@@ -90,6 +91,7 @@ describe('processOneQaContributionLabel', () => {
     expect(update.mock.calls[0]?.[0].data).toEqual({
       moderationLabelClaim: null,
       moderationLabelNextAt: expect.any(Date),
+      moderationLabelDeferrals: 1,
     });
   });
 });

@@ -1371,6 +1371,40 @@ describe('qa router (Epic 8)', () => {
     expect(createCalls[0]?.[4]).toBe(createCalls[1]?.[4]);
   });
 
+  it.each([true, false])(
+    'übergibt die Text-KI-Freigabe an den atomaren Submit (%s)',
+    async (enabled) => {
+      vi.stubEnv('QA_MODERATION_HINTS_ENABLED', String(enabled));
+      vi.stubEnv('OPEN_WEIGHT_LLM_ENABLED', 'true');
+      rawQueryResults.createQuestion.push([
+        {
+          id: QUESTION_ID,
+          text: 'Welche Studie stützt das?',
+          upvoteCount: 0,
+          status: 'ACTIVE',
+          replayed: true,
+          createdAt: new Date('2026-03-13T12:00:00.000Z'),
+          participantQuestionCount: 1,
+          sessionQuestionCount: 1,
+        },
+      ]);
+      try {
+        await caller.submit({
+          sessionId: SESSION_ID,
+          participantId: PARTICIPANT_ID,
+          text: 'Welche Studie stützt das?',
+          idempotencyKey: IDEMPOTENCY_KEY,
+        });
+        const createCall = prismaMock.$queryRaw.mock.calls.find((call) =>
+          rawSqlText(call).includes('arsnova_create_qa_question'),
+        );
+        expect(createCall?.at(-1)).toBe(enabled);
+      } finally {
+        vi.unstubAllEnvs();
+      }
+    },
+  );
+
   it('begrenzt eine Session atomar auf 25.000 Fragen', async () => {
     rawQueryResults.createQuestion.push(new Error('ARSNOVA_QA_SESSION_LIMIT'));
 

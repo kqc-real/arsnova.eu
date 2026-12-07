@@ -130,7 +130,13 @@ RUN_PG_CAPABILITY_TESTS=1 RUN_PG_QA_SCALE_TESTS=1 \
 RUN_PG_QA_MIGRATION_TESTS=1 \
   npm run test -w @arsnova/backend -- \
   --run scripts/qa-scale-migration.test.ts
+
+RUN_PG_QA_LABEL_TESTS=1 \
+  npm run test -w @arsnova/backend -- \
+  --run src/__tests__/qa.contribution-labels.pg.test.ts
 ```
+
+Die Label-Vertragssuite nutzt zwei unabhängige PostgreSQL-Verbindungen mit simulierten Modellantworten. Sie prüft Auftragsübernahme und Wiederaufnahme, ungültig gewordene Claims, manuelle Entscheidungen während der Analyse, begrenzten Backoff, die globale Pause und die Sperre bei gleichzeitigem Schließen und Speichern. Verwende dafür eine separate Testdatenbank mit der vollständigen Migrationskette.
 
 Die Capability-Suite prüft atomare Teilnahme-Kennungen, Tiernummern je
 Raum und Tier bei parallelen Beitritten, Join-Replay, den Redis-Join-Puffer

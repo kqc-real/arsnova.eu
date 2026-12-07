@@ -892,6 +892,10 @@ export class SessionHostComponent implements OnInit, OnDestroy {
       this.qaCustomLabels(),
     );
   readonly qaAutoLabelPending = signal(false);
+  readonly qaAutoLabelToggleAvailable = computed(() => {
+    const profile = this.qaModerationFilter.automaticProfile();
+    return !!profile && (this.qaModerationEnabled() || this.qaAutoLabelProfile() === profile);
+  });
   readonly qaContributionLabelText = qaContributionLabelText;
   readonly qaAutoLabelProfileText = computed(
     () => this.qaModerationProfiles().find(({ key }) => key === this.qaAutoLabelProfile())?.label,
@@ -2563,7 +2567,8 @@ export class SessionHostComponent implements OnInit, OnDestroy {
       failed: questions.filter(
         (question) =>
           question.moderationLabel?.profile === this.qaModerationFilter.profile() &&
-          question.moderationLabel.state === 'FAILED',
+          question.moderationLabel.state === 'FAILED' &&
+          !this.qaModerationFilter.hintsFor(question),
       ).length,
       options: this.qaModerationHintOptions().map((option) => ({
         ...option,
@@ -6498,7 +6503,6 @@ export class SessionHostComponent implements OnInit, OnDestroy {
       await this.refreshParticipantsPayload();
       await this.refreshLobbyTeams();
       await this.refreshQaQuestions();
-      void this.refreshQaModerationAvailability();
       await this.refreshQaNlpRuntime();
       await this.refreshQaSummaryRuntime();
       await this.refreshQuickFeedbackResult();
@@ -14389,6 +14393,9 @@ export class SessionHostComponent implements OnInit, OnDestroy {
     // Fehlende IDs entfernt ausschließlich refreshCompassInventory(); explizite
     // DELETED-Tombstones werden auch in diesem partiellen Snapshot verarbeitet.
     this.reconcileQaCompassFocusQuestions(snapshot.questions, { complete: false });
+    if (snapshot.autoLabelingAvailable !== undefined) {
+      this.qaModerationEnabled.set(snapshot.autoLabelingAvailable);
+    }
     if (!this.qaAutoLabelPending()) {
       this.qaManualLabelsDisabled.set(snapshot.manualLabelsDisabled === true);
       const catalog = snapshot.labelCatalogProfile ?? snapshot.autoLabelProfile;
@@ -15036,26 +15043,12 @@ export class SessionHostComponent implements OnInit, OnDestroy {
     }
   }
 
-  private async refreshQaModerationAvailability(): Promise<void> {
-    const code = this.code.toUpperCase();
-    try {
-      const { enabled } = await this.withHostAccessRetry(() =>
-        trpc.qa.moderationHintsAvailability.query({ code }),
-      );
-      if (!this.destroyRef.destroyed && !this.hostAccessRevoked() && !this.postProcessingEnded()) {
-        this.qaModerationEnabled.set(enabled);
-      }
-    } catch {
-      this.qaModerationEnabled.set(false);
-    }
-  }
-
   async saveQaLabelSettings(mode: 'catalog' | 'none' | 'automatic'): Promise<void> {
-    if (this.qaAutoLabelPending() || this.postProcessingEnded()) return;
+    if (this.qaAutoLabelPending() || !this.qaLabelEditsAllowed()) return;
     const automatic = mode === 'automatic';
     const viewed = this.qaModerationFilter.profile();
     const automaticProfile = this.qaModerationFilter.automaticProfile();
-    if (automatic && (!this.qaModerationEnabled() || !automaticProfile)) return;
+    if (automatic && !this.qaAutoLabelToggleAvailable()) return;
     if (
       mode === 'catalog' &&
       !this.qaManualLabelsDisabled() &&
@@ -15077,6 +15070,7 @@ export class SessionHostComponent implements OnInit, OnDestroy {
               profile: mode === 'none' ? 'none' : viewed,
             }),
       );
+      this.qaModerationEnabled.set(result.enabled);
       this.qaAutoLabelProfile.set(result.autoLabelProfile);
       this.qaLabelCatalogProfile.set(result.labelCatalogProfile);
       this.qaManualLabelsDisabled.set(result.manualLabelsDisabled === true);

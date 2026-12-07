@@ -829,6 +829,7 @@ model QaQuestion {
   moderationLabelNextAt       DateTime?
   moderationLabelClaim        String?
   moderationLabelFailures     Int                                 @default(0)
+  moderationLabelDeferrals    Int                                 @default(0)
   createdAt                   DateTime                            @default(now())
   updatedAt                   DateTime                            @default(now()) @updatedAt
 

@@ -6984,6 +6984,7 @@ export const QaQuestionsListDTOSchema = z.object({
   rankingRevision: z.string().min(1).max(100).optional(),
   nextCursor: z.string().min(1).max(1000).nullable().optional(),
   autoLabelProfile: QaModerationProfileSchema.nullable().optional(),
+  autoLabelingAvailable: z.boolean().optional(),
   labelCatalogProfile: QaLabelCatalogProfileSchema.optional(),
   manualLabelsDisabled: z.literal(true).optional(),
   customLabels: QaCustomLabelsSchema.optional(),

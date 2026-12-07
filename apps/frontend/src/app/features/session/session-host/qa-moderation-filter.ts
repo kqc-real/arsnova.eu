@@ -47,8 +47,8 @@ export class QaModerationFilter {
 
   hintsFor(question: Question): Hints | undefined {
     const stored = question.moderationLabel;
-    if (stored) {
-      if (stored.state !== 'READY') return undefined;
+    if (stored?.state === 'PENDING') return undefined;
+    if (stored?.state === 'READY') {
       const key = qaSelectedLabelKey(stored);
       return key ? { [key]: true } : {};
     }
@@ -98,7 +98,11 @@ export class QaModerationFilter {
   }
 
   needsManualAnalysis(question: Question): boolean {
-    return !!this.automaticProfile() && !question.moderationLabel && !this.hintsFor(question);
+    return (
+      !!this.automaticProfile() &&
+      question.moderationLabel?.state !== 'PENDING' &&
+      !this.hintsFor(question)
+    );
   }
 
   async analyze(questions: readonly Question[], request: AnalysisRequest): Promise<void> {

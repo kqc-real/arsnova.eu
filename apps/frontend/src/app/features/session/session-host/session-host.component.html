@@ -5292,6 +5292,7 @@
                             type="button"
                             data-testid="qa-label-catalog-save"
                             [disabled]="
+                              !qaLabelEditsAllowed() ||
                               qaAutoLabelPending() ||
                               (!qaManualLabelsDisabled() &&
                                 qaLabelCatalogProfile() === qaModerationFilter.profile())
@@ -5310,19 +5311,23 @@
                             [matButton]="qaManualLabelsDisabled() ? 'tonal' : 'outlined'"
                             type="button"
                             data-testid="qa-label-catalog-none"
-                            [disabled]="qaAutoLabelPending() || qaManualLabelsDisabled()"
+                            [disabled]="
+                              !qaLabelEditsAllowed() ||
+                              qaAutoLabelPending() ||
+                              qaManualLabelsDisabled()
+                            "
                             [disabledInteractive]="true"
                             [attr.aria-pressed]="qaManualLabelsDisabled()"
                             (click)="saveQaLabelSettings('none')"
                           >
                             {{ qaWithoutManualLabelsText }}
                           </button>
-                          @if (qaModerationEnabled() && qaModerationFilter.automaticProfile()) {
+                          @if (qaAutoLabelToggleAvailable()) {
                             <button
                               mat-stroked-button
                               type="button"
                               data-testid="qa-auto-label-profile"
-                              [disabled]="qaAutoLabelPending()"
+                              [disabled]="!qaLabelEditsAllowed() || qaAutoLabelPending()"
                               [disabledInteractive]="true"
                               [attr.aria-pressed]="
                                 qaAutoLabelProfile() === qaModerationFilter.profile()
@@ -5332,6 +5337,8 @@
                             >
                               Neue Beiträge automatisch labeln
                             </button>
+                          }
+                          @if (qaModerationEnabled() && qaModerationFilter.automaticProfile()) {
                             <button
                               mat-stroked-button
                               type="button"
@@ -5364,9 +5371,15 @@
                             >
                           }
                           @if (qaAutoLabelProfileText(); as profileName) {
-                            <span i18n="@@sessionQa.autoLabelActive"
-                              >Automatisches Labeling für {{ profileName }} aktiv.</span
-                            >
+                            @if (qaModerationEnabled()) {
+                              <span i18n="@@sessionQa.autoLabelActive"
+                                >Automatisches Labeling für {{ profileName }} aktiv.</span
+                              >
+                            } @else {
+                              <span i18n="@@sessionQa.autoLabelPaused"
+                                >Automatisches Labeling für {{ profileName }} pausiert.</span
+                              >
+                            }
                           }
                           @if (qaModerationEnabled() && qaModerationFilter.automaticProfile()) {
                             <span i18n="@@sessionQa.workshopCoverage"
@@ -5646,7 +5659,6 @@
                             }
                             @let label = qaContributionLabelText(question.moderationLabel);
                             @if (
-                              qaCustomLabels().length &&
                               !qaManualLabelsDisabled() &&
                               qaLabelEditsAllowed() &&
                               question.status !== 'DELETED'

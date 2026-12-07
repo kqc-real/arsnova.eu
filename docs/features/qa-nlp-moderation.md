@@ -179,6 +179,8 @@ Für den lokalen Pilotversuch zuerst die private Qwen-Runtime starten. Im Backen
 
 **Neue Beiträge automatisch labeln** ist für Workshop und Panel verfügbar und speichert das entsprechende Katalogprofil. Ist das Auswahlmenü sichtbar, erscheint darin der Katalog dieses Profils. Neue Beiträge erscheinen nach dem Speichern sofort. Die Datenbank merkt die Analyse im selben Schreibvorgang vor und der Worker verarbeitet sie mit der privaten Text-KI. Ein erneuter Klick auf die aktive Schaltfläche oder das Speichern eines anderen Katalogs für Autor:innen beendet die automatische Vormerkung für neue Beiträge.
 
+Ist die Text-KI global abgeschaltet, zeigt der Host-Bereich das konfigurierte Profil als pausiert an. Neue Beiträge werden während der Pause ohne KI-Auftrag gespeichert. Bereits vorgemerkte Analysen bleiben erhalten und können nach der Wiederaktivierung bis zum Ablauf der Session fortgesetzt werden. Änderungen am Label-Katalog und am automatischen Profil sind bei geöffnetem Q&A möglich, auch nach Quizende. In der Nachbereitung mit geschlossenem Q&A bleiben die Einstellungen lesbar.
+
 | Profil   | Hinweise                                                    |
 | -------- | ----------------------------------------------------------- |
 | Workshop | Aufgabenklärung, mehr Bearbeitungszeit, Teilnahme blockiert |
@@ -188,7 +190,7 @@ Der Worker übernimmt den ersten passenden Modellhinweis in der Reihenfolge des 
 
 Automatisch vergebene Labels tragen am Beitrag den Zusatz **(KI)**. Sobald Autor:innen ein Label selbst auswählen, entfällt der Zusatz. Im Host-Filter zählt in beiden Fällen der Labelname.
 
-Der Fortschritt bezieht sich auf das gewählte Profil. Die Host-Liste übernimmt gespeicherte Labels und zeigt noch vorgemerkte Analysen an. **Diese Ansicht analysieren** ist für Beiträge ohne gespeichertes Labelprofil verfügbar. Bei einem Wechsel der Filteransicht endet die manuelle Analyse, die Auswahl der Hinweise wird zurückgesetzt und die automatisch vorgemerkten Aufträge behalten ihr ursprüngliches Profil.
+Der Fortschritt bezieht sich auf das gewählte Profil. Die Host-Liste übernimmt gespeicherte Labels und zeigt noch vorgemerkte Analysen an. **Diese Ansicht analysieren** ist für Beiträge ohne gespeichertes Ergebnis verfügbar, auch nach einer fehlgeschlagenen automatischen Analyse. Bei einer belegten oder durch eine höher priorisierte Aufgabe unterbrochenen Text-KI kann der Host die manuelle Analyse erneut starten. Der Worker stellt automatische Aufträge bei solchen Unterbrechungen oder einem vorübergehenden Ausfall mit bis zu zwei Minuten Abstand zurück. Nur ungültige Modellergebnisse verbrauchen das Fehlerbudget von drei Versuchen. Bei einem Wechsel der Filteransicht endet die manuelle Analyse, die Auswahl der Hinweise wird zurückgesetzt und die automatisch vorgemerkten Aufträge behalten ihr ursprüngliches Profil.
 
 Zu Beginn sind alle Fragen der Ansicht sichtbar. Mit mehreren gewählten Hinweisen genügt ein passendes Label. Jede Frage erscheint einmal. Die vorhandene Suche und Statusauswahl gelten weiter.
 

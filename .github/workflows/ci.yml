@@ -409,6 +409,13 @@ jobs:
           src/__tests__/session.capabilities.pg.test.ts
           src/__tests__/qa.scale.pg.test.ts
 
+      - name: Q&A labeling PostgreSQL contracts
+        if: needs.changes.outputs.docs_only != 'true'
+        working-directory: apps/backend
+        env:
+          RUN_PG_QA_LABEL_TESTS: '1'
+        run: npx vitest run src/__tests__/qa.contribution-labels.pg.test.ts
+
       - name: Q&A scale migration backfill regression
         if: needs.changes.outputs.docs_only != 'true'
         working-directory: apps/backend

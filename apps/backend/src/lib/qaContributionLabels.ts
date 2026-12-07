@@ -9,7 +9,9 @@ import { notifyQaQuestionsChanged } from './sessionStatusPubSub';
 
 const POLL_INTERVAL_MS = 750;
 const CLAIM_MS = 45_000;
-const BUSY_RETRY_MS = 2_000;
+const RETRY_BASE_MS = 2_000;
+const RETRY_MAX_MS = 120_000;
+const MAX_DEFERRALS = 7;
 const MAX_FAILURES = 3;
 
 type LabelJob = {
@@ -18,10 +20,11 @@ type LabelJob = {
   text: string;
   profile: QaModerationProfile;
   failures: number;
+  deferrals: number;
 };
 
-async function claimLabelJob(claim: string): Promise<LabelJob | undefined> {
-  const [job] = await prisma.$queryRaw<LabelJob[]>`
+async function claimLabelJob(db: typeof prisma, claim: string): Promise<LabelJob | undefined> {
+  const [job] = await db.$queryRaw<LabelJob[]>`
     WITH due AS (
       SELECT question."id"
       FROM "QaQuestion" AS question
@@ -40,15 +43,19 @@ async function claimLabelJob(claim: string): Promise<LabelJob | undefined> {
     FROM due
     WHERE question."id" = due."id"
     RETURNING question."id", question."sessionId", question."text",
-      question."moderationLabelProfile" AS "profile", question."moderationLabelFailures" AS "failures"
+      question."moderationLabelProfile" AS "profile", question."moderationLabelFailures" AS "failures",
+      question."moderationLabelDeferrals" AS "deferrals"
   `;
   return job;
 }
 
-export async function processOneQaContributionLabel(signal: AbortSignal): Promise<boolean> {
+export async function processOneQaContributionLabel(
+  signal: AbortSignal,
+  db = prisma,
+): Promise<boolean> {
   if (!isQaModerationHintsEnabled() || signal.aborted) return false;
   const claim = randomUUID();
-  const job = await claimLabelJob(claim);
+  const job = await claimLabelJob(db, claim);
   if (!job) return false;
   const where = {
     id: job.id,
@@ -65,14 +72,20 @@ export async function processOneQaContributionLabel(signal: AbortSignal): Promis
     result.output.analysis.profile === job.profile
       ? result.output.analysis
       : null;
-  const busy = result.status === 'busy' || result.status === 'circuit_open' || signal.aborted;
-  if (!analysis && (busy || job.failures + 1 < MAX_FAILURES)) {
-    await prisma.qaQuestion.updateMany({
+  // Runtime contention and outages should delay a job without using its
+  // budget for invalid model results.
+  const interrupted = signal.aborted || !isQaModerationHintsEnabled();
+  const invalidOutput =
+    !interrupted && (result.status === 'invalid_response' || result.status === 'completed');
+  if (interrupted || (!analysis && (!invalidOutput || job.failures + 1 < MAX_FAILURES))) {
+    const delay = Math.min(RETRY_MAX_MS, RETRY_BASE_MS * 2 ** job.deferrals);
+    await db.qaQuestion.updateMany({
       where,
       data: {
         moderationLabelClaim: null,
-        moderationLabelNextAt: new Date(Date.now() + BUSY_RETRY_MS * (busy ? 1 : job.failures + 2)),
-        ...(busy ? {} : { moderationLabelFailures: { increment: 1 } }),
+        moderationLabelNextAt: new Date(Date.now() + delay),
+        moderationLabelDeferrals: Math.min(MAX_DEFERRALS, job.deferrals + 1),
+        ...(invalidOutput ? { moderationLabelFailures: { increment: 1 } } : {}),
       },
     });
     return true;
@@ -82,11 +95,11 @@ export async function processOneQaContributionLabel(signal: AbortSignal): Promis
   const label: QaContributionLabel | null = match
     ? QaContributionLabelSchema.parse(match[0])
     : null;
-  const applied = await prisma.$transaction(async (tx) => {
+  const applied = await db.$transaction(async (tx) => {
     // Writers that change a contribution and its session lock the session first.
     const [session] = await tx.$queryRaw<{ id: string }[]>`
       SELECT "id" FROM "Session"
-      WHERE "id" = ${job.sessionId} AND "expiresAt" > timezone('UTC', now())
+      WHERE "id" = ${job.sessionId} AND "expiresAt" > timezone('UTC', clock_timestamp())
       FOR UPDATE
     `;
     if (!session) return false;
@@ -95,6 +108,8 @@ export async function processOneQaContributionLabel(signal: AbortSignal): Promis
       data: {
         moderationLabel: label,
         moderationLabelState: analysis ? 'READY' : 'FAILED',
+        moderationLabelFailures: analysis ? 0 : job.failures + 1,
+        moderationLabelDeferrals: 0,
         moderationLabelNextAt: null,
         moderationLabelClaim: null,
       },

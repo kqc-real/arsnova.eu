@@ -34495,6 +34495,9 @@
       <trans-unit id="sessionQa.autoLabelActive" datatype="html">
         <source>Automatisches Labeling für <x id="INTERPOLATION" equiv-text="{{ profileName }}"/> aktiv.</source>
       </trans-unit>
+      <trans-unit id="sessionQa.autoLabelPaused" datatype="html">
+        <source>Automatisches Labeling für <x id="INTERPOLATION" equiv-text="{{ profileName }}"/> pausiert.</source>
+      </trans-unit>
       <trans-unit id="sessionQa.autoLabelPending" datatype="html">
         <source><x id="INTERPOLATION" equiv-text="{{ formatCount(pending) }}"/> in der Warteschlange.</source>
       </trans-unit>
