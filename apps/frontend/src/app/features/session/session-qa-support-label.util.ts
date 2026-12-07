@@ -14,7 +14,7 @@ export function formatQaSupportLabel(
 
   const total = positiveVoteCount + negativeVoteCount;
   if (total === 0) {
-    return $localize`:@@sessionQa.supportNoVotes:Noch keine Stimmen`;
+    return null;
   }
 
   const share = new Intl.NumberFormat(locale, {

@@ -317,6 +317,21 @@
       "fingerprint": "sha256:b2e0b6973ae3b5e129d371c26d289fec70c4b52155a763670aa6e169371908f5",
       "missing": []
     },
+    "qa.addCustomLabel": {
+      "kind": "mutation",
+      "fingerprint": "sha256:298ea9fac0ccf63650ac1add569d18c1ecc9e960f83f8b314cdfb520f99583d8",
+      "missing": []
+    },
+    "qa.analyzeModerationHints": {
+      "kind": "mutation",
+      "fingerprint": "sha256:2a943b464bd38dc3b081a348fe102ee22669c73520c2b8d039f765f3cc65ba37",
+      "missing": []
+    },
+    "qa.analyzeWorkshopHints": {
+      "kind": "mutation",
+      "fingerprint": "sha256:a431c90b06d0d97dad1c9a4232c4794446d2ebd943e404465c4ba80389372f31",
+      "missing": []
+    },
     "qa.deleteOwn": {
       "kind": "mutation",
       "fingerprint": "sha256:8919de92ed89e658eeaad7ad2135f5400e6eb0f2022964ced07f878393d9df46",
@@ -324,12 +339,17 @@
     },
     "qa.list": {
       "kind": "query",
-      "fingerprint": "sha256:1ae79b361dc862afa990617457e24dd34a0b423d475290bbd267f4bb69f35d24",
+      "fingerprint": "sha256:411b4b4e26bd92ecb32dd409166739a55b36aac37e3a3c23e948e57f1056d0b8",
       "missing": []
     },
     "qa.moderate": {
       "kind": "mutation",
       "fingerprint": "sha256:1a2d9a4a6c323f002b137612848741be6f4521eec7a946422e95ec21c3a09734",
+      "missing": []
+    },
+    "qa.moderationHintsAvailability": {
+      "kind": "query",
+      "fingerprint": "sha256:19023ea8fe4943b79918f818546694564fa0c66031156a24527815b2e7854617",
       "missing": []
     },
     "qa.nlpRuntime": {
@@ -339,7 +359,7 @@
     },
     "qa.onQuestionsUpdated": {
       "kind": "subscription",
-      "fingerprint": "sha256:81f6efc5d585672a48be282c50740266021378cb73e111b7f4aeebb251058fc3",
+      "fingerprint": "sha256:0602e5c20b6c29cde6a5bd572c4a87ea0a0bc80c9b29985b6e16dc6887e20c54",
       "missing": []
     },
     "qa.pendingReleaseSnapshot": {
@@ -365,6 +385,26 @@
     "qa.requestSummary": {
       "kind": "mutation",
       "fingerprint": "sha256:1e143818c13b0f9223288dd692306d47b9e1c3aa809238ec421277624efb2706",
+      "missing": []
+    },
+    "qa.setAutoLabelProfile": {
+      "kind": "mutation",
+      "fingerprint": "sha256:e718e01b0841d9802875e1f613a7242be5a2c202a78e540ff52a041a7ee23907",
+      "missing": []
+    },
+    "qa.setHostLabel": {
+      "kind": "mutation",
+      "fingerprint": "sha256:582c97004ab14501e0aa5c0c807a08c1b0e3298e3d6a22a09bc1f9264f999440",
+      "missing": []
+    },
+    "qa.setLabelCatalogProfile": {
+      "kind": "mutation",
+      "fingerprint": "sha256:af68bcad834b47929258c2bb992867fb649c17484a83ce52ac5a5c3b5ee43729",
+      "missing": []
+    },
+    "qa.setOwnLabel": {
+      "kind": "mutation",
+      "fingerprint": "sha256:9e0cf45e013701202a012ca9204836a46934a0030ea9d143435fa406264b9c06",
       "missing": []
     },
     "qa.setPresenterSortMode": {
@@ -400,6 +440,11 @@
     "qa.vote": {
       "kind": "mutation",
       "fingerprint": "sha256:95fe2d6510b1aef332b7ef6ba856de41a234dac4f63e670c9bb67066d8814ab3",
+      "missing": []
+    },
+    "qa.workshopHintsAvailability": {
+      "kind": "query",
+      "fingerprint": "sha256:c8295819d9f39dd2f24ab5441cbf20e3461b3627d99d8c5e9bcbfcc5f4ae0037",
       "missing": []
     },
     "quickFeedback.changeType": {

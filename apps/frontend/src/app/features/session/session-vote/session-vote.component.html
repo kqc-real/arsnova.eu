@@ -2957,9 +2957,11 @@
           } @else {
             <div class="session-qa-list" role="list" [attr.aria-busy]="qaListPageLoading()">
               @for (question of visibleQaQuestions(); track question.id) {
+                @let voteNet = qaVoteNet(question);
                 <article
                   class="session-qa-card"
                   role="listitem"
+                  tabindex="-1"
                   [attr.data-qa-id]="question.id"
                   [class.session-qa-card--author-selected]="isQaAuthorSelected(question)"
                   [class.session-qa-card--own]="question.isOwn"
@@ -2967,18 +2969,20 @@
                   [class.session-qa-card--archived]="question.status === 'ARCHIVED'"
                 >
                   @if (question.isOwn || question.status === 'ARCHIVED') {
-                    <div
-                      class="session-qa-card__vote-stepper session-qa-card__vote-stepper--readonly"
-                      [attr.aria-label]="qaVoteNetAriaLabel(question)"
-                    >
-                      <span
-                        class="session-qa-card__vote-count"
-                        [class.session-qa-card__vote-count--positive]="qaVoteNet(question) > 0"
-                        [class.session-qa-card__vote-count--negative]="qaVoteNet(question) < 0"
+                    @if (voteNet !== 0) {
+                      <div
+                        class="session-qa-card__vote-stepper session-qa-card__vote-stepper--readonly"
+                        [attr.aria-label]="qaVoteNetAriaLabel(question)"
                       >
-                        {{ formatCount(qaVoteNet(question)) }}
-                      </span>
-                    </div>
+                        <span
+                          class="session-qa-card__vote-count"
+                          [class.session-qa-card__vote-count--positive]="voteNet > 0"
+                          [class.session-qa-card__vote-count--negative]="voteNet < 0"
+                        >
+                          {{ formatCount(voteNet) }}
+                        </span>
+                      </div>
+                    }
                   } @else {
                     <div
                       class="session-qa-card__vote-stepper"
@@ -2996,13 +3000,15 @@
                       >
                         <mat-icon aria-hidden="true">keyboard_arrow_up</mat-icon>
                       </button>
-                      <span
-                        class="session-qa-card__vote-count"
-                        [class.session-qa-card__vote-count--positive]="qaVoteNet(question) > 0"
-                        [class.session-qa-card__vote-count--negative]="qaVoteNet(question) < 0"
-                      >
-                        {{ formatCount(qaVoteNet(question)) }}
-                      </span>
+                      @if (voteNet !== 0) {
+                        <span
+                          class="session-qa-card__vote-count"
+                          [class.session-qa-card__vote-count--positive]="voteNet > 0"
+                          [class.session-qa-card__vote-count--negative]="voteNet < 0"
+                        >
+                          {{ formatCount(voteNet) }}
+                        </span>
+                      }
                       <button
                         type="button"
                         class="session-qa-card__vote-arrow session-qa-card__vote-arrow--down"
@@ -3180,17 +3186,153 @@
                           </span>
                         }
                       </div>
-                      @if (question.isOwn) {
-                        <button
-                          type="button"
-                          class="session-qa-card__delete-btn"
-                          [disabled]="qaPendingQuestionIds().has(question.id)"
-                          (click)="deleteOwnQuestion(question.id)"
-                          i18n-aria-label="@@sessionQa.deleteOwnAria"
-                          aria-label="Frage löschen"
-                        >
-                          <mat-icon aria-hidden="true">delete</mat-icon>
-                        </button>
+                      @let contributionLabel = qaContributionLabelText(question.moderationLabel);
+                      @if (question.isOwn || contributionLabel) {
+                        <div class="session-qa-card__footer-end">
+                          @if (question.isOwn && isQaChannelOpen() && !qaManualLabelsDisabled()) {
+                            @let catalogProfile =
+                              question.moderationLabel?.profile ?? qaLabelCatalogProfile();
+                            @let catalogHeadingId = 'qa-label-heading-' + question.id;
+                            @let catalogProfileId = catalogHeadingId + '-profile';
+                            <button
+                              matButton="outlined"
+                              type="button"
+                              class="session-qa-card__label"
+                              data-testid="qa-own-label"
+                              [matMenuTriggerFor]="
+                                qaPendingQuestionIds().has(question.id) ? null : ownLabelMenu
+                              "
+                              [disabled]="qaPendingQuestionIds().has(question.id)"
+                              [disabledInteractive]="true"
+                              [attr.aria-busy]="qaPendingQuestionIds().has(question.id)"
+                            >
+                              @if (contributionLabel) {
+                                {{ contributionLabel }}
+                              } @else {
+                                <span i18n="@@sessionQa.chooseOwnLabel">Label auswählen</span>
+                              }
+                              <mat-icon iconPositionEnd aria-hidden="true"
+                                >arrow_drop_down</mat-icon
+                              >
+                            </button>
+                            <mat-menu
+                              #ownLabelMenu="matMenu"
+                              class="session-qa-label-catalog"
+                              [aria-labelledby]="catalogHeadingId"
+                            >
+                              <ng-template matMenuContent>
+                                <p
+                                  class="session-qa-label-catalog__heading"
+                                  [id]="catalogHeadingId"
+                                >
+                                  <span i18n="@@sessionQa.labelCatalogTitle">Label-Katalog</span>
+                                  <span
+                                    class="session-qa-label-catalog__profile"
+                                    [id]="catalogProfileId"
+                                  >
+                                    {{ qaLabelProfileText(catalogProfile) }}
+                                  </span>
+                                </p>
+                                @for (group of qaLabelMenuGroups(catalogProfile); track group.key) {
+                                  @let groupHeadingId = catalogHeadingId + '-' + group.key;
+                                  <div
+                                    class="session-qa-label-catalog__group"
+                                    role="group"
+                                    [attr.aria-labelledby]="
+                                      group.title ? groupHeadingId : catalogProfileId
+                                    "
+                                  >
+                                    @if (group.title; as title) {
+                                      <p
+                                        class="session-qa-label-catalog__group-title"
+                                        [id]="groupHeadingId"
+                                      >
+                                        {{ title }}
+                                      </p>
+                                    }
+                                    @for (option of group.options; track option.key) {
+                                      @let selected =
+                                        qaSelectedLabelKey(question.moderationLabel) === option.key;
+                                      <button
+                                        mat-menu-item
+                                        type="button"
+                                        role="menuitemradio"
+                                        class="session-qa-label-catalog__item"
+                                        [attr.aria-checked]="selected"
+                                        (click)="
+                                          setOwnQaLabel(
+                                            question,
+                                            option.value.label,
+                                            option.value.customLabel
+                                          )
+                                        "
+                                      >
+                                        <span class="session-qa-label-catalog__choice">
+                                          <span>{{ option.label }}</span>
+                                          @if (selected) {
+                                            <mat-icon
+                                              class="session-qa-label-catalog__check"
+                                              aria-hidden="true"
+                                              >check</mat-icon
+                                            >
+                                          }
+                                        </span>
+                                      </button>
+                                    }
+                                  </div>
+                                }
+                                @if (contributionLabel) {
+                                  <hr class="session-qa-label-catalog__separator" />
+                                  <button
+                                    mat-menu-item
+                                    type="button"
+                                    class="session-qa-label-catalog__item"
+                                    (click)="setOwnQaLabel(question, null)"
+                                  >
+                                    <mat-icon aria-hidden="true">label_off</mat-icon>
+                                    <span i18n="@@sessionQa.removeOwnLabel">Label entfernen</span>
+                                  </button>
+                                }
+                              </ng-template>
+                            </mat-menu>
+                          } @else if (
+                            contributionLabel &&
+                            qaManualLabelsDisabled() &&
+                            question.isOwn &&
+                            isQaChannelOpen() &&
+                            question.moderationLabel?.assignedByAi
+                          ) {
+                            <button
+                              matButton="outlined"
+                              type="button"
+                              class="session-qa-card__label"
+                              data-testid="qa-own-remove-label"
+                              [id]="'qa-own-remove-label-' + question.id"
+                              [attr.aria-label]="qaRemoveLabelAria(contributionLabel)"
+                              [disabled]="qaPendingQuestionIds().has(question.id)"
+                              [disabledInteractive]="true"
+                              [attr.aria-busy]="qaPendingQuestionIds().has(question.id)"
+                              (click)="setOwnQaLabel(question, null)"
+                            >
+                              {{ contributionLabel }}
+                              <mat-icon iconPositionEnd aria-hidden="true">close</mat-icon>
+                            </button>
+                          } @else if (contributionLabel) {
+                            <span class="session-qa-card__badge">{{ contributionLabel }}</span>
+                          }
+                          @if (question.isOwn) {
+                            <button
+                              type="button"
+                              class="session-qa-card__delete-btn"
+                              [disabled]="qaPendingQuestionIds().has(question.id)"
+                              (click)="deleteOwnQuestion(question.id)"
+                              i18n-aria-label="@@sessionQa.deleteOwnAria"
+                              aria-label="Frage löschen"
+                            >
+                              <mat-icon aria-hidden="true">delete</mat-icon>
+                            </button>
+                          }
+                        </div>
                       }
                     </div>
                   </div>

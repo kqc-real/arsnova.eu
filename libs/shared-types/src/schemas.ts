@@ -6833,6 +6833,73 @@ export const RequestQaSummaryInputSchema = z.object({
 export type RequestQaSummaryInput = z.infer<typeof RequestQaSummaryInputSchema>;
 
 /** DTO: Eine Q&A-Frage */
+export const QaModerationProfileSchema = z.enum(['workshop', 'panel']);
+export type QaModerationProfile = z.infer<typeof QaModerationProfileSchema>;
+export const QaLabelCatalogProfileSchema = z.enum([
+  'general',
+  'teaching',
+  'talk',
+  'workshop',
+  'seminar',
+  'webinar',
+  'conference',
+  'panel',
+]);
+export type QaLabelCatalogProfile = z.infer<typeof QaLabelCatalogProfileSchema>;
+export const QaContributionLabelSchema = z.enum([
+  'aufgabenklaerung',
+  'bearbeitungszeit',
+  'teilnahme_blockiert',
+  'nachfrage',
+  'belegfrage',
+  'gegenposition',
+  'praxisfrage',
+  'inhalt',
+  'ablauf',
+  'technik',
+  'barrierefreiheit',
+  'klaerungsbedarf',
+  'wiederholung',
+  'tempo',
+  'materialfehler',
+  'pruefung',
+  'vertiefungsfrage',
+  'folien',
+  'feedback_erbeten',
+  'methodenfrage',
+  'ergebnis',
+  'thesenbeitrag',
+  'diskussionsimpuls',
+  'zugang',
+  'audio_video',
+  'aufzeichnung',
+  'programm',
+  'raumwechsel',
+  'austausch',
+  'frage_an_alle',
+  'perspektive',
+]);
+export type QaContributionLabel = z.infer<typeof QaContributionLabelSchema>;
+export const QA_CUSTOM_LABEL_LIMIT = 24;
+export const QA_CUSTOM_LABEL_MAX_LENGTH = 40;
+export const QaCustomLabelNameSchema = z
+  .string()
+  .trim()
+  .normalize()
+  .min(1)
+  .max(QA_CUSTOM_LABEL_MAX_LENGTH)
+  .regex(/^[^\p{Cc}\p{Zl}\p{Zp}\p{Bidi_Control}]+$/u);
+export const QaCustomLabelsSchema = z.array(QaCustomLabelNameSchema).max(QA_CUSTOM_LABEL_LIMIT);
+export const QaContributionLabelStateSchema = z.enum(['PENDING', 'READY', 'FAILED']);
+export const QaContributionLabelDTOSchema = z.object({
+  profile: QaLabelCatalogProfileSchema,
+  state: QaContributionLabelStateSchema,
+  label: QaContributionLabelSchema.nullable(),
+  customLabel: QaCustomLabelNameSchema.optional(),
+  assignedByAi: z.literal(true).optional(),
+});
+export type QaContributionLabelDTO = z.infer<typeof QaContributionLabelDTOSchema>;
+
 export const QaQuestionDTOSchema = z.object({
   id: z.uuid(),
   text: z.string(),
@@ -6876,6 +6943,7 @@ export const QaQuestionDTOSchema = z.object({
   isOwn: z.boolean(),
   /** @deprecated – wird durch myVote ersetzt */
   hasUpvoted: z.boolean(),
+  moderationLabel: QaContributionLabelDTOSchema.optional(),
   /**
    * Optionales NLP-Hilfssignal. Nur Host-/Moderator-Mapper dürfen dieses Feld
    * setzen; Teilnehmer-Ausgaben müssen es weglassen.
@@ -6915,6 +6983,10 @@ export const QaQuestionsListDTOSchema = z.object({
   /** Begrenzte, revisionsgebundene Seite; bei terminalen Zuständen leer. */
   rankingRevision: z.string().min(1).max(100).optional(),
   nextCursor: z.string().min(1).max(1000).nullable().optional(),
+  autoLabelProfile: QaModerationProfileSchema.nullable().optional(),
+  labelCatalogProfile: QaLabelCatalogProfileSchema.optional(),
+  manualLabelsDisabled: z.literal(true).optional(),
+  customLabels: QaCustomLabelsSchema.optional(),
   totalCount: z.number().int().min(0).optional(),
   /**
    * Freigegebene Forum-Fragen (ACTIVE + PINNED), unabhängig von Suche, Seite,

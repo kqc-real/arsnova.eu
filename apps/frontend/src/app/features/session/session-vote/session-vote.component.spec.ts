@@ -65,6 +65,7 @@ const {
   joinMutateMock,
   qaListQueryMock,
   qaSubmitMutateMock,
+  qaSetOwnLabelMutateMock,
   qaUpvoteMutateMock,
   qaQuestionsUpdatedSubscribeMock,
   snackBarOpenMock,
@@ -97,6 +98,7 @@ const {
   joinMutateMock: vi.fn(),
   qaListQueryMock: vi.fn(),
   qaSubmitMutateMock: vi.fn(),
+  qaSetOwnLabelMutateMock: vi.fn(),
   qaUpvoteMutateMock: vi.fn(),
   qaQuestionsUpdatedSubscribeMock: vi.fn(),
   snackBarOpenMock: vi.fn(),
@@ -140,6 +142,7 @@ vi.mock('../../../core/trpc.client', () => ({
     qa: {
       list: { query: qaListQueryMock },
       submit: { mutate: qaSubmitMutateMock },
+      setOwnLabel: { mutate: qaSetOwnLabelMutateMock },
       upvote: { mutate: qaUpvoteMutateMock },
       onQuestionsUpdated: { subscribe: qaQuestionsUpdatedSubscribeMock },
     },
@@ -6352,6 +6355,58 @@ describe('SessionVoteComponent', { timeout: 30_000 }, () => {
     fixture.destroy();
   });
 
+  it.each([
+    { status: 'ACTIVE', isOwn: true, votes: 0, canVote: false },
+    { status: 'ACTIVE', isOwn: false, votes: 1, canVote: true },
+    { status: 'ARCHIVED', isOwn: false, votes: 0, canVote: false },
+  ] as const)(
+    'blendet einen Stimmensaldo von null aus ($status, eigener Beitrag: $isOwn)',
+    ({ status, isOwn, votes, canVote }) => {
+      const fixture = TestBed.createComponent(SessionVoteComponent);
+      const component = fixture.componentInstance;
+      component.status.set('ACTIVE');
+      component.activeChannel.set('qa');
+      component.sessionSettings.set({ type: 'Q_AND_A', status: 'ACTIVE' } as never);
+      component.qaQuestions.set([
+        {
+          id: 'zero-net-question',
+          text: 'Gibt es dazu ein Beispiel?',
+          passagesRedacted: false,
+          upvoteCount: 0,
+          positiveVoteCount: votes,
+          negativeVoteCount: votes,
+          status,
+          createdAt: '2026-03-13T12:00:00.000Z',
+          myVote: null,
+          isOwn,
+          hasUpvoted: false,
+        },
+      ]);
+      fixture.detectChanges();
+
+      const host = fixture.nativeElement as HTMLElement;
+      const card = host.querySelector('.session-qa-card');
+      expect(card).not.toBeNull();
+      expect(card?.querySelector('.session-qa-card__vote-count')).toBeNull();
+      expect(card?.querySelector('.session-qa-card__vote-stepper--readonly')).toBeNull();
+      const counters = card?.querySelector('.session-qa-card__votes');
+      expect(counters?.getAttribute('aria-label')).toBe(`${votes} dafür, ${votes} dagegen`);
+      expect(counters?.querySelector('.session-qa-card__vote-stat--up span')?.textContent).toBe(
+        `${votes}`,
+      );
+      expect(counters?.querySelector('.session-qa-card__vote-stat--down span')?.textContent).toBe(
+        `${votes}`,
+      );
+      const arrows = card?.querySelectorAll<HTMLButtonElement>('.session-qa-card__vote-arrow');
+      expect(arrows).toHaveLength(canVote ? 2 : 0);
+      if (canVote) {
+        expect(arrows?.[0]?.disabled).toBe(false);
+        expect(arrows?.[1]?.disabled).toBe(false);
+      }
+      fixture.destroy();
+    },
+  );
+
   it('zeigt bei aktiver Quizfrage den Abstimmen-Button im unteren Aktionsanker', async () => {
     getInfoQueryMock.mockResolvedValue({
       id: '6a8edced-5f8f-4cfa-9176-454fac9570ad',
@@ -6480,7 +6535,7 @@ describe('SessionVoteComponent', { timeout: 30_000 }, () => {
     );
 
     expect(voteStyles).toMatch(
-      /\.session-qa-card--pinned \{[^}]*border:\s*1\.5px solid var\(--mat-sys-primary\)/,
+      /\.session-qa-card--pinned \{[^}]*--qa-card-border-start-width:\s*1\.5px;[^}]*border:\s*var\(--qa-card-border-start-width\) solid var\(--mat-sys-primary\)/,
     );
     expect(voteStyles).not.toMatch(
       /\.session-qa-card--pinned \{[^}]*background:\s*var\(--mat-sys-primary-container\)/,
@@ -7668,6 +7723,202 @@ describe('SessionVoteComponent', { timeout: 30_000 }, () => {
     ).ensureActiveChannel();
 
     expect(component.activeChannel()).toBe('qa');
+    fixture.destroy();
+  });
+
+  it('übernimmt erste und entfernte Labels nur auf eigenen Q&A-Beiträgen', async () => {
+    const fixture = TestBed.createComponent(SessionVoteComponent);
+    const component = fixture.componentInstance;
+    const participantId = '11111111-1111-4111-8111-111111111111';
+    component.participantId.set(participantId);
+    component.status.set('ACTIVE');
+    component.sessionSettings.set({
+      type: 'Q_AND_A',
+      channels: {
+        quiz: { enabled: false },
+        qa: { enabled: true, open: true, title: 'Fragen', moderationMode: false },
+        quickFeedback: { enabled: false, open: false },
+      },
+    } as never);
+    const own: QaQuestionDTO = {
+      id: '22222222-2222-4222-8222-222222222222',
+      text: 'Welche Studie stützt das?',
+      status: 'ACTIVE',
+      createdAt: MOCK_SERVER_TIME,
+      upvoteCount: 0,
+      passagesRedacted: false,
+      myVote: null,
+      isOwn: true,
+      hasUpvoted: false,
+    };
+    component.qaQuestions.set([own]);
+    await component.setOwnQaLabel({ ...own, isOwn: false }, null);
+    expect(qaSetOwnLabelMutateMock).not.toHaveBeenCalled();
+    qaSetOwnLabelMutateMock
+      .mockResolvedValueOnce({ profile: 'panel', state: 'READY', label: 'perspektive' })
+      .mockResolvedValueOnce({ profile: 'panel', state: 'READY', label: null });
+    await component.setOwnQaLabel(own, 'perspektive');
+    expect(component.qaQuestions()[0]?.moderationLabel?.label).toBe('perspektive');
+    expect(qaSetOwnLabelMutateMock).toHaveBeenLastCalledWith({
+      questionId: own.id,
+      participantId,
+      label: 'perspektive',
+    });
+    await component.setOwnQaLabel(own, null);
+    expect(component.qaQuestions()[0]?.moderationLabel?.label).toBeNull();
+    expect(component.qaPendingQuestionIds().size).toBe(0);
+    fixture.destroy();
+  });
+
+  it('gruppiert den Label-Katalog und kennzeichnet das gewählte Label als einzelne Auswahl', () => {
+    const fixture = TestBed.createComponent(SessionVoteComponent);
+    const component = fixture.componentInstance;
+    component.status.set('ACTIVE');
+    component.activeChannel.set('qa');
+    component.sessionSettings.set({
+      type: 'Q_AND_A',
+      channels: {
+        quiz: { enabled: false },
+        qa: { enabled: true, open: true, title: 'Fragen', moderationMode: false },
+        quickFeedback: { enabled: false, open: false },
+      },
+    } as never);
+    component.qaCustomLabels.set(['Zukunftsfrage', 'Datenschutz folgen']);
+    component.qaQuestions.set([
+      {
+        id: 'own-panel-question',
+        text: 'Welche Perspektive fehlt?',
+        status: 'ACTIVE',
+        createdAt: MOCK_SERVER_TIME,
+        upvoteCount: 0,
+        passagesRedacted: false,
+        myVote: null,
+        isOwn: true,
+        hasUpvoted: false,
+        moderationLabel: {
+          profile: 'panel',
+          state: 'READY',
+          label: 'perspektive',
+          assignedByAi: true,
+        },
+      },
+    ]);
+    fixture.detectChanges();
+
+    const trigger = fixture.nativeElement.querySelector(
+      '[data-testid="qa-own-label"]',
+    ) as HTMLButtonElement;
+    expect(trigger.textContent).toContain('Fehlende Perspektive (KI)');
+    const footerEnd = trigger.closest('.session-qa-card__footer-end');
+    expect(Array.from(footerEnd?.querySelectorAll(':scope > button') ?? [])).toEqual([
+      trigger,
+      footerEnd?.querySelector('.session-qa-card__delete-btn'),
+    ]);
+    trigger.click();
+    fixture.detectChanges();
+
+    const menu = document.getElementById(trigger.getAttribute('aria-controls') ?? '');
+    const groups = menu?.querySelectorAll('[role="group"]');
+    expect(groups).toHaveLength(3);
+    expect(groups?.[0]?.textContent).toContain('Labels des Hosts');
+    expect(groups?.[1]?.querySelector('.session-qa-label-catalog__group-title')).toBeNull();
+    expect(
+      document
+        .getElementById(groups?.[1]?.getAttribute('aria-labelledby') ?? '')
+        ?.textContent?.trim(),
+    ).toBe('Panel');
+    expect(groups?.[2]?.textContent).toContain('Allgemeine Anliegen');
+    expect(
+      Array.from(groups ?? [], (group) =>
+        Array.from(group.querySelectorAll('.session-qa-label-catalog__choice > span'), (label) =>
+          label.textContent?.trim(),
+        ),
+      ),
+    ).toEqual([
+      ['Datenschutz folgen', 'Zukunftsfrage'],
+      [
+        'Belegfrage',
+        'Diskussionsimpuls',
+        'Fehlende Perspektive',
+        'Frage an alle auf dem Panel',
+        'Gegenposition',
+        'Nachfrage',
+        'Praxisfrage',
+      ],
+      ['Ablauf und Organisation', 'Barrierefreiheit', 'Inhaltliche Frage', 'Technische Hilfe'],
+    ]);
+    const selected = menu?.querySelectorAll('[role="menuitemradio"][aria-checked="true"]');
+    expect(selected).toHaveLength(1);
+    expect(selected?.[0]?.textContent).toContain('Fehlende Perspektive');
+    expect(menu?.querySelector('[role="menuitem"]')?.textContent).toContain('Label entfernen');
+    fixture.destroy();
+  });
+
+  it('blendet bei Ohne Label die Menüs aus und bietet nur für das eigene KI-Label Entfernen an', () => {
+    const fixture = TestBed.createComponent(SessionVoteComponent);
+    const component = fixture.componentInstance;
+    component.status.set('ACTIVE');
+    component.activeChannel.set('qa');
+    component.sessionSettings.set({
+      type: 'Q_AND_A',
+      channels: {
+        quiz: { enabled: false },
+        qa: { enabled: true, open: true, title: 'Fragen', moderationMode: false },
+        quickFeedback: { enabled: false, open: false },
+      },
+    } as never);
+    const own: QaQuestionDTO = {
+      id: 'my-ai-question',
+      text: 'Welche Studie stützt das?',
+      status: 'ACTIVE',
+      createdAt: MOCK_SERVER_TIME,
+      upvoteCount: 0,
+      passagesRedacted: false,
+      myVote: null,
+      isOwn: true,
+      hasUpvoted: false,
+      moderationLabel: {
+        profile: 'panel',
+        state: 'READY',
+        label: 'belegfrage',
+        assignedByAi: true,
+      },
+    };
+    component.qaQuestions.set([
+      own,
+      { ...own, id: 'other-ai-question', isOwn: false },
+      {
+        ...own,
+        id: 'manual-question',
+        moderationLabel: { profile: 'panel', state: 'READY', label: 'perspektive' },
+      },
+      { ...own, id: 'unlabeled-question', moderationLabel: undefined },
+    ]);
+    component.qaManualLabelsDisabled.set(true);
+    fixture.detectChanges();
+
+    const host = fixture.nativeElement as HTMLElement;
+    expect(host.querySelector('[data-testid="qa-own-label"]')).toBeNull();
+    const removals = host.querySelectorAll<HTMLButtonElement>(
+      '[data-testid="qa-own-remove-label"]',
+    );
+    expect(removals).toHaveLength(1);
+    expect(removals[0]?.getAttribute('aria-label')).toBe('Label Belegfrage (KI) entfernen');
+    expect(host.querySelector('[data-qa-id="other-ai-question"]')?.textContent).toContain(
+      'Belegfrage (KI)',
+    );
+    expect(host.querySelector('[data-qa-id="manual-question"]')?.textContent).toContain(
+      'Fehlende Perspektive',
+    );
+
+    const removeLabel = vi.spyOn(component, 'setOwnQaLabel').mockResolvedValue(undefined);
+    removals[0]?.click();
+    expect(removeLabel).toHaveBeenCalledWith(own, null);
+
+    component.qaManualLabelsDisabled.set(false);
+    fixture.detectChanges();
+    expect(host.querySelectorAll('[data-testid="qa-own-label"]')).toHaveLength(3);
+    expect(host.querySelector('[data-testid="qa-own-remove-label"]')).toBeNull();
     fixture.destroy();
   });
 

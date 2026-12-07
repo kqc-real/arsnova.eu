@@ -2207,6 +2207,36 @@ describe('qa router (Epic 8)', () => {
     expect(rawSqlText(prismaMock.$queryRaw.mock.calls[0] ?? [])).toContain('GREATEST(');
   });
 
+  it('kennzeichnet gespeicherte KI-Labels, bis die Autor:innen sie selbst wählen oder entfernen', async () => {
+    prismaMock.session.findUnique.mockResolvedValue({
+      ...ACTIVE_QA_SESSION,
+      type: 'Q_AND_A',
+      qaEnabled: true,
+      qaOpen: true,
+      qaModerationMode: false,
+      qaQuestionCount: 3,
+    });
+    const storedLabel = {
+      ...rankedQaRow({ totalCount: 3 }),
+      moderationLabelProfile: 'panel',
+      moderationLabelState: 'READY',
+      moderationLabel: 'belegfrage',
+    };
+    rawQueryResults.rankedQuestions.push([
+      { ...storedLabel, id: QUESTION_ID, moderationLabelByAuthor: false },
+      { ...storedLabel, id: OTHER_PARTICIPANT_ID, moderationLabelByAuthor: true },
+      { ...storedLabel, id: IDEMPOTENCY_KEY, moderationLabel: null, moderationLabelByAuthor: true },
+    ]);
+
+    const { questions } = await hostCaller.list({ sessionId: SESSION_ID, moderatorView: true });
+
+    expect(questions.map((question) => question.moderationLabel)).toEqual([
+      { profile: 'panel', state: 'READY', label: 'belegfrage', assignedByAi: true },
+      { profile: 'panel', state: 'READY', label: 'belegfrage' },
+      { profile: 'panel', state: 'READY', label: null },
+    ]);
+  });
+
   it('stellt PENDING im Host-Ranking vor ACTIVE und liefert seitenunabhängigen pendingCount', async () => {
     prismaMock.session.findUnique.mockResolvedValue({
       ...ACTIVE_QA_SESSION,

@@ -127,6 +127,8 @@ const UNBATCHED_HTTP_PATHS = new Set([
   'wordCloud.analyze',
   'wordCloud.analyzeQa',
   'wordCloud.qaEvidence',
+  'qa.analyzeModerationHints',
+  'qa.analyzeWorkshopHints',
 ]);
 
 export function shouldUseUnbatchedHttpTransport(path: string): boolean {

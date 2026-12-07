@@ -212,6 +212,8 @@ const {
   qaListQueryMock,
   qaPresentProjectionQueryMock,
   qaNlpRuntimeQueryMock,
+  qaModerationHintsAvailabilityQueryMock,
+  qaAnalyzeModerationHintsMutateMock,
   qaSummaryRuntimeQueryMock,
   qaSummaryContextPreviewQueryMock,
   qaRequestSummaryMutateMock,
@@ -288,6 +290,8 @@ const {
   qaListQueryMock: vi.fn(),
   qaPresentProjectionQueryMock: vi.fn(),
   qaNlpRuntimeQueryMock: vi.fn(),
+  qaModerationHintsAvailabilityQueryMock: vi.fn(),
+  qaAnalyzeModerationHintsMutateMock: vi.fn(),
   qaSummaryRuntimeQueryMock: vi.fn(),
   qaSummaryContextPreviewQueryMock: vi.fn(),
   qaRequestSummaryMutateMock: vi.fn(),
@@ -426,6 +430,8 @@ vi.mock('../../../core/trpc.client', () => ({
       list: { query: qaListQueryMock },
       presentProjection: { query: qaPresentProjectionQueryMock },
       nlpRuntime: { query: qaNlpRuntimeQueryMock },
+      moderationHintsAvailability: { query: qaModerationHintsAvailabilityQueryMock },
+      analyzeModerationHints: { mutate: qaAnalyzeModerationHintsMutateMock },
       summaryRuntime: { query: qaSummaryRuntimeQueryMock },
       summaryContextPreview: { query: qaSummaryContextPreviewQueryMock },
       requestSummary: { mutate: qaRequestSummaryMutateMock },
@@ -758,6 +764,7 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
     // Default: kein Snapshot → Host fällt auf Forum-Liste zurück (Tests setzen oft nur qaQuestions).
     qaPresentProjectionQueryMock.mockRejectedValue(new Error('presentProjection not stubbed'));
     qaNlpRuntimeQueryMock.mockResolvedValue({ enabled: false });
+    qaModerationHintsAvailabilityQueryMock.mockResolvedValue({ enabled: false });
     qaSummaryRuntimeQueryMock.mockResolvedValue({
       enabled: false,
       inferenceConfigured: false,
@@ -13372,6 +13379,169 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
       fixture.nativeElement.querySelector('[data-testid="qa-tools-toggle"]'),
     );
     fixture.destroy();
+  });
+
+  it('wechselt zwischen Workshop und Panel und filtert Mehrfachhinweise im Host-Forum', async () => {
+    getInfoQueryMock.mockResolvedValue({
+      ...defaultSession,
+      status: 'ACTIVE',
+      channels: {
+        quiz: { enabled: true },
+        qa: { enabled: true, open: true, title: 'Workshop', moderationMode: false },
+        quickFeedback: { enabled: false, open: false },
+      },
+    });
+    qaModerationHintsAvailabilityQueryMock.mockResolvedValue({ enabled: true });
+    const multiple: QaQuestionDTO = {
+      ...pendingCompassQuestion(),
+      text: 'Welche Spalten sollen wir auswerten? Ohne die Datei kommen wir nicht weiter.',
+      status: 'PINNED',
+    };
+    const extraTime: QaQuestionDTO = {
+      ...multiple,
+      id: '22222222-2222-4222-8222-222222222222',
+      text: 'Gebt uns bitte fünf Minuten mehr für die Übung.',
+      status: 'ACTIVE',
+    };
+    const other: QaQuestionDTO = {
+      ...extraTime,
+      id: '33333333-3333-4333-8333-333333333333',
+      text: 'Danke für die Unterlagen.',
+    };
+    qaListQueryMock.mockResolvedValue({
+      ...qaHostSnapshot([multiple, extraTime, other]),
+      labelCatalogProfile: 'general',
+    });
+    qaAnalyzeModerationHintsMutateMock.mockImplementation(async ({ profile, questionId }) => ({
+      status: 'ready',
+      analysis: {
+        profile,
+        hints:
+          profile === 'panel'
+            ? {
+                nachfrage: false,
+                belegfrage: questionId === multiple.id,
+                gegenposition: questionId === multiple.id,
+                praxisfrage: questionId === extraTime.id,
+              }
+            : {
+                aufgabenklaerung: questionId === multiple.id,
+                bearbeitungszeit: questionId === extraTime.id,
+                teilnahme_blockiert: questionId === multiple.id,
+              },
+      },
+    }));
+
+    const fixture = setup();
+    fixture.detectChanges();
+    await flushComponentAfterStable(fixture, 50);
+    const component = fixture.componentInstance;
+    component.activeChannel.set('qa');
+    component.qaToolsOpen.set(true);
+    fixture.detectChanges();
+    const host = fixture.nativeElement as HTMLElement;
+    const button = (testId: string) =>
+      host.querySelector<HTMLButtonElement>(`[data-testid="${testId}"]`)!;
+    const visibleIds = () =>
+      Array.from(host.querySelectorAll('.session-qa-list article'), ({ id }) =>
+        id.replace('host-qa-question-', ''),
+      ).sort();
+    expect(visibleIds()).toEqual([multiple.id, extraTime.id, other.id]);
+
+    const accordion = host.querySelector<HTMLDetailsElement>(
+      '[data-testid="qa-moderation-hints"]',
+    )!;
+    expect(accordion.open).toBe(false);
+    accordion.querySelector('summary')!.click();
+    expect(accordion.open).toBe(true);
+    expect(button('qa-profile-general').getAttribute('aria-pressed')).toBe('true');
+    expect(
+      Array.from(accordion.querySelectorAll('[data-testid^="qa-profile-"]'), (option) =>
+        option.textContent?.trim(),
+      ),
+    ).toEqual([
+      'Allgemein',
+      'Konferenz',
+      'Lehre',
+      'Panel',
+      'Seminar',
+      'Vortrag',
+      'Webinar',
+      'Workshop',
+    ]);
+    expect(
+      Array.from(accordion.querySelectorAll('button[data-testid^="qa-moderation-"]'), (option) =>
+        option.textContent?.trim(),
+      ),
+    ).toEqual([
+      'Ablauf und Organisation (0)',
+      'Barrierefreiheit (0)',
+      'Belegfrage (0)',
+      'Diskussionsimpuls (0)',
+      'Inhaltliche Frage (0)',
+      'Praxisfrage (0)',
+      'Technische Hilfe (0)',
+      'Verständnisfrage (0)',
+    ]);
+    button('qa-profile-workshop').click();
+    fixture.detectChanges();
+    const analyze = button('qa-moderation-analyze');
+    analyze.focus();
+    analyze.click();
+    await vi.waitUntil(() => component.qaModerationCoverage().analyzed === 3);
+    fixture.detectChanges();
+    expect(visibleIds()).toEqual([multiple.id, extraTime.id, other.id]);
+    expect(document.activeElement).toBe(analyze);
+
+    button('qa-moderation-aufgabenklaerung').click();
+    button('qa-moderation-teilnahme_blockiert').click();
+    fixture.detectChanges();
+    expect(button('qa-moderation-teilnahme_blockiert').getAttribute('aria-pressed')).toBe('true');
+    expect(visibleIds()).toEqual([multiple.id]);
+
+    button('qa-moderation-bearbeitungszeit').click();
+    fixture.detectChanges();
+    expect(visibleIds()).toEqual([multiple.id, extraTime.id]);
+    component.qaShowPinnedOnly.set(true);
+    fixture.detectChanges();
+    expect(visibleIds()).toEqual([multiple.id]);
+
+    component.qaShowPinnedOnly.set(false);
+    fixture.detectChanges();
+    const panel = button('qa-profile-panel');
+    panel.focus();
+    panel.click();
+    fixture.detectChanges();
+    expect(document.activeElement).toBe(panel);
+    expect(panel.getAttribute('aria-pressed')).toBe('true');
+    expect(component.qaModerationCoverage().analyzed).toBe(0);
+    expect(visibleIds()).toEqual([multiple.id, extraTime.id, other.id]);
+    expect(button('qa-moderation-aufgabenklaerung')).toBeNull();
+
+    analyze.click();
+    await vi.waitUntil(() => component.qaModerationCoverage().analyzed === 3);
+    fixture.detectChanges();
+    button('qa-moderation-belegfrage').click();
+    button('qa-moderation-gegenposition').click();
+    fixture.detectChanges();
+    expect(visibleIds()).toEqual([multiple.id]);
+    button('qa-moderation-praxisfrage').click();
+    fixture.detectChanges();
+    expect(visibleIds()).toEqual([multiple.id, extraTime.id]);
+
+    button('qa-profile-workshop').click();
+    fixture.detectChanges();
+    expect(component.qaModerationCoverage().analyzed).toBe(3);
+    expect(visibleIds()).toEqual([multiple.id, extraTime.id, other.id]);
+    button('qa-moderation-bearbeitungszeit').click();
+    fixture.detectChanges();
+    expect(visibleIds()).toEqual([extraTime.id]);
+    const clear = button('qa-clear-moderation');
+    clear.focus();
+    clear.click();
+    fixture.detectChanges();
+    expect(visibleIds()).toEqual([multiple.id, extraTime.id, other.id]);
+    expect(document.activeElement).toBe(button('qa-tools-toggle'));
   });
 
   it('bündelt Sortierung, Pin-/Archiv-Filter und Export auf kleinen Displays im Mehr-Menü', async () => {

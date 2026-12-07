@@ -4624,6 +4624,20 @@
                       >
                     </button>
                   }
+                  @if (qaModerationSelectionLabel(); as hints) {
+                    <button
+                      mat-stroked-button
+                      type="button"
+                      data-testid="qa-clear-moderation"
+                      (focus)="keepQaModerationControlVisible($event)"
+                      (click)="clearQaModerationFilter()"
+                    >
+                      <mat-icon aria-hidden="true">close</mat-icon>
+                      <span i18n="@@sessionQa.moderationClear"
+                        >Labelfilter zurücksetzen ({{ hints }})</span
+                      >
+                    </button>
+                  }
                 </div>
                 @if (hasQaListFocus()) {
                   <div class="session-qa-focus-bar">
@@ -5186,6 +5200,228 @@
                       </div>
                     }
                     <p class="session-qa-sort-hint">{{ qaSortHint() }}</p>
+                    <details
+                      class="session-qa-label-filters"
+                      data-testid="qa-moderation-hints"
+                      (focusin)="keepQaModerationControlVisible($event)"
+                    >
+                      <summary
+                        class="session-qa-label-filters__summary"
+                        data-testid="qa-label-filters-toggle"
+                      >
+                        <span
+                          id="qa-moderation-hints-title"
+                          i18n="@@sessionQa.labelsAndFiltersTitle"
+                        >
+                          Labels und Filter
+                        </span>
+                        @if (qaManualLabelsDisabled()) {
+                          <span class="session-qa-label-filters__profile">{{
+                            qaWithoutManualLabelsText
+                          }}</span>
+                        } @else if (qaLabelCatalogProfileText(); as catalogName) {
+                          <span class="session-qa-label-filters__profile">{{ catalogName }}</span>
+                        }
+                        <mat-icon class="session-qa-label-filters__chevron" aria-hidden="true"
+                          >expand_more</mat-icon
+                        >
+                      </summary>
+                      <div class="session-qa-label-filters__content l-stack l-stack--sm">
+                        @if (qaLabelEditsAllowed()) {
+                          <form
+                            class="session-qa-custom-label-form"
+                            (submit)="addQaCustomLabel($event)"
+                          >
+                            <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                              <mat-label i18n="@@sessionQa.customLabelName"
+                                >Eigenes Label</mat-label
+                              >
+                              <input
+                                #customLabelInput
+                                matInput
+                                [attr.maxlength]="qaCustomLabelMaxLength"
+                                [readOnly]="qaCustomLabelAdding() || qaCustomLabelLimitReached()"
+                                [value]="qaCustomLabelDraft()"
+                                (input)="qaCustomLabelDraft.set(customLabelInput.value)"
+                              />
+                              @if (qaCustomLabelLimitReached()) {
+                                <mat-hint i18n="@@sessionQa.customLabelLimit"
+                                  >Maximale Anzahl eigener Labels erreicht.</mat-hint
+                                >
+                              }
+                            </mat-form-field>
+                            <button
+                              matButton="outlined"
+                              type="submit"
+                              [disabled]="
+                                !qaCustomLabelDraft().trim() ||
+                                qaCustomLabelAdding() ||
+                                qaCustomLabelLimitReached()
+                              "
+                              [disabledInteractive]="true"
+                              [attr.aria-busy]="qaCustomLabelAdding()"
+                              i18n="@@sessionQa.customLabelAddAction"
+                            >
+                              Label anlegen
+                            </button>
+                          </form>
+                        }
+                        <div
+                          class="session-qa-active-filters"
+                          role="group"
+                          aria-label="Veranstaltungsart"
+                          i18n-aria-label="@@sessionQa.moderationProfileGroup"
+                        >
+                          @for (profile of qaModerationProfiles(); track profile.key) {
+                            <button
+                              [matButton]="
+                                qaModerationFilter.profile() === profile.key ? 'tonal' : 'outlined'
+                              "
+                              type="button"
+                              [attr.data-testid]="'qa-profile-' + profile.key"
+                              [attr.aria-pressed]="qaModerationFilter.profile() === profile.key"
+                              (click)="selectQaModerationProfile(profile.key)"
+                            >
+                              {{ profile.label }}
+                            </button>
+                          }
+                        </div>
+                        <div class="session-qa-active-filters">
+                          <button
+                            mat-stroked-button
+                            type="button"
+                            data-testid="qa-label-catalog-save"
+                            [disabled]="
+                              qaAutoLabelPending() ||
+                              (!qaManualLabelsDisabled() &&
+                                qaLabelCatalogProfile() === qaModerationFilter.profile())
+                            "
+                            [disabledInteractive]="true"
+                            [attr.aria-pressed]="
+                              !qaManualLabelsDisabled() &&
+                              qaLabelCatalogProfile() === qaModerationFilter.profile()
+                            "
+                            (click)="saveQaLabelSettings('catalog')"
+                            i18n="@@sessionQa.useLabelCatalog"
+                          >
+                            Für Autor:innen verwenden
+                          </button>
+                          <button
+                            [matButton]="qaManualLabelsDisabled() ? 'tonal' : 'outlined'"
+                            type="button"
+                            data-testid="qa-label-catalog-none"
+                            [disabled]="qaAutoLabelPending() || qaManualLabelsDisabled()"
+                            [disabledInteractive]="true"
+                            [attr.aria-pressed]="qaManualLabelsDisabled()"
+                            (click)="saveQaLabelSettings('none')"
+                          >
+                            {{ qaWithoutManualLabelsText }}
+                          </button>
+                          @if (qaModerationEnabled() && qaModerationFilter.automaticProfile()) {
+                            <button
+                              mat-stroked-button
+                              type="button"
+                              data-testid="qa-auto-label-profile"
+                              [disabled]="qaAutoLabelPending()"
+                              [disabledInteractive]="true"
+                              [attr.aria-pressed]="
+                                qaAutoLabelProfile() === qaModerationFilter.profile()
+                              "
+                              (click)="saveQaLabelSettings('automatic')"
+                              i18n="@@sessionQa.autoLabelNew"
+                            >
+                              Neue Beiträge automatisch labeln
+                            </button>
+                            <button
+                              mat-stroked-button
+                              type="button"
+                              data-testid="qa-moderation-analyze"
+                              [disabled]="
+                                qaModerationFilter.state() !== 'running' &&
+                                !qaModerationCanAnalyze()
+                              "
+                              [disabledInteractive]="true"
+                              (click)="toggleQaModerationAnalysis()"
+                            >
+                              @if (qaModerationFilter.state() === 'running') {
+                                <span i18n="@@sessionQa.workshopCancel">Analyse abbrechen</span>
+                              } @else {
+                                <span i18n="@@sessionQa.workshopAnalyze"
+                                  >Diese Ansicht analysieren</span
+                                >
+                              }
+                            </button>
+                          }
+                        </div>
+                        <p class="session-qa-sort-hint" role="status" aria-live="polite">
+                          @if (qaManualLabelsDisabled()) {
+                            <span i18n="@@sessionQa.manualLabelsHidden"
+                              >Manuelle Label-Auswahl ausgeblendet.</span
+                            >
+                          } @else if (qaLabelCatalogProfileText(); as catalogName) {
+                            <span i18n="@@sessionQa.labelCatalogActive"
+                              >Für Autor:innen ist der Katalog {{ catalogName }} aktiv.</span
+                            >
+                          }
+                          @if (qaAutoLabelProfileText(); as profileName) {
+                            <span i18n="@@sessionQa.autoLabelActive"
+                              >Automatisches Labeling für {{ profileName }} aktiv.</span
+                            >
+                          }
+                          @if (qaModerationEnabled() && qaModerationFilter.automaticProfile()) {
+                            <span i18n="@@sessionQa.workshopCoverage"
+                              >{{ formatCount(qaModerationCoverage().analyzed) }} von
+                              {{ formatCount(qaModerationCoverage().total) }} geladenen Fragen
+                              eingeordnet.</span
+                            >
+                            @if (qaModerationCoverage().pending; as pending) {
+                              <span i18n="@@sessionQa.autoLabelPending"
+                                >{{ formatCount(pending) }} in der Warteschlange.</span
+                              >
+                            }
+                            @if (qaModerationCoverage().failed; as failed) {
+                              <span i18n="@@sessionQa.autoLabelFailed"
+                                >{{ formatCount(failed) }} konnten nicht ausgewertet werden.</span
+                              >
+                            }
+                            @if (qaModerationFilter.state() === 'running') {
+                              <span i18n="@@sessionQa.workshopRunning">Analyse läuft.</span>
+                            } @else if (qaModerationFilter.state() === 'busy') {
+                              <span i18n="@@sessionQa.workshopBusy"
+                                >Die Text-KI ist beschäftigt. Versuche es erneut.</span
+                              >
+                            } @else if (qaModerationFilter.state() === 'failed') {
+                              <span i18n="@@sessionQa.workshopFailed"
+                                >Die Analyse wurde unterbrochen. Versuche es erneut.</span
+                              >
+                            }
+                          }
+                        </p>
+                        <div
+                          class="session-qa-active-filters"
+                          role="group"
+                          aria-labelledby="qa-moderation-hints-title"
+                        >
+                          @for (option of qaModerationCoverage().options; track option.key) {
+                            <button
+                              [matButton]="
+                                qaModerationFilter.selected().has(option.key) ? 'tonal' : 'outlined'
+                              "
+                              type="button"
+                              [attr.data-testid]="'qa-moderation-' + option.key"
+                              [attr.aria-pressed]="qaModerationFilter.selected().has(option.key)"
+                              [disabled]="
+                                option.count === 0 && !qaModerationFilter.selected().has(option.key)
+                              "
+                              [disabledInteractive]="true"
+                              (click)="toggleQaModerationHint(option.key, option.count)"
+                            >
+                              {{ option.label }} ({{ formatCount(option.count) }})
+                            </button>
+                          }
+                        </div>
+                      </div>
+                    </details>
                   </div>
                 </section>
                 @if (exportExporting()) {
@@ -5285,6 +5521,7 @@
                     @for (question of qaVisibleQuestions(); track question.id) {
                       <article
                         class="session-qa-card"
+                        tabindex="-1"
                         [attr.id]="'host-qa-question-' + question.id"
                         [class.session-qa-card--highlight]="
                           isQaQuestionHighlighted(question.id) &&
@@ -5406,6 +5643,119 @@
                                 class="session-qa-card__badge session-qa-card__badge--compass"
                                 >{{ qaFocusBadge() }}</span
                               >
+                            }
+                            @let label = qaContributionLabelText(question.moderationLabel);
+                            @if (
+                              qaCustomLabels().length &&
+                              !qaManualLabelsDisabled() &&
+                              qaLabelEditsAllowed() &&
+                              question.status !== 'DELETED'
+                            ) {
+                              @let pendingLabelSave = qaLabelSavePending().has(question.id);
+                              <button
+                                matButton="outlined"
+                                type="button"
+                                class="session-qa-host-label"
+                                data-testid="qa-host-label"
+                                [id]="'qa-host-label-' + question.id"
+                                [matMenuTriggerFor]="pendingLabelSave ? null : hostLabelMenu"
+                                [disabled]="pendingLabelSave"
+                                [disabledInteractive]="true"
+                                [attr.aria-busy]="pendingLabelSave"
+                              >
+                                @if (label) {
+                                  {{ label }}
+                                } @else {
+                                  <span i18n="@@sessionQa.chooseOwnLabel">Label auswählen</span>
+                                }
+                                <mat-icon iconPositionEnd aria-hidden="true"
+                                  >arrow_drop_down</mat-icon
+                                >
+                              </button>
+                              <mat-menu #hostLabelMenu="matMenu" class="session-qa-label-catalog">
+                                <ng-template matMenuContent>
+                                  <p
+                                    class="session-qa-label-catalog__heading"
+                                    i18n="@@sessionQa.labelCatalogTitle"
+                                  >
+                                    Label-Katalog
+                                  </p>
+                                  @for (group of qaHostLabelGroups(question); track group.key) {
+                                    <div
+                                      class="session-qa-label-catalog__group"
+                                      [attr.role]="group.title ? 'group' : null"
+                                      [attr.aria-label]="group.title"
+                                    >
+                                      @if (group.title; as title) {
+                                        <p class="session-qa-label-catalog__group-title">
+                                          {{ title }}
+                                        </p>
+                                      }
+                                      @for (option of group.options; track option.key) {
+                                        @let selected =
+                                          qaSelectedLabelKey(question.moderationLabel) ===
+                                          option.key;
+                                        <button
+                                          mat-menu-item
+                                          type="button"
+                                          role="menuitemradio"
+                                          class="session-qa-label-catalog__item"
+                                          [attr.aria-checked]="selected"
+                                          (click)="setHostQaLabel(question, option.value)"
+                                        >
+                                          <span class="session-qa-label-catalog__choice">
+                                            <span>{{ option.label }}</span>
+                                            @if (selected) {
+                                              <mat-icon
+                                                class="session-qa-label-catalog__check"
+                                                aria-hidden="true"
+                                                >check</mat-icon
+                                              >
+                                            }
+                                          </span>
+                                        </button>
+                                      }
+                                    </div>
+                                  }
+                                  @if (label) {
+                                    <hr class="session-qa-label-catalog__separator" />
+                                    <button
+                                      mat-menu-item
+                                      type="button"
+                                      class="session-qa-label-catalog__item"
+                                      (click)="setHostQaLabel(question, { label: null })"
+                                    >
+                                      <mat-icon aria-hidden="true">label_off</mat-icon>
+                                      <span i18n="@@sessionQa.removeOwnLabel">Label entfernen</span>
+                                    </button>
+                                  }
+                                </ng-template>
+                              </mat-menu>
+                            } @else if (
+                              label &&
+                              qaManualLabelsDisabled() &&
+                              qaLabelEditsAllowed() &&
+                              question.status !== 'DELETED' &&
+                              question.moderationLabel?.assignedByAi
+                            ) {
+                              @let pendingLabelSave = qaLabelSavePending().has(question.id);
+                              <button
+                                matButton="outlined"
+                                type="button"
+                                class="session-qa-host-label"
+                                data-testid="qa-host-remove-label"
+                                [id]="'qa-host-remove-label-' + question.id"
+                                [attr.aria-label]="qaRemoveLabelAria(label)"
+                                [disabled]="pendingLabelSave"
+                                [disabledInteractive]="true"
+                                [attr.aria-busy]="pendingLabelSave"
+                                (click)="setHostQaLabel(question, { label: null })"
+                              >
+                                {{ label }}
+                                <mat-icon iconPositionEnd aria-hidden="true">close</mat-icon>
+                              </button>
+                            } @else if (label) {
+                              <span class="session-qa-card__badge">{{ label }}</span>
                             }
                             @if (question.passagesRedacted) {
                               <span
@@ -5582,7 +5932,22 @@
                       </article>
                     }
                   </div>
-                  @if (qaFilteredQuestions().length === 0 && qaSearch()) {
+                  @if (
+                    qaFilteredQuestions().length === 0 && qaModerationFilter.selected().size > 0
+                  ) {
+                    <div
+                      class="session-qa-empty session-qa-empty--filtered"
+                      role="status"
+                      [attr.aria-busy]="qaListPageLoading()"
+                    >
+                      <mat-icon class="session-qa-empty__icon" aria-hidden="true"
+                        >filter_alt_off</mat-icon
+                      >
+                      <p class="session-qa-empty__text" i18n="@@sessionQa.moderationEmpty">
+                        Keine Fragen mit passenden Labels in dieser Ansicht.
+                      </p>
+                    </div>
+                  } @else if (qaFilteredQuestions().length === 0 && qaSearch()) {
                     <div
                       class="session-qa-empty session-qa-empty--filtered"
                       role="status"

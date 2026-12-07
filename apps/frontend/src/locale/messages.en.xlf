@@ -22594,14 +22594,6 @@
           <context context-type="linenumber">3035</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="sessionQa.supportNoVotes" datatype="html">
-        <source>Noch keine Stimmen</source>
-        <target>No votes yet</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/session/session-qa-support-label.util.ts</context>
-          <context context-type="linenumber">17</context>
-        </context-group>
-      </trans-unit>
       <trans-unit id="sessionQa.supportOneVote" datatype="html">
         <source><x id="share" equiv-text="share"/> dafür · 1 Stimme</source>
         <target><x id="share" equiv-text="share"/> in favor · 1 vote</target>
@@ -39064,6 +39056,290 @@
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/contact/contact-page.component.html</context>
         </context-group>
+      </trans-unit>
+      <trans-unit id="sessionQa.workshopAnalyze" datatype="html">
+        <source>Diese Ansicht analysieren</source>
+        <target>Analyze this view</target>
+      </trans-unit>
+      <trans-unit id="sessionQa.workshopBusy" datatype="html">
+        <source>Die Text-KI ist beschäftigt. Versuche es erneut.</source>
+        <target>The AI is busy. Try again.</target>
+      </trans-unit>
+      <trans-unit id="sessionQa.workshopCancel" datatype="html">
+        <source>Analyse abbrechen</source>
+        <target>Cancel analysis</target>
+      </trans-unit>
+      <trans-unit id="sessionQa.workshopClarification" datatype="html">
+        <source>Aufgabenklärung</source>
+        <target>Task clarification</target>
+      </trans-unit>
+      <trans-unit id="sessionQa.moderationClear" datatype="html">
+        <source>Labelfilter zurücksetzen (<x id="INTERPOLATION" equiv-text="{{ hints }}"/>)</source>
+        <target>Clear label filters (<x id="INTERPOLATION" equiv-text="{{ hints }}"/>)</target>
+      </trans-unit>
+      <trans-unit id="sessionQa.workshopCoverage" datatype="html">
+        <source><x id="INTERPOLATION" equiv-text="{{ formatCount(qaModerationCoverage().analyzed) }}"/> von <x id="INTERPOLATION_1" equiv-text="{{ formatCount(qaModerationCoverage().total) }}"/> geladenen Fragen eingeordnet.</source>
+        <target>Classified <x id="INTERPOLATION" equiv-text="{{ formatCount(qaModerationCoverage().analyzed) }}"/> of <x id="INTERPOLATION_1" equiv-text="{{ formatCount(qaModerationCoverage().total) }}"/> loaded questions.</target>
+      </trans-unit>
+      <trans-unit id="sessionQa.moderationEmpty" datatype="html">
+        <source>Keine Fragen mit passenden Labels in dieser Ansicht.</source>
+        <target>No questions in this view match the selected labels.</target>
+      </trans-unit>
+      <trans-unit id="sessionQa.workshopFailed" datatype="html">
+        <source>Die Analyse wurde unterbrochen. Versuche es erneut.</source>
+        <target>Analysis was interrupted. Try again.</target>
+      </trans-unit>
+      <trans-unit id="sessionQa.workshopParticipationBlocked" datatype="html">
+        <source>Teilnahme blockiert</source>
+        <target>Unable to participate</target>
+      </trans-unit>
+      <trans-unit id="sessionQa.workshopRunning" datatype="html">
+        <source>Analyse läuft.</source>
+        <target>Analysis in progress.</target>
+      </trans-unit>
+      <trans-unit id="sessionQa.workshopWorkingTime" datatype="html">
+        <source>Mehr Bearbeitungszeit</source>
+        <target>More time for the task</target>
+      </trans-unit>
+      <trans-unit id="sessionQa.moderationProfileGroup" datatype="html">
+        <source>Veranstaltungsart</source>
+        <target>Event type</target>
+      </trans-unit>
+      <trans-unit id="sessionQa.profileWorkshop" datatype="html">
+        <source>Workshop</source>
+        <target>Workshop</target>
+      </trans-unit>
+      <trans-unit id="sessionQa.profilePanel" datatype="html">
+        <source>Panel</source>
+        <target>Panel</target>
+      </trans-unit>
+      <trans-unit id="sessionQa.panelFollowUp" datatype="html">
+        <source>Nachfrage</source>
+        <target>Follow-up question</target>
+      </trans-unit>
+      <trans-unit id="sessionQa.panelEvidence" datatype="html">
+        <source>Belegfrage</source>
+        <target>Evidence request</target>
+      </trans-unit>
+      <trans-unit id="sessionQa.panelCounterpoint" datatype="html">
+        <source>Gegenposition</source>
+        <target>Counterpoint</target>
+      </trans-unit>
+      <trans-unit id="sessionQa.panelPractice" datatype="html">
+        <source>Praxisfrage</source>
+        <target>Question about practical application</target>
+      </trans-unit>
+      <trans-unit id="sessionQa.profileGeneral" datatype="html">
+        <source>Allgemein</source>
+        <target>General</target>
+      </trans-unit>
+      <trans-unit id="sessionQa.profileTeaching" datatype="html">
+        <source>Lehre</source>
+        <target>Teaching</target>
+      </trans-unit>
+      <trans-unit id="sessionQa.profileTalk" datatype="html">
+        <source>Vortrag</source>
+        <target>Talk</target>
+      </trans-unit>
+      <trans-unit id="sessionQa.profileSeminar" datatype="html">
+        <source>Seminar</source>
+        <target>Seminar</target>
+      </trans-unit>
+      <trans-unit id="sessionQa.profileWebinar" datatype="html">
+        <source>Webinar</source>
+        <target>Webinar</target>
+      </trans-unit>
+      <trans-unit id="sessionQa.profileConference" datatype="html">
+        <source>Konferenz</source>
+        <target>Conference</target>
+      </trans-unit>
+      <trans-unit id="sessionQa.labelSubject" datatype="html">
+        <source>Inhaltliche Frage</source>
+        <target>Question about the topic</target>
+      </trans-unit>
+      <trans-unit id="sessionQa.labelProcess" datatype="html">
+        <source>Ablauf und Organisation</source>
+        <target>Schedule and logistics</target>
+      </trans-unit>
+      <trans-unit id="sessionQa.labelTechnology" datatype="html">
+        <source>Technische Hilfe</source>
+        <target>Technical help</target>
+      </trans-unit>
+      <trans-unit id="sessionQa.labelAccessibility" datatype="html">
+        <source>Barrierefreiheit</source>
+        <target>Accessibility</target>
+      </trans-unit>
+      <trans-unit id="sessionQa.labelClarification" datatype="html">
+        <source>Verständnisfrage</source>
+        <target>Request for clarification</target>
+      </trans-unit>
+      <trans-unit id="sessionQa.labelRecap" datatype="html">
+        <source>Bitte um Wiederholung</source>
+        <target>Request to go over a point again</target>
+      </trans-unit>
+      <trans-unit id="sessionQa.labelPace" datatype="html">
+        <source>Tempo</source>
+        <target>Pace</target>
+      </trans-unit>
+      <trans-unit id="sessionQa.labelMaterialError" datatype="html">
+        <source>Möglicher Materialfehler</source>
+        <target>Possible error in the materials</target>
+      </trans-unit>
+      <trans-unit id="sessionQa.labelAssessment" datatype="html">
+        <source>Prüfungsfrage</source>
+        <target>Question about the exam</target>
+      </trans-unit>
+      <trans-unit id="sessionQa.labelInDepth" datatype="html">
+        <source>Vertiefungsfrage</source>
+        <target>In-depth question</target>
+      </trans-unit>
+      <trans-unit id="sessionQa.labelSlides" datatype="html">
+        <source>Folien und Material</source>
+        <target>Slides and materials</target>
+      </trans-unit>
+      <trans-unit id="sessionQa.labelFeedback" datatype="html">
+        <source>Feedback erbeten</source>
+        <target>Feedback requested</target>
+      </trans-unit>
+      <trans-unit id="sessionQa.labelMethod" datatype="html">
+        <source>Methodenfrage</source>
+        <target>Question about the method</target>
+      </trans-unit>
+      <trans-unit id="sessionQa.labelResult" datatype="html">
+        <source>Ergebnis teilen</source>
+        <target>Share an outcome</target>
+      </trans-unit>
+      <trans-unit id="sessionQa.labelThesis" datatype="html">
+        <source>These zur Diskussion</source>
+        <target>Position for discussion</target>
+      </trans-unit>
+      <trans-unit id="sessionQa.labelDiscussion" datatype="html">
+        <source>Diskussionsimpuls</source>
+        <target>Discussion starter</target>
+      </trans-unit>
+      <trans-unit id="sessionQa.labelAccess" datatype="html">
+        <source>Zugang und Anmeldung</source>
+        <target>Access and registration</target>
+      </trans-unit>
+      <trans-unit id="sessionQa.labelAudioVideo" datatype="html">
+        <source>Ton und Bild</source>
+        <target>Audio and video</target>
+      </trans-unit>
+      <trans-unit id="sessionQa.labelRecording" datatype="html">
+        <source>Aufzeichnung</source>
+        <target>Recording</target>
+      </trans-unit>
+      <trans-unit id="sessionQa.labelProgramme" datatype="html">
+        <source>Programmfrage</source>
+        <target>Question about the program</target>
+      </trans-unit>
+      <trans-unit id="sessionQa.labelRoom" datatype="html">
+        <source>Raum und Orientierung</source>
+        <target>Room and directions</target>
+      </trans-unit>
+      <trans-unit id="sessionQa.labelNetworking" datatype="html">
+        <source>Vernetzung und Austausch</source>
+        <target>Networking</target>
+      </trans-unit>
+      <trans-unit id="sessionQa.labelQuestionForAll" datatype="html">
+        <source>Frage an alle auf dem Panel</source>
+        <target>Question for the whole panel</target>
+      </trans-unit>
+      <trans-unit id="sessionQa.labelPerspective" datatype="html">
+        <source>Fehlende Perspektive</source>
+        <target>Missing perspective</target>
+      </trans-unit>
+      <trans-unit id="sessionQa.customLabelGroup" datatype="html">
+        <source>Labels des Hosts</source>
+        <target>Host labels</target>
+      </trans-unit>
+      <trans-unit id="sessionQa.customLabelName" datatype="html">
+        <source>Eigenes Label</source>
+        <target>Custom label</target>
+      </trans-unit>
+      <trans-unit id="sessionQa.customLabelLimit" datatype="html">
+        <source>Maximale Anzahl eigener Labels erreicht.</source>
+        <target>You’ve reached the limit for custom labels.</target>
+      </trans-unit>
+      <trans-unit id="sessionQa.customLabelAddAction" datatype="html">
+        <source>Label anlegen</source>
+        <target>Create label</target>
+      </trans-unit>
+      <trans-unit id="sessionQa.customLabelAddError" datatype="html">
+        <source>Das eigene Label konnte nicht angelegt werden.</source>
+        <target>Could not create the custom label.</target>
+      </trans-unit>
+      <trans-unit id="sessionQa.withoutManualLabels" datatype="html">
+        <source>Ohne Label</source>
+        <target>No label</target>
+      </trans-unit>
+      <trans-unit id="sessionQa.manualLabelsHidden" datatype="html">
+        <source>Manuelle Label-Auswahl ausgeblendet.</source>
+        <target>Manual label selection is hidden.</target>
+      </trans-unit>
+      <trans-unit id="sessionQa.removeNamedLabelAria" datatype="html">
+        <source>Label <x id="label" equiv-text="label"/> entfernen</source>
+        <target>Remove label <x id="label" equiv-text="label"/></target>
+      </trans-unit>
+      <trans-unit id="sessionQa.labelCatalogCommonGroup" datatype="html">
+        <source>Allgemeine Anliegen</source>
+        <target>General topics</target>
+      </trans-unit>
+      <trans-unit id="sessionQa.aiAssignedLabel" datatype="html">
+        <source><x id="label" equiv-text="label"/> (KI)</source>
+        <target><x id="label" equiv-text="label"/> (AI)</target>
+      </trans-unit>
+      <trans-unit id="sessionQa.labelCatalogTitle" datatype="html">
+        <source>Label-Katalog</source>
+        <target>Label catalog</target>
+      </trans-unit>
+      <trans-unit id="sessionQa.labelsAndFiltersTitle" datatype="html">
+        <source>Labels und Filter</source>
+        <target>Labels and filters</target>
+      </trans-unit>
+      <trans-unit id="sessionQa.labelCatalogActive" datatype="html">
+        <source>Für Autor:innen ist der Katalog <x id="INTERPOLATION" equiv-text="{{ catalogName }}"/> aktiv.</source>
+        <target>The <x id="INTERPOLATION" equiv-text="{{ catalogName }}"/> catalog is active for contributors.</target>
+      </trans-unit>
+      <trans-unit id="sessionQa.useLabelCatalog" datatype="html">
+        <source>Für Autor:innen verwenden</source>
+        <target>Use for contributors</target>
+      </trans-unit>
+      <trans-unit id="sessionQa.labelCatalogSaveError" datatype="html">
+        <source>Der Label-Katalog konnte nicht gespeichert werden.</source>
+        <target>Could not save the label catalog.</target>
+      </trans-unit>
+      <trans-unit id="sessionQa.autoLabelNew" datatype="html">
+        <source>Neue Beiträge automatisch labeln</source>
+        <target>Label new posts automatically</target>
+      </trans-unit>
+      <trans-unit id="sessionQa.autoLabelActive" datatype="html">
+        <source>Automatisches Labeling für <x id="INTERPOLATION" equiv-text="{{ profileName }}"/> aktiv.</source>
+        <target>Automatic labeling is active for <x id="INTERPOLATION" equiv-text="{{ profileName }}"/>.</target>
+      </trans-unit>
+      <trans-unit id="sessionQa.autoLabelPending" datatype="html">
+        <source><x id="INTERPOLATION" equiv-text="{{ formatCount(pending) }}"/> in der Warteschlange.</source>
+        <target><x id="INTERPOLATION" equiv-text="{{ formatCount(pending) }}"/> queued.</target>
+      </trans-unit>
+      <trans-unit id="sessionQa.autoLabelSaveError" datatype="html">
+        <source>Die Auswahl für das automatische Labeling konnte nicht gespeichert werden.</source>
+        <target>Could not save your automatic labeling selection.</target>
+      </trans-unit>
+      <trans-unit id="sessionQa.chooseOwnLabel" datatype="html">
+        <source>Label auswählen</source>
+        <target>Choose a label</target>
+      </trans-unit>
+      <trans-unit id="sessionQa.removeOwnLabel" datatype="html">
+        <source>Label entfernen</source>
+        <target>Remove label</target>
+      </trans-unit>
+      <trans-unit id="sessionQa.ownLabelSaveError" datatype="html">
+        <source>Das Label konnte nicht gespeichert werden.</source>
+        <target>Could not save the label.</target>
+      </trans-unit>
+      <trans-unit id="sessionQa.autoLabelFailed" datatype="html">
+        <source><x id="INTERPOLATION" equiv-text="{{ formatCount(failed) }}"/> konnten nicht ausgewertet werden.</source>
+        <target><x id="INTERPOLATION" equiv-text="{{ formatCount(failed) }}"/> could not be analyzed.</target>
       </trans-unit>
   </body>
   </file>

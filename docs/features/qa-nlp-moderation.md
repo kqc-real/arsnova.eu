@@ -150,6 +150,48 @@ HOST_TOKEN=… SESSION_CODE=AB12CD PARTICIPANTS=500 npm run load:artillery:500
 
 Ohne `HOST_TOKEN` stellt der Runner ein neues Host-Token aus und ersetzt das bisherige in Redis.
 
+## Label-Kataloge für das Q&A-Forum
+
+Im Q&A-Forum öffnet der Host **Auswertung & Werkzeuge → Labels und Filter**. Das Akkordeon zeigt oben den für Autor:innen aktiven Katalog. Im geöffneten Bereich stehen die Veranstaltungsarten und die Filterlabels in alphabetischer Reihenfolge. Der Host wählt eine Veranstaltungsart und speichert sie mit **Für Autor:innen verwenden**. **Allgemein** ist der Standard. Die Filteransicht kann der Host jederzeit wechseln. Der für Autor:innen gespeicherte Katalog wechselt erst mit dem Speichern.
+
+| Veranstaltungsart | Beispiele für passende Labels                                           |
+| ----------------- | ----------------------------------------------------------------------- |
+| Allgemein         | Verständnisfrage, Inhaltliche Frage, Ablauf und Organisation            |
+| Lehre             | Prüfungsfrage, Bitte um Wiederholung, Tempo, Möglicher Materialfehler   |
+| Vortrag           | Vertiefungsfrage, Belegfrage, Folien und Material                       |
+| Workshop          | Aufgabenklärung, Mehr Bearbeitungszeit, Methodenfrage, Feedback erbeten |
+| Seminar           | These zur Diskussion, Gegenposition, Diskussionsimpuls                  |
+| Webinar           | Zugang und Anmeldung, Ton und Bild, Aufzeichnung                        |
+| Konferenz         | Programmfrage, Raum und Orientierung, Vernetzung und Austausch          |
+| Panel             | Belegfrage, Frage an alle auf dem Panel, Fehlende Perspektive           |
+
+Autor:innen können auch bei deaktivierter Text-KI ein Label am eigenen Beitrag auswählen, wechseln oder entfernen. Beiträge ohne gespeichertes Labelprofil übernehmen den aktuellen Katalog. Beiträge mit einer gespeicherten Zuordnung behalten ihr Profil, auch nach einem Katalogwechsel oder wenn jemand das eigene Label entfernt. Der Host kann in der geladenen Ansicht nach den gespeicherten Labels filtern. Mehrere ausgewählte Filter werden mit Oder verknüpft.
+
+Das Label-Menü am eigenen Beitrag sitzt rechts vor dem Papierkorb. Im Menü steht die Veranstaltungsart oben. Auf ihre Labels folgt der Abschnitt **Allgemeine Anliegen**. Beide Gruppen sind in der Anzeigesprache alphabetisch sortiert. Ein Häkchen markiert das gewählte Label. **Label entfernen** steht unterhalb der Auswahl.
+
+Mit **Ohne Label** blendet der Host die Label-Menüs an den Beiträgen im Forum aus. Bereits vergebene Labels bleiben sichtbar. Die automatische Vergabe läuft weiter, sofern sie aktiviert ist. Der Host und die jeweiligen Autor:innen können ein KI-Label direkt über das Kreuz am Label entfernen. Mit **Für Autor:innen verwenden** schaltet der Host die Label-Menüs wieder ein.
+
+Mit **Labels und Filter → Eigenes Label** ergänzt der Host bei geöffnetem Forum bis zu 24 sitzungseigene Labels mit jeweils bis zu 40 Zeichen. Sie stehen alphabetisch vor dem Standardkatalog, sowohl im Host-Filter als auch im Label-Menü am Beitrag. Der Host kann ein Label an einem Beitrag setzen, wechseln oder entfernen. Autor:innen wählen Host-Labels am eigenen Beitrag aus und können sie dort wieder entfernen. Ein manuell vergebenes Label bleibt auch bei einer laufenden KI-Analyse erhalten.
+
+## Optionale Text-KI für Workshop und Panel
+
+Für den lokalen Pilotversuch zuerst die private Qwen-Runtime starten. Im Backend zusätzlich zu `OPEN_WEIGHT_LLM_ENABLED=true` und der Verbindung zur Runtime `QA_MODERATION_HINTS_ENABLED=true` setzen. Der Schalter ist standardmäßig aus. Bereits konfigurierte Installationen können `QA_WORKSHOP_HINTS_ENABLED` weiterverwenden, solange der neue Schalter ungesetzt ist. [Anleitung zur lokalen Text-KI](../onboarding.md#optional-lokale-text-ki-qwen3-4b)
+
+**Neue Beiträge automatisch labeln** ist für Workshop und Panel verfügbar und speichert das entsprechende Katalogprofil. Ist das Auswahlmenü sichtbar, erscheint darin der Katalog dieses Profils. Neue Beiträge erscheinen nach dem Speichern sofort. Die Datenbank merkt die Analyse im selben Schreibvorgang vor und der Worker verarbeitet sie mit der privaten Text-KI. Ein erneuter Klick auf die aktive Schaltfläche oder das Speichern eines anderen Katalogs für Autor:innen beendet die automatische Vormerkung für neue Beiträge.
+
+| Profil   | Hinweise                                                    |
+| -------- | ----------------------------------------------------------- |
+| Workshop | Aufgabenklärung, mehr Bearbeitungszeit, Teilnahme blockiert |
+| Panel    | Nachfrage, Belegfrage, Gegenposition, Praxisfrage           |
+
+Der Worker übernimmt den ersten passenden Modellhinweis in der Reihenfolge des Profils. Beiträge ohne passenden Hinweis bleiben ohne Label. Autor:innen können auf ihrem Beitrag ein Label aus dem gespeicherten Profil auswählen, das Label wechseln oder es entfernen. Ihre Entscheidung gilt auch bei einer laufenden Analyse dauerhaft für diesen Beitrag. Automatische Labels werden nach einer Textschwärzung neu ausgewertet.
+
+Automatisch vergebene Labels tragen am Beitrag den Zusatz **(KI)**. Sobald Autor:innen ein Label selbst auswählen, entfällt der Zusatz. Im Host-Filter zählt in beiden Fällen der Labelname.
+
+Der Fortschritt bezieht sich auf das gewählte Profil. Die Host-Liste übernimmt gespeicherte Labels und zeigt noch vorgemerkte Analysen an. **Diese Ansicht analysieren** ist für Beiträge ohne gespeichertes Labelprofil verfügbar. Bei einem Wechsel der Filteransicht endet die manuelle Analyse, die Auswahl der Hinweise wird zurückgesetzt und die automatisch vorgemerkten Aufträge behalten ihr ursprüngliches Profil.
+
+Zu Beginn sind alle Fragen der Ansicht sichtbar. Mit mehreren gewählten Hinweisen genügt ein passendes Label. Jede Frage erscheint einmal. Die vorhandene Suche und Statusauswahl gelten weiter.
+
 ## Nächster Slice
 
 Story 8.9c (generative Moderationszusammenfassung) hat Vertrag, Host-UI und privaten Adapter ohne LLM; Kill-Switch default aus. Produktiv `QA_NLP_ENABLED` nicht stillschweigend auf `true` setzen; Slang-Qualität und ein Sentence-Transformer (`multilingual-e5-*`) bleiben optionale Folgearbeit, kein Hotpath-Zwang nach diesem Lasttest.
