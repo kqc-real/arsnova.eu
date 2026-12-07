@@ -1080,7 +1080,7 @@ Veröffentlichung für ARM64 und amd64 nativ gebaut, mit dem echten
 italienischen Modell geprüft und gescannt.
 
 `node --test scripts/ci/*.test.mjs scripts/deploy/*.test.mjs` prüft auch
-die CI-Zielauswahl, die Zuordnung der veröffentlichten Digest-Paare und
+die CI-Zielauswahl, die dauerhafte LLM-Abschaltung je Ziel, die Zuordnung der veröffentlichten Digest-Paare und
 beide Deploypfade mit simulierten Docker-Hosts. Für die Abnahme auf einem
 neuen amd64-Produktionshost zwei freigegebene Releases verwenden und
 Erstdeploy, Folgeupdate, Rollback und Recover mit passenden Digests prüfen.

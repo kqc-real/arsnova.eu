@@ -412,6 +412,10 @@ nicht die offene S6.5-Zielhostabnahme.
   (`github.sha`) noch der aktuelle `main`-HEAD ist. Liest danach
   `DEPLOY_TARGETS` für die Deploy-Matrix. Zulässig sind `arm64` (Standard),
   `amd64` oder beide als Kommaliste. Ein ungültiger Wert stoppt den Deploy.
+  `DEPLOY_LLM_DISABLED_TARGETS` verwendet dieselbe Zielliste und markiert
+  ausgewählte Hosts, auf denen der Release den privaten LLM-Zugriff über
+  `OPEN_WEIGHT_LLM_ENABLED=false` dauerhaft deaktiviert. Ohne Eintrag
+  verbleibt die lokale Einstellung des App-Hosts.
 - **Wo?** Deploy-Freshness-Job in [../.github/workflows/ci.yml](../.github/workflows/ci.yml).
 - **Wann?** Nur bei `push` auf `main` und wenn `DEPLOY_ENABLED=true` gesetzt ist, nach allen Quality-Gates. Läuft auch nach einem docs-only-Commit auf `main`, weil `docs_only` dort nicht gesetzt wird.
 - **Warum?** Verhindert stale Deployments: Ein älterer, langsamer CI-Lauf darf keinen inzwischen überholten Commit mehr produktiv ausrollen. Der neuere `main`-HEAD muss dann selbst deployen können, sonst bleibt ein bereits gebautes UI-Image unveröffentlicht.

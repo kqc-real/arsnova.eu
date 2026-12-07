@@ -204,8 +204,18 @@ test('veröffentlichte ARM64-Artefakte können keinem amd64-Image-Paar beigemisc
 });
 
 const selectionScript = fileURLToPath(new URL('./resolve-deploy-targets.sh', import.meta.url));
-const arm64 = { arch: 'arm64', environment: 'production', secret_suffix: '' };
-const amd64 = { arch: 'amd64', environment: 'production-amd64', secret_suffix: '_AMD64' };
+const arm64 = {
+  arch: 'arm64',
+  environment: 'production',
+  secret_suffix: '',
+  disable_private_llm: false,
+};
+const amd64 = {
+  arch: 'amd64',
+  environment: 'production-amd64',
+  secret_suffix: '_AMD64',
+  disable_private_llm: false,
+};
 
 for (const [value, expected] of [
   ['', [arm64]],
@@ -216,7 +226,7 @@ for (const [value, expected] of [
 ]) {
   test(`Deploy-Matrix für ${value || 'Standard'}`, () => {
     const result = spawnSync('bash', [selectionScript], {
-      env: { ...process.env, DEPLOY_TARGETS: value },
+      env: { ...process.env, DEPLOY_TARGETS: value, DEPLOY_LLM_DISABLED_TARGETS: '' },
       encoding: 'utf8',
     });
     assert.equal(result.status, 0, result.stderr);
@@ -227,11 +237,38 @@ for (const [value, expected] of [
 test('ungültige oder mehrfache Ziele erzeugen keine Deploy-Matrix', () => {
   for (const value of ['all', 'arm64,arm64', 'arm64,amd64,', 'arm64\namd64']) {
     const result = spawnSync('bash', [selectionScript], {
-      env: { ...process.env, DEPLOY_TARGETS: value },
+      env: { ...process.env, DEPLOY_TARGETS: value, DEPLOY_LLM_DISABLED_TARGETS: '' },
       encoding: 'utf8',
     });
     assert.equal(result.status, 1, result.stdout);
     assert.equal(result.stdout, '');
     assert.match(result.stderr, /DEPLOY_TARGETS/);
   }
+});
+
+test('CI schaltet den privaten LLM-Zugriff nur für die gewählten Zielarchitekturen ab', () => {
+  for (const [disabled, expected] of [
+    ['arm64', [true, false]],
+    ['amd64', [false, true]],
+    ['arm64,amd64', [true, true]],
+  ]) {
+    const result = spawnSync('bash', [selectionScript], {
+      env: { ...process.env, DEPLOY_TARGETS: 'arm64,amd64', DEPLOY_LLM_DISABLED_TARGETS: disabled },
+      encoding: 'utf8',
+    });
+    assert.equal(result.status, 0, result.stderr);
+    const targets = JSON.parse(result.stdout.slice('targets='.length));
+    assert.deepEqual(
+      targets.map((target) => target.disable_private_llm),
+      expected,
+    );
+  }
+
+  const invalid = spawnSync('bash', [selectionScript], {
+    env: { ...process.env, DEPLOY_TARGETS: 'amd64', DEPLOY_LLM_DISABLED_TARGETS: 'all' },
+    encoding: 'utf8',
+  });
+  assert.equal(invalid.status, 1);
+  assert.match(invalid.stderr, /DEPLOY_LLM_DISABLED_TARGETS/);
+  assert.equal(invalid.stdout, '');
 });

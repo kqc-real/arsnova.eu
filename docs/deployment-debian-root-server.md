@@ -1264,17 +1264,26 @@ Einzelbetrieb wechselt der automatische Release in den Standardmodus
 
 ### 10.3 GitHub Repository Secrets & Variables (Settings → Secrets and variables → Actions)
 
-| Typ                           | Name                                                             | Wert                                                                                                |
-| ----------------------------- | ---------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
-| Repository-Variable           | `DEPLOY_ENABLED`                                                 | `true` nach erfolgreicher Serverprüfung. Ohne Freigabe überspringt CI den Deploy.                   |
-| Repository-Variable           | `DEPLOY_TARGETS`                                                 | `arm64` (Standard), `amd64` oder `arm64,amd64`. Die Auswahl wirkt beim nächsten Release auf `main`. |
-| Secrets in `production`       | `DEPLOY_HOST`, `DEPLOY_USER`, `DEPLOY_SSH_KEY`                   | SSH-Zugang für den ARM64-Server.                                                                    |
-| Secrets in `production-amd64` | `DEPLOY_HOST_AMD64`, `DEPLOY_USER_AMD64`, `DEPLOY_SSH_KEY_AMD64` | Eigener SSH-Zugang für den amd64-Server.                                                            |
+| Typ                           | Name                                                             | Wert                                                                                                                      |
+| ----------------------------- | ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| Repository-Variable           | `DEPLOY_ENABLED`                                                 | `true` nach erfolgreicher Serverprüfung. Ohne Freigabe überspringt CI den Deploy.                                         |
+| Repository-Variable           | `DEPLOY_TARGETS`                                                 | `arm64` (Standard), `amd64` oder `arm64,amd64`. Die Auswahl wirkt beim nächsten Release auf `main`.                       |
+| Repository-Variable           | `DEPLOY_LLM_DISABLED_TARGETS`                                    | Optional `arm64`, `amd64` oder `arm64,amd64`. Diese Deploy-Ziele schalten den privaten LLM-Zugriff auf ihrem App-Host ab. |
+| Secrets in `production`       | `DEPLOY_HOST`, `DEPLOY_USER`, `DEPLOY_SSH_KEY`                   | SSH-Zugang für den ARM64-Server.                                                                                          |
+| Secrets in `production-amd64` | `DEPLOY_HOST_AMD64`, `DEPLOY_USER_AMD64`, `DEPLOY_SSH_KEY_AMD64` | Eigener SSH-Zugang für den amd64-Server.                                                                                  |
 
 Je Host einen öffentlichen DNS-Namen mit gültigem TLS-Zertifikat für SSH und
 HTTPS-Smoke angeben. Der Standard-Account ist `deploy` mit Docker-, Git- und
 der geprüften Nginx-Freigabe. Den zugehörigen öffentlichen Schlüssel in
 `authorized_keys` des jeweiligen Hosts hinterlegen.
+
+Die LLM-Abschaltung greift beim nächsten Deploy des jeweiligen Ziels. Zum
+Beispiel setzt `DEPLOY_LLM_DISABLED_TARGETS=amd64` bei gleichzeitigem Deploy
+beider Hosts nur auf amd64 `OPEN_WEIGHT_LLM_ENABLED=false` in
+`.env.production`. Die Einstellung bleibt bei Neustart, Rollback und Recover
+wirksam. Zur Wiederfreigabe das Ziel aus der Variable entfernen und die
+[Freigabe auf dem App-Host](operations/OPEN-WEIGHT-LLM-SECOND-HOST-RUNBOOK.md#122-kurzen-produktiven-test-aktivieren)
+bewusst wieder vornehmen.
 
 ### 10.4 Eigener Deploy-Branch, Pfad oder SSH-Port
 

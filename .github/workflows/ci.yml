@@ -2436,6 +2436,7 @@ jobs:
         id: targets
         env:
           DEPLOY_TARGETS: ${{ vars.DEPLOY_TARGETS }}
+          DEPLOY_LLM_DISABLED_TARGETS: ${{ vars.DEPLOY_LLM_DISABLED_TARGETS }}
         run: bash scripts/ci/resolve-deploy-targets.sh >> "$GITHUB_OUTPUT"
 
   # ─── Deploy (nur Push auf main, nach allen Qualitäts-Gates) ───────────────────
@@ -2462,6 +2463,7 @@ jobs:
       DEPLOY_BRANCH: main
       DEPLOY_SHA: ${{ github.sha }}
       ARSNOVA_REQUIRED_DEPLOY_ARCH: ${{ matrix.target.arch }}
+      DEPLOY_DISABLE_PRIVATE_LLM: ${{ matrix.target.disable_private_llm }}
       DEPLOY_IMAGE: ${{ needs.publish-image.outputs[format('image_ref_{0}', matrix.target.arch)] }}
       DEPLOY_SPACY_IMAGE: ${{ needs.publish-image.outputs[format('spacy_image_ref_{0}', matrix.target.arch)] }}
       DEPLOY_SMOKE_URL: https://${{ secrets[format('DEPLOY_HOST{0}', matrix.target.secret_suffix)] }}
@@ -2488,7 +2490,7 @@ jobs:
           username: ${{ secrets[format('DEPLOY_USER{0}', matrix.target.secret_suffix)] }}
           key: ${{ secrets[format('DEPLOY_SSH_KEY{0}', matrix.target.secret_suffix)] }}
           port: 22
-          envs: DEPLOY_DIR,DEPLOY_BRANCH,DEPLOY_SHA,DEPLOY_IMAGE,DEPLOY_SPACY_IMAGE,DEPLOY_SMOKE_URL,ARSNOVA_REQUIRED_DEPLOY_ARCH
+          envs: DEPLOY_DIR,DEPLOY_BRANCH,DEPLOY_SHA,DEPLOY_IMAGE,DEPLOY_SPACY_IMAGE,DEPLOY_SMOKE_URL,ARSNOVA_REQUIRED_DEPLOY_ARCH,DEPLOY_DISABLE_PRIVATE_LLM
           command_timeout: 25m
           script: |
             set -e
@@ -2498,6 +2500,7 @@ jobs:
             export DEPLOY_IMAGE="$DEPLOY_IMAGE"
             export DEPLOY_SPACY_IMAGE="$DEPLOY_SPACY_IMAGE"
             export ARSNOVA_REQUIRED_DEPLOY_ARCH="$ARSNOVA_REQUIRED_DEPLOY_ARCH"
+            export DEPLOY_DISABLE_PRIVATE_LLM="$DEPLOY_DISABLE_PRIVATE_LLM"
             # Der Checkout selbst braucht freien Platz. Ein volles Dateisystem
             # darf den Server daher nicht vor deploy.sh in einem angerissenen
             # Zustand lassen. Nur reproduzierbaren Build-Cache und unreferenzierte

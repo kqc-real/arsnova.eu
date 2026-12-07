@@ -728,6 +728,14 @@ test "$(grep -c '^OPEN_WEIGHT_LLM_ENABLED=false$' .env.production)" -eq 1
 ./scripts/prod-compose.sh ps app
 ```
 
+Für eine Abschaltung per Release `DEPLOY_LLM_DISABLED_TARGETS` im GitHub-
+Repository auf `arm64`, `amd64` oder `arm64,amd64` setzen. Beim nächsten
+Deploy eines gewählten Hosts schreibt der Runner auf diesem App-Host
+`OPEN_WEIGHT_LLM_ENABLED=false`. Rollback und Recover verwenden weiterhin
+diese Einstellung. Zur Wiederfreigabe das Ziel aus der Variable entfernen
+und den App-Host wie in Abschnitt 12.2 freigeben. Die Einstellung steuert
+die Verbraucher auf dem App-Host.
+
 Die Runtime darf für weitere Messungen laufen bleiben. Soll sie ebenfalls stoppen:
 
 ```bash

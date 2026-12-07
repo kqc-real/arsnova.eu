@@ -22,6 +22,8 @@ source "$root/scripts/deploy/lib-deploy-state.sh"
 source "$root/scripts/deploy/lib-image-ref.sh"
 # shellcheck disable=SC1091
 source "$root/scripts/deploy/lib-arch.sh"
+# shellcheck disable=SC1091
+source "$root/scripts/deploy/lib-llm-policy.sh"
 require_canonical_deploy_image "${DEPLOY_IMAGE:-}" DEPLOY_IMAGE
 require_canonical_deploy_image "${DEPLOY_SPACY_IMAGE:-}" DEPLOY_SPACY_IMAGE
 if [[ "$DEPLOY_IMAGE" == "$DEPLOY_SPACY_IMAGE" ]]; then
@@ -108,6 +110,11 @@ require_image_compatible_with_host "$DEPLOY_IMAGE"
 docker pull "$DEPLOY_SPACY_IMAGE"
 require_image_compatible_with_host "$DEPLOY_SPACY_IMAGE"
 docker image inspect "$initial_image" >/dev/null
+case "${DEPLOY_DISABLE_PRIVATE_LLM:-false}" in
+  true) disable_private_llm "$root/.env.production" ;;
+  false) ;;
+  *) echo 'DEPLOY_DISABLE_PRIVATE_LLM muss true oder false sein.' >&2; exit 1 ;;
+esac
 if replicas rollback &&
   bash "$root/scripts/deploy.sh" &&
   replicas "$target_topology" &&

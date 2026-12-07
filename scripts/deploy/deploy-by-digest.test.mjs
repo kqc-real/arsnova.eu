@@ -2115,16 +2115,24 @@ for (const scenario of [
   {
     name: 'ARM64-Rollout',
     arch: 'arm64',
+    disableLlm: true,
     failure: '',
     steps: 'check mode rollback deploy up smoke',
   },
   {
     name: 'amd64-Rollout',
     arch: 'amd64',
+    disableLlm: true,
     failure: '',
     steps: 'check mode rollback deploy up smoke',
   },
-  { name: 'spaCy-Plattformkonflikt', arch: 'amd64', failure: 'platform', steps: 'check mode' },
+  {
+    name: 'spaCy-Plattformkonflikt',
+    arch: 'amd64',
+    disableLlm: true,
+    failure: 'platform',
+    steps: 'check mode',
+  },
   { name: 'konkurrierender Topologiewechsel', failure: 'lock', steps: '' },
   { name: 'fehlende Nginx-Rechte', failure: 'check', steps: 'check' },
   {
@@ -2133,7 +2141,8 @@ for (const scenario of [
     steps: 'check mode rollback deploy drain --recover up smoke',
   },
   {
-    name: 'fehlgeschlagener Smoke nach State-Rotation',
+    name: 'fehlgeschlagener Smoke nach State-Rotation mit LLM-Abschaltung',
+    disableLlm: true,
     failure: 'smoke',
     steps: 'check mode rollback deploy up smoke drain --rollback up smoke',
   },
@@ -2155,6 +2164,7 @@ for (const scenario of [
       'lib-deploy-state.sh',
       'lib-image-ref.sh',
       'lib-arch.sh',
+      'lib-llm-policy.sh',
       'release.sh',
     ];
     for (const name of deployLibs) {
@@ -2168,6 +2178,9 @@ for (const scenario of [
       join(work, 'deploy', 'production', 'nginx-pools.sh'),
     );
     writeFileSync(join(work, 'scripts/verify-production-serving.mjs'), '');
+    const prodEnv = join(work, '.env.production');
+    const localConfig = 'OPEN_WEIGHT_LLM_URL=http://10.0.0.20:8080\nQA_SUMMARY_ENABLED=true\n';
+    writeFileSync(prodEnv, `OPEN_WEIGHT_LLM_ENABLED=true\n${localConfig}`, { mode: 0o600 });
     writeRunnerSnapshot(stateDir, 'current.state', RUNNER_IMAGE_A, RUNNER_SHA_A);
     writeRunnerSnapshot(stateDir, 'target.state', RUNNER_IMAGE_B, RUNNER_SHA_B);
 
@@ -2197,6 +2210,9 @@ case "$step" in
     cp "$DEPLOY_DIR/.deploy-state/target.state" "$DEPLOY_DIR/.deploy-state/current.state"
     ;;
   --rollback)
+    if [[ "$DEPLOY_DISABLE_PRIVATE_LLM" == true ]]; then
+      grep -qx OPEN_WEIGHT_LLM_ENABLED=false "$DEPLOY_DIR/.env.production"
+    fi
     cp "$DEPLOY_DIR/.deploy-state/previous.state" "$DEPLOY_DIR/.deploy-state/current.state"
     rm "$DEPLOY_DIR/scripts/deploy/lib-operation-lock.sh"
     ;;
@@ -2255,6 +2271,7 @@ esac
         DEPLOY_SMOKE_URL: 'https://staging.test',
         ARSNOVA_REQUIRED_DEPLOY_ARCH: scenario.arch ?? 'arm64',
         TEST_ARCH: scenario.arch ?? 'arm64',
+        DEPLOY_DISABLE_PRIVATE_LLM: String(scenario.disableLlm === true),
         TEST_FAILURE: scenario.failure,
         TEST_STEPS: steps,
         PATH: `${mockBin}:${process.env.PATH}`,
@@ -2274,6 +2291,10 @@ esac
       assert.match(result.stderr, /Image-Architektur arm64.*Docker-Hostarchitektur amd64/);
     }
     assert.equal(existsSync(lock), scenario.failure === 'lock');
+    assert.equal(
+      readFileSync(prodEnv, 'utf8'),
+      `OPEN_WEIGHT_LLM_ENABLED=${scenario.disableLlm && scenario.failure !== 'platform' ? 'false' : 'true'}\n${localConfig}`,
+    );
     assert.deepEqual(
       readSnapshot(join(stateDir, 'current.state')),
       scenario.failure
@@ -2282,3 +2303,32 @@ esac
     );
   });
 }
+
+test('private LLM-Abschaltung schreibt einmalig eine maßgebliche Einstellung und erhält andere Werte', (t) => {
+  const dir = mkdtempSync(join(tmpdir(), 'arsnova-off-llm-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const file = join(dir, '.env.production');
+  const disabled = 'OPEN_WEIGHT_LLM_ENABLED=false\nQA_SUMMARY_ENABLED=true\n';
+  const lib = join(repoRoot, 'scripts/deploy/lib-llm-policy.sh');
+  for (const original of [
+    'OPEN_WEIGHT_LLM_ENABLED=true\nQA_SUMMARY_ENABLED=true\nOPEN_WEIGHT_LLM_ENABLED = "true"\n',
+    'QA_SUMMARY_ENABLED=true\n',
+  ]) {
+    writeFileSync(file, original);
+    const run = () =>
+      bash('source "$LLM_LIB"; disable_private_llm "$ENV_FILE"', {
+        LLM_LIB: lib,
+        ENV_FILE: file,
+      });
+    const first = run();
+    assert.equal(first.status, 0, first.stderr);
+    assert.deepEqual(
+      readFileSync(file, 'utf8').trim().split('\n').sort(),
+      disabled.trim().split('\n').sort(),
+    );
+    assert.equal(fileMode(file), '600');
+    const retry = run();
+    assert.equal(retry.status, 0, retry.stderr);
+    assert.equal(readFileSync(file, 'utf8').split('OPEN_WEIGHT_LLM_ENABLED=').length, 2);
+  }
+});
