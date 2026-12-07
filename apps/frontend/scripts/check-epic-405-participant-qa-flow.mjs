@@ -5,6 +5,7 @@
  * Prüft:
  * - Join mit eigenem Nickname in eine konfigurierte Q&A-Session
  * - Frage senden im offenen Kanal
+ * - Beitragstexte stehen mit und ohne Stimmensaldo und Abstimmknöpfe bündig
  * - Host sieht die Frage live
  * - Host-Sortierung Stimmensaldo, Klare Zustimmung und Geteilte Stimmen
  * - Favoritenfilter „Nur hervorgehobene“
@@ -741,6 +742,21 @@ async function main() {
       logStep(resetFocus, 'Suche: Tastatur, Einklappen, Persistenz und Clear-Fokus');
 
       await assertRankedQaHostViews(host, hostTrpc, created, seeded, failures);
+
+      await revealLatestQaQuestions(participant);
+      const ownText = participant.locator('.session-qa-card--own .session-qa-card__text');
+      const rankedText = participant.locator(
+        `[data-qa-id="${seeded.top.id}"] .session-qa-card__text`,
+      );
+      await rankedText.waitFor({ state: 'visible', timeout: QA_SURFACE_TIMEOUT_MS });
+      const [ownBounds, rankedBounds] = await Promise.all([
+        ownText.boundingBox(),
+        rankedText.boundingBox(),
+      ]);
+      const aligned =
+        ownBounds !== null && rankedBounds !== null && Math.abs(ownBounds.x - rankedBounds.x) < 1;
+      logStep(aligned, 'Beitragstexte mit und ohne Abstimmknöpfe stehen bündig');
+      if (!aligned) failures.push('Die Beitragstexte in der Teilnehmendenansicht sind versetzt.');
 
       await hostTrpc.session.end.mutate({ code: created.code });
       const closed = await participant

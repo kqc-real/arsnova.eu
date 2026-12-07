@@ -1371,6 +1371,40 @@ describe('qa router (Epic 8)', () => {
     expect(createCalls[0]?.[4]).toBe(createCalls[1]?.[4]);
   });
 
+  it.each([true, false])(
+    'übergibt die Text-KI-Freigabe an den atomaren Submit (%s)',
+    async (enabled) => {
+      vi.stubEnv('QA_MODERATION_HINTS_ENABLED', String(enabled));
+      vi.stubEnv('OPEN_WEIGHT_LLM_ENABLED', 'true');
+      rawQueryResults.createQuestion.push([
+        {
+          id: QUESTION_ID,
+          text: 'Welche Studie stützt das?',
+          upvoteCount: 0,
+          status: 'ACTIVE',
+          replayed: true,
+          createdAt: new Date('2026-03-13T12:00:00.000Z'),
+          participantQuestionCount: 1,
+          sessionQuestionCount: 1,
+        },
+      ]);
+      try {
+        await caller.submit({
+          sessionId: SESSION_ID,
+          participantId: PARTICIPANT_ID,
+          text: 'Welche Studie stützt das?',
+          idempotencyKey: IDEMPOTENCY_KEY,
+        });
+        const createCall = prismaMock.$queryRaw.mock.calls.find((call) =>
+          rawSqlText(call).includes('arsnova_create_qa_question'),
+        );
+        expect(createCall?.at(-1)).toBe(enabled);
+      } finally {
+        vi.unstubAllEnvs();
+      }
+    },
+  );
+
   it('begrenzt eine Session atomar auf 25.000 Fragen', async () => {
     rawQueryResults.createQuestion.push(new Error('ARSNOVA_QA_SESSION_LIMIT'));
 
@@ -2205,6 +2239,36 @@ describe('qa router (Epic 8)', () => {
     expect(result.pendingCount).toBe(1);
     expect(rawSqlText(prismaMock.$queryRaw.mock.calls[0] ?? [])).toContain("WHEN 'PENDING' THEN 1");
     expect(rawSqlText(prismaMock.$queryRaw.mock.calls[0] ?? [])).toContain('GREATEST(');
+  });
+
+  it('kennzeichnet gespeicherte KI-Labels, bis die Autor:innen sie selbst wählen oder entfernen', async () => {
+    prismaMock.session.findUnique.mockResolvedValue({
+      ...ACTIVE_QA_SESSION,
+      type: 'Q_AND_A',
+      qaEnabled: true,
+      qaOpen: true,
+      qaModerationMode: false,
+      qaQuestionCount: 3,
+    });
+    const storedLabel = {
+      ...rankedQaRow({ totalCount: 3 }),
+      moderationLabelProfile: 'panel',
+      moderationLabelState: 'READY',
+      moderationLabel: 'belegfrage',
+    };
+    rawQueryResults.rankedQuestions.push([
+      { ...storedLabel, id: QUESTION_ID, moderationLabelByAuthor: false },
+      { ...storedLabel, id: OTHER_PARTICIPANT_ID, moderationLabelByAuthor: true },
+      { ...storedLabel, id: IDEMPOTENCY_KEY, moderationLabel: null, moderationLabelByAuthor: true },
+    ]);
+
+    const { questions } = await hostCaller.list({ sessionId: SESSION_ID, moderatorView: true });
+
+    expect(questions.map((question) => question.moderationLabel)).toEqual([
+      { profile: 'panel', state: 'READY', label: 'belegfrage', assignedByAi: true },
+      { profile: 'panel', state: 'READY', label: 'belegfrage' },
+      { profile: 'panel', state: 'READY', label: null },
+    ]);
   });
 
   it('stellt PENDING im Host-Ranking vor ACTIVE und liefert seitenunabhängigen pendingCount', async () => {

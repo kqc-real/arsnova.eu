@@ -3,6 +3,29 @@ import { Prisma } from '@prisma/client';
 import { createHash, randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import {
+  AddQaCustomLabelInputSchema,
+  AddQaCustomLabelOutputSchema,
+  AnalyzeQaModerationHintsInputSchema,
+  AnalyzeQaModerationHintsOutputSchema,
+  AnalyzeQaWorkshopHintsInputSchema,
+  AnalyzeQaWorkshopHintsOutputSchema,
+  GetSessionInfoInputSchema,
+  QaModerationHintsAvailabilitySchema,
+  QaModerationHintsSettingsSchema,
+  QaModerationProfileSchema,
+  QaModerationAnalysisSchema,
+  QA_MODERATION_HINT_SCHEMAS,
+  QA_CUSTOM_LABEL_LIMIT,
+  QaContributionLabelDTOSchema,
+  SetQaAutoLabelProfileInputSchema,
+  SetQaLabelCatalogProfileInputSchema,
+  SetHostQaLabelInputSchema,
+  SetOwnQaLabelInputSchema,
+  isQaLabelForProfile,
+  type QaContributionLabelDTO,
+  type QaLabelSelection,
+  type AnalyzeQaModerationHintsInput,
+  type AnalyzeQaModerationHintsOutput,
   GetQaNlpRuntimeInputSchema,
   GetQaPendingReleaseSnapshotInputSchema,
   GetQaPresentProjectionInputSchema,
@@ -44,6 +67,7 @@ import { logger } from '../lib/logger';
 import { prisma } from '../db';
 import { isQaNlpEnabled } from '../lib/qaNlpConfig';
 import { getQaNlpMetrics } from '../lib/qaNlpQueue';
+import { isQaModerationHintsEnabled } from '../lib/openWeightLlmConfig';
 import { enqueueQaNlpJob, invalidateQaNlpForQuestion } from '../lib/qaNlpQueue';
 import { scheduleWordCloudSemanticEmbeddingPrewarm } from '../lib/wordCloudPrewarmQueue';
 import { isQaSummaryEnabled } from '../lib/qaSummaryConfig';
@@ -69,10 +93,11 @@ import {
   type QaNlpPersistCategory,
   type QaNlpPersistStatus,
 } from '../lib/qaNlpResult';
-import { hostProcedure, publicProcedure, router } from '../trpc';
+import { hostProcedure, publicProcedure, router, type Context } from '../trpc';
 import { assertParticipantCapability } from '../lib/participantAuth';
 import { recordQaQuestionAccepted, recordQaRatingChanged } from '../lib/qaTelemetry';
 import { publishQaQuestionsInvalidation } from '../lib/sessionStatusPubSub';
+import { notifyQaQuestionsChanged } from '../lib/sessionStatusPubSub';
 import { enqueueUsageStatisticEventAndSchedule } from '../lib/usageStatistic';
 import {
   emitQaQuestionsSignal,
@@ -103,6 +128,11 @@ type QaQuestionRecord = {
   passagesRedacted?: boolean | null;
   passagesRedactedAt?: Date | string | null;
   participantId: string;
+  moderationLabelProfile?: QaContributionLabelDTO['profile'] | null;
+  moderationLabelState?: QaContributionLabelDTO['state'] | null;
+  moderationLabel?: QaContributionLabelDTO['label'];
+  moderationCustomLabel?: string | null;
+  moderationLabelByAuthor?: boolean;
   nlpStatus?: QaNlpPersistStatus | null;
   nlpCategory?: QaNlpPersistCategory | null;
   nlpConfidence?: number | null;
@@ -179,6 +209,11 @@ function buildQaQuestionsSnapshot(
     z.infer<typeof QaQuestionsListDTOSchema>,
     | 'rankingRevision'
     | 'nextCursor'
+    | 'autoLabelProfile'
+    | 'autoLabelingAvailable'
+    | 'labelCatalogProfile'
+    | 'manualLabelsDisabled'
+    | 'customLabels'
     | 'totalCount'
     | 'forumVisibleCount'
     | 'ownQuestionCounts'
@@ -552,6 +587,28 @@ function mapQaQuestion(
     myVote: myUpvote ? (myUpvote.direction === 'DOWN' ? 'DOWN' : 'UP') : null,
     isOwn: !!participantId && question.participantId === participantId,
     hasUpvoted: !!myUpvote && myUpvote.direction !== 'DOWN',
+    ...(question.moderationLabelProfile &&
+    question.moderationLabelState &&
+    (question.moderationLabel ||
+      question.moderationCustomLabel ||
+      includeNlp ||
+      question.participantId === participantId)
+      ? {
+          moderationLabel: {
+            profile: question.moderationLabelProfile,
+            state: question.moderationLabelState,
+            label: question.moderationLabel ?? null,
+            ...(question.moderationCustomLabel
+              ? { customLabel: question.moderationCustomLabel }
+              : {}),
+            ...(question.moderationLabel &&
+            question.moderationLabelState === 'READY' &&
+            question.moderationLabelByAuthor === false
+              ? { assignedByAi: true }
+              : {}),
+          },
+        }
+      : {}),
     ...(shouldAttachQaNlp(includeNlp, question) ? { nlp: mapStoredQaNlpResult(question) } : {}),
   });
 }
@@ -630,6 +687,7 @@ type QaSubscriptionSessionSnapshot = {
   qaClosesAt: Date | null;
   sessionLifecycleRevision: number;
   qaRankingRevision: number;
+  qaLabelRevision?: number;
   participantRevision: number;
   qaModerationMode: boolean;
 } | null;
@@ -778,6 +836,7 @@ async function loadQaSubscriptionSessionSnapshot(
           qaRankingRevision: true,
           participantRevision: true,
           qaModerationMode: true,
+          qaLabelRevision: true,
         },
       }),
     QA_SUBSCRIPTION_SESSION_CACHE_TTL_MS,
@@ -939,6 +998,7 @@ async function buildQaQuestionPayloadFromDb(options: {
   authorNickname?: string;
   statuses?: Array<QaQuestionRecord['status']>;
   rankingRevision: string;
+  labelRevision?: number;
   totalCountHint?: number;
 }): Promise<RankedQaPage> {
   const search = options.search?.trim() ?? '';
@@ -1127,6 +1187,7 @@ async function buildQaQuestionPayloadFromDb(options: {
     ? [
         options.sessionId,
         options.rankingRevision,
+        options.labelRevision ?? 0,
         options.sortMode,
         options.pageSize,
         offset,
@@ -1253,6 +1314,202 @@ async function buildQaQuestionPayloadFromDb(options: {
   };
 }
 
+async function findModerationQuestion(code: string, id: string) {
+  const question = await prisma.qaQuestion.findFirst({
+    where: { id, status: { not: 'DELETED' }, session: { code } },
+    select: {
+      text: true,
+      moderationLabelProfile: true,
+      moderationLabelState: true,
+      moderationLabel: true,
+      session: { select: { status: true, endedAt: true, expiresAt: true } },
+    },
+  });
+  if (question) assertQaHostContentReadAllowed(question.session);
+  return question;
+}
+
+function getModerationHintsAvailability() {
+  return { enabled: isQaModerationHintsEnabled() };
+}
+
+async function findQaLabelSettingsSession(code: string) {
+  const session = await prisma.session.findUnique({
+    where: { code },
+    select: {
+      id: true,
+      type: true,
+      qaEnabled: true,
+      status: true,
+      endedAt: true,
+      expiresAt: true,
+    },
+  });
+  if (!session || !isQaEnabled(session)) {
+    throw new TRPCError({ code: 'NOT_FOUND', message: 'Q&A-Kanal nicht gefunden.' });
+  }
+  assertQaHostContentReadAllowed(session);
+  return session;
+}
+
+async function withOpenQaLabelSettings<T>(
+  sessionId: string,
+  update: (tx: Prisma.TransactionClient) => Promise<T>,
+): Promise<T> {
+  try {
+    return await prisma.$transaction(async (tx) => {
+      await tx.$executeRaw`SELECT arsnova_lock_qa_contribution_open(${sessionId})`;
+      return update(tx);
+    });
+  } catch (error) {
+    rethrowQaContributionError(error);
+  }
+}
+
+async function saveQaLabel(
+  sessionId: string,
+  questionId: string,
+  { label, customLabel }: QaLabelSelection,
+  participantId?: string,
+) {
+  try {
+    const saved = await prisma.$transaction(async (tx) => {
+      await tx.$executeRaw`SELECT arsnova_lock_qa_contribution_open(${sessionId})`;
+      const current = await tx.qaQuestion.findUnique({
+        where: { id: questionId, sessionId, ...(participantId ? { participantId } : {}) },
+        select: {
+          status: true,
+          moderationLabelProfile: true,
+          moderationLabelState: true,
+          moderationLabel: true,
+          moderationCustomLabel: true,
+          moderationLabelByAuthor: true,
+          session: {
+            select: {
+              qaLabelCatalogProfile: true,
+              qaCustomLabels: true,
+              qaManualLabelsDisabled: true,
+            },
+          },
+        },
+      });
+      if (!current || current.status === 'DELETED') {
+        throw new TRPCError({ code: 'NOT_FOUND', message: 'Frage nicht gefunden.' });
+      }
+      const profile =
+        current.moderationLabelProfile ?? current.session.qaLabelCatalogProfile ?? 'general';
+      const selection = {
+        profile,
+        state: 'READY' as const,
+        label,
+        ...(customLabel ? { customLabel } : {}),
+      };
+      if (current.session.qaManualLabelsDisabled) {
+        if (
+          label ||
+          customLabel ||
+          current.moderationCustomLabel ||
+          current.moderationLabelState === 'PENDING' ||
+          (current.moderationLabel &&
+            (current.moderationLabelByAuthor || current.moderationLabelState !== 'READY'))
+        ) {
+          throw new TRPCError({
+            code: 'FORBIDDEN',
+            message: 'In diesem Modus lassen sich nur KI-Labels entfernen.',
+          });
+        }
+        if (!current.moderationLabel) return { selection, changed: false };
+      }
+      if (label && !isQaLabelForProfile(profile, label)) {
+        throw new TRPCError({ code: 'BAD_REQUEST', message: 'Das Label passt nicht zum Profil.' });
+      }
+      if (customLabel && !current.session.qaCustomLabels.includes(customLabel)) {
+        throw new TRPCError({
+          code: 'BAD_REQUEST',
+          message: 'Das Label gehört nicht zur Session.',
+        });
+      }
+      const updated = await tx.qaQuestion.updateMany({
+        where: {
+          id: questionId,
+          sessionId,
+          ...(participantId ? { participantId } : {}),
+          status: { not: 'DELETED' },
+        },
+        data: {
+          moderationLabel: label,
+          moderationCustomLabel: customLabel ?? null,
+          moderationLabelProfile: profile,
+          moderationLabelState: 'READY',
+          moderationLabelByAuthor: true,
+          moderationLabelClaim: null,
+          moderationLabelNextAt: null,
+        },
+      });
+      if (updated.count !== 1) {
+        throw new TRPCError({ code: 'NOT_FOUND', message: 'Frage nicht gefunden.' });
+      }
+      await tx.session.update({
+        where: { id: sessionId },
+        data: { qaLabelRevision: { increment: 1 } },
+      });
+      return { selection, changed: true };
+    });
+    if (saved.changed) notifyQaQuestionsChanged(sessionId);
+    return saved.selection;
+  } catch (error) {
+    rethrowQaContributionError(error);
+  }
+}
+
+async function analyzeModerationHints(
+  input: AnalyzeQaModerationHintsInput,
+  ctx: Context & { hostSessionCode: string },
+  signal: AbortSignal | undefined,
+): Promise<AnalyzeQaModerationHintsOutput> {
+  if (!isQaModerationHintsEnabled()) return { status: 'disabled' };
+  const question = await findModerationQuestion(ctx.hostSessionCode, input.questionId);
+  if (!question || qaQuestionTextVersion(question.text) !== input.expectedTextVersion) {
+    return { status: 'stale' };
+  }
+  if (question.moderationLabelState === 'PENDING') return { status: 'busy' };
+  if (question.moderationLabelProfile && question.moderationLabelState === 'READY') {
+    return {
+      status: 'ready',
+      analysis: QaModerationAnalysisSchema.parse({
+        profile: input.profile,
+        hints: Object.fromEntries(
+          Object.keys(QA_MODERATION_HINT_SCHEMAS[input.profile].shape).map((key) => [
+            key,
+            key === question.moderationLabel,
+          ]),
+        ),
+      }),
+    };
+  }
+  const { runQaModerationInference } = await import('../lib/qaModerationInference');
+  const result = await runQaModerationInference(input.profile, question.text, signal);
+  if (
+    result.status === 'busy' ||
+    result.status === 'preempted' ||
+    result.status === 'circuit_open'
+  ) {
+    return { status: 'busy' };
+  }
+  if (
+    result.status !== 'completed' ||
+    result.output.taskType !== 'moderation_hints' ||
+    result.output.analysis.profile !== input.profile
+  ) {
+    return { status: 'unavailable' };
+  }
+  await assertHostSessionAccessFromContext(ctx, ctx.hostSessionCode);
+  const latest = await findModerationQuestion(ctx.hostSessionCode, input.questionId);
+  return latest?.text === question.text
+    ? { status: 'ready', analysis: result.output.analysis }
+    : { status: 'stale' };
+}
+
 export const qaRouter = router({
   list: publicProcedure
     .input(GetQaQuestionsInputSchema)
@@ -1275,6 +1532,11 @@ export const qaRouter = router({
           qaRankingRevision: true,
           qaQuestionCount: true,
           qaModerationMode: true,
+          qaAutoLabelProfile: true,
+          qaLabelCatalogProfile: true,
+          qaManualLabelsDisabled: true,
+          qaCustomLabels: true,
+          qaLabelRevision: true,
           onboardingAnonymousMode: true,
         },
       });
@@ -1385,6 +1647,7 @@ export const qaRouter = router({
           authorNickname,
           statuses: input.statuses,
           rankingRevision,
+          labelRevision: session.qaLabelRevision,
           totalCountHint:
             !input.search?.trim() &&
             !authorNickname &&
@@ -1443,6 +1706,17 @@ export const qaRouter = router({
         ownQuestionCounts.visible + ownQuestionCounts.pending + ownQuestionCounts.archived > 0;
       return buildQaQuestionsSnapshot(session, page.questions, contentState, serverNow, {
         rankingRevision,
+        ...(input.moderatorView
+          ? {
+              autoLabelingAvailable: isQaModerationHintsEnabled(),
+              autoLabelProfile: QaModerationProfileSchema.nullable().parse(
+                session.qaAutoLabelProfile ?? null,
+              ),
+            }
+          : {}),
+        labelCatalogProfile: session.qaLabelCatalogProfile ?? 'general',
+        ...(session.qaManualLabelsDisabled ? { manualLabelsDisabled: true } : {}),
+        ...(session.qaCustomLabels?.length ? { customLabels: session.qaCustomLabels } : {}),
         nextCursor: page.nextCursor,
         totalCount: page.totalCount,
         forumVisibleCount,
@@ -1584,6 +1858,163 @@ export const qaRouter = router({
         sortMode,
         ...(sortModeSource ? { sortModeSource } : {}),
       });
+    }),
+
+  moderationHintsAvailability: hostProcedure
+    .input(GetSessionInfoInputSchema)
+    .output(QaModerationHintsAvailabilitySchema)
+    .query(getModerationHintsAvailability),
+
+  setAutoLabelProfile: hostProcedure
+    .input(SetQaAutoLabelProfileInputSchema)
+    .output(QaModerationHintsSettingsSchema)
+    .mutation(async ({ input, ctx }) => {
+      const enabled = isQaModerationHintsEnabled();
+      if (input.profile && !enabled) {
+        throw new TRPCError({ code: 'PRECONDITION_FAILED', message: 'Text-KI ist deaktiviert.' });
+      }
+      const session = await findQaLabelSettingsSession(ctx.hostSessionCode);
+      const saved = await withOpenQaLabelSettings(session.id, (tx) =>
+        tx.session.update({
+          where: { id: session.id },
+          data: {
+            qaAutoLabelProfile: input.profile,
+            ...(input.profile ? { qaLabelCatalogProfile: input.profile } : {}),
+            qaLabelRevision: { increment: 1 },
+          },
+          select: { qaLabelCatalogProfile: true, qaManualLabelsDisabled: true },
+        }),
+      );
+      notifyQaQuestionsChanged(session.id);
+      return {
+        enabled,
+        autoLabelProfile: input.profile,
+        labelCatalogProfile: saved.qaLabelCatalogProfile ?? 'general',
+        ...(saved.qaManualLabelsDisabled ? { manualLabelsDisabled: true as const } : {}),
+      };
+    }),
+
+  setLabelCatalogProfile: hostProcedure
+    .input(SetQaLabelCatalogProfileInputSchema)
+    .output(QaModerationHintsSettingsSchema)
+    .mutation(async ({ input, ctx }) => {
+      const session = await findQaLabelSettingsSession(ctx.hostSessionCode);
+      const { profile } = input;
+      const { saved, changed } = await withOpenQaLabelSettings(session.id, async (tx) => {
+        const revision = { increment: 1 };
+        let changed;
+        if (profile === 'none') {
+          changed = await tx.session.updateMany({
+            where: { id: session.id, qaManualLabelsDisabled: false },
+            data: { qaManualLabelsDisabled: true, qaLabelRevision: revision },
+          });
+        } else {
+          changed = await tx.session.updateMany({
+            where: {
+              id: session.id,
+              OR: [{ qaLabelCatalogProfile: null }, { qaLabelCatalogProfile: { not: profile } }],
+            },
+            data: {
+              qaLabelCatalogProfile: profile,
+              qaAutoLabelProfile: null,
+              qaManualLabelsDisabled: false,
+              qaLabelRevision: revision,
+            },
+          });
+          if (!changed.count) {
+            changed = await tx.session.updateMany({
+              where: {
+                id: session.id,
+                qaLabelCatalogProfile: profile,
+                qaManualLabelsDisabled: true,
+              },
+              data: { qaManualLabelsDisabled: false, qaLabelRevision: revision },
+            });
+          }
+        }
+        const saved = await tx.session.findUniqueOrThrow({
+          where: { id: session.id },
+          select: {
+            qaLabelCatalogProfile: true,
+            qaAutoLabelProfile: true,
+            qaManualLabelsDisabled: true,
+          },
+        });
+        return { saved, changed: changed.count > 0 };
+      });
+      if (changed) notifyQaQuestionsChanged(session.id);
+      return {
+        enabled: isQaModerationHintsEnabled(),
+        autoLabelProfile: QaModerationProfileSchema.nullable().parse(saved.qaAutoLabelProfile),
+        labelCatalogProfile: saved.qaLabelCatalogProfile ?? 'general',
+        ...(saved.qaManualLabelsDisabled ? { manualLabelsDisabled: true as const } : {}),
+      };
+    }),
+
+  addCustomLabel: hostProcedure
+    .input(AddQaCustomLabelInputSchema)
+    .output(AddQaCustomLabelOutputSchema)
+    .mutation(async ({ input, ctx }) => {
+      const { id } = await findQaLabelSettingsSession(ctx.hostSessionCode);
+      try {
+        const result = await prisma.$transaction(async (tx) => {
+          await tx.$executeRaw`SELECT arsnova_lock_qa_contribution_open(${id})`;
+          const current = await tx.session.findUniqueOrThrow({
+            where: { id },
+            select: { qaCustomLabels: true },
+          });
+          const normalized = input.name.toLowerCase();
+          if (current.qaCustomLabels.some((name) => name.toLowerCase() === normalized)) {
+            return { customLabels: current.qaCustomLabels, changed: false };
+          }
+          if (current.qaCustomLabels.length >= QA_CUSTOM_LABEL_LIMIT) {
+            throw new TRPCError({
+              code: 'BAD_REQUEST',
+              message: 'Maximale Anzahl an Labels erreicht.',
+            });
+          }
+          const saved = await tx.session.update({
+            where: { id },
+            data: { qaCustomLabels: { push: input.name }, qaLabelRevision: { increment: 1 } },
+            select: { qaCustomLabels: true },
+          });
+          return { customLabels: saved.qaCustomLabels, changed: true };
+        });
+        if (result.changed) notifyQaQuestionsChanged(id);
+        return { customLabels: result.customLabels };
+      } catch (error) {
+        rethrowQaContributionError(error);
+      }
+    }),
+
+  setHostLabel: hostProcedure
+    .input(SetHostQaLabelInputSchema)
+    .output(QaContributionLabelDTOSchema)
+    .mutation(async ({ input, ctx }) => {
+      const { id } = await findQaLabelSettingsSession(ctx.hostSessionCode);
+      return saveQaLabel(id, input.questionId, input);
+    }),
+
+  analyzeModerationHints: hostProcedure
+    .input(AnalyzeQaModerationHintsInputSchema)
+    .output(AnalyzeQaModerationHintsOutputSchema)
+    .mutation(({ input, ctx, signal }) => analyzeModerationHints(input, ctx, signal)),
+
+  // Keep the original workshop pilot contract for already loaded clients.
+  workshopHintsAvailability: hostProcedure
+    .input(GetSessionInfoInputSchema)
+    .output(QaModerationHintsAvailabilitySchema)
+    .query(getModerationHintsAvailability),
+
+  analyzeWorkshopHints: hostProcedure
+    .input(AnalyzeQaWorkshopHintsInputSchema)
+    .output(AnalyzeQaWorkshopHintsOutputSchema)
+    .mutation(async ({ input, ctx, signal }) => {
+      const result = await analyzeModerationHints({ ...input, profile: 'workshop' }, ctx, signal);
+      if (result.status !== 'ready') return result;
+      return result.analysis.profile === 'workshop'
+        ? { status: 'ready', hints: result.analysis.hints }
+        : { status: 'unavailable' };
     }),
 
   nlpRuntime: publicProcedure
@@ -1994,7 +2425,8 @@ export const qaRouter = router({
             ${input.participantId},
             ${input.text.trim()},
             ${idempotencyHash}::CHAR(64),
-            ${nlpEnabled ? 'PENDING' : 'DISABLED'}::"QaNlpStatus"
+            ${nlpEnabled ? 'PENDING' : 'DISABLED'}::"QaNlpStatus",
+            ${isQaModerationHintsEnabled()}
           )
         `;
         const row = rows[0];
@@ -2050,6 +2482,32 @@ export const qaRouter = router({
         },
         replayed: created.replayed,
       };
+    }),
+
+  setOwnLabel: publicProcedure
+    .input(SetOwnQaLabelInputSchema)
+    .output(QaContributionLabelDTOSchema)
+    .mutation(async ({ input, ctx }) => {
+      const question = await prisma.qaQuestion.findUnique({
+        where: { id: input.questionId },
+        select: {
+          participantId: true,
+          sessionId: true,
+          status: true,
+        },
+      });
+      if (!question || question.status === 'DELETED') {
+        throw new TRPCError({ code: 'NOT_FOUND', message: 'Frage nicht gefunden.' });
+      }
+      await assertParticipantCapability({
+        ctx,
+        sessionId: question.sessionId,
+        participantId: input.participantId,
+      });
+      if (input.participantId !== question.participantId) {
+        throw new TRPCError({ code: 'FORBIDDEN', message: 'Nur eigene Labels sind änderbar.' });
+      }
+      return saveQaLabel(question.sessionId, input.questionId, input, input.participantId);
     }),
 
   deleteOwn: publicProcedure
@@ -2526,7 +2984,7 @@ export const qaRouter = router({
 
         const revisionKey = `${contentState}:${session.sessionLifecycleRevision}:${
           session.qaRankingRevision
-        }:${input.moderatorView ? session.qaModerationMode : ''}`;
+        }:${session.qaLabelRevision ?? 0}:${input.moderatorView ? session.qaModerationMode : ''}`;
         if (revisionKey === lastRevisionKey) {
           await waitForNextTick(session, signalVersion);
           continue;

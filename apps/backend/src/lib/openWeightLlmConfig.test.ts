@@ -85,11 +85,13 @@ describe('openWeightLlmConfig', () => {
       topic_label: 12_000,
       qa_summary: 80_000,
       learning_objectives: 110_000,
+      moderation_hints: 20_000,
     });
     expect(config.maxOutputTokens).toEqual({
       topic_label: 96,
       qa_summary: 640,
       learning_objectives: 768,
+      moderation_hints: 64,
     });
   });
 
@@ -98,6 +100,7 @@ describe('openWeightLlmConfig', () => {
       topic_label: 30_000,
       qa_summary: 90_000,
       learning_objectives: 300_000,
+      moderation_hints: 20_000,
     });
     expect(() =>
       resolveOpenWeightLlmConfig({ OPEN_WEIGHT_LLM_LEARNING_TIMEOUT_MS: '300001' }),

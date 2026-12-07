@@ -99,7 +99,9 @@ Die Sortierauswahl sitzt in der Host- und Teilnehmendenansicht bei der Q&A-Liste
 - `Klare Zustimmung` — Story 8.7
 - `Zeit` — neueste zuerst; die Datenbank sortiert nach `createdAt DESC` (Index `sessionId, status, createdAt`)
 
-Bei `Klare Zustimmung` zeigen Host-, Teilnehmenden- und Bühnenansicht den beobachteten Dafür-Anteil (auf höchstens eine Nachkommastelle gerundet) mit der Gesamtzahl der Stimmen, etwa »100 % dafür · 1 Stimme«. Bei null Stimmen erscheint »Noch keine Stimmen«. Der Wilson-Score bestimmt die Reihenfolge. Bei `Geteilte Stimmen` bleiben die Dafür- und Dagegen-Stimmen an der Karte ablesbar. Die Einordnung lautet `Geteilte Stimmen`, `Zu wenige Stimmen` oder `Einseitig`. Die Formel und ihre Beispielwerte stehen in der Sortierhilfe.
+Bei `Klare Zustimmung` zeigen Host-, Teilnehmenden- und Bühnenansicht den beobachteten Dafür-Anteil (auf höchstens eine Nachkommastelle gerundet) mit der Gesamtzahl der Stimmen, etwa »100 % dafür · 1 Stimme«. Solange noch niemand abgestimmt hat, zeigen die Dafür- und Dagegen-Zähler jeweils null. Der Wilson-Score bestimmt die Reihenfolge. Bei `Geteilte Stimmen` bleiben die Dafür- und Dagegen-Stimmen an der Karte ablesbar. Die Einordnung lautet `Geteilte Stimmen`, `Zu wenige Stimmen` oder `Einseitig`. Die Formel und ihre Beispielwerte stehen in der Sortierhilfe.
+
+In der Teilnehmendenansicht erscheint der Stimmensaldo links am Beitrag nur, wenn er von null abweicht. Die linke Spalte bleibt auch ohne Saldo oder Abstimmknöpfe reserviert, damit die Beitragstexte bündig stehen.
 
 Der aktive Modus bleibt während einer Session stabil, bis ein autorisierter Host ihn bewusst ändert.
 

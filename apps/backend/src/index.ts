@@ -69,6 +69,10 @@ import {
   stopUsageStatisticOutboxScheduler,
 } from './lib/usageStatistic';
 import { flushParticipantMaximaUpdates } from './lib/platformStatistic';
+import {
+  startQaContributionLabelWorker,
+  stopQaContributionLabelWorker,
+} from './lib/qaContributionLabels';
 
 const PORT = Number(process.env['PORT']) || 3000;
 
@@ -83,6 +87,7 @@ getYjsShareLegacyUuidCutoffAt();
 getRedis();
 startQaPlatformProjectionScheduler();
 startWebSocketTelemetryClusterPublisher();
+startQaContributionLabelWorker();
 void startSessionPurgeInvalidationSubscriber().catch((error: unknown) => {
   logger.warn(
     'Session-Purge-Invalidierungs-Subscriber konnte nicht starten:',
@@ -314,6 +319,7 @@ async function shutdown(): Promise<void> {
   // geschlossen; bestehende Requests drainen vor Redis/DB-Shutdown.
   beginWordCloudAnalysisCacheShutdown();
   const httpDrain = closeHttpServer();
+  await stopQaContributionLabelWorker();
   stopSessionCleanupScheduler();
   stopQaPlatformProjectionScheduler();
   await stopWebSocketTelemetryClusterPublisher();

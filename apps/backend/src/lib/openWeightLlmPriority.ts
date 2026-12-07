@@ -11,6 +11,7 @@ export const OPEN_WEIGHT_LLM_TASK_PRIORITY: Record<OpenWeightLlmTaskType, number
   learning_objectives: 1,
   qa_summary: 2,
   topic_label: 3,
+  moderation_hints: 3,
 };
 
 export function isOpenWeightLlmPriorityEnabled(env = process.env): boolean {

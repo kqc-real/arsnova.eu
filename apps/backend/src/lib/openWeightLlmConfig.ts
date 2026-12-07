@@ -57,16 +57,25 @@ export interface OpenWeightLlmConfig {
     topic_label: number;
     qa_summary: number;
     learning_objectives: number;
+    moderation_hints: number;
   }>;
   readonly maxOutputTokens: Readonly<{
     topic_label: number;
     qa_summary: number;
     learning_objectives: number;
+    moderation_hints: number;
   }>;
 }
 
 export function isOpenWeightLlmEnabled(value = process.env['OPEN_WEIGHT_LLM_ENABLED']): boolean {
   return value === 'true';
+}
+
+export function isQaModerationHintsEnabled(): boolean {
+  return (
+    (process.env['QA_MODERATION_HINTS_ENABLED'] ?? process.env['QA_WORKSHOP_HINTS_ENABLED']) ===
+      'true' && isOpenWeightLlmEnabled()
+  );
 }
 
 export function normalizeOpenWeightLlmHostname(hostname: string): string {
@@ -230,11 +239,13 @@ export function resolveOpenWeightLlmConfig(
       learning_objectives: resolveOpenWeightLlmLearningTimeoutMs(
         env['OPEN_WEIGHT_LLM_LEARNING_TIMEOUT_MS'],
       ),
+      moderation_hints: 20_000,
     },
     maxOutputTokens: {
       topic_label: 96,
       qa_summary: OPEN_WEIGHT_LLM_SUMMARY_MAX_OUTPUT_TOKENS,
       learning_objectives: 768,
+      moderation_hints: 64,
     },
   };
 }

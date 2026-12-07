@@ -2,7 +2,7 @@ import { randomBytes } from 'node:crypto';
 import type Redis from 'ioredis';
 import { getRedis } from '../redis';
 import { logger } from './logger';
-import { QA_QUESTIONS_SIGNAL_DEBOUNCE_MS } from './qaQuestionsSignal';
+import { emitQaQuestionsSignal, QA_QUESTIONS_SIGNAL_DEBOUNCE_MS } from './qaQuestionsSignal';
 
 const STATUS_CHANNEL = 'arsnova:session:status:v1';
 const VOTE_PROGRESS_CHANNEL = 'arsnova:session:vote-progress:v1';
@@ -204,6 +204,11 @@ export function publishQaQuestionsInvalidation(
     return;
   }
   scheduleSessionInvalidation(QA_QUESTIONS_CHANNEL, sessionId, QA_QUESTIONS_SIGNAL_DEBOUNCE_MS);
+}
+
+export function notifyQaQuestionsChanged(sessionId: string): void {
+  emitQaQuestionsSignal(sessionId);
+  publishQaQuestionsInvalidation(sessionId);
 }
 
 export function stopSessionPubSub(): void {

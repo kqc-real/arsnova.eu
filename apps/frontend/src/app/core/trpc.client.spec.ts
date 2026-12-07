@@ -122,6 +122,8 @@ describe('trpc.client host transport', () => {
     expect(shouldUseUnbatchedHttpTransport('wordCloud.analyze')).toBe(true);
     expect(shouldUseUnbatchedHttpTransport('wordCloud.analyzeQa')).toBe(true);
     expect(shouldUseUnbatchedHttpTransport('wordCloud.qaEvidence')).toBe(true);
+    expect(shouldUseUnbatchedHttpTransport('qa.analyzeModerationHints')).toBe(true);
+    expect(shouldUseUnbatchedHttpTransport('qa.analyzeWorkshopHints')).toBe(true);
     expect(shouldUseUnbatchedHttpTransport('health.stats')).toBe(false);
     for (const path of [
       'quiz.prepareLearningObjectiveDerivation',

@@ -146,6 +146,11 @@ model Session {
   qaOpen                         Boolean                    @default(false) // ADR-0009: Q&A-Kanal aktuell für Teilnehmende geöffnet
   qaTitle                        String? // ADR-0009: Titel des Q&A-Kanals
   qaModerationMode               Boolean                    @default(true) // ADR-0009: Vorab-Moderation für Q&A-Kanal (Default: an)
+  qaAutoLabelProfile             QaModerationProfile?
+  qaLabelCatalogProfile          QaModerationProfile?
+  qaManualLabelsDisabled         Boolean                    @default(false)
+  qaCustomLabels                 String[]                   @default([])
+  qaLabelRevision                Int                        @default(0)
   qaClosesAt                     DateTime? // Absoluter Q&A-Schluss; niemals nach expiresAt
   quickFeedbackEnabled           Boolean                    @default(false) // ADR-0009: Blitz-Feedback-Kanal innerhalb einer Session
   quickFeedbackOpen              Boolean                    @default(false) // ADR-0009: Blitz-Feedback-Kanal aktuell für Teilnehmende geöffnet
@@ -816,6 +821,15 @@ model QaQuestion {
   nlpConfidence               Float?
   nlpModelVersion             String?
   nlpAnalyzedAt               DateTime?
+  moderationLabelProfile      QaModerationProfile?
+  moderationLabelState        QaContributionLabelState?
+  moderationLabel             QaContributionLabel?
+  moderationCustomLabel       String?                             @db.VarChar(40)
+  moderationLabelByAuthor     Boolean                             @default(false)
+  moderationLabelNextAt       DateTime?
+  moderationLabelClaim        String?
+  moderationLabelFailures     Int                                 @default(0)
+  moderationLabelDeferrals    Int                                 @default(0)
   createdAt                   DateTime                            @default(now())
   updatedAt                   DateTime                            @default(now()) @updatedAt
 
@@ -847,6 +861,57 @@ model QaUpvote {
 enum QaVoteDirection {
   UP
   DOWN
+}
+
+enum QaModerationProfile {
+  workshop
+  panel
+  general
+  teaching
+  talk
+  seminar
+  webinar
+  conference
+}
+
+enum QaContributionLabel {
+  aufgabenklaerung
+  bearbeitungszeit
+  teilnahme_blockiert
+  nachfrage
+  belegfrage
+  gegenposition
+  praxisfrage
+  inhalt
+  ablauf
+  technik
+  barrierefreiheit
+  klaerungsbedarf
+  wiederholung
+  tempo
+  materialfehler
+  pruefung
+  vertiefungsfrage
+  folien
+  feedback_erbeten
+  methodenfrage
+  ergebnis
+  thesenbeitrag
+  diskussionsimpuls
+  zugang
+  audio_video
+  aufzeichnung
+  programm
+  raumwechsel
+  austausch
+  frage_an_alle
+  perspektive
+}
+
+enum QaContributionLabelState {
+  PENDING
+  READY
+  FAILED
 }
 
 enum QaQuestionStatus {
