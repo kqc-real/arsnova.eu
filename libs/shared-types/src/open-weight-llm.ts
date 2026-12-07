@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import {
   SHORT_TEXT_MAX_SOLUTIONS,
+  QaModerationProfileSchema,
   QaSummaryInferenceRequestSchema,
   QaSummaryLocaleEnum,
   QaSummaryModelOutputSchema,
@@ -20,6 +21,8 @@ import {
   QuizSourceQuestionIdSchema,
 } from './learning-objectives';
 import { QUIZ_QUESTION_TEXT_MAX_LENGTH, QUIZ_UPLOAD_MAX_QUESTIONS } from './quiz-contract-limits';
+import { QA_QUESTION_TEXT_MAX_CODE_POINTS, qaTextCodePointLength } from './qa-redaction';
+import { QaModerationAnalysisSchema } from './qa-moderation-hints';
 
 /**
  * Versioned application boundary for the private llama.cpp runtime (Story 8.9d).
@@ -50,6 +53,7 @@ export const OPEN_WEIGHT_LLM_TASK_TYPES = [
   'topic_label',
   'qa_summary',
   'learning_objectives',
+  'moderation_hints',
 ] as const;
 export const OpenWeightLlmTaskTypeSchema = z.enum(OPEN_WEIGHT_LLM_TASK_TYPES);
 export type OpenWeightLlmTaskType = z.infer<typeof OpenWeightLlmTaskTypeSchema>;
@@ -172,12 +176,25 @@ export type OpenWeightLlmLearningObjectivesRequest = z.infer<
   typeof OpenWeightLlmLearningObjectivesRequestSchema
 >;
 
+export const OpenWeightLlmModerationHintsRequestSchema = z
+  .object({
+    schemaVersion: OpenWeightLlmSchemaVersionField,
+    taskType: z.literal('moderation_hints'),
+    profile: QaModerationProfileSchema,
+    text: z
+      .string()
+      .min(1)
+      .refine((value) => qaTextCodePointLength(value) <= QA_QUESTION_TEXT_MAX_CODE_POINTS),
+  })
+  .strict();
+
 export const OpenWeightLlmRequestSchema = z.union([
   OpenWeightLlmTopicLabelRequestSchema,
   OpenWeightLlmTopicLabelBatchRequestSchema,
   OpenWeightLlmSummaryRequestV2Schema,
   OpenWeightLlmSummaryRequestSchema,
   OpenWeightLlmLearningObjectivesRequestSchema,
+  OpenWeightLlmModerationHintsRequestSchema,
 ]);
 export type OpenWeightLlmRequest = z.infer<typeof OpenWeightLlmRequestSchema>;
 
@@ -249,6 +266,14 @@ export type OpenWeightLlmLearningObjectivesOutput = z.infer<
   typeof OpenWeightLlmLearningObjectivesOutputSchema
 >;
 
+export const OpenWeightLlmModerationHintsOutputSchema = z
+  .object({
+    schemaVersion: OpenWeightLlmSchemaVersionField,
+    taskType: z.literal('moderation_hints'),
+    analysis: QaModerationAnalysisSchema,
+  })
+  .strict();
+
 // V1 und V2 teilen absichtlich `taskType: qa_summary`; eine taskType-basierte
 // discriminatedUnion könnte die Versionskonsistenz daher nicht ausdrücken.
 export const OpenWeightLlmOutputSchema = z.union([
@@ -257,6 +282,7 @@ export const OpenWeightLlmOutputSchema = z.union([
   OpenWeightLlmSummaryOutputV2Schema,
   OpenWeightLlmSummaryOutputSchema,
   OpenWeightLlmLearningObjectivesOutputSchema,
+  OpenWeightLlmModerationHintsOutputSchema,
 ]);
 export type OpenWeightLlmOutput = z.infer<typeof OpenWeightLlmOutputSchema>;
 
@@ -295,6 +321,9 @@ export function openWeightLlmOutputSchemaFor(
 export function openWeightLlmOutputSchemaFor(
   taskType: 'learning_objectives',
 ): typeof OpenWeightLlmLearningObjectivesOutputSchema;
+export function openWeightLlmOutputSchemaFor(
+  taskType: 'moderation_hints',
+): typeof OpenWeightLlmModerationHintsOutputSchema;
 export function openWeightLlmOutputSchemaFor(taskType: OpenWeightLlmTaskType) {
   switch (taskType) {
     case 'topic_label':
@@ -303,6 +332,8 @@ export function openWeightLlmOutputSchemaFor(taskType: OpenWeightLlmTaskType) {
       return OpenWeightLlmSummaryOutputSchema;
     case 'learning_objectives':
       return OpenWeightLlmLearningObjectivesOutputSchema;
+    case 'moderation_hints':
+      return OpenWeightLlmModerationHintsOutputSchema;
   }
 }
 
@@ -355,5 +386,11 @@ export function hasOnlyAllowedOpenWeightLlmReferences(
         objective.questionIds.every((questionId) => allowed.has(questionId)),
       );
     }
+    case 'moderation_hints':
+      return (
+        output.taskType === 'moderation_hints' &&
+        request.schemaVersion === output.schemaVersion &&
+        request.profile === output.analysis.profile
+      );
   }
 }

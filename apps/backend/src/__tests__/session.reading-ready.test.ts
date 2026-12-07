@@ -726,6 +726,83 @@ describe('session reading-ready flow', () => {
     expect(voteCountMock).toHaveBeenCalledTimes(1);
   });
 
+  it('liefert Lösungen erst in RESULTS und entfernt sie beim Start der nächsten Frage', async () => {
+    const firstAnswer = {
+      id: '55555555-5555-4555-8555-555555555555',
+      text: 'Verdunstung',
+      isCorrect: true,
+    };
+    const secondAnswer = {
+      id: '66666666-6666-4666-8666-666666666666',
+      text: 'Kondensation',
+      isCorrect: true,
+    };
+    const question = {
+      id: QUESTION_ID,
+      text: 'Wie entsteht Wasserdampf?',
+      type: 'SINGLE_CHOICE',
+      difficulty: 'MEDIUM',
+      order: 0,
+      answers: [firstAnswer],
+    };
+    const session = {
+      id: SESSION_ID,
+      status: 'QUESTION_OPEN',
+      currentQuestion: 0,
+      currentRound: 1,
+      answerDisplayOrder: null,
+      statusChangedAt: new Date('2026-04-28T10:00:00.000Z'),
+      quiz: {
+        defaultTimer: null,
+        preset: 'SERIOUS',
+        questions: [
+          question,
+          {
+            ...question,
+            id: QUESTION_ID_2,
+            text: 'Wie entstehen Wassertröpfchen?',
+            order: 1,
+            answers: [secondAnswer],
+          },
+        ],
+      },
+      _count: { participants: 2 },
+    };
+    prismaMock.session.findUnique.mockImplementation(async () => ({ ...session }));
+    prismaMock.participant.findFirst.mockResolvedValue({ id: PARTICIPANT_ID });
+    const input = { code: 'ABC123', participantId: PARTICIPANT_ID };
+
+    const reading = await caller.getCurrentQuestionForStudent(input);
+    expect(reading).toMatchObject({ id: QUESTION_ID });
+    expect(reading).not.toHaveProperty('answers');
+
+    session.status = 'ACTIVE';
+    invalidateSessionCachesForCode(input.code);
+    expect(await caller.getCurrentQuestionForStudent(input)).toMatchObject({
+      id: QUESTION_ID,
+      answers: [{ id: firstAnswer.id, text: firstAnswer.text }],
+    });
+    const active = await caller.getCurrentQuestionForStudent(input);
+    expect(active).not.toHaveProperty('answers.0.isCorrect');
+
+    session.status = 'RESULTS';
+    invalidateSessionCachesForCode(input.code);
+    expect(await caller.getCurrentQuestionForStudent(input)).toMatchObject({
+      id: QUESTION_ID,
+      answers: [firstAnswer],
+    });
+
+    session.currentQuestion = 1;
+    session.status = 'ACTIVE';
+    invalidateSessionCachesForCode(input.code);
+    const next = await caller.getCurrentQuestionForStudent(input);
+    expect(next).toMatchObject({
+      id: QUESTION_ID_2,
+      answers: [{ id: secondAnswer.id, text: secondAnswer.text }],
+    });
+    expect(next).not.toHaveProperty('answers.0.isCorrect');
+  });
+
   it('haelt die Ergebnisaggregation nach Current-Question-Invalidierung im eigenen Cache', async () => {
     prismaMock.session.findUnique.mockResolvedValue({
       id: SESSION_ID,

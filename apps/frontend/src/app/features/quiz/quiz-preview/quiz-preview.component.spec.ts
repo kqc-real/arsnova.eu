@@ -6,6 +6,7 @@ import { ActivatedRoute, convertToParamMap, provideRouter, Router } from '@angul
 import { of } from 'rxjs';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { LocaleSwitchGuardService } from '../../../core/locale-switch-guard.service';
+import { setHostToken } from '../../../core/trpc.client';
 import { UpdateBannerSuppressionService } from '../../../core/update-banner-suppression.service';
 import { QuizPreviewComponent } from './quiz-preview.component';
 import { QuizStoreService, type QuizDocument, type QuizQuestion } from '../data/quiz-store.service';
@@ -1417,6 +1418,43 @@ describe('QuizPreviewComponent', () => {
         'Versuche es bitte in 31 Sekunden erneut.',
     );
     expect(sessionCreateMutationMock).toHaveBeenCalledOnce();
+  });
+
+  it('startet nach fehlgeschlagenem Upload erst mit dem neu hochgeladenen Quiz', async () => {
+    quizUploadMutationMock.mockRejectedValueOnce(new Error('Upload nicht erreichbar'));
+    sessionCreateMutationMock.mockResolvedValueOnce({ code: 'ABC123', hostToken: 'host-token' });
+    const navigateByUrl = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
+    const fixture = TestBed.createComponent(QuizPreviewComponent);
+    const component = fixture.componentInstance;
+    fixture.detectChanges();
+
+    await component['startLiveSession']('full');
+
+    expect(component.liveStartError()).toBeTruthy();
+    expect(component.liveStartPending()).toBe(false);
+    expect(sessionCreateMutationMock).not.toHaveBeenCalled();
+    expect(mockStore.setLastServerUploadAccess).not.toHaveBeenCalled();
+    expect(setHostToken).not.toHaveBeenCalled();
+    expect(navigateByUrl).not.toHaveBeenCalled();
+
+    quizUploadMutationMock.mockResolvedValueOnce({ quizId: 'retry-server-quiz-id' });
+    await component['startLiveSession']('full');
+
+    expect(quizUploadMutationMock).toHaveBeenCalledTimes(2);
+    expect(sessionCreateMutationMock).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ quizId: 'retry-server-quiz-id', type: 'QUIZ' }),
+    );
+    expect(mockStore.setLastServerUploadAccess).toHaveBeenCalledExactlyOnceWith(
+      QUIZ_ID,
+      'retry-server-quiz-id',
+      expect.any(String),
+    );
+    expect(setHostToken).toHaveBeenCalledExactlyOnceWith('ABC123', 'host-token');
+    expect(navigateByUrl).toHaveBeenCalledExactlyOnceWith(
+      expect.stringMatching(/\/session\/ABC123\/host\?tab=quiz$/),
+    );
+    expect(component.liveStartError()).toBeNull();
+    expect(component.liveStartPending()).toBe(false);
   });
 
   it('blockiert den Ab-hier-Start nicht wegen früherer ungültiger Fragen', () => {

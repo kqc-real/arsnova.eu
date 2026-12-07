@@ -1185,17 +1185,20 @@ Eine Story gilt als **fertig**, wenn **alle** folgenden Kriterien erfüllt sind:
   - **Status:** ⬜ Offen (Must); derzeit **Angebots-/Planungsstand**, noch **nicht beauftragt** (analog Epic 11). Repo-Stand 2026-12-04: kein `pacingMode` in Prisma oder App-Code.
   - **Kontext:** Der bestehende Live-Flow ist host-gesteuert: Die Lehrperson öffnet Fragen, gibt Antworten frei und löst Ergebnisse aus. Für Verlagsszenarien, Übungsphasen und Klassen mit heterogenem Arbeitstempo braucht dieselbe Session-Architektur zusätzlich einen asynchronen Pacing-Modus, ohne die bestehenden Live- und Sicherheitsregeln zu brechen.
   - **Implementierungsplan:** [`docs/implementation/STORY-2.9-IMPLEMENTATION-PLAN.md`](docs/implementation/STORY-2.9-IMPLEMENTATION-PLAN.md)
+  - **Ausbaureihenfolge:** MVP mit Self-Paced, verzögertem Feedback, persönlichem Abschlussreview und aggregiertem Fortschritt. Sofortiges Feedback und Timeboxed folgen als eigene Pakete. Finale Wertung, Bonuscodes, Ergebnisexport und versionierter Quiz-Austausch gehören zum Vollumfang.
   - **Akzeptanzkriterien:**
     - **Pacing-Konfiguration:** Beim Start einer Quiz-Instanz wählt die Lehrperson genau einen Pacing-Modus: `Synchron (host-gesteuert)`, `Asynchron manuell (Self-Paced)` oder `Asynchron zeitgesteuert (timeboxed)`. Der bestehende synchrone Modus bleibt Default und muss ohne Verhaltensänderung weiter funktionieren.
     - **Feedback-Strategie:** Für asynchrone Modi ist zusätzlich eine Feedback-Strategie Pflicht: `Sofort nach jeder Frage` oder `Verzögert erst nach Quizabschluss`. Im synchronen Modus gilt weiterhin die bestehende Auflösung durch die Lehrperson; es entsteht kein zweiter widersprüchlicher Feedback-Schalter.
     - **Persistenz und DTOs:** Pacing-Modus und Feedback-Strategie werden in Quiz-/Session-Konfiguration, Zod-Schemas, Prisma-Modell und Import-/Exportformat eindeutig serialisiert. Alte Quizdaten ohne diese Felder werden migriert bzw. beim Laden auf `Synchron (host-gesteuert)` normalisiert.
     - **Synchroner Legacy-Flow:** Im Modus `Synchron` bleiben Statusmodell, Host-Steuerung, Presenter-Ansicht, Countdown, Lesephase, Peer-Instruction-Flow und Ergebnisfreigabe kompatibel zu Stories 2.3, 2.6, 2.7, 3.3a/b, 3.4 und 4.4.
     - **Asynchron manuell:** Teilnehmende sehen ihren eigenen Quizfortschritt, beantworten Frage für Frage und können nach einer gültig gespeicherten Antwort selbst zur nächsten Frage wechseln. Zurücknavigation ist nur lesend erlaubt, solange dadurch keine bereits gespeicherte Antwort verändert oder doppelt gesendet wird.
-    - **Asynchron zeitgesteuert:** Pro Frage gilt der konfigurierte Timer. Nach Ablauf wird die Eingabe für die jeweilige teilnehmende Person gesperrt und der Client wechselt automatisch zur nächsten Frage bzw. zum Abschluss. Die maßgebliche Deadline kommt serverseitig bzw. aus einem serverzeitbasierten Zeitmodell; Client-Drift darf keine zusätzlichen Antwortfenster öffnen.
-    - **Unbeantwortete Fragen:** Läuft eine timeboxed Frage ohne gültige Antwort ab, wird ein neutraler `keine Antwort`-/Timeout-Zustand gespeichert, der mit 0 Punkten in Scorecard, Leaderboard, Export und Dashboard eingeht. Leere oder ungültige Eingaben erzeugen keinen fachlich gültigen Vote.
+    - **Durchlaufidentität:** Jeder betroffene Quizdurchlauf hat eine eigene ID und einen einmaligen Abschlusszeitpunkt. Antwortfreigabe, Ergebnis und Bereinigung bleiben beim Wechsel im selben Raum an den jeweiligen Durchlauf gebunden.
+    - **Antwortfreigabe:** Einzel- und Batch-Schreibpfad prüfen die freigegebene Frage für die konkrete Teilnahme und den aktiven Durchlauf. Erst die gespeicherte Antwort oder ein zulässiger Timeout gibt die nächste Frage frei.
+    - **Asynchron zeitgesteuert (Folgeausbau):** PostgreSQL speichert pro geöffneter Frage und Teilnahme die serverseitige Öffnungszeit und die maßgebliche Frist. Die Eingabe wird bei Ablauf gesperrt und der Client wechselt zur nächsten Frage oder zum Abschluss. Reload, Reconnect, App-Wechsel und Redis-Ausfall setzen die Frist nicht zurück.
+    - **Unbeantwortete Fragen:** Nach Fristablauf speichert Timeboxed einen expliziten Timeout zusätzlich zum bestehenden Antwortmodell. Er zählt mit null Punkten und wird in Auswertung, Export und Dashboard von abgegebenen Antworten unterschieden.
     - **Sofortiges Feedback:** Bei `Sofort nach jeder Frage` sieht die teilnehmende Person nach Antwortabgabe bzw. Timeout die eigene Korrektheit, erreichte Punkte, richtige Lösung und optionalen Auflösungstext. Diese Rückmeldung ist persönlich und darf keine Rohdaten anderer Teilnehmender enthalten.
     - **Verzögertes Feedback:** Bei `Verzögert erst nach Quizabschluss` bestätigt der Client nach jeder Antwort nur den Eingang. Richtige Lösungen, Korrektheit, Punkte und Auflösungstexte bleiben bis zum persönlichen Abschluss verborgen. Data-Stripping gilt auch in asynchronen Zwischenzuständen.
-    - **Abschlussansicht:** Nach Abschluss des gesamten Quiz sieht die teilnehmende Person eine persönliche Scorecard mit Ergebnis je Frage, Gesamtpunktzahl und Rang, sofern Ranglisten aktiviert sind. Bei verzögertem Feedback wird die vollständige fachliche Rückmeldung erst hier sichtbar.
+    - **Abschlussansicht:** Nach persönlichem Abschluss sieht die teilnehmende Person ihre Rückmeldung je Frage und ihre Gesamtpunkte. Bei vorzeitigem Quizende werden offene Teilnahmen als unvollständig markiert. Der endgültige Rang und der Bonuscode folgen im Vollumfang erst nach der globalen Wertung.
     - **Host-/Presenter-Dashboard:** Für aktive asynchrone Sessions erhalten Host und Presenter ein Live-Dashboard mit aggregiertem Fortschritt pro Frage: Anteil begonnen, beantwortet, offen, Timeout und abgeschlossen. Eine optionale Korrektheits-/Fehlerquote pro Frage wird nur aggregiert angezeigt und darf keine korrekte Antwort oder einzelne Teilnehmende verraten.
     - **Beamer-Schutz:** Wenn die Presenter-Ansicht für Teilnehmende sichtbar ist und verzögertes Feedback aktiv ist, zeigt sie standardmäßig Fortschritt ohne Lösungsdetails. Eine Korrektheits-Heatmap ist als Host-/Presenter-Option möglich, muss aber klar als potenziell lösungsnah gekennzeichnet sein und darf nie Antworttexte als richtig/falsch markieren, bevor die Feedback-Strategie dies erlaubt.
     - **Rangliste und Bonuscodes:** Nach Session-Ende bzw. Abschluss aller relevanten Teilnahmen erzeugt das System eine Rangliste nach bestehender Scoring-Regel. Bonuscodes werden analog Story 4.6 generiert und ausschließlich auf der persönlichen finalen Scorecard der berechtigten Teilnehmenden angezeigt; Host-Export und Bonuslisten bleiben geschützt durch Host-Token.
@@ -1204,6 +1207,7 @@ Eine Story gilt als **fertig**, wenn **alle** folgenden Kriterien erfüllt sind:
     - **Export:** Ergebnisexporte enthalten Pacing-Modus, Feedback-Strategie, Abschlussstatus und aggregierte Fortschrittsdaten. Nickname-/Ranglisten-Exporte folgen den bestehenden Datenschutz- und Host-Token-Regeln.
     - **Performance:** Fortschritts- und Korrektheitsaggregate werden so voraggregiert, gecacht oder gebatcht, dass asynchrone Sessions mit vielen Teilnehmenden nicht pro Teilnehmeraktion teure Vollabfragen über alle Votes auslösen.
     - **Barrierefreiheit und i18n:** Alle neuen Modi, Warnhinweise, Dashboard-Legenden, Timeout-Zustände und Feedbacktexte sind für de/en/fr/es/it lokalisiert, per Tastatur bedienbar, screenreader-tauglich und farbunabhängig verständlich.
+    - **Abnahme:** Zwei App-Replikate prüfen bei insgesamt 500 Clients den parallelen Betrieb von Sync und Self-Paced mit geteilter Schul-IP und Reconnect. Für Timeboxed kommt eine gemeinsame Timeout-Welle hinzu.
     - **Tests:** Unit-/Integrationstests decken mindestens Pacing-Konfiguration, Migrations-Defaults, Antwortabgabe im Self-Paced-Modus, timeboxed Timeout, sofortiges vs. verzögertes Feedback, Data-Stripping, Dashboard-Aggregation, Ergebnisexport und Bonuscode-Integration ab.
   - **Abhängigkeiten:** Story 2.1a (Session-Erstellung), Story 2.3 (Präsentations-Steuerung), Story 2.4 (Data-Stripping), Story 2.6 (Lesephase), Story 3.3a/b (Frage empfangen und Abstimmung), Story 3.4 (Feedback), Story 3.5 (Countdown), Story 4.1 (Leaderboard), Story 4.4 (Ergebnis-Visualisierung), Story 4.6 (Bonus-Codes), Story 4.7 (Export), Story 6.2 (i18n), Story 6.5 (Barrierefreiheit), ADR-0013 und ADR-0025 (Performance-Hotpaths).
 - **Story 2.10 (Smartphone oder vertrauenswürdige Person als zweiten Host verbinden / Paired Host; UX- und Sicherheits-Erweiterung für Presenter-Start und Smartphone-Pairing):** 🟡 ✅ **Fertig** – Als Lehrperson möchte ich mein Smartphone oder das Gerät einer vertrauenswürdigen Tutor:in beziehungsweise Moderator:in mit einer bereits laufenden Veranstaltung als **zweiten vollwertigen Host** verbinden, damit die Veranstaltung parallel gesteuert und moderiert werden kann, während der Laptop oder ein anderer Bildschirm die Presenter-Ansicht zeigt.
@@ -2286,11 +2290,12 @@ ist abgeschlossen ✅. Damit ist Epic 6 geschlossen.
 > **Repo-Stand 2026-12-04:** kein Verlagsaccount- oder Redaktionsmodell in Prisma oder App-Code.
 > **Abgrenzung:** Dieses Epic beschreibt einen **separaten Redaktionsbereich** für die Westermann-gebrandete Quizoberfläche und ist **nicht** mit Epic 9 (technischer Plattform-Admin für Session-Inspektion, Löschung, Behördenexport) gleichzusetzen.  
 > **Nicht Ziel dieses Epics:** signierte Quizdateien, serverseitige Allowlist-Prüfung einzelner Lehrkraft-Importe, gesonderte Freischaltcodes pro Quiz oder ein erweitertes Lizenzmodell über die Verlagsaccounts hinaus.
+> **Betriebsprofil:** Zwei App-Replikate sind die Funktionsabnahme. Das separate Hosting-Zielprofil umfasst 100 parallele Quizze à 30 Schüler:innen, sechs App-Prozesse auf ARM64 und einen privaten Modellhost. Die Replikatzahl folgt dem jeweiligen Betriebsprofil.
 > **Implementierungsplan:** [`docs/implementation/EPIC-11-IMPLEMENTATION-PLAN.md`](docs/implementation/EPIC-11-IMPLEMENTATION-PLAN.md)
 
 - **Story 11.1 (Verlagszugänge: personalisierte Redaktionsaccounts):** 🔴 Als Westermann-Redakteur:in möchte ich mich mit einem **persönlichen Verlagsaccount** in einen geschützten Redaktionsbereich einloggen können, damit nur autorisierte Westermann-Mitarbeitende Quizze der Westermann-Version erstellen und verwalten können.
   - **Akzeptanzkriterien:**
-    - Es stehen initial **7 getrennte Verlagsaccounts** zur Verfügung.
+    - Die Erstausstattung umfasst **sieben personalisierte Verlagsaccounts**. Weitere Konten lassen sich über denselben Bereitstellungsweg anlegen.
     - Die Anmeldung erfolgt **serverseitig** über einen geschützten Login; ein gemeinsamer Sammelzugang ist nicht das Zielbild.
     - Nur angemeldete Verlagsaccounts erhalten Zugriff auf den Redaktionsbereich.
     - Lehrkräfte und Teilnehmende haben keinen Zugriff auf den Redaktionsbereich.
@@ -2298,7 +2303,7 @@ ist abgeschlossen ✅. Damit ist Epic 6 geschlossen.
 
 - **Story 11.2 (Redaktionsbackend: Quizverwaltung):** 🔴 Als Westermann-Redakteur:in möchte ich Quizze im Redaktionsbereich **erstellen, bearbeiten, speichern, importieren und exportieren** können, damit ich Verlagsinhalte eigenständig pflegen und wiederverwenden kann.
   - **Akzeptanzkriterien:**
-    - Quizze können neu angelegt, bearbeitet und gespeichert werden.
+    - Quizze können neu angelegt, bearbeitet und gespeichert werden. Verlagsentwürfe sind von der lokalen Quizbibliothek getrennt. Fragen-IDs und Lernzielreferenzen bleiben beim Bearbeiten, Umordnen, Speichern und erneuten Öffnen stabil.
     - Quizze können importiert und exportiert werden.
     - Unterstützte Austauschformate werden vor Umsetzung festgelegt; die Angebotsanfrage nennt beispielhaft **Excel und/oder JSON**.
     - Der Editor unterstützt **Basis-Textformatierung**.
@@ -2311,6 +2316,9 @@ ist abgeschlossen ✅. Damit ist Epic 6 geschlossen.
     - Der Link ist zur Verwendung in den jeweiligen Verlagsprodukten vorgesehen.
     - Die Quiz-Erstellung und Link-Bereitstellung bleiben auf Verlagsaccounts beschränkt.
     - Die fachliche Verknüpfung zwischen gespeichertem Quiz und ausgegebenem Link ist nachvollziehbar.
+    - Ein Verlagsstart erstellt einen eigenen Live-Durchlauf über die gemeinsame Startlogik. Ein Folgedurchlauf im selben Raum erhält eine eigene ID und Aufbewahrungsregel. Der Legacy-Historienabgleich bleibt im freien Quiz-Upload.
+    - Lehrkräfte und Schüler:innen können nach Verbindungsabbruch oder versehentlich geschlossenem Browserfenster in denselben laufenden Durchlauf zurückkehren.
+    - Die Funktionsabnahme prüft parallele Verlagsstarts während laufender Abstimmungen auf beiden App-Replikaten.
 
 - **Story 11.4 (Redaktionsbackend: Passwort/Token-Schutz & accountbezogener Gesamtexport):** 🔴 Als Westermann-Redakteur:in möchte ich je Quiz einen **Zugriffsschutz für Lehrkräfte** konfigurieren und meine Quizdaten **accountbezogen gesammelt exportieren** können, damit ich Nutzung und Datenbestand meines Redaktionsaccounts steuern kann.
   - **Akzeptanzkriterien:**
@@ -2318,7 +2326,8 @@ ist abgeschlossen ✅. Damit ist Epic 6 geschlossen.
     - Die konkrete Produktausprägung des Startschutzes wird vor Umsetzung festgelegt und deckt die in der Angebotsanfrage beschriebenen Varianten fachlich ab (z. B. global gleiches Passwort oder quizindividuell festgelegtes Passwort/Token).
     - Der gewählte Zugriffsschutz wird zusammen mit dem Quiz gespeichert.
     - Ein **Gesamt-Export aller Quizdaten je Redaktionsaccount** ist möglich.
-    - Der Gesamt-Export ist mindestens **manuell** möglich; eine **Schnittstelle** ist als optionale Ausprägung gesondert festzulegen.
+    - Der Gesamt-Export ist mindestens **manuell** möglich. Eine **Schnittstelle** ist als optionale Ausprägung gesondert festzulegen.
+    - Ergebniszugriffe einschließlich des CSV-Exports für Lehrkräfte enden **24 Stunden nach Quizende**. Spätestens **25 Stunden nach Quizende** löscht der Server die Ergebnisdaten des jeweiligen Durchlaufs. Ein aktiver Legal Hold verzögert ausschließlich die physische Löschung der von ihm erfassten Daten. Die Zugriffsfrist und der Lebenszyklus von Q&A und Folgedurchläufen bleiben unabhängig davon.
 
 ---
 

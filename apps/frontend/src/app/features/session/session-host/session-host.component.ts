@@ -79,7 +79,7 @@ import type {
 import { MatFormField, MatHint, MatLabel } from '@angular/material/form-field';
 import { MatIcon } from '@angular/material/icon';
 import { MatInput } from '@angular/material/input';
-import { MatMenu, MatMenuItem, MatMenuTrigger } from '@angular/material/menu';
+import { MatMenu, MatMenuContent, MatMenuItem, MatMenuTrigger } from '@angular/material/menu';
 import { MatProgressBar } from '@angular/material/progress-bar';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatSlideToggle } from '@angular/material/slide-toggle';
@@ -150,6 +150,17 @@ import {
 } from '../session-present/presenter-navigation';
 import { HOST_ACCESS_REFRESH_INTERVAL_MS, renewBrowserHostAccess } from '../host-access-renewal';
 import { FreetextWordCloudVisibilityState } from '../freetext-word-cloud-visibility';
+import { QaModerationFilter } from './qa-moderation-filter';
+import {
+  QA_LABEL_PROFILE_OPTIONS,
+  qaContributionLabelText,
+  qaCustomLabelOptions,
+  qaLabelMenuGroups,
+  qaLabelOptions,
+  qaRemoveLabelAria,
+  qaSelectedLabelKey,
+  type QaLabelKey,
+} from '../qa-moderation-labels';
 import { localizePath, resolveLocalizedJoinUrl } from '../../../core/locale-router';
 import { sessionCodeAriaLabel as i18nSessionCodeAria } from '../../../core/session-code-aria';
 import {
@@ -196,6 +207,12 @@ import {
   QA_LIST_DEFAULT_PAGE_SIZE,
   QA_LIST_PAGE_SIZE_OPTIONS,
   qaQuestionTextVersion,
+  QA_CUSTOM_LABEL_LIMIT,
+  QA_CUSTOM_LABEL_MAX_LENGTH,
+  QaCustomLabelNameSchema,
+  type QaLabelSelection,
+  type QaLabelCatalogProfile,
+  type QaModerationProfile,
   qaRedactionDialogTextIsCurrent,
   type QaListPageSize,
   type PresenterPage,
@@ -691,6 +708,7 @@ function musicTracksForPhase(
     MatInput,
     MatLabel,
     MatMenu,
+    MatMenuContent,
     MatMenuItem,
     MatMenuTrigger,
     MatProgressBar,
@@ -849,6 +867,55 @@ export class SessionHostComponent implements OnInit, OnDestroy {
   private qaListCursorHistory: Array<string | null> = [];
   private qaListRequestGeneration = 0;
   readonly qaNlpEnabled = signal(false);
+  readonly qaModerationEnabled = signal(false);
+  readonly qaAutoLabelProfile = signal<QaModerationProfile | null | undefined>(undefined);
+  readonly qaLabelCatalogProfile = signal<QaLabelCatalogProfile | undefined>(undefined);
+  readonly qaManualLabelsDisabled = signal(false);
+  readonly qaWithoutManualLabelsText = $localize`:@@sessionQa.withoutManualLabels:Ohne Label`;
+  readonly qaRemoveLabelAria = qaRemoveLabelAria;
+  readonly qaCustomLabels = signal<readonly string[]>([]);
+  readonly qaCustomLabelDraft = signal('');
+  readonly qaCustomLabelAdding = signal(false);
+  readonly qaLabelSavePending = signal<ReadonlySet<string>>(new Set());
+  readonly qaCustomLabelMaxLength = QA_CUSTOM_LABEL_MAX_LENGTH;
+  readonly qaCustomLabelLimitReached = computed(
+    () => this.qaCustomLabels().length >= QA_CUSTOM_LABEL_LIMIT,
+  );
+  readonly qaLabelEditsAllowed = computed(
+    () => this.qaHostWritesAllowed() && this.isChannelOpen('qa') && !this.qaDeadlineExpired(),
+  );
+  readonly qaSelectedLabelKey = qaSelectedLabelKey;
+  readonly qaHostLabelGroups = (question: QaQuestionDTO) =>
+    qaLabelMenuGroups(
+      question.moderationLabel?.profile ?? this.qaLabelCatalogProfile() ?? 'general',
+      this.compareQaLabelText,
+      this.qaCustomLabels(),
+    );
+  readonly qaAutoLabelPending = signal(false);
+  readonly qaAutoLabelToggleAvailable = computed(() => {
+    const profile = this.qaModerationFilter.automaticProfile();
+    return !!profile && (this.qaModerationEnabled() || this.qaAutoLabelProfile() === profile);
+  });
+  readonly qaContributionLabelText = qaContributionLabelText;
+  readonly qaAutoLabelProfileText = computed(
+    () => this.qaModerationProfiles().find(({ key }) => key === this.qaAutoLabelProfile())?.label,
+  );
+  readonly qaLabelCatalogProfileText = computed(
+    () =>
+      this.qaModerationProfiles().find(({ key }) => key === this.qaLabelCatalogProfile())?.label,
+  );
+  readonly qaModerationFilter = new QaModerationFilter();
+  readonly qaModerationProfiles = computed(() =>
+    [...QA_LABEL_PROFILE_OPTIONS].sort((left, right) =>
+      this.compareQaLabelText(left.label, right.label),
+    ),
+  );
+  readonly qaModerationHintOptions = computed(() => [
+    ...qaCustomLabelOptions(this.qaCustomLabels(), this.compareQaLabelText),
+    ...qaLabelOptions(this.qaModerationFilter.profile()).sort((left, right) =>
+      this.compareQaLabelText(left.label, right.label),
+    ),
+  ]);
   readonly qaSummaryRuntime = signal<QaSummaryRuntimeCompatibleDTO | null>(null);
   readonly qaSummaryEnabled = computed(() => this.qaSummaryRuntime()?.enabled === true);
   readonly qaSummaryVisibleQuestionCount = computed(() =>
@@ -965,6 +1032,7 @@ export class SessionHostComponent implements OnInit, OnDestroy {
   private readonly hostElement = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly destroyRef = inject(DestroyRef);
   private readonly localeId = inject(LOCALE_ID);
+  private readonly compareQaLabelText = new Intl.Collator(this.localeId).compare;
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly ngZone = inject(NgZone);
@@ -2469,7 +2537,7 @@ export class SessionHostComponent implements OnInit, OnDestroy {
   readonly qaForumQuestionCount = computed(() =>
     Math.max(this.qaListTotalCount(), this.qaForumQuestions().length),
   );
-  readonly qaFilteredQuestions = computed(() => {
+  readonly qaStatusFilteredQuestions = computed(() => {
     const all = this.qaForumQuestions();
     if (this.qaShowPinnedOnly()) {
       return all.filter((q) => q.status === 'PINNED');
@@ -2481,6 +2549,47 @@ export class SessionHostComponent implements OnInit, OnDestroy {
       return all.filter((q) => q.status === 'ARCHIVED');
     }
     return all;
+  });
+  readonly qaFilteredQuestions = computed(() =>
+    this.qaModerationFilter.filter(this.qaStatusFilteredQuestions()),
+  );
+  readonly qaModerationCoverage = computed(() => {
+    const questions = this.qaStatusFilteredQuestions();
+    const hints = questions.flatMap((question) => this.qaModerationFilter.hintsFor(question) ?? []);
+    return {
+      total: questions.length,
+      analyzed: hints.length,
+      pending: questions.filter(
+        (question) =>
+          question.moderationLabel?.profile === this.qaModerationFilter.profile() &&
+          question.moderationLabel.state === 'PENDING',
+      ).length,
+      failed: questions.filter(
+        (question) =>
+          question.moderationLabel?.profile === this.qaModerationFilter.profile() &&
+          question.moderationLabel.state === 'FAILED' &&
+          !this.qaModerationFilter.hintsFor(question),
+      ).length,
+      options: this.qaModerationHintOptions().map((option) => ({
+        ...option,
+        count: hints.filter((result) => result[option.key]).length,
+      })),
+    };
+  });
+  readonly qaModerationSelectionLabel = computed(() =>
+    this.qaModerationHintOptions()
+      .filter(({ key }) => this.qaModerationFilter.selected().has(key))
+      .map(({ label }) => label)
+      .join(', '),
+  );
+  readonly qaModerationCanAnalyze = computed(() => {
+    return (
+      this.qaModerationEnabled() &&
+      !this.qaListPageLoading() &&
+      this.qaStatusFilteredQuestions().some((question) =>
+        this.qaModerationFilter.needsManualAnalysis(question),
+      )
+    );
   });
   readonly qaVisibleQuestions = computed(() => {
     const questions = this.qaFilteredQuestions();
@@ -3910,6 +4019,9 @@ export class SessionHostComponent implements OnInit, OnDestroy {
     hint?: string | null,
   ): void {
     const unique = [...new Set(questionIds.filter((id) => id.trim().length > 0))];
+    if (unique.length > 0 && this.qaModerationFilter.selected().size > 0) {
+      this.clearQaModerationFilter();
+    }
     this.qaCompassFocusQuestionIds.set(new Set(unique));
     this.qaCompassFocusQuestionId.set(unique[0] ?? null);
     this.qaFocusOrigin.set(unique.length > 0 ? origin : null);
@@ -5109,6 +5221,7 @@ export class SessionHostComponent implements OnInit, OnDestroy {
     });
     effect(() => {
       if (this.activeChannel() !== 'qa') {
+        this.qaModerationFilter.cancel();
         if (this.qaHighlightedQuestionIds().size > 0) {
           this.qaHighlightedQuestionIds.set(new Set());
         }
@@ -7304,6 +7417,7 @@ export class SessionHostComponent implements OnInit, OnDestroy {
   ngOnDestroy(): void {
     this.qaFirstTopics.update(null);
     this.freetextFirstTopics.update(null);
+    this.qaModerationFilter.cancel();
     this.unregisterPairedHostManualReconnect?.();
     this.unregisterPairedHostManualReconnect = null;
     this.unbindPresenterDesktopMedia();
@@ -8115,6 +8229,12 @@ export class SessionHostComponent implements OnInit, OnDestroy {
       return;
     }
     this.hostAccessRevoked.set(true);
+    this.qaModerationFilter.reset();
+    this.qaModerationEnabled.set(false);
+    this.qaAutoLabelProfile.set(undefined);
+    this.qaLabelCatalogProfile.set(undefined);
+    this.qaManualLabelsDisabled.set(false);
+    this.qaCustomLabels.set([]);
     this.syncPairedHostManualReconnectRegistration();
     this.canManagePairedHosts.set(false);
     this.participantSub?.unsubscribe();
@@ -14247,6 +14367,7 @@ export class SessionHostComponent implements OnInit, OnDestroy {
 
     if (snapshot.state !== 'ACTIVE') {
       this.clearQaCompassFocus();
+      this.qaModerationFilter.reset();
       this.qaQuestions.set([]);
       this.qaListTotalCount.set(0);
       this.qaListPendingCount.set(0);
@@ -14272,7 +14393,25 @@ export class SessionHostComponent implements OnInit, OnDestroy {
     // Fehlende IDs entfernt ausschließlich refreshCompassInventory(); explizite
     // DELETED-Tombstones werden auch in diesem partiellen Snapshot verarbeitet.
     this.reconcileQaCompassFocusQuestions(snapshot.questions, { complete: false });
+    if (snapshot.autoLabelingAvailable !== undefined) {
+      this.qaModerationEnabled.set(snapshot.autoLabelingAvailable);
+    }
+    if (!this.qaAutoLabelPending()) {
+      this.qaManualLabelsDisabled.set(snapshot.manualLabelsDisabled === true);
+      const catalog = snapshot.labelCatalogProfile ?? snapshot.autoLabelProfile;
+      if (catalog) {
+        if (this.qaLabelCatalogProfile() === undefined) this.selectQaModerationProfile(catalog);
+        this.qaLabelCatalogProfile.set(catalog);
+      }
+      if (snapshot.autoLabelProfile !== undefined) {
+        this.qaAutoLabelProfile.set(snapshot.autoLabelProfile);
+      }
+    }
     this.qaQuestions.set(snapshot.questions);
+    const customLabels = snapshot.customLabels;
+    if (customLabels?.length) {
+      this.qaCustomLabels.update((current) => [...new Set([...current, ...customLabels])]);
+    }
     // append/preservePaging: Seitennavigation nicht auf 0 zurücksetzen —
     // sonst springt „Weiter“ nach Live-Invalidierung sofort wieder auf Seite 1.
     if (!options.append && !options.preservePaging) {
@@ -14381,6 +14520,12 @@ export class SessionHostComponent implements OnInit, OnDestroy {
     this.postProcessingEnded.set(true);
     this.clearQaCompassFocus();
     this.qaQuestions.set([]);
+    this.qaModerationFilter.reset();
+    this.qaModerationEnabled.set(false);
+    this.qaAutoLabelProfile.set(undefined);
+    this.qaLabelCatalogProfile.set(undefined);
+    this.qaManualLabelsDisabled.set(false);
+    this.qaCustomLabels.set([]);
     this.qaCompassInventory.set(null);
     this.qaCompassInventoryBeyondPage.set(false);
     this.qaPresenterStageRefreshGeneration += 1;
@@ -14527,6 +14672,8 @@ export class SessionHostComponent implements OnInit, OnDestroy {
     this.preserveQaToolsFocusBeforeRemoval('[data-testid="qa-active-filters"]');
     this.qaSearchDraft.set('');
     this.qaSearch.set('');
+    this.qaModerationFilter.clearSelection();
+    this.qaModerationFilter.cancel();
     this.clearQaAuthorSelection();
     this.releaseQaChromeIfUnfiltered();
     this.setQaWordCloudPinnedScope(false);
@@ -14894,6 +15041,179 @@ export class SessionHostComponent implements OnInit, OnDestroy {
     } catch {
       this.qaNlpEnabled.set(false);
     }
+  }
+
+  async saveQaLabelSettings(mode: 'catalog' | 'none' | 'automatic'): Promise<void> {
+    if (this.qaAutoLabelPending() || !this.qaLabelEditsAllowed()) return;
+    const automatic = mode === 'automatic';
+    const viewed = this.qaModerationFilter.profile();
+    const automaticProfile = this.qaModerationFilter.automaticProfile();
+    if (automatic && !this.qaAutoLabelToggleAvailable()) return;
+    if (
+      mode === 'catalog' &&
+      !this.qaManualLabelsDisabled() &&
+      this.qaLabelCatalogProfile() === viewed
+    )
+      return;
+    if (mode === 'none' && this.qaManualLabelsDisabled()) return;
+    this.qaAutoLabelPending.set(true);
+    try {
+      const code = this.code.toUpperCase();
+      const result = await this.withHostAccessRetry(() =>
+        automatic
+          ? trpc.qa.setAutoLabelProfile.mutate({
+              code,
+              profile: this.qaAutoLabelProfile() === automaticProfile ? null : automaticProfile,
+            })
+          : trpc.qa.setLabelCatalogProfile.mutate({
+              code,
+              profile: mode === 'none' ? 'none' : viewed,
+            }),
+      );
+      this.qaModerationEnabled.set(result.enabled);
+      this.qaAutoLabelProfile.set(result.autoLabelProfile);
+      this.qaLabelCatalogProfile.set(result.labelCatalogProfile);
+      this.qaManualLabelsDisabled.set(result.manualLabelsDisabled === true);
+    } catch (error) {
+      if (!this.consumeHostUnauthorized(error)) {
+        this.snackBar.open(
+          automatic
+            ? $localize`:@@sessionQa.autoLabelSaveError:Die Auswahl für das automatische Labeling konnte nicht gespeichert werden.`
+            : $localize`:@@sessionQa.labelCatalogSaveError:Der Label-Katalog konnte nicht gespeichert werden.`,
+          '',
+          { duration: 5000 },
+        );
+      }
+    } finally {
+      this.qaAutoLabelPending.set(false);
+    }
+  }
+
+  async addQaCustomLabel(event: Event): Promise<void> {
+    event.preventDefault();
+    const name = QaCustomLabelNameSchema.safeParse(this.qaCustomLabelDraft());
+    if (
+      !this.qaLabelEditsAllowed() ||
+      this.qaCustomLabelAdding() ||
+      this.qaCustomLabelLimitReached() ||
+      !name.success
+    )
+      return;
+    const code = this.code.toUpperCase();
+    this.qaCustomLabelAdding.set(true);
+    try {
+      const { customLabels } = await this.withHostAccessRetry(() =>
+        trpc.qa.addCustomLabel.mutate({ code, name: name.data }),
+      );
+      if (this.code.toUpperCase() !== code) return;
+      this.qaCustomLabels.update((current) => [...new Set([...current, ...customLabels])]);
+      this.qaCustomLabelDraft.set('');
+    } catch (error) {
+      if (!this.consumeHostUnauthorized(error)) {
+        this.snackBar.open(
+          $localize`:@@sessionQa.customLabelAddError:Das eigene Label konnte nicht angelegt werden.`,
+          '',
+          { duration: 5000 },
+        );
+      }
+    } finally {
+      this.qaCustomLabelAdding.set(false);
+    }
+  }
+
+  async setHostQaLabel(question: QaQuestionDTO, value: QaLabelSelection): Promise<void> {
+    if (!this.qaLabelEditsAllowed() || this.qaLabelSavePending().has(question.id)) return;
+    const code = this.code.toUpperCase();
+    this.qaLabelSavePending.update((pending) => new Set(pending).add(question.id));
+    try {
+      const moderationLabel = await this.withHostAccessRetry(() =>
+        trpc.qa.setHostLabel.mutate({ code, questionId: question.id, ...value }),
+      );
+      if (this.code.toUpperCase() !== code) return;
+      const ownerDocument = this.hostElement.nativeElement.ownerDocument;
+      const active = ownerDocument.activeElement;
+      const removeButtonHasFocus = active?.id === `qa-host-remove-label-${question.id}`;
+      const triggerHasFocus = active?.id === `qa-host-label-${question.id}` || removeButtonHasFocus;
+      if (removeButtonHasFocus) {
+        active.closest<HTMLElement>('.session-qa-card')?.focus({ preventScroll: true });
+      }
+      this.qaQuestions.update((questions) =>
+        questions.map((entry) =>
+          entry.id === question.id ? { ...entry, moderationLabel } : entry,
+        ),
+      );
+      if (
+        triggerHasFocus &&
+        !this.qaFilteredQuestions().some((entry) => entry.id === question.id)
+      ) {
+        this.focusQaToolsToggle();
+      }
+    } catch (error) {
+      if (!this.consumeHostUnauthorized(error)) {
+        this.snackBar.open(
+          $localize`:@@sessionQa.ownLabelSaveError:Das Label konnte nicht gespeichert werden.`,
+          '',
+          { duration: 5000 },
+        );
+      }
+    } finally {
+      this.qaLabelSavePending.update((pending) => {
+        const remaining = new Set(pending);
+        remaining.delete(question.id);
+        return remaining;
+      });
+    }
+  }
+
+  async toggleQaModerationAnalysis(): Promise<void> {
+    if (this.qaModerationFilter.state() === 'running') {
+      this.qaModerationFilter.cancel();
+      return;
+    }
+    if (!this.qaModerationCanAnalyze()) return;
+    const code = this.code.toUpperCase();
+    await this.qaModerationFilter.analyze(
+      this.qaStatusFilteredQuestions(),
+      (profile, questionId, expectedTextVersion, signal) =>
+        trpc.qa.analyzeModerationHints.mutate(
+          { code, profile, questionId, expectedTextVersion },
+          { signal },
+        ),
+    );
+  }
+
+  selectQaModerationProfile(profile: QaLabelCatalogProfile): void {
+    if (this.qaModerationFilter.profile() === profile) return;
+    this.qaModerationFilter.setProfile(profile);
+    this.qaListNavQuestionId.set(null);
+  }
+
+  toggleQaModerationHint(key: QaLabelKey, count: number): void {
+    if (count === 0 && !this.qaModerationFilter.selected().has(key)) return;
+    this.qaModerationFilter.toggle(key);
+    this.qaListNavQuestionId.set(null);
+  }
+
+  keepQaModerationControlVisible(event: FocusEvent): void {
+    const control = event.target;
+    if (
+      !this.qaCompactToolbar() ||
+      !(control instanceof HTMLElement) ||
+      !control.matches('button:focus-visible, summary:focus-visible')
+    ) {
+      return;
+    }
+
+    const actions = this.hostElement.nativeElement.querySelector('.session-host__exit-anchor');
+    if (actions && control.getBoundingClientRect().bottom > actions.getBoundingClientRect().top) {
+      control.scrollIntoView({ block: 'center', behavior: 'instant' });
+    }
+  }
+
+  clearQaModerationFilter(): void {
+    this.preserveQaToolsFocusBeforeRemoval('[data-testid="qa-clear-moderation"]');
+    this.qaModerationFilter.clearSelection();
+    this.qaListNavQuestionId.set(null);
   }
 
   private async refreshQaSummaryRuntime(): Promise<void> {

@@ -25,6 +25,15 @@ import { MatInput } from '@angular/material/input';
 import { MatButtonToggle, MatButtonToggleGroup } from '@angular/material/button-toggle';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIcon } from '@angular/material/icon';
+import { MatMenuModule } from '@angular/material/menu';
+import {
+  qaContributionLabelText,
+  qaLabelMenuGroups,
+  qaRemoveLabelAria,
+  qaSelectedLabelKey,
+  qaLabelProfileText,
+} from '../qa-moderation-labels';
+import type { QaContributionLabel, QaLabelCatalogProfile } from '@arsnova/shared-types';
 import { MatProgressSpinner } from '@angular/material/progress-spinner';
 import { MatSelectModule } from '@angular/material/select';
 import { MatSnackBar } from '@angular/material/snack-bar';
@@ -475,6 +484,7 @@ export function getNumericEstimateMotivation(input: {
     MatButtonToggle,
     MatButtonToggleGroup,
     MatFormFieldModule,
+    MatMenuModule,
     MatIcon,
     MatProgressSpinner,
     MatSelectModule,
@@ -619,6 +629,16 @@ export class SessionVoteComponent implements OnInit, OnDestroy {
   readonly qaSubmitting = signal(false);
   readonly qaError = signal<string | null>(null);
   readonly qaInfo = signal<string | null>(null);
+  private readonly compareQaLabelText = new Intl.Collator(this.localeId).compare;
+  readonly qaLabelMenuGroups = (profile: QaLabelCatalogProfile) =>
+    qaLabelMenuGroups(profile, this.compareQaLabelText, this.qaCustomLabels());
+  readonly qaSelectedLabelKey = qaSelectedLabelKey;
+  readonly qaLabelProfileText = qaLabelProfileText;
+  readonly qaLabelCatalogProfile = signal<QaLabelCatalogProfile>('general');
+  readonly qaManualLabelsDisabled = signal(false);
+  readonly qaCustomLabels = signal<readonly string[]>([]);
+  readonly qaRemoveLabelAria = qaRemoveLabelAria;
+  readonly qaContributionLabelText = qaContributionLabelText;
   readonly qaPendingQuestionIds = signal<Set<string>>(new Set());
   readonly currentQuestion = signal<CurrentQuestion | null>(null);
   readonly questionSkippedAnnouncement = signal<string | null>(null);
@@ -3898,6 +3918,9 @@ export class SessionVoteComponent implements OnInit, OnDestroy {
     this.qaErrorTimeout = null;
     this.reorderLockUntil = 0;
     this.qaQuestions.set([]);
+    this.qaLabelCatalogProfile.set('general');
+    this.qaManualLabelsDisabled.set(false);
+    this.qaCustomLabels.set([]);
     this.qaListTotalCount.set(0);
     this.qaForumVisibleCount.set(0);
     this.qaOwnQuestionCounts.set(null);
@@ -5416,6 +5439,16 @@ export class SessionVoteComponent implements OnInit, OnDestroy {
     if (this.isFinished() || Date.now() < this.reorderLockUntil) {
       return false;
     }
+    this.qaLabelCatalogProfile.set(snapshot.labelCatalogProfile ?? 'general');
+    const manualLabelsDisabled = snapshot.manualLabelsDisabled === true;
+    if (manualLabelsDisabled && !this.qaManualLabelsDisabled()) {
+      const active: Element | null = this.el.nativeElement.ownerDocument.activeElement;
+      if (active?.matches('[data-testid="qa-own-label"]')) {
+        active.closest<HTMLElement>('.session-qa-card')?.focus({ preventScroll: true });
+      }
+    }
+    this.qaManualLabelsDisabled.set(manualLabelsDisabled);
+    this.qaCustomLabels.set(snapshot.customLabels ?? []);
     this.setQaQuestionsAnimated(snapshot.questions, {
       notify: options.notify ?? !options.append,
       totalCount: snapshot.totalCount ?? snapshot.questions.length,
@@ -5991,6 +6024,57 @@ export class SessionVoteComponent implements OnInit, OnDestroy {
       const remaining = new Set(this.qaPendingQuestionIds());
       remaining.delete(questionId);
       this.qaPendingQuestionIds.set(remaining);
+    }
+  }
+
+  async setOwnQaLabel(
+    question: QaQuestionDTO,
+    label: QaContributionLabel | null,
+    customLabel?: string,
+  ): Promise<void> {
+    const participantId = this.participantId();
+    if (
+      !question.isOwn ||
+      !this.isQaChannelOpen() ||
+      !participantId ||
+      this.qaPendingQuestionIds().has(question.id)
+    ) {
+      return;
+    }
+    const sessionId = this.sessionId();
+    this.qaPendingQuestionIds.update((ids) => new Set(ids).add(question.id));
+    try {
+      const updatedLabel = await trpc.qa.setOwnLabel.mutate({
+        questionId: question.id,
+        participantId,
+        label,
+        ...(customLabel ? { customLabel } : {}),
+      });
+      if (this.sessionId() !== sessionId || this.participantId() !== participantId) return;
+      const active: Element | null = this.el.nativeElement.ownerDocument.activeElement;
+      if (active?.id === `qa-own-remove-label-${question.id}`) {
+        active.closest<HTMLElement>('.session-qa-card')?.focus({ preventScroll: true });
+      }
+      this.qaQuestions.update((questions) =>
+        questions.map((entry) =>
+          entry.id === question.id ? { ...entry, moderationLabel: updatedLabel } : entry,
+        ),
+      );
+    } catch (error) {
+      if (this.sessionId() === sessionId) {
+        this.showQaError(
+          localizeKnownServerError(
+            error,
+            $localize`:@@sessionQa.ownLabelSaveError:Das Label konnte nicht gespeichert werden.`,
+          ),
+        );
+      }
+    } finally {
+      this.qaPendingQuestionIds.update((ids) => {
+        const next = new Set(ids);
+        next.delete(question.id);
+        return next;
+      });
     }
   }
 

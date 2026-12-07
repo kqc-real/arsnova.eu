@@ -252,6 +252,35 @@ describe('SessionProjectionQuizComponent', () => {
     ).toContain('Alle haben abgestimmt');
   });
 
+  it('zeigt in der neuen Abstimmungsrunde keinen Fortschritt aus der vorherigen Runde oder Frage', () => {
+    const question = choiceQuestion({ currentRound: 2, totalVotes: 0 });
+    const progress = {
+      questionId: question.questionId,
+      questionOrder: question.order,
+      round: 2,
+      totalVotes: 3,
+    };
+    fixture.componentRef.setInput('question', question);
+    fixture.componentRef.setInput('status', 'ACTIVE');
+    fixture.componentRef.setInput('participantCount', 3);
+
+    fixture.componentRef.setInput('voteProgress', { ...progress, round: 1 });
+    fixture.detectChanges();
+    expect(fixture.componentInstance.liveVoteCount()).toBe(0);
+
+    fixture.componentRef.setInput('voteProgress', {
+      ...progress,
+      questionId: '22222222-2222-4222-8222-222222222222',
+    });
+    fixture.detectChanges();
+    expect(fixture.componentInstance.liveVoteCount()).toBe(0);
+
+    fixture.componentRef.setInput('voteProgress', progress);
+    fixture.detectChanges();
+    expect(fixture.componentInstance.liveVoteCount()).toBe(3);
+    expect(fixture.nativeElement.querySelector('[data-testid="presenter-all-voted"]')).toBeTruthy();
+  });
+
   it('blendet optionale Impulse in der Lesephase aus', () => {
     fixture.componentRef.setInput(
       'question',

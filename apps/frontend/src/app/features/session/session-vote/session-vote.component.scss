@@ -1139,12 +1139,15 @@
 }
 
 .session-qa-card {
-  display: flex;
-  flex-direction: row;
-  align-items: flex-start;
+  --qa-card-border-start-width: 1px;
+  display: grid;
+  // Keep the text aligned even when the card's leading border is wider.
+  grid-template-columns: calc(2.5rem + 1px - var(--qa-card-border-start-width)) minmax(0, 1fr);
+  align-items: start;
   gap: 0.65rem;
   padding: 0.85rem 1rem;
   border: 1px solid color-mix(in srgb, var(--mat-sys-primary) 8%, var(--mat-sys-outline-variant));
+  border-inline-start-width: var(--qa-card-border-start-width);
   border-radius: var(--mat-sys-corner-large);
   background: linear-gradient(
     180deg,
@@ -1165,12 +1168,11 @@
 }
 
 .session-qa-card__vote-stepper {
+  grid-area: 1 / 1;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 0;
-  flex-shrink: 0;
-  min-width: 2.5rem;
   justify-content: center;
   align-self: stretch;
 
@@ -1226,6 +1228,9 @@
 }
 
 .session-qa-card__vote-count {
+  max-inline-size: 100%;
+  overflow-wrap: anywhere;
+  text-align: center;
   font: var(--mat-sys-title-medium);
   font-weight: 700;
   color: var(--mat-sys-on-surface-variant);
@@ -1261,7 +1266,8 @@
 }
 
 .session-qa-card--own {
-  border-left: 3px solid var(--mat-sys-primary);
+  --qa-card-border-start-width: 3px;
+  border-inline-start-color: var(--mat-sys-primary);
 }
 
 .session-qa-card--author-selected {
@@ -1273,7 +1279,8 @@
 
 .session-qa-card--pinned {
   /* Navigator-Hero: gleiche Kartenfläche wie Standard, nur Primary-Rand. */
-  border: 1.5px solid var(--mat-sys-primary);
+  --qa-card-border-start-width: 1.5px;
+  border: var(--qa-card-border-start-width) solid var(--mat-sys-primary);
   box-shadow:
     0 0 0 1px color-mix(in srgb, var(--mat-sys-primary) 40%, transparent),
     0 0.5rem 1rem color-mix(in srgb, black 5%, transparent);
@@ -1286,10 +1293,10 @@
 }
 
 .session-qa-card__body {
+  grid-area: 1 / 2;
   display: flex;
   flex-direction: column;
   gap: 0.3rem;
-  flex: 1;
   min-width: 0;
 }
 
@@ -1588,11 +1595,112 @@
 
 .session-qa-card__footer {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 0.5rem;
   margin-top: 0.15rem;
   min-height: 2rem;
+}
+
+.session-qa-card__footer-end {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  margin-inline-start: auto;
+}
+
+.session-qa-card__label {
+  max-inline-size: 100%;
+  min-inline-size: 0;
+  white-space: normal;
+}
+
+.session-qa-label-catalog__heading {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.35rem 0.65rem;
+  margin: 0;
+  padding: 0.55rem 1rem 0.7rem;
+  border-block-end: 1px solid var(--mat-sys-outline-variant);
+  background: var(--mat-sys-surface-container-high);
+  color: var(--mat-sys-on-surface);
+  font: var(--mat-sys-title-medium);
+  font-weight: 650;
+}
+
+.session-qa-label-catalog__profile {
+  padding: 0.15rem 0.55rem;
+  border-radius: var(--mat-sys-corner-full);
+  background: var(--mat-sys-surface-container-highest);
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-label-large);
+}
+
+.session-qa-label-catalog__group {
+  padding-block: 0.35rem;
+}
+
+.session-qa-label-catalog__group + .session-qa-label-catalog__group {
+  border-block-start: 1px solid var(--mat-sys-outline-variant);
+}
+
+.session-qa-label-catalog__group-title {
+  margin: 0;
+  padding: 0.3rem 1rem 0.15rem;
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-label-large);
+}
+
+.session-qa-label-catalog__item {
+  inline-size: calc(100% - 1rem);
+  min-block-size: 2.75rem;
+  margin-inline: 0.5rem;
+  border-radius: var(--mat-sys-corner-small);
+  white-space: normal;
+
+  &:focus-visible {
+    outline: 2px solid var(--mat-sys-primary);
+    outline-offset: -2px;
+  }
+
+  &[aria-checked='true'] {
+    background: var(--mat-sys-secondary-container);
+    color: var(--mat-sys-on-secondary-container);
+
+    .session-qa-label-catalog__choice {
+      font-weight: 650;
+    }
+  }
+}
+
+.session-qa-label-catalog__choice {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 1.25rem;
+  align-items: center;
+  gap: 0.55rem;
+  overflow-wrap: anywhere;
+}
+
+.session-qa-label-catalog__check {
+  inline-size: 1.25rem;
+  block-size: 1.25rem;
+  margin: 0;
+  color: inherit;
+  font-size: 1.25rem;
+}
+
+.session-qa-label-catalog__separator {
+  margin: 0.25rem 0;
+  border: 0;
+  border-block-start: 1px solid var(--mat-sys-outline-variant);
 }
 
 .session-qa-card__meta {

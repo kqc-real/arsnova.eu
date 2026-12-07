@@ -7,6 +7,7 @@
 export * from './schemas';
 export * from './qa-joinable';
 export * from './qa-redaction';
+export * from './qa-moderation-hints';
 export * from './confidence';
 export * from './session-export-insights';
 export * from './word-cloud-normalization';

@@ -448,6 +448,53 @@ describe('quiz.upload (Story 2.1a)', () => {
     });
   });
 
+  it('legt aus denselben Quellen unabhängige Live-Kopien ohne Abgleich einer Legacy-Historie an', async () => {
+    const secondQuizId = '66666666-6666-4666-8666-666666666666';
+    prismaMock.quiz.create
+      .mockResolvedValueOnce({ id: QUIZ_ID })
+      .mockResolvedValueOnce({ id: secondQuizId });
+    const question = {
+      sourceQuestionId: SOURCE_QUESTION_ID,
+      text: 'Wie entsteht Wasserdampf?',
+      type: 'SINGLE_CHOICE' as const,
+      difficulty: 'EASY' as const,
+      order: 0,
+      answers: [
+        { text: 'Verdunstung', isCorrect: true },
+        { text: 'Kondensation', isCorrect: false },
+      ],
+    };
+    const input = {
+      name: 'Wasserkreislauf',
+      showLeaderboard: true,
+      allowCustomNicknames: true,
+      enableSoundEffects: true,
+      enableRewardEffects: true,
+      enableMotivationMessages: true,
+      enableEmojiReactions: true,
+      anonymousMode: false,
+      teamMode: false,
+      nicknameTheme: 'HIGH_SCHOOL' as const,
+      sourceQuizId: SOURCE_QUIZ_ID,
+      questions: [question],
+    };
+
+    await expect(caller.upload(input)).resolves.toEqual({ quizId: QUIZ_ID });
+    await expect(caller.upload(input)).resolves.toEqual({ quizId: secondQuizId });
+
+    const [first, second] = prismaMock.quiz.create.mock.calls.map(([args]) => args.data);
+    for (const copy of [first, second]) {
+      expect(copy).toMatchObject({
+        sourceQuizId: SOURCE_QUIZ_ID,
+        historyScopeId: null,
+        questions: { create: [{ sourceQuestionId: SOURCE_QUESTION_ID, id: expect.any(String) }] },
+      });
+    }
+    expect(first.questions.create[0].id).not.toBe(second.questions.create[0].id);
+    expect(prismaMock.quiz.findMany).not.toHaveBeenCalled();
+    expect(prismaMock.quiz.updateMany).not.toHaveBeenCalled();
+  });
+
   trpcDodIt(
     {
       procedure: 'quiz.upload',

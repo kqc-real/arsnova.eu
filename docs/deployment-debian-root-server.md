@@ -8,8 +8,8 @@
 >
 > Bei akuten Störungen hilft die [Server-Erste-Hilfe](server-erste-hilfe.md).
 
-Für den veröffentlichten Produktions-Digest einen **ARM64-Server mit Debian 12
-oder 13** wählen. App A dient der Erstinstallation. Der reguläre
+Für Produktion einen **ARM64- oder amd64-Server mit Debian 12 oder 13**
+und die dafür veröffentlichten Digests wählen. App A dient der Erstinstallation. Der reguläre
 [Produktionsbetrieb mit Replikaten](operations/PRODUCTION-REPLICAS.md)
 verwendet zwei Apps auf demselben Host und einen dedizierten Yjs-Relay.
 
@@ -197,7 +197,7 @@ sudo dpkg-reconfigure -plow unattended-upgrades   # "Yes" wählen
 
 ### 2.7 Hetzner (Cloud oder Root-Server)
 
-- **Image:** ARM64 mit Debian 12 oder 13 für den veröffentlichten App-Digest wählen.
+- **Image:** Debian 12 oder 13 auf ARM64 oder amd64 wählen und dazu das passende Digest-Paar verwenden.
 - **Firewall:** Zusätzlich zur UFW (Abschnitt 2.3) bietet die **Hetzner Cloud** eine **Cloud Firewall** in der Konsole (Netzwerk-Ebene). Optional: Regeln dort setzen (SSH 22, HTTP 80, HTTPS 443) und UFW nur als zweite Ebene nutzen oder weglassen. Bei **Root-Servern** nur UFW.
 - **SSH vor UFW:** Vor `ufw enable` unbedingt Port 22 freigeben, sonst Aussperrung (bei Cloud: ggf. Konsole/Recovery nutzen).
 - **DNS:** Wenn die Domain bei Hetzner (DNS) verwaltet wird: A- und ggf. AAAA-Einträge auf die Server-IP (bzw. IPv6) zeigen lassen, bevor Let's Encrypt läuft.
@@ -803,11 +803,12 @@ Rollout auf den letzten guten Stand zurück muss, gilt der gesonderte
 [Recover-Ablauf in Abschnitt 10.5](#105-manuelles-deploy-auf-dem-server).
 Der automatische Release-Runner steuert die Topologie selbst.
 
-Beim manuellen Erstdeploy die Registry-Referenz (`image_ref`) aus dem
+Beim manuellen Erstdeploy `image_ref_arm64` oder `image_ref_amd64` aus dem
 erfolgreichen `publish-image`-Job und dessen vollständigen Commit-SHA
-verwenden. Der Job veröffentlicht das App-Image auch unter dem vollständigen
-Commit-SHA als Tag. Bei aktivem NLP `spacy_image_ref` desselben Jobs übernehmen
-und die auskommentierte Export-Zeile unten aktivieren. Git-Prüfung und
+verwenden. Der ARM64-App-Tag entspricht dem Commit-SHA. Der amd64-App-Tag
+trägt zusätzlich das Suffix `-amd64`. Bei aktivem NLP den
+`spacy_image_ref_<arch>` desselben Commits verwenden und die auskommentierte
+Export-Zeile unten aktivieren. Git-Prüfung und
 Checkout müssen erfolgreich sein, bevor die Logik aus dem Ziel-Commit startet.
 
 Für die **Neuinstallation** PostgreSQL und Redis nach dem Checkout zuerst
@@ -838,8 +839,8 @@ Bei späteren manuellen Deploys kann der bereits installierte Helfer
 übernehmen. Den Checkout aus Abschnitt 7 bei Rollback oder Recover
 überspringen. Das Deploy-Skript liest das Ziel aus dem jeweiligen Snapshot.
 
-CI setzt `DEPLOY_IMAGE` aus `publish-image.outputs.image_ref` und `DEPLOY_SHA`
-auf den geprüften Commit. Der SSH-Job lädt `scripts/deploy/release.sh` aus
+CI liest die App- und spaCy-Digests für die gewählte Architektur aus
+`publish-image` und setzt `DEPLOY_SHA` auf den geprüften Commit. Der SSH-Job lädt `scripts/deploy/release.sh` aus
 diesem Commit. Der Runner hält die Produktionssperre über Checkout,
 Digest-Deploy, Replikatfreigabe und öffentlichen Smoke-Test. Der
 Digest-Deploy im Einzelbetrieb führt folgende Schritte aus:
@@ -847,7 +848,7 @@ Digest-Deploy im Einzelbetrieb führt folgende Schritte aus:
 1. Bootstrap: `DEPLOY_SHA` prüfen und auschecken, **bevor** `scripts/deploy.sh` startet.
 2. `DEPLOY_IMAGE`/`DEPLOY_SHA` erneut prüfen und `ARSNOVA_IMAGE` exportieren (vor Änderung laufender App-Container).
 3. Image für `app` und `pdf-worker` pullen (`compose pull` — **kein** `docker build` / `compose build` auf dem Server), Architektur prüfen und das All-Cache-Purge-Gate im Ziel-Image ausführen. Diese Zielprobe liegt auch bei Rollback/Recover vor dessen Git-Checkout; ein pre-Gate-Image wird abgelehnt, solange noch das sichere installierte Skript läuft.
-4. Architektur-Preflight: Docker-Host und gepulltes Image müssen `arm64` sein; sonst Abbruch **vor** Migration/`compose up` und **ohne** State-/Env-Änderung ([#229](https://github.com/kqc-real/arsnova.eu/issues/229)).
+4. Architektur-Preflight: Auf dem Docker-Host muss das passende ARM64- oder amd64-Image vorliegen. CI übergibt zusätzlich die erwartete Hostarchitektur. Bei Abweichung bricht der Deploy vor Migration, Containeränderung sowie State- und Env-Schreiben ab. Der automatische Runner prüft das App-/spaCy-Paar bereits vor der Replikatumschaltung ([#229](https://github.com/kqc-real/arsnova.eu/issues/229)).
 5. Vor jeder möglichen Redis-Neuerstellung den bestehenden lokalen Redis prüfen. Ist AOF noch deaktiviert, erzeugt das Skript live einen aktuellen RDB-Snapshot, aktiviert mit `CONFIG SET appendonly yes` AOF und wartet fail-closed auf den erfolgreichen Rewrite. Eine per `WAITAOF` bestätigte Neustartprobe und `DBSIZE` werden für die Prüfung nach der Neuerstellung festgehalten.
 6. PostgreSQL und Redis starten und auf Health warten (`compose up -d --wait`); danach AOF-Status, Neustartprobe und Schlüsselzahl erneut prüfen.
 7. Prisma-Migrationen mit `compose run --rm --no-deps` (kein vorzeitiger Start von `pdf-worker`/`app`).
@@ -857,7 +858,7 @@ Digest-Deploy im Einzelbetrieb führt folgende Schritte aus:
 11. Container-Healthcheck, Digest-Nachweis (Registry → lokale Image-ID → Container), `health.check` und Frontend-Shell unter `/de/` prüfen.
 12. Deploy-State unter `.deploy-state/` als atomare Snapshots (`current.state` / `previous.state`, Image+SHA gemeinsam) schreiben; aktive Referenz zusätzlich in `.env.arsnova-image` für Operator-Compose (`./scripts/prod-compose.sh`). Ein erfolgreich ausgeführter Purge-Runner wird separat als letzter bekannter guter Runner gespeichert; nach erfolgreichem Ziel-Healthcheck wird ein kompatibles Ziel-Image für künftige Cachegenerationen befördert. Erst nach erfolgreichem State-/Env-Commit wird der Candidate entfernt.
 
-**Bei Architekturfehler (Operator):** laufende Container nicht mit dem inkompatiblen Digest neu erstellen; Image-/Hostarchitektur prüfen (`docker info`, `docker image inspect`); auf ein natives ARM64-Digest-Deploy warten bzw. `--recover` auf den letzten OK-Stand. Kein Server-Build, keine Emulation (`platform: linux/amd64`).
+**Bei Architekturfehler (Operator):** laufende Container nicht mit dem inkompatiblen Digest neu erstellen; Image-/Hostarchitektur prüfen (`docker info`, `docker image inspect`); den für den Host veröffentlichten Digest wählen beziehungsweise mit `--recover` den letzten gültigen Stand wiederherstellen. Der Produktionsbetrieb verwendet native Images und einen zentralen CI-Build.
 
 Der automatische Release-Runner stellt bei einem Fehler während des
 Wechsels den letzten guten Digest und die vorherige Topologie wieder her.
@@ -1008,7 +1009,7 @@ derselben NAT-Adresse gemeinsam treffen.
 - [ ] `.env.production` hat Modus `0600` und alle Schlüssel aus Abschnitt 6.2, einschließlich `CAPABILITY_ENVELOPE_KEY_BASE64`
 - [ ] `PUBLIC_FRONTEND_URL` und `TRUST_PROXY_HOPS=1` entsprechen der öffentlichen Domain und dem Nginx-Aufbau
 - [ ] App, PDF-Worker, PostgreSQL und Redis sind bereit. Bei Replikaten sind auch App B, gegebenenfalls App C und der dedizierte Yjs-Relay geprüft
-- [ ] Vor CI-Aktivierung: ARM64-Digest erfolgreich ausgerollt, aktueller Deploy-State vorhanden, Nginx-Operator-Check grün und mindestens 15 GiB freier Platz für das Release-Gate
+- [ ] Vor CI-Aktivierung: Digest für die Hostarchitektur erfolgreich ausgerollt, aktueller Deploy-State vorhanden, Nginx-Operator-Check grün und mindestens 15 GiB freier Platz für das Release-Gate
 - [ ] Yjs-Sync inkl. Offline-Änderung/Reconnect bestanden; Diagnosemetriken zeigen aktive Räume und keine unerwarteten Ablehnungen
 - [ ] Admin-Login, Legal-Hold, Löschung, Behördenexport, MOTD-Admin und Rekord-Reset getestet
 - [ ] Test-Session mit Host-, Present- und Teilnehmergerät inkl. tRPC-WebSocket und Yjs-Sync durchgeführt
@@ -1231,7 +1232,10 @@ Branches lösen keinen Produktionsdeploy aus. Ein reiner Doku-Commit auf
 `main` durchläuft die regulären Release-Gates. Der Deploy startet bei
 `DEPLOY_ENABLED=true` nur für den beim Freshness-Check aktuellen
 `main`-Commit. Der SSH-Job lädt den Runner aus genau diesem Commit und
-übergibt die Digest-Referenzen sowie die öffentliche HTTPS-Smoke-Adresse.
+übergibt pro Ziel das Digest-Paar, die erwartete Architektur und die
+öffentliche HTTPS-Smoke-Adresse. Bei zwei ausgewählten Hosts rollen beide
+denselben Commit aus. Jeder Host führt seinen Smoke und einen gegebenenfalls
+nötigen Rollback anhand seines eigenen Deploy-State aus.
 
 Vor dem Checkout entfernt CI reproduzierbaren Build-Cache und ältere
 unreferenzierte Images. Verlangt werden anschließend **mindestens 15 GiB
@@ -1254,17 +1258,32 @@ Einzelbetrieb wechselt der automatische Release in den Standardmodus
    als `deploy` im Checkout ausführen.
 3. Den öffentlichen HTTPS-Smoke aus Abschnitt 7 ausführen. Der spätere
    CI-Job verwendet dafür `https://` plus `DEPLOY_HOST`.
-4. Erst dann die Secrets für die GitHub-Umgebung `production` setzen und
-   den automatischen Deploy mit `DEPLOY_ENABLED=true` freigeben.
+4. Erst dann die SSH-Secrets in `production` (ARM64) beziehungsweise
+   `production-amd64` setzen. Den geprüften Host in `DEPLOY_TARGETS` wählen
+   und den automatischen Deploy mit `DEPLOY_ENABLED=true` freigeben.
 
 ### 10.3 GitHub Repository Secrets & Variables (Settings → Secrets and variables → Actions)
 
-| Typ                 | Name             | Wert                                                                                                                                           |
-| ------------------- | ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| Repository-Variable | `DEPLOY_ENABLED` | `true` nach erfolgreicher Serverprüfung. Ohne Freigabe überspringt CI den Deploy.                                                              |
-| Secret              | `DEPLOY_HOST`    | Öffentlicher Hostname mit gültigem TLS-Zertifikat, beispielsweise `arsnova.eu`. Der Workflow verwendet ihn für SSH und für den HTTPS-Smoke.    |
-| Secret              | `DEPLOY_USER`    | `deploy` bei der Standardinstallation. Der Account braucht Docker-, Git- und die geprüfte Nginx-Freigabe.                                      |
-| Secret              | `DEPLOY_SSH_KEY` | Privater Schlüssel des dedizierten GitHub-Deploy-Zugangs. Der zugehörige öffentliche Schlüssel liegt beim Deploy-Account in `authorized_keys`. |
+| Typ                           | Name                                                             | Wert                                                                                                                      |
+| ----------------------------- | ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| Repository-Variable           | `DEPLOY_ENABLED`                                                 | `true` nach erfolgreicher Serverprüfung. Ohne Freigabe überspringt CI den Deploy.                                         |
+| Repository-Variable           | `DEPLOY_TARGETS`                                                 | `arm64` (Standard), `amd64` oder `arm64,amd64`. Die Auswahl wirkt beim nächsten Release auf `main`.                       |
+| Repository-Variable           | `DEPLOY_LLM_DISABLED_TARGETS`                                    | Optional `arm64`, `amd64` oder `arm64,amd64`. Diese Deploy-Ziele schalten den privaten LLM-Zugriff auf ihrem App-Host ab. |
+| Secrets in `production`       | `DEPLOY_HOST`, `DEPLOY_USER`, `DEPLOY_SSH_KEY`                   | SSH-Zugang für den ARM64-Server.                                                                                          |
+| Secrets in `production-amd64` | `DEPLOY_HOST_AMD64`, `DEPLOY_USER_AMD64`, `DEPLOY_SSH_KEY_AMD64` | Eigener SSH-Zugang für den amd64-Server.                                                                                  |
+
+Je Host einen öffentlichen DNS-Namen mit gültigem TLS-Zertifikat für SSH und
+HTTPS-Smoke angeben. Der Standard-Account ist `deploy` mit Docker-, Git- und
+der geprüften Nginx-Freigabe. Den zugehörigen öffentlichen Schlüssel in
+`authorized_keys` des jeweiligen Hosts hinterlegen.
+
+Die LLM-Abschaltung greift beim nächsten Deploy des jeweiligen Ziels. Zum
+Beispiel setzt `DEPLOY_LLM_DISABLED_TARGETS=amd64` bei gleichzeitigem Deploy
+beider Hosts nur auf amd64 `OPEN_WEIGHT_LLM_ENABLED=false` in
+`.env.production`. Die Einstellung bleibt bei Neustart, Rollback und Recover
+wirksam. Zur Wiederfreigabe das Ziel aus der Variable entfernen und die
+[Freigabe auf dem App-Host](operations/OPEN-WEIGHT-LLM-SECOND-HOST-RUNBOOK.md#122-kurzen-produktiven-test-aktivieren)
+bewusst wieder vornehmen.
 
 ### 10.4 Eigener Deploy-Branch, Pfad oder SSH-Port
 
@@ -1319,7 +1338,7 @@ wieder aktivieren und dort erneut Readiness, WebSockets und Yjs prüfen.
 
 ## 11. Hetzner: Kurz-Checkliste (ohne eigenen Server)
 
-1. ARM64-Host mit Debian 12 oder 13 bereitstellen und die Domain per A- beziehungsweise AAAA-Record zum Server führen.
+1. ARM64- oder amd64-Host mit Debian 12 oder 13 bereitstellen und die Domain per A- beziehungsweise AAAA-Record zum Server führen.
 2. Admin- und Deploy-SSH-Zugang einrichten, Firewall prüfen und Docker Engine mit Compose installieren.
 3. Nginx zunächst für HTTP und danach mit Certbot für HTTPS einrichten. Jeder beantragte Name braucht einen funktionierenden DNS-Eintrag.
 4. Als `deploy` klonen und `.env.production` aus der Vorlage anlegen. Den [Erstdeploy aus Abschnitt 7](#7-deployment-ablauf) mit dem vorbereitenden PostgreSQL- und Redis-Start ausführen. Der Host braucht Pull-Zugriff auf die veröffentlichten GHCR-Images.

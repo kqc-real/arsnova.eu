@@ -2,12 +2,14 @@
 
 ## spaCy im App-Release
 
-CI baut `arsnova-spacy:3.8.15-pos1` für ARM64, prüft das italienische Modell
+CI baut `arsnova-spacy:3.8.15-pos1` nativ für ARM64 und amd64, prüft das italienische Modell
 im Image und scannt das Artefakt. Der Build installiert verfügbare
 Debian-Sicherheitsupdates für das fest referenzierte Python-Basisimage und
 entfernt pip nach Prüfung der Python-Abhängigkeiten. CI veröffentlicht das
-Image im vorhandenen GHCR-Paket unter `spacy-3.8.15-pos1-<App-Commit>`. Der Deploy
-übernimmt den unveränderlichen Registry-Digest als `DEPLOY_SPACY_IMAGE`.
+Image im vorhandenen GHCR-Paket unter `spacy-3.8.15-pos1-<App-Commit>`
+für ARM64 und mit zusätzlichem Suffix `-amd64` für amd64. Der automatische
+Release prüft den unveränderlichen `DEPLOY_SPACY_IMAGE`-Digest vor der
+Replikatumschaltung für den ausgewählten Host.
 
 Bei `NLP_ENABLED=true` lädt `deploy.sh` den spaCy-Digest vor dem Writer-Drain.
 Nach dem Drain startet es den Sidecar, vergleicht die Container-Image-ID und
@@ -34,7 +36,7 @@ kann er weiterhin beide Sidecars gemeinsam verwalten.
 
 `scripts/build-text-sidecars.sh` baut die kanonischen Dockerfiles aus einem
 Git-Commit und verwendet dessen vollständigen SHA als Tag und OCI-Label.
-Der Build läuft für die Zielarchitektur des Builders, in Produktion ARM64.
+Der Build läuft für die Architektur des Builders. Für den separaten Encoder-Rollout einen Builder der Zielarchitektur verwenden.
 Die Ausgabe enthält die beiden lokalen Image-IDs zur eindeutigen Auswahl.
 Der spaCy-Build prüft die SHA-256-Werte der vier Sprachmodell-Wheels und der Trainingsdaten für das italienische Modell. Die Pins stehen in `docker/spacy/requirements-models.txt` und `docker/spacy/train_italian.py`.
 Der Encoder-Build lädt aus der im Dockerfile festgelegten Xenova-Revision

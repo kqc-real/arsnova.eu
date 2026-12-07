@@ -689,6 +689,7 @@ html.preset-playful {
   }
 
   .vote-page .session-qa-card:not(.session-qa-card--highlight):not(.session-qa-card--pinned) {
+    --qa-card-border-start-width: 1px;
     @include app-playful-inner-card-nested;
     border: 1px solid
       color-mix(in srgb, var(--mat-sys-outline-variant) 50%, var(--mat-sys-primary) 28%);

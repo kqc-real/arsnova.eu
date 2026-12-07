@@ -14,11 +14,9 @@ import {
   type OpenWeightLlmLearningObjectivesOutput,
   type OpenWeightLlmLearningObjectivesRequest,
   type OpenWeightLlmOutput,
-  type OpenWeightLlmRequest,
   type OpenWeightLlmSummaryOutput,
   type OpenWeightLlmSummaryOutputV2,
   type OpenWeightLlmSummaryRequest,
-  type OpenWeightLlmTaskType,
   type OpenWeightLlmTopicLabelOutput,
   type OpenWeightLlmTopicLabelRequest,
 } from '@arsnova/shared-types';
@@ -129,13 +127,26 @@ const outputs = {
   } satisfies OpenWeightLlmLearningObjectivesOutput,
 } as const;
 
+type FixtureTask = keyof typeof requests;
+type FixtureRequest = (typeof requests)[FixtureTask];
+
 const defaultConfig: OpenWeightLlmConfig = {
   enabled: true,
   transport: { kind: 'http', baseUrl: 'http://127.0.0.1:8080' },
   token: 'runtime-secret-000000000000000000',
   model: 'qwen3-4b-instruct-2507-q4_k_m',
-  timeoutsMs: { topic_label: 1_000, qa_summary: 1_000, learning_objectives: 1_000 },
-  maxOutputTokens: { topic_label: 96, qa_summary: 640, learning_objectives: 768 },
+  timeoutsMs: {
+    topic_label: 1_000,
+    qa_summary: 1_000,
+    learning_objectives: 1_000,
+    moderation_hints: 1_000,
+  },
+  maxOutputTokens: {
+    topic_label: 96,
+    qa_summary: 640,
+    learning_objectives: 768,
+    moderation_hints: 64,
+  },
 };
 
 function completionResponse(output: unknown) {
@@ -167,7 +178,7 @@ function successfulTransport() {
         reasoning_effort: string;
         stream: boolean;
       };
-      const request = JSON.parse(payload.messages[1]!.content) as OpenWeightLlmRequest;
+      const request = JSON.parse(payload.messages[1]!.content) as FixtureRequest;
       expect(payload.response_format.type).toBe('json_object');
       expect(payload.response_format.schema.properties).toHaveProperty(
         request.taskType === 'topic_label'
@@ -184,7 +195,7 @@ function successfulTransport() {
   );
 }
 
-async function invokeTask(taskType: OpenWeightLlmTaskType, signal?: AbortSignal) {
+async function invokeTask(taskType: FixtureTask, signal?: AbortSignal) {
   switch (taskType) {
     case 'topic_label':
       return runOpenWeightLlmTopicLabel(requests.topic_label, outputs.topic_label, { signal });
@@ -195,7 +206,7 @@ async function invokeTask(taskType: OpenWeightLlmTaskType, signal?: AbortSignal)
   }
 }
 
-function expectedRejectedStatus(taskType: OpenWeightLlmTaskType): 'fallback' | 'busy' {
+function expectedRejectedStatus(taskType: FixtureTask): 'fallback' | 'busy' {
   return taskType === 'learning_objectives' ? 'busy' : 'fallback';
 }
 
@@ -224,6 +235,39 @@ describe('openWeightLlmClient', () => {
     redis.set.mockReset();
     redis.eval.mockReset();
   });
+
+  it.each([
+    {
+      profile: 'workshop',
+      text: 'Welche Datei verwenden wir? Der Download scheitert, wir können nicht anfangen.',
+      hints: { aufgabenklaerung: true, bearbeitungszeit: false, teilnahme_blockiert: true },
+    },
+    {
+      profile: 'panel',
+      text: 'Welche Studie stützt Ihre Aussage? Bei uns sank die Beteiligung nach der Reform.',
+      hints: { nachfrage: false, belegfrage: true, gegenposition: true, praxisfrage: false },
+    },
+  ] as const)(
+    'verwendet das Schema für $profile und übergibt nur den Beitragstext',
+    async ({ profile, text, hints }) => {
+      const request = vi.fn(async (input: { method: 'GET' | 'POST'; body: string | null }) => {
+        if (input.method === 'GET') return { status: 200, body: '[]' };
+        const payload = JSON.parse(input.body!);
+        expect(payload.messages[0].content).toContain(`${profile}-hints-v1`);
+        expect(JSON.parse(payload.messages[1].content)).toBe(text);
+        expect(payload.response_format.schema.required).toEqual(Object.keys(hints));
+        return completionResponse(hints);
+      });
+      resetOpenWeightLlmClientForTests({ config: () => defaultConfig, request });
+
+      await expect(
+        runOpenWeightLlm({ schemaVersion: 1, taskType: 'moderation_hints', profile, text }),
+      ).resolves.toMatchObject({
+        status: 'completed',
+        output: { taskType: 'moderation_hints', analysis: { profile, hints } },
+      });
+    },
+  );
 
   it('liefert den Fallback bei einem auf einer anderen App belegten Slot ohne Modellaufruf', async () => {
     vi.stubEnv('OPEN_WEIGHT_LLM_SHARED_SLOT_ENABLED', 'true');
@@ -443,7 +487,7 @@ describe('openWeightLlmClient', () => {
     },
   );
 
-  it.each(Object.keys(requests) as OpenWeightLlmTaskType[])(
+  it.each(Object.keys(requests) as FixtureTask[])(
     'adressiert nach Abbruch bei %s genau den gestarteten Modell-POST',
     async (taskType) => {
       vi.useFakeTimers();
@@ -2176,7 +2220,12 @@ describe('openWeightLlmClient', () => {
       config: () => ({
         ...defaultConfig,
         transport: { kind: 'http', baseUrl: 'http://runtime.internal:8080' },
-        timeoutsMs: { topic_label: 10, qa_summary: 10, learning_objectives: 10 },
+        timeoutsMs: {
+          topic_label: 10,
+          qa_summary: 10,
+          learning_objectives: 10,
+          moderation_hints: 10,
+        },
       }),
       resolveHostname: async () => {
         if (firstLookup) {
@@ -2382,7 +2431,12 @@ describe('openWeightLlmClient', () => {
       resetOpenWeightLlmClientForTests({
         config: () => ({
           ...defaultConfig,
-          timeoutsMs: { topic_label: 10, qa_summary: 10, learning_objectives: 10 },
+          timeoutsMs: {
+            topic_label: 10,
+            qa_summary: 10,
+            learning_objectives: 10,
+            moderation_hints: 10,
+          },
         }),
         request: async (input) => {
           if (input.path.startsWith('/slots')) return { status: 200, body: '[]' };
@@ -2397,7 +2451,7 @@ describe('openWeightLlmClient', () => {
             });
           }
           const body = JSON.parse(input.body ?? '{}') as { messages: Array<{ content: string }> };
-          const next = JSON.parse(body.messages[1]!.content) as OpenWeightLlmRequest;
+          const next = JSON.parse(body.messages[1]!.content) as FixtureRequest;
           return completionResponse(outputs[next.taskType]);
         },
       });
@@ -2430,7 +2484,7 @@ describe('openWeightLlmClient', () => {
             });
           }
           const body = JSON.parse(input.body ?? '{}') as { messages: Array<{ content: string }> };
-          const next = JSON.parse(body.messages[1]!.content) as OpenWeightLlmRequest;
+          const next = JSON.parse(body.messages[1]!.content) as FixtureRequest;
           return completionResponse(outputs[next.taskType]);
         },
       });
