@@ -20,7 +20,7 @@
     "check": "astro check"
   },
   "dependencies": {
-    "boxen": "^8.0.1",
+    "boxen": "^9.0.0",
     "html-escaper": "^3.0.3",
     "prompts": "^2.4.2",
     "rehype-stringify": "^10.0.1",
