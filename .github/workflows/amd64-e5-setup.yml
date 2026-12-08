@@ -1,0 +1,234 @@
+name: E5-Ersteinrichtung auf arsnova.click
+
+on:
+  push:
+    branches: [ops/amd64-e5-setup]
+    paths: [.github/workflows/amd64-e5-setup.yml]
+
+permissions:
+  contents: read
+
+env:
+  EXPECTED_RELEASE_SHA: e772d42aa4290549d234d9a42aa1aae10252f232
+
+jobs:
+  encoder:
+    name: E5-Image für AMD64 bauen und prüfen
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      image: ${{ steps.publish.outputs.image }}
+    steps:
+      - name: Ausgelieferten Commit auschecken
+        uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd
+        with:
+          ref: ${{ env.EXPECTED_RELEASE_SHA }}
+          persist-credentials: false
+
+      - name: Encoder testen und nativ bauen
+        run: |
+          set -euo pipefail
+          test "$(uname -m)" = x86_64
+          python3 -m unittest discover -s docker/wordcloud-encoder/tests -p 'test_*.py'
+          docker build --platform linux/amd64 \
+            --label "org.opencontainers.image.revision=$EXPECTED_RELEASE_SHA" \
+            --tag arsnova-wordcloud-encoder:e5-amd64 docker/wordcloud-encoder
+          test "$(docker image inspect --format '{{.Os}}/{{.Architecture}}' arsnova-wordcloud-encoder:e5-amd64)" = linux/amd64
+          docker run --rm --network none --read-only --cap-drop ALL \
+            --security-opt no-new-privileges --tmpfs /tmp:rw,noexec,nosuid,nodev,size=256m \
+            --entrypoint python arsnova-wordcloud-encoder:e5-amd64 \
+            -c 'from embed import load_embedder; e = load_embedder(); assert e.model_id == "intfloat/multilingual-e5-small"; assert len(e.embed(["Beispiel für die Ähnlichkeitsgruppierung."])[0]) == 384'
+
+      - name: Encoder-Image scannen
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25
+        env:
+          TRIVY_PLATFORM: linux/amd64
+        with:
+          image-ref: arsnova-wordcloud-encoder:e5-amd64
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: '1'
+
+      - name: Bei GHCR anmelden
+        uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Geprüftes Image veröffentlichen
+        id: publish
+        run: |
+          set -euo pipefail
+          repository=ghcr.io/kqc-real/arsnova.eu
+          tag="$repository:e5-small-$EXPECTED_RELEASE_SHA-amd64"
+          docker tag arsnova-wordcloud-encoder:e5-amd64 "$tag"
+          push_log=$(mktemp)
+          for attempt in 1 2 3; do
+            if docker push "$tag" 2>&1 | tee "$push_log"; then
+              image=$(bash scripts/ci/resolve-pushed-image-ref.sh "$repository" "$tag" "$push_log")
+              printf 'image=%s\n' "$image" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            sleep "$((attempt * 5))"
+          done
+          exit 1
+
+  install:
+    name: E5 auf arsnova.click einrichten
+    needs: encoder
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment: production-amd64
+    concurrency:
+      group: deploy-main-amd64
+      cancel-in-progress: false
+    env:
+      E5_IMAGE: ${{ needs.encoder.outputs.image }}
+    steps:
+      - name: Socket-Dienst installieren und App-Konfiguration aktivieren
+        uses: appleboy/ssh-action@029f5b4aeeeb58fdfe1410a5d17f967dacf36262
+        with:
+          host: ${{ secrets.DEPLOY_HOST_AMD64 }}
+          username: ${{ secrets.DEPLOY_USER_AMD64 }}
+          key: ${{ secrets.DEPLOY_SSH_KEY_AMD64 }}
+          fingerprint: SHA256:xHJooAvSwZJDA14PGpGLhXKwvZm1ONd/DlUSfFE7oTI
+          envs: EXPECTED_RELEASE_SHA,E5_IMAGE
+          command_timeout: 12m
+          script: |
+            bash -s <<'ARSNOVA_INSTALL_E5'
+            set -Eeuo pipefail
+            umask 077
+            cd /home/deploy/arsnova.eu
+            root=$(pwd -P)
+            [[ "$(uname -m)" == x86_64 && "$(git rev-parse HEAD)" == "$EXPECTED_RELEASE_SHA" ]]
+            [[ "$E5_IMAGE" =~ ^ghcr[.]io/kqc-real/arsnova[.]eu@sha256:[a-f0-9]{64}$ ]]
+            source scripts/deploy/lib-operation-lock.sh
+            lock_operation "$root" release
+
+            replicas() {
+              bash scripts/prod-replicas.sh "$@"
+            }
+
+            probe_app() {
+              local app=$1
+              docker exec "$app" node -e '
+                if (process.env.OPEN_WEIGHT_LLM_ENABLED !== "false" ||
+                    process.env.WORD_CLOUD_SEMANTIC_ENABLED !== "true") process.exit(1)
+              '
+              docker exec -i "$app" node --input-type=module - < deploy/text-analysis-readiness.mjs
+            }
+
+            replicas check
+            initial_mode=$(replicas mode)
+            case "$initial_mode" in
+              single) restore_command=rollback ;;
+              dual) restore_command=up ;;
+              triple) restore_command=enable-third ;;
+              *) echo 'Unbekannte Replikat-Topologie.' >&2; exit 1 ;;
+            esac
+            docker exec arsnova-v3-app node -e 'if (process.env.OPEN_WEIGHT_LLM_ENABLED !== "false") process.exit(1)'
+            if docker ps --format '{{.Names}}' | grep -Fxq arsnova-v3-open-weight-llm; then
+              echo 'Ein privater LLM-Container läuft auf dem Zielhost.' >&2
+              exit 1
+            fi
+
+            env_file=$(realpath .env.production)
+            grep -qx 'OPEN_WEIGHT_LLM_ENABLED=false' "$env_file"
+            backup=$(mktemp "$env_file.e5-backup.XXXXXX")
+            cp -p -- "$env_file" "$backup"
+            next_env=$(mktemp "$env_file.e5.XXXXXX")
+            encoder_started=false
+            env_changed=false
+            apps_changed=false
+            complete=false
+
+            cleanup() {
+              local result=$?
+              trap - EXIT INT TERM
+              if [[ "$complete" == false ]]; then
+                if [[ "$env_changed" == true ]]; then
+                  if mv -f -- "$backup" "$env_file"; then
+                    if [[ "$apps_changed" == true ]]; then
+                      if replicas rollback && { [[ "$initial_mode" == single ]] || replicas "$restore_command"; }; then
+                        echo 'Vorherige App-Konfiguration und Topologie wiederhergestellt.'
+                      else
+                        echo 'Die vorherige Topologie konnte nicht vollständig wiederhergestellt werden.' >&2
+                      fi
+                    fi
+                  else
+                    echo 'Wiederherstellung der Betreiberkonfiguration fehlgeschlagen.' >&2
+                    echo "Die gesicherte Betreiberkonfiguration liegt unter $backup." >&2
+                    backup=''
+                  fi
+                fi
+                if [[ "$encoder_started" == true ]]; then
+                  scripts/prod-compose.sh --profile encoder stop wordcloud-encoder || true
+                fi
+              fi
+              rm -f -- "$backup" "$next_env"
+              unlock_operation
+              exit "$result"
+            }
+            trap cleanup EXIT
+            trap 'exit 130' INT
+            trap 'exit 143' TERM
+
+            persist_encoder=''
+            if docker ps --format '{{.Names}}' | grep -Fxq arsnova-v3-wordcloud-encoder; then
+              echo 'Vorhandenen Encoder über den App-Socket prüfen.'
+            else
+              [[ ! -e .deploy-state/text-sidecars.env ]] || {
+                echo 'Vorhandener Sidecar-Rollout muss vor der Ersteinrichtung geprüft werden.' >&2
+                exit 1
+              }
+              docker pull "$E5_IMAGE"
+              [[ "$(docker image inspect --format '{{.Os}}/{{.Architecture}}' "$E5_IMAGE")" == linux/amd64 ]]
+              encoder_started=true
+              WORD_CLOUD_ENCODER_IMAGE="$E5_IMAGE" scripts/prod-compose.sh --profile encoder up \
+                -d --no-deps --pull never --wait --wait-timeout 180 wordcloud-encoder
+              [[ "$(docker inspect --format '{{.Config.Image}} {{.HostConfig.NetworkMode}}' arsnova-v3-wordcloud-encoder)" == "$E5_IMAGE none" ]]
+              persist_encoder=$E5_IMAGE
+            fi
+
+            docker exec -i arsnova-v3-app node --input-type=module - < deploy/text-analysis-readiness.mjs
+            awk -v encoder="$persist_encoder" '
+              /^[[:space:]]*(export[[:space:]]+)?WORD_CLOUD_SEMANTIC_ENABLED[[:space:]]*=/ { next }
+              encoder && /^[[:space:]]*(export[[:space:]]+)?WORD_CLOUD_ENCODER_IMAGE[[:space:]]*=/ { next }
+              { print }
+              END {
+                print "WORD_CLOUD_SEMANTIC_ENABLED=true"
+                if (encoder) print "WORD_CLOUD_ENCODER_IMAGE=" encoder
+              }
+            ' "$env_file" > "$next_env"
+            chmod --reference="$env_file" "$next_env"
+            env_changed=true
+            mv -f -- "$next_env" "$env_file"
+            apps_changed=true
+            replicas rollback
+            if [[ "$initial_mode" != single ]]; then
+              replicas "$restore_command"
+            fi
+            [[ "$(replicas mode)" == "$initial_mode" ]]
+            probe_app arsnova-v3-app
+            if [[ "$initial_mode" != single ]]; then
+              probe_app arsnova-v3-app-b
+            fi
+            if [[ "$initial_mode" == triple ]]; then
+              probe_app arsnova-v3-app-c
+            fi
+            docker exec -i arsnova-v3-app node --input-type=module - https://arsnova.click --verify-instance-create-policy \
+              < scripts/verify-production-serving.mjs
+            docker exec arsnova-v3-app node --input-type=module -e '
+              const response = await fetch("https://arsnova.click/trpc/health.openWeightLlmProbe?input=%7B%7D", {
+                signal: AbortSignal.timeout(10000),
+              });
+              const result = (await response.json()).result?.data;
+              if (!response.ok || result?.enabled !== false || result?.overall !== "disabled") process.exit(1);
+            '
+            complete=true
+            printf '%s\n' 'Ähnlichkeitsgruppierung aktiv. Private LLM-Inferenz bleibt aus.'
+            ARSNOVA_INSTALL_E5
