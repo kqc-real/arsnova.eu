@@ -46,7 +46,75 @@ function expectFreetextFamilies(
   expect(hasReliableSemanticCluster(clusters)).toBe(true);
 }
 
+const channelCases = [
+  { locale: 'de', answers: ['Üben', 'Wiederholung', 'Pausen'], qaTerm: 'Taschenrechner' },
+  { locale: 'en', answers: ['practice', 'repetition', 'breaks'], qaTerm: 'calculator' },
+  { locale: 'fr', answers: ['s’entraîner', 'répétition', 'pauses'], qaTerm: 'calculatrice' },
+  { locale: 'es', answers: ['practicar', 'repetición', 'descansos'], qaTerm: 'calculadora' },
+  { locale: 'it', answers: ['esercitarsi', 'ripetizione', 'pause'], qaTerm: 'calcolatrice' },
+] as const;
+
+function unitVector(cosine: number): readonly number[] {
+  return [cosine, Math.sqrt(1 - cosine ** 2)];
+}
+
 describe('wordCloudSemanticCluster', () => {
+  it.each(channelCases)(
+    'buendelt passende Kurzantworten und gewichtet Originalnennungen ($locale)',
+    ({ locale, answers }) => {
+      const embeddings = [
+        { id: 'a', text: answers[0], vector: [1, 0] },
+        { id: 'duplicate', text: answers[0].toLocaleUpperCase(locale), vector: [1, 0] },
+        { id: 'b', text: answers[1], vector: unitVector(0.83) },
+        { id: 'c', text: answers[2], vector: unitVector(0.96) },
+      ];
+      const items = embeddings.map(({ id, text }) => ({ id, text, weight: 1 }));
+      const context = { channel: 'FREETEXT', locale } as const;
+      const clusters = clusterWordCloudEmbeddings(embeddings, context);
+      const group = memberSet(clusters, ['a', 'b']);
+      expect(group?.memberIds.slice().sort()).toEqual(['a', 'b', 'duplicate']);
+      expect(group?.confidence).toBeCloseTo(0.83);
+      expect(memberSet(clusters, ['c'])?.memberIds).toEqual(['c']);
+      const entries = semanticClustersToEntries(clusters, items);
+      expect(entries.find((entry) => entry.count === 3)?.members).toEqual(
+        expect.arrayContaining(
+          items.slice(0, 3).map(({ id, ...item }) => ({ sourceId: id, ...item })),
+        ),
+      );
+    },
+  );
+
+  it.each(channelCases)(
+    'verlangt im Forum bei knappen E5-Werten spezifische gemeinsame Wörter ($locale)',
+    ({ locale, qaTerm }) => {
+      const base = { id: 'a', text: `alpha ${qaTerm}`, vector: [1, 0] };
+      const other = { id: 'b', text: 'beta epsilon', vector: unitVector(0.9) };
+      const context = { channel: 'QA', locale } as const;
+      expect(clusterWordCloudEmbeddings([base, other], context)).toHaveLength(2);
+      const related = { ...other, text: `beta ${qaTerm}` };
+      expect(clusterWordCloudEmbeddings([base, related], context)).toHaveLength(1);
+    },
+  );
+
+  it('ignoriert häufige Forum-Wörter als einzige Stütze für einen Grenzfall', () => {
+    const embeddings = [
+      { id: 'a', text: 'Weihnachten Rezepte', vector: [1, 0, 0] },
+      { id: 'b', text: 'Weihnachten Traditionen', vector: [...unitVector(0.9), 0] },
+      { id: 'c', text: 'Weihnachten Lieder', vector: [0, 0, 1] },
+    ];
+    expect(clusterWordCloudEmbeddings(embeddings, { channel: 'QA', locale: 'de' })).toHaveLength(3);
+  });
+
+  it('lässt zusammengehörige Kurzformen bei geringer E5-Ähnlichkeit getrennt', () => {
+    const embeddings = [
+      { id: 'a', text: 'Üben', vector: [1, 0] },
+      { id: 'b', text: 'Wiederholung', vector: unitVector(0.65) },
+    ];
+    expect(
+      clusterWordCloudEmbeddings(embeddings, { channel: 'FREETEXT', locale: 'de' }),
+    ).toHaveLength(2);
+  });
+
   it('buendelt die drei DE-Klausur-Paraphrasen und trennt Folien von Beamer', () => {
     const clusters = clusterWordCloudEmbeddings(
       embeddingsForSemanticSeed(WORD_CLOUD_SEMANTIC_DE_SEED),

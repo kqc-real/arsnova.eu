@@ -811,6 +811,7 @@ describe('wordCloudSemanticAnalyze', () => {
       }));
       resetWordCloudSemanticAnalyzeForTests({
         config: () => enabledConfig,
+        now: () => 1_000,
         embed,
       });
 

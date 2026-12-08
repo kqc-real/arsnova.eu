@@ -735,7 +735,7 @@ async function runSemanticEncoderJob(
     if (signal.aborted) {
       throw new WordCloudEncoderError('BACKPRESSURE');
     }
-    const rawClusters = clusterWordCloudEmbeddings(resolved.embeddings);
+    const rawClusters = clusterWordCloudEmbeddings(resolved.embeddings, input);
     purgeExpiredSessionClusters(hooks.now());
     if (
       !sessionClustersCache.has(corpusKey) &&
