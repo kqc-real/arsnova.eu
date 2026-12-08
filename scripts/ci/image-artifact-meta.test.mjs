@@ -80,6 +80,7 @@ const ghcrRepository = 'ghcr.io/kqc-real/arsnova.eu';
 const releaseSha = 'c'.repeat(40);
 const appTag = 'arsnova-eu:production';
 const spacyTag = 'arsnova-spacy:3.8.15-pos1';
+const encoderTag = 'arsnova-wordcloud-encoder:e5-small';
 
 function fixtureArchive(dir, image) {
   mkdirSync(dir, { recursive: true });
@@ -100,9 +101,9 @@ function runPublishFixture(t, { wrongPlatform = false } = {}) {
   t.after(() => rmSync(root, { force: true, recursive: true }));
   const bin = join(root, 'bin');
   mkdirSync(bin);
-  for (const [arch, appId, spacyId] of [
-    ['arm64', '1', '2'],
-    ['amd64', '3', '4'],
+  for (const [arch, appId, spacyId, encoderId] of [
+    ['arm64', '1', '2', '3'],
+    ['amd64', '4', '5', '6'],
   ]) {
     const dir = join(root, `production-image-${releaseSha}-${arch}`);
     fixtureArchive(dir, {
@@ -113,6 +114,11 @@ function runPublishFixture(t, { wrongPlatform = false } = {}) {
     fixtureArchive(join(dir, 'spacy'), {
       tag: spacyTag,
       id: `sha256:${spacyId.repeat(64)}`,
+      platform: `linux/${arch}`,
+    });
+    fixtureArchive(join(dir, 'encoder'), {
+      tag: encoderTag,
+      id: `sha256:${encoderId.repeat(64)}`,
       platform: wrongPlatform && arch === 'amd64' ? 'linux/arm64' : `linux/${arch}`,
     });
   }
@@ -178,28 +184,37 @@ fs.writeFileSync(statePath, JSON.stringify(state));
   };
 }
 
-test('veröffentlicht für beide Plattformen die geladenen App-/spaCy-Digests mit eindeutigen Tags', (t) => {
+test('veröffentlicht für beide Plattformen die geladenen App-, spaCy- und E5-Digests mit eindeutigen Tags', (t) => {
   const { result, pushes, outputs } = runPublishFixture(t);
   assert.equal(result.status, 0, result.stdout + result.stderr);
   assert.deepEqual(pushes, [
     `${ghcrRepository}:${releaseSha} linux/arm64`,
     `${ghcrRepository}:spacy-3.8.15-pos1-${releaseSha} linux/arm64`,
+    `${ghcrRepository}:e5-small-${releaseSha} linux/arm64`,
     `${ghcrRepository}:${releaseSha}-amd64 linux/amd64`,
     `${ghcrRepository}:spacy-3.8.15-pos1-${releaseSha}-amd64 linux/amd64`,
+    `${ghcrRepository}:e5-small-${releaseSha}-amd64 linux/amd64`,
   ]);
   assert.equal(
     outputs,
-    ['image_ref_arm64', 'spacy_image_ref_arm64', 'image_ref_amd64', 'spacy_image_ref_amd64']
+    [
+      'image_ref_arm64',
+      'spacy_image_ref_arm64',
+      'encoder_image_ref_arm64',
+      'image_ref_amd64',
+      'spacy_image_ref_amd64',
+      'encoder_image_ref_amd64',
+    ]
       .map((key, index) => `${key}=${ghcrRepository}@sha256:${String(index + 1).repeat(64)}\n`)
       .join(''),
   );
 });
 
-test('veröffentlichte ARM64-Artefakte können keinem amd64-Image-Paar beigemischt werden', (t) => {
+test('veröffentlichte ARM64-Artefakte können nicht dem amd64-Release beigemischt werden', (t) => {
   const { result, pushes, outputs } = runPublishFixture(t, { wrongPlatform: true });
   assert.equal(result.status, 1, result.stdout + result.stderr);
   assert.match(result.stderr, /erwartet linux\/amd64, gefunden linux\/arm64/);
-  assert.equal(pushes.length, 2);
+  assert.equal(pushes.length, 3);
   assert.doesNotMatch(outputs, /_amd64=/);
 });
 

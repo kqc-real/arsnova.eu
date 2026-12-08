@@ -73,9 +73,12 @@ const RUNNER_SHA_B = '2'.repeat(40);
 const RUNNER_SHA_C = '3'.repeat(40);
 const RUNNER_SHA_D = '4'.repeat(40);
 
-function writeRunnerSnapshot(stateDir, name, image, sha, spacy) {
+function writeRunnerSnapshot(stateDir, name, image, sha, spacy, encoder) {
   const sidecar = spacy ? `SPACY_IMAGE=${spacy}\n` : '';
-  writeFileSync(join(stateDir, name), `IMAGE=${image}\nSHA=${sha}\n${sidecar}`);
+  writeFileSync(
+    join(stateDir, name),
+    `IMAGE=${image}\nSHA=${sha}\n${sidecar}` + (encoder ? `ENCODER_IMAGE=${encoder}\n` : ''),
+  );
 }
 
 function runRunnerSelectionDeploy({
@@ -104,10 +107,17 @@ function runRunnerSelectionDeploy({
   spacyImage = '',
   runningSpacy = '',
   failSpacyProbe = false,
+  encoderEnabled = false,
+  runningEncoderEnabled = encoderEnabled,
+  encoderImage = '',
+  runningEncoder = '',
+  encoderUrl = '',
+  failEncoderProbe = false,
   hostArch = 'arm64',
   requiredArch = '',
   appArch = hostArch,
   spacyArch = appArch,
+  encoderArch = appArch,
   deployOverrides = {},
 }) {
   const work = mkdtempSync(join(tmpdir(), `arsnova-runner-${mode}-`));
@@ -120,9 +130,9 @@ function runRunnerSelectionDeploy({
   mkdirSync(stateDir, { mode: 0o700 });
   copyFileSync(composeFile, join(work, 'docker-compose.prod.yml'));
   writeMinimalProdEnv(work);
-  if (expectedPos) {
+  if (expectedPos || encoderImage) {
     mkdirSync(join(work, 'deploy'));
-    writeFileSync(join(work, 'deploy/spacy-it-model-id'), expectedPos + '\n');
+    if (expectedPos) writeFileSync(join(work, 'deploy/spacy-it-model-id'), expectedPos + '\n');
     copyFileSync(
       join(repoRoot, 'deploy/text-analysis-readiness.mjs'),
       join(work, 'deploy/text-analysis-readiness.mjs'),
@@ -130,6 +140,8 @@ function runRunnerSelectionDeploy({
   }
   const spacyState = join(work, 'spacy-image-id');
   if (runningSpacy) writeFileSync(spacyState, runningSpacy + '\n');
+  const encoderState = join(work, 'encoder-image-id');
+  if (runningEncoder) writeFileSync(encoderState, runningEncoder + '\n');
   if (current) {
     writeFileSync(join(work, '.env.arsnova-image'), `ARSNOVA_IMAGE=${current.image}\n`);
   }
@@ -146,10 +158,24 @@ function runRunnerSelectionDeploy({
   chmodSync(join(work, 'scripts', 'deploy.sh'), 0o755);
 
   if (current) {
-    writeRunnerSnapshot(stateDir, 'current.state', current.image, current.sha, current.spacy);
+    writeRunnerSnapshot(
+      stateDir,
+      'current.state',
+      current.image,
+      current.sha,
+      current.spacy,
+      current.encoder,
+    );
   }
   if (previous) {
-    writeRunnerSnapshot(stateDir, 'previous.state', previous.image, previous.sha, previous.spacy);
+    writeRunnerSnapshot(
+      stateDir,
+      'previous.state',
+      previous.image,
+      previous.sha,
+      previous.spacy,
+      previous.encoder,
+    );
   }
   if (known) {
     writeRunnerSnapshot(stateDir, 'wordcloud-purge-runner.state', known.image, known.sha);
@@ -210,13 +236,21 @@ if [[ "$1" == "info" ]]; then
   exit 0
 fi
 
+encoder_ref() {
+  [[ -n "$1" && ( "$1" == "$MOCK_ENCODER_IMAGE" || "$1" == "$MOCK_PREVIOUS_ENCODER" ) ]]
+}
+
 if [[ "$1" == "pull" ]]; then
-  printf 'SPACY PULL %s\\n' "$2" >>"$MOCK_LOG"
+  kind=SPACY
+  if encoder_ref "$2"; then kind=E5; fi
+  printf '%s PULL %s\\n' "$kind" "$2" >>"$MOCK_LOG"
   exit 0
 fi
 
 if [[ "$1" == "create" ]]; then
-  printf 'SPACY PIN %s\\n' "\${!#}" >>"$MOCK_LOG"
+  kind=SPACY
+  if [[ "$*" == *arsnova-v3-release-wordcloud-encoder-* ]]; then kind=E5; fi
+  printf '%s PIN %s\\n' "$kind" "\${!#}" >>"$MOCK_LOG"
   exit 0
 fi
 
@@ -224,6 +258,8 @@ if [[ "$1" == "image" && "$2" == "inspect" ]]; then
   if [[ "$*" == *"{{.Architecture}}"* ]]; then
     if [[ "\${!#}" == "$MOCK_SPACY_IMAGE" || "\${!#}" == "$MOCK_PREVIOUS_SPACY" ]]; then
       printf '%s\\n' "$MOCK_SPACY_ARCH"
+    elif encoder_ref "\${!#}"; then
+      printf '%s\\n' "$MOCK_ENCODER_ARCH"
     else
       printf '%s\\n' "$MOCK_APP_ARCH"
     fi
@@ -232,7 +268,7 @@ if [[ "$1" == "image" && "$2" == "inspect" ]]; then
   if [[ "$*" == *"{{.Id}}"* ]]; then
     ref="\${!#}"
     if [[ "$ref" == sha256:* ]]; then printf '%s\\n' "$ref"
-    elif [[ "$ref" == "$MOCK_SPACY_IMAGE" || "$ref" == "$MOCK_PREVIOUS_SPACY" ]]; then
+    elif [[ "$ref" == "$MOCK_SPACY_IMAGE" || "$ref" == "$MOCK_PREVIOUS_SPACY" ]] || encoder_ref "$ref"; then
       printf '%s\\n' "\${ref##*@}"
     else printf 'sha256:runner-selection-test\\n'; fi
     exit 0
@@ -257,7 +293,12 @@ if [[ "$1" == "inspect" ]]; then
     cat "$MOCK_SPACY_STATE"
     exit 0
   fi
-  if [[ "\${!#}" == arsnova-v3-release-spacy-* ]]; then exit 1; fi
+  if [[ "\${!#}" == arsnova-v3-wordcloud-encoder ]]; then
+    [[ -f "$MOCK_ENCODER_STATE" ]] || exit 1
+    cat "$MOCK_ENCODER_STATE"
+    exit 0
+  fi
+  if [[ "\${!#}" == arsnova-v3-release-* ]]; then exit 1; fi
   if [[ "\${!#}" == "arsnova-v3-redis" && "$*" == *"{{.State.Running}}"* ]]; then
     if [[ "\${MOCK_REDIS_PRESENT:-0}" != "1" ]]; then
       exit 1
@@ -266,7 +307,11 @@ if [[ "$1" == "inspect" ]]; then
     exit 0
   fi
   if [[ "$*" == *".Config.Env"* ]]; then
-    if [[ "$MOCK_RUNNING_NLP_ENABLED" == true ]]; then printf true; fi
+    if [[ "$*" == *WORD_CLOUD_SEMANTIC_ENABLED* ]]; then
+      if [[ "$MOCK_RUNNING_ENCODER_ENABLED" == true ]]; then printf true; fi
+    elif [[ "$MOCK_RUNNING_NLP_ENABLED" == true ]]; then
+      printf true
+    fi
     exit 0
   fi
   if [[ "$*" == *"{{.Config.Image}}"* ]]; then
@@ -306,6 +351,10 @@ if [[ "$1" == "exec" ]]; then
   fi
   container="\${1:-}"
   shift || true
+  if [[ "$container" == arsnova-v3-app && "$*" == *"--encoder-release "* ]]; then
+    printf 'E5 LIVE PROBE %s\\n' "\${!#}" >>"$MOCK_LOG"
+    exit 0
+  fi
   if [[ "$container" == arsnova-v3-app && "\${!#}" == --spacy-de-single-word ]]; then
     printf 'SPACY SINGLE WORD\\n' >>"$MOCK_LOG"
     exit "\${MOCK_FAIL_SINGLE_WORD_PROBE:-0}"
@@ -382,8 +431,9 @@ fi
 if [[ "$1" == "compose" ]]; then
   args="$*"
   if [[ "$args" == *"config --format json"* ]]; then
-    printf '{"services":{"app":{"image":"%s","environment":{"NLP_ENABLED":"%s"}},"pdf-worker":{"image":"%s"}}}\\n' \
-      "$ARSNOVA_IMAGE" "\${ARSNOVA_RELEASE_NLP_ENABLED:-$MOCK_NLP_ENABLED}" "$ARSNOVA_IMAGE"
+    printf '{"services":{"app":{"image":"%s","environment":{"NLP_ENABLED":"%s","WORD_CLOUD_SEMANTIC_ENABLED":"%s","WORD_CLOUD_ENCODER_URL":"%s"}},"pdf-worker":{"image":"%s"}}}\\n' \
+      "$ARSNOVA_IMAGE" "\${ARSNOVA_RELEASE_NLP_ENABLED:-$MOCK_NLP_ENABLED}" \
+      "\${ARSNOVA_RELEASE_WORD_CLOUD_SEMANTIC_ENABLED:-$MOCK_ENCODER_ENABLED}" "$MOCK_ENCODER_URL" "$ARSNOVA_IMAGE"
     exit 0
   fi
   if [[ "$args" == *"config --quiet"* || "$args" == *" pull app pdf-worker"* ]]; then
@@ -438,6 +488,22 @@ if [[ "$1" == "compose" ]]; then
     [[ "$MOCK_FAIL_SPACY_PROBE" != 1 ]]
     exit
   fi
+  if [[ "$args" == *" stop wordcloud-encoder" ]]; then
+    printf 'E5 STOP\\n' >>"$MOCK_LOG"
+    rm -f "$MOCK_ENCODER_STATE"
+    exit 0
+  fi
+  if [[ "$args" == *"--wait-timeout 180 wordcloud-encoder" ]]; then
+    [[ "$args" == *"--no-deps --pull never --wait"* ]] || exit 2
+    printf 'E5 START %s\\n' "$WORD_CLOUD_ENCODER_IMAGE" >>"$MOCK_LOG"
+    printf '%s\\n' "\${WORD_CLOUD_ENCODER_IMAGE##*@}" >"$MOCK_ENCODER_STATE"
+    exit 0
+  fi
+  if [[ "$args" == *"--encoder-release "* ]]; then
+    printf 'E5 STARTUP PROBE %s\\n' "\${!#}" >>"$MOCK_LOG"
+    [[ "$MOCK_FAIL_ENCODER_PROBE" != 1 ]]
+    exit
+  fi
   if [[ "$args" == *" up -d pdf-worker app"* ]]; then
     printf 'START %s\\n' "$ARSNOVA_IMAGE" >>"$MOCK_LOG"
     if [[ "\${MOCK_FAIL_APP_START:-0}" == "1" ]]; then
@@ -467,16 +533,25 @@ exit 1
     DEPLOY_IMAGE: mode === 'normal' ? target.image : '',
     DEPLOY_SHA: mode === 'normal' ? target.sha : '',
     DEPLOY_SPACY_IMAGE: spacyImage,
+    DEPLOY_ENCODER_IMAGE: encoderImage,
     ARSNOVA_REQUIRED_DEPLOY_ARCH: requiredArch,
     MOCK_HOST_ARCH: hostArch,
     MOCK_APP_ARCH: appArch,
     MOCK_SPACY_ARCH: spacyArch,
+    MOCK_ENCODER_ARCH: encoderArch,
     MOCK_NLP_ENABLED: String(nlpEnabled),
     MOCK_RUNNING_NLP_ENABLED: String(runningNlpEnabled),
     MOCK_SPACY_IMAGE: spacyImage,
     MOCK_PREVIOUS_SPACY: previous?.spacy ?? current?.spacy ?? '',
     MOCK_SPACY_STATE: spacyState,
     MOCK_FAIL_SPACY_PROBE: failSpacyProbe ? '1' : '0',
+    MOCK_ENCODER_ENABLED: String(encoderEnabled),
+    MOCK_RUNNING_ENCODER_ENABLED: String(runningEncoderEnabled),
+    MOCK_ENCODER_URL: encoderUrl,
+    MOCK_ENCODER_IMAGE: encoderImage,
+    MOCK_PREVIOUS_ENCODER: previous?.encoder ?? current?.encoder ?? '',
+    MOCK_ENCODER_STATE: encoderState,
+    MOCK_FAIL_ENCODER_PROBE: failEncoderProbe ? '1' : '0',
     MOCK_ACTIVE_IMAGE: activeImage ?? '',
     MOCK_ACTIVE_REPLICA: activeReplica,
     MOCK_INITIAL_CHECKOUT_SHA: initialCheckoutSha,
@@ -1198,7 +1273,112 @@ for (const arch of ['amd64', 'arm64']) {
   });
 }
 
-test('CI hands the tested spaCy artifact digest to the same SSH release as the app', () => {
+const ENCODER_RELEASE = `ghcr.io/kqc-real/arsnova.eu@sha256:${'ee'.repeat(32)}`;
+const LEGACY_ENCODER_ID = `sha256:${'ab'.repeat(32)}`;
+
+function runEncoderDeploy(overrides = {}) {
+  return runSpacyDeploy({
+    nlpEnabled: false,
+    encoderImage: ENCODER_RELEASE,
+    deployOverrides: { DEPLOY_REQUIRE_ENCODER: 'true' },
+    ...overrides,
+  });
+}
+
+for (const arch of ['amd64', 'arm64']) {
+  test(`CI aktiviert den geprüften E5-Digest auf ${arch} und erhält das Rollback-Ziel`, (t) => {
+    const disablePrivateLlm = String(arch === 'amd64');
+    const { result, log, mockLog, runDeploy, stateDir, work } = runEncoderDeploy({
+      hostArch: arch,
+      requiredArch: arch,
+      encoderEnabled: false,
+      runningEncoderEnabled: true,
+      runningEncoder: LEGACY_ENCODER_ID,
+      deployOverrides: {
+        DEPLOY_REQUIRE_ENCODER: 'true',
+        DEPLOY_DISABLE_PRIVATE_LLM: disablePrivateLlm,
+      },
+    });
+    t.after(() => rmSync(work, { recursive: true, force: true }));
+    assert.equal(result.status, 0, result.stdout + result.stderr);
+    assert.ok(log.indexOf(`E5 PULL ${ENCODER_RELEASE}`) < log.indexOf('STOP '));
+    assert.ok(log.includes(`E5 PIN ${LEGACY_ENCODER_ID}`));
+    assert.ok(log.includes(`E5 STARTUP PROBE ${disablePrivateLlm}\nSTART ${RUNNER_IMAGE_C}`));
+    assert.ok(log.includes(`E5 LIVE PROBE ${disablePrivateLlm}`));
+    const operatorEnv = join(work, '.env.arsnova-image');
+    assert.match(
+      readFileSync(operatorEnv, 'utf8'),
+      /^ARSNOVA_RELEASE_WORD_CLOUD_SEMANTIC_ENABLED=true$/m,
+    );
+    assert.ok(
+      readFileSync(operatorEnv, 'utf8').includes(`WORD_CLOUD_ENCODER_IMAGE=${ENCODER_RELEASE}`),
+    );
+    assert.ok(
+      readFileSync(join(stateDir, 'previous.state'), 'utf8').includes(
+        `ENCODER_IMAGE=${LEGACY_ENCODER_ID}`,
+      ),
+    );
+
+    const recover = runDeploy('recover');
+    assert.equal(recover.status, 0, recover.stdout + recover.stderr);
+    assert.ok(
+      readFileSync(join(stateDir, 'current.state'), 'utf8').includes(
+        `ENCODER_IMAGE=${ENCODER_RELEASE}`,
+      ),
+    );
+
+    const rollback = runDeploy('rollback');
+    assert.equal(rollback.status, 0, rollback.stdout + rollback.stderr);
+    assert.ok(readFileSync(mockLog, 'utf8').includes(`E5 START ${LEGACY_ENCODER_ID}`));
+    assert.ok(
+      readFileSync(join(stateDir, 'current.state'), 'utf8').includes(
+        `ENCODER_IMAGE=${LEGACY_ENCODER_ID}`,
+      ),
+    );
+  });
+}
+
+test('Rollback zum Stand ohne E5 stoppt den Encoder und deaktiviert die Gruppierung', (t) => {
+  const { result, runDeploy, mockLog, stateDir, work } = runEncoderDeploy();
+  t.after(() => rmSync(work, { recursive: true, force: true }));
+  assert.equal(result.status, 0, result.stdout + result.stderr);
+  assert.match(readFileSync(join(stateDir, 'previous.state'), 'utf8'), /^ENCODER_IMAGE=absent$/m);
+  const rollback = runDeploy('rollback', { MOCK_ENCODER_ENABLED: 'true' });
+  assert.equal(rollback.status, 0, rollback.stdout + rollback.stderr);
+  assert.match(readFileSync(mockLog, 'utf8'), /^E5 STOP$/m);
+  assert.match(
+    readFileSync(join(work, '.env.arsnova-image'), 'utf8'),
+    /^ARSNOVA_RELEASE_WORD_CLOUD_SEMANTIC_ENABLED=false$/m,
+  );
+});
+
+test('ungültiger E5-Digest, falsche Architektur und externer Encoder stoppen den Release vor dem Containerwechsel', (t) => {
+  for (const [overrides, error] of [
+    [{ encoderImage: '' }, /DEPLOY_ENCODER_IMAGE fehlt/],
+    [
+      { hostArch: 'amd64', encoderArch: 'arm64' },
+      /Image-Architektur arm64.*Docker-Hostarchitektur amd64/,
+    ],
+    [{ encoderUrl: 'http://10.0.0.50:8790/embed' }, /lokalen Socket/],
+  ]) {
+    const { result, log, work } = runEncoderDeploy(overrides);
+    t.after(() => rmSync(work, { recursive: true, force: true }));
+    assert.equal(result.status, 1, result.stdout + result.stderr);
+    assert.match(result.stderr, error);
+    assert.doesNotMatch(log, /^(INFRA|MIGRATE|STOP|START|E5 START) /m);
+  }
+});
+
+test('fehlgeschlagene E5-Socket-Probe hält den neuen App-Writer zurück', (t) => {
+  const { result, log, stateDir, work } = runEncoderDeploy({ failEncoderProbe: true });
+  t.after(() => rmSync(work, { recursive: true, force: true }));
+  assert.equal(result.status, 1, result.stdout + result.stderr);
+  assert.match(log, /^E5 STARTUP PROBE /m);
+  assert.doesNotMatch(log, /^START /m);
+  assert.equal(readSnapshot(join(stateDir, 'current.state')).image, RUNNER_IMAGE_A);
+});
+
+test('CI hands the tested spaCy and E5 artifact digests to the same SSH release as the app', () => {
   const yaml = readFileSync(ciWorkflow, 'utf8');
   const spaCyVersion = readFileSync(join(repoRoot, 'deploy/spacy-it-model-id'), 'utf8').trim();
   assert.match(
@@ -1206,17 +1386,19 @@ test('CI hands the tested spaCy artifact digest to the same SSH release as the a
     new RegExp(`"it": "${spaCyVersion}"`),
   );
   assert.match(yaml, /context: docker\/spacy/);
+  assert.match(yaml, /context: docker\/wordcloud-encoder/);
   assert.match(yaml, /image-ref: arsnova-spacy:3\.8\.15-pos1/);
+  assert.match(yaml, /image-ref: arsnova-wordcloud-encoder:e5-small/);
   for (const arch of ['arm64', 'amd64']) {
-    assert.ok(
-      yaml.includes(
-        `spacy_image_ref_${arch}: \${{ steps.push_ghcr.outputs.spacy_image_ref_${arch} }}`,
-      ),
-    );
+    for (const sidecar of ['spacy', 'encoder']) {
+      const output = `${sidecar}_image_ref_${arch}`;
+      assert.ok(yaml.includes(`${output}: \${{ steps.push_ghcr.outputs.${output} }}`));
+    }
   }
   for (const [env, output] of [
     ['DEPLOY_IMAGE', 'image_ref'],
     ['DEPLOY_SPACY_IMAGE', 'spacy_image_ref'],
+    ['DEPLOY_ENCODER_IMAGE', 'encoder_image_ref'],
   ]) {
     assert.ok(
       yaml.includes(
@@ -1226,13 +1408,13 @@ test('CI hands the tested spaCy artifact digest to the same SSH release as the a
   }
   assert.match(
     yaml,
-    /envs: DEPLOY_DIR,DEPLOY_BRANCH,DEPLOY_SHA,DEPLOY_IMAGE,DEPLOY_SPACY_IMAGE,DEPLOY_SMOKE_URL,ARSNOVA_REQUIRED_DEPLOY_ARCH/,
+    /envs: DEPLOY_DIR,DEPLOY_BRANCH,DEPLOY_SHA,DEPLOY_IMAGE,DEPLOY_SPACY_IMAGE,DEPLOY_ENCODER_IMAGE,DEPLOY_SMOKE_URL,ARSNOVA_REQUIRED_DEPLOY_ARCH/,
   );
   assert.ok(yaml.includes('ARSNOVA_REQUIRED_DEPLOY_ARCH: ${{ matrix.target.arch }}'));
   assert.ok(yaml.includes('group: deploy-main-${{ matrix.target.arch }}'));
   assert.match(
     readFileSync(join(repoRoot, 'scripts/deploy/release.sh'), 'utf8'),
-    /DEPLOY_REQUIRE_SPACY=true bash "\$root\/scripts\/deploy\.sh"/,
+    /DEPLOY_REQUIRE_SPACY=true DEPLOY_REQUIRE_ENCODER=true bash "\$root\/scripts\/deploy\.sh"/,
   );
 });
 
@@ -1643,8 +1825,8 @@ test('Build und Scan prüfen beide Plattformen unter den bestehenden Pflichtchec
     yaml.includes("runs-on: ${{ matrix.arch == 'arm64' && 'ubuntu-24.04-arm' || 'ubuntu-24.04' }}"),
   );
   assert.equal(yaml.split('arch: [arm64, amd64]').length - 1, 2);
-  assert.equal(yaml.split('TRIVY_PLATFORM: linux/${{ matrix.arch }}').length - 1, 3);
-  assert.equal(yaml.split('platforms: linux/${{ matrix.arch }}').length - 1, 2);
+  assert.equal(yaml.split('TRIVY_PLATFORM: linux/${{ matrix.arch }}').length - 1, 4);
+  assert.equal(yaml.split('platforms: linux/${{ matrix.arch }}').length - 1, 3);
   assert.ok(yaml.includes('name: production-image-${{ github.sha }}-${{ matrix.arch }}'));
   assert.ok(yaml.includes('pattern: production-image-${{ github.sha }}-*'));
 });
@@ -1952,7 +2134,7 @@ function installProdComposeWrapper(projectDir) {
   return wrapperPath;
 }
 
-test('prod-compose uses the verified spaCy setting for the app and both replicas', (t) => {
+test('prod-compose uses the verified spaCy and E5 settings for the app and both replicas', (t) => {
   const projectDir = mkdtempSync(join(tmpdir(), 'arsnova-compose-spacy-'));
   t.after(() => rmSync(projectDir, { recursive: true, force: true }));
   const wrapperPath = installProdComposeWrapper(projectDir);
@@ -1964,14 +2146,20 @@ test('prod-compose uses the verified spaCy setting for the app and both replicas
     ['false', 'true', 'true'],
     ['true', 'false', 'false'],
   ]) {
-    writeFileSync(productionEnv, `${baseEnv}NLP_ENABLED=${localValue}\n`);
+    writeFileSync(
+      productionEnv,
+      `${baseEnv}NLP_ENABLED=${localValue}\nWORD_CLOUD_SEMANTIC_ENABLED=${localValue}\n`,
+    );
     writeFileSync(
       imageEnv,
-      `ARSNOVA_IMAGE=${VALID_DIGEST}\nARSNOVA_RELEASE_NLP_ENABLED=${releaseValue}\n`,
+      `ARSNOVA_IMAGE=${VALID_DIGEST}\nARSNOVA_RELEASE_NLP_ENABLED=${releaseValue}\nARSNOVA_RELEASE_WORD_CLOUD_SEMANTIC_ENABLED=${releaseValue}\nWORD_CLOUD_ENCODER_IMAGE=${ENCODER_RELEASE}\n`,
     );
     const env = { ...process.env };
     delete env.ARSNOVA_RELEASE_NLP_ENABLED;
     delete env.NLP_ENABLED;
+    delete env.ARSNOVA_RELEASE_WORD_CLOUD_SEMANTIC_ENABLED;
+    delete env.WORD_CLOUD_SEMANTIC_ENABLED;
+    delete env.WORD_CLOUD_ENCODER_IMAGE;
     const result = spawnSync(
       'bash',
       [
@@ -1980,6 +2168,8 @@ test('prod-compose uses the verified spaCy setting for the app and both replicas
         'app-replicas',
         '--profile',
         'app-third',
+        '--profile',
+        'encoder',
         'config',
         '--format',
         'json',
@@ -1988,8 +2178,10 @@ test('prod-compose uses the verified spaCy setting for the app and both replicas
     );
     assert.equal(result.status, 0, result.stderr);
     const { services } = JSON.parse(result.stdout);
+    assert.equal(services['wordcloud-encoder'].image, ENCODER_RELEASE);
     for (const name of ['app', 'app-b', 'app-c']) {
       assert.equal(services[name].environment.NLP_ENABLED, expected, name);
+      assert.equal(services[name].environment.WORD_CLOUD_SEMANTIC_ENABLED, expected, name);
     }
   }
 });
@@ -2284,16 +2476,16 @@ for (const scenario of [
   {
     name: 'ARM64-Rollout',
     arch: 'arm64',
-    disableLlm: true,
+    disableLlm: false,
     failure: '',
-    steps: 'check mode rollback deploy up smoke',
+    steps: 'check mode rollback deploy up encoder-false smoke',
   },
   {
     name: 'amd64-Rollout',
     arch: 'amd64',
     disableLlm: true,
     failure: '',
-    steps: 'check mode rollback deploy up smoke',
+    steps: 'check mode rollback deploy up encoder-true smoke',
   },
   {
     name: 'spaCy-Plattformkonflikt',
@@ -2306,7 +2498,14 @@ for (const scenario of [
     name: 'Smoke erfolgreich mit blockiertem Ergebnisverzeichnis',
     failure: '',
     reportBlocked: true,
-    steps: 'check mode rollback deploy up smoke',
+    steps: 'check mode rollback deploy up encoder-false smoke',
+  },
+  {
+    name: 'E5-Probe in Replikat B schlägt nach State-Rotation fehl',
+    arch: 'amd64',
+    disableLlm: true,
+    failure: 'encoder',
+    steps: 'check mode rollback deploy up encoder-true drain --rollback up smoke',
   },
   { name: 'konkurrierender Topologiewechsel', failure: 'lock', steps: '' },
   { name: 'fehlende Nginx-Rechte', failure: 'check', steps: 'check' },
@@ -2320,14 +2519,14 @@ for (const scenario of [
     arch: 'arm64',
     disableLlm: true,
     failure: 'smoke',
-    steps: 'check mode rollback deploy up smoke drain --rollback up smoke',
+    steps: 'check mode rollback deploy up encoder-true smoke drain --rollback up smoke',
   },
   {
     name: 'amd64-Smoke schlägt nach State-Rotation fehl',
     arch: 'amd64',
     disableLlm: true,
     failure: 'smoke',
-    steps: 'check mode rollback deploy up smoke drain --rollback up smoke',
+    steps: 'check mode rollback deploy up encoder-true smoke drain --rollback up smoke',
   },
 ]) {
   test(`Release und Smoke-Ergebnis unter einer Sperre: ${scenario.name}`, (t) => {
@@ -2362,6 +2561,7 @@ for (const scenario of [
       join(work, 'deploy', 'production', 'nginx-pools.sh'),
     );
     writeFileSync(join(work, 'scripts/verify-production-serving.mjs'), '');
+    writeFileSync(join(work, 'deploy/text-analysis-readiness.mjs'), '');
     const prodEnv = join(work, '.env.production');
     const localConfig = 'OPEN_WEIGHT_LLM_URL=http://10.0.0.20:8080\nQA_SUMMARY_ENABLED=true\n';
     writeFileSync(prodEnv, `OPEN_WEIGHT_LLM_ENABLED=true\n${localConfig}`, { mode: 0o600 });
@@ -2391,11 +2591,13 @@ if [[ "$step" == "$TEST_FAILURE" ]]; then exit 18; fi
 case "$step" in
   deploy)
     test "$DEPLOY_REQUIRE_SPACY" = true
+    test "$DEPLOY_REQUIRE_ENCODER" = true
     cp "$DEPLOY_DIR/.deploy-state/current.state" "$DEPLOY_DIR/.deploy-state/previous.state"
     cp "$DEPLOY_DIR/.deploy-state/target.state" "$DEPLOY_DIR/.deploy-state/current.state"
     ;;
   --rollback)
     test -z "\${DEPLOY_REQUIRE_SPACY:-}"
+    test -z "\${DEPLOY_REQUIRE_ENCODER:-}"
     if [[ "$DEPLOY_DISABLE_PRIVATE_LLM" == true ]]; then
       grep -qx OPEN_WEIGHT_LLM_ENABLED=false "$DEPLOY_DIR/.env.production"
     fi
@@ -2435,6 +2637,11 @@ case "$1" in
     ;;
   exec)
     test -f "$DEPLOY_DIR/.arsnova-prod-operation.lock/release-pid"
+    if [[ "$*" == *--encoder-release* ]]; then
+      printf 'encoder-%s\\n' "\${!#}" >> "$TEST_STEPS"
+      if [[ "$TEST_FAILURE" == encoder ]]; then exit 16; fi
+      exit 0
+    fi
     printf 'smoke\\n' >> "$TEST_STEPS"
     if [[ "$TEST_FAILURE" == smoke && ! -f "$TEST_STEPS.smoke-failed" ]]; then
       touch "$TEST_STEPS.smoke-failed"
@@ -2454,6 +2661,7 @@ esac
         DEPLOY_DIR: work,
         DEPLOY_IMAGE: RUNNER_IMAGE_B,
         DEPLOY_SPACY_IMAGE: RUNNER_IMAGE_D,
+        DEPLOY_ENCODER_IMAGE: ENCODER_RELEASE,
         DEPLOY_SHA: RUNNER_SHA_B,
         DEPLOY_SMOKE_URL: 'https://staging.test',
         DEPLOY_RUN_KEY: '12345-2',

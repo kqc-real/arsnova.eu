@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Veröffentlicht beide geprüften Image-Paare aus den Build-Artefakten.
+# Veröffentlicht geprüfte Images für beide Architekturen aus den Build-Artefakten.
 set -euo pipefail
 
 script_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
@@ -22,6 +22,7 @@ for arch in arm64 amd64; do
   # Vor dem Push Commit, Archiv, Image-ID und Plattform erneut prüfen.
   bash "$script_dir/load-production-image.sh" "$platform_dir" "$GITHUB_SHA" "linux/$arch"
   bash "$script_dir/load-production-image.sh" "$platform_dir/spacy" "$GITHUB_SHA" "linux/$arch"
+  bash "$script_dir/load-production-image.sh" "$platform_dir/encoder" "$GITHUB_SHA" "linux/$arch"
 
   commit_tag="$GITHUB_SHA"
   if [[ "$arch" == amd64 ]]; then
@@ -30,4 +31,6 @@ for arch in arm64 amd64; do
   push_image arsnova-eu:production "$IMAGE_NAME:$commit_tag" "image_ref_$arch" "$platform_dir/app-push.log"
   push_image arsnova-spacy:3.8.15-pos1 "$IMAGE_NAME:spacy-3.8.15-pos1-$commit_tag" \
     "spacy_image_ref_$arch" "$platform_dir/spacy-push.log"
+  push_image arsnova-wordcloud-encoder:e5-small "$IMAGE_NAME:e5-small-$commit_tag" \
+    "encoder_image_ref_$arch" "$platform_dir/encoder-push.log"
 done

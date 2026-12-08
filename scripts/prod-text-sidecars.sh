@@ -57,6 +57,11 @@ fi
 source "$root/scripts/deploy/lib-operation-lock.sh"
 lock_operation "$root" sidecars
 
+if [[ -f "$root/.env.arsnova-image" ]] &&
+  grep -Eq '^ARSNOVA_RELEASE_WORD_CLOUD_SEMANTIC_ENABLED=(true|false)$' "$root/.env.arsnova-image"; then
+  fail 'E5 wird durch den App-Release verwaltet. Für einen Wechsel oder Rollback den Digest-Deploy verwenden.'
+fi
+
 if [[ -f "$state_file" ]]; then
   while IFS='=' read -r key value; do
     case "$key" in

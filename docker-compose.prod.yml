@@ -110,7 +110,7 @@ services:
       retries: 5
     stop_grace_period: 10s
 
-  # Encoder-Updates gemeinsam mit spaCy über scripts/prod-text-sidecars.sh.
+  # CI veröffentlicht das E5-Image für denselben Release wie die App.
   wordcloud-encoder:
     profiles: ['encoder']
     image: ${WORD_CLOUD_ENCODER_IMAGE:-arsnova-wordcloud-encoder:e5-small}
@@ -233,8 +233,8 @@ services:
       # QA_SUMMARY_ENABLED kommt aus `.env.production` (Default false). Story 8.9c:
       # optionale Moderationszusammenfassung, getrennt von QA_NLP_ENABLED; ohne
       # private QA_SUMMARY_INFERENCE_URL kein Cloud-Fallback.
-      # WORD_CLOUD_SEMANTIC_ENABLED kommt aus `.env.production` (Default false).
-      # Encoder nur mit Compose-Profil `encoder`; deploy.sh startet ihn nicht.
+      # CI-Releases und Deploy-Snapshots geben den E5-Zustand vor.
+      WORD_CLOUD_SEMANTIC_ENABLED: ${ARSNOVA_RELEASE_WORD_CLOUD_SEMANTIC_ENABLED:-${WORD_CLOUD_SEMANTIC_ENABLED:-false}}
       # OPEN_WEIGHT_LLM_ENABLED kommt aus `.env.production` (Default false).
       # Das llm-Profil hier ist nur Labor; kanonische Produktion läuft auf
       # einem zweiten privaten Host und wird bewusst separat gestartet.
