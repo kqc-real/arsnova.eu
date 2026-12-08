@@ -166,13 +166,20 @@ Host-Snapshot (Q&A: PINNED/ACTIVE; Freitext: aktuelle sichtbare Antworten; Gewic
   → Gewichtsunabhängiger Session-Cluster-Cache (sessionClustersCache nach { locale, channel, items[{id,text}] })
   → Inkrementeller Einzel-Embedding-Cache (sessionItemEmbeddingsCache + Hintergrund-Pre-Warming bei qa.submit/vote.submit)
   → privater Encoder (e5-small, nur fehlende/neue Texte, längensortierte 16er-Batches)
-  → agglomeratives Clustering im Backend (Complete-Linkage, Kosinus ≥ 0,87)
+  → agglomeratives Clustering im Backend (Complete-Linkage, kanalspezifische Paarregeln)
   → extraktives Basis-Label (Mitglied nächst am Zentroid, sonst kürzester Text)
   → optionaler Stufe-2-Namensschritt (clusterTopicLabelCache + Multi-Cluster-Batching schemaVersion 2 an llama-server)
   → Zod AnalyzeWordCloud*
 ```
 
 Der Sidecar liefert ausschließlich Vektoren. Clustering und Labels laufen in TypeScript im App-Backend, nicht im Browser und nicht in spaCy. Der Encodertransport lässt global höchstens einen Sidecar-Call gleichzeitig zu (`MAX_IN_FLIGHT=1`). Die vorgeschaltete Orchestrierung hält **pro Session** höchstens einen aktiven Job und genau den neuesten abweichenden Folgesnapshot (`active + latest`). Gleiche Snapshot-Hashes teilen das Promise des aktiven beziehungsweise wartenden Jobs. Der neueste verschiedene Snapshot wartet auf den Abschluss des aktiven Jobs; er erhält nicht sofort eine künstliche `pending`-Antwort. Kommt vorher noch ein neuerer verschiedener Snapshot, wird nur der wartende Slot ersetzt: Die verdrängten Aufrufer erhalten sofort den lexikalischen, nicht cachebaren `fallback`, während der neue `latest`-Aufruf wartet. Nach Erfolg oder Fehler des aktiven Jobs startet der verbliebene Ersatzjob serialisiert. `pending` ist dabei der Frontend-Fortschrittszustand während des wartenden Requests, kein zweiter parallel laufender Encoderjob.
+
+### Paarregeln für Forum und Freitext
+
+- **Forum.** Ab E5-Kosinus 0,905 sind auch Paraphrasen ohne gemeinsame Wörter zulässig. Von 0,87 bis 0,905 braucht ein Paar zwei gemeinsame aussagekräftige Wörter oder ab 0,895 ein solches Wort. Stoppwörter und im Korpus häufige Wörter zählen dabei nicht. Im Deutschen begrenzt die Schreibweise die zusätzlichen lexikalischen Belege auf großgeschriebene Wörter.
+- **Freitext.** Identische Antworten werden bis auf Groß- und Kleinschreibung und Leerraum gemeinsam verglichen. Jede Nennung und Originalschreibweise bleibt erhalten. Für kurze Antwortformen aus einem geprüften Wortfeld in der Analysesprache genügt Kosinus 0,78. Formen aus verschiedenen bekannten Wortfeldern bleiben getrennt. Für weitere Formen bleibt 0,87 die E5-Schwelle.
+
+Complete-Linkage verlangt in beiden Kanälen, dass alle Paare zwischen zwei Gruppen ihre Paarregel erfüllen. Für Gruppen mit verschiedenen Freitextformen wird die mittlere Ähnlichkeit über verschiedene Formen berechnet, damit Wiederholungen die Bewertung nicht erhöhen. Die Analyseversion `1.14c.5` trennt neue Ergebnisse von früheren Cache-Einträgen. Beide Regeln verwenden denselben E5-Aufruf und funktionieren bei ausgeschalteter privater LLM-Inferenz.
 
 ### Interne Q&A-Themenbelege für #456 Slice 2
 
@@ -369,7 +376,7 @@ Siehe [TESTING.md](../TESTING.md) und das [Abnahmeprotokoll zu #641](../implemen
 
 ## Story 1.14d (Host-Freitext-Themen)
 
-Im Repo implementiert. Derselbe Encoder, dieselbe Complete-Linkage-Schwelle 0,87, dieselbe Mindestclustergröße 2 und derselbe Kill-Switch verarbeiten den getrennten Snapshot der sichtbaren Freitextantworten der aktuellen Frage. Die frühere Sperre für `channel: 'FREETEXT'` beziehungsweise `response-{index}` ist entfernt. Bei aktivem Encoder clustern alle fünf App-Locales. Einzelne Antworten, reine Singletons, Timeouts und Fehler fallen im Backend lexikalisch zurück. Live-Submit, Vote, Join und WebSocket bleiben frei von Inferenz. Das Produktivflag bleibt bis zur gesonderten Betriebs- und Qualitätsfreigabe aus. Die kurze Themenzeile der Stufe 2 gilt für diesen Host-Kanal genauso wie für Q&A. Der Presenter zeigt die aktivierte Host-Ansicht und kann mit Host-Berechtigung eine eigene Analyse starten. Zuschnitt: [Backlog.md](../../Backlog.md) Story 1.14d.
+Im Repo implementiert. Derselbe Encoder, Complete-Linkage mit eigener Freitext-Paarregel, Mindestclustergröße 2 und derselbe Kill-Switch verarbeiten den getrennten Snapshot der sichtbaren Freitextantworten der aktuellen Frage. Die frühere Sperre für `channel: 'FREETEXT'` beziehungsweise `response-{index}` ist entfernt. Bei aktivem Encoder clustern alle fünf App-Locales. Einzelne Antworten, reine Singletons, Timeouts und Fehler fallen im Backend lexikalisch zurück. Live-Submit, Vote, Join und WebSocket bleiben frei von Inferenz. Die produktiven Releases aktivieren E5 auf AMD64 und ARM64 über den beschriebenen Sidecar-Release-Ablauf. Die kurze Themenzeile der Stufe 2 gilt für diesen Host-Kanal genauso wie für Q&A. Der Presenter zeigt die aktivierte Host-Ansicht und kann mit Host-Berechtigung eine eigene Analyse starten. Zuschnitt: [Backlog.md](../../Backlog.md) Story 1.14d.
 
 ## Stufe 2 (Kurze Themennamen) und bewusste Nicht-Ziele
 
