@@ -81,6 +81,7 @@ export type SemanticAnalyzeOptions = {
 type SessionJob = {
   readonly snapshotHash: string;
   readonly epoch: number;
+  readonly cancellation: AbortController;
   readonly input: AnalyzeWordCloudInput;
   readonly meta: WordCloudNormalizationMeta;
   readonly options: SemanticAnalyzeOptions;
@@ -124,9 +125,15 @@ type PrewarmSessionBuffer = {
   readonly texts: Set<string>;
 };
 
+type EncoderSlot = {
+  busy: boolean;
+  waitingHosts: Set<() => void>;
+};
+
 const PREWARM_DEBOUNCE_MS = 1_500;
+const MAX_WAITING_HOST_ENCODER_JOBS = 16;
 const prewarmBuffers = new Map<string, PrewarmSessionBuffer>();
-let prewarmInFlight = false;
+let encoderSlot: EncoderSlot = { busy: false, waitingHosts: new Set() };
 const MAX_CACHED_CLUSTER_ENTRIES = 64;
 const MAX_CACHED_ITEM_EMBEDDINGS = 4_096;
 let hooks: SemanticHooks = createDefaultHooks();
@@ -134,6 +141,42 @@ const circuit: CircuitState = { failures: 0, openedAt: null };
 const jobs = new Map<string, SessionJobQueue>();
 const sessionClustersCache = new Map<string, CachedSessionClusters>();
 const sessionItemEmbeddingsCache = new Map<string, CachedItemEmbedding>();
+
+async function acquireHostEncoderSlot(
+  slot: EncoderSlot,
+  timeoutMs: number,
+  signal: AbortSignal,
+): Promise<boolean> {
+  if (signal.aborted) return false;
+  if (!slot.busy) {
+    slot.busy = true;
+    return true;
+  }
+  if (slot.waitingHosts.size >= MAX_WAITING_HOST_ENCODER_JOBS) return false;
+
+  return new Promise((resolve) => {
+    const grant = () => settle(true);
+    const cancel = () => settle(false);
+    const timeout = setTimeout(cancel, timeoutMs);
+    function settle(acquired: boolean) {
+      slot.waitingHosts.delete(grant);
+      clearTimeout(timeout);
+      signal.removeEventListener('abort', cancel);
+      resolve(acquired);
+    }
+    slot.waitingHosts.add(grant);
+    signal.addEventListener('abort', cancel, { once: true });
+  });
+}
+
+function releaseEncoderSlot(slot: EncoderSlot): void {
+  const next = slot.waitingHosts.values().next().value;
+  if (next) {
+    next();
+  } else {
+    slot.busy = false;
+  }
+}
 
 function purgeExpiredSessionClusters(nowMs: number): void {
   for (const [key, entry] of sessionClustersCache.entries()) {
@@ -206,6 +249,7 @@ export function invalidateWordCloudSemanticSession(sessionId: string): void {
     return;
   }
   queue.epoch += 1;
+  queue.active?.cancellation.abort();
   if (queue.latest) {
     queue.latest.resolve(buildQueueFallback(queue.latest));
     queue.latest = null;
@@ -232,10 +276,11 @@ export function resetWordCloudSemanticAnalyzeForTests(overrides?: Partial<Semant
     }
   }
   prewarmBuffers.clear();
-  prewarmInFlight = false;
+  encoderSlot = { busy: false, waitingHosts: new Set() };
   resetWordCloudTopicLabelCacheForTests();
   for (const queue of jobs.values()) {
     queue.epoch += 1;
+    queue.active?.cancellation.abort();
     if (queue.latest) {
       queue.latest.resolve(buildQueueFallback(queue.latest));
       queue.latest = null;
@@ -366,21 +411,7 @@ function writeSessionItemEmbedding(key: string, entry: CachedItemEmbedding): voi
   sessionItemEmbeddingsCache.set(key, entry);
 }
 
-async function resolveIncrementalEmbeddings(
-  sessionKey: string,
-  input: AnalyzeWordCloudInput,
-  snapshotHash: string,
-  config: WordCloudSemanticConfig,
-  nowMs: number,
-  canCache: () => boolean,
-  options: SemanticAnalyzeOptions,
-): Promise<{
-  readonly embeddings: WordCloudEmbedding[];
-  readonly modelId: string;
-  readonly modelVersion: string;
-  readonly encoderCalled: boolean;
-}> {
-  const useItemCache = true;
+function collectCachedEmbeddings(sessionKey: string, input: AnalyzeWordCloudInput, nowMs: number) {
   const cachedVectorsById = new Map<string, CachedItemEmbedding>();
   const missingItems: AnalyzeWordCloudInput['items'][number][] = [];
   const seenMissingTexts = new Set<string>();
@@ -392,43 +423,105 @@ async function resolveIncrementalEmbeddings(
       continue;
     }
     sourceTextById.set(item.id, sourceText);
-    if (useItemCache) {
-      const itemKey = buildSessionItemEmbeddingKey(sessionKey, sourceText);
-      const cachedItem = sessionItemEmbeddingsCache.get(itemKey);
-      if (cachedItem && cachedItem.expiresAt > nowMs) {
-        cachedVectorsById.set(item.id, cachedItem);
-        continue;
-      }
-      if (cachedItem) {
-        sessionItemEmbeddingsCache.delete(itemKey);
-      }
+    const itemKey = buildSessionItemEmbeddingKey(sessionKey, sourceText);
+    const cachedItem = sessionItemEmbeddingsCache.get(itemKey);
+    if (cachedItem && cachedItem.expiresAt > nowMs) {
+      cachedVectorsById.set(item.id, cachedItem);
+      continue;
+    }
+    if (cachedItem) {
+      sessionItemEmbeddingsCache.delete(itemKey);
     }
     if (!seenMissingTexts.has(sourceText)) {
       seenMissingTexts.add(sourceText);
       missingItems.push(item);
     }
   }
+  return { cachedVectorsById, missingItems, sourceTextById };
+}
 
+async function resolveIncrementalEmbeddings(
+  sessionKey: string,
+  input: AnalyzeWordCloudInput,
+  snapshotHash: string,
+  config: WordCloudSemanticConfig,
+  signal: AbortSignal,
+  waitForCapacity?: () => Promise<void>,
+) {
+  const startedAt = hooks.now();
+  const cached = collectCachedEmbeddings(sessionKey, input, startedAt);
+  const slot = encoderSlot;
+  let ownsSlot = false;
+  const remainingMs = () => config.timeoutMs - (hooks.now() - startedAt);
+
+  const acquire = async () => {
+    const timeoutMs = remainingMs();
+    if (timeoutMs <= 0 || !(await acquireHostEncoderSlot(slot, timeoutMs, signal))) {
+      throw new WordCloudEncoderError('BACKPRESSURE');
+    }
+    ownsSlot = true;
+  };
+
+  const release = () => {
+    if (ownsSlot) {
+      ownsSlot = false;
+      releaseEncoderSlot(slot);
+    }
+  };
+
+  const embed = async (sources: AnalyzeWordCloudInput) => {
+    for (;;) {
+      const timeoutMs = remainingMs();
+      if (signal.aborted || timeoutMs <= 0 || isCircuitOpen(hooks.now())) {
+        throw new WordCloudEncoderError('BACKPRESSURE');
+      }
+      try {
+        return await hooks.embed(sources, snapshotHash, { ...config, timeoutMs });
+      } catch (error) {
+        if (!isEncoderBusy(error) || !waitForCapacity) throw error;
+        release();
+        try {
+          await waitForCapacity();
+        } catch {
+          signal.throwIfAborted();
+          throw error;
+        }
+        await acquire();
+      }
+    }
+  };
+
+  try {
+    let current = cached;
+    if (cached.missingItems.length > 0) {
+      const alreadyBusy = slot.busy;
+      await acquire();
+      // Ein laufender Vorwärmauftrag kann die fehlenden Texte inzwischen geliefert haben.
+      if (alreadyBusy) current = collectCachedEmbeddings(sessionKey, input, hooks.now());
+    }
+    return await resolveEmbeddings(sessionKey, input, config, signal, current, embed);
+  } catch (error) {
+    if (!signal.aborted && !isEncoderBusy(error)) {
+      recordCircuitFailure(hooks.now());
+    }
+    throw error;
+  } finally {
+    release();
+  }
+}
+
+async function resolveEmbeddings(
+  sessionKey: string,
+  input: AnalyzeWordCloudInput,
+  config: WordCloudSemanticConfig,
+  signal: AbortSignal,
+  { cachedVectorsById, missingItems, sourceTextById }: ReturnType<typeof collectCachedEmbeddings>,
+  embed: (sources: AnalyzeWordCloudInput) => Promise<WordCloudEncoderResponse>,
+) {
   const freshByText = new Map<string, readonly number[]>();
   let modelId: string | null = null;
   let modelVersion: string | null = null;
   let encoderCalled = false;
-  const embed = async (sources: AnalyzeWordCloudInput) => {
-    for (;;) {
-      options.signal?.throwIfAborted();
-      try {
-        return await hooks.embed(sources, snapshotHash, config);
-      } catch (error) {
-        if (
-          !(error instanceof WordCloudEncoderError) ||
-          error.code !== 'BACKPRESSURE' ||
-          !options.waitForCapacity
-        )
-          throw error;
-        await options.waitForCapacity();
-      }
-    }
-  };
 
   if (missingItems.length > 0) {
     encoderCalled = true;
@@ -450,7 +543,7 @@ async function resolveIncrementalEmbeddings(
         continue;
       }
       freshByText.set(sourceText, vector);
-      if (canCache()) {
+      if (!signal.aborted) {
         const itemKey = buildSessionItemEmbeddingKey(sessionKey, sourceText);
         writeSessionItemEmbedding(itemKey, {
           expiresAt,
@@ -465,13 +558,14 @@ async function resolveIncrementalEmbeddings(
   // Falls sich die Modell-Version gegenüber gecachten Einzel-Embeddings geändert hat,
   // einmalig den vollen Batch anfordern, damit keine gemischten Vektorräume geclustert werden.
   if (
+    !signal.aborted &&
     modelVersion !== null &&
     cachedVectorsById.size > 0 &&
     Array.from(cachedVectorsById.values()).some((entry) => entry.modelVersion !== modelVersion)
   ) {
     const fullResponse = await embed(input);
     recordCircuitSuccess();
-    if (canCache()) {
+    if (!signal.aborted) {
       const expiresAt = hooks.now() + config.cacheTtlSeconds * 1_000;
       for (const entry of fullResponse.items) {
         const originalId = fromWordCloudSemanticSourceId(entry.id);
@@ -522,13 +616,17 @@ async function resolveIncrementalEmbeddings(
   };
 }
 
+function isEncoderBusy(error: unknown): boolean {
+  return error instanceof WordCloudEncoderError && error.code === 'BACKPRESSURE';
+}
+
 async function runSemanticEncoderJob(
   sessionKey: string,
   input: AnalyzeWordCloudInput,
   meta: WordCloudNormalizationMeta,
   options: SemanticAnalyzeOptions,
   env: NodeJS.ProcessEnv,
-  canCacheClusters: () => boolean,
+  signal: AbortSignal,
 ): Promise<AnalyzeWordCloudOutput> {
   const tokens = async () => (await options.normalized)?.tokensByItemId ?? options.tokensByItemId;
   const finish = async (
@@ -620,29 +718,29 @@ async function runSemanticEncoderJob(
       input,
       meta.snapshotHash,
       config,
-      now,
-      canCacheClusters,
-      options,
+      signal,
+      options.waitForCapacity,
     );
-    const rawClusters = clusterWordCloudEmbeddings(resolved.embeddings);
-    if (canCacheClusters()) {
-      purgeExpiredSessionClusters(hooks.now());
-      if (
-        !sessionClustersCache.has(corpusKey) &&
-        sessionClustersCache.size >= MAX_CACHED_CLUSTER_ENTRIES
-      ) {
-        const oldestKey = sessionClustersCache.keys().next().value;
-        if (oldestKey !== undefined) {
-          sessionClustersCache.delete(oldestKey);
-        }
-      }
-      sessionClustersCache.set(corpusKey, {
-        expiresAt: hooks.now() + config.cacheTtlSeconds * 1_000,
-        modelId: resolved.modelId,
-        modelVersion: resolved.modelVersion,
-        rawClusters,
-      });
+    if (signal.aborted) {
+      throw new WordCloudEncoderError('BACKPRESSURE');
     }
+    const rawClusters = clusterWordCloudEmbeddings(resolved.embeddings);
+    purgeExpiredSessionClusters(hooks.now());
+    if (
+      !sessionClustersCache.has(corpusKey) &&
+      sessionClustersCache.size >= MAX_CACHED_CLUSTER_ENTRIES
+    ) {
+      const oldestKey = sessionClustersCache.keys().next().value;
+      if (oldestKey !== undefined) {
+        sessionClustersCache.delete(oldestKey);
+      }
+    }
+    sessionClustersCache.set(corpusKey, {
+      expiresAt: hooks.now() + config.cacheTtlSeconds * 1_000,
+      modelId: resolved.modelId,
+      modelVersion: resolved.modelVersion,
+      rawClusters,
+    });
     const clusters = rankSemanticClusters(rawClusters, input.items);
     if (!hasReliableSemanticCluster(clusters)) {
       return finish({
@@ -669,11 +767,8 @@ async function runSemanticEncoderJob(
       entries,
     );
   } catch (error) {
-    if (!options.signal?.aborted) recordCircuitFailure(now);
-    const status: WordCloudClusterStatus =
-      error instanceof WordCloudEncoderError && error.code === 'TIMEOUT' ? 'failed' : 'failed';
     return finish({
-      status,
+      status: isEncoderBusy(error) ? 'fallback' : 'failed',
       fallbackUsed: true,
       modelVersion: null,
       modelId: null,
@@ -699,6 +794,7 @@ function createSessionJob(
         ? buildWordCloudSnapshotHash({ ...input, wordSelection: undefined })
         : meta.snapshotHash,
     epoch,
+    cancellation: new AbortController(),
     input,
     meta,
     options,
@@ -751,13 +847,16 @@ function startSessionJob(sessionKey: string, queue: SessionJobQueue, job: Sessio
     if (job.epoch !== queue.epoch) {
       return buildQueueFallback(job);
     }
+    const signal = job.options.signal
+      ? AbortSignal.any([job.options.signal, job.cancellation.signal])
+      : job.cancellation.signal;
     const output = await runSemanticEncoderJob(
       sessionKey,
       job.input,
       job.meta,
       job.options,
       job.options.env ?? process.env,
-      () => job.epoch === queue.epoch,
+      signal,
     );
     return job.epoch === queue.epoch ? output : buildQueueFallback(job);
   })();
@@ -820,6 +919,15 @@ export async function analyzeSemanticWordCloudSnapshot(
   return job.promise;
 }
 
+function schedulePrewarmFlush(sessionId: string, buffer: PrewarmSessionBuffer): void {
+  if (buffer.timer) return;
+  buffer.timer = setTimeout(() => {
+    buffer.timer = null;
+    void flushPrewarmBuffer(sessionId);
+  }, PREWARM_DEBOUNCE_MS);
+  buffer.timer.unref?.();
+}
+
 async function flushPrewarmBuffer(sessionId: string): Promise<void> {
   const sessionKey = sessionJobKey(sessionId);
   const buffer = prewarmBuffers.get(sessionKey);
@@ -834,14 +942,9 @@ async function flushPrewarmBuffer(sessionId: string): Promise<void> {
   // Solange ein interaktiver Host-Job läuft oder bereits ein Prewarm aktiv ist,
   // kurz zurückstellen, damit der single-inflight Encoder-Sidecar frei bleibt.
   const activeQueue = jobs.get(sessionKey);
-  if (prewarmInFlight || activeQueue?.active) {
-    if (!buffer.timer) {
-      buffer.timer = setTimeout(() => {
-        buffer.timer = null;
-        void flushPrewarmBuffer(sessionId);
-      }, PREWARM_DEBOUNCE_MS);
-      buffer.timer.unref?.();
-    }
+  const slot = encoderSlot;
+  if (slot.busy || activeQueue?.active) {
+    schedulePrewarmFlush(sessionId, buffer);
     return;
   }
 
@@ -859,6 +962,9 @@ async function flushPrewarmBuffer(sessionId: string): Promise<void> {
     return !hit || hit.expiresAt <= now;
   });
   if (missingTexts.length === 0) {
+    if (buffer.texts.size > 0) {
+      schedulePrewarmFlush(sessionId, buffer);
+    }
     return;
   }
 
@@ -881,11 +987,11 @@ async function flushPrewarmBuffer(sessionId: string): Promise<void> {
     .update(JSON.stringify({ sessionKey, missingTexts }), 'utf8')
     .digest('hex');
 
-  prewarmInFlight = true;
+  slot.busy = true;
   try {
     const response = await hooks.embed(syntheticInput, snapshotHash, config);
     // Nur schreiben, wenn die Session während des Laufs nicht gepurget wurde
-    if (!prewarmBuffers.has(sessionKey)) {
+    if (prewarmBuffers.get(sessionKey) !== buffer) {
       return;
     }
     const expiresAt = hooks.now() + config.cacheTtlSeconds * 1_000;
@@ -907,13 +1013,9 @@ async function flushPrewarmBuffer(sessionId: string): Promise<void> {
   } catch {
     // Stilles Pre-Warming: Fehler beeinflussen niemals den Teilnehmer-Submit oder den Circuit Breaker.
   } finally {
-    prewarmInFlight = false;
-    if (buffer.texts.size > 0 && !buffer.timer && prewarmBuffers.has(sessionKey)) {
-      buffer.timer = setTimeout(() => {
-        buffer.timer = null;
-        void flushPrewarmBuffer(sessionId);
-      }, PREWARM_DEBOUNCE_MS);
-      buffer.timer.unref?.();
+    releaseEncoderSlot(slot);
+    if (buffer.texts.size > 0 && prewarmBuffers.get(sessionKey) === buffer) {
+      schedulePrewarmFlush(sessionId, buffer);
     }
   }
 }
@@ -952,11 +1054,5 @@ export function scheduleWordCloudSemanticEmbeddingPrewarm(input: {
     prewarmBuffers.set(sessionKey, buffer);
   }
   buffer.texts.add(sourceText);
-  if (!buffer.timer) {
-    buffer.timer = setTimeout(() => {
-      buffer.timer = null;
-      void flushPrewarmBuffer(trimmedSessionId);
-    }, PREWARM_DEBOUNCE_MS);
-    buffer.timer.unref?.();
-  }
+  schedulePrewarmFlush(trimmedSessionId, buffer);
 }

@@ -172,7 +172,9 @@ Host-Snapshot (Q&A: PINNED/ACTIVE; Freitext: aktuelle sichtbare Antworten; Gewic
   → Zod AnalyzeWordCloud*
 ```
 
-Der Sidecar liefert ausschließlich Vektoren. Clustering und Labels laufen in TypeScript im App-Backend, nicht im Browser und nicht in spaCy. Der Encodertransport lässt global höchstens einen Sidecar-Call gleichzeitig zu (`MAX_IN_FLIGHT=1`). Die vorgeschaltete Orchestrierung hält **pro Session** höchstens einen aktiven Job und genau den neuesten abweichenden Folgesnapshot (`active + latest`). Gleiche Snapshot-Hashes teilen das Promise des aktiven beziehungsweise wartenden Jobs. Der neueste verschiedene Snapshot wartet auf den Abschluss des aktiven Jobs; er erhält nicht sofort eine künstliche `pending`-Antwort. Kommt vorher noch ein neuerer verschiedener Snapshot, wird nur der wartende Slot ersetzt: Die verdrängten Aufrufer erhalten sofort den lexikalischen, nicht cachebaren `fallback`, während der neue `latest`-Aufruf wartet. Nach Erfolg oder Fehler des aktiven Jobs startet der verbliebene Ersatzjob serialisiert. `pending` ist dabei der Frontend-Fortschrittszustand während des wartenden Requests, kein zweiter parallel laufender Encoderjob.
+Der Sidecar liefert Vektoren. Das App-Backend berechnet Cluster und Titel. Pro App-Prozess teilen sich Host-Analysen und Vorwärmen einen Encoder-Slot. Berechnete Cluster und vollständig verfügbare Embeddings können sofort weiterverarbeitet werden. Für fehlende Embeddings warten höchstens 16 Host-Aufträge aus verschiedenen Sessions in Eingangsreihenfolge. Ein laufender Auftrag endet regulär, danach kommen wartende Hosts vor dem nächsten Vorwärmauftrag zum Zug. Die Wartezeit geht vom konfigurierten Encoder-Timeout ab. Wenn die Warteschlange voll ist, das Wartebudget abläuft oder der Sidecar wegen eines anderen Prozesses mit HTTP 503 antwortet, liefert die App eine lexikalische Ersatzwolke mit `fallback`. Dieser Fall erhöht den Fehlerzähler des Circuit Breakers nicht. Automatische Themenanalysen können bei HTTP 503 die vorhandenen begrenzten Wiederholungen nutzen. Während ihrer Wartezeit geben sie den lokalen Encoder-Slot für andere Aufträge frei.
+
+Die Orchestrierung hält **pro Session** höchstens einen aktiven Job und den neuesten abweichenden Folgesnapshot (`active + latest`). Gleiche Snapshot-Hashes teilen das Promise des aktiven beziehungsweise wartenden Jobs. Jeder neuere abweichende Snapshot kann den wartenden Slot ersetzen. Die verdrängten Aufrufer erhalten sofort den lexikalischen, nicht cachebaren `fallback`. Nach Abschluss des aktiven Jobs startet der verbliebene Ersatzjob. Während der Request wartet, zeigt das Frontend den Fortschrittszustand `pending`.
 
 ### Interne Q&A-Themenbelege für #456 Slice 2
 
@@ -235,7 +237,7 @@ Verbindung. Der Wiederholungsversuch beginnt auf einer neuen Verbindung.
 | Modell                | E5-small als gepinnte Xenova-ONNX-Konvertierung, Digest in `modelVersion`, längensortierte 16er-Batches, bis zu 4 Intra-Op-Threads                    |
 | Analyseversion        | `1.14d.2`                                                                                                                                             |
 
-Bei deaktivierter Semantik liefert die Analyse `status: disabled`, `fallbackUsed: true` und lexikalische Einträge; vorhandene SEMANTIC-Cache-Hits werden nicht ausgeliefert. Toter, überlasteter oder bis zum Timeout langsamer Encoder: `failed` mit **Wörter & Wortgruppen**. Während ein aktiver oder neuester wartender Request läuft, zeigt das Frontend `pending` über der weiterhin sichtbaren lexikalischen Wolke.
+Bei deaktivierter Semantik liefert die Analyse `status: disabled`, `fallbackUsed: true` und lexikalische Einträge; vorhandene SEMANTIC-Cache-Hits werden nicht ausgeliefert. Ein unerreichbarer oder bis zum Inferenz-Timeout langsamer Encoder liefert `failed` mit **Wörter & Wortgruppen**. Belegte Kapazität liefert `fallback` mit derselben Ersatzansicht. Während ein aktiver oder neuester wartender Request läuft, zeigt das Frontend `pending` über der weiterhin sichtbaren lexikalischen Wolke.
 
 Env-Referenz: [ENVIRONMENT.md](../ENVIRONMENT.md). Härtung: [SECURITY-OVERVIEW.md](../SECURITY-OVERVIEW.md). Deployment: [deployment-debian-root-server.md](../deployment-debian-root-server.md). Lizenzen: [NOTICE](../../NOTICE), [docker/wordcloud-encoder/NOTICE](../../docker/wordcloud-encoder/NOTICE).
 
@@ -333,6 +335,8 @@ Ein lokaler Lauf mit dem ONNX-Image (Digestkennung `f80102d3f2a1229f`) hat je Lo
 Der Modelltest liegt in `docker/wordcloud-encoder/tests/test_model.py`. Er läuft mit gesetztem `WORD_CLOUD_ENCODER_MODEL_DIR` und echten ONNX-Gewichten. Ein separater Test mit der privaten Qwen-Runtime lieferte Themenbeschriftungen und Lernzielvorschläge in allen fünf angeforderten Sprachen.
 
 Am 12. November 2026 liefen im isolierten lokalen Artillery-Test 500 Joins, 500 WebSocket-Verbindungen, 500 Votes und 100 Q&A-Einreichungen erfolgreich. Ab 401 Joins liefen parallel je eine Lemmatisierung und eine semantische Freitextanalyse in jeder der fünf Sprachen. Alle zehn Aufträge erreichten den regulären Sidecar-Pfad. Der Test nutzte eine gemeinsame Loopback-Adresse und enthielt keine parallelen Qwen-Aufträge.
+
+Der lokale Qualitätslauf berechnet getrennte Schwellenkurven für Q&A und Quiz-Freitext. Ein Satzsegmentierungspilot zählt jede Beitrags-ID höchstens einmal je Cluster und verteilt ihr Gewicht auf die gefundenen Themen. [Ausführung, Korpus und Messwerte](../TESTING.md#qualitätsprüfung-für-themen-cluster)
 
 Der automatische Release prüft den E5-Digest vor dem App-Start und die fünf Sprachfassungen in den App-Replikaten. Für Rollback oder vorübergehende Abschaltung gilt der [Sidecar-Release-Ablauf](../operations/PRODUCTION-TEXT-SIDECARS.md).
 
