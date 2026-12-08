@@ -692,7 +692,9 @@ Das Repository enthält die aktuelle Produktionsvorlage in [`docker-compose.prod
   `no-new-privileges`. Sein Root-Dateisystem ist read-only.
 - Chromium läuft ausschließlich im ebenfalls non-root/capability-freien
   PDF-Worker. Dessen Rootfs ist read-only, `/tmp` ein 256-MiB-`tmpfs`; Compose
-  begrenzt auf 256 PIDs einschließlich Chromium-Threads, 1 GiB RAM und eine CPU.
+  begrenzt auf 256 PIDs einschließlich Chromium-Threads, 1 GiB RAM und
+  standardmäßig eine CPU. Das hostbezogene CPU-Kontingent lässt sich nach
+  einem [Mischlasttest](ENVIRONMENT.md#pdf-parallelitätslimit) einstellen.
   Der Worker besitzt kein Netzwerk und kommuniziert nur über einen
   `0600`-Unix-Socket. Die App mountet dieses Socket-Volume read-only.
 - Produktion erzwingt `PDF_RENDER_MODE=worker`; ein fehlender Worker führt

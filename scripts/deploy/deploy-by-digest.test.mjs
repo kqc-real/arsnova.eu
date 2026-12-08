@@ -1778,36 +1778,46 @@ test('compose requires ARSNOVA_IMAGE and binds app/pdf-worker to the same ref', 
 
   const imageEnv = join(projectDir, '.env.arsnova-image');
   writeFileSync(imageEnv, `ARSNOVA_IMAGE=${VALID_DIGEST}\n`);
-  const ok = spawnSync(
-    'docker',
-    [
-      'compose',
-      '-f',
-      projectCompose,
-      '--env-file',
-      envFile,
-      '--env-file',
-      imageEnv,
-      'config',
-      '--format',
-      'json',
-    ],
-    {
+  const composeEnv = { ...process.env };
+  delete composeEnv.ARSNOVA_IMAGE;
+  delete composeEnv.ARSNOVA_PDF_WORKER_CPUS;
+  const configArgs = [
+    'compose',
+    '-f',
+    projectCompose,
+    '--env-file',
+    envFile,
+    '--env-file',
+    imageEnv,
+    'config',
+    '--format',
+    'json',
+  ];
+  function resolveComposeConfig() {
+    const result = spawnSync('docker', configArgs, {
       encoding: 'utf8',
-      env: { ...process.env },
+      env: composeEnv,
       cwd: projectDir,
-    },
-  );
-  assert.equal(ok.status, 0, ok.stderr);
-  const cfg = JSON.parse(ok.stdout);
+    });
+    assert.equal(result.status, 0, result.stderr);
+    return JSON.parse(result.stdout);
+  }
+  const cfg = resolveComposeConfig();
   assert.equal(cfg.services.app.image, VALID_DIGEST);
   assert.equal(cfg.services['pdf-worker'].image, VALID_DIGEST);
+  assert.equal(Number(cfg.services['pdf-worker'].cpus), 1);
   assert.equal(cfg.services.app.build, undefined);
   assert.equal(
     cfg.services.spacy,
     undefined,
     'spaCy-Sidecar darf ohne Compose-Profil nlp nicht starten',
   );
+
+  writeFileSync(envFile, `${baseEnv}\nARSNOVA_PDF_WORKER_CPUS=2.0\n`);
+  const tunedWorker = resolveComposeConfig().services['pdf-worker'];
+  assert.equal(Number(tunedWorker.cpus), 2);
+  assert.equal(tunedWorker.mem_limit, cfg.services['pdf-worker'].mem_limit);
+  assert.equal(tunedWorker.pids_limit, cfg.services['pdf-worker'].pids_limit);
 });
 
 function writeMinimalProdEnv(projectDir) {

@@ -303,6 +303,21 @@ Der Cap folgt aus der Zielhost-Lastabnahme. Zwei gleichzeitige Renderjobs
 ließen die Vote-Latenz deutlich über die SLOs steigen. Änderungen am Cap
 erfordern Code-, Lasttest- und Deployment-Review.
 
+Compose begrenzt den PDF-Worker standardmäßig auf eine CPU. Setze für einen
+Host-Override in `.env.production` einen positiven Wert, den ein Mischlasttest
+auf diesem Host bestätigt hat, etwa `ARSNOVA_PDF_WORKER_CPUS=2.0`. Ein explizites
+`0` hebt das CPU-Kontingent auf. Mit `1.0`, einem leeren Wert oder dem Entfernen
+der Zeile kehrt der Worker bei der nächsten Erstellung zu einer CPU zurück.
+Das Kontingent gilt für das Rendering eines Auftrags. Der gemeinsame
+Export-Slot bleibt bei eins. [Compose-Spezifikation für `cpus`](https://compose-spec.github.io/compose-spec/container_spec.html#cpus)
+
+Prüfe nach der Neuerstellung das wirksame Kontingent. Bei `2.0` muss Docker
+`2000000000` ausgeben.
+
+```bash
+docker inspect --format '{{.HostConfig.NanoCpus}}' arsnova-v3-pdf-worker
+```
+
 ### Optionaler Freigabecode für Live-Inhalte
 
 `INSTANCE_CREATE_SECRET` bleibt bei Erstinstallation und bei Updates standardmäßig ungesetzt. Die öffentliche Referenzinstanz führt weiterhin offene Live-Starts. Für einen geschützten Betrieb trägst du in `.env.production` einen zufälligen, separaten Freigabecode mit 16 bis 256 Zeichen ein, beispielsweise erzeugt mit `openssl rand -hex 24`. Der Code muss von `ADMIN_SECRET` und `ADMIN_DIAGNOSTIC_SECRET` verschieden sein. Eine ungültige Konfiguration stoppt den App-Start.
