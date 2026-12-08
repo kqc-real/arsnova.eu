@@ -1,0 +1,58 @@
+[
+  {
+    "name": "qa-wlan-und-abgabe",
+    "split": "test",
+    "channel": "QA",
+    "locale": "de",
+    "items": [
+      {
+        "id": "qa-1",
+        "text": "Das WLAN fällt aus. Wann ist die Hausarbeit fällig?",
+        "groups": ["wlan", "abgabe"]
+      },
+      {
+        "id": "qa-2",
+        "text": "Der Funkzugang bricht ab.",
+        "groups": ["wlan"]
+      },
+      {
+        "id": "qa-3",
+        "text": "Bis wann muss die Hausarbeit abgegeben werden?",
+        "groups": ["abgabe"]
+      },
+      {
+        "id": "qa-4",
+        "text": "Wann besprechen wir die lineare Regression?",
+        "groups": ["regression"]
+      }
+    ]
+  },
+  {
+    "name": "quiz-untererfassung-und-doppelte-antworten",
+    "split": "test",
+    "channel": "FREETEXT",
+    "locale": "en",
+    "items": [
+      {
+        "id": "quiz-1",
+        "text": "Older people are missing from the sample. Some participants submitted the questionnaire twice.",
+        "groups": ["undercoverage", "duplicate-answers"]
+      },
+      {
+        "id": "quiz-2",
+        "text": "The sample does not include older people.",
+        "groups": ["undercoverage"]
+      },
+      {
+        "id": "quiz-3",
+        "text": "Some survey participants answered the questionnaire more than once.",
+        "groups": ["duplicate-answers"]
+      },
+      {
+        "id": "quiz-4",
+        "text": "The questionnaire took an hour to finish.",
+        "groups": ["duration"]
+      }
+    ]
+  }
+]

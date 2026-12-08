@@ -514,6 +514,133 @@ sowie die auf 25 Sessions begrenzten Bulk-Chunks ab.
 
 Lokal den Encoder nur bewusst starten. Auf **macOS** nicht `npm run docker:up:encoder` für Host-Node erwarten — der Socket im Volume ist unsichtbar. Stattdessen Loopback `WORD_CLOUD_ENCODER_URL=http://127.0.0.1:8790/embed`. Unter Linux im App-Container: `npm run docker:up:encoder`. Für Produktions-Releases siehe den [Sidecar-Rollout](operations/PRODUCTION-TEXT-SIDECARS.md).
 
+#### Qualitätsprüfung für Themen-Cluster
+
+Im Repo-Root mit vorhandenem E5-Docker-Image ausführen. Der Container läuft
+ohne Netzwerk und erhält den Korpus über die Standardeingabe. Der JSON-Bericht
+enthält Modellkennung, Schwellen, Qualitätsmetriken und Gewichte.
+
+```bash
+node --import tsx apps/backend/scripts/eval-word-cloud-quality.ts
+node --import tsx apps/backend/scripts/eval-word-cloud-quality.ts /pfad/zum/annotierten-korpus.json
+```
+
+Der [synthetische Hörsaalkorpus v1](examples/word-cloud-quality-classroom.v1.json)
+enthält 105 eigens formulierte Beiträge in 16 Fällen. Vier Fälle mit
+24 Beiträgen dienen der Kalibrierung, zwölf unabhängige Fälle mit 81 Beiträgen
+der Prüfung. Die Prüfdaten umfassen je Kanal Fälle für alle fünf Locales
+und einen gemischtsprachigen Fall. Der optionale `prompt` dokumentiert den
+fachlichen Kontext der Annotation. Der Encoder verarbeitet den Beitragstext.
+Ohne eigenen Korpus wird zusätzlich der
+[Pilot für Mehrthemenbeiträge](examples/word-cloud-multitopic-corpus.json)
+ausgewertet.
+
+Im Lauf mit E5-Digest `f80102d3f2a1229f` ergaben sich bei 0,87 folgende
+Werte auf den zwölf synthetischen Prüffällen. F1, richtige und falsche
+Zuordnungen beziehen sich jeweils auf Beitragspaare.
+
+| Kanal         | Eingabeeinheit | F1     | Richtig | Falsch | Verpasst |
+| ------------- | -------------- | ------ | ------: | -----: | -------: |
+| Q&A           | Beitrag        | 42,4 % |       7 |      5 |       14 |
+| Q&A           | Satz           | 55,6 % |      10 |      5 |       11 |
+| Quiz-Freitext | Beitrag        | 38,6 % |      11 |     15 |       20 |
+| Quiz-Freitext | Satz           | 44,4 % |      12 |     11 |       19 |
+
+Die anhand der beiden Q&A-Kalibrierungsfälle gewählte Schwelle 0,81 erhöhte beim
+Beitragspfad den Prüf-F1 auf 60,7 %. Dabei stiegen richtige
+Zusammenführungen von 7 auf 17 und falsche von 5 auf 18. Die kalibrierte
+Freitextschwelle 0,89 wurde anhand der beiden Freitext-Kalibrierungsfälle gewählt und erreichte 27,3 % Prüf-F1. Für die Schwellenauswahl
+unter realen Einsatzbedingungen braucht es zusätzlich fachlich
+annotierte Aufzeichnungen aus dem Einsatz.
+
+Für die Kalibrierung mit anonymisierten arsnova.eu-Beiträgen eine JSON-Liste
+im selben Format übergeben. Jeden Fall als `calibration` oder `test`
+kennzeichnen und voneinander unabhängige Beiträge verwenden. `groups`
+enthält die fachlich annotierten Themen-IDs des Beitrags und darf bei
+irrelevanten Beiträgen leer sein. Bei Sprachmischung den Fall auf `mixed`
+setzen und nach Möglichkeit die Sprache am Einzelbeitrag angeben. Ohne
+Einzelsprache segmentiert der Pilot solche Texte mit englischer Locale.
+`weight` ist optional und hat den Standardwert 1. Für Quiz-Freitext sind
+kurze Fachbegriffe, Zahlen sowie bejahte und verneinte Antworten als
+Prüffälle wichtig. Für Q&A sollten mehrteilige Fragen und fachlich
+verschiedene Fragen mit ähnlichem Wortlaut vorkommen.
+
+Der Bericht zeigt Schwellen zwischen 0,80 und 0,92. Die Kalibrierung
+maximiert je Kanal und Eingabeeinheit den paarweisen F1-Wert. Bei Gleichstand
+zählen zuerst weniger falsche Zusammenführungen und dann die höhere
+Schwelle. Die Prüfdaten gehen nicht in die Wahl der Schwelle ein.
+`assignedTopicWeight` misst das auf Themen verteilte Gewicht.
+`sourceWeight` enthält das gesamte Beitragsgewicht einschließlich
+Einzelbeiträgen ohne Thema.
+
+#### 500 Teilnehmende mit paralleler Themenanalyse
+
+[`nlp-classroom.mjs`](../scripts/load/nlp-classroom.mjs) läuft im isolierten
+Staging-Netz über `nginx:8443`. Der Lastgenerator verwendet Node, die
+tRPC-Client-Abhängigkeiten des Workspace sowie das Staging-Zertifikat als
+`NODE_EXTRA_CA_CERTS`. Das Zertifikat enthält den Namen `nginx` im SAN.
+Beide App-Replikate laufen mit demselben Quellstand und teilen den
+E5-Sidecar. Das Staging verwendet eine eigene PostgreSQL-Datenbank und einen
+eigenen Redis-Cache. [Staging-Compose](operations/STAGING-COMPOSE.md)
+
+Der Lauf misst 500 gleichzeitige Joins parallel zu zwei neuen
+Freitextanalysen mit je 500 unterschiedlichen Testbeiträgen. Alle
+Teilnehmenden öffnen ein Status-Abo, trennen es und öffnen es erneut.
+Nach einer Vote-Warm-up-Runde folgen je 500 Stimmen in einer Referenzrunde,
+einer Runde mit drei parallelen Erstanalysen und einer Runde mit denselben
+drei Analysen nach erfolgreicher Cache-Vorbereitung. Zu den drei
+Analysen gehören zwei Freitext-Snapshots und ein Q&A-Forum mit
+36 sichtbaren Testfragen. Der JSON-Bericht hält p95, den vollständigen
+Stimmenstand am Host-WebSocket, Analysezeiten, Modellversion und Fallbacks
+fest.
+
+Mit dem Staging-App-Image und den installierten Node-Abhängigkeiten des
+Workspaces lässt sich der Lastgenerator dort starten. `STAGING_IMAGE`
+bezeichnet das App-Image und `STAGING_TLS_DIR` den Ordner mit dem Zertifikat.
+
+```bash
+docker run --rm --pull=never \
+  --network "${STAGING_PROJECT_NAME:-arsnova-staging}_default" \
+  --cap-drop ALL --security-opt no-new-privileges \
+  -e NODE_EXTRA_CA_CERTS=/tmp/staging-ca.pem \
+  -v "$STAGING_TLS_DIR/fullchain.pem:/tmp/staging-ca.pem:ro" \
+  -v "$PWD/scripts/load:/app/scripts/load:ro" \
+  -v "$PWD/node_modules/@trpc/client:/app/node_modules/@trpc/client:ro" \
+  --entrypoint node "$STAGING_IMAGE" /app/scripts/load/nlp-classroom.mjs
+```
+
+##### Lokaler Linux-Lauf vom 8. Dezember 2026
+
+Drei gewertete Läufe des lokalen Implementierungsstands vor der Übernahme in den PR liefen in Docker Desktop unter Linux/ARM64 mit zwei
+App-Replikaten, PostgreSQL 16, Redis 7.4, Nginx mit TLS und einem gemeinsamen
+E5-Sidecar mit vier CPU-Threads. Der Lastgenerator teilte sich die lokale
+Linux-VM mit dem Staging. Jede Zeile gibt die Spannweite der drei
+Laufwerte an.
+
+| Messung                                      | Lokale Spannweite |
+| -------------------------------------------- | ----------------: |
+| Join p95 parallel zu zwei Erstanalysen       |        684–904 ms |
+| WebSocket-Status-Abo p95                     |        150–497 ms |
+| Reconnect bis Status-Abo p95                 |        462–598 ms |
+| Vote p95 der Referenzrunde                   |        523–636 ms |
+| Vote p95 mit parallelen Erstanalysen         |        584–653 ms |
+| Vote p95 mit parallelen Cache-Wiederholungen |        699–843 ms |
+| Vollständiger Stimmenstand am Host           |        569–959 ms |
+
+In jedem Lauf gelangen 500 Joins, 500 Status-Abos, 500 Reconnects und
+2.000 Votes einschließlich Warm-up. Die sechs Freitext-Erstanalysen
+während der Join-Wellen lieferten Themen in 2,44–4,60 Sekunden. Während
+der Vote-Wellen lieferten vier von neun parallelen Erstanalysen Themen,
+fünf nutzten die lexikalische Ersatzwolke. Alle neun Cache-Wiederholungen
+lieferten Themen in 400–815 ms. Die Vote-Runden liefen in fester
+Reihenfolge. Die Latenzen beschreiben das gesamte lokale Profil
+einschließlich Routing und Datenbankarbeit.
+
+Ein zusätzlicher Lauf mit Statusprotokoll am Sidecar bestätigte
+HTTP 503 bei konkurrierenden Erstaufrufen. Die Warteschlange priorisiert
+Host-Aufträge innerhalb jedes App-Prozesses. Beide Replikate nutzen
+denselben Encoder-Slot.
+
 ### Optionale Q&A-NLP-Kaskade (Story 8.9b)
 
 ```bash

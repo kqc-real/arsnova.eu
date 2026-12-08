@@ -1,0 +1,697 @@
+[
+  {
+    "name": "qa-de-kal-organisatorisch",
+    "split": "calibration",
+    "channel": "QA",
+    "locale": "de",
+    "prompt": "Fragen zur Veranstaltungsorganisation",
+    "items": [
+      {
+        "id": "1",
+        "text": "Wird die Vorlesung aufgezeichnet?",
+        "groups": ["aufzeichnung"]
+      },
+      {
+        "id": "2",
+        "text": "Gibt es später ein Video von heute?",
+        "groups": ["aufzeichnung"]
+      },
+      {
+        "id": "3",
+        "text": "Wo findet die Übung der Gruppe B statt?",
+        "groups": ["raum"]
+      },
+      {
+        "id": "4",
+        "text": "In welchem Raum trifft sich Gruppe B zur Übung?",
+        "groups": ["raum"]
+      },
+      {
+        "id": "5",
+        "text": "Darf ich das Vorlesungsvideo ohne Hochschul-Login ansehen?",
+        "groups": ["zugang"]
+      },
+      {
+        "id": "6",
+        "text": "Danke fürs Einspringen!",
+        "groups": []
+      }
+    ]
+  },
+  {
+    "name": "qa-mixed-kal-upload",
+    "split": "calibration",
+    "channel": "QA",
+    "locale": "mixed",
+    "prompt": "Fragen aus einem internationalen Seminar",
+    "items": [
+      {
+        "id": "1",
+        "text": "Welches Dateiformat soll der Projektbericht haben?",
+        "groups": ["dateiformat"],
+        "locale": "de"
+      },
+      {
+        "id": "2",
+        "text": "Should we upload the report as a PDF or a Word file?",
+        "groups": ["dateiformat"],
+        "locale": "en"
+      },
+      {
+        "id": "3",
+        "text": "Quelle est la taille maximale du fichier à déposer ?",
+        "groups": ["dateigroesse"],
+        "locale": "fr"
+      },
+      {
+        "id": "4",
+        "text": "¿Hay un límite de megabytes para la entrega?",
+        "groups": ["dateigroesse"],
+        "locale": "es"
+      },
+      {
+        "id": "5",
+        "text": "Chi insegna il prossimo modulo?",
+        "groups": ["person"],
+        "locale": "it"
+      },
+      {
+        "id": "6",
+        "text": "Grazie!",
+        "groups": [],
+        "locale": "it"
+      }
+    ]
+  },
+  {
+    "name": "quiz-en-kal-logik",
+    "split": "calibration",
+    "channel": "FREETEXT",
+    "locale": "en",
+    "prompt": "Is the implication from A to B also valid in the reverse direction?",
+    "items": [
+      {
+        "id": "1",
+        "text": "No.",
+        "groups": ["nein"]
+      },
+      {
+        "id": "2",
+        "text": "Not necessarily.",
+        "groups": ["nein"]
+      },
+      {
+        "id": "3",
+        "text": "Yes.",
+        "groups": ["ja"]
+      },
+      {
+        "id": "4",
+        "text": "The reverse implication always holds.",
+        "groups": ["ja"]
+      },
+      {
+        "id": "5",
+        "text": "Only when A and B are equivalent.",
+        "groups": ["kontext"]
+      },
+      {
+        "id": "6",
+        "text": "Can you repeat the question?",
+        "groups": []
+      }
+    ]
+  },
+  {
+    "name": "quiz-mixed-kal-speicher",
+    "split": "calibration",
+    "channel": "FREETEXT",
+    "locale": "mixed",
+    "prompt": "What sort of storage is lost when the machine is powered off?",
+    "items": [
+      {
+        "id": "1",
+        "text": "Arbeitsspeicher",
+        "groups": ["ram"],
+        "locale": "de"
+      },
+      {
+        "id": "2",
+        "text": "Volatile memory",
+        "groups": ["ram"],
+        "locale": "en"
+      },
+      {
+        "id": "3",
+        "text": "La mémoire vive",
+        "groups": ["ram"],
+        "locale": "fr"
+      },
+      {
+        "id": "4",
+        "text": "El disco SSD",
+        "groups": ["ssd"],
+        "locale": "es"
+      },
+      {
+        "id": "5",
+        "text": "Il disco a stato solido",
+        "groups": ["ssd"],
+        "locale": "it"
+      },
+      {
+        "id": "6",
+        "text": "123",
+        "groups": [],
+        "locale": "en"
+      }
+    ]
+  },
+  {
+    "name": "qa-de-lernziele",
+    "split": "test",
+    "channel": "QA",
+    "locale": "de",
+    "prompt": "Fragen nach einer Vorlesung zur Statistik",
+    "items": [
+      {
+        "id": "1",
+        "text": "Wann werden die Folien veröffentlicht?",
+        "groups": ["folien"]
+      },
+      {
+        "id": "2",
+        "text": "Ab wann können wir die Präsentation herunterladen?",
+        "groups": ["folien"]
+      },
+      {
+        "id": "3",
+        "text": "Darf ich die Formelsammlung in der Klausur benutzen?",
+        "groups": ["formelsammlung"]
+      },
+      {
+        "id": "4",
+        "text": "Ist eine Formelsammlung als Hilfsmittel erlaubt?",
+        "groups": ["formelsammlung"]
+      },
+      {
+        "id": "5",
+        "text": "Wann kommen die Folien online? Ist die Formelsammlung bei der Prüfung erlaubt?",
+        "groups": ["folien", "formelsammlung"]
+      },
+      {
+        "id": "6",
+        "text": "Auf Folie 12 steht ein falsches Vorzeichen. Wird das korrigiert?",
+        "groups": ["folienfehler"]
+      },
+      {
+        "id": "7",
+        "text": "Danke!",
+        "groups": []
+      }
+    ]
+  },
+  {
+    "name": "qa-en-cs",
+    "split": "test",
+    "channel": "QA",
+    "locale": "en",
+    "prompt": "Questions from a lecture on concurrency",
+    "items": [
+      {
+        "id": "1",
+        "text": "How does the program end up in a deadlock?",
+        "groups": ["deadlock"]
+      },
+      {
+        "id": "2",
+        "text": "What makes the two threads wait for each other forever?",
+        "groups": ["deadlock"]
+      },
+      {
+        "id": "3",
+        "text": "Can a thread keep missing out on the lock?",
+        "groups": ["starvation"]
+      },
+      {
+        "id": "4",
+        "text": "Why might one thread never get its turn?",
+        "groups": ["starvation"]
+      },
+      {
+        "id": "5",
+        "text": "Will we work through a deadlock example next week?",
+        "groups": ["deadlock-example"]
+      },
+      {
+        "id": "6",
+        "text": "I have to leave early today.",
+        "groups": []
+      }
+    ]
+  },
+  {
+    "name": "qa-fr-atelier",
+    "split": "test",
+    "channel": "QA",
+    "locale": "fr",
+    "prompt": "Questions sur un atelier de programmation",
+    "items": [
+      {
+        "id": "1",
+        "text": "Peut-on changer de binôme pour le prochain atelier ?",
+        "groups": ["binome"]
+      },
+      {
+        "id": "2",
+        "text": "Est-ce qu’on peut travailler avec une autre personne la semaine prochaine ?",
+        "groups": ["binome"]
+      },
+      {
+        "id": "3",
+        "text": "Acceptez-vous un rendu après la date limite ?",
+        "groups": ["retard"]
+      },
+      {
+        "id": "4",
+        "text": "Puis-je déposer le travail en retard ?",
+        "groups": ["retard"]
+      },
+      {
+        "id": "5",
+        "text": "Où faut-il déposer le travail ?",
+        "groups": ["rendu"]
+      },
+      {
+        "id": "6",
+        "text": "Ça marche, merci.",
+        "groups": []
+      }
+    ]
+  },
+  {
+    "name": "qa-es-laboratorio",
+    "split": "test",
+    "channel": "QA",
+    "locale": "es",
+    "prompt": "Preguntas de un laboratorio de química",
+    "items": [
+      {
+        "id": "1",
+        "text": "¿Hay gafas de protección en el laboratorio?",
+        "groups": ["gafas"]
+      },
+      {
+        "id": "2",
+        "text": "¿Tenemos que traer nuestras propias gafas de seguridad?",
+        "groups": ["gafas"]
+      },
+      {
+        "id": "3",
+        "text": "¿Podemos compartir las mediciones con el otro grupo?",
+        "groups": ["datos"]
+      },
+      {
+        "id": "4",
+        "text": "¿Se permite intercambiar los resultados entre mesas?",
+        "groups": ["datos"]
+      },
+      {
+        "id": "5",
+        "text": "¿Podemos entregar el mismo informe que la otra mesa?",
+        "groups": ["copiar"]
+      },
+      {
+        "id": "6",
+        "text": "Muy bien.",
+        "groups": []
+      }
+    ]
+  },
+  {
+    "name": "qa-it-seminario",
+    "split": "test",
+    "channel": "QA",
+    "locale": "it",
+    "prompt": "Domande da un seminario di storia",
+    "items": [
+      {
+        "id": "1",
+        "text": "Possiamo citare i documenti dell’archivio digitale?",
+        "groups": ["fonti"]
+      },
+      {
+        "id": "2",
+        "text": "Le fonti online dell’archivio vanno bene per il saggio?",
+        "groups": ["fonti"]
+      },
+      {
+        "id": "3",
+        "text": "Qual è il limite di parole del saggio?",
+        "groups": ["lunghezza"]
+      },
+      {
+        "id": "4",
+        "text": "Quanto lungo deve essere il testo da consegnare?",
+        "groups": ["lunghezza"]
+      },
+      {
+        "id": "5",
+        "text": "Si possono usare i documenti digitali? Quante parole deve avere il saggio?",
+        "groups": ["fonti", "lunghezza"]
+      },
+      {
+        "id": "6",
+        "text": "Come si imposta una nota a piè di pagina?",
+        "groups": ["citazione"]
+      },
+      {
+        "id": "7",
+        "text": "Perfetto, grazie.",
+        "groups": []
+      }
+    ]
+  },
+  {
+    "name": "qa-mixed-online",
+    "split": "test",
+    "channel": "QA",
+    "locale": "mixed",
+    "prompt": "Questions from a multilingual online lecture",
+    "items": [
+      {
+        "id": "1",
+        "text": "Das Mikrofon ist laut, aber die Gäste sind kaum zu hören. Kann man deren Lautstärke erhöhen?",
+        "groups": ["audio"],
+        "locale": "de"
+      },
+      {
+        "id": "2",
+        "text": "Could you turn the guest speakers up? We can barely hear them.",
+        "groups": ["audio"],
+        "locale": "en"
+      },
+      {
+        "id": "3",
+        "text": "Faut-il s’inscrire à la séance de rattrapage ?",
+        "groups": ["anmeldung"],
+        "locale": "fr"
+      },
+      {
+        "id": "4",
+        "text": "¿Hay que apuntarse a la clase de recuperación?",
+        "groups": ["anmeldung"],
+        "locale": "es"
+      },
+      {
+        "id": "5",
+        "text": "La spiegazione va troppo veloce. Può rallentare?",
+        "groups": ["tempo"],
+        "locale": "it"
+      },
+      {
+        "id": "6",
+        "text": "Could you slow down the explanation a little?",
+        "groups": ["tempo"],
+        "locale": "en"
+      },
+      {
+        "id": "7",
+        "text": "👍",
+        "groups": [],
+        "locale": "de"
+      }
+    ]
+  },
+  {
+    "name": "quiz-de-rechnen",
+    "split": "test",
+    "channel": "FREETEXT",
+    "locale": "de",
+    "prompt": "Wie viele Beobachtungen bleiben übrig, wenn von 20 zwei ausgeschlossen werden?",
+    "items": [
+      {
+        "id": "1",
+        "text": "18",
+        "groups": ["18"]
+      },
+      {
+        "id": "2",
+        "text": "Achtzehn Beobachtungen.",
+        "groups": ["18"]
+      },
+      {
+        "id": "3",
+        "text": "20",
+        "groups": ["20"]
+      },
+      {
+        "id": "4",
+        "text": "Zwanzig bleiben übrig.",
+        "groups": ["20"]
+      },
+      {
+        "id": "5",
+        "text": "Zwei",
+        "groups": ["2"]
+      },
+      {
+        "id": "6",
+        "text": "Es bleiben nicht 20, sondern 18.",
+        "groups": ["18"]
+      },
+      {
+        "id": "7",
+        "text": "Keine Ahnung.",
+        "groups": []
+      }
+    ]
+  },
+  {
+    "name": "quiz-en-mengetheorie",
+    "split": "test",
+    "channel": "FREETEXT",
+    "locale": "en",
+    "prompt": "Does the empty set have an element?",
+    "items": [
+      {
+        "id": "1",
+        "text": "No, it doesn’t.",
+        "groups": ["no"]
+      },
+      {
+        "id": "2",
+        "text": "It contains no members.",
+        "groups": ["no"]
+      },
+      {
+        "id": "3",
+        "text": "There is not even one element.",
+        "groups": ["no"]
+      },
+      {
+        "id": "4",
+        "text": "Yes, it does.",
+        "groups": ["yes"]
+      },
+      {
+        "id": "5",
+        "text": "It has one element, the empty set.",
+        "groups": ["yes"]
+      },
+      {
+        "id": "6",
+        "text": "Zero is its cardinality.",
+        "groups": ["no"]
+      },
+      {
+        "id": "7",
+        "text": "Next question please.",
+        "groups": []
+      }
+    ]
+  },
+  {
+    "name": "quiz-fr-methodes",
+    "split": "test",
+    "channel": "FREETEXT",
+    "locale": "fr",
+    "prompt": "Citez les biais possibles dans le sondage décrit",
+    "items": [
+      {
+        "id": "1",
+        "text": "Les volontaires se manifestent davantage.",
+        "groups": ["selection"]
+      },
+      {
+        "id": "2",
+        "text": "Les personnes motivées répondent plus souvent que les autres.",
+        "groups": ["selection"]
+      },
+      {
+        "id": "3",
+        "text": "Les questions orientent les réponses.",
+        "groups": ["measurement"]
+      },
+      {
+        "id": "4",
+        "text": "La formulation du questionnaire influence ce que les gens répondent.",
+        "groups": ["measurement"]
+      },
+      {
+        "id": "5",
+        "text": "Seules les personnes motivées participent. Certaines questions poussent vers une réponse.",
+        "groups": ["selection", "measurement"]
+      },
+      {
+        "id": "6",
+        "text": "Les données sont exportées en CSV.",
+        "groups": ["factual"]
+      },
+      {
+        "id": "7",
+        "text": "—",
+        "groups": []
+      }
+    ]
+  },
+  {
+    "name": "quiz-es-programacion",
+    "split": "test",
+    "channel": "FREETEXT",
+    "locale": "es",
+    "prompt": "Indica la estructura que devuelve primero el elemento añadido más recientemente",
+    "items": [
+      {
+        "id": "1",
+        "text": "Pila",
+        "groups": ["pila"]
+      },
+      {
+        "id": "2",
+        "text": "Una estructura LIFO.",
+        "groups": ["pila"]
+      },
+      {
+        "id": "3",
+        "text": "La pila saca primero el último dato insertado.",
+        "groups": ["pila"]
+      },
+      {
+        "id": "4",
+        "text": "Cola",
+        "groups": ["cola"]
+      },
+      {
+        "id": "5",
+        "text": "Una cola FIFO.",
+        "groups": ["cola"]
+      },
+      {
+        "id": "6",
+        "text": "Ordeno todos los elementos antes de sacar uno.",
+        "groups": ["sort"]
+      },
+      {
+        "id": "7",
+        "text": "No lo sé.",
+        "groups": []
+      }
+    ]
+  },
+  {
+    "name": "quiz-it-economia",
+    "split": "test",
+    "channel": "FREETEXT",
+    "locale": "it",
+    "prompt": "Se i prezzi crescono e il reddito nominale resta fermo, cosa succede al potere d’acquisto?",
+    "items": [
+      {
+        "id": "1",
+        "text": "Diminuisce.",
+        "groups": ["scende"]
+      },
+      {
+        "id": "2",
+        "text": "Con gli stessi soldi compro meno cose.",
+        "groups": ["scende"]
+      },
+      {
+        "id": "3",
+        "text": "Aumenta.",
+        "groups": ["sale"]
+      },
+      {
+        "id": "4",
+        "text": "Riesco a comprare più beni.",
+        "groups": ["sale"]
+      },
+      {
+        "id": "5",
+        "text": "Resta invariato.",
+        "groups": ["stabile"]
+      },
+      {
+        "id": "6",
+        "text": "Non aumenta: si riduce.",
+        "groups": ["scende"]
+      },
+      {
+        "id": "7",
+        "text": "Non ho capito la domanda.",
+        "groups": []
+      }
+    ]
+  },
+  {
+    "name": "quiz-mixed-privacy",
+    "split": "test",
+    "channel": "FREETEXT",
+    "locale": "mixed",
+    "prompt": "Name problems caused by publishing identifiable survey results",
+    "items": [
+      {
+        "id": "1",
+        "text": "Man kann einzelne Betroffene wiedererkennen.",
+        "groups": ["reidentifikation"],
+        "locale": "de"
+      },
+      {
+        "id": "2",
+        "text": "Individual respondents can be identified.",
+        "groups": ["reidentifikation"],
+        "locale": "en"
+      },
+      {
+        "id": "3",
+        "text": "Les participants n’ont pas consenti à la publication.",
+        "groups": ["einwilligung"],
+        "locale": "fr"
+      },
+      {
+        "id": "4",
+        "text": "Falta el consentimiento para publicar las respuestas.",
+        "groups": ["einwilligung"],
+        "locale": "es"
+      },
+      {
+        "id": "5",
+        "text": "Si riconoscono i singoli partecipanti. Non hanno autorizzato la pubblicazione.",
+        "groups": ["reidentifikation", "einwilligung"],
+        "locale": "it"
+      },
+      {
+        "id": "6",
+        "text": "Everyone has already consented to public release.",
+        "groups": ["explizit-gegenposition"],
+        "locale": "en"
+      },
+      {
+        "id": "7",
+        "text": "OK",
+        "groups": [],
+        "locale": "fr"
+      }
+    ]
+  }
+]

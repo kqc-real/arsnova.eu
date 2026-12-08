@@ -14,6 +14,7 @@ import {
 import { TRPCError } from '@trpc/server';
 import { getRedis } from '../redis';
 import { isSessionPubSubEnabled } from './sessionStatusPubSub';
+import type { SemanticAnalyzeOptions } from './wordCloudSemanticAnalyze';
 import {
   readSessionPresenterState,
   updateSessionPresenterState,
@@ -264,7 +265,10 @@ export async function withFirstTopicsAttempt<T extends AnalyzeWordCloudOutput>(
   session: SessionIdentity,
   request: WordCloudFirstTopicsAttempt,
   items: readonly WordCloudAnalysisSourceItem[],
-  run: (options: { signal: AbortSignal; waitForCapacity: () => Promise<void> }) => Promise<T>,
+  run: (options: {
+    signal: AbortSignal;
+    waitForCapacity: NonNullable<SemanticAnalyzeOptions['waitForCapacity']>;
+  }) => Promise<T>,
   requestSignal?: AbortSignal,
   preview?: FirstTopicsPreview<T>,
 ): Promise<T> {
@@ -410,17 +414,20 @@ export async function withFirstTopicsAttempt<T extends AnalyzeWordCloudOutput>(
   try {
     const result = await run({
       signal,
-      waitForCapacity: async () => {
+      waitForCapacity: async (jobSignal) => {
+        const backoffSignal = AbortSignal.any([signal, jobSignal]);
+        backoffSignal.throwIfAborted();
         const delay = [500, 1000, 2000][capacityRetries];
         if (delay === undefined) throw new TRPCError({ code: 'SERVICE_UNAVAILABLE' });
         await update((record, now) => {
+          backoffSignal.throwIfAborted();
           busySince ??= now;
           if (now + delay >= busySince + 5000) throw new TRPCError({ code: 'SERVICE_UNAVAILABLE' });
           record.attemptStatus = 'busy';
           record.busySince = busySince;
           record.capacityRetries = ++capacityRetries;
         });
-        await wait(delay, undefined, { signal });
+        await wait(delay, undefined, { signal: backoffSignal });
       },
     });
     signal.throwIfAborted();

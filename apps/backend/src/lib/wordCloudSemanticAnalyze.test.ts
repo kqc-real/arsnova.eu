@@ -12,6 +12,8 @@ import {
 } from './wordCloudAnalysisCache';
 import { analyzeWordCloudSnapshot } from '../routers/wordCloud';
 import { logger } from './logger';
+import { clearLocalSessionPresenterState } from './sessionPresenterState';
+import { readWordCloudFirstTopics, withFirstTopicsAttempt } from './wordCloudFirstTopics';
 import {
   geometricEmbeddingForSeedText,
   WORD_CLOUD_SEMANTIC_DE_SEED,
@@ -565,10 +567,10 @@ describe('wordCloudSemanticAnalyze', () => {
         cacheScope: { sessionId: REUSED_CODE_SESSION_ID },
       },
     );
-    await vi.waitUntil(() => calls.length === 2);
-
     invalidateWordCloudSemanticSession(SESSION_ID);
+    expect(calls).toHaveLength(1);
     gates[0]!.resolve();
+    await vi.waitUntil(() => calls.length === 2);
     gates[1]!.resolve();
 
     const [oldResult, reusedCodeResult] = await Promise.all([oldSession, reusedCodeSession]);
@@ -809,6 +811,7 @@ describe('wordCloudSemanticAnalyze', () => {
       }));
       resetWordCloudSemanticAnalyzeForTests({
         config: () => enabledConfig,
+        now: () => 1_000,
         embed,
       });
 
@@ -1020,5 +1023,329 @@ describe('wordCloudSemanticAnalyze', () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  it('gibt wartenden Host-Analysen mehrerer Sessions Vorrang vor weiterem Vorwärmen', async () => {
+    vi.useFakeTimers();
+    const firstPrewarm = deferred();
+    const calls: string[] = [];
+    try {
+      resetWordCloudSemanticAnalyzeForTests({
+        config: () => enabledConfig,
+        embed: async (input) => {
+          calls.push(input.sessionCode);
+          if (calls.length === 1) await firstPrewarm.promise;
+          return {
+            modelId: 'intfloat/multilingual-e5-small',
+            modelVersion: 'priority-fixture',
+            items: input.items.map((item) => ({
+              id: toWordCloudSemanticSourceId(item.id),
+              embedding: geometricEmbeddingForSeedText(item.text),
+            })),
+          };
+        },
+      });
+
+      scheduleWordCloudSemanticEmbeddingPrewarm({ sessionId: 'background', text: items[0]!.text });
+      await vi.advanceTimersByTimeAsync(1_500);
+      const hosts = ['ABC123', 'DEF456', 'GHI789'].map((code) =>
+        runSemanticDirect(qaSemanticInput(code), code),
+      );
+      scheduleWordCloudSemanticEmbeddingPrewarm({ sessionId: 'later', text: items[1]!.text });
+      await vi.advanceTimersByTimeAsync(1_500);
+      expect(calls).toEqual(['PREWRM']);
+
+      firstPrewarm.resolve();
+      expect((await Promise.all(hosts)).map((item) => item.status)).toEqual([
+        'ready',
+        'ready',
+        'ready',
+      ]);
+      expect(calls).toEqual(['PREWRM', 'ABC123', 'DEF456', 'GHI789']);
+      await vi.advanceTimersByTimeAsync(1_500);
+      expect(calls.at(-1)).toBe('PREWRM');
+    } finally {
+      firstPrewarm.resolve();
+      vi.useRealTimers();
+    }
+  });
+
+  it('liefert einen gemeinsamen Snapshot auch nach dem Disconnect des ersten Aufrufers', async () => {
+    const encoderAvailable = deferred();
+    const encoderStarted = deferred();
+    const embed = vi.fn(async (input: AnalyzeWordCloudInput) => {
+      if (input.sessionCode === 'DEF456') {
+        encoderStarted.resolve();
+        await encoderAvailable.promise;
+      }
+      return {
+        modelId: 'intfloat/multilingual-e5-small',
+        modelVersion: 'shared-snapshot-fixture',
+        items: input.items.map((item) => ({
+          id: toWordCloudSemanticSourceId(item.id),
+          embedding: geometricEmbeddingForSeedText(item.text),
+        })),
+      };
+    });
+    resetWordCloudSemanticAnalyzeForTests({ config: () => enabledConfig, embed });
+
+    const occupying = runSemanticDirect(qaSemanticInput('DEF456'), REUSED_CODE_SESSION_ID);
+    await encoderStarted.promise;
+    try {
+      const firstTab = new AbortController();
+      const secondTab = new AbortController();
+      const input = qaSemanticInput();
+      const meta = resolveWordCloudNormalizationMeta(input);
+      const first = analyzeSemanticWordCloudSnapshot(input, meta, {
+        sessionId: SESSION_ID,
+        signal: firstTab.signal,
+      });
+      const second = analyzeSemanticWordCloudSnapshot(input, meta, {
+        sessionId: SESSION_ID,
+        signal: secondTab.signal,
+      });
+      firstTab.abort();
+      await expect(first).rejects.toMatchObject({ name: 'AbortError' });
+      expect(embed).toHaveBeenCalledTimes(1);
+
+      encoderAvailable.resolve();
+      await expect(second).resolves.toMatchObject({ status: 'ready', fallbackUsed: false });
+      expect(embed.mock.calls.map(([request]) => request.sessionCode)).toEqual([
+        'DEF456',
+        'ABC123',
+      ]);
+    } finally {
+      encoderAvailable.resolve();
+      await occupying;
+    }
+  });
+
+  it('verwirft abgelaufene und gepurgte Wartende ohne Encoder-Aufruf oder Circuit-Fehler', async () => {
+    vi.useFakeTimers();
+    const prewarm = deferred();
+    const calls: { code: string; timeoutMs: number }[] = [];
+    try {
+      resetWordCloudSemanticAnalyzeForTests({
+        config: () => enabledConfig,
+        embed: async (input, _hash, config) => {
+          calls.push({ code: input.sessionCode, timeoutMs: config.timeoutMs });
+          if (input.sessionCode === 'PREWRM') await prewarm.promise;
+          return {
+            modelId: 'intfloat/multilingual-e5-small',
+            modelVersion: 'timeout-fixture',
+            items: input.items.map((item) => ({
+              id: toWordCloudSemanticSourceId(item.id),
+              embedding: geometricEmbeddingForSeedText(item.text),
+            })),
+          };
+        },
+      });
+
+      scheduleWordCloudSemanticEmbeddingPrewarm({ sessionId: 'background', text: items[0]!.text });
+      await vi.advanceTimersByTimeAsync(1_500);
+      const purged = runSemanticDirect(qaSemanticInput('ABC123'), 'purged');
+      const purgedDuplicate = runSemanticDirect(qaSemanticInput('ABC123'), 'purged');
+      const expired = Array.from(
+        { length: 15 },
+        (_, index) => `EXP${String(index).padStart(3, '0')}`,
+      ).map((code) => runSemanticDirect(qaSemanticInput(code), code));
+      const overflow = runSemanticDirect(qaSemanticInput('FUL123'), 'overflow');
+      expect((await overflow).status).toBe('fallback');
+      invalidateWordCloudSemanticSession('purged');
+      expect((await Promise.all([purged, purgedDuplicate])).map((item) => item.status)).toEqual([
+        'fallback',
+        'fallback',
+      ]);
+      await vi.advanceTimersByTimeAsync(enabledConfig.timeoutMs);
+      expect((await Promise.all(expired)).map((item) => item.status)).toEqual([
+        ...Array.from({ length: 15 }, () => 'fallback'),
+      ]);
+
+      const retry = runSemanticDirect(qaSemanticInput('DEF456'), 'DEF456');
+      await vi.advanceTimersByTimeAsync(500);
+      prewarm.resolve();
+      expect((await retry).status).toBe('ready');
+      expect(calls).toEqual([
+        { code: 'PREWRM', timeoutMs: enabledConfig.timeoutMs },
+        { code: 'DEF456', timeoutMs: enabledConfig.timeoutMs - 500 },
+      ]);
+    } finally {
+      prewarm.resolve();
+      vi.useRealTimers();
+    }
+  });
+
+  it('gibt den lokalen Slot frei, während eine automatische Analyse auf Sidecar-Kapazität wartet', async () => {
+    const waitingForCapacity = deferred();
+    const capacityAvailable = deferred();
+    const calls: string[] = [];
+    resetWordCloudSemanticAnalyzeForTests({
+      config: () => enabledConfig,
+      embed: async (input) => {
+        calls.push(input.sessionCode);
+        if (calls.length === 1) throw new WordCloudEncoderError('BACKPRESSURE');
+        return {
+          modelId: 'intfloat/multilingual-e5-small',
+          modelVersion: 'replica-available',
+          items: input.items.map((item) => ({
+            id: toWordCloudSemanticSourceId(item.id),
+            embedding: geometricEmbeddingForSeedText(item.text),
+          })),
+        };
+      },
+    });
+
+    const input = qaSemanticInput();
+    const automatic = analyzeSemanticWordCloudSnapshot(
+      input,
+      resolveWordCloudNormalizationMeta(input),
+      {
+        sessionId: SESSION_ID,
+        waitForCapacity: async () => {
+          waitingForCapacity.resolve();
+          await capacityAvailable.promise;
+        },
+      },
+    );
+
+    await waitingForCapacity.promise;
+    const manual = await runSemanticDirect(qaSemanticInput('DEF456'), REUSED_CODE_SESSION_ID);
+    expect(manual.status).toBe('ready');
+    capacityAvailable.resolve();
+    expect((await automatic).status).toBe('ready');
+    expect(calls).toEqual(['ABC123', 'DEF456', 'ABC123']);
+  });
+
+  it('lässt einen zweiten Abruf nach dem Disconnect des Erstthemen-Auftrags im 503-Backoff anlaufen', async () => {
+    vi.stubEnv('SESSION_STATUS_PUBSUB_ENABLED', 'false');
+    vi.useFakeTimers();
+    const disconnect = new AbortController();
+    const session = { id: SESSION_ID, createdAt: new Date() };
+    const scope = { channel: 'QA', filter: 'ALL_ELIGIBLE' } as const;
+    const attempt = { scope, id: '33333333-3333-4333-8333-333333333333' };
+    const input = qaSemanticInput();
+    const meta = resolveWordCloudNormalizationMeta(input);
+    const embed = vi
+      .fn(async (request: AnalyzeWordCloudInput) => ({
+        modelId: 'intfloat/multilingual-e5-small',
+        modelVersion: 'first-topics-backoff',
+        items: request.items.map((item) => ({
+          id: toWordCloudSemanticSourceId(item.id),
+          embedding: geometricEmbeddingForSeedText(item.text),
+        })),
+      }))
+      .mockRejectedValueOnce(new WordCloudEncoderError('BACKPRESSURE'));
+    resetWordCloudSemanticAnalyzeForTests({ config: () => enabledConfig, embed });
+
+    const automatic = withFirstTopicsAttempt(
+      session,
+      attempt,
+      input.items,
+      (options) =>
+        analyzeSemanticWordCloudSnapshot(input, meta, { sessionId: session.id, ...options }),
+      disconnect.signal,
+    ).catch((error: unknown) => error);
+
+    try {
+      await vi.advanceTimersByTimeAsync(0);
+      await expect(readWordCloudFirstTopics(session, scope)).resolves.toMatchObject({
+        attemptId: attempt.id,
+        attemptStatus: 'busy',
+      });
+
+      const second = runSemanticDirect(input);
+      const duplicateAttempt = vi.fn();
+      await expect(
+        withFirstTopicsAttempt(
+          session,
+          { ...attempt, id: REUSED_CODE_SESSION_ID },
+          input.items,
+          duplicateAttempt,
+        ),
+      ).rejects.toMatchObject({ code: 'CONFLICT' });
+      expect(duplicateAttempt).not.toHaveBeenCalled();
+      expect(embed).toHaveBeenCalledTimes(1);
+
+      disconnect.abort();
+      await expect(automatic).resolves.toMatchObject({ name: 'AbortError' });
+      await expect(second).resolves.toMatchObject({ status: 'ready', fallbackUsed: false });
+      expect(embed).toHaveBeenCalledTimes(2);
+      expect((await readWordCloudFirstTopics(session, scope)).attemptStatus).toBeUndefined();
+    } finally {
+      disconnect.abort();
+      await automatic;
+      clearLocalSessionPresenterState();
+      vi.useRealTimers();
+    }
+  });
+
+  it.each(['Restbudget', 'Purge'])(
+    'beendet den 503-Backoff bei %s ohne erneuten Encoder-Aufruf',
+    async (stop) => {
+      vi.useFakeTimers();
+      const capacityAvailable = deferred();
+      const embed = vi.fn(async () => {
+        await new Promise<void>((resolve) => setTimeout(resolve, 400));
+        throw new WordCloudEncoderError('BACKPRESSURE');
+      });
+      const waitForCapacity = vi.fn((_signal: AbortSignal) => capacityAvailable.promise);
+      try {
+        resetWordCloudSemanticAnalyzeForTests({
+          config: () => ({ ...enabledConfig, timeoutMs: 500 }),
+          embed,
+        });
+
+        const input = qaSemanticInput();
+        const result = analyzeSemanticWordCloudSnapshot(
+          input,
+          resolveWordCloudNormalizationMeta(input),
+          { sessionId: SESSION_ID, waitForCapacity },
+        );
+
+        await vi.advanceTimersByTimeAsync(400);
+        expect(waitForCapacity).toHaveBeenCalledTimes(1);
+        const signal = waitForCapacity.mock.calls[0]![0];
+        expect(signal.aborted).toBe(false);
+
+        if (stop === 'Restbudget') {
+          await vi.advanceTimersByTimeAsync(99);
+          expect(signal.aborted).toBe(false);
+          await vi.advanceTimersByTimeAsync(1);
+        } else {
+          invalidateWordCloudSemanticSession(SESSION_ID);
+        }
+
+        expect(signal.aborted).toBe(true);
+        await expect(result).resolves.toMatchObject({ status: 'fallback', fallbackUsed: true });
+        expect(embed).toHaveBeenCalledTimes(1);
+      } finally {
+        capacityAvailable.resolve();
+        vi.useRealTimers();
+      }
+    },
+  );
+
+  it('wertet eine Encoder-Überlast aus einem anderen Prozess als vorübergehenden Fallback', async () => {
+    let calls = 0;
+    resetWordCloudSemanticAnalyzeForTests({
+      config: () => enabledConfig,
+      embed: async (input) => {
+        if (++calls <= 3) throw new WordCloudEncoderError('BACKPRESSURE');
+        return {
+          modelId: 'intfloat/multilingual-e5-small',
+          modelVersion: 'available-again',
+          items: input.items.map((item) => ({
+            id: toWordCloudSemanticSourceId(item.id),
+            embedding: geometricEmbeddingForSeedText(item.text),
+          })),
+        };
+      },
+    });
+
+    for (const code of ['ABC123', 'DEF456', 'GHI789']) {
+      expect((await runSemanticDirect(qaSemanticInput(code), code)).status).toBe('fallback');
+    }
+    expect((await runSemanticDirect(qaSemanticInput('JKL012'), 'JKL012')).status).toBe('ready');
+    expect(calls).toBe(4);
   });
 });
