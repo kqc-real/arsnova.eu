@@ -1067,6 +1067,56 @@ describe('wordCloudSemanticAnalyze', () => {
     }
   });
 
+  it('liefert einen gemeinsamen Snapshot auch nach dem Disconnect des ersten Aufrufers', async () => {
+    const encoderAvailable = deferred();
+    const encoderStarted = deferred();
+    const embed = vi.fn(async (input: AnalyzeWordCloudInput) => {
+      if (input.sessionCode === 'DEF456') {
+        encoderStarted.resolve();
+        await encoderAvailable.promise;
+      }
+      return {
+        modelId: 'intfloat/multilingual-e5-small',
+        modelVersion: 'shared-snapshot-fixture',
+        items: input.items.map((item) => ({
+          id: toWordCloudSemanticSourceId(item.id),
+          embedding: geometricEmbeddingForSeedText(item.text),
+        })),
+      };
+    });
+    resetWordCloudSemanticAnalyzeForTests({ config: () => enabledConfig, embed });
+
+    const occupying = runSemanticDirect(qaSemanticInput('DEF456'), REUSED_CODE_SESSION_ID);
+    await encoderStarted.promise;
+    try {
+      const firstTab = new AbortController();
+      const secondTab = new AbortController();
+      const input = qaSemanticInput();
+      const meta = resolveWordCloudNormalizationMeta(input);
+      const first = analyzeSemanticWordCloudSnapshot(input, meta, {
+        sessionId: SESSION_ID,
+        signal: firstTab.signal,
+      });
+      const second = analyzeSemanticWordCloudSnapshot(input, meta, {
+        sessionId: SESSION_ID,
+        signal: secondTab.signal,
+      });
+      firstTab.abort();
+      await expect(first).rejects.toMatchObject({ name: 'AbortError' });
+      expect(embed).toHaveBeenCalledTimes(1);
+
+      encoderAvailable.resolve();
+      await expect(second).resolves.toMatchObject({ status: 'ready', fallbackUsed: false });
+      expect(embed.mock.calls.map(([request]) => request.sessionCode)).toEqual([
+        'DEF456',
+        'ABC123',
+      ]);
+    } finally {
+      encoderAvailable.resolve();
+      await occupying;
+    }
+  });
+
   it('verwirft abgelaufene und gepurgte Wartende ohne Encoder-Aufruf oder Circuit-Fehler', async () => {
     vi.useFakeTimers();
     const prewarm = deferred();
@@ -1091,6 +1141,7 @@ describe('wordCloudSemanticAnalyze', () => {
       scheduleWordCloudSemanticEmbeddingPrewarm({ sessionId: 'background', text: items[0]!.text });
       await vi.advanceTimersByTimeAsync(1_500);
       const purged = runSemanticDirect(qaSemanticInput('ABC123'), 'purged');
+      const purgedDuplicate = runSemanticDirect(qaSemanticInput('ABC123'), 'purged');
       const expired = Array.from(
         { length: 15 },
         (_, index) => `EXP${String(index).padStart(3, '0')}`,
@@ -1098,7 +1149,10 @@ describe('wordCloudSemanticAnalyze', () => {
       const overflow = runSemanticDirect(qaSemanticInput('FUL123'), 'overflow');
       expect((await overflow).status).toBe('fallback');
       invalidateWordCloudSemanticSession('purged');
-      expect((await purged).status).toBe('fallback');
+      expect((await Promise.all([purged, purgedDuplicate])).map((item) => item.status)).toEqual([
+        'fallback',
+        'fallback',
+      ]);
       await vi.advanceTimersByTimeAsync(enabledConfig.timeoutMs);
       expect((await Promise.all(expired)).map((item) => item.status)).toEqual([
         ...Array.from({ length: 15 }, () => 'fallback'),
@@ -1158,6 +1212,52 @@ describe('wordCloudSemanticAnalyze', () => {
     expect((await automatic).status).toBe('ready');
     expect(calls).toEqual(['ABC123', 'DEF456', 'ABC123']);
   });
+
+  it.each(['Restbudget', 'Purge'])(
+    'beendet den 503-Backoff bei %s ohne erneuten Encoder-Aufruf',
+    async (stop) => {
+      vi.useFakeTimers();
+      const capacityAvailable = deferred();
+      const embed = vi.fn(async () => {
+        await new Promise<void>((resolve) => setTimeout(resolve, 400));
+        throw new WordCloudEncoderError('BACKPRESSURE');
+      });
+      const waitForCapacity = vi.fn((_signal: AbortSignal) => capacityAvailable.promise);
+      try {
+        resetWordCloudSemanticAnalyzeForTests({
+          config: () => ({ ...enabledConfig, timeoutMs: 500 }),
+          embed,
+        });
+
+        const input = qaSemanticInput();
+        const result = analyzeSemanticWordCloudSnapshot(
+          input,
+          resolveWordCloudNormalizationMeta(input),
+          { sessionId: SESSION_ID, waitForCapacity },
+        );
+
+        await vi.advanceTimersByTimeAsync(400);
+        expect(waitForCapacity).toHaveBeenCalledTimes(1);
+        const signal = waitForCapacity.mock.calls[0]![0];
+        expect(signal.aborted).toBe(false);
+
+        if (stop === 'Restbudget') {
+          await vi.advanceTimersByTimeAsync(99);
+          expect(signal.aborted).toBe(false);
+          await vi.advanceTimersByTimeAsync(1);
+        } else {
+          invalidateWordCloudSemanticSession(SESSION_ID);
+        }
+
+        expect(signal.aborted).toBe(true);
+        await expect(result).resolves.toMatchObject({ status: 'fallback', fallbackUsed: true });
+        expect(embed).toHaveBeenCalledTimes(1);
+      } finally {
+        capacityAvailable.resolve();
+        vi.useRealTimers();
+      }
+    },
+  );
 
   it('wertet eine Encoder-Überlast aus einem anderen Prozess als vorübergehenden Fallback', async () => {
     let calls = 0;

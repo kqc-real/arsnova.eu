@@ -71,7 +71,7 @@ export type SemanticAnalyzeOptions = {
   readonly env?: NodeJS.ProcessEnv;
   readonly normalized?: Promise<NormalizeWordCloudResult>;
   readonly signal?: AbortSignal;
-  readonly waitForCapacity?: () => Promise<void>;
+  readonly waitForCapacity?: (signal: AbortSignal) => Promise<void>;
   readonly tokensByItemId?: ReadonlyMap<
     string,
     readonly import('./wordCloudAnalysis').WordCloudRawToken[]
@@ -82,6 +82,7 @@ type SessionJob = {
   readonly snapshotHash: string;
   readonly epoch: number;
   readonly cancellation: AbortController;
+  callers: number;
   readonly input: AnalyzeWordCloudInput;
   readonly meta: WordCloudNormalizationMeta;
   readonly options: SemanticAnalyzeOptions;
@@ -446,7 +447,7 @@ async function resolveIncrementalEmbeddings(
   snapshotHash: string,
   config: WordCloudSemanticConfig,
   signal: AbortSignal,
-  waitForCapacity?: () => Promise<void>,
+  waitForCapacity?: SemanticAnalyzeOptions['waitForCapacity'],
 ) {
   const startedAt = hooks.now();
   const cached = collectCachedEmbeddings(sessionKey, input, startedAt);
@@ -481,7 +482,17 @@ async function resolveIncrementalEmbeddings(
         if (!isEncoderBusy(error) || !waitForCapacity) throw error;
         release();
         try {
-          await waitForCapacity();
+          const waitMs = remainingMs();
+          if (waitMs <= 0) throw error;
+          signal.throwIfAborted();
+          const deadline = new AbortController();
+          const timer = setTimeout(() => deadline.abort(), waitMs);
+          const backoffSignal = AbortSignal.any([signal, deadline.signal]);
+          try {
+            await awaitOrAbort(waitForCapacity(backoffSignal), backoffSignal);
+          } finally {
+            clearTimeout(timer);
+          }
         } catch {
           signal.throwIfAborted();
           throw error;
@@ -795,6 +806,7 @@ function createSessionJob(
         : meta.snapshotHash,
     epoch,
     cancellation: new AbortController(),
+    callers: 0,
     input,
     meta,
     options,
@@ -802,6 +814,37 @@ function createSessionJob(
     resolve,
     reject,
   };
+}
+
+async function awaitOrAbort<T>(result: Promise<T>, signal: AbortSignal): Promise<T> {
+  let onAbort: (() => void) | undefined;
+  const aborted = new Promise<never>((_, reject) => {
+    if (signal.aborted) {
+      reject(signal.reason);
+      return;
+    }
+    onAbort = () => reject(signal.reason);
+    signal.addEventListener('abort', onAbort, { once: true });
+  });
+  try {
+    return await Promise.race([result, aborted]);
+  } finally {
+    if (onAbort) signal.removeEventListener('abort', onAbort);
+  }
+}
+
+async function waitForSessionJob(
+  job: SessionJob,
+  signal: AbortSignal | undefined,
+): Promise<AnalyzeWordCloudOutput> {
+  job.callers += 1;
+  try {
+    return await (signal ? awaitOrAbort(job.promise, signal) : job.promise);
+  } finally {
+    job.callers -= 1;
+    // Ein Disconnect beendet die gemeinsame Arbeit erst ohne weitere Aufrufer.
+    if (job.callers === 0) job.cancellation.abort();
+  }
 }
 
 async function buildQueueFallback(job: SessionJob): Promise<AnalyzeWordCloudOutput> {
@@ -829,7 +872,7 @@ function finishSessionJob(sessionKey: string, queue: SessionJobQueue, job: Sessi
   const latest = queue.latest;
   queue.latest = null;
   if (latest) {
-    if (latest.epoch === queue.epoch) {
+    if (latest.epoch === queue.epoch && !latest.cancellation.signal.aborted) {
       startSessionJob(sessionKey, queue, latest);
       return;
     }
@@ -847,16 +890,13 @@ function startSessionJob(sessionKey: string, queue: SessionJobQueue, job: Sessio
     if (job.epoch !== queue.epoch) {
       return buildQueueFallback(job);
     }
-    const signal = job.options.signal
-      ? AbortSignal.any([job.options.signal, job.cancellation.signal])
-      : job.cancellation.signal;
     const output = await runSemanticEncoderJob(
       sessionKey,
       job.input,
       job.meta,
       job.options,
       job.options.env ?? process.env,
-      signal,
+      job.cancellation.signal,
     );
     return job.epoch === queue.epoch ? output : buildQueueFallback(job);
   })();
@@ -869,6 +909,7 @@ export async function analyzeSemanticWordCloudSnapshot(
   meta: WordCloudNormalizationMeta,
   options: SemanticAnalyzeOptions = {},
 ): Promise<AnalyzeWordCloudOutput> {
+  options.signal?.throwIfAborted();
   const sessionKey = options.sessionId
     ? sessionJobKey(options.sessionId)
     : unscopedJobKey(input.sessionCode);
@@ -884,10 +925,13 @@ export async function analyzeSemanticWordCloudSnapshot(
 
   const job = createSessionJob(input, meta, options, queue.epoch);
   const existing = [queue.active, queue.latest].find(
-    (entry) => entry?.epoch === queue.epoch && entry.snapshotHash === job.snapshotHash,
+    (entry) =>
+      entry?.epoch === queue.epoch &&
+      !entry.cancellation.signal.aborted &&
+      entry.snapshotHash === job.snapshotHash,
   );
   if (existing) {
-    const result = await existing.promise;
+    const result = await waitForSessionJob(existing, options.signal);
     if (existing.meta.snapshotHash === meta.snapshotHash) return result;
     if (!result.fallbackUsed) return { ...result, snapshotHash: meta.snapshotHash };
 
@@ -907,16 +951,17 @@ export async function analyzeSemanticWordCloudSnapshot(
       ),
     };
   }
+  const result = waitForSessionJob(job, options.signal);
   if (!queue.active) {
     startSessionJob(sessionKey, queue, job);
-    return job.promise;
+    return result;
   }
 
   if (queue.latest) {
     queue.latest.resolve(buildQueueFallback(queue.latest));
   }
   queue.latest = job;
-  return job.promise;
+  return result;
 }
 
 function schedulePrewarmFlush(sessionId: string, buffer: PrewarmSessionBuffer): void {

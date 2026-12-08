@@ -546,10 +546,10 @@ Zuordnungen beziehen sich jeweils auf Beitragspaare.
 | Quiz-Freitext | Beitrag        | 38,6 % |      11 |     15 |       20 |
 | Quiz-Freitext | Satz           | 44,4 % |      12 |     11 |       19 |
 
-Die auf vier Kalibrierungsfällen gewählte Q&A-Schwelle 0,81 erhöhte beim
+Die anhand der beiden Q&A-Kalibrierungsfälle gewählte Schwelle 0,81 erhöhte beim
 Beitragspfad den Prüf-F1 auf 60,7 %. Dabei stiegen richtige
 Zusammenführungen von 7 auf 17 und falsche von 5 auf 18. Die kalibrierte
-Freitextschwelle 0,89 erreichte 27,3 % Prüf-F1. Für die Schwellenauswahl
+Freitextschwelle 0,89 wurde anhand der beiden Freitext-Kalibrierungsfälle gewählt und erreichte 27,3 % Prüf-F1. Für die Schwellenauswahl
 unter realen Einsatzbedingungen braucht es zusätzlich fachlich
 annotierte Aufzeichnungen aus dem Einsatz.
 

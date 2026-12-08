@@ -107,11 +107,12 @@ describe('automatic word cloud topics', () => {
     const started = Date.now();
     const probes: number[] = [];
     const backpressure: Parameters<typeof withFirstTopicsAttempt>[3] = async ({
+      signal,
       waitForCapacity,
     }) => {
       for (;;) {
         probes.push(Date.now());
-        await waitForCapacity();
+        await waitForCapacity(signal);
       }
     };
     const initialError = withFirstTopicsAttempt(session, first, items, backpressure).catch(

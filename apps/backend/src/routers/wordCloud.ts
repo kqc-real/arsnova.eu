@@ -64,7 +64,10 @@ import {
   resolveWordCloudWordSelection,
   type WordCloudNormalizationMeta,
 } from '../lib/wordCloudNormalization';
-import { analyzeSemanticWordCloudSnapshot } from '../lib/wordCloudSemanticAnalyze';
+import {
+  analyzeSemanticWordCloudSnapshot,
+  type SemanticAnalyzeOptions,
+} from '../lib/wordCloudSemanticAnalyze';
 import {
   beginWordCloudAnalysisTelemetry,
   recordWordCloudAnalyzeTelemetry,
@@ -92,7 +95,7 @@ export interface AnalyzeWordCloudSnapshotOptions {
   /** Ausschließlich serverseitig aus der autoritativen Session laden. */
   readonly cacheScope?: WordCloudSnapshotCacheScope;
   readonly signal?: AbortSignal;
-  readonly waitForCapacity?: () => Promise<void>;
+  readonly waitForCapacity?: SemanticAnalyzeOptions['waitForCapacity'];
   readonly normalize?: typeof normalizeWordCloudItems;
   readonly env?: NodeJS.ProcessEnv;
   readonly sidecar?: NormalizeWordCloudOptions['sidecar'];
@@ -849,7 +852,7 @@ export const wordCloudRouter = router({
           request: AnalyzeWordCloudInput,
           options: {
             signal?: AbortSignal;
-            waitForCapacity?: () => Promise<void>;
+            waitForCapacity?: SemanticAnalyzeOptions['waitForCapacity'];
           } = {},
         ) =>
           analyzeWordCloudSnapshot(request, {
@@ -1127,7 +1130,7 @@ export const wordCloudRouter = router({
         const analyze = async (
           options: {
             signal?: AbortSignal;
-            waitForCapacity?: () => Promise<void>;
+            waitForCapacity?: SemanticAnalyzeOptions['waitForCapacity'];
           } = {},
         ): Promise<AnalyzeQaWordCloudOutput> => {
           const analysis = (await analyzeWordCloudSnapshot(
