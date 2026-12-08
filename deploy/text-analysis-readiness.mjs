@@ -99,6 +99,26 @@ export async function checkItalianPos(expectedModelId, socket = '/run/spacy/nlp.
   return result.modelId;
 }
 
+export async function checkGermanSingleWordLemma(socket = '/run/spacy/nlp.sock') {
+  const item = { id: 'readiness', text: 'Beispiele' };
+  const result = await callSidecar(socket, '/normalize', { locale: 'de', texts: [item] });
+  const entry = result?.items?.[0];
+  const token = entry?.tokens?.[0];
+  if (
+    result?.locale !== 'de' ||
+    !result.modelId ||
+    entry?.id !== item.id ||
+    !Array.isArray(entry.tokens) ||
+    entry.tokens.length !== 1 ||
+    token?.text !== item.text ||
+    typeof token.lemma !== 'string' ||
+    token.lemma.toLowerCase() !== 'beispiel'
+  ) {
+    throw new Error('Das deutsche spaCy-Modell muss »Beispiele« als »Beispiel« lemmatisieren.');
+  }
+  return result.modelId;
+}
+
 async function checkEncoder(socket, locale, item) {
   const snapshotHash = createHash('sha256').update(item.text).digest('hex');
   const result = await callSidecar(socket, '/embed', { locale, snapshotHash, items: [item] });
@@ -156,6 +176,12 @@ if (process.argv[1] === '-' || process.argv[1] === fileURLToPath(import.meta.url
       console.log(
         `Italienische Wortarterkennung bereit (${await checkItalianPos(process.argv[3])}).`,
       );
+    } else if (process.argv[2] === '--spacy-de-single-word') {
+      if (process.env.NLP_ENABLED !== 'true') {
+        throw new Error('NLP_ENABLED muss im App-Container true sein.');
+      }
+      const modelId = await checkGermanSingleWordLemma(process.env.NLP_SOCKET_PATH);
+      console.log(`Deutsche spaCy-Lemmatisierung für Einzelwörter bereit (${modelId}).`);
     } else {
       console.log(JSON.stringify(await checkTextAnalysis()));
     }

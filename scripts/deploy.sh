@@ -206,6 +206,17 @@ while read -r name state; do
   esac
 done <<< "$container_states"
 
+# Leerer Wert blendet den Operator-Wert des vorherigen Releases bei der
+# Compose-Interpolation aus und übernimmt die lokale NLP_ENABLED-Einstellung.
+export ARSNOVA_RELEASE_NLP_ENABLED=''
+if [[ "$DEPLOY_MODE" == normal && "${DEPLOY_REQUIRE_SPACY:-false}" == true ]]; then
+  ARSNOVA_RELEASE_NLP_ENABLED=true
+elif [[ "$TARGET_SPACY_IMAGE" == absent ]]; then
+  ARSNOVA_RELEASE_NLP_ENABLED=false
+elif [[ -n "$TARGET_SPACY_IMAGE" ]]; then
+  ARSNOVA_RELEASE_NLP_ENABLED=true
+fi
+
 export ARSNOVA_IMAGE="$DEPLOY_IMAGE"
 export DEPLOY_IMAGE
 export DEPLOY_SHA
@@ -556,7 +567,14 @@ if [[ -f "$STATE_DIR/text-sidecars.env" ]] && grep -qx 'TEXT_SIDECARS_PENDING=tr
   echo 'Fehler: Zuerst den unterbrochenen Sidecar-Rollout wiederherstellen.' >&2
   exit 1
 fi
-if [[ "$(printf '%s\n' "$compose_images" | sed -n '3p')" == true ]]; then
+resolved_nlp="$(printf '%s\n' "$compose_images" | sed -n '3p')"
+if [[ "$DEPLOY_MODE" == normal && "${DEPLOY_REQUIRE_SPACY:-false}" == true &&
+  "$resolved_nlp" != true ]]; then
+  echo 'Fehler: Der CI-Release benötigt NLP_ENABLED=true im App-Container.' >&2
+  exit 1
+fi
+
+if [[ "$resolved_nlp" == true && "$TARGET_SPACY_IMAGE" != absent ]]; then
   if [[ -f deploy/spacy-it-model-id ]]; then
     REQUIRED_ITALIAN_POS="$(cat deploy/spacy-it-model-id)"
     [[ "$REQUIRED_ITALIAN_POS" =~ ^[a-z0-9_]+@[0-9]+\.[0-9]+\.[0-9]+$ ]] || {
@@ -597,7 +615,7 @@ if [[ "$(printf '%s\n' "$compose_images" | sed -n '3p')" == true ]]; then
       write_atomic_snapshot "${STATE_DIR}/current.state" "$CURRENT_DEPLOY_IMAGE" "$CURRENT_DEPLOY_SHA" "$RUNNING_SPACY_ID"
     fi
   fi
-else
+elif [[ "$TARGET_SPACY_IMAGE" != absent ]]; then
   TARGET_SPACY_IMAGE=''
 fi
 
@@ -880,6 +898,11 @@ echo ">>> Schritt 8: Registry-Digest → lokale Image-ID → Container-Image-ID 
 verify_running_image_digest "app" "arsnova-v3-app" "$ARSNOVA_IMAGE"
 verify_running_image_digest "pdf-worker" "arsnova-v3-pdf-worker" "$ARSNOVA_IMAGE"
 
+if [[ "$DEPLOY_MODE" == normal && "${DEPLOY_REQUIRE_SPACY:-false}" == true ]]; then
+  docker exec -i arsnova-v3-app node --input-type=module - --spacy-de-single-word \
+    < deploy/text-analysis-readiness.mjs
+fi
+
 echo ""
 echo ">>> Schritt 9: HTTP-Verifikation"
 if curl -fsS "http://127.0.0.1:3000/trpc/health.check" >/dev/null; then
@@ -915,7 +938,8 @@ case "$DEPLOY_MODE" in
 esac
 operator_spacy_image="$TARGET_SPACY_IMAGE"
 if [[ "$operator_spacy_image" == absent ]]; then operator_spacy_image=''; fi
-write_operator_image_env "$REPO_ROOT" "$ARSNOVA_IMAGE" "$operator_spacy_image"
+write_operator_image_env "$REPO_ROOT" "$ARSNOVA_IMAGE" "$operator_spacy_image" \
+  "$ARSNOVA_RELEASE_NLP_ENABLED"
 # Candidate-State bedeutet nur "Normal-Deploy noch nicht vollständig
 # committed". Erst nachdem Deploy-State und Operator-Env erfolgreich
 # geschrieben sind, ist die Generation abgeschlossen und der Marker obsolet.

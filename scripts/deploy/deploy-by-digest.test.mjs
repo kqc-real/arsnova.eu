@@ -107,6 +107,7 @@ function runRunnerSelectionDeploy({
   requiredArch = '',
   appArch = hostArch,
   spacyArch = appArch,
+  deployOverrides = {},
 }) {
   const work = mkdtempSync(join(tmpdir(), `arsnova-runner-${mode}-`));
   const bin = join(work, 'mock-bin');
@@ -300,6 +301,10 @@ if [[ "$1" == "exec" ]]; then
   fi
   container="\${1:-}"
   shift || true
+  if [[ "$container" == arsnova-v3-app && "\${!#}" == --spacy-de-single-word ]]; then
+    printf 'SPACY SINGLE WORD\\n' >>"$MOCK_LOG"
+    exit "\${MOCK_FAIL_SINGLE_WORD_PROBE:-0}"
+  fi
   if [[ "$container" != "arsnova-v3-redis" || "\${1:-}" != "redis-cli" ]]; then
     exit 1
   fi
@@ -373,7 +378,7 @@ if [[ "$1" == "compose" ]]; then
   args="$*"
   if [[ "$args" == *"config --format json"* ]]; then
     printf '{"services":{"app":{"image":"%s","environment":{"NLP_ENABLED":"%s"}},"pdf-worker":{"image":"%s"}}}\\n' \
-      "$ARSNOVA_IMAGE" "$MOCK_NLP_ENABLED" "$ARSNOVA_IMAGE"
+      "$ARSNOVA_IMAGE" "\${ARSNOVA_RELEASE_NLP_ENABLED:-$MOCK_NLP_ENABLED}" "$ARSNOVA_IMAGE"
     exit 0
   fi
   if [[ "$args" == *"config --quiet"* || "$args" == *" pull app pdf-worker"* ]]; then
@@ -410,6 +415,11 @@ if [[ "$1" == "compose" ]]; then
   fi
   if [[ "$args" == *" up -d --wait postgres redis"* ]]; then
     printf 'INFRA %s\\n' "$ARSNOVA_IMAGE" >>"$MOCK_LOG"
+    exit 0
+  fi
+  if [[ "$args" == *" stop spacy" ]]; then
+    printf 'SPACY STOP\\n' >>"$MOCK_LOG"
+    rm -f "$MOCK_SPACY_STATE"
     exit 0
   fi
   if [[ "$args" == *"--wait-timeout 180 spacy" ]]; then
@@ -487,7 +497,7 @@ exit 1
       env: { ...baseEnv, ...envOverrides },
     });
   };
-  const result = runDeploy();
+  const result = runDeploy(mode, deployOverrides);
 
   return {
     result,
@@ -1100,6 +1110,44 @@ test('deploy preserves the NLP opt-in when optional analysis is off', () => {
   assert.doesNotMatch(readFileSync(join(stateDir, 'current.state'), 'utf8'), /SPACY_IMAGE=/);
 });
 
+for (const arch of ['amd64', 'arm64']) {
+  test(`CI aktiviert spaCy auf ${arch} bei lokaler Einstellung false und Rollback stellt den Altstand wieder her`, (t) => {
+    const {
+      result: failed,
+      log,
+      runDeploy,
+      mockLog,
+      stateDir,
+      work,
+    } = runSpacyDeploy({
+      hostArch: arch,
+      requiredArch: arch,
+      nlpEnabled: false,
+      runningSpacy: '',
+      mode: 'normal',
+      deployOverrides: { DEPLOY_REQUIRE_SPACY: 'true', MOCK_FAIL_SINGLE_WORD_PROBE: '1' },
+    });
+    t.after(() => rmSync(work, { recursive: true, force: true }));
+    const currentFile = join(stateDir, 'current.state');
+    const operatorEnv = join(work, '.env.arsnova-image');
+    assert.equal(failed.status, 1, failed.stdout + failed.stderr);
+    assert.match(log, /^SPACY SINGLE WORD$/m);
+    assert.deepEqual(readSnapshot(currentFile), { image: RUNNER_IMAGE_A, sha: RUNNER_SHA_A });
+    assert.doesNotMatch(readFileSync(operatorEnv, 'utf8'), /ARSNOVA_RELEASE_NLP_ENABLED=/);
+
+    const release = runDeploy('normal', { DEPLOY_REQUIRE_SPACY: 'true' });
+    assert.equal(release.status, 0, release.stdout + release.stderr);
+    assert.match(readFileSync(mockLog, 'utf8'), /^SPACY SINGLE WORD$/m);
+    assert.match(readFileSync(operatorEnv, 'utf8'), /^ARSNOVA_RELEASE_NLP_ENABLED=true$/m);
+    assert.match(readFileSync(join(stateDir, 'previous.state'), 'utf8'), /^SPACY_IMAGE=absent$/m);
+
+    const rollback = runDeploy('rollback');
+    assert.equal(rollback.status, 0, rollback.stdout + rollback.stderr);
+    assert.match(readFileSync(mockLog, 'utf8'), /^SPACY STOP$/m);
+    assert.match(readFileSync(operatorEnv, 'utf8'), /^ARSNOVA_RELEASE_NLP_ENABLED=false$/m);
+  });
+}
+
 test('CI hands the tested spaCy artifact digest to the same SSH release as the app', () => {
   const yaml = readFileSync(ciWorkflow, 'utf8');
   const spaCyVersion = readFileSync(join(repoRoot, 'deploy/spacy-it-model-id'), 'utf8').trim();
@@ -1132,6 +1180,10 @@ test('CI hands the tested spaCy artifact digest to the same SSH release as the a
   );
   assert.ok(yaml.includes('ARSNOVA_REQUIRED_DEPLOY_ARCH: ${{ matrix.target.arch }}'));
   assert.ok(yaml.includes('group: deploy-main-${{ matrix.target.arch }}'));
+  assert.match(
+    readFileSync(join(repoRoot, 'scripts/deploy/release.sh'), 'utf8'),
+    /DEPLOY_REQUIRE_SPACY=true bash "\$root\/scripts\/deploy\.sh"/,
+  );
 });
 
 test('CI zeigt das öffentliche Smoke-Ergebnis nach dem SSH-Release für denselben Versuch', () => {
@@ -1840,6 +1892,48 @@ function installProdComposeWrapper(projectDir) {
   return wrapperPath;
 }
 
+test('prod-compose uses the verified spaCy setting for the app and both replicas', (t) => {
+  const projectDir = mkdtempSync(join(tmpdir(), 'arsnova-compose-spacy-'));
+  t.after(() => rmSync(projectDir, { recursive: true, force: true }));
+  const wrapperPath = installProdComposeWrapper(projectDir);
+  const productionEnv = join(projectDir, '.env.production');
+  const baseEnv = readFileSync(productionEnv, 'utf8');
+  const imageEnv = join(projectDir, '.env.arsnova-image');
+  for (const [localValue, releaseValue, expected] of [
+    ['false', '', 'false'],
+    ['false', 'true', 'true'],
+    ['true', 'false', 'false'],
+  ]) {
+    writeFileSync(productionEnv, `${baseEnv}NLP_ENABLED=${localValue}\n`);
+    writeFileSync(
+      imageEnv,
+      `ARSNOVA_IMAGE=${VALID_DIGEST}\nARSNOVA_RELEASE_NLP_ENABLED=${releaseValue}\n`,
+    );
+    const env = { ...process.env };
+    delete env.ARSNOVA_RELEASE_NLP_ENABLED;
+    delete env.NLP_ENABLED;
+    const result = spawnSync(
+      'bash',
+      [
+        wrapperPath,
+        '--profile',
+        'app-replicas',
+        '--profile',
+        'app-third',
+        'config',
+        '--format',
+        'json',
+      ],
+      { cwd: projectDir, encoding: 'utf8', env },
+    );
+    assert.equal(result.status, 0, result.stderr);
+    const { services } = JSON.parse(result.stdout);
+    for (const name of ['app', 'app-b', 'app-c']) {
+      assert.equal(services[name].environment.NLP_ENABLED, expected, name);
+    }
+  }
+});
+
 test('fresh-host prod-compose parses postgres without .env.arsnova-image', () => {
   const docker = spawnSync('docker', ['compose', 'version'], {
     encoding: 'utf8',
@@ -2236,10 +2330,12 @@ printf '%s\\n' "$step" >> "$TEST_STEPS"
 if [[ "$step" == "$TEST_FAILURE" ]]; then exit 18; fi
 case "$step" in
   deploy)
+    test "$DEPLOY_REQUIRE_SPACY" = true
     cp "$DEPLOY_DIR/.deploy-state/current.state" "$DEPLOY_DIR/.deploy-state/previous.state"
     cp "$DEPLOY_DIR/.deploy-state/target.state" "$DEPLOY_DIR/.deploy-state/current.state"
     ;;
   --rollback)
+    test -z "\${DEPLOY_REQUIRE_SPACY:-}"
     if [[ "$DEPLOY_DISABLE_PRIVATE_LLM" == true ]]; then
       grep -qx OPEN_WEIGHT_LLM_ENABLED=false "$DEPLOY_DIR/.env.production"
     fi

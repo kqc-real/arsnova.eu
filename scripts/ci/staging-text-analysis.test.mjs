@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 import {
+  checkGermanSingleWordLemma,
   checkItalianPos,
   checkTextAnalysis,
   checkTextAnalysisHealth,
@@ -13,7 +14,13 @@ import {
 
 async function sidecars(
   t,
-  { encoderLocales, italianLemma = 'registro', modelId = 'spaCy', italianTokens } = {},
+  {
+    encoderLocales,
+    germanLemma = 'Beispiel',
+    italianLemma = 'registro',
+    modelId = 'spaCy',
+    italianTokens,
+  } = {},
 ) {
   const directory = await mkdtemp(join(tmpdir(), 'n-'));
   const spacySocket = join(directory, 'nlp');
@@ -26,7 +33,11 @@ async function sidecars(
     assert.equal(req.url, '/normalize');
     const body = await readJson(req);
     const token =
-      body.locale === 'it' ? { text: 'registri', lemma: italianLemma } : { lemma: 'go' };
+      body.locale === 'it'
+        ? { text: 'registri', lemma: italianLemma }
+        : body.locale === 'de' && body.texts[0].text === 'Beispiele'
+          ? { text: 'Beispiele', lemma: germanLemma }
+          : { lemma: 'go' };
     res.end(
       JSON.stringify({
         locale: body.locale,
@@ -117,4 +128,11 @@ test('App-Release prüft Modellkennung und kontextbezogene italienische Wortarte
     checkItalianPos(modelId, incomplete.spacySocket),
     /Wortarterkennung erwartet/,
   );
+});
+
+test('CI-Release prüft das Lemma einer deutschen Einwortantwort über den App-Socket', async (t) => {
+  const { spacySocket } = await sidecars(t);
+  assert.equal(await checkGermanSingleWordLemma(spacySocket), 'spaCy');
+  const unchanged = await sidecars(t, { germanLemma: 'Beispiele' });
+  await assert.rejects(checkGermanSingleWordLemma(unchanged.spacySocket), /als »Beispiel«/);
 });

@@ -97,7 +97,7 @@ Der Standard-Sidecar enthält die trainierten Modelle für `de`/`en` (MIT), `fr`
 
 ## Betrieb
 
-spaCy läuft als **optionaler Sidecar** hinter dem Backend, nicht im Angular-Frontend und nicht im Node-App-Container.
+spaCy läuft als eigener Sidecar hinter dem Backend. Die automatischen Produktions-Releases aktivieren ihn auf amd64 und ARM64. Bei manuellen Releases und lokal steuert `NLP_ENABLED` die Aktivierung.
 
 | Größe               | Wert                                                                                                                                                                                                               |
 | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
