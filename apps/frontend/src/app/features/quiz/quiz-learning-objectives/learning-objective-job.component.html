@@ -1,20 +1,24 @@
-@if (privateInference.available()) {
+@if (visible()) {
   @if (editor()) {
-    <h3 i18n="@@learningObjectives.derivationTitle">Lernziele vorschlagen lassen</h3>
-    <p i18n="@@learningObjectiveJobIntro">
-      Du kannst den Editor während der Erstellung verlassen. Vorschläge erscheinen als prüfbare
-      Entwürfe.
-    </p>
+    @if (canStartNew()) {
+      <h3 i18n="@@learningObjectives.derivationTitle">Lernziele vorschlagen lassen</h3>
+      <p i18n="@@learningObjectiveJobIntro">
+        Du kannst den Editor während der Erstellung verlassen. Vorschläge erscheinen als prüfbare
+        Entwürfe.
+      </p>
+    }
     <div class="job-actions">
-      <button
-        mat-stroked-button
-        type="button"
-        [disabled]="acting() || active() || !canStart()"
-        (click)="start()"
-        i18n="@@learningObjectiveJobStart"
-      >
-        Lernzielauftrag starten
-      </button>
+      @if (canStartNew()) {
+        <button
+          mat-stroked-button
+          type="button"
+          [disabled]="acting() || active() || !canStart()"
+          (click)="start()"
+          i18n="@@learningObjectiveJobStart"
+        >
+          Lernzielauftrag starten
+        </button>
+      }
       @if (active()) {
         <button
           mat-stroked-button

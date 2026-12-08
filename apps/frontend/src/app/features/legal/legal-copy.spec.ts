@@ -65,28 +65,46 @@ describe('Footer-Rechtstexte', () => {
 
   it('beschreibt Textauswertung, den optionalen privaten Dienst und den Import in allen Sprachen', () => {
     const sections = {
-      de: ['Textauswertung und Quiz-Import', 'privaten Dienst', 'externen Chat'],
-      en: ['Text analysis and quiz import', 'enable a private service', 'external chat'],
-      fr: ['Analyse des textes et importation de quiz', 'activer un service privé', 'chat externe'],
+      de: [
+        'Textauswertung und Quiz-Import',
+        'privaten Dienst',
+        'externen Chat',
+        'mit Labels zu versehen',
+      ],
+      en: [
+        'Text analysis and quiz import',
+        'enable a private service',
+        'external chat',
+        'label questions in the Q&A forum',
+      ],
+      fr: [
+        'Analyse des textes et importation de quiz',
+        'activer un service privé',
+        'chat externe',
+        'attribuer des étiquettes aux questions',
+      ],
       es: [
         'Análisis de textos e importación de cuestionarios',
         'activar un servicio privado',
         'chat externo',
+        'etiquetar las preguntas del foro',
       ],
       it: [
         'Analisi dei testi e importazione di quiz',
         'attivare un servizio privato',
         'chat esterna',
+        'assegnare etichette alle domande del forum',
       ],
     } as const;
 
     for (const locale of locales) {
-      const [heading, optionalProcessing, externalImport] = sections[locale];
+      const [heading, optionalProcessing, externalImport, forumLabels] = sections[locale];
       const section = readLegal('privacy', locale)
         .split(`### ${heading}\n`)[1]
         ?.split('\n## 9.')[0];
       expect(section).toContain(optionalProcessing);
       expect(section).toContain(externalImport);
+      expect(section).toContain(forumLabels);
       expect(section).toContain('JSON');
     }
   });

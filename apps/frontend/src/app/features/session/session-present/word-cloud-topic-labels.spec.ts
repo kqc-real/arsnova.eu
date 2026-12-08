@@ -109,6 +109,82 @@ describe('enrichCurrentTopicCloud', () => {
     expect(apply).toHaveBeenCalledWith({ ...base, topicLabelsPending: false });
   });
 
+  it('wartet auf die Betriebsprobe und benennt den aktuellen Snapshot nach einem Ausfall genau einmal weiter', async () => {
+    TestBed.configureTestingModule({});
+    const available = signal(false);
+    let resolveFirst!: (result: AnalyzeWordCloudOutput) => void;
+    // Make the first response arrive after cancellation.
+    const fetch = vi
+      .fn<(snapshot: unknown, signal: AbortSignal) => Promise<AnalyzeWordCloudOutput>>()
+      .mockImplementationOnce(
+        () =>
+          new Promise<AnalyzeWordCloudOutput>((resolve) => {
+            resolveFirst = resolve;
+          }),
+      )
+      .mockResolvedValueOnce(enriched);
+    const apply = vi.fn();
+    const onPendingChange = vi.fn();
+    const pending = enrichCurrentTopicCloud({
+      base,
+      injector: TestBed.inject(Injector),
+      isCurrent: () => true,
+      isAvailable: available,
+      fetch,
+      apply,
+      onPendingChange,
+    });
+
+    TestBed.tick();
+    expect(fetch).not.toHaveBeenCalled();
+    available.set(true);
+    TestBed.tick();
+    await vi.waitFor(() => expect(fetch).toHaveBeenCalledTimes(1));
+
+    available.set(false);
+    TestBed.tick();
+    expect(fetch.mock.calls[0]?.[1].aborted).toBe(true);
+    resolveFirst(enriched);
+    await Promise.resolve();
+    expect(apply).not.toHaveBeenCalled();
+
+    available.set(true);
+    TestBed.tick();
+    await pending;
+    expect(fetch).toHaveBeenCalledTimes(2);
+    expect(onPendingChange.mock.calls).toEqual([[true], [false], [true], [false]]);
+    expect(apply).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ topicLabelsPending: false, labelModelId: enriched.labelModelId }),
+    );
+    available.set(false);
+    TestBed.tick();
+    available.set(true);
+    TestBed.tick();
+    expect(fetch).toHaveBeenCalledTimes(2);
+  });
+
+  it('sendet keinen Auftrag mehr, wenn der pausierte Snapshot inzwischen ungültig ist', async () => {
+    TestBed.configureTestingModule({});
+    const available = signal(false);
+    const current = signal(true);
+    const fetch = vi.fn();
+    const pending = enrichCurrentTopicCloud({
+      base,
+      injector: TestBed.inject(Injector),
+      isAvailable: available,
+      isCurrent: current,
+      fetch,
+      apply: vi.fn(),
+    });
+    TestBed.tick();
+    current.set(false);
+    TestBed.tick();
+    await pending;
+    available.set(true);
+    TestBed.tick();
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
   it('bricht bei einem Snapshotwechsel ab und ignoriert die verspätete Modellantwort', async () => {
     TestBed.configureTestingModule({});
     const current = signal(true);

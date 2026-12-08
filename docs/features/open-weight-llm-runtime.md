@@ -365,3 +365,10 @@ Beiträgen anzeigen. Im Q&A-Forum bleiben gespeicherte Labels sichtbar und könn
 weiterhin bearbeitet werden. Die App blendet Herkunftszusätze und die Aktionen
 zur modellgestützten Labelvergabe aus. Gespeicherte Lernziele und Beiträge
 werden beibehalten.
+
+Ein laufender Lernzielauftrag kann auch bei ausgefallener Runtime weiter
+beobachtet und abgebrochen werden. Ein neuer Auftrag benötigt eine erreichbare
+Runtime. Bei einer ausstehenden Wortwolken-Benennung bleibt die vorhandene
+Vorschau sichtbar. Die Benennung setzt bei wieder erreichbarer Runtime für
+den weiterhin aktuellen Stand fort. CSV-Exporte enthalten die Herkunftsdaten
+des exportierten Ergebnisses unabhängig von der Betriebsprobe.

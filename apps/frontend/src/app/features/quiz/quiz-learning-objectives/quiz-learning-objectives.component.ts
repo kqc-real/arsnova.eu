@@ -229,7 +229,7 @@ export class QuizLearningObjectivesComponent {
     return formatLocaleCount(Math.ceil(budget / 60_000), this.locale);
   });
   protected readonly derivationAnnouncement = computed(() =>
-    this.privateInference.available() && this.derivationIsPending()
+    this.derivationIsPending()
       ? [
           this.derivationCurrentLabel(),
           this.derivationGroupScaleLabel(),
@@ -266,6 +266,18 @@ export class QuizLearningObjectivesComponent {
     () => this.derivationCanRetry() && this.derivationResumeCoveredCount() > 0,
   );
   readonly derivationIsPending = computed(() => this.derivationStatus() === 'pending');
+  protected readonly canStartDerivation = computed(
+    () => this.privateInference.available() && this.hasEligibleQuestionsForDerivation(),
+  );
+  protected readonly visibleDerivationMessage = computed(() => {
+    const status = this.derivationStatus();
+    if (this.privateInference.available() || (status !== 'unavailable' && status !== 'busy')) {
+      return this.derivationMessage();
+    }
+    const retention = this.derivationRetentionSentence(this.derivationProgress());
+    const message = copy.objectivesRequestUnavailable;
+    return retention ? `${message} ${retention}` : message;
+  });
   protected readonly derivationResumesRemainingQuestions = signal(false);
   readonly confirmAllInProgress = signal(false);
   readonly deleteAllDraftsPending = signal(false);
@@ -1113,12 +1125,14 @@ export class QuizLearningObjectivesComponent {
     this.derivationStatus.set(status);
     this.derivationMessage.set(message);
     if (status !== 'completed') this.derivationLimitations.set([]);
-    const startRemainsEnabled = this.allObjectives().length < this.maxObjectives;
+    const startRemainsEnabled =
+      this.canStartDerivation() && this.allObjectives().length < this.maxObjectives;
     this.focusElement(
       preferredFocusId ??
         (status !== 'completed' && startRemainsEnabled
           ? 'learning-objective-derive'
           : 'learning-objective-derivation-status'),
+      'learning-objective-derivation-status',
     );
   }
 
@@ -1470,9 +1484,11 @@ export class QuizLearningObjectivesComponent {
     }
   }
 
-  private focusElement(id: string): void {
+  private focusElement(id: string, fallbackId?: string): void {
     const focus = (): void => {
-      const target = globalThis.document?.getElementById(id);
+      const primary = globalThis.document?.getElementById(id);
+      const target =
+        primary ?? (fallbackId ? globalThis.document?.getElementById(fallbackId) : null);
       if (!(target instanceof HTMLElement) || target.hasAttribute('disabled')) return;
       const focusTarget = target.matches('button, input, textarea, select, [tabindex]')
         ? target

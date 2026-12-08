@@ -71,7 +71,7 @@ When you use arsnova.eu for live quizzes, Q&A, or Pulse Checks, the platform is 
 
 Depending on which features are enabled, the installation processes questions from the Q&A forum and free-text answers. It can group word forms and similar contributions, classify questions for moderation, or compile an overview from existing contributions.
 
-Operators can also enable a private service to draft group names, summaries, or learning objectives. When a feature uses this service, the service receives the contribution or quiz text and associated analysis data needed for that task.
+Operators can also enable a private service to label questions in the Q&A forum and draft group names, summaries, or learning objectives. When a feature uses this service, the service receives the contribution or quiz text and associated analysis data needed for that task.
 
 When you import a quiz, arsnova.eu validates the JSON you paste and adds the quiz to your library. If you copy a template or your own content into an external chat, its provider processes the data you enter there under its own privacy policy.
 

@@ -15718,18 +15718,17 @@ export class SessionHostComponent implements OnInit, OnDestroy {
     request: QaWordCloudAnalysisRequest,
     result: QaWordCloudHostResult,
   ): void {
-    if (!this.privateInference.available() || !result.topicLabelsPending) return;
+    if (!result.topicLabelsPending) return;
     const controller = new AbortController();
     this.qaTopicLabelsAbort = controller;
     const { items: _page, ...canonical } = request;
     void enrichCurrentTopicCloud({
       base: result,
       injector: this.injector,
+      isAvailable: this.privateInference.available,
       signal: AbortSignal.any([controller.signal, this.wordCloudHttpAbortController.signal]),
       isCurrent: () =>
-        this.privateInference.available() &&
-        this.qaWordCloudThemeAnalysisResult() === result &&
-        !this.qaWordCloudSemanticStale(),
+        this.qaWordCloudThemeAnalysisResult() === result && !this.qaWordCloudSemanticStale(),
       fetch: (topicLabels, signal) =>
         trpc.wordCloud.analyzeQa.mutate(
           { ...canonical, topicLabels: { ...topicLabels, deferred: true } },
@@ -15748,16 +15747,15 @@ export class SessionHostComponent implements OnInit, OnDestroy {
     result: AnalyzeWordCloudOutput,
   ): void {
     const id = result.firstTopicsAttemptId;
-    if (!this.privateInference.available() || !result.topicLabelsPending || !id) return;
+    if (!result.topicLabelsPending || !id) return;
     const controller = new AbortController();
     this.freetextTopicLabelsAbort = controller;
     void enrichCurrentTopicCloud({
       base: result,
       injector: this.injector,
+      isAvailable: this.privateInference.available,
       signal: AbortSignal.any([controller.signal, this.wordCloudHttpAbortController.signal]),
-      isCurrent: () =>
-        this.privateInference.available() &&
-        this.freetextWordCloudSemanticAnalysisResult() === result,
+      isCurrent: () => this.freetextWordCloudSemanticAnalysisResult() === result,
       fetch: (topicLabels, signal) =>
         trpc.wordCloud.analyze.mutate(
           {
@@ -16106,18 +16104,18 @@ export class SessionHostComponent implements OnInit, OnDestroy {
         this.qaWordCloudSemanticStale.set(
           !current || this.hasQaWordCloudSemanticChanges(current, this.qaListRankingRevision()),
         );
-        if (this.privateInference.available() && result.topicLabelsPending) {
+        if (result.topicLabelsPending) {
           const controller = new AbortController();
           this.qaTopicLabelsAbort = controller;
           const { items: _clientPage, ...canonical } = request;
           void enrichCurrentTopicCloud({
             base: result,
             injector: this.injector,
+            isAvailable: this.privateInference.available,
             signal: AbortSignal.any([controller.signal, this.wordCloudHttpAbortController.signal]),
             isCurrent: () => {
               const active = this.qaWordCloudAnalysisRequest();
               return Boolean(
-                this.privateInference.available() &&
                 runId === this.qaWordCloudThemeAnalysisRunId &&
                 this.qaWordCloudThemeAnalysisResult() === result &&
                 active &&
@@ -16321,17 +16319,17 @@ export class SessionHostComponent implements OnInit, OnDestroy {
       this.reconcileFreetextWordCloudSemanticStaleAfterAnalysis(analyzedKey, {
         allowAutoRefreshOnResults: true,
       });
-      if (this.privateInference.available() && result.topicLabelsPending) {
+      if (result.topicLabelsPending) {
         const controller = new AbortController();
         this.freetextTopicLabelsAbort = controller;
         void enrichCurrentTopicCloud({
           base: result,
           injector: this.injector,
+          isAvailable: this.privateInference.available,
           signal: AbortSignal.any([controller.signal, this.wordCloudHttpAbortController.signal]),
           isCurrent: () => {
             const active = this.buildFreetextWordCloudSemanticAnalysisRequest();
             return Boolean(
-              this.privateInference.available() &&
               runId === this.freetextWordCloudSemanticAnalysisRunId &&
               this.freetextWordCloudSemanticAnalysisResult() === result &&
               active &&

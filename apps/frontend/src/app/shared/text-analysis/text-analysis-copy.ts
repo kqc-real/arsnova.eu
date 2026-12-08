@@ -18,6 +18,7 @@ export const textAnalysisCopy = {
   summaryTitle: $localize`:@@textAnalysis.summaryTitle:Das Wesentliche auf einen Blick`,
   summaryInfo: $localize`:@@textAnalysis.summaryInfo:Verschaffe dir einen Überblick über wichtige offene Fragen, gestützt auf die tatsächlichen Beiträge.`,
   objectivesAction: $localize`:@@textAnalysis.objectivesAction:Lernziele ableiten`,
+  objectivesRequestUnavailable: $localize`:@@learningObjectiveJobUnavailable:Der Lernzielauftrag ist gerade nicht erreichbar. Versuche es später erneut.`,
   objectivesInfo: $localize`:@@textAnalysis.objectivesInfo:Entdecke, welche Lernziele in deinen Quizfragen stecken. Die KI schlägt Entwürfe vor, die du prüfen und anpassen kannst.`,
   howItWorks: $localize`:@@textAnalysis.howItWorks:Wie funktioniert das?`,
   technicalModelData: $localize`:@@textAnalysis.technicalModelData:Technische Modelldaten`,

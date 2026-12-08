@@ -123,6 +123,10 @@
   padding: 1rem;
 }
 
+.learning-objectives__derivation[hidden] {
+  display: none;
+}
+
 .learning-objectives__derivation h3,
 .learning-objectives__derivation p {
   margin: 0;

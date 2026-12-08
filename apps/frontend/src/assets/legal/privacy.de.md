@@ -71,7 +71,7 @@ Wenn du arsnova.eu für Live-Quiz, Q&A oder Abstimmungen nutzt, ist die Nutzung 
 
 Je nach aktivierten Funktionen verarbeitet die Installation Fragen aus dem Forum und Freitextantworten. Die Auswertung kann Wortformen zusammenfassen, ähnliche Beiträge gruppieren, Fragen für die Moderation einordnen oder eine Übersicht aus vorhandenen Beiträgen erstellen.
 
-Betreibende können zusätzlich einen privaten Dienst zur Formulierung von Gruppennamen, Kurzfassungen oder Lernzielentwürfen aktivieren. Wenn dieser Dienst für eine Funktion eingesetzt wird, erhält er die dafür benötigten Beitrags- oder Quiztexte sowie die zugehörigen Auswertungsdaten.
+Betreibende können zusätzlich einen privaten Dienst aktivieren, um Fragen im Q&A-Forum mit Labels zu versehen und Gruppennamen, Kurzfassungen oder Lernzielentwürfe zu formulieren. Wenn dieser Dienst für eine Funktion eingesetzt wird, erhält er die dafür benötigten Beitrags- oder Quiztexte sowie die zugehörigen Auswertungsdaten.
 
 Beim Quiz-Import prüft arsnova.eu das eingefügte JSON und übernimmt das Quiz in deine Sammlung. Wenn du eine Vorlage oder eigene Inhalte in einen externen Chat kopierst, verarbeitet dessen Anbieter die von dir dort eingegebenen Daten nach seinen Datenschutzhinweisen.
 

@@ -1,4 +1,6 @@
 import { PrivateInferenceService } from '../../../core/private-inference.service';
+import { signal } from '@angular/core';
+import type { LearningObjectiveJobStatus } from '@arsnova/shared-types';
 import { TestBed } from '@angular/core/testing';
 import { describe, expect, it, vi } from 'vitest';
 import { QuizStoreService } from '../data/quiz-store.service';
@@ -61,5 +63,80 @@ describe('LearningObjectiveJobComponent', () => {
     expect(status.textContent).toContain(message);
     expect(startButton.disabled).toBe(false);
     expect(start).toHaveBeenCalledTimes(1);
+  });
+
+  it('lässt einen laufenden Hintergrundauftrag nach Ausfall über die Oberfläche abbrechen', async () => {
+    const available = signal(true);
+    const quizId = '00000000-0000-4000-8000-000000000710';
+    const operationId = '00000000-0000-4000-8000-000000000711';
+    const access = { operationId };
+    const job: LearningObjectiveJobStatus = {
+      schemaVersion: 1,
+      quizId,
+      operationId,
+      expectedBundleRevision: 0,
+      state: 'running',
+      completedGroups: 1,
+      totalGroups: 3,
+      progress: null,
+      resultExpiresAt: null,
+    };
+    const getHandle = vi.fn().mockReturnValue(null);
+    const cancel = vi
+      .fn()
+      .mockResolvedValue({ status: 'found', job: { ...job, state: 'cancelled' } });
+    TestBed.configureTestingModule({
+      imports: [LearningObjectiveJobComponent],
+      providers: [
+        { provide: PrivateInferenceService, useValue: { available } },
+        {
+          provide: LearningObjectiveJobClient,
+          useValue: {
+            getHandle,
+            cancel,
+            read: vi
+              .fn()
+              .mockResolvedValue({ status: 'found', job: { ...job, state: 'cancelled' } }),
+            apply: vi.fn(),
+          },
+        },
+        {
+          provide: QuizStoreService,
+          useValue: {
+            syncRoomId: () => 'test',
+            getQuizById: () => ({
+              questions: [{ enabled: true, type: 'SINGLE_CHOICE', answers: [{ isCorrect: true }] }],
+            }),
+            getLearningObjectiveBundle: () => ({ objectives: [] }),
+          },
+        },
+      ],
+    });
+    const fixture = TestBed.createComponent(LearningObjectiveJobComponent);
+    fixture.componentRef.setInput('quizId', quizId);
+    fixture.componentRef.setInput('editor', true);
+    fixture.detectChanges();
+    getHandle.mockReturnValue({ access });
+    fixture.componentInstance.job.set(job);
+    fixture.detectChanges();
+
+    const host: HTMLElement = fixture.nativeElement;
+    const abort = Array.from(host.querySelectorAll('button')).find(
+      (button) => button.textContent?.trim() === 'Abbrechen',
+    )!;
+    abort.focus();
+    available.set(false);
+    fixture.detectChanges();
+    expect(host.textContent).not.toContain('Lernzielauftrag starten');
+    expect(host.querySelector('mat-progress-bar')).not.toBeNull();
+    expect(document.activeElement).toBe(abort);
+    abort.click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const status = host.querySelector('[role="status"]');
+    expect(cancel).toHaveBeenCalledExactlyOnceWith(access);
+    expect(document.activeElement).toBe(status);
+    expect(status?.textContent).toContain('Lernzielauftrag abgebrochen');
   });
 });

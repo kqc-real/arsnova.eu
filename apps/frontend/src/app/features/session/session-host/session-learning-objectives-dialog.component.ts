@@ -1,3 +1,4 @@
+import { textAnalysisCopy } from '../../../shared/text-analysis/text-analysis-copy';
 import { PrivateInferenceService } from '../../../core/private-inference.service';
 import {
   afterNextRender,
@@ -131,6 +132,16 @@ export class SessionLearningObjectivesDialogComponent {
   readonly derivationMessage = signal<string | null>(null);
   readonly derivationLimitations = signal<readonly string[]>([]);
   readonly derivationIsPending = computed(() => this.derivationStatus() === 'pending');
+  protected readonly canStartDerivation = computed(
+    () => this.privateInference.available() && this.hasEligibleQuizTasksForDerivation(),
+  );
+  protected readonly derivationAction = textAnalysisCopy.objectivesAction;
+  protected readonly visibleDerivationMessage = computed(() => {
+    const status = this.derivationStatus();
+    return !this.privateInference.available() && (status === 'busy' || status === 'unavailable')
+      ? textAnalysisCopy.objectivesRequestUnavailable
+      : this.derivationMessage();
+  });
   private readonly updateBannerSuppression = inject(UpdateBannerSuppressionService);
   private readonly objectiveFormBaseline = signal<string | null>(null);
   readonly derivationCanRetry = computed(() =>
@@ -284,7 +295,7 @@ export class SessionLearningObjectivesDialogComponent {
 
   async deriveLearningObjectives(): Promise<void> {
     if (
-      !this.isQaMode() ||
+      !this.canStartDerivation() ||
       this.derivationIsPending() ||
       this.pending() ||
       this.isReadOnly() ||
@@ -889,12 +900,14 @@ export class SessionLearningObjectivesDialogComponent {
     this.derivationStatus.set(status);
     this.derivationMessage.set(message);
     if (status !== 'completed') this.derivationLimitations.set([]);
-    const startRemainsEnabled = this.allObjectives().length < this.maxObjectives;
+    const startRemainsEnabled =
+      this.canStartDerivation() && this.allObjectives().length < this.maxObjectives;
     this.focusElement(
       preferredFocusId ??
         (status !== 'completed' && startRemainsEnabled
           ? 'session-learning-objective-derive'
           : 'session-learning-objective-derivation-status'),
+      'session-learning-objective-derivation-status',
     );
   }
 

@@ -3304,7 +3304,9 @@ describe('WordCloudComponent', () => {
     );
   });
 
-  it('zeigt Modellkennungen in geschlossenen Details und im CSV-Export', () => {
+  it('aktualisiert die Anzeige und erhält Modellkennungen im CSV auch ohne Inferenz', () => {
+    const available = signal(true);
+    TestBed.overrideProvider(PrivateInferenceService, { useValue: { available } });
     const fixture = TestBed.createComponent(WordCloudComponent);
     fixture.componentRef.setInput('analysisMode', 'qa');
     fixture.componentRef.setInput(
@@ -3415,6 +3417,19 @@ describe('WordCloudComponent', () => {
     );
     expect(csv).toContain('"extractive","","",""');
     expect(csv).toContain('"unknown","","",""');
+
+    component.toggleWord(extractive.groupKey);
+    fixture.detectChanges();
+    fixture.componentRef.setInput('analysisDisclosureLabel', 'Q&A-Analyse');
+    fixture.detectChanges();
+    expect(component.analysisDetailPrefix()).toBe('Größtes Thema:');
+    available.set(false);
+    fixture.detectChanges();
+    expect(component.analysisDetailPrefix()).toBe('Größte Gruppe:');
+    component.exportCsv();
+    expect(downloadSpy.mock.calls[1]?.[0]).toBe(csv);
+    available.set(true);
+    fixture.detectChanges();
 
     fixture.componentRef.setInput('outputOnly', true);
     fixture.detectChanges();

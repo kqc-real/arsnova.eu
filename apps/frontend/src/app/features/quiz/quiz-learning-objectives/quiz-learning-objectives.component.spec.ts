@@ -1,4 +1,5 @@
 import { PrivateInferenceService } from '../../../core/private-inference.service';
+import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -665,7 +666,9 @@ describe('QuizLearningObjectivesComponent', () => {
     );
   });
 
-  it('bricht sichtbar ab und ignoriert ein danach eintreffendes Ergebnis', async () => {
+  it('bricht auch nach einem Inferenz-Ausfall über die Oberfläche ab und ignoriert späte Ergebnisse', async () => {
+    const available = signal(true);
+    TestBed.overrideProvider(PrivateInferenceService, { useValue: { available } });
     const store = TestBed.inject(QuizStoreService);
     const quiz = store.createQuiz({ name: 'Abbruch' });
     const question = store.addQuestion(quiz.id, {
@@ -698,12 +701,21 @@ describe('QuizLearningObjectivesComponent', () => {
     fixture.detectChanges();
     await fixture.whenStable();
     expect(document.activeElement?.id).toBe('learning-objective-derive-cancel');
+    available.set(false);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('#learning-objective-derive')).toBeNull();
+    expect(
+      fixture.nativeElement.querySelector('#learning-objective-derivation-status'),
+    ).not.toBeNull();
+    expect(document.activeElement?.id).toBe('learning-objective-derive-cancel');
     (
       fixture.nativeElement.querySelector('#learning-objective-derive-cancel') as HTMLButtonElement
     ).click();
     fixture.detectChanges();
     expect(received.signal?.aborted).toBe(true);
     expect(fixture.componentInstance.derivationStatus()).toBe('aborted');
+    await fixture.whenStable();
+    expect(document.activeElement?.id).toBe('learning-objective-derivation-status');
 
     const input = runDerivationMock.mock.calls[0]?.[0] as {
       operationId: string;
@@ -729,7 +741,7 @@ describe('QuizLearningObjectivesComponent', () => {
     expect(fixture.componentInstance.derivationMessage()).toBe(
       'Die Erstellung wurde abgebrochen. Deine Lernziele bleiben unverändert.',
     );
-    expect(document.activeElement?.id).toBe('learning-objective-derive');
+    expect(document.activeElement?.id).toBe('learning-objective-derivation-status');
   });
 
   it('zeigt den Fortschritt über fertige Fragegruppen statt eines technischen Fortschritts', async () => {

@@ -3818,15 +3818,15 @@ export class SessionPresentComponent implements OnInit, OnDestroy {
       });
       this.presenterFreetextSemanticAnalyzedKey.set(analyzedKey);
       await this.publishPresenterFreetextWordCloud();
-      if (this.privateInference.available() && result.topicLabelsPending) {
+      if (result.topicLabelsPending) {
         const controller = new AbortController();
         this.presenterTopicLabelsAbort = controller;
         void enrichCurrentTopicCloud({
           base: result,
           injector: this.injector,
+          isAvailable: this.privateInference.available,
           signal: controller.signal,
           isCurrent: () =>
-            this.privateInference.available() &&
             generation === this.presenterFreetextAnalysisGeneration &&
             this.presenterFreetextWordCloudModeEffective() === 'SEMANTIC' &&
             locale === this.presenterFreetextAnalysisLocale() &&

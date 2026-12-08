@@ -387,9 +387,11 @@ export class WordCloudComponent implements AfterViewInit, OnDestroy {
   readonly maximizeAriaLabel = $localize`:@@wordCloud.maximizeAria:Wortwolke maximieren`;
   readonly selectedFilterPrefix = $localize`:@@wordCloud.selectedFilterPrefix:Ausgewählt:`;
   readonly focusFilterPrefix = $localize`:@@wordCloud.focusFilterPrefix:Im Fokus:`;
-  private readonly largestTopicPrefix = this.privateInference.available()
-    ? $localize`:@@wordCloud.largestTopic:Größtes Thema:`
-    : $localize`:@@wordCloud.largestTopic.withoutInference:Größte Gruppe:`;
+  private readonly largestTopicPrefix = computed(() =>
+    this.privateInference.available()
+      ? $localize`:@@wordCloud.largestTopic:Größtes Thema:`
+      : $localize`:@@wordCloud.largestTopic.withoutInference:Größte Gruppe:`,
+  );
   private readonly largestTermPrefix = $localize`:@@wordCloud.largestTerm:Größter Begriff:`;
   private readonly relatedQuestionsLabel = $localize`:@@wordCloud.tooltipRelatedQuestions:Zugehörige Fragen`;
   readonly exportCsvLabel = $localize`:@@wordCloud.exportCsv:Tabelle speichern (CSV)`;
@@ -1213,7 +1215,7 @@ export class WordCloudComponent implements AfterViewInit, OnDestroy {
     if (!this.analysisDisclosureLabel()) return this.focusFilterPrefix;
     const entry = this.analysisDetailEntry();
     return entry && this.isTopicEntry(entry.groupKey, entry.labelOrigin)
-      ? this.largestTopicPrefix
+      ? this.largestTopicPrefix()
       : this.largestTermPrefix;
   });
 
@@ -2478,9 +2480,9 @@ export class WordCloudComponent implements AfterViewInit, OnDestroy {
     if (analysisEntries && analysisEntries.length > 0) {
       const entries = this.visibleEntries(analysisEntries);
       const includeSemanticMeta = Boolean(this.analysisModelVersion());
-      const includeLabelOrigin =
-        this.privateInference.available() &&
-        entries.some(({ key, labelOrigin }) => this.isTopicEntry(key, labelOrigin));
+      const includeLabelOrigin = entries.some(({ key, labelOrigin }) =>
+        this.isTopicEntry(key, labelOrigin),
+      );
       const rows = [
         [
           includeSemanticMeta

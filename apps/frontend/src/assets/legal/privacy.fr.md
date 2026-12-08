@@ -71,7 +71,7 @@ Lorsque tu utilises arsnova.eu pour des quiz en direct, des échanges Q&R ou du 
 
 Selon les fonctionnalités activées, l’installation traite les questions du forum et les réponses en texte libre. Elle peut regrouper des formes d’un même mot ou des contributions similaires, classer les questions pour la modération ou créer un aperçu à partir des contributions existantes.
 
-L’exploitant peut aussi activer un service privé pour proposer des noms de groupes, des résumés ou des objectifs d’apprentissage. Quand une fonctionnalité utilise ce service, il reçoit les textes des contributions ou des quiz et les données d’analyse nécessaires à cette tâche.
+L’exploitant peut aussi activer un service privé pour attribuer des étiquettes aux questions du forum et proposer des noms de groupes, des résumés ou des objectifs d’apprentissage. Quand une fonctionnalité utilise ce service, il reçoit les textes des contributions ou des quiz et les données d’analyse nécessaires à cette tâche.
 
 Quand tu importes un quiz, arsnova.eu vérifie le JSON que tu colles et ajoute le quiz à ta collection. Si tu copies un modèle ou tes propres contenus dans un chat externe, son fournisseur traite les données que tu saisis conformément à sa politique de confidentialité.
 

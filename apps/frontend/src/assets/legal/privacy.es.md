@@ -71,7 +71,7 @@ Cuando utilizas arsnova.eu para cuestionarios en directo, Q&A o sondeos rápidos
 
 Según las funciones activadas, la instalación procesa las preguntas del foro y las respuestas de texto libre. Puede agrupar formas de una palabra y aportaciones similares, clasificar preguntas para la moderación o preparar una síntesis a partir de las aportaciones existentes.
 
-Quien opera la instalación también puede activar un servicio privado para redactar nombres de grupos, resúmenes o propuestas de objetivos de aprendizaje. Cuando una función usa ese servicio, este recibe los textos de las aportaciones o del cuestionario y los datos de análisis necesarios para la tarea.
+Quien opera la instalación también puede activar un servicio privado para etiquetar las preguntas del foro y proponer nombres de grupos, resúmenes u objetivos de aprendizaje. Cuando una función usa ese servicio, este recibe los textos de las aportaciones o del cuestionario y los datos de análisis necesarios para la tarea.
 
 Al importar un cuestionario, arsnova.eu comprueba el JSON que pegas y añade el cuestionario a tu biblioteca. Si copias una plantilla o contenido propio en un chat externo, el proveedor trata los datos que introduces allí según su política de privacidad.
 

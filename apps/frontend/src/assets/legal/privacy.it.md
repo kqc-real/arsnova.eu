@@ -71,7 +71,7 @@ La piattaforma è progettata per tutelare la privacy quando utilizzi arsnova.eu 
 
 A seconda delle funzioni attive, l’installazione elabora le domande del forum e le risposte a testo libero. Può raggruppare le forme di una parola e i contributi simili, classificare le domande per la moderazione o creare una panoramica a partire dai contributi esistenti.
 
-Chi gestisce l’installazione può inoltre attivare un servizio privato per formulare nomi dei gruppi, sintesi o proposte di obiettivi di apprendimento. Quando una funzione usa questo servizio, il servizio riceve i testi dei contributi o dei quiz e i dati di analisi necessari per il compito.
+Chi gestisce l’installazione può inoltre attivare un servizio privato per assegnare etichette alle domande del forum e proporre nomi per i gruppi, sintesi o obiettivi di apprendimento. Quando una funzione usa questo servizio, il servizio riceve i testi dei contributi o dei quiz e i dati di analisi necessari per il compito.
 
 Quando importi un quiz, arsnova.eu verifica il JSON che incolli e aggiunge il quiz alla tua raccolta. Se copi un modello o dei contenuti tuoi in una chat esterna, il fornitore tratta i dati che inserisci secondo la propria informativa sulla privacy.
 

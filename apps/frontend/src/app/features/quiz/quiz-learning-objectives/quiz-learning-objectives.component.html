@@ -116,51 +116,62 @@
       }
 
       @if (backgroundJobs.enabled()) {
-        <section class="learning-objectives__derivation" [hidden]="!privateInference.available()">
+        <section class="learning-objectives__derivation" [hidden]="!backgroundJob.visible()">
           <app-learning-objective-job
+            #backgroundJob
             [quizId]="quizId()"
             [questionId]="focusedQuestionId()"
             [editor]="true"
           />
         </section>
-      } @else if (privateInference.available() && hasEligibleQuestionsForDerivation()) {
+      } @else if (canStartDerivation() || derivationMessage()) {
         <section
           class="learning-objectives__derivation"
           aria-labelledby="learning-objective-derivation-title"
           [attr.aria-busy]="derivationIsPending()"
         >
-          <h3 id="learning-objective-derivation-title" i18n="@@learningObjectives.derivationTitle">
-            Lernziele vorschlagen lassen
+          <h3 id="learning-objective-derivation-title">
+            @if (canStartDerivation()) {
+              <ng-container i18n="@@learningObjectives.derivationTitle">
+                Lernziele vorschlagen lassen
+              </ng-container>
+            } @else {
+              {{ analysisCopy.objectivesAction }}
+            }
           </h3>
-          <p id="learning-objective-derivation-description">{{ analysisCopy.objectivesInfo }}</p>
+          @if (canStartDerivation()) {
+            <p id="learning-objective-derivation-description">{{ analysisCopy.objectivesInfo }}</p>
+          }
           <div class="learning-objectives__derivation-actions">
-            <button
-              mat-stroked-button
-              type="button"
-              id="learning-objective-derive"
-              aria-describedby="learning-objective-derivation-description"
-              [disabled]="derivationIsPending() || allObjectives().length >= maxObjectives"
-              (click)="deriveLearningObjectives()"
-            >
-              <mat-icon aria-hidden="true">auto_awesome</mat-icon>
-              @if (derivationIsPending() && derivationResumesRemainingQuestions()) {
-                <span i18n="@@learningObjectives.derivationResumePending"
-                  >Übrige Fragen werden bearbeitet</span
-                >
-              } @else if (derivationCanResume()) {
-                <span i18n="@@learningObjectives.derivationResume"
-                  >Bei den übrigen Fragen fortsetzen</span
-                >
-              } @else if (derivationCanRetry()) {
-                <span i18n="@@learningObjectives.derivationRetry">Nochmal versuchen</span>
-              } @else if (derivationStatus() === 'completed') {
-                <span i18n="@@learningObjectives.derivationAgain"
-                  >Erneut automatisch formulieren</span
-                >
-              } @else {
-                <span>{{ analysisCopy.objectivesAction }}</span>
-              }
-            </button>
+            @if (canStartDerivation()) {
+              <button
+                mat-stroked-button
+                type="button"
+                id="learning-objective-derive"
+                aria-describedby="learning-objective-derivation-description"
+                [disabled]="derivationIsPending() || allObjectives().length >= maxObjectives"
+                (click)="deriveLearningObjectives()"
+              >
+                <mat-icon aria-hidden="true">auto_awesome</mat-icon>
+                @if (derivationIsPending() && derivationResumesRemainingQuestions()) {
+                  <span i18n="@@learningObjectives.derivationResumePending"
+                    >Übrige Fragen werden bearbeitet</span
+                  >
+                } @else if (derivationCanResume()) {
+                  <span i18n="@@learningObjectives.derivationResume"
+                    >Bei den übrigen Fragen fortsetzen</span
+                  >
+                } @else if (derivationCanRetry()) {
+                  <span i18n="@@learningObjectives.derivationRetry">Nochmal versuchen</span>
+                } @else if (derivationStatus() === 'completed') {
+                  <span i18n="@@learningObjectives.derivationAgain"
+                    >Erneut automatisch formulieren</span
+                  >
+                } @else {
+                  <span>{{ analysisCopy.objectivesAction }}</span>
+                }
+              </button>
+            }
             @if (derivationIsPending()) {
               <button
                 mat-stroked-button
@@ -223,7 +234,9 @@
                       <p>
                         {{
                           phase === 'waiting'
-                            ? analysisCopy.objectivesWaiting
+                            ? privateInference.available()
+                              ? analysisCopy.objectivesWaiting
+                              : analysisCopy.objectivesWaitingShort
                             : analysisCopy.objectivesRetrying
                         }}
                       </p>
@@ -240,9 +253,9 @@
                   </details>
                 </div>
               } @else {
-                <p>{{ derivationMessage() }}</p>
+                <p>{{ visibleDerivationMessage() }}</p>
               }
-              @if (derivationLimitations().length > 0) {
+              @if (privateInference.available() && derivationLimitations().length > 0) {
                 <p i18n="@@learningObjectives.derivationLimitations">Hinweise:</p>
                 <ul>
                   @for (limitation of derivationLimitations(); track limitation) {
@@ -252,10 +265,12 @@
               }
             </div>
           }
-          <details class="learning-objectives__derivation-details">
-            <summary>{{ analysisCopy.howItWorks }}</summary>
-            <p>{{ analysisCopy.objectiveProcess }}</p>
-          </details>
+          @if (canStartDerivation()) {
+            <details class="learning-objectives__derivation-details">
+              <summary>{{ analysisCopy.howItWorks }}</summary>
+              <p>{{ analysisCopy.objectiveProcess }}</p>
+            </details>
+          }
         </section>
       }
 
