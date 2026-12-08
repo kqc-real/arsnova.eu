@@ -91,145 +91,154 @@ jobs:
       E5_IMAGE: ${{ needs.encoder.outputs.image }}
     steps:
       - name: Socket-Dienst installieren und App-Konfiguration aktivieren
-        uses: appleboy/ssh-action@029f5b4aeeeb58fdfe1410a5d17f967dacf36262
-        with:
-          host: ${{ secrets.DEPLOY_HOST_AMD64 }}
-          username: ${{ secrets.DEPLOY_USER_AMD64 }}
-          key: ${{ secrets.DEPLOY_SSH_KEY_AMD64 }}
-          fingerprint: SHA256:xHJooAvSwZJDA14PGpGLhXKwvZm1ONd/DlUSfFE7oTI
-          envs: EXPECTED_RELEASE_SHA,E5_IMAGE
-          command_timeout: 12m
-          script: |
-            bash -s <<'ARSNOVA_INSTALL_E5'
-            set -Eeuo pipefail
-            umask 077
-            cd /home/deploy/arsnova.eu
-            root=$(pwd -P)
-            [[ "$(uname -m)" == x86_64 && "$(git rev-parse HEAD)" == "$EXPECTED_RELEASE_SHA" ]]
-            [[ "$E5_IMAGE" =~ ^ghcr[.]io/kqc-real/arsnova[.]eu@sha256:[a-f0-9]{64}$ ]]
-            source scripts/deploy/lib-operation-lock.sh
-            lock_operation "$root" release
+        env:
+          ARSNOVA_DEPLOY_HOST: ${{ secrets.DEPLOY_HOST_AMD64 }}
+          ARSNOVA_DEPLOY_USER: ${{ secrets.DEPLOY_USER_AMD64 }}
+          ARSNOVA_DEPLOY_KEY: ${{ secrets.DEPLOY_SSH_KEY_AMD64 }}
+        run: |
+          set -euo pipefail
+          umask 077
+          [[ "$ARSNOVA_DEPLOY_HOST" =~ ^[a-zA-Z0-9.:-]+$ ]]
+          [[ "$ARSNOVA_DEPLOY_USER" =~ ^[a-z_][a-z0-9_-]*$ ]]
+          [[ "$EXPECTED_RELEASE_SHA" =~ ^[0-9a-f]{40}$ ]]
+          [[ "$E5_IMAGE" =~ ^ghcr[.]io/kqc-real/arsnova[.]eu@sha256:[0-9a-f]{64}$ ]]
+          ssh_dir=$(mktemp -d)
+          trap 'rm -f -- "$ssh_dir/key" "$ssh_dir/known_hosts"; rmdir -- "$ssh_dir"' EXIT
+          printf '%s\n' "$ARSNOVA_DEPLOY_KEY" > "$ssh_dir/key"
+          printf '%s %s\n' "$ARSNOVA_DEPLOY_HOST" 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIHJxXy4ETUixYe5nG33dS5RSdU3a1M+umR8Rgp+JZMxL' > "$ssh_dir/known_hosts"
+          timeout 12m ssh -T -i "$ssh_dir/key" -o BatchMode=yes -o ConnectTimeout=20 \
+            -o IdentitiesOnly=yes -o HostKeyAlgorithms=ssh-ed25519 -o StrictHostKeyChecking=yes \
+            -o UserKnownHostsFile="$ssh_dir/known_hosts" "$ARSNOVA_DEPLOY_USER@$ARSNOVA_DEPLOY_HOST" \
+            "EXPECTED_RELEASE_SHA=$EXPECTED_RELEASE_SHA E5_IMAGE=$E5_IMAGE bash -s" <<'ARSNOVA_INSTALL_E5'
+          set -Eeuo pipefail
+          umask 077
+          cd /home/deploy/arsnova.eu
+          root=$(pwd -P)
+          [[ "$(uname -m)" == x86_64 && "$(git rev-parse HEAD)" == "$EXPECTED_RELEASE_SHA" ]]
+          [[ "$E5_IMAGE" =~ ^ghcr[.]io/kqc-real/arsnova[.]eu@sha256:[a-f0-9]{64}$ ]]
+          source scripts/deploy/lib-operation-lock.sh
+          lock_operation "$root" release
 
-            replicas() {
-              bash scripts/prod-replicas.sh "$@"
-            }
+          replicas() {
+            bash scripts/prod-replicas.sh "$@"
+          }
 
-            probe_app() {
-              local app=$1
-              docker exec "$app" node -e '
-                if (process.env.OPEN_WEIGHT_LLM_ENABLED !== "false" ||
-                    process.env.WORD_CLOUD_SEMANTIC_ENABLED !== "true") process.exit(1)
-              '
-              docker exec -i "$app" node --input-type=module - < deploy/text-analysis-readiness.mjs
-            }
+          probe_app() {
+            local app=$1
+            docker exec "$app" node -e '
+              if (process.env.OPEN_WEIGHT_LLM_ENABLED !== "false" ||
+                  process.env.WORD_CLOUD_SEMANTIC_ENABLED !== "true") process.exit(1)
+            '
+            docker exec -i "$app" node --input-type=module - < deploy/text-analysis-readiness.mjs
+          }
 
-            replicas check
-            initial_mode=$(replicas mode)
-            case "$initial_mode" in
-              single) restore_command=rollback ;;
-              dual) restore_command=up ;;
-              triple) restore_command=enable-third ;;
-              *) echo 'Unbekannte Replikat-Topologie.' >&2; exit 1 ;;
-            esac
-            docker exec arsnova-v3-app node -e 'if (process.env.OPEN_WEIGHT_LLM_ENABLED !== "false") process.exit(1)'
-            if docker ps --format '{{.Names}}' | grep -Fxq arsnova-v3-open-weight-llm; then
-              echo 'Ein privater LLM-Container läuft auf dem Zielhost.' >&2
-              exit 1
-            fi
+          replicas check
+          initial_mode=$(replicas mode)
+          case "$initial_mode" in
+            single) restore_command=rollback ;;
+            dual) restore_command=up ;;
+            triple) restore_command=enable-third ;;
+            *) echo 'Unbekannte Replikat-Topologie.' >&2; exit 1 ;;
+          esac
+          docker exec arsnova-v3-app node -e 'if (process.env.OPEN_WEIGHT_LLM_ENABLED !== "false") process.exit(1)'
+          if docker ps --format '{{.Names}}' | grep -Fxq arsnova-v3-open-weight-llm; then
+            echo 'Ein privater LLM-Container läuft auf dem Zielhost.' >&2
+            exit 1
+          fi
 
-            env_file=$(realpath .env.production)
-            grep -qx 'OPEN_WEIGHT_LLM_ENABLED=false' "$env_file"
-            backup=$(mktemp "$env_file.e5-backup.XXXXXX")
-            cp -p -- "$env_file" "$backup"
-            next_env=$(mktemp "$env_file.e5.XXXXXX")
-            encoder_started=false
-            env_changed=false
-            apps_changed=false
-            complete=false
+          env_file=$(realpath .env.production)
+          grep -qx 'OPEN_WEIGHT_LLM_ENABLED=false' "$env_file"
+          backup=$(mktemp "$env_file.e5-backup.XXXXXX")
+          cp -p -- "$env_file" "$backup"
+          next_env=$(mktemp "$env_file.e5.XXXXXX")
+          encoder_started=false
+          env_changed=false
+          apps_changed=false
+          complete=false
 
-            cleanup() {
-              local result=$?
-              trap - EXIT INT TERM
-              if [[ "$complete" == false ]]; then
-                if [[ "$env_changed" == true ]]; then
-                  if mv -f -- "$backup" "$env_file"; then
-                    if [[ "$apps_changed" == true ]]; then
-                      if replicas rollback && { [[ "$initial_mode" == single ]] || replicas "$restore_command"; }; then
-                        echo 'Vorherige App-Konfiguration und Topologie wiederhergestellt.'
-                      else
-                        echo 'Die vorherige Topologie konnte nicht vollständig wiederhergestellt werden.' >&2
-                      fi
+          cleanup() {
+            local result=$?
+            trap - EXIT INT TERM
+            if [[ "$complete" == false ]]; then
+              if [[ "$env_changed" == true ]]; then
+                if mv -f -- "$backup" "$env_file"; then
+                  if [[ "$apps_changed" == true ]]; then
+                    if replicas rollback && { [[ "$initial_mode" == single ]] || replicas "$restore_command"; }; then
+                      echo 'Vorherige App-Konfiguration und Topologie wiederhergestellt.'
+                    else
+                      echo 'Die vorherige Topologie konnte nicht vollständig wiederhergestellt werden.' >&2
                     fi
-                  else
-                    echo 'Wiederherstellung der Betreiberkonfiguration fehlgeschlagen.' >&2
-                    echo "Die gesicherte Betreiberkonfiguration liegt unter $backup." >&2
-                    backup=''
                   fi
-                fi
-                if [[ "$encoder_started" == true ]]; then
-                  scripts/prod-compose.sh --profile encoder stop wordcloud-encoder || true
+                else
+                  echo 'Wiederherstellung der Betreiberkonfiguration fehlgeschlagen.' >&2
+                  echo "Die gesicherte Betreiberkonfiguration liegt unter $backup." >&2
+                  backup=''
                 fi
               fi
-              rm -f -- "$backup" "$next_env"
-              unlock_operation
-              exit "$result"
+              if [[ "$encoder_started" == true ]]; then
+                scripts/prod-compose.sh --profile encoder stop wordcloud-encoder || true
+              fi
+            fi
+            rm -f -- "$backup" "$next_env"
+            unlock_operation
+            exit "$result"
+          }
+          trap cleanup EXIT
+          trap 'exit 130' INT
+          trap 'exit 143' TERM
+
+          persist_encoder=''
+          if docker ps --format '{{.Names}}' | grep -Fxq arsnova-v3-wordcloud-encoder; then
+            echo 'Vorhandenen Encoder über den App-Socket prüfen.'
+          else
+            [[ ! -e .deploy-state/text-sidecars.env ]] || {
+              echo 'Vorhandener Sidecar-Rollout muss vor der Ersteinrichtung geprüft werden.' >&2
+              exit 1
             }
-            trap cleanup EXIT
-            trap 'exit 130' INT
-            trap 'exit 143' TERM
+            docker pull "$E5_IMAGE"
+            [[ "$(docker image inspect --format '{{.Os}}/{{.Architecture}}' "$E5_IMAGE")" == linux/amd64 ]]
+            encoder_started=true
+            WORD_CLOUD_ENCODER_IMAGE="$E5_IMAGE" scripts/prod-compose.sh --profile encoder up \
+              -d --no-deps --pull never --wait --wait-timeout 180 wordcloud-encoder
+            [[ "$(docker inspect --format '{{.Config.Image}} {{.HostConfig.NetworkMode}}' arsnova-v3-wordcloud-encoder)" == "$E5_IMAGE none" ]]
+            persist_encoder=$E5_IMAGE
+          fi
 
-            persist_encoder=''
-            if docker ps --format '{{.Names}}' | grep -Fxq arsnova-v3-wordcloud-encoder; then
-              echo 'Vorhandenen Encoder über den App-Socket prüfen.'
-            else
-              [[ ! -e .deploy-state/text-sidecars.env ]] || {
-                echo 'Vorhandener Sidecar-Rollout muss vor der Ersteinrichtung geprüft werden.' >&2
-                exit 1
-              }
-              docker pull "$E5_IMAGE"
-              [[ "$(docker image inspect --format '{{.Os}}/{{.Architecture}}' "$E5_IMAGE")" == linux/amd64 ]]
-              encoder_started=true
-              WORD_CLOUD_ENCODER_IMAGE="$E5_IMAGE" scripts/prod-compose.sh --profile encoder up \
-                -d --no-deps --pull never --wait --wait-timeout 180 wordcloud-encoder
-              [[ "$(docker inspect --format '{{.Config.Image}} {{.HostConfig.NetworkMode}}' arsnova-v3-wordcloud-encoder)" == "$E5_IMAGE none" ]]
-              persist_encoder=$E5_IMAGE
-            fi
-
-            docker exec -i arsnova-v3-app node --input-type=module - < deploy/text-analysis-readiness.mjs
-            awk -v encoder="$persist_encoder" '
-              /^[[:space:]]*(export[[:space:]]+)?WORD_CLOUD_SEMANTIC_ENABLED[[:space:]]*=/ { next }
-              encoder && /^[[:space:]]*(export[[:space:]]+)?WORD_CLOUD_ENCODER_IMAGE[[:space:]]*=/ { next }
-              { print }
-              END {
-                print "WORD_CLOUD_SEMANTIC_ENABLED=true"
-                if (encoder) print "WORD_CLOUD_ENCODER_IMAGE=" encoder
-              }
-            ' "$env_file" > "$next_env"
-            chmod --reference="$env_file" "$next_env"
-            env_changed=true
-            mv -f -- "$next_env" "$env_file"
-            apps_changed=true
-            replicas rollback
-            if [[ "$initial_mode" != single ]]; then
-              replicas "$restore_command"
-            fi
-            [[ "$(replicas mode)" == "$initial_mode" ]]
-            probe_app arsnova-v3-app
-            if [[ "$initial_mode" != single ]]; then
-              probe_app arsnova-v3-app-b
-            fi
-            if [[ "$initial_mode" == triple ]]; then
-              probe_app arsnova-v3-app-c
-            fi
-            docker exec -i arsnova-v3-app node --input-type=module - https://arsnova.click --verify-instance-create-policy \
-              < scripts/verify-production-serving.mjs
-            docker exec arsnova-v3-app node --input-type=module -e '
-              const response = await fetch("https://arsnova.click/trpc/health.openWeightLlmProbe?input=%7B%7D", {
-                signal: AbortSignal.timeout(10000),
-              });
-              const result = (await response.json()).result?.data;
-              if (!response.ok || result?.enabled !== false || result?.overall !== "disabled") process.exit(1);
-            '
-            complete=true
-            printf '%s\n' 'Ähnlichkeitsgruppierung aktiv. Private LLM-Inferenz bleibt aus.'
-            ARSNOVA_INSTALL_E5
+          docker exec -i arsnova-v3-app node --input-type=module - < deploy/text-analysis-readiness.mjs
+          awk -v encoder="$persist_encoder" '
+            /^[[:space:]]*(export[[:space:]]+)?WORD_CLOUD_SEMANTIC_ENABLED[[:space:]]*=/ { next }
+            encoder && /^[[:space:]]*(export[[:space:]]+)?WORD_CLOUD_ENCODER_IMAGE[[:space:]]*=/ { next }
+            { print }
+            END {
+              print "WORD_CLOUD_SEMANTIC_ENABLED=true"
+              if (encoder) print "WORD_CLOUD_ENCODER_IMAGE=" encoder
+            }
+          ' "$env_file" > "$next_env"
+          chmod --reference="$env_file" "$next_env"
+          env_changed=true
+          mv -f -- "$next_env" "$env_file"
+          apps_changed=true
+          replicas rollback
+          if [[ "$initial_mode" != single ]]; then
+            replicas "$restore_command"
+          fi
+          [[ "$(replicas mode)" == "$initial_mode" ]]
+          probe_app arsnova-v3-app
+          if [[ "$initial_mode" != single ]]; then
+            probe_app arsnova-v3-app-b
+          fi
+          if [[ "$initial_mode" == triple ]]; then
+            probe_app arsnova-v3-app-c
+          fi
+          docker exec -i arsnova-v3-app node --input-type=module - https://arsnova.click --verify-instance-create-policy \
+            < scripts/verify-production-serving.mjs
+          docker exec arsnova-v3-app node --input-type=module -e '
+            const response = await fetch("https://arsnova.click/trpc/health.openWeightLlmProbe?input=%7B%7D", {
+              signal: AbortSignal.timeout(10000),
+            });
+            const result = (await response.json()).result?.data;
+            if (!response.ok || result?.enabled !== false || result?.overall !== "disabled") process.exit(1);
+          '
+          complete=true
+          printf '%s\n' 'Ähnlichkeitsgruppierung aktiv. Private LLM-Inferenz bleibt aus.'
+          ARSNOVA_INSTALL_E5
