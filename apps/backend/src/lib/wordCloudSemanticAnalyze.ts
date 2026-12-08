@@ -624,7 +624,7 @@ async function runSemanticEncoderJob(
       canCacheClusters,
       options,
     );
-    const rawClusters = clusterWordCloudEmbeddings(resolved.embeddings);
+    const rawClusters = clusterWordCloudEmbeddings(resolved.embeddings, input);
     if (canCacheClusters()) {
       purgeExpiredSessionClusters(hooks.now());
       if (

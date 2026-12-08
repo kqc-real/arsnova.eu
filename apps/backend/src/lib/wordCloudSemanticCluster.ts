@@ -12,6 +12,11 @@ import {
   type WordCloudAnalysisSourceItem,
   type AnalyzeWordCloudInput,
 } from '@arsnova/shared-types';
+import {
+  shortAnswerKey,
+  wordCloudPairRule,
+  type WordCloudGroupingContext,
+} from './wordCloudPairRules';
 
 const freetextIdentityKey = randomBytes(32);
 
@@ -71,7 +76,7 @@ function pairwiseCosineMatrix(vectors: readonly (readonly number[])[]): number[]
   return matrix;
 }
 
-/** Complete-Linkage: schwächste Kosinusähnlichkeit zwischen den zwei Gruppen (Schwelle 0,87). */
+/** Complete-Linkage uses the weakest pair and rejects a merge on any ineligible pair. */
 function completeLinkage(
   left: readonly number[],
   right: readonly number[],
@@ -84,6 +89,7 @@ function completeLinkage(
     for (const rightIndex of right) {
       const score = row[rightIndex];
       if (score === undefined) continue;
+      if (score < 0) return score;
       if (score < min) {
         min = score;
       }
@@ -175,14 +181,33 @@ function extractiveLabel(
  */
 export function clusterWordCloudEmbeddings(
   embeddings: readonly WordCloudEmbedding[],
-  threshold = WORD_CLOUD_SEMANTIC_COSINE_THRESHOLD,
+  context?: WordCloudGroupingContext,
 ): WordCloudSemanticCluster[] {
   if (embeddings.length === 0) {
     return [];
   }
+  const sourcesByAnswer = new Map<string | number, number[]>();
+  for (const [index, item] of embeddings.entries()) {
+    const key = context?.channel === 'FREETEXT' ? shortAnswerKey(item.text, context.locale) : index;
+    const sources = sourcesByAnswer.get(key);
+    if (sources) sources.push(index);
+    else sourcesByAnswer.set(key, [index]);
+  }
+  const sources = [...sourcesByAnswer.values()];
+  const representatives = sources.map(([index]) => embeddings[index!]!);
   const vectors = embeddings.map((item) => item.vector);
-  const matrix = pairwiseCosineMatrix(vectors);
-  const nodes: Array<{ members: number[] }> = embeddings.map((_, index) => ({ members: [index] }));
+  const matrix = pairwiseCosineMatrix(representatives.map((item) => item.vector));
+  const allowPair = context?.channel
+    ? wordCloudPairRule(
+        representatives.map(({ text }) => text),
+        context,
+      )
+    : (_left: number, _right: number, cosine: number) =>
+        cosine >= WORD_CLOUD_SEMANTIC_COSINE_THRESHOLD;
+  const eligible = matrix.map((row, left) =>
+    row.map((score, right) => (allowPair(left, right, score) ? score : -1)),
+  );
+  const nodes: Array<{ members: number[] }> = sources.map((_, index) => ({ members: [index] }));
 
   while (nodes.length > 1) {
     let bestLeft = 0;
@@ -190,7 +215,7 @@ export function clusterWordCloudEmbeddings(
     let bestScore = Number.NEGATIVE_INFINITY;
     for (let i = 0; i < nodes.length; i += 1) {
       for (let j = i + 1; j < nodes.length; j += 1) {
-        const score = completeLinkage(nodes[i]!.members, nodes[j]!.members, matrix);
+        const score = completeLinkage(nodes[i]!.members, nodes[j]!.members, eligible);
         if (score > bestScore) {
           bestScore = score;
           bestLeft = i;
@@ -198,7 +223,7 @@ export function clusterWordCloudEmbeddings(
         }
       }
     }
-    if (bestScore < threshold) {
+    if (bestScore < 0) {
       break;
     }
     const merged = {
@@ -210,10 +235,14 @@ export function clusterWordCloudEmbeddings(
   }
 
   return nodes.map((node) => {
-    const confidence = meanPairwiseCosine(node.members, matrix);
-    const labelSource = extractiveLabel(node.members, embeddings, vectors);
+    const memberIndexes = node.members.flatMap((index) => sources[index]!);
+    const confidence =
+      node.members.length === 1 && memberIndexes.length > 1
+        ? 1
+        : meanPairwiseCosine(node.members, matrix);
+    const labelSource = extractiveLabel(memberIndexes, embeddings, vectors);
     return {
-      memberIds: node.members
+      memberIds: memberIndexes
         .map((index) => embeddings[index]?.id)
         .filter((id): id is string => Boolean(id)),
       label: labelSource.label,
