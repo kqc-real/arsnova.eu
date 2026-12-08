@@ -37,11 +37,40 @@ der Änderung an `.env.production` übernimmt weiterhin den verifizierten
 Release-Wert. Der nächste erfolgreiche automatische CI-Release aktiviert
 spaCy wieder.
 
-## Separater Encoder-Rollout und ältere Installationen
+## E5 im App-Release
 
-Der manuelle Operator kann den Encoder mit der laufenden spaCy-Referenz
-aktualisieren. An Installationen ohne spaCy-Referenz im App-Deploy-Snapshot
-kann er weiterhin beide Sidecars gemeinsam verwalten.
+CI baut und scannt auch das E5-Image nativ für amd64 und ARM64. Die Tags
+lauten `e5-small-<App-Commit>` auf ARM64 und `e5-small-<App-Commit>-amd64`
+auf amd64. Der automatische Release erhält `DEPLOY_ENCODER_IMAGE`, prüft
+Digest und Architektur und startet E5 vor dem App-Writer. Die Readiness
+prüft für alle fünf Sprachfassungen 384-dimensionale E5-Vektoren auf dem
+Unix-Socket. Nach der Replikatumschaltung prüft der Release jedes App-Replikat.
+Antwortet ein belegter Encoder mit HTTP 503, wiederholt die Probe den Aufruf
+mit begrenzten Wartezeiten.
+
+Der Release speichert den E5-Digest in `.deploy-state/current.state` und
+die laufende Referenz und Aktivierung in `.env.arsnova-image`. Beim ersten
+CI-Wechsel übernimmt der vorherige Snapshot den bereits laufenden lokalen
+Encoder, sofern die alte App ihn verwendet hat. Ein Docker-Image-Halter
+schützt diese Image-ID gegen Bereinigung. Rollback und Recover verwenden
+den Encoder ihres jeweiligen Snapshots. Ein vorheriger Stand ohne aktiven
+Encoder deaktiviert die Gruppierung wieder. Liest der Zielstand den Schalter
+ausschließlich aus `.env.production`, schreibt der Rückweg dort den
+Snapshot-Wert für App A und die Replikate.
+
+Für einen manuellen Release gilt `WORD_CLOUD_SEMANTIC_ENABLED` aus
+`.env.production`. Setze für einen neuen E5-Digest `DEPLOY_ENCODER_IMAGE`.
+Für eine vorübergehende Abschaltung den Schalter auf `false` setzen und den
+manuellen Digest-Deploy ausführen. Beim nächsten CI-Release wird E5 wieder
+aktiviert. Die private LLM-Inferenz bleibt separat. Für Ziele aus
+`DEPLOY_LLM_DISABLED_TARGETS` prüft der Release ihren abgeschalteten Zustand
+auch in den App-Replikaten.
+
+## Separater Sidecar-Rollout für Installationen ohne verwalteten E5-Release
+
+Die folgenden Schritte gelten für getrennt verwaltete Sidecars. Auf einem
+durch den App-Release verwalteten Host erfolgen E5-Wechsel und Rollback
+über den Digest-Deploy.
 
 ## Images bauen und in Staging prüfen
 
@@ -50,7 +79,7 @@ Git-Commit und verwendet dessen vollständigen SHA als Tag und OCI-Label.
 Der Build läuft für die Architektur des Builders. Für den separaten Encoder-Rollout einen Builder der Zielarchitektur verwenden.
 Die Ausgabe enthält die beiden lokalen Image-IDs zur eindeutigen Auswahl.
 Der spaCy-Build prüft die SHA-256-Werte der vier Sprachmodell-Wheels und der Trainingsdaten für das italienische Modell. Die Pins stehen in `docker/spacy/requirements-models.txt` und `docker/spacy/train_italian.py`.
-Der Encoder-Build lädt aus der im Dockerfile festgelegten Xenova-Revision
+Der Encoder-Build installiert verfügbare Debian-Sicherheitsupdates und entfernt pip und setuptools nach der Paketprüfung. Er lädt aus der im Dockerfile festgelegten Xenova-Revision
 und bricht bei fehlenden oder abweichenden Dateien aus
 `docker/wordcloud-encoder/model.sha256` ab. Bei einem Update Revision und
 geprüfte Sollhashes gemeinsam aktualisieren.

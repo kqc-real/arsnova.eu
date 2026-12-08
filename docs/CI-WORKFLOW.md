@@ -362,7 +362,7 @@ nicht die offene S6.5-Zielhostabnahme.
 
 ### 4.14 trivy-image
 
-- **Was?** Lädt je Architektur das App-/spaCy-Artefakt aus dem Docker-Build,
+- **Was?** Lädt je Architektur das Artefakt mit App, spaCy und E5 aus dem Docker-Build,
   prüft Commit, Archiv-SHA-256, Image-ID und Plattform und scannt beide Images
   mit `TRIVY_PLATFORM=linux/<arch>` (HIGH/CRITICAL). Der Scan hat nur Leserechte
   (`contents: read`). Der bestehende Pflichtcheck `Trivy Image Scan` meldet
@@ -376,7 +376,7 @@ nicht die offene S6.5-Zielhostabnahme.
 ### 4.14b publish-image
 
 - **Was?** Nur bei `push` auf `main` und nur nach erfolgreichem `trivy-image`:
-  lädt und verifiziert beide gescannten App-/spaCy-Artefakte erneut und
+  lädt und verifiziert beide gescannten Release-Artefakte mit App, spaCy und E5 erneut und
   veröffentlicht sie als plattformspezifische Digests in
   `ghcr.io/kqc-real/arsnova.eu`. Die ARM64-Commit-Tags bleiben erhalten. Die
   entsprechenden amd64-Tags enden auf `-amd64`. Die Outputs
@@ -404,7 +404,7 @@ nicht die offene S6.5-Zielhostabnahme.
   [../scripts/ci/save-production-image.sh](../scripts/ci/save-production-image.sh).
 - **Wann?** Nach `build`, außer bei `schedule`.
 - **Warum?** Build, Laufzeittest, Scan und Publish verwenden pro Plattform
-  dasselbe gebaute Image-Paar.
+  dieselben gebauten Images für App, spaCy und E5.
 
 ### 4.16 deploy-freshness
 
@@ -424,9 +424,9 @@ nicht die offene S6.5-Zielhostabnahme.
 
 - **Was?** Rollt den geprüften Commit per SSH auf jeden ausgewählten
   Produktionshost aus. Der ARM64-Job verwendet `production`, der amd64-Job
-  `production-amd64`. Jeder Job lädt die Secrets und das Digest-Paar für sein
+  `production-amd64`. Jeder Job lädt die Secrets und die Digests der App und beider Sidecars für sein
   Ziel und hält eine hostbezogene CI-Sperre. Der Release-Runner prüft Host, App
-  und spaCy gegen die gewählte Architektur, bevor er Replikate umschaltet.
+  sowie spaCy und E5 gegen die gewählte Architektur, bevor er Replikate umschaltet.
   Unter der Produktionssperre führt er auch Checkout, Rollout und einen
   gegebenenfalls nötigen Rollback auf diesem Host aus.
   [../scripts/deploy.sh](../scripts/deploy.sh) setzt `ARSNOVA_IMAGE`,
@@ -492,7 +492,7 @@ Vor dem eigentlichen Deploy müssen erfolgreich sein:
 13. audit
 14. trivy-fs
 15. trivy-image
-16. publish-image (App- und spaCy-Digests pro Architektur)
+16. publish-image (App-, spaCy- und E5-Digests pro Architektur)
 17. deploy-freshness (`should_deploy=true`)
 
 Wenn eines der Quality-Gates (1–16) fehlschlägt, wird nicht deployt. Wenn danach

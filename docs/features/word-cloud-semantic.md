@@ -216,7 +216,7 @@ Bühne verwendet die bereits projizierte Herkunft und zeigt einen kurzen Hinweis
 
 ## Betrieb
 
-Der Encoder läuft als **optionaler Sidecar** hinter dem Backend, analog spaCy: Compose-Profil `encoder`, Unix-Socket, `network_mode: none`, kein öffentlicher Port. Alternativ internes HTTP analog 8.9c (`WORD_CLOUD_ENCODER_URL`), nur Loopback (`localhost`, `127.0.0.0/8`, `::1`) oder RFC1918/`fc00::/7`-Literale. Browser sprechen den Dienst nie an. Öffentliche DNS-Namen, öffentliche IPs und SaaS-Hosts sind blockiert. `deploy.sh` startet den Encoder nicht.
+Der Encoder läuft als **optionaler Sidecar** hinter dem Backend, analog spaCy: Compose-Profil `encoder`, Unix-Socket, `network_mode: none`, kein öffentlicher Port. Alternativ internes HTTP analog 8.9c (`WORD_CLOUD_ENCODER_URL`), nur Loopback (`localhost`, `127.0.0.0/8`, `::1`) oder RFC1918/`fc00::/7`-Literale. Browser sprechen den Dienst nie an. Öffentliche DNS-Namen, öffentliche IPs und SaaS-Hosts sind blockiert. CI startet den Encoder auf amd64 und ARM64 mit dem App-Release und verwendet den lokalen Socket.
 Am Unix-Socket kündigt die App den POST-Body mit `Expect: 100-continue` an.
 Der Encoder bestätigt verfügbare Kapazität mit `100 Continue`. Bei Auslastung
 antwortet er vor der Übertragung des Korpus mit HTTP 503 und beendet die
@@ -334,7 +334,7 @@ Der Modelltest liegt in `docker/wordcloud-encoder/tests/test_model.py`. Er läuf
 
 Am 12. November 2026 liefen im isolierten lokalen Artillery-Test 500 Joins, 500 WebSocket-Verbindungen, 500 Votes und 100 Q&A-Einreichungen erfolgreich. Ab 401 Joins liefen parallel je eine Lemmatisierung und eine semantische Freitextanalyse in jeder der fünf Sprachen. Alle zehn Aufträge erreichten den regulären Sidecar-Pfad. Der Test nutzte eine gemeinsame Loopback-Adresse und enthielt keine parallelen Qwen-Aufträge.
 
-Beim Update zuerst die Sidecar-Images mit Unterstützung für alle fünf Locales bereitstellen. Anschließend die App mit den neuen Analyseversionen ausrollen. Ein älterer Sidecar lehnt die zusätzlichen Locales ab. Bei einem Encoder-Rollback zuerst die App zurückrollen oder den Encoder per `WORD_CLOUD_SEMANTIC_ENABLED=false` deaktivieren. Für eine vorübergehende spaCy-Abschaltung im Produktionsbetrieb gilt der [manuelle Release-Ablauf](../operations/PRODUCTION-TEXT-SIDECARS.md#spacy-vorübergehend-abschalten).
+Der automatische Release prüft den E5-Digest vor dem App-Start und die fünf Sprachfassungen in den App-Replikaten. Für Rollback oder vorübergehende Abschaltung gilt der [Sidecar-Release-Ablauf](../operations/PRODUCTION-TEXT-SIDECARS.md).
 
 CI-Fixtures (geometrische Einheitsvektoren, kein Modell-Download): die drei Klausur-Paraphrasen zu Kapitel 4 fallen zusammen; Folien vs. Beamer-Hänger nicht. Dasselbe Seed auf Englisch (exam / slides / projector). Die Freitext-Fixtures prüfen je Sprache drei getrennte Familien — Stimmungssätze, Einwortsynonyme und lange TCP-Fachsätze — sowie fachfremde Gegenbeispiele. Echtes e5 läuft nur im gebauten Image.
 

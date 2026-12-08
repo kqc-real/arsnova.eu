@@ -146,6 +146,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd
+        with:
+          fetch-depth: 2
 
       - name: Run actionlint
         uses: raven-actions/actionlint@3d39aea434753780c3b3d4a1a31c854b4dbf49d7
@@ -1986,6 +1988,7 @@ jobs:
           set -euo pipefail
           bash scripts/ci/load-production-image.sh "$ARTIFACT_DIR" "$GITHUB_SHA" "$EXPECTED_PLATFORM"
           bash scripts/ci/load-production-image.sh "$ARTIFACT_DIR/spacy" "$GITHUB_SHA" "$EXPECTED_PLATFORM"
+          bash scripts/ci/load-production-image.sh "$ARTIFACT_DIR/encoder" "$GITHUB_SHA" "$EXPECTED_PLATFORM"
 
       - name: Run Trivy image scan
         if: needs.changes.outputs.docs_only != 'true'
@@ -2005,6 +2008,17 @@ jobs:
           TRIVY_PLATFORM: linux/${{ matrix.arch }}
         with:
           image-ref: arsnova-spacy:3.8.15-pos1
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: '1'
+
+      - name: Run Trivy E5 image scan
+        if: needs.changes.outputs.docs_only != 'true'
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25
+        env:
+          TRIVY_PLATFORM: linux/${{ matrix.arch }}
+        with:
+          image-ref: arsnova-wordcloud-encoder:e5-small
           severity: HIGH,CRITICAL
           ignore-unfixed: true
           exit-code: '1'
@@ -2057,8 +2071,10 @@ jobs:
     outputs:
       image_ref_arm64: ${{ steps.push_ghcr.outputs.image_ref_arm64 }}
       spacy_image_ref_arm64: ${{ steps.push_ghcr.outputs.spacy_image_ref_arm64 }}
+      encoder_image_ref_arm64: ${{ steps.push_ghcr.outputs.encoder_image_ref_arm64 }}
       image_ref_amd64: ${{ steps.push_ghcr.outputs.image_ref_amd64 }}
       spacy_image_ref_amd64: ${{ steps.push_ghcr.outputs.spacy_image_ref_amd64 }}
+      encoder_image_ref_amd64: ${{ steps.push_ghcr.outputs.encoder_image_ref_amd64 }}
 
     steps:
       - name: Docs-only fast pass
@@ -2151,6 +2167,18 @@ jobs:
           cache-from: type=gha,scope=spacy-production-${{ matrix.arch }}
           cache-to: type=gha,mode=max,scope=spacy-production-${{ matrix.arch }}
 
+      - name: Build and load the paired E5 image
+        if: needs.changes.outputs.docs_only != 'true'
+        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8
+        with:
+          context: docker/wordcloud-encoder
+          push: false
+          load: true
+          platforms: linux/${{ matrix.arch }}
+          tags: arsnova-wordcloud-encoder:e5-small
+          cache-from: type=gha,scope=encoder-production-${{ matrix.arch }}
+          cache-to: type=gha,mode=max,scope=encoder-production-${{ matrix.arch }}
+
       - name: Test the Italian model in the production spaCy image
         if: needs.changes.outputs.docs_only != 'true'
         run: |
@@ -2185,6 +2213,9 @@ jobs:
           YJS_WS_HOST=0.0.0.0
           TRUST_PROXY_HOPS=1
           ARSNOVA_IMAGE=arsnova-eu:production
+          ARSNOVA_RELEASE_NLP_ENABLED=true
+          ARSNOVA_RELEASE_WORD_CLOUD_SEMANTIC_ENABLED=true
+          OPEN_WEIGHT_LLM_ENABLED=false
           EOF
           printf '%s\n' '{"available":true}' > "$RUNNER_TEMP/well-known-smoke.json"
           cat > "$RUNNER_TEMP/runtime-smoke.compose.yml" <<'EOF'
@@ -2199,7 +2230,7 @@ jobs:
                     create_host_path: false
           EOF
           runtime_compose=(docker compose -f docker-compose.prod.yml
-            -f "$RUNNER_TEMP/runtime-smoke.compose.yml" --env-file .env.production)
+            -f "$RUNNER_TEMP/runtime-smoke.compose.yml" --env-file .env.production --profile nlp --profile encoder)
           cleanup() {
             "${runtime_compose[@]}" \
               down --volumes --remove-orphans >/dev/null 2>&1 || true
@@ -2223,8 +2254,12 @@ jobs:
           }
 
           "${runtime_compose[@]}" config --quiet
+          bash scripts/ci/assert-native-platform.sh ${{ matrix.arch }} arsnova-wordcloud-encoder:e5-small
+          "${runtime_compose[@]}" up -d --wait --wait-timeout 180 spacy wordcloud-encoder
           "${runtime_compose[@]}" up -d app
           wait_for_app
+          "${runtime_compose[@]}" exec -T app node --input-type=module - --encoder-release true \
+            < deploy/text-analysis-readiness.mjs
 
           "${runtime_compose[@]}" exec -T app node --input-type=module -e '
             const response = await fetch("http://127.0.0.1:3000/trpc/instance.getCreatePolicy", {
@@ -2357,6 +2392,11 @@ jobs:
             "${{ runner.temp }}/production-image/spacy" \
             "${{ github.sha }}"
 
+          scripts/ci/save-production-image.sh \
+            arsnova-wordcloud-encoder:e5-small \
+            "${{ runner.temp }}/production-image/encoder" \
+            "${{ github.sha }}"
+
       - name: Upload production image artifact
         if: needs.changes.outputs.docs_only != 'true'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -2467,6 +2507,7 @@ jobs:
       DEPLOY_DISABLE_PRIVATE_LLM: ${{ matrix.target.disable_private_llm }}
       DEPLOY_IMAGE: ${{ needs.publish-image.outputs[format('image_ref_{0}', matrix.target.arch)] }}
       DEPLOY_SPACY_IMAGE: ${{ needs.publish-image.outputs[format('spacy_image_ref_{0}', matrix.target.arch)] }}
+      DEPLOY_ENCODER_IMAGE: ${{ needs.publish-image.outputs[format('encoder_image_ref_{0}', matrix.target.arch)] }}
       DEPLOY_SMOKE_URL: https://${{ secrets[format('DEPLOY_HOST{0}', matrix.target.secret_suffix)] }}
 
     steps:
@@ -2482,7 +2523,8 @@ jobs:
           : "${DEPLOY_SSH_KEY:?Missing SSH key for selected target}"
           : "${DEPLOY_IMAGE:?Missing app digest for selected architecture}"
           : "${DEPLOY_SPACY_IMAGE:?Missing spaCy digest for selected architecture}"
-          echo "Deploy $DEPLOY_SHA to $ARSNOVA_REQUIRED_DEPLOY_ARCH with $DEPLOY_IMAGE and $DEPLOY_SPACY_IMAGE"
+          : "${DEPLOY_ENCODER_IMAGE:?Missing E5 digest for selected architecture}"
+          echo "Deploy $DEPLOY_SHA to $ARSNOVA_REQUIRED_DEPLOY_ARCH with $DEPLOY_IMAGE, $DEPLOY_SPACY_IMAGE and $DEPLOY_ENCODER_IMAGE"
 
       - name: Deploy via SSH
         id: release
@@ -2492,7 +2534,7 @@ jobs:
           username: ${{ secrets[format('DEPLOY_USER{0}', matrix.target.secret_suffix)] }}
           key: ${{ secrets[format('DEPLOY_SSH_KEY{0}', matrix.target.secret_suffix)] }}
           port: 22
-          envs: DEPLOY_DIR,DEPLOY_BRANCH,DEPLOY_SHA,DEPLOY_IMAGE,DEPLOY_SPACY_IMAGE,DEPLOY_SMOKE_URL,ARSNOVA_REQUIRED_DEPLOY_ARCH,DEPLOY_DISABLE_PRIVATE_LLM,DEPLOY_RUN_KEY
+          envs: DEPLOY_DIR,DEPLOY_BRANCH,DEPLOY_SHA,DEPLOY_IMAGE,DEPLOY_SPACY_IMAGE,DEPLOY_ENCODER_IMAGE,DEPLOY_SMOKE_URL,ARSNOVA_REQUIRED_DEPLOY_ARCH,DEPLOY_DISABLE_PRIVATE_LLM,DEPLOY_RUN_KEY
           command_timeout: 25m
           script: |
             set -e
@@ -2501,6 +2543,7 @@ jobs:
             export DEPLOY_SHA="$DEPLOY_SHA"
             export DEPLOY_IMAGE="$DEPLOY_IMAGE"
             export DEPLOY_SPACY_IMAGE="$DEPLOY_SPACY_IMAGE"
+            export DEPLOY_ENCODER_IMAGE="$DEPLOY_ENCODER_IMAGE"
             export ARSNOVA_REQUIRED_DEPLOY_ARCH="$ARSNOVA_REQUIRED_DEPLOY_ARCH"
             export DEPLOY_DISABLE_PRIVATE_LLM="$DEPLOY_DISABLE_PRIVATE_LLM"
             # Der Checkout selbst braucht freien Platz. Ein volles Dateisystem

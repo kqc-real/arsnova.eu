@@ -711,11 +711,12 @@ Das Repository enthält die aktuelle Produktionsvorlage in [`docker-compose.prod
   veröffentlichten spaCy-Digest mit aus. Die App bindet `spacy_socket`
   schreibgeschützt ein. Die Vorlage lässt NLP ausgeschaltet.
   [Sidecar-Rollout](operations/PRODUCTION-TEXT-SIDECARS.md)
-- Der optionale Word-Cloud-Encoder (Story 1.14c Stufe 1) ist ein eigenes Python-Image ohne
-  TCP-Port, Compose-Profil `encoder`. `deploy.sh` startet ihn nicht. Die App mountet
-  `wordcloud_encoder_socket` read-only; `WORD_CLOUD_SEMANTIC_ENABLED` kommt aus
-  `.env.production` und bleibt Default `false`. Modell `intfloat/multilingual-e5-small`
-  (Apache-2.0): [word-cloud-semantic.md](features/word-cloud-semantic.md).
+- Der Wortwolken-Encoder (Story 1.14c Stufe 1) läuft im Compose-Profil
+  `encoder` ohne Netzwerk. Die App mountet `wordcloud_encoder_socket`
+  schreibgeschützt. CI aktiviert E5 bei jedem App-Release auf amd64 und ARM64.
+  Die Produktionsvorlage führt für manuelle Installationen weiterhin
+  `WORD_CLOUD_SEMANTIC_ENABLED=false`.
+  [Wortwolken-Encoder](features/word-cloud-semantic.md)
 - Fixe Laufzeitwerte (`PORT`, `HOST`, `WS_PORT`, `WS_HOST`, `YJS_WS_PORT`, `YJS_WS_HOST`, `NODE_ENV`) sind im Compose bzw. in `.env.production` gesetzt; Secrets und Verbindungsdaten kommen aus `.env.production`.
 - Der tRPC-WebSocket-Server begrenzt global aktive Verbindungen und Upgrades
   sowie Nachrichten je Verbindung/global. Die 1.200-/3.000-Defaults tragen
@@ -785,15 +786,16 @@ Releases. Die Umschaltung von `www` auf die kanonische HTTPS-Origin in
 Abschnitt 5.3 stellt sicher, dass auch das Produktfeedback dieselbe Origin
 wie `PUBLIC_FRONTEND_URL` verwendet.
 
-Automatische CI-Releases aktivieren spaCy auf amd64 und ARM64. Sie liefern
-den spaCy-Digest zum App-Commit und prüfen die deutsche Lemmatisierung einer
-Einwortantwort über den Unix-Socket im laufenden App-Container. Compose
-übernimmt die Release-Einstellung bei späteren Starts der App und ihrer
-Replikate aus `.env.arsnova-image`. Bei einem manuellen Deploy mit
-`NLP_ENABLED=true` muss `DEPLOY_SPACY_IMAGE` den spaCy-Registry-Digest zum
-App-Commit enthalten. Rollback und Recover verwenden den jeweiligen
-Deploy-Snapshot. Den optionalen Wortwolken-Encoder separat gemäß dem
-[Sidecar-Rollout](operations/PRODUCTION-TEXT-SIDECARS.md) betreiben.
+Automatische CI-Releases aktivieren spaCy und E5 auf amd64 und ARM64.
+Sie liefern die beiden architekturspezifischen Digests zum App-Commit.
+Der Release prüft spaCy und E5 über ihre Unix-Sockets. Compose übernimmt
+die Release-Einstellungen bei späteren Starts der App und ihrer Replikate
+aus `.env.arsnova-image`. Für manuelle Releases gibt `DEPLOY_SPACY_IMAGE`
+den Digest für `NLP_ENABLED=true` an. Bei manuell aktiviertem
+`WORD_CLOUD_SEMANTIC_ENABLED=true` einen neuen E5-Digest über
+`DEPLOY_ENCODER_IMAGE` übergeben. Rollback und Recover verwenden den
+jeweiligen Deploy-Snapshot.
+[Sidecar-Rollout](operations/PRODUCTION-TEXT-SIDECARS.md)
 
 W2.4b wird bewusst zweistufig ausgerollt:
 
@@ -898,6 +900,7 @@ export DEPLOY_IMAGE='ghcr.io/kqc-real/arsnova.eu@sha256:<64-hex>'
 export DEPLOY_SHA='<40-hex-commit>'
 export DEPLOY_BRANCH=main
 # export DEPLOY_SPACY_IMAGE='ghcr.io/kqc-real/arsnova.eu@sha256:<spaCy-Digest>'
+# export DEPLOY_ENCODER_IMAGE='ghcr.io/kqc-real/arsnova.eu@sha256:<E5-Digest>'
 git fetch --prune origin "$DEPLOY_BRANCH" &&
   git cat-file -e "${DEPLOY_SHA}^{commit}" &&
   git checkout --detach --force "$DEPLOY_SHA" &&
@@ -911,7 +914,7 @@ Bei späteren manuellen Deploys kann der bereits installierte Helfer
 übernehmen. Den Checkout aus Abschnitt 7 bei Rollback oder Recover
 überspringen. Das Deploy-Skript liest das Ziel aus dem jeweiligen Snapshot.
 
-CI liest die App- und spaCy-Digests für die gewählte Architektur aus
+CI liest die Digests für App, spaCy und E5 für die gewählte Architektur aus
 `publish-image` und setzt `DEPLOY_SHA` auf den geprüften Commit. Der SSH-Job lädt `scripts/deploy/release.sh` aus
 diesem Commit. Der Runner hält die Produktionssperre über Checkout,
 Digest-Deploy, Replikatfreigabe und öffentlichen Smoke-Test. Der
@@ -920,7 +923,7 @@ Digest-Deploy im Einzelbetrieb führt folgende Schritte aus:
 1. Bootstrap: `DEPLOY_SHA` prüfen und auschecken, **bevor** `scripts/deploy.sh` startet.
 2. `DEPLOY_IMAGE`/`DEPLOY_SHA` erneut prüfen und `ARSNOVA_IMAGE` exportieren (vor Änderung laufender App-Container).
 3. Image für `app` und `pdf-worker` pullen (`compose pull` — **kein** `docker build` / `compose build` auf dem Server), Architektur prüfen und das All-Cache-Purge-Gate im Ziel-Image ausführen. Diese Zielprobe liegt auch bei Rollback/Recover vor dessen Git-Checkout; ein pre-Gate-Image wird abgelehnt, solange noch das sichere installierte Skript läuft.
-4. Architektur-Preflight: Auf dem Docker-Host muss das passende ARM64- oder amd64-Image vorliegen. CI übergibt zusätzlich die erwartete Hostarchitektur. Bei Abweichung bricht der Deploy vor Migration, Containeränderung sowie State- und Env-Schreiben ab. Der automatische Runner prüft das App-/spaCy-Paar bereits vor der Replikatumschaltung ([#229](https://github.com/kqc-real/arsnova.eu/issues/229)).
+4. Architektur-Preflight: Auf dem Docker-Host muss das passende ARM64- oder amd64-Image vorliegen. CI übergibt zusätzlich die erwartete Hostarchitektur. Bei Abweichung bricht der Deploy vor Migration, Containeränderung sowie State- und Env-Schreiben ab. Der automatische Runner prüft alle drei Images bereits vor der Replikatumschaltung ([#229](https://github.com/kqc-real/arsnova.eu/issues/229)).
 5. Vor jeder möglichen Redis-Neuerstellung den bestehenden lokalen Redis prüfen. Ist AOF noch deaktiviert, erzeugt das Skript live einen aktuellen RDB-Snapshot, aktiviert mit `CONFIG SET appendonly yes` AOF und wartet fail-closed auf den erfolgreichen Rewrite. Eine per `WAITAOF` bestätigte Neustartprobe und `DBSIZE` werden für die Prüfung nach der Neuerstellung festgehalten.
 6. PostgreSQL und Redis starten und auf Health warten (`compose up -d --wait`); danach AOF-Status, Neustartprobe und Schlüsselzahl erneut prüfen.
 7. Prisma-Migrationen mit `compose run --rm --no-deps` (kein vorzeitiger Start von `pdf-worker`/`app`).
@@ -1304,7 +1307,7 @@ Branches lösen keinen Produktionsdeploy aus. Ein reiner Doku-Commit auf
 `main` durchläuft die regulären Release-Gates. Der Deploy startet bei
 `DEPLOY_ENABLED=true` nur für den beim Freshness-Check aktuellen
 `main`-Commit. Der SSH-Job lädt den Runner aus genau diesem Commit und
-übergibt pro Ziel das Digest-Paar, die erwartete Architektur und die
+übergibt pro Ziel die Digests für App, spaCy und E5, die erwartete Architektur und die
 öffentliche HTTPS-Smoke-Adresse. Bei zwei ausgewählten Hosts rollen beide
 denselben Commit aus. Jeder Host führt seinen Smoke und einen gegebenenfalls
 nötigen Rollback anhand seines eigenen Deploy-State aus. Der CI-Schritt
@@ -1372,8 +1375,8 @@ Nginx-Freigabe zum Account passen.
 ### 10.5 Manuelles Deploy auf dem Server
 
 Für einen normalen manuellen Deploy den Ablauf aus [Abschnitt 7](#7-deployment-ablauf)
-verwenden. Bei aktivem spaCy den in Abschnitt 7 gezeigten Digest zum
-App-Commit setzen.
+verwenden. Für einen aktiven Sidecar die in Abschnitt 7 gezeigte passende
+Digest-Referenz verwenden.
 
 Wenn der Deploy-State bereits auf den fehlerhaften Release rotiert wurde,
 wählt `--rollback` den Digest aus `previous.state`. Bei einem vor der

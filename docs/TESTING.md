@@ -512,7 +512,7 @@ vorherigen Mutationen nicht versehentlich bestätigen. Die Unit-Suite deckt
 außerdem Reconnect und geänderten Server-`run_id` zwischen Mutation und Barriere
 sowie die auf 25 Sessions begrenzten Bulk-Chunks ab.
 
-Lokal den Encoder nur bewusst starten. Auf **macOS** nicht `npm run docker:up:encoder` für Host-Node erwarten — der Socket im Volume ist unsichtbar. Stattdessen Loopback `WORD_CLOUD_ENCODER_URL=http://127.0.0.1:8790/embed`. Unter Linux im App-Container: `npm run docker:up:encoder`. Produktion: Image selbst bauen, Compose-Profil `encoder`, `WORD_CLOUD_SEMANTIC_ENABLED=true`; Rollback `WORD_CLOUD_SEMANTIC_ENABLED=false` und `stop wordcloud-encoder`. `deploy.sh` startet den Encoder nicht.
+Lokal den Encoder nur bewusst starten. Auf **macOS** nicht `npm run docker:up:encoder` für Host-Node erwarten — der Socket im Volume ist unsichtbar. Stattdessen Loopback `WORD_CLOUD_ENCODER_URL=http://127.0.0.1:8790/embed`. Unter Linux im App-Container: `npm run docker:up:encoder`. Für Produktions-Releases siehe den [Sidecar-Rollout](operations/PRODUCTION-TEXT-SIDECARS.md).
 
 ### Optionale Q&A-NLP-Kaskade (Story 8.9b)
 
@@ -1074,21 +1074,20 @@ Compose-Aufruf prüfen.
 ### Rollout der Produktions-Sidecars
 
 `node --test scripts/deploy/deploy-by-digest.test.mjs` prüft den gemeinsamen
-App-/spaCy-Rollout, fehlende Digests, abgelehnte Modellproben und das
-Wiederherstellen der gespeicherten spaCy-Referenz. Für CI-Releases sind die
-Aktivierung bei lokaler Einstellung `NLP_ENABLED=false`, die Probe zur
-deutschen Lemmatisierung im App-Container und der Rollback zum Stand ohne
-spaCy abgedeckt. Das CI-Artefakt wird vor der
-Veröffentlichung für ARM64 und amd64 nativ gebaut, mit dem echten
-italienischen Modell geprüft und gescannt.
+App-, spaCy- und E5-Rollout. Er deckt fehlende Digests, falsche Architektur,
+abgelehnte Socket-Proben, Erstaktivierung und Rollback zum Stand mit oder
+ohne E5 ab. Der Rückweg wird mit dem früheren Compose-Vertrag und
+widersprüchlicher Betreiberkonfiguration geprüft. Die Socket-Regression
+prüft auch vorübergehende Encoder-Auslastung. CI prüft die gekoppelte Aktivierung auch bei lokal
+ausgeschalteten Textanalyse-Schaltern. Der native Compose-Smoke verwendet
+spaCy und E5 aus den Release-Images und fordert in allen fünf Sprachfassungen
+einen 384-dimensionalen Vektor an. Die Images werden danach gescannt und
+veröffentlicht.
 
 `node --test scripts/ci/*.test.mjs scripts/deploy/*.test.mjs` prüft auch
-die CI-Zielauswahl, die dauerhafte LLM-Abschaltung je Ziel, die Zuordnung der veröffentlichten Digest-Paare und
-beide Deploypfade mit simulierten Docker-Hosts. Für die Abnahme auf einem
-neuen amd64-Produktionshost zwei freigegebene Releases verwenden und
+die CI-Zielauswahl, die dauerhafte LLM-Abschaltung je Ziel und die
+Zuordnung der veröffentlichten Digests. Auf einem neuen Produktionshost
 Erstdeploy, Folgeupdate, Rollback und Recover mit passenden Digests prüfen.
-Vor der CI-Freigabe App, PDF-Worker und bei aktiviertem NLP spaCy im
-Ziel-Stack prüfen.
 
 `node --test scripts/deploy/text-sidecar-rollout.test.mjs scripts/ci/staging-text-analysis.test.mjs`
 prüft den Deploy-Zustand, die unveränderlichen Image-Referenzen, den

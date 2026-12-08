@@ -34,6 +34,8 @@ source "${SCRIPT_DIR}/deploy/lib-image-ref.sh"
 source "${SCRIPT_DIR}/deploy/lib-deploy-state.sh"
 # shellcheck disable=SC1091
 source "${SCRIPT_DIR}/deploy/lib-arch.sh"
+# shellcheck disable=SC1091
+source "${SCRIPT_DIR}/deploy/lib-llm-policy.sh"
 
 COMPOSE_FILE="docker-compose.prod.yml"
 ENV_FILE=".env.production"
@@ -68,6 +70,9 @@ Usage:
 
 Für einen Release mit NLP_ENABLED=true und gebündeltem spaCy:
   DEPLOY_SPACY_IMAGE=ghcr.io/kqc-real/arsnova.eu@sha256:<spaCy-Digest>
+
+Für einen Release mit WORD_CLOUD_SEMANTIC_ENABLED=true und gebündeltem E5:
+  DEPLOY_ENCODER_IMAGE=ghcr.io/kqc-real/arsnova.eu@sha256:<E5-Digest>
 
 Hinweis: Image-Rollback/Recover setzt keine DB-Migrationen zurück.
 EOF
@@ -119,12 +124,14 @@ CURRENT_DEPLOY_IMAGE=''
 CURRENT_DEPLOY_SHA=''
 CURRENT_SPACY_IMAGE=''
 TARGET_SPACY_IMAGE=''
+CURRENT_ENCODER_IMAGE=''
+TARGET_ENCODER_IMAGE=''
 REQUIRED_ITALIAN_POS=''
 REDIS_AOF_RESTART_PROBE_KEY=''
 REDIS_KEY_COUNT_BEFORE_RECREATE=''
 
 if [[ -e "${STATE_DIR}/current.state" ]]; then
-  if ! read_snapshot "${STATE_DIR}/current.state" CURRENT_DEPLOY_IMAGE CURRENT_DEPLOY_SHA CURRENT_SPACY_IMAGE; then
+  if ! read_snapshot "${STATE_DIR}/current.state" CURRENT_DEPLOY_IMAGE CURRENT_DEPLOY_SHA CURRENT_SPACY_IMAGE CURRENT_ENCODER_IMAGE; then
     echo "Fehler: Ungültiger Current-Deploy-State unter ${STATE_DIR}/current.state." >&2
     exit 1
   fi
@@ -161,7 +168,7 @@ if [[ "$DEPLOY_MODE" == "rollback" ]]; then
   if ! load_previous_deploy_state "$STATE_DIR" DEPLOY_IMAGE DEPLOY_SHA; then
     exit 1
   fi
-  read_snapshot "${STATE_DIR}/previous.state" DEPLOY_IMAGE DEPLOY_SHA TARGET_SPACY_IMAGE
+  read_snapshot "${STATE_DIR}/previous.state" DEPLOY_IMAGE DEPLOY_SHA TARGET_SPACY_IMAGE TARGET_ENCODER_IMAGE
   echo ">>> Previous image: $DEPLOY_IMAGE"
   echo ">>> Previous sha:    $DEPLOY_SHA"
 elif [[ "$DEPLOY_MODE" == "recover" ]]; then
@@ -170,6 +177,7 @@ elif [[ "$DEPLOY_MODE" == "recover" ]]; then
     exit 1
   fi
   TARGET_SPACY_IMAGE="$CURRENT_SPACY_IMAGE"
+  TARGET_ENCODER_IMAGE="$CURRENT_ENCODER_IMAGE"
   echo ">>> Current image: $DEPLOY_IMAGE"
   echo ">>> Current sha:    $DEPLOY_SHA"
 fi
@@ -215,6 +223,22 @@ elif [[ "$TARGET_SPACY_IMAGE" == absent ]]; then
   ARSNOVA_RELEASE_NLP_ENABLED=false
 elif [[ -n "$TARGET_SPACY_IMAGE" ]]; then
   ARSNOVA_RELEASE_NLP_ENABLED=true
+fi
+
+export ARSNOVA_RELEASE_WORD_CLOUD_SEMANTIC_ENABLED=''
+if [[ "$DEPLOY_MODE" == normal && "${DEPLOY_REQUIRE_ENCODER:-false}" == true ]]; then
+  ARSNOVA_RELEASE_WORD_CLOUD_SEMANTIC_ENABLED=true
+elif [[ "$TARGET_ENCODER_IMAGE" == absent ]]; then
+  ARSNOVA_RELEASE_WORD_CLOUD_SEMANTIC_ENABLED=false
+elif [[ -n "$TARGET_ENCODER_IMAGE" ]]; then
+  ARSNOVA_RELEASE_WORD_CLOUD_SEMANTIC_ENABLED=true
+fi
+
+# Das aktuelle Deploy-Skript muss auch nach dem Checkout eines älteren Releases
+# weiterhin dieselbe Encoder-Probe ausführen können.
+encoder_probe=''
+if [[ -f deploy/text-analysis-readiness.mjs ]]; then
+  encoder_probe="$(< deploy/text-analysis-readiness.mjs)"
 fi
 
 export ARSNOVA_IMAGE="$DEPLOY_IMAGE"
@@ -536,7 +560,10 @@ import json, sys
 cfg = json.load(sys.stdin)
 print(cfg["services"]["app"]["image"])
 print(cfg["services"]["pdf-worker"]["image"])
-print(cfg["services"]["app"].get("environment", {}).get("NLP_ENABLED", "false"))
+env = cfg["services"]["app"].get("environment", {})
+print(env.get("NLP_ENABLED", "false"))
+print(env.get("WORD_CLOUD_SEMANTIC_ENABLED", "false"))
+print("true" if (env.get("WORD_CLOUD_ENCODER_URL") or "").strip() else "false")
 '
     return
   fi
@@ -546,7 +573,11 @@ print(cfg["services"]["app"].get("environment", {}).get("NLP_ENABLED", "false"))
   resolved_pdf="$(printf '%s\n' "$cfg" | awk '/^  pdf-worker:/{p=1} p&&/image:/{print $2; exit}')"
   local resolved_nlp
   resolved_nlp="$(printf '%s\n' "$cfg" | awk '/^  app:/{p=1; next} p&&/^  [a-z]/{exit} p&&/^[[:space:]]+NLP_ENABLED:/{print $2; exit}' | tr -d '\"')"
-  printf '%s\n%s\n%s\n' "$resolved_app" "$resolved_pdf" "$resolved_nlp"
+  local resolved_encoder encoder_url
+  resolved_encoder="$(printf '%s\n' "$cfg" | awk '/^  app:/{p=1; next} p&&/^  [a-z]/{exit} p&&/^[[:space:]]+WORD_CLOUD_SEMANTIC_ENABLED:/{print $2; exit}' | tr -d '\"')"
+  encoder_url="$(printf '%s\n' "$cfg" | awk '/^  app:/{p=1; next} p&&/^  [a-z]/{exit} p&&/^[[:space:]]+WORD_CLOUD_ENCODER_URL:/{sub(/^[[:space:]]+WORD_CLOUD_ENCODER_URL:[[:space:]]*/, ""); print; exit}' | tr -d '\"')"
+  printf '%s\n%s\n%s\n%s\n' "$resolved_app" "$resolved_pdf" "$resolved_nlp" "$resolved_encoder"
+  if [[ -n "$encoder_url" ]]; then printf 'true\n'; else printf 'false\n'; fi
 }
 
 compose_images="$(resolve_compose_images)"
@@ -605,25 +636,94 @@ else
   ARSNOVA_RELEASE_NLP_ENABLED=false
 fi
 
-if [[ "$DEPLOY_MODE" == normal && -n "$TARGET_SPACY_IMAGE" &&
-  -n "$CURRENT_DEPLOY_SHA" && -z "$CURRENT_SPACY_IMAGE" ]]; then
-  # Legacy-Snapshots übernehmen spaCy nur, wenn die bisherige App NLP nutzte.
-  if ! running_nlp="$(docker inspect --format '{{range .Config.Env}}{{if eq . "NLP_ENABLED=true"}}true{{end}}{{end}}' arsnova-v3-app)"; then
-    echo 'Fehler: NLP-Einstellung der bisherigen App ist nicht prüfbar.' >&2
-    exit 1
-  fi
-  running_spacy_id=''
-  if [[ "$running_nlp" == true ]]; then
-    running_spacy_id="$(docker inspect --format '{{if .State.Running}}{{.Image}}{{end}}' arsnova-v3-spacy 2>/dev/null || true)"
-  fi
-  if [[ -n "$running_spacy_id" ]]; then
-    [[ "$running_spacy_id" =~ ^sha256:[0-9a-f]{64}$ ]] || exit 1
-    pin="arsnova-v3-release-spacy-${running_spacy_id#sha256:}"
-    if [[ "$(docker inspect --format '{{.Image}}' "$pin" 2>/dev/null || true)" != "$running_spacy_id" ]]; then
-      docker create --pull never --network none --read-only --name "$pin" "$running_spacy_id" >/dev/null
+resolved_encoder="$(printf '%s\n' "$compose_images" | sed -n '4p')"
+legacy_encoder_activation=''
+if [[ "$DEPLOY_MODE" != normal && -n "$TARGET_ENCODER_IMAGE" ]] &&
+  ! grep -Eq '^[[:space:]]*WORD_CLOUD_SEMANTIC_ENABLED:.*ARSNOVA_RELEASE_WORD_CLOUD_SEMANTIC_ENABLED' "$COMPOSE_FILE"; then
+  # Der ältere Compose-Stand liest den Wert für alle Apps aus env_file.
+  legacy_encoder_activation="$ARSNOVA_RELEASE_WORD_CLOUD_SEMANTIC_ENABLED"
+fi
+if [[ "$DEPLOY_MODE" == normal ]]; then
+  if [[ "${DEPLOY_REQUIRE_ENCODER:-false}" == true || ( "$resolved_encoder" == true && -n "${DEPLOY_ENCODER_IMAGE:-}" ) ]]; then
+    TARGET_ENCODER_IMAGE="${DEPLOY_ENCODER_IMAGE:-}"
+    require_canonical_deploy_image "$TARGET_ENCODER_IMAGE" DEPLOY_ENCODER_IMAGE || exit 1
+  elif [[ -n "$CURRENT_ENCODER_IMAGE" ]]; then
+    TARGET_ENCODER_IMAGE="$CURRENT_ENCODER_IMAGE"
+    if [[ "$resolved_encoder" != true ]]; then
+      TARGET_ENCODER_IMAGE=absent
+    elif [[ "$TARGET_ENCODER_IMAGE" == absent ]]; then
+      require_canonical_deploy_image '' DEPLOY_ENCODER_IMAGE || exit 1
     fi
   fi
-  write_atomic_snapshot "${STATE_DIR}/current.state" "$CURRENT_DEPLOY_IMAGE" "$CURRENT_DEPLOY_SHA" "${running_spacy_id:-absent}"
+fi
+
+if [[ "$TARGET_ENCODER_IMAGE" == absent ]]; then
+  ARSNOVA_RELEASE_WORD_CLOUD_SEMANTIC_ENABLED=false
+elif [[ -n "$TARGET_ENCODER_IMAGE" ]]; then
+  if [[ -z "$encoder_probe" ]]; then
+    echo 'Fehler: E5-Readiness-Probe fehlt.' >&2
+    exit 1
+  fi
+  if [[ "${legacy_encoder_activation:-$resolved_encoder}" != true || "$(printf '%s\n' "$compose_images" | sed -n '5p')" == true ]]; then
+    echo 'Fehler: Der verwaltete Encoder benötigt WORD_CLOUD_SEMANTIC_ENABLED=true und den lokalen Socket.' >&2
+    exit 1
+  fi
+  if [[ "$TARGET_ENCODER_IMAGE" == "$ARSNOVA_IMAGE" || "$TARGET_ENCODER_IMAGE" == "$TARGET_SPACY_IMAGE" ]]; then
+    echo 'Fehler: E5 benötigt einen eigenen Image-Digest.' >&2
+    exit 1
+  fi
+  if is_canonical_deploy_image "$TARGET_ENCODER_IMAGE"; then
+    docker pull "$TARGET_ENCODER_IMAGE"
+  elif [[ ! "$TARGET_ENCODER_IMAGE" =~ ^sha256:[0-9a-f]{64}$ ]]; then
+    echo 'Fehler: Gespeicherter Encoder-Image-Digest ist ungültig.' >&2
+    exit 1
+  fi
+  require_image_compatible_with_host "$TARGET_ENCODER_IMAGE" || exit 1
+  ARSNOVA_RELEASE_WORD_CLOUD_SEMANTIC_ENABLED=true
+fi
+
+if [[ -n "$legacy_encoder_activation" ]]; then
+  set_production_toggle "$ENV_FILE" WORD_CLOUD_SEMANTIC_ENABLED "$legacy_encoder_activation" || exit 1
+  if [[ "$(resolve_compose_images | sed -n '4p')" != "$legacy_encoder_activation" ]]; then
+    echo 'Fehler: Der ältere Compose-Stand übernimmt die gespeicherte E5-Aktivierung nicht.' >&2
+    exit 1
+  fi
+fi
+
+capture_legacy_sidecar() {
+  local flag="$1" container="$2" active image_id pin
+  if ! active="$(docker inspect --format "{{range .Config.Env}}{{if eq . \"$flag=true\"}}true{{end}}{{end}}" arsnova-v3-app)"; then
+    echo "Fehler: Einstellung $flag der bisherigen App ist nicht prüfbar." >&2
+    return 1
+  fi
+  image_id=''
+  if [[ "$active" == true ]]; then
+    image_id="$(docker inspect --format '{{if .State.Running}}{{.Image}}{{end}}' "$container" 2>/dev/null || true)"
+  fi
+  if [[ -n "$image_id" ]]; then
+    [[ "$image_id" =~ ^sha256:[0-9a-f]{64}$ ]] || return 1
+    pin="arsnova-v3-release-${container#arsnova-v3-}-${image_id#sha256:}"
+    if [[ "$(docker inspect --format '{{.Image}}' "$pin" 2>/dev/null || true)" != "$image_id" ]]; then
+      docker create --pull never --network none --read-only --name "$pin" "$image_id" >/dev/null || return 1
+    fi
+  fi
+  printf '%s\n' "${image_id:-absent}"
+}
+
+if [[ "$DEPLOY_MODE" == normal && -n "$CURRENT_DEPLOY_SHA" ]]; then
+  legacy_state_changed=false
+  if [[ -n "$TARGET_SPACY_IMAGE" && -z "$CURRENT_SPACY_IMAGE" ]]; then
+    CURRENT_SPACY_IMAGE="$(capture_legacy_sidecar NLP_ENABLED arsnova-v3-spacy)"
+    legacy_state_changed=true
+  fi
+  if [[ -n "$TARGET_ENCODER_IMAGE" && -z "$CURRENT_ENCODER_IMAGE" ]]; then
+    CURRENT_ENCODER_IMAGE="$(capture_legacy_sidecar WORD_CLOUD_SEMANTIC_ENABLED arsnova-v3-wordcloud-encoder)"
+    legacy_state_changed=true
+  fi
+  if [[ "$legacy_state_changed" == true ]]; then
+    write_atomic_snapshot "${STATE_DIR}/current.state" "$CURRENT_DEPLOY_IMAGE" "$CURRENT_DEPLOY_SHA" \
+      "$CURRENT_SPACY_IMAGE" "$CURRENT_ENCODER_IMAGE"
+  fi
 fi
 
 echo ""
@@ -835,6 +935,20 @@ elif [[ -n "$TARGET_SPACY_IMAGE" ]]; then
     compose run --rm -T --no-deps --entrypoint node app --input-type=module - --spacy-it-pos "$REQUIRED_ITALIAN_POS" < deploy/text-analysis-readiness.mjs
   fi
 fi
+if [[ "$TARGET_ENCODER_IMAGE" == absent ]]; then
+  compose --profile encoder stop wordcloud-encoder
+elif [[ -n "$TARGET_ENCODER_IMAGE" ]]; then
+  echo '>>> Zum App-Release gehörendes E5-Image bereitstellen …'
+  WORD_CLOUD_ENCODER_IMAGE="$TARGET_ENCODER_IMAGE" compose --profile encoder up \
+    -d --no-deps --pull never --wait --wait-timeout 180 wordcloud-encoder
+  expected_encoder_id="$(docker image inspect --format '{{.Id}}' "$TARGET_ENCODER_IMAGE")"
+  [[ "$(docker inspect --format '{{.Image}}' arsnova-v3-wordcloud-encoder)" == "$expected_encoder_id" ]] || {
+    echo 'Fehler: Laufender E5-Container nutzt nicht das erwartete Image.' >&2
+    exit 1
+  }
+  compose run --rm -T --no-deps --entrypoint node app --input-type=module - \
+    --encoder-release "${DEPLOY_DISABLE_PRIVATE_LLM:-false}" <<< "$encoder_probe"
+fi
 if [[ "$DEPLOY_MODE" == "normal" ]]; then
   # Der Candidate wird erst unmittelbar vor dem möglichen neuen Writer
   # persistiert. Ein älterer Candidate bleibt dadurch bis nach Drain, beiden
@@ -904,6 +1018,13 @@ echo ""
 echo ">>> Schritt 8: Registry-Digest → lokale Image-ID → Container-Image-ID prüfen …"
 verify_running_image_digest "app" "arsnova-v3-app" "$ARSNOVA_IMAGE"
 verify_running_image_digest "pdf-worker" "arsnova-v3-pdf-worker" "$ARSNOVA_IMAGE"
+if [[ -n "$TARGET_ENCODER_IMAGE" && "$TARGET_ENCODER_IMAGE" != absent ]]; then
+  if is_canonical_deploy_image "$TARGET_ENCODER_IMAGE"; then
+    verify_running_image_digest "wordcloud-encoder" "arsnova-v3-wordcloud-encoder" "$TARGET_ENCODER_IMAGE"
+  fi
+  docker exec -i arsnova-v3-app node --input-type=module - \
+    --encoder-release "${DEPLOY_DISABLE_PRIVATE_LLM:-false}" <<< "$encoder_probe"
+fi
 
 if [[ "$DEPLOY_MODE" == normal && "${DEPLOY_REQUIRE_SPACY:-false}" == true ]]; then
   docker exec -i arsnova-v3-app node --input-type=module - --spacy-de-single-word \
@@ -933,20 +1054,22 @@ echo ">>> Schritt 10: Deploy-State und Operator-Image-Env schreiben …"
 case "$DEPLOY_MODE" in
   rollback)
     # Fehlgeschlagenen Release nicht als nächsten Rollback-Ziel speichern.
-    commit_rollback_deploy_state "$STATE_DIR" "$ARSNOVA_IMAGE" "$DEPLOY_SHA" "$TARGET_SPACY_IMAGE"
+    commit_rollback_deploy_state "$STATE_DIR" "$ARSNOVA_IMAGE" "$DEPLOY_SHA" "$TARGET_SPACY_IMAGE" "$TARGET_ENCODER_IMAGE"
     ;;
   recover)
     # current war bereits korrekt; Snapshot nur bestätigen, previous unangetastet.
-    write_atomic_snapshot "${STATE_DIR}/current.state" "$ARSNOVA_IMAGE" "$DEPLOY_SHA" "$TARGET_SPACY_IMAGE"
+    write_atomic_snapshot "${STATE_DIR}/current.state" "$ARSNOVA_IMAGE" "$DEPLOY_SHA" "$TARGET_SPACY_IMAGE" "$TARGET_ENCODER_IMAGE"
     ;;
   *)
-    rotate_deploy_state "$STATE_DIR" "$ARSNOVA_IMAGE" "$DEPLOY_SHA" "$TARGET_SPACY_IMAGE"
+    rotate_deploy_state "$STATE_DIR" "$ARSNOVA_IMAGE" "$DEPLOY_SHA" "$TARGET_SPACY_IMAGE" "$TARGET_ENCODER_IMAGE"
     ;;
 esac
 operator_spacy_image="$TARGET_SPACY_IMAGE"
 if [[ "$operator_spacy_image" == absent ]]; then operator_spacy_image=''; fi
+operator_encoder_image="$TARGET_ENCODER_IMAGE"
+if [[ "$operator_encoder_image" == absent ]]; then operator_encoder_image=''; fi
 write_operator_image_env "$REPO_ROOT" "$ARSNOVA_IMAGE" "$operator_spacy_image" \
-  "$ARSNOVA_RELEASE_NLP_ENABLED"
+  "$ARSNOVA_RELEASE_NLP_ENABLED" "$operator_encoder_image" "$ARSNOVA_RELEASE_WORD_CLOUD_SEMANTIC_ENABLED"
 # Candidate-State bedeutet nur "Normal-Deploy noch nicht vollständig
 # committed". Erst nachdem Deploy-State und Operator-Env erfolgreich
 # geschrieben sind, ist die Generation abgeschlossen und der Marker obsolet.

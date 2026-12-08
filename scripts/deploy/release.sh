@@ -31,8 +31,10 @@ source "$root/scripts/deploy/lib-arch.sh"
 source "$root/scripts/deploy/lib-llm-policy.sh"
 require_canonical_deploy_image "${DEPLOY_IMAGE:-}" DEPLOY_IMAGE
 require_canonical_deploy_image "${DEPLOY_SPACY_IMAGE:-}" DEPLOY_SPACY_IMAGE
-if [[ "$DEPLOY_IMAGE" == "$DEPLOY_SPACY_IMAGE" ]]; then
-  echo 'Fehler: App und spaCy benötigen unterschiedliche Image-Digests.' >&2
+require_canonical_deploy_image "${DEPLOY_ENCODER_IMAGE:-}" DEPLOY_ENCODER_IMAGE
+if [[ "$DEPLOY_IMAGE" == "$DEPLOY_SPACY_IMAGE" ||
+  "$DEPLOY_ENCODER_IMAGE" == "$DEPLOY_IMAGE" || "$DEPLOY_ENCODER_IMAGE" == "$DEPLOY_SPACY_IMAGE" ]]; then
+  echo 'Fehler: App, spaCy und E5 benötigen unterschiedliche Image-Digests.' >&2
   exit 1
 fi
 if [[ ! "${DEPLOY_SMOKE_URL:-}" =~ ^https://[a-zA-Z0-9.-]+(:[0-9]+)?$ ||
@@ -89,6 +91,16 @@ record_public_smoke() {
   fi
 }
 
+check_replica_encoders() {
+  local app
+  local -a app_containers=(arsnova-v3-app-b)
+  if [[ "$target_topology" == enable-third ]]; then app_containers+=(arsnova-v3-app-c); fi
+  for app in "${app_containers[@]}"; do
+    docker exec -i "$app" node --input-type=module - \
+      --encoder-release "${DEPLOY_DISABLE_PRIVATE_LLM:-false}" <"$root/deploy/text-analysis-readiness.mjs" || return 1
+  done
+}
+
 check_release_smoke() {
   local outcome=failure status=0
   if smoke; then
@@ -141,6 +153,8 @@ docker pull "$DEPLOY_IMAGE"
 require_image_compatible_with_host "$DEPLOY_IMAGE"
 docker pull "$DEPLOY_SPACY_IMAGE"
 require_image_compatible_with_host "$DEPLOY_SPACY_IMAGE"
+docker pull "$DEPLOY_ENCODER_IMAGE"
+require_image_compatible_with_host "$DEPLOY_ENCODER_IMAGE"
 docker image inspect "$initial_image" >/dev/null
 case "${DEPLOY_DISABLE_PRIVATE_LLM:-false}" in
   true) disable_private_llm "$root/.env.production" ;;
@@ -148,8 +162,9 @@ case "${DEPLOY_DISABLE_PRIVATE_LLM:-false}" in
   *) echo 'DEPLOY_DISABLE_PRIVATE_LLM muss true oder false sein.' >&2; exit 1 ;;
 esac
 if replicas rollback &&
-  DEPLOY_REQUIRE_SPACY=true bash "$root/scripts/deploy.sh" &&
+  DEPLOY_REQUIRE_SPACY=true DEPLOY_REQUIRE_ENCODER=true bash "$root/scripts/deploy.sh" &&
   replicas "$target_topology" &&
+  check_replica_encoders &&
   check_release_smoke; then
   echo 'Release inklusive Replikat-Readiness und öffentlichem Smoke-Test abgeschlossen.'
   exit 0

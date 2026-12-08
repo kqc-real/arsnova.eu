@@ -19,6 +19,9 @@ async function sidecars(
   t,
   {
     encoderLocales,
+    encoderModelId = 'E5',
+    encoderDimensions = 2,
+    encoderBusyRequests = 0,
     germanLemma = 'Beispiel',
     italianLemma = 'registro',
     modelId = 'spaCy',
@@ -61,12 +64,20 @@ async function sidecars(
     }
     assert.equal(req.url, '/embed');
     const body = await readJson(req);
+    if (encoderBusyRequests > 0) {
+      encoderBusyRequests -= 1;
+      res.writeHead(503).end();
+      return;
+    }
     if (encoderLocales && !encoderLocales.includes(body.locale)) {
       res.writeHead(400).end();
       return;
     }
     res.end(
-      JSON.stringify({ modelId: 'E5', items: [{ id: body.items[0].id, embedding: [0.5, 0.5] }] }),
+      JSON.stringify({
+        modelId: encoderModelId,
+        items: [{ id: body.items[0].id, embedding: Array(encoderDimensions).fill(0.5) }],
+      }),
     );
   });
   t.after(async () => {
@@ -170,4 +181,42 @@ test('Readiness-CLI nutzt bei leerem NLP_SOCKET_PATH den Standard-Socket', async
     );
     assert.match(stdout, /Deutsche spaCy-Lemmatisierung für Einzelwörter bereit/);
   }
+});
+
+test('E5-Release-Probe prüft lokalen Encoder, Vektoren und LLM-Schalter', async (t) => {
+  const fixtures = { encoderModelId: 'intfloat/multilingual-e5-small', encoderDimensions: 384 };
+  const { encoderSocket } = await sidecars(t, { ...fixtures, encoderBusyRequests: 2 });
+  const shortVector = await sidecars(t, { ...fixtures, encoderDimensions: 2 });
+  const localeMissing = await sidecars(t, { ...fixtures, encoderLocales: ['de', 'en'] });
+  const cli = fileURLToPath(new URL('../../deploy/text-analysis-readiness.mjs', import.meta.url));
+  const probe = (env = {}, requirePrivateLlmDisabled = 'true') =>
+    promisify(execFile)(process.execPath, [cli, '--encoder-release', requirePrivateLlmDisabled], {
+      env: {
+        ...process.env,
+        OPEN_WEIGHT_LLM_ENABLED: 'false',
+        WORD_CLOUD_SEMANTIC_ENABLED: 'true',
+        WORD_CLOUD_ENCODER_URL: '',
+        WORD_CLOUD_ENCODER_SOCKET_PATH: encoderSocket,
+        ...env,
+      },
+    });
+  const { stdout } = await probe();
+  for (const locale of ['de', 'en', 'fr', 'es', 'it']) {
+    assert.ok(stdout.includes('E5 ' + locale + ' bereit'));
+  }
+  await probe({ OPEN_WEIGHT_LLM_ENABLED: 'true' }, 'false');
+  await assert.rejects(probe({ OPEN_WEIGHT_LLM_ENABLED: 'true' }), /LLM-Inferenz muss/);
+  await assert.rejects(probe({ WORD_CLOUD_SEMANTIC_ENABLED: 'false' }), /lokalen E5-Socket/);
+  await assert.rejects(
+    probe({ WORD_CLOUD_ENCODER_URL: 'http://10.0.0.50/embed' }),
+    /lokalen E5-Socket/,
+  );
+  await assert.rejects(
+    probe({ WORD_CLOUD_ENCODER_SOCKET_PATH: shortVector.encoderSocket }),
+    /Kein gültiger Encoder-Vektor/,
+  );
+  await assert.rejects(
+    probe({ WORD_CLOUD_ENCODER_SOCKET_PATH: localeMissing.encoderSocket }),
+    /fr E5: HTTP 400/,
+  );
 });

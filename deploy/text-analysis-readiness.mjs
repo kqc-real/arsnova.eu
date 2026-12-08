@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { request } from 'node:http';
 import process from 'node:process';
+import { setTimeout as wait } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 
 const samples = {
@@ -10,6 +11,13 @@ const samples = {
   es: 'Las estudiantes leían varios ejemplos.',
   it: 'La porta è aperta. Lei porta i registri.',
 };
+
+class SidecarHttpError extends Error {
+  constructor(status) {
+    super(`HTTP ${status}`);
+    this.status = status;
+  }
+}
 
 function callSidecar(socketPath, path, payload) {
   const body = payload === undefined ? undefined : JSON.stringify(payload);
@@ -32,7 +40,7 @@ function callSidecar(socketPath, path, payload) {
         const expectedStatus = body === undefined ? 204 : 200;
         if (response.statusCode !== expectedStatus) {
           response.resume();
-          reject(new Error(`HTTP ${response.statusCode}`));
+          reject(new SidecarHttpError(response.statusCode));
           return;
         }
         if (body === undefined) {
@@ -119,7 +127,7 @@ export async function checkGermanSingleWordLemma(socket = '/run/spacy/nlp.sock')
   return result.modelId;
 }
 
-async function checkEncoder(socket, locale, item) {
+async function checkEncoder(socket, locale, item, verifyE5 = false) {
   const snapshotHash = createHash('sha256').update(item.text).digest('hex');
   const result = await callSidecar(socket, '/embed', { locale, snapshotHash, items: [item] });
   const vector = result?.items?.[0]?.embedding;
@@ -128,11 +136,47 @@ async function checkEncoder(socket, locale, item) {
     result.items?.[0]?.id !== item.id ||
     !Array.isArray(vector) ||
     vector.length < 2 ||
+    (verifyE5 && (result.modelId !== 'intfloat/multilingual-e5-small' || vector.length !== 384)) ||
     !vector.every(Number.isFinite)
   ) {
     throw new Error('Kein gültiger Encoder-Vektor');
   }
   return result.modelId;
+}
+
+async function checkReleaseEncoderLocale(socket, locale, text) {
+  const item = { id: 'readiness', text };
+  for (const delay of [250, 500, 1000, 2000, 4000, 8000]) {
+    try {
+      return await checkEncoder(socket, locale, item, true);
+    } catch (error) {
+      if (!(error instanceof SidecarHttpError) || error.status !== 503) throw error;
+      await wait(delay);
+    }
+  }
+  return checkEncoder(socket, locale, item, true);
+}
+
+async function checkReleaseEncoder(requirePrivateLlmDisabled = false) {
+  if (
+    process.env.WORD_CLOUD_SEMANTIC_ENABLED !== 'true' ||
+    process.env.WORD_CLOUD_ENCODER_URL?.trim()
+  ) {
+    throw new Error(
+      'Das Release muss die Ähnlichkeitsgruppierung über den lokalen E5-Socket aktivieren.',
+    );
+  }
+  if (requirePrivateLlmDisabled && process.env.OPEN_WEIGHT_LLM_ENABLED !== 'false') {
+    throw new Error('Private LLM-Inferenz muss auf diesem Ziel ausgeschaltet sein.');
+  }
+  const socket =
+    process.env.WORD_CLOUD_ENCODER_SOCKET_PATH?.trim() || '/run/wordcloud-encoder/encoder.sock';
+  for (const [locale, text] of Object.entries(samples)) {
+    const modelId = await checkReleaseEncoderLocale(socket, locale, text).catch((error) => {
+      throw new Error(`${locale} E5: ${error.message}`);
+    });
+    console.log(`E5 ${locale} bereit (${modelId}, 384 Dimensionen).`);
+  }
 }
 
 export async function checkTextAnalysis({
@@ -176,6 +220,8 @@ if (process.argv[1] === '-' || process.argv[1] === fileURLToPath(import.meta.url
       console.log(
         `Italienische Wortarterkennung bereit (${await checkItalianPos(process.argv[3])}).`,
       );
+    } else if (process.argv[2] === '--encoder-release') {
+      await checkReleaseEncoder(process.argv[3] === 'true');
     } else if (process.argv[2] === '--spacy-de-single-word') {
       if (process.env.NLP_ENABLED !== 'true') {
         throw new Error('NLP_ENABLED muss im App-Container true sein.');
