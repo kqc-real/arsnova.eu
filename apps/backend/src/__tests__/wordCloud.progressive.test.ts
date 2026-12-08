@@ -81,6 +81,7 @@ function fixture() {
 describe('getrennte Cluster- und Labelphase', () => {
   afterEach(() => {
     vi.unstubAllEnvs();
+    vi.useRealTimers();
     lease.owner = null;
     lease.joined = 0;
   });
@@ -141,6 +142,70 @@ describe('getrennte Cluster- und Labelphase', () => {
       }
     },
   );
+
+  it.each([false, true])(
+    'baut dieselbe Vorschau nach dem fünfminütigen Probeintervall einmal neu auf (deferred=%s)',
+    async (deferred) => {
+      vi.stubEnv('WORD_CLOUD_SEMANTIC_ENABLED', 'true');
+      vi.useFakeTimers({ toFake: ['Date'] });
+      const options = fixture();
+      const base = await analyzeWordCloudSnapshot(request, options);
+      expect(base.topicLabelsPending).toBe(true);
+      vi.setSystemTime(Date.now() + 5 * 60_000);
+      expect(await options.cache.getSnapshot(request, options.cacheScope)).toBeNull();
+
+      const labelTopics = vi.fn<typeof applyWordCloudTopicLabels>(async (_input, result) => ({
+        ...result,
+        labelSettlement: 'complete',
+        entries: result.entries.map((entry) => ({
+          ...entry,
+          label: 'Lineare Modelle',
+          labelOrigin: 'model',
+        })),
+      }));
+      const labeled = await analyzeWordCloudSnapshot(
+        {
+          ...request,
+          topicLabels: { snapshotHash: base.snapshotHash, ...(deferred ? { deferred } : {}) },
+        },
+        {
+          ...options,
+          ...(deferred
+            ? { env: { ...env, OPEN_WEIGHT_LLM_PRIORITY_HANDOFF_ENABLED: 'false' } }
+            : {}),
+          labelTopics,
+        },
+      );
+      expect(labeled.snapshotHash).toBe(base.snapshotHash);
+      expect(labeled.entries[0]).toMatchObject({ label: 'Lineare Modelle', labelOrigin: 'model' });
+      expect(options.encode).toHaveBeenCalledTimes(2);
+      expect(options.encode.mock.calls[1]?.[0].items).toEqual(request.items);
+      expect(labelTopics).toHaveBeenCalledOnce();
+    },
+  );
+
+  it('verwirft die erneuerte Vorschau, wenn die Berechtigung beim Wiederaufbau erlischt', async () => {
+    vi.stubEnv('WORD_CLOUD_SEMANTIC_ENABLED', 'true');
+    vi.useFakeTimers({ toFake: ['Date'] });
+    const options = fixture();
+    const base = await analyzeWordCloudSnapshot(request, options);
+    vi.setSystemTime(Date.now() + 5 * 60_000);
+    const encode = options.encode.getMockImplementation()!;
+    let authorized = true;
+    options.encode.mockImplementationOnce((...args) => {
+      authorized = false;
+      return encode(...args);
+    });
+    const labelTopics = vi.fn();
+    await expect(
+      analyzeWordCloudSnapshot(
+        { ...request, topicLabels: { snapshotHash: base.snapshotHash } },
+        { ...options, isCurrent: async () => authorized, labelTopics },
+      ),
+    ).rejects.toMatchObject({ code: 'PRECONDITION_FAILED' });
+    expect(labelTopics).not.toHaveBeenCalled();
+    expect(await options.cache.getSnapshot(request, options.cacheScope)).toBeNull();
+  });
 
   it('verwirft Korpuswechsel und Rechteverlust vor der Label-Inferenz', async () => {
     vi.stubEnv('WORD_CLOUD_SEMANTIC_ENABLED', 'true');

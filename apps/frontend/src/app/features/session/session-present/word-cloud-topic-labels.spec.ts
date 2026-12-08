@@ -2,13 +2,15 @@ import { Injector, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import type { AnalyzeWordCloudOutput } from '@arsnova/shared-types';
 import { describe, expect, it, vi } from 'vitest';
+import { PrivateInferenceService } from '../../../core/private-inference.service';
+import { textAnalysisCopyFor } from '../../../shared/text-analysis/text-analysis-copy';
 import {
   displayedWordCloudResult,
   wordCloudAnalysisInfo,
   wordCloudTopicAnalysisState,
 } from './word-cloud-analysis-info';
-import { textAnalysisCopy as copy } from '../../../shared/text-analysis/text-analysis-copy';
 import { enrichCurrentTopicCloud } from './word-cloud-topic-labels';
+import { WordCloudComponent } from './word-cloud.component';
 
 const base: AnalyzeWordCloudOutput = {
   snapshotHash: 'a'.repeat(64),
@@ -51,6 +53,8 @@ const enriched: AnalyzeWordCloudOutput = {
   ],
 };
 
+const copy = textAnalysisCopyFor(true);
+
 describe('enrichCurrentTopicCloud', () => {
   it('übernimmt nur Labels, sobald die Modellantwort vorliegt', async () => {
     TestBed.configureTestingModule({});
@@ -89,6 +93,79 @@ describe('enrichCurrentTopicCloud', () => {
     );
   });
 
+  it('zeigt Freitext-Namen nach einem Prozesswechsel nur für identische Gruppen an', async () => {
+    TestBed.configureTestingModule({
+      imports: [WordCloudComponent],
+      providers: [{ provide: PrivateInferenceService, useValue: { available: () => true } }],
+    });
+    const first = {
+      ...base.entries[0]!,
+      key: 'semantic-process-a-1',
+      members: [
+        { sourceId: '1', text: 'Regressionsanalyse', weight: 1 },
+        { sourceId: '2', text: 'Lineare Regression', weight: 1 },
+      ],
+    };
+    const second = {
+      ...first,
+      key: 'semantic-process-a-2',
+      label: 'Stichproben',
+      members: [
+        { sourceId: '3', text: 'Stichproben planen', weight: 1 },
+        { sourceId: '4', text: 'Stichproben auswerten', weight: 1 },
+        { sourceId: '5', text: 'Stichproben vergleichen', weight: 1 },
+      ],
+    };
+    const original = { ...base, entries: [first, second] };
+    const fixture = TestBed.createComponent(WordCloudComponent);
+    fixture.componentRef.setInput('disableCloudLayout', true);
+    fixture.componentRef.setInput('semanticTopics', true);
+    fixture.componentRef.setInput('analysisEntries', original.entries);
+    fixture.detectChanges();
+    const host: HTMLElement = fixture.nativeElement;
+    expect(host.textContent).toContain('Regressionsanalyse');
+    expect(host.textContent).toContain('Stichproben');
+
+    await enrichCurrentTopicCloud({
+      base: original,
+      injector: TestBed.inject(Injector),
+      isCurrent: () => true,
+      matchFreetextGroupsByMembership: true,
+      fetch: vi.fn().mockResolvedValue({
+        ...enriched,
+        snapshotHash: original.snapshotHash,
+        entries: [
+          {
+            ...second,
+            key: 'semantic-process-b-2',
+            label: 'Stichprobenerhebung',
+            labelOrigin: 'model',
+            members: second.members.slice(0, 2),
+          },
+          {
+            ...first,
+            key: 'semantic-process-b-1',
+            label: 'Statistische Vorhersagen',
+            labelOrigin: 'model',
+            members: [...first.members].reverse(),
+          },
+        ],
+      }),
+      apply: (update) => fixture.componentRef.setInput('analysisEntries', update.entries),
+    });
+    fixture.detectChanges();
+
+    expect(host.textContent).toContain('Statistische Vorhersagen');
+    expect(host.textContent).toContain('Stichproben');
+    expect(host.textContent).not.toContain('Stichprobenerhebung');
+    expect(fixture.componentInstance.words()).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ groupKey: first.key, word: 'Statistische Vorhersagen' }),
+        expect.objectContaining({ groupKey: second.key, word: 'Stichproben' }),
+      ]),
+    );
+  });
+
   it('beendet die Benennung nach einer abgelehnten zweiten Anfrage und erhält die Vorschau', async () => {
     TestBed.configureTestingModule({});
     const apply = vi.fn();
@@ -105,6 +182,82 @@ describe('enrichCurrentTopicCloud', () => {
 
     expect(onPendingChange.mock.calls).toEqual([[true], [false]]);
     expect(apply).toHaveBeenCalledWith({ ...base, topicLabelsPending: false });
+  });
+
+  it('wartet auf die Betriebsprobe und benennt den aktuellen Snapshot nach einem Ausfall genau einmal weiter', async () => {
+    TestBed.configureTestingModule({});
+    const available = signal(false);
+    let resolveFirst!: (result: AnalyzeWordCloudOutput) => void;
+    // Make the first response arrive after cancellation.
+    const fetch = vi
+      .fn<(snapshot: unknown, signal: AbortSignal) => Promise<AnalyzeWordCloudOutput>>()
+      .mockImplementationOnce(
+        () =>
+          new Promise<AnalyzeWordCloudOutput>((resolve) => {
+            resolveFirst = resolve;
+          }),
+      )
+      .mockResolvedValueOnce(enriched);
+    const apply = vi.fn();
+    const onPendingChange = vi.fn();
+    const pending = enrichCurrentTopicCloud({
+      base,
+      injector: TestBed.inject(Injector),
+      isCurrent: () => true,
+      isAvailable: available,
+      fetch,
+      apply,
+      onPendingChange,
+    });
+
+    TestBed.tick();
+    expect(fetch).not.toHaveBeenCalled();
+    available.set(true);
+    TestBed.tick();
+    await vi.waitFor(() => expect(fetch).toHaveBeenCalledTimes(1));
+
+    available.set(false);
+    TestBed.tick();
+    expect(fetch.mock.calls[0]?.[1].aborted).toBe(true);
+    resolveFirst(enriched);
+    await Promise.resolve();
+    expect(apply).not.toHaveBeenCalled();
+
+    available.set(true);
+    TestBed.tick();
+    await pending;
+    expect(fetch).toHaveBeenCalledTimes(2);
+    expect(onPendingChange.mock.calls).toEqual([[true], [false], [true], [false]]);
+    expect(apply).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ topicLabelsPending: false, labelModelId: enriched.labelModelId }),
+    );
+    available.set(false);
+    TestBed.tick();
+    available.set(true);
+    TestBed.tick();
+    expect(fetch).toHaveBeenCalledTimes(2);
+  });
+
+  it('sendet keinen Auftrag mehr, wenn der pausierte Snapshot inzwischen ungültig ist', async () => {
+    TestBed.configureTestingModule({});
+    const available = signal(false);
+    const current = signal(true);
+    const fetch = vi.fn();
+    const pending = enrichCurrentTopicCloud({
+      base,
+      injector: TestBed.inject(Injector),
+      isAvailable: available,
+      isCurrent: current,
+      fetch,
+      apply: vi.fn(),
+    });
+    TestBed.tick();
+    current.set(false);
+    TestBed.tick();
+    await pending;
+    available.set(true);
+    TestBed.tick();
+    expect(fetch).not.toHaveBeenCalled();
   });
 
   it('bricht bei einem Snapshotwechsel ab und ignoriert die verspätete Modellantwort', async () => {
@@ -302,4 +455,15 @@ describe('Provenienz der angezeigten Wortwolke', () => {
       expect(info.details).toContain(expected);
     },
   );
+
+  it('erklärt Encoder-Gruppen ohne generative Hinweise bei fehlender privater Inferenz', () => {
+    const info = wordCloudAnalysisInfo(
+      { mode: 'SEMANTIC', result: null, namingPending: true },
+      [{ key: 'semantic-1', labelOrigin: 'model' }],
+      false,
+    );
+    expect(info.description).toContain('welche Beiträge inhaltlich zusammengehören');
+    expect(info.process).toContain('ähnlicher Bedeutung');
+    expect(JSON.stringify(info)).not.toMatch(/KI|Sprachmodell|Themennamen/);
+  });
 });

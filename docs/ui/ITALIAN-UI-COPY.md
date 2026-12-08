@@ -40,7 +40,7 @@ das implementierte Verhalten. Ergänzend gelten [Styleguide](STYLEGUIDE.md),
 | Klare Zustimmung       | **Consenso solido**                                                                                                    | **Consenso netto** neben Saldo dei voti; Domande migliori als Qualitätsurteil     |
 | Geteilte Stimmen       | **Voti divisi**                                                                                                        | **Domande controverse** als Bewertung der Frage                                   |
 | Wortwolke              | **Nuvola di parole**                                                                                                   | Wechsel zwischen nube und nuvola                                                  |
-| Wortgruppen / Themen   | **Espressioni** / **Temi**                                                                                             | Ausschließlich vollständige frasi suggerieren                                     |
+| Wortwolkenansichten    | **Espressioni** / **Contributi simili**; Anzahl: **Gruppi**                                                            | Ausschließlich vollständige frasi suggerieren                                     |
 | Gruppierungssicherheit | **Affidabilità del raggruppamento**                                                                                    | Mit Antwortsicherheit oder Richtigkeit vermischen                                 |
 | Blitzlicht             | **Sondaggio rapido**                                                                                                   | Blitzlicht, sondaggio lampo oder sondaggio flash als Alternativnamen              |
 | Antwortsicherheit      | **Sicurezza nella risposta**                                                                                           | Unspezifische autovalutazione oder fiducia ohne Antwortbezug                      |
@@ -55,6 +55,9 @@ das implementierte Verhalten. Ergänzend gelten [Styleguide](STYLEGUIDE.md),
 | Frageformate           | **Risposta singola**, **Risposta multipla**, **Abbinamento**, **Ordinamento**, **Classificazione**, **Stima numerica** | mappatura oder wechselnde Typnamen                                                |
 | Lokaler Stil           | **Serio**, **Giocoso**                                                                                                 | Mit Session-Konfigurationsprofilen oder erzwungenen Teilnehmer-Themes verwechseln |
 | Session-Code           | **Codice di 6 caratteri**                                                                                              | 6 cifre: Buchstaben sind zulässig                                                 |
+
+Bei aktiver privater Inferenz heißt die Ansicht **Temi**, andernfalls
+**Contributi simili**.
 
 ## Do’s und Don’ts aus der Prüfung
 

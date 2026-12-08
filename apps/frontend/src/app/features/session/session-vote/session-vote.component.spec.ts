@@ -1,4 +1,6 @@
 import { registerLocaleData } from '@angular/common';
+import { signal } from '@angular/core';
+import { PrivateInferenceService } from '../../../core/private-inference.service';
 import localeDe from '@angular/common/locales/de';
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter, Router } from '@angular/router';
@@ -356,6 +358,7 @@ describe('SessionVoteComponent', { timeout: 30_000 }, () => {
       imports: [SessionVoteComponent],
       providers: [
         provideRouter([]),
+        { provide: PrivateInferenceService, useFactory: () => ({ available: signal(true) }) },
         {
           provide: ActivatedRoute,
           useValue: {
@@ -7854,7 +7857,7 @@ describe('SessionVoteComponent', { timeout: 30_000 }, () => {
     fixture.destroy();
   });
 
-  it('blendet bei Ohne Label die Menüs aus und bietet nur für das eigene KI-Label Entfernen an', () => {
+  it('blendet bei Ohne Label die Menüs aus und lässt vorhandene Labels ohne Inferenz entfernen', () => {
     const fixture = TestBed.createComponent(SessionVoteComponent);
     const component = fixture.componentInstance;
     component.status.set('ACTIVE');
@@ -7910,6 +7913,17 @@ describe('SessionVoteComponent', { timeout: 30_000 }, () => {
     expect(host.querySelector('[data-qa-id="manual-question"]')?.textContent).toContain(
       'Fehlende Perspektive',
     );
+
+    const available = TestBed.inject(PrivateInferenceService).available as ReturnType<
+      typeof signal<boolean>
+    >;
+    available.set(false);
+    fixture.detectChanges();
+    expect(removals[0]?.getAttribute('aria-label')).toBe('Label Belegfrage entfernen');
+    expect(host.querySelector('[data-qa-id="other-ai-question"]')?.textContent).toContain(
+      'Belegfrage',
+    );
+    expect(host.textContent).not.toContain('(KI)');
 
     const removeLabel = vi.spyOn(component, 'setOwnQaLabel').mockResolvedValue(undefined);
     removals[0]?.click();

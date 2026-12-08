@@ -1,3 +1,4 @@
+import { PrivateInferenceService } from '../../../core/private-inference.service';
 import { textAnalysisCopy as copy } from '../../../shared/text-analysis/text-analysis-copy';
 import { TextAnalysisModelDetailsComponent } from '../../../shared/text-analysis/text-analysis-model-details.component';
 import {
@@ -94,6 +95,7 @@ type DerivationUiStatus = 'idle' | 'pending' | LearningObjectiveDerivationResult
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class QuizLearningObjectivesComponent {
+  protected readonly privateInference = inject(PrivateInferenceService);
   private readonly quizStore = inject(QuizStoreService);
   private readonly derivationClient = inject(LearningObjectiveDerivationClient);
   readonly backgroundJobs = inject(LearningObjectiveJobClient);
@@ -264,6 +266,18 @@ export class QuizLearningObjectivesComponent {
     () => this.derivationCanRetry() && this.derivationResumeCoveredCount() > 0,
   );
   readonly derivationIsPending = computed(() => this.derivationStatus() === 'pending');
+  protected readonly canStartDerivation = computed(
+    () => this.privateInference.available() && this.hasEligibleQuestionsForDerivation(),
+  );
+  protected readonly visibleDerivationMessage = computed(() => {
+    const status = this.derivationStatus();
+    if (this.privateInference.available() || (status !== 'unavailable' && status !== 'busy')) {
+      return this.derivationMessage();
+    }
+    const retention = this.derivationRetentionSentence(this.derivationProgress());
+    const message = copy.objectivesRequestUnavailable;
+    return retention ? `${message} ${retention}` : message;
+  });
   protected readonly derivationResumesRemainingQuestions = signal(false);
   readonly confirmAllInProgress = signal(false);
   readonly deleteAllDraftsPending = signal(false);
@@ -365,7 +379,7 @@ export class QuizLearningObjectivesComponent {
   }
 
   async deriveLearningObjectives(): Promise<void> {
-    if (this.derivationIsPending()) return;
+    if (!this.privateInference.available() || this.derivationIsPending()) return;
 
     const resuming = this.derivationCanRetry();
     const resumeCovered = resuming
@@ -629,10 +643,16 @@ export class QuizLearningObjectivesComponent {
       ).length;
       this.statusMessage.set(
         remainingGenerated === 0
-          ? $localize`:@@learningObjectives.confirmAllGeneratedDone:Alle KI-Vorschläge wurden bestätigt.`
+          ? this.privateInference.available()
+            ? $localize`:@@learningObjectives.confirmAllGeneratedDone:Alle KI-Vorschläge wurden bestätigt.`
+            : $localize`:@@learningObjectives.confirmAllGeneratedDone.withoutInference:Alle Vorschläge wurden bestätigt.`
           : confirmed === 1
-            ? $localize`:@@learningObjectives.confirmAllGeneratedPartialOne:Ein KI-Vorschlag wurde bestätigt. Die übrigen bleiben offen.`
-            : $localize`:@@learningObjectives.confirmAllGeneratedPartialMany:${confirmed}:count: KI-Vorschläge wurden bestätigt. Die übrigen bleiben offen.`,
+            ? this.privateInference.available()
+              ? $localize`:@@learningObjectives.confirmAllGeneratedPartialOne:Ein KI-Vorschlag wurde bestätigt. Die übrigen bleiben offen.`
+              : $localize`:@@learningObjectives.confirmAllGeneratedPartialOne.withoutInference:Ein Vorschlag wurde bestätigt. Die übrigen bleiben offen.`
+            : this.privateInference.available()
+              ? $localize`:@@learningObjectives.confirmAllGeneratedPartialMany:${confirmed}:count: KI-Vorschläge wurden bestätigt. Die übrigen bleiben offen.`
+              : $localize`:@@learningObjectives.confirmAllGeneratedPartialMany.withoutInference:${confirmed}:count: Vorschläge wurden bestätigt. Die übrigen bleiben offen.`,
       );
     }
     if (failureMessage) {
@@ -808,7 +828,7 @@ export class QuizLearningObjectivesComponent {
       existing.origin.derivedFromSourceQuestionIds.some((id) => !this.questionIds().has(id))
     ) {
       this.errorMessage.set(
-        $localize`:@@learningObjectives.missingDerivationCannotConfirm:Die ursprüngliche Frage zu diesem KI-Vorschlag fehlt. Bitte erstelle einen neuen Vorschlag oder speichere das Ziel als Entwurf.`,
+        $localize`:@@learningObjectives.missingDerivationCannotConfirm:Die ursprüngliche Frage zu diesem Lernziel fehlt. Speichere das Ziel als Entwurf oder lege ein neues Lernziel an.`,
       );
       this.focusElement('learning-objective-status-draft');
       return;
@@ -1018,9 +1038,12 @@ export class QuizLearningObjectivesComponent {
   }
 
   originLabel(objective: QuizLearningObjectiveV1): string {
-    return objective.origin.kind === 'model-derived'
+    if (objective.origin.kind !== 'model-derived') {
+      return $localize`:@@learningObjectives.manualOrigin:Manuell erstellt`;
+    }
+    return this.privateInference.available()
       ? $localize`:@@learningObjectives.modelDerived:KI-Vorschlag`
-      : $localize`:@@learningObjectives.manualOrigin:Manuell erstellt`;
+      : '';
   }
 
   conflictChoiceAriaLabel(objective: QuizLearningObjectiveV1): string {
@@ -1102,12 +1125,14 @@ export class QuizLearningObjectivesComponent {
     this.derivationStatus.set(status);
     this.derivationMessage.set(message);
     if (status !== 'completed') this.derivationLimitations.set([]);
-    const startRemainsEnabled = this.allObjectives().length < this.maxObjectives;
+    const startRemainsEnabled =
+      this.canStartDerivation() && this.allObjectives().length < this.maxObjectives;
     this.focusElement(
       preferredFocusId ??
         (status !== 'completed' && startRemainsEnabled
           ? 'learning-objective-derive'
           : 'learning-objective-derivation-status'),
+      'learning-objective-derivation-status',
     );
   }
 
@@ -1459,9 +1484,11 @@ export class QuizLearningObjectivesComponent {
     }
   }
 
-  private focusElement(id: string): void {
+  private focusElement(id: string, fallbackId?: string): void {
     const focus = (): void => {
-      const target = globalThis.document?.getElementById(id);
+      const primary = globalThis.document?.getElementById(id);
+      const target =
+        primary ?? (fallbackId ? globalThis.document?.getElementById(fallbackId) : null);
       if (!(target instanceof HTMLElement) || target.hasAttribute('disabled')) return;
       const focusTarget = target.matches('button, input, textarea, select, [tabindex]')
         ? target

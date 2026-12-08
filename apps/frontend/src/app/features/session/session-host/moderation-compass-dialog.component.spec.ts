@@ -1,3 +1,4 @@
+import { PrivateInferenceService } from '../../../core/private-inference.service';
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
@@ -119,6 +120,7 @@ describe('ModerationCompassDialogComponent', () => {
       'rule-based' | 'disabled' | 'pending' | 'uncertain' | 'failed' | 'classified' = 'rule-based',
     summary?: {
       enabled?: boolean;
+      privateInferenceAvailable?: boolean;
       visibleQuestionCount?: number;
       runtime?: QaSummaryRuntimeCompatibleDTO | null;
       currentRuntime?: () => QaSummaryRuntimeCompatibleDTO | null;
@@ -145,6 +147,10 @@ describe('ModerationCompassDialogComponent', () => {
     TestBed.configureTestingModule({
       imports: [ModerationCompassDialogComponent],
       providers: [
+        {
+          provide: PrivateInferenceService,
+          useValue: { available: () => summary?.privateInferenceAvailable !== false },
+        },
         {
           provide: MAT_DIALOG_DATA,
           useValue: {
@@ -1233,6 +1239,58 @@ describe('ModerationCompassDialogComponent', () => {
     expect(text).toContain('Es gibt eine Frage zur Klausur.');
     expect(text).not.toContain('Mögliche nächste Schritte');
     expect(text).not.toContain('Klär die Klausurfragen zuerst.');
+  });
+
+  it('behält bei abgeschalteter Inferenz Originalbeiträge und sachliche Hinweise im Kompass', () => {
+    const sourceId = qaSummaryQuestionSourceId('11111111-1111-4111-8111-111111111111');
+    const onRequestSummary = vi.fn();
+    const { fixture } = setup([], vi.fn(), 'classified', {
+      enabled: true,
+      visibleQuestionCount: 3,
+      privateInferenceAvailable: false,
+      onRequestSummary,
+      runtime: v2Runtime({
+        inferenceConfigured: false,
+        result: {
+          schemaVersion: 2,
+          contractVersion: 'qa-summary-result-v2',
+          status: 'ready',
+          statements: [{ text: 'Wie berechnet man den Median?', sourceIds: [sourceId] }],
+          suggestedNextSteps: [],
+          limitations: [
+            'Nur sichtbare Q&A-Fragen, keine Teilnehmendenbewertung.',
+            'Kein privater Inferenzserver konfiguriert.',
+          ],
+          sources: [],
+          snapshotHash: 'a'.repeat(64),
+          locale: 'de',
+          execution: {
+            attemptedMode: 'full-context',
+            effectiveMode: 'extractive',
+            fallback: {
+              contractVersion: 'qa-summary-fallback-v1',
+              requestedRequestContract: 'qa-summary-context-v2',
+              requestedOutputContract: 'qa-summary-model-output-v3',
+              mode: 'extractive',
+              reason: 'disabled',
+              retry: 'not-applicable',
+            },
+          },
+        },
+      }),
+    });
+
+    fixture.nativeElement.querySelector('.moderation-compass-dialog__summary-button').click();
+    fixture.detectChanges();
+
+    const text = fixture.nativeElement.textContent as string;
+    expect(text).toContain('Wie berechnet man den Median?');
+    expect(text).toContain('Zusammenfassung aus Originalbeiträgen');
+    expect(text).toContain('keine Teilnehmendenbewertung');
+    expect(text).not.toMatch(
+      /KI-Zusammenfassungen|Inferenzserver|Sprachmodell|Qwen|Technische Modelldaten/,
+    );
+    expect(onRequestSummary).toHaveBeenCalledOnce();
   });
 
   it('erklärt den Grund einer fertigen extraktiven Zusammenfassung', () => {

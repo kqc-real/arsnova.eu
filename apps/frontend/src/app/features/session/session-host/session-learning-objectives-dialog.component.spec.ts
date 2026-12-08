@@ -1,3 +1,5 @@
+import { PrivateInferenceService } from '../../../core/private-inference.service';
+import { signal } from '@angular/core';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { TestBed } from '@angular/core/testing';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -115,6 +117,7 @@ describe('SessionLearningObjectivesDialogComponent', () => {
     TestBed.configureTestingModule({
       imports: [SessionLearningObjectivesDialogComponent],
       providers: [
+        { provide: PrivateInferenceService, useValue: { available: () => true } },
         { provide: MAT_DIALOG_DATA, useValue: data },
         { provide: MatDialogRef, useValue: dialogRef },
       ],
@@ -128,6 +131,51 @@ describe('SessionLearningObjectivesDialogComponent', () => {
     fixture.detectChanges();
     return fixture;
   }
+
+  it('erhält Fortschritt, Abbruch und Fokus eines laufenden Auftrags auch ohne Inferenz', async () => {
+    const available = signal(true);
+    TestBed.overrideProvider(PrivateInferenceService, { useValue: { available } });
+    const fixture = await createComponent();
+    const component = fixture.componentInstance;
+    // The normal live dialog disallows starting a job. Exercise the retained
+    // controls with an already-started operation independently of that rule.
+    let rejectRun!: (error: Error) => void;
+    deriveLearningObjectivesMock.mockImplementation(
+      () =>
+        new Promise((_resolve, reject) => {
+          rejectRun = reject;
+        }),
+    );
+    vi.spyOn(component, 'hasEligibleQuizTasksForDerivation').mockReturnValue(true);
+    available.set(false);
+    fixture.detectChanges();
+    available.set(true);
+    const running = component.deriveLearningObjectives();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    const host: HTMLElement = fixture.nativeElement;
+    const cancel = host.querySelector<HTMLButtonElement>(
+      '#session-learning-objective-derive-cancel',
+    )!;
+    expect(document.activeElement).toBe(cancel);
+
+    available.set(false);
+    fixture.detectChanges();
+    expect(host.querySelector('#session-learning-objective-derive')).toBeNull();
+    expect(
+      host.querySelector('#session-learning-objective-derivation-status')?.textContent,
+    ).toContain('Vorschläge werden');
+    expect(document.activeElement).toBe(cancel);
+    const request = deriveLearningObjectivesMock.mock.calls[0]?.[1] as { signal: AbortSignal };
+    cancel.click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(request.signal.aborted).toBe(true);
+    expect(component.derivationStatus()).toBe('aborted');
+    expect(document.activeElement?.id).toBe('session-learning-objective-derivation-status');
+    rejectRun(new Error('aborted'));
+    await running;
+  });
 
   it('legt im Live-Quiz kein Lernziel an', async () => {
     const fixture = await createComponent();

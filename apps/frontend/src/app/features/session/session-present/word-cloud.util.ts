@@ -4,7 +4,10 @@ import {
   prepareWordCloudAnalysisText,
   WORD_CLOUD_ANALYSIS_TEXT_VERSION,
 } from '@arsnova/shared-types/word-cloud-analysis-text';
-import { textAnalysisCopy } from '../../../shared/text-analysis/text-analysis-copy';
+import {
+  textAnalysisCopy,
+  textAnalysisCopyFor,
+} from '../../../shared/text-analysis/text-analysis-copy';
 import type { SupportedLocale } from '../../../core/locale-from-path';
 import type {
   AnalyzeQaWordCloudInput,
@@ -32,27 +35,37 @@ export function hasLegacyWordCloudTopics(
   );
 }
 
-export function wordCloudTopicProgressLabel(showPrevious: boolean, compact = false): string {
+export function wordCloudTopicProgressLabel(
+  showPrevious: boolean,
+  compact = false,
+  showPrivateInference = false,
+): string {
   return showPrevious
-    ? $localize`:@@wordCloud.previousTopics:Die Themen werden aktualisiert. Der bisherige Stand bleibt sichtbar.`
+    ? showPrivateInference
+      ? $localize`:@@wordCloud.previousTopics:Die Themen werden aktualisiert. Der bisherige Stand bleibt sichtbar.`
+      : $localize`:@@wordCloud.previousTopics.withoutInference:Die Gruppen werden aktualisiert. Der bisherige Stand bleibt sichtbar.`
     : compact
-      ? textAnalysisCopy.topicSearchShort
-      : $localize`:@@sessionQa.wordCloudSemanticPendingHint:Verwandte Themen werden gesucht …`;
+      ? textAnalysisCopyFor(showPrivateInference).topicSearchShort
+      : showPrivateInference
+        ? $localize`:@@sessionQa.wordCloudSemanticPendingHint:Verwandte Themen werden gesucht …`
+        : $localize`:@@sessionQa.wordCloudSemanticPendingHint.withoutInference:Ähnliche Beiträge werden gesucht …`;
 }
 
 export function wordCloudViewHint(
   displayedVariant: WordCloudAnalysisVariant,
   groupedByLemma = false,
+  showPrivateInference = false,
 ): string {
-  if (displayedVariant === 'SEMANTIC') return textAnalysisCopy.topicsInfo;
+  if (displayedVariant === 'SEMANTIC') return textAnalysisCopyFor(showPrivateInference).topicsInfo;
   return groupedByLemma ? textAnalysisCopy.smoothInfo : textAnalysisCopy.lexicalInfo;
 }
 
 export function wordCloudExportViewLabel(
   selected: WordCloudAnalysisVariant,
   displayed: WordCloudAnalysisVariant,
+  showPrivateInference = false,
 ): string {
-  if (displayed === 'SEMANTIC') return textAnalysisCopy.topics;
+  if (displayed === 'SEMANTIC') return textAnalysisCopyFor(showPrivateInference).topics;
   return selected === 'SEMANTIC'
     ? $localize`:@@wordCloud.exportFallbackPhrases:Ersatzansicht mit Wörtern und Wortgruppen`
     : textAnalysisCopy.lexical;

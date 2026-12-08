@@ -101,9 +101,12 @@ kein geeignetes Verfahren.
 | Q&R: Frage freigeben           | Publier                                  |
 | Q&R: freigegebene Frage        | Publiée                                  |
 | Wortwolke: Wortgruppen         | Groupes de mots                          |
-| Wortwolke: Themen              | Thèmes                                   |
+| Wortwolke: ähnliche Beiträge   | Contributions similaires / Groupes       |
 | Wortwolke: Vorkommen in Fragen | Questions contenant le terme             |
 | Passagen schwärzen             | Caviarder des passages                   |
+
+Bei aktiver privater Inferenz heißt die Ansicht **Thèmes**, andernfalls
+**Contributions similaires**.
 
 Beim Session-Beitritt **Rejoindre** und **Connexion en cours…** verwenden.
 **Adhésion** kann auch Mitgliedschaft bedeuten; im Q&R-Kontext bezeichnet
@@ -119,8 +122,8 @@ kurzen Formen auch auf schmalen Bildschirmen unterscheidbar.
 - **Forte adhésion** und **Solde des votes** bezeichnen verschiedene
   Gewichtungen. Hohe Zustimmung ist kein Nachweis fachlicher Richtigkeit.
   Der Titel der Sortierhilfe muss mit dem Namen der Auswahl übereinstimmen.
-- **Groupes de mots** bezeichnet Wortgruppen; **Thèmes** bezeichnet die
-  inhaltliche Zusammenfassung ähnlicher Beiträge. Die automatische Gruppierung
+- **Groupes de mots** bezeichnet Wortgruppen. **Contributions similaires** bezeichnet
+  die Ansicht für inhaltlich ähnliche Beiträge. Die automatische Gruppierung
   darf nicht als Beurteilung der Teilnehmenden oder ihrer Antworten erscheinen.
 - **Fiabilité du regroupement** beschreibt nur die Verlässlichkeit dieser
   Gruppierung. Das ist von **Confiance dans la réponse** zu unterscheiden.

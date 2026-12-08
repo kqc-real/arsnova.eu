@@ -147,6 +147,26 @@ function analyzeFromNormalized(
   );
 }
 
+async function encodeWordCloudLabelPreview(
+  input: AnalyzeWordCloudInput,
+  env: NodeJS.ProcessEnv,
+  semanticOptions: Parameters<typeof analyzeSemanticWordCloudSnapshot>[2],
+  labelsEnabled: boolean,
+  encode = analyzeSemanticWordCloudSnapshot,
+): Promise<AnalyzeWordCloudOutput & { readonly encoderCalled?: boolean }> {
+  const encoded = await encode(
+    input,
+    resolveWordCloudNormalizationMeta(input, env),
+    semanticOptions,
+  );
+  const canLabel =
+    labelsEnabled &&
+    !encoded.fallbackUsed &&
+    (encoded.status === 'ready' || encoded.status === 'uncertain') &&
+    encoded.entries.some((entry) => entry.members.length >= 2);
+  return { ...encoded, ...(canLabel ? { topicLabelsPending: true } : {}) };
+}
+
 async function enrichWordCloudSnapshot(
   input: AnalyzeWordCloudInput,
   snapshotHash: string,
@@ -164,8 +184,42 @@ async function enrichWordCloudSnapshot(
   const cached = await cache.getSnapshot(input, scope);
   if (cached) return { ...cached, reuse: { snapshot: true } };
 
-  const preview = await cache.getSnapshot({ ...input, topicLabels: 'preview' }, scope);
-  if (!preview?.topicLabelsPending || preview.snapshotHash !== snapshotHash) throw obsolete();
+  const previewInput = { ...input, topicLabels: 'preview' as const };
+  let preview = await cache.getSnapshot(previewInput, scope);
+  if (!preview) {
+    // The browser can discover a recovered inference service after the short
+    // preview TTL. Recreate only the canonical corpus verified above.
+    if (!(await isCurrent())) throw obsolete();
+    const normalized = (options.normalize ?? normalizeWordCloudItems)(input, {
+      cache,
+      env,
+      sidecar: options.sidecar,
+    });
+    void normalized.catch(() => undefined);
+    const rebuilt = await encodeWordCloudLabelPreview(
+      input,
+      env,
+      {
+        sessionId: scope.sessionId,
+        signal: options.signal,
+        env,
+        normalized,
+        waitForCapacity: options.waitForCapacity,
+      },
+      true,
+      options.encode,
+    );
+    if (
+      !rebuilt.topicLabelsPending ||
+      rebuilt.snapshotHash !== snapshotHash ||
+      !(await isCurrent())
+    ) {
+      throw obsolete();
+    }
+    await cache.setSnapshot(previewInput, rebuilt, scope);
+    preview = rebuilt;
+  }
+  if (!preview.topicLabelsPending || preview.snapshotHash !== snapshotHash) throw obsolete();
   const base = { ...preview, topicLabelsPending: undefined };
   const budgetMs = resolveTopicLabelPhaseBudgetMs(
     env,
@@ -354,21 +408,13 @@ export async function analyzeWordCloudSnapshot(
   };
   let rawOutput: AnalyzeWordCloudOutput & { readonly encoderCalled?: boolean };
   if (previewInput) {
-    const encoded = await (options.encode ?? analyzeSemanticWordCloudSnapshot)(
+    rawOutput = await encodeWordCloudLabelPreview(
       effectiveInput,
-      resolveWordCloudNormalizationMeta(effectiveInput, env),
+      env,
       semanticOptions,
+      labelsEnabled,
+      options.encode,
     );
-    const canLabel =
-      labelsEnabled &&
-      !encoded.fallbackUsed &&
-      (encoded.status === 'ready' || encoded.status === 'uncertain') &&
-      encoded.entries.some((entry) => entry.members.length >= 2);
-    rawOutput = {
-      ...encoded,
-      ...(canLabel ? { topicLabelsPending: true } : {}),
-      entries: encoded.entries,
-    };
   } else {
     rawOutput =
       effectiveInput.mode === 'SEMANTIC'

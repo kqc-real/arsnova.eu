@@ -80,9 +80,17 @@
       <mat-button-toggle
         value="SEMANTIC"
         (change)="analysisVariant() !== 'SEMANTIC' && setAnalysisVariant('SEMANTIC')"
-        i18n="@@sessionQa.wordCloudAnalysisSemantic"
-        >Themen</mat-button-toggle
       >
+        <span class="word-cloud-mode-label">
+          @if (privateInference.available()) {
+            <ng-container i18n="@@sessionQa.wordCloudAnalysisSemantic">Themen</ng-container>
+          } @else {
+            <ng-container i18n="@@sessionQa.wordCloudAnalysisSemantic.withoutInference"
+              >Ähnliche Beiträge</ng-container
+            >
+          }
+        </span>
+      </mat-button-toggle>
     </mat-button-toggle-group>
 
     <mat-form-field
@@ -133,7 +141,7 @@
         (click)="toggleSmoothing()"
       >
         <mat-icon aria-hidden="true">refresh</mat-icon>
-        <span>{{ themeRefreshLabel }}</span>
+        <span>{{ themeRefreshLabel() }}</span>
       </button>
     }
   </div>
@@ -146,7 +154,7 @@
       aria-busy="true"
       [attr.aria-label]="themeProgressAria()"
     >
-      <p class="qa-word-cloud-dialog__progress-label">{{ themeProgressLabel }}</p>
+      <p class="qa-word-cloud-dialog__progress-label">{{ themeProgressLabel() }}</p>
       @if (themeWaitHint(); as waitHint) {
         <p class="qa-word-cloud-dialog__progress-wait">{{ waitHint }}</p>
       }

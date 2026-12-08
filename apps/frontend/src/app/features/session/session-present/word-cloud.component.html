@@ -260,7 +260,7 @@
         }
         @if (firstTopicsStage() && !reveal.waiting) {
           <div class="word-cloud__first-topics-card" aria-hidden="true" inert>
-            <p class="word-cloud__first-topics-title">{{ firstTopicsTitle }}</p>
+            <p class="word-cloud__first-topics-title">{{ firstTopicsTitle() }}</p>
             <p class="word-cloud__first-topics-subtitle">{{ firstTopicsSubtitle }}</p>
           </div>
         }
@@ -269,7 +269,7 @@
     @if (firstTopicsStage()) {
       <span class="sr-only" role="status">
         @if (firstTopicsReveal() && !firstTopicsReveal()?.waiting) {
-          {{ firstTopicsAnnouncement }}
+          {{ firstTopicsAnnouncement() }}
         }
       </span>
     }
@@ -350,8 +350,18 @@
         <p>{{ visibleEntriesLabel() }}</p>
       }
       @if (semanticTopics() && !outputOnly()) {
-        <p class="word-cloud__analysis-context" i18n="@@wordCloud.topicDisplayCap">
-          Die Wortwolke zeigt bis zu {{ topicCap }} Themen mit der höchsten Gewichtung.
+        <p class="word-cloud__analysis-context">
+          @if (privateInference.available()) {
+            <ng-container i18n="@@wordCloud.topicDisplayCap"
+              >Die Wortwolke zeigt bis zu {{ topicCap }} Themen mit der höchsten
+              Gewichtung.</ng-container
+            >
+          } @else {
+            <ng-container i18n="@@wordCloud.topicDisplayCap.withoutInference"
+              >Die Wortwolke zeigt bis zu {{ topicCap }} Gruppen mit der höchsten
+              Gewichtung.</ng-container
+            >
+          }
         </p>
       }
       @for (pill of contextPills(); track pill) {
@@ -447,8 +457,16 @@
         </mat-button-toggle-group>
       </div>
       @if (confidenceFilter() !== 'all') {
-        <p role="status" i18n="@@wordCloud.topicsHidden">
-          Ausgeblendete Themen: {{ filteredTopicCount() }}
+        <p role="status">
+          @if (privateInference.available()) {
+            <ng-container i18n="@@wordCloud.topicsHidden"
+              >Ausgeblendete Themen: {{ filteredTopicCount() }}</ng-container
+            >
+          } @else {
+            <ng-container i18n="@@wordCloud.topicsHidden.withoutInference"
+              >Ausgeblendete Gruppen: {{ filteredTopicCount() }}</ng-container
+            >
+          }
         </p>
       }
     </details>
@@ -458,8 +476,16 @@
 <ng-template #summaryContent>
   @if (!showCompleteEvidence() && analysisSummaryHero(); as summary) {
     <section class="word-cloud__summary-hero">
-      <h3 class="word-cloud__summary-hero-heading" i18n="@@wordCloud.summaryHeroHeading">
-        Beispiel aus diesem Thema
+      <h3 class="word-cloud__summary-hero-heading">
+        @if (privateInference.available()) {
+          <ng-container i18n="@@wordCloud.summaryHeroHeading"
+            >Beispiel aus diesem Thema</ng-container
+          >
+        } @else {
+          <ng-container i18n="@@wordCloud.summaryHeroHeading.withoutInference"
+            >Beispiel aus dieser Gruppe</ng-container
+          >
+        }
       </h3>
       <blockquote class="word-cloud__summary-hero-text">
         <p>{{ summary }}</p>
@@ -508,11 +534,7 @@
       }
       @if (showReleaseNote()) {
         <p class="word-cloud__release-note">
-          Hinweis: Word Cloud 2.1 bündelt jetzt Wortfamilien wie »validieren«, »validiert« und
-          »validierung« automatisch zu gemeinsamen Begriffen. Der nächste Ausbauschritt ist der
-          semantische Layer mit NLP (Natural Language Processing, also automatische
-          Sprachverarbeitung): ähnliche Antworten und Formulierungen sollen dann zu echten
-          Themenclustern zusammenlaufen, statt nur auf Lemma-Ebene gruppiert zu werden.
+          {{ releaseNote() }}
         </p>
       }
     </div>

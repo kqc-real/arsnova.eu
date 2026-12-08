@@ -3,7 +3,7 @@ import type {
   WordCloudAnalysisEntryDTO,
   WordCloudAnalysisVariant,
 } from '@arsnova/shared-types';
-import { textAnalysisCopy as copy } from '../../../shared/text-analysis/text-analysis-copy';
+import { textAnalysisCopyFor } from '../../../shared/text-analysis/text-analysis-copy';
 import { wordCloudTopicProgressLabel } from './word-cloud.util';
 
 export type WordCloudTopicFreshness = 'changed' | 'new';
@@ -64,16 +64,19 @@ export function wordCloudTopicAnalysisState(input: {
   return { channel, progress, freshness, failed, outcome, previousTopics: input.previousTopics };
 }
 
-function topicOutcomeHint(state: WordCloudTopicAnalysisState): string | null {
+function topicOutcomeHint(
+  state: WordCloudTopicAnalysisState,
+  showPrivateInference: boolean,
+): string | null {
   switch (state.outcome) {
     case 'uncertain':
       return state.channel === 'qa'
-        ? $localize`:@@sessionQa.wordCloudSemanticUncertainHint:Einige Themen sind unsicher. Prüfe die Mitgliedsfragen.`
-        : $localize`:@@sessionWordCloud.freetextSemanticUncertainHint:Einige Themen sind unsicher. Prüfe die zugehörigen Antworten.`;
+        ? $localize`:@@sessionQa.wordCloudSemanticUncertainHint:Einige Zuordnungen sind unsicher. Prüfe die zugehörigen Fragen.`
+        : $localize`:@@sessionWordCloud.freetextSemanticUncertainHint:Einige Zuordnungen sind unsicher. Prüfe die zugehörigen Antworten.`;
     case 'no_shared_topics':
     case 'fallback':
     case 'disabled':
-      return wordCloudLexicalFallbackHint(state.outcome);
+      return wordCloudLexicalFallbackHint(state.outcome, showPrivateInference);
     default:
       return null;
   }
@@ -81,48 +84,75 @@ function topicOutcomeHint(state: WordCloudTopicAnalysisState): string | null {
 
 export function wordCloudLexicalFallbackHint(
   reason: 'no_shared_topics' | 'fallback' | 'disabled' | 'failed',
+  showPrivateInference = false,
 ): string {
+  const copy = textAnalysisCopyFor(showPrivateInference);
   const detail =
     reason === 'no_shared_topics'
       ? copy.noSharedTopics
       : reason === 'disabled'
-        ? $localize`:@@sessionQa.wordCloudSemanticDisabledHint:Themen sind hier nicht verfügbar.`
+        ? showPrivateInference
+          ? $localize`:@@sessionQa.wordCloudSemanticDisabledHint:Themen sind hier nicht verfügbar.`
+          : $localize`:@@sessionQa.wordCloudSemanticDisabledHint.withoutInference:Die Gruppierung nach Ähnlichkeit ist hier nicht verfügbar.`
         : reason === 'failed'
-          ? $localize`:@@sessionQa.wordCloudSemanticFailedReason:Themen konnten gerade nicht aktualisiert werden.`
+          ? showPrivateInference
+            ? $localize`:@@sessionQa.wordCloudSemanticFailedReason:Themen konnten gerade nicht aktualisiert werden.`
+            : $localize`:@@sessionQa.wordCloudSemanticFailedReason.withoutInference:Gruppen konnten nicht aktualisiert werden.`
           : $localize`:@@sessionQa.wordCloudSemanticFallbackHint:Ähnliche Beiträge lassen sich gerade nicht zuverlässig zusammenfassen.`;
   return `${detail} ${copy.lexicalFallback}`;
 }
 
-export function wordCloudTopicFailureHint(previousTopics: boolean): string {
+export function wordCloudTopicFailureHint(
+  previousTopics: boolean,
+  showPrivateInference = false,
+): string {
   return previousTopics
-    ? $localize`:@@sessionQa.wordCloudSemanticFailedHint:Themen konnten gerade nicht aktualisiert werden. Der bisherige Stand bleibt sichtbar.`
-    : wordCloudLexicalFallbackHint('failed');
+    ? showPrivateInference
+      ? $localize`:@@sessionQa.wordCloudSemanticFailedHint:Themen konnten gerade nicht aktualisiert werden. Der bisherige Stand bleibt sichtbar.`
+      : $localize`:@@sessionQa.wordCloudSemanticFailedHint.withoutInference:Die Gruppen konnten gerade nicht aktualisiert werden. Der bisherige Stand bleibt sichtbar.`
+    : wordCloudLexicalFallbackHint('failed', showPrivateInference);
 }
 
-function topicFreshnessHint(freshness: WordCloudTopicFreshness | null): string | null {
+function topicFreshnessHint(
+  freshness: WordCloudTopicFreshness | null,
+  showPrivateInference: boolean,
+): string | null {
+  const copy = textAnalysisCopyFor(showPrivateInference);
   if (freshness === 'new') return copy.newResponses;
   return freshness === 'changed' ? copy.corpusStale : null;
 }
 
 export function wordCloudTopicAnalysisHint(
   state: WordCloudTopicAnalysisState | null,
+  showPrivateInference = false,
 ): string | null {
   if (!state) return null;
-  if (state.progress) return wordCloudTopicProgressLabel(state.progress === 'refreshing');
-  if (state.failed) return wordCloudTopicFailureHint(state.previousTopics);
-  return topicFreshnessHint(state.freshness) ?? topicOutcomeHint(state);
+  if (state.progress)
+    return wordCloudTopicProgressLabel(
+      state.progress === 'refreshing',
+      false,
+      showPrivateInference,
+    );
+  if (state.failed) return wordCloudTopicFailureHint(state.previousTopics, showPrivateInference);
+  return (
+    topicFreshnessHint(state.freshness, showPrivateInference) ??
+    topicOutcomeHint(state, showPrivateInference)
+  );
 }
 
 export function wordCloudAnalysisInfo(
   analysis: WordCloudAnalysisInfo,
   visible: readonly Pick<WordCloudAnalysisEntryDTO, 'key' | 'labelOrigin'>[],
+  showPrivateInference = true,
 ): {
   status: string | null;
   description: string;
   process: string | null;
   details: readonly string[];
 } {
-  const { mode, result, namingPending, topicState } = analysis;
+  const copy = textAnalysisCopyFor(showPrivateInference);
+  const { mode, result, topicState } = analysis;
+  const namingPending = showPrivateInference && analysis.namingPending;
   const lexicalFallback =
     result?.fallbackUsed ||
     (topicState?.failed && !topicState.previousTopics) ||
@@ -142,11 +172,11 @@ export function wordCloudAnalysisInfo(
         : { short: copy.corpusStaleShort, detail: copy.corpusStale },
     );
   }
-  const outcome = topicState ? topicOutcomeHint(topicState) : null;
+  const outcome = topicState ? topicOutcomeHint(topicState, showPrivateInference) : null;
   if (topicState?.failed) {
     statusLines.push({
       short: copy.topicUpdateFailed,
-      detail: wordCloudTopicFailureHint(topicState.previousTopics),
+      detail: wordCloudTopicFailureHint(topicState.previousTopics, showPrivateInference),
     });
   }
   if (outcome && topicState?.outcome !== 'uncertain') {
@@ -154,7 +184,7 @@ export function wordCloudAnalysisInfo(
   }
   if (namingPending) statusLines.push({ short: copy.topicPreviewShort, detail: copy.topicPreview });
   if (semantic && result.reuse?.snapshot) details.push(copy.snapshotReused);
-  if (semantic && visible.length) {
+  if (showPrivateInference && semantic && visible.length) {
     const count = visible.filter((entry) => entry.labelOrigin === 'model').length;
     if (count === visible.length)
       statusLines.push({ short: copy.allModelShort, detail: copy.allModel });
@@ -170,10 +200,16 @@ export function wordCloudAnalysisInfo(
     statusLines.push({ short: copy.normalizationShort, detail: copy.normalizationDone });
   if (result?.reuse?.preview) details.push(copy.groupingReused);
   if (topicState?.progress)
-    details.push(wordCloudTopicProgressLabel(topicState.progress === 'refreshing'));
+    details.push(
+      wordCloudTopicProgressLabel(
+        topicState.progress === 'refreshing',
+        false,
+        showPrivateInference,
+      ),
+    );
   if (topicState?.outcome === 'uncertain' && outcome) details.push(outcome);
   details.push(...statusLines.map(({ detail }) => detail));
-  if (semantic && !namingPending) {
+  if (showPrivateInference && semantic && !namingPending) {
     if (result.labelSettlement === 'disabled') details.push(copy.labelsDisabled);
     else if (result.labelFallbackReason === 'busy') details.push(copy.slotMissed);
     else if (result.labelFallbackReason === 'timeout') details.push(copy.labelTimeout);
@@ -193,12 +229,16 @@ export function wordCloudAnalysisInfo(
   return {
     status:
       topicState?.progress === 'refreshing'
-        ? wordCloudTopicProgressLabel(true)
+        ? wordCloudTopicProgressLabel(true, false, showPrivateInference)
         : topicState?.progress === 'searching'
           ? null
           : (compactStatus ?? null),
     description,
-    process: explainingTopics ? copy.topicProcess : null,
+    process: explainingTopics
+      ? showPrivateInference
+        ? copy.topicProcess
+        : copy.groupedByMeaning
+      : null,
     details,
   };
 }

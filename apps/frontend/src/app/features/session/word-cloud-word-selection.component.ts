@@ -1,4 +1,5 @@
-import { Component, input, output } from '@angular/core';
+import { PrivateInferenceService } from '../../core/private-inference.service';
+import { Component, inject, input, output } from '@angular/core';
 import { WordCloudWordSelectionEnum, type WordCloudWordSelection } from '@arsnova/shared-types';
 
 @Component({
@@ -30,13 +31,18 @@ import { WordCloudWordSelectionEnum, type WordCloudWordSelection } from '@arsnov
       </select>
     </label>
     @if (topicMode()) {
-      <p
-        id="freetext-word-selection-scope"
-        class="scope"
-        i18n="@@wordCloud.wordSelectionTopicScope"
-      >
-        Die Wortauswahl gilt für Wörter &amp; Wortgruppen. Themen berücksichtigen die gesamten
-        Beiträge.
+      <p id="freetext-word-selection-scope" class="scope">
+        @if (privateInference.available()) {
+          <ng-container i18n="@@wordCloud.wordSelectionTopicScope"
+            >Die Wortauswahl gilt für Wörter &amp; Wortgruppen. Themen berücksichtigen die gesamten
+            Beiträge.</ng-container
+          >
+        } @else {
+          <ng-container i18n="@@wordCloud.wordSelectionTopicScope.withoutInference"
+            >Die Wortauswahl gilt für Wörter und Wortgruppen. Die Gruppierung nach Ähnlichkeit
+            berücksichtigt die gesamten Beiträge.</ng-container
+          >
+        }
       </p>
     }
     @if (failed()) {
@@ -89,6 +95,7 @@ import { WordCloudWordSelectionEnum, type WordCloudWordSelection } from '@arsnov
   `,
 })
 export class WordCloudWordSelectionComponent {
+  protected readonly privateInference = inject(PrivateInferenceService);
   readonly value = input.required<WordCloudWordSelection>();
   readonly conceptsOnly = input(false);
   readonly topicMode = input(false);

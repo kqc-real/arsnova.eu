@@ -1,4 +1,5 @@
 import { animalIconUrl } from '../../../shared/animal-icon-url';
+import { PrivateInferenceService } from '../../../core/private-inference.service';
 import {
   ChangeDetectorRef,
   Component,
@@ -638,7 +639,11 @@ export class SessionVoteComponent implements OnInit, OnDestroy {
   readonly qaManualLabelsDisabled = signal(false);
   readonly qaCustomLabels = signal<readonly string[]>([]);
   readonly qaRemoveLabelAria = qaRemoveLabelAria;
-  readonly qaContributionLabelText = qaContributionLabelText;
+  readonly qaContributionLabelText = (label: QaQuestionDTO['moderationLabel']) =>
+    qaContributionLabelText(
+      label,
+      label?.assignedByAi === true && this.injector.get(PrivateInferenceService).available(),
+    );
   readonly qaPendingQuestionIds = signal<Set<string>>(new Set());
   readonly currentQuestion = signal<CurrentQuestion | null>(null);
   readonly questionSkippedAnnouncement = signal<string | null>(null);

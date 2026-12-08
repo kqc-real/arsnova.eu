@@ -8079,6 +8079,13 @@
           <context context-type="linenumber">299,305</context>
         </context-group>
       </trans-unit>
+      <trans-unit id="help.hostQaBody.withoutInference" datatype="html">
+        <source> Neue Beiträge können zunächst zurückgehalten und erst nach deiner Freigabe veröffentlicht werden. Du kannst Fragen freigeben, anheften, archivieren oder entfernen. Positive und negative Bewertungen sowie verschiedene Sortierungen helfen dir bei der Priorisierung. Die Wortwolke kann ähnliche Beiträge für die Präsentation gruppieren.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/help/help.component.html</context>
+          <context context-type="linenumber">299,305</context>
+        </context-group>
+      </trans-unit>
       <trans-unit id="help.hostPulseTitle" datatype="html">
         <source>Blitzlicht und Tempo-Feedback einsetzen</source>
         <context-group purpose="location">
@@ -8108,7 +8115,7 @@
         </context-group>
       </trans-unit>
       <trans-unit id="help.hostLibraryBody" datatype="html">
-        <source> In der Quiz-Sammlung bearbeitest und sortierst du Fragen, prüfst die Vorschau und importierst oder exportierst Quizze als JSON. Über »Sammlung teilen« erzeugst du einen Sync-Link, mit dem andere Geräte dieselbe Sammlung nutzen können. Mit »Teilen beenden« setzt du eine ausprobierte Freigabe zurück; deine Quizze bleiben auf diesem Gerät. Auf der Startseite fügst du unter »Geteilte Sammlung nutzen« einen empfangenen Link ein. KI-Vorlagen unterstützen dich beim Erstellen und Prüfen von Quizzen, ohne dass Inhalte an arsnova.eu gesendet werden. Beim Session-Start konfigurierst du unter anderem Stil, Rangliste, Sound, Teams, Nicknamen, Timer und Bonus-Codes. </source>
+        <source> In der Quiz-Sammlung bearbeitest und sortierst du Fragen, prüfst die Vorschau und importierst oder exportierst Quizze als JSON. Über »Sammlung teilen« erzeugst du einen Sync-Link, mit dem andere Geräte dieselbe Sammlung nutzen können. Mit »Teilen beenden« setzt du eine ausprobierte Freigabe zurück; deine Quizze bleiben auf diesem Gerät. Auf der Startseite fügst du unter »Geteilte Sammlung nutzen« einen empfangenen Link ein. Im Quiz-Editor kannst du Lernziele selbst anlegen und bearbeiten. Über »Quiz mit KI erstellen« kannst du Vorlagen in einem externen Chat nutzen und das fertige JSON in arsnova.eu einfügen. Beim Session-Start konfigurierst du unter anderem Stil, Rangliste, Sound, Teams, Nicknamen, Timer und Bonus-Codes. </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/help/help.component.html</context>
           <context context-type="linenumber">338,348</context>
@@ -16687,6 +16694,17 @@
           <context context-type="linenumber">2994</context>
         </context-group>
       </trans-unit>
+      <trans-unit id="sessionHost.moderationCardTopics.withoutInference" datatype="html">
+        <source>Gruppen ähnlicher Beiträge</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/session/session-host/moderation-compass-dialog.component.ts</context>
+          <context context-type="linenumber">280</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/session/session-host/session-host.component.ts</context>
+          <context context-type="linenumber">2994</context>
+        </context-group>
+      </trans-unit>
       <trans-unit id="sessionHost.moderationCardClarification" datatype="html">
         <source>Noch klären</source>
         <context-group purpose="location">
@@ -16811,6 +16829,13 @@
           <context context-type="linenumber">1</context>
         </context-group>
       </trans-unit>
+      <trans-unit id="sessionHost.moderationNextMention.withoutInference" datatype="html">
+        <source>Einzelne Antworten gehören keiner größeren Gruppe an. Du kannst sie bei Bedarf besprechen.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/session/session-host/moderation-compass-dialog.component.ts</context>
+          <context context-type="linenumber">1</context>
+        </context-group>
+      </trans-unit>
       <trans-unit id="sessionHost.moderationNextTempoSlow" datatype="html">
         <source>Die Gruppe kann schneller. Du kannst das Tempo anziehen.</source>
         <context-group purpose="location">
@@ -16876,6 +16901,13 @@
       </trans-unit>
       <trans-unit id="sessionHost.moderationNextTopics" datatype="html">
         <source>Fass die häufigsten Themen kurz zusammen.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/session/session-host/moderation-compass-dialog.component.ts</context>
+          <context context-type="linenumber">332</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="sessionHost.moderationNextTopics.withoutInference" datatype="html">
+        <source>Fass die Beiträge der größten Gruppen kurz zusammen.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/session/session-host/moderation-compass-dialog.component.ts</context>
           <context context-type="linenumber">332</context>
@@ -17726,6 +17758,17 @@
           <context context-type="linenumber">643</context>
         </context-group>
       </trans-unit>
+      <trans-unit id="sessionQa.wordCloudAnalysisSemantic.withoutInference" datatype="html">
+        <source>Ähnliche Beiträge</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/session/session-host/qa-word-cloud-dialog.component.html</context>
+          <context context-type="linenumber">31</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/session/session-present/session-present.component.ts</context>
+          <context context-type="linenumber">643</context>
+        </context-group>
+      </trans-unit>
       <trans-unit id="sessionQa.wordCloudSizeLabel" datatype="html">
         <source>Größe nach:</source>
         <context-group purpose="location">
@@ -17799,6 +17842,17 @@
       </trans-unit>
       <trans-unit id="sessionQa.wordCloudRefreshThemes" datatype="html">
         <source>Themen aktualisieren</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/session/session-host/qa-word-cloud-dialog.component.ts</context>
+          <context context-type="linenumber">131</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/session/session-host/session-host.component.ts</context>
+          <context context-type="linenumber">1473</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="sessionQa.wordCloudRefreshThemes.withoutInference" datatype="html">
+        <source>Gruppen aktualisieren</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/session/session-host/qa-word-cloud-dialog.component.ts</context>
           <context context-type="linenumber">131</context>
@@ -19306,6 +19360,13 @@
           <context context-type="linenumber">3752</context>
         </context-group>
       </trans-unit>
+      <trans-unit id="sessionHost.wordCloudAnalysisSemantic.withoutInference" datatype="html">
+        <source>Ähnliche Beiträge</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/session/session-host/session-host.component.html</context>
+          <context context-type="linenumber">3752</context>
+        </context-group>
+      </trans-unit>
       <trans-unit id="sessionHost.quizPendingTitle" datatype="html">
         <source> Noch kein Quiz gewählt</source>
         <context-group purpose="location">
@@ -20551,6 +20612,21 @@
           <context context-type="linenumber">608</context>
         </context-group>
       </trans-unit>
+      <trans-unit id="sessionQa.wordCloudThemeSingular.withoutInference" datatype="html">
+        <source>Gruppe</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/session/session-host/session-host.component.ts</context>
+          <context context-type="linenumber">1314</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/session/session-host/session-host.component.ts</context>
+          <context context-type="linenumber">2156</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/session/session-present/session-present.component.ts</context>
+          <context context-type="linenumber">608</context>
+        </context-group>
+      </trans-unit>
       <trans-unit id="sessionQa.wordCloudEntrySingular" datatype="html">
         <source>Begriff</source>
         <context-group purpose="location">
@@ -20587,6 +20663,21 @@
       </trans-unit>
       <trans-unit id="sessionQa.wordCloudThemePlural" datatype="html">
         <source>Themen</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/session/session-host/session-host.component.ts</context>
+          <context context-type="linenumber">1324</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/session/session-host/session-host.component.ts</context>
+          <context context-type="linenumber">2166</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/session/session-present/session-present.component.ts</context>
+          <context context-type="linenumber">618</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="sessionQa.wordCloudThemePlural.withoutInference" datatype="html">
+        <source>Gruppen</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/session/session-host/session-host.component.ts</context>
           <context context-type="linenumber">1324</context>
@@ -20649,15 +20740,30 @@
           <context context-type="linenumber">2411</context>
         </context-group>
       </trans-unit>
+      <trans-unit id="sessionQa.wordCloudSemanticPendingHint.withoutInference" datatype="html">
+        <source>Ähnliche Beiträge werden gesucht …</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/session/session-host/session-host.component.ts</context>
+          <context context-type="linenumber">1443</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/session/session-host/session-host.component.ts</context>
+          <context context-type="linenumber">1485</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/session/session-host/session-host.component.ts</context>
+          <context context-type="linenumber">2411</context>
+        </context-group>
+      </trans-unit>
       <trans-unit id="sessionWordCloud.freetextSemanticUncertainHint" datatype="html">
-        <source>Einige Themen sind unsicher. Prüfe die zugehörigen Antworten.</source>
+        <source>Einige Zuordnungen sind unsicher. Prüfe die zugehörigen Antworten.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/session/session-host/session-host.component.ts</context>
           <context context-type="linenumber">1456</context>
         </context-group>
       </trans-unit>
       <trans-unit id="sessionQa.wordCloudSemanticUncertainHint" datatype="html">
-        <source>Einige Themen sind unsicher. Prüfe die Mitgliedsfragen.</source>
+        <source>Einige Zuordnungen sind unsicher. Prüfe die zugehörigen Fragen.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/session/session-host/session-host.component.ts</context>
           <context context-type="linenumber">2421</context>
@@ -20665,6 +20771,17 @@
       </trans-unit>
       <trans-unit id="sessionQa.wordCloudSemanticFailedHint" datatype="html">
         <source>Themen konnten gerade nicht aktualisiert werden. Der bisherige Stand bleibt sichtbar.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/session/session-host/session-host.component.ts</context>
+          <context context-type="linenumber">1459</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/session/session-host/session-host.component.ts</context>
+          <context context-type="linenumber">2424</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="sessionQa.wordCloudSemanticFailedHint.withoutInference" datatype="html">
+        <source>Die Gruppen konnten gerade nicht aktualisiert werden. Der bisherige Stand bleibt sichtbar.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/session/session-host/session-host.component.ts</context>
           <context context-type="linenumber">1459</context>
@@ -20687,6 +20804,17 @@
       </trans-unit>
       <trans-unit id="sessionQa.wordCloudSemanticDisabledHint" datatype="html">
         <source>Themen sind hier nicht verfügbar.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/session/session-host/session-host.component.ts</context>
+          <context context-type="linenumber">1465</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/session/session-host/session-host.component.ts</context>
+          <context context-type="linenumber">2429</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="sessionQa.wordCloudSemanticDisabledHint.withoutInference" datatype="html">
+        <source>Die Gruppierung nach Ähnlichkeit ist hier nicht verfügbar.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/session/session-host/session-host.component.ts</context>
           <context context-type="linenumber">1465</context>
@@ -20929,6 +21057,17 @@
           <context context-type="linenumber">592</context>
         </context-group>
       </trans-unit>
+      <trans-unit id="sessionQa.wordCloudTitleSemantic.withoutInference" datatype="html">
+        <source>Ähnliche Fragen</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/session/session-host/session-host.component.ts</context>
+          <context context-type="linenumber">2140</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/session/session-present/session-present.component.ts</context>
+          <context context-type="linenumber">592</context>
+        </context-group>
+      </trans-unit>
       <trans-unit id="sessionQa.wordCloudTitle" datatype="html">
         <source>Q&amp;A-Wortwolke</source>
         <context-group purpose="location">
@@ -20947,8 +21086,22 @@
           <context context-type="linenumber">7</context>
         </context-group>
       </trans-unit>
+      <trans-unit id="sessionQa.wordCloudHintBest.withoutInference" datatype="html">
+        <source>Hohe Zustimmung und viele Stimmen können einen Eintrag größer erscheinen lassen.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/session/session-present/word-cloud-labels.ts</context>
+          <context context-type="linenumber">7</context>
+        </context-group>
+      </trans-unit>
       <trans-unit id="sessionQa.wordCloudHintControversial" datatype="html">
         <source>Fragen mit ähnlich vielen Dafür- und Dagegen-Stimmen können ein Wort oder Thema größer erscheinen lassen. Auch die Zahl der Stimmen spielt eine Rolle.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/session/session-present/word-cloud-labels.ts</context>
+          <context context-type="linenumber">9</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="sessionQa.wordCloudHintControversial.withoutInference" datatype="html">
+        <source>Ähnlich viele Dafür- und Dagegen-Stimmen können einen Eintrag größer erscheinen lassen.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/session/session-present/word-cloud-labels.ts</context>
           <context context-type="linenumber">9</context>
@@ -20963,6 +21116,13 @@
       </trans-unit>
       <trans-unit id="sessionQa.wordCloudHintTop" datatype="html">
         <source>Je größer der Vorsprung der Dafür-Stimmen, desto größer kann ein Wort oder Thema erscheinen.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/session/session-present/word-cloud-labels.ts</context>
+          <context context-type="linenumber">13</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="sessionQa.wordCloudHintTop.withoutInference" datatype="html">
+        <source>Je größer der Vorsprung der Dafür-Stimmen, desto größer kann ein Eintrag erscheinen.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/session/session-present/word-cloud-labels.ts</context>
           <context context-type="linenumber">13</context>
@@ -30510,14 +30670,32 @@
           <context context-type="sourcefile">src/app/features/quiz/quiz-learning-objectives/quiz-learning-objectives.component.ts</context>
         </context-group>
       </trans-unit>
+      <trans-unit id="learningObjectives.confirmAllGeneratedDone.withoutInference" datatype="html">
+        <source>Alle Vorschläge wurden bestätigt.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/quiz/quiz-learning-objectives/quiz-learning-objectives.component.ts</context>
+        </context-group>
+      </trans-unit>
       <trans-unit id="learningObjectives.confirmAllGeneratedPartialOne" datatype="html">
         <source>Ein KI-Vorschlag wurde bestätigt. Die übrigen bleiben offen.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/quiz/quiz-learning-objectives/quiz-learning-objectives.component.ts</context>
         </context-group>
       </trans-unit>
+      <trans-unit id="learningObjectives.confirmAllGeneratedPartialOne.withoutInference" datatype="html">
+        <source>Ein Vorschlag wurde bestätigt. Die übrigen bleiben offen.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/quiz/quiz-learning-objectives/quiz-learning-objectives.component.ts</context>
+        </context-group>
+      </trans-unit>
       <trans-unit id="learningObjectives.confirmAllGeneratedPartialMany" datatype="html">
         <source><x id="count" equiv-text="confirmed"/> KI-Vorschläge wurden bestätigt. Die übrigen bleiben offen.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/quiz/quiz-learning-objectives/quiz-learning-objectives.component.ts</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="learningObjectives.confirmAllGeneratedPartialMany.withoutInference" datatype="html">
+        <source><x id="count" equiv-text="confirmed"/> Vorschläge wurden bestätigt. Die übrigen bleiben offen.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/quiz/quiz-learning-objectives/quiz-learning-objectives.component.ts</context>
         </context-group>
@@ -30740,6 +30918,17 @@
           <context context-type="linenumber">322</context>
         </context-group>
       </trans-unit>
+      <trans-unit id="learningObjectives.draftHint.withoutInference" datatype="html">
+        <source>Du kannst den Entwurf vor der Bestätigung bearbeiten.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/quiz/quiz-learning-objectives/quiz-learning-objectives.component.html</context>
+          <context context-type="linenumber">300</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/session/session-host/session-learning-objectives-dialog.component.html</context>
+          <context context-type="linenumber">322</context>
+        </context-group>
+      </trans-unit>
       <trans-unit id="learningObjectives.confirmedHint" datatype="html">
         <source>Freigegeben. Wenn sich zugehörige Fragen ändern, wird das Ziel zur Prüfung markiert.</source>
         <context-group purpose="location">
@@ -30798,7 +30987,7 @@
         </context-group>
       </trans-unit>
       <trans-unit id="learningObjectives.missingDerivationCannotConfirm" datatype="html">
-        <source>Die ursprüngliche Frage zu diesem KI-Vorschlag fehlt. Bitte erstelle einen neuen Vorschlag oder speichere das Ziel als Entwurf.</source>
+        <source>Die ursprüngliche Frage zu diesem Lernziel fehlt. Speichere das Ziel als Entwurf oder lege ein neues Lernziel an.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/quiz/quiz-learning-objectives/quiz-learning-objectives.component.ts</context>
           <context context-type="linenumber">213</context>
@@ -31167,7 +31356,7 @@
         </context-group>
       </trans-unit>
       <trans-unit id="sessionLearningObjectives.missingDerivationHint" datatype="html">
-        <source> Die ursprüngliche Frage zu diesem KI-Vorschlag fehlt. Bitte erstelle einen neuen Vorschlag oder speichere das Ziel als Entwurf.</source>
+        <source>Die ursprüngliche Frage zu diesem Lernziel fehlt. Speichere das Ziel als Entwurf oder lege ein neues Lernziel an.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/session/session-host/session-learning-objectives-dialog.component.html</context>
           <context context-type="linenumber">302,305</context>
@@ -31243,7 +31432,7 @@
         </context-group>
       </trans-unit>
       <trans-unit id="sessionLearningObjectives.missingDerivationCannotConfirm" datatype="html">
-        <source>Die ursprüngliche Frage zu diesem KI-Vorschlag fehlt. Bitte erstelle einen neuen Vorschlag oder speichere das Ziel als Entwurf.</source>
+        <source>Die ursprüngliche Frage zu diesem Lernziel fehlt. Speichere das Ziel als Entwurf oder lege ein neues Lernziel an.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/session/session-host/session-learning-objectives-dialog.component.ts</context>
           <context context-type="linenumber">290</context>
@@ -31977,6 +32166,12 @@
           <context context-type="sourcefile">src/app/features/session/session-present/word-cloud.component.html</context>
         </context-group>
       </trans-unit>
+      <trans-unit id="wordCloud.summaryHeroHeading.withoutInference" datatype="html">
+        <source> Beispiel aus dieser Gruppe </source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/session/session-present/word-cloud.component.html</context>
+        </context-group>
+      </trans-unit>
       <trans-unit id="sessionHost.moderationPreviewLimitations" datatype="html">
         <source>Nicht einbezogen</source>
         <context-group purpose="location">
@@ -31993,6 +32188,13 @@
       </trans-unit>
       <trans-unit id="sessionHost.moderationSummarySourceTopic" datatype="html">
         <source>Thema</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/session/session-host/moderation-compass-dialog.component.ts</context>
+          <context context-type="linenumber">223</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="sessionHost.moderationSummarySourceTopic.withoutInference" datatype="html">
+        <source>Gruppe</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/session/session-host/moderation-compass-dialog.component.ts</context>
           <context context-type="linenumber">223</context>
@@ -32053,6 +32255,13 @@
       </trans-unit>
       <trans-unit id="sessionHost.moderationPreviewSectionTopics" datatype="html">
         <source>Themen</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/session/session-host/moderation-compass-dialog.component.ts</context>
+          <context context-type="linenumber">414</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="sessionHost.moderationPreviewSectionTopics.withoutInference" datatype="html">
+        <source>Ähnliche Beiträge</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/session/session-host/moderation-compass-dialog.component.ts</context>
           <context context-type="linenumber">414</context>
@@ -32334,6 +32543,9 @@
       <trans-unit id="wordCloud.previousTopics" datatype="html">
         <source>Die Themen werden aktualisiert. Der bisherige Stand bleibt sichtbar.</source>
       </trans-unit>
+      <trans-unit id="wordCloud.previousTopics.withoutInference" datatype="html">
+        <source>Die Gruppen werden aktualisiert. Der bisherige Stand bleibt sichtbar.</source>
+      </trans-unit>
       <trans-unit id="wordCloud.exportFallbackPhrases" datatype="html">
         <source>Ersatzansicht mit Wörtern und Wortgruppen</source>
       </trans-unit>
@@ -32351,6 +32563,12 @@
       </trans-unit>
       <trans-unit id="sessionHost.moderationPreviewSourceTopics" datatype="html">
         <source>Themen</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/session/session-host/moderation-compass-dialog.component.ts</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="sessionHost.moderationPreviewSourceTopics.withoutInference" datatype="html">
+        <source>Ähnliche Beiträge</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/session/session-host/moderation-compass-dialog.component.ts</context>
         </context-group>
@@ -32953,8 +33171,14 @@
       <trans-unit id="textAnalysis.topics" datatype="html">
         <source>Themen</source>
       </trans-unit>
+      <trans-unit id="textAnalysis.topics.withoutInference" datatype="html">
+        <source>Ähnliche Beiträge</source>
+      </trans-unit>
       <trans-unit id="textAnalysis.topicsInfo" datatype="html">
         <source>Entdecke gemeinsame Themen – auch wenn deine Lernenden dasselbe ganz unterschiedlich ausdrücken.</source>
+      </trans-unit>
+      <trans-unit id="textAnalysis.topicsInfo.withoutInference" datatype="html">
+        <source>Sieh, welche Beiträge inhaltlich zusammengehören.</source>
       </trans-unit>
       <trans-unit id="textAnalysis.smoothInfo" datatype="html">
         <source>Fasst »Ergebnis«, »Ergebnisse« und »Ergebnissen« unter »Ergebnis« zusammen.</source>
@@ -32979,6 +33203,9 @@
       </trans-unit>
       <trans-unit id="textAnalysis.objectivesInfo" datatype="html">
         <source>Entdecke, welche Lernziele in deinen Quizfragen stecken. Die KI schlägt Entwürfe vor, die du prüfen und anpassen kannst.</source>
+      </trans-unit>
+      <trans-unit id="textAnalysis.analysisIntro" datatype="html">
+        <source>arsnova hilft dir, Beiträge zu sichten, einzuordnen und zu gruppieren.</source>
       </trans-unit>
       <trans-unit id="textAnalysis.helpTitle" datatype="html">
         <source>Was kann die lokale KI?</source>
@@ -33037,8 +33264,14 @@
       <trans-unit id="textAnalysis.unknownOrigin" datatype="html">
         <source>Herkunft des Themennamens unbekannt</source>
       </trans-unit>
+      <trans-unit id="textAnalysis.unknownOrigin.withoutInference" datatype="html">
+        <source>Herkunft des Gruppennamens unbekannt</source>
+      </trans-unit>
       <trans-unit id="textAnalysis.topicName" datatype="html">
         <source>Themenname</source>
+      </trans-unit>
+      <trans-unit id="textAnalysis.topicName.withoutInference" datatype="html">
+        <source>Gruppenname</source>
       </trans-unit>
       <trans-unit id="textAnalysis.extractive" datatype="html">
         <source>Aus einem Originalbeitrag</source>
@@ -33085,6 +33318,9 @@
       <trans-unit id="textAnalysis.corpusStale" datatype="html">
         <source>Beiträge geändert · Themen aktualisieren</source>
       </trans-unit>
+      <trans-unit id="textAnalysis.corpusStale.withoutInference" datatype="html">
+        <source>Beiträge geändert · Gruppen aktualisieren</source>
+      </trans-unit>
       <trans-unit id="textAnalysis.corpusStaleShort" datatype="html">
         <source>Beiträge geändert</source>
       </trans-unit>
@@ -33093,6 +33329,9 @@
       </trans-unit>
       <trans-unit id="textAnalysis.rulesInfo" datatype="html">
         <source>Der Moderationskompass nutzt Regeln für Hinweise, etwa wenn mehrere Fragen auf Freigabe warten. Je nach Karte kommen Einordnungen oder Themenbelege hinzu.</source>
+      </trans-unit>
+      <trans-unit id="textAnalysis.rulesInfo.withoutInference" datatype="html">
+        <source>Der Moderationskompass nutzt Regeln für Hinweise, etwa wenn mehrere Fragen auf Freigabe warten. Je nach Karte zeigt er Einordnungen oder passende Beiträge.</source>
       </trans-unit>
       <trans-unit id="textAnalysis.topicPath" datatype="html">
         <source>Ähnliche Beiträge werden zu Themen gruppiert. Zuerst steht ein Name aus einem Originalbeitrag bereit. Die lokale KI kann danach einen kürzeren Namen formulieren.</source>
@@ -33108,6 +33347,9 @@
       </trans-unit>
       <trans-unit id="textAnalysis.topicBasis" datatype="html">
         <source>Grundlage: Beiträge aus der Themenwolke</source>
+      </trans-unit>
+      <trans-unit id="textAnalysis.topicBasis.withoutInference" datatype="html">
+        <source>Grundlage: Gruppen ähnlicher Beiträge</source>
       </trans-unit>
       <trans-unit id="textAnalysis.lexicalBasis" datatype="html">
         <source>Grundlage: Wörter und Wortgruppen aus den Beiträgen</source>
@@ -33133,17 +33375,29 @@
       <trans-unit id="textAnalysis.groupingReused" datatype="html">
         <source>Vorhandene Themenbildung übernommen</source>
       </trans-unit>
+      <trans-unit id="textAnalysis.groupingReused.withoutInference" datatype="html">
+        <source>Vorhandene Gruppierung übernommen</source>
+      </trans-unit>
       <trans-unit id="textAnalysis.noSharedTopics" datatype="html">
         <source>Noch keine ausreichend ähnlichen Beiträge für gemeinsame Themen.</source>
       </trans-unit>
+      <trans-unit id="textAnalysis.noSharedTopics.withoutInference" datatype="html">
+        <source>Noch keine ausreichend ähnlichen Beiträge.</source>
+      </trans-unit>
       <trans-unit id="textAnalysis.newResponses" datatype="html">
         <source>Neue Beiträge sind hinzugekommen. Du kannst die Themen aktualisieren.</source>
+      </trans-unit>
+      <trans-unit id="textAnalysis.newResponses.withoutInference" datatype="html">
+        <source>Neue Beiträge sind hinzugekommen. Du kannst die Gruppen aktualisieren.</source>
       </trans-unit>
       <trans-unit id="textAnalysis.newResponsesShort" datatype="html">
         <source>Neue Beiträge</source>
       </trans-unit>
       <trans-unit id="textAnalysis.topicSearchShort" datatype="html">
         <source>Themen werden gesucht …</source>
+      </trans-unit>
+      <trans-unit id="textAnalysis.topicSearchShort.withoutInference" datatype="html">
+        <source>Ähnliche Beiträge werden gesucht …</source>
       </trans-unit>
       <trans-unit id="textAnalysis.neighborsInfo" datatype="html">
         <source>Wenn die erste Einordnung unsicher ist, helfen ähnliche Beispiele bei der Zuordnung.</source>
@@ -33168,6 +33422,9 @@
       </trans-unit>
       <trans-unit id="textAnalysis.topicUpdateFailed" datatype="html">
         <source>Themen nicht aktualisiert</source>
+      </trans-unit>
+      <trans-unit id="textAnalysis.topicUpdateFailed.withoutInference" datatype="html">
+        <source>Gruppen konnten nicht aktualisiert werden.</source>
       </trans-unit>
       <trans-unit id="textAnalysis.statusHeading" datatype="html">
         <source>Betriebsstatus und Herkunft</source>
@@ -33239,6 +33496,13 @@
           <context context-type="linenumber">2957</context>
         </context-group>
       </trans-unit>
+      <trans-unit id="wordCloud.analysisBasisTopic.withoutInference" datatype="html">
+        <source>Beispiel aus dieser Gruppe: <x id="example" equiv-text="basisLabel"/></source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/session/session-present/word-cloud.component.ts</context>
+          <context context-type="linenumber">2957</context>
+        </context-group>
+      </trans-unit>
       <trans-unit id="wordCloud.analysisExtent" datatype="html">
         <source>Analyseumfang</source>
         <context-group purpose="location">
@@ -33260,8 +33524,22 @@
           <context context-type="linenumber">2150</context>
         </context-group>
       </trans-unit>
+      <trans-unit id="wordCloud.analysisOtherAnswer.withoutInference" datatype="html">
+        <source>Weitere Antwort aus dieser Gruppe: <x id="example" equiv-text="example"/></source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/session/session-present/word-cloud.component.ts</context>
+          <context context-type="linenumber">2150</context>
+        </context-group>
+      </trans-unit>
       <trans-unit id="wordCloud.analysisOtherQuestion" datatype="html">
         <source>Weitere Frage zu diesem Thema: <x id="example" equiv-text="example"/></source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/session/session-present/word-cloud.component.ts</context>
+          <context context-type="linenumber">2149</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="wordCloud.analysisOtherQuestion.withoutInference" datatype="html">
+        <source>Weitere Frage aus dieser Gruppe: <x id="example" equiv-text="example"/></source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/session/session-present/word-cloud.component.ts</context>
           <context context-type="linenumber">2149</context>
@@ -33365,6 +33643,13 @@
           <context context-type="linenumber">331</context>
         </context-group>
       </trans-unit>
+      <trans-unit id="wordCloud.largestTopic.withoutInference" datatype="html">
+        <source>Größte Gruppe:</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/session/session-present/word-cloud.component.ts</context>
+          <context context-type="linenumber">331</context>
+        </context-group>
+      </trans-unit>
       <trans-unit id="wordCloud.maxQuestions" datatype="html">
         <source>Fragen für die Analyse</source>
         <context-group purpose="location">
@@ -33386,6 +33671,13 @@
           <context context-type="linenumber">1048</context>
         </context-group>
       </trans-unit>
+      <trans-unit id="wordCloud.nameByOriginal.withoutInference" datatype="html">
+        <source>Der Gruppenname stammt aus einem Originalbeitrag.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/session/session-present/word-cloud.component.ts</context>
+          <context context-type="linenumber">1048</context>
+        </context-group>
+      </trans-unit>
       <trans-unit id="wordCloud.namePending" datatype="html">
         <source>Die endgültige Benennung läuft. Der vorläufige Name stammt aus einem Originalbeitrag.</source>
         <context-group purpose="location">
@@ -33395,6 +33687,13 @@
       </trans-unit>
       <trans-unit id="wordCloud.nameUnknown" datatype="html">
         <source>Die Herkunft des Themennamens ist unbekannt.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/session/session-present/word-cloud.component.ts</context>
+          <context context-type="linenumber">1053</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="wordCloud.nameUnknown.withoutInference" datatype="html">
+        <source>Die Herkunft des Gruppennamens ist unbekannt.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/session/session-present/word-cloud.component.ts</context>
           <context context-type="linenumber">1053</context>
@@ -33437,6 +33736,13 @@
       </trans-unit>
       <trans-unit id="wordCloud.semanticProcess" datatype="html">
         <source>Beiträge mit ähnlicher Bedeutung werden zu Themen zusammengefasst.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/session/session-present/word-cloud.component.ts</context>
+          <context context-type="linenumber">1065</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="wordCloud.semanticProcess.withoutInference" datatype="html">
+        <source>Beiträge mit ähnlicher Bedeutung werden gruppiert.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/session/session-present/word-cloud.component.ts</context>
           <context context-type="linenumber">1065</context>
@@ -33505,8 +33811,22 @@
           <context context-type="linenumber">1250</context>
         </context-group>
       </trans-unit>
+      <trans-unit id="wordCloud.stageTopicAnswers.withoutInference" datatype="html">
+        <source>Alle Antworten der angezeigten Gruppen (<x id="count" equiv-text="count"/>)</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/session/session-present/word-cloud.component.ts</context>
+          <context context-type="linenumber">1250</context>
+        </context-group>
+      </trans-unit>
       <trans-unit id="wordCloud.stageTopicQuestions" datatype="html">
         <source>Alle Fragen der angezeigten Themen (<x id="count" equiv-text="count"/>)</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/session/session-present/word-cloud.component.ts</context>
+          <context context-type="linenumber">1240</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="wordCloud.stageTopicQuestions.withoutInference" datatype="html">
+        <source>Alle Fragen der angezeigten Gruppen (<x id="count" equiv-text="count"/>)</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/session/session-present/word-cloud.component.ts</context>
           <context context-type="linenumber">1240</context>
@@ -33519,8 +33839,22 @@
           <context context-type="linenumber">1245</context>
         </context-group>
       </trans-unit>
+      <trans-unit id="wordCloud.topicAnswers.withoutInference" datatype="html">
+        <source>Originalantworten in dieser Gruppe (<x id="count" equiv-text="count"/>)</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/session/session-present/word-cloud.component.ts</context>
+          <context context-type="linenumber">1245</context>
+        </context-group>
+      </trans-unit>
       <trans-unit id="wordCloud.topicDisplayCap" datatype="html">
         <source> Die Wortwolke zeigt bis zu <x id="INTERPOLATION" equiv-text="{{ topicCap }}"/> Themen mit der höchsten Gewichtung. </source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/session/session-present/word-cloud.component.html</context>
+          <context context-type="linenumber">300,302</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="wordCloud.topicDisplayCap.withoutInference" datatype="html">
+        <source>Die Wortwolke zeigt bis zu <x id="INTERPOLATION" equiv-text="{{ topicCap }}"/> Gruppen mit der höchsten Gewichtung.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/session/session-present/word-cloud.component.html</context>
           <context context-type="linenumber">300,302</context>
@@ -33533,8 +33867,22 @@
           <context context-type="linenumber">1235</context>
         </context-group>
       </trans-unit>
+      <trans-unit id="wordCloud.topicQuestions.withoutInference" datatype="html">
+        <source>Originalfragen in dieser Gruppe (<x id="count" equiv-text="count"/>)</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/session/session-present/word-cloud.component.ts</context>
+          <context context-type="linenumber">1235</context>
+        </context-group>
+      </trans-unit>
       <trans-unit id="wordCloud.topicsHidden" datatype="html">
         <source> Ausgeblendete Themen: <x id="INTERPOLATION" equiv-text="{{ filteredTopicCount() }}"/> </source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/session/session-present/word-cloud.component.html</context>
+          <context context-type="linenumber">397,399</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="wordCloud.topicsHidden.withoutInference" datatype="html">
+        <source>Ausgeblendete Gruppen: <x id="INTERPOLATION" equiv-text="{{ filteredTopicCount() }}"/></source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/session/session-present/word-cloud.component.html</context>
           <context context-type="linenumber">397,399</context>
@@ -33612,6 +33960,13 @@
       </trans-unit>
       <trans-unit id="textAnalysis.commonTopics" datatype="html">
         <source>Gemeinsame Themen erkennen</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/text-analysis/text-analysis-copy.ts</context>
+          <context context-type="linenumber">16</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="textAnalysis.commonTopics.withoutInference" datatype="html">
+        <source>Ähnliche Beiträge gruppieren</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/text-analysis/text-analysis-copy.ts</context>
           <context context-type="linenumber">16</context>
@@ -33762,6 +34117,9 @@
       <trans-unit id="wordCloud.posTopicContext" datatype="html">
         <source>Für die ersten Themennamen wurden die Wörter im Zusammenhang ihrer Beiträge nach Wortart geprüft.</source>
       </trans-unit>
+      <trans-unit id="wordCloud.posTopicContext.withoutInference" datatype="html">
+        <source>Die Wortarten für die ersten Gruppennamen wurden im Kontext der Beiträge bestimmt.</source>
+      </trans-unit>
       <trans-unit id="wordCloud.posLimited" datatype="html">
         <source>Die Wortarterkennung ist eingeschränkt. Manche Begriffe können fehlen.</source>
       </trans-unit>
@@ -33789,11 +34147,17 @@
       <trans-unit id="sessionQa.wordCloudSemanticFailedReason" datatype="html">
         <source>Themen konnten gerade nicht aktualisiert werden.</source>
       </trans-unit>
+      <trans-unit id="sessionQa.wordCloudSemanticFailedReason.withoutInference" datatype="html">
+        <source>Gruppen konnten nicht aktualisiert werden.</source>
+      </trans-unit>
       <trans-unit id="textAnalysis.wordCloudUseInOperations" datatype="html">
         <source>Für »Wörter &amp; Wortgruppen« prüft arsnova die Wortarten. In »Themen« kann das Sprachmodell den Gruppen Namen geben.</source>
       </trans-unit>
       <trans-unit id="wordCloud.wordSelectionTopicScope" datatype="html">
         <source>Die Wortauswahl gilt für Wörter &amp; Wortgruppen. Themen berücksichtigen die gesamten Beiträge.</source>
+      </trans-unit>
+      <trans-unit id="wordCloud.wordSelectionTopicScope.withoutInference" datatype="html">
+        <source>Die Wortauswahl gilt für Wörter und Wortgruppen. Die Gruppierung nach Ähnlichkeit berücksichtigt die gesamten Beiträge.</source>
       </trans-unit>
       <trans-unit id="productFeedback.v2.lead" datatype="html">
         <source>Was können wir für dich besser machen?</source>
@@ -34002,6 +34366,12 @@
           <context context-type="sourcefile">src/app/features/quiz/quiz-learning-objectives/learning-objective-job.component.ts</context>
         </context-group>
       </trans-unit>
+      <trans-unit id="learningObjectiveJobQueued.withoutInference" datatype="html">
+        <source>Lernzielauftrag in der Warteschlange</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/quiz/quiz-learning-objectives/learning-objective-job.component.ts</context>
+        </context-group>
+      </trans-unit>
       <trans-unit id="learningObjectiveJobRunning" datatype="html">
         <source>Lernziele werden formuliert</source>
         <context-group purpose="location">
@@ -34111,20 +34481,38 @@
       <trans-unit id="sessionWordCloud.firstTopicsBusy" datatype="html">
         <source>Themenanalyse wartet auf freie Kapazität</source>
       </trans-unit>
+      <trans-unit id="sessionWordCloud.firstTopicsBusy.withoutInference" datatype="html">
+        <source>Die Gruppierung wartet auf freie Kapazität</source>
+      </trans-unit>
       <trans-unit id="sessionWordCloud.firstTopicsSearching" datatype="html">
         <source>Themen werden gesucht …</source>
+      </trans-unit>
+      <trans-unit id="sessionWordCloud.firstTopicsSearching.withoutInference" datatype="html">
+        <source>Ähnliche Beiträge werden gesucht …</source>
       </trans-unit>
       <trans-unit id="sessionWordCloud.firstTopicsCooldown" datatype="html">
         <source>Themenanalyse gerade nicht verfügbar. Ein neuer Versuch ist in Kürze möglich.</source>
       </trans-unit>
+      <trans-unit id="sessionWordCloud.firstTopicsCooldown.withoutInference" datatype="html">
+        <source>Die Gruppierung ist gerade nicht verfügbar. Du kannst es in Kürze erneut versuchen.</source>
+      </trans-unit>
       <trans-unit id="sessionWordCloud.firstTopicsUnavailable" datatype="html">
         <source>Themenanalyse gerade nicht verfügbar</source>
+      </trans-unit>
+      <trans-unit id="sessionWordCloud.firstTopicsUnavailable.withoutInference" datatype="html">
+        <source>Gruppierung gerade nicht verfügbar</source>
       </trans-unit>
       <trans-unit id="sessionWordCloud.firstTopicsScheduled" datatype="html">
         <source>Nächste Themenanalyse vorgemerkt</source>
       </trans-unit>
+      <trans-unit id="sessionWordCloud.firstTopicsScheduled.withoutInference" datatype="html">
+        <source>Nächste Gruppierung vorgemerkt</source>
+      </trans-unit>
       <trans-unit id="sessionWordCloud.firstTopicsWaiting" datatype="html">
         <source>Noch keine gemeinsamen Themen · Warten auf neue Beiträge</source>
+      </trans-unit>
+      <trans-unit id="sessionWordCloud.firstTopicsWaiting.withoutInference" datatype="html">
+        <source>Warten auf weitere ähnliche Beiträge</source>
       </trans-unit>
       <trans-unit id="sessionWordCloud.firstTopicsRetry" datatype="html">
         <source>Erneut versuchen</source>
@@ -34135,17 +34523,29 @@
       <trans-unit id="sessionWordCloud.firstTopicsAnnouncement" datatype="html">
         <source>Themen. Ähnliche Beiträge stehen jetzt beisammen.</source>
       </trans-unit>
+      <trans-unit id="sessionWordCloud.firstTopicsAnnouncement.withoutInference" datatype="html">
+        <source>Ähnliche Beiträge stehen jetzt beisammen.</source>
+      </trans-unit>
       <trans-unit id="sessionWordCloud.firstTopicsNewContributions" datatype="html">
         <source>Neue Beiträge noch nicht enthalten</source>
       </trans-unit>
       <trans-unit id="sessionWordCloud.firstTopicsNoneCurrent" datatype="html">
         <source>Keine gemeinsamen Themen im aktuellen Stand.</source>
       </trans-unit>
+      <trans-unit id="sessionWordCloud.firstTopicsNoneCurrent.withoutInference" datatype="html">
+        <source>Im aktuellen Stand gibt es keine Gruppen ähnlicher Beiträge.</source>
+      </trans-unit>
       <trans-unit id="sessionWordCloud.firstTopicsRetryReady" datatype="html">
         <source>Du kannst die Themenanalyse erneut starten.</source>
       </trans-unit>
+      <trans-unit id="sessionWordCloud.firstTopicsRetryReady.withoutInference" datatype="html">
+        <source>Du kannst die Gruppierung erneut starten.</source>
+      </trans-unit>
       <trans-unit id="sessionWordCloud.firstTopicsRecognized" datatype="html">
         <source>Themen erkannt</source>
+      </trans-unit>
+      <trans-unit id="sessionWordCloud.firstTopicsRecognized.withoutInference" datatype="html">
+        <source>Ähnliche Beiträge gruppiert</source>
       </trans-unit>
       <trans-unit id="app.footer.contact" datatype="html">
         <source>Kontakt</source>

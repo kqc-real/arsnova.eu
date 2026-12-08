@@ -1,3 +1,4 @@
+import { PrivateInferenceService } from '../../../core/private-inference.service';
 import localeDe from '@angular/common/locales/de';
 import { SessionMusicService } from '../session-music.service';
 import { SessionUnloadWarningService } from '../session-unload-warning.service';
@@ -1034,6 +1035,7 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
     TestBed.configureTestingModule({
       imports: [SessionHostComponent],
       providers: [
+        { provide: PrivateInferenceService, useValue: { available: () => true } },
         { provide: LOCALE_ID, useValue: 'de' },
         provideRouter([]),
         SessionMusicService,
@@ -9953,12 +9955,12 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
     fixture.detectChanges();
 
     expect(component.freetextWordCloudSemanticHint()).toBe(
-      'Einige Themen sind unsicher. Prüfe die zugehörigen Antworten.',
+      'Einige Zuordnungen sind unsicher. Prüfe die zugehörigen Antworten.',
     );
     expect(fixture.nativeElement.textContent).toContain(
-      'Einige Themen sind unsicher. Prüfe die zugehörigen Antworten.',
+      'Einige Zuordnungen sind unsicher. Prüfe die zugehörigen Antworten.',
     );
-    expect(fixture.nativeElement.textContent).not.toContain('Prüfe die Mitgliedsfragen.');
+    expect(fixture.nativeElement.textContent).not.toContain('Prüfe die zugehörigen Fragen.');
     fixture.destroy();
   });
 
@@ -13055,7 +13057,7 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
     fixture.destroy();
   });
 
-  async function setupQaWorkspace(moderationMode = true) {
+  async function setupQaWorkspace(moderationMode = true, extraProviders: Provider[] = []) {
     getInfoQueryMock.mockResolvedValue({
       ...defaultSession,
       status: 'ACTIVE',
@@ -13067,7 +13069,7 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
     });
     qaListQueryMock.mockResolvedValue([]);
     const initialize = vi.spyOn(SessionHostComponent.prototype, 'ngOnInit');
-    const fixture = setup();
+    const fixture = setup(extraProviders);
     try {
       fixture.detectChanges();
       expect(initialize).toHaveBeenCalledOnce();
@@ -13430,8 +13432,11 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
     fixture.destroy();
   });
 
-  it('zeigt ein konfiguriertes KI-Profil bei abgeschaltetem Dienst als pausiert und sperrt geschlossene Q&A-Einstellungen', async () => {
-    const fixture = await setupQaWorkspace(false);
+  it('blendet Modellaktionen bei nicht erreichbarer Inferenz aus und sperrt geschlossene Q&A-Einstellungen', async () => {
+    const available = signal(true);
+    const fixture = await setupQaWorkspace(false, [
+      { provide: PrivateInferenceService, useValue: { available } },
+    ]);
     const component = fixture.componentInstance;
     component.qaToolsOpen.set(true);
     qaListQueryMock.mockResolvedValue({
@@ -13448,6 +13453,14 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
     expect(section.textContent).toContain('Automatisches Labeling für Panel pausiert.');
     expect(section.querySelector('[data-testid="qa-moderation-analyze"]')).toBeNull();
 
+    available.set(false);
+    fixture.detectChanges();
+    expect(section.textContent).not.toContain('Automatisches Labeling');
+    expect(section.querySelector('[data-testid="qa-auto-label-profile"]')).toBeNull();
+    expect(section.querySelector('[data-testid="qa-moderation-analyze"]')).toBeNull();
+    expect(section.querySelector('[data-testid="qa-label-catalog-save"]')).not.toBeNull();
+
+    available.set(true);
     component.session.update(
       (session) =>
         session && {

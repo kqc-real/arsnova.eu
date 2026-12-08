@@ -89,7 +89,7 @@
           Sobald ein Auftrag vorhanden ist, sehen Teilnehmende im Forum den Button »Auftrag«.
         </p>
       } @else {
-        @if (hasEligibleQuizTasksForDerivation()) {
+        @if (privateInference.available() && hasEligibleQuizTasksForDerivation()) {
           <p class="session-objectives__origin-intro" i18n="@@learningObjectives.originIntro">
             Du kannst Lernziele selbst schreiben oder automatisch aus deinen Fragen vorschlagen
             lassen. Automatische Vorschläge werden als Entwurf angelegt, bis du sie prüfst und
@@ -99,49 +99,56 @@
       }
     }
 
-    @if (hasEligibleQuizTasksForDerivation()) {
+    @if (canStartDerivation() || derivationMessage()) {
       <section
         class="session-objectives__derivation"
         aria-labelledby="session-learning-objective-derivation-title"
         [attr.aria-busy]="derivationIsPending()"
       >
-        <h3
-          id="session-learning-objective-derivation-title"
-          i18n="@@learningObjectives.derivationTitle"
-        >
-          Lernziele vorschlagen lassen
+        <h3 id="session-learning-objective-derivation-title">
+          @if (canStartDerivation()) {
+            <ng-container i18n="@@learningObjectives.derivationTitle">
+              Lernziele vorschlagen lassen
+            </ng-container>
+          } @else {
+            {{ derivationAction }}
+          }
         </h3>
-        <p
-          id="session-learning-objective-derivation-description"
-          i18n="@@learningObjectives.derivationHelp"
-        >
-          Auf Klick erstellt die lokale Text-KI passende Lernziel-Entwürfe aus deinen aktiven Fragen
-          und Lösungen. Deine bestehenden Lernziele bleiben unverändert.
-        </p>
-        <div class="session-objectives__derivation-actions">
-          <button
-            mat-flat-button
-            type="button"
-            id="session-learning-objective-derive"
-            aria-describedby="session-learning-objective-derivation-description"
-            [disabled]="
-              derivationIsPending() || pending() || allObjectives().length >= maxObjectives
-            "
-            (click)="deriveLearningObjectives()"
+        @if (canStartDerivation()) {
+          <p
+            id="session-learning-objective-derivation-description"
+            i18n="@@learningObjectives.derivationHelp"
           >
-            <mat-icon aria-hidden="true">auto_awesome</mat-icon>
-            @if (derivationCanRetry()) {
-              <span i18n="@@learningObjectives.derivationRetry">Nochmal versuchen</span>
-            } @else if (derivationStatus() === 'completed') {
-              <span i18n="@@learningObjectives.derivationAgain"
-                >Erneut automatisch formulieren</span
-              >
-            } @else {
-              <span i18n="@@learningObjectives.derivationStart"
-                >Automatisch aus Fragen formulieren</span
-              >
-            }
-          </button>
+            Auf Klick erstellt die lokale Text-KI passende Lernziel-Entwürfe aus deinen aktiven
+            Fragen und Lösungen. Deine bestehenden Lernziele bleiben unverändert.
+          </p>
+        }
+        <div class="session-objectives__derivation-actions">
+          @if (canStartDerivation()) {
+            <button
+              mat-flat-button
+              type="button"
+              id="session-learning-objective-derive"
+              aria-describedby="session-learning-objective-derivation-description"
+              [disabled]="
+                derivationIsPending() || pending() || allObjectives().length >= maxObjectives
+              "
+              (click)="deriveLearningObjectives()"
+            >
+              <mat-icon aria-hidden="true">auto_awesome</mat-icon>
+              @if (derivationCanRetry()) {
+                <span i18n="@@learningObjectives.derivationRetry">Nochmal versuchen</span>
+              } @else if (derivationStatus() === 'completed') {
+                <span i18n="@@learningObjectives.derivationAgain"
+                  >Erneut automatisch formulieren</span
+                >
+              } @else {
+                <span i18n="@@learningObjectives.derivationStart"
+                  >Automatisch aus Fragen formulieren</span
+                >
+              }
+            </button>
+          }
           @if (derivationIsPending()) {
             <button
               mat-stroked-button
@@ -166,8 +173,8 @@
             aria-live="polite"
             aria-atomic="true"
           >
-            <p>{{ derivationMessage() }}</p>
-            @if (derivationLimitations().length > 0) {
+            <p>{{ visibleDerivationMessage() }}</p>
+            @if (privateInference.available() && derivationLimitations().length > 0) {
               <p i18n="@@learningObjectives.derivationLimitations">Hinweise:</p>
               <ul>
                 @for (limitation of derivationLimitations(); track limitation) {
@@ -237,7 +244,7 @@
                 </span>
                 <span>{{ scopeLabel(objective) }}</span>
                 <span>{{ ownershipLabel(objective) }}</span>
-                @if (objective.origin.kind === 'model-derived') {
+                @if (privateInference.available() && objective.origin.kind === 'model-derived') {
                   <span i18n="@@sessionLearningObjectives.modelDerived">KI-Vorschlag</span>
                 }
               </div>
@@ -480,11 +487,16 @@
                     i18n="@@sessionLearningObjectives.draft"
                     >Entwurf</span
                   >
-                  <span
-                    class="session-objectives__status-option-hint"
-                    i18n="@@learningObjectives.draftHint"
-                  >
-                    Noch in Abstimmung. KI-Vorschläge starten immer als Entwurf.
+                  <span class="session-objectives__status-option-hint">
+                    @if (privateInference.available()) {
+                      <ng-container i18n="@@learningObjectives.draftHint"
+                        >Noch in Abstimmung. KI-Vorschläge starten immer als Entwurf.</ng-container
+                      >
+                    } @else {
+                      <ng-container i18n="@@learningObjectives.draftHint.withoutInference"
+                        >Du kannst den Entwurf vor der Bestätigung bearbeiten.</ng-container
+                      >
+                    }
                   </span>
                 </span>
               </mat-radio-button>
@@ -519,8 +531,8 @@
           <p class="session-objectives__reference-warning" role="alert">
             <mat-icon aria-hidden="true">warning</mat-icon>
             <span i18n="@@sessionLearningObjectives.missingDerivationHint">
-              Die ursprüngliche Frage zu diesem KI-Vorschlag fehlt. Bitte erstelle einen neuen
-              Vorschlag oder speichere das Ziel als Entwurf.
+              Die ursprüngliche Frage zu diesem Lernziel fehlt. Speichere das Ziel als Entwurf oder
+              lege ein neues Lernziel an.
             </span>
           </p>
         }

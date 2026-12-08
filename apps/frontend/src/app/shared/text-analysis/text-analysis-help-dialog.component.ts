@@ -1,5 +1,6 @@
+import { PrivateInferenceService } from '../../core/private-inference.service';
 import { NgTemplateOutlet } from '@angular/common';
-import { Component, inject, type Signal } from '@angular/core';
+import { Component, computed, inject, type Signal } from '@angular/core';
 import { MatButton } from '@angular/material/button';
 import {
   MAT_DIALOG_DATA,
@@ -10,7 +11,7 @@ import {
   MatDialogTitle,
 } from '@angular/material/dialog';
 import { MatIcon } from '@angular/material/icon';
-import { textAnalysisCopy as copy } from './text-analysis-copy';
+import { textAnalysisCopy as copy, textAnalysisCopyFor } from './text-analysis-copy';
 import { TextAnalysisModelDetailsComponent } from './text-analysis-model-details.component';
 
 interface TextAnalysisHelpContext {
@@ -39,7 +40,7 @@ interface TextAnalysisHelpContext {
       <span class="dialog-title-header__icon" aria-hidden="true"><mat-icon>info</mat-icon></span>
       <span class="dialog-title-header__copy">
         <span class="dialog-title-header__heading">{{
-          context() ? copy.infoButton : copy.helpTitle
+          context() || !privateInference.available() ? copy().infoButton : copy().helpTitle
         }}</span>
       </span>
     </h2>
@@ -54,17 +55,17 @@ interface TextAnalysisHelpContext {
           </ul>
         }
         <details>
-          <summary>{{ copy.wordCloudModes }}</summary>
+          <summary>{{ copy().wordCloudModes }}</summary>
           <dl>
-            <dt>{{ copy.lexical }}</dt>
-            <dd>{{ copy.lexicalInfo }}</dd>
-            <dt>{{ copy.topics }}</dt>
-            <dd>{{ copy.topicsInfo }}</dd>
+            <dt>{{ copy().lexical }}</dt>
+            <dd>{{ copy().lexicalInfo }}</dd>
+            <dt>{{ copy().topics }}</dt>
+            <dd>{{ copy().topicsInfo }}</dd>
           </dl>
         </details>
         @if (current.process || current.methods?.length || current.modelData?.length) {
           <details>
-            <summary>{{ copy.howItWorks }}</summary>
+            <summary>{{ copy().howItWorks }}</summary>
             @if (current.process; as process) {
               <p>{{ process }}</p>
             }
@@ -75,34 +76,38 @@ interface TextAnalysisHelpContext {
           </details>
         }
         <details>
-          <summary>{{ copy.helpTitle }}</summary>
+          <summary>
+            {{ privateInference.available() ? copy().helpTitle : copy().infoButton }}
+          </summary>
           <ng-container *ngTemplateOutlet="overview" />
         </details>
       } @else {
         <ng-container *ngTemplateOutlet="overview" />
       }
       <ng-template #overview>
-        <p>{{ copy.helpIntro }}</p>
+        <p>{{ privateInference.available() ? copy().helpIntro : copy().analysisIntro }}</p>
         <dl>
-          @for (capability of capabilities; track capability.title) {
+          @for (capability of capabilities(); track capability.title) {
             <dt>{{ capability.title }}</dt>
             <dd>{{ capability.benefit }}</dd>
           }
         </dl>
         <details>
-          <summary>{{ copy.howItWorks }}</summary>
+          <summary>{{ copy().howItWorks }}</summary>
           <dl>
-            @for (capability of capabilities; track capability.title) {
+            @for (capability of capabilities(); track capability.title) {
               <dt>{{ capability.title }}</dt>
               <dd>{{ capability.method }} {{ capability.name }}.</dd>
             }
           </dl>
-          <p>{{ copy.topicPath }}</p>
-          <p>{{ copy.rulesInfo }}</p>
-          <p>{{ copy.summaryPath }}</p>
-          <p>{{ copy.reviewResults }}</p>
+          <p>{{ privateInference.available() ? copy().topicPath : copy().groupedByMeaning }}</p>
+          <p>{{ copy().rulesInfo }}</p>
+          @if (privateInference.available()) {
+            <p>{{ copy().summaryPath }}</p>
+            <p>{{ copy().reviewResults }}</p>
+          }
         </details>
-        <h3>{{ copy.statusHeading }}</h3>
+        <h3>{{ copy().statusHeading }}</h3>
         <dl>
           @for (state of statusLegend; track state.label) {
             <dt>{{ state.label }}</dt>
@@ -112,7 +117,7 @@ interface TextAnalysisHelpContext {
       </ng-template>
     </mat-dialog-content>
     <mat-dialog-actions align="end">
-      <button mat-button mat-dialog-close type="button">{{ copy.close }}</button>
+      <button mat-button mat-dialog-close type="button">{{ copy().close }}</button>
     </mat-dialog-actions>
   `,
   styles: `
@@ -138,41 +143,45 @@ interface TextAnalysisHelpContext {
   `,
 })
 export class TextAnalysisHelpDialogComponent {
+  protected readonly privateInference = inject(PrivateInferenceService);
   protected readonly context =
     inject<Signal<TextAnalysisHelpContext | null> | null>(MAT_DIALOG_DATA) ?? (() => null);
-  protected readonly copy = copy;
-  protected readonly capabilities = [
-    {
-      title: copy.classification,
-      benefit: copy.classificationInfo,
-      method: copy.naiveBayes,
-      name: copy.naiveBayesMethod,
-    },
-    {
-      title: copy.reviewClassification,
-      benefit: copy.neighborsInfo,
-      method: copy.neighbors,
-      name: copy.neighborsMethod,
-    },
-    {
-      title: copy.commonTopics,
-      benefit: copy.topicsInfo,
-      method: copy.e5,
-      name: copy.embeddingModel('E5'),
-    },
-    {
-      title: copy.combineWordForms,
-      benefit: copy.smoothInfo,
-      method: copy.spacy,
-      name: copy.lemmatization('spaCy'),
-    },
-    {
-      title: copy.writeTexts,
-      benefit: copy.writeTextsInfo,
-      method: copy.qwen,
-      name: copy.languageModel('Qwen'),
-    },
-  ];
+  protected readonly copy = computed(() => textAnalysisCopyFor(this.privateInference.available()));
+  protected readonly capabilities = computed(() =>
+    [
+      {
+        title: copy.classification,
+        benefit: copy.classificationInfo,
+        method: copy.naiveBayes,
+        name: copy.naiveBayesMethod,
+      },
+      {
+        title: copy.reviewClassification,
+        benefit: copy.neighborsInfo,
+        method: copy.neighbors,
+        name: copy.neighborsMethod,
+      },
+      {
+        title: this.copy().commonTopics,
+        benefit: this.copy().topicsInfo,
+        method: copy.e5,
+        name: copy.embeddingModel('E5'),
+      },
+      {
+        title: copy.combineWordForms,
+        benefit: copy.smoothInfo,
+        method: copy.spacy,
+        name: copy.lemmatization('spaCy'),
+      },
+      {
+        title: copy.writeTexts,
+        benefit: copy.writeTextsInfo,
+        method: copy.qwen,
+        name: copy.languageModel('Qwen'),
+        requiresInference: true,
+      },
+    ].filter((item) => !item.requiresInference || this.privateInference.available()),
+  );
 
   protected readonly statusLegend = [
     { label: copy.statusEnabled, description: copy.statusEnabledInfo },
@@ -189,7 +198,7 @@ export class TextAnalysisHelpDialogComponent {
     dialog.open(TextAnalysisHelpDialogComponent, {
       data: context,
       role: 'dialog',
-      ariaLabel: context ? copy.infoButton : copy.helpTitle,
+      ariaLabel: copy.infoButton,
       width: '36rem',
       maxWidth: 'calc(100vw - 2rem)',
       autoFocus: 'first-heading',

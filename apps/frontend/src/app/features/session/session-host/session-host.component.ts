@@ -1,3 +1,4 @@
+import { PrivateInferenceService } from '../../../core/private-inference.service';
 import {
   WORD_CLOUD_DEFAULT_WORD_SELECTION,
   freetextWordCloudVisibilityKey,
@@ -737,6 +738,7 @@ function musicTracksForPhase(
   ],
 })
 export class SessionHostComponent implements OnInit, OnDestroy {
+  protected readonly privateInference = inject(PrivateInferenceService);
   readonly localizedPath = localizePath;
   readonly infoLandingQaAnchor = INFO_LANDING_ANCHORS.qaWall;
   readonly infoLandingQaLabel = $localize`:@@sessionHost.infoLandingQa:Warum die Fragenwand mehr als ein Chat ist`;
@@ -894,11 +896,17 @@ export class SessionHostComponent implements OnInit, OnDestroy {
   readonly qaAutoLabelPending = signal(false);
   readonly qaAutoLabelToggleAvailable = computed(() => {
     const profile = this.qaModerationFilter.automaticProfile();
-    return !!profile && (this.qaModerationEnabled() || this.qaAutoLabelProfile() === profile);
+    return (
+      this.privateInference.available() &&
+      !!profile &&
+      (this.qaModerationEnabled() || this.qaAutoLabelProfile() === profile)
+    );
   });
   readonly qaContributionLabelText = qaContributionLabelText;
-  readonly qaAutoLabelProfileText = computed(
-    () => this.qaModerationProfiles().find(({ key }) => key === this.qaAutoLabelProfile())?.label,
+  readonly qaAutoLabelProfileText = computed(() =>
+    this.privateInference.available()
+      ? this.qaModerationProfiles().find(({ key }) => key === this.qaAutoLabelProfile())?.label
+      : undefined,
   );
   readonly qaLabelCatalogProfileText = computed(
     () =>
@@ -1243,26 +1251,38 @@ export class SessionHostComponent implements OnInit, OnDestroy {
   readonly qaWordCloudAnalysisVariant = signal<WordCloudAnalysisVariant>('LEXICAL');
   private readonly qaWordCloudModeByFilter = new Map<string, WordCloudAnalysisVariant>();
   readonly qaWordCloudDialogOpen = signal(false);
-  protected readonly qaFirstTopics = new WordCloudFirstTopics<QaWordCloudHostResult>();
-  protected readonly freetextFirstTopics = new WordCloudFirstTopics<AnalyzeWordCloudOutput>();
+  protected readonly qaFirstTopics = new WordCloudFirstTopics<QaWordCloudHostResult>(
+    this.privateInference.available,
+  );
+  protected readonly freetextFirstTopics = new WordCloudFirstTopics<AnalyzeWordCloudOutput>(
+    this.privateInference.available,
+  );
   private readonly qaNoCurrentTopics = signal<string | null>(null);
   private readonly freetextNoCurrentTopics = signal<string | null>(null);
-  private readonly noCurrentTopicsHint = $localize`:@@sessionWordCloud.firstTopicsNoneCurrent:Keine gemeinsamen Themen im aktuellen Stand.`;
-  private readonly firstTopicsRecognized = $localize`:@@sessionWordCloud.firstTopicsRecognized:Themen erkannt`;
+  private readonly noCurrentTopicsHint = computed(() =>
+    this.privateInference.available()
+      ? $localize`:@@sessionWordCloud.firstTopicsNoneCurrent:Keine gemeinsamen Themen im aktuellen Stand.`
+      : $localize`:@@sessionWordCloud.firstTopicsNoneCurrent.withoutInference:Im aktuellen Stand gibt es keine Gruppen ähnlicher Beiträge.`,
+  );
+  private readonly firstTopicsRecognized = computed(() =>
+    this.privateInference.available()
+      ? $localize`:@@sessionWordCloud.firstTopicsRecognized:Themen erkannt`
+      : $localize`:@@sessionWordCloud.firstTopicsRecognized.withoutInference:Ähnliche Beiträge gruppiert`,
+  );
   protected readonly freetextFirstTopicsHint = computed(() => {
     const questionId = this.displayedCurrentQuestionForHost()?.questionId;
     if (
       this.freetextWordCloudMode() === 'LEXICAL' &&
       this.freetextNoCurrentTopics() === questionId
     ) {
-      return this.noCurrentTopicsHint;
+      return this.noCurrentTopicsHint();
     }
     if (
       this.freetextFirstTopicsReveal()?.questionId === questionId &&
       this.freetextWordCloudDisplayMode() === 'SEMANTIC' &&
       !this.freetextWordCloudSemanticStale()
     )
-      return this.firstTopicsRecognized;
+      return this.firstTopicsRecognized();
     return this.freetextFirstTopics.hint();
   });
 
@@ -1654,6 +1674,7 @@ export class SessionHostComponent implements OnInit, OnDestroy {
     wordCloudViewHint(
       this.freetextWordCloudDisplayMode(),
       this.freetextWordCloudLemmaSnapshotVisible(),
+      this.privateInference.available(),
     ),
   );
   readonly wordCloudFreezeLabel = computed(() =>
@@ -1664,7 +1685,9 @@ export class SessionHostComponent implements OnInit, OnDestroy {
   readonly freetextWordCloudWordLabelSingular = computed(() => {
     switch (this.freetextWordCloudDisplayMode()) {
       case 'SEMANTIC':
-        return $localize`:@@sessionQa.wordCloudThemeSingular:Thema`;
+        return this.privateInference.available()
+          ? $localize`:@@sessionQa.wordCloudThemeSingular:Thema`
+          : $localize`:@@sessionQa.wordCloudThemeSingular.withoutInference:Gruppe`;
       default:
         return $localize`:@@sessionQa.wordCloudEntrySingular:Begriff`;
     }
@@ -1672,7 +1695,9 @@ export class SessionHostComponent implements OnInit, OnDestroy {
   readonly freetextWordCloudWordLabelPlural = computed(() => {
     switch (this.freetextWordCloudDisplayMode()) {
       case 'SEMANTIC':
-        return $localize`:@@sessionQa.wordCloudThemePlural:Themen`;
+        return this.privateInference.available()
+          ? $localize`:@@sessionQa.wordCloudThemePlural:Themen`
+          : $localize`:@@sessionQa.wordCloudThemePlural.withoutInference:Gruppen`;
       default:
         return $localize`:@@sessionQa.wordCloudEntryPlural:Begriffe`;
     }
@@ -1710,7 +1735,11 @@ export class SessionHostComponent implements OnInit, OnDestroy {
   });
   readonly freetextExportViewLabel = computed(() => {
     const mode = this.freetextWordCloudMode();
-    return wordCloudExportViewLabel(mode, this.freetextWordCloudDisplayMode());
+    return wordCloudExportViewLabel(
+      mode,
+      this.freetextWordCloudDisplayMode(),
+      this.privateInference.available(),
+    );
   });
   readonly freetextWordCloudSelectionScope = computed(() =>
     JSON.stringify([
@@ -1849,10 +1878,17 @@ export class SessionHostComponent implements OnInit, OnDestroy {
     });
   });
   readonly freetextWordCloudSemanticHint = computed(() =>
-    wordCloudTopicAnalysisHint(this.freetextWordCloudTopicState()),
+    wordCloudTopicAnalysisHint(
+      this.freetextWordCloudTopicState(),
+      this.privateInference.available(),
+    ),
   );
   readonly freetextWordCloudSemanticProgressLabel = computed(() =>
-    wordCloudTopicProgressLabel(this.freetextWordCloudDisplayMode() === 'SEMANTIC', true),
+    wordCloudTopicProgressLabel(
+      this.freetextWordCloudDisplayMode() === 'SEMANTIC',
+      true,
+      this.privateInference.available(),
+    ),
   );
   protected readonly freetextWordCloudShowsThemeProgress = computed(
     () =>
@@ -1872,7 +1908,11 @@ export class SessionHostComponent implements OnInit, OnDestroy {
       this.wordCloudFrozen() ||
       this.freetextWordCloudSemanticAnalysisResult()?.status === 'disabled',
   );
-  readonly freetextWordCloudThemeRefreshLabel = $localize`:@@sessionQa.wordCloudRefreshThemes:Themen aktualisieren`;
+  readonly freetextWordCloudThemeRefreshLabel = computed(() =>
+    this.privateInference.available()
+      ? $localize`:@@sessionQa.wordCloudRefreshThemes:Themen aktualisieren`
+      : $localize`:@@sessionQa.wordCloudRefreshThemes.withoutInference:Gruppen aktualisieren`,
+  );
   readonly freetextWordCloudAnalysisInfo = computed<WordCloudAnalysisInfo>(() => {
     const mode = this.freetextWordCloudMode();
     return {
@@ -1893,7 +1933,11 @@ export class SessionHostComponent implements OnInit, OnDestroy {
   );
   readonly freetextWordCloudSemanticProgressAria = computed(() => {
     const wait = this.freetextWordCloudSemanticWaitHint();
-    const base = wordCloudTopicProgressLabel(this.freetextWordCloudDisplayMode() === 'SEMANTIC');
+    const base = wordCloudTopicProgressLabel(
+      this.freetextWordCloudDisplayMode() === 'SEMANTIC',
+      false,
+      this.privateInference.available(),
+    );
     return wait ? `${base} ${wait}` : base;
   });
   readonly freetextWordCloudLemmaStale = computed(() => {
@@ -2584,6 +2628,7 @@ export class SessionHostComponent implements OnInit, OnDestroy {
   );
   readonly qaModerationCanAnalyze = computed(() => {
     return (
+      this.privateInference.available() &&
       this.qaModerationEnabled() &&
       !this.qaListPageLoading() &&
       this.qaStatusFilteredQuestions().some((question) =>
@@ -2740,13 +2785,17 @@ export class SessionHostComponent implements OnInit, OnDestroy {
   });
   readonly qaWordCloudTitle = computed(() =>
     this.qaWordCloudDisplayMode() === 'SEMANTIC'
-      ? $localize`:@@sessionQa.wordCloudTitleSemantic:Themen in den Fragen`
+      ? this.privateInference.available()
+        ? $localize`:@@sessionQa.wordCloudTitleSemantic:Themen in den Fragen`
+        : $localize`:@@sessionQa.wordCloudTitleSemantic.withoutInference:Ähnliche Fragen`
       : $localize`:@@sessionQa.wordCloudTitle:Q&A-Wortwolke`,
   );
   readonly qaWordCloudWordLabelSingular = computed(() => {
     switch (this.qaWordCloudDisplayMode()) {
       case 'SEMANTIC':
-        return $localize`:@@sessionQa.wordCloudThemeSingular:Thema`;
+        return this.privateInference.available()
+          ? $localize`:@@sessionQa.wordCloudThemeSingular:Thema`
+          : $localize`:@@sessionQa.wordCloudThemeSingular.withoutInference:Gruppe`;
       default:
         return $localize`:@@sessionQa.wordCloudEntrySingular:Begriff`;
     }
@@ -2754,13 +2803,18 @@ export class SessionHostComponent implements OnInit, OnDestroy {
   readonly qaWordCloudWordLabelPlural = computed(() => {
     switch (this.qaWordCloudDisplayMode()) {
       case 'SEMANTIC':
-        return $localize`:@@sessionQa.wordCloudThemePlural:Themen`;
+        return this.privateInference.available()
+          ? $localize`:@@sessionQa.wordCloudThemePlural:Themen`
+          : $localize`:@@sessionQa.wordCloudThemePlural.withoutInference:Gruppen`;
       default:
         return $localize`:@@sessionQa.wordCloudEntryPlural:Begriffe`;
     }
   });
   readonly qaWordCloudWeightingHint = computed(() => {
-    return qaWordCloudReadingHint(this.qaWordCloudDisplayMetric());
+    return qaWordCloudReadingHint(
+      this.qaWordCloudDisplayMetric(),
+      this.privateInference.available(),
+    );
   });
   readonly qaWordCloudWeightedResponses = computed(() =>
     this.qaWordCloudQuestions().map((question) => ({
@@ -3011,7 +3065,7 @@ export class SessionHostComponent implements OnInit, OnDestroy {
     };
   });
   readonly qaWordCloudThemeFallbackHint = computed(() =>
-    wordCloudTopicAnalysisHint(this.qaWordCloudTopicState()),
+    wordCloudTopicAnalysisHint(this.qaWordCloudTopicState(), this.privateInference.available()),
   );
   readonly qaWordCloudSemanticWaitHint = computed(() =>
     this.resolveSemanticWaitHint(
@@ -3207,9 +3261,9 @@ export class SessionHostComponent implements OnInit, OnDestroy {
               this.qaWordCloudAnalysisVariant() === 'LEXICAL' &&
               this.qaNoCurrentTopics() === this.qaFirstTopicsScope()
             )
-              return this.noCurrentTopicsHint;
+              return this.noCurrentTopicsHint();
             if (this.qaFirstTopicsTransitionId() && !this.qaWordCloudSemanticStale())
-              return this.firstTopicsRecognized;
+              return this.firstTopicsRecognized();
             return this.qaFirstTopics.hint();
           },
           firstTopicsSearching: () => this.qaFirstTopics.showingProgress(),
@@ -4007,7 +4061,9 @@ export class SessionHostComponent implements OnInit, OnDestroy {
       case 'friction':
         return $localize`:@@sessionHost.moderationCardFriction:Fragen mit geteilten Stimmen`;
       case 'topics':
-        return $localize`:@@sessionHost.moderationCardTopics:Häufige Themen`;
+        return this.privateInference.available()
+          ? $localize`:@@sessionHost.moderationCardTopics:Häufige Themen`
+          : $localize`:@@sessionHost.moderationCardTopics.withoutInference:Gruppen ähnlicher Beiträge`;
       default:
         return null;
     }
@@ -4892,6 +4948,15 @@ export class SessionHostComponent implements OnInit, OnDestroy {
         });
       }
       historyWasVisible = historyVisible;
+    });
+    effect(() => {
+      if (!this.privateInference.available()) {
+        untracked(() =>
+          this.preserveQaToolsFocusBeforeRemoval(
+            '[data-testid="qa-auto-label-profile"], [data-testid="qa-moderation-analyze"]',
+          ),
+        );
+      }
     });
     effect(() => {
       const dialogOpen = this.moderationCompassDialogOpen();
@@ -15660,6 +15725,7 @@ export class SessionHostComponent implements OnInit, OnDestroy {
     void enrichCurrentTopicCloud({
       base: result,
       injector: this.injector,
+      isAvailable: this.privateInference.available,
       signal: AbortSignal.any([controller.signal, this.wordCloudHttpAbortController.signal]),
       isCurrent: () =>
         this.qaWordCloudThemeAnalysisResult() === result && !this.qaWordCloudSemanticStale(),
@@ -15687,8 +15753,12 @@ export class SessionHostComponent implements OnInit, OnDestroy {
     void enrichCurrentTopicCloud({
       base: result,
       injector: this.injector,
+      isAvailable: this.privateInference.available,
+      matchFreetextGroupsByMembership: true,
       signal: AbortSignal.any([controller.signal, this.wordCloudHttpAbortController.signal]),
-      isCurrent: () => this.freetextWordCloudSemanticAnalysisResult() === result,
+      isCurrent: () =>
+        this.freetextWordCloudSemanticAnalysisResult() === result &&
+        !this.freetextWordCloudSemanticStale(),
       fetch: (topicLabels, signal) =>
         trpc.wordCloud.analyze.mutate(
           {
@@ -16044,6 +16114,7 @@ export class SessionHostComponent implements OnInit, OnDestroy {
           void enrichCurrentTopicCloud({
             base: result,
             injector: this.injector,
+            isAvailable: this.privateInference.available,
             signal: AbortSignal.any([controller.signal, this.wordCloudHttpAbortController.signal]),
             isCurrent: () => {
               const active = this.qaWordCloudAnalysisRequest();
@@ -16257,6 +16328,8 @@ export class SessionHostComponent implements OnInit, OnDestroy {
         void enrichCurrentTopicCloud({
           base: result,
           injector: this.injector,
+          isAvailable: this.privateInference.available,
+          matchFreetextGroupsByMembership: true,
           signal: AbortSignal.any([controller.signal, this.wordCloudHttpAbortController.signal]),
           isCurrent: () => {
             const active = this.buildFreetextWordCloudSemanticAnalysisRequest();

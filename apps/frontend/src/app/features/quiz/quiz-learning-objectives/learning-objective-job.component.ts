@@ -1,3 +1,5 @@
+import { PrivateInferenceService } from '../../../core/private-inference.service';
+import { textAnalysisCopy } from '../../../shared/text-analysis/text-analysis-copy';
 import { DOCUMENT, isPlatformBrowser } from '@angular/common';
 import {
   Component,
@@ -35,6 +37,7 @@ import { isQuizQuestionEligibleForLearningObjectiveDerivation } from './learning
     ':host { display: block; min-inline-size: 0; } .job-actions { display: flex; flex-wrap: wrap; gap: .5rem; } .job-status { overflow-wrap: anywhere; }',
 })
 export class LearningObjectiveJobComponent {
+  protected readonly privateInference = inject(PrivateInferenceService);
   private readonly client = inject(LearningObjectiveJobClient);
   private readonly store = inject(QuizStoreService);
   private readonly document = inject(DOCUMENT);
@@ -54,6 +57,12 @@ export class LearningObjectiveJobComponent {
     const job = this.job();
     return job !== null && isOpenLearningObjectiveJob(job);
   });
+  protected readonly canStartNew = computed(
+    () => this.editor() && this.privateInference.available(),
+  );
+  readonly visible = computed(
+    () => this.canStartNew() || this.acting() || this.job() !== null || Boolean(this.feedback()),
+  );
   readonly canStart = computed(() => {
     const quiz = this.store.getQuizById(this.quizId());
     const questionId = this.questionId();
@@ -71,7 +80,9 @@ export class LearningObjectiveJobComponent {
   readonly status = computed(() => {
     switch (this.job()?.state) {
       case 'queued':
-        return $localize`:@@learningObjectiveJobQueued:Wartet auf die Text-KI`;
+        return this.privateInference.available()
+          ? $localize`:@@learningObjectiveJobQueued:Wartet auf die Text-KI`
+          : $localize`:@@learningObjectiveJobQueued.withoutInference:Lernzielauftrag in der Warteschlange`;
       case 'running':
         return $localize`:@@learningObjectiveJobRunning:Lernziele werden formuliert`;
       case 'cancelling':
@@ -166,6 +177,7 @@ export class LearningObjectiveJobComponent {
   }
 
   async start(): Promise<void> {
+    if (!this.privateInference.available()) return;
     if (this.acting() || this.active() || !this.canStart()) return;
     const generation = this.generation;
     this.focusStatus();
@@ -229,7 +241,7 @@ export class LearningObjectiveJobComponent {
   }
 
   private unavailableMessage(): string {
-    return $localize`:@@learningObjectiveJobUnavailable:Der Lernzielauftrag ist gerade nicht erreichbar. Versuche es später erneut.`;
+    return textAnalysisCopy.objectivesRequestUnavailable;
   }
 
   private missingMessage(): string {

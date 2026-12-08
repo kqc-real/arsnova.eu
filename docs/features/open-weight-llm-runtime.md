@@ -24,12 +24,12 @@ Der Summary-V2-Referenzkontext passt im 8.192-Profil mit Q&A-Belegen und sichtba
 
 `OPEN_WEIGHT_LLM_ENABLED` bleibt standardmäßig `false` und ist unabhängig von `NLP_ENABLED`, `QA_NLP_ENABLED`, `WORD_CLOUD_SEMANTIC_ENABLED` und `QA_SUMMARY_ENABLED`. Es gibt keinen SaaS-Fallback.
 
-Der Betriebsstatus-Dialog (Startseite → Betrieb & Nutzung) zeigt unter **Lokale Text-KI** das Ergebnis von `health.openWeightLlmProbe`. Die App fragt die Slot-Sonde des Modellservers mit einem Budget von 2,5 Sekunden ab. Die Prüfung belegt keinen Inferenzslot. Sie ist vom Footer-Poll und vom allgemeinen Betriebsstatus getrennt. Die App cached das Ergebnis fünf Minuten und bündelt parallele Abfragen, auch bei manuellem Wiederholen. Die drei Beschreibungen erklären die Einsatzbereiche. Die gemeinsame Analysehilfe unterscheidet Konfiguration (aktiviert), Sondenantwort (erreichbar), Slotbelegung (belegt), fehlende Betriebsdaten (unbekannt) und die Herkunft des konkreten Ergebnisses (für dieses Ergebnis verwendet). Ob Modellantworten die jeweiligen Verträge erfüllen, prüfen die separaten Modell- und Contract-Tests.
+Bei erreichbarer Runtime zeigt der Betriebsstatus-Dialog (Startseite → Betrieb & Nutzung) unter **Lokale Text-KI** das Ergebnis von `health.openWeightLlmProbe`. Die App fragt die Slot-Sonde des Modellservers mit einem Budget von 2,5 Sekunden ab. Die Prüfung belegt keinen Inferenzslot. Sie ist vom Footer-Poll und vom allgemeinen Betriebsstatus getrennt. Die App cached das Ergebnis fünf Minuten und bündelt parallele Abfragen, auch bei manuellem Wiederholen. Die drei Beschreibungen erklären die Einsatzbereiche. Die gemeinsame Analysehilfe unterscheidet Konfiguration (aktiviert), Sondenantwort (erreichbar), Slotbelegung (belegt), fehlende Betriebsdaten (unbekannt) und die Herkunft des konkreten Ergebnisses (für dieses Ergebnis verwendet). Ob Modellantworten die jeweiligen Verträge erfüllen, prüfen die separaten Modell- und Contract-Tests.
 
-Über »Betrieb & Nutzung« ist die Hilfe »So wertet arsnova deine Beiträge aus«
-erreichbar. Sie erklärt die lokalen Verfahren, die Auswertungswege und ihre
-Ersatzverfahren. Die Hilfe verwendet keine Inferenz und ist auch verfügbar,
-wenn gerade keine Live-Betriebsdaten vorliegen.
+Über »Betrieb & Nutzung« ist die Hilfe zur Textauswertung erreichbar. Bei
+erreichbarer Runtime heißt sie »Was kann die lokale KI?«, sonst
+»Details zur Textauswertung«. Sie erklärt die lokalen Verfahren und verfügbare
+Ersatzverfahren und verwendet selbst keine Inferenz.
 
 ## Gepinnte Artefakte
 
@@ -347,3 +347,32 @@ npm run build:prod
 1. Auf dem App-Host `OPEN_WEIGHT_LLM_ENABLED=false` setzen und nur die App neu starten.
 2. Auf dem Inferenzhost `npm run llm:prod -- stop open-weight-llm` ausführen.
 3. Consumer-Fallbacks bleiben maßgeblich; keine Session-, Quiz- oder Lernzieldaten müssen migriert werden.
+
+## Oberflächen ohne erreichbare private Inferenz
+
+Die App blendet serverseitige Lernzielableitung, Modellbenennung und die Hinweise
+zur privaten Runtime aus, bis die Betriebsprobe eine erreichbare Runtime
+bestätigt. Ein belegter Slot gilt als erreichbar. Bei ausgeschalteter Runtime
+oder fehlgeschlagener Probe bleiben manuelle Lernziele, der KI-Import mit extern
+erstelltem JSON und die unabhängig konfigurierten Textverfahren verfügbar.
+
+Die Wortwolke zeigt die Encoder-Gruppierung bei fehlender Runtime als
+**Ähnliche Beiträge**. Sobald eine Betriebsprobe die Runtime wieder erreicht,
+erscheinen **Themen** und die zugehörigen Funktionen ohne Seitenwechsel. spaCy,
+Naive Bayes, k-NN und E5 behalten ihre eigenen Betriebs- und Funktionsschalter.
+Der Kompass kann weiterhin eine extraktive Zusammenfassung aus vorhandenen
+Beiträgen anzeigen. Im Q&A-Forum bleiben gespeicherte Labels sichtbar und können
+weiterhin bearbeitet werden. Die App blendet Herkunftszusätze und die Aktionen
+zur modellgestützten Labelvergabe aus. Gespeicherte Lernziele und Beiträge
+werden beibehalten.
+
+Ein laufender Lernzielauftrag kann auch bei ausgefallener Runtime weiter
+beobachtet und abgebrochen werden. Ein neuer Auftrag benötigt eine erreichbare
+Runtime. Bei einer ausstehenden Wortwolken-Benennung bleibt die vorhandene
+Vorschau sichtbar. Die Benennung setzt bei wieder erreichbarer Runtime für
+den weiterhin aktuellen Stand fort. Ist die serverseitige Vorschau nach drei
+Minuten abgelaufen, baut der Server sie aus demselben, weiterhin gültigen
+Korpus neu auf. Nach einem Prozesswechsel übernimmt der Browser einen
+Freitext-Gruppennamen nur bei derselben Mitgliedschaft. Die bestehenden
+Gruppenschlüssel bleiben erhalten. CSV-Exporte enthalten die Herkunftsdaten
+des exportierten Ergebnisses unabhängig von der Betriebsprobe.

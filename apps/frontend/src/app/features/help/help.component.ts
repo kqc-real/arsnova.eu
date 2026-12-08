@@ -1,3 +1,4 @@
+import { PrivateInferenceService } from '../../core/private-inference.service';
 import { isPlatformBrowser, Location } from '@angular/common';
 import {
   afterNextRender,
@@ -54,6 +55,7 @@ type HelpRoleSectionId = 'help-host' | 'help-participant';
   encapsulation: ViewEncapsulation.None,
 })
 export class HelpComponent implements AfterViewInit {
+  protected readonly privateInference = inject(PrivateInferenceService);
   private readonly location = inject(Location);
   private readonly router = inject(Router);
   private readonly dialog = inject(MatDialog);

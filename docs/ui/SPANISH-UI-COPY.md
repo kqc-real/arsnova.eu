@@ -41,7 +41,7 @@ das implementierte Verhalten. Ergänzend gelten [Styleguide](STYLEGUIDE.md),
 | Klare Zustimmung       | **Apoyo claro**                                                                                                             | **Mejores preguntas**, Qualität oder Richtigkeit behaupten                        |
 | Geteilte Stimmen       | **Votos divididos**                                                                                                         | **Preguntas polémicas** als Bewertung der Frage                                   |
 | Wortwolke              | **Nube de palabras**                                                                                                        | Unnötige englische Alternativnamen                                                |
-| Wortgruppen / Themen   | **Expresiones** / **Temas**                                                                                                 | Eine expresión zwingend als vollständigen Satz darstellen                         |
+| Wortwolkenansichten    | **Expresiones** / **Aportaciones similares**; Anzahl: **Grupos**                                                            | Eine expresión zwingend als vollständigen Satz darstellen                         |
 | Gruppierungssicherheit | **Fiabilidad de la agrupación**                                                                                             | Mit Antwortsicherheit oder Richtigkeit vermischen                                 |
 | Blitzlicht             | **Sondeo rápido**                                                                                                           | Blitzlicht, sondeo flash oder wechselnde Funktionsnamen                           |
 | Antwortsicherheit      | **Seguridad en la respuesta**                                                                                               | Unspezifisches autoevaluación; confianza gleichzeitig für alle Kennzahlen         |
@@ -56,6 +56,9 @@ das implementierte Verhalten. Ergänzend gelten [Styleguide](STYLEGUIDE.md),
 | Frageformate           | **Respuesta única**, **Respuesta múltiple**, **Emparejamiento**, **Ordenación**, **Clasificación**, **Estimación numérica** | mapeo, pedidos oder wechselnde Typnamen                                           |
 | Lokaler Stil           | **Serio**, **Lúdico**                                                                                                       | Mit Session-Konfigurationsprofilen oder erzwungenen Teilnehmer-Themes verwechseln |
 | Session-Code           | **Código de 6 caracteres**                                                                                                  | 6 dígitos: Buchstaben sind zulässig                                               |
+
+Bei aktiver privater Inferenz heißt die Ansicht **Temas**, andernfalls
+**Aportaciones similares**.
 
 ## Do’s und Don’ts aus der Prüfung
 

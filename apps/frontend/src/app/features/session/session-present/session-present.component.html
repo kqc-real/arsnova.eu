@@ -1294,7 +1294,7 @@
           <section class="session-present__word-cloud-card">
             <div class="session-present__word-cloud-stage-meta">
               @if (qaWordCloudDisplayMode() === 'SEMANTIC') {
-                <span class="session-present__first-topics-label">{{ stageTopicsLabel }}</span>
+                <span class="session-present__first-topics-label">{{ stageTopicsLabel() }}</span>
               }
               <span role="status">{{ qaWordCloudProjectionHint() }}</span>
             </div>
@@ -1477,9 +1477,17 @@
             <mat-button-toggle
               value="SEMANTIC"
               data-testid="presenter-freetext-word-cloud-semantic"
-              i18n="@@sessionHost.wordCloudAnalysisSemantic"
-              >Themen</mat-button-toggle
             >
+              <span class="word-cloud-mode-label">
+                @if (privateInference.available()) {
+                  <ng-container i18n="@@sessionHost.wordCloudAnalysisSemantic">Themen</ng-container>
+                } @else {
+                  <ng-container i18n="@@sessionHost.wordCloudAnalysisSemantic.withoutInference"
+                    >Ähnliche Beiträge</ng-container
+                  >
+                }
+              </span>
+            </mat-button-toggle>
           </mat-button-toggle-group>
           @if (canChangeFreetextWordSelection()) {
             <app-word-cloud-word-selection
@@ -1524,7 +1532,7 @@
               (click)="refreshPresenterFreetextWordCloudThemes()"
             >
               <mat-icon aria-hidden="true">refresh</mat-icon>
-              <span>{{ presenterFreetextThemeRefreshLabel }}</span>
+              <span>{{ presenterFreetextThemeRefreshLabel() }}</span>
             </button>
           }
         </div>
@@ -1534,7 +1542,7 @@
         <h2 class="session-present__first-topics-question">{{ freetextWordCloudStageTitle() }}</h2>
         <div class="session-present__word-cloud-stage-meta">
           @if (presenterFreetextDisplayMode() === 'SEMANTIC') {
-            <span class="session-present__first-topics-label">{{ stageTopicsLabel }}</span>
+            <span class="session-present__first-topics-label">{{ stageTopicsLabel() }}</span>
           }
           <span role="status">{{ freetextStageTopicNotice() }}</span>
         </div>

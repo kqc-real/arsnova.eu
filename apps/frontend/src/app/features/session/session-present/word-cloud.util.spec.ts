@@ -22,13 +22,15 @@ describe('wordCloudViewHint', () => {
     expect(wordCloudViewHint('LEXICAL', true)).toBe(
       'Fasst »Ergebnis«, »Ergebnisse« und »Ergebnissen« unter »Ergebnis« zusammen.',
     );
-    expect(wordCloudViewHint('SEMANTIC')).toContain('Entdecke gemeinsame Themen');
+    expect(wordCloudViewHint('SEMANTIC')).toContain(
+      'Sieh, welche Beiträge inhaltlich zusammengehören',
+    );
   });
 
   it('benennt im Export die tatsächlich angezeigte Ansicht', () => {
     expect(wordCloudExportViewLabel('LEXICAL', 'LEXICAL')).toBe('Wörter & Wortgruppen');
     expect(wordCloudExportViewLabel('LEXICAL', 'THEME')).toBe('Wörter & Wortgruppen');
-    expect(wordCloudExportViewLabel('SEMANTIC', 'SEMANTIC')).toBe('Themen');
+    expect(wordCloudExportViewLabel('SEMANTIC', 'SEMANTIC')).toBe('Ähnliche Beiträge');
     expect(wordCloudExportViewLabel('SEMANTIC', 'LEXICAL')).toBe(
       'Ersatzansicht mit Wörtern und Wortgruppen',
     );

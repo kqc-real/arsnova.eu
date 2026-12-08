@@ -1,16 +1,25 @@
 import type { WordCloudWeightMetric } from '@arsnova/shared-types';
 
 /** Explain the displayed snapshot's metric, rather than a pending UI selection. */
-export function qaWordCloudReadingHint(metric: WordCloudWeightMetric): string {
+export function qaWordCloudReadingHint(
+  metric: WordCloudWeightMetric,
+  showPrivateInference = false,
+): string {
   switch (metric) {
     case 'BEST':
-      return $localize`:@@sessionQa.wordCloudHintBest:Fragen mit hoher Zustimmung und vielen Stimmen können ein Wort oder Thema größer erscheinen lassen.`;
+      return showPrivateInference
+        ? $localize`:@@sessionQa.wordCloudHintBest:Fragen mit hoher Zustimmung und vielen Stimmen können ein Wort oder Thema größer erscheinen lassen.`
+        : $localize`:@@sessionQa.wordCloudHintBest.withoutInference:Hohe Zustimmung und viele Stimmen können einen Eintrag größer erscheinen lassen.`;
     case 'CONTROVERSIAL':
-      return $localize`:@@sessionQa.wordCloudHintControversial:Fragen mit ähnlich vielen Dafür- und Dagegen-Stimmen können ein Wort oder Thema größer erscheinen lassen. Auch die Zahl der Stimmen spielt eine Rolle.`;
+      return showPrivateInference
+        ? $localize`:@@sessionQa.wordCloudHintControversial:Fragen mit ähnlich vielen Dafür- und Dagegen-Stimmen können ein Wort oder Thema größer erscheinen lassen. Auch die Zahl der Stimmen spielt eine Rolle.`
+        : $localize`:@@sessionQa.wordCloudHintControversial.withoutInference:Ähnlich viele Dafür- und Dagegen-Stimmen können einen Eintrag größer erscheinen lassen.`;
     case 'TIME':
       return $localize`:@@sessionQa.wordCloudHintTime:Je mehr Fragen einen Begriff enthalten, desto größer erscheint er.`;
     default:
-      return $localize`:@@sessionQa.wordCloudHintTop:Je größer der Vorsprung der Dafür-Stimmen, desto größer kann ein Wort oder Thema erscheinen.`;
+      return showPrivateInference
+        ? $localize`:@@sessionQa.wordCloudHintTop:Je größer der Vorsprung der Dafür-Stimmen, desto größer kann ein Wort oder Thema erscheinen.`
+        : $localize`:@@sessionQa.wordCloudHintTop.withoutInference:Je größer der Vorsprung der Dafür-Stimmen, desto größer kann ein Eintrag erscheinen.`;
   }
 }
 

@@ -34,10 +34,13 @@
       <p class="learning-objectives__subtitle" i18n="@@learningObjectives.subtitle">
         Halte fest, was mit dem Quiz oder einzelnen Fragen erreicht werden soll.
       </p>
-      <p class="learning-objectives__origin-intro" i18n="@@learningObjectives.originIntro">
-        Du kannst Lernziele selbst schreiben oder automatisch aus deinen Fragen vorschlagen lassen.
-        Automatische Vorschläge werden als Entwurf angelegt, bis du sie prüfst und bestätigst.
-      </p>
+      @if (privateInference.available()) {
+        <p class="learning-objectives__origin-intro" i18n="@@learningObjectives.originIntro">
+          Du kannst Lernziele selbst schreiben oder automatisch aus deinen Fragen vorschlagen
+          lassen. Automatische Vorschläge werden als Entwurf angelegt, bis du sie prüfst und
+          bestätigst.
+        </p>
+      }
       <p class="learning-objectives__intro" i18n="@@learningObjectives.intro">
         Beim Start einer Live-Session werden deine Lernziele für aktive Fragen übernommen.
       </p>
@@ -113,51 +116,62 @@
       }
 
       @if (backgroundJobs.enabled()) {
-        <section class="learning-objectives__derivation">
+        <section class="learning-objectives__derivation" [hidden]="!backgroundJob.visible()">
           <app-learning-objective-job
+            #backgroundJob
             [quizId]="quizId()"
             [questionId]="focusedQuestionId()"
             [editor]="true"
           />
         </section>
-      } @else if (hasEligibleQuestionsForDerivation()) {
+      } @else if (canStartDerivation() || derivationMessage()) {
         <section
           class="learning-objectives__derivation"
           aria-labelledby="learning-objective-derivation-title"
           [attr.aria-busy]="derivationIsPending()"
         >
-          <h3 id="learning-objective-derivation-title" i18n="@@learningObjectives.derivationTitle">
-            Lernziele vorschlagen lassen
+          <h3 id="learning-objective-derivation-title">
+            @if (canStartDerivation()) {
+              <ng-container i18n="@@learningObjectives.derivationTitle">
+                Lernziele vorschlagen lassen
+              </ng-container>
+            } @else {
+              {{ analysisCopy.objectivesAction }}
+            }
           </h3>
-          <p id="learning-objective-derivation-description">{{ analysisCopy.objectivesInfo }}</p>
+          @if (canStartDerivation()) {
+            <p id="learning-objective-derivation-description">{{ analysisCopy.objectivesInfo }}</p>
+          }
           <div class="learning-objectives__derivation-actions">
-            <button
-              mat-stroked-button
-              type="button"
-              id="learning-objective-derive"
-              aria-describedby="learning-objective-derivation-description"
-              [disabled]="derivationIsPending() || allObjectives().length >= maxObjectives"
-              (click)="deriveLearningObjectives()"
-            >
-              <mat-icon aria-hidden="true">auto_awesome</mat-icon>
-              @if (derivationIsPending() && derivationResumesRemainingQuestions()) {
-                <span i18n="@@learningObjectives.derivationResumePending"
-                  >Übrige Fragen werden bearbeitet</span
-                >
-              } @else if (derivationCanResume()) {
-                <span i18n="@@learningObjectives.derivationResume"
-                  >Bei den übrigen Fragen fortsetzen</span
-                >
-              } @else if (derivationCanRetry()) {
-                <span i18n="@@learningObjectives.derivationRetry">Nochmal versuchen</span>
-              } @else if (derivationStatus() === 'completed') {
-                <span i18n="@@learningObjectives.derivationAgain"
-                  >Erneut automatisch formulieren</span
-                >
-              } @else {
-                <span>{{ analysisCopy.objectivesAction }}</span>
-              }
-            </button>
+            @if (canStartDerivation()) {
+              <button
+                mat-stroked-button
+                type="button"
+                id="learning-objective-derive"
+                aria-describedby="learning-objective-derivation-description"
+                [disabled]="derivationIsPending() || allObjectives().length >= maxObjectives"
+                (click)="deriveLearningObjectives()"
+              >
+                <mat-icon aria-hidden="true">auto_awesome</mat-icon>
+                @if (derivationIsPending() && derivationResumesRemainingQuestions()) {
+                  <span i18n="@@learningObjectives.derivationResumePending"
+                    >Übrige Fragen werden bearbeitet</span
+                  >
+                } @else if (derivationCanResume()) {
+                  <span i18n="@@learningObjectives.derivationResume"
+                    >Bei den übrigen Fragen fortsetzen</span
+                  >
+                } @else if (derivationCanRetry()) {
+                  <span i18n="@@learningObjectives.derivationRetry">Nochmal versuchen</span>
+                } @else if (derivationStatus() === 'completed') {
+                  <span i18n="@@learningObjectives.derivationAgain"
+                    >Erneut automatisch formulieren</span
+                  >
+                } @else {
+                  <span>{{ analysisCopy.objectivesAction }}</span>
+                }
+              </button>
+            }
             @if (derivationIsPending()) {
               <button
                 mat-stroked-button
@@ -220,7 +234,9 @@
                       <p>
                         {{
                           phase === 'waiting'
-                            ? analysisCopy.objectivesWaiting
+                            ? privateInference.available()
+                              ? analysisCopy.objectivesWaiting
+                              : analysisCopy.objectivesWaitingShort
                             : analysisCopy.objectivesRetrying
                         }}
                       </p>
@@ -237,9 +253,9 @@
                   </details>
                 </div>
               } @else {
-                <p>{{ derivationMessage() }}</p>
+                <p>{{ visibleDerivationMessage() }}</p>
               }
-              @if (derivationLimitations().length > 0) {
+              @if (privateInference.available() && derivationLimitations().length > 0) {
                 <p i18n="@@learningObjectives.derivationLimitations">Hinweise:</p>
                 <ul>
                   @for (limitation of derivationLimitations(); track limitation) {
@@ -249,10 +265,12 @@
               }
             </div>
           }
-          <details class="learning-objectives__derivation-details">
-            <summary>{{ analysisCopy.howItWorks }}</summary>
-            <p>{{ analysisCopy.objectiveProcess }}</p>
-          </details>
+          @if (canStartDerivation()) {
+            <details class="learning-objectives__derivation-details">
+              <summary>{{ analysisCopy.howItWorks }}</summary>
+              <p>{{ analysisCopy.objectiveProcess }}</p>
+            </details>
+          }
         </section>
       }
 
@@ -284,11 +302,11 @@
                   {{ statusLabel(objective) }}
                 </span>
                 <span>{{ scopeLabel(objective) }}</span>
-                @if (objective.origin.kind === 'model-derived') {
+                @if (privateInference.available() && objective.origin.kind === 'model-derived') {
                   <span i18n="@@learningObjectives.modelDerived">KI-Vorschlag</span>
                 }
               </div>
-              @if (objective.origin.kind === 'model-derived') {
+              @if (privateInference.available() && objective.origin.kind === 'model-derived') {
                 <details
                   class="learning-objectives__derivation-details"
                   data-testid="learning-objective-method"
@@ -490,11 +508,16 @@
                     i18n="@@learningObjectives.draft"
                     >Entwurf</span
                   >
-                  <span
-                    class="learning-objectives__status-option-hint"
-                    i18n="@@learningObjectives.draftHint"
-                  >
-                    Noch in Abstimmung. KI-Vorschläge starten immer als Entwurf.
+                  <span class="learning-objectives__status-option-hint">
+                    @if (privateInference.available()) {
+                      <ng-container i18n="@@learningObjectives.draftHint"
+                        >Noch in Abstimmung. KI-Vorschläge starten immer als Entwurf.</ng-container
+                      >
+                    } @else {
+                      <ng-container i18n="@@learningObjectives.draftHint.withoutInference"
+                        >Du kannst den Entwurf vor der Bestätigung bearbeiten.</ng-container
+                      >
+                    }
                   </span>
                 </span>
               </mat-radio-button>
