@@ -582,9 +582,35 @@ async function inspectMobileJoinEntry(page) {
 }
 
 async function learningObjectiveButtonFits(page) {
+  const probeName = 'health.openWeightLlmProbe';
+  const procedures = (url) => new URL(url).pathname.split('/trpc/')[1]?.split(',') ?? [];
+  const matchesProbe = (url) => procedures(url).includes(probeName);
+  let inferenceAvailable = false;
+  await page.route(matchesProbe, async (route) => {
+    const response = await route.fetch();
+    const payload = await response.json();
+    const probe = Array.isArray(payload)
+      ? payload[procedures(route.request().url()).indexOf(probeName)]
+      : payload;
+    probe.result.data = {
+      ...probe.result.data,
+      enabled: inferenceAvailable,
+      overall: inferenceAvailable ? 'ok' : 'disabled',
+    };
+    await route.fulfill({ response, json: payload });
+  });
+  const initialProbe = page.waitForResponse((response) => matchesProbe(response.url()));
+  await page.reload({ waitUntil: 'domcontentloaded' });
   await page.locator('.quiz-list__lead-demo .quiz-list-item__link').click();
   await page.locator('#learning-objectives-title').click();
+  await initialProbe;
+  await page.locator('#learning-objective-add').waitFor({ state: 'visible' });
   const button = page.locator('#learning-objective-derive');
+  if (await button.isVisible())
+    throw new Error('Lernzielableitung ohne verfügbare Inferenz sichtbar');
+
+  inferenceAvailable = true;
+  await page.evaluate(() => window.dispatchEvent(new Event('online')));
   await button.waitFor({ state: 'visible' });
   await page.evaluate(async () => {
     await document.fonts.ready;
