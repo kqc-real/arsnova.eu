@@ -4,12 +4,8 @@
 
 Zentrale **Landkarte** für alles unter `docs/`. Für Setup und erste Schritte zusätzlich [README.md](../README.md), [onboarding.md](onboarding.md) und [praktikum/EINSTIEG-TOOLS-UND-STACK.md](praktikum/EINSTIEG-TOOLS-UND-STACK.md).
 
-**Aktueller Versionsstand:**
-[arsnova.eu 1.4.0 – Quizsammlung, Live-Steuerung und Lernziel-Workflows](releases/1.4.0.md).
-Der letzte bestätigte Produktionsrelease ist
-[v1.3.0](https://github.com/kqc-real/arsnova.eu/releases/tag/v1.3.0).
-Der Produktionsnachweis für 1.4.0 steht noch aus; optionale Inferenzfunktionen
-bleiben standardmäßig ausgeschaltet.
+Die [Release Notes 1.5.0](releases/1.5.0.md) beschreiben Neuerungen, Upgrade und Rollback.
+Der [aktuelle GitHub-Release](https://github.com/kqc-real/arsnova.eu/releases/latest) enthält den veröffentlichten Stand und die zugehörigen Prüfnachweise.
 
 ---
 

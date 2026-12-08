@@ -15,7 +15,7 @@
 
 Die öffentliche Referenzinstanz läuft unter **https://arsnova.eu**; die getrennte Marketing- und Informationsseite unter **https://info.arsnova.eu/**. Der externe Betriebsstatus ist unter **https://arsnova.betteruptime.com/** einsehbar. Dieses Repository richtet sich an Organisationen, die arsnova.eu evaluieren, forken, anpassen oder auf eigener Infrastruktur produktiv betreiben möchten.
 
-Der neueste veröffentlichte Release ist [v1.4.0](https://github.com/kqc-real/arsnova.eu/releases/tag/v1.4.0) vom 8. November 2026. Hinweise zu Upgrade und Rollback stehen in den [Release Notes 1.4.0](./docs/releases/1.4.0.md). Der technische Überblick unten beschreibt `main` mit Stand 2. Dezember 2026.
+Hinweise zu Änderungen, Upgrade und Rollback stehen in den [Release Notes 1.5.0](./docs/releases/1.5.0.md). Den aktuellen veröffentlichten Stand findest du unter [GitHub Releases](https://github.com/kqc-real/arsnova.eu/releases/latest). Der technische Überblick unten beschreibt `main`.
 
 ## Für wen ist dieses Repository relevant?
 
