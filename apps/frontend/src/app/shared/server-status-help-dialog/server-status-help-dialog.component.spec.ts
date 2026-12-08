@@ -1,3 +1,4 @@
+import { PrivateInferenceService } from '../../core/private-inference.service';
 import { signal, type WritableSignal } from '@angular/core';
 import type { ServerStatsDTO } from '@arsnova/shared-types';
 import { TestBed } from '@angular/core/testing';
@@ -69,14 +70,14 @@ describe('ServerStatusHelpDialogComponent', () => {
     const help = fixture.nativeElement.querySelector(
       'button[aria-haspopup="dialog"]',
     ) as HTMLButtonElement;
-    expect(help.textContent).toContain('Was kann die lokale KI?');
+    expect(help.textContent).toContain(copy.infoButton);
     openWeightLlmProbeQuery.mockClear();
     help.click();
     fixture.detectChanges();
     await fixture.whenStable();
     const dialog = document.querySelector<HTMLElement>('[role="dialog"]')!;
-    expect(dialog.getAttribute('aria-label')).toBe(copy.helpTitle);
-    expect(dialog.querySelector('h2')?.textContent).toContain(copy.helpTitle);
+    expect(dialog.getAttribute('aria-label')).toBe(copy.infoButton);
+    expect(dialog.querySelector('h2')?.textContent).toContain(copy.infoButton);
     expect(
       Array.from(dialog.querySelectorAll('dl:last-child dt'), (term) => term.textContent?.trim()),
     ).toEqual([
@@ -94,6 +95,8 @@ describe('ServerStatusHelpDialogComponent', () => {
     expect(capabilities.textContent).not.toMatch(/Naive Bayes|k-NN|spaCy|Qwen|E5/);
     const methods = dialog.querySelector('mat-dialog-content > details')!;
     expect(methods.hasAttribute('open')).toBe(false);
+    expect(methods.textContent).toMatch(/Naive Bayes|k-NN|E5/);
+    expect(dialog.textContent).not.toMatch(/lokale KI|Qwen|Texte formulieren/);
     expect(methods.textContent).toContain(
       'Erkennt die gemeinsame Grundform unterschiedlich gebeugter Nomen. Grundformerkennung: spaCy.',
     );
@@ -841,7 +844,7 @@ describe('ServerStatusHelpDialogComponent', () => {
     expect(root.querySelector('.status-help-dialog__snapshot')).toBeTruthy();
   });
 
-  it('kündigt den LLM-Prüfstatus per aria-live an und bietet Retry nach Fehlern', async () => {
+  it('zeigt den Betriebszustand der Runtime erst nach bestätigter Erreichbarkeit', async () => {
     openWeightLlmProbeQuery.mockRejectedValueOnce(new Error('offline'));
     TestBed.configureTestingModule({
       imports: [ServerStatusHelpDialogComponent],
@@ -987,17 +990,9 @@ describe('ServerStatusHelpDialogComponent', () => {
     await fixture.whenStable();
     fixture.detectChanges();
 
-    const live = (fixture.nativeElement as HTMLElement).querySelector(
-      '.status-help-dialog__llm-live',
-    );
-    expect(live?.getAttribute('role')).toBe('status');
-    expect(live?.getAttribute('aria-live')).toBe('polite');
-    expect(live?.textContent).toContain('Prüfung derzeit nicht möglich.');
-
-    const retry = Array.from(
-      (fixture.nativeElement as HTMLElement).querySelectorAll('button'),
-    ).find((button) => button.textContent?.includes('Erneut prüfen'));
-    expect(retry).toBeTruthy();
+    const root = fixture.nativeElement as HTMLElement;
+    expect(root.querySelector('#server-status-llm-heading')).toBeNull();
+    expect(root.textContent).not.toContain('Lokale Text-KI');
 
     openWeightLlmProbeQuery.mockResolvedValueOnce({
       enabled: true,
@@ -1012,10 +1007,13 @@ describe('ServerStatusHelpDialogComponent', () => {
         learning_objectives: { status: 'unknown', elapsedMs: null, reason: 'availability_only' },
       },
     });
-    retry?.click();
+    await TestBed.inject(PrivateInferenceService).refresh(true);
     await fixture.whenStable();
     fixture.detectChanges();
-    expect(openWeightLlmProbeQuery).toHaveBeenCalledWith({ refresh: true });
+    expect(openWeightLlmProbeQuery).toHaveBeenCalledWith({ refresh: true }, expect.anything());
+    const live = root.querySelector('.status-help-dialog__llm-live');
+    expect(live?.getAttribute('role')).toBe('status');
+    expect(live?.getAttribute('aria-live')).toBe('polite');
     const methods = fixture.nativeElement.querySelector(
       '.status-help-dialog__ai-method',
     ) as HTMLDetailsElement;

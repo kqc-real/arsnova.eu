@@ -117,11 +117,14 @@ export function qaLabelProfileText(profile: QaLabelCatalogProfile): string | und
 
 export function qaContributionLabelText(
   value: QaContributionLabelDTO | undefined,
+  showPrivateInference: boolean,
 ): string | undefined {
   if (value?.customLabel) return value.customLabel;
   if (!value?.label) return undefined;
   const label = labelNames[value.label];
-  return value.assignedByAi ? $localize`:@@sessionQa.aiAssignedLabel:${label}:label: (KI)` : label;
+  return showPrivateInference && value.assignedByAi
+    ? $localize`:@@sessionQa.aiAssignedLabel:${label}:label: (KI)`
+    : label;
 }
 
 export function qaRemoveLabelAria(label: string): string {

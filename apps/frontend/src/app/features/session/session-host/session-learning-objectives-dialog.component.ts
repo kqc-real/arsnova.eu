@@ -1,3 +1,4 @@
+import { PrivateInferenceService } from '../../../core/private-inference.service';
 import {
   afterNextRender,
   ChangeDetectionStrategy,
@@ -91,6 +92,7 @@ type DerivationUiStatus = 'idle' | 'pending' | DeriveSessionLearningObjectivesRe
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SessionLearningObjectivesDialogComponent {
+  protected readonly privateInference = inject(PrivateInferenceService);
   readonly data = inject<SessionLearningObjectivesDialogData>(MAT_DIALOG_DATA);
   private readonly dialogRef = inject(MatDialogRef<SessionLearningObjectivesDialogComponent>);
   private readonly injector = inject(Injector);
@@ -594,7 +596,7 @@ export class SessionLearningObjectivesDialogComponent {
 
     if (this.confirmationState() === 'confirmed' && this.hasUnresolvedDerivation()) {
       this.errorMessage.set(
-        $localize`:@@sessionLearningObjectives.missingDerivationCannotConfirm:Die ursprüngliche Frage zu diesem KI-Vorschlag fehlt. Bitte erstelle einen neuen Vorschlag oder speichere das Ziel als Entwurf.`,
+        $localize`:@@sessionLearningObjectives.missingDerivationCannotConfirm:Die ursprüngliche Frage zu diesem Lernziel fehlt. Speichere das Ziel als Entwurf oder lege ein neues Lernziel an.`,
       );
       this.focusElement('session-learning-objective-status-draft');
       return;

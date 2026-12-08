@@ -1,3 +1,4 @@
+import { PrivateInferenceService } from '../../../core/private-inference.service';
 import { TestBed } from '@angular/core/testing';
 import { describe, expect, it, vi } from 'vitest';
 import { QuizStoreService } from '../data/quiz-store.service';
@@ -20,6 +21,7 @@ describe('LearningObjectiveJobComponent', () => {
     TestBed.configureTestingModule({
       imports: [LearningObjectiveJobComponent],
       providers: [
+        { provide: PrivateInferenceService, useValue: { available: () => true } },
         { provide: LearningObjectiveJobClient, useValue: { start, getHandle: () => null } },
         {
           provide: QuizStoreService,

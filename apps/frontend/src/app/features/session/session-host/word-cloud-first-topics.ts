@@ -27,6 +27,8 @@ export interface FirstTopicsPlan<Result extends AnalyzeWordCloudOutput> {
 }
 
 export class WordCloudFirstTopics<Result extends AnalyzeWordCloudOutput> {
+  constructor(private readonly showPrivateInference: () => boolean = () => false) {}
+
   readonly state = signal<WordCloudFirstTopicsReadState | null>(null);
   readonly running = signal(false);
   readonly retryBlocked = signal(false);
@@ -51,28 +53,45 @@ export class WordCloudFirstTopics<Result extends AnalyzeWordCloudOutput> {
     const state = this.state();
     if (state?.phase !== 'open' && !this.showRetry()) return null;
     if (this.statusUnavailable()) {
-      return $localize`:@@sessionWordCloud.firstTopicsUnavailable:Themenanalyse gerade nicht verfügbar`;
+      return this.showPrivateInference()
+        ? $localize`:@@sessionWordCloud.firstTopicsUnavailable:Themenanalyse gerade nicht verfügbar`
+        : $localize`:@@sessionWordCloud.firstTopicsUnavailable.withoutInference:Gruppierung gerade nicht verfügbar`;
     }
-    if (state?.attemptStatus === 'disabled') return wordCloudLexicalFallbackHint('disabled');
+    if (state?.attemptStatus === 'disabled')
+      return wordCloudLexicalFallbackHint('disabled', this.showPrivateInference());
     if (state?.attemptStatus === 'busy') {
-      return $localize`:@@sessionWordCloud.firstTopicsBusy:Themenanalyse wartet auf freie Kapazität`;
+      return this.showPrivateInference()
+        ? $localize`:@@sessionWordCloud.firstTopicsBusy:Themenanalyse wartet auf freie Kapazität`
+        : $localize`:@@sessionWordCloud.firstTopicsBusy.withoutInference:Die Gruppierung wartet auf freie Kapazität`;
     }
     if (this.running() || state?.attemptStatus === 'running') {
-      return $localize`:@@sessionWordCloud.firstTopicsSearching:Themen werden gesucht …`;
+      return this.showPrivateInference()
+        ? $localize`:@@sessionWordCloud.firstTopicsSearching:Themen werden gesucht …`
+        : $localize`:@@sessionWordCloud.firstTopicsSearching.withoutInference:Ähnliche Beiträge werden gesucht …`;
     }
     if (this.showRetry()) {
       if (this.retryJustUnblocked()) {
-        return $localize`:@@sessionWordCloud.firstTopicsRetryReady:Du kannst die Themenanalyse erneut starten.`;
+        return this.showPrivateInference()
+          ? $localize`:@@sessionWordCloud.firstTopicsRetryReady:Du kannst die Themenanalyse erneut starten.`
+          : $localize`:@@sessionWordCloud.firstTopicsRetryReady.withoutInference:Du kannst die Gruppierung erneut starten.`;
       }
       return this.retryBlocked()
-        ? $localize`:@@sessionWordCloud.firstTopicsCooldown:Themenanalyse gerade nicht verfügbar. Ein neuer Versuch ist in Kürze möglich.`
-        : $localize`:@@sessionWordCloud.firstTopicsUnavailable:Themenanalyse gerade nicht verfügbar`;
+        ? this.showPrivateInference()
+          ? $localize`:@@sessionWordCloud.firstTopicsCooldown:Themenanalyse gerade nicht verfügbar. Ein neuer Versuch ist in Kürze möglich.`
+          : $localize`:@@sessionWordCloud.firstTopicsCooldown.withoutInference:Die Gruppierung ist gerade nicht verfügbar. Du kannst es in Kürze erneut versuchen.`
+        : this.showPrivateInference()
+          ? $localize`:@@sessionWordCloud.firstTopicsUnavailable:Themenanalyse gerade nicht verfügbar`
+          : $localize`:@@sessionWordCloud.firstTopicsUnavailable.withoutInference:Gruppierung gerade nicht verfügbar`;
     }
     if (this.scheduled()) {
-      return $localize`:@@sessionWordCloud.firstTopicsScheduled:Nächste Themenanalyse vorgemerkt`;
+      return this.showPrivateInference()
+        ? $localize`:@@sessionWordCloud.firstTopicsScheduled:Nächste Themenanalyse vorgemerkt`
+        : $localize`:@@sessionWordCloud.firstTopicsScheduled.withoutInference:Nächste Gruppierung vorgemerkt`;
     }
     if (state?.attemptStatus === 'no_topics') {
-      return $localize`:@@sessionWordCloud.firstTopicsWaiting:Noch keine gemeinsamen Themen · Warten auf neue Beiträge`;
+      return this.showPrivateInference()
+        ? $localize`:@@sessionWordCloud.firstTopicsWaiting:Noch keine gemeinsamen Themen · Warten auf neue Beiträge`
+        : $localize`:@@sessionWordCloud.firstTopicsWaiting.withoutInference:Warten auf weitere ähnliche Beiträge`;
     }
     return null;
   });

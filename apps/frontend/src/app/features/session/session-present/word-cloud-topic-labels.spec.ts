@@ -7,7 +7,7 @@ import {
   wordCloudAnalysisInfo,
   wordCloudTopicAnalysisState,
 } from './word-cloud-analysis-info';
-import { textAnalysisCopy as copy } from '../../../shared/text-analysis/text-analysis-copy';
+import { textAnalysisCopyFor } from '../../../shared/text-analysis/text-analysis-copy';
 import { enrichCurrentTopicCloud } from './word-cloud-topic-labels';
 
 const base: AnalyzeWordCloudOutput = {
@@ -50,6 +50,8 @@ const enriched: AnalyzeWordCloudOutput = {
     { ...base.entries[0]!, label: 'Statistische Vorhersagen', labelOrigin: 'model', count: 100 },
   ],
 };
+
+const copy = textAnalysisCopyFor(true);
 
 describe('enrichCurrentTopicCloud', () => {
   it('übernimmt nur Labels, sobald die Modellantwort vorliegt', async () => {
@@ -302,4 +304,15 @@ describe('Provenienz der angezeigten Wortwolke', () => {
       expect(info.details).toContain(expected);
     },
   );
+
+  it('erklärt Encoder-Gruppen ohne generative Hinweise bei fehlender privater Inferenz', () => {
+    const info = wordCloudAnalysisInfo(
+      { mode: 'SEMANTIC', result: null, namingPending: true },
+      [{ key: 'semantic-1', labelOrigin: 'model' }],
+      false,
+    );
+    expect(info.description).toContain('welche Beiträge inhaltlich zusammengehören');
+    expect(info.process).toContain('ähnlicher Bedeutung');
+    expect(JSON.stringify(info)).not.toMatch(/KI|Sprachmodell|Themennamen/);
+  });
 });

@@ -1,3 +1,4 @@
+import { PrivateInferenceService } from '../../../core/private-inference.service';
 import { Component, LOCALE_ID, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { DOCUMENT } from '@angular/common';
@@ -16,12 +17,41 @@ describe('WordCloudComponent', () => {
   beforeEach(() => {
     TestBed.configureTestingModule({
       imports: [WordCloudComponent],
+      providers: [{ provide: PrivateInferenceService, useValue: { available: () => true } }],
     });
     TestBed.overrideProvider(LOCALE_ID, { useValue: 'de' });
   });
 
   afterEach(() => {
     vi.restoreAllMocks();
+  });
+
+  it('zeigt gespeicherte Encoder-Gruppen ohne Herkunftshinweis zur privaten Inferenz', () => {
+    TestBed.overrideProvider(PrivateInferenceService, { useValue: { available: () => false } });
+    const fixture = TestBed.createComponent(WordCloudComponent);
+    fixture.componentRef.setInput('disableCloudLayout', true);
+    fixture.componentRef.setInput('semanticTopics', true);
+    fixture.componentRef.setInput('analysisModelVersion', 'multilingual-e5-small');
+    fixture.componentRef.setInput('labelModelId', 'Qwen');
+    fixture.componentRef.setInput('analysisEntries', [
+      {
+        key: 'semantic-1',
+        label: 'Lineare Regression',
+        count: 2,
+        basisLabel: 'Regression üben',
+        confidence: 0.9,
+        labelOrigin: 'model',
+        members: [{ sourceId: 'item-1', text: 'Regression üben', weight: 2 }],
+        variants: ['Regression üben'],
+      },
+    ]);
+    fixture.detectChanges();
+
+    const component = fixture.componentInstance;
+    const entry = component.words()[0]!;
+    expect(entry.word).toBe('Lineare Regression');
+    expect(component.wordTooltipDisplay(entry)).not.toMatch(/lokale KI|Sprachmodell|Qwen/);
+    expect(fixture.nativeElement.textContent).toContain('Lineare Regression');
   });
 
   it.each([false, true])(
@@ -1574,10 +1604,8 @@ describe('WordCloudComponent', () => {
     ) as HTMLUListElement | null;
     expect(responseList?.tabIndex).toBe(0);
     expect(responseList?.getAttribute('aria-label')).toBe('2 Antworten');
-    expect(fixture.nativeElement.textContent).toContain('Word Cloud 2.1');
-    expect(fixture.nativeElement.textContent).toContain('Wortfamilien');
-    expect(fixture.nativeElement.textContent).toContain('Natural Language Processing');
-    expect(fixture.nativeElement.textContent).toContain('Themenclustern');
+    expect(fixture.nativeElement.textContent).toContain('Fasst »Ergebnis«, »Ergebnisse«');
+    expect(fixture.nativeElement.textContent).toContain('Entdecke gemeinsame Themen');
   });
 
   it('macht die Vollbildbuehne bei geoeffneter Antwortliste bis zum Listenende scrollbar', async () => {
@@ -2743,7 +2771,6 @@ describe('WordCloudComponent', () => {
 
     const text = (fixture.nativeElement.textContent as string).replace(/\s+/g, ' ');
     expect(text).toContain('Pruefungsstoff Kapitel 4');
-    expect(text).toContain('Beispiel aus diesem Thema Kapitel 4');
     expect(text).toMatch(/Inhaltliche Ähnlichkeit:\s*hoch/);
     expect(text).toContain('Ausgewählt: Pruefungsstoff Kapitel 4');
     expect(
@@ -2758,9 +2785,7 @@ describe('WordCloudComponent', () => {
     const summaryHero = fixture.nativeElement.querySelector(
       '.word-cloud__summary-hero',
     ) as HTMLElement | null;
-    expect(summaryHero?.textContent?.replace(/\s+/g, ' ').trim()).toBe(
-      'Beispiel aus diesem Thema Kapitel 4',
-    );
+    expect(summaryHero?.querySelector('h3')?.textContent?.trim()).toBe('Beispiel aus diesem Thema');
     expect(summaryHero?.querySelector('blockquote')?.textContent?.trim()).toBe('Kapitel 4');
     expect(summaryHero?.querySelector('.word-cloud__meta-pill')).toBeNull();
     expect(

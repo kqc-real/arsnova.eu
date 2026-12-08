@@ -28,7 +28,7 @@ URLs, and proper names keep their original spelling.
 | Q&A klare Zustimmung            | **Strong support**                                           | **Best questions**, **quality**, or **correctness** for this score                      |
 | Q&A geteilte Stimmen            | **Split votes**                                              | Wording that judges the question itself                                                 |
 | Wortwolken-Wortgruppen          | **Phrases**; in explanations, **words and phrases**          | Literal **word groups** as the main label                                               |
-| Wortwolken-Themen               | **Topics**                                                   | Implying that topic grouping assesses the participants                                  |
+| Wortwolke: ähnliche Beiträge    | **Similar contributions**; count: **Groups**                 | Implying that grouping assesses participants                                            |
 | Sicherheit der Gruppierung      | **Grouping reliability**                                     | Confusing it with answer confidence                                                     |
 | Selbsteinschätzung der Antwort  | **Answer confidence**; **self-rated confidence** in analysis | **Self-assessment** without specifying what is assessed; **safe/unsafe**                |
 | Moderations-Kompass             | **Moderation compass**, compact **Compass**                  | Different names in host, help, and landing views                                        |
@@ -44,6 +44,9 @@ URLs, and proper names keep their original spelling.
 | Schätzfrage                     | **Numeric estimate**, **numeric estimation question**        | Switching to **numerical estimate** in the same type selector                           |
 | Local style labels              | **Business**, **Gamification**                               | Replacing established labels with **Professional**, **Serious**, or **Gamified**        |
 | Session code                    | **6-character code**                                         | **6-digit code**: codes can contain letters                                             |
+
+With private inference, the word-cloud view is **Topics**. Without it, the
+view is **Similar contributions**, with **Groups** as the count.
 
 Presets and themes are local browser choices in session views. Do not imply that
 the host forces a participant’s style or theme. Quiz setup presets describe

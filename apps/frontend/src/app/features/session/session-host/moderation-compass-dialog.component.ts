@@ -1,4 +1,8 @@
-import { textAnalysisCopy as copy } from '../../../shared/text-analysis/text-analysis-copy';
+import { PrivateInferenceService } from '../../../core/private-inference.service';
+import {
+  textAnalysisCopy as copy,
+  textAnalysisCopyFor,
+} from '../../../shared/text-analysis/text-analysis-copy';
 import { TextAnalysisModelDetailsComponent } from '../../../shared/text-analysis/text-analysis-model-details.component';
 import { DOCUMENT, NgTemplateOutlet } from '@angular/common';
 import { Component, computed, inject, LOCALE_ID, signal, ViewEncapsulation } from '@angular/core';
@@ -46,6 +50,7 @@ import {
 } from './moderation-compass';
 import { replaceEmojiShortcodes } from '../../../shared/emoji-shortcode.util';
 import {
+  isQaSummaryNoticeWithoutModelDetails,
   localizeQaSummaryChromeLimitation,
   localizeQaSummaryFallbackReason,
 } from './qa-summary-chrome-copy';
@@ -110,6 +115,7 @@ export type ModerationCompassDialogData = {
   encapsulation: ViewEncapsulation.None,
 })
 export class ModerationCompassDialogComponent {
+  protected readonly privateInference = inject(PrivateInferenceService);
   private readonly document = inject(DOCUMENT);
   readonly data = inject<ModerationCompassDialogData>(MAT_DIALOG_DATA);
   private readonly localeId = inject(LOCALE_ID);
@@ -260,7 +266,9 @@ export class ModerationCompassDialogComponent {
   summarySourceDestinationLabel(source: CompatibleQaSummarySource): string {
     switch (source.kind) {
       case 'semantic-topic':
-        return $localize`:@@sessionHost.moderationSummarySourceTopic:Thema`;
+        return this.privateInference.available()
+          ? $localize`:@@sessionHost.moderationSummarySourceTopic:Thema`
+          : $localize`:@@sessionHost.moderationSummarySourceTopic.withoutInference:Gruppe`;
       case 'quiz-question':
         return this.destinationLabel('quiz');
       case 'learning-objective':
@@ -375,19 +383,22 @@ export class ModerationCompassDialogComponent {
   }
 
   protected readonly analysisCopy = copy;
-  private readonly analysisBasis = {
-    classification: { label: copy.classificationBasis, description: copy.classificationInfo },
-    topics: { label: copy.topicBasis, description: copy.groupedByMeaning },
-    lexical: { label: copy.lexicalBasis, description: copy.lexiconInfo },
-    repeatedResponses: {
-      label: copy.repeatedResponseBasis,
-      description: copy.repeatedResponsesInfo,
-    },
-    rules: { label: copy.ruleBasis, description: copy.rulesInfo },
-  };
+  private readonly analysisBasis = computed(() => {
+    const copy = textAnalysisCopyFor(this.privateInference.available());
+    return {
+      classification: { label: copy.classificationBasis, description: copy.classificationInfo },
+      topics: { label: copy.topicBasis, description: copy.groupedByMeaning },
+      lexical: { label: copy.lexicalBasis, description: copy.lexiconInfo },
+      repeatedResponses: {
+        label: copy.repeatedResponseBasis,
+        description: copy.repeatedResponsesInfo,
+      },
+      rules: { label: copy.ruleBasis, description: copy.rulesInfo },
+    };
+  });
 
   protected cardAnalysisBasis(card: ModerationCompassCard) {
-    return (card.analysisBasis ?? ['rules' as const]).map((basis) => this.analysisBasis[basis]);
+    return (card.analysisBasis ?? ['rules' as const]).map((basis) => this.analysisBasis()[basis]);
   }
 
   protected summaryOrigin(result: CompatibleQaSummaryResult): string | null {
@@ -396,13 +407,13 @@ export class ModerationCompassDialogComponent {
     }
     switch (result.execution.effectiveMode) {
       case 'full-context':
-        return copy.summaryModel;
+        return this.privateInference.available() ? copy.summaryModel : null;
       case 'extractive':
         return copy.summaryExtractive;
       case 'rule-based':
         return copy.summaryRules;
       case 'legacy-text':
-        return copy.summaryLegacy;
+        return this.privateInference.available() ? copy.summaryLegacy : null;
       default:
         return null;
     }
@@ -432,7 +443,13 @@ export class ModerationCompassDialogComponent {
   }
 
   protected summaryModelData(result: CompatibleQaSummaryResult): readonly string[] {
-    if (result.status === 'pending' || !result.statements.length) return [];
+    if (
+      !this.privateInference.available() ||
+      result.status === 'pending' ||
+      !result.statements.length
+    ) {
+      return [];
+    }
     const mode = 'execution' in result ? result.execution.effectiveMode : null;
     const lines: string[] = [];
     if (result.modelVersion) {
@@ -458,9 +475,9 @@ export class ModerationCompassDialogComponent {
       return null;
     }
     const generic = this.genericSummaryStatus(result.status);
-    const specific = result.limitations
-      .map((item) => localizeQaSummaryChromeLimitation(item))
-      .find((item) => normalizeSummaryNotice(item) !== normalizeSummaryNotice(generic ?? ''));
+    const specific = this.localizedSummaryNotices(result).find(
+      (item) => normalizeSummaryNotice(item) !== normalizeSummaryNotice(generic ?? ''),
+    );
     return this.summaryFallbackReason(result) ?? specific ?? generic;
   }
 
@@ -471,7 +488,7 @@ export class ModerationCompassDialogComponent {
         .map(normalizeSummaryNotice),
     );
     const reason = this.summaryFallbackReason(result);
-    const limitations = result.limitations.map(localizeQaSummaryChromeLimitation);
+    const limitations = this.localizedSummaryNotices(result);
     return (reason ? [reason, ...limitations] : limitations).filter((item) => {
       const normalized = normalizeSummaryNotice(item);
       if (seen.has(normalized)) return false;
@@ -480,10 +497,19 @@ export class ModerationCompassDialogComponent {
     });
   }
 
+  private localizedSummaryNotices(result: CompatibleQaSummaryResult): string[] {
+    const notices = this.privateInference.available()
+      ? result.limitations
+      : result.limitations.filter(isQaSummaryNoticeWithoutModelDetails);
+    return notices.map(localizeQaSummaryChromeLimitation);
+  }
+
   private summaryFallbackReason(result: CompatibleQaSummaryResult): string | null {
     const fallback =
       result.status !== 'pending' && 'execution' in result ? result.execution.fallback : null;
-    return fallback ? localizeQaSummaryFallbackReason(fallback.reason) : null;
+    return fallback
+      ? localizeQaSummaryFallbackReason(fallback.reason, this.privateInference.available())
+      : null;
   }
 
   private genericSummaryStatus(status: CompatibleQaSummaryResult['status']): string | null {
@@ -595,7 +621,9 @@ export class ModerationCompassDialogComponent {
       return $localize`:@@sessionHost.moderationPreviewSourceQuestions:Fragen`;
     }
     if (kind === 'semantic-topic') {
-      return $localize`:@@sessionHost.moderationPreviewSourceTopics:Themen`;
+      return this.privateInference.available()
+        ? $localize`:@@sessionHost.moderationPreviewSourceTopics:Themen`
+        : $localize`:@@sessionHost.moderationPreviewSourceTopics.withoutInference:Ähnliche Beiträge`;
     }
     return this.summarySourceDestinationLabel({ id: kind, kind, label: kind });
   }
@@ -605,7 +633,9 @@ export class ModerationCompassDialogComponent {
       case 'questions':
         return $localize`:@@sessionHost.moderationPreviewSectionQuestions:Fragen`;
       case 'topics':
-        return $localize`:@@sessionHost.moderationPreviewSectionTopics:Themen`;
+        return this.privateInference.available()
+          ? $localize`:@@sessionHost.moderationPreviewSectionTopics:Themen`
+          : $localize`:@@sessionHost.moderationPreviewSectionTopics.withoutInference:Ähnliche Beiträge`;
       case 'compass':
         return $localize`:@@sessionHost.moderationPreviewSectionCompass:Hinweise aus dem Kompass`;
       case 'learning-context':
@@ -703,7 +733,9 @@ export class ModerationCompassDialogComponent {
     }
     switch (card.kind) {
       case 'topics':
-        return $localize`:@@sessionHost.moderationCardTopics:Häufige Themen`;
+        return this.privateInference.available()
+          ? $localize`:@@sessionHost.moderationCardTopics:Häufige Themen`
+          : $localize`:@@sessionHost.moderationCardTopics.withoutInference:Gruppen ähnlicher Beiträge`;
       case 'clarification':
         if (card.nextStepReason === 'quiz-freetext') {
           return $localize`:@@sessionHost.moderationCardFreetext:Ähnliche Antworten`;
@@ -761,7 +793,9 @@ export class ModerationCompassDialogComponent {
       case 'quiz-freetext':
         return $localize`:@@sessionHost.moderationNextFreetext:Lies die wiederkehrenden Freitextantworten kurz vor.`;
       case 'quiz-mention':
-        return $localize`:@@sessionHost.moderationNextMention:Einzelne Antworten passen zu keinem häufigen Thema. Du musst sie nicht alle besprechen.`;
+        return this.privateInference.available()
+          ? $localize`:@@sessionHost.moderationNextMention:Einzelne Antworten passen zu keinem häufigen Thema. Du musst sie nicht alle besprechen.`
+          : $localize`:@@sessionHost.moderationNextMention.withoutInference:Einzelne Antworten gehören keiner größeren Gruppe an. Du kannst sie bei Bedarf besprechen.`;
       case 'controversy':
         return $localize`:@@sessionHost.moderationNextFriction:Geh kurz auf Fragen mit geteilten Stimmen ein.`;
       case 'tempo':
@@ -775,7 +809,9 @@ export class ModerationCompassDialogComponent {
       case 'steady':
         return $localize`:@@sessionHost.moderationNextSteady:Es wirkt ruhig. Du kannst so weitermachen.`;
       case 'topics':
-        return $localize`:@@sessionHost.moderationNextTopics:Fass die häufigsten Themen kurz zusammen.`;
+        return this.privateInference.available()
+          ? $localize`:@@sessionHost.moderationNextTopics:Fass die häufigsten Themen kurz zusammen.`
+          : $localize`:@@sessionHost.moderationNextTopics.withoutInference:Fass die Beiträge der größten Gruppen kurz zusammen.`;
       default:
         return null;
     }

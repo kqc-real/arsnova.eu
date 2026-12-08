@@ -1,3 +1,4 @@
+import { PrivateInferenceService } from '../../../core/private-inference.service';
 import { textAnalysisCopy as copy } from '../../../shared/text-analysis/text-analysis-copy';
 import { TextAnalysisModelDetailsComponent } from '../../../shared/text-analysis/text-analysis-model-details.component';
 import {
@@ -94,6 +95,7 @@ type DerivationUiStatus = 'idle' | 'pending' | LearningObjectiveDerivationResult
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class QuizLearningObjectivesComponent {
+  protected readonly privateInference = inject(PrivateInferenceService);
   private readonly quizStore = inject(QuizStoreService);
   private readonly derivationClient = inject(LearningObjectiveDerivationClient);
   readonly backgroundJobs = inject(LearningObjectiveJobClient);
@@ -227,7 +229,7 @@ export class QuizLearningObjectivesComponent {
     return formatLocaleCount(Math.ceil(budget / 60_000), this.locale);
   });
   protected readonly derivationAnnouncement = computed(() =>
-    this.derivationIsPending()
+    this.privateInference.available() && this.derivationIsPending()
       ? [
           this.derivationCurrentLabel(),
           this.derivationGroupScaleLabel(),
@@ -365,7 +367,7 @@ export class QuizLearningObjectivesComponent {
   }
 
   async deriveLearningObjectives(): Promise<void> {
-    if (this.derivationIsPending()) return;
+    if (!this.privateInference.available() || this.derivationIsPending()) return;
 
     const resuming = this.derivationCanRetry();
     const resumeCovered = resuming
@@ -629,10 +631,16 @@ export class QuizLearningObjectivesComponent {
       ).length;
       this.statusMessage.set(
         remainingGenerated === 0
-          ? $localize`:@@learningObjectives.confirmAllGeneratedDone:Alle KI-Vorschläge wurden bestätigt.`
+          ? this.privateInference.available()
+            ? $localize`:@@learningObjectives.confirmAllGeneratedDone:Alle KI-Vorschläge wurden bestätigt.`
+            : $localize`:@@learningObjectives.confirmAllGeneratedDone.withoutInference:Alle Vorschläge wurden bestätigt.`
           : confirmed === 1
-            ? $localize`:@@learningObjectives.confirmAllGeneratedPartialOne:Ein KI-Vorschlag wurde bestätigt. Die übrigen bleiben offen.`
-            : $localize`:@@learningObjectives.confirmAllGeneratedPartialMany:${confirmed}:count: KI-Vorschläge wurden bestätigt. Die übrigen bleiben offen.`,
+            ? this.privateInference.available()
+              ? $localize`:@@learningObjectives.confirmAllGeneratedPartialOne:Ein KI-Vorschlag wurde bestätigt. Die übrigen bleiben offen.`
+              : $localize`:@@learningObjectives.confirmAllGeneratedPartialOne.withoutInference:Ein Vorschlag wurde bestätigt. Die übrigen bleiben offen.`
+            : this.privateInference.available()
+              ? $localize`:@@learningObjectives.confirmAllGeneratedPartialMany:${confirmed}:count: KI-Vorschläge wurden bestätigt. Die übrigen bleiben offen.`
+              : $localize`:@@learningObjectives.confirmAllGeneratedPartialMany.withoutInference:${confirmed}:count: Vorschläge wurden bestätigt. Die übrigen bleiben offen.`,
       );
     }
     if (failureMessage) {
@@ -808,7 +816,7 @@ export class QuizLearningObjectivesComponent {
       existing.origin.derivedFromSourceQuestionIds.some((id) => !this.questionIds().has(id))
     ) {
       this.errorMessage.set(
-        $localize`:@@learningObjectives.missingDerivationCannotConfirm:Die ursprüngliche Frage zu diesem KI-Vorschlag fehlt. Bitte erstelle einen neuen Vorschlag oder speichere das Ziel als Entwurf.`,
+        $localize`:@@learningObjectives.missingDerivationCannotConfirm:Die ursprüngliche Frage zu diesem Lernziel fehlt. Speichere das Ziel als Entwurf oder lege ein neues Lernziel an.`,
       );
       this.focusElement('learning-objective-status-draft');
       return;
@@ -1018,9 +1026,12 @@ export class QuizLearningObjectivesComponent {
   }
 
   originLabel(objective: QuizLearningObjectiveV1): string {
-    return objective.origin.kind === 'model-derived'
+    if (objective.origin.kind !== 'model-derived') {
+      return $localize`:@@learningObjectives.manualOrigin:Manuell erstellt`;
+    }
+    return this.privateInference.available()
       ? $localize`:@@learningObjectives.modelDerived:KI-Vorschlag`
-      : $localize`:@@learningObjectives.manualOrigin:Manuell erstellt`;
+      : '';
   }
 
   conflictChoiceAriaLabel(objective: QuizLearningObjectiveV1): string {

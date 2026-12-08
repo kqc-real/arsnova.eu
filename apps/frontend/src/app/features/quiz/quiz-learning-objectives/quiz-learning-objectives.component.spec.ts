@@ -1,3 +1,4 @@
+import { PrivateInferenceService } from '../../../core/private-inference.service';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -33,6 +34,7 @@ describe('QuizLearningObjectivesComponent', () => {
     TestBed.configureTestingModule({
       imports: [QuizLearningObjectivesComponent],
       providers: [
+        { provide: PrivateInferenceService, useValue: { available: () => true } },
         provideRouter([]),
         {
           provide: LearningObjectiveDerivationClient,
@@ -44,6 +46,31 @@ describe('QuizLearningObjectivesComponent', () => {
         },
       ],
     });
+  });
+
+  it('zeigt bei ausgeschalteter Inferenz nur die manuelle Lernzielpflege', async () => {
+    TestBed.overrideProvider(PrivateInferenceService, { useValue: { available: () => false } });
+    const store = TestBed.inject(QuizStoreService);
+    const quiz = store.createQuiz({ name: 'Lernziele ohne Inferenz' });
+    const question = store.addQuestion(quiz.id, {
+      text: 'Was ist Vererbung?',
+      type: 'SINGLE_CHOICE',
+      difficulty: 'MEDIUM' as const,
+      answers: [
+        { text: 'Ein OOP-Konzept', isCorrect: true },
+        { text: 'Ein Netzwerkprotokoll', isCorrect: false },
+      ],
+    });
+    const fixture = TestBed.createComponent(QuizLearningObjectivesComponent);
+    fixture.componentRef.setInput('quizId', quiz.id);
+    fixture.componentRef.setInput('questions', [question]);
+    fixture.detectChanges();
+
+    const text = fixture.nativeElement.textContent as string;
+    expect(text).toContain('Lernziel hinzufügen');
+    expect(text).not.toMatch(/vorschlagen lassen|Lernzielauftrag|Text-KI|KI-Vorschlag/);
+    await fixture.componentInstance.deriveLearningObjectives();
+    expect(prepareDerivationMock).not.toHaveBeenCalled();
   });
 
   it('legt ein manuelles Ziel mit explizitem Aufgabenbereich an und bearbeitet es CAS-geschützt', () => {

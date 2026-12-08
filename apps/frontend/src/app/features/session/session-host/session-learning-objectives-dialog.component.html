@@ -89,7 +89,7 @@
           Sobald ein Auftrag vorhanden ist, sehen Teilnehmende im Forum den Button »Auftrag«.
         </p>
       } @else {
-        @if (hasEligibleQuizTasksForDerivation()) {
+        @if (privateInference.available() && hasEligibleQuizTasksForDerivation()) {
           <p class="session-objectives__origin-intro" i18n="@@learningObjectives.originIntro">
             Du kannst Lernziele selbst schreiben oder automatisch aus deinen Fragen vorschlagen
             lassen. Automatische Vorschläge werden als Entwurf angelegt, bis du sie prüfst und
@@ -99,7 +99,7 @@
       }
     }
 
-    @if (hasEligibleQuizTasksForDerivation()) {
+    @if (privateInference.available() && hasEligibleQuizTasksForDerivation()) {
       <section
         class="session-objectives__derivation"
         aria-labelledby="session-learning-objective-derivation-title"
@@ -237,7 +237,7 @@
                 </span>
                 <span>{{ scopeLabel(objective) }}</span>
                 <span>{{ ownershipLabel(objective) }}</span>
-                @if (objective.origin.kind === 'model-derived') {
+                @if (privateInference.available() && objective.origin.kind === 'model-derived') {
                   <span i18n="@@sessionLearningObjectives.modelDerived">KI-Vorschlag</span>
                 }
               </div>
@@ -480,11 +480,16 @@
                     i18n="@@sessionLearningObjectives.draft"
                     >Entwurf</span
                   >
-                  <span
-                    class="session-objectives__status-option-hint"
-                    i18n="@@learningObjectives.draftHint"
-                  >
-                    Noch in Abstimmung. KI-Vorschläge starten immer als Entwurf.
+                  <span class="session-objectives__status-option-hint">
+                    @if (privateInference.available()) {
+                      <ng-container i18n="@@learningObjectives.draftHint"
+                        >Noch in Abstimmung. KI-Vorschläge starten immer als Entwurf.</ng-container
+                      >
+                    } @else {
+                      <ng-container i18n="@@learningObjectives.draftHint.withoutInference"
+                        >Du kannst den Entwurf vor der Bestätigung bearbeiten.</ng-container
+                      >
+                    }
                   </span>
                 </span>
               </mat-radio-button>
@@ -519,8 +524,8 @@
           <p class="session-objectives__reference-warning" role="alert">
             <mat-icon aria-hidden="true">warning</mat-icon>
             <span i18n="@@sessionLearningObjectives.missingDerivationHint">
-              Die ursprüngliche Frage zu diesem KI-Vorschlag fehlt. Bitte erstelle einen neuen
-              Vorschlag oder speichere das Ziel als Entwurf.
+              Die ursprüngliche Frage zu diesem Lernziel fehlt. Speichere das Ziel als Entwurf oder
+              lege ein neues Lernziel an.
             </span>
           </p>
         }

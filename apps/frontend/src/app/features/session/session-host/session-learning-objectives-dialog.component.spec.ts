@@ -1,3 +1,4 @@
+import { PrivateInferenceService } from '../../../core/private-inference.service';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { TestBed } from '@angular/core/testing';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -115,6 +116,7 @@ describe('SessionLearningObjectivesDialogComponent', () => {
     TestBed.configureTestingModule({
       imports: [SessionLearningObjectivesDialogComponent],
       providers: [
+        { provide: PrivateInferenceService, useValue: { available: () => true } },
         { provide: MAT_DIALOG_DATA, useValue: data },
         { provide: MatDialogRef, useValue: dialogRef },
       ],

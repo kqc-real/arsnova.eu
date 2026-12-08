@@ -295,12 +295,24 @@
                 >
               </mat-expansion-panel-header>
               <div class="help-panel__body" [attr.inert]="hostQaPanel.expanded ? null : ''">
-                <p i18n="@@help.hostQaBody">
-                  Neue Beiträge können zunächst zurückgehalten und erst nach deiner Freigabe
-                  veröffentlicht werden. Du kannst Fragen freigeben, anheften, archivieren oder
-                  entfernen. Positive und negative Bewertungen sowie verschiedene Sortierungen
-                  helfen dir bei der Priorisierung; die Wortwolke macht wiederkehrende Themen für
-                  die Präsentation sichtbar.
+                <p>
+                  @if (privateInference.available()) {
+                    <ng-container i18n="@@help.hostQaBody"
+                      >Neue Beiträge können zunächst zurückgehalten und erst nach deiner Freigabe
+                      veröffentlicht werden. Du kannst Fragen freigeben, anheften, archivieren oder
+                      entfernen. Positive und negative Bewertungen sowie verschiedene Sortierungen
+                      helfen dir bei der Priorisierung; die Wortwolke macht wiederkehrende Themen
+                      für die Präsentation sichtbar.</ng-container
+                    >
+                  } @else {
+                    <ng-container i18n="@@help.hostQaBody.withoutInference"
+                      >Neue Beiträge können zunächst zurückgehalten und erst nach deiner Freigabe
+                      veröffentlicht werden. Du kannst Fragen freigeben, anheften, archivieren oder
+                      entfernen. Positive und negative Bewertungen sowie verschiedene Sortierungen
+                      helfen dir bei der Priorisierung. Die Wortwolke kann ähnliche Beiträge für die
+                      Präsentation gruppieren.</ng-container
+                    >
+                  }
                 </p>
               </div>
             </mat-expansion-panel>
@@ -340,10 +352,11 @@
                   einen Sync-Link, mit dem andere Geräte dieselbe Sammlung nutzen können. Mit
                   »Teilen beenden« setzt du eine ausprobierte Freigabe zurück; deine Quizze bleiben
                   auf diesem Gerät. Auf der Startseite fügst du unter »Geteilte Sammlung nutzen«
-                  einen empfangenen Link ein. KI-Vorlagen unterstützen dich beim Erstellen und
-                  Prüfen von Quizzen, ohne dass Inhalte an arsnova.eu gesendet werden. Beim
-                  Session-Start konfigurierst du unter anderem Stil, Rangliste, Sound, Teams,
-                  Nicknamen, Timer und Bonus-Codes.
+                  einen empfangenen Link ein. Im Quiz-Editor kannst du Lernziele selbst anlegen und
+                  bearbeiten. Über »Quiz mit KI erstellen« kannst du Vorlagen in einem externen Chat
+                  nutzen und das fertige JSON in arsnova.eu einfügen. Beim Session-Start
+                  konfigurierst du unter anderem Stil, Rangliste, Sound, Teams, Nicknamen, Timer und
+                  Bonus-Codes.
                 </p>
               </div>
             </mat-expansion-panel>

@@ -37,6 +37,10 @@ describe('HelpComponent', () => {
     expect(template).not.toContain('Nur ein Klick');
     expect(template).toContain('Blitzlicht-Karte auf der Startseite');
     expect(template).toContain('Zusätzliche Zeit verschafft keinen Wettbewerbsvorteil');
+    expect(template).toMatch(/Die Wortwolke kann ähnliche Beiträge für die/);
+    expect(template).toMatch(/@@help.hostQaBody"[\s\S]*?wiederkehrende Themen/);
+    expect(template).toContain('Lernziele selbst anlegen');
+    expect(template).toMatch(/»Quiz mit KI erstellen«[\s\S]*?externen\s+Chat[\s\S]*?JSON/);
   });
 
   it('hält die überarbeiteten Hilfetexte in allen Übersetzungen synchron', () => {
@@ -48,6 +52,9 @@ describe('HelpComponent', () => {
     for (const catalog of catalogs) {
       const relevantUnits = [
         'help.hostModerationBody',
+        'help.hostQaBody',
+        'help.hostQaBody.withoutInference',
+        'help.hostLibraryBody',
         'help.hostPulseBody',
         'help.participantAnswerTimer',
       ].map(
@@ -601,7 +608,7 @@ describe('HelpComponent', () => {
     expect(text).toContain('USB-Stick');
     expect(text).toContain('Kolleg:innen');
     expect(text).toContain('Quiz-Sammlung teilen und verwalten');
-    expect(text.indexOf('USB-Stick')).toBeLessThan(text.indexOf('KI-Vorlagen'));
+    expect(text.indexOf('USB-Stick')).toBeLessThan(text.indexOf('Quiz mit KI erstellen'));
     expect(text).toContain('sechsstelligen Code');
     expect(text).toContain('Demo-Quiz');
     expect(text).not.toContain('Moderationskompass');

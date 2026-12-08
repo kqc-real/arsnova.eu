@@ -1,3 +1,4 @@
+import { PrivateInferenceService } from '../../../core/private-inference.service';
 import { signal } from '@angular/core';
 import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
 import { TestBed } from '@angular/core/testing';
@@ -19,6 +20,7 @@ describe('QaWordCloudDialogComponent', () => {
   function setup(
     analysisVariant: WordCloudAnalysisVariant = 'THEME',
     overrides: Partial<QaWordCloudDialogData> = {},
+    available = signal(false),
   ) {
     const setAnalysisVariant = vi.fn();
     const setSortMode = vi.fn();
@@ -47,7 +49,7 @@ describe('QaWordCloudDialogComponent', () => {
       setAnalysisVariant,
       themeFallbackHint: () =>
         analysisVariant === 'SEMANTIC'
-          ? 'Themen sind hier nicht verfügbar. Nutze Wörter oder Wortgruppen. Es gelten Wörter und Wortgruppen.'
+          ? 'Die Gruppierung nach Ähnlichkeit ist hier nicht verfügbar. Nutze Wörter oder Wortgruppen. Es gelten Wörter und Wortgruppen.'
           : null,
       themeWaitHint: () => null,
       sortMode: () => 'TOP',
@@ -69,6 +71,7 @@ describe('QaWordCloudDialogComponent', () => {
     TestBed.configureTestingModule({
       imports: [QaWordCloudDialogComponent],
       providers: [
+        { provide: PrivateInferenceService, useValue: { available } },
         { provide: MAT_DIALOG_DATA, useValue: data },
         { provide: MatDialogRef, useValue: { close: vi.fn() } },
       ],
@@ -77,6 +80,21 @@ describe('QaWordCloudDialogComponent', () => {
     fixture.detectChanges();
     return { fixture, setAnalysisVariant, setSortMode };
   }
+
+  it('stellt Themenansicht und Beschriftung bei wieder erreichbarer Inferenz ohne Neuladen her', () => {
+    const available = signal(false);
+    const { fixture } = setup('SEMANTIC', {}, available);
+    const toggle = fixture.nativeElement.querySelector('mat-button-toggle[value="SEMANTIC"]');
+    expect(toggle?.textContent?.trim()).toBe('Ähnliche Beiträge');
+
+    available.set(true);
+    fixture.detectChanges();
+    expect(toggle?.textContent?.trim()).toBe('Themen');
+
+    available.set(false);
+    fixture.detectChanges();
+    expect(toggle?.textContent?.trim()).toBe('Ähnliche Beiträge');
+  });
 
   it('bietet beim Kompass-Einstieg den direkten Rückweg an', async () => {
     const { fixture } = setup('SEMANTIC', { returnToCompassVisible: () => true });
@@ -136,7 +154,7 @@ describe('QaWordCloudDialogComponent', () => {
   it.each([
     ['LEXICAL', 'Entdecke wiederkehrende Wörter und Wortgruppen in den Beiträgen.'],
     ['THEME', 'Entdecke wiederkehrende Wörter und Wortgruppen in den Beiträgen.'],
-    ['SEMANTIC', 'Entdecke gemeinsame Themen'],
+    ['SEMANTIC', 'Sieh, welche Beiträge inhaltlich zusammengehören'],
   ] as const)('erklärt die Ansicht %s passend zur Auswahl', (analysisVariant, expected) => {
     const { fixture } = setup(analysisVariant);
     const hint = fixture.nativeElement.querySelector(
@@ -349,7 +367,7 @@ describe('QaWordCloudDialogComponent', () => {
     const text = fixture.nativeElement.textContent as string;
     expect(text).toContain('Wörter');
     expect(text).toContain('Wortgruppen');
-    expect(text).toContain('Themen');
+    expect(text).toContain('Ähnliche Beiträge');
     expect(text).toContain('Größe nach:');
     expect(text).toContain('Stimmensaldo');
     expect(text).not.toContain('Meist unterstützt');
@@ -504,7 +522,7 @@ describe('QaWordCloudDialogComponent', () => {
     expect(root.querySelector('.word-cloud__word')?.closest('details')).toBeNull();
     expect(root.querySelector('.word-cloud__visual--wrapped-presentation')).not.toBeNull();
     expect(root.querySelector('.word-cloud__responses-summary')?.textContent).toContain(
-      'Originalfragen zu diesem Thema (1)',
+      'Originalfragen in dieser Gruppe (1)',
     );
     expect(root.querySelector('.qa-word-cloud-dialog__freeze')?.closest('details')).toBeNull();
     const info = root.querySelector('.word-cloud__analysis-info');
@@ -531,10 +549,10 @@ describe('QaWordCloudDialogComponent', () => {
     const focus = body.firstElementChild!;
     expect(focus.firstElementChild?.tagName).toBe('H3');
     expect(focus.firstElementChild?.textContent?.trim()).toBe(
-      'Größtes Thema: Stichprobengrößen und p-Werte',
+      'Größte Gruppe: Stichprobengrößen und p-Werte',
     );
     expect(focus.textContent).toContain('In 1 von 12 analysierten Fragen');
-    expect(focus.nextElementSibling?.textContent).toContain('Originalfragen zu diesem Thema (1)');
+    expect(focus.nextElementSibling?.textContent).toContain('Originalfragen in dieser Gruppe (1)');
     expect(body.querySelector('.word-cloud__analysis-weight')?.textContent).toContain(
       'Gewichtung: Stimmensaldo',
     );
@@ -565,7 +583,7 @@ describe('QaWordCloudDialogComponent', () => {
     next.click();
     fixture.detectChanges();
     expect(focus.firstElementChild?.textContent?.trim()).toBe(
-      'Größtes Thema: Stichprobengrößen und p-Werte',
+      'Größte Gruppe: Stichprobengrößen und p-Werte',
     );
 
     const largest = [...root.querySelectorAll<HTMLButtonElement>('.word-cloud__word')].find(
@@ -589,7 +607,7 @@ describe('QaWordCloudDialogComponent', () => {
     fixture.detectChanges();
     expect(disclosure.open).toBe(true);
     expect(focus.firstElementChild?.textContent?.trim()).toBe(
-      'Größtes Thema: Stichprobengrößen und p-Werte',
+      'Größte Gruppe: Stichprobengrößen und p-Werte',
     );
   });
 
@@ -604,7 +622,7 @@ describe('QaWordCloudDialogComponent', () => {
   it('zeigt den 2.x-Hinweis im semantischen Modus statt Glaettung', () => {
     const { fixture } = setup('SEMANTIC');
     const text = fixture.nativeElement.textContent as string;
-    expect(text).toContain('Themen sind hier nicht verfügbar');
+    expect(text).toContain('Die Gruppierung nach Ähnlichkeit ist hier nicht verfügbar');
     expect(fixture.nativeElement.querySelector('.qa-word-cloud-dialog__cloud')).not.toBeNull();
     expect(fixture.nativeElement.querySelector('.qa-word-cloud-dialog__smooth')).toBeNull();
     expect(fixture.nativeElement.querySelector('.qa-word-cloud-dialog__refresh')).toBeNull();
@@ -637,13 +655,13 @@ describe('QaWordCloudDialogComponent', () => {
     expect(stage).not.toBeNull();
     expect(progress).not.toBeNull();
     expect(progress?.getAttribute('aria-busy')).toBe('true');
-    expect(progress?.textContent).toContain('Themen werden gesucht …');
+    expect(progress?.textContent).toContain('Ähnliche Beiträge werden gesucht …');
     expect(progress?.textContent).not.toContain('Es gelten Wörter und Wortgruppen.');
     expect(progress?.querySelector('mat-progress-bar')).not.toBeNull();
     expect(progress?.textContent).not.toContain('Das kann einen Moment dauern');
     expect(
       fixture.nativeElement.querySelector('.qa-word-cloud-dialog__view-hint')?.textContent,
-    ).toContain('Entdecke gemeinsame Themen');
+    ).toContain('Sieh, welche Beiträge inhaltlich zusammengehören');
     expect(stage?.querySelector('.qa-word-cloud-dialog__cloud')).not.toBeNull();
   });
 
@@ -719,13 +737,13 @@ describe('QaWordCloudDialogComponent', () => {
     pending.set(false);
     fixture.detectChanges();
     expect(analysis.open).toBe(true);
-    expect(heading()).toBe('Größtes Thema: Klausurvorbereitung');
+    expect(heading()).toBe('Größte Gruppe: Klausurvorbereitung');
     expect(scope()).toContain('in 1 Thema');
 
     pending.set(true);
     fixture.detectChanges();
     expect(root.querySelector('.word-cloud__visual-frame mat-progress-bar')).toBeNull();
-    expect(heading()).toBe('Größtes Thema: Klausurvorbereitung');
+    expect(heading()).toBe('Größte Gruppe: Klausurvorbereitung');
     expect(scope()).toContain('in 1 Thema');
   });
 
@@ -770,7 +788,7 @@ describe('QaWordCloudDialogComponent', () => {
     expect(root.querySelector('.word-cloud__word')).not.toBeNull();
   });
 
-  it('bietet Themen aktualisieren mit einem verständlichen Veraltet-Hinweis', () => {
+  it('bietet Gruppen aktualisieren mit einem verständlichen Veraltet-Hinweis', () => {
     const toggleSmoothing = vi.fn();
     const { fixture } = setup('SEMANTIC', {
       smoothingStatus: () => 'stale',
@@ -783,7 +801,7 @@ describe('QaWordCloudDialogComponent', () => {
       '.qa-word-cloud-dialog__refresh',
     ) as HTMLButtonElement;
     expect(refresh).not.toBeNull();
-    expect(refresh.textContent).toContain('Themen aktualisieren');
+    expect(refresh.textContent).toContain('Gruppen aktualisieren');
     expect(fixture.nativeElement.textContent).toContain(
       'Neue Fragen seit der letzten Themenanalyse',
     );

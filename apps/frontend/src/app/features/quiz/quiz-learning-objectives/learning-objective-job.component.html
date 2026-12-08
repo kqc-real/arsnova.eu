@@ -1,44 +1,46 @@
-@if (editor()) {
-  <h3 i18n="@@learningObjectives.derivationTitle">Lernziele vorschlagen lassen</h3>
-  <p i18n="@@learningObjectiveJobIntro">
-    Du kannst den Editor während der Erstellung verlassen. Vorschläge erscheinen als prüfbare
-    Entwürfe.
-  </p>
-  <div class="job-actions">
-    <button
-      mat-stroked-button
-      type="button"
-      [disabled]="acting() || active() || !canStart()"
-      (click)="start()"
-      i18n="@@learningObjectiveJobStart"
-    >
-      Lernzielauftrag starten
-    </button>
-    @if (active()) {
+@if (privateInference.available()) {
+  @if (editor()) {
+    <h3 i18n="@@learningObjectives.derivationTitle">Lernziele vorschlagen lassen</h3>
+    <p i18n="@@learningObjectiveJobIntro">
+      Du kannst den Editor während der Erstellung verlassen. Vorschläge erscheinen als prüfbare
+      Entwürfe.
+    </p>
+    <div class="job-actions">
       <button
         mat-stroked-button
         type="button"
-        [disabled]="acting() || job()?.state === 'cancelling'"
-        (click)="cancel()"
-        i18n="@@learningObjectives.derivationCancel"
+        [disabled]="acting() || active() || !canStart()"
+        (click)="start()"
+        i18n="@@learningObjectiveJobStart"
       >
-        Abbrechen
+        Lernzielauftrag starten
       </button>
+      @if (active()) {
+        <button
+          mat-stroked-button
+          type="button"
+          [disabled]="acting() || job()?.state === 'cancelling'"
+          (click)="cancel()"
+          i18n="@@learningObjectives.derivationCancel"
+        >
+          Abbrechen
+        </button>
+      }
+    </div>
+  }
+  <div #statusElement role="status" aria-atomic="true" tabindex="-1" class="job-status">
+    @if (job(); as current) {
+      <p>{{ status() }} · {{ groupLabel() }}</p>
+      @if (editor() && active()) {
+        <mat-progress-bar
+          mode="determinate"
+          [value]="(100 * current.completedGroups) / current.totalGroups"
+          [attr.aria-label]="groupLabel()"
+        />
+      }
+    }
+    @if (feedback()) {
+      <p>{{ feedback() }}</p>
     }
   </div>
 }
-<div #statusElement role="status" aria-atomic="true" tabindex="-1" class="job-status">
-  @if (job(); as current) {
-    <p>{{ status() }} · {{ groupLabel() }}</p>
-    @if (editor() && active()) {
-      <mat-progress-bar
-        mode="determinate"
-        [value]="(100 * current.completedGroups) / current.totalGroups"
-        [attr.aria-label]="groupLabel()"
-      />
-    }
-  }
-  @if (feedback()) {
-    <p>{{ feedback() }}</p>
-  }
-</div>

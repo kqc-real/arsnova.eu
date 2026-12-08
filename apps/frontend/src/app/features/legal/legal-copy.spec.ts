@@ -63,6 +63,34 @@ describe('Footer-Rechtstexte', () => {
     expect(readLegal('privacy', 'it')).toContain('«Aiutaci a migliorare arsnova.eu»');
   });
 
+  it('beschreibt Textauswertung, den optionalen privaten Dienst und den Import in allen Sprachen', () => {
+    const sections = {
+      de: ['Textauswertung und Quiz-Import', 'privaten Dienst', 'externen Chat'],
+      en: ['Text analysis and quiz import', 'enable a private service', 'external chat'],
+      fr: ['Analyse des textes et importation de quiz', 'activer un service privé', 'chat externe'],
+      es: [
+        'Análisis de textos e importación de cuestionarios',
+        'activar un servicio privado',
+        'chat externo',
+      ],
+      it: [
+        'Analisi dei testi e importazione di quiz',
+        'attivare un servizio privato',
+        'chat esterna',
+      ],
+    } as const;
+
+    for (const locale of locales) {
+      const [heading, optionalProcessing, externalImport] = sections[locale];
+      const section = readLegal('privacy', locale)
+        .split(`### ${heading}\n`)[1]
+        ?.split('\n## 9.')[0];
+      expect(section).toContain(optionalProcessing);
+      expect(section).toContain(externalImport);
+      expect(section).toContain('JSON');
+    }
+  });
+
   it('enthält keine unbelegte jährliche TÜV-Aussage', () => {
     for (const locale of locales) {
       expect(readLegal('privacy', locale)).not.toMatch(/TÜV|TUV|Rheinland/);

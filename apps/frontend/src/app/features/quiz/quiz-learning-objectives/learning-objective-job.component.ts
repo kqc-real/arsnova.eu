@@ -1,3 +1,4 @@
+import { PrivateInferenceService } from '../../../core/private-inference.service';
 import { DOCUMENT, isPlatformBrowser } from '@angular/common';
 import {
   Component,
@@ -35,6 +36,7 @@ import { isQuizQuestionEligibleForLearningObjectiveDerivation } from './learning
     ':host { display: block; min-inline-size: 0; } .job-actions { display: flex; flex-wrap: wrap; gap: .5rem; } .job-status { overflow-wrap: anywhere; }',
 })
 export class LearningObjectiveJobComponent {
+  protected readonly privateInference = inject(PrivateInferenceService);
   private readonly client = inject(LearningObjectiveJobClient);
   private readonly store = inject(QuizStoreService);
   private readonly document = inject(DOCUMENT);
@@ -166,6 +168,7 @@ export class LearningObjectiveJobComponent {
   }
 
   async start(): Promise<void> {
+    if (!this.privateInference.available()) return;
     if (this.acting() || this.active() || !this.canStart()) return;
     const generation = this.generation;
     this.focusStatus();

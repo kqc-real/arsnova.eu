@@ -3976,9 +3976,20 @@
                         <mat-button-toggle
                           value="SEMANTIC"
                           (click)="setFreetextWordCloudMode('SEMANTIC')"
-                          i18n="@@sessionHost.wordCloudAnalysisSemantic"
-                          >Themen</mat-button-toggle
                         >
+                          <span class="word-cloud-mode-label">
+                            @if (privateInference.available()) {
+                              <ng-container i18n="@@sessionHost.wordCloudAnalysisSemantic"
+                                >Themen</ng-container
+                              >
+                            } @else {
+                              <ng-container
+                                i18n="@@sessionHost.wordCloudAnalysisSemantic.withoutInference"
+                                >Ähnliche Beiträge</ng-container
+                              >
+                            }
+                          </span>
+                        </mat-button-toggle>
                       </mat-button-toggle-group>
                       <app-word-cloud-word-selection
                         [value]="
@@ -4025,7 +4036,7 @@
                           (click)="refreshFreetextWordCloudThemes()"
                         >
                           <mat-icon aria-hidden="true">refresh</mat-icon>
-                          <span>{{ freetextWordCloudThemeRefreshLabel }}</span>
+                          <span>{{ freetextWordCloudThemeRefreshLabel() }}</span>
                         </button>
                       }
                       @if (!freetextWordCloudMaximized() && freetextWordCloud.words().length) {
@@ -5338,7 +5349,11 @@
                               Neue Beiträge automatisch labeln
                             </button>
                           }
-                          @if (qaModerationEnabled() && qaModerationFilter.automaticProfile()) {
+                          @if (
+                            privateInference.available() &&
+                            qaModerationEnabled() &&
+                            qaModerationFilter.automaticProfile()
+                          ) {
                             <button
                               mat-stroked-button
                               type="button"
@@ -5381,7 +5396,11 @@
                               >
                             }
                           }
-                          @if (qaModerationEnabled() && qaModerationFilter.automaticProfile()) {
+                          @if (
+                            privateInference.available() &&
+                            qaModerationEnabled() &&
+                            qaModerationFilter.automaticProfile()
+                          ) {
                             <span i18n="@@sessionQa.workshopCoverage"
                               >{{ formatCount(qaModerationCoverage().analyzed) }} von
                               {{ formatCount(qaModerationCoverage().total) }} geladenen Fragen
@@ -5657,7 +5676,11 @@
                                 >{{ qaFocusBadge() }}</span
                               >
                             }
-                            @let label = qaContributionLabelText(question.moderationLabel);
+                            @let label =
+                              qaContributionLabelText(
+                                question.moderationLabel,
+                                privateInference.available()
+                              );
                             @if (
                               !qaManualLabelsDisabled() &&
                               qaLabelEditsAllowed() &&

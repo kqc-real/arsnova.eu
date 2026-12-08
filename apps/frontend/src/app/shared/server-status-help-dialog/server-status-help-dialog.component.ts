@@ -1,3 +1,4 @@
+import { PrivateInferenceService } from '../../core/private-inference.service';
 import { textAnalysisCopy as copy } from '../text-analysis/text-analysis-copy';
 import { TextAnalysisHelpDialogComponent } from '../text-analysis/text-analysis-help-dialog.component';
 import { TextAnalysisModelDetailsComponent } from '../text-analysis/text-analysis-model-details.component';
@@ -82,7 +83,7 @@ export interface ServerStatusHelpDialogData {
         (click)="openTextAnalysisHelp()"
       >
         <mat-icon aria-hidden="true">info_outline</mat-icon>
-        {{ analysisHelpTitle }}
+        {{ analysisHelpTitle() }}
       </button>
       @if (effectiveStats(); as s) {
         <mat-tab-group
@@ -247,141 +248,125 @@ export interface ServerStatusHelpDialogData {
                   </div>
                 </section>
 
-                <section
-                  class="status-help-dialog__metric-group status-help-dialog__metric-group--block"
-                  aria-labelledby="server-status-llm-heading"
-                >
-                  <h4
-                    id="server-status-llm-heading"
-                    class="status-help-dialog__metric-group-title status-help-dialog__metric-group-title--with-icon"
+                @if (privateInference.available()) {
+                  <section
+                    class="status-help-dialog__metric-group status-help-dialog__metric-group--block"
+                    aria-labelledby="server-status-llm-heading"
                   >
-                    <mat-icon aria-hidden="true">psychology</mat-icon>
-                    <span i18n="@@app.footer.statusMetricGroupOpenWeightLlm">Lokale Text-KI</span>
-                  </h4>
-                  <p
-                    class="status-help-dialog__copy status-help-dialog__copy--compact"
-                    i18n="@@app.footer.statusOpenWeightLlmHint"
-                  >
-                    Die Prüfung zeigt, ob die lokale Text-KI erreichbar ist und gerade Anfragen
-                    annehmen kann.
-                  </p>
-                  <div
-                    class="status-help-dialog__llm-live"
-                    role="status"
-                    aria-live="polite"
-                    aria-atomic="true"
-                  >
-                    @if (llmProbeLoading()) {
-                      <p
-                        class="status-help-dialog__copy status-help-dialog__copy--compact"
-                        i18n="@@app.footer.statusOpenWeightLlmLoading"
-                      >
-                        Prüfung läuft …
-                      </p>
-                    } @else if (llmProbeError()) {
-                      <p
-                        class="status-help-dialog__copy status-help-dialog__copy--compact"
-                        i18n="@@app.footer.statusOpenWeightLlmError"
-                      >
-                        Prüfung derzeit nicht möglich.
-                      </p>
-                      <div class="status-help-dialog__actions">
-                        <button
-                          mat-button
-                          type="button"
-                          (click)="refreshLlmProbe()"
-                          [disabled]="llmProbeLoading()"
-                          i18n="@@app.footer.statusOpenWeightLlmRefresh"
+                    <h4
+                      id="server-status-llm-heading"
+                      class="status-help-dialog__metric-group-title status-help-dialog__metric-group-title--with-icon"
+                    >
+                      <mat-icon aria-hidden="true">psychology</mat-icon>
+                      <span i18n="@@app.footer.statusMetricGroupOpenWeightLlm">Lokale Text-KI</span>
+                    </h4>
+                    <p
+                      class="status-help-dialog__copy status-help-dialog__copy--compact"
+                      i18n="@@app.footer.statusOpenWeightLlmHint"
+                    >
+                      Die Prüfung zeigt, ob die lokale Text-KI erreichbar ist und gerade Anfragen
+                      annehmen kann.
+                    </p>
+                    <div
+                      class="status-help-dialog__llm-live"
+                      role="status"
+                      aria-live="polite"
+                      aria-atomic="true"
+                    >
+                      @if (llmProbeLoading()) {
+                        <p
+                          class="status-help-dialog__copy status-help-dialog__copy--compact"
+                          i18n="@@app.footer.statusOpenWeightLlmLoading"
                         >
-                          Erneut prüfen
-                        </button>
-                      </div>
-                    } @else if (llmProbe(); as llm) {
-                      <div
-                        class="status-help-dialog__metrics status-help-dialog__metrics--overview"
-                      >
-                        <article class="status-help-dialog__metric">
-                          <div class="status-help-dialog__metric-head">
-                            <mat-icon aria-hidden="true">verified</mat-icon>
-                            <span i18n="@@app.footer.statusMetricOpenWeightLlmOverall"
-                              >Verfügbarkeit</span
-                            >
-                          </div>
-                          <strong class="status-help-dialog__metric-value--prose">{{
-                            formatLlmProbeStatus(llm.overall)
-                          }}</strong>
-                        </article>
-                        <article class="status-help-dialog__metric">
-                          <div class="status-help-dialog__metric-head">
-                            <mat-icon aria-hidden="true">label</mat-icon>
-                            <span i18n="@@app.footer.statusMetricOpenWeightLlmTopicLabel"
-                              >Themennamen</span
-                            >
-                          </div>
-                          <p
-                            class="status-help-dialog__metric-hint"
-                            i18n="@@app.footer.statusMetricOpenWeightLlmTopicLabelHint"
-                          >
-                            Kurze Namen für ähnliche Fragen oder Freitextantworten in der Wortwolke
-                            »Thema«.
-                          </p>
-                        </article>
-                        <article class="status-help-dialog__metric">
-                          <div class="status-help-dialog__metric-head">
-                            <mat-icon aria-hidden="true">summarize</mat-icon>
-                            <span i18n="@@app.footer.statusMetricOpenWeightLlmQaSummary"
-                              >Q&amp;A-Kurzfassung</span
-                            >
-                          </div>
-                          <p
-                            class="status-help-dialog__metric-hint"
-                            i18n="@@app.footer.statusMetricOpenWeightLlmQaSummaryHint"
-                          >
-                            Fasst wiederkehrende Fragen und Hinweise für die Moderation zusammen.
-                          </p>
-                        </article>
-                        <article class="status-help-dialog__metric">
-                          <div class="status-help-dialog__metric-head">
-                            <mat-icon aria-hidden="true">school</mat-icon>
-                            <span i18n="@@app.footer.statusMetricOpenWeightLlmLearning"
-                              >Lernziele</span
-                            >
-                          </div>
-                          <p
-                            class="status-help-dialog__metric-hint"
-                            i18n="@@app.footer.statusMetricOpenWeightLlmLearningHint"
-                          >
-                            Schlägt aus Quizfragen prüfbare Lernziele als Entwurf vor.
-                          </p>
-                        </article>
-                      </div>
-                      <div class="status-help-dialog__actions">
-                        <button
-                          mat-button
-                          type="button"
-                          (click)="refreshLlmProbe()"
-                          [disabled]="llmProbeLoading()"
-                          i18n="@@app.footer.statusOpenWeightLlmRefresh"
+                          Prüfung läuft …
+                        </p>
+                      } @else if (llmProbe(); as llm) {
+                        <div
+                          class="status-help-dialog__metrics status-help-dialog__metrics--overview"
                         >
-                          Erneut prüfen
-                        </button>
-                      </div>
-                    }
-                  </div>
-                  <details class="status-help-dialog__ai-method">
-                    <summary>{{ analysisCopy.howItWorks }}</summary>
-                    <p class="status-help-dialog__copy status-help-dialog__copy--compact">
-                      {{ analysisCopy.qwen }}
-                    </p>
-                    <p class="status-help-dialog__copy status-help-dialog__copy--compact">
-                      {{ analysisCopy.wordCloudUseInOperations }}
-                    </p>
-                    <p class="status-help-dialog__copy status-help-dialog__copy--compact">
-                      {{ analysisCopy.statusUsedInfo }}
-                    </p>
-                    <app-text-analysis-model-details [lines]="llmModelData()" />
-                  </details>
-                </section>
+                          <article class="status-help-dialog__metric">
+                            <div class="status-help-dialog__metric-head">
+                              <mat-icon aria-hidden="true">verified</mat-icon>
+                              <span i18n="@@app.footer.statusMetricOpenWeightLlmOverall"
+                                >Verfügbarkeit</span
+                              >
+                            </div>
+                            <strong class="status-help-dialog__metric-value--prose">{{
+                              formatLlmProbeStatus(llm.overall)
+                            }}</strong>
+                          </article>
+                          <article class="status-help-dialog__metric">
+                            <div class="status-help-dialog__metric-head">
+                              <mat-icon aria-hidden="true">label</mat-icon>
+                              <span i18n="@@app.footer.statusMetricOpenWeightLlmTopicLabel"
+                                >Themennamen</span
+                              >
+                            </div>
+                            <p
+                              class="status-help-dialog__metric-hint"
+                              i18n="@@app.footer.statusMetricOpenWeightLlmTopicLabelHint"
+                            >
+                              Kurze Namen für ähnliche Fragen oder Freitextantworten in der
+                              Wortwolke »Thema«.
+                            </p>
+                          </article>
+                          <article class="status-help-dialog__metric">
+                            <div class="status-help-dialog__metric-head">
+                              <mat-icon aria-hidden="true">summarize</mat-icon>
+                              <span i18n="@@app.footer.statusMetricOpenWeightLlmQaSummary"
+                                >Q&amp;A-Kurzfassung</span
+                              >
+                            </div>
+                            <p
+                              class="status-help-dialog__metric-hint"
+                              i18n="@@app.footer.statusMetricOpenWeightLlmQaSummaryHint"
+                            >
+                              Fasst wiederkehrende Fragen und Hinweise für die Moderation zusammen.
+                            </p>
+                          </article>
+                          <article class="status-help-dialog__metric">
+                            <div class="status-help-dialog__metric-head">
+                              <mat-icon aria-hidden="true">school</mat-icon>
+                              <span i18n="@@app.footer.statusMetricOpenWeightLlmLearning"
+                                >Lernziele</span
+                              >
+                            </div>
+                            <p
+                              class="status-help-dialog__metric-hint"
+                              i18n="@@app.footer.statusMetricOpenWeightLlmLearningHint"
+                            >
+                              Schlägt aus Quizfragen prüfbare Lernziele als Entwurf vor.
+                            </p>
+                          </article>
+                        </div>
+                        <div class="status-help-dialog__actions">
+                          <button
+                            mat-button
+                            type="button"
+                            (click)="refreshLlmProbe()"
+                            [disabled]="llmProbeLoading()"
+                            i18n="@@app.footer.statusOpenWeightLlmRefresh"
+                          >
+                            Erneut prüfen
+                          </button>
+                        </div>
+                      }
+                    </div>
+                    <details class="status-help-dialog__ai-method">
+                      <summary>{{ analysisCopy.howItWorks }}</summary>
+                      <p class="status-help-dialog__copy status-help-dialog__copy--compact">
+                        {{ analysisCopy.qwen }}
+                      </p>
+                      <p class="status-help-dialog__copy status-help-dialog__copy--compact">
+                        {{ analysisCopy.wordCloudUseInOperations }}
+                      </p>
+                      <p class="status-help-dialog__copy status-help-dialog__copy--compact">
+                        {{ analysisCopy.statusUsedInfo }}
+                      </p>
+                      <app-text-analysis-model-details [lines]="llmModelData()" />
+                    </details>
+                  </section>
+                }
 
                 <section
                   class="status-help-dialog__metric-group status-help-dialog__metric-group--block"
@@ -1886,8 +1871,11 @@ export interface ServerStatusHelpDialogData {
   `,
 })
 export class ServerStatusHelpDialogComponent {
+  protected readonly privateInference = inject(PrivateInferenceService);
   private readonly dialog = inject(MatDialog, { optional: true });
-  protected readonly analysisHelpTitle = copy.helpTitle;
+  protected readonly analysisHelpTitle = computed(() =>
+    this.privateInference.available() ? copy.helpTitle : copy.infoButton,
+  );
 
   protected openTextAnalysisHelp(): void {
     if (this.dialog) TextAnalysisHelpDialogComponent.open(this.dialog);
@@ -1920,9 +1908,8 @@ export class ServerStatusHelpDialogComponent {
   readonly showCustomRange = signal(false);
   /** Join-Legacy inkl. Chart erst bei Bedarf laden/zeichnen. */
   readonly joinLegacyExpanded = signal(false);
-  readonly llmProbe = signal<OpenWeightLlmRuntimeProbeDTO | null>(null);
-  readonly llmProbeLoading = signal(false);
-  readonly llmProbeError = signal(false);
+  readonly llmProbe = this.privateInference.probe;
+  readonly llmProbeLoading = this.privateInference.loading;
   protected readonly analysisCopy = copy;
   protected readonly llmModelData = computed(() => {
     const probe = this.llmProbe();
@@ -2064,7 +2051,6 @@ export class ServerStatusHelpDialogComponent {
 
   constructor() {
     this.destroyRef.onDestroy(() => this.destroyChart());
-    void this.loadLlmProbe();
 
     if (typeof globalThis.addEventListener === 'function') {
       globalThis.addEventListener(THEME_PRESET_DOM_EVENT, this.refreshChartForThemeChange);
@@ -2219,24 +2205,7 @@ export class ServerStatusHelpDialogComponent {
   }
 
   protected refreshLlmProbe(): void {
-    void this.loadLlmProbe(true);
-  }
-
-  private async loadLlmProbe(refresh = false): Promise<void> {
-    if (this.llmProbeLoading()) return;
-    this.llmProbeLoading.set(true);
-    this.llmProbeError.set(false);
-    try {
-      const probe = await trpc.health.openWeightLlmProbe.query(
-        refresh ? { refresh: true } : undefined,
-      );
-      this.llmProbe.set(probe);
-    } catch {
-      this.llmProbe.set(null);
-      this.llmProbeError.set(true);
-    } finally {
-      this.llmProbeLoading.set(false);
-    }
+    void this.privateInference.refresh(true);
   }
 
   protected isTrafficValueProse(traffic: PublicTrafficQuality): boolean {

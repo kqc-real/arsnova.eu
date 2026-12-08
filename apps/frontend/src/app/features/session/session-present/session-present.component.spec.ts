@@ -1,3 +1,4 @@
+import { PrivateInferenceService } from '../../../core/private-inference.service';
 import { registerLocaleData } from '@angular/common';
 import localeDe from '@angular/common/locales/de';
 import { LOCALE_ID } from '@angular/core';
@@ -302,6 +303,7 @@ describe('SessionPresentComponent', () => {
     TestBed.configureTestingModule({
       imports: [SessionPresentComponent],
       providers: [
+        { provide: PrivateInferenceService, useValue: { available: () => true } },
         { provide: LOCALE_ID, useValue: 'de' },
         SessionMusicService,
         SessionUnloadWarningService,

@@ -34,10 +34,13 @@
       <p class="learning-objectives__subtitle" i18n="@@learningObjectives.subtitle">
         Halte fest, was mit dem Quiz oder einzelnen Fragen erreicht werden soll.
       </p>
-      <p class="learning-objectives__origin-intro" i18n="@@learningObjectives.originIntro">
-        Du kannst Lernziele selbst schreiben oder automatisch aus deinen Fragen vorschlagen lassen.
-        Automatische Vorschläge werden als Entwurf angelegt, bis du sie prüfst und bestätigst.
-      </p>
+      @if (privateInference.available()) {
+        <p class="learning-objectives__origin-intro" i18n="@@learningObjectives.originIntro">
+          Du kannst Lernziele selbst schreiben oder automatisch aus deinen Fragen vorschlagen
+          lassen. Automatische Vorschläge werden als Entwurf angelegt, bis du sie prüfst und
+          bestätigst.
+        </p>
+      }
       <p class="learning-objectives__intro" i18n="@@learningObjectives.intro">
         Beim Start einer Live-Session werden deine Lernziele für aktive Fragen übernommen.
       </p>
@@ -113,14 +116,14 @@
       }
 
       @if (backgroundJobs.enabled()) {
-        <section class="learning-objectives__derivation">
+        <section class="learning-objectives__derivation" [hidden]="!privateInference.available()">
           <app-learning-objective-job
             [quizId]="quizId()"
             [questionId]="focusedQuestionId()"
             [editor]="true"
           />
         </section>
-      } @else if (hasEligibleQuestionsForDerivation()) {
+      } @else if (privateInference.available() && hasEligibleQuestionsForDerivation()) {
         <section
           class="learning-objectives__derivation"
           aria-labelledby="learning-objective-derivation-title"
@@ -284,11 +287,11 @@
                   {{ statusLabel(objective) }}
                 </span>
                 <span>{{ scopeLabel(objective) }}</span>
-                @if (objective.origin.kind === 'model-derived') {
+                @if (privateInference.available() && objective.origin.kind === 'model-derived') {
                   <span i18n="@@learningObjectives.modelDerived">KI-Vorschlag</span>
                 }
               </div>
-              @if (objective.origin.kind === 'model-derived') {
+              @if (privateInference.available() && objective.origin.kind === 'model-derived') {
                 <details
                   class="learning-objectives__derivation-details"
                   data-testid="learning-objective-method"
@@ -490,11 +493,16 @@
                     i18n="@@learningObjectives.draft"
                     >Entwurf</span
                   >
-                  <span
-                    class="learning-objectives__status-option-hint"
-                    i18n="@@learningObjectives.draftHint"
-                  >
-                    Noch in Abstimmung. KI-Vorschläge starten immer als Entwurf.
+                  <span class="learning-objectives__status-option-hint">
+                    @if (privateInference.available()) {
+                      <ng-container i18n="@@learningObjectives.draftHint"
+                        >Noch in Abstimmung. KI-Vorschläge starten immer als Entwurf.</ng-container
+                      >
+                    } @else {
+                      <ng-container i18n="@@learningObjectives.draftHint.withoutInference"
+                        >Du kannst den Entwurf vor der Bestätigung bearbeiten.</ng-container
+                      >
+                    }
                   </span>
                 </span>
               </mat-radio-button>

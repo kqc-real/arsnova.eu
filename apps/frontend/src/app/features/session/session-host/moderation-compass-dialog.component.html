@@ -487,153 +487,155 @@
                       }
                     </ul>
                   }
-                  <details class="moderation-compass-dialog__technical-details">
-                    <summary class="moderation-compass-dialog__technical-summary">
-                      {{ analysisCopy.technicalModelData }}
-                    </summary>
-                    <div class="moderation-compass-dialog__technical-body">
-                      <p
-                        class="moderation-compass-dialog__preview-hint"
-                        i18n="@@sessionHost.moderationPreviewTechnicalIntro"
-                      >
-                        Diese Angaben helfen dem Support, falls bei der Auswertung ein Fehler
-                        auftritt.
-                      </p>
-                      <h4 i18n="@@sessionHost.moderationPreviewTechnicalContracts">
-                        Verwendete Versionen
-                      </h4>
-                      <dl class="moderation-compass-dialog__preview-grid">
-                        <div>
-                          <dt i18n="@@sessionHost.moderationPreviewSnapshotHash">
-                            Kennung des ausgewerteten Datenstands
-                          </dt>
-                          <dd>
-                            <code>{{ preview.promptContext.snapshotHash }}</code>
-                          </dd>
-                        </div>
-                        <div>
-                          <dt i18n="@@sessionHost.moderationPreviewContract">
-                            Version dieser Informationsansicht
-                          </dt>
-                          <dd>
-                            <code>{{ preview.contractVersion }}</code>
-                          </dd>
-                        </div>
-                        <div>
-                          <dt i18n="@@sessionHost.moderationPreviewContextContract">
-                            Version der Datenauswahl
-                          </dt>
-                          <dd>
-                            <code>{{ preview.promptContext.contractVersion }}</code>
-                          </dd>
-                        </div>
-                        <div>
-                          <dt i18n="@@sessionHost.moderationPreviewInstructionVersion">
-                            Version der Zusammenfassungsregeln
-                          </dt>
-                          <dd>
-                            <code>{{ preview.instructionVersion }}</code>
-                          </dd>
-                        </div>
-                        <div>
-                          <dt i18n="@@sessionHost.moderationPreviewDefinitionVersion">
-                            Version der Auswertungsregeln
-                          </dt>
-                          <dd>
-                            <code>{{ preview.definitionVersion }}</code>
-                          </dd>
-                        </div>
-                        <div>
-                          <dt i18n="@@sessionHost.moderationPreviewAdapter">
-                            Verwendete KI-Anbindung
-                          </dt>
-                          <dd>
-                            <code>{{ preview.capabilities.adapterId }}</code>
-                          </dd>
-                        </div>
-                        <div>
-                          <dt i18n="@@sessionHost.moderationPreviewCache">Vorbereitung</dt>
-                          <dd>{{ previewCacheLabel(preview.cache) }}</dd>
-                        </div>
-                      </dl>
+                  @if (privateInference.available()) {
+                    <details class="moderation-compass-dialog__technical-details">
+                      <summary class="moderation-compass-dialog__technical-summary">
+                        {{ analysisCopy.technicalModelData }}
+                      </summary>
+                      <div class="moderation-compass-dialog__technical-body">
+                        <p
+                          class="moderation-compass-dialog__preview-hint"
+                          i18n="@@sessionHost.moderationPreviewTechnicalIntro"
+                        >
+                          Diese Angaben helfen dem Support, falls bei der Auswertung ein Fehler
+                          auftritt.
+                        </p>
+                        <h4 i18n="@@sessionHost.moderationPreviewTechnicalContracts">
+                          Verwendete Versionen
+                        </h4>
+                        <dl class="moderation-compass-dialog__preview-grid">
+                          <div>
+                            <dt i18n="@@sessionHost.moderationPreviewSnapshotHash">
+                              Kennung des ausgewerteten Datenstands
+                            </dt>
+                            <dd>
+                              <code>{{ preview.promptContext.snapshotHash }}</code>
+                            </dd>
+                          </div>
+                          <div>
+                            <dt i18n="@@sessionHost.moderationPreviewContract">
+                              Version dieser Informationsansicht
+                            </dt>
+                            <dd>
+                              <code>{{ preview.contractVersion }}</code>
+                            </dd>
+                          </div>
+                          <div>
+                            <dt i18n="@@sessionHost.moderationPreviewContextContract">
+                              Version der Datenauswahl
+                            </dt>
+                            <dd>
+                              <code>{{ preview.promptContext.contractVersion }}</code>
+                            </dd>
+                          </div>
+                          <div>
+                            <dt i18n="@@sessionHost.moderationPreviewInstructionVersion">
+                              Version der Zusammenfassungsregeln
+                            </dt>
+                            <dd>
+                              <code>{{ preview.instructionVersion }}</code>
+                            </dd>
+                          </div>
+                          <div>
+                            <dt i18n="@@sessionHost.moderationPreviewDefinitionVersion">
+                              Version der Auswertungsregeln
+                            </dt>
+                            <dd>
+                              <code>{{ preview.definitionVersion }}</code>
+                            </dd>
+                          </div>
+                          <div>
+                            <dt i18n="@@sessionHost.moderationPreviewAdapter">
+                              Verwendete KI-Anbindung
+                            </dt>
+                            <dd>
+                              <code>{{ preview.capabilities.adapterId }}</code>
+                            </dd>
+                          </div>
+                          <div>
+                            <dt i18n="@@sessionHost.moderationPreviewCache">Vorbereitung</dt>
+                            <dd>{{ previewCacheLabel(preview.cache) }}</dd>
+                          </div>
+                        </dl>
 
-                      <h4 i18n="@@sessionHost.moderationPreviewBudget">
-                        Verfügbarer Platz für die Auswertung
-                      </h4>
-                      <dl class="moderation-compass-dialog__preview-grid">
-                        <div>
-                          <dt i18n="@@sessionHost.moderationPreviewInputBudget">
-                            Verwendeter Platz / insgesamt verfügbar
-                          </dt>
-                          <dd>
-                            {{ preview.promptContext.budget.packedInputTokens }} /
-                            {{ preview.promptContext.budget.contextWindowTokens }}
-                            @if (
-                              preview.promptContext.budget.tokenizer.method === 'exact-tokenizer'
-                            ) {
+                        <h4 i18n="@@sessionHost.moderationPreviewBudget">
+                          Verfügbarer Platz für die Auswertung
+                        </h4>
+                        <dl class="moderation-compass-dialog__preview-grid">
+                          <div>
+                            <dt i18n="@@sessionHost.moderationPreviewInputBudget">
+                              Verwendeter Platz / insgesamt verfügbar
+                            </dt>
+                            <dd>
+                              {{ preview.promptContext.budget.packedInputTokens }} /
+                              {{ preview.promptContext.budget.contextWindowTokens }}
+                              @if (
+                                preview.promptContext.budget.tokenizer.method === 'exact-tokenizer'
+                              ) {
+                                <span i18n="@@sessionHost.moderationPreviewTokenUnit">Tokens</span>
+                              } @else {
+                                <span i18n="@@sessionHost.moderationPreviewEstimatedTokenUnit">
+                                  Tokens (Eingabe geschätzt)
+                                </span>
+                              }
+                            </dd>
+                          </div>
+                          <div>
+                            <dt i18n="@@sessionHost.moderationPreviewOutputReserve">
+                              Für die Antwort reserviert
+                            </dt>
+                            <dd>
+                              {{ preview.promptContext.budget.reservedOutputTokens }}
                               <span i18n="@@sessionHost.moderationPreviewTokenUnit">Tokens</span>
-                            } @else {
-                              <span i18n="@@sessionHost.moderationPreviewEstimatedTokenUnit">
-                                Tokens (Eingabe geschätzt)
-                              </span>
-                            }
-                          </dd>
-                        </div>
-                        <div>
-                          <dt i18n="@@sessionHost.moderationPreviewOutputReserve">
-                            Für die Antwort reserviert
-                          </dt>
-                          <dd>
-                            {{ preview.promptContext.budget.reservedOutputTokens }}
-                            <span i18n="@@sessionHost.moderationPreviewTokenUnit">Tokens</span>
-                          </dd>
-                        </div>
-                        <div>
-                          <dt i18n="@@sessionHost.moderationPreviewSafetyMargin">
-                            Zusätzlicher freier Platz
-                          </dt>
-                          <dd>
-                            {{ preview.promptContext.budget.safetyMarginTokens }}
-                            <span i18n="@@sessionHost.moderationPreviewTokenUnit">Tokens</span>
-                          </dd>
-                        </div>
-                      </dl>
+                            </dd>
+                          </div>
+                          <div>
+                            <dt i18n="@@sessionHost.moderationPreviewSafetyMargin">
+                              Zusätzlicher freier Platz
+                            </dt>
+                            <dd>
+                              {{ preview.promptContext.budget.safetyMarginTokens }}
+                              <span i18n="@@sessionHost.moderationPreviewTokenUnit">Tokens</span>
+                            </dd>
+                          </div>
+                        </dl>
 
-                      @if (preview.promptContext.context.limitations.length > 0) {
-                        <h4 i18n="@@sessionHost.moderationPreviewTechnicalLimitations">
-                          Warum Bereiche nicht einbezogen wurden
-                        </h4>
-                        <ul class="moderation-compass-dialog__preview-list">
-                          @for (
-                            limitation of preview.promptContext.context.limitations;
-                            track limitation.section + limitation.code
-                          ) {
-                            <li>
-                              <strong>{{ previewSectionLabel(limitation.section) }}:</strong>
-                              {{ previewLimitationLabel(limitation.code) }}
-                            </li>
-                          }
-                        </ul>
-                      }
-                      @if (preview.promptContext.budget.truncations.length > 0) {
-                        <h4 i18n="@@sessionHost.moderationPreviewTechnicalTruncations">
-                          Warum Beiträge zusammengefasst oder ausgelassen wurden
-                        </h4>
-                        <ul class="moderation-compass-dialog__preview-list">
-                          @for (
-                            truncation of preview.promptContext.budget.truncations;
-                            track truncation.section + truncation.reason
-                          ) {
-                            <li>
-                              <strong>{{ previewSectionLabel(truncation.section) }}:</strong>
-                              {{ truncation.omittedItems }} –
-                              {{ previewTruncationReasonLabel(truncation.reason) }}
-                            </li>
-                          }
-                        </ul>
-                      }
-                    </div>
-                  </details>
+                        @if (preview.promptContext.context.limitations.length > 0) {
+                          <h4 i18n="@@sessionHost.moderationPreviewTechnicalLimitations">
+                            Warum Bereiche nicht einbezogen wurden
+                          </h4>
+                          <ul class="moderation-compass-dialog__preview-list">
+                            @for (
+                              limitation of preview.promptContext.context.limitations;
+                              track limitation.section + limitation.code
+                            ) {
+                              <li>
+                                <strong>{{ previewSectionLabel(limitation.section) }}:</strong>
+                                {{ previewLimitationLabel(limitation.code) }}
+                              </li>
+                            }
+                          </ul>
+                        }
+                        @if (preview.promptContext.budget.truncations.length > 0) {
+                          <h4 i18n="@@sessionHost.moderationPreviewTechnicalTruncations">
+                            Warum Beiträge zusammengefasst oder ausgelassen wurden
+                          </h4>
+                          <ul class="moderation-compass-dialog__preview-list">
+                            @for (
+                              truncation of preview.promptContext.budget.truncations;
+                              track truncation.section + truncation.reason
+                            ) {
+                              <li>
+                                <strong>{{ previewSectionLabel(truncation.section) }}:</strong>
+                                {{ truncation.omittedItems }} –
+                                {{ previewTruncationReasonLabel(truncation.reason) }}
+                              </li>
+                            }
+                          </ul>
+                        }
+                      </div>
+                    </details>
+                  }
                 </div>
               }
             }

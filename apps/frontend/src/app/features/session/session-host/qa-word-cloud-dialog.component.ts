@@ -1,3 +1,4 @@
+import { PrivateInferenceService } from '../../../core/private-inference.service';
 import type { WordCloudPosAnalysis } from '@arsnova/shared-types';
 import { textAnalysisCopy } from '../../../shared/text-analysis/text-analysis-copy';
 import { computed, Component, ElementRef, inject, signal, ViewChild } from '@angular/core';
@@ -119,6 +120,7 @@ export type QaWordCloudDialogData = {
   host: { '(keydown.escape)': 'onEscape($event)' },
 })
 export class QaWordCloudDialogComponent {
+  protected readonly privateInference = inject(PrivateInferenceService);
   readonly data = inject<QaWordCloudDialogData>(MAT_DIALOG_DATA);
   private readonly dialogRef = inject(
     MatDialogRef<QaWordCloudDialogComponent, QaWordCloudDialogResult>,
@@ -155,6 +157,7 @@ export class QaWordCloudDialogComponent {
       this.displayMode(),
       this.data.smoothingVisible?.() ??
         (this.smoothingStatus() === 'active' || this.smoothingStatus() === 'stale'),
+      this.privateInference.available(),
     ),
   );
   protected readonly localCorpusNote = textAnalysisCopy.localQaCorpus;
@@ -162,7 +165,7 @@ export class QaWordCloudDialogComponent {
   readonly themeWaitHint = computed(() => this.data.themeWaitHint?.() ?? null);
   readonly themeProgressAria = computed(() => {
     const wait = this.themeWaitHint();
-    const base = this.themeFallbackHint() ?? this.themeProgressLabel;
+    const base = this.themeFallbackHint() ?? this.themeProgressLabel();
     return wait ? `${base} ${wait}` : base;
   });
   readonly sortMode = computed(() => this.data.sortMode());
@@ -217,16 +220,26 @@ export class QaWordCloudDialogComponent {
       ? $localize`:@@sessionQa.wordCloudEmpty:Noch keine sichtbaren Q&A-Fragen.`
       : $localize`:@@sessionQa.wordCloudNoResult:Für diese Ansicht liegt noch keine Wortwolke vor.`,
   );
-  readonly themeProgressLabel = wordCloudTopicProgressLabel(false, true);
+  readonly themeProgressLabel = computed(() =>
+    wordCloudTopicProgressLabel(false, true, this.privateInference.available()),
+  );
   readonly exportViewLabel = computed(() =>
-    wordCloudExportViewLabel(this.analysisVariant(), this.displayMode()),
+    wordCloudExportViewLabel(
+      this.analysisVariant(),
+      this.displayMode(),
+      this.privateInference.available(),
+    ),
   );
   protected readonly analysisLimits = QA_LIST_PAGE_SIZE_OPTIONS;
   protected changeAnalysisLimit(value: string): void {
     const limit = this.analysisLimits.find((option) => String(option) === value);
     if (limit !== undefined) this.data.setAnalysisLimit?.(limit);
   }
-  readonly themeRefreshLabel = $localize`:@@sessionQa.wordCloudRefreshThemes:Themen aktualisieren`;
+  readonly themeRefreshLabel = computed(() =>
+    this.privateInference.available()
+      ? $localize`:@@sessionQa.wordCloudRefreshThemes:Themen aktualisieren`
+      : $localize`:@@sessionQa.wordCloudRefreshThemes.withoutInference:Gruppen aktualisieren`,
+  );
 
   async toggleProjection(): Promise<void> {
     if (this.projectionPending()) return;

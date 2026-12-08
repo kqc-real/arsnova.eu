@@ -1,6 +1,35 @@
 import type { QaSummaryFallbackReason } from '@arsnova/shared-types';
 
-export function localizeQaSummaryFallbackReason(reason: QaSummaryFallbackReason): string | null {
+const SUMMARY_REASONS_WITHOUT_MODEL_DETAILS: ReadonlySet<QaSummaryFallbackReason> = new Set([
+  'context_unavailable',
+  'aborted',
+  'permission_changed',
+  'purged',
+  'source_changed',
+  'timeout',
+]);
+
+const SUMMARY_NOTICES_WITHOUT_MODEL_DETAILS = new Set([
+  'Es gibt noch zu wenige sichtbare Fragen für eine Zusammenfassung.',
+  'Es liegen keine Q&A-Quellen vor.',
+  'Die Zusammenfassung hat zu lange gedauert.',
+  'Die Zusammenfassung ist gerade nicht verfügbar.',
+  'Die Zusammenfassung ist unsicher.',
+  'Die Zusammenfassungsanfrage war ungültig.',
+  'Aussagen ohne belegte Quelle wurden entfernt.',
+  'Nur sichtbare Q&A-Fragen, keine Teilnehmendenbewertung.',
+  'Lokale Kurzfassung.',
+]);
+
+export function isQaSummaryNoticeWithoutModelDetails(text: string): boolean {
+  return SUMMARY_NOTICES_WITHOUT_MODEL_DETAILS.has(text.trim());
+}
+
+export function localizeQaSummaryFallbackReason(
+  reason: QaSummaryFallbackReason,
+  showPrivateInference = true,
+): string | null {
+  if (!showPrivateInference && !SUMMARY_REASONS_WITHOUT_MODEL_DETAILS.has(reason)) return null;
   switch (reason) {
     case 'adapter_incompatible':
       return $localize`:@@sessionHost.moderationSummaryFallbackAdapterIncompatible:Der verfügbare Dienst unterstützt die ausführliche Zusammenfassung nicht.`;
