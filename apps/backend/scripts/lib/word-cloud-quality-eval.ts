@@ -84,7 +84,8 @@ function clusterSources(
 ): Set<string>[] {
   const sourceByUnit = new Map(units.map((unit) => [unit.id, unit.sourceId]));
   const embeddings = units.map((unit) => ({ ...unit, vector: vectors.get(unit.text)! }));
-  return clusterWordCloudEmbeddings(embeddings, threshold)
+  // Sweep the plain cosine baseline independently of production channel rules.
+  return clusterWordCloudEmbeddings(embeddings, undefined, threshold)
     .map((cluster) => new Set(cluster.memberIds.map((id) => sourceByUnit.get(id)!)))
     .filter((sources) => sources.size >= 2);
 }

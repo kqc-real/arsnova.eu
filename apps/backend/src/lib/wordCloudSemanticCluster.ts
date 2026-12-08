@@ -182,6 +182,7 @@ function extractiveLabel(
 export function clusterWordCloudEmbeddings(
   embeddings: readonly WordCloudEmbedding[],
   context?: WordCloudGroupingContext,
+  unscopedCosineThreshold = WORD_CLOUD_SEMANTIC_COSINE_THRESHOLD,
 ): WordCloudSemanticCluster[] {
   if (embeddings.length === 0) {
     return [];
@@ -202,8 +203,7 @@ export function clusterWordCloudEmbeddings(
         representatives.map(({ text }) => text),
         context,
       )
-    : (_left: number, _right: number, cosine: number) =>
-        cosine >= WORD_CLOUD_SEMANTIC_COSINE_THRESHOLD;
+    : (_left: number, _right: number, cosine: number) => cosine >= unscopedCosineThreshold;
   const eligible = matrix.map((row, left) =>
     row.map((score, right) => (allowPair(left, right, score) ? score : -1)),
   );

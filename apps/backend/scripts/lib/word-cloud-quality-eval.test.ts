@@ -43,6 +43,24 @@ describe('word-cloud quality evaluation', () => {
     });
   });
 
+  it('verwendet den jeweiligen Kosinuswert aus dem Schwellenraster', () => {
+    const pair: WordCloudQualityCase = {
+      ...sample,
+      items: [
+        { id: 'a', text: 'WLAN funktioniert nicht.', weight: 1, groups: ['wlan'] },
+        { id: 'b', text: 'Das Netzwerk fällt aus.', weight: 1, groups: ['wlan'] },
+      ],
+    };
+    const units = buildQualityUnits(pair, 'contribution');
+    const vectors = new Map([
+      [units[0]!.text, [1, 0]],
+      [units[1]!.text, [0.9, Math.sqrt(1 - 0.9 ** 2)]],
+    ]);
+
+    expect(scoreQualityCase(pair, units, vectors, 0.89).truePairs).toBe(1);
+    expect(scoreQualityCase(pair, units, vectors, 0.91).missedPairs).toBe(1);
+  });
+
   it('zählt wiederholte Sätze desselben Beitrags weder als Thema noch als weitere Mitglieder', () => {
     const repeated: WordCloudQualityCase = {
       ...sample,
