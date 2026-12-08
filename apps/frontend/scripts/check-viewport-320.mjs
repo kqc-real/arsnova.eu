@@ -585,6 +585,8 @@ async function learningObjectiveButtonFits(page) {
   const probeName = 'health.openWeightLlmProbe';
   const procedures = (url) => new URL(url).pathname.split('/trpc/')[1]?.split(',') ?? [];
   const matchesProbe = (url) => procedures(url).includes(probeName);
+  // Let Playwright intercept the simulated probe even in a controlled PWA tab.
+  await page.setExtraHTTPHeaders({ 'ngsw-bypass': 'true' });
   let inferenceAvailable = false;
   await page.route(matchesProbe, async (route) => {
     const response = await route.fetch();
