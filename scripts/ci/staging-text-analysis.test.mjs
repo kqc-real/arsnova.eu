@@ -21,6 +21,7 @@ async function sidecars(
     encoderLocales,
     encoderModelId = 'E5',
     encoderDimensions = 2,
+    encoderBusyRequests = 0,
     germanLemma = 'Beispiel',
     italianLemma = 'registro',
     modelId = 'spaCy',
@@ -63,6 +64,11 @@ async function sidecars(
     }
     assert.equal(req.url, '/embed');
     const body = await readJson(req);
+    if (encoderBusyRequests > 0) {
+      encoderBusyRequests -= 1;
+      res.writeHead(503).end();
+      return;
+    }
     if (encoderLocales && !encoderLocales.includes(body.locale)) {
       res.writeHead(400).end();
       return;
@@ -179,7 +185,7 @@ test('Readiness-CLI nutzt bei leerem NLP_SOCKET_PATH den Standard-Socket', async
 
 test('E5-Release-Probe prüft lokalen Encoder, Vektoren und LLM-Schalter', async (t) => {
   const fixtures = { encoderModelId: 'intfloat/multilingual-e5-small', encoderDimensions: 384 };
-  const { encoderSocket } = await sidecars(t, fixtures);
+  const { encoderSocket } = await sidecars(t, { ...fixtures, encoderBusyRequests: 2 });
   const shortVector = await sidecars(t, { ...fixtures, encoderDimensions: 2 });
   const localeMissing = await sidecars(t, { ...fixtures, encoderLocales: ['de', 'en'] });
   const cli = fileURLToPath(new URL('../../deploy/text-analysis-readiness.mjs', import.meta.url));

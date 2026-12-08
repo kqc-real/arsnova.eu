@@ -45,6 +45,8 @@ auf amd64. Der automatische Release erhält `DEPLOY_ENCODER_IMAGE`, prüft
 Digest und Architektur und startet E5 vor dem App-Writer. Die Readiness
 prüft für alle fünf Sprachfassungen 384-dimensionale E5-Vektoren auf dem
 Unix-Socket. Nach der Replikatumschaltung prüft der Release jedes App-Replikat.
+Antwortet ein belegter Encoder mit HTTP 503, wiederholt die Probe den Aufruf
+mit begrenzten Wartezeiten.
 
 Der Release speichert den E5-Digest in `.deploy-state/current.state` und
 die laufende Referenz und Aktivierung in `.env.arsnova-image`. Beim ersten
@@ -52,7 +54,9 @@ CI-Wechsel übernimmt der vorherige Snapshot den bereits laufenden lokalen
 Encoder, sofern die alte App ihn verwendet hat. Ein Docker-Image-Halter
 schützt diese Image-ID gegen Bereinigung. Rollback und Recover verwenden
 den Encoder ihres jeweiligen Snapshots. Ein vorheriger Stand ohne aktiven
-Encoder deaktiviert die Gruppierung wieder.
+Encoder deaktiviert die Gruppierung wieder. Liest der Zielstand den Schalter
+ausschließlich aus `.env.production`, schreibt der Rückweg dort den
+Snapshot-Wert für App A und die Replikate.
 
 Für einen manuellen Release gilt `WORD_CLOUD_SEMANTIC_ENABLED` aus
 `.env.production`. Setze für einen neuen E5-Digest `DEPLOY_ENCODER_IMAGE`.

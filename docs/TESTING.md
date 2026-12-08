@@ -1076,7 +1076,9 @@ Compose-Aufruf prüfen.
 `node --test scripts/deploy/deploy-by-digest.test.mjs` prüft den gemeinsamen
 App-, spaCy- und E5-Rollout. Er deckt fehlende Digests, falsche Architektur,
 abgelehnte Socket-Proben, Erstaktivierung und Rollback zum Stand mit oder
-ohne E5 ab. CI prüft die gekoppelte Aktivierung auch bei lokal
+ohne E5 ab. Der Rückweg wird mit dem früheren Compose-Vertrag und
+widersprüchlicher Betreiberkonfiguration geprüft. Die Socket-Regression
+prüft auch vorübergehende Encoder-Auslastung. CI prüft die gekoppelte Aktivierung auch bei lokal
 ausgeschalteten Textanalyse-Schaltern. Der native Compose-Smoke verwendet
 spaCy und E5 aus den Release-Images und fordert in allen fünf Sprachfassungen
 einen 384-dimensionalen Vektor an. Die Images werden danach gescannt und

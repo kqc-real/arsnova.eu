@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { request } from 'node:http';
 import process from 'node:process';
+import { setTimeout as wait } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 
 const samples = {
@@ -10,6 +11,13 @@ const samples = {
   es: 'Las estudiantes leían varios ejemplos.',
   it: 'La porta è aperta. Lei porta i registri.',
 };
+
+class SidecarHttpError extends Error {
+  constructor(status) {
+    super(`HTTP ${status}`);
+    this.status = status;
+  }
+}
 
 function callSidecar(socketPath, path, payload) {
   const body = payload === undefined ? undefined : JSON.stringify(payload);
@@ -32,7 +40,7 @@ function callSidecar(socketPath, path, payload) {
         const expectedStatus = body === undefined ? 204 : 200;
         if (response.statusCode !== expectedStatus) {
           response.resume();
-          reject(new Error(`HTTP ${response.statusCode}`));
+          reject(new SidecarHttpError(response.statusCode));
           return;
         }
         if (body === undefined) {
@@ -136,6 +144,19 @@ async function checkEncoder(socket, locale, item, verifyE5 = false) {
   return result.modelId;
 }
 
+async function checkReleaseEncoderLocale(socket, locale, text) {
+  const item = { id: 'readiness', text };
+  for (const delay of [250, 500, 1000, 2000, 4000, 8000]) {
+    try {
+      return await checkEncoder(socket, locale, item, true);
+    } catch (error) {
+      if (!(error instanceof SidecarHttpError) || error.status !== 503) throw error;
+      await wait(delay);
+    }
+  }
+  return checkEncoder(socket, locale, item, true);
+}
+
 async function checkReleaseEncoder(requirePrivateLlmDisabled = false) {
   if (
     process.env.WORD_CLOUD_SEMANTIC_ENABLED !== 'true' ||
@@ -151,11 +172,9 @@ async function checkReleaseEncoder(requirePrivateLlmDisabled = false) {
   const socket =
     process.env.WORD_CLOUD_ENCODER_SOCKET_PATH?.trim() || '/run/wordcloud-encoder/encoder.sock';
   for (const [locale, text] of Object.entries(samples)) {
-    const modelId = await checkEncoder(socket, locale, { id: 'readiness', text }, true).catch(
-      (error) => {
-        throw new Error(`${locale} E5: ${error.message}`);
-      },
-    );
+    const modelId = await checkReleaseEncoderLocale(socket, locale, text).catch((error) => {
+      throw new Error(`${locale} E5: ${error.message}`);
+    });
     console.log(`E5 ${locale} bereit (${modelId}, 384 Dimensionen).`);
   }
 }

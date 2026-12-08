@@ -4,6 +4,7 @@ import {
   mkdirSync,
   readFileSync,
   writeFileSync,
+  appendFileSync,
   copyFileSync,
   chmodSync,
   existsSync,
@@ -81,6 +82,20 @@ function writeRunnerSnapshot(stateDir, name, image, sha, spacy, encoder) {
   );
 }
 
+function oldCompose(file) {
+  const historical = spawnSync(
+    'git',
+    ['show', `e772d42aa4290549d234d9a42aa1aae10252f232:${file}`],
+    { cwd: repoRoot, encoding: 'utf8' },
+  );
+  if (historical.status === 0) return historical.stdout;
+  // Shallow worktrees can use the same pre-override Compose contract.
+  return readFileSync(join(repoRoot, file), 'utf8').replace(
+    /^\s*WORD_CLOUD_SEMANTIC_ENABLED:.*ARSNOVA_RELEASE_WORD_CLOUD_SEMANTIC_ENABLED.*\n/m,
+    '\n',
+  );
+}
+
 function runRunnerSelectionDeploy({
   mode,
   current,
@@ -113,6 +128,8 @@ function runRunnerSelectionDeploy({
   runningEncoder = '',
   encoderUrl = '',
   failEncoderProbe = false,
+  legacyE5Checkout = '',
+  withoutPython = false,
   hostArch = 'arm64',
   requiredArch = '',
   appArch = hostArch,
@@ -128,8 +145,31 @@ function runRunnerSelectionDeploy({
   mkdirSync(bin, { recursive: true });
   mkdirSync(join(work, 'scripts', 'deploy'), { recursive: true });
   mkdirSync(stateDir, { mode: 0o700 });
-  copyFileSync(composeFile, join(work, 'docker-compose.prod.yml'));
+  const productionCompose = join(work, 'docker-compose.prod.yml');
+  copyFileSync(composeFile, productionCompose);
   writeMinimalProdEnv(work);
+  if (legacyE5Checkout) {
+    copyFileSync(productionCompose, join(work, 'modern-compose.yml'));
+    writeFileSync(join(work, 'legacy-compose.yml'), oldCompose('docker-compose.prod.yml'));
+    writeFileSync(
+      join(work, 'docker-compose.prod.replicas.yml'),
+      oldCompose('docker-compose.prod.replicas.yml'),
+    );
+    appendFileSync(
+      join(work, '.env.production'),
+      `WORD_CLOUD_SEMANTIC_ENABLED=${encoderEnabled}\nWORD_CLOUD_ENCODER_URL=${encoderUrl}\n`,
+    );
+  }
+  if (withoutPython) {
+    writeFileSync(
+      join(work, 'without-python.sh'),
+      `command() {
+      if [[ "$*" == "-v python3" ]]; then return 1; fi
+      builtin command "$@"
+    }
+`,
+    );
+  }
   if (expectedPos || encoderImage) {
     mkdirSync(join(work, 'deploy'));
     if (expectedPos) writeFileSync(join(work, 'deploy/spacy-it-model-id'), expectedPos + '\n');
@@ -151,6 +191,7 @@ function runRunnerSelectionDeploy({
     'lib-deploy-state.sh',
     'lib-arch.sh',
     'lib-operation-lock.sh',
+    'lib-llm-policy.sh',
   ]) {
     copyFileSync(join(repoRoot, 'scripts', 'deploy', name), join(work, 'scripts', 'deploy', name));
   }
@@ -198,6 +239,13 @@ case "$1" in
   fetch|cat-file) exit 0 ;;
   checkout)
     printf '%s\\n' "\${4:?checkout sha missing}" >"$MOCK_CHECKOUT_MARKER"
+    if [[ -n "$MOCK_LEGACY_E5_CHECKOUT" ]]; then
+      if [[ "$4" == "$MOCK_LEGACY_E5_CHECKOUT" ]]; then
+        cp legacy-compose.yml docker-compose.prod.yml
+      else
+        cp modern-compose.yml docker-compose.prod.yml
+      fi
+    fi
     exit 0
     ;;
   rev-parse)
@@ -430,6 +478,9 @@ fi
 
 if [[ "$1" == "compose" ]]; then
   args="$*"
+  if [[ -n "$MOCK_LEGACY_E5_CHECKOUT" && " $args " == *" config "* ]]; then
+    exec "$MOCK_REAL_DOCKER" "$@"
+  fi
   if [[ "$args" == *"config --format json"* ]]; then
     printf '{"services":{"app":{"image":"%s","environment":{"NLP_ENABLED":"%s","WORD_CLOUD_SEMANTIC_ENABLED":"%s","WORD_CLOUD_ENCODER_URL":"%s"}},"pdf-worker":{"image":"%s"}}}\\n' \
       "$ARSNOVA_IMAGE" "\${ARSNOVA_RELEASE_NLP_ENABLED:-$MOCK_NLP_ENABLED}" \
@@ -548,6 +599,11 @@ exit 1
     MOCK_ENCODER_ENABLED: String(encoderEnabled),
     MOCK_RUNNING_ENCODER_ENABLED: String(runningEncoderEnabled),
     MOCK_ENCODER_URL: encoderUrl,
+    MOCK_LEGACY_E5_CHECKOUT: legacyE5Checkout,
+    MOCK_REAL_DOCKER: spawnSync('sh', ['-c', 'command -v docker'], {
+      encoding: 'utf8',
+    }).stdout.trim(),
+    ...(withoutPython && { BASH_ENV: join(work, 'without-python.sh') }),
     MOCK_ENCODER_IMAGE: encoderImage,
     MOCK_PREVIOUS_ENCODER: previous?.encoder ?? current?.encoder ?? '',
     MOCK_ENCODER_STATE: encoderState,
@@ -1276,6 +1332,39 @@ for (const arch of ['amd64', 'arm64']) {
 const ENCODER_RELEASE = `ghcr.io/kqc-real/arsnova.eu@sha256:${'ee'.repeat(32)}`;
 const LEGACY_ENCODER_ID = `sha256:${'ab'.repeat(32)}`;
 
+function assertLegacyEncoderSettings(work, expected) {
+  const env = { ...process.env };
+  delete env.ARSNOVA_RELEASE_WORD_CLOUD_SEMANTIC_ENABLED;
+  delete env.WORD_CLOUD_SEMANTIC_ENABLED;
+  const config = spawnSync(
+    'docker',
+    [
+      'compose',
+      '--env-file',
+      '.env.production',
+      '--env-file',
+      '.env.arsnova-image',
+      '-f',
+      'docker-compose.prod.yml',
+      '-f',
+      'docker-compose.prod.replicas.yml',
+      '--profile',
+      'app-replicas',
+      '--profile',
+      'app-third',
+      'config',
+      '--format',
+      'json',
+    ],
+    { cwd: work, env, encoding: 'utf8' },
+  );
+  assert.equal(config.status, 0, config.stderr);
+  const { services } = JSON.parse(config.stdout);
+  for (const app of ['app', 'app-b', 'app-c']) {
+    assert.equal(services[app].environment.WORD_CLOUD_SEMANTIC_ENABLED, expected, app);
+  }
+}
+
 function runEncoderDeploy(overrides = {}) {
   return runSpacyDeploy({
     nlpEnabled: false,
@@ -1294,6 +1383,7 @@ for (const arch of ['amd64', 'arm64']) {
       encoderEnabled: false,
       runningEncoderEnabled: true,
       runningEncoder: LEGACY_ENCODER_ID,
+      legacyE5Checkout: RUNNER_SHA_A,
       deployOverrides: {
         DEPLOY_REQUIRE_ENCODER: 'true',
         DEPLOY_DISABLE_PRIVATE_LLM: disablePrivateLlm,
@@ -1329,6 +1419,7 @@ for (const arch of ['amd64', 'arm64']) {
 
     const rollback = runDeploy('rollback');
     assert.equal(rollback.status, 0, rollback.stdout + rollback.stderr);
+    assertLegacyEncoderSettings(work, 'true');
     assert.ok(readFileSync(mockLog, 'utf8').includes(`E5 START ${LEGACY_ENCODER_ID}`));
     assert.ok(
       readFileSync(join(stateDir, 'current.state'), 'utf8').includes(
@@ -1339,12 +1430,18 @@ for (const arch of ['amd64', 'arm64']) {
 }
 
 test('Rollback zum Stand ohne E5 stoppt den Encoder und deaktiviert die Gruppierung', (t) => {
-  const { result, runDeploy, mockLog, stateDir, work } = runEncoderDeploy();
+  const { result, runDeploy, mockLog, stateDir, work } = runEncoderDeploy({
+    encoderEnabled: true,
+    runningEncoderEnabled: false,
+    legacyE5Checkout: RUNNER_SHA_A,
+    withoutPython: true,
+  });
   t.after(() => rmSync(work, { recursive: true, force: true }));
   assert.equal(result.status, 0, result.stdout + result.stderr);
   assert.match(readFileSync(join(stateDir, 'previous.state'), 'utf8'), /^ENCODER_IMAGE=absent$/m);
-  const rollback = runDeploy('rollback', { MOCK_ENCODER_ENABLED: 'true' });
+  const rollback = runDeploy('rollback');
   assert.equal(rollback.status, 0, rollback.stdout + rollback.stderr);
+  assertLegacyEncoderSettings(work, 'false');
   assert.match(readFileSync(mockLog, 'utf8'), /^E5 STOP$/m);
   assert.match(
     readFileSync(join(work, '.env.arsnova-image'), 'utf8'),
@@ -1360,6 +1457,14 @@ test('ungültiger E5-Digest, falsche Architektur und externer Encoder stoppen de
       /Image-Architektur arm64.*Docker-Hostarchitektur amd64/,
     ],
     [{ encoderUrl: 'http://10.0.0.50:8790/embed' }, /lokalen Socket/],
+    [
+      {
+        encoderUrl: 'http://10.0.0.50:8790/embed',
+        legacyE5Checkout: RUNNER_SHA_A,
+        withoutPython: true,
+      },
+      /lokalen Socket/,
+    ],
   ]) {
     const { result, log, work } = runEncoderDeploy(overrides);
     t.after(() => rmSync(work, { recursive: true, force: true }));
@@ -1370,12 +1475,20 @@ test('ungültiger E5-Digest, falsche Architektur und externer Encoder stoppen de
 });
 
 test('fehlgeschlagene E5-Socket-Probe hält den neuen App-Writer zurück', (t) => {
-  const { result, log, stateDir, work } = runEncoderDeploy({ failEncoderProbe: true });
+  const { result, log, runDeploy, stateDir, work } = runEncoderDeploy({
+    failEncoderProbe: true,
+    runningEncoderEnabled: true,
+    runningEncoder: LEGACY_ENCODER_ID,
+    legacyE5Checkout: RUNNER_SHA_A,
+  });
   t.after(() => rmSync(work, { recursive: true, force: true }));
   assert.equal(result.status, 1, result.stdout + result.stderr);
   assert.match(log, /^E5 STARTUP PROBE /m);
   assert.doesNotMatch(log, /^START /m);
   assert.equal(readSnapshot(join(stateDir, 'current.state')).image, RUNNER_IMAGE_A);
+  const recover = runDeploy('recover', { MOCK_FAIL_ENCODER_PROBE: '0' });
+  assert.equal(recover.status, 0, recover.stdout + recover.stderr);
+  assertLegacyEncoderSettings(work, 'true');
 });
 
 test('CI hands the tested spaCy and E5 artifact digests to the same SSH release as the app', () => {
@@ -1723,6 +1836,7 @@ test('real deploy.sh aborts amd64 image before compose up/run and state writes',
     'lib-deploy-state.sh',
     'lib-arch.sh',
     'lib-operation-lock.sh',
+    'lib-llm-policy.sh',
     'checkout-deploy-sha.sh',
   ]) {
     const src = join(repoRoot, 'scripts', 'deploy', name);
@@ -2249,6 +2363,7 @@ test('deploy.sh --rollback fails clearly without previous state', () => {
     'lib-deploy-state.sh',
     'lib-arch.sh',
     'lib-operation-lock.sh',
+    'lib-llm-policy.sh',
   ]) {
     writeFileSync(
       join(work, 'scripts', 'deploy', name),

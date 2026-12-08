@@ -34,6 +34,8 @@ source "${SCRIPT_DIR}/deploy/lib-image-ref.sh"
 source "${SCRIPT_DIR}/deploy/lib-deploy-state.sh"
 # shellcheck disable=SC1091
 source "${SCRIPT_DIR}/deploy/lib-arch.sh"
+# shellcheck disable=SC1091
+source "${SCRIPT_DIR}/deploy/lib-llm-policy.sh"
 
 COMPOSE_FILE="docker-compose.prod.yml"
 ENV_FILE=".env.production"
@@ -572,8 +574,8 @@ print("true" if (env.get("WORD_CLOUD_ENCODER_URL") or "").strip() else "false")
   local resolved_nlp
   resolved_nlp="$(printf '%s\n' "$cfg" | awk '/^  app:/{p=1; next} p&&/^  [a-z]/{exit} p&&/^[[:space:]]+NLP_ENABLED:/{print $2; exit}' | tr -d '\"')"
   local resolved_encoder encoder_url
-  resolved_encoder="$(printf '%s\n' "$cfg" | awk '/^  app:/{p=1} p&&/^  [a-z]/{exit} p&&/^[[:space:]]+WORD_CLOUD_SEMANTIC_ENABLED:/{print $2; exit}' | tr -d '\"')"
-  encoder_url="$(printf '%s\n' "$cfg" | awk '/^  app:/{p=1} p&&/^  [a-z]/{exit} p&&/^[[:space:]]+WORD_CLOUD_ENCODER_URL:/{sub(/^[[:space:]]+WORD_CLOUD_ENCODER_URL:[[:space:]]*/, ""); print; exit}' | tr -d '\"')"
+  resolved_encoder="$(printf '%s\n' "$cfg" | awk '/^  app:/{p=1; next} p&&/^  [a-z]/{exit} p&&/^[[:space:]]+WORD_CLOUD_SEMANTIC_ENABLED:/{print $2; exit}' | tr -d '\"')"
+  encoder_url="$(printf '%s\n' "$cfg" | awk '/^  app:/{p=1; next} p&&/^  [a-z]/{exit} p&&/^[[:space:]]+WORD_CLOUD_ENCODER_URL:/{sub(/^[[:space:]]+WORD_CLOUD_ENCODER_URL:[[:space:]]*/, ""); print; exit}' | tr -d '\"')"
   printf '%s\n%s\n%s\n%s\n' "$resolved_app" "$resolved_pdf" "$resolved_nlp" "$resolved_encoder"
   if [[ -n "$encoder_url" ]]; then printf 'true\n'; else printf 'false\n'; fi
 }
@@ -635,6 +637,12 @@ else
 fi
 
 resolved_encoder="$(printf '%s\n' "$compose_images" | sed -n '4p')"
+legacy_encoder_activation=''
+if [[ "$DEPLOY_MODE" != normal && -n "$TARGET_ENCODER_IMAGE" ]] &&
+  ! grep -Eq '^[[:space:]]*WORD_CLOUD_SEMANTIC_ENABLED:.*ARSNOVA_RELEASE_WORD_CLOUD_SEMANTIC_ENABLED' "$COMPOSE_FILE"; then
+  # Der ältere Compose-Stand liest den Wert für alle Apps aus env_file.
+  legacy_encoder_activation="$ARSNOVA_RELEASE_WORD_CLOUD_SEMANTIC_ENABLED"
+fi
 if [[ "$DEPLOY_MODE" == normal ]]; then
   if [[ "${DEPLOY_REQUIRE_ENCODER:-false}" == true || ( "$resolved_encoder" == true && -n "${DEPLOY_ENCODER_IMAGE:-}" ) ]]; then
     TARGET_ENCODER_IMAGE="${DEPLOY_ENCODER_IMAGE:-}"
@@ -656,7 +664,7 @@ elif [[ -n "$TARGET_ENCODER_IMAGE" ]]; then
     echo 'Fehler: E5-Readiness-Probe fehlt.' >&2
     exit 1
   fi
-  if [[ "$resolved_encoder" != true || "$(printf '%s\n' "$compose_images" | sed -n '5p')" == true ]]; then
+  if [[ "${legacy_encoder_activation:-$resolved_encoder}" != true || "$(printf '%s\n' "$compose_images" | sed -n '5p')" == true ]]; then
     echo 'Fehler: Der verwaltete Encoder benötigt WORD_CLOUD_SEMANTIC_ENABLED=true und den lokalen Socket.' >&2
     exit 1
   fi
@@ -672,6 +680,14 @@ elif [[ -n "$TARGET_ENCODER_IMAGE" ]]; then
   fi
   require_image_compatible_with_host "$TARGET_ENCODER_IMAGE" || exit 1
   ARSNOVA_RELEASE_WORD_CLOUD_SEMANTIC_ENABLED=true
+fi
+
+if [[ -n "$legacy_encoder_activation" ]]; then
+  set_production_toggle "$ENV_FILE" WORD_CLOUD_SEMANTIC_ENABLED "$legacy_encoder_activation" || exit 1
+  if [[ "$(resolve_compose_images | sed -n '4p')" != "$legacy_encoder_activation" ]]; then
+    echo 'Fehler: Der ältere Compose-Stand übernimmt die gespeicherte E5-Aktivierung nicht.' >&2
+    exit 1
+  fi
 fi
 
 capture_legacy_sidecar() {
