@@ -3,7 +3,9 @@ name: E5-Ersteinrichtung auf arsnova.click
 on:
   push:
     branches: [ops/amd64-e5-setup]
-    paths: [.github/workflows/amd64-e5-setup.yml]
+    paths:
+      - .github/workflows/amd64-e5-setup.yml
+      - docker/wordcloud-encoder/Dockerfile
 
 permissions:
   contents: read
@@ -22,10 +24,9 @@ jobs:
     outputs:
       image: ${{ steps.publish.outputs.image }}
     steps:
-      - name: Ausgelieferten Commit auschecken
+      - name: Geprüften Rollout-Stand auschecken
         uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd
         with:
-          ref: ${{ env.EXPECTED_RELEASE_SHA }}
           persist-credentials: false
 
       - name: Encoder testen und nativ bauen
@@ -34,7 +35,7 @@ jobs:
           test "$(uname -m)" = x86_64
           python3 -m unittest discover -s docker/wordcloud-encoder/tests -p 'test_*.py'
           docker build --platform linux/amd64 \
-            --label "org.opencontainers.image.revision=$EXPECTED_RELEASE_SHA" \
+            --label "org.opencontainers.image.revision=$GITHUB_SHA" \
             --tag arsnova-wordcloud-encoder:e5-amd64 docker/wordcloud-encoder
           test "$(docker image inspect --format '{{.Os}}/{{.Architecture}}' arsnova-wordcloud-encoder:e5-amd64)" = linux/amd64
           docker run --rm --network none --read-only --cap-drop ALL \
@@ -64,7 +65,7 @@ jobs:
         run: |
           set -euo pipefail
           repository=ghcr.io/kqc-real/arsnova.eu
-          tag="$repository:e5-small-$EXPECTED_RELEASE_SHA-amd64"
+          tag="$repository:e5-small-$GITHUB_SHA-amd64"
           docker tag arsnova-wordcloud-encoder:e5-amd64 "$tag"
           push_log=$(mktemp)
           for attempt in 1 2 3; do
