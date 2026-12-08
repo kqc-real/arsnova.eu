@@ -370,5 +370,7 @@ Ein laufender Lernzielauftrag kann auch bei ausgefallener Runtime weiter
 beobachtet und abgebrochen werden. Ein neuer Auftrag benötigt eine erreichbare
 Runtime. Bei einer ausstehenden Wortwolken-Benennung bleibt die vorhandene
 Vorschau sichtbar. Die Benennung setzt bei wieder erreichbarer Runtime für
-den weiterhin aktuellen Stand fort. CSV-Exporte enthalten die Herkunftsdaten
-des exportierten Ergebnisses unabhängig von der Betriebsprobe.
+den weiterhin aktuellen Stand fort. Ist die serverseitige Vorschau nach drei
+Minuten abgelaufen, baut der Server sie aus demselben, weiterhin gültigen
+Korpus neu auf. CSV-Exporte enthalten die Herkunftsdaten des exportierten
+Ergebnisses unabhängig von der Betriebsprobe.

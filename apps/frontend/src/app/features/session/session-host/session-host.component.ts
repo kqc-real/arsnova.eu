@@ -15755,7 +15755,9 @@ export class SessionHostComponent implements OnInit, OnDestroy {
       injector: this.injector,
       isAvailable: this.privateInference.available,
       signal: AbortSignal.any([controller.signal, this.wordCloudHttpAbortController.signal]),
-      isCurrent: () => this.freetextWordCloudSemanticAnalysisResult() === result,
+      isCurrent: () =>
+        this.freetextWordCloudSemanticAnalysisResult() === result &&
+        !this.freetextWordCloudSemanticStale(),
       fetch: (topicLabels, signal) =>
         trpc.wordCloud.analyze.mutate(
           {
