@@ -207,6 +207,8 @@ function observeParticipant(room, joined, subscriptions) {
 }
 
 async function voteWave(hostTrpc, room, joined, analyses, report, name) {
+  // Das Redis-Budget je Teilnahme gilt über Fragewechsel hinweg für eine Sekunde.
+  if (report.length > 0) await delay(1_000);
   const next = await hostTrpc.session.nextQuestion.mutate({ code: room.code });
   if (next.status === 'QUESTION_OPEN') {
     await hostTrpc.session.revealAnswers.mutate({ code: room.code });
@@ -314,11 +316,10 @@ async function main() {
     );
     assert.equal(sockets.metrics.succeeded, participants);
     assert.equal(reconnected.metrics.succeeded, participants);
-    assert.ok(
-      report.every(
-        ({ votes, hostFullMs }) => votes.succeeded === participants && hostFullMs !== null,
-      ),
-    );
+    for (const { name, votes, hostFullMs } of report) {
+      assert.equal(votes.succeeded, participants, name + ': ' + JSON.stringify(votes.failures));
+      assert.notEqual(hostFullMs, null, name + ': Vollständiger Stimmenstand am Host fehlt');
+    }
     assert.ok(
       report
         .flatMap(({ analyses }) => analyses)
