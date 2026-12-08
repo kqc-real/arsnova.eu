@@ -12,6 +12,8 @@ import {
 } from './wordCloudAnalysisCache';
 import { analyzeWordCloudSnapshot } from '../routers/wordCloud';
 import { logger } from './logger';
+import { clearLocalSessionPresenterState } from './sessionPresenterState';
+import { readWordCloudFirstTopics, withFirstTopicsAttempt } from './wordCloudFirstTopics';
 import {
   geometricEmbeddingForSeedText,
   WORD_CLOUD_SEMANTIC_DE_SEED,
@@ -1211,6 +1213,69 @@ describe('wordCloudSemanticAnalyze', () => {
     capacityAvailable.resolve();
     expect((await automatic).status).toBe('ready');
     expect(calls).toEqual(['ABC123', 'DEF456', 'ABC123']);
+  });
+
+  it('lässt einen zweiten Abruf nach dem Disconnect des Erstthemen-Auftrags im 503-Backoff anlaufen', async () => {
+    vi.stubEnv('SESSION_STATUS_PUBSUB_ENABLED', 'false');
+    vi.useFakeTimers();
+    const disconnect = new AbortController();
+    const session = { id: SESSION_ID, createdAt: new Date() };
+    const scope = { channel: 'QA', filter: 'ALL_ELIGIBLE' } as const;
+    const attempt = { scope, id: '33333333-3333-4333-8333-333333333333' };
+    const input = qaSemanticInput();
+    const meta = resolveWordCloudNormalizationMeta(input);
+    const embed = vi
+      .fn(async (request: AnalyzeWordCloudInput) => ({
+        modelId: 'intfloat/multilingual-e5-small',
+        modelVersion: 'first-topics-backoff',
+        items: request.items.map((item) => ({
+          id: toWordCloudSemanticSourceId(item.id),
+          embedding: geometricEmbeddingForSeedText(item.text),
+        })),
+      }))
+      .mockRejectedValueOnce(new WordCloudEncoderError('BACKPRESSURE'));
+    resetWordCloudSemanticAnalyzeForTests({ config: () => enabledConfig, embed });
+
+    const automatic = withFirstTopicsAttempt(
+      session,
+      attempt,
+      input.items,
+      (options) =>
+        analyzeSemanticWordCloudSnapshot(input, meta, { sessionId: session.id, ...options }),
+      disconnect.signal,
+    ).catch((error: unknown) => error);
+
+    try {
+      await vi.advanceTimersByTimeAsync(0);
+      await expect(readWordCloudFirstTopics(session, scope)).resolves.toMatchObject({
+        attemptId: attempt.id,
+        attemptStatus: 'busy',
+      });
+
+      const second = runSemanticDirect(input);
+      const duplicateAttempt = vi.fn();
+      await expect(
+        withFirstTopicsAttempt(
+          session,
+          { ...attempt, id: REUSED_CODE_SESSION_ID },
+          input.items,
+          duplicateAttempt,
+        ),
+      ).rejects.toMatchObject({ code: 'CONFLICT' });
+      expect(duplicateAttempt).not.toHaveBeenCalled();
+      expect(embed).toHaveBeenCalledTimes(1);
+
+      disconnect.abort();
+      await expect(automatic).resolves.toMatchObject({ name: 'AbortError' });
+      await expect(second).resolves.toMatchObject({ status: 'ready', fallbackUsed: false });
+      expect(embed).toHaveBeenCalledTimes(2);
+      expect((await readWordCloudFirstTopics(session, scope)).attemptStatus).toBeUndefined();
+    } finally {
+      disconnect.abort();
+      await automatic;
+      clearLocalSessionPresenterState();
+      vi.useRealTimers();
+    }
   });
 
   it.each(['Restbudget', 'Purge'])(

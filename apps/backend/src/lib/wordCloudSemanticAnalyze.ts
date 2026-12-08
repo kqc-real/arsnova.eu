@@ -924,12 +924,16 @@ export async function analyzeSemanticWordCloudSnapshot(
   }
 
   const job = createSessionJob(input, meta, options, queue.epoch);
-  const existing = [queue.active, queue.latest].find(
-    (entry) =>
-      entry?.epoch === queue.epoch &&
-      !entry.cancellation.signal.aborted &&
-      entry.snapshotHash === job.snapshotHash,
-  );
+  // Capacity retries belong to the originating first-topics attempt and its lease.
+  const existing = options.waitForCapacity
+    ? undefined
+    : [queue.active, queue.latest].find(
+        (entry) =>
+          entry?.epoch === queue.epoch &&
+          !entry.cancellation.signal.aborted &&
+          !entry.options.waitForCapacity &&
+          entry.snapshotHash === job.snapshotHash,
+      );
   if (existing) {
     const result = await waitForSessionJob(existing, options.signal);
     if (existing.meta.snapshotHash === meta.snapshotHash) return result;
