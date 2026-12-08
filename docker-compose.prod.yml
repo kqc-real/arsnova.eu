@@ -225,8 +225,9 @@ services:
       # Lesebereitschafts- und Host-Pairing-Purges sind wegen
       # NODE_ENV=production immer per Redis-WAITAOF abgesichert; es gibt hier
       # keinen abschaltbaren Schalter.
-      # NLP_ENABLED kommt aus `.env.production` (Default false).
-      # deploy.sh startet das passende spaCy-Image über das Profil `nlp`.
+      # CI-Releases und Deploy-Snapshots geben den spaCy-Zustand vor.
+      # Manuelle Deploys ohne Vorgabe übernehmen NLP_ENABLED aus .env.production.
+      NLP_ENABLED: ${ARSNOVA_RELEASE_NLP_ENABLED:-${NLP_ENABLED:-false}}
       # QA_NLP_ENABLED kommt aus `.env.production` (Default false). Story 8.9b:
       # asynchrone Q&A-Klassifikation, getrennt von spaCy; Gatekeeper plus Seed-Kalibrierung.
       # QA_SUMMARY_ENABLED kommt aus `.env.production` (Default false). Story 8.9c:

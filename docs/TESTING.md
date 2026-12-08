@@ -1075,7 +1075,10 @@ Compose-Aufruf prüfen.
 
 `node --test scripts/deploy/deploy-by-digest.test.mjs` prüft den gemeinsamen
 App-/spaCy-Rollout, fehlende Digests, abgelehnte Modellproben und das
-Wiederherstellen der gespeicherten spaCy-Referenz. Das CI-Artefakt wird vor der
+Wiederherstellen der gespeicherten spaCy-Referenz. Für CI-Releases sind die
+Aktivierung bei lokaler Einstellung `NLP_ENABLED=false`, die Probe zur
+deutschen Lemmatisierung im App-Container und der Rollback zum Stand ohne
+spaCy abgedeckt. Das CI-Artefakt wird vor der
 Veröffentlichung für ARM64 und amd64 nativ gebaut, mit dem echten
 italienischen Modell geprüft und gescannt.
 

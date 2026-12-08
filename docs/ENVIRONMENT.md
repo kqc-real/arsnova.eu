@@ -430,7 +430,7 @@ und die Standardwerte der App.
 
 ### Optionaler spaCy-Sidecar (Story 1.14b, umgesetzt)
 
-CI baut das zum App-Commit gehörende ARM64-Image `arsnova-spacy:3.8.15-pos1`. Die Registry liefert dessen Digest unter `DEPLOY_SPACY_IMAGE`. Wenn in `.env.production` exakt `NLP_ENABLED=true` steht, startet `deploy.sh` dieses Image und prüft die italienische Wortarterkennung vom App-Socket aus, bevor der App-Writer startet. Die Referenz wird gemeinsam mit App-Image und Commit gespeichert. [Produktions-Rollout](operations/PRODUCTION-TEXT-SIDECARS.md)
+CI baut das zum App-Commit gehörende Image `arsnova-spacy:3.8.15-pos1` für amd64 und ARM64. Automatische Releases aktivieren spaCy auf beiden Hosts und übergeben den architekturspezifischen Digest als `DEPLOY_SPACY_IMAGE`. `deploy.sh` prüft die italienische Wortarterkennung vor dem Start des App-Writers und bei CI-Releases die deutsche Einwortlemmatisierung im laufenden App-Container. Der Release speichert die spaCy-Referenz und seine Vorgabe für spätere Compose-Starts in `.env.arsnova-image`. Für manuelle Releases steuert `NLP_ENABLED` in `.env.production` die Aktivierung. [Produktions-Rollout](operations/PRODUCTION-TEXT-SIDECARS.md)
 
 Lokal mit Host-`npm` nicht `docker:up:nlp` erwarten. `npm run dev` startet den Sidecar (`npm run spacy:dev`, Socket `/tmp/arsnova-nlp.sock`). Locale-Helfer `npm run spacy:macos-dev`: [word-cloud-spacy.md](features/word-cloud-spacy.md#lokale-prüfung-auf-macos-host-npm). Lokales `start:prod` (auch der Helfer) braucht `YJS_SHARE_TOKEN_SECRET` oder `JWT_SECRET` ≥32 UTF-8-Bytes; der Helfer setzt bei zu kurzem `.env`-Wert ein prozesslokales Secret.
 

@@ -785,9 +785,13 @@ Releases. Die Umschaltung von `www` auf die kanonische HTTPS-Origin in
 Abschnitt 5.3 stellt sicher, dass auch das Produktfeedback dieselbe Origin
 wie `PUBLIC_FRONTEND_URL` verwendet.
 
-Bei einem manuellen Deploy mit `NLP_ENABLED=true` muss `DEPLOY_SPACY_IMAGE`
-den spaCy-Registry-Digest zum App-Commit enthalten. CI liefert die Referenz
-automatisch. Rollback und Recover verwenden die Referenz aus dem jeweiligen
+Automatische CI-Releases aktivieren spaCy auf amd64 und ARM64. Sie liefern
+den spaCy-Digest zum App-Commit und prüfen die deutsche Lemmatisierung einer
+Einwortantwort über den Unix-Socket im laufenden App-Container. Compose
+übernimmt die Release-Einstellung bei späteren Starts der App und ihrer
+Replikate aus `.env.arsnova-image`. Bei einem manuellen Deploy mit
+`NLP_ENABLED=true` muss `DEPLOY_SPACY_IMAGE` den spaCy-Registry-Digest zum
+App-Commit enthalten. Rollback und Recover verwenden den jeweiligen
 Deploy-Snapshot. Den optionalen Wortwolken-Encoder separat gemäß dem
 [Sidecar-Rollout](operations/PRODUCTION-TEXT-SIDECARS.md) betreiben.
 

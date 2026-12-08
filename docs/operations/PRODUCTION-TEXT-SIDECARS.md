@@ -11,20 +11,31 @@ für ARM64 und mit zusätzlichem Suffix `-amd64` für amd64. Der automatische
 Release prüft den unveränderlichen `DEPLOY_SPACY_IMAGE`-Digest vor der
 Replikatumschaltung für den ausgewählten Host.
 
-Bei `NLP_ENABLED=true` lädt `deploy.sh` den spaCy-Digest vor dem Writer-Drain.
+Automatische CI-Releases aktivieren spaCy auf beiden Hosts. Bei manuellen Releases gilt `NLP_ENABLED` aus `.env.production`. `deploy.sh` lädt das spaCy-Image anhand seines Digests vor dem Writer-Drain.
 Nach dem Drain startet es den Sidecar, vergleicht die Container-Image-ID und
 prüft aus einem App-Container über das gemeinsame Unix-Socket-Volume die italienische
 Modellkennung sowie die nominale und verbale Lesart von »porta«. Erst danach
-startet der App-Writer. Ein fehlerhafter Sidecar bricht den Release ab und
+startet der App-Writer. Die CI prüft anschließend im laufenden App-Container, dass spaCy die deutsche Einwortantwort »Beispiele« lemmatisiert. Ein fehlerhafter Sidecar bricht den Release ab und
 der Release-Runner stellt die vorherige App und ihre spaCy-Referenz wieder her.
 
 Die App-Snapshots `current.state` und `previous.state` speichern die
 zugehörige spaCy-Referenz gemeinsam mit App-Digest und Git-Commit.
-Der erste Wechsel übernimmt eine vorhandene lokale spaCy-Image-ID und hält
-das Image für den Rückweg vor. Die normale CI versorgt den Deploy mit dem
-Digest. Beim manuellen App-Deploy den zum App-Commit veröffentlichten Digest
-als `DEPLOY_SPACY_IMAGE` setzen. Bei ausgeschaltetem NLP startet der Release
-keinen spaCy-Sidecar.
+Für einen älteren Snapshot übernimmt der Deploy ein lokales spaCy-Image nur,
+wenn NLP in der bisherigen App aktiv war. Ein deaktivierter Stand wird mit
+`SPACY_IMAGE=absent` gespeichert. Der Deploy stoppt den spaCy-Container.
+Die CI liefert den passenden Digest. Für einen manuellen App-Deploy mit
+spaCy den zum App-Commit veröffentlichten Digest als `DEPLOY_SPACY_IMAGE`
+setzen.
+
+### spaCy vorübergehend abschalten
+
+Setze `NLP_ENABLED=false` in `.env.production` und führe den
+[manuellen Digest-Deploy](../deployment-debian-root-server.md#105-manuelles-deploy-auf-dem-server)
+aus. Der manuelle Deploy speichert die Abschaltung in `.env.arsnova-image`,
+erzeugt die App mit NLP aus und stoppt spaCy. Ein bloßer Compose-Neustart nach
+der Änderung an `.env.production` übernimmt weiterhin den verifizierten
+Release-Wert. Der nächste erfolgreiche automatische CI-Release aktiviert
+spaCy wieder.
 
 ## Separater Encoder-Rollout und ältere Installationen
 

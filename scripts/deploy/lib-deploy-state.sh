@@ -155,7 +155,7 @@ load_current_deploy_state() {
   printf -v "$sha_var" '%s' "$cur_sha"
 }
 
-# Persistiert die aktive Image-Referenz für Operator-Compose (--env-file).
+# Persistiert die aktiven Image-Referenzen und die Release-Vorgabe für spaCy.
 write_operator_image_env() {
   local repo_root="${1:?}"
   local image="${2:?}"
@@ -165,6 +165,7 @@ write_operator_image_env() {
   {
     printf 'ARSNOVA_IMAGE=%s\n' "$image"
     if [[ -n "${3:-}" ]]; then printf 'SPACY_IMAGE=%s\n' "$3"; fi
+    if [[ -n "${4:-}" ]]; then printf 'ARSNOVA_RELEASE_NLP_ENABLED=%s\n' "$4"; fi
   } >"$tmp"
   chmod 0600 "$tmp"
   mv -f "$tmp" "$dest"

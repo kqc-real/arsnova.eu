@@ -148,7 +148,7 @@ case "${DEPLOY_DISABLE_PRIVATE_LLM:-false}" in
   *) echo 'DEPLOY_DISABLE_PRIVATE_LLM muss true oder false sein.' >&2; exit 1 ;;
 esac
 if replicas rollback &&
-  bash "$root/scripts/deploy.sh" &&
+  DEPLOY_REQUIRE_SPACY=true bash "$root/scripts/deploy.sh" &&
   replicas "$target_topology" &&
   check_release_smoke; then
   echo 'Release inklusive Replikat-Readiness und öffentlichem Smoke-Test abgeschlossen.'

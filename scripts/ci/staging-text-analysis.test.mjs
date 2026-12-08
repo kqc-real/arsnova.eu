@@ -1,11 +1,15 @@
 import assert from 'node:assert/strict';
+import { execFile } from 'node:child_process';
 import { once } from 'node:events';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
+import { fileURLToPath } from 'node:url';
+import { promisify } from 'node:util';
 import {
+  checkGermanSingleWordLemma,
   checkItalianPos,
   checkTextAnalysis,
   checkTextAnalysisHealth,
@@ -13,7 +17,13 @@ import {
 
 async function sidecars(
   t,
-  { encoderLocales, italianLemma = 'registro', modelId = 'spaCy', italianTokens } = {},
+  {
+    encoderLocales,
+    germanLemma = 'Beispiel',
+    italianLemma = 'registro',
+    modelId = 'spaCy',
+    italianTokens,
+  } = {},
 ) {
   const directory = await mkdtemp(join(tmpdir(), 'n-'));
   const spacySocket = join(directory, 'nlp');
@@ -26,7 +36,11 @@ async function sidecars(
     assert.equal(req.url, '/normalize');
     const body = await readJson(req);
     const token =
-      body.locale === 'it' ? { text: 'registri', lemma: italianLemma } : { lemma: 'go' };
+      body.locale === 'it'
+        ? { text: 'registri', lemma: italianLemma }
+        : body.locale === 'de' && body.texts[0].text === 'Beispiele'
+          ? { text: 'Beispiele', lemma: germanLemma }
+          : { lemma: 'go' };
     res.end(
       JSON.stringify({
         locale: body.locale,
@@ -117,4 +131,43 @@ test('App-Release prüft Modellkennung und kontextbezogene italienische Wortarte
     checkItalianPos(modelId, incomplete.spacySocket),
     /Wortarterkennung erwartet/,
   );
+});
+
+test('CI-Release prüft das Lemma einer deutschen Einwortantwort über den App-Socket', async (t) => {
+  const { spacySocket } = await sidecars(t);
+  assert.equal(await checkGermanSingleWordLemma(spacySocket), 'spaCy');
+  const unchanged = await sidecars(t, { germanLemma: 'Beispiele' });
+  await assert.rejects(checkGermanSingleWordLemma(unchanged.spacySocket), /als »Beispiel«/);
+});
+
+test('Readiness-CLI nutzt bei leerem NLP_SOCKET_PATH den Standard-Socket', async (t) => {
+  const { spacySocket } = await sidecars(t);
+  const cli = fileURLToPath(new URL('../../deploy/text-analysis-readiness.mjs', import.meta.url));
+  const redirect = `
+    import assert from 'node:assert/strict';
+    import http from 'node:http';
+    import { syncBuiltinESMExports } from 'node:module';
+    const request = http.request;
+    http.request = (options, ...args) => {
+      assert.equal(options.socketPath, '/run/spacy/nlp.sock');
+      return request({ ...options, socketPath: process.env.TEST_SPACY_SOCKET }, ...args);
+    };
+    syncBuiltinESMExports();
+  `;
+  const preload = `data:text/javascript,${encodeURIComponent(redirect)}`;
+  for (const socketPath of ['', '   ']) {
+    const { stdout } = await promisify(execFile)(
+      process.execPath,
+      ['--import', preload, cli, '--spacy-de-single-word'],
+      {
+        env: {
+          ...process.env,
+          NLP_ENABLED: 'true',
+          NLP_SOCKET_PATH: socketPath,
+          TEST_SPACY_SOCKET: spacySocket,
+        },
+      },
+    );
+    assert.match(stdout, /Deutsche spaCy-Lemmatisierung für Einzelwörter bereit/);
+  }
 });
