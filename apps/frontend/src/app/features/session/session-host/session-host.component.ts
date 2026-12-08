@@ -15754,6 +15754,7 @@ export class SessionHostComponent implements OnInit, OnDestroy {
       base: result,
       injector: this.injector,
       isAvailable: this.privateInference.available,
+      matchFreetextGroupsByMembership: true,
       signal: AbortSignal.any([controller.signal, this.wordCloudHttpAbortController.signal]),
       isCurrent: () =>
         this.freetextWordCloudSemanticAnalysisResult() === result &&
@@ -16328,6 +16329,7 @@ export class SessionHostComponent implements OnInit, OnDestroy {
           base: result,
           injector: this.injector,
           isAvailable: this.privateInference.available,
+          matchFreetextGroupsByMembership: true,
           signal: AbortSignal.any([controller.signal, this.wordCloudHttpAbortController.signal]),
           isCurrent: () => {
             const active = this.buildFreetextWordCloudSemanticAnalysisRequest();

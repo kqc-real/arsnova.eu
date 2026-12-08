@@ -3,12 +3,17 @@ import type { AnalyzeWordCloudOutput, AnalyzeWordCloudInput } from '@arsnova/sha
 
 type TopicSnapshot = Exclude<AnalyzeWordCloudInput['topicLabels'], 'preview' | undefined>;
 
+function groupMembership(entry: AnalyzeWordCloudOutput['entries'][number]): string {
+  return JSON.stringify(entry.members.map(({ sourceId }) => sourceId).sort());
+}
+
 export async function enrichCurrentTopicCloud<T extends AnalyzeWordCloudOutput>(options: {
   readonly base: T;
   readonly injector: Injector;
   readonly signal?: AbortSignal;
   readonly isCurrent: () => boolean;
   readonly isAvailable?: () => boolean;
+  readonly matchFreetextGroupsByMembership?: boolean;
   readonly fetch: (snapshot: TopicSnapshot, signal: AbortSignal) => Promise<T>;
   readonly apply: (update: T) => void;
   readonly onPendingChange?: (pending: boolean) => void;
@@ -78,8 +83,16 @@ export async function enrichCurrentTopicCloud<T extends AnalyzeWordCloudOutput>(
         options.apply({ ...base, topicLabelsPending: false });
         return;
       }
+      // A different backend process can produce new Freitext keys for the
+      // same groups. Match by complete membership within the validated snapshot.
+      const identifyGroup = options.matchFreetextGroupsByMembership
+        ? groupMembership
+        : (entry: AnalyzeWordCloudOutput['entries'][number]) => entry.key;
       const labels = new Map(
-        result.entries.map(({ key, label, labelOrigin }) => [key, { label, labelOrigin }]),
+        result.entries.map((entry) => [
+          identifyGroup(entry),
+          { label: entry.label, labelOrigin: entry.labelOrigin },
+        ]),
       );
       options.apply({
         ...base,
@@ -90,7 +103,10 @@ export async function enrichCurrentTopicCloud<T extends AnalyzeWordCloudOutput>(
         labelModelId: result.labelModelId,
         labelModelVersion: result.labelModelVersion,
         labelPromptVersion: result.labelPromptVersion,
-        entries: base.entries.map((entry) => ({ ...entry, ...labels.get(entry.key) })),
+        entries: base.entries.map((entry) => ({
+          ...entry,
+          ...labels.get(identifyGroup(entry)),
+        })),
       });
       return;
     }

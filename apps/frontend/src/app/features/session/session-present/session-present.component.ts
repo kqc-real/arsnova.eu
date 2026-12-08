@@ -3825,6 +3825,7 @@ export class SessionPresentComponent implements OnInit, OnDestroy {
           base: result,
           injector: this.injector,
           isAvailable: this.privateInference.available,
+          matchFreetextGroupsByMembership: true,
           signal: controller.signal,
           isCurrent: () =>
             generation === this.presenterFreetextAnalysisGeneration &&

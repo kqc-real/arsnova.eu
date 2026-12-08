@@ -372,5 +372,7 @@ Runtime. Bei einer ausstehenden Wortwolken-Benennung bleibt die vorhandene
 Vorschau sichtbar. Die Benennung setzt bei wieder erreichbarer Runtime für
 den weiterhin aktuellen Stand fort. Ist die serverseitige Vorschau nach drei
 Minuten abgelaufen, baut der Server sie aus demselben, weiterhin gültigen
-Korpus neu auf. CSV-Exporte enthalten die Herkunftsdaten des exportierten
-Ergebnisses unabhängig von der Betriebsprobe.
+Korpus neu auf. Nach einem Prozesswechsel übernimmt der Browser einen
+Freitext-Gruppennamen nur bei derselben Mitgliedschaft. Die bestehenden
+Gruppenschlüssel bleiben erhalten. CSV-Exporte enthalten die Herkunftsdaten
+des exportierten Ergebnisses unabhängig von der Betriebsprobe.

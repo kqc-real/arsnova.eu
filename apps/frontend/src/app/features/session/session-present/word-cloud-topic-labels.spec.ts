@@ -2,13 +2,15 @@ import { Injector, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import type { AnalyzeWordCloudOutput } from '@arsnova/shared-types';
 import { describe, expect, it, vi } from 'vitest';
+import { PrivateInferenceService } from '../../../core/private-inference.service';
+import { textAnalysisCopyFor } from '../../../shared/text-analysis/text-analysis-copy';
 import {
   displayedWordCloudResult,
   wordCloudAnalysisInfo,
   wordCloudTopicAnalysisState,
 } from './word-cloud-analysis-info';
-import { textAnalysisCopyFor } from '../../../shared/text-analysis/text-analysis-copy';
 import { enrichCurrentTopicCloud } from './word-cloud-topic-labels';
+import { WordCloudComponent } from './word-cloud.component';
 
 const base: AnalyzeWordCloudOutput = {
   snapshotHash: 'a'.repeat(64),
@@ -88,6 +90,79 @@ describe('enrichCurrentTopicCloud', () => {
           }),
         ],
       }),
+    );
+  });
+
+  it('zeigt Freitext-Namen nach einem Prozesswechsel nur für identische Gruppen an', async () => {
+    TestBed.configureTestingModule({
+      imports: [WordCloudComponent],
+      providers: [{ provide: PrivateInferenceService, useValue: { available: () => true } }],
+    });
+    const first = {
+      ...base.entries[0]!,
+      key: 'semantic-process-a-1',
+      members: [
+        { sourceId: '1', text: 'Regressionsanalyse', weight: 1 },
+        { sourceId: '2', text: 'Lineare Regression', weight: 1 },
+      ],
+    };
+    const second = {
+      ...first,
+      key: 'semantic-process-a-2',
+      label: 'Stichproben',
+      members: [
+        { sourceId: '3', text: 'Stichproben planen', weight: 1 },
+        { sourceId: '4', text: 'Stichproben auswerten', weight: 1 },
+        { sourceId: '5', text: 'Stichproben vergleichen', weight: 1 },
+      ],
+    };
+    const original = { ...base, entries: [first, second] };
+    const fixture = TestBed.createComponent(WordCloudComponent);
+    fixture.componentRef.setInput('disableCloudLayout', true);
+    fixture.componentRef.setInput('semanticTopics', true);
+    fixture.componentRef.setInput('analysisEntries', original.entries);
+    fixture.detectChanges();
+    const host: HTMLElement = fixture.nativeElement;
+    expect(host.textContent).toContain('Regressionsanalyse');
+    expect(host.textContent).toContain('Stichproben');
+
+    await enrichCurrentTopicCloud({
+      base: original,
+      injector: TestBed.inject(Injector),
+      isCurrent: () => true,
+      matchFreetextGroupsByMembership: true,
+      fetch: vi.fn().mockResolvedValue({
+        ...enriched,
+        snapshotHash: original.snapshotHash,
+        entries: [
+          {
+            ...second,
+            key: 'semantic-process-b-2',
+            label: 'Stichprobenerhebung',
+            labelOrigin: 'model',
+            members: second.members.slice(0, 2),
+          },
+          {
+            ...first,
+            key: 'semantic-process-b-1',
+            label: 'Statistische Vorhersagen',
+            labelOrigin: 'model',
+            members: [...first.members].reverse(),
+          },
+        ],
+      }),
+      apply: (update) => fixture.componentRef.setInput('analysisEntries', update.entries),
+    });
+    fixture.detectChanges();
+
+    expect(host.textContent).toContain('Statistische Vorhersagen');
+    expect(host.textContent).toContain('Stichproben');
+    expect(host.textContent).not.toContain('Stichprobenerhebung');
+    expect(fixture.componentInstance.words()).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ groupKey: first.key, word: 'Statistische Vorhersagen' }),
+        expect.objectContaining({ groupKey: second.key, word: 'Stichproben' }),
+      ]),
     );
   });
 
