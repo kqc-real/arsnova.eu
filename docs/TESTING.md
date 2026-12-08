@@ -592,7 +592,8 @@ drei Analysen nach erfolgreicher Cache-Vorbereitung. Zu den drei
 Analysen gehören zwei Freitext-Snapshots und ein Q&A-Forum mit
 36 sichtbaren Testfragen. Der JSON-Bericht hält p95, den vollständigen
 Stimmenstand am Host-WebSocket, Analysezeiten, Modellversion und Fallbacks
-fest.
+fest. Zwischen den Abstimmungswellen wartet der Test mindestens eine Sekunde,
+damit das Redis-Budget pro Teilnahme aus der vorigen Frage abgelaufen ist.
 
 Mit dem Staging-App-Image und den installierten Node-Abhängigkeiten des
 Workspaces lässt sich der Lastgenerator dort starten. `STAGING_IMAGE`

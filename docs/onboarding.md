@@ -419,7 +419,7 @@ Die Live-Session hat einen gemeinsamen Code. Für den Beitritt, die Host-Steueru
 
 ## 4. Aktueller Stand vs. Ziel-Architektur
 
-Der veröffentlichte Release ist [v1.4.0](https://github.com/kqc-real/arsnova.eu/releases/tag/v1.4.0). Der folgende Überblick beschreibt den Stand von `main`.
+Der folgende Überblick beschreibt den Stand von `main`. Änderungen je Version stehen in den [Release Notes 1.5.0](releases/1.5.0.md) und im [GitHub-Release-Archiv](https://github.com/kqc-real/arsnova.eu/releases).
 
 | Arbeitsbereich   | Im Repository verfügbar                                                                                                                       | Wo du weiterliest                                                                                              |
 | ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
