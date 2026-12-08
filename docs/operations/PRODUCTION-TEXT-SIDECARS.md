@@ -20,11 +20,22 @@ der Release-Runner stellt die vorherige App und ihre spaCy-Referenz wieder her.
 
 Die App-Snapshots `current.state` und `previous.state` speichern die
 zugehörige spaCy-Referenz gemeinsam mit App-Digest und Git-Commit.
-Der erste Wechsel übernimmt eine vorhandene lokale spaCy-Image-ID und hält
-das Image für den Rückweg vor. Die normale CI versorgt den Deploy mit dem
-Digest. Die Release-Einstellung in `.env.arsnova-image` gilt auch für spätere App- und Replikatstarts. Beim manuellen App-Deploy den zum App-Commit veröffentlichten Digest
-als `DEPLOY_SPACY_IMAGE` setzen. Bei ausgeschaltetem NLP startet der Release
-keinen spaCy-Sidecar.
+Für einen älteren Snapshot übernimmt der Deploy ein lokales spaCy-Image nur,
+wenn NLP in der bisherigen App aktiv war. Ein deaktivierter Stand wird mit
+`SPACY_IMAGE=absent` gespeichert. Der Deploy stoppt den spaCy-Container.
+Die CI liefert den passenden Digest. Für einen manuellen App-Deploy mit
+spaCy den zum App-Commit veröffentlichten Digest als `DEPLOY_SPACY_IMAGE`
+setzen.
+
+### spaCy vorübergehend abschalten
+
+Setze `NLP_ENABLED=false` in `.env.production` und führe den
+[manuellen Digest-Deploy](../deployment-debian-root-server.md#105-manuelles-deploy-auf-dem-server)
+aus. Der manuelle Deploy speichert die Abschaltung in `.env.arsnova-image`,
+erzeugt die App mit NLP aus und stoppt spaCy. Ein bloßer Compose-Neustart nach
+der Änderung an `.env.production` übernimmt weiterhin den verifizierten
+Release-Wert. Der nächste erfolgreiche automatische CI-Release aktiviert
+spaCy wieder.
 
 ## Separater Encoder-Rollout und ältere Installationen
 

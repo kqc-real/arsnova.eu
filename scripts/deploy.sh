@@ -583,8 +583,8 @@ if [[ "$resolved_nlp" == true && "$TARGET_SPACY_IMAGE" != absent ]]; then
     }
     if [[ "$DEPLOY_MODE" == normal ]]; then
       TARGET_SPACY_IMAGE="${DEPLOY_SPACY_IMAGE:-}"
+      require_canonical_deploy_image "$TARGET_SPACY_IMAGE" DEPLOY_SPACY_IMAGE || exit 1
     fi
-    require_canonical_deploy_image "$TARGET_SPACY_IMAGE" DEPLOY_SPACY_IMAGE || exit 1
     if [[ "$TARGET_SPACY_IMAGE" == "$ARSNOVA_IMAGE" ]]; then
       echo 'Fehler: App und spaCy benötigen unterschiedliche Image-Digests.' >&2
       exit 1
@@ -599,24 +599,31 @@ if [[ "$resolved_nlp" == true && "$TARGET_SPACY_IMAGE" != absent ]]; then
       exit 1
     fi
     require_image_compatible_with_host "$TARGET_SPACY_IMAGE" || exit 1
-    if [[ "$DEPLOY_MODE" == normal && -n "$CURRENT_DEPLOY_SHA" && -z "$CURRENT_SPACY_IMAGE" ]]; then
-      # Der erste gekoppelte Rollout übernimmt den aktiven Legacy-Sidecar in
-      # den Last-known-good-Snapshot, bevor ein Container verändert wird.
-      RUNNING_SPACY_ID="$(docker inspect --format '{{.Image}}' arsnova-v3-spacy 2>/dev/null || true)"
-      if [[ -n "$RUNNING_SPACY_ID" ]]; then
-        [[ "$RUNNING_SPACY_ID" =~ ^sha256:[0-9a-f]{64}$ ]] || exit 1
-        pin="arsnova-v3-release-spacy-${RUNNING_SPACY_ID#sha256:}"
-        if [[ "$(docker inspect --format '{{.Image}}' "$pin" 2>/dev/null || true)" != "$RUNNING_SPACY_ID" ]]; then
-          docker create --pull never --network none --read-only --name "$pin" "$RUNNING_SPACY_ID" >/dev/null
-        fi
-      else
-        RUNNING_SPACY_ID=absent
-      fi
-      write_atomic_snapshot "${STATE_DIR}/current.state" "$CURRENT_DEPLOY_IMAGE" "$CURRENT_DEPLOY_SHA" "$RUNNING_SPACY_ID"
+  fi
+else
+  TARGET_SPACY_IMAGE=absent
+  ARSNOVA_RELEASE_NLP_ENABLED=false
+fi
+
+if [[ "$DEPLOY_MODE" == normal && -n "$TARGET_SPACY_IMAGE" &&
+  -n "$CURRENT_DEPLOY_SHA" && -z "$CURRENT_SPACY_IMAGE" ]]; then
+  # Legacy-Snapshots übernehmen spaCy nur, wenn die bisherige App NLP nutzte.
+  if ! running_nlp="$(docker inspect --format '{{range .Config.Env}}{{if eq . "NLP_ENABLED=true"}}true{{end}}{{end}}' arsnova-v3-app)"; then
+    echo 'Fehler: NLP-Einstellung der bisherigen App ist nicht prüfbar.' >&2
+    exit 1
+  fi
+  running_spacy_id=''
+  if [[ "$running_nlp" == true ]]; then
+    running_spacy_id="$(docker inspect --format '{{if .State.Running}}{{.Image}}{{end}}' arsnova-v3-spacy 2>/dev/null || true)"
+  fi
+  if [[ -n "$running_spacy_id" ]]; then
+    [[ "$running_spacy_id" =~ ^sha256:[0-9a-f]{64}$ ]] || exit 1
+    pin="arsnova-v3-release-spacy-${running_spacy_id#sha256:}"
+    if [[ "$(docker inspect --format '{{.Image}}' "$pin" 2>/dev/null || true)" != "$running_spacy_id" ]]; then
+      docker create --pull never --network none --read-only --name "$pin" "$running_spacy_id" >/dev/null
     fi
   fi
-elif [[ "$TARGET_SPACY_IMAGE" != absent ]]; then
-  TARGET_SPACY_IMAGE=''
+  write_atomic_snapshot "${STATE_DIR}/current.state" "$CURRENT_DEPLOY_IMAGE" "$CURRENT_DEPLOY_SHA" "${running_spacy_id:-absent}"
 fi
 
 echo ""

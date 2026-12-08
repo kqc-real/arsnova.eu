@@ -99,6 +99,7 @@ function runRunnerSelectionDeploy({
   redisTimeoutSeconds = 3,
   activeReplica = '',
   nlpEnabled = false,
+  runningNlpEnabled = nlpEnabled,
   expectedPos = '',
   spacyImage = '',
   runningSpacy = '',
@@ -262,6 +263,10 @@ if [[ "$1" == "inspect" ]]; then
       exit 1
     fi
     printf '%s\\n' "$MOCK_REDIS_RUNNING"
+    exit 0
+  fi
+  if [[ "$*" == *".Config.Env"* ]]; then
+    if [[ "$MOCK_RUNNING_NLP_ENABLED" == true ]]; then printf true; fi
     exit 0
   fi
   if [[ "$*" == *"{{.Config.Image}}"* ]]; then
@@ -467,6 +472,7 @@ exit 1
     MOCK_APP_ARCH: appArch,
     MOCK_SPACY_ARCH: spacyArch,
     MOCK_NLP_ENABLED: String(nlpEnabled),
+    MOCK_RUNNING_NLP_ENABLED: String(runningNlpEnabled),
     MOCK_SPACY_IMAGE: spacyImage,
     MOCK_PREVIOUS_SPACY: previous?.spacy ?? current?.spacy ?? '',
     MOCK_SPACY_STATE: spacyState,
@@ -1088,14 +1094,16 @@ test('a failed model probe blocks app startup and keeps the legacy spaCy snapsho
 test('rollback restores the recorded legacy spaCy digest before restarting the prior app', () => {
   const { result, log, stateDir } = runSpacyDeploy({
     mode: 'rollback',
-    expectedPos: '',
     previous: { image: RUNNER_IMAGE_A, sha: RUNNER_SHA_A, spacy: LEGACY_SPACY_ID },
     current: { image: RUNNER_IMAGE_C, sha: RUNNER_SHA_C, spacy: SPACY_RELEASE },
     activeImage: RUNNER_IMAGE_C,
   });
   assert.equal(result.status, 0, result.stdout + result.stderr);
-  assert.match(log, new RegExp(`SPACY START ${LEGACY_SPACY_ID}\nSTART ${RUNNER_IMAGE_A}`));
-  assert.doesNotMatch(log, /SPACY PROBE/);
+  assert.match(
+    log,
+    new RegExp(`SPACY START ${LEGACY_SPACY_ID}\nSPACY PROBE .*\nSTART ${RUNNER_IMAGE_A}`),
+  );
+  assert.match(log, /^SPACY PROBE /m);
   assert.ok(
     readFileSync(join(stateDir, 'current.state'), 'utf8').includes(
       `SPACY_IMAGE=${LEGACY_SPACY_ID}`,
@@ -1103,11 +1111,53 @@ test('rollback restores the recorded legacy spaCy digest before restarting the p
   );
 });
 
-test('deploy preserves the NLP opt-in when optional analysis is off', () => {
-  const { result, log, stateDir } = runSpacyDeploy({ nlpEnabled: false, spacyImage: '' });
+test('Legacy-Snapshot bleibt ohne NLP, wenn die App einen vorhandenen spaCy-Container nicht nutzte', (t) => {
+  const { result, log, stateDir, work } = runSpacyDeploy({ runningNlpEnabled: false });
+  t.after(() => rmSync(work, { recursive: true, force: true }));
   assert.equal(result.status, 0, result.stdout + result.stderr);
-  assert.doesNotMatch(log, /^SPACY /m);
-  assert.doesNotMatch(readFileSync(join(stateDir, 'current.state'), 'utf8'), /SPACY_IMAGE=/);
+  assert.doesNotMatch(log, /^SPACY PIN /m);
+  assert.match(readFileSync(join(stateDir, 'previous.state'), 'utf8'), /^SPACY_IMAGE=absent$/m);
+});
+
+test('manuell deaktiviertes NLP bleibt beim Recover nach einem späteren CI-Rollout deaktiviert', (t) => {
+  const { result, log, runDeploy, mockLog, stateDir, work } = runSpacyDeploy({
+    current: { image: RUNNER_IMAGE_A, sha: RUNNER_SHA_A, spacy: RUNNER_IMAGE_D },
+    nlpEnabled: false,
+    runningNlpEnabled: true,
+    probeOkImages: [RUNNER_IMAGE_A, RUNNER_IMAGE_B, RUNNER_IMAGE_C],
+  });
+  t.after(() => rmSync(work, { recursive: true, force: true }));
+  assert.equal(result.status, 0, result.stdout + result.stderr);
+  assert.match(log, /^SPACY STOP$/m);
+  const currentFile = join(stateDir, 'current.state');
+  assert.match(readFileSync(currentFile, 'utf8'), /^SPACY_IMAGE=absent$/m);
+  const operatorEnv = join(work, '.env.arsnova-image');
+  assert.match(readFileSync(operatorEnv, 'utf8'), /^ARSNOVA_RELEASE_NLP_ENABLED=false$/m);
+
+  writeFileSync(join(work, '.mock-checkout-complete'), RUNNER_SHA_B + '\n');
+  const failed = runDeploy('normal', {
+    DEPLOY_IMAGE: RUNNER_IMAGE_B,
+    DEPLOY_SHA: RUNNER_SHA_B,
+    DEPLOY_REQUIRE_SPACY: 'true',
+    MOCK_INITIAL_CHECKOUT_SHA: RUNNER_SHA_B,
+    MOCK_ACTIVE_IMAGE: RUNNER_IMAGE_C,
+    MOCK_RUNNING_NLP_ENABLED: 'false',
+    MOCK_FAIL_SINGLE_WORD_PROBE: '1',
+  });
+  assert.equal(failed.status, 1, failed.stdout + failed.stderr);
+  assert.match(readFileSync(mockLog, 'utf8'), /^SPACY SINGLE WORD$/m);
+
+  const preRecoverLog = readFileSync(mockLog, 'utf8');
+  const recover = runDeploy('recover', {
+    MOCK_ACTIVE_IMAGE: RUNNER_IMAGE_B,
+    MOCK_NLP_ENABLED: 'true',
+  });
+  assert.equal(recover.status, 0, recover.stdout + recover.stderr);
+  assert.deepEqual(readSnapshot(currentFile), { image: RUNNER_IMAGE_C, sha: RUNNER_SHA_C });
+  assert.match(readFileSync(currentFile, 'utf8'), /^SPACY_IMAGE=absent$/m);
+  assert.match(readFileSync(operatorEnv, 'utf8'), /^ARSNOVA_RELEASE_NLP_ENABLED=false$/m);
+  const recoveryLog = readFileSync(mockLog, 'utf8').slice(preRecoverLog.length);
+  assert.match(recoveryLog, /^SPACY STOP$/m);
 });
 
 for (const arch of ['amd64', 'arm64']) {

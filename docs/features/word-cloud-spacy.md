@@ -101,7 +101,7 @@ spaCy läuft als eigener Sidecar hinter dem Backend. Die automatischen Produktio
 
 | Größe               | Wert                                                                                                                                                                                                               |
 | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Kill-Switch         | `NLP_ENABLED` (nur exakt `true`; Default `false`)                                                                                                                                                                  |
+| Aktivierung         | `NLP_ENABLED` für manuelle Deploys und lokale Starts (nur exakt `true`; Default `false`)                                                                                                                           |
 | Socket              | `NLP_SOCKET_PATH` (Unix-Socket, kein TCP, `network_mode: none`)                                                                                                                                                    |
 | Timeout / Cache-TTL | `NLP_TIMEOUT_MS`, `NLP_CACHE_TTL_SECONDS` (Default 1800 s)                                                                                                                                                         |
 | Image               | `SPACY_IMAGE` (getrennt von `ARSNOVA_IMAGE`)                                                                                                                                                                       |
@@ -109,6 +109,9 @@ spaCy läuft als eigener Sidecar hinter dem Backend. Die automatischen Produktio
 | Lokal (Docker-App)  | `npm run docker:up:nlp` plus `NLP_ENABLED=true` im App-Container                                                                                                                                                   |
 | Lokal (Host-npm)    | `npm run dev` startet den Sidecar (`/tmp/arsnova-nlp.sock`, `NLP_ENABLED=true` nur im Backend-Prozess). Locale-Build: `npm run spacy:macos-dev`. Docker-Volume `/run/spacy/nlp.sock` ist für Host-Node unsichtbar. |
 | Limits              | 1 CPU / 1 GiB RAM / 64 PIDs, non-root, read-only                                                                                                                                                                   |
+
+Für den Abschaltweg nach einem automatischen Produktionsrelease gilt der
+[manuelle Digest-Deploy](../operations/PRODUCTION-TEXT-SIDECARS.md#spacy-vorübergehend-abschalten).
 
 Cache: Redis persistiert ausschließlich fertige, sessiongebundene Snapshots (`Session-ID + Kanal + Metrik + Normalisierung + maxNgramLength + snapshotHash`). Normalisierte Einzeltokens werden wegen ihres globalen, nicht sessiongebundenen Lebenszyklus nicht persistent gecacht; der Rollout-Sweep entfernt vorhandene Altwerte unter `nlp:wc:text:*`. Transiente Fehler (`TIMEOUT`, `SIDECAR_UNAVAILABLE`, `INVALID_RESPONSE`) und `NLP_DISABLED` werden nicht gecacht. Telemetrie loggt Dauer, Fallback und Cache-Hits ohne Rohtexte.
 

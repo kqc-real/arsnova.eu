@@ -180,7 +180,8 @@ if (process.argv[1] === '-' || process.argv[1] === fileURLToPath(import.meta.url
       if (process.env.NLP_ENABLED !== 'true') {
         throw new Error('NLP_ENABLED muss im App-Container true sein.');
       }
-      const modelId = await checkGermanSingleWordLemma(process.env.NLP_SOCKET_PATH);
+      const socket = process.env.NLP_SOCKET_PATH?.trim() || undefined;
+      const modelId = await checkGermanSingleWordLemma(socket);
       console.log(`Deutsche spaCy-Lemmatisierung für Einzelwörter bereit (${modelId}).`);
     } else {
       console.log(JSON.stringify(await checkTextAnalysis()));
