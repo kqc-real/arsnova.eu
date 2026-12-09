@@ -57,51 +57,59 @@ export function formatNewsInstanceText(text: string, instanceOrigin: string): st
   );
 }
 
-/** Rebase News links while preserving their labels, locale, query and fragment. */
-function rebaseNewsLinks(html: string, instanceOrigin: string): string {
-  return html.replaceAll(
-    /(<a\b[^>]*?\shref=")([^"]+)("[^>]*>)([\s\S]*?)(<\/a>)/gi,
-    (match, before: string, href: string, after: string, label: string, close: string) => {
-      try {
-        const url = new URL(href, `${instanceOrigin}/`);
-        if (
-          (url.protocol !== 'https:' && url.protocol !== 'http:') ||
-          url.username ||
-          url.password ||
-          (!priorAppHosts.has(url.hostname.replace(/^www\./, '')) && url.origin !== instanceOrigin)
-        ) {
-          return match;
-        }
+/** Rebase a News link while preserving its locale, query and fragment. */
+function rebaseNewsLink(href: string, instanceOrigin: string): string {
+  try {
+    const url = new URL(href, `${instanceOrigin}/`);
+    if (
+      (url.protocol !== 'https:' && url.protocol !== 'http:') ||
+      url.username ||
+      url.password ||
+      (!priorAppHosts.has(url.hostname.replace(/^www\./, '')) && url.origin !== instanceOrigin)
+    ) {
+      return href;
+    }
 
-        const demoFile = url.pathname.match(localDemoAsset)?.[1];
-        const useBrandedPdf = demoFile && DEMO_PDF_FILE_PATTERN.test(demoFile);
-        if (!useBrandedPdf && !/^https?:\/\//i.test(href)) return match;
-        const pathname = useBrandedPdf ? instanceDemoPdfPath(demoFile) : url.pathname;
-        const target = `${instanceOrigin}${pathname}${url.search}${url.hash}`;
-        return `${before}${target}${after}${label === href ? target : label}${close}`;
-      } catch {
-        return match;
-      }
-    },
-  );
+    const demoFile = url.pathname.match(localDemoAsset)?.[1];
+    const useBrandedPdf = demoFile && DEMO_PDF_FILE_PATTERN.test(demoFile);
+    if (!useBrandedPdf && !/^https?:\/\//i.test(href)) return href;
+    const pathname = useBrandedPdf ? instanceDemoPdfPath(demoFile) : url.pathname;
+    return `${instanceOrigin}${pathname}${url.search}${url.hash}`;
+  } catch {
+    return href;
+  }
 }
 
 /** Apply the current brand to rendered, sanitized News in the browser or a static document. */
 export function formatNewsInstanceHtml(html: string, instanceOrigin: string): string {
-  return rebaseNewsLinks(html, instanceOrigin).replaceAll(
-    /<(?:[^>"']|"[^"]*"|'[^']*')*>|[^<]+/g,
-    (part) => {
-      if (!part.startsWith('<')) return formatNewsInstanceText(part, instanceOrigin);
-      return part.replaceAll(
-        /(\s)(src|title|alt|aria-label)="([^"]*)"/gi,
-        (_match, space: string, name: string, value: string) => {
-          const branded =
-            name === 'src'
-              ? value.replace(legacyImageOrigin, instanceOrigin)
-              : formatNewsInstanceText(value, instanceOrigin);
-          return `${space}${name}="${branded}"`;
-        },
-      );
-    },
-  );
+  let link: { href: string; branded: string } | undefined;
+  // Match a single HTML tag or text run at a time. Never scan across tags for a closing anchor.
+  return html.replaceAll(/<(?:[^<>"']|"[^"]*"|'[^']*')*>|[^<]+/g, (part) => {
+    if (!part.startsWith('<')) {
+      if (link && part === link.href) return link.branded;
+      return formatNewsInstanceText(part, instanceOrigin);
+    }
+    const opensLink = /^<a(?:\s|>)/i.test(part);
+    if (opensLink || /^<\/a\s*>/i.test(part)) link = undefined;
+    return part.replaceAll(
+      /(\s)(href|src|title|alt|aria-label)="([^"]*)"/gi,
+      (_match, space: string, name: string, value: string) => {
+        let branded = value;
+        switch (name.toLowerCase()) {
+          case 'href':
+            if (opensLink) {
+              branded = rebaseNewsLink(value, instanceOrigin);
+              link = { href: value, branded };
+            }
+            break;
+          case 'src':
+            branded = value.replace(legacyImageOrigin, instanceOrigin);
+            break;
+          default:
+            branded = formatNewsInstanceText(value, instanceOrigin);
+        }
+        return `${space}${name}="${branded}"`;
+      },
+    );
+  });
 }

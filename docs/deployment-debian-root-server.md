@@ -6,8 +6,8 @@
 > Zertifikat und `PUBLIC_FRONTEND_URL` gemeinsam anpassen. Beim Start wählt die
 > App anhand dieser URL die Textmarke, instanzbezogene News-Links und das
 > Installationsmanifest. Sie erstellt instanzbezogene PWA-Screenshots und
-> Beispielberichte beim ersten Abruf und hält sie bis zum Neustart im lokalen
-> temporären Verzeichnis bereit. Neue Beispiel-PDFs belegen denselben
+> Beispielberichte beim ersten Abruf und hält sie bis zum Neustart im Speicher
+> der jeweiligen App-Replik. Neue Beispiel-PDFs belegen denselben
 > Render-Slot wie Session-Exporte. Bei belegtem Slot meldet der Abruf HTTP 429
 > und kann erneut versucht werden. Für den GitHub-Deploy muss `DEPLOY_HOST`
 > ein öffentlich über HTTPS erreichbarer Hostname sein.

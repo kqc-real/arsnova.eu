@@ -38,6 +38,15 @@ describe('Instanz-URLs in News', () => {
     );
   });
 
+  it('aktualisiert ausgeschriebene PDF-Linkziele, ohne den folgenden Text zu verändern', () => {
+    const old = 'https://arsnova.eu/de/assets/demo/demo-session-results-30.de.pdf';
+    const target = `${instance}/instance-assets/demo/demo-session-results-30.de.pdf`;
+    const html = `<a class="download" href="${old}"><strong>${old}</strong></a> <span>Kontakt</span>`;
+    expect(formatNewsInstanceHtml(html, instance)).toBe(
+      `<a class="download" href="${target}"><strong>${target}</strong></a> <span>Kontakt</span>`,
+    );
+  });
+
   it('erhält externe Ziele, Info-Links und die Kontaktadresse', () => {
     const html = [
       '<a href="https://info.arsnova.eu/">Projekt</a>',

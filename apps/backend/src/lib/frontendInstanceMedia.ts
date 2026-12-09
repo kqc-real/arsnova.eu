@@ -1,11 +1,10 @@
-import { existsSync, readFileSync } from 'node:fs';
-import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
-import { dirname, join, resolve } from 'node:path';
+import { createHash } from 'node:crypto';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { join, resolve } from 'node:path';
 import {
   APP_LOCALES,
-  DEMO_PDF_FILE_PATTERN,
   INSTANCE_MEDIA_PATH,
-  instanceDemoPdfPath,
   PWA_SCREENSHOT_FILE_PATTERN,
   resolveInstanceName,
   resolveInstanceOrigin,
@@ -85,116 +84,116 @@ export async function renderInstanceScreenshot(
   return sharp(base).composite(overlays).png().toBuffer();
 }
 
-/** Serves public demo media. Only the shipped pictures and report fixtures can be requested. */
+const loadBundledFixture = createRequire(__filename);
+const demoFixtures = {
+  de: () => loadBundledFixture('../../assets/instance-branding/reports/de.json') as unknown,
+  en: () => loadBundledFixture('../../assets/instance-branding/reports/en.json') as unknown,
+  fr: () => loadBundledFixture('../../assets/instance-branding/reports/fr.json') as unknown,
+  es: () => loadBundledFixture('../../assets/instance-branding/reports/es.json') as unknown,
+  it: () => loadBundledFixture('../../assets/instance-branding/reports/it.json') as unknown,
+};
+
+/** Registers only bundled media. Requests never supply a file name to the filesystem. */
 export function createFrontendInstanceMediaRouter(
   frontendDist: string,
-  instanceDist: string,
   publicUrl: string | undefined,
 ): express.Router {
   const router = express.Router();
   const instanceOrigin = resolveInstanceOrigin(publicUrl);
+  const instanceName = resolveInstanceName(instanceOrigin);
   const screens = join(brandingAssets, 'screenshots');
   const templates = JSON.parse(readFileSync(join(screens, 'labels.json'), 'utf8')) as Record<
     string,
     ScreenshotTemplate
   >;
-  const cache = join(instanceDist, '.media-cache');
-  const pending = new Map<string, Promise<string>>();
-  let queue: Promise<unknown> = Promise.resolve();
+  const localePrefixes = ['', ...APP_LOCALES.map((locale) => `/${locale}`)];
+  let queue: Promise<void> = Promise.resolve();
 
-  const cachedFile = (name: string, render: () => Promise<Buffer>): Promise<string> => {
-    const output = join(cache, name);
-    if (existsSync(output)) return Promise.resolve(output);
-    const existing = pending.get(name);
-    if (existing) return existing;
+  function registerMedia(
+    directory: 'icons' | 'demo',
+    files: string[],
+    render: () => Promise<Buffer>,
+  ): void {
+    let cached: Promise<{ body: Buffer; etag: string }> | undefined;
+    const routes = files.map((name) => `${INSTANCE_MEDIA_PATH}/${directory}/${name}`);
+    router.get(routes, async (_req, res) => {
+      if (!cached) {
+        cached = queue
+          .then(render)
+          .then((body) => ({
+            body,
+            etag: `"${createHash('sha256').update(body).digest('hex')}"`,
+          }))
+          .catch((error: unknown) => {
+            cached = undefined;
+            throw error;
+          });
+        queue = cached.then(
+          () => undefined,
+          () => undefined,
+        );
+      }
 
-    // Keep cold starts bounded across assets and share concurrent requests for the same file.
-    const build = queue.then(async () => {
-      await mkdir(dirname(output), { recursive: true });
-      const tmp = `${output}.tmp`;
-      await writeFile(tmp, await render());
-      await rename(tmp, output);
-      return output;
+      try {
+        const { body, etag } = await cached;
+        res.set({ 'Cache-Control': 'public, max-age=0', ETag: etag });
+        res.type(directory === 'demo' ? 'pdf' : 'png').send(body);
+      } catch (error) {
+        if (!(error instanceof TRPCError)) throw error;
+        res.set('Cache-Control', 'no-store').sendStatus(getHTTPStatusCodeFromError(error));
+      }
     });
-    pending.set(name, build);
-    const release = () => {
-      pending.delete(name);
-    };
-    queue = build.then(release, release);
-    return build;
-  };
 
-  router.get(`${INSTANCE_MEDIA_PATH}/icons/:file`, async (req, res) => {
-    const name = req.params.file;
-    if (!PWA_SCREENSHOT_FILE_PATTERN.test(name)) {
-      res.sendStatus(404);
-      return;
-    }
-    const template = Object.hasOwn(templates, name) ? templates[name] : undefined;
-    if (!template) {
-      const file = [...APP_LOCALES, '']
-        .map((locale) => join(frontendDist, locale, 'assets', 'icons', name))
-        .find(existsSync);
-      if (file) res.sendFile(file);
-      else res.sendStatus(404);
-      return;
-    }
-    res.sendFile(
-      await cachedFile(name, async () =>
-        renderInstanceScreenshot(await readFile(join(screens, name)), template, instanceOrigin),
-      ),
-      { dotfiles: 'allow' },
-    );
-  });
+    files.forEach((name, index) => {
+      const oldRoutes = localePrefixes.map((prefix) => `${prefix}/assets/${directory}/${name}`);
+      router.get(oldRoutes, (_req, res) => res.redirect(302, routes[index]));
+    });
+  }
 
-  router.get(`${INSTANCE_MEDIA_PATH}/demo/:file`, async (req, res) => {
-    const match = req.params.file.match(DEMO_PDF_FILE_PATTERN);
-    if (!match) {
-      res.sendStatus(404);
-      return;
+  const screenshots = new Map<string, Buffer>();
+  for (const locale of [...APP_LOCALES, '']) {
+    const icons = join(frontendDist, locale, 'assets', 'icons');
+    if (!existsSync(icons)) continue;
+    for (const name of readdirSync(icons)) {
+      if (
+        PWA_SCREENSHOT_FILE_PATTERN.test(name) &&
+        !Object.hasOwn(templates, name) &&
+        !screenshots.has(name)
+      ) {
+        screenshots.set(name, readFileSync(join(icons, name)));
+      }
     }
-    const [, locale = 'de', pdfUa] = match;
-    const name = `demo-session-results-30.${locale}${pdfUa ?? ''}.pdf`;
-    try {
-      const file = await cachedFile(name, async () => {
-        const fixture = await readFile(join(brandingAssets, 'reports', `${locale}.json`), 'utf8');
-        const data = SessionExportDTOSchema.parse(JSON.parse(fixture));
-        return pdfConcurrencyLimiter.run('demo-report', (beforeRender) =>
+  }
+  for (const [name, template] of Object.entries(templates)) {
+    const base = readFileSync(join(screens, name));
+    registerMedia('icons', [name], () => renderInstanceScreenshot(base, template, instanceOrigin));
+  }
+  for (const [name, body] of screenshots) {
+    registerMedia('icons', [name], () => Promise.resolve(body));
+  }
+
+  for (const locale of APP_LOCALES) {
+    const data = SessionExportDTOSchema.parse(demoFixtures[locale]());
+    for (const profile of ['visual', 'pdfUa'] as const) {
+      const suffix = profile === 'pdfUa' ? '-pdfua' : '';
+      const files = [`demo-session-results-30.${locale}${suffix}.pdf`];
+      if (locale === 'de') files.push(`demo-session-results-30${suffix}.pdf`);
+      registerMedia('demo', files, () =>
+        pdfConcurrencyLimiter.run('demo-report', (beforeRender) =>
           buildSessionResultsPdf(data, {
             localeId: locale,
-            profile: pdfUa ? 'pdfUa' : 'visual',
-            instanceName: resolveInstanceName(instanceOrigin),
+            profile,
+            instanceName,
             quizContentLocale: locale,
             includeTeachingNotes: true,
             fetchExternalImages: false,
             beforeRender,
           }),
-        );
-      });
-      res.sendFile(file, { dotfiles: 'allow' });
-    } catch (error) {
-      if (!(error instanceof TRPCError)) throw error;
-      res.set('Cache-Control', 'no-store').sendStatus(getHTTPStatusCodeFromError(error));
+        ),
+      );
     }
-  });
+  }
 
-  router.get(/^\/(?:[a-z]{2}\/)?assets\/demo\/([^/]+\.pdf)$/, (req, res, next) => {
-    const name = req.params[0] ?? '';
-    if (DEMO_PDF_FILE_PATTERN.test(name)) {
-      res.redirect(302, instanceDemoPdfPath(name));
-    } else {
-      next();
-    }
-  });
-
-  router.get(/^\/(?:[a-z]{2}\/)?assets\/icons\/([^/]+\.png)$/, (req, res, next) => {
-    const name = req.params[0] ?? '';
-    if (PWA_SCREENSHOT_FILE_PATTERN.test(name)) {
-      res.redirect(302, `${INSTANCE_MEDIA_PATH}/icons/${name}`);
-    } else {
-      next();
-    }
-  });
-
+  router.use(INSTANCE_MEDIA_PATH, (_req, res) => res.sendStatus(404));
   return router;
 }

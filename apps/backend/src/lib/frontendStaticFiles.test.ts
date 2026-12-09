@@ -42,6 +42,8 @@ describe('Frontend-Dateien vor dem SPA-Fallback', () => {
     frontendDist = await mkdtemp(join(tmpdir(), 'arsnova-frontend-files-'));
     await mkdir(join(frontendDist, 'de/media'), { recursive: true });
     await mkdir(join(frontendDist, 'de/assets/demo'), { recursive: true });
+    await mkdir(join(frontendDist, 'de/assets/icons'), { recursive: true });
+    await writeFile(join(frontendDist, 'de/assets/icons/screenshot-wide-quiz.png'), 'png');
     await writeFile(join(frontendDist, 'de/assets/demo/bild-012345abcdef.webp'), 'webp');
     await writeFile(join(frontendDist, 'de/assets/demo/bild.webp'), 'webp');
     await writeFile(join(frontendDist, 'de/media/test.woff2'), 'wOF2');
@@ -71,7 +73,7 @@ describe('Frontend-Dateien vor dem SPA-Fallback', () => {
     writeFrontendInstanceDist(frontendDist, variantDist, instanceOrigin);
 
     const app = express();
-    app.use(createFrontendInstanceMediaRouter(frontendDist, variantDist, instanceOrigin));
+    app.use(createFrontendInstanceMediaRouter(frontendDist, instanceOrigin));
     app.use(createFrontendStaticFilesRouter(frontendDist, 'de', variantDist));
     app.get(/.*/, (_req, res) =>
       res.status(200).type('html').send('<!doctype html><title>App</title>'),
@@ -121,6 +123,21 @@ describe('Frontend-Dateien vor dem SPA-Fallback', () => {
     expect(response.status).toBe(302);
     expect(response.headers.get('location')).toBe(target);
   });
+
+  it('liefert ein mitgeliefertes PWA-Bild unter seinem Medienpfad aus', async () => {
+    const response = await fetch(`${baseUrl}/instance-assets/icons/screenshot-wide-quiz.png`);
+    expect(response.status).toBe(200);
+    expect(response.headers.get('content-type')).toBe('image/png');
+    expect(response.headers.get('etag')).toBeTruthy();
+    expect(await response.text()).toBe('png');
+  });
+
+  it.each(['/instance-assets/demo/unbekannt.pdf', '/instance-assets/icons/unbekannt.png'])(
+    'antwortet mit 404 für unbekannte Medien unter %s',
+    async (url) => {
+      expect((await fetch(`${baseUrl}${url}`)).status).toBe(404);
+    },
+  );
 
   it('teilt die kalte PDF-Erzeugung zwischen gleichzeitigen Anfragen und dem Legacy-Alias', async () => {
     const [current, legacy] = await Promise.all([
