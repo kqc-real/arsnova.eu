@@ -72,7 +72,7 @@ async function acquireSharedLease() {
   };
 }
 
-export type PdfJobSource = 'session-history' | 'session-host';
+export type PdfJobSource = 'session-history' | 'session-host' | 'demo-report';
 
 export type PdfConcurrencySnapshot = {
   activeJobs: number;

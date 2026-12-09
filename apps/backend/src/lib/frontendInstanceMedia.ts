@@ -11,9 +11,12 @@ import {
   resolveInstanceOrigin,
   SessionExportDTOSchema,
 } from '@arsnova/shared-types';
+import { TRPCError } from '@trpc/server';
+import { getHTTPStatusCodeFromError } from '@trpc/server/http';
 import express from 'express';
 import qrcode from 'qrcode-generator';
 import sharp from 'sharp';
+import { pdfConcurrencyLimiter } from './pdfConcurrencyLimiter';
 import { buildSessionResultsPdf } from './session-results-report-pdf';
 
 const brandingAssets = resolve(__dirname, '../../assets/instance-branding');
@@ -152,20 +155,27 @@ export function createFrontendInstanceMediaRouter(
     }
     const [, locale = 'de', pdfUa] = match;
     const name = `demo-session-results-30.${locale}${pdfUa ?? ''}.pdf`;
-    res.sendFile(
-      await cachedFile(name, async () => {
+    try {
+      const file = await cachedFile(name, async () => {
         const fixture = await readFile(join(brandingAssets, 'reports', `${locale}.json`), 'utf8');
-        return buildSessionResultsPdf(SessionExportDTOSchema.parse(JSON.parse(fixture)), {
-          localeId: locale,
-          profile: pdfUa ? 'pdfUa' : 'visual',
-          instanceName: resolveInstanceName(instanceOrigin),
-          quizContentLocale: locale,
-          includeTeachingNotes: true,
-          fetchExternalImages: false,
-        });
-      }),
-      { dotfiles: 'allow' },
-    );
+        const data = SessionExportDTOSchema.parse(JSON.parse(fixture));
+        return pdfConcurrencyLimiter.run('demo-report', (beforeRender) =>
+          buildSessionResultsPdf(data, {
+            localeId: locale,
+            profile: pdfUa ? 'pdfUa' : 'visual',
+            instanceName: resolveInstanceName(instanceOrigin),
+            quizContentLocale: locale,
+            includeTeachingNotes: true,
+            fetchExternalImages: false,
+            beforeRender,
+          }),
+        );
+      });
+      res.sendFile(file, { dotfiles: 'allow' });
+    } catch (error) {
+      if (!(error instanceof TRPCError)) throw error;
+      res.set('Cache-Control', 'no-store').sendStatus(getHTTPStatusCodeFromError(error));
+    }
   });
 
   router.get(/^\/(?:[a-z]{2}\/)?assets\/demo\/([^/]+\.pdf)$/, (req, res, next) => {

@@ -7,8 +7,10 @@
 > App anhand dieser URL die Textmarke, instanzbezogene News-Links und das
 > Installationsmanifest. Sie erstellt instanzbezogene PWA-Screenshots und
 > Beispielberichte beim ersten Abruf und hält sie bis zum Neustart im lokalen
-> temporären Verzeichnis bereit. Für den GitHub-Deploy
-> muss `DEPLOY_HOST` ein öffentlich über HTTPS erreichbarer Hostname sein.
+> temporären Verzeichnis bereit. Neue Beispiel-PDFs belegen denselben
+> Render-Slot wie Session-Exporte. Bei belegtem Slot meldet der Abruf HTTP 429
+> und kann erneut versucht werden. Für den GitHub-Deploy muss `DEPLOY_HOST`
+> ein öffentlich über HTTPS erreichbarer Hostname sein.
 >
 > Bei akuten Störungen hilft die [Server-Erste-Hilfe](server-erste-hilfe.md).
 

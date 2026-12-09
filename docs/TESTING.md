@@ -351,6 +351,7 @@ kein `compose build` auf dem Produktionsserver; lokal/CI z. B. wie der Docker-Bu
 ```bash
 npm test -w @arsnova/backend -- --run \
   src/lib/pdfConcurrencyLimiter.test.ts \
+  src/lib/frontendStaticFiles.test.ts \
   src/lib/pdfWorkerTransport.test.ts \
   src/lib/safeExternalImageFetch.test.ts \
   src/lib/pdfImageNormalizer.test.ts \

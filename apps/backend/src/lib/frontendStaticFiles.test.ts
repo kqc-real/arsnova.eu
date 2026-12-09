@@ -4,15 +4,29 @@ import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import type { Server } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { createFrontendStaticFilesRouter } from './frontendStaticFiles';
 import { prepareFrontendInstanceDist, writeFrontendInstanceDist } from './frontendInstanceDist';
 import { createFrontendInstanceMediaRouter } from './frontendInstanceMedia';
-import { buildSessionResultsPdf } from './session-results-report-pdf';
+import { PDF_EXPORT_LEASE_KEY, PdfConcurrencyLimiter } from './pdfConcurrencyLimiter';
+import {
+  buildSessionResultsPdf,
+  type BuildSessionResultsPdfOptions,
+} from './session-results-report-pdf';
 
+const redisMock = vi.hoisted(() => ({ set: vi.fn(), eval: vi.fn() }));
+vi.mock('../redis', () => ({ getRedis: () => redisMock }));
 vi.mock('./session-results-report-pdf', () => ({
-  buildSessionResultsPdf: vi.fn(async () => Buffer.from('%PDF-1.7')),
+  buildSessionResultsPdf: vi.fn(async (_data, options?: BuildSessionResultsPdfOptions) => {
+    await options?.beforeRender?.();
+    return Buffer.from('%PDF-1.7');
+  }),
 }));
+
+afterEach(() => {
+  vi.unstubAllEnvs();
+  vi.clearAllMocks();
+});
 
 const instanceOrigin = 'https://training.example.org';
 const manifestUrl = '/de/manifest.webmanifest';
@@ -121,6 +135,69 @@ describe('Frontend-Dateien vor dem SPA-Fallback', () => {
       expect.any(Object),
       expect.objectContaining({ instanceName: 'training.example.org', fetchExternalImages: false }),
     );
+  });
+
+  it('lehnt ein ungecachtes Beispiel-PDF bei einer aktiven Export-Reservierung ab und rendert es beim nächsten Abruf', async () => {
+    vi.stubEnv('PDF_SHARED_LIMIT_ENABLED', 'true');
+    vi.stubEnv('PDF_RENDER_MODE', 'worker');
+    redisMock.set
+      .mockResolvedValueOnce('OK')
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce('OK');
+    redisMock.eval.mockResolvedValue(1);
+    const started = Promise.withResolvers<void>();
+    const finished = Promise.withResolvers<void>();
+    const sessionExport = new PdfConcurrencyLimiter().run('session-host', async () => {
+      started.resolve();
+      await finished.promise;
+    });
+    const url = `${baseUrl}/instance-assets/demo/demo-session-results-30.en.pdf`;
+
+    try {
+      await started.promise;
+      const blocked = await fetch(url);
+      expect(blocked.status).toBe(429);
+      expect(blocked.headers.get('cache-control')).toBe('no-store');
+      expect(buildSessionResultsPdf).not.toHaveBeenCalled();
+    } finally {
+      finished.resolve();
+      await sessionExport;
+    }
+
+    const retry = await fetch(url);
+    expect(retry.status).toBe(200);
+    expect(await retry.text()).toBe('%PDF-1.7');
+    const owner = redisMock.set.mock.calls[2]?.[1];
+    expect(redisMock.eval).toHaveBeenCalledWith(
+      expect.stringContaining('PEXPIRE'),
+      1,
+      PDF_EXPORT_LEASE_KEY,
+      owner,
+      expect.any(Number),
+    );
+    expect(redisMock.eval).toHaveBeenLastCalledWith(
+      expect.stringContaining('DEL'),
+      1,
+      PDF_EXPORT_LEASE_KEY,
+      owner,
+    );
+  });
+
+  it('liefert bei verlorener PDF-Reservierung vor dem Rendern keinen Bericht aus', async () => {
+    vi.stubEnv('PDF_SHARED_LIMIT_ENABLED', 'true');
+    vi.stubEnv('PDF_RENDER_MODE', 'worker');
+    redisMock.set.mockResolvedValue('OK');
+    redisMock.eval.mockResolvedValueOnce(0).mockResolvedValue(1);
+    const url = `${baseUrl}/instance-assets/demo/demo-session-results-30.fr-pdfua.pdf`;
+
+    const expired = await fetch(url);
+    expect(expired.status).toBe(503);
+    expect(expired.headers.get('cache-control')).toBe('no-store');
+    expect(expired.headers.get('content-type')).not.toContain('application/pdf');
+
+    const retry = await fetch(url);
+    expect(retry.status).toBe(200);
+    expect(await retry.text()).toBe('%PDF-1.7');
   });
 
   it('setzt bei vorgerenderten News instanzbezogene Links und erhält die Kontaktadresse', async () => {
