@@ -1,8 +1,10 @@
 import { PDFDict, PDFDocument, PDFName, PDFString } from 'pdf-lib';
+import { DEFAULT_INSTANCE_NAME, type InstanceName } from '@arsnova/shared-types';
 
 export interface EnhanceSessionResultsPdfUaOptions {
   /** Dokumenttitel für Info-Dict + XMP (dc:title). */
   documentTitle?: string;
+  instanceName?: InstanceName;
   /** BCP-47 / ISO-Sprache für Catalog Lang + XMP (z. B. de, en). */
   localeId?: string;
   /**
@@ -77,14 +79,15 @@ export async function enhanceSessionResultsPdfUa(
 ): Promise<Uint8Array> {
   try {
     const pdfDoc = await PDFDocument.load(pdfBytes.slice());
-    const title = options.documentTitle?.trim() || pdfDoc.getTitle()?.trim() || 'arsnova.eu';
+    const instanceName = options.instanceName ?? DEFAULT_INSTANCE_NAME;
+    const title = options.documentTitle?.trim() || pdfDoc.getTitle()?.trim() || instanceName;
     const lang = (options.localeId ?? 'de').trim().slice(0, 2).toLowerCase() || 'de';
     const now = new Date().toISOString().replace(/\.\d{3}Z$/, 'Z');
 
     pdfDoc.setTitle(title);
     pdfDoc.setLanguage(lang);
-    pdfDoc.setProducer('arsnova.eu');
-    pdfDoc.setCreator('arsnova.eu');
+    pdfDoc.setProducer(instanceName);
+    pdfDoc.setCreator(instanceName);
 
     let viewerPrefs = pdfDoc.catalog.lookup(PDFName.of('ViewerPreferences'));
     if (!(viewerPrefs instanceof PDFDict)) {
@@ -132,10 +135,10 @@ export async function enhanceSessionResultsPdfUa(
       xmlns:pdf="http://ns.adobe.com/pdf/1.3/"${pdfUaNs}>
       <dc:title><rdf:Alt><rdf:li xml:lang="x-default">${safeTitle}</rdf:li></rdf:Alt></dc:title>
       <dc:language><rdf:Bag><rdf:li>${escapeXml(lang)}</rdf:li></rdf:Bag></dc:language>
-      <xmp:CreatorTool>arsnova.eu</xmp:CreatorTool>
+      <xmp:CreatorTool>${instanceName}</xmp:CreatorTool>
       <xmp:CreateDate>${now}</xmp:CreateDate>
       <xmp:ModifyDate>${now}</xmp:ModifyDate>
-      <pdf:Producer>arsnova.eu</pdf:Producer>${pdfUaPart}
+      <pdf:Producer>${instanceName}</pdf:Producer>${pdfUaPart}
     </rdf:Description>
   </rdf:RDF>
 </x:xmpmeta>

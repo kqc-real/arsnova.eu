@@ -1,11 +1,12 @@
+import { APP_INSTANCE_NAME } from '../config/github.ts';
 import type { Messages } from './types';
 
 const en: Messages = {
   meta: {
-    homeTitle: 'arsnova.eu – AI-assisted live facilitation',
+    homeTitle: `${APP_INSTANCE_NAME} – AI-assisted live facilitation`,
     homeDescription:
       'Live quizzes, Q&A and Pulse Checks with transparent AI. Find shared themes and guide your session. Free, open source, no account required.',
-    siteNameInfo: 'arsnova.eu – Information',
+    siteNameInfo: `${APP_INSTANCE_NAME} – Information`,
     ogLocale: 'en_US',
   },
   nav: {
@@ -42,7 +43,7 @@ const en: Messages = {
   cta: {
     appOpen: 'Open app',
     quizCreate: 'Create a quiz',
-    backToApp: 'Back to arsnova.eu',
+    backToApp: `Back to ${APP_INSTANCE_NAME}`,
     tryLive: 'Try it live now',
     howItWorks: 'How it works',
     viewOpenSource: 'View source code',
@@ -307,7 +308,7 @@ const en: Messages = {
     demoAria: 'Laptop shows the presentation; the phone controls the session',
   },
   features: {
-    eyebrow: 'What sets arsnova.eu apart',
+    eyebrow: `What sets ${APP_INSTANCE_NAME} apart`,
     title: 'From participation to understanding',
     lead: 'Turn questions, answers and feedback into insights you can check. Identify shared concerns and decide how to continue your session.',
     peerInstructionDescription:
@@ -363,8 +364,7 @@ const en: Messages = {
       },
       {
         title: 'Word clouds with meaning',
-        description:
-          'Switch between “Words & phrases” and “Topics”. For free-text answers, arsnova.eu suggests word types suited to your question, such as concepts, activities or qualities. Q&A weighting also reveals disagreements.',
+        description: `Switch between “Words & phrases” and “Topics”. For free-text answers, ${APP_INSTANCE_NAME} suggests word types suited to your question, such as concepts, activities or qualities. Q&A weighting also reveals disagreements.`,
         icon: 'cloud',
       },
       {
@@ -484,7 +484,7 @@ const en: Messages = {
   accessibility: {
     eyebrow: 'Accessibility',
     title: 'WCAG 2.2 AA — so more learners can take part independently',
-    lead: 'For schools, universities and continuing education, accessibility is often a decisive criterion. arsnova.eu meets the Web Content Accessibility Guidelines (WCAG) 2.2 at Level AA — with keyboard use, screen-reader support, individually adjustable response time and accessibly structured PDF results reports.',
+    lead: `For schools, universities and continuing education, accessibility is often a decisive criterion. ${APP_INSTANCE_NAME} meets the Web Content Accessibility Guidelines (WCAG) 2.2 at Level AA — with keyboard use, screen-reader support, individually adjustable response time and accessibly structured PDF results reports.`,
     benefits: [
       {
         title: 'Keyboard operation',
@@ -512,7 +512,7 @@ const en: Messages = {
   trust: {
     eyebrow: 'Trust',
     title: 'Built on an established foundation',
-    lead: 'arsnova.eu is part of the ARSnova ecosystem, drawing on years of research, teaching practice, and education technology development.',
+    lead: `${APP_INSTANCE_NAME} is part of the ARSnova ecosystem, drawing on years of research, teaching practice, and education technology development.`,
     proofItems: [
       { value: 'Since 2012', label: 'ARSnova tradition in education and edtech' },
       { value: 'WCAG 2.2 AA', label: 'Verified accessibility for teaching and institutions' },
@@ -552,7 +552,7 @@ const en: Messages = {
   comparison: {
     eyebrow: 'Differentiation',
     title: 'Beyond polling',
-    lead: 'Mentimeter and Slido also offer word clouds and AI-powered grouping. arsnova.eu brings language analysis, shared topics, teaching insights and practical facilitation suggestions together on an open platform.',
+    lead: `Mentimeter and Slido also offer word clouds and AI-powered grouping. ${APP_INSTANCE_NAME} brings language analysis, shared topics, teaching insights and practical facilitation suggestions together on an open platform.`,
     points: [
       {
         title: 'Language in context',
@@ -610,8 +610,7 @@ const en: Messages = {
       },
       {
         question: 'Where is the data stored?',
-        answer:
-          'Your quiz library is stored in your browser. When you start a live session with a quiz, arsnova.eu sends a copy of the selected quiz to the server. AI text analysis is designed for self-hosted servers without an external AI service.',
+        answer: `Your quiz library is stored in your browser. When you start a live session with a quiz, ${APP_INSTANCE_NAME} sends a copy of the selected quiz to the server. AI text analysis is designed for self-hosted servers without an external AI service.`,
       },
       {
         question: 'Can I use my quiz library on another device or with colleagues?',
@@ -619,7 +618,7 @@ const en: Messages = {
           'Yes. Your library stays on your device, helping protect your data. Open it on another computer with a sync link rather than a USB drive. Share the same link with colleagues to use and edit the library together. Create the link in your quiz library and paste received links on the home page.',
       },
       {
-        question: 'Can I run arsnova.eu on my own infrastructure?',
+        question: `Can I run ${APP_INSTANCE_NAME} on my own infrastructure?`,
         answer:
           'Yes. The platform is open source and designed to run with Docker, PostgreSQL and Redis.',
       },
@@ -670,9 +669,8 @@ const en: Messages = {
           'Anyone running live audience participation in a class, seminar, training session, workshop, event, or meeting.',
       },
       {
-        question: 'Is arsnova.eu accessible?',
-        answer:
-          'arsnova.eu conforms to WCAG 2.2 Level AA. Core flows are keyboard-operable, screen readers announce status changes, response time on timed questions is individually adjustable (standard time, tenfold response time or no time limit), and the accessibly structured results report is PDF/UA-1-validated.',
+        question: `Is ${APP_INSTANCE_NAME} accessible?`,
+        answer: `${APP_INSTANCE_NAME} conforms to WCAG 2.2 Level AA. Core flows are keyboard-operable, screen readers announce status changes, response time on timed questions is individually adjustable (standard time, tenfold response time or no time limit), and the accessibly structured results report is PDF/UA-1-validated.`,
         link: { label: 'Open the accessibility statement', target: 'accessibility' },
       },
     ],
@@ -682,7 +680,7 @@ const en: Messages = {
     lead: 'Discover what matters to your group. Try live quizzes, Q&A, word clouds and the moderation compass in the app, or explore the open source code and deployment documentation.',
   },
   jsonLd: {
-    websiteName: 'arsnova.eu – Information',
+    websiteName: `${APP_INSTANCE_NAME} – Information`,
     webAppDescription:
       'Free, open-source live participation with quizzes, Q&A, Pulse Checks and transparent AI text analysis. Discover recurring expressions and shared topics, review original contributions and use the moderation compass. Create and host from your phone, without an account, and self-host if needed.',
     featureList: [

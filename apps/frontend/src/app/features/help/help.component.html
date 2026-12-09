@@ -39,8 +39,8 @@
           </span>
         </header>
         <p i18n="@@help.intro">
-          Wähle, in welcher Rolle du arsnova.eu nutzt. Hier findest du einen schnellen Einstieg und
-          gezielte Hilfe zu einzelnen Funktionen.
+          Wähle, in welcher Rolle du {{ instanceName }} nutzt. Hier findest du einen schnellen
+          Einstieg und gezielte Hilfe zu einzelnen Funktionen.
         </p>
 
         <button
@@ -50,7 +50,7 @@
           (click)="openProductFeedback($event)"
         >
           <mat-icon aria-hidden="true">insights</mat-icon>
-          <span i18n="@@productFeedback.inApp.action">arsnova.eu verbessern</span>
+          <span i18n="@@productFeedback.inApp.action">{{ instanceName }} verbessern</span>
         </button>
 
         <nav class="help-role-nav" i18n-aria-label="@@help.roleNavAria" aria-label="Rollenwahl">
@@ -128,7 +128,9 @@
             <span i18n="@@help.roleHostTitle">Ich leite eine Veranstaltung</span>
           </h2>
 
-          <h3 class="help-experience-title" i18n="@@help.newUserTitle">Neu bei arsnova.eu</h3>
+          <h3 class="help-experience-title" i18n="@@help.newUserTitle">
+            Neu bei {{ instanceName }}
+          </h3>
           <mat-accordion class="help-accordion" [multi]="true">
             <mat-expansion-panel
               #hostCapabilitiesPanel
@@ -138,7 +140,7 @@
             >
               <mat-expansion-panel-header>
                 <mat-panel-title i18n="@@help.hostCapabilitiesTitle"
-                  >Was kann ich mit arsnova.eu machen?</mat-panel-title
+                  >Was kann ich mit {{ instanceName }} machen?</mat-panel-title
                 >
               </mat-expansion-panel-header>
               <div
@@ -220,7 +222,7 @@
           </mat-accordion>
 
           <h3 class="help-experience-title" i18n="@@help.experiencedUserTitle">
-            Schon vertraut mit arsnova.eu
+            Schon vertraut mit {{ instanceName }}
           </h3>
           <mat-accordion class="help-accordion" [multi]="true">
             <mat-expansion-panel #hostFormatsPanel class="help-panel">
@@ -354,7 +356,7 @@
                   auf diesem Gerät. Auf der Startseite fügst du unter »Geteilte Sammlung nutzen«
                   einen empfangenen Link ein. Im Quiz-Editor kannst du Lernziele selbst anlegen und
                   bearbeiten. Über »Quiz mit KI erstellen« kannst du Vorlagen in einem externen Chat
-                  nutzen und das fertige JSON in arsnova.eu einfügen. Beim Session-Start
+                  nutzen und das fertige JSON in {{ instanceName }} einfügen. Beim Session-Start
                   konfigurierst du unter anderem Stil, Rangliste, Sound, Teams, Nicknamen, Timer und
                   Bonus-Codes.
                 </p>
@@ -377,7 +379,9 @@
             <span i18n="@@help.roleParticipantTitle">Ich nehme an einer Veranstaltung teil</span>
           </h2>
 
-          <h3 class="help-experience-title" i18n="@@help.newUserTitle">Neu bei arsnova.eu</h3>
+          <h3 class="help-experience-title" i18n="@@help.newUserTitle">
+            Neu bei {{ instanceName }}
+          </h3>
           <mat-accordion class="help-accordion" [multi]="true">
             <mat-expansion-panel
               #participantJoinPanel
@@ -395,9 +399,9 @@
                 [attr.inert]="participantJoinPanel.expanded ? null : ''"
               >
                 <p i18n="@@help.participantJoinBody">
-                  Scanne den QR-Code oder öffne arsnova.eu und gib den sechsstelligen Code ein. Du
-                  brauchst kein Konto. Je nach Einstellung der Veranstaltungsleitung nimmst du
-                  anonym, mit einem vorgegebenen Nickname oder mit einem selbst gewählten Namen
+                  Scanne den QR-Code oder öffne {{ instanceName }} und gib den sechsstelligen Code
+                  ein. Du brauchst kein Konto. Je nach Einstellung der Veranstaltungsleitung nimmst
+                  du anonym, mit einem vorgegebenen Nickname oder mit einem selbst gewählten Namen
                   teil.
                 </p>
               </div>
@@ -448,7 +452,7 @@
           </mat-accordion>
 
           <h3 class="help-experience-title" i18n="@@help.experiencedUserTitle">
-            Schon vertraut mit arsnova.eu
+            Schon vertraut mit {{ instanceName }}
           </h3>
           <mat-accordion class="help-accordion" [multi]="true">
             <mat-expansion-panel #participantChannelsPanel class="help-panel">
@@ -525,8 +529,8 @@
                   Für die Nutzung ist kein Konto erforderlich. Quiz-Inhalte der
                   Veranstaltungsleitung werden zunächst lokal im Browser gespeichert; während einer
                   Live-Session werden die für die Interaktion notwendigen Daten ausgetauscht.
-                  arsnova.eu ist Open Source und für einen datenschutzorientierten Betrieb in Europa
-                  ausgelegt. Einzelheiten findest du in der
+                  {{ instanceName }} ist Open Source und für einen datenschutzorientierten Betrieb
+                  in Europa ausgelegt. Einzelheiten findest du in der
                   <a [routerLink]="localizedPath('/legal/privacy')">Datenschutzerklärung</a>.
                 </p>
               </div>
@@ -535,8 +539,8 @@
             <mat-expansion-panel #commonAccessibilityPanel class="help-panel">
               <mat-expansion-panel-header>
                 <mat-panel-title i18n="@@help.commonAccessibilityTitle"
-                  >Welche Barrierefreiheitsfunktionen gibt es, und wie installiere ich arsnova.eu
-                  als App?</mat-panel-title
+                  >Welche Barrierefreiheitsfunktionen gibt es, und wie installiere ich
+                  {{ instanceName }} als App?</mat-panel-title
                 >
               </mat-expansion-panel-header>
               <div
@@ -544,10 +548,10 @@
                 [attr.inert]="commonAccessibilityPanel.expanded ? null : ''"
               >
                 <p i18n="@@help.commonAccessibilityBody">
-                  arsnova.eu lässt sich mit Tastatur, Screenreader und vergrößerter Darstellung
-                  bedienen. Nutze bei Bedarf die Kontrast- und Farbschemaoptionen der App oder
-                  deines Betriebssystems. Du kannst arsnova.eu außerdem als Progressive Web App
-                  installieren. Weitere Hinweise stehen in der
+                  {{ instanceName }} lässt sich mit Tastatur, Screenreader und vergrößerter
+                  Darstellung bedienen. Nutze bei Bedarf die Kontrast- und Farbschemaoptionen der
+                  App oder deines Betriebssystems. Du kannst {{ instanceName }} außerdem als
+                  Progressive Web App installieren. Weitere Hinweise stehen in der
                   <a [routerLink]="localizedPath('/legal/accessibility')"
                     >Erklärung zur Barrierefreiheit</a
                   >.

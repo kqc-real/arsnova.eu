@@ -1,3 +1,6 @@
+import { APP_INSTANCE_NAME, APP_URL_V3 } from './github';
+import { SITE_URL } from './site';
+
 const contactEmail = 'mail@arsnova.eu';
 
 /**
@@ -48,9 +51,9 @@ export const legal = {
 } as const;
 
 export const site = {
-  name: 'arsnova.eu',
-  landingUrl: 'https://info.arsnova.eu',
-  appUrl: 'https://arsnova.eu',
+  name: APP_INSTANCE_NAME,
+  landingUrl: SITE_URL.replace(/\/$/, ''),
+  appUrl: APP_URL_V3,
   landingLabel: 'Landing- und Informationsseite',
   appLabel: 'Live-Anwendung für Quiz, Abstimmungen und Q&A',
 } as const;

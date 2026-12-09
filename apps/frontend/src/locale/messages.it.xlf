@@ -115,8 +115,8 @@
         </context-group>
       </trans-unit>
       <trans-unit id="productFeedback.inApp.action" datatype="html">
-        <source>arsnova.eu verbessern</source>
-        <target>Aiutaci a migliorare arsnova.eu</target>
+        <source><x id="INTERPOLATION" equiv-text="{{ instanceName }}"/> verbessern</source>
+        <target>Aiutaci a migliorare <x id="INTERPOLATION" equiv-text="{{ instanceName }}"/></target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/app.component.html</context>
           <context context-type="linenumber">172</context>
@@ -143,16 +143,16 @@
         </context-group>
       </trans-unit>
       <trans-unit id="app.footer.infoLandingAria" datatype="html">
-        <source>Was arsnova.eu kann (öffnet in neuem Tab)</source>
-        <target>Cosa può fare arsnova.eu (si apre in una nuova scheda)</target>
+        <source>Was <x id="INTERPOLATION" equiv-text="this.instanceName"/> kann (öffnet in neuem Tab)</source>
+        <target>Cosa può fare <x id="INTERPOLATION" equiv-text="this.instanceName"/> (si apre in una nuova scheda)</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/app.component.html</context>
           <context context-type="linenumber">191</context>
         </context-group>
       </trans-unit>
       <trans-unit id="app.footer.infoLanding" datatype="html">
-        <source>Was arsnova.eu kann</source>
-        <target>Cosa può fare arsnova.eu</target>
+        <source>Was <x id="INTERPOLATION" equiv-text="{{ instanceName }}"/> kann</source>
+        <target>Cosa può fare <x id="INTERPOLATION" equiv-text="{{ instanceName }}"/></target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/app.component.html</context>
           <context context-type="linenumber">196</context>
@@ -163,8 +163,8 @@
         </context-group>
       </trans-unit>
       <trans-unit id="app.footer.infoLandingOfflineAria" datatype="html">
-        <source>Was arsnova.eu kann – derzeit offline nicht erreichbar</source>
-        <target>Cosa può fare arsnova.eu – attualmente non disponibile offline</target>
+        <source>Was <x id="INTERPOLATION" equiv-text="this.instanceName"/> kann – derzeit offline nicht erreichbar</source>
+        <target>Cosa può fare <x id="INTERPOLATION" equiv-text="this.instanceName"/> – attualmente non disponibile offline</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/app.component.html</context>
           <context context-type="linenumber">207</context>
@@ -4641,8 +4641,8 @@
         </context-group>
       </trans-unit>
       <trans-unit id="admin.productFeedback.exportLlmIntro" datatype="html">
-        <source> Du erhältst eine Markdown-Datei mit Auswertungsprompt, Kennzahlen und Fällen. arsnova.eu ruft kein Modell auf; du fügst die Datei in einem Dienst deiner Wahl ein.</source>
-        <target>Ricevi un file Markdown con istruzione di analisi, indicatori e casi. arsnova.eu non chiama alcun modello; incolli il file in un servizio a tua scelta.</target>
+        <source> Du erhältst eine Markdown-Datei mit Auswertungsprompt, Kennzahlen und Fällen. <x id="INTERPOLATION" equiv-text="{{ instanceName }}"/> ruft kein Modell auf; du fügst die Datei in einem Dienst deiner Wahl ein. </source>
+        <target>Ricevi un file Markdown con istruzione di analisi, indicatori e casi. <x id="INTERPOLATION" equiv-text="{{ instanceName }}"/> non chiama alcun modello; incolli il file in un servizio a tua scelta.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/admin-product-feedback-llm-export-dialog.component.html</context>
           <context context-type="linenumber">13,16</context>
@@ -4657,8 +4657,8 @@
         </context-group>
       </trans-unit>
       <trans-unit id="admin.productFeedback.exportLlmIncludeHint" datatype="html">
-        <source> Die Datei verlässt arsnova.eu. Nutze ein Modell deiner Institution oder entferne die Texte vorher.</source>
-        <target>Questo file lascia arsnova.eu. Usa un modello della tua istituzione oppure rimuovi prima i testi.</target>
+        <source> Die Datei verlässt <x id="INTERPOLATION" equiv-text="{{ instanceName }}"/>. Nutze ein Modell deiner Institution oder entferne die Texte vorher. </source>
+        <target>Questo file lascia <x id="INTERPOLATION" equiv-text="{{ instanceName }}"/>. Usa un modello della tua istituzione oppure rimuovi prima i testi.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/admin-product-feedback-llm-export-dialog.component.html</context>
           <context context-type="linenumber">31,34</context>
@@ -8870,8 +8870,8 @@
         </context-group>
       </trans-unit>
       <trans-unit id="help.intro" datatype="html">
-        <source> Wähle, in welcher Rolle du arsnova.eu nutzt. Hier findest du einen schnellen Einstieg und gezielte Hilfe zu einzelnen Funktionen.</source>
-        <target>Scegli il tuo ruolo su arsnova.eu. Qui trovi una guida rapida e indicazioni mirate sulle singole funzioni.</target>
+        <source> Wähle, in welcher Rolle du <x id="INTERPOLATION" equiv-text="{{ instanceName }}"/> nutzt. Hier findest du einen schnellen Einstieg und gezielte Hilfe zu einzelnen Funktionen. </source>
+        <target>Scegli il tuo ruolo su <x id="INTERPOLATION" equiv-text="{{ instanceName }}"/>. Qui trovi una guida rapida e indicazioni mirate sulle singole funzioni.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/help/help.component.html</context>
           <context context-type="linenumber">41,44</context>
@@ -8942,8 +8942,8 @@
         </context-group>
       </trans-unit>
       <trans-unit id="help.newUserTitle" datatype="html">
-        <source>Neu bei arsnova.eu</source>
-        <target>Prima volta su arsnova.eu</target>
+        <source> Neu bei <x id="INTERPOLATION" equiv-text="{{ instanceName }}"/> </source>
+        <target>Prima volta su <x id="INTERPOLATION" equiv-text="{{ instanceName }}"/></target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/help/help.component.html</context>
           <context context-type="linenumber">131</context>
@@ -8954,8 +8954,8 @@
         </context-group>
       </trans-unit>
       <trans-unit id="help.hostCapabilitiesTitle" datatype="html">
-        <source>Was kann ich mit arsnova.eu machen?</source>
-        <target>Cosa posso fare con arsnova.eu?</target>
+        <source>Was kann ich mit <x id="INTERPOLATION" equiv-text="{{ instanceName }}"/> machen?</source>
+        <target>Cosa posso fare con <x id="INTERPOLATION" equiv-text="{{ instanceName }}"/>?</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/help/help.component.html</context>
           <context context-type="linenumber">141</context>
@@ -9026,8 +9026,8 @@
         </context-group>
       </trans-unit>
       <trans-unit id="help.experiencedUserTitle" datatype="html">
-        <source> Schon vertraut mit arsnova.eu</source>
-        <target>Conosco già arsnova.eu</target>
+        <source> Schon vertraut mit <x id="INTERPOLATION" equiv-text="{{ instanceName }}"/> </source>
+        <target>Conosco già <x id="INTERPOLATION" equiv-text="{{ instanceName }}"/></target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/help/help.component.html</context>
           <context context-type="linenumber">222,224</context>
@@ -9174,8 +9174,8 @@
         </context-group>
       </trans-unit>
       <trans-unit id="help.hostLibraryBody" datatype="html">
-        <source> In der Quiz-Sammlung bearbeitest und sortierst du Fragen, prüfst die Vorschau und importierst oder exportierst Quizze als JSON. Über »Sammlung teilen« erzeugst du einen Sync-Link, mit dem andere Geräte dieselbe Sammlung nutzen können. Mit »Teilen beenden« setzt du eine ausprobierte Freigabe zurück; deine Quizze bleiben auf diesem Gerät. Auf der Startseite fügst du unter »Geteilte Sammlung nutzen« einen empfangenen Link ein. Im Quiz-Editor kannst du Lernziele selbst anlegen und bearbeiten. Über »Quiz mit KI erstellen« kannst du Vorlagen in einem externen Chat nutzen und das fertige JSON in arsnova.eu einfügen. Beim Session-Start konfigurierst du unter anderem Stil, Rangliste, Sound, Teams, Nicknamen, Timer und Bonus-Codes.</source>
-        <target>Nella raccolta puoi modificare e riordinare domande, controllare l’anteprima e importare o esportare quiz in formato JSON. «Condividi la raccolta» crea un link di sincronizzazione per altri dispositivi. «Termina condivisione» scollega una connessione di prova; i quiz restano su questo dispositivo. Nella pagina iniziale, incolla i link ricevuti in «Usa una raccolta condivisa». Puoi creare e modificare tu stesso gli obiettivi di apprendimento nell’editor dei quiz. In «Crea un quiz con l’IA» trovi modelli da usare in una chat esterna. Poi incolla il JSON ottenuto in arsnova.eu. All’avvio della sessione, imposta stile, classifica, suoni, squadre, nickname, timer e codici bonus.</target>
+        <source> In der Quiz-Sammlung bearbeitest und sortierst du Fragen, prüfst die Vorschau und importierst oder exportierst Quizze als JSON. Über »Sammlung teilen« erzeugst du einen Sync-Link, mit dem andere Geräte dieselbe Sammlung nutzen können. Mit »Teilen beenden« setzt du eine ausprobierte Freigabe zurück; deine Quizze bleiben auf diesem Gerät. Auf der Startseite fügst du unter »Geteilte Sammlung nutzen« einen empfangenen Link ein. Im Quiz-Editor kannst du Lernziele selbst anlegen und bearbeiten. Über »Quiz mit KI erstellen« kannst du Vorlagen in einem externen Chat nutzen und das fertige JSON in <x id="INTERPOLATION" equiv-text="{{ instanceName }}"/> einfügen. Beim Session-Start konfigurierst du unter anderem Stil, Rangliste, Sound, Teams, Nicknamen, Timer und Bonus-Codes. </source>
+        <target>Nella raccolta puoi modificare e riordinare domande, controllare l’anteprima e importare o esportare quiz in formato JSON. «Condividi la raccolta» crea un link di sincronizzazione per altri dispositivi. «Termina condivisione» scollega una connessione di prova; i quiz restano su questo dispositivo. Nella pagina iniziale, incolla i link ricevuti in «Usa una raccolta condivisa». Puoi creare e modificare tu stesso gli obiettivi di apprendimento nell’editor dei quiz. In «Crea un quiz con l’IA» trovi modelli da usare in una chat esterna. Poi incolla il JSON ottenuto in <x id="INTERPOLATION" equiv-text="{{ instanceName }}"/>. All’avvio della sessione, imposta stile, classifica, suoni, squadre, nickname, timer e codici bonus.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/help/help.component.html</context>
           <context context-type="linenumber">338,348</context>
@@ -9190,8 +9190,8 @@
         </context-group>
       </trans-unit>
       <trans-unit id="help.participantJoinBody" datatype="html">
-        <source> Scanne den QR-Code oder öffne arsnova.eu und gib den sechsstelligen Code ein. Du brauchst kein Konto. Je nach Einstellung der Veranstaltungsleitung nimmst du anonym, mit einem vorgegebenen Nickname oder mit einem selbst gewählten Namen teil.</source>
-        <target>Scansiona il codice QR oppure apri arsnova.eu e inserisci il codice di sei caratteri. Non serve un account. In base alle impostazioni di chi conduce, puoi partecipare in forma anonima, con un nickname predefinito o con un nome scelto da te.</target>
+        <source> Scanne den QR-Code oder öffne <x id="INTERPOLATION" equiv-text="{{ instanceName }}"/> und gib den sechsstelligen Code ein. Du brauchst kein Konto. Je nach Einstellung der Veranstaltungsleitung nimmst du anonym, mit einem vorgegebenen Nickname oder mit einem selbst gewählten Namen teil. </source>
+        <target>Scansiona il codice QR oppure apri <x id="INTERPOLATION" equiv-text="{{ instanceName }}"/> e inserisci il codice di sei caratteri. Non serve un account. In base alle impostazioni di chi conduce, puoi partecipare in forma anonima, con un nickname predefinito o con un nome scelto da te.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/help/help.component.html</context>
           <context context-type="linenumber">385,390</context>
@@ -9302,26 +9302,26 @@
         </context-group>
       </trans-unit>
       <trans-unit id="help.commonPrivacyBody" datatype="html">
-        <source> Für die Nutzung ist kein Konto erforderlich. Quiz-Inhalte der Veranstaltungsleitung werden zunächst lokal im Browser gespeichert; während einer Live-Session werden die für die Interaktion notwendigen Daten ausgetauscht. arsnova.eu ist Open Source und für einen datenschutzorientierten Betrieb in Europa ausgelegt. Einzelheiten findest du in der <x id="START_LINK" ctype="x-a" equiv-text="&lt;a [routerLink]=&quot;localizedPath(&apos;/legal/privacy&apos;)&quot;&gt;"/>Datenschutzerklärung<x id="CLOSE_LINK" ctype="x-a" equiv-text="&lt;/a&gt;"/>.</source>
-        <target>Non serve un account. I quiz di chi conduce vengono memorizzati inizialmente nel browser; durante una sessione dal vivo vengono scambiati i dati necessari all’interazione. arsnova.eu è open source ed è progettato per tutelare la privacy nel contesto europeo. Per i dettagli consulta l’<x id="START_LINK" ctype="x-a" equiv-text="&lt;a&gt;"/>Informativa sulla privacy<x id="CLOSE_LINK" ctype="x-a" equiv-text="&lt;/a&gt;"/>.</target>
+        <source> Für die Nutzung ist kein Konto erforderlich. Quiz-Inhalte der Veranstaltungsleitung werden zunächst lokal im Browser gespeichert; während einer Live-Session werden die für die Interaktion notwendigen Daten ausgetauscht. <x id="INTERPOLATION" equiv-text="{{ instanceName }}"/> ist Open Source und für einen datenschutzorientierten Betrieb in Europa ausgelegt. Einzelheiten findest du in der <x id="START_LINK" ctype="x-a" equiv-text="&lt;a [routerLink]=&quot;localizedPath(&apos;/legal/privacy&apos;)&quot;&gt;"/>Datenschutzerklärung<x id="CLOSE_LINK" ctype="x-a" equiv-text="&lt;/a&gt;"/>. </source>
+        <target>Non serve un account. I quiz di chi conduce vengono memorizzati inizialmente nel browser; durante una sessione dal vivo vengono scambiati i dati necessari all’interazione. <x id="INTERPOLATION" equiv-text="{{ instanceName }}"/> è open source ed è progettato per tutelare la privacy nel contesto europeo. Per i dettagli consulta l’<x id="START_LINK" ctype="x-a" equiv-text="&lt;a&gt;"/>Informativa sulla privacy<x id="CLOSE_LINK" ctype="x-a" equiv-text="&lt;/a&gt;"/>.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/help/help.component.html</context>
           <context context-type="linenumber">512,519</context>
         </context-group>
       </trans-unit>
       <trans-unit id="help.commonAccessibilityTitle" datatype="html">
-        <source>Welche Barrierefreiheitsfunktionen gibt es, und wie installiere ich arsnova.eu als App?</source>
-        <target>Quali opzioni di accessibilità sono disponibili e come posso installare arsnova.eu come app?</target>
+        <source>Welche Barrierefreiheitsfunktionen gibt es, und wie installiere ich <x id="INTERPOLATION" equiv-text="{{ instanceName }}"/> als App?</source>
+        <target>Quali opzioni di accessibilità sono disponibili e come posso installare <x id="INTERPOLATION" equiv-text="{{ instanceName }}"/> come app?</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/help/help.component.html</context>
           <context context-type="linenumber">526,527</context>
         </context-group>
       </trans-unit>
       <trans-unit id="help.commonAccessibilityBody" datatype="html">
-        <source> arsnova.eu lässt sich mit Tastatur, Screenreader und vergrößerter Darstellung bedienen. Nutze bei Bedarf die Kontrast- und Farbschemaoptionen der App oder deines Betriebssystems. Du kannst arsnova.eu außerdem als Progressive Web App installieren. Weitere Hinweise stehen in der <x id="START_LINK" ctype="x-a" equiv-text="&lt;a [routerLink]=&quot;localizedPath(&apos;/legal/accessibility&apos;)&quot;
+        <source> <x id="INTERPOLATION" equiv-text="{{ instanceName }}"/> lässt sich mit Tastatur, Screenreader und vergrößerter Darstellung bedienen. Nutze bei Bedarf die Kontrast- und Farbschemaoptionen der App oder deines Betriebssystems. Du kannst <x id="INTERPOLATION" equiv-text="{{ instanceName }}"/> außerdem als Progressive Web App installieren. Weitere Hinweise stehen in der <x id="START_LINK" ctype="x-a" equiv-text="&lt;a [routerLink]=&quot;localizedPath(&apos;/legal/accessibility&apos;)&quot;
                     &gt;"/>Erklärung zur Barrierefreiheit<x id="CLOSE_LINK" ctype="x-a" equiv-text="&lt;/a
-                  &gt;"/>.</source>
-        <target>arsnova.eu si può usare con la tastiera, con uno screen reader e con lo zoom. Se necessario, utilizza le opzioni di contrasto e tema dell’app o del sistema operativo. Puoi anche installare arsnova.eu come Progressive Web App. Per maggiori informazioni consulta la <x id="START_LINK" ctype="x-a" equiv-text="&lt;a&gt;"/>Dichiarazione di accessibilità<x id="CLOSE_LINK" ctype="x-a" equiv-text="&lt;/a&gt;"/>.</target>
+                  &gt;"/>. </source>
+        <target><x id="INTERPOLATION" equiv-text="{{ instanceName }}"/> si può usare con la tastiera, con uno screen reader e con lo zoom. Se necessario, utilizza le opzioni di contrasto e tema dell’app o del sistema operativo. Puoi anche installare <x id="INTERPOLATION" equiv-text="{{ instanceName }}"/> come Progressive Web App. Per maggiori informazioni consulta la <x id="START_LINK" ctype="x-a" equiv-text="&lt;a&gt;"/>Dichiarazione di accessibilità<x id="CLOSE_LINK" ctype="x-a" equiv-text="&lt;/a&gt;"/>.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/help/help.component.html</context>
           <context context-type="linenumber">534,542</context>
@@ -10912,40 +10912,40 @@
         </context-group>
       </trans-unit>
       <trans-unit id="productFeedback.q.ease.participant" datatype="html">
-        <source>Wie leicht fiel dir die Teilnahme mit arsnova.eu heute?</source>
-        <target>Quanto è stato facile per te partecipare con arsnova.eu oggi?</target>
+        <source>Wie leicht fiel dir die Teilnahme mit <x id="INSTANCE_NAME" equiv-text="this.instanceName"/> heute?</source>
+        <target>Quanto è stato facile per te partecipare con <x id="INSTANCE_NAME" equiv-text="this.instanceName"/> oggi?</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/product-feedback/product-feedback-card.component.ts</context>
           <context context-type="linenumber">243</context>
         </context-group>
       </trans-unit>
       <trans-unit id="productFeedback.q.value.participant" datatype="html">
-        <source>Hat arsnova.eu dir geholfen, dich aktiv an der Session zu beteiligen?</source>
-        <target>arsnova.eu ti ha aiutato a partecipare attivamente alla sessione?</target>
+        <source>Hat <x id="INSTANCE_NAME" equiv-text="this.instanceName"/> dir geholfen, dich aktiv an der Session zu beteiligen?</source>
+        <target><x id="INSTANCE_NAME" equiv-text="this.instanceName"/> ti ha aiutato a partecipare attivamente alla sessione?</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/product-feedback/product-feedback-card.component.ts</context>
           <context context-type="linenumber">245</context>
         </context-group>
       </trans-unit>
       <trans-unit id="productFeedback.q.ease.host" datatype="html">
-        <source>Wie leicht fiel es dir heute, die Session mit arsnova.eu durchzuführen?</source>
-        <target>Quanto è stato facile per te condurre la sessione con arsnova.eu oggi?</target>
+        <source>Wie leicht fiel es dir heute, die Session mit <x id="INSTANCE_NAME" equiv-text="this.instanceName"/> durchzuführen?</source>
+        <target>Quanto è stato facile per te condurre la sessione con <x id="INSTANCE_NAME" equiv-text="this.instanceName"/> oggi?</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/product-feedback/product-feedback-card.component.ts</context>
           <context context-type="linenumber">247</context>
         </context-group>
       </trans-unit>
       <trans-unit id="productFeedback.q.value.host" datatype="html">
-        <source>Hat arsnova.eu dir geholfen, deine Gruppe einzubeziehen und einzuschätzen?</source>
-        <target>arsnova.eu ti ha aiutato a coinvolgere il tuo gruppo e a valutarne l’andamento?</target>
+        <source>Hat <x id="INSTANCE_NAME" equiv-text="this.instanceName"/> dir geholfen, deine Gruppe einzubeziehen und einzuschätzen?</source>
+        <target><x id="INSTANCE_NAME" equiv-text="this.instanceName"/> ti ha aiutato a coinvolgere il tuo gruppo e a valutarne l’andamento?</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/product-feedback/product-feedback-card.component.ts</context>
           <context context-type="linenumber">249</context>
         </context-group>
       </trans-unit>
       <trans-unit id="productFeedback.q.fallback" datatype="html">
-        <source>Eine Frage zu arsnova.eu</source>
-        <target>Una domanda su arsnova.eu</target>
+        <source>Eine Frage zu <x id="INSTANCE_NAME" equiv-text="this.instanceName"/></source>
+        <target>Una domanda su <x id="INSTANCE_NAME" equiv-text="this.instanceName"/></target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/product-feedback/product-feedback-card.component.ts</context>
           <context context-type="linenumber">251</context>
@@ -11004,8 +11004,8 @@
         </context-group>
       </trans-unit>
       <trans-unit id="productFeedback.title" datatype="html">
-        <source>Eine Frage zu arsnova.eu</source>
-        <target>Una domanda su arsnova.eu</target>
+        <source>Eine Frage zu <x id="INTERPOLATION" equiv-text="{{ instanceName }}"/></source>
+        <target>Una domanda su <x id="INTERPOLATION" equiv-text="{{ instanceName }}"/></target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/product-feedback/product-feedback-card.component.ts</context>
           <context context-type="linenumber">276</context>
@@ -11040,8 +11040,8 @@
         </context-group>
       </trans-unit>
       <trans-unit id="productFeedback.status.queued" datatype="html">
-        <source>Deine Rückmeldung ist auf diesem Gerät vorgemerkt. Wir senden sie automatisch, sobald arsnova.eu wieder erreichbar ist.</source>
-        <target>Il tuo feedback è in attesa su questo dispositivo. Verrà inviato automaticamente non appena arsnova.eu sarà di nuovo raggiungibile.</target>
+        <source>Deine Rückmeldung ist auf diesem Gerät vorgemerkt. Wir senden sie automatisch, sobald <x id="INSTANCE_NAME" equiv-text="this.instanceName"/> wieder erreichbar ist.</source>
+        <target>Il tuo feedback è in attesa su questo dispositivo. Verrà inviato automaticamente non appena <x id="INSTANCE_NAME" equiv-text="this.instanceName"/> sarà di nuovo raggiungibile.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/product-feedback/product-feedback-card.component.ts</context>
           <context context-type="linenumber">354</context>
@@ -32680,8 +32680,8 @@
         </context-group>
       </trans-unit>
       <trans-unit id="app.footer.statusOperationsLeitfrage" datatype="html">
-        <source> Funktioniert arsnova.eu gerade zuverlässig?</source>
-        <target>arsnova.eu funziona in modo affidabile in questo momento?</target>
+        <source> Funktioniert <x id="INTERPOLATION" equiv-text="{{ instanceName }}"/> gerade zuverlässig? </source>
+        <target><x id="INTERPOLATION" equiv-text="{{ instanceName }}"/> funziona in modo affidabile in questo momento?</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/server-status-help-dialog/server-status-help-dialog.component.ts</context>
           <context context-type="linenumber">89,91</context>
@@ -33392,8 +33392,8 @@
         </context-group>
       </trans-unit>
       <trans-unit id="app.footer.statusUsageLeitfrage" datatype="html">
-        <source> Wie häufig und wofür wird arsnova.eu genutzt?</source>
-        <target>Con quale frequenza e per cosa viene usato arsnova.eu?</target>
+        <source> Wie häufig und wofür wird <x id="INTERPOLATION" equiv-text="{{ instanceName }}"/> genutzt? </source>
+        <target>Con quale frequenza e per cosa viene usato <x id="INTERPOLATION" equiv-text="{{ instanceName }}"/>?</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/server-status-help-dialog/server-status-help-dialog.component.ts</context>
           <context context-type="linenumber">737,739</context>
@@ -34288,8 +34288,8 @@
         </context-group>
       </trans-unit>
       <trans-unit id="topToolbar.brandHomeAria" datatype="html">
-        <source>arsnova.eu Startseite</source>
-        <target>home page di arsnova.eu</target>
+        <source><x id="INTERPOLATION" equiv-text="this.instanceName"/> Startseite</source>
+        <target>home page di <x id="INTERPOLATION" equiv-text="this.instanceName"/></target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/top-toolbar/top-toolbar.component.html</context>
           <context context-type="linenumber">12</context>
@@ -35200,8 +35200,8 @@
         </context-group>
       </trans-unit>
       <trans-unit id="quizList.exportV2CompatibilityWarning" datatype="html">
-        <source>Kompatibilitätshinweis: Ältere arsnova.eu-Versionen können Lernziele aus dieser Exportdatei entfernen. Verwende sie nur mit einer aktuellen Version.</source>
-        <target>Nota di compatibilità: le versioni precedenti di arsnova.eu possono rimuovere gli obiettivi di apprendimento da questo file di esportazione. Usalo solo con una versione corrente.</target>
+        <source>Kompatibilitätshinweis: Ältere <x id="INSTANCE_NAME" equiv-text="getInstanceName()"/>-Versionen können Lernziele aus dieser Exportdatei entfernen. Verwende sie nur mit einer aktuellen Version.</source>
+        <target>Nota di compatibilità: le versioni precedenti di <x id="INSTANCE_NAME" equiv-text="getInstanceName()"/> possono rimuovere gli obiettivi di apprendimento da questo file di esportazione. Usalo solo con una versione corrente.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/quiz/quiz-list/quiz-list.component.ts</context>
           <context context-type="linenumber">704</context>
@@ -38796,8 +38796,8 @@
         <target>La selezione si applica a parole ed espressioni. Il raggruppamento per somiglianza considera i contributi per intero.</target>
       </trans-unit>
       <trans-unit id="productFeedback.v2.lead" datatype="html">
-        <source>Was können wir für dich besser machen?</source>
-        <target>Come possiamo migliorare arsnova.eu per te?</target>
+        <source> Wie können wir <x id="INTERPOLATION" equiv-text="{{ instanceName }}"/> für dich verbessern? </source>
+        <target>Come possiamo migliorare <x id="INTERPOLATION" equiv-text="{{ instanceName }}"/> per te?</target>
       </trans-unit>
       <trans-unit id="productFeedback.v2.prompt" datatype="html">
         <source>Beschreibe kurz, was dich stört, was dir fehlt oder was dir besonders gut gefällt.</source>
@@ -38868,8 +38868,8 @@
         <target>Questo invito è scaduto o è già stato usato. Puoi ancora copiare il tuo testo.</target>
       </trans-unit>
       <trans-unit id="productFeedback.v2.postQueued" datatype="html">
-        <source>Deine Rückmeldung ist auf diesem Gerät vorgemerkt. Wir senden sie, sobald arsnova.eu wieder erreichbar und die Einladung noch gültig ist.</source>
-        <target>Il tuo feedback è in attesa su questo dispositivo. Lo invieremo non appena arsnova.eu sarà di nuovo raggiungibile, se l’invito sarà ancora valido.</target>
+        <source>Deine Rückmeldung ist auf diesem Gerät vorgemerkt. Wir senden sie, sobald <x id="INSTANCE_NAME" equiv-text="this.instanceName"/> wieder erreichbar und die Einladung noch gültig ist.</source>
+        <target>Il tuo feedback è in attesa su questo dispositivo. Lo invieremo non appena <x id="INSTANCE_NAME" equiv-text="this.instanceName"/> sarà di nuovo raggiungibile, se l’invito sarà ancora valido.</target>
       </trans-unit>
       <trans-unit id="admin.productFeedback.v2.sampling" datatype="html">
         <source>Rückmeldungen aus der App kommen von Personen, die sich selbst dazu entscheiden. Nach der Session fragen wir eine Stichprobe aktiver Nutzender. Beide Kanäle liefern Hinweise für die Produktentwicklung.</source>
@@ -38996,8 +38996,8 @@
         <target>Inviamo anche informazioni tecniche generali come il browser, il tipo di dispositivo e la sezione dell’app.</target>
       </trans-unit>
       <trans-unit id="productFeedback.v2.postUnsent" datatype="html">
-        <source>Die Übertragung ist fehlgeschlagen. Du findest deine Rückmeldung bis zu sieben Tage nach der Abgabe im Postausgang unter »arsnova.eu verbessern«. Dort kannst du einen eingegebenen Text kopieren.</source>
-        <target>L’invio non è riuscito. Puoi trovare il tuo feedback nella posta in uscita di «Aiutaci a migliorare arsnova.eu» fino a sette giorni dopo l’invio. Da lì puoi copiare il testo che hai inserito.</target>
+        <source>Die Übertragung ist fehlgeschlagen. Du findest deine Rückmeldung bis zu sieben Tage nach der Abgabe im Postausgang unter »<x id="INSTANCE_NAME" equiv-text="this.instanceName"/> verbessern«. Dort kannst du einen eingegebenen Text kopieren.</source>
+        <target>L’invio non è riuscito. Puoi trovare il tuo feedback nella posta in uscita di «Aiutaci a migliorare <x id="INSTANCE_NAME" equiv-text="this.instanceName"/>» fino a sette giorni dopo l’invio. Da lì puoi copiare il testo che hai inserito.</target>
       </trans-unit>
       <trans-unit id="productFeedback.outbox.unsent" datatype="html">
         <source>Nicht gesendet</source>

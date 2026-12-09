@@ -1,3 +1,4 @@
+import { getInstanceName } from '../../../core/instance-name';
 import {
   QUIZ_EXPORT_LEGACY_VERSION,
   SHORT_TEXT_DEFAULT_MAX_LENGTH,
@@ -457,7 +458,9 @@ function mapQuestion(value: unknown, index: number): MappedQuestionResult {
         warnings,
       });
     default:
-      throw new Error('Dieser Fragetyp wird in arsnova.eu noch nicht unterstützt.');
+      throw new Error(
+        $localize`:@@quizImport.unsupportedQuestionType:Dieser Fragetyp wird in ${getInstanceName()}:INSTANCE_NAME: noch nicht unterstützt.`,
+      );
   }
 }
 

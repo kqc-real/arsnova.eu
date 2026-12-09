@@ -1,3 +1,4 @@
+import { formatInstanceCopy } from '../../core/instance-name';
 import { Location } from '@angular/common';
 import {
   Component,
@@ -110,7 +111,9 @@ export class LegalPageComponent implements OnInit, OnDestroy {
             this.ngZone.run(() => {
               // Legal-Markdown: `#` → h1 (wird gestrippt), `##` → h2 unter dem UI-h1.
               // Default headingStartLevel 2 würde nach dem Strip h1→h3 erzeugen (heading-order).
-              const html = renderMarkdownWithoutKatex(md, { headingStartLevel: 1 });
+              const html = renderMarkdownWithoutKatex(formatInstanceCopy(md), {
+                headingStartLevel: 1,
+              });
               const withoutLeadingTitle = stripLeadingMarkdownTitle(html);
               this.content.set(this.sanitizer.bypassSecurityTrustHtml(withoutLeadingTitle));
               this.loading.set(false);

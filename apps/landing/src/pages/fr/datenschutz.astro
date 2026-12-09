@@ -11,7 +11,7 @@ const hostingLocation = legal.hosting.location === 'USA' ? 'États-Unis' : legal
 <BaseLayout
   locale="fr"
   title="Politique de confidentialité"
-  description="Politique de confidentialité du site de présentation arsnova.eu : traitement des données, hébergement et droits."
+  description={`Politique de confidentialité du site de présentation ${site.name} : traitement des données, hébergement et droits.`}
   canonicalPath="/fr/datenschutz/"
 >
   <article class="mx-auto max-w-3xl px-4 py-16 sm:px-6" lang="fr">
@@ -24,7 +24,7 @@ const hostingLocation = legal.hosting.location === 'USA' ? 'États-Unis' : legal
         <li>Ces informations concernent principalement le site de présentation accessible à l’adresse {site.landingUrl}.</li>
         <li>Le site de présentation ne dépose lui-même aucun cookie et n’utilise aucun outil d’analyse d’audience.</li>
         <li>
-          L’application de quiz, de votes et de Q&amp;R en direct est proposée séparément à l’adresse {site.appUrl}.
+          L’application de quiz, de votes et de Q&amp;R en direct est proposée séparément à l’adresse <a class="landing-link" href={site.appUrl}>{site.appUrl}</a>.
           Des informations complémentaires ou différentes peuvent s’appliquer à cette application et aux installations auto-hébergées.
         </li>
       </ul>
@@ -50,7 +50,7 @@ const hostingLocation = legal.hosting.location === 'USA' ? 'États-Unis' : legal
           Cette politique de confidentialité s’applique principalement au site de présentation statique accessible à l’adresse <strong>{site.landingUrl}</strong>. Elle décrit les traitements de données liés à la consultation de ces pages, à l’utilisation des liens externes et à l’hébergement du site.
         </p>
         <p class="mt-2">
-          Pour l’application de quiz, de votes et de Q&amp;R en direct accessible à l’adresse <strong>{site.appUrl}</strong>, ainsi que pour les installations auto-hébergées, des informations complémentaires ou différentes peuvent s’appliquer. L’exploitant ou l’établissement concerné est alors responsable du traitement.
+          Pour l’application de quiz, de votes et de Q&amp;R en direct accessible à l’adresse <a class="landing-link" href={site.appUrl}>{site.appUrl}</a>, ainsi que pour les installations auto-hébergées, des informations complémentaires ou différentes peuvent s’appliquer. L’exploitant ou l’établissement concerné est alors responsable du traitement.
         </p>
       </div>
 
@@ -106,9 +106,9 @@ const hostingLocation = legal.hosting.location === 'USA' ? 'États-Unis' : legal
       </div>
 
       <div>
-        <h2 class="font-display text-lg font-semibold text-landing-fg">8. Informations concernant l’application arsnova.eu</h2>
+        <h2 class="font-display text-lg font-semibold text-landing-fg">8. Informations concernant l’application {site.name}</h2>
         <p class="mt-2">
-          L’application accessible à l’adresse <strong>{site.appUrl}</strong> est conçue pour respecter la vie privée et privilégie le stockage local (Local-First). Les données effectivement traitées lors de son utilisation, des sessions ou d’un auto-hébergement dépendent toutefois de l’exploitant de l’instance. Consulte donc la politique de confidentialité fournie pour l’application en direct concernée.
+          L’application accessible à l’adresse <a class="landing-link" href={site.appUrl}>{site.appUrl}</a> est conçue pour respecter la vie privée et privilégie le stockage local (Local-First). Les données effectivement traitées lors de son utilisation, des sessions ou d’un auto-hébergement dépendent toutefois de l’exploitant de l’instance. Consulte donc la politique de confidentialité fournie pour l’application en direct concernée.
         </p>
       </div>
 

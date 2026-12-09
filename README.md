@@ -13,7 +13,9 @@
 
 **arsnova.eu** ist eine moderne Web-App für Live-Interaktion in Lehre, Weiterbildung, Workshops und Veranstaltungen. Lehrende erstellen Quiz-Inhalte lokal im Browser, starten Sessions per Code oder QR-Link und kombinieren dabei Quiz, Q&A und Blitzlicht-Feedback in einer einheitlichen Live-Session. Die Anwendung ist accountarm, mehrsprachig, PWA-fähig und auf einen DSGVO-orientierten Eigenbetrieb ausgelegt.
 
-Die öffentliche Referenzinstanz läuft unter **https://arsnova.eu**; die getrennte Marketing- und Informationsseite unter **https://info.arsnova.eu/**. Der externe Betriebsstatus ist unter **https://arsnova.betteruptime.com/** einsehbar. Dieses Repository richtet sich an Organisationen, die arsnova.eu evaluieren, forken, anpassen oder auf eigener Infrastruktur produktiv betreiben möchten.
+Die öffentliche Referenzinstanz läuft unter [arsnova.eu](https://arsnova.eu/). Unter [arsnova.click](https://arsnova.click/) steht eine zweite öffentliche Instanz ohne serverseitige LLM-Funktionen zur Verfügung.
+
+Die separate [Informationsseite](https://info.arsnova.eu/) beschreibt die Einsatzmöglichkeiten. Den externen [Betriebsstatus](https://arsnova.betteruptime.com/) kannst du separat einsehen. Dieses Repository richtet sich an Organisationen, die arsnova.eu evaluieren, forken, anpassen oder auf eigener Infrastruktur produktiv betreiben möchten.
 
 Hinweise zu Änderungen, Upgrade und Rollback stehen in den [Release Notes 1.5.0](./docs/releases/1.5.0.md). Den aktuellen veröffentlichten Stand findest du unter [GitHub Releases](https://github.com/kqc-real/arsnova.eu/releases/latest). Der technische Überblick unten beschreibt `main`.
 

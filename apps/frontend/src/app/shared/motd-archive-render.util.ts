@@ -1,5 +1,10 @@
 import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
-import type { MotdArchiveItemDTO } from '@arsnova/shared-types';
+import {
+  formatNewsInstanceHtml,
+  formatNewsInstanceText,
+  type MotdArchiveItemDTO,
+} from '@arsnova/shared-types';
+import { getInstanceOrigin } from '../core/instance-name';
 import { splitMotdArchiveFirstAtxHeading } from '../core/motd-archive-split.util';
 import {
   absolutizeMarkdownHtmlRootAssetImgSrc,
@@ -19,6 +24,10 @@ export type BuildMotdArchiveItemDisplayOptions = {
   assetOrigin?: string;
 };
 
+export function renderMotdMarkdown(markdown: string): string {
+  return formatNewsInstanceHtml(renderMarkdownWithoutKatex(markdown), getInstanceOrigin());
+}
+
 /**
  * Titel (erstes ATX-Heading) + sanitisiertes HTML für Archiv-Einträge (Dialog + öffentliche Seite).
  */
@@ -30,7 +39,7 @@ export function buildMotdArchiveItemDisplay(
 ): { title: string; html: SafeHtml } {
   const repeatTitle = options?.repeatTitleInMarkdownBody === true;
   const { title: atxTitle, bodyMarkdown } = splitMotdArchiveFirstAtxHeading(it.markdown);
-  const displayTitle = atxTitle ?? fallbackTitle;
+  const displayTitle = formatNewsInstanceText(atxTitle ?? fallbackTitle, getInstanceOrigin());
   let mdForBody: string;
   if (atxTitle === null) {
     mdForBody = it.markdown;
@@ -43,7 +52,7 @@ export function buildMotdArchiveItemDisplay(
       mdForBody = bodyOnly ? bodyOnly : '\n';
     }
   }
-  let rendered = hideMotdDecorativeEmojiInHeadingHtml(renderMarkdownWithoutKatex(mdForBody));
+  let rendered = hideMotdDecorativeEmojiInHeadingHtml(renderMotdMarkdown(mdForBody));
   const origin = options?.assetOrigin?.trim();
   if (origin) {
     rendered = absolutizeMarkdownHtmlRootAssetImgSrc(rendered, origin);

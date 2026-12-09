@@ -57,6 +57,12 @@ npm run build:landing
 
 Output: `apps/landing/dist/` mit `/de/`, `/en/`, `/fr/`, `/it/`, `/es/`.
 
+Der Build übernimmt das HTTPS-Ziel der App-Links und die Textmarke aus
+`PUBLIC_FRONTEND_URL`. Für GitHub Pages kann der Wert als gleichnamige
+Repository-Variable gesetzt werden. `PUBLIC_APP_URL_V3` hat Vorrang, falls für
+die Landingpage ein abweichendes App-Ziel gewünscht ist. `PUBLIC_SITE_URL`
+gibt die Adresse der Landingpage selbst an.
+
 ## GitHub Pages
 
 1. **Repo-Einstellung:** Settings → Pages → Build and deployment → Source: **GitHub Actions**.

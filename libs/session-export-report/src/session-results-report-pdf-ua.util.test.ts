@@ -29,6 +29,7 @@ describe('session-results-report-pdf-ua', () => {
     const enhanced = await enhanceSessionResultsPdfUa(raw, {
       documentTitle: 'Didaktische Quiz-Auswertung — Praxis-Showcase: Team-Quiz',
       localeId: 'de',
+      instanceName: 'arsnova.click',
       claimPdfUa: true,
     });
     const bytes = Buffer.from(enhanced);
@@ -44,6 +45,10 @@ describe('session-results-report-pdf-ua', () => {
     const xmp = bytes.subarray(xmpStart, xmpEnd + 20).toString('utf8');
     expect(xmp).toContain('pdfuaid:part');
     expect(xmp).toContain('—');
+    expect(xmp).toContain('<pdf:Producer>arsnova.click</pdf:Producer>');
+    const brandedDocument = await PDFDocument.load(enhanced, { updateMetadata: false });
+    expect(brandedDocument.getCreator()).toBe('arsnova.click');
+    expect(brandedDocument.getProducer()).toBe('arsnova.click');
   });
 
   it('setzt Metadata, Lang, DisplayDocTitle und Link-Contents', async () => {

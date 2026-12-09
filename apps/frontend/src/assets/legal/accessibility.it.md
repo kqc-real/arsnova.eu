@@ -1,10 +1,10 @@
 # Accessibilità
 
-arsnova.eu è progettato per essere utilizzato con la tastiera, con uno screen reader, con livelli elevati di ingrandimento e con le modalità di contrasto del sistema operativo. Questa pagina descrive le funzioni di accessibilità disponibili e il modo in cui ne garantiamo la qualità.
+{{INSTANCE_HOST}} è progettato per essere utilizzato con la tastiera, con uno screen reader, con livelli elevati di ingrandimento e con le modalità di contrasto del sistema operativo. Questa pagina descrive le funzioni di accessibilità disponibili e il modo in cui ne garantiamo la qualità.
 
 ## Il nostro standard di riferimento
 
-Nell’ambito descritto di seguito, arsnova.eu è **accessibile in conformità alle [Linee guida per l’accessibilità dei contenuti Web (WCAG) 2.2](https://www.w3.org/TR/WCAG22/), livello di conformità AA**.
+Nell’ambito descritto di seguito, {{INSTANCE_HOST}} è **accessibile in conformità alle [Linee guida per l’accessibilità dei contenuti Web (WCAG) 2.2](https://www.w3.org/TR/WCAG22/), livello di conformità AA**.
 
 L’applicazione è stata sottoposta a verifiche tecniche e a test manuali, anche con tastiera, screen reader, livelli elevati di ingrandimento e modalità di contrasto del sistema. I controlli automatizzati fanno inoltre parte del nostro processo di sviluppo. Ripetiamo e ampliamo questi test ogni volta che l’applicazione viene modificata.
 
@@ -32,13 +32,13 @@ Chi conduce la sessione ne coordina lo svolgimento comune. Quando vengono mostra
 
 Nelle domande con punteggio puoi nascondere la visualizzazione dei punti in tempo reale se il numero in continuo aggiornamento ti distrae. La preferenza rimane salvata sul tuo dispositivo.
 
-Se il sistema utilizza l’impostazione **Riduci movimento**, arsnova.eu limita le animazioni decorative. L’interfaccia si adatta inoltre alla lingua selezionata e alle visualizzazioni chiare, scure e ad alto contrasto.
+Se il sistema utilizza l’impostazione **Riduci movimento**, {{INSTANCE_HOST}} limita le animazioni decorative. L’interfaccia si adatta inoltre alla lingua selezionata e alle visualizzazioni chiare, scure e ad alto contrasto.
 
 Per i rapporti sui risultati è disponibile una versione PDF/UA strutturata, con titolo e lingua del documento, tag e caratteri incorporati.
 
 ## Ambito
 
-Queste informazioni riguardano le funzioni di arsnova.eu e i documenti generati dall’applicazione. Le informazioni sull’accessibilità dei servizi esterni collegati sono fornite dai rispettivi gestori. La dichiarazione riguarda WCAG 2.2 AA; non dichiara la conformità al livello AAA né la compatibilità universale con ogni combinazione di dispositivi e tecnologie assistive.
+Queste informazioni riguardano le funzioni di {{INSTANCE_HOST}} e i documenti generati dall’applicazione. Le informazioni sull’accessibilità dei servizi esterni collegati sono fornite dai rispettivi gestori. La dichiarazione riguarda WCAG 2.2 AA; non dichiara la conformità al livello AAA né la compatibilità universale con ogni combinazione di dispositivi e tecnologie assistive.
 
 ## Il tuo feedback
 

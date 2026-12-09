@@ -1,3 +1,5 @@
+import { DEFAULT_INSTANCE_NAME, type InstanceName } from '@arsnova/shared-types';
+
 /** Route → Title/Description für SEO (alle Strings @@-IDs für extract-i18n). */
 export interface SeoRoutePayload {
   title: string;
@@ -5,7 +7,19 @@ export interface SeoRoutePayload {
   noindex?: boolean;
 }
 
-export function resolveSeoForPath(pathRest: string): SeoRoutePayload {
+export function resolveSeoForPath(
+  pathRest: string,
+  instanceName: InstanceName = DEFAULT_INSTANCE_NAME,
+): SeoRoutePayload {
+  const copy = resolveRouteCopy(pathRest);
+  return {
+    ...copy,
+    title: copy.title.replaceAll(DEFAULT_INSTANCE_NAME, instanceName),
+    description: copy.description.replaceAll(DEFAULT_INSTANCE_NAME, instanceName),
+  };
+}
+
+function resolveRouteCopy(pathRest: string): SeoRoutePayload {
   const r = pathRest.replace(/\/+$/, '') || '/';
 
   if (r === '/' || r === '') {

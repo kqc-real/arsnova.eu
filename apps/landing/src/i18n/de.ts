@@ -1,11 +1,12 @@
+import { APP_INSTANCE_NAME } from '../config/github.ts';
 import type { Messages } from './types';
 
 const de: Messages = {
   meta: {
-    homeTitle: 'arsnova.eu – Live-Moderation mit KI',
+    homeTitle: `${APP_INSTANCE_NAME} – Live-Moderation mit KI`,
     homeDescription:
       'Quiz, Q&A und Blitzlicht mit nachvollziehbarer KI. Entdecke gemeinsame Themen und moderiere live. Kostenlos, Open Source, ohne Anmeldung.',
-    siteNameInfo: 'arsnova.eu – Informationen',
+    siteNameInfo: `${APP_INSTANCE_NAME} – Informationen`,
     ogLocale: 'de_DE',
   },
   nav: {
@@ -42,7 +43,7 @@ const de: Messages = {
   cta: {
     appOpen: 'App öffnen',
     quizCreate: 'Quiz erstellen',
-    backToApp: 'Zurück zu arsnova.eu',
+    backToApp: `Zurück zu ${APP_INSTANCE_NAME}`,
     tryLive: 'Jetzt live ausprobieren',
     howItWorks: 'So funktioniert’s',
     viewOpenSource: 'Open Source ansehen',
@@ -290,7 +291,7 @@ const de: Messages = {
   pairing: {
     eyebrow: 'Mobile Moderation',
     title: 'Frei im Raum präsentieren — vom Smartphone oder Tablet',
-    lead: 'Die Gerätekopplung funktioniert, weil die Host-Ansicht selbst zuerst fürs Smartphone gedacht ist. Andere Audience-Response-Systeme bieten oft eine Fernbedienung — als Folienklicker oder mit einem zusätzlichen Konto auf dem Handy. Bei arsnova.eu scannst du einen QR-Code, bestätigst die Verbindung am Laptop und das Handy steuert nur die laufende Veranstaltung.',
+    lead: `Die Gerätekopplung funktioniert, weil die Host-Ansicht selbst zuerst fürs Smartphone gedacht ist. Andere Audience-Response-Systeme bieten oft eine Fernbedienung — als Folienklicker oder mit einem zusätzlichen Konto auf dem Handy. Bei ${APP_INSTANCE_NAME} scannst du einen QR-Code, bestätigst die Verbindung am Laptop und das Handy steuert nur die laufende Veranstaltung.`,
     whyTitle: 'Warum das Pairing anders ist als eine Fernbedienung',
     summary: [
       'Volle Bewegungsfreiheit während der Präsentation — didaktisch und präsentationstechnisch ein klarer Vorteil.',
@@ -307,7 +308,7 @@ const de: Messages = {
     demoAria: 'Laptop zeigt die Präsentation, Smartphone steuert die Session',
   },
   features: {
-    eyebrow: 'Was arsnova.eu auszeichnet',
+    eyebrow: `Was ${APP_INSTANCE_NAME} auszeichnet`,
     title: 'Vom Mitmachen zum Verstehen',
     lead: 'Fragen, Antworten und Rückmeldungen werden zu nachvollziehbaren Erkenntnissen. Erkenne gemeinsame Anliegen und bleibe frei in deiner Entscheidung, wie du die Veranstaltung weiterführst.',
     peerInstructionDescription:
@@ -363,8 +364,7 @@ const de: Messages = {
       },
       {
         title: 'Wortwolken mit Bedeutung',
-        description:
-          'Wähle zwischen »Wörter & Wortgruppen« und »Themen«. arsnova.eu schlägt bei Freitext zur Frage passende Wortarten vor, etwa Begriffe, Tätigkeiten oder Eigenschaften. In Q&A wird auch Kontroverse sichtbar.',
+        description: `Wähle zwischen »Wörter & Wortgruppen« und »Themen«. ${APP_INSTANCE_NAME} schlägt bei Freitext zur Frage passende Wortarten vor, etwa Begriffe, Tätigkeiten oder Eigenschaften. In Q&A wird auch Kontroverse sichtbar.`,
         icon: 'cloud',
       },
       {
@@ -485,7 +485,7 @@ const de: Messages = {
   accessibility: {
     eyebrow: 'Barrierefreiheit',
     title: 'WCAG 2.2 AA — damit mehr Lernende selbstständig teilnehmen können',
-    lead: 'Für Schulen, Hochschulen und Weiterbildung ist Barrierefreiheit oft ein entscheidendes Kriterium. arsnova.eu erfüllt die Web Content Accessibility Guidelines (WCAG) 2.2 auf Konformitätsstufe AA — mit Tastaturbedienung, Screenreader-Unterstützung, individuell anpassbarer Bearbeitungszeit und barrierefrei strukturierten PDF-Ergebnisberichten.',
+    lead: `Für Schulen, Hochschulen und Weiterbildung ist Barrierefreiheit oft ein entscheidendes Kriterium. ${APP_INSTANCE_NAME} erfüllt die Web Content Accessibility Guidelines (WCAG) 2.2 auf Konformitätsstufe AA — mit Tastaturbedienung, Screenreader-Unterstützung, individuell anpassbarer Bearbeitungszeit und barrierefrei strukturierten PDF-Ergebnisberichten.`,
     benefits: [
       {
         title: 'Bedienung mit Tastatur',
@@ -513,7 +513,7 @@ const de: Messages = {
   trust: {
     eyebrow: 'Vertrauen',
     title: 'Auf langjähriger Erfahrung aufgebaut',
-    lead: 'arsnova.eu steht in der Tradition des ARSnova-Ökosystems und knüpft an wissenschaftliche, didaktische und praktische Erfahrungen aus vielen Jahren Bildungstechnologie an.',
+    lead: `${APP_INSTANCE_NAME} steht in der Tradition des ARSnova-Ökosystems und knüpft an wissenschaftliche, didaktische und praktische Erfahrungen aus vielen Jahren Bildungstechnologie an.`,
     proofItems: [
       { value: 'Seit 2012', label: 'ARSnova-Tradition in Bildung und EdTech' },
       { value: 'WCAG 2.2 AA', label: 'Geprüfte Barrierefreiheit für Lehre und Institutionen' },
@@ -555,7 +555,7 @@ const de: Messages = {
   comparison: {
     eyebrow: 'Abgrenzung',
     title: 'Über die Abstimmung hinaus',
-    lead: 'Mentimeter und Slido bieten ebenfalls Wortwolken und KI-gestützte Gruppierung. arsnova.eu verbindet sprachliche Analyse, gemeinsame Themen, didaktische Signale und konkrete Moderationsschritte auf einer offenen Plattform.',
+    lead: `Mentimeter und Slido bieten ebenfalls Wortwolken und KI-gestützte Gruppierung. ${APP_INSTANCE_NAME} verbindet sprachliche Analyse, gemeinsame Themen, didaktische Signale und konkrete Moderationsschritte auf einer offenen Plattform.`,
     points: [
       {
         title: 'Sprache im Zusammenhang',
@@ -613,8 +613,7 @@ const de: Messages = {
       },
       {
         question: 'Wo liegen die Daten?',
-        answer:
-          'Deine Quiz-Sammlung liegt in deinem Browser. Wenn du eine Live-Session mit einem Quiz startest, überträgt arsnova.eu eine Kopie des gewählten Quiz an den Server. Die KI-Textanalyse ist für eigene Server ausgelegt und benötigt keinen externen KI-Dienst.',
+        answer: `Deine Quiz-Sammlung liegt in deinem Browser. Wenn du eine Live-Session mit einem Quiz startest, überträgt ${APP_INSTANCE_NAME} eine Kopie des gewählten Quiz an den Server. Die KI-Textanalyse ist für eigene Server ausgelegt und benötigt keinen externen KI-Dienst.`,
       },
       {
         question:
@@ -623,7 +622,7 @@ const de: Messages = {
           'Ja. Die Sammlung liegt bewusst lokal auf deinem Gerät — das schützt Inhalte im Sinne der DSGVO. Wenn du im Vortragsraum ein fremdes Gerät nutzen musst, holst du sie per Sync-Link statt per USB-Stick. Denselben Link kannst du Kolleg:innen geben, damit ihr die Sammlung gemeinsam nutzen und bearbeiten könnt. Den Link erzeugst du in der Quiz-Sammlung; den empfangenen Link fügst du auf der Startseite ein.',
       },
       {
-        question: 'Kann ich arsnova.eu selbst hosten?',
+        question: `Kann ich ${APP_INSTANCE_NAME} selbst hosten?`,
         answer:
           'Ja. Die Plattform ist Open Source und für den Betrieb mit Docker, PostgreSQL und Redis ausgelegt.',
       },
@@ -674,9 +673,8 @@ const de: Messages = {
           'Für Live-Interaktion in Bildung und Organisationen: Schule, Hochschule, Weiterbildung, Training, Workshop, Veranstaltung oder Besprechung.',
       },
       {
-        question: 'Ist arsnova.eu barrierefrei?',
-        answer:
-          'arsnova.eu erfüllt WCAG 2.2 AA. Zentrale Abläufe sind per Tastatur bedienbar, Screenreader geben Statusänderungen aus, bei zeitlich begrenzten Fragen ist die Bearbeitungszeit individuell anpassbar (Standardzeit, zehnfache Bearbeitungszeit oder ohne Zeitlimit), und der barrierefrei strukturierte Ergebnisbericht ist PDF/UA-1-validiert.',
+        question: `Ist ${APP_INSTANCE_NAME} barrierefrei?`,
+        answer: `${APP_INSTANCE_NAME} erfüllt WCAG 2.2 AA. Zentrale Abläufe sind per Tastatur bedienbar, Screenreader geben Statusänderungen aus, bei zeitlich begrenzten Fragen ist die Bearbeitungszeit individuell anpassbar (Standardzeit, zehnfache Bearbeitungszeit oder ohne Zeitlimit), und der barrierefrei strukturierte Ergebnisbericht ist PDF/UA-1-validiert.`,
         link: { label: 'Erklärung zur Barrierefreiheit öffnen', target: 'accessibility' },
       },
     ],
@@ -686,7 +684,7 @@ const de: Messages = {
     lead: 'Entdecke, was deine Gruppe bewegt: Probiere Quiz, Fragenwand, Wortwolke und Moderationskompass direkt aus. Du kannst auch den offenen Code und die technischen Grundlagen für Bereitstellung und Betrieb erkunden.',
   },
   jsonLd: {
-    websiteName: 'arsnova.eu – Informationen',
+    websiteName: `${APP_INSTANCE_NAME} – Informationen`,
     webAppDescription:
       'Kostenlose Open-Source-Plattform für Live-Quiz, Q&A und Blitzlicht mit nachvollziehbarer KI-Textanalyse. Erkenne Formulierungen und gemeinsame Themen, prüfe Originalbeiträge und nutze den Moderationskompass. Vom Smartphone erstellbar und steuerbar, ohne Anmeldung und selbst betreibbar.',
     featureList: [

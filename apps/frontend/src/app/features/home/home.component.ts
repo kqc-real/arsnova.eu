@@ -1,3 +1,4 @@
+import { renderMotdMarkdown } from '../../shared/motd-archive-render.util';
 import {
   AfterViewInit,
   Component,
@@ -95,7 +96,6 @@ import { MotdHeaderStateService } from '../../core/motd-header-state.service';
 import {
   absolutizeMarkdownHtmlRootAssetImgSrc,
   appendMotdContentVersionToAssetImgSrc,
-  renderMarkdownWithoutKatex,
 } from '../../shared/markdown-katex.util';
 import { MarkdownImageLightboxDirective } from '../../shared/markdown-image-lightbox/markdown-image-lightbox.directive';
 import { hideMotdDecorativeEmojiInHeadingHtml } from '../../shared/motd-decorative-emoji.util';
@@ -1854,7 +1854,7 @@ export class HomeComponent implements OnInit, AfterViewInit, OnDestroy {
     const html = hideMotdDecorativeEmojiInHeadingHtml(
       appendMotdContentVersionToAssetImgSrc(
         absolutizeMarkdownHtmlRootAssetImgSrc(
-          renderMarkdownWithoutKatex(motd.markdown),
+          renderMotdMarkdown(motd.markdown),
           resolveMotdAssetOrigin(),
         ),
         motd.contentVersion,

@@ -11,7 +11,7 @@ const hostingLocation = legal.hosting.location === 'USA' ? 'Estados Unidos' : le
 <BaseLayout
   locale="es"
   title="Política de privacidad"
-  description="Política de privacidad del sitio informativo arsnova.eu: tratamiento de datos, alojamiento y tus derechos."
+  description={`Política de privacidad del sitio informativo ${site.name}: tratamiento de datos, alojamiento y tus derechos.`}
   canonicalPath="/es/datenschutz/"
 >
   <article class="mx-auto max-w-3xl px-4 py-16 sm:px-6" lang="es">
@@ -24,7 +24,7 @@ const hostingLocation = legal.hosting.location === 'USA' ? 'Estados Unidos' : le
         <li>Esta política se refiere principalmente al sitio informativo {site.landingUrl}.</li>
         <li>El sitio informativo no utiliza cookies ni herramientas de análisis.</li>
         <li>
-          La aplicación para cuestionarios, votaciones y Q&amp;A en directo está disponible por separado en {site.appUrl}.
+          La aplicación para cuestionarios, votaciones y Q&amp;A en directo está disponible por separado en <a class="landing-link" href={site.appUrl}>{site.appUrl}</a>.
           La aplicación y las instalaciones en otros servidores pueden estar sujetas a información de privacidad adicional o diferente.
         </li>
       </ul>
@@ -50,7 +50,7 @@ const hostingLocation = legal.hosting.location === 'USA' ? 'Estados Unidos' : le
           Esta política de privacidad se aplica principalmente al sitio informativo estático <strong>{site.landingUrl}</strong>. Explica el tratamiento de datos al visitar estas páginas, seguir enlaces externos y utilizar el sitio alojado.
         </p>
         <p class="mt-2">
-          La aplicación para cuestionarios, votaciones y Q&amp;A en directo en <strong>{site.appUrl}</strong> y las instalaciones en otros servidores pueden estar sujetas a información de privacidad adicional o diferente. Su gestor o institución es responsable del tratamiento de datos correspondiente.
+          La aplicación para cuestionarios, votaciones y Q&amp;A en directo en <a class="landing-link" href={site.appUrl}>{site.appUrl}</a> y las instalaciones en otros servidores pueden estar sujetas a información de privacidad adicional o diferente. Su gestor o institución es responsable del tratamiento de datos correspondiente.
         </p>
       </div>
 
@@ -106,9 +106,9 @@ const hostingLocation = legal.hosting.location === 'USA' ? 'Estados Unidos' : le
       </div>
 
       <div>
-        <h2 class="font-display text-lg font-semibold text-landing-fg">8. Sobre la aplicación arsnova.eu</h2>
+        <h2 class="font-display text-lg font-semibold text-landing-fg">8. Sobre la aplicación {site.name}</h2>
         <p class="mt-2">
-          La aplicación en <strong>{site.appUrl}</strong> está diseñada para proteger la privacidad y da prioridad al almacenamiento local. Los datos tratados durante el uso, las sesiones en directo o el alojamiento en otros servidores dependen de quien gestiona la instalación. Consulta la política de privacidad de la aplicación que utilices.
+          La aplicación en <a class="landing-link" href={site.appUrl}>{site.appUrl}</a> está diseñada para proteger la privacidad y da prioridad al almacenamiento local. Los datos tratados durante el uso, las sesiones en directo o el alojamiento en otros servidores dependen de quien gestiona la instalación. Consulta la política de privacidad de la aplicación que utilices.
         </p>
       </div>
 

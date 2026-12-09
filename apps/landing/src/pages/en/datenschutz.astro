@@ -11,7 +11,7 @@ const hostingLocation = legal.hosting.location === 'USA' ? 'United States' : leg
 <BaseLayout
   locale="en"
   title="Privacy policy"
-  description="Privacy policy for the arsnova.eu information website: data processing, hosting, and your rights."
+  description={`Privacy policy for the ${site.name} information website: data processing, hosting, and your rights.`}
   canonicalPath="/en/datenschutz/"
 >
   <article class="mx-auto max-w-3xl px-4 py-16 sm:px-6" lang="en">
@@ -24,7 +24,7 @@ const hostingLocation = legal.hosting.location === 'USA' ? 'United States' : leg
         <li>This policy primarily covers the information website at {site.landingUrl}.</li>
         <li>The information website itself does not set cookies or use analytics tools.</li>
         <li>
-          The application for live quizzes, voting, and Q&amp;A is available separately at {site.appUrl}.
+          The application for live quizzes, voting, and Q&amp;A is available separately at <a class="landing-link" href={site.appUrl}>{site.appUrl}</a>.
           Additional or different privacy information may apply to that application and to self-hosted installations.
         </li>
       </ul>
@@ -50,7 +50,7 @@ const hostingLocation = legal.hosting.location === 'USA' ? 'United States' : leg
           This privacy policy primarily applies to the static information website at <strong>{site.landingUrl}</strong>. It explains data processing when you visit these pages, follow external links, and use the hosted website.
         </p>
         <p class="mt-2">
-          Additional or different privacy information may apply to the live quiz, voting, and Q&amp;A application at <strong>{site.appUrl}</strong> and to self-hosted installations. The relevant operator or institution is responsible for data processing there.
+          Additional or different privacy information may apply to the live quiz, voting, and Q&amp;A application at <a class="landing-link" href={site.appUrl}>{site.appUrl}</a> and to self-hosted installations. The relevant operator or institution is responsible for data processing there.
         </p>
       </div>
 
@@ -106,9 +106,9 @@ const hostingLocation = legal.hosting.location === 'USA' ? 'United States' : leg
       </div>
 
       <div>
-        <h2 class="font-display text-lg font-semibold text-landing-fg">8. About the arsnova.eu application</h2>
+        <h2 class="font-display text-lg font-semibold text-landing-fg">8. About the {site.name} application</h2>
         <p class="mt-2">
-          The application at <strong>{site.appUrl}</strong> is designed with privacy in mind and uses a local-first approach. The data processed during application use, live sessions, or self-hosting depends on the operator of the instance. Check the privacy policy provided for the live application you use.
+          The application at <a class="landing-link" href={site.appUrl}>{site.appUrl}</a> is designed with privacy in mind and uses a local-first approach. The data processed during application use, live sessions, or self-hosting depends on the operator of the instance. Check the privacy policy provided for the live application you use.
         </p>
       </div>
 

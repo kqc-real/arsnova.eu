@@ -27,6 +27,12 @@ describe('resolveSeoForPath', () => {
     });
   });
 
+  it('verwendet die Instanz in Seitentitel und Beschreibung', () => {
+    const copy = resolveSeoForPath('/legal/privacy', 'arsnova.click');
+    expect(copy.title).toBe('Datenschutz – arsnova.click');
+    expect(copy.description).toContain('arsnova.click');
+  });
+
   it('erhält in static-root-index.html sprachneutrale Pfade wie /host-recovery und /join beim Locale-Redirect', () => {
     const html = readFileSync(resolve(process.cwd(), 'static-root-index.html'), 'utf8');
     const doc = new DOMParser().parseFromString(html, 'text/html');

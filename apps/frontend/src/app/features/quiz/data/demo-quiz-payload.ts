@@ -1,5 +1,7 @@
+import { DEFAULT_INSTANCE_NAME } from '@arsnova/shared-types';
 import type { SupportedLocale } from '../../../core/locale-from-path';
 import { SUPPORTED_LOCALES } from '../../../core/locale-from-path';
+import { getInstanceName } from '../../../core/instance-name';
 
 import demoDe from '../../../../assets/demo/quiz-demo-showcase.de.json';
 import demoEn from '../../../../assets/demo/quiz-demo-showcase.en.json';
@@ -7,7 +9,7 @@ import demoEs from '../../../../assets/demo/quiz-demo-showcase.es.json';
 import demoFr from '../../../../assets/demo/quiz-demo-showcase.fr.json';
 import demoIt from '../../../../assets/demo/quiz-demo-showcase.it.json';
 
-const PAYLOADS: Record<SupportedLocale, unknown> = {
+const PAYLOADS: Record<SupportedLocale, DemoExportShape> = {
   de: demoDe,
   en: demoEn,
   fr: demoFr,
@@ -21,8 +23,15 @@ export function normalizeDemoQuizLocale(locale: string): SupportedLocale {
   return (SUPPORTED_LOCALES as readonly string[]).includes(base) ? (base as SupportedLocale) : 'de';
 }
 
-export function getDemoQuizPayload(locale: SupportedLocale): unknown {
-  return PAYLOADS[locale] ?? PAYLOADS.de;
+export function getDemoQuizPayload(locale: SupportedLocale): DemoExportShape {
+  const payload = PAYLOADS[locale] ?? PAYLOADS.de;
+  const instanceName = getInstanceName();
+  const { quiz } = payload;
+  if (instanceName === DEFAULT_INSTANCE_NAME || !quiz?.description) return payload;
+  return {
+    ...payload,
+    quiz: { ...quiz, description: quiz.description.replace(DEFAULT_INSTANCE_NAME, instanceName) },
+  };
 }
 
 type DemoExportShape = {
@@ -50,12 +59,11 @@ function fnv1a32Hex(input: string): string {
  * Der volle Payload-Hash stellt sicher, dass auch reine Fragen-/Antwort-Updates ein Reseed auslösen.
  */
 export function getDemoQuizSeedFingerprint(locale: SupportedLocale): string {
-  const payload = PAYLOADS[locale] ?? PAYLOADS.de;
-  const p = payload as DemoExportShape;
+  const p = getDemoQuizPayload(locale);
   const v = typeof p.exportVersion === 'number' ? p.exportVersion : 0;
   const n = typeof p.quiz?.name === 'string' ? p.quiz.name : '';
   const motif = typeof p.quiz?.motifImageUrl === 'string' ? p.quiz.motifImageUrl : '';
-  return `${locale}|${v}|${n}|${motif}|${fnv1a32Hex(JSON.stringify(payload))}`;
+  return `${locale}|${v}|${n}|${motif}|${fnv1a32Hex(JSON.stringify(p))}`;
 }
 
 export function getDemoQuizExpectedTitle(locale: SupportedLocale): string {

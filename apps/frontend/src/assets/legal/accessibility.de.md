@@ -1,10 +1,10 @@
 # Barrierefreiheit
 
-arsnova.eu ist so gestaltet, dass du die Anwendung mit Tastatur, Screenreader, starker Vergrößerung und den Kontrastmodi deines Betriebssystems nutzen kannst. Auf dieser Seite erfährst du, welche Unterstützung dir zur Verfügung steht und wie wir die Barrierefreiheit sichern.
+{{INSTANCE_HOST}} ist so gestaltet, dass du die Anwendung mit Tastatur, Screenreader, starker Vergrößerung und den Kontrastmodi deines Betriebssystems nutzen kannst. Auf dieser Seite erfährst du, welche Unterstützung dir zur Verfügung steht und wie wir die Barrierefreiheit sichern.
 
 ## Unser Maßstab
 
-arsnova.eu ist im unten beschriebenen Geltungsbereich **barrierefrei nach den [Web Content Accessibility Guidelines (WCAG) 2.2](https://www.w3.org/TR/WCAG22/), Konformitätsstufe AA**.
+{{INSTANCE_HOST}} ist im unten beschriebenen Geltungsbereich **barrierefrei nach den [Web Content Accessibility Guidelines (WCAG) 2.2](https://www.w3.org/TR/WCAG22/), Konformitätsstufe AA**.
 
 Die Anwendung wurde technisch und manuell geprüft – unter anderem mit Tastatur, Screenreadern, starker Vergrößerung und Systemkontrast. Automatisierte Prüfungen begleiten zusätzlich unsere Entwicklung. Bei Änderungen wiederholen und erweitern wir diese Tests.
 
@@ -32,13 +32,13 @@ Der Host koordiniert den gemeinsamen Ablauf der Live-Session. Sobald das Ergebni
 
 Bei bewerteten Fragen kannst du die Live-Punktanzeige ausblenden, wenn dich die laufende Zahl ablenkt. Die Einstellung bleibt auf deinem Gerät gespeichert.
 
-Wenn dein System die Einstellung **Bewegung reduzieren** verwendet, reduziert arsnova.eu dekorative Animationen. Die Oberfläche passt sich außerdem an deine gewählte Sprache sowie an helle, dunkle und kontrastreiche Darstellungen an.
+Wenn dein System die Einstellung **Bewegung reduzieren** verwendet, reduziert {{INSTANCE_HOST}} dekorative Animationen. Die Oberfläche passt sich außerdem an deine gewählte Sprache sowie an helle, dunkle und kontrastreiche Darstellungen an.
 
 Für Ergebnisberichte steht ein strukturiertes PDF/UA-Profil mit Dokumenttitel, Sprache, Tags und eingebetteten Schriften zur Verfügung.
 
 ## Geltungsbereich
 
-Diese Angaben beziehen sich auf die Funktionen von arsnova.eu und die von der Anwendung erzeugten Dokumente. Für verlinkte Angebote anderer Anbieter gelten deren eigene Hinweise zur Barrierefreiheit. Die Aussage bezieht sich auf WCAG 2.2 AA; sie ist kein Anspruch auf WCAG AAA oder vollständige Universalität in jeder denkbaren Geräte- und Hilfsmittelkombination.
+Diese Angaben beziehen sich auf die Funktionen von {{INSTANCE_HOST}} und die von der Anwendung erzeugten Dokumente. Für verlinkte Angebote anderer Anbieter gelten deren eigene Hinweise zur Barrierefreiheit. Die Aussage bezieht sich auf WCAG 2.2 AA; sie ist kein Anspruch auf WCAG AAA oder vollständige Universalität in jeder denkbaren Geräte- und Hilfsmittelkombination.
 
 ## Dein Feedback
 

@@ -13,7 +13,7 @@ import {
 } from './lib/learningObjectiveJobs';
 import { createExpressMiddleware } from '@trpc/server/adapters/express';
 import { applyWSSHandler } from '@trpc/server/adapters/ws';
-import { CONTACT_MAX_BODY_BYTES } from '@arsnova/shared-types';
+import { APP_LOCALES, CONTACT_MAX_BODY_BYTES } from '@arsnova/shared-types';
 import { appRouter } from './routers';
 import { beginRedisShutdown, getRedis, closeRedis } from './redis';
 import { disconnectDatabase } from './db';
@@ -47,6 +47,8 @@ import { createCspReportRouter } from './lib/cspReportIngest';
 import { createCspReportOnlyMiddleware } from './lib/cspReportOnly';
 import { createHttpCorsMiddleware } from './lib/httpCors';
 import { createFrontendStaticFilesRouter } from './lib/frontendStaticFiles';
+import { prepareFrontendInstanceDist } from './lib/frontendInstanceDist';
+import { createFrontendInstanceMediaRouter } from './lib/frontendInstanceMedia';
 import { beginWordCloudAnalysisCacheShutdown } from './lib/wordCloudAnalysisCache';
 import {
   assertYjsShareTokenSecretConfigured,
@@ -148,16 +150,22 @@ const frontendDistBase = path.resolve(__dirname, '../../frontend/dist');
 const frontendDist = fs.existsSync(path.join(frontendDistBase, 'browser'))
   ? path.join(frontendDistBase, 'browser')
   : frontendDistBase;
-const supportedLocales = ['de', 'en', 'fr', 'it', 'es'] as const;
 if (fs.existsSync(frontendDist)) {
-  const rootIndexPath = path.join(frontendDist, 'index.html');
-  const csrPath = path.join(frontendDist, 'index.csr.html');
-  const availableLocales = supportedLocales.filter((locale) =>
+  const publicUrl = process.env['PUBLIC_FRONTEND_URL'];
+  const instanceDist = prepareFrontendInstanceDist(frontendDist, publicUrl);
+  app.use(createFrontendInstanceMediaRouter(frontendDist, instanceDist, publicUrl));
+  const resolveFrontendDocument = (...segments: string[]): string => {
+    const variant = path.join(instanceDist, ...segments);
+    return fs.existsSync(variant) ? variant : path.join(frontendDist, ...segments);
+  };
+  const rootIndexPath = resolveFrontendDocument('index.html');
+  const csrPath = resolveFrontendDocument('index.csr.html');
+  const availableLocales = APP_LOCALES.filter((locale) =>
     fs.existsSync(path.join(frontendDist, locale, 'index.html')),
   );
   const fallbackLocale = availableLocales.includes('en') ? 'en' : (availableLocales[0] ?? null);
   const fallbackIndexPath = fallbackLocale
-    ? path.join(frontendDist, fallbackLocale, 'index.html')
+    ? resolveFrontendDocument(fallbackLocale, 'index.html')
     : null;
   const hasLocalizedBuild = availableLocales.length > 0;
   const readFirstAvailableHtml = (...candidates: Array<string | null>): string | null => {
@@ -226,10 +234,10 @@ if (fs.existsSync(frontendDist)) {
     }
 
     // Manifest-Icons werden in lokalisierten Builds auch unter /assets referenziert.
-    app.use(createFrontendStaticFilesRouter(frontendDist, fallbackLocale ?? 'en'));
+    app.use(createFrontendStaticFilesRouter(frontendDist, fallbackLocale ?? 'en', instanceDist));
 
     for (const locale of availableLocales) {
-      const localeIndexPath = path.join(frontendDist, locale, 'index.html');
+      const localeIndexPath = resolveFrontendDocument(locale, 'index.html');
       app.get(`/${locale}`, (_, res) => res.sendFile(localeIndexPath));
       app.get(`/${locale}/`, (_, res) => res.sendFile(localeIndexPath));
       app.get(new RegExp(`^/${locale}/.+`), (_, res) => res.sendFile(localeIndexPath));
@@ -256,7 +264,7 @@ if (fs.existsSync(frontendDist)) {
       }
     });
   } else {
-    app.use(createFrontendStaticFilesRouter(frontendDist));
+    app.use(createFrontendStaticFilesRouter(frontendDist, undefined, instanceDist));
     const spaFallbackHtml = readFirstAvailableHtml(rootIndexPath, csrPath);
     app.get(/.*/, (_req, res, next) => {
       if (spaFallbackHtml) {

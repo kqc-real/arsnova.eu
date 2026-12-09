@@ -1,0 +1,56 @@
+import { describe, expect, it } from 'vitest';
+import { formatNewsInstanceHtml, resolveInstanceOrigin } from './instance-name';
+
+describe('Instanz-URLs in News', () => {
+  const instance = resolveInstanceOrigin('https://fragen.example.org/');
+
+  it('übernimmt den aktuellen Host und erhält Sprache, Query und Fragment', () => {
+    const html = '<a href="https://arsnova.eu/it/legal/imprint/?x=1&amp;y=2#kontakt">Impressum</a>';
+    expect(formatNewsInstanceHtml(html, instance)).toBe(
+      '<a href="https://fragen.example.org/it/legal/imprint/?x=1&amp;y=2#kontakt">Impressum</a>',
+    );
+  });
+
+  it('leitet relative und absolute Links auf lokalisierte Beispielberichte um', () => {
+    const example = '<a href="/assets/demo/demo-session-results-30.fr-pdfua.pdf">PDF</a>';
+    const target =
+      '<a href="https://fragen.example.org/instance-assets/demo/demo-session-results-30.fr-pdfua.pdf">PDF</a>';
+    expect(formatNewsInstanceHtml(example, instance)).toBe(target);
+    expect(
+      formatNewsInstanceHtml(
+        example.replace('/assets/', 'https://arsnova.click/en/assets/'),
+        instance,
+      ),
+    ).toBe(target);
+    expect(formatNewsInstanceHtml(example, 'https://arsnova.eu')).toBe(
+      target.replace('fragen.example.org', 'arsnova.eu'),
+    );
+  });
+
+  it('übernimmt die Domain in Überschriften, Linkbeschriftungen und News-Bildern', () => {
+    const old = [
+      '<h2>Neuigkeiten von arsnova.eu</h2>',
+      '<a href="https://arsnova.eu/de/">arsnova.eu</a>',
+      '<img src="https://arsnova.eu/assets/images/news.png?cv=5" alt="Startseite von arsnova.eu">',
+    ].join('');
+    expect(formatNewsInstanceHtml(old, instance)).toBe(
+      old.replaceAll('arsnova.eu', 'fragen.example.org'),
+    );
+  });
+
+  it('erhält externe Ziele, Info-Links und die Kontaktadresse', () => {
+    const html = [
+      '<a href="https://info.arsnova.eu/">Projekt</a>',
+      '<a href="https://arsnova.eu.example.org/">Extern</a>',
+      '<a href="mailto:mail@arsnova.eu">Kontakt</a>',
+    ].join('');
+    expect(formatNewsInstanceHtml(html, instance)).toBe(html);
+  });
+});
+
+it('nimmt die erste konfigurierte Origin und erzwingt explizites HTTPS', () => {
+  expect(resolveInstanceOrigin(' http://arsnova.click, https://alias.example.org')).toBe(
+    'https://arsnova.click',
+  );
+  expect(resolveInstanceOrigin('https://user@training.example.org')).toBe('https://arsnova.eu');
+});

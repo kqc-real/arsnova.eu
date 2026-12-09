@@ -1,3 +1,4 @@
+import { getInstanceName } from '../../core/instance-name';
 import {
   Component,
   DestroyRef,
@@ -58,6 +59,8 @@ import {
   styleUrls: ['./top-toolbar.component.scss'],
 })
 export class TopToolbarComponent {
+  readonly instanceName = getInstanceName();
+  readonly brandHomeAria = $localize`:@@topToolbar.brandHomeAria:${this.instanceName}:INTERPOLATION: Startseite`;
   /** Ab diesem Breakpoint: volle Desktop-Steuerung; darunter nur Hamburger-Menü. */
   static readonly DESKTOP_CONTROLS_MEDIA_QUERY = '(min-width: 840px)';
 

@@ -11,8 +11,8 @@
 
 <mat-dialog-content class="admin-pf-llm-export__content">
   <p i18n="@@admin.productFeedback.exportLlmIntro">
-    Du erhältst eine Markdown-Datei mit Auswertungsprompt, Kennzahlen und Fällen. arsnova.eu ruft
-    kein Modell auf; du fügst die Datei in einem Dienst deiner Wahl ein.
+    Du erhältst eine Markdown-Datei mit Auswertungsprompt, Kennzahlen und Fällen.
+    {{ instanceName }} ruft kein Modell auf; du fügst die Datei in einem Dienst deiner Wahl ein.
   </p>
 
   <mat-checkbox
@@ -29,8 +29,8 @@
       role="status"
       i18n="@@admin.productFeedback.exportLlmIncludeHint"
     >
-      Die Datei verlässt arsnova.eu. Nutze ein Modell deiner Institution oder entferne die Texte
-      vorher.
+      Die Datei verlässt {{ instanceName }}. Nutze ein Modell deiner Institution oder entferne die
+      Texte vorher.
     </p>
   }
 

@@ -3,7 +3,11 @@
 > **Abgleich vom 2. Dezember 2026** mit `docker-compose.prod.yml`, der Env-Vorlage und den Release-Skripten. Der [lokale Installationstest](#81-lokaler-installationstest) umfasst Erstdeploy, Replikatfreigabe und Wiederherstellung.
 >
 > Die Beispiele verwenden `arsnova.eu`. Für eine andere Domain DNS, Nginx,
-> Zertifikat und `PUBLIC_FRONTEND_URL` gemeinsam anpassen. Für den GitHub-Deploy
+> Zertifikat und `PUBLIC_FRONTEND_URL` gemeinsam anpassen. Beim Start wählt die
+> App anhand dieser URL die Textmarke, instanzbezogene News-Links und das
+> Installationsmanifest. Sie erstellt instanzbezogene PWA-Screenshots und
+> Beispielberichte beim ersten Abruf und hält sie bis zum Neustart im lokalen
+> temporären Verzeichnis bereit. Für den GitHub-Deploy
 > muss `DEPLOY_HOST` ein öffentlich über HTTPS erreichbarer Hostname sein.
 >
 > Bei akuten Störungen hilft die [Server-Erste-Hilfe](server-erste-hilfe.md).
@@ -769,7 +773,7 @@ aus der bestehenden Konfiguration beziehungsweise dem Backup übernehmen.
 | `CAPABILITY_ENVELOPE_KEY_BASE64`             | Separat mit `openssl rand -base64 32` erzeugen. Das Backend verlangt in Produktion genau 32 dekodierte Bytes. Den Schlüssel für Host-Recovery und Admin-Übergaben mit der Produktionskonfiguration sichern. |
 | `ADMIN_SECRET` und `ADMIN_DIAGNOSTIC_SECRET` | Zwei unterschiedliche Werte mit je `openssl rand -base64 48` erzeugen.                                                                                                                                      |
 | `CSP_REPORT_HASH_SECRET`                     | Separaten Wert mit `openssl rand -base64 32` erzeugen.                                                                                                                                                      |
-| `PUBLIC_FRONTEND_URL`                        | Öffentliche HTTPS-Origin der App. Die App verwendet sie für die Origin-Prüfung beim Produktfeedback.                                                                                                        |
+| `PUBLIC_FRONTEND_URL`                        | Öffentliche HTTPS-Origin der App für Textmarke, PWA, Beispielberichte, interne News-Links und die Origin-Prüfung beim Produktfeedback.                                                                      |
 | `TRUST_PROXY_HOPS`                           | Bei genau einem vorgeschalteten Nginx auf `1` belassen.                                                                                                                                                     |
 
 `HOST_SESSION_TTL_SECONDS` ist optional und verwendet standardmäßig

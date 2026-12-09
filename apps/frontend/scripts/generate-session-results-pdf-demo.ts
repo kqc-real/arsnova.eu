@@ -23,6 +23,8 @@
  *
  * Ohne SESSION_CODE wird zuerst scripts/load/demo-quiz-classroom-30.mjs ausgeführt
  * (pro Locale eine eigene Session, wenn mehrere Locales erzeugt werden).
+ * DEMO_PDF_FIXTURE_DIR=… speichert stattdessen die öffentlichen Demo-Daten für
+ * die instanzabhängigen PDF-Beispiele.
  */
 import { execFile } from 'node:child_process';
 import { copyFile, mkdir, readFile, writeFile } from 'node:fs/promises';
@@ -31,6 +33,7 @@ import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { createTRPCProxyClient, httpLink } from '@trpc/client';
 import { chromium } from 'playwright';
+import { resolveInstanceName } from '@arsnova/shared-types';
 import {
   buildSessionResultsReportHtml,
   getSessionResultsReportLabelsForLocale,
@@ -65,6 +68,14 @@ const ASSET_BASE_URL = String(
     process.env.PUBLIC_FRONTEND_URL ||
     'http://127.0.0.1:4200',
 ).replace(/\/$/, '');
+const INSTANCE_NAME = resolveInstanceName(process.env.PUBLIC_FRONTEND_URL);
+const FIXTURE_DIR = process.env.DEMO_PDF_FIXTURE_DIR;
+const DEMO_REPORT_IMAGES = {
+  'https://upload.wikimedia.org/wikipedia/commons/b/b4/Sixteen_faces_expressing_the_human_passions._Wellcome_L0068375_%28cropped%29.jpg':
+    '/assets/demo/report-demo-emotions.jpg',
+  'https://upload.wikimedia.org/wikipedia/commons/2/2a/Pi-unrolled-720.gif':
+    '/assets/demo/report-demo-pi.png',
+};
 const SESSION_CODE = String(process.env.SESSION_CODE || '')
   .trim()
   .toUpperCase();
@@ -216,7 +227,7 @@ async function renderLocalPlaywrightPdf(
     const stamped = await stampQuestionContinuationsOnPdf(
       new Uint8Array(raw),
       buildQuestionContinuationStamps(exportData, labels),
-      { documentTitle, localeId, claimPdfUa: profile === 'pdfUa' },
+      { documentTitle, localeId, instanceName: INSTANCE_NAME, claimPdfUa: profile === 'pdfUa' },
     );
     return Buffer.from(stamped);
   } finally {
@@ -250,6 +261,24 @@ async function generateForLocale(locale: DemoLocale): Promise<{
   const hostToken = await mintHostToken(code);
   const client = createTrpcClient(hostToken);
   const exportData = await client.session.getExportData.query({ code });
+  if (FIXTURE_DIR) {
+    await mkdir(FIXTURE_DIR, { recursive: true });
+    const fixture = {
+      ...exportData,
+      sessionId: '00000000-0000-4000-8000-000000000030',
+      sessionCode: 'DEMO30',
+      bonusTokens: exportData.bonusTokens?.map((entry, index) => ({
+        ...entry,
+        token: `BNS-DEMO-${String(index + 1).padStart(4, '0')}`,
+      })),
+    };
+    const json = Object.entries(DEMO_REPORT_IMAGES).reduce(
+      (content, [source, local]) => content.replaceAll(source, local),
+      JSON.stringify(fixture, null, 2),
+    );
+    await writeFile(join(FIXTURE_DIR, `${locale}.json`), `${json}\n`);
+    return { locale, sessionCode: code, profiles: [] };
+  }
   const labels = getSessionResultsReportLabelsForLocale(locale);
   const useBackendPdf = String(process.env.USE_BACKEND_PDF || '').trim() === '1';
   const outputs: { profile: DemoPdfProfile; pdfPath: string; htmlPath: string }[] = [];
@@ -257,6 +286,7 @@ async function generateForLocale(locale: DemoLocale): Promise<{
   for (const profile of PDF_PROFILES) {
     let html = buildSessionResultsReportHtml(exportData, labels, {
       localeId: locale,
+      instanceName: INSTANCE_NAME,
       generatedAt: new Date().toISOString(),
       assetBaseUrl: ASSET_BASE_URL,
       pageNumbersViaCss: false,

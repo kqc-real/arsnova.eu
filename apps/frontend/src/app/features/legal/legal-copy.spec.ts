@@ -2,12 +2,21 @@ import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
+import { formatInstanceCopy } from '../../core/instance-name';
+import { renderMarkdownWithoutKatex } from '../../shared/markdown-katex.util';
 
 const legalDir = join(dirname(fileURLToPath(import.meta.url)), '../../../assets/legal');
 const locales = ['de', 'en', 'fr', 'es', 'it'] as const;
 
-function readLegal(slug: string, locale: (typeof locales)[number]): string {
-  return readFileSync(join(legalDir, `${slug}.${locale}.md`), 'utf8');
+function readLegal(
+  slug: string,
+  locale: (typeof locales)[number],
+  instanceName = 'arsnova.eu',
+): string {
+  return formatInstanceCopy(
+    readFileSync(join(legalDir, `${slug}.${locale}.md`), 'utf8'),
+    `https://${instanceName}`,
+  );
 }
 
 describe('Footer-Rechtstexte', () => {
@@ -29,6 +38,14 @@ describe('Footer-Rechtstexte', () => {
       const addresses = readLegal(slug, locale).match(/mailto:[^\s)]+/g);
       expect([...new Set(addresses)]).toEqual(['mailto:mail@arsnova.eu']);
     }
+  });
+
+  it.each(locales)('verlinkt arsnova.click im Impressum (%s) explizit per HTTPS', (locale) => {
+    const markdown = readLegal('imprint', locale, 'arsnova.click');
+    const html = renderMarkdownWithoutKatex(markdown, { headingStartLevel: 1 });
+    expect(html).toContain('href="https://arsnova.click"');
+    expect(html).toContain('href="mailto:mail@arsnova.eu"');
+    expect(html).not.toContain('https://arsnova.eu');
   });
 
   it('verwendet in Datenschutz und Barrierefreiheit die informelle Anrede', () => {

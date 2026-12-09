@@ -1,0 +1,98 @@
+{
+  "screenshot-wide.png": {
+    "labels": [
+      {
+        "left": 589,
+        "top": 61,
+        "height": 22,
+        "maxWidth": 253,
+        "fontSize": 22,
+        "bold": false,
+        "color": "#e9e0e4"
+      }
+    ]
+  },
+  "screenshot-narrow.png": {
+    "labels": [
+      {
+        "left": 73,
+        "top": 38,
+        "height": 22,
+        "maxWidth": 286,
+        "fontSize": 22,
+        "bold": false,
+        "color": "#e9e0e4"
+      }
+    ]
+  },
+  "screenshot-wide-lobby.png": {
+    "labels": [
+      {
+        "left": 318,
+        "top": 275,
+        "height": 34,
+        "maxWidth": 245,
+        "fontSize": 28,
+        "bold": true,
+        "color": "#e9e0e4"
+      }
+    ],
+    "qr": {
+      "left": 149,
+      "top": 425,
+      "size": 434
+    }
+  },
+  "screenshot-narrow-qa.png": {
+    "labels": [
+      {
+        "left": 73,
+        "top": 38,
+        "height": 22,
+        "maxWidth": 286,
+        "fontSize": 22,
+        "bold": false,
+        "color": "#e9e0e4"
+      }
+    ]
+  },
+  "screenshot-narrow-feedback.png": {
+    "labels": [
+      {
+        "left": 73,
+        "top": 38,
+        "height": 22,
+        "maxWidth": 286,
+        "fontSize": 22,
+        "bold": false,
+        "color": "#e9e0e4"
+      }
+    ]
+  },
+  "screenshot-narrow-cloud.png": {
+    "labels": [
+      {
+        "left": 73,
+        "top": 38,
+        "height": 22,
+        "maxWidth": 286,
+        "fontSize": 22,
+        "bold": false,
+        "color": "#e9e0e4"
+      }
+    ]
+  },
+  "screenshot-narrow-quiz.png": {
+    "labels": [
+      {
+        "left": 73,
+        "top": 38,
+        "height": 22,
+        "maxWidth": 286,
+        "fontSize": 22,
+        "bold": false,
+        "color": "#e9e0e4"
+      }
+    ]
+  }
+}

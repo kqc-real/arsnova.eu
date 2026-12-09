@@ -1,10 +1,23 @@
+import { createHash } from 'node:crypto';
 import express from 'express';
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import type { Server } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { createFrontendStaticFilesRouter } from './frontendStaticFiles';
+import { prepareFrontendInstanceDist, writeFrontendInstanceDist } from './frontendInstanceDist';
+import { createFrontendInstanceMediaRouter } from './frontendInstanceMedia';
+import { buildSessionResultsPdf } from './session-results-report-pdf';
+
+vi.mock('./session-results-report-pdf', () => ({
+  buildSessionResultsPdf: vi.fn(async () => Buffer.from('%PDF-1.7')),
+}));
+
+const instanceOrigin = 'https://training.example.org';
+const manifestUrl = '/de/manifest.webmanifest';
+const demoUrl = '/de/assets/demo/demo-session-results-30.de.pdf';
+const screenshotUrl = '/de/assets/icons/screenshot-wide.png';
 
 describe('Frontend-Dateien vor dem SPA-Fallback', () => {
   let frontendDist: string;
@@ -15,13 +28,37 @@ describe('Frontend-Dateien vor dem SPA-Fallback', () => {
     frontendDist = await mkdtemp(join(tmpdir(), 'arsnova-frontend-files-'));
     await mkdir(join(frontendDist, 'de/media'), { recursive: true });
     await mkdir(join(frontendDist, 'de/assets/demo'), { recursive: true });
-    await writeFile(join(frontendDist, 'de/media/test.woff2'), 'wOF2');
-    await writeFile(join(frontendDist, 'de/chunk-TEST.js'), 'export {};');
     await writeFile(join(frontendDist, 'de/assets/demo/bild-012345abcdef.webp'), 'webp');
     await writeFile(join(frontendDist, 'de/assets/demo/bild.webp'), 'webp');
+    await writeFile(join(frontendDist, 'de/media/test.woff2'), 'wOF2');
+    await writeFile(join(frontendDist, 'de/chunk-TEST.js'), 'export {};');
+    const variantDist = join(frontendDist, 'instance');
+    await mkdir(join(frontendDist, 'de/news-archive'), { recursive: true });
+    await writeFile(join(frontendDist, 'index.html'), '<title>arsnova.eu</title>');
+    await writeFile(
+      join(frontendDist, 'de/news-archive/index.html'),
+      '<html><head><title>arsnova.eu</title></head><body><app-news-archive-page><h2>Neu bei arsnova.eu</h2><a href="https://arsnova.eu/de/legal/imprint/">Impressum</a> <img src="https://arsnova.eu/assets/images/news.png"> <a href="mailto:mail@arsnova.eu">Kontakt</a></app-news-archive-page></body></html>',
+    );
+    await writeFile(
+      join(frontendDist, 'de/manifest.webmanifest'),
+      JSON.stringify({
+        short_name: 'arsnova.eu',
+        screenshots: [{ src: '/assets/icons/screenshot-wide.png?v=15' }],
+      }),
+    );
+    await writeFile(
+      join(frontendDist, 'de/ngsw.json'),
+      JSON.stringify({
+        timestamp: 1,
+        hashTable: { [manifestUrl]: 'old', [demoUrl]: 'static PDF', [screenshotUrl]: 'static PNG' },
+        assetGroups: [{ urls: [manifestUrl, demoUrl, screenshotUrl] }],
+      }),
+    );
+    writeFrontendInstanceDist(frontendDist, variantDist, instanceOrigin);
 
     const app = express();
-    app.use(createFrontendStaticFilesRouter(frontendDist, 'de'));
+    app.use(createFrontendInstanceMediaRouter(frontendDist, variantDist, instanceOrigin));
+    app.use(createFrontendStaticFilesRouter(frontendDist, 'de', variantDist));
     app.get(/.*/, (_req, res) =>
       res.status(200).type('html').send('<!doctype html><title>App</title>'),
     );
@@ -31,6 +68,67 @@ describe('Frontend-Dateien vor dem SPA-Fallback', () => {
     const address = server.address();
     if (!address || typeof address === 'string') throw new Error('Testserver ohne TCP-Adresse');
     baseUrl = `http://127.0.0.1:${address.port}`;
+  });
+
+  it('liefert Manifest und Prüfsumme entsprechend der konfigurierten Domain aus', async () => {
+    const manifest = await (await fetch(`${baseUrl}${manifestUrl}`)).text();
+    expect(JSON.parse(manifest)).toEqual({
+      short_name: 'training.example.org',
+      screenshots: [{ src: '/instance-assets/icons/screenshot-wide.png?v=15' }],
+    });
+    const worker = (await (await fetch(`${baseUrl}/de/ngsw.json`)).json()) as {
+      hashTable: Record<string, string>;
+      assetGroups: { urls: string[] }[];
+    };
+    expect(worker.hashTable[manifestUrl]).toBe(createHash('sha1').update(manifest).digest('hex'));
+    expect(worker.hashTable[demoUrl]).toBeUndefined();
+    expect(worker.hashTable[screenshotUrl]).toBeUndefined();
+    expect(worker.assetGroups[0].urls).toEqual([manifestUrl]);
+  });
+
+  it('liefert auch auf der Referenzinstanz das Manifest mit dynamischen Medien aus', async () => {
+    const dist = prepareFrontendInstanceDist(frontendDist, 'https://arsnova.eu');
+    try {
+      const manifest = JSON.parse(await readFile(join(dist, 'de/manifest.webmanifest'), 'utf8'));
+      expect(manifest).toEqual({
+        short_name: 'arsnova.eu',
+        screenshots: [{ src: '/instance-assets/icons/screenshot-wide.png?v=15' }],
+      });
+    } finally {
+      await rm(dist, { recursive: true, force: true });
+    }
+  });
+
+  it.each([
+    [demoUrl, '/instance-assets/demo/demo-session-results-30.de.pdf'],
+    [screenshotUrl, '/instance-assets/icons/screenshot-wide.png'],
+  ])('leitet Medien von %s zur Instanzdatei weiter', async (url, target) => {
+    const response = await fetch(`${baseUrl}${url}`, { redirect: 'manual' });
+    expect(response.status).toBe(302);
+    expect(response.headers.get('location')).toBe(target);
+  });
+
+  it('teilt die kalte PDF-Erzeugung zwischen gleichzeitigen Anfragen und dem Legacy-Alias', async () => {
+    const [current, legacy] = await Promise.all([
+      fetch(`${baseUrl}/instance-assets/demo/demo-session-results-30.de.pdf`),
+      fetch(`${baseUrl}/de/assets/demo/demo-session-results-30.pdf`),
+    ]);
+    expect(current.status).toBe(200);
+    expect(legacy.status).toBe(200);
+    expect(await current.text()).toBe('%PDF-1.7');
+    expect(await legacy.text()).toBe('%PDF-1.7');
+    expect(buildSessionResultsPdf).toHaveBeenCalledExactlyOnceWith(
+      expect.any(Object),
+      expect.objectContaining({ instanceName: 'training.example.org', fetchExternalImages: false }),
+    );
+  });
+
+  it('setzt bei vorgerenderten News instanzbezogene Links und erhält die Kontaktadresse', async () => {
+    const html = await (await fetch(`${baseUrl}/de/news-archive/`)).text();
+    expect(html).toContain(`<a href="${instanceOrigin}/de/legal/imprint/">Impressum</a>`);
+    expect(html).toContain('<h2>Neu bei training.example.org</h2>');
+    expect(html).toContain(`<img src="${instanceOrigin}/assets/images/news.png">`);
+    expect(html).toContain('mailto:mail@arsnova.eu');
   });
 
   afterAll(async () => {

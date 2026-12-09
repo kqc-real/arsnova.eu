@@ -1,3 +1,4 @@
+import { getInstanceName } from '../../core/instance-name';
 import { PrivateInferenceService } from '../../core/private-inference.service';
 import { isPlatformBrowser, Location } from '@angular/common';
 import {
@@ -55,6 +56,7 @@ type HelpRoleSectionId = 'help-host' | 'help-participant';
   encapsulation: ViewEncapsulation.None,
 })
 export class HelpComponent implements AfterViewInit {
+  readonly instanceName = getInstanceName();
   protected readonly privateInference = inject(PrivateInferenceService);
   private readonly location = inject(Location);
   private readonly router = inject(Router);

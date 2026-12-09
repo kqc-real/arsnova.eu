@@ -2,7 +2,7 @@
 import '@/styles/global.css';
 import LanguageSwitcher from '@/components/LanguageSwitcher.astro';
 import ThemeSwitcher from '@/components/ThemeSwitcher.astro';
-import { appAccessibilityUrl, GITHUB_URL } from '@/config/github';
+import { APP_INSTANCE_NAME, appAccessibilityUrl, appHomeUrl, GITHUB_URL } from '@/config/github';
 import { toAbsoluteUrl } from '@/config/site';
 import {
   getMessages,
@@ -38,7 +38,7 @@ if (!isLocale(locale)) {
 const t = getMessages(locale);
 const base = (typeof import.meta.env.BASE_URL === 'string' && import.meta.env.BASE_URL) || '/';
 const localeHome = `${base}${locale}/`.replace(/\/{2,}/g, '/');
-const fullTitle = isHome || !title ? t.meta.homeTitle : `${title} · arsnova.eu`;
+const fullTitle = isHome || !title ? t.meta.homeTitle : `${title} · ${APP_INSTANCE_NAME}`;
 const metaDescription = description ?? t.meta.homeDescription;
 const path = canonicalPath ?? `/${locale}/`;
 const url = toAbsoluteUrl(path.startsWith('/') ? path.slice(1) : path);
@@ -70,9 +70,9 @@ const jsonLd = {
     },
     {
       '@type': 'WebApplication',
-      name: 'arsnova.eu',
+      name: APP_INSTANCE_NAME,
       description: t.jsonLd.webAppDescription,
-      url: `https://arsnova.eu/${locale}/`,
+      url: appHomeUrl(locale),
       inLanguage: locale,
       applicationCategory: 'EducationalApplication',
       operatingSystem: 'Web',
@@ -226,7 +226,7 @@ const jsonLd = {
           ))
         : null
     }
-    <meta property="og:site_name" content="arsnova.eu" />
+    <meta property="og:site_name" content={APP_INSTANCE_NAME} />
 
     <!-- Twitter -->
     <meta name="twitter:card" content="summary_large_image" />
@@ -245,7 +245,7 @@ const jsonLd = {
         <div class="flex items-center justify-between gap-2 xl:gap-4">
           <a href={localeHome} class="inline-flex shrink-0 items-center gap-1.5 font-display text-lg font-bold tracking-tight text-landing-fg xl:gap-2 xl:text-xl">
             <img src={`${base}favicon.svg`} alt="" class="h-7 w-7 shrink-0" width="28" height="28" />
-            arsnova.eu
+            {APP_INSTANCE_NAME}
           </a>
           <div
             class="hidden min-w-0 items-center gap-1.5 whitespace-nowrap lg:flex xl:gap-3 2xl:gap-5"
@@ -514,7 +514,7 @@ const jsonLd = {
     <footer class="landing-footer border-t border-landing-outline-variant">
       <div class="mx-auto max-w-6xl px-4 py-8 sm:px-6">
         <div class="flex flex-col items-center justify-between gap-4 sm:flex-row">
-          <p class="text-sm text-landing-fg-muted">© {new Date().getFullYear()} arsnova.eu · Open Source · MIT</p>
+          <p class="text-sm text-landing-fg-muted">© {new Date().getFullYear()} {APP_INSTANCE_NAME} · Open Source · MIT</p>
           <div class="flex flex-wrap items-center justify-center gap-x-6 gap-y-2">
             <a href={impressumHref} class="inline-flex min-h-11 items-center px-1 text-sm text-landing-fg-muted transition duration-landing-fast hover:text-landing-fg">{t.footer.impressum}</a>
             <a href={privacyHref} class="inline-flex min-h-11 items-center px-1 text-sm text-landing-fg-muted transition duration-landing-fast hover:text-landing-fg">{t.footer.privacy}</a>

@@ -1,4 +1,4 @@
-import type { SessionExportDTO } from '@arsnova/shared-types';
+import type { InstanceName, SessionExportDTO } from '@arsnova/shared-types';
 import {
   beginMarkedContent,
   endMarkedContent,
@@ -258,6 +258,7 @@ async function extractPdfPageTexts(pdfBytes: Uint8Array): Promise<string[]> {
 }
 
 export interface StampQuestionContinuationsOptions {
+  instanceName?: InstanceName;
   /** PDF-Dokumenttitel (Metadaten / Screenreader / Browser-Tab). */
   documentTitle?: string;
   /** Locale für Catalog Lang / XMP (PDF/UA). */
@@ -337,13 +338,23 @@ export async function stampQuestionContinuationsOnPdf(
     }
 
     const stamped = await pdfDoc.save({ useObjectStreams: false });
-    return enhanceSessionResultsPdfUa(stamped, { documentTitle, localeId, claimPdfUa });
+    return enhanceSessionResultsPdfUa(stamped, {
+      documentTitle,
+      localeId,
+      instanceName: options.instanceName,
+      claimPdfUa,
+    });
   } catch (error) {
     // Ungültige/minimale PDFs: zumindest Basis-Metadaten versuchen.
     console.warn(
       '[session-results-report] Fortsetzungsstempel übersprungen:',
       error instanceof Error ? error.message : error,
     );
-    return enhanceSessionResultsPdfUa(pdfBytes, { documentTitle, localeId, claimPdfUa });
+    return enhanceSessionResultsPdfUa(pdfBytes, {
+      documentTitle,
+      localeId,
+      instanceName: options.instanceName,
+      claimPdfUa,
+    });
   }
 }

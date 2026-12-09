@@ -15,7 +15,7 @@
         } @else if (step() === 'failed') {
           <span i18n="@@productFeedback.outbox.unsent">Nicht gesendet</span>
         } @else {
-          <span i18n="@@productFeedback.title">Eine Frage zu arsnova.eu</span>
+          <span i18n="@@productFeedback.title">Eine Frage zu {{ instanceName }}</span>
         }
       </h2>
       @if (step() === 'idle') {

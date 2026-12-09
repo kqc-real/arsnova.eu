@@ -6,6 +6,8 @@
  */
 
 export * from './schemas.js';
+export * from './instance-name.js';
+export * from './app-locale.js';
 export * from './qa-joinable.js';
 export * from './qa-redaction.js';
 export * from './qa-moderation-hints.js';

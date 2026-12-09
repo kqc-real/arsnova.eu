@@ -5,12 +5,14 @@ import { type UrlTree, Router } from '@angular/router';
 import type { SupportedLocale } from './locale-from-path';
 import { SUPPORTED_LOCALES } from './locale-from-path';
 import { resolveSeoForPath, type SeoRoutePayload } from './seo-route-meta';
+import { getInstanceName, getInstanceOrigin } from './instance-name';
 
 const SITE_ORIGIN_FALLBACK = 'https://arsnova.eu';
 const JSON_LD_SCRIPT_ID = 'arsnova-schema-org';
 
 @Injectable({ providedIn: 'root' })
 export class SeoService {
+  private readonly instanceName = getInstanceName();
   private readonly doc = inject(DOCUMENT);
   private readonly title = inject(Title);
   private readonly meta = inject(Meta);
@@ -28,10 +30,14 @@ export class SeoService {
 
   private applyForPath(treeUrl: string): void {
     const { locale, pathRest } = parseLocalePath(treeUrl, this.localeId);
-    const origin = resolveSiteOrigin(this.doc, this.request);
+    const instanceOrigin = getInstanceOrigin();
+    const origin =
+      instanceOrigin === SITE_ORIGIN_FALLBACK
+        ? resolveSiteOrigin(this.doc, this.request)
+        : instanceOrigin;
     const canonicalPath = buildCanonicalPath(locale, pathRest);
     const absoluteUrl = `${origin}${canonicalPath}`;
-    const payload = resolveSeoForPath(pathRest);
+    const payload = resolveSeoForPath(pathRest, this.instanceName);
 
     this.title.setTitle(payload.title);
     this.meta.updateTag({ name: 'description', content: payload.description });
@@ -40,7 +46,7 @@ export class SeoService {
     this.meta.updateTag({ property: 'og:title', content: payload.title });
     this.meta.updateTag({ property: 'og:description', content: payload.description });
     this.meta.updateTag({ property: 'og:url', content: absoluteUrl });
-    this.meta.updateTag({ property: 'og:site_name', content: 'arsnova.eu' });
+    this.meta.updateTag({ property: 'og:site_name', content: this.instanceName });
     this.meta.updateTag({ property: 'og:locale', content: ogLocaleFor(locale) });
     this.setOgLocaleAlternates(locale);
     this.setOgImageTags(origin, locale);
@@ -83,14 +89,14 @@ export class SeoService {
         {
           '@type': 'Organization',
           '@id': orgId,
-          name: 'arsnova.eu',
+          name: this.instanceName,
           url: `${origin}/${locale}/`,
           logo: logoUrl,
         },
         {
           '@type': 'WebSite',
           '@id': siteId,
-          name: 'arsnova.eu',
+          name: this.instanceName,
           url: absoluteUrl,
           description: payload.description,
           inLanguage: bcp47ForLocale(locale),
@@ -135,7 +141,7 @@ export class SeoService {
     this.meta.updateTag({ property: 'og:image', content: imageUrl });
     this.meta.updateTag({ property: 'og:image:width', content: '512' });
     this.meta.updateTag({ property: 'og:image:height', content: '512' });
-    this.meta.updateTag({ property: 'og:image:alt', content: 'arsnova.eu' });
+    this.meta.updateTag({ property: 'og:image:alt', content: this.instanceName });
     this.meta.updateTag({ name: 'twitter:image', content: imageUrl });
   }
 }

@@ -1,3 +1,4 @@
+import { getInstanceName } from '../../core/instance-name';
 import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatButton } from '@angular/material/button';
@@ -40,6 +41,7 @@ export type AdminProductFeedbackLlmExportDialogData = Omit<
   ],
 })
 export class AdminProductFeedbackLlmExportDialogComponent {
+  readonly instanceName = getInstanceName();
   readonly dialogRef = inject(MatDialogRef<AdminProductFeedbackLlmExportDialogComponent>);
   readonly data = inject<AdminProductFeedbackLlmExportDialogData>(MAT_DIALOG_DATA);
 

@@ -101,7 +101,7 @@
               fill="var(--app-eu-yellow)"
             />
           </svg>
-          <span class="session-present__lobby-brand-title">arsnova.eu</span>
+          <span class="session-present__lobby-brand-title">{{ instanceName }}</span>
         </div>
         <p class="session-present__lobby-code">{{ sessionCode }}</p>
         @if (joinQrDataUrl()) {
@@ -187,7 +187,9 @@
               />
             </svg>
             <div class="session-present__finish-brand-copy">
-              <span class="session-present__finish-brand-title" aria-hidden="true">arsnova.eu</span>
+              <span class="session-present__finish-brand-title" aria-hidden="true">{{
+                instanceName
+              }}</span>
               <h1
                 class="session-present__finish-title"
                 id="session-present-finish-title"

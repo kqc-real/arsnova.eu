@@ -1,3 +1,4 @@
+import { formatInstanceCopy } from '../../core/instance-name';
 import { Component, LOCALE_ID, inject } from '@angular/core';
 import { DomSanitizer, type SafeHtml } from '@angular/platform-browser';
 import { MatButton } from '@angular/material/button';
@@ -63,6 +64,6 @@ export class QaSortHelpDialogComponent {
 
   readonly title = this.copy.title;
   readonly bodyHtml: SafeHtml = this.sanitizer.bypassSecurityTrustHtml(
-    renderMarkdownWithKatex(this.copy.markdown, { headingStartLevel: 3 }).html,
+    renderMarkdownWithKatex(formatInstanceCopy(this.copy.markdown), { headingStartLevel: 3 }).html,
   );
 }

@@ -366,6 +366,22 @@ describe('TopToolbarComponent', () => {
     fixture.destroy();
   });
 
+  it('zeigt arsnova.click sichtbar und im Namen des Startseitenlinks an', () => {
+    const meta = document.createElement('meta');
+    meta.name = 'arsnova-instance-url';
+    meta.content = 'https://arsnova.click';
+    document.head.append(meta);
+    try {
+      const fixture = createToolbar();
+      const brand = fixture.nativeElement.querySelector('.top-toolbar__brand') as HTMLAnchorElement;
+      expect(brand.textContent?.trim()).toBe('arsnova.click');
+      expect(brand.getAttribute('aria-label')).toBe('arsnova.click Startseite');
+      fixture.destroy();
+    } finally {
+      meta.remove();
+    }
+  });
+
   it('hält Logo, App-Namen und Toolbar-Zeile auf einer vertikalen Mitte', async () => {
     const { readFileSync } = await import('node:fs');
     const { fileURLToPath } = await import('node:url');
