@@ -34916,6 +34916,13 @@
       <trans-unit id="sessionQa.autoLabelFailed" datatype="html">
         <source><x id="INTERPOLATION" equiv-text="{{ formatCount(failed) }}"/> konnten nicht ausgewertet werden.</source>
       </trans-unit>
+      <trans-unit id="quizImport.unsupportedQuestionType" datatype="html">
+        <source>Dieser Fragetyp wird in <x id="INSTANCE_NAME" equiv-text="getInstanceName()"/> noch nicht unterstützt.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/quiz/data/quiz-import-normalizer.ts</context>
+          <context context-type="linenumber">462</context>
+        </context-group>
+      </trans-unit>
   </body>
   </file>
 </xliff>

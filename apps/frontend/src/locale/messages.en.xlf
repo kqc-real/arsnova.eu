@@ -39811,6 +39811,10 @@
         <source><x id="INTERPOLATION" equiv-text="{{ formatCount(failed) }}"/> konnten nicht ausgewertet werden.</source>
         <target><x id="INTERPOLATION" equiv-text="{{ formatCount(failed) }}"/> could not be analyzed.</target>
       </trans-unit>
+      <trans-unit id="quizImport.unsupportedQuestionType" datatype="html">
+        <source>Dieser Fragetyp wird in <x id="INSTANCE_NAME" equiv-text="getInstanceName()"/> noch nicht unterstützt.</source>
+        <target>This question type is not supported in <x id="INSTANCE_NAME" equiv-text="getInstanceName()"/> yet.</target>
+      </trans-unit>
   </body>
   </file>
 </xliff>
