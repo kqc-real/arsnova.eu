@@ -270,6 +270,11 @@ Auslöser: **Push** und **Pull Request** auf `main`.
 | **deploy**                                                                       | Bei Push auf `main` und `DEPLOY_ENABLED=true` nach den Quality-Gates. Der per SSH geladene Release-Runner hält die Produktionssperre über Digest-Deploy, Replikatfreigabe, HTTPS-Smoke und gegebenenfalls Rollback.            |
 | Matrix: **zwei** unterstützte Versionen (**22** und **24**), `fail-fast: false`. |
 
+Die Builds der Python-Sidecars spaCy und E5 holen Debian-Sicherheitsupdates in
+separaten `runtime`-Stufen. CI baut diese Stufen mit `no-cache-filters: runtime`
+frisch. Die Python-Abhängigkeiten und Modelle können aus dem Cache stammen.
+Trivy prüft die fertigen Images auf beiden Architekturen.
+
 Für die ausführliche, schrittweise Erklärung (inkl. Ablaufdiagramm) siehe [CI-WORKFLOW.md](CI-WORKFLOW.md).
 
 ### Reports & Artefakte in GitHub Actions

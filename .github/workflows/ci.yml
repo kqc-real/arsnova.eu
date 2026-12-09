@@ -2164,6 +2164,7 @@ jobs:
           load: true
           platforms: linux/${{ matrix.arch }}
           tags: arsnova-spacy:3.8.15-pos1
+          no-cache-filters: runtime
           cache-from: type=gha,scope=spacy-production-${{ matrix.arch }}
           cache-to: type=gha,mode=max,scope=spacy-production-${{ matrix.arch }}
 
@@ -2176,6 +2177,7 @@ jobs:
           load: true
           platforms: linux/${{ matrix.arch }}
           tags: arsnova-wordcloud-encoder:e5-small
+          no-cache-filters: runtime
           cache-from: type=gha,scope=encoder-production-${{ matrix.arch }}
           cache-to: type=gha,mode=max,scope=encoder-production-${{ matrix.arch }}
 
