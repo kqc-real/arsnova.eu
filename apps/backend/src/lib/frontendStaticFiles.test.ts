@@ -145,22 +145,28 @@ describe('Frontend-Dateien vor dem SPA-Fallback', () => {
       .mockResolvedValueOnce(null)
       .mockResolvedValueOnce('OK');
     redisMock.eval.mockResolvedValue(1);
-    const started = Promise.withResolvers<void>();
-    const finished = Promise.withResolvers<void>();
+    let markStarted!: () => void;
+    const started = new Promise<void>((resolve) => {
+      markStarted = resolve;
+    });
+    let finishExport!: () => void;
+    const finished = new Promise<void>((resolve) => {
+      finishExport = resolve;
+    });
     const sessionExport = new PdfConcurrencyLimiter().run('session-host', async () => {
-      started.resolve();
-      await finished.promise;
+      markStarted();
+      await finished;
     });
     const url = `${baseUrl}/instance-assets/demo/demo-session-results-30.en.pdf`;
 
     try {
-      await started.promise;
+      await Promise.race([started, sessionExport]);
       const blocked = await fetch(url);
       expect(blocked.status).toBe(429);
       expect(blocked.headers.get('cache-control')).toBe('no-store');
       expect(buildSessionResultsPdf).not.toHaveBeenCalled();
     } finally {
-      finished.resolve();
+      finishExport();
       await sessionExport;
     }
 
