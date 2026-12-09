@@ -18,12 +18,18 @@ function createSender(password: string) {
     disableUrlAccess: true,
   });
 
+  const [publicUrl] = (process.env['PUBLIC_FRONTEND_URL'] ?? '').split(',', 1);
+  const url = URL.parse(publicUrl?.trim() ?? '');
+  const sourceDomain =
+    url && (url.protocol === 'https:' || url.protocol === 'http:') ? url.hostname : undefined;
+
   return async (replyTo: string, message: string): Promise<void> => {
     await transport.sendMail({
       from: { name: 'ARSnova Kontaktformular', address: mailbox },
       to: mailbox,
       replyTo: { name: '', address: replyTo },
-      subject: 'Kontaktanfrage über arsnova.eu',
+      subject: sourceDomain ? `[${sourceDomain}] Kontaktanfrage` : 'Kontaktanfrage',
+      headers: sourceDomain ? { 'X-ARSnova-Source-Domain': sourceDomain } : undefined,
       text: message,
     });
   };

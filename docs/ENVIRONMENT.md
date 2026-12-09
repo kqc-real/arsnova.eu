@@ -207,7 +207,10 @@ Der Versand ist konfiguriert, wenn `CONTACT_SMTP_PASSWORD` im Backend gesetzt is
 In Produktion das Passwort ausschließlich in der optionalen, nicht versionierten `.env.contact.local` mit restriktiven Dateirechten setzen (Compose lädt diese Datei nur in App A/B/C). Nicht in die mit anderen Diensten geteilte `.env.production` schreiben. Auf einer eigenen Instanz bleibt das Formular ohne Zugang zum betreuten Projektpostfach deaktiviert.
 `CONTACT_SMTP_HOST` ist optional und verwendet standardmäßig `mail.your-server.de`.
 Der Host muss vom App-Container auf Port 587 erreichbar sein und gültiges STARTTLS anbieten.
-SMTP-Anmeldung, Absender und Ziel verwenden das betreute Postfach `mail@arsnova.eu`.
+SMTP-Anmeldung, Absender und Ziel verwenden auf arsnova.eu und arsnova.click das betreute Postfach `mail@arsnova.eu`.
+Auf jedem Produktionshost ist dafür eine eigene `.env.contact.local` mit denselben SMTP-Einstellungen erforderlich.
+Der Hostname des ersten Eintrags in `PUBLIC_FRONTEND_URL` erscheint im Betreff, etwa `[arsnova.click] Kontaktanfrage`, und im Header `X-ARSnova-Source-Domain`.
+Die öffentliche URL muss daher pro Deployment gesetzt sein. Ohne gültige HTTP(S)-URL lautet der Betreff `Kontaktanfrage`.
 Die eingegebene Adresse wird als `Reply-To` verwendet. Mailtext und SMTP-Zugangsdaten gehören nicht in Logs.
 
 `RATE_LIMIT_CONTACT_GLOBAL_PER_MINUTE` begrenzt Versandversuche global über Redis, standardmäßig auf 20 und höchstens auf 60 pro Minute. Das Budget ist unabhängig von den Limits für Sessions und Abstimmungen. Es verwendet keine IP-Adresse. Bei Redis-Ausfall pausiert der Versand. Redis hält außerdem für zehn Minuten eine zufällige Vorgangs-ID mit Versandstatus zur Duplikatvermeidung. Bei einer eindeutig abgelehnten Übermittlung ist ein manueller Retry derselben Vorgangs-ID möglich. Bei laufendem oder unklarem Versand bleibt die Reservierung erhalten; die Oberfläche warnt vor erneutem Senden und erhält den Entwurf. Das Formular wiederholt den Versand nicht automatisch.
