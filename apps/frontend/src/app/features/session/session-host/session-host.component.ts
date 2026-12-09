@@ -1,3 +1,4 @@
+import { getInstanceName } from '../../../core/instance-name';
 import { PrivateInferenceService } from '../../../core/private-inference.service';
 import {
   WORD_CLOUD_DEFAULT_WORD_SELECTION,
@@ -738,6 +739,7 @@ function musicTracksForPhase(
   ],
 })
 export class SessionHostComponent implements OnInit, OnDestroy {
+  readonly instanceName = getInstanceName();
   protected readonly privateInference = inject(PrivateInferenceService);
   readonly localizedPath = localizePath;
   readonly infoLandingQaAnchor = INFO_LANDING_ANCHORS.qaWall;

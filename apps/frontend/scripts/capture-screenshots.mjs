@@ -10,13 +10,14 @@
  * - Prod: npm run start:prod  →  SCREENSHOT_URL=http://localhost:3000 TRPC_URL=http://localhost:3000/trpc
  *
  * Nur Startseite (ohne Backend):  HOME_ONLY=1 npm run screenshots
+ * Für dynamische Instanzvorschauen: SCREENSHOT_TEMPLATE_DIR=… npm run screenshots
  *
  * Run: npm run screenshots  (aus apps/frontend) oder  node apps/frontend/scripts/capture-screenshots.mjs
  */
 import { createTRPCProxyClient, httpLink } from '@trpc/client';
 import { copyFileSync, existsSync } from 'fs';
-import { readFile } from 'fs/promises';
-import { dirname, join } from 'path';
+import { mkdir, readFile, writeFile } from 'fs/promises';
+import { dirname, join, resolve } from 'path';
 import { chromium, webkit } from 'playwright';
 import { fileURLToPath } from 'url';
 import {
@@ -31,6 +32,10 @@ import {
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const iconsDir = join(__dirname, '..', 'src', 'assets', 'icons');
+const templateDir = process.env.SCREENSHOT_TEMPLATE_DIR
+  ? resolve(process.env.SCREENSHOT_TEMPLATE_DIR)
+  : null;
+const templates = {};
 const distBrowser = join(__dirname, '..', 'dist', 'browser');
 const DEMO_QUIZ_JSON = join(__dirname, '../src/assets/demo/quiz-demo-betriebsversammlung.de.json');
 const HOST_TOKEN_STORAGE_PREFIX = 'arsnova-host-token:';
@@ -707,10 +712,84 @@ async function captureViewport(
   });
   await page.waitForTimeout(400);
   if (beforeShot) await beforeShot();
-  await page.screenshot({
-    path: join(iconsDir, filename),
-    fullPage: false,
-  });
+  if (templateDir) {
+    const template = await page.evaluate(() => {
+      const ink = document.createElement('canvas').getContext('2d');
+      const labels = [
+        ...document.querySelectorAll(
+          '.top-toolbar__brand-title, .session-present__lobby-brand-title, .session-present__finish-brand-title',
+        ),
+      ].flatMap((element) => {
+        const bounds = element.getBoundingClientRect();
+        const style = getComputedStyle(element);
+        if (!bounds.width || style.visibility !== 'visible') return [];
+        const nextControl = element
+          .closest('.top-toolbar')
+          ?.querySelectorAll('.top-toolbar__center, .top-toolbar__end, .top-toolbar__motd-btn');
+        const rightEdges = [...(nextControl ?? [])]
+          .map((control) => control.getBoundingClientRect())
+          .filter((rect) => rect.width && rect.left >= bounds.right)
+          .map((rect) => rect.left);
+        const lobbyRight = element.matches('.session-present__lobby-brand-title')
+          ? bounds.left + Math.max(bounds.width, 245)
+          : innerWidth;
+        const right = Math.min(innerWidth, lobbyRight, ...rightEdges);
+        const inkColor = ink
+          ? (() => {
+              ink.fillStyle = style.color;
+              ink.fillRect(0, 0, 1, 1);
+              return (
+                '#' +
+                [...ink.getImageData(0, 0, 1, 1).data.slice(0, 3)]
+                  .map((byte) => byte.toString(16).padStart(2, '0'))
+                  .join('')
+              );
+            })()
+          : '#202124';
+        element.setAttribute('data-hide-screenshot-brand', '');
+        return [
+          {
+            left: Math.round(bounds.left),
+            top: Math.round(bounds.top),
+            height: Math.round(bounds.height),
+            maxWidth: Math.max(Math.ceil(bounds.width), Math.floor(right - bounds.left - 12)),
+            fontSize: Math.round(parseFloat(style.fontSize)),
+            bold: Number(style.fontWeight) >= 600,
+            color: inkColor,
+          },
+        ];
+      });
+      const qrImage = document.querySelector('.session-present__lobby-qr');
+      const qrBounds = qrImage?.getBoundingClientRect();
+      if (!qrImage || !qrBounds?.width) return { labels };
+      const padding = Math.ceil(parseFloat(getComputedStyle(qrImage).paddingLeft));
+      qrImage.setAttribute('data-hide-screenshot-qr', '');
+      return {
+        labels,
+        qr: {
+          left: Math.round(qrBounds.left) + padding,
+          top: Math.round(qrBounds.top) + padding,
+          size: Math.floor(qrBounds.width) - 2 * padding,
+        },
+      };
+    });
+    if (!template.labels.length && !template.qr) return;
+    await mkdir(templateDir, { recursive: true });
+    await page.screenshot({
+      path: join(templateDir, filename),
+      style: `
+        [data-hide-screenshot-brand] { visibility: hidden !important; }
+        [data-hide-screenshot-qr] {
+          content: url('data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="1" height="1"/%3E');
+        }
+      `,
+      fullPage: false,
+    });
+    templates[filename] = template;
+    await writeFile(join(templateDir, 'labels.json'), JSON.stringify(templates, null, 2) + '\n');
+  } else {
+    await page.screenshot({ path: join(iconsDir, filename), fullPage: false });
+  }
   console.log(`Generated ${filename}`);
 }
 

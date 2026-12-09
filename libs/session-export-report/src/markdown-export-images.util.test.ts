@@ -55,6 +55,21 @@ describe('inlineExportImagesInHtml', () => {
     expect(inlined).toContain('src="data:image/gif;base64,');
   });
 
+  it('lädt externe Bilder ohne expliziten Loader nicht per Fetch', async () => {
+    const fetch = vi.spyOn(globalThis, 'fetch');
+    const source = 'https://images.example.test/example.png';
+    try {
+      const inlined = await inlineExportImagesInHtml(`<img src="${source}" alt="x" />`, {
+        replaceUnresolvedImages: true,
+      });
+      expect(fetch).not.toHaveBeenCalled();
+      expect(inlined).not.toContain(source);
+      expect(inlined).toContain('src="data:image/gif;base64,');
+    } finally {
+      fetch.mockRestore();
+    }
+  });
+
   it('übernimmt Bytes und geprüften MIME-Typ des externen Loaders', async () => {
     const fetchExternalImage = vi.fn().mockResolvedValue({
       bytes: new Uint8Array([0x89, 0x50, 0x4e, 0x47]),

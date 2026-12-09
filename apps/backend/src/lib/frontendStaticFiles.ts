@@ -9,6 +9,7 @@ const fingerprintedDemoImage = /[/\\]assets[/\\]demo[/\\][^/\\]+-[a-f0-9]{12}\.w
 export function createFrontendStaticFilesRouter(
   frontendDist: string,
   fallbackLocale?: string,
+  instanceDist?: string,
 ): express.Router {
   const router = express.Router();
   const options: Parameters<typeof express.static>[1] = {
@@ -18,6 +19,7 @@ export function createFrontendStaticFilesRouter(
       }
     },
   };
+  if (instanceDist) router.use(express.static(instanceDist));
   if (fallbackLocale) {
     router.use('/assets', express.static(join(frontendDist, fallbackLocale, 'assets'), options));
   }

@@ -494,7 +494,8 @@ app-session-projection-quiz,
   font-weight: 700;
   line-height: 1.2;
   letter-spacing: 0.01em;
-  white-space: nowrap;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .session-present__lobby-code {
@@ -2067,7 +2068,9 @@ app-session-projection-quiz,
   font-weight: 700;
   line-height: 1;
   letter-spacing: 0.01em;
-  white-space: nowrap;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  text-align: end;
 }
 
 .session-present__finish-hero {

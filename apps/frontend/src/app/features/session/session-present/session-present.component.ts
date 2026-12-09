@@ -1,3 +1,4 @@
+import { getInstanceName } from '../../../core/instance-name';
 import { PrivateInferenceService } from '../../../core/private-inference.service';
 import {
   isNominalWordCloudTopic,
@@ -289,6 +290,7 @@ type PresenterFreetextWordCloudMode = 'LEXICAL' | 'SEMANTIC';
   host: { '(document:keydown)': 'onPresenterKeydown($event)' },
 })
 export class SessionPresentComponent implements OnInit, OnDestroy {
+  readonly instanceName = getInstanceName();
   protected readonly privateInference = inject(PrivateInferenceService);
   private static readonly META_POLL_MS = 10_000;
   private static readonly LIVE_POLL_MS = 2_000;

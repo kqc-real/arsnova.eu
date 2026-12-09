@@ -1,3 +1,4 @@
+import { getInstanceName } from './core/instance-name';
 import {
   ChangeDetectorRef,
   Component,
@@ -106,6 +107,9 @@ class ConnectionBannerHostDirective {
   styleUrls: ['./app.component.scss'],
 })
 export class AppComponent implements OnInit, OnDestroy {
+  readonly instanceName = getInstanceName();
+  readonly infoLandingAria = $localize`:@@app.footer.infoLandingAria:Was ${this.instanceName}:INTERPOLATION: kann (öffnet in neuem Tab)`;
+  readonly infoLandingOfflineAria = $localize`:@@app.footer.infoLandingOfflineAria:Was ${this.instanceName}:INTERPOLATION: kann – derzeit offline nicht erreichbar`;
   readonly localizedPath = localizePath;
   readonly themePreset = inject(ThemePresetService);
   /** Footer-Deep-Link zur Informationsseite (Features); Theme reaktiv (Issue #207). */

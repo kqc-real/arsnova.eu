@@ -6,6 +6,7 @@ import {
   PRODUCT_FEEDBACK_ADMIN_MIN_SEGMENT,
   PRODUCT_FEEDBACK_LLM_EXPORT_MAX_CASES,
   PRODUCT_FEEDBACK_LLM_EXPORT_PROMPT_VERSION,
+  resolveInstanceName,
   type AdminProductFeedbackLlmExportInput,
   type AdminProductFeedbackLlmExportOutput,
   type AdminProductFeedbackStatsDTO,
@@ -75,9 +76,11 @@ export function plainTextMarkdownBlock(text: string): string {
   return `${fence}text\n${content}\n${fence}`;
 }
 
-export function buildProductFeedbackLlmExportPrompt(): string {
+export function buildProductFeedbackLlmExportPrompt(
+  instanceName = resolveInstanceName(process.env.PUBLIC_FRONTEND_URL),
+): string {
   return [
-    'Du bist Produktanalyst:in für arsnova.eu, ein account-armes Audience-Response-System für Vorlesungssäle (Quiz, Q&A, Blitzlicht, Host- und Teilnehmenden-UI). Es gibt keine Nutzerkonten im Lehrbetrieb.',
+    `Du bist Produktanalyst:in für ${instanceName}, ein account-armes Audience-Response-System für Vorlesungssäle (Quiz, Q&A, Blitzlicht, Host- und Teilnehmenden-UI). Es gibt keine Nutzerkonten im Lehrbetrieb.`,
     '',
     'Die folgenden Daten sind anonyme Produktsignale. Sie sind NICHT die Session-Bewertung („Wie hat dir das Quiz gefallen?“) und NICHT Blitzlicht-Stimmungsabgaben.',
     '',
@@ -287,7 +290,8 @@ export function buildProductFeedbackLlmExport(args: {
   exportedAt?: Date;
 }): AdminProductFeedbackLlmExportOutput {
   const exportedAt = args.exportedAt ?? new Date();
-  const prompt = buildProductFeedbackLlmExportPrompt();
+  const instanceName = resolveInstanceName(process.env.PUBLIC_FRONTEND_URL);
+  const prompt = buildProductFeedbackLlmExportPrompt(instanceName);
   const selection = selectProductFeedbackLlmExportCases(args.rows, {
     includeMessages: args.input.includeMessages,
   });
@@ -315,7 +319,7 @@ export function buildProductFeedbackLlmExport(args: {
     : [];
 
   const markdown = [
-    '# arsnova.eu · ProductFeedback-Export für externe Auswertung',
+    `# ${instanceName} · ProductFeedback-Export für externe Auswertung`,
     '',
     `- Exportiert: ${exportedAt.toISOString()}`,
     `- Promptversion: ${PRODUCT_FEEDBACK_LLM_EXPORT_PROMPT_VERSION}`,

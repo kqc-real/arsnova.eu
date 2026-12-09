@@ -1,0 +1,35 @@
+import { LOCALE_ID } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { SeoService } from './seo.service';
+
+describe('SeoService', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+    document.querySelector('meta[name="arsnova-instance-url"]')?.remove();
+  });
+
+  it.each(['https://arsnova.eu', 'https://arsnova.click', 'https://training.example.org'])(
+    'erzeugt die Canonical- und Open-Graph-URL für %s auch beim Prerendering',
+    (origin) => {
+      vi.spyOn(document, 'baseURI', 'get').mockReturnValue('http://ng-localhost/en/');
+      const instance = document.createElement('meta');
+      instance.name = 'arsnova-instance-url';
+      instance.content = origin;
+      document.head.append(instance);
+      TestBed.configureTestingModule({
+        providers: [provideRouter([]), { provide: LOCALE_ID, useValue: 'en' }],
+      });
+
+      TestBed.inject(SeoService).applyFromRouter();
+
+      expect(document.querySelector('link[rel="canonical"]')?.getAttribute('href')).toBe(
+        origin + '/en/',
+      );
+      expect(document.querySelector('meta[property="og:url"]')?.getAttribute('content')).toBe(
+        origin + '/en/',
+      );
+    },
+  );
+});

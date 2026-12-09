@@ -1,5 +1,7 @@
 # Impressum
 
+Diese Angaben gelten für die Referenzinstanz [arsnova.eu](https://arsnova.eu). Für andere Instanzen gelten die Rechtstexte des jeweiligen Betreibers.
+
 Angaben gemäß § 5 Digitale-Dienste-Gesetz (DDG)
 
 ## Anbieter / Diensteanbieter
@@ -15,7 +17,7 @@ Das Webangebot arsnova.eu wird im Rahmen der beruflichen Tätigkeit von Prof. Dr
 ## Kontakt
 
 E-Mail: [mail@arsnova.eu](mailto:mail@arsnova.eu)\
-Web: [https://arsnova.eu](https://arsnova.eu)  
+Web: [https://arsnova.eu](https://arsnova.eu)\
 Weitere Informationen zur IU: [https://www.iu-dualesstudium.de](https://www.iu-dualesstudium.de)
 
 ## Verantwortlich für den Inhalt (§ 18 Abs. 2 MStV)

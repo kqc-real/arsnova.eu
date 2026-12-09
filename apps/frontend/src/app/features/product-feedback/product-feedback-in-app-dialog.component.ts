@@ -1,3 +1,4 @@
+import { getInstanceName } from '../../core/instance-name';
 import {
   afterNextRender,
   Component,
@@ -57,6 +58,7 @@ import {
   host: { class: 'product-feedback-in-app-dialog' },
 })
 export class ProductFeedbackInAppDialogComponent {
+  readonly instanceName = getInstanceName();
   readonly data =
     inject<ReturnType<ProductFeedbackLauncherService['resolveLaunchContext']>>(MAT_DIALOG_DATA);
   private readonly dialogRef = inject(MatDialogRef<ProductFeedbackInAppDialogComponent>);
@@ -85,7 +87,7 @@ export class ProductFeedbackInAppDialogComponent {
     return area ? this.areaLabel(area) : '';
   });
   readonly outboxAnnouncement = signal('');
-  readonly actionLabel = $localize`:@@productFeedback.inApp.action:arsnova.eu verbessern`;
+  readonly actionLabel = $localize`:@@productFeedback.inApp.action:${this.instanceName}:INTERPOLATION: verbessern`;
   readonly privacyHint = $localize`:@@productFeedback.v2.privacy:Bitte nenne keine Namen, Sessioncodes oder persönlichen Daten und füge keine Quiz- oder Q&A-Inhalte ein.`;
 
   constructor() {
@@ -140,7 +142,7 @@ export class ProductFeedbackInAppDialogComponent {
       this.statusMessage.set(
         result === 'saved'
           ? $localize`:@@productFeedback.status.saved:Deine Rückmeldung ist angekommen.`
-          : $localize`:@@productFeedback.status.queued:Deine Rückmeldung ist auf diesem Gerät vorgemerkt. Wir senden sie automatisch, sobald arsnova.eu wieder erreichbar ist.`,
+          : $localize`:@@productFeedback.status.queued:Deine Rückmeldung ist auf diesem Gerät vorgemerkt. Wir senden sie automatisch, sobald ${this.instanceName}:INSTANCE_NAME: wieder erreichbar ist.`,
       );
       this.outbox.set(loadProductFeedbackOutbox());
       afterNextRender(

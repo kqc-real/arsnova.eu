@@ -1,7 +1,7 @@
 export interface InlineExportImagesOptions {
   /** Liest `/assets/…`-Dateien vom Dateisystem (Backend). */
   readLocalAsset?: (relativePath: string) => Promise<Uint8Array | null>;
-  /** Externe http(s)-Bilder per Fetch laden (Default: true). */
+  /** Externe http(s)-Bilder über den explizit übergebenen Loader laden (Default: aktiviert). */
   fetchExternal?: boolean;
   timeoutMs?: number;
   /** Bilder über dieser Größe nicht einbetten. */
@@ -67,20 +67,6 @@ export function assetRelativePathFromSrc(src: string): string | null {
   }
 }
 
-async function fetchImageBytes(src: string, timeoutMs: number): Promise<Uint8Array | null> {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), timeoutMs);
-  try {
-    const response = await fetch(src, { signal: controller.signal });
-    if (!response.ok) return null;
-    return new Uint8Array(await response.arrayBuffer());
-  } catch {
-    return null;
-  } finally {
-    clearTimeout(timer);
-  }
-}
-
 async function resolveImageDataUrl(
   src: string,
   options: InlineExportImagesOptions,
@@ -100,33 +86,17 @@ async function resolveImageDataUrl(
     }
   }
 
-  if (options.fetchExternal !== false && /^https?:\/\//i.test(src)) {
-    if (options.fetchExternalImage) {
-      try {
-        const fetched = await options.fetchExternalImage(src, {
-          timeoutMs,
-          maxImageBytes: options.maxImageBytes ?? 400_000,
-        });
-        if (!fetched) return null;
-        if (options.maxImageBytes && fetched.bytes.byteLength > options.maxImageBytes) {
-          return null;
-        }
-        return toDataUrl(fetched.bytes, fetched.mimeType);
-      } catch {
-        return null;
-      }
-    } else {
-      const fetched = await fetchImageBytes(src, timeoutMs);
-      if (fetched) {
-        if (options.maxImageBytes && fetched.byteLength > options.maxImageBytes) {
-          return null;
-        }
-        const mimeType =
-          mimeFromPath(new URL(src).pathname) !== 'application/octet-stream'
-            ? mimeFromPath(new URL(src).pathname)
-            : 'image/jpeg';
-        return toDataUrl(fetched, mimeType);
-      }
+  if (options.fetchExternal !== false && options.fetchExternalImage && /^https?:\/\//i.test(src)) {
+    try {
+      const fetched = await options.fetchExternalImage(src, {
+        timeoutMs,
+        maxImageBytes: options.maxImageBytes ?? 400_000,
+      });
+      if (!fetched) return null;
+      if (options.maxImageBytes && fetched.bytes.byteLength > options.maxImageBytes) return null;
+      return toDataUrl(fetched.bytes, fetched.mimeType);
+    } catch {
+      return null;
     }
   }
 

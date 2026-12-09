@@ -1,3 +1,4 @@
+import { renderMotdMarkdown } from '../../shared/motd-archive-render.util';
 import {
   Component,
   ElementRef,
@@ -49,10 +50,7 @@ import {
   UpdateBannerSuppressionService,
   bindUpdateBannerSuppression,
 } from '../../core/update-banner-suppression.service';
-import {
-  absolutizeMarkdownHtmlRootAssetImgSrc,
-  renderMarkdownWithoutKatex,
-} from '../../shared/markdown-katex.util';
+import { absolutizeMarkdownHtmlRootAssetImgSrc } from '../../shared/markdown-katex.util';
 import { MarkdownImageLightboxDirective } from '../../shared/markdown-image-lightbox/markdown-image-lightbox.directive';
 import { AdminMotdTemplateDialogComponent } from './admin-motd-template-dialog.component';
 
@@ -499,7 +497,7 @@ export class AdminMotdPanelComponent implements OnInit {
   updatePreview(): void {
     const raw = this.mdDe().trim() || this.mdEn().trim() || '…';
     const html = absolutizeMarkdownHtmlRootAssetImgSrc(
-      renderMarkdownWithoutKatex(raw),
+      renderMotdMarkdown(raw),
       resolveMotdAssetOrigin(),
     );
     this.previewHtml.set(this.sanitizer.bypassSecurityTrustHtml(html));

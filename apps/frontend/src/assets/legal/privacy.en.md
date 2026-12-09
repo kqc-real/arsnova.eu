@@ -1,5 +1,7 @@
 # Privacy policy
 
+This privacy policy applies to the reference instance at [arsnova.eu](https://arsnova.eu). For other instances, see the respective operator’s privacy policy.
+
 Required disclosures under Articles 13 and 14 of the General Data Protection Regulation (GDPR)
 
 ## 1. Data Controller
@@ -13,7 +15,7 @@ Email: [mail@arsnova.eu](mailto:mail@arsnova.eu)
 
 ## 2. Scope of This Policy
 
-This privacy policy applies to https://arsnova.eu (our informational and marketing website) and—where indicated—your use of the arsnova.eu app for live quizzes and voting. If your organization or institution hosts the application itself, it acts as the data controller and its privacy policy applies.
+This policy covers the use of arsnova.eu for live quizzes and voting.
 
 ## 3. Data We Collect When You Visit
 
@@ -31,7 +33,7 @@ You will find links to external services on arsnova.eu (e.g., GitHub). Clicking 
 
 arsnova.eu is hosted by Hetzner Online GmbH in Germany.
 
-The website and app at https://arsnova.eu run on Hetzner servers. If the software is hosted **by you or a third party** (e.g., your institution), access logs (like IP addresses) may be processed on their respective servers. If the application is hosted outside the EU (e.g., in the US), data transfers may occur, subject to appropriate safeguards (such as Standard Contractual Clauses under Art. 46 GDPR). A **separate** project landing page (for demos and marketing) may occasionally be hosted via GitHub Pages under a different domain—not the main arsnova.eu site; for details, please see the [GitHub Privacy Statement](https://docs.github.com/en/site-policy/privacy-policies/github-privacy-statement). The specific provider and storage location depend on the respective setup.
+The website and app at [https://arsnova.eu](https://arsnova.eu) run on Hetzner servers. If the software is hosted **by you or a third party** (e.g., your institution), access logs (like IP addresses) may be processed on their respective servers. If the application is hosted outside the EU (e.g., in the US), data transfers may occur, subject to appropriate safeguards (such as Standard Contractual Clauses under Art. 46 GDPR). A **separate** project landing page (for demos and marketing) may occasionally be hosted via GitHub Pages under a different domain—not the main arsnova.eu site; for details, please see the [GitHub Privacy Statement](https://docs.github.com/en/site-policy/privacy-policies/github-privacy-statement). The specific provider and storage location depend on the respective setup.
 
 ## 6. Your Privacy Rights
 

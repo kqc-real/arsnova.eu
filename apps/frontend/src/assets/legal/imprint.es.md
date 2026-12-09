@@ -1,5 +1,7 @@
 # Aviso legal
 
+Este aviso legal se aplica a la instancia de referencia [arsnova.eu](https://arsnova.eu). Para otras instancias, consulta el aviso legal de su responsable.
+
 Información conforme al artículo 5 de la Ley alemana de Servicios Digitales (Digitale-Dienste-Gesetz, DDG)
 
 ## Proveedor y prestador de servicios

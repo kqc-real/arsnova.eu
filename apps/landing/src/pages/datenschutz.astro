@@ -6,7 +6,7 @@ import { legal, site } from '../config/legal';
 <BaseLayout
   locale="de"
   title="Datenschutz"
-  description="Datenschutzerklärung für arsnova.eu – Informationen zur Verarbeitung personenbezogener Daten."
+  description={`Datenschutzerklärung für ${site.landingUrl} – Informationen zur Verarbeitung personenbezogener Daten.`}
   canonicalPath="/datenschutz/"
 >
   <article class="mx-auto max-w-3xl px-4 py-16 sm:px-6" lang="de">
@@ -19,7 +19,7 @@ import { legal, site } from '../config/legal';
         <li>Diese Hinweise betreffen primär die Landing- und Informationsseite unter {site.landingUrl}.</li>
         <li>Die Landing setzt selbst keine Cookies und keine Analyse-Tools ein.</li>
         <li>
-          Die Live-Anwendung für Quiz, Abstimmungen und Q&amp;A liegt getrennt unter {site.appUrl}; für sie
+          Die Live-Anwendung für Quiz, Abstimmungen und Q&amp;A liegt getrennt unter <a class="landing-link" href={site.appUrl}>{site.appUrl}</a>; für sie
           und für Self-Hosting können ergänzende oder abweichende Hinweise gelten.
         </li>
       </ul>
@@ -45,7 +45,7 @@ import { legal, site } from '../config/legal';
           Diese Datenschutzerklärung gilt in erster Linie für die statische {site.landingLabel} unter <strong>{site.landingUrl}</strong>. Sie erläutert insbesondere die Verarbeitung beim Aufruf dieser Seiten, beim Nutzen externer Links und beim Hosting der Landing.
         </p>
         <p class="mt-2">
-          Für die eigentliche {site.appLabel} unter <strong>{site.appUrl}</strong> sowie für selbst gehostete Installationen können ergänzende oder abweichende Datenschutzhinweise gelten. Dort ist der jeweilige Betreiber bzw. die jeweilige Institution selbst verantwortlich.
+          Für die eigentliche {site.appLabel} unter <a class="landing-link" href={site.appUrl}>{site.appUrl}</a> sowie für selbst gehostete Installationen können ergänzende oder abweichende Datenschutzhinweise gelten. Dort ist der jeweilige Betreiber bzw. die jeweilige Institution selbst verantwortlich.
         </p>
       </div>
 
@@ -101,9 +101,9 @@ import { legal, site } from '../config/legal';
       </div>
 
       <div>
-        <h2 class="font-display text-lg font-semibold text-landing-fg">8. Hinweis zur Anwendung arsnova.eu</h2>
+        <h2 class="font-display text-lg font-semibold text-landing-fg">8. Hinweis zur Anwendung {site.name}</h2>
         <p class="mt-2">
-          Die Anwendung unter <strong>{site.appUrl}</strong> ist datenschutzfreundlich konzipiert und verfolgt einen Local-First-Ansatz. Welche Daten beim Betrieb der Anwendung, bei Sessions oder bei Self-Hosting konkret verarbeitet werden, richtet sich jedoch nach dem jeweiligen Betreiber der Instanz. Bitte beachten Sie deshalb für die Live-Anwendung die dort jeweils bereitgestellten Datenschutzhinweise.
+          Die Anwendung unter <a class="landing-link" href={site.appUrl}>{site.appUrl}</a> ist datenschutzfreundlich konzipiert und verfolgt einen Local-First-Ansatz. Welche Daten beim Betrieb der Anwendung, bei Sessions oder bei Self-Hosting konkret verarbeitet werden, richtet sich jedoch nach dem jeweiligen Betreiber der Instanz. Bitte beachten Sie deshalb für die Live-Anwendung die dort jeweils bereitgestellten Datenschutzhinweise.
         </p>
       </div>
 

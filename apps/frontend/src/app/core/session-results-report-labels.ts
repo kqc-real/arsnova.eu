@@ -1,3 +1,5 @@
+import { getInstanceName } from './instance-name';
+import { DEFAULT_INSTANCE_NAME } from '@arsnova/shared-types';
 import type { SessionResultsReportLabels } from '@arsnova/session-export-report';
 
 /** Lokalisierte Texte für den Session-Ergebnis-PDF-Bericht (i18n-extrahierbar). */
@@ -172,7 +174,10 @@ export function getSessionResultsReportLabels(): SessionResultsReportLabels {
     numericReference: $localize`:@@sessionReport.numericReference:Referenz`,
     ratingDistribution: $localize`:@@sessionReport.ratingDistribution:Bewertung auf einer Skala von 1 bis 5`,
     ratingScaleEndpoints: $localize`:@@sessionReport.ratingScaleEndpoints:1 = sehr unwahrscheinlich · 5 = sehr wahrscheinlich`,
-    generatedBy: $localize`:@@sessionReport.generatedBy:Erstellt mit arsnova.eu`,
+    generatedBy: $localize`:@@sessionReport.generatedBy:Erstellt mit arsnova.eu`.replace(
+      DEFAULT_INSTANCE_NAME,
+      getInstanceName(),
+    ),
     questionTypeSingleChoice: $localize`:@@quizPreview.typeSingleChoice:Single Choice`,
     questionTypeMultipleChoice: $localize`:@@quizPreview.typeMultipleChoice:Multiple Choice`,
     questionTypeFreeText: $localize`:@@quizPreview.typeFreeText:Freitext`,

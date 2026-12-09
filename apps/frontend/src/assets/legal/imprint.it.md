@@ -1,5 +1,7 @@
 # Note legali
 
+Queste note legali riguardano l’istanza di riferimento [arsnova.eu](https://arsnova.eu). Per le altre istanze, consulta le note legali del rispettivo gestore.
+
 Informazioni fornite ai sensi dell’articolo 5 della legge tedesca sui servizi digitali (Digitale-Dienste-Gesetz, DDG)
 
 ## Fornitore e prestatore di servizi

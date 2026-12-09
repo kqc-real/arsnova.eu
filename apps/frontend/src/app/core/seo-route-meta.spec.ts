@@ -27,6 +27,15 @@ describe('resolveSeoForPath', () => {
     });
   });
 
+  it('verwendet die Instanz im Seitentitel und beschreibt den Geltungsbereich der Rechtstexte', () => {
+    const privacy = resolveSeoForPath('/legal/privacy', 'arsnova.click');
+    expect(privacy.title).toBe('Datenschutz – arsnova.click');
+    expect(privacy.description).toContain('öffentlichen Referenzinstanz');
+    const imprint = resolveSeoForPath('/legal/imprint', 'arsnova.click');
+    expect(imprint.title).toBe('Impressum – arsnova.click');
+    expect(imprint.description).toContain('öffentlichen Referenzinstanz');
+  });
+
   it('erhält in static-root-index.html sprachneutrale Pfade wie /host-recovery und /join beim Locale-Redirect', () => {
     const html = readFileSync(resolve(process.cwd(), 'static-root-index.html'), 'utf8');
     const doc = new DOMParser().parseFromString(html, 'text/html');

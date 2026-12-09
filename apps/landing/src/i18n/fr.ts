@@ -1,11 +1,12 @@
+import { APP_INSTANCE_NAME } from '../config/github.ts';
 import type { Messages } from './types';
 
 const fr: Messages = {
   meta: {
-    homeTitle: 'arsnova.eu – Animation en direct avec l’IA',
+    homeTitle: `${APP_INSTANCE_NAME} – Animation en direct avec l’IA`,
     homeDescription:
       'Quiz, Q&R et feedback express avec une IA transparente. Repère les thèmes communs et anime en direct. Gratuit, open source, sans compte.',
-    siteNameInfo: 'arsnova.eu – Informations',
+    siteNameInfo: `${APP_INSTANCE_NAME} – Informations`,
     ogLocale: 'fr_FR',
   },
   nav: {
@@ -42,7 +43,7 @@ const fr: Messages = {
   cta: {
     appOpen: 'Ouvrir l’application',
     quizCreate: 'Créer un quiz',
-    backToApp: 'Retour à arsnova.eu',
+    backToApp: `Retour à ${APP_INSTANCE_NAME}`,
     tryLive: 'Essayer en direct',
     howItWorks: 'Comment ça marche',
     viewOpenSource: 'Voir le code source',
@@ -309,7 +310,7 @@ const fr: Messages = {
     demoAria: 'L’ordinateur affiche la présentation ; le téléphone pilote la session',
   },
   features: {
-    eyebrow: 'Ce qui distingue arsnova.eu',
+    eyebrow: `Ce qui distingue ${APP_INSTANCE_NAME}`,
     title: 'De la participation à la compréhension',
     lead: 'Tire des enseignements vérifiables des questions, réponses et retours. Repère les préoccupations communes et décide comment poursuivre la session.',
     peerInstructionDescription:
@@ -365,8 +366,7 @@ const fr: Messages = {
       },
       {
         title: 'Des nuages de mots qui ont du sens',
-        description:
-          'Passe de « Mots et expressions » à « Thèmes ». Pour les réponses libres, arsnova.eu te propose des catégories de mots adaptées à la question : notions, activités ou qualités. En Q&R, la pondération fait aussi ressortir les désaccords.',
+        description: `Passe de « Mots et expressions » à « Thèmes ». Pour les réponses libres, ${APP_INSTANCE_NAME} te propose des catégories de mots adaptées à la question : notions, activités ou qualités. En Q&R, la pondération fait aussi ressortir les désaccords.`,
         icon: 'cloud',
       },
       {
@@ -487,7 +487,7 @@ const fr: Messages = {
   accessibility: {
     eyebrow: 'Accessibilité',
     title: 'WCAG 2.2 AA — pour que davantage d’apprenant·es participent en autonomie',
-    lead: 'arsnova.eu est conforme aux Règles pour l’accessibilité des contenus web (WCAG) 2.2, niveau AA. Navigation au clavier, lecteurs d’écran, temps de réponse personnel et rapports PDF structurés facilitent la participation dans l’enseignement et la formation.',
+    lead: `${APP_INSTANCE_NAME} est conforme aux Règles pour l’accessibilité des contenus web (WCAG) 2.2, niveau AA. Navigation au clavier, lecteurs d’écran, temps de réponse personnel et rapports PDF structurés facilitent la participation dans l’enseignement et la formation.`,
     benefits: [
       {
         title: 'Utilisation au clavier',
@@ -515,7 +515,7 @@ const fr: Messages = {
   trust: {
     eyebrow: 'Confiance',
     title: 'Une longue expérience de l’interaction en direct',
-    lead: 'arsnova.eu s’inscrit dans l’écosystème ARSnova et s’appuie sur de nombreuses années de recherche, de pratique pédagogique et de développement dans les technologies éducatives.',
+    lead: `${APP_INSTANCE_NAME} s’inscrit dans l’écosystème ARSnova et s’appuie sur de nombreuses années de recherche, de pratique pédagogique et de développement dans les technologies éducatives.`,
     proofItems: [
       {
         value: 'Depuis 2012',
@@ -564,7 +564,7 @@ const fr: Messages = {
   comparison: {
     eyebrow: 'Positionnement',
     title: 'Au-delà du vote',
-    lead: 'Mentimeter et Slido proposent aussi des nuages de mots et des regroupements par l’IA. arsnova.eu réunit l’analyse linguistique, les thèmes communs, les indices pédagogiques et les suggestions d’animation sur une plateforme ouverte.',
+    lead: `Mentimeter et Slido proposent aussi des nuages de mots et des regroupements par l’IA. ${APP_INSTANCE_NAME} réunit l’analyse linguistique, les thèmes communs, les indices pédagogiques et les suggestions d’animation sur une plateforme ouverte.`,
     points: [
       {
         title: 'Les mots dans leur contexte',
@@ -622,8 +622,7 @@ const fr: Messages = {
       },
       {
         question: 'Où sont les données ?',
-        answer:
-          'Ta bibliothèque de quiz est enregistrée dans ton navigateur. Quand tu lances une session en direct avec un quiz, arsnova.eu envoie une copie du quiz choisi au serveur. L’analyse des textes par l’IA est conçue pour des serveurs auto-hébergés, sans service d’IA externe.',
+        answer: `Ta bibliothèque de quiz est enregistrée dans ton navigateur. Quand tu lances une session en direct avec un quiz, ${APP_INSTANCE_NAME} envoie une copie du quiz choisi au serveur. L’analyse des textes par l’IA est conçue pour des serveurs auto-hébergés, sans service d’IA externe.`,
       },
       {
         question:
@@ -632,7 +631,7 @@ const fr: Messages = {
           'Oui. La collection reste volontairement sur ton appareil — un choix important pour le respect du RGPD. Si tu dois utiliser un ordinateur d’emprunt dans la salle, tu la récupères avec un lien de synchronisation plutôt qu’avec une clé USB. Tu peux donner le même lien à des collègues pour utiliser et modifier la collection ensemble. Tu crées le lien dans la collection de quiz ; tu colles le lien reçu sur la page d’accueil.',
       },
       {
-        question: 'Puis-je héberger arsnova.eu moi-même ?',
+        question: `Puis-je héberger ${APP_INSTANCE_NAME} moi-même ?`,
         answer:
           'Oui. La plateforme est open source et conçue pour fonctionner avec Docker, PostgreSQL et Redis.',
       },
@@ -683,9 +682,8 @@ const fr: Messages = {
           'La plateforme s’adresse à toute personne qui souhaite faire participer un public dans un cours, un séminaire, une formation, un atelier, un événement ou une réunion.',
       },
       {
-        question: 'arsnova.eu est-il accessible ?',
-        answer:
-          'arsnova.eu est conforme aux WCAG 2.2, niveau AA. Les parcours centraux sont utilisables au clavier, les lecteurs d’écran annoncent les changements d’état, le temps de réponse des questions chronométrées est ajustable individuellement (temps standard, temps décuplé ou sans limite), et le rapport de résultats structuré de façon accessible est validé PDF/UA-1.',
+        question: `${APP_INSTANCE_NAME} est-il accessible ?`,
+        answer: `${APP_INSTANCE_NAME} est conforme aux WCAG 2.2, niveau AA. Les parcours centraux sont utilisables au clavier, les lecteurs d’écran annoncent les changements d’état, le temps de réponse des questions chronométrées est ajustable individuellement (temps standard, temps décuplé ou sans limite), et le rapport de résultats structuré de façon accessible est validé PDF/UA-1.`,
         link: { label: 'Ouvrir la déclaration d’accessibilité', target: 'accessibility' },
       },
     ],
@@ -695,7 +693,7 @@ const fr: Messages = {
     lead: 'Découvre ce qui compte pour ton groupe. Essaie le quiz, les Q&R, les nuages de mots et la boussole de modération dans l’application, ou consulte le code source et la documentation d’hébergement.',
   },
   jsonLd: {
-    websiteName: 'arsnova.eu – Informations',
+    websiteName: `${APP_INSTANCE_NAME} – Informations`,
     webAppDescription:
       'Plateforme gratuite et open source pour quiz, Q&R et feedback express en direct, avec analyse transparente des textes par l’IA. Découvre les expressions et thèmes communs, consulte les contributions originales et utilise la boussole de modération. Création et animation sur smartphone, sans compte et auto-hébergeable.',
     featureList: [

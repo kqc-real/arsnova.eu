@@ -1,10 +1,10 @@
 # Accessibilité
 
-arsnova.eu est conçu pour être utilisé au clavier, avec un lecteur d’écran, avec un affichage fortement agrandi ou avec les modes de contraste de ton système d’exploitation. Cette page présente les fonctions d’accessibilité disponibles et la manière dont nous veillons à leur qualité.
+{{INSTANCE_HOST}} est conçu pour être utilisé au clavier, avec un lecteur d’écran, avec un affichage fortement agrandi ou avec les modes de contraste de ton système d’exploitation. Cette page présente les fonctions d’accessibilité disponibles et la manière dont nous veillons à leur qualité.
 
 ## Notre référentiel
 
-Dans le périmètre décrit ci-dessous, arsnova.eu est **accessible conformément aux [Règles pour l’accessibilité des contenus web (WCAG) 2.2](https://www.w3.org/TR/WCAG22/), niveau de conformité AA**.
+Dans le périmètre décrit ci-dessous, {{INSTANCE_HOST}} est **accessible conformément aux [Règles pour l’accessibilité des contenus web (WCAG) 2.2](https://www.w3.org/TR/WCAG22/), niveau de conformité AA**.
 
 L’application a fait l’objet de contrôles techniques et de tests manuels, notamment au clavier, avec des lecteurs d’écran, avec un affichage fortement agrandi et avec les modes de contraste du système. Des contrôles automatisés font également partie de notre processus de développement. Nous répétons et complétons ces tests à chaque évolution de l’application.
 
@@ -32,13 +32,13 @@ La personne qui anime la session en coordonne le déroulement commun. Lorsqu’e
 
 Pour les questions notées, tu peux masquer l’affichage des points en direct si la variation des points te déconcentre. Ta préférence reste enregistrée sur ton appareil.
 
-Si ton système utilise l’option **Réduire les animations** ou **Réduire les mouvements**, arsnova.eu limite les animations décoratives. L’interface s’adapte également à la langue sélectionnée ainsi qu’aux affichages clair, sombre et à contraste élevé.
+Si ton système utilise l’option **Réduire les animations** ou **Réduire les mouvements**, {{INSTANCE_HOST}} limite les animations décoratives. L’interface s’adapte également à la langue sélectionnée ainsi qu’aux affichages clair, sombre et à contraste élevé.
 
 Un profil PDF/UA structuré est disponible pour les rapports de résultats. Il comprend notamment un titre, une langue, des balises de structure et des polices incorporées.
 
 ## Périmètre
 
-Ces informations concernent les fonctions d’arsnova.eu et les documents générés par l’application. Les informations relatives à l’accessibilité des services externes liés sont fournies par leurs exploitants respectifs. La déclaration porte sur WCAG 2.2 AA ; elle ne revendique ni le niveau AAA ni une compatibilité universelle avec toutes les combinaisons d’appareils et de technologies d’assistance.
+Ces informations concernent les fonctions d’{{INSTANCE_HOST}} et les documents générés par l’application. Les informations relatives à l’accessibilité des services externes liés sont fournies par leurs exploitants respectifs. La déclaration porte sur WCAG 2.2 AA ; elle ne revendique ni le niveau AAA ni une compatibilité universelle avec toutes les combinaisons d’appareils et de technologies d’assistance.
 
 ## Signaler un obstacle
 

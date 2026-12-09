@@ -1,3 +1,4 @@
+import { getInstanceName } from '../../core/instance-name';
 import { PrivateInferenceService } from '../../core/private-inference.service';
 import { textAnalysisCopy as copy } from '../text-analysis/text-analysis-copy';
 import { TextAnalysisHelpDialogComponent } from '../text-analysis/text-analysis-help-dialog.component';
@@ -104,7 +105,7 @@ export interface ServerStatusHelpDialogData {
                 class="status-help-dialog__leitfrage"
                 i18n="@@app.footer.statusOperationsLeitfrage"
               >
-                Funktioniert arsnova.eu gerade zuverlässig?
+                Funktioniert {{ instanceName }} gerade zuverlässig?
               </p>
               <div class="status-help-dialog__panel-header">
                 <span
@@ -902,7 +903,7 @@ export interface ServerStatusHelpDialogData {
               aria-labelledby="server-status-usage-heading"
             >
               <p class="status-help-dialog__leitfrage" i18n="@@app.footer.statusUsageLeitfrage">
-                Wie häufig und wofür wird arsnova.eu genutzt?
+                Wie häufig und wofür wird {{ instanceName }} genutzt?
               </p>
               <div class="status-help-dialog__panel-header">
                 <h3
@@ -1871,6 +1872,7 @@ export interface ServerStatusHelpDialogData {
   `,
 })
 export class ServerStatusHelpDialogComponent {
+  readonly instanceName = getInstanceName();
   protected readonly privateInference = inject(PrivateInferenceService);
   private readonly dialog = inject(MatDialog, { optional: true });
   protected readonly analysisHelpTitle = computed(() =>

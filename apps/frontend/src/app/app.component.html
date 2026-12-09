@@ -176,13 +176,12 @@
                 [href]="infoLandingFeaturesUrl()"
                 target="_blank"
                 rel="noopener noreferrer"
-                i18n-aria-label="@@app.footer.infoLandingAria"
-                aria-label="Was arsnova.eu kann (öffnet in neuem Tab)"
+                [attr.aria-label]="infoLandingAria"
               >
                 <span class="app-footer__primary-stack">
                   <mat-icon class="app-footer__icon" aria-hidden="true">info</mat-icon>
                   <span class="app-footer__link-text" i18n="@@app.footer.infoLanding"
-                    >Was arsnova.eu kann</span
+                    >Was {{ instanceName }} kann</span
                   >
                 </span>
               </a>
@@ -192,13 +191,12 @@
                 type="button"
                 class="app-footer__primary app-footer__link--external app-footer__link--offline"
                 disabled
-                i18n-aria-label="@@app.footer.infoLandingOfflineAria"
-                aria-label="Was arsnova.eu kann – derzeit offline nicht erreichbar"
+                [attr.aria-label]="infoLandingOfflineAria"
               >
                 <span class="app-footer__primary-stack">
                   <mat-icon class="app-footer__icon" aria-hidden="true">info</mat-icon>
                   <span class="app-footer__link-text" i18n="@@app.footer.infoLanding"
-                    >Was arsnova.eu kann</span
+                    >Was {{ instanceName }} kann</span
                   >
                 </span>
               </button>
@@ -311,7 +309,7 @@
         <div class="app-footer__more-divider" role="separator"></div>
         <button mat-menu-item type="button" (click)="openProductFeedbackFromMore()">
           <mat-icon aria-hidden="true">insights</mat-icon>
-          <span i18n="@@productFeedback.inApp.action">arsnova.eu verbessern</span>
+          <span i18n="@@productFeedback.inApp.action">{{ instanceName }} verbessern</span>
         </button>
       </mat-menu>
     </footer>

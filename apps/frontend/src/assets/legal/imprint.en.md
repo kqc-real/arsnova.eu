@@ -1,5 +1,7 @@
 # Legal notice
 
+This legal notice applies to the reference instance at [arsnova.eu](https://arsnova.eu). For other instances, see the respective operator’s legal notice.
+
 Required disclosures under Section 5 of the German Digital Services Act (Digitale-Dienste-Gesetz, DDG)
 
 ## Site Operator / Service Provider

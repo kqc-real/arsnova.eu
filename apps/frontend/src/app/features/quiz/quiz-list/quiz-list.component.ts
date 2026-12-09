@@ -1,3 +1,4 @@
+import { getInstanceName } from '../../../core/instance-name';
 import { DatePipe, DOCUMENT, NgTemplateOutlet } from '@angular/common';
 import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
 import {
@@ -359,10 +360,15 @@ export class QuizListComponent implements OnInit {
   /**
    * Locale-spezifische Demo-PDFs:
    * `demo-session-results-30.{locale}.pdf` / `….${locale}-pdfua.pdf`
-   * (Inhalt + Berichtssprache; Asset-Pfad zusätzlich unter `/<locale>/assets/…`).
+   * Bei einer eigenen Domain verwendet der Beispielbericht deren Textmarke.
    */
-  readonly demoSessionResultsPdfUrl = `${resolveMotdAssetOrigin()}/assets/demo/demo-session-results-30.${this.demoPdfLocale()}.pdf`;
-  readonly demoSessionResultsPdfUaUrl = `${resolveMotdAssetOrigin()}/assets/demo/demo-session-results-30.${this.demoPdfLocale()}-pdfua.pdf`;
+  readonly demoSessionResultsPdfUrl = this.demoPdfUrl('');
+  readonly demoSessionResultsPdfUaUrl = this.demoPdfUrl('-pdfua');
+
+  private demoPdfUrl(profileSuffix: '' | '-pdfua'): string {
+    const name = `demo-session-results-30.${this.demoPdfLocale()}${profileSuffix}.pdf`;
+    return `${resolveMotdAssetOrigin()}/assets/demo/${name}`;
+  }
 
   private demoPdfLocale(): string {
     const lang = String(this.localeId || 'de')
@@ -904,7 +910,7 @@ export class QuizListComponent implements OnInit {
       this.actionInfoWarnings.set([]);
       this.setActionInfo($localize`»${quiz.quiz.name}« wurde exportiert.`);
       this.snackBar.open(
-        $localize`:@@quizList.exportV2CompatibilityWarning:Kompatibilitätshinweis: Ältere arsnova.eu-Versionen können Lernziele aus dieser Exportdatei entfernen. Verwende sie nur mit einer aktuellen Version.`,
+        $localize`:@@quizList.exportV2CompatibilityWarning:Kompatibilitätshinweis: Ältere ${getInstanceName()}:INSTANCE_NAME:-Versionen können Lernziele aus dieser Exportdatei entfernen. Verwende sie nur mit einer aktuellen Version.`,
         '',
         {
           duration: 10000,

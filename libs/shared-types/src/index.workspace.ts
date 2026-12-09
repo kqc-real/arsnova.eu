@@ -5,6 +5,8 @@
  * directly without requiring the package dist output first.
  */
 export * from './schemas';
+export * from './instance-name';
+export * from './app-locale';
 export * from './qa-joinable';
 export * from './qa-redaction';
 export * from './qa-moderation-hints';

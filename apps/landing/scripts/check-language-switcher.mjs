@@ -361,7 +361,7 @@ async function assertKeyboardSmoke(page, viewportLabel) {
 async function runMobileChecks(browser) {
   const context = await browser.newContext({
     reducedMotion: 'reduce',
-    viewport: { width: 390, height: 844 },
+    viewport: { width: 320, height: 844 },
   });
   const page = await context.newPage();
   try {
@@ -377,6 +377,30 @@ async function runMobileChecks(browser) {
     }
     for (const alias of Object.keys(LEGACY_ALIASES)) {
       await assertJumpTargetVisible(page, 'de', alias);
+    }
+
+    for (const locale of LOCALES) {
+      await page.goto(`${BASE_URL}/${locale}/`, { waitUntil: 'domcontentloaded' });
+      await page.evaluate(() => document.fonts.ready);
+      const hostname = 'hochschuldidaktikfortbildungsplattform.example.org';
+      const header = page.locator('#main-header');
+      await header
+        .locator('a > span[title]')
+        .first()
+        .evaluate((element, value) => {
+          element.textContent = value;
+          element.title = value;
+        }, hostname);
+      await header.getByRole('link', { name: hostname, exact: true }).waitFor({ state: 'visible' });
+      for (const id of ['theme-mobile-button', 'lang-mobile-button', 'nav-toggle']) {
+        const button = header.locator(`#${id}`);
+        const bounds = await button.boundingBox();
+        if (!bounds || bounds.width < 44 || bounds.x < 0 || bounds.x + bounds.width > 320) {
+          throw new Error(`/${locale}/ ${id} does not fit at 320px: ${JSON.stringify(bounds)}`);
+        }
+        // Trial click includes hit-testing and detects clipping or overlap.
+        await button.click({ trial: true, timeout: 2_000 });
+      }
     }
 
     await assertKeyboardSmoke(page, 'mobile');
@@ -423,7 +447,7 @@ async function main() {
     await browser.close();
   }
   console.log(
-    'Language switcher / deep-link / sticky-header / lg-header / keyboard checks passed.',
+    'Language switcher / deep-link / sticky-header / 320px and lg header / keyboard checks passed.',
   );
 }
 

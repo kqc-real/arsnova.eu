@@ -1,0 +1,2136 @@
+{
+  "sessionId": "00000000-0000-4000-8000-000000000030",
+  "sessionCode": "DEMO30",
+  "quizName": "Live team quiz demo",
+  "finishedAt": "2026-12-09T12:14:52.018Z",
+  "participantCount": 30,
+  "teamMode": true,
+  "questionProgressAvailable": true,
+  "totalQuestionCount": 13,
+  "conductedQuestionCount": 13,
+  "skippedQuestionCount": 0,
+  "startQuestionOrder": 1,
+  "questions": [
+    {
+      "questionOrder": 0,
+      "questionTextShort": "### How is the room feeling right now?\n\n![Overview of emotions](https://upload.wikimedia.org/wikiped",
+      "questionTextFull": "### How is the room feeling right now?\n\n![Overview of emotions](/assets/demo/report-demo-emotions.jpg)\n\n*[credit] Pass / Le Brun (1821), via Wikimedia Commons*\n\n*Open the image to enlarge it.*",
+      "type": "SURVEY",
+      "difficulty": "EASY",
+      "participantCount": 30,
+      "optionDistribution": [
+        {
+          "text": ":smile: Ready to dive in",
+          "count": 12,
+          "percentage": 40,
+          "isCorrect": false
+        },
+        {
+          "text": ":cry: A little overwhelmed",
+          "count": 9,
+          "percentage": 30,
+          "isCorrect": false
+        },
+        {
+          "text": ":rage: Frustrated",
+          "count": 6,
+          "percentage": 20,
+          "isCorrect": false
+        },
+        {
+          "text": ":neutral_face: Doing okay",
+          "count": 3,
+          "percentage": 10,
+          "isCorrect": false
+        }
+      ],
+      "confidenceEnabled": false,
+      "aggregationRound": 1,
+      "effectiveTimerSeconds": 60,
+      "medianResponseTimeMs": 17,
+      "q1ResponseTimeMs": 17,
+      "q3ResponseTimeMs": 18,
+      "nearDeadlineCount": 0
+    },
+    {
+      "questionOrder": 1,
+      "questionTextShort": "### What helps you learn?\n\nThe responses will be displayed as a word cloud.",
+      "questionTextFull": "### What helps you learn?\n\nThe responses will be displayed as a word cloud.",
+      "type": "FREETEXT",
+      "difficulty": "EASY",
+      "participantCount": 30,
+      "freetextAggregates": [
+        {
+          "text": "Discussion",
+          "count": 6
+        },
+        {
+          "text": "Practice",
+          "count": 6
+        },
+        {
+          "text": "Feedback",
+          "count": 6
+        },
+        {
+          "text": "Examples",
+          "count": 6
+        },
+        {
+          "text": "Visualization",
+          "count": 6
+        }
+      ],
+      "confidenceEnabled": false,
+      "aggregationRound": 1,
+      "effectiveTimerSeconds": 60,
+      "medianResponseTimeMs": 19,
+      "q1ResponseTimeMs": 18,
+      "q3ResponseTimeMs": 20,
+      "nearDeadlineCount": 0
+    },
+    {
+      "questionOrder": 2,
+      "questionTextShort": "### Round $\\pi$ to two decimal places.\n\n![The number pi](https://upload.wikimedia.org/wikipedia/comm",
+      "questionTextFull": "### Round $\\pi$ to two decimal places.\n\n![The number pi](/assets/demo/report-demo-pi.png)\n\nEuler’s identity:\n\n$$e^{i \\pi} + 1 = 0$$\n\nIntegral representation of $\\pi$:\n\n$$\\pi = \\int_{-\\infty}^{\\infty} \\frac{\\mathrm{d}x}{1 + x^2} = 2 \\cdot \\int_{-1}^{1} \\frac{\\mathrm{d}x}{1 + x^2}$$",
+      "type": "NUMERIC_ESTIMATE",
+      "difficulty": "MEDIUM",
+      "participantCount": 30,
+      "correctCount": 27,
+      "incorrectCount": 3,
+      "correctPercentage": 90,
+      "numericStats": {
+        "n": 30,
+        "mean": 3.176,
+        "median": 3.14,
+        "stdDev": 0.108,
+        "q1": 3.14,
+        "q3": 3.14,
+        "iqr": 0,
+        "min": 3.14,
+        "max": 3.5,
+        "inBandCount": 27,
+        "inBandPercent": 90,
+        "meanAbsoluteError": 0.036,
+        "meanRelativeError": 1.1465
+      },
+      "numericHistogram": [
+        {
+          "from": 2.6,
+          "to": 2.74,
+          "count": 0,
+          "inBand": false
+        },
+        {
+          "from": 2.74,
+          "to": 2.88,
+          "count": 0,
+          "inBand": false
+        },
+        {
+          "from": 2.88,
+          "to": 3.135,
+          "count": 0,
+          "inBand": false
+        },
+        {
+          "from": 3.135,
+          "to": 3.15,
+          "count": 27,
+          "inBand": true
+        },
+        {
+          "from": 3.15,
+          "to": 3.3,
+          "count": 0,
+          "inBand": false
+        },
+        {
+          "from": 3.3,
+          "to": 3.44,
+          "count": 0,
+          "inBand": false
+        },
+        {
+          "from": 3.44,
+          "to": 3.58,
+          "count": 3,
+          "inBand": false
+        },
+        {
+          "from": 3.58,
+          "to": 3.72,
+          "count": 0,
+          "inBand": false
+        },
+        {
+          "from": 3.72,
+          "to": 3.86,
+          "count": 0,
+          "inBand": false
+        },
+        {
+          "from": 3.86,
+          "to": 4,
+          "count": 0,
+          "inBand": false
+        }
+      ],
+      "numericRoundComparison": {
+        "round1Stats": {
+          "n": 30,
+          "mean": 3.176,
+          "median": 3.14,
+          "stdDev": 0.108,
+          "q1": 3.14,
+          "q3": 3.14,
+          "iqr": 0,
+          "min": 3.14,
+          "max": 3.5,
+          "inBandCount": 27,
+          "inBandPercent": 90,
+          "meanAbsoluteError": 0.036,
+          "meanRelativeError": 1.1465
+        },
+        "round2Stats": {
+          "n": 0,
+          "mean": null,
+          "median": null,
+          "stdDev": null,
+          "q1": null,
+          "q3": null,
+          "iqr": null,
+          "min": null,
+          "max": null,
+          "inBandCount": 0,
+          "inBandPercent": null,
+          "meanAbsoluteError": null,
+          "meanRelativeError": null
+        },
+        "round1Histogram": [
+          {
+            "from": 2.6,
+            "to": 2.74,
+            "count": 0,
+            "inBand": false
+          },
+          {
+            "from": 2.74,
+            "to": 2.88,
+            "count": 0,
+            "inBand": false
+          },
+          {
+            "from": 2.88,
+            "to": 3.135,
+            "count": 0,
+            "inBand": false
+          },
+          {
+            "from": 3.135,
+            "to": 3.15,
+            "count": 27,
+            "inBand": true
+          },
+          {
+            "from": 3.15,
+            "to": 3.3,
+            "count": 0,
+            "inBand": false
+          },
+          {
+            "from": 3.3,
+            "to": 3.44,
+            "count": 0,
+            "inBand": false
+          },
+          {
+            "from": 3.44,
+            "to": 3.58,
+            "count": 3,
+            "inBand": false
+          },
+          {
+            "from": 3.58,
+            "to": 3.72,
+            "count": 0,
+            "inBand": false
+          },
+          {
+            "from": 3.72,
+            "to": 3.86,
+            "count": 0,
+            "inBand": false
+          },
+          {
+            "from": 3.86,
+            "to": 4,
+            "count": 0,
+            "inBand": false
+          }
+        ],
+        "round2Histogram": [],
+        "meanDelta": null,
+        "medianDelta": null,
+        "inBandPercentDelta": null
+      },
+      "numericReferenceValue": 3.14,
+      "numericTolerancePercent": null,
+      "numericIntervalLeft": 3.135,
+      "numericIntervalRight": 3.15,
+      "numericToleranceMode": "ABSOLUTE_INTERVAL",
+      "numericInputType": "DECIMAL",
+      "numericDecimalPlaces": 2,
+      "confidenceEnabled": true,
+      "confidenceResult": {
+        "distribution": {
+          "1": 12,
+          "2": 18,
+          "3": 0,
+          "4": 0,
+          "5": 0
+        },
+        "crossTab": {
+          "correctHigh": 0,
+          "correctMid": 0,
+          "correctLow": 27,
+          "incorrectHigh": 0,
+          "incorrectMid": 0,
+          "incorrectLow": 3
+        },
+        "highConfidenceWrongCount": 0
+      },
+      "aggregationRound": 1,
+      "averageScore": 1799.1,
+      "effectiveTimerSeconds": 60,
+      "medianResponseTimeMs": 27,
+      "q1ResponseTimeMs": 25,
+      "q3ResponseTimeMs": 29,
+      "nearDeadlineCount": 0
+    },
+    {
+      "questionOrder": 3,
+      "questionTextShort": "### AI image or real photo?\n\n![Rooftop scene](/assets/demo/Bettgestell%20auf%20der%20Dachspitze.png)",
+      "questionTextFull": "### AI image or real photo?\n\n![Rooftop scene](/assets/demo/Bettgestell%20auf%20der%20Dachspitze.png)",
+      "type": "SINGLE_CHOICE",
+      "difficulty": "EASY",
+      "participantCount": 30,
+      "optionDistribution": [
+        {
+          "text": "AI-generated image",
+          "count": 12,
+          "percentage": 40,
+          "isCorrect": false
+        },
+        {
+          "text": "Real photo",
+          "count": 18,
+          "percentage": 60,
+          "isCorrect": true
+        }
+      ],
+      "correctCount": 18,
+      "incorrectCount": 12,
+      "correctPercentage": 60,
+      "confidenceEnabled": true,
+      "confidenceResult": {
+        "distribution": {
+          "1": 8,
+          "2": 12,
+          "3": 10,
+          "4": 0,
+          "5": 0
+        },
+        "crossTab": {
+          "correctHigh": 0,
+          "correctMid": 7,
+          "correctLow": 11,
+          "incorrectHigh": 0,
+          "incorrectMid": 3,
+          "incorrectLow": 9
+        },
+        "highConfidenceWrongCount": 0
+      },
+      "aggregationRound": 1,
+      "averageScore": 660,
+      "effectiveTimerSeconds": 60,
+      "medianResponseTimeMs": 19,
+      "q1ResponseTimeMs": 18,
+      "q3ResponseTimeMs": 20,
+      "nearDeadlineCount": 0
+    },
+    {
+      "questionOrder": 4,
+      "questionTextShort": "### When is a quick live question useful?\n\n_Select all that apply._",
+      "questionTextFull": "### When is a quick live question useful?\n\n_Select all that apply._",
+      "type": "MULTIPLE_CHOICE",
+      "difficulty": "MEDIUM",
+      "participantCount": 30,
+      "optionDistribution": [
+        {
+          "text": "Activate prior knowledge at the start of class",
+          "count": 6,
+          "percentage": 20,
+          "isCorrect": true
+        },
+        {
+          "text": "Identify possible misconceptions during an activity",
+          "count": 21,
+          "percentage": 70,
+          "isCorrect": true
+        },
+        {
+          "text": "Award individual exam grades without verified identities",
+          "count": 6,
+          "percentage": 20,
+          "isCorrect": false
+        },
+        {
+          "text": "Make a final judgment on complex learning goals from one poll",
+          "count": 6,
+          "percentage": 20,
+          "isCorrect": false
+        }
+      ],
+      "correctCount": 3,
+      "incorrectCount": 27,
+      "correctPercentage": 10,
+      "confidenceEnabled": true,
+      "confidenceResult": {
+        "distribution": {
+          "1": 3,
+          "2": 3,
+          "3": 0,
+          "4": 14,
+          "5": 10
+        },
+        "crossTab": {
+          "correctHigh": 0,
+          "correctMid": 0,
+          "correctLow": 3,
+          "incorrectHigh": 24,
+          "incorrectMid": 0,
+          "incorrectLow": 3
+        },
+        "highConfidenceWrongCount": 24,
+        "highConfidenceWrongOptions": [
+          {
+            "answerId": "4e8b40a2-c106-4127-894a-c89f960b7f25",
+            "text": "Award individual exam grades without verified identities",
+            "count": 6
+          },
+          {
+            "answerId": "162dec2b-044a-42e3-bc19-63ea49f1bf8c",
+            "text": "Make a final judgment on complex learning goals from one poll",
+            "count": 6
+          }
+        ],
+        "highConfidenceOmittedCorrectOptions": [
+          {
+            "answerId": "6e873037-5400-4e6d-a4cb-79b0d7fca212",
+            "text": "Activate prior knowledge at the start of class",
+            "count": 24
+          },
+          {
+            "answerId": "10686f1e-a5e4-4039-a82a-a9e65658fe2e",
+            "text": "Identify possible misconceptions during an activity",
+            "count": 6
+          }
+        ]
+      },
+      "aggregationRound": 1,
+      "averageScore": 239.9,
+      "effectiveTimerSeconds": 60,
+      "medianResponseTimeMs": 23,
+      "q1ResponseTimeMs": 23,
+      "q3ResponseTimeMs": 25,
+      "nearDeadlineCount": 0
+    },
+    {
+      "questionOrder": 5,
+      "questionTextShort": "### How many small cubes (cubies) make up the outside of a classic 3×3 Rubik’s Cube?\n\nThe question r",
+      "questionTextFull": "### How many small cubes (cubies) make up the outside of a classic 3×3 Rubik’s Cube?\n\nThe question refers to the classic Rubik’s Cube designed by Ernő Rubik.\n\nOptional resource: [How to solve a 3×3 Rubik’s Cube with no prior experience — German-language resource](https://www.youtube.com/watch?v=EoINieyz6gE).",
+      "type": "SINGLE_CHOICE",
+      "difficulty": "HARD",
+      "participantCount": 30,
+      "optionDistribution": [
+        {
+          "text": "28",
+          "count": 0,
+          "percentage": 0,
+          "isCorrect": false
+        },
+        {
+          "text": "26",
+          "count": 3,
+          "percentage": 10,
+          "isCorrect": true
+        },
+        {
+          "text": "24",
+          "count": 3,
+          "percentage": 10,
+          "isCorrect": false
+        },
+        {
+          "text": "22",
+          "count": 24,
+          "percentage": 80,
+          "isCorrect": false
+        }
+      ],
+      "correctCount": 3,
+      "incorrectCount": 27,
+      "correctPercentage": 10,
+      "confidenceEnabled": true,
+      "confidenceResult": {
+        "distribution": {
+          "1": 0,
+          "2": 4,
+          "3": 2,
+          "4": 15,
+          "5": 9
+        },
+        "crossTab": {
+          "correctHigh": 0,
+          "correctMid": 1,
+          "correctLow": 2,
+          "incorrectHigh": 24,
+          "incorrectMid": 1,
+          "incorrectLow": 2
+        },
+        "highConfidenceWrongCount": 24,
+        "highConfidenceWrongOptions": [
+          {
+            "answerId": "f2a787bf-e427-4fe0-bdee-35317e6dee4f",
+            "text": "22",
+            "count": 24
+          }
+        ],
+        "highConfidenceOmittedCorrectOptions": [
+          {
+            "answerId": "4ed36d3f-579b-4fa7-93c9-f232d3a488c5",
+            "text": "26",
+            "count": 24
+          }
+        ]
+      },
+      "aggregationRound": 1,
+      "averageScore": 389.9,
+      "effectiveTimerSeconds": 60,
+      "medianResponseTimeMs": 15,
+      "q1ResponseTimeMs": 14,
+      "q3ResponseTimeMs": 15,
+      "nearDeadlineCount": 0
+    },
+    {
+      "questionOrder": 6,
+      "questionTextShort": "### Which creative-coding environment was this sketch written for?\n\n```java\nfloat angle = 0;\n\nvoid s",
+      "questionTextFull": "### Which creative-coding environment was this sketch written for?\n\n```java\nfloat angle = 0;\n\nvoid setup() {\n  size(130, 130, OPENGL);\n}\n\nvoid draw() {\n  background(100);\n\n  translate(60, 40, 0);\n  rotateY(angle);\n  angle += .01;\n\n  beginShape(TRIANGLES);\n  vertex(0, 40, 0);\n  vertex(40, 40, 0);\n  vertex(20, 0, -20);\n\n  vertex(0, 40, 0);\n  vertex(20, 40, -40);\n  vertex(20, 0, -20);\n\n  vertex(40, 40, 0);\n  vertex(20, 40, -40);\n  vertex(20, 0, -20);\n  endShape();\n}\n```",
+      "type": "SINGLE_CHOICE",
+      "difficulty": "MEDIUM",
+      "participantCount": 30,
+      "optionDistribution": [
+        {
+          "text": "Groovy",
+          "count": 0,
+          "percentage": 0,
+          "isCorrect": false
+        },
+        {
+          "text": "Python",
+          "count": 22,
+          "percentage": 73.3,
+          "isCorrect": false
+        },
+        {
+          "text": "Processing",
+          "count": 8,
+          "percentage": 26.7,
+          "isCorrect": true
+        },
+        {
+          "text": "Scala",
+          "count": 0,
+          "percentage": 0,
+          "isCorrect": false
+        }
+      ],
+      "correctCount": 8,
+      "incorrectCount": 22,
+      "correctPercentage": 26.7,
+      "confidenceEnabled": false,
+      "aggregationRound": 1,
+      "averageScore": 533.23,
+      "effectiveTimerSeconds": 60,
+      "medianResponseTimeMs": 15,
+      "q1ResponseTimeMs": 14,
+      "q3ResponseTimeMs": 16,
+      "nearDeadlineCount": 0
+    },
+    {
+      "questionOrder": 7,
+      "questionTextShort": "### What is the instructional strategy called in which learners vote individually, discuss briefly, ",
+      "questionTextFull": "### What is the instructional strategy called in which learners vote individually, discuss briefly, and then vote again?\n\nExpected answer: the established term for this sequence.",
+      "type": "SHORT_TEXT",
+      "difficulty": "HARD",
+      "participantCount": 30,
+      "optionDistribution": [
+        {
+          "text": "Peer Instruction",
+          "count": 10,
+          "percentage": 33.3,
+          "isCorrect": true
+        },
+        {
+          "text": "Peer-Instruction",
+          "count": 0,
+          "percentage": 0,
+          "isCorrect": true
+        },
+        {
+          "text": "Mazur method",
+          "count": 0,
+          "percentage": 0,
+          "isCorrect": true
+        },
+        {
+          "text": "Mazur's method",
+          "count": 0,
+          "percentage": 0,
+          "isCorrect": true
+        }
+      ],
+      "shortTextSolutions": [
+        "Peer Instruction",
+        "Peer-Instruction",
+        "Mazur method",
+        "Mazur's method"
+      ],
+      "shortTextIncorrectAggregates": [
+        {
+          "text": "Think Pair Share",
+          "count": 20
+        }
+      ],
+      "correctCount": 10,
+      "incorrectCount": 20,
+      "correctPercentage": 33.3,
+      "confidenceEnabled": true,
+      "confidenceResult": {
+        "distribution": {
+          "1": 9,
+          "2": 8,
+          "3": 13,
+          "4": 0,
+          "5": 0
+        },
+        "crossTab": {
+          "correctHigh": 0,
+          "correctMid": 4,
+          "correctLow": 6,
+          "incorrectHigh": 0,
+          "incorrectMid": 9,
+          "incorrectLow": 11
+        },
+        "highConfidenceWrongCount": 0
+      },
+      "aggregationRound": 1,
+      "averageScore": 1029.67,
+      "effectiveTimerSeconds": 60,
+      "medianResponseTimeMs": 15,
+      "q1ResponseTimeMs": 13,
+      "q3ResponseTimeMs": 15,
+      "nearDeadlineCount": 0
+    },
+    {
+      "questionOrder": 8,
+      "questionTextShort": "### In which year did the French Revolution begin?\n\nExpected answer: the year commonly used as the b",
+      "questionTextFull": "### In which year did the French Revolution begin?\n\nExpected answer: the year commonly used as the beginning of the French Revolution.",
+      "type": "NUMERIC_ESTIMATE",
+      "difficulty": "MEDIUM",
+      "participantCount": 30,
+      "correctCount": 25,
+      "incorrectCount": 5,
+      "correctPercentage": 83.3,
+      "numericStats": {
+        "n": 30,
+        "mean": 1783.2,
+        "median": 1789,
+        "stdDev": 61.9437,
+        "q1": 1789,
+        "q3": 1789,
+        "iqr": 0,
+        "min": 1600,
+        "max": 1950,
+        "inBandCount": 25,
+        "inBandPercent": 83.3333,
+        "meanAbsoluteError": 25.1333,
+        "meanRelativeError": 1.4049
+      },
+      "numericHistogram": [
+        {
+          "from": 1550,
+          "to": 1595,
+          "count": 0,
+          "inBand": false
+        },
+        {
+          "from": 1595,
+          "to": 1640,
+          "count": 1,
+          "inBand": false
+        },
+        {
+          "from": 1640,
+          "to": 1685,
+          "count": 2,
+          "inBand": false
+        },
+        {
+          "from": 1685,
+          "to": 1730,
+          "count": 0,
+          "inBand": false
+        },
+        {
+          "from": 1730,
+          "to": 1788.5,
+          "count": 0,
+          "inBand": false
+        },
+        {
+          "from": 1788.5,
+          "to": 1789.5,
+          "count": 25,
+          "inBand": true
+        },
+        {
+          "from": 1789.5,
+          "to": 1865,
+          "count": 0,
+          "inBand": false
+        },
+        {
+          "from": 1865,
+          "to": 1910,
+          "count": 0,
+          "inBand": false
+        },
+        {
+          "from": 1910,
+          "to": 1955,
+          "count": 2,
+          "inBand": false
+        },
+        {
+          "from": 1955,
+          "to": 2000,
+          "count": 0,
+          "inBand": false
+        }
+      ],
+      "numericRoundComparison": {
+        "round1Stats": {
+          "n": 30,
+          "mean": 1780.4,
+          "median": 1789,
+          "stdDev": 151.7042,
+          "q1": 1648,
+          "q3": 1918,
+          "iqr": 270,
+          "min": 1500,
+          "max": 2000,
+          "inBandCount": 9,
+          "inBandPercent": 30,
+          "meanAbsoluteError": 122.7333,
+          "meanRelativeError": 6.8604
+        },
+        "round2Stats": {
+          "n": 30,
+          "mean": 1783.2,
+          "median": 1789,
+          "stdDev": 61.9437,
+          "q1": 1789,
+          "q3": 1789,
+          "iqr": 0,
+          "min": 1600,
+          "max": 1950,
+          "inBandCount": 25,
+          "inBandPercent": 83.3333,
+          "meanAbsoluteError": 25.1333,
+          "meanRelativeError": 1.4049
+        },
+        "round1Histogram": [
+          {
+            "from": 1400,
+            "to": 1470,
+            "count": 0,
+            "inBand": false
+          },
+          {
+            "from": 1470,
+            "to": 1540,
+            "count": 2,
+            "inBand": false
+          },
+          {
+            "from": 1540,
+            "to": 1610,
+            "count": 3,
+            "inBand": false
+          },
+          {
+            "from": 1610,
+            "to": 1680,
+            "count": 6,
+            "inBand": false
+          },
+          {
+            "from": 1680,
+            "to": 1788.5,
+            "count": 0,
+            "inBand": false
+          },
+          {
+            "from": 1788.5,
+            "to": 1789.5,
+            "count": 9,
+            "inBand": true
+          },
+          {
+            "from": 1789.5,
+            "to": 1890,
+            "count": 0,
+            "inBand": false
+          },
+          {
+            "from": 1890,
+            "to": 1960,
+            "count": 6,
+            "inBand": false
+          },
+          {
+            "from": 1960,
+            "to": 2030,
+            "count": 4,
+            "inBand": false
+          },
+          {
+            "from": 2030,
+            "to": 2100,
+            "count": 0,
+            "inBand": false
+          }
+        ],
+        "round2Histogram": [
+          {
+            "from": 1550,
+            "to": 1595,
+            "count": 0,
+            "inBand": false
+          },
+          {
+            "from": 1595,
+            "to": 1640,
+            "count": 1,
+            "inBand": false
+          },
+          {
+            "from": 1640,
+            "to": 1685,
+            "count": 2,
+            "inBand": false
+          },
+          {
+            "from": 1685,
+            "to": 1730,
+            "count": 0,
+            "inBand": false
+          },
+          {
+            "from": 1730,
+            "to": 1788.5,
+            "count": 0,
+            "inBand": false
+          },
+          {
+            "from": 1788.5,
+            "to": 1789.5,
+            "count": 25,
+            "inBand": true
+          },
+          {
+            "from": 1789.5,
+            "to": 1865,
+            "count": 0,
+            "inBand": false
+          },
+          {
+            "from": 1865,
+            "to": 1910,
+            "count": 0,
+            "inBand": false
+          },
+          {
+            "from": 1910,
+            "to": 1955,
+            "count": 2,
+            "inBand": false
+          },
+          {
+            "from": 1955,
+            "to": 2000,
+            "count": 0,
+            "inBand": false
+          }
+        ],
+        "meanDelta": 2.8,
+        "medianDelta": 0,
+        "inBandPercentDelta": 53.3333,
+        "deltaHistogram": [
+          {
+            "from": -300,
+            "to": -230,
+            "count": 0,
+            "inBand": false
+          },
+          {
+            "from": -230,
+            "to": -160,
+            "count": 6,
+            "inBand": false
+          },
+          {
+            "from": -160,
+            "to": -90,
+            "count": 2,
+            "inBand": false
+          },
+          {
+            "from": -90,
+            "to": -20,
+            "count": 0,
+            "inBand": false
+          },
+          {
+            "from": -20,
+            "to": 50,
+            "count": 14,
+            "inBand": false
+          },
+          {
+            "from": 50,
+            "to": 120,
+            "count": 0,
+            "inBand": false
+          },
+          {
+            "from": 120,
+            "to": 190,
+            "count": 6,
+            "inBand": false
+          },
+          {
+            "from": 190,
+            "to": 260,
+            "count": 0,
+            "inBand": false
+          },
+          {
+            "from": 260,
+            "to": 330,
+            "count": 2,
+            "inBand": false
+          },
+          {
+            "from": 330,
+            "to": 400,
+            "count": 0,
+            "inBand": false
+          }
+        ],
+        "pairedAnalysis": {
+          "pairedCount": 30,
+          "closerCount": 16,
+          "fartherCount": 0,
+          "unchangedCount": 14
+        }
+      },
+      "numericReferenceValue": 1789,
+      "numericTolerancePercent": null,
+      "numericIntervalLeft": 1788.5,
+      "numericIntervalRight": 1789.5,
+      "numericToleranceMode": "ABSOLUTE_INTERVAL",
+      "numericInputType": "INTEGER",
+      "numericDecimalPlaces": null,
+      "confidenceEnabled": true,
+      "confidenceResult": {
+        "distribution": {
+          "1": 1,
+          "2": 4,
+          "3": 12,
+          "4": 8,
+          "5": 5
+        },
+        "crossTab": {
+          "correctHigh": 13,
+          "correctMid": 12,
+          "correctLow": 0,
+          "incorrectHigh": 0,
+          "incorrectMid": 0,
+          "incorrectLow": 5
+        },
+        "highConfidenceWrongCount": 0
+      },
+      "aggregationRound": 2,
+      "round1ParticipantCount": 30,
+      "round2ParticipantCount": 30,
+      "averageScore": 1666.67,
+      "effectiveTimerSeconds": 60,
+      "medianResponseTimeMs": 14,
+      "q1ResponseTimeMs": 14,
+      "q3ResponseTimeMs": 15,
+      "nearDeadlineCount": 0,
+      "responseTimeRound": 1
+    },
+    {
+      "questionOrder": 9,
+      "questionTextShort": "### Put the steps of gene expression in a eukaryotic cell into the correct order.\n\nArrange the six s",
+      "questionTextFull": "### Put the steps of gene expression in a eukaryotic cell into the correct order.\n\nArrange the six steps in the correct sequence.",
+      "type": "ORDERING",
+      "difficulty": "HARD",
+      "participantCount": 30,
+      "orderingItems": [
+        {
+          "id": "5f46d99e-2bf7-4ef8-bfb3-5c90353e798d",
+          "text": "Transcription"
+        },
+        {
+          "id": "5cdfcfe2-c879-476b-b2f1-76c783571830",
+          "text": "Pre-mRNA processing"
+        },
+        {
+          "id": "77ac6f31-b8ce-483c-8af5-d0abdf15e88c",
+          "text": "Export of mature mRNA from the nucleus"
+        },
+        {
+          "id": "89e52fb7-20d1-4aa8-b7d4-a1d059dd0c23",
+          "text": "Initiation of translation"
+        },
+        {
+          "id": "1d6fb5a5-dc43-4313-9f53-48b2ff903fa4",
+          "text": "Elongation of the polypeptide chain"
+        },
+        {
+          "id": "fd2f863c-6c7b-4592-b537-9f15b51ee9ec",
+          "text": "Termination and release of the polypeptide chain"
+        }
+      ],
+      "orderingStats": {
+        "totalVotes": 30,
+        "fullyCorrectCount": 11,
+        "positionCounts": [
+          {
+            "position": 0,
+            "itemId": "5f46d99e-2bf7-4ef8-bfb3-5c90353e798d",
+            "itemText": "Transcription",
+            "count": 21
+          },
+          {
+            "position": 0,
+            "itemId": "5cdfcfe2-c879-476b-b2f1-76c783571830",
+            "itemText": "Pre-mRNA processing",
+            "count": 9
+          },
+          {
+            "position": 1,
+            "itemId": "5cdfcfe2-c879-476b-b2f1-76c783571830",
+            "itemText": "Pre-mRNA processing",
+            "count": 18
+          },
+          {
+            "position": 1,
+            "itemId": "77ac6f31-b8ce-483c-8af5-d0abdf15e88c",
+            "itemText": "Export of mature mRNA from the nucleus",
+            "count": 12
+          },
+          {
+            "position": 2,
+            "itemId": "77ac6f31-b8ce-483c-8af5-d0abdf15e88c",
+            "itemText": "Export of mature mRNA from the nucleus",
+            "count": 15
+          },
+          {
+            "position": 2,
+            "itemId": "89e52fb7-20d1-4aa8-b7d4-a1d059dd0c23",
+            "itemText": "Initiation of translation",
+            "count": 12
+          },
+          {
+            "position": 2,
+            "itemId": "5cdfcfe2-c879-476b-b2f1-76c783571830",
+            "itemText": "Pre-mRNA processing",
+            "count": 3
+          },
+          {
+            "position": 3,
+            "itemId": "89e52fb7-20d1-4aa8-b7d4-a1d059dd0c23",
+            "itemText": "Initiation of translation",
+            "count": 14
+          },
+          {
+            "position": 3,
+            "itemId": "1d6fb5a5-dc43-4313-9f53-48b2ff903fa4",
+            "itemText": "Elongation of the polypeptide chain",
+            "count": 13
+          },
+          {
+            "position": 3,
+            "itemId": "77ac6f31-b8ce-483c-8af5-d0abdf15e88c",
+            "itemText": "Export of mature mRNA from the nucleus",
+            "count": 3
+          },
+          {
+            "position": 4,
+            "itemId": "1d6fb5a5-dc43-4313-9f53-48b2ff903fa4",
+            "itemText": "Elongation of the polypeptide chain",
+            "count": 17
+          },
+          {
+            "position": 4,
+            "itemId": "fd2f863c-6c7b-4592-b537-9f15b51ee9ec",
+            "itemText": "Termination and release of the polypeptide chain",
+            "count": 9
+          },
+          {
+            "position": 4,
+            "itemId": "89e52fb7-20d1-4aa8-b7d4-a1d059dd0c23",
+            "itemText": "Initiation of translation",
+            "count": 4
+          },
+          {
+            "position": 5,
+            "itemId": "fd2f863c-6c7b-4592-b537-9f15b51ee9ec",
+            "itemText": "Termination and release of the polypeptide chain",
+            "count": 21
+          },
+          {
+            "position": 5,
+            "itemId": "5f46d99e-2bf7-4ef8-bfb3-5c90353e798d",
+            "itemText": "Transcription",
+            "count": 9
+          }
+        ],
+        "commonSwaps": [
+          {
+            "itemAId": "1d6fb5a5-dc43-4313-9f53-48b2ff903fa4",
+            "itemAText": "Elongation of the polypeptide chain",
+            "itemBId": "89e52fb7-20d1-4aa8-b7d4-a1d059dd0c23",
+            "itemBText": "Initiation of translation",
+            "count": 4
+          },
+          {
+            "itemAId": "77ac6f31-b8ce-483c-8af5-d0abdf15e88c",
+            "itemAText": "Export of mature mRNA from the nucleus",
+            "itemBId": "89e52fb7-20d1-4aa8-b7d4-a1d059dd0c23",
+            "itemBText": "Initiation of translation",
+            "count": 3
+          },
+          {
+            "itemAId": "5cdfcfe2-c879-476b-b2f1-76c783571830",
+            "itemAText": "Pre-mRNA processing",
+            "itemBId": "77ac6f31-b8ce-483c-8af5-d0abdf15e88c",
+            "itemBText": "Export of mature mRNA from the nucleus",
+            "count": 3
+          }
+        ]
+      },
+      "correctCount": 11,
+      "incorrectCount": 19,
+      "correctPercentage": 36.7,
+      "confidenceEnabled": true,
+      "confidenceResult": {
+        "distribution": {
+          "1": 11,
+          "2": 9,
+          "3": 10,
+          "4": 0,
+          "5": 0
+        },
+        "crossTab": {
+          "correctHigh": 0,
+          "correctMid": 4,
+          "correctLow": 7,
+          "incorrectHigh": 0,
+          "incorrectMid": 6,
+          "incorrectLow": 13
+        },
+        "highConfidenceWrongCount": 0
+      },
+      "aggregationRound": 1,
+      "averageScore": 1229.63,
+      "effectiveTimerSeconds": 60,
+      "medianResponseTimeMs": 14,
+      "q1ResponseTimeMs": 13,
+      "q3ResponseTimeMs": 15,
+      "nearDeadlineCount": 0
+    },
+    {
+      "questionOrder": 10,
+      "questionTextShort": "### Match each historical date of the Weimar Republic to the corresponding event.\n\n_Match each date ",
+      "questionTextFull": "### Match each historical date of the Weimar Republic to the corresponding event.\n\n_Match each date on the left to its historical milestone on the right._",
+      "type": "MATCHING",
+      "difficulty": "MEDIUM",
+      "participantCount": 30,
+      "matchingPairs": [
+        {
+          "leftId": "95d15b08-c999-403d-adb0-cfc18a4249ad",
+          "left": "November 9, 1918",
+          "rightId": "30b3ddd5-65c0-46c3-9184-116c6d60ec80",
+          "right": "Proclamation of the Republic by Philipp Scheidemann"
+        },
+        {
+          "leftId": "984ef5dc-fd8c-47e9-9c57-8d6e6e799835",
+          "left": "June 28, 1919",
+          "rightId": "65399907-87d5-491b-aea8-18e76093e3a4",
+          "right": "Signing of the Treaty of Versailles"
+        },
+        {
+          "leftId": "be54805d-8643-48b0-9034-d90567bc2b12",
+          "left": "August 11, 1919",
+          "rightId": "d130f8c6-42a6-423b-bc45-7382bbfce72d",
+          "right": "Signing of the Weimar Constitution by Friedrich Ebert"
+        },
+        {
+          "leftId": "023134ad-42c5-4474-b865-1cf3142291e2",
+          "left": "November 15, 1923",
+          "rightId": "bc1f2b60-a2d1-45a8-bb91-9931858f0745",
+          "right": "Introduction of the Rentenmark"
+        },
+        {
+          "leftId": "10e6b6b2-9ef3-4a52-855b-592e1eb69678",
+          "left": "October 29, 1929",
+          "rightId": "9342f709-78d4-488b-bffb-b781b168f5c1",
+          "right": "Wall Street stock market crash (“Black Tuesday”)"
+        },
+        {
+          "leftId": "9e8bd516-2844-4f20-9222-6c5817327907",
+          "left": "January 30, 1933",
+          "rightId": "f97e1e9a-c0fa-423d-be92-35802101930d",
+          "right": "Appointment of Adolf Hitler as Chancellor"
+        }
+      ],
+      "matchingStats": {
+        "totalVotes": 30,
+        "fullyCorrectCount": 11,
+        "pairHitRates": [
+          {
+            "leftId": "95d15b08-c999-403d-adb0-cfc18a4249ad",
+            "left": "November 9, 1918",
+            "rightId": "30b3ddd5-65c0-46c3-9184-116c6d60ec80",
+            "right": "Proclamation of the Republic by Philipp Scheidemann",
+            "correctCount": 17,
+            "hitRatePercent": 57
+          },
+          {
+            "leftId": "984ef5dc-fd8c-47e9-9c57-8d6e6e799835",
+            "left": "June 28, 1919",
+            "rightId": "65399907-87d5-491b-aea8-18e76093e3a4",
+            "right": "Signing of the Treaty of Versailles",
+            "correctCount": 17,
+            "hitRatePercent": 57
+          },
+          {
+            "leftId": "be54805d-8643-48b0-9034-d90567bc2b12",
+            "left": "August 11, 1919",
+            "rightId": "d130f8c6-42a6-423b-bc45-7382bbfce72d",
+            "right": "Signing of the Weimar Constitution by Friedrich Ebert",
+            "correctCount": 17,
+            "hitRatePercent": 57
+          },
+          {
+            "leftId": "023134ad-42c5-4474-b865-1cf3142291e2",
+            "left": "November 15, 1923",
+            "rightId": "bc1f2b60-a2d1-45a8-bb91-9931858f0745",
+            "right": "Introduction of the Rentenmark",
+            "correctCount": 18,
+            "hitRatePercent": 60
+          },
+          {
+            "leftId": "10e6b6b2-9ef3-4a52-855b-592e1eb69678",
+            "left": "October 29, 1929",
+            "rightId": "9342f709-78d4-488b-bffb-b781b168f5c1",
+            "right": "Wall Street stock market crash (“Black Tuesday”)",
+            "correctCount": 19,
+            "hitRatePercent": 63
+          },
+          {
+            "leftId": "9e8bd516-2844-4f20-9222-6c5817327907",
+            "left": "January 30, 1933",
+            "rightId": "f97e1e9a-c0fa-423d-be92-35802101930d",
+            "right": "Appointment of Adolf Hitler as Chancellor",
+            "correctCount": 18,
+            "hitRatePercent": 60
+          }
+        ],
+        "commonConfusions": [
+          {
+            "leftId": "95d15b08-c999-403d-adb0-cfc18a4249ad",
+            "left": "November 9, 1918",
+            "wrongRightId": "65399907-87d5-491b-aea8-18e76093e3a4",
+            "wrongRight": "Signing of the Treaty of Versailles",
+            "count": 11
+          },
+          {
+            "leftId": "984ef5dc-fd8c-47e9-9c57-8d6e6e799835",
+            "left": "June 28, 1919",
+            "wrongRightId": "d130f8c6-42a6-423b-bc45-7382bbfce72d",
+            "wrongRight": "Signing of the Weimar Constitution by Friedrich Ebert",
+            "count": 11
+          },
+          {
+            "leftId": "be54805d-8643-48b0-9034-d90567bc2b12",
+            "left": "August 11, 1919",
+            "wrongRightId": "bc1f2b60-a2d1-45a8-bb91-9931858f0745",
+            "wrongRight": "Introduction of the Rentenmark",
+            "count": 11
+          },
+          {
+            "leftId": "9e8bd516-2844-4f20-9222-6c5817327907",
+            "left": "January 30, 1933",
+            "wrongRightId": "30b3ddd5-65c0-46c3-9184-116c6d60ec80",
+            "wrongRight": "Proclamation of the Republic by Philipp Scheidemann",
+            "count": 11
+          },
+          {
+            "leftId": "023134ad-42c5-4474-b865-1cf3142291e2",
+            "left": "November 15, 1923",
+            "wrongRightId": "9342f709-78d4-488b-bffb-b781b168f5c1",
+            "wrongRight": "Wall Street stock market crash (“Black Tuesday”)",
+            "count": 10
+          },
+          {
+            "leftId": "10e6b6b2-9ef3-4a52-855b-592e1eb69678",
+            "left": "October 29, 1929",
+            "wrongRightId": "f97e1e9a-c0fa-423d-be92-35802101930d",
+            "wrongRight": "Appointment of Adolf Hitler as Chancellor",
+            "count": 10
+          },
+          {
+            "leftId": "023134ad-42c5-4474-b865-1cf3142291e2",
+            "left": "November 15, 1923",
+            "wrongRightId": "d130f8c6-42a6-423b-bc45-7382bbfce72d",
+            "wrongRight": "Signing of the Weimar Constitution by Friedrich Ebert",
+            "count": 2
+          },
+          {
+            "leftId": "be54805d-8643-48b0-9034-d90567bc2b12",
+            "left": "August 11, 1919",
+            "wrongRightId": "65399907-87d5-491b-aea8-18e76093e3a4",
+            "wrongRight": "Signing of the Treaty of Versailles",
+            "count": 2
+          }
+        ],
+        "selectionCounts": [
+          {
+            "leftId": "be54805d-8643-48b0-9034-d90567bc2b12",
+            "left": "August 11, 1919",
+            "rightId": "d130f8c6-42a6-423b-bc45-7382bbfce72d",
+            "right": "Signing of the Weimar Constitution by Friedrich Ebert",
+            "count": 17
+          },
+          {
+            "leftId": "be54805d-8643-48b0-9034-d90567bc2b12",
+            "left": "August 11, 1919",
+            "rightId": "bc1f2b60-a2d1-45a8-bb91-9931858f0745",
+            "right": "Introduction of the Rentenmark",
+            "count": 11
+          },
+          {
+            "leftId": "be54805d-8643-48b0-9034-d90567bc2b12",
+            "left": "August 11, 1919",
+            "rightId": "65399907-87d5-491b-aea8-18e76093e3a4",
+            "right": "Signing of the Treaty of Versailles",
+            "count": 2
+          },
+          {
+            "leftId": "9e8bd516-2844-4f20-9222-6c5817327907",
+            "left": "January 30, 1933",
+            "rightId": "f97e1e9a-c0fa-423d-be92-35802101930d",
+            "right": "Appointment of Adolf Hitler as Chancellor",
+            "count": 18
+          },
+          {
+            "leftId": "9e8bd516-2844-4f20-9222-6c5817327907",
+            "left": "January 30, 1933",
+            "rightId": "30b3ddd5-65c0-46c3-9184-116c6d60ec80",
+            "right": "Proclamation of the Republic by Philipp Scheidemann",
+            "count": 11
+          },
+          {
+            "leftId": "9e8bd516-2844-4f20-9222-6c5817327907",
+            "left": "January 30, 1933",
+            "rightId": "9342f709-78d4-488b-bffb-b781b168f5c1",
+            "right": "Wall Street stock market crash (“Black Tuesday”)",
+            "count": 1
+          },
+          {
+            "leftId": "984ef5dc-fd8c-47e9-9c57-8d6e6e799835",
+            "left": "June 28, 1919",
+            "rightId": "65399907-87d5-491b-aea8-18e76093e3a4",
+            "right": "Signing of the Treaty of Versailles",
+            "count": 17
+          },
+          {
+            "leftId": "984ef5dc-fd8c-47e9-9c57-8d6e6e799835",
+            "left": "June 28, 1919",
+            "rightId": "d130f8c6-42a6-423b-bc45-7382bbfce72d",
+            "right": "Signing of the Weimar Constitution by Friedrich Ebert",
+            "count": 11
+          },
+          {
+            "leftId": "984ef5dc-fd8c-47e9-9c57-8d6e6e799835",
+            "left": "June 28, 1919",
+            "rightId": "30b3ddd5-65c0-46c3-9184-116c6d60ec80",
+            "right": "Proclamation of the Republic by Philipp Scheidemann",
+            "count": 2
+          },
+          {
+            "leftId": "023134ad-42c5-4474-b865-1cf3142291e2",
+            "left": "November 15, 1923",
+            "rightId": "bc1f2b60-a2d1-45a8-bb91-9931858f0745",
+            "right": "Introduction of the Rentenmark",
+            "count": 18
+          },
+          {
+            "leftId": "023134ad-42c5-4474-b865-1cf3142291e2",
+            "left": "November 15, 1923",
+            "rightId": "9342f709-78d4-488b-bffb-b781b168f5c1",
+            "right": "Wall Street stock market crash (“Black Tuesday”)",
+            "count": 10
+          },
+          {
+            "leftId": "023134ad-42c5-4474-b865-1cf3142291e2",
+            "left": "November 15, 1923",
+            "rightId": "d130f8c6-42a6-423b-bc45-7382bbfce72d",
+            "right": "Signing of the Weimar Constitution by Friedrich Ebert",
+            "count": 2
+          },
+          {
+            "leftId": "95d15b08-c999-403d-adb0-cfc18a4249ad",
+            "left": "November 9, 1918",
+            "rightId": "30b3ddd5-65c0-46c3-9184-116c6d60ec80",
+            "right": "Proclamation of the Republic by Philipp Scheidemann",
+            "count": 17
+          },
+          {
+            "leftId": "95d15b08-c999-403d-adb0-cfc18a4249ad",
+            "left": "November 9, 1918",
+            "rightId": "65399907-87d5-491b-aea8-18e76093e3a4",
+            "right": "Signing of the Treaty of Versailles",
+            "count": 11
+          },
+          {
+            "leftId": "95d15b08-c999-403d-adb0-cfc18a4249ad",
+            "left": "November 9, 1918",
+            "rightId": "f97e1e9a-c0fa-423d-be92-35802101930d",
+            "right": "Appointment of Adolf Hitler as Chancellor",
+            "count": 2
+          },
+          {
+            "leftId": "10e6b6b2-9ef3-4a52-855b-592e1eb69678",
+            "left": "October 29, 1929",
+            "rightId": "9342f709-78d4-488b-bffb-b781b168f5c1",
+            "right": "Wall Street stock market crash (“Black Tuesday”)",
+            "count": 19
+          },
+          {
+            "leftId": "10e6b6b2-9ef3-4a52-855b-592e1eb69678",
+            "left": "October 29, 1929",
+            "rightId": "f97e1e9a-c0fa-423d-be92-35802101930d",
+            "right": "Appointment of Adolf Hitler as Chancellor",
+            "count": 10
+          },
+          {
+            "leftId": "10e6b6b2-9ef3-4a52-855b-592e1eb69678",
+            "left": "October 29, 1929",
+            "rightId": "bc1f2b60-a2d1-45a8-bb91-9931858f0745",
+            "right": "Introduction of the Rentenmark",
+            "count": 1
+          }
+        ]
+      },
+      "correctCount": 11,
+      "incorrectCount": 19,
+      "correctPercentage": 36.7,
+      "confidenceEnabled": true,
+      "confidenceResult": {
+        "distribution": {
+          "1": 8,
+          "2": 13,
+          "3": 9,
+          "4": 0,
+          "5": 0
+        },
+        "crossTab": {
+          "correctHigh": 0,
+          "correctMid": 4,
+          "correctLow": 7,
+          "incorrectHigh": 0,
+          "incorrectMid": 5,
+          "incorrectLow": 14
+        },
+        "highConfidenceWrongCount": 0
+      },
+      "aggregationRound": 1,
+      "averageScore": 899.9,
+      "effectiveTimerSeconds": 60,
+      "medianResponseTimeMs": 16,
+      "q1ResponseTimeMs": 15,
+      "q3ResponseTimeMs": 17,
+      "nearDeadlineCount": 0
+    },
+    {
+      "questionOrder": 11,
+      "questionTextShort": "### Match each work to its German literary movement.",
+      "questionTextFull": "### Match each work to its German literary movement.",
+      "type": "CATEGORIZATION",
+      "difficulty": "MEDIUM",
+      "participantCount": 30,
+      "categories": [
+        {
+          "id": "cat_aufklaerung",
+          "name": "Enlightenment (c. 1720–1785)"
+        },
+        {
+          "id": "cat_sturm",
+          "name": "Sturm und Drang (c. 1765–1785)"
+        },
+        {
+          "id": "cat_romantik",
+          "name": "Romanticism (c. 1795–1835)"
+        }
+      ],
+      "categorizationItems": [
+        {
+          "id": "cf0c3966-a4e5-4b0e-9ad4-aa09f9ec069b",
+          "text": "Nathan the Wise",
+          "correctCategoryId": "cat_aufklaerung"
+        },
+        {
+          "id": "a42a3285-7b06-4a76-a89c-127d99a85a80",
+          "text": "Emilia Galotti",
+          "correctCategoryId": "cat_aufklaerung"
+        },
+        {
+          "id": "66528b34-d7b3-43f6-8704-f0cddeccdf4f",
+          "text": "The Sorrows of Young Werther",
+          "correctCategoryId": "cat_sturm"
+        },
+        {
+          "id": "2855285d-df2a-451e-9b90-bbd8cbdc249d",
+          "text": "The Robbers",
+          "correctCategoryId": "cat_sturm"
+        },
+        {
+          "id": "f3dcafbe-0a1d-45f3-984e-0dfb1a4843a0",
+          "text": "The Sandman",
+          "correctCategoryId": "cat_romantik"
+        },
+        {
+          "id": "94c4b1ae-1ef0-4a22-b641-f3463b983d41",
+          "text": "Moonlit Night",
+          "correctCategoryId": "cat_romantik"
+        }
+      ],
+      "categorizationStats": {
+        "totalVotes": 30,
+        "fullyCorrectCount": 11,
+        "itemCategoryCounts": [
+          {
+            "itemId": "a42a3285-7b06-4a76-a89c-127d99a85a80",
+            "itemText": "Emilia Galotti",
+            "categoryId": "cat_sturm",
+            "categoryName": "Sturm und Drang (c. 1765–1785)",
+            "count": 19
+          },
+          {
+            "itemId": "a42a3285-7b06-4a76-a89c-127d99a85a80",
+            "itemText": "Emilia Galotti",
+            "categoryId": "cat_aufklaerung",
+            "categoryName": "Enlightenment (c. 1720–1785)",
+            "count": 11
+          },
+          {
+            "itemId": "94c4b1ae-1ef0-4a22-b641-f3463b983d41",
+            "itemText": "Moonlit Night",
+            "categoryId": "cat_aufklaerung",
+            "categoryName": "Enlightenment (c. 1720–1785)",
+            "count": 19
+          },
+          {
+            "itemId": "94c4b1ae-1ef0-4a22-b641-f3463b983d41",
+            "itemText": "Moonlit Night",
+            "categoryId": "cat_romantik",
+            "categoryName": "Romanticism (c. 1795–1835)",
+            "count": 11
+          },
+          {
+            "itemId": "cf0c3966-a4e5-4b0e-9ad4-aa09f9ec069b",
+            "itemText": "Nathan the Wise",
+            "categoryId": "cat_sturm",
+            "categoryName": "Sturm und Drang (c. 1765–1785)",
+            "count": 19
+          },
+          {
+            "itemId": "cf0c3966-a4e5-4b0e-9ad4-aa09f9ec069b",
+            "itemText": "Nathan the Wise",
+            "categoryId": "cat_aufklaerung",
+            "categoryName": "Enlightenment (c. 1720–1785)",
+            "count": 11
+          },
+          {
+            "itemId": "2855285d-df2a-451e-9b90-bbd8cbdc249d",
+            "itemText": "The Robbers",
+            "categoryId": "cat_aufklaerung",
+            "categoryName": "Enlightenment (c. 1720–1785)",
+            "count": 19
+          },
+          {
+            "itemId": "2855285d-df2a-451e-9b90-bbd8cbdc249d",
+            "itemText": "The Robbers",
+            "categoryId": "cat_sturm",
+            "categoryName": "Sturm und Drang (c. 1765–1785)",
+            "count": 11
+          },
+          {
+            "itemId": "f3dcafbe-0a1d-45f3-984e-0dfb1a4843a0",
+            "itemText": "The Sandman",
+            "categoryId": "cat_aufklaerung",
+            "categoryName": "Enlightenment (c. 1720–1785)",
+            "count": 19
+          },
+          {
+            "itemId": "f3dcafbe-0a1d-45f3-984e-0dfb1a4843a0",
+            "itemText": "The Sandman",
+            "categoryId": "cat_romantik",
+            "categoryName": "Romanticism (c. 1795–1835)",
+            "count": 11
+          },
+          {
+            "itemId": "66528b34-d7b3-43f6-8704-f0cddeccdf4f",
+            "itemText": "The Sorrows of Young Werther",
+            "categoryId": "cat_aufklaerung",
+            "categoryName": "Enlightenment (c. 1720–1785)",
+            "count": 19
+          },
+          {
+            "itemId": "66528b34-d7b3-43f6-8704-f0cddeccdf4f",
+            "itemText": "The Sorrows of Young Werther",
+            "categoryId": "cat_sturm",
+            "categoryName": "Sturm und Drang (c. 1765–1785)",
+            "count": 11
+          }
+        ],
+        "commonMisclassifications": [
+          {
+            "itemId": "cf0c3966-a4e5-4b0e-9ad4-aa09f9ec069b",
+            "itemText": "Nathan the Wise",
+            "wrongCategoryId": "cat_sturm",
+            "wrongCategoryName": "Sturm und Drang (c. 1765–1785)",
+            "count": 19
+          },
+          {
+            "itemId": "a42a3285-7b06-4a76-a89c-127d99a85a80",
+            "itemText": "Emilia Galotti",
+            "wrongCategoryId": "cat_sturm",
+            "wrongCategoryName": "Sturm und Drang (c. 1765–1785)",
+            "count": 19
+          },
+          {
+            "itemId": "66528b34-d7b3-43f6-8704-f0cddeccdf4f",
+            "itemText": "The Sorrows of Young Werther",
+            "wrongCategoryId": "cat_aufklaerung",
+            "wrongCategoryName": "Enlightenment (c. 1720–1785)",
+            "count": 19
+          },
+          {
+            "itemId": "2855285d-df2a-451e-9b90-bbd8cbdc249d",
+            "itemText": "The Robbers",
+            "wrongCategoryId": "cat_aufklaerung",
+            "wrongCategoryName": "Enlightenment (c. 1720–1785)",
+            "count": 19
+          },
+          {
+            "itemId": "f3dcafbe-0a1d-45f3-984e-0dfb1a4843a0",
+            "itemText": "The Sandman",
+            "wrongCategoryId": "cat_aufklaerung",
+            "wrongCategoryName": "Enlightenment (c. 1720–1785)",
+            "count": 19
+          },
+          {
+            "itemId": "94c4b1ae-1ef0-4a22-b641-f3463b983d41",
+            "itemText": "Moonlit Night",
+            "wrongCategoryId": "cat_aufklaerung",
+            "wrongCategoryName": "Enlightenment (c. 1720–1785)",
+            "count": 19
+          }
+        ]
+      },
+      "correctCount": 11,
+      "incorrectCount": 19,
+      "correctPercentage": 36.7,
+      "confidenceEnabled": true,
+      "confidenceResult": {
+        "distribution": {
+          "1": 10,
+          "2": 10,
+          "3": 10,
+          "4": 0,
+          "5": 0
+        },
+        "crossTab": {
+          "correctHigh": 0,
+          "correctMid": 5,
+          "correctLow": 6,
+          "incorrectHigh": 0,
+          "incorrectMid": 5,
+          "incorrectLow": 14
+        },
+        "highConfidenceWrongCount": 0
+      },
+      "aggregationRound": 1,
+      "averageScore": 980,
+      "effectiveTimerSeconds": 60,
+      "medianResponseTimeMs": 14,
+      "q1ResponseTimeMs": 13,
+      "q3ResponseTimeMs": 15,
+      "nearDeadlineCount": 0
+    },
+    {
+      "questionOrder": 12,
+      "questionTextShort": "### How likely are you to use a live quiz like this in one of your sessions?",
+      "questionTextFull": "### How likely are you to use a live quiz like this in one of your sessions?",
+      "type": "RATING",
+      "difficulty": "EASY",
+      "participantCount": 30,
+      "ratingDistribution": {
+        "3": 6,
+        "4": 9,
+        "5": 15
+      },
+      "ratingAverage": 4.3,
+      "ratingStandardDeviation": 0.78,
+      "confidenceEnabled": false,
+      "aggregationRound": 1,
+      "effectiveTimerSeconds": 60,
+      "medianResponseTimeMs": 15,
+      "q1ResponseTimeMs": 14,
+      "q3ResponseTimeMs": 16,
+      "nearDeadlineCount": 0
+    }
+  ],
+  "confidenceSummary": {
+    "responseCount": 270,
+    "includedQuestionCount": 9,
+    "suppressedQuestionCount": 0,
+    "signalQuestionCount": 2,
+    "priorityQuestionCount": 2,
+    "distribution": {
+      "1": 62,
+      "2": 81,
+      "3": 66,
+      "4": 37,
+      "5": 24
+    },
+    "crossTab": {
+      "correctHigh": 13,
+      "correctMid": 37,
+      "correctLow": 69,
+      "incorrectHigh": 48,
+      "incorrectMid": 29,
+      "incorrectLow": 74
+    },
+    "highConfidenceWrongCount": 48,
+    "questions": [
+      {
+        "questionId": "05b0bec9-13bf-4a37-bd81-9c1628a7afd6",
+        "questionOrder": 4,
+        "questionTextShort": "### When is a quick live question useful?\n\n_Select all that apply._",
+        "questionType": "MULTIPLE_CHOICE",
+        "responseCount": 30,
+        "result": {
+          "distribution": {
+            "1": 3,
+            "2": 3,
+            "3": 0,
+            "4": 14,
+            "5": 10
+          },
+          "crossTab": {
+            "correctHigh": 0,
+            "correctMid": 0,
+            "correctLow": 3,
+            "incorrectHigh": 24,
+            "incorrectMid": 0,
+            "incorrectLow": 3
+          },
+          "highConfidenceWrongCount": 24,
+          "highConfidenceWrongOptions": [
+            {
+              "answerId": "4e8b40a2-c106-4127-894a-c89f960b7f25",
+              "text": "Award individual exam grades without verified identities",
+              "count": 6
+            },
+            {
+              "answerId": "162dec2b-044a-42e3-bc19-63ea49f1bf8c",
+              "text": "Make a final judgment on complex learning goals from one poll",
+              "count": 6
+            }
+          ],
+          "highConfidenceOmittedCorrectOptions": [
+            {
+              "answerId": "6e873037-5400-4e6d-a4cb-79b0d7fca212",
+              "text": "Activate prior knowledge at the start of class",
+              "count": 24
+            },
+            {
+              "answerId": "10686f1e-a5e4-4039-a82a-a9e65658fe2e",
+              "text": "Identify possible misconceptions during an activity",
+              "count": 6
+            }
+          ]
+        }
+      },
+      {
+        "questionId": "76f9c912-0cb2-4245-8a82-7e69d1b50bfc",
+        "questionOrder": 5,
+        "questionTextShort": "### How many small cubes (cubies) make up the outside of a classic 3×3 Rubik’s Cube?\n\nThe question refers to the classic Rubik’s Cube designed by Ernő Rubik.\n\nOptional resource: [How to solve a 3×3 Rubik’s Cube with no prior experience — German-language resource](https://www.youtube.com/watch?v=EoINieyz6gE).",
+        "questionType": "SINGLE_CHOICE",
+        "responseCount": 30,
+        "result": {
+          "distribution": {
+            "1": 0,
+            "2": 4,
+            "3": 2,
+            "4": 15,
+            "5": 9
+          },
+          "crossTab": {
+            "correctHigh": 0,
+            "correctMid": 1,
+            "correctLow": 2,
+            "incorrectHigh": 24,
+            "incorrectMid": 1,
+            "incorrectLow": 2
+          },
+          "highConfidenceWrongCount": 24,
+          "highConfidenceWrongOptions": [
+            {
+              "answerId": "f2a787bf-e427-4fe0-bdee-35317e6dee4f",
+              "text": "22",
+              "count": 24
+            }
+          ],
+          "highConfidenceOmittedCorrectOptions": [
+            {
+              "answerId": "4ed36d3f-579b-4fa7-93c9-f232d3a488c5",
+              "text": "26",
+              "count": 24
+            }
+          ]
+        }
+      },
+      {
+        "questionId": "ebc7562d-69dc-4306-a139-4603a9693c92",
+        "questionOrder": 7,
+        "questionTextShort": "### What is the instructional strategy called in which learners vote individually, discuss briefly, and then vote again?\n\nExpected answer: the established term for this sequence.",
+        "questionType": "SHORT_TEXT",
+        "responseCount": 30,
+        "result": {
+          "distribution": {
+            "1": 9,
+            "2": 8,
+            "3": 13,
+            "4": 0,
+            "5": 0
+          },
+          "crossTab": {
+            "correctHigh": 0,
+            "correctMid": 4,
+            "correctLow": 6,
+            "incorrectHigh": 0,
+            "incorrectMid": 9,
+            "incorrectLow": 11
+          },
+          "highConfidenceWrongCount": 0
+        }
+      },
+      {
+        "questionId": "a0c54814-1366-4a52-92cc-97bbc462de61",
+        "questionOrder": 9,
+        "questionTextShort": "### Put the steps of gene expression in a eukaryotic cell into the correct order.\n\nArrange the six steps in the correct sequence.",
+        "questionType": "ORDERING",
+        "responseCount": 30,
+        "result": {
+          "distribution": {
+            "1": 11,
+            "2": 9,
+            "3": 10,
+            "4": 0,
+            "5": 0
+          },
+          "crossTab": {
+            "correctHigh": 0,
+            "correctMid": 4,
+            "correctLow": 7,
+            "incorrectHigh": 0,
+            "incorrectMid": 6,
+            "incorrectLow": 13
+          },
+          "highConfidenceWrongCount": 0
+        }
+      },
+      {
+        "questionId": "53ab566e-469c-4eea-800e-ec89f083a09a",
+        "questionOrder": 10,
+        "questionTextShort": "### Match each historical date of the Weimar Republic to the corresponding event.\n\n_Match each date on the left to its historical milestone on the right._",
+        "questionType": "MATCHING",
+        "responseCount": 30,
+        "result": {
+          "distribution": {
+            "1": 8,
+            "2": 13,
+            "3": 9,
+            "4": 0,
+            "5": 0
+          },
+          "crossTab": {
+            "correctHigh": 0,
+            "correctMid": 4,
+            "correctLow": 7,
+            "incorrectHigh": 0,
+            "incorrectMid": 5,
+            "incorrectLow": 14
+          },
+          "highConfidenceWrongCount": 0
+        }
+      },
+      {
+        "questionId": "240aef00-7d01-4695-919b-b9b45a404e05",
+        "questionOrder": 11,
+        "questionTextShort": "### Match each work to its German literary movement.",
+        "questionType": "CATEGORIZATION",
+        "responseCount": 30,
+        "result": {
+          "distribution": {
+            "1": 10,
+            "2": 10,
+            "3": 10,
+            "4": 0,
+            "5": 0
+          },
+          "crossTab": {
+            "correctHigh": 0,
+            "correctMid": 5,
+            "correctLow": 6,
+            "incorrectHigh": 0,
+            "incorrectMid": 5,
+            "incorrectLow": 14
+          },
+          "highConfidenceWrongCount": 0
+        }
+      },
+      {
+        "questionId": "bffef3d1-5646-4826-bb38-f4f0311e68db",
+        "questionOrder": 3,
+        "questionTextShort": "### AI image or real photo?\n\n![Rooftop scene](/assets/demo/Bettgestell%20auf%20der%20Dachspitze.png)",
+        "questionType": "SINGLE_CHOICE",
+        "responseCount": 30,
+        "result": {
+          "distribution": {
+            "1": 8,
+            "2": 12,
+            "3": 10,
+            "4": 0,
+            "5": 0
+          },
+          "crossTab": {
+            "correctHigh": 0,
+            "correctMid": 7,
+            "correctLow": 11,
+            "incorrectHigh": 0,
+            "incorrectMid": 3,
+            "incorrectLow": 9
+          },
+          "highConfidenceWrongCount": 0
+        }
+      },
+      {
+        "questionId": "e1eb51dc-6393-4b95-a154-12ab7bdae396",
+        "questionOrder": 8,
+        "questionTextShort": "### In which year did the French Revolution begin?\n\nExpected answer: the year commonly used as the beginning of the French Revolution.",
+        "questionType": "NUMERIC_ESTIMATE",
+        "responseCount": 30,
+        "result": {
+          "distribution": {
+            "1": 1,
+            "2": 4,
+            "3": 12,
+            "4": 8,
+            "5": 5
+          },
+          "crossTab": {
+            "correctHigh": 13,
+            "correctMid": 12,
+            "correctLow": 0,
+            "incorrectHigh": 0,
+            "incorrectMid": 0,
+            "incorrectLow": 5
+          },
+          "highConfidenceWrongCount": 0
+        }
+      },
+      {
+        "questionId": "e2eea11d-4b7d-462e-8ed7-5a3473aa9716",
+        "questionOrder": 2,
+        "questionTextShort": "### Round $\\pi$ to two decimal places.\n\n![The number pi](/assets/demo/report-demo-pi.png)\n\nEuler’s identity:\n\n$$e^{i \\pi} + 1 = 0$$\n\nIntegral representation of $\\pi$:\n\n$$\\pi = \\int_{-\\infty}^{\\infty} \\frac{\\mathrm{d}x}{1 + x^2} = 2 \\cdot \\int_{-1}^{1} \\frac{\\mathrm{d}x}{1 + x^2}$$",
+        "questionType": "NUMERIC_ESTIMATE",
+        "responseCount": 30,
+        "result": {
+          "distribution": {
+            "1": 12,
+            "2": 18,
+            "3": 0,
+            "4": 0,
+            "5": 0
+          },
+          "crossTab": {
+            "correctHigh": 0,
+            "correctMid": 0,
+            "correctLow": 27,
+            "incorrectHigh": 0,
+            "incorrectMid": 0,
+            "incorrectLow": 3
+          },
+          "highConfidenceWrongCount": 0
+        }
+      }
+    ]
+  },
+  "feedbackSummary": {
+    "totalResponses": 30,
+    "overallAverage": 4,
+    "overallDistribution": {
+      "2": 3,
+      "3": 6,
+      "4": 9,
+      "5": 12
+    },
+    "questionQualityAverage": 4.2,
+    "questionQualityDistribution": {
+      "3": 6,
+      "4": 12,
+      "5": 12
+    },
+    "wouldRepeatYes": 24,
+    "wouldRepeatNo": 6
+  },
+  "teamLeaderboard": [
+    {
+      "rank": 1,
+      "teamName": "Team 🍐",
+      "teamColor": "#43A047",
+      "totalScore": 9671.3,
+      "memberCount": 15,
+      "averageScore": 9671.3
+    },
+    {
+      "rank": 2,
+      "teamName": "Team 🍎",
+      "teamColor": "#1E88E5",
+      "totalScore": 9184.7,
+      "memberCount": 15,
+      "averageScore": 9184.7
+    }
+  ],
+  "teamLearningProfiles": [
+    {
+      "teamName": "Team 🍐",
+      "memberCount": 15,
+      "strengthQuestions": [
+        {
+          "questionOrder": 2,
+          "correctPercentage": 80
+        },
+        {
+          "questionOrder": 8,
+          "correctPercentage": 80
+        }
+      ],
+      "focusQuestions": [
+        {
+          "questionOrder": 4,
+          "correctPercentage": 20
+        },
+        {
+          "questionOrder": 5,
+          "correctPercentage": 20
+        }
+      ]
+    },
+    {
+      "teamName": "Team 🍎",
+      "memberCount": 15,
+      "strengthQuestions": [
+        {
+          "questionOrder": 2,
+          "correctPercentage": 100
+        },
+        {
+          "questionOrder": 8,
+          "correctPercentage": 86.7
+        }
+      ],
+      "focusQuestions": [
+        {
+          "questionOrder": 4,
+          "correctPercentage": 0
+        },
+        {
+          "questionOrder": 5,
+          "correctPercentage": 0
+        }
+      ]
+    }
+  ],
+  "bonusTokens": [
+    {
+      "token": "BNS-DEMO-0001",
+      "nickname": "Swan 1",
+      "quizName": "Live team quiz demo",
+      "totalScore": 21994,
+      "rank": 1,
+      "generatedAt": "2026-12-09T12:14:52.023Z"
+    },
+    {
+      "token": "BNS-DEMO-0002",
+      "nickname": "Whale 1",
+      "quizName": "Live team quiz demo",
+      "totalScore": 17297,
+      "rank": 2,
+      "generatedAt": "2026-12-09T12:14:52.023Z"
+    },
+    {
+      "token": "BNS-DEMO-0003",
+      "nickname": "Dragon 1",
+      "quizName": "Live team quiz demo",
+      "totalScore": 17198,
+      "rank": 3,
+      "generatedAt": "2026-12-09T12:14:52.023Z"
+    }
+  ],
+  "qaQuestionTotalCount": 0,
+  "qaQuestionsTruncated": false
+}

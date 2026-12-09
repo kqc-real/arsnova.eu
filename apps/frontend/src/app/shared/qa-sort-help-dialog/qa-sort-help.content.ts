@@ -275,7 +275,7 @@ Der feste Zuschlag von ${QA_CONTROVERSY_DAMPING} im Nenner dämpft den Score bei
 
 ${CONTROVERSY_SCORE_FORMULA}
 
-Die Formel gibt einer ausgeglichenen Verteilung auch bei weniger abgegebenen Stimmen Gewicht. Bei arsnova.eu steht eine Frage mit 4 Dafür- und 4 Dagegen-Stimmen (4:4) vor einer mit 60:30. Die [historische Reddit-Formel zum Modus »Controversial«](${REDDIT_CONTROVERSY_URL}) setzt 60:30 nach oben, weil dort die höhere Stimmenzahl stärker zählt.
+Die Formel gibt einer ausgeglichenen Verteilung auch bei weniger abgegebenen Stimmen Gewicht. Bei {{INSTANCE_HOST}} steht eine Frage mit 4 Dafür- und 4 Dagegen-Stimmen (4:4) vor einer mit 60:30. Die [historische Reddit-Formel zum Modus »Controversial«](${REDDIT_CONTROVERSY_URL}) setzt 60:30 nach oben, weil dort die höhere Stimmenzahl stärker zählt.
 
 Eine Frage erhält die Kennzeichnung »Geteilte Stimmen«, wenn der Sortierwert über 0,5 liegt und mindestens ${QA_CONTROVERSY_MIN_VOTES} Stimmen abgegeben wurden.
 
@@ -307,7 +307,7 @@ Adding a fixed ${QA_CONTROVERSY_DAMPING} to the denominator reduces the score wh
 
 ${CONTROVERSY_SCORE_FORMULA}
 
-This formula gives more weight to a balanced split, even with fewer votes. On arsnova.eu, a question with 4 votes in favor and 4 against (4:4) ranks ahead of one with 60:30. The [historical Reddit formula for the “Controversial” sort](${REDDIT_CONTROVERSY_URL}) puts 60:30 first because it gives more weight to the higher vote count.
+This formula gives more weight to a balanced split, even with fewer votes. On {{INSTANCE_HOST}}, a question with 4 votes in favor and 4 against (4:4) ranks ahead of one with 60:30. The [historical Reddit formula for the “Controversial” sort](${REDDIT_CONTROVERSY_URL}) puts 60:30 first because it gives more weight to the higher vote count.
 
 A question is marked “Split votes” when its ranking score exceeds 0.5 and at least ${QA_CONTROVERSY_MIN_VOTES} votes have been cast.
 
@@ -339,7 +339,7 @@ L’ajout fixe de ${QA_CONTROVERSY_DAMPING} au dénominateur réduit le score lo
 
 ${CONTROVERSY_SCORE_FORMULA}
 
-La formule donne du poids à une répartition équilibrée, même avec moins de votes. Sur arsnova.eu, une question avec 4 votes pour et 4 contre (4:4) passe devant une question qui a reçu 60 votes pour et 30 contre (60:30). La [formule historique du tri « Controversial » de Reddit](${REDDIT_CONTROVERSY_URL}) place 60:30 en tête, car elle donne plus de poids au nombre de votes.
+La formule donne du poids à une répartition équilibrée, même avec moins de votes. Sur {{INSTANCE_HOST}}, une question avec 4 votes pour et 4 contre (4:4) passe devant une question qui a reçu 60 votes pour et 30 contre (60:30). La [formule historique du tri « Controversial » de Reddit](${REDDIT_CONTROVERSY_URL}) place 60:30 en tête, car elle donne plus de poids au nombre de votes.
 
 Une question porte la mention « Votes partagés » si son score de classement dépasse 0,5 et qu’elle a reçu au moins ${QA_CONTROVERSY_MIN_VOTES} votes.
 
@@ -371,7 +371,7 @@ Sumar ${QA_CONTROVERSY_DAMPING} al denominador reduce la puntuación cuando se h
 
 ${CONTROVERSY_SCORE_FORMULA}
 
-La fórmula da peso a un reparto equilibrado incluso cuando se han emitido menos votos. En arsnova.eu, una pregunta con 4 votos a favor y 4 en contra (4:4) aparece antes que una con 60:30. La [fórmula histórica del orden «Controversial» de Reddit](${REDDIT_CONTROVERSY_URL}) sitúa 60:30 primero porque da más peso al número de votos.
+La fórmula da peso a un reparto equilibrado incluso cuando se han emitido menos votos. En {{INSTANCE_HOST}}, una pregunta con 4 votos a favor y 4 en contra (4:4) aparece antes que una con 60:30. La [fórmula histórica del orden «Controversial» de Reddit](${REDDIT_CONTROVERSY_URL}) sitúa 60:30 primero porque da más peso al número de votos.
 
 Una pregunta se marca como «Votos divididos» si el valor de ordenación supera 0,5 y ha recibido al menos ${QA_CONTROVERSY_MIN_VOTES} votos.
 
@@ -403,7 +403,7 @@ Aggiungere ${QA_CONTROVERSY_DAMPING} al denominatore riduce il punteggio quando 
 
 ${CONTROVERSY_SCORE_FORMULA}
 
-La formula dà peso a una distribuzione equilibrata anche quando i voti sono meno numerosi. Su arsnova.eu, una domanda con 4 voti a favore e 4 contrari (4:4) precede una con 60:30. La [formula storica dell’ordinamento «Controversial» di Reddit](${REDDIT_CONTROVERSY_URL}) mette 60:30 al primo posto perché dà più peso al numero di voti.
+La formula dà peso a una distribuzione equilibrata anche quando i voti sono meno numerosi. Su {{INSTANCE_HOST}}, una domanda con 4 voti a favore e 4 contrari (4:4) precede una con 60:30. La [formula storica dell’ordinamento «Controversial» di Reddit](${REDDIT_CONTROVERSY_URL}) mette 60:30 al primo posto perché dà più peso al numero di voti.
 
 Una domanda riceve l’etichetta «Voti divisi» se il punteggio di ordinamento supera 0,5 e sono stati espressi almeno ${QA_CONTROVERSY_MIN_VOTES} voti.
 

@@ -10,5 +10,3 @@ export const REPORT_COVER_LOGO_SVG = `<svg class="report-cover-logo-svg" viewBox
   <rect x="2" y="2" width="28" height="28" rx="5" fill="#002395"/>
   <path d="M23 18 L24.12 21.46 L27.76 21.45 L24.82 23.59 L25.94 27.05 L23 24.91 L20.06 27.05 L21.18 23.59 L18.24 21.45 L21.88 21.46 Z" fill="#ffcc00"/>
 </svg>`;
-
-export const REPORT_COVER_WORDMARK = 'arsnova.eu';

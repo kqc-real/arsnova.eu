@@ -87,6 +87,8 @@ p { margin: 0 0 0.65rem; }
 }
 
 .report-cover-brand-text {
+  min-width: 0;
+  overflow-wrap: anywhere;
   font-size: 13pt;
   font-weight: 600;
   line-height: 1.25;

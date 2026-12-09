@@ -8,7 +8,7 @@
 #   docker buildx imagetools inspect python:3.12-slim-bookworm
 # =============================================================================
 
-FROM python:3.12-slim-bookworm@sha256:44cf1793efa7c7a476bb0f2cff81443f4a072c90c1cb127e2924933daa3e8c64
+FROM python:3.12-slim-bookworm@sha256:44cf1793efa7c7a476bb0f2cff81443f4a072c90c1cb127e2924933daa3e8c64 AS prepared
 
 WORKDIR /app
 
@@ -41,6 +41,16 @@ RUN pip install --no-cache-dir --upgrade pip \
 
 COPY --chown=encoder:encoder embed.py server.py healthcheck.py ./
 RUN chmod 0755 server.py healthcheck.py embed.py
+
+# Debian-Sicherheitspakete nach den cachebaren Python- und Modellschichten aktualisieren.
+FROM prepared AS runtime
+
+# DLA-4975-1 (glibc) und DLA-4976-1 (util-linux) setzen die Mindestversionen.
+RUN apt-get update \
+    && apt-get upgrade -y --no-install-recommends \
+    && dpkg --compare-versions "$(dpkg-query -W -f='${Version}' libc6)" ge 2.36-9+deb12u15 \
+    && dpkg --compare-versions "$(dpkg-query -W -f='${Version}' util-linux)" ge 2.38.1-5+deb12u4 \
+    && rm -rf /var/lib/apt/lists/*
 
 USER 1000:1000
 

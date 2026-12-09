@@ -1,3 +1,4 @@
+import { renderMotdMarkdown } from '../../shared/motd-archive-render.util';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { MatButton } from '@angular/material/button';
 import {
@@ -20,10 +21,7 @@ import {
 } from '../../core/update-banner-suppression.service';
 import { localizeKnownServerError } from '../../core/localize-known-server-message';
 import { resolveMotdAssetOrigin } from '../../core/motd-asset-origin';
-import {
-  absolutizeMarkdownHtmlRootAssetImgSrc,
-  renderMarkdownWithoutKatex,
-} from '../../shared/markdown-katex.util';
+import { absolutizeMarkdownHtmlRootAssetImgSrc } from '../../shared/markdown-katex.util';
 import { MarkdownImageLightboxDirective } from '../../shared/markdown-image-lightbox/markdown-image-lightbox.directive';
 
 export type AdminMotdTemplateDialogData = { templateId: string | null };
@@ -117,7 +115,7 @@ export class AdminMotdTemplateDialogComponent implements OnInit {
   readonly previewHtml = computed<SafeHtml>(() => {
     const raw = this.tplMdDe().trim() || this.tplMdEn().trim() || '…';
     const html = absolutizeMarkdownHtmlRootAssetImgSrc(
-      renderMarkdownWithoutKatex(raw),
+      renderMotdMarkdown(raw),
       resolveMotdAssetOrigin(),
     );
     return this.sanitizer.bypassSecurityTrustHtml(html);

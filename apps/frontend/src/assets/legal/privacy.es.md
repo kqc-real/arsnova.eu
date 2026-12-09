@@ -1,5 +1,7 @@
 # Política de privacidad
 
+Esta política de privacidad se aplica a la instancia de referencia [arsnova.eu](https://arsnova.eu). Para otras instancias, consulta la política de privacidad de su responsable.
+
 Información proporcionada conforme a los artículos 13 y 14 del Reglamento general de protección de datos (RGPD)
 
 ## 1. Responsable del tratamiento
@@ -13,7 +15,7 @@ Correo electrónico: [mail@arsnova.eu](mailto:mail@arsnova.eu)
 
 ## 2. Ámbito de aplicación
 
-Esta política de privacidad se aplica a https://arsnova.eu (sitio informativo y de presentación) y, cuando corresponda, al uso de la aplicación arsnova.eu (cuestionarios y sondeos en directo). Si la aplicación es autoalojada por tu organización o institución, esta actúa como responsable del tratamiento y se aplica su propia política de privacidad.
+Esta política abarca el uso de arsnova.eu para cuestionarios y sondeos en directo.
 
 ## 3. Datos recopilados al visitar arsnova.eu
 
@@ -31,7 +33,7 @@ En arsnova.eu encontrarás enlaces a servicios externos (p. ej., GitHub). Al seg
 
 arsnova.eu está alojado en Alemania por Hetzner Online GmbH.
 
-El sitio web y la aplicación en https://arsnova.eu funcionan en los servidores de Hetzner. Si el software es alojado **por ti o un tercero** (p. ej., tu institución), los datos de acceso (como la dirección IP) pueden registrarse en los servidores del proveedor correspondiente. Si la aplicación se aloja en un país fuera de la UE (p. ej., en EE. UU.), pueden producirse transferencias de datos, sujetas a garantías adecuadas (como las cláusulas contractuales tipo según el art. 46 del RGPD). Ocasionalmente, se puede alojar una página de presentación separada (para demos y marketing) a través de GitHub Pages bajo un dominio diferente, sin vinculación con el sitio principal arsnova.eu; para más detalles, consulta la [Declaración de privacidad de GitHub](https://docs.github.com/es/site-policy/privacy-policies/github-privacy-statement). El proveedor específico y la ubicación de almacenamiento dependen de la configuración respectiva.
+El sitio web y la aplicación en [https://arsnova.eu](https://arsnova.eu) funcionan en los servidores de Hetzner. Si el software es alojado **por ti o un tercero** (p. ej., tu institución), los datos de acceso (como la dirección IP) pueden registrarse en los servidores del proveedor correspondiente. Si la aplicación se aloja en un país fuera de la UE (p. ej., en EE. UU.), pueden producirse transferencias de datos, sujetas a garantías adecuadas (como las cláusulas contractuales tipo según el art. 46 del RGPD). Ocasionalmente, se puede alojar una página de presentación separada (para demos y marketing) a través de GitHub Pages bajo un dominio diferente, sin vinculación con el sitio principal arsnova.eu; para más detalles, consulta la [Declaración de privacidad de GitHub](https://docs.github.com/es/site-policy/privacy-policies/github-privacy-statement). El proveedor específico y la ubicación de almacenamiento dependen de la configuración respectiva.
 
 ## 6. Tus derechos
 

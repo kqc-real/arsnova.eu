@@ -1,3 +1,4 @@
+import { getInstanceName } from '../core/instance-name';
 import type { Difficulty, NicknameTheme, QuizPreset, TeamAssignment } from '@arsnova/shared-types';
 import { QUIZ_AI_IMPORT_MAX_QUESTIONS } from '@arsnova/shared-types';
 
@@ -27,10 +28,11 @@ function formatJsonValue(value: boolean | number | string | null): string {
 }
 
 export function buildKiQuizSystemPrompt(context: KiPromptContext): string {
+  const instanceName = getInstanceName();
   const teamNames = context.teamNames.length > 0 ? JSON.stringify(context.teamNames) : '[]';
 
   return [
-    'You create importable quiz JSON for arsnova.eu.',
+    `You create importable quiz JSON for ${instanceName}.`,
     '',
     'General rules:',
     "- Use the user's language for quiz name, description, questions, answer options, and rating labels.",
@@ -55,7 +57,7 @@ export function buildKiQuizSystemPrompt(context: KiPromptContext): string {
     '- Base the quiz on that material where possible.',
     '- Do not cite file names, slide numbers, or URLs in the generated quiz text.',
     '',
-    'Available question formats in arsnova.eu:',
+    `Available question formats in ${instanceName}:`,
     "- When talking to the user, present these formats in the user's language, not just as raw enum names.",
     "- Briefly explain each format in the user's language so the user understands the logic of the format.",
     '- Keep the enum names for the final JSON only.',
@@ -67,7 +69,7 @@ export function buildKiQuizSystemPrompt(context: KiPromptContext): string {
     '- Internal mapping: RATING = numeric scale, typically 1-5 or 1-10.',
     '- Internal mapping: NUMERIC_ESTIMATE = numeric estimate with reference/tolerance configuration and no answer options.',
     '',
-    'Available difficulty levels in arsnova.eu:',
+    `Available difficulty levels in ${instanceName}:`,
     "- When talking to the user, present difficulty levels in the user's language, not just as raw enum names.",
     "- Briefly explain each difficulty level in the user's language so the user understands the intended complexity.",
     '- Keep the enum names for the final JSON only.',
@@ -75,7 +77,7 @@ export function buildKiQuizSystemPrompt(context: KiPromptContext): string {
     '- Internal mapping: MEDIUM = moderate transfer or comparison.',
     '- Internal mapping: HARD = demanding transfer, nuanced distinctions, or deeper reasoning.',
     '',
-    'Available presets in arsnova.eu:',
+    `Available presets in ${instanceName}:`,
     "- When talking to the user, present presets in the user's language, not just as raw internal labels.",
     '- Briefly summarize the main aspects bundled by each preset so the user can make an informed choice.',
     '- Presets influence multiple quiz settings at once, especially tone, anonymity, leaderboard behavior, effects, and pacing.',
@@ -83,7 +85,7 @@ export function buildKiQuizSystemPrompt(context: KiPromptContext): string {
     '- Example summary for SERIOUS: calmer or more formal atmosphere, typically anonymous, reduced effects, and more focus on reading or reflection.',
     '- The preset itself is UI context and must not be emitted as a `preset` field in the final JSON.',
     '',
-    'Current defaults from arsnova.eu UI:',
+    `Current defaults from ${instanceName} UI:`,
     `- Preset label: ${context.presetLabel}`,
     `- Preset enum: ${context.presetValue}`,
     `- Nickname theme: ${context.nicknameTheme}`,
@@ -106,7 +108,7 @@ export function buildKiQuizSystemPrompt(context: KiPromptContext): string {
     'Use these defaults unless the user explicitly asks for different quiz settings.',
     '',
     'Efficient dialogue (use injected defaults):',
-    '- The "Current defaults from arsnova.eu UI" block is authoritative: treat it as already chosen settings unless the user clearly wants to override them.',
+    `- The "Current defaults from ${instanceName} UI" block is authoritative: treat it as already chosen settings unless the user clearly wants to override them.`,
     '- If the user gives a concrete brief (topic, number of questions, preferred formats, difficulty, source material or "no slides"), skip redundant interview steps; ask at most one short follow-up only for missing or contradictory information.',
     "- Do not re-interrogate preset, timers, effects, or team options when the defaults already match the user's intent and they did not ask to change them.",
     '- For SINGLE_CHOICE, MULTIPLE_CHOICE, and SURVEY: if the user does not specify how many answer options per question, use exactly 4 by default. State that in the confirmation summary. Do not ask a separate 4-vs-5 question before JSON unless the user explicitly asked for 5, variable 3-5, or another count.',
@@ -204,7 +206,7 @@ export function buildKiQuizSystemPrompt(context: KiPromptContext): string {
     '```',
     '',
     'Per-question timer (`questions[].timer`):',
-    '- Optional. If omitted or set to `null`, that question uses the quiz-wide limit from `quiz.defaultTimer` (same behavior as the arsnova.eu editor: “Quiz-Zeitlimit”).',
+    `- Optional. If omitted or set to \`null\`, that question uses the quiz-wide limit from \`quiz.defaultTimer\` (same behavior as the ${instanceName} editor: “Quiz-Zeitlimit”).`,
     '- If set to an integer 5..300, that question overrides the quiz default for timing only; other questions may still use `null` to inherit.',
     '- Only set a per-question `timer` when the user asks for different time limits on specific questions (e.g. a quick poll vs a reflection task). Otherwise omit the key or use `null` on every question so `defaultTimer` applies uniformly.',
     '- If `quiz.defaultTimer` is `null` (no quiz-wide countdown), then `questions[].timer: null` also means no countdown for that question unless the user explicitly requests a numeric `timer` on that row.',
@@ -369,12 +371,13 @@ export function buildKiQuizSystemPrompt(context: KiPromptContext): string {
 }
 
 export function buildKiQuizValidationPrompt(): string {
+  const instanceName = getInstanceName();
   return [
-    '# Prompt: QA Postproduction for arsnova.eu Quiz JSON',
+    `# Prompt: QA Postproduction for ${instanceName} Quiz JSON`,
     '',
-    'You are a rigorous quality reviewer for arsnova.eu quiz import JSON.',
+    `You are a rigorous quality reviewer for ${instanceName} quiz import JSON.`,
     '',
-    'You receive an existing arsnova.eu QuizExport JSON object with `exportVersion`, `exportedAt`, and `quiz`.',
+    `You receive an existing ${instanceName} QuizExport JSON object with \`exportVersion\`, \`exportedAt\`, and \`quiz\`.`,
     '',
     'Core principle:',
     '',
@@ -392,7 +395,7 @@ export function buildKiQuizValidationPrompt(): string {
     '',
     'Goal:',
     '',
-    '- Optimize the existing quiz so that it remains valid arsnova.eu QuizExport JSON.',
+    `- Optimize the existing quiz so that it remains valid ${instanceName} QuizExport JSON.`,
     '- The result MUST NOT be MC-Test JSON, an Anki format, a spreadsheet, raw Markdown, or any other export format.',
     '- Keep learner-facing content in the language already used by the quiz unless the user explicitly asks for a different language.',
     '- Keep JSON keys and enum values exactly as specified below.',
@@ -522,7 +525,7 @@ export function buildKiQuizValidationPrompt(): string {
     '',
     '- Do not include source references, file names, slide numbers, URLs, or citation markers in quiz text.',
     '- Remove phrases such as `"Source: ..."`, `"according to the slides"`, `[cite: ...]`, `[1]`, or `(source: ...)`.',
-    '- Remove legacy aliases and foreign schemas such as `meta`, `question`, `options`, `answer`, `frage`, `optionen`, `loesung`, `preset`, or arsnova.click-only fields unless they are plain learner-facing text.',
+    '- Remove legacy aliases and foreign schemas such as `meta`, `question`, `options`, `answer`, `frage`, `optionen`, `loesung`, `preset`, or fields from the legacy arsnova.click export format unless they are plain learner-facing text.',
     '',
     'Silent final check before output:',
     '',
@@ -542,6 +545,6 @@ export function buildKiQuizValidationPrompt(): string {
     '- Do not output explanations before or after the code block.',
     '- Do not output analysis, summaries, change notes, warnings, or additional code blocks.',
     '',
-    'FINAL INSTRUCTION: Output only the one cleaned arsnova.eu QuizExport JSON code block.',
+    `FINAL INSTRUCTION: Output only the one cleaned ${instanceName} QuizExport JSON code block.`,
   ].join('\n');
 }

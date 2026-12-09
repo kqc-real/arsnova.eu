@@ -10,7 +10,7 @@ const providerCountry = legal.provider.address.country === 'Deutschland'
 <BaseLayout
   locale="es"
   title="Aviso legal"
-  description="Aviso legal y datos de contacto de quien gestiona el sitio informativo arsnova.eu."
+  description={`Aviso legal y datos de contacto de quien gestiona el sitio informativo ${site.landingUrl}.`}
   canonicalPath="/es/impressum/"
 >
   <article class="mx-auto max-w-3xl px-4 py-16 sm:px-6" lang="es">
@@ -20,7 +20,7 @@ const providerCountry = legal.provider.address.country === 'Deutschland'
     <section class="landing-card mt-6 p-5 text-landing-fg-body">
       <p class="landing-eyebrow">De un vistazo</p>
       <p class="mt-3 leading-7">
-        Esta página identifica a quien gestiona el sitio informativo <strong>{site.landingUrl}</strong> y facilita sus datos de contacto. La aplicación en directo está disponible por separado en <strong>{site.appUrl}</strong>.
+        Esta página identifica a quien gestiona el sitio informativo <strong>{site.landingUrl}</strong> y facilita sus datos de contacto. La aplicación en directo está disponible por separado en <a class="landing-link" href={site.appUrl}>{site.appUrl}</a>.
       </p>
     </section>
 

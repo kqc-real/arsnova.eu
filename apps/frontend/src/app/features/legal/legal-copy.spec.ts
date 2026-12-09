@@ -2,12 +2,21 @@ import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
+import { formatInstanceCopy } from '../../core/instance-name';
+import { renderMarkdownWithoutKatex } from '../../shared/markdown-katex.util';
 
 const legalDir = join(dirname(fileURLToPath(import.meta.url)), '../../../assets/legal');
 const locales = ['de', 'en', 'fr', 'es', 'it'] as const;
 
-function readLegal(slug: string, locale: (typeof locales)[number]): string {
-  return readFileSync(join(legalDir, `${slug}.${locale}.md`), 'utf8');
+function readLegal(
+  slug: string,
+  locale: (typeof locales)[number],
+  instanceName = 'arsnova.eu',
+): string {
+  return formatInstanceCopy(
+    readFileSync(join(legalDir, `${slug}.${locale}.md`), 'utf8'),
+    `https://${instanceName}`,
+  );
 }
 
 describe('Footer-Rechtstexte', () => {
@@ -30,6 +39,25 @@ describe('Footer-Rechtstexte', () => {
       expect([...new Set(addresses)]).toEqual(['mailto:mail@arsnova.eu']);
     }
   });
+
+  it.each(locales)(
+    'ordnet Betreiber, Anschrift und Hosting der Referenzinstanz zu (%s)',
+    (locale) => {
+      for (const slug of ['imprint', 'privacy']) {
+        const reference = readLegal(slug, locale);
+        for (const host of ['arsnova.click', 'lernplattform-fortbildung.example.org']) {
+          expect(readLegal(slug, locale, host)).toBe(reference);
+        }
+        const html = renderMarkdownWithoutKatex(reference, { headingStartLevel: 1 });
+        const firstSection = html.indexOf('<h2');
+        expect(html.slice(0, firstSection)).toContain('href="https://arsnova.eu"');
+        expect(html.slice(firstSection)).toContain('Prof. Dr.-Ing. habil. Klaus Quibeldey-Cirkel');
+        expect(html).toContain('Juri-Gagarin-Ring 152');
+        expect(html).toContain('99084 Erfurt');
+        expect(html).toContain('Hetzner Online GmbH');
+      }
+    },
+  );
 
   it('verwendet in Datenschutz und Barrierefreiheit die informelle Anrede', () => {
     const german = `${readLegal('privacy', 'de')}\n${readLegal('accessibility', 'de')}`;

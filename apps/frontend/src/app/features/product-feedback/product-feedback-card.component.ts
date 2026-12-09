@@ -1,3 +1,4 @@
+import { getInstanceName } from '../../core/instance-name';
 import {
   afterNextRender,
   Component,
@@ -72,6 +73,7 @@ type Step = 'idle' | 'primary' | 'done' | 'failed' | 'hidden' | 'error';
   host: { class: 'product-feedback-card-host' },
 })
 export class ProductFeedbackCardComponent implements OnInit {
+  readonly instanceName = getInstanceName();
   private readonly localeId = inject(LOCALE_ID);
   private readonly hostEl = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly injector = inject(Injector);
@@ -243,15 +245,15 @@ export class ProductFeedbackCardComponent implements OnInit {
     const key = this.survey()?.surveyKey;
     switch (key) {
       case 'POST_SESSION_EASE_PARTICIPANT_V1':
-        return $localize`:@@productFeedback.q.ease.participant:Wie leicht fiel dir die Teilnahme mit arsnova.eu heute?`;
+        return $localize`:@@productFeedback.q.ease.participant:Wie leicht fiel dir die Teilnahme mit ${this.instanceName}:INSTANCE_NAME: heute?`;
       case 'POST_SESSION_VALUE_PARTICIPANT_V1':
-        return $localize`:@@productFeedback.q.value.participant:Hat arsnova.eu dir geholfen, dich aktiv an der Session zu beteiligen?`;
+        return $localize`:@@productFeedback.q.value.participant:Hat ${this.instanceName}:INSTANCE_NAME: dir geholfen, dich aktiv an der Session zu beteiligen?`;
       case 'POST_SESSION_EASE_HOST_V1':
-        return $localize`:@@productFeedback.q.ease.host:Wie leicht fiel es dir heute, die Session mit arsnova.eu durchzuführen?`;
+        return $localize`:@@productFeedback.q.ease.host:Wie leicht fiel es dir heute, die Session mit ${this.instanceName}:INSTANCE_NAME: durchzuführen?`;
       case 'POST_SESSION_VALUE_HOST_V1':
-        return $localize`:@@productFeedback.q.value.host:Hat arsnova.eu dir geholfen, deine Gruppe einzubeziehen und einzuschätzen?`;
+        return $localize`:@@productFeedback.q.value.host:Hat ${this.instanceName}:INSTANCE_NAME: dir geholfen, deine Gruppe einzubeziehen und einzuschätzen?`;
       default:
-        return $localize`:@@productFeedback.q.fallback:Eine Frage zu arsnova.eu`;
+        return $localize`:@@productFeedback.q.fallback:Eine Frage zu ${this.instanceName}:INSTANCE_NAME:`;
     }
   }
 
@@ -338,7 +340,7 @@ export class ProductFeedbackCardComponent implements OnInit {
       this.statusMessage.set(
         result === 'saved'
           ? $localize`:@@productFeedback.status.saved:Deine Rückmeldung ist angekommen.`
-          : $localize`:@@productFeedback.v2.postQueued:Deine Rückmeldung ist auf diesem Gerät vorgemerkt. Wir senden sie, sobald arsnova.eu wieder erreichbar und die Einladung noch gültig ist.`,
+          : $localize`:@@productFeedback.v2.postQueued:Deine Rückmeldung ist auf diesem Gerät vorgemerkt. Wir senden sie, sobald ${this.instanceName}:INSTANCE_NAME: wieder erreichbar und die Einladung noch gültig ist.`,
       );
     }
     this.completed.emit();
@@ -349,7 +351,7 @@ export class ProductFeedbackCardComponent implements OnInit {
     this.queuedSubmissionId = undefined;
     this.step.set('failed');
     this.statusMessage.set(
-      $localize`:@@productFeedback.v2.postUnsent:Die Übertragung ist fehlgeschlagen. Du findest deine Rückmeldung bis zu sieben Tage nach der Abgabe im Postausgang unter »arsnova.eu verbessern«. Dort kannst du einen eingegebenen Text kopieren.`,
+      $localize`:@@productFeedback.v2.postUnsent:Die Übertragung ist fehlgeschlagen. Du findest deine Rückmeldung bis zu sieben Tage nach der Abgabe im Postausgang unter »${this.instanceName}:INSTANCE_NAME: verbessern«. Dort kannst du einen eingegebenen Text kopieren.`,
     );
   }
 

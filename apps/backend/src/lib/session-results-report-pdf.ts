@@ -2,7 +2,12 @@ import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 import { chromium, type Browser, type LaunchOptions } from 'playwright';
-import type { SessionExportDTO, SessionResultsPdfProfile } from '@arsnova/shared-types';
+import {
+  resolveInstanceName,
+  type InstanceName,
+  type SessionExportDTO,
+  type SessionResultsPdfProfile,
+} from '@arsnova/shared-types';
 import {
   buildSessionResultsReportHtml,
   buildSessionResultsPdfFilename,
@@ -27,8 +32,14 @@ export { buildSessionResultsPdfFilename };
 
 export interface BuildSessionResultsPdfOptions {
   localeId?: string;
+  instanceName?: InstanceName;
   /** `visual` (Standard) oder `pdfUa`. */
   profile?: SessionResultsPdfProfile;
+  /** Redaktionelle Hinweise im öffentlichen Beispielbericht anzeigen. */
+  includeTeachingNotes?: boolean;
+  /** Sprache der Fragen im öffentlichen Beispielbericht. */
+  quizContentLocale?: string;
+  fetchExternalImages?: boolean;
   beforeRender?: () => Promise<void>;
 }
 
@@ -45,7 +56,7 @@ export const PDF_INLINE_IMAGE_DECODE_TIMEOUT_MS = 5_000;
 function resolveExportAssetBaseUrl(): string {
   return (
     process.env.SESSION_EXPORT_ASSET_BASE_URL?.trim() ||
-    process.env.PUBLIC_FRONTEND_URL?.trim() ||
+    process.env.PUBLIC_FRONTEND_URL?.split(',', 1)[0]?.trim() ||
     `http://127.0.0.1:${process.env.PORT?.trim() || '3000'}`
   ).replace(/\/$/, '');
 }
@@ -202,18 +213,22 @@ export async function buildSessionResultsPdf(
   options: BuildSessionResultsPdfOptions = {},
 ): Promise<Buffer> {
   const assetBaseUrl = resolveExportAssetBaseUrl();
+  const instanceName = options.instanceName ?? resolveInstanceName(process.env.PUBLIC_FRONTEND_URL);
   const localeId = options.localeId ?? 'de';
   const profile: SessionResultsPdfProfile = options.profile ?? 'visual';
   const labels = getSessionResultsReportLabelsForLocale(localeId);
   let html = buildSessionResultsReportHtml(data, labels, {
     localeId,
+    instanceName,
     assetBaseUrl,
     pageNumbersViaCss: false,
     pdfUaSafeVisuals: profile === 'pdfUa',
+    includeTeachingNotes: options.includeTeachingNotes,
+    quizContentLocale: options.quizContentLocale,
   });
   html = await inlineExportImagesInHtml(html, {
     readLocalAsset: readSessionExportLocalAsset,
-    fetchExternal: true,
+    fetchExternal: options.fetchExternalImages ?? true,
     fetchExternalImage: createPdfExternalImageLoader(),
     maxImageBytes: PDF_MAX_EXTERNAL_IMAGE_BYTES_PER_IMAGE,
     replaceUnresolvedImages: true,
@@ -238,7 +253,7 @@ export async function buildSessionResultsPdf(
   const stamped = await stampQuestionContinuationsOnPdf(
     new Uint8Array(rawPdf),
     buildQuestionContinuationStamps(data, labels),
-    { documentTitle, localeId, claimPdfUa: profile === 'pdfUa' },
+    { documentTitle, localeId, instanceName, claimPdfUa: profile === 'pdfUa' },
   );
   return Buffer.from(stamped);
 }

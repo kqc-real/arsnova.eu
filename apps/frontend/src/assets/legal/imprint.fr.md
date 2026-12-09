@@ -1,5 +1,7 @@
 # Mentions légales
 
+Ces mentions légales concernent l’instance de référence [arsnova.eu](https://arsnova.eu). Pour les autres instances, consulte les mentions légales de leur exploitant.
+
 Informations fournies conformément à l’article 5 de la loi allemande sur les services numériques (Digitale-Dienste-Gesetz, DDG)
 
 ## Éditeur et prestataire de services

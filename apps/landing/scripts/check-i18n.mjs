@@ -8,6 +8,10 @@ import { existsSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import {
+  resolveInstanceName,
+  resolveInstanceOrigin,
+} from '../../../libs/shared-types/src/instance-name.ts';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const require = createRequire(import.meta.url);
@@ -15,6 +19,10 @@ const astroPackagePath = require.resolve('astro/package.json');
 const astroPackage = JSON.parse(readFileSync(astroPackagePath, 'utf8'));
 const astroCli = join(dirname(astroPackagePath), astroPackage.bin.astro);
 const dist = join(root, 'dist');
+const appUrl = resolveInstanceOrigin(
+  process.env.PUBLIC_APP_URL_V3 || process.env.PUBLIC_FRONTEND_URL,
+);
+const instanceName = resolveInstanceName(appUrl);
 const locales = ['de', 'en', 'fr', 'it', 'es'];
 const legacyAliases = [
   'schaetzfrage',
@@ -223,8 +231,8 @@ function checkLocalePaths() {
     for (const alias of legacyAliases) {
       if (!html.includes(`id="${alias}"`)) fail(`/${locale}/ missing legacy alias #${alias}`);
     }
-    if (!html.includes(`https://arsnova.eu/${locale}/`)) {
-      fail(`/${locale}/ missing locale-safe app URL https://arsnova.eu/${locale}/`);
+    if (!html.includes(`${appUrl}/${locale}/`)) {
+      fail(`/${locale}/ missing locale-safe app URL ${appUrl}/${locale}/`);
     }
   }
 }
@@ -232,65 +240,65 @@ function checkLocalePaths() {
 // The brand promise must be visible in the H1, not just in SEO metadata.
 const brandCopy = {
   de: {
-    title: 'arsnova.eu – Live-Moderation mit KI',
+    title: `${instanceName} – Live-Moderation mit KI`,
     headline: 'Verstehen, was deine Gruppe bewegt.',
     lexical: 'Wörter &amp; Wortgruppen',
     topic: 'Themen',
     comparisonHeading: 'Über die Abstimmung hinaus',
     aiQuestion: 'Wie arbeitet die KI bei der Textanalyse?',
-    quizTransfer: 'überträgt arsnova.eu eine Kopie des gewählten Quiz an den Server',
+    quizTransfer: `überträgt ${instanceName} eine Kopie des gewählten Quiz an den Server`,
     analysisInput: 'analysiert den Text aus Freitextantworten und Q&A-Fragen',
     analysisExclusions: 'filtert sie als Formeln oder Code formatierte Textstellen aus',
     quizLibraryFeature:
       'Lokal im Browser gespeicherte Quiz-Sammlung und Betrieb mit Ausrichtung auf die DSGVO',
   },
   en: {
-    title: 'arsnova.eu – AI-assisted live facilitation',
+    title: `${instanceName} – AI-assisted live facilitation`,
     headline: 'Understand what matters to your group.',
     lexical: 'Words &amp; phrases',
     topic: 'Topics',
     comparisonHeading: 'Beyond polling',
     aiQuestion: 'How does AI analyze text?',
-    quizTransfer: 'arsnova.eu sends a copy of the selected quiz to the server',
+    quizTransfer: `${instanceName} sends a copy of the selected quiz to the server`,
     analysisInput: 'analyzes text from free-text answers and Q&A questions',
     analysisExclusions: 'filters out text formatted as formulas or code',
     quizLibraryFeature:
       'Quiz library stored locally in the browser and operation with GDPR in mind',
   },
   fr: {
-    title: 'arsnova.eu – Animation en direct avec l’IA',
+    title: `${instanceName} – Animation en direct avec l’IA`,
     headline: 'Comprends ce qui compte pour ton groupe.',
     lexical: 'Mots et expressions',
     topic: 'Thèmes',
     comparisonHeading: 'Au-delà du vote',
     aiQuestion: 'Comment l’IA analyse-t-elle les textes ?',
-    quizTransfer: 'arsnova.eu envoie une copie du quiz choisi au serveur',
+    quizTransfer: `${instanceName} envoie une copie du quiz choisi au serveur`,
     analysisInput: 'analyse le texte des réponses libres et des questions du mur de Q&R',
     analysisExclusions: 'écarte les passages mis en forme comme des formules ou du code',
     quizLibraryFeature:
       'Bibliothèque de quiz conservée localement dans le navigateur et fonctionnement dans le respect du RGPD',
   },
   es: {
-    title: 'arsnova.eu – Moderación en directo con IA',
+    title: `${instanceName} – Moderación en directo con IA`,
     headline: 'Entiende lo que le importa a tu grupo.',
     lexical: 'Palabras y expresiones',
     topic: 'Temas',
     comparisonHeading: 'Más allá de las votaciones',
     aiQuestion: '¿Cómo analiza los textos la IA?',
-    quizTransfer: 'arsnova.eu envía al servidor una copia del cuestionario elegido',
+    quizTransfer: `${instanceName} envía al servidor una copia del cuestionario elegido`,
     analysisInput: 'analiza el texto de las respuestas libres y de las preguntas de Q&A',
     analysisExclusions: 'filtra los fragmentos con formato de fórmula o de código',
     quizLibraryFeature:
       'Biblioteca de cuestionarios guardada localmente en el navegador y funcionamiento respetuoso con el RGPD',
   },
   it: {
-    title: 'arsnova.eu – Moderazione in diretta con IA',
+    title: `${instanceName} – Moderazione in diretta con IA`,
     headline: 'Comprendi ciò che conta per il tuo gruppo.',
     lexical: 'Parole ed espressioni',
     topic: 'Temi',
     comparisonHeading: 'Oltre il voto',
     aiQuestion: 'Come analizza i testi l’IA?',
-    quizTransfer: 'arsnova.eu invia al server una copia del quiz selezionato',
+    quizTransfer: `${instanceName} invia al server una copia del quiz selezionato`,
     analysisInput: 'analizza il testo delle risposte libere e delle domande di Q&A',
     analysisExclusions: 'esclude i passaggi formattati come formule o codice',
     quizLibraryFeature:
@@ -307,7 +315,7 @@ function checkBrandPromise() {
       .match(/<h1\b[^>]*id="hero-heading"[^>]*>([\s\S]*?)<\/h1>/)?.[1]
       ?.replace(/\s+/g, ' ')
       .trim();
-    if (title !== expected.title || title.length > 60) {
+    if (title !== expected.title || title.slice(instanceName.length).length > 50) {
       fail(`/${locale}/ expected concise localized brand title ${JSON.stringify(expected.title)}`);
     }
     if (h1 !== expected.headline) {
@@ -481,10 +489,17 @@ function checkLocalizedLegalPages() {
       ) {
         fail(`/${locale}/${slug}/ missing localized footer link or sitemap entry`);
       }
+      const description = html.match(/<meta name="description" content="([^"]*)"/)?.[1];
+      const referenceUrl = description?.match(/https:\/\/[^\s]+/)?.[0].replace(/[.:]$/, '');
+      if (referenceUrl !== 'https://info.arsnova.eu') {
+        fail(`/${locale}/${slug}/ must identify the reference information site in its description`);
+      }
       for (const required of [
         'https://info.arsnova.eu',
-        'https://arsnova.eu',
+        appUrl,
         'mailto:mail@arsnova.eu',
+        'Juri-Gagarin-Ring 152',
+        '99084 Erfurt',
       ]) {
         if (!article.includes(required)) fail(`/${locale}/${slug}/ missing ${required}`);
       }
@@ -539,7 +554,7 @@ const localeContentSmoke = {
       'im jeweiligen didaktischen Kontext relevant sind',
       'Wortwolken mit Bedeutung',
       'Live-Aktualisierung pausiert',
-      'Was arsnova.eu auszeichnet',
+      `Was ${instanceName} auszeichnet`,
       'Die Rangliste, die den Hörsaal mitzieht',
       'Preset Spielerisch',
       'Der Moderationskompass zeigt, wo der Raum gerade steht',

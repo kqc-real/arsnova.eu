@@ -8,8 +8,7 @@
       <a
         [routerLink]="localizedPath('/')"
         class="top-toolbar__brand"
-        i18n-aria-label="@@topToolbar.brandHomeAria"
-        aria-label="arsnova.eu Startseite"
+        [attr.aria-label]="brandHomeAria"
         (click)="onBrandLinkClick()"
       >
         <svg
@@ -33,7 +32,7 @@
             fill="var(--app-eu-yellow)"
           />
         </svg>
-        <span class="top-toolbar__brand-title">arsnova.eu</span>
+        <span class="top-toolbar__brand-title" [title]="instanceName">{{ instanceName }}</span>
       </a>
       @if (motdHeaderState.motdToolbarIcon()) {
         <button

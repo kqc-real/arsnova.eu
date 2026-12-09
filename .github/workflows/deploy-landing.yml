@@ -84,7 +84,7 @@ jobs:
         env:
           PUBLIC_GITHUB_REPO: ${{ github.repository }}
           PUBLIC_SITE_URL: https://info.arsnova.eu/
-          PUBLIC_APP_URL_V3: https://arsnova.eu
+          PUBLIC_FRONTEND_URL: ${{ vars.PUBLIC_FRONTEND_URL || 'https://arsnova.eu' }}
           BASE_PATH: /
         run: npm run build:landing
 

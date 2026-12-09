@@ -1,3 +1,4 @@
+import { getInstanceName } from '../../../core/instance-name';
 import type { HostRecoveryCardDTO } from '@arsnova/shared-types';
 
 export type HostRecoveryCardCopyLabels = {
@@ -175,7 +176,7 @@ export function buildHostRecoveryCardHtml(params: {
 <body>
   <article class="card">
     <h1>${escapeHostRecoveryHtml(labels.downloadHeading)}</h1>
-    <p class="brand">arsnova.eu</p>
+    <p class="brand">${getInstanceName()}</p>
     <p class="intro">${escapeHostRecoveryHtml(labels.downloadIntro)}</p>
     ${pending}
     <dl>

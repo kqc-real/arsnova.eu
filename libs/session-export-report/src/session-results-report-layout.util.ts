@@ -1,8 +1,8 @@
-import type { QaExportEntry, SessionExportDTO } from '@arsnova/shared-types';
+import type { InstanceName, QaExportEntry, SessionExportDTO } from '@arsnova/shared-types';
 import type { SessionResultsReportLabels } from './labels-de';
 import { formatLocaleNumber } from './locale-number.util';
 import { stripMarkdownToPlainText } from './markdown-plain-text.util';
-import { REPORT_COVER_LOGO_SVG, REPORT_COVER_WORDMARK } from './report-cover-logo';
+import { REPORT_COVER_LOGO_SVG } from './report-cover-logo';
 import { renderQaFollowUpHtml } from './session-results-report-insights.util';
 
 function escapeHtml(value: string): string {
@@ -70,10 +70,10 @@ export function renderBackToOverviewHtml(labels: SessionResultsReportLabels): st
   return `<p class="report-back-to-overview"><a href="#report-overview" title="${escapeHtml(label)}">${escapeHtml(label)}</a></p>`;
 }
 
-export function renderCoverBrandHtml(): string {
+export function renderCoverBrandHtml(instanceName: InstanceName): string {
   return `<div class="report-cover-brand">
     <span class="report-cover-logo">${REPORT_COVER_LOGO_SVG}</span>
-    <span class="report-cover-brand-text">${escapeHtml(REPORT_COVER_WORDMARK)}</span>
+    <span class="report-cover-brand-text">${escapeHtml(instanceName)}</span>
   </div>`;
 }
 

@@ -1,5 +1,6 @@
 import type {
   ConfidenceResultDTO,
+  InstanceName,
   NumericRoundComparisonDTO,
   NumericStatsDTO,
   QuestionExportEntry,
@@ -8,6 +9,7 @@ import type {
   SessionFeedbackSummary,
 } from '@arsnova/shared-types';
 import {
+  DEFAULT_INSTANCE_NAME,
   DEBRIEF_RETEACH_MAX_CORRECT_RATE,
   isConfidenceDebriefRecommended,
   questionSupportsConfidence,
@@ -85,6 +87,7 @@ export {
 
 export interface BuildSessionResultsReportOptions {
   localeId?: string;
+  instanceName?: InstanceName;
   generatedAt?: string;
   /** Basis-URL für relative Bilder im Fragentext (z. B. https://arsnova.eu/de). */
   assetBaseUrl?: string;
@@ -1368,6 +1371,7 @@ export function buildSessionResultsReportHtml(
   options: BuildSessionResultsReportOptions = {},
 ): string {
   const localeId = options.localeId ?? 'de';
+  const instanceName = options.instanceName ?? DEFAULT_INSTANCE_NAME;
   const generatedAt = options.generatedAt ?? new Date().toISOString();
   const finishedAt = formatReportDateTime(data.finishedAt, localeId);
   const questionTotal = data.totalQuestionCount;
@@ -1533,7 +1537,7 @@ export function buildSessionResultsReportHtml(
 <body>
   <section class="report-cover">
     <div class="report-cover-page">
-      ${renderCoverBrandHtml()}
+      ${renderCoverBrandHtml(instanceName)}
       <h1>${escapeHtml(labels.coverTitle)}</h1>
       <p class="report-cover-subtitle">${escapeHtml(labels.coverSubtitle)}</p>
       ${coverSummaryHtml}
@@ -1570,7 +1574,7 @@ export function buildSessionResultsReportHtml(
   ${teamHtml}
   ${teamLearningHtml}
   ${bonusHtml}
-  <footer class="report-footer">${escapeHtml(labels.generatedBy)} · ${escapeHtml(footerMeta)}</footer>
+  <footer class="report-footer">${escapeHtml(labels.generatedBy.replace(DEFAULT_INSTANCE_NAME, instanceName))} · ${escapeHtml(footerMeta)}</footer>
 </body>
 </html>`;
   const neutralized = neutralizePdfUaInlineMarkup(html);
