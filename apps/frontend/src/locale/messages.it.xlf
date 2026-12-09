@@ -647,8 +647,8 @@
         </context-group>
       </trans-unit>
       <trans-unit id="seo.descImprint" datatype="html">
-        <source>Impressum und Anbieterkennzeichnung gemäß den gesetzlichen Pflichtangaben.</source>
-        <target>Colophon e identificazione del fornitore in conformità con le informazioni richieste dalla legge.</target>
+        <source>Impressum und Anbieterkennzeichnung der öffentlichen Referenzinstanz.</source>
+        <target>Note legali e contatti del gestore dell’istanza pubblica di riferimento.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/seo-route-meta.ts</context>
           <context context-type="linenumber">136</context>
@@ -663,8 +663,8 @@
         </context-group>
       </trans-unit>
       <trans-unit id="seo.descPrivacy" datatype="html">
-        <source>Datenschutzerklärung: Verarbeitung personenbezogener Daten bei Nutzung von arsnova.eu.</source>
-        <target>Informativa sulla privacy: come vengono trattati i dati personali quando usi arsnova.eu.</target>
+        <source>Datenschutzhinweise zur öffentlichen Referenzinstanz.</source>
+        <target>Informativa sulla privacy dell’istanza pubblica di riferimento.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/seo-route-meta.ts</context>
           <context context-type="linenumber">144</context>

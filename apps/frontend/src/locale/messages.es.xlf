@@ -647,8 +647,8 @@
         </context-group>
       </trans-unit>
       <trans-unit id="seo.descImprint" datatype="html">
-        <source>Impressum und Anbieterkennzeichnung gemäß den gesetzlichen Pflichtangaben.</source>
-        <target>Pie de imprenta e identificación del proveedor de acuerdo con la información legalmente requerida.</target>
+        <source>Impressum und Anbieterkennzeichnung der öffentlichen Referenzinstanz.</source>
+        <target>Aviso legal y datos de contacto de la instancia pública de referencia.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/seo-route-meta.ts</context>
           <context context-type="linenumber">136</context>
@@ -663,8 +663,8 @@
         </context-group>
       </trans-unit>
       <trans-unit id="seo.descPrivacy" datatype="html">
-        <source>Datenschutzerklärung: Verarbeitung personenbezogener Daten bei Nutzung von arsnova.eu.</source>
-        <target>Política de privacidad: cómo se tratan los datos personales al utilizar arsnova.eu.</target>
+        <source>Datenschutzhinweise zur öffentlichen Referenzinstanz.</source>
+        <target>Política de privacidad de la instancia pública de referencia.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/seo-route-meta.ts</context>
           <context context-type="linenumber">144</context>

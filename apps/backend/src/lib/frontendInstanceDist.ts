@@ -20,6 +20,7 @@ import {
   resolveInstanceOrigin,
 } from '@arsnova/shared-types';
 
+const seoFiles = ['robots.txt', 'sitemap.xml'] as const;
 const buildMeta = /<meta name="arsnova-pwa-build" content="[a-f0-9]+">/g;
 const instanceCopy =
   /<app-news-archive-page\b[\s\S]*?<\/app-news-archive-page>|<script\b[^>]*\bid="ng-state"[^>]*>[\s\S]*?<\/script>|https:\/\/(?:www\.)?arsnova\.eu(?![\w-]|\.[\w-])|(?<![@./\w-])arsnova\.eu(?![\w-]|\.[\w-])/g;
@@ -69,13 +70,13 @@ function hash(algorithm: 'sha1' | 'sha256', value: string): string {
   return createHash(algorithm).update(value).digest('hex');
 }
 
-/** Overrides HTML, install manifests and their matching service-worker checksums. */
+/** Overrides HTML, install manifests, search index files and their service-worker checksums. */
 export function writeFrontendInstanceDist(
   frontendDist: string,
   output: string,
   instanceOrigin: string,
 ): void {
-  for (const file of ['index.html', 'index.csr.html']) {
+  for (const file of ['index.html', 'index.csr.html', ...seoFiles]) {
     const source = join(frontendDist, file);
     if (existsSync(source))
       write(join(output, file), brandDocument(readFileSync(source, 'utf8'), instanceOrigin));
@@ -90,6 +91,12 @@ export function writeFrontendInstanceDist(
         brandDocument(readFileSync(file, 'utf8'), instanceOrigin).replace(buildMeta, ''),
       ]),
     );
+    for (const file of seoFiles) {
+      const source = join(dir, file);
+      if (existsSync(source)) {
+        files.set(file, brandDocument(readFileSync(source, 'utf8'), instanceOrigin));
+      }
+    }
     const name = 'manifest.webmanifest';
     if (existsSync(join(dir, name))) {
       files.set(name, brandManifest(readFileSync(join(dir, name), 'utf8'), instanceOrigin));

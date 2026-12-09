@@ -489,7 +489,17 @@ function checkLocalizedLegalPages() {
       ) {
         fail(`/${locale}/${slug}/ missing localized footer link or sitemap entry`);
       }
-      for (const required of ['https://info.arsnova.eu', appUrl, 'mailto:mail@arsnova.eu']) {
+      const description = html.match(/<meta name="description" content="([^"]*)"/)?.[1];
+      if (!description?.includes('https://info.arsnova.eu')) {
+        fail(`/${locale}/${slug}/ must identify the reference information site in its description`);
+      }
+      for (const required of [
+        'https://info.arsnova.eu',
+        appUrl,
+        'mailto:mail@arsnova.eu',
+        'Juri-Gagarin-Ring 152',
+        '99084 Erfurt',
+      ]) {
         if (!article.includes(required)) fail(`/${locale}/${slug}/ missing ${required}`);
       }
       if (slug === 'datenschutz') {

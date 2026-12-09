@@ -147,7 +147,7 @@ function seoTitleImprint(): string {
 }
 
 function seoDescImprint(): string {
-  return $localize`:@@seo.descImprint:Impressum und Anbieterkennzeichnung gemäß den gesetzlichen Pflichtangaben.`;
+  return $localize`:@@seo.descImprint:Impressum und Anbieterkennzeichnung der öffentlichen Referenzinstanz.`;
 }
 
 function seoTitlePrivacy(): string {
@@ -155,7 +155,7 @@ function seoTitlePrivacy(): string {
 }
 
 function seoDescPrivacy(): string {
-  return $localize`:@@seo.descPrivacy:Datenschutzerklärung: Verarbeitung personenbezogener Daten bei Nutzung von arsnova.eu.`;
+  return $localize`:@@seo.descPrivacy:Datenschutzhinweise zur öffentlichen Referenzinstanz.`;
 }
 
 function seoTitleAccessibility(): string {

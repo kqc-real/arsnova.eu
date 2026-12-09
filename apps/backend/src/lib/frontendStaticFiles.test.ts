@@ -30,6 +30,17 @@ afterEach(() => {
 
 const instanceOrigin = 'https://training.example.org';
 const manifestUrl = '/de/manifest.webmanifest';
+const sitemapUrl = '/de/sitemap.xml';
+const robotsSource = 'User-agent: *\nDisallow:\n\nSitemap: https://arsnova.eu/sitemap.xml\n';
+const sitemapSource = `<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
+  xmlns:xhtml="http://www.w3.org/1999/xhtml">
+  <url>
+    <loc>https://arsnova.eu/de/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://arsnova.eu/en/" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://external.arsnova.eu/fr/" />
+  </url>
+</urlset>
+`;
 const demoUrl = '/de/assets/demo/demo-session-results-30.de.pdf';
 const screenshotUrl = '/de/assets/icons/screenshot-wide.png';
 
@@ -51,6 +62,10 @@ describe('Frontend-Dateien vor dem SPA-Fallback', () => {
     const variantDist = join(frontendDist, 'instance');
     await mkdir(join(frontendDist, 'de/news-archive'), { recursive: true });
     await writeFile(join(frontendDist, 'index.html'), '<title>arsnova.eu</title>');
+    for (const directory of [frontendDist, join(frontendDist, 'de')]) {
+      await writeFile(join(directory, 'robots.txt'), robotsSource);
+      await writeFile(join(directory, 'sitemap.xml'), sitemapSource);
+    }
     await writeFile(
       join(frontendDist, 'de/news-archive/index.html'),
       '<html><head><title>arsnova.eu</title></head><body><app-news-archive-page><h2>Neu bei arsnova.eu</h2><a href="https://arsnova.eu/de/legal/imprint/">Impressum</a> <img src="https://arsnova.eu/assets/images/news.png"> <a href="mailto:mail@arsnova.eu">Kontakt</a></app-news-archive-page></body></html>',
@@ -66,8 +81,13 @@ describe('Frontend-Dateien vor dem SPA-Fallback', () => {
       join(frontendDist, 'de/ngsw.json'),
       JSON.stringify({
         timestamp: 1,
-        hashTable: { [manifestUrl]: 'old', [demoUrl]: 'static PDF', [screenshotUrl]: 'static PNG' },
-        assetGroups: [{ urls: [manifestUrl, demoUrl, screenshotUrl] }],
+        hashTable: {
+          [manifestUrl]: 'old',
+          [demoUrl]: 'static PDF',
+          [screenshotUrl]: 'static PNG',
+          [sitemapUrl]: 'old sitemap',
+        },
+        assetGroups: [{ urls: [manifestUrl, demoUrl, screenshotUrl, sitemapUrl] }],
       }),
     );
     writeFrontendInstanceDist(frontendDist, variantDist, instanceOrigin);
@@ -99,7 +119,29 @@ describe('Frontend-Dateien vor dem SPA-Fallback', () => {
     expect(worker.hashTable[manifestUrl]).toBe(createHash('sha1').update(manifest).digest('hex'));
     expect(worker.hashTable[demoUrl]).toBeUndefined();
     expect(worker.hashTable[screenshotUrl]).toBeUndefined();
-    expect(worker.assetGroups[0].urls).toEqual([manifestUrl]);
+    expect(worker.assetGroups[0].urls).toEqual([manifestUrl, sitemapUrl]);
+  });
+
+  it('liefert Suchmaschinen-Dateien am Root und unter der Sprache für dieselbe Instanz aus', async () => {
+    const expectedSitemap = sitemapSource.replaceAll('https://arsnova.eu/', `${instanceOrigin}/`);
+    for (const prefix of ['', '/de']) {
+      const [robots, sitemap] = await Promise.all([
+        fetch(`${baseUrl}${prefix}/robots.txt`),
+        fetch(`${baseUrl}${prefix}/sitemap.xml`),
+      ]);
+      expect(robots.status).toBe(200);
+      expect(await robots.text()).toBe(
+        robotsSource.replace('https://arsnova.eu/', `${instanceOrigin}/`),
+      );
+      expect(sitemap.status).toBe(200);
+      expect(await sitemap.text()).toBe(expectedSitemap);
+    }
+    const worker = (await (await fetch(`${baseUrl}/de/ngsw.json`)).json()) as {
+      hashTable: Record<string, string>;
+    };
+    expect(worker.hashTable[sitemapUrl]).toBe(
+      createHash('sha1').update(expectedSitemap).digest('hex'),
+    );
   });
 
   it('liefert auch auf der Referenzinstanz das Manifest mit dynamischen Medien aus', async () => {

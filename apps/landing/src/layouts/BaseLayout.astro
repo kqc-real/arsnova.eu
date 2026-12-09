@@ -243,12 +243,12 @@ const jsonLd = {
     <header class="sticky top-0 z-50 border-b border-landing-outline-variant bg-landing-bg/95 backdrop-blur-sm" id="main-header">
       <nav class="mx-auto max-w-6xl px-3 py-3 sm:px-4 xl:px-6" aria-label={t.nav.ariaLabel}>
         <div class="flex items-center justify-between gap-2 xl:gap-4">
-          <a href={localeHome} class="inline-flex shrink-0 items-center gap-1.5 font-display text-lg font-bold tracking-tight text-landing-fg xl:gap-2 xl:text-xl">
+          <a href={localeHome} class="inline-flex min-w-0 items-center gap-1.5 font-display text-lg font-bold tracking-tight text-landing-fg xl:gap-2 xl:text-xl">
             <img src={`${base}favicon.svg`} alt="" class="h-7 w-7 shrink-0" width="28" height="28" />
-            {APP_INSTANCE_NAME}
+            <span class="truncate" title={APP_INSTANCE_NAME}>{APP_INSTANCE_NAME}</span>
           </a>
           <div
-            class="hidden min-w-0 items-center gap-1.5 whitespace-nowrap lg:flex xl:gap-3 2xl:gap-5"
+            class="hidden shrink-0 items-center gap-1.5 whitespace-nowrap lg:flex xl:gap-3 2xl:gap-5"
             data-main-nav="desktop"
           >
             {navItems.map((item) => (
@@ -259,7 +259,7 @@ const jsonLd = {
             <LanguageSwitcher locale={locale} t={t} idPrefix="lang-desktop" compact />
             <a href={`${localeHome}#start`} class="landing-btn-primary whitespace-nowrap shrink-0 px-2.5 py-1.5 text-xs xl:px-4 xl:py-2 xl:text-sm">{t.nav.tryNow}</a>
           </div>
-          <div class="flex items-center gap-0.5 lg:hidden">
+          <div class="flex shrink-0 items-center gap-0.5 lg:hidden">
             <ThemeSwitcher t={t} idPrefix="theme-mobile" />
             <LanguageSwitcher locale={locale} t={t} idPrefix="lang-mobile" />
             <button

@@ -40,13 +40,24 @@ describe('Footer-Rechtstexte', () => {
     }
   });
 
-  it.each(locales)('verlinkt arsnova.click im Impressum (%s) explizit per HTTPS', (locale) => {
-    const markdown = readLegal('imprint', locale, 'arsnova.click');
-    const html = renderMarkdownWithoutKatex(markdown, { headingStartLevel: 1 });
-    expect(html).toContain('href="https://arsnova.click"');
-    expect(html).toContain('href="mailto:mail@arsnova.eu"');
-    expect(html).not.toContain('https://arsnova.eu');
-  });
+  it.each(locales)(
+    'ordnet Betreiber, Anschrift und Hosting der Referenzinstanz zu (%s)',
+    (locale) => {
+      for (const slug of ['imprint', 'privacy']) {
+        const reference = readLegal(slug, locale);
+        for (const host of ['arsnova.click', 'lernplattform-fortbildung.example.org']) {
+          expect(readLegal(slug, locale, host)).toBe(reference);
+        }
+        const html = renderMarkdownWithoutKatex(reference, { headingStartLevel: 1 });
+        const firstSection = html.indexOf('<h2');
+        expect(html.slice(0, firstSection)).toContain('href="https://arsnova.eu"');
+        expect(html.slice(firstSection)).toContain('Prof. Dr.-Ing. habil. Klaus Quibeldey-Cirkel');
+        expect(html).toContain('Juri-Gagarin-Ring 152');
+        expect(html).toContain('99084 Erfurt');
+        expect(html).toContain('Hetzner Online GmbH');
+      }
+    },
+  );
 
   it('verwendet in Datenschutz und Barrierefreiheit die informelle Anrede', () => {
     const german = `${readLegal('privacy', 'de')}\n${readLegal('accessibility', 'de')}`;

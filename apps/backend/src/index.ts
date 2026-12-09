@@ -190,19 +190,19 @@ if (fs.existsSync(frontendDist)) {
 
   if (hasLocalizedBuild) {
     // i18n-Build legt Root-Metadateien nur unter /<locale>/ ab; ohne eigene Route liefert SPA-Fallback HTML.
-    const robotsLocaleOrder = [
+    const metaFileLocaleOrder = [
       ...(fallbackLocale ? [fallbackLocale] : []),
       ...availableLocales.filter((l) => l !== fallbackLocale),
     ];
 
     const resolveRootMetaFile = (fileName: string): string | null => {
-      for (const locale of robotsLocaleOrder) {
-        const candidate = path.join(frontendDist, locale, fileName);
+      for (const locale of metaFileLocaleOrder) {
+        const candidate = resolveFrontendDocument(locale, fileName);
         if (fs.existsSync(candidate)) {
           return path.resolve(candidate);
         }
       }
-      const rootFile = path.join(frontendDist, fileName);
+      const rootFile = resolveFrontendDocument(fileName);
       return fs.existsSync(rootFile) ? path.resolve(rootFile) : null;
     };
 
