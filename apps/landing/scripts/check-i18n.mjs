@@ -490,7 +490,8 @@ function checkLocalizedLegalPages() {
         fail(`/${locale}/${slug}/ missing localized footer link or sitemap entry`);
       }
       const description = html.match(/<meta name="description" content="([^"]*)"/)?.[1];
-      if (!description?.includes('https://info.arsnova.eu')) {
+      const referenceUrl = description?.match(/https:\/\/[^\s]+/)?.[0].replace(/[.:]$/, '');
+      if (referenceUrl !== 'https://info.arsnova.eu') {
         fail(`/${locale}/${slug}/ must identify the reference information site in its description`);
       }
       for (const required of [
