@@ -112,7 +112,7 @@ describe('strukturierte Ergebnismatrizen im Session-Bericht', () => {
     expect(html.match(/<td class="report-structured-matrix-cell--correct">/g)).toHaveLength(6);
     expect(html).toContain('0 (0\u202f%)');
     expect(html).toContain('2 (100\u202f%)');
-    expect(html).toContain('✓ Musterlösung');
+    expect(html.match(/✓ Mus&shy;ter&shy;lö&shy;sung/g)).toHaveLength(6);
     const matchingMatrix = html.match(
       /<section class="report-structured-matrix report-structured-matrix--matching">[\s\S]*?<\/section>/,
     )?.[0];
@@ -188,6 +188,7 @@ describe('strukturierte Ergebnismatrizen im Session-Bericht', () => {
 
     expect(matchingHeader?.match(/report-structured-matrix-key/g)).toHaveLength(6);
     expect(matchingLegend?.match(/report-structured-matrix-legend-key/g)).toHaveLength(6);
+    expect(matchingMatrix?.match(/✓ Mus&shy;ter&shy;lö&shy;sung/g)).toHaveLength(6);
     expect(SESSION_RESULTS_REPORT_STYLES).toMatch(
       /\.report-structured-matrix--new-page\s*\{[\s\S]*?break-before:\s*page;[\s\S]*?page-break-before:\s*always;/,
     );

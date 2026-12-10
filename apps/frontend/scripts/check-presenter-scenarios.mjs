@@ -443,7 +443,36 @@ try {
       preset,
       'feedback-revealed',
       '.session-present__feedback-row',
-      async (_page, text) => assert.ok(text.includes('25')),
+      async (page, text) => {
+        assert.ok(text.includes('25'));
+        const { width, height } = page.viewportSize();
+        const shortEdge = Math.min(width, height);
+        const minimumSymbolSize = shortEdge >= 1000 ? 64 : shortEdge >= 700 ? 48 : 36;
+        const rows = await page.locator('.session-present__feedback-row').evaluateAll((elements) =>
+          elements.map((row) => {
+            const label = row.querySelector('.session-present__feedback-row-label');
+            const view = row.ownerDocument.defaultView;
+            const track = row
+              .querySelector('.session-present__feedback-track')
+              .getBoundingClientRect();
+            return {
+              symbolSize: parseFloat(view.getComputedStyle(label).fontSize),
+              trackTop: track.top,
+              trackBottom: track.bottom,
+            };
+          }),
+        );
+        assert.equal(rows.length, 4);
+        for (const [index, row] of rows.entries()) {
+          assert.ok(row.symbolSize >= minimumSymbolSize, 'Blitzlicht-Symbol zu klein');
+          if (index > 0) {
+            assert.ok(
+              row.trackTop - rows[index - 1].trackBottom >= 14,
+              'Blitzlicht-Balken zu dicht',
+            );
+          }
+        }
+      },
     );
     await host.session.setPreferredLiveChannel.mutate({ code: session.code, channel: 'quiz' });
     await new Promise((resolve) => setTimeout(resolve, 1100));

@@ -377,7 +377,7 @@ describe('buildSessionResultsReportHtml', () => {
         teamLeaderboard: [
           {
             rank: 1,
-            teamName: 'Team Apfel',
+            teamName: 'Team 🦊',
             teamColor: null,
             memberCount: 25,
             totalScore: 11279.2,
@@ -400,6 +400,7 @@ describe('buildSessionResultsReportHtml', () => {
     );
 
     expect(html).toContain('11.279,2');
+    expect(html).toContain('<td>Team 🦊</td>');
     expect(html).toContain('12.792');
     expect(html).toContain('17.07.2026');
     expect(html).toContain('Uhr');

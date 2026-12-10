@@ -26,7 +26,8 @@ export const SESSION_RESULTS_REPORT_STYLES = `
 body {
   margin: 0;
   color: var(--report-ink);
-  font: 10.5pt/1.5 "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+  font: 10.5pt/1.5 "Segoe UI", system-ui, -apple-system, Roboto, "Noto Color Emoji",
+    "Apple Color Emoji", "Segoe UI Emoji", sans-serif;
   background: #fff;
   -webkit-print-color-adjust: exact;
   print-color-adjust: exact;
@@ -1626,6 +1627,10 @@ p { margin: 0 0 0.65rem; }
   font-size: 7.5pt;
   line-height: 1.15;
   color: var(--report-success);
+}
+
+.report-structured-matrix-correct-label:lang(de) {
+  hyphens: manual;
 }
 
 .report-confidence-cards {

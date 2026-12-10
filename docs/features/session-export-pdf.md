@@ -74,6 +74,8 @@ Beide Download-Einstiege zeigen den Fortschritt in der App und laden nach erfolg
 
 Pipeline: `SessionExportDTO` → `buildSessionResultsReportHtml()` → Playwright `page.pdf()`. Der Server erzeugt das Dokument mit der Lib `@arsnova/session-export-report`.
 
+Teamnamen mit Emoji verwenden die lokal installierte Schrift Noto Color Emoji. Für »Musterlösung« in den Ergebnismatrizen enthält der Report weiche Trennstellen, die bei Bedarf als Bindestriche sichtbar werden.
+
 Der Backend-Pfad bettet externe Bilder ausschließlich über den
 DNS-/TOCTOU-gehärteten Loader ein. Private, lokale, reservierte oder nicht
 eindeutig öffentliche Ziele, übergroße Antworten und MIME-/Magic-Mismatches
