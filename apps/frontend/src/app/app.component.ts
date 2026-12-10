@@ -7,6 +7,7 @@ import {
   ElementRef,
   HostListener,
   Injector,
+  LOCALE_ID,
   OnInit,
   OnDestroy,
   PLATFORM_ID,
@@ -43,6 +44,7 @@ import { clearMotdSessionOverlayLocks } from './core/motd-storage';
 import type { FooterStatusDTO, ServerStatsDTO } from '@arsnova/shared-types';
 import { localizePath } from './core/locale-router';
 import { INFO_LANDING_ANCHORS, infoLandingUrl } from './core/info-landing-url';
+import { getEffectiveLocale, localeIdToSupported } from './core/locale-from-path';
 import { HostDisplayModeService } from './core/host-display-mode.service';
 import { SeoService } from './core/seo.service';
 import {
@@ -112,9 +114,14 @@ export class AppComponent implements OnInit, OnDestroy {
   readonly infoLandingOfflineAria = $localize`:@@app.footer.infoLandingOfflineAria:Was ${this.instanceName}:INTERPOLATION: kann – derzeit offline nicht erreichbar`;
   readonly localizedPath = localizePath;
   readonly themePreset = inject(ThemePresetService);
+  private readonly localeId = inject(LOCALE_ID);
   /** Footer-Deep-Link zur Informationsseite (Features); Theme reaktiv (Issue #207). */
   readonly infoLandingFeaturesUrl = computed(() =>
-    infoLandingUrl(INFO_LANDING_ANCHORS.features, undefined, this.themePreset.theme()),
+    infoLandingUrl(
+      INFO_LANDING_ANCHORS.features,
+      getEffectiveLocale(localeIdToSupported(this.localeId)),
+      this.themePreset.theme(),
+    ),
   );
   isOnline = signal(true);
   private readonly pwaUpdates = inject(PwaUpdateService);

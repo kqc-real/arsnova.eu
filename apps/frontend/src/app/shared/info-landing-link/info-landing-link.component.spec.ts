@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, LOCALE_ID } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { INFO_LANDING_ANCHORS } from '../../core/info-landing-url';
@@ -54,6 +54,7 @@ describe('InfoLandingLinkComponent', () => {
         InfoLandingLinkTextHostComponent,
         InfoLandingLinkHelpHostComponent,
       ],
+      providers: [{ provide: LOCALE_ID, useValue: 'de' }],
     });
   });
 
@@ -92,6 +93,15 @@ describe('InfoLandingLinkComponent', () => {
     fixture.detectChanges();
     const link = (fixture.nativeElement as HTMLElement).querySelector('a.info-landing-link');
     expect(link?.classList.contains('info-landing-link--text')).toBe(true);
+  });
+
+  it('verwendet ohne Sprachpräfix die Sprache des Builds', () => {
+    TestBed.overrideProvider(LOCALE_ID, { useValue: 'fr-FR' });
+    const fixture = TestBed.createComponent(InfoLandingLinkHostComponent);
+    fixture.detectChanges();
+
+    const link = (fixture.nativeElement as HTMLElement).querySelector('a.info-landing-link');
+    expect(link?.getAttribute('href')).toMatch(/^https:\/\/info\.arsnova\.eu\/fr\/\?/);
   });
 
   it('kann das Outlined-Hilfe-Icon statt des Info-Punkts zeigen', () => {
