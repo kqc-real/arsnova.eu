@@ -1053,6 +1053,11 @@ Kennung ändern und die endgültigen HTML-Integritätshashes müssen stimmen.
 Der Test läuft vor den Frontend-Tests sowohl bei `npm test` als auch bei
 `npm run test:coverage`, sobald die Angular-Abhängigkeiten installiert sind.
 
+Nach `npm run build:prod` prüft `node scripts/ci/check-frontend-instance-build.mjs`
+die Info-Links aller fünf Sprachversionen im tatsächlichen App-Shell-HTML und
+dessen Prüfsummen in `ngsw.json`. Der CI-Produktionsbuild unter Node 24 führt
+diese Prüfung ebenfalls aus.
+
 Die Kennung wird beim lokalisierten Produktionsbuild gesetzt. Geöffnete Fenster
 vergleichen sie mit `NO_NEW_VERSION_DETECTED`, das auch eine schon
 heruntergeladene, im Fenster noch nicht geladene Version beschreiben kann.

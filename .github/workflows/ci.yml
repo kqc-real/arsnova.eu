@@ -476,6 +476,10 @@ jobs:
         if: needs.changes.outputs.docs_only != 'true' && matrix.node-version == 24
         run: npm run build:localize -w @arsnova/frontend
 
+      - name: Check instance info links and PWA app shell
+        if: needs.changes.outputs.docs_only != 'true' && matrix.node-version == 24
+        run: node scripts/ci/check-frontend-instance-build.mjs
+
       - name: Upload frontend production build
         if: needs.changes.outputs.docs_only != 'true' && matrix.node-version == 24
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02

@@ -1,4 +1,4 @@
-import { resolveInfoLandingOrigin } from '@arsnova/shared-types';
+import { INFO_LANDING_ORIGIN_META_NAME, resolveInfoLandingOrigin } from '@arsnova/shared-types';
 import { getInstanceOrigin } from './instance-name';
 import { getEffectiveLocale, type SupportedLocale } from './locale-from-path';
 
@@ -38,7 +38,11 @@ export function infoLandingUrl(
   locale: SupportedLocale = getEffectiveLocale(),
   theme?: InfoLandingTheme,
 ): string {
-  const path = `${resolveInfoLandingOrigin(getInstanceOrigin())}/${locale}/`;
+  const configuredInfoUrl = globalThis.document
+    ?.querySelector<HTMLMetaElement>(`meta[name="${INFO_LANDING_ORIGIN_META_NAME}"]`)
+    ?.getAttribute('content');
+  const origin = resolveInfoLandingOrigin(getInstanceOrigin(), configuredInfoUrl ?? undefined);
+  const path = `${origin}/${locale}/`;
   const query = isInfoLandingTheme(theme) ? `?theme=${theme}` : '';
   const hash = anchor ? `#${anchor}` : '';
   return `${path}${query}${hash}`;

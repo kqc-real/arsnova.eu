@@ -30,9 +30,9 @@ afterEach(() => {
 
 const instanceOrigin = 'https://training.example.org';
 const infoAnchor =
-  '<a data-instance-info-link="" href="https://info.arsnova.eu/de/?theme=dark#features">Info</a>';
+  '<a data-instance-info-link="" class="app-footer__link--external" href="https://info.arsnova.eu/de/?theme=dark#features">Info</a>';
 const projectAnchor = '<a href="https://info.arsnova.eu/de/">Projekt</a>';
-const helpUrl = '/de/help/index.html';
+const appShellUrl = '/de/index.html';
 const manifestUrl = '/de/manifest.webmanifest';
 const sitemapUrl = '/de/sitemap.xml';
 const robotsSource = 'User-agent: *\nDisallow:\n\nSitemap: https://arsnova.eu/sitemap.xml\n';
@@ -64,10 +64,9 @@ describe('Frontend-Dateien vor dem SPA-Fallback', () => {
     await writeFile(join(frontendDist, 'de/media/test.woff2'), 'wOF2');
     await writeFile(join(frontendDist, 'de/chunk-TEST.js'), 'export {};');
     const variantDist = join(frontendDist, 'instance');
-    await mkdir(join(frontendDist, 'de/help'), { recursive: true });
     await mkdir(join(frontendDist, 'de/news-archive'), { recursive: true });
     await writeFile(join(frontendDist, 'index.html'), '<title>arsnova.eu</title>');
-    await writeFile(join(frontendDist, helpUrl), `<head></head>${infoAnchor}${projectAnchor}`);
+    await writeFile(join(frontendDist, appShellUrl), `<head></head>${infoAnchor}${projectAnchor}`);
     for (const directory of [frontendDist, join(frontendDist, 'de')]) {
       await writeFile(join(directory, 'robots.txt'), robotsSource);
       await writeFile(join(directory, 'sitemap.xml'), sitemapSource);
@@ -89,12 +88,17 @@ describe('Frontend-Dateien vor dem SPA-Fallback', () => {
         timestamp: 1,
         hashTable: {
           [manifestUrl]: 'old',
-          [helpUrl]: 'old html',
+          [appShellUrl]: 'old html',
           [demoUrl]: 'static PDF',
           [screenshotUrl]: 'static PNG',
           [sitemapUrl]: 'old sitemap',
         },
-        assetGroups: [{ urls: [manifestUrl, demoUrl, screenshotUrl, sitemapUrl] }],
+        assetGroups: [
+          {
+            name: 'app-shell',
+            urls: [appShellUrl, manifestUrl, demoUrl, screenshotUrl, sitemapUrl],
+          },
+        ],
       }),
     );
     writeFrontendInstanceDist(frontendDist, variantDist, instanceOrigin);
@@ -126,7 +130,7 @@ describe('Frontend-Dateien vor dem SPA-Fallback', () => {
     expect(worker.hashTable[manifestUrl]).toBe(createHash('sha1').update(manifest).digest('hex'));
     expect(worker.hashTable[demoUrl]).toBeUndefined();
     expect(worker.hashTable[screenshotUrl]).toBeUndefined();
-    expect(worker.assetGroups[0].urls).toEqual([manifestUrl, sitemapUrl]);
+    expect(worker.assetGroups[0].urls).toEqual([appShellUrl, manifestUrl, sitemapUrl]);
   });
 
   it('liefert Suchmaschinen-Dateien am Root und unter der Sprache für dieselbe Instanz aus', async () => {
@@ -151,14 +155,32 @@ describe('Frontend-Dateien vor dem SPA-Fallback', () => {
     );
   });
 
-  it('schreibt im vorgerenderten HTML nur die gekennzeichneten Info-Links um', async () => {
-    const html = await (await fetch(`${baseUrl}${helpUrl}`)).text();
-    expect(html).toContain(infoAnchor.replace('info.arsnova.eu', 'info.training.example.org'));
+  it('behält beim Upgrade eines bestehenden Eigenbetriebs die bisherige Info-Origin in der App-Shell', async () => {
+    const html = await (await fetch(`${baseUrl}${appShellUrl}`)).text();
+    expect(html).toContain(infoAnchor);
     expect(html).toContain(projectAnchor);
+    expect(html).toContain('name="arsnova-info-landing-origin" content="https://info.arsnova.eu"');
     const worker = (await (await fetch(`${baseUrl}/de/ngsw.json`)).json()) as {
       hashTable: Record<string, string>;
     };
-    expect(worker.hashTable[helpUrl]).toBe(createHash('sha1').update(html).digest('hex'));
+    expect(worker.hashTable[appShellUrl]).toBe(createHash('sha1').update(html).digest('hex'));
+  });
+
+  it('liefert die konfigurierte Info-Origin im App-Shell-Link und als Meta-Angabe aus', async () => {
+    const infoOrigin = 'https://guide.example.org';
+    const dist = prepareFrontendInstanceDist(frontendDist, instanceOrigin, infoOrigin);
+    try {
+      const html = await readFile(join(dist, appShellUrl), 'utf8');
+      expect(html).toContain(infoAnchor.replace('https://info.arsnova.eu', infoOrigin));
+      expect(html).toContain(projectAnchor);
+      expect(html).toContain(`name="arsnova-info-landing-origin" content="${infoOrigin}"`);
+      const worker = JSON.parse(await readFile(join(dist, 'de/ngsw.json'), 'utf8')) as {
+        hashTable: Record<string, string>;
+      };
+      expect(worker.hashTable[appShellUrl]).toBe(createHash('sha1').update(html).digest('hex'));
+    } finally {
+      await rm(dist, { recursive: true, force: true });
+    }
   });
 
   it('liefert auch auf der Referenzinstanz das Manifest mit dynamischen Medien aus', async () => {
@@ -339,7 +361,7 @@ describe('Frontend-Dateien vor dem SPA-Fallback', () => {
     expect(await response.text()).toBe('');
   });
 
-  it.each(['/de/', '/fr/session/ABC123/host?tab=quickFeedback', '/help'])(
+  it.each(['/en/', '/fr/session/ABC123/host?tab=quickFeedback', '/help'])(
     'behält den SPA-Fallback für App-Routen wie %s',
     async (path) => {
       const response = await fetch(`${baseUrl}${path}`);

@@ -71,12 +71,28 @@ it('nimmt die erste konfigurierte Origin und erzwingt explizites HTTPS', () => {
 it.each([
   ['https://arsnova.eu', 'https://info.arsnova.eu'],
   ['https://arsnova.click', 'https://info.arsnova.click'],
-  [
-    'http://training.example.org:8443, https://alias.example.org',
-    'https://info.training.example.org',
-  ],
+  ['http://training.example.org:8443, https://alias.example.org', 'https://info.arsnova.eu'],
   ['http://127.0.0.1:4200', 'https://info.arsnova.eu'],
-  [`https://${Array(4).fill('a'.repeat(62)).join('.')}`, 'https://info.arsnova.eu'],
 ])('leitet die Informationsseite von %s ab', (appOrigin, infoOrigin) => {
   expect(resolveInfoLandingOrigin(appOrigin)).toBe(infoOrigin);
+});
+
+it('verwendet eine explizit konfigurierte HTTPS-Origin für den Eigenbetrieb', () => {
+  expect(
+    resolveInfoLandingOrigin('https://training.example.org', ' https://guide.example.org:8443/ '),
+  ).toBe('https://guide.example.org:8443');
+});
+
+it.each([
+  '',
+  'guide.example.org',
+  'http://guide.example.org',
+  'https://user@guide.example.org',
+  'https://guide.example.org/de/',
+  'https://guide.example.org/?theme=dark',
+  'https://guide.example.org/#features',
+])('behält bei ungültiger Info-Origin %j das Standardziel der Instanz', (configuredInfoUrl) => {
+  expect(resolveInfoLandingOrigin('https://arsnova.click', configuredInfoUrl)).toBe(
+    'https://info.arsnova.click',
+  );
 });

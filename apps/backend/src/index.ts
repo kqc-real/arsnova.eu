@@ -152,7 +152,11 @@ const frontendDist = fs.existsSync(path.join(frontendDistBase, 'browser'))
   : frontendDistBase;
 if (fs.existsSync(frontendDist)) {
   const publicUrl = process.env['PUBLIC_FRONTEND_URL'];
-  const instanceDist = prepareFrontendInstanceDist(frontendDist, publicUrl);
+  const instanceDist = prepareFrontendInstanceDist(
+    frontendDist,
+    publicUrl,
+    process.env['PUBLIC_INFO_LANDING_URL'],
+  );
   app.use(createFrontendInstanceMediaRouter(frontendDist, publicUrl));
   const resolveFrontendDocument = (...segments: string[]): string => {
     const variant = path.join(instanceDist, ...segments);
