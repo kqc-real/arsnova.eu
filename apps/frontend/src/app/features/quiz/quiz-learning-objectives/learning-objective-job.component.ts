@@ -245,6 +245,6 @@ export class LearningObjectiveJobComponent {
   }
 
   private missingMessage(): string {
-    return $localize`:@@learningObjectiveJobMissing:Dieser Lernzielauftrag ist nicht mehr verfügbar.`;
+    return $localize`:@@learningObjectiveJobMissing:Der Auftrag zum Erstellen von Lernzielen ist nicht mehr verfügbar.`;
   }
 }
