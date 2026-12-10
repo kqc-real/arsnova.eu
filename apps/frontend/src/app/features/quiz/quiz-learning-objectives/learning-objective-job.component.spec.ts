@@ -8,6 +8,30 @@ import { LearningObjectiveJobClient } from './learning-objective-job.client';
 import { LearningObjectiveJobComponent } from './learning-objective-job.component';
 
 describe('LearningObjectiveJobComponent', () => {
+  it('announces that the request to generate learning objectives is no longer available', async () => {
+    const access = { operationId: 'previous-request' };
+    const read = vi.fn().mockResolvedValue({ status: 'missing' });
+    TestBed.configureTestingModule({
+      imports: [LearningObjectiveJobComponent],
+      providers: [
+        { provide: PrivateInferenceService, useValue: { available: () => false } },
+        { provide: LearningObjectiveJobClient, useValue: { read, getHandle: () => ({ access }) } },
+        { provide: QuizStoreService, useValue: { syncRoomId: () => 'test' } },
+      ],
+    });
+    const fixture = TestBed.createComponent(LearningObjectiveJobComponent);
+    fixture.componentRef.setInput('quizId', '00000000-0000-4000-8000-000000000710');
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const host: HTMLElement = fixture.nativeElement;
+    expect(read).toHaveBeenCalledWith(access, true);
+    expect(host.querySelector('[role="status"]')?.textContent?.trim()).toBe(
+      'Der Auftrag zum Erstellen von Lernzielen ist nicht mehr verfügbar.',
+    );
+  });
+
   it.each([
     ['full', 'Die Warteschlange ist voll'],
     ['source_conflict', 'Lade den Editor neu'],

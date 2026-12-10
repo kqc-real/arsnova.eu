@@ -34460,7 +34460,7 @@
         </context-group>
       </trans-unit>
       <trans-unit id="learningObjectiveJobMissing" datatype="html">
-        <source>Dieser Lernzielauftrag ist nicht mehr verfügbar.</source>
+        <source>Der Auftrag zum Erstellen von Lernzielen ist nicht mehr verfügbar.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/quiz/quiz-learning-objectives/learning-objective-job.component.ts</context>
         </context-group>
