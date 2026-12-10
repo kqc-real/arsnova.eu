@@ -1,4 +1,5 @@
 import { readFile, stat, statfs, writeFile, rm } from 'node:fs/promises';
+import { execFileSync } from 'node:child_process';
 import { networkInterfaces } from 'node:os';
 
 const EXPECTED_TMPFS_BYTES = 256 * 1024 * 1024;
@@ -86,5 +87,10 @@ await assertReadOnlyRootFilesystem();
 await assertTmpfsAndSocket();
 await assertCgroupLimits();
 assertNoNetworkOrSecrets();
+assert(
+  execFileSync('fc-match', ['--format', '%{family}', 'Noto Color Emoji'], { encoding: 'utf8' }) ===
+    'Noto Color Emoji',
+  'PDF-Worker: Noto Color Emoji für Teamnamen fehlt',
+);
 
 console.log('PDF-Worker-Isolation, Ressourcenlimits und Secret-Grenze erfolgreich geprüft.');

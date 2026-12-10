@@ -71,6 +71,7 @@ RUN apk upgrade --no-cache \
       ca-certificates \
       ttf-freefont \
       font-noto \
+      font-noto-emoji \
       'libssh>=0.12.1-r0' \
       'libcrypto3>=3.5.8-r0' \
       'libssl3>=3.5.8-r0' \

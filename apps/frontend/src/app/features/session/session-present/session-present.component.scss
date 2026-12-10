@@ -1468,10 +1468,6 @@ app-session-projection-quiz,
   padding: clamp(1.5rem, 4vh, 3rem) clamp(1.5rem, 4vw, 3.5rem) !important;
 }
 
-.session-present--feedback .session-present__feedback-bars {
-  gap: clamp(0.9rem, 2.5vh, 1.8rem);
-}
-
 .session-present--feedback .session-present__feedback-track {
   height: clamp(1.2rem, 3vh, 2rem);
 }
@@ -1831,7 +1827,7 @@ app-session-projection-quiz,
 
 .session-present__feedback-bars {
   display: grid;
-  gap: 0.8rem;
+  gap: clamp(0.9rem, 3.2vh, 2.25rem);
 }
 
 .session-present__feedback-row {
@@ -1851,21 +1847,24 @@ app-session-projection-quiz,
 }
 
 .session-present__feedback-row-label {
-  min-width: 2.75rem;
+  display: grid;
+  place-items: center;
+  min-inline-size: 1.15em;
   text-align: center;
-  font-size: clamp(1.35rem, 2.2vw, 1.9rem);
+  font-size: clamp(2.25rem, 7vmin, 5rem);
   font-weight: 700;
+  line-height: 1.1;
 }
 
 .session-present__feedback-row-stars {
   color: var(--app-rating-star, var(--mat-sys-tertiary));
-  font-size: 1.2rem;
+  font-size: clamp(1.2rem, 4vmin, 2.4rem);
 }
 
 .session-present__feedback-row-icon {
-  font-size: 1.8rem;
-  width: 1.8rem;
-  height: 1.8rem;
+  font-size: 1em;
+  inline-size: 1em;
+  block-size: 1em;
 }
 
 .session-present__feedback-row-icon--positive {
@@ -1891,8 +1890,18 @@ app-session-projection-quiz,
 }
 
 .session-present__feedback-row-value {
-  font-size: 1.1rem;
+  font-size: clamp(1.625rem, 2.5vh, 2rem);
   font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 599px) {
+  .session-present__feedback-row {
+    column-gap: 0.6rem;
+  }
+
+  .session-present__feedback-row-value {
+    font-size: clamp(1rem, 4vw, 1.25rem);
+  }
 }
 
 .session-present__feedback-hidden {
@@ -2197,10 +2206,6 @@ app-session-projection-quiz,
   .session-present--feedback .session-present__feedback-card mat-card-content {
     gap: 0.85rem;
     padding: 1rem 1.25rem !important;
-  }
-
-  .session-present--feedback .session-present__feedback-bars {
-    gap: 0.65rem;
   }
 
   .session-present__qa-stage {
@@ -3032,10 +3037,6 @@ app-session-projection-quiz,
   white-space: normal;
   text-overflow: clip;
   overflow: visible;
-}
-.session-present__feedback-row-label,
-.session-present__feedback-row-value {
-  font-size: clamp(1.625rem, 2.5vh, 2rem);
 }
 .session-present > app-projection-pages,
 .session-present > .session-present__qa-stage {

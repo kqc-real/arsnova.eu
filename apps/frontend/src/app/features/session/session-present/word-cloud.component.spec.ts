@@ -1940,6 +1940,22 @@ describe('WordCloudComponent', () => {
     expect(visual?.classList.contains('word-cloud__visual--allow-pill-overflow')).toBe(true);
   });
 
+  it('gibt positionierten Kapseln die volle Textbreite und erlaubt sonst den Umbruch langer Begriffe', async () => {
+    const { readFileSync } = await import('node:fs');
+    const { resolve } = await import('node:path');
+    const styles = readFileSync(
+      resolve(process.cwd(), 'src/app/features/session/session-present/word-cloud.component.scss'),
+      'utf8',
+    );
+
+    expect(styles).toMatch(/\.word-cloud__word--positioned \{[^}]*inline-size:\s*max-content/);
+    expect(styles).toMatch(/\.word-cloud__word--positioned \{[^}]*white-space:\s*nowrap/);
+    expect(styles).toMatch(/button\.word-cloud__word \{[^}]*overflow-wrap:\s*anywhere/);
+    expect(styles).toMatch(
+      /\.word-cloud__semantic-pill-label \{[^}]*display:\s*grid;[^}]*overflow-wrap:\s*anywhere;[^}]*> span \{[^}]*grid-area:\s*1 \/ 1;/,
+    );
+  });
+
   it('nutzt im Q&A-Profil leichte Themenphrasen fuer Fragenwolken', () => {
     const fixture = TestBed.createComponent(WordCloudComponent);
     fixture.componentRef.setInput('analysisMode', 'qa');

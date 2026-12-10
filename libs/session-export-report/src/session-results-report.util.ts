@@ -599,6 +599,10 @@ function renderStructuredSolutionHtml(
 ): string {
   let html = '';
 
+  const correctCellLabel = escapeHtml(labels.structuredMatrixCorrectCell).replace(
+    /^Musterlösung$/,
+    'Mus&shy;ter&shy;lö&shy;sung',
+  );
   const matrixCell = (count: number, total: number, correct: boolean): string => {
     const percent = total > 0 ? Math.round((count / total) * 100) : 0;
     const copy = labels.structuredMatrixCellTemplate
@@ -608,9 +612,7 @@ function renderStructuredSolutionHtml(
       copy,
     )}${
       correct
-        ? `<span class="report-structured-matrix-correct-label">✓ ${escapeHtml(
-            labels.structuredMatrixCorrectCell,
-          )}</span>`
+        ? `<span class="report-structured-matrix-correct-label">✓ ${correctCellLabel}</span>`
         : ''
     }</td>`;
   };

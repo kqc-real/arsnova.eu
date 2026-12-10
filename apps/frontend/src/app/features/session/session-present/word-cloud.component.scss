@@ -240,21 +240,20 @@
 }
 
 .word-cloud__semantic-pill-label {
-  position: relative;
-  display: block;
-  min-width: 0;
-  max-width: 100%;
-  white-space: nowrap;
+  display: grid;
+  align-items: center;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  overflow-wrap: anywhere;
+
+  // Keep the previous label as a minimum, while the visible label can grow or wrap.
+  > span {
+    grid-area: 1 / 1;
+    min-inline-size: 0;
+  }
 
   > [aria-hidden='true'] {
     visibility: hidden;
-  }
-
-  > span:last-child {
-    position: absolute;
-    inset: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
   }
 }
 
@@ -554,6 +553,10 @@
   white-space: normal;
 }
 
+button.word-cloud__word {
+  overflow-wrap: anywhere;
+}
+
 :host-context(html.preset-playful) .word-cloud__word {
   border-color: color-mix(in srgb, var(--mat-sys-outline-variant) 62%, transparent);
   background:
@@ -592,6 +595,7 @@
 .word-cloud__word--positioned {
   position: absolute;
   inset: auto auto;
+  inline-size: max-content;
   max-inline-size: none;
   min-width: 1.5rem;
   min-height: 1.5rem;
@@ -619,18 +623,6 @@
   padding-block: 0.3em;
   padding-inline: 0.56em;
   z-index: 3;
-}
-
-.word-cloud__word .mdc-button__label {
-  display: block;
-  white-space: normal;
-  line-height: inherit;
-  overflow-wrap: anywhere;
-}
-
-.word-cloud__word--positioned .mdc-button__label {
-  white-space: nowrap;
-  overflow-wrap: normal;
 }
 
 .word-cloud__word--active {
