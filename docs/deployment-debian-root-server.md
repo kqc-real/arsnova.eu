@@ -6,6 +6,9 @@
 > Zertifikat und `PUBLIC_FRONTEND_URL` gemeinsam anpassen. Beim Start wählt die
 > App anhand dieser URL die Textmarke, instanzbezogene News-Links, das
 > Installationsmanifest und die Ziel-URLs in `robots.txt` und `sitemap.xml`.
+> Die Info-Links öffnen die Landingpage auf `https://info.<App-Hostname>/`.
+> Die Info-Subdomain braucht einen eigenen DNS-Eintrag, eine bereitgestellte
+> Landingpage und ein passendes HTTPS-Zertifikat.
 > Sie erstellt instanzbezogene PWA-Screenshots und Beispielberichte beim
 > ersten Abruf und hält sie bis zum Neustart im Speicher der jeweiligen App-Replik. Neue Beispiel-PDFs belegen denselben
 > Render-Slot wie Session-Exporte. Bei belegtem Slot meldet der Abruf HTTP 429

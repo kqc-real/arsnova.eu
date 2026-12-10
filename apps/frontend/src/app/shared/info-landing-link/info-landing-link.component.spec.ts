@@ -70,6 +70,7 @@ describe('InfoLandingLinkComponent', () => {
       ) as HTMLAnchorElement | null;
 
     expect(link()?.getAttribute('href')).toBe('https://info.arsnova.eu/de/?theme=system#workflow');
+    expect(link()?.hasAttribute('data-instance-info-link')).toBe(true);
     expect(link()?.target).toBe('_blank');
     expect(link()?.rel).toBe('noopener noreferrer');
 

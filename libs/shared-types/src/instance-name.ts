@@ -1,5 +1,6 @@
 export const DEFAULT_INSTANCE_NAME = 'arsnova.eu';
 export const DEFAULT_INSTANCE_ORIGIN = `https://${DEFAULT_INSTANCE_NAME}`;
+export const DEFAULT_INFO_LANDING_ORIGIN = `https://info.${DEFAULT_INSTANCE_NAME}`;
 export const INSTANCE_MEDIA_PATH = '/instance-assets';
 
 export type InstanceName = string;
@@ -33,6 +34,12 @@ export function resolveInstanceOrigin(publicUrl: string | undefined): string {
 
 export function resolveInstanceName(publicUrl: string | undefined): InstanceName {
   return new URL(resolveInstanceOrigin(publicUrl)).hostname;
+}
+
+/** Die Informationsseite nutzt eine eigene HTTPS-Subdomain der App-Domain. */
+export function resolveInfoLandingOrigin(publicUrl: string | undefined): string {
+  const hostname = resolveInstanceName(publicUrl);
+  return hostname.length <= 248 ? `https://info.${hostname}` : DEFAULT_INFO_LANDING_ORIGIN;
 }
 
 export function instanceDemoPdfPath(fileName: string): string {

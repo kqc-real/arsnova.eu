@@ -29,6 +29,10 @@ afterEach(() => {
 });
 
 const instanceOrigin = 'https://training.example.org';
+const infoAnchor =
+  '<a data-instance-info-link="" href="https://info.arsnova.eu/de/?theme=dark#features">Info</a>';
+const projectAnchor = '<a href="https://info.arsnova.eu/de/">Projekt</a>';
+const helpUrl = '/de/help/index.html';
 const manifestUrl = '/de/manifest.webmanifest';
 const sitemapUrl = '/de/sitemap.xml';
 const robotsSource = 'User-agent: *\nDisallow:\n\nSitemap: https://arsnova.eu/sitemap.xml\n';
@@ -60,8 +64,10 @@ describe('Frontend-Dateien vor dem SPA-Fallback', () => {
     await writeFile(join(frontendDist, 'de/media/test.woff2'), 'wOF2');
     await writeFile(join(frontendDist, 'de/chunk-TEST.js'), 'export {};');
     const variantDist = join(frontendDist, 'instance');
+    await mkdir(join(frontendDist, 'de/help'), { recursive: true });
     await mkdir(join(frontendDist, 'de/news-archive'), { recursive: true });
     await writeFile(join(frontendDist, 'index.html'), '<title>arsnova.eu</title>');
+    await writeFile(join(frontendDist, helpUrl), `<head></head>${infoAnchor}${projectAnchor}`);
     for (const directory of [frontendDist, join(frontendDist, 'de')]) {
       await writeFile(join(directory, 'robots.txt'), robotsSource);
       await writeFile(join(directory, 'sitemap.xml'), sitemapSource);
@@ -83,6 +89,7 @@ describe('Frontend-Dateien vor dem SPA-Fallback', () => {
         timestamp: 1,
         hashTable: {
           [manifestUrl]: 'old',
+          [helpUrl]: 'old html',
           [demoUrl]: 'static PDF',
           [screenshotUrl]: 'static PNG',
           [sitemapUrl]: 'old sitemap',
@@ -142,6 +149,16 @@ describe('Frontend-Dateien vor dem SPA-Fallback', () => {
     expect(worker.hashTable[sitemapUrl]).toBe(
       createHash('sha1').update(expectedSitemap).digest('hex'),
     );
+  });
+
+  it('schreibt im vorgerenderten HTML nur die gekennzeichneten Info-Links um', async () => {
+    const html = await (await fetch(`${baseUrl}${helpUrl}`)).text();
+    expect(html).toContain(infoAnchor.replace('info.arsnova.eu', 'info.training.example.org'));
+    expect(html).toContain(projectAnchor);
+    const worker = (await (await fetch(`${baseUrl}/de/ngsw.json`)).json()) as {
+      hashTable: Record<string, string>;
+    };
+    expect(worker.hashTable[helpUrl]).toBe(createHash('sha1').update(html).digest('hex'));
   });
 
   it('liefert auch auf der Referenzinstanz das Manifest mit dynamischen Medien aus', async () => {

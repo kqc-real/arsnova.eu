@@ -1009,6 +1009,7 @@ describe('AppComponent', () => {
     ) as HTMLAnchorElement | null;
 
     expect(link?.textContent ?? '').toContain('Was arsnova.eu kann');
+    expect(link?.hasAttribute('data-instance-info-link')).toBe(true);
     expect(link?.target).toBe('_blank');
     expect(link?.rel).toContain('noopener');
     expect(link?.href).toContain('?theme=');

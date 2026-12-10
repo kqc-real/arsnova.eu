@@ -32,6 +32,23 @@ describe('infoLandingUrl', () => {
     }
   });
 
+  it('übernimmt die konfigurierte Instanzdomain für alle Sprachversionen', () => {
+    const meta = document.createElement('meta');
+    meta.name = 'arsnova-instance-url';
+    meta.content = 'https://arsnova.click';
+    document.head.append(meta);
+
+    try {
+      for (const locale of SUPPORTED_LOCALES) {
+        expect(infoLandingUrl(INFO_LANDING_ANCHORS.features, locale, 'dark')).toBe(
+          `https://info.arsnova.click/${locale}/?theme=dark#features`,
+        );
+      }
+    } finally {
+      meta.remove();
+    }
+  });
+
   it('hält Locale-Pfad und kanonische Anker mit Theme für alle fünf Sprachen', () => {
     for (const locale of SUPPORTED_LOCALES) {
       expect(infoLandingUrl(INFO_LANDING_ANCHORS.workflow, locale, 'dark')).toBe(

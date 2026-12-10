@@ -12,10 +12,12 @@ import { tmpdir } from 'node:os';
 import { basename, dirname, join, relative, sep } from 'node:path';
 import {
   APP_LOCALES,
+  DEFAULT_INFO_LANDING_ORIGIN,
   DEMO_PDF_FILE_PATTERN,
   formatNewsInstanceHtml,
   INSTANCE_MEDIA_PATH,
   PWA_SCREENSHOT_FILE_PATTERN,
+  resolveInfoLandingOrigin,
   resolveInstanceName,
   resolveInstanceOrigin,
 } from '@arsnova/shared-types';
@@ -24,16 +26,22 @@ const seoFiles = ['robots.txt', 'sitemap.xml'] as const;
 const buildMeta = /<meta name="arsnova-pwa-build" content="[a-f0-9]+">/g;
 const instanceCopy =
   /<app-news-archive-page\b[\s\S]*?<\/app-news-archive-page>|<script\b[^>]*\bid="ng-state"[^>]*>[\s\S]*?<\/script>|https:\/\/(?:www\.)?arsnova\.eu(?![\w-]|\.[\w-])|(?<![@./\w-])arsnova\.eu(?![\w-]|\.[\w-])/g;
+const instanceInfoLink = /<a\b[^>]*\sdata-instance-info-link(?=[\s=>])[^>]*>/g;
 
 function brandDocument(text: string, instanceOrigin: string): string {
   const name = resolveInstanceName(instanceOrigin);
-  return text.replace(instanceCopy, (match) => {
-    if (match.startsWith('<app-news-archive-page')) {
-      return formatNewsInstanceHtml(match, instanceOrigin);
-    }
-    if (match.startsWith('<')) return match;
-    return match.startsWith('https://') ? instanceOrigin : name;
-  });
+  const infoOrigin = resolveInfoLandingOrigin(instanceOrigin);
+  return text
+    .replace(instanceCopy, (match) => {
+      if (match.startsWith('<app-news-archive-page')) {
+        return formatNewsInstanceHtml(match, instanceOrigin);
+      }
+      if (match.startsWith('<')) return match;
+      return match.startsWith('https://') ? instanceOrigin : name;
+    })
+    .replace(instanceInfoLink, (link) =>
+      link.replace(` href="${DEFAULT_INFO_LANDING_ORIGIN}/`, ` href="${infoOrigin}/`),
+    );
 }
 
 function brandManifest(text: string, instanceOrigin: string): string {

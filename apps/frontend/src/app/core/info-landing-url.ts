@@ -1,7 +1,6 @@
+import { resolveInfoLandingOrigin } from '@arsnova/shared-types';
+import { getInstanceOrigin } from './instance-name';
 import { getEffectiveLocale, type SupportedLocale } from './locale-from-path';
-
-/** Öffentliche Informationsseite (Astro Landing). */
-export const INFO_LANDING_ORIGIN = 'https://info.arsnova.eu';
 
 /** Kanonische Deep-Link-Anker (Issue #192); sprachneutral und in allen Locales identisch. */
 export const INFO_LANDING_ANCHORS = {
@@ -39,7 +38,7 @@ export function infoLandingUrl(
   locale: SupportedLocale = getEffectiveLocale(),
   theme?: InfoLandingTheme,
 ): string {
-  const path = `${INFO_LANDING_ORIGIN.replace(/\/$/, '')}/${locale}/`;
+  const path = `${resolveInfoLandingOrigin(getInstanceOrigin())}/${locale}/`;
   const query = isInfoLandingTheme(theme) ? `?theme=${theme}` : '';
   const hash = anchor ? `#${anchor}` : '';
   return `${path}${query}${hash}`;

@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { formatNewsInstanceHtml, resolveInstanceOrigin } from './instance-name';
+import {
+  formatNewsInstanceHtml,
+  resolveInfoLandingOrigin,
+  resolveInstanceOrigin,
+} from './instance-name';
 
 describe('Instanz-URLs in News', () => {
   const instance = resolveInstanceOrigin('https://fragen.example.org/');
@@ -62,4 +66,17 @@ it('nimmt die erste konfigurierte Origin und erzwingt explizites HTTPS', () => {
     'https://arsnova.click',
   );
   expect(resolveInstanceOrigin('https://user@training.example.org')).toBe('https://arsnova.eu');
+});
+
+it.each([
+  ['https://arsnova.eu', 'https://info.arsnova.eu'],
+  ['https://arsnova.click', 'https://info.arsnova.click'],
+  [
+    'http://training.example.org:8443, https://alias.example.org',
+    'https://info.training.example.org',
+  ],
+  ['http://127.0.0.1:4200', 'https://info.arsnova.eu'],
+  [`https://${Array(4).fill('a'.repeat(62)).join('.')}`, 'https://info.arsnova.eu'],
+])('leitet die Informationsseite von %s ab', (appOrigin, infoOrigin) => {
+  expect(resolveInfoLandingOrigin(appOrigin)).toBe(infoOrigin);
 });
