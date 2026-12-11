@@ -1,5 +1,5 @@
 import { Location } from '@angular/common';
-import { Component } from '@angular/core';
+import { Component, LOCALE_ID } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router, RouterOutlet, withInMemoryScrolling } from '@angular/router';
 import { MatDialog } from '@angular/material/dialog';
@@ -7,7 +7,6 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { getLocaleFromPath } from '../../core/locale-from-path';
-import { infoLandingUrl } from '../../core/info-landing-url';
 import { HelpComponent } from './help.component';
 
 vi.mock('../../core/locale-from-path', async (importOriginal) => {
@@ -358,7 +357,12 @@ describe('HelpComponent', () => {
     expect(text.match(/Schon vertraut mit arsnova\.eu/g)?.length).toBeGreaterThanOrEqual(2);
   });
 
-  it('platziert den Info-Landing-Block unter der Rollenwahl mit neuem Tab', async () => {
+  it.each([
+    ['de-DE', 'de'],
+    ['en-US', 'en'],
+  ])('platziert den Info-Block nach der Rollenwahl (%s)', async (localeId, locale) => {
+    TestBed.overrideProvider(LOCALE_ID, { useValue: localeId });
+    window.history.replaceState(window.history.state, '', '/help');
     const fixture = await createFixture();
     const root = fixture.nativeElement as HTMLElement;
     const roleNav = root.querySelector('nav.help-role-nav');
@@ -384,11 +388,15 @@ describe('HelpComponent', () => {
 
     const links = Array.from(infoAside!.querySelectorAll<HTMLAnchorElement>('a.info-landing-link'));
     expect(links).toHaveLength(2);
-    expect(links[0]!.getAttribute('href')).toBe(infoLandingUrl('host-pairing', undefined, 'dark'));
+    expect(links[0]!.getAttribute('href')).toBe(
+      `https://info.arsnova.eu/${locale}/?theme=dark#host-pairing`,
+    );
     expect(links[0]!.textContent).toContain('Frei im Raum präsentieren');
     expect(links[0]!.querySelector('app-presenter-icon')).not.toBeNull();
     expect(links[1]!.querySelector('app-presenter-icon')).toBeNull();
-    expect(links[1]!.getAttribute('href')).toBe(infoLandingUrl('features', undefined, 'dark'));
+    expect(links[1]!.getAttribute('href')).toBe(
+      `https://info.arsnova.eu/${locale}/?theme=dark#features`,
+    );
     expect(links[1]!.getAttribute('target')).toBe('_blank');
     expect(links[1]!.getAttribute('rel')).toBe('noopener noreferrer');
     expect(links[1]!.getAttribute('aria-label') ?? '').toContain('öffnet in neuem Tab');
