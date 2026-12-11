@@ -12,10 +12,13 @@ import { tmpdir } from 'node:os';
 import { basename, dirname, join, relative, sep } from 'node:path';
 import {
   APP_LOCALES,
+  DEFAULT_INFO_LANDING_ORIGIN,
   DEMO_PDF_FILE_PATTERN,
   formatNewsInstanceHtml,
+  INFO_LANDING_ORIGIN_META_NAME,
   INSTANCE_MEDIA_PATH,
   PWA_SCREENSHOT_FILE_PATTERN,
+  resolveInfoLandingOrigin,
   resolveInstanceName,
   resolveInstanceOrigin,
 } from '@arsnova/shared-types';
@@ -24,6 +27,7 @@ const seoFiles = ['robots.txt', 'sitemap.xml'] as const;
 const buildMeta = /<meta name="arsnova-pwa-build" content="[a-f0-9]+">/g;
 const instanceCopy =
   /<app-news-archive-page\b[\s\S]*?<\/app-news-archive-page>|<script\b[^>]*\bid="ng-state"[^>]*>[\s\S]*?<\/script>|https:\/\/(?:www\.)?arsnova\.eu(?![\w-]|\.[\w-])|(?<![@./\w-])arsnova\.eu(?![\w-]|\.[\w-])/g;
+const instanceInfoLink = /<a\b[^>]*\sdata-instance-info-link(?=[\s=>])[^>]*>/g;
 
 function brandDocument(text: string, instanceOrigin: string): string {
   const name = resolveInstanceName(instanceOrigin);
@@ -34,6 +38,17 @@ function brandDocument(text: string, instanceOrigin: string): string {
     if (match.startsWith('<')) return match;
     return match.startsWith('https://') ? instanceOrigin : name;
   });
+}
+
+function brandHtml(text: string, instanceOrigin: string, infoOrigin: string): string {
+  return brandDocument(text, instanceOrigin)
+    .replace(instanceInfoLink, (link) =>
+      link.replace(` href="${DEFAULT_INFO_LANDING_ORIGIN}/`, ` href="${infoOrigin}/`),
+    )
+    .replace(
+      '</head>',
+      `<meta name="${INFO_LANDING_ORIGIN_META_NAME}" content="${infoOrigin}"></head>`,
+    );
 }
 
 function brandManifest(text: string, instanceOrigin: string): string {
@@ -75,11 +90,19 @@ export function writeFrontendInstanceDist(
   frontendDist: string,
   output: string,
   instanceOrigin: string,
+  configuredInfoUrl?: string,
 ): void {
+  const infoOrigin = resolveInfoLandingOrigin(instanceOrigin, configuredInfoUrl);
   for (const file of ['index.html', 'index.csr.html', ...seoFiles]) {
     const source = join(frontendDist, file);
-    if (existsSync(source))
-      write(join(output, file), brandDocument(readFileSync(source, 'utf8'), instanceOrigin));
+    if (!existsSync(source)) continue;
+    const text = readFileSync(source, 'utf8');
+    write(
+      join(output, file),
+      file.endsWith('.html')
+        ? brandHtml(text, instanceOrigin, infoOrigin)
+        : brandDocument(text, instanceOrigin),
+    );
   }
 
   for (const locale of APP_LOCALES) {
@@ -88,7 +111,7 @@ export function writeFrontendInstanceDist(
     const files = new Map(
       documents(dir).map((file) => [
         relative(dir, file),
-        brandDocument(readFileSync(file, 'utf8'), instanceOrigin).replace(buildMeta, ''),
+        brandHtml(readFileSync(file, 'utf8'), instanceOrigin, infoOrigin).replace(buildMeta, ''),
       ]),
     );
     for (const file of seoFiles) {
@@ -154,12 +177,13 @@ export function writeFrontendInstanceDist(
 export function prepareFrontendInstanceDist(
   frontendDist: string,
   publicUrl: string | undefined,
+  configuredInfoUrl?: string,
 ): string {
   const instanceOrigin = resolveInstanceOrigin(publicUrl);
   const output = mkdtempSync(join(tmpdir(), 'arsnova-instance-'));
   const cleanup = () => rmSync(output, { recursive: true, force: true });
   try {
-    writeFrontendInstanceDist(frontendDist, output, instanceOrigin);
+    writeFrontendInstanceDist(frontendDist, output, instanceOrigin, configuredInfoUrl);
     process.once('exit', cleanup);
     return output;
   } catch (error) {

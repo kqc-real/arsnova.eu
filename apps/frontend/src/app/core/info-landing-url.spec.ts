@@ -32,6 +32,46 @@ describe('infoLandingUrl', () => {
     }
   });
 
+  it('übernimmt die konfigurierte Instanzdomain für alle Sprachversionen', () => {
+    const meta = document.createElement('meta');
+    meta.name = 'arsnova-instance-url';
+    meta.content = 'https://arsnova.click';
+    document.head.append(meta);
+
+    try {
+      for (const locale of SUPPORTED_LOCALES) {
+        expect(infoLandingUrl(INFO_LANDING_ANCHORS.features, locale, 'dark')).toBe(
+          `https://info.arsnova.click/${locale}/?theme=dark#features`,
+        );
+      }
+    } finally {
+      meta.remove();
+    }
+  });
+
+  it('behält im Eigenbetrieb ohne Info-Konfiguration den bisherigen Link und übernimmt eine explizite Origin', () => {
+    const app = document.createElement('meta');
+    app.name = 'arsnova-instance-url';
+    app.content = 'https://training.example.org';
+    const info = document.createElement('meta');
+    info.name = 'arsnova-info-landing-origin';
+    info.content = 'https://guide.example.org';
+    document.head.append(app);
+
+    try {
+      expect(infoLandingUrl(INFO_LANDING_ANCHORS.workflow, 'de', 'system')).toBe(
+        'https://info.arsnova.eu/de/?theme=system#workflow',
+      );
+      document.head.append(info);
+      expect(infoLandingUrl(INFO_LANDING_ANCHORS.workflow, 'de', 'system')).toBe(
+        'https://guide.example.org/de/?theme=system#workflow',
+      );
+    } finally {
+      app.remove();
+      info.remove();
+    }
+  });
+
   it('hält Locale-Pfad und kanonische Anker mit Theme für alle fünf Sprachen', () => {
     for (const locale of SUPPORTED_LOCALES) {
       expect(infoLandingUrl(INFO_LANDING_ANCHORS.workflow, locale, 'dark')).toBe(

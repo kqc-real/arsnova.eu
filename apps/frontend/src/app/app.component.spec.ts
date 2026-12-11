@@ -1,3 +1,4 @@
+import { LOCALE_ID } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
@@ -1009,6 +1010,7 @@ describe('AppComponent', () => {
     ) as HTMLAnchorElement | null;
 
     expect(link?.textContent ?? '').toContain('Was arsnova.eu kann');
+    expect(link?.hasAttribute('data-instance-info-link')).toBe(true);
     expect(link?.target).toBe('_blank');
     expect(link?.rel).toContain('noopener');
     expect(link?.href).toContain('?theme=');
@@ -1021,6 +1023,7 @@ describe('AppComponent', () => {
 
   it('aktualisiert den Info-Landing-Footer-Link reaktiv bei Theme-Wechsel', async () => {
     configureAppTestBed();
+    TestBed.overrideProvider(LOCALE_ID, { useValue: 'fr-FR' });
     const fixture = TestBed.createComponent(AppComponent);
     const themePreset = TestBed.inject(ThemePresetService);
     themePreset.setTheme('light');
@@ -1033,15 +1036,15 @@ describe('AppComponent', () => {
         'a.app-footer__link--external',
       ) as HTMLAnchorElement | null;
 
-    expect(link()?.getAttribute('href')).toBe('https://info.arsnova.eu/de/?theme=light#features');
+    expect(link()?.getAttribute('href')).toBe('https://info.arsnova.eu/fr/?theme=light#features');
 
     themePreset.setTheme('dark');
     fixture.detectChanges();
-    expect(link()?.getAttribute('href')).toBe('https://info.arsnova.eu/de/?theme=dark#features');
+    expect(link()?.getAttribute('href')).toBe('https://info.arsnova.eu/fr/?theme=dark#features');
 
     themePreset.setPreset('serious', { silent: true });
     fixture.detectChanges();
-    expect(link()?.getAttribute('href')).toBe('https://info.arsnova.eu/de/?theme=dark#features');
+    expect(link()?.getAttribute('href')).toBe('https://info.arsnova.eu/fr/?theme=dark#features');
 
     fixture.destroy();
   });

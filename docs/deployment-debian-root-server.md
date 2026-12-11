@@ -12,6 +12,11 @@
 > und kann erneut versucht werden. Für den GitHub-Deploy muss `DEPLOY_HOST`
 > ein öffentlich über HTTPS erreichbarer Hostname sein.
 >
+> Die Info-Links von `arsnova.click` führen zu `https://info.arsnova.click/`.
+> `arsnova.eu` und Eigeninstallationen behalten standardmäßig
+> `https://info.arsnova.eu/`. Mit `PUBLIC_INFO_LANDING_URL` lässt sich eine
+> eigene Informationsseite mit gültigem HTTPS-Zertifikat konfigurieren.
+>
 > Das mitgelieferte Impressum und die Datenschutzerklärung geben den
 > Betreiber und das Hosting der Referenzinstanz `arsnova.eu` an. Für den
 > Eigenbetrieb die fünf Sprachfassungen in `apps/frontend/src/assets/legal/`
@@ -781,6 +786,7 @@ aus der bestehenden Konfiguration beziehungsweise dem Backup übernehmen.
 | `ADMIN_SECRET` und `ADMIN_DIAGNOSTIC_SECRET` | Zwei unterschiedliche Werte mit je `openssl rand -base64 48` erzeugen.                                                                                                                                      |
 | `CSP_REPORT_HASH_SECRET`                     | Separaten Wert mit `openssl rand -base64 32` erzeugen.                                                                                                                                                      |
 | `PUBLIC_FRONTEND_URL`                        | Öffentliche HTTPS-Origin der App für Textmarke, PWA, Beispielberichte, interne News-Links und die Origin-Prüfung beim Produktfeedback.                                                                      |
+| `PUBLIC_INFO_LANDING_URL`                    | Optionale HTTPS-Origin der Informationsseite. Pfad, Query und Fragment ergänzt die App. Nach einer Änderung die App-Container mit der aktualisierten Umgebung neu erstellen.                                |
 | `TRUST_PROXY_HOPS`                           | Bei genau einem vorgeschalteten Nginx auf `1` belassen.                                                                                                                                                     |
 
 `HOST_SESSION_TTL_SECONDS` ist optional und verwendet standardmäßig

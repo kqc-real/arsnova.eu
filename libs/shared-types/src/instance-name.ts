@@ -1,5 +1,7 @@
 export const DEFAULT_INSTANCE_NAME = 'arsnova.eu';
 export const DEFAULT_INSTANCE_ORIGIN = `https://${DEFAULT_INSTANCE_NAME}`;
+export const DEFAULT_INFO_LANDING_ORIGIN = `https://info.${DEFAULT_INSTANCE_NAME}`;
+export const INFO_LANDING_ORIGIN_META_NAME = 'arsnova-info-landing-origin';
 export const INSTANCE_MEDIA_PATH = '/instance-assets';
 
 export type InstanceName = string;
@@ -33,6 +35,30 @@ export function resolveInstanceOrigin(publicUrl: string | undefined): string {
 
 export function resolveInstanceName(publicUrl: string | undefined): InstanceName {
   return new URL(resolveInstanceOrigin(publicUrl)).hostname;
+}
+
+/** Die öffentlichen Instanzen haben eigene Standardziele. Eigenbetrieb kann eine Origin setzen. */
+export function resolveInfoLandingOrigin(
+  publicUrl: string | undefined,
+  configuredInfoUrl?: string,
+): string {
+  if (configuredInfoUrl?.trim()) {
+    try {
+      const url = new URL(configuredInfoUrl);
+      if (
+        url.protocol === 'https:' &&
+        url.href === `${url.origin}/` &&
+        resolveInstanceOrigin(url.origin) === url.origin
+      ) {
+        return url.origin;
+      }
+    } catch {
+      // Use the instance default for invalid configuration.
+    }
+  }
+  return resolveInstanceName(publicUrl) === 'arsnova.click'
+    ? 'https://info.arsnova.click'
+    : DEFAULT_INFO_LANDING_ORIGIN;
 }
 
 export function instanceDemoPdfPath(fileName: string): string {

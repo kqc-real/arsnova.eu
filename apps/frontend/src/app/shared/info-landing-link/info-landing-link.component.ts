@@ -1,6 +1,7 @@
-import { Component, computed, inject, input } from '@angular/core';
+import { Component, LOCALE_ID, computed, inject, input } from '@angular/core';
 import { MatIcon } from '@angular/material/icon';
 import { infoLandingUrl, type InfoLandingAnchor } from '../../core/info-landing-url';
+import { getEffectiveLocale, localeIdToSupported } from '../../core/locale-from-path';
 import { ThemePresetService } from '../../core/theme-preset.service';
 import { PresenterIconComponent } from '../../features/session/presenter-icon.component';
 
@@ -16,6 +17,7 @@ import { PresenterIconComponent } from '../../features/session/presenter-icon.co
 })
 export class InfoLandingLinkComponent {
   private readonly themePreset = inject(ThemePresetService);
+  private readonly localeId = inject(LOCALE_ID);
 
   /** Kanonischer Anker ohne `#`. */
   readonly anchor = input.required<InfoLandingAnchor>();
@@ -29,7 +31,11 @@ export class InfoLandingLinkComponent {
   readonly leadIcon = input<'info' | 'help' | 'presenter'>('info');
 
   protected readonly href = computed(() =>
-    infoLandingUrl(this.anchor(), undefined, this.themePreset.theme()),
+    infoLandingUrl(
+      this.anchor(),
+      getEffectiveLocale(localeIdToSupported(this.localeId)),
+      this.themePreset.theme(),
+    ),
   );
 
   protected readonly newTabHint = $localize`:@@infoLanding.openInNewTab:öffnet in neuem Tab`;
