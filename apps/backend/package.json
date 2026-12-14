@@ -39,7 +39,7 @@
     "ioredis": "^5.10.0",
     "ipaddr.js": "^2.4.0",
     "katex": "0.19.1",
-    "marked": "18.4.0",
+    "marked": "18.4.1",
     "nodemailer": "^10.6.3",
     "pdf-lib": "^1.17.1",
     "pdf-parse": "^2.4.5",
