@@ -86,16 +86,17 @@ Längenachse bei null beginnen. (1 Punkt)
 
 ### d) Stichprobenvarianz und Stichprobenstandardabweichung – 3 Punkte
 
-Der Mittelwert ist \(\bar x=120\text{ s}\). Die Abweichungen und Quadrate sind:
+Der Mittelwert ist \(\bar x=120\text{ s}\). Zu jedem Messwert \(x_i\)
+berechnen wir die Abweichung \(x_i-\bar x\) und ihr Quadrat \((x_i-\bar x)^2\).
 
-| \(x_i\) in \(\mathrm{s}\) | \(x_i-\bar x\) in \(\mathrm{s}\) | \((x_i-\bar x)^2\) in \(\mathrm{s}^2\) |
-| ------------------------: | -------------------------------: | -------------------------------------: |
-|                   \(100\) |                          \(-20\) |                                \(400\) |
-|                   \(110\) |                          \(-10\) |                                \(100\) |
-|                   \(120\) |                            \(0\) |                                  \(0\) |
-|                   \(130\) |                           \(10\) |                                \(100\) |
-|                   \(140\) |                           \(20\) |                                \(400\) |
-|                 **Summe** |                        **\(0\)** |                 **\(1\thinspace000\)** |
+| Messwert (s) | Abweichung (s) | Quadrat der Abweichung (s²) |
+| -----------: | -------------: | --------------------------: |
+|          100 |            −20 |                         400 |
+|          110 |            −10 |                         100 |
+|          120 |              0 |                           0 |
+|          130 |             10 |                         100 |
+|          140 |             20 |                         400 |
+|    **Summe** |          **0** |                   **1 000** |
 
 Für die Stichprobenschätzung wird durch \(n-1=4\) geteilt:
 
