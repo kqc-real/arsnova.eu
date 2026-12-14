@@ -28,7 +28,7 @@ Die folgenden konstruierten `source_ref` stehen ausschließlich im Aufgabenstamm
 | `P0-03-PROBEKLAUSUR-A6-MATRIX-V1`     | binäre 100-Fälle-Testmatrix                    |
 | `P0-03-PROBEKLAUSUR-A6-TRAINTEST-V1`  | eigenständiger 98 %-/87 %-Train/Test-Vergleich |
 
-Insbesondere ist A5 nicht mit den 16 Zeilen aus `P0-03-S5-LAST-LATENZ-V1` identisch. Die A6-Matrix ist nicht mit den 80 Zeilen aus `P0-03-S6-KLASSIFIKATION-V1` identisch, und A6-Train/Test ist nicht das W09-Zahlenbeispiel \(98\thinspace\%/71\thinspace\%\). Gleiche oder ähnliche Kennwerte begründen keine gemeinsame Datenquelle.
+Insbesondere ist A5 nicht mit den 16 Zeilen aus `P0-03-S5-LAST-LATENZ-V1` identisch. Die A6-Matrix ist nicht mit den 80 Zeilen aus `P0-03-S6-KLASSIFIKATION-V1` identisch, und A6-Train/Test ist nicht das W09-Zahlenbeispiel $98\thinspace\%/71\thinspace\%$. Gleiche oder ähnliche Kennwerte begründen keine gemeinsame Datenquelle.
 
 ## 2. Gemeinsame CSV- und Rundungskonventionen
 
@@ -44,42 +44,42 @@ Insbesondere ist A5 nicht mit den 16 Zeilen aus `P0-03-S5-LAST-LATENZ-V1` identi
 
 ### 2.1 Formeln für S3
 
-Mit \(V=U+D\), \(\hat p=U/V\) und \(z=1{,}96\):
+Mit $V=U+D$, $\hat p=U/V$ und $z=1{,}96$:
 
-\[
+$$
 \text{Netto}=U-D,\qquad \text{Zustimmung}=\frac{U}{V}
-\]
+$$
 
-\[
+$$
 \text{Wilson-Untergrenze}=
 \frac{\hat p+\frac{z^2}{2V}-z\sqrt{\frac{\hat p(1-\hat p)}{V}+\frac{z^2}{4V^2}}}
 {1+\frac{z^2}{V}}
-\]
+$$
 
-\[
+$$
 C=\max(1,0{,}1N),\qquad
 \text{Kontroversität}=\frac{2\min(U,D)}{U+D+C}
-\]
+$$
 
-Für \(V=0\) setzt dieses Lehrdatenpaket die Zustimmung auf \(0\); die aktuelle arsnova.eu-Q&A-Logik setzt Wilson-Untergrenze und Kontroversität auf \(0\). Die vorliegende S3-Tabelle enthält keinen solchen Fall. Die gespeicherten Ergebnisfelder sind auf sechs Nachkommastellen gerundet.
+Für $V=0$ setzt dieses Lehrdatenpaket die Zustimmung auf $0$; die aktuelle arsnova.eu-Q&A-Logik setzt Wilson-Untergrenze und Kontroversität auf $0$. Die vorliegende S3-Tabelle enthält keinen solchen Fall. Die gespeicherten Ergebnisfelder sind auf sechs Nachkommastellen gerundet.
 
 ### 2.2 Formeln für S6
 
 Die positive Klasse ist `TECHNIK`:
 
-\[
+$$
 \text{Accuracy}=\frac{TP+TN}{TP+TN+FP+FN}
-\]
+$$
 
-\[
+$$
 \text{Precision}_{\mathrm{Technik}}=\frac{TP}{TP+FP},\qquad
 \text{Recall}_{\mathrm{Technik}}=\frac{TP}{TP+FN}
-\]
+$$
 
-\[
+$$
 F1_{\mathrm{Technik}}=\frac{2\cdot \mathrm{Precision}\cdot \mathrm{Recall}}{\mathrm{Precision}+\mathrm{Recall}}
 =\frac{2TP}{2TP+FP+FN}
-\]
+$$
 
 ## 3. `P0-03_Lehrdaten_S1_Servicezeiten.csv`
 
@@ -94,7 +94,7 @@ F1_{\mathrm{Technik}}=\frac{2\cdot \mathrm{Precision}\cdot \mathrm{Recall}}{\mat
 | `source_kind`    | Text, nominal      | keine    | Datenstatus; immer `LEHRDATEN`.                                      |
 | `source_ref`     | Text, nominal      | keine    | Konstruktionsversion; immer `P0-03-S1-SERVICE-V1`.                   |
 
-**Zulässige Aussage:** Für genau diese 20 Lehrwerte dürfen Verteilung, Lage und Streuung beschrieben werden; der Mittelwert beträgt exakt \(120\) Sekunden. Nicht zulässig sind Aussagen über reale Serviceprozesse, die Produktivleistung von arsnova.eu oder eine Population außerhalb dieser konstruierten Tabelle.
+**Zulässige Aussage:** Für genau diese 20 Lehrwerte dürfen Verteilung, Lage und Streuung beschrieben werden; der Mittelwert beträgt exakt $120$ Sekunden. Nicht zulässig sind Aussagen über reale Serviceprozesse, die Produktivleistung von arsnova.eu oder eine Population außerhalb dieser konstruierten Tabelle.
 
 ## 4. `P0-03_Lehrdaten_S1_Paare.csv`
 
@@ -102,7 +102,7 @@ F1_{\mathrm{Technik}}=\frac{2\cdot \mathrm{Precision}\cdot \mathrm{Recall}}{\mat
 - **Umfang und fehlende Werte:** 30 vollständige Paare, keine fehlenden Werte.
 - **Provenienz:** Die Werte wurden als Lehrbeispiel für zwei Schätzrunden zur vorab festgelegten Referenz 120 Sekunden konstruiert. `paar_id` ist kein Teilnehmercode und hat keine Beziehung zu `servicefall_id`.
 
-Die Tabelle verwendet die Schreibweise \(\lvert \texttt{schaetzung\_r1\_s}-\texttt{referenz\_s}\rvert\), \(\lvert \texttt{schaetzung\_r2\_s}-\texttt{referenz\_s}\rvert\).
+Die Tabelle verwendet die Schreibweise $\lvert \texttt{schaetzung\_r1\_s}-\texttt{referenz\_s}\rvert$, $\lvert \texttt{schaetzung\_r2\_s}-\texttt{referenz\_s}\rvert$.
 
 | Spalte                           | Typ und Skala      | Einheit  | Definition                                                                                                       |
 | -------------------------------- | ------------------ | -------- | ---------------------------------------------------------------------------------------------------------------- |
@@ -144,7 +144,7 @@ Die Tabelle verwendet die Schreibweise \(\lvert \texttt{schaetzung\_r1\_s}-\text
 - **Umfang und fehlende Werte:** 12 vollständige Snapshots zu sechs synthetischen Fragen, keine fehlenden Werte.
 - **Provenienz:** Die ganzzahligen Ausgangswerte wurden für den Vergleich der in arsnova.eu verwendeten Rankinggrößen konstruiert. Die Formeln entsprechen dem Statistik-Hauptkonzept und der aktuellen Q&A-Logik; die Zeilen sind keine gespeicherten Produktiv-Snapshots.
 
-Die Tabelle verwendet die Schreibweise \(U+D\), \(U-D\), \(U/(U+D)\), \(C=\max(1,0{,}1N)\), \(2\min(U,D)/(U+D+C)\).
+Die Tabelle verwendet die Schreibweise $U+D$, $U-D$, $U/(U+D)$, $C=\max(1,0{,}1N)$, $2\min(U,D)/(U+D+C)$.
 
 | Spalte               | Typ und Skala              | Einheit               | Definition                                                                              |
 | -------------------- | -------------------------- | --------------------- | --------------------------------------------------------------------------------------- |
@@ -170,7 +170,7 @@ Die Tabelle verwendet die Schreibweise \(U+D\), \(U-D\), \(U/(U+D)\), \(C=\max(1
 
 - **Beobachtungseinheit:** ein konstruierter, kontrollierter Lastlauf.
 - **Umfang und fehlende Werte:** 16 vollständige Läufe, keine fehlenden Werte.
-- **Provenienz:** Last und Medianlatenz wurden für eine einfache lineare Lehrregression konstruiert. Sie wurden weder aus veröffentlichten \(p_{95}\)-/\(p_{99}\)-Werten rekonstruiert noch an einem realen System gemessen. Die Ausreißervariante ist eine didaktische Kopie der Basisreihe, in der genau ein Ergebnis verändert ist.
+- **Provenienz:** Last und Medianlatenz wurden für eine einfache lineare Lehrregression konstruiert. Sie wurden weder aus veröffentlichten $p_{95}$-/$p_{99}$-Werten rekonstruiert noch an einem realen System gemessen. Die Ausreißervariante ist eine didaktische Kopie der Basisreihe, in der genau ein Ergebnis verändert ist.
 
 | Spalte                        | Typ und Skala           | Einheit                             | Definition                                                                              |
 | ----------------------------- | ----------------------- | ----------------------------------- | --------------------------------------------------------------------------------------- |
@@ -185,7 +185,7 @@ Die Tabelle verwendet die Schreibweise \(U+D\), \(U-D\), \(U/(U+D)\), \(C=\max(1
 | `source_kind`                 | Text, nominal           | keine                               | Datenstatus; immer `LEHRDATEN`.                                                         |
 | `source_ref`                  | Text, nominal           | keine                               | Konstruktionsversion; immer `P0-03-S5-LAST-LATENZ-V1`.                                  |
 
-**Zulässige Aussage:** Für den konstruierten Bereich \(50\)–\(425\) VU dürfen Korrelation, Regressionsgerade, Residuen und Ausreißerempfindlichkeit verglichen werden. Die beiden Latenzspalten sind alternative Ergebnisvarianten und dürfen nicht gemeinsam als zwei unabhängige Messungen gezählt werden. Nicht zulässig sind Produktions-SLOs, reale Kapazitätsprognosen, Kausalaussagen oder Extrapolationen außerhalb des Lehrbereichs.
+**Zulässige Aussage:** Für den konstruierten Bereich $50$–$425$ VU dürfen Korrelation, Regressionsgerade, Residuen und Ausreißerempfindlichkeit verglichen werden. Die beiden Latenzspalten sind alternative Ergebnisvarianten und dürfen nicht gemeinsam als zwei unabhängige Messungen gezählt werden. Nicht zulässig sind Produktions-SLOs, reale Kapazitätsprognosen, Kausalaussagen oder Extrapolationen außerhalb des Lehrbereichs.
 
 ## 8. `P0-03_Lehrdaten_S6_Klassifikation.csv`
 
@@ -212,7 +212,7 @@ Die Tabelle verwendet die Schreibweise \(U+D\), \(U-D\), \(U/(U+D)\), \(C=\max(1
 - **Umfang und fehlende Werte:** 24 vollständige Modellläufe; zwölf Resamples je Lehrmodell; keine fehlenden Werte.
 - **Provenienz:** Der Plan `P0-03-RS-V1`, alle zwölf Resamples und beide Ergebnisreihen wurden vorab als deterministische Lehrdaten festgelegt. Sie stammen ausdrücklich **nicht** aus `qaNlpSeed.ts`, nicht aus `npm run eval:qa-nlp -w @arsnova/backend` und nicht aus dem festen Seed-Eval des Repositorys. `LEHRMODELL_A` und `LEHRMODELL_B` sind keine Aliasnamen für Gatekeeper oder Kaskade.
 
-Die Tabelle verwendet die Schreibweise \(TP+FN+FP+TN\), \((TP+TN)/n\), \(TP/(TP+FP)\), \(TP/(TP+FN)\), \(2TP/(2TP+FP+FN)\).
+Die Tabelle verwendet die Schreibweise $TP+FN+FP+TN$, $(TP+TN)/n$, $TP/(TP+FP)$, $TP/(TP+FN)$, $2TP/(2TP+FP+FN)$.
 
 | Spalte              | Typ und Skala              | Einheit    | Definition                                                                                             |
 | ------------------- | -------------------------- | ---------- | ------------------------------------------------------------------------------------------------------ |
@@ -238,10 +238,10 @@ Die Tabelle verwendet die Schreibweise \(TP+FN+FP+TN\), \((TP+TN)/n\), \(TP/(TP+
 
 Diese Sollwerte dienen der Import- und Rechenkontrolle:
 
-- S1 Servicezeiten: \(n=20\), Summe \(=2400\text{ s}\), Mittelwert \(=120{,}000\text{ s}\), Median \(=120{,}000\text{ s}\), Stichproben-SD \(=31{,}486\text{ s}\).
-- S1 Paare: \(n=30\), mittlerer absoluter Fehler R1 \(=16{,}200\text{ s}\), R2 \(=8{,}667\text{ s}\); mittlere Differenz R1 minus R2 \(=7{,}533\text{ s}\), Stichproben-SD der Differenzen \(=6{,}410\text{ s}\); gepaarter t-Wert \(t(29)=6{,}437\).
-- S2: \(34\) von \(60\) Antworten sind korrekt. Niedrig: \(6/22\), mittel: \(7/12\), hoch: \(21/26\).
-- S3: `S3-SNP-002` hat bei \(N=100\), \(U=D=40\) den Netto-Score \(0\), Zustimmung \(0{,}500000\), Wilson-Untergrenze \(0{,}392972\) und Kontroversität \(0{,}888889\).
-- S5 Basis: \(r=0{,}995822\), \(R^2=0{,}991661\), \(\hat y=80{,}135294+0{,}182588x\). Ausreißervariante: \(r=0{,}794976\), \(R^2=0{,}631987\), \(\hat y=74{,}570588+0{,}229176x\).
-- S6 Klassifikation: \(TP=32\), \(FN=8\), \(FP=6\), \(TN=34\); Accuracy \(=0{,}825000\), Precision Technik \(=0{,}842105\), Recall Technik \(=0{,}800000\), F1 Technik \(=0{,}820513\).
-- S6 Modellläufe, jeweils zwölf Werte: Lehrmodell A hat mittlere Accuracy \(0{,}794792\) und Stichproben-SD \(0{,}024690\); Lehrmodell B hat mittlere Accuracy \(0{,}839583\) und Stichproben-SD \(0{,}023737\).
+- S1 Servicezeiten: $n=20$, Summe $=2400\text{ s}$, Mittelwert $=120{,}000\text{ s}$, Median $=120{,}000\text{ s}$, Stichproben-SD $=31{,}486\text{ s}$.
+- S1 Paare: $n=30$, mittlerer absoluter Fehler R1 $=16{,}200\text{ s}$, R2 $=8{,}667\text{ s}$; mittlere Differenz R1 minus R2 $=7{,}533\text{ s}$, Stichproben-SD der Differenzen $=6{,}410\text{ s}$; gepaarter t-Wert $t(29)=6{,}437$.
+- S2: $34$ von $60$ Antworten sind korrekt. Niedrig: $6/22$, mittel: $7/12$, hoch: $21/26$.
+- S3: `S3-SNP-002` hat bei $N=100$, $U=D=40$ den Netto-Score $0$, Zustimmung $0{,}500000$, Wilson-Untergrenze $0{,}392972$ und Kontroversität $0{,}888889$.
+- S5 Basis: $r=0{,}995822$, $R^2=0{,}991661$, $\hat y=80{,}135294+0{,}182588x$. Ausreißervariante: $r=0{,}794976$, $R^2=0{,}631987$, $\hat y=74{,}570588+0{,}229176x$.
+- S6 Klassifikation: $TP=32$, $FN=8$, $FP=6$, $TN=34$; Accuracy $=0{,}825000$, Precision Technik $=0{,}842105$, Recall Technik $=0{,}800000$, F1 Technik $=0{,}820513$.
+- S6 Modellläufe, jeweils zwölf Werte: Lehrmodell A hat mittlere Accuracy $0{,}794792$ und Stichproben-SD $0{,}024690$; Lehrmodell B hat mittlere Accuracy $0{,}839583$ und Stichproben-SD $0{,}023737$.

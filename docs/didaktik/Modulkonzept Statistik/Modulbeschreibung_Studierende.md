@@ -195,7 +195,7 @@ Du programmierst im Statistikmodul nicht an ARSnova.eu. Stattdessen nutzt du aus
 
 - welche Beobachtungseinheit und welcher Nenner hinter einer Anzeige stehen,
 - wie eine Kennzahl im Datenvertrag oder in der Dokumentation definiert ist,
-- warum für unterschiedliche Zwecke mit \(n\) oder \(n-1\) gerechnet wird,
+- warum für unterschiedliche Zwecke mit $n$ oder $n-1$ gerechnet wird,
 - welche Daten ein Export tatsächlich enthält und welche nicht,
 - ob ein Wert aus LIVE-Kursdaten, einem dokumentierten Repository-Nachweis oder synthetischen LEHRDATEN stammt,
 - welche Grenze ein Test-, Last- oder Modellwert für Aussagen über den realen Betrieb besitzt.
@@ -270,9 +270,11 @@ Wenn du diese Fragen stellen und begründet beantworten kannst, hast du den wich
 ## Deine Startunterlagen
 
 - [Mathematische Voraussetzungen](./Mathematische_Voraussetzungen.md)
-- [Formelsammlung Statistik](./P0-03_Formelsammlung_Statistik.md)
-- [JASP-Analyseleitfaden](./P0-03_JASP_Analyseleitfaden.md)
+- [Formelsammlung Statistik](./P0-03_Formelsammlung_Statistik.md) · [PDF](./Formelsammlung-Statistik.pdf)
+- [JASP-Analyseleitfaden](./P0-03_JASP_Analyseleitfaden.md) · [PDF](./P0-03_JASP_Analyseleitfaden.pdf)
+- [Datenwörterbuch und Provenienz](./P0-03_Datenwoerterbuch_Provenienz.md) · [PDF](./P0-03_Datenwoerterbuch_Provenienz.pdf)
 - [ARSnova.eu-Repository](https://github.com/kqc-real/arsnova.eu)
-- [Probeklausur](./P0-03_Probeklausur_90_Minuten.md) und [Musterlösung](./P0-03_Probeklausur_Musterloesung.md)
+- [Probeklausur](./P0-03_Probeklausur_90_Minuten.md) · [PDF](./Probeklausur-Statistik.pdf)
+- [Musterlösung](./P0-03_Probeklausur_Musterloesung.md) · [PDF](./Musterloesung-Statistik.pdf)
 
 Die Nutzung von Kursdaten dient ausschließlich der Lehre und der internen Verbesserung des Moduls. Sie ist kein Forschungsprojekt und begründet keine Veröffentlichung oder individuelle Leistungsanalyse.

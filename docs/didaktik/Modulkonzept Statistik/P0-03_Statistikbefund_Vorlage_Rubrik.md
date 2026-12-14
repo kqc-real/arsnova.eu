@@ -97,7 +97,7 @@ Befund.
 
 ### 2.2 Population, Stichprobe und Beobachtungseinheit
 
-\(n_{\mathrm{Paare}}\) bezeichnet die Zahl der vollständigen Paare.
+$n_{\mathrm{Paare}}$ bezeichnet die Zahl der vollständigen Paare.
 
 | Element                                 | präzise Festlegung |
 | --------------------------------------- | ------------------ |
@@ -166,8 +166,8 @@ Boxplot-Grenzen sind Prüfsignale und keine automatische Löschregel.
 
 - [ ] ausdrücklich bezeichnetes Wilson-Leseintervall für einen Anteil
 - [ ] Wald-Näherungsintervall für einen Anteil bei erfüllter Lehrregel
-- [ ] \(t\)-Konfidenzintervall für einen Mittelwert
-- [ ] gepaarter \(t\)-Test
+- [ ] $t$-Konfidenzintervall für einen Mittelwert
+- [ ] gepaarter $t$-Test
 - [ ] Pearson-Korrelation und einfache lineare Regression
 - [ ] Confusion Matrix mit Accuracy, Precision, Recall und F1
 
@@ -185,7 +185,7 @@ Boxplot-Grenzen sind Prüfsignale und keine automatische Löschregel.
 
 **Vorab festgelegte Entscheidungen:**
 
-Das Signifikanzniveau wird als \(\alpha\) angegeben. \(d_i\) bezeichnet die Differenz im Paar \(i\).
+Das Signifikanzniveau wird als $\alpha$ angegeben. $d_i$ bezeichnet die Differenz im Paar $i$.
 
 | Entscheidung         | Eintrag |
 | -------------------- | ------- |
@@ -224,10 +224,10 @@ Entscheidungen müssen vor der Ergebnisdeutung feststehen.
 
 Dabei werden die Verfahren benannt, zum Beispiel:
 
-- „\(95\thinspace\%\)-**Wilson**-Konfidenzintervall \([L;U]\)“,
-- „\(95\thinspace\%\)-\(t\)-Konfidenzintervall für \(\mu\)“,
-- „gepaarter \(t\)-Test: \(t(df)=\ldots,\ p=\ldots\)“,
-- „Pearson-\(r\), Regressionsgerade und Residuum“,
+- „$95\thinspace\%$-**Wilson**-Konfidenzintervall $[L;U]$“,
+- „$95\thinspace\%$-$t$-Konfidenzintervall für $\mu$“,
+- „gepaarter $t$-Test: $t(df)=\ldots,\ p=\ldots$“,
+- „Pearson-$r$, Regressionsgerade und Residuum“,
 - „Accuracy, Precision, Recall und F1 auf den Testdaten“.
 
 **Manuelle Plausibilitätskontrolle eines Schlüsselwerts:**
@@ -318,7 +318,7 @@ umbenannte Karten mehrerer Personen gelten nicht als individuelle Evidenz.
 
 ---
 
-**Abgelesener Wert einschließlich \(n\), Einheit oder Klasse:**
+**Abgelesener Wert einschließlich $n$, Einheit oder Klasse:**
 
 ---
 
@@ -385,9 +385,9 @@ Begründung:**
       eindeutig.
 - [ ] Jede Variable hat Skalenniveau und Einheit bzw. Kategorien.
 - [ ] Alle berichteten Anteile nennen Zähler und Nenner.
-- [ ] \(n\), fehlende Fälle und bei Paaranalysen \(n_{\mathrm{Paare}}\) sind
+- [ ] $n$, fehlende Fälle und bei Paaranalysen $n_{\mathrm{Paare}}$ sind
       sichtbar.
-- [ ] Deskriptive Division durch \(n\) und Stichprobenschätzung mit \(n-1\)
+- [ ] Deskriptive Division durch $n$ und Stichprobenschätzung mit $n-1$
       werden nicht verwechselt.
 - [ ] Darstellung, Kennzahlen und Verfahren passen zu Frage und Skalen.
 - [ ] Voraussetzungen sind geprüft und nicht nur aufgezählt.
@@ -467,7 +467,7 @@ Begründung:**
 
 ### D. Verfahrenswahl und Voraussetzungen – 12 Punkte
 
-\(\alpha\) bezeichnet das Signifikanzniveau.
+$\alpha$ bezeichnet das Signifikanzniveau.
 
 | prüfbare Evidenz                                                                            | Punkte |
 | ------------------------------------------------------------------------------------------- | -----: |
@@ -528,9 +528,9 @@ Begründung:**
 
 ### 5.2 Gesamtpunktzahl
 
-\[
+$$
 Gesamt=A+B+C+D+E+F+G+H+I
-\]
+$$
 
 |  Punkte | Leistungsbeschreibung                          |
 | ------: | ---------------------------------------------- |

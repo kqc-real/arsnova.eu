@@ -135,7 +135,7 @@ Vertiefungen dürfen erst nach gesichertem zugehörigem Pflichtkern eingesetzt w
 
 Das Modul beruht auf sechs Prinzipien:
 
-1. **Statistik lesen vor Statistik rechnen:** Fertige Werte wie \(r=0{,}72\), \(p=0{,}03\) oder ein Intervall \([0{,}71;0{,}79]\) werden zunächst sprachlich entschlüsselt.
+1. **Statistik lesen vor Statistik rechnen:** Fertige Werte wie $r=0{,}72$, $p=0{,}03$ oder ein Intervall $[0{,}71;0{,}79]$ werden zunächst sprachlich entschlüsselt.
 2. **Konzept vor Formalismus:** Ein Problem und eine anschauliche Simulation stehen vor Definition und Formel.
 3. **Eine wiederkehrende, quellenkritische Fallstudie:** ARSnova-Daten schaffen Zusammenhang zwischen den Themen und reduzieren fachfremde Kontextwechsel.
 4. **Aktives Abrufen und verteilte Wiederholung:** Frühere Inhalte kehren in jeder Woche zurück.
@@ -220,11 +220,11 @@ Zu Beginn der Folgewoche werden nur wenige diagnostisch ergiebige Fragen live au
 - Welche Aussage lässt sich von einer Lehrveranstaltungsstichprobe auf eine größere Population übertragen – und welche nicht?
 - Wie unterscheiden sich Trainings- und Testleistung eines Klassifikationssystems?
 - Wann sind Accuracy, Precision, Recall oder binärer F1-Score die angemessene Bewertungsgröße?
-- Warum sind bei Systemlatenzen Median, \(p_{95}\) und \(p_{99}\) oft informativer als nur ein Mittelwert?
+- Warum sind bei Systemlatenzen Median, $p_{95}$ und $p_{99}$ oft informativer als nur ein Mittelwert?
 
 ### 5.2 Datenquellen und tatsächlich verfügbare Auswertungen
 
-Die Tabelle verwendet die Schreibweise \(p_{95}\), \(p_{99}\).
+Die Tabelle verwendet die Schreibweise $p_{95}$, $p_{99}$.
 
 | Datenbaustein                   | Herkunft und Zugriff                                                                                                                 | Statistische Verwendung und Grenze                                                                                                                                                             |
 | ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -242,7 +242,7 @@ Jeder Datenbaustein trägt eine Herkunftskennzeichnung: **LIVE** (eigene Erhebun
 
 Für die Lehrmaterialien wird ein schlanker, dokumentierter Datensatz geführt. Der folgende Katalog beschreibt eine didaktische Zieltabelle, nicht ein vorhandenes ARSnova-CSV-Schema. Verbindlich sind das [Datenwörterbuch](./P0-03_Datenwoerterbuch_Provenienz.md) und der [Datenmanagement- und Exportplan](./P0-02_Datenmanagement_Exportplan.md): LIVE-Frageaggregate bleiben von Einzelwert- und Paartabellen getrennt; Einzelantworten, vollständige Paare und Systemrequests werden für Lernaufgaben ausschließlich als freigegebene LEHRDATEN verwendet. Eine Zeile hat jeweils genau eine Beobachtungseinheit.
 
-Die Tabelle verwendet die Schreibweise \(p_{95}=121\text{ ms}\).
+Die Tabelle verwendet die Schreibweise $p_{95}=121\text{ ms}$.
 
 | Variable                            | Typ/Skala        | Beispiel           | Hinweis                                                                                                         |
 | ----------------------------------- | ---------------- | ------------------ | --------------------------------------------------------------------------------------------------------------- |
@@ -281,17 +281,17 @@ Die konkreten Verarbeitungs- und Löschfristen stehen ausschließlich im [Datenm
 
 **Schätzen ist nicht Selbstauskunft.** Eine Frage nach dem eigenen Arbeitsweg hat keine gemeinsame richtige Referenz. Für NUMERIC_ESTIMATE verwenden wir beispielsweise eine vorgängig vorbereitete, zunächst verdeckte Tabelle mit 20 Servicezeiten und bekanntem Mittelwert von 120 Sekunden. Die Gruppe schätzt diesen Mittelwert anhand einer Grafik. Referenz, Einheit, Plausibilitätsgrenzen und Toleranzband werden dokumentiert. Das Toleranzband bewertet Antworten; es ist **kein Konfidenzintervall**. Ein enges Plausibilitätsband schneidet mögliche Antworten ab und verändert die beobachtete Verteilung (Q2).
 
-**Angezeigte Statistik und Formelsammlung abgleichen.** Die Funktion buildNumericStats dividiert die Quadratsumme durch \(n\). A5/A6 verwenden dagegen \(n-1\) für den Stichprobenschätzer. Bei \(n>1\) gilt für ungerundete Werte:
+**Angezeigte Statistik und Formelsammlung abgleichen.** Die Funktion buildNumericStats dividiert die Quadratsumme durch $n$. A5/A6 verwenden dagegen $n-1$ für den Stichprobenschätzer. Bei $n>1$ gilt für ungerundete Werte:
 
-\[
+$$
 s=s_{\mathrm{des}}\sqrt{\frac{n}{n-1}}
-\]
+$$
 
-ARSnova verwendet für Quartile die sortierten Werte an den nullbasierten Indizes \(\mathrm{floor}(n/4)\) und \(\min(\mathrm{floor}(3n/4),\thinspace{}n-1)\). Tabellenprogramme und JASP können andere Konventionen verwenden. Diese app-spezifische Implementierung ist Vertiefung V2 und nur nach gesichertem Kern zu vergleichen; sie ist weder summativ prüfbar noch ein Pflichtrechenverfahren. Für Handrechnungen wird die verwendete Konvention in der Aufgabe genannt; die Softwareanzeige ist keine universelle Quartilsdefinition (Q3).
+ARSnova verwendet für Quartile die sortierten Werte an den nullbasierten Indizes $\mathrm{floor}(n/4)$ und $\min(\mathrm{floor}(3n/4),\thinspace{}n-1)$. Tabellenprogramme und JASP können andere Konventionen verwenden. Diese app-spezifische Implementierung ist Vertiefung V2 und nur nach gesichertem Kern zu vergleichen; sie ist weder summativ prüfbar noch ein Pflichtrechenverfahren. Für Handrechnungen wird die verwendete Konvention in der Aufgabe genannt; die Softwareanzeige ist keine universelle Quartilsdefinition (Q3).
 
-**Zwei Runden und Paarung unterscheiden.** Hauptergebnis und Confidence-Auswertung verwenden Runde 2, sobald Runde-2-Antworten vorliegen; fehlende Zweitantworten werden dort nicht mit Erstantworten aufgefüllt. Zusätzlich enthält die numerische Auswertung aggregierte Rundenvergleiche. Deren Vorhandensein bedeutet nicht, dass eine personweise Paartabelle exportiert wird. Für den gepaarten t-Test sind vollständige Paare separat erforderlich. Aus \(n\), Mittelwert und Standardabweichung beider Runden allein lässt sich die Streuung der individuellen Differenzen nicht bestimmen (Q3–Q5, Q10).
+**Zwei Runden und Paarung unterscheiden.** Hauptergebnis und Confidence-Auswertung verwenden Runde 2, sobald Runde-2-Antworten vorliegen; fehlende Zweitantworten werden dort nicht mit Erstantworten aufgefüllt. Zusätzlich enthält die numerische Auswertung aggregierte Rundenvergleiche. Deren Vorhandensein bedeutet nicht, dass eine personweise Paartabelle exportiert wird. Für den gepaarten t-Test sind vollständige Paare separat erforderlich. Aus $n$, Mittelwert und Standardabweichung beider Runden allein lässt sich die Streuung der individuellen Differenzen nicht bestimmen (Q3–Q5, Q10).
 
-**Nenner sichtbar halten.** Die Zahlen der eingeschriebenen Studierenden, der anwesenden Personen, der verbundenen Geräte, der Antworten und der vollständigen Paare sind verschieden. MC-Optionshäufigkeiten können sich auf mehr als \(100\thinspace\%\) summieren. Für den Anteil fachlich korrekter Antworten verwenden wir correctCount und incorrectCount, nicht Quizpunkte oder die Summe korrekter Optionsnennungen (Q3).
+**Nenner sichtbar halten.** Die Zahlen der eingeschriebenen Studierenden, der anwesenden Personen, der verbundenen Geräte, der Antworten und der vollständigen Paare sind verschieden. MC-Optionshäufigkeiten können sich auf mehr als $100\thinspace\%$ summieren. Für den Anteil fachlich korrekter Antworten verwenden wir correctCount und incorrectCount, nicht Quizpunkte oder die Summe korrekter Optionsnennungen (Q3).
 
 **Selbsteinschätzung ist ordinal.** Die Confidence-Matrix verwendet 1–2 / 3 / 4–5. Ein eigenständiges RATING zur allgemeinen Sicherheit ist keine automatisch mit einer konkreten Antwort verknüpfte Confidence-Messung. Bei aktivierter Confidence ist deren Angabe Bestandteil der Abgabe; die Lehrperson kann sie deaktivieren. Abschlussaggregate und Export unterdrücken Confidence-Fragen mit weniger als fünf entsprechenden Antworten. Kleine bzw. unterdrückte Zellen werden nicht als Nullwerte interpretiert (Q4, Q5, Q12).
 
@@ -299,7 +299,7 @@ ARSnova verwendet für Quartile die sortierten Werte an den nullbasierten Indize
 
 ### 5.6 Konkrete Fallstudienstränge und Transfer
 
-Die Tabelle verwendet die Schreibweise \(p_{95}\), \(p_{99}\).
+Die Tabelle verwendet die Schreibweise $p_{95}$, $p_{99}$.
 
 | Strang                                | Lernaufgabe                                                                                | Verwendung    | Transfer für BWL/Management; WI/Informatik                                                |
 | ------------------------------------- | ------------------------------------------------------------------------------------------ | ------------- | ----------------------------------------------------------------------------------------- |
@@ -310,7 +310,7 @@ Die Tabelle verwendet die Schreibweise \(p_{95}\), \(p_{99}\).
 | S5: Last und Latenz                   | Synthetische Tabelle unabhängiger Lastläufe: gleiches System, Lastniveau und Medianlatenz  | Woche 8       | Kapazitätsplanung; einfache Regression und Extrapolation                                  |
 | S6: Automatisch zuordnen oder prüfen? | binäre LEHRDATEN-Matrix und Fehlkosten im Kern; Q&A-Seed-Evaluation/Coverage nur als V4/V6 | Wochen 4, 9   | Serviceanfragen und manuelle Nachbearbeitung; Q&A-Systempfad nur als optionale Vertiefung |
 
-Der Strang S5 ist eine neue didaktische Ergänzung. Für genau 16 synthetische Läufe werden Lastniveau, Medianlatenz, Szenario und Quellenstatus dokumentiert; Hardware und Requestmix bleiben im Lehrmodell konstant. Die Streuung zwischen Läufen wird nicht aus veröffentlichten \(p_{95}\)/\(p_{99}\)-Werten erfunden. Der betriebliche Parallelkontext steht als zahlen- und handlungsgleiche Aufgabe in der [Transfermatrix](./P0-03_Transfermatrix_BWL_WI.md); er wird nicht als zusätzlicher Produktionsdatensatz ausgegeben.
+Der Strang S5 ist eine neue didaktische Ergänzung. Für genau 16 synthetische Läufe werden Lastniveau, Medianlatenz, Szenario und Quellenstatus dokumentiert; Hardware und Requestmix bleiben im Lehrmodell konstant. Die Streuung zwischen Läufen wird nicht aus veröffentlichten $p_{95}$/$p_{99}$-Werten erfunden. Der betriebliche Parallelkontext steht als zahlen- und handlungsgleiche Aufgabe in der [Transfermatrix](./P0-03_Transfermatrix_BWL_WI.md); er wird nicht als zusätzlicher Produktionsdatensatz ausgegeben.
 
 ### 5.7 Semesterprodukt der Fallstudie
 
@@ -346,7 +346,7 @@ Die [Statistikbefund-Vorlage](./P0-03_Statistikbefund_Vorlage_Rubrik.md) wird ab
 
 ## 6. Inhalts- und Lerneinheitenstruktur
 
-Die Tabelle verwendet die Schreibweise \(n-1\).
+Die Tabelle verwendet die Schreibweise $n-1$.
 
 | Block                            | Wochen | Inhaltlicher Schwerpunkt                                                                  | Fachbegriffe                                                                                                                                                                                                                                 | Methoden & Techniken                                                                                                                                                                                                    | Kompakter Formelbezug                                                | Beitrag der ARSnova-Fallstudie                                                                                               |
 | -------------------------------- | -----: | ----------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
@@ -366,152 +366,152 @@ Die folgenden Kürzel bilden den konzeptionellen Kern kompakt ab und stehen auß
 
 **A1 – Relative Häufigkeit**
 
-\[
+$$
 h_i=\frac{n_i}{n}
-\]
+$$
 
 **A2 – Arithmetisches Mittel**
 
-\[
+$$
 \bar{x}=\frac{1}{n}\sum_{i=1}^{n}x_i
-\]
+$$
 
 **A3 – Spannweite**
 
-\[
+$$
 R=x_{\max}-x_{\min}
-\]
+$$
 
 **A4 – Interquartilsabstand**
 
-\[
+$$
 IQR=Q_3-Q_1
-\]
+$$
 
 **A5 – Stichprobenvarianz**
 
-\[
+$$
 s^2=\frac{1}{n-1}\sum_{i=1}^{n}(x_i-\bar{x})^2
-\]
+$$
 
 **A6 – Stichprobenstandardabweichung**
 
-\[
+$$
 s=\sqrt{s^2}
-\]
+$$
 
 #### Block B – Unsicherheit verstehen
 
 **B1 – Gegenereignis**
 
-\[
+$$
 P(\overline A)=1-P(A)
-\]
+$$
 
 **B2 – Bedingte Wahrscheinlichkeit**
 
-\[
+$$
 P(A\mid B)=\frac{P(A\cap B)}{P(B)}
-\]
+$$
 
 **B3 – Multiplikationsregel**
 
-\[
+$$
 P(A\cap B)=P(A\mid B)\cdot P(B)
-\]
+$$
 
 **B4 – Binomialwahrscheinlichkeit**
 
-\[
+$$
 P(X=k)=\binom{n}{k}p^k(1-p)^{n-k}
-\]
+$$
 
 **B5 – Standardisierung**
 
-\[
+$$
 z=\frac{x-\mu}{\sigma}
-\]
+$$
 
 **B6 – Geschätzter Standardfehler des Mittelwerts**
 
-\[
+$$
 SE(\bar{x})=\frac{s}{\sqrt{n}}
-\]
+$$
 
 #### Block C – Aus Stichproben schließen
 
 **C1 – Geschätzter Standardfehler eines Anteils**
 
-\[
+$$
 SE(\hat p)=\sqrt{\frac{\hat p(1-\hat p)}{n}}
-\]
+$$
 
 **C2 – Approximatives Konfidenzintervall für einen Anteil**
 
-\[
+$$
 KI_p=\hat p\pm z_{1-\alpha/2}\cdot SE(\hat p)
-\]
+$$
 
-C1/C2 sind die einfache Wald-Näherung: nur bei ausreichend großen erwarteten Erfolgs- und Misserfolgszahlen im gewählten Modell einsetzen (Lehrregel: beide mindestens \(10\)). Bei kleinen \(n\) oder Anteilen nahe \(0\)/\(1\) wird ein bereitgestelltes geeignetes Intervall gelesen. Die Wilson-Untergrenze im Q&A-Ranking ist weder der beobachtete Anteil noch das gesamte Intervall; dieser Vergleich gehört ausschließlich zu V1 und wird nicht summativ geprüft. Ein Intervall beseitigt keine Selbstselektionsverzerrung.
+C1/C2 sind die einfache Wald-Näherung: nur bei ausreichend großen erwarteten Erfolgs- und Misserfolgszahlen im gewählten Modell einsetzen (Lehrregel: beide mindestens $10$). Bei kleinen $n$ oder Anteilen nahe $0$/$1$ wird ein bereitgestelltes geeignetes Intervall gelesen. Die Wilson-Untergrenze im Q&A-Ranking ist weder der beobachtete Anteil noch das gesamte Intervall; dieser Vergleich gehört ausschließlich zu V1 und wird nicht summativ geprüft. Ein Intervall beseitigt keine Selbstselektionsverzerrung.
 
 **C3 – Konfidenzintervall für einen Mittelwert**
 
-\[
+$$
 KI_\mu=\bar{x}\pm t_{1-\alpha/2;\thinspace{}n-1}\frac{s}{\sqrt{n}}
-\]
+$$
 
 **C4 – Teststatistik des gepaarten t-Tests**
 
-\[
+$$
 t=\frac{\bar d}{s_d/\sqrt{n}}
-\]
+$$
 
-Für C4 gilt hier: \(d_i\) = absoluter Fehler in Runde 1 minus absoluter Fehler in Runde 2; positive Werte bedeuten Verbesserung. \(n\) zählt vollständige Paare, \(H_0:\mu_d=0\). Voraussetzung der Lehrrechnung sind unabhängige Paare und hinreichend verträgliche Differenzen (bei kleinem \(n\) näherungsweise normal, keine dominierenden Ausreißer). Abhängigkeiten durch Diskussionsgruppen werden als Grenze ausgewiesen.
+Für C4 gilt hier: $d_i$ = absoluter Fehler in Runde 1 minus absoluter Fehler in Runde 2; positive Werte bedeuten Verbesserung. $n$ zählt vollständige Paare, $H_0:\mu_d=0$. Voraussetzung der Lehrrechnung sind unabhängige Paare und hinreichend verträgliche Differenzen (bei kleinem $n$ näherungsweise normal, keine dominierenden Ausreißer). Abhängigkeiten durch Diskussionsgruppen werden als Grenze ausgewiesen.
 
 #### Block D – Zusammenhänge und Modelle
 
 **D1 – Pearson-Korrelation**
 
-\[
+$$
 r=\frac{\sum_{i=1}^{n}(x_i-\bar{x})(y_i-\bar{y})}
 {\sqrt{\sum_{i=1}^{n}(x_i-\bar{x})^2\sum_{i=1}^{n}(y_i-\bar{y})^2}}
-\]
+$$
 
 **D2 – Einfache lineare Regression**
 
-\[
+$$
 \hat y=b_0+b_1x
-\]
+$$
 
 **D3 – Residuum**
 
-\[
+$$
 e_i=y_i-\hat y_i
-\]
+$$
 
 **D4 – Accuracy**
 
-\[
+$$
 Accuracy=\frac{TP+TN}{TP+TN+FP+FN}
-\]
+$$
 
 **D5 – Precision**
 
-\[
+$$
 Precision=\frac{TP}{TP+FP}
-\]
+$$
 
 **D6 – Recall**
 
-\[
+$$
 Recall=\frac{TP}{TP+FN}
-\]
+$$
 
 **D7 – Binärer F1-Score**
 
-\[
+$$
 F1=2\cdot\frac{Precision\cdot Recall}{Precision+Recall}
-\]
+$$
 
 ---
 
@@ -519,9 +519,9 @@ F1=2\cdot\frac{Precision\cdot Recall}{Precision+Recall}
 
 Die Präsenzlehre besteht aus **24 Vorlesungs- beziehungsweise Lerneinheiten à 90 Minuten**. Jede LE umfasst genau zwei aufeinanderfolgende UE. W01, W02, W04, W06, W08 und W10 enthalten je zwei LE beziehungsweise vier UE; W03, W05, W07 und W09 je drei LE beziehungsweise sechs UE. Damit gilt:
 
-\[
+$$
 6\cdot 2\thinspace\text{LE}+4\cdot 3\thinspace\text{LE}=24\thinspace\text{LE}=48\thinspace\text{UE}=36\thinspace\text{Stunden Präsenz}.
-\]
+$$
 
 Die jeweils letzte UE einer Woche ist verbindlich der gemeinsame MC-Test-Abschluss: 32 Minuten erster Durchlauf im Modus `practice`, 10 Minuten Besprechung aggregierter Ergebnisse, Lösungen und Distraktoren sowie 3 Minuten Sicherung des Spaced-Repetition-Auftrags. Der Test ist technisch untimiert; die 32 Minuten sind ein organisatorischer Richtwert. Die fachliche Erarbeitung und der JASP-Wochenertrag werden in der ersten UE dieser letzten LE abgeschlossen.
 
@@ -568,7 +568,7 @@ JASP 0.98.1 ist in jeder Woche verbindlich. Studierende installieren die frei ve
 
 **Wochenziele:** Die Studierenden erklären, warum Lage allein nicht genügt, und berechnen beziehungsweise interpretieren Spannweite, Quartile, IQR, Varianz und Standardabweichung.
 
-Die Tabelle verwendet die Schreibweise \(n-1\), \(p_{95}\), \(p_{99}\).
+Die Tabelle verwendet die Schreibweise $n-1$, $p_{95}$, $p_{99}$.
 
 | LE (UE)         | Inhalt und Ablauf                                                                                                                                                                                          | ARSnova-/JASP-Bezug                                                                                            | Lernprodukt/Evidenz                                                          |
 | --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
@@ -606,9 +606,9 @@ Die Tabelle verwendet die Schreibweise \(n-1\), \(p_{95}\), \(p_{99}\).
 
 ## Woche 6 – Schätzen und Konfidenzintervalle
 
-**Wochenziele:** Die Studierenden unterscheiden Punkt- und Intervallschätzung, berechnen einfache Intervalle mit Formelsammlung und vermeiden Fehlinterpretationen eines \(95\thinspace\%\)-Konfidenzintervalls.
+**Wochenziele:** Die Studierenden unterscheiden Punkt- und Intervallschätzung, berechnen einfache Intervalle mit Formelsammlung und vermeiden Fehlinterpretationen eines $95\thinspace\%$-Konfidenzintervalls.
 
-Die Tabelle verwendet die Schreibweise \(n-1\).
+Die Tabelle verwendet die Schreibweise $n-1$.
 
 | LE (UE)          | Inhalt und Ablauf                                                                                                                                                                                      | ARSnova-/JASP-Bezug                                                                                                                             | Lernprodukt/Evidenz                                                                              |
 | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
@@ -622,7 +622,7 @@ Die Tabelle verwendet die Schreibweise \(n-1\).
 
 **Wochenziele:** Die Studierenden erklären die Logik eines Hypothesentests, interpretieren p-Werte und beurteilen einen einfachen Vorher-Nachher-Vergleich inhaltlich.
 
-Die Tabelle verwendet die Schreibweise \(H_0\), \(H_1\).
+Die Tabelle verwendet die Schreibweise $H_0$, $H_1$.
 
 | LE (UE)          | Inhalt und Ablauf                                                                                                                                                                                                               | ARSnova-/JASP-Bezug                                                                                                            | Lernprodukt/Evidenz                                                                                  |
 | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------- |
@@ -727,7 +727,7 @@ Die Klausur prüft nicht das Auswendiglernen von Formeln, sondern deren angemess
 
 ### 9.3 Beispiel für eine integrierte Klausuraufgabe
 
-> In einem konstruierten LEHRDATEN-Auszug (`source_ref=P0-03-PROBEKLAUSUR-A3-WILSON-V1`) beantworten 37 von 52 Studierenden eine Frage korrekt. Ein \(95\thinspace\%\)-Wilson-Konfidenzintervall für den zugrunde liegenden Anteil wird gerundet mit \([0{,}58;0{,}82]\) angegeben.
+> In einem konstruierten LEHRDATEN-Auszug (`source_ref=P0-03-PROBEKLAUSUR-A3-WILSON-V1`) beantworten 37 von 52 Studierenden eine Frage korrekt. Ein $95\thinspace\%$-Wilson-Konfidenzintervall für den zugrunde liegenden Anteil wird gerundet mit $[0{,}58;0{,}82]$ angegeben.
 >
 > 1. Berechnen Sie den beobachteten Anteil korrekter Antworten.
 > 2. Interpretieren Sie das Intervall im Kontext.
@@ -793,7 +793,7 @@ Gültige `.jasp`-Dateien und Laufzeitexporte entstehen erst im geschützten Lehr
 - Aggregationsrunde und ausgelassene Fragen prüfen: nie geöffnete/ausgelassene Fragen fehlen fachlich im Bericht, geöffnete ohne Antworten erscheinen als „Keine Antworten“ (Q10),
 - Einzelwert-, Paar- und Regressionstabellen ausschließlich als freigegebene LEHRDATEN vorbereiten; keine Rohwerte oder Paare aus Aggregaten ableiten,
 - Offline-Fallback mit lokalem Fragenbestand, Antwortkarten/Zählbogen und vorab erzeugtem JASP-Referenzoutput bereithalten,
-- bei LIVE-Daten stets \(n\), fehlende Antworten, Runde und Freigabestatus sichtbar machen und den Löschhandoff nach Datenmanagementplan auslösen.
+- bei LIVE-Daten stets $n$, fehlende Antworten, Runde und Freigabestatus sichtbar machen und den Löschhandoff nach Datenmanagementplan auslösen.
 
 ### 11.3 Gleichwertiger Zugang
 
@@ -831,7 +831,7 @@ Bewusst **nicht** vertieft werden:
 - vollständige Herleitung der t-Verteilung,
 - multiple oder logistische Regression in voller mathematischer Form,
 - Softmax, Cross-Entropy und Perplexity als Rechenstoff,
-- Brier Score, Expected Calibration Error, Cohen-\(\kappa\), Krippendorff-\(\alpha\) und komplexe Effektgrößen,
+- Brier Score, Expected Calibration Error, Cohen-$\kappa$, Krippendorff-$\alpha$ und komplexe Effektgrößen,
 - Programmierung und komplexe Paketinstallation als Zugangshürde; die einmalige JASP-Installation wird mit einer Kurzanleitung unterstützt.
 
 Zusätzlich sind V1 Wilson-Ranking, V2 app-spezifische Quartilimplementierung, V3 Macro-F1, V4 Coverage/Schwellenwahl, V5 Kalibrierung und V6 Q&A-NLP nur nach gesichertem Kern zulässige Anschauungsvertiefungen. Sie werden nicht summativ geprüft. JASP-Ausgaben des Pflichtkerns werden gelesen und interpretiert; Softwarebedienung und Programmierung sind kein Klausurgegenstand.

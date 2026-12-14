@@ -27,7 +27,7 @@
    Produktdetails von ARSnova oder JASP abgefragt.
 7. Ein ausdrücklich als **Wilson** bezeichnetes Intervall wird als
    Wilson-Intervall gelesen. Es wird nicht mit der Wald-Formel nachgerechnet.
-8. Kritische \(z\)- und \(t\)-Werte stehen jeweils in der Aufgabe, sofern sie
+8. Kritische $z$- und $t$-Werte stehen jeweils in der Aufgabe, sofern sie
    benötigt werden.
 
 ## Verbindliche Punkte- und Minutenplanung
@@ -88,9 +88,9 @@ konnte genau eine Option wählen.
 
 Die fünf Schätzwerte in Sekunden lauten:
 
-\[
+$$
 100,\ 110,\ 120,\ 130,\ 140
-\]
+$$
 
 Die ARSnova-Zusammenfassung zeigt:
 
@@ -118,13 +118,13 @@ würde.
 
 #### d) Positive Anwendung – 3 Punkte · 5 Minuten
 
-Berechnen Sie aus den fünf Einzelwerten die Stichprobenvarianz \(s^2\) und die
-Stichprobenstandardabweichung \(s\) mit Division durch \(n-1\). Zeigen Sie,
+Berechnen Sie aus den fünf Einzelwerten die Stichprobenvarianz $s^2$ und die
+Stichprobenstandardabweichung $s$ mit Division durch $n-1$. Zeigen Sie,
 warum das Ergebnis von der ARSnova-Anzeige abweicht.
 
 #### e) Interpretation – 2 Punkte · 3 Minuten
 
-Interpretieren Sie \(s\) in einem vollständigen Satz mit Kontext und Einheit.
+Interpretieren Sie $s$ in einem vollständigen Satz mit Kontext und Einheit.
 Formulieren Sie keine Aussage, die für jeden Einzelwert gelten müsste.
 
 ---
@@ -139,10 +139,10 @@ Formulieren Sie keine Aussage, die für jeden Einzelwert gelten müsste.
 
 Für 100 anonymisierte Einzelantworten wurde festgehalten:
 
-- \(W\): Die Antwort war fachlich falsch.
-- \(F\): Das zugehörige Konzept wurde für eine Wiederholung markiert.
+- $W$: Die Antwort war fachlich falsch.
+- $F$: Das zugehörige Konzept wurde für eine Wiederholung markiert.
 
-\(\overline F\) steht für nicht markierte Konzepte und \(\overline W\) für fachlich richtige Antworten.
+$\overline F$ steht für nicht markierte Konzepte und $\overline W$ für fachlich richtige Antworten.
 
 | Antwort    | F: markiert | F̄: nicht markiert |   Summe |
 | ---------- | ----------: | ----------------: | ------: |
@@ -152,28 +152,28 @@ Für 100 anonymisierte Einzelantworten wurde festgehalten:
 
 Ein gesondertes idealisiertes Übungsmodell nimmt für drei gleichartige
 Abruffragen unabhängige Versuche mit konstanter
-Erfolgswahrscheinlichkeit \(p=0{,}70\) an.
+Erfolgswahrscheinlichkeit $p=0{,}70$ an.
 
 ### Teilaufgaben
 
 #### a) Positive Anwendung – 2 Punkte · 3 Minuten
 
-Berechnen Sie \(P(W\cup F)\) mit der Additionsregel.
+Berechnen Sie $P(W\cup F)$ mit der Additionsregel.
 
 #### b) Bayes-Denken – 3 Punkte · 5 Minuten
 
-Berechnen Sie \(P(W\mid F)\) und \(P(F\mid W)\). Erklären Sie in einem Satz,
+Berechnen Sie $P(W\mid F)$ und $P(F\mid W)$. Erklären Sie in einem Satz,
 warum die beiden Wahrscheinlichkeiten verschiedene Fragen beantworten.
 
 #### c) Positive Anwendung – 2 Punkte · 3 Minuten
 
-Für das idealisierte Übungsmodell gilt \(X\sim Bin(3;0{,}70)\). Berechnen Sie
+Für das idealisierte Übungsmodell gilt $X\sim Bin(3;0{,}70)$. Berechnen Sie
 die Wahrscheinlichkeit, genau zwei Fragen richtig zu beantworten.
 
 #### d) Negative Modellprüfung – 2 Punkte · 3 Minuten
 
 Im echten kumulativen MC-Test reichen die beobachteten Lösungsquoten
-verschiedener Items von \(0{,}42\) bis \(0{,}90\); außerdem beantworten dieselben Personen
+verschiedener Items von $0{,}42$ bis $0{,}90$; außerdem beantworten dieselben Personen
 mehrere Items. Nennen Sie zwei Bedingungen des Binomialmodells, die deshalb
 für die Gesamtzahl richtiger Antworten fraglich sind.
 
@@ -191,7 +191,7 @@ Für das konstruierte Aufgabenaggregat gilt: Bei einer Konzeptfrage antworteten
 37 von 52 Personen korrekt. Für den zugrunde liegenden Anteil wurde aus diesen
 Daten folgendes Leseintervall bereitgestellt:
 
-> **\(95\thinspace\%\)-Wilson-Konfidenzintervall:** \([0{,}577;\ 0{,}817]\)
+> **$95\thinspace\%$-Wilson-Konfidenzintervall:** $[0{,}577;\ 0{,}817]$
 
 ### Auszug B: JASP Descriptives (LEHRDATEN)
 
@@ -203,18 +203,18 @@ Die Variable `service_time_s` enthält unabhängige Servicezeiten in Sekunden.
 | ---------------- | ------: | ------: | ---------------: |
 | `service_time_s` |      12 | 120,000 |           15,000 |
 
-Für das \(95\thinspace\%\)-\(t\)-Konfidenzintervall ist gegeben:
+Für das $95\thinspace\%$-$t$-Konfidenzintervall ist gegeben:
 
-\[
+$$
 t_{0{,}975;\thinspace11}=2{,}201
-\]
+$$
 
 ### Teilaufgaben
 
 #### a) Positive Anwendung – 2 Punkte · 3 Minuten
 
-Berechnen Sie für Auszug A den beobachteten Anteil \(\hat p\) und seinen
-geschätzten Standardfehler \(SE(\hat p)\). Berechnen Sie kein zweites
+Berechnen Sie für Auszug A den beobachteten Anteil $\hat p$ und seinen
+geschätzten Standardfehler $SE(\hat p)$. Berechnen Sie kein zweites
 Konfidenzintervall.
 
 #### b) Positive Interpretation – 2 Punkte · 3 Minuten
@@ -226,17 +226,17 @@ Kontext.
 
 Widerlegen Sie mit zwei fachlichen Gründen die Aussage:
 
-> „Das Intervall zeigt, dass \(95\thinspace\%\) aller BWL-Studierenden zwischen \(57{,}7\thinspace\%\) und
-> \(81{,}7\thinspace\%\) der Fragen richtig beantworten.“
+> „Das Intervall zeigt, dass $95\thinspace\%$ aller BWL-Studierenden zwischen $57{,}7\thinspace\%$ und
+> $81{,}7\thinspace\%$ der Fragen richtig beantworten.“
 
 #### d) Positive Anwendung – 3 Punkte · 4 Minuten
 
-Berechnen Sie aus Auszug B das \(95\thinspace\%\)-\(t\)-Konfidenzintervall für die mittlere
+Berechnen Sie aus Auszug B das $95\thinspace\%$-$t$-Konfidenzintervall für die mittlere
 Servicezeit. Interpretieren Sie es in einem Satz.
 
 ---
 
-## Aufgabe 4 – Gepaarter \(t\)-Test mit JASP
+## Aufgabe 4 – Gepaarter $t$-Test mit JASP
 
 **9 Punkte · 14 Minuten**
 
@@ -248,9 +248,9 @@ Sekunden berechnet.
 
 Definiert ist
 
-\[
+$$
 d_i=\lvert Fehler_{i,R1}\rvert-\lvert Fehler_{i,R2}\rvert.
-\]
+$$
 
 Positive Differenzen bedeuten damit eine Verbesserung.
 
@@ -260,8 +260,8 @@ Positive Differenzen bedeuten damit eine Verbesserung.
 | --------------------- | --: | --------------: | ------------: | ------------: | ----: | --: | ------------: | ----------------------: |
 | Fehler R1 – Fehler R2 |  10 |           4,000 |         5,000 |         1,581 | 2,530 |   9 |         0,032 |          [0,423; 7,577] |
 
-Es gelten \(\alpha=0{,}05\) und
-\(t_{0{,}975;\thinspace9}=2{,}262\).
+Es gelten $\alpha=0{,}05$ und
+$t_{0{,}975;\thinspace9}=2{,}262$.
 
 ### Teilaufgaben
 
@@ -273,18 +273,18 @@ einer positiven Differenz.
 #### b) Hypothesen – 2 Punkte · 3 Minuten
 
 Formulieren Sie die zweiseitige Null- und Alternativhypothese für den
-Populationsmittelwert \(\mu_d\).
+Populationsmittelwert $\mu_d$.
 
 #### c) Positive Anwendung – 2 Punkte · 3 Minuten
 
-Berechnen Sie \(SE(\bar d)\) und \(t\) aus \(n=10\), \(\bar d=4{,}000\) und
-\(s_d=5{,}000\). Vergleichen Sie mit der JASP-Ausgabe.
+Berechnen Sie $SE(\bar d)$ und $t$ aus $n=10$, $\bar d=4{,}000$ und
+$s_d=5{,}000$. Vergleichen Sie mit der JASP-Ausgabe.
 
 #### d) Testentscheidung und Interpretation – 2 Punkte · 3 Minuten
 
-Treffen Sie die Entscheidung bei \(\alpha=0{,}05\) anhand von \(p\) oder des
-kritischen \(t\)-Werts. Interpretieren Sie Richtung und Größenordnung des
-beobachteten Effekts, ohne den \(p\)-Wert als Wahrscheinlichkeit der
+Treffen Sie die Entscheidung bei $\alpha=0{,}05$ anhand von $p$ oder des
+kritischen $t$-Werts. Interpretieren Sie Richtung und Größenordnung des
+beobachteten Effekts, ohne den $p$-Wert als Wahrscheinlichkeit der
 Nullhypothese zu deuten.
 
 #### e) Negative Kausalaussage – 1 Punkt · 2 Minuten
@@ -298,9 +298,9 @@ nicht beweist, dass die Peer-Diskussion die Verbesserung verursacht hat.
 
 **9 Punkte · 13 Minuten**
 
-Zwölf ausdrücklich synthetische Lastläufe bilden **LEHRDATEN**. \(x\) ist die
-Zahl gleichzeitiger Nutzungen, \(y\) die Medianlatenz in Millisekunden. Der
-beobachtete Bereich von \(x\) reicht von 100 bis 500.
+Zwölf ausdrücklich synthetische Lastläufe bilden **LEHRDATEN**. $x$ ist die
+Zahl gleichzeitiger Nutzungen, $y$ die Medianlatenz in Millisekunden. Der
+beobachtete Bereich von $x$ reicht von 100 bis 500.
 
 **source_ref:** `P0-03-PROBEKLAUSUR-A5-REGRESSION-V1`
 
@@ -314,41 +314,41 @@ beobachtete Bereich von \(x\) reicht von 100 bis 500.
 
 **Linear Regression**
 
-Die Tabelle verwendet die Schreibweise \(R^2\).
+Die Tabelle verwendet die Schreibweise $R^2$.
 
 | Modellkennzahl |  Wert |
 | -------------- | ----: |
 | R²             | 0,706 |
 
-Die Tabelle verwendet die Schreibweise \(b_0\), \(b_1\).
+Die Tabelle verwendet die Schreibweise $b_0$, $b_1$.
 
 | Koeffizient                | Estimate |
 | -------------------------- | -------: |
 | Intercept b₀               |   40,000 |
 | gleichzeitige Nutzungen b₁ |    0,180 |
 
-Für einen der zwölf Läufe gilt \(x=300\) und \(y=100\text{ ms}\).
+Für einen der zwölf Läufe gilt $x=300$ und $y=100\text{ ms}$.
 
 ### Teilaufgaben
 
 #### a) Positive Interpretation – 2 Punkte · 3 Minuten
 
-Interpretieren Sie Richtung und Stärke von \(r\). Grenzen Sie die Aussage von
+Interpretieren Sie Richtung und Stärke von $r$. Grenzen Sie die Aussage von
 einem Kausalnachweis ab.
 
 #### b) Modellverständnis – 2 Punkte · 3 Minuten
 
-Interpretieren Sie \(b_1\) mit Einheiten. Erklären Sie, warum \(b_0\) hier
+Interpretieren Sie $b_1$ mit Einheiten. Erklären Sie, warum $b_0$ hier
 nicht zwingend eine sinnvolle reale Betriebssituation beschreibt.
 
 #### c) Positive Anwendung – 3 Punkte · 4 Minuten
 
-Berechnen Sie für \(x=300\) die Vorhersage \(\hat y\) und das Residuum
-\(e=y-\hat y\). Interpretieren Sie das Vorzeichen des Residuums.
+Berechnen Sie für $x=300$ die Vorhersage $\hat y$ und das Residuum
+$e=y-\hat y$. Interpretieren Sie das Vorzeichen des Residuums.
 
 #### d) Negative Transferdiagnose – 2 Punkte · 3 Minuten
 
-Eine Führungskraft setzt \(x=900\) in die Gerade ein und behauptet, der so
+Eine Führungskraft setzt $x=900$ in die Gerade ein und behauptet, der so
 berechnete Wert sei eine sichere Produktionsprognose. Nennen Sie zwei
 fachliche Einwände.
 
@@ -382,13 +382,13 @@ Ein binäres Modell ordnet synthetische neue Testfälle der Zielklasse
 
 Der Train/Test-Auszug ist ein eigener konstruierter Lehrfall. Seine
 Test-Accuracy darf nicht aus der darüberstehenden 100-Fälle-Matrix hergeleitet
-oder mit dem W09-Beispiel \(98\thinspace\%/71\thinspace\%\) gleichgesetzt werden.
+oder mit dem W09-Beispiel $98\thinspace\%/71\thinspace\%$ gleichgesetzt werden.
 
 ### Teilaufgaben
 
 #### a) Matrix lesen – 2 Punkte · 3 Minuten
 
-Ordnen Sie die vier inneren Zellen \(TP\), \(TN\), \(FP\) und \(FN\) zu.
+Ordnen Sie die vier inneren Zellen $TP$, $TN$, $FP$ und $FN$ zu.
 
 #### b) Positive Anwendung – 4 Punkte · 6 Minuten
 
