@@ -97,15 +97,17 @@ Befund.
 
 ### 2.2 Population, Stichprobe und Beobachtungseinheit
 
-| Element                                       | präzise Festlegung |
-| --------------------------------------------- | ------------------ |
-| Zielpopulation                                |                    |
-| tatsächlich untersuchte Stichprobe            |                    |
-| Beobachtungseinheit einer Tabellenzeile       |                    |
-| Erhebungs- oder Auswahlverfahren              |                    |
-| ausgewertetes $n$                             |                    |
-| davon vollständige Paare $n_{\mathrm{Paare}}$ |                    |
-| fehlende bzw. ausgeschlossene Fälle           |                    |
+$n_{\mathrm{Paare}}$ bezeichnet die Zahl der vollständigen Paare.
+
+| Element                                 | präzise Festlegung |
+| --------------------------------------- | ------------------ |
+| Zielpopulation                          |                    |
+| tatsächlich untersuchte Stichprobe      |                    |
+| Beobachtungseinheit einer Tabellenzeile |                    |
+| Erhebungs- oder Auswahlverfahren        |                    |
+| ausgewertetes n                         |                    |
+| davon vollständige Paare                |                    |
+| fehlende bzw. ausgeschlossene Fälle     |                    |
 
 Eingeschriebene Personen, anwesende Personen, verbundene Geräte, abgegebene
 Antworten und vollständige Paare werden nicht gleichgesetzt.
@@ -183,12 +185,14 @@ Boxplot-Grenzen sind Prüfsignale und keine automatische Löschregel.
 
 **Vorab festgelegte Entscheidungen:**
 
-| Entscheidung            | Eintrag |
-| ----------------------- | ------- |
-| $\alpha$                |         |
-| Konfidenzniveau         |         |
-| positive Klasse         |         |
-| Differenzrichtung $d_i$ |         |
+Das Signifikanzniveau wird als $\alpha$ angegeben. $d_i$ bezeichnet die Differenz im Paar $i$.
+
+| Entscheidung         | Eintrag |
+| -------------------- | ------- |
+| α                    |         |
+| Konfidenzniveau      |         |
+| positive Klasse      |         |
+| Differenzrichtung dᵢ |         |
 
 Nicht benötigte Einträge bleiben leer; die fachlich erforderlichen
 Entscheidungen müssen vor der Ergebnisdeutung feststehen.
@@ -205,12 +209,12 @@ Entscheidungen müssen vor der Ergebnisdeutung feststehen.
 
 ---
 
-| Ergebnisart                  | Wert mit Rundung | Einheit | $n$/Nenner |
-| ---------------------------- | ---------------: | ------- | ---------: |
-| Lagekennzahl                 |                  |         |            |
-| Streuungskennzahl            |                  |         |            |
-| Anteil/Häufigkeit            |                  |         |            |
-| weitere deskriptive Kennzahl |                  |         |            |
+| Ergebnisart                  | Wert mit Rundung | Einheit | n/Nenner |
+| ---------------------------- | ---------------: | ------- | -------: |
+| Lagekennzahl                 |                  |         |          |
+| Streuungskennzahl            |                  |         |          |
+| Anteil/Häufigkeit            |                  |         |          |
+| weitere deskriptive Kennzahl |                  |         |          |
 
 **Zentrales Inferenz- oder Modellergebnis:**
 
@@ -220,8 +224,8 @@ Entscheidungen müssen vor der Ergebnisdeutung feststehen.
 
 Dabei werden die Verfahren benannt, zum Beispiel:
 
-- „$95\thinspace\char37$-**Wilson**-Konfidenzintervall $[L;U]$“,
-- „$95\thinspace\char37$-$t$-Konfidenzintervall für $\mu$“,
+- „$95\thinspace\%$-**Wilson**-Konfidenzintervall $[L;U]$“,
+- „$95\thinspace\%$-$t$-Konfidenzintervall für $\mu$“,
 - „gepaarter $t$-Test: $t(df)=\ldots,\ p=\ldots$“,
 - „Pearson-$r$, Regressionsgerade und Residuum“,
 - „Accuracy, Precision, Recall und F1 auf den Testdaten“.
@@ -446,7 +450,7 @@ Begründung:**
 | prüfbare Evidenz                                                                                    | Punkte |
 | --------------------------------------------------------------------------------------------------- | -----: |
 | Quellenstatus LIVE (nur formativ), REPO/LEHRDATEN, Referenz, Datum und Datenversion nachvollziehbar |      3 |
-| gültiges $n$, fehlende Werte, Ausschlüsse und gegebenenfalls vollständige Paare transparent         |      3 |
+| gültiges n, fehlende Werte, Ausschlüsse und gegebenenfalls vollständige Paare transparent           |      3 |
 | Prüf-, Bereinigungs- und Filterentscheidungen sind reproduzierbar und sachlich begründet            |      3 |
 | Auswahlverzerrung, Datenschutz, Aggregationsrunde und Datenherkunft werden angemessen begrenzt      |      3 |
 | **Maximum B**                                                                                       | **12** |
@@ -463,13 +467,15 @@ Begründung:**
 
 ### D. Verfahrenswahl und Voraussetzungen – 12 Punkte
 
-| prüfbare Evidenz                                                                                   | Punkte |
-| -------------------------------------------------------------------------------------------------- | -----: |
-| inferenzstatistisches oder modellbezogenes Verfahren passt zu Frage, Skalen und Design             |      4 |
-| konkrete Voraussetzungen werden mit Daten oder Grafik geprüft und zutreffend beurteilt             |      4 |
-| Konfidenzniveau, $\alpha$, Hypothesen, Differenzrichtung oder positive Klasse sind vorab eindeutig |      2 |
-| Grenzen des Verfahrens bzw. eine sachlich mögliche Alternative werden erklärt                      |      2 |
-| **Maximum D**                                                                                      | **12** |
+$\alpha$ bezeichnet das Signifikanzniveau.
+
+| prüfbare Evidenz                                                                            | Punkte |
+| ------------------------------------------------------------------------------------------- | -----: |
+| inferenzstatistisches oder modellbezogenes Verfahren passt zu Frage, Skalen und Design      |      4 |
+| konkrete Voraussetzungen werden mit Daten oder Grafik geprüft und zutreffend beurteilt      |      4 |
+| Konfidenzniveau, α, Hypothesen, Differenzrichtung oder positive Klasse sind vorab eindeutig |      2 |
+| Grenzen des Verfahrens bzw. eine sachlich mögliche Alternative werden erklärt               |      2 |
+| **Maximum D**                                                                               | **12** |
 
 ### E. JASP und Reproduzierbarkeit – 10 Punkte
 
@@ -485,7 +491,7 @@ Begründung:**
 
 | prüfbare Evidenz                                                                                                | Punkte |
 | --------------------------------------------------------------------------------------------------------------- | -----: |
-| Punktschätzer und deskriptive Ergebnisse enthalten $n$, Nenner und Einheit                                      |      3 |
+| Punktschätzer und deskriptive Ergebnisse enthalten n, Nenner und Einheit                                        |      3 |
 | Intervall, Test oder Modell ist vollständig berichtet; Wilson/Wald bzw. Testdatensatz sind eindeutig bezeichnet |      4 |
 | Einsetzung, Vorzeichen, Nullnenner-Konvention und Rundung sind rechnerisch korrekt                              |      3 |
 | Ergebnissatz deutet Größe und Richtung im Kontext und trennt statistische von praktischer Bedeutung             |      4 |

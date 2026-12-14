@@ -270,9 +270,11 @@ Wenn du diese Fragen stellen und begründet beantworten kannst, hast du den wich
 ## Deine Startunterlagen
 
 - [Mathematische Voraussetzungen](./Mathematische_Voraussetzungen.md)
-- [Formelsammlung Statistik](./P0-03_Formelsammlung_Statistik.md)
-- [JASP-Analyseleitfaden](./P0-03_JASP_Analyseleitfaden.md)
+- [Formelsammlung Statistik](./P0-03_Formelsammlung_Statistik.md) · [PDF](./Formelsammlung-Statistik.pdf)
+- [JASP-Analyseleitfaden](./P0-03_JASP_Analyseleitfaden.md) · [PDF](./P0-03_JASP_Analyseleitfaden.pdf)
+- [Datenwörterbuch und Provenienz](./P0-03_Datenwoerterbuch_Provenienz.md) · [PDF](./P0-03_Datenwoerterbuch_Provenienz.pdf)
 - [ARSnova.eu-Repository](https://github.com/kqc-real/arsnova.eu)
-- [Probeklausur](./P0-03_Probeklausur_90_Minuten.md) und [Musterlösung](./P0-03_Probeklausur_Musterloesung.md)
+- [Probeklausur](./P0-03_Probeklausur_90_Minuten.md) · [PDF](./Probeklausur-Statistik.pdf)
+- [Musterlösung](./P0-03_Probeklausur_Musterloesung.md) · [PDF](./Musterloesung-Statistik.pdf)
 
 Die Nutzung von Kursdaten dient ausschließlich der Lehre und der internen Verbesserung des Moduls. Sie ist kein Forschungsprojekt und begründet keine Veröffentlichung oder individuelle Leistungsanalyse.

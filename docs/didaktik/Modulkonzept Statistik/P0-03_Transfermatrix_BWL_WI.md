@@ -56,7 +56,7 @@ Von 60 anwesenden App-Nutzenden beantworten 42 freiwillig eine Frage zu einer ne
 2. Berechnen Sie Antwortquote unter den Anwesenden und Zustimmungsanteil unter den Antwortenden.
 3. Nennen Sie zwei Gründe, warum 30 von 42 nicht auf die gesamte registrierte Nutzungsgruppe verallgemeinert werden dürfen.
 
-**Gemeinsamer Erwartungshorizont – 5 Punkte:** Beobachtungseinheit = eine gültige Antwort; Stichprobe $n=42$; Zielpopulation $N=240$; Antwortquote $42/60=70\thinspace\char37$; Zustimmung $30/42\approx71{,}4\thinspace\char37$; zwei Grenzen aus Freiwilligkeit/Selbstselektion, Nonresponse, Anwesenheitsauswahl oder unklarer Repräsentativität.
+**Gemeinsamer Erwartungshorizont – 5 Punkte:** Beobachtungseinheit = eine gültige Antwort; Stichprobe $n=42$; Zielpopulation $N=240$; Antwortquote $42/60=70\thinspace\%$; Zustimmung $30/42\approx71{,}4\thinspace\%$; zwei Grenzen aus Freiwilligkeit/Selbstselektion, Nonresponse, Anwesenheitsauswahl oder unklarer Repräsentativität.
 
 ### MZ2 / LI05–LI08 – Daten beschreiben und visualisieren
 

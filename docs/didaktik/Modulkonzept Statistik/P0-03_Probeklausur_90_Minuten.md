@@ -37,7 +37,7 @@
 |       1 | Daten, Häufigkeit, Lage und Streuung         | positive Anwendung und negative Fehlerdiagnose   |     12 |     18 Min. |
 |       2 | Wahrscheinlichkeit, Bayes und Binomialmodell | positive Anwendung und negative Modellprüfung    |      9 |     14 Min. |
 |       3 | Standardfehler und Konfidenzintervalle       | positive Anwendung und negative Interpretation   |      9 |     13 Min. |
-|       4 | gepaarter $t$-Test                           | positive Auswertung und negative Kausalaussage   |      9 |     14 Min. |
+|       4 | gepaarter t-Test                             | positive Auswertung und negative Kausalaussage   |      9 |     14 Min. |
 |       5 | Korrelation, Regression und Residuum         | Anwendung, Fehlerdiagnose und Transfer           |      9 |     13 Min. |
 |       6 | Train/Test und Klassifikationsmetriken       | Anwendung, Fehlerdiagnose und Managementtransfer |     12 |     18 Min. |
 |         | **Gesamt**                                   |                                                  | **60** | **90 Min.** |
@@ -94,9 +94,9 @@ $$
 
 Die ARSnova-Zusammenfassung zeigt:
 
-| $n$ |                     Mittelwert | deskriptive Standardabweichung, Division durch $n$ |
-| --: | -----------------------------: | -------------------------------------------------: |
-| $5$ | $120{,}00\thinspace\mathrm{s}$ |                      $14{,}14\thinspace\mathrm{s}$ |
+|   n | Mittelwert | deskriptive Standardabweichung, Division durch n |
+| --: | ---------: | -----------------------------------------------: |
+|   5 |   120,00 s |                                          14,14 s |
 
 ### Teilaufgaben
 
@@ -142,11 +142,13 @@ Für 100 anonymisierte Einzelantworten wurde festgehalten:
 - $W$: Die Antwort war fachlich falsch.
 - $F$: Das zugehörige Konzept wurde für eine Wiederholung markiert.
 
-|                        | $F$: markiert | $\overline F$: nicht markiert |   Summe |
-| ---------------------- | ------------: | ----------------------------: | ------: |
-| $W$: falsch            |            16 |                             4 |      20 |
-| $\overline W$: richtig |             8 |                            72 |      80 |
-| **Summe**              |        **24** |                        **76** | **100** |
+$\overline F$ steht für nicht markierte Konzepte und $\overline W$ für fachlich richtige Antworten.
+
+| Antwort    | F: markiert | F̄: nicht markiert |   Summe |
+| ---------- | ----------: | ----------------: | ------: |
+| W: falsch  |          16 |                 4 |      20 |
+| W̄: richtig |           8 |                72 |      80 |
+| **Summe**  |      **24** |            **76** | **100** |
 
 Ein gesondertes idealisiertes Übungsmodell nimmt für drei gleichartige
 Abruffragen unabhängige Versuche mit konstanter
@@ -189,7 +191,7 @@ Für das konstruierte Aufgabenaggregat gilt: Bei einer Konzeptfrage antworteten
 37 von 52 Personen korrekt. Für den zugrunde liegenden Anteil wurde aus diesen
 Daten folgendes Leseintervall bereitgestellt:
 
-> **$95\thinspace\char37$-Wilson-Konfidenzintervall:** $[0{,}577;\ 0{,}817]$
+> **$95\thinspace\%$-Wilson-Konfidenzintervall:** $[0{,}577;\ 0{,}817]$
 
 ### Auszug B: JASP Descriptives (LEHRDATEN)
 
@@ -197,11 +199,11 @@ Daten folgendes Leseintervall bereitgestellt:
 
 Die Variable `service_time_s` enthält unabhängige Servicezeiten in Sekunden.
 
-| Variable         | Valid $n$ |        Mean | Std. Deviation $s$ |
-| ---------------- | --------: | ----------: | -----------------: |
-| `service_time_s` |      $12$ | $120{,}000$ |         $15{,}000$ |
+| Variable         | Valid n |    Mean | Std. Deviation s |
+| ---------------- | ------: | ------: | ---------------: |
+| `service_time_s` |      12 | 120,000 |           15,000 |
 
-Für das $95\thinspace\char37$-$t$-Konfidenzintervall ist gegeben:
+Für das $95\thinspace\%$-$t$-Konfidenzintervall ist gegeben:
 
 $$
 t_{0{,}975;\thinspace11}=2{,}201
@@ -224,12 +226,12 @@ Kontext.
 
 Widerlegen Sie mit zwei fachlichen Gründen die Aussage:
 
-> „Das Intervall zeigt, dass $95\thinspace\char37$ aller BWL-Studierenden zwischen $57{,}7\thinspace\char37$ und
-> $81{,}7\thinspace\char37$ der Fragen richtig beantworten.“
+> „Das Intervall zeigt, dass $95\thinspace\%$ aller BWL-Studierenden zwischen $57{,}7\thinspace\%$ und
+> $81{,}7\thinspace\%$ der Fragen richtig beantworten.“
 
 #### d) Positive Anwendung – 3 Punkte · 4 Minuten
 
-Berechnen Sie aus Auszug B das $95\thinspace\char37$-$t$-Konfidenzintervall für die mittlere
+Berechnen Sie aus Auszug B das $95\thinspace\%$-$t$-Konfidenzintervall für die mittlere
 Servicezeit. Interpretieren Sie es in einem Satz.
 
 ---
@@ -254,9 +256,9 @@ Positive Differenzen bedeuten damit eine Verbesserung.
 
 ### JASP-Auszug: Paired Samples T-Test (LEHRDATEN)
 
-| Paar                  |  $n$ | Mean difference | SD difference | SE difference |       $t$ | $df$ | $p$, zweiseitig | $95\thinspace\char37$ CI mean difference |
-| --------------------- | ---: | --------------: | ------------: | ------------: | --------: | ---: | --------------: | ---------------------------------------: |
-| Fehler R1 – Fehler R2 | $10$ |       $4{,}000$ |     $5{,}000$ |     $1{,}581$ | $2{,}530$ |  $9$ |       $0{,}032$ |                    $[0{,}423;\ 7{,}577]$ |
+| Paar                  |   n | Mean difference | SD difference | SE difference |     t |  df | p, zweiseitig | 95 % CI mean difference |
+| --------------------- | --: | --------------: | ------------: | ------------: | ----: | --: | ------------: | ----------------------: |
+| Fehler R1 – Fehler R2 |  10 |           4,000 |         5,000 |         1,581 | 2,530 |   9 |         0,032 |          [0,423; 7,577] |
 
 Es gelten $\alpha=0{,}05$ und
 $t_{0{,}975;\thinspace9}=2{,}262$.
@@ -306,22 +308,26 @@ beobachtete Bereich von $x$ reicht von 100 bis 500.
 
 **Pearson's Correlations**
 
-| Variablenpaar                          |  $n$ | Pearson's $r$ |         $p$ |
-| -------------------------------------- | ---: | ------------: | ----------: |
-| gleichzeitige Nutzungen – Medianlatenz | $12$ |     $0{,}840$ | $< 0{,}001$ |
+| Variablenpaar                          |   n | Pearson's r |       p |
+| -------------------------------------- | --: | ----------: | ------: |
+| gleichzeitige Nutzungen – Medianlatenz |  12 |       0,840 | < 0,001 |
 
 **Linear Regression**
 
-| Modellkennzahl |      Wert |
-| -------------- | --------: |
-| $R^2$          | $0{,}706$ |
+Die Tabelle verwendet die Schreibweise $R^2$.
 
-| Koeffizient                   |   Estimate |
-| ----------------------------- | ---------: |
-| Intercept $b_0$               | $40{,}000$ |
-| gleichzeitige Nutzungen $b_1$ |  $0{,}180$ |
+| Modellkennzahl |  Wert |
+| -------------- | ----: |
+| R²             | 0,706 |
 
-Für einen der zwölf Läufe gilt $x=300$ und $y=100\thinspace\mathrm{ms}$.
+Die Tabelle verwendet die Schreibweise $b_0$, $b_1$.
+
+| Koeffizient                | Estimate |
+| -------------------------- | -------: |
+| Intercept b₀               |   40,000 |
+| gleichzeitige Nutzungen b₁ |    0,180 |
+
+Für einen der zwölf Läufe gilt $x=300$ und $y=100\text{ ms}$.
 
 ### Teilaufgaben
 
@@ -371,12 +377,12 @@ Ein binäres Modell ordnet synthetische neue Testfälle der Zielklasse
 
 | Auswertung     | Accuracy |
 | -------------- | -------: |
-| Trainingsdaten | $0{,}98$ |
-| neue Testdaten | $0{,}87$ |
+| Trainingsdaten |     0,98 |
+| neue Testdaten |     0,87 |
 
 Der Train/Test-Auszug ist ein eigener konstruierter Lehrfall. Seine
 Test-Accuracy darf nicht aus der darüberstehenden 100-Fälle-Matrix hergeleitet
-oder mit dem W09-Beispiel $98\thinspace\char37/71\thinspace\char37$ gleichgesetzt werden.
+oder mit dem W09-Beispiel $98\thinspace\%/71\thinspace\%$ gleichgesetzt werden.
 
 ### Teilaufgaben
 

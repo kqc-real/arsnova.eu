@@ -66,7 +66,7 @@ h_B=\frac{n_B}{n}=\frac{24}{48}=0{,}500
 $$
 
 $$
-h_B(\char37)=100\cdot0{,}500=50{,}0\thinspace\char37
+h_B(\%)=100\cdot0{,}500=50{,}0\thinspace\%
 $$
 
 - passender Zähler und Nenner: 1 Punkt
@@ -86,16 +86,17 @@ Längenachse bei null beginnen. (1 Punkt)
 
 ### d) Stichprobenvarianz und Stichprobenstandardabweichung – 3 Punkte
 
-Der Mittelwert ist $\bar x=120\thinspace\mathrm{s}$. Die Abweichungen und Quadrate sind:
+Der Mittelwert ist $\bar x=120\text{ s}$. Zu jedem Messwert $x_i$
+berechnen wir die Abweichung $x_i-\bar x$ und ihr Quadrat $(x_i-\bar x)^2$.
 
-| $x_i$ in $\mathrm{s}$ | $x_i-\bar x$ in $\mathrm{s}$ | $(x_i-\bar x)^2$ in $\mathrm{s}^2$ |
-| --------------------: | ---------------------------: | ---------------------------------: |
-|                 $100$ |                        $-20$ |                              $400$ |
-|                 $110$ |                        $-10$ |                              $100$ |
-|                 $120$ |                          $0$ |                                $0$ |
-|                 $130$ |                         $10$ |                              $100$ |
-|                 $140$ |                         $20$ |                              $400$ |
-|             **Summe** |                      **$0$** |               **$1\thinspace000$** |
+| Messwert (s) | Abweichung (s) | Quadrat der Abweichung (s²) |
+| -----------: | -------------: | --------------------------: |
+|          100 |            −20 |                         400 |
+|          110 |            −10 |                         100 |
+|          120 |              0 |                           0 |
+|          130 |             10 |                         100 |
+|          140 |             20 |                         400 |
+|    **Summe** |          **0** |                   **1 000** |
 
 Für die Stichprobenschätzung wird durch $n-1=4$ geteilt:
 
@@ -165,7 +166,7 @@ Kontrolle über absolute Häufigkeiten:
 $(20+24-16)/100=28/100$.
 
 - Additionsregel einschließlich Überschneidung: 1 Punkt
-- Ergebnis $0{,}280=28{,}0\thinspace\char37$: 1 Punkt
+- Ergebnis $0{,}280=28{,}0\thinspace\%$: 1 Punkt
 
 ### b) Zwei bedingte Wahrscheinlichkeiten – 3 Punkte
 
@@ -207,7 +208,7 @@ P(X=2)
 $$
 
 - richtige Binomialformel und Einsetzung: 1 Punkt
-- Ergebnis $0{,}441=44{,}1\thinspace\char37$: 1 Punkt
+- Ergebnis $0{,}441=44{,}1\thinspace\%$: 1 Punkt
 
 ### d) Bedingungen des Binomialmodells – 2 Punkte
 
@@ -254,13 +255,13 @@ nicht durch ein Wald-Intervall ersetzt.
 Musterformulierung:
 
 > Auf Grundlage der 52 Antworten reicht das ausdrücklich mit dem
-> Wilson-Verfahren bestimmte $95\thinspace\char37$-Konfidenzintervall für den modellierten
+> Wilson-Verfahren bestimmte $95\thinspace\%$-Konfidenzintervall für den modellierten
 > zugrunde liegenden Anteil korrekter Antworten von $0{,}577$ bis $0{,}817$, also von
-> $57{,}7\thinspace\char37$ bis $81{,}7\thinspace\char37$.
+> $57{,}7\thinspace\%$ bis $81{,}7\thinspace\%$.
 
 Ergänzend korrekt:
 
-> Bei sehr vielen gleichartigen Stichproben würden ungefähr $95\thinspace\char37$ der nach
+> Bei sehr vielen gleichartigen Stichproben würden ungefähr $95\thinspace\%$ der nach
 > diesem Verfahren gebildeten Intervalle den festen Populationsanteil
 > enthalten.
 
@@ -273,7 +274,7 @@ Ergänzend korrekt:
 Je ein Punkt für zwei fachlich getrennte Einwände:
 
 1. Das Intervall beschreibt plausible Werte **eines Anteilsparameters**. Es
-   sagt nicht, dass $95\thinspace\char37$ einzelner Studierender zwischen zwei Prozentwerten
+   sagt nicht, dass $95\thinspace\%$ einzelner Studierender zwischen zwei Prozentwerten
    liegen.
 2. Die 52 freiwillig bzw. gelegenheitsbedingt Antwortenden sind nicht
    automatisch repräsentativ für alle BWL-Studierenden. Das Wilson-Verfahren
@@ -317,7 +318,7 @@ Musterinterpretation:
 
 > Unter den Modellvoraussetzungen reichen die mit diesen Lehrdaten
 > vereinbaren Werte für die mittlere Servicezeit der betrachteten Population
-> bei $95\thinspace\char37$-Konfidenzniveau von $110{,}47$ bis $129{,}53$ Sekunden.
+> bei $95\thinspace\%$-Konfidenzniveau von $110{,}47$ bis $129{,}53$ Sekunden.
 
 - Standardfehler bzw. Fehlerspanne korrekt: 1 Punkt
 - beide Intervallgrenzen mit Einheit korrekt: 1 Punkt
@@ -387,7 +388,7 @@ $$
 \lvert t\rvert=2{,}530>t_{0{,}975;9}=2{,}262.
 $$
 
-Damit wird $H_0$ auf dem $5\thinspace\char37$-Niveau verworfen. (1 Punkt)
+Damit wird $H_0$ auf dem $5\thinspace\%$-Niveau verworfen. (1 Punkt)
 
 Musterinterpretation:
 
@@ -438,7 +439,7 @@ Die Steigung $b_1=0{,}180$ bedeutet:
 
 (1 Punkt)
 
-Der Achsenabschnitt $b_0=40{,}000\thinspace\mathrm{ms}$ ist die rechnerische Vorhersage bei
+Der Achsenabschnitt $b_0=40{,}000\text{ ms}$ ist die rechnerische Vorhersage bei
 $x=0$. Der beobachtete Bereich beginnt aber bei $x=100$; daher muss
 $b_0$ keine beobachtete oder sachlich sinnvolle Betriebssituation
 beschreiben. (1 Punkt)
@@ -467,11 +468,11 @@ e=y-\hat y
 =+6{,}00\ \mathrm{ms}.
 $$
 
-Das positive Residuum bedeutet, dass die beobachtete Medianlatenz $6{,}00\thinspace\mathrm{ms}$
+Das positive Residuum bedeutet, dass die beobachtete Medianlatenz $6{,}00\text{ ms}$
 **über** der Modellvorhersage liegt.
 
-- richtige Gerade und Vorhersage $94{,}00\thinspace\mathrm{ms}$: 1 Punkt
-- Residuum $+6{,}00\thinspace\mathrm{ms}$ mit richtiger Reihenfolge: 1 Punkt
+- richtige Gerade und Vorhersage $94{,}00\text{ ms}$: 1 Punkt
+- Residuum $+6{,}00\text{ ms}$ mit richtiger Reihenfolge: 1 Punkt
 - Vorzeichen korrekt interpretiert: 1 Punkt
 
 ### d) Einwände gegen die Produktionsprognose – 2 Punkte
@@ -499,10 +500,12 @@ Generalisierungsunsicherheit.
 
 Da „Technik“ die positive Klasse ist:
 
+Die Tabelle verwendet die Schreibweise $TP=36$, $FN=4$, $FP=9$, $TN=51$.
+
 | tatsächliche Klasse | vorhergesagt: Technik | vorhergesagt: Nicht-Technik |
 | ------------------- | --------------------: | --------------------------: |
-| Technik             |               $TP=36$ |                      $FN=4$ |
-| Nicht-Technik       |                $FP=9$ |                     $TN=51$ |
+| Technik             |               TP = 36 |                      FN = 4 |
+| Nicht-Technik       |                FP = 9 |                     TN = 51 |
 
 Je $0{,}5$ Punkte pro korrekt zugeordneter Zelle.
 
@@ -603,8 +606,8 @@ zudem ist nur eine Teststichprobe gezeigt. (**1 Punkt MZ7-Datenkritik**)
 
 Eine mögliche Zwei-Satz-Lösung:
 
-> Auf den 100 synthetischen Testfällen erreicht das Modell $87{,}0\thinspace\char37$ Accuracy und
-> $90{,}0\thinspace\char37$ Recall für technische Fälle; bei hohen Kosten übersehener Technikfälle
+> Auf den 100 synthetischen Testfällen erreicht das Modell $87{,}0\thinspace\%$ Accuracy und
+> $90{,}0\thinspace\%$ Recall für technische Fälle; bei hohen Kosten übersehener Technikfälle
 > sollte deshalb Recall vorrangig überwacht und die Schwelle gegen den
 > Prüfaufwand abgewogen werden. Die kleine synthetische Testauswertung belegt
 > keine Produktionsqualität und muss vor einem realen Einsatz mit
@@ -622,12 +625,14 @@ Eine mögliche Zwei-Satz-Lösung:
 Diese Werte dienen der Korrekturkontrolle und sind nicht zusätzlich zu
 bepunkten:
 
-| Größe                                         | ungerundeter bzw. kontrollierter Wert |
-| --------------------------------------------- | ------------------------------------: |
-| Wilson-Intervall zu $37/52$, $z=1{,}96$       |         $[0{,}5772695;\ 0{,}8167020]$ |
-| $SE(\bar x)$ bei $s=15,n=12$                  |                         $4{,}3301270$ |
-| $t$-KI-Fehlerspanne bei $t=2{,}201$           |                         $9{,}5306096$ |
-| gepaarter Test $t$ bei $\bar d=4,s_d=5,n=10$  |                         $2{,}5298221$ |
-| zweiseitiger $p$-Wert zu $t=2{,}5298221,df=9$ |                         $0{,}0322448$ |
-| $0{,}840^2$                                   |                            $0{,}7056$ |
-| F1 bei $TP=36,FP=9,FN=4$                      |                         $0{,}8470588$ |
+Die Tabelle verwendet die Schreibweise $z=1{,}96$, $SE(\bar x)$, $s=15,n=12$, $t=2{,}201$, $\bar d=4,s_d=5,n=10$, $t=2{,}5298221,df=9$, $0{,}840^2$, $TP=36,FP=9,FN=4$.
+
+| Größe                                                      | ungerundeter bzw. kontrollierter Wert |
+| ---------------------------------------------------------- | ------------------------------------: |
+| Wilson-Intervall zu 37/52, z = 1,96                        |                [0,5772695; 0,8167020] |
+| SE(x̄) bei s = 15, n = 12                                   |                             4,3301270 |
+| t-KI-Fehlerspanne bei t = 2,201                            |                             9,5306096 |
+| gepaarter Test t bei d̄ = 4, SD der Differenzen = 5, n = 10 |                             2,5298221 |
+| zweiseitiger p-Wert zu t = 2,5298221, df = 9               |                             0,0322448 |
+| 0,840²                                                     |                                0,7056 |
+| F1 bei TP = 36, FP = 9, FN = 4                             |                             0,8470588 |
