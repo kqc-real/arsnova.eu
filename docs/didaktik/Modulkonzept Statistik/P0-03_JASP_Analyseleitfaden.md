@@ -122,9 +122,9 @@ Datei: `P0-03_Lehrdaten_S1_Paare.csv`
 
 Die Tabelle liegt absichtlich im breiten Format vor: Eine Zeile enthält beide Runden desselben synthetischen Paares. Die vorab definierte Differenz ist
 
-$$
+```math
 d_i=\texttt{abs\_fehler\_r1\_s}-\texttt{abs\_fehler\_r2\_s}.
-$$
+```
 
 Positive Werte bedeuten geringeren absoluten Fehler in Runde 2.
 
