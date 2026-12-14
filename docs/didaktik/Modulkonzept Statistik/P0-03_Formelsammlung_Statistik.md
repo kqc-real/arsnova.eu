@@ -18,11 +18,13 @@ Zu jedem Formelblock stehen:
 Alle benötigten kritischen \(z\)- und \(t\)-Werte werden in der jeweiligen
 Aufgabe angegeben. Zur Orientierung:
 
-| Zweiseitiges Konfidenzniveau | \(z_{1-\alpha/2}\) |
-| ---------------------------- | -----------------: |
-| \(90\thinspace\%\)           |        \(1{,}645\) |
-| \(95\thinspace\%\)           |        \(1{,}960\) |
-| \(99\thinspace\%\)           |        \(2{,}576\) |
+Der kritische z-Wert für das zweiseitige Konfidenzintervall ist \(z_{1-\alpha/2}\).
+
+| Zweiseitiges Konfidenzniveau | Kritischer z-Wert |
+| ---------------------------- | ----------------: |
+| 90 %                         |             1,645 |
+| 95 %                         |             1,960 |
+| 99 %                         |             2,576 |
 
 Für \(t\)-Werte müssen zusätzlich die Freiheitsgrade bekannt sein. Es ist keine
 Tabelle auswendig zu lernen.
@@ -389,11 +391,13 @@ Ein Standardfehler beschreibt die modellbedingte Streuung eines
 
 ### 3.0 Verbindliche Verfahrensmatrix des Pflichtkerns
 
-| Untersuchungsfrage und Design                               | Verfahren im Pflichtkern                                    | Nicht verlangt                                                      |
-| ----------------------------------------------------------- | ----------------------------------------------------------- | ------------------------------------------------------------------- |
-| unbekannter Anteil aus unabhängigen Fällen                  | Punktschätzung \(\hat p\) und Anteils-Konfidenzintervall    | Anteils- oder Binomialtest                                          |
-| unbekannter Mittelwert aus unabhängigen metrischen Fällen   | Punktschätzung \(\bar x\) und \(t\)-Konfidenzintervall      | Ein-Stichproben- oder unabhängiger Mittelwerttest                   |
-| mittlere Veränderung vollständig gepaarter metrischer Werte | Konfidenzintervall der Differenzen und gepaarter \(t\)-Test | Test aus bloßen Rundenaggregaten oder unabhängiger Gruppenvergleich |
+Der beobachtete Anteil wird als \(\hat p\) und der Stichprobenmittelwert als \(\bar x\) geschrieben.
+
+| Untersuchungsfrage und Design                               | Verfahren im Pflichtkern                                | Nicht verlangt                                                      |
+| ----------------------------------------------------------- | ------------------------------------------------------- | ------------------------------------------------------------------- |
+| unbekannter Anteil aus unabhängigen Fällen                  | Punktschätzung p̂ und Anteils-Konfidenzintervall         | Anteils- oder Binomialtest                                          |
+| unbekannter Mittelwert aus unabhängigen metrischen Fällen   | Punktschätzung x̄ und t-Konfidenzintervall               | Ein-Stichproben- oder unabhängiger Mittelwerttest                   |
+| mittlere Veränderung vollständig gepaarter metrischer Werte | Konfidenzintervall der Differenzen und gepaarter t-Test | Test aus bloßen Rundenaggregaten oder unabhängiger Gruppenvergleich |
 
 Die Verfahrenswahl folgt der Untersuchungsfrage, dem Skalenniveau und dem Design. Ein Konfidenzintervall ist kein Hypothesentest. Als Hypothesentest wird im Pflichtkern ausschließlich der gepaarte \(t\)-Test berechnet und aus JASP gelesen.
 
@@ -648,8 +652,8 @@ R^2=r^2
 
 | Tatsächliche Klasse | als positiv vorhergesagt | als negativ vorhergesagt |
 | ------------------- | -----------------------: | -----------------------: |
-| positiv             |    \(TP\): True Positive |   \(FN\): False Negative |
-| negativ             |   \(FP\): False Positive |    \(TN\): True Negative |
+| positiv             |        TP: True Positive |       FN: False Negative |
+| negativ             |       FP: False Positive |        TN: True Negative |
 
 „Positiv“ bezeichnet die vorab festgelegte Zielklasse, nicht automatisch ein
 gutes Ergebnis.

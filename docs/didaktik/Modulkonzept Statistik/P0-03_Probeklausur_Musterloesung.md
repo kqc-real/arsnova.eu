@@ -500,10 +500,12 @@ Generalisierungsunsicherheit.
 
 Da „Technik“ die positive Klasse ist:
 
+Die Tabelle verwendet die Schreibweise \(TP=36\), \(FN=4\), \(FP=9\), \(TN=51\).
+
 | tatsächliche Klasse | vorhergesagt: Technik | vorhergesagt: Nicht-Technik |
 | ------------------- | --------------------: | --------------------------: |
-| Technik             |             \(TP=36\) |                    \(FN=4\) |
-| Nicht-Technik       |              \(FP=9\) |                   \(TN=51\) |
+| Technik             |               TP = 36 |                      FN = 4 |
+| Nicht-Technik       |                FP = 9 |                     TN = 51 |
 
 Je \(0{,}5\) Punkte pro korrekt zugeordneter Zelle.
 
@@ -623,12 +625,14 @@ Eine mögliche Zwei-Satz-Lösung:
 Diese Werte dienen der Korrekturkontrolle und sind nicht zusätzlich zu
 bepunkten:
 
-| Größe                                             | ungerundeter bzw. kontrollierter Wert |
-| ------------------------------------------------- | ------------------------------------: |
-| Wilson-Intervall zu \(37/52\), \(z=1{,}96\)       |       \([0{,}5772695;\ 0{,}8167020]\) |
-| \(SE(\bar x)\) bei \(s=15,n=12\)                  |                       \(4{,}3301270\) |
-| \(t\)-KI-Fehlerspanne bei \(t=2{,}201\)           |                       \(9{,}5306096\) |
-| gepaarter Test \(t\) bei \(\bar d=4,s_d=5,n=10\)  |                       \(2{,}5298221\) |
-| zweiseitiger \(p\)-Wert zu \(t=2{,}5298221,df=9\) |                       \(0{,}0322448\) |
-| \(0{,}840^2\)                                     |                          \(0{,}7056\) |
-| F1 bei \(TP=36,FP=9,FN=4\)                        |                       \(0{,}8470588\) |
+Die Tabelle verwendet die Schreibweise \(z=1{,}96\), \(SE(\bar x)\), \(s=15,n=12\), \(t=2{,}201\), \(\bar d=4,s_d=5,n=10\), \(t=2{,}5298221,df=9\), \(0{,}840^2\), \(TP=36,FP=9,FN=4\).
+
+| Größe                                                      | ungerundeter bzw. kontrollierter Wert |
+| ---------------------------------------------------------- | ------------------------------------: |
+| Wilson-Intervall zu 37/52, z = 1,96                        |                [0,5772695; 0,8167020] |
+| SE(x̄) bei s = 15, n = 12                                   |                             4,3301270 |
+| t-KI-Fehlerspanne bei t = 2,201                            |                             9,5306096 |
+| gepaarter Test t bei d̄ = 4, SD der Differenzen = 5, n = 10 |                             2,5298221 |
+| zweiseitiger p-Wert zu t = 2,5298221, df = 9               |                             0,0322448 |
+| 0,840²                                                     |                                0,7056 |
+| F1 bei TP = 36, FP = 9, FN = 4                             |                             0,8470588 |
