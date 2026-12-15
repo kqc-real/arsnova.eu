@@ -82,13 +82,9 @@ export class ProductFeedbackInAppDialogComponent {
   readonly messageInvalid = computed(() => Boolean(this.message().trim()) && !this.canSend());
   readonly isOutboxFailed = isProductFeedbackOutboxFailed;
   readonly isOutboxPaused = isProductFeedbackOutboxPaused;
-  readonly selectedArea = computed(() => {
-    const area = this.area();
-    return area ? this.areaLabel(area) : '';
-  });
+  readonly showAreaSelect = computed(() => this.message().trim().length >= 5);
   readonly outboxAnnouncement = signal('');
   readonly actionLabel = $localize`:@@productFeedback.inApp.action:${this.instanceName}:INTERPOLATION: verbessern`;
-  readonly privacyHint = $localize`:@@productFeedback.v2.privacy:Bitte nenne keine Namen, Sessioncodes oder persönlichen Daten und füge keine Quiz- oder Q&A-Inhalte ein.`;
 
   constructor() {
     const win = this.host.nativeElement.ownerDocument.defaultView;

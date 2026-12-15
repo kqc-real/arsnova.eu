@@ -432,6 +432,10 @@ describe('SessionProjectionQuizComponent', () => {
     const icons = labels?.querySelectorAll(
       ':scope > .session-projection-quiz__rating-pole-icon',
     ) as NodeListOf<HTMLElement> | undefined;
+    const scaleGroup = labels?.closest('[data-projection-unit]');
+    expect(
+      scaleGroup?.querySelectorAll('.session-projection-quiz__rating-scale-value'),
+    ).toHaveLength(5);
     expect(poles).toHaveLength(2);
     expect(icons).toHaveLength(2);
     expect(icons?.[0]?.textContent).toContain('first_page');

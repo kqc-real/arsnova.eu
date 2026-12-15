@@ -73,8 +73,7 @@
   min-inline-size: 0;
 }
 
-.product-feedback-in-app-dialog__intro,
-.product-feedback-in-app-dialog__privacy {
+.product-feedback-in-app-dialog__intro {
   display: grid;
   gap: 0.5rem;
 }
@@ -91,11 +90,6 @@
   min-inline-size: 0;
 }
 
-.product-feedback-in-app-dialog__context {
-  border-block: 1px solid var(--mat-sys-outline-variant);
-}
-
-.product-feedback-in-app-dialog__context summary,
 .product-feedback-in-app-dialog__outbox summary {
   box-sizing: border-box;
   min-block-size: 2.75rem;
@@ -104,16 +98,6 @@
   cursor: pointer;
   font: var(--mat-sys-label-large);
   align-content: center;
-}
-
-.product-feedback-in-app-dialog__context summary > span {
-  margin-inline-start: 0.25rem;
-}
-
-.product-feedback-in-app-dialog__context-content {
-  display: grid;
-  gap: 0.75rem;
-  padding-block: 0.625rem 1rem;
 }
 
 .product-feedback-in-app-dialog__actions {
@@ -128,7 +112,6 @@
 }
 
 .product-feedback-in-app-dialog__actions button:focus-visible,
-.product-feedback-in-app-dialog__context summary:focus-visible,
 .product-feedback-in-app-dialog__outbox summary:focus-visible {
   outline: 2px solid var(--mat-sys-primary);
   outline-offset: 2px;

@@ -128,6 +128,22 @@ describe('choice answer layout', () => {
 });
 
 describe('semantic projection pages', () => {
+  it('moves both rating endpoints and all scale options together when the question fills the page', () => {
+    const source = root(
+      '<mat-card><p>Long question</p></mat-card>' +
+        '<mat-card><div data-projection-unit><p>1 = Low, 5 = High</p>' +
+        '<div role="list"><span role="listitem">1</span><span role="listitem">2</span>' +
+        '<span role="listitem">3</span><span role="listitem">4</span><span role="listitem">5</span></div></div></mat-card>',
+    );
+    const pages = layoutProjection(source, (page) => page.textContent!.length <= 23);
+
+    expect(pages).toHaveLength(2);
+    expect(pages[0]!.textContent).toBe('Long question');
+    expect(pages[1]!.textContent).toContain('1 = Low, 5 = High');
+    expect(pages[1]!.querySelectorAll('[role="listitem"]')).toHaveLength(5);
+    expect(copy(pages)).toBe(source.textContent);
+  });
+
   it('keeps complete content and order when long prose spans pages', () => {
     const source = root(
       '<h1>' +
@@ -190,6 +206,73 @@ describe('semantic projection pages', () => {
     ]);
     expect(tables.every((table) => table.rows.length === 2)).toBe(true);
   });
+  it.each([['Elemente', 'Kategorien'], ['Links', 'Rechts'], ['Unsortierte Reihenfolge']])(
+    'repeats the heading of each option column that continues on another page (%s)',
+    (...titles) => {
+      const source = root(
+        '<p>Question</p><div class="session-projection-quiz__option-board">' +
+          titles
+            .map(
+              (title) =>
+                `<section><h2>${title}</h2><ul><li data-projection-unit>${title} 1</li><li data-projection-unit>${title} 2</li></ul></section>`,
+            )
+            .join('') +
+          '</div>',
+      );
+      const pages = layoutProjection(
+        source,
+        (page) =>
+          page.querySelectorAll('li').length <= 1 &&
+          !(page.querySelector('p') && page.querySelector('h2')),
+      );
+
+      expect(pages).toHaveLength(1 + titles.length * 2);
+      expect(pages[0]!.textContent).toBe('Question');
+      expect(
+        pages.slice(1).map((page) => ({
+          headings: Array.from(page.querySelectorAll('h2'), (h) => h.textContent),
+          options: Array.from(page.querySelectorAll('li'), (li) => li.textContent),
+        })),
+      ).toEqual(
+        titles.flatMap((title) =>
+          [1, 2].map((number) => ({ headings: [title], options: [`${title} ${number}`] })),
+        ),
+      );
+    },
+  );
+
+  it('shows all categories alongside the first and every subsequent group of elements', () => {
+    const source = root(`
+      <p>Question</p>
+      <mat-card><div class="session-projection-quiz__option-board">
+        <section><h2>Elemente</h2><ul>
+          <li data-projection-unit>Element 1</li>
+          <li data-projection-unit>Element 2</li>
+          <li data-projection-unit>Element 3</li>
+        </ul></section>
+        <section data-projection-repeat-categories><h2>Kategorien</h2><ul>
+          <li data-projection-unit>Kategorie A</li>
+          <li data-projection-unit>Kategorie B</li>
+        </ul></section>
+      </div></mat-card>
+    `);
+    const pages = layoutProjection(
+      source,
+      (page) => page.querySelectorAll('li').length <= 3 && !page.querySelector('p + mat-card'),
+    );
+
+    expect(pages).toHaveLength(4);
+    expect(pages[0]!.textContent?.trim()).toBe('Question');
+    expect(
+      pages.slice(1).map((page) => Array.from(page.querySelectorAll('li'), (li) => li.textContent)),
+    ).toEqual([
+      ['Element 1', 'Kategorie A', 'Kategorie B'],
+      ['Element 2', 'Kategorie A', 'Kategorie B'],
+      ['Element 3', 'Kategorie A', 'Kategorie B'],
+    ]);
+    expect(pages.slice(1).every((page) => page.querySelectorAll('h2').length === 2)).toBe(true);
+  });
+
   it('projects every matrix value together with its row and column labels', () => {
     const source = root(
       '<div class="distribution-matrix"><table><thead><tr><th>Item</th><th>Left</th><th>Right</th></tr></thead><tbody><tr><th>First</th><td>3 / 30%</td><td>7 / 70%</td></tr></tbody></table></div>',

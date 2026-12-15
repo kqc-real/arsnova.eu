@@ -1,5 +1,7 @@
+import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
 import { TestBed } from '@angular/core/testing';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
+import { MatSelectHarness } from '@angular/material/select/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ProductFeedbackInAppDialogComponent } from './product-feedback-in-app-dialog.component';
 import { ProductFeedbackLauncherService } from './product-feedback-launcher.service';
@@ -63,6 +65,51 @@ describe('ProductFeedbackInAppDialogComponent', () => {
     expect(loadProductFeedbackOutbox()).toEqual([]);
   });
 
+  it('zeigt die Bereichsauswahl ab fünf Zeichen und öffnet die Optionen beim ersten Klick', async () => {
+    const fixture = TestBed.createComponent(ProductFeedbackInAppDialogComponent);
+    const loader = TestbedHarnessEnvironment.loader(fixture);
+    fixture.detectChanges();
+    const field: HTMLTextAreaElement = fixture.nativeElement.querySelector('textarea');
+    const enterText = (value: string) => {
+      field.value = value;
+      field.dispatchEvent(new Event('input'));
+      fixture.detectChanges();
+    };
+
+    expect(await loader.hasHarness(MatSelectHarness)).toBe(false);
+    enterText(' Test ');
+    expect(await loader.hasHarness(MatSelectHarness)).toBe(false);
+    expect(fixture.componentInstance.canSend()).toBe(true);
+
+    enterText(' Hallo ');
+    const select = await loader.getHarness(MatSelectHarness);
+    expect(await select.getValueText()).toBe('Technik oder Verbindung');
+    expect(await select.isOpen()).toBe(false);
+    await select.open();
+    expect(await select.isOpen()).toBe(true);
+    const options = Array.from(
+      document.querySelectorAll<HTMLElement>('[role="listbox"] mat-option'),
+    );
+    expect(options.map((option) => option.textContent.trim())).toEqual([
+      'Keine Angabe',
+      'Session beitreten',
+      'Quizfrage oder Antwort',
+      'Q&A',
+      'Blitzlicht',
+      'Ergebnis oder Punkte',
+      'Darstellung oder Barrierefreiheit',
+      'Technik oder Verbindung',
+      'Etwas anderes',
+    ]);
+    options[1].click();
+    fixture.detectChanges();
+    expect(fixture.componentInstance.area()).toBe('JOIN');
+
+    enterText('Hall');
+    expect(await loader.hasHarness(MatSelectHarness)).toBe(false);
+    expect(submitDraft).not.toHaveBeenCalled();
+  });
+
   it('verwirft Leerraum und sendet Text und Bereich mit einem expliziten Submit', async () => {
     const fixture = TestBed.createComponent(ProductFeedbackInAppDialogComponent);
     const component = fixture.componentInstance;
@@ -75,6 +122,10 @@ describe('ProductFeedbackInAppDialogComponent', () => {
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('textarea').getAttribute('aria-invalid')).toBe(
       'true',
+    );
+    const field: HTMLTextAreaElement = fixture.nativeElement.querySelector('textarea');
+    expect(field.getAttribute('aria-describedby')?.split(' ')).toContain(
+      'product-feedback-in-app-message-error',
     );
     expect(submitDraft).not.toHaveBeenCalled();
     expect(loadProductFeedbackOutbox()).toEqual([]);

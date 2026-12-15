@@ -915,7 +915,7 @@ export class SessionPresentComponent implements OnInit, OnDestroy {
         target.closest(
           'input, textarea, select, [contenteditable], [role="combobox"], [role="listbox"], ' +
             '[role="menu"], [role="radiogroup"], [role="tablist"], [role="slider"], ' +
-            '[role="spinbutton"], [role="toolbar"]',
+            '[role="spinbutton"], [role="toolbar"], [data-projection-scroll]',
         )
       )
         return;

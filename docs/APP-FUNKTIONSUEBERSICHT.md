@@ -356,6 +356,9 @@ Der Host sieht zusätzlich:
 - In der Presenter-Ergebnisansicht sind richtige Antwortoptionen grün und falsche rot
   hinterlegt; wie in der Host-Ansicht kennzeichnet zusätzlich ein Häkchen- bzw.
   Kreuz-Icon auf farbigem Hintergrund die Auswertung.
+- Bei Bewertungsfragen bleiben die Skalenenden und alle Antwortoptionen beim Seitenumbruch auf derselben Projektionsseite.
+- Bei Kategorisierungsfragen werden auf jeder Projektionsseite mit Elementen alle Kategorien angezeigt.
+- Wenn sich Kategorisierung, Zuordnung oder Reihenfolge über mehrere Projektionsseiten erstrecken, erscheint die jeweilige Überschrift auf jeder Seite mit den zugehörigen Optionen.
 - Presenter-Reihenfolge: In jeder Ergebnisphase folgt die Rangliste als eigene letzte
   Projektionsseite auf alle fachlichen Ergebnisfolien; das Abschluss-Leaderboard ist
   nach dem Sessionende die terminale Präsentationsseite.
