@@ -910,6 +910,7 @@ export class SessionPresentComponent implements OnInit, OnDestroy {
       action.click();
       return;
     }
+    const vertical = shortcutKey === 'ArrowUp' || shortcutKey === 'ArrowDown';
     if (target instanceof Element && target !== this.document.body) {
       if (
         target.closest(
@@ -919,9 +920,17 @@ export class SessionPresentComponent implements OnInit, OnDestroy {
         )
       )
         return;
+
+      const scrollPage = target.closest<HTMLElement>('[data-projection-scroll]');
+      if (
+        scrollPage &&
+        (vertical
+          ? scrollPage.scrollHeight > scrollPage.clientHeight
+          : scrollPage.scrollWidth > scrollPage.clientWidth)
+      )
+        return;
     }
 
-    const vertical = shortcutKey === 'ArrowUp' || shortcutKey === 'ArrowDown';
     let scope: HTMLElement = root;
     if (this.showFinishProjection() && !vertical) {
       const boards = root.querySelectorAll<HTMLElement>('.session-present__board-page-controls');

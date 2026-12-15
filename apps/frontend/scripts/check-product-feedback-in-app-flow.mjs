@@ -559,28 +559,30 @@ async function verifyLocalizedForms(browser) {
         await openImprove(page);
         const surface = dialog(page);
         const field = surface.getByRole('textbox', { name: label, exact: true });
-        await field.fill('Test');
-        const context = surface.locator('.product-feedback-in-app-dialog__context');
-        const summary = context.locator('summary');
-        await summary.focus();
-        await page.keyboard.press('Enter');
-        const area = context.getByRole('combobox');
-        await area.waitFor({ state: 'visible' });
-        const spacing = await context.evaluate((section) => {
-          const summary = section.querySelector('summary').getBoundingClientRect();
-          const field = section.querySelector('mat-form-field').getBoundingClientRect();
-          const hint = section.querySelector('p').getBoundingClientRect();
-          return {
-            targetHeight: summary.height,
-            beforeArea: field.top - summary.bottom,
-            afterArea: hint.top - field.bottom,
-          };
-        });
+        const area = surface.getByRole('combobox');
+        ensure((await area.count()) === 0, `${locale}: Bereichsauswahl bei leerem Text sichtbar`);
+        await field.fill(' Test ');
+        ensure((await area.count()) === 0, `${locale}: Bereichsauswahl bei vier Zeichen sichtbar`);
+        await field.fill('Hallo');
         ensure(
-          spacing.targetHeight >= 44 && spacing.beforeArea >= 10 && spacing.afterArea >= 12,
-          `${locale}: Bereichsauswahl und Hinweise haben bei ${viewport.width} px zu wenig Abstand`,
+          await field.evaluate((element) => element === document.activeElement),
+          `${locale}: Die eingeblendete Bereichsauswahl verschiebt den Eingabefokus`,
         );
+        await area.click();
+        const options = page.getByRole('listbox');
+        await options.waitFor({ state: 'visible' });
+        ensure((await options.getByRole('option').count()) > 1, `${locale}: Bereiche fehlen`);
         if (locale === 'de') await shot(page, `localized-${viewport.width}-expanded-area`);
+        await page.keyboard.press('Escape');
+        await options.waitFor({ state: 'hidden' });
+        ensure(
+          await area.evaluate((element) => element === document.activeElement),
+          `${locale}: Der Fokus muss nach Escape zur Bereichsauswahl zurückkehren`,
+        );
+        await page.keyboard.press('Enter');
+        await options.waitFor({ state: 'visible' });
+        await page.keyboard.press('Escape');
+        await options.waitFor({ state: 'hidden' });
         const submit = surface.locator('button[type="submit"]');
         await submit.scrollIntoViewIfNeeded();
         ensure(await submit.isEnabled(), `${locale}: Die Absendeaktion ist nicht erreichbar`);

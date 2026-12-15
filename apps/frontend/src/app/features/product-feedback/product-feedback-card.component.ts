@@ -106,7 +106,6 @@ export class ProductFeedbackCardComponent implements OnInit {
     ProductFeedbackPostSessionMessageSchema.safeParse(this.messageDraft()),
   );
   readonly messageInvalid = computed(() => !this.parsedMessage().success);
-  readonly privacyHint = $localize`:@@productFeedback.v2.privacy:Bitte nenne keine Namen, Sessioncodes oder persönlichen Daten und füge keine Quiz- oder Q&A-Inhalte ein.`;
 
   constructor() {
     const win = this.hostEl.nativeElement.ownerDocument.defaultView;

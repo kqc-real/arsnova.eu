@@ -7,6 +7,18 @@ const srcRoot = dirname(fileURLToPath(import.meta.url));
 const manifestPath = join(srcRoot, 'manifest.webmanifest');
 const iconsDir = join(srcRoot, 'assets/icons');
 
+describe('PWA-Manifest-Designfarbe', () => {
+  it('verwendet für installierte Apps denselben Anthrazitton wie das dunkle Seitendesign', () => {
+    const manifest = JSON.parse(readFileSync(manifestPath, 'utf8')) as { theme_color: string };
+    const index = readFileSync(join(srcRoot, 'index.html'), 'utf8');
+
+    expect(manifest.theme_color).toBe('#1c1b1f');
+    expect(index).toContain(
+      `<meta name="theme-color" media="(prefers-color-scheme: dark)" content="${manifest.theme_color}" />`,
+    );
+  });
+});
+
 describe('PWA-Manifest-Screenshots', () => {
   const manifest = JSON.parse(readFileSync(manifestPath, 'utf8')) as {
     screenshots?: Array<{ src: string; sizes: string; form_factor?: string; label?: string }>;

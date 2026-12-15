@@ -23,30 +23,18 @@
         <mat-form-field appearance="outline">
           <mat-label i18n="@@productFeedback.v2.messageLabel">Deine Rückmeldung</mat-label>
           <textarea
+            #messageField
             matInput
             rows="4"
             [maxLength]="messageMax"
             [value]="message()"
             [readOnly]="busy()"
             [attr.aria-invalid]="messageInvalid() || null"
-            [aria-describedby]="
-              messageInvalid()
-                ? 'product-feedback-in-app-privacy product-feedback-in-app-message-error'
-                : 'product-feedback-in-app-privacy'
-            "
+            [aria-describedby]="messageInvalid() ? 'product-feedback-in-app-message-error' : ''"
             (input)="message.set($any($event.target).value)"
           ></textarea>
           <mat-hint align="end">{{ message().length }} / {{ messageMax }}</mat-hint>
         </mat-form-field>
-        <div class="product-feedback-in-app-dialog__privacy">
-          <p id="product-feedback-in-app-privacy" class="product-feedback-in-app-dialog__hint">
-            {{ privacyHint }}
-          </p>
-          <p class="product-feedback-in-app-dialog__hint" i18n="@@productFeedback.v2.account">
-            Du brauchst kein Konto. Nur die Verantwortlichen dieser Plattform können deine
-            Rückmeldung lesen.
-          </p>
-        </div>
         @if (messageInvalid()) {
           <p
             id="product-feedback-in-app-message-error"
@@ -57,33 +45,41 @@
             Bitte prüfe die Textlänge und entferne unsichtbare Steuerzeichen.
           </p>
         }
-        <details class="product-feedback-in-app-dialog__context">
-          <summary>
-            @if (selectedArea(); as areaLabel) {
-              <span i18n="@@productFeedback.v2.contextSelected">Bereich: {{ areaLabel }}</span>
-            } @else {
-              <span i18n="@@productFeedback.v2.context">Bereich angeben (freiwillig)</span>
-            }
-          </summary>
-          <div class="product-feedback-in-app-dialog__context-content">
-            <mat-form-field appearance="outline" subscriptSizing="dynamic">
-              <mat-label i18n="@@productFeedback.v2.area">Bereich</mat-label>
-              <mat-select
-                [value]="area()"
+        @if (showAreaSelect()) {
+          <mat-form-field appearance="outline" subscriptSizing="dynamic">
+            <mat-label i18n="@@productFeedback.v2.area">Bereich</mat-label>
+            <mat-select
+              [value]="area()"
+              [disabled]="busy()"
+              (selectionChange)="area.set($event.value)"
+            >
+              <mat-option i18n="@@productFeedback.v2.noArea">Keine Angabe</mat-option>
+              @for (option of areas(); track option) {
+                <mat-option [value]="option">{{ areaLabel(option) }}</mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+        } @else {
+          @if (canSend() && area(); as currentArea) {
+            <div class="product-feedback-in-app-dialog__actions">
+              <div id="product-feedback-in-app-current-area">
+                <span i18n="@@productFeedback.v2.area">Bereich</span>
+                <div>{{ areaLabel(currentArea) }}</div>
+              </div>
+              <button
+                matButton
+                type="button"
+                aria-describedby="product-feedback-in-app-current-area"
                 [disabled]="busy()"
-                (selectionChange)="area.set($event.value)"
+                [disabledInteractive]="true"
+                (click)="area.set(undefined); messageField.focus()"
+                i18n="@@productFeedback.v2.noArea"
               >
-                <mat-option i18n="@@productFeedback.v2.noArea">Keine Angabe</mat-option>
-                @for (option of areas(); track option) {
-                  <mat-option [value]="option">{{ areaLabel(option) }}</mat-option>
-                }
-              </mat-select>
-            </mat-form-field>
-            <p class="product-feedback-in-app-dialog__hint" i18n="@@productFeedback.v2.contextHint">
-              Wir senden auch grobe technische Angaben wie Browser, Gerätetyp und App-Bereich.
-            </p>
-          </div>
-        </details>
+                Keine Angabe
+              </button>
+            </div>
+          }
+        }
         @if (error()) {
           <p role="alert" class="product-feedback-in-app-dialog__error">{{ error() }}</p>
         }

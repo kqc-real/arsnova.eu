@@ -38807,18 +38807,6 @@
         <source>Deine Rückmeldung</source>
         <target>Il tuo feedback</target>
       </trans-unit>
-      <trans-unit id="productFeedback.v2.privacy" datatype="html">
-        <source>Bitte nenne keine Namen, Sessioncodes oder persönlichen Daten und füge keine Quiz- oder Q&amp;A-Inhalte ein.</source>
-        <target>Non inserire nomi, codici di sessione, dati personali o contenuti di quiz o Q&amp;A.</target>
-      </trans-unit>
-      <trans-unit id="productFeedback.v2.account" datatype="html">
-        <source>Du brauchst kein Konto. Nur die Verantwortlichen dieser Plattform können deine Rückmeldung lesen.</source>
-        <target>Non serve un account. Solo chi gestisce questa piattaforma può leggere il tuo feedback.</target>
-      </trans-unit>
-      <trans-unit id="productFeedback.v2.context" datatype="html">
-        <source>Bereich angeben (freiwillig)</source>
-        <target>Indica un’area (facoltativo)</target>
-      </trans-unit>
       <trans-unit id="productFeedback.v2.area" datatype="html">
         <source>Bereich</source>
         <target>Area</target>
@@ -38986,14 +38974,6 @@
       <trans-unit id="productFeedback.v2.invalidText" datatype="html">
         <source>Bitte prüfe die Textlänge und entferne unsichtbare Steuerzeichen.</source>
         <target>Controlla la lunghezza del testo e rimuovi i caratteri di controllo invisibili.</target>
-      </trans-unit>
-      <trans-unit id="productFeedback.v2.contextSelected" datatype="html">
-        <source>Bereich: <x id="INTERPOLATION" equiv-text="{{ areaLabel }}"/></source>
-        <target>Area: <x id="INTERPOLATION" equiv-text="{{ areaLabel }}"/></target>
-      </trans-unit>
-      <trans-unit id="productFeedback.v2.contextHint" datatype="html">
-        <source>Wir senden auch grobe technische Angaben wie Browser, Gerätetyp und App-Bereich.</source>
-        <target>Inviamo anche informazioni tecniche generali come il browser, il tipo di dispositivo e la sezione dell’app.</target>
       </trans-unit>
       <trans-unit id="productFeedback.v2.postUnsent" datatype="html">
         <source>Die Übertragung ist fehlgeschlagen. Du findest deine Rückmeldung bis zu sieben Tage nach der Abgabe im Postausgang unter »<x id="INSTANCE_NAME" equiv-text="this.instanceName"/> verbessern«. Dort kannst du einen eingegebenen Text kopieren.</source>

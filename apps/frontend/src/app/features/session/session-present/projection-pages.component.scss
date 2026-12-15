@@ -160,6 +160,50 @@ app-projection-pages:not([hidden]) {
   line-height: 1.35;
 }
 
+.session-present .projection-pages__page:has([data-projection-repeat-categories]) {
+  overflow: auto;
+}
+
+.session-present .projection-pages__page[data-projection-scroll]:focus-visible {
+  outline: 2px solid var(--mat-sys-primary);
+  outline-offset: -2px;
+}
+
+@container projection-pages (width < 52rem) {
+  .session-present
+    app-projection-pages
+    .session-projection-quiz__stage:has([data-projection-repeat-categories]) {
+    --pq-inset-block: 1rem;
+    --pq-inset-inline: 1rem;
+  }
+
+  .session-present
+    app-projection-pages
+    .session-projection-quiz__option-board:has([data-projection-repeat-categories])
+    h2 {
+    margin-block-end: var(--pq-space-sm);
+  }
+
+  .session-present app-projection-pages [data-projection-repeat-categories] > ul {
+    display: flex;
+    flex-wrap: wrap;
+  }
+
+  .session-present
+    app-projection-pages
+    [data-projection-repeat-categories]
+    > ul
+    > .session-projection-quiz__option-chip {
+    box-sizing: border-box;
+    min-block-size: 0;
+    min-inline-size: 0;
+    max-inline-size: 100%;
+    padding: 0.375rem 0.625rem;
+    font: var(--mat-sys-body-large);
+    overflow-wrap: anywhere;
+  }
+}
+
 .session-present app-projection-pages .projection-source--compact-answers {
   --pq-inset-block: 1rem;
 

@@ -34168,15 +34168,6 @@
       <trans-unit id="productFeedback.v2.messageLabel" datatype="html">
         <source>Deine Rückmeldung</source>
       </trans-unit>
-      <trans-unit id="productFeedback.v2.privacy" datatype="html">
-        <source>Bitte nenne keine Namen, Sessioncodes oder persönlichen Daten und füge keine Quiz- oder Q&amp;A-Inhalte ein.</source>
-      </trans-unit>
-      <trans-unit id="productFeedback.v2.account" datatype="html">
-        <source>Du brauchst kein Konto. Nur die Verantwortlichen dieser Plattform können deine Rückmeldung lesen.</source>
-      </trans-unit>
-      <trans-unit id="productFeedback.v2.context" datatype="html">
-        <source>Bereich angeben (freiwillig)</source>
-      </trans-unit>
       <trans-unit id="productFeedback.v2.area" datatype="html">
         <source>Bereich</source>
       </trans-unit>
@@ -34302,12 +34293,6 @@
       </trans-unit>
       <trans-unit id="productFeedback.v2.invalidText" datatype="html">
         <source>Bitte prüfe die Textlänge und entferne unsichtbare Steuerzeichen.</source>
-      </trans-unit>
-      <trans-unit id="productFeedback.v2.contextSelected" datatype="html">
-        <source>Bereich: <x id="INTERPOLATION" equiv-text="{{ areaLabel }}"/></source>
-      </trans-unit>
-      <trans-unit id="productFeedback.v2.contextHint" datatype="html">
-        <source>Wir senden auch grobe technische Angaben wie Browser, Gerätetyp und App-Bereich.</source>
       </trans-unit>
       <trans-unit id="productFeedback.v2.postUnsent" datatype="html">
         <source>Die Übertragung ist fehlgeschlagen. Du findest deine Rückmeldung bis zu sieben Tage nach der Abgabe im Postausgang unter »<x id="INSTANCE_NAME" equiv-text="this.instanceName"/> verbessern«. Dort kannst du einen eingegebenen Text kopieren.</source>

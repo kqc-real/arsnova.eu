@@ -503,9 +503,27 @@ describe('SessionPresentComponent', () => {
     expect(key('ArrowUp')).toBe(false);
     expect(component.historyPage().index).toBe(0);
 
+    const scrollPage = root.querySelector<HTMLElement>('.projection-pages__page')!;
+    scrollPage.setAttribute('data-projection-scroll', '');
+    scrollPage.tabIndex = 0;
+    Object.defineProperties(scrollPage, {
+      clientHeight: { value: 100 },
+      scrollHeight: { value: 200 },
+      clientWidth: { value: 100 },
+      scrollWidth: { value: 100 },
+    });
+    scrollPage.focus();
+    expect(document.activeElement).toBe(scrollPage);
+    const scrollPageKey = (key: string) =>
+      scrollPage.dispatchEvent(
+        new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }),
+      );
+    expect(scrollPageKey('ArrowDown')).toBe(true);
+    expect(component.historyPage().index).toBe(0);
+
     const newerVotes = { ...votes, totalVotes: 2 };
     component.hostVoteProgress.set(newerVotes);
-    expect(key('ArrowRight')).toBe(false);
+    expect(scrollPageKey('ArrowRight')).toBe(false);
     await fixture.whenStable();
     fixture.detectChanges();
     expect(root.querySelector('[data-testid="presenter-quiz-history-status"]')).toBeNull();

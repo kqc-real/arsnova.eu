@@ -173,6 +173,14 @@ export class ProjectionPagesComponent implements AfterViewInit {
   private showPage(): void {
     if (!this.pages.length) return;
     const index = Math.max(0, Math.min(this.pages.length - 1, this.pageIndex()));
-    this.page().nativeElement.replaceChildren(this.pages[index]!.cloneNode(true));
+    const page = this.page().nativeElement;
+    page.replaceChildren(this.pages[index]!.cloneNode(true));
+    const { overflowX, overflowY } = getComputedStyle(page);
+    const scrollable =
+      (overflowY === 'auto' && page.scrollHeight > page.clientHeight) ||
+      (overflowX === 'auto' && page.scrollWidth > page.clientWidth);
+    page.toggleAttribute('data-projection-scroll', scrollable);
+    if (scrollable) page.tabIndex = 0;
+    else page.removeAttribute('tabindex');
   }
 }

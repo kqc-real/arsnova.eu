@@ -133,6 +133,10 @@ describe('ProductFeedbackCard', () => {
     expect(fixture.nativeElement.querySelector('textarea').getAttribute('aria-invalid')).toBe(
       'true',
     );
+    const field: HTMLTextAreaElement = fixture.nativeElement.querySelector('textarea');
+    expect(field.getAttribute('aria-describedby')?.split(' ')).toContain(
+      'product-feedback-message-error',
+    );
     expect(fixture.nativeElement.querySelector('#product-feedback-message-error')).not.toBeNull();
     expect(loadProductFeedbackOutbox()).toEqual([]);
   });

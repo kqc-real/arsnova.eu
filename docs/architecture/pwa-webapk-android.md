@@ -30,7 +30,7 @@ Damit Google ein **neues** WebAPK mit aktueller targetSdkVersion erzeugt, wird d
 
 - **`start_url`:** Zusätzlicher Query-Parameter. Aktueller Repo-Stand: `/?homescreen=1`. Die App funktioniert unverändert; der Parameter dient nur der Unterscheidung und zwingt den Minting-Server zu einem neuen Build.
 - **Icon- und Screenshot-URLs:** Manifest-Assets tragen explizite Cache-Buster (`?v=5` bei App-Icons, `?v=3` bei Shortcut-Icons, `?v=15` bei Screenshots), damit Chrome und der WebAPK-Minting-Server neue Artefakte zuverlässig erkennen. `purpose: "any"` und `purpose: "maskable"` sind getrennte Einträge (Chrome warnt vor `"any maskable"` auf einem Icon). Der gelbe Stern sitzt in `favicon.svg` in der Maskable-Safe-Zone (Kreis mit 80 % Durchmesser), damit weder Android noch die DevTools-Kreismaske Zacken abschneiden. Neu erzeugen mit `npm run icons -w @arsnova/frontend`.
-- **`theme_color`:** Ggf. minimale Änderung (aktuell `#6750a5`), um das Manifest bei Bedarf zusätzlich zu invalideren.
+- **`theme_color`:** Das Quellmanifest gibt Anthrazit (`#1C1B1F`) als Standard für installierte Apps vor. Der lokalisierte Build übernimmt die Farbe für alle fünf Sprachversionen. Chrome auf Android kann sie für die untere Systemleiste der installierten PWA verwenden. Die Seite gibt über `meta[name="theme-color"]` für Hell `#F5F5F5` und für Dunkel `#1C1B1F` vor. Welche Leiste diese Seitenfarbe übernimmt, hängt vom Browser und vom Anzeigemodus ab.
 
 Nach dem Deploy sollten Nutzer die PWA erneut „Zum Startbildschirm hinzufügen“ anstoßen; Chrome lädt dann ein frisches WebAPK.
 

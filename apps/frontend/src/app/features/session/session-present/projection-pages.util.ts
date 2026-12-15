@@ -9,6 +9,10 @@ const ATOMIC =
 const BLOCK = 'p, li, pre, tr, table, h1, h2, h3, h4, article, mat-card, [data-projection-unit]';
 const ANSWER_LIST = '[data-projection-answer-list]';
 const MARKDOWN_TABLE = '.markdown-body table';
+const OPTION_BOARD = '.session-projection-quiz__option-board';
+const OPTION_BOARD_COLUMN = `${OPTION_BOARD} > section`;
+const OPTION_BOARD_HEADING = `${OPTION_BOARD_COLUMN} > h2`;
+const REPEATED_CATEGORIES = ':scope > [data-projection-repeat-categories]';
 
 export function projectionBoundaries(root: HTMLElement): ProjectionBoundary[] {
   const points: ProjectionBoundary[] = [];
@@ -23,7 +27,11 @@ export function projectionBoundaries(root: HTMLElement): ProjectionBoundary[] {
   };
   const visit = (node: Node): void => {
     if (node instanceof HTMLElement || node instanceof SVGElement) {
-      if (node.matches('[data-projection-status], [data-markdown-code-copy]')) return;
+      if (
+        node.matches(`[data-projection-status], [data-markdown-code-copy], ${OPTION_BOARD_HEADING}`)
+      )
+        return;
+      if (node.hasAttribute('data-projection-repeat-categories')) return;
       if (node.matches(ATOMIC)) {
         after(
           node,
@@ -93,6 +101,17 @@ export function cloneProjectionRange(
       table.remove();
     }
   });
+  const originalColumns = Array.from(root.querySelectorAll(OPTION_BOARD_COLUMN)).filter((column) =>
+    range.intersectsNode(column),
+  );
+  copy.querySelectorAll(OPTION_BOARD_COLUMN).forEach((column, index) => {
+    if (!column.querySelector(':scope > ul > li')) {
+      column.remove();
+      return;
+    }
+    const heading = originalColumns[index]?.querySelector(':scope > h2');
+    if (heading && !column.querySelector(':scope > h2')) column.prepend(heading.cloneNode(true));
+  });
   // Ordered lists and answer badges retain their meaning on continuation pages.
   const originalItems = Array.from(root.querySelectorAll('li')).filter((item) =>
     range.intersectsNode(item),
@@ -114,6 +133,19 @@ export function cloneProjectionRange(
     const head = answer.querySelector('.session-projection-quiz__answer-head');
     if (badge && head && !head.querySelector('app-answer-option-badge'))
       head.prepend(badge.cloneNode(true));
+  });
+  const originalBoards = Array.from(root.querySelectorAll(OPTION_BOARD)).filter((board) =>
+    range.intersectsNode(board),
+  );
+  copy.querySelectorAll(OPTION_BOARD).forEach((board, index) => {
+    const categories = originalBoards[index]?.querySelector(REPEATED_CATEGORIES);
+    if (!categories) return;
+    board.querySelector(REPEATED_CATEGORIES)?.remove();
+    if (board.querySelector(':scope > section > ul > li')) {
+      board.append(categories.cloneNode(true));
+    } else {
+      board.remove();
+    }
   });
   copy
     .querySelectorAll('[data-projection-status], [data-markdown-code-copy]')

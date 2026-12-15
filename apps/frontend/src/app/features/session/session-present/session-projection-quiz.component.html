@@ -169,6 +169,9 @@
                 class="session-projection-quiz__rating"
                 [class.session-projection-quiz__rating--with-statistics]="showRatingStatistics()"
                 [class.session-projection-quiz__rating--dense]="ratingValues().length > 5"
+                [attr.data-projection-unit]="
+                  isResults() || showLiveRatingDistribution() ? null : ''
+                "
               >
                 @if (q.ratingLabelMin || q.ratingLabelMax) {
                   <p class="session-projection-quiz__rating-labels">
@@ -483,7 +486,7 @@
                       }
                     </ul>
                   </section>
-                  <section>
+                  <section data-projection-repeat-categories>
                     <h2 i18n="@@sessionVote.categoriesLabel">Kategorien</h2>
                     <ul>
                       @for (category of categorizationPreviewCategories(); track category.id) {
