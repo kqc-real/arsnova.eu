@@ -107,7 +107,41 @@ describe('ProductFeedbackInAppDialogComponent', () => {
 
     enterText('Hall');
     expect(await loader.hasHarness(MatSelectHarness)).toBe(false);
+    expect(
+      fixture.nativeElement.querySelector('#product-feedback-in-app-current-area').textContent,
+    ).toContain('Session beitreten');
     expect(submitDraft).not.toHaveBeenCalled();
+  });
+
+  it('kann einen vorgeschlagenen Bereich bei einer kurzen Rückmeldung entfernen', async () => {
+    const fixture = TestBed.createComponent(ProductFeedbackInAppDialogComponent);
+    fixture.detectChanges();
+    const root: HTMLElement = fixture.nativeElement;
+    const field = root.querySelector('textarea')!;
+    field.value = ' Test ';
+    field.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+
+    const selection = root.querySelector('#product-feedback-in-app-current-area')!;
+    expect(selection.textContent).toContain('Technik oder Verbindung');
+    const clear = root.querySelector<HTMLButtonElement>(
+      'button[aria-describedby="product-feedback-in-app-current-area"]',
+    )!;
+    expect(clear.textContent?.trim()).toBe('Keine Angabe');
+    clear.focus();
+    clear.click();
+    fixture.detectChanges();
+    expect(document.activeElement).toBe(field);
+    expect(selection.isConnected).toBe(false);
+    expect(field.value).toBe(' Test ');
+
+    root.querySelector('form')!.dispatchEvent(new Event('submit', { cancelable: true }));
+    await fixture.whenStable();
+    expect(submitDraft).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ message: 'Test' }),
+      expect.any(AbortSignal),
+    );
+    expect(submitDraft.mock.calls[0][0]).not.toHaveProperty('area');
   });
 
   it('verwirft Leerraum und sendet Text und Bereich mit einem expliziten Submit', async () => {

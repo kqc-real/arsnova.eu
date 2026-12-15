@@ -23,6 +23,7 @@
         <mat-form-field appearance="outline">
           <mat-label i18n="@@productFeedback.v2.messageLabel">Deine Rückmeldung</mat-label>
           <textarea
+            #messageField
             matInput
             rows="4"
             [maxLength]="messageMax"
@@ -58,6 +59,26 @@
               }
             </mat-select>
           </mat-form-field>
+        } @else {
+          @if (canSend() && area(); as currentArea) {
+            <div class="product-feedback-in-app-dialog__actions">
+              <div id="product-feedback-in-app-current-area">
+                <span i18n="@@productFeedback.v2.area">Bereich</span>
+                <div>{{ areaLabel(currentArea) }}</div>
+              </div>
+              <button
+                matButton
+                type="button"
+                aria-describedby="product-feedback-in-app-current-area"
+                [disabled]="busy()"
+                [disabledInteractive]="true"
+                (click)="area.set(undefined); messageField.focus()"
+                i18n="@@productFeedback.v2.noArea"
+              >
+                Keine Angabe
+              </button>
+            </div>
+          }
         }
         @if (error()) {
           <p role="alert" class="product-feedback-in-app-dialog__error">{{ error() }}</p>

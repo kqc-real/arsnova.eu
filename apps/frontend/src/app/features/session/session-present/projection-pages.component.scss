@@ -160,16 +160,16 @@ app-projection-pages:not([hidden]) {
   line-height: 1.35;
 }
 
+.session-present .projection-pages__page:has([data-projection-repeat-categories]) {
+  overflow: auto;
+}
+
+.session-present .projection-pages__page[data-projection-scroll]:focus-visible {
+  outline: 2px solid var(--mat-sys-primary);
+  outline-offset: -2px;
+}
+
 @container projection-pages (width < 52rem) {
-  .session-present .projection-pages__page:has([data-projection-repeat-categories]) {
-    overflow: auto;
-  }
-
-  .session-present .projection-pages__page[data-projection-scroll]:focus-visible {
-    outline: 2px solid var(--mat-sys-primary);
-    outline-offset: -2px;
-  }
-
   .session-present
     app-projection-pages
     .session-projection-quiz__stage:has([data-projection-repeat-categories]) {
