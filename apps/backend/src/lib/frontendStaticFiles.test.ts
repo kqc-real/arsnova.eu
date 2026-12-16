@@ -220,6 +220,83 @@ describe('Frontend-Dateien vor dem SPA-Fallback', () => {
     },
   );
 
+  it.each(['arsnova.click', 'arsnova.eu'])(
+    'liefert die Demo-Berichte von %s ohne Export-Reservierung aus',
+    async (host) => {
+      vi.stubEnv('PDF_SHARED_LIMIT_ENABLED', 'true');
+      vi.stubEnv('PDF_RENDER_MODE', 'worker');
+      redisMock.set.mockResolvedValue(null);
+      const root = join(frontendDist, 'prebuilt-reports');
+      const directory = join(root, host);
+      await mkdir(directory, { recursive: true });
+      const names = ['de', 'en', 'fr', 'es', 'it'].flatMap((locale) =>
+        ['', '-pdfua'].map((suffix) => `demo-session-results-30.${locale}${suffix}.pdf`),
+      );
+      await Promise.all(
+        names.map((name) => writeFile(join(directory, name), `%PDF-1.7 ${host} ${name}`)),
+      );
+
+      const app = express();
+      app.use(createFrontendInstanceMediaRouter(frontendDist, `https://${host}`, root));
+      await rm(directory, { recursive: true });
+      const mediaServer = await new Promise<Server>((resolve) => {
+        const listening = app.listen(0, '127.0.0.1', () => resolve(listening));
+      });
+      try {
+        const address = mediaServer.address();
+        if (!address || typeof address === 'string') throw new Error('Testserver ohne TCP-Adresse');
+        const origin = `http://127.0.0.1:${address.port}`;
+        await Promise.all(
+          names.map(async (name) => {
+            const response = await fetch(`${origin}/instance-assets/demo/${name}`);
+            expect(response.status).toBe(200);
+            expect(response.headers.get('content-type')).toBe('application/pdf');
+            expect(await response.text()).toBe(`%PDF-1.7 ${host} ${name}`);
+          }),
+        );
+
+        const legacyUrl = `${origin}/de/assets/demo/demo-session-results-30-pdfua.pdf`;
+        const head = await fetch(legacyUrl, { method: 'HEAD' });
+        expect(head.status).toBe(200);
+        expect(head.redirected).toBe(true);
+        expect(head.headers.get('content-type')).toBe('application/pdf');
+        expect(await head.text()).toBe('');
+
+        const etag = head.headers.get('etag') ?? '';
+        expect(etag).toMatch(/^"[0-9a-f]{64}"$/);
+        const length = head.headers.get('content-length');
+
+        const range = await fetch(head.url, {
+          headers: { Range: 'bytes=0-3', 'If-Range': etag },
+        });
+        expect(range.status).toBe(206);
+        expect(range.headers.get('content-range')).toBe(`bytes 0-3/${length}`);
+        expect(await range.text()).toBe('%PDF');
+
+        const staleRange = await fetch(head.url, {
+          headers: { Range: 'bytes=0-3', 'If-Range': '"old-etag"' },
+        });
+        expect(staleRange.status).toBe(200);
+        expect(await staleRange.text()).toContain(host);
+
+        const unsatisfiable = await fetch(head.url, { headers: { Range: 'bytes=9999-' } });
+        expect(unsatisfiable.status).toBe(416);
+        expect(unsatisfiable.headers.get('content-range')).toBe(`bytes */${length}`);
+
+        const revalidation = await fetch(head.url, {
+          headers: { 'If-None-Match': etag, 'Cache-Control': 'max-age=0' },
+        });
+        expect(revalidation.status).toBe(304);
+        expect(redisMock.set).not.toHaveBeenCalled();
+        expect(buildSessionResultsPdf).not.toHaveBeenCalled();
+      } finally {
+        await new Promise<void>((resolve, reject) =>
+          mediaServer.close((error) => (error ? reject(error) : resolve())),
+        );
+      }
+    },
+  );
+
   it('teilt die kalte PDF-Erzeugung zwischen gleichzeitigen Anfragen und dem Legacy-Alias', async () => {
     const [current, legacy] = await Promise.all([
       fetch(`${baseUrl}/instance-assets/demo/demo-session-results-30.de.pdf`),

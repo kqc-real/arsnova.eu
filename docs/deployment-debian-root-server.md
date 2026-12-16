@@ -6,11 +6,14 @@
 > Zertifikat und `PUBLIC_FRONTEND_URL` gemeinsam anpassen. Beim Start wählt die
 > App anhand dieser URL die Textmarke, instanzbezogene News-Links, das
 > Installationsmanifest und die Ziel-URLs in `robots.txt` und `sitemap.xml`.
-> Sie erstellt instanzbezogene PWA-Screenshots und Beispielberichte beim
-> ersten Abruf und hält sie bis zum Neustart im Speicher der jeweiligen App-Replik. Neue Beispiel-PDFs belegen denselben
-> Render-Slot wie Session-Exporte. Bei belegtem Slot meldet der Abruf HTTP 429
-> und kann erneut versucht werden. Für den GitHub-Deploy muss `DEPLOY_HOST`
-> ein öffentlich über HTTPS erreichbarer Hostname sein.
+> Das Image enthält die vorgerenderten Beispielberichte für `arsnova.eu` und
+> `arsnova.click` in allen fünf Sprachen, jeweils als Standard- und PDF/UA-Datei.
+> Die App lädt die Berichte für ihren Hostnamen beim Start in den Speicher.
+> Ihr Abruf benötigt keinen Dateizugriff und keinen PDF-Render-Slot. Für eigene Domains erstellt die App
+> die passend gebrandeten Beispielberichte beim ersten Abruf pro Replik. Ist der
+> gemeinsame Render-Slot belegt, kann dieser Abruf HTTP 429 liefern. PWA-Screenshots
+> werden weiterhin beim ersten Abruf pro Replik erzeugt. Für den GitHub-Deploy
+> muss `DEPLOY_HOST` ein öffentlich über HTTPS erreichbarer Hostname sein.
 >
 > Die Info-Links von `arsnova.click` führen zu `https://info.arsnova.click/`.
 > `arsnova.eu` und Eigeninstallationen behalten standardmäßig

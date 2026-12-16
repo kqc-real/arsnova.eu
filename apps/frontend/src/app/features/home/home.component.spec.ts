@@ -4117,7 +4117,9 @@ describe('HomeComponent', () => {
 
       expect(background.hasAttribute('inert')).toBe(true);
       expect(dialog).not.toBeNull();
-      expect(fixture.nativeElement.querySelectorAll('.cdk-focus-trap-anchor')).toHaveLength(2);
+      expect(
+        fixture.nativeElement.querySelectorAll('.cdk-focus-trap-anchor[tabindex="0"]'),
+      ).toHaveLength(2);
     });
 
     it('rendert MOTD nicht solange der Fokus in der Toolbar liegt', async () => {
@@ -4792,7 +4794,38 @@ describe('HomeComponent', () => {
       expect(
         fixture.nativeElement.querySelector('.home-card__cta-stack')?.hasAttribute('inert'),
       ).toBe(true);
-      expect(fixture.nativeElement.querySelectorAll('.cdk-focus-trap-anchor')).toHaveLength(2);
+      expect(
+        fixture.nativeElement.querySelectorAll('.cdk-focus-trap-anchor[tabindex="0"]'),
+      ).toHaveLength(2);
+    });
+
+    it('hält Einsatzmöglichkeiten im Fokusbereich der geöffneten geteilten Sammlung', () => {
+      const fixture = createHomeFixture();
+      fixture.detectChanges();
+      const root: HTMLElement = fixture.nativeElement;
+      root.querySelector<HTMLButtonElement>('#home-host-tab-quiz')!.click();
+      fixture.detectChanges();
+
+      const link = root.querySelector<HTMLAnchorElement>('.home-card__info-landing a')!;
+      const actions = link.closest('mat-card-actions')!;
+
+      expect(actions.previousElementSibling?.getAttribute('tabindex')).toBeNull();
+
+      fixture.componentInstance.toggleSyncLinkEntry();
+      fixture.detectChanges();
+
+      const syncEntry = root.querySelector('#home-sync-entry');
+      expect(new URL(link.href).hash).toBe('#workflow');
+      expect(link.closest('[inert]')).toBeNull();
+      expect(actions.contains(syncEntry)).toBe(true);
+      expect(actions.previousElementSibling?.getAttribute('tabindex')).toBe('0');
+      expect(actions.nextElementSibling?.getAttribute('tabindex')).toBe('0');
+
+      fixture.componentInstance.closeSyncLinkEntry();
+      fixture.detectChanges();
+
+      expect(actions.previousElementSibling?.getAttribute('tabindex')).toBeNull();
+      expect(link.closest('[inert]')).toBeNull();
     });
 
     it('legt die offene Sync-Karte im Preset Spielerisch ueber den Backdrop', async () => {

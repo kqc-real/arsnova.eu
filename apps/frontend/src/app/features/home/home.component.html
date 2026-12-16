@@ -280,7 +280,10 @@
             </div>
           </mat-card-header>
 
-          <mat-card-actions class="home-card__actions home-card__actions--stack">
+          <mat-card-actions
+            class="home-card__actions home-card__actions--stack"
+            [cdkTrapFocus]="syncLinkVisible()"
+          >
             <div class="home-card__cta-stack" [attr.inert]="syncLinkVisible() ? '' : null">
               @if (hasHostedQuiz()) {
                 <a
@@ -354,6 +357,7 @@
             <div class="home-prepare-text-actions">
               <button
                 #syncToggleBtn
+                cdkFocusRegionStart
                 type="button"
                 matButton="text"
                 class="home-card__sync-btn home-prepare-text-action"
@@ -366,7 +370,7 @@
               </button>
             </div>
             @if (syncLinkVisible()) {
-              <div id="home-sync-entry" class="home-sync-entry" cdkTrapFocus>
+              <div id="home-sync-entry" class="home-sync-entry">
                 <p class="home-sync-entry__action-hint" i18n="@@homeHostCard.syncOpenHint">
                   Füge den Link ein, den du von einem anderen Gerät bekommen hast.
                 </p>
@@ -437,7 +441,7 @@
                 </span>
               </output>
             }
-            <div class="home-card__tertiary" [attr.inert]="syncLinkVisible() ? '' : null">
+            <div class="home-card__tertiary">
               <app-info-landing-link
                 class="home-card__info-landing home-prepare-text-action"
                 appearance="text"
