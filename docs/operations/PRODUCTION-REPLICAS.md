@@ -71,7 +71,10 @@ Share-Metadaten wie die Apps.
 3. Die Yjs-Location aus dem Produktionsablauf verwenden. Sie matcht
    `/yjs-ws/` mit abschließendem Slash und leitet das darunterliegende
    Raumsegment an `http://app_ws_yjs/` weiter. Der Querystring mit
-   Share-Token bleibt von der Protokollierung ausgenommen.
+   Share-Token bleibt von der Protokollierung ausgenommen. Bei bestehenden
+   Hosts die aktive TLS-Site auf eine alte direkte Weiterleitung an Port
+   `3002` prüfen. Im Replikabetrieb lauscht der dedizierte Relay auf Port
+   `13202`, und der Pool schaltet zwischen diesen Ports um.
 
 ```bash
 ./scripts/prod-replicas.sh render single |
@@ -84,6 +87,20 @@ curl -fsS http://127.0.0.1:18081/ready
 Die beiden Statuspfade lauschen ausschließlich auf Loopback. Vor und nach
 der ersten Umschaltung die öffentliche Website, tRPC und die
 WebSocket-Pfade über die Produktionsdomain prüfen.
+
+Nach der Umschaltung den Relay-Endpunkt pro Produktionsdomain abrufen.
+Der Relay antwortet mit HTTP 200 und dem Text `okay`. Eine HTTP-200-Antwort
+mit HTML kann vom SPA-Fallback stammen. Den WebSocket und den
+Datenaustausch mit dem Browser-Smoke prüfen:
+
+```bash
+relay_reply=$(curl -fsS https://arsnova.eu/yjs-ws/) && test "$relay_reply" = okay
+BASE_URL=https://arsnova.eu/de npm run smoke:quiz-sync -w @arsnova/frontend
+```
+
+Bei HTTP 502 trotz erreichbarem lokalem Relay die
+[Erste Hilfe für WebSockets und Live-Sync](../server-erste-hilfe.md#websockets-live-sync)
+verwenden.
 
 ## Automatische Releases aus GitHub Actions
 
