@@ -1,0 +1,37 @@
+{
+  "objective": "Explain how dependence between observations affects the choice of statistical test and the uncertainty of an estimated mean difference.",
+  "options": [
+    ["Paired t-test", 162],
+    ["Independent-samples t-test", 108],
+    ["One-way ANOVA for independent groups", 18],
+    ["Chi-squared test of independence", 12]
+  ],
+  "wall": {
+    "popular": "Will we be given a formula sheet in the exam?",
+    "matching": "How can I tell which scores go together?",
+    "independence": "There are two sets of scores. Why are the samples not independent?",
+    "exam": "Should we be allowed to use our own formula sheets in the examination?",
+    "split": [41, 38],
+    "topVotes": 126,
+    "higher": 35,
+    "lower": 10
+  },
+  "factorial": [
+    [1, 15, "matching", "controversy"],
+    [2, 96, "independence", "quiz-confusion"],
+    [3, 15, "independence", "controversy"],
+    [4, 96, "matching", "quiz-confusion"]
+  ],
+  "boundaries": [
+    [29, "controversy", "controversy"],
+    [30, "quiz-confusion", "controversy"],
+    [89, "quiz-confusion", "controversy"],
+    [90, "quiz-confusion", "quiz-confusion"]
+  ],
+  "splitErrors": [80, 16],
+  "scores": [
+    [50, 60, 70],
+    [52, 64, 76]
+  ],
+  "variance": [2, 2, 6, 10, 10]
+}
