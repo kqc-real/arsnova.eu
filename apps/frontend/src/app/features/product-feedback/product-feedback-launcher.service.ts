@@ -99,12 +99,7 @@ export class ProductFeedbackLauncherService {
       autoFocus: 'dialog',
       restoreFocus: false,
       hasBackdrop: true,
-      panelClass: 'product-feedback-in-app-dialog-panel',
-      backdropClass: 'product-feedback-in-app-dialog-backdrop',
-      width: 'min(29rem, calc(100vw - 2rem))',
-      maxWidth: '100vw',
-      maxHeight: 'calc(100dvh - 0.5rem)',
-      position: { bottom: '1.25rem', right: '1.25rem' },
+      width: 'min(28rem, calc(100vw - 2rem))',
     });
     ref.afterClosed().subscribe(() => this.restoreFocus(focusReturn));
   }

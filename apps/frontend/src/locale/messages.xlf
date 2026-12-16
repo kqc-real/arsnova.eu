@@ -34168,6 +34168,18 @@
       <trans-unit id="productFeedback.v2.messageLabel" datatype="html">
         <source>Deine Rückmeldung</source>
       </trans-unit>
+      <trans-unit id="productFeedback.v2.emailReplyHint" datatype="html">
+        <source> Antwort per Mail? Schreib an <x id="START_LINK" ctype="x-a" equiv-text="&lt;a [href]=&quot;&apos;mailto:&apos; + replyEmail&quot;&gt;"/><x id="INTERPOLATION" equiv-text="{{ replyEmail }}"/><x id="CLOSE_LINK" ctype="x-a" equiv-text="&lt;/a&gt;"/></source>
+      </trans-unit>
+      <trans-unit id="productFeedback.v2.copyReplyEmail" datatype="html">
+        <source>Mailadresse kopieren</source>
+      </trans-unit>
+      <trans-unit id="productFeedback.v2.replyEmailCopied" datatype="html">
+        <source>Kopiert</source>
+      </trans-unit>
+      <trans-unit id="productFeedback.v2.copyReplyEmailFailed" datatype="html">
+        <source>Kopieren fehlgeschlagen</source>
+      </trans-unit>
       <trans-unit id="productFeedback.v2.area" datatype="html">
         <source>Bereich</source>
       </trans-unit>

@@ -375,10 +375,8 @@ html.preset-playful {
     )
   );
 
-  /* Alle Standard-Dialoge; Word-Cloud, Lightbox und In-App-Feedback bleiben transparent. */
-  .cdk-overlay-pane:not(.word-cloud-dialog-panel):not(.markdown-image-lightbox-dialog-panel):not(
-      .product-feedback-in-app-dialog-panel
-    )
+  /* Alle Standard-Dialoge; Word-Cloud und Lightbox bleiben transparent. */
+  .cdk-overlay-pane:not(.word-cloud-dialog-panel):not(.markdown-image-lightbox-dialog-panel)
     .mat-mdc-dialog-surface {
     @include app-playful-surface-chrome;
   }
@@ -1053,54 +1051,6 @@ html {
   .cdk-overlay-backdrop.host-recovery-card-dialog-backdrop {
     backdrop-filter: blur(8px);
     -webkit-backdrop-filter: blur(8px);
-  }
-}
-
-/* In-App-ProductFeedback: dieselbe Sheet-/Kartenoptik wie Post-Session. */
-.cdk-overlay-backdrop.product-feedback-in-app-dialog-backdrop {
-  background: color-mix(in srgb, var(--mat-sys-scrim) 42%, transparent);
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .cdk-overlay-backdrop.product-feedback-in-app-dialog-backdrop {
-    backdrop-filter: blur(4px);
-    -webkit-backdrop-filter: blur(4px);
-  }
-}
-
-.cdk-overlay-pane.product-feedback-in-app-dialog-panel {
-  height: auto;
-  max-height: calc(100dvh - 0.5rem);
-}
-
-.cdk-overlay-pane.product-feedback-in-app-dialog-panel .mat-mdc-dialog-container,
-.cdk-overlay-pane.product-feedback-in-app-dialog-panel .mat-mdc-dialog-surface {
-  padding: 0;
-  margin: 0;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  box-shadow: none;
-  overflow: visible;
-  max-height: none;
-}
-
-.cdk-overlay-pane.product-feedback-in-app-dialog-panel .mat-mdc-dialog-title {
-  padding: 0;
-  margin: 0;
-}
-
-@media (max-width: 599.98px) {
-  /* Spezifischer als die globale Dialog-max-width (100vw - 1rem). */
-  .cdk-overlay-pane.product-feedback-in-app-dialog-panel.mat-mdc-dialog-panel {
-    left: 0 !important;
-    right: 0 !important;
-    bottom: 0 !important;
-    top: auto !important;
-    width: 100vw !important;
-    max-width: 100vw !important;
-    margin: 0 !important;
-    transform: none !important;
   }
 }
 
@@ -2667,9 +2617,7 @@ $markdown-katex-flow-hosts:
   box-sizing: border-box;
 }
 
-.cdk-overlay-pane:not(.word-cloud-dialog-panel):not(.markdown-image-lightbox-dialog-panel):not(
-    .product-feedback-in-app-dialog-panel
-  )
+.cdk-overlay-pane:not(.word-cloud-dialog-panel):not(.markdown-image-lightbox-dialog-panel)
   .mat-mdc-dialog-surface {
   @include app-dialog-surface-base;
 }

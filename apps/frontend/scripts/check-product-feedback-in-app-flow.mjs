@@ -196,9 +196,8 @@ function improveButton(page) {
 
 function dialog(page) {
   return page
-    .locator(
-      '[data-testid="product-feedback-in-app-dialog"], section.product-feedback-in-app-dialog__surface',
-    )
+    .locator('mat-dialog-container')
+    .filter({ has: page.getByTestId('product-feedback-in-app-dialog') })
     .first();
 }
 
@@ -588,7 +587,7 @@ async function verifyLocalizedForms(browser) {
         ensure(await submit.isEnabled(), `${locale}: Die Absendeaktion ist nicht erreichbar`);
         ensure(
           await surface.evaluate((element) => {
-            const body = element.querySelector('.product-feedback-in-app-dialog__body');
+            const body = element.querySelector('mat-dialog-content');
             const viewport = element.ownerDocument.documentElement;
             return (
               body.scrollWidth <= body.clientWidth && viewport.scrollWidth <= viewport.clientWidth

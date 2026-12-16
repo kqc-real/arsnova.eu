@@ -10,10 +10,18 @@ import {
   signal,
 } from '@angular/core';
 import { DatePipe } from '@angular/common';
-import { MatButton } from '@angular/material/button';
-import { MAT_DIALOG_DATA, MatDialogRef, MatDialogTitle } from '@angular/material/dialog';
+import { Clipboard } from '@angular/cdk/clipboard';
+import { MatButton, MatIconButton } from '@angular/material/button';
+import {
+  MAT_DIALOG_DATA,
+  MatDialogActions,
+  MatDialogContent,
+  MatDialogRef,
+  MatDialogTitle,
+} from '@angular/material/dialog';
 import { MatFormField, MatHint, MatLabel } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
+import { MatIcon } from '@angular/material/icon';
 import { MatSelect, MatOption } from '@angular/material/select';
 import {
   PRODUCT_FEEDBACK_IN_APP_GENERAL_AREAS,
@@ -45,7 +53,11 @@ import {
   imports: [
     DatePipe,
     MatButton,
+    MatIconButton,
+    MatDialogActions,
+    MatDialogContent,
     MatDialogTitle,
+    MatIcon,
     MatFormField,
     MatHint,
     MatLabel,
@@ -54,8 +66,11 @@ import {
     MatOption,
   ],
   templateUrl: './product-feedback-in-app-dialog.component.html',
-  styleUrl: './product-feedback-in-app-dialog.component.scss',
-  host: { class: 'product-feedback-in-app-dialog' },
+  styleUrls: [
+    '../../shared/styles/dialog-title-header.scss',
+    './product-feedback-in-app-dialog.component.scss',
+  ],
+  host: { 'data-testid': 'product-feedback-in-app-dialog' },
 })
 export class ProductFeedbackInAppDialogComponent {
   readonly instanceName = getInstanceName();
@@ -65,16 +80,20 @@ export class ProductFeedbackInAppDialogComponent {
   private readonly launcher = inject(ProductFeedbackLauncherService);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly injector = inject(Injector);
+  private readonly clipboard = inject(Clipboard);
   private readonly idempotencyKey = newIdempotencyKey();
+  readonly formId = `${this.dialogRef.id}-feedback-form`;
 
   readonly busy = signal(false);
   readonly statusMessage = signal('');
+  readonly copyStatus = signal<'copied' | 'failed' | null>(null);
   readonly error = signal('');
   readonly result = signal<'saved' | 'queued' | null>(null);
   readonly message = signal('');
   readonly area = signal(this.suggestedArea());
   readonly outbox = signal(loadProductFeedbackOutbox());
   readonly messageMax = PRODUCT_FEEDBACK_IN_APP_MESSAGE_MAX;
+  readonly replyEmail = 'mail@arsnova.eu';
   private readonly parsedMessage = computed(() =>
     ProductFeedbackInAppMessageSchema.safeParse(this.message()),
   );
@@ -108,6 +127,10 @@ export class ProductFeedbackInAppDialogComponent {
     return area && isInAppAreaAllowedForRole(this.data.role, area) ? area : undefined;
   }
 
+  copyReplyEmail(): void {
+    this.copyStatus.set(this.clipboard.copy(this.replyEmail) ? 'copied' : 'failed');
+  }
+
   async submit(): Promise<void> {
     if (this.busy() || this.result()) return;
     const message = this.parsedMessage();
@@ -118,6 +141,7 @@ export class ProductFeedbackInAppDialogComponent {
     this.busy.set(true);
     this.dialogRef.disableClose = true;
     this.error.set('');
+    this.copyStatus.set(null);
     this.statusMessage.set(
       $localize`:@@productFeedback.status.sending:Rückmeldung wird gesendet …`,
     );
