@@ -1555,11 +1555,14 @@ Quiz-only: Join → WS-Status subscribe → Disconnect-Welle → Reconnect-Welle
 
 W2.3a/W2.3b prüfen die serverseitigen tRPC-WebSocket-Caps zusätzlich in
 `apps/backend/src/lib/trpcWebSocketServer.test.ts`: echte 429-/503-Upgrades,
-Abbruch vor dem Resolver, unverändertes 2-MiB-Payload-Cap und eine vollständige
-500-Client-Verbindungs-/Reconnect-Welle mit den Produktionsdefaults. Dazu
-kommen gültiges Session-/Participant-Binding, das Zwei-Verbindungs-Cap,
-Session-Cap, Counter-Freigabe, Legacy-/Malformed-Kompatibilität und zwei
-Participants derselben NAT-IP.
+Abbruch vor dem Resolver, das 2-MiB-Payload-Cap und je 500 gleichzeitig offene
+WebSockets vor und nach einem Reconnect mit den Produktionsdefaults. Der
+Backend-Test startet bis zu 32 Handshakes parallel, damit die TCP-Annahmewarteschlange
+des Testrechners die Messung der WebSocket-Caps nicht beeinflusst. Das
+zeitliche Verhalten der Reconnect-Welle prüft Artillery. Dazu kommen gültiges
+Session-/Participant-Binding, das Zwei-Verbindungs-Cap, Session-Cap,
+Counter-Freigabe, Legacy-/Malformed-Kompatibilität und zwei Participants
+derselben NAT-IP.
 
 ```bash
 npm run dev:backend

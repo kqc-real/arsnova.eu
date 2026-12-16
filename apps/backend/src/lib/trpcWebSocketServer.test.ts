@@ -477,16 +477,30 @@ describe('TrpcWebSocketServer', () => {
     expect(getWebSocketTelemetrySnapshot().trpcPayloadRejectedLastMinute).toBe(1);
   });
 
-  it('trägt eine vollständige 500er-Reconnect-Welle mit den Defaults', async () => {
+  it('hält mit den Defaults 500 WebSockets vor und nach einem Reconnect', async () => {
     const url = await startServer();
-    const firstWave = await Promise.all(Array.from({ length: 500 }, () => connect(url)));
+    const clientCount = 500;
+    // Keep outstanding handshakes within the local TCP accept queue on macOS and Linux.
+    const handshakeBatchSize = 32;
+    async function connectWave(): Promise<WebSocket[]> {
+      const connected: WebSocket[] = [];
+      while (connected.length < clientCount) {
+        const batchSize = Math.min(handshakeBatchSize, clientCount - connected.length);
+        const batch = await Promise.all(Array.from({ length: batchSize }, () => connect(url)));
+        connected.push(...batch);
+      }
+      return connected;
+    }
+
+    const firstWave = await connectWave();
+    expect(getWebSocketTelemetrySnapshot().trpcConnectionsActive).toBe(clientCount);
     await Promise.all(firstWave.map(close));
+    await waitForTelemetry(() => getWebSocketTelemetrySnapshot().trpcConnectionsActive === 0);
 
-    const reconnectWave = await Promise.all(Array.from({ length: 500 }, () => connect(url)));
-
-    expect(reconnectWave).toHaveLength(500);
+    const reconnectWave = await connectWave();
+    expect(reconnectWave).toHaveLength(clientCount);
     expect(getWebSocketTelemetrySnapshot()).toMatchObject({
-      trpcConnectionsActive: 500,
+      trpcConnectionsActive: clientCount,
       trpcRejectedUpgradesLastMinute: 0,
     });
   }, 20_000);
