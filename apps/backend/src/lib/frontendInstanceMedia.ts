@@ -1,9 +1,11 @@
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { mkdir, writeFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { join, resolve } from 'node:path';
 import {
   APP_LOCALES,
+  DEFAULT_INSTANCE_NAME,
   INSTANCE_MEDIA_PATH,
   PWA_SCREENSHOT_FILE_PATTERN,
   resolveInstanceName,
@@ -19,6 +21,19 @@ import { pdfConcurrencyLimiter } from './pdfConcurrencyLimiter';
 import { buildSessionResultsPdf } from './session-results-report-pdf';
 
 const brandingAssets = resolve(__dirname, '../../assets/instance-branding');
+const bundledDemoReportRoot = join(brandingAssets, 'prebuilt-reports');
+const bundledDemoReportHosts = [DEFAULT_INSTANCE_NAME, 'arsnova.click'];
+const demoReports = APP_LOCALES.flatMap((locale) =>
+  (['visual', 'pdfUa'] as const).map((profile) => {
+    const suffix = profile === 'pdfUa' ? '-pdfua' : '';
+    return {
+      locale,
+      profile,
+      filename: `demo-session-results-30.${locale}${suffix}.pdf`,
+      legacyFilename: locale === 'de' ? `demo-session-results-30${suffix}.pdf` : undefined,
+    };
+  }),
+);
 
 interface ScreenshotLabel {
   left: number;
@@ -93,10 +108,42 @@ const demoFixtures = {
   it: () => loadBundledFixture('../../assets/instance-branding/reports/it.json') as unknown,
 };
 
+function renderDemoReport(
+  { locale, profile }: (typeof demoReports)[number],
+  instanceName: string,
+  beforeRender?: () => Promise<void>,
+): Promise<Buffer> {
+  const data = SessionExportDTOSchema.parse(demoFixtures[locale]());
+  return buildSessionResultsPdf(data, {
+    localeId: locale,
+    profile,
+    instanceName,
+    quizContentLocale: locale,
+    includeTeachingNotes: true,
+    fetchExternalImages: false,
+    beforeRender,
+  });
+}
+
+/** Builds the public demo PDFs with local Chromium during image assembly. */
+export async function writeBundledInstanceDemoReports(
+  outputRoot = bundledDemoReportRoot,
+): Promise<void> {
+  for (const host of bundledDemoReportHosts) {
+    const directory = join(outputRoot, host);
+    await mkdir(directory, { recursive: true });
+    for (const report of demoReports) {
+      const pdf = await renderDemoReport(report, host);
+      await writeFile(join(directory, report.filename), pdf);
+    }
+  }
+}
+
 /** Registers only bundled media. Requests never supply a file name to the filesystem. */
 export function createFrontendInstanceMediaRouter(
   frontendDist: string,
   publicUrl: string | undefined,
+  prebuiltReportRoot = bundledDemoReportRoot,
 ): express.Router {
   const router = express.Router();
   const instanceOrigin = resolveInstanceOrigin(publicUrl);
@@ -113,36 +160,41 @@ export function createFrontendInstanceMediaRouter(
     directory: 'icons' | 'demo',
     files: string[],
     render: () => Promise<Buffer>,
+    prebuiltFile?: string,
   ): void {
     let cached: Promise<{ body: Buffer; etag: string }> | undefined;
     const routes = files.map((name) => `${INSTANCE_MEDIA_PATH}/${directory}/${name}`);
-    router.get(routes, async (_req, res) => {
-      if (!cached) {
-        cached = queue
-          .then(render)
-          .then((body) => ({
-            body,
-            etag: `"${createHash('sha256').update(body).digest('hex')}"`,
-          }))
-          .catch((error: unknown) => {
-            cached = undefined;
-            throw error;
-          });
-        queue = cached.then(
-          () => undefined,
-          () => undefined,
-        );
-      }
+    if (prebuiltFile) {
+      router.get(routes, (_req, res) => res.sendFile(prebuiltFile));
+    } else {
+      router.get(routes, async (_req, res) => {
+        if (!cached) {
+          cached = queue
+            .then(render)
+            .then((body) => ({
+              body,
+              etag: `"${createHash('sha256').update(body).digest('hex')}"`,
+            }))
+            .catch((error: unknown) => {
+              cached = undefined;
+              throw error;
+            });
+          queue = cached.then(
+            () => undefined,
+            () => undefined,
+          );
+        }
 
-      try {
-        const { body, etag } = await cached;
-        res.set({ 'Cache-Control': 'public, max-age=0', ETag: etag });
-        res.type(directory === 'demo' ? 'pdf' : 'png').send(body);
-      } catch (error) {
-        if (!(error instanceof TRPCError)) throw error;
-        res.set('Cache-Control', 'no-store').sendStatus(getHTTPStatusCodeFromError(error));
-      }
-    });
+        try {
+          const { body, etag } = await cached;
+          res.set({ 'Cache-Control': 'public, max-age=0', ETag: etag });
+          res.type(directory === 'demo' ? 'pdf' : 'png').send(body);
+        } catch (error) {
+          if (!(error instanceof TRPCError)) throw error;
+          res.set('Cache-Control', 'no-store').sendStatus(getHTTPStatusCodeFromError(error));
+        }
+      });
+    }
 
     files.forEach((name, index) => {
       const oldRoutes = localePrefixes.map((prefix) => `${prefix}/assets/${directory}/${name}`);
@@ -172,26 +224,22 @@ export function createFrontendInstanceMediaRouter(
     registerMedia('icons', [name], () => Promise.resolve(body));
   }
 
-  for (const locale of APP_LOCALES) {
-    const data = SessionExportDTOSchema.parse(demoFixtures[locale]());
-    for (const profile of ['visual', 'pdfUa'] as const) {
-      const suffix = profile === 'pdfUa' ? '-pdfua' : '';
-      const files = [`demo-session-results-30.${locale}${suffix}.pdf`];
-      if (locale === 'de') files.push(`demo-session-results-30${suffix}.pdf`);
-      registerMedia('demo', files, () =>
+  const prebuiltDirectory = bundledDemoReportHosts.includes(instanceName)
+    ? join(prebuiltReportRoot, instanceName)
+    : undefined;
+  for (const report of demoReports) {
+    const files = [report.filename];
+    if (report.legacyFilename) files.push(report.legacyFilename);
+    const prebuiltFile = prebuiltDirectory && join(prebuiltDirectory, report.filename);
+    registerMedia(
+      'demo',
+      files,
+      () =>
         pdfConcurrencyLimiter.run('demo-report', (beforeRender) =>
-          buildSessionResultsPdf(data, {
-            localeId: locale,
-            profile,
-            instanceName,
-            quizContentLocale: locale,
-            includeTeachingNotes: true,
-            fetchExternalImages: false,
-            beforeRender,
-          }),
+          renderDemoReport(report, instanceName, beforeRender),
         ),
-      );
-    }
+      prebuiltFile && existsSync(prebuiltFile) ? prebuiltFile : undefined,
+    );
   }
 
   router.use(INSTANCE_MEDIA_PATH, (_req, res) => res.sendStatus(404));

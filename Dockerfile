@@ -115,15 +115,19 @@ COPY --from=builder /app/apps/frontend/dist/browser apps/frontend/dist
 
 # Entrypoint: versionierte Migrationen vor dem App-Start anwenden
 COPY scripts/docker-entrypoint.sh /app/scripts/
-COPY scripts/container-runtime-smoke.mjs /app/scripts/
+COPY scripts/container-runtime-smoke.mjs scripts/build-instance-demo-pdfs.mjs /app/scripts/
 COPY scripts/pdf-worker-healthcheck.mjs /app/scripts/
 COPY scripts/pdf-worker-runtime-smoke.mjs /app/scripts/
 RUN chmod +x /app/scripts/docker-entrypoint.sh \
     && mkdir -p /run/pdf-worker /run/spacy \
-    && chown node:node /run/pdf-worker /run/spacy
+    && mkdir -p /app/apps/backend/assets/instance-branding/prebuilt-reports \
+    && chown node:node /run/pdf-worker /run/spacy /app/apps/backend/assets/instance-branding/prebuilt-reports
 
 # App, Prisma-Migrationen und Chromium benötigen keine Root-Rechte.
 USER node
+
+# Render trusted demo fixtures at build time. App runtime keeps worker mode.
+RUN NODE_ENV=development PDF_RENDER_MODE=local node /app/scripts/build-instance-demo-pdfs.mjs
 
 ENTRYPOINT ["/app/scripts/docker-entrypoint.sh"]
 
