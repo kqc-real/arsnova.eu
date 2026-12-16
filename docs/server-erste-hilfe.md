@@ -76,16 +76,16 @@ Diese Reihenfolge ist nach erwartbarer Eintrittswahrscheinlichkeit sortiert. Nut
 
 ## 3. Was ist betroffen?
 
-| Symptom                                        | Schnelltest                                                   | Wahrscheinliche Ebene                              |
-| ---------------------------------------------- | ------------------------------------------------------------- | -------------------------------------------------- |
-| `https://arsnova.eu` komplett nicht erreichbar | `curl -I https://arsnova.eu/` scheitert                       | DNS, TLS, Nginx, Firewall, Server down             |
-| `https://arsnova.eu` liefert 502/504           | `curl -fsS http://127.0.0.1:3000/trpc/health.check` scheitert | App-Container oder Backend                         |
-| Extern 500, lokal 3000 ok                      | Nginx-Logs prüfen                                             | Reverse Proxy, Pfad, Header, TLS                   |
-| `/de/` 404 oder leere App                      | `curl -fsS http://127.0.0.1:3000/de/`                         | Frontend-Build, Static Serving, Deploy             |
-| Nur Live-Updates/Quiz-Sync kaputt              | Host/Present/Vote laden, aber Live-Sync hängt                 | WebSocket-Proxy 3001/3002, Redis, Client-Reconnect |
-| Admin-Login kaputt                             | App läuft, `/admin` Login scheitert                           | `.env.production`, `ADMIN_SECRET`, Redis           |
-| Zertifikat ungültig                            | Browser warnt, `certbot certificates` prüfen                  | Let's Encrypt, Nginx, DNS, Zeit                    |
-| Fehler nach Deploy                             | `git log -1`, App-Logs, Migrationen                           | Code/Build/Migration/Env                           |
+| Symptom                                        | Schnelltest                                                   | Wahrscheinliche Ebene                       |
+| ---------------------------------------------- | ------------------------------------------------------------- | ------------------------------------------- |
+| `https://arsnova.eu` komplett nicht erreichbar | `curl -I https://arsnova.eu/` scheitert                       | DNS, TLS, Nginx, Firewall, Server down      |
+| `https://arsnova.eu` liefert 502/504           | `curl -fsS http://127.0.0.1:3000/trpc/health.check` scheitert | App-Container oder Backend                  |
+| Extern 500, lokal 3000 ok                      | Nginx-Logs prüfen                                             | Reverse Proxy, Pfad, Header, TLS            |
+| `/de/` 404 oder leere App                      | `curl -fsS http://127.0.0.1:3000/de/`                         | Frontend-Build, Static Serving, Deploy      |
+| Nur Live-Updates/Quiz-Sync kaputt              | Host/Present/Vote laden, aber Live-Sync hängt                 | WebSocket-Upstream, Redis, Client-Reconnect |
+| Admin-Login kaputt                             | App läuft, `/admin` Login scheitert                           | `.env.production`, `ADMIN_SECRET`, Redis    |
+| Zertifikat ungültig                            | Browser warnt, `certbot certificates` prüfen                  | Let's Encrypt, Nginx, DNS, Zeit             |
+| Fehler nach Deploy                             | `git log -1`, App-Logs, Migrationen                           | Code/Build/Migration/Env                    |
 
 <a id="app-stack-neustarten" name="app-stack-neustarten"></a>
 
@@ -797,17 +797,35 @@ curl -fsS http://127.0.0.1:3000/trpc/health.check
 
 Dann in der Nginx-Konfiguration prüfen:
 
-- `/trpc-ws` proxyt auf `127.0.0.1:3001`
-- `/yjs-ws` proxyt auf `127.0.0.1:3002` oder auf den Yjs-Host des Containers, wenn er nicht direkt auf Loopback lauscht
+- `/trpc-ws` verwendet den Upstream `app_ws_trpc`.
+- `location ^~ /yjs-ws/` verwendet `proxy_pass http://app_ws_yjs/;`. Der
+  Pool verweist in `single` auf Port `3002` und in `primary`, `dual` und
+  `triple` auf den dedizierten Relay an Port `13202`.
 - `Upgrade` und `Connection` Header sind gesetzt
 - Timeouts sind nicht zu niedrig
 
-Wenn nur WebSockets betroffen sind, zuerst Nginx reloaden, dann App neu starten:
+Liefert `/yjs-ws/` öffentlich HTTP 502, während der Relay lokal antwortet,
+prüfe die aktive TLS-Site auf eine alte Weiterleitung an den festen Port
+`3002`. Den Relay-Port anhand des aktiven Modus wählen. Die folgenden
+Befehle prüfen den Replikabetrieb:
+
+```bash
+curl -fsS http://127.0.0.1:18081/mode
+curl -fsS http://127.0.0.1:13202/
+curl -fsS https://arsnova.eu/yjs-ws/
+```
+
+Nach einer Korrektur der Weiterleitung die Nginx-Konfiguration prüfen und neu
+laden.
 
 ```bash
 sudo nginx -t && sudo systemctl reload nginx
-$COMPOSE restart app
 ```
+
+Danach in zwei getrennten Browserprofilen eine Quiz-Sammlung teilen,
+importieren und prüfen, ob eine spätere Änderung live ankommt.
+
+[Produktions-Replikabetrieb](operations/PRODUCTION-REPLICAS.md#nginx-einmalig-vorbereiten)
 
 <a id="admin-login" name="admin-login"></a>
 
