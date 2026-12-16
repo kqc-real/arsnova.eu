@@ -1,5 +1,6 @@
 import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
 import { TestBed } from '@angular/core/testing';
+import { Clipboard } from '@angular/cdk/clipboard';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { MatSelectHarness } from '@angular/material/select/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -11,6 +12,7 @@ import { loadProductFeedbackOutbox } from './product-feedback-storage';
 describe('ProductFeedbackInAppDialogComponent', () => {
   const submitDraft = vi.fn();
   const close = vi.fn();
+  const copy = vi.fn();
   const context = {
     locale: 'de',
     routeGroup: 'SESSION_VOTE',
@@ -40,7 +42,11 @@ describe('ProductFeedbackInAppDialogComponent', () => {
             suggestedArea: 'TECH_OR_CONNECTION',
           },
         },
-        { provide: MatDialogRef, useValue: { close, disableClose: false } },
+        {
+          provide: MatDialogRef,
+          useValue: { id: 'test-feedback-dialog', close, disableClose: false },
+        },
+        { provide: Clipboard, useValue: { copy } },
         {
           provide: ProductFeedbackLauncherService,
           useValue: { buildContext: () => context, submitDraft },
@@ -144,10 +150,62 @@ describe('ProductFeedbackInAppDialogComponent', () => {
     expect(submitDraft.mock.calls[0][0]).not.toHaveProperty('area');
   });
 
+  it('verknüpft den E-Mail-Hinweis unter dem Schreibfeld mit dem Feld und der Kontaktadresse', () => {
+    const fixture = TestBed.createComponent(ProductFeedbackInAppDialogComponent);
+    fixture.detectChanges();
+    const host: HTMLElement = fixture.nativeElement;
+    const field = host.querySelector('textarea');
+    const hint = host.querySelector('#product-feedback-email-hint');
+
+    expect(field?.getAttribute('aria-describedby')?.split(/\s+/)).toContain(hint?.id);
+    expect(hint?.textContent).toContain('Antwort per Mail? Schreib an');
+    expect(hint?.querySelector('a[href="mailto:mail@arsnova.eu"]')?.textContent).toBe(
+      'mail@arsnova.eu',
+    );
+  });
+
+  it('kopiert die Mailadresse und meldet das Ergebnis, ohne Feedback zu senden', () => {
+    copy.mockReturnValueOnce(true).mockReturnValueOnce(false);
+    const fixture = TestBed.createComponent(ProductFeedbackInAppDialogComponent);
+    fixture.detectChanges();
+    const host: HTMLElement = fixture.nativeElement;
+    const button = host.querySelector<HTMLButtonElement>(
+      'button[aria-label="Mailadresse kopieren"]',
+    );
+    const copyStatus = button?.parentElement?.querySelector('[role="status"]');
+    expect(copyStatus?.textContent?.trim()).toBe('');
+
+    button?.click();
+    fixture.detectChanges();
+    expect(copy).toHaveBeenCalledWith('mail@arsnova.eu');
+    expect(copyStatus?.textContent?.trim()).toBe('Kopiert');
+    expect(copyStatus?.classList.contains('sr-only')).toBe(true);
+    expect(button?.querySelector('mat-icon')?.textContent?.trim()).toBe('check');
+    expect(fixture.componentInstance.statusMessage()).toBe('');
+
+    button?.click();
+    fixture.detectChanges();
+    expect(copyStatus?.textContent?.trim()).toBe('Kopieren fehlgeschlagen');
+    expect(copyStatus?.classList.contains('sr-only')).toBe(false);
+    expect(button?.querySelector('mat-icon')?.textContent?.trim()).toBe('content_copy');
+    expect(submitDraft).not.toHaveBeenCalled();
+  });
+
   it('verwirft Leerraum und sendet Text und Bereich mit einem expliziten Submit', async () => {
     const fixture = TestBed.createComponent(ProductFeedbackInAppDialogComponent);
     const component = fixture.componentInstance;
+    const host: HTMLElement = fixture.nativeElement;
     fixture.detectChanges();
+    const content = host.querySelector('mat-dialog-content');
+    const actions = host.querySelector('mat-dialog-actions');
+    const buttons = Array.from(actions?.querySelectorAll('button') ?? []);
+    expect(buttons.map((button) => button.textContent.trim())).toEqual([
+      'Abbrechen',
+      'Feedback senden',
+    ]);
+    const sendButton = buttons[1];
+    expect(sendButton.form).toBe(content?.querySelector('form'));
+    expect(content?.contains(sendButton)).toBe(false);
     component.message.set('   ');
     await component.submit();
     expect(submitDraft).not.toHaveBeenCalled();
@@ -165,7 +223,9 @@ describe('ProductFeedbackInAppDialogComponent', () => {
     expect(loadProductFeedbackOutbox()).toEqual([]);
     component.area.set(undefined);
     component.message.set('  Die Verbindung brach beim Abstimmen ab.  ');
-    await component.submit();
+    fixture.detectChanges();
+    sendButton.click();
+    await vi.waitFor(() => expect(component.result()).toBe('saved'));
 
     expect(submitDraft).toHaveBeenCalledOnce();
     expect(submitDraft.mock.calls[0][0]).toMatchObject({

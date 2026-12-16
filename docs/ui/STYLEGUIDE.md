@@ -37,7 +37,7 @@ Ergänzend zur ADR `docs/architecture/decisions/0005-use-angular-material-design
 - Material-Internals (Expansion-Header, Tab-Body, MDC-Label, Form-Field-Infix, `innerHTML`-Markdown) nur über **enge globale Scope-Klassen** in `styles.scss` oder offizielle Override-Mixins.
 - Shell-/Layout-Regeln außerhalb von `:host` (z. B. Present-Vollfläche) gehören in die App-Shell (`app.component.scss` mit Route-Klasse), nicht in Feature-`::ng-deep`.
 - Komponentenanpassungen nur über offizielle Override-APIs.
-- Overlay-**Surface-Chrome** (Farbe, Verlauf, Ecke, Elevation) gilt **global** für alle Standard-`MatDialog`-Surfaces, Menüs, Selects, Tooltips, Datepicker und Snackbars. `panelClass` / `backdropClass` steuern nur Layout, Breite, Backdrop und dokumentierte Ausnahmen: Word-Cloud, Markdown-Bild-Lightbox und In-App-Produktfeedback (transparente Träger). Keine panelClass-Whitelist mehr für Playful-Chrome.
+- Overlay-**Surface-Chrome** (Farbe, Verlauf, Ecke, Elevation) gilt **global** für alle Standard-`MatDialog`-Surfaces, Menüs, Selects, Tooltips, Datepicker und Snackbars. `panelClass` / `backdropClass` steuern nur Layout, Breite, Backdrop und dokumentierte Ausnahmen: Word-Cloud und Markdown-Bild-Lightbox (transparente Träger). Keine panelClass-Whitelist mehr für Playful-Chrome.
 
 ## Material-Dialoge: Titelzeile mit Icon (MUSS, Standarddialoge)
 
@@ -50,7 +50,7 @@ Ergänzend zur ADR `docs/architecture/decisions/0005-use-angular-material-design
 - **Seiten- und Kartenköpfe:** Für große Seitenköpfe kann dieselbe Struktur mit `dialog-title-header--page` genutzt werden, wenn Icon+Titel semantisch zur Orientierung beitragen.
 - **Kompakte Icon-Kacheln:** Aufklappbare Kartenköpfe wie »Titel & Beschreibung«, »Lernziele« und »Neue Frage« im Quiz-Editor nutzen zusätzlich `dialog-title-header__icon--compact`. Die Variante verkleinert Kachel und Symbol und übernimmt die Rahmenstärke, Rahmenfarbe und Ecken der Standardkachel.
 - **Gemeinsame Umrandung:** Transparente Icon-Kacheln auf Startseitenkarten, in Seiten- und Dialogköpfen, Live-Kanälen, der Quiz-Auswahl und spielerischen Hinweisen verwenden `border: var(--app-icon-tile-border)`. Die Warnvariante nutzt dieselbe Rahmenstärke mit einem Farbton aus den Error-Tokens.
-- **Ausnahmen:** Fullscreen-Arbeitsflächen wie Word-Cloud-Dialoge und die Markdown-Bild-Lightbox nutzen eigene Toolbars/Close-Buttons. Sie müssen über enge `panelClass` / `backdropClass` gestylt, tastaturbedienbar und in der PR-Checkliste als Ausnahme benannt sein. Produktfeedback-Sheets (Post-Session-Karte und In-App-Dialog) nutzen dieselbe Kartenoptik statt `dialog-title-header`; der In-App-Dialog wird über `product-feedback-in-app-dialog-panel` / `product-feedback-in-app-dialog-backdrop` gestylt.
+- **Ausnahmen:** Fullscreen-Arbeitsflächen wie Word-Cloud-Dialoge und die Markdown-Bild-Lightbox nutzen eigene Toolbars/Close-Buttons. Sie müssen über enge `panelClass` / `backdropClass` gestylt, tastaturbedienbar und in der PR-Checkliste als Ausnahme benannt sein. Die Post-Session-Karte für Produktfeedback nutzt ihre Kartenoptik. Der In-App-Feedbackdialog nutzt den Standard-Dialogkopf und die globale Dialogfläche.
 - **Neue Dialoge:** Keine rein textlichen `mat-dialog-title`-Zeilen ohne Icon-Kachel, außer bei den genannten Fullscreen-Tool-Ausnahmen.
 
 ## Token-Nutzung

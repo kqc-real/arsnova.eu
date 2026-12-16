@@ -1,194 +1,250 @@
-<section
-  class="product-feedback-in-app-dialog__surface"
-  data-testid="product-feedback-in-app-dialog"
->
-  <h2 mat-dialog-title class="product-feedback-in-app-dialog__heading">
-    {{ actionLabel }}
-  </h2>
+<h2 mat-dialog-title class="dialog-title-header">
+  <span class="dialog-title-header__icon" aria-hidden="true">
+    <mat-icon>insights</mat-icon>
+  </span>
+  <span class="dialog-title-header__copy">
+    <span class="dialog-title-header__heading">{{ actionLabel }}</span>
+  </span>
+</h2>
 
-  <div class="product-feedback-in-app-dialog__body">
-    @if (!result()) {
-      <form
-        class="product-feedback-in-app-dialog__form"
-        (submit)="$event.preventDefault(); submit()"
-      >
-        <div class="product-feedback-in-app-dialog__intro">
-          <p class="product-feedback-in-app-dialog__question" i18n="@@productFeedback.v2.lead">
-            Wie können wir {{ instanceName }} für dich verbessern?
-          </p>
-          <p class="product-feedback-in-app-dialog__hint" i18n="@@productFeedback.v2.prompt">
-            Beschreibe kurz, was dich stört, was dir fehlt oder was dir besonders gut gefällt.
-          </p>
-        </div>
-        <mat-form-field appearance="outline">
-          <mat-label i18n="@@productFeedback.v2.messageLabel">Deine Rückmeldung</mat-label>
-          <textarea
-            #messageField
-            matInput
-            rows="4"
-            [maxLength]="messageMax"
-            [value]="message()"
-            [readOnly]="busy()"
-            [attr.aria-invalid]="messageInvalid() || null"
-            [aria-describedby]="messageInvalid() ? 'product-feedback-in-app-message-error' : ''"
-            (input)="message.set($any($event.target).value)"
-          ></textarea>
-          <mat-hint align="end">{{ message().length }} / {{ messageMax }}</mat-hint>
-        </mat-form-field>
-        @if (messageInvalid()) {
-          <p
-            id="product-feedback-in-app-message-error"
-            role="alert"
-            class="product-feedback-in-app-dialog__error"
-            i18n="@@productFeedback.v2.invalidText"
-          >
-            Bitte prüfe die Textlänge und entferne unsichtbare Steuerzeichen.
-          </p>
-        }
-        @if (showAreaSelect()) {
-          <mat-form-field appearance="outline" subscriptSizing="dynamic">
-            <mat-label i18n="@@productFeedback.v2.area">Bereich</mat-label>
-            <mat-select
-              [value]="area()"
-              [disabled]="busy()"
-              (selectionChange)="area.set($event.value)"
-            >
-              <mat-option i18n="@@productFeedback.v2.noArea">Keine Angabe</mat-option>
-              @for (option of areas(); track option) {
-                <mat-option [value]="option">{{ areaLabel(option) }}</mat-option>
-              }
-            </mat-select>
-          </mat-form-field>
-        } @else {
-          @if (canSend() && area(); as currentArea) {
-            <div class="product-feedback-in-app-dialog__actions">
-              <div id="product-feedback-in-app-current-area">
-                <span i18n="@@productFeedback.v2.area">Bereich</span>
-                <div>{{ areaLabel(currentArea) }}</div>
-              </div>
-              <button
-                matButton
-                type="button"
-                aria-describedby="product-feedback-in-app-current-area"
-                [disabled]="busy()"
-                [disabledInteractive]="true"
-                (click)="area.set(undefined); messageField.focus()"
-                i18n="@@productFeedback.v2.noArea"
+<mat-dialog-content>
+  @if (!result()) {
+    <form
+      [id]="formId"
+      class="product-feedback-in-app-dialog__form"
+      (submit)="$event.preventDefault(); submit()"
+    >
+      <div class="product-feedback-in-app-dialog__intro">
+        <p class="product-feedback-in-app-dialog__question" i18n="@@productFeedback.v2.lead">
+          Wie können wir {{ instanceName }} für dich verbessern?
+        </p>
+        <p class="product-feedback-in-app-dialog__hint" i18n="@@productFeedback.v2.prompt">
+          Beschreibe kurz, was dich stört, was dir fehlt oder was dir besonders gut gefällt.
+        </p>
+      </div>
+      <mat-form-field appearance="outline">
+        <mat-label i18n="@@productFeedback.v2.messageLabel">Deine Rückmeldung</mat-label>
+        <textarea
+          #messageField
+          matInput
+          rows="4"
+          [maxLength]="messageMax"
+          [value]="message()"
+          [readOnly]="busy()"
+          [attr.aria-invalid]="messageInvalid() || null"
+          [aria-describedby]="
+            messageInvalid()
+              ? 'product-feedback-in-app-message-error product-feedback-email-hint'
+              : 'product-feedback-email-hint'
+          "
+          (input)="message.set($any($event.target).value)"
+        ></textarea>
+        <mat-hint align="end">{{ message().length }} / {{ messageMax }}</mat-hint>
+      </mat-form-field>
+      @if (messageInvalid()) {
+        <p
+          id="product-feedback-in-app-message-error"
+          role="alert"
+          class="product-feedback-in-app-dialog__error"
+          i18n="@@productFeedback.v2.invalidText"
+        >
+          Bitte prüfe die Textlänge und entferne unsichtbare Steuerzeichen.
+        </p>
+      }
+      <div class="product-feedback-in-app-dialog__email">
+        <p
+          id="product-feedback-email-hint"
+          class="product-feedback-in-app-dialog__hint"
+          i18n="@@productFeedback.v2.emailReplyHint"
+        >
+          Antwort per Mail? Schreib an
+          <a [href]="'mailto:' + replyEmail">{{ replyEmail }}</a>
+        </p>
+        <button
+          matIconButton
+          type="button"
+          [disabled]="busy()"
+          [disableRipple]="true"
+          (click)="copyReplyEmail()"
+          i18n-aria-label="@@productFeedback.v2.copyReplyEmail"
+          aria-label="Mailadresse kopieren"
+        >
+          <mat-icon aria-hidden="true">{{
+            copyStatus() === 'copied' ? 'check' : 'content_copy'
+          }}</mat-icon>
+        </button>
+        <p
+          role="status"
+          class="product-feedback-in-app-dialog__hint product-feedback-in-app-dialog__copy-status"
+          [class.sr-only]="copyStatus() !== 'failed'"
+        >
+          @switch (copyStatus()) {
+            @case ('copied') {
+              <ng-container i18n="@@productFeedback.v2.replyEmailCopied">Kopiert</ng-container>
+            }
+            @case ('failed') {
+              <ng-container i18n="@@productFeedback.v2.copyReplyEmailFailed"
+                >Kopieren fehlgeschlagen</ng-container
               >
-                Keine Angabe
-              </button>
-            </div>
+            }
           }
-        }
-        @if (error()) {
-          <p role="alert" class="product-feedback-in-app-dialog__error">{{ error() }}</p>
-        }
-        <div class="product-feedback-in-app-dialog__actions">
-          <button
-            matButton="filled"
-            type="submit"
-            [disabled]="busy() || !canSend()"
-            [disabledInteractive]="true"
-            i18n="@@productFeedback.v2.send"
-          >
-            Feedback senden
-          </button>
-          <button
-            matButton
-            type="button"
+        </p>
+      </div>
+      @if (showAreaSelect()) {
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label i18n="@@productFeedback.v2.area">Bereich</mat-label>
+          <mat-select
+            [value]="area()"
             [disabled]="busy()"
-            [disabledInteractive]="true"
-            (click)="finish()"
-            i18n="@@productFeedback.v2.cancel"
+            (selectionChange)="area.set($event.value)"
           >
-            Abbrechen
-          </button>
-        </div>
-      </form>
-    } @else {
-      <button
-        matButton
-        type="button"
-        data-feedback-complete
-        (click)="finish()"
-        i18n="@@common.closeAria"
-      >
-        Schließen
-      </button>
-    }
-    <p role="status" aria-atomic="true" class="product-feedback-in-app-dialog__status">
-      {{ statusMessage() }}
-    </p>
+            <mat-option i18n="@@productFeedback.v2.noArea">Keine Angabe</mat-option>
+            @for (option of areas(); track option) {
+              <mat-option [value]="option">{{ areaLabel(option) }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+      } @else {
+        @if (canSend() && area(); as currentArea) {
+          <div class="product-feedback-in-app-dialog__actions">
+            <div id="product-feedback-in-app-current-area">
+              <span i18n="@@productFeedback.v2.area">Bereich</span>
+              <div>{{ areaLabel(currentArea) }}</div>
+            </div>
+            <button
+              matButton
+              type="button"
+              aria-describedby="product-feedback-in-app-current-area"
+              [disabled]="busy()"
+              [disabledInteractive]="true"
+              (click)="area.set(undefined); messageField.focus()"
+              i18n="@@productFeedback.v2.noArea"
+            >
+              Keine Angabe
+            </button>
+          </div>
+        }
+      }
+    </form>
+  }
 
-    @if (outbox().length > 0) {
-      <details class="product-feedback-in-app-dialog__outbox">
-        <summary i18n="@@productFeedback.inApp.outboxSummary">
-          Postausgang auf diesem Gerät ({{ outbox().length }})
-        </summary>
-        <ul>
-          @for (item of outbox(); track item.id) {
-            <li [attr.data-outbox-entry]="item.id">
-              <span>{{ item.createdAt | date: 'short' }}</span>
-              <span role="status" aria-atomic="true">
-                @if (isOutboxFailed(item)) {
-                  <span i18n="@@productFeedback.outbox.unsent">Nicht gesendet</span>
-                } @else if (isOutboxPaused(item)) {
-                  <span i18n="@@productFeedback.outbox.paused"
-                    >Automatische Zustellung pausiert</span
-                  >
-                } @else {
-                  <span i18n="@@productFeedback.outbox.queued">Vorgemerkt</span>
-                }
-              </span>
-              @if (item.expired) {
-                <span i18n="@@productFeedback.status.inviteExpired"
-                  >Diese Einladung ist abgelaufen.</span
-                >
+  @if (outbox().length > 0) {
+    <details class="product-feedback-in-app-dialog__outbox">
+      <summary i18n="@@productFeedback.inApp.outboxSummary">
+        Postausgang auf diesem Gerät ({{ outbox().length }})
+      </summary>
+      <ul>
+        @for (item of outbox(); track item.id) {
+          <li [attr.data-outbox-entry]="item.id">
+            <span>{{ item.createdAt | date: 'short' }}</span>
+            <span role="status" aria-atomic="true">
+              @if (isOutboxFailed(item)) {
+                <span i18n="@@productFeedback.outbox.unsent">Nicht gesendet</span>
+              } @else if (isOutboxPaused(item)) {
+                <span i18n="@@productFeedback.outbox.paused">Automatische Zustellung pausiert</span>
+              } @else {
+                <span i18n="@@productFeedback.outbox.queued">Vorgemerkt</span>
               }
-              @if (isOutboxFailed(item) && item.payload['message']; as message) {
-                <p #text class="product-feedback-in-app-dialog__outbox-text" dir="auto">
-                  {{ message }}
-                </p>
-                <button
-                  matButton
-                  type="button"
-                  (click)="copyOutboxText(text)"
-                  i18n="@@productFeedback.outbox.copy"
-                >
-                  Text kopieren
-                </button>
-              }
-              @if (isOutboxPaused(item)) {
-                <button
-                  matButton
-                  type="button"
-                  data-outbox-retry
-                  [disabled]="busy()"
-                  [disabledInteractive]="true"
-                  (click)="resumeOutboxItem(item.id)"
-                  i18n="@@productFeedback.retry"
-                >
-                  Erneut versuchen
-                </button>
-              }
+            </span>
+            @if (item.expired) {
+              <span i18n="@@productFeedback.status.inviteExpired"
+                >Diese Einladung ist abgelaufen.</span
+              >
+            }
+            @if (isOutboxFailed(item) && item.payload['message']; as message) {
+              <p #text class="product-feedback-in-app-dialog__outbox-text" dir="auto">
+                {{ message }}
+              </p>
               <button
                 matButton
                 type="button"
+                (click)="copyOutboxText(text)"
+                i18n="@@productFeedback.outbox.copy"
+              >
+                Text kopieren
+              </button>
+            }
+            @if (isOutboxPaused(item)) {
+              <button
+                matButton
+                type="button"
+                data-outbox-retry
                 [disabled]="busy()"
                 [disabledInteractive]="true"
-                data-outbox-remove
-                (click)="removeOutboxItem(item.id)"
-                i18n="@@common.delete"
+                (click)="resumeOutboxItem(item.id)"
+                i18n="@@productFeedback.retry"
               >
-                Löschen
+                Erneut versuchen
               </button>
-            </li>
-          }
-        </ul>
-      </details>
-      <p role="status" aria-atomic="true" class="product-feedback-in-app-dialog__status">
-        {{ outboxAnnouncement() }}
-      </p>
-    }
-  </div>
-</section>
+            }
+            <button
+              matButton
+              type="button"
+              [disabled]="busy()"
+              [disabledInteractive]="true"
+              data-outbox-remove
+              (click)="removeOutboxItem(item.id)"
+              i18n="@@common.delete"
+            >
+              Löschen
+            </button>
+          </li>
+        }
+      </ul>
+    </details>
+    <p role="status" aria-atomic="true" class="product-feedback-in-app-dialog__status">
+      {{ outboxAnnouncement() }}
+    </p>
+  }
+</mat-dialog-content>
+
+@if (error()) {
+  <p
+    role="alert"
+    class="product-feedback-in-app-dialog__error product-feedback-in-app-dialog__submit-error"
+  >
+    {{ error() }}
+  </p>
+}
+<p
+  role="status"
+  aria-atomic="true"
+  class="product-feedback-in-app-dialog__status product-feedback-in-app-dialog__footer-status"
+>
+  {{ statusMessage() }}
+</p>
+
+<mat-dialog-actions align="end" class="product-feedback-in-app-dialog__footer">
+  @if (!result()) {
+    <button
+      matButton
+      type="button"
+      [disabled]="busy()"
+      [disabledInteractive]="true"
+      (click)="finish()"
+      i18n="@@productFeedback.v2.cancel"
+    >
+      Abbrechen
+    </button>
+    <button
+      matButton
+      type="submit"
+      [attr.form]="formId"
+      [disabled]="busy() || !canSend()"
+      [disabledInteractive]="true"
+      i18n="@@productFeedback.v2.send"
+    >
+      Feedback senden
+    </button>
+  } @else {
+    <button
+      matButton
+      type="button"
+      data-feedback-complete
+      (click)="finish()"
+      i18n="@@common.closeAria"
+    >
+      Schließen
+    </button>
+  }
+</mat-dialog-actions>

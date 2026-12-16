@@ -29,7 +29,7 @@ describe('ProductFeedbackLauncher route context', () => {
 });
 
 describe('ProductFeedbackLauncher overlay', () => {
-  it('öffnet den In-App-Dialog als Sheet mit Post-Session-Chrome', async () => {
+  it('öffnet den In-App-Dialog zentriert mit der Standardfläche und begrenzter Breite', async () => {
     const open = vi.fn().mockReturnValue({ afterClosed: () => ({ subscribe: vi.fn() }) });
     TestBed.configureTestingModule({
       providers: [
@@ -45,10 +45,11 @@ describe('ProductFeedbackLauncher overlay', () => {
       expect.anything(),
       expect.objectContaining({
         hasBackdrop: true,
-        panelClass: 'product-feedback-in-app-dialog-panel',
-        backdropClass: 'product-feedback-in-app-dialog-backdrop',
-        position: { bottom: '1.25rem', right: '1.25rem' },
+        width: 'min(28rem, calc(100vw - 2rem))',
       }),
     );
+    const config = open.mock.calls[0][1];
+    expect(config).not.toHaveProperty('position');
+    expect(config).not.toHaveProperty('panelClass');
   });
 });

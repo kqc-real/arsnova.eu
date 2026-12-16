@@ -9,7 +9,7 @@ describe('Globales Farbkonzept (Overlay-Chrome)', () => {
     expect(styles).toContain('@mixin app-dialog-surface-base');
     expect(styles).toContain('@mixin app-playful-surface-chrome');
     expect(styles).toMatch(
-      /\.cdk-overlay-pane:not\(\.word-cloud-dialog-panel\):not\(\.markdown-image-lightbox-dialog-panel\):not\(\s*\.product-feedback-in-app-dialog-panel\s*\)/,
+      /\.cdk-overlay-pane:not\(\.word-cloud-dialog-panel\):not\(\.markdown-image-lightbox-dialog-panel\)\s+\.mat-mdc-dialog-surface/,
     );
     expect(styles).toMatch(/@include app-dialog-surface-base;/);
     expect(styles).toMatch(/html\.preset-playful[\s\S]*@include app-playful-surface-chrome;/);
@@ -21,16 +21,14 @@ describe('Globales Farbkonzept (Overlay-Chrome)', () => {
     );
   });
 
-  it('hält Fullscreen- und Sheet-Träger transparent', () => {
+  it('hält Fullscreen-Träger transparent und nutzt für In-App-Feedback die Standardfläche', () => {
     expect(styles).toMatch(
       /\.cdk-overlay-pane\.word-cloud-dialog-panel \.mat-mdc-dialog-surface\s*\{[\s\S]*?background:\s*transparent/,
     );
     expect(styles).toMatch(
       /\.cdk-overlay-pane\.markdown-image-lightbox-dialog-panel \.mat-mdc-dialog-surface\s*\{[\s\S]*?background:\s*transparent/,
     );
-    expect(styles).toMatch(
-      /\.cdk-overlay-pane\.product-feedback-in-app-dialog-panel \.mat-mdc-dialog-surface\s*\{[\s\S]*?background:\s*transparent/,
-    );
+    expect(styles).not.toContain('product-feedback-in-app-dialog-panel');
     expect(styles).toMatch(
       /\.cdk-overlay-backdrop\.markdown-image-lightbox-dialog-backdrop\s*\{[\s\S]*?mat-sys-scrim/,
     );
