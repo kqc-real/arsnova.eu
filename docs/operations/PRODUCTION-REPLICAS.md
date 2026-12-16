@@ -88,12 +88,13 @@ Die beiden Statuspfade lauschen ausschließlich auf Loopback. Vor und nach
 der ersten Umschaltung die öffentliche Website, tRPC und die
 WebSocket-Pfade über die Produktionsdomain prüfen.
 
-Nach der Umschaltung den Relay-Endpunkt pro Produktionsdomain abrufen. HTTP
-200 bestätigt, dass die TLS-Site den Relay erreicht. Den WebSocket und den
+Nach der Umschaltung den Relay-Endpunkt pro Produktionsdomain abrufen.
+Der Relay antwortet mit HTTP 200 und dem Text `okay`. Eine HTTP-200-Antwort
+mit HTML kann vom SPA-Fallback stammen. Den WebSocket und den
 Datenaustausch mit dem Browser-Smoke prüfen:
 
 ```bash
-curl -fsS https://arsnova.eu/yjs-ws/
+relay_reply=$(curl -fsS https://arsnova.eu/yjs-ws/) && test "$relay_reply" = okay
 BASE_URL=https://arsnova.eu/de npm run smoke:quiz-sync -w @arsnova/frontend
 ```
 

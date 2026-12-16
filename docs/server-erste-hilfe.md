@@ -13,7 +13,7 @@ Es ergänzt [deployment-debian-root-server.md](deployment-debian-root-server.md)
 - Container: `arsnova-v3-app`, `arsnova-v3-postgres`, `arsnova-v3-redis`
 - App lokal: `127.0.0.1:3000`
 - tRPC-WebSocket: `127.0.0.1:3001`
-- Yjs-WebSocket: `127.0.0.1:3002` (im Container bei Bedarf `YJS_WS_HOST=0.0.0.0`)
+- Yjs-WebSocket: `127.0.0.1:3002` in `single`, `127.0.0.1:13202` in `primary`, `dual` und `triple`. [WebSockets und Live-Sync](#websockets-live-sync)
 - Nginx als einziger öffentlicher Einstieg auf 80/443
 
 ## 0. Sofortregeln
@@ -804,15 +804,17 @@ Dann in der Nginx-Konfiguration prüfen:
 - `Upgrade` und `Connection` Header sind gesetzt
 - Timeouts sind nicht zu niedrig
 
-Liefert `/yjs-ws/` öffentlich HTTP 502, während der Relay lokal antwortet,
-prüfe die aktive TLS-Site auf eine alte Weiterleitung an den festen Port
-`3002`. Den Relay-Port anhand des aktiven Modus wählen. Die folgenden
-Befehle prüfen den Replikabetrieb:
+Der lokale und der öffentliche Relay-Endpunkt sollten jeweils `okay`
+zurückgeben. Liefert `/yjs-ws/` öffentlich HTTP 502, während der Relay
+lokal bereit ist, prüfe die aktive TLS-Site auf eine alte Weiterleitung
+an den festen Port `3002`. Liefert der öffentliche Pfad HTML, prüfe, ob
+die Yjs-Location in der aktiven Site fehlt und der SPA-Fallback greift.
+Die folgenden Befehle prüfen den Replikabetrieb:
 
 ```bash
 curl -fsS http://127.0.0.1:18081/mode
-curl -fsS http://127.0.0.1:13202/
-curl -fsS https://arsnova.eu/yjs-ws/
+relay_reply=$(curl -fsS http://127.0.0.1:13202/) && test "$relay_reply" = okay
+relay_reply=$(curl -fsS https://arsnova.eu/yjs-ws/) && test "$relay_reply" = okay
 ```
 
 Nach einer Korrektur der Weiterleitung die Nginx-Konfiguration prüfen und neu
