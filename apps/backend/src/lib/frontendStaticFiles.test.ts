@@ -238,6 +238,7 @@ describe('Frontend-Dateien vor dem SPA-Fallback', () => {
 
       const app = express();
       app.use(createFrontendInstanceMediaRouter(frontendDist, `https://${host}`, root));
+      await rm(directory, { recursive: true });
       const mediaServer = await new Promise<Server>((resolve) => {
         const listening = app.listen(0, '127.0.0.1', () => resolve(listening));
       });
@@ -261,9 +262,31 @@ describe('Frontend-Dateien vor dem SPA-Fallback', () => {
         expect(head.headers.get('content-type')).toBe('application/pdf');
         expect(await head.text()).toBe('');
 
-        const range = await fetch(head.url, { headers: { Range: 'bytes=0-3' } });
+        const etag = head.headers.get('etag') ?? '';
+        expect(etag).toMatch(/^"[0-9a-f]{64}"$/);
+        const length = head.headers.get('content-length');
+
+        const range = await fetch(head.url, {
+          headers: { Range: 'bytes=0-3', 'If-Range': etag },
+        });
         expect(range.status).toBe(206);
+        expect(range.headers.get('content-range')).toBe(`bytes 0-3/${length}`);
         expect(await range.text()).toBe('%PDF');
+
+        const staleRange = await fetch(head.url, {
+          headers: { Range: 'bytes=0-3', 'If-Range': '"old-etag"' },
+        });
+        expect(staleRange.status).toBe(200);
+        expect(await staleRange.text()).toContain(host);
+
+        const unsatisfiable = await fetch(head.url, { headers: { Range: 'bytes=9999-' } });
+        expect(unsatisfiable.status).toBe(416);
+        expect(unsatisfiable.headers.get('content-range')).toBe(`bytes */${length}`);
+
+        const revalidation = await fetch(head.url, {
+          headers: { 'If-None-Match': etag, 'Cache-Control': 'max-age=0' },
+        });
+        expect(revalidation.status).toBe(304);
         expect(redisMock.set).not.toHaveBeenCalled();
         expect(buildSessionResultsPdf).not.toHaveBeenCalled();
       } finally {

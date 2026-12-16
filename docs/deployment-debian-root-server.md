@@ -8,7 +8,8 @@
 > Installationsmanifest und die Ziel-URLs in `robots.txt` und `sitemap.xml`.
 > Das Image enthält die vorgerenderten Beispielberichte für `arsnova.eu` und
 > `arsnova.click` in allen fünf Sprachen, jeweils als Standard- und PDF/UA-Datei.
-> Ihr Abruf benötigt keinen PDF-Render-Slot. Für eigene Domains erstellt die App
+> Die App lädt die Berichte für ihren Hostnamen beim Start in den Speicher.
+> Ihr Abruf benötigt keinen Dateizugriff und keinen PDF-Render-Slot. Für eigene Domains erstellt die App
 > die passend gebrandeten Beispielberichte beim ersten Abruf pro Replik. Ist der
 > gemeinsame Render-Slot belegt, kann dieser Abruf HTTP 429 liefern. PWA-Screenshots
 > werden weiterhin beim ersten Abruf pro Replik erzeugt. Für den GitHub-Deploy

@@ -139,6 +139,35 @@ export async function writeBundledInstanceDemoReports(
   }
 }
 
+function createBundledPdfHandler(body: Buffer): express.RequestHandler {
+  const etag = `"${createHash('sha256').update(body).digest('hex')}"`;
+  return (req, res) => {
+    res.set({ 'Accept-Ranges': 'bytes', 'Cache-Control': 'public, max-age=0', ETag: etag });
+    res.type('pdf');
+    if (req.fresh) {
+      res.status(304).end();
+      return;
+    }
+
+    const ifRange = req.get('If-Range');
+    if (req.method === 'GET' && (!ifRange || ifRange === etag)) {
+      const ranges = req.range(body.length, { combine: true });
+      if (ranges === -1 && /^bytes=/i.test(req.get('Range') ?? '')) {
+        res.status(416).set('Content-Range', `bytes */${body.length}`).end();
+        return;
+      }
+      if (Array.isArray(ranges) && ranges.type.toLowerCase() === 'bytes' && ranges.length === 1) {
+        const { start, end } = ranges[0];
+        res.status(206).set('Content-Range', `bytes ${start}-${end}/${body.length}`);
+        res.send(body.subarray(start, end + 1));
+        return;
+      }
+    }
+
+    res.send(body);
+  };
+}
+
 /** Registers only bundled media. Requests never supply a file name to the filesystem. */
 export function createFrontendInstanceMediaRouter(
   frontendDist: string,
@@ -160,12 +189,12 @@ export function createFrontendInstanceMediaRouter(
     directory: 'icons' | 'demo',
     files: string[],
     render: () => Promise<Buffer>,
-    prebuiltFile?: string,
+    prebuiltBody?: Buffer,
   ): void {
     let cached: Promise<{ body: Buffer; etag: string }> | undefined;
     const routes = files.map((name) => `${INSTANCE_MEDIA_PATH}/${directory}/${name}`);
-    if (prebuiltFile) {
-      router.get(routes, (_req, res) => res.sendFile(prebuiltFile));
+    if (prebuiltBody) {
+      router.get(routes, createBundledPdfHandler(prebuiltBody));
     } else {
       router.get(routes, async (_req, res) => {
         if (!cached) {
@@ -238,7 +267,7 @@ export function createFrontendInstanceMediaRouter(
         pdfConcurrencyLimiter.run('demo-report', (beforeRender) =>
           renderDemoReport(report, instanceName, beforeRender),
         ),
-      prebuiltFile && existsSync(prebuiltFile) ? prebuiltFile : undefined,
+      prebuiltFile && existsSync(prebuiltFile) ? readFileSync(prebuiltFile) : undefined,
     );
   }
 
