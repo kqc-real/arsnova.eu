@@ -102,7 +102,8 @@ export class ThemePresetService {
     if (this.presetLocked()) return;
     const host = this.hostControls();
     if (host) {
-      if (this.preset() !== value) host.change(value === 'serious' ? 'SERIOUS' : 'PLAYFUL');
+      const requested = value === 'serious' ? 'SERIOUS' : 'PLAYFUL';
+      if (this.sessionPreset() !== requested) host.change(requested);
       return;
     }
     const unchanged = this.preset() === value;

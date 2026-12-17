@@ -886,6 +886,16 @@ async function waitForSessionStatusSignal(
   });
 }
 
+function allowsStatusPresence(status: StatusSnapshotPayload['payload'], now = Date.now()): boolean {
+  if (status.hostEnded || (status.expiresAt && Date.parse(status.expiresAt) <= now)) return false;
+  if (status.status !== 'FINISHED') return true;
+  const { qa, quickFeedback } = status.channels ?? {};
+  return !!(
+    (qa?.enabled && qa.open && (!qa.closesAt || Date.parse(qa.closesAt) > now)) ||
+    (quickFeedback?.enabled && quickFeedback.open)
+  );
+}
+
 async function bindStatusPresence(ctx: Context, code: string, sessionId: string, viewId: string) {
   const binding = TrpcWebSocketParticipantBindingSchema.safeParse(ctx.connectionParams);
   if (
@@ -9004,7 +9014,7 @@ const sessionCoreRouter = router({
             input.presenceViewId &&
             signal &&
             !signal.aborted &&
-            payloadBase.status !== 'FINISHED'
+            allowsStatusPresence(payloadBase)
           ) {
             release = await bindStatusPresence(ctx, code, sessionId, input.presenceViewId);
           }

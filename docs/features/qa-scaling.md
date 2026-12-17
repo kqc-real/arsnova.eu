@@ -34,12 +34,13 @@ belegen im Drei-Minuten-Fenster nur einen Redis-Sorted-Set-Eintrag.
 Bei `session.onStatusChanged` kann die Vote-Ansicht ihre `presenceViewId`
 mitsenden. Erst nach Prüfung des Teilnahmenachweises ordnet der Server
 das Abo einer Person zu. Der öffentliche Status bleibt ohne Nachweis lesbar.
-Der Redis-Hash `presence:views:<sessionId>` speichert die letzte Seitenkennung
-und pro Teilnahme bis zu zehn aktive Seiten mit serverseitigen Abo-Kennungen.
-Bei einem Verbindungsabbruch prüft Redis atomar, ob das Abo noch aktuell ist
-und weitere Seiten verbunden sind. Erst nach dem letzten Abbruch verkürzt
-sich die Restzeit auf drei Sekunden. Die Session-Bereinigung löscht Hash
-und Sorted Set gemeinsam.
+Der Redis-Hash `presence:views:<sessionId>` speichert pro Teilnahme bis zu
+zehn aktive Ansichten. Ein Socket-Abbruch löst nur die passende Abo-Bindung.
+Die Ansicht kann über HTTP weiter Heartbeats senden oder sich neu verbinden.
+Erst `pagehide` der letzten Ansicht verkürzt die Restzeit auf drei Sekunden.
+Redis merkt sich pro Teilnahme bis zu 64 abgemeldete Seitenkennungen für
+drei Minuten und verwirft verspätete Heartbeats und Abos dieser Seiten.
+Die Session-Bereinigung löscht Hash und Sorted Set gemeinsam.
 
 ## Fragen, Stimmen und Ranking
 

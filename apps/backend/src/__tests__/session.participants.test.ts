@@ -117,17 +117,65 @@ describe('session participant access (Story 2.2)', () => {
       participantCapability: 'a'.repeat(43),
       sessionCode: 'ABC123',
     };
-    function subscribe(signal: AbortSignal, sessionCode = binding.sessionCode) {
+    function subscribe(
+      signal: AbortSignal,
+      sessionCode = binding.sessionCode,
+      page = viewId,
+      overrides = {},
+    ) {
       prismaMock.session.findUnique.mockResolvedValue({
         id: SESSION_ID,
         status: 'LOBBY',
         currentRound: 1,
         type: 'QUIZ',
+        ...overrides,
       });
       return sessionRouter
         .createCaller({ connectionParams: { ...binding, sessionCode } }, { signal })
-        .onStatusChanged({ code: 'ABC123', presenceViewId: viewId });
+        .onStatusChanged({ code: 'ABC123', presenceViewId: page });
     }
+
+    it.each([
+      ['offene Q&A', {}, true],
+      ['Host-Ende', { hostEnded: true }, false],
+      ['absolute Frist', { expiresAt: new Date(0) }, false],
+      ['abgelaufene Q&A', { qaClosesAt: new Date(0) }, false],
+      ['geschlossen', { qaOpen: false }, false],
+      [
+        'offenes Blitzlicht',
+        { qaOpen: false, quickFeedbackEnabled: true, quickFeedbackOpen: true },
+        true,
+      ],
+    ] as const)(
+      'prüft nach Quizende beide neuen Ansichten für %s',
+      async (_, overrides, active) => {
+        const session = {
+          status: 'FINISHED',
+          qaEnabled: true,
+          qaOpen: true,
+          qaClosesAt: new Date(Date.now() + 60000),
+          expiresAt: new Date(Date.now() + 120000),
+          ...overrides,
+        };
+        const start = async (page: string) => {
+          const stream = await subscribe(
+            new AbortController().signal,
+            binding.sessionCode,
+            page,
+            session,
+          );
+          const iter = stream[Symbol.asyncIterator]();
+          expect((await iter.next()).value).toMatchObject({ status: 'FINISHED' });
+          return iter;
+        };
+        const a = await start(viewId);
+        const b = await start('44444444-4444-4444-8444-444444444444');
+        expect(presenceMocks.touchParticipantPresence).toHaveBeenCalledTimes(active ? 2 : 0);
+        await b.return?.();
+        expect(presenceMocks.removeParticipantPresence).toHaveBeenCalledTimes(active ? 1 : 0);
+        await a.return?.();
+      },
+    );
 
     it('löst beim Socket-Abbruch sofort die Bindung genau dieses Abos', async () => {
       const controller = new AbortController();

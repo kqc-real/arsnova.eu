@@ -1037,7 +1037,10 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
     getSessionConfidenceSummaryQueryMock.mockResolvedValue(null);
   });
 
-  const setup = (extraProviders: Provider[] = []) => {
+  const setup = (
+    extraProviders: Provider[] = [],
+    personalPreset: 'serious' | 'spielerisch' = 'spielerisch',
+  ) => {
     registerLocaleData(localeDe);
     TestBed.configureTestingModule({
       imports: [SessionHostComponent],
@@ -1069,7 +1072,7 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
         ...extraProviders,
       ],
     });
-    TestBed.inject(ThemePresetService).setPreset('spielerisch', { silent: true });
+    TestBed.inject(ThemePresetService).setPreset(personalPreset, { silent: true });
     return TestBed.createComponent(SessionHostComponent);
   };
 
@@ -7861,6 +7864,31 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
       resolveParticipants({ participantCount: 0, participants: [] });
       fixture.destroy();
     }
+  });
+
+  it('setzt das persönliche Design beim ersten Klick auch in einem älteren Raum ohne Quiz', async () => {
+    getInfoQueryMock.mockResolvedValue({
+      ...defaultSession,
+      status: 'LOBBY',
+      quizId: null,
+      quiz: null,
+      preset: undefined,
+      sessionLifecycleRevision: 1,
+    });
+    const fixture = setup([], 'serious');
+    fixture.detectChanges();
+    await fixture.whenStable();
+    const theme = TestBed.inject(ThemePresetService);
+    expect(theme.preset()).toBe('serious');
+    theme.setPreset('serious');
+    expect(setPresetMutateMock).toHaveBeenCalledExactlyOnceWith(
+      { code: 'ABC123', preset: 'SERIOUS', expectedLifecycleRevision: 1 },
+      expect.objectContaining({ signal: expect.anything() }),
+    );
+    await vi.waitFor(() => expect(theme.presetLocked()).toBe(false));
+    theme.setPreset('serious');
+    expect(setPresetMutateMock).toHaveBeenCalledTimes(1);
+    fixture.destroy();
   });
 
   it('sperrt den Preset-Wechsel bis zur Bestätigung und erlaubt nach Fehler einen neuen Versuch', async () => {

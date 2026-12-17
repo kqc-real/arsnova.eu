@@ -204,17 +204,22 @@ keine Quiz-Stimme mehr abgeben.
 | Host `session.end`                                             | End-Gate ohne Quiz-Bewertung; Bonus-Code bleibt sichtbar                                                                       | Code+Test |
 
 Beim Schließen oder Neuladen versucht die Teilnehmerseite über `pagehide`
-eine Offline-Meldung mit `fetch` und `keepalive` zu senden. Zusätzlich erkennt
-der Server, wenn das letzte authentifizierte WebSocket-Statusabo endet.
-In beiden Fällen bleibt die Person noch drei Sekunden online. Ein neues
-Statusabo oder ein Heartbeat erneuert die Verbindung. Die Host-Anzeige
-übernimmt die Änderung mit der nächsten Aktualisierung.
+eine Offline-Meldung mit `fetch` und `keepalive` zu senden. Nach der
+Abmeldung der letzten Ansicht bleibt die Person noch drei Sekunden online.
+Die Host-Anzeige übernimmt die Änderung mit der nächsten Aktualisierung.
+Auch nach Quizende werden neue Ansichten für eine offene Q&A oder ein
+offenes Blitzlicht berücksichtigt, solange der Host die Session nicht
+beendet hat und die absolute Frist noch läuft.
 
 Eine verspätete Abmeldung der alten Seite beendet die neue Verbindung nicht.
-Bei Rückkehr aus dem Back/Forward-Cache startet die Seite ein neues Statusabo
-und einen Heartbeat mit derselben neuen Seitenkennung. Fehlen beide
-Abmeldesignale, endet der Online-Status weiterhin drei Minuten nach dem
-letzten Lebenszeichen.
+Verspätete Heartbeats einer abgemeldeten Seite werden ignoriert. Bei Rückkehr
+aus dem Back/Forward-Cache startet die Seite ein neues Statusabo und einen
+Heartbeat mit derselben neuen Seitenkennung.
+
+Ein reiner WebSocket-Abbruch lässt die Anwesenheit bestehen. Die Seite
+kann per HTTP alle 60 Sekunden einen Heartbeat senden und sich unter
+derselben Kennung neu verbinden. Geht die Offline-Meldung beim Schließen
+verloren, endet der Online-Status drei Minuten nach dem letzten Lebenszeichen.
 
 Verlängerung (`changeExpiration`) ändert nur `expiresAt`. Sie fügt keinen
 Vote-Exit hinzu und ändert Q&A-Öffnung nicht

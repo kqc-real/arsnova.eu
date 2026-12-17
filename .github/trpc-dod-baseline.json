@@ -924,7 +924,7 @@
     },
     "session.onStatusChanged": {
       "kind": "subscription",
-      "fingerprint": "sha256:a9df8a4b9583b0b6e3ece63d3c202fa27b857b87849eb3e1c467c6408b11cb2e",
+      "fingerprint": "sha256:982f5d120ba92926637971239c5fc7a27a18d61cf349f1021babc991f9fb1273",
       "missing": []
     },
     "session.pauseQuiz": {

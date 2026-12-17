@@ -42,7 +42,7 @@ afterAll(async () => {
 });
 
 describe.skipIf(PHASE !== 'prepare')('Session runtime data AOF crash regression (prepare)', () => {
-  it('zählt überlappende Tabs und Reconnects einmal und verkürzt erst beim letzten Abbruch die Restzeit', async () => {
+  it('zählt überlappende Tabs und Reconnects einmal und verkürzt erst bei der letzten Abmeldung die Restzeit', async () => {
     const sessionId = '60000000-0000-4000-8000-000000000004';
     const redis = getRedis();
     const previousNodeEnv = process.env['NODE_ENV'];
@@ -63,11 +63,18 @@ describe.skipIf(PHASE !== 'prepare')('Session runtime data AOF crash regression 
       await removeParticipantPresence(sessionId, PARTICIPANT_ID, 'B', true);
       expect(await count(5000)).toBe(1);
       await close('A', 'reconnected');
+      expect(await count(61000)).toBe(1);
+      await touchParticipantPresence(sessionId, PARTICIPANT_ID, Date.now(), 'A');
+      await open('A', 'after-http');
+      await close('A', 'reconnected');
+      await removeParticipantPresence(sessionId, PARTICIPANT_ID, 'A', true);
+      await close('A', 'after-http');
       expect(await count(0)).toBe(1);
       await open('C', 'reload');
       await close('A', 'reconnected');
       expect(await count(5000)).toBe(1);
       await close('C', 'reload');
+      await removeParticipantPresence(sessionId, PARTICIPANT_ID, 'C', true);
       expect(await count(0)).toBe(1);
       expect(await count(5000)).toBe(0);
     } finally {
@@ -78,6 +85,36 @@ describe.skipIf(PHASE !== 'prepare')('Session runtime data AOF crash regression 
       );
     }
   });
+
+  it.each([false, true])(
+    'ignoriert verspätete Heartbeats nach pagehide (neue Ansicht %s)',
+    async (reload) => {
+      const sessionId = '60000000-0000-4000-8000-000000000005';
+      const redis = getRedis();
+      const previousNodeEnv = process.env['NODE_ENV'];
+      process.env['NODE_ENV'] = 'development';
+      try {
+        await touchParticipantPresence(sessionId, PARTICIPANT_ID, Date.now(), 'A', 'first');
+        await removeParticipantPresence(sessionId, PARTICIPANT_ID, 'A', true);
+        await removeParticipantPresence(sessionId, PARTICIPANT_ID, 'A', false, 'first');
+        if (reload)
+          await touchParticipantPresence(sessionId, PARTICIPANT_ID, Date.now(), 'B', 'second');
+        await touchParticipantPresence(sessionId, PARTICIPANT_ID, Date.now(), 'A');
+        const count = () => getActiveParticipantCountForSession(sessionId, Date.now() + 5000);
+        expect(await count()).toBe(reload ? 1 : 0);
+        if (reload) {
+          await removeParticipantPresence(sessionId, PARTICIPANT_ID, 'B', true);
+          expect(await count()).toBe(0);
+        }
+      } finally {
+        process.env['NODE_ENV'] = previousNodeEnv;
+        await redis.unlink(
+          buildSessionPresenceKey(sessionId),
+          buildSessionPresenceViewsKey(sessionId),
+        );
+      }
+    },
+  );
 
   it('bestätigt Participant-Daten-Purge und Fence vor dem SIGKILL', async () => {
     process.env['SESSION_RUNTIME_DATA_PURGE_REQUIRE_DURABILITY'] = '1';
