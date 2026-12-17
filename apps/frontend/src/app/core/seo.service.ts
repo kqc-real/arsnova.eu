@@ -33,7 +33,14 @@ export class SeoService {
     const absoluteUrl = `${origin}${canonicalPath}`;
     const payload = resolveSeoForPath(pathRest, this.instanceName);
 
-    this.title.setTitle(payload.title);
+    const staging = this.instanceName === 'staging.arsnova.eu';
+    this.title.setTitle(staging ? `[STAGING] ${payload.title}` : payload.title);
+    if (staging) {
+      for (const icon of this.doc.querySelectorAll<HTMLLinkElement>('link[rel="icon"]')) {
+        icon.type = 'image/svg+xml';
+        icon.href = 'assets/icons/staging.svg';
+      }
+    }
     this.meta.updateTag({ name: 'description', content: payload.description });
 
     this.meta.updateTag({ property: 'og:type', content: 'website' });
@@ -53,7 +60,7 @@ export class SeoService {
 
     this.setJsonLdFromRoute(pathRest, payload, absoluteUrl, origin, locale);
 
-    if (payload.noindex) {
+    if (staging || payload.noindex) {
       this.meta.updateTag({ name: 'robots', content: 'noindex, nofollow' });
     } else {
       this.meta.removeTag('name="robots"');

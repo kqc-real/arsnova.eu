@@ -2,6 +2,42 @@
 <xliff version="1.2" xmlns="urn:oasis:names:tc:xliff:document:1.2">
   <file source-language="de" target-language="en" datatype="plaintext" original="ng2.template">
     <body>
+      <trans-unit id="app.staging" datatype="html">
+        <source>Testumgebung</source>
+        <target>Test environment</target>
+      </trans-unit>
+      <trans-unit id="move.former" datatype="html">
+        <source>Bisherige Testumgebung</source>
+        <target>Former test site</target>
+      </trans-unit>
+      <trans-unit id="move.heading" datatype="html">
+        <source>Deine Quizze auf arsnova.eu mitnehmen</source>
+        <target>Move your quizzes to arsnova.eu</target>
+      </trans-unit>
+      <trans-unit id="move.intro" datatype="html">
+        <source>Deine Quizze sind in diesem Browser gespeichert. Lade jedes Quiz als Datei herunter und importiere die Dateien auf arsnova.eu. Die Quizze werden nicht automatisch übertragen.</source>
+        <target>Your quizzes are stored in this browser. Download each quiz as a file, then import the files on arsnova.eu. Your quizzes won’t be transferred automatically.</target>
+      </trans-unit>
+      <trans-unit id="move.until" datatype="html">
+        <source>Download möglich bis einschließlich</source>
+        <target>Last day to download your quizzes</target>
+      </trans-unit>
+      <trans-unit id="move.empty" datatype="html">
+        <source>Kein Quiz gefunden? Öffne arsnova.click auf dem Gerät und im Browserprofil, mit denen du deine Quizze erstellt hast.</source>
+        <target>Can’t find your quizzes? Open arsnova.click on the same device and in the same browser profile you used to create them.</target>
+      </trans-unit>
+      <trans-unit id="move.failed" datatype="html">
+        <source>Der Download ist fehlgeschlagen. Bitte versuche es erneut.</source>
+        <target>Download failed. Please try again.</target>
+      </trans-unit>
+      <trans-unit id="move.open" datatype="html">
+        <source>Zur Quizsammlung auf arsnova.eu</source>
+        <target>Open your quiz library on arsnova.eu</target>
+      </trans-unit>
+      <trans-unit id="move.download" datatype="html">
+        <source>Herunterladen</source>
+        <target>Download</target>
+      </trans-unit>
       <trans-unit id="2685999326867203280" datatype="html">
         <source>Offline. Verbindung prüfen.</source>
         <target>Offline. Check connection.</target>

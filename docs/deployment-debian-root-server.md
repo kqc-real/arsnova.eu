@@ -1,5 +1,7 @@
 # Deployment: arsnova.eu auf Debian Root-Server
 
+Für den amd64-Testserver gilt der [Umzug auf staging.arsnova.eu](../deploy/staging/domain/README.md) mit zweimonatiger Exportfrist für arsnova.click. Die folgenden Beispiele beziehen sich auf die reguläre Installation.
+
 > **Abgleich vom 2. Dezember 2026** mit `docker-compose.prod.yml`, der Env-Vorlage und den Release-Skripten. Der [lokale Installationstest](#81-lokaler-installationstest) umfasst Erstdeploy, Replikatfreigabe und Wiederherstellung.
 >
 > Die Beispiele verwenden `arsnova.eu`. Für eine andere Domain DNS, Nginx,

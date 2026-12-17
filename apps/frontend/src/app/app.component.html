@@ -1,10 +1,14 @@
 <div
   class="app-layout"
   [class.app-layout--immersive-host]="hideAppChrome()"
+  [class.app-layout--staging]="staging"
   [class.app-layout--offline]="!isOnline()"
   [class.app-layout--service-degraded]="serviceStatusBannerVisible()"
   [style.--app-footer-visible-offset.px]="footerVisibleOffset()"
 >
+  @if (staging) {
+    <div class="app-staging" role="note" i18n="@@app.staging">Testumgebung</div>
+  }
   @if (!isOnline()) {
     <div class="app-offline-banner" role="alert">
       <mat-icon class="app-offline-banner__icon">cloud_off</mat-icon>

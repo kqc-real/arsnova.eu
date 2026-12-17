@@ -9,6 +9,7 @@ import {
 import { getDemoQuizExpectedTitle, getDemoQuizSeedFingerprint } from './demo-quiz-payload';
 import {
   DEMO_QUIZ_ID,
+  LOCAL_EXPORT_ONLY,
   QUIZ_STORAGE_KEY,
   QuizStoreService,
   type QuizDocument,
@@ -76,34 +77,8 @@ describe('QuizStoreService', () => {
     localStorage.clear();
   });
 
-  it('startet auf dem reinen Teilnahmeweg keine Demo- oder Sync-Persistenz', () => {
-    const service = TestBed.inject(QuizStoreService);
-
-    expect(service.quizzes()).toEqual([]);
-    expect(localStorage.getItem('quiz-sync-room-id')).toBeNull();
-  });
-
-  it('erstellt ein Quiz und speichert es in localStorage', () => {
-    const service = TestBed.inject(QuizStoreService);
-
-    const created = service.createQuiz({
-      name: 'Einführung Informatik',
-      description: 'Kapitel 1',
-    });
-
-    expect(created.id).toBeTruthy();
-    const userQuizzes = service.quizzes().filter((q) => q.id !== DEMO_QUIZ_ID);
-    expect(userQuizzes.length).toBe(1);
-    expect(userQuizzes[0]?.name).toBe('Einführung Informatik');
-    expect(userQuizzes[0]?.questionCount).toBe(0);
-    expect(created.settings.enableSessionFeedback).toBe(false);
-
-    const raw = localStorage.getItem(QUIZ_STORAGE_KEY);
-    expect(raw).toBeTruthy();
-  });
-
-  it('lädt bereits gespeicherte Quizzes inkl. Fragen beim Start', () => {
-    const stored: QuizDocument[] = [
+  function savedLibrary(): QuizDocument[] {
+    return [
       {
         id: '6b442f6f-2f8a-4bad-95da-69f5e9cd2649',
         name: 'Vorlesung 1',
@@ -142,6 +117,47 @@ describe('QuizStoreService', () => {
         ],
       },
     ];
+  }
+
+  it('exportiert die lokale Sammlung ohne Demo oder Freigabe auf der Übergangsseite', () => {
+    TestBed.overrideProvider(LOCAL_EXPORT_ONLY, { useValue: true });
+    const stored = savedLibrary();
+    localStorage.setItem(QUIZ_STORAGE_KEY, JSON.stringify(stored));
+    const service = TestBed.inject(QuizStoreService);
+    expect(service.quizzes().map((q) => q.id)).toEqual([stored[0]!.id]);
+    expect(service.exportQuiz(stored[0]!.id).quiz.name).toBe('Vorlesung 1');
+    expect(createShareMutateMock).not.toHaveBeenCalled();
+    expect(validateShareMutateMock).not.toHaveBeenCalled();
+  });
+
+  it('startet auf dem reinen Teilnahmeweg keine Demo- oder Sync-Persistenz', () => {
+    const service = TestBed.inject(QuizStoreService);
+
+    expect(service.quizzes()).toEqual([]);
+    expect(localStorage.getItem('quiz-sync-room-id')).toBeNull();
+  });
+
+  it('erstellt ein Quiz und speichert es in localStorage', () => {
+    const service = TestBed.inject(QuizStoreService);
+
+    const created = service.createQuiz({
+      name: 'Einführung Informatik',
+      description: 'Kapitel 1',
+    });
+
+    expect(created.id).toBeTruthy();
+    const userQuizzes = service.quizzes().filter((q) => q.id !== DEMO_QUIZ_ID);
+    expect(userQuizzes.length).toBe(1);
+    expect(userQuizzes[0]?.name).toBe('Einführung Informatik');
+    expect(userQuizzes[0]?.questionCount).toBe(0);
+    expect(created.settings.enableSessionFeedback).toBe(false);
+
+    const raw = localStorage.getItem(QUIZ_STORAGE_KEY);
+    expect(raw).toBeTruthy();
+  });
+
+  it('lädt bereits gespeicherte Quizzes inkl. Fragen beim Start', () => {
+    const stored = savedLibrary();
     localStorage.setItem(QUIZ_STORAGE_KEY, JSON.stringify(stored));
 
     const service = TestBed.inject(QuizStoreService);
