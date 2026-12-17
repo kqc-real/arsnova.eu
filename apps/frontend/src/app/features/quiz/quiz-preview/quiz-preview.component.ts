@@ -47,6 +47,8 @@ import {
   type ShortAnswerEvaluationMode,
   type ToleranceLevel,
 } from '@arsnova/shared-types';
+import { SessionPresetHintComponent } from '../../../shared/session-preset-hint.component';
+import { ThemePresetService } from '../../../core/theme-preset.service';
 import { homePresetOptionsKeyForQuizPreset } from '../../../core/home-preset-storage';
 import {
   clearPendingHostSessionCode,
@@ -120,6 +122,7 @@ function parseOptionalNumber(raw: string): number | null {
   selector: 'app-quiz-preview',
   standalone: true,
   imports: [
+    SessionPresetHintComponent,
     RouterLink,
     MatButton,
     MatIconButton,
@@ -146,6 +149,7 @@ export class QuizPreviewComponent implements OnDestroy {
   private readonly destroyRef = inject(DestroyRef);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
+  private readonly themePreset = inject(ThemePresetService);
   private readonly sanitizer = inject(DomSanitizer);
   private readonly quizStore = inject(QuizStoreService);
   private readonly injector = inject(Injector);
@@ -1556,6 +1560,7 @@ export class QuizPreviewComponent implements OnDestroy {
       const result: CreateSessionOutput | undefined = await this.instanceCreateAccess.run(
         () =>
           trpc.session.create.mutate({
+            preset: this.themePreset.preset() === 'serious' ? 'SERIOUS' : 'PLAYFUL',
             quizId: uploadedQuizId,
             type: 'QUIZ',
             timeZone: resolveBrowserSessionTimeZone(),

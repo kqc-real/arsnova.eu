@@ -82,6 +82,24 @@ Hero-Create schreibt **nicht** in »Letzte Sessions«.
 
 ---
 
+### 2.3 Gestaltung für die Session
+
+Beim Start über die Startseite, die Quizliste oder die Vorschau übernimmt
+die Session die aktuelle Gestaltung des Hosts. Vor dem Start zeigt ein
+Hinweis, ob »Seriös« oder »Spielerisch« für alle Teilnehmenden gilt.
+
+In der Host-Ansicht bei ausgeblendeter Werkzeugleiste unter »Weitere Aktionen«
+den »App-Rahmen« einblenden. Die Gestaltung in der Werkzeugleiste wechseln.
+Während der Anfrage bleibt die Auswahl gesperrt. Eine kurze Meldung bestätigt
+den Wechsel oder weist auf einen Fehler hin. Bei einem Konflikt lädt die
+Host-Ansicht den aktuellen Stand neu.
+
+Die Abstimmungsansicht und die Präsentation übernehmen Änderungen über
+`session.onStatusChanged`. Beim Verlassen gilt wieder die persönliche
+Gestaltung. Der Farbmodus (Hell, Dunkel oder System) bleibt individuell.
+Ältere Sessions ohne gespeicherte Auswahl verwenden die Gestaltung des
+Quiz, sofern vorhanden.
+
 ## 3. Startseite: Vote beitreten
 
 | Ausgangslage                                                   | Wirkung                                                               | Beleg     | Quelle                                               |
@@ -184,6 +202,19 @@ keine Quiz-Stimme mehr abgeben.
 | `FINISHED` + Q&A noch joinbar                                  | Kein End-Gate; Quiz-Bewertung auf dem Vote; Q&A/Blitzlicht bleiben per Kanalwahl erreichbar                                    | Code+Test |
 | `FINISHED` + Q&A zu, oder `expiresAt` erreicht                 | End-Gate; Quiz-Bewertung nur wenn `quizStarted` und nicht `hostEnded`                                                          | Code+Test |
 | Host `session.end`                                             | End-Gate ohne Quiz-Bewertung; Bonus-Code bleibt sichtbar                                                                       | Code+Test |
+
+Beim Schließen oder Neuladen versucht die Teilnehmerseite über `pagehide`
+eine Offline-Meldung mit `fetch` und `keepalive` zu senden. Zusätzlich erkennt
+der Server, wenn das letzte authentifizierte WebSocket-Statusabo endet.
+In beiden Fällen bleibt die Person noch drei Sekunden online. Ein neues
+Statusabo oder ein Heartbeat erneuert die Verbindung. Die Host-Anzeige
+übernimmt die Änderung mit der nächsten Aktualisierung.
+
+Eine verspätete Abmeldung der alten Seite beendet die neue Verbindung nicht.
+Bei Rückkehr aus dem Back/Forward-Cache startet die Seite ein neues Statusabo
+und einen Heartbeat mit derselben neuen Seitenkennung. Fehlen beide
+Abmeldesignale, endet der Online-Status weiterhin drei Minuten nach dem
+letzten Lebenszeichen.
 
 Verlängerung (`changeExpiration`) ändert nur `expiresAt`. Sie fügt keinen
 Vote-Exit hinzu und ändert Q&A-Öffnung nicht

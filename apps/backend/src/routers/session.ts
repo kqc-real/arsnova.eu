@@ -21,6 +21,8 @@ import {
   GetSessionInfoInputSchema,
   PresenterQuizResultSchema,
   PublicSessionCodeLookupInputSchema,
+  SessionStatusSubscriptionInputSchema,
+  TrpcWebSocketParticipantBindingSchema,
   HostSteeringWithTimerOverrideInputSchema,
   NextQuestionInputSchema,
   SkipQuestionInputSchema,
@@ -40,6 +42,7 @@ import {
   ActiveQuizLiveStatesDTOSchema,
   FreetextSessionExportDTOSchema,
   LiveFreetextDTOSchema,
+  QuizPresetEnum,
   SessionInfoDTOSchema,
   SessionExportDTOSchema,
   SessionExportPdfOutputSchema,
@@ -53,9 +56,12 @@ import {
   CheckSessionParticipantNicknameInputSchema,
   CheckSessionParticipantNicknameOutputSchema,
   HeartbeatParticipantPresenceInputSchema,
+  MarkParticipantOfflineInputSchema,
   HeartbeatParticipantPresenceOutputSchema,
   SessionChannelsDTOSchema,
   SessionLiveChannelSchema,
+  SetSessionPresetInputSchema,
+  SetSessionPresetOutputSchema,
   SetPreferredLiveChannelInputSchema,
   SetPreferredLiveChannelOutputSchema,
   PreviewSessionQaConfigurationInputSchema,
@@ -294,6 +300,7 @@ function stableNonCanonicalShuffle<T>(items: readonly T[], seed: string, context
 }
 
 import {
+  type Context,
   publicProcedure,
   router,
   mergeRouters,
@@ -413,26 +420,8 @@ type CacheEntry<T> = {
 };
 
 type StatusSnapshotPayload = {
-  status: string;
-  currentQuestion: number | null;
-  expiresAt?: string;
-  sessionLifecycleRevision?: number;
-  serverNow?: string;
-  endedAt?: string | null;
-  hostEnded?: boolean;
-  pausedFromStatus?: 'QUESTION_OPEN' | 'ACTIVE' | null;
-  activeAt?: string;
-  timer?: number | null;
-  currentRound?: number;
-  channels?: z.infer<typeof SessionChannelsDTOSchema>;
-  preferredChannel?: z.infer<typeof SessionLiveChannelSchema>;
-  presenterSurface?: z.infer<typeof SessionPresenterSurfaceSchema>;
-  presenterPage?: z.infer<typeof PresenterPageSchema>;
-  finishProjection?: z.infer<typeof SessionFinishProjectionSchema>;
-  skippedQuestionId?: string;
-  questionSkippedAt?: string;
-  enableTimerAccommodation?: boolean;
-  enableSessionFeedback?: boolean;
+  sessionId: string;
+  payload: Omit<z.infer<typeof SessionStatusUpdateSchema>, 'serverTime'>;
 };
 
 type VoteSummary = {
@@ -879,30 +868,44 @@ async function waitForSessionStatusSignal(
   code: string,
   currentVersion: number,
   timeoutMs: number,
+  signal?: AbortSignal,
 ): Promise<void> {
   const normalizedCode = code.toUpperCase();
-  if (getSessionStatusSignalVersion(normalizedCode) !== currentVersion) {
-    return;
-  }
+  if (signal?.aborted || getSessionStatusSignalVersion(normalizedCode) !== currentVersion) return;
   await new Promise<void>((resolve) => {
     const eventName = sessionStatusEventName(normalizedCode);
-    let timer: ReturnType<typeof setTimeout> | null = setTimeout(() => {
-      sessionStatusEvents.off(eventName, onSignal);
-      timer = null;
-      resolve();
-    }, timeoutMs);
-
     const onSignal = () => {
-      if (timer) {
-        clearTimeout(timer);
-        timer = null;
-      }
+      clearTimeout(timer);
       sessionStatusEvents.off(eventName, onSignal);
+      signal?.removeEventListener('abort', onSignal);
       resolve();
     };
-
+    const timer = setTimeout(onSignal, timeoutMs);
     sessionStatusEvents.on(eventName, onSignal);
+    signal?.addEventListener('abort', onSignal, { once: true });
   });
+}
+
+async function bindStatusPresence(ctx: Context, code: string, sessionId: string, viewId: string) {
+  const binding = TrpcWebSocketParticipantBindingSchema.safeParse(ctx.connectionParams);
+  if (
+    !binding.success ||
+    binding.data.sessionCode !== code ||
+    !binding.data.participantId ||
+    !binding.data.participantCapability
+  )
+    return;
+  const participantId = binding.data.participantId;
+  try {
+    await assertParticipantCapability({ ctx, sessionId, participantId });
+  } catch (error) {
+    // Der öffentliche Status bleibt auch ohne gültigen Teilnahmenachweis lesbar.
+    if (error instanceof TRPCError && error.code === 'UNAUTHORIZED') return;
+    throw error;
+  }
+  const subscriptionId = randomUUID();
+  await touchParticipantPresence(sessionId, participantId, Date.now(), viewId, subscriptionId);
+  return () => removeParticipantPresence(sessionId, participantId, viewId, false, subscriptionId);
 }
 
 async function waitForSessionCurrentQuestionSignal(
@@ -1018,6 +1021,7 @@ async function fetchStatusSnapshot(code: string): Promise<StatusSnapshotPayload>
           quickFeedbackEnabled: true,
           quickFeedbackOpen: true,
           preferredChannel: true,
+          preset: true,
           status: true,
           endedAt: true,
           hostEnded: true,
@@ -1032,6 +1036,7 @@ async function fetchStatusSnapshot(code: string): Promise<StatusSnapshotPayload>
           lastQuestionSkippedAt: true,
           quiz: {
             select: {
+              preset: true,
               defaultTimer: true,
               timerScaleByDifficulty: true,
               enableTimerAccommodation: true,
@@ -1074,8 +1079,9 @@ async function fetchStatusSnapshot(code: string): Promise<StatusSnapshotPayload>
           : null;
       const channels = buildSessionChannels(session, serverNow);
       const preferredChannel = resolvePreferredLiveChannel(session.preferredChannel, channels);
-      return {
+      const payload: StatusSnapshotPayload['payload'] = {
         status: effectiveStatus,
+        preset: participantPreset(session, session.quiz),
         currentQuestion: visibleCurrentQuestion,
         currentRound: session.currentRound,
         expiresAt: expiresAt.toISOString(),
@@ -1110,6 +1116,7 @@ async function fetchStatusSnapshot(code: string): Promise<StatusSnapshotPayload>
         enableTimerAccommodation: session.quiz?.enableTimerAccommodation ?? true,
         enableSessionFeedback: session.quiz?.enableSessionFeedback === true,
       };
+      return { sessionId: session.id, payload };
     },
   );
 }
@@ -3749,11 +3756,16 @@ const SESSION_ONBOARDING_SELECT = {
   },
 } as const;
 
+function participantPreset(session: { preset: string | null }, quiz: { preset: string } | null) {
+  return QuizPresetEnum.safeParse(session.preset ?? quiz?.preset).data;
+}
+
 async function readJoinSession(code: string) {
   return prisma.session.findUnique({
     where: { code },
     select: {
       ...SESSION_ONBOARDING_SELECT,
+      preset: true,
       id: true,
       code: true,
       type: true,
@@ -3777,6 +3789,7 @@ async function readJoinSession(code: string) {
       quiz: {
         select: {
           ...SESSION_ONBOARDING_SELECT.quiz.select,
+          preset: true,
           name: true,
           motifImageUrl: true,
           motifImageCredit: true,
@@ -5706,6 +5719,7 @@ async function resolvePublicSessionInfo(
               where: { id: session.quizId },
               select: {
                 name: true,
+                preset: true,
                 nicknameTheme: true,
                 allowCustomNicknames: true,
                 anonymousMode: true,
@@ -5763,6 +5777,7 @@ async function resolvePublicSessionInfo(
             skippedQuestionId: session.lastSkippedQuestionId,
             questionSkippedAt: session.lastQuestionSkippedAt.toISOString(),
           }),
+        preset: participantPreset(session, q),
         quizName: q?.name ?? null,
         quizMotifImageUrl: q?.motifImageUrl ?? null,
         quizMotifImageCredit: q?.motifImageCredit ?? null,
@@ -5960,6 +5975,7 @@ const sessionCoreRouter = router({
         const createdSession = await tx.session.create({
           data: {
             code,
+            preset: input.preset ?? null,
             type: input.type ?? 'QUIZ',
             quizId: input.quizId ?? null,
             title: standaloneQaSession ? qaTitle : null,
@@ -7782,7 +7798,7 @@ const sessionCoreRouter = router({
         sessionId: session.id,
         participantId: input.participantId,
       });
-      await touchParticipantPresence(session.id, input.participantId);
+      await touchParticipantPresence(session.id, input.participantId, Date.now(), input.viewId);
       return { connected: true as const, serverNow: new Date().toISOString() };
     }),
 
@@ -7956,7 +7972,7 @@ const sessionCoreRouter = router({
 
   /** Teilnehmende verlassen die Live-Ansicht: nur Online-Presence entfernen, nicht die Teilnahme. */
   markParticipantOffline: publicProcedure
-    .input(GetSessionParticipantInputSchema)
+    .input(MarkParticipantOfflineInputSchema)
     .output(z.object({ ok: z.boolean() }))
     .mutation(async ({ input, ctx }) => {
       const code = input.code.toUpperCase();
@@ -7980,7 +7996,12 @@ const sessionCoreRouter = router({
       });
 
       if (participant) {
-        await removeParticipantPresence(participant.sessionId, input.participantId);
+        await removeParticipantPresence(
+          participant.sessionId,
+          input.participantId,
+          input.viewId,
+          input.pageHide,
+        );
         clearParticipantsSnapshotCache(code);
         emitSessionParticipantSignal(code);
         publishSessionParticipantsInvalidation(code);
@@ -8184,6 +8205,47 @@ const sessionCoreRouter = router({
         qaTitle: updated.qaTitle,
         title: updated.title ?? null,
       };
+    }),
+
+  setPreset: hostProcedure
+    .input(SetSessionPresetInputSchema)
+    .output(SetSessionPresetOutputSchema)
+    .mutation(async ({ input }) => {
+      const code = input.code.toUpperCase();
+      const identity = await prisma.session.findUnique({ where: { code }, select: { id: true } });
+      if (!identity) throw new TRPCError({ code: 'NOT_FOUND' });
+      const result = await prisma.$transaction(async (tx) => {
+        await lockSessionRow(tx, identity.id);
+        const session = await tx.session.findUnique({
+          where: { id: identity.id },
+          select: {
+            status: true,
+            endedAt: true,
+            expiresAt: true,
+            preset: true,
+            sessionLifecycleRevision: true,
+          },
+        });
+        if (!session) throw new TRPCError({ code: 'NOT_FOUND' });
+        assertSessionEffectivelyActive(session, new Date());
+        if (session.preset === input.preset) {
+          return { changed: false, sessionLifecycleRevision: session.sessionLifecycleRevision };
+        }
+        if (
+          input.expectedLifecycleRevision !== undefined &&
+          session.sessionLifecycleRevision !== input.expectedLifecycleRevision
+        ) {
+          throw new TRPCError({ code: 'CONFLICT' });
+        }
+        const updated = await tx.session.update({
+          where: { id: identity.id },
+          data: { preset: input.preset, sessionLifecycleRevision: { increment: 1 } },
+          select: { sessionLifecycleRevision: true },
+        });
+        return { changed: true, sessionLifecycleRevision: updated.sessionLifecycleRevision };
+      });
+      if (result.changed) invalidateSessionStatusCachesForCode(code);
+      return { preset: input.preset, sessionLifecycleRevision: result.sessionLifecycleRevision };
     }),
 
   setPreferredLiveChannel: hostProcedure
@@ -8843,7 +8905,7 @@ const sessionCoreRouter = router({
 
       invalidateSessionStatusCachesForCode(code);
       void recordSessionTransitionActivity();
-      return SessionStatusUpdateSchema.parse(await fetchStatusSnapshot(code));
+      return SessionStatusUpdateSchema.parse((await fetchStatusSnapshot(code)).payload);
     }),
 
   resumeQuiz: hostProcedure
@@ -8916,33 +8978,50 @@ const sessionCoreRouter = router({
       if (resumeStatus === 'ACTIVE') {
         void markCountdownSessionActive(identity.id);
       }
-      return SessionStatusUpdateSchema.parse(await fetchStatusSnapshot(code));
+      return SessionStatusUpdateSchema.parse((await fetchStatusSnapshot(code)).payload);
     }),
 
   onStatusChanged: publicProcedure
-    .input(PublicSessionCodeLookupInputSchema)
-    .subscription(async function* ({ input }) {
+    .input(SessionStatusSubscriptionInputSchema)
+    .subscription(async function* ({ input, ctx, signal }) {
       const code = input.code.toUpperCase();
       let lastJson = '';
-      while (true) {
-        // Capture before fetch/yield so a command during delivery cannot be missed.
-        const currentVersion = getSessionStatusSignalVersion(code);
-        const payloadBase = await fetchStatusSnapshot(code).catch(async (error: unknown) => {
-          if (error instanceof TRPCError && error.code === 'NOT_FOUND') {
-            await rejectInvalidSessionCode(input.anonymousClientId, code, 'pollReconnect');
+      let release: (() => Promise<void>) | undefined;
+      try {
+        while (!signal?.aborted) {
+          // Capture before fetch/yield so a command during delivery cannot be missed.
+          const currentVersion = getSessionStatusSignalVersion(code);
+          const { sessionId, payload: payloadBase } = await fetchStatusSnapshot(code).catch(
+            async (error: unknown) => {
+              if (error instanceof TRPCError && error.code === 'NOT_FOUND') {
+                await rejectInvalidSessionCode(input.anonymousClientId, code, 'pollReconnect');
+              }
+              throw error;
+            },
+          );
+          if (
+            !lastJson &&
+            input.presenceViewId &&
+            signal &&
+            !signal.aborted &&
+            payloadBase.status !== 'FINISHED'
+          ) {
+            release = await bindStatusPresence(ctx, code, sessionId, input.presenceViewId);
           }
-          throw error;
-        });
-        const json = JSON.stringify(payloadBase);
-        if (json !== lastJson) {
-          lastJson = json;
-          yield { ...payloadBase, serverTime: new Date().toISOString() };
+          if (signal?.aborted) return;
+          const json = JSON.stringify(payloadBase);
+          if (json !== lastJson) {
+            lastJson = json;
+            yield { ...payloadBase, serverTime: new Date().toISOString() };
+          }
+          const fastPoll =
+            FAST_STATUS_POLL_SET.has(payloadBase.status) ||
+            (isSessionPubSubEnabled() && payloadBase.finishProjection === 'leaderboard');
+          const waitMs = fastPoll ? STATUS_EVENT_WAIT_ACTIVE_MS : STATUS_EVENT_WAIT_IDLE_MS;
+          await waitForSessionStatusSignal(code, currentVersion, waitMs, signal);
         }
-        const fastPoll =
-          FAST_STATUS_POLL_SET.has(payloadBase.status) ||
-          (isSessionPubSubEnabled() && payloadBase.finishProjection === 'leaderboard');
-        const waitMs = fastPoll ? STATUS_EVENT_WAIT_ACTIVE_MS : STATUS_EVENT_WAIT_IDLE_MS;
-        await waitForSessionStatusSignal(code, currentVersion, waitMs);
+      } finally {
+        await release?.();
       }
     }),
 
@@ -11008,6 +11087,7 @@ const sessionCoreRouter = router({
           expiresAt: session.expiresAt.toISOString(),
           sessionLifecycleRevision: session.sessionLifecycleRevision ?? 0,
         }),
+        preset: participantPreset(session, session.quiz),
         quizName: session.quiz?.name ?? null,
         quizMotifImageUrl: session.quiz?.motifImageUrl ?? null,
         quizMotifImageCredit: session.quiz?.motifImageCredit ?? null,

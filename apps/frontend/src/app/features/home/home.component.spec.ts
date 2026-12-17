@@ -353,6 +353,17 @@ describe('HomeComponent', () => {
         await fixture.whenStable();
         const target = root.querySelector<HTMLElement>(`#${targetIds[index]}`);
         expect(panel.hidden).toBe(false);
+        const hint = panel.querySelector('app-session-preset-hint');
+        expect(hint?.textContent).toContain(
+          'Für alle Teilnehmenden gilt deine Gestaltung »Spielerisch«.',
+        );
+        fixture.componentInstance.themePreset.setPreset('serious', { silent: true });
+        fixture.detectChanges();
+        expect(hint?.textContent).toContain(
+          'Für alle Teilnehmenden gilt deine Gestaltung »Seriös«.',
+        );
+        fixture.componentInstance.themePreset.setPreset('spielerisch', { silent: true });
+        fixture.detectChanges();
         expect(panel.getAttribute('aria-labelledby')).toBe(choice.id);
         expect(choice.getAttribute('aria-pressed')).toBe('true');
         expect(choice.querySelector('.home-scenario__option-mark')).toBeNull();
@@ -3559,6 +3570,7 @@ describe('HomeComponent', () => {
         teamCount: null,
         teamAssignment: 'AUTO',
         teamNames: [],
+        preset: 'PLAYFUL',
         timeZone: expect.any(String),
       });
       expect(navigateSpy).toHaveBeenCalledWith('/session/QA1234/host?tab=qa&qaSetup=1');
@@ -3638,6 +3650,7 @@ describe('HomeComponent', () => {
         teamCount: null,
         teamAssignment: 'AUTO',
         teamNames: [],
+        preset: 'SERIOUS',
         timeZone: expect.any(String),
       });
       expect(navigateSpy).toHaveBeenCalledWith('/session/QA5678/host?tab=qa&qaSetup=1');
@@ -3755,6 +3768,7 @@ describe('HomeComponent', () => {
         teamCount: null,
         teamAssignment: 'AUTO',
         teamNames: [],
+        preset: 'PLAYFUL',
         timeZone: expect.any(String),
       });
       expect(navigateSpy).toHaveBeenCalledWith('/session/QF1234/host?tab=quickFeedback');
@@ -3795,6 +3809,7 @@ describe('HomeComponent', () => {
         teamCount: null,
         teamAssignment: 'AUTO',
         teamNames: [],
+        preset: 'SERIOUS',
         timeZone: expect.any(String),
       });
       expect(navigateSpy).toHaveBeenCalledWith('/session/QF5678/host?tab=quickFeedback');

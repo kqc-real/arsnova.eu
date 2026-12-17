@@ -251,6 +251,7 @@
         [attr.inert]="visibleHostPanel() === null ? '' : null"
         [class.home-host-stack--leave]="hostPanelPhase() === 'leave'"
       >
+        <app-session-preset-hint />
         <mat-card
           appearance="raised"
           id="home-host-quiz"

@@ -649,7 +649,7 @@
     },
     "session.create": {
       "kind": "mutation",
-      "fingerprint": "sha256:c4d6e60c89fc2365d38c27e1828ade30c6a4d1e3a70fcc29f45bc2fbf0f6c2e8",
+      "fingerprint": "sha256:4b8f4656189b5c4c1f98c6426740f1f38e10a1c32f8fdcc986c1c26734de0fc2",
       "missing": []
     },
     "session.createHostPairingInvite": {
@@ -879,7 +879,7 @@
     },
     "session.heartbeatParticipantPresence": {
       "kind": "mutation",
-      "fingerprint": "sha256:2a5bd5698e4886fb197ffd36fa00921c3d7eb1290400cbb548bb40bb096af652",
+      "fingerprint": "sha256:6da2f50db0a64c906f2cd911e7e0d1b171f482b8f2b6dcd62febce0a84d955d7",
       "missing": []
     },
     "session.issueHostAccessToken": {
@@ -889,7 +889,7 @@
     },
     "session.join": {
       "kind": "mutation",
-      "fingerprint": "sha256:d8a9b4cd29aca99d83119759803adfec5d2abae39f30d62e3f82e3a6ed0a89c8",
+      "fingerprint": "sha256:bf9259eff866878be621d9150594c035ef8650ce6116346542ea23d78b2c9e69",
       "missing": []
     },
     "session.listPairedHosts": {
@@ -899,7 +899,7 @@
     },
     "session.markParticipantOffline": {
       "kind": "mutation",
-      "fingerprint": "sha256:2927cf0910eed8f5ed1236f2deac6a9b0ba1f830d9ce59cfbc8160e9839688b1",
+      "fingerprint": "sha256:5329580955b8cfe3a124aa9f1d56ecf5d2d60e4d54c79a4f2417ad1aa413446b",
       "missing": []
     },
     "session.nextQuestion": {
@@ -924,12 +924,12 @@
     },
     "session.onStatusChanged": {
       "kind": "subscription",
-      "fingerprint": "sha256:1db49798f2d43daa34f668ad1b9b5a54c6f54dde34733408bcc757a5c662b243",
+      "fingerprint": "sha256:a9df8a4b9583b0b6e3ece63d3c202fa27b857b87849eb3e1c467c6408b11cb2e",
       "missing": []
     },
     "session.pauseQuiz": {
       "kind": "mutation",
-      "fingerprint": "sha256:047b051725b61fe4b3b4a0d7dba5399aaaf6bef5edd841837b62860016d4a26a",
+      "fingerprint": "sha256:80cde39284f4c9d3c438d25101ee5272ce033da1f55b05ed847f6cd12807f797",
       "missing": []
     },
     "session.prepareHostCredentialBootstrap": {
@@ -984,7 +984,7 @@
     },
     "session.resumeQuiz": {
       "kind": "mutation",
-      "fingerprint": "sha256:fc6f658a800ffdcf2a401b1fa58bbbb6a7926a88179d52e2268e8dd36abc82bc",
+      "fingerprint": "sha256:5e8d7f67c213df22bcd3a9fb30be5feeeb7cba6eac92557311c8fbecefb716e3",
       "missing": []
     },
     "session.revealAnswers": {
@@ -1035,6 +1035,11 @@
     "session.setPresenterSurface": {
       "kind": "mutation",
       "fingerprint": "sha256:2c08ca6ddac6fd52e06af0ad589ef1d79dba4ea8da0ad36601d82348f7a0f1c7",
+      "missing": []
+    },
+    "session.setPreset": {
+      "kind": "mutation",
+      "fingerprint": "sha256:46ff5658b0c9729f0d5f128cf0ebf2806ae1f7d25a1bec54fbff7963ca4f0906",
       "missing": []
     },
     "session.setQaWordCloudProjection": {

@@ -1,3 +1,5 @@
+import { fork } from 'node:child_process';
+import { join } from 'node:path';
 import type { AddressInfo } from 'node:net';
 import { connect as netConnect } from 'node:net';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -78,6 +80,45 @@ async function close(socket: WebSocket): Promise<void> {
   const closed = new Promise<void>((resolve) => socket.once('close', () => resolve()));
   socket.close();
   await closed;
+}
+
+async function runConnectionWave(url: string, count: number): Promise<void> {
+  const client = fork(
+    join(__dirname, '../__tests__/test-utils/websocket-wave.mjs'),
+    [new URL(url).port, String(count)],
+    { execArgv: [], timeout: 8_000 },
+  );
+  try {
+    await new Promise<void>((resolve, reject) => {
+      let checked = false;
+      client.once('error', reject);
+      client.once('message', (open) => {
+        try {
+          expect(open).toBe(count);
+          expect(getWebSocketTelemetrySnapshot()).toMatchObject({
+            trpcConnectionsActive: count,
+            trpcRejectedUpgradesLastMinute: 0,
+          });
+          checked = true;
+          client.send('close');
+        } catch (error) {
+          reject(error);
+        }
+      });
+      client.once('exit', (code, signal) => {
+        if (checked && code === 0) resolve();
+        else
+          reject(
+            new Error(
+              `WebSocket-Lastgenerator beendet (Status ${signal ?? code}, geprüft: ${checked})`,
+            ),
+          );
+      });
+    });
+  } finally {
+    if (client.exitCode === null && client.signalCode === null) client.kill();
+  }
+  await waitForTelemetry(() => getWebSocketTelemetrySnapshot().trpcConnectionsActive === 0);
 }
 
 async function rejectedStatus(url: string): Promise<number> {
@@ -479,30 +520,8 @@ describe('TrpcWebSocketServer', () => {
 
   it('hält mit den Defaults 500 WebSockets vor und nach einem Reconnect', async () => {
     const url = await startServer();
-    const clientCount = 500;
-    // Keep outstanding handshakes within the local TCP accept queue on macOS and Linux.
-    const handshakeBatchSize = 32;
-    async function connectWave(): Promise<WebSocket[]> {
-      const connected: WebSocket[] = [];
-      while (connected.length < clientCount) {
-        const batchSize = Math.min(handshakeBatchSize, clientCount - connected.length);
-        const batch = await Promise.all(Array.from({ length: batchSize }, () => connect(url)));
-        connected.push(...batch);
-      }
-      return connected;
-    }
-
-    const firstWave = await connectWave();
-    expect(getWebSocketTelemetrySnapshot().trpcConnectionsActive).toBe(clientCount);
-    await Promise.all(firstWave.map(close));
-    await waitForTelemetry(() => getWebSocketTelemetrySnapshot().trpcConnectionsActive === 0);
-
-    const reconnectWave = await connectWave();
-    expect(reconnectWave).toHaveLength(clientCount);
-    expect(getWebSocketTelemetrySnapshot()).toMatchObject({
-      trpcConnectionsActive: clientCount,
-      trpcRejectedUpgradesLastMinute: 0,
-    });
+    await runConnectionWave(url, 500);
+    await runConnectionWave(url, 500);
   }, 20_000);
 
   it('erzwingt gemeinsame Cluster-Caps über zwei Server-Instanzen und puffert frühe Frames geordnet', async () => {

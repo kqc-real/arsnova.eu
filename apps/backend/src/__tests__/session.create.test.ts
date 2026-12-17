@@ -301,6 +301,7 @@ describe('session.create (Story 2.1a)', () => {
     const result = await caller.create({
       type: 'QUIZ',
       qaEnabled: true,
+      preset: 'SERIOUS',
       title: '  Offene Fragerunde  ',
     });
 
@@ -318,6 +319,7 @@ describe('session.create (Story 2.1a)', () => {
         data: expect.objectContaining({
           type: 'QUIZ',
           quizId: null,
+          preset: 'SERIOUS',
           title: 'Offene Fragerunde',
           moderationMode: true,
           qaEnabled: true,

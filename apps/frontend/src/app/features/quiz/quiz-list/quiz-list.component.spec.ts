@@ -1224,6 +1224,7 @@ describe('QuizListComponent', () => {
       await starting;
 
       expect(createSessionMutationMock).toHaveBeenCalledWith({
+        preset: 'PLAYFUL',
         quizId: '11111111-1111-4111-8111-111111111111',
         type: 'QUIZ',
         timeZone: expect.any(String),

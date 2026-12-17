@@ -236,6 +236,7 @@ const {
   attachQuizToSessionMutateMock,
   enableQaChannelMutateMock,
   enableQuickFeedbackChannelMutateMock,
+  setPresetMutateMock,
   setPreferredLiveChannelMutateMock,
   setPresenterSurfaceMutateMock,
   setQaWordCloudProjectionMutateMock,
@@ -316,6 +317,7 @@ const {
   attachQuizToSessionMutateMock: vi.fn(),
   enableQaChannelMutateMock: vi.fn(),
   enableQuickFeedbackChannelMutateMock: vi.fn(),
+  setPresetMutateMock: vi.fn(),
   setPreferredLiveChannelMutateMock: vi.fn(),
   setPresenterSurfaceMutateMock: vi.fn(),
   setQaWordCloudProjectionMutateMock: vi.fn(),
@@ -403,6 +405,7 @@ vi.mock('../../../core/trpc.client', () => ({
       attachQuizToSession: { mutate: attachQuizToSessionMutateMock },
       enableQaChannel: { mutate: enableQaChannelMutateMock },
       enableQuickFeedbackChannel: { mutate: enableQuickFeedbackChannelMutateMock },
+      setPreset: { mutate: setPresetMutateMock },
       setPreferredLiveChannel: { mutate: setPreferredLiveChannelMutateMock },
       setPresenterSurface: { mutate: setPresenterSurfaceMutateMock },
       setQaWordCloudProjection: { mutate: setQaWordCloudProjectionMutateMock },
@@ -821,6 +824,10 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
       qa: { enabled: false, open: false, title: null, moderationMode: false },
       quickFeedback: { enabled: true, open: true },
     });
+    setPresetMutateMock.mockImplementation(async ({ preset }) => ({
+      preset,
+      sessionLifecycleRevision: 2,
+    }));
     setPreferredLiveChannelMutateMock.mockImplementation(
       async ({ channel }: { channel: 'quiz' | 'qa' | 'quickFeedback' }) => ({
         preferredChannel: channel,
@@ -7854,6 +7861,63 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
       resolveParticipants({ participantCount: 0, participants: [] });
       fixture.destroy();
     }
+  });
+
+  it('sperrt den Preset-Wechsel bis zur Bestätigung und erlaubt nach Fehler einen neuen Versuch', async () => {
+    getInfoQueryMock.mockResolvedValue({
+      ...defaultSession,
+      status: 'LOBBY',
+      preset: 'PLAYFUL',
+      sessionLifecycleRevision: 1,
+    });
+    const fixture = setup();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    const theme = TestBed.inject(ThemePresetService);
+    const snack = TestBed.inject(MatSnackBar);
+    setPresetMutateMock.mockRejectedValueOnce(new Error('offline'));
+    theme.setPreset('serious');
+    expect(theme.presetLocked()).toBe(true);
+    expect(theme.preset()).toBe('spielerisch');
+    theme.setPreset('serious');
+    await vi.waitFor(() => expect(theme.presetLocked()).toBe(false));
+    expect(setPresetMutateMock).toHaveBeenCalledTimes(1);
+    expect(theme.preset()).toBe('spielerisch');
+    expect(snack.open).toHaveBeenCalledWith(
+      expect.stringContaining('nicht bestätigt'),
+      '',
+      expect.anything(),
+    );
+    theme.setPreset('serious');
+    await vi.waitFor(() => expect(theme.preset()).toBe('serious'));
+    expect(setPresetMutateMock).toHaveBeenCalledWith(
+      { code: 'ABC123', preset: 'SERIOUS', expectedLifecycleRevision: 1 },
+      expect.objectContaining({ signal: expect.anything() }),
+    );
+    expect(snack.open).toHaveBeenCalledWith(
+      '»Seriös« ist jetzt für alle aktiv.',
+      '',
+      expect.anything(),
+    );
+    fixture.destroy();
+    expect(theme.preset()).toBe('spielerisch');
+  });
+
+  it('bestätigt den Wechsel zur spielerischen Gestaltung für alle', async () => {
+    getInfoQueryMock.mockResolvedValue({ ...defaultSession, status: 'LOBBY', preset: 'SERIOUS' });
+    const fixture = setup();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    const theme = TestBed.inject(ThemePresetService);
+    expect(theme.preset()).toBe('serious');
+    theme.setPreset('spielerisch');
+    await vi.waitFor(() => expect(theme.preset()).toBe('spielerisch'));
+    expect(TestBed.inject(MatSnackBar).open).toHaveBeenCalledWith(
+      '»Spielerisch« ist jetzt für alle aktiv.',
+      '',
+      expect.anything(),
+    );
+    fixture.destroy();
   });
 
   it('schaltet Musik beim Preset-Wechsel sofort um', async () => {

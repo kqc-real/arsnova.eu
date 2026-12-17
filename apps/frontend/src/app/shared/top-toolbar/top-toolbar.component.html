@@ -80,6 +80,7 @@
           type="button"
           class="top-toolbar__toggle"
           [class.top-toolbar__toggle--active]="themePreset.preset() === 'spielerisch'"
+          [attr.aria-disabled]="themePreset.presetLocked() || null"
           [attr.aria-pressed]="themePreset.preset() === 'spielerisch'"
           (click)="onPresetChange('spielerisch')"
         >
@@ -94,6 +95,7 @@
           type="button"
           class="top-toolbar__toggle"
           [class.top-toolbar__toggle--active]="themePreset.preset() === 'serious'"
+          [attr.aria-disabled]="themePreset.presetLocked() || null"
           [attr.aria-pressed]="themePreset.preset() === 'serious'"
           (click)="onPresetChange('serious')"
         >
@@ -179,6 +181,7 @@
           type="button"
           class="top-toolbar__toggle"
           [class.top-toolbar__toggle--active]="themePreset.preset() === 'spielerisch'"
+          [attr.aria-disabled]="themePreset.presetLocked() || null"
           [attr.aria-pressed]="themePreset.preset() === 'spielerisch'"
           (click)="onPresetChange('spielerisch')"
         >
@@ -193,6 +196,7 @@
           type="button"
           class="top-toolbar__toggle"
           [class.top-toolbar__toggle--active]="themePreset.preset() === 'serious'"
+          [attr.aria-disabled]="themePreset.presetLocked() || null"
           [attr.aria-pressed]="themePreset.preset() === 'serious'"
           (click)="onPresetChange('serious')"
         >

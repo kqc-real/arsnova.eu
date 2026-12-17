@@ -8,6 +8,7 @@ import { MatSelectHarness } from '@angular/material/select/testing';
 import { LOCALE_ID } from '@angular/core';
 import { provideRouter, ActivatedRoute, Router } from '@angular/router';
 import { JoinComponent } from './join.component';
+import { ThemePresetService } from '../../core/theme-preset.service';
 import { trpc } from '../../core/trpc.client';
 import { consumeParticipantJoinArrival } from '../../core/participant-join-arrival';
 import { peekConfirmedParticipantTeam } from '../../core/participant-team-confirmation';
@@ -151,6 +152,29 @@ describe('JoinComponent', () => {
       new Set(nicknames.map((nickname) => nickname.trim().slice(0, 30).toLowerCase())),
     );
   }
+
+  it('übernimmt das Host-Preset nur für den Beitritt und lässt den Farbmodus unverändert', async () => {
+    localStorage.setItem('home-preset', 'serious');
+    localStorage.setItem('home-theme', 'light');
+    vi.mocked(trpc.session.getInfo.query).mockResolvedValueOnce({
+      ...mockSession,
+      preset: 'PLAYFUL',
+    });
+    const { fixture, comp } = createWithCode('ABC123');
+    const theme = TestBed.inject(ThemePresetService);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(comp.isPlayfulPreset()).toBe(true);
+    expect(document.documentElement.classList.contains('preset-playful')).toBe(true);
+    expect(theme.theme()).toBe('light');
+    expect(localStorage.getItem('home-preset')).toBe('serious');
+    theme.setPreset('serious');
+    expect(theme.preset()).toBe('spielerisch');
+    fixture.destroy();
+    expect(theme.preset()).toBe('serious');
+    expect(document.documentElement.classList.contains('preset-playful')).toBe(false);
+  });
 
   it('lädt Session bei gültigem 6-stelligen Code', async () => {
     const { fixture, comp } = createWithCode('ABC123');

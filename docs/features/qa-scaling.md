@@ -31,6 +31,15 @@ periodische Nicknameliste. Im anonymen Modus wird öffentlich keine individuelle
 Namensliste ausgegeben. `session.heartbeatParticipantPresence` ist an die
 Teilnahme-Capability gebunden; mehrere Tabs und Reconnects derselben Identität
 belegen im Drei-Minuten-Fenster nur einen Redis-Sorted-Set-Eintrag.
+Bei `session.onStatusChanged` kann die Vote-Ansicht ihre `presenceViewId`
+mitsenden. Erst nach Prüfung des Teilnahmenachweises ordnet der Server
+das Abo einer Person zu. Der öffentliche Status bleibt ohne Nachweis lesbar.
+Der Redis-Hash `presence:views:<sessionId>` speichert die letzte Seitenkennung
+und pro Teilnahme bis zu zehn aktive Seiten mit serverseitigen Abo-Kennungen.
+Bei einem Verbindungsabbruch prüft Redis atomar, ob das Abo noch aktuell ist
+und weitere Seiten verbunden sind. Erst nach dem letzten Abbruch verkürzt
+sich die Restzeit auf drei Sekunden. Die Session-Bereinigung löscht Hash
+und Sorted Set gemeinsam.
 
 ## Fragen, Stimmen und Ranking
 

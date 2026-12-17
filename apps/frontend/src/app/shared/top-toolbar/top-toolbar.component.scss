@@ -262,6 +262,10 @@
   font: inherit;
   line-height: 1.2;
 
+  &[aria-disabled='true'] {
+    cursor: not-allowed;
+  }
+
   .mat-icon {
     font-size: 1.25rem;
     width: 1.25rem;

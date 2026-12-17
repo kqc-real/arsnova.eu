@@ -3,7 +3,7 @@ const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3
 
 let inMemoryClientId: string | null = null;
 
-function createUuid(): string {
+export function createUuid(): string {
   const cryptoApi = globalThis.crypto;
   if (!cryptoApi) {
     throw new Error('Sichere Browser-Zufallsquelle ist nicht verfügbar.');

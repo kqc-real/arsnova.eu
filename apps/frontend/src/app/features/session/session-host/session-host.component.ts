@@ -248,6 +248,7 @@ import {
   SessionFeedbackSummary,
   SessionConfidenceSummaryDTO,
   SessionLearningOverviewDTO,
+  QuizPreset,
   SessionInfoDTO,
   SessionLifecycleHostDTO,
   SessionExpirationPreviewDTO,
@@ -4896,7 +4897,53 @@ export class SessionHostComponent implements OnInit, OnDestroy {
 
   private readonly injector = inject(Injector);
 
+  private readonly presetPending = signal(false);
+
+  private async changeSessionPreset(preset: QuizPreset): Promise<void> {
+    const session = this.session();
+    if (!session || this.presetPending()) return;
+    this.presetPending.set(true);
+    try {
+      const result = await trpc.session.setPreset.mutate(
+        {
+          code: this.code.toUpperCase(),
+          preset,
+          expectedLifecycleRevision: session.sessionLifecycleRevision,
+        },
+        { signal: AbortSignal.timeout(10000) },
+      );
+      const current = this.session();
+      if (this.destroyRef.destroyed || !current || current.id !== session.id) return;
+      if ((current.sessionLifecycleRevision ?? 0) > result.sessionLifecycleRevision) return;
+      this.sessionInfoRefreshRunId += 1;
+      this.session.set({ ...current, ...result });
+      this.snackBar.open(
+        result.preset === 'SERIOUS'
+          ? $localize`:@@sessionPreset.changedSerious:»Seriös« ist jetzt für alle aktiv.`
+          : $localize`:@@sessionPreset.changedPlayful:»Spielerisch« ist jetzt für alle aktiv.`,
+        '',
+        { duration: 4000 },
+      );
+    } catch {
+      if (this.destroyRef.destroyed || this.session()?.id !== session.id) return;
+      this.snackBar.open(
+        $localize`:@@sessionPreset.failed:Wechsel der Gestaltung nicht bestätigt. Bitte erneut versuchen.`,
+        '',
+        { duration: 6000 },
+      );
+      // Nach Timeout oder konkurrierendem Hostwechsel den Serverstand abgleichen.
+      void this.reloadSessionInfo().catch(() => undefined);
+    } finally {
+      this.presetPending.set(false);
+    }
+  }
+
   constructor() {
+    this.themePreset.bindSessionPreset(() => this.session()?.preset, {
+      locked: () =>
+        !this.session() || this.presetPending() || this.effectiveStatus() === 'FINISHED',
+      change: (preset) => void this.changeSessionPreset(preset),
+    });
     afterRenderEffect(() => {
       const order = this.freetextAdvanceFocusOrder();
       if (order === null) return;
@@ -7106,6 +7153,7 @@ export class SessionHostComponent implements OnInit, OnDestroy {
             timer: data.timer,
             currentRound: data.currentRound,
             channels: data.channels,
+            preset: data.preset,
             preferredChannel: data.preferredChannel,
             presenterSurface: data.presenterSurface,
             presenterPage: data.presenterPage,
@@ -7130,6 +7178,7 @@ export class SessionHostComponent implements OnInit, OnDestroy {
           this.clearFoyerArrivalStateWhenLeavingLobby(update.status);
           this.statusUpdate.set(update);
           if (
+            data.preset ||
             data.channels ||
             data.preferredChannel ||
             data.presenterPage ||
@@ -7140,6 +7189,10 @@ export class SessionHostComponent implements OnInit, OnDestroy {
               current
                 ? {
                     ...current,
+                    ...(data.preset &&
+                    (data.sessionLifecycleRevision ?? 0) >= (current.sessionLifecycleRevision ?? 0)
+                      ? { preset: data.preset }
+                      : {}),
                     ...(data.channels ? { channels: data.channels } : {}),
                     ...(data.presenterPage ? { presenterPage: data.presenterPage } : {}),
                     ...(data.presenterSurface ? { presenterSurface: data.presenterSurface } : {}),

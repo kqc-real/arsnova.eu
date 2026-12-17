@@ -79,7 +79,7 @@ const { redisMocks } = vi.hoisted(() => {
       if (script.includes('session_runtime_data_purge_v1')) {
         const keys = parameters.slice(0, keyCount).map(String);
         const [fenceKey, ...runtimeKeys] = keys;
-        if (!fenceKey || runtimeKeys.length !== 3)
+        if (!fenceKey || runtimeKeys.length !== 4)
           throw new Error('invalid runtime-data purge keys');
         state.store.set(fenceKey, '1');
         return runtimeKeys.filter((key) => state.store.delete(key)).length;

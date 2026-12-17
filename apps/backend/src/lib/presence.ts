@@ -3,20 +3,51 @@ import { logger } from './logger';
 import { markQaPresenceGap, markQaPresenceObservation } from './qaTelemetry';
 import {
   buildSessionPresenceKey,
+  buildSessionPresenceViewsKey,
   buildSessionRuntimeDataPurgeFenceKey,
 } from './sessionRuntimeDataPurge';
 
 const PRESENCE_TTL_SECONDS = 180;
 const PRESENCE_TTL_MS = PRESENCE_TTL_SECONDS * 1000;
+const DISCONNECT_GRACE_MS = 3_000;
 const PRESENCE_KEY_TTL_SECONDS = PRESENCE_TTL_SECONDS + 30;
 
 let touchWarned = false;
 let countWarned = false;
 
+// Pro Teilnahme nur die aktiven Ansichten speichern. Die serverseitige Abo-ID
+// unterscheidet überlappende Reconnects derselben Seite auch über Replikate hinweg.
+const PRESENCE_SOCKETS_LUA = `
+local function activeSockets(key, field, cutoff)
+  local raw = redis.call('HGET', key, field)
+  local sockets = raw and cjson.decode(raw) or {}
+  local count = 0
+  for view, socket in pairs(sockets) do
+    if socket.seen <= cutoff then sockets[view] = nil else count = count + 1 end
+  end
+  return sockets, count
+end
+`;
+
 const TOUCH_PARTICIPANT_PRESENCE_LUA = `
 -- participant_presence_touch_v2
+${PRESENCE_SOCKETS_LUA}
 if redis.call('EXISTS', KEYS[2]) == 1 then
   return 0
+end
+if ARGV[5] ~= '' then
+  local field = 'ws:' .. ARGV[2]
+  local sockets, count = activeSockets(KEYS[3], field, tonumber(ARGV[3]))
+  local view = ARGV[5]
+  if ARGV[6] ~= '' and (sockets[view] or count < 10) then
+    sockets[view] = { id = ARGV[6] }
+  end
+  if sockets[view] then
+    sockets[view].seen = tonumber(ARGV[1])
+    redis.call('HSET', KEYS[3], field, cjson.encode(sockets))
+  end
+  redis.call('HSET', KEYS[3], ARGV[2], view)
+  redis.call('EXPIRE', KEYS[3], tonumber(ARGV[4]))
 end
 redis.call('ZADD', KEYS[1], ARGV[1], ARGV[2])
 redis.call('ZREMRANGEBYSCORE', KEYS[1], 0, ARGV[3])
@@ -28,6 +59,8 @@ export async function touchParticipantPresence(
   sessionId: string,
   participantId: string,
   nowMs: number = Date.now(),
+  viewId?: string,
+  subscriptionId?: string,
 ): Promise<void> {
   if (process.env['NODE_ENV'] === 'test') return;
   if (!sessionId || !participantId) return;
@@ -38,13 +71,16 @@ export async function touchParticipantPresence(
     const result = Number(
       await redis.eval(
         TOUCH_PARTICIPANT_PRESENCE_LUA,
-        2,
+        3,
         buildSessionPresenceKey(sessionId),
         buildSessionRuntimeDataPurgeFenceKey(sessionId),
+        buildSessionPresenceViewsKey(sessionId),
         String(nowMs),
         participantId,
         String(cutoff),
         String(PRESENCE_KEY_TTL_SECONDS),
+        viewId ?? '',
+        subscriptionId ?? '',
       ),
     );
     if (result === 0) return;
@@ -62,15 +98,55 @@ export async function touchParticipantPresence(
   }
 }
 
+// Die letzte Seite prüfen und die Presence im selben Redis-Schritt ändern.
+// Bei pagehide verkürzen wir die Restlaufzeit. Der nächste Heartbeat beim
+// Reload erneuert sie, ohne dass der Host kurzzeitig eine Person weniger sieht.
+const REMOVE_PARTICIPANT_PRESENCE_LUA = `
+${PRESENCE_SOCKETS_LUA}
+local field = 'ws:' .. ARGV[1]
+local sockets = activeSockets(KEYS[2], field, tonumber(ARGV[5]))
+local view = ARGV[2]
+if ARGV[4] ~= '' and (not sockets[view] or sockets[view].id ~= ARGV[4]) then return 0 end
+local current = redis.call('HGET', KEYS[2], ARGV[1])
+sockets[view] = nil
+local remaining = next(sockets)
+if remaining then
+  redis.call('HSET', KEYS[2], field, cjson.encode(sockets))
+  if current == view then redis.call('HSET', KEYS[2], ARGV[1], remaining) end
+  return 0
+end
+redis.call('HDEL', KEYS[2], field)
+if current and current ~= view then return 0 end
+if ARGV[3] ~= '' then
+  return redis.call('ZADD', KEYS[1], 'XX', 'LT', ARGV[3], ARGV[1])
+end
+redis.call('HDEL', KEYS[2], ARGV[1])
+return redis.call('ZREM', KEYS[1], ARGV[1])
+`;
+
 export async function removeParticipantPresence(
   sessionId: string,
   participantId: string,
+  viewId?: string,
+  pageHide = false,
+  subscriptionId?: string,
 ): Promise<void> {
   if (process.env['NODE_ENV'] === 'test') return;
   if (!sessionId || !participantId) return;
 
   try {
-    await getRedis().zrem(buildSessionPresenceKey(sessionId), participantId);
+    const cutoff = Date.now() - PRESENCE_TTL_MS;
+    await getRedis().eval(
+      REMOVE_PARTICIPANT_PRESENCE_LUA,
+      2,
+      buildSessionPresenceKey(sessionId),
+      buildSessionPresenceViewsKey(sessionId),
+      participantId,
+      viewId ?? '',
+      pageHide || subscriptionId ? String(cutoff + DISCONNECT_GRACE_MS) : '',
+      subscriptionId ?? '',
+      String(cutoff),
+    );
   } catch (err) {
     markQaPresenceGap();
     if (!touchWarned) {
