@@ -212,11 +212,11 @@ export class WordCloudComponent implements AfterViewInit, OnDestroy {
   protected readonly releaseNote = computed(
     () => copy.smoothInfo + ' ' + this.modeCopy().topicsInfo,
   );
-  protected readonly firstTopicsSubtitle = $localize`:@@sessionWordCloud.firstTopicsSubtitle:Ähnliche Beiträge stehen jetzt beisammen.`;
+  protected readonly firstTopicsSubtitle = $localize`:@@sessionWordCloud.firstTopicsSubtitle:Ähnliche Beiträge sind jetzt gruppiert.`;
   protected readonly firstTopicsAnnouncement = computed(() =>
     this.privateInference.available()
-      ? $localize`:@@sessionWordCloud.firstTopicsAnnouncement:Themen. Ähnliche Beiträge stehen jetzt beisammen.`
-      : $localize`:@@sessionWordCloud.firstTopicsAnnouncement.withoutInference:Ähnliche Beiträge stehen jetzt beisammen.`,
+      ? $localize`:@@sessionWordCloud.firstTopicsAnnouncement:Themen. Ähnliche Beiträge sind jetzt gruppiert.`
+      : $localize`:@@sessionWordCloud.firstTopicsAnnouncement.withoutInference:Ähnliche Beiträge sind jetzt gruppiert.`,
   );
   protected readonly firstTopicsReveal = signal<{
     id: string;
@@ -1150,7 +1150,7 @@ export class WordCloudComponent implements AfterViewInit, OnDestroy {
       return (
         grouping +
         ' ' +
-        $localize`:@@wordCloud.namePending:Die endgültige Benennung läuft. Der vorläufige Name stammt aus einem Originalbeitrag.`
+        $localize`:@@wordCloud.namePending:Der endgültige Name wird noch festgelegt. Der vorläufige Name stammt aus einem Originalbeitrag.`
       );
     if (entry.labelOrigin === 'extractive')
       return (
@@ -1377,9 +1377,9 @@ export class WordCloudComponent implements AfterViewInit, OnDestroy {
             : $localize`:@@wordCloud.wordQuestions:Originalfragen zu diesem Wort (${count}:count:)`;
       return topic
         ? this.privateInference.available()
-          ? $localize`:@@wordCloud.stageTopicQuestions:Alle Fragen der angezeigten Themen (${count}:count:)`
-          : $localize`:@@wordCloud.stageTopicQuestions.withoutInference:Alle Fragen der angezeigten Gruppen (${count}:count:)`
-        : $localize`:@@wordCloud.stageTermQuestions:Alle Fragen der angezeigten Begriffe (${count}:count:)`;
+          ? $localize`:@@wordCloud.stageTopicQuestions:Alle Fragen zu den angezeigten Themen (${count}:count:)`
+          : $localize`:@@wordCloud.stageTopicQuestions.withoutInference:Alle Fragen in den angezeigten Gruppen (${count}:count:)`
+        : $localize`:@@wordCloud.stageTermQuestions:Alle Fragen zu den angezeigten Begriffen (${count}:count:)`;
     }
     if (term)
       return topic
@@ -1391,9 +1391,9 @@ export class WordCloudComponent implements AfterViewInit, OnDestroy {
           : $localize`:@@wordCloud.wordAnswers:Originalantworten zu diesem Wort (${count}:count:)`;
     return topic
       ? this.privateInference.available()
-        ? $localize`:@@wordCloud.stageTopicAnswers:Alle Antworten der angezeigten Themen (${count}:count:)`
-        : $localize`:@@wordCloud.stageTopicAnswers.withoutInference:Alle Antworten der angezeigten Gruppen (${count}:count:)`
-      : $localize`:@@wordCloud.stageTermAnswers:Alle Antworten der angezeigten Begriffe (${count}:count:)`;
+        ? $localize`:@@wordCloud.stageTopicAnswers:Alle Antworten zu den angezeigten Themen (${count}:count:)`
+        : $localize`:@@wordCloud.stageTopicAnswers.withoutInference:Alle Antworten in den angezeigten Gruppen (${count}:count:)`
+      : $localize`:@@wordCloud.stageTermAnswers:Alle Antworten zu den angezeigten Begriffen (${count}:count:)`;
   }
 
   private focusAnswerCount(value: number): string {
@@ -3243,7 +3243,7 @@ export class WordCloudComponent implements AfterViewInit, OnDestroy {
 
     const tier = this.analysisConfidenceTierLabel(confidence);
 
-    return $localize`:@@wordCloud.similarityScore:Ähnlichkeitswert: ${percent}:percent: (${tier}:tier:). Dieser Wert beschreibt die Ähnlichkeit, keine Wahrscheinlichkeit für eine richtige Gruppierung.`;
+    return $localize`:@@wordCloud.similarityScore:Ähnlichkeitswert: ${percent}:percent: (${tier}:tier:). Der Wert zeigt, wie ähnlich sich die Beiträge sind. Er gibt keine Wahrscheinlichkeit dafür an, dass die Gruppierung richtig ist.`;
   }
 
   private isTopicEntry(key: string, origin: CloudWord['labelOrigin']): boolean {

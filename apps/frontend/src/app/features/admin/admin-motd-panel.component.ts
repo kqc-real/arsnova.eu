@@ -1,3 +1,4 @@
+import { localeIdToSupported } from '../../core/locale-from-path';
 import { renderMotdMarkdown } from '../../shared/motd-archive-render.util';
 import {
   Component,
@@ -94,7 +95,7 @@ const ADMIN_MOTD_DATE_LOCALE: Record<string, string> = {
 export class AdminMotdPanelComponent implements OnInit {
   private readonly sanitizer = inject(DomSanitizer);
   private readonly dialog = inject(MatDialog);
-  private readonly appLocaleId = inject(LOCALE_ID);
+  private readonly appLocaleId = localeIdToSupported(inject(LOCALE_ID));
 
   /** MOTD-Markdown-Textareas: vor „Speichern“ DOM → Signal, falls NgModel hinter dem sichtbaren Text hängt. */
   @ViewChildren('motdMdTa') private readonly motdMdTextareas!: QueryList<
@@ -173,24 +174,24 @@ export class AdminMotdPanelComponent implements OnInit {
 
   /** Listenansicht: Start in App-Locale (wie Ende, ohne Roh-ISO `2026-03-27T14:41`). */
   formatMotdListStartsAt(iso: string): string {
-    const bcp = ADMIN_MOTD_DATE_LOCALE[String(this.appLocaleId)] ?? 'de-DE';
+    const bcp = ADMIN_MOTD_DATE_LOCALE[this.appLocaleId] ?? 'de-DE';
     return formatMotdAdminDateTimeForDisplay(iso, bcp);
   }
 
   /** Listenansicht: Ende ohne Jahreszahl 2099 als „Fortlaufend“ (siehe `motd-ends-display`). */
   formatMotdListEndsAt(iso: string): string {
-    const bcp = ADMIN_MOTD_DATE_LOCALE[String(this.appLocaleId)] ?? 'de-DE';
+    const bcp = ADMIN_MOTD_DATE_LOCALE[this.appLocaleId] ?? 'de-DE';
     return formatMotdEndsAtForDisplay(iso, bcp, 'admin');
   }
 
   /** Textvorlagen-Liste: `updatedAt` konsistent zur MOTD-Liste. */
   formatTplUpdatedAt(iso: string): string {
-    const bcp = ADMIN_MOTD_DATE_LOCALE[String(this.appLocaleId)] ?? 'de-DE';
+    const bcp = ADMIN_MOTD_DATE_LOCALE[this.appLocaleId] ?? 'de-DE';
     return formatMotdAdminDateTimeForDisplay(iso, bcp);
   }
 
   formatCount(value: number | null | undefined): string {
-    return formatLocaleCount(value ?? 0, String(this.appLocaleId));
+    return formatLocaleCount(value ?? 0, this.appLocaleId);
   }
 
   newMotd(): void {
@@ -325,7 +326,7 @@ export class AdminMotdPanelComponent implements OnInit {
       }
       if (e.getTime() <= s.getTime()) {
         this.error.set(
-          $localize`:@@admin.motd.errorEndBeforeStart:Ende muss nach dem Start liegen.`,
+          $localize`:@@admin.motd.errorEndBeforeStart:Das Ende muss nach dem Start liegen.`,
         );
         return;
       }

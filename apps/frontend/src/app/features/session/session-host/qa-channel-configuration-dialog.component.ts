@@ -461,7 +461,7 @@ export class QaChannelConfigurationDialogComponent implements OnInit {
         if (!silent) {
           this.error.set(
             maxDays < 1
-              ? $localize`:@@qaConfig.noFullDayLeft:Kein voller Kalendertag ist mehr zulässig. Wähle ein Datum und eine Uhrzeit.`
+              ? $localize`:@@qaConfig.noFullDayLeft:Für einen vollen Kalendertag reicht die verbleibende Zeit nicht mehr aus. Wähle ein Datum und eine Uhrzeit.`
               : $localize`:@@qaConfig.invalidDays:Bitte gib 1 bis ${maxDays}:maxDays: Tage ein.`,
           );
         }
@@ -500,7 +500,7 @@ export class QaChannelConfigurationDialogComponent implements OnInit {
     } catch {
       if (!silent) {
         this.error.set(
-          $localize`:@@qaConfig.invalidLocalDate:Diese Uhrzeit gibt es in der Zeitzone der Session nicht oder sie kommt zweimal vor (Zeitumstellung). Wähle eine andere Minute.`,
+          $localize`:@@qaConfig.invalidLocalDate:Diese Uhrzeit gibt es in der Zeitzone der Session nicht oder sie kommt zweimal vor (Zeitumstellung). Wähle eine andere Uhrzeit.`,
         );
       }
       return null;
@@ -610,7 +610,7 @@ export class QaChannelConfigurationDialogComponent implements OnInit {
       case 'ended':
         return $localize`:@@qaConfig.sessionEnded:Die Session ist bereits beendet. Die Fragerunde lässt sich so nicht mehr öffnen.`;
       case 'network':
-        return $localize`:@@qaConfig.previewUnavailable:Die Prüfung ist gerade nicht erreichbar. Prüfe die Verbindung und versuche es erneut.`;
+        return $localize`:@@qaConfig.previewUnavailable:Die Prüfung ist derzeit nicht möglich. Prüfe deine Verbindung und versuche es erneut.`;
       default:
         return $localize`:@@qaConfig.previewError:Die Q&A-Konfiguration konnte nicht geprüft werden. Bitte kontrolliere die Angaben und versuche es erneut.`;
     }

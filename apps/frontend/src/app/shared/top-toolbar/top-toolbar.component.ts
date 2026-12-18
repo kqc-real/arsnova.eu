@@ -207,7 +207,9 @@ export class TopToolbarComponent {
       const data: ConfirmLeaveDialogData = {
         title: $localize`Sprache wechseln?`,
         message: $localize`Ungespeicherte Änderungen gehen verloren.`,
-        consequences: [$localize`Quiz-Entwurf oder -Bearbeitung wird nicht gespeichert.`],
+        consequences: [
+          $localize`Dein Quizentwurf oder deine Änderungen am Quiz werden nicht gespeichert.`,
+        ],
         confirmLabel: $localize`Trotzdem wechseln`,
         cancelLabel: $localize`Abbrechen`,
       };

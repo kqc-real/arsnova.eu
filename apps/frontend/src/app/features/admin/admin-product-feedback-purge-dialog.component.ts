@@ -210,7 +210,7 @@ export class AdminProductFeedbackPurgeDialogComponent {
     const fallback = $localize`:@@admin.productFeedback.purgeError:Die Löschung konnte nicht ausgeführt werden. Versuche es erneut.`;
     const localized = localizeKnownServerError(error, fallback);
     if (localized.includes(PURGE_CHANGED_DE)) {
-      return $localize`:@@admin.productFeedback.purgeChanged:Die Anzahl hat sich geändert. Zähle neu und bestätige erneut.`;
+      return $localize`:@@admin.productFeedback.purgeChanged:Die Anzahl hat sich geändert. Lass sie neu ermitteln und bestätige erneut.`;
     }
     if (localized.includes(PURGE_PHRASE_DE)) {
       return $localize`:@@admin.productFeedback.purgePhraseFailed:Die Sicherheitsphrase stimmt nicht.`;

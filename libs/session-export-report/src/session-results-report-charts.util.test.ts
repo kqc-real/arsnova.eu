@@ -244,6 +244,6 @@ describe('session-results-report-charts', () => {
       labels.confidenceDistributionAxis,
     );
     expect(html).toContain('report-vbar-track--zero');
-    expect(html).toContain('Anzahl Antworten');
+    expect(html).toContain('Anzahl der Antworten');
   });
 });

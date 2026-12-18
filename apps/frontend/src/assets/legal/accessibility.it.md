@@ -8,11 +8,11 @@ Nell’ambito descritto di seguito, {{INSTANCE_HOST}} è **accessibile in confor
 
 L’applicazione è stata sottoposta a verifiche tecniche e a test manuali, anche con tastiera, screen reader, livelli elevati di ingrandimento e modalità di contrasto del sistema. I controlli automatizzati fanno inoltre parte del nostro processo di sviluppo. Ripetiamo e ampliamo questi test ogni volta che l’applicazione viene modificata.
 
-La verifica formale di accessibilità completata il 27 luglio 2026 ha incluso controlli tecnici automatizzati, i percorsi principali verificati manualmente con VoiceOver/Safari e NVDA/Firefox, prove con altri browser e sistemi operativi, zoom del browser al 200% e al 400%, ricalcolo del flusso (reflow), Windows High Contrast/Forced Colors e verifiche con lettori PDF e secondo PDF/UA. Tutti i criteri pertinenti delle WCAG 2.2 di livello A e AA sono stati superati; non restano rilievi A o AA aperti.
+La verifica formale di accessibilità completata il 27 luglio 2026 ha incluso controlli tecnici automatizzati, i percorsi principali verificati manualmente con VoiceOver/Safari e NVDA/Firefox, prove con altri browser e sistemi operativi, zoom del browser al 200% e al 400%, ridisposizione dei contenuti (reflow), Windows High Contrast/Forced Colors e prove con lettori PDF e verifiche di conformità allo standard PDF/UA. Tutti i criteri pertinenti delle WCAG 2.2 di livello A e AA sono stati superati; non restano rilievi A o AA aperti.
 
 ## Utilizzo e orientamento
 
-Tutte le funzioni essenziali possono essere utilizzate con la tastiera. Un collegamento di salto conduce direttamente al contenuto principale, indicatori di focus visibili mostrano la posizione corrente e una struttura chiara delle intestazioni facilita la navigazione.
+Tutte le funzioni essenziali possono essere utilizzate con la tastiera. Un link permette di passare direttamente al contenuto principale. Gli indicatori di focus segnalano la posizione corrente e la struttura delle intestazioni facilita la navigazione.
 
 Gli screen reader ricevono brevi messaggi di stato quando cambiano contenuti importanti, ad esempio quando entri in una sessione, invii una risposta o passi a una nuova fase del quiz.
 
@@ -26,7 +26,7 @@ Quando una domanda prevede un conto alla rovescia, nella sezione **Tempo persona
 
 La scelta viene salvata per la sessione e ripristinata se accedi nuovamente.
 
-Chi conduce la sessione ne coordina lo svolgimento comune. Quando vengono mostrati i risultati, la domanda termina per tutte le persone partecipanti. Prima di cambiare fase, chi conduce può vedere se alcune persone stanno ancora utilizzando il proprio tempo personale. Dopo la conclusione del conto alla rovescia condiviso, una finestra di tempo 10× ancora aperta può essere chiusa solo dopo una conferma esplicita. In questo modo è possibile conciliare le esigenze individuali di tempo con uno svolgimento condiviso e affidabile della sessione.
+Chi conduce la sessione coordina le attività del gruppo. Quando vengono mostrati i risultati, la domanda termina per tutti i partecipanti. Prima di cambiare fase, chi conduce può vedere se alcune persone stanno ancora utilizzando il proprio tempo personale. Una volta terminato il conto alla rovescia comune, chi conduce deve confermare esplicitamente se vuole interrompere il tempo aggiuntivo di chi ha scelto «Tempo ×10». In questo modo è possibile conciliare le esigenze individuali di tempo con uno svolgimento condiviso e affidabile della sessione.
 
 ## Visualizzazione e movimento
 

@@ -236,21 +236,21 @@ export class FeedbackHostComponent implements OnInit, OnDestroy {
   readonly tempoHostActiveLabel = $localize`:@@feedback.tempoHostActiveLabel:Läuft`;
   readonly tempoHelpTriggerAria = $localize`:@@feedback.tempoHelpTriggerAria:Tempo-Barometer erklären`;
   readonly tempoHelpTitle = $localize`:@@feedback.tempoHelpTitle:Tempo-Barometer`;
-  readonly tempoHelpDefaultText = $localize`:@@feedback.tempoHelpDefault:Schweigen gilt als Zustimmung – alle Aktiven starten bei 🙂. Nur wer abweicht, tippt etwas anderes.`;
+  readonly tempoHelpDefaultText = $localize`:@@feedback.tempoHelpDefault:Alle Aktiven starten bei 🙂. Nur wer eine andere Rückmeldung geben möchte, wählt ein anderes Symbol.`;
   readonly tempoHelpSignalRows: { emoji: string; action: string }[] = [
-    { emoji: '🙂', action: $localize`:@@feedback.tempoHelpRowFollowing:Gruppe folgt` },
+    { emoji: '🙂', action: $localize`:@@feedback.tempoHelpRowFollowing:Gruppe kann folgen` },
     { emoji: '🐢', action: $localize`:@@feedback.tempoHelpRowTooFast:Tempo drosseln` },
     { emoji: '🐇', action: $localize`:@@feedback.tempoHelpRowTooSlow:Tempo erhöhen` },
     { emoji: '🙈', action: $localize`:@@feedback.tempoHelpRowLost:Innehalten, direkt ansprechen` },
     {
       emoji: '🐇🐢',
-      action: $localize`:@@feedback.tempoHelpRowHeterogeneous:Gruppe gespalten – beide Seiten abholen`,
+      action: $localize`:@@feedback.tempoHelpRowHeterogeneous:Unterschiedliche Rückmeldungen zum Tempo`,
     },
     { emoji: '🤷', action: $localize`:@@feedback.tempoHelpRowUnclear:Noch kein klares Bild` },
   ];
   readonly tempoHelpThresholdText = $localize`:@@feedback.tempoHelpThreshold:Das Signal erscheint ab drei Aktiven und reagiert mit etwa 15 Sekunden Verzögerung. Warte kurz, bevor du das Tempo anpasst.`;
-  readonly tempoHelpBasisText = $localize`:@@feedback.tempoHelpBasis:Bei 🙈 kurz pausieren – das zeigt Stärke, nicht Schwäche. Bei 🐇🐢 explizit beide Lager ansprechen.`;
-  readonly tempoHelpSmoothingText = $localize`:@@feedback.tempoHelpSmoothing:🤷 bedeutet: Das Signal ist noch unscharf. Einfach weitermachen – das klärt sich nach kurzer Zeit.`;
+  readonly tempoHelpBasisText = $localize`:@@feedback.tempoHelpBasis:Bei 🙈 hilft eine kurze Pause. Bei 🐇🐢 braucht ein Teil der Gruppe mehr Zeit, während der andere schneller vorankommen möchte.`;
+  readonly tempoHelpSmoothingText = $localize`:@@feedback.tempoHelpSmoothing:Bei 🤷 ist noch keine klare Tendenz erkennbar. Mach zunächst weiter und beobachte, wie sich die Rückmeldungen entwickeln.`;
   readonly tempoHelpCloseAria = $localize`:@@feedback.tempoHelpCloseAria:Hilfe schließen`;
   readonly tempoHelpCloseLabel = $localize`:@@feedback.tempoHelpClose:Verstanden`;
   readonly tempoHelpOpen = signal(false);

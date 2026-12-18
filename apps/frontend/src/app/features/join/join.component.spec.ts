@@ -444,7 +444,7 @@ describe('JoinComponent', () => {
     expect(comp.nicknameOptions()[0]).toBe('Marie Curie 2');
     expect(comp.nicknameOptions()).not.toContain('Marie Curie');
     expect((fixture.nativeElement as HTMLElement).textContent).toContain(
-      'Die Namensliste ist vollständig vergeben. Du kannst jetzt aus weiteren Pseudonymen wählen.',
+      'Alle Namen auf der Liste sind vergeben. Du kannst jetzt aus weiteren Pseudonymen wählen.',
     );
   });
 

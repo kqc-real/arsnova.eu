@@ -1354,7 +1354,7 @@ export class HomeComponent implements OnInit, AfterViewInit, OnDestroy {
 
   /** i18n: aria-label for remove session from list (code is dynamic). */
   removeSessionAriaLabel(code: string): string {
-    return $localize`:@@homeRemoveSession:Session ${code} aus Liste entfernen`;
+    return $localize`:@@homeRemoveSession:Session ${code} aus der Liste entfernen`;
   }
 
   async joinSessionByCode(code: string): Promise<void> {

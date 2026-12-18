@@ -34,13 +34,13 @@ import { WordCloudWordSelectionEnum, type WordCloudWordSelection } from '@arsnov
       <p id="freetext-word-selection-scope" class="scope">
         @if (privateInference.available()) {
           <ng-container i18n="@@wordCloud.wordSelectionTopicScope"
-            >Die Wortauswahl gilt für Wörter &amp; Wortgruppen. Themen berücksichtigen die gesamten
-            Beiträge.</ng-container
+            >Die Wortauswahl gilt für »Wörter &amp; Wortgruppen«. Für die Themenanalyse werden die
+            vollständigen Beiträge berücksichtigt.</ng-container
           >
         } @else {
           <ng-container i18n="@@wordCloud.wordSelectionTopicScope.withoutInference"
-            >Die Wortauswahl gilt für Wörter und Wortgruppen. Die Gruppierung nach Ähnlichkeit
-            berücksichtigt die gesamten Beiträge.</ng-container
+            >Die Wortauswahl gilt für »Wörter & Wortgruppen«. Für die Gruppierung nach Ähnlichkeit
+            werden die vollständigen Beiträge berücksichtigt.</ng-container
           >
         }
       </p>

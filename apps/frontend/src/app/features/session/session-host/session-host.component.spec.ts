@@ -3612,7 +3612,7 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
     expect(host.querySelector('.session-host__product-feedback-utility')).toBeNull();
     expect(host.querySelector('#host-display-heading')).toBeNull();
     expect(host.querySelector('.session-host__display-tools')?.getAttribute('aria-label')).toBe(
-      'Auf Bildschirm zeigen',
+      'Auf dem Bildschirm zeigen',
     );
     expect(getComputedStyle(presenter!.querySelector('app-presenter-icon')!).width).toMatch(
       /1\.125rem|18px|app-presenter-icon-size/,
@@ -5329,7 +5329,9 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
     fixture.detectChanges();
 
     const host = fixture.nativeElement as HTMLElement;
-    expect(fixture.componentInstance.qaPinnedSummaryTooltip()).toContain('Angepinnt');
+    expect(fixture.componentInstance.qaPinnedSummaryTooltip()).toContain(
+      'Du hast diese Fragen hervorgehoben',
+    );
     expect(fixture.componentInstance.qaPendingSummaryTooltip()).toContain('In Moderation');
     expect(fixture.componentInstance.qaArchivedSummaryTooltip()).toContain('Archiviert');
     expect(fixture.componentInstance.qaStatusTooltip('PINNED')).toContain('Wird gerade besprochen');
@@ -5364,7 +5366,7 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
     expect(pinnedChip).not.toBeNull();
     expect(archivedChip).not.toBeNull();
     expect(pendingChip?.textContent).toContain('1 in Prüfung');
-    expect(pinnedChip?.getAttribute('aria-label')).toContain('angepinnte Fragen');
+    expect(pinnedChip?.getAttribute('aria-label')).toContain('hervorgehobene Fragen');
     expect(archivedChip?.getAttribute('aria-label')).toContain('archivierte Fragen');
     expect(pinnedChip?.tabIndex).toBe(0);
     expect(archivedChip?.tabIndex).toBe(0);
@@ -9032,7 +9034,9 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
       true,
     );
     expect(indicator?.textContent?.trim()).toBe('🙈');
-    expect(indicator?.getAttribute('aria-label')).toBe('Mehrere Teilnehmende sind abgehängt.');
+    expect(indicator?.getAttribute('aria-label')).toBe(
+      'Mehrere Teilnehmende können nicht mehr folgen.',
+    );
     fixture.destroy();
   });
 
@@ -9270,7 +9274,9 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
     fixture.detectChanges();
     expect(wordSelection.value).toBe('ACTIVITIES');
     expect(wordSelection.getAttribute('aria-disabled')).toBe('true');
-    expect(actions.textContent).toContain('Themen berücksichtigen die gesamten Beiträge.');
+    expect(actions.textContent).toContain(
+      'Für die Themenanalyse werden die vollständigen Beiträge berücksichtigt.',
+    );
     await fixture.componentInstance.setFreetextWordCloudMode('PHRASES');
     fixture.detectChanges();
     expect(wordSelection.value).toBe('ACTIVITIES');
@@ -12093,7 +12099,7 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
         data: expect.objectContaining({
           title: '2 Fragen freigeben?',
           message: '2 Fragen in Moderation werden für Teilnehmende sichtbar.',
-          consequences: ['Die Wortwolke kann dadurch von Teilnehmenden eingesehen werden.'],
+          consequences: ['Dadurch können die Teilnehmenden die Wortwolke sehen.'],
           confirmLabel: '2 Fragen freigeben',
         }),
       }),
@@ -18710,7 +18716,7 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
 
     const host = fixture.nativeElement as HTMLElement;
     expect(host.querySelector('.session-host__confidence-alert')?.textContent).toContain(
-      'selbstsicher falsch',
+      '1 falsche Antwort bei hoher Sicherheit',
     );
     expect(host.querySelector('.session-host__confidence-crosstab-cell--heat-risk')).not.toBeNull();
     expect(
@@ -18849,7 +18855,9 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
     const el = fixture.nativeElement as HTMLElement;
     const text = el.textContent ?? '';
     expect(text).toContain('Peer Instruction empfohlen');
-    expect(text).toContain('Zwischen einem Drittel und zwei Dritteln vollständig korrekt');
+    expect(text).toContain(
+      'Zwischen einem Drittel und zwei Dritteln der Antworten sind vollständig richtig',
+    );
     const exitAnchor = el.querySelector('.session-host__exit-anchor') as HTMLElement;
     const buttonTexts = Array.from(exitAnchor.querySelectorAll('button'), (button) =>
       exitAnchorButtonLabel(button),
@@ -20024,7 +20032,7 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
     const retryButton = (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>(
       '[data-testid="host-steering-retry"]',
     );
-    expect(retryButton?.textContent).toContain('Nochmal probieren');
+    expect(retryButton?.textContent).toContain('Nochmal versuchen');
     expect(document.activeElement).toBe(retryButton);
     fixture.destroy();
   });
@@ -22391,7 +22399,7 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
     fixture.detectChanges();
 
     const text = fixture.nativeElement.textContent ?? '';
-    expect(text).toContain('1 von 1 verbunden bereit');
+    expect(text).toContain('1 von 1 verbundenen Personen bereit');
     expect(text).toContain('501 insgesamt');
     expect(text).toContain(
       'Alle verbundenen Teilnehmenden sind bereit. Du kannst die Antwortphase starten.',
@@ -22646,7 +22654,7 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
       '.session-host__timer-accommodation-warning',
     );
     expect(timerWarning?.textContent).toContain(
-      'Eine Person nutzt ihre »10× Zeit«. Warte auf den Raum-Countdown oder bis die »10× Zeit« endet.',
+      'Eine Person nutzt »10× Zeit«. Warte, bis der gemeinsame Countdown oder die verlängerte Antwortzeit abläuft.',
     );
     const resultButton = Array.from(
       (fixture.nativeElement as HTMLElement).querySelectorAll('button'),
@@ -22843,7 +22851,7 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
     expect(component.currentQuestionIsScored()).toBe(true);
     expect(host.querySelector('.session-host__timer-a11y-note')).toBeTruthy();
     expect(host.textContent).toContain(
-      'Mehr Zeit schafft Fairness – danach gibt es Mindestpunkte.',
+      'Nach dem regulären Countdown gibt es für richtige Antworten nur die Mindestpunktzahl.',
     );
     fixture.destroy();
   });
@@ -27568,7 +27576,7 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
     fixture.destroy();
   });
 
-  it('zeigt Team-Leaderboard bei Teammodus im Abschlussstatus', async () => {
+  it('zeigt Team-Rangliste bei Teammodus im Abschlussstatus', async () => {
     getInfoQueryMock.mockResolvedValue({
       ...defaultSession,
       status: 'FINISHED',
@@ -27624,7 +27632,7 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
     });
     const text = fixture.nativeElement.textContent ?? '';
     expect(text).toContain('Zur Startseite');
-    expect(text).toContain('Team-Leaderboard');
+    expect(text).toContain('Team-Rangliste');
     const teamScores = (fixture.nativeElement as HTMLElement).querySelectorAll(
       '.session-host__team-bar-meta',
     );
@@ -27850,7 +27858,7 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
 
     expect(text).toContain('Gewonnen hat');
     expect(text).toContain('Lila Delfin');
-    expect(text).toContain('Bei Punktgleichheit entscheidet die schnellere Antwortzeit.');
+    expect(text).toContain('Bei Punktgleichheit entscheidet die kürzere Antwortzeit.');
     expect(text).toMatch(/Mit 9[.,]400 Punkten/);
     expect(winnerEmoji?.getAttribute('title')).toBe('Lila Delfin');
     expect(winnerEmoji?.getAttribute('src')).toMatch(/emoji_u1f42c\.svg$/);
@@ -27971,7 +27979,7 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
     });
 
     const text = fixture.nativeElement.textContent as string;
-    expect(text).toContain('Hinweis auf verbreitete Fehlvorstellung');
+    expect(text).toContain('Hinweis auf eine verbreitete Fehlvorstellung');
     expect(text).toContain('Die Formel x^2 erläutern.');
     expect(text).toContain('2 von 5 falsch und sicher');
     expect(text).toContain('Häufigste falsche Option:');
@@ -28302,7 +28310,7 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
     fixture.destroy();
   });
 
-  it('blendet im Host-Team-Leaderboard den Farbpunkt bei Emoji-Shortcodes aus', async () => {
+  it('blendet im Host-Team-Rangliste den Farbpunkt bei Emoji-Shortcodes aus', async () => {
     getInfoQueryMock.mockResolvedValue({
       ...defaultSession,
       status: 'FINISHED',
@@ -28539,7 +28547,7 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
     fixture.detectChanges();
 
     const text = fixture.nativeElement.textContent ?? '';
-    expect(text).toContain('Warten auf die anderen...');
+    expect(text).toContain('Warten auf die anderen …');
     expect(text).toContain('Rot');
     expect(text).toContain('Blau');
     expect(text).toContain('2 Mitglieder');
@@ -30209,7 +30217,7 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
       );
       expect(getExportDataQueryMock).not.toHaveBeenCalled();
       expect(exportedCsv).toContain(
-        'Nr.;Frage-ID;Status;Statusbezeichnung;Autor;Team;Frage;Score;Positive Stimmen;Negative Stimmen;Stimmen gesamt;Wilson-Score;Kontroverse-Score;Umstritten;Hervorgehoben;Erstellt am',
+        'Nr.;Frage-ID;Status;Statusbezeichnung;Autor;Team;Frage;Stimmensaldo;Positive Stimmen;Negative Stimmen;Stimmen gesamt;Wilson-Score;Wert für geteilte Stimmen;Geteilte Stimmen;Hervorgehoben;Erstellt am',
       );
       expect(exportedCsv).toContain(
         '1;11111111-1111-4111-8111-111111111111;ACTIVE;"Freigegeben";"Luna";"";"Wann startet der Test?";4;6;2;8;0,625;0,375;false;true;2026-03-13T12:00:00.000Z',
@@ -30912,7 +30920,7 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
       fixture.destroy();
     });
 
-    it('führt über „Nochmal probieren“ die gleiche Aktion erneut aus', async () => {
+    it('führt über „Nochmal versuchen“ die gleiche Aktion erneut aus', async () => {
       getInfoQueryMock.mockResolvedValue({ ...defaultSession, status: 'LOBBY' });
       nextQuestionMutateMock.mockRejectedValueOnce(new Error('first')).mockResolvedValueOnce({
         status: 'ACTIVE',
@@ -30930,7 +30938,7 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
 
       const retryBtn = Array.from(
         (fixture.nativeElement as HTMLElement).querySelectorAll<HTMLButtonElement>('button'),
-      ).find((b) => (b.textContent ?? '').includes('Nochmal probieren'));
+      ).find((b) => (b.textContent ?? '').includes('Nochmal versuchen'));
       expect(retryBtn).toBeDefined();
       retryBtn!.click();
       await fixture.whenStable();
@@ -33396,7 +33404,7 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
       fixture.destroy();
     });
 
-    it('lässt angepinnte Fragen aus der Themenkarte und Archiv aus der Reibung', async () => {
+    it('lässt hervorgehobene Fragen aus der Themenkarte und Archiv aus der Reibung', async () => {
       const fixture = setup();
       fixture.detectChanges();
       await fixture.whenStable();

@@ -60,7 +60,7 @@ function sessionCreateRateLimitUiMessage(): string {
 }
 
 function adminLoginRateLimitUiMessage(): string {
-  return $localize`:@@errors.adminLoginRateLimit:Zu viele Admin-Login-Versuche. Bitte später erneut versuchen.`;
+  return $localize`:@@errors.adminLoginRateLimit:Zu viele Anmeldeversuche im Adminbereich. Bitte versuche es später erneut.`;
 }
 
 function asRecord(value: unknown): UnknownRecord | null {
@@ -108,7 +108,7 @@ export function localizeKnownServerMessage(message: string): string {
     return sessionCreateRateLimitUiMessage();
   }
   if (normalized === SESSION_ALREADY_LIVE_DE) {
-    return $localize`:@@errors.sessionAlreadyLive:Für dieses Quiz läuft bereits eine Sitzung.`;
+    return $localize`:@@errors.sessionAlreadyLive:Für dieses Quiz läuft bereits eine Session.`;
   }
   if (normalized === 'Quiz-Bewertung ist deaktiviert.') {
     return $localize`:@@sessionVote.feedbackDisabled:Die Quiz-Bewertung ist deaktiviert.`;
@@ -129,7 +129,7 @@ export function localizeKnownServerMessage(message: string): string {
     return $localize`:@@join.chooseNicknameHint:Wähle ein Pseudonym aus der Liste.`;
   }
   if (normalized === 'Diese Operation ist abgeschlossen. Das Ergebnis ist nicht mehr abrufbar.') {
-    return $localize`:@@admin.hostResetOperationClosed:Diese Operation ist abgeschlossen. Das Ergebnis ist nicht mehr abrufbar.`;
+    return $localize`:@@admin.hostResetOperationClosed:Der Vorgang ist abgeschlossen. Das Ergebnis ist nicht mehr abrufbar.`;
   }
   const pairingMessage = HOST_PAIRING_MESSAGES_DE[normalized];
   if (pairingMessage) {

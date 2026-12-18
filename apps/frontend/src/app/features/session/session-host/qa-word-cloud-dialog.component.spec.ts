@@ -296,11 +296,11 @@ describe('QaWordCloudDialogComponent', () => {
     finish();
     await fixture.whenStable();
     fixture.detectChanges();
-    expect(fixture.nativeElement.textContent).toContain('Auf der Präsentation sichtbar.');
+    expect(fixture.nativeElement.textContent).toContain('In der Präsentation sichtbar.');
     expect(fixture.nativeElement.textContent).toContain(
       'Beim Schließen erscheint dort wieder die Fragenwand.',
     );
-    expect(button.textContent).toContain('Auf der Präsentation ausblenden');
+    expect(button.textContent).toContain('In der Präsentation ausblenden');
     expect(button.querySelector('app-presenter-icon')).toBeNull();
     expect(document.activeElement).toBe(button);
   });

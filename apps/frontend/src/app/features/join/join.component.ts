@@ -358,7 +358,7 @@ export class JoinComponent implements OnInit, OnDestroy {
   takenSuffix = () => $localize`(vergeben)`;
   /** i18n: hint when generated reserve nicknames become available. */
   nicknameFallbackHint = () =>
-    $localize`:@@join.nicknameFallbackHint:Die Namensliste ist vollständig vergeben. Du kannst jetzt aus weiteren Pseudonymen wählen.`;
+    $localize`:@@join.nicknameFallbackHint:Alle Namen auf der Liste sind vergeben. Du kannst jetzt aus weiteren Pseudonymen wählen.`;
   /** i18n: "in der Lobby" suffix. */
   inLobbyLabel = () => $localize`in der Lobby`;
   teamMembersLabel = (count: number) => {

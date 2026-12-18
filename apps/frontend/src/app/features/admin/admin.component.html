@@ -62,13 +62,13 @@
               <mat-card-header>
                 <h2 mat-card-title i18n="@@admin.areaTitle">Session-Übersicht</h2>
                 <mat-card-subtitle i18n="@@admin.listCardSubtitle">
-                  Per Sessioncode oder Session-Kennung suchen oder einen Eintrag in der Liste
+                  Per Session-Code oder Session-Kennung suchen oder einen Eintrag in der Liste
                   antippen.
                 </mat-card-subtitle>
               </mat-card-header>
               <mat-card-content>
                 <p class="admin-help" i18n="@@admin.areaHelp">
-                  Liste aller für dich sichtbaren Sessions. Mit dem sechsstelligen Sessioncode oder
+                  Liste aller für dich sichtbaren Sessions. Mit dem sechsstelligen Session-Code oder
                   der Session-Kennung im Format ARS-XXXX-XXXX springst du direkt zu den Details.
                 </p>
                 <p class="admin-help" i18n="@@admin.listCountHint">
@@ -77,7 +77,7 @@
 
                 <div class="admin-lookup">
                   <label class="admin-label" for="admin-lookup-code" i18n="@@admin.lookupCodeLabel"
-                    >Sessioncode oder Session-Kennung</label
+                    >Session-Code oder Session-Kennung</label
                   >
                   <div class="admin-lookup__row">
                     <mat-form-field appearance="outline" class="admin-field admin-field--code">
@@ -174,7 +174,7 @@
                                 ) {
                                   <div class="admin-detail__meta">
                                     <p class="admin-detail__line">
-                                      <strong i18n="@@admin.metaCodeLabel">Sessioncode:</strong>
+                                      <strong i18n="@@admin.metaCodeLabel">Session-Code:</strong>
                                       {{ detail.session.sessionCode }}
                                     </p>
                                     <p class="admin-detail__line">
@@ -307,7 +307,7 @@
                                     </h3>
                                     <p class="admin-host-reset__session-ref">
                                       <span i18n="@@admin.hostResetSessionCodeLabel"
-                                        >Sessioncode</span
+                                        >Session-Code</span
                                       >
                                       {{ detail.session.sessionCode }}
                                       ·
@@ -324,7 +324,7 @@
                                     </p>
                                     <p class="admin-help" i18n="@@admin.hostResetHelp">
                                       Nur nach unabhängiger Prüfung von Identität und Berechtigung
-                                      für genau diese Session. Sessioncode, Session-Kennung oder
+                                      für genau diese Session. Session-Code, Session-Kennung oder
                                       Organisationszugehörigkeit allein genügen nicht.
                                     </p>
                                     <details class="admin-host-reset__examples">
@@ -365,7 +365,7 @@
                                             value="PREEXISTING_VERIFIED_SUPPORT_CASE"
                                             i18n="@@admin.hostResetEvidencePreexisting"
                                           >
-                                            Vor Verlust eröffneter, verifizierter Supportvorgang
+                                            Vor dem Verlust eröffneter, verifizierter Supportvorgang
                                           </option>
                                           <option
                                             value="INDEPENDENT_OFFICIAL_ORGANIZATION_CONFIRMATION"
@@ -405,8 +405,8 @@
                                           "
                                         />
                                         <mat-hint i18n="@@admin.hostResetRequesterHelp"
-                                          >Verweis auf das Ticket oder die Gesprächsnotiz, in der
-                                          deine unabhängige Prüfung dokumentiert ist. 3–200
+                                          >Verweise auf das Ticket oder die Gesprächsnotiz, in der
+                                          du deine unabhängige Prüfung dokumentiert hast. 3–200
                                           Zeichen.</mat-hint
                                         >
                                         @if (
@@ -521,7 +521,7 @@
                                         </h4>
                                         <p class="admin-host-reset__session-ref">
                                           <span i18n="@@admin.hostResetSessionCodeLabel"
-                                            >Sessioncode</span
+                                            >Session-Code</span
                                           >
                                           {{ detail.session.sessionCode }}
                                           ·
@@ -626,7 +626,7 @@
                                         </p>
                                         <dl>
                                           <dt i18n="@@admin.hostResetSessionCodeLabel">
-                                            Sessioncode
+                                            Session-Code
                                           </dt>
                                           <dd>{{ reset.code }}</dd>
                                           <dt i18n="@@hostRecovery.supportIdLabel">
@@ -802,8 +802,8 @@
                       Alle Sessions endgültig löschen
                     </h3>
                     <p class="admin-help" i18n="@@admin.deleteAllHelp">
-                      Diese Aktion löscht alle Sessions inklusive zugehöriger Teilnahmen und Votes.
-                      Nicht mehr benötigte Quiz-Kopien werden ebenfalls entfernt.
+                      Diese Aktion löscht alle Sessions einschließlich der zugehörigen Teilnahmen
+                      und Stimmen. Nicht mehr benötigte Quiz-Kopien werden ebenfalls entfernt.
                     </p>
                     <p class="admin-help" i18n="@@admin.deleteAllCountHint">
                       Aktuell erfasste Sessions: {{ formatCount(sessionTotal()) }}
@@ -868,7 +868,7 @@
 
                   <section class="admin-delete admin-delete--record">
                     <h3 class="admin-delete__title" i18n="@@admin.resetRecordSectionTitle">
-                      Rekord-User-Zahl zurücksetzen
+                      Teilnahmerekord zurücksetzen
                     </h3>
                     <p class="admin-help" i18n="@@admin.resetRecordHelp">
                       Diese Aktion setzt nur den Plattform-Rekord für die maximale Teilnehmendenzahl
@@ -909,7 +909,7 @@
                         @if (resetRecordLoading()) {
                           <mat-progress-spinner diameter="18" mode="indeterminate" />
                         } @else {
-                          <span>Rekord-User-Zahl zurücksetzen</span>
+                          <span>Teilnahmerekord zurücksetzen</span>
                         }
                       </button>
                     </div>

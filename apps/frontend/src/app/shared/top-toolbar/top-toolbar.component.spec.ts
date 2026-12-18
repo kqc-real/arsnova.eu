@@ -121,7 +121,7 @@ describe('TopToolbarComponent', () => {
     const fixture = createToolbar();
     const themePreset = TestBed.inject(ThemePresetService);
     const { buttons } = desktopThemeButtons(fixture);
-    const darkButton = buttons.find((b) => b.getAttribute('aria-label') === 'Dark')!;
+    const darkButton = buttons.find((b) => b.getAttribute('aria-label') === 'Dunkel')!;
 
     darkButton.focus();
     expect(document.activeElement).toBe(darkButton);
@@ -138,7 +138,7 @@ describe('TopToolbarComponent', () => {
     const focusService = TestBed.inject(PresetSnackbarFocusService);
     const refocusSpy = vi.spyOn(focusService, 'refocusInput');
     const { buttons } = desktopThemeButtons(fixture);
-    const lightButton = buttons.find((b) => b.getAttribute('aria-label') === 'Light')!;
+    const lightButton = buttons.find((b) => b.getAttribute('aria-label') === 'Hell')!;
     const langButton = fixture.nativeElement.querySelector(
       '.top-toolbar__controls .top-toolbar__lang-btn',
     ) as HTMLButtonElement;
@@ -321,7 +321,7 @@ describe('TopToolbarComponent', () => {
         button.querySelector('.top-toolbar__preset-option > span:last-child')?.textContent?.trim(),
       ),
     ).toEqual(['Spielerisch', 'Seriös']);
-    expect(mobile.querySelector('[aria-label="Theme"]')).toBeTruthy();
+    expect(mobile.querySelector('[aria-label="Erscheinungsbild"]')).toBeTruthy();
     expect(mobile.querySelector('.top-toolbar__lang-btn')?.getAttribute('aria-label')).toBe(
       'Sprache',
     );

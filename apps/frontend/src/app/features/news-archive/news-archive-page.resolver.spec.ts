@@ -43,7 +43,7 @@ describe('newsArchivePageResolver hydration', () => {
 
   it('übernimmt im Browser exakt den prerendered TransferState ohne vorzeitigen Live-Request', async () => {
     const transferState = new TransferState();
-    const key = newsArchiveTransferStateKey('de');
+    const key = newsArchiveTransferStateKey('en');
     transferState.set(key, {
       items: [
         {
@@ -66,7 +66,7 @@ describe('newsArchivePageResolver hydration', () => {
 
     TestBed.configureTestingModule({
       providers: [
-        { provide: LOCALE_ID, useValue: 'de' },
+        { provide: LOCALE_ID, useValue: 'en-GB' },
         { provide: PLATFORM_ID, useValue: 'browser' },
         { provide: TransferState, useValue: transferState },
         { provide: DomSanitizer, useValue: sanitizer },

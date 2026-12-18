@@ -353,8 +353,8 @@ export class QuizListComponent implements OnInit {
     return this.sanitizer.bypassSecurityTrustHtml(html);
   });
   readonly startLiveShortcutMode = signal(false);
-  readonly bonusCodesAfterLiveTooltip = $localize`:@@quizList.bonusCodesAfterLive:Erst nach einem Live-Start dieses Quiz hier abrufbar.`;
-  readonly lastFeedbackAfterLiveTooltip = $localize`:@@quizList.lastFeedbackAfterLive:Erst nach einem beendeten Live-Durchlauf dieses Quiz hier abrufbar.`;
+  readonly bonusCodesAfterLiveTooltip = $localize`:@@quizList.bonusCodesAfterLive:Erst verfügbar, nachdem du dieses Quiz live gestartet hast.`;
+  readonly lastFeedbackAfterLiveTooltip = $localize`:@@quizList.lastFeedbackAfterLive:Erst verfügbar, nachdem du dieses Quiz live durchgeführt und beendet hast.`;
   readonly bonusCodesEmptyTooltip = $localize`:@@quizList.bonusCodesEmpty:Noch keine Bonus-Codes vorhanden.`;
   readonly lastFeedbackEmptyTooltip = $localize`:@@quizList.lastFeedbackEmpty:Noch keine abgeschlossene Auswertung vorhanden.`;
   readonly lastSessionReportPdfEnabledTooltip = $localize`:@@quizList.lastSessionReportPdfTooltip:Nachbesprechungsplan mit Diagrammen und Details – zum Speichern, Drucken oder Teilen.`;
@@ -734,7 +734,7 @@ export class QuizListComponent implements OnInit {
         message: $localize`:@@quizList.syncUnlinkMessage:Die Quiz-Sammlung bleibt auf diesem Gerät. Die Sync-Verknüpfung und der Änderungsstatus werden zurückgesetzt.`,
         consequences: [
           $localize`:@@quizList.syncUnlinkConsequencePeers:Andere Geräte behalten ihren letzten Stand, sind aber nicht mehr mit dir verbunden.`,
-          $localize`:@@quizList.syncUnlinkConsequenceNewLink:Ein neuer Klick auf »Sammlung teilen« startet eine frische Verknüpfung.`,
+          $localize`:@@quizList.syncUnlinkConsequenceNewLink:Mit »Sammlung teilen« erstellst du eine neue Verknüpfung.`,
         ],
         confirmLabel: $localize`:@@quizList.syncUnlinkConfirm:Teilen beenden`,
         cancelLabel: $localize`:@@quizList.syncUnlinkCancel:Abbrechen`,
@@ -1453,14 +1453,14 @@ export class QuizListComponent implements OnInit {
     const recovered = await this.loadActiveQuizStates();
     if (!recovered) {
       this.actionError.set(
-        $localize`:@@quizList.liveLookupFailed:Der Live-Status konnte nicht geprüft werden. Es wurde keine neue Sitzung gestartet.`,
+        $localize`:@@quizList.liveLookupFailed:Der Live-Status konnte nicht geprüft werden. Es wurde keine neue Session gestartet.`,
       );
       return true;
     }
     const serverQuizId = this.quizzes().find((quiz) => quiz.id === localQuizId)?.lastServerQuizId;
     if (typeof serverQuizId === 'string' && this.uncheckedLiveQuizIds().has(serverQuizId)) {
       this.actionError.set(
-        $localize`:@@quizList.liveLookupFailed:Der Live-Status konnte nicht geprüft werden. Es wurde keine neue Sitzung gestartet.`,
+        $localize`:@@quizList.liveLookupFailed:Der Live-Status konnte nicht geprüft werden. Es wurde keine neue Session gestartet.`,
       );
       return true;
     }

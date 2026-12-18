@@ -68,7 +68,9 @@ describe('WordCloudComponent', () => {
       fixture.detectChanges();
       const element = fixture.nativeElement as HTMLElement;
       const method = element.querySelector<HTMLDetailsElement>('.word-cloud__technical-details');
-      expect(method?.textContent).toContain('im Zusammenhang des jeweiligen Beitrags');
+      expect(method?.textContent).toContain(
+        'Die Wortart wurde anhand des jeweiligen Beitrags bestimmt.',
+      );
       expect(element.textContent).not.toContain('Die Wortarterkennung ist eingeschränkt.');
       const diagnostics = element.querySelector<HTMLDetailsElement>(
         '.word-cloud__topic-diagnostics',
@@ -582,7 +584,7 @@ describe('WordCloudComponent', () => {
     expect(analysis.textContent).toContain('3 Fragen in 2 Themen');
     expect(analysis.textContent).toContain('Die lokale KI hat den Themennamen formuliert.');
     expect(term?.textContent).toContain('Originalfragen zu diesem Thema (2)');
-    expect(all?.textContent).toContain('Alle Fragen der angezeigten Themen (3)');
+    expect(all?.textContent).toContain('Alle Fragen zu den angezeigten Themen (3)');
     expect(loadEvidence).not.toHaveBeenCalled();
 
     term!.click();
@@ -1605,7 +1607,7 @@ describe('WordCloudComponent', () => {
     expect(responseList?.tabIndex).toBe(0);
     expect(responseList?.getAttribute('aria-label')).toBe('2 Antworten');
     expect(fixture.nativeElement.textContent).toContain('Fasst »Ergebnis«, »Ergebnisse«');
-    expect(fixture.nativeElement.textContent).toContain('Entdecke gemeinsame Themen');
+    expect(fixture.nativeElement.textContent).toContain('Erkenne gemeinsame Themen');
   });
 
   it('macht die Vollbildbuehne bei geoeffneter Antwortliste bis zum Listenende scrollbar', async () => {
@@ -1729,7 +1731,7 @@ describe('WordCloudComponent', () => {
     const dialogs = document.querySelectorAll('app-text-analysis-help-dialog');
     const topics = dialogs[dialogs.length - 1]!;
     expect(topics.querySelector('mat-dialog-content > p')?.textContent).toContain(
-      'Entdecke gemeinsame Themen',
+      'Erkenne gemeinsame Themen',
     );
     const contextMethods = Array.from(
       topics.querySelectorAll<HTMLDetailsElement>('mat-dialog-content > details'),
@@ -2221,12 +2223,12 @@ describe('WordCloudComponent', () => {
           if (provenance) {
             expect(text).toContain(provenance);
             if (!outputOnly) {
-              expect(text).toContain('Beiträge nach ähnlicher Bedeutung gruppiert');
+              expect(text).toContain('Beiträge mit ähnlicher Bedeutung gruppiert');
               expect(text).toContain('Themenname · ' + provenance);
             }
           } else {
             expect(text).not.toContain('Themenname');
-            expect(text).not.toContain('Beiträge nach ähnlicher Bedeutung gruppiert');
+            expect(text).not.toContain('Beiträge mit ähnlicher Bedeutung gruppiert');
           }
           expect(text).not.toContain('Interner Originalbeleg');
           expect(text).not.toMatch(/interne[rs]? (Namensmodell|Promptversion)/i);
@@ -3390,7 +3392,7 @@ describe('WordCloudComponent', () => {
       .join(' ');
     expect(original).toContain('Aus einem Originalbeitrag');
     expect(original).not.toContain('test-label-model');
-    expect(tooltip).toContain('Beiträge nach ähnlicher Bedeutung gruppiert');
+    expect(tooltip).toContain('Beiträge mit ähnlicher Bedeutung gruppiert');
     expect(tooltip).toContain('Themenname · Von der lokalen KI formuliert');
     expect(tooltip).not.toMatch(/intfloat|test-label-model|\bE5\b/);
     component.toggleWord(generated.groupKey);

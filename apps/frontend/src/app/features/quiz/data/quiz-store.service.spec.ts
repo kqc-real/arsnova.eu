@@ -3174,7 +3174,7 @@ describe('QuizStoreService', () => {
         },
         { objectiveId: objective.id },
       ),
-    ).toThrow(/Revisionsstand/);
+    ).toThrow(/aktuellen Stand des Lernziels/);
   });
 
   it('hängt deterministische Modell-Entwürfe idempotent an und bewahrt manuelle sowie bestätigte Ziele', () => {

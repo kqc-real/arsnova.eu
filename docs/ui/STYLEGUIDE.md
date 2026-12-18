@@ -434,12 +434,12 @@ Die vollständige [Host-Führung und Abnahmematrix](HOST-FUEHRUNG.md) verbindet 
 
 ### Anführungszeichen (locale-spezifisch) (MUSS)
 
-Die App liefert nur `de` und `en` ohne Region. Quellsprache ist Deutsch nach **DE/AT** (`»…«`). Es gibt kein `de-CH` und kein `en-GB`. Dieselbe Tabelle gilt für Frontend-XLF, `$localize`, Templates und die Landing-Copy.
+Quellsprache ist Deutsch nach **DE/AT** (`»…«`). Für **British English** (`en-GB`) bleiben der Sprachschlüssel `en`, die URL `/en/` und die doppelten Anführungszeichen “…” erhalten. Datum und Uhrzeit folgen britischen Konventionen (z. B. 18/12/2026, 14:30). Dieselbe Tabelle gilt für Frontend-XLF, `$localize`, Templates und die Landing-Copy.
 
 | Locale | Zeichen   | Nicht verwenden                                                            | Beispiel      |
 | ------ | --------- | -------------------------------------------------------------------------- | ------------- |
 | **de** | **»…«**   | Schweizer `«…»`, klassisch `„…“`, gerade `"`                               | »10× Zeit«    |
-| **en** | **“…”**   | UK `‘…’`, gerade `"`                                                       | “10× time”    |
+| **en** | **“…”**   | `‘…’`, gerade `"`                                                          | “10× time”    |
 | **fr** | **« … »** | ohne schmales geschütztes Leerzeichen (U+202F), `« … »` mit normalem Space | « Temps ×10 » |
 | **es** | **«…»**   | englische `“…”`, französisches U+202F                                      | «Tiempo ×10»  |
 | **it** | **«…»**   | englische `“…”`, französisches U+202F                                      | «Tempo ×10»   |

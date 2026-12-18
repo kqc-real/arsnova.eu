@@ -90,8 +90,8 @@ export class SessionQuizPickerDialogComponent {
 
   mismatchHint(quiz: QuizSummary): string {
     return quiz.teamMode
-      ? $localize`:@@sessionQuizPicker.mismatchTeam:Teambindung passt nicht. Du kannst alle im Raum den Teams dieses Quiz zuordnen.`
-      : $localize`:@@sessionQuizPicker.mismatchSolo:Teambindung passt nicht. Du kannst die Teams auflösen und alle einzeln spielen lassen.`;
+      ? $localize`:@@sessionQuizPicker.mismatchTeam:Die Teamzuordnung passt nicht. Du kannst alle im Raum den Teams dieses Quiz zuordnen.`
+      : $localize`:@@sessionQuizPicker.mismatchSolo:Die Teamzuordnung passt nicht. Du kannst die Teams auflösen und alle einzeln spielen lassen.`;
   }
 
   adoptLabel(quiz: QuizSummary): string {
@@ -103,10 +103,10 @@ export class SessionQuizPickerDialogComponent {
   private teamModeLabel(profile: SessionQuizPickerProfile): string {
     if (!profile.teamMode) {
       if (this.data.emptyRoom) {
-        return $localize`:@@sessionQuizPicker.emptyRoomHint:Noch niemand im Raum. Jedes Quiz richtet die Teambindung mit ein.`;
+        return $localize`:@@sessionQuizPicker.emptyRoomHint:Noch niemand im Raum. Das gewählte Quiz legt die Teamzuordnung fest.`;
       }
       return $localize`:@@sessionQuizPicker.teamsDisabled:Keine aktiven Teams. Einzelspieler-Quizze startest du direkt. Bei einem Team-Quiz kannst du alle im Raum den Teams des Quiz zuordnen.`;
     }
-    return $localize`:@@sessionQuizPicker.teamModeHint:Aktive Teams. Team-Quizze übernehmen die aktuelle Struktur. Ein Einzelspieler-Quiz kannst du trotzdem wählen – dann endet die Teambindung.`;
+    return $localize`:@@sessionQuizPicker.teamModeHint:Aktive Teams. Team-Quizze übernehmen die aktuelle Struktur. Ein Einzelspieler-Quiz kannst du trotzdem wählen – dann endet die Teamzuordnung.`;
   }
 }

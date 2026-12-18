@@ -722,7 +722,7 @@ function getLocalQuestionValidationIssues(
   if (value.type !== 'RATING' && hasRatingConfig) {
     issues.push({
       path: ['ratingMin'],
-      message: $localize`Rating-Grenzen sind nur für Rating-Fragen erlaubt.`,
+      message: $localize`Skalengrenzen sind nur bei Bewertungsfragen zulässig.`,
     });
   }
 
@@ -817,7 +817,7 @@ function getLocalQuestionValidationIssues(
     if (value.answers.length > 0) {
       issues.push({
         path: ['answers'],
-        message: $localize`Rating-Fragen dürfen keine Antwortoptionen enthalten.`,
+        message: $localize`Bewertungsfragen dürfen keine Antwortoptionen enthalten.`,
       });
     }
 
@@ -841,7 +841,7 @@ function getLocalQuestionValidationIssues(
     if (max <= min) {
       issues.push({
         path: ['ratingMax'],
-        message: $localize`Das Rating-Maximum muss größer als das Minimum sein.`,
+        message: $localize`Der Höchstwert der Bewertungsskala muss größer sein als der Mindestwert.`,
       });
     }
 
@@ -852,7 +852,7 @@ function getLocalQuestionValidationIssues(
     if (hasOrderingConfig || hasCategorizationConfig || hasShortTextConfig) {
       issues.push({
         path: ['matchingPairs'],
-        message: $localize`Zuordnungsfragen erlauben nur Zuordnungs-Konfiguration.`,
+        message: $localize`Bei Zuordnungsfragen sind nur Einstellungen für Zuordnungen zulässig.`,
       });
     }
     if (value.answers.length > 0) {
@@ -879,13 +879,13 @@ function getLocalQuestionValidationIssues(
       if (lefts.has(left)) {
         issues.push({
           path: ['matchingPairs', index, 'left'],
-          message: $localize`Linke Begriffe müssen eindeutig sein.`,
+          message: $localize`Die Begriffe auf der linken Seite müssen eindeutig sein.`,
         });
       }
       if (rights.has(right)) {
         issues.push({
           path: ['matchingPairs', index, 'right'],
-          message: $localize`Rechte Begriffe müssen eindeutig sein.`,
+          message: $localize`Die Begriffe auf der rechten Seite müssen eindeutig sein.`,
         });
       }
       if (leftIds.has(pair.leftId) || rightIds.has(pair.rightId)) {
@@ -906,7 +906,7 @@ function getLocalQuestionValidationIssues(
     if (hasMatchingConfig || hasCategorizationConfig || hasShortTextConfig) {
       issues.push({
         path: ['orderingItems'],
-        message: $localize`Reihenfolgefragen erlauben nur Reihenfolge-Konfiguration.`,
+        message: $localize`Bei Reihenfolgefragen sind nur Einstellungen für die Reihenfolge zulässig.`,
       });
     }
     if (value.answers.length > 0) {
@@ -949,7 +949,7 @@ function getLocalQuestionValidationIssues(
     if (hasMatchingConfig || hasOrderingConfig || hasShortTextConfig) {
       issues.push({
         path: ['categories'],
-        message: $localize`Kategorisierungsfragen erlauben nur Kategorisierungs-Konfiguration.`,
+        message: $localize`Bei Kategorisierungsfragen sind nur Einstellungen für die Kategorisierung zulässig.`,
       });
     }
     if (value.answers.length > 0) {
@@ -1012,7 +1012,7 @@ function getLocalQuestionValidationIssues(
       if (!categoryIds.has(item.correctCategoryId)) {
         issues.push({
           path: ['categorizationItems', index, 'correctCategoryId'],
-          message: $localize`Zielkategorie muss existieren.`,
+          message: $localize`Die Zielkategorie muss vorhanden sein.`,
         });
       }
     }
@@ -1022,7 +1022,7 @@ function getLocalQuestionValidationIssues(
   if (hasMatchingConfig || hasOrderingConfig || hasCategorizationConfig) {
     issues.push({
       path: ['type'],
-      message: $localize`Matching-/Reihenfolge-/Kategorisierungs-Konfiguration ist für diesen Fragetyp nicht erlaubt.`,
+      message: $localize`Für diesen Fragetyp sind keine Einstellungen für Zuordnung, Reihenfolge oder Kategorisierung zulässig.`,
     });
   }
 
@@ -1038,7 +1038,7 @@ function getLocalQuestionValidationIssues(
   if (value.type === 'SURVEY' && correctCount > 0) {
     issues.push({
       path: ['answers'],
-      message: $localize`Umfrage-Fragen dürfen keine korrekten Antworten markieren.`,
+      message: $localize`Bei Umfragen darf keine Antwort als richtig markiert sein.`,
     });
   }
 
@@ -1447,7 +1447,7 @@ export class QuizStoreService implements OnDestroy {
     }
     if (existing && options?.expectedRevision === undefined) {
       throw new Error(
-        $localize`:@@learningObjectives.expectedRevisionRequired:Änderungen an einem Lernziel benötigen den geladenen Revisionsstand.`,
+        $localize`:@@learningObjectives.expectedRevisionRequired:Lade den aktuellen Stand des Lernziels, bevor du es änderst.`,
       );
     }
     if (
@@ -2395,7 +2395,7 @@ export class QuizStoreService implements OnDestroy {
     const parsed = QuizUploadInputSchema.safeParse(payload);
     if (!parsed.success) {
       const message =
-        parsed.error.issues[0]?.message ?? $localize`Ungültige Quiz-Daten für Live-Start.`;
+        parsed.error.issues[0]?.message ?? $localize`Ungültige Quiz-Daten für den Live-Start.`;
       throw new Error(message);
     }
     return parsed.data;
@@ -2433,7 +2433,7 @@ export class QuizStoreService implements OnDestroy {
 
     if (quizData.questions.length > QUIZ_UPLOAD_MAX_QUESTIONS) {
       throw new Error(
-        $localize`:@@quizList.import.tooManyQuestions:Import erlaubt maximal ${QUIZ_UPLOAD_MAX_QUESTIONS}:maxQuestions: Fragen. Reduziere die Datei und versuche es erneut.`,
+        $localize`:@@quizList.import.tooManyQuestions:Du kannst höchstens ${QUIZ_UPLOAD_MAX_QUESTIONS}:maxQuestions: Fragen importieren. Verringere die Anzahl der Fragen und versuche es erneut.`,
       );
     }
 

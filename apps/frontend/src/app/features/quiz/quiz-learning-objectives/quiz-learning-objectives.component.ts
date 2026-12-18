@@ -804,7 +804,7 @@ export class QuizLearningObjectivesComponent {
     const selectedIds = [...this.selectedQuestionIds()];
     if (this.scopeKind() === 'question-set' && selectedIds.length === 0) {
       this.errorMessage.set(
-        $localize`:@@learningObjectives.scopeRequired:Wähle mindestens eine Frage oder nutze den gesamten Quizbereich.`,
+        $localize`:@@learningObjectives.scopeRequired:Wähle mindestens eine Frage oder »Gesamtes Quiz«.`,
       );
       this.focusElement('learning-objective-scope-all');
       return;
@@ -817,7 +817,7 @@ export class QuizLearningObjectivesComponent {
     const missingScopeReferences = selectedIds.filter((id) => !this.questionIds().has(id));
     if (this.confirmationState() === 'confirmed' && missingScopeReferences.length > 0) {
       this.errorMessage.set(
-        $localize`:@@learningObjectives.missingScopeCannotConfirm:Ein Lernziel mit fehlendem Fragenverweis kann nicht bestätigt werden. Entferne den Verweis oder wähle einen anderen Bereich.`,
+        $localize`:@@learningObjectives.missingScopeCannotConfirmHint:Ein Lernziel mit fehlendem Fragenverweis kann nicht bestätigt werden. Entferne den Verweis oder wähle einen anderen Bereich.`,
       );
       this.focusElement(`learning-objective-remove-missing-${missingScopeReferences[0]}`);
       return;
@@ -1175,7 +1175,7 @@ export class QuizLearningObjectivesComponent {
       case 'no_eligible_questions':
         return $localize`:@@learningObjectives.derivationNoEligible:Es gibt noch keine geeignete aktive Frage mit Lösung.`;
       case 'input_too_large':
-        return $localize`:@@learningObjectives.derivationInputTooLarge:Mindestens eine Frage enthält zu viel Inhalt für die automatische Herleitung. Kürze sie und versuche es erneut.`;
+        return $localize`:@@learningObjectives.derivationInputTooLarge:Mindestens eine Frage ist für die automatische Herleitung zu lang. Kürze sie und versuche es erneut.`;
       case 'completed':
         return $localize`:@@learningObjectives.derivationCompletedEmpty:Die Herleitung ist abgeschlossen. Es wurden keine neuen Vorschläge hinzugefügt.`;
     }
@@ -1193,7 +1193,7 @@ export class QuizLearningObjectivesComponent {
       reason === 'timeout'
         ? $localize`:@@learningObjectives.derivationTimeoutWhy:Die Zeit für die gesamte Erstellung ist abgelaufen.`
         : reason === 'preempted'
-          ? $localize`:@@learningObjectives.derivationPreemptedWhy:Ein dringenderer Auftrag hat die Erstellung unterbrochen.`
+          ? $localize`:@@learningObjectives.derivationPreemptedWhy:Ein Auftrag mit höherer Priorität hat die Erstellung unterbrochen.`
           : $localize`:@@learningObjectives.derivationAbortedWhy:Die Erstellung wurde abgebrochen.`;
     const unchanged = $localize`:@@learningObjectives.derivationUnchanged:Deine Lernziele bleiben unverändert.`;
     const retention = this.derivationRetentionSentence(progress);
@@ -1238,10 +1238,10 @@ export class QuizLearningObjectivesComponent {
   ): string | null {
     if (!progress) return null;
     if ((progress.drafts?.length ?? 0) > 0) {
-      return $localize`:@@learningObjectives.derivationRetained:Die schon formulierten Lernziele stehen als Entwürfe in der Liste. Ein erneuter Versuch setzt bei den übrigen Fragen fort.`;
+      return $localize`:@@learningObjectives.derivationRetained:Die schon formulierten Lernziele stehen als Entwürfe in der Liste. Beim nächsten Versuch geht es mit den übrigen Fragen weiter.`;
     }
     if ((progress.coveredSourceQuestionIds?.length ?? 0) > 0) {
-      return $localize`:@@learningObjectives.derivationRetainedGroups:Die fertigen Fragegruppen bleiben abgeschlossen. Ein erneuter Versuch setzt bei den übrigen Fragen fort.`;
+      return $localize`:@@learningObjectives.derivationRetainedGroups:Bereits bearbeitete Fragegruppen bleiben unverändert. Beim nächsten Versuch geht es mit den übrigen Fragen weiter.`;
     }
     return null;
   }

@@ -2536,7 +2536,7 @@ export class SessionPresentComponent implements OnInit, OnDestroy {
   readonly personalBoardColumnCount = computed(() =>
     SessionPresentComponent.columnCountForParticipantTotal(this.personalLeaderboard().length),
   );
-  readonly boardPageControlsLabel = $localize`:@@sessionPresent.leaderboardPageControls:Leaderboard-Seiten`;
+  readonly boardPageControlsLabel = $localize`:@@sessionPresent.leaderboardPageControls:Seiten der Rangliste`;
 
   static columnCountForParticipantTotal(count: number): number {
     return count <= 5 ? 1 : 2;
@@ -3188,10 +3188,10 @@ export class SessionPresentComponent implements OnInit, OnDestroy {
 
   qaPassagesRedactedAria(isoDate?: string | null): string {
     if (!isoDate) {
-      return $localize`:@@sessionQa.badgePassagesRedactedAria:Passagen durch Moderation geschwärzt`;
+      return $localize`:@@sessionQa.badgePassagesRedactedAria:Passagen von der Moderation geschwärzt`;
     }
     const when = this.formatQaRedactedAt(isoDate);
-    return $localize`:@@sessionQa.badgePassagesRedactedAriaAt:Passagen durch Moderation geschwärzt am ${when}:when:`;
+    return $localize`:@@sessionQa.badgePassagesRedactedAriaAt:Passagen von der Moderation geschwärzt am ${when}:when:`;
   }
 
   private async refreshSessionMeta(): Promise<void> {

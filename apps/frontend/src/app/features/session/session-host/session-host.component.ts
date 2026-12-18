@@ -1264,8 +1264,8 @@ export class SessionHostComponent implements OnInit, OnDestroy {
   private readonly freetextNoCurrentTopics = signal<string | null>(null);
   private readonly noCurrentTopicsHint = computed(() =>
     this.privateInference.available()
-      ? $localize`:@@sessionWordCloud.firstTopicsNoneCurrent:Keine gemeinsamen Themen im aktuellen Stand.`
-      : $localize`:@@sessionWordCloud.firstTopicsNoneCurrent.withoutInference:Im aktuellen Stand gibt es keine Gruppen ähnlicher Beiträge.`,
+      ? $localize`:@@sessionWordCloud.firstTopicsNoneCurrent:In den aktuellen Beiträgen wurden keine gemeinsamen Themen gefunden.`
+      : $localize`:@@sessionWordCloud.firstTopicsNoneCurrent.withoutInference:In den aktuellen Beiträgen wurden keine Gruppen ähnlicher Beiträge gefunden.`,
   );
   private readonly firstTopicsRecognized = computed(() =>
     this.privateInference.available()
@@ -2510,7 +2510,7 @@ export class SessionHostComponent implements OnInit, OnDestroy {
       return (
         session.channels?.qa.title?.trim() ||
         session.title?.trim() ||
-        $localize`:@@sessionTabs.qaTitleDefault:Fragen zur Veranstaltung...`
+        $localize`:@@sessionTabs.qaTitleDefault:Fragen zur Veranstaltung …`
       );
     }
 
@@ -2522,7 +2522,7 @@ export class SessionHostComponent implements OnInit, OnDestroy {
     () =>
       this.session()?.channels?.qa.title ??
       this.session()?.title ??
-      $localize`:@@sessionTabs.qaTitleDefault:Fragen zur Veranstaltung...`,
+      $localize`:@@sessionTabs.qaTitleDefault:Fragen zur Veranstaltung …`,
   );
   readonly qaTitleDraft = signal('');
   readonly qaTitleEditing = signal(false);
@@ -3086,9 +3086,9 @@ export class SessionHostComponent implements OnInit, OnDestroy {
       case 'CONTROVERSIAL':
         return $localize`:@@sessionQa.sortHintControversial:Bei gleicher Stimmenzahl ergibt eine gleichmäßigere Verteilung auf Dafür und Dagegen einen höheren Sortierwert. Sind beide Seiten vertreten, steigt der Wert bei gleichem Verhältnis mit der Stimmenzahl. Hervorgehobene Fragen stehen zuerst.`;
       case 'TIME':
-        return $localize`:@@sessionQa.sortHintTime:Zeigt die neuesten Fragen zuerst. Hervorgehobene Fragen erscheinen zuerst und sind markiert.`;
+        return $localize`:@@sessionQa.sortHintTime:Hervorgehobene Fragen sind markiert und stehen ganz oben. Danach folgen die neuesten Fragen.`;
       default:
-        return $localize`:@@sessionQa.sortHintTop:Zeigt Fragen mit dem höchsten Stimmensaldo zuerst. Hervorgehobene Fragen erscheinen zuerst und sind markiert.`;
+        return $localize`:@@sessionQa.sortHintTop:Hervorgehobene Fragen sind markiert und stehen ganz oben. Danach folgen die Fragen mit dem höchsten Stimmensaldo.`;
     }
   });
   readonly qaWordCloudOpenLabel = computed(
@@ -3970,9 +3970,9 @@ export class SessionHostComponent implements OnInit, OnDestroy {
     const dialogRef = this.dialog.open(ConfirmLeaveDialogComponent, {
       data: {
         title: $localize`:@@sessionHost.moderationQuizJumpTitle:Ergebnis für alle zeigen?`,
-        message: $localize`:@@sessionHost.moderationQuizJumpMessage:Die laufende Ansicht wechselt für den Raum auf dieses frühere Ergebnis.`,
+        message: $localize`:@@sessionHost.moderationQuizJumpMessage:Alle sehen dann dieses frühere Ergebnis anstelle der aktuellen Ansicht.`,
         consequences: [
-          $localize`:@@sessionHost.moderationQuizJumpConsequence:Teilnehmende und Präsentation sehen diese Frage im Ergebnis.`,
+          $localize`:@@sessionHost.moderationQuizJumpConsequence:Die Frage und ihr Ergebnis erscheinen auf den Geräten der Teilnehmenden und in der Präsentation.`,
         ],
         confirmLabel: $localize`:@@sessionHost.moderationQuizJumpConfirm:Ergebnis zeigen`,
         cancelLabel: $localize`:@@sessionHost.moderationQuizJumpCancel:Abbrechen`,
@@ -4590,7 +4590,7 @@ export class SessionHostComponent implements OnInit, OnDestroy {
         );
       case 'numeric-round-worse':
         return quizSource(
-          $localize`:@@sessionHost.moderationQuizRoundWorse:In Runde 2 liegen ${fact.percentPoints}:delta: Prozentpunkte weniger im erwarteten Bereich`,
+          $localize`:@@sessionHost.moderationQuizRoundWorse:In Runde 2 sank der Anteil der Schätzungen im erwarteten Bereich um ${fact.percentPoints}:delta: Prozentpunkte`,
         );
       case 'numeric-round-farther':
         return quizSource(
@@ -4619,7 +4619,7 @@ export class SessionHostComponent implements OnInit, OnDestroy {
       case 'confidence-misconception':
         return fact.option
           ? quizSource(
-              $localize`:@@sessionHost.moderationQuizConfidenceMisconception:Selbstsicher falsch – mögliches Fehlkonzept`,
+              $localize`:@@sessionHost.moderationQuizConfidenceMisconception:Falsch trotz hoher Antwortsicherheit – mögliches Fehlkonzept`,
               truncateCompassLabelAtWord(fact.option, 72),
             )
           : quizSource(this.confidenceMisconceptionLabel(fact.count));
@@ -4642,7 +4642,7 @@ export class SessionHostComponent implements OnInit, OnDestroy {
         );
       case 'round-drop':
         return quizSource(
-          $localize`:@@sessionHost.moderationQuizRoundDrop:Runde 2 hat weniger richtige Antworten als Runde 1`,
+          $localize`:@@sessionHost.moderationQuizRoundDrop:In Runde 2 gab es weniger richtige Antworten als in Runde 1`,
         );
       case 'rating-low':
         return quizSource(
@@ -6112,8 +6112,8 @@ export class SessionHostComponent implements OnInit, OnDestroy {
 
   confidenceMisconceptionLabel(count: number): string {
     return count === 1
-      ? $localize`:@@sessionHost.confidenceMisconceptionSingular:1 selbstsicher falsche Antwort – mögliches Fehlkonzept`
-      : $localize`:@@sessionHost.confidenceMisconceptionPlural:${count}:count: selbstsicher falsche Antworten – mögliche Fehlkonzepte`;
+      ? $localize`:@@sessionHost.confidenceMisconceptionSingular:1 falsche Antwort bei hoher Sicherheit – mögliches Fehlkonzept`
+      : $localize`:@@sessionHost.confidenceMisconceptionPlural:${count}:count: falsche Antworten bei hoher Sicherheit – mögliche Fehlkonzepte`;
   }
 
   private confidenceExportDetails(result: ConfidenceResultDTO): string {
@@ -6124,7 +6124,7 @@ export class SessionHostComponent implements OnInit, OnDestroy {
       })
       .join(' ');
     const crossTab = result.crossTab;
-    const cross = $localize`:@@sessionHost.exportConfidenceCrossTab:Kreuz richtig/hoch ${crossTab.correctHigh}:correctHigh: · falsch/hoch ${crossTab.incorrectHigh}:incorrectHigh:`;
+    const cross = $localize`:@@sessionHost.exportConfidenceCrossTab:Hohe Antwortsicherheit · Richtig: ${crossTab.correctHigh}:correctHigh: · Falsch: ${crossTab.incorrectHigh}:incorrectHigh:`;
     const misconception =
       result.highConfidenceWrongCount > 0
         ? ` · ${this.confidenceMisconceptionLabel(result.highConfidenceWrongCount)}`
@@ -6546,7 +6546,7 @@ export class SessionHostComponent implements OnInit, OnDestroy {
             ? {
                 ...callout,
                 title: $localize`:@@sessionHost.qaQuickFeedbackPartialTitle:Q&A ist geöffnet`,
-                body: $localize`:@@sessionHost.qaQuickFeedbackPartialBody:Q&A ist bereit. Blitzlicht konnte noch nicht vollständig hinzugefügt werden. Du kannst es hier unter demselben Sessioncode erneut versuchen.`,
+                body: $localize`:@@sessionHost.qaQuickFeedbackPartialBody:Q&A ist bereit. Blitzlicht konnte noch nicht vollständig hinzugefügt werden. Du kannst es hier unter demselben Session-Code erneut versuchen.`,
                 retryLabel: $localize`:@@sessionHost.qaQuickFeedbackRetry:Blitzlicht hinzufügen`,
               }
             : callout,
@@ -7074,7 +7074,7 @@ export class SessionHostComponent implements OnInit, OnDestroy {
         title: $localize`:@@sessionLifecycle.previewTitle:Neues Sessionende bestätigen`,
         message:
           preview.purpose === 'GLOBAL_EXTENSION'
-            ? $localize`:@@sessionLifecycle.previewExtensionMessage:Nur das globale Sessionende wird verlängert.`
+            ? $localize`:@@sessionLifecycle.previewExtensionMessage:Nur der Endzeitpunkt der gesamten Session wird verschoben.`
             : qaFollowsNewSessionEnd
               ? $localize`:@@sessionLifecycle.previewInitialQaFollows:Teilnehmende können den Q&A-Kanal bis zum neuen Zeitpunkt nutzen. Danach kannst du die Fragen noch bis zum genannten Zeitpunkt einsehen.`
               : $localize`:@@sessionLifecycle.previewInitialMessage:Gespeichert wird der späteste Zugang für Teilnehmende. Die Fragen kannst du danach noch bis zum genannten Zeitpunkt einsehen.`,
@@ -8699,7 +8699,7 @@ export class SessionHostComponent implements OnInit, OnDestroy {
       title: $localize`:@@sessionHost.steeringCalloutTitle:Das ist gerade nicht angekommen`,
       body:
         hostSteeringFailureDetail(error) ??
-        $localize`:@@sessionHost.steeringCalloutBody:Kein Stress – so was passiert manchmal (kurzer Ruckler oder instabiles WLAN). Warte zwei, drei Sekunden und tippe auf »Nochmal probieren« – meist reicht das.`,
+        $localize`:@@sessionHost.steeringCalloutBody:Die Verbindung war möglicherweise kurz unterbrochen. Warte zwei bis drei Sekunden und wähle »Nochmal versuchen«.`,
       retry,
       errorRequestId: 'host.steering:failed',
       suggestedArea: 'LIVE_CONTROL',
@@ -8728,7 +8728,7 @@ export class SessionHostComponent implements OnInit, OnDestroy {
   private openHostSteeringCalloutForQaFailure(retry: () => void): void {
     this.hostSteeringCallout.set({
       title: $localize`:@@sessionHost.steeringCalloutQaTitle:Mit den Fragen klappt es gerade nicht`,
-      body: $localize`:@@sessionHost.steeringCalloutQaBody:Hier ist nichts kaputt – es hat nur gerade nicht geklappt. Kurz durchatmen, 2–3 Sekunden warten, dann »Nochmal probieren« – oft läuft es gleich wieder.`,
+      body: $localize`:@@sessionHost.steeringCalloutQaBody:Warte zwei bis drei Sekunden und wähle »Nochmal versuchen«.`,
       retry,
       errorRequestId: 'host.qa:failed',
       suggestedArea: 'QA',
@@ -8804,7 +8804,7 @@ export class SessionHostComponent implements OnInit, OnDestroy {
   private openHostSteeringCalloutForExpiredHostAccess(): void {
     this.hostSteeringCallout.set({
       title: $localize`:@@sessionHost.steeringCalloutExportAccessTitle:Host-Zugang abgelaufen`,
-      body: $localize`:@@sessionHost.steeringCalloutExportAccessBody:PDF und CSV brauchen hier einen gültigen Host-Zugang. Den Nachbesprechungsplan holst du in der Quizsammlung über »Nachbesprechungsplan herunterladen«.`,
+      body: $localize`:@@sessionHost.steeringCalloutExportAccessBody:PDF und CSV brauchen hier einen gültigen Host-Zugang. Den Nachbesprechungsplan holst du in der Quiz-Sammlung über »Nachbesprechungsplan herunterladen«.`,
       errorRequestId: 'host.export:access-expired',
       suggestedArea: 'PDF_OR_EXPORT',
     });
@@ -8814,7 +8814,7 @@ export class SessionHostComponent implements OnInit, OnDestroy {
   private openHostSteeringCalloutForExportFailure(retry: () => void): void {
     this.hostSteeringCallout.set({
       title: $localize`:@@sessionHost.steeringCalloutExportTitle:Export noch nicht bereit`,
-      body: $localize`:@@sessionHost.steeringCalloutExportBody:PDF- oder Excel-Export ist diesmal nicht durchgekommen. Warte ein paar Sekunden und tippe auf »Nochmal probieren« – meist klappt’s beim zweiten Anlauf.`,
+      body: $localize`:@@sessionHost.steeringCalloutExportBody:Der PDF- oder CSV-Export ist fehlgeschlagen. Warte ein paar Sekunden und wähle »Nochmal versuchen«.`,
       retry,
       errorRequestId: 'host.export:failed',
       suggestedArea: 'PDF_OR_EXPORT',
@@ -8825,7 +8825,7 @@ export class SessionHostComponent implements OnInit, OnDestroy {
   private openHostSteeringCalloutForExportConflict(retry: () => void): void {
     this.hostSteeringCallout.set({
       title: $localize`:@@sessionHost.steeringCalloutExportConflictTitle:Fragenwand hat sich geändert`,
-      body: $localize`:@@sessionHost.steeringCalloutExportConflictBody:Während des Exports sind neue Stimmen oder Statusänderungen eingegangen. Der unvollständige Abruf wurde verworfen. Tippe auf »Nochmal probieren«, um einen neuen vollständigen Export zu starten.`,
+      body: $localize`:@@sessionHost.steeringCalloutExportConflictBody:Während des Exports sind neue Stimmen oder Statusänderungen eingegangen. Der unvollständige Abruf wurde verworfen. Tippe auf »Nochmal versuchen«, um einen neuen vollständigen Export zu starten.`,
       retry,
       errorRequestId: 'host.export:conflict',
       suggestedArea: 'PDF_OR_EXPORT',
@@ -10574,13 +10574,13 @@ export class SessionHostComponent implements OnInit, OnDestroy {
     const roomCountdownEnded = this.countdownEnded();
     if (blockingCount === 1) {
       return roomCountdownEnded
-        ? $localize`:@@sessionHost.timerAccommodationBlockingOneForce:Eine Person nutzt ihre »10× Zeit«. »Trotzdem freigeben« beendet ihr persönliches Fenster.`
-        : $localize`:@@sessionHost.timerAccommodationBlockingOne:Eine Person nutzt ihre »10× Zeit«. Warte auf den Raum-Countdown oder bis die »10× Zeit« endet.`;
+        ? $localize`:@@sessionHost.timerAccommodationBlockingOneForce:Eine Person nutzt »10× Zeit«. Mit »Trotzdem freigeben« beendest du ihre persönliche Antwortzeit.`
+        : $localize`:@@sessionHost.timerAccommodationBlockingOne:Eine Person nutzt »10× Zeit«. Warte, bis der gemeinsame Countdown oder die verlängerte Antwortzeit abläuft.`;
     }
     if (blockingCount > 1) {
       return roomCountdownEnded
-        ? $localize`:@@sessionHost.timerAccommodationBlockingManyForce:${formatLocaleCount(blockingCount, this.localeId)}:count: Personen nutzen ihre »10× Zeit«. »Trotzdem freigeben« beendet ihre persönlichen Fenster.`
-        : $localize`:@@sessionHost.timerAccommodationBlockingMany:${formatLocaleCount(blockingCount, this.localeId)}:count: Personen nutzen ihre »10× Zeit«. Warte auf den Raum-Countdown oder bis die »10× Zeit« endet.`;
+        ? $localize`:@@sessionHost.timerAccommodationBlockingManyForce:${formatLocaleCount(blockingCount, this.localeId)}:count: Personen nutzen »10× Zeit«. Mit »Trotzdem freigeben« beendest du ihre persönliche Antwortzeit.`
+        : $localize`:@@sessionHost.timerAccommodationBlockingMany:${formatLocaleCount(blockingCount, this.localeId)}:count: Personen nutzen »10× Zeit«. Warte, bis der gemeinsame Countdown oder die verlängerte Antwortzeit abläuft.`;
     }
     if (count === 1) {
       return $localize`:@@sessionHost.timerAccommodationPendingOne:Eine Person antwortet ohne persönliche Frist. »Ergebnis zeigen« beendet ihre Eingabe.`;
@@ -10896,7 +10896,7 @@ export class SessionHostComponent implements OnInit, OnDestroy {
       ACTIVE: $localize`Abstimmung läuft`,
       PAUSED: $localize`Pausiert`,
       RESULTS: $localize`Ergebnisse werden angezeigt`,
-      DISCUSSION: $localize`Diskussionsphase – Austausch vor zweiter Runde`,
+      DISCUSSION: $localize`Diskussionsphase – Austausch vor der zweiten Runde`,
       FINISHED: $localize`Session beendet`,
     };
     return labels[status] ?? status;
@@ -10910,7 +10910,7 @@ export class SessionHostComponent implements OnInit, OnDestroy {
     if (connectedCount >= totalParticipantCount) {
       return $localize`:@@sessionHost.readingReadyProgressAll:${readyCount}:readyCount: von ${connectedCount}:connectedCount: bereit`;
     }
-    return $localize`${readyCount} von ${connectedCount} verbunden bereit · ${totalParticipantCount} insgesamt`;
+    return $localize`${readyCount} von ${connectedCount} verbundenen Personen bereit · ${totalParticipantCount} insgesamt`;
   }
 
   readingReadyReleaseHint(connectedCount: number, totalParticipantCount: number): string {
@@ -11272,8 +11272,8 @@ export class SessionHostComponent implements OnInit, OnDestroy {
 
   numericRoundDeltaCaption(roundComparison: NumericRoundComparisonDTO): string {
     return roundComparison.medianDelta !== null && roundComparison.medianDelta !== undefined
-      ? $localize`:@@sessionHost.numericMedianDeltaCaption:Median-Veränderung`
-      : $localize`:@@sessionHost.numericMeanDeltaCaption:Mittelwert-Veränderung`;
+      ? $localize`:@@sessionHost.numericMedianDeltaCaption:Änderung des Medians`
+      : $localize`:@@sessionHost.numericMeanDeltaCaption:Änderung des Mittelwerts`;
   }
 
   numericRoundDeltaLabel(
@@ -11349,7 +11349,7 @@ export class SessionHostComponent implements OnInit, OnDestroy {
         );
       } else {
         parts.push(
-          $localize`:@@sessionHost.numericInterpretationRoundMixed:Runde 2 ist gemischt: näher und weiter entfernte Schätzungen halten sich im Paarvergleich die Waage.`,
+          $localize`:@@sessionHost.numericInterpretationRoundMixed:Im Paarvergleich sind in Runde 2 genauso viele Schätzungen näher am Referenzwert wie weiter davon entfernt.`,
         );
       }
     } else if (
@@ -11920,7 +11920,7 @@ export class SessionHostComponent implements OnInit, OnDestroy {
   qaStatusTooltip(status: QaQuestionDTO['status']): string {
     switch (status) {
       case 'PINNED':
-        return $localize`:@@sessionQa.statusPinnedTooltip:Angepinnt: Diese Frage hebst du hervor. Sie gilt als »Wird gerade besprochen«.`;
+        return $localize`:@@sessionQa.statusPinnedTooltip:Du hast diese Frage hervorgehoben. Sie gilt als »Wird gerade besprochen«.`;
       case 'ARCHIVED':
         return $localize`:@@sessionQa.statusArchivedTooltip:Archiviert: Diese Frage ist als beantwortet markiert und liegt im Archiv.`;
       default:
@@ -11929,7 +11929,7 @@ export class SessionHostComponent implements OnInit, OnDestroy {
   }
 
   qaPinnedSummaryTooltip(): string {
-    return $localize`:@@sessionQa.summaryPinnedTooltip:Angepinnt: Diese Fragen hebst du hervor. Sie gelten als »Wird gerade besprochen«.`;
+    return $localize`:@@sessionQa.summaryPinnedTooltip:Du hast diese Fragen hervorgehoben. Sie gelten als »Wird gerade besprochen«.`;
   }
 
   qaTotalSummaryAria(): string {
@@ -11949,7 +11949,7 @@ export class SessionHostComponent implements OnInit, OnDestroy {
   }
 
   qaPinnedSummaryAria(): string {
-    return $localize`:@@sessionQa.summaryPinnedAria:${this.formatCount(this.qaPinnedCount())}:count: angepinnte Fragen`;
+    return $localize`:@@sessionQa.summaryPinnedAria:${this.formatCount(this.qaPinnedCount())}:count: hervorgehobene Fragen`;
   }
 
   qaPendingSummaryAria(): string {
@@ -12179,10 +12179,10 @@ export class SessionHostComponent implements OnInit, OnDestroy {
 
   qaPassagesRedactedAria(isoDate?: string | null): string {
     if (!isoDate) {
-      return $localize`:@@sessionQa.badgePassagesRedactedAria:Passagen durch Moderation geschwärzt`;
+      return $localize`:@@sessionQa.badgePassagesRedactedAria:Passagen von der Moderation geschwärzt`;
     }
     const when = this.formatQaRedactedAt(isoDate);
-    return $localize`:@@sessionQa.badgePassagesRedactedAriaAt:Passagen durch Moderation geschwärzt am ${when}:when:`;
+    return $localize`:@@sessionQa.badgePassagesRedactedAriaAt:Passagen von der Moderation geschwärzt am ${when}:when:`;
   }
 
   qaActionLabel(
@@ -15198,7 +15198,7 @@ export class SessionHostComponent implements OnInit, OnDestroy {
       if (!this.consumeHostUnauthorized(error)) {
         this.snackBar.open(
           automatic
-            ? $localize`:@@sessionQa.autoLabelSaveError:Die Auswahl für das automatische Labeling konnte nicht gespeichert werden.`
+            ? $localize`:@@sessionQa.autoLabelSaveError:Die Einstellungen für die automatische Vergabe von Labels konnten nicht gespeichert werden.`
             : $localize`:@@sessionQa.labelCatalogSaveError:Der Label-Katalog konnte nicht gespeichert werden.`,
           '',
           { duration: 5000 },
@@ -16863,7 +16863,7 @@ export class SessionHostComponent implements OnInit, OnDestroy {
           title: this.qaReleasePendingDialogTitle(pendingSnapshot.pendingCount),
           message: this.qaReleasePendingDialogMessage(pendingSnapshot.pendingCount),
           consequences: [
-            $localize`:@@sessionQa.releaseAllDialogWordCloudWarning:Die Wortwolke kann dadurch von Teilnehmenden eingesehen werden.`,
+            $localize`:@@sessionQa.releaseAllDialogWordCloudWarning:Dadurch können die Teilnehmenden die Wortwolke sehen.`,
           ],
           confirmLabel: this.qaReleasePendingActionLabel(pendingSnapshot.pendingCount),
           cancelLabel: $localize`:@@sessionQa.releaseAllDialogCancel:Abbrechen`,
@@ -17563,7 +17563,7 @@ export class SessionHostComponent implements OnInit, OnDestroy {
       }
 
       const rows: string[] = [
-        $localize`:@@sessionQa.exportHeader:Nr.;Frage-ID;Status;Statusbezeichnung;Autor;Team;Frage;Score;Positive Stimmen;Negative Stimmen;Stimmen gesamt;Wilson-Score;Kontroverse-Score;Umstritten;Hervorgehoben;Erstellt am`,
+        $localize`:@@sessionQa.exportHeader:Nr.;Frage-ID;Status;Statusbezeichnung;Autor;Team;Frage;Stimmensaldo;Positive Stimmen;Negative Stimmen;Stimmen gesamt;Wilson-Score;Wert für geteilte Stimmen;Geteilte Stimmen;Hervorgehoben;Erstellt am`,
       ];
 
       for (const [index, question] of questions.entries()) {
@@ -17735,7 +17735,7 @@ export class SessionHostComponent implements OnInit, OnDestroy {
         if (!snapshot) {
           this.hostSteeringCallout.set({
             title: $localize`:@@sessionHost.sessionEndStatusUnknownTitle:Session-Status unklar`,
-            body: $localize`:@@sessionHost.sessionEndStatusUnknownBody:Der Server hat das Ende noch nicht bestätigt. Prüfe den aktuellen Session-Status.`,
+            body: $localize`:@@sessionHost.sessionEndStatusUnknownBody:Der Server hat das Ende der Session noch nicht bestätigt. Prüfe den aktuellen Status.`,
             retryLabel: $localize`:@@sessionHost.sessionEndStatusRetry:Status prüfen`,
             errorRequestId: 'host.end:status-unknown',
             suggestedArea: 'LIVE_CONTROL',

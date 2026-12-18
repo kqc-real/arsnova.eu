@@ -1012,7 +1012,7 @@ describe('FeedbackHostComponent', () => {
     fixture.detectChanges();
 
     expect(fixture.nativeElement.querySelector('.feedback-host__tempo-help')).toBeTruthy();
-    expect(fixture.nativeElement.textContent).toContain('Schweigen gilt als Zustimmung');
+    expect(fixture.nativeElement.textContent).toContain('Alle Aktiven starten bei 🙂');
     expect(fixture.nativeElement.textContent).toContain('ab drei Aktiven');
     expect(fixture.nativeElement.querySelectorAll('.cdk-focus-trap-anchor')).toHaveLength(2);
     expect(

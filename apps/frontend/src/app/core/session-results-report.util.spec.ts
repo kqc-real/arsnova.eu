@@ -363,10 +363,10 @@ describe('buildSessionResultsReportHtml', () => {
       { localeId: 'de' },
     );
 
-    expect(html).toContain('Selbsteinschätzung wird nicht erhoben für Frage 1 (Umfrage).');
+    expect(html).toContain('Für Frage 1 (Umfrage) wird keine Selbsteinschätzung erhoben.');
     expect(html).toContain('Die Selbsteinschätzung war in diesem Quiz für Frage 2 deaktiviert.');
     expect(html).toContain('Selbsteinschätzung wird für den Fragetyp »Umfrage« nicht angeboten.');
-    expect(html).toContain('Selbsteinschätzung von dir in diesem Quiz deaktiviert.');
+    expect(html).toContain('Die Selbsteinschätzung war für diese Frage deaktiviert.');
   });
 
   it('formatiert Scores und Zeitstempel einheitlich', () => {

@@ -486,7 +486,7 @@ export class FeedbackVoteComponent implements OnInit, OnDestroy {
   private localizeFeedbackLoadError(error: unknown): string {
     const message = (error as { message?: string } | null)?.message ?? '';
     if (message.includes('geschlossen')) {
-      return $localize`:@@sessionTabs.quickFeedbackClosedNotice:Der Blitzlicht-Kanal wurde von der Lehrperson geschlossen. Neue Abstimmungen sind gerade nicht möglich.`;
+      return $localize`:@@sessionTabs.quickFeedbackClosedNotice:Die Moderation hat den Blitzlicht-Kanal geschlossen. Neue Abstimmungen sind gerade nicht möglich.`;
     }
     return $localize`:@@feedback.voteMissing:Feedback-Runde nicht gefunden oder abgelaufen.`;
   }

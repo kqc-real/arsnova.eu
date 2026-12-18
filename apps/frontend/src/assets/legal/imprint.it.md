@@ -4,7 +4,7 @@ Queste note legali riguardano l’istanza di riferimento [arsnova.eu](https://ar
 
 Informazioni fornite ai sensi dell’articolo 5 della legge tedesca sui servizi digitali (Digitale-Dienste-Gesetz, DDG)
 
-## Fornitore e prestatore di servizi
+## Gestore del sito e prestatore di servizi
 
 Prof. Dr.-Ing. habil. Klaus Quibeldey-Cirkel\
 IU Internationale Hochschule · Duales Studium\
@@ -14,7 +14,7 @@ Germania
 
 Il sito arsnova.eu è offerto nell’ambito dell’attività professionale del Prof. Dr.-Ing. habil. Klaus Quibeldey-Cirkel.
 
-## Contatto
+## Contatti
 
 E-mail: [mail@arsnova.eu](mailto:mail@arsnova.eu)\
 Sito web: [https://arsnova.eu](https://arsnova.eu)\
@@ -27,7 +27,7 @@ Juri-Gagarin-Ring 152, 99084 Erfurt, Germania
 
 ## Responsabilità per i contenuti
 
-In qualità di prestatore di servizi, siamo responsabili dei **nostri contenuti** su arsnova.eu ai sensi delle leggi generali. Secondo le disposizioni di legge applicabili, i prestatori di servizi non sono tenuti a controllare in generale le informazioni di terzi trasmesse o memorizzate né a ricercare circostanze che indichino un’attività illecita. Restano invariati gli obblighi di rimozione delle informazioni o di blocco del loro utilizzo previsti dalle leggi generali. La responsabilità in questo ambito è possibile solo dal momento in cui veniamo a conoscenza di una violazione concreta. Quando veniamo a conoscenza di una violazione, rimuoviamo tempestivamente i contenuti interessati.
+In qualità di prestatore di servizi, siamo responsabili dei **nostri contenuti** su arsnova.eu ai sensi delle leggi generali. Secondo le disposizioni di legge applicabili, i prestatori di servizi non sono tenuti a controllare in generale le informazioni di terzi trasmesse o memorizzate né a ricercare circostanze che indichino un’attività illecita. Restano invariati gli obblighi di rimozione delle informazioni o di blocco del loro utilizzo previsti dalle leggi generali. In questi casi possiamo essere ritenuti responsabili solo a partire dal momento in cui veniamo a conoscenza di una violazione concreta. Quando veniamo a conoscenza di una violazione, rimuoviamo tempestivamente i contenuti interessati.
 
 ## Responsabilità per i link
 

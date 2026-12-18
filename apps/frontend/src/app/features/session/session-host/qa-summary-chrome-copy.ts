@@ -44,13 +44,13 @@ export function localizeQaSummaryFallbackReason(
     case 'permission_changed':
       return $localize`:@@sessionHost.moderationSummaryFallbackPermissionChanged:Die Berechtigung für die Zusammenfassung hat sich geändert.`;
     case 'purged':
-      return $localize`:@@sessionHost.moderationSummaryFallbackPurged:Die Sitzungsdaten wurden entfernt.`;
+      return $localize`:@@sessionHost.moderationSummaryFallbackPurged:Die Daten der Session wurden entfernt.`;
     case 'busy':
     case 'queue_full':
-      return $localize`:@@sessionHost.moderationSummaryFallbackBusy:Der Zusammenfassungsdienst ist gerade ausgelastet.`;
+      return $localize`:@@sessionHost.moderationSummaryFallbackBusy:Der Dienst für KI-Zusammenfassungen ist gerade ausgelastet.`;
     case 'unavailable':
     case 'circuit_open':
-      return $localize`:@@sessionHost.moderationSummaryFallbackUnavailable:Der Zusammenfassungsdienst ist gerade nicht erreichbar.`;
+      return $localize`:@@sessionHost.moderationSummaryFallbackUnavailable:Der Dienst für KI-Zusammenfassungen ist gerade nicht erreichbar.`;
     case 'source_changed':
       return $localize`:@@sessionHost.moderationSummaryFallbackSourceChanged:Die Daten haben sich seit der Anfrage geändert.`;
     case 'timeout':
@@ -75,13 +75,13 @@ export function localizeQaSummaryChromeLimitation(text: string): string {
     case 'Die Zusammenfassung ist gerade nicht verfügbar.':
       return $localize`:@@sessionHost.moderationSummaryFailed:Die Zusammenfassung ist gerade nicht verfügbar.`;
     case 'Die Zusammenfassung ist unsicher.':
-      return $localize`:@@sessionHost.moderationSummaryUncertain:Die Zusammenfassung ist unsicher.`;
+      return $localize`:@@sessionHost.moderationSummaryUnreliable:Die Zusammenfassung ist unsicher.`;
     case 'Kein privater Inferenzserver konfiguriert.':
       return $localize`:@@sessionHost.moderationSummaryUnconfigured:Kein privater Inferenzserver konfiguriert.`;
     case 'Öffentliche SaaS-LLM-Endpunkte sind nicht zulässig.':
       return $localize`:@@sessionHost.moderationSummarySaasBlocked:Öffentliche SaaS-LLM-Endpunkte sind nicht zulässig.`;
     case 'Die Zusammenfassungsanfrage war ungültig.':
-      return $localize`:@@sessionHost.moderationSummaryInvalidRequest:Die Zusammenfassungsanfrage war ungültig.`;
+      return $localize`:@@sessionHost.moderationSummaryInvalidRequest:Die Anfrage für die Zusammenfassung war ungültig.`;
     case 'Die Modellantwort war zu groß.':
       return $localize`:@@sessionHost.moderationSummaryModelTooLarge:Die Modellantwort war zu groß.`;
     case 'Die Modellantwort war ungültig.':
@@ -89,9 +89,9 @@ export function localizeQaSummaryChromeLimitation(text: string): string {
     case 'Aussagen ohne belegte Quelle wurden entfernt.':
       return $localize`:@@sessionHost.moderationSummaryDroppedUnsourced:Aussagen ohne belegte Quelle wurden entfernt.`;
     case 'Nur sichtbare Q&A-Fragen, keine Teilnehmendenbewertung.':
-      return $localize`:@@sessionHost.moderationSummaryVisibleOnly:Nur sichtbare Q&A-Fragen, keine Teilnehmendenbewertung.`;
+      return $localize`:@@sessionHost.moderationSummaryVisibleOnly:Die Zusammenfassung berücksichtigt nur sichtbare Q&A-Fragen und bewertet keine Teilnehmenden.`;
     case 'Modell nicht rechtzeitig; lokale Kurzfassung.':
-      return $localize`:@@sessionHost.moderationSummaryExtractiveTimeout:Modell nicht rechtzeitig; lokale Kurzfassung.`;
+      return $localize`:@@sessionHost.moderationSummaryExtractiveTimeout:Das Modell hat nicht rechtzeitig geantwortet. Du siehst die lokal erstellte Kurzfassung.`;
     case 'Lokale Kurzfassung.':
       return $localize`:@@sessionHost.moderationSummaryExtractiveFallback:Lokale Kurzfassung.`;
     case 'Gemini hat zu lange gedauert.':

@@ -101,9 +101,9 @@
             Mehr zu Nutzen und Hintergründen
           </h2>
           <p class="help-info-landing__body" i18n="@@help.infoLandingBody">
-            Auf der Informationsseite findest du Einsatzmöglichkeiten, die Steuerung vom Smartphone,
-            Hinweise zu Datenschutz und Barrierefreiheit sowie die Abgrenzung zu anderen
-            Audience-Response-Systemen.
+            Auf der Informationsseite findest du Einsatzmöglichkeiten, Tipps zur Steuerung per
+            Smartphone, Hinweise zu Datenschutz und Barrierefreiheit sowie einen Vergleich mit
+            anderen Audience-Response-Systemen.
           </p>
           <div class="help-info-landing__links">
             <app-info-landing-link
@@ -174,8 +174,8 @@
                   sechsstelligen Code oder QR-Code. In der Host-Ansicht zeigst du die nächste Frage,
                   startest die Antwortphase und gibst das Ergebnis frei. Tipp: Teste die Vorschau
                   vor dem ersten Einsatz einmal auf einem zweiten Gerät. Beim Start der Präsentation
-                  kannst du per QR Smartphone oder Tablet verbinden und die Session frei im Raum
-                  steuern.
+                  kannst du dein Smartphone oder Tablet per QR-Code verbinden und die Session frei
+                  im Raum steuern.
                 </p>
               </div>
             </mat-expansion-panel>
@@ -188,18 +188,20 @@
               </mat-expansion-panel-header>
               <div class="help-panel__body" [attr.inert]="hostPairingPanel.expanded ? null : ''">
                 <p i18n="@@help.hostPairingBody">
-                  Beim Start der Präsentation verbindest du Smartphone oder Tablet per QR. Die
-                  Verbindung bestätigst du zuerst am Host-Gerät. Danach bleibt die Präsentation auf
-                  dem Beamer, und du gehst frei durch den Raum. Das Gerät steuert die laufende
-                  Veranstaltung: Fragen, Ergebnisse, Q&amp;A, Blitzlicht und »Gesamte Session
-                  beenden«. Nicht aber: Quiz bearbeiten oder löschen. Die Steuerung kannst du ad hoc
-                  einer vertrauenswürdigen Person aus Tutorium, Assistenz oder Moderation übergeben.
+                  Beim Start der Präsentation verbindest du dein Smartphone oder Tablet per QR-Code.
+                  Die Verbindung bestätigst du zuerst am Host-Gerät. Danach bleibt die Präsentation
+                  auf dem Beamer, und du gehst frei durch den Raum. Damit steuerst du Fragen,
+                  Ergebnisse, Q&amp;A und Blitzlicht. Über »Gesamte Session beenden« kannst du die
+                  Veranstaltung beenden. Quizze kannst du auf diesem Weg weder bearbeiten noch
+                  löschen. Die Steuerung kannst du ad hoc einer vertrauenswürdigen Person aus
+                  Tutorium, Assistenz oder Moderation übergeben.
                 </p>
                 <p i18n="@@help.hostPairingWhy">
                   Andere Systeme bieten oft eine Fernbedienung mit extra Login oder nur als
-                  Folienklicker. Bei uns braucht das Handy kein Konto. Du zeigst den QR am Laptop
-                  und bestätigst dort die Verbindung. So kannst du das Gerät einer Assistenz in die
-                  Hand geben, ohne Passwörter zu teilen. Deine Quiz-Sammlung bleibt am Laptop.
+                  Folienklicker. Bei uns braucht das Handy kein Konto. Du zeigst den QR-Code am
+                  Laptop und bestätigst dort die Verbindung. So kannst du das Gerät einer Assistenz
+                  in die Hand geben, ohne Passwörter zu teilen. Deine Quiz-Sammlung bleibt am
+                  Laptop.
                 </p>
               </div>
             </mat-expansion-panel>
@@ -207,7 +209,7 @@
             <mat-expansion-panel #hostFinishPanel class="help-panel">
               <mat-expansion-panel-header>
                 <mat-panel-title i18n="@@help.hostFinishTitle"
-                  >Wie beende und werte ich eine Session aus?</mat-panel-title
+                  >Wie beende ich eine Session und werte sie aus?</mat-panel-title
                 >
               </mat-expansion-panel-header>
               <div class="help-panel__body" [attr.inert]="hostFinishPanel.expanded ? null : ''">
@@ -233,11 +235,12 @@
               </mat-expansion-panel-header>
               <div class="help-panel__body" [attr.inert]="hostFormatsPanel.expanded ? null : ''">
                 <p i18n="@@help.hostFormatsBody">
-                  Zur Verfügung stehen Single Choice, Multiple Choice, Kurzantwort, Freitext
-                  (Wortwolke), Umfrage, Bewertungsskala und numerische Schätzfrage. Bei bewertbaren
-                  Fragen kann anschließend eine Selbsteinschätzung auf einer Skala von 1 bis 5
-                  folgen. Sie verändert die Punktzahl nicht, macht aber gefestigtes Wissen, fragiles
-                  Wissen und mögliche Fehlkonzepte sichtbar.
+                  Du kannst zehn Fragetypen verwenden. Neben Single Choice, Multiple Choice,
+                  Kurzantwort, Freitext (Wortwolke), Umfrage, Bewertungsskala und numerischer
+                  Schätzfrage gibt es auch Zuordnung, Reihenfolge und Kategorisierung. Bei
+                  bewertbaren Fragen kann anschließend eine Selbsteinschätzung auf einer Skala von 1
+                  bis 5 folgen. Sie verändert die Punktzahl nicht, macht aber gefestigtes Wissen,
+                  fragiles Wissen und mögliche Fehlkonzepte sichtbar.
                 </p>
               </div>
             </mat-expansion-panel>
@@ -257,8 +260,8 @@
                   Veränderungen sichtbar.
                 </p>
                 <p i18n="@@help.hostModerationTimer">
-                  Beim Timer können Teilnehmende mehr Zeit wählen. Nach dem Countdown gibt es nur
-                  Mindestpunkte – das reicht selten nach vorn.
+                  Teilnehmende können bei Bedarf mehr Zeit wählen. Für richtige Antworten nach
+                  Ablauf des regulären Countdowns gibt es nur die Mindestpunkte.
                 </p>
               </div>
             </mat-expansion-panel>
@@ -301,18 +304,18 @@
                   @if (privateInference.available()) {
                     <ng-container i18n="@@help.hostQaBody"
                       >Neue Beiträge können zunächst zurückgehalten und erst nach deiner Freigabe
-                      veröffentlicht werden. Du kannst Fragen freigeben, anheften, archivieren oder
-                      entfernen. Positive und negative Bewertungen sowie verschiedene Sortierungen
-                      helfen dir bei der Priorisierung; die Wortwolke macht wiederkehrende Themen
-                      für die Präsentation sichtbar.</ng-container
+                      veröffentlicht werden. Du kannst Fragen freigeben, hervorheben, archivieren
+                      oder entfernen. Positive und negative Bewertungen sowie verschiedene
+                      Sortierungen helfen dir, Prioritäten zu setzen. Die Wortwolke macht
+                      wiederkehrende Themen für die Präsentation sichtbar.</ng-container
                     >
                   } @else {
                     <ng-container i18n="@@help.hostQaBody.withoutInference"
                       >Neue Beiträge können zunächst zurückgehalten und erst nach deiner Freigabe
-                      veröffentlicht werden. Du kannst Fragen freigeben, anheften, archivieren oder
-                      entfernen. Positive und negative Bewertungen sowie verschiedene Sortierungen
-                      helfen dir bei der Priorisierung. Die Wortwolke kann ähnliche Beiträge für die
-                      Präsentation gruppieren.</ng-container
+                      veröffentlicht werden. Du kannst Fragen freigeben, hervorheben, archivieren
+                      oder entfernen. Positive und negative Bewertungen sowie verschiedene
+                      Sortierungen helfen dir, Prioritäten zu setzen. Die Wortwolke kann ähnliche
+                      Beiträge für die Präsentation gruppieren.</ng-container
                     >
                   }
                 </p>
@@ -352,13 +355,12 @@
                   In der Quiz-Sammlung bearbeitest und sortierst du Fragen, prüfst die Vorschau und
                   importierst oder exportierst Quizze als JSON. Über »Sammlung teilen« erzeugst du
                   einen Sync-Link, mit dem andere Geräte dieselbe Sammlung nutzen können. Mit
-                  »Teilen beenden« setzt du eine ausprobierte Freigabe zurück; deine Quizze bleiben
-                  auf diesem Gerät. Auf der Startseite fügst du unter »Geteilte Sammlung nutzen«
-                  einen empfangenen Link ein. Im Quiz-Editor kannst du Lernziele selbst anlegen und
-                  bearbeiten. Über »Quiz mit KI erstellen« kannst du Vorlagen in einem externen Chat
-                  nutzen und das fertige JSON in {{ instanceName }} einfügen. Beim Session-Start
-                  konfigurierst du unter anderem Stil, Rangliste, Sound, Teams, Nicknamen, Timer und
-                  Bonus-Codes.
+                  »Teilen beenden« hebst du die Freigabe auf. Deine Quizze bleiben auf diesem Gerät.
+                  Auf der Startseite fügst du unter »Geteilte Sammlung nutzen« einen empfangenen
+                  Link ein. Im Quiz-Editor kannst du Lernziele selbst anlegen und bearbeiten. Über
+                  »Quiz mit KI erstellen« kannst du Vorlagen in einem externen Chat nutzen und das
+                  fertige JSON in {{ instanceName }} einfügen. Beim Session-Start konfigurierst du
+                  unter anderem Stil, Rangliste, Sound, Teams, Nicknamen, Timer und Bonus-Codes.
                 </p>
               </div>
             </mat-expansion-panel>
@@ -401,7 +403,7 @@
                 <p i18n="@@help.participantJoinBody">
                   Scanne den QR-Code oder öffne {{ instanceName }} und gib den sechsstelligen Code
                   ein. Du brauchst kein Konto. Je nach Einstellung der Veranstaltungsleitung nimmst
-                  du anonym, mit einem vorgegebenen Nickname oder mit einem selbst gewählten Namen
+                  du anonym, mit einem vorgegebenen Namen oder mit einem selbst gewählten Namen
                   teil.
                 </p>
               </div>
@@ -486,7 +488,7 @@
                 <p i18n="@@help.participantSecondRoundBody">
                   Bei Peer Instruction beantwortest du die Frage zunächst allein. Anschließend
                   diskutierst du mit anderen Teilnehmenden und stimmst ein zweites Mal ab. Sende
-                  deine Antwort auch in der zweiten Runde erneut ab; sie darf sich von deiner ersten
+                  deine Antwort in der zweiten Runde erneut ab. Sie darf sich von deiner ersten
                   Antwort unterscheiden.
                 </p>
               </div>

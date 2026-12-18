@@ -382,7 +382,7 @@ export function getSessionResultsReportLabelsDe(): SessionResultsReportLabels {
     feedbackWouldRepeatNo: 'Nein',
     confidenceTitle: 'Lernstand und Selbsteinschätzung',
     confidenceLead:
-      'Korrektheit und Selbsteinschätzung zusammen zeigen gefestigtes Wissen, Wissenslücken und mögliche Fehlkonzepte.',
+      'Antworten und Selbsteinschätzungen geben Hinweise auf gefestigtes Wissen, Wissenslücken und mögliche Fehlkonzepte.',
     confidencePriorityAlert: 'Nachbesprechung empfohlen',
     coverActionTitle: 'Das solltest du nachbesprechen',
     coverActionWrongTemplate: '{0} von {1} falsch und sicher',
@@ -407,16 +407,16 @@ export function getSessionResultsReportLabelsDe(): SessionResultsReportLabels {
     confidenceIncludedQuestions: 'Ausgewertete Fragen',
     confidenceSuppressedQuestions: 'Nicht aggregiert (<5 Antworten mit Selbsteinschätzung)',
     confidenceCoverageTemplate:
-      'Selbsteinschätzung wurde bei {0} von {1} Fragen erhoben. Dabei entstanden {2} Antworten.',
+      'Bei {0} von {1} Fragen wurde die Selbsteinschätzung erhoben. Dazu gingen {2} Antworten ein.',
     confidenceCoverageFormulaTemplate:
       '{0} Fragen × {1} Teilnehmende = {2} Antworten mit Selbsteinschätzung.',
     confidenceNotCollectedTemplate: 'Keine auswertbare Selbsteinschätzung für {0}.',
-    confidenceNotSupportedTemplate: 'Selbsteinschätzung wird nicht erhoben für {0}.',
+    confidenceNotSupportedTemplate: 'Für {0} wird keine Selbsteinschätzung erhoben.',
     confidenceDisabledTemplate: 'Die Selbsteinschätzung war in diesem Quiz für {0} deaktiviert.',
     confidenceNotCollectedForQuestion: 'Für diese Frage wurde keine Selbsteinschätzung erhoben.',
     confidenceNotSupportedForQuestion:
       'Selbsteinschätzung wird für den Fragetyp »{0}« nicht angeboten.',
-    confidenceDisabledForQuestion: 'Selbsteinschätzung von dir in diesem Quiz deaktiviert.',
+    confidenceDisabledForQuestion: 'Die Selbsteinschätzung war für diese Frage deaktiviert.',
     confidencePrioritiesTitle: 'Priorität für die Nachbesprechung',
     confidencePriorityRuleTemplate:
       '{0} Fragen werden zur Nachbesprechung empfohlen. Mindestens 2 Personen und mindestens 10 % antworteten falsch und mit hoher Sicherheit. Einzelne Fälle werden nur zur Information angezeigt.',
@@ -427,7 +427,7 @@ export function getSessionResultsReportLabelsDe(): SessionResultsReportLabels {
     countOfTemplate: '{0} von {1}',
     confidenceHeatmapTitle: 'Korrektheit × Selbsteinschätzung',
     confidenceDistributionTitle: 'Verteilung der Selbsteinschätzung',
-    confidenceDistributionAxis: 'Anzahl Antworten',
+    confidenceDistributionAxis: 'Anzahl der Antworten',
     confidenceRowCorrect: 'Richtig',
     confidenceRowIncorrect: 'Falsch',
     confidenceTierLow: 'Niedrig',
@@ -438,7 +438,7 @@ export function getSessionResultsReportLabelsDe(): SessionResultsReportLabels {
       'Die Fragentexte entsprechen der Anzeige für Teilnehmende (inkl. Bilder, Formeln und Zusatzkontext).',
     backToOverview: '↑ Zur Übersicht',
     lowSuccessRateHintTemplate:
-      'Nur {0} antworteten richtig in dieser Session. Formulierung, Vorwissen und Zeitlimit prüfen.',
+      'In dieser Session antworteten nur {0} richtig. Prüfe die Formulierung, das vorausgesetzte Vorwissen und das Zeitlimit.',
     questionNumber: 'Frage',
     questionOfTotal: 'Frage {0} von {1}',
     questionContinuationTemplate: 'Frage {0} – Fortsetzung: {1}',
@@ -453,7 +453,7 @@ export function getSessionResultsReportLabelsDe(): SessionResultsReportLabels {
     optionDistributionMcNote:
       'Prozent = Anteil der Teilnehmenden, die diese Option gewählt haben. Bei Mehrfachauswahl kann die Summe über 100 % liegen.',
     optionDistributionMcRule:
-      'Eine Antwort zählt nur dann als vollständig richtig, wenn alle richtigen und keine falsche Option ausgewählt wurden.',
+      'Eine Antwort zählt nur dann als vollständig richtig, wenn alle richtigen Optionen und keine falschen ausgewählt wurden.',
     optionDistributionValueTemplate: '{0} · {1} von {2}',
     optionCorrect: 'korrekt',
     optionIncorrect: 'falsch',
@@ -466,7 +466,8 @@ export function getSessionResultsReportLabelsDe(): SessionResultsReportLabels {
     confidenceGapCol: 'Wissenslücke',
     confidenceUndecidedCol: 'Mittlere Sicherheit',
     confidenceTopSignal: '⚠ Nachbesprechungsimpuls',
-    confidenceTopSignalTemplate: '{1} Teilnehmende wählten „{0}“ falsch und mit hoher Sicherheit.',
+    confidenceTopSignalTemplate:
+      'Die falsche Option »{0}« wurde {1}-mal mit hoher Sicherheit gewählt.',
     confidenceActionRecommendationTemplate:
       'Empfehlung: Greife „{0}“ erneut auf, lasse die Wahl begründen und stelle sie der richtigen Lösung gegenüber.',
     confidenceOmissionSignalTemplate:
@@ -520,7 +521,7 @@ export function getSessionResultsReportLabelsDe(): SessionResultsReportLabels {
     teamTotalScore: 'Team-Score',
     teamAverageScore: 'Ø Punkte pro Mitglied',
     teamScoreExplanation:
-      'Der Team-Score ist der Mittelwert der Mitgliedspunkte. So bleiben unterschiedlich große Teams vergleichbar.',
+      'Der Team-Score ist die durchschnittliche Punktzahl der Teammitglieder. So bleiben unterschiedlich große Teams vergleichbar.',
     finalSummaryTitle: 'Nächste Schritte',
     finalSummaryPriorityTemplate: '{0} Fragen sollten nachbesprochen werden',
     finalSummaryMasteryTemplate: '{0} der Antworten mit gefestigtem Wissen',
@@ -535,7 +536,7 @@ export function getSessionResultsReportLabelsDe(): SessionResultsReportLabels {
     nextStepsReteachTemplate: 'Frage {0} erneut erklären',
     nextStepsReteachListTemplate: 'Fragen {0} erneut erklären',
     nextStepsReteachConcreteTemplate:
-      'Bei Fragen {0} die zugrunde liegenden Fachbegriffe wiederholen.',
+      'Bei den Fragen {0} die zugrunde liegenden Fachbegriffe wiederholen.',
     nextStepsReinforceTemplate: 'Fragen {0} kurz absichern (richtig, aber noch unsicher)',
     nextStepsReinforceConcreteTemplate:
       'Bei Frage {0} die korrekte Lösung bestätigen (Lösungsquote {1} – richtig, aber noch unsicher).',
@@ -545,7 +546,7 @@ export function getSessionResultsReportLabelsDe(): SessionResultsReportLabels {
       'Punkte sind ein Rankingwert aus Korrektheit, Schwierigkeit, Antwortzeit bei aktivem Timer und Serienbonus. Die Selbsteinschätzung beeinflusst die Punkte nicht. Da der erreichbare Wert vom Quizverlauf abhängt, sind Punktestände keine Prozentwerte und nicht zwischen Sessions vergleichbar.',
     bonusCodesTitle: 'Bonus-Codes',
     bonusCodesNotice:
-      'Pseudonymisierte Codes können nur über eine freiwillige E-Mail-Einreichung einer Identität zugeordnet werden.',
+      'Pseudonymisierte Codes lassen sich nur zuordnen, wenn sie freiwillig per E-Mail eingereicht werden.',
     bonusScoreTieNote: 'Bei gleicher Punktzahl entscheidet die gewertete Antwortzeit.',
     bonusRank: 'Rang',
     bonusNickname: 'Nickname',
@@ -598,7 +599,7 @@ export function getSessionResultsReportLabelsDe(): SessionResultsReportLabels {
     quizContentLanguage: 'Quizinhalt',
     priorityJumpToQuestion: '→ Frage {0}',
     nextQuestion: 'Nächste Frage',
-    heatmapCellCountNote: 'Die Zahl in jeder Zelle zeigt die Anzahl der Antworten.',
+    heatmapCellCountNote: 'Jede Zelle zeigt die Anzahl der Antworten.',
     heatmapLegendToneTitle: 'Diagnosekategorien',
     heatmapLegendToneSuccess: '✓ Gefestigt: richtig und hohe Selbsteinschätzung',
     heatmapLegendToneRisk: '⚠ Fehlkonzept-Hinweis: falsch und hohe Selbsteinschätzung',
@@ -635,9 +636,9 @@ export function getSessionResultsReportLabelsDe(): SessionResultsReportLabels {
     qaTitle: 'Q&A-Fragen der Teilnehmenden',
     qaCoverageTemplate: 'Gezeigt werden die {0} höchstplatzierten von {1} exportierbaren Fragen.',
     qaStatus: 'Status',
-    qaUpvotes: 'Upvotes',
-    qaControversial: 'Umstritten',
-    qaPassagesRedacted: 'Passagen durch Moderation geschwärzt',
+    qaUpvotes: 'Positive Stimmen',
+    qaControversial: 'Geteilte Stimmen',
+    qaPassagesRedacted: 'Passagen von der Moderation geschwärzt',
     qaPositive: 'positiv',
     qaNegative: 'negativ',
     blockquoteTeachingIdea: 'Unterrichtsidee',
@@ -655,15 +656,15 @@ export function getSessionResultsReportLabelsDe(): SessionResultsReportLabels {
     actionPlanCriteriaLink: '→ Kriterien zur Einordnung',
     hardestQuestionsTitle: 'Schwierigste Fragen',
     hardestQuestionsLead:
-      'Empirische Lösungsquote: Anteil vollständig richtiger Antworten. Eine niedrige Quote kann auch an Formulierung oder Zeitlimit liegen.',
+      'Empirische Lösungsquote: Anteil der vollständig richtigen Antworten. Eine niedrige Quote kann auch an der Formulierung oder am Zeitlimit liegen.',
     hardestQuestionRateTemplate: 'Lösungsquote: {0} ({1} von {2} vollständig richtig)',
     hardestQuestionDifficultyMismatchTemplate:
-      'Als „{0}“ konfiguriert, aber nur {1} der bewerteten Antworten vollständig richtig – Schwierigkeit oder Formulierung prüfen.',
+      'Als »{0}« eingestuft, aber nur {1} der bewerteten Antworten waren vollständig richtig. Prüfe den Schwierigkeitsgrad und die Formulierung.',
     difficultyEasy: 'leicht',
     difficultyMedium: 'mittel',
     difficultyHard: 'schwer',
     participationOverviewTitle: 'Teilnahmeverlauf',
-    participationDropTemplate: 'Seit Beginn gingen {0} von {1} Antwortenden verloren.',
+    participationDropTemplate: 'Zu Beginn antworteten {1} Personen. Jetzt sind es {0} weniger.',
     participationStableTemplate:
       'Stabile Teilnahme: An allen {0} Fragen beteiligten sich jeweils {1} Personen.',
     participationDeclineTemplate: 'Die Beteiligung sank von {0} auf {1} Antworten.',
@@ -676,7 +677,7 @@ export function getSessionResultsReportLabelsDe(): SessionResultsReportLabels {
     distractorChosenByTemplate: 'gewählt von {0} Personen',
     optionChosenByTemplate: 'gewählt von {0} Personen',
     distractorAsAttractiveAsCorrect:
-      'Die falsche Option war genauso attraktiv wie die richtige Antwort.',
+      'Die falsche Option wurde genauso häufig gewählt wie die richtige Antwort.',
     mcFalseSelection: 'Häufigster Auswahlfehler',
     mcOmission: 'Häufigste Auslassung',
     mcOmissionCountTemplate: 'von {0} Personen übersehen',
@@ -688,7 +689,7 @@ export function getSessionResultsReportLabelsDe(): SessionResultsReportLabels {
     piGainDeltaDownTemplate: '−{0} Prozentpunkte',
     piGainUnchanged: 'Kein messbarer Zuwachs bei vollständig richtigen Antworten',
     piGainCeilingTemplate:
-      'Kein weiterer Lernzuwachs messbar: Bereits in Runde 1 lagen {0} von {1} Antworten vollständig richtig. Eine zweite Runde war fachlich nicht erforderlich.',
+      'Kein weiterer Lernzuwachs messbar: Bereits in Runde 1 waren {0} von {1} Antworten vollständig richtig. Eine zweite Runde war fachlich nicht erforderlich.',
     piGainCeilingNumericTemplate:
       'Kein weiterer Lernzuwachs messbar: Bereits in Runde 1 lagen {0} von {1} Antworten im akzeptierten Bereich. Eine zweite Runde war fachlich nicht erforderlich.',
     piGainWrongToCorrectTemplate: '{0} Teilnehmende wechselten von falsch zu richtig.',
@@ -710,10 +711,10 @@ export function getSessionResultsReportLabelsDe(): SessionResultsReportLabels {
     feedbackCoverageTemplate: 'Feedbackquote: {0} von {1} · {2}',
     feedbackWouldRepeatSummaryTemplate: '{0} von {1} wünschen sich weitere Quizze · {2}',
     feedbackOverallHighlightTemplate:
-      '{0} der Rückmeldungen bewerteten die Session mit vier oder fünf Sternen.',
+      'In {0} der Rückmeldungen erhielt die Session vier oder fünf Sterne.',
     feedbackNoLowStarsNote: 'Niemand vergab ein oder zwei Sterne.',
     feedbackQualityHighlightTemplate:
-      '{0} der Rückmeldungen bewerteten die Fragenqualität mit vier oder fünf Sternen.',
+      'In {0} der Rückmeldungen erhielt die Qualität der Fragen vier oder fünf Sterne.',
     numericPeerCloser: 'Näher am Referenzwert',
     numericPeerUnchanged: 'Unverändert',
     numericPeerFarther: 'Weiter entfernt',
@@ -722,7 +723,7 @@ export function getSessionResultsReportLabelsDe(): SessionResultsReportLabels {
     qaFollowUpCountsTemplate:
       '{0} Fragen eingereicht · {1} beantwortet oder archiviert · {2} noch offen',
     qaFollowUpTopOpen: 'Meistgewählte offene Frage',
-    qaFollowUpControversial: 'Kontrovers diskutiert',
+    qaFollowUpControversial: 'Fragen mit geteilten Stimmen',
     teamLearningTitle: 'Team-Lernprofil',
     teamLearningLead:
       'Nur Teams mit mindestens fünf Mitgliedern. Stärke: Lösungsquote mindestens 80 % · Klärungsbedarf: höchstens 40 %.',

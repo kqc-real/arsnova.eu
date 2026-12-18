@@ -91,7 +91,7 @@ function seoTitleQuizList(): string {
 }
 
 function seoDescQuizList(): string {
-  return $localize`:@@seo.descQuizList:Quiz-Sammlung anlegen, bearbeiten und für Live-Sessions nutzen – lokal oder synchronisiert zwischen Geräten.`;
+  return $localize`:@@seo.descQuizList:Lege deine Quiz-Sammlung an, bearbeite sie und nutze sie für Live-Sessions. Du kannst sie lokal speichern oder zwischen Geräten synchronisieren.`;
 }
 
 function seoTitleQuizNew(): string {
@@ -99,7 +99,7 @@ function seoTitleQuizNew(): string {
 }
 
 function seoDescQuizNew(): string {
-  return $localize`:@@seo.descQuizNew:Ein neues Quiz erstellen: Fragen, Antworten und Einstellungen für eure nächste Live-Session.`;
+  return $localize`:@@seo.descQuizNew:Ein neues Quiz erstellen: Fragen, Antworten und Einstellungen für deine nächste Live-Session.`;
 }
 
 function seoTitleQuizEdit(): string {
@@ -115,7 +115,7 @@ function seoTitleQuizPreview(): string {
 }
 
 function seoDescQuizPreview(): string {
-  return $localize`:@@seo.descQuizPreview:Quiz so ansehen, wie Teilnehmende es in der Session sehen – vor dem Start testen.`;
+  return $localize`:@@seo.descQuizPreview:Teste dein Quiz vor dem Start aus Sicht der Teilnehmenden.`;
 }
 
 function seoTitleQuizSync(): string {
@@ -139,7 +139,7 @@ function seoTitleNewsArchive(): string {
 }
 
 function seoDescNewsArchive(): string {
-  return $localize`:@@seo.descNewsArchive:Veröffentlichte Meldungen im News-Archiv: Neuigkeiten zu Versionen, Hinweisen und Transparenz rund um arsnova.eu.`;
+  return $localize`:@@seo.descNewsArchive:Im News-Archiv findest du Hinweise zu neuen Versionen und Informationen zur Transparenz von arsnova.eu.`;
 }
 
 function seoTitleImprint(): string {
@@ -191,7 +191,7 @@ function seoDescFeedbackHost(): string {
 }
 
 function seoTitleFeedbackVote(): string {
-  return $localize`:@@seo.titleFeedbackVote:Blitzlicht mitmachen – arsnova.eu`;
+  return $localize`:@@seo.titleFeedbackVote:Beim Blitzlicht mitmachen – arsnova.eu`;
 }
 
 function seoDescFeedbackVote(): string {

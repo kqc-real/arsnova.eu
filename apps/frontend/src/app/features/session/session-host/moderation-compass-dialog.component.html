@@ -9,8 +9,8 @@
     <span class="dialog-title-header__sub moderation-compass-dialog__intro">
       @if (hasCards()) {
         <span i18n="@@sessionHost.moderationDialogJump">
-          Wähle einen Eintrag, um die zugehörige Frage, Wortwolke, das Ergebnis oder die Rückmeldung
-          zu öffnen.
+          Wähle einen Eintrag, um die zugehörige Frage, die Wortwolke, das Ergebnis oder die
+          Rückmeldung zu öffnen.
         </span>
       }
       @if (showAnalysisStatus()) {
@@ -437,7 +437,7 @@
                     class="moderation-compass-dialog__preview-hint"
                     i18n="@@sessionHost.moderationPreviewQuestionCountHint"
                   >
-                    Bei Fragen steht, wie viele ausgewählt wurden, zum Beispiel »2 von 500«.
+                    Du siehst, wie viele Fragen ausgewählt sind, zum Beispiel »2 von 500«.
                   </p>
                   <dl class="moderation-compass-dialog__preview-grid">
                     @for (row of previewSectionRows(preview); track row.section) {

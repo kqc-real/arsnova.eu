@@ -472,7 +472,10 @@ export class QuizEditComponent implements OnDestroy {
     },
     { value: 'SINGLE_CHOICE', label: $localize`Single Choice` },
     { value: 'MULTIPLE_CHOICE', label: $localize`Multiple Choice` },
-    { value: 'FREETEXT', label: $localize`:@@quizPreview.typeFreeText:Freitext (Wortwolke)` },
+    {
+      value: 'FREETEXT',
+      label: $localize`:@@quizPreview.typeFreeTextWordCloud:Freitext (Wortwolke)`,
+    },
     { value: 'SHORT_TEXT', label: $localize`:@@quizPreview.typeShortText:Kurzantwort` },
     { value: 'SURVEY', label: $localize`Umfrage` },
     { value: 'RATING', label: $localize`Bewertung (1–5 / 1–10)` },
@@ -523,7 +526,7 @@ export class QuizEditComponent implements OnDestroy {
     {
       value: 'percent',
       label: $localize`:@@quizEdit.numericPresetPercentLabel:Prozentwert`,
-      hint: $localize`:@@quizEdit.numericPresetPercentHint:Ganzzahl von 0 bis 100 mit zehn Prozentpunkten Toleranz.`,
+      hint: $localize`:@@quizEdit.numericPresetPercentHint:Ganze Zahlen von 0 bis 100. Als richtig gelten Werte von 45 bis 55 einschließlich.`,
       icon: 'percent',
     },
     {
@@ -558,7 +561,7 @@ export class QuizEditComponent implements OnDestroy {
     {
       value: 'hamming',
       label: $localize`:@@quizEdit.shortTextModeHammingLabel:Gleiche Länge, kleine Buchstabendreher`,
-      hint: $localize`:@@quizEdit.shortTextModeHammingHint:Für gleich lange Begriffe mit einem falschen oder vertauschten Buchstaben.`,
+      hint: $localize`:@@quizEdit.shortTextModeHammingHint:Für gleich lange Begriffe mit einem falschen Buchstaben oder zwei vertauschten Buchstaben.`,
     },
     {
       value: 'levenshtein',
@@ -580,7 +583,7 @@ export class QuizEditComponent implements OnDestroy {
     {
       value: 'numeric',
       label: $localize`:@@quizEdit.shortTextEvaluationKindNumeric:Zahlen bewerten`,
-      hint: $localize`:@@quizEdit.shortTextEvaluationKindNumericHint:Bewertet Zahlenwerte statt Zeichenähnlichkeit und unterstützt exakte, absolute oder relative Toleranzen.`,
+      hint: $localize`:@@quizEdit.shortTextEvaluationKindNumericHint:Vergleicht Zahlenwerte. Die Antwort muss exakt stimmen oder innerhalb einer absoluten oder relativen Toleranz liegen.`,
     },
     {
       value: 'numeric_unit',
@@ -1376,7 +1379,7 @@ export class QuizEditComponent implements OnDestroy {
     max: number | null,
   ): string {
     if (!band) {
-      return $localize`:@@quizEdit.numericPreviewIncomplete:Toleranzband wird angezeigt, sobald Grenzen oder Referenz und Prozentwert vollständig sind.`;
+      return $localize`:@@quizEdit.numericPreviewIncomplete:Das Toleranzband erscheint, sobald du beide Grenzen oder den Referenzwert und den Prozentwert angegeben hast.`;
     }
     if (
       typeof min === 'number' &&
@@ -1385,9 +1388,9 @@ export class QuizEditComponent implements OnDestroy {
       Number.isFinite(max) &&
       (band.left < min || band.right > max)
     ) {
-      return $localize`:@@quizEdit.numericPreviewToleranceOutside:Plausibilitätsgrenzen und Toleranzband passen noch nicht zusammen. Werte im Band sollten auch eingebbar sein.`;
+      return $localize`:@@quizEdit.numericPreviewToleranceOutside:Plausibilitätsgrenzen und Toleranzband passen noch nicht zusammen. Alle Werte im Toleranzband müssen sich eingeben lassen.`;
     }
-    return $localize`:@@quizEdit.numericPreviewReady:Plausibilität begrenzt erlaubte Eingaben; das Toleranzband entscheidet über Punkte.`;
+    return $localize`:@@quizEdit.numericPreviewReady:Die Plausibilitätsgrenzen bestimmen, welche Eingaben zulässig sind. Das Toleranzband bestimmt, welche Antworten Punkte erhalten.`;
   }
 
   private numericEstimatePlausibilityLabel(min: number | null, max: number | null): string | null {
@@ -1679,7 +1682,7 @@ export class QuizEditComponent implements OnDestroy {
         parts.push(
           numericSettings.acceptEquivalentUnits
             ? $localize`:@@quizEdit.numericEquivalentUnitsSummary:Äquivalente Einheiten erlaubt`
-            : $localize`:@@quizEdit.numericExactUnitsSummary:Nur exakt angegebene Einheit`,
+            : $localize`:@@quizEdit.numericExactUnitsSummary:Nur die angegebene Einheit`,
         );
       }
 
@@ -1715,11 +1718,11 @@ export class QuizEditComponent implements OnDestroy {
   shortTextDidacticWarning(): string {
     if (this.isShortTextNumericMode()) {
       return this.isShortTextUnitMode()
-        ? $localize`:@@quizEdit.shortTextDidacticWarningNumericUnit:Lege mindestens eine Referenzlösung mit Einheit fest, halte das Einheitenset klein und aktiviere Pflicht-Einheiten nur, wenn die Einheit fachlich wirklich bewertet werden soll.`
-        : $localize`:@@quizEdit.shortTextDidacticWarningNumeric:Lege mindestens eine klare Referenzzahl fest und wähle die Toleranz so, dass sie Rechenungenauigkeit erlaubt, aber fachlich falsche Werte klar ausschließt.`;
+        ? $localize`:@@quizEdit.shortTextDidacticWarningNumericUnit:Lege mindestens eine Musterlösung mit Einheit fest. Beschränke die Auswahl auf wenige Einheiten. Verlange die Angabe einer Einheit nur, wenn du sie fachlich bewerten willst.`
+        : $localize`:@@quizEdit.shortTextDidacticWarningNumeric:Lege mindestens eine klare Referenzzahl fest und wähle die Toleranz so, dass sie kleine Rechenabweichungen zulässt, aber fachlich falsche Werte klar ausschließt.`;
     }
 
-    return $localize`:@@quizEdit.shortTextDidacticWarning:Verwende tolerante Bewertung nur bei eindeutigen Fachbegriffen. Für offene Formulierungen sind mehrere Musterlösungen meist fairer als hohe Toleranz.`;
+    return $localize`:@@quizEdit.shortTextDidacticWarning:Verwende die Bewertung mit Toleranz nur bei eindeutigen Fachbegriffen. Für offene Formulierungen sind mehrere Musterlösungen meist fairer als hohe Toleranz.`;
   }
 
   shortTextSolutionsHint(): string {
@@ -1858,7 +1861,7 @@ export class QuizEditComponent implements OnDestroy {
     }
 
     examples.push({
-      label: $localize`:@@quizEdit.shortTextPreviewWrongLabel:Klar falscher Wert`,
+      label: $localize`:@@quizEdit.numericPreviewWrongLabel:Klar falscher Wert`,
       studentAnswer: this.createWrongNumericPreview(parsedBase),
     });
 
@@ -2660,7 +2663,7 @@ export class QuizEditComponent implements OnDestroy {
 
   private showSaveConfirmation(): void {
     this.snackBar.open(
-      $localize`:@@quizEdit.saveConfirmation:Änderungen gespeichert. Frage, Quizdaten und Einstellungen sind jetzt in Vorschau und Live-Quiz übernommen.`,
+      $localize`:@@quizEdit.saveConfirmation:Änderungen gespeichert. Vorschau und Live-Quiz verwenden jetzt die aktualisierte Frage, die Quizdaten und die Einstellungen.`,
       '',
       {
         duration: 6000,

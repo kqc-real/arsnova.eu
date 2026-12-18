@@ -275,7 +275,7 @@ export class QaRedactPassagesDialogComponent {
         this.searchOccurrences.set([]);
         this.selectedOccurrenceIndexes.set([]);
         this.announce(
-          $localize`:@@sessionQa.redactConflictReload:Die Frage wurde inzwischen geändert. Lade den aktuellen Text – bitte Passagen neu markieren.`,
+          $localize`:@@sessionQa.redactConflictReload:Die Frage wurde inzwischen geändert. Lade den aktuellen Text und markiere die Passagen erneut.`,
           'error',
         );
         return;
@@ -304,7 +304,7 @@ export class QaRedactPassagesDialogComponent {
     if (length < 1 || length > this.maxRangeLength) {
       if (!options?.silent) {
         this.announce(
-          $localize`:@@sessionQa.redactRangeLength:Die Passage muss zwischen 1 und ${this.maxRangeLength}:max: Zeichen liegen.`,
+          $localize`:@@sessionQa.redactRangeLength:Die Passage muss zwischen 1 und ${this.maxRangeLength}:max: Zeichen lang sein.`,
           'error',
         );
       }

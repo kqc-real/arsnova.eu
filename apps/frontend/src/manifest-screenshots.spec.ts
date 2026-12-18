@@ -81,19 +81,19 @@ describe('PWA-Manifest-Screenshots', () => {
     const screenshots = structuredClone(manifest.screenshots ?? []);
     applyScreenshotLabels(screenshots, MANIFEST_I18N.en);
     expect(screenshots.map((shot) => shot.label)).toEqual([
-      'Quiz, Q&A, and live feedback – no sign-up',
+      'Live quizzes, Q&A and Pulse Check – no sign-up',
       'Join with a QR code – no account',
-      'Quiz, Q&A, and live feedback in one session',
-      'Presenter view for lecture halls',
+      'Live quizzes, Q&A and Pulse Check in one session',
+      'Presenter view for lecture theatres and workshops',
       'Live word cloud from the audience',
       'Audience Q&A – no login',
-      'Mood check in seconds',
+      'Pulse Check – gauge the group’s mood in seconds',
       'Team leaderboard with nicknames',
       'Join live without an account',
       'Vote on your phone – no account',
       'Free-text answers become a word cloud',
       'Ask a question anonymously',
-      'Mood check with one tap',
+      'Share how you feel with one tap',
     ]);
   });
 });
@@ -114,7 +114,7 @@ describe('PWA-Manifest-Shortcuts', () => {
     expect(shortcuts.map((item) => item.name)).toEqual([
       'Code eingeben',
       'Quiz erstellen',
-      'Q&A erstellen',
+      'Q&A-Forum eröffnen',
       'Blitzlicht starten',
     ]);
     expect(shortcuts.map((item) => item.url)).toEqual([

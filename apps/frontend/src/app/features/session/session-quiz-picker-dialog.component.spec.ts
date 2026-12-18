@@ -65,7 +65,7 @@ describe('SessionQuizPickerDialogComponent', () => {
     expect(title).toBeTruthy();
     expect(host.textContent).toContain('Quiz auswählen');
     expect(host.textContent).toContain('Wähle ein Quiz aus deiner Sammlung.');
-    expect(host.textContent).toContain('Aktuelle Teambindung');
+    expect(host.textContent).toContain('Aktuelle Teamzuordnung');
     expect(host.textContent).toContain(
       'Keine aktiven Teams. Einzelspieler-Quizze startest du direkt. Bei einem Team-Quiz kannst du alle im Raum den Teams des Quiz zuordnen.',
     );
@@ -76,7 +76,7 @@ describe('SessionQuizPickerDialogComponent', () => {
     const host = fixture.nativeElement as HTMLElement;
 
     expect(host.textContent).toContain(
-      'Teambindung passt nicht. Du kannst alle im Raum den Teams dieses Quiz zuordnen.',
+      'Die Teamzuordnung passt nicht. Du kannst alle im Raum den Teams dieses Quiz zuordnen.',
     );
     expect(host.textContent).toContain('Teams neu zuordnen');
 
@@ -89,7 +89,7 @@ describe('SessionQuizPickerDialogComponent', () => {
     expect(close).toHaveBeenCalledWith({ quizId: 'newer', adoptQuizTeams: true });
   });
 
-  it('zeigt bei aktiver Teambindung den Team-Hinweis', () => {
+  it('zeigt bei aktiver Teamzuordnung den Team-Hinweis', () => {
     const close = vi.fn();
     TestBed.configureTestingModule({
       imports: [SessionQuizPickerDialogComponent],
@@ -140,7 +140,7 @@ describe('SessionQuizPickerDialogComponent', () => {
     const host = fixture.nativeElement as HTMLElement;
 
     expect(host.textContent).toContain(
-      'Aktive Teams. Team-Quizze übernehmen die aktuelle Struktur. Ein Einzelspieler-Quiz kannst du trotzdem wählen – dann endet die Teambindung.',
+      'Aktive Teams. Team-Quizze übernehmen die aktuelle Struktur. Ein Einzelspieler-Quiz kannst du trotzdem wählen – dann endet die Teamzuordnung.',
     );
     expect(host.textContent).toContain('Ohne Teams starten');
   });

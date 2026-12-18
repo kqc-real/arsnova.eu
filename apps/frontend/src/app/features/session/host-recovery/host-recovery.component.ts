@@ -237,7 +237,7 @@ export class HostRecoveryComponent implements AfterViewChecked, OnDestroy {
     const pending = this.prepared();
     if (!pending) return '';
     const deadline = this.formatLocalDateTime(pending.pendingExpiresAt);
-    return $localize`:@@hostRecovery.activationDeadline:Speichere die neuen Zugangsdaten und aktiviere deinen Zugang bis ${deadline}:deadline:. Dafür hast du ab Ausgabe 15 Minuten. Diese Frist gilt nur für die Aktivierung, nicht für die spätere Nutzung deines Zugangs.`;
+    return $localize`:@@hostRecovery.activationDeadline:Speichere die neuen Zugangsdaten und aktiviere deinen Zugang bis ${deadline}:deadline:. Dafür hast du ab der Ausgabe 15 Minuten. Diese Frist gilt nur für die Aktivierung, nicht für die spätere Nutzung deines Zugangs.`;
   }
 
   onSupportIdInput(event: Event): void {

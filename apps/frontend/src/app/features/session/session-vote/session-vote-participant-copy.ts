@@ -25,7 +25,7 @@ export function voteLobbyBadge(playful: boolean): string {
 
 export function voteLobbyWaitTitle(playful: boolean): string {
   if (playful) {
-    return $localize`:@@sessionVote.lobbyWaitTitlePlayful:Gleich geht's los – mach dich bereit!`;
+    return $localize`:@@sessionVote.lobbyWaitTitlePlayful:Gleich geht’s los – mach dich bereit!`;
   }
   return $localize`:@@sessionVote.lobbyWaitTitleSerious:Warte auf den Start durch die Moderation`;
 }
@@ -69,7 +69,7 @@ export function voteFinishedHeroWinnerTitle(playful: boolean): string {
   if (playful) {
     return $localize`:@@sessionVote.finishedTitlePlayfulWinner:Du hast gewonnen!`;
   }
-  return $localize`:@@sessionVote.finishedTitleSeriousWinner:Du gewinnst das Quiz.`;
+  return $localize`:@@sessionVote.finishedTitleSeriousWinner:Du hast das Quiz gewonnen.`;
 }
 
 export function voteFinishedRankLabel(playful: boolean): string {
@@ -151,7 +151,7 @@ export function voteFeedbackTitle(playful: boolean): string {
 
 export function voteFeedbackLegendOverall(playful: boolean): string {
   if (playful) {
-    return $localize`:@@sessionVote.feedbackOverallPlayful:Wie war's insgesamt?`;
+    return $localize`:@@sessionVote.feedbackOverallPlayful:Wie war’s insgesamt?`;
   }
   return $localize`:@@sessionVote.feedbackOverallSerious:Wie hat dir das Quiz gefallen?`;
 }
@@ -193,7 +193,7 @@ export function voteFeedbackSubmit(playful: boolean): string {
 
 export function voteFeedbackAriaOverall(playful: boolean): string {
   if (playful) {
-    return $localize`:@@sessionVote.fbAriaOverallPlayful:Gesamt – wie war's?`;
+    return $localize`:@@sessionVote.fbAriaOverallPlayful:Gesamt – wie war’s?`;
   }
   return $localize`:@@sessionVote.fbAriaOverallSerious:Gesamtbewertung`;
 }
@@ -283,21 +283,21 @@ export function voteReadingReadyDone(playful: boolean): string {
 
 export function voteDiscussionTitle(playful: boolean): string {
   if (playful) {
-    return $localize`:@@sessionVote.discussionTitlePlayful:Schnell mit dem Nachbarn sprechen`;
+    return $localize`:@@sessionVote.discussionTitlePlayful:Tausch dich kurz mit der Person neben dir aus`;
   }
-  return $localize`:@@sessionVote.discussionTitleSerious:Tausch dich kurz mit deinem Nachbarn aus`;
+  return $localize`:@@sessionVote.discussionTitleSerious:Tausch dich kurz mit der Person neben dir aus`;
 }
 
 export function voteDiscussionHint(playful: boolean): string {
   if (playful) {
-    return $localize`:@@sessionVote.discussionHintPlayful:Gleiche Meinung? Super. Unterschiedlich? Kurz austauschen – dann geht's in Runde 2.`;
+    return $localize`:@@sessionVote.discussionHintPlayful:Seid ihr euch einig? Tauscht euch kurz aus, dann geht’s in Runde 2.`;
   }
   return $localize`:@@sessionVote.discussionHintSerious:Gleiche Antwort? Prima. Unterschiedliche Meinungen? Überzeugt euch gegenseitig.`;
 }
 
 export function voteDiscussionNext(playful: boolean): string {
   if (playful) {
-    return $localize`:@@sessionVote.discussionNextPlayful:Gleich geht's in die zweite Runde…`;
+    return $localize`:@@sessionVote.discussionNextPlayful:Gleich geht’s in die zweite Runde …`;
   }
   return $localize`:@@sessionVote.discussionNextSerious:Zweite Abstimmung folgt gleich…`;
 }
@@ -350,7 +350,7 @@ export function voteFreetextOwnPrefix(playful: boolean): string {
 
 export function voteFreetextEmpty(playful: boolean): string {
   if (playful) {
-    return $localize`:@@sessionVote.freetextEmptyPlayful:Diese Runde ohne Text – nächste Chance wartet.`;
+    return $localize`:@@sessionVote.freetextEmptyPlayful:Diesmal hast du keinen Text eingegeben. Die nächste Chance kommt!`;
   }
   return $localize`:@@sessionVote.freetextEmptySerious:Keine Antwort abgegeben.`;
 }
@@ -483,7 +483,7 @@ export function voteEmojiBarLabel(playful: boolean): string {
 
 export function voteEmojiBarHint(playful: boolean): string {
   if (playful) {
-    return $localize`:@@sessionVote.emojiHintPlayful:Tippe ein Emoji – es ploppt anonym bei der Moderation auf (wenn aktiv).`;
+    return $localize`:@@sessionVote.emojiHintPlayful:Tippe auf ein Emoji. Wenn die Funktion aktiv ist, sieht die Moderation deine Reaktion anonym.`;
   }
   return $localize`:@@sessionVote.emojiHintSerious:Tippe auf ein Symbol – deine Reaktion erscheint anonym bei der Moderation (optional).`;
 }
@@ -536,7 +536,7 @@ export function voteQaOwnBadge(playful: boolean): string {
 
 export function voteQaModerationNotice(playful: boolean): string {
   if (playful) {
-    return $localize`:@@sessionVote.qaModerationPlayful:Deine Frage schauen wir kurz an, bevor sie live geht.`;
+    return $localize`:@@sessionVote.qaModerationPlayful:Die Moderation schaut sich deine Frage kurz an, bevor sie veröffentlicht wird.`;
   }
   return $localize`:@@sessionVote.qaModerationSerious:Deine Fragen werden vor der Veröffentlichung geprüft.`;
 }
@@ -552,7 +552,7 @@ export function voteMissedResultsMessage(playful: boolean): string {
   if (playful) {
     return $localize`:@@sessionVote.missedResultsPlayful:Leider verpasst! Das nächste Mal schneller antworten.`;
   }
-  return $localize`:@@sessionVote.missedResultsSerious:Keine Antwort mehr rechtzeitig abgegeben. Die nächste Frage folgt.`;
+  return $localize`:@@sessionVote.missedResultsSerious:Du hast keine Antwort rechtzeitig abgegeben. Die nächste Frage folgt.`;
 }
 
 export function voteTeamLeaderHintPlayful(leaderName: string, leaderScore: number): string {

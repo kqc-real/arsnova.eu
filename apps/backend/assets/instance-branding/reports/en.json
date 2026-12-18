@@ -368,7 +368,7 @@
       "participantCount": 30,
       "optionDistribution": [
         {
-          "text": "Activate prior knowledge at the start of class",
+          "text": "Find out what learners already know at the start of a lesson",
           "count": 6,
           "percentage": 20,
           "isCorrect": true
@@ -380,7 +380,7 @@
           "isCorrect": true
         },
         {
-          "text": "Award individual exam grades without verified identities",
+          "text": "Award exam marks without checking who took the test",
           "count": 6,
           "percentage": 20,
           "isCorrect": false
@@ -416,7 +416,7 @@
         "highConfidenceWrongOptions": [
           {
             "answerId": "4e8b40a2-c106-4127-894a-c89f960b7f25",
-            "text": "Award individual exam grades without verified identities",
+            "text": "Award exam marks without checking who took the test",
             "count": 6
           },
           {
@@ -428,7 +428,7 @@
         "highConfidenceOmittedCorrectOptions": [
           {
             "answerId": "6e873037-5400-4e6d-a4cb-79b0d7fca212",
-            "text": "Activate prior knowledge at the start of class",
+            "text": "Find out what learners already know at the start of a lesson",
             "count": 24
           },
           {
@@ -570,8 +570,8 @@
     },
     {
       "questionOrder": 7,
-      "questionTextShort": "### What is the instructional strategy called in which learners vote individually, discuss briefly, ",
-      "questionTextFull": "### What is the instructional strategy called in which learners vote individually, discuss briefly, and then vote again?\n\nExpected answer: the established term for this sequence.",
+      "questionTextShort": "### Which teaching method asks learners to vote individually, discuss their answers and vote again?\n",
+      "questionTextFull": "### Which teaching method asks learners to vote individually, discuss their answers and vote again?\n\nGive the name of the method.",
       "type": "SHORT_TEXT",
       "difficulty": "HARD",
       "participantCount": 30,
@@ -1178,8 +1178,8 @@
     },
     {
       "questionOrder": 10,
-      "questionTextShort": "### Match each historical date of the Weimar Republic to the corresponding event.\n\n_Match each date ",
-      "questionTextFull": "### Match each historical date of the Weimar Republic to the corresponding event.\n\n_Match each date on the left to its historical milestone on the right._",
+      "questionTextShort": "### Match each date to an event in the history of the Weimar Republic.\n\n_Use each date and each even",
+      "questionTextFull": "### Match each date to an event in the history of the Weimar Republic.\n\n_Use each date and each event once._",
       "type": "MATCHING",
       "difficulty": "MEDIUM",
       "participantCount": 30,
@@ -1780,7 +1780,7 @@
           "highConfidenceWrongOptions": [
             {
               "answerId": "4e8b40a2-c106-4127-894a-c89f960b7f25",
-              "text": "Award individual exam grades without verified identities",
+              "text": "Award exam marks without checking who took the test",
               "count": 6
             },
             {
@@ -1792,7 +1792,7 @@
           "highConfidenceOmittedCorrectOptions": [
             {
               "answerId": "6e873037-5400-4e6d-a4cb-79b0d7fca212",
-              "text": "Activate prior knowledge at the start of class",
+              "text": "Find out what learners already know at the start of a lesson",
               "count": 24
             },
             {
@@ -1845,7 +1845,7 @@
       {
         "questionId": "ebc7562d-69dc-4306-a139-4603a9693c92",
         "questionOrder": 7,
-        "questionTextShort": "### What is the instructional strategy called in which learners vote individually, discuss briefly, and then vote again?\n\nExpected answer: the established term for this sequence.",
+        "questionTextShort": "### Which teaching method asks learners to vote individually, discuss their answers and vote again?\n\nGive the name of the method.",
         "questionType": "SHORT_TEXT",
         "responseCount": 30,
         "result": {
@@ -1895,7 +1895,7 @@
       {
         "questionId": "53ab566e-469c-4eea-800e-ec89f083a09a",
         "questionOrder": 10,
-        "questionTextShort": "### Match each historical date of the Weimar Republic to the corresponding event.\n\n_Match each date on the left to its historical milestone on the right._",
+        "questionTextShort": "### Match each date to an event in the history of the Weimar Republic.\n\n_Use each date and each event once._",
         "questionType": "MATCHING",
         "responseCount": 30,
         "result": {

@@ -1817,7 +1817,7 @@ describe('SessionPresentComponent', () => {
       'Entdecke wiederkehrende Wörter und Wortgruppen in den Beiträgen.',
     );
     expect(component.presenterFreetextWordCloudViewHint()).not.toContain(
-      'Entdecke gemeinsame Themen',
+      'Erkenne gemeinsame Themen',
     );
     expect(component.freetextStageAnalysisEntries()?.[0]?.label).toBe('Große Stichprobe');
     expect(setFreetextWordCloudProjectionMutateMock).toHaveBeenLastCalledWith(
@@ -2652,7 +2652,7 @@ describe('SessionPresentComponent', () => {
     fixture.destroy();
   });
 
-  it('zeigt bei 0 Punkten das Team-Leaderboard statt der Endseite', async () => {
+  it('zeigt bei 0 Punkten die Team-Rangliste statt der Endseite', async () => {
     getInfoQueryMock.mockResolvedValue({
       id: '6a8edced-5f8f-4cfa-9176-454fac9570ad',
       serverTime: MOCK_SERVER_TIME,
@@ -2685,7 +2685,7 @@ describe('SessionPresentComponent', () => {
 
     expect(fixture.nativeElement.querySelector('[data-testid="presenter-finish-idle"]')).toBeNull();
     expect(fixture.nativeElement.textContent).toContain('Apfel');
-    expect(fixture.nativeElement.textContent).toContain('Team-Leaderboard');
+    expect(fixture.nativeElement.textContent).toContain('Team-Rangliste');
     expect(fixture.nativeElement.querySelector('[data-testid="presenter-team-winner"]')).toBeNull();
     fixture.destroy();
   });
@@ -2740,7 +2740,7 @@ describe('SessionPresentComponent', () => {
       fixture.nativeElement.querySelector('.session-present__board-name')?.textContent?.trim(),
     ).toBe('Red dragon');
     expect(fixture.nativeElement.textContent).toContain('Team A');
-    expect(fixture.nativeElement.textContent).toContain('Team-Leaderboard');
+    expect(fixture.nativeElement.textContent).toContain('Team-Rangliste');
 
     const component = fixture.componentInstance;
     const root = fixture.nativeElement as HTMLElement;
@@ -4811,7 +4811,7 @@ describe('SessionPresentComponent', () => {
         const card = titleCard();
         expect(Boolean(card)).toBe(scenario === 'live' || scenario === 'reconnected-before');
         if (card) {
-          expect(card.textContent).toContain('Ähnliche Beiträge stehen jetzt beisammen.');
+          expect(card.textContent).toContain('Ähnliche Beiträge sind jetzt gruppiert.');
           expect(card.hasAttribute('inert')).toBe(true);
           await refreshProjection();
           fixture.detectChanges();
@@ -5237,7 +5237,7 @@ describe('SessionPresentComponent', () => {
       expect.stringContaining('Größe nach Häufigkeit'),
       'Entdecke wiederkehrende Wörter und Wortgruppen in den Beiträgen.',
       expect.stringContaining(
-        'Für dieses Ergebnis wurde die Art der Wortarterkennung nicht gespeichert.',
+        'Für dieses Ergebnis wurde nicht gespeichert, wie die Wortarten bestimmt wurden.',
       ),
     ]);
     summary?.click();
@@ -7383,7 +7383,9 @@ describe('SessionPresentComponent', () => {
     } as never);
     component.countdownSeconds.set(0);
     fixture.detectChanges();
-    expect(root.textContent).toContain('Persönliche Zeitfenster laufen noch');
+    expect(root.textContent).toContain(
+      'Einige Teilnehmende nutzen noch ihre persönliche Antwortzeit.',
+    );
     startDiscussionMutateMock.mockClear();
     root.querySelector<HTMLButtonElement>('[data-testid="presenter-quiz-discussion"]')?.click();
     await fixture.whenStable();

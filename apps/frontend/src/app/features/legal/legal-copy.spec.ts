@@ -73,8 +73,22 @@ describe('Footer-Rechtstexte', () => {
 
   it('nennt die Zeitoptionen so wie die Oberfläche', () => {
     expect(readLegal('accessibility', 'de')).toContain('**Ohne Frist:**');
-    expect(readLegal('accessibility', 'en')).toContain('**No deadline:**');
-    expect(readLegal('accessibility', 'fr')).toContain('**Sans délai :**');
+    const english = readLegal('accessibility', 'en');
+    const catalog = readFileSync(join(legalDir, '../../locale/messages.en.xlf'), 'utf8');
+    for (const [id, label] of Object.entries({
+      legend: 'Adjust time',
+      groupAria: 'Extra time',
+      default: 'Standard',
+      extended: '10× time',
+      off: 'No timer',
+    })) {
+      const unit = catalog
+        .split(`<trans-unit id="sessionVote.timerAccommodation.${id}"`)[1]
+        ?.split('</trans-unit>')[0];
+      expect(unit).toContain(`<target>${label}</target>`);
+      expect(english).toContain(`**${label}**`);
+    }
+    expect(readLegal('accessibility', 'fr')).toContain('**Sans limite :**');
     expect(readLegal('accessibility', 'es')).toContain('**Sin plazo:**');
     expect(readLegal('accessibility', 'it')).toContain('**Senza scadenza:**');
   });

@@ -768,7 +768,7 @@ describe('AppComponent', () => {
 
     expect(banner).toBeTruthy();
     expect(banner?.textContent).toContain('Neue Version bereit');
-    expect(banner?.textContent).toContain('Das Update ist sicher und ohne Datenverlust.');
+    expect(banner?.textContent).toContain('Das Update ist sicher. Deine Daten bleiben erhalten.');
     expect(action?.textContent).toContain('Jetzt aktualisieren');
     expect(fixture.nativeElement.querySelector('.app-update-banner__inner')).toBeTruthy();
 
@@ -1015,7 +1015,7 @@ describe('AppComponent', () => {
     expect(link?.rel).toContain('noopener');
     expect(link?.href).toContain('?theme=');
     expect(link?.href).toContain('#features');
-    expect(link?.getAttribute('aria-label') ?? '').toContain('öffnet in neuem Tab');
+    expect(link?.getAttribute('aria-label') ?? '').toContain('öffnet sich in einem neuen Tab');
     expect(link?.querySelector('.app-footer__primary-stack')).toBeTruthy();
 
     fixture.destroy();

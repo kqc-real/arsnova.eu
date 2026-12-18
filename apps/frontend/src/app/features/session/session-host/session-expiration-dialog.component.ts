@@ -259,7 +259,7 @@ export class SessionExpirationDialogComponent {
     if (maxDays < 1 || !Number.isInteger(days) || days < 1 || days > maxDays) {
       this.inputError.set(
         maxDays < 1
-          ? $localize`:@@sessionLifecycle.noFullDayLeft:Kein voller Kalendertag ist mehr zulässig. Wähle ein Datum und eine Uhrzeit.`
+          ? $localize`:@@sessionLifecycle.noFullDayLeft:Für einen vollen Kalendertag reicht die verbleibende Zeit nicht mehr aus. Wähle ein Datum und eine Uhrzeit.`
           : $localize`:@@sessionLifecycle.invalidDays:Bitte gib 1 bis ${maxDays}:maxDays: Tage ein.`,
       );
       return;
@@ -321,7 +321,7 @@ export class SessionExpirationDialogComponent {
       }
     } catch {
       this.inputError.set(
-        $localize`:@@sessionLifecycle.invalidLocalDate:Diese Uhrzeit gibt es in der Zeitzone der Session nicht oder sie kommt zweimal vor (Zeitumstellung). Wähle eine andere Minute.`,
+        $localize`:@@sessionLifecycle.invalidLocalDate:Diese Uhrzeit gibt es in der Zeitzone der Session nicht oder sie kommt zweimal vor (Zeitumstellung). Wähle eine andere Uhrzeit.`,
       );
     }
   }

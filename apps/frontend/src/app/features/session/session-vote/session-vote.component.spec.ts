@@ -838,7 +838,7 @@ describe('SessionVoteComponent', { timeout: 30_000 }, () => {
     expect(timerCard?.querySelector('mat-button-toggle-group')).toBeTruthy();
     expect(host.textContent).toContain('Zeit anpassen');
     expect(host.textContent).toContain('»10× Zeit« = zehnfacher Raum-Countdown');
-    expect(host.textContent).toContain('Punkte folgen dem gemeinsamen Countdown');
+    expect(host.textContent).toContain('Für die Punkte zählt der gemeinsame Countdown');
     expect(host.textContent).toContain('So werden Punkte berechnet');
     expect(host.textContent).not.toContain('danach nur Mindestpunkte');
     const scoringInfo = host.querySelector(
@@ -849,7 +849,7 @@ describe('SessionVoteComponent', { timeout: 30_000 }, () => {
     fixture.detectChanges();
     expect(scoringInfo!.textContent).toContain('Leicht ×1, Mittel ×2, Schwer ×3');
     expect(scoringInfo!.textContent).toContain('ab 5× ×1,5');
-    expect(scoringInfo!.textContent).toContain('ohne Serien-Bonus');
+    expect(scoringInfo!.textContent).toContain('ohne Serienbonus');
     expect(scoringInfo!.textContent).toContain('Nach dem Countdown bleiben nur noch 10');
     expect(scoringInfo!.textContent).toContain('selten nach vorn');
     expect(host.textContent).toContain('Ohne Frist');
@@ -874,7 +874,7 @@ describe('SessionVoteComponent', { timeout: 30_000 }, () => {
     await component.setTimerAccommodation('OFF');
     fixture.detectChanges();
     expect(host.textContent).toContain(
-      'Keine persönliche Frist · Punkte weiter nach dem Raum-Timer',
+      'Keine persönliche Frist · Für die Punkte zählt der reguläre Countdown',
     );
     expect(host.textContent).toContain(
       'Früh abgeben lohnt sich · nach dem Countdown nur Mindestpunkte',
@@ -920,7 +920,7 @@ describe('SessionVoteComponent', { timeout: 30_000 }, () => {
     expect(host.querySelector('[data-testid="vote-scoring-info"]')).toBeNull();
     expect(host.querySelector('[data-testid="vote-score-preview"]')).toBeNull();
     expect(host.textContent).not.toContain('Mindestpunkte');
-    expect(host.textContent).not.toContain('Punkte folgen dem gemeinsamen Countdown');
+    expect(host.textContent).not.toContain('Für die Punkte zählt der gemeinsame Countdown');
     expect(host.textContent).toContain('Zeit anpassen');
 
     component.timerAccommodation.set('OFF');
@@ -991,7 +991,7 @@ describe('SessionVoteComponent', { timeout: 30_000 }, () => {
     expect(host.querySelector('[data-testid="vote-score-preview"]')).toBeTruthy();
     expect(host.querySelector('[data-testid="vote-scoring-info"]')).toBeTruthy();
     expect(host.textContent).toContain('So werden Punkte berechnet');
-    expect(host.textContent).toContain('Die Live-Punktvorschau zeigt');
+    expect(host.textContent).toContain('Die Live-Vorschau zeigt dir die aktuelle Punktzahl');
     expect(host.textContent).not.toContain('Mehr Zeit ändert');
     fixture.destroy();
   });
@@ -1177,7 +1177,7 @@ describe('SessionVoteComponent', { timeout: 30_000 }, () => {
     component.currentQuestion.update((question) =>
       question ? { ...question, type: 'NUMERIC_ESTIMATE' } : question,
     );
-    expect(component.liveScorePreviewCaption()).toBe('Höchstens jetzt');
+    expect(component.liveScorePreviewCaption()).toBe('Jetzt höchstens');
     component.currentQuestion.update((question) =>
       question ? { ...question, type: 'SINGLE_CHOICE' } : question,
     );
@@ -2550,7 +2550,7 @@ describe('SessionVoteComponent', { timeout: 30_000 }, () => {
     fixture.detectChanges();
     expect(
       host.querySelector('[data-testid="vote-confidence-misconceptions"]')?.textContent,
-    ).toContain('Du hast selbstsicher falsch geantwortet!');
+    ).toContain('Du warst dir sehr sicher, aber deine Antwort war falsch.');
 
     inst.scorecard.set({
       ...scorecard,
@@ -2566,7 +2566,7 @@ describe('SessionVoteComponent', { timeout: 30_000 }, () => {
     fixture.detectChanges();
     expect(
       host.querySelector('[data-testid="vote-finished-misconceptions"]')?.textContent,
-    ).toContain('Du hast einmal selbstsicher falsch geantwortet.');
+    ).toContain('Du hast einmal falsch geantwortet, obwohl du dir sehr sicher warst.');
     fixture.destroy();
   });
 
@@ -2634,7 +2634,7 @@ describe('SessionVoteComponent', { timeout: 30_000 }, () => {
       },
     ]);
 
-    expect(inst.teamRewardTitle()).toBe('Finaler Score');
+    expect(inst.teamRewardTitle()).toBe('Endpunktzahl');
     expect(inst.teamRewardEyebrow()).toBeNull();
     expect(inst.teamRewardMessage()).toContain('Platz 1');
     fixture.destroy();
@@ -2741,7 +2741,7 @@ describe('SessionVoteComponent', { timeout: 30_000 }, () => {
       totalVotes: 3,
     } as never);
 
-    expect(inst.teamRewardTitle()).toBe('Finaler Score');
+    expect(inst.teamRewardTitle()).toBe('Endpunktzahl');
     expect(inst.teamRewardEyebrow()).toBeNull();
     fixture.destroy();
   });
@@ -3168,7 +3168,7 @@ describe('SessionVoteComponent', { timeout: 30_000 }, () => {
 
     expect(host.querySelector('.vote-confidence')).not.toBeNull();
     expect(hint()?.textContent?.trim()).toBe(
-      'Gib deine Selbsteinschätzung an, bevor du absendest.',
+      'Gib an, wie sicher du dir bist, bevor du deine Antwort absendest.',
     );
     expect(hint()?.closest('[role="status"]')).not.toBeNull();
     expect(submit.getAttribute('aria-describedby')).toBe(hint()?.id);
@@ -4150,7 +4150,7 @@ describe('SessionVoteComponent', { timeout: 30_000 }, () => {
     component.onTextVoteInput('neun komma acht');
     fixture.detectChanges();
 
-    expect(component.shortTextValidationError()).toContain('Zahl im unterstützten Format');
+    expect(component.shortTextValidationError()).toContain('Zahl im vorgegebenen Format');
 
     await component.submitVote();
 
@@ -4464,7 +4464,7 @@ describe('SessionVoteComponent', { timeout: 30_000 }, () => {
     expect(host.textContent).toContain('Deine Antwort: 1789');
     expect(host.textContent).toContain('Referenzwert: 1789');
     expect(component.numericResultRoundComparisonLabel()).toBeNull();
-    expect(host.textContent).not.toContain('Gleich nah am Referenzwert wie in Runde 1');
+    expect(host.textContent).not.toContain('Genauso nah am Referenzwert wie in Runde 1');
     expect(host.textContent).not.toContain('Runde 1');
     fixture.destroy();
   });
@@ -7413,7 +7413,7 @@ describe('SessionVoteComponent', { timeout: 30_000 }, () => {
 
     const host = fixture.nativeElement as HTMLElement;
     expect(host.textContent).toContain(
-      'Der Q&A-Kanal wurde von der Lehrperson geschlossen. Fragen und Bewertungen sind gerade nicht möglich.',
+      'Die Moderation hat den Q&A-Kanal geschlossen. Fragen und Bewertungen sind gerade nicht möglich.',
     );
     expect(host.querySelector('#qa-draft')).toBeNull();
     fixture.destroy();
@@ -7668,7 +7668,7 @@ describe('SessionVoteComponent', { timeout: 30_000 }, () => {
     const host = fixture.nativeElement as HTMLElement;
     expect(host.textContent).toContain('Blitzlicht geschlossen');
     expect(host.textContent).toContain(
-      'Der Blitzlicht-Kanal wurde von der Lehrperson geschlossen. Neue Abstimmungen sind gerade nicht möglich.',
+      'Die Moderation hat den Blitzlicht-Kanal geschlossen. Neue Abstimmungen sind gerade nicht möglich.',
     );
     fixture.destroy();
   });
@@ -10776,7 +10776,7 @@ describe('SessionVoteComponent', { timeout: 30_000 }, () => {
     await component.submitVote();
 
     expect(voteSubmitMutateMock).not.toHaveBeenCalled();
-    expect(component.voteError()).toContain('genau einen rechten Begriff');
+    expect(component.voteError()).toContain('genau einen Begriff rechts');
 
     component.setMatchingSelection('left-b', 'right-1');
     (

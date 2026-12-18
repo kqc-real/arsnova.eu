@@ -99,7 +99,7 @@ Wenn noch keine Stimme abgegeben wurde, ist der Wert 0.
 
 #### Einfach erklärt
 
-Der Wert betrachtet nicht nur den Anteil der Zustimmung, sondern auch, wie verlässlich dieser Anteil bereits ist. Bei wenigen Stimmen wird das Ergebnis vorsichtiger bewertet. Deshalb steht eine Frage mit 10 Dafür- und 0 Dagegen-Stimmen vor einer Frage mit 2 Dafür- und 0 Dagegen-Stimmen, obwohl beide 100 % Zustimmung haben.
+Der Wert berücksichtigt den Anteil positiver Stimmen und die Verlässlichkeit des Ergebnisses. Bei wenigen Stimmen wird das Ergebnis vorsichtiger bewertet. Deshalb steht eine Frage mit 10 Dafür- und 0 Dagegen-Stimmen vor einer Frage mit 2 Dafür- und 0 Dagegen-Stimmen, obwohl beide 100 % Zustimmung haben.
 
 | Stimmen | Dafür-Anteil | Wilson-Untergrenze (ca.) |
 | --- | ---: | ---: |
@@ -108,22 +108,22 @@ Der Wert betrachtet nicht nur den Anteil der Zustimmung, sondern auch, wie verl�
 | 10 dafür, 0 dagegen | 100 % | 0,72 |
 | 8 dafür, 2 dagegen | 80 % | 0,49 |
 
-Bei gleichem Wert entscheiden nacheinander die Anzahl der Dafür-Stimmen, der weitere Stimmenwert und schließlich der Erstellungszeitpunkt. Hervorgehobene Fragen werden unabhängig davon zuerst angezeigt.
+Bei gleichem Wert entscheiden nacheinander die Anzahl der Dafür-Stimmen, der Stimmensaldo und schließlich der Erstellungszeitpunkt. Hervorgehobene Fragen werden unabhängig davon zuerst angezeigt.
 `.trim(),
     },
     en: {
       title: 'Strong support',
       markdown: `
-The ranking is based on the votes cast. It considers the share in favor and the total number of votes. The card shows both, for example “100% in favor · 1 vote”.
+The ranking is based on the votes cast. It considers the share in favour and the total number of votes. The card shows both, for example “100% in favour · 1 vote”.
 
 #### Formula
 
 Let:
 
-- \\(p\\): number of votes in favor
+- \\(p\\): number of votes in favour
 - \\(n\\): number of votes against
 - \\(N=p+n\\): total number of votes
-- \\(\\hat{p}=p/N\\): proportion of votes in favor
+- \\(\\hat{p}=p/N\\): proportion of votes in favour
 - \\(z=1.96\\): value for a 95% confidence level
 
 For \\(N>0\\), the lower bound of the Wilson confidence interval is used:
@@ -136,16 +136,16 @@ The score is 0 when no votes have been cast.
 
 #### In plain language
 
-The score considers both the level of support and how reliable that result is. Results based on only a few votes receive a larger confidence adjustment. A question with 10 votes in favor and none against therefore ranks above a question with 2 votes in favor and none against, even though both have 100% support.
+The score considers both the level of support and how reliable that result is. Results based on only a few votes receive a larger confidence adjustment. A question with 10 votes in favour and none against therefore ranks above a question with 2 votes in favour and none against, even though both have 100% support.
 
-| Votes | Share in favor | Wilson lower bound (approx.) |
+| Votes | Share in favour | Wilson lower bound (approx.) |
 | --- | ---: | ---: |
-| 1 in favor, 0 against | 100% | 0.21 |
-| 2 in favor, 0 against | 100% | 0.34 |
-| 10 in favor, 0 against | 100% | 0.72 |
-| 8 in favor, 2 against | 80% | 0.49 |
+| 1 in favour, 0 against | 100% | 0.21 |
+| 2 in favour, 0 against | 100% | 0.34 |
+| 10 in favour, 0 against | 100% | 0.72 |
+| 8 in favour, 2 against | 80% | 0.49 |
 
-If scores are equal, ties are resolved by the number of votes in favor, the net vote count, and finally the creation time. Pinned questions are shown first regardless of this score.
+If scores are equal, ties are resolved by the number of votes in favour, the net vote count, and finally the creation time. Pinned questions are shown first regardless of this score.
 `.trim(),
     },
     fr: {
@@ -182,7 +182,7 @@ Le score tient compte à la fois du niveau d’adhésion et de la fiabilité du 
 | 10 favorables, 0 défavorable | 100 % | 0,72 |
 | 8 favorables, 2 défavorables | 80 % | 0,49 |
 
-En cas d’égalité, le nombre de votes favorables, la valeur de vote complémentaire puis la date de création départagent les questions. Les questions mises en avant sont affichées en premier, indépendamment de ce score.
+En cas d’égalité, le nombre de votes favorables, le solde des votes puis la date de création départagent les questions. Les questions épinglées sont affichées en premier, indépendamment de ce score.
 `.trim(),
     },
     es: {
@@ -271,7 +271,7 @@ Die Sortierung beruht auf den abgegebenen Stimmen. Bei gleicher Stimmenzahl ergi
 - \\(p\\) · Dafür-Stimmen
 - \\(n\\) · Dagegen-Stimmen
 
-Der feste Zuschlag von ${QA_CONTROVERSY_DAMPING} im Nenner dämpft den Score bei wenigen Stimmen.
+Der feste Zuschlag von ${QA_CONTROVERSY_DAMPING} im Nenner verringert den Sortierwert bei wenigen Stimmen.
 
 ${CONTROVERSY_SCORE_FORMULA}
 
@@ -290,7 +290,7 @@ Unterhalb dieser Stimmenzahl zeigt die Frage »Zu wenige Stimmen«.
 | 2 dafür, 2 dagegen | 0,50 |
 | 10 dafür, 0 dagegen | 0,00 |
 
-Die Frage mit 10 zu 10 Stimmen erhält die Kennzeichnung »Geteilte Stimmen«. Die Frage mit 2 zu 2 Stimmen ist ebenso ausgeglichen und hat noch zu wenige Stimmen für diese Kennzeichnung.
+Die Frage mit 10 zu 10 Stimmen erhält die Kennzeichnung »Geteilte Stimmen«. Bei 2 Stimmen dafür und 2 dagegen ist das Verhältnis ebenso ausgeglichen, aber die Stimmenzahl reicht für diese Kennzeichnung nicht aus.
 `.trim(),
     },
     en: {
@@ -300,14 +300,14 @@ The ranking is based on the votes cast. With the same number of votes, a more ev
 
 #### Formula
 
-- \\(p\\) · votes in favor
+- \\(p\\) · votes in favour
 - \\(n\\) · votes against
 
 Adding a fixed ${QA_CONTROVERSY_DAMPING} to the denominator reduces the score when few votes have been cast.
 
 ${CONTROVERSY_SCORE_FORMULA}
 
-This formula gives more weight to a balanced split, even with fewer votes. On {{INSTANCE_HOST}}, a question with 4 votes in favor and 4 against (4:4) ranks ahead of one with 60:30. The [historical Reddit formula for the “Controversial” sort](${REDDIT_CONTROVERSY_URL}) puts 60:30 first because it gives more weight to the higher vote count.
+This formula gives more weight to a balanced split, even with fewer votes. On {{INSTANCE_HOST}}, a question with 4 votes in favour and 4 against (4:4) ranks ahead of one with 60:30. The [historical Reddit formula for the “Controversial” sort](${REDDIT_CONTROVERSY_URL}) puts 60:30 first because it gives more weight to the higher vote count.
 
 A question is marked “Split votes” when its ranking score exceeds 0.5 and at least ${QA_CONTROVERSY_MIN_VOTES} votes have been cast.
 
@@ -317,10 +317,10 @@ Below this vote count, the question is marked “Too few votes”.
 
 | Votes | Ranking score (approx.) |
 | --- | ---: |
-| 10 in favor, 10 against | 0.83 |
-| 18 in favor, 2 against | 0.17 |
-| 2 in favor, 2 against | 0.50 |
-| 10 in favor, 0 against | 0.00 |
+| 10 in favour, 10 against | 0.83 |
+| 18 in favour, 2 against | 0.17 |
+| 2 in favour, 2 against | 0.50 |
+| 10 in favour, 0 against | 0.00 |
 
 The 10–10 question is marked “Split votes”. The 2–2 question is just as evenly split and has too few votes for the label.
 `.trim(),
@@ -328,7 +328,7 @@ The 10–10 question is marked “Split votes”. The 2–2 question is just as 
     fr: {
       title: 'Votes partagés',
       markdown: `
-Le classement repose sur les votes exprimés. À nombre de votes égal, une répartition plus équilibrée entre les votes pour et contre donne un score plus élevé. Si les deux côtés ont reçu des votes, le score augmente avec leur nombre à répartition égale. Ainsi, 2:2 donne un score de 0,50, contre environ 0,64 pour 60:30.
+Le classement repose sur les votes exprimés. À nombre de votes égal, une répartition plus équilibrée entre les votes pour et contre donne un score plus élevé. À proportions égales, plus les votes sont nombreux, plus le score augmente, à condition qu’il y ait des votes pour et contre. Ainsi, 2:2 donne un score de 0,50, contre environ 0,64 pour 60:30.
 
 #### Formule
 
@@ -354,7 +354,7 @@ En dessous de ce nombre, la question est signalée comme ayant reçu trop peu de
 | 2 pour, 2 contre | 0,50 |
 | 10 pour, 0 contre | 0,00 |
 
-La question qui a reçu 10 votes pour et 10 contre porte la mention « Votes partagés ». Les votes sont aussi équilibrés avec 2 pour et 2 contre et restent trop peu nombreux pour cette mention.
+La question qui a reçu 10 votes pour et 10 contre porte la mention « Votes partagés ». Avec 2 votes pour et 2 contre, la répartition est tout aussi équilibrée, mais il y a trop peu de votes pour obtenir cette mention.
 `.trim(),
     },
     es: {
@@ -371,28 +371,28 @@ Sumar ${QA_CONTROVERSY_DAMPING} al denominador reduce la puntuación cuando se h
 
 ${CONTROVERSY_SCORE_FORMULA}
 
-La fórmula da peso a un reparto equilibrado incluso cuando se han emitido menos votos. En {{INSTANCE_HOST}}, una pregunta con 4 votos a favor y 4 en contra (4:4) aparece antes que una con 60:30. La [fórmula histórica del orden «Controversial» de Reddit](${REDDIT_CONTROVERSY_URL}) sitúa 60:30 primero porque da más peso al número de votos.
+La fórmula da peso a un reparto equilibrado incluso cuando se han emitido menos votos. En {{INSTANCE_HOST}}, una pregunta con 4 votos a favor y 4 en contra (4:4) aparece antes que una con 60:30. La [fórmula que usaba Reddit para ordenar por «Controversial»](${REDDIT_CONTROVERSY_URL}) sitúa 60:30 primero porque da más peso al número de votos.
 
-Una pregunta se marca como «Votos divididos» si el valor de ordenación supera 0,5 y ha recibido al menos ${QA_CONTROVERSY_MIN_VOTES} votos.
+Una pregunta se marca como «Votos divididos» si la puntuación supera 0,5 y ha recibido al menos ${QA_CONTROVERSY_MIN_VOTES} votos.
 
 ${CONTROVERSY_LABEL_FORMULA_ES}
 
 Por debajo de esa cifra se indica que la pregunta tiene muy pocos votos.
 
-| Votos | Valor de ordenación (aprox.) |
+| Votos | Puntuación (aprox.) |
 | --- | ---: |
 | 10 a favor, 10 en contra | 0,83 |
 | 18 a favor, 2 en contra | 0,17 |
 | 2 a favor, 2 en contra | 0,50 |
 | 10 a favor, 0 en contra | 0,00 |
 
-La pregunta con 10 votos a favor y 10 en contra recibe la etiqueta «Votos divididos». Los votos están igual de equilibrados con 2 a favor y 2 en contra y son demasiado pocos para esa etiqueta.
+La pregunta con 10 votos a favor y 10 en contra recibe la etiqueta «Votos divididos». Con 2 votos a favor y 2 en contra, el reparto es igual de equilibrado, pero no hay suficientes votos para mostrar la etiqueta.
 `.trim(),
     },
     it: {
       title: 'Voti divisi',
       markdown: `
-L’ordinamento si basa sui voti espressi. A parità di numero di voti, una distribuzione più equilibrata tra favorevoli e contrari dà un punteggio più alto. Se ci sono voti da entrambe le parti, a parità di proporzione il punteggio aumenta con il numero di voti. Per questo 2:2 ottiene 0,50, meno di 60:30, che ottiene circa 0,64.
+L’ordinamento si basa sui voti espressi. A parità di numero di voti, più è equilibrata la ripartizione tra voti favorevoli e contrari, più alto è il punteggio. Se ci sono voti da entrambe le parti, a parità di proporzione il punteggio aumenta con il numero di voti. Per questo 2:2 ottiene 0,50, meno di 60:30, che ottiene circa 0,64.
 
 #### Formula
 
@@ -418,7 +418,7 @@ Sotto questa soglia viene indicato che la domanda ha ricevuto troppo pochi voti.
 | 2 a favore, 2 contro | 0,50 |
 | 10 a favore, 0 contro | 0,00 |
 
-La domanda con 10 voti a favore e 10 contrari riceve l’etichetta «Voti divisi». La distribuzione di 2 voti a favore e 2 contrari è altrettanto equilibrata e ha troppo pochi voti per l’etichetta.
+La domanda con 10 voti a favore e 10 contrari riceve l’etichetta «Voti divisi». Anche con 2 voti a favore e 2 contrari la distribuzione è equilibrata, ma i voti sono troppo pochi per ottenere l’etichetta.
 `.trim(),
     },
   },

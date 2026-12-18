@@ -112,7 +112,7 @@
                   class="quiz-preview-question__text quiz-preview-question__text--hint"
                   i18n="@@quizEdit.shortTextQuestionHint"
                 >
-                  Kurzantwort mit automatischem Abgleich gegen Musterlösungen
+                  Kurzantwort mit automatischem Abgleich mit den Musterlösungen
                 </p>
                 <p class="quiz-preview-question__text quiz-preview-question__text--hint">
                   {{ shortTextConfigSummary(slide.question) }}
@@ -316,7 +316,7 @@
                   <div class="quiz-preview-editor__warning-header">
                     <mat-icon>warning</mat-icon>
                     <span i18n="@@quizPreview.editorWarningTitle"
-                      >Hier braucht diese Folie noch etwas Feinschliff</span
+                      >Diese Folie braucht noch etwas Feinschliff</span
                     >
                   </div>
                   <div class="quiz-preview-editor__warning-list">
@@ -363,7 +363,7 @@
                     class="quiz-preview-editor__fieldset-legend"
                     i18n="@@quizPreview.inlineTimerGlobalLegend"
                   >
-                    Zeitlimit für das gesamte Quiz
+                    Standardzeitlimit pro Frage
                   </legend>
                   <p
                     class="quiz-preview-editor__fieldset-hint"
@@ -535,7 +535,7 @@
                     Reihenfolge-Elemente
                   </p>
                   <p class="quiz-preview-editor__hint" i18n="@@quizEdit.orderingItemsHint">
-                    3 bis 8 Elemente in der korrekten Reihenfolge (oben nach unten).
+                    3 bis 8 Elemente in der korrekten Reihenfolge (von oben nach unten).
                   </p>
                   @for (item of question.orderingItems ?? []; track item.id; let i = $index) {
                     <div class="quiz-preview-editor__answer-row">
@@ -641,7 +641,7 @@
                     class="quiz-preview-editor__label quiz-preview-editor__label--spaced"
                     i18n="@@quizEdit.categorizationItemsSection"
                   >
-                    Elemente
+                    Zuordnungselemente
                   </p>
                   @for (item of question.categorizationItems ?? []; track item.id; let i = $index) {
                     <div
@@ -720,7 +720,7 @@
                     </mat-form-field>
                     <mat-form-field appearance="outline">
                       <mat-label i18n="@@quizEdit.numericEstimateInputTypeLabel"
-                        >Eingabetyp</mat-label
+                        >Zahlentyp</mat-label
                       >
                       <mat-select
                         [value]="numeric.numericInputType"
@@ -774,7 +774,7 @@
                       </mat-form-field>
                       <mat-form-field appearance="outline">
                         <mat-label i18n="@@quizEdit.numericEstimateAbsoluteReferenceValueLabel"
-                          >Referenzwert für Auswertung</mat-label
+                          >Referenzwert für die Auswertung</mat-label
                         >
                         <input
                           matInput
@@ -832,7 +832,9 @@
 
                   <div class="quiz-preview-editor__numeric-grid">
                     <mat-form-field appearance="outline">
-                      <mat-label i18n="@@quizEdit.numericEstimateMinLabel">Min-Eingabe</mat-label>
+                      <mat-label i18n="@@quizEdit.numericEstimateMinLabel"
+                        >Kleinster Eingabewert</mat-label
+                      >
                       <input
                         matInput
                         type="number"
@@ -843,7 +845,9 @@
                       />
                     </mat-form-field>
                     <mat-form-field appearance="outline">
-                      <mat-label i18n="@@quizEdit.numericEstimateMaxLabel">Max-Eingabe</mat-label>
+                      <mat-label i18n="@@quizEdit.numericEstimateMaxLabel"
+                        >Größter Eingabewert</mat-label
+                      >
                       <input
                         matInput
                         type="number"

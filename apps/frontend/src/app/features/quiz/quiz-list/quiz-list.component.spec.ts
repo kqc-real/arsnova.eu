@@ -1547,7 +1547,7 @@ describe('QuizListComponent', () => {
 
     await fixture.componentInstance.openLiveStartDialog(localQuizId, 'Datenbanken', 2);
 
-    expect(fixture.componentInstance.actionError()).toContain('keine neue Sitzung');
+    expect(fixture.componentInstance.actionError()).toContain('keine neue Session');
     expect(mockStore.getUploadPayload).not.toHaveBeenCalled();
   });
 
@@ -1575,7 +1575,7 @@ describe('QuizListComponent', () => {
     await fixture.componentInstance.openLiveStartDialog(localQuizId, 'Datenbanken', 2);
 
     expect(getActiveQuizIdsQueryMock).toHaveBeenCalledWith([]);
-    expect(fixture.componentInstance.actionError()).toContain('keine neue Sitzung');
+    expect(fixture.componentInstance.actionError()).toContain('keine neue Session');
     expect(mockStore.getUploadPayload).not.toHaveBeenCalled();
   });
 

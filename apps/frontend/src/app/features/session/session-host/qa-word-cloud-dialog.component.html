@@ -33,7 +33,7 @@
           >
         } @else if (projected()) {
           <ng-container i18n="@@sessionQa.wordCloudProjected"
-            >Auf der Präsentation sichtbar.</ng-container
+            >In der Präsentation sichtbar.</ng-container
           >
         }
       </p>
@@ -52,7 +52,7 @@
           <app-presenter-icon matButtonIcon class="qa-word-cloud-dialog__presenter-icon" />
         }
         @if (projected()) {
-          <span i18n="@@sessionQa.wordCloudHideProjection">Auf der Präsentation ausblenden</span>
+          <span i18n="@@sessionQa.wordCloudHideProjection">In der Präsentation ausblenden</span>
         } @else {
           <span>{{ data.presenterViewActionLabel() }}</span>
         }
@@ -258,7 +258,7 @@
         </p>
         @if (data.projectionControlsOffered() && projected()) {
           <p class="qa-word-cloud-dialog__mode-note">
-            <span i18n="@@sessionQa.wordCloudProjected">Auf der Präsentation sichtbar.</span>
+            <span i18n="@@sessionQa.wordCloudProjected">In der Präsentation sichtbar.</span>
             @if (ownsProjection()) {
               <span i18n="@@sessionQa.wordCloudCloseProjection"
                 >Beim Schließen erscheint dort wieder die Fragenwand.</span

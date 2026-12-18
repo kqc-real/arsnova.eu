@@ -58,7 +58,7 @@ const de: Messages = {
     cards: [
       {
         title: 'Zuerst fürs Handy',
-        text: 'Quiz in allen Formaten erstellen und live steuern — vom Smartphone her gedacht, nicht vom Desktop geschrumpft',
+        text: 'Erstelle dein Quiz in allen Frageformaten und steuere die Live-Session direkt vom Smartphone aus.',
       },
       {
         title: 'Sprache und Bedeutung',
@@ -76,11 +76,11 @@ const de: Messages = {
   },
   estimate: {
     eyebrow: 'Neu im Live-Quiz',
-    title: 'Zahlen schätzen, diskutieren und die zweite Runde sichtbar vergleichen',
+    title: 'Zahlen schätzen, diskutieren und beide Runden vergleichen',
     lead: 'Die numerische Schätzfrage ist für Jahreszahlen, Größenordnungen, Messwerte und Wahrscheinlichkeiten gemacht. Lehrende legen Referenzwert, erlaubten Eingabebereich und Toleranz fest; Teilnehmende geben nur eine Zahl ab.',
     summary: [
-      'Plausibilitätsband begrenzt erlaubte Eingaben.',
-      'Toleranzband bewertet fachlich akzeptierte Schätzungen.',
+      'Das Plausibilitätsband legt fest, welche Eingaben zulässig sind.',
+      'Das Toleranzband legt fest, welche Schätzungen als richtig gelten.',
       'Vor der Freigabe sieht niemand die Verteilung.',
       'Runde 1 und Runde 2 werden nach der Diskussion verglichen.',
     ],
@@ -103,7 +103,7 @@ const de: Messages = {
   confidence: {
     eyebrow: 'Didaktische Auswertung',
     title: 'Richtig oder falsch — und wie sicher?',
-    lead: 'Bei der Selbsteinschätzung geben Teilnehmende nach ihrer Antwort an, wie sicher sie sind (1–5). Du erkennst nicht nur die Trefferquote, sondern auch falsche Antworten mit hoher Antwortsicherheit — ein hilfreiches Instrument für formative Auswertung, gezielte Nachbesprechung und den Ergebnisbericht (PDF) nach Session-Ende.',
+    lead: 'Nach jeder bewertbaren Frage können die Teilnehmenden auf einer Skala von 1 bis 5 angeben, wie sicher sie sich ihrer Antwort sind. So erkennst du, bei welchen Fragen sich viele trotz einer falschen Antwort sehr sicher waren. Das hilft dir, den Lernstand einzuschätzen und die Nachbesprechung zu planen. Nach der Session findest du die Auswertung im PDF-Bericht.',
     summary: [
       'Kein eigener Fragetyp — optional bei bewertbaren Quizfragen.',
       'Skala 1–5 nach der Antwort, ohne Einfluss auf Punkte.',
@@ -168,7 +168,7 @@ const de: Messages = {
         text: 'Erkenne, welche Anliegen du als Nächstes mit deiner Gruppe aufgreifen könntest.',
       },
     ],
-    docsLink: 'Q&A-Bewertung und Kontroversität auf GitHub öffnen',
+    docsLink: 'So wertet Q&A die Stimmen aus (GitHub)',
     demoAria: 'Beispiel einer Q&A-Fragenwand mit Moderation, Abstimmung und Wortwolke',
     hostView: 'Host-Ansicht Q&A',
     demoTitle: 'Fragen zur Veranstaltung',
@@ -201,22 +201,22 @@ const de: Messages = {
       { label: 'Diskussion', className: 'text-2xl text-landing-status-emerald' },
       { label: 'Q&A', className: 'text-4xl text-landing-fg' },
       { label: 'Plausibilität', className: 'text-xl text-landing-status-amber' },
-      { label: 'Kontroverse', className: 'text-2xl text-landing-status-rose' },
+      { label: 'Geteilte Stimmen', className: 'text-2xl text-landing-status-rose' },
       { label: 'Peer Instruction', className: 'text-lg text-landing-fg-muted' },
       { label: 'Moderation', className: 'text-3xl text-landing-tertiary' },
       { label: 'Klärungsbedarf', className: 'text-xl text-landing-status-violet' },
     ],
     nextStep:
-      'Im Kompass steht als Nächstes: die umstrittene Frage ins Plenum holen — ein Tipp, und du springst dorthin.',
+      'Der Kompass schlägt vor, die Frage mit geteilten Stimmen mit der Gruppe zu besprechen. Mit einem Fingertipp öffnest du die Frage.',
   },
   compass: {
     eyebrow: 'Jetzt live in der Session',
-    title: 'Der Moderationskompass zeigt, wo der Raum gerade steht',
+    title: 'Der Moderationskompass zeigt, was die Gruppe gerade braucht',
     lead: 'Mitten in der Veranstaltung hilft dir der Kompass, aus offenen Fragen, Wortwolke, Quiz-Ergebnissen und Tempo-Rückmeldungen einen sinnvollen nächsten Schritt abzuleiten. Prüfe die Signale, öffne ihre Quellen und entscheide selbst.',
     summary: [
-      'Tippe »Kompass« in jeder Live-Ansicht.',
+      'Tippe in einer Live-Ansicht auf »Kompass«.',
       'Oben steht »Als Nächstes«: ein klarer Handlungsschritt.',
-      'Darunter Signale zu Tempo, umstrittenen Fragen und Klärungsbedarf.',
+      'Darunter Signale zu Tempo, Fragen mit geteilten Stimmen und Klärungsbedarf.',
       'Springe direkt zur Frage, zur Wortwolke oder zum Ergebnis.',
       'Du entscheidest. Der Kompass steuert nichts von selbst.',
     ],
@@ -226,12 +226,12 @@ const de: Messages = {
     hostView: 'Host-Ansicht',
     demoTitle: 'Moderationskompass',
     nextLabel: 'Als Nächstes',
-    nextTitle: 'Die umstrittene Frage ins Plenum holen',
+    nextTitle: 'Die Frage mit geteilten Stimmen gemeinsam besprechen',
     nextText:
       '»Sollten wir Ergebnisse vor der Diskussion wirklich ausblenden?« polarisiert. Kläre sie jetzt, bevor du weitergehst.',
     cards: [
       {
-        label: 'Umstrittene Fragen',
+        label: 'Fragen mit geteilten Stimmen',
         text: 'Die Gruppe ist gespalten — viele Stimmen dafür und dagegen.',
         tone: 'rose',
       },
@@ -253,14 +253,14 @@ const de: Messages = {
   workflow: {
     eyebrow: 'Für Unterricht, Training und Workshops',
     title: 'In wenigen Minuten von der Idee zur Live-Session',
-    lead: 'Von der Vorbereitung bis zur laufenden Session führt der Ablauf bewusst ohne unnötige Zwischenschritte. Genau das macht den Einstieg für Lehrende, Trainer:innen und Moderator:innen schnell und verlässlich.',
+    lead: 'Ob im Unterricht, im Training oder im Workshop, du kannst deine Fragen vorab vorbereiten und die Session in wenigen Schritten starten.',
     stepLabel: 'Schritt',
     steps: [
       {
         number: '01',
         title: 'Quiz vorbereiten',
         description:
-          'Fragen direkt erstellen oder vorhandene Inhalte importieren — vollständig auf dem Smartphone, in allen Frageformaten. Markdown, KaTeX, Kurzantwort, Schätzfragen sowie Zuordnen, Sortieren und Kategorisieren sind direkt eingebaut, nicht als abgespeckte Handy-Version.',
+          'Erstelle Fragen oder importiere vorhandene Inhalte. Auf dem Smartphone stehen dir alle Frageformate zur Verfügung, darunter Kurzantworten, Schätzfragen, Zuordnungs-, Reihenfolge- und Kategorisierungsfragen. Mit Markdown und KaTeX formatierst du Texte und Formeln.',
       },
       {
         number: '02',
@@ -272,19 +272,19 @@ const de: Messages = {
         number: '03',
         title: 'Session starten',
         description:
-          'Ohne Konto loslegen: Session öffnen, Stil wählen, Code oder QR teilen. Optional verbindest du Smartphone oder Tablet und startest die Presenter-Ansicht für den Beamer.',
+          'Öffne eine Session, wähle den Stil und teile den Session-Code oder den QR-Code. Du brauchst kein Konto. Auf Wunsch verbindest du dein Smartphone oder Tablet und startest die Präsentation für den Beamer.',
       },
       {
         number: '04',
         title: 'Live moderieren',
         description:
-          'Du gehst frei im Raum und steuerst die laufende Veranstaltung vom Handy. Die Host-Ansicht ist dafür gebaut, nicht vom Desktop heruntergebrochen. Teilnehmende stimmen ab, stellen Fragen und setzen gemeinsam Prioritäten. Der Moderationskompass zeigt den nächsten Schritt. Host und Presenter zeigen Quiz, Q&A, Blitzlicht, Wortwolke, Lesephase, Countdown, zweite Runde und Ergebnisse in einem Ablauf.',
+          'Steuere die Session vom Smartphone aus, während du dich frei im Raum bewegst. Die Teilnehmenden stimmen ab, stellen Fragen und setzen gemeinsam Prioritäten. Der Moderationskompass schlägt dir den nächsten Schritt vor. In der Host- und der Präsentationsansicht hast du Quiz, Q&A, Blitzlicht, Wortwolke, Lesephase, Countdown, zweite Abstimmung und Ergebnisse im Blick.',
       },
       {
         number: '05',
         title: 'Nachbereiten und exportieren',
         description:
-          'Nach Session-Ende steht der Ergebnisbericht (PDF) bereit — mit Lernstand, Selbsteinschätzung und vollständigen Fragentexten. In der Quiz-Sammlung findest du Nachbesprechung und PDF für den letzten Durchlauf; CSV für Excel unter »Mehr«.',
+          'Nach der Session erhältst du einen PDF-Bericht mit Lernstand, Selbsteinschätzungen und vollständigen Fragentexten. Den Nachbesprechungsplan und das PDF zum letzten Durchlauf findest du in der Quiz-Sammlung. Unter »Mehr« kannst du die Daten als CSV für Excel exportieren.',
       },
     ],
   },
@@ -292,12 +292,12 @@ const de: Messages = {
     eyebrow: 'Mobile Moderation',
     title: 'Frei im Raum präsentieren — vom Smartphone oder Tablet',
     lead: `Die Gerätekopplung funktioniert, weil die Host-Ansicht selbst zuerst fürs Smartphone gedacht ist. Andere Audience-Response-Systeme bieten oft eine Fernbedienung — als Folienklicker oder mit einem zusätzlichen Konto auf dem Handy. Bei ${APP_INSTANCE_NAME} scannst du einen QR-Code, bestätigst die Verbindung am Laptop und das Handy steuert nur die laufende Veranstaltung.`,
-    whyTitle: 'Warum das Pairing anders ist als eine Fernbedienung',
+    whyTitle: 'Was du mit einem verbundenen Smartphone steuern kannst',
     summary: [
-      'Volle Bewegungsfreiheit während der Präsentation — didaktisch und präsentationstechnisch ein klarer Vorteil.',
+      'Du kannst dich während der Präsentation frei im Raum bewegen und direkt auf Fragen aus der Gruppe eingehen.',
       'Dieselbe Session-Steuerung wie am Laptop: Fragen, Ergebnisse, Q&A, Blitzlicht, Session beenden — nicht nur die nächste Folie.',
       'Ohne Account am Handy: du kannst das Gerät einer Assistenz in die Hand geben, ohne Passwörter zu teilen.',
-      'Keine Zugangsdaten weitergeben: Der QR erscheint am Laptop, die Freigabe auch. Das Handy bekommt die Session — nicht dein Konto.',
+      'Zeige den QR-Code am Laptop an und bestätige dort die Verbindung. Vom Smartphone aus kannst du nur die laufende Session steuern, ohne ein Passwort weiterzugeben.',
       'Die Quiz-Sammlung bleibt am Laptop — bearbeiten oder löschen geht nur dort, nicht vom gekoppelten Gerät.',
     ],
     laptopLabel: 'Laptop und Beamer',
@@ -315,21 +315,21 @@ const de: Messages = {
       'Die Teilnehmenden stimmen zuerst einzeln ab, diskutieren ihre Begründungen und stimmen danach erneut ab. Der Vergleich der beiden Runden zeigt, wie sich die Antworten verändert haben.',
     items: [
       {
-        title: 'Erstellen und hosten zuerst fürs Handy',
+        title: 'Quiz erstellen und Session leiten – direkt am Smartphone',
         description:
-          'Andere Audience-Response-Systeme kommen für Lehrende oft aus der Desktop-Perspektive. Hier erstellst du ein Quiz auf dem Smartphone in allen Frageformaten — und dieselbe Host-Ansicht steuert Quiz, Q&A, Blitzlicht und Ergebnisse in der Hand, auch ohne Laptop. Pairing mit Beamer ist optional.',
+          'Am Smartphone erstellst du ein Quiz mit allen Frageformaten. In der Host-Ansicht steuerst du Quiz, Q&A, Blitzlicht und Ergebnisse auch ohne Laptop. Bei Bedarf verbindest du ein zweites Gerät für die Präsentation.',
         icon: 'phone',
       },
       {
         title: 'Frei im Raum präsentieren',
         description:
-          'Verbinde Smartphone oder Tablet und steuere die laufende Veranstaltung unterwegs: Fragen, Ergebnisse, Q&A, Blitzlicht, Session beenden. Kein Konto am Handy: QR am Laptop, dort bestätigst du. Die Quiz-Sammlung bleibt am Rechner — so kannst du das Gerät weitergeben, ohne Passwörter zu teilen.',
+          'Scanne den QR-Code mit deinem Smartphone oder Tablet und bestätige die Verbindung am Laptop. Über das verbundene Gerät steuerst du Fragen, Ergebnisse, Q&A und Blitzlicht und kannst die Session beenden. Deine Quiz-Sammlung bleibt auf dem Rechner. So kannst du die Moderation weitergeben, ohne Passwörter zu teilen.',
         icon: 'presenter',
       },
       {
         title: 'Schnell im Einsatz',
         description:
-          'Hosts starten ohne Account. Teilnehmende kommen per 6-stelligem Code oder QR direkt in die Session.',
+          'Starte eine Session ohne Konto. Die Teilnehmenden treten über einen sechsstelligen Code oder einen QR-Code bei.',
         icon: 'single',
       },
       {
@@ -359,12 +359,12 @@ const de: Messages = {
       {
         title: 'Fragenwand statt Chat am Rande',
         description:
-          'Q&A bietet Vorab-Moderation, Anheften, Archivieren, Zustimmungs- und Ablehnungsstimmen sowie die Sortierung nach Unterstützung, Qualität und Kontroverse.',
+          'Du kannst Fragen vor der Veröffentlichung prüfen, hervorheben und archivieren. Das Publikum stimmt dafür oder dagegen. Sortiere die Fragen nach »Stimmensaldo«, »Klare Zustimmung« oder »Geteilte Stimmen«.',
         icon: 'qa',
       },
       {
         title: 'Wortwolken mit Bedeutung',
-        description: `Wähle zwischen »Wörter & Wortgruppen« und »Themen«. ${APP_INSTANCE_NAME} schlägt bei Freitext zur Frage passende Wortarten vor, etwa Begriffe, Tätigkeiten oder Eigenschaften. In Q&A wird auch Kontroverse sichtbar.`,
+        description: `Wähle zwischen »Wörter & Wortgruppen« und »Themen«. ${APP_INSTANCE_NAME} schlägt bei Freitext zur Frage passende Wortarten vor, etwa Begriffe, Tätigkeiten oder Eigenschaften. In Q&A kannst du Fragen mit geteilten Stimmen stärker gewichten.`,
         icon: 'cloud',
       },
       {
@@ -376,13 +376,13 @@ const de: Messages = {
       {
         title: 'Moderationskompass in der Live-Session',
         description:
-          'Ein Blick, und du weißt, was der Raum jetzt braucht: Tempo, umstrittene Fragen oder ein offenes Quiz-Ergebnis. Tippe »Kompass« und probiere den nächsten Schritt direkt aus.',
+          'Der Kompass berücksichtigt Rückmeldungen zum Tempo, Fragen mit geteilten Stimmen und Quizergebnisse. Tippe auf »Kompass«, um den nächsten Vorschlag zu sehen.',
         icon: 'compass',
       },
       {
         title: 'Für unterschiedliche Einsatzkontexte',
         description:
-          'Voreinstellungen, Team-Modus, anonymer Modus, Spitznamen und Stilwahl helfen von Klasse und Seminar bis Workshop, Veranstaltung und Besprechung.',
+          'Passe die Session an deine Gruppe an. Wähle den Stil, nutze den Team-Modus und entscheide, ob die Teilnehmenden anonym oder mit Spitznamen mitmachen.',
         icon: 'bolt',
       },
       {
@@ -490,7 +490,7 @@ const de: Messages = {
       {
         title: 'Bedienung mit Tastatur',
         description:
-          'Du und deine Teilnehmenden bedienen die zentralen Abläufe ohne Maus. Sichtbare Fokusmarkierungen und ein Sprunglink zum Inhalt erleichtern die Navigation.',
+          'Du und deine Teilnehmenden könnt die wichtigsten Funktionen ohne Maus nutzen. Sichtbare Fokusmarkierungen und ein Sprunglink zum Inhalt erleichtern die Navigation.',
       },
       {
         title: 'Screenreader-Unterstützung im Live-Betrieb',
@@ -530,8 +530,7 @@ const de: Messages = {
         tag: 'Wissenschaft',
       },
       {
-        quote:
-          'UX-Evaluation im direkten Vergleich mit Kahoot! als empirischer Prüfpunkt des Designs.',
+        quote: 'Die Studie vergleicht die Benutzerfreundlichkeit von ARSnova und Kahoot!.',
         source: 'fnm-austria',
         tag: 'Studie',
       },
@@ -548,7 +547,7 @@ const de: Messages = {
       },
     ],
     referencesPrefix:
-      'Vollständige Referenzen und die zugrundeliegende Publikationssammlung liegen in',
+      'Vollständige Quellenangaben und die zugrunde liegende Publikationssammlung findest du in',
     referencesLink: 'ARSnova-Recherche.pdf',
     referencesSuffix: 'auf GitHub.',
   },
@@ -602,14 +601,14 @@ const de: Messages = {
           'Nein. Eine Session kann ohne Konto gestartet werden. Teilnehmende treten per Code oder QR bei.',
       },
       {
-        question: 'Kann ich Quiz und Session wirklich komplett vom Handy machen?',
+        question: 'Kann ich ein Quiz vollständig am Smartphone erstellen und durchführen?',
         answer:
-          'Ja. Du erstellst ein Quiz auf dem Smartphone in allen Frageformaten — von Einfach- und Mehrfachantwort über Kurzantwort und Schätzfrage bis Zuordnen, Sortieren und Kategorisieren. Dieselbe Host-Ansicht steuert die Live-Session: Quiz, Q&A, Blitzlicht und Ergebnisse. Beides ist zuerst fürs Handy entworfen, nicht als verkleinerter Desktop. Optional koppelst du ein zweites Gerät: der Beamer bleibt am Laptop, das Handy steuert unterwegs, ohne extra Konto.',
+          'Ja. Auf dem Smartphone stehen dir alle Frageformate zur Verfügung, von der Einfach- und Mehrfachauswahl über Kurzantworten und Schätzfragen bis zum Zuordnen, Sortieren und Kategorisieren. In der Host-Ansicht steuerst du Quiz, Q&A, Blitzlicht und Ergebnisse. Für die Präsentation kannst du einen Laptop mit Beamer verbinden und die Session weiterhin vom Handy aus steuern.',
       },
       {
         question: 'Kann ich die Session vom Smartphone steuern?',
         answer:
-          'Ja. Beim Start der Präsentation erscheint der QR am Laptop; dort bestätigst du die Verbindung. Das Handy braucht kein Konto. Es steuert die laufende Veranstaltung — Fragen, Ergebnisse, Q&A, Blitzlicht, Session beenden — nicht die Quiz-Sammlung. Du kannst das Gerät einer Assistenz in die Hand geben, ohne Passwörter zu teilen. Andere Systeme haben oft eine Fernbedienung mit einem zusätzlichen Login oder nur als Folienklicker.',
+          'Ja. Scanne den QR-Code, der beim Start der Präsentation am Laptop erscheint, und bestätige dort die Verbindung. Vom Smartphone aus kannst du Fragen, Ergebnisse, Q&A und Blitzlicht steuern und die Session beenden. Du brauchst dafür kein Konto. Über diese Verbindung hast du keinen Zugriff auf die Quiz-Sammlung. So kannst du die Moderation weitergeben, ohne Passwörter zu teilen.',
       },
       {
         question: 'Wo liegen die Daten?',
@@ -650,7 +649,7 @@ const de: Messages = {
       {
         question: 'Was kann die Q&A-Fragenwand?',
         answer:
-          'Teilnehmende reichen Fragen ein und gewichten sie mit Zustimmungs- und Ablehnungsstimmen. Hosts können vorab moderieren, Fragen anheften, archivieren oder entfernen und die Liste nach Unterstützung, klarer Mehrheitszustimmung oder Kontroverse sortieren.',
+          'Teilnehmende stellen Fragen und stimmen für oder gegen die Beiträge anderer. Als Host kannst du Fragen vorab prüfen, hervorheben, archivieren oder entfernen und nach »Stimmensaldo«, »Klare Zustimmung« oder »Geteilte Stimmen« sortieren.',
       },
       {
         question: 'Was macht die Wortwolke anders?',
@@ -702,7 +701,7 @@ const de: Messages = {
       'Lesephase und Peer Instruction',
       'Q&A- und Freitext-Wortwolke: Wörter, Wortgruppen und semantische Themen mit Originalbelegen',
       'Nachvollziehbare KI-Textanalyse auf eigener Infrastruktur; Wortauswahl passend zur Freitextfrage',
-      'Sortierung nach Unterstützung, klarer Mehrheitszustimmung und Kontroverse',
+      'Sortierung nach Stimmensaldo, klarer Zustimmung und geteilten Stimmen',
       'Team-Modus und Voreinstellungen',
       'Rangliste, Serie, Bonus-Code',
       'Import/Export und Yjs-Synchronisation',

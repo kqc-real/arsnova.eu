@@ -1096,7 +1096,7 @@ describe('QuizEditComponent', { timeout: 30_000 }, () => {
     fixture.detectChanges();
 
     const text = fixture.nativeElement.textContent as string;
-    expect(text).toContain('Referenzwert für Auswertung');
+    expect(text).toContain('Referenzwert für die Auswertung');
     expect(text).toContain('Optional für Referenzlinie, Fehlermaß und Rundenvergleich');
   });
 
@@ -2725,7 +2725,7 @@ describe('QuizEditComponent', { timeout: 30_000 }, () => {
     expect(controls).toHaveLength(1);
     expect(fixture.componentInstance.settingsForm.controls.shuffleAnswerOptions.value).toBe(false);
     expect(host.textContent).toContain(
-      'Ausgeschaltet bleibt die Reihenfolge aus dem Editor für alle Single-Choice-',
+      'Wenn du diese Option ausschaltest, bleibt die Reihenfolge aus dem Editor für alle Single-Choice-',
     );
     fixture.destroy();
   });

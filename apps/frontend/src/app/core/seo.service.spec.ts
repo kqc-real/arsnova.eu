@@ -19,11 +19,17 @@ describe('SeoService', () => {
       instance.content = origin;
       document.head.append(instance);
       TestBed.configureTestingModule({
-        providers: [provideRouter([]), { provide: LOCALE_ID, useValue: 'en' }],
+        providers: [provideRouter([]), { provide: LOCALE_ID, useValue: 'en-GB' }],
       });
 
       TestBed.inject(SeoService).applyFromRouter();
 
+      expect(document.querySelector('meta[property="og:locale"]')?.getAttribute('content')).toBe(
+        'en_GB',
+      );
+      expect(document.getElementById('arsnova-schema-org')?.textContent).toContain(
+        '"inLanguage":"en-GB"',
+      );
       expect(document.querySelector('link[rel="canonical"]')?.getAttribute('href')).toBe(
         origin + '/en/',
       );

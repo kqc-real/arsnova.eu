@@ -41,9 +41,7 @@ function parseUnits(content) {
 }
 
 function placeholderIds(value) {
-  const tagPlaceholders = [...value.matchAll(placeholderRegex)]
-    .map((match) => match[1])
-    .filter((id) => !/^(?:START|CLOSE)_(?:BLOCK|TAG)_?/.test(id));
+  const tagPlaceholders = [...value.matchAll(placeholderRegex)].map((match) => match[1]);
   const inlinePlaceholders = [...value.matchAll(inlinePlaceholderRegex)].map((match) => match[1]);
   return [...tagPlaceholders, ...inlinePlaceholders].sort();
 }

@@ -58,7 +58,7 @@ const es: Messages = {
     cards: [
       {
         title: 'Crea y dirige desde el móvil',
-        text: 'Crea todos los tipos de pregunta y dirige una sesión en directo desde el móvil',
+        text: 'Prepara cualquier tipo de pregunta y dirige la sesión en directo desde el móvil',
       },
       {
         title: 'Lenguaje y significado',
@@ -95,7 +95,7 @@ const es: Messages = {
     plausibilityBand: 'Intervalo de entrada permitido',
     plausibilityValue: '1500 a 2000',
     histogramNote:
-      'El histograma, la línea de referencia y el intervalo de tolerancia aparecen después de mostrar los resultados. Hasta entonces solo se muestra el progreso de participación.',
+      'El histograma, la línea de referencia y el intervalo de tolerancia aparecen después de mostrar los resultados. Hasta entonces solo verás cuántas personas han respondido.',
     median: 'Mediana',
     inBand: 'dentro de la tolerancia',
     round2: 'Ronda 2',
@@ -137,7 +137,7 @@ const es: Messages = {
     debriefing: 'Puesta en común',
     resultsPdf: 'Informe de resultados (PDF)',
     exportNote:
-      'Informe listo para imprimir con comprensión, seguridad en la respuesta, mapa de calor y textos completos de las preguntas. Ábrelo desde la vista de moderación o la tarjeta del cuestionario. La exportación CSV para hojas de cálculo está en «Más».',
+      'El informe está listo para imprimir e incluye un análisis de la comprensión y la seguridad en la respuesta, un mapa de calor y los enunciados completos. Ábrelo desde la vista de moderación o la tarjeta del cuestionario. La exportación CSV para hojas de cálculo está en «Más».',
   },
   qaWall: {
     eyebrow: 'Un espacio para las preguntas del público',
@@ -145,7 +145,7 @@ const es: Messages = {
     lead: 'Lleva las inquietudes de tu grupo al debate. Dos vistas de análisis te ayudan a detectar expresiones recurrentes y temas comunes, aunque las preguntas se formulen de manera muy distinta.',
     signals: [
       {
-        label: 'Premoderación',
+        label: 'Moderación previa',
         text: 'Revisa las preguntas antes de publicarlas para los participantes.',
       },
       {
@@ -169,11 +169,12 @@ const es: Messages = {
         text: 'Identifica los asuntos que podrías abordar a continuación con tu grupo.',
       },
     ],
-    docsLink: 'Leer sobre la ordenación de Q&A y la controversia en GitHub',
+    docsLink:
+      'Consulta en GitHub cómo se ordenan las preguntas de Q&A y se calculan los votos divididos',
     demoAria: 'Ejemplo de muro de preguntas con moderación, votos y nube de palabras',
     hostView: 'Vista de moderación de Q&A',
     demoTitle: 'Preguntas sobre el evento',
-    moderationActive: 'Premoderación activa',
+    moderationActive: 'Moderación previa activa',
     sortMostSupported: 'Saldo de votos',
     sortBest: 'Apoyo claro',
     sortControversial: 'Votos divididos',
@@ -194,7 +195,7 @@ const es: Messages = {
         meta: '64,3 % a favor · 14 votos',
       },
     ],
-    wordCloud: 'Nube de palabras Q&A',
+    wordCloud: 'Nube de palabras de Q&A',
     wordCloudHint: 'El tamaño de los términos refleja la ponderación de las preguntas.',
     frozenLive: 'Visualización en pausa',
     terms: [
@@ -202,22 +203,22 @@ const es: Messages = {
       { label: 'Debate', className: 'text-2xl text-landing-status-emerald' },
       { label: 'Q&A', className: 'text-4xl text-landing-fg' },
       { label: 'Plausibilidad', className: 'text-xl text-landing-status-amber' },
-      { label: 'Controversia', className: 'text-2xl text-landing-status-rose' },
+      { label: 'Votos divididos', className: 'text-2xl text-landing-status-rose' },
       { label: 'Peer Instruction', className: 'text-lg text-landing-fg-muted' },
       { label: 'Moderación', className: 'text-3xl text-landing-tertiary' },
       { label: 'Necesidad de aclaración', className: 'text-xl text-landing-status-violet' },
     ],
     nextStep:
-      'Siguiente paso en la brújula: comentar la pregunta controvertida con el grupo. Ábrela con un toque.',
+      'Siguiente paso en la brújula: comentar con el grupo la pregunta con votos divididos. Ábrela directamente desde la brújula.',
   },
   compass: {
     eyebrow: 'Ya en la sesión en directo',
     title: 'La brújula de moderación te ayuda a elegir el siguiente paso',
     lead: 'Durante la sesión, la brújula te ayuda a elegir el siguiente paso a partir de preguntas sin responder, nubes de palabras, resultados y opiniones sobre el ritmo. Revisa las señales y sus fuentes, y decide cómo continuar.',
     summary: [
-      'Toca «Brújula» en cualquier vista en directo.',
+      'Abre «Brújula» en cualquier vista en directo.',
       '«Siguiente paso» propone una acción concreta en la parte superior.',
-      'Debajo aparecen opiniones sobre el ritmo, preguntas controvertidas y puntos por aclarar.',
+      'Debajo aparecen opiniones sobre el ritmo, preguntas con votos divididos y puntos por aclarar.',
       'Abre directamente la pregunta, la nube de palabras o los resultados.',
       'Tú decides. La brújula no dirige la sesión por su cuenta.',
     ],
@@ -227,23 +228,23 @@ const es: Messages = {
     hostView: 'Vista de moderación',
     demoTitle: 'Brújula de moderación',
     nextLabel: 'Siguiente paso',
-    nextTitle: 'Comentar la pregunta controvertida con el grupo',
+    nextTitle: 'Comentar con el grupo la pregunta con votos divididos',
     nextText:
       'La pregunta sobre ocultar los resultados divide al grupo. Aclárala antes de continuar.',
     cards: [
       {
-        label: 'Preguntas controvertidas',
+        label: 'Preguntas con votos divididos',
         text: 'El grupo está dividido: hay muchos votos a favor y en contra.',
         tone: 'rose',
       },
       {
-        label: 'Feedback sobre el ritmo de la exposición',
+        label: 'Opiniones sobre el ritmo de la presentación',
         text: 'Varias personas indican que el ritmo es demasiado rápido. Conviene hacer una breve pausa.',
         tone: 'amber',
       },
       {
         label: 'Por aclarar',
-        text: 'Una pregunta muy apoyada sigue esperando tu respuesta.',
+        text: 'Sigue sin respuesta una pregunta con mucho apoyo.',
         tone: 'violet',
       },
     ],
@@ -254,7 +255,7 @@ const es: Messages = {
   workflow: {
     eyebrow: 'Para docencia, formación y talleres',
     title: 'De la idea a la sesión en directo en pocos minutos',
-    lead: 'Prepara el contenido, invita a los participantes y dirige la sesión. El recorrido abarca desde la creación de preguntas hasta el análisis de los resultados.',
+    lead: 'Prepara el contenido, invita a los participantes y dirige la sesión. Después, analiza los resultados.',
     stepLabel: 'Paso',
     steps: [
       {
@@ -267,7 +268,7 @@ const es: Messages = {
         number: '02',
         title: 'Compartir la biblioteca',
         description:
-          'La biblioteca de cuestionarios permanece en tu dispositivo, lo que ayuda a proteger tus datos. Usa un enlace de sincronización para abrirla en un ordenador prestado en lugar de llevar una memoria USB. Comparte el enlace con otras personas para usarla y editarla conjuntamente. Crea el enlace en la biblioteca y pega los recibidos en la página de inicio.',
+          'La biblioteca de cuestionarios permanece en tu dispositivo, lo que ayuda a proteger tus datos. Usa un enlace de sincronización para abrirla en un ordenador prestado en lugar de llevar una memoria USB. Comparte el enlace con otras personas para usarla y editarla conjuntamente. Crea el enlace en la biblioteca. Si recibes uno, pégalo en la página de inicio.',
       },
       {
         number: '03',
@@ -285,20 +286,20 @@ const es: Messages = {
         number: '05',
         title: 'Revisar y exportar',
         description:
-          'Al terminar la sesión, abre el informe PDF con comprensión, seguridad en la respuesta y textos completos de las preguntas. El análisis y el informe de la última sesión siguen disponibles en la biblioteca. La exportación CSV para hojas de cálculo está en «Más».',
+          'Al terminar la sesión, abre el informe en PDF para consultar los enunciados completos y el análisis de la comprensión y la seguridad en la respuesta. El análisis y el informe de la última sesión siguen disponibles en la biblioteca. La exportación CSV para hojas de cálculo está en «Más».',
       },
     ],
   },
   pairing: {
     eyebrow: 'Moderación desde el móvil',
     title: 'Controla la presentación desde el móvil o la tableta',
-    lead: 'Conecta un móvil o una tableta para controlar la sesión mientras te mueves por la sala. Escanea el código QR y confirma la conexión en el ordenador. El dispositivo conectado recibe controles para la sesión actual sin necesitar otra cuenta.',
+    lead: 'Conecta un móvil o una tableta para controlar la sesión mientras te mueves por la sala. Escanea el código QR y confirma la conexión en el ordenador. Desde el dispositivo conectado solo podrás controlar la sesión actual. No necesitas otra cuenta.',
     whyTitle: 'Qué puede hacer el dispositivo conectado',
     summary: [
       'Muévete por la sala sin perder el control de la presentación.',
       'Controla preguntas, resultados, Q&A, sondeos rápidos y el final de la sesión, además del avance de diapositivas.',
       'Sin cuenta en el teléfono: puedes dárselo a una persona de apoyo sin compartir contraseñas.',
-      'Sin compartir credenciales: muestra el QR y confirma la conexión en el ordenador. El móvil recibe controles solo para esta sesión.',
+      'Sin compartir credenciales: muestra el QR y confirma la conexión en el ordenador. Desde el móvil solo podrás controlar esta sesión.',
       'La biblioteca permanece en el ordenador. El dispositivo conectado no puede editar ni eliminar cuestionarios.',
     ],
     laptopLabel: 'Portátil y proyector',
@@ -346,9 +347,9 @@ const es: Messages = {
         icon: 'export',
       },
       {
-        title: 'Preguntas de estimación numérica didácticas',
+        title: 'Estimaciones numéricas para aprender en grupo',
         description:
-          'Fechas, órdenes de magnitud y medidas se pueden estimar con valor de referencia, banda de tolerancia, estadística y una segunda ronda opcional.',
+          'Pide al grupo que estime fechas, órdenes de magnitud o medidas. Define un valor de referencia y un intervalo de tolerancia. Consulta las estadísticas y, si quieres, inicia una segunda ronda.',
         icon: 'estimate',
       },
       {
@@ -360,12 +361,12 @@ const es: Messages = {
       {
         title: 'Un espacio para las preguntas del público',
         description:
-          'Q&A permite revisar antes de publicar, fijar, archivar, votar a favor o en contra y ordenar por saldo de votos, apoyo claro o controversia.',
+          'Q&A permite revisar antes de publicar, fijar, archivar, votar a favor o en contra y ordenar por saldo de votos, apoyo claro o votos divididos.',
         icon: 'qa',
       },
       {
         title: 'Nubes de palabras con significado',
-        description: `Alterna entre «Palabras y expresiones» y «Temas». En las respuestas libres, ${APP_INSTANCE_NAME} te propone tipos de palabras adecuados a la pregunta: conceptos, actividades o características. La ponderación de Q&A también revela desacuerdos.`,
+        description: `Alterna entre «Palabras y expresiones» y «Temas». En las respuestas libres, ${APP_INSTANCE_NAME} te propone tipos de palabras adecuados a la pregunta: conceptos, actividades o características. En Q&A, puedes dar más peso a las preguntas con votos divididos.`,
         icon: 'cloud',
       },
       {
@@ -377,13 +378,13 @@ const es: Messages = {
       {
         title: 'Brújula de moderación en la sesión',
         description:
-          'Recibe una sugerencia a partir de las opiniones sobre el ritmo, preguntas controvertidas o resultados que conviene comentar. Abre «Brújula», revisa las señales y decide el siguiente paso.',
+          'Recibe una sugerencia a partir de las opiniones sobre el ritmo, preguntas con votos divididos o resultados que conviene comentar. Abre «Brújula», revisa las señales y decide el siguiente paso.',
         icon: 'compass',
       },
       {
         title: 'Para distintos contextos',
         description:
-          'Ajustes previos, modo equipo, modo anónimo, apodos y elección de estilo se adaptan a distintos contextos, desde clases y seminarios hasta talleres, eventos y reuniones.',
+          'Adapta la sesión a tu grupo. Elige un estilo, activa el modo por equipos o permite que los participantes usen apodos o participen de forma anónima.',
         icon: 'bolt',
       },
       {
@@ -401,21 +402,21 @@ const es: Messages = {
       {
         title: 'Código abierto con despliegue y gestión operativa',
         description:
-          'Docker, PostgreSQL, Redis y un registro de actividad de administración permiten alojar y gestionar la plataforma y consultar las acciones administrativas.',
+          'Docker, PostgreSQL, Redis y un registro de actividad administrativa permiten alojar y gestionar la plataforma y consultar las acciones administrativas.',
         icon: 'server',
       },
     ],
   },
   leaderboard: {
-    eyebrow: 'Ajuste Lúdico',
+    eyebrow: 'Estilo Lúdico',
     title: 'Una clasificación que anima al grupo a participar',
-    lead: 'Apodos de animales, puntos y respuestas correctas: una clasificación sin nombres reales. El estilo Lúdico presenta los resultados en directo con una apariencia oscura y clara de leer.',
+    lead: 'Apodos de animales, puntos y respuestas correctas: una clasificación sin nombres reales. El estilo Lúdico presenta los resultados en directo sobre un fondo oscuro que facilita la lectura.',
     points: [
       'Apodos de animales en lugar de nombres reales',
       'Puntos y respuestas correctas de un vistazo',
       'El mismo aspecto en claro y en oscuro',
     ],
-    demoAria: 'Ejemplo de clasificación en directo con el ajuste Lúdico',
+    demoAria: 'Ejemplo de clasificación en directo con el estilo Lúdico',
     boardTitle: 'Clasificación',
     winnerLabel: 'Va en cabeza',
     winnerMeta: 'Con {score} puntos',
@@ -475,8 +476,7 @@ const es: Messages = {
         title: 'Clasificación',
         description:
           'Asignar términos o ejemplos a las categorías correspondientes. Los resultados muestran las distinciones bien comprendidas y los errores de clasificación más frecuentes.',
-        interaction:
-          'Cada elemento recibe exactamente una categoría y todos los elementos deben estar clasificados.',
+        interaction: 'Asigna cada elemento a una sola categoría hasta clasificarlos todos.',
         example: 'Clasificar obras literarias por época.',
         result: 'Clasificación correcta, distribución por categoría y errores frecuentes.',
         symbol: '▦',
@@ -513,13 +513,13 @@ const es: Messages = {
   },
   trust: {
     eyebrow: 'Confianza',
-    title: 'Construido sobre una base consolidada',
+    title: 'Años de experiencia en tecnología educativa',
     lead: `${APP_INSTANCE_NAME} forma parte del ecosistema ARSnova y se apoya en años de investigación, práctica docente y desarrollo de tecnología educativa.`,
     proofItems: [
-      { value: 'Desde 2012', label: 'Tradición ARSnova en educación y tecnología educativa' },
+      { value: 'Desde 2012', label: 'Trayectoria de ARSnova en educación y tecnología educativa' },
       { value: 'WCAG 2.2 AA', label: 'Accesibilidad verificada para docencia e instituciones' },
       {
-        value: '5 idiomas de UI',
+        value: 'Interfaz en 5 idiomas',
         label: 'Alemán, inglés, francés, español, italiano',
       },
       { value: 'Código abierto', label: 'Código transparente en lugar de sistemas opacos' },
@@ -527,13 +527,13 @@ const es: Messages = {
     items: [
       {
         quote:
-          'Camino respetuoso con la privacidad: sin datos personales almacenados de forma permanente en el servidor.',
+          'Protección de la privacidad: los datos personales no se almacenan de forma permanente en el servidor.',
         source: 'DeLFI 2017',
         tag: 'Investigación',
       },
       {
         quote:
-          'Evaluación UX en comparación directa con Kahoot! como verificación empírica del diseño.',
+          'Evaluación de la experiencia de usuario mediante una comparación directa con Kahoot! para comprobar la eficacia del diseño.',
         source: 'fnm-austria',
         tag: 'Estudio',
       },
@@ -589,7 +589,7 @@ const es: Messages = {
           'Código abierto y autoalojable, con la biblioteca de cuestionarios guardada en tu navegador. El análisis de textos con IA está diseñado para servidores propios, sin servicios de IA externos.',
       },
     ],
-    comparePrefix: 'La comparación completa de funciones sigue en la documentación:',
+    comparePrefix: 'Consulta la comparativa completa de funciones en la documentación:',
     compareLink: 'Abrir la comparación en GitHub',
   },
   faq: {
@@ -610,7 +610,7 @@ const es: Messages = {
       {
         question: '¿Puedo controlar la sesión desde el teléfono?',
         answer:
-          'Sí. Al iniciar la presentación, muestra el QR en el ordenador y confirma allí la conexión. El móvil no necesita cuenta y recibe controles solo para la sesión actual. No puede editar ni eliminar cuestionarios. Puedes cederlo a una persona de apoyo sin compartir contraseñas.',
+          'Sí. Al iniciar la presentación, escanea el código QR que aparece en el ordenador y confirma allí la conexión. Desde el móvil puedes gestionar las preguntas, mostrar los resultados, dirigir las Q&A y los sondeos rápidos y finalizar la sesión sin necesidad de una cuenta. Esta conexión no da acceso a tu biblioteca de cuestionarios. Así puedes delegar la moderación sin compartir contraseñas.',
       },
       {
         question: '¿Dónde están los datos?',
@@ -654,7 +654,7 @@ const es: Messages = {
       {
         question: '¿Qué puede hacer el muro de preguntas?',
         answer:
-          'Los participantes envían preguntas y votan a favor o en contra. Quien dirige la sesión puede revisar antes de publicar, fijar, archivar o eliminar preguntas y ordenarlas por saldo de votos, apoyo claro o controversia.',
+          'Los participantes envían preguntas y votan a favor o en contra. Quien dirige la sesión puede revisar antes de publicar, fijar, archivar o eliminar preguntas y ordenarlas por saldo de votos, apoyo claro o votos divididos.',
       },
       {
         question: '¿En qué se diferencia la nube de palabras?',
@@ -698,7 +698,7 @@ const es: Messages = {
       'Preguntas de estimación numérica con dos rondas y estadística',
       'Muro de preguntas con moderación, votos a favor y en contra',
       'Brújula de moderación con el siguiente paso a partir de señales en directo',
-      'Sala de espera, presentador, QR/código',
+      'Sala de espera, vista de presentación y acceso por código de sesión o código QR',
       'Creación de todos los tipos de pregunta y control de la sesión desde el móvil',
       'Control de la sesión desde un móvil o una tableta conectados',
       'Respuesta única y múltiple, respuesta corta, texto libre, encuesta, valoración, estimación numérica, emparejamiento, ordenación y clasificación',
@@ -706,7 +706,7 @@ const es: Messages = {
       'Fase de lectura y Peer Instruction',
       'Nubes de palabras de Q&A y texto libre: palabras, expresiones y temas semánticos con aportaciones originales',
       'Análisis transparente de textos con IA en tu propia infraestructura, con selección de palabras según la pregunta abierta',
-      'Ordenación por saldo de votos, apoyo claro y controversia',
+      'Ordenación por saldo de votos, apoyo claro y votos divididos',
       'Modo equipo y ajustes previos',
       'Clasificación, rachas y códigos de bonificación',
       'Importación/exportación y sincronización Yjs',

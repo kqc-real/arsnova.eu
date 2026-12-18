@@ -23,7 +23,7 @@ Recherche basierend auf der **offiziellen Angular-Dokumentation** (angular.dev) 
 
 **Wichtig für die Entwicklung:** Das Standard-Dev-Setup (`npm run dev`, `npm run dev:de`, `npm run start`, `npm run start:de`) liefert nur die **deutsche** Quell-Locale aus. Eine andere URL-Locale ohne passenden Einsprachen-Build zeigt daher nur einen Hinweis, aber keinen echten Sprachwechsel. Für Englisch gibt es `npm run dev:en` bzw. `npm run start:en`; für alle Locales den lokalisierten Build plus Proxy (siehe unten).
 
-**Mit @angular/localize (Locale = Subpfad):** Sprachwechsel bedeutet in der Regel **Navigation auf eine andere URL** (z. B. `/de/session/ABC123/host` → `/en/session/ABC123/host`). Das wird oft als **vollständiger Seiten-Reload** umgesetzt (neues Dokument, App neu gebootet). Dann gilt:
+**Mit @angular/localize (Subpfad je Sprache):** Sprachwechsel bedeutet in der Regel **Navigation auf eine andere URL** (z. B. `/de/session/ABC123/host` → `/en/session/ABC123/host`). Das wird oft als **vollständiger Seiten-Reload** umgesetzt (neues Dokument, App neu gebootet). Dann gilt:
 
 - **Alles, was nur im Speicher lebt** (Komponenten-State, Service-State, ungespeicherte Formulare), ist weg.
 - **Erhalten bleiben:** `localStorage`, `sessionStorage`, und alles, was die App nach dem Reload wieder vom Server oder aus der URL lädt.
@@ -174,7 +174,8 @@ Unter dem Projekt (z. B. `apps/frontend`) im **`options`-Block** des **`build`-T
 "i18n": {
   "sourceLocale": "de",
   "locales": {
-    "en": {
+    "en-GB": {
+      "subPath": "en",
       "translation": "src/locale/messages.en.xlf"
     },
     "fr": {
@@ -198,7 +199,7 @@ Unter dem Projekt (z. B. `apps/frontend`) im **`options`-Block** des **`build`-T
 **Development:** `ng serve` unterstützt nur **eine** Locale pro Lauf. Im Repo sind aktuell zwei Serve-Modi hinterlegt:
 
 - **Standard / Deutsch:** `start`, `start:de`, Root-`dev`, Root-`dev:de` → `frontend:build:development` (Quell-Locale `de`, kein `localize`-Subpfad).
-- **Englisch:** `start:en`, Root-`dev:en` → `frontend:build:development-en` mit `localize: ["en"]`.
+- **Englisch:** `start:en`, Root-`dev:en` → `frontend:build:development-en` mit `localize: ["en-GB"]`.
 
 Weitere Sprachen werden lokal über `build:localize` plus `serve:localize:api` getestet, nicht über eigene `ng serve`-Konfigurationen.
 
@@ -244,7 +245,7 @@ Die Top-Toolbar liest die aktuelle Locale aus dem **ersten URL-Segment** (`/de/`
 - **Alle Locales / Produktionsnähe:** lokalisierten Build und Proxy wie unten (**„Lokalisierter Build lokal“**), z. B. `http://localhost:4200/en/`. Auf **macOS** für die spaCy-Wortwolke in allen Locales: `npm run spacy:macos-dev` (`build:prod` + `start:prod` + `serve:localize:api`, **kein** `ng serve`) — [word-cloud-spacy.md](features/word-cloud-spacy.md#lokale-prüfung-auf-macos-host-npm).
 - **Stale PWA auf localhost:** Wenn nach einem lokalisierten PWA-Preview unter `localhost:4200/de/...` anschließend wieder `ng serve` läuft, kann Chrome noch eine alte Service-Worker-Registrierung für `/de/` verwenden. Dann einmal **`http://localhost:4200/`** öffnen und danach die Dev-Route ohne `/de` laden. Der Development-Build liefert zusätzlich einen Cleanup-Worker unter `/de/ngsw-worker.js`, damit alte lokale PWA-Registrierungen beim nächsten Dev-Server-Start entfernt werden.
 - **Legal-Markdown (`imprint.*.md` / `privacy.*.md`):** Locale und Asset-URL kommen aus **`locale-from-path.ts`**:
-  - **`getEffectiveLocale(fallback)`** — Reihenfolge im aktuellen Code: zuerst explizites Locale-Segment im **Pfad** (`/de/…`), dann Locale aus **`base href`** (z. B. `/en/` bei `ng serve` mit `localize`), dann **`fallback`** aus dem Build (**`inject(LOCALE_ID)`**, vorher mit **`localeIdToSupported()`** normalisieren, z. B. `en-US` → `en`), sonst **`de`**. So bleiben Impressum/Datenschutz auch auf **localhost** konsistent mit der gebauten Sprache, wenn der `pathname` nur `/legal/…` ist.
+  - **`getEffectiveLocale(fallback)`** — Reihenfolge im aktuellen Code: zuerst explizites Locale-Segment im **Pfad** (`/de/…`), dann Locale aus **`base href`** (z. B. `/en/` bei `ng serve` mit `localize`), dann **`fallback`** aus dem Build (**`inject(LOCALE_ID)`**, vorher mit **`localeIdToSupported()`** normalisieren, z. B. `en-GB` → `en`), sonst **`de`**. So bleiben Impressum/Datenschutz auch auf **localhost** konsistent mit der gebauten Sprache, wenn der `pathname` nur `/legal/…` ist.
   - **`resolveAssetUrlFromBase('assets/legal/…')`** — baut die **absolute** GET-URL wie der Browser relativ zu **`base href`** (statt `origin + baseHref + "/assets/…"` per Stringkonkatenation). Vermeidet 404 auf den `*.en.md`-Dateien und damit den früheren **Deutsch-Fallback** durch fehlgeschlagene Requests.
 
 #### Lokalisierter Build lokal (Schritt für Schritt)
@@ -350,7 +351,7 @@ Details: [docs/architecture/decisions/0008-i18n-internationalization.md](archite
 
 ### 9a.1 Englische UI-Copy (`en`)
 
-Für **Locale `en`** (XLIFF-Targets in `apps/frontend/src/locale/messages.en.xlf`) gelten zusätzlich die verallgemeinerten **Sprach- und Terminologieregeln mit Do’s und Don’ts** (US-Englisch, Host/Session, Lernziele, Antwortsicherheit, Q&A, Pulse Check, Demo, PDF, Hilfe, Legal, Landing und XLF-Pflege): **[docs/ui/ENGLISH-UI-COPY.md](ui/ENGLISH-UI-COPY.md)**.
+Für **Locale `en-GB`** (XLIFF-Targets in `apps/frontend/src/locale/messages.en.xlf`) gelten zusätzlich die verallgemeinerten **Sprach- und Terminologieregeln mit Do’s und Don’ts** (britisches Englisch, Host/Session, Lernziele, Antwortsicherheit, Q&A, Pulse Check, Demo, PDF, Hilfe, Legal, Landing und XLF-Pflege): **[docs/ui/ENGLISH-UI-COPY.md](ui/ENGLISH-UI-COPY.md)**.
 
 ### 9a.2 Französische UI-Copy (`fr`)
 

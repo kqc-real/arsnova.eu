@@ -3,7 +3,7 @@
   "exportedAt": "2026-05-24T10:00:00.000Z",
   "quiz": {
     "name": "Live team quiz demo",
-    "description": "![Live team quiz demo](https://upload.wikimedia.org/wikipedia/commons/2/2a/Pi-unrolled-720.gif)\n\n# Live team quiz demo\n\nThese 13 questions introduce all ten arsnova.eu question types in a short live session. Use images, Markdown, and KaTeX, ask participants to rate their answer confidence, and try a numeric estimate with two votes separated by a discussion.\n\nThe demo also shows how to **order steps**, **match terms**, **categorize examples**, and collect free-text responses in a word cloud. Answer keys and response distributions help identify uncertainty and possible misconceptions.\n\nTime limits, teams, the leaderboard, and bonus codes add energy to the session. Join on a second device, then open the editor to see how each question is built.",
+    "description": "![Live team quiz demo](https://upload.wikimedia.org/wikipedia/commons/2/2a/Pi-unrolled-720.gif)\n\n# Live team quiz demo\n\nTry all ten arsnova.eu question types in a live quiz with 13 questions. Include images, Markdown and KaTeX, and ask participants how confident they are in their answers. For a numerical question, ask everyone to estimate the answer, discuss it and then try again.\n\nThe demo also shows how to **order steps**, **match terms**, **categorise examples**, and collect free-text responses in a word cloud. Compare the responses with the correct answers to see where people were unsure or may have misunderstood something.\n\nTime limits, teams, the leaderboard, and bonus codes add energy to the session. Join on a second device, then open the editor to see how each question is built.",
     "motifImageUrl": "/assets/demo/wellcome-sixteen-faces-6a329941ff83.webp",
     "motifImageCredit": "J. Pass / C. Le Brun (1821), Wellcome Collection · CC BY 4.0",
     "showLeaderboard": true,
@@ -96,7 +96,7 @@
         "skipReadingPhase": true,
         "answers": [
           {
-            "text": "Activate prior knowledge at the start of class",
+            "text": "Find out what learners already know at the start of a lesson",
             "isCorrect": true
           },
           {
@@ -104,7 +104,7 @@
             "isCorrect": true
           },
           {
-            "text": "Award individual exam grades without verified identities",
+            "text": "Award exam marks without checking who took the test",
             "isCorrect": false
           },
           {
@@ -148,7 +148,7 @@
         ]
       },
       {
-        "text": "### What is the instructional strategy called in which learners vote individually, discuss briefly, and then vote again?\n\nExpected answer: the established term for this sequence.",
+        "text": "### Which teaching method asks learners to vote individually, discuss their answers and vote again?\n\nGive the name of the method.",
         "type": "SHORT_TEXT",
         "timer": null,
         "difficulty": "HARD",
@@ -228,7 +228,7 @@
         "confidenceLabelHigh": "Very confident"
       },
       {
-        "text": "### Match each historical date of the Weimar Republic to the corresponding event.\n\n_Match each date on the left to its historical milestone on the right._",
+        "text": "### Match each date to an event in the history of the Weimar Republic.\n\n_Use each date and each event once._",
         "type": "MATCHING",
         "timer": null,
         "difficulty": "MEDIUM",
