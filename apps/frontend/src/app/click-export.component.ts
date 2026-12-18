@@ -19,7 +19,9 @@ export const EXPORT_DEADLINE = new InjectionToken<string>('Quiz export deadline'
         importiere die Dateien auf arsnova.eu. Die Quizze werden nicht automatisch übertragen.
       </p>
       <p>
-        <span i18n="@@move.until">Download möglich bis einschließlich</span> <b>{{ deadline }}</b>
+        <span i18n="@@move.until">Download möglich bis einschließlich</span>&ngsp;<b>{{
+          deadline
+        }}</b>
       </p>
       <section role="status">
         @if (store.localExportState() === 'loading') {

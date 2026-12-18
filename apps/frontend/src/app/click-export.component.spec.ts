@@ -29,6 +29,13 @@ describe('ClickExportComponent', () => {
     return { state, quizzes, exportQuiz, fixture, page };
   }
 
+  it('trennt den Fristtext und das Datum durch ein Leerzeichen', () => {
+    const { page } = setup();
+    expect(page.querySelector('main p b')?.parentElement?.textContent?.trim()).toBe(
+      'Download möglich bis einschließlich 18. Februar 2027',
+    );
+  });
+
   it('zeigt bis zum Abgleich weder eine leere Sammlung noch veraltete Downloads', () => {
     const { state, quizzes, fixture, page } = setup();
     expect(page.querySelector('[role=status]')?.textContent).toContain('werden geladen');
