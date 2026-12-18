@@ -10,6 +10,26 @@ describe('SeoService', () => {
     document.querySelector('meta[name="arsnova-instance-url"]')?.remove();
   });
 
+  it('kennzeichnet Staging auch auf indexierbaren Seiten', () => {
+    const instance = document.createElement('meta');
+    instance.name = 'arsnova-instance-url';
+    instance.content = 'https://staging.arsnova.eu';
+    const icon = document.createElement('link');
+    icon.rel = 'icon';
+    document.head.append(instance, icon);
+    TestBed.configureTestingModule({ providers: [provideRouter([])] });
+    try {
+      TestBed.inject(SeoService).applyFromRouter();
+      expect(document.title).toMatch(/^\[STAGING\]/);
+      expect(icon.href).toContain('assets/icons/staging.svg');
+      expect(document.querySelector('meta[name="robots"]')?.getAttribute('content')).toBe(
+        'noindex, nofollow',
+      );
+    } finally {
+      icon.remove();
+    }
+  });
+
   it.each(['https://arsnova.eu', 'https://arsnova.click', 'https://training.example.org'])(
     'erzeugt die Canonical- und Open-Graph-URL für %s auch beim Prerendering',
     (origin) => {

@@ -49,6 +49,17 @@ async function fetchWithRetry(path, options = {}) {
     try {
       return await fetch(`${base}${path}`, {
         ...options,
+        ...(base === 'https://staging.arsnova.eu' && process.env.STAGING_SMOKE_PASSWORD
+          ? {
+              redirect: 'error',
+              headers: {
+                ...options.headers,
+                Authorization:
+                  'Basic ' +
+                  Buffer.from('smoke:' + process.env.STAGING_SMOKE_PASSWORD).toString('base64'),
+              },
+            }
+          : {}),
         signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
       });
     } catch (error) {

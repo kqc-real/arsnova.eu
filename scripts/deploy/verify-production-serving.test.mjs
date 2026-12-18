@@ -11,7 +11,9 @@ const script = fileURLToPath(new URL('../verify-production-serving.mjs', import.
 
 test('Release-Smoke vergleicht Instanzschutz und wirksame Gültigkeitsdauer', async (t) => {
   let policy;
+  const credentials = [];
   const server = createServer((request, response) => {
+    credentials.push(request.headers.authorization);
     const send = (contentType, body, status = 200) =>
       response.writeHead(status, { 'content-type': contentType }).end(body);
     if (request.url === '/') {
@@ -50,7 +52,11 @@ test('Release-Smoke vergleicht Instanzschutz und wirksame Gültigkeitsdauer', as
   ]) {
     await t.test(label, async () => {
       policy = response;
-      const env = { ...process.env, VERIFY_RETRY_ATTEMPTS: '1' };
+      const env = {
+        ...process.env,
+        STAGING_SMOKE_PASSWORD: 'local-test-only',
+        VERIFY_RETRY_ATTEMPTS: '1',
+      };
       delete env.INSTANCE_CREATE_SECRET;
       delete env.INSTANCE_CREATE_SESSION_TTL_SECONDS;
       if (enabled) env.INSTANCE_CREATE_SECRET = 'fixture-instance-create-code';
@@ -67,4 +73,33 @@ test('Release-Smoke vergleicht Instanzschutz und wirksame Gültigkeitsdauer', as
       }
     });
   }
+  assert.ok(credentials.length > 0 && credentials.every((value) => value === undefined));
+  await t.test(
+    'sendet Basic Auth nur an die feste Staging-Origin und folgt keinen Redirects',
+    async () => {
+      credentials.length = 0;
+      policy = open;
+      const origin = 'https://staging.arsnova.eu';
+      const intercept = `
+      const originalFetch = globalThis.fetch;
+      globalThis.fetch = (url, opts) => {
+        if (new URL(url).origin !== '${origin}' || opts.redirect !== 'error') throw Error('origin/redirect');
+        return originalFetch('http://127.0.0.1:${server.address().port}' + url.slice('${origin}'.length), opts);
+      };
+    `;
+      await exec(
+        process.execPath,
+        ['--import', 'data:text/javascript,' + encodeURIComponent(intercept), script, origin],
+        {
+          env: {
+            ...process.env,
+            STAGING_SMOKE_PASSWORD: 'local-test-only',
+            VERIFY_RETRY_ATTEMPTS: '1',
+          },
+        },
+      );
+      const expected = 'Basic ' + Buffer.from('smoke:local-test-only').toString('base64');
+      assert.ok(credentials.length > 0 && credentials.every((value) => value === expected));
+    },
+  );
 });

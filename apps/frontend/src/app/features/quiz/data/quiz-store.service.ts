@@ -1,5 +1,6 @@
 import {
   Injectable,
+  InjectionToken,
   LOCALE_ID,
   OnDestroy,
   PLATFORM_ID,
@@ -1166,9 +1167,12 @@ function demoQuizMatchesSeedPayload(document: QuizDocument, payload: unknown): b
   return true;
 }
 
+export const LOCAL_EXPORT_ONLY = new InjectionToken<boolean>('Local quiz export only');
+
 @Injectable({ providedIn: 'root' })
 export class QuizStoreService implements OnDestroy {
   private readonly platformId = inject(PLATFORM_ID);
+  private readonly localExportOnly = inject(LOCAL_EXPORT_ONLY, { optional: true });
   private readonly quizDocuments = signal<QuizDocument[]>([]);
   private readonly learningObjectiveBundles = signal<
     Readonly<Record<string, QuizLearningObjectiveBundleV1>>
@@ -1305,6 +1309,12 @@ export class QuizStoreService implements OnDestroy {
     this.librarySharingMode.set(this.resolveInitialLibrarySharingMode());
     this.syncRoomId.set(roomId);
     this.loadSyncMetadata(roomId);
+    if (this.localExportOnly) {
+      this.librarySharingMode.set('local');
+      this.loadFromStorage(roomId, !this.hasStoredSyncRoomId);
+      if (this.hasStoredSyncRoomId) void this.initYjsPersistence(roomId);
+      return;
+    }
     this.loadShareSecrets(roomId);
     if (this.librarySharingMode() === 'shared') {
       this.syncShareStatus.set(this.syncShareToken() ? 'ready' : 'legacy');
@@ -2951,6 +2961,7 @@ export class QuizStoreService implements OnDestroy {
    * @returns true wenn ein Import/Neu-Seed ausgeführt wurde (für Yjs-Flush nach applyYjsSnapshot).
    */
   ensureDemoQuiz(): boolean {
+    if (this.localExportOnly) return false;
     if (!isPlatformBrowser(this.platformId)) return false;
     if (this.librarySharingMode() === 'shared') return false;
 
@@ -3358,6 +3369,7 @@ export class QuizStoreService implements OnDestroy {
   }
 
   private persistLocalMirror(serialized?: string): void {
+    if (this.localExportOnly) return;
     if (!isPlatformBrowser(this.platformId)) return;
     const roomId = this.syncRoomId();
     if (!roomId) return;
@@ -3566,6 +3578,7 @@ export class QuizStoreService implements OnDestroy {
   }
 
   private persistLearningObjectiveMirror(serialized?: string): void {
+    if (this.localExportOnly) return;
     if (!isPlatformBrowser(this.platformId)) return;
     const roomId = this.syncRoomId();
     if (!roomId) return;
@@ -3581,7 +3594,7 @@ export class QuizStoreService implements OnDestroy {
   private async initYjsPersistence(roomId: string): Promise<void> {
     if (!isPlatformBrowser(this.platformId)) return;
 
-    this.beginLearningObjectiveYjsRestore(roomId);
+    if (!this.localExportOnly) this.beginLearningObjectiveYjsRestore(roomId);
 
     const generation = ++this.yjsInitGeneration;
 
@@ -3592,12 +3605,20 @@ export class QuizStoreService implements OnDestroy {
       const yDoc = new Y.Doc();
       const yRoot = yDoc.getMap<string>('quiz-library');
       const yLearningObjectivesRoot = yDoc.getMap<string>(QUIZ_LEARNING_OBJECTIVES_ROOT_KEY);
-      yRoot.observe(this.onYjsRootChanged);
-      yLearningObjectivesRoot.observe(this.onYjsLearningObjectivesChanged);
-      yDoc.on('update', this.onYjsDocumentUpdated);
+      if (!this.localExportOnly) {
+        yRoot.observe(this.onYjsRootChanged);
+        yLearningObjectivesRoot.observe(this.onYjsLearningObjectivesChanged);
+        yDoc.on('update', this.onYjsDocumentUpdated);
+      }
       this.yDoc = yDoc;
       this.yRoot = yRoot;
       this.yLearningObjectivesRoot = yLearningObjectivesRoot;
+
+      if (this.localExportOnly) {
+        if (hasIndexedDbSupport())
+          await this.attachYjsIndexedDbPersistence(roomId, yDoc, generation);
+        return;
+      }
 
       const deferPersistenceUntilProvider =
         hasIndexedDbSupport() &&
@@ -3630,6 +3651,26 @@ export class QuizStoreService implements OnDestroy {
     this.yPersistence = persistence;
     persistence.once('synced', () => {
       if (this.yPersistence === persistence && this.yDoc === yDoc && this.syncRoomId() === roomId) {
+        if (this.localExportOnly) {
+          // No seed, sync or preset update. Keep local-only quizzes if IndexedDB lags behind.
+          const raw = this.yRoot?.get(QUIZ_YDOC_ROOT_KEY);
+          if (typeof raw === 'string') {
+            try {
+              const snapshot = normalizeStoredQuizzes(JSON.parse(raw) as unknown);
+              const merged = new Map(this.quizDocuments().map((quiz) => [quiz.id, quiz]));
+              for (const quiz of snapshot) {
+                const previous = merged.get(quiz.id);
+                if (!previous || previous.updatedAt < quiz.updatedAt) merged.set(quiz.id, quiz);
+              }
+              this.quizDocuments.set([...merged.values()]);
+            } catch {
+              // Keep the validated local mirror available for export.
+            }
+          }
+          if (this.yLearningObjectivesRoot?.size) this.applyYjsLearningObjectivesSnapshot();
+          this.finishLearningObjectiveYjsRestore();
+          return;
+        }
         this.clearPendingImportedPersistenceSyncTimeout();
         this.handleInitialYjsSourceSynced(roomId, 'persistence');
       }

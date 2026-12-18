@@ -2,6 +2,33 @@
 <xliff version="1.2" xmlns="urn:oasis:names:tc:xliff:document:1.2">
   <file source-language="de" datatype="plaintext" original="ng2.template">
     <body>
+      <trans-unit id="app.staging" datatype="html">
+        <source>Testumgebung</source>
+      </trans-unit>
+      <trans-unit id="move.former" datatype="html">
+        <source>Bisherige Testumgebung</source>
+      </trans-unit>
+      <trans-unit id="move.heading" datatype="html">
+        <source>Deine Quizze auf arsnova.eu mitnehmen</source>
+      </trans-unit>
+      <trans-unit id="move.intro" datatype="html">
+        <source>Deine Quizze sind in diesem Browser gespeichert. Lade jedes Quiz als Datei herunter und importiere die Dateien auf arsnova.eu. Die Quizze werden nicht automatisch übertragen.</source>
+      </trans-unit>
+      <trans-unit id="move.until" datatype="html">
+        <source>Download möglich bis einschließlich</source>
+      </trans-unit>
+      <trans-unit id="move.empty" datatype="html">
+        <source>Kein Quiz gefunden? Öffne arsnova.click auf dem Gerät und im Browserprofil, mit denen du deine Quizze erstellt hast.</source>
+      </trans-unit>
+      <trans-unit id="move.failed" datatype="html">
+        <source>Der Download ist fehlgeschlagen. Bitte versuche es erneut.</source>
+      </trans-unit>
+      <trans-unit id="move.open" datatype="html">
+        <source>Zur Quizsammlung auf arsnova.eu</source>
+      </trans-unit>
+      <trans-unit id="move.download" datatype="html">
+        <source>Herunterladen</source>
+      </trans-unit>
       <trans-unit id="2685999326867203280" datatype="html">
         <source>Offline. Verbindung prüfen.</source>
         <context-group purpose="location">

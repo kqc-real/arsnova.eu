@@ -110,6 +110,7 @@ class ConnectionBannerHostDirective {
 })
 export class AppComponent implements OnInit, OnDestroy {
   readonly instanceName = getInstanceName();
+  readonly staging = this.instanceName === 'staging.arsnova.eu';
   readonly infoLandingAria = $localize`:@@app.footer.infoLandingAria:Was ${this.instanceName}:INTERPOLATION: kann (öffnet sich in einem neuen Tab)`;
   readonly infoLandingOfflineAria = $localize`:@@app.footer.infoLandingOfflineAria:Was ${this.instanceName}:INTERPOLATION: kann – derzeit offline nicht erreichbar`;
   readonly localizedPath = localizePath;
