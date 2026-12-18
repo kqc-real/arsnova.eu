@@ -87,10 +87,9 @@ await assertReadOnlyRootFilesystem();
 await assertTmpfsAndSocket();
 await assertCgroupLimits();
 assertNoNetworkOrSecrets();
-assert(
-  execFileSync('fc-match', ['--format', '%{family}', 'Noto Color Emoji'], { encoding: 'utf8' }) ===
-    'Noto Color Emoji',
-  'PDF-Worker: Noto Color Emoji für Teamnamen fehlt',
-);
+for (const family of ['Noto Sans', 'Noto Color Emoji', 'FreeSans']) {
+  const match = execFileSync('fc-match', ['--format', '%{family}', family], { encoding: 'utf8' });
+  assert(match.split(',').includes(family), `PDF-Worker: ${family} fehlt, gefunden wurde ${match}`);
+}
 
 console.log('PDF-Worker-Isolation, Ressourcenlimits und Secret-Grenze erfolgreich geprüft.');

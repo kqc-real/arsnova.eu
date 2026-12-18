@@ -179,7 +179,7 @@ persistiert noch geloggt. Diagnoseaggregate bleiben ausschließlich über
 
 Builder und Produktionscontainer verwenden **Node.js 24 LTS**. Beide
 `FROM`-Anweisungen im [Dockerfile](../Dockerfile) sind auf dieselbe
-Multi-Arch-Index-Referenz `node:24-alpine@sha256:…` gepinnt (OCI image index,
+Multi-Arch-Index-Referenz `node:24-trixie-slim@sha256:…` gepinnt (OCI image index,
 nicht ein einzelner Plattform-Manifest-Digest). Ein veränderlicher Tag allein
 gilt nicht als unveränderliche Basisimage-Referenz. `.nvmrc` pinnt die lokal
 empfohlene Patchversion; die CI prüft Node 24 als Referenzpfad und Node 22 als
@@ -198,13 +198,13 @@ für CVE-2026-137199. Die CI prüft die Produktionsabhängigkeiten mit
 Kontrollierte Aktualisierung des gepinnten Digests:
 
 1. Aktuellen Multi-Arch-Index ermitteln:
-   `docker buildx imagetools inspect node:24-alpine`
+   `docker buildx imagetools inspect node:24-trixie-slim`
 2. Den Digest der Index-/Manifest-Liste übernehmen (Eintrag `Digest:` auf der
    obersten Ebene), nicht den `linux/amd64`- oder `linux/arm64`-Einzeldigest.
 3. Beide `FROM`-Zeilen im Dockerfile auf dieselbe neue Referenz setzen und das
    Prüfdatum im Dockerfile-Kommentar aktualisieren.
 4. Produktionsimages **nativ für `linux/arm64` und `linux/amd64`** neu bauen (CI-Job „Docker Build“
-   auf `ubuntu-24.04-arm`) und die bestehenden Container-Runtime-Smokes
+   auf `ubuntu-24.04-arm` und `ubuntu-24.04`) und die bestehenden Container-Runtime-Smokes
    ausführen (siehe [TESTING.md](TESTING.md)). Ein Multi-Arch-Basisimage
    garantiert kein Multi-Arch-Anwendungsimage — der Build-Runner bestimmt die
    Image-Architektur ([#229](https://github.com/kqc-real/arsnova.eu/issues/229)).
@@ -213,9 +213,12 @@ Kontrollierte Aktualisierung des gepinnten Digests:
 
 Die lokale Build-, Test-, Audit-, Image- und Runtime-Abnahme ist in [W0.3-W1.1-NODE-24-ABNAHME.md](implementation/W0.3-W1.1-NODE-24-ABNAHME.md) dokumentiert.
 
-Zusätzlich pinnt das Produktionsimage kritische Alpine-Pakete explizit
-(`libssh`, `libcrypto3`/`libssl3`, `libexpat`), damit Security-Patches auch bei Docker-Layer-Cache
-nicht hinter einem veralteten `apk upgrade`-Layer hängen bleiben.
+Die CI baut die Stufe `production` bei jedem App-Build mit
+`no-cache-filters: production` neu. Sie aktualisiert die Debian-Paketlisten
+und installiert verfügbare Updates vor Chromium und den Schriftarten.
+Schlägt der Abruf einer Paketliste fehl, bricht der Build ab. Für einen
+lokalen Vergleich mit Buildx ebenfalls `--no-cache-filter production` setzen.
+Die Trivy-Prüfung bleibt für beide Architekturen verpflichtend.
 
 Der Produktions-App-Container läuft als unprivilegierter `node`-User, ohne
 Linux-Capabilities und mit gesperrter Privilegieneskalation. Sein

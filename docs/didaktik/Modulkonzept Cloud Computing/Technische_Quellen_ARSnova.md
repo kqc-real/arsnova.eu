@@ -108,7 +108,7 @@ Ein grüner Test belegt das geprüfte Szenario, nicht Fehlerfreiheit. Ein vorhan
 
 **Belegt:** `.nvmrc` nennt Node.js `24.18.0`. Das Rootmanifest erlaubt `>=22.23.4 <23` oder `>=24.15.0 <25`. Die [CI-Konfiguration](../../../.github/workflows/ci.yml) prüft die Hauptversionen 22 und 24; produktionsnahe Einzeljobs verwenden 24.
 
-**Belegt nicht:** die tatsächlich laufende Node-Patchversion auf der Referenzinstanz. Das Produktionsimage verwendet einen gepinnten OCI-Index zu `node:24-alpine`; `.nvmrc` bindet dieses Image nicht auf `24.18.0`.
+**Belegt nicht:** die tatsächlich laufende Node-Patchversion auf der Referenzinstanz. Das Produktionsimage verwendet einen gepinnten OCI-Index zu `node:24-trixie-slim`; `.nvmrc` bindet dieses Image nicht auf `24.18.0`.
 
 ### `SRC-VERSION-MANIFESTE` – deklarierte npm-Abhängigkeiten
 
@@ -382,7 +382,7 @@ Ein grüner Test belegt das geprüfte Szenario, nicht Fehlerfreiheit. Ein vorhan
 
 **Status:** implementiert
 
-**Belegt:** zweistufiges Image auf `node:24-alpine` mit gepinntem OCI-Index-Digest; `npm ci`; Prisma-Generierung; Backend- und lokalisierter Frontendbuild; Chromium für PDF; Anwendung als Nutzer `node`; Migration vor Start; Healthcheck.
+**Belegt:** zweistufiges Image auf `node:24-trixie-slim` mit gepinntem OCI-Index-Digest; `npm ci`; Prisma-Generierung; Backend- und lokalisierter Frontendbuild; Chromium für PDF; Anwendung als Nutzer `node`; Migration vor Start; Healthcheck.
 
 **Belegt nicht:** Reproduzierbarkeit über unveränderliche Alpine-Paketquellen, die konkrete Node-Patchversion im Image, einen erfolgreichen aktuellen Build oder ein gescanntes Deployment.
 

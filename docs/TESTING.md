@@ -272,6 +272,13 @@ Auslöser: **Push** und **Pull Request** auf `main`.
 | **deploy**                                                                       | Bei Push auf `main` und `DEPLOY_ENABLED=true` nach den Quality-Gates. Der per SSH geladene Release-Runner hält die Produktionssperre über Digest-Deploy, Replikatfreigabe, HTTPS-Smoke und gegebenenfalls Rollback.            |
 | Matrix: **zwei** unterstützte Versionen (**22** und **24**), `fail-fast: false`. |
 
+Die CI baut die App-Stufe `production` mit `no-cache-filters: production`
+auf ARM64 und AMD64 neu. Der Builder darf den Cache nutzen. Beim lokalen
+Nachbau mit Buildx sorgt `--no-cache-filter production` für frische Paketlisten.
+Der PDF-Worker prüft die Schriftfamilien Noto Sans, FreeSans und Noto Color Emoji
+mit `fc-match`. Der App-Smoke rendert über den Worker einen mehrseitigen
+PDF-Bericht mit 200 Fragen und 500 Teilnehmenden.
+
 Die Builds der Python-Sidecars spaCy und E5 holen Debian-Sicherheitsupdates in
 separaten `runtime`-Stufen. CI baut diese Stufen mit `no-cache-filters: runtime`
 frisch. Die Python-Abhängigkeiten und Modelle können aus dem Cache stammen.
