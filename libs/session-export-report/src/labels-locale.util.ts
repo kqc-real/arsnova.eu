@@ -66,7 +66,7 @@ const EN_LABELS: SessionResultsReportLabels = {
   confidenceDisabledForQuestion: 'Answer confidence was disabled for this question.',
   confidencePrioritiesTitle: 'Priority for debrief',
   confidencePriorityRuleTemplate:
-    '{0} questions are recommended for debriefing. At least two participants—and at least 10% of respondents—answered incorrectly with high confidence. Individual cases are shown for information only.',
+    '{0} questions are recommended for debriefing. At least two participants (and at least 10% of respondents) answered incorrectly with high confidence. Individual cases are shown for information only.',
   confidenceSignalRuleTemplate:
     '{0} questions are flagged for reference: each received at least one incorrect answer with high confidence.',
   confidenceWrongHigh: 'Incorrect and confident',
@@ -143,8 +143,8 @@ const EN_LABELS: SessionResultsReportLabels = {
   aggregationRound2Context: 'Result after discussion – round 2',
   roundParticipationGapTemplate: 'Round 1: {0} votes · Votes counted in round 2: {1}',
   numericHistogramTitle: 'Distribution of estimates',
-  numericRound1Histogram: 'Estimates — round 1',
-  numericRound2Histogram: 'Estimates — round 2',
+  numericRound1Histogram: 'Estimates – round 1',
+  numericRound2Histogram: 'Estimates – round 2',
   numericDeltaHistogram: 'Change between rounds',
   numericRoundComparisonTitle: 'Comparing estimates across rounds',
   numericComparisonMetric: 'Metric',
@@ -156,8 +156,8 @@ const EN_LABELS: SessionResultsReportLabels = {
   numericNoChangeTemplate: 'No change between rounds: {0} of {1} responses.',
   numericChangeTemplate:
     'Change: {0} closer to the reference value · {1} further away · {2} unchanged',
-  numericIdenticalHistogram: 'Estimates — both rounds',
-  numericIdenticalDistributions: 'No visible change — both distributions are identical.',
+  numericIdenticalHistogram: 'Estimates – both rounds',
+  numericIdenticalDistributions: 'No visible change. Both distributions are identical.',
   teamLeaderboardTitle: 'Team leaderboard',
   teamRank: 'Rank',
   teamName: 'Team',
@@ -220,7 +220,7 @@ const EN_LABELS: SessionResultsReportLabels = {
   coverSummaryQuestions: 'Questions',
   coverSummaryRisk: 'Questions indicating possible misconceptions',
   coverSummaryRiskNote:
-    'A question is flagged when at least two participants—and at least 10% of respondents—answer incorrectly with high confidence.',
+    'A question is flagged when at least two participants (and at least 10% of respondents) answer incorrectly with high confidence.',
   coverSummaryFeedback: 'Participant feedback',
   coverSummaryFeedbackAvgTemplate: '{0} out of 5 ★',
   coverSummaryFeedbackMetaTemplate: '{0} responses',
@@ -245,7 +245,7 @@ const EN_LABELS: SessionResultsReportLabels = {
   heatmapCompactLegend:
     '✓ Solid understanding · ⚠ Possible misconception · ? Not yet secure · ◯ Knowledge gap · M Medium confidence',
   confidenceScaleEndpoints: '1 = very unsure · 5 = very sure',
-  piComparisonTitle: 'Peer Instruction — round 1 vs. round 2',
+  piComparisonTitle: 'Peer Instruction – round 1 compared with round 2',
   freetextMoreTemplate: '+ {0} more responses',
   shortTextExpectedSolutions: 'Accepted solutions',
   structuredSolutionOrderingTitle: 'Correct order',

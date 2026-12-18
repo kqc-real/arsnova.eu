@@ -15,6 +15,7 @@ import {
   buildQuestionContinuationStamps,
   EXPORT_REPORT_HLJS_CSS_URL,
   EXPORT_REPORT_KATEX_CSS_URL,
+  formatLocaleDash,
   getSessionResultsReportLabelsForLocale,
   inlineExportImagesInHtml,
   stampQuestionContinuationsOnPdf,
@@ -249,7 +250,7 @@ export async function buildSessionResultsPdf(
       profile,
     ),
   });
-  const documentTitle = `${labels.documentTitle} — ${data.quizName}`;
+  const documentTitle = `${labels.documentTitle}${formatLocaleDash(localeId)}${data.quizName}`;
   const stamped = await stampQuestionContinuationsOnPdf(
     new Uint8Array(rawPdf),
     buildQuestionContinuationStamps(data, labels),

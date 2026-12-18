@@ -225,6 +225,7 @@ function checkLocalePaths() {
     }
     const html = readFileSync(indexPath, 'utf8');
     if (!hasDocumentLanguage(html, locale)) fail(`/${locale}/ missing html lang="${locale}"`);
+    if (locale === 'en' && html.includes('—')) fail('/en/ should use spaced en dashes');
     if (!html.includes('hreflang="x-default"')) fail(`/${locale}/ missing hreflang x-default`);
     for (const other of locales) {
       if (!html.includes(`hreflang="${other}"`)) fail(`/${locale}/ missing hreflang="${other}"`);

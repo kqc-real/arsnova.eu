@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   formatLocaleColon,
+  formatLocaleDash,
   formatLocaleConjunctionList,
   formatLocaleCount,
   formatLocaleDisjunctionList,
@@ -81,6 +82,14 @@ describe('formatLocaleDisjunctionList', () => {
     expect(formatLocaleDisjunctionList(['Question 1 (Survey)', 'Question 9 (Rating)'], 'en')).toBe(
       'Question 1 (Survey) or Question 9 (Rating)',
     );
+  });
+});
+
+describe('formatLocaleDash', () => {
+  it('uses a spaced en dash for English text and preserves the other locales', () => {
+    expect(formatLocaleDash('en')).toBe(' – ');
+    expect(formatLocaleDash('en-GB')).toBe(' – ');
+    expect(formatLocaleDash('de')).toBe(' — ');
   });
 });
 

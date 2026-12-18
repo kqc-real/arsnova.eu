@@ -112,12 +112,15 @@ initial configuration values.
 - Use verbs for actions: **Save**, **Publish**, **Delete**, **Try again**. Quote
   the actual visible label in instructions. For example, the quiz card uses
   **Start**, so its help text must not invent a different button name.
-- Use an Oxford comma in lists of three or more items.
+- Use a serial comma when it helps clarify a list. In a simple list it is optional.
 - Check subject–verb agreement, singular/plural forms, articles, and the noun
   modified by a phrase. Change the whole sentence when a word substitution
   changes its meaning.
-- Prefer short sentences to long strings of dashes. When useful, use an em dash
-  without surrounding spaces. An en dash can separate paired labels.
+- Prefer short sentences. For an aside or a break between labels, use a spaced
+  en dash (–), as in **live polls – live in one app**. Keep ranges closed up
+  (**1–5**). A standalone missing value is a data marker, not punctuation.
+- Place commas and full stops outside quoted labels, as in **Select “Save”.**
+  Include a punctuation mark inside only when it belongs to the quoted text.
 - Use double quotation marks **“…”** around control labels and dynamic names.
   Preserve the separate i18n markup around dynamic quoted values.
 - Prefer typographic apostrophes in authored prose. Existing `&apos;` entities

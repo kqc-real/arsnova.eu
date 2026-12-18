@@ -669,7 +669,7 @@ _Select all that apply._
 
 The question refers to the classic Rubik’s Cube designed by Ernő Rubik.
 
-Optional resource: [How to solve a 3×3 Rubik’s Cube with no prior experience — German-language resource](https://www.youtube.com/watch?v=EoINieyz6gE).
+Optional resource: [How to solve a 3×3 Rubik’s Cube with no prior experience – German-language resource](https://www.youtube.com/watch?v=EoINieyz6gE).
         `,
         answers: [
           { text: '28', isCorrect: false },

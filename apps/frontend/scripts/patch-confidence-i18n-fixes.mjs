@@ -15,7 +15,7 @@ const PATCHES = {
     source:
       ' Richtig oder falsch — und wie sicher? Besonders wichtig: falsch trotz hoher Antwortsicherheit. ',
     targets: {
-      en: ' Right or wrong—and how confident? Especially important: wrong despite high answer confidence. ',
+      en: ' Right or wrong – and how confident? Especially important: wrong despite high answer confidence. ',
       fr: ' Juste ou faux — et avec quelle assurance ? Surtout : faux malgré une forte certitude de réponse. ',
       es: ' ¿Correcto o incorrecto — y con qué seguridad? Especialmente importante: incorrecto pese a alta seguridad de respuesta. ',
       it: ' Giusto o sbagliato — e quanto sei sicuro? Soprattutto: sbagliato nonostante alta sicurezza di risposta. ',

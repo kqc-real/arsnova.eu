@@ -54,7 +54,7 @@ const en: Messages = {
     trustLine: 'Free · Open source · No account needed · Made in Europe',
     lead: 'Live quizzes, Q&A and Pulse Checks for teaching and facilitation, with transparent AI text analysis. Discover shared themes, different perspectives and what deserves your attention next. Create every question type and host live from your phone.',
     a11yLink: 'Conforms to WCAG 2.2 Level AA',
-    a11ySuffix: '—use a keyboard or screen reader and choose extra time to answer.',
+    a11ySuffix: '– use a keyboard or screen reader and choose extra time to answer.',
     cards: [
       {
         title: 'Create and host on a phone',
@@ -232,7 +232,7 @@ const en: Messages = {
     cards: [
       {
         label: 'Questions with split votes',
-        text: 'The room is split — many votes for and against.',
+        text: 'The room is split, with many votes both for and against.',
         tone: 'rose',
       },
       {
@@ -388,7 +388,7 @@ const en: Messages = {
       {
         title: 'Conforms to WCAG 2.2 Level AA',
         description:
-          'Keyboard use, screen-reader status updates, individually adjustable response time and PDF/UA-1-validated results reports — so more learners can join live sessions independently.',
+          'Keyboard use, screen-reader status updates, individually adjustable response time and PDF/UA-1-validated results reports – so more learners can join live sessions independently.',
         icon: 'a11y',
       },
       {
@@ -437,7 +437,7 @@ const en: Messages = {
   },
   structuredQuestionTypes: {
     eyebrow: 'Structured question types',
-    title: 'Match, order, and categorise—with results you can review',
+    title: 'Match, order, and categorise – with results you can review',
     lead: 'Ask learners to match pairs, put events in order or sort items into categories. You can create all three types of question on your phone and use the results to explore common mistakes.',
     interactionLabel: 'Interaction',
     exampleLabel: 'Teaching example',
@@ -484,8 +484,8 @@ const en: Messages = {
   },
   accessibility: {
     eyebrow: 'Accessibility',
-    title: 'WCAG 2.2 AA — so more learners can take part independently',
-    lead: `Accessibility matters in schools, universities and adult education. ${APP_INSTANCE_NAME} meets the Web Content Accessibility Guidelines (WCAG) 2.2 at Level AA — with keyboard use, screen-reader support, individually adjustable response time and accessibly structured PDF results reports.`,
+    title: 'WCAG 2.2 AA – so more learners can take part independently',
+    lead: `Accessibility matters in schools, universities and adult education. ${APP_INSTANCE_NAME} meets the Web Content Accessibility Guidelines (WCAG) 2.2 at Level AA – with keyboard use, screen-reader support, individually adjustable response time and accessibly structured PDF results reports.`,
     benefits: [
       {
         title: 'Keyboard operation',

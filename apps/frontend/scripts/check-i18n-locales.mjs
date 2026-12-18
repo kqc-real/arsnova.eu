@@ -79,7 +79,7 @@ function xliffTextNodes(value) {
   return text.replaceAll('&quot;', '"').replaceAll('&apos;', "'").replaceAll('&amp;', '&');
 }
 
-function quoteErrors(file, id, field, value) {
+function punctuationErrors(file, id, field, value) {
   const visible = xliffTextNodes(value);
   const errors = [];
   if (file === sourceFile && field === 'source') {
@@ -91,6 +91,14 @@ function quoteErrors(file, id, field, value) {
     }
   }
   if (file === 'messages.en.xlf' && field === 'target') {
+    if (/—|&#(?:8212|x2014);/iu.test(visible)) {
+      errors.push(
+        `${file}: ${id}: englische Einschübe brauchen einen Halbgeviertstrich mit Abstand ( – )`,
+      );
+    }
+    if (id === 'homeHero.line1Dash' && visible !== ' – ') {
+      errors.push(`${file}: ${id}: Abstand auf beiden Seiten des Gedankenstrichs fehlt`);
+    }
     if (EN_FORBIDDEN_QUOTES.test(visible) || STRAIGHT_DOUBLE.test(visible)) {
       errors.push(`${file}: ${id}: englische Zieltexte brauchen “…”`);
     }
@@ -157,7 +165,7 @@ function validateLocale(file, sourceUnits) {
         `${file}: Platzhalterabweichung für ${id} (source=${sourcePlaceholders.join(',') || '-'}, target=${targetPlaceholders.join(',') || '-'})`,
       );
     }
-    errors.push(...quoteErrors(file, id, 'target', translatedUnit.target));
+    errors.push(...punctuationErrors(file, id, 'target', translatedUnit.target));
   }
 
   for (const id of units.keys()) {
@@ -174,7 +182,7 @@ const { units: sourceUnits, duplicates: sourceDuplicates } = parseUnits(
 );
 const failures = sourceDuplicates.map((id) => `${sourceFile}: doppelte trans-unit-ID ${id}`);
 for (const [id, sourceUnit] of sourceUnits) {
-  failures.push(...quoteErrors(sourceFile, id, 'source', sourceUnit.source));
+  failures.push(...punctuationErrors(sourceFile, id, 'source', sourceUnit.source));
 }
 
 for (const file of translatedFiles) {

@@ -117,7 +117,7 @@
         "confidenceLabelHigh": "Very confident"
       },
       {
-        "text": "### How many small cubes (cubies) make up the outside of a classic 3×3 Rubik’s Cube?\n\nThe question refers to the classic Rubik’s Cube designed by Ernő Rubik.\n\nOptional resource: [How to solve a 3×3 Rubik’s Cube with no prior experience — German-language resource](https://www.youtube.com/watch?v=EoINieyz6gE).",
+        "text": "### How many small cubes (cubies) make up the outside of a classic 3×3 Rubik’s Cube?\n\nThe question refers to the classic Rubik’s Cube designed by Ernő Rubik.\n\nOptional resource: [How to solve a 3×3 Rubik’s Cube with no prior experience – German-language resource](https://www.youtube.com/watch?v=EoINieyz6gE).",
         "type": "SINGLE_CHOICE",
         "shuffleAnswerOptions": false,
         "timer": null,

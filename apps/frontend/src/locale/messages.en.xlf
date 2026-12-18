@@ -584,7 +584,7 @@
       </trans-unit>
       <trans-unit id="seo.descQuizPreview" datatype="html">
         <source>Teste dein Quiz vor dem Start aus Sicht der Teilnehmenden.</source>
-        <target>Preview the quiz exactly as participants see it—before you go live.</target>
+        <target>See the quiz as participants will see it before you go live.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/seo-route-meta.ts</context>
           <context context-type="linenumber">104</context>
@@ -696,7 +696,7 @@
       </trans-unit>
       <trans-unit id="seo.descJoin" datatype="html">
         <source>Mit Session-Code einer Live-Veranstaltung beitreten – Quiz, Q&amp;A oder Blitzlicht.</source>
-        <target>Join a live session with a code—quiz, Q&amp;A, or Pulse Check.</target>
+        <target>Use a code to join a live quiz, Q&amp;A or Pulse Check.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/seo-route-meta.ts</context>
           <context context-type="linenumber">160</context>
@@ -712,7 +712,7 @@
       </trans-unit>
       <trans-unit id="seo.descSession" datatype="html">
         <source>Moderation oder Teilnahme an einer laufenden Session – Fragen, Abstimmung und Ergebnisse in Echtzeit.</source>
-        <target>Host or join a live session—questions, voting, and results in real time.</target>
+        <target>Host or join a live session with questions, voting and results in real time.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/seo-route-meta.ts</context>
           <context context-type="linenumber">168</context>
@@ -1168,7 +1168,7 @@
       </trans-unit>
       <trans-unit id="sessionReport.confidencePriorityRuleTemplate" datatype="html">
         <source>{0} Fragen werden zur Nachbesprechung empfohlen. Mindestens 2 Personen und mindestens 10 % antworteten falsch und mit hoher Sicherheit. Einzelne Fälle werden nur zur Information angezeigt.</source>
-        <target>&#123;0&#125; questions are recommended for debriefing. At least two participants—and at least 10% of respondents—answered incorrectly with high confidence. Individual cases are shown for information only.</target>
+        <target>&#123;0&#125; questions are recommended for debriefing. At least two participants (and at least 10% of respondents) answered incorrectly with high confidence. Individual cases are shown for information only.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/session-results-report-labels.ts</context>
           <context context-type="linenumber">55</context>
@@ -1664,7 +1664,7 @@
       </trans-unit>
       <trans-unit id="sessionReport.numericRound1Histogram" datatype="html">
         <source>Schätzwerte — Runde 1</source>
-        <target>Estimates — round 1</target>
+        <target>Estimates – round 1</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/session-results-report-labels.ts</context>
           <context context-type="linenumber">117</context>
@@ -1672,7 +1672,7 @@
       </trans-unit>
       <trans-unit id="sessionReport.numericRound2Histogram" datatype="html">
         <source>Schätzwerte — Runde 2</source>
-        <target>Estimates — round 2</target>
+        <target>Estimates – round 2</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/session-results-report-labels.ts</context>
           <context context-type="linenumber">118</context>
@@ -1760,7 +1760,7 @@
       </trans-unit>
       <trans-unit id="sessionReport.numericIdenticalHistogram" datatype="html">
         <source>Schätzwerte — beide Runden</source>
-        <target>Estimates — both rounds</target>
+        <target>Estimates – both rounds</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/session-results-report-labels.ts</context>
           <context context-type="linenumber">129</context>
@@ -1768,7 +1768,7 @@
       </trans-unit>
       <trans-unit id="sessionReport.numericIdenticalDistributions" datatype="html">
         <source>Keine sichtbare Veränderung – beide Verteilungen sind identisch.</source>
-        <target>No visible change — both distributions are identical.</target>
+        <target>No visible change. Both distributions are identical.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/session-results-report-labels.ts</context>
           <context context-type="linenumber">130</context>
@@ -2304,7 +2304,7 @@
       </trans-unit>
       <trans-unit id="sessionReport.coverSummaryRiskNote" datatype="html">
         <source>Eine Frage zählt dazu, wenn mindestens 2 Personen und mindestens 10 % falsch und sicher geantwortet haben.</source>
-        <target>A question is flagged when at least two participants—and at least 10% of respondents—answer incorrectly with high confidence.</target>
+        <target>A question is flagged when at least two participants (and at least 10% of respondents) answer incorrectly with high confidence.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/session-results-report-labels.ts</context>
           <context context-type="linenumber">192</context>
@@ -2472,7 +2472,7 @@
       </trans-unit>
       <trans-unit id="sessionReport.piComparisonTitle" datatype="html">
         <source>Peer Instruction — Runde 1 vs. Runde 2</source>
-        <target>Peer Instruction — round 1 vs. round 2</target>
+        <target>Peer Instruction – round 1 compared with round 2</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/session-results-report-labels.ts</context>
           <context context-type="linenumber">213</context>
@@ -4036,7 +4036,7 @@
       </trans-unit>
       <trans-unit id="admin.motd.resetStatsTooltip" datatype="html">
         <source>Setzt alle Zähler (Alles klar, Daumen, Schließen, Wegwischen) für diese Meldung auf null. Nur die Serverstatistik ändert sich. Die lokal im Browser gespeicherten Daten bleiben erhalten.</source>
-        <target>Sets all counters (Got it, thumbs, close, swipe) for this message to zero. Server-side stats only; does not change users&apos; localStorage.</target>
+        <target>Sets all counters (Got it, thumbs, close, swipe) for this message to zero. Server-side stats only; does not change users’ localStorage.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/admin-motd-panel.component.html</context>
           <context context-type="linenumber">93</context>
@@ -4297,7 +4297,7 @@
       </trans-unit>
       <trans-unit id="admin.motd.noTemplate" datatype="html">
         <source>— keine —</source>
-        <target>— none —</target>
+        <target>– none –</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/admin-motd-panel.component.html</context>
           <context context-type="linenumber">336</context>
@@ -5245,7 +5245,7 @@
       </trans-unit>
       <trans-unit id="admin.productFeedback.emptyThreshold" datatype="html">
         <source> Noch zu wenige Rückmeldungen für diese Auswertung.</source>
-        <target>There isn&apos;t enough feedback for this analysis yet.</target>
+        <target>There isn’t enough feedback for this analysis yet.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/admin-product-feedback-panel.component.html</context>
           <context context-type="linenumber">618,620</context>
@@ -7860,7 +7860,7 @@
       </trans-unit>
       <trans-unit id="feedbackHost.roundActionFailed" datatype="html">
         <source>Das Blitzlicht konnte nicht geändert werden. Bitte erneut versuchen.</source>
-        <target>Couldn&apos;t update Pulse Check. Try again.</target>
+        <target>Couldn’t update Pulse Check. Try again.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/feedback/feedback-host.component.ts</context>
           <context context-type="linenumber">205</context>
@@ -8020,7 +8020,7 @@
       </trans-unit>
       <trans-unit id="feedbackHost.loadFailed" datatype="html">
         <source>Blitzlicht konnte nicht geladen werden. Bitte erneut versuchen.</source>
-        <target>Couldn&apos;t load Pulse Check. Try again.</target>
+        <target>Couldn’t load Pulse Check. Try again.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/feedback/feedback-host.component.ts</context>
           <context context-type="linenumber">515</context>
@@ -8476,7 +8476,7 @@
       </trans-unit>
       <trans-unit id="feedback.optionUnknown" datatype="html">
         <source>Weiß nicht</source>
-        <target>Don&apos;t know</target>
+        <target>Don’t know</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/feedback/feedback.config.ts</context>
           <context context-type="linenumber">71</context>
@@ -8712,7 +8712,7 @@
       </trans-unit>
       <trans-unit id="feedback.titleTrueFalseUnknown" datatype="html">
         <source>Wahr · Falsch · Weiß nicht</source>
-        <target>True · False · Don&apos;t know</target>
+        <target>True · False · Don’t know</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/feedback/feedback.config.ts</context>
           <context context-type="linenumber">251</context>
@@ -8889,7 +8889,7 @@
       </trans-unit>
       <trans-unit id="help.roleHostTitle" datatype="html">
         <source>Ich leite eine Veranstaltung</source>
-        <target>I&apos;m hosting a session</target>
+        <target>I’m hosting a session</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/help/help.component.html</context>
           <context context-type="linenumber">65</context>
@@ -8909,7 +8909,7 @@
       </trans-unit>
       <trans-unit id="help.roleParticipantTitle" datatype="html">
         <source>Ich nehme an einer Veranstaltung teil</source>
-        <target>I&apos;m joining a session</target>
+        <target>I’m joining a session</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/help/help.component.html</context>
           <context context-type="linenumber">83</context>
@@ -9193,7 +9193,7 @@
       </trans-unit>
       <trans-unit id="help.participantJoinBody" datatype="html">
         <source> Scanne den QR-Code oder öffne <x id="INTERPOLATION" equiv-text="{{ instanceName }}"/> und gib den sechsstelligen Code ein. Du brauchst kein Konto. Je nach Einstellung der Veranstaltungsleitung nimmst du anonym, mit einem vorgegebenen Namen oder mit einem selbst gewählten Namen teil. </source>
-        <target>Scan the QR code or open <x id="INTERPOLATION" equiv-text="{{ instanceName }}"/> and enter the six-character code. You do not need an account. Depending on the host&apos;s settings, you can join anonymously, with a preset nickname, or with a name you choose.</target>
+        <target>Scan the QR code or open <x id="INTERPOLATION" equiv-text="{{ instanceName }}"/> and enter the six-character code. You do not need an account. Depending on the host’s settings, you can join anonymously, with a preset nickname, or with a name you choose.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/help/help.component.html</context>
           <context context-type="linenumber">385,390</context>
@@ -9323,7 +9323,7 @@
         <source> <x id="INTERPOLATION" equiv-text="{{ instanceName }}"/> lässt sich mit Tastatur, Screenreader und vergrößerter Darstellung bedienen. Nutze bei Bedarf die Kontrast- und Farbschemaoptionen der App oder deines Betriebssystems. Du kannst <x id="INTERPOLATION" equiv-text="{{ instanceName }}"/> außerdem als Progressive Web App installieren. Weitere Hinweise stehen in der <x id="START_LINK" ctype="x-a" equiv-text="&lt;a [routerLink]=&quot;localizedPath(&apos;/legal/accessibility&apos;)&quot;
                     &gt;"/>Erklärung zur Barrierefreiheit<x id="CLOSE_LINK" ctype="x-a" equiv-text="&lt;/a
                   &gt;"/>. </source>
-        <target>You can use <x id="INTERPOLATION" equiv-text="{{ instanceName }}"/> with a keyboard, a screen reader, and browser or operating-system zoom. Use the app&apos;s contrast and colour-scheme options or those provided by your operating system as needed. You can also install <x id="INTERPOLATION" equiv-text="{{ instanceName }}"/> as a Progressive Web App. See the <x id="START_LINK" ctype="x-a" equiv-text="&lt;a&gt;"/>Accessibility statement<x id="CLOSE_LINK" ctype="x-a" equiv-text="&lt;/a&gt;"/> for more information.</target>
+        <target>You can use <x id="INTERPOLATION" equiv-text="{{ instanceName }}"/> with a keyboard, a screen reader, and browser or operating-system zoom. Use the app’s contrast and colour-scheme options or those provided by your operating system as needed. You can also install <x id="INTERPOLATION" equiv-text="{{ instanceName }}"/> as a Progressive Web App. See the <x id="START_LINK" ctype="x-a" equiv-text="&lt;a&gt;"/>Accessibility statement<x id="CLOSE_LINK" ctype="x-a" equiv-text="&lt;/a&gt;"/> for more information.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/help/help.component.html</context>
           <context context-type="linenumber">534,542</context>
@@ -9411,7 +9411,7 @@
       </trans-unit>
       <trans-unit id="homeHero.line1Dash" datatype="html">
         <source> –</source>
-        <target>—</target>
+        <target> – </target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/home/home.component.html</context>
           <context context-type="linenumber">25</context>
@@ -9435,7 +9435,7 @@
       </trans-unit>
       <trans-unit id="homeHero.uspAudience" datatype="html">
         <source> Für Schulen, Hochschulen &amp; Events – bis zu 500 Personen.</source>
-        <target>For schools, universities, and events—up to 500 participants.</target>
+        <target>For schools, universities and events – up to 500 participants.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/home/home.component.html</context>
           <context context-type="linenumber">31,33</context>
@@ -9523,7 +9523,7 @@
       </trans-unit>
       <trans-unit id="homeJoinCard.joinCta" datatype="html">
         <source>Los geht’s</source>
-        <target>Let&apos;s go</target>
+        <target>Let’s go</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/home/home.component.html</context>
           <context context-type="linenumber">160</context>
@@ -9671,7 +9671,7 @@
       </trans-unit>
       <trans-unit id="homeHostCard.syncLinkedHintWithOrigin" datatype="html">
         <source> Du nutzt die Sammlung von <x id="INTERPOLATION" equiv-text="{{ originSummary }}"/>.</source>
-        <target>You&apos;re using the library from <x id="INTERPOLATION" equiv-text="{{ originSummary }}"/>.</target>
+        <target>You’re using the library from <x id="INTERPOLATION" equiv-text="{{ originSummary }}"/>.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/home/home.component.html</context>
           <context context-type="linenumber">393,395</context>
@@ -9843,7 +9843,7 @@
       </trans-unit>
       <trans-unit id="motd.thumbUpTooltip" datatype="html">
         <source>Hilfreich – erneut auswählen, um die Bewertung zurückzunehmen</source>
-        <target>Helpful—select again to remove your rating</target>
+        <target>Helpful – select again to remove your rating</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/home/home.component.html</context>
           <context context-type="linenumber">854</context>
@@ -9859,7 +9859,7 @@
       </trans-unit>
       <trans-unit id="motd.thumbDownTooltip" datatype="html">
         <source>Nicht hilfreich – erneut auswählen, um die Bewertung zurückzunehmen</source>
-        <target>Not helpful—select again to remove your rating</target>
+        <target>Not helpful – select again to remove your rating</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/home/home.component.html</context>
           <context context-type="linenumber">868</context>
@@ -10015,7 +10015,7 @@
       </trans-unit>
       <trans-unit id="homeLiveCard.removeCtaError" datatype="html">
         <source>Die Session konnte nicht gelöscht werden. Bitte versuche es erneut.</source>
-        <target>Couldn&apos;t delete the session. Try again.</target>
+        <target>Couldn’t delete the session. Try again.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/home/home.component.ts</context>
           <context context-type="linenumber">795</context>
@@ -10191,7 +10191,7 @@
       </trans-unit>
       <trans-unit id="homeHostCard.syncLinkOwnError" datatype="html">
         <source>Das ist dein eigener Sync-Link. Hier fügst du den Link einer anderen Sammlung ein.</source>
-        <target>That&apos;s your own sync link. Paste a link from another library here.</target>
+        <target>That’s your own sync link. Paste a link from another library here.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/home/home.component.ts</context>
           <context context-type="linenumber">1286</context>
@@ -10215,7 +10215,7 @@
       </trans-unit>
       <trans-unit id="homeFeedbackCard.startError" datatype="html">
         <source>Das Blitzlicht konnte nicht gestartet werden. Bitte versuche es erneut.</source>
-        <target>Couldn&apos;t start Pulse Check. Try again.</target>
+        <target>Couldn’t start Pulse Check. Try again.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/home/home.component.ts</context>
           <context context-type="linenumber">1341</context>
@@ -10295,7 +10295,7 @@
       </trans-unit>
       <trans-unit id="1342587625788309343" datatype="html">
         <source>— Bitte wählen —</source>
-        <target>— Please choose —</target>
+        <target>– Please choose –</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/join/join.component.html</context>
           <context context-type="linenumber">219</context>
@@ -10619,7 +10619,7 @@
       </trans-unit>
       <trans-unit id="6843072138714030781" datatype="html">
         <source>Seite konnte nicht geladen werden.</source>
-        <target>Couldn&apos;t load this page.</target>
+        <target>Couldn’t load this page.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/legal/legal-page.component.ts</context>
           <context context-type="linenumber">123</context>
@@ -10751,7 +10751,7 @@
       </trans-unit>
       <trans-unit id="motd.archiveLoadError" datatype="html">
         <source>Das News-Archiv konnte nicht geladen werden. Bitte versuche es später erneut.</source>
-        <target>Couldn&apos;t load the news archive. Try again later.</target>
+        <target>Couldn’t load the news archive. Try again later.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/news-archive/news-archive-page.component.ts</context>
           <context context-type="linenumber">132</context>
@@ -10779,7 +10779,7 @@
       </trans-unit>
       <trans-unit id="motd.archiveLoadMoreError" datatype="html">
         <source>Weitere Meldungen konnten nicht geladen werden. Bitte versuche es erneut.</source>
-        <target>Couldn&apos;t load more messages. Try again.</target>
+        <target>Couldn’t load more messages. Try again.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/news-archive/news-archive-page.component.ts</context>
           <context context-type="linenumber">349</context>
@@ -10883,7 +10883,7 @@
       </trans-unit>
       <trans-unit id="productFeedback.privacyHint" datatype="html">
         <source>Bitte nenne keine Namen oder Sessioncodes und füge keine Quiz- oder Q&amp;A-Inhalte oder andere personenbezogene Angaben ein.</source>
-        <target>Please don&apos;t include names, session codes, content from quizzes or Q&amp;A, or other personal data.</target>
+        <target>Please don’t include names, session codes, content from quizzes or Q&amp;A, or other personal data.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/product-feedback/product-feedback-card.component.ts</context>
           <context context-type="linenumber">85</context>
@@ -11031,7 +11031,7 @@
       </trans-unit>
       <trans-unit id="productFeedback.status.saved" datatype="html">
         <source>Deine Rückmeldung ist angekommen.</source>
-        <target>We&apos;ve received your feedback.</target>
+        <target>We’ve received your feedback.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/product-feedback/product-feedback-card.component.ts</context>
           <context context-type="linenumber">338</context>
@@ -11055,7 +11055,7 @@
       </trans-unit>
       <trans-unit id="productFeedback.status.messageSaved" datatype="html">
         <source>Deine Ergänzung ist angekommen.</source>
-        <target>We&apos;ve received your details.</target>
+        <target>We’ve received your details.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/product-feedback/product-feedback-card.component.ts</context>
           <context context-type="linenumber">409</context>
@@ -11111,7 +11111,7 @@
       </trans-unit>
       <trans-unit id="productFeedback.status.claimFailed" datatype="html">
         <source>Die Frage konnte nicht geladen werden. Bitte versuche es erneut oder schließe die Rückmeldung.</source>
-        <target>Couldn&apos;t load the question. Try again or close it.</target>
+        <target>Couldn’t load the question. Try again or close it.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/product-feedback/product-feedback-card.component.ts</context>
           <context context-type="linenumber">625</context>
@@ -11119,7 +11119,7 @@
       </trans-unit>
       <trans-unit id="productFeedback.status.messageRejected" datatype="html">
         <source>Die Ergänzung konnte nicht gesendet werden. Bitte versuche es erneut oder schließe die Rückmeldung.</source>
-        <target>Your details couldn&apos;t be sent. Try again or close without sending.</target>
+        <target>Your details couldn’t be sent. Try again or close without sending.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/product-feedback/product-feedback-card.component.ts</context>
           <context context-type="linenumber">627</context>
@@ -11127,7 +11127,7 @@
       </trans-unit>
       <trans-unit id="productFeedback.status.rejected" datatype="html">
         <source>Das hat nicht geklappt. Bitte versuche es erneut oder schließe die Rückmeldung.</source>
-        <target>That didn&apos;t work. Try again or close the feedback prompt.</target>
+        <target>That didn’t work. Try again or close the feedback prompt.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/product-feedback/product-feedback-card.component.ts</context>
           <context context-type="linenumber">628</context>
@@ -11167,7 +11167,7 @@
       </trans-unit>
       <trans-unit id="productFeedback.inApp.sessionContinues" datatype="html">
         <source>Du kannst weiterarbeiten – die Session läuft im Hintergrund weiter.</source>
-        <target>You can keep working—the session will continue in the background.</target>
+        <target>You can keep working. The session will continue in the background.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/product-feedback/product-feedback-in-app-dialog.component.html</context>
           <context context-type="linenumber">59</context>
@@ -11183,7 +11183,7 @@
       </trans-unit>
       <trans-unit id="productFeedback.inApp.contextDisclosure" datatype="html">
         <source>Damit wir deine Rückmeldung einordnen können, senden wir nur grobe technische Angaben mit – niemals Namen oder Sessioninhalte.</source>
-        <target>To help us understand your feedback, we include only general technical details—not names or session content.</target>
+        <target>We include general technical details to help us understand your feedback. We leave out names and session content.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/product-feedback/product-feedback-in-app-dialog.component.html</context>
           <context context-type="linenumber">85,86</context>
@@ -11303,7 +11303,7 @@
       </trans-unit>
       <trans-unit id="productFeedback.inApp.kind.notWorking" datatype="html">
         <source>Etwas funktioniert nicht</source>
-        <target>Something isn&apos;t working</target>
+        <target>Something isn’t working</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/product-feedback/product-feedback-in-app-dialog.component.ts</context>
           <context context-type="linenumber">248</context>
@@ -11351,7 +11351,7 @@
       </trans-unit>
       <trans-unit id="productFeedback.inApp.impact.blocked" datatype="html">
         <source>Ich konnte die Aufgabe nicht abschließen</source>
-        <target>I couldn&apos;t complete the task</target>
+        <target>I couldn’t complete the task</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/product-feedback/product-feedback-in-app-dialog.component.ts</context>
           <context context-type="linenumber">281</context>
@@ -15292,7 +15292,7 @@
       </trans-unit>
       <trans-unit id="5746363347338638819" datatype="html">
         <source>Einstellungen konnten nicht gespeichert werden.</source>
-        <target>Couldn&apos;t save settings.</target>
+        <target>Couldn’t save settings.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/quiz/quiz-edit/quiz-edit.component.ts</context>
           <context context-type="linenumber">2447</context>
@@ -17139,7 +17139,7 @@
       </trans-unit>
       <trans-unit id="2230773834970512018" datatype="html">
         <source>Veranstaltung konnte nicht gestartet werden.</source>
-        <target>Couldn&apos;t start the live session.</target>
+        <target>Couldn’t start the live session.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/quiz/quiz-preview/quiz-preview.component.ts</context>
           <context context-type="linenumber">1547</context>
@@ -17171,7 +17171,7 @@
       </trans-unit>
       <trans-unit id="quizSync.invalidateAria" datatype="html">
         <source>Sync-Link ungültig machen — danach gilt er für niemanden mehr</source>
-        <target>Invalidate the sync link — it will stop working for everyone</target>
+        <target>Invalidate the sync link – it will stop working for everyone</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/quiz/quiz-sync/quiz-sync.component.html</context>
           <context context-type="linenumber">34</context>
@@ -17331,7 +17331,7 @@
       </trans-unit>
       <trans-unit id="quizSync.copyFailed" datatype="html">
         <source>Kopieren nicht möglich. Bitte manuell markieren und kopieren.</source>
-        <target>Couldn&apos;t copy. Please select and copy manually.</target>
+        <target>Couldn’t copy. Please select and copy manually.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/quiz/quiz-sync/quiz-sync.component.ts</context>
           <context context-type="linenumber">211</context>
@@ -18336,7 +18336,7 @@
       </trans-unit>
       <trans-unit id="hostRecovery.activationWarning" datatype="html">
         <source> Die bisherigen Host-Zugänge werden ungültig. Bereits verbundene Geräte musst du anschließend neu verbinden. Deine Session und ihre Inhalte bleiben erhalten.</source>
-        <target>Previous host access will no longer work. You&apos;ll need to pair any connected devices again. Your session and its content will be preserved.</target>
+        <target>Previous host access will no longer work. You’ll need to pair any connected devices again. Your session and its content will be preserved.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/session/host-recovery/host-recovery.component.html</context>
           <context context-type="linenumber">231,234</context>
@@ -18352,7 +18352,7 @@
       </trans-unit>
       <trans-unit id="hostRecovery.newCardSavedConfirmation" datatype="html">
         <source> Ich habe die neuen Zugangsdaten sicher gespeichert.</source>
-        <target>I&apos;ve saved my new access details somewhere safe.</target>
+        <target>I’ve saved my new access details somewhere safe.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/session/host-recovery/host-recovery.component.html</context>
           <context context-type="linenumber">257,259</context>
@@ -18384,7 +18384,7 @@
       </trans-unit>
       <trans-unit id="hostRecovery.activationUnconfirmed" datatype="html">
         <source> Die Aktivierung konnte nicht bestätigt werden. Dein Zugang könnte bereits aktiv sein. Setze die Wiederherstellung fort.</source>
-        <target>We couldn&apos;t confirm activation. Your access may already be active. Continue restoring access.</target>
+        <target>We couldn’t confirm activation. Your access may already be active. Continue restoring access.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/session/host-recovery/host-recovery.component.html</context>
           <context context-type="linenumber">317,320</context>
@@ -18564,7 +18564,7 @@
       </trans-unit>
       <trans-unit id="hostRecovery.navigationError" datatype="html">
         <source>Der Zugang ist wiederhergestellt. Die Session konnte noch nicht geöffnet werden. Versuche es erneut.</source>
-        <target>Access has been restored, but the session couldn&apos;t be opened. Please try again.</target>
+        <target>Access has been restored, but the session couldn’t be opened. Please try again.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/session/host-recovery/host-recovery.component.ts</context>
           <context context-type="linenumber">545</context>
@@ -18592,7 +18592,7 @@
       </trans-unit>
       <trans-unit id="hostRecovery.storageError" datatype="html">
         <source>Dein Browser konnte den Zugang nicht speichern. Prüfe die Einstellungen für Website-Daten und versuche es erneut.</source>
-        <target>Your browser couldn&apos;t save your access. Check its site data settings and try again.</target>
+        <target>Your browser couldn’t save your access. Check its site data settings and try again.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/session/host-recovery/host-recovery.component.ts</context>
           <context context-type="linenumber">737</context>
@@ -18810,7 +18810,7 @@
       </trans-unit>
       <trans-unit id="sessionHost.moderationSummaryFailed" datatype="html">
         <source>Die Zusammenfassung ist gerade nicht verfügbar.</source>
-        <target>Couldn&apos;t get a summary right now.</target>
+        <target>Couldn’t get a summary right now.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/session/session-host/moderation-compass-dialog.component.ts</context>
           <context context-type="linenumber">268</context>
@@ -18870,7 +18870,7 @@
       </trans-unit>
       <trans-unit id="sessionHost.moderationCardTempoBehind" datatype="html">
         <source>Kommen nicht mit</source>
-        <target>Can&apos;t keep up</target>
+        <target>Can’t keep up</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/session/session-host/moderation-compass-dialog.component.ts</context>
           <context context-type="linenumber">287</context>
@@ -18938,7 +18938,7 @@
       </trans-unit>
       <trans-unit id="sessionHost.moderationNextTempo" datatype="html">
         <source>Sprich langsamer oder frag nach, wer nicht mehr folgen kann.</source>
-        <target>Slow down or check who can&apos;t keep up.</target>
+        <target>Slow down or check who can’t keep up.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/session/session-host/moderation-compass-dialog.component.ts</context>
           <context context-type="linenumber">326</context>
@@ -19787,7 +19787,7 @@
       </trans-unit>
       <trans-unit id="sessionHost.moderationSummaryEmptySnapshot" datatype="html">
         <source>Es gibt noch zu wenige sichtbare Fragen für eine Zusammenfassung.</source>
-        <target>There aren&apos;t enough visible questions for a summary yet.</target>
+        <target>There aren’t enough visible questions for a summary yet.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/session/session-host/qa-summary-chrome-copy.ts</context>
           <context context-type="linenumber">6</context>
@@ -19859,7 +19859,7 @@
       </trans-unit>
       <trans-unit id="sessionHost.moderationSummarySaasBlocked" datatype="html">
         <source>Öffentliche SaaS-LLM-Endpunkte sind nicht zulässig.</source>
-        <target>Public SaaS LLM endpoints aren&apos;t allowed.</target>
+        <target>Public SaaS LLM endpoints aren’t allowed.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/session/session-host/qa-summary-chrome-copy.ts</context>
           <context context-type="linenumber">18</context>
@@ -19867,7 +19867,7 @@
       </trans-unit>
       <trans-unit id="sessionHost.moderationSummaryInvalidRequest" datatype="html">
         <source>Die Anfrage für die Zusammenfassung war ungültig.</source>
-        <target>The summary request wasn&apos;t valid.</target>
+        <target>The summary request wasn’t valid.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/session/session-host/qa-summary-chrome-copy.ts</context>
           <context context-type="linenumber">20</context>
@@ -19883,7 +19883,7 @@
       </trans-unit>
       <trans-unit id="sessionHost.moderationSummaryModelInvalid" datatype="html">
         <source>Die Modellantwort war ungültig.</source>
-        <target>The model response wasn&apos;t valid.</target>
+        <target>The model response wasn’t valid.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/session/session-host/qa-summary-chrome-copy.ts</context>
           <context context-type="linenumber">24</context>
@@ -19907,7 +19907,7 @@
       </trans-unit>
       <trans-unit id="sessionHost.moderationSummaryExtractiveTimeout" datatype="html">
         <source>Das Modell hat nicht rechtzeitig geantwortet. Du siehst die lokal erstellte Kurzfassung.</source>
-        <target>The model didn&apos;t finish in time; local short version.</target>
+        <target>The model didn’t finish in time; local short version.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/session/session-host/qa-summary-chrome-copy.ts</context>
           <context context-type="linenumber">30</context>
@@ -19931,7 +19931,7 @@
       </trans-unit>
       <trans-unit id="sessionHost.moderationSummaryGeminiUnavailable" datatype="html">
         <source>Gemini ist gerade nicht erreichbar.</source>
-        <target>Gemini isn&apos;t reachable right now.</target>
+        <target>Gemini isn’t reachable right now.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/session/session-host/qa-summary-chrome-copy.ts</context>
           <context context-type="linenumber">36</context>
@@ -19939,7 +19939,7 @@
       </trans-unit>
       <trans-unit id="sessionHost.moderationSummaryGeminiEmpty" datatype="html">
         <source>Gemini lieferte keinen Text.</source>
-        <target>Gemini didn&apos;t return any text.</target>
+        <target>Gemini didn’t return any text.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/session/session-host/qa-summary-chrome-copy.ts</context>
           <context context-type="linenumber">38</context>
@@ -19947,7 +19947,7 @@
       </trans-unit>
       <trans-unit id="sessionHost.moderationSummaryGeminiInvalid" datatype="html">
         <source>Gemini lieferte kein JSON-Objekt.</source>
-        <target>Gemini didn&apos;t return a JSON object.</target>
+        <target>Gemini didn’t return a JSON object.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/session/session-host/qa-summary-chrome-copy.ts</context>
           <context context-type="linenumber">40</context>
@@ -19955,7 +19955,7 @@
       </trans-unit>
       <trans-unit id="sessionHost.moderationSummaryGeminiInvalidJson" datatype="html">
         <source>Gemini lieferte keine gültige JSON-Antwort.</source>
-        <target>Gemini didn&apos;t return valid JSON.</target>
+        <target>Gemini didn’t return valid JSON.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/session/session-host/qa-summary-chrome-copy.ts</context>
           <context context-type="linenumber">42</context>
@@ -19995,7 +19995,7 @@
       </trans-unit>
       <trans-unit id="sessionHost.moderationSummaryGeminiModelMissing" datatype="html">
         <source>Gemini-Modell nicht verfügbar.</source>
-        <target>Gemini model isn&apos;t available.</target>
+        <target>Gemini model isn’t available.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/session/session-host/qa-summary-chrome-copy.ts</context>
           <context context-type="linenumber">53</context>
@@ -20543,7 +20543,7 @@
       </trans-unit>
       <trans-unit id="sessionHost.steeringCalloutAria" datatype="html">
         <source>Hinweis: Etwas ist in der Session schiefgegangen</source>
-        <target>Heads-up: something in your session didn&apos;t work out</target>
+        <target>Heads-up: something in your session didn’t work out</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/session/session-host/session-host.component.html</context>
           <context context-type="linenumber">134</context>
@@ -21755,7 +21755,7 @@
       </trans-unit>
       <trans-unit id="sessionHost.confidenceSectionLead" datatype="html">
         <source> Richtig oder falsch — und wie sicher? Besonders wichtig: falsch trotz hoher Antwortsicherheit.</source>
-        <target>Correct or incorrect—and how confident? Incorrect answers given with high confidence may indicate a misconception.</target>
+        <target>Correct or incorrect – and how confident? Incorrect answers given with high confidence may indicate a misconception.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/session/session-host/session-host.component.html</context>
           <context context-type="linenumber">3392,3395</context>
@@ -22892,7 +22892,7 @@
       </trans-unit>
       <trans-unit id="sessionHost.startDiscussionPhaseAria" datatype="html">
         <source>Diskussionsphase starten – Austausch vor der zweiten Abstimmung</source>
-        <target>Start discussion phase—talk it over before round 2</target>
+        <target>Start discussion phase – talk it over before round 2</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/session/session-host/session-host.component.html</context>
           <context context-type="linenumber">5655</context>
@@ -24396,7 +24396,7 @@
       </trans-unit>
       <trans-unit id="sessionHost.qaQuickFeedbackPartialBody" datatype="html">
         <source>Q&amp;A ist bereit. Blitzlicht konnte noch nicht vollständig hinzugefügt werden. Du kannst es hier unter demselben Session-Code erneut versuchen.</source>
-        <target>Q&amp;A is ready. Couldn&apos;t finish adding Pulse Check. You can try again here with the same session code.</target>
+        <target>Q&amp;A is ready. Couldn’t finish adding Pulse Check. You can try again here with the same session code.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/session/session-host/session-host.component.ts</context>
           <context context-type="linenumber">4954</context>
@@ -24626,7 +24626,7 @@
       </trans-unit>
       <trans-unit id="sessionHost.steeringCalloutExportTitle" datatype="html">
         <source>Export noch nicht bereit</source>
-        <target>Export isn&apos;t ready yet</target>
+        <target>Export isn’t ready yet</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/session/session-host/session-host.component.ts</context>
           <context context-type="linenumber">6908</context>
@@ -24918,7 +24918,7 @@
       </trans-unit>
       <trans-unit id="3158548505527185467" datatype="html">
         <source>Zeit abgelaufen.</source>
-        <target>Time&apos;s up.</target>
+        <target>Time’s up.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/session/session-host/session-host.component.ts</context>
           <context context-type="linenumber">8641</context>
@@ -28109,7 +28109,7 @@
       </trans-unit>
       <trans-unit id="sessionQuizPicker.mismatchTeam" datatype="html">
         <source>Die Teamzuordnung passt nicht. Du kannst alle im Raum den Teams dieses Quiz zuordnen.</source>
-        <target>Team setup does not match. You can assign everyone in the room to this quiz&apos;s teams.</target>
+        <target>Team setup does not match. You can assign everyone in the room to this quiz’s teams.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/session/session-quiz-picker-dialog.component.ts</context>
           <context context-type="linenumber">93</context>
@@ -28205,7 +28205,7 @@
       </trans-unit>
       <trans-unit id="sessionVote.lobbyBadgeSerious" datatype="html">
         <source>Du bist dabei</source>
-        <target>You&apos;re in</target>
+        <target>You’re in</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/session/session-vote/session-vote-participant-copy.ts</context>
           <context context-type="linenumber">23</context>
@@ -28285,7 +28285,7 @@
       </trans-unit>
       <trans-unit id="sessionVote.qaActiveHintSerious" datatype="html">
         <source>Du bist verbunden. Neue Inhalte erscheinen hier automatisch.</source>
-        <target>You&apos;re connected. New content appears here automatically.</target>
+        <target>You’re connected. New content appears here automatically.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/session/session-vote/session-vote-participant-copy.ts</context>
           <context context-type="linenumber">58</context>
@@ -28765,7 +28765,7 @@
       </trans-unit>
       <trans-unit id="sessionVote.readingReadyCtaPlayful" datatype="html">
         <source>Ich bin bereit</source>
-        <target>I&apos;m ready</target>
+        <target>I’m ready</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/session/session-vote/session-vote-participant-copy.ts</context>
           <context context-type="linenumber">279</context>
@@ -29213,7 +29213,7 @@
       </trans-unit>
       <trans-unit id="sessionVote.emojiHintPlayful" datatype="html">
         <source>Tippe auf ein Emoji. Wenn die Funktion aktiv ist, sieht die Moderation deine Reaktion anonym.</source>
-        <target>Tap an emoji—it pops up anonymously for the host (if enabled).</target>
+        <target>If reactions are enabled, tap an emoji to send it anonymously to the host.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/session/session-vote/session-vote-participant-copy.ts</context>
           <context context-type="linenumber">493</context>
@@ -29221,7 +29221,7 @@
       </trans-unit>
       <trans-unit id="sessionVote.emojiHintSerious" datatype="html">
         <source>Tippe auf ein Symbol – deine Reaktion erscheint anonym bei der Moderation (optional).</source>
-        <target>Tap an icon—your reaction is shared anonymously with the host (if enabled).</target>
+        <target>If reactions are enabled, tap an icon to send your reaction anonymously to the host.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/session/session-vote/session-vote-participant-copy.ts</context>
           <context context-type="linenumber">495</context>
@@ -29301,7 +29301,7 @@
       </trans-unit>
       <trans-unit id="sessionVote.qaEmptyPlayful" datatype="html">
         <source>Noch leer – stell als Erste:r eine Frage!</source>
-        <target>Still empty—ask the first question!</target>
+        <target>No questions yet. Ask the first one!</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/session/session-vote/session-vote-participant-copy.ts</context>
           <context context-type="linenumber">532</context>
@@ -29309,7 +29309,7 @@
       </trans-unit>
       <trans-unit id="sessionVote.qaEmptySerious" datatype="html">
         <source>Noch keine Fragen – stell die erste!</source>
-        <target>No questions yet—be the first to ask!</target>
+        <target>No questions yet. Be the first to ask!</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/session/session-vote/session-vote-participant-copy.ts</context>
           <context context-type="linenumber">534</context>
@@ -29333,7 +29333,7 @@
       </trans-unit>
       <trans-unit id="sessionVote.qaModerationPlayful" datatype="html">
         <source>Die Moderation schaut sich deine Frage kurz an, bevor sie veröffentlicht wird.</source>
-        <target>We&apos;ll review your question before it goes live.</target>
+        <target>We’ll review your question before it goes live.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/session/session-vote/session-vote-participant-copy.ts</context>
           <context context-type="linenumber">546</context>
@@ -29381,7 +29381,7 @@
       </trans-unit>
       <trans-unit id="sessionVote.teamLeaderHintPlayful" datatype="html">
         <source>Vorne liegt <x id="name" equiv-text="leaderName"/> mit <x id="score" equiv-text="leaderScore"/> Punkten – bleibt dran!</source>
-        <target><x id="name" equiv-text="leaderName"/> is in the lead with <x id="score" equiv-text="leaderScore"/> points—keep going!</target>
+        <target><x id="name" equiv-text="leaderName"/> is in the lead with <x id="score" equiv-text="leaderScore"/> points – keep going!</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/session/session-vote/session-vote-participant-copy.ts</context>
           <context context-type="linenumber">566</context>
@@ -29517,7 +29517,7 @@
       </trans-unit>
       <trans-unit id="sessionVote.sessionEndFeedbackLead" datatype="html">
         <source> Die Session ist beendet. Wenn du magst, bewerte sie kurz, bevor du zur Startseite zurückkehrst.</source>
-        <target>The session has ended. If you&apos;d like, rate it before returning to the home page.</target>
+        <target>The session has ended. If you’d like, rate it before returning to the home page.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/session/session-vote/session-vote.component.html</context>
           <context context-type="linenumber">167,170</context>
@@ -30001,7 +30001,7 @@
       </trans-unit>
       <trans-unit id="7790447949587239556" datatype="html">
         <source>Läuft bei dir! 🎸</source>
-        <target>You&apos;re on a roll! 🎸</target>
+        <target>You’re on a roll! 🎸</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/session/session-vote/session-vote.component.ts</context>
           <context context-type="linenumber">234</context>
@@ -30065,7 +30065,7 @@
       </trans-unit>
       <trans-unit id="3551623243824977572" datatype="html">
         <source>Das wird schon! 📈</source>
-        <target>You&apos;ll get there! 📈</target>
+        <target>You’ll get there! 📈</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/session/session-vote/session-vote.component.ts</context>
           <context context-type="linenumber">246</context>
@@ -30073,7 +30073,7 @@
       </trans-unit>
       <trans-unit id="5506746370181957809" datatype="html">
         <source>Nicht aufgeben! 💪</source>
-        <target>Don&apos;t give up! 💪</target>
+        <target>Don’t give up! 💪</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/session/session-vote/session-vote.component.ts</context>
           <context context-type="linenumber">247</context>
@@ -30161,7 +30161,7 @@
       </trans-unit>
       <trans-unit id="1329042828329752513" datatype="html">
         <source>Beim nächsten Mal klappt’s! 🔄</source>
-        <target>You&apos;ll get it next time! 🔄</target>
+        <target>You’ll get it next time! 🔄</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/session/session-vote/session-vote.component.ts</context>
           <context context-type="linenumber">266</context>
@@ -30185,7 +30185,7 @@
       </trans-unit>
       <trans-unit id="sessionVote.msgTimeoutS1" datatype="html">
         <source>Zeit abgelaufen.</source>
-        <target>Time&apos;s up.</target>
+        <target>Time’s up.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/session/session-vote/session-vote.component.ts</context>
           <context context-type="linenumber">271</context>
@@ -30193,7 +30193,7 @@
       </trans-unit>
       <trans-unit id="sessionVote.msgTimeoutS2" datatype="html">
         <source>Die Zeit ist um – warte auf die nächste Frage.</source>
-        <target>Time&apos;s up—wait for the next question.</target>
+        <target>Time’s up! Wait for the next question.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/session/session-vote/session-vote.component.ts</context>
           <context context-type="linenumber">272</context>
@@ -30265,7 +30265,7 @@
       </trans-unit>
       <trans-unit id="sessionVote.motivStreakBreakSerious" datatype="html">
         <source>Serie beendet – nächste Frage zählt.</source>
-        <target>Streak ended—the next question counts.</target>
+        <target>Your streak has ended. The next question counts.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/session/session-vote/session-vote.component.ts</context>
           <context context-type="linenumber">384</context>
@@ -30273,7 +30273,7 @@
       </trans-unit>
       <trans-unit id="sessionVote.motivTopPlayful" datatype="html">
         <source>Kopf hoch – du liegst noch gut! 🏅</source>
-        <target>Chin up—you&apos;re still doing great! 🏅</target>
+        <target>Chin up – you’re still doing great! 🏅</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/session/session-vote/session-vote.component.ts</context>
           <context context-type="linenumber">389</context>
@@ -30281,7 +30281,7 @@
       </trans-unit>
       <trans-unit id="sessionVote.motivTopSerious" datatype="html">
         <source>Du befindest dich weiter vorn in der Rangliste.</source>
-        <target>You&apos;re still near the top of the leaderboard.</target>
+        <target>You’re still near the top of the leaderboard.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/session/session-vote/session-vote.component.ts</context>
           <context context-type="linenumber">390</context>
@@ -30289,7 +30289,7 @@
       </trans-unit>
       <trans-unit id="sessionVote.motivChasePlayful" datatype="html">
         <source>Weiter so – jede Frage ist eine neue Chance! 🌟</source>
-        <target>Keep going—every question is a fresh shot! 🌟</target>
+        <target>Keep going – every question is a fresh chance! 🌟</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/session/session-vote/session-vote.component.ts</context>
           <context context-type="linenumber">393</context>
@@ -30297,7 +30297,7 @@
       </trans-unit>
       <trans-unit id="sessionVote.motivChaseSerious" datatype="html">
         <source>Weiter üben – die nächste Frage bringt neue Punkte.</source>
-        <target>Keep at it—the next question means new points.</target>
+        <target>Keep going! You can score more points on the next question.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/session/session-vote/session-vote.component.ts</context>
           <context context-type="linenumber">394</context>
@@ -31029,7 +31029,7 @@
       </trans-unit>
       <trans-unit id="sessionVote.teamRewardTitleChasingZero" datatype="html">
         <source>Jetzt nachlegen – ihr holt das noch!</source>
-        <target>Push now—you can still catch up!</target>
+        <target>Keep going – you can still catch up!</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/session/session-vote/session-vote.component.ts</context>
           <context context-type="linenumber">3137</context>
@@ -31037,7 +31037,7 @@
       </trans-unit>
       <trans-unit id="sessionVote.teamRewardTitleAllZero" datatype="html">
         <source>Zeigt, was in euch steckt!</source>
-        <target>Show what you&apos;ve got!</target>
+        <target>Show what you’ve got!</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/session/session-vote/session-vote.component.ts</context>
           <context context-type="linenumber">3138</context>
@@ -31045,7 +31045,7 @@
       </trans-unit>
       <trans-unit id="sessionVote.teamRewardTitleLeading" datatype="html">
         <source>Ihr führt gerade</source>
-        <target>You&apos;re in the lead</target>
+        <target>You’re in the lead</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/session/session-vote/session-vote.component.ts</context>
           <context context-type="linenumber">3141</context>
@@ -31069,7 +31069,7 @@
       </trans-unit>
       <trans-unit id="sessionVote.teamRewardMsgFinishedAllZero" datatype="html">
         <source>Quiz beendet – es wurden keine Team-Punkte vergeben.</source>
-        <target>The quiz is over — no team scored any team points.</target>
+        <target>The quiz is over. No team scored any team points.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/session/session-vote/session-vote.component.ts</context>
           <context context-type="linenumber">3164</context>
@@ -31077,7 +31077,7 @@
       </trans-unit>
       <trans-unit id="sessionVote.teamRewardMsgFinishedOwnZero" datatype="html">
         <source>Quiz beendet – ihr habt keine Team-Punkte gesammelt.</source>
-        <target>The quiz is over — your team didn&apos;t score any team points.</target>
+        <target>The quiz is over. Your team didn’t score any team points.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/session/session-vote/session-vote.component.ts</context>
           <context context-type="linenumber">3167</context>
@@ -31129,7 +31129,7 @@
       </trans-unit>
       <trans-unit id="sessionVote.finishedTitlePlayfulNeutral" datatype="html">
         <source>Das war’s – danke fürs Mitmachen!</source>
-        <target>That&apos;s a wrap — thanks for playing!</target>
+        <target>That’s a wrap – thanks for playing!</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/session/session-vote/session-vote.component.ts</context>
           <context context-type="linenumber">3227</context>
@@ -31137,7 +31137,7 @@
       </trans-unit>
       <trans-unit id="sessionVote.teamStandingNoRank" datatype="html">
         <source><x id="teamName" equiv-text="teamLabel"/> mit <x id="memberCountLabel" equiv-text="this.teamMemberLabel(entry.memberCount)"/> und <x id="totalScore" equiv-text="formatLocaleCount(entry.totalScore, getEffectiveLocale())"/> Team-Punkten, noch ohne Rang</source>
-        <target><x id="teamName" equiv-text="entry.teamName"/> with <x id="memberCountLabel" equiv-text="this.teamMemberLabel(entry.memberCount)"/> and <x id="totalScore" equiv-text="entry.totalScore"/> team points — no ranking yet</target>
+        <target><x id="teamName" equiv-text="entry.teamName"/> with <x id="memberCountLabel" equiv-text="this.teamMemberLabel(entry.memberCount)"/> and <x id="totalScore" equiv-text="entry.totalScore"/> team points – no ranking yet</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/session/session-vote/session-vote.component.ts</context>
           <context context-type="linenumber">3268</context>
@@ -31385,7 +31385,7 @@
       </trans-unit>
       <trans-unit id="sessionQa.voteLoadError" datatype="html">
         <source>Fragen konnten nicht geladen werden.</source>
-        <target>Couldn&apos;t load questions.</target>
+        <target>Couldn’t load questions.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/session/session-vote/session-vote.component.ts</context>
           <context context-type="linenumber">5258</context>
@@ -31405,7 +31405,7 @@
       </trans-unit>
       <trans-unit id="sessionQa.submitError" datatype="html">
         <source>Frage konnte nicht gesendet werden.</source>
-        <target>Couldn&apos;t send the question.</target>
+        <target>Couldn’t send the question.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/session/session-vote/session-vote.component.ts</context>
           <context context-type="linenumber">5385</context>
@@ -31417,7 +31417,7 @@
       </trans-unit>
       <trans-unit id="sessionQa.upvoteError" datatype="html">
         <source>Stimme konnte nicht gespeichert werden.</source>
-        <target>Couldn&apos;t save your vote.</target>
+        <target>Couldn’t save your vote.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/session/session-vote/session-vote.component.ts</context>
           <context context-type="linenumber">5514</context>
@@ -31425,7 +31425,7 @@
       </trans-unit>
       <trans-unit id="sessionQa.deleteOwnError" datatype="html">
         <source>Frage konnte nicht gelöscht werden.</source>
-        <target>Couldn&apos;t delete the question.</target>
+        <target>Couldn’t delete the question.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/session/session-vote/session-vote.component.ts</context>
           <context context-type="linenumber">5542</context>
@@ -32661,7 +32661,7 @@
       </trans-unit>
       <trans-unit id="8171069958367639768" datatype="html">
         <source>Preset-Konfiguration konnte nicht exportiert werden.</source>
-        <target>Couldn&apos;t export the preset.</target>
+        <target>Couldn’t export the preset.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/preset-toast/preset-toast.component.ts</context>
           <context context-type="linenumber">362</context>
@@ -32685,7 +32685,7 @@
       </trans-unit>
       <trans-unit id="8489835599162382657" datatype="html">
         <source>Preset-Konfiguration konnte nicht importiert werden.</source>
-        <target>Couldn&apos;t import the preset.</target>
+        <target>Couldn’t import the preset.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/preset-toast/preset-toast.component.ts</context>
           <context context-type="linenumber">403</context>
@@ -32821,7 +32821,7 @@
       </trans-unit>
       <trans-unit id="app.footer.statusLoadStatusDisclaimer" datatype="html">
         <source> Die Aktivität zeigt, wie stark der Dienst gerade genutzt wird. Über die technische Zuverlässigkeit sagt sie allein nichts aus. </source>
-        <target>Activity describes current usage—not the technical health of the service.</target>
+        <target>Activity describes current usage – not the technical health of the service.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/server-status-help-dialog/server-status-help-dialog.component.ts</context>
           <context context-type="linenumber">166,169</context>
@@ -33197,7 +33197,7 @@
       </trans-unit>
       <trans-unit id="app.footer.statusQualitySampleHint" datatype="html">
         <source> Stichproben lokaler Kernaktionen. Kleine Stichproben gelten als unzureichend. Fehlende Messwerte werden als unbekannt erfasst und niemals als null gewertet. </source>
-        <target>Samples of local core actions. Small samples are considered insufficient, missing measurements are considered unknown — never zero.</target>
+        <target>Samples of key actions on this instance. Small samples are marked as insufficient. Missing measurements are recorded as unknown, never as zero.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/server-status-help-dialog/server-status-help-dialog.component.ts</context>
           <context context-type="linenumber">464,467</context>
@@ -33277,7 +33277,7 @@
       </trans-unit>
       <trans-unit id="app.footer.statusMetricActiveSessionsHint" datatype="html">
         <source> Noch nicht beendete, nutzbare Sessions und mindestens fünf anwesenden Teilnehmenden. Offenes Q&amp;A nach Quizende zählt hier nicht. </source>
-        <target> Usable sessions that aren&apos;t finished and have at least five people present. Open Q&amp;A after the quiz ends doesn&apos;t count here. </target>
+        <target> Usable sessions that aren’t finished and have at least five people present. Open Q&amp;A after the quiz ends doesn’t count here. </target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/server-status-help-dialog/server-status-help-dialog.component.ts</context>
           <context context-type="linenumber">568,571</context>
@@ -33525,7 +33525,7 @@
       </trans-unit>
       <trans-unit id="app.footer.statusUsageLoadError" datatype="html">
         <source> Nutzungskennzahlen konnten gerade nicht geladen werden.</source>
-        <target> Couldn&apos;t load usage metrics right now. </target>
+        <target> Couldn’t load usage metrics right now. </target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/server-status-help-dialog/server-status-help-dialog.component.ts</context>
           <context context-type="linenumber">833,835</context>
@@ -33569,7 +33569,7 @@
       </trans-unit>
       <trans-unit id="app.footer.statusUsageHistoryIncomplete" datatype="html">
         <source> Für die neuen Nutzungskennzahlen liegen noch nicht für alle Zeiträume Daten vor. Fehlende Werte werden nicht als 0 dargestellt. </source>
-        <target>The history for the new usage aggregates is still incomplete. Missing values aren&apos;t shown as 0.</target>
+        <target>The history for the new usage aggregates is still incomplete. Missing values aren’t shown as 0.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/server-status-help-dialog/server-status-help-dialog.component.ts</context>
           <context context-type="linenumber">869,872</context>
@@ -33677,7 +33677,7 @@
       </trans-unit>
       <trans-unit id="app.footer.statusMetricSessionParticipationsHint" datatype="html">
         <source> Erstmalige Teilnahmen je Session — keine eindeutigen Personen</source>
-        <target>First-time joins per session—not unique people</target>
+        <target>First-time joins per session – not unique people</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/server-status-help-dialog/server-status-help-dialog.component.ts</context>
           <context context-type="linenumber">916,918</context>
@@ -33749,7 +33749,7 @@
       </trans-unit>
       <trans-unit id="app.footer.statusMetricGroupFunctionsHint" datatype="html">
         <source>Nach erfassten Interaktionen in der Session — nicht nach dem offenen Kanal. »Nur Beitritt« zählt Sessions mit Teilnahme, aber noch ohne Quizantwort und ohne Q&amp;A-Aktivität. 0 ist üblich, sobald jede Session mindestens einmal Quiz oder Q&amp;A genutzt hat.</source>
-        <target>Based on recorded interactions in the session — not on the open channel. “Join only” counts sessions with participation but no quiz answer and no Q&amp;A activity yet. 0 is common once every session has used quiz or Q&amp;A at least once.</target>
+        <target>Based on recorded interactions in the session – not on the open channel. “Join only” counts sessions with participation but no quiz answer and no Q&amp;A activity yet. 0 is common once every session has used quiz or Q&amp;A at least once.</target>
         </trans-unit>
       <trans-unit id="app.footer.statusMetricFnJoinOnly" datatype="html">
         <source>Nur Beitritt</source>
@@ -34501,7 +34501,7 @@
       </trans-unit>
       <trans-unit id="8073583172539480780" datatype="html">
         <source>Dein Quizentwurf oder deine Änderungen am Quiz werden nicht gespeichert.</source>
-        <target>Your quiz draft or edits won&apos;t be saved.</target>
+        <target>Your quiz draft or edits won’t be saved.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/top-toolbar/top-toolbar.component.ts</context>
           <context context-type="linenumber">207</context>

@@ -119,7 +119,7 @@ describe('labels-locale', () => {
       'are recommended for debriefing',
     );
     expect(getSessionResultsReportLabelsEn().confidencePriorityRuleTemplate).toContain(
-      'At least two participants—and at least 10% of respondents—answered incorrectly',
+      'At least two participants (and at least 10% of respondents) answered incorrectly',
     );
     expect(getSessionResultsReportLabelsEn().confidencePriorityRuleTemplate).toContain(
       'shown for information only',
