@@ -74,6 +74,7 @@ test('localized preview serves rebuilt HTML on deep links without a restart', as
   async function build(version) {
     await writeFile(join(root, 'index.html'), `root ${version}`);
     await writeFile(join(root, 'de/index.html'), `de ${version}`);
+    await writeFile(join(root, 'de/llms.txt'), `info ${version}`);
   }
   await build('v1');
   const server = createServer(express().use(createLocalizedFrontendRouter(root)));
@@ -83,6 +84,10 @@ test('localized preview serves rebuilt HTML on deep links without a restart', as
   const base = `http://127.0.0.1:${server.address().port}`;
   for (const version of ['v1', 'v2']) {
     if (version === 'v2') await build(version);
+    const meta = await fetch(`${base}/llms.txt?preview=1`);
+    assert.equal(meta.status, 200);
+    assert.match(meta.headers.get('content-type'), /^text\/markdown\b/);
+    assert.equal(await meta.text(), `info ${version}`);
     for (const route of ['/de/', '/de/quiz', '/de/session/ABCDEF/host', '/session/ABCDEF/vote']) {
       const response = await fetch(base + route);
       assert.equal(response.status, 200);
