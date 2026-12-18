@@ -450,9 +450,15 @@ async function run() {
       if (!expectedInBand && !/Außerhalb des Toleranzbands/.test(text)) {
         failures.push(`${participant.nickname} sieht keine Außerhalb-Einordnung.`);
       }
-      if (
-        !/(näher am Referenzwert|weiter weg vom Referenzwert|Gleich nah am Referenzwert)/.test(text)
-      ) {
+      const before = Math.abs(participant.round1 - 1789);
+      const after = Math.abs(participant.round2 - 1789);
+      const comparison =
+        after === before
+          ? 'Genauso nah am Referenzwert wie in Runde 1'
+          : after < before
+            ? 'näher am Referenzwert als in Runde 1'
+            : 'weiter weg vom Referenzwert als in Runde 1';
+      if (!text.includes(comparison)) {
         failures.push(`${participant.nickname} sieht keinen Runde-1/Runde-2-Vergleich.`);
       }
       if (

@@ -646,7 +646,7 @@ async function verifyHostUiAndCsv(code, hostToken, expectedResponses, expectedPr
         `Host-UI zeigt nicht ${expectedResponses} Antworten mit Selbsteinschätzung an.`,
       );
     }
-    if (!bodyText.includes('Hinweis auf verbreitete Fehlvorstellung')) {
+    if (!bodyText.includes('Hinweis auf eine verbreitete Fehlvorstellung')) {
       throw new Error('Host-UI zeigt keine priorisierten Fragen an.');
     }
     if (!bodyText.includes(`Nachbesprechung empfohlen: ${expectedPriorityQuestions}`)) {

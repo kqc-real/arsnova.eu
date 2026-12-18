@@ -28064,6 +28064,7 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
           }),
       );
     const planButton = host.querySelector<HTMLButtonElement>('.session-host__export-pdf-btn')!;
+    expect(planButton.textContent).toContain('Nachbesprechungsplan herunterladen 1');
     const lateSnapshot = fixture.componentInstance.finishedConfidenceSummary();
     expect(lateSnapshot).not.toBeNull();
     let resolveSummary!: (summary: typeof lateSnapshot) => void;

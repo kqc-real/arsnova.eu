@@ -1000,9 +1000,15 @@ async function runOrderingFlow(
   logStep(true, 'Participant ORDERING round 2');
   await assertHostNeutralOptions(host, questionMeta, 'ORDERING', 'ACTIVE Runde 2', hardFailures);
 
-  const roundTwoFirstItem = participant.locator('.vote-ordering__item').first();
-  const roundTwoMoveDown = roundTwoFirstItem.locator('button').nth(2);
-  await roundTwoMoveDown.click();
+  // The result assertion expects five incorrect answers. Swapping the first two
+  // shuffled items can accidentally restore the solution, so keep the first item wrong.
+  const secondText = (await activeItems.nth(1).innerText()).trim();
+  const moveIndex = secondText === questionMeta.orderingItems[0].text ? 1 : 0;
+  await list
+    .locator('.vote-ordering__item')
+    .nth(moveIndex)
+    .getByRole('button', { name: /nach unten|\bdown\b/i })
+    .click();
   logStep(true, 'Participant changes ORDERING sequence in round 2');
 
   // Production protects each participant identity against accidental double submits.
@@ -1595,7 +1601,7 @@ async function finishSessionAndAssertDebriefPlan(host, hostTrpc, code, hardFailu
   const learningOverview = host.getByRole('region', { name: 'Lernstand der Gruppe' });
   const reviewItems = learningOverview.locator('.session-host__learning-overview-review > li');
   const misconceptionRows = reviewItems.filter({
-    hasText: 'Hinweis auf verbreitete Fehlvorstellung',
+    hasText: 'Hinweis auf eine verbreitete Fehlvorstellung',
   });
   const recommendationCount = await reviewItems.count();
   const misconceptionCount = await misconceptionRows.count();
