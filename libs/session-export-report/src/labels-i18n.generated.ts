@@ -17,23 +17,24 @@ export const FR_LABEL_OVERRIDES: Partial<SessionResultsReportLabels> = {
   actionPlanReteach: 'Revenir sur les notions clés',
   actionPlanStartTemplate: 'Point de départ recommandé : question {0}',
   actionPlanTitle: 'Votre plan de débriefing',
-  aggregationRound: 'Tour d’agrégation',
+  aggregationRound: 'Tour pris en compte',
   aggregationRound1: 'Tour 1',
   aggregationRound1Context: 'Résultat du vote',
   aggregationRound2: 'Tour 2 (Peer Instruction)',
   aggregationRound2Context: 'Résultat après discussion – tour 2',
-  averageScore: 'Ø points',
+  averageScore: 'Points moyens',
   backToOverview: '↑ Retour à l’aperçu',
   blockquoteHint: 'Note pour les enseignants',
   blockquoteTeachingIdea: 'Piste pédagogique',
   bonusCodesNotice:
-    'Les codes pseudonymisés ne peuvent être associés à une identité que via une soumission volontaire par e-mail.',
+    'Les codes sont pseudonymisés. Seul leur envoi volontaire par e-mail permet de les rattacher à une personne.',
   bonusCodesTitle: 'Codes bonus',
   bonusGeneratedAt: 'Généré le',
   bonusNickname: 'Pseudonyme',
   bonusRank: 'Rang',
   bonusScore: 'Points',
-  bonusScoreTieNote: 'À points égaux, le temps de réponse évalué départage le classement.',
+  bonusScoreTieNote:
+    'En cas d’égalité de points, le temps de réponse retenu pour le calcul du score départage les participants.',
   confidenceActionRecommendationTemplate:
     'Recommandation : reprenez l’option « {0} », demandez aux participants de justifier leur choix et comparez-la à la bonne réponse.',
   confidenceCompactDistributionTemplate:
@@ -43,11 +44,11 @@ export const FR_LABEL_OVERRIDES: Partial<SessionResultsReportLabels> = {
   confidenceCoverageTemplate:
     'Le degré de confiance autoévalué a été recueilli pour {0} questions sur {1}, soit {2} réponses.',
   confidenceDegenerateAllHighWrongResult:
-    'Résultat : toutes les {0} réponses sont entièrement incorrectes',
+    'Résultat : les {0} réponses sont toutes entièrement incorrectes',
   confidenceDegenerateAllHighWrongTemplate:
     'Confiance : les {0} réponses ont été données avec une confiance élevée',
   confidenceDisabledForQuestion:
-    'La confiance dans la réponse a été désactivée pour cette question dans ce quiz.',
+    'La confiance dans la réponse était désactivée pour cette question.',
   confidenceDisabledTemplate:
     'La confiance dans la réponse a été désactivée pour {0} dans ce quiz.',
   confidenceDistributionAxis: 'Nombre de réponses',
@@ -82,7 +83,7 @@ export const FR_LABEL_OVERRIDES: Partial<SessionResultsReportLabels> = {
     'La confiance dans la réponse n’est pas recueillie pour les questions de type « {0} ».',
   confidenceNotSupportedTemplate: 'La confiance dans la réponse n’est pas recueillie pour {0}.',
   confidenceOmissionActionTemplate:
-    'Recommandation : expliquez pourquoi « {0} » fait partie de la réponse complète, et discutez les omissions typiques.',
+    'Recommandation : expliquez pourquoi « {0} » fait partie de la réponse complète et discutez des omissions fréquentes.',
   confidenceOmissionSignalTemplate:
     '{1} participants ont répondu incorrectement avec un degré de confiance élevé. Option correcte la plus souvent omise : « {0} » ({2}×).',
   confidencePrioritiesTitle: 'Priorité pour le débriefing',
@@ -109,7 +110,7 @@ export const FR_LABEL_OVERRIDES: Partial<SessionResultsReportLabels> = {
   confidenceRowIncorrect: 'Réponse incorrecte',
   confidenceScaleEndpoints: '1 = très incertain · 5 = très certain',
   confidenceScCombinedActionTemplate:
-    'Expliquez d’abord pourquoi « {0} » est la bonne réponse. Précisez ensuite pourquoi « {1} » est incorrect.',
+    'Expliquez d’abord pourquoi « {0} » est la bonne réponse. Précisez ensuite pourquoi l’option « {1} » ne convient pas.',
   confidenceSection: 'Confiance dans la réponse',
   confidenceSignalRuleTemplate:
     '{0} questions signalées à titre d’information : chacune a reçu au moins une réponse fausse avec un degré de confiance élevé.',
@@ -126,7 +127,7 @@ export const FR_LABEL_OVERRIDES: Partial<SessionResultsReportLabels> = {
   confidenceWrongHigh: 'Réponse fausse, confiance élevée',
   countOfTemplate: '{0} sur {1}',
   coverActionStartTemplate: 'Point de départ recommandé : commencez par la question {0}.',
-  coverActionTitle: 'Ce qu’il convient de reprendre en débriefing',
+  coverActionTitle: 'Points à reprendre lors du débriefing',
   coverActionWrongTemplate: '{0} sur {1} : réponse fausse, confiance élevée',
   coverPrivacyExcluded:
     'Non inclus : noms réels, adresses IP, votes individuels, textes bruts à caractère personnel. Pseudonymes uniquement sur les pages de codes bonus.',
@@ -164,11 +165,11 @@ export const FR_LABEL_OVERRIDES: Partial<SessionResultsReportLabels> = {
   feedbackTitle: 'Avis des participants',
   feedbackWouldRepeat: 'Souhaitent d’autres quiz',
   feedbackWouldRepeatNo: 'Non',
-  feedbackWouldRepeatSummaryTemplate: '{0} sur {1} participants souhaitent d’autres quiz · {2}',
+  feedbackWouldRepeatSummaryTemplate: '{0} participants sur {1} souhaitent d’autres quiz · {2}',
   feedbackWouldRepeatYes: 'Oui',
-  finalSummaryMasteryTemplate: '{0} des réponses avec connaissances consolidées',
+  finalSummaryMasteryTemplate: '{0} des réponses témoignent de connaissances consolidées',
   finalSummaryPriorityTemplate: '{0} questions devraient être reprises',
-  finalSummaryRiskTemplate: '{0} des réponses avec indice d’une possible conception erronée',
+  finalSummaryRiskTemplate: '{0} des réponses suggèrent une possible conception erronée',
   finalSummaryTitle: 'Prochaines étapes',
   finalSummaryTopTeamTemplate: '{0} a obtenu le meilleur score d’équipe',
   finishedAt: 'Terminé le',
@@ -176,13 +177,13 @@ export const FR_LABEL_OVERRIDES: Partial<SessionResultsReportLabels> = {
   freetextResponses: 'Réponses en texte libre',
   generatedBy: 'Créé avec arsnova.eu',
   hardestQuestionDifficultyMismatchTemplate:
-    'Configurée comme « {0} », mais seulement {1} des réponses évaluées entièrement correctes — vérifiez la difficulté ou la formulation.',
+    'Niveau de difficulté « {0} ». Seules {1} des réponses évaluées sont entièrement correctes. Vérifiez la difficulté ou la formulation.',
   hardestQuestionRateTemplate:
     'Taux de réponses correctes : {0} ({1} sur {2} entièrement correctes)',
   hardestQuestionsLead:
     'Taux de réponses correctes empirique : part des réponses entièrement correctes. Un taux faible peut aussi venir de la formulation ou d’une limite de temps.',
   hardestQuestionsTitle: 'Questions aux taux de réponses correctes les plus faibles',
-  heatmapCellCountNote: 'Le nombre dans chaque cellule indique le nombre de réponses.',
+  heatmapCellCountNote: 'Chaque cellule indique le nombre de réponses.',
   heatmapCompactLegend:
     '✓ Connaissances consolidées · ⚠ Possible conception erronée · ? Connaissances encore fragiles · ◯ Lacune de connaissances · M Confiance moyenne',
   heatmapLegendFrequencyHint: 'Les symboles identifient la catégorie diagnostique.',
@@ -197,7 +198,7 @@ export const FR_LABEL_OVERRIDES: Partial<SessionResultsReportLabels> = {
     '✓ Connaissances consolidées : correcte avec degré de confiance autoévalué élevé',
   heatmapLegendToneTitle: 'Catégories diagnostiques',
   lowSuccessRateHintTemplate:
-    'Seulement {0} ont répondu correctement dans cette session. Vérifiez la formulation, les prérequis et la limite de temps.',
+    'Seuls {0} des participants ont répondu correctement. Vérifiez la formulation, les prérequis et la limite de temps.',
   mcFalseSelection: 'Option incorrecte la plus souvent choisie',
   mcOmission: 'Option correcte la plus souvent omise',
   mcOmissionCountTemplate: 'omise par {0} participants',
@@ -208,18 +209,19 @@ export const FR_LABEL_OVERRIDES: Partial<SessionResultsReportLabels> = {
   nextStepsDebriefNextTemplate: 'Poursuivez le débriefing avec la question {0}.',
   nextStepsDebriefOmitTemplate: 'Pour la question {0}, revenez sur l’option omise « {1} ».',
   nextStepsDebriefWrongTemplate:
-    'Pour la question {0}, expliquez la distinction autour de « {1} ».',
+    'Pour la question {0}, précisez la distinction à faire à propos de « {1} ».',
   nextStepsDebriefWrongVsCorrectTemplate:
-    'Pour la question {0}, expliquez pourquoi « {1} » est faux et « {2} » est correct.',
+    'Pour la question {0}, expliquez pourquoi l’option « {1} » est incorrecte et l’option « {2} » correcte.',
   nextStepsReinforceConcreteTemplate:
-    'Pour la question {0}, consolidez la bonne réponse : {1} ont répondu correctement, mais le degré de confiance reste hétérogène.',
+    'Pour la question {0}, confirmez la bonne réponse. Le taux de réussite est de {1}, mais des hésitations subsistent.',
   nextStepsReinforceLowConfidenceTemplate:
-    'Pour la question {0}, confirmez le raisonnement correct : {1} ont répondu correctement, mais toutes les réponses ont été données avec un faible degré de confiance.',
-  nextStepsReinforceTemplate: 'Consolidez brièvement les bonnes réponses pour les questions {0}',
+    'Pour la question {0}, confirmez la bonne réponse. Le taux de réussite est de {1}, mais le degré de confiance est toujours faible.',
+  nextStepsReinforceTemplate:
+    'Revenez brièvement sur les questions {0} (réponses correctes, mais encore hésitantes)',
   nextStepsReteachConcreteTemplate:
     'Pour les questions {0}, revenez sur les notions sous-jacentes.',
-  nextStepsReteachListTemplate: 'Pour les questions {0}, revenez sur les notions sous-jacentes',
-  nextStepsReteachTemplate: 'Pour la question {0}, revenez sur les notions sous-jacentes',
+  nextStepsReteachListTemplate: 'Expliquez à nouveau les questions {0}',
+  nextStepsReteachTemplate: 'Expliquez à nouveau la question {0}',
   noAnswers: 'Aucune réponse',
   numericChangeTemplate:
     'Évolution : {0} plus proches de la référence · {1} plus éloignées · {2} inchangées',
@@ -271,24 +273,26 @@ export const FR_LABEL_OVERRIDES: Partial<SessionResultsReportLabels> = {
     'Participation stable : {1} personnes ont répondu à toutes les {0} questions.',
   piComparisonTitle: 'Peer Instruction : premier et deuxième tours',
   piGainCeilingNumericTemplate:
-    'Aucun gain d’apprentissage supplémentaire mesurable : déjà au premier tour, {0} sur {1} réponses se situaient dans la plage acceptée. Un deuxième tour n’était pas nécessaire.',
+    'Aucun progrès supplémentaire mesurable. Dès le premier tour, {0} réponses sur {1} se situaient dans la plage acceptée. Un deuxième tour n’était pas nécessaire.',
   piGainCeilingTemplate:
-    'Aucun gain d’apprentissage supplémentaire mesurable : déjà au premier tour, {0} réponses sur {1} étaient entièrement correctes. Un deuxième tour n’était pas nécessaire.',
+    'Aucun progrès supplémentaire mesurable. Dès le premier tour, {0} réponses sur {1} étaient entièrement correctes. Un deuxième tour n’était pas nécessaire.',
   piGainCorrectTemplate: 'Entièrement correct : {0} sur {1} → {2} sur {3}',
-  piGainCorrectToWrongTemplate: '{0} participants sont passés du correct à l’incorrect.',
+  piGainCorrectToWrongTemplate:
+    '{0} participants sont passés d’une réponse correcte à une réponse incorrecte.',
   piGainDeltaDownTemplate: '− {0} points de pourcentage',
   piGainDeltaUpTemplate: '+{0} points de pourcentage',
   piGainTitle: 'Effet de la discussion',
   piGainUnchanged: 'Aucun gain mesurable pour les réponses entièrement correctes',
-  piGainWrongToCorrectTemplate: '{0} participants sont passés de l’incorrect au correct.',
+  piGainWrongToCorrectTemplate:
+    '{0} participants sont passés d’une réponse incorrecte à une réponse correcte.',
   priorityJumpToQuestion: '→ Question {0}',
   privacyNotice:
     'Confidentialité : ce rapport contient uniquement des résultats agrégés. Les noms réels, adresses IP et votes individuels ne sont pas exportés. Les pseudonymes apparaissent uniquement avec les codes bonus.',
-  qaControversial: 'Controversé',
+  qaControversial: 'Votes partagés',
   qaPassagesRedacted: 'Passages caviardés par la modération',
   qaCoverageTemplate:
     'Les {0} questions les mieux classées sur {1} questions exportables sont affichées.',
-  qaFollowUpControversial: 'Questions controversées',
+  qaFollowUpControversial: 'Questions aux votes partagés',
   qaFollowUpCountsTemplate: '{0} questions reçues · {1} traitées ou archivées · {2} en attente',
   qaFollowUpTitle: 'Suivi des questions Q&R',
   qaFollowUpTopOpen: 'Question en attente la plus soutenue',
@@ -335,7 +339,7 @@ export const FR_LABEL_OVERRIDES: Partial<SessionResultsReportLabels> = {
   responseTimeTitle: 'Temps de réponse',
   roundParticipationDropTemplate:
     'Tour 1 : {0} réponses · Tour 2 : {1} réponses · {2} personnes n’ont plus participé au deuxième tour.',
-  roundParticipationGapTemplate: 'Tour 1 : {0} votes · Agrégé : tour 2 avec {1} votes',
+  roundParticipationGapTemplate: 'Tour 1 : {0} votes · Tour 2 : {1} votes pris en compte',
   scoreExplanation:
     'Les points servent au classement et tiennent compte de la justesse des réponses, de la difficulté des questions, du temps de réponse lorsqu’un minuteur est actif et des bonus de série. La confiance dans la réponse n’a aucune incidence sur les points. Comme le score maximal dépend de la configuration et du déroulement du quiz, les scores ne sont pas des pourcentages et ne doivent pas être comparés entre plusieurs sessions.',
   sessionCode: 'Code de session',
@@ -368,7 +372,7 @@ export const FR_LABEL_OVERRIDES: Partial<SessionResultsReportLabels> = {
   structuredSolutionOrderingTitle: 'Ordre correct (solution modèle)',
   structuredSwapItemTemplate: '« {0} » ↔ « {1} » ({2})',
   tableOfContentsTitle: 'Sommaire',
-  teamAverageScore: 'Ø points par membre',
+  teamAverageScore: 'Points moyens par membre',
   teamLeaderboardTitle: 'Classement des équipes',
   teamLearningFocus: 'À revoir',
   teamLearningLead:
@@ -390,7 +394,7 @@ export const FR_LABEL_OVERRIDES: Partial<SessionResultsReportLabels> = {
   tocQuestions: 'Résultats question par question',
   tocTeams: 'Classement par équipe',
   unusedDistractorTemplate:
-    'L’option incorrecte « {0} » n’a pas été choisie dans cette session. En cas de répétition, envisagez une révision.',
+    'Personne n’a choisi l’option incorrecte « {0} » pendant cette session. Si cela se reproduit, envisagez de la reformuler.',
 };
 
 export const ES_LABEL_OVERRIDES: Partial<SessionResultsReportLabels> = {
@@ -430,7 +434,7 @@ export const ES_LABEL_OVERRIDES: Partial<SessionResultsReportLabels> = {
   confidenceCoverageFormulaTemplate:
     '{0} preguntas × {1} participantes = {2} respuestas con grado de seguridad autoevaluado.',
   confidenceCoverageTemplate:
-    'Se recogió el grado de seguridad de {0} de {1} preguntas, con un total de {2} respuestas.',
+    'Los participantes indicaron su grado de seguridad en {0} de {1} preguntas, con un total de {2} respuestas.',
   confidenceDegenerateAllHighWrongResult:
     'Resultado: las {0} respuestas fueron completamente incorrectas',
   confidenceDegenerateAllHighWrongTemplate:
@@ -451,7 +455,7 @@ export const ES_LABEL_OVERRIDES: Partial<SessionResultsReportLabels> = {
   confidenceIncludedQuestions: 'Preguntas evaluadas',
   confidenceIncorrectShare: 'Todas las respuestas incorrectas',
   confidenceLead:
-    'Combinar el acierto con el grado de seguridad autoevaluado ayuda a identificar conocimientos consolidados, lagunas y posibles concepciones erróneas.',
+    'Comparar los aciertos y errores con el grado de seguridad que indica cada participante ayuda a identificar conocimientos consolidados, lagunas y posibles concepciones erróneas.',
   confidenceMastery: 'Conocimiento consolidado',
   confidenceMasteryCol: 'Consolidado',
   confidenceMasteryZeroNote:
@@ -461,7 +465,7 @@ export const ES_LABEL_OVERRIDES: Partial<SessionResultsReportLabels> = {
   confidenceMcCombinedAllOmittedTemplate:
     '{0} participantes respondieron incorrectamente con alta seguridad. Todos omitieron la opción correcta «{1}». {2} también seleccionaron «{3}».',
   confidenceMetricsBasisTemplate:
-    'Proporción redondeada de las {0} respuestas con grado de seguridad autoevaluado (suma 100 %)',
+    'Porcentajes redondeados de las {0} respuestas con grado de seguridad autoevaluado (suman el 100 %)',
   confidenceMiddle: 'Seguridad media',
   confidenceN: 'Respuestas',
   confidenceNotCollectedForQuestion:
@@ -620,7 +624,8 @@ export const ES_LABEL_OVERRIDES: Partial<SessionResultsReportLabels> = {
   numericHistogramTitle: 'Distribución de estimaciones',
   numericIdenticalDistributions: 'Sin cambios visibles — ambas distribuciones son idénticas.',
   numericIdenticalHistogram: 'Estimaciones — ambas rondas',
-  numericInBandSummaryTemplate: '{0} de {1} respuestas quedaron en el rango aceptado {2}–{3}.',
+  numericInBandSummaryTemplate:
+    '{0} de {1} respuestas estaban dentro del intervalo aceptado de {2} a {3}.',
   numericNoChangeTemplate: 'Sin cambios entre rondas: {0} de {1} respuestas.',
   numericPeerChangeBarsTitle: 'Cambio respecto al valor de referencia',
   numericPeerCloser: 'Más cerca del valor de referencia',
@@ -632,20 +637,20 @@ export const ES_LABEL_OVERRIDES: Partial<SessionResultsReportLabels> = {
     'Al menos la mitad de los participantes respondieron exactamente {0}.',
   numericPlainInBandTemplate: '{0} de {1} respuestas estaban dentro del intervalo aceptado.',
   numericPlainIqrTemplate: 'El 50 % central de las estimaciones estaba entre {0} y {1}.',
-  numericPlainMaeTemplate: 'La desviación promedio del valor de referencia fue {0}.',
+  numericPlainMaeTemplate: 'La desviación media respecto al valor de referencia fue de {0}.',
   numericReference: 'Referencia',
   numericRound1Histogram: 'Estimaciones — ronda 1',
   numericRound2Histogram: 'Estimaciones — ronda 2',
   numericRoundComparisonTitle: 'Comparación de las rondas de estimación',
   numericStats: 'Estadísticas descriptivas',
-  numericToleranceBand: 'Rango aceptado',
+  numericToleranceBand: 'Intervalo aceptado',
   optionChosenByTemplate: 'seleccionada por {0} participantes',
   optionCorrect: 'correcta',
   optionDistribution: 'Distribución de respuestas',
   optionDistributionMcNote:
     'Los porcentajes indican la proporción de participantes que seleccionó cada opción. Como se permitían varias opciones, la suma puede superar el 100 %.',
   optionDistributionMcRule:
-    'Una respuesta solo cuenta como completamente correcta si se eligieron todas las opciones correctas y ninguna incorrecta.',
+    'Una respuesta solo se considera completamente correcta si se han seleccionado todas las opciones correctas y ninguna incorrecta.',
   optionDistributionValueTemplate: '{0} · {1} de {2}',
   optionIncorrect: 'incorrecta',
   pageNumberFooter: 'Página {0} / {1}',
@@ -666,17 +671,17 @@ export const ES_LABEL_OVERRIDES: Partial<SessionResultsReportLabels> = {
   piGainDeltaDownTemplate: '−{0} puntos porcentuales',
   piGainDeltaUpTemplate: '+{0} puntos porcentuales',
   piGainTitle: 'Cambio tras el debate',
-  piGainUnchanged: 'No hay un aumento mensurable para respuestas completamente correctas',
+  piGainUnchanged: 'No se aprecia un aumento de las respuestas completamente correctas',
   piGainWrongToCorrectTemplate:
     '{0} participantes pasaron de una respuesta incorrecta a una correcta.',
   priorityJumpToQuestion: '→ Pregunta {0}',
   privacyNotice:
-    'Privacidad: este informe contiene únicamente resultados agregados. No se exportan nombres reales, direcciones IP ni votos individuales. Los apodos seudónimos solo aparecen con códigos bonus.',
-  qaControversial: 'Controvertida',
+    'Privacidad: este informe solo contiene resultados agregados. No se exportan nombres reales, direcciones IP ni votos individuales. Los apodos solo aparecen junto a los códigos de bonificación.',
+  qaControversial: 'Votos divididos',
   qaPassagesRedacted: 'Fragmentos ocultos por la moderación',
   qaCoverageTemplate:
-    'Se muestran las {0} preguntas mejor clasificadas de {1} preguntas exportables.',
-  qaFollowUpControversial: 'Preguntas controvertidas',
+    'Se muestran las {0} preguntas mejor clasificadas de un total de {1} que se pueden exportar.',
+  qaFollowUpControversial: 'Preguntas con votos divididos',
   qaFollowUpCountsTemplate:
     '{0} preguntas enviadas · {1} respondidas o archivadas · {2} aún sin responder',
   qaFollowUpTitle: 'Seguimiento de preguntas y respuestas',
@@ -684,8 +689,8 @@ export const ES_LABEL_OVERRIDES: Partial<SessionResultsReportLabels> = {
   qaNegative: 'negativo',
   qaPositive: 'positivo',
   qaStatus: 'Estado',
-  qaTitle: 'Preguntas de los participantes',
-  qaUpvotes: 'Votos positivos',
+  qaTitle: 'Preguntas de los participantes en Q&A',
+  qaUpvotes: 'Votos a favor',
   questionContinuationShortTemplate: 'Pregunta {0} – continuación',
   questionContinuationTemplate: 'Pregunta {0} – continuación: {1}',
   questionNumber: 'Pregunta',
@@ -718,7 +723,7 @@ export const ES_LABEL_OVERRIDES: Partial<SessionResultsReportLabels> = {
   responseTimeMedianOneTemplate: 'Mediana: 1 segundo',
   responseTimeMedianTemplate: 'Mediana: {0} segundos',
   responseTimeNearDeadlineTemplate:
-    '{0} de {1} respuestas se enviaron en el último 20% del tiempo disponible.',
+    '{0} de {1} respuestas se enviaron en el último 20 % del tiempo disponible.',
   responseTimePressureHint:
     'Nota: el límite de tiempo puede haber sido demasiado ajustado para esta pregunta.',
   responseTimeRound1Title: 'Tiempo de respuesta en la ronda 1',
@@ -741,13 +746,13 @@ export const ES_LABEL_OVERRIDES: Partial<SessionResultsReportLabels> = {
   strongestDistractor: 'Distractor más seleccionado',
   structuredCategorizationMatrixTitle: 'Categorías seleccionadas',
   structuredCommonConfusions: 'Emparejamientos erróneos frecuentes',
-  structuredCommonMisclassifications: 'Categorizaciones erróneas frecuentes',
+  structuredCommonMisclassifications: 'Errores de clasificación frecuentes',
   structuredCommonSwaps: 'Intercambios frecuentes',
   structuredConfusionItemTemplate: '{0} → {1} · {2}',
   structuredFullyCorrect: 'Completamente correcta',
   structuredHitRateItemTemplate: '{0} → {1}: {2} %',
   structuredMatchingMatrixTitle: 'Correspondencias seleccionadas',
-  structuredMatrixCellTemplate: '{0} ({1}%)',
+  structuredMatrixCellTemplate: '{0} ({1} %)',
   structuredMatrixCorrectCell: 'Respuesta correcta',
   structuredMatrixItemHeader: 'Elemento',
   structuredMisclassificationItemTemplate: '{0} → {1} · {2}',
@@ -769,14 +774,14 @@ export const ES_LABEL_OVERRIDES: Partial<SessionResultsReportLabels> = {
   teamName: 'Equipo',
   teamRank: 'Posición',
   teamScoreExplanation:
-    'La puntuación del equipo es la media de los puntos de sus miembros, para comparar equipos de distinto tamaño.',
+    'Para poder comparar equipos de distinto tamaño, la puntuación de cada equipo es la media de los puntos de sus miembros.',
   teamTotalScore: 'Puntuación del equipo',
   tocActionPlan: 'Plan para la puesta en común',
   tocBonus: 'Códigos de bonificación',
   tocConfidence: 'Comprensión y seguridad en la respuesta',
   tocFeedback: 'Valoraciones de los participantes',
   tocHardestQuestions: 'Preguntas con menor tasa de acierto',
-  tocQa: 'Preguntas de los participantes',
+  tocQa: 'Preguntas de Q&A',
   tocQuestions: 'Resultados por pregunta',
   tocTeams: 'Clasificación por equipos',
   unusedDistractorTemplate:
@@ -786,7 +791,7 @@ export const ES_LABEL_OVERRIDES: Partial<SessionResultsReportLabels> = {
 export const IT_LABEL_OVERRIDES: Partial<SessionResultsReportLabels> = {
   actionPlanCriteriaLink: '→ Criteri di classificazione',
   actionPlanCriteriaNote:
-    'Prioritizzato automaticamente in base all’indizio di una possibile concezione errata, al tasso di risposte corrette e alla sicurezza nella risposta.',
+    'La priorità viene stabilita automaticamente in base agli indizi di una possibile concezione errata, al tasso di risposte corrette e alla sicurezza nella risposta.',
   actionPlanDebrief: 'Affrontare prima le possibili concezioni errate',
   actionPlanDone: 'Conoscenze in gran parte consolidate',
   actionPlanObserve: 'Controllo rapido',
@@ -799,7 +804,7 @@ export const IT_LABEL_OVERRIDES: Partial<SessionResultsReportLabels> = {
   aggregationRound1Context: 'Risultato della votazione',
   aggregationRound2: 'Turno 2 (Peer Instruction)',
   aggregationRound2Context: 'Risultato dopo la discussione – turno 2',
-  averageScore: 'Media punti',
+  averageScore: 'Punteggio medio',
   backToOverview: '↑ Torna alla panoramica',
   blockquoteHint: 'Nota per chi conduce la sessione',
   blockquoteTeachingIdea: 'Idea didattica',
@@ -925,10 +930,11 @@ export const IT_LABEL_OVERRIDES: Partial<SessionResultsReportLabels> = {
   difficultyHard: 'difficile',
   difficultyMedium: 'media',
   distractorAnalysisTitle: 'Analisi delle opzioni',
-  distractorAsAttractiveAsCorrect: 'L’opzione sbagliata era attraente quanto la risposta giusta.',
+  distractorAsAttractiveAsCorrect:
+    'L’opzione errata è risultata altrettanto convincente di quella corretta.',
   distractorChosenByTemplate: 'selezionato da {0} partecipanti',
   documentTitle: 'Analisi didattica del quiz',
-  exportFooterMeta: 'Export {0} · Sessione {1}',
+  exportFooterMeta: 'Esportazione {0} · Sessione {1}',
   feedbackCoverageCompactTemplate: '{0} risposte · tasso di risposta: {1}',
   feedbackCoverageTemplate: 'Tasso di risposta alle valutazioni: {0} su {1} · {2}',
   feedbackNoLowStarsNote: 'Nessuno ha assegnato una o due stelle.',
@@ -954,13 +960,14 @@ export const IT_LABEL_OVERRIDES: Partial<SessionResultsReportLabels> = {
   freetextResponses: 'Risposte a testo libero',
   generatedBy: 'Creato con arsnova.eu',
   hardestQuestionDifficultyMismatchTemplate:
-    'Impostata come «{0}», ma solo il {1} delle risposte valutate era completamente corretto. Verificare la difficoltà o la formulazione.',
+    'Difficoltà impostata su «{0}». Solo il {1} delle risposte valutate è risultato completamente corretto. Verificare la difficoltà o la formulazione.',
   hardestQuestionRateTemplate:
     'Tasso di risposte corrette: {0} ({1} su {2} completamente corrette)',
   hardestQuestionsLead:
     'Tasso di risposte corrette empirico: quota di risposte completamente corrette. Un tasso basso può anche dipendere dalla formulazione o da un limite di tempo.',
   hardestQuestionsTitle: 'Domande con il tasso di risposte corrette più basso',
-  heatmapCellCountNote: 'Il numero in ogni cella indica il numero di risposte.',
+  heatmapCellCountNote:
+    'Ogni cella indica quante risposte rientrano nella categoria corrispondente.',
   heatmapCompactLegend:
     '✓ Consolidate · ⚠ Possibile concezione errata · ? Non ancora consolidate · ◯ Lacuna · M Sicurezza media',
   heatmapLegendFrequencyHint: 'I simboli identificano la categoria diagnostica.',
@@ -1001,7 +1008,7 @@ export const IT_LABEL_OVERRIDES: Partial<SessionResultsReportLabels> = {
   numericChangeTemplate:
     'Cambiamento: {0} più vicine al riferimento · {1} più lontane · {2} invariate',
   numericComparisonAnswers: 'Risposte',
-  numericComparisonInBand: 'Nella tolleranza',
+  numericComparisonInBand: 'Entro la tolleranza',
   numericComparisonMean: 'Media',
   numericComparisonMedian: 'Mediana',
   numericComparisonMetric: 'Indicatore',
@@ -1063,11 +1070,11 @@ export const IT_LABEL_OVERRIDES: Partial<SessionResultsReportLabels> = {
   priorityJumpToQuestion: '→ Domanda {0}',
   privacyNotice:
     'Privacy: questo rapporto contiene esclusivamente risultati aggregati. Nomi reali, indirizzi IP e voti individuali non vengono esportati. I nickname pseudonimi compaiono solo con i codici bonus.',
-  qaControversial: 'Controversa',
+  qaControversial: 'Voti divisi',
   qaPassagesRedacted: 'Passaggi oscurati dalla moderazione',
   qaCoverageTemplate:
     'Vengono mostrate le {0} domande con il punteggio più alto su {1} domande esportabili.',
-  qaFollowUpControversial: 'Domande controverse',
+  qaFollowUpControversial: 'Domande con voti divisi',
   qaFollowUpCountsTemplate:
     '{0} domande inviate · {1} con risposta o archiviate · {2} ancora senza risposta',
   qaFollowUpTitle: 'Riepilogo delle domande e risposte',
@@ -1075,15 +1082,15 @@ export const IT_LABEL_OVERRIDES: Partial<SessionResultsReportLabels> = {
   qaNegative: 'negativo',
   qaPositive: 'positivo',
   qaStatus: 'Stato',
-  qaTitle: 'Domande dei partecipanti',
-  qaUpvotes: 'Voti positivi',
+  qaTitle: 'Domande dei partecipanti nel forum Q&A',
+  qaUpvotes: 'Voti favorevoli',
   questionContinuationShortTemplate: 'Domanda {0} – continua',
   questionContinuationTemplate: 'Domanda {0} – continua: {1}',
   questionNumber: 'Domanda',
   questionOfTotal: 'Domanda {0} su {1}',
   questionParticipants: 'Partecipanti',
   questionParticipationMissingTemplate: '{0} partecipanti non hanno risposto.',
-  questionParticipationTemplate: 'Tasso di risposta: {0} di {1} · {2}',
+  questionParticipationTemplate: 'Tasso di risposta: {0} su {1} · {2}',
   questionsLead:
     'I testi corrispondono a ciò che i partecipanti hanno visto in diretta, incluse immagini, formule e informazioni aggiuntive.',
   questionsTitle: 'Risultati per domanda',
@@ -1114,7 +1121,7 @@ export const IT_LABEL_OVERRIDES: Partial<SessionResultsReportLabels> = {
   responseTimeRound1Title: 'Tempo di risposta nel turno 1',
   responseTimeTitle: 'Tempo di risposta',
   roundParticipationDropTemplate:
-    'Turno 1: {0} risposte · Turno 2: {1} risposte · {2} persone non hanno più preso parte al secondo turno.',
+    'Turno 1: {0} risposte · Turno 2: {1} risposte · {2} persone non hanno partecipato al secondo turno.',
   roundParticipationGapTemplate: 'Turno 1: {0} voti · Valutati nel turno 2: {1} voti',
   scoreExplanation:
     'I punti determinano la classifica e dipendono da correttezza, difficoltà delle domande, tempo di risposta quando il timer è attivo e bonus per risposte corrette consecutive. La sicurezza nella risposta non influisce sui punti. Il punteggio massimo dipende dalle impostazioni del quiz e dallo svolgimento della sessione. I punteggi non sono quindi percentuali e non vanno confrontati tra sessioni.',
@@ -1148,7 +1155,7 @@ export const IT_LABEL_OVERRIDES: Partial<SessionResultsReportLabels> = {
   structuredSolutionOrderingTitle: 'Sequenza corretta (soluzione modello)',
   structuredSwapItemTemplate: '«{0}» ↔ «{1}» ({2})',
   tableOfContentsTitle: 'Indice',
-  teamAverageScore: 'Media punti per membro',
+  teamAverageScore: 'Punteggio medio per membro',
   teamLeaderboardTitle: 'Classifica delle squadre',
   teamLearningFocus: 'Da rivedere',
   teamLearningLead:
@@ -1159,14 +1166,14 @@ export const IT_LABEL_OVERRIDES: Partial<SessionResultsReportLabels> = {
   teamName: 'Squadra',
   teamRank: 'Posizione',
   teamScoreExplanation:
-    'Il punteggio della squadra è la media dei punti dei membri, così squadre di dimensioni diverse restano confrontabili.',
+    'Il punteggio della squadra è la media dei punti dei suoi membri. In questo modo si possono confrontare squadre di dimensioni diverse.',
   teamTotalScore: 'Punteggio della squadra',
   tocActionPlan: 'Piano per la discussione dei risultati',
   tocBonus: 'Codici bonus',
   tocConfidence: 'Comprensione e sicurezza nella risposta',
   tocFeedback: 'Valutazioni dei partecipanti',
   tocHardestQuestions: 'Domande con il tasso di risposte corrette più basso',
-  tocQa: 'Domande dei partecipanti',
+  tocQa: 'Domande del forum Q&A',
   tocQuestions: 'Risultati per domanda',
   tocTeams: 'Classifica delle squadre',
   unusedDistractorTemplate:

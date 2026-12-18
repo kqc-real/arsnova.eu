@@ -18,6 +18,7 @@ import {
 import { applyFrenchColonTypographyToHtml } from './french-colon-typography.util';
 import {
   formatLocaleColon,
+  formatLocaleDash,
   formatLocaleConjunctionList,
   formatLocaleCount,
   formatLocaleDisjunctionList,
@@ -1531,7 +1532,7 @@ export function buildSessionResultsReportHtml(
 <html lang="${escapeHtml(localeId.slice(0, 2))}"${htmlClass}>
 <head>
   <meta charset="utf-8" />
-  <title>${escapeHtml(labels.documentTitle)} — ${escapeHtml(data.quizName)}</title>
+  <title>${escapeHtml(labels.documentTitle)}${formatLocaleDash(localeId)}${escapeHtml(data.quizName)}</title>
   <link rel="stylesheet" href="${EXPORT_REPORT_KATEX_CSS_URL}" crossorigin="anonymous" />
   <link rel="stylesheet" href="${EXPORT_REPORT_HLJS_CSS_URL}" crossorigin="anonymous" />
   <style>${SESSION_RESULTS_REPORT_STYLES}${printPageFooterCss}${pdfUaSafeCss}</style>

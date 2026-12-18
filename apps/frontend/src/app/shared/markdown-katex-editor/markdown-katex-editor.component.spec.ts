@@ -10,6 +10,21 @@ import { MarkdownKatexEditorComponent } from './markdown-katex-editor.component'
 const SPEC_DIR = dirname(fileURLToPath(import.meta.url));
 
 describe('MarkdownKatexEditorComponent', () => {
+  it.each(['en', 'fr', 'es', 'it'])(
+    'distinguishes inline and block maths in the %s help',
+    (locale) => {
+      const catalog = readFileSync(
+        resolve(SPEC_DIR, '../../../locale/messages.' + locale + '.xlf'),
+        'utf8',
+      );
+      const unit = catalog
+        .split('<trans-unit id="mdEditor.helpMathHint"')[1]
+        ?.split('</trans-unit>')[0];
+      const hint = unit?.match(/<target>([\s\S]*?)<\/target>/)?.[1];
+      expect(hint?.match(/\$+…\$+/g)).toEqual(['$…$', '$$…$$']);
+    },
+  );
+
   function stubMatchMedia(matches = false) {
     vi.stubGlobal(
       'matchMedia',

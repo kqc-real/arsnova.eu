@@ -486,7 +486,7 @@ describe('MotdArchiveDialogComponent', () => {
 
     expect(catalogs.de).toContain('<source>Archivierte Meldung</source>');
     expect(catalogs.en).toMatch(
-      /id="motd\.archiveLoadError"[\s\S]*?<target>Couldn&apos;t load the news archive\. Try again later\.<\/target>/,
+      /id="motd\.archiveLoadError"[\s\S]*?<target>Couldn’t load the news archive\. Try again later\.<\/target>/,
     );
     expect(catalogs.fr).toMatch(
       /id="motd\.archiveLoadMoreError"[\s\S]*?<target>Impossible de charger d’autres messages\. Réessaie\.<\/target>/,

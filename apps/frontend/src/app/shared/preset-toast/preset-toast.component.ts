@@ -205,8 +205,8 @@ export class PresetToastComponent implements OnInit {
   /** i18n: "Zu Spielerisch wechseln" / "Zu Seriös wechseln". */
   switchPresetLabel(): string {
     return this.themePreset.preset() === 'serious'
-      ? $localize`Zu Spielerisch wechseln`
-      : $localize`Zu Seriös wechseln`;
+      ? $localize`Zu »Spielerisch« wechseln`
+      : $localize`Zu »Seriös« wechseln`;
   }
 
   /** i18n: Chip state "an" / "aus". */

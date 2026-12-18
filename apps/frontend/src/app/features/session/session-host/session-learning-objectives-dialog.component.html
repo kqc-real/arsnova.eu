@@ -91,9 +91,9 @@
       } @else {
         @if (privateInference.available() && hasEligibleQuizTasksForDerivation()) {
           <p class="session-objectives__origin-intro" i18n="@@learningObjectives.originIntro">
-            Du kannst Lernziele selbst schreiben oder automatisch aus deinen Fragen vorschlagen
-            lassen. Automatische Vorschläge werden als Entwurf angelegt, bis du sie prüfst und
-            bestätigst.
+            Du kannst Lernziele selbst formulieren oder dir anhand deiner Fragen automatisch
+            Vorschläge machen lassen. Automatische Vorschläge werden als Entwurf angelegt, bis du
+            sie prüfst und bestätigst.
           </p>
         }
       }
@@ -119,8 +119,8 @@
             id="session-learning-objective-derivation-description"
             i18n="@@learningObjectives.derivationHelp"
           >
-            Auf Klick erstellt die lokale Text-KI passende Lernziel-Entwürfe aus deinen aktiven
-            Fragen und Lösungen. Deine bestehenden Lernziele bleiben unverändert.
+            Auf Wunsch formuliert die lokale Text-KI aus deinen aktiven Fragen und Lösungen passende
+            Lernziele als Entwürfe. Deine bestehenden Lernziele bleiben unverändert.
           </p>
         }
         <div class="session-objectives__derivation-actions">
@@ -522,8 +522,8 @@
 
         @if (editingId() && !isQaMode()) {
           <p class="session-objectives__hint" i18n="@@sessionLearningObjectives.overrideHint">
-            Wenn du Text oder Bereich eines Quiz-Lernziels änderst, bleibt diese Sessionfassung bei
-            einem erneuten Quiz-Anhängen erhalten.
+            Wenn du den Text oder den Geltungsbereich eines Quiz-Lernziels änderst, bleibt deine
+            Fassung für diese Session erhalten, auch wenn du das Quiz erneut hinzufügst.
           </p>
         }
 

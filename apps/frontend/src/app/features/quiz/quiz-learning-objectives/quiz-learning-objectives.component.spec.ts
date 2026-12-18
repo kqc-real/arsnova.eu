@@ -311,8 +311,10 @@ describe('QuizLearningObjectivesComponent', () => {
     const intro = fixture.nativeElement.querySelector(
       '.learning-objectives__origin-intro',
     ) as HTMLElement;
-    expect(intro.textContent).toContain('Du kannst Lernziele selbst schreiben');
-    expect(intro.textContent).toContain('automatisch aus deinen Fragen vorschlagen lassen');
+    expect(intro.textContent).toContain('Du kannst Lernziele selbst formulieren');
+    expect(intro.textContent).toContain(
+      'anhand deiner Fragen automatisch Vorschläge machen lassen',
+    );
     expect(intro.textContent).toContain('prüfst und bestätigst');
   });
 
@@ -803,11 +805,9 @@ describe('QuizLearningObjectivesComponent', () => {
       '2 Lernziele stehen schon als Entwürfe in der Liste.',
     );
     expect(fixture.nativeElement.textContent).toContain(
-      'Die laufende Lehre hat Vorrang. Deine Lernzielableitung wartet auf einen freien KI-Platz.',
+      'Laufende Veranstaltungen haben Vorrang. Die Lernziele werden abgeleitet, sobald die KI wieder Kapazitäten hat.',
     );
-    expect(fixture.nativeElement.textContent).toContain(
-      'Zuletzt gemeldetes Restbudget in Minuten 2',
-    );
+    expect(fixture.nativeElement.textContent).toContain('Zuletzt gemeldete Restzeit in Minuten 2');
     expect(fixture.nativeElement.textContent).toContain(
       '2 Lernziele stehen schon als Entwürfe in der Liste.',
     );
@@ -817,16 +817,20 @@ describe('QuizLearningObjectivesComponent', () => {
     const progressBar = card.querySelector('mat-progress-bar');
     expect(details.open).toBe(false);
     const warning = [...card.querySelectorAll('p')].find((paragraph) =>
-      paragraph.textContent?.includes('Lass den Editor offen, sonst stoppt die Ableitung.'),
+      paragraph.textContent?.includes(
+        'Lass den Editor geöffnet, damit die Ableitung der Lernziele weiterläuft.',
+      ),
     );
     expect(warning?.closest('details')).toBeNull();
-    expect(details.textContent).toContain('Das Restbudget ist die verbleibende Laufzeitgrenze');
     expect(details.textContent).toContain(
-      'Schließe den Editor nicht, solange die Erstellung läuft.',
+      'Die Restzeit gibt an, wie viel Zeit bei der letzten Meldung noch bis zum Zeitlimit blieb.',
+    );
+    expect(details.textContent).toContain(
+      'Lass den Editor geöffnet, bis alle Vorschläge vorliegen.',
     );
     expect(
       card.querySelector('.learning-objectives__derivation-current')?.textContent?.trim(),
-    ).toBe('Live-Unterricht hat Vorrang. Deine Lernzielableitung wartet.');
+    ).toBe('Laufende Veranstaltungen haben Vorrang. Lernziele werden später abgeleitet.');
     expect(card.textContent).toContain('Fertig sind 1 von 3 Fragegruppen.');
     expect(card.textContent).not.toContain('Noch etwa 2 Minuten');
     expect(progressBar?.getAttribute('mode')).toBe('determinate');
@@ -918,7 +922,7 @@ describe('QuizLearningObjectivesComponent', () => {
       '3 Lernziele stehen schon als Entwürfe in der Liste.',
     );
     expect(fixture.nativeElement.textContent).toContain('Neuer Versuch …');
-    expect(fixture.nativeElement.textContent).not.toContain('wartet auf einen freien KI-Platz');
+    expect(fixture.nativeElement.textContent).not.toContain('sobald die KI wieder Kapazitäten hat');
     await vi.waitFor(() => expect(pending.length).toBe(3), {
       timeout: LEARNING_OBJECTIVE_DERIVATION_PROGRESS_POLL_MS + 1_000,
     });
@@ -1309,7 +1313,7 @@ describe('QuizLearningObjectivesComponent', () => {
     );
     if (interruption === 'preempted') {
       expect(fixture.componentInstance.derivationMessage()).toContain(
-        'Ein dringenderer Auftrag hat die Erstellung unterbrochen.',
+        'Ein Auftrag mit höherer Priorität hat die Erstellung unterbrochen.',
       );
       const status = fixture.nativeElement.querySelector('#learning-objective-derivation-status');
       expect(status.getAttribute('aria-live')).toBe('polite');

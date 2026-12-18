@@ -25,15 +25,19 @@ const SUPPORTED_LOCALES = ['de', 'en', 'fr', 'it', 'es'];
 
 export function createLocalizedFrontendRouter(distBrowser) {
   const router = express.Router();
-  const rootIndexHtml = fs.readFileSync(path.join(distBrowser, 'index.html'));
+  // Resolve aliases through the same static middleware as the rest of the build.
+  // Only fixed build paths are used here, never a path from the incoming request.
+  const serveStatic = express.static(distBrowser);
+  const buildFile = (url, contentType) => (req, res, next) => {
+    req.url = url;
+    if (contentType) res.type(contentType);
+    serveStatic(req, res, next);
+  };
   const serveRootMetaFile = (fileName, contentType) => {
-    const filePath = [...SUPPORTED_LOCALES, '']
-      .map((locale) => path.join(distBrowser, locale, fileName))
-      .find((candidate) => fs.existsSync(candidate));
-    if (filePath) {
-      const content = fs.readFileSync(filePath);
-      router.get(`/${fileName}`, (_, res) => res.type(contentType).send(content));
-    }
+    const file = [...SUPPORTED_LOCALES, '']
+      .map((locale) => path.posix.join('/', locale, fileName))
+      .find((url) => fs.existsSync(path.join(distBrowser, url)));
+    if (file) router.get(`/${fileName}`, buildFile(file, contentType));
   };
 
   serveRootMetaFile('robots.txt', 'text/plain; charset=utf-8');
@@ -48,7 +52,7 @@ export function createLocalizedFrontendRouter(distBrowser) {
 
   // /assets/* aus de/ (lokalisiert: Icons/Manifest unter /de/ nutzen /assets/ absolut)
   router.use('/assets', express.static(path.join(distBrowser, 'de', 'assets')));
-  router.use(express.static(distBrowser));
+  router.use(serveStatic);
   router.get(/.*/, (req, res, next) => {
     if (isStaticFileRequest(req.path)) {
       res.status(404).type('text').send('Not found');
@@ -58,14 +62,12 @@ export function createLocalizedFrontendRouter(distBrowser) {
   });
 
   for (const locale of SUPPORTED_LOCALES) {
-    const localeIndex = path.join(distBrowser, locale, 'index.html');
-    if (!fs.existsSync(localeIndex)) continue;
-    const html = fs.readFileSync(localeIndex);
-    router.get(new RegExp(`^/${locale}(?:/.*)?$`), (_, res) => res.type('html').send(html));
+    const index = `/${locale}/index.html`;
+    if (!fs.existsSync(path.join(distBrowser, index))) continue;
+    router.get(new RegExp(`^/${locale}(?:/.*)?$`), buildFile(index));
   }
 
-  router.get('/', (_, res) => res.type('html').send(rootIndexHtml));
-  router.get(/.*/, (_, res) => res.type('html').send(rootIndexHtml));
+  router.get(/.*/, buildFile('/index.html'));
 
   return router;
 }

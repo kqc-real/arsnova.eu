@@ -79,6 +79,10 @@ export function formatLocalePercentUnit(locale = 'de'): string {
   return lang === 'en' ? '%' : ' %';
 }
 
+export function formatLocaleDash(locale = 'de'): string {
+  return normalizeLocale(locale).slice(0, 2).toLowerCase() === 'en' ? ' – ' : ' — ';
+}
+
 /** Doppelpunkt inkl. localeüblicher Typografie (`Label:` vs. FR `Label\u00A0:`). */
 export function formatLocaleColon(locale = 'de'): string {
   const lang = normalizeLocale(locale).slice(0, 2).toLowerCase();

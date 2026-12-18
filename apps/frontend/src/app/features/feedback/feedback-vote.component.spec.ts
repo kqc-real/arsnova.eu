@@ -758,7 +758,7 @@ describe('FeedbackVoteComponent', () => {
 
     const text = fixture.nativeElement.textContent ?? '';
     expect(text).toContain(
-      'Der Blitzlicht-Kanal wurde von der Lehrperson geschlossen. Neue Abstimmungen sind gerade nicht möglich.',
+      'Die Moderation hat den Blitzlicht-Kanal geschlossen. Neue Abstimmungen sind gerade nicht möglich.',
     );
     expect(text).not.toContain('Zur Startseite');
     fixture.destroy();

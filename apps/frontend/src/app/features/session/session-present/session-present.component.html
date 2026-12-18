@@ -48,7 +48,7 @@
           <mat-icon aria-hidden="true">insights</mat-icon>
         }
         <span class="session-present__host-return-label">
-          <span i18n="@@sessionPresent.returnToHost">Zurück zum Host</span>
+          <span i18n="@@sessionPresent.returnToHost">Zurück zur Host-Ansicht</span>
           @if (hostAnalysisHints().length) {
             <span id="presenter-host-analysis-hints" class="session-present__host-analysis-hints">
               @for (hint of hostAnalysisHints(); track hint) {
@@ -338,7 +338,7 @@
                 id="session-present-personal-board"
                 i18n="@@sessionPresent.leaderboardTitle"
               >
-                Leaderboard
+                Rangliste
               </h2>
               @if (personalBoardPageCount() > 1) {
                 <div
@@ -483,7 +483,7 @@
                 class="session-present__team-board-title"
                 i18n="@@sessionPresent.teamLeaderboardTitle"
               >
-                Team-Leaderboard
+                Team-Rangliste
               </h2>
               @if (teamBoardPageCount() > 1) {
                 <div
@@ -706,7 +706,7 @@
               </div>
             }
             <h2 id="session-present-lobby-audience" class="session-present__lobby-audience-title">
-              <span i18n="@@sessionPresent.lobbyAudienceTitle">Warten auf die anderen...</span>
+              <span i18n="@@sessionPresent.lobbyAudienceTitle">Warten auf die anderen …</span>
               <span class="session-present__lobby-audience-count" aria-live="polite">{{
                 lobbyAudienceCountLabel()
               }}</span>
@@ -1169,7 +1169,7 @@
                             >
                             <span class="session-present__qa-redacted-copy">
                               <span i18n="@@sessionQa.badgePassagesRedacted"
-                                >Passagen durch Moderation geschwärzt</span
+                                >Passagen von der Moderation geschwärzt</span
                               >
                               @if (qaPassagesRedactedAt(question); as redactedAt) {
                                 <time
@@ -1773,8 +1773,8 @@
                 data-testid="presenter-timer-accommodation"
                 i18n="@@sessionPresent.timerAccommodationBlocks"
               >
-                Persönliche Zeitfenster laufen noch. Warte, oder wechsle zum Host, um sie zu
-                schließen.
+                Einige Teilnehmende nutzen noch ihre persönliche Antwortzeit. Warte oder wechsle zur
+                Host-Ansicht, um die Antwortzeit zu beenden.
               </p>
             }
             @if (session()?.status === 'QUESTION_OPEN' || session()?.status === 'ACTIVE') {
@@ -1840,7 +1840,7 @@
                 [disabledInteractive]="true"
                 (click)="startPresenterDiscussion()"
                 i18n-aria-label="@@sessionHost.startDiscussionPhaseAria"
-                aria-label="Diskussionsphase starten – Austausch vor zweiter Abstimmung"
+                aria-label="Diskussionsphase starten – Austausch vor der zweiten Abstimmung"
               >
                 <span i18n="@@sessionHost.discussionPhaseButton">Diskussionsphase</span>
               </button>

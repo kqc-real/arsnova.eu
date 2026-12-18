@@ -2152,12 +2152,21 @@ jobs:
           tags: arsnova-eu:production
           build-args: |
             APP_VERSION=${{ github.sha }}
+          no-cache-filters: production
           cache-from: type=gha,scope=production-${{ matrix.arch }}
           cache-to: type=gha,mode=max,scope=production-${{ matrix.arch }}
 
       - name: Assert built image matches the target platform
         if: needs.changes.outputs.docs_only != 'true'
         run: bash scripts/ci/assert-native-platform.sh ${{ matrix.arch }} arsnova-eu:production
+
+      - name: Check final app image permissions and package managers
+        if: needs.changes.outputs.docs_only != 'true'
+        run: |
+          test "$(docker image inspect --format '{{.Config.User}}' arsnova-eu:production)" = node
+          docker run --rm -i --network none --read-only --cap-drop ALL --cap-add DAC_OVERRIDE \
+            --security-opt no-new-privileges --user 0 --entrypoint sh \
+            arsnova-eu:production -s < scripts/ci/check-app-rootfs.sh
 
       - name: Build and load the paired spaCy image
         if: needs.changes.outputs.docs_only != 'true'
@@ -2514,7 +2523,7 @@ jobs:
       DEPLOY_IMAGE: ${{ needs.publish-image.outputs[format('image_ref_{0}', matrix.target.arch)] }}
       DEPLOY_SPACY_IMAGE: ${{ needs.publish-image.outputs[format('spacy_image_ref_{0}', matrix.target.arch)] }}
       DEPLOY_ENCODER_IMAGE: ${{ needs.publish-image.outputs[format('encoder_image_ref_{0}', matrix.target.arch)] }}
-      DEPLOY_SMOKE_URL: https://${{ secrets[format('DEPLOY_HOST{0}', matrix.target.secret_suffix)] }}
+      DEPLOY_SMOKE_URL: https://${{ matrix.target.arch == 'amd64' && vars.STAGING_DOMAIN_ACTIVE == 'true' && 'staging.arsnova.eu' || secrets[format('DEPLOY_HOST{0}', matrix.target.secret_suffix)] }}
 
     steps:
       - name: Validate deploy configuration

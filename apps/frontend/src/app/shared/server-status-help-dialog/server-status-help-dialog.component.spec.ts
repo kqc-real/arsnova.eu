@@ -335,8 +335,8 @@ describe('ServerStatusHelpDialogComponent', () => {
     expect(text).toContain('Offenes Q&A nach Quizende zählt hier nicht');
     expect(text).toContain('Noch gültige Beitrittsfrist');
     expect(text).toContain('Anwesende in nutzbaren Sessions');
-    expect(text).toContain('Erfolgreiche Quizantworten im rollierenden Minutenfenster');
-    expect(text).toContain('Monotone Gesamtzahl beendeter Sessions');
+    expect(text).toContain('Erfolgreich übermittelte Quizantworten in den letzten 60 Sekunden');
+    expect(text).toContain('Fortlaufende Gesamtzahl der beendeten Sessions');
     expect(text).toContain('98');
     const completionHint = 'Sessions mit Beteiligung';
     expect(text).not.toContain(completionHint);
@@ -373,10 +373,10 @@ describe('ServerStatusHelpDialogComponent', () => {
     expect(breakdownValue('Abschluss und Q&A')).toMatch(/^7 \(26\s*%\)$/);
     expect(breakdownValue('Alle drei Kriterien')).toMatch(/^3 \(11\s*%\)$/);
     expect(usageText.indexOf('Zeitraum wählen')).toBeLessThan(usageText.indexOf(completionHint));
-    expect(usageText).not.toContain('Monotone Gesamtzahl beendeter Sessions');
+    expect(usageText).not.toContain('Fortlaufende Gesamtzahl der beendeten Sessions');
     expect(usageText).toContain('Kennzahlen im Zeitraum');
     expect(usageText).toContain('Tages- und Monatsverlauf');
-    expect(usageText).toContain('Join-Rekorde (Legacy)');
+    expect(usageText).toContain('Beitrittsrekorde (bisherige Erfassung)');
     expect(usageText).toContain('Letzte 30 Tage');
     expect(usageText).toContain('Aktuelles Semester');
     expect(usageText).toContain('Zeitraum wählen');
@@ -414,11 +414,11 @@ describe('ServerStatusHelpDialogComponent', () => {
     legacyDetails!.dispatchEvent(new Event('toggle'));
     fixture.detectChanges();
     const expandedText = (fixture.nativeElement as HTMLElement).textContent ?? '';
-    expect(expandedText).toContain('Höchste Join-Teilnahme einer Session');
-    expect(expandedText).toContain('Join-Höchststände je Tag');
+    expect(expandedText).toContain('Meiste Beitritte in einer Session');
+    expect(expandedText).toContain('Tageshöchstwerte der Beitritte');
     expect(expandedText).toContain('Quartilsabstand (IQR)');
-    expect(expandedText).toContain('50 Joins');
-    expect(expandedText).toContain('25 Joins');
+    expect(expandedText).toContain('50 Beitritte');
+    expect(expandedText).toContain('25 Beitritte');
     expect(expandedText).toContain('412');
     expect((fixture.nativeElement as HTMLElement).querySelector('canvas')).not.toBeNull();
 

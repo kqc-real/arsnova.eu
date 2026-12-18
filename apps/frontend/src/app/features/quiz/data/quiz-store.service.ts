@@ -1,5 +1,6 @@
 import {
   Injectable,
+  InjectionToken,
   LOCALE_ID,
   OnDestroy,
   PLATFORM_ID,
@@ -722,7 +723,7 @@ function getLocalQuestionValidationIssues(
   if (value.type !== 'RATING' && hasRatingConfig) {
     issues.push({
       path: ['ratingMin'],
-      message: $localize`Rating-Grenzen sind nur für Rating-Fragen erlaubt.`,
+      message: $localize`Skalengrenzen sind nur bei Bewertungsfragen zulässig.`,
     });
   }
 
@@ -817,7 +818,7 @@ function getLocalQuestionValidationIssues(
     if (value.answers.length > 0) {
       issues.push({
         path: ['answers'],
-        message: $localize`Rating-Fragen dürfen keine Antwortoptionen enthalten.`,
+        message: $localize`Bewertungsfragen dürfen keine Antwortoptionen enthalten.`,
       });
     }
 
@@ -841,7 +842,7 @@ function getLocalQuestionValidationIssues(
     if (max <= min) {
       issues.push({
         path: ['ratingMax'],
-        message: $localize`Das Rating-Maximum muss größer als das Minimum sein.`,
+        message: $localize`Der Höchstwert der Bewertungsskala muss größer sein als der Mindestwert.`,
       });
     }
 
@@ -852,7 +853,7 @@ function getLocalQuestionValidationIssues(
     if (hasOrderingConfig || hasCategorizationConfig || hasShortTextConfig) {
       issues.push({
         path: ['matchingPairs'],
-        message: $localize`Zuordnungsfragen erlauben nur Zuordnungs-Konfiguration.`,
+        message: $localize`Bei Zuordnungsfragen sind nur Einstellungen für Zuordnungen zulässig.`,
       });
     }
     if (value.answers.length > 0) {
@@ -879,13 +880,13 @@ function getLocalQuestionValidationIssues(
       if (lefts.has(left)) {
         issues.push({
           path: ['matchingPairs', index, 'left'],
-          message: $localize`Linke Begriffe müssen eindeutig sein.`,
+          message: $localize`Die Begriffe auf der linken Seite müssen eindeutig sein.`,
         });
       }
       if (rights.has(right)) {
         issues.push({
           path: ['matchingPairs', index, 'right'],
-          message: $localize`Rechte Begriffe müssen eindeutig sein.`,
+          message: $localize`Die Begriffe auf der rechten Seite müssen eindeutig sein.`,
         });
       }
       if (leftIds.has(pair.leftId) || rightIds.has(pair.rightId)) {
@@ -906,7 +907,7 @@ function getLocalQuestionValidationIssues(
     if (hasMatchingConfig || hasCategorizationConfig || hasShortTextConfig) {
       issues.push({
         path: ['orderingItems'],
-        message: $localize`Reihenfolgefragen erlauben nur Reihenfolge-Konfiguration.`,
+        message: $localize`Bei Reihenfolgefragen sind nur Einstellungen für die Reihenfolge zulässig.`,
       });
     }
     if (value.answers.length > 0) {
@@ -949,7 +950,7 @@ function getLocalQuestionValidationIssues(
     if (hasMatchingConfig || hasOrderingConfig || hasShortTextConfig) {
       issues.push({
         path: ['categories'],
-        message: $localize`Kategorisierungsfragen erlauben nur Kategorisierungs-Konfiguration.`,
+        message: $localize`Bei Kategorisierungsfragen sind nur Einstellungen für die Kategorisierung zulässig.`,
       });
     }
     if (value.answers.length > 0) {
@@ -1012,7 +1013,7 @@ function getLocalQuestionValidationIssues(
       if (!categoryIds.has(item.correctCategoryId)) {
         issues.push({
           path: ['categorizationItems', index, 'correctCategoryId'],
-          message: $localize`Zielkategorie muss existieren.`,
+          message: $localize`Die Zielkategorie muss vorhanden sein.`,
         });
       }
     }
@@ -1022,7 +1023,7 @@ function getLocalQuestionValidationIssues(
   if (hasMatchingConfig || hasOrderingConfig || hasCategorizationConfig) {
     issues.push({
       path: ['type'],
-      message: $localize`Matching-/Reihenfolge-/Kategorisierungs-Konfiguration ist für diesen Fragetyp nicht erlaubt.`,
+      message: $localize`Für diesen Fragetyp sind keine Einstellungen für Zuordnung, Reihenfolge oder Kategorisierung zulässig.`,
     });
   }
 
@@ -1038,7 +1039,7 @@ function getLocalQuestionValidationIssues(
   if (value.type === 'SURVEY' && correctCount > 0) {
     issues.push({
       path: ['answers'],
-      message: $localize`Umfrage-Fragen dürfen keine korrekten Antworten markieren.`,
+      message: $localize`Bei Umfragen darf keine Antwort als richtig markiert sein.`,
     });
   }
 
@@ -1166,9 +1167,24 @@ function demoQuizMatchesSeedPayload(document: QuizDocument, payload: unknown): b
   return true;
 }
 
+interface QuizReadIssues {
+  discarded: number;
+  // Versions with the same ID can differ in integrity.
+  incomplete: WeakSet<QuizDocument>;
+}
+
+export const LOCAL_EXPORT_ONLY = new InjectionToken<boolean>('Local quiz export only');
+
 @Injectable({ providedIn: 'root' })
 export class QuizStoreService implements OnDestroy {
   private readonly platformId = inject(PLATFORM_ID);
+  private readonly localExportOnly = inject(LOCAL_EXPORT_ONLY, { optional: true });
+  private readonly exportRestore = signal<'loading' | 'ready' | 'fallback'>('ready');
+  readonly localExportState = this.exportRestore.asReadonly();
+  private readonly exportReadIssues: QuizReadIssues | undefined = this.localExportOnly
+    ? { discarded: 0, incomplete: new WeakSet() }
+    : undefined;
+  private exportRestoreTimer?: ReturnType<typeof setTimeout>;
   private readonly quizDocuments = signal<QuizDocument[]>([]);
   private readonly learningObjectiveBundles = signal<
     Readonly<Record<string, QuizLearningObjectiveBundleV1>>
@@ -1249,7 +1265,9 @@ export class QuizStoreService implements OnDestroy {
   private pendingSyncMetadataRoomId: string | null = null;
   private pendingSyncMetadataSnapshot: SyncMetadataSnapshot | null = null;
   private hasPendingSyncMetadataFlush = false;
-  private readonly currentSyncDeviceId = this.resolveCurrentSyncDeviceId();
+  private readonly currentSyncDeviceId = this.localExportOnly
+    ? ''
+    : this.resolveCurrentSyncDeviceId();
   private readonly localeId = inject(LOCALE_ID);
   private readonly router = inject(Router);
   private routerEventsSub: Subscription | null = null;
@@ -1305,6 +1323,19 @@ export class QuizStoreService implements OnDestroy {
     this.librarySharingMode.set(this.resolveInitialLibrarySharingMode());
     this.syncRoomId.set(roomId);
     this.loadSyncMetadata(roomId);
+    if (this.localExportOnly) {
+      this.librarySharingMode.set('local');
+      this.loadFromStorage(roomId, !this.hasStoredSyncRoomId);
+      if (this.hasStoredSyncRoomId) {
+        this.exportRestore.set('loading');
+        // A blocked IndexedDB open may never emit synced. Keep the mirror usable.
+        this.exportRestoreTimer = setTimeout(() => this.finishExportRestore('fallback'), 10000);
+        void this.initYjsPersistence(roomId);
+      } else if (this.exportReadIssues?.discarded) {
+        this.finishExportRestore('fallback');
+      }
+      return;
+    }
     this.loadShareSecrets(roomId);
     if (this.librarySharingMode() === 'shared') {
       this.syncShareStatus.set(this.syncShareToken() ? 'ready' : 'legacy');
@@ -1319,7 +1350,7 @@ export class QuizStoreService implements OnDestroy {
    * Der reine Teilnahmeweg auf der Startseite bleibt davon unberührt.
    */
   ensureHostLibraryReady(): void {
-    if (this.hostLibraryStarted) {
+    if (this.localExportOnly || this.hostLibraryStarted) {
       return;
     }
     this.hostLibraryStarted = true;
@@ -1382,6 +1413,7 @@ export class QuizStoreService implements OnDestroy {
   }
 
   ngOnDestroy(): void {
+    clearTimeout(this.exportRestoreTimer);
     this.routerEventsSub?.unsubscribe();
     this.routerEventsSub = null;
     if (isPlatformBrowser(this.platformId)) {
@@ -1447,7 +1479,7 @@ export class QuizStoreService implements OnDestroy {
     }
     if (existing && options?.expectedRevision === undefined) {
       throw new Error(
-        $localize`:@@learningObjectives.expectedRevisionRequired:Änderungen an einem Lernziel benötigen den geladenen Revisionsstand.`,
+        $localize`:@@learningObjectives.expectedRevisionRequired:Lade den aktuellen Stand des Lernziels, bevor du es änderst.`,
       );
     }
     if (
@@ -2027,6 +2059,9 @@ export class QuizStoreService implements OnDestroy {
   }
 
   exportQuiz(quizId: string): QuizExport {
+    if (this.localExportState() === 'loading') {
+      throw new Error($localize`:@@move.loading:Deine Quizze werden geladen …`);
+    }
     const document = this.getQuizById(quizId);
     if (!document) {
       throw new Error('Quiz nicht gefunden.');
@@ -2395,7 +2430,7 @@ export class QuizStoreService implements OnDestroy {
     const parsed = QuizUploadInputSchema.safeParse(payload);
     if (!parsed.success) {
       const message =
-        parsed.error.issues[0]?.message ?? $localize`Ungültige Quiz-Daten für Live-Start.`;
+        parsed.error.issues[0]?.message ?? $localize`Ungültige Quiz-Daten für den Live-Start.`;
       throw new Error(message);
     }
     return parsed.data;
@@ -2433,7 +2468,7 @@ export class QuizStoreService implements OnDestroy {
 
     if (quizData.questions.length > QUIZ_UPLOAD_MAX_QUESTIONS) {
       throw new Error(
-        $localize`:@@quizList.import.tooManyQuestions:Import erlaubt maximal ${QUIZ_UPLOAD_MAX_QUESTIONS}:maxQuestions: Fragen. Reduziere die Datei und versuche es erneut.`,
+        $localize`:@@quizList.import.tooManyQuestions:Du kannst höchstens ${QUIZ_UPLOAD_MAX_QUESTIONS}:maxQuestions: Fragen importieren. Verringere die Anzahl der Fragen und versuche es erneut.`,
       );
     }
 
@@ -2951,6 +2986,7 @@ export class QuizStoreService implements OnDestroy {
    * @returns true wenn ein Import/Neu-Seed ausgeführt wurde (für Yjs-Flush nach applyYjsSnapshot).
    */
   ensureDemoQuiz(): boolean {
+    if (this.localExportOnly) return false;
     if (!isPlatformBrowser(this.platformId)) return false;
     if (this.librarySharingMode() === 'shared') return false;
 
@@ -3322,7 +3358,7 @@ export class QuizStoreService implements OnDestroy {
       }
 
       const parsed = JSON.parse(sourceRaw) as unknown;
-      const validQuizzes = normalizeStoredQuizzes(parsed);
+      const validQuizzes = normalizeStoredQuizzes(parsed, this.exportReadIssues);
       const normalizedSerialized = JSON.stringify(validQuizzes);
       this.quizDocuments.set(validQuizzes);
       this.updateSerializedQuizCache(roomId, normalizedSerialized);
@@ -3333,6 +3369,7 @@ export class QuizStoreService implements OnDestroy {
         this.persistLocalMirror(normalizedSerialized);
       }
     } catch {
+      if (this.exportReadIssues) this.exportReadIssues.discarded++;
       this.quizDocuments.set([]);
       this.updateSerializedQuizCache(roomId, '[]');
     }
@@ -3358,6 +3395,7 @@ export class QuizStoreService implements OnDestroy {
   }
 
   private persistLocalMirror(serialized?: string): void {
+    if (this.localExportOnly) return;
     if (!isPlatformBrowser(this.platformId)) return;
     const roomId = this.syncRoomId();
     if (!roomId) return;
@@ -3566,6 +3604,7 @@ export class QuizStoreService implements OnDestroy {
   }
 
   private persistLearningObjectiveMirror(serialized?: string): void {
+    if (this.localExportOnly) return;
     if (!isPlatformBrowser(this.platformId)) return;
     const roomId = this.syncRoomId();
     if (!roomId) return;
@@ -3578,10 +3617,49 @@ export class QuizStoreService implements OnDestroy {
     }
   }
 
+  private finishExportRestore(state: 'ready' | 'fallback'): void {
+    clearTimeout(this.exportRestoreTimer);
+    this.exportRestore.set(state);
+  }
+
+  private restoreExportSnapshot(): void {
+    // Freeze the fallback if the read timed out. A late event must not change a download.
+    if (this.localExportState() !== 'loading') return;
+    try {
+      const raw = this.yRoot?.get(QUIZ_YDOC_ROOT_KEY);
+      const merged = new Map(this.quizDocuments().map((quiz) => [quiz.id, quiz]));
+      if (raw !== undefined) {
+        const parsed: unknown = JSON.parse(raw);
+        const incomplete = this.exportReadIssues?.incomplete;
+        for (const quiz of normalizeStoredQuizzes(parsed, this.exportReadIssues)) {
+          const previous = merged.get(quiz.id);
+          // Prefer an intact version. Compare timestamps only for equally reliable copies.
+          if (previous) {
+            const preferPrevious =
+              incomplete?.has(previous) === incomplete?.has(quiz)
+                ? Date.parse(previous.updatedAt) >= Date.parse(quiz.updatedAt)
+                : incomplete?.has(quiz);
+            if (preferPrevious) continue;
+          }
+          merged.set(quiz.id, quiz);
+        }
+      }
+      this.applyYjsLearningObjectivesSnapshot();
+      this.quizDocuments.set([...merged.values()]);
+      this.finishExportRestore(
+        this.exportReadIssues?.discarded || this.malformedLearningObjectiveKeys.size
+          ? 'fallback'
+          : 'ready',
+      );
+    } catch {
+      this.finishExportRestore('fallback');
+    }
+  }
+
   private async initYjsPersistence(roomId: string): Promise<void> {
     if (!isPlatformBrowser(this.platformId)) return;
 
-    this.beginLearningObjectiveYjsRestore(roomId);
+    if (!this.localExportOnly) this.beginLearningObjectiveYjsRestore(roomId);
 
     const generation = ++this.yjsInitGeneration;
 
@@ -3592,12 +3670,23 @@ export class QuizStoreService implements OnDestroy {
       const yDoc = new Y.Doc();
       const yRoot = yDoc.getMap<string>('quiz-library');
       const yLearningObjectivesRoot = yDoc.getMap<string>(QUIZ_LEARNING_OBJECTIVES_ROOT_KEY);
-      yRoot.observe(this.onYjsRootChanged);
-      yLearningObjectivesRoot.observe(this.onYjsLearningObjectivesChanged);
-      yDoc.on('update', this.onYjsDocumentUpdated);
+      if (!this.localExportOnly) {
+        yRoot.observe(this.onYjsRootChanged);
+        yLearningObjectivesRoot.observe(this.onYjsLearningObjectivesChanged);
+        yDoc.on('update', this.onYjsDocumentUpdated);
+      }
       this.yDoc = yDoc;
       this.yRoot = yRoot;
       this.yLearningObjectivesRoot = yLearningObjectivesRoot;
+
+      if (this.localExportOnly) {
+        if (!hasIndexedDbSupport()) {
+          this.finishExportRestore('fallback');
+          return;
+        }
+        await this.attachYjsIndexedDbPersistence(roomId, yDoc, generation);
+        return;
+      }
 
       const deferPersistenceUntilProvider =
         hasIndexedDbSupport() &&
@@ -3612,6 +3701,7 @@ export class QuizStoreService implements OnDestroy {
       await this.ensureShareRegisteredAndConnect(generation, roomId);
     } catch {
       if (this.canUseYjsSetupResult(generation, roomId)) {
+        if (this.localExportOnly) this.finishExportRestore('fallback');
         this.teardownYjs();
         this.syncConnectionState.set('disconnected');
       }
@@ -3630,6 +3720,10 @@ export class QuizStoreService implements OnDestroy {
     this.yPersistence = persistence;
     persistence.once('synced', () => {
       if (this.yPersistence === persistence && this.yDoc === yDoc && this.syncRoomId() === roomId) {
+        if (this.localExportOnly) {
+          this.restoreExportSnapshot();
+          return;
+        }
         this.clearPendingImportedPersistenceSyncTimeout();
         this.handleInitialYjsSourceSynced(roomId, 'persistence');
       }
@@ -4384,6 +4478,12 @@ export class QuizStoreService implements OnDestroy {
       } catch {
         malformedKeys.add(key);
         if (current[key]) bundles[key] = current[key];
+      }
+    }
+    if (this.localExportOnly) {
+      // A local-only quiz may have no entry in IndexedDB. Never roll back a newer bundle.
+      for (const [id, local] of Object.entries(current)) {
+        if (!bundles[id] || local.revision > bundles[id].revision) bundles[id] = local;
       }
     }
     this.malformedLearningObjectiveKeys = malformedKeys;
@@ -5314,7 +5414,7 @@ function readStoredMotifImageCredit(raw: unknown): string | null | undefined {
   return MotifImageCreditSchema.safeParse(t).success ? t : null;
 }
 
-function normalizeStoredQuiz(value: unknown): QuizDocument | null {
+function normalizeStoredQuiz(value: unknown, issues?: QuizReadIssues): QuizDocument | null {
   if (!value || typeof value !== 'object') return null;
 
   const candidate = value as Record<string, unknown>;
@@ -5343,10 +5443,12 @@ function normalizeStoredQuiz(value: unknown): QuizDocument | null {
   if (!metadata.success) return null;
 
   const questionsRaw = Array.isArray(candidate['questions']) ? candidate['questions'] : [];
+  if (issues && !Array.isArray(candidate['questions'])) issues.discarded++;
   const normalizedQuestions: QuizQuestion[] = [];
   for (const [index, questionValue] of questionsRaw.entries()) {
-    const question = normalizeStoredQuestion(questionValue, index);
+    const question = normalizeStoredQuestion(questionValue, index, issues);
     if (question) normalizedQuestions.push(question);
+    else if (issues) issues.discarded++;
   }
 
   const questions = normalizedQuestions
@@ -5414,13 +5516,23 @@ function determineLastChangedQuiz(
   }, null);
 }
 
-function normalizeStoredQuizzes(value: unknown): QuizDocument[] {
-  if (!Array.isArray(value)) return [];
+function normalizeStoredQuizzes(value: unknown, issues?: QuizReadIssues): QuizDocument[] {
+  if (!Array.isArray(value)) {
+    if (issues) issues.discarded++;
+    return [];
+  }
 
   const validQuizzes: QuizDocument[] = [];
   for (const entry of value) {
-    const normalized = normalizeStoredQuiz(entry);
-    if (normalized) validQuizzes.push(normalized);
+    // Only losses while reading this version count. A newer quiz may intentionally contain fewer questions.
+    const before = issues?.discarded;
+    const normalized = normalizeStoredQuiz(entry, issues);
+    if (!normalized) {
+      if (issues) issues.discarded++;
+      continue;
+    }
+    if (issues && issues.discarded !== before) issues.incomplete.add(normalized);
+    validQuizzes.push(normalized);
   }
 
   return validQuizzes.sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt));
@@ -5717,7 +5829,11 @@ function normalizeStoredCategorizationItems(value: unknown): unknown[] | undefin
   });
 }
 
-function normalizeStoredQuestion(value: unknown, fallbackOrder: number): QuizQuestion | null {
+function normalizeStoredQuestion(
+  value: unknown,
+  fallbackOrder: number,
+  issues?: QuizReadIssues,
+): QuizQuestion | null {
   if (!value || typeof value !== 'object') return null;
 
   const candidate = value as Record<string, unknown>;
@@ -5729,6 +5845,7 @@ function normalizeStoredQuestion(value: unknown, fallbackOrder: number): QuizQue
   for (const answer of answersRaw) {
     const normalized = normalizeStoredAnswer(answer);
     if (normalized) answers.push(normalized);
+    else if (issues) issues.discarded++;
   }
 
   const difficultyRaw =

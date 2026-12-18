@@ -220,7 +220,7 @@
               @if (steer.retryLabel) {
                 {{ steer.retryLabel }}
               } @else {
-                <span i18n="@@sessionHost.steeringCalloutRetry">Nochmal probieren</span>
+                <span i18n="@@sessionHost.steeringCalloutRetry">Nochmal versuchen</span>
               }
             </button>
           }
@@ -422,8 +422,8 @@
             class="dialog-title-header__sub session-host__music-menu-subtitle"
             i18n="@@sessionHost.musicMenuHint"
           >
-            Startet automatisch je Phase. Stoppt 9 Sek. vor Countdown-Ende. Auswahl wird
-            gespeichert.
+            Die Musik startet automatisch zu Beginn jeder Phase. In den letzten 7 Sekunden des
+            Countdowns bleibt sie aus. Deine Auswahl wird gespeichert.
           </p>
         </div>
       </div>
@@ -845,7 +845,7 @@
                   id="session-lobby-teams-heading"
                   i18n="@@sessionHost.playfulLobbyTeamsLabel"
                 >
-                  Warten auf die anderen...
+                  Warten auf die anderen …
                 </h2>
                 <div class="session-lobby__teams-grid">
                   @for (team of lobbyTeamsWithParticipants(); track team.id) {
@@ -1036,7 +1036,7 @@
                             >Nachbesprechungsplan herunterladen</span
                           >
                           @if (exportPdfPriorityCount > 0) {
-                            <span class="session-host__export-pdf-badge" aria-hidden="true">{{
+                            &ngsp;<span class="session-host__export-pdf-badge" aria-hidden="true">{{
                               exportPdfPriorityCount
                             }}</span>
                           }
@@ -1089,7 +1089,7 @@
                         [disabled]="exportExporting()"
                         [attr.aria-busy]="exportExporting()"
                         i18n-matTooltip="@@sessionHost.exportCsvExcelTooltip"
-                        matTooltip="Tabellarische Rohdaten für Tabellenkalkulation – weniger Details als der Nachbesprechungsplan."
+                        matTooltip="Rohdaten für die Tabellenkalkulation mit weniger Details als im Nachbesprechungsplan."
                         matTooltipPosition="left"
                       >
                         <mat-icon aria-hidden="true">fact_check</mat-icon>
@@ -1275,7 +1275,7 @@
                                       class="session-host__learning-overview-misconception"
                                       i18n="@@sessionHost.learningOverviewMisconception"
                                     >
-                                      Hinweis auf verbreitete Fehlvorstellung
+                                      Hinweis auf eine verbreitete Fehlvorstellung
                                     </p>
                                   }
                                   <ng-template #questionText>
@@ -1321,7 +1321,8 @@
                           </ul>
                         } @else {
                           <p i18n="@@sessionHost.learningOverviewNoReview">
-                            Bei allen Fragen mit Antworten waren mindestens zwei Drittel richtig.
+                            Bei jeder beantworteten Frage waren mindestens zwei Drittel der
+                            Antworten richtig.
                           </p>
                         }
                       </div>
@@ -1369,8 +1370,8 @@
                           Lernstand und Selbsteinschätzung
                         </h2>
                         <p i18n="@@sessionHost.finishedConfidenceLead">
-                          Die Verbindung aus Korrektheit und Selbsteinschätzung zeigt gefestigtes
-                          Wissen, Wissenslücken und mögliche Fehlkonzepte.
+                          Antworten und Selbsteinschätzungen geben Hinweise auf gefestigtes Wissen,
+                          Wissenslücken und mögliche Fehlkonzepte.
                         </p>
                       </div>
                     </header>
@@ -1480,7 +1481,7 @@
                   >
                     <h2 class="session-host__leaderboard-title" id="leaderboard-heading">
                       <mat-icon aria-hidden="true">leaderboard</mat-icon>
-                      <span i18n>Leaderboard</span>
+                      <span i18n="@@7139999409916594388">Rangliste</span>
                     </h2>
                     @if (leaderboard()[0]; as leader) {
                       <div class="session-host__leaderboard-winner">
@@ -1554,7 +1555,7 @@
                     <p class="session-host__leaderboard-tiebreak-hint">
                       <mat-icon aria-hidden="true">timer</mat-icon>
                       <span i18n="@@sessionHost.leaderboardTiebreakHint"
-                        >Bei Punktgleichheit entscheidet die schnellere Antwortzeit.</span
+                        >Bei Punktgleichheit entscheidet die kürzere Antwortzeit.</span
                       >
                     </p>
                     <div class="session-host__leaderboard-wrap">
@@ -1672,7 +1673,7 @@
                   >
                     <h2 class="session-host__leaderboard-title" id="team-leaderboard-heading">
                       <mat-icon aria-hidden="true">groups</mat-icon>
-                      <span i18n>Team-Leaderboard</span>
+                      <span i18n>Team-Rangliste</span>
                     </h2>
                     @if (teamScoreboardHasPoints() && teamLeaderboard()[0]; as teamWinner) {
                       <div class="session-host__leaderboard-winner">
@@ -1875,7 +1876,7 @@
                     >groups</mat-icon
                   >
                   <p class="session-host__discussion-banner-text" i18n>
-                    Tauscht euch kurz mit eurem Nachbarn aus
+                    Tauscht euch kurz mit der Person neben euch aus
                   </p>
                   <p class="session-host__discussion-banner-hint" i18n>
                     Gleiche Antwort? Prima. Unterschiedliche Meinungen? Überzeugt euch gegenseitig.
@@ -2019,7 +2020,7 @@
                         (click)="dismissPresenterStartOffer()"
                         i18n="@@sessionHost.presenterStartOfferDismiss"
                       >
-                        Im Host bleiben
+                        In der Host-Ansicht bleiben
                       </button>
                     </div>
                   </section>
@@ -2133,7 +2134,8 @@
                             >timer</mat-icon
                           >
                           <span i18n="@@sessionHost.timerAccommodationNote"
-                            >Mehr Zeit schafft Fairness – danach gibt es Mindestpunkte.</span
+                            >Nach dem regulären Countdown gibt es für richtige Antworten nur die
+                            Mindestpunktzahl.</span
                           >
                         </p>
                       }
@@ -2682,7 +2684,7 @@
                                       <span
                                         class="session-host__numeric-insight-caption"
                                         i18n="@@sessionHost.numericErrorInsightCaption"
-                                        >kleiner ist näher</span
+                                        >Je kleiner der Wert, desto näher am Referenzwert</span
                                       >
                                     </div>
                                   }
@@ -2831,7 +2833,7 @@
                                   <app-presenter-distribution-matrix
                                     title="Positionsverteilung"
                                     i18n-title="@@sessionHost.orderingPositionMatrixTitle"
-                                    description="Zeigt pro Element, wie oft es an jeder Position abgegeben wurde. Umrandete Zellen markieren die Soll-Position."
+                                    description="Zeigt, wie oft die Teilnehmenden jedes Element an die jeweilige Position gesetzt haben. Umrandete Zellen markieren die Soll-Position."
                                     i18n-description="
                                       @@sessionHost.orderingPositionMatrixDescription"
                                     [rows]="hostOrderingMatrixRows(q)"
@@ -3217,7 +3219,7 @@
                             class="session-host__round-comparison"
                             role="img"
                             i18n-aria-label="@@sessionHost.roundComparisonPeerInstructionAria"
-                            aria-label="Vorher/Nachher-Vergleich Peer Instruction"
+                            aria-label="Peer Instruction im Vorher-Nachher-Vergleich"
                           >
                             <div class="session-host__round-comparison-header">
                               @let round1Votes = q.roundComparison.round1Total;
@@ -3518,15 +3520,15 @@
                                 class="session-host__peer-suggestion-lead"
                                 i18n="@@sessionHost.peerSuggestionLead"
                               >
-                                Zwischen einem Drittel und zwei Dritteln vollständig korrekt —
-                                zweite Runde passt.
+                                Zwischen einem Drittel und zwei Dritteln der Antworten sind
+                                vollständig richtig. Eine zweite Runde bietet sich an.
                               </p>
                               <p
                                 id="session-host-peer-suggestion-sub"
                                 class="session-host__peer-suggestion-sub"
                                 i18n="@@sessionHost.peerSuggestionSub"
                               >
-                                Erste Runde noch verborgen, bis du weitermachst.
+                                Das Ergebnis der ersten Runde bleibt verborgen, bis du weitermachst.
                               </p>
                               <p
                                 id="session-host-peer-suggestion-nextline"
@@ -4328,7 +4330,7 @@
                             i18n-aria-label="@@qaConfig.contentLegend"
                             aria-label="Überschrift zum Forum"
                             i18n-placeholder="@@sessionTabs.qaTitleDefault"
-                            placeholder="Fragen zur Veranstaltung..."
+                            placeholder="Fragen zur Veranstaltung …"
                           />
                           <mat-hint align="end">{{ qaTitleDraft().length }}/200</mat-hint>
                         </mat-form-field>
@@ -5346,7 +5348,7 @@
                               (click)="saveQaLabelSettings('automatic')"
                               i18n="@@sessionQa.autoLabelNew"
                             >
-                              Neue Beiträge automatisch labeln
+                              Neuen Beiträgen automatisch Labels zuweisen
                             </button>
                           }
                           @if (
@@ -5804,7 +5806,7 @@
                                 >
                                 <span class="session-qa-card__badge-copy">
                                   <span i18n="@@sessionQa.badgePassagesRedacted"
-                                    >Passagen durch Moderation geschwärzt</span
+                                    >Passagen von der Moderation geschwärzt</span
                                   >
                                   @if (qaPassagesRedactedAt(question); as redactedAt) {
                                     <time
@@ -6012,7 +6014,7 @@
                     <div class="session-qa-empty session-qa-empty--filtered" role="status">
                       <mat-icon class="session-qa-empty__icon" aria-hidden="true">keep</mat-icon>
                       <p class="session-qa-empty__text" i18n="@@sessionQa.filterEmptyHint">
-                        Nur hervorgehobene aktiv – noch keine hervorgehobenen Fragen.
+                        Filter »Nur hervorgehobene« aktiv. Noch keine hervorgehobenen Fragen.
                       </p>
                     </div>
                   } @else if (qaFilteredQuestions().length === 0 && qaShowPendingOnly()) {
@@ -6021,14 +6023,14 @@
                         >hourglass_top</mat-icon
                       >
                       <p class="session-qa-empty__text" i18n="@@sessionQa.filterPendingEmptyHint">
-                        Nur in Moderation aktiv – gerade wartet nichts auf Freigabe.
+                        Filter »Nur in Moderation« aktiv. Keine Fragen warten auf Freigabe.
                       </p>
                     </div>
                   } @else if (qaFilteredQuestions().length === 0 && qaShowArchivedOnly()) {
                     <div class="session-qa-empty session-qa-empty--filtered" role="status">
                       <mat-icon class="session-qa-empty__icon" aria-hidden="true">archive</mat-icon>
                       <p class="session-qa-empty__text" i18n="@@sessionQa.filterArchivedEmptyHint">
-                        Nur im Archiv aktiv – gerade keine archivierten Fragen.
+                        Filter »Nur im Archiv« aktiv. Noch keine archivierten Fragen.
                       </p>
                     </div>
                   } @else if (qaFilteredQuestions().length === 0 && qaSelectedAuthorNickname()) {
@@ -6041,7 +6043,7 @@
                         >person_off</mat-icon
                       >
                       <p class="session-qa-empty__text" i18n="@@sessionQa.authorEmpty">
-                        Keine Fragen von dieser Teilnahme.
+                        Diese Person hat keine Fragen gestellt.
                       </p>
                     </div>
                   }
@@ -6080,7 +6082,7 @@
         <section
           class="session-host__display-tools"
           i18n-aria-label="@@sessionHost.showOnScreen"
-          aria-label="Auf Bildschirm zeigen"
+          aria-label="Auf dem Bildschirm zeigen"
         >
           <div class="session-host__view-controls session-host__view-controls--labeled">
             <button
@@ -6167,7 +6169,7 @@
         <div
           role="group"
           i18n-aria-label="@@sessionHost.showOnScreen"
-          aria-label="Auf Bildschirm zeigen"
+          aria-label="Auf dem Bildschirm zeigen"
         >
           @if (projectionControlsOffered() && isFullscreenSupported()) {
             <button
@@ -6489,7 +6491,7 @@
                 "
                 (click)="startDiscussion()"
                 i18n-aria-label="@@sessionHost.startDiscussionPhaseAria"
-                aria-label="Diskussionsphase starten – Austausch vor zweiter Abstimmung"
+                aria-label="Diskussionsphase starten – Austausch vor der zweiten Abstimmung"
               >
                 <mat-icon aria-hidden="true">groups</mat-icon>
                 <span i18n="@@sessionHost.discussionPhaseButton">Diskussionsphase</span>

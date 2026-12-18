@@ -53,7 +53,7 @@ export class QuizSyncComponent {
     if (state === 'connected') {
       return this.hasConnectedPeer()
         ? $localize`:@@quizSync.stateConnected:Verbunden`
-        : $localize`:@@quizSync.stateReady:Bereit (warte auf weiteres Gerät)`;
+        : $localize`:@@quizSync.stateReady:Bereit (wartet auf ein weiteres Gerät)`;
     }
     if (state === 'connecting') {
       return $localize`:@@quizSync.stateConnecting:Verbindung wird aufgebaut`;
@@ -153,7 +153,7 @@ export class QuizSyncComponent {
         message: $localize`:@@quizList.syncUnlinkMessage:Die Quiz-Sammlung bleibt auf diesem Gerät. Die Sync-Verknüpfung und der Änderungsstatus werden zurückgesetzt.`,
         consequences: [
           $localize`:@@quizList.syncUnlinkConsequencePeers:Andere Geräte behalten ihren letzten Stand, sind aber nicht mehr mit dir verbunden.`,
-          $localize`:@@quizList.syncUnlinkConsequenceNewLink:Ein neuer Klick auf »Sammlung teilen« startet eine frische Verknüpfung.`,
+          $localize`:@@quizList.syncUnlinkConsequenceNewLink:Mit »Sammlung teilen« erstellst du eine neue Verknüpfung.`,
         ],
         confirmLabel: $localize`:@@quizList.syncUnlinkConfirm:Teilen beenden`,
         cancelLabel: $localize`:@@quizList.syncUnlinkCancel:Abbrechen`,
@@ -202,7 +202,7 @@ export class QuizSyncComponent {
     try {
       const clipboard = this.document.defaultView?.navigator.clipboard;
       if (!clipboard) {
-        throw new Error($localize`Clipboard API nicht verfügbar.`);
+        throw new Error($localize`Der Browser kann nicht auf die Zwischenablage zugreifen.`);
       }
       await clipboard.writeText(value);
       this.copyStatus.set(successMessage);

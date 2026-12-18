@@ -100,7 +100,7 @@ describe('SessionHostPairingRequestComponent', () => {
     expect(
       current.nativeElement.querySelector('.dialog-title-header mat-icon')?.textContent?.trim(),
     ).toBe('devices');
-    expect(current.nativeElement.textContent).toContain('Mit Veranstaltung verbinden');
+    expect(current.nativeElement.textContent).toContain('Mit der Veranstaltung verbinden');
     expect(current.nativeElement.textContent).toContain('Nach der Freigabe');
   });
 

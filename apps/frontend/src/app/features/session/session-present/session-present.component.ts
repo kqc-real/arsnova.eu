@@ -2536,7 +2536,7 @@ export class SessionPresentComponent implements OnInit, OnDestroy {
   readonly personalBoardColumnCount = computed(() =>
     SessionPresentComponent.columnCountForParticipantTotal(this.personalLeaderboard().length),
   );
-  readonly boardPageControlsLabel = $localize`:@@sessionPresent.leaderboardPageControls:Leaderboard-Seiten`;
+  readonly boardPageControlsLabel = $localize`:@@sessionPresent.leaderboardPageControls:Seiten der Rangliste`;
 
   static columnCountForParticipantTotal(count: number): number {
     return count <= 5 ? 1 : 2;
@@ -2675,6 +2675,10 @@ export class SessionPresentComponent implements OnInit, OnDestroy {
     } else if (status && (this.musicReady() || musicPhaseForStatus(status, false) === null)) {
       this.sessionMusic.sync(this.sessionCode, status, this.musicTrack());
     }
+  }
+
+  constructor() {
+    this.themePreset.bindSessionPreset(() => this.session()?.preset);
   }
 
   async ngOnInit(): Promise<void> {
@@ -3184,10 +3188,10 @@ export class SessionPresentComponent implements OnInit, OnDestroy {
 
   qaPassagesRedactedAria(isoDate?: string | null): string {
     if (!isoDate) {
-      return $localize`:@@sessionQa.badgePassagesRedactedAria:Passagen durch Moderation geschwärzt`;
+      return $localize`:@@sessionQa.badgePassagesRedactedAria:Passagen von der Moderation geschwärzt`;
     }
     const when = this.formatQaRedactedAt(isoDate);
-    return $localize`:@@sessionQa.badgePassagesRedactedAriaAt:Passagen durch Moderation geschwärzt am ${when}:when:`;
+    return $localize`:@@sessionQa.badgePassagesRedactedAriaAt:Passagen von der Moderation geschwärzt am ${when}:when:`;
   }
 
   private async refreshSessionMeta(): Promise<void> {
@@ -4434,6 +4438,7 @@ export class SessionPresentComponent implements OnInit, OnDestroy {
                   currentQuestion: data.currentQuestion,
                   currentRound: data.currentRound ?? current.currentRound,
                   pausedFromStatus: data.pausedFromStatus ?? null,
+                  preset: data.preset ?? current.preset,
                   preferredChannel: data.preferredChannel ?? current.preferredChannel,
                   presenterSurface: data.presenterSurface ?? current.presenterSurface,
                   presenterPage: data.presenterPage ?? current.presenterPage,

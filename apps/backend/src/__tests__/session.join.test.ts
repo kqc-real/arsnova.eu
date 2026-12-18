@@ -103,6 +103,7 @@ function buildSession() {
   return {
     id: SESSION_ID,
     code: 'ABC123',
+    preset: 'SERIOUS',
     type: 'QUIZ',
     status: 'LOBBY',
     title: null,
@@ -124,6 +125,7 @@ function buildSession() {
     firstParticipantJoinedAt: new Date('2026-03-13T11:55:00.000Z'),
     quiz: {
       name: 'Test-Quiz',
+      preset: 'PLAYFUL',
       nicknameTheme: 'HIGH_SCHOOL',
       allowCustomNicknames: false,
       anonymousMode: false,
@@ -188,6 +190,7 @@ describe('session.join', () => {
       joinIdempotencyKey: JOIN_KEY,
     });
 
+    expect(result.preset).toBe('SERIOUS');
     expect(participantJoinMocks.prepareParticipantJoin).toHaveBeenCalledWith(
       expect.objectContaining({
         sessionId: SESSION_ID,

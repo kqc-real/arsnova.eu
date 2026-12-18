@@ -333,7 +333,7 @@ export class AdminComponent implements OnInit {
           localizeKnownServerError(
             error,
             kind === 'operationClosed'
-              ? $localize`:@@admin.hostResetOperationClosed:Diese Operation ist abgeschlossen. Das Ergebnis ist nicht mehr abrufbar.`
+              ? $localize`:@@admin.hostResetOperationClosed:Der Vorgang ist abgeschlossen. Das Ergebnis ist nicht mehr abrufbar.`
               : $localize`:@@admin.hostResetExistingHandoff:Ein Übergabecode für diese Session existiert bereits. Bestätige einen neuen Reset, um ihn zu ersetzen.`,
           ),
         );
@@ -445,8 +445,8 @@ export class AdminComponent implements OnInit {
     if (!parsed.success) {
       this.lookupError.set(
         parsed.error === 'empty'
-          ? $localize`:@@admin.lookupEmpty:Gib einen sechsstelligen Sessioncode oder eine Session-Kennung im Format ARS-XXXX-XXXX ein.`
-          : $localize`:@@admin.lookupInvalid:Die Eingabe ist kein gültiger Sessioncode und keine gültige Session-Kennung.`,
+          ? $localize`:@@admin.lookupEmpty:Gib einen sechsstelligen Session-Code oder eine Session-Kennung im Format ARS-XXXX-XXXX ein.`
+          : $localize`:@@admin.lookupInvalid:Die Eingabe ist kein gültiger Session-Code und keine gültige Session-Kennung.`,
       );
       return;
     }
@@ -504,7 +504,7 @@ export class AdminComponent implements OnInit {
       this.detailError.set(
         this.extractErrorMessage(
           error,
-          $localize`:@@admin.errorDetailSession:Session-Detail konnte nicht geladen werden.`,
+          $localize`:@@admin.errorDetailSession:Die Sessiondetails konnten nicht geladen werden.`,
         ),
       );
       this.selectedDetail.set(null);
@@ -629,7 +629,7 @@ export class AdminComponent implements OnInit {
       this.deleteAllError.set(
         this.extractErrorMessage(
           error,
-          $localize`:@@admin.errorDeleteAllSessions:Alle Sessions konnten nicht gelöscht werden.`,
+          $localize`:@@admin.errorDeleteAllSessions:Die Sessions konnten nicht gelöscht werden.`,
         ),
       );
     } finally {
@@ -664,7 +664,7 @@ export class AdminComponent implements OnInit {
       this.resetRecordError.set(
         this.extractErrorMessage(
           error,
-          $localize`:@@admin.errorResetRecord:Rekord-User-Zahl konnte nicht zurückgesetzt werden.`,
+          $localize`:@@admin.errorResetRecord:Teilnahmerekord konnte nicht zurückgesetzt werden.`,
         ),
       );
     } finally {

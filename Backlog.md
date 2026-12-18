@@ -281,7 +281,7 @@ Eine Story gilt als **fertig**, wenn **alle** folgenden Kriterien erfüllt sind:
     - [x] **Prisma-Validierung:** `prisma validate` prüft das Schema auf Korrektheit.
     - [x] **Linting:** ESLint prüft alle `.ts`-Dateien auf Regelverstöße (Root-Config: `eslint.config.mjs`).
     - [x] **Security-Audit:** CI-Job `Security Audit` mit `npm audit --audit-level=high --omit=dev`, Dependency Review ab High, Trivy für High/Critical, CycloneDX-SBOM und separatem CodeQL-SAST-Workflow.
-    - [x] **Docker-Image:** Multi-Stage-Dockerfile baut ein produktionsfertiges Image (`node:24-alpine`).
+    - [x] **Docker-Image:** Multi-Stage-Dockerfile baut ein produktionsfertiges Image (`node:24-trixie-slim`).
     - [x] **Docker-Build:** CI baut das Docker-Image erfolgreich (kein Push in Registry, nur Build-Test).
     - [x] **Caching:** `node_modules` wird via `actions/cache` zwischengespeichert, um CI-Laufzeit zu verkürzen.
     - [x] **Matrix-Test:** Pipeline läuft auf Node.js 22 und 24 (Kompatibilitätstest).

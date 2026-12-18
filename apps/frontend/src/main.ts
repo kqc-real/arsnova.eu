@@ -48,5 +48,14 @@ async function registerActiveLocaleData(): Promise<void> {
 }
 
 void registerActiveLocaleData()
-  .then(() => bootstrapApplication(AppComponent, appConfig))
+  .then(async () => {
+    const deadline = document.querySelector<HTMLMetaElement>(
+      'meta[name="arsnova-export-until"]',
+    )?.content;
+    if (location.hostname === 'arsnova.click' && deadline) {
+      const { bootstrapExport } = await import('./app/click-export.component');
+      return bootstrapExport(deadline);
+    }
+    return bootstrapApplication(AppComponent, appConfig);
+  })
   .catch((err) => console.error(err));

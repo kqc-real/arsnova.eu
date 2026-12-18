@@ -36,6 +36,7 @@ import { MatTooltip } from '@angular/material/tooltip';
 import { firstValueFrom } from 'rxjs';
 import { clearHostToken, hasHostToken } from '../../core/host-session-token';
 import { setHostToken, setPendingHostSessionCode, trpc } from '../../core/trpc.client';
+import { getInstanceName } from '../../core/instance-name';
 import { InstanceCreateAccessService } from '../../core/instance-create-access.service';
 import {
   forgetHostedSessionOnThisDevice,
@@ -49,6 +50,7 @@ import {
   createDefaultLiveSessionOnboardingProfile,
   readHomePresetOnboardingProfile,
 } from '../../core/home-preset-storage';
+import { SessionPresetHintComponent } from '../../shared/session-preset-hint.component';
 import { ThemePresetService } from '../../core/theme-preset.service';
 import { HostScenarioService, type HostScenario } from '../../core/host-scenario.service';
 import { PresetSnackbarFocusService } from '../../core/preset-snackbar-focus.service';
@@ -70,6 +72,7 @@ import {
 } from '../session/session-participation-profile-dialog.component';
 import { QUICK_FEEDBACK_HOME_CHIPS } from '../feedback/feedback.config';
 import {
+  DEFAULT_INSTANCE_NAME,
   isQaChannelJoinable,
   isQaConfiguredForHostResume,
   isQaOpenForParticipants,
@@ -198,6 +201,7 @@ function isFinishedWithoutJoinableQa(resolution: {
   selector: 'app-home',
   host: { class: 'route-home' },
   imports: [
+    SessionPresetHintComponent,
     RouterLink,
     MatButton,
     MatCard,
@@ -220,6 +224,7 @@ function isFinishedWithoutJoinableQa(resolution: {
   styleUrls: ['../../shared/styles/dialog-title-header.scss', './home.component.scss'],
 })
 export class HomeComponent implements OnInit, AfterViewInit, OnDestroy {
+  readonly showEuHosting = getInstanceName() === DEFAULT_INSTANCE_NAME;
   readonly localizedCommands = localizeCommands;
   readonly localizedPath = localizePath;
   readonly infoLandingWorkflowAnchor = INFO_LANDING_ANCHORS.workflow;
@@ -1352,7 +1357,7 @@ export class HomeComponent implements OnInit, AfterViewInit, OnDestroy {
 
   /** i18n: aria-label for remove session from list (code is dynamic). */
   removeSessionAriaLabel(code: string): string {
-    return $localize`:@@homeRemoveSession:Session ${code} aus Liste entfernen`;
+    return $localize`:@@homeRemoveSession:Session ${code} aus der Liste entfernen`;
   }
 
   async joinSessionByCode(code: string): Promise<void> {
@@ -1528,6 +1533,7 @@ export class HomeComponent implements OnInit, AfterViewInit, OnDestroy {
       const result = await this.instanceCreateAccess.run(
         () =>
           trpc.session.create.mutate({
+            preset: bucket === 'serious' ? 'SERIOUS' : 'PLAYFUL',
             type: 'QUIZ',
             ...(tab === 'qa'
               ? {

@@ -7,7 +7,7 @@ const en: Messages = {
     homeDescription:
       'Live quizzes, Q&A and Pulse Checks with transparent AI. Find shared themes and guide your session. Free, open source, no account required.',
     siteNameInfo: `${APP_INSTANCE_NAME} – Information`,
-    ogLocale: 'en_US',
+    ogLocale: 'en_GB',
   },
   nav: {
     ariaLabel: 'Main navigation',
@@ -49,12 +49,13 @@ const en: Messages = {
     viewOpenSource: 'View source code',
   },
   hero: {
-    eyebrow: 'Live facilitation for education and organizations',
+    eyebrow: 'Live facilitation for education and organisations',
     title: 'Understand what matters to your group.',
-    trustLine: 'Free · Open source · No account needed · Made in Europe',
+    trustLine: 'Free · Open source · No account needed',
+    euHosting: 'Hosted in the EU',
     lead: 'Live quizzes, Q&A and Pulse Checks for teaching and facilitation, with transparent AI text analysis. Discover shared themes, different perspectives and what deserves your attention next. Create every question type and host live from your phone.',
     a11yLink: 'Conforms to WCAG 2.2 Level AA',
-    a11ySuffix: '—keyboard support, screen readers, and adjustable response time.',
+    a11ySuffix: '– use a keyboard or screen reader and choose extra time to answer.',
     cards: [
       {
         title: 'Create and host on a phone',
@@ -94,26 +95,26 @@ const en: Messages = {
     plausibilityBand: 'Allowed input range',
     plausibilityValue: '1500 to 2000',
     histogramNote:
-      'The histogram, reference line, and tolerance range appear only after results are shown. Until then, only participation progress is visible.',
+      'Until you show the results, you can only see how many people have answered. The histogram then shows the reference value and tolerance range.',
     median: 'Median',
     inBand: 'within tolerance',
     round2: 'Round 2',
     round2Value: '14 answers closer to the reference',
   },
   confidence: {
-    eyebrow: 'Pedagogical analysis',
-    title: 'Correct or incorrect—and how confident?',
-    lead: 'After answering a scored question, participants can rate their confidence from 1 to 5. This helps you spot incorrect answers given with high confidence, which may indicate a misconception. Use these signals to plan your debrief and review them in the PDF report after the session.',
+    eyebrow: 'Understanding your learners',
+    title: 'How confident are learners in their answers?',
+    lead: 'Ask participants how confident they feel about their answers. A confident but incorrect answer can help you decide what to revisit with the group. The PDF report lets you review the results after the session.',
     summary: [
       'An optional setting for scored questions, not a separate question type.',
       'A scale from 1 to 5 after answering, with no effect on points.',
-      'After results are shown, the host can compare answer correctness and confidence.',
+      'Once you show the results, you can see how confident people were in both correct and incorrect answers.',
       'Incorrect answers given with high confidence may indicate misconceptions.',
       'After the session, use the PDF debriefing report to plan your discussion.',
     ],
     docsConfidence: 'Answer confidence documentation',
     docsExport: 'PDF debriefing report documentation',
-    demoAria: 'Example of answer correctness and confidence after results are shown',
+    demoAria: 'Example showing how confident participants were in correct and incorrect answers',
     hostView: 'Host view after results are shown',
     demoQuestion: 'Which structure is the most stable?',
     badge: 'Answer confidence',
@@ -136,7 +137,7 @@ const en: Messages = {
     debriefing: 'Debriefing',
     resultsPdf: 'PDF debriefing report',
     exportNote:
-      'A print-ready report with understanding, answer confidence, a heatmap, and full question text. Open it from the host view or quiz card. CSV export for spreadsheets remains under “More”.',
+      'The print-ready report includes each question in full, a heatmap and a breakdown of how well participants understood the material and how confident they felt. Open it from the host view or quiz card. CSV export for spreadsheets remains under “More”.',
   },
   qaWall: {
     eyebrow: 'A dedicated space for audience questions',
@@ -168,7 +169,7 @@ const en: Messages = {
         text: 'See which concerns you could address next with your group.',
       },
     ],
-    docsLink: 'Read about Q&A sorting and controversy on GitHub',
+    docsLink: 'Q&A sorting options on GitHub',
     demoAria: 'Sample Q&A wall with moderation, voting and word cloud',
     hostView: 'Host Q&A view',
     demoTitle: 'Questions about the event',
@@ -180,17 +181,17 @@ const en: Messages = {
       {
         score: '+11',
         title: 'How does Q&A differ from free text in the quiz?',
-        meta: '100% in favor · 11 votes',
+        meta: '100% in favour · 11 votes',
       },
       {
         score: '+12',
         title: 'When does an estimate fall within an acceptable range?',
-        meta: '83.3% in favor · 18 votes',
+        meta: '83.3% in favour · 18 votes',
       },
       {
         score: '+4',
         title: 'Should we really hide results before the discussion?',
-        meta: '64.3% in favor · 14 votes',
+        meta: '64.3% in favour · 14 votes',
       },
     ],
     wordCloud: 'Q&A word cloud',
@@ -201,13 +202,13 @@ const en: Messages = {
       { label: 'Discussion', className: 'text-2xl text-landing-status-emerald' },
       { label: 'Q&A', className: 'text-4xl text-landing-fg' },
       { label: 'Plausibility', className: 'text-xl text-landing-status-amber' },
-      { label: 'Controversy', className: 'text-2xl text-landing-status-rose' },
+      { label: 'Split votes', className: 'text-2xl text-landing-status-rose' },
       { label: 'Peer Instruction', className: 'text-lg text-landing-fg-muted' },
       { label: 'Moderation', className: 'text-3xl text-landing-tertiary' },
       { label: 'Need for clarification', className: 'text-xl text-landing-status-violet' },
     ],
     nextStep:
-      'Next step in the compass: discuss the controversial question with the group. Open the question with a tap.',
+      'The compass suggests discussing the question that split the group. You can open it directly from the compass.',
   },
   compass: {
     eyebrow: 'Now in the live session',
@@ -216,7 +217,7 @@ const en: Messages = {
     summary: [
       'Tap “Compass” in any live view.',
       '“Next step” at the top suggests one concrete action.',
-      'Below it, review pace feedback, controversial questions, and points to clarify.',
+      'Below it, review pace feedback, questions with split votes, and points to clarify.',
       'Go directly to the question, word cloud, or results.',
       'You decide. The compass never runs the session on its own.',
     ],
@@ -226,13 +227,13 @@ const en: Messages = {
     hostView: 'Host view',
     demoTitle: 'Moderation compass',
     nextLabel: 'Next step',
-    nextTitle: 'Discuss the controversial question with the group',
+    nextTitle: 'Discuss the question that split the group',
     nextText:
       'The question about hiding results has divided the group. Clarify it before moving on.',
     cards: [
       {
-        label: 'Controversial questions',
-        text: 'The room is split — many votes for and against.',
+        label: 'Questions with split votes',
+        text: 'The room is split, with many votes both for and against.',
         tone: 'rose',
       },
       {
@@ -253,20 +254,20 @@ const en: Messages = {
   workflow: {
     eyebrow: 'For teaching, training, and workshops',
     title: 'From idea to live session in a few minutes',
-    lead: 'Prepare your content, invite participants, and host the session. The workflow takes you from creating questions to reviewing the results.',
+    lead: 'Write your questions, invite the group and run the session. Afterwards, use the results to plan what to cover next.',
     stepLabel: 'Step',
     steps: [
       {
         number: '01',
         title: 'Prepare a quiz',
         description:
-          'Create questions or import existing content, entirely on your phone and in every format. Use Markdown, KaTeX, short answers, numeric estimates, matching, ordering, and categorization.',
+          'Create or import any type of question on your phone. Use Markdown, KaTeX, short answers, numeric estimates, matching, ordering, and categorisation.',
       },
       {
         number: '02',
         title: 'Share the library',
         description:
-          'Your quiz library stays on your device, helping protect your data. Use a sync link to open it on a borrowed computer instead of bringing a USB drive. Share the same link with colleagues to use and edit the library together. Create the link in your quiz library and paste received links on the home page.',
+          'Your quiz library stays on your device, helping protect your data. Use a sync link to open it on a borrowed computer without a USB stick. Share the same link with colleagues to use and edit the library together. Create a link in your quiz library. If someone sends you a link, paste it on the home page.',
       },
       {
         number: '03',
@@ -284,27 +285,27 @@ const en: Messages = {
         number: '05',
         title: 'Review and export',
         description:
-          'After the session, open the PDF debriefing report with understanding, answer confidence, and full question text. The latest session’s debrief and PDF remain available from the quiz library. CSV export for spreadsheets is under “More”.',
+          'See how participants answered each question and how confident they felt. Open the PDF debriefing report after the session or find the latest debrief and report in your quiz library. CSV export for spreadsheets is under “More”.',
       },
     ],
   },
   pairing: {
     eyebrow: 'Mobile facilitation',
     title: 'Control the presentation from your phone or tablet',
-    lead: 'Connect a phone or tablet to control the session while moving around the room. Scan the QR code and confirm the connection on the computer. The connected device gets controls for the current session without needing a separate account.',
+    lead: 'Scan the QR code with your phone or tablet, then approve the connection on your computer. You can now run the session as you move around the room.',
     whyTitle: 'What the connected device can do',
     summary: [
       'Move around the room while staying in control of the presentation.',
-      'Control questions, results, Q&A, Pulse Check, and the end of the session, beyond just advancing slides.',
-      'No account on the phone: you can hand the device to an assistant without sharing passwords.',
-      'No credentials to share: show the QR code and confirm the connection on the computer. The phone gets controls for this session only.',
+      'Show questions and results, manage Q&A, run a Pulse Check or end the session.',
+      'No sign-in needed on the phone. You can hand it to a colleague to help run the session.',
+      'Display the QR code on your computer and confirm the connection there. The phone can only control the current session. You don’t need to share a password.',
       'The quiz library stays on the computer. The connected device cannot edit or delete quizzes.',
     ],
     laptopLabel: 'Laptop and projector',
     laptopText:
       'The computer and projector show the presentation. Confirm the connection here. The quiz library stays on this computer.',
     phoneLabel: 'Phone or tablet',
-    phoneText: 'Control the current session as you move around the room, without another account.',
+    phoneText: 'Run the session from anywhere in the room without signing in on your phone.',
     demoAria: 'Laptop shows the presentation; the phone controls the session',
   },
   features: {
@@ -335,7 +336,7 @@ const en: Messages = {
       {
         title: 'Answer confidence in live quizzes',
         description:
-          'Participants rate their confidence after answering. Identify incorrect answers given with high confidence, prioritize your debrief, and review the findings in the PDF report.',
+          'Participants rate their confidence after answering. Identify incorrect answers given with high confidence, prioritise your debrief, and review the findings in the PDF report.',
         icon: 'confidence',
       },
       {
@@ -347,24 +348,24 @@ const en: Messages = {
       {
         title: 'Numeric estimation questions for teaching',
         description:
-          'Years, orders of magnitude and measurements can be estimated with a reference value, tolerance band, statistics and an optional second round.',
+          'Ask participants to estimate a year, an order of magnitude or a measurement. Set a reference value and tolerance range, then review the results or compare two rounds.',
         icon: 'estimate',
       },
       {
         title: 'More than a standard quiz',
         description:
-          'MC/SC, short answers, ratings, matching, ordering, categorization, reading phase, Peer Instruction and presenter mode support learning, training and live facilitation.',
+          'Mix single-choice and multiple-choice questions with short answers, ratings, matching, ordering and categorisation. Give the group time to read, use Peer Instruction or switch to presenter view.',
         icon: 'toggle',
       },
       {
         title: 'A dedicated space for audience questions',
         description:
-          'Review, publish, pin, and archive questions. Participants can upvote or downvote them. Sort by net votes, strong support, or controversy.',
+          'Review, publish, pin, and archive questions. Participants can upvote or downvote them. Sort by net votes, strong support, or split votes.',
         icon: 'qa',
       },
       {
         title: 'Word clouds with meaning',
-        description: `Switch between “Words & phrases” and “Topics”. For free-text answers, ${APP_INSTANCE_NAME} suggests word types suited to your question, such as concepts, activities or qualities. Q&A weighting also reveals disagreements.`,
+        description: `Switch between “Words & phrases” and “Topics”. For free-text answers, ${APP_INSTANCE_NAME} suggests word types suited to your question, such as concepts, activities or qualities. In Q&A, you can give more weight to questions with split votes.`,
         icon: 'cloud',
       },
       {
@@ -376,7 +377,7 @@ const en: Messages = {
       {
         title: 'Moderation compass in the live session',
         description:
-          'Review pace feedback, controversial questions, or quiz results that need discussion. Open “Compass” to see a suggested next step and decide how to continue.',
+          'Review pace feedback, questions with split votes, or quiz results that need discussion. Open “Compass” to see a suggested next step and decide how to continue.',
         icon: 'compass',
       },
       {
@@ -388,7 +389,7 @@ const en: Messages = {
       {
         title: 'Conforms to WCAG 2.2 Level AA',
         description:
-          'Keyboard use, screen-reader status updates, individually adjustable response time and PDF/UA-1-validated results reports — so more learners can join live sessions independently.',
+          'Keyboard use, screen-reader status updates, individually adjustable response time and PDF/UA-1-validated results reports – so more learners can join live sessions independently.',
         icon: 'a11y',
       },
       {
@@ -398,9 +399,9 @@ const en: Messages = {
         icon: 'tools',
       },
       {
-        title: 'Open source with deployment and operations',
+        title: 'Host it yourself',
         description:
-          'Docker, Postgres, Redis and an admin activity log make the platform reliable for deployment, operations and auditability.',
+          'Deploy the platform with Docker, PostgreSQL and Redis. Use the activity log to review administrative changes.',
         icon: 'server',
       },
     ],
@@ -437,15 +438,15 @@ const en: Messages = {
   },
   structuredQuestionTypes: {
     eyebrow: 'Structured question types',
-    title: 'Match, order, and categorize—with results you can review',
-    lead: 'Explore relationships, sequences, and categories through interactive questions you can create entirely on your phone. Answer keys stay hidden during voting. After results are shown, review the correct answers and common mistakes.',
+    title: 'Match, order, and categorise – with results you can review',
+    lead: 'Ask learners to match pairs, put events in order or sort items into categories. You can create all three types of question on your phone and use the results to explore common mistakes.',
     interactionLabel: 'Interaction',
     exampleLabel: 'Teaching example',
     resultLabel: 'Results',
     scoringNote:
-      'All three formats are scored. An answer currently receives full credit or no credit; partial credit is not available.',
+      'All three formats use all-or-nothing marking. Participants earn full marks for a completely correct answer and no marks otherwise.',
     revealNote:
-      'During voting, correct pairs, the correct order, and target categories stay hidden. The answer key and detailed response distributions appear only after results are shown.',
+      'The correct pairs, order and categories stay hidden during voting. When you show the results, participants can see the correct answers and how the group responded.',
     items: [
       {
         id: 'matching',
@@ -453,7 +454,7 @@ const en: Messages = {
         description:
           'Match terms, definitions or examples one to one. The results reveal common mix-ups.',
         interaction:
-          'Each term receives exactly one target, each target is used once, and every match must be completed.',
+          'Match each item on the left with one on the right. Use every item exactly once.',
         example: 'Match historical dates to the corresponding events.',
         result: 'Correct pairs, correct-response rates, and common mismatches.',
         symbol: 'A↔B',
@@ -464,27 +465,28 @@ const en: Messages = {
         description:
           'Put steps, events or stages of a process in the correct order. The results show which positions caused uncertainty.',
         interaction:
-          'Put all items in order with visible move controls or the keyboard. Drag-and-drop is not required.',
+          'Use the buttons or the keyboard to put the items in order. You don’t need to drag them.',
         example: 'Order the stages of a biological process.',
-        result: 'Model sequence, position distribution and common swaps.',
+        result:
+          'The correct order, where people placed each item and which items they often swapped.',
         symbol: '1→3',
       },
       {
         id: 'categorisation',
-        title: 'Categorization',
+        title: 'Categorisation',
         description:
           'Assign terms or examples to the appropriate categories. The results reveal clear distinctions and common misclassifications.',
-        interaction: 'Each item receives exactly one category, and every item must be assigned.',
+        interaction: 'Put each item in one category. Include every item.',
         example: 'Classify literary works by period.',
-        result: 'Model grouping, category distribution and common misclassifications.',
+        result: 'The correct categories, how people grouped the items and common mistakes.',
         symbol: '▦',
       },
     ],
   },
   accessibility: {
     eyebrow: 'Accessibility',
-    title: 'WCAG 2.2 AA — so more learners can take part independently',
-    lead: `For schools, universities and continuing education, accessibility is often a decisive criterion. ${APP_INSTANCE_NAME} meets the Web Content Accessibility Guidelines (WCAG) 2.2 at Level AA — with keyboard use, screen-reader support, individually adjustable response time and accessibly structured PDF results reports.`,
+    title: 'WCAG 2.2 AA – so more learners can take part independently',
+    lead: `Accessibility matters in schools, universities and adult education. ${APP_INSTANCE_NAME} meets the Web Content Accessibility Guidelines (WCAG) 2.2 at Level AA – with keyboard use, screen-reader support, individually adjustable response time and accessibly structured PDF results reports.`,
     benefits: [
       {
         title: 'Keyboard operation',
@@ -497,12 +499,12 @@ const en: Messages = {
           'Screen readers announce important changes when you join a session, submit an answer, or move to a new phase.',
       },
       {
-        title: 'Individually adjustable response time',
+        title: 'Extra time for timed questions',
         description:
-          'For timed questions, choose standard response time, “10× time”, or “No deadline”. These options help accommodate individual response-time needs during the session.',
+          'When the host enables “Extra time”, open “Adjust time” and choose “Standard”, “10× time” or “No timer”. Once the host shows the results, the question closes for everyone.',
       },
       {
-        title: 'Accessibly structured results report',
+        title: 'Accessible results report',
         description:
           'The print-ready report is validated against PDF/UA-1 and includes a document title, language, and structure tags for accessible sharing and follow-up.',
       },
@@ -514,7 +516,7 @@ const en: Messages = {
     title: 'Built on an established foundation',
     lead: `${APP_INSTANCE_NAME} is part of the ARSnova ecosystem, drawing on years of research, teaching practice, and education technology development.`,
     proofItems: [
-      { value: 'Since 2012', label: 'ARSnova tradition in education and edtech' },
+      { value: 'Since 2012', label: 'ARSnova in teaching and learning' },
       { value: 'WCAG 2.2 AA', label: 'Verified accessibility for teaching and institutions' },
       {
         value: '5 UI languages',
@@ -601,12 +603,12 @@ const en: Messages = {
       {
         question: 'Can I really create a quiz and run a session entirely from my phone?',
         answer:
-          'Yes. Create every question type on your phone, including single choice, multiple choice, short answer, numeric estimate, matching, ordering, and categorization. Control quizzes, Q&A, Pulse Check, and results from the same host view. You can also connect a second device: the presentation stays on the computer while the phone controls the session, without another account.',
+          'Yes. Create every question type on your phone, including single choice, multiple choice, short answer, numeric estimate, matching, ordering, and categorisation. Control quizzes, Q&A, Pulse Check, and results from the same host view. You can also connect a second device: the presentation stays on the computer while the phone controls the session, without another account.',
       },
       {
         question: 'Can I control the session from my phone?',
         answer:
-          'Yes. Scan the QR code shown on the computer when starting the presentation, then confirm the connection there. Without another account, the phone can control questions, results, Q&A, Pulse Check, and the end of the session. Your quiz library stays on the computer. You can hand the phone to a trusted assistant without sharing a password.',
+          'Yes. Scan the QR code shown on the computer when you start the presentation, then confirm the connection there. You can manage questions, show results, run Q&A and Pulse Check or end the session without signing in on your phone. The connection gives no access to your quiz library, so you can hand over to someone else without sharing a password.',
       },
       {
         question: 'Where is the data stored?',
@@ -615,7 +617,7 @@ const en: Messages = {
       {
         question: 'Can I use my quiz library on another device or with colleagues?',
         answer:
-          'Yes. Your library stays on your device, helping protect your data. Open it on another computer with a sync link rather than a USB drive. Share the same link with colleagues to use and edit the library together. Create the link in your quiz library and paste received links on the home page.',
+          'Yes. Your library stays on your device, helping protect your data. Use a sync link to open it on another computer without a USB stick. Share the same link with colleagues to use and edit the library together. Create a link in your quiz library. If someone sends you a link, paste it on the home page.',
       },
       {
         question: `Can I run ${APP_INSTANCE_NAME} on my own infrastructure?`,
@@ -641,36 +643,36 @@ const en: Messages = {
       {
         question: 'What makes the numeric estimation question special?',
         answer:
-          'It separates the allowed input range from the range considered correct. Results stay hidden during voting. A second round after discussion lets you compare estimates with statistics.',
+          'You set one range for the values people can enter and another for the estimates you’ll accept as correct. Results stay hidden during voting. After a discussion, run a second round to see how the estimates have changed.',
       },
       {
         question: 'What can the Q&A wall do?',
         answer:
-          'Participants submit questions and upvote or downvote them. Hosts can review, publish, pin, archive, or delete questions and sort by net votes, strong support, or controversy.',
+          'Participants submit questions and upvote or downvote them. Hosts can review, publish, pin, archive, or delete questions and sort by net votes, strong support or split votes.',
       },
       {
         question: 'What makes the word cloud different?',
         answer:
-          'The word cloud analyzes text from free-text answers and Q&A questions. It filters out text formatted as formulas or code. “Words & phrases” highlights actual expressions. For free-text answers, choose word types and combine inflected forms. “Topics” groups contributions by meaning. You can still review the original contributions behind the results. In Q&A, weight the cloud by net votes, strong support, split votes or frequency.',
+          'The word cloud analyses text from free-text answers and Q&A questions. It filters out text formatted as formulas or code. “Words & phrases” highlights actual expressions. For free-text answers, choose word types and combine inflected forms. “Topics” groups contributions by meaning. You can still review the original contributions behind the results. In Q&A, weight the cloud by net votes, strong support, split votes or frequency.',
       },
       {
-        question: 'How does AI analyze text?',
+        question: 'How does AI analyse text?',
         answer:
           'Word type recognition, topic grouping and topic naming work together. The topic view explains how groups and names are produced and indicates uncertainty in grouping. If topics are unavailable, words and phrases remain usable. Text analysis is designed for self-hosted servers; you interpret the results and decide what to do.',
       },
       {
         question: 'What does the moderation compass do?',
         answer:
-          'During the session, it suggests a next step based on unanswered questions, word clouds, quiz results, and pace feedback. The suggested action appears under “Next step”, followed by its supporting signals. Open the source and decide what to do. The compass never starts an action automatically.',
+          'During the session, it suggests a next step based on unanswered questions, word clouds, quiz results, and pace feedback. Under “Next step”, you can see the suggestion and what prompted it. You decide whether to act on it. The compass never takes action for you.',
       },
       {
         question: 'Who is the platform for?',
         answer:
-          'Anyone running live audience participation in a class, seminar, training session, workshop, event, or meeting.',
+          'Anyone who wants to involve a group in a lesson, lecture, seminar, workshop, training session or meeting.',
       },
       {
         question: `Is ${APP_INSTANCE_NAME} accessible?`,
-        answer: `${APP_INSTANCE_NAME} conforms to WCAG 2.2 Level AA. Core flows are keyboard-operable, screen readers announce status changes, response time on timed questions is individually adjustable (standard time, tenfold response time or no time limit), and the accessibly structured results report is PDF/UA-1-validated.`,
+        answer: `${APP_INSTANCE_NAME} conforms to WCAG 2.2 Level AA. You can use the main features with a keyboard. Screen readers announce changes, and participants can choose extra time when the host enables it. The accessible results report has been validated against PDF/UA-1.`,
         link: { label: 'Open the accessibility statement', target: 'accessibility' },
       },
     ],
@@ -693,12 +695,12 @@ const en: Messages = {
       'Waiting room, presenter, QR/code',
       'Quiz creation and hosting from a phone, with every question type',
       'Host pairing: live-session control from a phone or tablet',
-      'Question types MC/SC/short answer/free text/survey/rating/numeric estimation/matching/ordering/categorization',
+      'Question types include single choice, multiple choice, short answer, free text, surveys, ratings, numeric estimates, matching, ordering and categorisation',
       'Markdown and KaTeX',
       'Reading phase and Peer Instruction',
       'Q&A and free-text word clouds: words, phrases and semantic topics with original contributions',
       'Transparent AI text analysis on your own infrastructure, with word selection suited to each free-text question',
-      'Sorting by net votes, strong support, and controversy',
+      'Sorting by net votes, strong support and split votes',
       'Team mode and presets',
       'Leaderboard, streak, bonus code',
       'Import/export and Yjs sync',

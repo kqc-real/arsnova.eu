@@ -13,6 +13,7 @@ import { basename, dirname, join, relative, sep } from 'node:path';
 import {
   APP_LOCALES,
   DEFAULT_INFO_LANDING_ORIGIN,
+  DEFAULT_INSTANCE_NAME,
   DEMO_PDF_FILE_PATTERN,
   formatNewsInstanceHtml,
   INFO_LANDING_ORIGIN_META_NAME,
@@ -41,7 +42,14 @@ function brandDocument(text: string, instanceOrigin: string): string {
 }
 
 function brandHtml(text: string, instanceOrigin: string, infoOrigin: string): string {
-  return brandDocument(text, instanceOrigin)
+  // Keep the prerendered hosting label in sync with the hydrated home page.
+  const html =
+    resolveInstanceName(instanceOrigin) === DEFAULT_INSTANCE_NAME
+      ? text
+      : text.replace(/<li\b[^>]*\sdata-eu-hosting(?=[\s=>])[^>]*>/g, (tag) =>
+          tag.replace('<li', '<li hidden'),
+        );
+  return brandDocument(html, instanceOrigin)
     .replace(instanceInfoLink, (link) =>
       link.replace(` href="${DEFAULT_INFO_LANDING_ORIGIN}/`, ` href="${infoOrigin}/`),
     )

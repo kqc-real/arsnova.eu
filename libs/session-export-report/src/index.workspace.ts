@@ -1,6 +1,7 @@
 /**
  * Workspace entry for local app builds (extensionless re-exports for Angular/Webpack).
  */
+export { formatLocaleDash } from './locale-number.util';
 export {
   buildSessionResultsReportHtml,
   buildSessionResultsPdfFilename,

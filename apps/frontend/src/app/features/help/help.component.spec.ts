@@ -36,7 +36,9 @@ describe('HelpComponent', () => {
     expect(template).not.toContain('Nur ein Klick');
     expect(template).toContain('Blitzlicht-Karte auf der Startseite');
     expect(template).toContain('Zusätzliche Zeit verschafft keinen Wettbewerbsvorteil');
-    expect(template).toMatch(/Die Wortwolke kann ähnliche Beiträge für die/);
+    expect(template).toMatch(
+      /Die Wortwolke kann ähnliche\s+Beiträge für die Präsentation gruppieren/,
+    );
     expect(template).toMatch(/@@help.hostQaBody"[\s\S]*?wiederkehrende Themen/);
     expect(template).toContain('Lernziele selbst anlegen');
     expect(template).toMatch(/»Quiz mit KI erstellen«[\s\S]*?externen\s+Chat[\s\S]*?JSON/);
@@ -384,7 +386,7 @@ describe('HelpComponent', () => {
     expect(infoAside!.textContent).toContain(
       'Auf der Informationsseite findest du Einsatzmöglichkeiten',
     );
-    expect(infoAside!.textContent).toContain('die Steuerung vom Smartphone');
+    expect(infoAside!.textContent).toContain('Tipps zur Steuerung per Smartphone');
 
     const links = Array.from(infoAside!.querySelectorAll<HTMLAnchorElement>('a.info-landing-link'));
     expect(links).toHaveLength(2);
@@ -399,9 +401,11 @@ describe('HelpComponent', () => {
     );
     expect(links[1]!.getAttribute('target')).toBe('_blank');
     expect(links[1]!.getAttribute('rel')).toBe('noopener noreferrer');
-    expect(links[1]!.getAttribute('aria-label') ?? '').toContain('öffnet in neuem Tab');
+    expect(links[1]!.getAttribute('aria-label') ?? '').toContain('öffnet sich in einem neuen Tab');
     expect(links[1]!.textContent).toContain('Hintergründe und Einsatzmöglichkeiten');
-    expect(links[1]!.querySelector('.sr-only')?.textContent?.trim()).toBe('öffnet in neuem Tab');
+    expect(links[1]!.querySelector('.sr-only')?.textContent?.trim()).toBe(
+      'öffnet sich in einem neuen Tab',
+    );
   });
 
   it('hält die Überschriftenreihenfolge für die Info-Landing-Aside ein', async () => {
@@ -600,7 +604,20 @@ describe('HelpComponent', () => {
   it('bewahrt zentrale Produktinhalte und entfernt Roadmap-Texte', async () => {
     const fixture = await createFixture();
     const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
-    expect(text).toContain('Single Choice');
+    for (const format of [
+      'Single Choice',
+      'Multiple Choice',
+      'Kurzantwort',
+      'Freitext',
+      'Umfrage',
+      'Bewertungsskala',
+      'Schätzfrage',
+      'Zuordnung',
+      'Reihenfolge',
+      'Kategorisierung',
+    ]) {
+      expect(text).toContain(format);
+    }
     expect(text).toContain('Selbsteinschätzung');
     expect(text).toContain('Peer Instruction');
     expect(text).toContain('Persönliche Zeit beim Countdown');

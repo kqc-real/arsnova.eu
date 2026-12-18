@@ -51,7 +51,8 @@ const fr: Messages = {
   hero: {
     eyebrow: 'Animation en direct pour l’enseignement et les organisations',
     title: 'Comprends ce qui compte pour ton groupe.',
-    trustLine: 'Gratuit · Open source · Sans compte · Conçu en Europe',
+    trustLine: 'Gratuit · Open source · Sans compte',
+    euHosting: 'Hébergement dans l’UE',
     lead: 'Quiz, Q&R et feedback express pour enseigner et animer, avec une analyse transparente des textes par l’IA. Repère les thèmes communs, les divergences et les points à approfondir. Crée des questions de tous types et anime depuis ton smartphone.',
     a11yLink: 'Conforme aux WCAG 2.2, niveau AA',
     a11ySuffix: '— clavier, lecteur d’écran et temps de réponse ajustable individuellement.',
@@ -82,7 +83,7 @@ const fr: Messages = {
       'La plage de saisie délimite les valeurs autorisées.',
       'La plage de tolérance définit les estimations considérées comme correctes.',
       'Personne ne voit la distribution avant la publication des résultats.',
-      'Le tour 1 et le tour 2 sont comparés après la discussion.',
+      'Après la discussion, compare les résultats du tour 1 à ceux du tour 2.',
     ],
     docsLink: 'Ouvrir la documentation de la question d’estimation numérique',
     demoAria:
@@ -103,10 +104,10 @@ const fr: Messages = {
   },
   confidence: {
     eyebrow: 'Analyse pédagogique',
-    title: 'Réponse correcte ou incorrecte : avec quelle confiance ?',
-    lead: 'Après avoir répondu, les participants peuvent indiquer leur confiance dans leur réponse sur une échelle de 1 à 5. Tu peux ainsi repérer les réponses incorrectes données avec une confiance élevée. Ces indices t’aident à préparer le débriefing et figurent dans le rapport PDF de fin de session.',
+    title: 'Quel est le degré de confiance des participants dans leurs réponses ?',
+    lead: 'Après avoir répondu, les participants peuvent indiquer leur degré de confiance dans leur réponse sur une échelle de 1 à 5. Tu peux ainsi repérer les réponses incorrectes données avec une confiance élevée. Ces indices t’aident à préparer le débriefing et figurent dans le rapport PDF de fin de session.',
     summary: [
-      'Une option pour les questions notées, sans créer un type de question supplémentaire.',
+      'Active cette option sur les questions notées sans changer de type de question.',
       'Une échelle de 1 à 5 après la réponse, sans effet sur les points.',
       'Après publication des résultats, la vue d’animation croise l’exactitude des réponses et le degré de confiance.',
       'Les réponses incorrectes données avec un degré de confiance élevé peuvent signaler des conceptions erronées.',
@@ -137,7 +138,7 @@ const fr: Messages = {
     debriefing: 'Bilan',
     resultsPdf: 'Rapport de résultats (PDF)',
     exportNote:
-      'Rapport prêt à imprimer avec niveau de compréhension, carte thermique et textes des questions — dans la vue de l’animateur et sur la carte du quiz. Le CSV pour Excel reste disponible sous « Plus ».',
+      'Retrouve le rapport prêt à imprimer dans la vue d’animation et sur la carte du quiz. Il présente le niveau de maîtrise, la carte thermique et les énoncés des questions. Le CSV pour Excel reste disponible sous « Plus ».',
   },
   qaWall: {
     eyebrow: 'Un espace Q&R en direct',
@@ -153,7 +154,7 @@ const fr: Messages = {
         text: 'Les votes pour et contre indiquent les priorités, les désaccords et les besoins de clarification.',
       },
       {
-        label: 'Mots et expressions',
+        label: 'Mots et groupes de mots',
         text: 'Les termes restent dans leur contexte. Des formes comme « résultat » et « résultats » peuvent être regroupées.',
       },
       {
@@ -169,7 +170,7 @@ const fr: Messages = {
         text: 'Repère les préoccupations que tu pourrais aborder ensuite avec ton groupe.',
       },
     ],
-    docsLink: 'Comprendre le tri des questions et la mesure de controverse sur GitHub',
+    docsLink: 'Comprendre le tri des questions et le calcul du score de votes partagés sur GitHub',
     demoAria: 'Exemple de mur de questions avec modération, votes et nuage de mots',
     hostView: 'Vue Q&R de l’animateur',
     demoTitle: 'Questions sur l’événement',
@@ -185,7 +186,7 @@ const fr: Messages = {
       },
       {
         score: '+12',
-        title: 'Quand une estimation reste-t-elle plausible sur le fond ?',
+        title: 'Comment savoir si une estimation est plausible ?',
         meta: '83,3 % pour · 18 votes',
       },
       {
@@ -202,13 +203,13 @@ const fr: Messages = {
       { label: 'Discussion', className: 'text-2xl text-landing-status-emerald' },
       { label: 'Q&R', className: 'text-4xl text-landing-fg' },
       { label: 'Plausibilité', className: 'text-xl text-landing-status-amber' },
-      { label: 'Controverse', className: 'text-2xl text-landing-status-rose' },
+      { label: 'Votes partagés', className: 'text-2xl text-landing-status-rose' },
       { label: 'Peer Instruction', className: 'text-lg text-landing-fg-muted' },
       { label: 'Modération', className: 'text-3xl text-landing-tertiary' },
       { label: 'Besoin de clarification', className: 'text-xl text-landing-status-violet' },
     ],
     nextStep:
-      'Prochaine étape dans la boussole : discuter de la question controversée avec le groupe. Accède à la question d’un simple geste.',
+      'Prochaine étape dans la boussole : discuter avec le groupe de la question qui partage les avis. Accède à la question d’un simple geste.',
   },
   compass: {
     eyebrow: 'Pendant la session',
@@ -217,7 +218,7 @@ const fr: Messages = {
     summary: [
       'Ouvre « Boussole » depuis une vue en direct.',
       'En haut, « Prochaine étape » propose une action concrète.',
-      'En dessous, retrouve les signaux sur le rythme, les questions controversées et les points à clarifier.',
+      'En dessous, retrouve les signaux sur le rythme, les questions aux votes partagés et les points à clarifier.',
       'Accède directement à la question, au nuage de mots ou aux résultats.',
       'C’est toi qui décides. La boussole ne pilote jamais la session toute seule.',
     ],
@@ -227,12 +228,12 @@ const fr: Messages = {
     hostView: 'Vue de l’animateur',
     demoTitle: 'Boussole de modération',
     nextLabel: 'Prochaine étape',
-    nextTitle: 'Discuter de la question controversée avec le groupe',
+    nextTitle: 'Discuter avec le groupe de la question qui partage les avis',
     nextText:
       'La question sur le masquage des résultats divise le groupe. Prends le temps de la clarifier avant de poursuivre.',
     cards: [
       {
-        label: 'Questions controversées',
+        label: 'Questions aux votes partagés',
         text: 'Le groupe est partagé : la question reçoit de nombreux votes pour et contre.',
         tone: 'rose',
       },
@@ -243,7 +244,7 @@ const fr: Messages = {
       },
       {
         label: 'À clarifier',
-        text: 'Une question très soutenue attend encore ta réponse.',
+        text: 'Une question qui a reçu de nombreux votes favorables attend encore ta réponse.',
         tone: 'violet',
       },
     ],
@@ -267,7 +268,7 @@ const fr: Messages = {
         number: '02',
         title: 'Partager la collection',
         description:
-          'La collection de quiz reste sur ton appareil, ce qui contribue à la protection des données. Si tu dois utiliser un ordinateur d’emprunt dans la salle, tu la récupères avec un lien de synchronisation plutôt qu’avec une clé USB. Tu peux donner le même lien à des collègues pour utiliser et modifier la collection ensemble. Tu crées le lien dans la collection de quiz ; tu colles le lien reçu sur la page d’accueil.',
+          'La collection de quiz reste sur ton appareil, ce qui contribue à la protection des données. Si tu dois utiliser un ordinateur d’emprunt dans la salle, tu la récupères avec un lien de synchronisation plutôt qu’avec une clé USB. Tu peux donner le même lien à des collègues pour utiliser et modifier la collection ensemble. Crée le lien dans ta collection de quiz. Si tu reçois un lien, colle-le sur la page d’accueil.',
       },
       {
         number: '03',
@@ -292,7 +293,7 @@ const fr: Messages = {
   pairing: {
     eyebrow: 'Animation mobile',
     title: 'Piloter la présentation depuis un téléphone ou une tablette',
-    lead: 'Connecte un téléphone ou une tablette pour piloter la session en te déplaçant dans la salle. Scanne le code QR et confirme la connexion sur l’ordinateur. L’appareil connecté reçoit uniquement les commandes de la session en cours, sans compte supplémentaire.',
+    lead: 'Connecte un téléphone ou une tablette pour piloter la session en te déplaçant dans la salle. Scanne le code QR et confirme la connexion sur l’ordinateur. L’appareil connecté donne accès aux seules commandes de la session en cours, sans compte supplémentaire.',
     whyTitle: 'Les possibilités de l’appareil connecté',
     summary: [
       'Déplace-toi librement dans la salle tout en pilotant la présentation.',
@@ -303,7 +304,7 @@ const fr: Messages = {
     ],
     laptopLabel: 'Ordinateur et projecteur',
     laptopText:
-      'L’ordinateur et le projecteur affichent la présentation. C’est ici que tu confirmes la connexion. La collection de quiz reste ici.',
+      'La présentation s’affiche sur l’ordinateur et le projecteur. Confirme la connexion sur l’ordinateur, où reste ta collection de quiz.',
     phoneLabel: 'Téléphone ou tablette',
     phoneText:
       'Pilote la session en cours depuis la salle, sans connexion supplémentaire à un compte.',
@@ -331,25 +332,25 @@ const fr: Messages = {
       {
         title: 'Démarrer en quelques instants',
         description:
-          'Les animateurs démarrent sans compte. Les participants rejoignent la session directement avec un code à six caractères ou un QR.',
+          'Les animateurs démarrent sans compte. Les participants rejoignent la session directement avec un code à six caractères ou un code QR.',
         icon: 'single',
       },
       {
         title: 'Autoévaluation dans le quiz en direct',
         description:
-          'Les participants indiquent leur confiance après leur réponse. Repère les réponses incorrectes données avec une confiance élevée, prépare le débriefing et retrouve le niveau de maîtrise dans le rapport PDF.',
+          'Après avoir répondu, les participants indiquent leur degré de confiance. Repère les réponses incorrectes données avec une confiance élevée, prépare le débriefing et retrouve le niveau de maîtrise dans le rapport PDF.',
         icon: 'confidence',
       },
       {
         title: 'Rapport de résultats pour le suivi',
         description:
-          'Après la session, tu exportes un rapport PDF prêt à imprimer avec graphiques, textes des questions et autoévaluation. Le CSV pour Excel reste optionnel sous « Plus ».',
+          'Après la session, tu exportes un rapport PDF prêt à imprimer avec graphiques, textes des questions et autoévaluation. Pour exporter les données au format CSV pour Excel, ouvre « Plus ».',
         icon: 'export',
       },
       {
         title: 'Estimer des valeurs numériques',
         description:
-          'Dates, ordres de grandeur et mesures peuvent être estimés avec valeur de référence, bande de tolérance, statistiques et second tour optionnel.',
+          'Fais estimer des dates, des ordres de grandeur ou des mesures. Définis la valeur de référence et la bande de tolérance, consulte les statistiques et lance un second tour si tu le souhaites.',
         icon: 'estimate',
       },
       {
@@ -361,12 +362,12 @@ const fr: Messages = {
       {
         title: 'Un espace dédié aux questions du public',
         description:
-          'L’espace Q&R propose la pré-modération, l’épinglage, l’archivage, les votes positifs et négatifs et le tri par solde des votes, forte adhésion ou controverse.',
+          'L’espace Q&R propose la pré-modération, l’épinglage, l’archivage, les votes positifs et négatifs et le tri par solde des votes, forte adhésion ou votes partagés.',
         icon: 'qa',
       },
       {
         title: 'Des nuages de mots qui ont du sens',
-        description: `Passe de « Mots et expressions » à « Thèmes ». Pour les réponses libres, ${APP_INSTANCE_NAME} te propose des catégories de mots adaptées à la question : notions, activités ou qualités. En Q&R, la pondération fait aussi ressortir les désaccords.`,
+        description: `Passe de « Mots et groupes de mots » à « Thèmes ». Pour les réponses libres, ${APP_INSTANCE_NAME} te propose des catégories de mots adaptées à la question : notions, activités ou qualités. En Q&R, tu peux donner plus de poids aux questions aux votes partagés.`,
         icon: 'cloud',
       },
       {
@@ -378,7 +379,7 @@ const fr: Messages = {
       {
         title: 'Boussole de modération en session',
         description:
-          'Consulte les signaux sur le rythme, une question controversée ou un résultat du quiz à reprendre. Ouvre « Boussole » pour voir l’action proposée et décider de la suite.',
+          'Consulte les signaux sur le rythme, une question aux votes partagés ou un résultat du quiz à reprendre. Ouvre « Boussole » pour voir l’action proposée et décider de la suite.',
         icon: 'compass',
       },
       {
@@ -390,7 +391,7 @@ const fr: Messages = {
       {
         title: 'Conforme aux WCAG 2.2, niveau AA',
         description:
-          'Navigation clavier, annonces lecteur d’écran, temps de réponse ajustable individuellement et rapports PDF/UA-1 — pour que davantage d’apprenant·es participent en autonomie aux sessions en direct.',
+          'Navigation au clavier, annonces des lecteurs d’écran, temps de réponse ajustable individuellement et rapports PDF/UA-1 — pour que davantage d’apprenant·es participent en autonomie aux sessions en direct.',
         icon: 'a11y',
       },
       {
@@ -402,7 +403,7 @@ const fr: Messages = {
       {
         title: 'Open source, du déploiement à l’exploitation',
         description:
-          'Docker, Postgres, Redis et journal d’administration rendent la plateforme fiable aussi pour l’hébergement, l’exploitation et la traçabilité.',
+          'La plateforme s’appuie sur Docker, Postgres et Redis. Le journal d’administration permet de retracer les opérations effectuées.',
         icon: 'server',
       },
     ],
@@ -439,15 +440,15 @@ const fr: Messages = {
   },
   structuredQuestionTypes: {
     eyebrow: 'Formats de questions structurées',
-    title: 'Associer, ordonner et classer — des interactions complètes et analysables',
-    lead: 'Trois formats permettent d’explorer de manière interactive les relations, les enchaînements et les distinctions entre notions — et tu les crées entièrement sur smartphone. Les solutions restent cachées pendant le vote ; elles apparaissent avec les erreurs fréquentes après la révélation.',
+    title: 'Associer, ordonner et classer, puis analyser les résultats',
+    lead: 'Crée ces trois types de questions sur ton smartphone pour explorer les liens entre les notions, leur enchaînement et ce qui les distingue. Les solutions restent masquées pendant le vote. Elles apparaissent avec les erreurs les plus fréquentes à la publication des résultats.',
     interactionLabel: 'Interaction',
     exampleLabel: 'Exemple pédagogique',
     resultLabel: 'Résultats',
     scoringNote:
-      'Les trois formats sont notés. Une réponse obtient actuellement tous les points ou aucun ; aucun crédit partiel n’est attribué.',
+      'Les trois formats sont notés. Une réponse rapporte actuellement tous les points ou aucun.',
     revealNote:
-      'Pendant un tour actif, les bonnes associations, l’ordre attendu et les catégories cibles restent cachés. La solution modèle et les répartitions détaillées apparaissent après la révélation.',
+      'Pendant un tour actif, les bonnes associations, l’ordre attendu et les catégories cibles restent cachés. Le corrigé et la répartition détaillée des réponses apparaissent à la publication des résultats.',
     items: [
       {
         id: 'matching',
@@ -455,7 +456,7 @@ const fr: Messages = {
         description:
           'Associer un à un des termes, des définitions ou des exemples. Les résultats font apparaître les confusions les plus fréquentes.',
         interaction:
-          'Chaque terme reçoit une seule cible, chaque cible n’est utilisée qu’une fois et toutes les associations doivent être complétées.',
+          'Associe chaque terme de gauche à un seul terme de droite. Utilise chaque terme une seule fois et complète toutes les paires.',
         example: 'Associer des dates historiques aux événements correspondants.',
         result: 'Paires correctes, taux de réussite et cibles souvent confondues.',
         symbol: 'A↔B',
@@ -476,8 +477,7 @@ const fr: Messages = {
         title: 'Classer',
         description:
           'Classer des termes ou des exemples dans les catégories appropriées. Les résultats font apparaître les distinctions bien comprises et les erreurs de classement fréquentes.',
-        interaction:
-          'Chaque élément reçoit exactement une catégorie et tous les éléments doivent être classés.',
+        interaction: 'Classe chaque élément dans une seule catégorie.',
         example: 'Classer des œuvres littéraires par période.',
         result: 'Catégories correctes, répartition des réponses et erreurs fréquentes.',
         symbol: '▦',
@@ -492,7 +492,7 @@ const fr: Messages = {
       {
         title: 'Utilisation au clavier',
         description:
-          'Toi et tes participants utilisez les parcours centraux sans souris. Des indicateurs de focus visibles et un lien d’évitement vers le contenu facilitent la navigation.',
+          'Les personnes qui animent une session ou y participent peuvent utiliser les fonctions essentielles sans souris. Des indicateurs de focus visibles et un lien d’évitement vers le contenu facilitent la navigation.',
       },
       {
         title: 'Prise en charge des lecteurs d’écran en direct',
@@ -505,7 +505,7 @@ const fr: Messages = {
           'Pour les questions chronométrées, tu choisis le temps standard, le temps décuplé ou une participation sans limite. Ces options permettent d’adapter le temps de réponse aux besoins de chacun.',
       },
       {
-        title: 'Rapport de résultats structuré de façon accessible',
+        title: 'Rapport de résultats accessible',
         description:
           'Le rapport prêt à imprimer est validé PDF/UA-1 et contient un titre, une langue et des balises de structure — pour le suivi et un partage accessible.',
       },
@@ -534,19 +534,19 @@ const fr: Messages = {
     items: [
       {
         quote:
-          'Voie respectueuse de la vie privée : pas de données personnelles stockées durablement sur le serveur.',
+          'Le respect de la vie privée passe par l’absence de stockage durable des données personnelles sur le serveur.',
         source: 'DeLFI 2017',
         tag: 'Recherche',
       },
       {
         quote:
-          'Évaluation UX en comparaison directe avec Kahoot! comme vérification empirique du design.',
+          'Pour évaluer les choix de conception, l’étude compare directement l’expérience utilisateur à celle de Kahoot!',
         source: 'fnm-austria',
         tag: 'Étude',
       },
       {
         quote:
-          'La protection des données dès la conception et l’ouverture technique sont un vrai facteur de différenciation pour les contextes européens de technologies éducatives.',
+          'La protection des données dès la conception et l’ouverture technique distinguent cette plateforme dans le paysage européen des technologies éducatives.',
         source: 'Analyse de publications',
         tag: 'Architecture',
       },
@@ -597,7 +597,7 @@ const fr: Messages = {
           'Open source et auto-hébergeable, avec une bibliothèque de quiz enregistrée dans ton navigateur. L’analyse des textes par l’IA est conçue pour des serveurs auto-hébergés, sans service d’IA externe.',
       },
     ],
-    comparePrefix: 'Tu trouveras toujours la comparaison complète des fonctions dans la doc :',
+    comparePrefix: 'Retrouve le comparatif complet dans la documentation.',
     compareLink: 'Ouvrir la comparaison sur GitHub',
   },
   faq: {
@@ -618,7 +618,7 @@ const fr: Messages = {
       {
         question: 'Puis-je piloter la session depuis mon téléphone ?',
         answer:
-          'Oui. Au lancement de la présentation, scanne le code QR affiché sur l’ordinateur, puis confirme la connexion sur celui-ci. Sans compte supplémentaire, le téléphone permet de piloter les questions, les résultats, les Q&R, le feedback express et la fin de session. La collection de quiz reste sur l’ordinateur. Tu peux confier le téléphone à une personne qui t’assiste sans partager de mot de passe.',
+          'Oui. Au lancement de la présentation, scanne le code QR affiché sur l’ordinateur, puis confirme la connexion sur celui-ci. Depuis ton téléphone, tu peux gérer les questions, afficher les résultats, animer les Q&R et le feedback express ou mettre fin à la session, le tout sans compte. Cette connexion ne donne pas accès à ta collection de quiz. Tu peux donc passer la main sans partager de mot de passe.',
       },
       {
         question: 'Où sont les données ?',
@@ -628,7 +628,7 @@ const fr: Messages = {
         question:
           'Puis-je utiliser la collection de quiz sur un autre appareil ou avec des collègues ?',
         answer:
-          'Oui. La collection reste volontairement sur ton appareil — un choix important pour le respect du RGPD. Si tu dois utiliser un ordinateur d’emprunt dans la salle, tu la récupères avec un lien de synchronisation plutôt qu’avec une clé USB. Tu peux donner le même lien à des collègues pour utiliser et modifier la collection ensemble. Tu crées le lien dans la collection de quiz ; tu colles le lien reçu sur la page d’accueil.',
+          'Oui. La collection reste volontairement sur ton appareil — un choix important pour le respect du RGPD. Si tu dois utiliser un ordinateur d’emprunt dans la salle, tu la récupères avec un lien de synchronisation plutôt qu’avec une clé USB. Tu peux donner le même lien à des collègues pour utiliser et modifier la collection ensemble. Crée le lien dans ta collection de quiz. Si tu reçois un lien, colle-le sur la page d’accueil.',
       },
       {
         question: `Puis-je héberger ${APP_INSTANCE_NAME} moi-même ?`,
@@ -642,9 +642,9 @@ const fr: Messages = {
         link: { label: 'Configurer le code d’accès (en allemand)', target: 'instanceCreateAccess' },
       },
       {
-        question: 'À quoi sert la confiance dans la réponse ?',
+        question: 'Pourquoi demander aux participants d’indiquer leur degré de confiance ?',
         answer:
-          'Pour les questions notées, tu peux demander aux participants d’indiquer leur confiance dans leur réponse sur une échelle de 1 à 5. Cela ne change pas les points. Le croisement entre l’exactitude des réponses et la confiance aide à repérer de possibles conceptions erronées, notamment lorsqu’une réponse incorrecte est donnée avec une confiance élevée. Ces informations alimentent le débriefing et le rapport PDF après la session.',
+          'Pour les questions notées, tu peux demander aux participants d’indiquer leur degré de confiance dans leur réponse sur une échelle de 1 à 5. Cela ne change pas les points. Le croisement entre l’exactitude des réponses et la confiance aide à repérer de possibles conceptions erronées, notamment lorsqu’une réponse incorrecte est donnée avec une confiance élevée. Ces informations alimentent le débriefing et le rapport PDF après la session.',
       },
       {
         question: 'Puis-je exporter les résultats de session ?',
@@ -659,17 +659,17 @@ const fr: Messages = {
       {
         question: 'Que peut faire le mur de questions ?',
         answer:
-          'Les participants posent des questions et votent pour ou contre celles des autres. La modération peut publier, épingler, archiver ou supprimer les questions et les trier par solde des votes, forte adhésion ou controverse.',
+          'Les participants posent des questions et votent pour ou contre celles des autres. La modération peut publier, épingler, archiver ou supprimer les questions et les trier selon le solde des votes, la forte adhésion ou les votes partagés.',
       },
       {
         question: 'En quoi le nuage de mots est-il différent ?',
         answer:
-          'Le nuage analyse le texte des réponses libres et des questions du mur de Q&R. Avant l’analyse, il écarte les passages mis en forme comme des formules ou du code. « Mots et expressions » fait ressortir les formulations concrètes. Pour les réponses libres, choisis les catégories de mots et regroupe leurs formes fléchies. « Thèmes » rassemble les contributions selon leur sens. Tu peux toujours consulter les contributions d’origine. En Q&R, pondère le nuage selon le solde des votes, la forte adhésion, les votes partagés ou la fréquence.',
+          'Le nuage analyse le texte des réponses libres et des questions du mur de Q&R. Avant l’analyse, il écarte les passages mis en forme comme des formules ou du code. « Mots et groupes de mots » fait ressortir les formulations concrètes. Pour les réponses libres, choisis les catégories de mots et regroupe leurs formes fléchies. « Thèmes » rassemble les contributions selon leur sens. Tu peux toujours consulter les contributions d’origine. En Q&R, pondère le nuage selon le solde des votes, la forte adhésion, les votes partagés ou la fréquence.',
       },
       {
         question: 'Comment l’IA analyse-t-elle les textes ?',
         answer:
-          'La reconnaissance des catégories de mots, le regroupement thématique et la formulation des noms se complètent. La vue des thèmes explique comment les groupes et noms sont produits et indique les incertitudes du regroupement. Si les thèmes sont indisponibles, les mots et expressions restent utilisables. L’analyse est conçue pour des serveurs auto-hébergés ; l’interprétation et les décisions te reviennent.',
+          'La reconnaissance des catégories de mots, le regroupement thématique et la formulation des noms se complètent. La vue des thèmes explique comment les groupes et noms sont produits et indique les incertitudes du regroupement. Si les thèmes sont indisponibles, la vue « Mots et groupes de mots » reste disponible. L’analyse est conçue pour des serveurs auto-hébergés ; l’interprétation et les décisions te reviennent.',
       },
       {
         question: 'Que fait la boussole de modération ?',
@@ -683,7 +683,7 @@ const fr: Messages = {
       },
       {
         question: `${APP_INSTANCE_NAME} est-il accessible ?`,
-        answer: `${APP_INSTANCE_NAME} est conforme aux WCAG 2.2, niveau AA. Les parcours centraux sont utilisables au clavier, les lecteurs d’écran annoncent les changements d’état, le temps de réponse des questions chronométrées est ajustable individuellement (temps standard, temps décuplé ou sans limite), et le rapport de résultats structuré de façon accessible est validé PDF/UA-1.`,
+        answer: `${APP_INSTANCE_NAME} est conforme aux WCAG 2.2, niveau AA. Les fonctions essentielles sont utilisables au clavier, les lecteurs d’écran annoncent les changements d’état, le temps de réponse des questions chronométrées est ajustable individuellement (temps standard, temps décuplé ou sans limite), et le rapport de résultats structuré de façon accessible est validé PDF/UA-1.`,
         link: { label: 'Ouvrir la déclaration d’accessibilité', target: 'accessibility' },
       },
     ],
@@ -703,7 +703,7 @@ const fr: Messages = {
       'Questions d’estimation numérique avec deux tours et statistiques',
       'Mur de questions avec modération, votes pour et contre',
       'Boussole de modération avec prochaine étape à partir des signaux en direct',
-      'Salle d’attente, présentateur, QR/code',
+      'Salle d’attente, vue présentateur, accès par code de session ou code QR',
       'Création de quiz et animation depuis un smartphone, avec tous les types de questions',
       'Pilotage de la session en direct depuis un téléphone ou une tablette',
       'Types de questions QCM/QCU/réponses courtes/texte libre/sondage/évaluation/estimation numérique/association/mise en ordre/classement',
@@ -711,7 +711,7 @@ const fr: Messages = {
       'Phase de lecture et Peer Instruction',
       'Nuages de mots Q&R et réponses libres : mots, expressions et thèmes sémantiques avec contributions originales',
       'Analyse transparente des textes par l’IA sur ta propre infrastructure, avec une sélection des mots adaptée aux questions ouvertes',
-      'Tri par solde des votes, forte adhésion et controverse',
+      'Tri par solde des votes, forte adhésion et votes partagés',
       'Mode équipe et préréglages',
       'Classement, séries de bonnes réponses et codes bonus',
       'Import/export et synchronisation Yjs',

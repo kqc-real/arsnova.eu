@@ -48,7 +48,7 @@ describe('buildKiQuizSystemPrompt', () => {
     expect(prompt).toContain("Briefly explain each format in the user's language");
     expect(prompt).toContain('Keep the enum names for the final JSON only.');
     expect(prompt).toContain(
-      'Internal mapping: SHORT_TEXT = short, objectively checkable typed answer with one or more predefined model solutions.',
+      'Internal mapping: SHORT_TEXT = short, objectively checkable typed answer with one or more predefined accepted answers.',
     );
     expect(prompt).toContain(
       'Internal mapping: NUMERIC_ESTIMATE = numeric estimate with reference/tolerance configuration and no answer options.',
@@ -81,7 +81,7 @@ describe('buildKiQuizSystemPrompt', () => {
       'Ensure the requested format counts add up to the total number of questions',
     );
     expect(prompt).toContain(
-      'For SHORT_TEXT: if the user does not specify model solutions but the source material clearly implies them',
+      'For SHORT_TEXT: if the user does not specify accepted answers but the source material clearly implies them',
     );
     expect(prompt).toContain(
       'For NUMERIC_ESTIMATE: if the user does not specify reference/tolerance details but the source material clearly supports a reasonable scoring interval',
@@ -113,7 +113,7 @@ describe('buildKiQuizSystemPrompt', () => {
     expect(prompt).toContain('uses the quiz-wide limit from `quiz.defaultTimer`');
     expect(prompt).toContain('SHORT_TEXT (`type`: "SHORT_TEXT"):');
     expect(prompt).toContain(
-      '`answers` stores the accepted model solutions/variants. Provide at least 1 and at most 10 answers; every answer must have `isCorrect: true`.',
+      '`answers` stores the accepted answers and their variants. Provide at least 1 and at most 10 answers; every answer must have `isCorrect: true`.',
     );
     expect(prompt).toContain('NUMERIC_ESTIMATE (`type`: "NUMERIC_ESTIMATE"):');
     expect(prompt).toContain('`answers` must be an empty array.');
@@ -129,7 +129,7 @@ describe('buildKiQuizSystemPrompt', () => {
       'Validate privately that each `questions[].timer` is either absent, null, or an integer between 5 and 300',
     );
     expect(prompt).toContain(
-      'Validate privately that SHORT_TEXT questions have valid model solutions and no NUMERIC_ESTIMATE-only fields.',
+      'Validate privately that SHORT_TEXT questions have valid accepted answers and no NUMERIC_ESTIMATE-only fields.',
     );
     expect(prompt).toContain(
       'Validate privately that NUMERIC_ESTIMATE questions have no answers, a valid numeric tolerance configuration, and no SHORT_TEXT-only fields.',
@@ -164,7 +164,7 @@ describe('buildKiQuizValidationPrompt', () => {
     expect(prompt).toContain('QuizExportSchema');
     expect(prompt).toContain('The result MUST NOT be MC-Test JSON');
     expect(prompt).toContain('Work internally in four phases:');
-    expect(prompt).toContain('Harmonize predefined answer options to remove unintended cues.');
+    expect(prompt).toContain('Harmonise predefined answer options to remove unintended cues.');
     expect(prompt).toContain('Do not add new questions.');
     expect(prompt).toContain('Do not delete questions.');
     expect(prompt).toContain('Keep the question order and sequential `order` values.');
@@ -174,20 +174,20 @@ describe('buildKiQuizValidationPrompt', () => {
     expect(prompt).toContain(
       '`type`: `"SINGLE_CHOICE"` | `"MULTIPLE_CHOICE"` | `"FREETEXT"` | `"SHORT_TEXT"` | `"SURVEY"` | `"RATING"` | `"NUMERIC_ESTIMATE"`.',
     );
-    expect(prompt).toContain('SHORT_TEXT: `answers` stores accepted model solutions/variants.');
+    expect(prompt).toContain('SHORT_TEXT: `answers` stores accepted answers and their variants.');
     expect(prompt).toContain(
       'NUMERIC_ESTIMATE: `answers` must be empty; use estimate-specific numeric fields',
     );
     expect(prompt).toContain('Use uppercase estimate tolerance modes only');
     expect(prompt).toContain('length mm/cm/m/km; mass mg/g/kg/t; time ms/s/min/h; volume ml/l');
-    expect(prompt).toContain('Option harmonization for predefined answer options:');
+    expect(prompt).toContain('Making the answer options consistent:');
     expect(prompt).toContain(
       'Length alignment: the correct option must not be noticeably longer or shorter than the distractors.',
     );
     expect(prompt).toContain('Use the length-bias z-score only as a rough internal signal');
     expect(prompt).toContain('roughly comparable to |z| > 1.5');
     expect(prompt).toContain(
-      'Prioritize semantic correctness, similar specificity, and syntactic parallelism over exact character-count matching.',
+      'Prioritise semantic correctness, similar specificity, and syntactic parallelism over exact character-count matching.',
     );
     expect(prompt).toContain('Syntactic alignment: options should use comparable grammatical form');
     expect(prompt).toContain(

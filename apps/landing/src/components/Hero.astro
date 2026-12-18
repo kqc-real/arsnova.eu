@@ -1,5 +1,5 @@
 ---
-import { appHomeUrl } from '@/config/github';
+import { appHomeUrl, SHOW_EU_HOSTING } from '@/config/github';
 import type { Locale, Messages } from '@/i18n';
 
 export interface Props {
@@ -30,7 +30,7 @@ const h = t.hero;
       {h.lead}
     </p>
     <p class="mx-auto mt-5 max-w-2xl text-sm font-semibold leading-7 text-landing-primary sm:text-base">
-      {h.trustLine}
+      {h.trustLine}{SHOW_EU_HOSTING && ` · ${h.euHosting}`}
     </p>
     <div class="mt-10 flex flex-col items-center justify-center gap-4 sm:flex-row sm:flex-wrap" id="start">
       <a href={appHomeUrl(locale)} class="landing-btn-primary w-full max-w-xs sm:w-auto">

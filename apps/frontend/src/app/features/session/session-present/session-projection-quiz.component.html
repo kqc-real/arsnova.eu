@@ -498,7 +498,9 @@
                   </section>
                 </div>
               } @else {
-                <p i18n="@@sessionPresent.quizCategorizationWaiting">Zuordnungen kommen live an.</p>
+                <p i18n="@@sessionPresent.quizCategorizationWaiting">
+                  Die Kategorisierungen erscheinen live.
+                </p>
               }
             } @else if (q.type === 'FREETEXT') {
               @if (isResults() && freetextTopAnswers().length) {
@@ -540,7 +542,7 @@
                 class="session-projection-quiz__round-comparison"
                 role="img"
                 i18n-aria-label="@@sessionHost.roundComparisonPeerInstructionAria"
-                aria-label="Vorher/Nachher-Vergleich Peer Instruction"
+                aria-label="Peer Instruction im Vorher-Nachher-Vergleich"
               >
                 @if (
                   q.roundComparison!.round1CorrectCount !== null &&
@@ -826,7 +828,7 @@
       <header class="session-projection-quiz__leaderboard-head">
         <mat-icon aria-hidden="true">leaderboard</mat-icon>
         <h1 id="presenter-results-leaderboard-heading" i18n="@@sessionPresent.leaderboardTitle">
-          Leaderboard
+          Rangliste
         </h1>
       </header>
       <div
@@ -927,7 +929,7 @@
         @if (teamLeaderboard().length > 0) {
           <mat-card appearance="outlined" class="session-projection-quiz__leaderboard-card">
             <mat-card-content>
-              <h2 i18n="@@sessionPresent.teamLeaderboardTitle">Team-Leaderboard</h2>
+              <h2 i18n="@@sessionPresent.teamLeaderboardTitle">Team-Rangliste</h2>
               @if (teamLeaderboard().length > leaderboardPreviewLimit) {
                 <p
                   class="session-projection-quiz__leaderboard-slice"
@@ -1023,7 +1025,7 @@
     >
       <span class="session-projection-quiz__emoji-reactions-label">
         <mat-icon aria-hidden="true">sentiment_satisfied</mat-icon>
-        <span i18n="@@sessionHost.emojiReactionsTitle">Reaktionen der Teilnehmenden</span>
+        <span i18n="@@sessionPresent.emojiReactionsTitle">Reaktionen der Teilnehmenden</span>
       </span>
       <span class="session-projection-quiz__emoji-reactions-list" role="list">
         @for (emoji of emojiOrder; track emoji) {

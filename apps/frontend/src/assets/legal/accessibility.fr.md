@@ -22,15 +22,15 @@ Lorsqu’une question comporte un compte à rebours, trois options sont disponib
 
 - **Standard :** compte à rebours commun de la session
 - **Temps ×10 :** temps de réponse personnel multiplié par dix
-- **Sans délai :** aucun compte à rebours personnel pendant la question en cours
+- **Sans limite :** aucun compte à rebours personnel pendant la question en cours
 
 Ton choix est enregistré pour la session et rétabli si tu la rejoins de nouveau.
 
-La personne qui anime la session en coordonne le déroulement commun. Lorsqu’elle publie les résultats, la question se termine pour l’ensemble des participantes et participants. Avant de changer de phase, elle peut voir si des personnes utilisent encore leur temps personnel. Après la fin du compte à rebours commun, un temps de réponse ×10 encore en cours ne peut être interrompu qu’après une confirmation explicite. Ce fonctionnement concilie les besoins individuels en matière de temps et le bon déroulement de la session commune.
+La personne qui anime la session en règle le déroulement pour tout le groupe. Lorsqu’elle publie les résultats, la question se termine pour l’ensemble des participantes et participants. Avant de changer de phase, elle peut voir si des personnes utilisent encore leur temps personnel. Une fois le compte à rebours commun terminé, la personne qui anime la session doit confirmer explicitement toute interruption du temps supplémentaire accordé avec l’option « Temps ×10 ». Ce fonctionnement concilie les besoins individuels en matière de temps et le bon déroulement de la session commune.
 
 ## Affichage et animations
 
-Pour les questions notées, tu peux masquer l’affichage des points en direct si la variation des points te déconcentre. Ta préférence reste enregistrée sur ton appareil.
+Pour les questions notées, tu peux masquer l’affichage des points en direct si leur évolution te déconcentre. Ta préférence reste enregistrée sur ton appareil.
 
 Si ton système utilise l’option **Réduire les animations** ou **Réduire les mouvements**, {{INSTANCE_HOST}} limite les animations décoratives. L’interface s’adapte également à la langue sélectionnée ainsi qu’aux affichages clair, sombre et à contraste élevé.
 
@@ -38,7 +38,7 @@ Un profil PDF/UA structuré est disponible pour les rapports de résultats. Il c
 
 ## Périmètre
 
-Ces informations concernent les fonctions d’{{INSTANCE_HOST}} et les documents générés par l’application. Les informations relatives à l’accessibilité des services externes liés sont fournies par leurs exploitants respectifs. La déclaration porte sur WCAG 2.2 AA ; elle ne revendique ni le niveau AAA ni une compatibilité universelle avec toutes les combinaisons d’appareils et de technologies d’assistance.
+Ces informations concernent les fonctions d’{{INSTANCE_HOST}} et les documents générés par l’application. Les informations relatives à l’accessibilité des services externes liés sont fournies par leurs exploitants respectifs. La déclaration porte sur les WCAG 2.2 de niveau AA ; elle ne revendique ni le niveau AAA ni une compatibilité universelle avec toutes les combinaisons d’appareils et de technologies d’assistance.
 
 ## Signaler un obstacle
 

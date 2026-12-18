@@ -190,8 +190,8 @@ export interface ServerStatusHelpDialogData {
                 class="status-help-dialog__copy status-help-dialog__copy--compact status-help-dialog__copy--after-strip"
                 i18n="@@app.footer.statusLoadStatusDisclaimer"
               >
-                Die Aktivität beschreibt die aktuelle Nutzung — nicht die technische Gesundheit des
-                Dienstes.
+                Die Aktivität zeigt, wie stark der Dienst gerade genutzt wird. Über die technische
+                Zuverlässigkeit sagt sie allein nichts aus.
               </p>
 
               <div
@@ -307,8 +307,8 @@ export interface ServerStatusHelpDialogData {
                               class="status-help-dialog__metric-hint"
                               i18n="@@app.footer.statusMetricOpenWeightLlmTopicLabelHint"
                             >
-                              Kurze Namen für ähnliche Fragen oder Freitextantworten in der
-                              Wortwolke »Thema«.
+                              Vergibt kurze Bezeichnungen für ähnliche Fragen oder Freitextantworten
+                              in der Themenansicht der Wortwolke.
                             </p>
                           </article>
                           <article class="status-help-dialog__metric">
@@ -336,7 +336,8 @@ export interface ServerStatusHelpDialogData {
                               class="status-help-dialog__metric-hint"
                               i18n="@@app.footer.statusMetricOpenWeightLlmLearningHint"
                             >
-                              Schlägt aus Quizfragen prüfbare Lernziele als Entwurf vor.
+                              Leitet aus Quizfragen überprüfbare Lernziele ab und schlägt sie als
+                              Entwurf vor.
                             </p>
                           </article>
                         </div>
@@ -386,9 +387,10 @@ export interface ServerStatusHelpDialogData {
                     class="status-help-dialog__copy status-help-dialog__copy--compact"
                     i18n="@@app.footer.statusTrafficHint"
                   >
-                    API-Anfragen/s nur im Zusammenhang mit Fehlerrate, Latenz und Live-Verbindungen.
-                    Hoher Verkehr allein bedeutet weder gute Nutzung noch Störung. Überwacht werden
-                    Kernaktionen (ohne Status-Polling).
+                    Betrachte die Zahl der API-Anfragen pro Sekunde zusammen mit der Fehlerrate, der
+                    Latenz und den Live-Verbindungen. Ein hohes Anfragevolumen allein belegt weder
+                    eine rege Nutzung noch eine Störung. Erfasst werden Kernaktionen ohne
+                    regelmäßige Statusabfragen.
                   </p>
                   <dl class="status-help-dialog__meta">
                     <div class="status-help-dialog__meta-item">
@@ -420,7 +422,8 @@ export interface ServerStatusHelpDialogData {
                         class="status-help-dialog__metric-hint"
                         i18n="@@app.footer.statusMetricAvgRpsHint"
                       >
-                        Durchschnitt überwachter Kernaktionen im beobachteten Fenster.
+                        Durchschnittliche Anzahl überwachter Kernaktionen pro Sekunde im
+                        Messzeitraum.
                       </p>
                     </article>
                     <article class="status-help-dialog__metric">
@@ -438,7 +441,8 @@ export interface ServerStatusHelpDialogData {
                         class="status-help-dialog__metric-hint"
                         i18n="@@app.footer.statusMetricPeakRpsHint"
                       >
-                        Höchster normalisierter 10-Sekunden-Bucket im Fenster.
+                        Höchste durchschnittliche Anzahl von Anfragen pro Sekunde in einem
+                        10-Sekunden-Abschnitt des Messzeitraums.
                       </p>
                     </article>
                     <article class="status-help-dialog__metric">
@@ -456,8 +460,9 @@ export interface ServerStatusHelpDialogData {
                         class="status-help-dialog__metric-hint"
                         i18n="@@app.footer.statusMetricErrorRateHint"
                       >
-                        Anteil Server- und Rate-Limit-Fehler an überwachten Anfragen. Clientfehler
-                        zählen getrennt und verschlechtern den Zustand nicht.
+                        Anteil der überwachten Anfragen mit Server- oder Rate-Limit-Fehlern.
+                        Clientfehler werden getrennt gezählt und beeinflussen den Betriebszustand
+                        nicht.
                       </p>
                     </article>
                     <article class="status-help-dialog__metric">
@@ -487,8 +492,8 @@ export interface ServerStatusHelpDialogData {
                         class="status-help-dialog__metric-hint"
                         i18n="@@app.footer.statusMetricLatencyHint"
                       >
-                        Inklusive fehlgeschlagener Requests. Bei kleiner Stichprobe keine
-                        Qualitätsaussage.
+                        Auch fehlgeschlagene Anfragen zählen. Bei kleinen Stichproben lässt sich die
+                        Qualität nicht zuverlässig beurteilen.
                       </p>
                     </article>
                     <article class="status-help-dialog__metric">
@@ -628,8 +633,8 @@ export interface ServerStatusHelpDialogData {
                     class="status-help-dialog__copy status-help-dialog__copy--compact"
                     i18n="@@app.footer.statusQualitySampleHint"
                   >
-                    Stichproben lokaler Kernaktionen. Kleine Stichproben gelten als unzureichend,
-                    fehlende Messungen als unbekannt — nie als Null.
+                    Stichproben lokaler Kernaktionen. Kleine Stichproben gelten als unzureichend.
+                    Fehlende Messwerte werden als unbekannt erfasst und niemals als null gewertet.
                   </p>
                   @if (s.sloSampleSizeLastMinute !== null) {
                     <dl class="status-help-dialog__meta status-help-dialog__meta--single">
@@ -720,8 +725,9 @@ export interface ServerStatusHelpDialogData {
                     class="status-help-dialog__copy status-help-dialog__copy--compact"
                     i18n="@@app.footer.statusActivityDisclaimer"
                   >
-                    Presence-Fenster: letzte Minuten. Kontext zur Nutzung, nicht alleinige Aussage
-                    über die Dienstgesundheit.
+                    Erfasst wird die Anwesenheit in den letzten Minuten. Die Werte zeigen die
+                    Nutzung, erlauben aber für sich allein keine Aussage zur Zuverlässigkeit des
+                    Dienstes.
                   </p>
                   <div class="status-help-dialog__metrics status-help-dialog__metrics--overview">
                     <article class="status-help-dialog__metric status-help-dialog__metric--key">
@@ -734,7 +740,7 @@ export interface ServerStatusHelpDialogData {
                         class="status-help-dialog__metric-hint"
                         i18n="@@app.footer.statusMetricActiveSessionsHint"
                       >
-                        Nutzbare Sessions mit Status ungleich beendet und mindestens fünf anwesenden
+                        Noch nicht beendete, nutzbare Sessions und mindestens fünf anwesenden
                         Teilnehmenden. Offenes Q&A nach Quizende zählt hier nicht.
                       </p>
                     </article>
@@ -801,7 +807,7 @@ export interface ServerStatusHelpDialogData {
                         class="status-help-dialog__metric-hint"
                         i18n="@@app.footer.statusMetricCompletedHint"
                       >
-                        Monotone Gesamtzahl beendeter Sessions
+                        Fortlaufende Gesamtzahl der beendeten Sessions
                       </p>
                     </article>
                   </div>
@@ -831,7 +837,7 @@ export interface ServerStatusHelpDialogData {
                         class="status-help-dialog__metric-hint"
                         i18n="@@app.footer.statusMetricVotesHint"
                       >
-                        Erfolgreiche Quizantworten im rollierenden Minutenfenster
+                        Erfolgreich übermittelte Quizantworten in den letzten 60 Sekunden
                       </p>
                     </article>
                     <article class="status-help-dialog__metric">
@@ -918,7 +924,7 @@ export interface ServerStatusHelpDialogData {
                 class="status-help-dialog__copy status-help-dialog__copy--compact"
                 i18n="@@app.footer.statusUsageIntro"
               >
-                Aggregierte, datensparsame Kennzahlen ohne Sessioncodes, Titel oder Personenbezüge.
+                Aggregierte, datensparsame Kennzahlen ohne Session-Codes, Titel oder Personenbezüge.
                 Zeitzone der Tageswerte: UTC.
               </p>
 
@@ -1052,8 +1058,8 @@ export interface ServerStatusHelpDialogData {
                     class="status-help-dialog__copy status-help-dialog__copy--compact status-help-dialog__copy--after-meta"
                     i18n="@@app.footer.statusUsageHistoryIncomplete"
                   >
-                    Die Historie der neuen Nutzungsaggregate ist noch unvollständig. Fehlende Werte
-                    werden nicht als 0 dargestellt.
+                    Für die neuen Nutzungskennzahlen liegen noch nicht für alle Zeiträume Daten vor.
+                    Fehlende Werte werden nicht als 0 dargestellt.
                   </p>
                 }
 
@@ -1270,7 +1276,8 @@ export interface ServerStatusHelpDialogData {
                           class="status-help-dialog__metric-hint"
                           i18n="@@app.footer.statusMetricQaQuestionsTotalHint"
                         >
-                          Erstmalig gespeicherte Fragen seit Beginn der Erfassung (purge-sicher)
+                          Seit Erfassungsbeginn erstmals gespeicherte Fragen. Auch später gelöschte
+                          Fragen bleiben mitgezählt.
                         </p>
                       </article>
                       <article class="status-help-dialog__metric status-help-dialog__metric--wide">
@@ -1285,8 +1292,7 @@ export interface ServerStatusHelpDialogData {
                           class="status-help-dialog__metric-hint"
                           i18n="@@app.footer.statusMetricLargestQaCollectionHint"
                         >
-                          Höchster gleichzeitig gespeicherter Fragenbestand seit Beginn der
-                          Erfassung
+                          Größte Anzahl gleichzeitig gespeicherter Fragen seit Erfassungsbeginn
                         </p>
                       </article>
                     </div>
@@ -1392,9 +1398,9 @@ export interface ServerStatusHelpDialogData {
                         class="status-help-dialog__copy status-help-dialog__copy--compact"
                         i18n="@@app.footer.statusMetricGroupSizeHint"
                       >
-                        Klassierte Häufigkeitsverteilung der Sessions nach Zahl der Teilnahmen.
-                        Median und Quartile sind aus den Klassenmitten genähert (XS: 6, S: 20, M:
-                        66, L: 200, XL: 301).
+                        Die Sessions sind nach der Anzahl der Teilnahmen gruppiert. Median und
+                        Quartile werden anhand der Klassenmitten geschätzt (XS: 6, S: 20, M: 66, L:
+                        200, XL: 301).
                       </p>
                       <dl class="status-help-dialog__meta status-help-dialog__meta--size">
                         <div class="status-help-dialog__meta-item">
@@ -1646,7 +1652,9 @@ export interface ServerStatusHelpDialogData {
                     class="status-help-dialog__section-title status-help-dialog__section-title--with-icon"
                   >
                     <mat-icon aria-hidden="true">history</mat-icon>
-                    <span i18n="@@app.footer.statusJoinLegacyTitle">Join-Rekorde (Legacy)</span>
+                    <span i18n="@@app.footer.statusJoinLegacyTitle"
+                      >Beitrittsrekorde (bisherige Erfassung)</span
+                    >
                   </span>
                 </summary>
                 @if (joinLegacyExpanded()) {
@@ -1671,12 +1679,12 @@ export interface ServerStatusHelpDialogData {
                           class="status-help-dialog__section-title status-help-dialog__section-title--with-icon"
                         >
                           <mat-icon aria-hidden="true">trophy</mat-icon>
-                          <span i18n="@@help.statsTitle">Höchste Join-Teilnahme einer Session</span>
+                          <span i18n="@@help.statsTitle">Meiste Beitritte in einer Session</span>
                         </h4>
                         <p class="status-help-dialog__record-hint" i18n="@@help.statsHint">
-                          Lebenszeit-Höchstwert: Summe aller erstmaligen Beitritte in einer
-                          einzelnen Session. Wiedereintritte erhöhen den Wert nicht. Keine
-                          gleichzeitige Anwesenheit.
+                          Höchste Zahl erstmaliger Beitritte in einer einzelnen Session seit
+                          Erfassungsbeginn. Wiederholte Beitritte zählen nicht mit. Die Personen
+                          müssen nicht gleichzeitig anwesend gewesen sein.
                         </p>
                         @if (recordUpdatedFormatted(); as dateLabel) {
                           <p class="status-help-dialog__record-asof">
@@ -1693,7 +1701,9 @@ export interface ServerStatusHelpDialogData {
                         <p class="status-help-dialog__record-number">
                           {{ formatCount(s.maxParticipantsSingleSession) }}
                         </p>
-                        <p class="status-help-dialog__record-unit" i18n="@@help.statsUnit">Joins</p>
+                        <p class="status-help-dialog__record-unit" i18n="@@help.statsUnit">
+                          Beitritte
+                        </p>
                       </div>
                     </section>
 
@@ -1707,7 +1717,7 @@ export interface ServerStatusHelpDialogData {
                       >
                         <mat-icon aria-hidden="true">insights</mat-icon>
                         <span i18n="@@app.footer.statusDailyHistoryTitle"
-                          >Join-Höchststände je Tag</span
+                          >Tageshöchstwerte der Beitritte</span
                         >
                       </h4>
                       <p
@@ -1730,7 +1740,7 @@ export interface ServerStatusHelpDialogData {
                             </div>
                             <strong
                               >{{ statsFmt.median }}
-                              <span i18n="@@help.statsUnit">Joins</span></strong
+                              <span i18n="@@help.statsUnit">Beitritte</span></strong
                             >
                             <p
                               class="status-help-dialog__metric-hint"
@@ -1747,13 +1757,14 @@ export interface ServerStatusHelpDialogData {
                               >
                             </div>
                             <strong
-                              >{{ statsFmt.iqr }} <span i18n="@@help.statsUnit">Joins</span></strong
+                              >{{ statsFmt.iqr }}
+                              <span i18n="@@help.statsUnit">Beitritte</span></strong
                             >
                             <p
                               class="status-help-dialog__metric-hint"
                               i18n="@@app.footer.statusDailyHistoryIqrHint"
                             >
-                              Q3−Q1 der täglichen Join-Höchststände
+                              Q3−Q1 der täglichen Höchstwerte der Beitritte
                             </p>
                           </article>
                           <article class="status-help-dialog__metric">
@@ -1762,13 +1773,14 @@ export interface ServerStatusHelpDialogData {
                               <span i18n="@@app.footer.statusDailyHistoryMax">Maximum</span>
                             </div>
                             <strong
-                              >{{ statsFmt.max }} <span i18n="@@help.statsUnit">Joins</span></strong
+                              >{{ statsFmt.max }}
+                              <span i18n="@@help.statsUnit">Beitritte</span></strong
                             >
                             <p
                               class="status-help-dialog__metric-hint"
                               i18n="@@app.footer.statusDailyHistoryMaxHint"
                             >
-                              Höchster Tages-Join-Stand im 100-Tage-Fenster
+                              Höchster Tageswert der Beitritte in den letzten 100 Tagen
                             </p>
                           </article>
                         </div>
@@ -1779,7 +1791,7 @@ export interface ServerStatusHelpDialogData {
                           class="status-help-dialog__history-canvas"
                           role="img"
                           i18n-aria-label="@@app.footer.statusDailyHistoryChartAria"
-                          aria-label="Verlauf der Join-Höchststände"
+                          aria-label="Verlauf der Tageshöchstwerte der Beitritte"
                         ></canvas>
                       </div>
                     </section>
@@ -2099,9 +2111,9 @@ export class ServerStatusHelpDialogComponent {
 
     const renderer = await this.getChartRenderer();
     await renderer.render(stats.dailyHighscores, canvas, this.locale, {
-      dataset: $localize`:@@app.footer.statusChartDatasetJoinRecord:Join-Höchststand`,
+      dataset: $localize`:@@app.footer.statusChartDatasetJoinRecord:Höchstzahl der Beitritte`,
       xAxis: $localize`:@@app.footer.statusChartAxisDate:Datum (UTC)`,
-      yAxis: $localize`:@@app.footer.statusChartAxisParticipants:Joins (kumulativ)`,
+      yAxis: $localize`:@@app.footer.statusChartAxisParticipants:Beitritte (kumulativ)`,
     });
   }
 

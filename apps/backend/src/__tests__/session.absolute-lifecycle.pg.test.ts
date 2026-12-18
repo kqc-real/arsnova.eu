@@ -458,6 +458,49 @@ describe.skipIf(!RUN_PG)('absolute session lifecycle (PostgreSQL)', () => {
     expect(persisted.rows[0]).toMatchObject({ title: 'Nur Titel', revision: 2 });
   });
 
+  it('erlaubt Preset-Wechsel mit genau einer Revision nur in laufenden Sessions', async () => {
+    const id = randomUUID();
+    sessionIds.push(id);
+    const inserted = await primary.query(
+      `INSERT INTO "Session" (id, code, status, preset)
+       VALUES ($1, $2, 'ACTIVE', 'PLAYFUL')
+       RETURNING "startedAt", "expiresAt"`,
+      [id, uniqueSessionCode()],
+    );
+    const changePreset = (preset: string, increment = 1) =>
+      primary.query(
+        `UPDATE "Session"
+         SET preset = $2, "sessionLifecycleRevision" = "sessionLifecycleRevision" + $3
+         WHERE id = $1
+         RETURNING preset, "sessionLifecycleRevision" AS revision, "startedAt", "expiresAt"`,
+        [id, preset, increment],
+      );
+
+    expect((await changePreset('SERIOUS')).rows[0]).toEqual({
+      ...inserted.rows[0],
+      preset: 'SERIOUS',
+      revision: 1,
+    });
+    await expect(changePreset('SERIOUS')).rejects.toThrow(/ARSNOVA_SESSION_LIFECYCLE_IMMUTABLE/);
+    await expect(changePreset('PLAYFUL', 2)).rejects.toThrow(
+      /ARSNOVA_SESSION_CHANNEL_REVISION_REQUIRED/,
+    );
+    await expect(
+      primary.query(
+        `UPDATE "Session" SET preset = 'PLAYFUL', "startedAt" = "startedAt" + INTERVAL '1 second'
+         WHERE id = $1`,
+        [id],
+      ),
+    ).rejects.toThrow(/ARSNOVA_SESSION_LIFECYCLE_IMMUTABLE/);
+    expect((await changePreset('PLAYFUL')).rows[0]).toEqual({
+      ...inserted.rows[0],
+      preset: 'PLAYFUL',
+      revision: 2,
+    });
+    await primary.query(`UPDATE "Session" SET status = 'FINISHED' WHERE id = $1`, [id]);
+    await expect(changePreset('SERIOUS')).rejects.toThrow(/ARSNOVA_SESSION_ENDED/);
+  });
+
   it('lässt Join und Q&A-Beitrag nach Quiz-FINISHED zu, solange der Kanal offen ist', async () => {
     const sessionId = randomUUID();
     const firstParticipantId = randomUUID();

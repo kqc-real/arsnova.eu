@@ -3,12 +3,35 @@
 These rules apply to English user-facing copy across arsnova.eu. They complement
 [ADR-0008](../architecture/decisions/0008-i18n-internationalization.md), the
 [styleguide](STYLEGUIDE.md), and the [Angular i18n workflow](../I18N-ANGULAR.md).
-German remains the source language. Preserve the intended behavior and write
+German remains the source language. Preserve the intended behaviour and write
 natural English rather than following German sentence structure.
 
-Use **US English**: **color**, **organization**, **prioritize**, **categorization**,
-**canceled**, and **neighbor**. Technical keys, enum values, IDs, code samples,
+Use **British English (`en-GB`)**: **colour**, **organisation**, **prioritise**, **categorisation**,
+**cancelled**, and **neighbour**. Technical keys, enum values, IDs, code samples,
 URLs, and proper names keep their original spelling.
+
+## British English in context
+
+Use the wording a UK host or participant would expect in that setting. Keep
+the language accessible to international readers. Prefer “Would you take part
+again?” in a session rating and “Compare answers with the person next to you”
+during a discussion. Keep encouragement short, for example “Spot on!” in the
+Gamification preset. Avoid idioms that imply a second attempt is available.
+
+- Use **marking**, **full marks** and **partial marks** for assessing an answer.
+  Use **points** for quiz scores, streaks and leaderboards. A **grade** describes
+  a level of attainment, not the points earned for an individual answer.
+- **Accepted answers** are the variants used to mark a short answer. A **model
+  answer** is an example of a good response. For structured tasks show the
+  **correct order**, **correct pairs** or **correct categories**.
+- Hosts enable **Extra time**. Participants open **Adjust time** and choose
+  **Standard**, **10× time** or **No timer**. A participant with no timer can still only
+  answer while the host keeps the question open.
+- Prefer **lecture theatre** for a university venue and **revision** for
+  preparing for an exam. Keep **semester** when the reporting period actually
+  follows semester dates. Avoid assuming that every host is a lecturer.
+- Use **per cent** when writing the unit out in full and **%** in compact
+  results. Use **practise** as a verb and **practice** as a noun.
 
 ## Product terminology
 
@@ -39,8 +62,8 @@ URLs, and proper names keep their original spelling.
 | PDF document used for follow-up | **Debriefing report**                                        | Mixing **debrief plan**, **results PDF**, and **debriefing report** for one action      |
 | Plan section inside the report  | **Debriefing plan**                                          | Using this term as an alternate name for every export action                            |
 | Accessible PDF option           | **Accessible (PDF/UA-1)**                                    | Literal **Barrier-free**                                                                |
-| Single Choice / Multiple Choice | **Single choice**, **Multiple choice**                       | Inconsistent capitalization or different names in preview and PDF                       |
-| Other structured formats        | **Matching**, **Ordering**, **Categorization**               | **Attribution**, **association elements**, or **sequence question** as competing labels |
+| Single Choice / Multiple Choice | **Single choice**, **Multiple choice**                       | Inconsistent capitalisation or different names in preview and PDF                       |
+| Other structured formats        | **Matching**, **Ordering**, **Categorisation**               | **Attribution**, **association elements**, or **sequence question** as competing labels |
 | Schätzfrage                     | **Numeric estimate**, **numeric estimation question**        | Switching to **numerical estimate** in the same type selector                           |
 | Local style labels              | **Business**, **Gamification**                               | Replacing established labels with **Professional**, **Serious**, or **Gamified**        |
 | Session code                    | **6-character code**                                         | **6-digit code**: codes can contain letters                                             |
@@ -89,13 +112,16 @@ initial configuration values.
 - Use verbs for actions: **Save**, **Publish**, **Delete**, **Try again**. Quote
   the actual visible label in instructions. For example, the quiz card uses
   **Start**, so its help text must not invent a different button name.
-- Use an Oxford comma in lists of three or more items.
+- Use a serial comma when it helps clarify a list. In a simple list it is optional.
 - Check subject–verb agreement, singular/plural forms, articles, and the noun
   modified by a phrase. Change the whole sentence when a word substitution
   changes its meaning.
-- Prefer short sentences to long strings of dashes. When useful, use an em dash
-  without surrounding spaces. An en dash can separate paired labels.
-- Use US quotation marks **“…”** around control labels and dynamic names.
+- Prefer short sentences. For an aside or a break between labels, use a spaced
+  en dash (–), as in **live polls – all in one app**. Keep ranges closed up
+  (**1–5**). A standalone missing value is a data marker, not punctuation.
+- Place commas and full stops outside quoted labels, as in **Select “Save”.**
+  Include a punctuation mark inside only when it belongs to the quoted text.
+- Use double quotation marks **“…”** around control labels and dynamic names.
   Preserve the separate i18n markup around dynamic quoted values.
 - Prefer typographic apostrophes in authored prose. Existing `&apos;` entities
   are valid. Never alter apostrophes or braces that are part of ICU syntax,
@@ -103,7 +129,7 @@ initial configuration values.
 - Keep the full accessible name when shortening a visible label, for example
   **Objectives** or **Generate**. Check the real layout at 320 px.
 
-## Preserve the actual behavior
+## Preserve the actual behaviour
 
 Read the implementation and nearby tests before translating stateful copy.
 Follow the full sequence: action, pending, success, rejection or timeout, then
@@ -122,7 +148,7 @@ Keep these distinctions clear:
   whether retry continues or starts again; do not imply existing drafts vanish.
 - Effective-vote scoring uses a replacement second-round answer when submitted.
   Copy must not change the scoring rule or imply that confidence affects points.
-- Pseudonymous participation, anonymous display, and anonymized data are different
+- Pseudonymous participation, anonymous display, and anonymised data are different
   concepts. Preserve the legal source’s qualifications and retention periods.
 
 The [report glossary](../features/session-export-pdf-i18n-glossary.md) defines
@@ -137,7 +163,7 @@ complete measure of learning or a person’s ability.
 | `apps/frontend/src/locale/messages.en.xlf`                                                  | Navigation, host/participant/presenter views, settings, results, help, ARIA names, SEO, and loading/empty/error states |
 | Locale-specific Frontend/Backend TypeScript                                                 | Sort help, summary fallbacks, and learning-objective generation limitations outside XLF                                |
 | `apps/frontend/scripts/apply-demo-quiz-locale-strings.mjs` and `quiz-demo-showcase.en.json` | Demo title, introduction, questions, answers, image descriptions, and generator output                                 |
-| `libs/session-export-report/src/labels-locale.util.ts`                                      | Curated `EN_LABELS`, in addition to their app-catalog equivalents                                                      |
+| `libs/session-export-report/src/labels-locale.util.ts`                                      | Curated `EN_LABELS`, in addition to their app-catalogue equivalents                                                    |
 | Both English demo PDFs                                                                      | Actual rendered text, charts, tables, pagination, and accessibility profile                                            |
 | `scripts/load/demo-quiz-classroom-30.mjs`                                                   | Authored sample responses used to generate the demo reports                                                            |
 | `apps/frontend/src/assets/legal/*.en.md`                                                    | Legal notice, privacy policy, accessibility statement, and their UI references                                         |
@@ -149,9 +175,9 @@ The landing site and live app describe different hosting contexts. Do not replac
 one set of legal pages with the other. Preserve provider details, URLs, legal
 references, deadlines, and qualifications when improving legal wording.
 
-English report labels are maintained in both `EN_LABELS` and the Angular catalog.
+English report labels are maintained in both `EN_LABELS` and the Angular catalogue.
 The locale-label regression test compares all effective English report labels to
-the actual `$localize` bindings. Update both sources. Do not assume a catalog
+the actual `$localize` bindings. Update both sources. Do not assume a catalogue
 edit automatically overwrites curated report labels.
 
 For the fixed demo, edit the generator and regenerate its JSON. Preserve question
@@ -167,8 +193,8 @@ when demo or report copy changes, render all pages, and validate PDF/UA.
 - Do not translate user-authored quiz content. The fixed demo is a deliberate
   exception. Changes to German UI wording require all five locales; English-only
   language improvements do not require rewriting the other languages.
-- Run `npm run check:i18n -w @arsnova/frontend`, appropriate tests, and the localized
-  build. A passing catalog check proves structural consistency, not idiomatic
+- Run `npm run check:i18n -w @arsnova/frontend`, appropriate tests, and the localised
+  build. A passing catalogue check proves structural consistency, not idiomatic
   language or accessibility.
 - For landing changes, build the landing, run `test:i18n`, and test the new links
   and real mobile layout. Include metadata and structured data in the review.
@@ -179,4 +205,4 @@ when demo or report copy changes, render all pages, and validate PDF/UA.
 
 For local development, root `npm run dev` defaults to German. Use
 `npm run dev:en` for English and `npm run dev:de` for German. See the
-[development workflow](../I18N-ANGULAR.md) for localized builds and previews.
+[development workflow](../I18N-ANGULAR.md) for localised builds and previews.

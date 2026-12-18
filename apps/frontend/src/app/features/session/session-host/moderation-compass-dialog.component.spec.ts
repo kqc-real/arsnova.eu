@@ -193,10 +193,10 @@ describe('ModerationCompassDialogComponent', () => {
       [...details[0]!.querySelectorAll('li')].map((basis) => basis.textContent?.trim()),
     ).toEqual([
       'Grundlage: automatische Einordnung der Fragen. Unterscheidet Fragen zum Inhalt, zum Ablauf und zur Technik.',
-      'Grundlage: Beiträge aus der Themenwolke. Beiträge nach ähnlicher Bedeutung gruppiert',
+      'Grundlage: Beiträge aus der Themenwolke. Beiträge mit ähnlicher Bedeutung gruppiert',
     ]);
     expect(details[1]!.querySelector('p')?.textContent).toContain(
-      'Der Moderationskompass nutzt Regeln',
+      'Der Moderationskompass gibt nach festen Regeln Hinweise',
     );
   });
 
@@ -209,7 +209,7 @@ describe('ModerationCompassDialogComponent', () => {
     );
     expect(text).toContain('Du entscheidest, was du als Nächstes aufgreifst.');
     expect(text).not.toContain(
-      'Wähle einen Eintrag, um die zugehörige Frage, Wortwolke, das Ergebnis oder die Rückmeldung zu öffnen.',
+      'Wähle einen Eintrag, um die zugehörige Frage, die Wortwolke, das Ergebnis oder die Rückmeldung zu öffnen.',
     );
     expect(text).not.toContain('Aus der Live-Runde');
     expect(text).not.toContain('Die automatische Sortierung der Fragen ist aus.');
@@ -272,7 +272,7 @@ describe('ModerationCompassDialogComponent', () => {
     ).toContain('Fass die häufigsten Themen kurz zusammen.');
     expect(text).toContain('Aus der Live-Runde');
     expect(text).toContain(
-      'Wähle einen Eintrag, um die zugehörige Frage, Wortwolke, das Ergebnis oder die Rückmeldung zu öffnen.',
+      'Wähle einen Eintrag, um die zugehörige Frage, die Wortwolke, das Ergebnis oder die Rückmeldung zu öffnen.',
     );
     expect(text).toContain('Wortwolke');
     expect(fixture.nativeElement.querySelectorAll('.moderation-compass-card')).toHaveLength(1);
@@ -760,7 +760,7 @@ describe('ModerationCompassDialogComponent', () => {
     expect(text).toContain('Fragen zusammenfassen');
     expect(text).toContain('Das Wesentliche auf einen Blick');
     expect(text).toContain(
-      'Verschaffe dir einen Überblick über wichtige offene Fragen, gestützt auf die tatsächlichen Beiträge.',
+      'Verschaffe dir anhand der Beiträge einen Überblick über die wichtigsten offenen Fragen.',
     );
     expect(text).not.toContain('Es gibt eine Frage zur Klausur.');
     expect(text).not.toContain('Mögliche nächste Schritte');
@@ -817,7 +817,7 @@ describe('ModerationCompassDialogComponent', () => {
     {
       mode: 'legacy-text',
       reason: 'adapter_incompatible',
-      origin: 'Zusammenfassung über den älteren Modellpfad',
+      origin: 'Zusammenfassung mit dem früheren Modellverfahren',
       notice: 'Der verfügbare Dienst unterstützt die ausführliche Zusammenfassung nicht.',
     },
     {
@@ -944,7 +944,13 @@ describe('ModerationCompassDialogComponent', () => {
       expect(card.querySelector('[role="status"]')?.textContent).toContain(notice);
       expect(card.textContent?.split(notice)).toHaveLength(2);
       expect(card.textContent).not.toContain('Regelbasierter Überblick');
-      for (const limitation of limitations) expect(card.textContent).toContain(limitation);
+      for (const limitation of limitations) {
+        expect(card.textContent).toContain(
+          limitation === 'Nur sichtbare Q&A-Fragen, keine Teilnehmendenbewertung.'
+            ? 'Die Zusammenfassung berücksichtigt nur sichtbare Q&A-Fragen und bewertet keine Teilnehmenden.'
+            : limitation,
+        );
+      }
     },
   );
 
@@ -1235,7 +1241,7 @@ describe('ModerationCompassDialogComponent', () => {
     fixture.detectChanges();
 
     const text = fixture.nativeElement.textContent as string;
-    expect(text).toContain('Geh langsamer oder frag, wer nicht mehr folgt.');
+    expect(text).toContain('Sprich langsamer oder frag nach, wer nicht mehr folgen kann.');
     expect(text).toContain('Es gibt eine Frage zur Klausur.');
     expect(text).not.toContain('Mögliche nächste Schritte');
     expect(text).not.toContain('Klär die Klausurfragen zuerst.');
@@ -1286,7 +1292,7 @@ describe('ModerationCompassDialogComponent', () => {
     const text = fixture.nativeElement.textContent as string;
     expect(text).toContain('Wie berechnet man den Median?');
     expect(text).toContain('Zusammenfassung aus Originalbeiträgen');
-    expect(text).toContain('keine Teilnehmendenbewertung');
+    expect(text).toContain('bewertet keine Teilnehmenden');
     expect(text).not.toMatch(
       /KI-Zusammenfassungen|Inferenzserver|Sprachmodell|Qwen|Technische Modelldaten/,
     );

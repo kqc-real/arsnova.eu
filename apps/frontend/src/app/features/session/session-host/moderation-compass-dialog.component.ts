@@ -783,7 +783,7 @@ export class ModerationCompassDialogComponent {
   nextStepText(reason: ModerationCompassNextStepReason | undefined): string | null {
     switch (reason) {
       case 'pending-qa':
-        return $localize`:@@sessionHost.moderationNextPending:Schau zuerst in die Fragen, die noch auf Freigabe warten.`;
+        return $localize`:@@sessionHost.moderationNextPending:Sieh dir zuerst die Fragen an, die noch auf Freigabe warten.`;
       case 'quiz-confusion':
         return $localize`:@@sessionHost.moderationNextQuiz:Erkläre kurz die Lösung und die typischen Fehler.`;
       case 'quiz-survey':
@@ -795,13 +795,13 @@ export class ModerationCompassDialogComponent {
       case 'quiz-mention':
         return this.privateInference.available()
           ? $localize`:@@sessionHost.moderationNextMention:Einzelne Antworten passen zu keinem häufigen Thema. Du musst sie nicht alle besprechen.`
-          : $localize`:@@sessionHost.moderationNextMention.withoutInference:Einzelne Antworten gehören keiner größeren Gruppe an. Du kannst sie bei Bedarf besprechen.`;
+          : $localize`:@@sessionHost.moderationNextMention.withoutInference:Einzelne Antworten lassen sich keiner größeren Gruppe zuordnen. Du kannst sie bei Bedarf besprechen.`;
       case 'controversy':
         return $localize`:@@sessionHost.moderationNextFriction:Geh kurz auf Fragen mit geteilten Stimmen ein.`;
       case 'tempo':
-        return $localize`:@@sessionHost.moderationNextTempo:Geh langsamer oder frag, wer nicht mehr folgt.`;
+        return $localize`:@@sessionHost.moderationNextTempo:Sprich langsamer oder frag nach, wer nicht mehr folgen kann.`;
       case 'tempo-slow':
-        return $localize`:@@sessionHost.moderationNextTempoSlow:Die Gruppe kann schneller. Du kannst das Tempo anziehen.`;
+        return $localize`:@@sessionHost.moderationNextTempoSlow:Die Gruppe wünscht sich ein höheres Tempo. Du kannst schneller weitermachen.`;
       case 'tempo-mixed':
         return $localize`:@@sessionHost.moderationNextTempoMixed:Die Rückmeldungen sind gemischt. Frag kurz nach, woran es liegt.`;
       case 'feedback':

@@ -1,0 +1,109 @@
+# Upstreams are maintained by arsnova-nginx-pools.
+log_format arsnova_privacy '$remote_addr - - [$time_local] "$request_method $uri $server_protocol" $status $body_bytes_sent';
+
+map $http_accept_language $export_language {
+    default de;
+    ~*^en en;
+    ~*^es es;
+    ~*^fr fr;
+    ~*^it it;
+}
+
+# Date allowlist in the server's Europe/Berlin timezone. Fail closed after expiry.
+map $time_iso8601 $export_active {
+    default 0;
+    @DAYS@
+}
+
+server {
+    listen 80;
+    listen [::]:80;
+    server_name arsnova.click www.arsnova.click staging.arsnova.eu;
+    access_log off;
+    location ^~ /.well-known/acme-challenge/ { root /var/www/certbot; }
+    location / {
+        if ($host = staging.arsnova.eu) { return 301 https://staging.arsnova.eu/; }
+        return 301 "https://arsnova.click/#export";
+    }
+}
+
+server {
+    listen 443 ssl http2;
+    listen [::]:443 ssl http2;
+    server_name staging.arsnova.eu;
+    ssl_certificate /etc/letsencrypt/live/staging.arsnova.eu/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/staging.arsnova.eu/privkey.pem;
+    include /etc/letsencrypt/options-ssl-nginx.conf;
+    ssl_dhparam /etc/letsencrypt/ssl-dhparams.pem;
+    if ($host != staging.arsnova.eu) { return 421; }
+    auth_basic "arsnova staging";
+    auth_basic_user_file /etc/nginx/arsnova-staging.htpasswd;
+    add_header X-Robots-Tag "noindex, nofollow, noarchive" always;
+    add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
+    add_header X-Frame-Options "SAMEORIGIN" always;
+    add_header X-Content-Type-Options nosniff always;
+    add_header Referrer-Policy strict-origin-when-cross-origin always;
+    add_header Permissions-Policy "camera=(), microphone=(), geolocation=()" always;
+    access_log /var/log/nginx/arsnova_staging_access.log arsnova_privacy;
+    client_max_body_size 8m;
+
+    location / {
+        include /etc/nginx/snippets/arsnova-stage-proxy.conf;
+        proxy_pass http://app_http;
+        proxy_read_timeout 1260s;
+    }
+    location /trpc-ws {
+        include /etc/nginx/snippets/arsnova-stage-proxy.conf;
+        proxy_pass http://app_ws_trpc/;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection "upgrade";
+        proxy_read_timeout 86400;
+    }
+    location = /yjs-ws { return 404; }
+    location ^~ /yjs-ws/ {
+        error_log /dev/null crit;
+        include /etc/nginx/snippets/arsnova-stage-proxy.conf;
+        proxy_pass http://app_ws_yjs/;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection "upgrade";
+        proxy_read_timeout 86400;
+    }
+}
+
+server {
+    listen 443 ssl http2;
+    listen [::]:443 ssl http2;
+    server_name arsnova.click www.arsnova.click;
+    ssl_certificate /etc/letsencrypt/live/arsnova.click/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/arsnova.click/privkey.pem;
+    include /etc/letsencrypt/options-ssl-nginx.conf;
+    ssl_dhparam /etc/letsencrypt/ssl-dhparams.pem;
+    access_log off;
+    error_log /dev/null crit;
+    add_header X-Robots-Tag "noindex, nofollow, noarchive" always;
+    add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
+    add_header X-Content-Type-Options nosniff always;
+    add_header Referrer-Policy no-referrer always;
+    add_header Cache-Control "no-store" always;
+    add_header Content-Security-Policy "default-src 'self'; connect-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'self'; form-action 'none'" always;
+    root /var/www/arsnova-export;
+    # Disable old Angular service workers even after the transition.
+    location ~ ^/(de|en|fr|es|it)/ngsw-worker\.js$ {
+        try_files /$1/safety-worker.js =404;
+    }
+    location ~ ^/(de|en|fr|es|it)/ngsw\.json$ { return 404; }
+    location ~ ^/(trpc|yjs-ws|api|admin) { return 404; }
+    location ~ ^/(?<export_locale>de|en|fr|es|it)/$ {
+        if ($export_active = 0) { return 301 "https://arsnova.eu/#home"; }
+        if ($host = www.arsnova.click) { return 302 "https://arsnova.click/#export"; }
+        try_files /$export_locale/export.html =404;
+    }
+    location ~ ^/(de|en|fr|es|it)/.+\.(js|css|woff2?|svg|png|ico)$ {
+        if ($export_active = 0) { return 404; }
+        try_files $uri =404;
+    }
+    location / {
+        if ($export_active = 0) { return 301 "https://arsnova.eu/#home"; }
+        return 302 "https://arsnova.click/$export_language/#export";
+    }
+}

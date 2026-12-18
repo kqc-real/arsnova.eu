@@ -267,7 +267,7 @@
               <mat-checkbox
                 formControlName="showQuestionTypeIndicators"
                 i18n="@@quizSettings.showQuestionTypeIndicators"
-                >Single-/Multiple-Choice an Antwort-Badges erkennen</mat-checkbox
+                >Einfach- oder Mehrfachauswahl an den Antworten kennzeichnen</mat-checkbox
               >
               <mat-checkbox
                 i18n="@@quizForm.defaultTimerEnabled"
@@ -311,7 +311,7 @@
                       formControlName="timerScaleByDifficulty"
                       i18n="@@quizForm.timerScaleByDifficultyLabel"
                     >
-                      Fragezeit nach Schwierigkeit anpassen
+                      Antwortzeit an die Schwierigkeit anpassen
                     </mat-checkbox>
                     <div
                       class="quiz-edit-form__timer-scale"
@@ -348,9 +348,10 @@
                 <div class="quiz-edit-form__timer-accommodation-body">
                   <p i18n="@@quizForm.timerAccommodationHint">
                     Zusätzliche Antwortzeit gleicht Barrieren aus – etwa bei Legasthenie,
-                    Dyskalkulie, Seh- oder motorischen Beeinträchtigungen sowie bei der Nutzung
-                    assistiver Technologien wie Screenreadern. Lass »10× Zeit« und »Ohne Frist«
-                    deshalb wählbar, damit alle ihr Wissen unter fairen Bedingungen zeigen können.
+                    Dyskalkulie, Sehbeeinträchtigungen oder motorischen Einschränkungen sowie bei
+                    der Nutzung assistiver Technologien wie Screenreadern. Lass »10× Zeit« und »Ohne
+                    Frist« deshalb wählbar, damit alle ihr Wissen unter fairen Bedingungen zeigen
+                    können.
                   </p>
                   <p i18n="@@quizForm.timerAccommodationScore">
                     Nach dem regulären Countdown sind höchstens die Punkte der letzten
@@ -421,9 +422,9 @@
                 class="quiz-edit-form__fieldset-hint"
                 i18n="@@quizSettings.shuffleAnswerOptionsHint"
               >
-                Ausgeschaltet bleibt die Reihenfolge aus dem Editor für alle Single-Choice-,
-                Multiple-Choice- und Umfragefragen erhalten. Host und Präsentation verwenden immer
-                diese Reihenfolge.
+                Wenn du diese Option ausschaltest, bleibt die Reihenfolge aus dem Editor für alle
+                Single-Choice-, Multiple-Choice- und Umfragefragen erhalten. Host und Präsentation
+                verwenden immer diese Reihenfolge.
               </p>
               <mat-checkbox formControlName="readingPhaseEnabled" i18n>
                 Lesephase vor dem Antworten
@@ -482,7 +483,7 @@
                         >Ohne Eintrag: Team A, B, C …</mat-hint
                       >
                       @if (teamNamesTextControl.hasError('tooManyTeamNames')) {
-                        <mat-error i18n>Gib höchstens so viele Namen wie Teams an.</mat-error>
+                        <mat-error i18n>Gib höchstens einen Namen pro Team an.</mat-error>
                       }
                       @if (teamNamesTextControl.hasError('duplicateTeamNames')) {
                         <mat-error i18n>Jeder Team-Name darf nur einmal vorkommen.</mat-error>
@@ -531,7 +532,7 @@
                   freiwillig bei dir einreichen können.
                 </p>
                 <mat-form-field appearance="outline">
-                  <mat-label i18n="@@quiz.bonusTopRanksLabel">Anzahl Top-Plätze</mat-label>
+                  <mat-label i18n="@@quiz.bonusTopRanksLabel">Anzahl der Spitzenplätze</mat-label>
                   <input
                     matInput
                     type="number"
@@ -733,8 +734,8 @@
               Selbsteinschätzung
             </legend>
             <p class="quiz-edit-form__fieldset-hint" i18n="@@quizEdit.confidenceConfigHint">
-              Teilnehmende geben nach ihrer Antwort an, wie sicher sie sind. Beeinflusst nicht die
-              Punktevergabe.
+              Teilnehmende geben nach ihrer Antwort an, wie sicher sie sind. Das hat keinen Einfluss
+              auf die Punktzahl.
             </p>
             <app-info-landing-link
               class="quiz-edit-form__info-landing"
@@ -956,7 +957,7 @@
             </div>
             <mat-form-field appearance="outline">
               <mat-label i18n="@@quizEdit.numericEstimateAbsoluteReferenceValueLabel"
-                >Referenzwert für Auswertung</mat-label
+                >Referenzwert für die Auswertung</mat-label
               >
               <input matInput type="number" formControlName="numericReferenceValue" />
               <mat-hint i18n="@@quizEdit.numericEstimateAbsoluteReferenceValueHint"
@@ -972,7 +973,7 @@
                 >
                 <input matInput type="number" formControlName="numericReferenceValue" />
                 <mat-hint i18n="@@quizEdit.numericEstimateReferenceValueHint"
-                  >Muss ≠ 0 sein</mat-hint
+                  >Der Wert darf nicht null sein.</mat-hint
                 >
               </mat-form-field>
               <mat-form-field appearance="outline">
@@ -995,11 +996,11 @@
           </div>
           <div class="quiz-edit-form__grid">
             <mat-form-field appearance="outline">
-              <mat-label i18n="@@quizEdit.numericEstimateMinLabel">Min-Eingabe</mat-label>
+              <mat-label i18n="@@quizEdit.numericEstimateMinLabel">Kleinster Eingabewert</mat-label>
               <input matInput type="number" formControlName="numericMin" />
             </mat-form-field>
             <mat-form-field appearance="outline">
-              <mat-label i18n="@@quizEdit.numericEstimateMaxLabel">Max-Eingabe</mat-label>
+              <mat-label i18n="@@quizEdit.numericEstimateMaxLabel">Größter Eingabewert</mat-label>
               <input matInput type="number" formControlName="numericMax" />
             </mat-form-field>
           </div>
@@ -1187,7 +1188,7 @@
             Reihenfolge-Elemente
           </div>
           <p class="quiz-edit-form__fieldset-hint" i18n="@@quizEdit.orderingItemsHint">
-            3 bis 8 Elemente in der korrekten Reihenfolge (oben nach unten).
+            3 bis 8 Elemente in der korrekten Reihenfolge (von oben nach unten).
           </p>
           <p class="sr-only" aria-live="polite" aria-atomic="true">
             {{ orderingSolutionAnnouncement() }}
@@ -1414,8 +1415,7 @@
               {{ shortTextSelectedEvaluationHint() }}
             </p>
             <p class="quiz-edit-form__fieldset-hint" i18n="@@quizEdit.shortTextConfigHint">
-              Die Vorschau unten zeigt, ob daraus volle Punkte, Teilpunkte oder keine Wertung
-              werden.
+              Die Vorschau unten zeigt, wann es volle Punkte, Teilpunkte oder keine Wertung gibt.
             </p>
             <div class="quiz-edit-form__grid">
               <mat-form-field appearance="outline">
@@ -1466,8 +1466,8 @@
                     }
                   </mat-select>
                   <mat-hint i18n="@@quizEdit.shortTextToleranceHint"
-                    >Die Prozentwerte beschreiben die erlaubte Abweichung zur Musterlösung, nicht
-                    die Punktzahl. Niedrig ≈ 10 %, Mittel ≈ 20 %, Großzügig ≈ 30 %. Bei kurzen
+                    >Die Prozentwerte beschreiben die erlaubte Abweichung von der Musterlösung,
+                    nicht die Punktzahl. Niedrig ≈ 10 %, Mittel ≈ 20 %, Großzügig ≈ 30 %. Bei kurzen
                     Begriffen wirkt dieselbe Stufe strenger.</mat-hint
                   >
                 </mat-form-field>
@@ -1498,7 +1498,7 @@
 
                 <mat-form-field appearance="outline" subscriptSizing="dynamic">
                   <mat-label i18n="@@quizEdit.numericToleranceModeFieldLabel"
-                    >Zahltoleranz</mat-label
+                    >Zahlentoleranz</mat-label
                   >
                   <mat-select formControlName="numericToleranceMode">
                     @for (option of numericToleranceModeOptions; track option.value) {
@@ -1506,8 +1506,9 @@
                     }
                   </mat-select>
                   <mat-hint i18n="@@quizEdit.numericToleranceModeHint"
-                    >Exakt verlangt denselben Zahlenwert. Absolute Toleranz arbeitet mit einer
-                    festen ±-Spanne, relative Toleranz mit Prozent um die Musterlösung.</mat-hint
+                    >Bei »Exakte Zahl« muss der Zahlenwert mit der Musterlösung übereinstimmen. Die
+                    absolute Toleranz erlaubt eine feste Abweichung nach oben und unten, die
+                    relative eine prozentuale Abweichung von der Musterlösung.</mat-hint
                   >
                 </mat-form-field>
 
@@ -1645,7 +1646,7 @@
                     Auto kombiniert exakte Treffer, Hamming, Damerau-Levenshtein und Levenshtein.
                     Hamming eignet sich für einzelne falsche Zeichen bei gleicher Länge,
                     Damerau-Levenshtein zusätzlich für vertauschte Nachbarbuchstaben, Levenshtein
-                    außerdem für fehlende oder extra Zeichen.
+                    außerdem für fehlende oder zusätzliche Zeichen.
                   </p>
                   <div class="quiz-edit-form__short-text-toggle">
                     <mat-checkbox
@@ -1992,7 +1993,7 @@
                             class="quiz-edit-question__inline-disabled-text"
                             i18n="@@quiz.edit.inlineDisabledHint"
                           >
-                            Diese Frage ist deaktiviert und erscheint nicht in der Vorschau und im
+                            Diese Frage ist deaktiviert und erscheint weder in der Vorschau noch im
                             Live-Quiz.
                           </p>
                           <button
@@ -2057,7 +2058,7 @@
                         class="quiz-edit-question__text quiz-edit-question__text--hint"
                         i18n="@@quizEdit.shortTextQuestionHint"
                       >
-                        Kurzantwort mit automatischem Abgleich gegen Musterlösungen
+                        Kurzantwort mit automatischem Abgleich mit den Musterlösungen
                       </p>
                       <p class="quiz-edit-form__fieldset-hint">
                         {{ shortTextConfigSummary(question) }}

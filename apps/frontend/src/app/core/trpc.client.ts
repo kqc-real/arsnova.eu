@@ -115,6 +115,8 @@ function createTrpcHeaders(hostSessionCode?: string): Record<string, string> {
 }
 
 const UNBATCHED_HTTP_PATHS = new Set([
+  'session.markParticipantOffline',
+  'session.getParticipantSummary',
   'quiz.deriveLearningObjectives',
   'contact.submit',
   'quiz.prepareLearningObjectiveDerivation',
@@ -146,7 +148,41 @@ function createHttpRequestLink(): TRPCLink<AppRouter> {
       shouldUseUnbatchedHttpTransport(operation.path),
     true: httpLink<AppRouter>({
       url,
-      headers({ op }) {
+      fetch(url, init) {
+        if (String(url).split('?')[0]?.endsWith('/session.markParticipantOffline')) {
+          return fetch(url, { ...init, keepalive: true });
+        }
+        return fetch(url, init);
+      },
+      headers({ op }): Record<string, string> {
+        if (
+          op.path === 'session.markParticipantOffline' ||
+          op.path === 'session.getParticipantSummary'
+        ) {
+          // Beim Routenwechsel kann die URL bereits zu einer anderen Session gehören.
+          const input = op.input;
+          const hostCode =
+            op.path === 'session.getParticipantSummary'
+              ? op.context?.['hostSessionCode']
+              : undefined;
+          const targetCode =
+            typeof hostCode === 'string'
+              ? hostCode
+              : input && typeof input === 'object' && 'code' in input
+                ? input.code
+                : undefined;
+          const code = normalizeRouteCode(
+            typeof targetCode === 'string' ? targetCode : undefined,
+            normalizeHostSessionCode,
+          );
+          if (!code) return {};
+          if (op.path === 'session.markParticipantOffline') {
+            const capability = getParticipantCapability(code);
+            return capability ? { 'x-participant-capability': capability } : {};
+          }
+          const token = getHostToken(code);
+          return token ? { 'x-host-token': token } : {};
+        }
         const code = op.context['hostSessionCode'];
         const headers = createTrpcHeaders(typeof code === 'string' ? code : undefined);
         if (INSTANCE_CREATE_PATHS.has(op.path)) {

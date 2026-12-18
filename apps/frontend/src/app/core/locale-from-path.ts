@@ -65,7 +65,7 @@ export function getBrowserLanguagePreference(): SupportedLocale | null {
 }
 
 /**
- * Lokalisierte Builds und `ng serve` mit `localize: ["en"]`: &lt;base href="/en/"&gt;.
+ * Lokalisierte Builds und `ng serve` mit `localize: ["en-GB"]`: &lt;base href="/en/"&gt;.
  * Dann steht die Locale nicht im pathname (z. B. /legal/imprint), sondern nur in der Basis-URL.
  */
 export function getLocaleFromBaseHref(): SupportedLocale | null {
@@ -81,7 +81,7 @@ export function getLocaleFromBaseHref(): SupportedLocale | null {
   }
 }
 
-/** Normalisiert Angular-`LOCALE_ID` (z. B. `en-US`) auf unsere URL-Sprachen. */
+/** Normalisiert Angular-`LOCALE_ID` (z. B. `en-GB`) auf unsere URL-Sprachen. */
 export function localeIdToSupported(localeId: string): SupportedLocale {
   const base = (localeId ?? 'de').split('-')[0]!.toLowerCase();
   return (SUPPORTED_LOCALES as readonly string[]).includes(base) ? (base as SupportedLocale) : 'de';

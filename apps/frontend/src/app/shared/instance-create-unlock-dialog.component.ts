@@ -67,8 +67,8 @@ function formatUnlockDuration(seconds: number, locale: string): string {
           vom Betreiber der Website.
         </p>
         <p id="instance-create-duration" i18n="@@instanceCreate.duration">
-          Die Freigabe gilt {{ duration }} in diesem Browser-Tab. Danach brauchst du den Code beim
-          nächsten Live-Start erneut.
+          Die Freigabe gilt in diesem Browser-Tab für {{ duration }}. Danach musst du den Code beim
+          nächsten Live-Start erneut eingeben.
         </p>
         <mat-form-field appearance="outline">
           <mat-label i18n="@@instanceCreate.label">Freigabecode</mat-label>

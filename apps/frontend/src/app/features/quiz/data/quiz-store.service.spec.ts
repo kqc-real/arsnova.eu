@@ -9,6 +9,7 @@ import {
 import { getDemoQuizExpectedTitle, getDemoQuizSeedFingerprint } from './demo-quiz-payload';
 import {
   DEMO_QUIZ_ID,
+  LOCAL_EXPORT_ONLY,
   QUIZ_STORAGE_KEY,
   QuizStoreService,
   type QuizDocument,
@@ -76,34 +77,8 @@ describe('QuizStoreService', () => {
     localStorage.clear();
   });
 
-  it('startet auf dem reinen Teilnahmeweg keine Demo- oder Sync-Persistenz', () => {
-    const service = TestBed.inject(QuizStoreService);
-
-    expect(service.quizzes()).toEqual([]);
-    expect(localStorage.getItem('quiz-sync-room-id')).toBeNull();
-  });
-
-  it('erstellt ein Quiz und speichert es in localStorage', () => {
-    const service = TestBed.inject(QuizStoreService);
-
-    const created = service.createQuiz({
-      name: 'Einführung Informatik',
-      description: 'Kapitel 1',
-    });
-
-    expect(created.id).toBeTruthy();
-    const userQuizzes = service.quizzes().filter((q) => q.id !== DEMO_QUIZ_ID);
-    expect(userQuizzes.length).toBe(1);
-    expect(userQuizzes[0]?.name).toBe('Einführung Informatik');
-    expect(userQuizzes[0]?.questionCount).toBe(0);
-    expect(created.settings.enableSessionFeedback).toBe(false);
-
-    const raw = localStorage.getItem(QUIZ_STORAGE_KEY);
-    expect(raw).toBeTruthy();
-  });
-
-  it('lädt bereits gespeicherte Quizzes inkl. Fragen beim Start', () => {
-    const stored: QuizDocument[] = [
+  function savedLibrary(): QuizDocument[] {
+    return [
       {
         id: '6b442f6f-2f8a-4bad-95da-69f5e9cd2649',
         name: 'Vorlesung 1',
@@ -142,6 +117,282 @@ describe('QuizStoreService', () => {
         ],
       },
     ];
+  }
+
+  const exportRoom = '00000000-0000-4000-8000-000000000321';
+
+  function exportWithDelayedSync(local?: QuizDocument[]) {
+    TestBed.overrideProvider(LOCAL_EXPORT_ONLY, { useValue: true });
+    vi.stubGlobal('indexedDB', {});
+    localStorage.setItem('quiz-sync-room-id', exportRoom);
+    if (local) localStorage.setItem(`${QUIZ_STORAGE_KEY}:${exportRoom}`, JSON.stringify(local));
+    let sync: (() => void) | undefined;
+    let doc: import('yjs').Doc;
+    class DelayedPersistence {
+      constructor(_name: string, document: import('yjs').Doc) {
+        doc = document;
+      }
+      once(event: string, callback: () => void) {
+        if (event === 'synced') sync = callback;
+      }
+      readonly destroy = vi.fn();
+    }
+    const service = TestBed.inject(QuizStoreService);
+    const internals = service as unknown as {
+      loadIndexedDbPersistenceCtor: () => Promise<unknown>;
+    };
+    internals.loadIndexedDbPersistenceCtor = vi.fn().mockResolvedValue(DelayedPersistence);
+    return {
+      service,
+      async restore(quizzes: QuizDocument[], objectives: Record<string, string> = {}) {
+        await vi.waitFor(() => expect(sync).toBeDefined());
+        doc.getMap('quiz-library').set('quizzes', JSON.stringify(quizzes));
+        for (const [id, raw] of Object.entries(objectives))
+          doc.getMap('quiz-learning-objectives-v1').set(id, raw);
+        sync!();
+      },
+    };
+  }
+
+  it.each([true, false])(
+    'exportiert beim ersten Download den wiederhergestellten Stand (lokaler Spiegel: %s)',
+    async (mirror) => {
+      const [quiz] = savedLibrary();
+      const { service, restore } = exportWithDelayedSync(mirror ? [quiz!] : undefined);
+      expect(service.localExportState()).toBe('loading');
+      expect(() => service.exportQuiz(quiz!.id)).toThrow('werden geladen');
+      await restore([{ ...quiz!, name: 'Vorlesung 2', updatedAt: '2026-03-09T12:00:00.000Z' }]);
+      expect(service.localExportState()).toBe('ready');
+      expect(service.quizzes()[0]?.name).toBe('Vorlesung 2');
+      expect(service.exportQuiz(quiz!.id).quiz.name).toBe('Vorlesung 2');
+      expect(service.exportQuiz(quiz!.id).quiz.name).toBe('Vorlesung 2');
+      expect(localStorage.getItem(`${QUIZ_STORAGE_KEY}:${exportRoom}`)).toBe(
+        mirror ? JSON.stringify([quiz]) : null,
+      );
+      expect(createShareMutateMock).not.toHaveBeenCalled();
+    },
+  );
+
+  function quizWithTwoQuestions(): QuizDocument {
+    const quiz = savedLibrary()[0]!;
+    const second = {
+      ...quiz.questions[0]!,
+      id: '431dde1e-f720-437f-a1f5-720888238156',
+      text: 'Zweite Frage?',
+      order: 1,
+    };
+    return { ...quiz, questions: [...quiz.questions, second] };
+  }
+
+  it('behält beim Export nur für das beschädigte Quiz die intakte lokale Kopie', async () => {
+    const local = quizWithTwoQuestions();
+    const other = { ...local, id: '18a88487-8173-4946-9492-038acfbdb252', name: 'Seminar' };
+    const { service, restore } = exportWithDelayedSync([local, other]);
+    const updatedAt = '2026-03-09T12:00:00.000Z';
+    await restore([
+      {
+        ...local,
+        updatedAt,
+        questions: [local.questions[0]!, { ...local.questions[1]!, id: 'invalid' }],
+      },
+      { ...other, updatedAt, name: 'Seminar aktualisiert' },
+    ]);
+
+    expect(service.localExportState()).toBe('fallback');
+    expect(service.exportQuiz(local.id).quiz.questions.map((q) => q.text)).toEqual(
+      local.questions.map((q) => q.text),
+    );
+    expect(service.exportQuiz(other.id).quiz.name).toBe('Seminar aktualisiert');
+    expect(localStorage.getItem(`${QUIZ_STORAGE_KEY}:${exportRoom}`)).toBe(
+      JSON.stringify([local, other]),
+    );
+  });
+
+  it('übernimmt beim Export eine regulär gelöschte Frage ohne Warnung', async () => {
+    const local = quizWithTwoQuestions();
+    const { service, restore } = exportWithDelayedSync([local]);
+    await restore([
+      { ...local, updatedAt: '2026-03-09T12:00:00.000Z', questions: [local.questions[0]!] },
+    ]);
+
+    expect(service.localExportState()).toBe('ready');
+    expect(service.exportQuiz(local.id).quiz.questions).toHaveLength(1);
+  });
+
+  it('rettet beim Export ohne lokale Kopie die lesbaren Fragen mit Warnung', async () => {
+    const quiz = quizWithTwoQuestions();
+    const { service, restore } = exportWithDelayedSync();
+    await restore([
+      { ...quiz, questions: [quiz.questions[0]!, { ...quiz.questions[1]!, id: '' }] },
+    ]);
+
+    expect(service.localExportState()).toBe('fallback');
+    expect(service.exportQuiz(quiz.id).quiz.questions).toHaveLength(1);
+  });
+
+  it('erkennt beim Export auch verworfene Antworten in einer gültigen Frage', async () => {
+    const quiz = savedLibrary()[0]!;
+    const question = quiz.questions[0]!;
+    const third = { id: 'ea281e8d-43e3-4299-92e7-66b6b3806561', text: 'C', isCorrect: false };
+    const local = { ...quiz, questions: [{ ...question, answers: [...question.answers, third] }] };
+    const { service, restore } = exportWithDelayedSync([local]);
+    await restore([
+      {
+        ...quiz,
+        updatedAt: '2026-03-09T12:00:00.000Z',
+        questions: [{ ...question, answers: [...question.answers, { ...third, id: '' }] }],
+      },
+    ]);
+
+    expect(service.localExportState()).toBe('fallback');
+    expect(service.exportQuiz(quiz.id).quiz.questions[0]?.answers).toHaveLength(3);
+  });
+
+  it('bevorzugt beim Export auch bei beschädigtem lokalem Spiegel die intakte Version', async () => {
+    const quiz = quizWithTwoQuestions();
+    const local = {
+      ...quiz,
+      updatedAt: '2026-03-09T12:00:00.000Z',
+      questions: [quiz.questions[0]!, { ...quiz.questions[1]!, id: '' }],
+    };
+    const { service, restore } = exportWithDelayedSync([local]);
+    await restore([quiz]);
+
+    expect(service.localExportState()).toBe('fallback');
+    expect(service.exportQuiz(quiz.id).quiz.questions).toHaveLength(2);
+  });
+
+  it('warnt beim Export auch bei einem vollständig verworfenen Quiz', async () => {
+    const quiz = savedLibrary()[0]!;
+    const { service, restore } = exportWithDelayedSync();
+    await restore([{ ...quiz, id: 'invalid' }, quiz]);
+
+    expect(service.localExportState()).toBe('fallback');
+    expect(service.exportQuiz(quiz.id).quiz.name).toBe(quiz.name);
+  });
+
+  it('hält den lokalen Stand im Exportmodus nach einem Timeout stabil', async () => {
+    vi.useFakeTimers();
+    try {
+      const quiz = savedLibrary()[0]!;
+      const { service, restore } = exportWithDelayedSync([quiz]);
+      expect(service.localExportState()).toBe('loading');
+      await vi.advanceTimersByTimeAsync(10000);
+      expect(service.localExportState()).toBe('fallback');
+      expect(service.exportQuiz(quiz.id).quiz.name).toBe(quiz.name);
+      await restore([{ ...quiz, name: 'Später Stand', updatedAt: '2026-03-09T12:00:00.000Z' }]);
+      expect(service.localExportState()).toBe('fallback');
+      expect(service.exportQuiz(quiz.id).quiz.name).toBe(quiz.name);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('gibt den lokalen Stand im Exportmodus ohne IndexedDB mit Warnung frei', async () => {
+    TestBed.overrideProvider(LOCAL_EXPORT_ONLY, { useValue: true });
+    vi.stubGlobal('indexedDB', undefined);
+    const quiz = savedLibrary()[0]!;
+    localStorage.setItem('quiz-sync-room-id', exportRoom);
+    localStorage.setItem(`${QUIZ_STORAGE_KEY}:${exportRoom}`, JSON.stringify([quiz]));
+    const service = TestBed.inject(QuizStoreService);
+    await vi.waitFor(() => expect(service.localExportState()).toBe('fallback'));
+    expect(service.exportQuiz(quiz.id).quiz.name).toBe(quiz.name);
+  });
+
+  it('erhält im Exportmodus bei beschädigten Lernzielen das gültige lokale Bundle', async () => {
+    const quiz = savedLibrary()[0]!;
+    const bundle = { schemaVersion: 1, quizId: quiz.id, revision: 4, objectives: [] };
+    localStorage.setItem(`quiz-learning-objectives-v1:${exportRoom}`, JSON.stringify([bundle]));
+    const { service, restore } = exportWithDelayedSync([quiz]);
+    await restore([], { [quiz.id]: 'broken' });
+    expect(service.localExportState()).toBe('fallback');
+    expect(service.getLearningObjectiveBundle(quiz.id)).toEqual(bundle);
+  });
+
+  it('erhält lokale Lernziele im V2-Download und übernimmt neuere Bundles je Quiz', async () => {
+    const a = savedLibrary()[0]!;
+    const b = { ...a, id: '18a88487-8173-4946-9492-038acfbdb252', name: 'Vorlesung 2' };
+    const bundle = (quizId: string, revision: number, text: string) => ({
+      schemaVersion: 1,
+      quizId,
+      revision,
+      objectives: [
+        {
+          id: 'd5d550ca-15df-4878-84d7-a2417597f52e',
+          revision,
+          text,
+          scope: { kind: 'quiz-wide' },
+          origin: { kind: 'manual' },
+          confirmation: { state: 'draft' },
+          createdAt: a.createdAt,
+          updatedAt: a.updatedAt,
+        },
+      ],
+    });
+    const local = bundle(a.id, 2, 'Kapselung erklären');
+    const remote = bundle(b.id, 3, 'Vererbung erklären');
+    const key = `quiz-learning-objectives-v1:${exportRoom}`;
+    const before = JSON.stringify([local, bundle(b.id, 1, 'Vererbung beschreiben')]);
+    localStorage.setItem(key, before);
+    const { service, restore } = exportWithDelayedSync([a]);
+    await restore([b], { [b.id]: JSON.stringify(remote) });
+    expect(service.quizzes()).toHaveLength(2);
+    for (const expected of [local, remote]) {
+      const file = service.exportQuiz(expected.quizId);
+      if (file.exportVersion !== 2) throw new Error('V2-Export erwartet');
+      expect(file.quiz.learningObjectives).toEqual(expected);
+    }
+    expect(localStorage.getItem(key)).toBe(before);
+  });
+
+  it('exportiert die lokale Sammlung ohne Demo oder Freigabe auf der Übergangsseite', () => {
+    TestBed.overrideProvider(LOCAL_EXPORT_ONLY, { useValue: true });
+    const stored = savedLibrary();
+    localStorage.setItem(QUIZ_STORAGE_KEY, JSON.stringify(stored));
+    const service = TestBed.inject(QuizStoreService);
+    expect(service.quizzes().map((q) => q.id)).toEqual([stored[0]!.id]);
+    expect(service.exportQuiz(stored[0]!.id).quiz.name).toBe('Vorlesung 1');
+    expect(localStorage.getItem('quiz-sync-room-id')).toBeNull();
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      providers: [provideRouter([]), { provide: LOCAL_EXPORT_ONLY, useValue: true }],
+    });
+    expect(TestBed.inject(QuizStoreService).exportQuiz(stored[0]!.id).quiz.name).toBe(
+      'Vorlesung 1',
+    );
+    expect(localStorage.getItem('quiz-sync-room-id')).toBeNull();
+    expect(createShareMutateMock).not.toHaveBeenCalled();
+    expect(validateShareMutateMock).not.toHaveBeenCalled();
+  });
+
+  it('startet auf dem reinen Teilnahmeweg keine Demo- oder Sync-Persistenz', () => {
+    const service = TestBed.inject(QuizStoreService);
+
+    expect(service.quizzes()).toEqual([]);
+    expect(localStorage.getItem('quiz-sync-room-id')).toBeNull();
+  });
+
+  it('erstellt ein Quiz und speichert es in localStorage', () => {
+    const service = TestBed.inject(QuizStoreService);
+
+    const created = service.createQuiz({
+      name: 'Einführung Informatik',
+      description: 'Kapitel 1',
+    });
+
+    expect(created.id).toBeTruthy();
+    const userQuizzes = service.quizzes().filter((q) => q.id !== DEMO_QUIZ_ID);
+    expect(userQuizzes.length).toBe(1);
+    expect(userQuizzes[0]?.name).toBe('Einführung Informatik');
+    expect(userQuizzes[0]?.questionCount).toBe(0);
+    expect(created.settings.enableSessionFeedback).toBe(false);
+
+    const raw = localStorage.getItem(QUIZ_STORAGE_KEY);
+    expect(raw).toBeTruthy();
+  });
+
+  it('lädt bereits gespeicherte Quizzes inkl. Fragen beim Start', () => {
+    const stored = savedLibrary();
     localStorage.setItem(QUIZ_STORAGE_KEY, JSON.stringify(stored));
 
     const service = TestBed.inject(QuizStoreService);
@@ -3174,7 +3425,7 @@ describe('QuizStoreService', () => {
         },
         { objectiveId: objective.id },
       ),
-    ).toThrow(/Revisionsstand/);
+    ).toThrow(/aktuellen Stand des Lernziels/);
   });
 
   it('hängt deterministische Modell-Entwürfe idempotent an und bewahrt manuelle sowie bestätigte Ziele', () => {

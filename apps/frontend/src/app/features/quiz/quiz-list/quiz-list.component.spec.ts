@@ -1224,6 +1224,7 @@ describe('QuizListComponent', () => {
       await starting;
 
       expect(createSessionMutationMock).toHaveBeenCalledWith({
+        preset: 'PLAYFUL',
         quizId: '11111111-1111-4111-8111-111111111111',
         type: 'QUIZ',
         timeZone: expect.any(String),
@@ -1546,7 +1547,7 @@ describe('QuizListComponent', () => {
 
     await fixture.componentInstance.openLiveStartDialog(localQuizId, 'Datenbanken', 2);
 
-    expect(fixture.componentInstance.actionError()).toContain('keine neue Sitzung');
+    expect(fixture.componentInstance.actionError()).toContain('keine neue Session');
     expect(mockStore.getUploadPayload).not.toHaveBeenCalled();
   });
 
@@ -1574,7 +1575,7 @@ describe('QuizListComponent', () => {
     await fixture.componentInstance.openLiveStartDialog(localQuizId, 'Datenbanken', 2);
 
     expect(getActiveQuizIdsQueryMock).toHaveBeenCalledWith([]);
-    expect(fixture.componentInstance.actionError()).toContain('keine neue Sitzung');
+    expect(fixture.componentInstance.actionError()).toContain('keine neue Session');
     expect(mockStore.getUploadPayload).not.toHaveBeenCalled();
   });
 

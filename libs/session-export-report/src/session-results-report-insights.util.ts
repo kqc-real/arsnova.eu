@@ -19,6 +19,7 @@ import { buildDebriefActionPlan, selectHardestQuestions } from '@arsnova/shared-
 import type { SessionResultsReportLabels } from './labels-de';
 import {
   formatLocaleColon,
+  formatLocaleDash,
   formatLocaleConjunctionList,
   formatLocaleCount,
   formatLocalePercentShareFromCounts,
@@ -174,9 +175,9 @@ export function renderHardestQuestionsHtml(
                 ),
             )}</span>`
           : '';
-      const jumpLabel = `${labels.questionNumber} ${entry.questionOrder + 1} — ${title}`;
+      const jumpLabel = `${labels.questionNumber} ${entry.questionOrder + 1}${formatLocaleDash(localeId)}${title}`;
       return `<div class="report-hardest-item">
-        <a href="#${questionAnchorId(entry.questionOrder)}" title="${escapeHtml(jumpLabel)}"><span class="report-strong">${escapeHtml(labels.questionNumber)} ${entry.questionOrder + 1}</span> — ${escapeHtml(title)}</a>
+        <a href="#${questionAnchorId(entry.questionOrder)}" title="${escapeHtml(jumpLabel)}"><span class="report-strong">${escapeHtml(labels.questionNumber)} ${entry.questionOrder + 1}</span>${formatLocaleDash(localeId)}${escapeHtml(title)}</a>
         <span>${escapeHtml(rate)}</span>
         ${mismatch}
       </div>`;
@@ -310,7 +311,7 @@ export function renderDistractorAnalysisHtml(
       parts.push(
         `<p><strong>${escapeHtml(labels.strongestDistractor)}${formatLocaleColon(localeId)}</strong> ${escapeHtml(
           stripMarkdownToPlainText(top.text),
-        )} — ${escapeHtml(`${chosen}.${tieNote}`)}</p>`,
+        )}${formatLocaleDash(localeId)}${escapeHtml(`${chosen}.${tieNote}`)}</p>`,
       );
     }
   }
@@ -321,7 +322,7 @@ export function renderDistractorAnalysisHtml(
       parts.push(
         `<p><strong>${escapeHtml(labels.mcFalseSelection)}${formatLocaleColon(localeId)}</strong> ${escapeHtml(
           stripMarkdownToPlainText(falseMarked.text),
-        )} — ${escapeHtml(
+        )}${formatLocaleDash(localeId)}${escapeHtml(
           labels.optionChosenByTemplate.replace(
             '{0}',
             formatLocaleCount(falseMarked.count, localeId),
@@ -339,7 +340,7 @@ export function renderDistractorAnalysisHtml(
       parts.push(
         `<p><strong>${escapeHtml(labels.mcOmission)}${formatLocaleColon(localeId)}</strong> ${escapeHtml(
           stripMarkdownToPlainText(overlooked.text),
-        )} — ${escapeHtml(
+        )}${formatLocaleDash(localeId)}${escapeHtml(
           labels.mcOmissionCountTemplate.replace(
             '{0}',
             formatLocaleCount(overlooked.missed, localeId),

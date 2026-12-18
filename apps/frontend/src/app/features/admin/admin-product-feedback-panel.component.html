@@ -3,9 +3,9 @@
     <div class="admin-pf__header-copy">
       <h2 id="admin-pf-heading" i18n="@@admin.productFeedback.heading">Produktfeedback</h2>
       <p class="admin-pf__intro" i18n="@@admin.productFeedback.v2.sampling">
-        Rückmeldungen aus der App kommen von Personen, die sich selbst dazu entscheiden. Nach der
-        Session fragen wir eine Stichprobe aktiver Nutzender. Beide Kanäle liefern Hinweise für die
-        Produktentwicklung.
+        In der App entscheiden die Nutzenden selbst, ob sie Feedback geben. Nach der Session bitten
+        wir eine Stichprobe der aktiven Teilnehmenden um Rückmeldung. Beide Wege liefern Hinweise
+        für die Produktentwicklung.
       </p>
     </div>
     <div class="admin-pf__header-actions">
@@ -218,8 +218,8 @@
             <ul class="admin-pf__bars">
               @for (bucket of triage.byKind; track bucket.key) {
                 <li class="admin-pf__bar-meta">
-                  <span>{{ kindLabel($any(bucket.key)) }}</span
-                  ><strong>{{ bucket.count }}</strong>
+                  <span>{{ kindLabel($any(bucket.key)) }}</span>
+                  <strong>{{ bucket.count }}</strong>
                 </li>
               }
             </ul>
@@ -235,8 +235,8 @@
             <ul class="admin-pf__bars">
               @for (bucket of triage.byAppVersion; track bucket.key) {
                 <li class="admin-pf__bar-meta">
-                  <span>{{ bucket.key }}</span
-                  ><strong>{{ bucket.count }}</strong>
+                  <span>{{ bucket.key }}</span>
+                  <strong>{{ bucket.count }}</strong>
                 </li>
               }
             </ul>
@@ -662,7 +662,7 @@
             @if (issueDraft(); as draft) {
               <div class="admin-pf__issue-preview">
                 <p i18n="@@admin.productFeedback.v2.issueHint">
-                  Beschreibe den Sachverhalt in eigenen Worten. Entferne Namen, Sessioncodes und
+                  Beschreibe den Sachverhalt in eigenen Worten. Entferne Namen, Session-Codes und
                   andere persönliche Angaben.
                 </p>
                 <mat-form-field appearance="outline">
@@ -712,7 +712,7 @@
                   [disabled]="triageBusy()"
                   i18n="@@admin.productFeedback.v2.approved"
                 >
-                  Ich habe den Inhalt geprüft und gebe ihn zur öffentlichen Veröffentlichung frei.
+                  Ich habe den Inhalt geprüft und gebe ihn zur Veröffentlichung frei.
                 </mat-checkbox>
                 <button
                   matButton="filled"

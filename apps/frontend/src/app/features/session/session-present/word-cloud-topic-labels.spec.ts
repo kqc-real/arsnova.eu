@@ -296,7 +296,9 @@ describe('wordCloudAnalysisInfo', () => {
     const info = wordCloudAnalysisInfo({ mode: 'SEMANTIC', result }, names);
     expect(info.status).toBe('Einige Themennamen KI-generiert');
     expect(info.process).toContain('Die Gruppen bleiben dabei unverändert.');
-    expect(info.details).toContain('Die KI war belegt. Du siehst die verfügbaren Themennamen.');
+    expect(info.details).toContain(
+      'Die KI war ausgelastet. Du siehst die verfügbaren Themennamen.',
+    );
     expect(wordCloudAnalysisInfo({ mode: 'SEMANTIC', result }, []).status).toBeNull();
     expect(wordCloudAnalysisInfo({ mode: 'SEMANTIC', result }, names.slice(1)).status).toBe(
       'Themennamen aus Originalbeiträgen',
@@ -323,7 +325,7 @@ describe('wordCloudAnalysisInfo', () => {
       base.entries,
     );
     expect(info.status).toBe('Themennamen werden vorbereitet …');
-    expect(info.details).toContain('Vorhandene Themenbildung übernommen');
+    expect(info.details).toContain('Vorhandene Themengruppierung übernommen');
   });
 });
 

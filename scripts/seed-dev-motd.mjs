@@ -32,7 +32,7 @@ Live-Feedback für den schnellen Einstieg – oder nutze Quiz, Abstimmung, Q&A, 
 
 const markdownEn = `# One click. You’re live.
 
-Start instant pulse feedback — or run quizzes, polls, Q&A, Peer Instruction, team mode, and bonus codes. Mentimeter-style interaction without vendor lock-in. Kahoot energy with real teaching value. Slido-style Q&A plus full live engagement. No account, no tracking, open source, and free to use.
+Start instant pulse feedback – or run quizzes, polls, Q&A, Peer Instruction, team mode, and bonus codes. Mentimeter-style interaction without vendor lock-in. Kahoot energy with real teaching value. Slido-style Q&A plus full live engagement. No account, no tracking, open source, and free to use.
 
 **Try it now**`;
 

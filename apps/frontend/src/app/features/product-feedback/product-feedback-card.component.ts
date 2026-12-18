@@ -350,7 +350,7 @@ export class ProductFeedbackCardComponent implements OnInit {
     this.queuedSubmissionId = undefined;
     this.step.set('failed');
     this.statusMessage.set(
-      $localize`:@@productFeedback.v2.postUnsent:Die Übertragung ist fehlgeschlagen. Du findest deine Rückmeldung bis zu sieben Tage nach der Abgabe im Postausgang unter »${this.instanceName}:INSTANCE_NAME: verbessern«. Dort kannst du einen eingegebenen Text kopieren.`,
+      $localize`:@@productFeedback.v2.postUnsent:Die Übertragung ist fehlgeschlagen. Du findest deine Rückmeldung bis zu sieben Tage nach der Abgabe im Postausgang unter »${this.instanceName}:INSTANCE_NAME: verbessern«. Dort kannst du deinen Text kopieren.`,
     );
   }
 

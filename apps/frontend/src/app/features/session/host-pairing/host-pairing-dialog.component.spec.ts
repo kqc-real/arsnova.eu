@@ -204,7 +204,9 @@ describe('HostPairingDialogComponent', () => {
     expect(current.nativeElement.textContent).toContain('Steht auf dem Smartphone dasselbe?');
     expect(current.nativeElement.textContent).toContain('Q&A');
     expect(current.nativeElement.textContent).toContain('Blitzlicht');
-    expect(current.nativeElement.textContent).toContain('Nicht aber: Quiz');
+    expect(current.nativeElement.textContent).toContain(
+      'Quizze kannst du auf diesem Weg weder bearbeiten noch löschen.',
+    );
     current.nativeElement.querySelector('[data-testid="host-pairing-approve"]')?.click();
     await flush();
     current.detectChanges();

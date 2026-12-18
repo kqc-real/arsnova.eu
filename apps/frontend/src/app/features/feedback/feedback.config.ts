@@ -269,11 +269,11 @@ export function tempoTrendLabel(status: TempoTrendStatus | string | null | undef
     case 'FOLLOWING':
       return $localize`:@@feedback.tempoTrendFollowing:Die Mehrheit kann folgen.`;
     case 'TOO_FAST':
-      return $localize`:@@feedback.tempoTrendTooFast:Es wirkt zu schnell.`;
+      return $localize`:@@feedback.tempoTrendTooFast:Das Tempo ist zu hoch.`;
     case 'LOST':
-      return $localize`:@@feedback.tempoTrendLost:Mehrere Teilnehmende sind abgehängt.`;
+      return $localize`:@@feedback.tempoTrendLost:Mehrere Teilnehmende können nicht mehr folgen.`;
     case 'TOO_SLOW':
-      return $localize`:@@feedback.tempoTrendTooSlow:Die Gruppe kann schneller mitgehen.`;
+      return $localize`:@@feedback.tempoTrendTooSlow:Die Gruppe wünscht sich ein höheres Tempo.`;
     case 'HETEROGENEOUS':
       return $localize`:@@feedback.tempoTrendHeterogeneous:Die Rückmeldungen sind gemischt.`;
     default:

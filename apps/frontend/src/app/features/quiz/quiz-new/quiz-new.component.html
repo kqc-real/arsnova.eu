@@ -222,7 +222,7 @@
                 <mat-checkbox
                   formControlName="showQuestionTypeIndicators"
                   i18n="@@quizSettings.showQuestionTypeIndicators"
-                  >Single-/Multiple-Choice an Antwort-Badges erkennen</mat-checkbox
+                  >Einfach- oder Mehrfachauswahl an den Antworten kennzeichnen</mat-checkbox
                 >
                 <mat-checkbox
                   i18n="@@quizForm.defaultTimerEnabled"
@@ -266,7 +266,7 @@
                         formControlName="timerScaleByDifficulty"
                         i18n="@@quizForm.timerScaleByDifficultyLabel"
                       >
-                        Fragezeit nach Schwierigkeit anpassen
+                        Antwortzeit an die Schwierigkeit anpassen
                       </mat-checkbox>
                       <div
                         class="quiz-form__timer-scale"
@@ -303,9 +303,10 @@
                   <div class="quiz-form__timer-accommodation-body">
                     <p i18n="@@quizForm.timerAccommodationHint">
                       Zusätzliche Antwortzeit gleicht Barrieren aus – etwa bei Legasthenie,
-                      Dyskalkulie, Seh- oder motorischen Beeinträchtigungen sowie bei der Nutzung
-                      assistiver Technologien wie Screenreadern. Lass »10× Zeit« und »Ohne Frist«
-                      deshalb wählbar, damit alle ihr Wissen unter fairen Bedingungen zeigen können.
+                      Dyskalkulie, Sehbeeinträchtigungen oder motorischen Einschränkungen sowie bei
+                      der Nutzung assistiver Technologien wie Screenreadern. Lass »10× Zeit« und
+                      »Ohne Frist« deshalb wählbar, damit alle ihr Wissen unter fairen Bedingungen
+                      zeigen können.
                     </p>
                     <p i18n="@@quizForm.timerAccommodationScore">
                       Nach dem regulären Countdown sind höchstens die Punkte der letzten
@@ -429,7 +430,7 @@
                           >Ohne Eintrag: Team A, B, C …</mat-hint
                         >
                         @if (teamNamesTextControl.hasError('tooManyTeamNames')) {
-                          <mat-error i18n>Gib höchstens so viele Namen wie Teams an.</mat-error>
+                          <mat-error i18n>Gib höchstens einen Namen pro Team an.</mat-error>
                         }
                         @if (teamNamesTextControl.hasError('duplicateTeamNames')) {
                           <mat-error i18n>Jeder Team-Name darf nur einmal vorkommen.</mat-error>
@@ -478,7 +479,7 @@
                     freiwillig bei dir einreichen können.
                   </p>
                   <mat-form-field appearance="outline">
-                    <mat-label i18n="@@quiz.bonusTopRanksLabel">Anzahl Top-Plätze</mat-label>
+                    <mat-label i18n="@@quiz.bonusTopRanksLabel">Anzahl der Spitzenplätze</mat-label>
                     <input
                       matInput
                       type="number"

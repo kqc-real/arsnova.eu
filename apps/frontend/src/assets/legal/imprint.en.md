@@ -37,6 +37,6 @@ arsnova.eu contains links to external third-party websites whose content we cann
 
 Content and works created by the operators of arsnova.eu are subject to German copyright law. Reproduction, editing, distribution, and any use beyond the limits of copyright law require the written consent of the respective rights holder. Downloads and copies are permitted only for private, non-commercial use. Where content was not created by the operator, third-party copyrights are respected. Third-party content is identified as such.
 
-## Hosting (Technical Operation)
+## Hosting
 
 arsnova.eu is hosted in the European Union by Hetzner Online GmbH in Germany. See the privacy policy for details.

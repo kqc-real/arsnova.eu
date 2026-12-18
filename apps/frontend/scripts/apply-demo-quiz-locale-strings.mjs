@@ -331,15 +331,15 @@ const LOCALES = {
 
 Die Antworten werden als Wortwolke dargestellt.
     `,
-    description: md`![Praxis-Showcase](${PI_IMAGE_URL})
+    description: md`![Ein Kreis rollt ab und veranschaulicht die Zahl π](${PI_IMAGE_URL})
 
 # Praxis-Showcase für den Unterricht
 
-Die 13 Fragen zeigen alle zehn Quiz-Fragetypen von arsnova.eu in einem kompakten Live-Ablauf. Du kannst Bilder, Markdown und KaTeX einsetzen, die Antwortsicherheit als Selbsteinschätzung nach bewertbaren Fragen erheben und numerische Fragen auch in zwei Diskussionsrunden durchführen.
+In einer kurzen Live-Session lernst du anhand von 13 Fragen alle zehn Fragetypen von arsnova.eu kennen. Nutze Bilder, Markdown und KaTeX. Bitte die Teilnehmenden nach bewertbaren Fragen um eine Selbsteinschätzung ihrer Antwortsicherheit. Probiere eine numerische Schätzfrage mit zwei Abstimmungsrunden und einer Diskussion dazwischen aus.
 
-Die Demo zeigt außerdem, wie du **Schritte sortierst**, **Begriffe eindeutig zuordnest**, **Beispiele kategorisierst** sowie mit einer offenen Freitextfrage Antworten aus dem Raum sammelst und als Wortwolke besprichst. Nach der Auflösung machen Musterlösungen und Antwortverteilungen typische Unsicherheiten und Fehlvorstellungen sichtbar.
+Die Demo zeigt außerdem, wie du **Schritte sortierst**, **Begriffe eindeutig zuordnest**, **Beispiele kategorisierst** und mit einer Freitextfrage Antworten aus der Gruppe sammelst, die ihr anhand einer Wortwolke besprecht. Nach der Auflösung machen Musterlösungen und Antwortverteilungen typische Unsicherheiten und Fehlvorstellungen sichtbar.
 
-Timer, Teams, Rangliste und Bonus-Codes ergänzen den spielerischen Ablauf. Tritt der Session für die Demo auf einem zweiten Gerät bei und öffne das Quiz anschließend im Bearbeitungsmodus, um die Umsetzung zu erkunden.`,
+Timer, Teams, Rangliste und Bonus-Codes ergänzen den spielerischen Ablauf. Tritt der Session mit einem zweiten Gerät bei. Öffne anschließend den Quiz-Editor, um zu sehen, wie die einzelnen Fragen aufgebaut sind.`,
     questions: [
       {
         text: md`### Wie ist die Stimmung im Raum gerade?
@@ -594,9 +594,9 @@ The responses will be displayed as a word cloud.
 
 # Live team quiz demo
 
-These 13 questions introduce all ten arsnova.eu question types in a short live session. Use images, Markdown, and KaTeX, ask participants to rate their answer confidence, and try a numeric estimate with two votes separated by a discussion.
+Try all ten arsnova.eu question types in a live quiz with 13 questions. Include images, Markdown and KaTeX, and ask participants how confident they are in their answers. For a numerical question, ask everyone to estimate the answer, discuss it and then try again.
 
-The demo also shows how to **order steps**, **match terms**, **categorize examples**, and collect free-text responses in a word cloud. Answer keys and response distributions help identify uncertainty and possible misconceptions.
+The demo also shows how to **order steps**, **match terms**, **categorise examples**, and collect free-text responses in a word cloud. Compare the responses with the correct answers to see where people were unsure or may have misunderstood something.
 
 Time limits, teams, the leaderboard, and bonus codes add energy to the session. Join on a second device, then open the editor to see how each question is built.`,
     questions: [
@@ -652,9 +652,9 @@ $$\pi = \int_{-\infty}^{\infty} \frac{\mathrm{d}x}{1 + x^2} = 2 \cdot \int_{-1}^
 _Select all that apply._
         `,
         answers: [
-          { text: 'Activate prior knowledge at the start of class', isCorrect: true },
+          { text: 'Find out what learners already know at the start of a lesson', isCorrect: true },
           { text: 'Identify possible misconceptions during an activity', isCorrect: true },
-          { text: 'Award individual exam grades without verified identities', isCorrect: false },
+          { text: 'Award exam marks without checking who took the test', isCorrect: false },
           {
             text: 'Make a final judgment on complex learning goals from one poll',
             isCorrect: false,
@@ -665,11 +665,11 @@ _Select all that apply._
         text: md`
 ### How many small cubes (cubies) make up the outside of a classic 3×3 Rubik’s Cube?
 
-> **Teaching move:** Use this for a game-show beat with pace, suspense, and visible team competition.
+> **Teaching move:** Try this as a quick team challenge and show the leaderboard afterwards.
 
 The question refers to the classic Rubik’s Cube designed by Ernő Rubik.
 
-Optional resource: [How to solve a 3×3 Rubik’s Cube with no prior experience — German-language resource](https://www.youtube.com/watch?v=EoINieyz6gE).
+Optional resource: [How to solve a 3×3 Rubik’s Cube with no prior experience – German-language resource](https://www.youtube.com/watch?v=EoINieyz6gE).
         `,
         answers: [
           { text: '28', isCorrect: false },
@@ -681,7 +681,7 @@ Optional resource: [How to solve a 3×3 Rubik’s Cube with no prior experience 
       {
         text: md`### Which creative-coding environment was this sketch written for?
 
-> **Teaching move:** Use this as a quick recognition prompt in computer science, maker, or STEM classes.
+> **Teaching move:** Ask learners in a computing or STEM lesson to identify the programming environment.
 
 ${CODE_FENCE}java
 ${PROCESSING_SKETCH}
@@ -695,11 +695,11 @@ ${CODE_FENCE}`,
       },
       {
         text: md`
-### What is the instructional strategy called in which learners vote individually, discuss briefly, and then vote again?
+### Which teaching method asks learners to vote individually, discuss their answers and vote again?
 
-> **Teaching move:** Use this as a challenging terminology question to demonstrate accepted answer variants, minor spelling errors, and transparent partial-credit scoring.
+> **Teaching move:** Show which alternative answers are accepted and how minor spelling mistakes affect the marks awarded.
 
-Expected answer: the established term for this sequence.
+Give the name of the method.
         `,
         answers: [
           { text: 'Peer Instruction', isCorrect: true },
@@ -730,7 +730,7 @@ Expected answer: the year commonly used as the beginning of the French Revolutio
         text: md`
 ### Put the steps of gene expression in a eukaryotic cell into the correct order.
 
-> **Teaching move:** Use ordering prompts in biology, chemistry, or physics to practice multi-step reaction chains before exams.
+> **Teaching move:** Ask learners to put the stages of a reaction in order as part of their revision.
 
 Arrange the six steps in the correct sequence.
         `,
@@ -763,11 +763,11 @@ Arrange the six steps in the correct sequence.
       },
       {
         text: md`
-### Match each historical date of the Weimar Republic to the corresponding event.
+### Match each date to an event in the history of the Weimar Republic.
 
-> **Teaching move:** Use matching prompts in history, social studies, or geography to check key dates, treaties, or constitutional organs 1:1.
+> **Teaching move:** For revision in history or citizenship, ask learners to match dates to treaties or institutions to their roles.
 
-_Match each date on the left to its historical milestone on the right._
+_Use each date and each event once._
         `,
         matchingPairs: [
           {
@@ -800,7 +800,7 @@ _Match each date on the left to its historical milestone on the right._
         text: md`
 ### Match each work to its German literary movement.
 
-> **Teaching move:** Use categorization prompts in literature or language learning to sort works, concepts, or authors into literary periods.
+> **Teaching move:** In a literature lesson, ask learners to group works or authors by literary period.
         `,
         categories: [
           { id: 'cat_aufklaerung', name: 'Enlightenment (c. 1720–1785)' },
@@ -846,11 +846,11 @@ _Match each date on the left to its historical milestone on the right._
 
 Les réponses seront affichées sous forme de nuage de mots.
     `,
-    description: md`![Démonstration pédagogique](${PI_IMAGE_URL})
+    description: md`![Un cercle se déroule pour illustrer le nombre π](${PI_IMAGE_URL})
 
 # Quiz démo en équipe
 
-Ces 13 questions te font découvrir les dix types de questions d’arsnova.eu dans une courte session en direct. Tu peux utiliser des images, Markdown et KaTeX, demander aux participants d’indiquer leur confiance dans leur réponse et proposer une estimation numérique en deux tours de vote séparés par une discussion.
+En 13 questions, découvre les dix formats de questions d’arsnova.eu au cours d’une courte session en direct. Tu peux utiliser des images, Markdown et KaTeX, demander aux participants d’indiquer leur degré de confiance dans leur réponse et proposer une estimation numérique en deux tours de vote séparés par une discussion.
 
 La démo montre aussi comment **ordonner des étapes**, **associer des termes**, **classer des exemples** et recueillir des réponses libres dans un nuage de mots. Les corrigés et la répartition des réponses aident à repérer les hésitations et de possibles conceptions erronées.
 
@@ -1105,13 +1105,13 @@ _Associe chaque date à gauche à l’événement historique correspondant à dr
 
 Las respuestas se mostrarán como una nube de palabras.
     `,
-    description: md`![Cuestionario por equipos de ejemplo](${PI_IMAGE_URL})
+    description: md`![Una circunferencia se desenrolla para ilustrar el número π](${PI_IMAGE_URL})
 
 # Cuestionario por equipos de ejemplo
 
-Estas 13 preguntas presentan los diez tipos de pregunta de arsnova.eu en una breve sesión en directo. Usa imágenes, Markdown y KaTeX, recoge la seguridad en la respuesta y prueba una estimación numérica con dos votaciones separadas por un debate.
+En esta breve sesión en directo, las 13 preguntas ilustran los diez tipos de pregunta de arsnova.eu. Usa imágenes, Markdown y KaTeX, pide a los participantes que indiquen su grado de seguridad en la respuesta y prueba una estimación numérica con dos votaciones separadas por un debate.
 
-La demostración también muestra cómo **ordenar pasos**, **relacionar términos uno a uno**, **clasificar ejemplos** y recoger respuestas abiertas para comentarlas en forma de nube de palabras. Al mostrar los resultados, las soluciones y las distribuciones de respuestas ayudan a detectar dudas y posibles concepciones erróneas.
+La demostración también muestra cómo **ordenar pasos**, **relacionar términos uno a uno**, **clasificar ejemplos** y recoger respuestas abiertas para comentarlas en forma de nube de palabras. Al mostrar los resultados, las soluciones y la distribución de las respuestas ayudan a detectar dudas y posibles concepciones erróneas.
 
 Los temporizadores, los equipos, la clasificación y los códigos de bonificación aportan ritmo. Entra desde un segundo dispositivo durante la demostración y abre después el editor para explorar cada pregunta.`,
     questions: [
@@ -1361,13 +1361,13 @@ _Relaciona cada fecha de la izquierda con su hito histórico a la derecha._
 
 Le risposte saranno visualizzate sotto forma di nuvola di parole.
     `,
-    description: md`![Quiz a squadre di esempio](${PI_IMAGE_URL})
+    description: md`![Una circonferenza si srotola per illustrare il numero π](${PI_IMAGE_URL})
 
 # Quiz a squadre di esempio
 
-Queste 13 domande presentano tutti e dieci i tipi di domanda di arsnova.eu in una breve sessione in diretta. Usa immagini, Markdown e KaTeX, raccogli la sicurezza nella risposta e prova una stima numerica con due votazioni separate da una discussione.
+Queste 13 domande presentano tutti e dieci i tipi di domanda di arsnova.eu in una breve sessione in diretta. Usa immagini, Markdown e KaTeX, chiedi ai partecipanti quanto sono sicuri delle loro risposte e prova una stima numerica con due votazioni separate da una discussione.
 
-La dimostrazione mostra anche come **ordinare passaggi**, **abbinare termini uno a uno**, **classificare esempi** e raccogliere risposte aperte e discuterle sotto forma di nuvola di parole. Quando vengono mostrati i risultati, le soluzioni e le distribuzioni delle risposte aiutano a individuare incertezze e possibili concezioni errate.
+La demo mostra anche come **ordinare passaggi**, **abbinare termini uno a uno** e **classificare esempi**. Puoi inoltre raccogliere risposte aperte e discuterle con l’aiuto di una nuvola di parole. Quando vengono mostrati i risultati, le soluzioni e la distribuzione delle risposte aiutano a individuare incertezze e possibili concezioni errate.
 
 Timer, squadre, classifica e codici bonus danno ritmo. Partecipa da un secondo dispositivo durante la dimostrazione, poi apri l’editor per esplorare ogni domanda.`,
     questions: [

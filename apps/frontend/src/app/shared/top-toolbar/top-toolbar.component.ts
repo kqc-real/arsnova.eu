@@ -207,7 +207,9 @@ export class TopToolbarComponent {
       const data: ConfirmLeaveDialogData = {
         title: $localize`Sprache wechseln?`,
         message: $localize`Ungespeicherte Änderungen gehen verloren.`,
-        consequences: [$localize`Quiz-Entwurf oder -Bearbeitung wird nicht gespeichert.`],
+        consequences: [
+          $localize`Dein Quizentwurf oder deine Änderungen am Quiz werden nicht gespeichert.`,
+        ],
         confirmLabel: $localize`Trotzdem wechseln`,
         cancelLabel: $localize`Abbrechen`,
       };
@@ -247,6 +249,7 @@ export class TopToolbarComponent {
 
   /** Native aria-pressed-Buttons: Tab, Enter/Leertaste und Maus setzen denselben Zustand. */
   onPresetChange(value: 'serious' | 'spielerisch'): void {
+    if (this.themePreset.presetLocked()) return;
     const mobileMenuWasOpen = this.controlsMenuOpen();
     this.themePreset.setPreset(value);
     this.closeControlsMenu(mobileMenuWasOpen);

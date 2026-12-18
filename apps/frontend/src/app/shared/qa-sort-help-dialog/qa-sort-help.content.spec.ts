@@ -19,6 +19,13 @@ describe('qa-sort-help.content', () => {
     }
   });
 
+  it('explains that the net vote count is a tie-breaker for BEST', () => {
+    expect(QA_SORT_HELP_COPY.BEST.de.markdown).toContain('der Stimmensaldo');
+    expect(QA_SORT_HELP_COPY.BEST.fr.markdown).toContain('le solde des votes');
+    expect(QA_SORT_HELP_COPY.BEST.es.markdown).toContain('el saldo de votos');
+    expect(QA_SORT_HELP_COPY.BEST.it.markdown).toContain('il saldo dei voti');
+  });
+
   it('describes the current Italian CONTROVERSIAL formula and examples', () => {
     expect(QA_SORT_HELP_COPY.CONTROVERSIAL.it.markdown).toContain('Aggiungere 4 al denominatore');
     expect(QA_SORT_HELP_COPY.CONTROVERSIAL.it.markdown).toContain('almeno 6 voti');

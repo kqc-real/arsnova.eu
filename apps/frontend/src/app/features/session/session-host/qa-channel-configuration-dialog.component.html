@@ -32,9 +32,11 @@
     <mat-form-field appearance="outline" subscriptSizing="dynamic">
       <mat-label i18n="@@qaConfig.deadlineKindLabel">Art des Zugangs</mat-label>
       <mat-select [(ngModel)]="deadlineKind" (ngModelChange)="onDeadlineChange()">
-        <mat-option value="ABSOLUTE" i18n="@@qaConfig.absolute"> Bis Datum und Uhrzeit </mat-option>
+        <mat-option value="ABSOLUTE" i18n="@@qaConfig.absolute">
+          Bis zu einem bestimmten Zeitpunkt
+        </mat-option>
         <mat-option value="DURATION_DAYS" i18n="@@qaConfig.durationDays">
-          Für eine Anzahl von Tagen
+          Für eine bestimmte Anzahl von Tagen
         </mat-option>
       </mat-select>
     </mat-form-field>
@@ -53,7 +55,8 @@
       </mat-form-field>
     } @else if (deadlineKind === 'DURATION_DAYS') {
       <p class="qa-config__notice" role="status" i18n="@@qaConfig.noFullDayLeft">
-        Kein voller Kalendertag ist mehr zulässig. Wähle ein Datum und eine Uhrzeit.
+        Für einen vollen Kalendertag reicht die verbleibende Zeit nicht mehr aus. Wähle ein Datum
+        und eine Uhrzeit.
       </p>
     } @else if (deadlineKind === 'ABSOLUTE') {
       <div class="qa-config__absolute">
@@ -131,7 +134,7 @@
                 Eigener Nickname
               </mat-option>
               <mat-option value="ANONYMOUS" i18n="@@qaConfig.identityAnonymous">
-                Anonym ohne Verfassername
+                Anonym ohne Verfassernamen
               </mat-option>
             </mat-select>
           </mat-form-field>

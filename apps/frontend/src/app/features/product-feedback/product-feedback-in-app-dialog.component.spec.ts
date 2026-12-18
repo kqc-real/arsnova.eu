@@ -170,7 +170,7 @@ describe('ProductFeedbackInAppDialogComponent', () => {
     fixture.detectChanges();
     const host: HTMLElement = fixture.nativeElement;
     const button = host.querySelector<HTMLButtonElement>(
-      'button[aria-label="Mailadresse kopieren"]',
+      'button[aria-label="E-Mail-Adresse kopieren"]',
     );
     const copyStatus = button?.parentElement?.querySelector('[role="status"]');
     expect(copyStatus?.textContent?.trim()).toBe('');

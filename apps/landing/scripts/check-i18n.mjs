@@ -9,6 +9,7 @@ import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
+  DEFAULT_INSTANCE_NAME,
   resolveInstanceName,
   resolveInstanceOrigin,
 } from '../../../libs/shared-types/src/instance-name.ts';
@@ -23,6 +24,10 @@ const appUrl = resolveInstanceOrigin(
   process.env.PUBLIC_APP_URL_V3 || process.env.PUBLIC_FRONTEND_URL,
 );
 const instanceName = resolveInstanceName(appUrl);
+function hasDocumentLanguage(html, locale) {
+  return html.match(/<html\b[^>]*?\slang="([^"]+)"/i)?.[1] === (locale === 'en' ? 'en-GB' : locale);
+}
+
 const locales = ['de', 'en', 'fr', 'it', 'es'];
 const legacyAliases = [
   'schaetzfrage',
@@ -220,7 +225,14 @@ function checkLocalePaths() {
       continue;
     }
     const html = readFileSync(indexPath, 'utf8');
-    if (!html.includes(`lang="${locale}"`)) fail(`/${locale}/ missing html lang="${locale}"`);
+    if (!hasDocumentLanguage(html, locale)) fail(`/${locale}/ missing html lang="${locale}"`);
+    if (
+      locale === 'en' &&
+      html.includes('Hosted in the EU') !== (instanceName === DEFAULT_INSTANCE_NAME)
+    ) {
+      fail('/en/ hosting label does not match the configured app instance');
+    }
+    if (locale === 'en' && html.includes('—')) fail('/en/ should use spaced en dashes');
     if (!html.includes('hreflang="x-default"')) fail(`/${locale}/ missing hreflang x-default`);
     for (const other of locales) {
       if (!html.includes(`hreflang="${other}"`)) fail(`/${locale}/ missing hreflang="${other}"`);
@@ -258,9 +270,9 @@ const brandCopy = {
     lexical: 'Words &amp; phrases',
     topic: 'Topics',
     comparisonHeading: 'Beyond polling',
-    aiQuestion: 'How does AI analyze text?',
+    aiQuestion: 'How does AI analyse text?',
     quizTransfer: `${instanceName} sends a copy of the selected quiz to the server`,
-    analysisInput: 'analyzes text from free-text answers and Q&A questions',
+    analysisInput: 'analyses text from free-text answers and Q&A questions',
     analysisExclusions: 'filters out text formatted as formulas or code',
     quizLibraryFeature:
       'Quiz library stored locally in the browser and operation with GDPR in mind',
@@ -268,7 +280,7 @@ const brandCopy = {
   fr: {
     title: `${instanceName} – Animation en direct avec l’IA`,
     headline: 'Comprends ce qui compte pour ton groupe.',
-    lexical: 'Mots et expressions',
+    lexical: 'Mots et groupes de mots',
     topic: 'Thèmes',
     comparisonHeading: 'Au-delà du vote',
     aiQuestion: 'Comment l’IA analyse-t-elle les textes ?',
@@ -474,7 +486,7 @@ function checkLocalizedLegalPages() {
       const german = readFileSync(join(dist, slug, 'index.html'), 'utf8');
       const article = html.match(/<article\b[^>]*>([\s\S]*?)<\/article>/)?.[1] ?? '';
       const germanArticle = german.match(/<article\b[^>]*>([\s\S]*?)<\/article>/)?.[1] ?? '';
-      if (!html.includes(`lang="${locale}"`) || !article.includes(title)) {
+      if (!hasDocumentLanguage(html, locale) || !article.includes(title)) {
         fail(`/${locale}/${slug}/ missing localized language or title`);
       }
       if ((article.match(/<h2\b/g) ?? []).length !== (germanArticle.match(/<h2\b/g) ?? []).length) {
@@ -549,7 +561,7 @@ const localeContentSmoke = {
     ],
     round2: '14 Antworten näher am Referenzwert',
     editorial: [
-      'Bei der Selbsteinschätzung geben Teilnehmende nach ihrer Antwort an, wie sicher sie sind',
+      'auf einer Skala von 1 bis 5 angeben, wie sicher sie sich ihrer Antwort sind',
       'falsche Antworten mit hoher Antwortsicherheit',
       'im jeweiligen didaktischen Kontext relevant sind',
       'Wortwolken mit Bedeutung',
@@ -557,17 +569,17 @@ const localeContentSmoke = {
       `Was ${instanceName} auszeichnet`,
       'Die Rangliste, die den Hörsaal mitzieht',
       'Preset Spielerisch',
-      'Der Moderationskompass zeigt, wo der Raum gerade steht',
+      'Der Moderationskompass zeigt, was die Gruppe gerade braucht',
       'Was macht der Moderationskompass?',
       'Zuerst fürs Handy',
-      'Erstellen und hosten zuerst fürs Handy',
-      'Kann ich Quiz und Session wirklich komplett vom Handy machen',
-      'vollständig auf dem Smartphone, in allen Frageformaten',
+      'Quiz erstellen und Session leiten – direkt am Smartphone',
+      'Kann ich ein Quiz vollständig am Smartphone erstellen und durchführen?',
+      'Auf dem Smartphone stehen dir alle Frageformate zur Verfügung',
       'Frei im Raum präsentieren',
       'Mobile Moderation',
       'Ohne Account am Handy',
-      'Keine Zugangsdaten weitergeben',
-      'Warum das Pairing anders ist als eine Fernbedienung',
+      'ohne Passwörter zu teilen',
+      'Was du mit einem verbundenen Smartphone steuern kannst',
       'Auf langjähriger Erfahrung aufgebaut',
       'technischen Grundlagen für Bereitstellung und Betrieb',
       'Sammlung teilen',
@@ -589,9 +601,9 @@ const localeContentSmoke = {
     structured: [
       'Matching',
       'Ordering',
-      'Categorization',
-      'full credit or no credit',
-      'correct pairs, the correct order, and target categories stay hidden',
+      'Categorisation',
+      'full marks for a completely correct answer',
+      'correct pairs, order and categories stay hidden',
     ],
     matrix: [
       'Correct · low confidence',
@@ -615,13 +627,14 @@ const localeContentSmoke = {
       'Create and host on a phone',
       'Create and host on your phone',
       'Can I really create a quiz and run a session entirely from my phone?',
-      'entirely on your phone and in every format',
+      'Create or import any type of question on your phone',
       'Control the presentation from your phone or tablet',
-      'No account on the phone',
-      'No credentials to share',
+      'No sign-in needed on the phone',
+      'The phone can only control the current session',
+      'When the host enables “Extra time”, open “Adjust time”',
       'What the connected device can do',
       'Share the library',
-      'Use a sync link to open it on a borrowed computer instead of bringing a USB drive.',
+      'Use a sync link to open it on a borrowed computer without a USB stick.',
       'use and edit the library together',
       'Can I use my quiz library on another device or with colleagues?',
       'Strong support',
@@ -631,8 +644,10 @@ const localeContentSmoke = {
       '6-digit code',
       'Best questions',
       'Facilitator view Q&amp;A',
-      'organisations',
-      'prioritise',
+      'partial credit',
+      'No deadline',
+      'organizations',
+      'prioritize',
     ],
     workflowSteps: [
       'Prepare a quiz',

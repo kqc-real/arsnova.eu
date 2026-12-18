@@ -9,7 +9,8 @@
       "i18n": {
         "sourceLocale": "de",
         "locales": {
-          "en": {
+          "en-GB": {
+            "subPath": "en",
             "translation": "src/locale/messages.en.xlf"
           },
           "fr": {
@@ -126,7 +127,7 @@
               "optimization": false,
               "extractLicenses": false,
               "sourceMap": true,
-              "localize": ["en"],
+              "localize": ["en-GB"],
               "assets": [
                 "src/assets",
                 "src/manifest.webmanifest",

@@ -51,14 +51,15 @@ const it: Messages = {
   hero: {
     eyebrow: 'Moderazione in diretta per istruzione e organizzazioni',
     title: 'Comprendi ciò che conta per il tuo gruppo.',
-    trustLine: 'Gratis · Open source · Senza account · Creato in Europa',
+    trustLine: 'Gratis · Open source · Senza account',
+    euHosting: 'Hosting nell’UE',
     lead: 'Quiz, Q&A e sondaggi rapidi per la didattica e la moderazione, con analisi trasparente dei testi tramite IA. Scopri i temi comuni, i diversi punti di vista e ciò che merita attenzione. Crea tutti i tipi di domanda e conduci la sessione dal telefono.',
     a11yLink: 'Conforme alle WCAG 2.2, livello AA',
     a11ySuffix: ': tastiera, screen reader e tempo di risposta regolabile.',
     cards: [
       {
         title: 'Crea e conduci dal telefono',
-        text: 'Crea tutti i tipi di domanda e conduci una sessione in diretta dal telefono',
+        text: 'Dal telefono puoi creare domande di ogni tipo e condurre una sessione in diretta',
       },
       {
         title: 'Lingua e significato',
@@ -76,13 +77,13 @@ const it: Messages = {
   },
   estimate: {
     eyebrow: 'Novità nel quiz in diretta',
-    title: 'Stima, discuti e confronta due turni',
+    title: 'Confronta le stime prima e dopo la discussione',
     lead: 'Usa le stime numeriche per date, ordini di grandezza, misure e probabilità. Imposta un valore di riferimento, un intervallo di inserimento e una tolleranza. I partecipanti devono solo inserire un numero.',
     summary: [
-      'L’intervallo di inserimento determina quali valori si possono inserire.',
+      'L’intervallo di inserimento definisce i valori ammessi.',
       'L’intervallo di tolleranza determina quali stime sono considerate corrette.',
       'La distribuzione delle risposte resta nascosta finché non vengono mostrati i risultati.',
-      'Turno 1 e turno 2 vengono confrontati dopo la discussione.',
+      'Dopo la discussione puoi confrontare i risultati del turno 1 e del turno 2.',
     ],
     docsLink: 'Apri la documentazione della domanda di stima numerica',
     demoAria: 'Esempio di risultati per una domanda di stima numerica sulla Rivoluzione francese',
@@ -94,7 +95,7 @@ const it: Messages = {
     plausibilityBand: 'Intervallo di inserimento ammesso',
     plausibilityValue: '1500–2000',
     histogramNote:
-      'L’istogramma, la linea di riferimento e l’intervallo di tolleranza compaiono dopo la visualizzazione dei risultati. Fino ad allora viene mostrato solo l’avanzamento della partecipazione.',
+      'L’istogramma, la linea di riferimento e l’intervallo di tolleranza compaiono insieme ai risultati. Prima di allora vedi solo quante persone hanno risposto.',
     median: 'Mediana',
     inBand: 'entro la tolleranza',
     round2: 'Turno 2',
@@ -103,12 +104,12 @@ const it: Messages = {
   confidence: {
     eyebrow: 'Analisi didattica',
     title: 'Risposta corretta o errata, e con quale sicurezza?',
-    lead: 'Dopo aver risposto a una domanda con punteggio, i partecipanti possono indicare la propria sicurezza da 1 a 5. Puoi così individuare risposte errate date con alta sicurezza, che possono indicare una concezione errata. Usa questi segnali per preparare la discussione e ritrovali nel rapporto PDF al termine della sessione.',
+    lead: 'Dopo aver risposto a una domanda con punteggio, i partecipanti possono indicare su una scala da 1 a 5 quanto sono sicuri della risposta. Una risposta errata data con molta sicurezza può segnalare una possibile concezione errata. A fine sessione ritrovi questi dati nel rapporto PDF e puoi usarli per preparare la discussione.',
     summary: [
       'Un’impostazione facoltativa per le domande con punteggio, non un tipo di domanda separato.',
       'Una scala da 1 a 5 dopo la risposta, senza effetto sui punti.',
       'Dopo aver mostrato i risultati, chi conduce può confrontare correttezza e sicurezza.',
-      'Le risposte errate date con alta sicurezza possono indicare possibili concezioni errate.',
+      'Le risposte errate date con molta sicurezza possono essere indizi di una concezione errata.',
       'Al termine della sessione, usa il rapporto PDF per preparare la discussione dei risultati.',
     ],
     docsConfidence: 'Documentazione sulla sicurezza nella risposta',
@@ -169,7 +170,8 @@ const it: Messages = {
         text: 'Individua gli argomenti che potresti affrontare subito dopo con il tuo gruppo.',
       },
     ],
-    docsLink: 'Leggi come funzionano l’ordinamento Q&A e la controversia su GitHub',
+    docsLink:
+      'Scopri su GitHub come funziona l’ordinamento nel forum Q&A e come si individuano i voti divisi',
     demoAria: 'Esempio di bacheca delle domande con moderazione, voti e nuvola di parole',
     hostView: 'Vista di conduzione Q&A',
     demoTitle: 'Domande sull’evento',
@@ -180,7 +182,7 @@ const it: Messages = {
     questions: [
       {
         score: '+11',
-        title: 'In cosa il Q&A differisce dal testo libero nel quiz?',
+        title: 'Che differenza c’è tra il forum Q&A e una domanda a testo libero nel quiz?',
         meta: '100% a favore · 11 voti',
       },
       {
@@ -202,22 +204,22 @@ const it: Messages = {
       { label: 'Discussione', className: 'text-2xl text-landing-status-emerald' },
       { label: 'Q&A', className: 'text-4xl text-landing-fg' },
       { label: 'Plausibilità', className: 'text-xl text-landing-status-amber' },
-      { label: 'Controversia', className: 'text-2xl text-landing-status-rose' },
+      { label: 'Voti divisi', className: 'text-2xl text-landing-status-rose' },
       { label: 'Peer Instruction', className: 'text-lg text-landing-fg-muted' },
       { label: 'Moderazione', className: 'text-3xl text-landing-tertiary' },
       { label: 'Bisogno di chiarimento', className: 'text-xl text-landing-status-violet' },
     ],
     nextStep:
-      'Prossimo passo nella bussola: discutere la domanda controversa con il gruppo. Aprila con un tocco.',
+      'Prossimo passo nella bussola: discutere con il gruppo la domanda con voti divisi. Aprila con un tocco.',
   },
   compass: {
-    eyebrow: 'Ora, in sessione',
+    eyebrow: 'Durante la sessione',
     title: 'La bussola di moderazione ti aiuta a scegliere il prossimo passo',
     lead: 'Durante la sessione, la bussola ti aiuta a scegliere il prossimo passo in base a domande senza risposta, nuvole di parole, risultati e feedback sul ritmo. Esamina i segnali e le loro fonti, poi decidi come proseguire.',
     summary: [
       'Tocca «Bussola» in qualsiasi vista in diretta.',
-      '«Prossimo passo» propone un’azione concreta nella parte superiore.',
-      'Sotto trovi feedback sul ritmo, domande controverse e punti da chiarire.',
+      'In alto, «Prossimo passo» ti suggerisce un’azione concreta.',
+      'Sotto trovi feedback sul ritmo, domande con voti divisi e punti da chiarire.',
       'Apri direttamente la domanda, la nuvola di parole o i risultati.',
       'Decidi tu. La bussola non conduce mai la sessione da sola.',
     ],
@@ -227,12 +229,12 @@ const it: Messages = {
     hostView: 'Vista di conduzione',
     demoTitle: 'Bussola di moderazione',
     nextLabel: 'Prossimo passo',
-    nextTitle: 'Discutere la domanda controversa con il gruppo',
+    nextTitle: 'Discutere con il gruppo la domanda con voti divisi',
     nextText:
       'La domanda sui risultati nascosti divide il gruppo. Chiariscila prima di proseguire.',
     cards: [
       {
-        label: 'Domande controverse',
+        label: 'Domande con voti divisi',
         text: 'Il gruppo è diviso: ci sono molti voti favorevoli e contrari.',
         tone: 'rose',
       },
@@ -243,7 +245,7 @@ const it: Messages = {
       },
       {
         label: 'Da chiarire',
-        text: 'Una domanda molto sostenuta aspetta ancora la tua risposta.',
+        text: 'Una domanda con molti voti a favore è ancora senza risposta.',
         tone: 'violet',
       },
     ],
@@ -279,7 +281,7 @@ const it: Messages = {
         number: '04',
         title: 'Conduci in diretta',
         description:
-          'Controlla la sessione dal telefono mentre ti muovi nella sala. I partecipanti rispondono, pongono domande e aiutano a stabilire le priorità. La bussola di moderazione suggerisce un prossimo passo. Le viste di conduzione e presentazione riuniscono quiz, Q&A, sondaggi rapidi, nuvole di parole, fasi di lettura, conti alla rovescia, seconde votazioni e risultati.',
+          'Controlla la sessione dal telefono mentre ti muovi nella sala. I partecipanti rispondono, pongono domande e aiutano a stabilire le priorità. La bussola di moderazione suggerisce come proseguire. Le viste di conduzione e presentazione riuniscono quiz, Q&A, sondaggi rapidi, nuvole di parole, fasi di lettura, conti alla rovescia, seconde votazioni e risultati.',
       },
       {
         number: '05',
@@ -292,13 +294,13 @@ const it: Messages = {
   pairing: {
     eyebrow: 'Moderazione dal telefono',
     title: 'Controlla la presentazione dal telefono o dal tablet',
-    lead: 'Collega un telefono o un tablet per controllare la sessione mentre ti muovi nella sala. Scansiona il codice QR e conferma il collegamento sul computer. Il dispositivo collegato riceve i comandi per la sessione corrente senza richiedere un altro account.',
+    lead: 'Collega un telefono o un tablet per controllare la sessione mentre ti muovi nella sala. Scansiona il codice QR e conferma il collegamento sul computer. Dal dispositivo collegato puoi gestire solo la sessione in corso. Non serve un altro account.',
     whyTitle: 'Che cosa può fare il dispositivo collegato',
     summary: [
       'Muoviti nella sala mantenendo il controllo della presentazione.',
-      'Controlla domande, risultati, Q&A, sondaggi rapidi e la fine della sessione, oltre ad avanzare le diapositive.',
+      'Oltre a scorrere le diapositive, puoi gestire domande, risultati, Q&A e sondaggi rapidi e terminare la sessione.',
       'Senza account sul telefono: puoi passarlo a chi ti aiuta, senza condividere password.',
-      'Nessuna credenziale da condividere: mostra il QR e conferma il collegamento sul computer. Il telefono riceve i comandi solo per questa sessione.',
+      'Nessuna credenziale da condividere: mostra il QR e conferma il collegamento sul computer. Dal telefono puoi gestire solo questa sessione.',
       'La raccolta resta sul computer. Il dispositivo collegato non può modificare né eliminare quiz.',
     ],
     laptopLabel: 'Laptop e proiettore',
@@ -328,7 +330,7 @@ const it: Messages = {
         icon: 'presenter',
       },
       {
-        title: 'Pronto in poco tempo',
+        title: 'Inizia in pochi istanti',
         description:
           'Avvia una sessione senza account. I partecipanti entrano direttamente con un codice di 6 caratteri o un codice QR.',
         icon: 'single',
@@ -336,7 +338,7 @@ const it: Messages = {
       {
         title: 'Sicurezza nella risposta durante il quiz',
         description:
-          'I partecipanti indicano quanto sono sicuri della risposta. Le risposte errate date con alta sicurezza possono indicare possibili concezioni errate. Usa questi segnali per preparare la discussione e ritrovarli nel rapporto PDF.',
+          'I partecipanti indicano quanto sono sicuri della risposta. Le risposte errate date con molta sicurezza possono essere indizi di una concezione errata. Ritrovi questi dati nel rapporto PDF e puoi usarli per preparare la discussione.',
         icon: 'confidence',
       },
       {
@@ -360,12 +362,12 @@ const it: Messages = {
       {
         title: 'Uno spazio per le domande del pubblico',
         description:
-          'Q&A permette di verificare prima di pubblicare, mettere in evidenza, archiviare, votare a favore o contro e ordinare per saldo dei voti, consenso solido o controversia.',
+          'Q&A permette di verificare prima di pubblicare, mettere in evidenza, archiviare, votare a favore o contro e ordinare per saldo dei voti, consenso solido o voti divisi.',
         icon: 'qa',
       },
       {
         title: 'Nuvole di parole ricche di significato',
-        description: `Passa da «Parole ed espressioni» a «Temi». Nelle risposte libere ${APP_INSTANCE_NAME} suggerisce categorie di parole adatte alla domanda: concetti, attività o caratteristiche. La ponderazione Q&A mette in evidenza anche i disaccordi.`,
+        description: `Passa da «Parole ed espressioni» a «Temi». Nelle risposte libere ${APP_INSTANCE_NAME} suggerisce categorie di parole adatte alla domanda: concetti, attività o caratteristiche. Nel forum Q&A puoi dare più peso alle domande con voti divisi.`,
         icon: 'cloud',
       },
       {
@@ -377,7 +379,7 @@ const it: Messages = {
       {
         title: 'Bussola di moderazione in sessione',
         description:
-          'Ricevi un suggerimento in base a feedback sul ritmo, domande controverse o risultati da discutere. Apri «Bussola», esamina i segnali e decidi il prossimo passo.',
+          'Ricevi un suggerimento in base a feedback sul ritmo, domande con voti divisi o risultati da discutere. Apri «Bussola», esamina i segnali e decidi il prossimo passo.',
         icon: 'compass',
       },
       {
@@ -420,9 +422,9 @@ const it: Messages = {
     winnerLabel: 'In testa',
     winnerMeta: 'Con {score} punti',
     rankCol: 'Posizione',
-    nicknameCol: 'Soprannome',
+    nicknameCol: 'Nickname',
     pointsCol: 'Punti',
-    correctCol: 'Corretto',
+    correctCol: 'Risposte corrette',
     names: [
       'Muso di gatto',
       'Pappagallo',
@@ -452,7 +454,7 @@ const it: Messages = {
         id: 'matching',
         title: 'Abbinamento',
         description:
-          'Abbinare uno a uno termini, definizioni o esempi. I risultati mettono in evidenza gli abbinamenti confusi più spesso.',
+          'Abbina a coppie termini, definizioni o esempi. I risultati mostrano gli errori di abbinamento più frequenti.',
         interaction:
           'Abbina ogni elemento a sinistra a uno a destra. Ogni elemento viene usato una volta e tutti gli abbinamenti devono essere completati.',
         example: 'Abbinare date storiche agli eventi corrispondenti.',
@@ -463,7 +465,7 @@ const it: Messages = {
         id: 'ordering',
         title: 'Ordinamento',
         description:
-          'Disporre nella sequenza corretta passaggi, eventi o fasi di un processo. I risultati mostrano le posizioni che hanno creato maggiore incertezza.',
+          'Disponi nella sequenza corretta passaggi, eventi o fasi di un processo. I risultati mostrano le posizioni che hanno creato maggiore incertezza.',
         interaction:
           'Ordina tutti gli elementi con i comandi visibili o con la tastiera. Non è necessario trascinare.',
         example: 'Ordinare le fasi di un processo biologico.',
@@ -474,9 +476,8 @@ const it: Messages = {
         id: 'categorisation',
         title: 'Classificazione',
         description:
-          'Assegnare termini o esempi alle categorie appropriate. I risultati evidenziano le distinzioni comprese e gli errori di classificazione più frequenti.',
-        interaction:
-          'Ogni elemento riceve esattamente una categoria e tutti gli elementi devono essere classificati.',
+          'Assegna termini o esempi alle categorie appropriate. I risultati evidenziano le distinzioni comprese e gli errori di classificazione più frequenti.',
+        interaction: 'Classifica tutti gli elementi assegnando a ciascuno una sola categoria.',
         example: 'Classificare opere letterarie per periodo.',
         result: 'Classificazione corretta, distribuzione per categoria ed errori frequenti.',
         symbol: '▦',
@@ -486,7 +487,7 @@ const it: Messages = {
   accessibility: {
     eyebrow: 'Accessibilità',
     title: 'WCAG 2.2 AA — così più persone possono partecipare in autonomia',
-    lead: `Per scuole, università e formazione continua l’accessibilità è spesso un criterio decisivo. ${APP_INSTANCE_NAME} è conforme alle Web Content Accessibility Guidelines (WCAG) 2.2, livello AA — con uso della tastiera, supporto screen reader, tempo di risposta regolabile individualmente e rapporti PDF strutturati in modo accessibile.`,
+    lead: `Per scuole, università e formazione continua l’accessibilità è spesso un criterio decisivo. ${APP_INSTANCE_NAME} è conforme alle Web Content Accessibility Guidelines (WCAG) 2.2, livello AA — con uso della tastiera, supporto per gli screen reader, tempo di risposta regolabile individualmente e rapporti PDF strutturati in modo accessibile.`,
     benefits: [
       {
         title: 'Uso da tastiera',
@@ -494,7 +495,7 @@ const it: Messages = {
           'I percorsi principali si possono usare senza mouse. Gli indicatori di focus visibili e un link per saltare al contenuto facilitano la navigazione.',
       },
       {
-        title: 'Supporto screen reader in diretta',
+        title: 'Supporto per gli screen reader in diretta',
         description:
           'Gli screen reader annunciano i cambiamenti importanti all’ingresso in sessione, all’invio delle risposte e al passaggio a un’altra fase.',
       },
@@ -513,13 +514,16 @@ const it: Messages = {
   },
   trust: {
     eyebrow: 'Fiducia',
-    title: 'Costruito su un’esperienza consolidata',
+    title: 'Anni di esperienza nella didattica',
     lead: `${APP_INSTANCE_NAME} fa parte dell’ecosistema ARSnova e si basa su anni di ricerca, pratica didattica e sviluppo di tecnologie educative.`,
     proofItems: [
-      { value: 'Dal 2012', label: 'Tradizione ARSnova in istruzione e tecnologie educative' },
+      {
+        value: 'Dal 2012',
+        label: 'Esperienza di ARSnova nella didattica e nelle tecnologie educative',
+      },
       { value: 'WCAG 2.2 AA', label: 'Accessibilità verificata per didattica e istituzioni' },
       {
-        value: '5 lingue UI',
+        value: '5 lingue',
         label: 'Tedesco, inglese, francese, spagnolo, italiano',
       },
       { value: 'Open source', label: 'Codice trasparente invece di sistemi opachi' },
@@ -588,7 +592,7 @@ const it: Messages = {
           'Open source e installabile sui tuoi server, con la raccolta di quiz salvata nel tuo browser. L’analisi dei testi con IA è progettata per server propri, senza servizi di IA esterni.',
       },
     ],
-    comparePrefix: 'Il confronto completo delle funzioni resta nella documentazione:',
+    comparePrefix: 'Trovi il confronto completo delle funzioni nella documentazione:',
     compareLink: 'Apri il confronto su GitHub',
   },
   faq: {
@@ -599,17 +603,17 @@ const it: Messages = {
       {
         question: 'Serve un account per condurre una sessione o partecipare?',
         answer:
-          'No. Una sessione può partire senza account. I partecipanti entrano con codice o QR.',
+          'No. Puoi avviare una sessione senza account. I partecipanti entrano con il codice della sessione o il codice QR.',
       },
       {
         question: 'Posso creare un quiz e condurre una sessione per intero dal telefono?',
         answer:
-          'Sì. Crea tutti i tipi di domanda dal telefono: risposta singola e multipla, risposta breve, stima numerica, abbinamento, ordinamento e classificazione. La stessa vista di conduzione controlla quiz, Q&A, sondaggi rapidi e risultati. Puoi anche collegare un altro dispositivo per controllare dal telefono una presentazione proiettata, senza un altro account.',
+          'Sì. Crea tutti i tipi di domanda dal telefono: risposta singola e multipla, risposta breve, stima numerica, abbinamento, ordinamento e classificazione. Puoi gestire quiz, Q&A, sondaggi rapidi e risultati dalla stessa vista di conduzione. Puoi anche collegare un altro dispositivo per controllare dal telefono una presentazione proiettata, senza un altro account.',
       },
       {
         question: 'Posso controllare la sessione dal telefono?',
         answer:
-          'Sì. All’avvio della presentazione, mostra il QR sul computer e conferma lì il collegamento. Il telefono non richiede un account e riceve i comandi solo per la sessione corrente. Non può modificare né eliminare quiz. Puoi affidarlo a chi ti aiuta senza condividere password.',
+          'Sì. All’avvio della presentazione, scansiona il codice QR che appare sul computer e conferma lì il collegamento. Dal telefono puoi gestire le domande, mostrare i risultati, moderare il forum Q&A, avviare sondaggi rapidi e terminare la sessione senza bisogno di un account. Il collegamento non dà accesso alla tua raccolta di quiz. Puoi quindi affidare la moderazione a un’altra persona senza condividere la password.',
       },
       {
         question: 'Dove sono i dati?',
@@ -652,7 +656,7 @@ const it: Messages = {
       {
         question: 'Cosa può fare la bacheca delle domande?',
         answer:
-          'I partecipanti inviano domande e votano a favore o contro. Chi conduce può verificare prima di pubblicare, mettere in evidenza, archiviare o eliminare domande e ordinarle per saldo dei voti, consenso solido o controversia.',
+          'I partecipanti inviano domande e votano a favore o contro. Chi conduce può verificare prima di pubblicare, mettere in evidenza, archiviare o eliminare domande e ordinarle per saldo dei voti, consenso solido o voti divisi.',
       },
       {
         question: 'Cosa rende diversa la nuvola di parole?',
@@ -693,10 +697,10 @@ const it: Messages = {
       'Quiz in diretta e votazioni',
       'Sicurezza nella risposta per le domande con punteggio',
       'Rapporto sui risultati in PDF e discussione al termine della sessione',
-      'Domande di stima numerica con due turni e statistica',
+      'Domande di stima numerica con due turni e analisi statistica',
       'Bacheca delle domande con moderazione, voti a favore e contro',
-      'Bussola di moderazione con prossimo passo dai segnali in diretta',
-      'Sala d’attesa, presentatore, QR/codice',
+      'Bussola di moderazione con suggerimenti basati sui dati in diretta',
+      'Lobby, vista di presentazione e accesso con codice di sessione o codice QR',
       'Creazione di tutti i tipi di domanda e controllo della sessione dal telefono',
       'Controllo della sessione da un telefono o un tablet collegato',
       'Risposta singola e multipla, risposta breve, testo libero, sondaggio, valutazione, stima numerica, abbinamento, ordinamento e classificazione',
@@ -704,7 +708,7 @@ const it: Messages = {
       'Fase di lettura e Peer Instruction',
       'Nuvole di parole Q&A e testo libero: parole, espressioni e temi semantici con contributi originali',
       'Analisi trasparente dei testi con IA sulla tua infrastruttura, con selezione delle parole adatta alla domanda aperta',
-      'Ordinamento per saldo dei voti, consenso solido e controversia',
+      'Ordinamento per saldo dei voti, consenso solido e voti divisi',
       'Modalità a squadre e impostazioni predefinite',
       'Classifica, serie di risposte corrette e codici bonus',
       'Importazione/esportazione e sincronizzazione Yjs',

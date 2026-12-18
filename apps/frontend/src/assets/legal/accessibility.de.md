@@ -8,7 +8,7 @@
 
 Die Anwendung wurde technisch und manuell geprüft – unter anderem mit Tastatur, Screenreadern, starker Vergrößerung und Systemkontrast. Automatisierte Prüfungen begleiten zusätzlich unsere Entwicklung. Bei Änderungen wiederholen und erweitern wir diese Tests.
 
-Die formale Abnahme vom 27. Juli 2026 umfasste automatische technische Prüfungen, manuelle Kernprozesse mit VoiceOver/Safari und NVDA/Firefox, weitere Browser-/Betriebssystem-Stichproben, 200 % und 400 % Browserzoom, Reflow, Windows High Contrast/Forced Colors sowie PDF-Reader- und PDF/UA-Prüfungen. Alle relevanten WCAG-2.2-Kriterien der Stufen A und AA wurden bestanden; es gibt keine offenen A-/AA-Befunde.
+Die formale Abnahme vom 27. Juli 2026 umfasste automatische technische Prüfungen, manuelle Prüfungen der zentralen Abläufe mit VoiceOver/Safari und NVDA/Firefox, weitere Browser-/Betriebssystem-Stichproben, 200 % und 400 % Browserzoom, Reflow, Windows High Contrast/Forced Colors sowie PDF-Reader- und PDF/UA-Prüfungen. Alle relevanten WCAG-2.2-Kriterien der Stufen A und AA wurden bestanden; es gibt keine offenen A-/AA-Befunde.
 
 ## Bedienung und Orientierung
 
@@ -24,13 +24,13 @@ Wenn eine Frage einen Countdown hat, kannst du unter **Persönliche Zeit** zwisc
 - **10× Zeit:** zehnfache persönliche Antwortzeit
 - **Ohne Frist:** kein persönlicher Countdown während der aktuellen Frage
 
-Deine Auswahl wird für die Session gespeichert und beim erneuten Beitreten wiederhergestellt.
+Deine Auswahl wird für die Session gespeichert und beim erneuten Beitritt wiederhergestellt.
 
 Der Host koordiniert den gemeinsamen Ablauf der Live-Session. Sobald das Ergebnis freigegeben wird, endet die Frage für alle Teilnehmenden. Vor dem Phasenwechsel sieht der Host, ob noch persönliche Zeitfenster genutzt werden. Offene 10×-Zeitfenster können nach dem gemeinsamen Countdown nur nach einer ausdrücklichen Bestätigung beendet werden. So lassen sich individuelle Zeitbedarfe und ein verlässlicher gemeinsamer Ablauf miteinander verbinden.
 
 ## Darstellung und Bewegung
 
-Bei bewerteten Fragen kannst du die Live-Punktanzeige ausblenden, wenn dich die laufende Zahl ablenkt. Die Einstellung bleibt auf deinem Gerät gespeichert.
+Bei bewerteten Fragen kannst du die Live-Punktanzeige ausblenden, wenn dich die wechselnde Punktzahl ablenkt. Die Einstellung bleibt auf deinem Gerät gespeichert.
 
 Wenn dein System die Einstellung **Bewegung reduzieren** verwendet, reduziert {{INSTANCE_HOST}} dekorative Animationen. Die Oberfläche passt sich außerdem an deine gewählte Sprache sowie an helle, dunkle und kontrastreiche Darstellungen an.
 
@@ -38,7 +38,7 @@ Für Ergebnisberichte steht ein strukturiertes PDF/UA-Profil mit Dokumenttitel, 
 
 ## Geltungsbereich
 
-Diese Angaben beziehen sich auf die Funktionen von {{INSTANCE_HOST}} und die von der Anwendung erzeugten Dokumente. Für verlinkte Angebote anderer Anbieter gelten deren eigene Hinweise zur Barrierefreiheit. Die Aussage bezieht sich auf WCAG 2.2 AA; sie ist kein Anspruch auf WCAG AAA oder vollständige Universalität in jeder denkbaren Geräte- und Hilfsmittelkombination.
+Diese Angaben beziehen sich auf die Funktionen von {{INSTANCE_HOST}} und die von der Anwendung erzeugten Dokumente. Für verlinkte Angebote anderer Anbieter gelten deren eigene Hinweise zur Barrierefreiheit. Die Erklärung bezieht sich auf WCAG 2.2 AA. Wir können weder die Konformitätsstufe AAA noch die uneingeschränkte Nutzbarkeit mit jeder Kombination aus Geräten und Hilfsmitteln zusichern.
 
 ## Dein Feedback
 

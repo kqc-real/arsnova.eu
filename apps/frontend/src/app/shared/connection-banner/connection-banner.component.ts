@@ -98,13 +98,13 @@ export class ConnectionBannerComponent {
 
   protected bannerStatusText(): string {
     if (this.ws.state() === 'reconnecting') {
-      return $localize`:@@connectionBanner.reconnecting:Verbindung unterbrochen. Reconnect läuft…`;
+      return $localize`:@@connectionBanner.reconnecting:Verbindung unterbrochen. Verbindung wird wiederhergestellt …`;
     }
     return $localize`:@@connectionBanner.disconnected:Keine Verbindung zum Server.`;
   }
 
   protected bannerReloadHint(): string {
-    return $localize`:@@connectionBanner.reloadHint:Wenn das bleibt: Seite neu laden.`;
+    return $localize`:@@connectionBanner.reloadHint:Lade die Seite neu, falls das Problem weiterhin besteht.`;
   }
 
   protected reconnectNow(): void {

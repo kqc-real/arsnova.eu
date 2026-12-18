@@ -59,7 +59,7 @@ const TARGETS = {
     ['Selbsteinschätzung', 'Self-assessment'],
     [
       ' Richtig oder falsch — und wie sicher? Besonders wichtig: falsch trotz hoher Selbsteinschätzung. ',
-      ' Right or wrong—and how confident? Especially important: wrong despite high self-assessment. ',
+      ' Right or wrong – and how confident? Especially important: wrong despite high self-assessment. ',
     ],
     ['Korrektheit und Selbsteinschätzung', 'Correctness and self-assessment'],
     [' Häufig falsch mit hoher Selbsteinschätzung ', ' Often wrong with high self-assessment '],
@@ -234,9 +234,9 @@ const REPORT_TARGETS = {
     'sessionReport.confidenceTopSignalTemplate':
       '{1} participants chose “{0}” incorrectly and with high confidence.',
     'sessionReport.confidenceDistributionAxis': 'Number of responses',
-    'sessionReport.numericIdenticalHistogram': 'Estimates — both rounds',
+    'sessionReport.numericIdenticalHistogram': 'Estimates – both rounds',
     'sessionReport.numericIdenticalDistributions':
-      'No visible change — both distributions are identical.',
+      'No visible change. Both distributions are identical.',
     'sessionReport.nextQuestion': 'Next question',
     'sessionReport.heatmapCellCountNote':
       'The number and mini bar show the count of responses with a self-assessment.',

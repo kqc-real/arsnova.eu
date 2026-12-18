@@ -145,7 +145,7 @@ export class LearningObjectiveJobComponent {
             const result = await this.client.apply(quizId, response.job);
             if (!stopped && result === 'conflict') {
               this.feedback.set(
-                $localize`:@@learningObjectiveJobConflict:Fragen oder Lernziele wurden geändert. Die Vorschläge wurden für diesen Stand nicht übernommen.`,
+                $localize`:@@learningObjectiveJobConflict:Die Fragen oder Lernziele haben sich geändert. Für die aktuelle Fassung wurden die Vorschläge daher nicht übernommen.`,
               );
             }
           }
@@ -202,7 +202,7 @@ export class LearningObjectiveJobComponent {
             : response.status === 'already_active'
               ? $localize`:@@learningObjectiveJobActive:Für dieses Quiz läuft bereits ein Lernzielauftrag.`
               : response.status === 'input_too_large'
-                ? $localize`:@@learningObjectiveJobTooLarge:Die Fragen sind für einen Auftrag zu umfangreich.`
+                ? $localize`:@@learningObjectiveJobTooLarge:Die Fragen sind für einen einzelnen Auftrag zu umfangreich.`
                 : response.status === 'no_eligible_questions'
                   ? $localize`:@@learningObjectiveJobNoQuestions:Es gibt keine geeignete aktive Frage mit Lösung.`
                   : this.unavailableMessage(),

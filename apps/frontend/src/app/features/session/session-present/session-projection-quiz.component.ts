@@ -1114,7 +1114,7 @@ export class SessionProjectionQuizComponent {
       return null;
     }
     const percent = Math.round((correct / total) * 100);
-    return $localize`:@@sessionHost.structuredCorrectSummary:${correct}:correct: von ${total}:total: vollständig korrekt (${percent}:percent:\u00a0%)`;
+    return $localize`:@@sessionHost.structuredCorrectSummary:${correct}:correct: von ${total}:total: vollständig korrekt (${percent}:percent:\u202f%)`;
   }
 
   private freetextCountLabel(count: number): string {

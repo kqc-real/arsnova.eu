@@ -932,7 +932,7 @@ export class SessionLearningObjectivesDialogComponent {
       case 'no_eligible_questions':
         return $localize`:@@learningObjectives.derivationNoEligible:Es gibt noch keine geeignete aktive Frage mit Lösung.`;
       case 'input_too_large':
-        return $localize`:@@learningObjectives.derivationInputTooLarge:Mindestens eine Frage enthält zu viel Inhalt für die automatische Herleitung. Kürze sie und versuche es erneut.`;
+        return $localize`:@@learningObjectives.derivationInputTooLarge:Mindestens eine Frage ist für die automatische Herleitung zu lang. Kürze sie und versuche es erneut.`;
       case 'completed':
         return $localize`:@@learningObjectives.derivationCompletedEmpty:Die Herleitung ist abgeschlossen. Es wurden keine neuen Vorschläge hinzugefügt.`;
     }

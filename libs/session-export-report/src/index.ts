@@ -1,3 +1,4 @@
+export { formatLocaleDash } from './locale-number.util.js';
 export {
   buildSessionResultsReportHtml,
   buildSessionResultsPdfFilename,

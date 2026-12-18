@@ -592,6 +592,79 @@ describe('session.enable channel mutations', () => {
 
   trpcDodIt(
     {
+      procedure: 'session.setPreset',
+      case: 'happy',
+      mode: 'direct',
+      title: 'überträgt das gespeicherte Preset bei unveränderter Quizphase an laufende Abos',
+    },
+    async () => {
+      const session = {
+        ...ACTIVE_SESSION,
+        type: 'QUIZ',
+        quizId: null,
+        currentQuestion: null,
+        currentRound: 1,
+        statusChangedAt: new Date(),
+        preset: 'PLAYFUL',
+      };
+      prismaMock.session.findUnique.mockResolvedValue(session);
+      prismaMock.session.update.mockImplementation(({ data }) => {
+        session.preset = data.preset;
+        session.sessionLifecycleRevision++;
+        return session;
+      });
+      const stream = await caller.onStatusChanged({ code: 'ABC123' });
+      const iterator = stream[Symbol.asyncIterator]();
+      expect((await iterator.next()).value?.preset).toBe('PLAYFUL');
+      const result = await caller.setPreset({
+        code: 'ABC123',
+        preset: 'SERIOUS',
+        expectedLifecycleRevision: 1,
+      });
+      expect(result).toEqual({ preset: 'SERIOUS', sessionLifecycleRevision: 2 });
+      expect(prismaMock.session.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { id: SESSION_ID },
+          data: { preset: 'SERIOUS', sessionLifecycleRevision: { increment: 1 } },
+        }),
+      );
+      expect((await iterator.next()).value).toMatchObject({ status: 'ACTIVE', preset: 'SERIOUS' });
+      await iterator.return?.();
+      await caller.setPreset({ code: 'ABC123', preset: 'SERIOUS' });
+      expect(prismaMock.session.update).toHaveBeenCalledTimes(1);
+      await expect(
+        caller.setPreset({ code: 'ABC123', preset: 'PLAYFUL', expectedLifecycleRevision: 1 }),
+      ).rejects.toMatchObject({ code: 'CONFLICT' });
+    },
+  );
+
+  trpcDodIt(
+    {
+      procedure: 'session.setPreset',
+      case: 'error',
+      mode: 'direct',
+      contract: 'UNAUTHORIZED',
+      title: 'weist den Preset-Wechsel ohne gültigen Host-Zugang ab',
+    },
+    async () => {
+      hostAuthMocks.isHostSessionTokenValidMock.mockResolvedValue(false);
+      await expect(caller.setPreset({ code: 'ABC123', preset: 'PLAYFUL' })).rejects.toMatchObject({
+        code: 'UNAUTHORIZED',
+      });
+      expect(prismaMock.session.update).not.toHaveBeenCalled();
+    },
+  );
+
+  it('ändert das Preset abgelaufener Sessions nicht', async () => {
+    prismaMock.session.findUnique.mockResolvedValue({ ...ACTIVE_SESSION, expiresAt: new Date(0) });
+    await expect(caller.setPreset({ code: 'ABC123', preset: 'PLAYFUL' })).rejects.toMatchObject({
+      code: 'BAD_REQUEST',
+    });
+    expect(prismaMock.session.update).not.toHaveBeenCalled();
+  });
+
+  trpcDodIt(
+    {
       procedure: 'session.setPreferredLiveChannel',
       case: 'happy',
       mode: 'direct',

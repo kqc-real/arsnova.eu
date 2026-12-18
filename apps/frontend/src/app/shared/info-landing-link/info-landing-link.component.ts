@@ -38,5 +38,5 @@ export class InfoLandingLinkComponent {
     ),
   );
 
-  protected readonly newTabHint = $localize`:@@infoLanding.openInNewTab:öffnet in neuem Tab`;
+  protected readonly newTabHint = $localize`:@@infoLanding.openInNewTab:öffnet sich in einem neuen Tab`;
 }

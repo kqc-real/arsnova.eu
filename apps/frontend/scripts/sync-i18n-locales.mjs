@@ -102,11 +102,11 @@ function buildTargetBySource(units) {
 
 function insertTarget(inner, target) {
   if (targetRegex.test(inner)) {
-    return inner.replace(targetRegex, `<target>${target}</target>`);
+    return inner.replace(targetRegex, () => `<target>${target}</target>`);
   }
   return inner.replace(
     /(\s*<\/source>\s*)/,
-    `</source>\n        <target>${target}</target>\n        `,
+    () => `</source>\n        <target>${target}</target>\n        `,
   );
 }
 

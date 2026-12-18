@@ -22,6 +22,28 @@
   --app-offline-banner-height: 3rem;
 }
 
+.app-layout--staging {
+  --app-offline-banner-height: 1.75rem;
+
+  &.app-layout--offline {
+    --app-offline-banner-height: 4.75rem;
+
+    .app-offline-banner {
+      min-height: 3rem;
+    }
+  }
+}
+
+.app-staging {
+  flex: 0 0 auto;
+  text-align: center;
+  font: var(--mat-sys-label-large);
+  font-weight: 700;
+  line-height: 1.75rem;
+  color: var(--mat-sys-on-error);
+  background: var(--mat-sys-error);
+}
+
 .app-layout--service-degraded {
   --app-service-status-banner-height: 2.25rem;
   /* 1.25rem Clearance + ~0.5rem Schatten/Abstand unter floating Toolbar */

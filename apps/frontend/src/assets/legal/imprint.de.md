@@ -12,7 +12,7 @@ Juri-Gagarin-Ring 152
 99084 Erfurt  
 Deutschland
 
-Das Webangebot arsnova.eu wird im Rahmen der beruflichen Tätigkeit von Prof. Dr.-Ing. habil. Klaus Quibeldey-Cirkel angeboten.
+Prof. Dr.-Ing. habil. Klaus Quibeldey-Cirkel betreibt arsnova.eu im Rahmen seiner beruflichen Tätigkeit.
 
 ## Kontakt
 
@@ -31,7 +31,7 @@ Als Diensteanbieter sind wir für **eigene** Inhalte auf arsnova.eu nach den all
 
 ## Haftung für Links
 
-arsnova.eu enthält Verweise auf externe Websites Dritter, auf deren Inhalte wir keinen Einfluss haben. Für die Inhalte verlinkter Seiten ist stets der jeweilige Anbieter oder Betreiber verantwortlich. Die verlinkten Seiten wurden zum Zeitpunkt der Verlinkung auf mögliche Rechtsverstöße geprüft; rechtswidrige Inhalte waren zum Zeitpunkt der Verlinkung nicht erkennbar. Eine permanente inhaltliche Kontrolle der verlinkten Seiten ist ohne konkrete Anhaltspunkte einer Rechtsverletzung nicht zumutbar. Bei Bekanntwerden von Rechtsverletzungen entfernen wir derartige Links umgehend.
+arsnova.eu enthält Verweise auf externe Websites Dritter, auf deren Inhalte wir keinen Einfluss haben. Für die Inhalte verlinkter Seiten ist stets der jeweilige Anbieter oder Betreiber verantwortlich. Die verlinkten Seiten wurden zum Zeitpunkt der Verlinkung auf mögliche Rechtsverstöße geprüft; rechtswidrige Inhalte waren zum Zeitpunkt der Verlinkung nicht erkennbar. Eine permanente inhaltliche Kontrolle der verlinkten Seiten ist ohne konkrete Anhaltspunkte für eine Rechtsverletzung nicht zumutbar. Bei Bekanntwerden von Rechtsverletzungen entfernen wir derartige Links umgehend.
 
 ## Urheberrecht
 

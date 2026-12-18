@@ -4,7 +4,7 @@ Este aviso legal se aplica a la instancia de referencia [arsnova.eu](https://ars
 
 Información conforme al artículo 5 de la Ley alemana de Servicios Digitales (Digitale-Dienste-Gesetz, DDG)
 
-## Proveedor y prestador de servicios
+## Responsable del sitio y prestador de servicios
 
 Prof. Dr.-Ing. habil. Klaus Quibeldey-Cirkel\
 IU Internationale Hochschule · Duales Studium\
@@ -27,11 +27,11 @@ Juri-Gagarin-Ring 152, 99084 Erfurt, Alemania
 
 ## Responsabilidad por los contenidos
 
-Como prestador de servicios, somos responsables de nuestros **propios** contenidos en arsnova.eu conforme a la legislación general. Según las disposiciones legales aplicables, los prestadores de servicios no están obligados a supervisar de forma general la información de terceros transmitida o almacenada ni a investigar circunstancias que indiquen una actividad ilícita. Las obligaciones de retirar información o bloquear su uso conforme a la legislación general no se ven afectadas. La responsabilidad a este respecto solo es posible a partir del momento en que tengamos conocimiento de una infracción concreta. Cuando tengamos conocimiento de una infracción, retiraremos de inmediato los contenidos afectados.
+Como prestador de servicios, somos responsables de nuestros **propios** contenidos en arsnova.eu conforme a la legislación general. Según las disposiciones legales aplicables, los prestadores de servicios no están obligados a supervisar de forma general la información de terceros transmitida o almacenada ni a investigar circunstancias que indiquen una actividad ilícita. Las obligaciones de retirar información o bloquear su uso conforme a la legislación general no se ven afectadas. Solo podremos incurrir en responsabilidad a este respecto a partir del momento en que tengamos conocimiento de una infracción concreta. Cuando tengamos conocimiento de una infracción, retiraremos de inmediato los contenidos afectados.
 
 ## Responsabilidad por los enlaces
 
-arsnova.eu contiene enlaces a sitios web externos de terceros cuyo contenido no podemos controlar. El proveedor u operador respectivo es siempre responsable del contenido de las páginas enlazadas. Las páginas enlazadas se comprobaron en el momento de crear el enlace; entonces no se detectaron contenidos ilícitos. No es razonable supervisar de forma permanente las páginas enlazadas sin indicios concretos de una infracción. Cuando tengamos conocimiento de una infracción, retiraremos de inmediato los enlaces afectados.
+arsnova.eu contiene enlaces a sitios web externos de terceros cuyo contenido no podemos controlar. El responsable del contenido de cada página enlazada es siempre su proveedor u operador. Al crear los enlaces, revisamos las páginas de destino y no detectamos contenidos ilícitos. No es razonable supervisar de forma permanente las páginas enlazadas sin indicios concretos de una infracción. Cuando tengamos conocimiento de una infracción, retiraremos de inmediato los enlaces afectados.
 
 ## Derechos de autor
 

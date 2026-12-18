@@ -148,6 +148,54 @@ describe('trpc.client host transport', () => {
     expect(httpBatchLinkMock).toHaveBeenCalledTimes(1);
   });
 
+  it('aktiviert keepalive nur für die Offline-Meldung', async () => {
+    await loadClientModule('/de/session/abc123/vote');
+    const transport = httpLinkMock.mock.calls[0][0];
+    const request = vi.fn().mockResolvedValue({});
+    vi.stubGlobal('fetch', request);
+    try {
+      await transport.fetch('/trpc/session.markParticipantOffline', { method: 'POST' });
+      expect(request).toHaveBeenLastCalledWith('/trpc/session.markParticipantOffline', {
+        method: 'POST',
+        keepalive: true,
+      });
+      await transport.fetch('/trpc/session.getParticipantSummary?input=test', { method: 'GET' });
+      expect(request).toHaveBeenLastCalledWith('/trpc/session.getParticipantSummary?input=test', {
+        method: 'GET',
+      });
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('sendet beim Verlassen nur den Nachweis der bisherigen Session, auch nach einem Routenwechsel', async () => {
+    const { shouldUseUnbatchedHttpTransport } = await loadClientModule('/de/session/abc123/vote');
+    localStorage.setItem('arsnova-participant-capability-ABC123', 'previous');
+    localStorage.setItem('arsnova-participant-capability-DEF456', 'other');
+    history.replaceState({}, '', '/de/session/def456/vote');
+    const path = 'session.markParticipantOffline';
+    expect(shouldUseUnbatchedHttpTransport(path)).toBe(true);
+    const { headers } = httpLinkMock.mock.calls[0][0];
+    expect(headers({ op: { path, input: { code: 'abc123' } } })).toEqual({
+      'x-participant-capability': 'previous',
+    });
+    expect(headers({ op: { path, input: { code: 'XYZ789' } } })).toEqual({});
+    expect(headers({ op: { path, input: {} } })).toEqual({});
+  });
+
+  it('sendet dem Host-Guard vor der Navigation nur den Host-Token der Zielsession', async () => {
+    const { shouldUseUnbatchedHttpTransport } = await loadClientModule('/de/session/def456/vote');
+    localStorage.setItem('arsnova-participant-capability-DEF456', 'other');
+    getHostTokenMock.mockImplementation((code) => (code === 'ABC123' ? 'target' : null));
+    const path = 'session.getParticipantSummary';
+    expect(shouldUseUnbatchedHttpTransport(path)).toBe(true);
+    const { headers } = httpLinkMock.mock.calls[0][0];
+    expect(headers({ op: { path, input: { code: 'abc123' } } })).toEqual({
+      'x-host-token': 'target',
+    });
+    expect(headers({ op: { path, input: { code: 'XYZ789' } } })).toEqual({});
+  });
+
   it('haengt Host-Token auch bei doppeltem Locale-Präfix an', async () => {
     getHostTokenMock.mockReturnValue('host-token-123');
 

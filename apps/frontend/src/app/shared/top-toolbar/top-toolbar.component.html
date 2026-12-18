@@ -80,6 +80,7 @@
           type="button"
           class="top-toolbar__toggle"
           [class.top-toolbar__toggle--active]="themePreset.preset() === 'spielerisch'"
+          [attr.aria-disabled]="themePreset.presetLocked() || null"
           [attr.aria-pressed]="themePreset.preset() === 'spielerisch'"
           (click)="onPresetChange('spielerisch')"
         >
@@ -94,6 +95,7 @@
           type="button"
           class="top-toolbar__toggle"
           [class.top-toolbar__toggle--active]="themePreset.preset() === 'serious'"
+          [attr.aria-disabled]="themePreset.presetLocked() || null"
           [attr.aria-pressed]="themePreset.preset() === 'serious'"
           (click)="onPresetChange('serious')"
         >
@@ -109,7 +111,7 @@
       <div
         role="group"
         i18n-aria-label="@@topToolbar.themeGroupAria"
-        aria-label="Theme"
+        aria-label="Erscheinungsbild"
         class="top-toolbar__toggles top-toolbar__toggles--theme"
       >
         <button
@@ -129,7 +131,7 @@
           [class.top-toolbar__toggle--active]="themePreset.theme() === 'dark'"
           [attr.aria-pressed]="themePreset.theme() === 'dark'"
           i18n-aria-label="@@topToolbar.themeDarkAria"
-          aria-label="Dark"
+          aria-label="Dunkel"
           (click)="onThemeChange('dark')"
         >
           <mat-icon aria-hidden="true">dark_mode</mat-icon>
@@ -140,7 +142,7 @@
           [class.top-toolbar__toggle--active]="themePreset.theme() === 'light'"
           [attr.aria-pressed]="themePreset.theme() === 'light'"
           i18n-aria-label="@@topToolbar.themeLightAria"
-          aria-label="Light"
+          aria-label="Hell"
           (click)="onThemeChange('light')"
         >
           <mat-icon aria-hidden="true">light_mode</mat-icon>
@@ -179,6 +181,7 @@
           type="button"
           class="top-toolbar__toggle"
           [class.top-toolbar__toggle--active]="themePreset.preset() === 'spielerisch'"
+          [attr.aria-disabled]="themePreset.presetLocked() || null"
           [attr.aria-pressed]="themePreset.preset() === 'spielerisch'"
           (click)="onPresetChange('spielerisch')"
         >
@@ -193,6 +196,7 @@
           type="button"
           class="top-toolbar__toggle"
           [class.top-toolbar__toggle--active]="themePreset.preset() === 'serious'"
+          [attr.aria-disabled]="themePreset.presetLocked() || null"
           [attr.aria-pressed]="themePreset.preset() === 'serious'"
           (click)="onPresetChange('serious')"
         >
@@ -206,7 +210,7 @@
       <div
         role="group"
         i18n-aria-label="@@topToolbar.themeGroupAria"
-        aria-label="Theme"
+        aria-label="Erscheinungsbild"
         class="top-toolbar__toggles top-toolbar__toggles--theme"
       >
         <button
@@ -226,7 +230,7 @@
           [class.top-toolbar__toggle--active]="themePreset.theme() === 'dark'"
           [attr.aria-pressed]="themePreset.theme() === 'dark'"
           i18n-aria-label="@@topToolbar.themeDarkAria"
-          aria-label="Dark"
+          aria-label="Dunkel"
           (click)="onThemeChange('dark')"
         >
           <mat-icon aria-hidden="true">dark_mode</mat-icon>
@@ -237,7 +241,7 @@
           [class.top-toolbar__toggle--active]="themePreset.theme() === 'light'"
           [attr.aria-pressed]="themePreset.theme() === 'light'"
           i18n-aria-label="@@topToolbar.themeLightAria"
-          aria-label="Light"
+          aria-label="Hell"
           (click)="onThemeChange('light')"
         >
           <mat-icon aria-hidden="true">light_mode</mat-icon>
@@ -271,7 +275,7 @@
       <mat-icon aria-hidden="true">info</mat-icon>
       <span i18n
         >In der Entwicklung wird nur Deutsch ausgeliefert. Für andere Sprachen:
-        <code>npm run build:localize</code> und <code>serve:localize:api</code>.</span
+        <code>npm run build:localize</code> und <code>npm run serve:localize:api</code>.</span
       >
     </p>
   }

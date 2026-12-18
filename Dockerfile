@@ -1,18 +1,23 @@
 # =============================================================================
 # arsnova.eu – Multi-Stage Dockerfile
 # Stage 1: Install dependencies + build
-# Stage 2: Production image (node:24-alpine, Digest-Pinning)
+# Stage 2: Production image (node:24-trixie-slim, Digest-Pinning)
 #
 # Beide Stages verwenden dieselbe Multi-Arch-Index-Referenz von Docker Hub
 # (OCI image index), nicht einen plattformspezifischen Manifest-Digest.
-# Geprüft: 2026-08-04 via
-#   docker buildx imagetools inspect node:24-alpine
+# Geprüft: 2026-12-18 via
+#   docker buildx imagetools inspect node:24-trixie-slim
 # Aktualisierung des Digests: docs/SECURITY-OVERVIEW.md
 #   („Container-Basisimage“).
 # =============================================================================
 
 # ─── Stage 1: Build ─────────────────────────────────────────────────────────
-FROM node:24-alpine@sha256:d32cdf619f63fe0471182d08996dd516c6275bb5fd31ae06e55a570bd9e1ad43 AS builder
+FROM node:24-trixie-slim@sha256:dba4ec110a0d6a2f5c030319586a231e634325e344b80577e25f9cbf303aa6f7 AS builder
+
+# Prisma benötigt OpenSSL bereits bei der Client-Generierung.
+RUN apt-get update -o APT::Update::Error-Mode=any \
+    && apt-get install -y --no-install-recommends ca-certificates openssl \
+    && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app
 
@@ -42,43 +47,25 @@ COPY scripts/fix-esm-imports.mjs scripts/ensure-schema.mjs scripts/ensure-schema
 RUN npx tsc -b apps/backend/tsconfig.json \
     && node scripts/fix-esm-imports.mjs
 
-# Build frontend localized (de/en) including root redirect index
+# Build frontend localized (de/en/fr/es/it) including root redirect index
 RUN npm run build:localize -w @arsnova/frontend
 
 # ─── Stage 2: Production ────────────────────────────────────────────────────
-FROM node:24-alpine@sha256:d32cdf619f63fe0471182d08996dd516c6275bb5fd31ae06e55a570bd9e1ad43 AS production
+FROM node:24-trixie-slim@sha256:dba4ec110a0d6a2f5c030319586a231e634325e344b80577e25f9cbf303aa6f7 AS production
 
-ARG APP_VERSION=1.5.0
+# System-Chromium für PDF, wget für die App- und Relay-Healthchecks.
+RUN apt-get update -o APT::Update::Error-Mode=any \
+    && DEBIAN_FRONTEND=noninteractive apt-get upgrade -y --no-install-recommends \
+    && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+      ca-certificates chromium fontconfig fonts-freefont-ttf fonts-noto-core \
+      fonts-noto-color-emoji openssl wget \
+    && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app
 
+ARG APP_VERSION=1.5.0
 ENV NODE_ENV=production \
     APP_VERSION=$APP_VERSION
-
-# FROM ist per Digest unveränderlich gepinnt. apk upgrade spielt darüber hinaus
-# Security-Patches der Alpine-Pakete zum Image-Build-Zeitpunkt ein.
-# Chromium für Server-PDF (Playwright nutzt System-Binary, kein Browser-Download).
-# libssh explizit auf >=0.12.1-r0 (CVE-2026-59851), falls Chromium eine ältere Transitivversion zieht.
-# libcrypto3/libssl3 explizit auf >=3.5.8-r0 (CVE-2026-14456); erzwingt Patch trotz Build-Cache.
-# libexpat explizit auf >=2.8.4-r0 (CVE-2026-66046, CVE-2026-76641); erzwingt Patch trotz Build-Cache.
-# libblkid/libmount/libuuid explizit auf >=2.42.3-r0 (CVE-2026-53612 ff.); erzwingt util-linux-Patch trotz Build-Cache.
-RUN apk upgrade --no-cache \
-    && apk add --no-cache \
-      chromium \
-      nss \
-      freetype \
-      harfbuzz \
-      ca-certificates \
-      ttf-freefont \
-      font-noto \
-      font-noto-emoji \
-      'libssh>=0.12.1-r0' \
-      'libcrypto3>=3.5.8-r0' \
-      'libssl3>=3.5.8-r0' \
-      'libexpat>=2.8.4-r0' \
-      'libblkid>=2.42.3-r0' \
-      'libmount>=2.42.3-r0' \
-      'libuuid>=2.42.3-r0'
 
 ENV PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 \
     PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=/usr/bin/chromium \
@@ -92,7 +79,10 @@ COPY libs/session-export-report/package.json libs/session-export-report/
 COPY apps/backend/package.json apps/backend/
 
 RUN npm ci --omit=dev \
-    && rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx
+    && rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack \
+      /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack \
+      /opt/yarn-v* /usr/local/bin/yarn /usr/local/bin/yarnpkg \
+      /root/.npm /tmp/.npm
 
 # Copy Prisma schema, config + generated client
 COPY prisma/ prisma/
@@ -123,6 +113,9 @@ RUN chmod +x /app/scripts/docker-entrypoint.sh \
     && mkdir -p /app/apps/backend/assets/instance-branding/prebuilt-reports \
     && chown node:node /run/pdf-worker /run/spacy /app/apps/backend/assets/instance-branding/prebuilt-reports
 
+# Nach allen Installationen und Kopien auch geerbte SUID-/SGID-Bits entfernen.
+RUN find / -xdev -type f -perm /6000 -exec chmod a-s {} +
+
 # App, Prisma-Migrationen und Chromium benötigen keine Root-Rechte.
 USER node
 
@@ -133,7 +126,7 @@ ENTRYPOINT ["/app/scripts/docker-entrypoint.sh"]
 
 # Health check
 HEALTHCHECK --interval=30s --timeout=10s --start-period=30s --retries=3 \
-  CMD wget -qO- http://localhost:3000/trpc/health.check || exit 1
+  CMD wget -qO- http://127.0.0.1:3000/trpc/health.check || exit 1
 
 EXPOSE 3000
 

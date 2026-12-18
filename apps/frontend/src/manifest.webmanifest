@@ -86,7 +86,7 @@
       "sizes": "1920x1080",
       "type": "image/png",
       "form_factor": "wide",
-      "label": "Beitritt per QR-Code – ohne Account"
+      "label": "Per QR-Code ohne Konto mitmachen"
     },
     {
       "src": "/assets/icons/screenshot-wide-quiz.png?v=15",
@@ -114,7 +114,7 @@
       "sizes": "1920x1080",
       "type": "image/png",
       "form_factor": "wide",
-      "label": "Fragen aus dem Publikum – ohne Login"
+      "label": "Fragen aus dem Publikum – ohne Anmeldung"
     },
     {
       "src": "/assets/icons/screenshot-wide-feedback.png?v=15",
@@ -142,7 +142,7 @@
       "sizes": "440x956",
       "type": "image/png",
       "form_factor": "narrow",
-      "label": "Abstimmen am Handy – ohne Account"
+      "label": "Am Handy ohne Konto abstimmen"
     },
     {
       "src": "/assets/icons/screenshot-narrow-cloud.png?v=15",
@@ -163,7 +163,7 @@
       "sizes": "440x956",
       "type": "image/png",
       "form_factor": "narrow",
-      "label": "Stimmungsbild mit einem Tipp"
+      "label": "Stimmungsbild mit einem Fingertipp"
     }
   ],
   "shortcuts": [
@@ -194,7 +194,7 @@
       ]
     },
     {
-      "name": "Q&A erstellen",
+      "name": "Q&A-Forum eröffnen",
       "short_name": "Q&A",
       "description": "Fragen aus dem Publikum sammeln",
       "url": "/?homescreen=1&host=qa",

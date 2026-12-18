@@ -3,7 +3,7 @@ import { Injectable, inject, LOCALE_ID } from '@angular/core';
 import { Meta, Title } from '@angular/platform-browser';
 import { type UrlTree, Router } from '@angular/router';
 import type { SupportedLocale } from './locale-from-path';
-import { SUPPORTED_LOCALES } from './locale-from-path';
+import { localeIdToSupported, SUPPORTED_LOCALES } from './locale-from-path';
 import { resolveSeoForPath, type SeoRoutePayload } from './seo-route-meta';
 import { getInstanceName, getInstanceOrigin } from './instance-name';
 
@@ -33,7 +33,14 @@ export class SeoService {
     const absoluteUrl = `${origin}${canonicalPath}`;
     const payload = resolveSeoForPath(pathRest, this.instanceName);
 
-    this.title.setTitle(payload.title);
+    const staging = this.instanceName === 'staging.arsnova.eu';
+    this.title.setTitle(staging ? `[STAGING] ${payload.title}` : payload.title);
+    if (staging) {
+      for (const icon of this.doc.querySelectorAll<HTMLLinkElement>('link[rel="icon"]')) {
+        icon.type = 'image/svg+xml';
+        icon.href = 'assets/icons/staging.svg';
+      }
+    }
     this.meta.updateTag({ name: 'description', content: payload.description });
 
     this.meta.updateTag({ property: 'og:type', content: 'website' });
@@ -53,7 +60,7 @@ export class SeoService {
 
     this.setJsonLdFromRoute(pathRest, payload, absoluteUrl, origin, locale);
 
-    if (payload.noindex) {
+    if (staging || payload.noindex) {
       this.meta.updateTag({ name: 'robots', content: 'noindex, nofollow' });
     } else {
       this.meta.removeTag('name="robots"');
@@ -157,9 +164,7 @@ function parseLocalePath(
     const pathRest = tail === '' ? '/' : tail.replace(/\/+$/, '') || '/';
     return { locale: loc, pathRest };
   }
-  const fallbackLocale = (SUPPORTED_LOCALES as readonly string[]).includes(buildLocaleId)
-    ? (buildLocaleId as SupportedLocale)
-    : 'de';
+  const fallbackLocale = localeIdToSupported(buildLocaleId);
   const trimmed = normalized.replace(/\/+$/, '') || '/';
   const pathRest = trimmed === '/' ? '/' : trimmed;
   return { locale: fallbackLocale, pathRest };
@@ -176,7 +181,7 @@ function buildCanonicalPath(locale: SupportedLocale, pathRest: string): string {
 function ogLocaleFor(locale: SupportedLocale): string {
   const map: Record<SupportedLocale, string> = {
     de: 'de_DE',
-    en: 'en_US',
+    en: 'en_GB',
     fr: 'fr_FR',
     it: 'it_IT',
     es: 'es_ES',
@@ -188,7 +193,7 @@ function ogLocaleFor(locale: SupportedLocale): string {
 function bcp47ForLocale(locale: SupportedLocale): string {
   const map: Record<SupportedLocale, string> = {
     de: 'de-DE',
-    en: 'en-US',
+    en: 'en-GB',
     fr: 'fr-FR',
     it: 'it-IT',
     es: 'es-ES',

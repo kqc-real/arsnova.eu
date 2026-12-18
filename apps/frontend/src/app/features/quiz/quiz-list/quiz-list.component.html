@@ -93,6 +93,9 @@
     }
   </div>
 
+  @if (demoQuizWhenLibraryEmpty() || visibleQuizCount() > 0) {
+    <app-session-preset-hint />
+  }
   @if (demoQuizWhenLibraryEmpty(); as quiz) {
     <section class="quiz-list__lead-demo l-stack l-stack--sm" aria-labelledby="quiz-demo-heading">
       <div class="quiz-list__demo-head">

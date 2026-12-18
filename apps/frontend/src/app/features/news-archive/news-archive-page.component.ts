@@ -1,3 +1,4 @@
+import { localeIdToSupported } from '../../core/locale-from-path';
 import { Location } from '@angular/common';
 import {
   afterNextRender,
@@ -55,19 +56,6 @@ const ARCHIVE_DATE_LOCALE: Record<AppLocale, string> = {
   it: 'it-IT',
 };
 
-function appLocaleFromInjectedId(localeId: string): AppLocale {
-  if (
-    localeId === 'de' ||
-    localeId === 'en' ||
-    localeId === 'fr' ||
-    localeId === 'it' ||
-    localeId === 'es'
-  ) {
-    return localeId;
-  }
-  return 'de';
-}
-
 /**
  * Öffentliche News-Archiv-Seite (prerenderbar, semantisches HTML für Crawler).
  * Daten kommen aus {@link newsArchivePageResolver}, damit SSR/Prerender nicht im Ladezustand endet.
@@ -109,7 +97,7 @@ export class NewsArchivePageComponent {
   private readonly router = inject(Router);
   private readonly dialog = inject(MatDialog);
   private readonly injector = inject(Injector);
-  private readonly locale = appLocaleFromInjectedId(inject(LOCALE_ID));
+  private readonly locale = localeIdToSupported(inject(LOCALE_ID));
 
   readonly loadingMore = signal(false);
   /**

@@ -67,6 +67,39 @@ test('well-known files bypass the SPA fallback in both serving modes', async (t)
   }
 });
 
+test('localized preview serves rebuilt HTML on deep links without a restart', async (t) => {
+  const root = await mkdtemp(join(tmpdir(), 'arsnova-rebuild-'));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  await mkdir(join(root, 'de'));
+  async function build(version) {
+    await writeFile(join(root, 'index.html'), `root ${version}`);
+    await writeFile(join(root, 'de/index.html'), `de ${version}`);
+    await writeFile(join(root, 'de/llms.txt'), `info ${version}`);
+  }
+  await build('v1');
+  const server = createServer(express().use(createLocalizedFrontendRouter(root)));
+  server.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  t.after(() => new Promise((resolve) => server.close(resolve)));
+  const base = `http://127.0.0.1:${server.address().port}`;
+  for (const version of ['v1', 'v2']) {
+    if (version === 'v2') await build(version);
+    const meta = await fetch(`${base}/llms.txt?preview=1`);
+    assert.equal(meta.status, 200);
+    assert.match(meta.headers.get('content-type'), /^text\/markdown\b/);
+    assert.equal(await meta.text(), `info ${version}`);
+    for (const route of ['/de/', '/de/quiz', '/de/session/ABCDEF/host', '/session/ABCDEF/vote']) {
+      const response = await fetch(base + route);
+      assert.equal(response.status, 200);
+      assert.equal(
+        await response.text(),
+        `${route.startsWith('/de/') ? 'de' : 'root'} ${version}`,
+        route,
+      );
+    }
+  }
+});
+
 test('SPA previews distinguish emitted files, missing assets and navigation', async (t) => {
   const root = await mkdtemp(join(tmpdir(), 'arsnova-preview-'));
   t.after(() => rm(root, { recursive: true, force: true }));

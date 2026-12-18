@@ -47,6 +47,8 @@ import {
   type ShortAnswerEvaluationMode,
   type ToleranceLevel,
 } from '@arsnova/shared-types';
+import { SessionPresetHintComponent } from '../../../shared/session-preset-hint.component';
+import { ThemePresetService } from '../../../core/theme-preset.service';
 import { homePresetOptionsKeyForQuizPreset } from '../../../core/home-preset-storage';
 import {
   clearPendingHostSessionCode,
@@ -120,6 +122,7 @@ function parseOptionalNumber(raw: string): number | null {
   selector: 'app-quiz-preview',
   standalone: true,
   imports: [
+    SessionPresetHintComponent,
     RouterLink,
     MatButton,
     MatIconButton,
@@ -146,6 +149,7 @@ export class QuizPreviewComponent implements OnDestroy {
   private readonly destroyRef = inject(DestroyRef);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
+  private readonly themePreset = inject(ThemePresetService);
   private readonly sanitizer = inject(DomSanitizer);
   private readonly quizStore = inject(QuizStoreService);
   private readonly injector = inject(Injector);
@@ -1022,12 +1026,12 @@ export class QuizPreviewComponent implements OnDestroy {
       case 'high':
         return $localize`:@@quizEdit.shortTextToleranceHigh:Großzügig`;
       default:
-        return $localize`:@@quizEdit.shortTextToleranceLow:Wenig`;
+        return $localize`:@@quizEdit.shortTextToleranceLow:Niedrig`;
     }
   }
 
   shortTextDidacticWarning(): string {
-    return $localize`:@@quizEdit.shortTextDidacticWarning:Verwende tolerante Bewertung nur bei eindeutigen Fachbegriffen. Für offene Formulierungen sind mehrere Musterlösungen meist fairer als hohe Toleranz.`;
+    return $localize`:@@quizEdit.shortTextDidacticWarning:Verwende die Bewertung mit Toleranz nur bei eindeutigen Fachbegriffen. Für offene Formulierungen sind mehrere Musterlösungen meist fairer als hohe Toleranz.`;
   }
 
   questionTypeShowsDifficulty(type: SupportedQuestionType): boolean {
@@ -1227,7 +1231,7 @@ export class QuizPreviewComponent implements OnDestroy {
 
   private showSaveConfirmation(): void {
     this.snackBar.open(
-      $localize`:@@quizPreview.saveConfirmation:Gespeichert. Deine Änderungen sind jetzt in der Vorschau und im Live-Quiz übernommen.`,
+      $localize`:@@quizPreview.saveConfirmation:Gespeichert. Deine Änderungen gelten jetzt für die Vorschau und das Live-Quiz.`,
       '',
       {
         duration: 6000,
@@ -1556,6 +1560,7 @@ export class QuizPreviewComponent implements OnDestroy {
       const result: CreateSessionOutput | undefined = await this.instanceCreateAccess.run(
         () =>
           trpc.session.create.mutate({
+            preset: this.themePreset.preset() === 'serious' ? 'SERIOUS' : 'PLAYFUL',
             quizId: uploadedQuizId,
             type: 'QUIZ',
             timeZone: resolveBrowserSessionTimeZone(),

@@ -2,13 +2,13 @@
   <mat-card-header>
     <h2 mat-card-title i18n="@@admin.motd.title">Startseiten-Meldungen</h2>
     <mat-card-subtitle i18n="@@admin.motd.cardSubtitle">
-      Kurz MOTD: sichtbar für Nutzer auf der Startseite nach Zeitplan und Priorität.
+      Diese Meldungen (kurz MOTD) erscheinen je nach Zeitplan und Priorität auf der Startseite.
     </mat-card-subtitle>
   </mat-card-header>
   <mat-card-content>
     <p class="admin-help" i18n="@@admin.motd.help">
-      Pro Sprache Markdown. Datum und Uhrzeit gibst du in deiner lokalen Zeit ein; gespeichert wird
-      in UTC.
+      Verwende für jede Sprache Markdown. Gib Datum und Uhrzeit in deiner Ortszeit ein. Gespeichert
+      werden sie in UTC.
     </p>
     <p class="admin-help" i18n="@@admin.motd.imageAssetHelp">
       Bilder aus dem gebündelten Frontend: im Markdown <code>![](/assets/images/…)</code> mit
@@ -29,7 +29,7 @@
           type="button"
           (click)="reload()"
           i18n="@@admin.motd.reload"
-          matTooltip="Holt Meldungen und Textvorlagen erneut vom Server. Das ist nicht dasselbe wie »Speichern«: Das Formular wird dabei nicht auf den Server geschrieben."
+          matTooltip="Lädt Meldungen und Textvorlagen erneut vom Server. Deine Formulareingaben werden dabei nicht gespeichert."
           i18n-matTooltip="@@admin.motd.reloadTooltip"
           i18n-aria-label="@@admin.motd.reloadAria"
           aria-label="Meldungen und Vorlagen vom Server neu laden"
@@ -90,7 +90,7 @@
                           (click)="resetMotdInteractionStatsById(m.id)"
                           i18n="@@admin.motd.listRowReset"
                           i18n-matTooltip="@@admin.motd.resetStatsTooltip"
-                          matTooltip="Setzt alle Zähler (Alles klar, Daumen, Schließen, Wegwischen) für diese Meldung auf null. Betrifft nur Server-Statistik, nicht Nutzer-localStorage."
+                          matTooltip="Setzt alle Zähler (Alles klar, Daumen, Schließen, Wegwischen) für diese Meldung auf null. Nur die Serverstatistik ändert sich. Die lokal im Browser gespeicherten Daten bleiben erhalten."
                           i18n-aria-label="@@admin.motd.listRowResetAria"
                           aria-label="Nutzerreaktionen für diese Meldung zurücksetzen"
                         >
@@ -201,7 +201,7 @@
                 (click)="resetMotdInteractionStats()"
                 i18n="@@admin.motd.resetStats"
                 i18n-matTooltip="@@admin.motd.resetStatsTooltip"
-                matTooltip="Setzt alle Zähler (Alles klar, Daumen, Schließen, Wegwischen) für diese Meldung auf null. Betrifft nur Server-Statistik, nicht Nutzer-localStorage."
+                matTooltip="Setzt alle Zähler (Alles klar, Daumen, Schließen, Wegwischen) für diese Meldung auf null. Nur die Serverstatistik ändert sich. Die lokal im Browser gespeicherten Daten bleiben erhalten."
                 i18n-aria-label="@@admin.motd.resetStatsAria"
                 aria-label="Nutzerreaktionen für diese Meldung zurücksetzen"
               >
@@ -243,7 +243,7 @@
           />
         </mat-form-field>
         <p class="admin-help admin-motd__priority-hint" i18n="@@admin.motd.priorityHint">
-          Höhere Zahl wird zuerst gezeigt, wenn mehrere Meldungen zur gleichen Zeit aktiv sind.
+          Sind mehrere Meldungen gleichzeitig aktiv, erscheint die mit der höchsten Zahl zuerst.
         </p>
         <p class="admin-help admin-motd__priority-range" i18n="@@admin.motd.priorityRangeHint">
           Erlaubter Bereich: 0 bis 1.000.000.

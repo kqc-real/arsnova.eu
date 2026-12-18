@@ -17,7 +17,7 @@ const PAYLOADS: Record<SupportedLocale, DemoExportShape> = {
   it: demoIt,
 };
 
-/** Normalisiert Angular-`LOCALE_ID` (z. B. `en-US`) auf unsere URL-Sprachen. */
+/** Normalisiert Angular-`LOCALE_ID` (z. B. `en-GB`) auf unsere URL-Sprachen. */
 export function normalizeDemoQuizLocale(locale: string): SupportedLocale {
   const base = (locale ?? 'de').split('-')[0]!.toLowerCase();
   return (SUPPORTED_LOCALES as readonly string[]).includes(base) ? (base as SupportedLocale) : 'de';

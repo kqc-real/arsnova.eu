@@ -64,7 +64,7 @@ import { AnswerOptionBadgeComponent } from '../../../shared/answer-option-badge/
 import { questionReadingHint } from '../../../shared/question-reading-hint';
 import { questionTypeLabel } from '../../../shared/question-type-label';
 import { ThemePresetService } from '../../../core/theme-preset.service';
-import { getAnonymousClientId } from '../../../core/anonymous-client-id';
+import { createUuid, getAnonymousClientId } from '../../../core/anonymous-client-id';
 import * as vpc from './session-vote-participant-copy';
 import {
   localizeCommands,
@@ -268,7 +268,7 @@ const MESSAGES_CORRECT_PLAYFUL = [
   $localize`Stark! 🔥`,
   $localize`Genau richtig! 🚀`,
   $localize`Läuft bei dir! 🎸`,
-  $localize`Nailed it! 👏`,
+  $localize`Auf den Punkt! 👏`,
 ];
 const MESSAGES_CORRECT_SERIOUS = [
   $localize`:@@sessionVote.msgCorrectS1:Richtig.`,
@@ -299,9 +299,9 @@ const MESSAGES_NEUTRAL_SERIOUS = [
 const MESSAGES_TIMEOUT_PLAYFUL = [
   $localize`Knapp verpasst – nächste Runde! ⏱️`,
   $localize`Die Zeit war zu kurz – du schaffst das! 💪`,
-  $localize`Beim nächsten Mal klappt's! 🔄`,
-  $localize`Kopf hoch – gleich geht's weiter! 🚀`,
-  $localize`Tick-tock – nächste Chance kommt! ⏰`,
+  $localize`Beim nächsten Mal klappt’s! 🔄`,
+  $localize`Kopf hoch – gleich geht’s weiter! 🚀`,
+  $localize`Ticktack – die nächste Chance kommt! ⏰`,
 ];
 const MESSAGES_TIMEOUT_SERIOUS = [
   $localize`:@@sessionVote.msgTimeoutS1:Zeit abgelaufen.`,
@@ -398,14 +398,14 @@ function getContextMotivation(
   if (sc.wasCorrect === true) {
     if (sc.streakCount >= 3) {
       return playful
-        ? $localize`:@@sessionVote.motivStreakPlayful:On fire! 🔥 ${sc.streakCount}:c:er-Serie!`
+        ? $localize`:@@sessionVote.motivStreakPlayful:Stark! 🔥 ${sc.streakCount}:c:er-Serie!`
         : $localize`:@@sessionVote.motivStreakSerious:${sc.streakCount}:c: richtige Antworten in Folge.`;
     }
     if (sc.rankChange > 0) {
       if (sc.rankChange === 1) {
         return playful
-          ? $localize`:@@sessionVote.motivRank1Playful:Ein Platz nach oben! 🚀`
-          : $localize`:@@sessionVote.motivRank1Serious:Ein Rang nach oben.`;
+          ? $localize`:@@sessionVote.motivRank1Playful:Einen Platz nach oben! 🚀`
+          : $localize`:@@sessionVote.motivRank1Serious:Einen Rang nach oben.`;
       }
       return playful
         ? $localize`:@@sessionVote.motivRankNPlayful:${sc.rankChange}:n: Plätze nach oben! 🚀`
@@ -416,7 +416,7 @@ function getContextMotivation(
   if (sc.wasCorrect === false) {
     if (sc.streakCount === 0 && sc.previousRank !== null && sc.previousRank < sc.currentRank) {
       return playful
-        ? $localize`:@@sessionVote.motivStreakBreakPlayful:Streak gerissen! Nächste Runde! 💪`
+        ? $localize`:@@sessionVote.motivStreakBreakPlayful:Serie gerissen! Auf in die nächste Runde! 💪`
         : $localize`:@@sessionVote.motivStreakBreakSerious:Serie beendet – nächste Frage zählt.`;
     }
     const topThird = Math.ceil(totalParticipants / 3);
@@ -587,7 +587,7 @@ export class SessionVoteComponent implements OnInit, OnDestroy {
       case 'CONTROVERSIAL':
         return $localize`:@@sessionQa.sortHintControversial:Bei gleicher Stimmenzahl ergibt eine gleichmäßigere Verteilung auf Dafür und Dagegen einen höheren Sortierwert. Sind beide Seiten vertreten, steigt der Wert bei gleichem Verhältnis mit der Stimmenzahl. Hervorgehobene Fragen stehen zuerst.`;
       case 'TIME':
-        return $localize`:@@sessionQa.sortHintTime:Zeigt die neuesten Fragen zuerst. Hervorgehobene Fragen erscheinen zuerst und sind markiert.`;
+        return $localize`:@@sessionQa.sortHintTime:Hervorgehobene Fragen sind markiert und stehen ganz oben. Danach folgen die neuesten Fragen.`;
       default:
         return $localize`:@@sessionQa.sortHintTopVote:Hervorgehobene Fragen stehen zuerst. Danach kommen die Fragen mit dem höchsten Stimmensaldo.`;
     }
@@ -1202,6 +1202,7 @@ export class SessionVoteComponent implements OnInit, OnDestroy {
   readonly showSessionEndGate = signal(false);
   private sessionEndRedirectInFlight = false;
   private personalResultInFlight: Promise<void> | null = null;
+  private presenceViewId = createUuid();
   private participantOfflineMarked = false;
   private previousPausedForAutoScroll = false;
   private previousQaOpenForAutoScroll: boolean | null = null;
@@ -1210,6 +1211,7 @@ export class SessionVoteComponent implements OnInit, OnDestroy {
   private releaseUpdateBannerSuppression = false;
 
   constructor() {
+    this.themePreset.bindSessionPreset(() => this.sessionSettings().preset);
     effect(() => {
       const blocks = participantDraftBlocksUpdateBanner({
         voteSent: this.voteSent(),
@@ -1462,7 +1464,7 @@ export class SessionVoteComponent implements OnInit, OnDestroy {
     if (forumTitle) {
       return forumTitle;
     }
-    return $localize`:@@sessionTabs.qaTitleDefault:Fragen zur Veranstaltung...`;
+    return $localize`:@@sessionTabs.qaTitleDefault:Fragen zur Veranstaltung …`;
   });
   readonly isQaChannelOpen = computed(
     () => this.channelOpenState().qa && !this.qaDeadlineExpired() && !this.isQaDeadlineExpired(),
@@ -1982,7 +1984,7 @@ export class SessionVoteComponent implements OnInit, OnDestroy {
       this.confidenceValue() === null &&
       !this.voteInteractionLocked(),
   );
-  readonly confidenceRequiredMessage = $localize`:@@sessionVote.confidenceRequired:Gib deine Selbsteinschätzung an, bevor du absendest.`;
+  readonly confidenceRequiredMessage = $localize`:@@sessionVote.confidenceRequired:Gib an, wie sicher du dir bist, bevor du deine Antwort absendest.`;
   readonly isFreetext = computed(() => {
     const q = this.currentQuestion();
     return q && 'type' in q && q.type === 'FREETEXT';
@@ -2050,7 +2052,7 @@ export class SessionVoteComponent implements OnInit, OnDestroy {
       isNumericShortTextEvaluationResult(evaluation) &&
       evaluation.feedbackCategory === 'invalid_input'
     ) {
-      return $localize`:@@sessionVote.shortTextNumericInvalid:Kurzantwort muss als Zahl im unterstützten Format eingegeben werden.`;
+      return $localize`:@@sessionVote.shortTextNumericInvalid:Gib deine Kurzantwort als Zahl im vorgegebenen Format ein.`;
     }
 
     return null;
@@ -2178,11 +2180,11 @@ export class SessionVoteComponent implements OnInit, OnDestroy {
 
     if (isNumericShortTextEvaluationResult(result)) {
       if (result.feedbackCategory === 'invalid_input') {
-        return $localize`:@@sessionVote.shortTextNumericInvalid:Kurzantwort muss als Zahl im unterstützten Format eingegeben werden.`;
+        return $localize`:@@sessionVote.shortTextNumericInvalid:Gib deine Kurzantwort als Zahl im vorgegebenen Format ein.`;
       }
 
       if (result.points <= 0) {
-        return $localize`:@@sessionVote.shortTextNumericNoMatch:Keine Referenzlösung lag innerhalb der eingestellten Zahltoleranz.`;
+        return $localize`:@@sessionVote.shortTextNumericNoMatch:Keine Referenzlösung lag innerhalb der eingestellten Zahlentoleranz.`;
       }
 
       const matchedSolution = result.matchedModelAnswer
@@ -2212,7 +2214,7 @@ export class SessionVoteComponent implements OnInit, OnDestroy {
   private shortTextResultReason(result: ReturnType<typeof evaluateShortAnswer>): string {
     switch (result.evaluationMethod) {
       case 'hamming':
-        return $localize`:@@sessionVote.shortTextResultReasonHamming:Kleiner Tippfehler bei gleicher Länge lag noch innerhalb der Toleranz.`;
+        return $localize`:@@sessionVote.shortTextResultReasonHamming:Ein kleiner Tippfehler bei gleicher Länge lag noch innerhalb der Toleranz.`;
       case 'damerau_levenshtein':
         return $localize`:@@sessionVote.shortTextResultReasonDamerau:Ein Buchstabendreher lag noch innerhalb der Toleranz.`;
       case 'levenshtein':
@@ -2228,11 +2230,11 @@ export class SessionVoteComponent implements OnInit, OnDestroy {
         case 'missing_required':
           return $localize`:@@sessionVote.shortTextNumericReasonMissingRequired:Der Zahlenwert stimmte, aber die verlangte Einheit fehlte.`;
         case 'equivalent_not_accepted':
-          return $localize`:@@sessionVote.shortTextNumericReasonEquivalentRejected:Der Zahlenwert stimmte nach Umrechnung, aber nur die hinterlegte Einheit ist zugelassen.`;
+          return $localize`:@@sessionVote.shortTextNumericReasonEquivalentRejected:Der Zahlenwert stimmte nach der Umrechnung, aber nur die hinterlegte Einheit ist zugelassen.`;
         case 'wrong_family':
           return $localize`:@@sessionVote.shortTextNumericReasonWrongFamily:Der Zahlenwert passte, aber die Einheit gehört zu einer anderen Größenfamilie.`;
         case 'unsupported':
-          return $localize`:@@sessionVote.shortTextNumericReasonUnsupportedUnit:Der Zahlenwert passte, aber die eingegebene Einheit liegt außerhalb des unterstützten Einheitensets.`;
+          return $localize`:@@sessionVote.shortTextNumericReasonUnsupportedUnit:Der Zahlenwert passte, aber die eingegebene Einheit wird nicht unterstützt.`;
         default:
           return $localize`:@@sessionVote.shortTextNumericReasonPartial:Der Zahlenwert passte, aber die Einheit verhinderte die volle Wertung.`;
       }
@@ -2903,7 +2905,7 @@ export class SessionVoteComponent implements OnInit, OnDestroy {
     if (distance === 0) {
       return $localize`:@@sessionVote.numericResultExact:Genau am Referenzwert`;
     }
-    return $localize`:@@sessionVote.numericResultDistance:Abweichung zum Referenzwert: ${this.formatNumericResultValue(
+    return $localize`:@@sessionVote.numericResultDistance:Abweichung vom Referenzwert: ${this.formatNumericResultValue(
       distance,
     )}:distance:`;
   }
@@ -2951,7 +2953,7 @@ export class SessionVoteComponent implements OnInit, OnDestroy {
         after - before,
       )}:delta: weiter weg vom Referenzwert als in Runde 1`;
     }
-    return $localize`:@@sessionVote.numericResultUnchanged:Gleich nah am Referenzwert wie in Runde 1`;
+    return $localize`:@@sessionVote.numericResultUnchanged:Genauso nah am Referenzwert wie in Runde 1`;
   }
 
   numericOutOfRange(): boolean {
@@ -3250,10 +3252,10 @@ export class SessionVoteComponent implements OnInit, OnDestroy {
 
   qaPassagesRedactedAria(isoDate?: string | null): string {
     if (!isoDate) {
-      return $localize`:@@sessionQa.badgePassagesRedactedAria:Passagen durch Moderation geschwärzt`;
+      return $localize`:@@sessionQa.badgePassagesRedactedAria:Passagen von der Moderation geschwärzt`;
     }
     const when = this.formatQaRedactedAt(isoDate);
-    return $localize`:@@sessionQa.badgePassagesRedactedAriaAt:Passagen durch Moderation geschwärzt am ${when}:when:`;
+    return $localize`:@@sessionQa.badgePassagesRedactedAriaAt:Passagen von der Moderation geschwärzt am ${when}:when:`;
   }
 
   autoResizeTextarea(event: Event): void {
@@ -3293,7 +3295,7 @@ export class SessionVoteComponent implements OnInit, OnDestroy {
       return '';
     }
     if (this.showFinalTeamScoreTitle()) {
-      return $localize`:@@sessionVote.teamRewardTitleFinalScore:Finaler Score`;
+      return $localize`:@@sessionVote.teamRewardTitleFinalScore:Endpunktzahl`;
     }
     const anyTeamScored = this.teamScoreboardHasPoints();
     if (this.isFinished()) {
@@ -3335,7 +3337,7 @@ export class SessionVoteComponent implements OnInit, OnDestroy {
       if (entry.totalScore <= 0) {
         return $localize`:@@sessionVote.teamRewardMsgFinishedOwnZero:Quiz beendet – ihr habt keine Team-Punkte gesammelt.`;
       }
-      return $localize`:@@sessionVote.teamRewardMsgFinishedOther:Ihr beendet mit ${formatLocaleCount(entry.totalScore, getEffectiveLocale())}:totalScore: Punkten auf Platz ${formatLocaleCount(entry.rank, getEffectiveLocale())}:teamRank:.`;
+      return $localize`:@@sessionVote.teamRewardMsgFinishedOther:Ihr landet mit ${formatLocaleCount(entry.totalScore, getEffectiveLocale())}:totalScore: Punkten auf Platz ${formatLocaleCount(entry.rank, getEffectiveLocale())}:teamRank:.`;
     }
     if (entry.totalScore <= 0) {
       if (!anyTeamScored) {
@@ -3393,7 +3395,7 @@ export class SessionVoteComponent implements OnInit, OnDestroy {
     }
     if (!this.finishedHeroIsCelebration()) {
       return playful
-        ? $localize`:@@sessionVote.finishedTitlePlayfulNeutral:Das war's – danke fürs Mitmachen!`
+        ? $localize`:@@sessionVote.finishedTitlePlayfulNeutral:Das war’s – danke fürs Mitmachen!`
         : vpc.voteFinishedHeroTitle(false);
     }
     if (this.personalRank() === 1) {
@@ -3504,7 +3506,7 @@ export class SessionVoteComponent implements OnInit, OnDestroy {
 
   timerAccommodationPointsHint(): string {
     if (this.timerAccommodation() === 'DEFAULT') {
-      return $localize`:@@sessionVote.timerAccommodation.pointsDefault:Punkte folgen dem gemeinsamen Countdown`;
+      return $localize`:@@sessionVote.timerAccommodation.pointsDefault:Für die Punkte zählt der gemeinsame Countdown`;
     }
     return $localize`:@@sessionVote.timerAccommodation.pointsOvertime:Früh abgeben lohnt sich · nach dem Countdown nur Mindestpunkte`;
   }
@@ -3514,7 +3516,7 @@ export class SessionVoteComponent implements OnInit, OnDestroy {
       return $localize`:@@sessionVote.scorePreview.overtimeCorrect:Nachlaufzeit · richtige Antwort`;
     }
     return this.liveScorePreviewUsesUpperBound()
-      ? $localize`:@@sessionVote.scorePreview.upToNow:Höchstens jetzt`
+      ? $localize`:@@sessionVote.scorePreview.upToNow:Jetzt höchstens`
       : $localize`:@@sessionVote.scorePreview.correctNow:Richtige Antwort jetzt`;
   }
 
@@ -3626,7 +3628,7 @@ export class SessionVoteComponent implements OnInit, OnDestroy {
     if (!isPersonalMisconception(card?.wasCorrect, card?.confidenceValue)) {
       return null;
     }
-    return $localize`:@@sessionVote.confidenceMisconceptionHint:Du hast selbstsicher falsch geantwortet!`;
+    return $localize`:@@sessionVote.confidenceMisconceptionHint:Du warst dir sehr sicher, aber deine Antwort war falsch.`;
   }
 
   finishedConfidenceMisconceptionHint(): string | null {
@@ -3639,12 +3641,12 @@ export class SessionVoteComponent implements OnInit, OnDestroy {
 
   confidenceMisconceptionHint(count: number): string {
     if (count <= 0) {
-      return $localize`:@@sessionVote.confidenceMisconceptionNone:Du hast nie selbstsicher falsch geantwortet.`;
+      return $localize`:@@sessionVote.confidenceMisconceptionNone:Du hast keine Frage falsch beantwortet, bei der du dir sehr sicher warst.`;
     }
     if (count === 1) {
-      return $localize`:@@sessionVote.confidenceMisconceptionOne:Du hast einmal selbstsicher falsch geantwortet.`;
+      return $localize`:@@sessionVote.confidenceMisconceptionOne:Du hast einmal falsch geantwortet, obwohl du dir sehr sicher warst.`;
     }
-    return $localize`:@@sessionVote.confidenceMisconceptionMany:Du hast ${count}:count:-mal selbstsicher falsch geantwortet.`;
+    return $localize`:@@sessionVote.confidenceMisconceptionMany:Du hast ${count}:count:-mal falsch geantwortet, obwohl du dir sehr sicher warst.`;
   }
 
   confidenceValueAriaLabel(value: number): string {
@@ -4405,6 +4407,7 @@ export class SessionVoteComponent implements OnInit, OnDestroy {
     this.statusSub = trpc.session.onStatusChanged.subscribe(
       {
         code: this.code,
+        presenceViewId: this.presenceViewId,
         anonymousClientId: getAnonymousClientId(),
       },
       {
@@ -4425,6 +4428,9 @@ export class SessionVoteComponent implements OnInit, OnDestroy {
           }
           if (!this.applySessionDeadlineSnapshot(data)) {
             return;
+          }
+          if (data.preset) {
+            this.sessionSettings.update((settings) => ({ ...settings, preset: data.preset }));
           }
           this.deactivateSessionFallback();
           const prevRound = this.currentRound();
@@ -4718,17 +4724,38 @@ export class SessionVoteComponent implements OnInit, OnDestroy {
     this.clearQaRefreshRetry();
   }
 
-  private markParticipantOffline(): void {
+  @HostListener('window:pagehide')
+  onPageHide(): void {
+    this.stopPresenceHeartbeat();
+    this.markParticipantOffline(true);
+  }
+
+  @HostListener('window:pageshow', ['$event'])
+  onPageShow(event: PageTransitionEvent): void {
+    if (!event.persisted || !this.participantOfflineMarked || this.isFinished()) return;
+    // Auch beim Wiederherstellen aus dem Back/Forward-Cache beginnt eine neue Ansicht.
+    this.statusSub?.unsubscribe();
+    this.statusSub = null;
+    this.presenceViewId = createUuid();
+    this.participantOfflineMarked = false;
+    this.ensureStatusSubscription();
+    this.startPresenceHeartbeat();
+  }
+
+  private markParticipantOffline(pageHide = false): void {
     const participantId = this.participantId();
     if (!this.code || !isParticipantUuid(participantId) || this.participantOfflineMarked) {
       return;
     }
 
     this.participantOfflineMarked = true;
+    this.stopPresenceHeartbeat();
     void trpc.session.markParticipantOffline
       .mutate({
         code: this.code,
         participantId,
+        viewId: this.presenceViewId,
+        pageHide,
       })
       .catch(() => {
         // Best effort: stale Presence expires via Redis TTL if the leave signal is lost.
@@ -4736,12 +4763,12 @@ export class SessionVoteComponent implements OnInit, OnDestroy {
   }
 
   private startPresenceHeartbeat(): void {
-    if (this.presenceHeartbeatTimer) return;
+    if (this.presenceHeartbeatTimer || this.participantOfflineMarked) return;
     const heartbeat = () => {
       const participantId = this.participantId();
       if (!this.code || !isParticipantUuid(participantId) || this.isFinished()) return;
       void trpc.session.heartbeatParticipantPresence
-        .mutate({ code: this.code, participantId })
+        .mutate({ code: this.code, participantId, viewId: this.presenceViewId })
         .catch(() => {
           // Der nächste Heartbeat oder eine andere Aktion erneuert die Presence.
         });
@@ -7120,7 +7147,7 @@ export class SessionVoteComponent implements OnInit, OnDestroy {
         this.matchingSelectionsState().some((selection) => !selection.rightId))
     ) {
       this.voteError.set(
-        $localize`:@@sessionVote.matchingIncomplete:Ordne jedem linken Begriff genau einen rechten Begriff zu.`,
+        $localize`:@@sessionVote.matchingIncomplete:Ordne jedem Begriff links genau einen Begriff rechts zu.`,
       );
       this.focusFirstIncompleteStructuredSelection();
       return;

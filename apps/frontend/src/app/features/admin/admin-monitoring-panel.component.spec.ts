@@ -391,7 +391,7 @@ describe('AdminMonitoringPanelComponent', () => {
     expect(fixture.nativeElement.textContent).toContain('Warnung ab 30, kritisch ab 60');
     expect(fixture.nativeElement.textContent).toContain('Fehlgeschlagene Join- und Codeprüfungen');
     expect(fixture.nativeElement.textContent).toContain('Fehlgeschlagene Poll-/Reconnect-Abfragen');
-    expect(fixture.nativeElement.textContent).toContain('Nicht alarmierte Diagnosewerte');
+    expect(fixture.nativeElement.textContent).toContain('Diagnosewerte ohne Alarmfunktion');
     expect(fixture.nativeElement.textContent).toContain('Alarmrelevante Signale');
     expect(fixture.nativeElement.textContent).toContain('Alarmrelevante 429-Ablehnungen');
     expect(fixture.nativeElement.textContent).toContain('Ungültige Sync-Tokens');

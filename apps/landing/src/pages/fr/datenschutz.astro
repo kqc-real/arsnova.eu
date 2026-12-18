@@ -74,7 +74,7 @@ const hostingLocation = legal.hosting.location === 'USA' ? 'États-Unis' : legal
       <div>
         <h2 class="font-display text-lg font-semibold text-landing-fg">5. Hébergement du site de présentation</h2>
         <p class="mt-2">
-          Ce site de présentation est hébergé par <strong>{legal.hosting.provider}</strong>. Des données techniques d’accès peuvent être traitées sur les serveurs de ce fournisseur. Son pays d’établissement est le suivant : <strong>{hostingLocation}</strong>. Un transfert vers un pays tiers ne peut donc être exclu.
+          Ce site de présentation est hébergé par <strong>{legal.hosting.provider}</strong>. Des données techniques d’accès peuvent être traitées sur les serveurs de ce fournisseur. Pays d’établissement de l’hébergeur : <strong>{hostingLocation}</strong>. Un transfert vers un pays tiers ne peut donc être exclu.
         </p>
         <p class="mt-2">
           Pour en savoir plus sur les traitements effectués par l’hébergeur, consulte la politique de confidentialité de GitHub : <a href={legal.hosting.privacyUrl} class="landing-link" target="_blank" rel="noopener noreferrer">Déclaration de confidentialité de GitHub</a>.
@@ -101,14 +101,14 @@ const hostingLocation = legal.hosting.location === 'USA' ? 'États-Unis' : legal
       <div>
         <h2 class="font-display text-lg font-semibold text-landing-fg">7. Obligation de fournir des données</h2>
         <p class="mt-2">
-          Pour simplement consulter ce site de présentation, tu n’as pas à nous communiquer activement de données personnelles. Toutefois, l’affichage du site nécessite le traitement de certaines données de connexion par l’hébergeur. Si tu nous contactes par e-mail, nous avons besoin de tes coordonnées d’expéditeur.
+          Tu peux consulter ce site de présentation sans avoir à nous fournir toi-même de données personnelles. Toutefois, l’affichage du site nécessite le traitement de certaines données de connexion par l’hébergeur. Si tu nous contactes par e-mail, nous avons besoin de tes coordonnées pour te répondre.
         </p>
       </div>
 
       <div>
         <h2 class="font-display text-lg font-semibold text-landing-fg">8. Informations concernant l’application {site.name}</h2>
         <p class="mt-2">
-          L’application accessible à l’adresse <a class="landing-link" href={site.appUrl}>{site.appUrl}</a> est conçue pour respecter la vie privée et privilégie le stockage local (Local-First). Les données effectivement traitées lors de son utilisation, des sessions ou d’un auto-hébergement dépendent toutefois de l’exploitant de l’instance. Consulte donc la politique de confidentialité fournie pour l’application en direct concernée.
+          L’application accessible à l’adresse <a class="landing-link" href={site.appUrl}>{site.appUrl}</a> est conçue pour respecter la vie privée et privilégie le stockage local (Local-First). Les données traitées lors de l’utilisation de l’application et des sessions en direct dépendent toutefois de l’exploitant de l’instance, y compris en cas d’auto-hébergement. Consulte donc la politique de confidentialité fournie pour l’application en direct concernée.
         </p>
       </div>
 

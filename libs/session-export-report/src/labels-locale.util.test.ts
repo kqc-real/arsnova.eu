@@ -24,7 +24,6 @@ const ALLOW_SAME_AS_DE: Record<string, ReadonlySet<string>> = {
     'questionTypeSingleChoice',
     'questionTypeMultipleChoice',
     'qaStatus',
-    'qaUpvotes',
     'exportFooterMeta',
   ]),
   fr: new Set(['quizName', 'bonusCode', 'teamRank', 'bonusRank']),
@@ -32,12 +31,56 @@ const ALLOW_SAME_AS_DE: Record<string, ReadonlySet<string>> = {
   it: new Set(['quizName', 'bonusNickname']),
 };
 
+function readMessages(locale: string) {
+  const suffix = locale === 'de' ? '' : `.${locale}`;
+  const catalog = readFileSync(
+    new URL(`../../../apps/frontend/src/locale/messages${suffix}.xlf`, import.meta.url),
+    'utf8',
+  );
+  return new Map(
+    [...catalog.matchAll(/<trans-unit\b[^>]*\bid="([^"]+)"[^>]*>([\s\S]*?)<\/trans-unit>/g)].map(
+      (match) => {
+        const target =
+          (locale === 'de'
+            ? match[2].match(/<source>([\s\S]*?)<\/source>/)
+            : match[2].match(/<target>([\s\S]*?)<\/target>/))?.[1] ?? '';
+        return [
+          match[1],
+          target
+            .replaceAll('&lt;', '<')
+            .replaceAll('&gt;', '>')
+            .replaceAll('&quot;', '"')
+            .replaceAll('&apos;', "'")
+            .replaceAll('&#123;', '{')
+            .replaceAll('&#125;', '}')
+            .replaceAll('&amp;', '&'),
+        ];
+      },
+    ),
+  );
+}
+
 describe('labels-locale', () => {
+  it.each(['de', 'en', 'fr', 'es', 'it'] as const)(
+    'verwendet in %s dieselben Q&A-Begriffe in Oberfläche, Bericht und CSV',
+    (locale) => {
+      const messages = readMessages(locale);
+      const report = getSessionResultsReportLabelsForLocale(locale);
+      expect(report.qaControversial).toBe(messages.get('sessionQa.sortControversial'));
+      expect(report.qaFollowUpControversial).toBe(
+        messages.get('sessionHost.moderationCardFriction'),
+      );
+      const header = messages.get('sessionQa.exportHeader')!.split(';');
+      expect(header).toHaveLength(16);
+      expect(header[7]).toBe(messages.get('sessionQa.sortTop'));
+      expect(header[13]).toBe(report.qaControversial);
+    },
+  );
+
   it.each(['en', 'fr', 'es', 'it'] as const)(
     'hält %s-Reportlabels mit den Übersetzungen der App synchron',
     (locale) => {
       const frontend = new URL('../../../apps/frontend/src/', import.meta.url);
-      const catalog = readFileSync(new URL(`locale/messages.${locale}.xlf`, frontend), 'utf8');
       const bindings = readFileSync(
         new URL('app/core/session-results-report-labels.ts', frontend),
         'utf8',
@@ -48,24 +91,7 @@ describe('labels-locale', () => {
           match[2],
         ]),
       );
-      const targets = new Map(
-        [
-          ...catalog.matchAll(/<trans-unit\b[^>]*\bid="([^"]+)"[^>]*>([\s\S]*?)<\/trans-unit>/g),
-        ].map((match) => {
-          const target = match[2].match(/<target>([\s\S]*?)<\/target>/)?.[1] ?? '';
-          return [
-            match[1],
-            target
-              .replaceAll('&lt;', '<')
-              .replaceAll('&gt;', '>')
-              .replaceAll('&quot;', '"')
-              .replaceAll('&apos;', "'")
-              .replaceAll('&#123;', '{')
-              .replaceAll('&#125;', '}')
-              .replaceAll('&amp;', '&'),
-          ];
-        }),
-      );
+      const targets = readMessages(locale);
       for (const [key, label] of Object.entries(getSessionResultsReportLabelsForLocale(locale))) {
         const id = messageIds.get(key);
         expect(id, key).toBeDefined();
@@ -93,7 +119,7 @@ describe('labels-locale', () => {
       'are recommended for debriefing',
     );
     expect(getSessionResultsReportLabelsEn().confidencePriorityRuleTemplate).toContain(
-      'At least two participants—and at least 10% of respondents—answered incorrectly',
+      'At least two participants (and at least 10% of respondents) answered incorrectly',
     );
     expect(getSessionResultsReportLabelsEn().confidencePriorityRuleTemplate).toContain(
       'shown for information only',
@@ -115,7 +141,7 @@ describe('labels-locale', () => {
       'Correct-response rate:',
     );
     expect(getSessionResultsReportLabelsEn().bonusCodesNotice).toContain(
-      'can be linked to identities only through voluntary email submission',
+      'only link a code to a participant if they choose to email it to you',
     );
     expect(getSessionResultsReportLabelsEn().actionPlanReinforce).toBe(
       'Briefly reinforce correct answers',
@@ -165,7 +191,7 @@ describe('labels-locale', () => {
     );
     expect(getSessionResultsReportLabelsFr().numericPeerCloser).toContain('Plus proches');
     expect(getSessionResultsReportLabelsFr().nextStepsReinforceLowConfidenceTemplate).toContain(
-      'faible degré de confiance',
+      'le degré de confiance est toujours faible',
     );
     expect(getSessionResultsReportLabelsFr().questionTypeOrdering).toBe(
       'Question de mise en ordre',

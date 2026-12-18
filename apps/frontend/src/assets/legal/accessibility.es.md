@@ -8,7 +8,7 @@ Dentro del ámbito que se describe a continuación, {{INSTANCE_HOST}} es **acces
 
 La aplicación se ha sometido a revisiones técnicas y pruebas manuales, entre ellas pruebas con teclado, lectores de pantalla, niveles altos de ampliación y modos de contraste del sistema. Las comprobaciones automatizadas también forman parte de nuestro proceso de desarrollo. Repetimos y ampliamos estas pruebas cada vez que cambia la aplicación.
 
-La revisión formal de accesibilidad completada el 27 de julio de 2026 incluyó comprobaciones técnicas automatizadas, recorridos principales probados manualmente con VoiceOver/Safari y NVDA/Firefox, pruebas con otros navegadores y sistemas operativos, zoom del navegador al 200 % y al 400 %, redistribución del contenido, Windows High Contrast/Forced Colors y pruebas con lectores de PDF y PDF/UA. Se superaron todos los criterios pertinentes de WCAG 2.2 de los niveles A y AA, sin hallazgos A o AA abiertos.
+La revisión formal de accesibilidad completada el 27 de julio de 2026 incluyó comprobaciones técnicas automatizadas, recorridos principales probados manualmente con VoiceOver/Safari y NVDA/Firefox, pruebas con otros navegadores y sistemas operativos, zoom del navegador al 200 % y al 400 %, redistribución del contenido, Windows High Contrast/Forced Colors y pruebas con lectores de PDF y PDF/UA. Se superaron todos los criterios pertinentes de WCAG 2.2 de los niveles A y AA, sin incidencias pendientes de nivel A o AA.
 
 ## Uso y orientación
 
@@ -18,21 +18,21 @@ Los lectores de pantalla reciben mensajes de estado breves cuando cambia algún 
 
 ## Tiempo personal en las sesiones en directo
 
-Cuando una pregunta tiene una cuenta atrás, puedes elegir entre tres opciones en **Tiempo personal**:
+Cuando una pregunta tiene una cuenta atrás, abre **Ajustar tiempo** para elegir una de las tres opciones de **Tiempo personal**:
 
 - **Estándar:** cuenta atrás compartida de la sesión
-- **Tiempo ×10:** diez veces el tiempo de respuesta personal
+- **Tiempo ×10:** diez veces el tiempo de respuesta de la cuenta atrás compartida
 - **Sin plazo:** sin cuenta atrás personal durante la pregunta actual
 
-La opción elegida se guarda para la sesión y se restablece si vuelves a entrar.
+La opción elegida se guarda durante la sesión y se recupera si vuelves a entrar.
 
-La persona que modera coordina el desarrollo común de la sesión en directo. Cuando muestra los resultados, la pregunta termina para todas las personas participantes. Antes de cambiar de fase, puede ver si alguien sigue utilizando su tiempo personal. Una vez finalizada la cuenta atrás compartida, una ventana de tiempo 10× que continúe abierta solo puede cerrarse después de una confirmación explícita. De este modo se combinan las necesidades individuales de tiempo con un desarrollo compartido y fiable de la sesión.
+Quien dirige la sesión coordina la actividad del grupo. En cuanto muestra los resultados, la pregunta termina para todos. Antes de cambiar de fase, puede ver si alguien sigue utilizando su tiempo personal. Una vez finalizada la cuenta atrás compartida, se requiere una confirmación explícita para dar por terminado el tiempo adicional de quienes aún usan la opción ×10. Así se pueden atender las necesidades individuales sin perder la coordinación del grupo.
 
 ## Presentación y movimiento
 
-En las preguntas con puntuación puedes ocultar la visualización de puntos en directo si el número en constante cambio te distrae. La preferencia permanece guardada en tu dispositivo.
+En las preguntas puntuables puedes ocultar los puntos en directo si te distraen los cambios de puntuación. La preferencia permanece guardada en tu dispositivo.
 
-Si el sistema utiliza la opción **Reducir movimiento**, {{INSTANCE_HOST}} limita las animaciones decorativas. La interfaz también se adapta al idioma seleccionado y a las presentaciones clara, oscura y de alto contraste.
+Si el sistema utiliza la opción **Reducir movimiento**, {{INSTANCE_HOST}} limita las animaciones decorativas. La interfaz también se adapta al idioma seleccionado y a los modos claro, oscuro y de alto contraste.
 
 Para los informes de resultados está disponible una versión PDF/UA estructurada que incluye el título y el idioma del documento, etiquetas y fuentes incrustadas.
 

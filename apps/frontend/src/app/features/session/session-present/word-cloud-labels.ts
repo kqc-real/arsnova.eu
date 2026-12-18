@@ -13,13 +13,13 @@ export function qaWordCloudReadingHint(
     case 'CONTROVERSIAL':
       return showPrivateInference
         ? $localize`:@@sessionQa.wordCloudHintControversial:Fragen mit ähnlich vielen Dafür- und Dagegen-Stimmen können ein Wort oder Thema größer erscheinen lassen. Auch die Zahl der Stimmen spielt eine Rolle.`
-        : $localize`:@@sessionQa.wordCloudHintControversial.withoutInference:Ähnlich viele Dafür- und Dagegen-Stimmen können einen Eintrag größer erscheinen lassen.`;
+        : $localize`:@@sessionQa.wordCloudHintControversial.withoutInference:Ein Eintrag kann größer erscheinen, wenn es ungefähr gleich viele Stimmen dafür und dagegen gibt.`;
     case 'TIME':
       return $localize`:@@sessionQa.wordCloudHintTime:Je mehr Fragen einen Begriff enthalten, desto größer erscheint er.`;
     default:
       return showPrivateInference
         ? $localize`:@@sessionQa.wordCloudHintTop:Je größer der Vorsprung der Dafür-Stimmen, desto größer kann ein Wort oder Thema erscheinen.`
-        : $localize`:@@sessionQa.wordCloudHintTop.withoutInference:Je größer der Vorsprung der Dafür-Stimmen, desto größer kann ein Eintrag erscheinen.`;
+        : $localize`:@@sessionQa.wordCloudHintTop.withoutInference:Ein größerer Vorsprung der Dafür-Stimmen kann zu einem größeren Eintrag führen.`;
   }
 }
 

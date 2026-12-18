@@ -8,7 +8,7 @@ Within the scope described below, {{INSTANCE_HOST}} is **accessible in accordanc
 
 The application has undergone both technical and manual accessibility testing, including tests with keyboards, screen readers, high levels of zoom, and system contrast modes. Automated checks are also part of our development process. We repeat and extend these tests whenever the application changes.
 
-The formal accessibility review completed on July 27, 2026 covered automated technical checks, manual core journeys with VoiceOver/Safari and NVDA/Firefox, checks with additional browsers and operating systems, browser zoom at 200% and 400%, reflow, Windows High Contrast/Forced Colors, and PDF reader and PDF/UA testing. All relevant WCAG 2.2 success criteria at levels A and AA passed, with no open A or AA findings.
+The formal accessibility review completed on 27 July 2026 covered automated technical checks, manual tests of key tasks with VoiceOver/Safari and NVDA/Firefox, checks with additional browsers and operating systems, browser zoom at 200% and 400%, reflow, Windows High Contrast/Forced Colours, and PDF reader and PDF/UA testing. All relevant WCAG 2.2 success criteria at levels A and AA passed, with no open A or AA findings.
 
 ## Navigation and operation
 
@@ -16,17 +16,17 @@ You can use all essential functions with a keyboard. A skip link takes you direc
 
 Screen readers receive concise status messages when important content changes, for example when you join a session, submit an answer, or move to a new quiz phase.
 
-## Personal time in live sessions
+## Extra time in live sessions
 
-When a question has a countdown, you can choose one of three options under **Personal time**:
+If the host enables **Extra time**, open **Adjust time** before a timed question starts and choose one of three options.
 
-- **Standard:** the session’s shared countdown
-- **10× time:** ten times the personal response time
-- **No deadline:** no personal countdown during the current question
+- **Standard** gives you the same countdown as the rest of the group.
+- **10× time** gives you ten times as long to answer.
+- **No timer** lets you answer without a countdown of your own.
 
-Your choice is saved for the session and restored if you rejoin.
+Your choice is saved for the session, even if you leave and rejoin.
 
-The host coordinates the shared flow of the live session. When the host shows the results, the question ends for all participants. Before changing phases, the host can see whether participants are still using personal time. After the shared countdown has ended, a remaining 10× response-time window can be ended only after explicit confirmation. This combines individual timing needs with a reliable shared session flow.
+The host can see whether anyone is still using extra time. Once the shared countdown ends, the host must confirm before cutting short anyone’s **10× time**. Showing the results closes the question for everyone, including anyone who chose **No timer**.
 
 ## Display and motion
 

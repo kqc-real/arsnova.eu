@@ -48,7 +48,7 @@ const [quoteOpen, quoteClose] = quoteMarks[locale];
             {quoteOpen}{item.quote}{quoteClose}
           </blockquote>
           <cite class="mt-3 text-xs not-italic text-landing-fg-muted">
-            — {item.source}
+            {locale === 'en' ? '–' : '—'} {item.source}
           </cite>
         </li>
       ))}

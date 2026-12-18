@@ -133,6 +133,7 @@ model AnswerOption {
 
 // Eine gestartete Quiz-Sitzung mit 6-stelligem Code
 model Session {
+  preset                         String? // Host-Auswahl beim Start, unabhängig vom Quizwechsel
   id                             String                     @id @default(uuid())
   code                           String                     @unique // 6-stelliger Beitrittscode
   type                           SessionType                @default(QUIZ) // Story 8.1: Quiz oder Q&A

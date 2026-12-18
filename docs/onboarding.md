@@ -85,7 +85,7 @@ Das Standardprofil startet auch spaCy und den E5-Themenencoder. spaCy benötigt 
 
 ### Erste Testsession
 
-1. Öffne auf der Startseite »Quiz auswählen« und starte ein Demo-Quiz.
+1. Wähle auf der Startseite »Quiz starten« und öffne ein Demo-Quiz.
 2. Öffne den Beitrittslink in einem privaten Browserfenster oder gib dort den Sessioncode ein.
 3. Starte die erste Frage als Host, gib eine Antwort im Teilnahmefenster ab und zeige danach das Ergebnis. Probiere »Session erweitern« aus, um Q&A oder Blitzlicht unter demselben Code zu verwenden. Beim Einrichten von Q&A zeigt die App die Host-Zugangskarte zum Sichern an.
 4. Öffne an einem größeren Bildschirm die Präsentationsansicht und wechsle zurück zum Host. Beende die Testsession im Host-Fenster.

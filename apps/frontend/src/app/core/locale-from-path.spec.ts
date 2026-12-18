@@ -84,7 +84,7 @@ describe('locale-from-path', () => {
       base.setAttribute('href', '/');
       document.head.prepend(base);
       window.history.pushState({}, '', '/legal/imprint');
-      expect(getEffectiveLocale(localeIdToSupported('en-US'))).toBe('en');
+      expect(getEffectiveLocale(localeIdToSupported('en-GB'))).toBe('en');
     });
   });
 
