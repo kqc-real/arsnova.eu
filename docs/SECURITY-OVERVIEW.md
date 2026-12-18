@@ -220,6 +220,13 @@ Schlägt der Abruf einer Paketliste fehl, bricht der Build ab. Für einen
 lokalen Vergleich mit Buildx ebenfalls `--no-cache-filter production` setzen.
 Die Trivy-Prüfung bleibt für beide Architekturen verpflichtend.
 
+Nach der Installation der Produktionsabhängigkeiten entfernt der Build npm,
+npx, Corepack und Yarn samt ihren globalen Installationsverzeichnissen aus
+dem sichtbaren Dateisystem. Die zugrunde liegenden Image-Layer bleiben erhalten.
+Nach dem letzten Kopierschritt entfernt der Build SUID und SGID von regulären
+Dateien. Fehler beim Durchsuchen und Ändern der Dateien brechen den Build ab.
+Die CI prüft das fertige Image auf beiden Architekturen.
+
 Der Produktions-App-Container läuft als unprivilegierter `node`-User, ohne
 Linux-Capabilities und mit gesperrter Privilegieneskalation. Sein
 Root-Dateisystem ist read-only; ein begrenztes `tmpfs` unter `/tmp` nimmt

@@ -279,6 +279,15 @@ Der PDF-Worker prüft die Schriftfamilien Noto Sans, FreeSans und Noto Color Emo
 mit `fc-match`. Der App-Smoke rendert über den Worker einen mehrseitigen
 PDF-Bericht mit 200 Fragen und 500 Teilnehmenden.
 
+Vor dem Compose-Start prüft die CI den konfigurierten Nutzer `node` und
+führt `scripts/ci/check-app-rootfs.sh` im fertigen App-Image aus. Dieser
+Prüfcontainer läuft ohne Netzwerk und ohne Host-Mounts mit schreibgeschütztem
+Root-Dateisystem. Nur dieser Test erhält als root die Capability `DAC_OVERRIDE`,
+um auch private Verzeichnisse wie `/home/node` zu lesen. Verbliebene globale
+Node-Paketmanager, verwaiste Startlinks, reguläre SUID-/SGID-Dateien und
+Lesefehler lassen die Prüfung scheitern. Die Compose-Dienste behalten ihre
+bisherigen Rechte.
+
 Die Builds der Python-Sidecars spaCy und E5 holen Debian-Sicherheitsupdates in
 separaten `runtime`-Stufen. CI baut diese Stufen mit `no-cache-filters: runtime`
 frisch. Die Python-Abhängigkeiten und Modelle können aus dem Cache stammen.

@@ -79,7 +79,10 @@ COPY libs/session-export-report/package.json libs/session-export-report/
 COPY apps/backend/package.json apps/backend/
 
 RUN npm ci --omit=dev \
-    && rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx
+    && rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack \
+      /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack \
+      /opt/yarn-v* /usr/local/bin/yarn /usr/local/bin/yarnpkg \
+      /root/.npm /tmp/.npm
 
 # Copy Prisma schema, config + generated client
 COPY prisma/ prisma/
@@ -109,6 +112,9 @@ RUN chmod +x /app/scripts/docker-entrypoint.sh \
     && mkdir -p /run/pdf-worker /run/spacy \
     && mkdir -p /app/apps/backend/assets/instance-branding/prebuilt-reports \
     && chown node:node /run/pdf-worker /run/spacy /app/apps/backend/assets/instance-branding/prebuilt-reports
+
+# Nach allen Installationen und Kopien auch geerbte SUID-/SGID-Bits entfernen.
+RUN find / -xdev -type f -perm /6000 -exec chmod a-s {} +
 
 # App, Prisma-Migrationen und Chromium benötigen keine Root-Rechte.
 USER node

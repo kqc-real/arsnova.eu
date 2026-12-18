@@ -2160,6 +2160,14 @@ jobs:
         if: needs.changes.outputs.docs_only != 'true'
         run: bash scripts/ci/assert-native-platform.sh ${{ matrix.arch }} arsnova-eu:production
 
+      - name: Check final app image permissions and package managers
+        if: needs.changes.outputs.docs_only != 'true'
+        run: |
+          test "$(docker image inspect --format '{{.Config.User}}' arsnova-eu:production)" = node
+          docker run --rm -i --network none --read-only --cap-drop ALL --cap-add DAC_OVERRIDE \
+            --security-opt no-new-privileges --user 0 --entrypoint sh \
+            arsnova-eu:production -s < scripts/ci/check-app-rootfs.sh
+
       - name: Build and load the paired spaCy image
         if: needs.changes.outputs.docs_only != 'true'
         uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8
