@@ -1173,6 +1173,9 @@ export const LOCAL_EXPORT_ONLY = new InjectionToken<boolean>('Local quiz export 
 export class QuizStoreService implements OnDestroy {
   private readonly platformId = inject(PLATFORM_ID);
   private readonly localExportOnly = inject(LOCAL_EXPORT_ONLY, { optional: true });
+  private readonly exportRestore = signal<'loading' | 'ready' | 'fallback'>('ready');
+  readonly localExportState = this.exportRestore.asReadonly();
+  private exportRestoreTimer?: ReturnType<typeof setTimeout>;
   private readonly quizDocuments = signal<QuizDocument[]>([]);
   private readonly learningObjectiveBundles = signal<
     Readonly<Record<string, QuizLearningObjectiveBundleV1>>
@@ -1253,7 +1256,9 @@ export class QuizStoreService implements OnDestroy {
   private pendingSyncMetadataRoomId: string | null = null;
   private pendingSyncMetadataSnapshot: SyncMetadataSnapshot | null = null;
   private hasPendingSyncMetadataFlush = false;
-  private readonly currentSyncDeviceId = this.resolveCurrentSyncDeviceId();
+  private readonly currentSyncDeviceId = this.localExportOnly
+    ? ''
+    : this.resolveCurrentSyncDeviceId();
   private readonly localeId = inject(LOCALE_ID);
   private readonly router = inject(Router);
   private routerEventsSub: Subscription | null = null;
@@ -1312,7 +1317,12 @@ export class QuizStoreService implements OnDestroy {
     if (this.localExportOnly) {
       this.librarySharingMode.set('local');
       this.loadFromStorage(roomId, !this.hasStoredSyncRoomId);
-      if (this.hasStoredSyncRoomId) void this.initYjsPersistence(roomId);
+      if (this.hasStoredSyncRoomId) {
+        this.exportRestore.set('loading');
+        // A blocked IndexedDB open may never emit synced. Keep the mirror usable.
+        this.exportRestoreTimer = setTimeout(() => this.finishExportRestore('fallback'), 10000);
+        void this.initYjsPersistence(roomId);
+      }
       return;
     }
     this.loadShareSecrets(roomId);
@@ -1329,7 +1339,7 @@ export class QuizStoreService implements OnDestroy {
    * Der reine Teilnahmeweg auf der Startseite bleibt davon unberührt.
    */
   ensureHostLibraryReady(): void {
-    if (this.hostLibraryStarted) {
+    if (this.localExportOnly || this.hostLibraryStarted) {
       return;
     }
     this.hostLibraryStarted = true;
@@ -1392,6 +1402,7 @@ export class QuizStoreService implements OnDestroy {
   }
 
   ngOnDestroy(): void {
+    clearTimeout(this.exportRestoreTimer);
     this.routerEventsSub?.unsubscribe();
     this.routerEventsSub = null;
     if (isPlatformBrowser(this.platformId)) {
@@ -2037,6 +2048,9 @@ export class QuizStoreService implements OnDestroy {
   }
 
   exportQuiz(quizId: string): QuizExport {
+    if (this.localExportState() === 'loading') {
+      throw new Error($localize`:@@move.loading:Deine Quizze werden geladen …`);
+    }
     const document = this.getQuizById(quizId);
     if (!document) {
       throw new Error('Quiz nicht gefunden.');
@@ -3591,6 +3605,35 @@ export class QuizStoreService implements OnDestroy {
     }
   }
 
+  private finishExportRestore(state: 'ready' | 'fallback'): void {
+    clearTimeout(this.exportRestoreTimer);
+    this.exportRestore.set(state);
+  }
+
+  private restoreExportSnapshot(): void {
+    // Freeze the fallback if the read timed out. A late event must not change a download.
+    if (this.localExportState() !== 'loading') return;
+    try {
+      const raw = this.yRoot?.get(QUIZ_YDOC_ROOT_KEY);
+      const merged = new Map(this.quizDocuments().map((quiz) => [quiz.id, quiz]));
+      if (raw !== undefined) {
+        const parsed: unknown = JSON.parse(raw);
+        if (!Array.isArray(parsed)) throw new Error('Invalid quiz snapshot');
+        for (const quiz of normalizeStoredQuizzes(parsed)) {
+          const previous = merged.get(quiz.id);
+          if (!previous || Date.parse(previous.updatedAt) < Date.parse(quiz.updatedAt)) {
+            merged.set(quiz.id, quiz);
+          }
+        }
+      }
+      this.applyYjsLearningObjectivesSnapshot();
+      this.quizDocuments.set([...merged.values()]);
+      this.finishExportRestore(this.malformedLearningObjectiveKeys.size ? 'fallback' : 'ready');
+    } catch {
+      this.finishExportRestore('fallback');
+    }
+  }
+
   private async initYjsPersistence(roomId: string): Promise<void> {
     if (!isPlatformBrowser(this.platformId)) return;
 
@@ -3615,8 +3658,11 @@ export class QuizStoreService implements OnDestroy {
       this.yLearningObjectivesRoot = yLearningObjectivesRoot;
 
       if (this.localExportOnly) {
-        if (hasIndexedDbSupport())
-          await this.attachYjsIndexedDbPersistence(roomId, yDoc, generation);
+        if (!hasIndexedDbSupport()) {
+          this.finishExportRestore('fallback');
+          return;
+        }
+        await this.attachYjsIndexedDbPersistence(roomId, yDoc, generation);
         return;
       }
 
@@ -3633,6 +3679,7 @@ export class QuizStoreService implements OnDestroy {
       await this.ensureShareRegisteredAndConnect(generation, roomId);
     } catch {
       if (this.canUseYjsSetupResult(generation, roomId)) {
+        if (this.localExportOnly) this.finishExportRestore('fallback');
         this.teardownYjs();
         this.syncConnectionState.set('disconnected');
       }
@@ -3652,23 +3699,7 @@ export class QuizStoreService implements OnDestroy {
     persistence.once('synced', () => {
       if (this.yPersistence === persistence && this.yDoc === yDoc && this.syncRoomId() === roomId) {
         if (this.localExportOnly) {
-          // No seed, sync or preset update. Keep local-only quizzes if IndexedDB lags behind.
-          const raw = this.yRoot?.get(QUIZ_YDOC_ROOT_KEY);
-          if (typeof raw === 'string') {
-            try {
-              const snapshot = normalizeStoredQuizzes(JSON.parse(raw) as unknown);
-              const merged = new Map(this.quizDocuments().map((quiz) => [quiz.id, quiz]));
-              for (const quiz of snapshot) {
-                const previous = merged.get(quiz.id);
-                if (!previous || previous.updatedAt < quiz.updatedAt) merged.set(quiz.id, quiz);
-              }
-              this.quizDocuments.set([...merged.values()]);
-            } catch {
-              // Keep the validated local mirror available for export.
-            }
-          }
-          if (this.yLearningObjectivesRoot?.size) this.applyYjsLearningObjectivesSnapshot();
-          this.finishLearningObjectiveYjsRestore();
+          this.restoreExportSnapshot();
           return;
         }
         this.clearPendingImportedPersistenceSyncTimeout();
@@ -4425,6 +4456,12 @@ export class QuizStoreService implements OnDestroy {
       } catch {
         malformedKeys.add(key);
         if (current[key]) bundles[key] = current[key];
+      }
+    }
+    if (this.localExportOnly) {
+      // A local-only quiz may have no entry in IndexedDB. Never roll back a newer bundle.
+      for (const [id, local] of Object.entries(current)) {
+        if (!bundles[id] || local.revision > bundles[id].revision) bundles[id] = local;
       }
     }
     this.malformedLearningObjectiveKeys = malformedKeys;

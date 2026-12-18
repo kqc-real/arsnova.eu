@@ -51,7 +51,12 @@ laufenden Sessions, weiteren Deployments oder Lasttests zulassen.
    üblichen Quiz-Exportformat nicht gültig. Die alte Domain bietet keine
    API, keine Synchronisierung und keine neuen Sitzungen. Bei installierten
    PWAs online öffnen und gegebenenfalls nach dem Worker-Update neu laden.
-   Keine Browserdaten löschen.
+   Bei Sammlungen mit Raum-ID wartet die Exportseite bis zu zehn Sekunden
+   auf IndexedDB. Prüfe beim ersten Download den Quizstand und die Lernziele.
+   Wenn der Abgleich scheitert oder die Wartezeit abläuft, warnt die Seite
+   vor einem womöglich unvollständigen Stand. Die lokale Kopie bleibt
+   verfügbar. Zum erneuten Abgleich die Seite neu laden. Keine Browserdaten
+   löschen.
 4. Nach Ablauf liefern Seiten HTTP 301 auf die Produktionsstartseite ohne
    ursprünglichen Pfad, Query oder Fragment. Die bisherigen Worker-URLs
    bleiben für die Abmeldung alter Angular-Service-Worker erreichbar.
@@ -77,5 +82,8 @@ zuverlässig zurücknehmen.
 Kalendergrenzen und die Artefakte. Nach dem lokalisierten Build erzeugt
 `python3 deploy/staging/domain/render.py 2026-12-17 apps/frontend/dist/browser /tmp/arsnova-export-check`
 eine Vorschau. Die Vorlage benötigt Nginx mit HTTP/2, TLS und den drei Pools.
+Beide TLS-Blöcke verwenden für Debian 12 die Schreibweise `listen … ssl http2`.
+Neuere Nginx-Versionen können dafür eine Warnung ausgeben. Entscheidend ist,
+dass `nginx -t` die Konfiguration erfolgreich prüft.
 Für die Simulation des Fristablaufs einen Aktivierungstag vor mehr als
 zwei Monaten und ein neues Zielverzeichnis wählen.

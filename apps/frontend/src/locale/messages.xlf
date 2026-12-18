@@ -17,6 +17,12 @@
       <trans-unit id="move.until" datatype="html">
         <source>Download möglich bis einschließlich</source>
       </trans-unit>
+      <trans-unit id="move.loading" datatype="html">
+        <source>Deine Quizze werden geladen …</source>
+      </trans-unit>
+      <trans-unit id="move.incomplete" datatype="html">
+        <source>Die Sammlung konnte nicht vollständig geladen werden. Die angezeigten Quizze sind möglicherweise nicht aktuell. Lade die Seite neu, um es noch einmal zu versuchen.</source>
+      </trans-unit>
       <trans-unit id="move.empty" datatype="html">
         <source>Kein Quiz gefunden? Öffne arsnova.click auf dem Gerät und im Browserprofil, mit denen du deine Quizze erstellt hast.</source>
       </trans-unit>

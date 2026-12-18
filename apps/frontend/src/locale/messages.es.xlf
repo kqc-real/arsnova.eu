@@ -22,6 +22,14 @@
         <source>Download möglich bis einschließlich</source>
         <target>Último día para descargar tus cuestionarios</target>
       </trans-unit>
+      <trans-unit id="move.loading" datatype="html">
+        <source>Deine Quizze werden geladen …</source>
+        <target>Cargando tus cuestionarios…</target>
+      </trans-unit>
+      <trans-unit id="move.incomplete" datatype="html">
+        <source>Die Sammlung konnte nicht vollständig geladen werden. Die angezeigten Quizze sind möglicherweise nicht aktuell. Lade die Seite neu, um es noch einmal zu versuchen.</source>
+        <target>No se ha podido cargar toda tu colección. Es posible que los cuestionarios que ves no estén actualizados. Vuelve a cargar la página para intentarlo de nuevo.</target>
+      </trans-unit>
       <trans-unit id="move.empty" datatype="html">
         <source>Kein Quiz gefunden? Öffne arsnova.click auf dem Gerät und im Browserprofil, mit denen du deine Quizze erstellt hast.</source>
         <target>¿No encuentras tus cuestionarios? Abre arsnova.click en el mismo dispositivo y con el mismo perfil del navegador que usaste para crearlos.</target>

@@ -30,6 +30,9 @@ class Migration(unittest.TestCase):
             self.assertIn('2027-02-17', conf)
             self.assertNotIn('2027-02-18', conf)
             self.assertIn('auth_basic_user_file', conf)
+            self.assertEqual(conf.count('listen 443 ssl http2;'), 2)
+            self.assertEqual(conf.count('listen [::]:443 ssl http2;'), 2)
+            self.assertNotIn('http2 on;', conf)
             legacy = conf.split('root /var/www/arsnova-export;')[1]
             self.assertNotIn('proxy_pass', legacy)
             self.assertNotIn('$request_uri', legacy)

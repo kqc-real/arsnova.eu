@@ -5,7 +5,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { buildQuizExportJsonFilename } from './core/export-filename.util';
 import { LOCAL_EXPORT_ONLY, QuizStoreService } from './features/quiz/data/quiz-store.service';
 
-const DEADLINE = new InjectionToken<string>('Quiz export deadline');
+export const EXPORT_DEADLINE = new InjectionToken<string>('Quiz export deadline');
 
 @Component({
   selector: 'app-root',
@@ -21,23 +21,35 @@ const DEADLINE = new InjectionToken<string>('Quiz export deadline');
       <p>
         <span i18n="@@move.until">Download möglich bis einschließlich</span> <b>{{ deadline }}</b>
       </p>
-      @for (quiz of store.quizzes(); track quiz.id) {
-        <div>
-          <span>{{ quiz.name }}</span>
-          <button
-            matButton="tonal"
-            type="button"
-            (click)="download(quiz.id)"
-            [attr.aria-label]="label + ' – ' + quiz.name"
-          >
-            {{ label }}
-          </button>
-        </div>
-      } @empty {
-        <p i18n="@@move.empty">
-          Kein Quiz gefunden? Öffne arsnova.click auf dem Gerät und im Browserprofil, mit denen du
-          deine Quizze erstellt hast.
-        </p>
+      <section role="status">
+        @if (store.localExportState() === 'loading') {
+          <p i18n="@@move.loading">Deine Quizze werden geladen …</p>
+        } @else if (store.localExportState() === 'fallback') {
+          <p i18n="@@move.incomplete">
+            Die Sammlung konnte nicht vollständig geladen werden. Die angezeigten Quizze sind
+            möglicherweise nicht aktuell. Lade die Seite neu, um es noch einmal zu versuchen.
+          </p>
+        }
+      </section>
+      @if (store.localExportState() !== 'loading') {
+        @for (quiz of store.quizzes(); track quiz.id) {
+          <div>
+            <span>{{ quiz.name }}</span>
+            <button
+              matButton="tonal"
+              type="button"
+              (click)="download(quiz.id)"
+              [attr.aria-label]="label + ' – ' + quiz.name"
+            >
+              {{ label }}
+            </button>
+          </div>
+        } @empty {
+          <p i18n="@@move.empty">
+            Kein Quiz gefunden? Öffne arsnova.click auf dem Gerät und im Browserprofil, mit denen du
+            deine Quizze erstellt hast.
+          </p>
+        }
       }
       @if (failed()) {
         <p role="alert" i18n="@@move.failed">
@@ -109,7 +121,7 @@ export class ClickExportComponent {
   readonly deadline = new Intl.DateTimeFormat(document.documentElement.lang, {
     dateStyle: 'long',
     timeZone: 'Europe/Berlin',
-  }).format(new Date(Date.parse(inject(DEADLINE)) - 1));
+  }).format(new Date(Date.parse(inject(EXPORT_DEADLINE)) - 1));
   readonly label = $localize`:@@move.download:Herunterladen`;
 
   download(id: string): void {
@@ -136,7 +148,7 @@ export function bootstrapExport(deadline: string) {
     providers: [
       provideRouter([], withDisabledInitialNavigation()),
       { provide: LOCAL_EXPORT_ONLY, useValue: true },
-      { provide: DEADLINE, useValue: deadline },
+      { provide: EXPORT_DEADLINE, useValue: deadline },
     ],
   });
 }

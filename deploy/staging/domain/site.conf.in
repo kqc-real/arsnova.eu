@@ -28,9 +28,8 @@ server {
 }
 
 server {
-    listen 443 ssl;
-    listen [::]:443 ssl;
-    http2 on;
+    listen 443 ssl http2;
+    listen [::]:443 ssl http2;
     server_name staging.arsnova.eu;
     ssl_certificate /etc/letsencrypt/live/staging.arsnova.eu/fullchain.pem;
     ssl_certificate_key /etc/letsencrypt/live/staging.arsnova.eu/privkey.pem;
@@ -72,9 +71,8 @@ server {
 }
 
 server {
-    listen 443 ssl;
-    listen [::]:443 ssl;
-    http2 on;
+    listen 443 ssl http2;
+    listen [::]:443 ssl http2;
     server_name arsnova.click www.arsnova.click;
     ssl_certificate /etc/letsencrypt/live/arsnova.click/fullchain.pem;
     ssl_certificate_key /etc/letsencrypt/live/arsnova.click/privkey.pem;
