@@ -389,6 +389,23 @@ describe('SessionVoteComponent', { timeout: 30_000 }, () => {
     TestBed.inject(ThemePresetService).setPreset('spielerisch', { silent: true });
   });
 
+  it('bindet das Preset an die geladenen Sessiondaten und gibt es beim Verlassen frei', () => {
+    const fixture = TestBed.createComponent(SessionVoteComponent);
+    const component = fixture.componentInstance;
+    const theme = TestBed.inject(ThemePresetService);
+    component.sessionSettings.set({ preset: 'SERIOUS' });
+    expect(component.isPlayfulPreset()).toBe(false);
+    theme.setTheme('light');
+    expect(theme.preset()).toBe('serious');
+    component.sessionSettings.set({});
+    expect(theme.presetLocked()).toBe(false);
+    expect(component.isPlayfulPreset()).toBe(true);
+    component.sessionSettings.set({ preset: 'SERIOUS' });
+    fixture.destroy();
+    expect(theme.preset()).toBe('spielerisch');
+    expect(theme.theme()).toBe('light');
+  });
+
   it('entfernt ohne Terminalevent am serverkalibrierten Ablauf Quiz-, Q&A- und Blitzlichtdaten', async () => {
     vi.useFakeTimers();
     const fixture = TestBed.createComponent(SessionVoteComponent);
@@ -704,6 +721,38 @@ describe('SessionVoteComponent', { timeout: 30_000 }, () => {
     fixture.destroy();
   });
 
+  it('meldet pagehide nur einmal und erneuert die Kennung bei Rückkehr aus dem Seitencache', () => {
+    const fixture = TestBed.createComponent(SessionVoteComponent);
+    const component = fixture.componentInstance;
+    const participantId = '11111111-1111-4111-8111-111111111111';
+    component.participantId.set(participantId);
+    window.dispatchEvent(new Event('pagehide'));
+    window.dispatchEvent(new Event('pagehide'));
+    expect(markParticipantOfflineMutateMock).toHaveBeenCalledTimes(1);
+    const [offline] = markParticipantOfflineMutateMock.mock.calls[0];
+    expect(offline).toEqual({
+      code: 'ABC123',
+      participantId,
+      viewId: expect.any(String),
+      pageHide: true,
+    });
+    component.onPageShow({ persisted: false } as PageTransitionEvent);
+    expect(heartbeatParticipantPresenceMutateMock).not.toHaveBeenCalled();
+    component.onPageShow({ persisted: true } as PageTransitionEvent);
+    expect(heartbeatParticipantPresenceMutateMock).toHaveBeenCalledTimes(1);
+    const [heartbeat] = heartbeatParticipantPresenceMutateMock.mock.calls[0];
+    expect(heartbeat.viewId).not.toBe(offline.viewId);
+    expect(statusChangedSubscribeMock).toHaveBeenLastCalledWith(
+      expect.objectContaining({ code: 'ABC123', presenceViewId: heartbeat.viewId }),
+      expect.any(Object),
+    );
+    fixture.destroy();
+    expect(markParticipantOfflineMutateMock).toHaveBeenLastCalledWith({
+      ...heartbeat,
+      pageHide: false,
+    });
+  });
+
   it('markiert den Teilnehmer beim Verlassen der Session-Ansicht offline', () => {
     const fixture = TestBed.createComponent(SessionVoteComponent);
     const component = fixture.componentInstance;
@@ -714,6 +763,8 @@ describe('SessionVoteComponent', { timeout: 30_000 }, () => {
 
     expect(markParticipantOfflineMutateMock).toHaveBeenCalledTimes(1);
     expect(markParticipantOfflineMutateMock).toHaveBeenCalledWith({
+      viewId: expect.any(String),
+      pageHide: false,
       code: 'ABC123',
       participantId: '11111111-1111-4111-8111-111111111111',
     });
@@ -4471,6 +4522,22 @@ describe('SessionVoteComponent', { timeout: 30_000 }, () => {
     expect(host.textContent).toContain('Teilweise gewertet');
     expect(host.textContent).toContain('Gewertet als Musterlösung »2 m«.');
     expect(host.textContent).toContain('die verlangte Einheit fehlte');
+    fixture.destroy();
+  });
+
+  it('übernimmt einen Preset-Wechsel auch ohne Phasenwechsel und behält die Antwort', () => {
+    const fixture = TestBed.createComponent(SessionVoteComponent);
+    const component = fixture.componentInstance;
+    component.sessionSettings.set({ preset: 'PLAYFUL' });
+    component.status.set('ACTIVE');
+    component.selectedAnswerIds.set(new Set(['a1']));
+    (component as unknown as { ensureStatusSubscription(): void }).ensureStatusSubscription();
+    const observer = statusChangedSubscribeMock.mock.calls.at(-1)?.[1];
+    observer.onData({ status: 'ACTIVE', currentQuestion: 0, currentRound: 1, preset: 'SERIOUS' });
+    expect(component.isPlayfulPreset()).toBe(false);
+    expect(component.selectedAnswerIds()).toEqual(new Set(['a1']));
+    observer.onData({ status: 'ACTIVE', currentQuestion: 0, currentRound: 1, preset: 'PLAYFUL' });
+    expect(component.isPlayfulPreset()).toBe(true);
     fixture.destroy();
   });
 

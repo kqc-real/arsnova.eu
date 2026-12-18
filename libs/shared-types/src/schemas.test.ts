@@ -222,6 +222,12 @@ describe('öffentliche Contract-Schemas', () => {
     );
   });
 
+  it('akzeptiert nur bekannte Session-Presets und ältere Clients ohne Preset', () => {
+    expect(CreateSessionInputSchema.parse({ preset: 'SERIOUS' }).preset).toBe('SERIOUS');
+    expect(CreateSessionInputSchema.parse({}).preset).toBeUndefined();
+    expect(CreateSessionInputSchema.safeParse({ preset: 'dark' }).success).toBe(false);
+  });
+
   it('validiert den schema-first Vertrag für absolute Sessionfristen', () => {
     expect(
       CreateSessionInputSchema.parse({

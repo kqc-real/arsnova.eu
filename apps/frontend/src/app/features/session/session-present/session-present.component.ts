@@ -2677,6 +2677,10 @@ export class SessionPresentComponent implements OnInit, OnDestroy {
     }
   }
 
+  constructor() {
+    this.themePreset.bindSessionPreset(() => this.session()?.preset);
+  }
+
   async ngOnInit(): Promise<void> {
     this.watchFreetextWordSelection();
     this.musicReady.set(!this.sessionMusic.enter(this.sessionCode));
@@ -4434,6 +4438,7 @@ export class SessionPresentComponent implements OnInit, OnDestroy {
                   currentQuestion: data.currentQuestion,
                   currentRound: data.currentRound ?? current.currentRound,
                   pausedFromStatus: data.pausedFromStatus ?? null,
+                  preset: data.preset ?? current.preset,
                   preferredChannel: data.preferredChannel ?? current.preferredChannel,
                   presenterSurface: data.presenterSurface ?? current.presenterSurface,
                   presenterPage: data.presenterPage ?? current.presenterPage,

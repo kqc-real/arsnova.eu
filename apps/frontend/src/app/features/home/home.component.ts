@@ -49,6 +49,7 @@ import {
   createDefaultLiveSessionOnboardingProfile,
   readHomePresetOnboardingProfile,
 } from '../../core/home-preset-storage';
+import { SessionPresetHintComponent } from '../../shared/session-preset-hint.component';
 import { ThemePresetService } from '../../core/theme-preset.service';
 import { HostScenarioService, type HostScenario } from '../../core/host-scenario.service';
 import { PresetSnackbarFocusService } from '../../core/preset-snackbar-focus.service';
@@ -198,6 +199,7 @@ function isFinishedWithoutJoinableQa(resolution: {
   selector: 'app-home',
   host: { class: 'route-home' },
   imports: [
+    SessionPresetHintComponent,
     RouterLink,
     MatButton,
     MatCard,
@@ -1528,6 +1530,7 @@ export class HomeComponent implements OnInit, AfterViewInit, OnDestroy {
       const result = await this.instanceCreateAccess.run(
         () =>
           trpc.session.create.mutate({
+            preset: bucket === 'serious' ? 'SERIOUS' : 'PLAYFUL',
             type: 'QUIZ',
             ...(tab === 'qa'
               ? {

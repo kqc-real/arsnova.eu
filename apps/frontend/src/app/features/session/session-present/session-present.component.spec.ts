@@ -587,12 +587,14 @@ describe('SessionPresentComponent', () => {
     backToLive?.focus();
     expect(document.activeElement).toBe(backToLive);
     status.onData({
+      preset: 'SERIOUS',
       status: 'QUESTION_OPEN',
       currentQuestion: 2,
       currentRound: 1,
       serverTime: MOCK_SERVER_TIME,
     });
     fixture.detectChanges();
+    expect(component.isPlayfulPreset()).toBe(false);
     expect(root.querySelector('[data-testid="presenter-quiz-history-status"]')).toBeNull();
     expect(document.activeElement).toBe(
       root.querySelector('[data-testid="presenter-quiz-question-pending"]'),

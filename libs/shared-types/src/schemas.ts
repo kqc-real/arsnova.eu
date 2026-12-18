@@ -3061,6 +3061,7 @@ export type SessionExpirationExtensionSelection = z.infer<
 /** Input: Eine neue Live-Session starten */
 export const CreateSessionInputSchema = z
   .object({
+    preset: QuizPresetEnum.optional(),
     type: SessionTypeEnum.optional().default('QUIZ'), // Story 8.1: Quiz oder Q&A
     quizId: z.uuid().optional(), // Optional: ohne quizId entsteht ein leerer Live-Raum zum Anhängen
     startQuestionIndex: z.number().int().min(0).optional(), // Optionaler 0-basierter Startpunkt für Quiz-Sessions
@@ -3244,6 +3245,11 @@ export const PublicSessionCodeLookupInputSchema = GetSessionInfoInputSchema.exte
 });
 export type PublicSessionCodeLookupInput = z.infer<typeof PublicSessionCodeLookupInputSchema>;
 
+/** Nur die Vote-Ansicht verknüpft ihr Status-Abo mit einer authentifizierten Teilnahme. */
+export const SessionStatusSubscriptionInputSchema = PublicSessionCodeLookupInputSchema.extend({
+  presenceViewId: z.uuid().optional(),
+});
+
 /**
  * Optionales, nicht authentifizierendes Throttle-Signal des tRPC-WebSocket-Clients.
  * Der Session-Code wird kanonisiert; eine Participant-ID ist nur zusammen mit
@@ -3345,6 +3351,16 @@ export type UpdateSessionQaTitleOutput = z.infer<typeof UpdateSessionQaTitleOutp
 
 export const SessionLiveChannelSchema = z.enum(['quiz', 'qa', 'quickFeedback']);
 export type SessionLiveChannel = z.infer<typeof SessionLiveChannelSchema>;
+
+export const SetSessionPresetInputSchema = GetSessionInfoInputSchema.extend({
+  preset: QuizPresetEnum,
+  expectedLifecycleRevision: z.number().int().min(0).optional(),
+});
+
+export const SetSessionPresetOutputSchema = z.object({
+  preset: QuizPresetEnum,
+  sessionLifecycleRevision: z.number().int().min(0),
+});
 
 export const SetPreferredLiveChannelInputSchema = GetSessionInfoInputSchema.extend({
   channel: SessionLiveChannelSchema,
@@ -3524,6 +3540,7 @@ export type SessionPausedFromStatus = z.infer<typeof SessionPausedFromStatusSche
 
 /** Output: Status-Update nach nextQuestion / revealAnswers / revealResults (Story 2.3, 3.5). */
 export const SessionStatusUpdateSchema = z.object({
+  preset: QuizPresetEnum.optional(),
   status: SessionStatusEnum,
   currentQuestion: z.number().int().min(0).nullable(),
   /** Autoritative absolute Sessionfrist für fail-closed Client-Timer. */
@@ -4319,6 +4336,7 @@ export const AttachQuizToSessionOutputSchema = SessionChannelsDTOSchema.extend({
 export type AttachQuizToSessionOutput = z.infer<typeof AttachQuizToSessionOutputSchema>;
 
 export const SessionInfoDTOSchema = z.object({
+  preset: QuizPresetEnum.optional(),
   id: z.uuid(),
   code: z.string(),
   type: SessionTypeEnum,
@@ -5067,7 +5085,13 @@ export type CheckSessionParticipantNicknameOutput = z.infer<
 export const HeartbeatParticipantPresenceInputSchema = z.object({
   code: z.string().trim().length(6),
   participantId: z.uuid(),
+  viewId: z.uuid().optional(),
 });
+
+export const MarkParticipantOfflineInputSchema = HeartbeatParticipantPresenceInputSchema.extend({
+  pageHide: z.boolean().optional(),
+});
+
 export type HeartbeatParticipantPresenceInput = z.infer<
   typeof HeartbeatParticipantPresenceInputSchema
 >;

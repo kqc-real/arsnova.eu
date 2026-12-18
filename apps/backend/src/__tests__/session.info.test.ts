@@ -122,6 +122,7 @@ describe('session.getInfo (ADR-0009)', () => {
         type: 'Q_AND_A',
         status: 'LOBBY',
         title: 'Offene Fragerunde',
+        preset: 'SERIOUS',
         quizId: null,
         moderationMode: true,
         qaEnabled: true,
@@ -138,6 +139,7 @@ describe('session.getInfo (ADR-0009)', () => {
 
       expect(result).toMatchObject({
         code: 'ABC123',
+        preset: 'SERIOUS',
         qaQuestionCount: 7,
         channels: {
           qa: { enabled: true, open: true, title: 'Offene Fragerunde' },
@@ -212,6 +214,7 @@ describe('session.getInfo (ADR-0009)', () => {
       });
       expect(result.quizStarted).toBe(true);
       expect(result.quizName).toBe('Demo Quiz');
+      expect(result.preset).toBe('PLAYFUL');
       expect(result.nicknameTheme).toBe('NOBEL_LAUREATES');
       expect(result.qaQuestionCount).toBe(4);
     },

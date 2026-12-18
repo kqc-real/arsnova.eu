@@ -24,6 +24,7 @@ const { qaTelemetryMocks, redisMock, state } = vi.hoisted(() => {
         const [presenceKey, fenceKey] = keys;
         if (state.values.has(fenceKey!)) return 0;
         state.values.set(presenceKey!, args[1]!);
+        if (args[4]) state.values.set(keys[2]!, args[4]);
         return 1;
       }
       if (script.includes('participant_reading_ready_mark_v2')) {
@@ -92,6 +93,7 @@ import { markParticipantReadingReady } from './readingReady';
 import {
   buildReadingReadyKey,
   buildSessionPresenceKey,
+  buildSessionPresenceViewsKey,
   buildSessionRuntimeDataPurgeFenceKey,
   purgeSessionRuntimeDataForSessions,
   SESSION_RUNTIME_DATA_PURGE_BATCH_SIZE,
@@ -102,6 +104,13 @@ const SESSION_ID = '11111111-1111-4111-8111-111111111111';
 const OTHER_SESSION_ID = '22222222-2222-4222-8222-222222222222';
 const QUESTION_ID = '33333333-3333-4333-8333-333333333333';
 const PARTICIPANT_ID = '44444444-4444-4444-8444-444444444444';
+
+// CLIENT/INFO und die AOF-Barriere umschließen die eigentliche Löschsequenz.
+function purgeEvents(): string[] {
+  return state.events.filter(
+    (event) => !['CLIENT', 'INFO', 'SET marker', 'WAITAOF'].includes(event),
+  );
+}
 
 describe('session runtime data purge', () => {
   beforeEach(() => {
@@ -131,7 +140,7 @@ describe('session runtime data purge', () => {
 
     await expect(purgeSessionRuntimeDataForSessions([SESSION_ID])).resolves.toBe(3);
 
-    expect(state.events[0]).toBe('EVAL purge');
+    expect(purgeEvents()[0]).toBe('EVAL purge');
     expect(state.values.has(presenceKey)).toBe(false);
     expect(state.values.has(firstReadingReadyKey)).toBe(false);
     expect(state.values.has(secondReadingReadyKey)).toBe(false);
@@ -141,13 +150,15 @@ describe('session runtime data purge', () => {
   });
 
   it('blockiert Presence- und Readiness-Late-Writer atomar nach dem Purge', async () => {
-    await touchParticipantPresence(SESSION_ID, PARTICIPANT_ID, 1_000_000);
+    await touchParticipantPresence(SESSION_ID, PARTICIPANT_ID, 1_000_000, 'view');
+    expect(state.values.has(buildSessionPresenceViewsKey(SESSION_ID))).toBe(true);
     await markParticipantReadingReady(SESSION_ID, QUESTION_ID, PARTICIPANT_ID);
     expect(state.values.has(buildSessionPresenceKey(SESSION_ID))).toBe(true);
     expect(state.values.has(buildReadingReadyKey(SESSION_ID, QUESTION_ID))).toBe(true);
 
     await purgeSessionRuntimeDataForSessions([SESSION_ID]);
-    await touchParticipantPresence(SESSION_ID, PARTICIPANT_ID, 1_000_001);
+    await touchParticipantPresence(SESSION_ID, PARTICIPANT_ID, 1_000_001, 'late');
+    expect(state.values.has(buildSessionPresenceViewsKey(SESSION_ID))).toBe(false);
     await markParticipantReadingReady(SESSION_ID, QUESTION_ID, PARTICIPANT_ID);
 
     expect(state.values.has(buildSessionPresenceKey(SESSION_ID))).toBe(false);
@@ -155,13 +166,16 @@ describe('session runtime data purge', () => {
     expect(qaTelemetryMocks.markQaPresenceObservation).toHaveBeenCalledTimes(1);
     expect(redisMock.eval).toHaveBeenCalledWith(
       expect.stringContaining('participant_presence_touch_v2'),
-      2,
+      3,
       buildSessionPresenceKey(SESSION_ID),
       buildSessionRuntimeDataPurgeFenceKey(SESSION_ID),
+      buildSessionPresenceViewsKey(SESSION_ID),
       '1000000',
       PARTICIPANT_ID,
       '820000',
       '210',
+      'view',
+      '',
     );
   });
 
@@ -190,7 +204,7 @@ describe('session runtime data purge', () => {
       'COUNT',
       250,
     );
-    expect(state.events).toEqual([
+    expect(purgeEvents()).toEqual([
       'EVAL purge',
       'SCAN reading-ready:*',
       'SCAN reading-ready:*',

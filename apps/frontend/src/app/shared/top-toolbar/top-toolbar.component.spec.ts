@@ -85,6 +85,26 @@ describe('TopToolbarComponent', () => {
     fixture.destroy();
   });
 
+  it('sperrt nur die Preset-Auswahl auf Desktop und Mobil während der Teilnahme', () => {
+    const fixture = createToolbar();
+    const theme = TestBed.inject(ThemePresetService);
+    TestBed.runInInjectionContext(() => theme.bindSessionPreset(() => 'SERIOUS'));
+    fixture.componentInstance.toggleControlsMenu();
+    fixture.detectChanges();
+    const host = fixture.nativeElement as HTMLElement;
+    const buttons = host.querySelectorAll<HTMLButtonElement>(
+      '.top-toolbar__toggles--preset button',
+    );
+    expect(buttons.length).toBe(4);
+    for (const button of buttons) {
+      expect(button.getAttribute('aria-disabled')).toBe('true');
+      button.click();
+      expect(theme.preset()).toBe('serious');
+    }
+    expect(host.querySelector('.top-toolbar__toggles--theme [aria-disabled="true"]')).toBeNull();
+    fixture.destroy();
+  });
+
   it('macht beide Preset-Optionen per Tab erreichbar', () => {
     const fixture = createToolbar();
     const { buttons } = desktopPresetButtons(fixture);

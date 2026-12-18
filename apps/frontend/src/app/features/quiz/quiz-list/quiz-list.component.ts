@@ -50,6 +50,7 @@ import {
 } from '@arsnova/shared-types';
 import { homePresetOptionsKeyForQuizPreset } from '../../../core/home-preset-storage';
 import { formatLocaleCount } from '../../../core/locale-number.util';
+import { SessionPresetHintComponent } from '../../../shared/session-preset-hint.component';
 import { ThemePresetService } from '../../../core/theme-preset.service';
 import {
   DEMO_QUIZ_ID,
@@ -120,6 +121,7 @@ type QuizSortMode = (typeof QUIZ_SORT_OPTIONS)[number]['value'];
   standalone: true,
   imports: [
     LearningObjectiveJobComponent,
+    SessionPresetHintComponent,
     RouterLink,
     DatePipe,
     NgTemplateOutlet,
@@ -1587,6 +1589,7 @@ export class QuizListComponent implements OnInit {
       const result: CreateSessionOutput | undefined = await this.instanceCreateAccess.run(
         () =>
           trpc.session.create.mutate({
+            preset: this.themePreset.preset() === 'serious' ? 'SERIOUS' : 'PLAYFUL',
             quizId: uploadedQuizId,
             type: 'QUIZ',
             timeZone: resolveBrowserSessionTimeZone(),

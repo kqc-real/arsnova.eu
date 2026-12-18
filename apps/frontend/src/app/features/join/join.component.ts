@@ -386,6 +386,10 @@ export class JoinComponent implements OnInit, OnDestroy {
   playfulTeamReadyPrefix = () => $localize`:@@join.teamReadyPrefixPlayful:Perfekt!`;
   playfulTeamReadySuffix = () => $localize`:@@join.teamReadySuffixPlayful:wartet schon auf dich.`;
 
+  constructor() {
+    this.themePreset.bindSessionPreset(() => this.session()?.preset);
+  }
+
   ngOnInit(): void {
     void this.joinDraftBanner;
     if (typeof document !== 'undefined') {

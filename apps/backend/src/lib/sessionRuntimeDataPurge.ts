@@ -29,7 +29,7 @@ export const SESSION_EPHEMERAL_STATE_TTL_SECONDS =
 const BEGIN_SESSION_RUNTIME_DATA_PURGE_LUA = `
 -- session_runtime_data_purge_v1
 redis.call('SET', KEYS[1], '1', 'EX', tonumber(ARGV[1]))
-return redis.call('UNLINK', KEYS[2], KEYS[3], KEYS[4])
+return redis.call('UNLINK', KEYS[2], KEYS[3], KEYS[4], KEYS[5])
 `;
 
 function normalizeSessionRuntimeId(value: string, label: string): string {
@@ -42,6 +42,10 @@ function normalizeSessionRuntimeId(value: string, label: string): string {
 
 export function buildSessionPresenceKey(sessionId: string): string {
   return `presence:session:${normalizeSessionRuntimeId(sessionId, 'session ID')}`;
+}
+
+export function buildSessionPresenceViewsKey(sessionId: string): string {
+  return `presence:views:${normalizeSessionRuntimeId(sessionId, 'session ID')}`;
 }
 
 export function buildReadingReadyKey(sessionId: string, questionId: string): string {
@@ -202,15 +206,16 @@ async function beginSessionRuntimeDataPurgeMutation(
   const normalizedSessionId = normalizeSessionRuntimeId(sessionId, 'session ID');
   const result = await redis.eval(
     BEGIN_SESSION_RUNTIME_DATA_PURGE_LUA,
-    4,
+    5,
     buildSessionRuntimeDataPurgeFenceKey(normalizedSessionId),
     buildSessionPresenceKey(normalizedSessionId),
     buildSessionPresenterStateKey(normalizedSessionId),
     buildSessionEmojiReactionsKey(normalizedSessionId),
+    buildSessionPresenceViewsKey(normalizedSessionId),
     String(SESSION_RUNTIME_DATA_PURGE_FENCE_TTL_SECONDS),
   );
   const deleted = Number(result);
-  if (!Number.isSafeInteger(deleted) || deleted < 0 || deleted > 3) {
+  if (!Number.isSafeInteger(deleted) || deleted < 0 || deleted > 4) {
     throw new Error('SESSION_RUNTIME_DATA_PURGE_FAILED');
   }
   return deleted;

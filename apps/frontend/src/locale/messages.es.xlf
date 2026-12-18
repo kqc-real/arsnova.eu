@@ -39757,6 +39757,41 @@
         <source>Dieser Fragetyp wird in <x id="INSTANCE_NAME" equiv-text="getInstanceName()"/> noch nicht unterstützt.</source>
         <target><x id="INSTANCE_NAME" equiv-text="getInstanceName()"/> todavía no admite este tipo de pregunta.</target>
       </trans-unit>
+      <trans-unit id="sessionPreset.hintSerious" datatype="html">
+        <source>Für alle Teilnehmenden gilt deine Gestaltung »Seriös«.</source>
+        <target>Todos los participantes verán el tema «Serio».</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/session-preset-hint.component.ts</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="sessionPreset.hintPlayful" datatype="html">
+        <source>Für alle Teilnehmenden gilt deine Gestaltung »Spielerisch«.</source>
+        <target>Todos los participantes verán el tema «Lúdico».</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/session-preset-hint.component.ts</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="sessionPreset.changedSerious" datatype="html">
+        <source>»Seriös« ist jetzt für alle aktiv.</source>
+        <target>El tema «Serio» ya está activo para todos.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/session/session-host/session-host.component.ts</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="sessionPreset.changedPlayful" datatype="html">
+        <source>»Spielerisch« ist jetzt für alle aktiv.</source>
+        <target>El tema «Lúdico» ya está activo para todos.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/session/session-host/session-host.component.ts</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="sessionPreset.failed" datatype="html">
+        <source>Wechsel der Gestaltung nicht bestätigt. Bitte erneut versuchen.</source>
+        <target>No se pudo confirmar el cambio de tema. Vuelve a intentarlo.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/session/session-host/session-host.component.ts</context>
+        </context-group>
+      </trans-unit>
   </body>
   </file>
 </xliff>

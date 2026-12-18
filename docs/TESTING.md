@@ -96,7 +96,9 @@ RUN_PG_SESSION_LIFECYCLE_TESTS=1 \
 Der Test benötigt echtes PostgreSQL; ein Prisma-Mock ist kein Ersatz. Er prüft
 24-Stunden-Defaults, unveränderliche Lifecycle-Marker, fail-closed
 Child-Writes, `endedAt = expiresAt` bei verspäteter Materialisierung sowie
-Verlängerung-/Ende-Races über mehrere Verbindungen. Der Retention-Test löscht
+Verlängerung-/Ende-Races über mehrere Verbindungen. Bei einem Preset-Wechsel
+prüft er beide Richtungen, genau einen Revisionsschritt, unveränderte Fristen
+und die Ablehnung nach dem Sessionende. Der Retention-Test löscht
 außerdem ein abgelaufenes, entkoppeltes `SessionFeedback` direkt und prüft damit
 den Trigger-Konflikt `27000`. Vor dem Test müssen die
 versionierten Migrationen mit `npx prisma migrate deploy` angewendet sein. Die
@@ -1265,6 +1267,83 @@ Routing nach einem Nginx-Neustart prüfen und B anschließend wieder
 beschreibt den Sync über WSS, den Widerruf alter Tokens und den
 Reconnect einschließlich Offline-Änderungen nach einem Relay-Neustart.
 
+### Dauerlast mit 500 Chromium-Fenstern in einer Quiz-Session
+
+Am 17. Dezember 2026 blieben lokal und auf `arsnova.click` alle 500
+Teilnehmer-WebSockets mindestens 15 Minuten offen. Lokal traten HTTP-502-Fehler
+auf. Auf Staging zeigte der Host nach dem gemeinsamen Schließen erst nach
+rund drei Minuten null verbundene Personen an.
+
+#### Testaufbau und Ablauf
+
+Beide Linux-Umgebungen nutzten Nginx, zwei Backend-Instanzen, PostgreSQL
+und Redis. Die Browser liefen unter macOS. Lokal teilten sie sich den Mac
+mit Docker Desktop. Auf Staging liefen die Serverdienste separat auf
+acht vCPUs mit 24 GB RAM.
+
+1. Als Host eine Quizfrage ohne Zeitlimit öffnen. In acht Chromium-Instanzen
+   500 separate Headless-Fenster gestaffelt über das Beitrittsformular
+   anmelden. Die Fenster teilten sich Renderer-Prozesse. Der Test verwendete
+   pro Fenster `sessionStorage` anstelle von `localStorage` und deaktivierte
+   den Service Worker.
+2. Die Messung starten, sobald 500 eindeutige Teilnehmer-IDs vorliegen,
+   alle Fenster die Antwortoptionen zeigen und der Host 500 Personen
+   als verbunden meldet. Die Frage 15 Minuten offen lassen. Fragenabrufe,
+   Präsenzmeldungen im Minutentakt, HTTP-Fehler und WebSocket-Abbrüche erfassen.
+3. Etwa alle zehn Sekunden die sichtbare Host-Anzeige mit `participantCount`
+   und `connectedCount` aus `session.getParticipantSummary` vergleichen.
+   Das Host-Token des Prüfskripts rechtzeitig über `session.issueHostAccessToken`
+   erneuern. Die offenen Verbindungen je Backend separat zählen. Diese
+   Zählung umfasst auch den Host und mögliche weitere Verbindungen.
+4. Ergebnisse freigeben und die Anzeige in allen Fenstern prüfen. Die acht
+   Teilnehmer-Browser gemeinsam beenden. Ab Ende des Schließvorgangs die
+   Zeit bis zur Nullanzeige messen und mit den offenen WebSockets abgleichen.
+
+Der Lauf umfasste keine Stimmabgaben, Fragen- oder Preset-Wechsel, Reloads
+oder erzwungenen Reconnects. Das gemeinsame Beenden der Browser und das
+Schließen eines einzelnen Tabs sind getrennte Testfälle.
+
+#### Messergebnisse vom 17. Dezember 2026
+
+| Messwert                                         | Lokal | Staging |
+| ------------------------------------------------ | ----: | ------: |
+| Dauer ab voller Belegung                         | 900 s |   904 s |
+| Host-Messungen mit 500 verbundenen Personen      | 89/89 |   90/90 |
+| Abgebrochene Teilnehmer-WebSockets               |     0 |       0 |
+| Browserabstürze                                  |     0 |       0 |
+| HTTP-Fehler in Teilnehmerfenstern beim Beitritt  |   878 |       0 |
+| HTTP-Fehler in Teilnehmerfenstern unter Volllast | 1.263 |       0 |
+
+**Lokal** protokollierte Nginx unter Volllast über alle Rollen hinweg
+1.293 HTTP-502-Antworten bei 52.758 HTTP-Anfragen an tRPC (2,45 %). Darunter waren
+1.089 fehlgeschlagene Fragenabrufe der Teilnehmenden und 174 fehlgeschlagene
+Präsenzmeldungen. Nginx meldete zurückgesetzte Verbindungen und zeitweise
+keinen erreichbaren Upstream. Keiner der fünf Container wurde wegen
+Speichermangels beendet oder neu gestartet. Die Ursache blieb offen.
+Alle 500 Fenster zeigten das Ergebnis. Sechs Sekunden nach dem Schließen
+meldeten Host und API noch 60 Personen. Später waren die Redis-Einträge
+abgelaufen. Der genaue Zeitpunkt der Nullanzeige wurde lokal nicht erfasst.
+
+**Auf Staging** erfassten die Teilnehmerfenster unter Volllast 45.112
+erfolgreiche Fragenabrufe und 7.537 erfolgreiche Präsenzmeldungen. Für
+Staging lagen nur die im Browser beobachteten HTTP-Antworten vor.
+Nach der Ergebnisfreigabe überschritt das Auslesen eines Fensters das
+Zeitlimit. In einer zweiten Session mit 30 Sekunden Vollbelegung zeigten
+bei der Kontrolle rund 19 Sekunden nach der Freigabe alle 500 Fenster
+den Ergebnisbereich und die Antwort »Zwei«.
+
+Das Schließen der acht Browser dauerte 31,6 Sekunden. Danach blieb auf
+den beiden Backend-Ports nur die Host-Verbindung übrig. Nach 125 Sekunden
+zeigte der Host noch 500 Personen an, nach 181 Sekunden erstmals null.
+Das passt zur Präsenzfrist von 180 Sekunden.
+
+**Versionsgrenze** – Staging meldete den Build
+`47733d0b28fc21f07654c5f8fe9d6ebd63eb8ec7`. Das Frontend vom 16. Dezember
+sendete weder `presenceViewId` im Statusabo noch `viewId` beim Heartbeat.
+Die lokale Abmeldelogik mit drei Sekunden Karenzzeit bleibt auf Staging
+zu prüfen. Beim nächsten Lauf zuerst beide Felder im ausgelieferten Build
+prüfen und anschließend den Schließtest wiederholen.
+
 ### Gemischtes Lastprofil mit dem Demo-Quiz in fünf Sprachen
 
 Das 45-Minuten-Profil nutzt zwei Staging-Apps mit je 30 DB-Verbindungen,
@@ -1555,14 +1634,17 @@ Quiz-only: Join → WS-Status subscribe → Disconnect-Welle → Reconnect-Welle
 
 W2.3a/W2.3b prüfen die serverseitigen tRPC-WebSocket-Caps zusätzlich in
 `apps/backend/src/lib/trpcWebSocketServer.test.ts`: echte 429-/503-Upgrades,
-Abbruch vor dem Resolver, das 2-MiB-Payload-Cap und je 500 gleichzeitig offene
-WebSockets vor und nach einem Reconnect mit den Produktionsdefaults. Der
-Backend-Test startet bis zu 32 Handshakes parallel, damit die TCP-Annahmewarteschlange
-des Testrechners die Messung der WebSocket-Caps nicht beeinflusst. Das
-zeitliche Verhalten der Reconnect-Welle prüft Artillery. Dazu kommen gültiges
-Session-/Participant-Binding, das Zwei-Verbindungs-Cap, Session-Cap,
-Counter-Freigabe, Legacy-/Malformed-Kompatibilität und zwei Participants
-derselben NAT-IP.
+Abbruch vor dem Resolver, unverändertes 2-MiB-Payload-Cap und eine vollständige
+500-Client-Verbindungs-/Reconnect-Welle mit den Produktionsdefaults.
+Für jede der beiden Wellen startet ein eigener Node.js-Prozess alle 500
+Verbindungen gleichzeitig. So kann der Server auf macOS bereits während
+des Aufbaus Verbindungen aus der TCP-Warteschlange annehmen. Der Test
+prüft auf beiden Seiten 500 offene Verbindungen und serverseitig null
+abgewiesene Upgrades. Vor der zweiten Welle und zum Schluss muss die Zahl
+aktiver Verbindungen auf null sinken. Dazu
+kommen gültiges Session-/Participant-Binding, das Zwei-Verbindungs-Cap,
+Session-Cap, Counter-Freigabe, Legacy-/Malformed-Kompatibilität und zwei
+Participants derselben NAT-IP.
 
 ```bash
 npm run dev:backend

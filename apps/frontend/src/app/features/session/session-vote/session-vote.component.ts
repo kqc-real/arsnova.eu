@@ -64,7 +64,7 @@ import { AnswerOptionBadgeComponent } from '../../../shared/answer-option-badge/
 import { questionReadingHint } from '../../../shared/question-reading-hint';
 import { questionTypeLabel } from '../../../shared/question-type-label';
 import { ThemePresetService } from '../../../core/theme-preset.service';
-import { getAnonymousClientId } from '../../../core/anonymous-client-id';
+import { createUuid, getAnonymousClientId } from '../../../core/anonymous-client-id';
 import * as vpc from './session-vote-participant-copy';
 import {
   localizeCommands,
@@ -1202,6 +1202,7 @@ export class SessionVoteComponent implements OnInit, OnDestroy {
   readonly showSessionEndGate = signal(false);
   private sessionEndRedirectInFlight = false;
   private personalResultInFlight: Promise<void> | null = null;
+  private presenceViewId = createUuid();
   private participantOfflineMarked = false;
   private previousPausedForAutoScroll = false;
   private previousQaOpenForAutoScroll: boolean | null = null;
@@ -1210,6 +1211,7 @@ export class SessionVoteComponent implements OnInit, OnDestroy {
   private releaseUpdateBannerSuppression = false;
 
   constructor() {
+    this.themePreset.bindSessionPreset(() => this.sessionSettings().preset);
     effect(() => {
       const blocks = participantDraftBlocksUpdateBanner({
         voteSent: this.voteSent(),
@@ -4405,6 +4407,7 @@ export class SessionVoteComponent implements OnInit, OnDestroy {
     this.statusSub = trpc.session.onStatusChanged.subscribe(
       {
         code: this.code,
+        presenceViewId: this.presenceViewId,
         anonymousClientId: getAnonymousClientId(),
       },
       {
@@ -4425,6 +4428,9 @@ export class SessionVoteComponent implements OnInit, OnDestroy {
           }
           if (!this.applySessionDeadlineSnapshot(data)) {
             return;
+          }
+          if (data.preset) {
+            this.sessionSettings.update((settings) => ({ ...settings, preset: data.preset }));
           }
           this.deactivateSessionFallback();
           const prevRound = this.currentRound();
@@ -4718,17 +4724,38 @@ export class SessionVoteComponent implements OnInit, OnDestroy {
     this.clearQaRefreshRetry();
   }
 
-  private markParticipantOffline(): void {
+  @HostListener('window:pagehide')
+  onPageHide(): void {
+    this.stopPresenceHeartbeat();
+    this.markParticipantOffline(true);
+  }
+
+  @HostListener('window:pageshow', ['$event'])
+  onPageShow(event: PageTransitionEvent): void {
+    if (!event.persisted || !this.participantOfflineMarked || this.isFinished()) return;
+    // Auch beim Wiederherstellen aus dem Back/Forward-Cache beginnt eine neue Ansicht.
+    this.statusSub?.unsubscribe();
+    this.statusSub = null;
+    this.presenceViewId = createUuid();
+    this.participantOfflineMarked = false;
+    this.ensureStatusSubscription();
+    this.startPresenceHeartbeat();
+  }
+
+  private markParticipantOffline(pageHide = false): void {
     const participantId = this.participantId();
     if (!this.code || !isParticipantUuid(participantId) || this.participantOfflineMarked) {
       return;
     }
 
     this.participantOfflineMarked = true;
+    this.stopPresenceHeartbeat();
     void trpc.session.markParticipantOffline
       .mutate({
         code: this.code,
         participantId,
+        viewId: this.presenceViewId,
+        pageHide,
       })
       .catch(() => {
         // Best effort: stale Presence expires via Redis TTL if the leave signal is lost.
@@ -4736,12 +4763,12 @@ export class SessionVoteComponent implements OnInit, OnDestroy {
   }
 
   private startPresenceHeartbeat(): void {
-    if (this.presenceHeartbeatTimer) return;
+    if (this.presenceHeartbeatTimer || this.participantOfflineMarked) return;
     const heartbeat = () => {
       const participantId = this.participantId();
       if (!this.code || !isParticipantUuid(participantId) || this.isFinished()) return;
       void trpc.session.heartbeatParticipantPresence
-        .mutate({ code: this.code, participantId })
+        .mutate({ code: this.code, participantId, viewId: this.presenceViewId })
         .catch(() => {
           // Der nächste Heartbeat oder eine andere Aktion erneuert die Presence.
         });

@@ -110,6 +110,124 @@ describe('session participant access (Story 2.2)', () => {
     );
   });
 
+  describe('Presence über das WebSocket-Statusabo', () => {
+    const viewId = '33333333-3333-4333-8333-333333333333';
+    const binding = {
+      participantId: PARTICIPANT_ID,
+      participantCapability: 'a'.repeat(43),
+      sessionCode: 'ABC123',
+    };
+    function subscribe(
+      signal: AbortSignal,
+      sessionCode = binding.sessionCode,
+      page = viewId,
+      overrides = {},
+    ) {
+      prismaMock.session.findUnique.mockResolvedValue({
+        id: SESSION_ID,
+        status: 'LOBBY',
+        currentRound: 1,
+        type: 'QUIZ',
+        ...overrides,
+      });
+      return sessionRouter
+        .createCaller({ connectionParams: { ...binding, sessionCode } }, { signal })
+        .onStatusChanged({ code: 'ABC123', presenceViewId: page });
+    }
+
+    it.each([
+      ['offene Q&A', {}, true],
+      ['Host-Ende', { hostEnded: true }, false],
+      ['absolute Frist', { expiresAt: new Date(0) }, false],
+      ['abgelaufene Q&A', { qaClosesAt: new Date(0) }, false],
+      ['geschlossen', { qaOpen: false }, false],
+      [
+        'offenes Blitzlicht',
+        { qaOpen: false, quickFeedbackEnabled: true, quickFeedbackOpen: true },
+        true,
+      ],
+    ] as const)(
+      'prüft nach Quizende beide neuen Ansichten für %s',
+      async (_, overrides, active) => {
+        const session = {
+          status: 'FINISHED',
+          qaEnabled: true,
+          qaOpen: true,
+          qaClosesAt: new Date(Date.now() + 60000),
+          expiresAt: new Date(Date.now() + 120000),
+          ...overrides,
+        };
+        const start = async (page: string) => {
+          const stream = await subscribe(
+            new AbortController().signal,
+            binding.sessionCode,
+            page,
+            session,
+          );
+          const iter = stream[Symbol.asyncIterator]();
+          expect((await iter.next()).value).toMatchObject({ status: 'FINISHED' });
+          return iter;
+        };
+        const a = await start(viewId);
+        const b = await start('44444444-4444-4444-8444-444444444444');
+        expect(presenceMocks.touchParticipantPresence).toHaveBeenCalledTimes(active ? 2 : 0);
+        await b.return?.();
+        expect(presenceMocks.removeParticipantPresence).toHaveBeenCalledTimes(active ? 1 : 0);
+        await a.return?.();
+      },
+    );
+
+    it('löst beim Socket-Abbruch sofort die Bindung genau dieses Abos', async () => {
+      const controller = new AbortController();
+      const stream = await subscribe(controller.signal);
+      const iterator = stream[Symbol.asyncIterator]();
+      const first = await iterator.next();
+      expect(first.value).toMatchObject({ status: 'LOBBY' });
+      expect(first.value).not.toHaveProperty('sessionId');
+      expect(participantAuthMocks.assertParticipantCapability).toHaveBeenCalledWith({
+        ctx: { connectionParams: binding },
+        sessionId: SESSION_ID,
+        participantId: PARTICIPANT_ID,
+      });
+      expect(presenceMocks.touchParticipantPresence).toHaveBeenCalledWith(
+        SESSION_ID,
+        PARTICIPANT_ID,
+        expect.any(Number),
+        viewId,
+        expect.any(String),
+      );
+      const subscriptionId = presenceMocks.touchParticipantPresence.mock.calls[0][4];
+      const pending = iterator.next();
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      controller.abort();
+      expect((await pending).done).toBe(true);
+      expect(presenceMocks.removeParticipantPresence).toHaveBeenCalledExactlyOnceWith(
+        SESSION_ID,
+        PARTICIPANT_ID,
+        viewId,
+        false,
+        subscriptionId,
+      );
+    });
+
+    it.each(['ABC123', 'DEF456'])(
+      'ändert bei ungültigem Nachweis oder fremder Bindung %s keine Presence',
+      async (code) => {
+        participantAuthMocks.assertParticipantCapability.mockRejectedValue(
+          new TRPCError({ code: 'UNAUTHORIZED' }),
+        );
+        const controller = new AbortController();
+        const stream = await subscribe(controller.signal, code);
+        for await (const status of stream) {
+          expect(status.status).toBe('LOBBY');
+          break;
+        }
+        expect(presenceMocks.touchParticipantPresence).not.toHaveBeenCalled();
+        expect(presenceMocks.removeParticipantPresence).not.toHaveBeenCalled();
+      },
+    );
+  });
+
   trpcDodIt(
     {
       procedure: 'session.getParticipants',
@@ -711,7 +829,9 @@ describe('session participant access (Story 2.2)', () => {
     async () => {
       prismaMock.session.findUnique.mockResolvedValue({ id: SESSION_ID });
 
+      const viewId = '22222222-2222-4222-8222-222222222222';
       const result = await caller.heartbeatParticipantPresence({
+        viewId,
         code: 'abc123',
         participantId: PARTICIPANT_ID,
       });
@@ -724,6 +844,8 @@ describe('session participant access (Story 2.2)', () => {
       expect(presenceMocks.touchParticipantPresence).toHaveBeenCalledWith(
         SESSION_ID,
         PARTICIPANT_ID,
+        expect.any(Number),
+        viewId,
       );
       expect(
         participantAuthMocks.assertParticipantCapability.mock.invocationCallOrder[0],
@@ -898,9 +1020,28 @@ describe('session participant access (Story 2.2)', () => {
       expect(presenceMocks.removeParticipantPresence).toHaveBeenCalledWith(
         SESSION_ID,
         participantId,
+        undefined,
+        undefined,
       );
     },
   );
+
+  it('prüft die Capability auch bei pagehide und übergibt die Ansichtskennung', async () => {
+    const viewId = '22222222-2222-4222-8222-222222222222';
+    const input = { code: 'ABC123', participantId: PARTICIPANT_ID, viewId, pageHide: true };
+    prismaMock.session.findUnique.mockResolvedValue({ id: SESSION_ID });
+    prismaMock.participant.findFirst.mockResolvedValue({ sessionId: SESSION_ID });
+    participantAuthMocks.assertParticipantCapability.mockRejectedValueOnce(new Error('invalid'));
+    await expect(caller.markParticipantOffline(input)).rejects.toThrow('invalid');
+    expect(presenceMocks.removeParticipantPresence).not.toHaveBeenCalled();
+    await caller.markParticipantOffline(input);
+    expect(presenceMocks.removeParticipantPresence).toHaveBeenCalledWith(
+      SESSION_ID,
+      PARTICIPANT_ID,
+      viewId,
+      true,
+    );
+  });
 
   it('lehnt die Host-Teilnehmerliste ohne Host-Token ab', async () => {
     hostAuthMocks.extractHostTokenMock.mockReturnValue(null);
