@@ -218,7 +218,8 @@
             <ul class="admin-pf__bars">
               @for (bucket of triage.byKind; track bucket.key) {
                 <li class="admin-pf__bar-meta">
-                  <span>{{ kindLabel($any(bucket.key)) }}</span><strong>{{ bucket.count }}</strong>
+                  <span>{{ kindLabel($any(bucket.key)) }}</span>
+                  <strong>{{ bucket.count }}</strong>
                 </li>
               }
             </ul>
@@ -234,7 +235,8 @@
             <ul class="admin-pf__bars">
               @for (bucket of triage.byAppVersion; track bucket.key) {
                 <li class="admin-pf__bar-meta">
-                  <span>{{ bucket.key }}</span><strong>{{ bucket.count }}</strong>
+                  <span>{{ bucket.key }}</span>
+                  <strong>{{ bucket.count }}</strong>
                 </li>
               }
             </ul>
