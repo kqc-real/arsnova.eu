@@ -40,6 +40,7 @@ const LABELS = {
     'Vollbild',
     'App-Rahmen',
     'Weitere Aktionen',
+    'Soundsteuerung öffnen',
   ],
   en: [
     'Start accepting answers',
@@ -47,6 +48,7 @@ const LABELS = {
     'Full screen',
     'App frame',
     'More actions',
+    'Open sound controls',
   ],
   fr: [
     'Lancer la phase de réponse',
@@ -54,6 +56,7 @@ const LABELS = {
     'Plein écran',
     'Cadre de l’application',
     'Autres actions',
+    'Contrôles audio',
   ],
   es: [
     'Iniciar la fase de respuesta',
@@ -61,6 +64,7 @@ const LABELS = {
     'Pantalla completa',
     'Marco de la aplicación',
     'Más acciones',
+    'Abrir controles de sonido',
   ],
   it: [
     'Avvia la fase di risposta',
@@ -68,6 +72,7 @@ const LABELS = {
     'Schermo intero',
     'Cornice dell’app',
     'Altre azioni',
+    'Apri controlli audio',
   ],
 };
 
@@ -146,7 +151,9 @@ async function expectLabel(locator, text) {
   await locator.filter({ hasText: text }).waitFor({ state: 'visible' });
   const actual = await locator.evaluate((button) => {
     const copy = button.cloneNode(true);
-    copy.querySelectorAll('mat-icon, app-presenter-icon').forEach((icon) => icon.remove());
+    copy
+      .querySelectorAll('mat-icon, app-presenter-icon, kbd.session-host__shortcut')
+      .forEach((icon) => icon.remove());
     return copy.textContent.replace(/\s+/g, ' ').trim();
   });
   ensure(actual === text, `Expected full label "${text}", got "${actual}".`);
@@ -228,18 +235,13 @@ async function checkLayout(page, label) {
 }
 
 async function checkUtilities(page, sample) {
-  const [, , fullscreen, frame, more] = LABELS[sample.locale];
-  await page.locator('.session-host__quiz-tools').waitFor();
-  await expectLabel(page.locator('.session-host__view-toggle--frame'), frame);
-  const fullscreenButton = page.locator('.session-host__view-toggle--fullscreen');
-  if (await fullscreenButton.isVisible()) await expectLabel(fullscreenButton, fullscreen);
+  const [, , , , more, sound] = LABELS[sample.locale];
   await expectLabel(page.locator(MORE), more);
-  ensure(
-    await page
-      .locator('.session-host__sound-tools .session-host__live-sound-control .mdc-button__label')
-      .innerText(),
-    'Sound control has no visible label.',
-  );
+  await page.getByRole('button', { name: sound, exact: true }).waitFor();
+  const projection = sample.width >= 600;
+  await page
+    .locator('.session-host__quiz-tools')
+    .waitFor({ state: projection ? 'visible' : 'detached' });
   const presenter = page.getByTestId('open-presenter-view');
   ensure(
     (await presenter.count()) === (sample.width >= 600 ? 1 : 0),
@@ -258,12 +260,14 @@ async function checkUtilities(page, sample) {
     dark: document.documentElement.classList.contains('dark'),
     playful: document.documentElement.classList.contains('preset-playful'),
     reduced: matchMedia('(prefers-reduced-motion: reduce)').matches,
-    afterContent: !!(
-      document
-        .querySelector('.session-host__channel-stage')
-        ?.compareDocumentPosition(document.querySelector('.session-host__quiz-tools')) &
-      Node.DOCUMENT_POSITION_FOLLOWING
-    ),
+    afterContent:
+      !document.querySelector('.session-host__quiz-tools') ||
+      !!(
+        document
+          .querySelector('.session-host__channel-stage')
+          ?.compareDocumentPosition(document.querySelector('.session-host__quiz-tools')) &
+        Node.DOCUMENT_POSITION_FOLLOWING
+      ),
   }));
   ensure(state.locale.startsWith(sample.locale), `Wrong localized build: ${state.locale}.`);
   ensure(
@@ -273,19 +277,25 @@ async function checkUtilities(page, sample) {
   ensure(state.reduced && state.afterContent, 'Reduced motion or utility DOM order is incorrect.');
 }
 
-async function checkMenuFocus(page, cancelEndDialog) {
+async function checkMenuFocus(page, sample) {
+  const [, , fullscreen, frame] = LABELS[sample.locale];
   const more = page.locator(MORE);
   await more.focus();
   await page.keyboard.press('Enter');
   const menu = page.getByRole('menu');
   await menu.waitFor();
+  await expectLabel(menu.locator('.session-host__view-toggle--frame'), frame);
+  const fullscreenButton = menu.locator('.session-host__view-toggle--fullscreen');
+  if (sample.width < 600)
+    ensure((await fullscreenButton.count()) === 0, 'Mobile fullscreen control.');
+  if (await fullscreenButton.isVisible()) await expectLabel(fullscreenButton, fullscreen);
   await page.waitForFunction(() =>
     document.querySelector('[role="menu"]')?.contains(document.activeElement),
   );
   await page.keyboard.press('Escape');
   await menu.waitFor({ state: 'hidden' });
   await expectFocus(page, MORE);
-  if (!cancelEndDialog) return;
+  if (sample.locale !== 'de') return;
   await page.keyboard.press('Enter');
   await menu.waitFor();
   await page.waitForFunction(() =>
@@ -393,7 +403,7 @@ async function runCase(browser, publicApi, quizId, sample) {
     await checkUtilities(page, sample);
     await checkLayout(page, `${name} LOBBY`);
     if (await closeJoin.isVisible()) await closeJoin.click();
-    await checkMenuFocus(page, sample.locale === 'de');
+    await checkMenuFocus(page, sample);
     await waitForStatus(hostApi, code, 'LOBBY');
     await page.screenshot({ path: join(ARTIFACT_DIR, `${name}-lobby.png`), fullPage: true });
 
@@ -407,7 +417,7 @@ async function runCase(browser, publicApi, quizId, sample) {
     await voteRound(publicApi, code, participants, 1, sample.discussion);
     if (sample.discussion) {
       const discussion = page.getByRole('button', {
-        name: 'Diskussionsphase starten – Austausch vor zweiter Abstimmung',
+        name: 'Diskussionsphase starten – Austausch vor der zweiten Abstimmung',
         exact: true,
       });
       await discussion.waitFor();
