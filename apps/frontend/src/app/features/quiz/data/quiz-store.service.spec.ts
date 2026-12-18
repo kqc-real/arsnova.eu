@@ -173,6 +173,104 @@ describe('QuizStoreService', () => {
     },
   );
 
+  function quizWithTwoQuestions(): QuizDocument {
+    const quiz = savedLibrary()[0]!;
+    const second = {
+      ...quiz.questions[0]!,
+      id: '431dde1e-f720-437f-a1f5-720888238156',
+      text: 'Zweite Frage?',
+      order: 1,
+    };
+    return { ...quiz, questions: [...quiz.questions, second] };
+  }
+
+  it('behält beim Export nur für das beschädigte Quiz die intakte lokale Kopie', async () => {
+    const local = quizWithTwoQuestions();
+    const other = { ...local, id: '18a88487-8173-4946-9492-038acfbdb252', name: 'Seminar' };
+    const { service, restore } = exportWithDelayedSync([local, other]);
+    const updatedAt = '2026-03-09T12:00:00.000Z';
+    await restore([
+      {
+        ...local,
+        updatedAt,
+        questions: [local.questions[0]!, { ...local.questions[1]!, id: 'invalid' }],
+      },
+      { ...other, updatedAt, name: 'Seminar aktualisiert' },
+    ]);
+
+    expect(service.localExportState()).toBe('fallback');
+    expect(service.exportQuiz(local.id).quiz.questions.map((q) => q.text)).toEqual(
+      local.questions.map((q) => q.text),
+    );
+    expect(service.exportQuiz(other.id).quiz.name).toBe('Seminar aktualisiert');
+    expect(localStorage.getItem(`${QUIZ_STORAGE_KEY}:${exportRoom}`)).toBe(
+      JSON.stringify([local, other]),
+    );
+  });
+
+  it('übernimmt beim Export eine regulär gelöschte Frage ohne Warnung', async () => {
+    const local = quizWithTwoQuestions();
+    const { service, restore } = exportWithDelayedSync([local]);
+    await restore([
+      { ...local, updatedAt: '2026-03-09T12:00:00.000Z', questions: [local.questions[0]!] },
+    ]);
+
+    expect(service.localExportState()).toBe('ready');
+    expect(service.exportQuiz(local.id).quiz.questions).toHaveLength(1);
+  });
+
+  it('rettet beim Export ohne lokale Kopie die lesbaren Fragen mit Warnung', async () => {
+    const quiz = quizWithTwoQuestions();
+    const { service, restore } = exportWithDelayedSync();
+    await restore([
+      { ...quiz, questions: [quiz.questions[0]!, { ...quiz.questions[1]!, id: '' }] },
+    ]);
+
+    expect(service.localExportState()).toBe('fallback');
+    expect(service.exportQuiz(quiz.id).quiz.questions).toHaveLength(1);
+  });
+
+  it('erkennt beim Export auch verworfene Antworten in einer gültigen Frage', async () => {
+    const quiz = savedLibrary()[0]!;
+    const question = quiz.questions[0]!;
+    const third = { id: 'ea281e8d-43e3-4299-92e7-66b6b3806561', text: 'C', isCorrect: false };
+    const local = { ...quiz, questions: [{ ...question, answers: [...question.answers, third] }] };
+    const { service, restore } = exportWithDelayedSync([local]);
+    await restore([
+      {
+        ...quiz,
+        updatedAt: '2026-03-09T12:00:00.000Z',
+        questions: [{ ...question, answers: [...question.answers, { ...third, id: '' }] }],
+      },
+    ]);
+
+    expect(service.localExportState()).toBe('fallback');
+    expect(service.exportQuiz(quiz.id).quiz.questions[0]?.answers).toHaveLength(3);
+  });
+
+  it('bevorzugt beim Export auch bei beschädigtem lokalem Spiegel die intakte Version', async () => {
+    const quiz = quizWithTwoQuestions();
+    const local = {
+      ...quiz,
+      updatedAt: '2026-03-09T12:00:00.000Z',
+      questions: [quiz.questions[0]!, { ...quiz.questions[1]!, id: '' }],
+    };
+    const { service, restore } = exportWithDelayedSync([local]);
+    await restore([quiz]);
+
+    expect(service.localExportState()).toBe('fallback');
+    expect(service.exportQuiz(quiz.id).quiz.questions).toHaveLength(2);
+  });
+
+  it('warnt beim Export auch bei einem vollständig verworfenen Quiz', async () => {
+    const quiz = savedLibrary()[0]!;
+    const { service, restore } = exportWithDelayedSync();
+    await restore([{ ...quiz, id: 'invalid' }, quiz]);
+
+    expect(service.localExportState()).toBe('fallback');
+    expect(service.exportQuiz(quiz.id).quiz.name).toBe(quiz.name);
+  });
+
   it('hält den lokalen Stand im Exportmodus nach einem Timeout stabil', async () => {
     vi.useFakeTimers();
     try {

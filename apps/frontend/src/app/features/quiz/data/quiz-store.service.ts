@@ -1167,6 +1167,12 @@ function demoQuizMatchesSeedPayload(document: QuizDocument, payload: unknown): b
   return true;
 }
 
+interface QuizReadIssues {
+  discarded: number;
+  // Versions with the same ID can differ in integrity.
+  incomplete: WeakSet<QuizDocument>;
+}
+
 export const LOCAL_EXPORT_ONLY = new InjectionToken<boolean>('Local quiz export only');
 
 @Injectable({ providedIn: 'root' })
@@ -1175,6 +1181,9 @@ export class QuizStoreService implements OnDestroy {
   private readonly localExportOnly = inject(LOCAL_EXPORT_ONLY, { optional: true });
   private readonly exportRestore = signal<'loading' | 'ready' | 'fallback'>('ready');
   readonly localExportState = this.exportRestore.asReadonly();
+  private readonly exportReadIssues: QuizReadIssues | undefined = this.localExportOnly
+    ? { discarded: 0, incomplete: new WeakSet() }
+    : undefined;
   private exportRestoreTimer?: ReturnType<typeof setTimeout>;
   private readonly quizDocuments = signal<QuizDocument[]>([]);
   private readonly learningObjectiveBundles = signal<
@@ -1322,6 +1331,8 @@ export class QuizStoreService implements OnDestroy {
         // A blocked IndexedDB open may never emit synced. Keep the mirror usable.
         this.exportRestoreTimer = setTimeout(() => this.finishExportRestore('fallback'), 10000);
         void this.initYjsPersistence(roomId);
+      } else if (this.exportReadIssues?.discarded) {
+        this.finishExportRestore('fallback');
       }
       return;
     }
@@ -3347,7 +3358,7 @@ export class QuizStoreService implements OnDestroy {
       }
 
       const parsed = JSON.parse(sourceRaw) as unknown;
-      const validQuizzes = normalizeStoredQuizzes(parsed);
+      const validQuizzes = normalizeStoredQuizzes(parsed, this.exportReadIssues);
       const normalizedSerialized = JSON.stringify(validQuizzes);
       this.quizDocuments.set(validQuizzes);
       this.updateSerializedQuizCache(roomId, normalizedSerialized);
@@ -3358,6 +3369,7 @@ export class QuizStoreService implements OnDestroy {
         this.persistLocalMirror(normalizedSerialized);
       }
     } catch {
+      if (this.exportReadIssues) this.exportReadIssues.discarded++;
       this.quizDocuments.set([]);
       this.updateSerializedQuizCache(roomId, '[]');
     }
@@ -3618,17 +3630,27 @@ export class QuizStoreService implements OnDestroy {
       const merged = new Map(this.quizDocuments().map((quiz) => [quiz.id, quiz]));
       if (raw !== undefined) {
         const parsed: unknown = JSON.parse(raw);
-        if (!Array.isArray(parsed)) throw new Error('Invalid quiz snapshot');
-        for (const quiz of normalizeStoredQuizzes(parsed)) {
+        const incomplete = this.exportReadIssues?.incomplete;
+        for (const quiz of normalizeStoredQuizzes(parsed, this.exportReadIssues)) {
           const previous = merged.get(quiz.id);
-          if (!previous || Date.parse(previous.updatedAt) < Date.parse(quiz.updatedAt)) {
-            merged.set(quiz.id, quiz);
+          // Prefer an intact version. Compare timestamps only for equally reliable copies.
+          if (previous) {
+            const preferPrevious =
+              incomplete?.has(previous) === incomplete?.has(quiz)
+                ? Date.parse(previous.updatedAt) >= Date.parse(quiz.updatedAt)
+                : incomplete?.has(quiz);
+            if (preferPrevious) continue;
           }
+          merged.set(quiz.id, quiz);
         }
       }
       this.applyYjsLearningObjectivesSnapshot();
       this.quizDocuments.set([...merged.values()]);
-      this.finishExportRestore(this.malformedLearningObjectiveKeys.size ? 'fallback' : 'ready');
+      this.finishExportRestore(
+        this.exportReadIssues?.discarded || this.malformedLearningObjectiveKeys.size
+          ? 'fallback'
+          : 'ready',
+      );
     } catch {
       this.finishExportRestore('fallback');
     }
@@ -5392,7 +5414,7 @@ function readStoredMotifImageCredit(raw: unknown): string | null | undefined {
   return MotifImageCreditSchema.safeParse(t).success ? t : null;
 }
 
-function normalizeStoredQuiz(value: unknown): QuizDocument | null {
+function normalizeStoredQuiz(value: unknown, issues?: QuizReadIssues): QuizDocument | null {
   if (!value || typeof value !== 'object') return null;
 
   const candidate = value as Record<string, unknown>;
@@ -5421,10 +5443,12 @@ function normalizeStoredQuiz(value: unknown): QuizDocument | null {
   if (!metadata.success) return null;
 
   const questionsRaw = Array.isArray(candidate['questions']) ? candidate['questions'] : [];
+  if (issues && !Array.isArray(candidate['questions'])) issues.discarded++;
   const normalizedQuestions: QuizQuestion[] = [];
   for (const [index, questionValue] of questionsRaw.entries()) {
-    const question = normalizeStoredQuestion(questionValue, index);
+    const question = normalizeStoredQuestion(questionValue, index, issues);
     if (question) normalizedQuestions.push(question);
+    else if (issues) issues.discarded++;
   }
 
   const questions = normalizedQuestions
@@ -5492,13 +5516,23 @@ function determineLastChangedQuiz(
   }, null);
 }
 
-function normalizeStoredQuizzes(value: unknown): QuizDocument[] {
-  if (!Array.isArray(value)) return [];
+function normalizeStoredQuizzes(value: unknown, issues?: QuizReadIssues): QuizDocument[] {
+  if (!Array.isArray(value)) {
+    if (issues) issues.discarded++;
+    return [];
+  }
 
   const validQuizzes: QuizDocument[] = [];
   for (const entry of value) {
-    const normalized = normalizeStoredQuiz(entry);
-    if (normalized) validQuizzes.push(normalized);
+    // Only losses while reading this version count. A newer quiz may intentionally contain fewer questions.
+    const before = issues?.discarded;
+    const normalized = normalizeStoredQuiz(entry, issues);
+    if (!normalized) {
+      if (issues) issues.discarded++;
+      continue;
+    }
+    if (issues && issues.discarded !== before) issues.incomplete.add(normalized);
+    validQuizzes.push(normalized);
   }
 
   return validQuizzes.sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt));
@@ -5795,7 +5829,11 @@ function normalizeStoredCategorizationItems(value: unknown): unknown[] | undefin
   });
 }
 
-function normalizeStoredQuestion(value: unknown, fallbackOrder: number): QuizQuestion | null {
+function normalizeStoredQuestion(
+  value: unknown,
+  fallbackOrder: number,
+  issues?: QuizReadIssues,
+): QuizQuestion | null {
   if (!value || typeof value !== 'object') return null;
 
   const candidate = value as Record<string, unknown>;
@@ -5807,6 +5845,7 @@ function normalizeStoredQuestion(value: unknown, fallbackOrder: number): QuizQue
   for (const answer of answersRaw) {
     const normalized = normalizeStoredAnswer(answer);
     if (normalized) answers.push(normalized);
+    else if (issues) issues.discarded++;
   }
 
   const difficultyRaw =

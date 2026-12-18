@@ -55,8 +55,12 @@ laufenden Sessions, weiteren Deployments oder Lasttests zulassen.
    auf IndexedDB. Prüfe beim ersten Download den Quizstand und die Lernziele.
    Wenn der Abgleich scheitert oder die Wartezeit abläuft, warnt die Seite
    vor einem womöglich unvollständigen Stand. Die lokale Kopie bleibt
-   verfügbar. Zum erneuten Abgleich die Seite neu laden. Keine Browserdaten
-   löschen.
+   verfügbar. Verwirft die Seite beim Einlesen Fragen oder Antworten,
+   warnt sie ebenfalls und bevorzugt für dieses Quiz die intakte Kopie.
+   Gibt es keine intakte Kopie, bleiben die lesbaren Inhalte verfügbar.
+   Für alle anderen Quizze gilt weiterhin der neuere Stand. Regulär
+   gelöschte Fragen bleiben gelöscht. Zum erneuten Abgleich die Seite
+   neu laden. Keine Browserdaten löschen.
 4. Nach Ablauf liefern Seiten HTTP 301 auf die Produktionsstartseite ohne
    ursprünglichen Pfad, Query oder Fragment. Die bisherigen Worker-URLs
    bleiben für die Abmeldung alter Angular-Service-Worker erreichbar.
