@@ -117,7 +117,7 @@ initial configuration values.
   modified by a phrase. Change the whole sentence when a word substitution
   changes its meaning.
 - Prefer short sentences. For an aside or a break between labels, use a spaced
-  en dash (–), as in **live polls – live in one app**. Keep ranges closed up
+  en dash (–), as in **live polls – all in one app**. Keep ranges closed up
   (**1–5**). A standalone missing value is a data marker, not punctuation.
 - Place commas and full stops outside quoted labels, as in **Select “Save”.**
   Include a punctuation mark inside only when it belongs to the quoted text.

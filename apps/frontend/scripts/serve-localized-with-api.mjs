@@ -25,14 +25,16 @@ const SUPPORTED_LOCALES = ['de', 'en', 'fr', 'it', 'es'];
 
 export function createLocalizedFrontendRouter(distBrowser) {
   const router = express.Router();
-  const rootIndexHtml = fs.readFileSync(path.join(distBrowser, 'index.html'));
+  // A local rebuild replaces the HTML and its hashed bundles while the server is running.
+  const rootIndex = path.resolve(distBrowser, 'index.html');
   const serveRootMetaFile = (fileName, contentType) => {
     const filePath = [...SUPPORTED_LOCALES, '']
       .map((locale) => path.join(distBrowser, locale, fileName))
       .find((candidate) => fs.existsSync(candidate));
     if (filePath) {
-      const content = fs.readFileSync(filePath);
-      router.get(`/${fileName}`, (_, res) => res.type(contentType).send(content));
+      router.get(`/${fileName}`, (_, res) =>
+        res.type(contentType).sendFile(path.resolve(filePath)),
+      );
     }
   };
 
@@ -58,14 +60,12 @@ export function createLocalizedFrontendRouter(distBrowser) {
   });
 
   for (const locale of SUPPORTED_LOCALES) {
-    const localeIndex = path.join(distBrowser, locale, 'index.html');
+    const localeIndex = path.resolve(distBrowser, locale, 'index.html');
     if (!fs.existsSync(localeIndex)) continue;
-    const html = fs.readFileSync(localeIndex);
-    router.get(new RegExp(`^/${locale}(?:/.*)?$`), (_, res) => res.type('html').send(html));
+    router.get(new RegExp(`^/${locale}(?:/.*)?$`), (_, res) => res.sendFile(localeIndex));
   }
 
-  router.get('/', (_, res) => res.type('html').send(rootIndexHtml));
-  router.get(/.*/, (_, res) => res.type('html').send(rootIndexHtml));
+  router.get(/.*/, (_, res) => res.sendFile(rootIndex));
 
   return router;
 }

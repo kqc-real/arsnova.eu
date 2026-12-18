@@ -51,7 +51,8 @@ const it: Messages = {
   hero: {
     eyebrow: 'Moderazione in diretta per istruzione e organizzazioni',
     title: 'Comprendi ciò che conta per il tuo gruppo.',
-    trustLine: 'Gratis · Open source · Senza account · Creato in Europa',
+    trustLine: 'Gratis · Open source · Senza account',
+    euHosting: 'Hosting nell’UE',
     lead: 'Quiz, Q&A e sondaggi rapidi per la didattica e la moderazione, con analisi trasparente dei testi tramite IA. Scopri i temi comuni, i diversi punti di vista e ciò che merita attenzione. Crea tutti i tipi di domanda e conduci la sessione dal telefono.',
     a11yLink: 'Conforme alle WCAG 2.2, livello AA',
     a11ySuffix: ': tastiera, screen reader e tempo di risposta regolabile.',

@@ -9455,7 +9455,7 @@
       </trans-unit>
       <trans-unit id="homeHero.line2" datatype="html">
         <source>live in einer App</source>
-        <target>live in one app</target>
+        <target>all in one app</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/home/home.component.html</context>
           <context context-type="linenumber">26</context>
@@ -9501,12 +9501,12 @@
           <context context-type="linenumber">37</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="homeHero.uspChipMadeInEurope" datatype="html">
-        <source> Made in Europe</source>
-        <target>Made in Europe</target>
+      <trans-unit id="homeHero.uspChipEuHosting" datatype="html">
+        <source> In der EU gehostet</source>
+        <target>Hosted in the EU</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/home/home.component.html</context>
-          <context context-type="linenumber">41,43</context>
+          <context context-type="linenumber">43,45</context>
         </context-group>
       </trans-unit>
       <trans-unit id="homeJoinCard.eyebrow" datatype="html">
@@ -9582,8 +9582,8 @@
         </context-group>
       </trans-unit>
       <trans-unit id="homeScenario.classroomLabel" datatype="html">
-        <source>Quiz auswählen</source>
-        <target>Choose a quiz</target>
+        <source>Quiz starten</source>
+        <target>Start a quiz</target>
         </trans-unit>
       <trans-unit id="homeScenario.eventLabel" datatype="html">
         <source>Q&amp;A-Forum eröffnen</source>

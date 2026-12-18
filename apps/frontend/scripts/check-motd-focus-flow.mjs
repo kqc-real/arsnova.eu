@@ -124,7 +124,7 @@ async function assertNextTabContinuesHeroFlow(page) {
 
   assert(
     await isActiveLocator(scenarioOptions.first()),
-    `${forwardKey} erreicht nicht »Quiz auswählen«: ${await activeElementLabel(page)}`,
+    `${forwardKey} erreicht nicht »Quiz starten«: ${await activeElementLabel(page)}`,
   );
   for (let index = 1; index < 3; index += 1) {
     await page.keyboard.press(forwardKey);
@@ -135,6 +135,8 @@ async function assertNextTabContinuesHeroFlow(page) {
   }
   await scenarioOptions.first().focus();
   await page.keyboard.press('Enter');
+  // Angular renders the selected card on the next frame, after the key event.
+  await quizCreate.waitFor({ state: 'visible', timeout: 3000 });
   assert(
     await isActiveLocator(scenarioOptions.first()),
     `Enter auf der Quiz-Auswahl verschiebt den Fokus: ${await activeElementLabel(page)}`,

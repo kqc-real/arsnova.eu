@@ -51,7 +51,8 @@ const en: Messages = {
   hero: {
     eyebrow: 'Live facilitation for education and organisations',
     title: 'Understand what matters to your group.',
-    trustLine: 'Free · Open source · No account needed · Made in Europe',
+    trustLine: 'Free · Open source · No account needed',
+    euHosting: 'Hosted in the EU',
     lead: 'Live quizzes, Q&A and Pulse Checks for teaching and facilitation, with transparent AI text analysis. Discover shared themes, different perspectives and what deserves your attention next. Create every question type and host live from your phone.',
     a11yLink: 'Conforms to WCAG 2.2 Level AA',
     a11ySuffix: '– use a keyboard or screen reader and choose extra time to answer.',

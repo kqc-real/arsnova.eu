@@ -51,7 +51,8 @@ const es: Messages = {
   hero: {
     eyebrow: 'Moderación en directo para educación y organizaciones',
     title: 'Entiende lo que le importa a tu grupo.',
-    trustLine: 'Gratis · Código abierto · Sin cuenta · Creado en Europa',
+    trustLine: 'Gratis · Código abierto · Sin cuenta',
+    euHosting: 'Alojamiento en la UE',
     lead: 'Cuestionarios, Q&A y sondeos rápidos para la enseñanza y la moderación, con análisis transparente de textos mediante IA. Descubre temas comunes, distintos puntos de vista y qué merece atención. Crea preguntas de todos los tipos y dirige la sesión desde el móvil.',
     a11yLink: 'Cumple las WCAG 2.2, nivel AA',
     a11ySuffix: ': teclado, lectores de pantalla y tiempo de respuesta ajustable.',

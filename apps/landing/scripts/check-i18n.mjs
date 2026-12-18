@@ -9,6 +9,7 @@ import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
+  DEFAULT_INSTANCE_NAME,
   resolveInstanceName,
   resolveInstanceOrigin,
 } from '../../../libs/shared-types/src/instance-name.ts';
@@ -225,6 +226,12 @@ function checkLocalePaths() {
     }
     const html = readFileSync(indexPath, 'utf8');
     if (!hasDocumentLanguage(html, locale)) fail(`/${locale}/ missing html lang="${locale}"`);
+    if (
+      locale === 'en' &&
+      html.includes('Hosted in the EU') !== (instanceName === DEFAULT_INSTANCE_NAME)
+    ) {
+      fail('/en/ hosting label does not match the configured app instance');
+    }
     if (locale === 'en' && html.includes('—')) fail('/en/ should use spaced en dashes');
     if (!html.includes('hreflang="x-default"')) fail(`/${locale}/ missing hreflang x-default`);
     for (const other of locales) {

@@ -1,4 +1,5 @@
 import {
+  DEFAULT_INSTANCE_NAME,
   resolveInstanceName,
   resolveInstanceOrigin,
 } from '../../../../libs/shared-types/src/instance-name.ts';
@@ -23,6 +24,7 @@ export const APP_URL_V3 = resolveInstanceOrigin(
     process.env.PUBLIC_FRONTEND_URL,
 );
 export const APP_INSTANCE_NAME = resolveInstanceName(APP_URL_V3);
+export const SHOW_EU_HOSTING = APP_INSTANCE_NAME === DEFAULT_INSTANCE_NAME;
 
 /** Locale-prefixed app home, e.g. https://arsnova.eu/de/ */
 export function appHomeUrl(locale: string): string {

@@ -31,6 +31,7 @@ afterEach(() => {
 const instanceOrigin = 'https://training.example.org';
 const infoAnchor =
   '<a data-instance-info-link="" class="app-footer__link--external" href="https://info.arsnova.eu/de/?theme=dark#features">Info</a>';
+const hostingChip = '<li class="home-hero-usp-chip" data-eu-hosting="">In der EU gehostet</li>';
 const projectAnchor = '<a href="https://info.arsnova.eu/de/">Projekt</a>';
 const appShellUrl = '/de/index.html';
 const manifestUrl = '/de/manifest.webmanifest';
@@ -66,7 +67,10 @@ describe('Frontend-Dateien vor dem SPA-Fallback', () => {
     const variantDist = join(frontendDist, 'instance');
     await mkdir(join(frontendDist, 'de/news-archive'), { recursive: true });
     await writeFile(join(frontendDist, 'index.html'), '<title>arsnova.eu</title>');
-    await writeFile(join(frontendDist, appShellUrl), `<head></head>${infoAnchor}${projectAnchor}`);
+    await writeFile(
+      join(frontendDist, appShellUrl),
+      `<head></head>${infoAnchor}${projectAnchor}${hostingChip}`,
+    );
     for (const directory of [frontendDist, join(frontendDist, 'de')]) {
       await writeFile(join(directory, 'robots.txt'), robotsSource);
       await writeFile(join(directory, 'sitemap.xml'), sitemapSource);
@@ -157,6 +161,7 @@ describe('Frontend-Dateien vor dem SPA-Fallback', () => {
 
   it('behält beim Upgrade eines bestehenden Eigenbetriebs die bisherige Info-Origin in der App-Shell', async () => {
     const html = await (await fetch(`${baseUrl}${appShellUrl}`)).text();
+    expect(html).toContain(hostingChip.replace('<li', '<li hidden'));
     expect(html).toContain(infoAnchor);
     expect(html).toContain(projectAnchor);
     expect(html).toContain('name="arsnova-info-landing-origin" content="https://info.arsnova.eu"');
@@ -186,6 +191,7 @@ describe('Frontend-Dateien vor dem SPA-Fallback', () => {
   it('liefert auch auf der Referenzinstanz das Manifest mit dynamischen Medien aus', async () => {
     const dist = prepareFrontendInstanceDist(frontendDist, 'https://arsnova.eu');
     try {
+      expect(await readFile(join(dist, appShellUrl), 'utf8')).toContain(hostingChip);
       const manifest = JSON.parse(await readFile(join(dist, 'de/manifest.webmanifest'), 'utf8'));
       expect(manifest).toEqual({
         short_name: 'arsnova.eu',

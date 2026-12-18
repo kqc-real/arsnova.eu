@@ -318,7 +318,7 @@ describe('HomeComponent', () => {
       const cards = Array.from(root.querySelectorAll<HTMLElement>('.home-host-stack > mat-card'));
       const choices = Array.from(chooser.querySelectorAll<HTMLButtonElement>('button'));
       const targetIds = ['home-host-quiz', 'home-host-qa', 'host-quick-feedback'];
-      const labels = ['Quiz auswählen', 'Q&A-Forum eröffnen', 'Blitzlicht starten'];
+      const labels = ['Quiz starten', 'Q&A-Forum eröffnen', 'Blitzlicht starten'];
 
       expect(root.querySelector('#home-host-title')?.textContent).toContain('Was möchtest du tun?');
       expect(root.querySelector('#participant-entry')).not.toBeNull();
@@ -411,25 +411,25 @@ describe('HomeComponent', () => {
       const expected = {
         'messages.en.xlf': [
           'What would you like to do?',
-          'Choose a quiz',
+          'Start a quiz',
           'Open a Q&amp;A forum',
           'Start Pulse Check',
         ],
         'messages.fr.xlf': [
           'Que veux-tu faire ?',
-          'Choisir un quiz',
+          'Lancer un quiz',
           'Ouvrir un forum Q&amp;R',
           'Lancer un feedback express',
         ],
         'messages.es.xlf': [
           '¿Qué quieres hacer?',
-          'Elegir un cuestionario',
+          'Iniciar un cuestionario',
           'Abrir un foro de Q&amp;A',
           'Iniciar un sondeo rápido',
         ],
         'messages.it.xlf': [
           'Cosa vuoi fare?',
-          'Scegli un quiz',
+          'Avvia un quiz',
           'Apri un forum Q&amp;A',
           'Avvia un sondaggio rapido',
         ],
@@ -1224,11 +1224,17 @@ describe('HomeComponent', () => {
       expect(fixture.nativeElement.querySelector('.home-stage-rotator')).toBeNull();
       expect(fixture.nativeElement.querySelector('.home-hero-serious-tagline')).toBeNull();
       expect(fixture.nativeElement.querySelector('.home-hero-usp--secondary')).toBeNull();
+      expect(fixture.nativeElement.querySelector('[data-eu-hosting]')?.hidden).toBe(false);
       const uspChips = Array.from(
         (fixture.nativeElement as HTMLElement).querySelectorAll<HTMLElement>('.home-hero-usp-chip'),
       ).map((chip) => chip.textContent?.replace(/\s+/g, ' ').trim());
       expect(uspChips).toEqual(
-        expect.arrayContaining(['Kostenlos', 'Open Source', 'Ohne Anmeldung', 'Made in Europe']),
+        expect.arrayContaining([
+          'Kostenlos',
+          'Open Source',
+          'Ohne Anmeldung',
+          'In der EU gehostet',
+        ]),
       );
       expect(
         Array.from(fixture.nativeElement.querySelectorAll('button')).some((button) =>
@@ -1242,6 +1248,20 @@ describe('HomeComponent', () => {
       fixture.componentInstance.themePreset.setPreset('serious');
       fixture.detectChanges();
       expect(fixture.nativeElement.querySelector('.home-hero-serious-tagline')).toBeNull();
+    });
+
+    it('blendet den Hosting-Hinweis auf anderen Instanzen aus', () => {
+      const meta = document.createElement('meta');
+      meta.name = 'arsnova-instance-url';
+      meta.content = 'https://training.example.org';
+      document.head.prepend(meta);
+      try {
+        const fixture = createHomeFixture();
+        fixture.detectChanges();
+        expect(fixture.nativeElement.querySelector('[data-eu-hosting]')?.hidden).toBe(true);
+      } finally {
+        meta.remove();
+      }
     });
 
     it('zeigt den Teilnahme-Einstieg mit Rollenlabel und ohne Logo-Wiederholung', () => {

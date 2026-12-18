@@ -8397,11 +8397,11 @@
           <context context-type="linenumber">37</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="homeHero.uspChipMadeInEurope" datatype="html">
-        <source> Made in Europe</source>
+      <trans-unit id="homeHero.uspChipEuHosting" datatype="html">
+        <source> In der EU gehostet</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/home/home.component.html</context>
-          <context context-type="linenumber">41,43</context>
+          <context context-type="linenumber">43,45</context>
         </context-group>
       </trans-unit>
       <trans-unit id="homeJoinCard.eyebrow" datatype="html">
@@ -8468,7 +8468,7 @@
         </context-group>
       </trans-unit>
       <trans-unit id="homeScenario.classroomLabel" datatype="html">
-        <source>Quiz auswählen</source>
+        <source>Quiz starten</source>
       </trans-unit>
       <trans-unit id="homeScenario.eventLabel" datatype="html">
         <source>Q&amp;A-Forum eröffnen</source>

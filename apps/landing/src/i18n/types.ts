@@ -56,6 +56,7 @@ export interface HeroMessages {
   eyebrow: string;
   title: string;
   trustLine: string;
+  euHosting: string;
   lead: string;
   a11yLink: string;
   a11ySuffix: string;

@@ -51,7 +51,8 @@ const fr: Messages = {
   hero: {
     eyebrow: 'Animation en direct pour l’enseignement et les organisations',
     title: 'Comprends ce qui compte pour ton groupe.',
-    trustLine: 'Gratuit · Open source · Sans compte · Conçu en Europe',
+    trustLine: 'Gratuit · Open source · Sans compte',
+    euHosting: 'Hébergement dans l’UE',
     lead: 'Quiz, Q&R et feedback express pour enseigner et animer, avec une analyse transparente des textes par l’IA. Repère les thèmes communs, les divergences et les points à approfondir. Crée des questions de tous types et anime depuis ton smartphone.',
     a11yLink: 'Conforme aux WCAG 2.2, niveau AA',
     a11ySuffix: '— clavier, lecteur d’écran et temps de réponse ajustable individuellement.',

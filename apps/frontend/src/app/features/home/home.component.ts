@@ -36,6 +36,7 @@ import { MatTooltip } from '@angular/material/tooltip';
 import { firstValueFrom } from 'rxjs';
 import { clearHostToken, hasHostToken } from '../../core/host-session-token';
 import { setHostToken, setPendingHostSessionCode, trpc } from '../../core/trpc.client';
+import { getInstanceName } from '../../core/instance-name';
 import { InstanceCreateAccessService } from '../../core/instance-create-access.service';
 import {
   forgetHostedSessionOnThisDevice,
@@ -71,6 +72,7 @@ import {
 } from '../session/session-participation-profile-dialog.component';
 import { QUICK_FEEDBACK_HOME_CHIPS } from '../feedback/feedback.config';
 import {
+  DEFAULT_INSTANCE_NAME,
   isQaChannelJoinable,
   isQaConfiguredForHostResume,
   isQaOpenForParticipants,
@@ -222,6 +224,7 @@ function isFinishedWithoutJoinableQa(resolution: {
   styleUrls: ['../../shared/styles/dialog-title-header.scss', './home.component.scss'],
 })
 export class HomeComponent implements OnInit, AfterViewInit, OnDestroy {
+  readonly showEuHosting = getInstanceName() === DEFAULT_INSTANCE_NAME;
   readonly localizedCommands = localizeCommands;
   readonly localizedPath = localizePath;
   readonly infoLandingWorkflowAnchor = INFO_LANDING_ANCHORS.workflow;

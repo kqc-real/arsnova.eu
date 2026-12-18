@@ -51,7 +51,8 @@ const de: Messages = {
   hero: {
     eyebrow: 'Live-Moderation für Bildung und Organisationen',
     title: 'Verstehen, was deine Gruppe bewegt.',
-    trustLine: 'Kostenlos · Open Source · Ohne Anmeldung · Made in Europe',
+    trustLine: 'Kostenlos · Open Source · Ohne Anmeldung',
+    euHosting: 'In der EU gehostet',
     lead: 'Quiz, Q&A und Blitzlicht für Lehre und Moderation mit nachvollziehbarer KI-Textanalyse. Entdecke gemeinsame Themen, erkenne unterschiedliche Sichtweisen und entscheide, was jetzt wichtig ist. Erstelle Fragen in allen Formaten und moderiere live vom Smartphone.',
     a11yLink: 'Barrierefrei nach WCAG 2.2 AA',
     a11ySuffix: '— Tastatur, Screenreader und individuell anpassbare Bearbeitungszeit.',
