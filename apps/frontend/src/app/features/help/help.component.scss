@@ -142,6 +142,27 @@
   margin-top: 0.75rem;
 }
 
+.help-device .help-panel__body {
+  overflow-wrap: anywhere;
+}
+
+.help-device summary {
+  cursor: pointer;
+  padding-block: 0.75rem;
+  font-weight: 600;
+}
+
+.help-device ul {
+  padding-inline-start: 1.25rem;
+}
+
+.help-device__ages {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+  margin-block: 0.5rem;
+  overflow-wrap: anywhere;
+}
+
 .help-info-landing {
   margin-top: 1.5rem;
   padding: 1rem 1.1rem;

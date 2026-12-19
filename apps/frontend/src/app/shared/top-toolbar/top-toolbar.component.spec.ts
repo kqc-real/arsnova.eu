@@ -2,6 +2,7 @@
  * Unit-Tests für TopToolbarComponent (Preset-/Theme-Wechsel inkl. Tastatur/Tab).
  */
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import * as device from '../../core/device-check';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { MatDialog } from '@angular/material/dialog';
@@ -22,6 +23,7 @@ describe('TopToolbarComponent', () => {
   });
 
   afterEach(() => {
+    vi.restoreAllMocks();
     localStorage.clear();
     sessionStorage.clear();
     document.documentElement.classList.remove('preset-playful', 'dark', 'light');
@@ -39,6 +41,43 @@ describe('TopToolbarComponent', () => {
     fixture.detectChanges();
     return fixture;
   }
+
+  it.each([
+    [{}, 'ready', 'unterstützt alle'],
+    [{ copy: false }, 'limited', 'Einige Funktionen'],
+    [{ database: false }, 'limited', 'Einige Funktionen'],
+    [{ live: false }, 'participation', 'Teilnahme'],
+    [{ database: null }, 'unknown', 'nicht abgeschlossen'],
+  ] as const)('zeigt nur auf der Startseite die Geräteampel (%j)', async (changes, state, hint) => {
+    const check = vi.spyOn(device, 'checkDevice').mockResolvedValue({
+      basics: true,
+      live: true,
+      storage: true,
+      database: true,
+      fullscreen: true,
+      copy: true,
+      download: true,
+      ...changes,
+    });
+    const fixture = createToolbar();
+    expect(check).not.toHaveBeenCalled();
+    const link = () =>
+      fixture.nativeElement.querySelector('.top-toolbar__device') as HTMLAnchorElement | null;
+    expect(link()).toBeNull();
+    fixture.componentRef.setInput('home', true);
+    fixture.detectChanges();
+    expect(link()?.dataset['status']).toBe('unknown');
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(check).toHaveBeenCalledOnce();
+    expect(link()?.dataset['status']).toBe(state);
+    expect(link()?.getAttribute('aria-label')).toContain(hint);
+    expect(link()?.href).toMatch(/help#help-device$/);
+    fixture.componentRef.setInput('home', false);
+    fixture.detectChanges();
+    expect(link()).toBeNull();
+    expect(check).toHaveBeenCalledOnce();
+  });
 
   function desktopPresetButtons(fixture: ReturnType<typeof createToolbar>) {
     const group = fixture.nativeElement.querySelector(

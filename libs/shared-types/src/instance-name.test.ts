@@ -1,12 +1,26 @@
 import { describe, expect, it } from 'vitest';
 import {
   formatNewsInstanceHtml,
+  formatNewsInstanceText,
   resolveInfoLandingOrigin,
   resolveInstanceOrigin,
 } from './instance-name';
 
 describe('Instanz-URLs in News', () => {
   const instance = resolveInstanceOrigin('https://fragen.example.org/');
+
+  it('ersetzt freistehende Namen und URLs, ohne benachbarte Zeichen zu verschlucken', () => {
+    const text = 'arsnova.eu,WWW.arsnova.click! (https://arsnova.eu:8443/de/)';
+    expect(formatNewsInstanceText(text, instance)).toBe(
+      'fragen.example.org,fragen.example.org! (https://fragen.example.org/de/)',
+    );
+  });
+
+  it('bewahrt Kontaktadressen, Pfade, Subdomains und ähnlich geschriebene Namen', () => {
+    const text =
+      'a@www.arsnova.eu /arsnova.click info.arsnova.eu xarsnova.eu a-arsnova.eu arsnova.eu.org';
+    expect(formatNewsInstanceText(text, instance)).toBe(text);
+  });
 
   it('übernimmt den aktuellen Host und erhält Sprache, Query und Fragment', () => {
     const html = '<a href="https://arsnova.eu/it/legal/imprint/?x=1&amp;y=2#kontakt">Impressum</a>';

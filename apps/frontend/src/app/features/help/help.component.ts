@@ -1,3 +1,4 @@
+import { DeviceCheckService } from '../../core/device-check.service';
 import { getInstanceName } from '../../core/instance-name';
 import { PrivateInferenceService } from '../../core/private-inference.service';
 import { isPlatformBrowser, Location } from '@angular/common';
@@ -5,6 +6,8 @@ import {
   afterNextRender,
   AfterViewInit,
   Component,
+  computed,
+  ViewChild,
   HostListener,
   inject,
   PLATFORM_ID,
@@ -21,11 +24,13 @@ import {
   MatExpansionPanelHeader,
   MatExpansionPanelTitle,
 } from '@angular/material/expansion';
+import { MatRadioButton, MatRadioGroup } from '@angular/material/radio';
 import { MatIcon } from '@angular/material/icon';
 import { localizePath, resolveLocalizedAppUrl } from '../../core/locale-router';
 import { INFO_LANDING_ANCHORS } from '../../core/info-landing-url';
 import { dismissContentPage, shouldDeferContentPageEscape } from '../../shared/content-page-nav';
 import { InfoLandingLinkComponent } from '../../shared/info-landing-link/info-landing-link.component';
+import { scrollIntoAppMain } from '../session/session-auto-scroll.util';
 import { ProductFeedbackLauncherService } from '../product-feedback/product-feedback-launcher.service';
 
 type HelpRoleSectionId = 'help-host' | 'help-participant';
@@ -37,6 +42,8 @@ type HelpRoleSectionId = 'help-host' | 'help-participant';
   selector: 'app-help',
   imports: [
     MatButton,
+    MatRadioGroup,
+    MatRadioButton,
     MatIcon,
     CdkTrapFocus,
     MatAccordion,
@@ -56,6 +63,44 @@ type HelpRoleSectionId = 'help-host' | 'help-participant';
   encapsulation: ViewEncapsulation.None,
 })
 export class HelpComponent implements AfterViewInit {
+  @ViewChild('devicePanel') private devicePanel?: MatExpansionPanel;
+  protected readonly deviceAge = signal<
+    'recent' | 'older' | 'legacy' | 'oldest' | 'unknown' | null
+  >(null);
+  protected readonly deviceChecks = [
+    'basics',
+    'live',
+    'storage',
+    'database',
+    'copy',
+    'fullscreen',
+    'download',
+  ] as const;
+  private readonly device = inject(DeviceCheckService);
+  protected readonly report = this.device.report;
+  protected readonly checking = this.device.checking;
+  protected readonly outcome = this.device.outcome;
+  protected readonly deviceAdvice = computed(() => {
+    const age = this.deviceAge();
+    const report = this.report();
+    if ((age === 'recent' || age === 'older') && report && Object.values(report).includes(false)) {
+      return 'limited';
+    }
+    return age;
+  });
+  private openingFromLink = false;
+
+  protected revealDeviceGuide(body: HTMLElement): void {
+    const panel = body.closest<HTMLElement>('.help-device');
+    if (panel?.closest('.app-main'))
+      scrollIntoAppMain(panel, {
+        gapPx: 40,
+        behavior: this.openingFromLink ? 'instant' : undefined,
+      });
+    if (this.openingFromLink) this.device.ensureStarted();
+    else void this.device.run();
+  }
+
   readonly instanceName = getInstanceName();
   protected readonly privateInference = inject(PrivateInferenceService);
   private readonly location = inject(Location);
@@ -97,7 +142,9 @@ export class HelpComponent implements AfterViewInit {
 
   constructor() {
     // Hydration / Browser: nach dem ersten Render denselben Scroll-/Fokuspfad wie beim Klick.
-    afterNextRender(() => this.applyInitialHelpSectionHash());
+    afterNextRender(() => {
+      this.applyInitialHelpSectionHash();
+    });
   }
 
   ngAfterViewInit(): void {
@@ -115,7 +162,18 @@ export class HelpComponent implements AfterViewInit {
     }
     this.initialHashApplied = true;
     // Nach scrollPositionRestoration: 'top' und Focus-Trap-Init den Abschnitt ansteuern.
-    setTimeout(() => this.focusHelpSection(sectionId), 0);
+    setTimeout(() => {
+      if (sectionId !== 'help-device') {
+        this.focusHelpSection(sectionId);
+        return;
+      }
+      const header = document.querySelector<HTMLElement>('#help-device mat-expansion-panel-header');
+      if (!header || !this.devicePanel) return;
+      this.openingFromLink = true;
+      this.devicePanel.open();
+      this.openingFromLink = false;
+      header.focus({ preventScroll: true });
+    }, 0);
   }
 
   /**
@@ -183,12 +241,14 @@ export class HelpComponent implements AfterViewInit {
     this.participantEntryExpanded.set(sectionId === 'help-participant');
   }
 
-  private readAllowedHelpSectionHash(): HelpRoleSectionId | null {
+  private readAllowedHelpSectionHash(): HelpRoleSectionId | 'help-device' | null {
     if (!isPlatformBrowser(this.platformId) || typeof window === 'undefined') {
       return null;
     }
     const hash = window.location.hash.replace(/^#/, '');
-    return hash === 'help-host' || hash === 'help-participant' ? hash : null;
+    return hash === 'help-host' || hash === 'help-participant' || hash === 'help-device'
+      ? hash
+      : null;
   }
 
   private scrollBehavior(): ScrollBehavior {

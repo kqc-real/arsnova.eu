@@ -2,6 +2,12 @@ import { describe, expect, it } from 'vitest';
 import { sortQaSummaryStatementsByImportance, toQaSummaryScanBullet } from './qa-summary-scan.js';
 
 describe('toQaSummaryScanBullet', () => {
+  it('unterscheidet eigenständige Themen von Wortteilen nach Umlauten', () => {
+    expect(toQaSummaryScanBullet('Es gibt Fragen zum Übermedian und zur Klausur.')).toBe(
+      'Klausur: Übermedian.',
+    );
+  });
+
   it('lässt vorhandene kurze Leads stehen', () => {
     expect(toQaSummaryScanBullet('Median: Formel und Berechnung sind unklar.')).toBe(
       'Median: Formel und Berechnung sind unklar.',

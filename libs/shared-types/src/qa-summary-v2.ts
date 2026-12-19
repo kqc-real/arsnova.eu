@@ -144,9 +144,11 @@ export function createGroupedQaSummaryModelWireSchema(
             // of the sentence. Strip that duplicate only for this exact group.
             const annotation =
               value.match(/\s+\(?refs?:\s*\[?(\d+(?:\s*,\s*\d+)*)\]?\)?(\.)?$/iu) ??
-              value.match(/(?<=\.)\s+\((\d+(?:\s*,\s*\d+)+)\)(?:\s*\},\s*\{)?$/u);
+              value.match(/\.\s+\((\d+(?:\s*,\s*\d+)+)\)(?:\s*\},\s*\{)?$/u);
             if (annotation?.[1]?.replace(/\s+/gu, '') !== group.join(',')) return value;
-            const sentence = value.slice(0, annotation.index).trimEnd();
+            // The parenthesized form matches the required sentence period too.
+            const suffix = annotation[0].startsWith('.') ? annotation[0].slice(1) : annotation[0];
+            const sentence = value.slice(0, -suffix.length).trimEnd();
             return annotation[2] && !sentence.endsWith('.') ? `${sentence}.` : sentence;
           })
           // Correct observed German model wording. Source labels are separate.

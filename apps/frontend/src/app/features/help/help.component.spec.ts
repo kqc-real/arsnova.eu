@@ -1,3 +1,5 @@
+import { DeviceCheckService } from '../../core/device-check.service';
+import * as device from '../../core/device-check';
 import { Location } from '@angular/common';
 import { Component, LOCALE_ID } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
@@ -81,6 +83,8 @@ describe('HelpComponent', () => {
   });
 
   afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
     document.querySelectorAll('base').forEach((el) => el.remove());
     document.querySelectorAll('app-help-router-host').forEach((el) => el.remove());
     window.history.replaceState(window.history.state, '', '/');
@@ -427,11 +431,165 @@ describe('HelpComponent', () => {
     }
   });
 
+  const available = {
+    basics: true,
+    live: true,
+    storage: true,
+    database: true,
+    fullscreen: true,
+    copy: true,
+    download: true,
+  };
+  it.each([true, false])(
+    'öffnet den Direktlink mit Fokus und nur einer Prüfung (Startseite: %s)',
+    async (fromHome) => {
+      const check = vi.spyOn(device, 'checkDevice').mockResolvedValue(available);
+      if (fromHome) await TestBed.inject(DeviceCheckService).run();
+      window.history.replaceState(window.history.state, '', '/de/help#help-device');
+      const fixture = await createFixture();
+      await new Promise((resolve) => setTimeout(resolve, 10));
+      fixture.detectChanges();
+      await fixture.whenStable();
+      const panel = fixture.nativeElement.querySelector('.help-device') as HTMLElement;
+      expect(document.activeElement).toBe(panel.querySelector('mat-expansion-panel-header'));
+      expect(panel.querySelector('mat-expansion-panel-header')?.getAttribute('aria-expanded')).toBe(
+        'true',
+      );
+      expect(panel.querySelector('details')?.open).toBe(false);
+      expect(check).toHaveBeenCalledOnce();
+    },
+  );
+
+  it.each([
+    [{}, 'Alle geprüften Funktionen'],
+    [{ fullscreen: false }, 'Zusatzfunktionen'],
+    [{ download: false }, 'Zusatzfunktionen'],
+    [{ copy: false }, 'Zusatzfunktionen'],
+    [{ storage: false }, 'Testdaten'],
+    [{ database: false }, 'Testdaten'],
+    [{ live: false, database: null }, 'Schon die Teilnahme'],
+    [{ basics: false }, 'Schon die Teilnahme'],
+  ] as const)(
+    'prüft erst beim Öffnen und zeigt Einzelheiten auf Wunsch (%j)',
+    async (changes, text) => {
+      const check = vi.spyOn(device, 'checkDevice').mockResolvedValue({ ...available, ...changes });
+      const fixture = await createFixture();
+      const panel = fixture.nativeElement.querySelector('.help-device') as HTMLElement;
+      expect(check).not.toHaveBeenCalled();
+      const header = panel.querySelector<HTMLElement>('mat-expansion-panel-header')!;
+      header.focus();
+      header.click();
+      fixture.detectChanges();
+      expect(panel.textContent).toContain('prüft');
+      expect(panel.querySelector('input')).toBeNull();
+      await fixture.whenStable();
+      fixture.detectChanges();
+      expect(check).toHaveBeenCalledOnce();
+      expect(panel.querySelector('[role=status]')?.textContent).toContain(text);
+      expect(panel.querySelector('details')?.open).toBe(false);
+      expect(panel.querySelectorAll('li')).toHaveLength(7);
+      expect(panel.querySelector('input')).toBeNull();
+      expect(document.activeElement).toBe(header);
+    },
+  );
+
+  it('verwirft verspätete Ergebnisse nach Schließen und erneutem Öffnen', async () => {
+    let finish!: (value: device.DeviceReport) => void;
+    vi.spyOn(device, 'checkDevice')
+      .mockReturnValueOnce(
+        new Promise((resolve) => {
+          finish = resolve;
+        }),
+      )
+      .mockRejectedValueOnce(new Error('blocked'));
+    const fixture = await createFixture();
+    const panel = fixture.nativeElement.querySelector('.help-device') as HTMLElement;
+    const header = panel.querySelector<HTMLElement>('mat-expansion-panel-header')!;
+    for (let i = 0; i < 3; i++) {
+      header.click();
+      fixture.detectChanges();
+    }
+    await fixture.whenStable();
+    finish(available);
+    await Promise.resolve();
+    fixture.detectChanges();
+    expect(panel.textContent).toContain('unvollständig');
+    expect(panel.querySelector('details')).toBeNull();
+    expect(panel.querySelectorAll('input')).toHaveLength(5);
+  });
+
+  it.each(['download', 'fullscreen', 'copy'] as const)(
+    'verspricht bei ungeklärtem Quizspeicher und fehlender Funktion %s keine volle Nutzung',
+    async (feature) => {
+      vi.spyOn(device, 'checkDevice').mockResolvedValue({
+        ...available,
+        database: null,
+        [feature]: false,
+      });
+      const fixture = await createFixture();
+      const panel = fixture.nativeElement.querySelector('.help-device') as HTMLElement;
+      panel.querySelector<HTMLElement>('mat-expansion-panel-header')!.click();
+      await fixture.whenStable();
+      fixture.detectChanges();
+      expect(panel.querySelector('details')?.textContent).toContain('nicht verfügbar');
+      const status = panel.querySelectorAll<HTMLElement>('[role="status"]')[1];
+      for (const age of ['recent', 'older']) {
+        panel.querySelector<HTMLInputElement>(`input[value="${age}"]`)!.click();
+        fixture.detectChanges();
+        const text = status.textContent?.replace(/\s+/g, ' ');
+        expect(text).not.toContain('alle Funktionen');
+        expect(text).toContain('»Was wurde geprüft?«');
+      }
+      panel.querySelector<HTMLInputElement>('input[value="legacy"]')!.click();
+      fixture.detectChanges();
+      expect(status.textContent).toContain('Quiz, Q&A und Blitzlicht');
+    },
+  );
+
+  it('zeigt erst nach der Alterswahl genau die passende Nutzungsempfehlung', async () => {
+    vi.spyOn(device, 'checkDevice').mockResolvedValue({ ...available, database: null });
+    const fixture = await createFixture();
+    const scrollRoot = fixture.nativeElement as HTMLElement;
+    scrollRoot.classList.add('app-main');
+    scrollRoot.scrollTo = vi.fn();
+    const panel = scrollRoot.querySelector<HTMLElement>('.help-device')!;
+    const body = panel.querySelector<HTMLElement>('.help-panel__body')!;
+
+    expect(body.hasAttribute('inert')).toBe(true);
+    panel.querySelector<HTMLElement>('mat-expansion-panel-header')!.click();
+    fixture.detectChanges();
+    expect(body.hasAttribute('inert')).toBe(false);
+    expect(scrollRoot.scrollTo).toHaveBeenCalledOnce();
+    expect(panel.querySelector('input:checked')).toBeNull();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const status = panel.querySelectorAll<HTMLElement>('[role="status"]')[1];
+    expect(status.textContent?.trim()).toBe('');
+    const choices = [
+      ['recent', 'Du solltest alle Funktionen'],
+      ['older', 'teste vorher die Präsentation'],
+      ['legacy', 'Quiz, Q&A und Blitzlicht'],
+      ['oldest', 'Schon der Beitritt'],
+      ['unknown', 'Teste zuerst'],
+    ];
+    for (const [value, advice] of choices) {
+      panel.querySelector<HTMLInputElement>(`input[value="${value}"]`)!.click();
+      fixture.detectChanges();
+      expect(status.textContent?.replace(/\s+/g, ' ')).toContain(advice);
+      expect(status.textContent).toContain('Updates');
+      expect(status.querySelectorAll('p')).toHaveLength(2);
+      expect(panel.querySelectorAll('input:checked')).toHaveLength(1);
+    }
+    fixture.destroy();
+    const reopened = await createFixture();
+    expect(reopened.nativeElement.querySelector('.help-device input:checked')).toBeNull();
+  });
+
   it('rendert die erwarteten Akkordeonpanels ohne Verschachtelung', async () => {
     const fixture = await createFixture();
     const root = fixture.nativeElement as HTMLElement;
     const panels = root.querySelectorAll('mat-expansion-panel.help-panel');
-    expect(panels.length).toBe(19);
+    expect(panels.length).toBe(20);
     expect(root.querySelectorAll('mat-expansion-panel mat-expansion-panel').length).toBe(0);
     expect(root.querySelectorAll('mat-accordion').length).toBe(5);
     expect(root.textContent).toContain('Wie steuere ich die Session vom Smartphone?');
@@ -443,7 +601,7 @@ describe('HelpComponent', () => {
     const fixture = await createFixture();
     const root = fixture.nativeElement as HTMLElement;
     const panels = root.querySelectorAll('mat-expansion-panel.help-panel');
-    expect(panels.length).toBe(19);
+    expect(panels.length).toBe(20);
     for (const panel of Array.from(panels)) {
       expect(panel.classList.contains('mat-expanded')).toBe(false);
     }

@@ -72,15 +72,17 @@ export const PWA_SCREENSHOT_FILE_PATTERN = /^screenshot-(?:wide|narrow)(?:-[a-z]
 const priorAppHosts = new Set([DEFAULT_INSTANCE_NAME, 'arsnova.click']);
 const localDemoAsset = /^\/(?:[a-z]{2}\/)?assets\/demo\/([^/]+)$/;
 const legacyNewsBrand =
-  /https?:\/\/(?:www\.)?arsnova\.(?:eu|click)(?![\w-]|\.[\w-])(?::\d+)?|(?<![@./\w-])(?:www\.)?arsnova\.(?:eu|click)(?![\w-]|\.[\w-])/gi;
+  /https?:\/\/(?:www\.)?arsnova\.(?:eu|click)(?![\w-]|\.[\w-])(?::\d+)?|(?:www\.)?arsnova\.(?:eu|click)(?![\w-]|\.[\w-])/gi;
 const legacyImageOrigin = /^https?:\/\/(?:www\.)?arsnova\.(?:eu|click)(?::\d+)?(?=\/|[?#]|$)/i;
 
 /** Apply the current brand to titles and copy while preserving contact addresses. */
 export function formatNewsInstanceText(text: string, instanceOrigin: string): string {
   const instanceName = resolveInstanceName(instanceOrigin);
-  return text.replaceAll(legacyNewsBrand, (value) =>
-    /^https?:\/\//i.test(value) ? instanceOrigin : instanceName,
-  );
+  // Check the prefix outside the regex so Safari 15 can parse the browser bundle.
+  return text.replaceAll(legacyNewsBrand, (value, offset: number) => {
+    if (/^https?:\/\//i.test(value)) return instanceOrigin;
+    return /[@./\w-]/.test(text.charAt(offset - 1)) ? value : instanceName;
+  });
 }
 
 /** Rebase a News link while preserving its locale, query and fragment. */

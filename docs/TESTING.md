@@ -901,6 +901,110 @@ Beim allerersten manuellen Cutover muss der Ziel-Commit inline per `git fetch`, 
 
 ---
 
+## Qualitätsziele für ältere Geräte
+
+Das ungefähre Alter von Smartphone, Tablet oder Computer dient zur Orientierung.
+Die Ziele gelten für beide Instanzen, beide Presets und alle fünf Sprachen.
+Sie sind keine Garantie für ein bestimmtes Modell. Für die Bewertung zählen
+auch die installierte Betriebssystemversion und der Browser.
+
+| Gerätealter                  | Qualitätsziel                                                     | Prüfung                                                                                                                                                 |
+| ---------------------------- | ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Bis 5 Jahre                  | Alle Funktionen sind uneingeschränkt nutzbar.                     | Vor einer Freigabe den vollständigen Funktionsumfang prüfen. Einschränkungen als Regression behandeln.                                                  |
+| 6 bis 7 Jahre                | Den vollständigen Funktionsumfang möglichst erhalten.             | Regelmäßig und nach Änderungen an Browserunterstützung oder Bedienung dieselben Abläufe prüfen. Abweichungen je Modell dokumentieren.                   |
+| 8 bis 10 Jahre               | Mindestens die Teilnahme an Quiz, Q&A und Blitzlicht ermöglichen. | Code mit Bildschirmtastatur eingeben, beitreten, antworten, Fragen stellen und bewerten, Feedback abgeben, Ergebnisse ansehen, neu laden und verlassen. |
+| Über 10 Jahre oder unbekannt | Keine pauschale Funktionszusage.                                  | Beitritt und Abstimmung vor dem Einsatz ausprobieren.                                                                                                   |
+
+Für den vollständigen Test zusätzlich Quizze erstellen, bearbeiten, importieren
+und synchronisieren, Sessions leiten, präsentieren, moderieren, Peer Instruction
+durchführen, Ton, Vollbild, CSV und beide PDF-Varianten sowie PWA-Update und
+Offline-Verhalten prüfen. Tastatur, Screenreader, Zoom und Kontrast einbeziehen.
+Für jede Altersgruppe Modell, Modelljahr, Betriebssystem, Browser, geprüfte
+Abläufe und Ergebnis festhalten. Browseremulation und Tests auf echten Geräten
+getrennt ausweisen.
+
+### Geräteampel auf der Startseite und lokale Prüfung in der Hilfe
+
+Die Geräteampel gilt unabhängig von Gerätekennung und Touch-Unterstützung.
+Die Prüfung startet nach dem Rendern der Startseite im Browser, ohne den
+Beitritt abzuwarten oder zu sperren. Keine Prüfung beim serverseitigen Rendern.
+Die Prüfung leitet kein Alter aus der Browserkennung ab. So meldete das
+Pixel mit Android 17 im Browser »Android 10«.
+
+| Signal                   | Bedingung                                                          |
+| ------------------------ | ------------------------------------------------------------------ |
+| Grün mit Häkchen         | Alle sieben geprüften Voraussetzungen sind erfüllt.                |
+| Gelb mit Ausrufezeichen  | Einschränkungen beim Speichern oder bei Zusatzfunktionen.          |
+| Rot mit Kreuz            | Grundlagen der Darstellung, des Datenabrufs oder WebSocket fehlen. |
+| Neutral mit Fragezeichen | Prüfung läuft oder das Ergebnis ist unklar.                        |
+
+- Auf der Startseite aller fünf Sprachen beide Presets in Hell, Dunkel und
+  System prüfen. Zusätzlich erzwungene Farben und reduzierte Bewegung testen.
+  Bei 320, 375, 840 und 1200 px mit TEST-Abzeichen und ungelesenen Meldungen
+  auf Überlappungen achten. 44 × 44 CSS-Pixel große Zielfläche, Tooltip bei
+  Maus und Tastatur, sichtbaren Fokus und verständlichen Linknamen prüfen.
+- Per Touch oder Enter die lokalisierte Hilfe mit `#help-device` öffnen.
+  Der Titel des geöffneten Abschnitts muss sichtbar und fokussiert sein.
+  Eine laufende oder abgeschlossene Prüfung von der Startseite übernehmen.
+  Keine Ampel auf Unterseiten. Ohne voriges Ergebnis beim Direkteinstieg
+  mit Fragment prüfen. Beim normalen Aufruf der Hilfe erst beim Aufklappen
+  prüfen. Die sieben Einzelheiten bleiben bis zur Nachfrage eingeklappt.
+  Ergebnis bei 200 % Schriftgröße und mit Screenreader prüfen.
+- CSS Grid und Flexbox, Fetch und AbortController sowie die Schnittstellen für
+  WebSocket, Zwischenablage, Vollbild und Download auf Verfügbarkeit prüfen.
+  Keine Verbindung aufbauen, Berechtigung erfragen, Zwischenablage verändern,
+  Präsentation starten oder Datei herunterladen. Der Check ersetzt keinen
+  Sessiontest und kann einen Fehler beim Start der App nicht erkennen.
+- Schreib- und Leseprobe für localStorage und IndexedDB kontrollieren.
+  Nur eigene temporäre Testdaten entfernen, auch nach verspätetem Öffnen.
+  Bei gesperrtem Speicher warnen. Fehlende Grundlagen für die Teilnahme
+  haben Vorrang vor Speicherproblemen und fehlenden Zusatzfunktionen.
+- Bei unklarem Ergebnis (z. B. IndexedDB nach drei Sekunden ohne Antwort)
+  ohne bereits festgestelltes Teilnahme- oder Speicherproblem die freiwillige
+  Altersfrage einblenden. Alle fünf Antworten prüfen. Nur die gewählte
+  Empfehlung anzeigen und für Screenreader ankündigen. Bei ungeklärtem
+  Quizspeicher und fehlender Download-, Vollbild- oder Kopierfunktion muss die
+  Altersfrage erhalten bleiben. Auch für Geräte bis sieben Jahre auf die
+  erkannten Einschränkungen verweisen und keine volle Nutzung in Aussicht stellen.
+- Während der Prüfung schließen und erneut öffnen. Die neue Prüfung darf
+  kein altes Ergebnis übernehmen. Weder Ergebnis noch Altersangabe dauerhaft speichern
+  oder übermitteln. Keine Funktion sperren.
+
+### Android und ältere Chrome-Versionen
+
+Aktuelles Chrome auf einem noch unterstützten Android-System bevorzugen.
+Für Chrome 138 den vollständigen Funktionsumfang anstreben, für Chrome 119
+mindestens Quizteilnahme, Q&A und Blitzlicht. Für ältere Versionen keine
+Funktionszusage. Diese Ziele begründen keine Empfehlung, veraltete Browser
+zu installieren. Eine geänderte Browserkennung allein prüft keine ältere Engine.
+
+**Stand 19.12.2026, PR #847** — Lokaler Produktionsbuild mit echter
+Browser-Engine. Im Test die tatsächlich gestartete Version protokollieren,
+einen automatischen Wechsel auf einen anderen Browser verhindern und die
+Android-Kennung nur in den mobilen Testkontexten simulieren.
+
+| Testumgebung                                                | Geprüfter Umfang                                                                                                                                                                                                                                           |
+| ----------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Pixel 11 Pro XL, Android 17, Chrome 159.0.8154.109 über USB | Gerätehilfe in allen fünf Sprachen geöffnet, Ergebnis und sieben Einzelprüfungen kontrolliert, keine Altersfrage, Testdaten entfernt und Details beim Schließen zurückgesetzt.                                                                             |
+| Chrome for Testing 119.0.6045.105, Linux x86_64 in Docker   | Beitritt, Kanalwechsel, Countdown, Stimmabgabe, Q&A mit Moderation und Blitzlicht mit Ergebnisanzeige in lokalen Sessions bestanden.                                                                                                                       |
+| Chrome Headless Shell 138.0.7204.183, macOS ARM64           | Beitritt und Stimmabgabe, Q&A, Blitzlicht, Präsentation, Quiz erstellen, importieren und live synchronisieren sowie Host-Steuerung bestanden. Sechs Host-Szenarien in fünf Sprachen mit beiden Presets, 320 bis 1440 px, je ein nicht leerer CSV-Download. |
+
+Die Gerätehilfe bestand alle 20 Kombinationen aus beiden Chrome-Versionen,
+fünf Sprachen und beiden Presets bei 320 px mit Touch-Emulation. Normalfall, blockierte IndexedDB und Timeout
+getrennt testen. Nach jeder Alterswahl auf die aktualisierte Empfehlung warten.
+Für die Sessiontests die Abläufe aus `smoke:webkit-participant-vote` mit
+Chrome und Android-Kennung sowie `smoke:unified-session` verwenden. Für
+Chrome 138 zusätzlich `smoke:quiz-sync` und `smoke:host-phase-controls`
+ausführen und den tatsächlichen CSV-Download über das Exportmenü prüfen.
+Die Standardskripte wählen diese historischen Chrome-Versionen nicht selbst.
+Bei lokalem Proxy auf Port 4200 die WebSocket-Pfade mitbenutzen. Bei einem
+anderen lokalen Port im Browsercontainer zusätzlich 3001 und 3002 zum Backend
+weiterleiten, sonst fehlen Live-Aktualisierungen.
+
+Offen bleiben Tests auf Geräten mit Android 7 bis 9, deren Bildschirmtastatur
+und Systemintegration sowie die vollständige Prüfung aller Funktionen
+einschließlich beider PDF-Varianten auf diesen Chrome-Versionen.
+
 ## Browser- und A11y-Checks
 
 | Befehl (Frontend-Workspace)        | Zweck                                                                                                                       |
@@ -980,7 +1084,24 @@ Lokal lassen sich dieselben browserabhängigen Prüfungen gezielt ausführen:
 BASE_URL=http://localhost:4200 PLAYWRIGHT_BROWSER=chromium npm run a11y:layout -w @arsnova/frontend
 BASE_URL=http://localhost:4200 PLAYWRIGHT_BROWSER=webkit npm run e2e:motd-focus -w @arsnova/frontend
 BASE_URL=http://localhost:4200/de TRPC_URL=http://localhost:3000/trpc npm run smoke:webkit-participant-vote -w @arsnova/frontend
+BASE_URL=http://localhost:4200/de TRPC_URL=http://localhost:3000/trpc PLAYWRIGHT_BROWSER=webkit npm run smoke:unified-session -w @arsnova/frontend
 ```
+
+Der kombinierte WebKit-Test prüft auch den Fokus beim Kanalwechsel. Während
+eine Person eine Q&A-Frage schreibt, wählt der Host das Quiz als bevorzugten
+Kanal. Der Entwurf und der Fokus im Eingabefeld bleiben erhalten. Nach dem
+Absenden per Klick muss der sichtbare Aufgabenstatus im Quiz den Fokus
+erhalten. WebKit kann beim Klick kurz den Hauptbereich fokussieren.
+Ein inzwischen geöffneter Dialog muss seinen Fokus behalten.
+
+Für den Start auf älteren iPhones den lokalisierten Build zusätzlich mit
+WebKit 15.4 (Playwright 1.21.1, isoliert) oder Safari auf iOS 15 prüfen.
+Für beide Instanznamen, beide Presets und alle fünf Sprachen die Startseite
+in Hell und Dunkel aufrufen. Sechs leere Felder mit Rahmen müssen sichtbar
+sein. Eingabe antippen, Fokusrahmen prüfen, sechs Zeichen eingeben und einen
+unbekannten Code absenden. Die Fehlermeldung muss erscheinen. Die echte
+Bildschirmtastatur separat auf einem Gerät testen. Dieser Test deckt den
+Einstieg ab und gibt keine allgemeine Freigabe für iOS 15.
 
 Playwright WebKit prüft die WebKit-Engine reproduzierbar, ist aber nicht die
 Safari-App und übernimmt weder deren Browseroberfläche noch die macOS-Einstellung

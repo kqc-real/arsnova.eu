@@ -116,6 +116,7 @@
     <app-top-toolbar
       [attr.inert]="isContentOverlayRoute() ? '' : null"
       [scrolled]="hasScrolled()"
+      [home]="isHomeRoute()"
     />
   }
   @if (serviceStatusBannerVisible()) {

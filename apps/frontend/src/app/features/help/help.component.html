@@ -92,6 +92,194 @@
           </a>
         </nav>
 
+        <mat-expansion-panel
+          #devicePanel
+          id="help-device"
+          class="help-panel help-device"
+          (opened)="revealDeviceGuide(deviceBody)"
+          (closed)="deviceAge.set(null)"
+        >
+          <mat-expansion-panel-header>
+            <mat-panel-title i18n="@@help.device.title"
+              >Was kann ich auf diesem Gerät nutzen?</mat-panel-title
+            >
+          </mat-expansion-panel-header>
+          <div #deviceBody class="help-panel__body" [attr.inert]="devicePanel.expanded ? null : ''">
+            <div role="status" aria-atomic="true">
+              @if (checking()) {
+                <p i18n="@@help.device.pending">
+                  Dein Browser prüft die Funktionen auf diesem Gerät …
+                </p>
+              } @else if (devicePanel.expanded) {
+                @switch (outcome()) {
+                  @case ('ready') {
+                    <p i18n="@@help.device.ready">
+                      Alle geprüften Funktionen sind verfügbar. Dein Browser bringt die
+                      Voraussetzungen für die Teilnahme, das Erstellen von Quizzen und das Leiten
+                      von Sessions mit.
+                    </p>
+                  }
+                  @case ('limited') {
+                    <p i18n="@@help.device.limited">
+                      Dein Browser unterstützt die grundlegenden Funktionen für die Teilnahme. Bei
+                      einigen Zusatzfunktionen gibt es Einschränkungen.
+                    </p>
+                  }
+                  @case ('participation') {
+                    <p i18n="@@help.device.participation">
+                      Schon die Teilnahme kann eingeschränkt sein. Teste vorab, ob du beitreten und
+                      abstimmen kannst.
+                    </p>
+                  }
+                  @case ('storage') {
+                    <p i18n="@@help.device.storageWarning">
+                      Dein Browser konnte Testdaten nicht speichern oder lesen. Quizze oder
+                      Zugangsdaten können verloren gehen. Prüfe die Speichereinstellungen deines
+                      Browsers.
+                    </p>
+                  }
+                  @case ('unknown') {
+                    <p i18n="@@help.device.incomplete">
+                      Die Prüfung blieb unvollständig. Für eine grobe Einschätzung kannst du das
+                      Gerätealter angeben.
+                    </p>
+                  }
+                }
+              }
+            </div>
+            @if (devicePanel.expanded && report(); as result) {
+              <details>
+                <summary i18n="@@help.device.details">Was wurde geprüft?</summary>
+                <p i18n="@@help.device.scope">
+                  Die Prüfung läuft nur auf deinem Gerät. Sie testet weder die Verbindung zum Server
+                  noch Berechtigungen oder ganze Abläufe.
+                </p>
+                <ul>
+                  @for (item of deviceChecks; track item) {
+                    <li>
+                      @switch (item) {
+                        @case ('basics') {
+                          <span i18n="@@help.device.basics"
+                            >Darstellung und Datenabruf (CSS, JavaScript)</span
+                          >
+                        }
+                        @case ('live') {
+                          <span i18n="@@help.device.live">Live-Aktualisierungen (WebSocket)</span>
+                        }
+                        @case ('storage') {
+                          <span i18n="@@help.device.storage">Lokaler Speicher</span>
+                        }
+                        @case ('database') {
+                          <span i18n="@@help.device.database">Quizspeicher (IndexedDB)</span>
+                        }
+                        @case ('copy') {
+                          <span i18n="@@help.device.copy">In die Zwischenablage kopieren</span>
+                        }
+                        @case ('fullscreen') {
+                          <span i18n="@@help.device.fullscreen">Präsentation im Vollbild</span>
+                        }
+                        @case ('download') {
+                          <span i18n="@@help.device.download">Dateien herunterladen</span>
+                        }
+                      }
+                      –
+                      @if (result[item] === null) {
+                        <span i18n="@@help.device.unclear">ungeklärt</span>
+                      } @else if (result[item]) {
+                        <span i18n="@@help.device.yes">verfügbar</span>
+                      } @else {
+                        <span i18n="@@help.device.no">nicht verfügbar</span>
+                      }
+                    </li>
+                  }
+                </ul>
+              </details>
+            }
+            @if (devicePanel.expanded && !checking() && outcome() === 'unknown') {
+              <p id="help-device-age" i18n="@@help.device.age">Wie alt ist dein Gerät ungefähr?</p>
+              <mat-radio-group class="help-device__ages" aria-labelledby="help-device-age">
+                <mat-radio-button
+                  value="recent"
+                  (change)="deviceAge.set('recent')"
+                  i18n="@@help.device.recent"
+                  >Bis 5 Jahre</mat-radio-button
+                >
+                <mat-radio-button
+                  value="older"
+                  (change)="deviceAge.set('older')"
+                  i18n="@@help.device.older"
+                  >6 bis 7 Jahre</mat-radio-button
+                >
+                <mat-radio-button
+                  value="legacy"
+                  (change)="deviceAge.set('legacy')"
+                  i18n="@@help.device.legacy"
+                  >8 bis 10 Jahre</mat-radio-button
+                >
+                <mat-radio-button
+                  value="oldest"
+                  (change)="deviceAge.set('oldest')"
+                  i18n="@@help.device.oldest"
+                  >Über 10 Jahre</mat-radio-button
+                >
+                <mat-radio-button
+                  value="unknown"
+                  (change)="deviceAge.set('unknown')"
+                  i18n="@@help.device.unknown"
+                  >Weiß ich nicht</mat-radio-button
+                >
+              </mat-radio-group>
+              <div role="status" aria-atomic="true">
+                @switch (deviceAdvice()) {
+                  @case ('limited') {
+                    <p i18n="@@help.device.limitedAdvice">
+                      Einige Funktionen sind auf deinem Gerät nicht verfügbar. Unter »Was wurde
+                      geprüft?« siehst du, welche das sind. Teste vor der Session, was du nutzen
+                      möchtest.
+                    </p>
+                  }
+                  @case ('recent') {
+                    <p i18n="@@help.device.recentAdvice">
+                      Du solltest alle Funktionen nutzen können, auch Quizze erstellen, Sessions
+                      leiten und Ergebnisse exportieren.
+                    </p>
+                  }
+                  @case ('older') {
+                    <p i18n="@@help.device.olderAdvice">
+                      Auch auf vielen Geräten in diesem Alter kannst du alle Funktionen nutzen. Wenn
+                      du eine Session leitest, teste vorher die Präsentation und den Export der
+                      Ergebnisse.
+                    </p>
+                  }
+                  @case ('legacy') {
+                    <p i18n="@@help.device.legacyAdvice">
+                      Probiere die Teilnahme an Quiz, Q&amp;A und Blitzlicht aus. Zum Erstellen von
+                      Quizzen und Leiten von Sessions empfehlen wir ein neueres Gerät.
+                    </p>
+                  }
+                  @case ('oldest') {
+                    <p i18n="@@help.device.oldestAdvice">
+                      Schon der Beitritt oder das Abstimmen kann auf diesem Gerät schwierig sein.
+                      Teste beides vorab oder nutze ein neueres Gerät.
+                    </p>
+                  }
+                  @case ('unknown') {
+                    <p i18n="@@help.device.unknownAdvice">
+                      Teste zuerst, ob du einer Session beitreten und abstimmen kannst. Wenn du
+                      selbst eine Session leitest, probiere vorher auch die Präsentation aus.
+                    </p>
+                  }
+                }
+                @if (deviceAge()) {
+                  <p i18n="@@help.device.updates">
+                    Das Alter ist nur ein Anhaltspunkt. Installiere verfügbare Updates für dein
+                    Betriebssystem und deinen Browser.
+                  </p>
+                }
+              </div>
+            }
+          </div>
+        </mat-expansion-panel>
         <aside class="help-info-landing" aria-labelledby="help-info-landing-title">
           <h2
             id="help-info-landing-title"
