@@ -249,6 +249,10 @@
   outline-offset: 2px;
 }
 
+.app-layout:has(.join-keyboard-open) > .app-footer {
+  display: none;
+}
+
 .app-footer {
   flex: 0 0 auto;
   /* Mobil: kompakt, aber Home-Indicator und Notch nicht überdecken.

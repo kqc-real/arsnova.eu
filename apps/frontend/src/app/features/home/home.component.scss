@@ -49,6 +49,8 @@
   min-width: 0;
   margin-inline: auto;
   overflow-anchor: none;
+  // Der zusätzliche Scrollraum muss auch bei Reduced Motion sofort messbar sein.
+  transition-property: none;
 }
 
 .home-main > * {
