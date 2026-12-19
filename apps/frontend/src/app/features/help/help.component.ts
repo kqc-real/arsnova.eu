@@ -153,10 +153,15 @@ export class HelpComponent implements AfterViewInit {
     afterNextRender(() => {
       // A Mac-like desktop identification alone cannot confirm an iPad.
       const { userAgent, maxTouchPoints } = navigator;
+      const appleMobile = /\((?:iPhone|iPad|iPod(?: touch)?);/i.test(userAgent);
+      const android = /\((?:Linux;\s*(?:U;\s*)?)?Android\s+\d+(?:\.\d+)*(?:[;)]|\s)/i.test(
+        userAgent,
+      );
       this.showDeviceGuide.set(
         maxTouchPoints > 0 &&
-          /\((?:iPhone|iPad|iPod(?: touch)?);/i.test(userAgent) &&
-          !/Android|Windows|Macintosh|CrOS/i.test(userAgent),
+          !/Windows|Macintosh|CrOS/i.test(userAgent) &&
+          ((appleMobile && !/Android/i.test(userAgent)) ||
+            (android && !/iPhone|iPad|iPod/i.test(userAgent))),
       );
       this.applyInitialHelpSectionHash();
     });

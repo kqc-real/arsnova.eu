@@ -923,12 +923,14 @@ Für jede Altersgruppe Modell, Modelljahr, Betriebssystem, Browser, geprüfte
 Abläufe und Ergebnis festhalten. Browseremulation und Tests auf echten Geräten
 getrennt ausweisen.
 
-Die Qualitätsziele gelten plattformübergreifend. Nur in »Hilfe & Einstieg«
-ist der Nutzungshinweis auf klar erkennbare iOS- und iPadOS-Geräte beschränkt.
-Er setzt eine ausdrückliche iPhone-, iPad- oder iPod-Kennung und Touch-Unterstützung
-voraus. Bei einer Mac-Kennung bleibt die gesamte Abfrage auch auf einem iPad
-im Desktopmodus verborgen. Für Android, Windows, macOS, unbekannte oder
-widersprüchliche Angaben sowie beim serverseitigen Rendern keine Abfrage anzeigen.
+Die Qualitätsziele gelten plattformübergreifend. In »Hilfe & Einstieg«
+erscheint die Geräteprüfung nur bei Touch-Unterstützung und einer ausdrücklichen
+iPhone-, iPad-, iPod- oder Android-Kennung. Auch Android-Tablets ohne den Zusatz
+»Mobile« berücksichtigen. Bei einer Mac-Kennung bleibt die gesamte Abfrage auch
+auf einem iPad im Desktopmodus verborgen. Für Windows, macOS, ChromeOS, unbekannte
+oder widersprüchliche Angaben sowie beim serverseitigen Rendern keine Abfrage
+anzeigen. Die Versionszahl dient weder zur Altersschätzung noch zur Freigabe.
+So meldete das Pixel mit Android 17 im Browser »Android 10«.
 
 ### Lokale Geräteprüfung in der Hilfe
 
@@ -951,6 +953,41 @@ widersprüchliche Angaben sowie beim serverseitigen Rendern keine Abfrage anzeig
 - Während der Prüfung schließen und erneut öffnen. Die neue Prüfung darf
   kein altes Ergebnis übernehmen. Weder Ergebnis noch Altersangabe speichern
   oder übermitteln. Keine Funktion sperren.
+
+### Android und ältere Chrome-Versionen
+
+Aktuelles Chrome auf einem noch unterstützten Android-System bevorzugen.
+Für Chrome 138 den vollständigen Funktionsumfang anstreben, für Chrome 119
+mindestens Quizteilnahme, Q&A und Blitzlicht. Für ältere Versionen keine
+Funktionszusage. Diese Ziele begründen keine Empfehlung, veraltete Browser
+zu installieren. Eine geänderte Browserkennung allein prüft keine ältere Engine.
+
+**Stand 19.12.2026, PR #847** — Lokaler Produktionsbuild mit echter
+Browser-Engine. Im Test die tatsächlich gestartete Version protokollieren,
+einen automatischen Wechsel auf einen anderen Browser verhindern und die
+Android-Kennung nur in den mobilen Testkontexten simulieren.
+
+| Testumgebung                                                | Geprüfter Umfang                                                                                                                                                                                                                                           |
+| ----------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Pixel 11 Pro XL, Android 17, Chrome 159.0.8154.109 über USB | Gerätehilfe in allen fünf Sprachen geöffnet, Ergebnis und sieben Einzelprüfungen kontrolliert, keine Altersfrage, Testdaten entfernt und Details beim Schließen zurückgesetzt.                                                                             |
+| Chrome for Testing 119.0.6045.105, Linux x86_64 in Docker   | Beitritt, Kanalwechsel, Countdown, Stimmabgabe, Q&A mit Moderation und Blitzlicht mit Ergebnisanzeige in lokalen Sessions bestanden.                                                                                                                       |
+| Chrome Headless Shell 138.0.7204.183, macOS ARM64           | Beitritt und Stimmabgabe, Q&A, Blitzlicht, Präsentation, Quiz erstellen, importieren und live synchronisieren sowie Host-Steuerung bestanden. Sechs Host-Szenarien in fünf Sprachen mit beiden Presets, 320 bis 1440 px, je ein nicht leerer CSV-Download. |
+
+Die Gerätehilfe bestand alle 20 Kombinationen aus beiden Chrome-Versionen,
+fünf Sprachen und beiden Presets bei 320 px mit Touch-Emulation. Normalfall, blockierte IndexedDB und Timeout
+getrennt testen. Nach jeder Alterswahl auf die aktualisierte Empfehlung warten.
+Für die Sessiontests die Abläufe aus `smoke:webkit-participant-vote` mit
+Chrome und Android-Kennung sowie `smoke:unified-session` verwenden. Für
+Chrome 138 zusätzlich `smoke:quiz-sync` und `smoke:host-phase-controls`
+ausführen und den tatsächlichen CSV-Download über das Exportmenü prüfen.
+Die Standardskripte wählen diese historischen Chrome-Versionen nicht selbst.
+Bei lokalem Proxy auf Port 4200 die WebSocket-Pfade mitbenutzen. Bei einem
+anderen lokalen Port im Browsercontainer zusätzlich 3001 und 3002 zum Backend
+weiterleiten, sonst fehlen Live-Aktualisierungen.
+
+Offen bleiben Tests auf Geräten mit Android 7 bis 9, deren Bildschirmtastatur
+und Systemintegration sowie die vollständige Prüfung aller Funktionen
+einschließlich beider PDF-Varianten auf diesen Chrome-Versionen.
 
 ## Browser- und A11y-Checks
 

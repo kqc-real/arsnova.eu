@@ -443,12 +443,23 @@ describe('HelpComponent', () => {
     ['Mozilla/5.0 (iPad; CPU OS 17_0 like Mac OS X)', 5, true],
     ['Mozilla/5.0 (iPod touch; CPU iPhone OS 15_0 like Mac OS X)', 5, true],
     ['Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15)', 5, false],
-    ['Mozilla/5.0 (Linux; Android 15)', 5, false],
+    ['Mozilla/5.0 (Linux; Android 15)', 5, true],
+    ['Mozilla/5.0 (Linux; Android 7.1.2; Nexus 6P Build/N2G48C) Chrome/119.0 Mobile', 1, true],
+    [
+      'Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 Chrome/138.0.0.0 Safari/537.36',
+      5,
+      true,
+    ],
+    ['Mozilla/5.0 (Android 9; Tablet; rv:138.0) Gecko/138.0 Firefox/138.0', 5, true],
+    ['Mozilla/5.0 (Linux; Android 10; K)', 0, false],
+    ['Mozilla/5.0 (Linux; Android 10; iPad)', 5, false],
+    ['Mozilla/5.0 (iPhone; Android 10)', 5, false],
+    ['Mozilla/5.0 (X11; Linux x86_64) Android', 5, false],
     ['Mozilla/5.0 (Windows NT 10.0)', 10, false],
     ['Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)', 0, false],
     ['', 5, false],
   ] as const)(
-    'zeigt die Gerätefrage nur bei klarer iOS-Kennung (%s, %i)',
+    'zeigt die Gerätefrage nur bei klarer iOS- oder Android-Kennung (%s, %i)',
     async (ua, touch, shown) => {
       identifyDevice(ua, touch);
       const fixture = await createFixture();
@@ -477,7 +488,7 @@ describe('HelpComponent', () => {
   ] as const)(
     'prüft erst beim Öffnen und zeigt Einzelheiten auf Wunsch (%j)',
     async (changes, text) => {
-      identifyDevice('Mozilla/5.0 (iPad; CPU OS 17_0 like Mac OS X)', 5);
+      identifyDevice('Mozilla/5.0 (Linux; Android 10; K) Chrome/138.0.0.0 Mobile', 5);
       const check = vi.spyOn(device, 'checkDevice').mockResolvedValue({ ...available, ...changes });
       const fixture = await createFixture();
       const panel = fixture.nativeElement.querySelector('.help-device') as HTMLElement;
