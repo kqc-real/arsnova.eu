@@ -35,6 +35,7 @@ const emptyResolved: NewsArchiveInitialModel = {
 
 describe('NewsArchivePageComponent', () => {
   beforeEach(() => {
+    sessionStorage.clear();
     localStorage.clear();
     listArchiveQuery.mockReset();
     getHeaderStateQuery.mockReset();
@@ -50,6 +51,7 @@ describe('NewsArchivePageComponent', () => {
   });
 
   afterEach(() => {
+    sessionStorage.clear();
     localStorage.clear();
   });
 
@@ -84,6 +86,7 @@ describe('NewsArchivePageComponent', () => {
     await Promise.resolve();
     await Promise.resolve();
 
+    expect(sessionStorage.getItem('arsnova-motd-overlay-offered-session')).toBe('1');
     expect(listArchiveQuery).toHaveBeenCalled();
     expect(getHeaderStateQuery).toHaveBeenCalled();
   });

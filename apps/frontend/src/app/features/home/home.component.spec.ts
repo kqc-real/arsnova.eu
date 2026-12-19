@@ -4461,6 +4461,41 @@ describe('HomeComponent', () => {
       overlay.remove();
     });
 
+    it('öffnet nach dem News-Archiv auch eine bereits vorgemerkte MOTD nicht mehr', async () => {
+      const { trpc } = await import('../../core/trpc.client');
+      vi.mocked(trpc.motd.getCurrent.query).mockResolvedValueOnce({
+        motd: {
+          id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+          contentVersion: 7,
+          markdown: 'Meldung',
+          endsAt: '2099-12-31T12:00:00.000Z',
+        },
+      });
+      const toolbar = document.createElement('app-top-toolbar');
+      const news = document.createElement('button');
+      const next = document.createElement('button');
+      toolbar.append(news);
+      document.body.append(toolbar, next);
+      try {
+        news.focus();
+        const comp = createHomeComponent();
+        await comp['loadMotdOverlay']();
+        expect(comp['pendingToolbarDeferredMotd']).not.toBeNull();
+        const header = TestBed.inject(MotdHeaderStateService);
+        header.acknowledgeUnseenCurrentMotd();
+        next.focus();
+        vi.advanceTimersByTime(300);
+        expect(comp.motd()).toBeNull();
+        expect(header.blocksUpdateNotice()).toBe(false);
+        expect(document.activeElement).toBe(next);
+        await comp['loadMotdOverlay']();
+        expect(comp.motd()).toBeNull();
+      } finally {
+        toolbar.remove();
+        next.remove();
+      }
+    });
+
     it('öffnet MOTD mit Fokus-Capture wenn der Fokus nicht in der Toolbar liegt', async () => {
       const { trpc } = await import('../../core/trpc.client');
       vi.mocked(trpc.motd.getCurrent.query).mockResolvedValueOnce({

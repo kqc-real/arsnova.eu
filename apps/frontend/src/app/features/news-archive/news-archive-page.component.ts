@@ -28,6 +28,7 @@ import {
   getMotdArchiveUnreadItems,
   markMotdArchiveItemRead,
   markMotdArchiveItemUnread,
+  markMotdOverlayOfferedThisSession,
   setMotdArchiveSeenUpToCursor,
 } from '../../core/motd-storage';
 import { resolveMotdAssetOrigin } from '../../core/motd-asset-origin';
@@ -127,6 +128,7 @@ export class NewsArchivePageComponent {
 
     afterNextRender(
       () => {
+        markMotdOverlayOfferedThisSession();
         void this.refreshFirstPageFromLiveApi();
       },
       { injector: this.injector },

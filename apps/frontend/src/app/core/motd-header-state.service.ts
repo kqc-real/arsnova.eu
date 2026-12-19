@@ -11,6 +11,7 @@ import { getEffectiveLocale, localeIdToSupported } from './locale-from-path';
 import {
   getMotdCurrentOverlaySeenThisSession,
   markMotdCurrentOverlaySeenThisSession,
+  markMotdOverlayOfferedThisSession,
   motdGetHeaderStateClientInput,
 } from './motd-storage';
 import { MotdHeaderRefreshService } from './motd-header-refresh.service';
@@ -141,6 +142,7 @@ export class MotdHeaderStateService {
 
   /** Overlay oder Archiv hat die aktuelle MOTD in dieser Sitzung gezeigt. */
   acknowledgeUnseenCurrentMotd(ref?: MotdArchiveReadItem): void {
+    markMotdOverlayOfferedThisSession();
     const current = ref ?? this.activeOverlayRef();
     this.unseenCurrentMotdAcked.set(true);
     if (!current) {

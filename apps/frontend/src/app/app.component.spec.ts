@@ -921,11 +921,18 @@ describe('AppComponent', () => {
       .mockImplementation(() => undefined);
 
     sessionStorage.setItem('arsnova-motd-overlay-offered-session', '1');
+    sessionStorage.setItem('arsnova-motd-mobile-first-home-session', '1');
     component.reloadWithUpdate();
     component.reloadWithUpdate();
 
     expect(component.updateReloading()).toBe(true);
-    expect(sessionStorage.getItem('arsnova-motd-overlay-offered-session')).toBeNull();
+    for (const key of [
+      'arsnova-motd-overlay-offered-session',
+      'arsnova-motd-mobile-first-home-session',
+    ]) {
+      expect(sessionStorage.getItem(key)).toBe('1');
+      sessionStorage.removeItem(key);
+    }
     expect(reloadPageSpy).toHaveBeenCalledTimes(1);
     expect(activateUpdateMock).not.toHaveBeenCalled();
 

@@ -6,7 +6,6 @@ import {
   MOTD_OVERLAY_OFFERED_SESSION_KEY,
   MOTD_SEEN_OVERLAY_SESSION_KEY,
   MOTD_SUPPRESS_OVERLAY_AFTER_RELOAD_KEY,
-  clearMotdSessionOverlayLocks,
   clearMotdThumbInteractionKeys,
   consumeMotdOverlayReloadSuppress,
   getMotdArchiveSeenUpToCursor,
@@ -47,9 +46,9 @@ describe('motd-storage', () => {
     sessionStorage.clear();
   });
   afterEach(() => {
+    vi.unstubAllGlobals();
     localStorage.clear();
     sessionStorage.clear();
-    vi.unstubAllGlobals();
   });
 
   it('markMotdDismissed speichert mindestens die angegebene Version', () => {
@@ -199,18 +198,6 @@ describe('motd-storage', () => {
     expect(sessionStorage.getItem(MOTD_SEEN_OVERLAY_SESSION_KEY)).toContain(motdId);
   });
 
-  it('löst Sitzungssperren für das Overlay nach einem App-Update', () => {
-    markMotdOverlayOfferedThisSession();
-    markMotdCurrentOverlaySeenThisSession('00000000-0000-4000-8000-000000000011', 1);
-    markMotdOverlayReloadSuppress();
-    sessionStorage.setItem(MOTD_MOBILE_FIRST_HOME_SESSION_KEY, '1');
-    clearMotdSessionOverlayLocks();
-    expect(hasMotdOverlayBeenOfferedThisSession()).toBe(false);
-    expect(getMotdCurrentOverlaySeenThisSession()).toBeNull();
-    expect(sessionStorage.getItem(MOTD_SUPPRESS_OVERLAY_AFTER_RELOAD_KEY)).toBeNull();
-    expect(sessionStorage.getItem(MOTD_MOBILE_FIRST_HOME_SESSION_KEY)).toBeNull();
-  });
-
   it('unterdrückt eine andere MOTD nur in derselben Sitzung, nicht dauerhaft nach Dismiss', () => {
     const firstId = '00000000-0000-4000-8000-000000000001';
     const nextId = '00000000-0000-4000-8000-000000000002';
@@ -242,6 +229,13 @@ describe('motd-storage', () => {
     expect(shouldSuppressMotdOverlayOnMobileFirstHomeVisit()).toBe(true);
     expect(localStorage.getItem(MOTD_MOBILE_HOME_SEEN_KEY)).toBe('1');
     expect(sessionStorage.getItem(MOTD_MOBILE_FIRST_HOME_SESSION_KEY)).toBe('1');
+    stubMatchMedia(false);
+    expect(shouldSuppressMotdOverlayOnMobileFirstHomeVisit()).toBe(true);
+  });
+
+  it('unterbricht den mobilen Einstieg bei gesperrtem Speicher nicht', () => {
+    stubMatchMedia(true);
+    vi.stubGlobal('localStorage', undefined);
     expect(shouldSuppressMotdOverlayOnMobileFirstHomeVisit()).toBe(true);
   });
 

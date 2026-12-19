@@ -90,7 +90,6 @@ import {
   isMotdDismissedForVersion,
   markMotdDismissed,
   markMotdInteractionRecorded,
-  markMotdOverlayOfferedThisSession,
   shouldSkipQueuedMotdAutoOverlay,
   shouldSuppressMotdOverlayOnMobileFirstHomeVisit,
 } from '../../core/motd-storage';
@@ -1824,7 +1823,7 @@ export class HomeComponent implements OnInit, AfterViewInit, OnDestroy {
       this.motdHeaderState.releaseOverlayDecision();
       return;
     }
-    if (shouldSkipQueuedMotdAutoOverlay(motd.id)) {
+    if (shouldSkipQueuedMotdAutoOverlay(motd.id) || this.suppressMotdForJoinIntent()) {
       this.motdHeaderState.releaseOverlayDecision();
       return;
     }
@@ -1843,7 +1842,6 @@ export class HomeComponent implements OnInit, AfterViewInit, OnDestroy {
     }
     this.clearToolbarMotdDefer();
     this.motdHeaderState.setOverlayOpen(true);
-    markMotdOverlayOfferedThisSession();
     this.motdHeaderState.acknowledgeUnseenCurrentMotd({
       motdId: motd.id,
       contentVersion: motd.contentVersion,
@@ -1903,6 +1901,7 @@ export class HomeComponent implements OnInit, AfterViewInit, OnDestroy {
         this.clearToolbarMotdDefer();
         if (
           !pending ||
+          shouldSkipQueuedMotdAutoOverlay(pending.id) ||
           this.suppressMotdForJoinIntent() ||
           this.sessionCode().trim().length > 0 ||
           this.isJoining() ||
