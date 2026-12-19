@@ -3129,6 +3129,69 @@ describe('HomeComponent', () => {
       expect(comp.recentSessionCodes().some((r) => r.code === 'NEW001')).toBe(true);
     });
 
+    it('holt nach verspätetem Wegfall von drei Sessions das Codefeld ohne Resize zurück', async () => {
+      const { trpc } = await import('../../core/trpc.client');
+      const viewport = Object.assign(new EventTarget(), { height: 784, scale: 1, offsetTop: 0 });
+      vi.stubGlobal('visualViewport', viewport);
+      vi.stubGlobal('innerHeight', 784);
+      vi.stubGlobal('matchMedia', vi.fn().mockReturnValue({ matches: true }));
+      const fixture = createHomeFixture();
+      fixture.detectChanges();
+      const comp = fixture.componentInstance;
+      comp.recentSessionCodes.set(
+        ['OLD001', 'OLD002', 'OLD003'].map((code) => ({ code, usedAt: Date.now() })),
+      );
+      fixture.detectChanges();
+      const root = fixture.nativeElement as HTMLElement;
+      const main = document.createElement('main');
+      const toolbar = document.createElement('header');
+      toolbar.className = 'top-toolbar';
+      root.before(main);
+      main.append(toolbar, root);
+      try {
+        const input = root.querySelector<HTMLInputElement>('#home-session-code-input')!;
+        const row = root.querySelector<HTMLElement>('.home-join-row')!;
+        vi.spyOn(toolbar, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 390, 80));
+        vi.spyOn(main, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 390, 300));
+        main.scrollTop = 200;
+        vi.spyOn(row, 'getBoundingClientRect').mockImplementation(
+          () =>
+            new DOMRect(
+              0,
+              (root.querySelector('.home-recent-panel') ? 378 : 198) - main.scrollTop,
+              310,
+              110,
+            ),
+        );
+        const resolver = vi.mocked(trpc.quickFeedback.isActiveForReconnect.query);
+        for (let i = 0; i < 3; i++)
+          resolver.mockResolvedValueOnce({
+            active: false,
+            sessionStatus: 'FINISHED',
+            sessionType: 'QUIZ',
+            qaJoinable: false,
+          });
+        const validation = (
+          comp as unknown as { validateRecentSessions(): Promise<void> }
+        ).validateRecentSessions();
+        input.focus();
+        viewport.height = 300;
+        viewport.dispatchEvent(new Event('resize'));
+        fixture.detectChanges();
+        vi.advanceTimersByTime(20);
+        expect(row.getBoundingClientRect().top).toBe(178);
+        await validation;
+        fixture.detectChanges();
+        expect(root.querySelector('.home-recent-panel')).toBeNull();
+        expect(row.getBoundingClientRect().top).toBe(-2);
+        vi.advanceTimersByTime(20);
+        expect(row.getBoundingClientRect().top).toBe(92);
+        expect(document.activeElement).toBe(input);
+      } finally {
+        main.replaceWith(root);
+      }
+    });
+
     it('prüft abgelaufene Recent-Codes ausschließlich über den Reconnect-Resolver', async () => {
       const { trpc } = await import('../../core/trpc.client');
       vi.mocked(trpc.quickFeedback.isActive.query).mockClear();

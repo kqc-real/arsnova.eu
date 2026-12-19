@@ -1,8 +1,10 @@
-import { Directive, ElementRef, inject, OnDestroy, signal } from '@angular/core';
+import { Directive, ElementRef, inject, input, OnChanges, OnDestroy, signal } from '@angular/core';
 
 /** Browserleisten können beim Scrollen ebenfalls die sichtbare Höhe ändern. */
 const MIN_KEYBOARD_HEIGHT = 100;
 const GAP = 12;
+// Ein schneller Lookup-Fehler kann den Fokus noch während des Schließens zurückgeben.
+const REFOCUS_WINDOW_MS = 1500;
 
 @Directive({
   selector: 'input[appJoinKeyboard]',
@@ -13,11 +15,13 @@ const GAP = 12;
     '[class.join-keyboard-open]': 'open()',
   },
 })
-export class JoinKeyboardDirective implements OnDestroy {
+export class JoinKeyboardDirective implements OnChanges, OnDestroy {
   private readonly input: HTMLInputElement = inject(ElementRef).nativeElement;
+  readonly recentSessionCount = input(0);
   readonly open = signal(false);
   private initialHeight = 0;
   private initialWidth = 0;
+  private reuseHeightUntil = 0;
   private frame: number | undefined;
 
   // WebKit verschiebt sonst beim Blur den Button zwischen mousedown und click.
@@ -25,9 +29,16 @@ export class JoinKeyboardDirective implements OnDestroy {
     if (this.open()) event.preventDefault();
   }
 
+  ngOnChanges(): void {
+    // Die nachträgliche Prüfung früherer Sessions verschiebt die Eingabe ohne Resize.
+    if (this.open()) this.scheduleReveal();
+  }
+
   start(): void {
     if (!window.matchMedia?.('(pointer: coarse)').matches) return;
-    this.initialHeight = window.innerHeight;
+    if (window.innerWidth !== this.initialWidth || performance.now() >= this.reuseHeightUntil) {
+      this.initialHeight = window.innerHeight;
+    }
     this.initialWidth = window.innerWidth;
     window.addEventListener('resize', this.update);
     window.visualViewport?.addEventListener('resize', this.update);
@@ -41,9 +52,9 @@ export class JoinKeyboardDirective implements OnDestroy {
     window.visualViewport?.removeEventListener('scroll', this.update);
     if (this.frame !== undefined) cancelAnimationFrame(this.frame);
     this.frame = undefined;
+    this.reuseHeightUntil = this.open() ? performance.now() + REFOCUS_WINDOW_MS : 0;
     this.open.set(false);
     this.setInset(0);
-    this.initialHeight = 0;
   }
 
   ngOnDestroy(): void {
@@ -53,6 +64,7 @@ export class JoinKeyboardDirective implements OnDestroy {
   private readonly update = (): void => {
     const viewport = window.visualViewport;
     // Bei Drehung ist der vorherige Hochformatwert kein Tastaturmaß mehr.
+    const rotatedWithKeyboard = this.open() && window.innerWidth !== this.initialWidth;
     if (window.innerWidth !== this.initialWidth) {
       this.initialWidth = window.innerWidth;
       this.initialHeight = window.innerHeight;
@@ -64,12 +76,20 @@ export class JoinKeyboardDirective implements OnDestroy {
     // WebKit kann den sichtbaren Ausschnitt verkleinern, ohne das Layout
     // zu kürzen. Dann fehlt am Seitenende sonst der nötige Scrollweg.
     this.setInset(this.open() ? Math.max(0, window.innerHeight - height) : 0);
-    if (this.frame !== undefined) return;
+    // Bei einer neuen Breite fehlt zunächst die Referenzhöhe ohne Tastatur.
+    if (this.open() || rotatedWithKeyboard) this.scheduleReveal(rotatedWithKeyboard);
+  };
+
+  private scheduleReveal(afterRotation = false): void {
+    if (this.frame !== undefined) {
+      if (!afterRotation) return;
+      cancelAnimationFrame(this.frame);
+    }
     this.frame = requestAnimationFrame(() => {
       this.frame = undefined;
-      if (this.open()) this.reveal();
+      if (this.open() || afterRotation) this.reveal();
     });
-  };
+  }
 
   private setInset(height: number): void {
     const page = this.input.closest<HTMLElement>('.home-main');

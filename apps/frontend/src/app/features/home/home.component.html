@@ -126,6 +126,7 @@
               <input
                 #sessionCodeInput
                 appJoinKeyboard
+                [recentSessionCount]="recentSessionCodes().length"
                 #joinKeyboard="joinKeyboard"
                 id="home-session-code-input"
                 class="home-code-segments__input"

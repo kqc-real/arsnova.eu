@@ -10,10 +10,10 @@ import { JoinKeyboardDirective } from './join-keyboard.directive';
 })
 class Host {}
 
-function setup(coarse = true) {
-  const viewport = Object.assign(new EventTarget(), { height: 800, scale: 1, offsetTop: 0 });
+function setup(coarse = true, height = 800) {
+  const viewport = Object.assign(new EventTarget(), { height, scale: 1, offsetTop: 0 });
   vi.stubGlobal('visualViewport', viewport);
-  vi.stubGlobal('innerHeight', 800);
+  vi.stubGlobal('innerHeight', height);
   vi.stubGlobal('matchMedia', () => ({ matches: coarse }));
   vi.useFakeTimers();
   const fixture = TestBed.createComponent(Host);
@@ -54,6 +54,59 @@ describe('JoinKeyboardDirective', () => {
     expect(main.querySelector('section')?.style.paddingBottom).toBe('');
     expect(document.activeElement).toBe(input);
     expect(input.classList.contains('join-keyboard-open')).toBe(false);
+  });
+
+  it('behält beim schnellen Refokus die Höhe vor dem Öffnen bis zum echten Schließen', () => {
+    const { fixture, input, resize } = setup(true, 784);
+    vi.stubGlobal('innerHeight', 428);
+    resize(428);
+    input.blur();
+    fixture.detectChanges();
+    expect(input.classList.contains('join-keyboard-open')).toBe(false);
+    vi.advanceTimersByTime(50);
+    input.focus();
+    fixture.detectChanges();
+    expect(input.classList.contains('join-keyboard-open')).toBe(true);
+    resize(428);
+    expect(input.classList.contains('join-keyboard-open')).toBe(true);
+    vi.stubGlobal('innerHeight', 784);
+    resize(784);
+    expect(input.classList.contains('join-keyboard-open')).toBe(false);
+  });
+
+  it('verwirft eine alte Höhe nach längerer Fokusunterbrechung', () => {
+    const { fixture, input, resize } = setup();
+    vi.stubGlobal('innerHeight', 428);
+    resize(428);
+    input.blur();
+    vi.advanceTimersByTime(2000);
+    input.focus();
+    fixture.detectChanges();
+    expect(input.classList.contains('join-keyboard-open')).toBe(false);
+  });
+
+  it('prüft nach einer Drehung die Sichtbarkeit ohne die alte Höhe zu übernehmen', () => {
+    const { input, main, resize } = setup();
+    resize(428);
+    main.scrollTop = 0;
+    vi.stubGlobal('innerWidth', window.innerWidth + 200);
+    vi.stubGlobal('innerHeight', 300);
+    resize(300);
+    expect(input.classList.contains('join-keyboard-open')).toBe(false);
+    expect(main.scrollTop).toBe(332);
+  });
+
+  it('scrollt nicht nach, wenn die Tastatur vor der nächsten Messung schließt', () => {
+    const { viewport, main } = setup();
+    vi.spyOn(main.querySelector('div')!, 'getBoundingClientRect').mockReturnValue(
+      new DOMRect(0, -20, 310, 120),
+    );
+    viewport.height = 428;
+    viewport.dispatchEvent(new Event('resize'));
+    viewport.height = 800;
+    viewport.dispatchEvent(new Event('resize'));
+    vi.advanceTimersByTime(20);
+    expect(main.scrollTop).toBe(0);
   });
 
   it('priorisiert bei Platzmangel das Feld und beendet die Beobachtung bei Blur', () => {
