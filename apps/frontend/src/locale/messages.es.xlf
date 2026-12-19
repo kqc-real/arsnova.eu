@@ -34595,6 +34595,46 @@
           <context context-type="linenumber">1786</context>
         </context-group>
       </trans-unit>
+      <trans-unit id="topToolbar.device.ready" datatype="html">
+        <source>Dein Gerät unterstützt alle geprüften Funktionen.</source>
+        <target>Tu dispositivo admite todas las funciones comprobadas.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/top-toolbar/top-toolbar.component.ts</context>
+          <context context-type="linenumber">149</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="topToolbar.device.limited" datatype="html">
+        <source>Einige Funktionen sind möglicherweise eingeschränkt.</source>
+        <target>Algunas funciones podrían estar limitadas.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/top-toolbar/top-toolbar.component.ts</context>
+          <context context-type="linenumber">150</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="topToolbar.device.participation" datatype="html">
+        <source>Schon die Teilnahme könnte eingeschränkt sein.</source>
+        <target>Podrías tener dificultades para participar.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/top-toolbar/top-toolbar.component.ts</context>
+          <context context-type="linenumber">151</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="topToolbar.device.unknown" datatype="html">
+        <source>Die Geräteprüfung ist noch nicht abgeschlossen.</source>
+        <target>La comprobación del dispositivo está incompleta.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/top-toolbar/top-toolbar.component.ts</context>
+          <context context-type="linenumber">152</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="topToolbar.device.open" datatype="html">
+        <source>Geräteprüfung in der Hilfe öffnen</source>
+        <target>Abrir la comprobación del dispositivo en la ayuda</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/top-toolbar/top-toolbar.component.ts</context>
+          <context context-type="linenumber">153</context>
+        </context-group>
+      </trans-unit>
       <trans-unit id="topToolbar.brandHomeAria" datatype="html">
         <source><x id="INTERPOLATION" equiv-text="this.instanceName"/> Startseite</source>
         <target>Página de inicio de <x id="INTERPOLATION" equiv-text="this.instanceName"/></target>

@@ -109,6 +109,18 @@ describe('trpc.client host transport', () => {
     globalThis.window.history.replaceState({}, '', '/');
   });
 
+  it('initialisiert ohne WebSocket die HTTP-Funktionen für Startseite und Gerätehilfe', async () => {
+    vi.stubGlobal('WebSocket', undefined);
+    try {
+      const client = await loadClientModule('/de/');
+      expect(createWSClientMock).not.toHaveBeenCalled();
+      expect(httpBatchLinkMock).toHaveBeenCalled();
+      expect(client.refreshTrpcWsBinding()).toBe(false);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it('trennt Modellpfade und Lernzielaufträge von normalen HTTP-Batches', async () => {
     const { shouldUseUnbatchedHttpTransport } = await loadClientModule('/de/quiz');
     const httpSplitOptions = splitLinkMock.mock.calls[0]?.[0] as {

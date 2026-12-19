@@ -1,6 +1,9 @@
+import { DeviceCheckService } from '../../core/device-check.service';
 import { isClickTestServer, getInstanceName } from '../../core/instance-name';
 import {
   Component,
+  afterRenderEffect,
+  input,
   DestroyRef,
   ElementRef,
   HostListener,
@@ -136,7 +139,24 @@ export class TopToolbarComponent {
   /** true wenn der App-Shell-Container gescrollt wurde (stärkerer Schatten). */
   @Input() scrolled = false;
 
+  readonly home = input(false);
+  protected readonly device = inject(DeviceCheckService);
+  protected readonly deviceStatus = computed(() => {
+    const result = this.device.outcome();
+    return result === 'storage' ? 'limited' : result;
+  });
+  protected readonly deviceLabels = {
+    ready: $localize`:@@topToolbar.device.ready:Dein Gerät unterstützt alle geprüften Funktionen.`,
+    limited: $localize`:@@topToolbar.device.limited:Einige Funktionen sind möglicherweise eingeschränkt.`,
+    participation: $localize`:@@topToolbar.device.participation:Schon die Teilnahme könnte eingeschränkt sein.`,
+    unknown: $localize`:@@topToolbar.device.unknown:Die Geräteprüfung ist noch nicht abgeschlossen.`,
+    open: $localize`:@@topToolbar.device.open:Geräteprüfung in der Hilfe öffnen`,
+  };
+
   constructor() {
+    afterRenderEffect(() => {
+      if (this.home()) void this.device.run();
+    });
     if (isPlatformBrowser(this.platformId)) {
       const fromPath = getLocaleFromPath();
       if (fromPath) {

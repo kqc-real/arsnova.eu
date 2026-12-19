@@ -1,4 +1,4 @@
-import { checkDevice, type DeviceReport } from './device-check';
+import { DeviceCheckService } from '../../core/device-check.service';
 import { getInstanceName } from '../../core/instance-name';
 import { PrivateInferenceService } from '../../core/private-inference.service';
 import { isPlatformBrowser, Location } from '@angular/common';
@@ -6,7 +6,7 @@ import {
   afterNextRender,
   AfterViewInit,
   Component,
-  computed,
+  ViewChild,
   HostListener,
   inject,
   PLATFORM_ID,
@@ -62,7 +62,7 @@ type HelpRoleSectionId = 'help-host' | 'help-participant';
   encapsulation: ViewEncapsulation.None,
 })
 export class HelpComponent implements AfterViewInit {
-  protected readonly showDeviceGuide = signal(false);
+  @ViewChild('devicePanel') private devicePanel?: MatExpansionPanel;
   protected readonly deviceAge = signal<
     'recent' | 'older' | 'legacy' | 'oldest' | 'unknown' | null
   >(null);
@@ -75,38 +75,21 @@ export class HelpComponent implements AfterViewInit {
     'fullscreen',
     'download',
   ] as const;
-  protected readonly report = signal<DeviceReport | null>(null);
-  protected readonly checking = signal(false);
-  protected readonly outcome = computed(() => {
-    const report = this.report();
-    if (!report) return 'unknown';
-    if (!report.basics || !report.live) return 'participation';
-    if (!report.storage || report.database === false) return 'storage';
-    if (report.database === null) return 'unknown';
-    return Object.values(report).includes(false) ? 'limited' : 'ready';
-  });
+  private readonly device = inject(DeviceCheckService);
+  protected readonly report = this.device.report;
+  protected readonly checking = this.device.checking;
+  protected readonly outcome = this.device.outcome;
+  private openingFromLink = false;
 
-  private checkId = 0;
-  protected closeDeviceGuide(): void {
-    this.checkId++;
-    this.deviceAge.set(null);
-    this.report.set(null);
-    this.checking.set(false);
-  }
-
-  protected async revealDeviceGuide(body: HTMLElement): Promise<void> {
+  protected revealDeviceGuide(body: HTMLElement): void {
     const panel = body.closest<HTMLElement>('.help-device');
-    if (panel?.closest('.app-main')) scrollIntoAppMain(panel, { gapPx: 24 });
-    const id = ++this.checkId;
-    this.checking.set(true);
-    try {
-      const report = await checkDevice();
-      if (id === this.checkId) this.report.set(report);
-    } catch {
-      if (id === this.checkId) this.report.set(null);
-    } finally {
-      if (id === this.checkId) this.checking.set(false);
-    }
+    if (panel?.closest('.app-main'))
+      scrollIntoAppMain(panel, {
+        gapPx: 40,
+        behavior: this.openingFromLink ? 'instant' : undefined,
+      });
+    if (this.openingFromLink) this.device.ensureStarted();
+    else void this.device.run();
   }
 
   readonly instanceName = getInstanceName();
@@ -151,18 +134,6 @@ export class HelpComponent implements AfterViewInit {
   constructor() {
     // Hydration / Browser: nach dem ersten Render denselben Scroll-/Fokuspfad wie beim Klick.
     afterNextRender(() => {
-      // A Mac-like desktop identification alone cannot confirm an iPad.
-      const { userAgent, maxTouchPoints } = navigator;
-      const appleMobile = /\((?:iPhone|iPad|iPod(?: touch)?);/i.test(userAgent);
-      const android = /\((?:Linux;\s*(?:U;\s*)?)?Android\s+\d+(?:\.\d+)*(?:[;)]|\s)/i.test(
-        userAgent,
-      );
-      this.showDeviceGuide.set(
-        maxTouchPoints > 0 &&
-          !/Windows|Macintosh|CrOS/i.test(userAgent) &&
-          ((appleMobile && !/Android/i.test(userAgent)) ||
-            (android && !/iPhone|iPad|iPod/i.test(userAgent))),
-      );
       this.applyInitialHelpSectionHash();
     });
   }
@@ -182,7 +153,18 @@ export class HelpComponent implements AfterViewInit {
     }
     this.initialHashApplied = true;
     // Nach scrollPositionRestoration: 'top' und Focus-Trap-Init den Abschnitt ansteuern.
-    setTimeout(() => this.focusHelpSection(sectionId), 0);
+    setTimeout(() => {
+      if (sectionId !== 'help-device') {
+        this.focusHelpSection(sectionId);
+        return;
+      }
+      const header = document.querySelector<HTMLElement>('#help-device mat-expansion-panel-header');
+      if (!header || !this.devicePanel) return;
+      this.openingFromLink = true;
+      this.devicePanel.open();
+      this.openingFromLink = false;
+      header.focus({ preventScroll: true });
+    }, 0);
   }
 
   /**
@@ -250,12 +232,14 @@ export class HelpComponent implements AfterViewInit {
     this.participantEntryExpanded.set(sectionId === 'help-participant');
   }
 
-  private readAllowedHelpSectionHash(): HelpRoleSectionId | null {
+  private readAllowedHelpSectionHash(): HelpRoleSectionId | 'help-device' | null {
     if (!isPlatformBrowser(this.platformId) || typeof window === 'undefined') {
       return null;
     }
     const hash = window.location.hash.replace(/^#/, '');
-    return hash === 'help-host' || hash === 'help-participant' ? hash : null;
+    return hash === 'help-host' || hash === 'help-participant' || hash === 'help-device'
+      ? hash
+      : null;
   }
 
   private scrollBehavior(): ScrollBehavior {

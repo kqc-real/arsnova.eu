@@ -1,4 +1,5 @@
-import * as device from './device-check';
+import { DeviceCheckService } from '../../core/device-check.service';
+import * as device from '../../core/device-check';
 import { Location } from '@angular/common';
 import { Component, LOCALE_ID } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
@@ -430,43 +431,6 @@ describe('HelpComponent', () => {
     }
   });
 
-  function identifyDevice(userAgent: string, maxTouchPoints: number): void {
-    const simulated = Object.create(navigator, {
-      userAgent: { value: userAgent },
-      maxTouchPoints: { value: maxTouchPoints },
-    });
-    vi.stubGlobal('navigator', simulated);
-  }
-
-  it.each([
-    ['Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)', 5, true],
-    ['Mozilla/5.0 (iPad; CPU OS 17_0 like Mac OS X)', 5, true],
-    ['Mozilla/5.0 (iPod touch; CPU iPhone OS 15_0 like Mac OS X)', 5, true],
-    ['Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15)', 5, false],
-    ['Mozilla/5.0 (Linux; Android 15)', 5, true],
-    ['Mozilla/5.0 (Linux; Android 7.1.2; Nexus 6P Build/N2G48C) Chrome/119.0 Mobile', 1, true],
-    [
-      'Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 Chrome/138.0.0.0 Safari/537.36',
-      5,
-      true,
-    ],
-    ['Mozilla/5.0 (Android 9; Tablet; rv:138.0) Gecko/138.0 Firefox/138.0', 5, true],
-    ['Mozilla/5.0 (Linux; Android 10; K)', 0, false],
-    ['Mozilla/5.0 (Linux; Android 10; iPad)', 5, false],
-    ['Mozilla/5.0 (iPhone; Android 10)', 5, false],
-    ['Mozilla/5.0 (X11; Linux x86_64) Android', 5, false],
-    ['Mozilla/5.0 (Windows NT 10.0)', 10, false],
-    ['Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)', 0, false],
-    ['', 5, false],
-  ] as const)(
-    'zeigt die Gerätefrage nur bei klarer iOS- oder Android-Kennung (%s, %i)',
-    async (ua, touch, shown) => {
-      identifyDevice(ua, touch);
-      const fixture = await createFixture();
-      expect(!!fixture.nativeElement.querySelector('.help-device')).toBe(shown);
-    },
-  );
-
   const available = {
     basics: true,
     live: true,
@@ -476,6 +440,26 @@ describe('HelpComponent', () => {
     copy: true,
     download: true,
   };
+  it.each([true, false])(
+    'öffnet den Direktlink mit Fokus und nur einer Prüfung (Startseite: %s)',
+    async (fromHome) => {
+      const check = vi.spyOn(device, 'checkDevice').mockResolvedValue(available);
+      if (fromHome) await TestBed.inject(DeviceCheckService).run();
+      window.history.replaceState(window.history.state, '', '/de/help#help-device');
+      const fixture = await createFixture();
+      await new Promise((resolve) => setTimeout(resolve, 10));
+      fixture.detectChanges();
+      await fixture.whenStable();
+      const panel = fixture.nativeElement.querySelector('.help-device') as HTMLElement;
+      expect(document.activeElement).toBe(panel.querySelector('mat-expansion-panel-header'));
+      expect(panel.querySelector('mat-expansion-panel-header')?.getAttribute('aria-expanded')).toBe(
+        'true',
+      );
+      expect(panel.querySelector('details')?.open).toBe(false);
+      expect(check).toHaveBeenCalledOnce();
+    },
+  );
+
   it.each([
     [{}, 'Alle geprüften Funktionen'],
     [{ fullscreen: false }, 'Zusatzfunktionen'],
@@ -488,7 +472,6 @@ describe('HelpComponent', () => {
   ] as const)(
     'prüft erst beim Öffnen und zeigt Einzelheiten auf Wunsch (%j)',
     async (changes, text) => {
-      identifyDevice('Mozilla/5.0 (Linux; Android 10; K) Chrome/138.0.0.0 Mobile', 5);
       const check = vi.spyOn(device, 'checkDevice').mockResolvedValue({ ...available, ...changes });
       const fixture = await createFixture();
       const panel = fixture.nativeElement.querySelector('.help-device') as HTMLElement;
@@ -511,7 +494,6 @@ describe('HelpComponent', () => {
   );
 
   it('verwirft verspätete Ergebnisse nach Schließen und erneutem Öffnen', async () => {
-    identifyDevice('Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)', 5);
     let finish!: (value: device.DeviceReport) => void;
     vi.spyOn(device, 'checkDevice')
       .mockReturnValueOnce(
@@ -537,7 +519,6 @@ describe('HelpComponent', () => {
   });
 
   it('zeigt erst nach der Alterswahl genau die passende Nutzungsempfehlung', async () => {
-    identifyDevice('Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)', 5);
     vi.spyOn(device, 'checkDevice').mockResolvedValue({ ...available, database: null });
     const fixture = await createFixture();
     const scrollRoot = fixture.nativeElement as HTMLElement;
@@ -580,7 +561,7 @@ describe('HelpComponent', () => {
     const fixture = await createFixture();
     const root = fixture.nativeElement as HTMLElement;
     const panels = root.querySelectorAll('mat-expansion-panel.help-panel');
-    expect(panels.length).toBe(19);
+    expect(panels.length).toBe(20);
     expect(root.querySelectorAll('mat-expansion-panel mat-expansion-panel').length).toBe(0);
     expect(root.querySelectorAll('mat-accordion').length).toBe(5);
     expect(root.textContent).toContain('Wie steuere ich die Session vom Smartphone?');
@@ -592,7 +573,7 @@ describe('HelpComponent', () => {
     const fixture = await createFixture();
     const root = fixture.nativeElement as HTMLElement;
     const panels = root.querySelectorAll('mat-expansion-panel.help-panel');
-    expect(panels.length).toBe(19);
+    expect(panels.length).toBe(20);
     for (const panel of Array.from(panels)) {
       expect(panel.classList.contains('mat-expanded')).toBe(false);
     }

@@ -589,8 +589,13 @@ html .mdc-text-field__input[type='month']::-webkit-calendar-picker-indicator {
 :root {
   --app-color-success-bg: var(--mat-sys-secondary-container);
   --app-color-success-fg: var(--mat-sys-on-secondary-container);
-  --app-status-healthy: light-dark(#16a34a, #4ade80);
-  --app-status-busy: light-dark(#f59e0b, #fbbf24);
+  --app-status-ink: #101510;
+  --app-status-healthy: #16a34a;
+  --app-status-busy: #f59e0b;
+  @supports (color: light-dark(black, white)) {
+    --app-status-healthy: light-dark(#16a34a, #4ade80);
+    --app-status-busy: light-dark(#f59e0b, #fbbf24);
+  }
   --app-color-danger-bg: var(--mat-sys-error-container);
   --app-color-danger-fg: var(--mat-sys-on-error-container);
   --arsnova-bar-correct: light-dark(#2e7d32, #66bb6a);

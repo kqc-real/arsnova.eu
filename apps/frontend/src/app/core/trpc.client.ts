@@ -311,15 +311,17 @@ let activeWsBindingFingerprint = createWsConnectionParamsFingerprint(
   isBrowser ? createWsConnectionParams() : null,
 );
 let bindingRefreshPromise: Promise<void> = Promise.resolve();
-const wsClient = isBrowser
-  ? createWSClient({
-      url: getTrpcWsUrl(),
-      connectionParams: createWsConnectionParams,
-      retryDelayMs,
-      /** Erst bei erster Subscription verbinden – vermeidet Konsolen-Fehler ohne Backend (z. B. Lighthouse). */
-      lazy: { enabled: true, closeMs: 60_000 },
-    })
-  : null;
+// Keep the start page and device guide usable when live sessions are unsupported.
+const wsClient =
+  isBrowser && typeof WebSocket === 'function'
+    ? createWSClient({
+        url: getTrpcWsUrl(),
+        connectionParams: createWsConnectionParams,
+        retryDelayMs,
+        /** Erst bei erster Subscription verbinden – vermeidet Konsolen-Fehler ohne Backend (z. B. Lighthouse). */
+        lazy: { enabled: true, closeMs: 60_000 },
+      })
+    : null;
 
 /**
  * Schließt eine wiederverwendete physische Verbindung kontrolliert, sobald

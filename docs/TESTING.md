@@ -923,20 +923,33 @@ Für jede Altersgruppe Modell, Modelljahr, Betriebssystem, Browser, geprüfte
 Abläufe und Ergebnis festhalten. Browseremulation und Tests auf echten Geräten
 getrennt ausweisen.
 
-Die Qualitätsziele gelten plattformübergreifend. In »Hilfe & Einstieg«
-erscheint die Geräteprüfung nur bei Touch-Unterstützung und einer ausdrücklichen
-iPhone-, iPad-, iPod- oder Android-Kennung. Auch Android-Tablets ohne den Zusatz
-»Mobile« berücksichtigen. Bei einer Mac-Kennung bleibt die gesamte Abfrage auch
-auf einem iPad im Desktopmodus verborgen. Für Windows, macOS, ChromeOS, unbekannte
-oder widersprüchliche Angaben sowie beim serverseitigen Rendern keine Abfrage
-anzeigen. Die Versionszahl dient weder zur Altersschätzung noch zur Freigabe.
-So meldete das Pixel mit Android 17 im Browser »Android 10«.
+### Geräteampel auf der Startseite und lokale Prüfung in der Hilfe
 
-### Lokale Geräteprüfung in der Hilfe
+Die Geräteampel gilt unabhängig von Gerätekennung und Touch-Unterstützung.
+Die Prüfung startet nach dem Rendern der Startseite im Browser, ohne den
+Beitritt abzuwarten oder zu sperren. Keine Prüfung beim serverseitigen Rendern.
+Die Prüfung leitet kein Alter aus der Browserkennung ab. So meldete das
+Pixel mit Android 17 im Browser »Android 10«.
 
-- Erst beim Öffnen prüfen. Bei 320 px und vergrößerter Schrift mit Tastatur
-  und Touch den Fokus am aufklappbaren Titel und die Statusmeldung prüfen.
-  Erst auf Wunsch dürfen die sieben Einzelergebnisse sichtbar werden.
+| Signal                   | Bedingung                                                          |
+| ------------------------ | ------------------------------------------------------------------ |
+| Grün mit Häkchen         | Alle sieben geprüften Voraussetzungen sind erfüllt.                |
+| Gelb mit Ausrufezeichen  | Einschränkungen beim Speichern oder bei Zusatzfunktionen.          |
+| Rot mit Kreuz            | Grundlagen der Darstellung, des Datenabrufs oder WebSocket fehlen. |
+| Neutral mit Fragezeichen | Prüfung läuft oder das Ergebnis ist unklar.                        |
+
+- Auf der Startseite aller fünf Sprachen beide Presets in Hell, Dunkel und
+  System prüfen. Zusätzlich erzwungene Farben und reduzierte Bewegung testen.
+  Bei 320, 375, 840 und 1200 px mit TEST-Abzeichen und ungelesenen Meldungen
+  auf Überlappungen achten. 44 × 44 CSS-Pixel große Zielfläche, Tooltip bei
+  Maus und Tastatur, sichtbaren Fokus und verständlichen Linknamen prüfen.
+- Per Touch oder Enter die lokalisierte Hilfe mit `#help-device` öffnen.
+  Der Titel des geöffneten Abschnitts muss sichtbar und fokussiert sein.
+  Eine laufende oder abgeschlossene Prüfung von der Startseite übernehmen.
+  Keine Ampel auf Unterseiten. Ohne voriges Ergebnis beim Direkteinstieg
+  mit Fragment prüfen. Beim normalen Aufruf der Hilfe erst beim Aufklappen
+  prüfen. Die sieben Einzelheiten bleiben bis zur Nachfrage eingeklappt.
+  Ergebnis bei 200 % Schriftgröße und mit Screenreader prüfen.
 - CSS Grid und Flexbox, Fetch und AbortController sowie die Schnittstellen für
   WebSocket, Zwischenablage, Vollbild und Download auf Verfügbarkeit prüfen.
   Keine Verbindung aufbauen, Berechtigung erfragen, Zwischenablage verändern,
@@ -951,7 +964,7 @@ So meldete das Pixel mit Android 17 im Browser »Android 10«.
   Altersfrage einblenden. Alle fünf Antworten prüfen. Nur die gewählte
   Empfehlung anzeigen und für Screenreader ankündigen.
 - Während der Prüfung schließen und erneut öffnen. Die neue Prüfung darf
-  kein altes Ergebnis übernehmen. Weder Ergebnis noch Altersangabe speichern
+  kein altes Ergebnis übernehmen. Weder Ergebnis noch Altersangabe dauerhaft speichern
   oder übermitteln. Keine Funktion sperren.
 
 ### Android und ältere Chrome-Versionen

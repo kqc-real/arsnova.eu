@@ -1,4 +1,4 @@
-import { isDocumentFullscreenEnterAvailable } from '../../core/document-fullscreen.util';
+import { isDocumentFullscreenEnterAvailable } from './document-fullscreen.util';
 
 function canStore(key: string): boolean {
   try {

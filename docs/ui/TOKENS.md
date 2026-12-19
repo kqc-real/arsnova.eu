@@ -39,6 +39,7 @@ Aktuell globale Tokens in `styles.scss`:
 | `--app-color-warning-fg`       | Text/Icon auf Warn-/Hinweisfläche                         | `--mat-sys-on-surface-variant`                                       |
 | `--app-test-bg`                | Kennfläche der Testinstanz                                | `#ffad42`                                                            |
 | `--app-test-fg`                | Text und Symbole der Testinstanz                          | `#241500`                                                            |
+| `--app-status-ink`             | Dunkle Zeichen auf grünem und gelbem Ampelpunkt           | Fester Kontrastwert für beide Farbschemata                           |
 | `--app-status-healthy`         | Grüner Betriebsstatus (Dots, Legend, Last-Badge)          | dokumentierte `light-dark(...)`-Ausnahme                             |
 | `--app-status-busy`            | Gelb/Amber für Last-/Busy-Zustand (Dots, Legend, Badge)   | dokumentierte `light-dark(...)`-Ausnahme                             |
 | `--app-rating-star`            | Bewertungssterne                                          | dokumentierte `light-dark(...)`-Ausnahme                             |

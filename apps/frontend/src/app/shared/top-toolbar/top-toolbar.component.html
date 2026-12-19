@@ -3,7 +3,7 @@
   [class.top-toolbar--scrolled]="scrolled"
   role="banner"
 >
-  <div class="top-toolbar__row">
+  <div class="top-toolbar__row" [class.top-toolbar__row--home]="home()">
     <div class="top-toolbar__start">
       <a
         [routerLink]="localizedPath('/')"
@@ -53,6 +53,36 @@
         >
           <mat-icon aria-hidden="true">campaign</mat-icon>
         </button>
+      }
+      @if (home()) {
+        <a
+          class="top-toolbar__device"
+          [routerLink]="localizedPath('/help')"
+          fragment="help-device"
+          [attr.data-status]="deviceStatus()"
+          [matTooltip]="deviceLabels[deviceStatus()]"
+          [attr.aria-label]="deviceLabels.open + '. ' + deviceLabels[deviceStatus()]"
+        >
+          <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+            <circle cx="8" cy="8" r="7.25" stroke="currentColor" />
+            <g fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              @switch (deviceStatus()) {
+                @case ('ready') {
+                  <path d="M4.5 8l2.4 2.5 4.7-5" />
+                }
+                @case ('limited') {
+                  <path d="M8 4.3v4.4 M8 11.6v.1" />
+                }
+                @case ('participation') {
+                  <path d="M5.2 5.2l5.6 5.6 M10.8 5.2l-5.6 5.6" />
+                }
+                @default {
+                  <path d="M5.8 6a2.2 2.2 0 1 1 3.4 1.8Q8 8.5 8 9.4 M8 11.9v.1" />
+                }
+              }
+            </g>
+          </svg>
+        </a>
       }
     </div>
 
