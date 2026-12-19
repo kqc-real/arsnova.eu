@@ -4032,6 +4032,39 @@ describe('HomeComponent', () => {
       expect(fixture.componentInstance.motd()).toBeNull();
     });
 
+    it.each([false, true])(
+      'schützt den schmalen Einstieg vor dem Idle-Callback und nach Reload (Reload-Marker: %s)',
+      async (suppressReload) => {
+        const { trpc } = await import('../../core/trpc.client');
+        const {
+          markMotdOverlayReloadSuppress,
+          MOTD_SUPPRESS_OVERLAY_AFTER_RELOAD_KEY,
+          MOTD_MOBILE_FIRST_HOME_SESSION_KEY,
+        } = await import('../../core/motd-storage');
+        if (suppressReload) markMotdOverlayReloadSuppress();
+        let width = 390;
+        vi.stubGlobal('matchMedia', (query: string) => ({
+          matches: query === '(max-width: 599px)' && width <= 599,
+          addEventListener: vi.fn(),
+          removeEventListener: vi.fn(),
+        }));
+        vi.stubGlobal('requestIdleCallback', undefined);
+        const first = createHomeFixture();
+        first.detectChanges();
+        expect(sessionStorage.getItem(MOTD_MOBILE_FIRST_HOME_SESSION_KEY)).toBe('1');
+        width = 900;
+        await vi.advanceTimersByTimeAsync(1700);
+        expect(sessionStorage.getItem(MOTD_SUPPRESS_OVERLAY_AFTER_RELOAD_KEY)).toBeNull();
+        expect(first.componentInstance.motd()).toBeNull();
+        first.destroy();
+        const reload = createHomeFixture();
+        reload.detectChanges();
+        await vi.advanceTimersByTimeAsync(1700);
+        expect(reload.componentInstance.motd()).toBeNull();
+        expect(trpc.motd.getCurrent.query).not.toHaveBeenCalled();
+      },
+    );
+
     it('zeigt MOTD auf Mobilgeräten nach einem späteren Besuch', async () => {
       vi.stubGlobal('matchMedia', vi.fn().mockReturnValue({ matches: true }));
       localStorage.setItem('arsnova-motd-mobile-home-seen', '1');
@@ -4461,6 +4494,82 @@ describe('HomeComponent', () => {
       overlay.remove();
     });
 
+    it.each([false, true])(
+      'verwirft die Vormerkung sofort beim Archivbesuch (Speicher voll: %s)',
+      async (full) => {
+        const { trpc } = await import('../../core/trpc.client');
+        vi.mocked(trpc.motd.getCurrent.query).mockResolvedValueOnce({
+          motd: {
+            id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+            contentVersion: 7,
+            markdown: 'Meldung',
+            endsAt: '2099-12-31T12:00:00.000Z',
+          },
+        });
+        const toolbar = document.createElement('app-top-toolbar');
+        const news = document.createElement('button');
+        const next = document.createElement('button');
+        toolbar.append(news);
+        document.body.append(toolbar, next);
+        try {
+          news.focus();
+          const comp = createHomeComponent();
+          const header = TestBed.inject(MotdHeaderStateService);
+          header.beginOverlayDecision();
+          await comp['loadMotdOverlay']();
+          expect(comp['pendingToolbarDeferredMotd']).not.toBeNull();
+          expect(header.blocksUpdateNotice()).toBe(true);
+          if (full) {
+            vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+              throw new DOMException('Voll', 'QuotaExceededError');
+            });
+          }
+          header.acknowledgeUnseenCurrentMotd();
+          news.blur();
+          news.focus();
+          expect(document.activeElement).toBe(news);
+          expect(header.blocksUpdateNotice()).toBe(false);
+          expect(comp['pendingToolbarDeferredMotd']).toBeNull();
+          expect(comp['toolbarMotdFocusListener']).toBeNull();
+          next.focus();
+          vi.advanceTimersByTime(300);
+          expect(comp.motd()).toBeNull();
+          expect(header.blocksUpdateNotice()).toBe(false);
+          expect(document.activeElement).toBe(next);
+          await comp['loadMotdOverlay']();
+          expect(comp.motd()).toBeNull();
+        } finally {
+          toolbar.remove();
+          next.remove();
+        }
+      },
+    );
+
+    it('verwirft eine erst nach dem Archivbesuch eintreffende Antwort auch bei voller Quota', async () => {
+      const { trpc } = await import('../../core/trpc.client');
+      vi.mocked(trpc.motd.getCurrent.query).mockResolvedValueOnce({
+        motd: {
+          id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+          contentVersion: 7,
+          markdown: 'Meldung',
+          endsAt: '2099-12-31T12:00:00.000Z',
+        },
+      });
+      const comp = createHomeComponent();
+      const header = TestBed.inject(MotdHeaderStateService);
+      header.beginOverlayDecision();
+      const loading = comp['loadMotdOverlay']();
+      expect(trpc.motd.getCurrent.query).toHaveBeenCalledTimes(1);
+      vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+        throw new DOMException('Voll', 'QuotaExceededError');
+      });
+      header.acknowledgeUnseenCurrentMotd();
+      expect(header.blocksUpdateNotice()).toBe(false);
+      await loading;
+      expect(comp.motd()).toBeNull();
+      expect(header.overlayOpen()).toBe(false);
+    });
+
     it('öffnet MOTD mit Fokus-Capture wenn der Fokus nicht in der Toolbar liegt', async () => {
       const { trpc } = await import('../../core/trpc.client');
       vi.mocked(trpc.motd.getCurrent.query).mockResolvedValueOnce({
@@ -4824,11 +4933,13 @@ describe('HomeComponent', () => {
         },
       });
 
-      const comp = createHomeComponent();
-      await comp['loadMotdOverlay']();
+      vi.stubGlobal('requestIdleCallback', undefined);
+      const fixture = createHomeFixture();
+      fixture.detectChanges();
+      await vi.advanceTimersByTimeAsync(1700);
 
-      expect(vi.mocked(trpc.motd.getCurrent.query)).not.toHaveBeenCalled();
-      expect(comp.motd()).toBeNull();
+      expect(trpc.motd.getCurrent.query).not.toHaveBeenCalled();
+      expect(fixture.componentInstance.motd()).toBeNull();
     });
 
     it('unterdrückt die MOTD nach Interaktion mit der Session-Eingabe', async () => {

@@ -62,7 +62,7 @@ Der Betreiber kann **kuratierte Hinweise** an **alle Nutzer:innen** ausspielen �
   auf den Schließen-Button und Rückgabe beim Dismiss — Fallback auf die Session-Code-Eingabe nur,
   wenn sonst kein sinnvolles Fokusziel aktiv ist. Der Preset-Snackbar-Timer refokussiert die
   Session-Code-Eingabe nicht, solange MOTD oder ein Overlay den Fokus hält.
-- **Erster Handy-Besuch:** Auf schmalen Viewports (`max-width: 599px`) oder Geräten mit grobem Primärzeiger erscheint das Overlay **nicht beim ersten Startseiten-Besuch** und nicht bei Reloads derselben Browsersitzung. Teilnehmende treten in der Regel per Handy bei; der Join soll zuerst frei bleiben. Ab dem nächsten Besuch (neue Sitzung nach dem ersten Handy-Home) kann das Overlay erscheinen. **Desktop** bleibt unverändert. Das Archiv-Icon in der Toolbar ist nicht betroffen.
+- **Erster Handy-Besuch:** Auf schmalen Viewports (`max-width: 599px`) oder Geräten mit grobem Primärzeiger erscheint das Overlay **nicht beim ersten Startseiten-Besuch** und nicht bei Reloads derselben Browsersitzung. Teilnehmende treten in der Regel per Handy bei; der Join soll zuerst frei bleiben. Die Startseite erfasst den mobilen Erstbesuch sofort, bevor die verzögerte Prüfung läuft. Auch bei einer Drehung oder einem gleichzeitig anstehenden Sprachwechsel bleibt der Schutz erhalten. Ab dem nächsten Besuch (neue Sitzung nach dem ersten Handy-Home) kann das Overlay erscheinen. **Desktop** bleibt unverändert. Das Archiv-Icon in der Toolbar ist nicht betroffen.
 
 **Update-Banner vs. MOTD-Overlay** (ADR-0023):
 
@@ -80,7 +80,7 @@ flowchart TD
     J --> E
 ```
 
-- **Kein Overlay-Stapel in derselben Sitzung:** Das Auto-Overlay erscheint **höchstens einmal pro Browsersitzung**. Nach Dismiss/Ack öffnet Reload oder Rückkehr zur Startseite **in derselben Sitzung** nicht die nächstpriore andere Meldung. Eine **neue Browsersitzung** darf die dann aktuelle, noch nicht dismissed MOTD automatisch zeigen. **»Jetzt aktualisieren«** auf der Startseite löst die Sitzungssperre vor dem Reload, damit die aktuelle ungelesene MOTD nach dem Update erscheinen kann. Der PWA-Update-Banner erscheint **nicht gleichzeitig** mit einer neuen Overlay-MOTD: solange die Startseite das Auto-Overlay noch entscheidet oder es offen ist, bleibt der Banner unsichtbar; nach Dismiss darf er erscheinen. Zusätzlich bleibt er unsichtbar, solange ein Reload noch ungespeicherte Quiz- oder Teilnehmer-Eingaben, einen laufenden Blitzlicht-Klick oder ungespeicherten Text in Dialogen und der Verwaltung verwerfen würde. Ungelesene ältere Meldungen bleiben über **Badge** und **Archiv** erreichbar. Eine **höhere `contentVersion` derselben MOTD** darf erneut als Overlay erscheinen (inhaltliche Aktualisierung, ADR-0018).
+- **Kein Overlay-Stapel in derselben Sitzung:** Das Auto-Overlay erscheint **höchstens einmal pro Browsersitzung**. Nach Dismiss/Ack öffnet Reload oder Rückkehr zur Startseite **in derselben Sitzung** nicht die nächstpriore andere Meldung. Eine **neue Browsersitzung** darf die dann aktuelle, noch nicht dismissed MOTD automatisch zeigen. Auch **»Jetzt aktualisieren«** erhält diese Sperre und den Schutz beim ersten mobilen Besuch. Wer das News-Archiv über das Megafon oder die Archivseite öffnet, erhält in diesem Tab bis zum Sitzungsende keine automatische Meldung mehr. Die Startseite verwirft vorgemerkte Meldungen sofort und gibt den PWA-Updatehinweis frei, auch wenn der Fokus zum Megafon zurückkehrt. Bei vollem Sitzungsspeicher wirkt die Sperre in der laufenden App bis zum Neuladen. Der Besuch allein markiert keine Einträge als gelesen. Der PWA-Update-Banner erscheint **nicht gleichzeitig** mit einer neuen Overlay-MOTD: solange die Startseite das Auto-Overlay noch entscheidet oder es offen ist, bleibt der Banner unsichtbar; nach Dismiss darf er erscheinen. Zusätzlich bleibt er unsichtbar, solange ein Reload noch ungespeicherte Quiz- oder Teilnehmer-Eingaben, einen laufenden Blitzlicht-Klick oder ungespeicherten Text in Dialogen und der Verwaltung verwerfen würde. Ungelesene ältere Meldungen bleiben über **Badge** und **Archiv** erreichbar. Eine **höhere `contentVersion` derselben MOTD** darf erneut als Overlay erscheinen (inhaltliche Aktualisierung, ADR-0018).
 
 ### 3.6 Clientzustand (localStorage)
 
@@ -99,7 +99,7 @@ flowchart TD
   die Einzellisten (`archiveReadItems` und `archiveUnreadItems`).
 - **Schema-Version** im Key-Namespace für spätere Migration (aktuell **`arsnova-motd-v2`**).
 - Zusätzlich steuern **`arsnova-motd-mobile-home-seen`** (localStorage) und **`arsnova-motd-mobile-first-home-session`** (sessionStorage) die Unterdrückung beim ersten mobilen Startseiten-Besuch.
-- **`arsnova-motd-overlay-offered-session`** (sessionStorage) merkt, dass in dieser Browsersitzung bereits ein Auto-Overlay angeboten wurde; Reload und Rückkehr zur Startseite öffnen dann keines mehr.
+- **`arsnova-motd-overlay-offered-session`** (sessionStorage) merkt, ob in diesem Tab bereits eine automatische Meldung oder das Archiv geöffnet wurde. Die Startseite öffnet danach bis zum Sitzungsende keine weitere Meldung automatisch.
 
 ### 3.7 Nutzerinteraktionen (getrennte Dimensionen)
 

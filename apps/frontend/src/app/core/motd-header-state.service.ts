@@ -13,6 +13,7 @@ import {
   markMotdCurrentOverlaySeenThisSession,
   motdGetHeaderStateClientInput,
 } from './motd-storage';
+import { MotdOverlaySessionService } from './motd-overlay-session.service';
 import { MotdHeaderRefreshService } from './motd-header-refresh.service';
 
 /**
@@ -25,6 +26,7 @@ export class MotdHeaderStateService {
   private readonly localeId = inject(LOCALE_ID);
   private readonly document = inject(DOCUMENT);
   private readonly router = inject(Router);
+  private readonly overlaySession = inject(MotdOverlaySessionService);
   private readonly motdHeaderRefresh = inject(MotdHeaderRefreshService);
 
   /** Entprellt: mehrere Routenwechsel / Visibility-Events → eine Abfrage. */
@@ -141,6 +143,7 @@ export class MotdHeaderStateService {
 
   /** Overlay oder Archiv hat die aktuelle MOTD in dieser Sitzung gezeigt. */
   acknowledgeUnseenCurrentMotd(ref?: MotdArchiveReadItem): void {
+    this.overlaySession.suppress();
     const current = ref ?? this.activeOverlayRef();
     this.unseenCurrentMotdAcked.set(true);
     if (!current) {
