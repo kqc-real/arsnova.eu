@@ -184,7 +184,7 @@
 
 .admin-pf__detail dl {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
   gap: 0.5rem;
   margin: 0;
 }
@@ -422,4 +422,88 @@
 .cdk-overlay-pane.admin-product-feedback-dialog-panel .mat-mdc-dialog-title {
   padding: 0 0 0.35rem !important;
   margin: 0 !important;
+}
+
+.admin-pf__counts li,
+.admin-pf__context {
+  overflow-wrap: anywhere;
+}
+.admin-pf__counts strong {
+  font-variant-numeric: tabular-nums;
+}
+.admin-pf__context {
+  border-block: 1px solid var(--mat-sys-outline-variant);
+  padding-block: 0.75rem 0.25rem;
+  font: var(--mat-sys-body-medium);
+  h5,
+  p,
+  ul {
+    margin: 0;
+  }
+  h5 {
+    color: var(--mat-sys-on-surface-variant);
+    font: var(--mat-sys-label-medium);
+  }
+  ul {
+    padding-inline-start: 1.25rem;
+  }
+  ul:not(:empty) {
+    margin-block: 0.5rem;
+  }
+}
+.admin-pf__disclosure {
+  min-width: 0;
+  summary {
+    cursor: pointer;
+    color: var(--mat-sys-primary);
+    font: var(--mat-sys-label-large);
+    padding-block: 0.75rem;
+    margin-block: 0.375rem;
+    min-height: 2.75rem;
+    box-sizing: border-box;
+    &:focus-visible {
+      outline: 2px solid currentColor;
+      outline-offset: 2px;
+    }
+  }
+}
+.admin-pf__detail .admin-pf__version {
+  font-family: monospace;
+  max-inline-size: 32ch;
+  word-break: break-all;
+  text-wrap: balance;
+}
+.admin-pf__version-filter {
+  max-width: 100%;
+  min-height: 2.75rem;
+  height: auto;
+  overflow-wrap: anywhere;
+  white-space: normal;
+  font-variant-numeric: tabular-nums;
+}
+
+.admin-pf__signal {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding-block-start: 0.375rem;
+  &::before {
+    content: '';
+    flex: none;
+    width: 0.75rem;
+    height: 0.75rem;
+    border-radius: 50%;
+    border: 1px solid currentColor;
+    background: var(--mat-sys-surface-container-highest);
+  }
+  &[data-status='ready']::before {
+    background: var(--app-status-healthy);
+  }
+  &[data-status='limited']::before,
+  &[data-status='storage']::before {
+    background: var(--app-status-busy);
+  }
+  &[data-status='participation']::before {
+    background: var(--mat-sys-error);
+  }
 }

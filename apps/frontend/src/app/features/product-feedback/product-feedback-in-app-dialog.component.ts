@@ -1,3 +1,4 @@
+import { DeviceCheckService } from '../../core/device-check.service';
 import { getInstanceName } from '../../core/instance-name';
 import {
   afterNextRender,
@@ -107,8 +108,10 @@ export class ProductFeedbackInAppDialogComponent {
 
   constructor() {
     const win = this.host.nativeElement.ownerDocument.defaultView;
-    if (win)
+    if (win) {
+      inject(DeviceCheckService).ensureStarted();
       inject(DestroyRef).onDestroy(observeProductFeedbackOutbox(win, () => this.refreshOutbox()));
+    }
     bindUpdateBannerSuppression(
       inject(UpdateBannerSuppressionService),
       'product-feedback-draft',
@@ -154,8 +157,15 @@ export class ProductFeedbackInAppDialogComponent {
       message: message.data,
     };
     try {
+      const { deviceCheck, ...context } = payload.context;
       const result = await sendProductFeedback(
-        { id: this.idempotencyKey, kind: 'inAppSubmitV2', payload, createdAt: Date.now() },
+        {
+          id: this.idempotencyKey,
+          kind: 'inAppSubmitV2',
+          payload: { ...payload, context },
+          deviceCheck,
+          createdAt: Date.now(),
+        },
         (signal) => this.launcher.submitDraft(payload, signal),
       );
       this.result.set(result);

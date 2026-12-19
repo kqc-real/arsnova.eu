@@ -40192,6 +40192,94 @@
           <context context-type="sourcefile">src/app/features/session/session-host/session-host.component.ts</context>
         </context-group>
       </trans-unit>
+      <trans-unit id="admin.productFeedback.technical" datatype="html">
+        <source>Technische Details</source>
+        <target>Détails techniques</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/admin/admin-product-feedback-panel.component.html</context>
+          <context context-type="linenumber">503</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="admin.productFeedback.connection" datatype="html">
+        <source>Verbindung</source>
+        <target>Connexion</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/admin/admin-product-feedback-panel.component.html</context>
+          <context context-type="linenumber">516</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="admin.productFeedback.online" datatype="html">
+        <source>Online</source>
+        <target>En ligne</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/admin/admin-product-feedback-panel.component.html</context>
+          <context context-type="linenumber">519</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="admin.productFeedback.offline" datatype="html">
+        <source>Offline</source>
+        <target>Hors ligne</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/admin/admin-product-feedback-panel.component.html</context>
+          <context context-type="linenumber">521</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="admin.productFeedback.check.ready" datatype="html">
+        <source>Alle geprüften Funktionen verfügbar</source>
+        <target>Toutes les fonctions testées sont disponibles</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/admin/admin-product-feedback-panel.component.ts</context>
+          <context context-type="linenumber">304</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="admin.productFeedback.check.limited" datatype="html">
+        <source>Funktionen eingeschränkt</source>
+        <target>Certaines fonctions sont limitées</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/admin/admin-product-feedback-panel.component.ts</context>
+          <context context-type="linenumber">305</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="admin.productFeedback.check.storage" datatype="html">
+        <source>Speichern eingeschränkt</source>
+        <target>Enregistrement limité</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/admin/admin-product-feedback-panel.component.ts</context>
+          <context context-type="linenumber">306</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="admin.productFeedback.check.participation" datatype="html">
+        <source>Teilnahme möglicherweise eingeschränkt</source>
+        <target>La participation peut être limitée</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/admin/admin-product-feedback-panel.component.ts</context>
+          <context context-type="linenumber">307</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="admin.productFeedback.check.unknown" datatype="html">
+        <source>Prüfung unvollständig</source>
+        <target>Vérification incomplète</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/admin/admin-product-feedback-panel.component.ts</context>
+          <context context-type="linenumber">308</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="productFeedback.v2.diagnostics" datatype="html">
+        <source>Mit deiner Rückmeldung sendest du auch Angaben zu Gerät, Betriebssystem, Browser, Verbindung und App-Version sowie das Ergebnis der Geräteprüfung, falls es vorliegt.</source>
+        <target>Ton avis inclut aussi le type d’appareil, le système d’exploitation, le navigateur, l’état de la connexion, la version de l’application et, si disponibles, les résultats du test de l’appareil.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/product-feedback/product-feedback-in-app-dialog.component.html</context>
+          <context context-type="linenumber">54</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="admin.productFeedback.collectionDetails" datatype="html">
+        <source>Auswertung nach Quelle und Rolle</source>
+        <target>Répartition par source et par rôle</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/admin/admin-product-feedback-panel.component.html</context>
+          <context context-type="linenumber">125</context>
+        </context-group>
+      </trans-unit>
   </body>
   </file>
 </xliff>
