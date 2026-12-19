@@ -473,6 +473,15 @@
   word-break: break-all;
   text-wrap: balance;
 }
+.admin-pf__version-filter {
+  max-width: 100%;
+  min-height: 2.75rem;
+  height: auto;
+  overflow-wrap: anywhere;
+  white-space: normal;
+  font-variant-numeric: tabular-nums;
+}
+
 .admin-pf__signal {
   display: flex;
   align-items: center;

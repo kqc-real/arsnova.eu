@@ -1132,6 +1132,8 @@ Prisma-Schema lokal: `npx prisma validate` (in CI ohne DB).
 ### Produktfeedback und Geräteampel
 
 - In-App-Feedback in allen fünf Sprachen mit und ohne abgeschlossene Geräteprüfung senden. Offline zwischenspeichern und nach dem Wiederverbinden kontrollieren, dass die ursprünglichen Prüfergebnisse erhalten bleiben.
+- Offline mit Geräteprüfung vormerken, mit der vorherigen V2-Version zustellen und erneut aktualisieren. Genau eine Meldung mit unveränderter Vorgangs-ID und Text erwarten. Ohne Rollback muss der Prüfstand beim Versand erhalten bleiben.
+- In beiden Versionsübersichten einen verkürzten Build-Hash per Tastatur und Touch auswählen. Der Filter muss die vollständige Kennung übernehmen und alle fünf Testmeldungen dieses Builds anzeigen.
 - Im Admin-Postfach Kontextzeile, Abstand zwischen Browser und Hauptversion sowie zwischen Bezeichnungen und Zahlen prüfen. Filter und technische Details per Tastatur öffnen und schließen. Bei 320 CSS-Pixeln auch mit langem Commit-Hash auf Umbruch achten.
 - Ampel und Statustext mit der Startseite vergleichen. Fehlende Live-Unterstützung, eingeschränkten Speicher, fehlendes Vollbild und ungeklärte IndexedDB einzeln prüfen. Altdaten ohne Prüfstand dürfen keine Ampel erhalten.
 - Version gegen `APP_VERSION`, ersatzweise `GITHUB_SHA`, validierte Client-Version oder Paketversion prüfen. Keine Prüfdaten in Listen, Issue-Entwürfen oder LLM-Exporten ausgeben.

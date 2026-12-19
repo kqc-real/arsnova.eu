@@ -7,7 +7,8 @@ import type { AdminProductFeedbackDetail } from '@arsnova/shared-types';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AdminProductFeedbackPanelComponent } from './admin-product-feedback-panel.component';
 
-const { getDetail, createIssueDraft, publishIssue, updateTriage } = vi.hoisted(() => ({
+const { list, getDetail, createIssueDraft, publishIssue, updateTriage } = vi.hoisted(() => ({
+  list: vi.fn(),
   getDetail: vi.fn(),
   createIssueDraft: vi.fn(),
   publishIssue: vi.fn(),
@@ -17,6 +18,7 @@ vi.mock('../../core/trpc.client', () => ({
   trpc: {
     admin: {
       productFeedback: {
+        list: { query: list },
         getDetail: { query: getDetail },
         createIssueDraft: { mutate: createIssueDraft },
         publishIssue: { mutate: publishIssue },
@@ -77,6 +79,24 @@ describe('AdminProductFeedbackPanelComponent formatting', () => {
     expect(component.deviceStatus({ ...report, storage: false })).toBe('storage');
     expect(component.deviceStatus({ ...report, live: false })).toBe('participation');
   });
+  it('übernimmt zur Kurzform die volle Build-ID und findet alle fünf Meldungen', async () => {
+    const version = '71d911bd654a4e3f53b869e84348d0a1e2d5a15b';
+    const items = Array.from({ length: 5 }, (_, i) => ({ id: String(i), appVersion: version }));
+    list.mockImplementationOnce(async ({ appVersion }) => ({
+      items: items.filter((i) => i.appVersion === appVersion),
+      nextCursor: null,
+    }));
+    const filters = document.createElement('details');
+    const field = document.createElement('input');
+    field.scrollIntoView = vi.fn();
+    filters.append(field);
+    expect(component.compactVersion(version)).toBe('71d911bd654a');
+    component.filterByVersion(version, filters, field);
+    expect(filters.open).toBe(true);
+    expect(component.inboxAppVersionFilter).toBe(version);
+    await vi.waitFor(() => expect(component.inbox()).toEqual(items));
+  });
+
   it('kürzt nur lange Build-Hashes in der Übersicht', () => {
     expect(component.compactVersion('0123456789abcdef'.repeat(2) + '01234567')).toBe(
       '0123456789ab',

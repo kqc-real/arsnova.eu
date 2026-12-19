@@ -7,7 +7,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ProductFeedbackInAppDialogComponent } from './product-feedback-in-app-dialog.component';
 import { ProductFeedbackLauncherService } from './product-feedback-launcher.service';
 import { UpdateBannerSuppressionService } from '../../core/update-banner-suppression.service';
-import { loadProductFeedbackOutbox } from './product-feedback-storage';
+import { ProductFeedbackInAppContextSchema } from '@arsnova/shared-types';
+import {
+  flushProductFeedbackOutbox,
+  loadProductFeedbackOutbox,
+  removeProductFeedbackOutboxItem,
+} from './product-feedback-storage';
 
 describe('ProductFeedbackInAppDialogComponent', () => {
   const submitDraft = vi.fn();
@@ -268,6 +273,48 @@ describe('ProductFeedbackInAppDialogComponent', () => {
         }),
       }),
     ]);
+  });
+
+  it('stellt eine Offline-Abgabe mit Geräteprüfung beim Rollback genau einmal unter derselben ID zu', async () => {
+    const online = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+    const report = {
+      basics: true,
+      live: true,
+      storage: true,
+      database: null,
+      copy: true,
+      fullscreen: false,
+      download: true,
+    };
+    const launcher = TestBed.inject(ProductFeedbackLauncherService);
+    vi.spyOn(launcher, 'buildContext').mockReturnValue({
+      ...context,
+      deviceCheck: report,
+    } as ReturnType<typeof launcher.buildContext>);
+    const component = TestBed.createComponent(
+      ProductFeedbackInAppDialogComponent,
+    ).componentInstance;
+    component.message.set('Offline-Text');
+    await component.submit();
+    const [item] = JSON.parse(localStorage.getItem('productFeedback:outbox:v2')!);
+    expect(item.deviceCheck).toEqual(report);
+    expect(item.payload.idempotencyKey).toBe(item.id);
+    online.mockReturnValue(true);
+    // The previous client sends exactly the stored payload and removes it on success.
+    const legacy = ProductFeedbackInAppContextSchema.omit({ deviceCheck: true });
+    const stored: unknown[] = [];
+    const send = vi.fn(async (payload: Record<string, unknown>) => {
+      legacy.parse(payload['context']);
+      stored.push([payload['idempotencyKey'], payload['message']]);
+    });
+    await send(item.payload);
+    removeProductFeedbackOutboxItem(item.id);
+    await flushProductFeedbackOutbox(
+      { submit: vi.fn(), followUp: vi.fn(), inAppSubmitV2: send },
+      { retryNow: true },
+    );
+    expect(stored).toEqual([[item.id, 'Offline-Text']]);
+    expect(loadProductFeedbackOutbox()).toEqual([]);
   });
 
   it('schützt einen aktiven Entwurf vor PWA-Updates', () => {

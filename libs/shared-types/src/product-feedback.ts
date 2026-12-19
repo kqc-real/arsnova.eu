@@ -568,6 +568,7 @@ export type ProductFeedbackInAppChallengeInput = z.infer<
 >;
 
 export const ProductFeedbackInAppChallengeOutputSchema = z.object({
+  supportsDeviceCheck: z.boolean().optional(),
   challengeToken: z.string().min(32).max(128),
   expiresAt: z.string().datetime(),
 });

@@ -10,6 +10,16 @@ import {
   resolveProductFeedbackRouteGroup,
 } from './product-feedback-launcher.service';
 
+const { challenge, submit } = vi.hoisted(() => ({ challenge: vi.fn(), submit: vi.fn() }));
+vi.mock('../../core/trpc.client', () => ({
+  trpc: {
+    productFeedback: {
+      getInAppChallenge: { mutate: challenge },
+      submitInAppV2: { mutate: submit },
+    },
+  },
+}));
+
 describe('ProductFeedbackLauncher route context', () => {
   it('sichert den Prüfstand und die Paketversion beim Absenden ohne auf die Prüfung zu warten', () => {
     TestBed.configureTestingModule({ providers: [provideRouter([])] });
@@ -33,6 +43,43 @@ describe('ProductFeedbackLauncher route context', () => {
     expect(context.appVersion).toBe(version);
     expect(context).not.toHaveProperty('userAgent');
   });
+  it('sendet die Prüfung nur nach Zusage und behält bei gemischten Replikaten die Vorgangs-ID', async () => {
+    TestBed.configureTestingModule({ providers: [provideRouter([])] });
+    const launcher = TestBed.inject(ProductFeedbackLauncherService);
+    const deviceCheck = {
+      basics: true,
+      live: true,
+      storage: true,
+      database: true,
+      copy: true,
+      fullscreen: false,
+      download: true,
+    };
+    const context = launcher.buildContext(launcher.resolveLaunchContext());
+    const draft = {
+      role: 'GENERAL' as const,
+      idempotencyKey: crypto.randomUUID(),
+      message: 'Test',
+      context: { ...context, deviceCheck },
+    };
+    const token = { challengeToken: 'a'.repeat(43) };
+    challenge
+      .mockResolvedValueOnce(token)
+      .mockResolvedValue({ ...token, supportsDeviceCheck: true });
+    submit.mockResolvedValue({ ok: true });
+    await launcher.submitDraft(draft);
+    expect(submit.mock.calls[0][0]).toEqual({ ...draft, ...token, context });
+    expect(submit.mock.calls[0][0].context).not.toHaveProperty('deviceCheck');
+    submit.mockRejectedValueOnce({ data: { code: 'BAD_REQUEST' } });
+    await launcher.submitDraft(draft);
+    expect(submit.mock.calls[1][0]).toEqual({ ...draft, ...token });
+    expect(submit.mock.calls[2][0]).toEqual(submit.mock.calls[0][0]);
+    const error = { data: { code: 'FORBIDDEN' } };
+    submit.mockRejectedValueOnce(error);
+    await expect(launcher.submitDraft(draft)).rejects.toBe(error);
+    expect(submit).toHaveBeenCalledTimes(4);
+  });
+
   it.each([
     ['/de/session/ABC123/vote', 'SESSION_VOTE', 'PARTICIPANT'],
     ['/en/session/ABC123/host', 'SESSION_HOST', 'HOST'],

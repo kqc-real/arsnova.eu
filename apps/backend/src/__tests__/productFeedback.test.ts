@@ -823,6 +823,7 @@ describe('productFeedback router', () => {
       const first = await publicCaller.getInAppChallenge(input);
       const second = await publicCaller.getInAppChallenge(input);
       expect(first.challengeToken).toHaveLength(43);
+      expect(first.supportsDeviceCheck).toBe(true);
       expect(second).toEqual(first);
     },
   );

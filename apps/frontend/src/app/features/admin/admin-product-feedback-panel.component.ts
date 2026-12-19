@@ -265,6 +265,14 @@ export class AdminProductFeedbackPanelComponent implements OnInit {
     ].filter(Boolean).length;
   }
 
+  filterByVersion(version: string, filters: HTMLDetailsElement, input: HTMLInputElement): void {
+    this.inboxAppVersionFilter = version;
+    filters.open = true;
+    this.onInboxFiltersChanged();
+    input.focus();
+    input.scrollIntoView({ block: 'center' });
+  }
+
   compactVersion(version: string): string {
     return /^[a-f0-9]{40,64}$/i.test(version) ? version.slice(0, 12) : version;
   }

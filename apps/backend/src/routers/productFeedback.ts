@@ -515,7 +515,9 @@ export const productFeedbackRouter = router({
         challengeToken: string;
         expiresAt: string;
       }>('inAppChallenge', input.idempotencyKey);
-      if (cached && Date.parse(cached.expiresAt) > Date.now() + 1_000) return cached;
+      if (cached && Date.parse(cached.expiresAt) > Date.now() + 1_000) {
+        return { ...cached, supportsDeviceCheck: true };
+      }
 
       const output = await createInAppChallenge(input.idempotencyKey);
       await setIdempotentResult(
@@ -524,7 +526,7 @@ export const productFeedbackRouter = router({
         output,
         PRODUCT_FEEDBACK_IN_APP_CHALLENGE_TTL_SECONDS,
       );
-      return output;
+      return { ...output, supportsDeviceCheck: true };
     }),
 
   submitInAppV2: publicProcedure

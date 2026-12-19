@@ -5,6 +5,7 @@
 import {
   PRODUCT_FEEDBACK_INVITE_TTL_SECONDS,
   PRODUCT_FEEDBACK_OUTBOX_RETENTION_DAYS,
+  type ProductFeedbackDeviceCheck,
   type ProductFeedbackDeviceClass,
   type ProductFeedbackInAppSubmitInput,
   type ProductFeedbackRole,
@@ -34,6 +35,8 @@ export type ProductFeedbackOutboxItem = {
   id: string;
   kind: 'submit' | 'followUp' | 'inAppSubmit' | 'inAppFollowUp' | 'submitV2' | 'inAppSubmitV2';
   payload: Record<string, unknown>;
+  // Older V2 clients replay payload verbatim. Keep optional diagnostics outside it.
+  deviceCheck?: ProductFeedbackDeviceCheck;
   createdAt: number;
   expired?: boolean;
   failed?: true;
@@ -511,7 +514,12 @@ export async function flushProductFeedbackOutbox(
     if (typeof navigator !== 'undefined' && !navigator.onLine) break;
     sending.add(item.id);
     try {
-      await send(item.payload);
+      const context = item.payload['context'];
+      const payload =
+        item.kind === 'inAppSubmitV2' && item.deviceCheck && context && typeof context === 'object'
+          ? { ...item.payload, context: { ...context, deviceCheck: item.deviceCheck } }
+          : item.payload;
+      await send(payload);
       completeOutboxItem(item);
     } catch (error) {
       recordOutboxFailure(item, error);

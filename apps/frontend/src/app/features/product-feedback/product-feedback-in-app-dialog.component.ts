@@ -157,8 +157,15 @@ export class ProductFeedbackInAppDialogComponent {
       message: message.data,
     };
     try {
+      const { deviceCheck, ...context } = payload.context;
       const result = await sendProductFeedback(
-        { id: this.idempotencyKey, kind: 'inAppSubmitV2', payload, createdAt: Date.now() },
+        {
+          id: this.idempotencyKey,
+          kind: 'inAppSubmitV2',
+          payload: { ...payload, context },
+          deviceCheck,
+          createdAt: Date.now(),
+        },
         (signal) => this.launcher.submitDraft(payload, signal),
       );
       this.result.set(result);

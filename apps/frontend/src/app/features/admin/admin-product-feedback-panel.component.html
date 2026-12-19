@@ -240,7 +240,16 @@
             <ul class="admin-pf__bars admin-pf__counts">
               @for (bucket of triage.byAppVersion; track bucket.key) {
                 <li class="admin-pf__bar-meta">
-                  <span [title]="bucket.key">{{ compactVersion(bucket.key) }}</span
+                  <button
+                    type="button"
+                    matButton
+                    class="admin-pf__version-filter"
+                    [title]="bucket.key"
+                    (click)="filterByVersion(bucket.key, inboxFilters, versionFilter)"
+                  >
+                    <span class="sr-only" i18n="@@admin.productFeedback.inboxFilters"
+                      >Rückmeldungen filtern</span
+                    >&ngsp;{{ compactVersion(bucket.key) }}</button
                   >&ngsp;<strong>{{ bucket.count }}</strong>
                 </li>
               }
@@ -250,7 +259,7 @@
       </div>
     }
 
-    <details class="admin-pf__disclosure">
+    <details #inboxFilters class="admin-pf__disclosure">
       <summary>
         <span i18n="@@admin.productFeedback.inboxFilters">Rückmeldungen filtern</span>
         @if (activeInboxFilters) {
@@ -331,6 +340,7 @@
           <input
             matInput
             [(ngModel)]="inboxAppVersionFilter"
+            #versionFilter
             name="pfInboxAppVersion"
             maxlength="64"
             (change)="onInboxFiltersChanged()"
@@ -1026,7 +1036,17 @@
                 @for (b of s.byAppVersion; track b.key) {
                   <li>
                     <div class="admin-pf__bar-meta">
-                      <span [title]="b.key">{{ compactVersion(b.key) }}</span>
+                      <button
+                        type="button"
+                        matButton
+                        class="admin-pf__version-filter"
+                        [title]="b.key"
+                        (click)="filterByVersion(b.key, inboxFilters, versionFilter)"
+                      >
+                        <span class="sr-only" i18n="@@admin.productFeedback.inboxFilters"
+                          >Rückmeldungen filtern</span
+                        >&ngsp;{{ compactVersion(b.key) }}
+                      </button>
                       <span class="admin-pf__bar-value">{{ b.count }}</span>
                     </div>
                   </li>

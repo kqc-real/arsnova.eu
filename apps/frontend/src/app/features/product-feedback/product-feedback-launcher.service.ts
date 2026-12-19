@@ -19,6 +19,7 @@ import {
   flushProductFeedbackOutbox,
   nextProductFeedbackOutboxRetryAt,
   observeProductFeedbackOutbox,
+  productFeedbackErrorCode,
   resumePausedProductFeedbackOutboxItems,
   PRODUCT_FEEDBACK_SEND_TIMEOUT_MS,
 } from './product-feedback-storage';
@@ -151,10 +152,20 @@ export class ProductFeedbackLauncherService {
       { idempotencyKey: draft.idempotencyKey },
       { signal },
     );
-    return trpc.productFeedback.submitInAppV2.mutate(
-      { ...draft, challengeToken: challenge.challengeToken },
-      { signal },
-    );
+    const { deviceCheck, ...legacyContext } = draft.context;
+    const submit = (context: ProductFeedbackInAppContext) =>
+      trpc.productFeedback.submitInAppV2.mutate(
+        { ...draft, context, challengeToken: challenge.challengeToken },
+        { signal },
+      );
+    if (!deviceCheck || !challenge.supportsDeviceCheck) return submit(legacyContext);
+    try {
+      return await submit(draft.context);
+    } catch (error) {
+      // A different, older replica can reject the field before reserving the challenge.
+      if (productFeedbackErrorCode(error) !== 'BAD_REQUEST') throw error;
+      return submit(legacyContext);
+    }
   }
 
   resumeOutbox(retryNow = false): Promise<void> {
