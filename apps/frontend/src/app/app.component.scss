@@ -249,6 +249,7 @@
   outline-offset: 2px;
 }
 
+.app-layout:has(.join-keyboard-compact) > app-top-toolbar,
 .app-layout:has(.join-keyboard-open) > .app-footer {
   display: none;
 }

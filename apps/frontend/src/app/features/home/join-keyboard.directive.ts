@@ -3,6 +3,8 @@ import { Directive, ElementRef, inject, input, OnChanges, OnDestroy, signal } fr
 /** Browserleisten können beim Scrollen ebenfalls die sichtbare Höhe ändern. */
 const MIN_KEYBOARD_HEIGHT = 100;
 const GAP = 12;
+// Reserve für die obere Leiste, die Eingabezeile und beide Abstände.
+const COMPACT_HEIGHT = 240;
 // Ein schneller Lookup-Fehler kann den Fokus noch während des Schließens zurückgeben.
 const REFOCUS_WINDOW_MS = 1500;
 
@@ -13,14 +15,17 @@ const REFOCUS_WINDOW_MS = 1500;
     '(focus)': 'start()',
     '(blur)': 'stop()',
     '[class.join-keyboard-open]': 'open()',
+    '[class.join-keyboard-compact]': 'compact()',
   },
 })
 export class JoinKeyboardDirective implements OnChanges, OnDestroy {
   private readonly input: HTMLInputElement = inject(ElementRef).nativeElement;
   readonly recentSessionCount = input(0);
   readonly open = signal(false);
+  readonly compact = signal(false);
   private initialHeight = 0;
   private initialWidth = 0;
+  private restoreOnFocus = false;
   private reuseHeightUntil = 0;
   private frame: number | undefined;
 
@@ -44,6 +49,12 @@ export class JoinKeyboardDirective implements OnChanges, OnDestroy {
     window.visualViewport?.addEventListener('resize', this.update);
     window.visualViewport?.addEventListener('scroll', this.update);
     this.update();
+    // Safari kann die Tastatur vor der Antwort schließen. Beim erneuten Fokus
+    // liegt die Zeile dann noch an der Position unter der zurückgekehrten Leiste.
+    if (!this.open() && this.restoreOnFocus) {
+      this.scheduleReveal(true);
+    }
+    this.restoreOnFocus = false;
   }
 
   stop(): void {
@@ -53,7 +64,9 @@ export class JoinKeyboardDirective implements OnChanges, OnDestroy {
     if (this.frame !== undefined) cancelAnimationFrame(this.frame);
     this.frame = undefined;
     this.reuseHeightUntil = this.open() ? performance.now() + REFOCUS_WINDOW_MS : 0;
+    this.restoreOnFocus = this.compact();
     this.open.set(false);
+    this.compact.set(false);
     this.setInset(0);
   }
 
@@ -72,22 +85,25 @@ export class JoinKeyboardDirective implements OnChanges, OnDestroy {
     this.initialHeight = Math.max(this.initialHeight, window.innerHeight);
     // Pinch-Zoom verkleinert ebenfalls den Visual Viewport.
     const height = viewport ? viewport.height * viewport.scale : window.innerHeight;
+    const wasCompact = this.compact();
     this.open.set(this.initialHeight - height >= MIN_KEYBOARD_HEIGHT);
+    this.compact.set(this.open() && height <= COMPACT_HEIGHT);
     // WebKit kann den sichtbaren Ausschnitt verkleinern, ohne das Layout
     // zu kürzen. Dann fehlt am Seitenende sonst der nötige Scrollweg.
     this.setInset(this.open() ? Math.max(0, window.innerHeight - height) : 0);
-    // Bei einer neuen Breite fehlt zunächst die Referenzhöhe ohne Tastatur.
-    if (this.open() || rotatedWithKeyboard) this.scheduleReveal(rotatedWithKeyboard);
+    // Auch die zurückkehrende Toolbar kann das weiterhin fokussierte Feld verdecken.
+    const layoutChanged = rotatedWithKeyboard || (wasCompact && !this.compact());
+    if (this.open() || layoutChanged) this.scheduleReveal(layoutChanged);
   };
 
-  private scheduleReveal(afterRotation = false): void {
+  private scheduleReveal(layoutChanged = false): void {
     if (this.frame !== undefined) {
-      if (!afterRotation) return;
+      if (!layoutChanged) return;
       cancelAnimationFrame(this.frame);
     }
     this.frame = requestAnimationFrame(() => {
       this.frame = undefined;
-      if (this.open() || afterRotation) this.reveal();
+      if (this.open() || layoutChanged) this.reveal();
     });
   }
 

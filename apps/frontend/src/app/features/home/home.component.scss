@@ -709,6 +709,15 @@
   }
 }
 
+// Kurze sichtbare Fläche über der Tastatur, z. B. auf iPhones im Querformat.
+@media (min-width: 600px) {
+  .home-join-row:has(.join-keyboard-compact) {
+    grid-template-columns: minmax(0, 20.5rem) auto;
+    justify-content: center;
+    gap: 0.5rem;
+  }
+}
+
 .home-recent-panel {
   display: flex;
   flex-direction: column;

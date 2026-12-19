@@ -96,6 +96,59 @@ describe('JoinKeyboardDirective', () => {
     expect(main.scrollTop).toBe(332);
   });
 
+  it('blendet nach der Drehung nur bei knapper sichtbarer Höhe die Toolbar aus', () => {
+    const { input, main, resize } = setup();
+    resize(428);
+    vi.stubGlobal('innerWidth', 844);
+    vi.stubGlobal('innerHeight', 390);
+    vi.mocked(main.querySelector('div')!.getBoundingClientRect).mockReturnValue(
+      new DOMRect(0, 176, 480, 52),
+    );
+    main.scrollTop = 0;
+    resize(115);
+    expect(input.classList.contains('join-keyboard-compact')).toBe(true);
+    expect(main.scrollTop).toBe(125);
+    resize(250);
+    expect(input.classList.contains('join-keyboard-compact')).toBe(false);
+    expect(input.classList.contains('join-keyboard-open')).toBe(true);
+    resize(390);
+    expect(input.classList.contains('join-keyboard-open')).toBe(false);
+  });
+
+  it('beendet die kompakte Ansicht bei Blur und ignoriert reinen Zoom', () => {
+    const { fixture, input, viewport, resize } = setup(true, 400);
+    viewport.scale = 2;
+    resize(200);
+    expect(input.classList.contains('join-keyboard-compact')).toBe(false);
+    viewport.scale = 1;
+    resize(140);
+    expect(input.classList.contains('join-keyboard-compact')).toBe(true);
+    input.blur();
+    fixture.detectChanges();
+    expect(input.classList.contains('join-keyboard-compact')).toBe(false);
+  });
+
+  it('holt das Feld beim Fehlerfokus nach bereits geschlossener Tastatur unter der Toolbar hervor', () => {
+    const { fixture, input, main, viewport, resize } = setup(true, 340);
+    resize(115);
+    input.blur();
+    fixture.detectChanges();
+    viewport.height = 340;
+    const toolbar = document.createElement('header');
+    toolbar.className = 'top-toolbar';
+    main.before(toolbar);
+    vi.spyOn(toolbar, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 844, 110));
+    vi.mocked(main.querySelector('div')!.getBoundingClientRect).mockReturnValue(
+      new DOMRect(0, 51, 480, 74),
+    );
+    main.scrollTop = 300;
+    input.focus();
+    fixture.detectChanges();
+    vi.advanceTimersByTime(20);
+    expect(main.scrollTop).toBe(229);
+    expect(input.classList.contains('join-keyboard-compact')).toBe(false);
+  });
+
   it('scrollt nicht nach, wenn die Tastatur vor der nächsten Messung schließt', () => {
     const { viewport, main } = setup();
     vi.spyOn(main.querySelector('div')!, 'getBoundingClientRect').mockReturnValue(
