@@ -192,7 +192,17 @@ import { productFeedbackInviteLedgerPurgeWhere } from '../lib/productFeedbackPur
 const publicCaller = productFeedbackRouter.createCaller({ req: undefined });
 const adminCaller = adminProductFeedbackRouter.createCaller({ req: {} as never });
 
+const deviceCheck = {
+  basics: true,
+  live: true,
+  storage: true,
+  database: null,
+  copy: true,
+  fullscreen: false,
+  download: true,
+};
 const inAppContext = {
+  deviceCheck,
   locale: 'de' as const,
   appVersion: '2026.9.0',
   routeGroup: 'SESSION_VOTE' as const,
@@ -237,6 +247,7 @@ function adminFeedbackRow(overrides: Record<string, unknown> = {}) {
     browserFamily: 'SAFARI',
     browserMajorVersion: 26,
     osFamily: 'IOS',
+    deviceCheck,
     onlineState: 'ONLINE',
     errorRequestId: 'vote.submit:timeout-42',
     triageStatus: 'NEW',
@@ -462,6 +473,7 @@ describe('productFeedback router', () => {
           submittedWithMessage: true,
           message: 'Bei der Eingabe stand test@example.org im Feld.',
           quarantineStatus: 'FLAGGED',
+          deviceCheck,
           appVersion: resolveAppVersion(),
         }),
       });
@@ -877,6 +889,7 @@ describe('productFeedback router', () => {
           area: 'QUIZ_OR_ANSWER',
           routeGroup: 'SESSION_VOTE',
           errorRequestId: 'vote.submit:timeout-42',
+          deviceCheck,
           appVersion: resolveAppVersion(inAppContext.appVersion),
           submitIdempotencyHash: hashToken(idempotencyKey),
         }),
@@ -1500,6 +1513,13 @@ describe('adminProductFeedback Triage', () => {
         id: '11111111-1111-4111-8111-111111111111',
       });
       expect(output.message).toBe('Die Abstimmung blieb hängen.');
+      expect(output.deviceCheck).toEqual(deviceCheck);
+      for (const value of [null, { unexpected: 'raw' }]) {
+        prismaMock.productFeedback.findUnique.mockResolvedValue(
+          adminFeedbackRow({ deviceCheck: value }),
+        );
+        expect((await adminCaller.getDetail({ id: output.id })).deviceCheck).toBeNull();
+      }
     },
   );
 

@@ -1,4 +1,4 @@
-const FALLBACK_APP_VERSION = '0.1.0';
+import { version as FALLBACK_APP_VERSION } from '../../package.json';
 
 /** Stabile Releasekennung; Clientwert dient nur alten Deployments als Fallback. */
 export function resolveAppVersion(clientVersion?: string | null): string {

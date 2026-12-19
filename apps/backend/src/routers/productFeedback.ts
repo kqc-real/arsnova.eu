@@ -672,6 +672,7 @@ export const productFeedbackRouter = router({
             browserFamily: input.context.browserFamily,
             browserMajorVersion: input.context.browserMajorVersion ?? null,
             osFamily: input.context.osFamily,
+            deviceCheck: input.context.deviceCheck,
             onlineState: input.context.onlineState,
             errorRequestId: input.context.errorRequestId ?? null,
           },

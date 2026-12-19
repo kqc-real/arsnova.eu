@@ -45,6 +45,44 @@ describe('AdminProductFeedbackPanelComponent formatting', () => {
     component = TestBed.runInInjectionContext(() => new AdminProductFeedbackPanelComponent());
   });
 
+  it('zeigt System und Browserhauptversion mit Abstand und lässt unbekannte Angaben weg', () => {
+    const detail = {
+      routeGroup: 'HELP',
+      deviceClass: 'DESKTOP',
+      browserFamily: 'FIREFOX',
+      osFamily: 'MACOS',
+      browserMajorVersion: 146,
+    } as const;
+    expect(component.contextSummary(detail)).toMatch(/^Hilfe · Computer · macOS · Firefox\s146$/);
+    expect(
+      component.contextSummary({ ...detail, osFamily: 'UNKNOWN', browserMajorVersion: null }),
+    ).toBe('Hilfe · Computer · Firefox');
+    expect(
+      component.contextSummary({ ...detail, osFamily: 'UNKNOWN', browserFamily: 'UNKNOWN' }),
+    ).toBe('Hilfe · Computer');
+  });
+  it('wertet nur den gespeicherten Gerätestand aus', () => {
+    const report = {
+      basics: true,
+      live: true,
+      storage: true,
+      database: null,
+      copy: true,
+      fullscreen: false,
+      download: true,
+    };
+    expect(component.deviceStatus(report)).toBe('unknown');
+    expect(component.deviceStatus({ ...report, database: true })).toBe('limited');
+    expect(component.deviceStatus({ ...report, database: true, fullscreen: true })).toBe('ready');
+    expect(component.deviceStatus({ ...report, storage: false })).toBe('storage');
+    expect(component.deviceStatus({ ...report, live: false })).toBe('participation');
+  });
+  it('kürzt nur lange Build-Hashes in der Übersicht', () => {
+    expect(component.compactVersion('0123456789abcdef'.repeat(2) + '01234567')).toBe(
+      '0123456789ab',
+    );
+    expect(component.compactVersion('1.5.0-beta.20261219')).toBe('1.5.0-beta.20261219');
+  });
   it('formatiert Anteile mit der aktuellen Locale', () => {
     expect(component.formatShare(1, 8)).toMatch(/^12,5\s?%$/);
     expect(component.formatShare(1, 4)).toMatch(/^25\s?%$/);

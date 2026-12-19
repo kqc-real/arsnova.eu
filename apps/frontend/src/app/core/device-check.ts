@@ -1,4 +1,7 @@
+import type { ProductFeedbackDeviceCheck as DeviceReport } from '@arsnova/shared-types';
 import { isDocumentFullscreenEnterAvailable } from './document-fullscreen.util';
+
+export type { DeviceReport };
 
 function canStore(key: string): boolean {
   try {
@@ -50,7 +53,7 @@ function checkDatabase(key: string): Promise<boolean | null> {
   });
 }
 
-export async function checkDevice() {
+export async function checkDevice(): Promise<DeviceReport> {
   const key = 'arsnova-check-' + Date.now() + '-' + Math.random().toString(36).slice(2);
   return {
     basics:
@@ -70,5 +73,3 @@ export async function checkDevice() {
     database: await checkDatabase(key),
   };
 }
-
-export type DeviceReport = Awaited<ReturnType<typeof checkDevice>>;

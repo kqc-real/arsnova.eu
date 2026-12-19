@@ -1,3 +1,5 @@
+import { version } from '../../../../package.json';
+import { DeviceCheckService } from '../../core/device-check.service';
 import { TestBed } from '@angular/core/testing';
 import { MatDialog } from '@angular/material/dialog';
 import { provideRouter } from '@angular/router';
@@ -9,6 +11,28 @@ import {
 } from './product-feedback-launcher.service';
 
 describe('ProductFeedbackLauncher route context', () => {
+  it('sichert den Prüfstand und die Paketversion beim Absenden ohne auf die Prüfung zu warten', () => {
+    TestBed.configureTestingModule({ providers: [provideRouter([])] });
+    const launcher = TestBed.inject(ProductFeedbackLauncherService);
+    const device = TestBed.inject(DeviceCheckService);
+    const launch = launcher.resolveLaunchContext();
+    expect(launcher.buildContext(launch).deviceCheck).toBeUndefined();
+    const report = {
+      basics: true,
+      live: true,
+      storage: true,
+      database: null,
+      copy: true,
+      fullscreen: false,
+      download: true,
+    };
+    device.report.set(report);
+    const context = launcher.buildContext(launch);
+    device.report.set(null);
+    expect(context.deviceCheck).toEqual(report);
+    expect(context.appVersion).toBe(version);
+    expect(context).not.toHaveProperty('userAgent');
+  });
   it.each([
     ['/de/session/ABC123/vote', 'SESSION_VOTE', 'PARTICIPANT'],
     ['/en/session/ABC123/host', 'SESSION_HOST', 'HOST'],

@@ -11,7 +11,7 @@
 
 ## Kontext und Datenschutz
 
-Bei Post-Session-Feedback kommen Rolle, Fragefamilie, grobe Sessiongröße, Kanäle und verwendete Funktionsbereiche aus der Einladung. In-App-Feedback enthält Text, Rolle, den optionalen Bereich und ausschließlich die Felder aus der Shared-Whitelist: Sprache, App-Version, parameterlose Routengruppe, grobe Sessionphase, aktiver Kanal, Geräteklasse, Browserfamilie und Hauptversion, Betriebssystemfamilie, Onlinezustand und gegebenenfalls eine typisierte Fehler-/Request-ID. Vollständige URLs, Session- oder Personen-IDs, Zugangscodes, Nicknames, Quiz- und Q&A-Inhalte gehören nicht zum Kontext.
+Bei Post-Session-Feedback kommen Rolle, Fragefamilie, grobe Sessiongröße, Kanäle und verwendete Funktionsbereiche aus der Einladung. In-App-Feedback enthält Text, Rolle, den optionalen Bereich und ausschließlich die Felder aus der Shared-Whitelist: Sprache, App-Version, parameterlose Routengruppe, grobe Sessionphase, aktiver Kanal, Geräteklasse, Browserfamilie und Hauptversion, Betriebssystemfamilie, Onlinezustand, die verfügbaren Ergebnisse der Geräteprüfung und gegebenenfalls eine typisierte Fehler-/Request-ID. Vollständige URLs, Session- oder Personen-IDs, Zugangscodes, Nicknames, Quiz- und Q&A-Inhalte gehören nicht zum Kontext.
 
 Der Datenschutzhinweis steht direkt am Freitextfeld. Die Verantwortlichen der jeweiligen Instanz sehen den Text in der geschützten Bearbeitungsansicht. Ein Konto oder eine E-Mail-Adresse sind für die Abgabe nicht erforderlich.
 
@@ -48,6 +48,8 @@ filterbare Postfach. Schreibpfade für Status, Duplikatbündel, Quarantäne,
 Issue-Verknüpfung, Rückkanal und endgültige Löschung laufen ausschließlich
 über `adminProcedure` und erzeugen textfreie Auditmetadaten. Der
 Statusworkflow lautet `NEW → REVIEWED → PLANNED → RESOLVED` oder `DISCARDED`.
+
+Beim Öffnen des In-App-Dialogs startet die lokale Geräteprüfung, falls sie noch nicht lief. Nur bei bewusster Abgabe wird der vorhandene Prüfstand mitgeschickt. Er umfasst Darstellung und Datenabruf, WebSocket, lokalen Speicher, IndexedDB, Kopieren, Vollbild und Download. Der Dialog wartet nicht auf laufende Prüfungen. Die Outbox bewahrt den Stand der Abgabe. Das Admin-Detail nutzt dieselbe Ampellogik wie die Startseite. Ohne Prüfstand erscheint keine Ampel. Unter »Technische Details« stehen Einschränkungen, ungeklärte Ergebnisse, Sprache, Verbindung und die gespeicherte App-Version. Im CI-Deployment ist das der Build-Commit. Die Übersicht zeigt zwölf Zeichen, das Detail die vollständige Kennung. Die Auswertung nach Quelle und Rolle sowie die Postfachfilter lassen sich aufklappen. Als lokaler Ersatz dient die Paketversion. Bestehende Einträge bleiben unverändert.
 
 Das Postfach filtert nach vorhandenen Texten und Erhebungsversion. Neue schriftliche Meldungen, darunter blockierende Fälle, stehen vorn. Admins können Art, Bereich, Auswirkung und Handlungsrelevanz erfassen. Die ursprünglichen Angaben bleiben im Detail sichtbar. Eine Meldung ist handlungsrelevant, wenn sie einen konkreten Ansatz für eine Verbesserung benennt. Die Auswertung zeigt den Anteil unter den beurteilten Meldungen sowie Text bei Abgabe und aktuell vorhandenen Text, jeweils pro Kanal, Rolle und Erhebungsversion. Bündelung, Issue-Verknüpfungen und umgesetzte Fälle werden gezählt.
 
@@ -99,6 +101,8 @@ UI: Dialog **„Rückmeldungen löschen“** mit Datepicker oder Option **Alle**
 Warn-Icon, Zählvorschau und Phrase. Kein Undo.
 
 ## Betrieb
+
+Die additive Migration `20261219180000_product_feedback_device_check` ergänzt eine optionale JSONB-Spalte und muss vor dem neuen Backend laufen. Bestehende Clients können den Prüfstand weglassen. Bei einem Rollback zuerst das Frontend zurücknehmen, da ältere Backends das neue Feld ablehnen.
 
 Die additive Prisma-Migration muss vor dem V2-Backend laufen. Dieses verarbeitet weiterhin die V1-Prozeduren `submit`, `submitInApp`, `followUp` und `followUpInApp`. Die neuen Mutationen `submitV2` und `submitInAppV2` schreiben die Erhebungsversion gemeinsam mit der Abgabe. Die V2-Oberfläche hat einen eigenen lokalen Outbox-Schlüssel, den alte Clients beim Wiederanlauf nicht überschreiben. Eine fehlende V2-Prozedur während eines Rollouts hält die Abgabe in der Warteschlange. Ein Image-Rollback lässt die additive Migration und die gespeicherten Meldungen stehen. Die neuere Version des Admin-Tabs ist für die getrennte Auswertung erforderlich.
 

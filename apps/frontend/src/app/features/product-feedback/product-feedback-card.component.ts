@@ -1,3 +1,4 @@
+import { version as appVersion } from '../../../../package.json';
 import { getInstanceName } from '../../core/instance-name';
 import {
   afterNextRender,
@@ -295,6 +296,7 @@ export class ProductFeedbackCardComponent implements OnInit {
       inviteToken,
       primaryAnswer,
       locale,
+      appVersion,
       deviceClass: detectProductFeedbackDeviceClass(),
       message: message.data,
       idempotencyKey: this.idempotencyKey,

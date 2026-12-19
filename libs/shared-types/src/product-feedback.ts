@@ -521,6 +521,19 @@ export type ProductFeedbackOsFamily = z.infer<typeof ProductFeedbackOsFamilyEnum
 export const ProductFeedbackOnlineStateEnum = z.enum(['ONLINE', 'OFFLINE']);
 export type ProductFeedbackOnlineState = z.infer<typeof ProductFeedbackOnlineStateEnum>;
 
+export const ProductFeedbackDeviceCheckSchema = z
+  .object({
+    basics: z.boolean(),
+    live: z.boolean(),
+    storage: z.boolean(),
+    database: z.boolean().nullable(),
+    copy: z.boolean(),
+    fullscreen: z.boolean(),
+    download: z.boolean(),
+  })
+  .strict();
+export type ProductFeedbackDeviceCheck = z.infer<typeof ProductFeedbackDeviceCheckSchema>;
+
 export const ProductFeedbackInAppContextSchema = z
   .object({
     locale: ProductFeedbackLocaleEnum,
@@ -532,6 +545,7 @@ export const ProductFeedbackInAppContextSchema = z
     browserFamily: ProductFeedbackBrowserFamilyEnum,
     browserMajorVersion: z.number().int().min(1).max(999).optional(),
     osFamily: ProductFeedbackOsFamilyEnum,
+    deviceCheck: ProductFeedbackDeviceCheckSchema.optional(),
     onlineState: ProductFeedbackOnlineStateEnum,
     errorRequestId: z
       .string()
@@ -718,6 +732,7 @@ export const AdminProductFeedbackDetailSchema = AdminProductFeedbackListItemSche
   browserFamily: ProductFeedbackBrowserFamilyEnum.nullable(),
   browserMajorVersion: z.number().int().nullable(),
   osFamily: ProductFeedbackOsFamilyEnum.nullable(),
+  deviceCheck: ProductFeedbackDeviceCheckSchema.nullish(),
   onlineState: ProductFeedbackOnlineStateEnum.nullable(),
   errorRequestId: z.string().nullable(),
   githubIssueNumber: z.number().int().positive().nullable(),

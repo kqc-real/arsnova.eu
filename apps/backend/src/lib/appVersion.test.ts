@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { version } from '../../package.json';
 import { resolveAppVersion } from './appVersion.js';
 
 describe('resolveAppVersion', () => {
@@ -25,6 +26,6 @@ describe('resolveAppVersion', () => {
     vi.stubEnv('GITHUB_SHA', '');
 
     expect(resolveAppVersion(' client-version ')).toBe('client-version');
-    expect(resolveAppVersion()).toBe('0.1.0');
+    expect(resolveAppVersion()).toBe(version);
   });
 });

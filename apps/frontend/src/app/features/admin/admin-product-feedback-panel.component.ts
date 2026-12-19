@@ -1,3 +1,4 @@
+import { deviceCheckOutcome } from '../../core/device-check.service';
 import { DatePipe } from '@angular/common';
 import {
   Component,
@@ -249,20 +250,79 @@ export class AdminProductFeedbackPanelComponent implements OnInit {
     }
   }
 
-  contextSummary(
-    routeGroup: string | null,
-    deviceClass: string | null,
-    browserFamily: string | null,
-  ): string {
+  get activeInboxFilters(): number {
+    return [
+      this.inboxSourceFilter,
+      this.inboxRoleFilter,
+      this.inboxKindFilter,
+      this.inboxAreaFilter.trim(),
+      this.inboxImpactFilter,
+      this.inboxAppVersionFilter.trim(),
+      this.inboxLocaleFilter,
+      this.inboxStatusFilter,
+      this.inboxTextFilter,
+      this.inboxVersionFilter,
+    ].filter(Boolean).length;
+  }
+
+  compactVersion(version: string): string {
+    return /^[a-f0-9]{40,64}$/i.test(version) ? version.slice(0, 12) : version;
+  }
+
+  contextSummary({
+    routeGroup,
+    deviceClass,
+    osFamily,
+    browserFamily,
+    browserMajorVersion,
+  }: Pick<
+    AdminProductFeedbackDetail,
+    'routeGroup' | 'deviceClass' | 'osFamily' | 'browserFamily' | 'browserMajorVersion'
+  >): string {
+    const systems = {
+      ANDROID: 'Android',
+      CHROMEOS: 'ChromeOS',
+      IOS: deviceClass === 'TABLET' ? 'iPadOS' : 'iOS',
+      LINUX: 'Linux',
+      MACOS: 'macOS',
+      WINDOWS: 'Windows',
+      OTHER: null,
+      UNKNOWN: null,
+    };
+    const browser =
+      browserFamily && browserFamily !== 'UNKNOWN' ? this.browserFamilyLabel(browserFamily) : null;
     const parts = [
       routeGroup ? this.routeGroupLabel(routeGroup) : null,
-      deviceClass ? this.deviceLabel(deviceClass) : null,
-      browserFamily ? this.browserFamilyLabel(browserFamily) : null,
-    ].filter((part): part is string => part !== null);
+      deviceClass && deviceClass !== 'UNKNOWN' ? this.deviceLabel(deviceClass) : null,
+      osFamily ? systems[osFamily] : null,
+      browser && browserMajorVersion ? browser + '\u00a0' + browserMajorVersion : browser,
+    ];
     return (
-      parts.join(' · ') || $localize`:@@admin.productFeedback.contextUnavailable:Nicht verfügbar`
+      parts.filter(Boolean).join(' · ') ||
+      $localize`:@@admin.productFeedback.contextUnavailable:Nicht verfügbar`
     );
   }
+
+  readonly deviceStatus = deviceCheckOutcome;
+  readonly statusText = {
+    ready: $localize`:@@admin.productFeedback.check.ready:Alle geprüften Funktionen verfügbar`,
+    limited: $localize`:@@admin.productFeedback.check.limited:Funktionen eingeschränkt`,
+    storage: $localize`:@@admin.productFeedback.check.storage:Speichern eingeschränkt`,
+    participation: $localize`:@@admin.productFeedback.check.participation:Teilnahme möglicherweise eingeschränkt`,
+    unknown: $localize`:@@admin.productFeedback.check.unknown:Prüfung unvollständig`,
+  };
+  readonly checks = [
+    {
+      key: 'basics',
+      label: $localize`:@@help.device.basics:Darstellung und Datenabruf (CSS, JavaScript)`,
+    },
+    { key: 'live', label: $localize`:@@help.device.live:Live-Aktualisierungen (WebSocket)` },
+    { key: 'storage', label: $localize`:@@help.device.storage:Lokaler Speicher` },
+    { key: 'database', label: $localize`:@@help.device.database:Quizspeicher (IndexedDB)` },
+    { key: 'copy', label: $localize`:@@help.device.copy:In die Zwischenablage kopieren` },
+    { key: 'fullscreen', label: $localize`:@@help.device.fullscreen:Präsentation im Vollbild` },
+    { key: 'download', label: $localize`:@@help.device.download:Dateien herunterladen` },
+  ] as const;
 
   private routeGroupLabel(key: string): string {
     const labels: Record<string, string> = {

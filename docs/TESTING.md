@@ -1129,6 +1129,13 @@ und zur
 
 Prisma-Schema lokal: `npx prisma validate` (in CI ohne DB).
 
+### Produktfeedback und Geräteampel
+
+- In-App-Feedback in allen fünf Sprachen mit und ohne abgeschlossene Geräteprüfung senden. Offline zwischenspeichern und nach dem Wiederverbinden kontrollieren, dass die ursprünglichen Prüfergebnisse erhalten bleiben.
+- Im Admin-Postfach Kontextzeile, Abstand zwischen Browser und Hauptversion sowie zwischen Bezeichnungen und Zahlen prüfen. Filter und technische Details per Tastatur öffnen und schließen. Bei 320 CSS-Pixeln auch mit langem Commit-Hash auf Umbruch achten.
+- Ampel und Statustext mit der Startseite vergleichen. Fehlende Live-Unterstützung, eingeschränkten Speicher, fehlendes Vollbild und ungeklärte IndexedDB einzeln prüfen. Altdaten ohne Prüfstand dürfen keine Ampel erhalten.
+- Version gegen `APP_VERSION`, ersatzweise `GITHUB_SHA`, validierte Client-Version oder Paketversion prüfen. Keine Prüfdaten in Listen, Issue-Entwürfen oder LLM-Exporten ausgeben.
+
 ### Quiz-Sync-Smoke lokal
 
 Der Quiz-Sync-Smoke-Test ist **kein** reiner `ng serve`-Test. Er erwartet bewusst den
