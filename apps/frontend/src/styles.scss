@@ -567,6 +567,9 @@ html .mdc-text-field__input[type='month']::-webkit-calendar-picker-indicator {
   --app-color-info-fg: var(--mat-sys-on-tertiary-container);
   --app-color-warning-bg: var(--mat-sys-surface-variant);
   --app-color-warning-fg: var(--mat-sys-on-surface-variant);
+  /** Instanzkennzeichnung in beiden Presets, siehe docs/ui/TOKENS.md. */
+  --app-test-bg: #ffad42;
+  --app-test-fg: #241500;
   /** Sterne/Rating (Story 4.8) – semantisch amber, unabhängig von Primary-Palette */
   --app-rating-star: light-dark(#f59e0b, #fbbf24);
 

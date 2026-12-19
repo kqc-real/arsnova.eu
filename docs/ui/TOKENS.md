@@ -37,6 +37,8 @@ Aktuell globale Tokens in `styles.scss`:
 | `--app-color-info-fg`          | Text/Icon auf Infofläche                                  | `--mat-sys-on-tertiary-container`                                    |
 | `--app-color-warning-bg`       | Warn-/Hinweisfläche                                       | `--mat-sys-surface-variant`                                          |
 | `--app-color-warning-fg`       | Text/Icon auf Warn-/Hinweisfläche                         | `--mat-sys-on-surface-variant`                                       |
+| `--app-test-bg`                | Kennfläche der Testinstanz                                | `#ffad42`                                                            |
+| `--app-test-fg`                | Text und Symbole der Testinstanz                          | `#241500`                                                            |
 | `--app-status-healthy`         | Grüner Betriebsstatus (Dots, Legend, Last-Badge)          | dokumentierte `light-dark(...)`-Ausnahme                             |
 | `--app-status-busy`            | Gelb/Amber für Last-/Busy-Zustand (Dots, Legend, Badge)   | dokumentierte `light-dark(...)`-Ausnahme                             |
 | `--app-rating-star`            | Bewertungssterne                                          | dokumentierte `light-dark(...)`-Ausnahme                             |
@@ -64,6 +66,8 @@ Aktuell globale Tokens in `styles.scss`:
 | `--host-mobile-safe-bottom`    | Safe-Area-Offset für mobile Bottom-Actions                | `env(safe-area-inset-bottom)`; wirksam nur mit `viewport-fit=cover`  |
 | `--app-qr-size`                | Standardgröße für QR-Flächen                              | Layout-Konstante                                                     |
 | `--app-qr-size-compact`        | kompakte QR-Größe                                         | Layout-Konstante                                                     |
+
+**Ausnahme für die Testinstanz.** Damit die Testumgebung beim Wechsel von Preset oder Hell-/Dunkelmodus erkennbar bleibt, verwenden nur ihr Startseitenhinweis und ihr Abzeichen das feste Farbpaar `--app-test-bg` und `--app-test-fg`. Der Link kehrt das Farbpaar um. Im Modus für erzwungene Farben gelten die Systemfarben. Für allgemeine Warnungen bleiben die beiden `--app-color-warning-*`-Tokens verbindlich.
 
 Komponentenspezifische Tokens:
 

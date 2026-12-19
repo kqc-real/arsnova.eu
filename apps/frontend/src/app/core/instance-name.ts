@@ -15,6 +15,10 @@ export function getInstanceName(): InstanceName {
   return resolveInstanceName(getInstanceOrigin());
 }
 
+export function isClickTestServer(name: InstanceName): boolean {
+  return name === 'arsnova.click' || name === 'www.arsnova.click';
+}
+
 /** Füllt die Textmarke in gepflegten Ressourcen wie Legal-Markdown und Demo-Quiz. */
 export function formatInstanceCopy(text: string, instanceOrigin = getInstanceOrigin()): string {
   return text
