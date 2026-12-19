@@ -1,3 +1,4 @@
+import { JoinKeyboardDirective } from './join-keyboard.directive';
 import { renderMotdMarkdown } from '../../shared/motd-archive-render.util';
 import {
   AfterViewInit,
@@ -201,6 +202,7 @@ function isFinishedWithoutJoinableQa(resolution: {
   selector: 'app-home',
   host: { class: 'route-home' },
   imports: [
+    JoinKeyboardDirective,
     SessionPresetHintComponent,
     RouterLink,
     MatButton,
