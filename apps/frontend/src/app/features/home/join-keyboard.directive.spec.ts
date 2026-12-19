@@ -96,6 +96,68 @@ describe('JoinKeyboardDirective', () => {
     expect(main.scrollTop).toBe(332);
   });
 
+  it.each(['Drehung mit Tastatur', 'Fokus im Querformat'])(
+    'hält die Zeile bei zwei geschrumpften Viewports sichtbar (%s)',
+    (scenario) => {
+      const rotate = scenario === 'Drehung mit Tastatur';
+      vi.stubGlobal('innerWidth', rotate ? 390 : 844);
+      const { input, main, resize } = setup(true, rotate ? 784 : 390);
+      const resizeBoth = (height: number) => {
+        vi.stubGlobal('innerHeight', height);
+        resize(height);
+      };
+      if (rotate) resizeBoth(428);
+      vi.stubGlobal('innerWidth', 844);
+      main.scrollTop = 0;
+      const toolbar = document.createElement('header');
+      toolbar.className = 'top-toolbar';
+      main.before(toolbar);
+      vi.spyOn(toolbar, 'getBoundingClientRect').mockImplementation(
+        () => new DOMRect(0, 0, 844, input.classList.contains('join-keyboard-compact') ? 0 : 110),
+      );
+      vi.mocked(main.getBoundingClientRect).mockImplementation(
+        () =>
+          new DOMRect(
+            0,
+            0,
+            844,
+            window.innerHeight - (input.classList.contains('join-keyboard-open') ? 0 : 60),
+          ),
+      );
+      const row = main.querySelector('div')!;
+      vi.mocked(row.getBoundingClientRect).mockImplementation(
+        () => new DOMRect(0, 176 - main.scrollTop, 480, 52),
+      );
+      for (let event = 0; event < 2; event++) {
+        resizeBoth(180);
+        expect(input.classList.contains('join-keyboard-open')).toBe(true);
+        expect(input.classList.contains('join-keyboard-compact')).toBe(true);
+        expect(row.getBoundingClientRect().bottom).toBe(168);
+      }
+      resizeBoth(390);
+      expect(input.classList.contains('join-keyboard-open')).toBe(false);
+      expect(input.classList.contains('join-keyboard-compact')).toBe(false);
+      expect(row.getBoundingClientRect().top).toBe(122);
+      expect(document.activeElement).toBe(input);
+    },
+  );
+
+  it('übernimmt die knappe Höhe nach einer Drehung nicht über den Fokusverlust hinaus', () => {
+    vi.stubGlobal('innerWidth', 390);
+    const { input, resize } = setup(true, 784);
+    vi.stubGlobal('innerHeight', 428);
+    resize(428);
+    vi.stubGlobal('innerWidth', 844);
+    vi.stubGlobal('innerHeight', 180);
+    resize(180);
+    expect(input.classList.contains('join-keyboard-compact')).toBe(true);
+    input.blur();
+    input.focus();
+    resize(180);
+    expect(input.classList.contains('join-keyboard-open')).toBe(false);
+    expect(input.classList.contains('join-keyboard-compact')).toBe(false);
+  });
+
   it('blendet nach der Drehung nur bei knapper sichtbarer Höhe die Toolbar aus', () => {
     const { input, main, resize } = setup();
     resize(428);

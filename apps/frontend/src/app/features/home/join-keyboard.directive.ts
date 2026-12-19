@@ -25,6 +25,7 @@ export class JoinKeyboardDirective implements OnChanges, OnDestroy {
   readonly compact = signal(false);
   private initialHeight = 0;
   private initialWidth = 0;
+  private rotatedKeyboardHeight = 0;
   private restoreOnFocus = false;
   private reuseHeightUntil = 0;
   private frame: number | undefined;
@@ -65,6 +66,7 @@ export class JoinKeyboardDirective implements OnChanges, OnDestroy {
     this.frame = undefined;
     this.reuseHeightUntil = this.open() ? performance.now() + REFOCUS_WINDOW_MS : 0;
     this.restoreOnFocus = this.compact();
+    this.rotatedKeyboardHeight = 0;
     this.open.set(false);
     this.compact.set(false);
     this.setInset(0);
@@ -86,7 +88,16 @@ export class JoinKeyboardDirective implements OnChanges, OnDestroy {
     // Pinch-Zoom verkleinert ebenfalls den Visual Viewport.
     const height = viewport ? viewport.height * viewport.scale : window.innerHeight;
     const wasCompact = this.compact();
-    this.open.set(this.initialHeight - height >= MIN_KEYBOARD_HEIGHT);
+    // Bei resizes-content können beide Höhen schon beim ersten Resize nach der
+    // Drehung verkleinert sein. Gleiche Messungen liefern dann keine Differenz.
+    if (rotatedWithKeyboard && window.innerHeight <= COMPACT_HEIGHT) {
+      this.rotatedKeyboardHeight = window.innerHeight;
+    } else if (window.innerHeight > this.rotatedKeyboardHeight) {
+      this.rotatedKeyboardHeight = 0;
+    }
+    this.open.set(
+      this.initialHeight - height >= MIN_KEYBOARD_HEIGHT || this.rotatedKeyboardHeight > 0,
+    );
     this.compact.set(this.open() && height <= COMPACT_HEIGHT);
     // WebKit kann den sichtbaren Ausschnitt verkleinern, ohne das Layout
     // zu kürzen. Dann fehlt am Seitenende sonst der nötige Scrollweg.

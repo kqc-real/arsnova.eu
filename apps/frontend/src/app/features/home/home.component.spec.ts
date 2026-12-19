@@ -3178,13 +3178,13 @@ describe('HomeComponent', () => {
         viewport.height = 300;
         viewport.dispatchEvent(new Event('resize'));
         fixture.detectChanges();
-        vi.advanceTimersByTime(20);
+        vi.advanceTimersToNextFrame();
         expect(row.getBoundingClientRect().top).toBe(178);
         await validation;
         fixture.detectChanges();
         expect(root.querySelector('.home-recent-panel')).toBeNull();
         expect(row.getBoundingClientRect().top).toBe(-2);
-        vi.advanceTimersByTime(20);
+        vi.advanceTimersToNextFrame();
         expect(row.getBoundingClientRect().top).toBe(92);
         expect(document.activeElement).toBe(input);
       } finally {
