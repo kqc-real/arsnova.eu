@@ -901,6 +901,57 @@ Beim allerersten manuellen Cutover muss der Ziel-Commit inline per `git fetch`, 
 
 ---
 
+## Qualitätsziele für ältere Geräte
+
+Das ungefähre Alter von Smartphone, Tablet oder Computer dient zur Orientierung.
+Die Ziele gelten für beide Instanzen, beide Presets und alle fünf Sprachen.
+Sie sind keine Garantie für ein bestimmtes Modell. Für die Bewertung zählen
+auch die installierte Betriebssystemversion und der Browser.
+
+| Gerätealter                  | Qualitätsziel                                                     | Prüfung                                                                                                                                                 |
+| ---------------------------- | ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Bis 5 Jahre                  | Alle Funktionen sind uneingeschränkt nutzbar.                     | Vor einer Freigabe den vollständigen Funktionsumfang prüfen. Einschränkungen als Regression behandeln.                                                  |
+| 6 bis 7 Jahre                | Den vollständigen Funktionsumfang möglichst erhalten.             | Regelmäßig und nach Änderungen an Browserunterstützung oder Bedienung dieselben Abläufe prüfen. Abweichungen je Modell dokumentieren.                   |
+| 8 bis 10 Jahre               | Mindestens die Teilnahme an Quiz, Q&A und Blitzlicht ermöglichen. | Code mit Bildschirmtastatur eingeben, beitreten, antworten, Fragen stellen und bewerten, Feedback abgeben, Ergebnisse ansehen, neu laden und verlassen. |
+| Über 10 Jahre oder unbekannt | Keine pauschale Funktionszusage.                                  | Beitritt und Abstimmung vor dem Einsatz ausprobieren.                                                                                                   |
+
+Für den vollständigen Test zusätzlich Quizze erstellen, bearbeiten, importieren
+und synchronisieren, Sessions leiten, präsentieren, moderieren, Peer Instruction
+durchführen, Ton, Vollbild, CSV und beide PDF-Varianten sowie PWA-Update und
+Offline-Verhalten prüfen. Tastatur, Screenreader, Zoom und Kontrast einbeziehen.
+Für jede Altersgruppe Modell, Modelljahr, Betriebssystem, Browser, geprüfte
+Abläufe und Ergebnis festhalten. Browseremulation und Tests auf echten Geräten
+getrennt ausweisen.
+
+Die Qualitätsziele gelten plattformübergreifend. Nur in »Hilfe & Einstieg«
+ist der Nutzungshinweis auf klar erkennbare iOS- und iPadOS-Geräte beschränkt.
+Er setzt eine ausdrückliche iPhone-, iPad- oder iPod-Kennung und Touch-Unterstützung
+voraus. Bei einer Mac-Kennung bleibt die gesamte Abfrage auch auf einem iPad
+im Desktopmodus verborgen. Für Android, Windows, macOS, unbekannte oder
+widersprüchliche Angaben sowie beim serverseitigen Rendern keine Abfrage anzeigen.
+
+### Lokale Geräteprüfung in der Hilfe
+
+- Erst beim Öffnen prüfen. Bei 320 px und vergrößerter Schrift mit Tastatur
+  und Touch den Fokus am aufklappbaren Titel und die Statusmeldung prüfen.
+  Erst auf Wunsch dürfen die sieben Einzelergebnisse sichtbar werden.
+- CSS Grid und Flexbox, Fetch und AbortController sowie die Schnittstellen für
+  WebSocket, Zwischenablage, Vollbild und Download auf Verfügbarkeit prüfen.
+  Keine Verbindung aufbauen, Berechtigung erfragen, Zwischenablage verändern,
+  Präsentation starten oder Datei herunterladen. Der Check ersetzt keinen
+  Sessiontest und kann einen Fehler beim Start der App nicht erkennen.
+- Schreib- und Leseprobe für localStorage und IndexedDB kontrollieren.
+  Nur eigene temporäre Testdaten entfernen, auch nach verspätetem Öffnen.
+  Bei gesperrtem Speicher warnen. Fehlende Grundlagen für die Teilnahme
+  haben Vorrang vor Speicherproblemen und fehlenden Zusatzfunktionen.
+- Bei unklarem Ergebnis (z. B. IndexedDB nach drei Sekunden ohne Antwort)
+  ohne bereits festgestelltes Teilnahme- oder Speicherproblem die freiwillige
+  Altersfrage einblenden. Alle fünf Antworten prüfen. Nur die gewählte
+  Empfehlung anzeigen und für Screenreader ankündigen.
+- Während der Prüfung schließen und erneut öffnen. Die neue Prüfung darf
+  kein altes Ergebnis übernehmen. Weder Ergebnis noch Altersangabe speichern
+  oder übermitteln. Keine Funktion sperren.
+
 ## Browser- und A11y-Checks
 
 | Befehl (Frontend-Workspace)        | Zweck                                                                                                                       |

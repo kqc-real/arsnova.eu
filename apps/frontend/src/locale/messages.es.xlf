@@ -8985,6 +8985,254 @@
           <context context-type="linenumber">86</context>
         </context-group>
       </trans-unit>
+      <trans-unit id="help.device.title" datatype="html">
+        <source>Was kann ich auf diesem Gerät nutzen?</source>
+        <target>¿Qué puedo hacer en este dispositivo?</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/help/help.component.html</context>
+          <context context-type="linenumber">103</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="help.device.pending" datatype="html">
+        <source>Dein Browser prüft die Funktionen auf diesem Gerät …</source>
+        <target>Tu navegador está comprobando las funciones de este dispositivo…</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/help/help.component.html</context>
+          <context context-type="linenumber">114</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="help.device.ready" datatype="html">
+        <source>Alle geprüften Funktionen sind verfügbar. Dein Browser bringt die Voraussetzungen für die Teilnahme, das Erstellen von Quizzen und das Leiten von Sessions mit.</source>
+        <target>Todas las funciones comprobadas están disponibles. Tu navegador cuenta con lo necesario para participar, crear cuestionarios y dirigir sesiones.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/help/help.component.html</context>
+          <context context-type="linenumber">120</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="help.device.limited" datatype="html">
+        <source>Dein Browser unterstützt die grundlegenden Funktionen für die Teilnahme. Bei einigen Zusatzfunktionen gibt es Einschränkungen.</source>
+        <target>Tu navegador admite las funciones básicas para participar. Algunas funciones adicionales no están disponibles.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/help/help.component.html</context>
+          <context context-type="linenumber">127</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="help.device.participation" datatype="html">
+        <source>Schon die Teilnahme kann eingeschränkt sein. Teste vorab, ob du beitreten und abstimmen kannst.</source>
+        <target>Puede que tengas dificultades para participar. Prueba antes a unirte a una sesión y votar.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/help/help.component.html</context>
+          <context context-type="linenumber">133</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="help.device.storageWarning" datatype="html">
+        <source>Dein Browser konnte Testdaten nicht speichern oder lesen. Quizze oder Zugangsdaten können verloren gehen. Prüfe die Speichereinstellungen deines Browsers.</source>
+        <target>Tu navegador no pudo guardar o leer los datos de prueba. Podrías perder cuestionarios o el acceso a tus sesiones. Revisa los ajustes de almacenamiento del navegador.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/help/help.component.html</context>
+          <context context-type="linenumber">139</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="help.device.incomplete" datatype="html">
+        <source>Die Prüfung blieb unvollständig. Für eine grobe Einschätzung kannst du das Gerätealter angeben.</source>
+        <target>La comprobación quedó incompleta. Para orientarte, puedes indicar la antigüedad del dispositivo.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/help/help.component.html</context>
+          <context context-type="linenumber">146</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="help.device.details" datatype="html">
+        <source>Was wurde geprüft?</source>
+        <target>¿Qué se ha comprobado?</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/help/help.component.html</context>
+          <context context-type="linenumber">156</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="help.device.scope" datatype="html">
+        <source>Die Prüfung läuft nur auf deinem Gerät. Sie testet weder die Verbindung zum Server noch Berechtigungen oder ganze Abläufe.</source>
+        <target>La comprobación se realiza en tu dispositivo. No se prueban la conexión al servidor, los permisos ni los procesos completos.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/help/help.component.html</context>
+          <context context-type="linenumber">157</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="help.device.basics" datatype="html">
+        <source>Darstellung und Datenabruf (CSS, JavaScript)</source>
+        <target>Presentación y solicitudes de datos (CSS, JavaScript)</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/help/help.component.html</context>
+          <context context-type="linenumber">166</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="help.device.live" datatype="html">
+        <source>Live-Aktualisierungen (WebSocket)</source>
+        <target>Actualizaciones en directo (WebSocket)</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/help/help.component.html</context>
+          <context context-type="linenumber">171</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="help.device.storage" datatype="html">
+        <source>Lokaler Speicher</source>
+        <target>Almacenamiento local</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/help/help.component.html</context>
+          <context context-type="linenumber">174</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="help.device.database" datatype="html">
+        <source>Quizspeicher (IndexedDB)</source>
+        <target>Almacenamiento de cuestionarios (IndexedDB)</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/help/help.component.html</context>
+          <context context-type="linenumber">177</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="help.device.copy" datatype="html">
+        <source>In die Zwischenablage kopieren</source>
+        <target>Copiar al portapapeles</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/help/help.component.html</context>
+          <context context-type="linenumber">180</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="help.device.fullscreen" datatype="html">
+        <source>Präsentation im Vollbild</source>
+        <target>Presentación a pantalla completa</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/help/help.component.html</context>
+          <context context-type="linenumber">183</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="help.device.download" datatype="html">
+        <source>Dateien herunterladen</source>
+        <target>Descarga de archivos</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/help/help.component.html</context>
+          <context context-type="linenumber">186</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="help.device.yes" datatype="html">
+        <source>verfügbar</source>
+        <target>disponible</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/help/help.component.html</context>
+          <context context-type="linenumber">193</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="help.device.no" datatype="html">
+        <source>nicht verfügbar</source>
+        <target>no disponible</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/help/help.component.html</context>
+          <context context-type="linenumber">195</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="help.device.unclear" datatype="html">
+        <source>ungeklärt</source>
+        <target>sin determinar</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/help/help.component.html</context>
+          <context context-type="linenumber">191</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="help.device.age" datatype="html">
+        <source>Wie alt ist dein Gerät ungefähr?</source>
+        <target>¿Cuántos años tiene tu dispositivo aproximadamente?</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/help/help.component.html</context>
+          <context context-type="linenumber">203</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="help.device.recent" datatype="html">
+        <source>Bis 5 Jahre</source>
+        <target>Hasta 5 años</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/help/help.component.html</context>
+          <context context-type="linenumber">210</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="help.device.older" datatype="html">
+        <source>6 bis 7 Jahre</source>
+        <target>De 6 a 7 años</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/help/help.component.html</context>
+          <context context-type="linenumber">216</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="help.device.legacy" datatype="html">
+        <source>8 bis 10 Jahre</source>
+        <target>De 8 a 10 años</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/help/help.component.html</context>
+          <context context-type="linenumber">222</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="help.device.oldest" datatype="html">
+        <source>Über 10 Jahre</source>
+        <target>Más de 10 años</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/help/help.component.html</context>
+          <context context-type="linenumber">228</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="help.device.unknown" datatype="html">
+        <source>Weiß ich nicht</source>
+        <target>No lo sé</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/help/help.component.html</context>
+          <context context-type="linenumber">234</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="help.device.recentAdvice" datatype="html">
+        <source>Du solltest alle Funktionen nutzen können, auch Quizze erstellen, Sessions leiten und Ergebnisse exportieren.</source>
+        <target>Deberías poder usar todas las funciones, como crear cuestionarios, dirigir sesiones y exportar resultados.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/help/help.component.html</context>
+          <context context-type="linenumber">241</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="help.device.olderAdvice" datatype="html">
+        <source>Auch auf vielen Geräten in diesem Alter kannst du alle Funktionen nutzen. Wenn du eine Session leitest, teste vorher die Präsentation und den Export der Ergebnisse.</source>
+        <target>En muchos dispositivos de esta antigüedad puedes seguir usando todas las funciones. Si vas a dirigir una sesión, prueba antes la presentación y la exportación de resultados.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/help/help.component.html</context>
+          <context context-type="linenumber">247</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="help.device.legacyAdvice" datatype="html">
+        <source>Probiere die Teilnahme an Quiz, Q&amp;A und Blitzlicht aus. Zum Erstellen von Quizzen und Leiten von Sessions empfehlen wir ein neueres Gerät.</source>
+        <target>Prueba a participar en un cuestionario, una ronda de preguntas y respuestas o un sondeo rápido. Para crear cuestionarios y dirigir sesiones, te recomendamos un dispositivo más reciente.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/help/help.component.html</context>
+          <context context-type="linenumber">254</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="help.device.oldestAdvice" datatype="html">
+        <source>Schon der Beitritt oder das Abstimmen kann auf diesem Gerät schwierig sein. Teste beides vorab oder nutze ein neueres Gerät.</source>
+        <target>Es posible que tengas dificultades para unirte a una sesión o votar. Prueba ambas cosas antes o usa un dispositivo más reciente.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/help/help.component.html</context>
+          <context context-type="linenumber">260</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="help.device.unknownAdvice" datatype="html">
+        <source>Teste zuerst, ob du einer Session beitreten und abstimmen kannst. Wenn du selbst eine Session leitest, probiere vorher auch die Präsentation aus.</source>
+        <target>Comprueba primero si puedes unirte a una sesión y votar. Si vas a dirigirla, prueba también la presentación con antelación.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/help/help.component.html</context>
+          <context context-type="linenumber">266</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="help.device.updates" datatype="html">
+        <source>Das Alter ist nur ein Anhaltspunkt. Installiere verfügbare Updates für dein Betriebssystem und deinen Browser.</source>
+        <target>La antigüedad del dispositivo es solo orientativa. Instala las actualizaciones disponibles para el sistema operativo y el navegador.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/help/help.component.html</context>
+          <context context-type="linenumber">273</context>
+        </context-group>
+      </trans-unit>
       <trans-unit id="help.infoLandingTitle" datatype="html">
         <source> Mehr zu Nutzen und Hintergründen</source>
         <target>Más sobre beneficios y contexto</target>

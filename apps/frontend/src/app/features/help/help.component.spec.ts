@@ -1,3 +1,4 @@
+import * as device from './device-check';
 import { Location } from '@angular/common';
 import { Component, LOCALE_ID } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
@@ -81,6 +82,8 @@ describe('HelpComponent', () => {
   });
 
   afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
     document.querySelectorAll('base').forEach((el) => el.remove());
     document.querySelectorAll('app-help-router-host').forEach((el) => el.remove());
     window.history.replaceState(window.history.state, '', '/');
@@ -425,6 +428,141 @@ describe('HelpComponent', () => {
       expect(heading.level).toBeLessThanOrEqual(previous + 1);
       previous = heading.level;
     }
+  });
+
+  function identifyDevice(userAgent: string, maxTouchPoints: number): void {
+    const simulated = Object.create(navigator, {
+      userAgent: { value: userAgent },
+      maxTouchPoints: { value: maxTouchPoints },
+    });
+    vi.stubGlobal('navigator', simulated);
+  }
+
+  it.each([
+    ['Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)', 5, true],
+    ['Mozilla/5.0 (iPad; CPU OS 17_0 like Mac OS X)', 5, true],
+    ['Mozilla/5.0 (iPod touch; CPU iPhone OS 15_0 like Mac OS X)', 5, true],
+    ['Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15)', 5, false],
+    ['Mozilla/5.0 (Linux; Android 15)', 5, false],
+    ['Mozilla/5.0 (Windows NT 10.0)', 10, false],
+    ['Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)', 0, false],
+    ['', 5, false],
+  ] as const)(
+    'zeigt die Gerätefrage nur bei klarer iOS-Kennung (%s, %i)',
+    async (ua, touch, shown) => {
+      identifyDevice(ua, touch);
+      const fixture = await createFixture();
+      expect(!!fixture.nativeElement.querySelector('.help-device')).toBe(shown);
+    },
+  );
+
+  const available = {
+    basics: true,
+    live: true,
+    storage: true,
+    database: true,
+    fullscreen: true,
+    copy: true,
+    download: true,
+  };
+  it.each([
+    [{}, 'Alle geprüften Funktionen'],
+    [{ fullscreen: false }, 'Zusatzfunktionen'],
+    [{ download: false }, 'Zusatzfunktionen'],
+    [{ copy: false }, 'Zusatzfunktionen'],
+    [{ storage: false }, 'Testdaten'],
+    [{ database: false }, 'Testdaten'],
+    [{ live: false, database: null }, 'Schon die Teilnahme'],
+    [{ basics: false }, 'Schon die Teilnahme'],
+  ] as const)(
+    'prüft erst beim Öffnen und zeigt Einzelheiten auf Wunsch (%j)',
+    async (changes, text) => {
+      identifyDevice('Mozilla/5.0 (iPad; CPU OS 17_0 like Mac OS X)', 5);
+      const check = vi.spyOn(device, 'checkDevice').mockResolvedValue({ ...available, ...changes });
+      const fixture = await createFixture();
+      const panel = fixture.nativeElement.querySelector('.help-device') as HTMLElement;
+      expect(check).not.toHaveBeenCalled();
+      const header = panel.querySelector<HTMLElement>('mat-expansion-panel-header')!;
+      header.focus();
+      header.click();
+      fixture.detectChanges();
+      expect(panel.textContent).toContain('prüft');
+      expect(panel.querySelector('input')).toBeNull();
+      await fixture.whenStable();
+      fixture.detectChanges();
+      expect(check).toHaveBeenCalledOnce();
+      expect(panel.querySelector('[role=status]')?.textContent).toContain(text);
+      expect(panel.querySelector('details')?.open).toBe(false);
+      expect(panel.querySelectorAll('li')).toHaveLength(7);
+      expect(panel.querySelector('input')).toBeNull();
+      expect(document.activeElement).toBe(header);
+    },
+  );
+
+  it('verwirft verspätete Ergebnisse nach Schließen und erneutem Öffnen', async () => {
+    identifyDevice('Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)', 5);
+    let finish!: (value: device.DeviceReport) => void;
+    vi.spyOn(device, 'checkDevice')
+      .mockReturnValueOnce(
+        new Promise((resolve) => {
+          finish = resolve;
+        }),
+      )
+      .mockRejectedValueOnce(new Error('blocked'));
+    const fixture = await createFixture();
+    const panel = fixture.nativeElement.querySelector('.help-device') as HTMLElement;
+    const header = panel.querySelector<HTMLElement>('mat-expansion-panel-header')!;
+    for (let i = 0; i < 3; i++) {
+      header.click();
+      fixture.detectChanges();
+    }
+    await fixture.whenStable();
+    finish(available);
+    await Promise.resolve();
+    fixture.detectChanges();
+    expect(panel.textContent).toContain('unvollständig');
+    expect(panel.querySelector('details')).toBeNull();
+    expect(panel.querySelectorAll('input')).toHaveLength(5);
+  });
+
+  it('zeigt erst nach der Alterswahl genau die passende Nutzungsempfehlung', async () => {
+    identifyDevice('Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)', 5);
+    vi.spyOn(device, 'checkDevice').mockResolvedValue({ ...available, database: null });
+    const fixture = await createFixture();
+    const scrollRoot = fixture.nativeElement as HTMLElement;
+    scrollRoot.classList.add('app-main');
+    scrollRoot.scrollTo = vi.fn();
+    const panel = scrollRoot.querySelector<HTMLElement>('.help-device')!;
+    const body = panel.querySelector<HTMLElement>('.help-panel__body')!;
+
+    expect(body.hasAttribute('inert')).toBe(true);
+    panel.querySelector<HTMLElement>('mat-expansion-panel-header')!.click();
+    fixture.detectChanges();
+    expect(body.hasAttribute('inert')).toBe(false);
+    expect(scrollRoot.scrollTo).toHaveBeenCalledOnce();
+    expect(panel.querySelector('input:checked')).toBeNull();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const status = panel.querySelectorAll<HTMLElement>('[role="status"]')[1];
+    expect(status.textContent?.trim()).toBe('');
+    const choices = [
+      ['recent', 'Du solltest alle Funktionen'],
+      ['older', 'teste vorher die Präsentation'],
+      ['legacy', 'Quiz, Q&A und Blitzlicht'],
+      ['oldest', 'Schon der Beitritt'],
+      ['unknown', 'Teste zuerst'],
+    ];
+    for (const [value, advice] of choices) {
+      panel.querySelector<HTMLInputElement>(`input[value="${value}"]`)!.click();
+      fixture.detectChanges();
+      expect(status.textContent?.replace(/\s+/g, ' ')).toContain(advice);
+      expect(status.textContent).toContain('Updates');
+      expect(status.querySelectorAll('p')).toHaveLength(2);
+      expect(panel.querySelectorAll('input:checked')).toHaveLength(1);
+    }
+    fixture.destroy();
+    const reopened = await createFixture();
+    expect(reopened.nativeElement.querySelector('.help-device input:checked')).toBeNull();
   });
 
   it('rendert die erwarteten Akkordeonpanels ohne Verschachtelung', async () => {

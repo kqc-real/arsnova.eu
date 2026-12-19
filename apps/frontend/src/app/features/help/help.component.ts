@@ -1,3 +1,4 @@
+import { checkDevice, type DeviceReport } from './device-check';
 import { getInstanceName } from '../../core/instance-name';
 import { PrivateInferenceService } from '../../core/private-inference.service';
 import { isPlatformBrowser, Location } from '@angular/common';
@@ -5,6 +6,7 @@ import {
   afterNextRender,
   AfterViewInit,
   Component,
+  computed,
   HostListener,
   inject,
   PLATFORM_ID,
@@ -21,11 +23,13 @@ import {
   MatExpansionPanelHeader,
   MatExpansionPanelTitle,
 } from '@angular/material/expansion';
+import { MatRadioButton, MatRadioGroup } from '@angular/material/radio';
 import { MatIcon } from '@angular/material/icon';
 import { localizePath, resolveLocalizedAppUrl } from '../../core/locale-router';
 import { INFO_LANDING_ANCHORS } from '../../core/info-landing-url';
 import { dismissContentPage, shouldDeferContentPageEscape } from '../../shared/content-page-nav';
 import { InfoLandingLinkComponent } from '../../shared/info-landing-link/info-landing-link.component';
+import { scrollIntoAppMain } from '../session/session-auto-scroll.util';
 import { ProductFeedbackLauncherService } from '../product-feedback/product-feedback-launcher.service';
 
 type HelpRoleSectionId = 'help-host' | 'help-participant';
@@ -37,6 +41,8 @@ type HelpRoleSectionId = 'help-host' | 'help-participant';
   selector: 'app-help',
   imports: [
     MatButton,
+    MatRadioGroup,
+    MatRadioButton,
     MatIcon,
     CdkTrapFocus,
     MatAccordion,
@@ -56,6 +62,53 @@ type HelpRoleSectionId = 'help-host' | 'help-participant';
   encapsulation: ViewEncapsulation.None,
 })
 export class HelpComponent implements AfterViewInit {
+  protected readonly showDeviceGuide = signal(false);
+  protected readonly deviceAge = signal<
+    'recent' | 'older' | 'legacy' | 'oldest' | 'unknown' | null
+  >(null);
+  protected readonly deviceChecks = [
+    'basics',
+    'live',
+    'storage',
+    'database',
+    'copy',
+    'fullscreen',
+    'download',
+  ] as const;
+  protected readonly report = signal<DeviceReport | null>(null);
+  protected readonly checking = signal(false);
+  protected readonly outcome = computed(() => {
+    const report = this.report();
+    if (!report) return 'unknown';
+    if (!report.basics || !report.live) return 'participation';
+    if (!report.storage || report.database === false) return 'storage';
+    if (report.database === null) return 'unknown';
+    return Object.values(report).includes(false) ? 'limited' : 'ready';
+  });
+
+  private checkId = 0;
+  protected closeDeviceGuide(): void {
+    this.checkId++;
+    this.deviceAge.set(null);
+    this.report.set(null);
+    this.checking.set(false);
+  }
+
+  protected async revealDeviceGuide(body: HTMLElement): Promise<void> {
+    const panel = body.closest<HTMLElement>('.help-device');
+    if (panel?.closest('.app-main')) scrollIntoAppMain(panel, { gapPx: 24 });
+    const id = ++this.checkId;
+    this.checking.set(true);
+    try {
+      const report = await checkDevice();
+      if (id === this.checkId) this.report.set(report);
+    } catch {
+      if (id === this.checkId) this.report.set(null);
+    } finally {
+      if (id === this.checkId) this.checking.set(false);
+    }
+  }
+
   readonly instanceName = getInstanceName();
   protected readonly privateInference = inject(PrivateInferenceService);
   private readonly location = inject(Location);
@@ -97,7 +150,16 @@ export class HelpComponent implements AfterViewInit {
 
   constructor() {
     // Hydration / Browser: nach dem ersten Render denselben Scroll-/Fokuspfad wie beim Klick.
-    afterNextRender(() => this.applyInitialHelpSectionHash());
+    afterNextRender(() => {
+      // A Mac-like desktop identification alone cannot confirm an iPad.
+      const { userAgent, maxTouchPoints } = navigator;
+      this.showDeviceGuide.set(
+        maxTouchPoints > 0 &&
+          /\((?:iPhone|iPad|iPod(?: touch)?);/i.test(userAgent) &&
+          !/Android|Windows|Macintosh|CrOS/i.test(userAgent),
+      );
+      this.applyInitialHelpSectionHash();
+    });
   }
 
   ngAfterViewInit(): void {
