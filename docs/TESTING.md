@@ -1085,6 +1085,33 @@ automatischen Reload und keine Aktivierung im laufenden Fenster.
 
 `npm run build:localize -w @arsnova/frontend` ist im Repo kein nackter Angular-Build: Nach `ng build --configuration production --localize` folgen noch Post-Build-Schritte für `noscript`, `sitemap.xml`, `manifest.webmanifest`, MOTD-Assets, die lokalisierten `ngsw.json` und die Root-`index.html`.
 
+#### MOTD beim PWA-Update auf dem Pixel
+
+Am 19.12.2026 bestanden alle drei Fälle aus [PR #848](https://github.com/kqc-real/arsnova.eu/pull/848)
+auf einem Pixel 11 Pro XL mit Android 17 und Chrome 159. Getestet wurde die deutsche
+Startseite im Chrome-Tab bei 443 CSS-Pixeln Breite.
+
+| Ablauf                                     | Beobachtung                                                                                                                                                                               | `motd.getCurrent` vor / nach dem Update |
+| ------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------- |
+| Erster mobiler Besuch                      | Vor und nach »Jetzt aktualisieren« blieb die Startseite ohne MOTD.                                                                                                                        | 0 / 0                                   |
+| Update bei offener MOTD                    | Der Updatehinweis erschien erst nach dem Schließen der Meldung. Nach dem Update folgte keine zweite Meldung.                                                                              | 1 / 0                                   |
+| Vorgemerkte MOTD bei Fokus auf dem Megafon | Nach dem Öffnen des Archivs und Schließen mit Escape war der Updatehinweis sofort sichtbar. Der Fokus lag wieder auf dem Megafon. Auch nach dem Update blieb die vorgemerkte Meldung aus. | 1 / 0                                   |
+
+Für eine Wiederholung den lokalisierten Produktionsbuild auf einer eigenen lokalen
+Adresse über USB und `adb reverse` bereitstellen. Mit leerem Speicher starten,
+für jeden weiteren Fall einen neuen Tab derselben Adresse öffnen und den lokalen
+Lesestatus beibehalten. Für den Archivfall eine andere, ungelesene Meldung
+verwenden und die Antwort erst freigeben, wenn das Megafon fokussiert ist.
+
+Alle vier Versionen verwendeten den App-Code aus `b7348b7`. Für die ersten drei
+Versionen erhielt die `index.html` jeweils eine eigene Testmarkierung. Anschließend
+wurde die `ngsw.json` mit `regenerateLocalizedServiceWorkers` neu erzeugt. Die vierte
+Version war der unveränderte Build. Der lokale Testserver simulierte die API-Antworten.
+Ein ausgelöstes `online`-Ereignis stieß die Updateprüfung an. Der Angular-Service-Worker
+lud die Versionen tatsächlich herunter. In jedem Fall meldete er `VERSION_READY`,
+die geladene Build-Kennung wechselte erst nach »Jetzt aktualisieren« und der
+Service Worker kontrollierte die Seite auch nach dem Neuladen.
+
 ### Weitere lokale Flow-Smokes
 
 Diese Skripte erwarten ebenfalls eine laufende lokale App mit Backend und Frontend:
