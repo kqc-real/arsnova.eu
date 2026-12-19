@@ -518,6 +518,34 @@ describe('HelpComponent', () => {
     expect(panel.querySelectorAll('input')).toHaveLength(5);
   });
 
+  it.each(['download', 'fullscreen', 'copy'] as const)(
+    'verspricht bei ungeklärtem Quizspeicher und fehlender Funktion %s keine volle Nutzung',
+    async (feature) => {
+      vi.spyOn(device, 'checkDevice').mockResolvedValue({
+        ...available,
+        database: null,
+        [feature]: false,
+      });
+      const fixture = await createFixture();
+      const panel = fixture.nativeElement.querySelector('.help-device') as HTMLElement;
+      panel.querySelector<HTMLElement>('mat-expansion-panel-header')!.click();
+      await fixture.whenStable();
+      fixture.detectChanges();
+      expect(panel.querySelector('details')?.textContent).toContain('nicht verfügbar');
+      const status = panel.querySelectorAll<HTMLElement>('[role="status"]')[1];
+      for (const age of ['recent', 'older']) {
+        panel.querySelector<HTMLInputElement>(`input[value="${age}"]`)!.click();
+        fixture.detectChanges();
+        const text = status.textContent?.replace(/\s+/g, ' ');
+        expect(text).not.toContain('alle Funktionen');
+        expect(text).toContain('»Was wurde geprüft?«');
+      }
+      panel.querySelector<HTMLInputElement>('input[value="legacy"]')!.click();
+      fixture.detectChanges();
+      expect(status.textContent).toContain('Quiz, Q&A und Blitzlicht');
+    },
+  );
+
   it('zeigt erst nach der Alterswahl genau die passende Nutzungsempfehlung', async () => {
     vi.spyOn(device, 'checkDevice').mockResolvedValue({ ...available, database: null });
     const fixture = await createFixture();

@@ -9185,6 +9185,14 @@
           <context context-type="linenumber">234</context>
         </context-group>
       </trans-unit>
+      <trans-unit id="help.device.limitedAdvice" datatype="html">
+        <source>Einige Funktionen sind auf deinem Gerät nicht verfügbar. Unter »Was wurde geprüft?« siehst du, welche das sind. Teste vor der Session, was du nutzen möchtest.</source>
+        <target>Algunas funciones no están disponibles en tu dispositivo. Abre «¿Qué se ha comprobado?» para ver cuáles. Antes de la sesión, prueba las funciones que necesites.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/help/help.component.html</context>
+          <context context-type="linenumber">235</context>
+        </context-group>
+      </trans-unit>
       <trans-unit id="help.device.recentAdvice" datatype="html">
         <source>Du solltest alle Funktionen nutzen können, auch Quizze erstellen, Sessions leiten und Ergebnisse exportieren.</source>
         <target>Deberías poder usar todas las funciones, como crear cuestionarios, dirigir sesiones y exportar resultados.</target>

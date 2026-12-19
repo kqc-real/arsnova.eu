@@ -6,6 +6,7 @@ import {
   afterNextRender,
   AfterViewInit,
   Component,
+  computed,
   ViewChild,
   HostListener,
   inject,
@@ -79,6 +80,14 @@ export class HelpComponent implements AfterViewInit {
   protected readonly report = this.device.report;
   protected readonly checking = this.device.checking;
   protected readonly outcome = this.device.outcome;
+  protected readonly deviceAdvice = computed(() => {
+    const age = this.deviceAge();
+    const report = this.report();
+    if ((age === 'recent' || age === 'older') && report && Object.values(report).includes(false)) {
+      return 'limited';
+    }
+    return age;
+  });
   private openingFromLink = false;
 
   protected revealDeviceGuide(body: HTMLElement): void {

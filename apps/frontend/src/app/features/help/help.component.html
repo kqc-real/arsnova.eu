@@ -230,7 +230,14 @@
                 >
               </mat-radio-group>
               <div role="status" aria-atomic="true">
-                @switch (deviceAge()) {
+                @switch (deviceAdvice()) {
+                  @case ('limited') {
+                    <p i18n="@@help.device.limitedAdvice">
+                      Einige Funktionen sind auf deinem Gerät nicht verfügbar. Unter »Was wurde
+                      geprüft?« siehst du, welche das sind. Teste vor der Session, was du nutzen
+                      möchtest.
+                    </p>
+                  }
                   @case ('recent') {
                     <p i18n="@@help.device.recentAdvice">
                       Du solltest alle Funktionen nutzen können, auch Quizze erstellen, Sessions

@@ -962,7 +962,10 @@ Pixel mit Android 17 im Browser »Android 10«.
 - Bei unklarem Ergebnis (z. B. IndexedDB nach drei Sekunden ohne Antwort)
   ohne bereits festgestelltes Teilnahme- oder Speicherproblem die freiwillige
   Altersfrage einblenden. Alle fünf Antworten prüfen. Nur die gewählte
-  Empfehlung anzeigen und für Screenreader ankündigen.
+  Empfehlung anzeigen und für Screenreader ankündigen. Bei ungeklärtem
+  Quizspeicher und fehlender Download-, Vollbild- oder Kopierfunktion muss die
+  Altersfrage erhalten bleiben. Auch für Geräte bis sieben Jahre auf die
+  erkannten Einschränkungen verweisen und keine volle Nutzung in Aussicht stellen.
 - Während der Prüfung schließen und erneut öffnen. Die neue Prüfung darf
   kein altes Ergebnis übernehmen. Weder Ergebnis noch Altersangabe dauerhaft speichern
   oder übermitteln. Keine Funktion sperren.
