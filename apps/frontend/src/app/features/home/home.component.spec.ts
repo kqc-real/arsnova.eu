@@ -3135,6 +3135,13 @@ describe('HomeComponent', () => {
       vi.stubGlobal('visualViewport', viewport);
       vi.stubGlobal('innerHeight', 784);
       vi.stubGlobal('matchMedia', vi.fn().mockReturnValue({ matches: true }));
+      const frames: FrameRequestCallback[] = [];
+      vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) =>
+        frames.push(callback),
+      );
+      const renderFrame = () => {
+        for (const callback of frames.splice(0)) callback(performance.now());
+      };
       const fixture = createHomeFixture();
       fixture.detectChanges();
       const comp = fixture.componentInstance;
@@ -3178,13 +3185,13 @@ describe('HomeComponent', () => {
         viewport.height = 300;
         viewport.dispatchEvent(new Event('resize'));
         fixture.detectChanges();
-        vi.advanceTimersToNextFrame();
+        renderFrame();
         expect(row.getBoundingClientRect().top).toBe(178);
         await validation;
         fixture.detectChanges();
         expect(root.querySelector('.home-recent-panel')).toBeNull();
         expect(row.getBoundingClientRect().top).toBe(-2);
-        vi.advanceTimersToNextFrame();
+        renderFrame();
         expect(row.getBoundingClientRect().top).toBe(92);
         expect(document.activeElement).toBe(input);
       } finally {
