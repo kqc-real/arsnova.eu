@@ -227,6 +227,17 @@ async function inspectHomeKeyboardNavigation(page) {
   const issues = [];
   // Idle-MOTD kann nach dem ersten Dismiss noch nachziehen und Fokus stehlen.
   const motdDismissedWithKeyboard = await dismissOptionalOverlay(page, true, 'keyboard');
+  const visibleSegments = await page.locator('.home-code-segment').evaluateAll(
+    (segments) =>
+      segments.filter((segment) => {
+        const style = getComputedStyle(segment);
+        return segment.getBoundingClientRect().width > 0 && parseFloat(style.borderTopWidth) > 0;
+      }).length,
+  );
+  if (visibleSegments !== 6) {
+    issues.push(`Nur ${visibleSegments} von sechs Codefeldern haben einen sichtbaren Rahmen`);
+  }
+
   if (
     motdDismissedWithKeyboard &&
     !(await page

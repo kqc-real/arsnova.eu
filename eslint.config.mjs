@@ -652,6 +652,19 @@ export default tseslint.config(
     },
   },
   {
+    files: ['apps/frontend/src/**/*.ts', 'libs/shared-types/src/**/*.ts'],
+    ignores: ['**/*.spec.ts', '**/*.test.ts'],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: String.raw`Literal[regex.pattern=/\(\?<[=!]/]`,
+          message: 'Safari vor 16.4 kann Skripte mit Lookbehind-Literalen nicht laden.',
+        },
+      ],
+    },
+  },
+  {
     files: ['apps/frontend/src/**/*.ts'],
     languageOptions: { globals: globals.browser },
     processor: angular.processInlineTemplates,

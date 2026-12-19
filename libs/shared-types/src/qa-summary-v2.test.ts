@@ -133,6 +133,11 @@ describe('Q&A summary V2 contracts', () => {
     };
     expect(schema.safeParse({ topics: [first, second] }).success).toBe(true);
     expect(
+      schema.safeParse({
+        topics: [{ ...first, summary: first.summary.slice(0, -1) + ' (1,2)' }, second],
+      }).success,
+    ).toBe(false);
+    expect(
       schema.parse({
         topics: [{ ...first, summary: `${first.summary} (1,2) ` }, second],
       }).topics[0]?.summary,

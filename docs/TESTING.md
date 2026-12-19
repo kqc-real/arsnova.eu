@@ -982,6 +982,15 @@ BASE_URL=http://localhost:4200 PLAYWRIGHT_BROWSER=webkit npm run e2e:motd-focus 
 BASE_URL=http://localhost:4200/de TRPC_URL=http://localhost:3000/trpc npm run smoke:webkit-participant-vote -w @arsnova/frontend
 ```
 
+Für den Start auf älteren iPhones den lokalisierten Build zusätzlich mit
+WebKit 15.4 (Playwright 1.21.1, isoliert) oder Safari auf iOS 15 prüfen.
+Für beide Instanznamen, beide Presets und alle fünf Sprachen die Startseite
+in Hell und Dunkel aufrufen. Sechs leere Felder mit Rahmen müssen sichtbar
+sein. Eingabe antippen, Fokusrahmen prüfen, sechs Zeichen eingeben und einen
+unbekannten Code absenden. Die Fehlermeldung muss erscheinen. Die echte
+Bildschirmtastatur separat auf einem Gerät testen. Dieser Test deckt den
+Einstieg ab und gibt keine allgemeine Freigabe für iOS 15.
+
 Playwright WebKit prüft die WebKit-Engine reproduzierbar, ist aber nicht die
 Safari-App und übernimmt weder deren Browseroberfläche noch die macOS-Einstellung
 für vollständige Tastaturnavigation. Vor Releases mit Änderungen an Dialogen,
