@@ -126,6 +126,9 @@ async function waitForServer(url, maxAttempts = 30) {
 }
 
 async function launchBrowser() {
+  if (process.env.PLAYWRIGHT_BROWSER === 'webkit') {
+    return webkit.launch({ headless: true });
+  }
   try {
     return await chromium.launch({ headless: true });
   } catch {

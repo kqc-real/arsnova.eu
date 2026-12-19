@@ -11357,6 +11357,44 @@ describe('SessionVoteComponent', { timeout: 30_000 }, () => {
       return { fixture, c, navigation };
     }
 
+    it.each([false, true])(
+      'behandelt WebKit-Fokus auf dem Hauptbereich beim Kanalwechsel (externer Fokus vor Rendern: %s)',
+      async (externalFocus) => {
+        const { fixture, c, navigation } = await setup();
+        const main = document.createElement('main');
+        main.id = 'main-content';
+        main.tabIndex = 0;
+        main.scrollTo = vi.fn();
+        const dialogButton = document.createElement('button');
+        document.body.append(main, dialogButton);
+        main.append(fixture.nativeElement);
+        try {
+          c.updateQaDraft('Meine Frage');
+          fixture.detectChanges();
+          navigation.applyPreferredChannelIfChanged('quiz');
+          expect(c.activeChannel()).toBe('qa');
+          const status = main.querySelector<HTMLElement>(
+            '[data-testid="participant-task-status"]',
+          )!;
+          vi.spyOn(status, 'getClientRects').mockReturnValue([
+            new DOMRect(0, 0, 100, 20),
+          ] as unknown as DOMRectList);
+          main.focus();
+          c.updateQaDraft('');
+          navigation.ensureActiveChannel();
+          expect(c.activeChannel()).toBe('quiz');
+          if (externalFocus) dialogButton.focus();
+          fixture.detectChanges();
+          await fixture.whenStable();
+          expect(document.activeElement).toBe(externalFocus ? dialogButton : status);
+        } finally {
+          fixture.destroy();
+          main.remove();
+          dialogButton.remove();
+        }
+      },
+    );
+
     it('schiebt Host-Präferenz über neue Blitzlichtrunde und Fehler bis zum erfolgreichen Q&A-Submit auf', async () => {
       const { fixture, c, navigation } = await setup();
       c.updateQaDraft('Meine angefangene Frage');

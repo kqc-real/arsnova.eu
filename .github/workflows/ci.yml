@@ -1414,6 +1414,7 @@ jobs:
           export BASE_URL=http://localhost:4200/de
           export TRPC_URL=http://localhost:3000/trpc
           npm run smoke:webkit-participant-vote -w @arsnova/frontend
+          npm run smoke:unified-session -w @arsnova/frontend
 
       - name: Upload WebKit E2E logs
         if: always() && needs.changes.outputs.docs_only != 'true'

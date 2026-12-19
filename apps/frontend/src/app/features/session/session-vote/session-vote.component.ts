@@ -1685,16 +1685,23 @@ export class SessionVoteComponent implements OnInit, OnDestroy {
   private setActiveChannelProgrammatically(channel: SessionChannelTab): void {
     const changed = this.activeChannel() !== channel;
     const host = this.el.nativeElement as HTMLElement;
-    // Disabling a submit button can already have returned focus to the body.
-    const restoreFocus =
-      changed &&
-      (host.contains(document.activeElement) || document.activeElement === document.body);
+    // WebKit can focus the enclosing main on pointer submit. Disabling the
+    // submit button can also return focus to the body.
+    const canRestoreFocus = () => {
+      const active = document.activeElement;
+      return (
+        host.contains(active) ||
+        active === document.body ||
+        (active !== null && active === host.closest('#main-content'))
+      );
+    };
+    const restoreFocus = changed && canRestoreFocus();
     this.suppressChannelTabWriteback = true;
     this.activeChannel.set(channel);
     if (restoreFocus) {
       afterNextRender(
         () => {
-          if (this.activeChannel() !== channel) return;
+          if (this.activeChannel() !== channel || !canRestoreFocus()) return;
           this.focusParticipantTaskStatus();
         },
         { injector: this.injector },

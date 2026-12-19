@@ -980,7 +980,15 @@ Lokal lassen sich dieselben browserabhängigen Prüfungen gezielt ausführen:
 BASE_URL=http://localhost:4200 PLAYWRIGHT_BROWSER=chromium npm run a11y:layout -w @arsnova/frontend
 BASE_URL=http://localhost:4200 PLAYWRIGHT_BROWSER=webkit npm run e2e:motd-focus -w @arsnova/frontend
 BASE_URL=http://localhost:4200/de TRPC_URL=http://localhost:3000/trpc npm run smoke:webkit-participant-vote -w @arsnova/frontend
+BASE_URL=http://localhost:4200/de TRPC_URL=http://localhost:3000/trpc PLAYWRIGHT_BROWSER=webkit npm run smoke:unified-session -w @arsnova/frontend
 ```
+
+Der kombinierte WebKit-Test prüft auch den Fokus beim Kanalwechsel. Während
+eine Person eine Q&A-Frage schreibt, wählt der Host das Quiz als bevorzugten
+Kanal. Der Entwurf und der Fokus im Eingabefeld bleiben erhalten. Nach dem
+Absenden per Klick muss der sichtbare Aufgabenstatus im Quiz den Fokus
+erhalten. WebKit kann beim Klick kurz den Hauptbereich fokussieren.
+Ein inzwischen geöffneter Dialog muss seinen Fokus behalten.
 
 Für den Start auf älteren iPhones den lokalisierten Build zusätzlich mit
 WebKit 15.4 (Playwright 1.21.1, isoliert) oder Safari auf iOS 15 prüfen.
