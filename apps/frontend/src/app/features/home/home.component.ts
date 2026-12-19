@@ -1,3 +1,4 @@
+import { JoinKeyboardDirective } from './join-keyboard.directive';
 import { renderMotdMarkdown } from '../../shared/motd-archive-render.util';
 import {
   AfterViewInit,
@@ -16,6 +17,7 @@ import {
   inject,
   signal,
 } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { DOCUMENT, isPlatformBrowser } from '@angular/common';
 import { CdkTrapFocus, FocusMonitor } from '@angular/cdk/a11y';
 import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
@@ -85,15 +87,13 @@ import {
   clearMotdThumbInteractionKeys,
   consumeMotdOverlayReloadSuppress,
   hasMotdInteractionRecorded,
-  hasMotdOverlayBeenOfferedThisSession,
   isMotdDismissedForVersion,
   markMotdDismissed,
   markMotdInteractionRecorded,
-  markMotdOverlayOfferedThisSession,
-  shouldSkipQueuedMotdAutoOverlay,
   shouldSuppressMotdOverlayOnMobileFirstHomeVisit,
 } from '../../core/motd-storage';
 import { resolveMotdAssetOrigin } from '../../core/motd-asset-origin';
+import { MotdOverlaySessionService } from '../../core/motd-overlay-session.service';
 import { MotdCurrentService } from '../../core/motd-current.service';
 import { MotdHeaderStateService } from '../../core/motd-header-state.service';
 import {
@@ -201,6 +201,7 @@ function isFinishedWithoutJoinableQa(resolution: {
   selector: 'app-home',
   host: { class: 'route-home' },
   imports: [
+    JoinKeyboardDirective,
     SessionPresetHintComponent,
     RouterLink,
     MatButton,
@@ -335,6 +336,7 @@ export class HomeComponent implements OnInit, AfterViewInit, OnDestroy {
   private readonly document = inject(DOCUMENT);
   private readonly platformId = inject(PLATFORM_ID);
   private readonly sanitizer = inject(DomSanitizer);
+  private readonly overlaySession = inject(MotdOverlaySessionService);
   private readonly motdCurrent = inject(MotdCurrentService);
   private readonly motdHeaderState = inject(MotdHeaderStateService);
   private readonly destroyRef = inject(DestroyRef);
@@ -694,6 +696,13 @@ export class HomeComponent implements OnInit, AfterViewInit, OnDestroy {
     this.trySubmitWithSpace(e);
   };
 
+  constructor() {
+    this.overlaySession.onSuppressed.pipe(takeUntilDestroyed()).subscribe(() => {
+      this.clearToolbarMotdDefer();
+      this.motdHeaderState.releaseOverlayDecision();
+    });
+  }
+
   ngAfterViewInit(): void {
     this.focusService.registerInput(this.sessionCodeInput);
     if (!this.restoreFocusAfterLocaleReload() && this.shouldAutoFocusJoinEntry()) {
@@ -767,10 +776,13 @@ export class HomeComponent implements OnInit, AfterViewInit, OnDestroy {
         this.hostProductFeedbackCode.set(pendingHost.sessionCode);
       }
       this.scheduleIdleWork(() => void this.validateRecentSessions(), 2000, 500);
-      // MOTD: bewusst etwas später laden, damit der Session-Einstieg auf Home
-      // nicht direkt von einem Overlay unterbrochen wird.
-      this.motdHeaderState.beginOverlayDecision();
-      this.scheduleIdleWork(() => void this.loadMotdOverlay(), 2400, 1600);
+      // Das Layout beim Einstieg zählt, nicht erst das beim späteren Idle-Callback.
+      const firstMobileVisit = shouldSuppressMotdOverlayOnMobileFirstHomeVisit();
+      const skipAfterReload = consumeMotdOverlayReloadSuppress();
+      if (!firstMobileVisit && !skipAfterReload && !this.overlaySession.isSuppressed()) {
+        this.motdHeaderState.beginOverlayDecision();
+        this.scheduleIdleWork(() => void this.loadMotdOverlay(), 2400, 1600);
+      }
       this.launchHostShortcutIfRequested();
     }
   }
@@ -1794,19 +1806,9 @@ export class HomeComponent implements OnInit, AfterViewInit, OnDestroy {
       this.motdHeaderState.releaseOverlayDecision();
       return;
     }
-    if (consumeMotdOverlayReloadSuppress()) {
-      this.motdHeaderState.releaseOverlayDecision();
-      return;
-    }
-    if (shouldSuppressMotdOverlayOnMobileFirstHomeVisit()) {
-      this.motdHeaderState.releaseOverlayDecision();
-      return;
-    }
-    if (hasMotdOverlayBeenOfferedThisSession()) {
-      this.motdHeaderState.releaseOverlayDecision();
-      return;
-    }
     if (
+      this.overlaySession.isSuppressed() ||
+      shouldSuppressMotdOverlayOnMobileFirstHomeVisit() ||
       this.suppressMotdForJoinIntent() ||
       this.sessionCode().trim().length > 0 ||
       this.isJoining()
@@ -1822,7 +1824,7 @@ export class HomeComponent implements OnInit, AfterViewInit, OnDestroy {
       this.motdHeaderState.releaseOverlayDecision();
       return;
     }
-    if (shouldSkipQueuedMotdAutoOverlay(motd.id)) {
+    if (this.overlaySession.isSuppressed() || this.suppressMotdForJoinIntent()) {
       this.motdHeaderState.releaseOverlayDecision();
       return;
     }
@@ -1841,7 +1843,6 @@ export class HomeComponent implements OnInit, AfterViewInit, OnDestroy {
     }
     this.clearToolbarMotdDefer();
     this.motdHeaderState.setOverlayOpen(true);
-    markMotdOverlayOfferedThisSession();
     this.motdHeaderState.acknowledgeUnseenCurrentMotd({
       motdId: motd.id,
       contentVersion: motd.contentVersion,
@@ -1901,6 +1902,7 @@ export class HomeComponent implements OnInit, AfterViewInit, OnDestroy {
         this.clearToolbarMotdDefer();
         if (
           !pending ||
+          this.overlaySession.isSuppressed() ||
           this.suppressMotdForJoinIntent() ||
           this.sessionCode().trim().length > 0 ||
           this.isJoining() ||

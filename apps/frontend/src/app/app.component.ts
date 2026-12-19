@@ -40,7 +40,6 @@ import { TopToolbarComponent } from './shared/top-toolbar/top-toolbar.component'
 import { trpc } from './core/trpc.client';
 import { MotdHeaderStateService } from './core/motd-header-state.service';
 import { UpdateBannerSuppressionService } from './core/update-banner-suppression.service';
-import { clearMotdSessionOverlayLocks } from './core/motd-storage';
 import type { FooterStatusDTO, ServerStatsDTO } from '@arsnova/shared-types';
 import { localizePath } from './core/locale-router';
 import { INFO_LANDING_ANCHORS, infoLandingUrl } from './core/info-landing-url';
@@ -701,7 +700,6 @@ export class AppComponent implements OnInit, OnDestroy {
      * SW-Version umhaengen. In Live-Sessions ist der vollstaendige Reload die
      * stabile Grenze gegen gemischte App-Shell-/Chunk-Versionen.
      */
-    clearMotdSessionOverlayLocks();
     this.reloadPage();
   }
 

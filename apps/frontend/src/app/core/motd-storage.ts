@@ -25,7 +25,7 @@ export const MOTD_MOBILE_HOME_SEEN_KEY = 'arsnova-motd-mobile-home-seen';
 export const MOTD_MOBILE_FIRST_HOME_SESSION_KEY = 'arsnova-motd-mobile-first-home-session';
 
 /**
- * Nach dem ersten Overlay-Angebot in dieser Browsersitzung kein weiteres
+ * Nach dem ersten Overlay oder Archivbesuch in dieser Browsersitzung kein weiteres
  * Auto-Overlay (Reload, Rückkehr zur Startseite). Badge und Archiv bleiben.
  */
 export const MOTD_OVERLAY_OFFERED_SESSION_KEY = 'arsnova-motd-overlay-offered-session';
@@ -176,7 +176,7 @@ export function consumeMotdOverlayReloadSuppress(): boolean {
   }
 }
 
-/** Merkt, dass in dieser Sitzung bereits ein Auto-Overlay angeboten wurde. */
+/** Unterdrückt weitere Auto-Overlays nach einem Overlay oder Archivbesuch. */
 export function markMotdOverlayOfferedThisSession(): void {
   if (typeof sessionStorage === 'undefined') return;
   try {
@@ -223,27 +223,6 @@ export function getMotdCurrentOverlaySeenThisSession(): MotdArchiveReadItem | nu
   }
 }
 
-/** Nach PWA-/App-Update: Sitzungssperren lösen, damit die aktuelle MOTD erscheinen darf. */
-export function clearMotdSessionOverlayLocks(): void {
-  if (typeof sessionStorage === 'undefined') return;
-  try {
-    sessionStorage.removeItem(MOTD_OVERLAY_OFFERED_SESSION_KEY);
-    sessionStorage.removeItem(MOTD_SUPPRESS_OVERLAY_AFTER_RELOAD_KEY);
-    sessionStorage.removeItem(MOTD_MOBILE_FIRST_HOME_SESSION_KEY);
-    sessionStorage.removeItem(MOTD_SEEN_OVERLAY_SESSION_KEY);
-  } catch {
-    /* ignore quota / private mode */
-  }
-}
-
-/**
- * In derselben Browsersitzung keine zweite Auto-MOTD öffnen.
- * Eine spätere Sitzung darf die dann aktuelle, noch nicht dismissed MOTD zeigen.
- */
-export function shouldSkipQueuedMotdAutoOverlay(_motdId: string): boolean {
-  return hasMotdOverlayBeenOfferedThisSession();
-}
-
 /** Handy-Layout oder grober Primärzeiger: typischer Teilnehmer-Einstieg. */
 export function isMobileHomeMotdContext(): boolean {
   if (typeof matchMedia !== 'function') return false;
@@ -260,21 +239,17 @@ export function isMobileHomeMotdContext(): boolean {
  * ist nicht betroffen.
  */
 export function shouldSuppressMotdOverlayOnMobileFirstHomeVisit(): boolean {
-  if (typeof localStorage === 'undefined' || typeof sessionStorage === 'undefined') {
-    return false;
-  }
-  if (!isMobileHomeMotdContext()) return false;
   try {
-    const seen = localStorage.getItem(MOTD_MOBILE_HOME_SEEN_KEY) === '1';
-    const firstSession = sessionStorage.getItem(MOTD_MOBILE_FIRST_HOME_SESSION_KEY) === '1';
-    if (!seen) {
-      localStorage.setItem(MOTD_MOBILE_HOME_SEEN_KEY, '1');
-      sessionStorage.setItem(MOTD_MOBILE_FIRST_HOME_SESSION_KEY, '1');
-      return true;
-    }
-    return firstSession;
+    // Auch nach einer Drehung oder einem Layoutwechsel bleibt der erste Besuch frei.
+    if (sessionStorage.getItem(MOTD_MOBILE_FIRST_HOME_SESSION_KEY) === '1') return true;
+    if (!isMobileHomeMotdContext()) return false;
+    if (localStorage.getItem(MOTD_MOBILE_HOME_SEEN_KEY) === '1') return false;
+    sessionStorage.setItem(MOTD_MOBILE_FIRST_HOME_SESSION_KEY, '1');
+    localStorage.setItem(MOTD_MOBILE_HOME_SEEN_KEY, '1');
+    return true;
   } catch {
-    return false;
+    // Ohne Speicher ist ein Erstbesuch nicht zuverlässig erkennbar.
+    return true;
   }
 }
 

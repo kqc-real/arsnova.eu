@@ -125,6 +125,9 @@
               }
               <input
                 #sessionCodeInput
+                appJoinKeyboard
+                [recentSessionCount]="recentSessionCodes().length"
+                #joinKeyboard="joinKeyboard"
                 id="home-session-code-input"
                 class="home-code-segments__input"
                 type="text"
@@ -155,6 +158,7 @@
                 class="home-cta home-cta--join"
                 [class.home-cta--armed]="isValidSessionCode()"
                 [class.home-cta--ready]="ctaReady()"
+                (mousedown)="joinKeyboard.keepFocusUntilClick($event)"
                 (click)="joinSession()"
                 [disabled]="!isValidSessionCode()"
               >
