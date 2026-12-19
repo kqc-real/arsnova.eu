@@ -411,6 +411,10 @@ export class AppComponent implements OnInit, OnDestroy {
         } catch {
           codeInput.focus();
         }
+        // Der Testserver-Hinweis kann die Codefelder unter den sichtbaren Bereich schieben.
+        if (codeInput.getBoundingClientRect().bottom > main.getBoundingClientRect().bottom) {
+          codeInput.scrollIntoView({ block: 'center', behavior: 'instant' });
+        }
         return;
       }
     }

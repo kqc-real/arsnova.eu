@@ -300,6 +300,17 @@ async function inspectHomeKeyboardNavigation(page) {
     ) {
       issues.push('Skip-Link verschiebt den Fokus nicht auf die Code-Eingabe');
     }
+    const bounds = await page.locator('.home-code-segments').evaluate((group) => {
+      const { top, bottom } = group.getBoundingClientRect();
+      const toolbar = document.querySelector('.top-toolbar').getBoundingClientRect();
+      const main = document.querySelector('#main-content').getBoundingClientRect();
+      return { top, bottom, toolbarBottom: toolbar.bottom, mainBottom: main.bottom };
+    });
+    if (bounds.top < bounds.toolbarBottom || bounds.bottom > bounds.mainBottom) {
+      issues.push(
+        `Codefelder nach dem Sprung nicht vollständig sichtbar (${JSON.stringify(bounds)})`,
+      );
+    }
   }
 
   const menuButton = page.locator('.top-toolbar__menu-btn');

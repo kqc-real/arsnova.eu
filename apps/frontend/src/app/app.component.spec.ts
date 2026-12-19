@@ -290,25 +290,41 @@ describe('AppComponent', () => {
     fixture.destroy();
   });
 
-  it('springt auf der Startseite vom Skip-Link zur Code-Eingabe', () => {
-    configureAppTestBed();
-    const fixture = TestBed.createComponent(AppComponent);
-    fixture.componentInstance.isHomeRoute.set(true);
-    fixture.detectChanges();
-    const main = fixture.nativeElement.querySelector('#main-content') as HTMLElement;
-    const codeInput = document.createElement('input');
-    codeInput.id = 'home-session-code-input';
-    main.append(codeInput);
-    const skipLink = fixture.nativeElement.querySelector('.app-skip-link') as HTMLAnchorElement;
+  it.each([350, 620])(
+    'fokussiert die Code-Eingabe mit Unterkante bei %i px per Skip-Link',
+    (bottom) => {
+      configureAppTestBed();
+      const fixture = TestBed.createComponent(AppComponent);
+      fixture.componentInstance.isHomeRoute.set(true);
+      fixture.detectChanges();
+      const main = fixture.nativeElement.querySelector('#main-content') as HTMLElement;
+      const codeInput = document.createElement('input');
+      codeInput.id = 'home-session-code-input';
+      main.append(codeInput);
+      vi.spyOn(main, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 390, 401));
+      vi.spyOn(codeInput, 'getBoundingClientRect').mockReturnValue(
+        new DOMRect(0, bottom - 52, 300, 52),
+      );
+      codeInput.scrollIntoView = vi.fn();
+      const skipLink = fixture.nativeElement.querySelector('.app-skip-link') as HTMLAnchorElement;
 
-    expect(skipLink.textContent).toContain('Zur Code-Eingabe springen');
-    expect(skipLink.getAttribute('href')).toBe('#home-session-code-input');
-    skipLink.click();
+      expect(skipLink.textContent).toContain('Zur Code-Eingabe springen');
+      expect(skipLink.getAttribute('href')).toBe('#home-session-code-input');
+      skipLink.click();
 
-    expect(document.activeElement).toBe(codeInput);
-    expect(document.activeElement).not.toBe(main);
-    fixture.destroy();
-  });
+      expect(document.activeElement).toBe(codeInput);
+      if (bottom > 401) {
+        expect(codeInput.scrollIntoView).toHaveBeenCalledWith({
+          block: 'center',
+          behavior: 'instant',
+        });
+      } else {
+        expect(codeInput.scrollIntoView).not.toHaveBeenCalled();
+      }
+      expect(document.activeElement).not.toBe(main);
+      fixture.destroy();
+    },
+  );
 
   it('springt außerhalb der Startseite zum Seitenanfang statt zum Viewport-Rahmen', () => {
     configureAppTestBed();
