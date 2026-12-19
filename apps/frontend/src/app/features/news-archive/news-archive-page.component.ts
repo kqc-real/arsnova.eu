@@ -20,6 +20,7 @@ import { CdkTrapFocus } from '@angular/cdk/a11y';
 import { MatDialog } from '@angular/material/dialog';
 import type { AppLocale, MotdArchiveItemDTO, MotdArchiveReadCursor } from '@arsnova/shared-types';
 import { trpc } from '../../core/trpc.client';
+import { MotdOverlaySessionService } from '../../core/motd-overlay-session.service';
 import { MotdHeaderRefreshService } from '../../core/motd-header-refresh.service';
 import { MotdHeaderStateService } from '../../core/motd-header-state.service';
 import {
@@ -28,7 +29,6 @@ import {
   getMotdArchiveUnreadItems,
   markMotdArchiveItemRead,
   markMotdArchiveItemUnread,
-  markMotdOverlayOfferedThisSession,
   setMotdArchiveSeenUpToCursor,
 } from '../../core/motd-storage';
 import { resolveMotdAssetOrigin } from '../../core/motd-asset-origin';
@@ -92,6 +92,7 @@ const ARCHIVE_DATE_LOCALE: Record<AppLocale, string> = {
 export class NewsArchivePageComponent {
   private readonly sanitizer = inject(DomSanitizer);
   private readonly snackBar = inject(MatSnackBar);
+  private readonly overlaySession = inject(MotdOverlaySessionService);
   private readonly motdHeaderRefresh = inject(MotdHeaderRefreshService);
   private readonly motdHeaderState = inject(MotdHeaderStateService);
   private readonly location = inject(Location);
@@ -128,7 +129,7 @@ export class NewsArchivePageComponent {
 
     afterNextRender(
       () => {
-        markMotdOverlayOfferedThisSession();
+        this.overlaySession.suppress();
         void this.refreshFirstPageFromLiveApi();
       },
       { injector: this.injector },

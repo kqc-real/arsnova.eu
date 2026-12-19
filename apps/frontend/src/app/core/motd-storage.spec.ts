@@ -24,7 +24,6 @@ import {
   getMotdArchiveReadItems,
   motdGetHeaderStateClientInput,
   setMotdArchiveSeenUpToCursor,
-  shouldSkipQueuedMotdAutoOverlay,
   shouldSuppressMotdOverlayOnMobileFirstHomeVisit,
 } from './motd-storage';
 
@@ -200,12 +199,12 @@ describe('motd-storage', () => {
 
   it('unterdrückt eine andere MOTD nur in derselben Sitzung, nicht dauerhaft nach Dismiss', () => {
     const firstId = '00000000-0000-4000-8000-000000000001';
-    const nextId = '00000000-0000-4000-8000-000000000002';
     markMotdDismissed(firstId, 1);
-    expect(shouldSkipQueuedMotdAutoOverlay(nextId)).toBe(false);
+    expect(hasMotdOverlayBeenOfferedThisSession()).toBe(false);
     markMotdOverlayOfferedThisSession();
-    expect(shouldSkipQueuedMotdAutoOverlay(nextId)).toBe(true);
-    expect(shouldSkipQueuedMotdAutoOverlay(firstId)).toBe(true);
+    expect(hasMotdOverlayBeenOfferedThisSession()).toBe(true);
+    sessionStorage.clear();
+    expect(hasMotdOverlayBeenOfferedThisSession()).toBe(false);
   });
 
   it('unterdrückt MOTD-Overlay einmalig nach Locale-Reload', () => {

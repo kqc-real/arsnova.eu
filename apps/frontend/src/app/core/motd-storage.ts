@@ -223,14 +223,6 @@ export function getMotdCurrentOverlaySeenThisSession(): MotdArchiveReadItem | nu
   }
 }
 
-/**
- * In derselben Browsersitzung keine zweite Auto-MOTD öffnen.
- * Eine spätere Sitzung darf die dann aktuelle, noch nicht dismissed MOTD zeigen.
- */
-export function shouldSkipQueuedMotdAutoOverlay(_motdId: string): boolean {
-  return hasMotdOverlayBeenOfferedThisSession();
-}
-
 /** Handy-Layout oder grober Primärzeiger: typischer Teilnehmer-Einstieg. */
 export function isMobileHomeMotdContext(): boolean {
   if (typeof matchMedia !== 'function') return false;
