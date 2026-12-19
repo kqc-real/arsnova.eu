@@ -1,4 +1,4 @@
-import { getInstanceName } from './core/instance-name';
+import { isClickTestServer, getInstanceName } from './core/instance-name';
 import {
   ChangeDetectorRef,
   Component,
@@ -110,12 +110,14 @@ class ConnectionBannerHostDirective {
 })
 export class AppComponent implements OnInit, OnDestroy {
   readonly instanceName = getInstanceName();
+  readonly clickTestServer = isClickTestServer(this.instanceName);
   readonly staging = this.instanceName === 'staging.arsnova.eu';
   readonly infoLandingAria = $localize`:@@app.footer.infoLandingAria:Was ${this.instanceName}:INTERPOLATION: kann (öffnet sich in einem neuen Tab)`;
   readonly infoLandingOfflineAria = $localize`:@@app.footer.infoLandingOfflineAria:Was ${this.instanceName}:INTERPOLATION: kann – derzeit offline nicht erreichbar`;
   readonly localizedPath = localizePath;
   readonly themePreset = inject(ThemePresetService);
   private readonly localeId = inject(LOCALE_ID);
+  readonly productionHome = `https://arsnova.eu/${getEffectiveLocale(localeIdToSupported(this.localeId))}/`;
   /** Footer-Deep-Link zur Informationsseite (Features); Theme reaktiv (Issue #207). */
   readonly infoLandingFeaturesUrl = computed(() =>
     infoLandingUrl(

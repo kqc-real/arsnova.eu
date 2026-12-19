@@ -2,6 +2,22 @@
 <xliff version="1.2" xmlns="urn:oasis:names:tc:xliff:document:1.2">
   <file source-language="de" target-language="en-GB" datatype="plaintext" original="ng2.template">
     <body>
+      <trans-unit id="click.badge" datatype="html">
+        <source>TEST</source>
+        <target>TEST</target>
+      </trans-unit>
+      <trans-unit id="click.title" datatype="html">
+        <source>Du bist auf dem Testserver</source>
+        <target>You’re on the test server</target>
+      </trans-unit>
+      <trans-unit id="click.copy" datatype="html">
+        <source>Für Kurse und Veranstaltungen nutze bitte arsnova.eu. Um deine Quizze mitzunehmen, exportiere sie hier und importiere sie dort.</source>
+        <target>Please use arsnova.eu for classes and events. To transfer your quizzes, export them here and import them there.</target>
+      </trans-unit>
+      <trans-unit id="click.link" datatype="html">
+        <source>Zur Hauptseite arsnova.eu</source>
+        <target>Go to arsnova.eu</target>
+      </trans-unit>
       <trans-unit id="app.staging" datatype="html">
         <source>Testumgebung</source>
         <target>Test environment</target>

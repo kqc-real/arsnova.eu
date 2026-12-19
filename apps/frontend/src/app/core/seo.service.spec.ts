@@ -44,6 +44,7 @@ describe('SeoService', () => {
 
       TestBed.inject(SeoService).applyFromRouter();
 
+      expect(document.title.startsWith('[TEST] ')).toBe(origin === 'https://arsnova.click');
       expect(document.querySelector('meta[property="og:locale"]')?.getAttribute('content')).toBe(
         'en_GB',
       );

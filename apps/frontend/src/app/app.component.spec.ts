@@ -230,6 +230,37 @@ describe('AppComponent', () => {
     );
   });
 
+  it.each([
+    ['arsnova.click', true],
+    ['www.arsnova.click', true],
+    ['arsnova.eu', false],
+    ['staging.arsnova.eu', false],
+    ['arsnova.click.example.org', false],
+  ] as const)('kennzeichnet den Testserver auf %s', (host, visible) => {
+    const meta = document.createElement('meta');
+    meta.name = 'arsnova-instance-url';
+    meta.content = 'https://' + host;
+    document.head.append(meta);
+    try {
+      configureAppTestBed();
+      TestBed.overrideProvider(LOCALE_ID, { useValue: 'de-DE' });
+      const fixture = TestBed.createComponent(AppComponent);
+      fixture.componentInstance.isHomeRoute.set(true);
+      fixture.detectChanges();
+      const root = fixture.nativeElement as HTMLElement;
+      expect(!!root.querySelector('.top-toolbar__test')).toBe(visible);
+      expect(root.querySelector('.app-test-server a')?.getAttribute('href')).toBe(
+        visible ? 'https://arsnova.eu/de/' : undefined,
+      );
+      fixture.componentInstance.isHomeRoute.set(false);
+      fixture.detectChanges();
+      expect(root.querySelector('.app-test-server')).toBeNull();
+      expect(!!root.querySelector('.top-toolbar__test')).toBe(visible);
+    } finally {
+      meta.remove();
+    }
+  });
+
   it('setzt den Offline-Status nur nach einem echten Verbindungsfehler', async () => {
     configureAppTestBed();
     const fixture = TestBed.createComponent(AppComponent);

@@ -5,7 +5,7 @@ import { type UrlTree, Router } from '@angular/router';
 import type { SupportedLocale } from './locale-from-path';
 import { localeIdToSupported, SUPPORTED_LOCALES } from './locale-from-path';
 import { resolveSeoForPath, type SeoRoutePayload } from './seo-route-meta';
-import { getInstanceName, getInstanceOrigin } from './instance-name';
+import { isClickTestServer, getInstanceName, getInstanceOrigin } from './instance-name';
 
 const JSON_LD_SCRIPT_ID = 'arsnova-schema-org';
 
@@ -34,7 +34,8 @@ export class SeoService {
     const payload = resolveSeoForPath(pathRest, this.instanceName);
 
     const staging = this.instanceName === 'staging.arsnova.eu';
-    this.title.setTitle(staging ? `[STAGING] ${payload.title}` : payload.title);
+    const prefix = staging ? '[STAGING] ' : isClickTestServer(this.instanceName) ? '[TEST] ' : '';
+    this.title.setTitle(prefix + payload.title);
     if (staging) {
       for (const icon of this.doc.querySelectorAll<HTMLLinkElement>('link[rel="icon"]')) {
         icon.type = 'image/svg+xml';

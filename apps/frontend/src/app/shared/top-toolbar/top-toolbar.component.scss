@@ -173,6 +173,32 @@
   user-select: none;
 }
 
+.top-toolbar__test {
+  background: var(--app-test-bg);
+  color: var(--app-test-fg);
+  font: var(--mat-sys-label-medium);
+  font-weight: 700;
+  border-radius: var(--mat-sys-corner-small);
+  padding: 0.125rem 0.375rem;
+}
+
+@media (max-width: 599px) {
+  .top-toolbar__start:has(.top-toolbar__test) {
+    gap: 0.375rem;
+
+    .top-toolbar__brand-title {
+      font-size: 1rem;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+      display: block;
+
+      @media (max-width: 374px) {
+        display: none;
+      }
+    }
+  }
+}
+
 .top-toolbar__brand-star {
   /* EU-Stern-Anlehnung */
 }

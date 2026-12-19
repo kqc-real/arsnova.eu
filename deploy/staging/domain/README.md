@@ -6,6 +6,12 @@ GitHub-Environment `production-amd64` wird umgestellt. Auf ARM64 bleibt
 dem aktiven Release und dem Operator abstimmen. Während der Umschaltung keine
 laufenden Sessions, weiteren Deployments oder Lasttests zulassen.
 
+Solange die App auf `arsnova.click` oder `www.arsnova.click` läuft, kennzeichnen
+ein Abzeichen in der Navigation und `[TEST]` im Tab die Testumgebung. Die
+Startseite verlinkt auf die jeweilige Sprache von `arsnova.eu` und erklärt
+den Quiztransfer per Export und Import. Die spätere statische Exportseite
+und die Kennzeichnung auf `staging.arsnova.eu` bleiben davon unabhängig.
+
 ## Vorbereiten
 
 1. Für `staging.arsnova.eu` A und AAAA auf die Adressen von `arsnova.click`

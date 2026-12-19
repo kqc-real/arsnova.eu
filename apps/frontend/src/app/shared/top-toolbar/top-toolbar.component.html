@@ -34,6 +34,9 @@
         </svg>
         <span class="top-toolbar__brand-title" [title]="instanceName">{{ instanceName }}</span>
       </a>
+      @if (clickTestServer) {
+        <span class="top-toolbar__test" i18n="@@click.badge">TEST</span>
+      }
       @if (motdHeaderState.motdToolbarIcon()) {
         <button
           type="button"

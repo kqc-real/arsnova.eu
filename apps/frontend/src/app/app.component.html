@@ -154,6 +154,24 @@
         !isPreviewRoute() && !isFeedbackRoute() && !hideAppChrome()
       "
     >
+      @if (clickTestServer && isHomeRoute()) {
+        <aside class="app-test-server" aria-labelledby="test-server-title">
+          <div>
+            <strong id="test-server-title"
+              ><mat-icon aria-hidden="true">warning</mat-icon
+              ><span i18n="@@click.title">Du bist auf dem Testserver</span></strong
+            >
+            <p i18n="@@click.copy">
+              Für Kurse und Veranstaltungen nutze bitte arsnova.eu. Um deine Quizze mitzunehmen,
+              exportiere sie hier und importiere sie dort.
+            </p>
+          </div>
+          <a [href]="productionHome"
+            ><span i18n="@@click.link">Zur Hauptseite arsnova.eu</span
+            ><mat-icon aria-hidden="true">arrow_forward</mat-icon></a
+          >
+        </aside>
+      }
       <router-outlet />
     </div>
   </main>
