@@ -37,7 +37,7 @@ Die Laufzeiten beziehen sich auf die eingebundenen Schnitte. »Offen« bedeutet,
 
 Die sechs weiteren Themen werden je Sprache in [teaching-videos.ts](../../../apps/frontend/src/app/shared/compass-video/teaching-videos.ts) registriert. Die MP4-, WebVTT- und WebP-Dateien liegen in `apps/frontend/src/assets/videos/teaching/`. Der Player ist derselbe wie beim Moderationskompass. Ohne passenden Eintrag bleibt die Taste verborgen. Im Editor bleibt bei fehlender Fassung der lokale Kompass-Einstieg zur Selbsteinschätzung erhalten.
 
-Die Lehrendenhilfe führt von den passenden Abschnitten zu den Videos. Die Wortwolke ist an die Verfügbarkeit der Themenansicht gebunden. Nur die Host-Hilfe für »Geteilte Stimmen« zeigt das Video zur Kontroverse. Das Tempo-Video steht vor dem Start der Abfrage. In der Demo und nach der Session lässt sich das Video zum Nachbesprechungsplan aufrufen.
+Die Lehrendenhilfe führt von den passenden Abschnitten zu den Videos. Der Q&A-Host-Dialog zeigt das Video unter »So entsteht die Wortwolke«, wenn die Themenansicht verfügbar ist. Die Projektion bleibt ohne Videoeinstieg. Bei der französischen Selbsteinschätzung sowie dem englischen und französischen Tempo-Feedback stehen die Bildhinweise im Transkript vor dem wörtlichen Sprechertext. Sie bleiben bei Ladefehlern lesbar und gehören nicht zur Untertitelspur. Nur die Host-Hilfe für »Geteilte Stimmen« zeigt das Video zur Kontroverse. Das Tempo-Video steht vor dem Start der Abfrage. In der Demo und nach der Session lässt sich das Video zum Nachbesprechungsplan aufrufen.
 
 ### Redaktionelle Bearbeitung der deutschen Erstfassungen
 

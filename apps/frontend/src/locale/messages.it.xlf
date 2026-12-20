@@ -39,8 +39,8 @@
         <target>Il video al momento non è disponibile. Puoi leggere la trascrizione.</target>
       </trans-unit>
       <trans-unit id="compassVideo.example" datatype="html">
-        <source>Alle Zahlen in diesem Lehrbeispiel sind fiktiv.</source>
-        <target>Tutti i numeri di questo esempio didattico sono fittizi.</target>
+        <source>Die geschilderte Lehrsituation und die Abstimmungsergebnisse sind fiktiv.</source>
+        <target>La situazione didattica descritta e i risultati della votazione sono fittizi.</target>
       </trans-unit>
       <trans-unit id="compassVideo.transcript" datatype="html">
         <source>Transkript</source>

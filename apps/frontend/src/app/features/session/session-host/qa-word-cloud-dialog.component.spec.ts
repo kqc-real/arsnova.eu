@@ -1,5 +1,5 @@
 import { PrivateInferenceService } from '../../../core/private-inference.service';
-import { signal } from '@angular/core';
+import { LOCALE_ID, signal } from '@angular/core';
 import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
 import { TestBed } from '@angular/core/testing';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
@@ -80,6 +80,44 @@ describe('QaWordCloudDialogComponent', () => {
     fixture.detectChanges();
     return { fixture, setAnalysisVariant, setSortMode };
   }
+
+  it('zeigt das Themenvideo nur bei verfügbarer Themenansicht in den technischen Details', () => {
+    TestBed.overrideProvider(LOCALE_ID, { useValue: 'de' });
+    const available = signal(true);
+    const { fixture } = setup(
+      'SEMANTIC',
+      {
+        responses: () => ['Regression'],
+        analysisEntries: () => [
+          {
+            key: 'regression',
+            label: 'Regression',
+            count: 1,
+            basisLabel: null,
+            confidence: 0.8,
+            variants: [],
+            members: [{ sourceId: 'frage-1', text: 'Regression', weight: 1 }],
+          },
+        ],
+        posAnalysis: () => ({ kind: 'contextual', modelId: 'verified-model@1' }),
+      },
+      available,
+    );
+    const root = fixture.nativeElement as HTMLElement;
+    root.querySelector<HTMLElement>('.word-cloud__analysis-disclosure > summary')!.click();
+    const details = root.querySelector<HTMLDetailsElement>('.word-cloud__technical-details')!;
+    details.querySelector('summary')!.click();
+    expect(details.open).toBe(true);
+    const button = () =>
+      root.querySelector('.word-cloud__technical-details app-compass-video button');
+    expect(button()?.textContent).toContain('Welche Themen beschäftigen mein Publikum?');
+    available.set(false);
+    fixture.detectChanges();
+    expect(button()).toBeNull();
+    available.set(true);
+    fixture.detectChanges();
+    expect(button()).not.toBeNull();
+  });
 
   it('stellt Themenansicht und Beschriftung bei wieder erreichbarer Inferenz ohne Neuladen her', () => {
     const available = signal(false);

@@ -88,6 +88,28 @@ describe('CompassVideoComponent', () => {
     expect(text.replace(/\s+/g, ' ')).toBe(clip.transcript.replace(/\s+/g, ' '));
   });
 
+  it.each([
+    ['fr', 'confidence', 'réponse est correcte', 'réponse est incorrecte'],
+    ['fr', 'pace', 'Je suis le rythme', 'Je ne peux plus suivre'],
+    ['en', 'pace', '“Faster”, “I can follow”', '“Slower” and “Lost”'],
+  ] as const)(
+    'trennt Bildinformation und Wortlaut auch bei Ladefehlern (%s, %s)',
+    async (locale, topic, first, last) => {
+      const fixture = render(locale);
+      fixture.componentRef.setInput('topic', topic);
+      fixture.detectChanges();
+      fixture.nativeElement.querySelector('button').click();
+      await fixture.whenStable();
+      document.querySelector('video')!.dispatchEvent(new Event('error'));
+      await fixture.whenStable();
+      document.querySelector('summary')!.click();
+      const note = document.querySelector('details .visual-note')!;
+      expect(note.textContent).toContain(first);
+      expect(note.textContent).toContain(last);
+      expect(note.nextElementSibling?.textContent).toBe(teachingVideos[topic][locale]!.transcript);
+    },
+  );
+
   it('öffnet die ausgewählte Lektion mit eigener Beschriftung und Quelle', async () => {
     const fixture = render('de');
     fixture.componentRef.setInput('topic', 'peer');
@@ -188,7 +210,9 @@ describe('CompassVideoComponent', () => {
     fixture.detectChanges();
     expect(document.querySelector('[role="alert"]')?.textContent).toContain('Transkript');
     const paragraphs = document.querySelectorAll('details p');
-    expect(paragraphs[0].textContent).toBe('Alle Zahlen in diesem Lehrbeispiel sind fiktiv.');
+    expect(paragraphs[0].textContent?.trim()).toBe(
+      'Die geschilderte Lehrsituation und die Abstimmungsergebnisse sind fiktiv.',
+    );
     expect(paragraphs[1].textContent).toBe('Exemple de transcription');
     video.dispatchEvent(new Event('playing'));
     fixture.detectChanges();

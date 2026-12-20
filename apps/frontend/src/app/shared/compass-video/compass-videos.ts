@@ -4,6 +4,7 @@ export interface Clip {
   file: string;
   seconds: number;
   transcript: string;
+  visualNote?: string;
 }
 
 // Only publish reviewed MP4/WebVTT pairs. No fallback to a different language.

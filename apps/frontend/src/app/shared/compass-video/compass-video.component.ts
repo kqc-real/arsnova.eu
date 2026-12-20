@@ -181,7 +181,12 @@ export class CompassVideoComponent {
       }
       <details>
         <summary i18n="@@compassVideo.transcript">Transkript</summary>
-        <p i18n="@@compassVideo.example">Alle Zahlen in diesem Lehrbeispiel sind fiktiv.</p>
+        <p i18n="@@compassVideo.example">
+          Die geschilderte Lehrsituation und die Abstimmungsergebnisse sind fiktiv.
+        </p>
+        @if (data.visualNote) {
+          <p class="visual-note">{{ data.visualNote }}</p>
+        }
         <p>{{ data.transcript }}</p>
       </details>
     </mat-dialog-content>

@@ -330,6 +330,7 @@ export class WordCloudComponent implements AfterViewInit, OnDestroy {
   readonly labelPromptVersion = input<string | null>(null);
   readonly disableCloudLayout = input(false);
   readonly presentationMode = input(false);
+  readonly showTeachingVideo = input(false);
   readonly outputOnly = input(false);
   readonly hiddenLabels = input<readonly string[]>([]);
   readonly hideEntry = input<((label: string) => Promise<void>) | null>(null);

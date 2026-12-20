@@ -52,6 +52,8 @@ export const teachingVideos: Record<VideoTopic, Partial<Record<SupportedLocale, 
       title: 'Confiance dans la réponse',
       question: 'Comment distinguer savoir et hasard ?',
       file: 'teaching/selbsteinschaetzung-fr-v1',
+      visualNote:
+        'À l’écran, deux cas se succèdent. À 00:38, la réponse est correcte mais la confiance est faible. Demandez une courte justification. À 00:46, la réponse est incorrecte malgré une confiance élevée. Demandez ce qui a rendu ce choix convaincant, puis proposez un autre exercice.',
       seconds: 52,
       transcript:
         'Exemple fictif. Enseignants, comment différencier savoir et deviner ? Imaginez deux étudiants donnant la même bonne réponse. L’un peut la justifier, l’autre a deviné.\n\nLe résultat seul ne montre aucune différence. Activez alors la fonction « Confiance dans la réponse » sur arsnova.eu. Directement après l’envoi d’une réponse évaluable, vos étudiants indiquent leur niveau de certitude.\n\nL’échelle va de un à cinq. Les niveaux quatre et cinq sont élevés, mais seul le cinq représente le maximum. Cette indication ne modifie pas les points obtenus.\n\nUne courte justification peut aider, même si l’outil ne détectera jamais le hasard avec une certitude absolue. Quel cheminement de pensée a rendu ce choix si convaincant ?\n\nDemandez une justification. Seule l’explication rend le raisonnement palpable.',
@@ -114,6 +116,8 @@ export const teachingVideos: Record<VideoTopic, Partial<Record<SupportedLocale, 
       title: 'Pace feedback',
       question: 'When should I slow down?',
       file: 'teaching/tempo-feedback-en-v1',
+      visualNote:
+        'On screen at 00:20, the four options are “Faster”, “I can follow”, “Slower” and “Lost”.',
       seconds: 67,
       transcript:
         'Fictional example. When should I slow down? Reading a completely silent lecture hall is a constant challenge for any educator. You are deriving a formula. The room is completely still and you wonder, can they actually follow this last step?\n\nStart the pace feedback in arsnova.eu. Your students see exactly four clear options to choose from. Each person gets exactly one current vote, and they can change it live as your explanation unfolds.\n\nIf several votes suddenly shift to request a slower pace, you divide your next calculation step into parts, actively leaving time to write. But when the votes drop into the lost category, you stop.\n\nYou ask exactly up to which line the path was clear, and you bridge that specific transition with a simple example. Then you look at the feedback again. Those who remain quiet might not have voted at all.\n\nSo when you look back out at that completely silent lecture hall, without assuming everyone now understands, you make the final concrete decision to either proceed with the formula or pause to ask again.',
@@ -122,6 +126,8 @@ export const teachingVideos: Record<VideoTopic, Partial<Record<SupportedLocale, 
       title: 'Rythme',
       question: 'Quand faut-il ralentir ?',
       file: 'teaching/tempo-feedback-fr-v1',
+      visualNote:
+        'À l’écran, les quatre choix sont « Plus vite », « Je suis le rythme », « Plus lentement » et « Je ne peux plus suivre ».',
       seconds: 61,
       transcript:
         'Exemple fictif. Enseignants, quand devrez-vous ralentir votre cours ? Le silence absolu dans un amphithéâtre ne garantit jamais que tout le monde comprend. Vous démontrez une formule.\n\nMais le public arrive-t-il vraiment à suivre ce dernier calcul ? Lancez le feedback Rythme sur arsnova.eu. Vos étudiants choisissent parmi quatre options clairement séparées.\n\nPlus vite, je suis, plus lent ou perdu. Chaque personne possède une seule voix, modifiable en continu. L’image globale évolue donc en direct pendant votre explication.\n\nPlusieurs retours demandent soudainement un rythme plus lent. Vous divisez alors la prochaine étape et laissez du temps pour la prise de notes. Face à un vote perdu, arrêtez-vous.\n\nDemandez jusqu’à quelle ligne le cheminement était clair. Puis reprenez exactement cette transition avec un exemple simple. Consultez de nouveau les retours pour décider de poursuivre ou de clarifier.\n\nCar ceux qui se taisent n’ont peut-être pas voté. Le silence n’équivaut jamais à une approbation.',
