@@ -38,3 +38,26 @@ test('alle nicht optionalen Pakete sind auf der niedrigsten unterstützten Node-
   }
   assert.deepEqual(incompatible, []);
 });
+
+test('Lockfile prüft css-what, semver und Vite auch in verschachtelten Abhängigkeiten', () => {
+  const vulnerableRanges = {
+    // GHSA-4x64-245j-54h4
+    'css-what': '>=3.0.0 <8.1.0',
+    // GHSA-rfgr-cjwv-66j6
+    semver: '<5.7.3 || >=6.0.0 <6.3.2 || >=7.0.0 <7.8.6',
+    // GHSA-p4f5-76q4-ffq7
+    vite: '>=4.0.0 <6.4.6 || >=7.0.0 <7.3.8 || >=8.0.0 <8.1.7 || >=8.2.0 <8.2.5 || >=8.3.0 <8.3.7',
+  };
+
+  const affected = [];
+  for (const [path, entry] of Object.entries(lock.packages)) {
+    const name = entry.name ?? path.split('node_modules/').at(-1);
+    if (
+      Object.hasOwn(vulnerableRanges, name) &&
+      semver.satisfies(entry.version, vulnerableRanges[name])
+    ) {
+      affected.push(`${path}@${entry.version}`);
+    }
+  }
+  assert.deepEqual(affected, []);
+});
