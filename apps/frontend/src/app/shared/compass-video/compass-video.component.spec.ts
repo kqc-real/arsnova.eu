@@ -91,7 +91,12 @@ describe('CompassVideoComponent', () => {
   it.each([
     ['fr', 'confidence', 'réponse est correcte', 'réponse est incorrecte'],
     ['fr', 'pace', 'Je suis le rythme', 'Je ne peux plus suivre'],
-    ['en', 'pace', '“Faster”, “I can follow”', '“Slower” and “Lost”'],
+    [
+      'en',
+      'pace',
+      'In the app, the four options are “Faster”, “I can follow”',
+      '“Slower” and “Lost”',
+    ],
   ] as const)(
     'trennt Bildinformation und Wortlaut auch bei Ladefehlern (%s, %s)',
     async (locale, topic, first, last) => {
