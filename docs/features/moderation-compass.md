@@ -72,3 +72,18 @@ Fachregeln: `libs/shared-types/src/moderation-compass-rules.ts`. Frontend-Präse
 ## Tests
 
 `libs/shared-types/src/moderation-compass-rules.test.ts`, `moderation-compass.spec.ts`, `moderation-compass-dialog.component.spec.ts` und Host-Component-Tests unter `apps/frontend/src/app/features/session/session-host/`. Seed für lokale Demo: `npm run seed:moderation-compass -w @arsnova/backend`.
+
+## Optionales Kurzvideo für Lehrende
+
+Die Hilfe, der Quiz-Editor, das Demo-Quiz in der Quiz-Sammlung und der Kompassdialog verweisen mit unterschiedlichen Beschriftungen auf dasselbe Kurzvideo. Jeder Einstieg zeigt die Laufzeit der aktuellen Sprachfassung. In der Hilfe steht »Fehlvorstellungen im Hörsaal erkennen« unter »Live moderieren und Peer Instruction nutzen«. Im Editor steht »Warum die Selbsteinschätzung hilft« neben der Selbsteinschätzung.
+
+Auf schmalen Bildschirmen füllt der Dialog den verfügbaren Platz. »Zurück« und das Schließen-Symbol bleiben beim Scrollen erreichbar. Im optionalen nativen Vollbild übernimmt der Browser die Steuerung. Auf Android zuerst das Vollbild über die Zurück-Geste oder das Vollbildsymbol verlassen.
+Der Player öffnet sich auf Anfrage und startet erst über die Wiedergabesteuerung. Das Transkript bleibt auch bei einem Ladefehler verfügbar. Präsentation und Teilnahme erhalten keinen Einstieg.
+
+Für die Produktion dienen [Lehrbeispiel](../didaktik/erklaervideos/moderationskompass/01-quelle.md), [Steuerungs-Prompt](../didaktik/erklaervideos/moderationskompass/02-steuerungs-prompt.md) und [Prüfanweisung](../didaktik/erklaervideos/moderationskompass/03-pruefanweisung.md). Vor der Freigabe den tatsächlichen Sprechertext transkribieren und die Untertitel zeitlich prüfen. Gleichnamige MP4- und WebVTT-Dateien sowie ein WebP-Vorschaubild mit versioniertem Namen (etwa `de-v1.mp4` mit `de-v1.vtt` und `de-v1.webp`) unter `apps/frontend/src/assets/videos/moderation-compass/` ablegen. In [compassVideos](../../apps/frontend/src/app/shared/compass-video/compass-videos.ts) je Sprache den Dateinamen ohne Endung als `file`, die auf ganze Sekunden gerundete Laufzeit als `seconds` und den vollständigen Text als `transcript` hinterlegen. Ein fehlender Eintrag blendet das Angebot aus. Die Videodateien sind vom PWA-Asset-Cache ausgenommen.
+
+### Redaktion der ersten fünf Sprachfassungen
+
+Die App verwendet bearbeitete Kurzvideos aus Gemini Notebook auf Deutsch, Englisch, Französisch, Italienisch und Spanisch. Die Zahlen sind ein fiktives Beispiel. Die zweite Abstimmung bleibt offen. Texttafeln ersetzen erfundene Zweitrundenergebnisse und stellen mögliche Fehlvorstellungen als Hypothese dar. Die französische und die spanische Fassung enden nach dem Vergleich der Abstimmungen, die italienische enthält keine pauschale Anonymitätsgarantie. Die ursprünglichen Untertitel wurden im Bild abgedeckt. Die WebVTT-Spur ist als Standard markiert. Ob sie automatisch erscheint, hängt vom Browser und den Untertiteleinstellungen ab. Sie lässt sich im Player einschalten. Beim Schließen des Dialogs kehrt der Fokus zur auslösenden Videotaste zurück.
+
+Die Transkripte geben die gesprochenen Texte einschließlich abweichender englischer Funktionsnamen wieder. Die Titel im Bild verwenden die Bezeichnungen der jeweiligen App-Sprache. Der Komponententest prüft die Übereinstimmung der Untertitel mit dem Transkript und das Vorhandensein der Medien für alle fünf Sprachen.

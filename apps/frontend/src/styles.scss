@@ -2907,3 +2907,20 @@ html.preset-playful
   align-items: center;
   width: 100%;
 }
+
+// The video dialog keeps its own navigation above the scrollable player.
+.cdk-overlay-pane.compass-video-panel {
+  width: 28rem;
+  height: min(88dvh, 52rem);
+  @media (max-width: 600px), (max-height: 500px) and (pointer: coarse) {
+    width: 100vw;
+    height: 100dvh;
+    &.mat-mdc-dialog-panel {
+      max-width: 100vw !important;
+    }
+    .mat-mdc-dialog-container .mat-mdc-dialog-surface {
+      max-height: 100dvh;
+      border-radius: 0;
+    }
+  }
+}

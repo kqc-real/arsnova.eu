@@ -1,3 +1,4 @@
+import { CompassVideoComponent } from '../../../shared/compass-video/compass-video.component';
 import { PrivateInferenceService } from '../../../core/private-inference.service';
 import {
   textAnalysisCopy as copy,
@@ -96,6 +97,7 @@ export type ModerationCompassDialogData = {
   selector: 'app-moderation-compass-dialog',
   standalone: true,
   imports: [
+    CompassVideoComponent,
     TextAnalysisModelDetailsComponent,
     NgTemplateOutlet,
     MatButton,

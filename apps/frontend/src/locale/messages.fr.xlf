@@ -2,6 +2,46 @@
 <xliff version="1.2" xmlns="urn:oasis:names:tc:xliff:document:1.2">
   <file source-language="de" target-language="fr" datatype="plaintext" original="ng2.template">
     <body>
+      <trans-unit id="compassVideo.play" datatype="html">
+        <source>Video abspielen</source>
+        <target>Lire la vidéo</target>
+      </trans-unit>
+      <trans-unit id="compassVideo.open" datatype="html">
+        <source>So hilft dir der Kompass</source>
+        <target>Comment la boussole vous aide</target>
+      </trans-unit>
+      <trans-unit id="compassVideo.help" datatype="html">
+        <source>Fehlvorstellungen im Hörsaal erkennen</source>
+        <target>Repérer les idées fausses en cours</target>
+      </trans-unit>
+      <trans-unit id="compassVideo.editor" datatype="html">
+        <source>Warum die Selbsteinschätzung hilft</source>
+        <target>Pourquoi utiliser l’autoévaluation</target>
+      </trans-unit>
+      <trans-unit id="compassVideo.demo" datatype="html">
+        <source>Den Moderationskompass kennenlernen</source>
+        <target>Découvrir la boussole de modération</target>
+      </trans-unit>
+      <trans-unit id="compassVideo.back" datatype="html">
+        <source>Zurück</source>
+        <target>Retour</target>
+      </trans-unit>
+      <trans-unit id="compassVideo.video" datatype="html">
+        <source>Video</source>
+        <target>Vidéo</target>
+      </trans-unit>
+      <trans-unit id="compassVideo.title" datatype="html">
+        <source>Wie der Kompass hilft</source>
+        <target>Comment la boussole vous aide</target>
+      </trans-unit>
+      <trans-unit id="compassVideo.error" datatype="html">
+        <source>Das Video ist gerade nicht verfügbar. Du kannst das Transkript lesen.</source>
+        <target>La vidéo est indisponible pour le moment. Vous pouvez lire la transcription.</target>
+      </trans-unit>
+      <trans-unit id="compassVideo.transcript" datatype="html">
+        <source>Transkript</source>
+        <target>Transcription</target>
+      </trans-unit>
       <trans-unit id="click.badge" datatype="html">
         <source>TEST</source>
         <target>TEST</target>

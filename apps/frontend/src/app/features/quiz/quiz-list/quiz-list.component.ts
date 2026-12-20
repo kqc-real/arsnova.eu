@@ -1,3 +1,4 @@
+import { CompassVideoComponent } from '../../../shared/compass-video/compass-video.component';
 import { getInstanceName } from '../../../core/instance-name';
 import { DatePipe, DOCUMENT, NgTemplateOutlet } from '@angular/common';
 import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
@@ -120,6 +121,7 @@ type QuizSortMode = (typeof QUIZ_SORT_OPTIONS)[number]['value'];
   selector: 'app-quiz-list',
   standalone: true,
   imports: [
+    CompassVideoComponent,
     LearningObjectiveJobComponent,
     SessionPresetHintComponent,
     RouterLink,

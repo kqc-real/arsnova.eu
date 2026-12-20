@@ -1,3 +1,4 @@
+import { CompassVideoComponent } from '../../../shared/compass-video/compass-video.component';
 import { DOCUMENT, formatNumber, NgTemplateOutlet } from '@angular/common';
 import {
   Component,
@@ -359,6 +360,7 @@ type QuizMetadataComparable = {
   selector: 'app-quiz-edit',
   standalone: true,
   imports: [
+    CompassVideoComponent,
     RouterLink,
     RouterOutlet,
     NgTemplateOutlet,
