@@ -2,6 +2,39 @@
 <xliff version="1.2" xmlns="urn:oasis:names:tc:xliff:document:1.2">
   <file source-language="de" datatype="plaintext" original="ng2.template">
     <body>
+      <trans-unit id="compassVideo.play" datatype="html">
+        <source>Video abspielen</source>
+      </trans-unit>
+      <trans-unit id="compassVideo.open" datatype="html">
+        <source>So hilft dir der Kompass</source>
+      </trans-unit>
+      <trans-unit id="compassVideo.help" datatype="html">
+        <source>Fehlvorstellungen im Hörsaal erkennen</source>
+      </trans-unit>
+      <trans-unit id="compassVideo.editor" datatype="html">
+        <source>Warum die Selbsteinschätzung hilft</source>
+      </trans-unit>
+      <trans-unit id="compassVideo.demo" datatype="html">
+        <source>Den Moderationskompass kennenlernen</source>
+      </trans-unit>
+      <trans-unit id="compassVideo.back" datatype="html">
+        <source>Zurück</source>
+      </trans-unit>
+      <trans-unit id="compassVideo.video" datatype="html">
+        <source>Video</source>
+      </trans-unit>
+      <trans-unit id="compassVideo.title" datatype="html">
+        <source>Wie der Kompass hilft</source>
+      </trans-unit>
+      <trans-unit id="compassVideo.error" datatype="html">
+        <source>Das Video ist gerade nicht verfügbar. Du kannst das Transkript lesen.</source>
+      </trans-unit>
+      <trans-unit id="compassVideo.example" datatype="html">
+        <source>Alle Zahlen in diesem Lehrbeispiel sind fiktiv.</source>
+      </trans-unit>
+      <trans-unit id="compassVideo.transcript" datatype="html">
+        <source>Transkript</source>
+      </trans-unit>
       <trans-unit id="click.badge" datatype="html">
         <source>TEST</source>
       </trans-unit>

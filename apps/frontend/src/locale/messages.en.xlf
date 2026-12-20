@@ -2,6 +2,50 @@
 <xliff version="1.2" xmlns="urn:oasis:names:tc:xliff:document:1.2">
   <file source-language="de" target-language="en-GB" datatype="plaintext" original="ng2.template">
     <body>
+      <trans-unit id="compassVideo.play" datatype="html">
+        <source>Video abspielen</source>
+        <target>Play video</target>
+      </trans-unit>
+      <trans-unit id="compassVideo.open" datatype="html">
+        <source>So hilft dir der Kompass</source>
+        <target>How the compass helps</target>
+      </trans-unit>
+      <trans-unit id="compassVideo.help" datatype="html">
+        <source>Fehlvorstellungen im Hörsaal erkennen</source>
+        <target>Spotting misconceptions in lectures</target>
+      </trans-unit>
+      <trans-unit id="compassVideo.editor" datatype="html">
+        <source>Warum die Selbsteinschätzung hilft</source>
+        <target>Why self-assessment helps</target>
+      </trans-unit>
+      <trans-unit id="compassVideo.demo" datatype="html">
+        <source>Den Moderationskompass kennenlernen</source>
+        <target>Meet the moderation compass</target>
+      </trans-unit>
+      <trans-unit id="compassVideo.back" datatype="html">
+        <source>Zurück</source>
+        <target>Back</target>
+      </trans-unit>
+      <trans-unit id="compassVideo.video" datatype="html">
+        <source>Video</source>
+        <target>Video</target>
+      </trans-unit>
+      <trans-unit id="compassVideo.title" datatype="html">
+        <source>Wie der Kompass hilft</source>
+        <target>How the compass helps</target>
+      </trans-unit>
+      <trans-unit id="compassVideo.error" datatype="html">
+        <source>Das Video ist gerade nicht verfügbar. Du kannst das Transkript lesen.</source>
+        <target>The video is currently unavailable. You can read the transcript.</target>
+      </trans-unit>
+      <trans-unit id="compassVideo.example" datatype="html">
+        <source>Alle Zahlen in diesem Lehrbeispiel sind fiktiv.</source>
+        <target>All numbers in this teaching example are fictional.</target>
+      </trans-unit>
+      <trans-unit id="compassVideo.transcript" datatype="html">
+        <source>Transkript</source>
+        <target>Transcript</target>
+      </trans-unit>
       <trans-unit id="click.badge" datatype="html">
         <source>TEST</source>
         <target>TEST</target>

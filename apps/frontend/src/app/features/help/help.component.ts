@@ -1,3 +1,4 @@
+import { CompassVideoComponent } from '../../shared/compass-video/compass-video.component';
 import { DeviceCheckService } from '../../core/device-check.service';
 import { getInstanceName } from '../../core/instance-name';
 import { PrivateInferenceService } from '../../core/private-inference.service';
@@ -41,6 +42,7 @@ type HelpRoleSectionId = 'help-host' | 'help-participant';
 @Component({
   selector: 'app-help',
   imports: [
+    CompassVideoComponent,
     MatButton,
     MatRadioGroup,
     MatRadioButton,

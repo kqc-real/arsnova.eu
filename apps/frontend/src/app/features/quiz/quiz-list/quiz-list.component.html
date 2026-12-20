@@ -621,6 +621,9 @@
             </div>
           }
         </div>
+        @if (quiz.id === demoQuizId) {
+          <app-compass-video context="demo" />
+        }
       </mat-card-content>
 
       <mat-card-actions class="quiz-list-item__actions">
