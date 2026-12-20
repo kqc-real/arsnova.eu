@@ -407,6 +407,7 @@
                   didaktische Auswertung; den CSV-Export findest du unter »Mehr«. Der
                   Nachbesprechungsplan bleibt über die Quizkarte erreichbar.
                 </p>
+                <app-compass-video topic="report" />
               </div>
             </mat-expansion-panel>
           </mat-accordion>
@@ -430,6 +431,7 @@
                   bis 5 folgen. Sie verändert die Punktzahl nicht, macht aber gefestigtes Wissen,
                   fragiles Wissen und mögliche Fehlkonzepte sichtbar.
                 </p>
+                <app-compass-video topic="confidence" />
               </div>
             </mat-expansion-panel>
 
@@ -447,6 +449,7 @@
                   öffnest anschließend eine zweite Abstimmung. Der Vorher-Nachher-Vergleich macht
                   Veränderungen sichtbar.
                 </p>
+                <app-compass-video topic="peer" />
                 <app-compass-video context="help" />
                 <p i18n="@@help.hostModerationTimer">
                   Teilnehmende können bei Bedarf mehr Zeit wählen. Für richtige Antworten nach
@@ -508,6 +511,10 @@
                     >
                   }
                 </p>
+                @if (privateInference.available()) {
+                  <app-compass-video topic="cloud" />
+                }
+                <app-compass-video topic="controversy" />
               </div>
             </mat-expansion-panel>
 
@@ -524,6 +531,7 @@
                   oder als neue Runde starten. Beim Tempo-Feedback ändern Teilnehmende ihre
                   Rückmeldung jederzeit; du siehst nur die aggregierte Tendenz.
                 </p>
+                <app-compass-video topic="pace" />
               </div>
             </mat-expansion-panel>
 

@@ -75,7 +75,7 @@ Fachregeln: `libs/shared-types/src/moderation-compass-rules.ts`. Frontend-Präse
 
 ## Optionales Kurzvideo für Lehrende
 
-Die Hilfe, der Quiz-Editor, das Demo-Quiz in der Quiz-Sammlung und der Kompassdialog verweisen mit unterschiedlichen Beschriftungen auf dasselbe Kurzvideo. Jeder Einstieg zeigt die Laufzeit der aktuellen Sprachfassung. In der Hilfe steht »Fehlvorstellungen im Hörsaal erkennen« unter »Live moderieren und Peer Instruction nutzen«. Im Editor steht »Warum die Selbsteinschätzung hilft« neben der Selbsteinschätzung.
+Die Hilfe, das Demo-Quiz in der Quiz-Sammlung und der Kompassdialog verweisen mit unterschiedlichen Beschriftungen auf dasselbe Kurzvideo. Jeder Einstieg zeigt die Laufzeit der aktuellen Sprachfassung. In der Hilfe steht »Fehlvorstellungen im Hörsaal erkennen« unter »Live moderieren und Peer Instruction nutzen«. Im Editor hat das [eigene Video zur Selbsteinschätzung](../didaktik/erklaervideos/README.md) Vorrang. Solange es in der gewählten Sprache fehlt, öffnet »Warum die Selbsteinschätzung hilft« das Kompassvideo derselben Sprache.
 
 Auf schmalen Bildschirmen füllt der Dialog den verfügbaren Platz. »Zurück« und das Schließen-Symbol bleiben beim Scrollen erreichbar. Im optionalen nativen Vollbild übernimmt der Browser die Steuerung. Auf Android zuerst das Vollbild über die Zurück-Geste oder das Vollbildsymbol verlassen.
 Der Player öffnet sich auf Anfrage und startet erst über die Wiedergabesteuerung. Das Transkript bleibt auch bei einem Ladefehler verfügbar. Präsentation und Teilnahme erhalten keinen Einstieg.

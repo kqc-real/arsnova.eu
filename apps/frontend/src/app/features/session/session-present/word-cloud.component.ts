@@ -1,3 +1,4 @@
+import { CompassVideoComponent } from '../../../shared/compass-video/compass-video.component';
 import { PrivateInferenceService } from '../../../core/private-inference.service';
 import { DOCUMENT, NgTemplateOutlet } from '@angular/common';
 import {
@@ -176,6 +177,7 @@ interface RoundedRectStyle {
   selector: 'app-word-cloud',
   standalone: true,
   imports: [
+    CompassVideoComponent,
     MatButton,
     MatButtonToggle,
     MatButtonToggleGroup,

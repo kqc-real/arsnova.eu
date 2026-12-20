@@ -1,3 +1,4 @@
+import { CompassVideoComponent } from '../../../shared/compass-video/compass-video.component';
 import { getInstanceName } from '../../../core/instance-name';
 import { PrivateInferenceService } from '../../../core/private-inference.service';
 import {
@@ -691,6 +692,7 @@ function musicTracksForPhase(
   selector: 'app-session-host',
   standalone: true,
   imports: [
+    CompassVideoComponent,
     WordCloudWordSelectionComponent,
     TextAnalysisModelDetailsComponent,
     DecimalPipe,
@@ -12530,7 +12532,7 @@ export class SessionHostComponent implements OnInit, OnDestroy {
       autoFocus: 'dialog',
       width: 'min(40rem, calc(100vw - 2rem))',
       maxWidth: '100vw',
-      data: { kind },
+      data: kind === 'CONTROVERSIAL' ? { kind, showTeachingVideo: true } : { kind },
     });
   }
 

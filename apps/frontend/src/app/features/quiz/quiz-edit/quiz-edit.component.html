@@ -249,6 +249,7 @@
                 [anchor]="peerInstructionAnchor"
                 [label]="peerInstructionLinkLabel"
               />
+              <app-compass-video topic="peer" />
               <mat-checkbox
                 formControlName="enableRewardEffects"
                 i18n="@@quizSettings.showRewardEffects"
@@ -743,7 +744,7 @@
               [label]="infoLandingConfidenceLabel"
               [dense]="true"
             />
-            <app-compass-video context="editor" />
+            <app-compass-video context="editor" topic="confidence" />
             <mat-slide-toggle
               formControlName="confidenceEnabled"
               (change)="onConfidenceEnabledChanged()"
@@ -1074,6 +1075,7 @@
           >
             Zwei Abstimmungsrunden (Peer Instruction)
           </mat-slide-toggle>
+          <app-compass-video topic="peer" />
         }
 
         @if (hasRatingConfig()) {

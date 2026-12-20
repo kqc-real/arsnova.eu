@@ -657,6 +657,14 @@
     <summary (click)="closeTopicDiagnostics()" i18n="@@wordCloud.technicalDetails">
       So entsteht die Wortwolke
     </summary>
+    @if (
+      analysisMode() === 'qa' &&
+      !presentationMode() &&
+      !outputOnly() &&
+      privateInference.available()
+    ) {
+      <app-compass-video topic="cloud" />
+    }
     @for (description of processDescriptions(); track description) {
       <p>{{ description }}</p>
     }

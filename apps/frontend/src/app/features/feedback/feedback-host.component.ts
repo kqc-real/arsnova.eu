@@ -1,3 +1,4 @@
+import { CompassVideoComponent } from '../../shared/compass-video/compass-video.component';
 import { DOCUMENT, NgTemplateOutlet } from '@angular/common';
 import { CdkTrapFocus } from '@angular/cdk/a11y';
 import {
@@ -61,6 +62,7 @@ interface StarAverageSummary {
   selector: 'app-feedback-host',
   standalone: true,
   imports: [
+    CompassVideoComponent,
     NgTemplateOutlet,
     MatCard,
     MatCardContent,

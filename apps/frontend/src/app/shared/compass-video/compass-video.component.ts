@@ -1,4 +1,4 @@
-import { Component, LOCALE_ID, inject, input, signal } from '@angular/core';
+import { Component, LOCALE_ID, computed, inject, input, signal } from '@angular/core';
 import { MatButton, MatFabButton, MatIconButton } from '@angular/material/button';
 import {
   MAT_DIALOG_DATA,
@@ -14,32 +14,37 @@ import {
   type SupportedLocale,
 } from '../../core/locale-from-path';
 
+import { teachingVideos, type VideoTopic } from './teaching-videos';
 import { compassVideos, type Clip } from './compass-videos';
 
 @Component({
   selector: 'app-compass-video',
   imports: [MatButton, MatIcon],
-  host: { '[hidden]': '!clip' },
+  host: { '[hidden]': '!clip()' },
   template: `
-    @if (clip) {
+    @if (clip()) {
       <button type="button" mat-button (click)="open($event)">
         <mat-icon aria-hidden="true">play_circle</mat-icon>
         <span class="cdk-visually-hidden" i18n="@@compassVideo.video">Video</span>
-        @switch (context()) {
-          @case ('help') {
-            <span i18n="@@compassVideo.help">Fehlvorstellungen im Hörsaal erkennen</span>
-          }
-          @case ('editor') {
-            <span i18n="@@compassVideo.editor">Warum die Selbsteinschätzung hilft</span>
-          }
-          @case ('demo') {
-            <span i18n="@@compassVideo.demo">Den Moderationskompass kennenlernen</span>
-          }
-          @default {
-            <span i18n="@@compassVideo.open">So hilft dir der Kompass</span>
+        @if (lesson(); as lesson) {
+          <span>{{ lesson.question }}</span>
+        } @else {
+          @switch (context()) {
+            @case ('help') {
+              <span i18n="@@compassVideo.help">Fehlvorstellungen im Hörsaal erkennen</span>
+            }
+            @case ('editor') {
+              <span i18n="@@compassVideo.editor">Warum die Selbsteinschätzung hilft</span>
+            }
+            @case ('demo') {
+              <span i18n="@@compassVideo.demo">Den Moderationskompass kennenlernen</span>
+            }
+            @default {
+              <span i18n="@@compassVideo.open">So hilft dir der Kompass</span>
+            }
           }
         }
-        <span class="runtime"> · {{ duration }}</span>
+        <span class="runtime"> · {{ duration() }}</span>
       </button>
     }
   `,
@@ -63,17 +68,36 @@ export class CompassVideoComponent {
   readonly context = input<'compass' | 'help' | 'editor' | 'demo'>('compass');
   private readonly dialog = inject(MatDialog);
   private readonly locale = getEffectiveLocale(localeIdToSupported(inject(LOCALE_ID)));
-  protected readonly clip = compassVideos[this.locale];
+  readonly topic = input<VideoTopic>();
+  protected readonly lesson = computed(() => {
+    const topic = this.topic();
+    return topic ? teachingVideos[topic][this.locale] : undefined;
+  });
+  protected readonly clip = computed(
+    () =>
+      this.lesson() ??
+      (!this.topic() || this.context() === 'editor' ? compassVideos[this.locale] : undefined),
+  );
 
-  protected readonly duration = this.clip
-    ? Math.floor(this.clip.seconds / 60) + ':' + String(this.clip.seconds % 60).padStart(2, '0')
-    : '';
+  protected readonly duration = computed(() => {
+    const clip = this.clip();
+    return clip
+      ? Math.floor(clip.seconds / 60) + ':' + String(clip.seconds % 60).padStart(2, '0')
+      : '';
+  });
 
   protected open(event: Event): void {
     const trigger = event.currentTarget;
-    if (!this.clip || !(trigger instanceof HTMLButtonElement)) return;
+    const clip = this.clip();
+    if (!clip || !(trigger instanceof HTMLButtonElement)) return;
     this.dialog.open(CompassVideoDialogComponent, {
-      data: { ...this.clip, locale: this.locale, duration: this.duration },
+      data: {
+        ...clip,
+        file: this.lesson() ? clip.file : 'moderation-compass/' + clip.file,
+        title: this.lesson()?.title ?? $localize`:@@compassVideo.title:Wie der Kompass hilft`,
+        locale: this.locale,
+        duration: this.duration(),
+      },
       panelClass: 'compass-video-panel',
       maxWidth: '100vw',
       maxHeight: '100dvh',
@@ -101,8 +125,8 @@ export class CompassVideoComponent {
         <mat-icon aria-hidden="true">arrow_back</mat-icon>
         <span i18n="@@compassVideo.back">Zurück</span>
       </button>
-      <h2 mat-dialog-title class="dialog-title-header__heading" i18n="@@compassVideo.title">
-        Wie der Kompass hilft
+      <h2 mat-dialog-title class="dialog-title-header__heading">
+        {{ data.title }}
       </h2>
       <button
         type="button"
@@ -127,8 +151,7 @@ export class CompassVideoComponent {
           (error)="failed.set(true)"
           (play)="started.set(true)"
           (playing)="failed.set(false)"
-          i18n-aria-label="@@compassVideo.title"
-          aria-label="Wie der Kompass hilft"
+          [attr.aria-label]="data.title"
         >
           <track kind="captions" [src]="base + '.vtt'" [srclang]="data.locale" default />
         </video>
@@ -165,10 +188,10 @@ export class CompassVideoComponent {
   `,
 })
 export class CompassVideoDialogComponent {
-  protected readonly data = inject<Clip & { locale: SupportedLocale; duration: string }>(
-    MAT_DIALOG_DATA,
-  );
-  protected readonly base = 'assets/videos/moderation-compass/' + this.data.file;
+  protected readonly data = inject<
+    Clip & { title: string; locale: SupportedLocale; duration: string }
+  >(MAT_DIALOG_DATA);
+  protected readonly base = 'assets/videos/' + this.data.file;
   protected readonly started = signal(false);
   protected readonly failed = signal(false);
 

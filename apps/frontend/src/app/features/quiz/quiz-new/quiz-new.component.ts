@@ -1,3 +1,4 @@
+import { CompassVideoComponent } from '../../../shared/compass-video/compass-video.component';
 import {
   Component,
   ElementRef,
@@ -70,6 +71,7 @@ import { focusFirstInvalidField } from '../../../shared/focus-invalid-field.util
   selector: 'app-quiz-new',
   standalone: true,
   imports: [
+    CompassVideoComponent,
     RouterLink,
     ReactiveFormsModule,
     MatButton,

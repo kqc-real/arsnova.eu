@@ -13130,7 +13130,7 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
     expect(dialogOpenMock).toHaveBeenCalledWith(
       expect.any(Function),
       expect.objectContaining({
-        data: { kind: 'CONTROVERSIAL' },
+        data: { kind: 'CONTROVERSIAL', showTeachingVideo: true },
         panelClass: 'qa-sort-help-dialog-panel',
         role: 'dialog',
       }),
