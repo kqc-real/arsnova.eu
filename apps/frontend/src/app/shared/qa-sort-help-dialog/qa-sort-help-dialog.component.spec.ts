@@ -9,6 +9,7 @@ describe('QaSortHelpDialogComponent', () => {
   async function create(
     kind: 'BEST' | 'CONTROVERSIAL',
     locale: QaSortHelpLocale = 'de',
+    showTeachingVideo = false,
   ): Promise<{
     fixture: ComponentFixture<QaSortHelpDialogComponent>;
     el: HTMLElement;
@@ -17,7 +18,7 @@ describe('QaSortHelpDialogComponent', () => {
       imports: [QaSortHelpDialogComponent],
       providers: [
         provideNoopAnimations(),
-        { provide: MAT_DIALOG_DATA, useValue: { kind } },
+        { provide: MAT_DIALOG_DATA, useValue: { kind, showTeachingVideo } },
         { provide: LOCALE_ID, useValue: locale },
       ],
     }).compileComponents();
@@ -26,6 +27,15 @@ describe('QaSortHelpDialogComponent', () => {
     fixture.detectChanges();
     return { fixture, el: fixture.nativeElement as HTMLElement };
   }
+
+  it.each([
+    ['BEST', true, false],
+    ['CONTROVERSIAL', false, false],
+    ['CONTROVERSIAL', true, true],
+  ] as const)('teaching video in %s with host flag %s', async (kind, host, expected) => {
+    const { el } = await create(kind, 'de', host);
+    expect(!!el.querySelector('app-compass-video button')).toBe(expected);
+  });
 
   it('renders BEST help with Wilson formula', async () => {
     const { el } = await create('BEST');

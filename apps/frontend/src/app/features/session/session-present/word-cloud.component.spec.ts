@@ -26,6 +26,28 @@ describe('WordCloudComponent', () => {
     vi.restoreAllMocks();
   });
 
+  it('hält das Themenvideo ohne Freigabe und auf der Projektion verborgen', () => {
+    const fixture = TestBed.createComponent(WordCloudComponent);
+    const inputs = fixture.componentRef;
+    inputs.setInput('presentationMode', true);
+    inputs.setInput('analysisMode', 'qa');
+    inputs.setInput('semanticTopics', true);
+    inputs.setInput('analysisDisclosureLabel', 'Q&A');
+    inputs.setInput('responses', ['Regression']);
+    inputs.setInput('posAnalysis', { kind: 'contextual', modelId: 'verified-model@1' });
+    const root = fixture.nativeElement as HTMLElement;
+    const expectHidden = () => {
+      fixture.detectChanges();
+      expect(root.querySelector('.word-cloud__technical-details')).not.toBeNull();
+      expect(root.querySelector('app-compass-video')).toBeNull();
+    };
+    expectHidden();
+    inputs.setInput('outputOnly', true);
+    expectHidden();
+    inputs.setInput('showTeachingVideo', true);
+    expectHidden();
+  });
+
   it('zeigt gespeicherte Encoder-Gruppen ohne Herkunftshinweis zur privaten Inferenz', () => {
     TestBed.overrideProvider(PrivateInferenceService, { useValue: { available: () => false } });
     const fixture = TestBed.createComponent(WordCloudComponent);

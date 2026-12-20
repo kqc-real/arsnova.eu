@@ -5,11 +5,13 @@ import { firstValueFrom } from 'rxjs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { readFileSync, statSync } from 'node:fs';
 import { SUPPORTED_LOCALES } from '../../core/locale-from-path';
+import { teachingVideos, type VideoTopic } from './teaching-videos';
 import { compassVideos } from './compass-videos';
 import { CompassVideoComponent } from './compass-video.component';
 
 describe('CompassVideoComponent', () => {
   const saved = { ...compassVideos };
+  const confidence = { ...teachingVideos.confidence };
   afterEach(async () => {
     const dialog = TestBed.inject(MatDialog);
     const closed = firstValueFrom(dialog.afterAllClosed);
@@ -17,6 +19,7 @@ describe('CompassVideoComponent', () => {
     await closed;
     delete compassVideos.fr;
     Object.assign(compassVideos, saved);
+    Object.assign(teachingVideos.confidence, confidence);
   });
 
   it.each(SUPPORTED_LOCALES)(
@@ -43,15 +46,99 @@ describe('CompassVideoComponent', () => {
     },
   );
 
-  function render() {
+  function render(locale = 'fr-FR') {
     TestBed.configureTestingModule({
       imports: [CompassVideoComponent],
-      providers: [{ provide: LOCALE_ID, useValue: 'fr-FR' }],
+      providers: [{ provide: LOCALE_ID, useValue: locale }],
     });
     const fixture = TestBed.createComponent(CompassVideoComponent);
     fixture.detectChanges();
     return fixture;
   }
+
+  it.each(
+    (Object.keys(teachingVideos) as VideoTopic[]).flatMap((topic) =>
+      SUPPORTED_LOCALES.filter((locale) => teachingVideos[topic][locale]).map((locale) => ({
+        topic,
+        locale,
+      })),
+    ),
+  )('prüft Medien und Transkript für $topic ($locale)', ({ topic, locale }) => {
+    const fixture = render(locale);
+    fixture.componentRef.setInput('topic', topic);
+    fixture.detectChanges();
+    const clip = teachingVideos[topic][locale]!;
+    expect(fixture.nativeElement.textContent).toContain(clip.question);
+    const base = 'src/assets/videos/' + clip.file;
+    for (const ext of ['mp4', 'webp']) expect(statSync(base + '.' + ext).size).toBeGreaterThan(0);
+    const [, ...cues] = readFileSync(base + '.vtt', 'utf8')
+      .trim()
+      .split(/\n\n/);
+    let last = '';
+    const text = cues
+      .map((cue) => {
+        const [time, ...lines] = cue.split('\n');
+        const [start, end] = time.split(' --> ');
+        expect(start >= last && start < end).toBe(true);
+        expect(lines.length).toBeLessThanOrEqual(2);
+        last = end;
+        return lines.join(' ');
+      })
+      .join(' ');
+    expect(text.replace(/\s+/g, ' ')).toBe(clip.transcript.replace(/\s+/g, ' '));
+  });
+
+  it.each([
+    ['fr', 'confidence', 'réponse est correcte', 'réponse est incorrecte'],
+    ['fr', 'pace', 'Je suis le rythme', 'Je ne peux plus suivre'],
+    [
+      'en',
+      'pace',
+      'In the app, the four options are “Faster”, “I can follow”',
+      '“Slower” and “Lost”',
+    ],
+  ] as const)(
+    'trennt Bildinformation und Wortlaut auch bei Ladefehlern (%s, %s)',
+    async (locale, topic, first, last) => {
+      const fixture = render(locale);
+      fixture.componentRef.setInput('topic', topic);
+      fixture.detectChanges();
+      fixture.nativeElement.querySelector('button').click();
+      await fixture.whenStable();
+      document.querySelector('video')!.dispatchEvent(new Event('error'));
+      await fixture.whenStable();
+      document.querySelector('summary')!.click();
+      const note = document.querySelector('details .visual-note')!;
+      expect(note.textContent).toContain(first);
+      expect(note.textContent).toContain(last);
+      expect(note.nextElementSibling?.textContent).toBe(teachingVideos[topic][locale]!.transcript);
+    },
+  );
+
+  it('öffnet die ausgewählte Lektion mit eigener Beschriftung und Quelle', async () => {
+    const fixture = render('de');
+    fixture.componentRef.setInput('topic', 'peer');
+    fixture.detectChanges();
+    fixture.nativeElement.querySelector('button').click();
+    await fixture.whenStable();
+    const video = document.querySelector('video')!;
+    expect(video.getAttribute('aria-label')).toBe('Peer Instruction');
+    expect(video.getAttribute('src')).toBe('assets/videos/teaching/peer-instruction-de-v1.mp4');
+    expect(document.querySelector('details')?.textContent).toContain(
+      teachingVideos.peer.de!.transcript,
+    );
+  });
+
+  it('blendet fehlende Übersetzungen aus und behält im Editor die lokale Kompassfassung', () => {
+    delete teachingVideos.confidence.fr;
+    const fixture = render();
+    fixture.componentRef.setInput('topic', 'confidence');
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('button')).toBeNull();
+    fixture.componentRef.setInput('context', 'editor');
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('0:58');
+  });
 
   it('blendet den Einstieg ohne freigegebene Sprachfassung aus', () => {
     delete compassVideos.fr;
@@ -128,7 +215,9 @@ describe('CompassVideoComponent', () => {
     fixture.detectChanges();
     expect(document.querySelector('[role="alert"]')?.textContent).toContain('Transkript');
     const paragraphs = document.querySelectorAll('details p');
-    expect(paragraphs[0].textContent).toBe('Alle Zahlen in diesem Lehrbeispiel sind fiktiv.');
+    expect(paragraphs[0].textContent?.trim()).toBe(
+      'Die geschilderte Lehrsituation und die Abstimmungsergebnisse sind fiktiv.',
+    );
     expect(paragraphs[1].textContent).toBe('Exemple de transcription');
     video.dispatchEvent(new Event('playing'));
     fixture.detectChanges();

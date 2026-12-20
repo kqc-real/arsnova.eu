@@ -1,3 +1,4 @@
+import { CompassVideoComponent } from '../compass-video/compass-video.component';
 import { formatInstanceCopy } from '../../core/instance-name';
 import { Component, LOCALE_ID, inject } from '@angular/core';
 import { DomSanitizer, type SafeHtml } from '@angular/platform-browser';
@@ -19,12 +20,21 @@ import {
 
 export interface QaSortHelpDialogData {
   kind: QaSortHelpKind;
+  showTeachingVideo?: boolean;
 }
 
 @Component({
   selector: 'app-qa-sort-help-dialog',
   standalone: true,
-  imports: [MatDialogTitle, MatDialogContent, MatDialogActions, MatButton, MatDialogClose, MatIcon],
+  imports: [
+    CompassVideoComponent,
+    MatDialogTitle,
+    MatDialogContent,
+    MatDialogActions,
+    MatButton,
+    MatDialogClose,
+    MatIcon,
+  ],
   styleUrls: ['../styles/dialog-title-header.scss', './qa-sort-help-dialog.component.scss'],
   template: `
     <h2 mat-dialog-title class="dialog-title-header">
@@ -37,6 +47,9 @@ export interface QaSortHelpDialogData {
     </h2>
     <mat-dialog-content class="qa-sort-help-dialog__content">
       <div class="markdown-body qa-sort-help-dialog__body" [innerHTML]="bodyHtml"></div>
+      @if (kind === 'CONTROVERSIAL' && data.showTeachingVideo) {
+        <app-compass-video topic="controversy" />
+      }
     </mat-dialog-content>
     <mat-dialog-actions align="end">
       <button
@@ -52,7 +65,7 @@ export interface QaSortHelpDialogData {
   `,
 })
 export class QaSortHelpDialogComponent {
-  private readonly data = inject<QaSortHelpDialogData>(MAT_DIALOG_DATA);
+  protected readonly data = inject<QaSortHelpDialogData>(MAT_DIALOG_DATA);
   private readonly localeId = inject(LOCALE_ID);
   private readonly sanitizer = inject(DomSanitizer);
 

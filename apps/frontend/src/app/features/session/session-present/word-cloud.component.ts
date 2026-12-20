@@ -1,3 +1,4 @@
+import { CompassVideoComponent } from '../../../shared/compass-video/compass-video.component';
 import { PrivateInferenceService } from '../../../core/private-inference.service';
 import { DOCUMENT, NgTemplateOutlet } from '@angular/common';
 import {
@@ -176,6 +177,7 @@ interface RoundedRectStyle {
   selector: 'app-word-cloud',
   standalone: true,
   imports: [
+    CompassVideoComponent,
     MatButton,
     MatButtonToggle,
     MatButtonToggleGroup,
@@ -328,6 +330,7 @@ export class WordCloudComponent implements AfterViewInit, OnDestroy {
   readonly labelPromptVersion = input<string | null>(null);
   readonly disableCloudLayout = input(false);
   readonly presentationMode = input(false);
+  readonly showTeachingVideo = input(false);
   readonly outputOnly = input(false);
   readonly hiddenLabels = input<readonly string[]>([]);
   readonly hideEntry = input<((label: string) => Promise<void>) | null>(null);
