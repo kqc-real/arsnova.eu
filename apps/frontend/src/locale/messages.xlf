@@ -29,6 +29,9 @@
       <trans-unit id="compassVideo.error" datatype="html">
         <source>Das Video ist gerade nicht verfügbar. Du kannst das Transkript lesen.</source>
       </trans-unit>
+      <trans-unit id="compassVideo.example" datatype="html">
+        <source>Alle Zahlen in diesem Lehrbeispiel sind fiktiv.</source>
+      </trans-unit>
       <trans-unit id="compassVideo.transcript" datatype="html">
         <source>Transkript</source>
       </trans-unit>

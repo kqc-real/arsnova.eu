@@ -127,7 +127,9 @@ describe('CompassVideoComponent', () => {
     video.dispatchEvent(new Event('error'));
     fixture.detectChanges();
     expect(document.querySelector('[role="alert"]')?.textContent).toContain('Transkript');
-    expect(document.querySelector('details')?.textContent).toContain('Exemple de transcription');
+    const paragraphs = document.querySelectorAll('details p');
+    expect(paragraphs[0].textContent).toBe('Alle Zahlen in diesem Lehrbeispiel sind fiktiv.');
+    expect(paragraphs[1].textContent).toBe('Exemple de transcription');
     video.dispatchEvent(new Event('playing'));
     fixture.detectChanges();
     expect(document.querySelector('[role="alert"]')).toBeNull();

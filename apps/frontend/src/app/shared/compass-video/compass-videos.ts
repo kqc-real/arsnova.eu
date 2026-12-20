@@ -9,13 +9,13 @@ export interface Clip {
 // Only publish reviewed MP4/WebVTT pairs. No fallback to a different language.
 export const compassVideos: Partial<Record<SupportedLocale, Clip>> = {
   de: {
-    file: 'de-v1',
+    file: 'de-v2',
     seconds: 83,
     transcript: `Warum wählen in deiner Statistikvorlesung plötzlich 108 von 300 Studierenden exakt dieselbe falsche Antwort? Beim Blutdruckbeispiel, Messung vor und nach der Behandlung, entscheiden sich 64 Prozent, also 192 Personen, richtig für den gepaarten t-Test.
 
 Aber 36 Prozent, exakt 108 Studierende, wählen falsch den ungepaarten t-Test. Haben sie nur geraten? Die Selbsteinschätzung auf der Skala bis fünf zeigt ein klares Bild.
 
-96 dieser 108 Personen mit der falschen Antwort geben die höchste Sicherheit von vier oder fünf an. Nach der Ergebnisfreigabe macht dich der Moderationskompass von arsnova.eu direkt auf dieses Muster aufmerksam.
+96 dieser 108 Personen mit der falschen Antwort geben eine Sicherheit von vier oder fünf an. Nach der Ergebnisfreigabe macht dich der Moderationskompass von arsnova.eu direkt auf dieses Muster aufmerksam.
 
 Eine tiefere Fehlvorstellung steht im Raum, auch wenn die genaue Ursache noch offen bleibt. Dann ein Blick ins Q&A.
 
@@ -62,13 +62,13 @@ La boussole de modération d’arsnova.eu signale aussitôt ce motif. Dans le Q&
 Qu’est-ce qui relie ces deux valeurs ? Elles appartiennent toutes deux à la même personne. Vous lancez un second vote pour comparer la nouvelle distribution.`,
   },
   it: {
-    file: 'it-v1',
+    file: 'it-v2',
     seconds: 89,
     transcript: `Collega, perché 108 studenti su 300 scelgono la stessa identica risposta sbagliata a un quiz? Misuriamo la pressione agli stessi pazienti, prima e dopo una cura.
 
 192 studenti, il 64 per cento, scelgono correttamente il test t per dati appaiati, mentre 108, il 36 per cento, scelgono erroneamente il test t per campioni indipendenti.
 
-Dopo il quiz, gli studenti indicano la loro sicurezza su una scala da uno a cinque. La sorpresa? 96 di questi 108 studenti con la risposta sbagliata indicano un livello di quattro o cinque.
+Dopo la risposta, gli studenti indicano la loro sicurezza su una scala da uno a cinque. La sorpresa? 96 di questi 108 studenti con la risposta sbagliata indicano un livello di quattro o cinque.
 
 Una volta pubblicati i risultati, il Moderation Compass di arsnova.eu segnala proprio questo schema. C’è una possibile falsa convinzione diffusa in aula, ma la causa esatta resta aperta.
 
