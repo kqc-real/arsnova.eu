@@ -289,7 +289,7 @@
     },
     "productFeedback.getInAppChallenge": {
       "kind": "mutation",
-      "fingerprint": "sha256:41334bf631b7098ed3ddefd7340905ad579f9f7e6711aaa1976167ca8e2e8c26",
+      "fingerprint": "sha256:516c13fae822d88e9cbc4feb7fb398a98f2e80431d7f12b289ced1efd0c58842",
       "missing": []
     },
     "productFeedback.getSurvey": {
@@ -304,7 +304,7 @@
     },
     "productFeedback.submitInApp": {
       "kind": "mutation",
-      "fingerprint": "sha256:ed999da22ecc0ec19806c82d86b5ee9d9885a09f0f8e47216072cac0cf63cdef",
+      "fingerprint": "sha256:e41317880505570b7c7df7a424562596aeb7328bc2724c26bfba6f379ffaff2a",
       "missing": []
     },
     "productFeedback.submitInAppV2": {
