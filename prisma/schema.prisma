@@ -694,6 +694,7 @@ model ProductFeedback {
   browserFamily           String?
   browserMajorVersion     Int?
   osFamily                String?
+  deviceCheck             Json?
   onlineState             String?
   errorRequestId          String?
   triageStatus            ProductFeedbackTriageStatus     @default(NEW)

@@ -2,6 +2,7 @@
 import { createHash } from 'node:crypto';
 import { TRPCError } from '@trpc/server';
 import {
+  ProductFeedbackDeviceCheckSchema,
   AdminProductFeedbackByIdInputSchema,
   AdminProductFeedbackDetailSchema,
   AdminProductFeedbackIssueDraftOutputSchema,
@@ -103,6 +104,7 @@ function toDetail(row: FeedbackRow): AdminProductFeedbackDetail {
     deviceClass: row.deviceClass as AdminProductFeedbackDetail['deviceClass'],
     browserFamily: row.browserFamily as AdminProductFeedbackDetail['browserFamily'],
     browserMajorVersion: row.browserMajorVersion,
+    deviceCheck: ProductFeedbackDeviceCheckSchema.safeParse(row.deviceCheck).data ?? null,
     osFamily: row.osFamily as AdminProductFeedbackDetail['osFamily'],
     onlineState: row.onlineState as AdminProductFeedbackDetail['onlineState'],
     errorRequestId: row.errorRequestId,

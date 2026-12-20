@@ -121,70 +121,75 @@
     </header>
 
     @if (triageStats(); as triage) {
-      <div class="admin-pf__grid">
-        @for (group of triage.collection; track group.source + group.role + group.version) {
-          <mat-card appearance="outlined" class="admin-pf__card">
-            <mat-card-header>
-              <mat-card-title
-                >{{ sourceLabel(group.source) }} · {{ roleLabel(group.role) }}</mat-card-title
-              >
-              <mat-card-subtitle>
-                @if (group.version === 2) {
-                  <span i18n="@@admin.productFeedback.v2.deliberate">V2 · Bewusst gesendet</span>
-                } @else {
-                  <span i18n="@@admin.productFeedback.v2.legacy"
-                    >V1 · Altdaten mit automatischer Abgabe</span
-                  >
-                }
-              </mat-card-subtitle>
-            </mat-card-header>
-            <mat-card-content>
-              <ul class="admin-pf__bars">
-                <li>
-                  <strong>{{ group.total }}</strong>
-                  <span i18n="@@admin.productFeedback.v2.submissions">Rückmeldungen</span>
-                </li>
-                @if (group.version === 2) {
-                  <li>
-                    <strong
-                      >{{ group.submittedWithMessage }} ({{
-                        formatShare(group.submittedWithMessage, group.total)
-                      }})</strong
+      <details class="admin-pf__disclosure admin-pf__collection">
+        <summary i18n="@@admin.productFeedback.collectionDetails">
+          Auswertung nach Quelle und Rolle
+        </summary>
+        <div class="admin-pf__grid">
+          @for (group of triage.collection; track group.source + group.role + group.version) {
+            <mat-card appearance="outlined" class="admin-pf__card">
+              <mat-card-header>
+                <mat-card-title
+                  >{{ sourceLabel(group.source) }} · {{ roleLabel(group.role) }}</mat-card-title
+                >
+                <mat-card-subtitle>
+                  @if (group.version === 2) {
+                    <span i18n="@@admin.productFeedback.v2.deliberate">V2 · Bewusst gesendet</span>
+                  } @else {
+                    <span i18n="@@admin.productFeedback.v2.legacy"
+                      >V1 · Altdaten mit automatischer Abgabe</span
                     >
-                    <span i18n="@@admin.productFeedback.v2.initialText">ursprünglich mit Text</span>
+                  }
+                </mat-card-subtitle>
+              </mat-card-header>
+              <mat-card-content>
+                <ul class="admin-pf__bars admin-pf__counts">
+                  <li>
+                    <strong>{{ group.total }}</strong
+                    >&ngsp;<span i18n="@@admin.productFeedback.v2.submissions">Rückmeldungen</span>
                   </li>
-                }
-                <li>
-                  <strong>{{ group.currentMessages }}</strong>
-                  <span i18n="@@admin.productFeedback.v2.currentText"
-                    >mit aktuell vorhandenem Text</span
-                  >
-                </li>
-                @if (group.assessed) {
+                  @if (group.version === 2) {
+                    <li>
+                      <strong
+                        >{{ group.submittedWithMessage }} ({{
+                          formatShare(group.submittedWithMessage, group.total)
+                        }})</strong
+                      >&ngsp;<span i18n="@@admin.productFeedback.v2.initialText"
+                        >ursprünglich mit Text</span
+                      >
+                    </li>
+                  }
                   <li>
-                    <strong
-                      >{{ group.actionable }}/{{ group.assessed }} ({{
-                        formatShare(group.actionable, group.assessed)
-                      }})</strong
-                    >
-                    <span i18n="@@admin.productFeedback.v2.actionableShare"
-                      >handlungsrelevant unter den beurteilten Rückmeldungen</span
+                    <strong>{{ group.currentMessages }}</strong
+                    >&ngsp;<span i18n="@@admin.productFeedback.v2.currentText"
+                      >mit aktuell vorhandenem Text</span
                     >
                   </li>
-                }
-                <li>
-                  {{ group.duplicates }}
-                  <span i18n="@@admin.productFeedback.v2.bundled">gebündelt</span> ·
-                  {{ group.linked }}
-                  <span i18n="@@admin.productFeedback.v2.linked">mit Issue</span> ·
-                  {{ group.resolved }}
-                  <span i18n="@@admin.productFeedback.v2.resolved">umgesetzt</span>
-                </li>
-              </ul>
-            </mat-card-content>
-          </mat-card>
-        }
-      </div>
+                  @if (group.assessed) {
+                    <li>
+                      <strong
+                        >{{ group.actionable }}/{{ group.assessed }} ({{
+                          formatShare(group.actionable, group.assessed)
+                        }})</strong
+                      >&ngsp;<span i18n="@@admin.productFeedback.v2.actionableShare"
+                        >handlungsrelevant unter den beurteilten Rückmeldungen</span
+                      >
+                    </li>
+                  }
+                  <li>
+                    {{ group.duplicates }}
+                    <span i18n="@@admin.productFeedback.v2.bundled">gebündelt</span> ·
+                    {{ group.linked }}
+                    <span i18n="@@admin.productFeedback.v2.linked">mit Issue</span> ·
+                    {{ group.resolved }}
+                    <span i18n="@@admin.productFeedback.v2.resolved">umgesetzt</span>
+                  </li>
+                </ul>
+              </mat-card-content>
+            </mat-card>
+          }
+        </div>
+      </details>
       <div class="admin-pf__grid admin-pf__grid--kpi">
         <mat-card appearance="outlined" class="admin-pf__card admin-pf__card--kpi">
           <mat-card-header>
@@ -215,11 +220,11 @@
             >
           </mat-card-header>
           <mat-card-content>
-            <ul class="admin-pf__bars">
+            <ul class="admin-pf__bars admin-pf__counts">
               @for (bucket of triage.byKind; track bucket.key) {
                 <li class="admin-pf__bar-meta">
-                  <span>{{ kindLabel($any(bucket.key)) }}</span>
-                  <strong>{{ bucket.count }}</strong>
+                  <span>{{ kindLabel($any(bucket.key)) }}</span
+                  >&ngsp;<strong>{{ bucket.count }}</strong>
                 </li>
               }
             </ul>
@@ -232,11 +237,20 @@
             >
           </mat-card-header>
           <mat-card-content>
-            <ul class="admin-pf__bars">
+            <ul class="admin-pf__bars admin-pf__counts">
               @for (bucket of triage.byAppVersion; track bucket.key) {
                 <li class="admin-pf__bar-meta">
-                  <span>{{ bucket.key }}</span>
-                  <strong>{{ bucket.count }}</strong>
+                  <button
+                    type="button"
+                    matButton
+                    class="admin-pf__version-filter"
+                    [title]="bucket.key"
+                    (click)="filterByVersion(bucket.key, inboxFilters, versionFilter)"
+                  >
+                    <span class="sr-only" i18n="@@admin.productFeedback.inboxFilters"
+                      >Rückmeldungen filtern</span
+                    >&ngsp;{{ compactVersion(bucket.key) }}</button
+                  >&ngsp;<strong>{{ bucket.count }}</strong>
                 </li>
               }
             </ul>
@@ -245,146 +259,154 @@
       </div>
     }
 
-    <div
-      class="admin-pf__filters admin-pf__filters--inbox"
-      role="group"
-      i18n-aria-label="@@admin.productFeedback.inboxFilters"
-      aria-label="Rückmeldungen filtern"
-    >
-      <mat-form-field appearance="outline">
-        <mat-label i18n="@@admin.productFeedback.filterSource">Quelle</mat-label>
-        <mat-select
-          [(ngModel)]="inboxSourceFilter"
-          name="pfInboxSource"
-          (ngModelChange)="onInboxFiltersChanged()"
-        >
-          <mat-option value="" i18n="@@admin.productFeedback.filterAll">Alle</mat-option>
-          @for (source of sourceOptions; track source) {
-            <mat-option [value]="source">{{ sourceLabel(source) }}</mat-option>
-          }
-        </mat-select>
-      </mat-form-field>
-      <mat-form-field appearance="outline">
-        <mat-label i18n="@@admin.productFeedback.filterRole">Perspektive</mat-label>
-        <mat-select
-          [(ngModel)]="inboxRoleFilter"
-          name="pfInboxRole"
-          (ngModelChange)="onInboxFiltersChanged()"
-        >
-          <mat-option value="" i18n="@@admin.productFeedback.filterAll">Alle</mat-option>
-          @for (role of roleOptions; track role) {
-            <mat-option [value]="role">{{ roleLabel(role) }}</mat-option>
-          }
-        </mat-select>
-      </mat-form-field>
-      <mat-form-field appearance="outline">
-        <mat-label i18n="@@admin.productFeedback.filterKind">Feedbackart</mat-label>
-        <mat-select
-          [(ngModel)]="inboxKindFilter"
-          name="pfInboxKind"
-          (ngModelChange)="onInboxFiltersChanged()"
-        >
-          <mat-option value="" i18n="@@admin.productFeedback.filterAll">Alle</mat-option>
-          @for (kind of kindOptions; track kind) {
-            <mat-option [value]="kind">{{ kindLabel(kind) }}</mat-option>
-          }
-        </mat-select>
-      </mat-form-field>
-      <mat-form-field appearance="outline">
-        <mat-label i18n="@@admin.productFeedback.filterArea">Bereich</mat-label>
-        <input
-          matInput
-          [(ngModel)]="inboxAreaFilter"
-          name="pfInboxArea"
-          maxlength="64"
-          (change)="onInboxFiltersChanged()"
-        />
-        <mat-hint align="end">{{ inboxAreaFilter.length }}/64</mat-hint>
-      </mat-form-field>
-      <mat-form-field appearance="outline">
-        <mat-label i18n="@@admin.productFeedback.filterImpact">Auswirkung</mat-label>
-        <mat-select
-          [(ngModel)]="inboxImpactFilter"
-          name="pfInboxImpact"
-          (ngModelChange)="onInboxFiltersChanged()"
-        >
-          <mat-option value="" i18n="@@admin.productFeedback.filterAll">Alle</mat-option>
-          @for (impact of impactOptions; track impact) {
-            <mat-option [value]="impact">{{ impactLabel(impact) }}</mat-option>
-          }
-        </mat-select>
-      </mat-form-field>
-      <mat-form-field appearance="outline">
-        <mat-label i18n="@@admin.productFeedback.filterAppVersion">App-Version</mat-label>
-        <input
-          matInput
-          [(ngModel)]="inboxAppVersionFilter"
-          name="pfInboxAppVersion"
-          maxlength="64"
-          (change)="onInboxFiltersChanged()"
-        />
-        <mat-hint align="end">{{ inboxAppVersionFilter.length }}/64</mat-hint>
-      </mat-form-field>
-      <mat-form-field appearance="outline">
-        <mat-label i18n="@@admin.productFeedback.filterLocale">Sprache</mat-label>
-        <mat-select
-          [(ngModel)]="inboxLocaleFilter"
-          name="pfInboxLocale"
-          (ngModelChange)="onInboxFiltersChanged()"
-        >
-          <mat-option value="" i18n="@@admin.productFeedback.filterAll">Alle</mat-option>
-          @for (locale of localeOptions; track locale) {
-            <mat-option [value]="locale">{{ localeLabel(locale) }}</mat-option>
-          }
-        </mat-select>
-      </mat-form-field>
-      <mat-form-field appearance="outline">
-        <mat-label i18n="@@admin.productFeedback.filterStatus">Status</mat-label>
-        <mat-select
-          [(ngModel)]="inboxStatusFilter"
-          name="pfInboxStatus"
-          (ngModelChange)="onInboxFiltersChanged()"
-        >
-          <mat-option value="" i18n="@@admin.productFeedback.filterAll">Alle</mat-option>
-          @for (status of statusOptions; track status) {
-            <mat-option [value]="status">{{ statusLabel(status) }}</mat-option>
-          }
-        </mat-select>
-      </mat-form-field>
-      <mat-form-field appearance="outline">
-        <mat-label i18n="@@admin.productFeedback.v2.textFilter">Textverfügbarkeit</mat-label>
-        <mat-select
-          [(ngModel)]="inboxTextFilter"
-          name="pfInboxText"
-          (ngModelChange)="onInboxFiltersChanged()"
-        >
-          <mat-option value="" i18n="@@admin.productFeedback.filterAll">Alle</mat-option>
-          <mat-option value="WITH_TEXT" i18n="@@admin.productFeedback.v2.withText"
-            >Mit Text</mat-option
+    <details #inboxFilters class="admin-pf__disclosure">
+      <summary>
+        <span i18n="@@admin.productFeedback.inboxFilters">Rückmeldungen filtern</span>
+        @if (activeInboxFilters) {
+          &ngsp;({{ activeInboxFilters }})
+        }
+      </summary>
+      <div
+        class="admin-pf__filters admin-pf__filters--inbox"
+        role="group"
+        i18n-aria-label="@@admin.productFeedback.inboxFilters"
+        aria-label="Rückmeldungen filtern"
+      >
+        <mat-form-field appearance="outline">
+          <mat-label i18n="@@admin.productFeedback.filterSource">Quelle</mat-label>
+          <mat-select
+            [(ngModel)]="inboxSourceFilter"
+            name="pfInboxSource"
+            (ngModelChange)="onInboxFiltersChanged()"
           >
-          <mat-option value="WITHOUT_TEXT" i18n="@@admin.productFeedback.v2.withoutText"
-            >Ohne Text</mat-option
+            <mat-option value="" i18n="@@admin.productFeedback.filterAll">Alle</mat-option>
+            @for (source of sourceOptions; track source) {
+              <mat-option [value]="source">{{ sourceLabel(source) }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label i18n="@@admin.productFeedback.filterRole">Perspektive</mat-label>
+          <mat-select
+            [(ngModel)]="inboxRoleFilter"
+            name="pfInboxRole"
+            (ngModelChange)="onInboxFiltersChanged()"
           >
-        </mat-select>
-      </mat-form-field>
-      <mat-form-field appearance="outline">
-        <mat-label i18n="@@admin.productFeedback.v2.version">Version der Erhebung</mat-label>
-        <mat-select
-          [(ngModel)]="inboxVersionFilter"
-          name="pfInboxVersion"
-          (ngModelChange)="onInboxFiltersChanged()"
-        >
-          <mat-option value="" i18n="@@admin.productFeedback.filterAll">Alle</mat-option>
-          <mat-option [value]="2" i18n="@@admin.productFeedback.v2.deliberate"
-            >V2 · Bewusst gesendet</mat-option
+            <mat-option value="" i18n="@@admin.productFeedback.filterAll">Alle</mat-option>
+            @for (role of roleOptions; track role) {
+              <mat-option [value]="role">{{ roleLabel(role) }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label i18n="@@admin.productFeedback.filterKind">Feedbackart</mat-label>
+          <mat-select
+            [(ngModel)]="inboxKindFilter"
+            name="pfInboxKind"
+            (ngModelChange)="onInboxFiltersChanged()"
           >
-          <mat-option [value]="1" i18n="@@admin.productFeedback.v2.legacy"
-            >V1 · Altdaten mit automatischer Abgabe</mat-option
+            <mat-option value="" i18n="@@admin.productFeedback.filterAll">Alle</mat-option>
+            @for (kind of kindOptions; track kind) {
+              <mat-option [value]="kind">{{ kindLabel(kind) }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label i18n="@@admin.productFeedback.filterArea">Bereich</mat-label>
+          <input
+            matInput
+            [(ngModel)]="inboxAreaFilter"
+            name="pfInboxArea"
+            maxlength="64"
+            (change)="onInboxFiltersChanged()"
+          />
+          <mat-hint align="end">{{ inboxAreaFilter.length }}/64</mat-hint>
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label i18n="@@admin.productFeedback.filterImpact">Auswirkung</mat-label>
+          <mat-select
+            [(ngModel)]="inboxImpactFilter"
+            name="pfInboxImpact"
+            (ngModelChange)="onInboxFiltersChanged()"
           >
-        </mat-select>
-      </mat-form-field>
-    </div>
-
+            <mat-option value="" i18n="@@admin.productFeedback.filterAll">Alle</mat-option>
+            @for (impact of impactOptions; track impact) {
+              <mat-option [value]="impact">{{ impactLabel(impact) }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label i18n="@@admin.productFeedback.filterAppVersion">App-Version</mat-label>
+          <input
+            matInput
+            [(ngModel)]="inboxAppVersionFilter"
+            #versionFilter
+            name="pfInboxAppVersion"
+            maxlength="64"
+            (change)="onInboxFiltersChanged()"
+          />
+          <mat-hint align="end">{{ inboxAppVersionFilter.length }}/64</mat-hint>
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label i18n="@@admin.productFeedback.filterLocale">Sprache</mat-label>
+          <mat-select
+            [(ngModel)]="inboxLocaleFilter"
+            name="pfInboxLocale"
+            (ngModelChange)="onInboxFiltersChanged()"
+          >
+            <mat-option value="" i18n="@@admin.productFeedback.filterAll">Alle</mat-option>
+            @for (locale of localeOptions; track locale) {
+              <mat-option [value]="locale">{{ localeLabel(locale) }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label i18n="@@admin.productFeedback.filterStatus">Status</mat-label>
+          <mat-select
+            [(ngModel)]="inboxStatusFilter"
+            name="pfInboxStatus"
+            (ngModelChange)="onInboxFiltersChanged()"
+          >
+            <mat-option value="" i18n="@@admin.productFeedback.filterAll">Alle</mat-option>
+            @for (status of statusOptions; track status) {
+              <mat-option [value]="status">{{ statusLabel(status) }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label i18n="@@admin.productFeedback.v2.textFilter">Textverfügbarkeit</mat-label>
+          <mat-select
+            [(ngModel)]="inboxTextFilter"
+            name="pfInboxText"
+            (ngModelChange)="onInboxFiltersChanged()"
+          >
+            <mat-option value="" i18n="@@admin.productFeedback.filterAll">Alle</mat-option>
+            <mat-option value="WITH_TEXT" i18n="@@admin.productFeedback.v2.withText"
+              >Mit Text</mat-option
+            >
+            <mat-option value="WITHOUT_TEXT" i18n="@@admin.productFeedback.v2.withoutText"
+              >Ohne Text</mat-option
+            >
+          </mat-select>
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label i18n="@@admin.productFeedback.v2.version">Version der Erhebung</mat-label>
+          <mat-select
+            [(ngModel)]="inboxVersionFilter"
+            name="pfInboxVersion"
+            (ngModelChange)="onInboxFiltersChanged()"
+          >
+            <mat-option value="" i18n="@@admin.productFeedback.filterAll">Alle</mat-option>
+            <mat-option [value]="2" i18n="@@admin.productFeedback.v2.deliberate"
+              >V2 · Bewusst gesendet</mat-option
+            >
+            <mat-option [value]="1" i18n="@@admin.productFeedback.v2.legacy"
+              >V1 · Altdaten mit automatischer Abgabe</mat-option
+            >
+          </mat-select>
+        </mat-form-field>
+      </div>
+    </details>
     <div class="admin-pf__triage-layout">
       <div class="admin-pf__inbox-list" aria-live="polite">
         @if (inbox().length === 0) {
@@ -439,6 +461,15 @@
       <div class="admin-pf__detail">
         @if (selected(); as detail) {
           <h4>{{ kindLabel(detail.kind) }} · {{ areaLabel(detail.area) }}</h4>
+          @if (detail.quarantineStatus === 'FLAGGED') {
+            <p class="admin-pf__quarantine" role="status" i18n="@@admin.productFeedback.quarantine">
+              Der freiwillige Text enthält möglicherweise schützenswerte Angaben. Prüfe ihn, bevor
+              du ihn weiterverwendest.
+            </p>
+          }
+          @if (detail.message) {
+            <pre class="admin-pf__message" dir="auto">{{ detail.message }}</pre>
+          }
           <dl>
             <div>
               <dt i18n="@@admin.productFeedback.filterSource">Quelle</dt>
@@ -454,7 +485,11 @@
                 <dd>{{ primaryAnswerLabel(detail.primaryAnswer) }}</dd>
               </div>
             }
-            @if (detail.reportedKind || detail.reportedArea || detail.reportedImpact) {
+            @if (
+              (detail.reportedKind && detail.reportedKind !== detail.kind) ||
+              (detail.reportedArea && detail.reportedArea !== detail.area) ||
+              (detail.reportedImpact && detail.reportedImpact !== detail.impact)
+            ) {
               <div>
                 <dt i18n="@@admin.productFeedback.v2.reported">Übermittelte Einordnung</dt>
                 <dd>
@@ -471,31 +506,57 @@
               <dt i18n="@@admin.productFeedback.filterImpact">Auswirkung</dt>
               <dd>{{ detail.impact ? impactLabel(detail.impact) : '—' }}</dd>
             </div>
-            <div>
-              <dt i18n="@@admin.productFeedback.filterAppVersion">App-Version</dt>
-              <dd>{{ detail.appVersion ?? '—' }}</dd>
-            </div>
-            <div>
-              <dt i18n="@@admin.productFeedback.filterLocale">Sprache</dt>
-              <dd>{{ localeLabel(detail.locale) }}</dd>
-            </div>
-            <div>
-              <dt i18n="@@admin.productFeedback.context">Kontext</dt>
-              <dd>
-                {{ contextSummary(detail.routeGroup, detail.deviceClass, detail.browserFamily) }}
-              </dd>
-            </div>
           </dl>
+          <section class="admin-pf__context">
+            <h5 i18n="@@admin.productFeedback.context">Kontext</h5>
+            <p>{{ contextSummary(detail) }}</p>
+            @if (detail.deviceCheck; as report) {
+              @let status = deviceStatus(report);
+              <p class="admin-pf__signal" [attr.data-status]="status">{{ statusText[status] }}</p>
+            }
+            <details class="admin-pf__disclosure">
+              <summary i18n="@@admin.productFeedback.technical">Technische Details</summary>
+              <dl>
+                <div>
+                  <dt i18n="@@admin.productFeedback.filterAppVersion">App-Version</dt>
+                  <dd class="admin-pf__version">{{ detail.appVersion ?? '—' }}</dd>
+                </div>
+                <div>
+                  <dt i18n="@@admin.productFeedback.filterLocale">Sprache</dt>
+                  <dd>{{ localeLabel(detail.locale) }}</dd>
+                </div>
 
-          @if (detail.quarantineStatus === 'FLAGGED') {
-            <p class="admin-pf__quarantine" role="status" i18n="@@admin.productFeedback.quarantine">
-              Der freiwillige Text enthält möglicherweise schützenswerte Angaben. Prüfe ihn, bevor
-              du ihn weiterverwendest.
-            </p>
-          }
-          @if (detail.message) {
-            <pre class="admin-pf__message" dir="auto">{{ detail.message }}</pre>
-          }
+                @if (detail.onlineState) {
+                  <div>
+                    <dt i18n="@@admin.productFeedback.connection">Verbindung</dt>
+                    <dd>
+                      @if (detail.onlineState === 'ONLINE') {
+                        <span i18n="@@admin.productFeedback.online">Online</span>
+                      } @else {
+                        <span i18n="@@admin.productFeedback.offline">Offline</span>
+                      }
+                    </dd>
+                  </div>
+                }
+              </dl>
+              @if (detail.deviceCheck; as report) {
+                <ul>
+                  @for (check of checks; track check.key) {
+                    @if (report[check.key] !== true) {
+                      <li>
+                        {{ check.label }} ·
+                        @if (report[check.key] === null) {
+                          <span i18n="@@help.device.unclear">ungeklärt</span>
+                        } @else {
+                          <span i18n="@@help.device.no">nicht verfügbar</span>
+                        }
+                      </li>
+                    }
+                  }
+                </ul>
+              }
+            </details>
+          </section>
           @if (detail.quarantineStatus === 'FLAGGED') {
             <button matButton type="button" (click)="clearQuarantine()">
               <span i18n="@@admin.productFeedback.clearQuarantine"
@@ -779,8 +840,7 @@
                     <div class="admin-pf__bar-meta">
                       <span>{{ primaryAnswerLabel(b.key) }}</span>
                       <span class="admin-pf__bar-value"
-                        >{{ b.count }}
-                        <span class="admin-pf__bar-share"
+                        >{{ b.count }}&ngsp;<span class="admin-pf__bar-share"
                           >({{ formatShare(b.count, s.totals) }})</span
                         ></span
                       >
@@ -976,7 +1036,17 @@
                 @for (b of s.byAppVersion; track b.key) {
                   <li>
                     <div class="admin-pf__bar-meta">
-                      <span>{{ b.key }}</span>
+                      <button
+                        type="button"
+                        matButton
+                        class="admin-pf__version-filter"
+                        [title]="b.key"
+                        (click)="filterByVersion(b.key, inboxFilters, versionFilter)"
+                      >
+                        <span class="sr-only" i18n="@@admin.productFeedback.inboxFilters"
+                          >Rückmeldungen filtern</span
+                        >&ngsp;{{ compactVersion(b.key) }}
+                      </button>
                       <span class="admin-pf__bar-value">{{ b.count }}</span>
                     </div>
                   </li>

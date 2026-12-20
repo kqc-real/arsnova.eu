@@ -1,3 +1,4 @@
+import { version as appVersion } from '../../../../package.json';
 import { DOCUMENT } from '@angular/common';
 import { DestroyRef, Injectable, Injector, LOCALE_ID, inject } from '@angular/core';
 import { Router } from '@angular/router';
@@ -11,12 +12,14 @@ import type {
   ProductFeedbackRouteGroup,
   ProductFeedbackSessionPhase,
 } from '@arsnova/shared-types';
+import { DeviceCheckService } from '../../core/device-check.service';
 import { trpc } from '../../core/trpc.client';
 import {
   detectProductFeedbackDeviceClass,
   flushProductFeedbackOutbox,
   nextProductFeedbackOutboxRetryAt,
   observeProductFeedbackOutbox,
+  productFeedbackErrorCode,
   resumePausedProductFeedbackOutboxItems,
   PRODUCT_FEEDBACK_SEND_TIMEOUT_MS,
 } from './product-feedback-storage';
@@ -127,7 +130,8 @@ export class ProductFeedbackLauncherService {
     const { browserFamily, browserMajorVersion } = this.detectBrowser();
     return {
       locale: this.resolveLocale(),
-      appVersion: '0.1.0',
+      appVersion,
+      deviceCheck: this.injector.get(DeviceCheckService).report() ?? undefined,
       routeGroup: launch.routeGroup,
       sessionPhase: launch.sessionPhase,
       activeChannel: launch.activeChannel,
@@ -148,10 +152,20 @@ export class ProductFeedbackLauncherService {
       { idempotencyKey: draft.idempotencyKey },
       { signal },
     );
-    return trpc.productFeedback.submitInAppV2.mutate(
-      { ...draft, challengeToken: challenge.challengeToken },
-      { signal },
-    );
+    const { deviceCheck, ...legacyContext } = draft.context;
+    const submit = (context: ProductFeedbackInAppContext) =>
+      trpc.productFeedback.submitInAppV2.mutate(
+        { ...draft, context, challengeToken: challenge.challengeToken },
+        { signal },
+      );
+    if (!deviceCheck || !challenge.supportsDeviceCheck) return submit(legacyContext);
+    try {
+      return await submit(draft.context);
+    } catch (error) {
+      // A different, older replica can reject the field before reserving the challenge.
+      if (productFeedbackErrorCode(error) !== 'BAD_REQUEST') throw error;
+      return submit(legacyContext);
+    }
   }
 
   resumeOutbox(retryNow = false): Promise<void> {
@@ -231,14 +245,19 @@ export class ProductFeedbackLauncherService {
   } {
     const ua = this.document.defaultView?.navigator.userAgent ?? '';
     const candidates: Array<[ProductFeedbackInAppContext['browserFamily'], RegExp]> = [
-      ['EDGE', /Edg\/(\d+)/],
+      ['EDGE', /Edg(?:A|iOS)?\/(\d+)/],
       ['CHROME', /(?:Chrome|CriOS)\/(\d+)/],
       ['FIREFOX', /(?:Firefox|FxiOS)\/(\d+)/],
       ['SAFARI', /Version\/(\d+).+Safari/],
     ];
     for (const [browserFamily, pattern] of candidates) {
       const match = ua.match(pattern);
-      if (match?.[1]) return { browserFamily, browserMajorVersion: Number(match[1]) };
+      if (match?.[1]) {
+        const major = Number(match[1]);
+        return major > 0 && major <= 999
+          ? { browserFamily, browserMajorVersion: major }
+          : { browserFamily };
+      }
     }
     return { browserFamily: ua ? 'OTHER' : 'UNKNOWN' };
   }
@@ -247,7 +266,11 @@ export class ProductFeedbackLauncherService {
     const ua = this.document.defaultView?.navigator.userAgent ?? '';
     if (/Android/i.test(ua)) return 'ANDROID';
     if (/CrOS/i.test(ua)) return 'CHROMEOS';
-    if (/(iPhone|iPad|iPod)/i.test(ua)) return 'IOS';
+    if (
+      /(iPhone|iPad|iPod)/i.test(ua) ||
+      (/Macintosh/i.test(ua) && (this.document.defaultView?.navigator.maxTouchPoints ?? 0) > 1)
+    )
+      return 'IOS';
     if (/Windows/i.test(ua)) return 'WINDOWS';
     if (/Mac OS X|Macintosh/i.test(ua)) return 'MACOS';
     if (/Linux/i.test(ua)) return 'LINUX';

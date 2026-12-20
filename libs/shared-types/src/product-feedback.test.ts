@@ -35,6 +35,28 @@ describe('ProductFeedback V2 contracts', () => {
     },
   };
 
+  it('accepts only the seven device checks and keeps legacy submissions valid', () => {
+    const report = {
+      basics: true,
+      live: true,
+      storage: true,
+      database: null,
+      copy: true,
+      fullscreen: false,
+      download: true,
+    };
+    const parse = (deviceCheck: unknown) =>
+      ProductFeedbackInAppSubmitV2InputSchema.safeParse({
+        ...inApp,
+        message: 'Test',
+        context: { ...inApp.context, deviceCheck },
+      }).success;
+    expect(parse(undefined)).toBe(true);
+    expect(parse(report)).toBe(true);
+    expect(parse({ ...report, userAgent: 'raw' })).toBe(false);
+    expect(parse({ ...report, live: 'yes' })).toBe(false);
+    expect(parse({ live: true })).toBe(false);
+  });
   it('requires trimmed In-App text and preserves an unknown area', () => {
     expect(
       ProductFeedbackInAppSubmitV2InputSchema.parse({ ...inApp, message: '  x ' }),
