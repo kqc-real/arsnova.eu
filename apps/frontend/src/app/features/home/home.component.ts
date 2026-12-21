@@ -445,6 +445,46 @@ export class HomeComponent implements OnInit, AfterViewInit, OnDestroy {
     this.revealHostPanel(scenario);
   }
 
+  // Only free page space dismisses a card. Controls and overlays handle their own clicks.
+  @HostListener('document:click', ['$event'])
+  onHostBackdropClick(event: MouseEvent): void {
+    if (!this.activeHostPanel() || event.defaultPrevented || !(event.target instanceof Element))
+      return;
+    if (
+      event.target.matches(
+        '#main-content, .app-main__content, .route-home, .route-home > .l-page, .home-main, .home-host-chooser, .home-scenario, .home-scenario__options, .home-host-stack',
+      )
+    ) {
+      this.dismissHostPanel();
+    }
+  }
+
+  private dismissHostPanel(): void {
+    const tabId = this.activeHostPanelTabId();
+    if (
+      !tabId ||
+      this.motd() ||
+      this.syncLinkVisible() ||
+      this.dialog.openDialogs?.length ||
+      this.hostSessionStarting() ||
+      this.hostSessionCtaBusy()
+    )
+      return;
+
+    this.hostPanelFadeToken++;
+    this.hostPanelScrollToken++;
+    this.clearHostPanelFadeTimer();
+    const panel = this.document.getElementById('home-host-panel');
+    if (panel) {
+      panel.style.height = '';
+      panel.style.overflow = '';
+    }
+    this.hostPanelPhase.set('idle');
+    this.activeHostPanel.set(null);
+    this.visibleHostPanel.set(null);
+    this.document.getElementById(tabId)?.focus();
+  }
+
   private hostPanelFadeToken = 0;
   private hostPanelFadeTimer: ReturnType<typeof setTimeout> | null = null;
   private hostPanelScrollToken = 0;
@@ -912,6 +952,14 @@ export class HomeComponent implements OnInit, AfterViewInit, OnDestroy {
     if (this.syncLinkVisible()) {
       e.preventDefault();
       this.closeSyncLinkEntry();
+      return;
+    }
+    if (
+      !e.defaultPrevented &&
+      e.target instanceof Element &&
+      e.target.closest('.home-host-chooser')
+    ) {
+      this.dismissHostPanel();
     }
   }
 

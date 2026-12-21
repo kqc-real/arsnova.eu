@@ -588,6 +588,33 @@ describe('HomeComponent', () => {
       expect(root.querySelector<HTMLElement>('#home-host-panel')?.hidden).toBe(true);
     });
 
+    it.each(['quiz', 'qa', 'feedback'])(
+      'schließt %s nur auf der freien Fläche und gibt den Fokus zurück',
+      (id) => {
+        const fixture = createHomeFixture();
+        fixture.detectChanges();
+        const root = fixture.nativeElement as HTMLElement;
+        const choice = root.querySelector<HTMLButtonElement>('#home-host-tab-' + id)!;
+        const panel = root.querySelector<HTMLElement>('#home-host-panel')!;
+        choice.click();
+        fixture.detectChanges();
+        panel.querySelector<HTMLElement>('.home-card:not([hidden])')!.click();
+        fixture.detectChanges();
+        expect(panel.hidden).toBe(false);
+        root.querySelector<HTMLElement>('.home-main')!.click();
+        fixture.detectChanges();
+        expect(panel.hidden).toBe(true);
+        expect(choice.getAttribute('aria-pressed')).toBe('false');
+        expect(document.activeElement).toBe(choice);
+        choice.click();
+        fixture.detectChanges();
+        expect(panel.hidden).toBe(false);
+        choice.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+        fixture.detectChanges();
+        expect(panel.hidden).toBe(true);
+      },
+    );
+
     it('behält bei Pointer-Auswahl den Fokus auf dem Auswahlbutton', async () => {
       const fixture = createHomeFixture();
       fixture.detectChanges();
