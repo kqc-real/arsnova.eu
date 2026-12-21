@@ -57,6 +57,15 @@
   min-width: 0;
 }
 
+.home-product-video {
+  margin-block-start: 0.5rem;
+  min-height: 2.75rem;
+  max-width: 100%;
+  height: auto;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
 .home-hero-band {
   display: flex;
   flex-direction: column;
@@ -875,6 +884,11 @@
 .home-host-stack > .home-card {
   align-self: start;
   height: auto;
+}
+
+/* Beim Rückwärtstabulieren darf die feste Toolbar den Videolink nicht verdecken. */
+.home-product-video,
+.home-host-stack > .home-card {
   scroll-margin-top: calc(
     6.5rem + var(--app-offline-banner-height, 0px) + var(--app-service-status-banner-height, 0px) +
       var(--app-service-status-banner-gap, 0px)
@@ -882,6 +896,7 @@
 }
 
 @media (min-width: 600px) {
+  .home-product-video,
   .home-host-stack > .home-card {
     scroll-margin-top: calc(
       7rem + var(--app-offline-banner-height, 0px) + var(--app-service-status-banner-height, 0px) +
@@ -891,6 +906,7 @@
 }
 
 @media (min-width: 840px) {
+  .home-product-video,
   .home-host-stack > .home-card {
     scroll-margin-top: calc(
       8rem + var(--app-offline-banner-height, 0px) + var(--app-service-status-banner-height, 0px) +
@@ -1536,6 +1552,10 @@
     max-width: 100%;
   }
 
+  .home-product-video {
+    margin-block-start: 0;
+  }
+
   .home-code-prompt {
     min-height: 0;
   }
@@ -1821,6 +1841,11 @@
     @media (min-width: 600px) {
       padding: 0.75rem 1rem 0.9rem;
     }
+
+    @media (min-width: 840px) and (max-width: 1199px) and (orientation: landscape) {
+      padding-block: 0.5rem;
+    }
+
     border: 1px solid color-mix(in srgb, var(--mat-sys-primary) 14%, transparent);
     border-radius: var(--mat-sys-corner-extra-large);
     background: linear-gradient(

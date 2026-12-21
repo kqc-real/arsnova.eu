@@ -42,21 +42,22 @@ Rollenrechte werden dabei **nicht nur über die URL**, sondern zusätzlich über
 
 ## 1. Hauptbestandteile der App
 
-| Bereich         | Zentrale Routen                                                                      | Zweck                                                                                  |
-| --------------- | ------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------- |
-| Startseite      | `/`                                                                                  | Session-Code eingeben, letzte Sessions öffnen, Quiz/Q&A/Blitzlicht starten, MOTD sehen |
-| Quiz-Sammlung   | `/quiz`                                                                              | Eigene Quizze lokal verwalten, importieren, exportieren, live schalten                 |
-| Quiz-Erstellung | `/quiz/new`, `/quiz/:id`, `/quiz/:id/preview`                                        | Quiz anlegen, bearbeiten, prüfen, direkt aus der Vorschau starten                      |
-| Quiz-Sync       | `/quiz/sync/:docId`                                                                  | Quiz-Sammlung auf einem zweiten Gerät oder mit anderen Personen synchron öffnen        |
-| Join            | `/join`, `/join/:code`                                                               | Code-Eingabe bzw. direkter Einstieg für Teilnehmende in eine Session                   |
-| Session Host    | `/session/:code/host`                                                                | Lehrendensteuerung für Quiz, Q&A und Blitzlicht                                        |
-| Session Present | `/session/:code/present`                                                             | Beamer- / Raumansicht                                                                  |
-| Session Vote    | `/session/:code/vote`                                                                | Teilnehmendenansicht für Antworten, Q&A, Blitzlicht, Ergebnis und Feedback             |
-| Session Pair    | `/session/:code/pair`                                                                | Smartphone fragt eine Host-Verbindung an; Freigabe bleibt auf `/host`                  |
-| Blitzlicht      | `/session/:code/host?tab=quickFeedback`, `/session/:code/vote?tab=quickFeedback`     | Kurze Live-Abfrage im Session-Kanal; alte `/feedback/:code`-Adressen leiten dorthin um |
-| Admin           | `/admin`                                                                             | Betreiberzugriff auf Sessions, Exporte, Löschungen, Legal Hold, MOTD, Produktfeedback  |
-| Host-Recovery   | `/host-recovery`                                                                     | Self-Service: Support-ID + Geheimnis aus der Zugangskarte (Epic #405)                  |
-| Hilfe und Info  | `/help`, `/news-archive`, `/legal/imprint`, `/legal/privacy`, `/legal/accessibility` | Produktbeschreibung, Nachrichtenarchiv, Impressum, Datenschutz, Barrierefreiheit       |
+| Bereich         | Zentrale Routen                                                                      | Zweck                                                                                                      |
+| --------------- | ------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------- |
+| Startseite      | `/`                                                                                  | Session-Code eingeben, letzte Sessions öffnen, Quiz/Q&A/Blitzlicht starten, MOTD sehen                     |
+| Quiz-Sammlung   | `/quiz`                                                                              | Eigene Quizze lokal verwalten, importieren, exportieren, live schalten                                     |
+| Quiz-Erstellung | `/quiz/new`, `/quiz/:id`, `/quiz/:id/preview`                                        | Quiz anlegen, bearbeiten, prüfen, direkt aus der Vorschau starten                                          |
+| Quiz-Sync       | `/quiz/sync/:docId`                                                                  | Quiz-Sammlung auf einem zweiten Gerät oder mit anderen Personen synchron öffnen                            |
+| Join            | `/join`, `/join/:code`                                                               | Code-Eingabe bzw. direkter Einstieg für Teilnehmende in eine Session                                       |
+| Session Host    | `/session/:code/host`                                                                | Lehrendensteuerung für Quiz, Q&A und Blitzlicht                                                            |
+| Session Present | `/session/:code/present`                                                             | Beamer- / Raumansicht                                                                                      |
+| Session Vote    | `/session/:code/vote`                                                                | Teilnehmendenansicht für Antworten, Q&A, Blitzlicht, Ergebnis und Feedback                                 |
+| Session Pair    | `/session/:code/pair`                                                                | Smartphone fragt eine Host-Verbindung an; Freigabe bleibt auf `/host`                                      |
+| Blitzlicht      | `/session/:code/host?tab=quickFeedback`, `/session/:code/vote?tab=quickFeedback`     | Kurze Live-Abfrage im Session-Kanal; alte `/feedback/:code`-Adressen leiten dorthin um                     |
+| Admin           | `/admin`                                                                             | Betreiberzugriff auf Sessions, Exporte, Löschungen, Legal Hold, MOTD, Produktfeedback                      |
+| Host-Recovery   | `/host-recovery`                                                                     | Self-Service: Support-ID + Geheimnis aus der Zugangskarte (Epic #405)                                      |
+| Produktvideo    | `/{de,en,fr,es,it}/video/`                                                           | Film in der App-Sprache zu Quiz, Q&A und Blitzlicht mit Untertiteln, Transkript und Rückweg zur Startseite |
+| Hilfe und Info  | `/help`, `/news-archive`, `/legal/imprint`, `/legal/privacy`, `/legal/accessibility` | Produktbeschreibung, Nachrichtenarchiv, Impressum, Datenschutz, Barrierefreiheit                           |
 
 Zusätzlich werden **Locale-Präfixe** wie `/de/...`, `/en/...`, `/fr/...`, `/es/...`, `/it/...` unterstützt. Fachlich sind das dieselben Routen mit lokalisierter Oberfläche.
 

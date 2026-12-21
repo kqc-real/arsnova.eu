@@ -1,8 +1,12 @@
+import { readFileSync, statSync } from 'node:fs';
+import { SUPPORTED_LOCALES } from '../../core/locale-from-path';
+import { productVideoFor } from './product-video';
 import { mockTrpcRequest } from '../../testing/trpc-test-mock';
 /**
  * Unit-Tests für HomeComponent (Session-Code, Navigation, Controls, Preset-Integration).
  */
 import { describe, it, expect, beforeEach, vi, afterEach } from 'vitest';
+import { LOCALE_ID } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter, Router } from '@angular/router';
 import { provideHttpClient } from '@angular/common/http';
@@ -286,6 +290,108 @@ describe('HomeComponent', () => {
     matDialogMock.open.mockImplementation((_component, config) => ({
       afterClosed: () => of(config?.data),
     }));
+  });
+
+  it('erläutert die nur im Bild gezeigten Schritte des Produktfilms', () => {
+    const productVideo = productVideoFor('de');
+    expect(productVideo.visualNote).toContain('Sicherheit nach der Antwort');
+    expect(productVideo.visualNote).toContain(
+      '»Session erweitern« kannst du das Q&A-Forum zur laufenden Session hinzufügen',
+    );
+  });
+
+  it.each([
+    [
+      'es',
+      'Al preparar la pregunta en el editor',
+      'cada participante debe indicar',
+      'antes de enviarla',
+      'después de que respondan',
+    ],
+    [
+      'it',
+      'Quando preparate la domanda',
+      'chi vota deve indicare',
+      'prima di inviare la risposta',
+      'in modo del tutto opzionale',
+    ],
+  ] as const)(
+    'erklärt in %s die optionale Aktivierung und Pflichtangabe vor dem Absenden',
+    (locale, setup, required, timing, obsolete) => {
+      const { transcript } = productVideoFor(locale);
+      expect(transcript).toContain(setup);
+      expect(transcript).toContain(required);
+      expect(transcript).toContain(timing);
+      expect(transcript).not.toContain(obsolete);
+    },
+  );
+
+  it('bezieht die spanischen Prozentwerte auf die Abstimmenden beider Räume', () => {
+    const { transcript } = productVideoFor('es');
+    expect(transcript).toContain('En la sala A votaron 30 personas y en la sala B votaron 10.');
+    expect(transcript).not.toContain('había 30 personas en total');
+  });
+
+  it.each(SUPPORTED_LOCALES)('liefert Poster, Film und passende Untertitel für %s', (locale) => {
+    const productVideo = productVideoFor(locale);
+    expect(productVideo.file).toMatch(new RegExp('^product-overview/' + locale + '-v[1-9]\\d*$'));
+    expect(productVideo.seconds).toBeGreaterThanOrEqual(360);
+    expect(productVideo.seconds).toBeLessThanOrEqual(480);
+    expect(productVideo.visualNote.length).toBeGreaterThan(50);
+
+    const base = 'src/assets/videos/' + productVideo.file;
+    for (const extension of ['webp', 'mp4'])
+      expect(statSync(base + '.' + extension).size).toBeGreaterThan(0);
+    const [header, ...cues] = readFileSync(base + '.vtt', 'utf8')
+      .trim()
+      .split(/\n\n/);
+    expect(header).toBe('WEBVTT');
+    let last = '';
+    const text = cues
+      .map((cue) => {
+        const [time, ...lines] = cue.split('\n');
+        const [start, end] = time.split(' --> ');
+        expect(start >= last && start < end).toBe(true);
+        expect(lines.length).toBeLessThanOrEqual(2);
+        last = end;
+        return lines.join(' ');
+      })
+      .join(' ');
+    const [hours, minutes, seconds] = last.split(':').map(Number);
+    expect(hours * 3600 + minutes * 60 + seconds).toBeLessThanOrEqual(productVideo.seconds + 0.5);
+    expect(text.replace(/\s+/g, ' ')).toBe(productVideo.transcript.replace(/\s+/g, ' '));
+  });
+
+  it.each(SUPPORTED_LOCALES)('öffnet den Produktfilm in %s nur auf Anforderung', (locale) => {
+    const clip = productVideoFor(locale);
+    TestBed.overrideProvider(LOCALE_ID, { useValue: locale });
+    const fixture = createHomeFixture();
+    fixture.detectChanges();
+    const button = fixture.nativeElement.querySelector('.home-product-video');
+    expect(button.getAttribute('href')).toBe('video/');
+    expect(button.textContent).toContain(
+      clip.title +
+        ' · ' +
+        Math.floor(clip.seconds / 60) +
+        ':' +
+        String(clip.seconds % 60).padStart(2, '0'),
+    );
+    expect(fixture.nativeElement.querySelector('video')).toBeNull();
+    expect(matDialogMock.open).not.toHaveBeenCalled();
+    button.click();
+    expect(matDialogMock.open).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({
+        restoreFocus: button,
+        data: expect.objectContaining({
+          file: clip.file,
+          locale,
+          language: clip.language,
+          wide: true,
+          transcript: clip.transcript,
+        }),
+      }),
+    );
   });
 
   afterEach(() => {
@@ -2550,10 +2656,10 @@ describe('HomeComponent', () => {
         /\.home-host-stack\s*\{[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\)/,
       );
       expect(compactLayout).toMatch(
-        /\.home-host-stack > \.home-card\s*\{[^}]*scroll-margin-top:\s*calc\([^)]*6\.5rem/,
+        /\.home-product-video,\s*\.home-host-stack > \.home-card\s*\{[^}]*scroll-margin-top:\s*calc\([^)]*6\.5rem/,
       );
       expect(layout).toMatch(
-        /@media \(min-width:\s*840px\)[\s\S]*?\.home-host-stack > \.home-card\s*\{[^}]*scroll-margin-top:\s*calc\([^)]*8rem/,
+        /@media \(min-width:\s*840px\)[\s\S]*?\.home-product-video,\s*\.home-host-stack > \.home-card\s*\{[^}]*scroll-margin-top:\s*calc\([^)]*8rem/,
       );
       expect(desktopLayout).toMatch(
         /:host\.route-home \.l-page:first-child\s*\{[^}]*max-width:\s*var\(--app-toolbar-max-width\)[^}]*padding-inline:\s*0/,

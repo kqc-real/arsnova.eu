@@ -32,6 +32,9 @@ import {
 } from '@angular/material/card';
 import { MatIcon } from '@angular/material/icon';
 import { MatMenu, MatMenuItem, MatMenuTrigger } from '@angular/material/menu';
+import { getEffectiveLocale, localeIdToSupported } from '../../core/locale-from-path';
+import { openVideoDialog, videoDuration } from '../../shared/compass-video/video-dialog.component';
+import { productVideoFor } from './product-video';
 import { MatDialog } from '@angular/material/dialog';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatTooltip } from '@angular/material/tooltip';
@@ -342,6 +345,25 @@ export class HomeComponent implements OnInit, AfterViewInit, OnDestroy {
   private readonly destroyRef = inject(DestroyRef);
   private readonly focusMonitor = inject(FocusMonitor);
   private readonly localeId = inject(LOCALE_ID) as string;
+  protected readonly overview = productVideoFor(
+    getEffectiveLocale(localeIdToSupported(this.localeId)),
+  );
+  protected readonly overviewDuration = videoDuration(this.overview.seconds);
+
+  protected openOverview(event: MouseEvent): void {
+    if (
+      !(event.currentTarget instanceof HTMLAnchorElement) ||
+      event.button !== 0 ||
+      event.ctrlKey ||
+      event.metaKey ||
+      event.shiftKey ||
+      event.altKey
+    )
+      return;
+    event.preventDefault();
+    openVideoDialog(this.dialog, event.currentTarget, this.overview);
+  }
+
   private readonly injector = inject(Injector);
   @ViewChild('motdCloseBtn') private readonly motdCloseBtn?: ElementRef<HTMLButtonElement>;
 
