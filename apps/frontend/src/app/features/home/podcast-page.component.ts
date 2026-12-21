@@ -3,7 +3,6 @@ import { MatButton } from '@angular/material/button';
 import { getEffectiveLocale, localeIdToSupported } from '../../core/locale-from-path';
 import { productFilms } from '../../core/product-film';
 import { podcasts, podcastFile } from '../../core/podcast';
-import { videoDuration } from '../../shared/compass-video/video-dialog.component';
 import transcripts from './podcast-transcripts.json';
 
 @Component({
@@ -14,9 +13,7 @@ import transcripts from './podcast-transcripts.json';
     <h1 id="episode">{{ episode.title }}</h1>
     <p>{{ episode.description }}</p>
     <audio controls preload="none" aria-labelledby="episode" [src]="file"></audio>
-    <p class="note">{{ duration }} · {{ episode.note }}</p>
     <a matButton="filled" href="./">{{ navigation.tryNow }}</a>
-    <p class="note">{{ episode.clarification }}</p>
     <details>
       <summary i18n="@@compassVideo.transcript">Transkript</summary>
       @for (paragraph of transcript; track $index) {
@@ -39,13 +36,10 @@ import transcripts from './podcast-transcripts.json';
     audio {
       display: block;
       width: 100%;
+      margin-block-end: 1rem;
     }
     p {
       line-height: 1.55;
-    }
-    .note {
-      font: var(--mat-sys-body-medium);
-      color: var(--mat-sys-on-surface-variant);
     }
     details {
       margin-top: 1rem;
@@ -63,6 +57,5 @@ export class PodcastPageComponent {
   protected readonly navigation = productFilms[this.locale];
   protected readonly episode = podcasts[this.locale];
   protected readonly file = podcastFile(this.locale);
-  protected readonly duration = videoDuration(this.episode.seconds);
   protected readonly transcript = transcripts[this.locale];
 }
