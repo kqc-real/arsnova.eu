@@ -24,20 +24,20 @@ Jedes Thema hat ein eigenes Gemini Notebook. Die Titel verlinken auf die jeweili
 
 | Thema                 | Deutsch | Englisch | Französisch | Spanisch | Italienisch |
 | --------------------- | ------- | -------- | ----------- | -------- | ----------- |
-| Peer Instruction      | 1:00    | 1:14     | 1:01        | offen    | offen       |
-| Selbsteinschätzung    | 1:11    | 1:12     | 0:52        | offen    | offen       |
-| Semantische Wortwolke | 1:10    | 1:05     | 0:50        | offen    | offen       |
-| Q&A-Kontroverse       | 1:09    | 1:10     | offen       | offen    | offen       |
-| Tempo-Feedback        | 1:14    | 1:07     | 1:01        | offen    | offen       |
-| Nachbesprechungsplan  | 1:07    | 1:19     | offen       | offen    | offen       |
+| Peer Instruction      | 1:00    | 1:14     | 1:01        | 1:00     | 0:55        |
+| Selbsteinschätzung    | 1:11    | 1:12     | 0:52        | 1:08     | 0:51        |
+| Semantische Wortwolke | 1:10    | 1:05     | 0:50        | 0:44     | 0:48        |
+| Q&A-Kontroverse       | 1:09    | 1:10     | 0:49        | 0:59     | 0:51        |
+| Tempo-Feedback        | 1:14    | 1:07     | 1:01        | 1:02     | 0:54        |
+| Nachbesprechungsplan  | 1:07    | 1:19     | 1:04        | 0:51     | 0:52        |
 
-Die Laufzeiten beziehen sich auf die eingebundenen Schnitte. »Offen« bedeutet, dass in der App noch keine Fassung für diese Sprache hinterlegt ist.
+Die Laufzeiten beziehen sich auf die eingebundenen Schnitte. Alle sechs Themen liegen in fünf Sprachen vor. Die fünf Fassungen des Moderationskompasses ergänzen die Serie auf insgesamt 35 Videos.
 
 ## Einbindung in der App
 
 Die sechs weiteren Themen werden je Sprache in [teaching-videos.ts](../../../apps/frontend/src/app/shared/compass-video/teaching-videos.ts) registriert. Die MP4-, WebVTT- und WebP-Dateien liegen in `apps/frontend/src/assets/videos/teaching/`. Der Player ist derselbe wie beim Moderationskompass. Ohne passenden Eintrag bleibt die Taste verborgen. Im Editor bleibt bei fehlender Fassung der lokale Kompass-Einstieg zur Selbsteinschätzung erhalten.
 
-Die Lehrendenhilfe führt von den passenden Abschnitten zu den Videos. Der Q&A-Host-Dialog zeigt das Video unter »So entsteht die Wortwolke«, wenn die Themenansicht verfügbar ist. Die Projektion bleibt ohne Videoeinstieg. Bei der französischen Selbsteinschätzung sowie dem englischen und französischen Tempo-Feedback stehen die Bildhinweise im Transkript vor dem wörtlichen Sprechertext. Sie bleiben bei Ladefehlern lesbar und gehören nicht zur Untertitelspur. Nur die Host-Hilfe für »Geteilte Stimmen« zeigt das Video zur Kontroverse. Das Tempo-Video steht vor dem Start der Abfrage. In der Demo und nach der Session lässt sich das Video zum Nachbesprechungsplan aufrufen.
+Die Lehrendenhilfe führt von den passenden Abschnitten zu den Videos. Der Q&A-Host-Dialog zeigt das Video unter »So entsteht die Wortwolke«, wenn die Themenansicht verfügbar ist. Die Projektion bleibt ohne Videoeinstieg. Wo Bildtafeln zusätzliche Informationen enthalten, stehen die Bildhinweise im Transkript vor dem wörtlichen Sprechertext. Sie bleiben bei Ladefehlern lesbar und gehören nicht zur Untertitelspur. Nur die Host-Hilfe für »Geteilte Stimmen« zeigt das Video zur Kontroverse. Das Tempo-Video steht vor dem Start der Abfrage. In der Demo und nach der Session lässt sich das Video zum Nachbesprechungsplan aufrufen.
 
 ### Redaktionelle Bearbeitung der deutschen Erstfassungen
 
@@ -56,3 +56,11 @@ Die Zeitangaben beziehen sich auf die Rohdateien. Für die App werden die eingeb
 
 - Englisch. Bei der Selbsteinschätzung entfiel die Aussage zu persönlichen Profilen. Die Wortwolke lässt mehrere Deutungen zu. Beim Tempo-Feedback wurde die Aussage über automatische Alarme entfernt.
 - Französisch. Bei Peer Instruction wurden unbelegte Zahlenvergleiche und die pauschale Schlussfolgerung zum Lernerfolg entfernt. Bei der Selbsteinschätzung entfiel eine unbelegte Datenschutzaussage. Das Tempo-Video zeigt die vollständigen Bezeichnungen der Antwortoptionen, die im Ton verkürzt vorkommen.
+
+### Ergänzungen für Französisch, Spanisch und Italienisch
+
+Die Zeitmarken beziehen sich auf die Rohdateien. Alle neuen Fassungen verwenden die Version `v1`.
+
+- Französisch. Bei der Q&A-Kontroverse entfallen die pauschalen Aussagen zur Beteiligung und zur Dringlichkeit bei 00:25 und 00:40. Beim Nachbesprechungsplan ersetzt eine lesbare Tafel ab 00:23 den Vergleich der Messungen.
+- Spanisch. Bei Peer Instruction ersetzen offene Fragen die erfundenen Messwerte und Diagramme. Bei der Selbsteinschätzung entfallen die Profilbehauptung bei 00:43 und die voreilige Diagnose im Bild. Die Wortwolke zeigt die Verfügbarkeit von »Temas« und lässt die Absicht des Publikums offen. Die Q&A-Sortierung wird nur bei gleicher Stimmenzahl erklärt. Das Tempo-Video zeigt die vollständigen App-Bezeichnungen und verzichtet auf die Aussage über automatische Alarme bei 00:26. Die unzutreffende Aussprache der Domain im Bericht wurde geschnitten.
+- Italienisch. Die Tafeln zu Peer Instruction und Tempo ersetzen erfundene Verteilungen und fehlerhafte Formeln. Bei der Selbsteinschätzung trennen die Tafeln Sicherheit und Punkte. Die Wortwolke lässt die Zuordnung zu Erhebung oder Analyse offen. Im Q&A-Beispiel entfallen die falsch ausgesprochene Adresse und die uneinheitliche Balkendarstellung. Der Bericht zeigt die priorisierte Frage ohne erfundene Zusatzthemen.
