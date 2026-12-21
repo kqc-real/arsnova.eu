@@ -26,7 +26,7 @@ Bei einem neuen Schnitt Dateiversion, Laufzeit, Veröffentlichungsdatum und Vors
 
 ## Podcast zum Produkt
 
-Neben dem Video führt ein normaler Link auf die lokalisierte Seite `/<sprache>/podcast/`. Der native Player lädt die Folge erst bei Bedarf. Der Produktionsbuild rendert Titel, Beschreibung und aufklappbares automatisches Transkript in das HTML. Die Originalstimmen stammen aus Gemini Notebook. Die englische Aufnahme hat amerikanische Aussprache. Die Sprachangabe für das Audio lautet `en`.
+Neben dem Video führt ein normaler Link auf die lokalisierte Seite `/<sprache>/podcast/`. Der native Player lädt die Folge erst bei Bedarf. Der Produktionsbuild rendert Titel, Beschreibung und aufklappbares, redaktionell korrigiertes Transkript in das HTML. Die Originalstimmen stammen aus Gemini Notebook. Fachliche Korrekturen betreffen ausschließlich die Lesefassung. Das Attribut `data-media-transcript` schützt den Wortlaut beim Anpassen der Instanzdomain. Die englische Aufnahme hat amerikanische Aussprache. Die Sprachangabe für das Audio lautet `en`.
 
 Bei einer neuen Fassung die versionierte M4A-Datei unter `apps/frontend/src/assets/podcasts/`, Laufzeit und Dateipfad in `core/podcast.ts` sowie den passenden Eintrag in `features/home/podcast-transcripts.json` gemeinsam aktualisieren. Eigennamen, Zahlen, Zeitbezüge und Aussagen über die Mitbewerber gegen die Aufnahme und Primärquellen prüfen. Die Medien sind vom Service-Worker-Cache ausgenommen.
 

@@ -23,7 +23,9 @@ describe('PodcastPageComponent', () => {
       expect(page.querySelector('h1')?.textContent).toBe(podcasts[locale].title);
       expect(page.querySelectorAll('article > p')).toHaveLength(1);
       expect(page.querySelector('article > p')?.textContent).toBe(podcasts[locale].description);
-      expect(page.querySelector('details')!.textContent!.length).toBeGreaterThan(5000);
+      expect(
+        page.querySelector('details[data-media-transcript]')!.textContent!.length,
+      ).toBeGreaterThan(5000);
       expect(page.querySelector('a')?.getAttribute('href')).toBe('./');
     },
   );

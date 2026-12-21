@@ -14,7 +14,7 @@ import transcripts from './podcast-transcripts.json';
     <p>{{ episode.description }}</p>
     <audio controls preload="none" aria-labelledby="episode" [src]="file"></audio>
     <a matButton="filled" href="./">{{ navigation.tryNow }}</a>
-    <details>
+    <details data-media-transcript>
       <summary i18n="@@compassVideo.transcript">Transkript</summary>
       @for (paragraph of transcript; track $index) {
         <p>{{ paragraph }}</p>
