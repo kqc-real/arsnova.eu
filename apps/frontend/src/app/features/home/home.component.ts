@@ -352,7 +352,12 @@ export class HomeComponent implements OnInit, AfterViewInit, OnDestroy {
   protected readonly podcastLabel = this.mediaLocale === 'es' ? 'Pódcast' : 'Podcast';
   protected readonly overviewDuration = videoDuration(this.overview.seconds);
 
-  protected readonly podcastLoading = signal(false);
+  private readonly podcastRequest = signal<symbol | null>(null);
+  protected readonly podcastLoading = computed(() => this.podcastRequest() !== null);
+
+  private loadPodcast() {
+    return import('./podcast-page.component');
+  }
 
   protected async openMedia(event: MouseEvent, medium: 'video' | 'podcast'): Promise<void> {
     if (
@@ -367,15 +372,21 @@ export class HomeComponent implements OnInit, AfterViewInit, OnDestroy {
     event.preventDefault();
     const trigger = event.currentTarget;
     if (medium === 'video') {
+      this.podcastRequest.set(null);
       openVideoDialog(this.dialog, trigger, this.overview);
       return;
     }
     if (this.podcastLoading()) return;
-    this.podcastLoading.set(true);
+    const request = Symbol();
+    this.podcastRequest.set(request);
+    const canOpen = () =>
+      this.podcastRequest() === request &&
+      !this.destroyRef.destroyed &&
+      trigger.isConnected &&
+      !this.dialog.openDialogs?.length;
     try {
-      const { PodcastPageComponent } = await import('./podcast-page.component');
-      if (this.destroyRef.destroyed || !trigger.isConnected || this.dialog.openDialogs?.length)
-        return;
+      const { PodcastPageComponent } = await this.loadPodcast();
+      if (!canOpen()) return;
       this.dialog.open(PodcastPageComponent, {
         data: this.podcastLabel,
         width: '36rem',
@@ -385,10 +396,9 @@ export class HomeComponent implements OnInit, AfterViewInit, OnDestroy {
         restoreFocus: trigger,
       });
     } catch {
-      if (!this.destroyRef.destroyed && trigger.isConnected)
-        this.document.location.assign(trigger.href);
+      if (canOpen()) this.document.location.assign(trigger.href);
     } finally {
-      this.podcastLoading.set(false);
+      if (this.podcastRequest() === request) this.podcastRequest.set(null);
     }
   }
 

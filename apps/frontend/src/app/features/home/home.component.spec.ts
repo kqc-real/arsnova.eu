@@ -111,6 +111,7 @@ vi.mock('../../core/trpc.client', () => ({
 
 const activeFixtures: Array<ReturnType<typeof TestBed.createComponent<HomeComponent>>> = [];
 const matDialogMock = {
+  openDialogs: [] as object[],
   open: vi.fn(
     (
       _component?: unknown,
@@ -286,6 +287,7 @@ describe('HomeComponent', () => {
         },
       ],
     });
+    matDialogMock.openDialogs = [];
     matDialogMock.open.mockClear();
     matDialogMock.open.mockImplementation((_component, config) => ({
       afterClosed: () => of(config?.data),
@@ -361,6 +363,45 @@ describe('HomeComponent', () => {
     expect(hours * 3600 + minutes * 60 + seconds).toBeLessThanOrEqual(productVideo.seconds + 0.5);
     expect(text.replace(/\s+/g, ' ')).toBe(productVideo.transcript.replace(/\s+/g, ' '));
   });
+
+  it.each([
+    { video: true, fails: true, open: true },
+    { video: true, fails: false, open: false },
+    { video: true, fails: true, open: false },
+    { video: false, fails: false, open: true },
+    { video: false, fails: true, open: true },
+    { video: false, fails: true, open: false },
+  ])(
+    'berücksichtigt beim Podcast-Import die letzte Auswahl (%j)',
+    async ({ video, fails, open }) => {
+      const fixture = createHomeFixture();
+      fixture.detectChanges();
+      const root: HTMLElement = fixture.nativeElement;
+      const podcast = root.querySelector<HTMLAnchorElement>('.home-podcast')!;
+      const component = fixture.componentInstance as unknown as {
+        loadPodcast(): Promise<typeof import('./podcast-page.component')>;
+        document: { location: { assign: ReturnType<typeof vi.fn> } };
+      };
+      const assign = vi.fn();
+      component.document = { location: { assign } };
+      const module = await import('./podcast-page.component');
+      const pending = Promise.withResolvers<typeof module>();
+      vi.spyOn(component, 'loadPodcast').mockReturnValueOnce(pending.promise);
+      podcast.click();
+      if (video) root.querySelector<HTMLAnchorElement>('.home-product-video')!.click();
+      matDialogMock.openDialogs = open ? [{}] : [];
+      fixture.detectChanges();
+      expect(podcast.hasAttribute('aria-busy')).toBe(!video);
+      if (fails) pending.reject(new Error('Chunk unavailable'));
+      else pending.resolve(module);
+      await pending.promise.catch(() => undefined);
+      fixture.detectChanges();
+      expect(podcast.hasAttribute('aria-busy')).toBe(false);
+      expect(matDialogMock.open).toHaveBeenCalledTimes(video ? 1 : 0);
+      if (!video && !open) expect(assign).toHaveBeenCalledWith(podcast.href);
+      else expect(assign).not.toHaveBeenCalled();
+    },
+  );
 
   it('öffnet den Podcast nur einmal und lässt modifizierte Klicks dem Browser', async () => {
     const fixture = createHomeFixture();
