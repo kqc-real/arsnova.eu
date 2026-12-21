@@ -616,7 +616,7 @@ describe('HomeComponent', () => {
       const expected = {
         'messages.en.xlf': ['For hosts', 'Quiz', 'Q&amp;A', 'Pulse Check'],
         'messages.fr.xlf': ['Pour les organisateurs', 'Quiz', 'Q&amp;R', 'Feedback express'],
-        'messages.es.xlf': ['Para quienes organizan', 'Cuestionario', 'Q&amp;A', 'Sondeo rápido'],
+        'messages.es.xlf': ['Para quienes organizan', 'Quiz', 'Q&amp;A', 'Sondeo rápido'],
         'messages.it.xlf': ['Per chi organizza', 'Quiz', 'Q&amp;A', 'Sondaggio rapido'],
       };
 

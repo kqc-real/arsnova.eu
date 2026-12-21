@@ -149,19 +149,13 @@
   // Breite der Aufgabenwahl plus je 1rem Seitenabstand.
   @media (min-width: 24rem) {
     .home-main:lang(de),
-    .home-main:lang(en) {
+    .home-main:lang(en),
+    .home-main:lang(es) {
       --home-extra-space: clamp(0rem, 15svh - 7.875rem, 1.25rem);
     }
   }
 
   @media (min-width: 26rem) {
-    .home-main:lang(fr),
-    .home-main:lang(it) {
-      --home-extra-space: clamp(0rem, 15svh - 7.875rem, 1.25rem);
-    }
-  }
-
-  @media (min-width: 27.5rem) {
     .home-main {
       --home-extra-space: clamp(0rem, 15svh - 7.875rem, 1.25rem);
     }
@@ -1645,7 +1639,8 @@
 
 @container (min-width: 22rem) {
   .home-scenario__options:lang(de),
-  .home-scenario__options:lang(en) {
+  .home-scenario__options:lang(en),
+  .home-scenario__options:lang(es) {
     grid-template-columns: repeat(3, auto);
   }
 
@@ -1657,13 +1652,6 @@
 }
 
 @container (min-width: 24rem) {
-  .home-scenario__options:lang(fr),
-  .home-scenario__options:lang(it) {
-    grid-template-columns: repeat(3, auto);
-  }
-}
-
-@container (min-width: 25.5rem) {
   .home-scenario__options {
     grid-template-columns: repeat(3, auto);
   }
@@ -1750,7 +1738,7 @@
 }
 
 // Längere Übersetzungen behalten auch in der kompakten Zeile 16 px Innenabstand.
-@container (22rem <= width < 27.5rem) {
+@container (22rem <= width < 25.5rem) {
   .home-scenario__option:not(:lang(de)) {
     padding-inline: 1rem;
 

@@ -1001,7 +1001,7 @@ async function main() {
     const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
     return {
       options,
-      oneRow: container.width >= { de: 22, en: 22, fr: 24, it: 24, es: 25.5 }[locale] * rem,
+      oneRow: container.width >= { de: 22, en: 22, fr: 24, it: 24, es: 22 }[locale] * rem,
       centered: Math.abs(left - container.left - (container.right - right)) < 1,
       compact: tabletRow || window.innerWidth < 600 || width < container.width - 1,
       heroGap:
