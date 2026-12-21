@@ -52,3 +52,7 @@ Die Lehrkraft kann die Skala beim Bearbeiten der Frage einschalten. Dann müssen
 Die Korrekturtafeln bei 1:35 (ES) und 1:48 (IT) haben eine eigene kurze Sprecherstimme aus [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M). Die übrige Erzählung bleibt im Originalton. Bei 5:20 zeigt der spanische Film die Kachel »Sí · No · Quizás« anstelle des falsch beschrifteten Kreisdiagramms.
 
 Bei der erneuten Produktion von »Reading The Room« bot Gemini Notebook »English (United Kingdom)« nur für »Kurz« an. Das Format »Erklärvideo« setzte die Auswahl auf »English« zurück. Die britische Stimmvorgabe im Prompt ergab erneut eine amerikanisch klingende Aufnahme. Die bisherige englische Fassung bleibt daher erhalten.
+
+## Bezugsgröße im spanischen Film (v3)
+
+Bei 2:38 spricht die zweite Stimme den Satz »En la sala A votaron 30 personas y en la sala B votaron 10.« Die Zahlen 30 und 10 bezeichnen die Abstimmenden. Wie viele Personen insgesamt anwesend waren, bleibt offen. Ton, Untertitel und Transkript müssen zur Tafel »Entre quienes votaron« passen.

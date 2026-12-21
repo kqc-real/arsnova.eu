@@ -67,9 +67,9 @@ export const productFilms = {
     track: 'Español',
     language: 'es-ES',
     locale: 'es',
-    file: 'product-overview/es-v2',
+    file: 'product-overview/es-v3',
     seconds: 366,
-    uploadDate: '2026-12-21T12:21:47+01:00',
+    uploadDate: '2026-12-21T12:32:20+01:00',
   },
   it: {
     button: 'arsnova in video',

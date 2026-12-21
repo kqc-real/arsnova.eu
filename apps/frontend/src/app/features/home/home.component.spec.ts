@@ -326,6 +326,12 @@ describe('HomeComponent', () => {
     },
   );
 
+  it('bezieht die spanischen Prozentwerte auf die Abstimmenden beider Räume', () => {
+    const { transcript } = productVideoFor('es');
+    expect(transcript).toContain('En la sala A votaron 30 personas y en la sala B votaron 10.');
+    expect(transcript).not.toContain('había 30 personas en total');
+  });
+
   it.each(SUPPORTED_LOCALES)('liefert Poster, Film und passende Untertitel für %s', (locale) => {
     const productVideo = productVideoFor(locale);
     expect(productVideo.file).toMatch(new RegExp('^product-overview/' + locale + '-v[1-9]\\d*$'));

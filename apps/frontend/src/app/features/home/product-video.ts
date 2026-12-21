@@ -138,7 +138,7 @@ La puntuación no cambia. Y aquí es súper importante tener clara esta premisa.
 
 Lo que de verdad necesitas son pruebas de que han comprendido el problema. Y para conseguir esa evidencia real, la mejor técnica es aplicar la instrucción entre pares paso a paso. Primero pides una votación individual silenciosa. Después, y esto es clave, sin revelar todavía cuál es la opción correcta, invitas al grupo a debatir.
 
-Les pides que intenten convencerse mutuamente y que busquen juntos qué información podría faltar. Y finalmente lanzas una segunda votación individual. Y justo aquí es donde revelas el secreto del enigma. Resulta que en la sala A había 30 personas en total, mientras que en la sala B solo había 10. Claro, de pronto las matemáticas cambian por completo la perspectiva.
+Les pides que intenten convencerse mutuamente y que busquen juntos qué información podría faltar. Y finalmente lanzas una segunda votación individual. Y justo aquí es donde revelas el secreto del enigma. En la sala A votaron 30 personas y en la sala B votaron 10. Claro, de pronto las matemáticas cambian por completo la perspectiva.
 
 18 votos de un total de 30 equivalen a un 60%. Sin embargo, 8 votos de un total de 10 representan un aplastante 80%. Así que sí, la sala A tenía más votos en bruto, pero la sala B muestra una proporción de apoyo muchísimo mayor. Fíjate cómo, gracias al debate, un simple choque de números se convierte en una lección clarísima sobre por qué el contexto lo es todo.
 
