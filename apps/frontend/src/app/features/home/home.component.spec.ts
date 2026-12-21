@@ -291,6 +291,13 @@ describe('HomeComponent', () => {
     }));
   });
 
+  it('erläutert die nur im Bild gezeigten Schritte des Produktfilms', () => {
+    expect(productVideo.visualNote).toContain('Sicherheit nach der Antwort');
+    expect(productVideo.visualNote).toContain(
+      '»Session erweitern« kannst du das Q&A-Forum zur laufenden Session hinzufügen',
+    );
+  });
+
   it('liefert Poster, Film und lückenlos transkribierte deutsche Untertitel', () => {
     const base = 'src/assets/videos/' + productVideo.file;
     for (const extension of ['webp', 'mp4'])

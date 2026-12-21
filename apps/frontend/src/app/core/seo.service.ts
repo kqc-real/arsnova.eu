@@ -58,7 +58,9 @@ export class SeoService {
     this.meta.updateTag({ property: 'og:locale', content: ogLocaleFor(locale) });
     this.setOgLocaleAlternates(locale);
     this.setOgImageTags(origin, locale, video);
-    if (videoPage) {
+    if (pathRest === '/') {
+      this.setHomeLanguageLinks(origin);
+    } else if (videoPage) {
       this.doc.head
         .querySelectorAll('link[hreflang],meta[property="og:locale:alternate"]')
         .forEach((el) => el.remove());
@@ -155,6 +157,18 @@ export class SeoService {
       head.appendChild(link);
     }
     link.setAttribute('href', href);
+  }
+
+  private setHomeLanguageLinks(origin: string): void {
+    const head = this.doc.head;
+    head.querySelectorAll('link[rel="alternate"][hreflang]').forEach((el) => el.remove());
+    for (const language of [...SUPPORTED_LOCALES, 'x-default']) {
+      const link = this.doc.createElement('link');
+      link.rel = 'alternate';
+      link.hreflang = language;
+      link.href = origin + '/' + (language === 'x-default' ? 'de' : language) + '/';
+      head.appendChild(link);
+    }
   }
 
   private setOgLocaleAlternates(current: SupportedLocale): void {

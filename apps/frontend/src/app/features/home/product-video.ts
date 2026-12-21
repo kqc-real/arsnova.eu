@@ -5,7 +5,7 @@ export const productVideo = {
   title: 'arsnova im Video',
   wide: true,
   visualNote:
-    'Die Quizfrage lautet »Wo ist der Ja-Anteil höher?«. In jeder der drei Zehnergruppen sind sechs Felder markiert. Das Tempo-Feedback lässt sich ändern. Der PDF-Bericht steht nach Session-Ende bei zuvor aktivierter Lernstandsauswertung zur Verfügung. Beim Selbstversuch lautet die Frage »Würdest du jetzt weitergehen?«.',
+    'Die Quizfrage lautet »Wo ist der Ja-Anteil höher?«. Die Teilnehmenden schätzen ihre Sicherheit nach der Antwort ein. Über »Session erweitern« kannst du das Q&A-Forum zur laufenden Session hinzufügen. In jeder der drei Zehnergruppen sind sechs Felder markiert. Das Tempo-Feedback lässt sich ändern. Der PDF-Bericht steht nach Session-Ende bei zuvor aktivierter Lernstandsauswertung zur Verfügung. Beim Selbstversuch lautet die Frage »Würdest du jetzt weitergehen?«.',
   transcript: `18 Menschen sagen Ja. Im Nebenraum sind es nur acht. Wo ist die Zustimmung größer? Überleg mal kurz. Hast du dich entschieden? Im ersten Raum vielleicht? Oder doch im zweiten? Oder fehlt dir da vielleicht noch irgendeine wichtige Information?
 
 Erstens. Die Frage im Raum. Ein Saal, zwei Antworten. Genauso einen Moment kennst du als Lehrkraft oder Moderierende bestimmt. Du stellst dir im Raum eine Frage. Vorne nickt jemand eifrig, hinten klappt jemand stöhnend den Laptop zu. Jemand ruft völlig selbstbewusst rein. »Ist doch logisch, im ersten Raum!« Und was machst du jetzt? Gehst du einfach weiter im Text?

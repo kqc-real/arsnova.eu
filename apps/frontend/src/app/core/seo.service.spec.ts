@@ -62,6 +62,40 @@ describe('SeoService', () => {
     expect(document.querySelector('meta[name="robots"]')).toBeNull();
   });
 
+  it('stellt beim Rückweg vom Film alle Sprachziele der Instanz ohne Duplikate wieder her', () => {
+    const origin = 'https://training.example.org';
+    const instance = document.createElement('meta');
+    instance.name = 'arsnova-instance-url';
+    instance.content = origin;
+    document.head.append(instance);
+    TestBed.configureTestingModule({
+      providers: [provideRouter([]), { provide: LOCALE_ID, useValue: 'de' }],
+    });
+    const route = vi.spyOn(TestBed.inject(Router), 'url', 'get').mockReturnValue('/video/');
+    const service = TestBed.inject(SeoService);
+    const links = () =>
+      Array.from(
+        document.head.querySelectorAll<HTMLLinkElement>('link[rel="alternate"][hreflang]'),
+      );
+    service.applyFromRouter();
+    expect(links()).toHaveLength(0);
+    route.mockReturnValue('/');
+    service.applyFromRouter();
+    service.applyFromRouter();
+    expect(links()).toHaveLength(6);
+    expect(Object.fromEntries(links().map((link) => [link.hreflang, link.href]))).toEqual({
+      de: origin + '/de/',
+      en: origin + '/en/',
+      fr: origin + '/fr/',
+      es: origin + '/es/',
+      it: origin + '/it/',
+      'x-default': origin + '/de/',
+    });
+    route.mockReturnValue('/video/');
+    service.applyFromRouter();
+    expect(links()).toHaveLength(0);
+  });
+
   it('kennzeichnet Staging auch auf indexierbaren Seiten', () => {
     const instance = document.createElement('meta');
     instance.name = 'arsnova-instance-url';
