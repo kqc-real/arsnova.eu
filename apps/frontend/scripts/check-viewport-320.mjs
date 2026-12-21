@@ -903,6 +903,7 @@ async function main() {
     { width: 360, height: 740, label: 'footer-360' },
     { width: 375, height: 812, label: 'footer-375' },
     { width: 390, height: 844, label: 'footer-390' },
+    { width: 440, height: 956, label: 'iphone-pro-max' },
     { width: 820, height: 1180, label: 'footer-820' },
     { width: 959, height: 800, label: 'footer-959' },
     { width: 960, height: 800, label: 'footer-960' },
@@ -1000,7 +1001,7 @@ async function main() {
     const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
     return {
       options,
-      oneRow: container.width >= (locale === 'de' ? 22 : 27) * rem,
+      oneRow: container.width >= { de: 22, en: 22, fr: 24, it: 24, es: 25.5 }[locale] * rem,
       centered: Math.abs(left - container.left - (container.right - right)) < 1,
       compact: tabletRow || window.innerWidth < 600 || width < container.width - 1,
       heroGap:
@@ -1016,7 +1017,7 @@ async function main() {
   for (const viewport of footerViewports) {
     for (const { locale, expected } of footerLocales) {
       // Volle Locale-Matrix für die schmalsten Breiten und die Aufgabenwahl in einer Zeile.
-      const criticalWidths = new Set([320, 360, 375, 390, 959, 1024, 1280]);
+      const criticalWidths = new Set([320, 360, 375, 390, 440, 959, 1024, 1280]);
       if (!criticalWidths.has(viewport.width) && locale !== 'de') continue;
 
       const footerContext = await browser.newContext({ viewport });

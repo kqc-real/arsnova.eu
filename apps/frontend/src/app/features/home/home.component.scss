@@ -148,12 +148,20 @@
 
   // Breite der Aufgabenwahl plus je 1rem Seitenabstand.
   @media (min-width: 24rem) {
-    .home-main:lang(de) {
+    .home-main:lang(de),
+    .home-main:lang(en) {
       --home-extra-space: clamp(0rem, 15svh - 7.875rem, 1.25rem);
     }
   }
 
-  @media (min-width: 29rem) {
+  @media (min-width: 26rem) {
+    .home-main:lang(fr),
+    .home-main:lang(it) {
+      --home-extra-space: clamp(0rem, 15svh - 7.875rem, 1.25rem);
+    }
+  }
+
+  @media (min-width: 27.5rem) {
     .home-main {
       --home-extra-space: clamp(0rem, 15svh - 7.875rem, 1.25rem);
     }
@@ -1636,7 +1644,8 @@
 }
 
 @container (min-width: 22rem) {
-  .home-scenario__options:lang(de) {
+  .home-scenario__options:lang(de),
+  .home-scenario__options:lang(en) {
     grid-template-columns: repeat(3, auto);
   }
 
@@ -1647,7 +1656,14 @@
   }
 }
 
-@container (min-width: 27rem) {
+@container (min-width: 24rem) {
+  .home-scenario__options:lang(fr),
+  .home-scenario__options:lang(it) {
+    grid-template-columns: repeat(3, auto);
+  }
+}
+
+@container (min-width: 25.5rem) {
   .home-scenario__options {
     grid-template-columns: repeat(3, auto);
   }
@@ -1730,6 +1746,23 @@
 @media (600px <= width < 1200px) and (orientation: portrait) and (max-height: 1100px) {
   .home-hero {
     font: var(--mat-sys-display-small);
+  }
+}
+
+// Längere Übersetzungen behalten auch in der kompakten Zeile 16 px Innenabstand.
+@container (22rem <= width < 27.5rem) {
+  .home-scenario__option:not(:lang(de)) {
+    padding-inline: 1rem;
+
+    .home-scenario__option-body {
+      gap: 0.375rem;
+    }
+
+    &.mat-mdc-outlined-button .home-scenario__option-icon {
+      width: 1.25rem;
+      height: 1.25rem;
+      font-size: 1.25rem;
+    }
   }
 }
 
