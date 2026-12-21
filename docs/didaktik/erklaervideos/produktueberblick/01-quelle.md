@@ -12,7 +12,7 @@ Wir spielen eine fiktive Veranstaltung durch. Du kannst dir eine Schulklasse vor
 
 Öffne arsnova.eu im Browser. Quiz, Q&A und Blitzlicht sind drei Wege, mit deinem Publikum ins Gespräch zu kommen. Du kannst mit einem davon anfangen und die anderen in derselben Session ergänzen. Die Gruppe braucht dafür keine drei Einladungen.
 
-Für unser Beispiel hast du unter »Quiz starten« ein Quiz mit einer Frage vorbereitet. Du startest die Session und zeigst den QR-Code für die Teilnahme. Wer ihn scannt, kommt mit dem Smartphone dazu. Alternativ öffnen die Teilnehmenden arsnova.eu und geben den sechsstelligen Code ein. Eine Installation oder ein Konto ist dafür nicht nötig.
+Für unser Beispiel hast du unter »Quiz« ein Quiz mit einer Frage vorbereitet. Du startest die Session und zeigst den QR-Code für die Teilnahme. Wer ihn scannt, kommt mit dem Smartphone dazu. Alternativ öffnen die Teilnehmenden arsnova.eu und geben den sechsstelligen Code ein. Eine Installation oder ein Konto ist dafür nicht nötig.
 
 Die Steuerung bleibt bei dir. Über die Präsentationsansicht zeigst du der Gruppe, was sie gerade braucht. Auf deinem eigenen Bildschirm entscheidest du, wann es weitergeht. Und wenn du heute einfach eine spontane Rückmeldung möchtest, brauchst du überhaupt kein vorbereitetes Quiz.
 
@@ -38,7 +38,7 @@ Lies die Frage laut vor. Unsere Prozentwerte beziehen sich nur auf die abgegeben
 
 Bei vielen Beiträgen hilft die Wortwolke beim Überblick. Wenn die Ansicht »Themen« verfügbar ist, können ähnlich gemeinte Fragen zusammen erscheinen. Lies die Originale, bevor du sie gemeinsam beantwortest. »Wer war anwesend?« und »Wer hat abgestimmt?« klingen ähnlich. Für eure Entscheidung kann der Unterschied entscheidend sein.
 
-Wenn du eine Podiumsdiskussion moderierst, kannst du auch direkt mit »Q&A-Forum eröffnen« beginnen. Mit »Geteilte Stimmen« findest du Fragen, deren Bewertung auseinandergeht. Die Stimmen gelten der Frage. Was jemand über das Projekt selbst denkt, erfährst du erst durchs Nachfragen.
+Wenn du eine Podiumsdiskussion moderierst, kannst du auch direkt mit »Q&A« beginnen. Mit »Geteilte Stimmen« findest du Fragen, deren Bewertung auseinandergeht. Die Stimmen gelten der Frage. Was jemand über das Projekt selbst denkt, erfährst du erst durchs Nachfragen.
 
 ## Blitzlicht – das Tempo ändern, solange es etwas bringt
 
@@ -56,6 +56,6 @@ Am Anfang wolltest du wissen, welcher Raum mehr Zustimmung zeigt. Jetzt fragt di
 
 ## Dein erster Versuch
 
-Du brauchst dafür keinen vollen Saal. Nimm einen Laptop und dein Smartphone. Öffne auf dem Laptop arsnova.eu, wähle »Blitzlicht starten« und dann »Ja · Nein · Vielleicht«. Die Runde startet direkt. Scanne mit dem Handy den QR-Code für die Teilnahme. Stelle dir selbst die Frage »Würde ich jetzt weitergehen?« Tippe auf »Vielleicht« und schau auf den Laptop.
+Du brauchst dafür keinen vollen Saal. Nimm einen Laptop und dein Smartphone. Öffne auf dem Laptop arsnova.eu, wähle »Blitzlicht« und dann »Ja · Nein · Vielleicht«. Die Runde startet direkt. Scanne mit dem Handy den QR-Code für die Teilnahme. Stelle dir selbst die Frage »Würde ich jetzt weitergehen?« Tippe auf »Vielleicht« und schau auf den Laptop.
 
 Das ist der Moment, den du morgen mit deiner Gruppe ausprobieren kannst. Eine Frage, auf die du wirklich eine Antwort brauchst. Und die Bereitschaft, danach etwas anders zu machen.

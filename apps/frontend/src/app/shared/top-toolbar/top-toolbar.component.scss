@@ -3,6 +3,17 @@
   z-index: 20;
 }
 
+/* Den Spalt über der Pill abdecken, ohne den Scrollcontainer samt Overlays zu maskieren. */
+:host:has(> .top-toolbar--scrolled)::before {
+  content: '';
+  position: fixed;
+  inset-inline: 0;
+  top: var(--app-offline-banner-height, 0px);
+  height: 5rem;
+  pointer-events: none;
+  background: linear-gradient(to bottom, var(--mat-sys-surface) 45%, transparent);
+}
+
 /* Fixiert über dem App-Shell-Scrollcontainer. Fluchtlinien wie .l-page (Karten). */
 .top-toolbar {
   --top-toolbar-inline: 1rem;
@@ -540,15 +551,11 @@
     stroke: currentColor;
   }
 
-  &[data-status='ready'],
   &[data-status='limited'] {
-    fill: var(--app-status-healthy);
+    fill: var(--app-status-busy);
     g {
       stroke: var(--app-status-ink);
     }
-  }
-  &[data-status='limited'] {
-    fill: var(--app-status-busy);
   }
 
   &[data-status='participation'] {

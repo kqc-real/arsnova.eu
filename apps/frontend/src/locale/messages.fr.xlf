@@ -9895,25 +9895,17 @@
           <context context-type="linenumber">182,184</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="homeScenario.title" datatype="html">
-        <source> Was möchtest du tun?</source>
-        <target>Que veux-tu faire ?</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/home/home.component.html</context>
-          <context context-type="linenumber">185,187</context>
-        </context-group>
-      </trans-unit>
       <trans-unit id="homeScenario.classroomLabel" datatype="html">
-        <source>Quiz starten</source>
-        <target>Lancer un quiz</target>
+        <source>Quiz</source>
+        <target>Quiz</target>
         </trans-unit>
       <trans-unit id="homeScenario.eventLabel" datatype="html">
-        <source>Q&amp;A-Forum eröffnen</source>
-        <target>Ouvrir un forum Q&amp;R</target>
+        <source>Q&amp;A</source>
+        <target>Q&amp;R</target>
         </trans-unit>
       <trans-unit id="homeScenario.quickLabel" datatype="html">
-        <source>Blitzlicht starten</source>
-        <target>Lancer un feedback express</target>
+        <source>Blitzlicht</source>
+        <target>Feedback express</target>
         </trans-unit>
       <trans-unit id="homeQuizCard.eyebrow" datatype="html">
         <source>Fragen ans Publikum</source>
@@ -34645,14 +34637,6 @@
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/server-status-help-dialog/server-status-help-dialog.component.ts</context>
           <context context-type="linenumber">1786</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="topToolbar.device.ready" datatype="html">
-        <source>Dein Gerät unterstützt alle geprüften Funktionen.</source>
-        <target>Ton appareil prend en charge toutes les fonctions vérifiées.</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/shared/top-toolbar/top-toolbar.component.ts</context>
-          <context context-type="linenumber">149</context>
         </context-group>
       </trans-unit>
       <trans-unit id="topToolbar.device.limited" datatype="html">

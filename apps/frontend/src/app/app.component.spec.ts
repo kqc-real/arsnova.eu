@@ -534,7 +534,7 @@ describe('AppComponent', () => {
     fixture.destroy();
   });
 
-  it('setzt die Toolbar-Elevation, sobald #main-content gescrollt wird', () => {
+  it('aktiviert Schatten und oberen Verlauf nur bei gescrolltem Hauptinhalt', () => {
     configureAppTestBed();
     const fixture = TestBed.createComponent(AppComponent);
     fixture.detectChanges();
@@ -544,13 +544,19 @@ describe('AppComponent', () => {
     Object.defineProperty(main, 'scrollTop', { configurable: true, value: 48 });
     main.dispatchEvent(new Event('scroll'));
 
+    fixture.detectChanges();
     expect(fixture.componentInstance.hasScrolled()).toBe(true);
+    expect(
+      main.parentElement?.querySelector('app-top-toolbar > .top-toolbar--scrolled'),
+    ).toBeTruthy();
     expect(fixture.nativeElement.querySelector('.top-toolbar--fixed')).toBeTruthy();
     expect(fixture.nativeElement.querySelector('.top-toolbar--hidden')).toBeNull();
 
     Object.defineProperty(main, 'scrollTop', { configurable: true, value: 0 });
     main.dispatchEvent(new Event('scroll'));
     expect(fixture.componentInstance.hasScrolled()).toBe(false);
+    fixture.detectChanges();
+    expect(main.parentElement?.querySelector('.top-toolbar--scrolled')).toBeNull();
     fixture.destroy();
   });
 

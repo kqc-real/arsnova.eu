@@ -2759,6 +2759,15 @@ html.preset-playful
     inset 0 1px 0 color-mix(in srgb, var(--mat-sys-inverse-on-surface) 8%, transparent);
 }
 
+.top-toolbar__motd-btn.mat-badge {
+  @include mat.badge-overrides(
+    (
+      background-color: var(--mat-sys-surface-container-highest),
+      text-color: var(--mat-sys-on-surface-variant),
+    )
+  );
+}
+
 /* Motd-Zähler: MD3-Overlap behalten, Ziffern zentrieren; Breite für 99+ wachsen lassen.
  * `display: none` von `.mat-badge-hidden` muss !important gewinnen, sonst bleibt ein leerer Punkt. */
 .top-toolbar__motd-btn.mat-badge:not(.mat-badge-hidden) .mat-badge-content {
@@ -2913,7 +2922,7 @@ html.preset-playful
   width: 28rem;
   height: min(88dvh, 52rem);
   &.product-video-panel {
-    width: min(94vw, 64rem);
+    width: min(94vw, 48rem);
   }
   @media (max-width: 600px), (max-height: 500px) and (pointer: coarse) {
     width: 100vw;
@@ -2921,9 +2930,15 @@ html.preset-playful
     &.mat-mdc-dialog-panel {
       max-width: 100vw !important;
     }
-    .mat-mdc-dialog-container .mat-mdc-dialog-surface {
+    &:not(.product-video-panel) .mat-mdc-dialog-container .mat-mdc-dialog-surface {
       max-height: 100dvh;
       border-radius: 0;
+    }
+  }
+
+  @media (orientation: portrait), (min-height: 501px) {
+    &.product-video-panel {
+      height: auto;
     }
   }
 }

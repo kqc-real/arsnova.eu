@@ -141,12 +141,14 @@ export class TopToolbarComponent {
 
   readonly home = input(false);
   protected readonly device = inject(DeviceCheckService);
-  protected readonly deviceStatus = computed(() => {
+  private readonly deviceCheckStarted = signal(false);
+  protected readonly deviceStatus = computed<'limited' | 'participation' | 'unknown' | null>(() => {
+    if (!this.home() || !this.deviceCheckStarted() || this.device.checking()) return null;
     const result = this.device.outcome();
+    if (result === 'ready') return null;
     return result === 'storage' ? 'limited' : result;
   });
   protected readonly deviceLabels = {
-    ready: $localize`:@@topToolbar.device.ready:Dein Gerät unterstützt alle geprüften Funktionen.`,
     limited: $localize`:@@topToolbar.device.limited:Einige Funktionen sind möglicherweise eingeschränkt.`,
     participation: $localize`:@@topToolbar.device.participation:Schon die Teilnahme könnte eingeschränkt sein.`,
     unknown: $localize`:@@topToolbar.device.unknown:Die Geräteprüfung ist noch nicht abgeschlossen.`,
@@ -155,6 +157,7 @@ export class TopToolbarComponent {
 
   constructor() {
     afterRenderEffect(() => {
+      this.deviceCheckStarted.set(this.home());
       if (this.home()) void this.device.run();
     });
     if (isPlatformBrowser(this.platformId)) {

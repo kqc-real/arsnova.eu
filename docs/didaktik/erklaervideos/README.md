@@ -16,7 +16,9 @@ Jedes Thema hat ein eigenes Gemini Notebook. Die Titel verlinken auf die jeweili
 
 Der [Produktüberblick](produktueberblick/01-quelle.md) verbindet Quiz, Q&A und Blitzlicht in einer Veranstaltung. Der [Steuerungs-Prompt](produktueberblick/02-steuerungs-prompt.md) ist für das längere Erklärvideo ausgelegt. Die [Prüfanweisung](produktueberblick/03-pruefanweisung.md) enthält das Feedback zum Produktionsplan und die Abnahme des Schnitts.
 
-Auf der deutschen Startseite öffnet »arsnova im Video« den Querformat-Player mit Untertiteln und Transkript. Die MP4 wird erst beim Abspielen angefordert. Das Schließen führt zur Startseite zurück. Der anschließende Selbstversuch beginnt dort mit »Blitzlicht starten«. Die [weiteren Sprachfassungen](produktueberblick/04-sprachfassungen.md) folgen derselben Bedienlogik. Die Startseite wählt die zur App-Sprache passende Fassung.
+Auf der deutschen Startseite öffnet »arsnova im Video« den Querformat-Player mit Untertiteln und Transkript. Die MP4 wird erst beim Abspielen angefordert. Das Schließen führt zur Startseite zurück. Der zentrierte Dialog ist maximal 48 rem breit und passt seine Höhe dem Inhalt an. Auf niedrigen Bildschirmen im Querformat bleibt die bisherige Höhe für den Player erhalten. Der anschließende Selbstversuch beginnt auf der Startseite mit »Blitzlicht«. Die [weiteren Sprachfassungen](produktueberblick/04-sprachfassungen.md) folgen derselben Bedienlogik. Die Startseite wählt die zur App-Sprache passende Fassung.
+
+Bei der Abnahme auf Desktop und Smartphone prüfen, dass der Dialog direkt unter dem eingeklappten Transkript endet. Nach dem Aufklappen bis zum Ende scrollen und prüfen, dass »Zurück« sichtbar und bedienbar bleibt.
 
 ### Videoseite und Auffindbarkeit
 
@@ -26,7 +28,7 @@ Bei einem neuen Schnitt Dateiversion, Laufzeit, Veröffentlichungsdatum und Vors
 
 ## Podcast zum Produkt
 
-Neben dem Video führt ein normaler Link auf die lokalisierte Seite `/<sprache>/podcast/`. Der native Player lädt die Folge erst bei Bedarf. Der Produktionsbuild rendert Titel, Beschreibung und aufklappbares, redaktionell korrigiertes Transkript in das HTML. Die Originalstimmen stammen aus Gemini Notebook. Fachliche Korrekturen betreffen ausschließlich die Lesefassung. Das Attribut `data-media-transcript` schützt den Wortlaut beim Anpassen der Instanzdomain. Die englische Aufnahme hat amerikanische Aussprache. Die Sprachangabe für das Audio lautet `en`.
+Die Startseite öffnet den Podcast wie den Produktfilm in einem Dialog mit aufklappbarem Transkript. Beim Schließen pausiert der Player und merkt sich die Position im Session Storage des Tabs pro Sprachfassung und Dateiversion. Beim erneuten Öffnen startet die Wiedergabe erst auf Wunsch. Nach dem Ende wird die Position gelöscht. Ohne JavaScript oder beim Öffnen in einem neuen Tab führt der Link zur lokalisierten Seite `/<sprache>/podcast/`. Auf hohen Displays erhalten Podcast und Videoseite oberhalb des Zurück-Links mehr Platz. Der native Player lädt die Folge erst bei Bedarf. Der Produktionsbuild rendert Titel, Beschreibung und aufklappbares, redaktionell korrigiertes Transkript in das HTML. Die Originalstimmen stammen aus Gemini Notebook. Fachliche Korrekturen betreffen ausschließlich die Lesefassung. Das Attribut `data-media-transcript` schützt den Wortlaut beim Anpassen der Instanzdomain. Die englische Aufnahme hat amerikanische Aussprache. Die Sprachangabe für das Audio lautet `en`.
 
 Bei einer neuen Fassung die versionierte M4A-Datei unter `apps/frontend/src/assets/podcasts/`, Laufzeit und Dateipfad in `core/podcast.ts` sowie den passenden Eintrag in `features/home/podcast-transcripts.json` gemeinsam aktualisieren. Eigennamen, Zahlen, Zeitbezüge und Aussagen über die Mitbewerber gegen die Aufnahme und Primärquellen prüfen. Die Medien sind vom Service-Worker-Cache ausgenommen.
 

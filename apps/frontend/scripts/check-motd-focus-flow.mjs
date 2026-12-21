@@ -124,7 +124,7 @@ async function assertNextTabContinuesHeroFlow(page) {
 
   assert(
     await isActiveLocator(scenarioOptions.first()),
-    `${forwardKey} erreicht nicht »Quiz starten«: ${await activeElementLabel(page)}`,
+    `${forwardKey} erreicht nicht »Quiz«: ${await activeElementLabel(page)}`,
   );
   for (let index = 1; index < 3; index += 1) {
     await page.keyboard.press(forwardKey);

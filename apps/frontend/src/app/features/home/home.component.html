@@ -48,16 +48,23 @@
         <a
           href="video/"
           class="home-product-video"
-          matButton="filled"
+          matButton="outlined"
           aria-haspopup="dialog"
-          (click)="openOverview($event)"
+          (click)="openMedia($event, 'video')"
         >
           <mat-icon aria-hidden="true">play_circle</mat-icon>
           <span class="home-media-long">{{ overview.title }}</span>
           <span class="home-media-short" i18n="@@compassVideo.video">Video</span>
           <span class="home-media-time"> · {{ overviewDuration }}</span>
         </a>
-        <a href="podcast/" class="home-podcast" matButton="outlined">
+        <a
+          href="podcast/"
+          class="home-podcast"
+          matButton="outlined"
+          aria-haspopup="dialog"
+          [attr.aria-busy]="podcastLoading() || null"
+          (click)="openMedia($event, 'podcast')"
+        >
           <mat-icon aria-hidden="true">headphones</mat-icon>
           {{ podcastLabel }}<span class="home-media-time"> · {{ podcastDuration }}</span>
         </a>
@@ -198,23 +205,17 @@
 
     <hr class="home-role-divider" />
 
-    <section
+    <h2
+      id="home-host-title"
       class="home-host-intro"
-      aria-labelledby="home-host-title"
+      i18n="@@homeHostIntro.eyebrow"
       [attr.inert]="syncLinkVisible() ? '' : null"
     >
-      <p class="home-section-eyebrow" i18n="@@homeHostIntro.eyebrow">Für Veranstaltende</p>
-      <h2 id="home-host-title" class="home-host-intro__title" i18n="@@homeScenario.title">
-        Was möchtest du tun?
-      </h2>
-    </section>
+      Für Veranstaltende
+    </h2>
 
     <div class="home-host-chooser">
-      <section
-        class="home-scenario"
-        aria-labelledby="home-host-title"
-        [attr.inert]="syncLinkVisible() ? '' : null"
-      >
+      <div class="home-scenario" [attr.inert]="syncLinkVisible() ? '' : null">
         <div class="home-scenario__options" role="group" aria-labelledby="home-host-title">
           <button
             type="button"
@@ -228,7 +229,7 @@
             <span class="home-scenario__option-body">
               <mat-icon class="home-scenario__option-icon" aria-hidden="true">quiz</mat-icon>
               <span class="home-scenario__option-label" i18n="@@homeScenario.classroomLabel"
-                >Quiz starten</span
+                >Quiz</span
               >
             </span>
           </button>
@@ -244,7 +245,7 @@
             <span class="home-scenario__option-body">
               <mat-icon class="home-scenario__option-icon" aria-hidden="true">chat_bubble</mat-icon>
               <span class="home-scenario__option-label" i18n="@@homeScenario.eventLabel"
-                >Q&amp;A-Forum eröffnen</span
+                >Q&amp;A</span
               >
             </span>
           </button>
@@ -260,12 +261,12 @@
             <span class="home-scenario__option-body">
               <mat-icon class="home-scenario__option-icon" aria-hidden="true">bolt</mat-icon>
               <span class="home-scenario__option-label" i18n="@@homeScenario.quickLabel"
-                >Blitzlicht starten</span
+                >Blitzlicht</span
               >
             </span>
           </button>
         </div>
-      </section>
+      </div>
 
       <div
         id="home-host-panel"

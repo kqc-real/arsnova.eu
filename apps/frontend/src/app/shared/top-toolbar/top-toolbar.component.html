@@ -54,22 +54,19 @@
           <mat-icon aria-hidden="true">campaign</mat-icon>
         </button>
       }
-      @if (home()) {
+      @if (deviceStatus(); as status) {
         <a
           class="top-toolbar__device"
           [routerLink]="localizedPath('/help')"
           fragment="help-device"
-          [attr.data-status]="deviceStatus()"
-          [matTooltip]="deviceLabels[deviceStatus()]"
-          [attr.aria-label]="deviceLabels.open + '. ' + deviceLabels[deviceStatus()]"
+          [attr.data-status]="status"
+          [matTooltip]="deviceLabels[status]"
+          [attr.aria-label]="deviceLabels.open + '. ' + deviceLabels[status]"
         >
           <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
             <circle cx="8" cy="8" r="7.25" stroke="currentColor" />
             <g fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-              @switch (deviceStatus()) {
-                @case ('ready') {
-                  <path d="M4.5 8l2.4 2.5 4.7-5" />
-                }
+              @switch (status) {
                 @case ('limited') {
                   <path d="M8 4.3v4.4 M8 11.6v.1" />
                 }

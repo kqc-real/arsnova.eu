@@ -37,6 +37,7 @@ import { productVideoFor } from './product-video';
       <p data-media-transcript>{{ clip.transcript }}</p>
     </details>
   </article>`,
+  styleUrl: './product-media-page.scss',
   styles: `
     .l-page {
       max-width: 60rem;

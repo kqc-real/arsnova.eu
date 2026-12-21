@@ -933,15 +933,16 @@ Pixel mit Android 17 im Browser »Android 10«.
 
 | Signal                   | Bedingung                                                          |
 | ------------------------ | ------------------------------------------------------------------ |
-| Grün mit Häkchen         | Alle sieben geprüften Voraussetzungen sind erfüllt.                |
+| Kein Symbol              | Prüfung läuft oder alle sieben Voraussetzungen sind erfüllt.       |
 | Gelb mit Ausrufezeichen  | Einschränkungen beim Speichern oder bei Zusatzfunktionen.          |
 | Rot mit Kreuz            | Grundlagen der Darstellung, des Datenabrufs oder WebSocket fehlen. |
-| Neutral mit Fragezeichen | Prüfung läuft oder das Ergebnis ist unklar.                        |
+| Neutral mit Fragezeichen | Das Ergebnis der abgeschlossenen Prüfung ist unklar.               |
 
 - Auf der Startseite aller fünf Sprachen beide Presets in Hell, Dunkel und
   System prüfen. Zusätzlich erzwungene Farben und reduzierte Bewegung testen.
   Bei 320, 375, 840 und 1200 px mit TEST-Abzeichen und ungelesenen Meldungen
-  auf Überlappungen achten. 44 × 44 CSS-Pixel große Zielfläche, Tooltip bei
+  auf Überlappungen achten. Der Archivzähler hat eine neutrale Hintergrundfarbe.
+  Bei Gerätehinweisen 44 × 44 CSS-Pixel große Zielfläche, Tooltip bei
   Maus und Tastatur, sichtbaren Fokus und verständlichen Linknamen prüfen.
 - Per Touch oder Enter die lokalisierte Hilfe mit `#help-device` öffnen.
   Der Titel des geöffneten Abschnitts muss sichtbar und fokussiert sein.
@@ -1276,7 +1277,7 @@ Required-Check.
 BASE_URL=http://localhost:4173/de TRPC_URL=http://localhost:3000/trpc SMOKE_ARTIFACT_DIR=/private/tmp/host-qa-feedback-tools npm run smoke:host-qa-feedback-tools -w @arsnova/frontend
 ```
 
-`smoke:host-home-entry` ergänzt die API-basierten Startzustände um echte Startseitenabläufe für #470. Anfangs ist keine Host-Karte sichtbar. Alle vier Blitzlicht-Chips werden nach Auswahl von **Blitzlicht starten** in sechs isolierten Sprach-/Preset-/Viewportkontexten angeklickt. Der Test zählt `session.create`-Requests, prüft den aktiven Kanal und Rundentyp serverseitig und verlangt bei `quickFeedback.create` die Bindung an genau die UI-erzeugte Session. Bei 320 CSS-Pixeln prüft der Q&A-Ablauf außerdem Enter und Space auf der Aufgabenwahl, dass der Fokus auf dem aktiven Tab bleibt, und den nächsten Tab zur ersten Aktion der eingeblendeten Karte. Bei 1024 × 768 CSS-Pixeln muss die Zielkarte mit mindestens 8 Pixel Abstand unter der fixierten Appbar beginnen. Hinzu kommen das Pulldown für mehr als zwei offene Q&A-Sessions mit Abbruch, Löschfehler, erfolgreichem Löschen und dem Übergang von drei auf zwei Direktzugänge, EVENT-Beides über Teilnahmeprofil und Zugangskarte (serverseitige INITIAL-Defaults, kein zusätzlicher Q&A-Konfigurationsdialog), Aktivierungsfehler mit Q&A-Teilerfolg und Retry, Abbruch in beiden Schritten, Reload/neuer Tab sowie CLASSROOM über Quizimport, Auswahl, eigenes letztes Quiz und zwei Fragen bis zum Gesamtende. Sessionstarts erfolgen ausschließlich durch die UI; API-Teilnahmen dienen als Identitätsregression beim Formatwechsel und ermöglichen die Quiz-Gesamtauswertung. Screenshots enthalten keine Zugangskarten. Der lokale Zusatzlauf benötigt denselben lokalisierten Build und dieselben Dienste wie die anderen Host-Smokes; kein neuer Required-Check.
+`smoke:host-home-entry` ergänzt die API-basierten Startzustände um echte Startseitenabläufe für #470. Anfangs ist keine Host-Karte sichtbar. Alle vier Blitzlicht-Chips werden nach Auswahl von **Blitzlicht** in sechs isolierten Sprach-/Preset-/Viewportkontexten angeklickt. Der Test zählt `session.create`-Requests, prüft den aktiven Kanal und Rundentyp serverseitig und verlangt bei `quickFeedback.create` die Bindung an genau die UI-erzeugte Session. Bei 320 CSS-Pixeln prüft der Q&A-Ablauf außerdem Enter und Space auf der Aufgabenwahl, dass der Fokus auf dem aktiven Tab bleibt, und den nächsten Tab zur ersten Aktion der eingeblendeten Karte. Bei 1024 × 768 CSS-Pixeln muss die Zielkarte mit mindestens 8 Pixel Abstand unter der fixierten Appbar beginnen. Hinzu kommen das Pulldown für mehr als zwei offene Q&A-Sessions mit Abbruch, Löschfehler, erfolgreichem Löschen und dem Übergang von drei auf zwei Direktzugänge, EVENT-Beides über Teilnahmeprofil und Zugangskarte (serverseitige INITIAL-Defaults, kein zusätzlicher Q&A-Konfigurationsdialog), Aktivierungsfehler mit Q&A-Teilerfolg und Retry, Abbruch in beiden Schritten, Reload/neuer Tab sowie CLASSROOM über Quizimport, Auswahl, eigenes letztes Quiz und zwei Fragen bis zum Gesamtende. Sessionstarts erfolgen ausschließlich durch die UI; API-Teilnahmen dienen als Identitätsregression beim Formatwechsel und ermöglichen die Quiz-Gesamtauswertung. Screenshots enthalten keine Zugangskarten. Der lokale Zusatzlauf benötigt denselben lokalisierten Build und dieselben Dienste wie die anderen Host-Smokes; kein neuer Required-Check.
 
 ```bash
 BASE_URL=http://localhost:4200/de TRPC_URL=http://localhost:3000/trpc SMOKE_ARTIFACT_DIR=/private/tmp/host-home-entry npm run smoke:host-home-entry -w @arsnova/frontend
