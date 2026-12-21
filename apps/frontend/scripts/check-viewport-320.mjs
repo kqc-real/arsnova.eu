@@ -968,11 +968,13 @@ async function main() {
     };
   };
 
-  const inspectHostOptions = (tabletRow) => {
+  const inspectHostOptions = async ({ tabletRow, locale }) => {
+    await document.fonts.ready;
     const group = document.querySelector('.home-scenario__options');
     const options = [...group.querySelectorAll('button')].map((button) => {
       const label = button.querySelector('.home-scenario__option-label');
       const icon = button.querySelector('.home-scenario__option-icon').getBoundingClientRect();
+      const labelBox = label.getBoundingClientRect();
       const range = document.createRange();
       range.selectNodeContents(label);
       const text = range.getBoundingClientRect();
@@ -983,6 +985,9 @@ async function main() {
         width,
         height,
         bottom,
+        startInset: icon.left - left,
+        endInset: right - labelBox.right,
+        iconGap: labelBox.left - icon.right,
         textFits:
           text.left >= icon.right &&
           text.right <= right &&
@@ -992,8 +997,10 @@ async function main() {
     });
     const { left, right, width } = group.getBoundingClientRect();
     const container = group.parentElement.getBoundingClientRect();
+    const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
     return {
       options,
+      oneRow: container.width >= (locale === 'de' ? 22 : 27) * rem,
       centered: Math.abs(left - container.left - (container.right - right)) < 1,
       compact: tabletRow || window.innerWidth < 600 || width < container.width - 1,
       heroGap:
@@ -1043,22 +1050,33 @@ async function main() {
       }
       const tabletRow =
         viewport.width >= 840 && viewport.width < 1200 && viewport.width > viewport.height;
-      const oneRow = tabletRow || viewport.width >= 1200;
-      const hostCheck = await page.evaluate(inspectHostOptions, tabletRow);
+      const hostCheck = await page.evaluate(inspectHostOptions, { tabletRow, locale });
       const [first, ...rest] = hostCheck.options;
       const hostOptionsOk =
         hostCheck.options.length === 3 &&
         hostCheck.centered &&
         hostCheck.compact &&
-        hostCheck.options.every(({ height, textFits }) => height >= MIN_TARGET_SIZE && textFits) &&
+        hostCheck.options.every(
+          ({ height, textFits, startInset, endInset, iconGap }) =>
+            height >= MIN_TARGET_SIZE &&
+            textFits &&
+            Math.min(startInset, endInset) >= 16 &&
+            Math.abs(startInset - first.startInset) < 1 &&
+            iconGap > 0 &&
+            Math.abs(iconGap - first.iconGap) < 1 &&
+            (!hostCheck.oneRow || Math.abs(startInset - endInset) < 1),
+        ) &&
         (viewport.label !== 'ipad-mini-landscape' ||
           (hostCheck.heroGap >= 8 &&
             hostCheck.options.every(({ bottom }) => bottom <= hostCheck.visibleBottom))) &&
-        rest.every(
-          (option) =>
-            Math.abs(option.width - first.width) < 1 &&
-            (oneRow ? option.top === first.top : option.left === first.left),
-        );
+        rest.every((option, index) => {
+          const previous = hostCheck.options[index];
+          return hostCheck.oneRow
+            ? option.top === first.top && option.left >= previous.left + previous.width
+            : option.left === first.left &&
+                Math.abs(option.width - first.width) < 1 &&
+                option.top >= previous.bottom;
+        });
       if (!hostOptionsOk) {
         console.error(
           `  Aufgabenwahl-${locale}-${viewport.width} … FEHLER: ${JSON.stringify(hostCheck)}`,
