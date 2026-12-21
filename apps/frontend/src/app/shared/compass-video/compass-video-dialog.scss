@@ -43,6 +43,12 @@ h2.dialog-title-header__heading {
   height: calc(100% - 3.5rem);
   min-height: 9rem;
   container-type: size;
+  &.wide {
+    height: auto;
+    aspect-ratio: 16/9;
+    width: 100%;
+    max-height: calc(100% - 3.5rem);
+  }
 }
 
 video {

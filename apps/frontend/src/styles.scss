@@ -2912,6 +2912,9 @@ html.preset-playful
 .cdk-overlay-pane.compass-video-panel {
   width: 28rem;
   height: min(88dvh, 52rem);
+  &.product-video-panel {
+    width: min(94vw, 64rem);
+  }
   @media (max-width: 600px), (max-height: 500px) and (pointer: coarse) {
     width: 100vw;
     height: 100dvh;

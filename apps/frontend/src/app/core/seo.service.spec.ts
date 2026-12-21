@@ -1,6 +1,8 @@
 import { LOCALE_ID } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { readFileSync } from 'node:fs';
+import { productFilm } from './product-film';
+import { Router, provideRouter } from '@angular/router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { SeoService } from './seo.service';
 
@@ -8,6 +10,56 @@ describe('SeoService', () => {
   afterEach(() => {
     vi.restoreAllMocks();
     document.querySelector('meta[name="arsnova-instance-url"]')?.remove();
+  });
+
+  it('verknüpft die deutsche Videoseite mit derselben MP4 und Vorschau wie die Sitemap', () => {
+    TestBed.configureTestingModule({
+      providers: [provideRouter([]), { provide: LOCALE_ID, useValue: 'de' }],
+    });
+    const route = vi.spyOn(TestBed.inject(Router), 'url', 'get').mockReturnValue('/video/');
+    const service = TestBed.inject(SeoService);
+    service.applyFromRouter();
+    const schema = JSON.parse(document.getElementById('arsnova-schema-org')!.textContent!);
+    expect(schema).toMatchObject({
+      '@type': 'VideoObject',
+      name: productFilm.title,
+      description: productFilm.description,
+      duration: 'PT372S',
+      inLanguage: 'de-DE',
+    });
+    expect(schema.url).toMatch(/\/de\/video\/$/);
+    expect(schema.contentUrl).toContain('/de/assets/videos/' + productFilm.file + '.mp4');
+    expect(schema.thumbnailUrl).toBe(
+      document.querySelector('meta[property="og:image"]')?.getAttribute('content'),
+    );
+    expect(document.querySelector('meta[name="robots"]')?.getAttribute('content')).toContain(
+      'max-video-preview:-1',
+    );
+    const xml = new DOMParser().parseFromString(
+      readFileSync('src/sitemap.xml', 'utf8'),
+      'application/xml',
+    );
+    const entry = xml.getElementsByTagNameNS('*', 'video')[0];
+    for (const [key, val] of Object.entries({
+      title: schema.name,
+      description: schema.description,
+      thumbnail_loc: schema.thumbnailUrl,
+      content_loc: schema.contentUrl,
+      duration: String(productFilm.seconds),
+    })) {
+      expect(entry.getElementsByTagNameNS('*', key)[0].textContent).toBe(val);
+    }
+    expect(entry.parentElement?.getElementsByTagNameNS('*', 'loc')[0].textContent).toBe(schema.url);
+    route.mockReturnValue('/fr/video/');
+    service.applyFromRouter();
+    expect(document.getElementById('arsnova-schema-org')).toBeNull();
+    expect(document.querySelector('meta[name="robots"]')?.getAttribute('content')).toContain(
+      'noindex',
+    );
+    route.mockReturnValue('/');
+    service.applyFromRouter();
+    expect(document.getElementById('arsnova-schema-org')?.textContent).toContain('WebSite');
+    expect(document.querySelector('meta[name="robots"]')).toBeNull();
   });
 
   it('kennzeichnet Staging auch auf indexierbaren Seiten', () => {

@@ -1,5 +1,16 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:video="http://www.google.com/schemas/sitemap-video/1.1" xmlns:xhtml="http://www.w3.org/1999/xhtml">
+  <url>
+    <loc>https://arsnova.eu/de/video/</loc>
+    <changefreq>monthly</changefreq>
+    <video:video>
+      <video:thumbnail_loc>https://arsnova.eu/de/assets/videos/product-overview/de-v1.webp</video:thumbnail_loc>
+      <video:title>arsnova im Video – Quiz, Q&amp;A und Blitzlicht</video:title>
+      <video:description>Wie reagierst du, wenn die Gruppe bei einer Frage ins Stocken gerät? Erlebe Quiz, Q&amp;A und Blitzlicht in einer Veranstaltung und probiere es mit Laptop und Smartphone selbst aus.</video:description>
+      <video:content_loc>https://arsnova.eu/de/assets/videos/product-overview/de-v1.mp4</video:content_loc>
+      <video:duration>372</video:duration>
+    </video:video>
+  </url>
   <url>
     <loc>https://arsnova.eu/de/</loc>
     <changefreq>weekly</changefreq>

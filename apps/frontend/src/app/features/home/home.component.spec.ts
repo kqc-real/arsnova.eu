@@ -1,8 +1,11 @@
+import { readFileSync, statSync } from 'node:fs';
+import { productVideo } from './product-video';
 import { mockTrpcRequest } from '../../testing/trpc-test-mock';
 /**
  * Unit-Tests für HomeComponent (Session-Code, Navigation, Controls, Preset-Integration).
  */
 import { describe, it, expect, beforeEach, vi, afterEach } from 'vitest';
+import { LOCALE_ID } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter, Router } from '@angular/router';
 import { provideHttpClient } from '@angular/common/http';
@@ -286,6 +289,59 @@ describe('HomeComponent', () => {
     matDialogMock.open.mockImplementation((_component, config) => ({
       afterClosed: () => of(config?.data),
     }));
+  });
+
+  it('liefert Poster, Film und lückenlos transkribierte deutsche Untertitel', () => {
+    const base = 'src/assets/videos/' + productVideo.file;
+    for (const extension of ['webp', 'mp4'])
+      expect(statSync(base + '.' + extension).size).toBeGreaterThan(0);
+    const [header, ...cues] = readFileSync(base + '.vtt', 'utf8')
+      .trim()
+      .split(/\n\n/);
+    expect(header).toBe('WEBVTT');
+    let last = '';
+    const text = cues
+      .map((cue) => {
+        const [time, ...lines] = cue.split('\n');
+        const [start, end] = time.split(' --> ');
+        expect(start >= last && start < end).toBe(true);
+        expect(lines.length).toBeLessThanOrEqual(2);
+        last = end;
+        return lines.join(' ');
+      })
+      .join(' ');
+    expect(text).toBe(productVideo.transcript.replace(/\s+/g, ' '));
+  });
+
+  it('öffnet den deutschen Produktfilm nur auf Anforderung', () => {
+    TestBed.overrideProvider(LOCALE_ID, { useValue: 'de' });
+    const fixture = createHomeFixture();
+    fixture.detectChanges();
+    const button = fixture.nativeElement.querySelector('.home-product-video');
+    expect(button.getAttribute('href')).toBe('video/');
+    expect(button.textContent).toMatch(/arsnova im Video · [67]:[0-5]\d/);
+    expect(fixture.nativeElement.querySelector('video')).toBeNull();
+    expect(matDialogMock.open).not.toHaveBeenCalled();
+    button.click();
+    expect(matDialogMock.open).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({
+        restoreFocus: button,
+        data: expect.objectContaining({
+          file: 'product-overview/de-v1',
+          locale: 'de',
+          wide: true,
+          transcript: expect.stringMatching(/arsnova/i),
+        }),
+      }),
+    );
+  });
+
+  it.each(['en', 'fr', 'it', 'es'])('zeigt keinen deutschen Produktfilm auf %s', (locale) => {
+    TestBed.overrideProvider(LOCALE_ID, { useValue: locale });
+    const fixture = createHomeFixture();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.home-product-video')).toBeNull();
   });
 
   afterEach(() => {

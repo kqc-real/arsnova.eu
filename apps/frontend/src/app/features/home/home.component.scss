@@ -57,6 +57,15 @@
   min-width: 0;
 }
 
+.home-product-video {
+  margin-block-start: 0.5rem;
+  min-height: 2.75rem;
+  max-width: 100%;
+  height: auto;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
 .home-hero-band {
   display: flex;
   flex-direction: column;

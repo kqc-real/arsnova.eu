@@ -275,6 +275,13 @@ const mainRoutes: Routes = [
     loadComponent: () => import('./features/admin/admin.component').then((m) => m.AdminComponent),
   },
   {
+    path: 'video',
+    loadComponent: () =>
+      import('./features/home/product-video-page.component').then(
+        (m) => m.ProductVideoPageComponent,
+      ),
+  },
+  {
     path: 'help',
     loadComponent: () => import('./features/help/help.component').then((m) => m.HelpComponent),
   },

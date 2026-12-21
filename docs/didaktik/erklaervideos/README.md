@@ -12,7 +12,19 @@ Jedes Thema hat ein eigenes Gemini Notebook. Die Titel verlinken auf die jeweili
 | 6   | [Tempo-Feedback](tempo-feedback/01-quelle.md)               | Wann sollte ich langsamer werden?                        | Einrichtung der Tempo-Abfrage            | [Steuerung](tempo-feedback/02-steuerungs-prompt.md) · [Prüfung](tempo-feedback/03-pruefanweisung.md)               |
 | 7   | [Nachbesprechungsplan](nachbesprechungsplan/01-quelle.md)   | Was sollte ich in der nächsten Veranstaltung aufgreifen? | Gesamtauswertung beim PDF-Download       | [Steuerung](nachbesprechungsplan/02-steuerungs-prompt.md) · [Prüfung](nachbesprechungsplan/03-pruefanweisung.md)   |
 
-## Von der Quelle zum Video
+## Produktfilm für Lehrkräfte und Moderierende
+
+Der deutschsprachige [Produktüberblick](produktueberblick/01-quelle.md) verbindet Quiz, Q&A und Blitzlicht in einer Veranstaltung. Der [Steuerungs-Prompt](produktueberblick/02-steuerungs-prompt.md) ist für das längere Erklärvideo ausgelegt. Die [Prüfanweisung](produktueberblick/03-pruefanweisung.md) enthält das Feedback zum Produktionsplan und die Abnahme des Schnitts.
+
+Auf der deutschen Startseite öffnet »arsnova im Video« den Querformat-Player mit Untertiteln und Transkript. Die MP4 wird erst beim Abspielen angefordert. Das Schließen führt zur Startseite zurück. Der anschließende Selbstversuch beginnt dort mit »Blitzlicht starten«. Die anderen Sprachen bleiben bis zur jeweiligen Freigabe ohne Filmeinstieg.
+
+### Videoseite und Auffindbarkeit
+
+Der Link führt zu [arsnova im Video](https://arsnova.eu/de/video/). Ein normaler Klick in der App öffnet den Dialog. In einem neuen Tab und ohne JavaScript führt der Link zur vorgerenderten Wiedergabeseite. Sie enthält einen nativen Player, das Transkript und ein `VideoObject`. Nur die deutsche Fassung ist zur Indexierung vorgesehen.
+
+Bei einem neuen Schnitt Dateiversion, Laufzeit, Veröffentlichungsdatum und Vorschau in `apps/frontend/src/app/core/product-film.ts` und die entsprechenden Felder in `apps/frontend/src/sitemap.xml` prüfen. MP4, WebP und WebVTT liegen unter `apps/frontend/src/assets/videos/product-overview/`. Den Begleittext in `features/home/product-video.ts` mit der Tonspur abgleichen. Beim lokalisierten Build die HTML-Datei unter `de/video/index.html` prüfen. Nach Veröffentlichung die kanonische URL und das Video in der Google Search Console prüfen. Ein Suchtreffer mit Vorschau ist nicht garantiert.
+
+## Von der Quelle zum Kurzvideo
 
 1. Nur die jeweilige `01-quelle.md` als Quelle auswählen. Die beiden anderen Dokumente steuern die Produktion. Private Notebook-Links und Rohdateien bleiben außerhalb des Repositories.
 2. Deutsch, Englisch (UK), Französisch, Spanisch und Italienisch einzeln im Studio einstellen. Pro Fassung die Bezeichnungen aus der jeweiligen Sprachtabelle übernehmen. Bei abweichender Sprache der Produzentenanmerkungen die tatsächliche Videoausgabe separat kontrollieren.
