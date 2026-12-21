@@ -14,7 +14,7 @@ Für jeden Befund Zeitmarke, gehörte Aussage, sichtbare Darstellung, Korrektur 
 
 - [ ] **Einstieg.** Die ersten Sekunden stellen die Zuschauer vor eine Entscheidung. Die Nenner erscheinen nach der zweiten Abstimmung. Keine animierte Zahl oder Vorschau verrät die Lösung.
 - [ ] **Zugang.** Die App heißt arsnova.eu. Sechs Stellen beim Session-Code, Teilnahme-QR und Steuerung sauber trennen. Ein Kanal genügt. Weitere Formate werden in derselben Session aktiviert.
-- [ ] **Quiz.** Sicherheit erst nach der Antwort, freiwillig als Funktion aktiviert, ohne Punktewirkung. Erst Einzelwahl, dann Gespräch, dann Einzelwahl zur gleichen Frage. Kein automatischer Lernnachweis. Der Kompass liefert Hinweise nach Freigabe.
+- [ ] **Quiz.** Die Lehrkraft kann die Skala im Editor aktivieren. Dann ist die Angabe von 1 bis 5 nach der Antwortauswahl und vor dem Absenden Pflicht. Sie hat keine Punktewirkung. Erst Einzelwahl, dann Gespräch, dann Einzelwahl zur gleichen Frage. Kein automatischer Lernnachweis. Der Kompass liefert Hinweise nach Freigabe.
 - [ ] **Rechnung.** 18 von 30 ergeben 60 Prozent, 8 von 10 ergeben 80 Prozent. A hat die größere Anzahl, B den größeren Anteil. Keine Annahme über Nichtabstimmende. In drei Zehnergruppen müssen insgesamt genau 18 Plätze markiert sein.
 - [ ] **Q&A.** Mindestens eine Frage ändert das weitere Vorgehen. Bewertung der Frage und Haltung zum Sachverhalt auseinanderhalten. Themenansicht nur bei Verfügbarkeit. Auch die Moderation ohne vorbereitetes Quiz kommt vor.
 - [ ] **Blitzlicht.** Tempo als Format des dritten Kanals erklären. Die vier Rückmeldungen stimmen mit der App überein. Keine automatische Verständnismessung. Auf Rückmeldungen folgt eine sichtbare Intervention.

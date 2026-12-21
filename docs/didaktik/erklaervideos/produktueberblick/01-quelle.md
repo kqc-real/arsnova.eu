@@ -20,7 +20,7 @@ Die Steuerung bleibt bei dir. Über die Präsentationsansicht zeigst du der Grup
 
 Zurück zu den achtzehn und den acht. Auf den Handys steht deine Frage, dieses Mal ganz genau formuliert. »In welchem Raum ist der Anteil der Ja-Stimmen höher?« Zur Wahl stehen »Raum A«, »Raum B« und »Mit diesen Angaben nicht entscheidbar«. In Raum A gab es achtzehn Ja-Stimmen, in Raum B acht. Mehr verrätst du noch nicht.
 
-Lass alle erst einmal für sich entscheiden. Wenn du bei dieser Frage die Selbsteinschätzung aktiviert hast, geben die Teilnehmenden nach ihrer Antwort zusätzlich an, wie sicher sie sind. Die Skala reicht von eins bis fünf. Das verändert die Punktzahl nicht.
+Lass alle erst einmal für sich entscheiden. Du kannst die Selbsteinschätzung im Quiz-Editor für diese Frage aktivieren. Dann müssen die Teilnehmenden nach der Antwortauswahl und vor dem Absenden angeben, wie sicher sie sind. Die Skala reicht von eins bis fünf. Das verändert die Punktzahl nicht.
 
 Stell dir vor, die Antworten verteilen sich auf mehrere Möglichkeiten. Jetzt könntest du die Lösung zeigen. Versuch einmal etwas anderes. Nutze Peer Instruction mit zwei Abstimmungsrunden. Halte die Auflösung zurück und sag zur Gruppe »Überzeugt euch gegenseitig. Welche Information müsste ich euch noch geben?«
 

@@ -45,7 +45,7 @@ Und dann tippst du auf deinem Handy einfach mal auf »Vielleicht«. Und schau di
   },
   en: {
     visualNote:
-      'The optional confidence scale appears after each answer and has no effect on points. Choose “Expand session” to add another channel. Three rows of ten squares each have six highlighted squares. To download a PDF after the session, enable the assessment in the quiz first.',
+      'If you enable the confidence scale in the question editor, participants must select a value from 1 to 5 after choosing an answer and before submitting it. This has no effect on points. Choose “Expand session” to add another channel. Three rows of ten squares each have six highlighted squares. To download a PDF after the session, enable the assessment in the quiz first.',
     transcript: `18 say yes in room A and 8 in room B. Which room shows more support? I want you to take a deliberate pause and decide right now before we go any further. Really think about it. Is it the first room or the second? Commit to your answer. Is there something missing from this picture? You know, in a typical workshop setting, someone usually shouts confidently for the first room because, well, 18 is clearly larger than eight.
 
 But as a facilitator, you absolutely need to know if there's an entirely different answer hiding in plain sight. Are people just nodding superficially in the front row whilst someone at the back disengages entirely? How do you know what the room actually understands rather than what they just parrot back to you?
@@ -82,7 +82,7 @@ It really is that simple. The next time you're standing in front of a room facin
   },
   fr: {
     visualNote:
-      'Après avoir répondu, les participants indiquent leur niveau de confiance. « Ajouter une activité » permet d’ouvrir le forum Q&R dans la même session. Le feedback express peut être modifié. Chaque rangée montre six cases marquées sur dix. Pour le rapport PDF, activez l’évaluation dans le quiz avant la session.',
+      'Si vous activez cette échelle dans l’éditeur de questions, les participants doivent indiquer leur niveau de confiance de 1 à 5 après avoir choisi leur réponse et avant de l’envoyer. « Ajouter une activité » permet d’ouvrir le forum Q&R dans la même session. Le feedback express peut être modifié. Chaque rangée montre six cases marquées sur dix. Pour le rapport PDF, activez l’évaluation dans le quiz avant la session.',
     transcript: `18 personnes disent oui dans la salle A, et dans la salle B, elles ne sont que 8. Alors, d'après vous, laquelle de ces deux salles montre le plus grand soutien ? Prenez un petit instant pour trancher dans votre tête avant qu'on continue. Est-ce que c'est la salle A, la salle B ? Ou bien, est-ce qu'il ne manquerait pas un détail absolument crucial ici ?
 
 Première étape, l'énigme des deux salles, et ce qui se cache au-delà des apparences. On a tous connu ça en animant un atelier ou une formation, n'est-ce pas ? On pose une question, et paf, au premier rang, quelqu'un lâche avec aplomb, bah, dans la salle A, évidemment, 18, c'est plus grand que 8. Le truc, c'est de savoir si on doit s'arrêter à cette première réponse ultra-confiante.
@@ -123,7 +123,7 @@ Ensuite, avec le téléphone, vous scannez le QR-code de participation affiché 
   },
   es: {
     visualNote:
-      'Tras responder, se puede indicar el nivel de confianza sin cambiar la puntuación. «Ampliar la sesión» permite añadir preguntas y respuestas. En el gráfico hay seis casillas marcadas en cada fila de diez. Para descargar el PDF al terminar la sesión, activa antes la evaluación en el cuestionario.',
+      'Al preparar la pregunta en el editor, puedes activar la escala de confianza. Si la activas, cada participante debe indicar un valor del 1 al 5 después de elegir la respuesta y antes de enviarla. La puntuación no cambia. «Ampliar la sesión» permite añadir preguntas y respuestas. En el gráfico hay seis casillas marcadas en cada fila de diez. Para descargar el PDF al terminar la sesión, activa antes la evaluación en el cuestionario.',
     transcript: `arsnova.eu. La pregunta que cambia la sala. 18 personas dicen sí en la sala A. En la sala B, justo al lado, solo 8 personas dicen sí. Entonces, ¿qué sala muestra más apoyo? Vamos a hacer una pequeña pausa mental para pensarlo. ¿Será la sala A, quizás la B, o a lo mejor falta algún dato clave en estos números para poder tomar una decisión?
 
 Sección 1. El Dilema de los Números. Fíjate, imagina que estás moderando un taller o un seminario y lanzas exactamente esta misma pregunta usando arsnova.eu, directamente en tu navegador. Alguien levanta la mano, con total convicción y afirma que la sala A es la ganadora indudable, porque claro, 18 siempre será más que 8.
@@ -132,15 +132,15 @@ Pero quedarse con esa primera impresión es un error. Para resolver este debate 
 
 Y ya está. Con ese único acceso instantáneo, abres tres canales de interacción simultáneos. Sección 2. Votación y debate entre pares. Para desafiar esa intuición inicial del grupo, el truco está en configurar el cuestionario de forma estratégica. Lanzas la pregunta ¿En qué sala es mayor la proporción de votos?
 
-Y las opciones son la sala A, la sala B y una tercera alternativa que es vital. Faltan datos para decidir. Además, después de que respondan, el sistema te permite habilitar de forma opcional una escala del 1 al 5. Es simplemente para que indiquen su nivel de seguridad sobre la respuesta, sin que esto afecte para nada a los puntos que consigan.
+Y las opciones son la sala A, la sala B y una tercera alternativa que es vital. Faltan datos para decidir. Al preparar la pregunta en el editor, puedes activar la escala de confianza. Si la activas, tras elegir su respuesta, cada participante debe indicar su nivel de confianza del uno al cinco antes de enviarla.
 
-Y aquí es súper importante tener clara esta premisa. Un autoinforme no puede diagnosticar el conocimiento. Es decir, que gran parte de la sala marque un 5 en su nivel de confianza viene genial para leer el ambiente, pero una alta seguridad personal nunca equivale a tener la respuesta correcta. Lo que de verdad necesitas son pruebas de que han comprendido el problema.
+La puntuación no cambia. Y aquí es súper importante tener clara esta premisa. Un autoinforme no puede diagnosticar el conocimiento. Es decir, que gran parte de la sala marque un 5 en su nivel de confianza viene genial para leer el ambiente, pero una alta seguridad personal nunca equivale a tener la respuesta correcta.
 
-Y para conseguir esa evidencia real, la mejor técnica es aplicar la instrucción entre pares paso a paso. Primero pides una votación individual silenciosa. Después, y esto es clave, sin revelar todavía cuál es la opción correcta, invitas al grupo a debatir. Les pides que intenten convencerse mutuamente y que busquen juntos qué información podría faltar.
+Lo que de verdad necesitas son pruebas de que han comprendido el problema. Y para conseguir esa evidencia real, la mejor técnica es aplicar la instrucción entre pares paso a paso. Primero pides una votación individual silenciosa. Después, y esto es clave, sin revelar todavía cuál es la opción correcta, invitas al grupo a debatir.
 
-Y finalmente lanzas una segunda votación individual. Y justo aquí es donde revelas el secreto del enigma. Resulta que en la sala A había 30 personas en total, mientras que en la sala B solo había 10. Claro, de pronto las matemáticas cambian por completo la perspectiva. 18 votos de un total de 30 equivalen a un 60%.
+Les pides que intenten convencerse mutuamente y que busquen juntos qué información podría faltar. Y finalmente lanzas una segunda votación individual. Y justo aquí es donde revelas el secreto del enigma. Resulta que en la sala A había 30 personas en total, mientras que en la sala B solo había 10. Claro, de pronto las matemáticas cambian por completo la perspectiva.
 
-Sin embargo, 8 votos de un total de 10 representan un aplastante 80%. Así que sí, la sala A tenía más votos en bruto, pero la sala B muestra una proporción de apoyo muchísimo mayor. Fíjate cómo, gracias al debate, un simple choque de números se convierte en una lección clarísima sobre por qué el contexto lo es todo.
+18 votos de un total de 30 equivalen a un 60%. Sin embargo, 8 votos de un total de 10 representan un aplastante 80%. Así que sí, la sala A tenía más votos en bruto, pero la sala B muestra una proporción de apoyo muchísimo mayor. Fíjate cómo, gracias al debate, un simple choque de números se convierte en una lección clarísima sobre por qué el contexto lo es todo.
 
 Sección 3. Preguntas detrás de las respuestas. Dentro de esa misma sesión puedes usar la función de ampliar la sesión para añadir al instante un canal de preguntas y respuestas. Una vez resuelto el problema de los porcentajes es de lo más normal que alguien quiera profundizar y preguntar, oye, ¿qué pasa con las personas que no votaron?
 
@@ -160,7 +160,7 @@ Sabiendo ahora lo fácil que es convertir un monólogo aburrido en un diálogo r
   },
   it: {
     visualNote:
-      'Dopo aver risposto, ciascuno può indicare il proprio grado di sicurezza senza modificare il punteggio. «Amplia la sessione» permette di aggiungere il canale delle domande. Il grafico mostra tre righe di dieci caselle, con sei caselle evidenziate per riga. Per il PDF, attiva prima la valutazione nel quiz.',
+      'Quando preparate la domanda nell’editor, potete attivare la scala di sicurezza. Se è attiva, chi vota deve indicare un valore da 1 a 5 dopo aver scelto la risposta e prima di inviarla. Il punteggio non cambia. «Amplia la sessione» permette di aggiungere il canale delle domande. Il grafico mostra tre righe di dieci caselle, con sei caselle evidenziate per riga. Per il PDF, attiva prima la valutazione nel quiz.',
     transcript: `Immaginate di essere alla guida di un seminario, o magari di un workshop operativo, e state valutando due importanti progetti pilota. Diciamo che 18 persone dicono sì nella stanza A, nella stanza B invece solo 8 dicono sì. La domanda per voi è questa, in quale stanza l’approvazione è maggiore? Sarà la stanza A, visto che ha 18 voti?
 
 Sarà la stanza B o forse i dati sono insufficienti? Prendetevi un secondo per pensarci. Di solito in queste situazioni c'è sempre qualcuno nel pubblico che alza la mano d’istinto dicendo a voce alta, «Ma nella stanza A, ovviamente!» E voi come facilitatori che fate? Accettate questa risposta veloce e andate avanti?
@@ -171,7 +171,7 @@ Per fortuna, il processo è incredibilmente fluido e si svolge interamente in un
 
 I partecipanti devono solo scansionare il QR code di partecipazione, oppure inserire un rapido codice di sei caratteri. In un attimo, senza il minimo stress e senza perdite di tempo, sono tutti connessi. Il quiz interattivo. Prima decidere, poi spiegare. Passiamo a vedere come questo si sviluppa sulla piattaforma.
 
-Invece di svelare subito la soluzione all'enigma delle due stanze, la mossa vincente è lanciare la domanda come un quiz interattivo e mi raccomando assicuratevi di includere sempre l'opzione dati insufficienti. Un'altra cosa fantastica è che potete chiedere ai votanti di indicare, in modo del tutto opzionale, il loro livello di sicurezza sulla risposta, usando una semplice scala da 1 a 5.
+Invece di svelare subito la soluzione all'enigma delle due stanze, la mossa vincente è lanciare la domanda come un quiz interattivo e mi raccomando assicuratevi di includere sempre l'opzione dati insufficienti. Quando preparate la domanda, potete attivare la scala di sicurezza. In questo caso, prima di inviare la risposta, chi vota deve indicare quanto si sente sicuro da uno a cinque.
 
 Perché farlo? Perché vi mostra non solo cosa pensa la sala, ma quanto ne sono intimamente convinti. Bisogna però fare una precisazione molto onesta qui. Questo livello di sicurezza non influisce minimamente sui punteggi e un'autovalutazione del genere non può ovviamente diagnosticare la reale conoscenza di una persona.
 

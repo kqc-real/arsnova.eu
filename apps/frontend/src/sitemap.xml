@@ -61,10 +61,10 @@
     <xhtml:link rel="alternate" hreflang="it" href="https://arsnova.eu/it/video/" />
     <xhtml:link rel="alternate" hreflang="x-default" href="https://arsnova.eu/de/video/" />
     <video:video>
-      <video:thumbnail_loc>https://arsnova.eu/es/assets/videos/product-overview/es-v1.webp</video:thumbnail_loc>
+      <video:thumbnail_loc>https://arsnova.eu/es/assets/videos/product-overview/es-v2.webp</video:thumbnail_loc>
       <video:title>arsnova en vídeo – Cuestionario, Q&amp;A y sondeo rápido</video:title>
       <video:description>¿Qué haces cuando una pregunta divide al grupo? Descubre cómo combinar el cuestionario, las preguntas y el sondeo rápido en una sesión. Pruébalo con tu portátil y tu móvil.</video:description>
-      <video:content_loc>https://arsnova.eu/es/assets/videos/product-overview/es-v1.mp4</video:content_loc>
+      <video:content_loc>https://arsnova.eu/es/assets/videos/product-overview/es-v2.mp4</video:content_loc>
       <video:duration>366</video:duration>
     </video:video>
   </url>
@@ -78,11 +78,11 @@
     <xhtml:link rel="alternate" hreflang="it" href="https://arsnova.eu/it/video/" />
     <xhtml:link rel="alternate" hreflang="x-default" href="https://arsnova.eu/de/video/" />
     <video:video>
-      <video:thumbnail_loc>https://arsnova.eu/it/assets/videos/product-overview/it-v1.webp</video:thumbnail_loc>
+      <video:thumbnail_loc>https://arsnova.eu/it/assets/videos/product-overview/it-v2.webp</video:thumbnail_loc>
       <video:title>arsnova in video – Quiz, Q&amp;A e sondaggio rapido</video:title>
       <video:description>Come reagisci quando una domanda divide il gruppo? Scopri come usare quiz, Q&amp;A e sondaggio rapido nella stessa sessione. Poi fai una prova con il portatile e lo smartphone.</video:description>
-      <video:content_loc>https://arsnova.eu/it/assets/videos/product-overview/it-v1.mp4</video:content_loc>
-      <video:duration>430</video:duration>
+      <video:content_loc>https://arsnova.eu/it/assets/videos/product-overview/it-v2.mp4</video:content_loc>
+      <video:duration>433</video:duration>
     </video:video>
   </url>
   <url>

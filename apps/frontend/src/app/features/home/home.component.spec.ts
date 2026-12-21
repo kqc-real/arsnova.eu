@@ -300,9 +300,35 @@ describe('HomeComponent', () => {
     );
   });
 
+  it.each([
+    [
+      'es',
+      'Al preparar la pregunta en el editor',
+      'cada participante debe indicar',
+      'antes de enviarla',
+      'después de que respondan',
+    ],
+    [
+      'it',
+      'Quando preparate la domanda',
+      'chi vota deve indicare',
+      'prima di inviare la risposta',
+      'in modo del tutto opzionale',
+    ],
+  ] as const)(
+    'erklärt in %s die optionale Aktivierung und Pflichtangabe vor dem Absenden',
+    (locale, setup, required, timing, obsolete) => {
+      const { transcript } = productVideoFor(locale);
+      expect(transcript).toContain(setup);
+      expect(transcript).toContain(required);
+      expect(transcript).toContain(timing);
+      expect(transcript).not.toContain(obsolete);
+    },
+  );
+
   it.each(SUPPORTED_LOCALES)('liefert Poster, Film und passende Untertitel für %s', (locale) => {
     const productVideo = productVideoFor(locale);
-    expect(productVideo.file).toBe('product-overview/' + locale + '-v1');
+    expect(productVideo.file).toMatch(new RegExp('^product-overview/' + locale + '-v[1-9]\\d*$'));
     expect(productVideo.seconds).toBeGreaterThanOrEqual(360);
     expect(productVideo.seconds).toBeLessThanOrEqual(480);
     expect(productVideo.visualNote.length).toBeGreaterThan(50);

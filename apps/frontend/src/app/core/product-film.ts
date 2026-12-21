@@ -67,9 +67,9 @@ export const productFilms = {
     track: 'Español',
     language: 'es-ES',
     locale: 'es',
-    file: 'product-overview/es-v1',
+    file: 'product-overview/es-v2',
     seconds: 366,
-    uploadDate: '2026-12-21T10:13:02+01:00',
+    uploadDate: '2026-12-21T12:21:47+01:00',
   },
   it: {
     button: 'arsnova in video',
@@ -81,8 +81,8 @@ export const productFilms = {
     track: 'Italiano',
     language: 'it-IT',
     locale: 'it',
-    file: 'product-overview/it-v1',
-    seconds: 430,
-    uploadDate: '2026-12-21T10:13:48+01:00',
+    file: 'product-overview/it-v2',
+    seconds: 433,
+    uploadDate: '2026-12-21T12:22:02+01:00',
   },
 } as const satisfies Record<SupportedLocale, ProductFilm>;
