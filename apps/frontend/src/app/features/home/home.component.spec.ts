@@ -369,12 +369,13 @@ describe('HomeComponent', () => {
     fixture.detectChanges();
     const button = fixture.nativeElement.querySelector('.home-product-video');
     expect(button.getAttribute('href')).toBe('video/');
-    expect(button.textContent).toContain(
-      clip.title +
-        ' · ' +
-        Math.floor(clip.seconds / 60) +
-        ':' +
-        String(clip.seconds % 60).padStart(2, '0'),
+    const podcast = fixture.nativeElement.querySelector('.home-media .home-podcast');
+    expect(podcast.getAttribute('href')).toBe('podcast/');
+    expect(podcast.textContent).toContain(locale === 'es' ? 'Pódcast' : 'Podcast');
+    expect(fixture.nativeElement.querySelector('audio')).toBeNull();
+    expect(button.querySelector('.home-media-long').textContent).toBe(clip.title);
+    expect(button.querySelector('.home-media-time').textContent).toContain(
+      '· ' + Math.floor(clip.seconds / 60) + ':' + String(clip.seconds % 60).padStart(2, '0'),
     );
     expect(fixture.nativeElement.querySelector('video')).toBeNull();
     expect(matDialogMock.open).not.toHaveBeenCalled();

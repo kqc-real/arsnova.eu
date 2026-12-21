@@ -24,6 +24,14 @@ Der Link führt zu [arsnova im Video](https://arsnova.eu/de/video/). Ein normale
 
 Bei einem neuen Schnitt Dateiversion, Laufzeit, Veröffentlichungsdatum und Vorschau in `apps/frontend/src/app/core/product-film.ts` und die entsprechenden Felder in `apps/frontend/src/sitemap.xml` prüfen. MP4, WebP und WebVTT liegen unter `apps/frontend/src/assets/videos/product-overview/`. Den Begleittext in `features/home/product-video.ts` mit der Tonspur abgleichen. Beim lokalisierten Build alle fünf HTML-Dateien unter `<sprache>/video/index.html` prüfen. Nach Veröffentlichung die kanonische URL und das Video in der Google Search Console prüfen. Ein Suchtreffer mit Vorschau ist nicht garantiert.
 
+## Podcast zum Produkt
+
+Neben dem Video führt ein normaler Link auf die lokalisierte Seite `/<sprache>/podcast/`. Der native Player lädt die Folge erst bei Bedarf. Der Produktionsbuild rendert Titel, Beschreibung und aufklappbares, redaktionell korrigiertes Transkript in das HTML. Die Originalstimmen stammen aus Gemini Notebook. Fachliche Korrekturen betreffen ausschließlich die Lesefassung. Das Attribut `data-media-transcript` schützt den Wortlaut beim Anpassen der Instanzdomain. Die englische Aufnahme hat amerikanische Aussprache. Die Sprachangabe für das Audio lautet `en`.
+
+Bei einer neuen Fassung die versionierte M4A-Datei unter `apps/frontend/src/assets/podcasts/`, Laufzeit und Dateipfad in `core/podcast.ts` sowie den passenden Eintrag in `features/home/podcast-transcripts.json` gemeinsam aktualisieren. Eigennamen, Zahlen, Zeitbezüge und Aussagen über die Mitbewerber gegen die Aufnahme und Primärquellen prüfen. Die Medien sind vom Service-Worker-Cache ausgenommen.
+
+Nach dem lokalisierten Build für alle fünf Sprachfassungen den Direktaufruf ohne JavaScript, die Rücknavigation, `canonical`, die Sprachverweise, die Sitemap und die Übereinstimmung von `PodcastEpisode` und `AudioObject` mit dem Player prüfen. Die Audiodatei muss mit `audio/mp4` ausgeliefert werden und Bytebereichsanfragen unterstützen. Nach dem Deployment die URLs in der Google Search Console prüfen. Google entscheidet über Indexierung und Darstellung.
+
 ## Von der Quelle zum Kurzvideo
 
 1. Nur die jeweilige `01-quelle.md` als Quelle auswählen. Die beiden anderen Dokumente steuern die Produktion. Private Notebook-Links und Rohdateien bleiben außerhalb des Repositories.

@@ -27,7 +27,7 @@ import {
 const seoFiles = ['robots.txt', 'sitemap.xml'] as const;
 const buildMeta = /<meta name="arsnova-pwa-build" content="[a-f0-9]+">/g;
 const instanceCopy =
-  /<app-news-archive-page\b[\s\S]*?<\/app-news-archive-page>|<script\b[^>]*\bid="ng-state"[^>]*>[\s\S]*?<\/script>|https:\/\/(?:www\.)?arsnova\.eu(?![\w-]|\.[\w-])|(?<![@./\w-])arsnova\.eu(?![\w-]|\.[\w-])/g;
+  /<(details|p)\b[^>]*\sdata-media-transcript(?=[\s=>])[^>]*>[\s\S]*?<\/\1>|<app-news-archive-page\b[\s\S]*?<\/app-news-archive-page>|<script\b[^>]*\bid="ng-state"[^>]*>[\s\S]*?<\/script>|https:\/\/(?:www\.)?arsnova\.eu(?![\w-]|\.[\w-])|(?<![@./\w-])arsnova\.eu(?![\w-]|\.[\w-])/g;
 const instanceInfoLink = /<a\b[^>]*\sdata-instance-info-link(?=[\s=>])[^>]*>/g;
 
 function brandDocument(text: string, instanceOrigin: string): string {

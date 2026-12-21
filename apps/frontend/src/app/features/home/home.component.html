@@ -44,16 +44,24 @@
           In der EU gehostet
         </li>
       </ul>
-      <a
-        href="video/"
-        class="home-product-video"
-        matButton="filled"
-        aria-haspopup="dialog"
-        (click)="openOverview($event)"
-      >
-        <mat-icon aria-hidden="true">play_circle</mat-icon>
-        {{ overview.title }} · {{ overviewDuration }}
-      </a>
+      <div class="home-media">
+        <a
+          href="video/"
+          class="home-product-video"
+          matButton="filled"
+          aria-haspopup="dialog"
+          (click)="openOverview($event)"
+        >
+          <mat-icon aria-hidden="true">play_circle</mat-icon>
+          <span class="home-media-long">{{ overview.title }}</span>
+          <span class="home-media-short" i18n="@@compassVideo.video">Video</span>
+          <span class="home-media-time"> · {{ overviewDuration }}</span>
+        </a>
+        <a href="podcast/" class="home-podcast" matButton="outlined">
+          <mat-icon aria-hidden="true">headphones</mat-icon>
+          {{ podcastLabel }}<span class="home-media-time"> · {{ podcastDuration }}</span>
+        </a>
+      </div>
     </section>
 
     <mat-card

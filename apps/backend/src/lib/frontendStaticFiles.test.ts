@@ -66,6 +66,14 @@ describe('Frontend-Dateien vor dem SPA-Fallback', () => {
     await writeFile(join(frontendDist, 'de/chunk-TEST.js'), 'export {};');
     const variantDist = join(frontendDist, 'instance');
     await mkdir(join(frontendDist, 'de/news-archive'), { recursive: true });
+    await mkdir(join(frontendDist, 'de/podcast'), { recursive: true });
+    await writeFile(
+      join(frontendDist, 'de/podcast/index.html'),
+      `<head><link rel="canonical" href="https://arsnova.eu/de/podcast/">
+      <script type="application/ld+json">{"contentUrl":"https://arsnova.eu/de/assets/podcasts/de-v1.m4a"}</script></head>
+      <details class="episode" data-media-transcript=""><summary>Transkript</summary><p>Die Geschichte von arsnova.eu</p><p>https://arsnova.eu</p></details>
+      <p data-media-transcript>Film über arsnova.eu</p><p>Zurück zu arsnova.eu</p>`,
+    );
     await writeFile(join(frontendDist, 'index.html'), '<title>arsnova.eu</title>');
     await writeFile(
       join(frontendDist, appShellUrl),
@@ -385,6 +393,15 @@ describe('Frontend-Dateien vor dem SPA-Fallback', () => {
     const retry = await fetch(url);
     expect(retry.status).toBe(200);
     expect(await retry.text()).toBe('%PDF-1.7');
+  });
+
+  it('erhält den Wortlaut von Transkripten und passt Medien- und Seiten-URLs an', async () => {
+    const html = await (await fetch(`${baseUrl}/de/podcast/`)).text();
+    expect(html).toContain(`rel="canonical" href="${instanceOrigin}/de/podcast/"`);
+    expect(html).toContain(`"contentUrl":"${instanceOrigin}/de/assets/podcasts/de-v1.m4a"`);
+    expect(html).toContain('<p>Die Geschichte von arsnova.eu</p><p>https://arsnova.eu</p>');
+    expect(html).toContain('Film über arsnova.eu');
+    expect(html).toContain('<p>Zurück zu training.example.org</p>');
   });
 
   it('setzt bei vorgerenderten News instanzbezogene Links und erhält die Kontaktadresse', async () => {

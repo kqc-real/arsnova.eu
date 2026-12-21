@@ -34,7 +34,7 @@ import { productVideoFor } from './product-video';
         Die geschilderte Lehrsituation und die Abstimmungsergebnisse sind fiktiv.
       </p>
       <p>{{ clip.visualNote }}</p>
-      <p>{{ clip.transcript }}</p>
+      <p data-media-transcript>{{ clip.transcript }}</p>
     </details>
   </article>`,
   styles: `
