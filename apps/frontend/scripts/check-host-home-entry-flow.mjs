@@ -171,6 +171,8 @@ async function withHome(page, sample, label, run) {
     await page.locator('.home-scenario').evaluate(async (group) => {
       await group.ownerDocument.fonts.ready;
     });
+    assert.equal(await page.locator('.top-toolbar__menu-btn').isVisible(), sample.width < 600);
+    assert.equal(await page.locator('.top-toolbar__controls').isVisible(), sample.width >= 600);
     const rows = await page
       .locator('.home-scenario__option')
       .evaluateAll((buttons) =>
