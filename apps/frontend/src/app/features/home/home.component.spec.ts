@@ -484,6 +484,27 @@ describe('HomeComponent', () => {
   });
 
   describe('Host-Szenario', () => {
+    it('wechselt die Gestaltung unter der Überschrift unabhängig von der Bereichswahl', () => {
+      const fixture = createHomeFixture();
+      fixture.detectChanges();
+      const root = fixture.nativeElement as HTMLElement;
+      const group = root.querySelector('.home-host-chooser > #home-host-title + .home-preset')!;
+      expect(group.nextElementSibling?.classList.contains('home-scenario')).toBe(true);
+      const buttons = group.querySelectorAll('button');
+      expect(buttons.length).toBe(2);
+      buttons[1].click();
+      fixture.detectChanges();
+      expect(fixture.componentInstance.themePreset.preset()).toBe('serious');
+      expect(buttons[1].getAttribute('aria-pressed')).toBe('true');
+      expect(fixture.componentInstance.activeHostPanel()).toBeNull();
+      root.querySelector<HTMLButtonElement>('#home-host-tab-qa')!.click();
+      buttons[0].click();
+      fixture.detectChanges();
+      expect(buttons[0].getAttribute('aria-pressed')).toBe('true');
+      expect(buttons[1].getAttribute('aria-pressed')).toBe('false');
+      expect(fixture.componentInstance.activeHostPanel()).toBe('EVENT');
+    });
+
     it('blendet anfangs keine Host-Karte ein und danach jeweils nur die gewählte', async () => {
       localStorage.setItem(
         'arsnova-host-scenario:v1',
@@ -2741,7 +2762,7 @@ describe('HomeComponent', () => {
         scss.indexOf('.home-host-intro {'),
       );
 
-      expect(dividerRule).toMatch(/margin:\s*0\.5rem auto/);
+      expect(dividerRule).toMatch(/margin:\s*0 auto/);
       expect(dividerRule).toMatch(/width:\s*min\(72%,\s*26rem\)/);
       expect(dividerRule).toMatch(
         /border-block-start:\s*1px solid[\s\S]*?color-mix\(in srgb,\s*var\(--mat-sys-outline\) 70%,\s*var\(--mat-sys-primary\)\)/,
@@ -2765,9 +2786,9 @@ describe('HomeComponent', () => {
       );
       expect(layout).toMatch(/\.home-main\s*\{[^}]*flex-direction:\s*column/);
       expect(compactLayout).toContain('padding-block-start: var(--home-extra-space)');
-      expect(compactLayout).toContain('gap: calc(0.55rem + var(--home-extra-space))');
+      expect(compactLayout).toContain('gap: calc(0.75rem + var(--home-extra-space))');
       expect(compactLayout).toMatch(
-        /\.home-host-chooser\s*\{[^}]*gap:\s*0[^}]*width:\s*min\(100%,\s*40rem\)/,
+        /\.home-host-chooser\s*\{[^}]*gap:\s*0\.875rem[^}]*width:\s*min\(100%,\s*40rem\)/,
       );
       expect(compactLayout).toMatch(
         /@media \(min-width: 600px\) and \(min-height: 600px\)\s*\{\s*\.home-scenario\s*\{[^}]*position:\s*sticky/,
@@ -2788,7 +2809,7 @@ describe('HomeComponent', () => {
         /:host\.route-home \.l-page:first-child\s*\{[^}]*margin-top:\s*0;/,
       );
       expect(desktopLayout).toMatch(
-        /\.home-hero-band\s*\{[^}]*margin-block:\s*3rem calc\(4rem - 1\.25rem\)[^}]*padding:\s*0\.75rem 1rem 0\.9rem/,
+        /\.home-hero-band\s*\{[^}]*margin-block:\s*calc\([^}]*var\(--home-section-gap\)[^}]*padding:\s*0\.75rem 1rem 0\.9rem/,
       );
       expect(desktopLayout).not.toMatch(
         /\.home-host-stack\s*\{[^}]*grid-template-columns:\s*repeat\(3,\s*minmax\(0,\s*1fr\)\)/,
@@ -2809,9 +2830,7 @@ describe('HomeComponent', () => {
       expect(desktopLayout).toMatch(
         /\.home-card#participant-entry\s*\{[^}]*max-width:\s*36rem[^}]*margin-inline:\s*auto/,
       );
-      expect(desktopLayout).toMatch(
-        /\.home-role-divider\s*\{[^}]*margin-top:\s*calc\(4rem - 1\.25rem\)[^}]*margin-bottom:\s*calc\(4rem - 1\.25rem - 0\.25rem\)/,
-      );
+      expect(desktopLayout).toMatch(/\.home-main\s*\{[^}]*gap:\s*clamp\([^)]*svh[^)]*\)/);
       expect(layout).not.toMatch(
         /\.home-main\s*\{[^}]*grid-template-columns:\s*repeat|\.home-main\s*\{[^}]*grid-template-columns:\s*minmax/,
       );
@@ -3053,7 +3072,7 @@ describe('HomeComponent', () => {
         /\.home-card\.home-card--create\.home-card--stage-side\s*\{[\s\S]*?var\(--mat-sys-tertiary-container\)/,
       );
       expect(scss).toMatch(
-        /:host-context\(html:not\(\.preset-playful\)\) \.home-card#participant-entry\s*\{[^}]*border-top:\s*3px solid var\(--mat-sys-primary\)/,
+        /:host-context\(html:not\(\.preset-playful\)\) \.home-card#participant-entry\s*\{[^}]*border-top-color:\s*var\(--mat-sys-primary\)[^}]*inset 0 2px var\(--mat-sys-primary\)/,
       );
       expect(scss).toMatch(
         /\.home-card--live\.home-card--stage-side\s*\{[^}]*surface-container-low/,

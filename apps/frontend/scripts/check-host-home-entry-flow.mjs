@@ -214,6 +214,10 @@ async function withHome(page, sample, label, run) {
         (await cardGap()) > initialGap,
         'Tall portrait tablets should have more space between cards',
       );
+      await page.setViewportSize({ width: 1168, height: 768 });
+      const landscapeGap = await cardGap();
+      await page.setViewportSize({ width: 1168, height: 1060 });
+      assert((await cardGap()) > landscapeGap, 'Use extra height in wide split-screen windows');
       await page.setViewportSize(viewport);
     }
     await run({ requests, sessions });
@@ -307,14 +311,60 @@ async function quickStarts(browser) {
   }
 }
 
+async function checkPresetPosition(page) {
+  const active = page.locator('.home-preset button[aria-pressed="true"]');
+  const original = await active.textContent();
+  const presetPosition = () =>
+    page.locator('.home-preset').evaluate((element) => {
+      const main = element.ownerDocument.getElementById('main-content');
+      return element.getBoundingClientRect().top + main.scrollTop;
+    });
+  const gaps = await page.evaluate(() => {
+    const rect = (selector) => document.querySelector(selector).getBoundingClientRect();
+    const card = rect('#participant-entry');
+    const divider = rect('.home-role-divider');
+    const title = rect('#home-host-title');
+    const preset = rect('.home-preset');
+    return [
+      card.top - rect('.home-hero-band').bottom,
+      divider.top - card.bottom,
+      title.top - divider.bottom,
+      preset.top - title.bottom,
+      rect('.home-scenario__options').top - preset.bottom,
+    ];
+  });
+  assert(Math.min(...gaps) >= 7, 'Keep sections and controls separated');
+  assert(
+    gaps.slice(0, 3).every((gap) => Math.abs(gap - gaps[0]) <= 1),
+    'Even section spacing',
+  );
+  assert(Math.abs(gaps[3] - gaps[4]) <= 1, 'Even spacing around the preset');
+  const initialTop = await presetPosition();
+  for (let change = 0; change < 2; change++) {
+    const next = page.locator('.home-preset button[aria-pressed="false"]');
+    const name = await next.textContent();
+    await next.click();
+    await eventually(
+      () => active.textContent(),
+      (text) => text === name,
+      'preset change',
+    );
+    await page.locator('.app-preset-snackbar__close').click();
+    assert(Math.abs((await presetPosition()) - initialTop) <= 1, 'Preset selection shifted');
+  }
+  assert.equal(await active.textContent(), original);
+}
+
 async function chooseEvent(page) {
   const eventChoice = page.locator('.home-scenario__option').nth(1);
   if (page.viewportSize().width === 320) {
     const classroomChoice = page.locator('.home-scenario__option').first();
     const quickChoice = page.locator('.home-scenario__option').nth(2);
 
+    await checkPresetPosition(page);
     // iPad-Mini-Breite: Die Zielkarte muss vollständig unter der fixierten Appbar beginnen.
     await page.setViewportSize({ width: 1024, height: 768 });
+    await checkPresetPosition(page);
     await classroomChoice.click();
     await expectCardBelowToolbar(page, '#home-host-quiz');
     await page.setViewportSize({ width: 320, height: 1000 });
@@ -351,11 +401,16 @@ async function chooseEvent(page) {
         .evaluateAll((elements) =>
           elements.map((element) => {
             const r = element.getBoundingClientRect();
-            return [r.x + scrollX, r.y + scrollY, r.width, r.height];
+            return [
+              r.x + scrollX,
+              r.y + element.ownerDocument.getElementById('main-content').scrollTop,
+              r.width,
+              r.height,
+            ];
           }),
         );
     const before = await geometry();
-    const toggles = page.locator('.top-toolbar__center .top-toolbar__toggles--preset button');
+    const toggles = page.locator('.home-preset button');
     await toggles.first().click();
     await page.waitForFunction(() => document.documentElement.classList.contains('preset-playful'));
     await page.evaluate(() => document.fonts.ready);

@@ -131,6 +131,17 @@ describe('TopToolbarComponent', () => {
     fixture.destroy();
   });
 
+  it('lässt auf der Startseite die Presets in Toolbar und Mobilmenü weg', () => {
+    const fixture = createToolbar();
+    fixture.componentRef.setInput('home', true);
+    fixture.componentInstance.toggleControlsMenu();
+    fixture.detectChanges();
+    const host = fixture.nativeElement as HTMLElement;
+    expect(host.querySelector('#top-toolbar-mobile .top-toolbar__toggles--theme')).toBeTruthy();
+    expect(host.querySelector('.top-toolbar__toggles--preset')).toBeNull();
+    fixture.destroy();
+  });
+
   it('sperrt nur die Preset-Auswahl auf Desktop und Mobil während der Teilnahme', () => {
     const fixture = createToolbar();
     const theme = TestBed.inject(ThemePresetService);

@@ -29,6 +29,7 @@
   width: var(--top-toolbar-width);
   max-width: 100%;
   padding-inline: 1rem;
+  border: 1px solid transparent;
   border-radius: var(--mat-sys-corner-extra-large);
   background: var(--mat-sys-surface-container);
   padding-block: 0.75rem;
