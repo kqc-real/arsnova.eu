@@ -58,7 +58,7 @@ describe('CompassVideoComponent', () => {
 
   it.each(
     (Object.keys(teachingVideos) as VideoTopic[]).flatMap((topic) =>
-      SUPPORTED_LOCALES.filter((locale) => teachingVideos[topic][locale]).map((locale) => ({
+      SUPPORTED_LOCALES.map((locale) => ({
         topic,
         locale,
       })),
@@ -68,6 +68,8 @@ describe('CompassVideoComponent', () => {
     fixture.componentRef.setInput('topic', topic);
     fixture.detectChanges();
     const clip = teachingVideos[topic][locale]!;
+    expect(clip).toBeDefined();
+    expect(clip.file).toMatch(new RegExp('^teaching/[a-z-]+-' + locale + '-v[0-9]+$'));
     expect(fixture.nativeElement.textContent).toContain(clip.question);
     const base = 'src/assets/videos/' + clip.file;
     for (const ext of ['mp4', 'webp']) expect(statSync(base + '.' + ext).size).toBeGreaterThan(0);
@@ -89,6 +91,11 @@ describe('CompassVideoComponent', () => {
   });
 
   it.each([
+    ['es', 'pace', 'Puedo seguir el ritmo', 'No puedo seguir el ritmo'],
+    ['es', 'cloud', 'Temas', 'si está disponible'],
+    ['es', 'controversy', '+16', 'de 0'],
+    ['fr', 'controversy', '+16', 'de 0'],
+    ['it', 'controversy', '+16', 'e 0'],
     ['fr', 'confidence', 'réponse est correcte', 'réponse est incorrecte'],
     ['fr', 'pace', 'Je suis le rythme', 'Je ne peux plus suivre'],
     [

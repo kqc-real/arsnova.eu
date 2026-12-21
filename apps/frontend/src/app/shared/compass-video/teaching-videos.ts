@@ -30,6 +30,22 @@ export const teachingVideos: Record<VideoTopic, Partial<Record<SupportedLocale, 
       transcript:
         'Collègues enseignants, voici un exemple fictif pour comprendre la méthode de la Peer Instruction. Regardez ces deux listes de tensions artérielles. Les mêmes patients ont été mesurés avant, puis après un traitement.\n\nLa question que vous leur posez est simple. Ces mesures sont-elles indépendantes ou appariées ? Faites d’abord voter chaque étudiant individuellement. Deux réponses différentes émergent, mais attention, gardez le silence sur la solution.\n\nLancez ensuite une discussion en binôme. Demandez à chacun de justifier son choix. Quelles valeurs s’associent ? Sur son papier, une étudiante relie logiquement les deux mesures d’une même personne.\n\nEt son voisin lui explique pourquoi l’ordre d’affichage des listes à lui seul ne prouve rien. Faites-les voter une seconde fois, individuellement, sur la même question.\n\nVia arsnova.eu, comparez simplement les deux répartitions globales. C’est maintenant que vous donnez la solution. Les mesures sont appariées puisqu’elles proviennent des mêmes individus.\n\nDemandez-leur l’argument décisif, car une répartition qui change ne prouve aucun apprentissage.',
     },
+    es: {
+      title: 'Peer Instruction',
+      question: '¿Por qué votar dos veces?',
+      file: 'teaching/peer-instruction-es-v1',
+      seconds: 60,
+      transcript:
+        'Imagina este ejemplo ficticio en tu clase. Muestras dos listas de presión arterial de los mismos pacientes, antes y después de un tratamiento. Y lanzas esta pregunta.\n\n¿Las mediciones son independientes o pareadas? Primer paso de la técnica Peer Instruction. Pides que cada alumno vote a solas. Surgen dos respuestas distintas en el aula, pero te guardas la solución temporalmente.\n\nAquí arranca el debate. Pides que justifiquen su elección en parejas. ¿Qué valores van juntos? Una alumna conecta en su papel las mediciones de una misma persona, mientras su compañero le explica que el simple orden de las listas no demuestra nada.\n\nTras debatir, vuelven a responder individualmente exactamente a la misma pregunta. A continuación, comparas cómo se distribuyen las respuestas de ambas rondas en arsnova.eu.\n\nPor fin, revelas la solución. Las mediciones son pareadas porque provienen exactamente de las mismas personas. Pero exiges el argumento clave, porque un simple cambio en los votos no demuestra aprendizaje real.',
+    },
+    it: {
+      title: 'Peer Instruction',
+      question: 'Perché votare due volte?',
+      file: 'teaching/peer-instruction-it-v1',
+      seconds: 55,
+      transcript:
+        'Esempio fittizio. Perché votare due volte? Mostra due elenchi con i valori della pressione misurata prima e dopo una terapia sulle stesse persone. Sono misure indipendenti o appaiate?\n\nCon Peer Instruction in arsnova.eu chiedi prima a ciascuno di votare da solo. Non rivelare la soluzione. Ora invita a discutere in coppia. Quali valori vanno insieme?\n\nUna studentessa collega le due misure della stessa persona. Un collega osserva che l’ordine delle righe, da solo, non basta. Fai votare di nuovo individualmente sulla stessa domanda.\n\nConfronta le distribuzioni delle risposte dei due turni, poi spiega la soluzione. Le misure sono appaiate perché riguardano le stesse persone. Chiedi quale argomento è stato decisivo.\n\nUn cambiamento nei voti, da solo, non dimostra che ci sia stato apprendimento.',
+    },
   },
   confidence: {
     de: {
@@ -58,6 +74,22 @@ export const teachingVideos: Record<VideoTopic, Partial<Record<SupportedLocale, 
       transcript:
         'Exemple fictif. Enseignants, comment différencier savoir et deviner ? Imaginez deux étudiants donnant la même bonne réponse. L’un peut la justifier, l’autre a deviné.\n\nLe résultat seul ne montre aucune différence. Activez alors la fonction « Confiance dans la réponse » sur arsnova.eu. Directement après l’envoi d’une réponse évaluable, vos étudiants indiquent leur niveau de certitude.\n\nL’échelle va de un à cinq. Les niveaux quatre et cinq sont élevés, mais seul le cinq représente le maximum. Cette indication ne modifie pas les points obtenus.\n\nUne courte justification peut aider, même si l’outil ne détectera jamais le hasard avec une certitude absolue. Quel cheminement de pensée a rendu ce choix si convaincant ?\n\nDemandez une justification. Seule l’explication rend le raisonnement palpable.',
     },
+    es: {
+      title: 'Seguridad en la respuesta',
+      question: '¿Cómo distinguir entre saber y adivinar?',
+      file: 'teaching/selbsteinschaetzung-es-v1',
+      seconds: 68,
+      transcript:
+        'Ejemplo ficticio. ¿Cómo usamos la seguridad en la respuesta de arsnova.eu para distinguir entre saber y adivinar? Imagina dos alumnos con la misma respuesta correcta.\n\nUno sabe argumentarla, el otro ha adivinado. Pero el resultado final no te muestra ninguna diferencia. Para averiguarlo, activa la función «Seguridad en la respuesta» en una pregunta evaluable.\n\nJusto después de enviar su opción, los alumnos indican cómo de seguros están. Se despliega una escala del uno al cinco. Los niveles cuatro y cinco marcan alta seguridad, aunque solo el cinco es el máximo.\n\nEsta autoevaluación no altera sus puntos. Al analizar los datos, destacan de inmediato las respuestas correctas con baja seguridad. Ahí ayuda dar una breve explicación, aunque queda la duda de si simplemente adivinaron.\n\nEl verdadero reto llega con el caso contrario. Respuestas incorrectas con seguridad de cuatro o cinco. ¿Qué hilo de pensamiento hizo que esa opción equivocada les resultara tan convincente?\n\nPide a la clase que justifique su elección y pon a prueba su lógica con una nueva tarea.',
+    },
+    it: {
+      title: 'Sicurezza nella risposta',
+      question: 'Come distinguere tra sapere e indovinare?',
+      file: 'teaching/selbsteinschaetzung-it-v1',
+      seconds: 51,
+      transcript:
+        'Esempio fittizio. Come distinguere la conoscenza da una risposta data a caso? Due studenti rispondono correttamente. Uno sa spiegare perché, l’altro ha indovinato.\n\nIl risultato da solo non basta. In arsnova.eu attiva «Sicurezza nella risposta» per una domanda valutabile. Subito dopo l’invio gli studenti indicano quanto sono sicuri, da uno a cinque.\n\nÈ un’autovalutazione e non cambia il punteggio. Quattro e cinque indicano sicurezza elevata. Solo cinque è il massimo. Una risposta corretta con poca sicurezza? Chiedi una breve spiegazione.\n\nNon puoi sapere se la persona ha indovinato. Una risposta sbagliata con sicurezza elevata? Chiedi quale ragionamento abbia reso così convincente quella scelta. Fai motivare la risposta e verifica il ragionamento con un nuovo esercizio.',
+    },
   },
   cloud: {
     de: {
@@ -84,6 +116,24 @@ export const teachingVideos: Record<VideoTopic, Partial<Record<SupportedLocale, 
       transcript:
         'Ceci est un exemple fictif. Vous vous demandez quels thèmes intéressent mon public ? Dans votre Q&A, deux questions se posent. La première, que faire des valeurs manquantes ?\n\nEt la seconde, comment gérer les lacunes dans le jeu de données ? En lisant les mots isolés, valeurs et lacunes sautent aux yeux. Ces deux questions pourraient parfaitement concerner le même problème.\n\nSur arsnova.eu, ouvrez le nuage de mots et passez à la vue « Thèmes ». Les contributions de sens proche se regroupent sous un titre possible, comme « Données manquantes ».\n\nMais attention, aucune garantie sur ce nom, ni sur une majorité selon la taille du texte. Lisez toujours les mots exacts, en effet, l’une pourrait concerner la collecte, et l’autre, l’analyse.\n\nDemandez alors, s’agit-il de la cause des lacunes ou du calcul ? Puis, choisissez votre exemple.',
     },
+    es: {
+      title: 'Nube de palabras',
+      question: '¿Qué temas interesan a mi público?',
+      file: 'teaching/semantische-wortwolke-es-v1',
+      seconds: 44,
+      visualNote:
+        'En la nube de palabras de las preguntas, elige «Temas» si está disponible. Tanto el nombre como la agrupación pueden variar.',
+      transcript:
+        '¿Qué temas preocupan a mi público? Aclaremos primero que esto es un ejemplo ficticio. Mirad estas dos dudas. ¿Qué hago con los valores faltantes? Y ¿cómo trato las lagunas en el conjunto de datos?\n\nSi leéis solo palabras sueltas como valores y lagunas, parece exactamente el mismo problema. Pero abrid arsnova.eu y cambiad de la vista a la pestaña de temas. Las aportaciones similares se agrupan.\n\nAquí aparece una categoría titulada «Datos faltantes». Ojo, este título no está garantizado. Y el tamaño de letra no demuestra una mayoría. Al leer el texto literal del grupo, descubrís el matiz crítico.\n\nAsí podéis preguntar con precisión. ¿Os referís a la causa de las lagunas o a su cálculo?',
+    },
+    it: {
+      title: 'Nuvola di parole',
+      question: 'Quali temi interessano il mio pubblico?',
+      file: 'teaching/semantische-wortwolke-it-v1',
+      seconds: 48,
+      transcript:
+        'Esempio fittizio. Quali temi interessano il mio pubblico? Nella sezione domande e risposte leggi «Che cosa faccio con i valori mancanti?» e «Come gestisco le lacune nei dati?».\n\nLe parole valori e lacune sono diverse, ma il problema potrebbe essere lo stesso. Apri la nuvola di parole delle domande in arsnova.eu. Se disponibile, passa da «Parole ed espressioni» a «Temi».\n\nDomande simili possono apparire insieme, per esempio sotto «Dati mancanti». Il gruppo e il nome potrebbero essere diversi. Leggi i testi originali. Una domanda potrebbe riguardare la raccolta dei dati e l’altra l’analisi.\n\nChiedi al pubblico «Vi interessa la causa delle lacune o il calcolo?». Scegli il prossimo esempio in base alle risposte.',
+    },
   },
   controversy: {
     de: {
@@ -101,6 +151,36 @@ export const teachingVideos: Record<VideoTopic, Partial<Record<SupportedLocale, 
       seconds: 70,
       transcript:
         "Fictional example. Which question deserves a discussion? Let's look at split votes. In your Q&A, with one minute left, do you clarify a frequently supported question or discuss differing positions?\n\nTake a deadline question with 18 for and 2 against. Compare that to an AI question with 10 for and 10 against. Both questions have exactly 20 votes on the exact same scale.\n\nThe AI question has a net vote balance of zero. But here, zero means active participation, not a lack of interest. When you choose split votes in arsnova.eu, it sorts the evenly divided AI question higher up the list.\n\nThese votes only evaluate the question. You can't derive a stance on AI, because the underlying reasons remain completely open. So resolve the deadline question quickly, then focus the remaining time on the divided topic.\n\nThen turn to the class and ask for arguments. Under what conditions would the use of AI be appropriate here?",
+    },
+    fr: {
+      title: 'Votes partagés',
+      question: 'Quelle question mérite un débat ?',
+      file: 'teaching/qa-kontroverse-fr-v1',
+      seconds: 49,
+      visualNote:
+        'Les votes portent sur les questions. Avec vingt votes par question, le solde est de +16 pour la date de rendu et de 0 pour l’usage de l’IA.',
+      transcript:
+        'Exemple fictif. En fin de cours, il ne vous reste qu’une minute de questions-réponses. Quelle question prioriser ? Celle massivement soutenue ou celle qui divise la classe ?\n\nPrenons la date de rendu. Dix-huit votes pour, deux contre. Face à elle, l’usage de l’intelligence artificielle, dix pour, dix contre. Les deux atteignent exactement vingt votes sur la même échelle.\n\nSur arsnova.eu, activez l’option « Votes partagés ». À égalité de suffrages, le système hisse la question la plus divisée au sommet. Impossible d’en déduire une opinion de fond sur l’IA.\n\nLes véritables raisons restent ouvertes. Votre décision ? Clarifiez très brièvement cette histoire de date et demandez immédiatement à la classe sous quelles conditions l’usage de l’intelligence artificielle serait pertinent ici.',
+    },
+    es: {
+      title: 'Votos divididos',
+      question: '¿Qué pregunta merece un debate?',
+      file: 'teaching/qa-kontroverse-es-v1',
+      seconds: 59,
+      visualNote:
+        'Cada pregunta recibe veinte votos. La primera tiene un saldo de +16 y la segunda, de 0.',
+      transcript:
+        'Ejemplo ficticio. ¿Qué pregunta merece un debate? En tu sesión te queda un minuto. ¿Aclaras una duda muy apoyada o discutes posiciones enfrentadas? Para la fecha de entrega, ves dieciocho votos a favor y dos en contra.\n\nPero la pregunta sobre inteligencia artificial tiene diez a favor y diez en contra. Ambas suman veinte votos en total. La segunda tiene un saldo cero. Sin embargo, muchos alumnos han votado.\n\nElige en arsnova.eu «Votos divididos». A igual número de votos, la pregunta más dividida sube al primer puesto. En este caso, la del uso de IA. Ojo, los votos solo evalúan la pregunta.\n\nNo puedes deducir de ahí una postura real sobre la inteligencia artificial. Los motivos quedan abiertos. Así que aclara la fecha brevemente. Luego pide argumentos.\n\n¿Bajo qué condiciones sería útil usar IA aquí? Tú decides cuánto espacio dar al debate.',
+    },
+    it: {
+      title: 'Voti divisi',
+      question: 'Quale domanda merita una discussione?',
+      file: 'teaching/qa-kontroverse-it-v1',
+      seconds: 51,
+      visualNote:
+        'Le due domande ricevono venti voti ciascuna. Il saldo è +16 per la scadenza e 0 per l’uso dell’IA.',
+      transcript:
+        'Esempio fittizio. Quale domanda merita una discussione? Hai un minuto e due domande. La domanda sulla scadenza riceve diciotto voti favorevoli e due contrari. Quella sull’uso dell’intelligenza artificiale negli elaborati riceve dieci voti favorevoli e dieci contrari.\n\nSono venti voti per ciascuna domanda. La seconda ha saldo zero, eppure molti hanno votato. Scegli «Voti divisi». A parità di numero di voti, la domanda con i voti più equilibrati viene prima.\n\nQui è quella sull’intelligenza artificiale. I voti valutano la domanda. Non indicano se chi vota approvi o meno l’uso dell’intelligenza artificiale. Chiarisci rapidamente la scadenza.\n\nPoi chiedi «In quali condizioni sarebbe utile usare l’intelligenza artificiale in questo lavoro?». Decidi tu quanto tempo dedicare alla discussione.',
     },
   },
   pace: {
@@ -131,6 +211,24 @@ export const teachingVideos: Record<VideoTopic, Partial<Record<SupportedLocale, 
       transcript:
         'Exemple fictif. Enseignants, quand devrez-vous ralentir votre cours ? Le silence absolu dans un amphithéâtre ne garantit jamais que tout le monde comprend. Vous démontrez une formule.\n\nMais le public arrive-t-il vraiment à suivre ce dernier calcul ? Lancez le feedback Rythme sur arsnova.eu. Vos étudiants choisissent parmi quatre options clairement séparées.\n\nPlus vite, je suis, plus lent ou perdu. Chaque personne possède une seule voix, modifiable en continu. L’image globale évolue donc en direct pendant votre explication.\n\nPlusieurs retours demandent soudainement un rythme plus lent. Vous divisez alors la prochaine étape et laissez du temps pour la prise de notes. Face à un vote perdu, arrêtez-vous.\n\nDemandez jusqu’à quelle ligne le cheminement était clair. Puis reprenez exactement cette transition avec un exemple simple. Consultez de nouveau les retours pour décider de poursuivre ou de clarifier.\n\nCar ceux qui se taisent n’ont peut-être pas voté. Le silence n’équivaut jamais à une approbation.',
     },
+    es: {
+      title: 'Ritmo',
+      question: '¿Cuándo debería ir más despacio?',
+      file: 'teaching/tempo-feedback-es-v1',
+      seconds: 62,
+      visualNote:
+        'En la aplicación, las cuatro opciones son «Más rápido», «Puedo seguir el ritmo», «Más despacio» y «No puedo seguir el ritmo».',
+      transcript:
+        'Ejemplo ficticio. ¿Cuándo debería ir yo más despacio? Acabas de deducir una fórmula matemática. El aula está en absoluto silencio. ¿Siguen realmente este último paso?\n\nPara saberlo, inicia el feedback de ritmo en la plataforma arsnova.eu. Tus estudiantes pueden elegir entre cuatro opciones claramente separadas. «Más rápido», «Lo sigo», «Más despacio» o «Perdido».\n\nCada persona tiene un único voto que puede cambiar, haciendo que el gráfico evolucione en directo mientras hablas. Si varias respuestas en pantalla te piden ir más despacio, adapta la clase.\n\nDivide el siguiente paso matemático y dales tiempo suficiente para tomar apuntes. Pero si ves aparecer la opción «Perdido», haz una pausa. Pregunta hasta qué línea exacta todo estaba claro y retoma justo esa transición con un ejemplo sencillo.\n\nDespués, vuelve a mirar los resultados. Quien calla puede simplemente no haber votado en absoluto. Evalúa estos datos reales y decide si continúas o vuelves a preguntar.',
+    },
+    it: {
+      title: 'Ritmo',
+      question: 'Quando dovrei rallentare?',
+      file: 'teaching/tempo-feedback-it-v1',
+      seconds: 54,
+      transcript:
+        'Esempio fittizio. Quando dovrei rallentare? Stai spiegando una formula. In aula c’è silenzio. Tutti riescono a seguire l’ultimo passaggio? Avvia il feedback «Ritmo» in arsnova.eu.\n\nGli studenti scelgono tra «Più veloce», «Riesco a seguire», «Più piano» e «Non riesco a seguire». Ogni persona ha un solo voto attivo e può cambiarlo durante la consultazione.\n\nLe risposte possono quindi cambiare mentre spieghi. Se più persone chiedono di rallentare, dividi il prossimo calcolo in passaggi più piccoli e lascia tempo per gli appunti.\n\nSe qualcuno segnala «Non riesco a seguire», fermati. Chiedi fino a quale riga era tutto chiaro e riprendi quel passaggio con un esempio semplice. Controlla di nuovo le risposte.\n\nChi tace potrebbe non avere votato. Decidi se proseguire o chiedere altri chiarimenti.',
+    },
   },
   report: {
     de: {
@@ -148,6 +246,30 @@ export const teachingVideos: Record<VideoTopic, Partial<Record<SupportedLocale, 
       seconds: 79,
       transcript:
         "Fictional example. As a university teacher, you might ask, what should I cover in the next session? Your lecture just finished, and you only have a few minutes to plan your next intro.\n\nYou need to decide which specific question is actually worth revisiting. Because you activated the evaluation beforehand, simply wait for the session to end and download your debriefing report as a PDF directly from arsnova.eu.\n\nScanning the priority questions, one topic stands out. The difference between paired and independent measurements. The self-assessment data shows several students answered this incorrectly, but with high certainty.\n\nSince there's no individual diagnosis, the exact cause is unknown, making it the perfect occasion to ask again. There's no automatically generated follow-up task, so you plan the entry yourself.\n\nYou prepare a visual showing two measurements from the same person alongside measurements from different people. You can reopen this PDF via the quiz card whilst results are available, though there's no permanent availability guarantee.\n\nTo start the next session, you show the class the comparison and ask which values belong together in pairs. By letting the students justify their decisions, you've turned a simple data review into a concrete, targeted entry question.",
+    },
+    fr: {
+      title: 'Plan de débriefing',
+      question: 'Que reprendre au prochain cours ?',
+      file: 'teaching/nachbesprechungsplan-fr-v1',
+      seconds: 64,
+      transcript:
+        'Exemple fictif. Votre cours est terminé. Que reprendre lors de la prochaine séance ? Vous n’avez que quelques minutes pour préparer la suite. Quelle question vaut encore la peine d’être posée ?\n\nSi vous avez activé l’évaluation dans votre quiz au préalable, vous téléchargez simplement le plan de débriefing en PDF sur arsnova.eu après la session. Observez les questions prioritaires du document.\n\nDans notre exemple, une confusion précise ressort. La distinction entre mesures appariées et indépendantes. L’auto-évaluation révèle un paradoxe. Plusieurs réponses fausses s’accompagnent d’une très forte certitude.\n\nC’est l’occasion d’intervenir car la cause exacte de l’erreur reste inconnue. Le système ne génère aucune tâche de suivi automatique. C’est à vous de planifier cette amorce.\n\nMontrez deux mesures d’une même personne face aux mesures de personnes différentes, et demandez quand les valeurs forment une paire. Faites justifier leur choix.\n\nCe simple retour en arrière devient une question d’introduction concrète. Mais attention aux limites. Il n’y a ni diagnostic individuel, ni garantie de disponibilité permanente du PDF.',
+    },
+    es: {
+      title: 'Informe de resultados',
+      question: '¿Qué retomar en la próxima clase?',
+      file: 'teaching/nachbesprechungsplan-es-v1',
+      seconds: 51,
+      transcript:
+        'Ejemplo ficticio. ¿Qué conviene retomar en la próxima clase? Solo tienes unos minutos para empezar. ¿Qué pregunta merece otra oportunidad? En el cuestionario has activado previamente el análisis de resultados y la elaboración del informe.\n\nAl finalizar la sesión, descarga el informe de resultados en PDF. Entre las preguntas prioritarias destaca la diferencia entre mediciones emparejadas e independientes.\n\nHabías activado la autoevaluación para esta pregunta. Varias respuestas incorrectas se dieron con mucha seguridad. Es una razón para indagar, pero la causa sigue abierta.\n\nPrepara tú el inicio de la clase. Muestra dos mediciones de la misma persona y, al lado, mediciones de personas distintas. ¿En qué caso se emparejan los valores?\n\nPide que justifiquen la elección. También puedes volver a abrir el PDF desde la tarjeta del cuestionario mientras estén disponibles los resultados.',
+    },
+    it: {
+      title: 'Rapporto sui risultati',
+      question: 'Cosa riprendere nella prossima lezione?',
+      file: 'teaching/nachbesprechungsplan-it-v1',
+      seconds: 52,
+      transcript:
+        'Esempio fittizio. Cosa riprendere nella prossima lezione? Hai pochi minuti per iniziare. Quale domanda vale la pena riproporre? Nel quiz di arsnova.eu hai attivato in anticipo l’analisi dei risultati e la creazione del rapporto.\n\nAl termine della sessione, scarica il rapporto sui risultati in PDF. Tra le domande prioritarie noti quella sulle misure appaiate e indipendenti. Avevi attivato l’autovalutazione.\n\nDiverse risposte sbagliate sono state date con grande sicurezza. È un motivo per approfondire, ma la causa resta aperta. Prepara tu l’inizio della lezione. Mostra due misure della stessa persona e, accanto, misure di persone diverse.\n\nIn quale caso i valori formano coppie? Chiedi di motivare la scelta. Puoi riaprire il PDF anche dalla scheda del quiz finché i risultati sono disponibili.',
     },
   },
 };
