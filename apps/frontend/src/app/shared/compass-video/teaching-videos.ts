@@ -122,7 +122,7 @@ export const teachingVideos: Record<VideoTopic, Partial<Record<SupportedLocale, 
       file: 'teaching/semantische-wortwolke-es-v1',
       seconds: 44,
       visualNote:
-        'En la nube de palabras de las preguntas, elige «Temas» si está disponible. Tanto el nombre como la agrupación pueden variar.',
+        'En la nube de palabras de las preguntas, elige «Temas» si está disponible. Tanto el nombre como la agrupación pueden variar. Una pregunta podría referirse a la recogida de datos y la otra, al análisis. Comprueba el sentido de ambas.',
       transcript:
         '¿Qué temas preocupan a mi público? Aclaremos primero que esto es un ejemplo ficticio. Mirad estas dos dudas. ¿Qué hago con los valores faltantes? Y ¿cómo trato las lagunas en el conjunto de datos?\n\nSi leéis solo palabras sueltas como valores y lagunas, parece exactamente el mismo problema. Pero abrid arsnova.eu y cambiad de la vista a la pestaña de temas. Las aportaciones similares se agrupan.\n\nAquí aparece una categoría titulada «Datos faltantes». Ojo, este título no está garantizado. Y el tamaño de letra no demuestra una mayoría. Al leer el texto literal del grupo, descubrís el matiz crítico.\n\nAsí podéis preguntar con precisión. ¿Os referís a la causa de las lagunas o a su cálculo?',
     },

@@ -92,7 +92,7 @@ describe('CompassVideoComponent', () => {
 
   it.each([
     ['es', 'pace', 'Puedo seguir el ritmo', 'No puedo seguir el ritmo'],
-    ['es', 'cloud', 'Temas', 'si está disponible'],
+    ['es', 'cloud', '«Temas» si está disponible', 'recogida de datos y la otra, al análisis'],
     ['es', 'controversy', '+16', 'de 0'],
     ['fr', 'controversy', '+16', 'de 0'],
     ['it', 'controversy', '+16', 'e 0'],
