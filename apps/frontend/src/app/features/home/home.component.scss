@@ -1552,6 +1552,10 @@
     max-width: 100%;
   }
 
+  .home-product-video {
+    margin-block-start: 0;
+  }
+
   .home-code-prompt {
     min-height: 0;
   }
@@ -1837,6 +1841,11 @@
     @media (min-width: 600px) {
       padding: 0.75rem 1rem 0.9rem;
     }
+
+    @media (min-width: 840px) and (max-width: 1199px) and (orientation: landscape) {
+      padding-block: 0.5rem;
+    }
+
     border: 1px solid color-mix(in srgb, var(--mat-sys-primary) 14%, transparent);
     border-radius: var(--mat-sys-corner-extra-large);
     background: linear-gradient(
