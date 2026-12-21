@@ -1,3 +1,4 @@
+import { podcasts, podcastFile } from './podcast';
 import { LOCALE_ID } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { readFileSync } from 'node:fs';
@@ -12,6 +13,61 @@ describe('SeoService', () => {
     vi.restoreAllMocks();
     document.querySelector('meta[name="arsnova-instance-url"]')?.remove();
   });
+
+  it.each(SUPPORTED_LOCALES)(
+    'verknüpft die Podcastseite für %s mit Audiodatei und Sitemap',
+    (locale) => {
+      TestBed.configureTestingModule({
+        providers: [provideRouter([]), { provide: LOCALE_ID, useValue: locale }],
+      });
+      const route = vi.spyOn(TestBed.inject(Router), 'url', 'get').mockReturnValue('/podcast/');
+      const service = TestBed.inject(SeoService);
+      service.applyFromRouter();
+      const url = 'https://arsnova.eu/' + locale + '/podcast/';
+      const media = 'https://arsnova.eu/' + locale + '/' + podcastFile(locale);
+      const graph = JSON.parse(document.getElementById('arsnova-schema-org')!.textContent!);
+      expect(graph).toMatchObject({
+        '@type': 'PodcastEpisode',
+        url,
+        name: podcasts[locale].title,
+        inLanguage: locale,
+        associatedMedia: {
+          '@type': 'AudioObject',
+          contentUrl: media,
+          encodingFormat: 'audio/mp4',
+          duration: 'PT' + podcasts[locale].seconds + 'S',
+        },
+      });
+      expect(document.querySelector('link[rel="canonical"]')?.getAttribute('href')).toBe(url);
+      expect(document.querySelector('meta[property="og:audio"]')?.getAttribute('content')).toBe(
+        media,
+      );
+      expect(document.querySelector('meta[name="robots"]')).toBeNull();
+      const xml = new DOMParser().parseFromString(
+        readFileSync('src/sitemap.xml', 'utf8'),
+        'application/xml',
+      );
+      const entry = Array.from(xml.getElementsByTagNameNS('*', 'loc')).find(
+        (el) => el.textContent === url,
+      )?.parentElement;
+      const links = Array.from(entry!.getElementsByTagNameNS('*', 'link'));
+      expect(links).toHaveLength(6);
+      for (const link of links) {
+        expect(
+          document
+            .querySelector('link[hreflang="' + link.getAttribute('hreflang') + '"]')
+            ?.getAttribute('href'),
+        ).toBe(link.getAttribute('href'));
+      }
+      route.mockReturnValue('/video/');
+      service.applyFromRouter();
+      expect(document.querySelector('meta[property="og:audio"]')).toBeNull();
+      expect(document.querySelector('meta[property="og:audio:type"]')).toBeNull();
+      expect(document.getElementById('arsnova-schema-org')?.textContent).not.toContain(
+        'PodcastEpisode',
+      );
+    },
+  );
 
   it.each(SUPPORTED_LOCALES)(
     'verknüpft die Videoseite für %s mit MP4 und Vorschau der Sitemap',

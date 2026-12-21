@@ -7,6 +7,7 @@ import { localeIdToSupported, SUPPORTED_LOCALES } from './locale-from-path';
 import { resolveSeoForPath, type SeoRoutePayload } from './seo-route-meta';
 import { isClickTestServer, getInstanceName, getInstanceOrigin } from './instance-name';
 
+import { podcasts, podcastFile } from './podcast';
 import { productFilms } from './product-film';
 
 const JSON_LD_SCRIPT_ID = 'arsnova-schema-org';
@@ -32,12 +33,15 @@ export class SeoService {
     const { locale, pathRest } = parseLocalePath(treeUrl, this.localeId);
     const origin = getInstanceOrigin();
     const video = pathRest === '/video';
-    const productFilm = productFilms[locale];
-    const canonicalPath = buildCanonicalPath(locale, video ? '/video/' : pathRest);
+    const podcast = pathRest === '/podcast';
+    const media = podcast ? podcasts[locale] : productFilms[locale];
+    const suffix = video || podcast ? pathRest.slice(1) + '/' : '';
+    const canonicalPath = buildCanonicalPath(locale, suffix || pathRest);
     const absoluteUrl = `${origin}${canonicalPath}`;
-    const payload: SeoRoutePayload = video
-      ? { title: productFilm.title, description: productFilm.description }
-      : resolveSeoForPath(pathRest, this.instanceName);
+    const payload: SeoRoutePayload =
+      video || podcast
+        ? { title: media.title, description: media.description }
+        : resolveSeoForPath(pathRest, this.instanceName);
 
     const staging = this.instanceName === 'staging.arsnova.eu';
     const prefix = staging ? '[STAGING] ' : isClickTestServer(this.instanceName) ? '[TEST] ' : '';
@@ -58,7 +62,17 @@ export class SeoService {
     this.meta.updateTag({ property: 'og:locale', content: ogLocaleFor(locale) });
     this.setOgLocaleAlternates(locale);
     this.setOgImageTags(origin, locale, video);
-    this.setLanguageLinks(origin, video ? 'video/' : '');
+    this.setLanguageLinks(origin, suffix);
+    if (podcast) {
+      this.meta.updateTag({
+        property: 'og:audio',
+        content: origin + '/' + locale + '/' + podcastFile(locale),
+      });
+      this.meta.updateTag({ property: 'og:audio:type', content: 'audio/mp4' });
+    } else {
+      this.meta.removeTag('property="og:audio"');
+      this.meta.removeTag('property="og:audio:type"');
+    }
 
     this.meta.updateTag({ name: 'twitter:card', content: 'summary_large_image' });
     this.meta.updateTag({ name: 'twitter:title', content: payload.title });
@@ -80,7 +94,7 @@ export class SeoService {
     }
   }
 
-  /** Nur Startseite und Produktfilm erhalten strukturierte Daten. */
+  /** Nur Startseite und Medienseiten erhalten strukturierte Daten. */
   private setJsonLdFromRoute(
     pathRest: string,
     payload: SeoRoutePayload,
@@ -91,7 +105,7 @@ export class SeoService {
     const head = this.doc.head;
     if (!head) return;
     head.querySelector(`#${JSON_LD_SCRIPT_ID}`)?.remove();
-    if (payload.noindex || (pathRest !== '/' && pathRest !== '/video')) {
+    if (payload.noindex || !['/', '/video', '/podcast'].includes(pathRest)) {
       return;
     }
     const orgId = `${origin}/#organization`;
@@ -100,41 +114,61 @@ export class SeoService {
     const productFilm = productFilms[locale];
     const media = origin + '/' + locale + '/assets/videos/' + productFilm.file;
     const graph =
-      pathRest === '/video'
+      pathRest === '/podcast'
         ? {
             '@context': 'https://schema.org',
-            '@type': 'VideoObject',
+            '@type': 'PodcastEpisode',
             name: payload.title,
             description: payload.description,
             url: absoluteUrl,
             mainEntityOfPage: absoluteUrl,
-            contentUrl: media + '.mp4',
-            thumbnailUrl: media + '.webp',
-            uploadDate: productFilm.uploadDate,
-            duration: 'PT' + productFilm.seconds + 'S',
-            inLanguage: bcp47ForLocale(locale),
+            image: logoUrl,
+            inLanguage: locale,
+            duration: 'PT' + podcasts[locale].seconds + 'S',
+            associatedMedia: {
+              '@type': 'AudioObject',
+              name: payload.title,
+              contentUrl: origin + '/' + locale + '/' + podcastFile(locale),
+              encodingFormat: 'audio/mp4',
+              duration: 'PT' + podcasts[locale].seconds + 'S',
+              inLanguage: locale,
+            },
           }
-        : {
-            '@context': 'https://schema.org',
-            '@graph': [
-              {
-                '@type': 'Organization',
-                '@id': orgId,
-                name: this.instanceName,
-                url: `${origin}/${locale}/`,
-                logo: logoUrl,
-              },
-              {
-                '@type': 'WebSite',
-                '@id': siteId,
-                name: this.instanceName,
-                url: absoluteUrl,
-                description: payload.description,
-                inLanguage: bcp47ForLocale(locale),
-                publisher: { '@id': orgId },
-              },
-            ],
-          };
+        : pathRest === '/video'
+          ? {
+              '@context': 'https://schema.org',
+              '@type': 'VideoObject',
+              name: payload.title,
+              description: payload.description,
+              url: absoluteUrl,
+              mainEntityOfPage: absoluteUrl,
+              contentUrl: media + '.mp4',
+              thumbnailUrl: media + '.webp',
+              uploadDate: productFilm.uploadDate,
+              duration: 'PT' + productFilm.seconds + 'S',
+              inLanguage: bcp47ForLocale(locale),
+            }
+          : {
+              '@context': 'https://schema.org',
+              '@graph': [
+                {
+                  '@type': 'Organization',
+                  '@id': orgId,
+                  name: this.instanceName,
+                  url: `${origin}/${locale}/`,
+                  logo: logoUrl,
+                },
+                {
+                  '@type': 'WebSite',
+                  '@id': siteId,
+                  name: this.instanceName,
+                  url: absoluteUrl,
+                  description: payload.description,
+                  inLanguage: bcp47ForLocale(locale),
+                  publisher: { '@id': orgId },
+                },
+              ],
+            };
     const script = this.doc.createElement('script');
     script.id = JSON_LD_SCRIPT_ID;
     script.type = 'application/ld+json';

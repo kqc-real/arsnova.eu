@@ -33,6 +33,7 @@
         "files": [
           "/assets/**",
           "!/assets/videos/**",
+          "!/assets/podcasts/**",
           "/*.(svg|cur|jpg|jpeg|png|apng|webp|avif|gif|otf|ttf|woff|woff2)"
         ]
       }

@@ -1,6 +1,56 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:video="http://www.google.com/schemas/sitemap-video/1.1" xmlns:xhtml="http://www.w3.org/1999/xhtml">
   <url>
+    <loc>https://arsnova.eu/de/podcast/</loc>
+    <changefreq>monthly</changefreq>
+    <xhtml:link rel="alternate" hreflang="de" href="https://arsnova.eu/de/podcast/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://arsnova.eu/en/podcast/" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://arsnova.eu/fr/podcast/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://arsnova.eu/es/podcast/" />
+    <xhtml:link rel="alternate" hreflang="it" href="https://arsnova.eu/it/podcast/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://arsnova.eu/de/podcast/" />
+  </url>
+  <url>
+    <loc>https://arsnova.eu/en/podcast/</loc>
+    <changefreq>monthly</changefreq>
+    <xhtml:link rel="alternate" hreflang="de" href="https://arsnova.eu/de/podcast/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://arsnova.eu/en/podcast/" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://arsnova.eu/fr/podcast/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://arsnova.eu/es/podcast/" />
+    <xhtml:link rel="alternate" hreflang="it" href="https://arsnova.eu/it/podcast/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://arsnova.eu/de/podcast/" />
+  </url>
+  <url>
+    <loc>https://arsnova.eu/fr/podcast/</loc>
+    <changefreq>monthly</changefreq>
+    <xhtml:link rel="alternate" hreflang="de" href="https://arsnova.eu/de/podcast/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://arsnova.eu/en/podcast/" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://arsnova.eu/fr/podcast/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://arsnova.eu/es/podcast/" />
+    <xhtml:link rel="alternate" hreflang="it" href="https://arsnova.eu/it/podcast/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://arsnova.eu/de/podcast/" />
+  </url>
+  <url>
+    <loc>https://arsnova.eu/es/podcast/</loc>
+    <changefreq>monthly</changefreq>
+    <xhtml:link rel="alternate" hreflang="de" href="https://arsnova.eu/de/podcast/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://arsnova.eu/en/podcast/" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://arsnova.eu/fr/podcast/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://arsnova.eu/es/podcast/" />
+    <xhtml:link rel="alternate" hreflang="it" href="https://arsnova.eu/it/podcast/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://arsnova.eu/de/podcast/" />
+  </url>
+  <url>
+    <loc>https://arsnova.eu/it/podcast/</loc>
+    <changefreq>monthly</changefreq>
+    <xhtml:link rel="alternate" hreflang="de" href="https://arsnova.eu/de/podcast/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://arsnova.eu/en/podcast/" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://arsnova.eu/fr/podcast/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://arsnova.eu/es/podcast/" />
+    <xhtml:link rel="alternate" hreflang="it" href="https://arsnova.eu/it/podcast/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://arsnova.eu/de/podcast/" />
+  </url>
+  <url>
     <loc>https://arsnova.eu/de/video/</loc>
     <changefreq>monthly</changefreq>
     <xhtml:link rel="alternate" hreflang="de" href="https://arsnova.eu/de/video/" />

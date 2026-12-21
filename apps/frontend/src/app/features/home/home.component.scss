@@ -57,8 +57,35 @@
   min-width: 0;
 }
 
-.home-product-video {
+.home-media {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem;
+  max-width: 100%;
   margin-block-start: 0.5rem;
+}
+.home-media-short {
+  display: none;
+}
+@media (max-width: 599px) {
+  .home-media-long {
+    display: none;
+  }
+  .home-media-short {
+    display: inline;
+  }
+  .home-media a {
+    padding-inline: 0.75rem;
+  }
+}
+@media (max-width: 399px) {
+  .home-media-time {
+    display: none;
+  }
+}
+.home-podcast,
+.home-product-video {
   min-height: 2.75rem;
   max-width: 100%;
   height: auto;
@@ -886,7 +913,8 @@
   height: auto;
 }
 
-/* Beim Rückwärtstabulieren darf die feste Toolbar den Videolink nicht verdecken. */
+/* Beim Rückwärtstabulieren darf die feste Toolbar die Medienlinks nicht verdecken. */
+.home-podcast,
 .home-product-video,
 .home-host-stack > .home-card {
   scroll-margin-top: calc(
@@ -896,6 +924,7 @@
 }
 
 @media (min-width: 600px) {
+  .home-podcast,
   .home-product-video,
   .home-host-stack > .home-card {
     scroll-margin-top: calc(
@@ -906,6 +935,7 @@
 }
 
 @media (min-width: 840px) {
+  .home-podcast,
   .home-product-video,
   .home-host-stack > .home-card {
     scroll-margin-top: calc(
@@ -1552,7 +1582,7 @@
     max-width: 100%;
   }
 
-  .home-product-video {
+  .home-media {
     margin-block-start: 0;
   }
 

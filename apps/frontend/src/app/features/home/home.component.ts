@@ -32,6 +32,7 @@ import {
 } from '@angular/material/card';
 import { MatIcon } from '@angular/material/icon';
 import { MatMenu, MatMenuItem, MatMenuTrigger } from '@angular/material/menu';
+import { podcasts } from '../../core/podcast';
 import { getEffectiveLocale, localeIdToSupported } from '../../core/locale-from-path';
 import { openVideoDialog, videoDuration } from '../../shared/compass-video/video-dialog.component';
 import { productVideoFor } from './product-video';
@@ -345,9 +346,10 @@ export class HomeComponent implements OnInit, AfterViewInit, OnDestroy {
   private readonly destroyRef = inject(DestroyRef);
   private readonly focusMonitor = inject(FocusMonitor);
   private readonly localeId = inject(LOCALE_ID) as string;
-  protected readonly overview = productVideoFor(
-    getEffectiveLocale(localeIdToSupported(this.localeId)),
-  );
+  private readonly mediaLocale = getEffectiveLocale(localeIdToSupported(this.localeId));
+  protected readonly overview = productVideoFor(this.mediaLocale);
+  protected readonly podcastDuration = videoDuration(podcasts[this.mediaLocale].seconds);
+  protected readonly podcastLabel = this.mediaLocale === 'es' ? 'Pódcast' : 'Podcast';
   protected readonly overviewDuration = videoDuration(this.overview.seconds);
 
   protected openOverview(event: MouseEvent): void {
