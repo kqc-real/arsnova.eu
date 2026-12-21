@@ -352,7 +352,14 @@ export class HomeComponent implements OnInit, AfterViewInit, OnDestroy {
   protected readonly podcastLabel = this.mediaLocale === 'es' ? 'Pódcast' : 'Podcast';
   protected readonly overviewDuration = videoDuration(this.overview.seconds);
 
-  protected openOverview(event: MouseEvent): void {
+  private readonly podcastRequest = signal<symbol | null>(null);
+  protected readonly podcastLoading = computed(() => this.podcastRequest() !== null);
+
+  private loadPodcast() {
+    return import('./podcast-page.component');
+  }
+
+  protected async openMedia(event: MouseEvent, medium: 'video' | 'podcast'): Promise<void> {
     if (
       !(event.currentTarget instanceof HTMLAnchorElement) ||
       event.button !== 0 ||
@@ -363,7 +370,36 @@ export class HomeComponent implements OnInit, AfterViewInit, OnDestroy {
     )
       return;
     event.preventDefault();
-    openVideoDialog(this.dialog, event.currentTarget, this.overview);
+    const trigger = event.currentTarget;
+    if (medium === 'video') {
+      this.podcastRequest.set(null);
+      openVideoDialog(this.dialog, trigger, this.overview);
+      return;
+    }
+    if (this.podcastLoading()) return;
+    const request = Symbol();
+    this.podcastRequest.set(request);
+    const canOpen = () =>
+      this.podcastRequest() === request &&
+      !this.destroyRef.destroyed &&
+      trigger.isConnected &&
+      !this.dialog.openDialogs?.length;
+    try {
+      const { PodcastPageComponent } = await this.loadPodcast();
+      if (!canOpen()) return;
+      this.dialog.open(PodcastPageComponent, {
+        data: this.podcastLabel,
+        width: '36rem',
+        maxWidth: '94vw',
+        maxHeight: '92dvh',
+        autoFocus: 'first-tabbable',
+        restoreFocus: trigger,
+      });
+    } catch {
+      if (canOpen()) this.document.location.assign(trigger.href);
+    } finally {
+      if (this.podcastRequest() === request) this.podcastRequest.set(null);
+    }
   }
 
   private readonly injector = inject(Injector);
@@ -417,6 +453,46 @@ export class HomeComponent implements OnInit, AfterViewInit, OnDestroy {
     this.activeHostPanel.set(scenario);
     this.hostScenario.stageScenario(scenario);
     this.revealHostPanel(scenario);
+  }
+
+  // Only free page space dismisses a card. Controls and overlays handle their own clicks.
+  @HostListener('document:click', ['$event'])
+  onHostBackdropClick(event: MouseEvent): void {
+    if (!this.activeHostPanel() || event.defaultPrevented || !(event.target instanceof Element))
+      return;
+    if (
+      event.target.matches(
+        '#main-content, .app-main__content, .route-home, .route-home > .l-page, .home-main, .home-host-chooser, .home-scenario, .home-scenario__options, .home-host-stack',
+      )
+    ) {
+      this.dismissHostPanel();
+    }
+  }
+
+  private dismissHostPanel(): void {
+    const tabId = this.activeHostPanelTabId();
+    if (
+      !tabId ||
+      this.motd() ||
+      this.syncLinkVisible() ||
+      this.dialog.openDialogs?.length ||
+      this.hostSessionStarting() ||
+      this.hostSessionCtaBusy()
+    )
+      return;
+
+    this.hostPanelFadeToken++;
+    this.hostPanelScrollToken++;
+    this.clearHostPanelFadeTimer();
+    const panel = this.document.getElementById('home-host-panel');
+    if (panel) {
+      panel.style.height = '';
+      panel.style.overflow = '';
+    }
+    this.hostPanelPhase.set('idle');
+    this.activeHostPanel.set(null);
+    this.visibleHostPanel.set(null);
+    this.document.getElementById(tabId)?.focus();
   }
 
   private hostPanelFadeToken = 0;
@@ -531,21 +607,21 @@ export class HomeComponent implements OnInit, AfterViewInit, OnDestroy {
     const limitBottom = rootRect.bottom - 8;
     const rootStyle = getComputedStyle(root);
     const paddingTop = Number.parseFloat(rootStyle.paddingTop) || 0;
-    const stickyTop = Number.parseFloat(getComputedStyle(tabs).top) || 0;
-    const parkedTop = rootRect.top + paddingTop + stickyTop + tabsRect.height;
+    const toolbar = this.document.querySelector('app-top-toolbar .top-toolbar');
+    const toolbarBottom = toolbar?.getBoundingClientRect().bottom ?? 0;
+    const visibleTop = Math.max(rootRect.top + paddingTop, toolbarBottom + 8);
     const measuredHeight = card ? this.hostCardContentHeight(card, panel) : 0;
     const cardHeight = measuredHeight > 0 ? measuredHeight : cardRect.height;
     const contentTop = cardRect.top;
     const contentBottom = cardRect.top + cardHeight;
-    const fullyVisible = contentTop >= rootRect.top - 1 && contentBottom <= limitBottom + 1;
+    // Die Auswahl selbst begrenzt den Scrollweg. Zwischen ihr und der Karte
+    // kann ein mehrzeiliger Preset-Hinweis stehen.
+    const availableScroll = Math.max(0, tabsRect.top - visibleTop);
     let delta = 0;
-    if (!fullyVisible && contentBottom > limitBottom) {
-      delta = contentBottom - limitBottom;
-      if (contentTop - delta < parkedTop) {
-        delta = Math.max(0, contentTop - parkedTop);
-      }
-    } else if (!fullyVisible && contentTop < rootRect.top) {
-      delta = contentTop - parkedTop;
+    if (contentBottom > limitBottom) {
+      delta = Math.min(contentBottom - limitBottom, availableScroll);
+    } else if (contentTop < visibleTop) {
+      delta = tabsRect.top - visibleTop;
     }
     const fromHeight = panel.getBoundingClientRect().height;
     const toHeight = cardHeight;
@@ -886,6 +962,14 @@ export class HomeComponent implements OnInit, AfterViewInit, OnDestroy {
     if (this.syncLinkVisible()) {
       e.preventDefault();
       this.closeSyncLinkEntry();
+      return;
+    }
+    if (
+      !e.defaultPrevented &&
+      e.target instanceof Element &&
+      e.target.closest('.home-host-chooser')
+    ) {
+      this.dismissHostPanel();
     }
   }
 

@@ -43,41 +43,48 @@ describe('TopToolbarComponent', () => {
   }
 
   it.each([
-    [{}, 'ready', 'unterstützt alle'],
+    [{}, null, null],
     [{ copy: false }, 'limited', 'Einige Funktionen'],
     [{ database: false }, 'limited', 'Einige Funktionen'],
     [{ live: false }, 'participation', 'Teilnahme'],
     [{ database: null }, 'unknown', 'nicht abgeschlossen'],
-  ] as const)('zeigt nur auf der Startseite die Geräteampel (%j)', async (changes, state, hint) => {
-    const check = vi.spyOn(device, 'checkDevice').mockResolvedValue({
-      basics: true,
-      live: true,
-      storage: true,
-      database: true,
-      fullscreen: true,
-      copy: true,
-      download: true,
-      ...changes,
-    });
-    const fixture = createToolbar();
-    expect(check).not.toHaveBeenCalled();
-    const link = () =>
-      fixture.nativeElement.querySelector('.top-toolbar__device') as HTMLAnchorElement | null;
-    expect(link()).toBeNull();
-    fixture.componentRef.setInput('home', true);
-    fixture.detectChanges();
-    expect(link()?.dataset['status']).toBe('unknown');
-    await fixture.whenStable();
-    fixture.detectChanges();
-    expect(check).toHaveBeenCalledOnce();
-    expect(link()?.dataset['status']).toBe(state);
-    expect(link()?.getAttribute('aria-label')).toContain(hint);
-    expect(link()?.href).toMatch(/help#help-device$/);
-    fixture.componentRef.setInput('home', false);
-    fixture.detectChanges();
-    expect(link()).toBeNull();
-    expect(check).toHaveBeenCalledOnce();
-  });
+  ] as const)(
+    'zeigt auf der Startseite nur Gerätehinweise mit Klärungsbedarf (%j)',
+    async (changes, state, hint) => {
+      const check = vi.spyOn(device, 'checkDevice').mockResolvedValue({
+        basics: true,
+        live: true,
+        storage: true,
+        database: true,
+        fullscreen: true,
+        copy: true,
+        download: true,
+        ...changes,
+      });
+      const fixture = createToolbar();
+      expect(check).not.toHaveBeenCalled();
+      const link = () =>
+        fixture.nativeElement.querySelector('.top-toolbar__device') as HTMLAnchorElement | null;
+      expect(link()).toBeNull();
+      fixture.componentRef.setInput('home', true);
+      fixture.detectChanges();
+      expect(link()).toBeNull();
+      await fixture.whenStable();
+      fixture.detectChanges();
+      expect(check).toHaveBeenCalledOnce();
+      if (state === null) {
+        expect(link()).toBeNull();
+      } else {
+        expect(link()?.dataset['status']).toBe(state);
+        expect(link()?.getAttribute('aria-label')).toContain(hint);
+        expect(link()?.href).toMatch(/help#help-device$/);
+      }
+      fixture.componentRef.setInput('home', false);
+      fixture.detectChanges();
+      expect(link()).toBeNull();
+      expect(check).toHaveBeenCalledOnce();
+    },
+  );
 
   function desktopPresetButtons(fixture: ReturnType<typeof createToolbar>) {
     const group = fixture.nativeElement.querySelector(

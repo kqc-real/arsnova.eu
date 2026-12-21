@@ -1,13 +1,8 @@
 import { Component, inject, signal } from '@angular/core';
-import { MatButton, MatFabButton, MatIconButton } from '@angular/material/button';
-import {
-  MAT_DIALOG_DATA,
-  MatDialog,
-  MatDialogClose,
-  MatDialogContent,
-  MatDialogTitle,
-} from '@angular/material/dialog';
+import { MatFabButton } from '@angular/material/button';
+import { MAT_DIALOG_DATA, MatDialog, MatDialogContent } from '@angular/material/dialog';
 import { MatIcon } from '@angular/material/icon';
+import { MediaDialogHeaderComponent } from '../media-dialog-header.component';
 import { type SupportedLocale } from '../../core/locale-from-path';
 
 import type { Clip } from './compass-videos';
@@ -40,35 +35,10 @@ export function openVideoDialog(
 
 @Component({
   selector: 'app-compass-video-dialog',
-  imports: [
-    MatDialogTitle,
-    MatDialogContent,
-    MatFabButton,
-    MatIconButton,
-    MatDialogClose,
-    MatButton,
-    MatIcon,
-  ],
-  styleUrls: ['../styles/dialog-title-header.scss', './compass-video-dialog.scss'],
+  imports: [MediaDialogHeaderComponent, MatDialogContent, MatFabButton, MatIcon],
+  styleUrl: './compass-video-dialog.scss',
   template: `
-    <header class="dialog-title-header">
-      <button type="button" class="back" mat-button mat-dialog-close>
-        <mat-icon aria-hidden="true">arrow_back</mat-icon>
-        <span i18n="@@compassVideo.back">Zurück</span>
-      </button>
-      <h2 mat-dialog-title class="dialog-title-header__heading">
-        {{ data.title }}
-      </h2>
-      <button
-        type="button"
-        mat-icon-button
-        mat-dialog-close
-        aria-label="Schließen"
-        i18n-aria-label="@@common.close"
-      >
-        <mat-icon aria-hidden="true">close</mat-icon>
-      </button>
-    </header>
+    <app-media-dialog-header [title]="data.title" />
     <mat-dialog-content class="body">
       <div class="stage" [class.wide]="data.wide">
         <video

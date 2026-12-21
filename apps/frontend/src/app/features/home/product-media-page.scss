@@ -1,0 +1,7 @@
+// Abstand bleibt beim Aufklappen des Transkripts stabil.
+@media (orientation: portrait) {
+  :host {
+    display: block;
+    padding-block-start: clamp(0rem, 30svh - 12rem, 12rem);
+  }
+}

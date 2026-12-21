@@ -138,7 +138,24 @@
 
 @media (max-width: 599px) {
   .home-main {
-    gap: 0.55rem;
+    // Die gestapelte Aufgabenwahl braucht mehr Höhe. Bei einer Zeile bleibt
+    // der Platz für größere Abstände auch nach dem Öffnen einer Karte erhalten.
+    --home-extra-space: clamp(0rem, 15svh - 8.625rem, 1.25rem);
+    padding-block-start: var(--home-extra-space);
+    gap: calc(0.55rem + var(--home-extra-space));
+  }
+
+  // Breite der Aufgabenwahl plus je 1rem Seitenabstand.
+  @media (min-width: 24rem) {
+    .home-main:lang(de) {
+      --home-extra-space: clamp(0rem, 15svh - 7.875rem, 1.25rem);
+    }
+  }
+
+  @media (min-width: 29rem) {
+    .home-main {
+      --home-extra-space: clamp(0rem, 15svh - 7.875rem, 1.25rem);
+    }
   }
 
   .home-hero-usp--secondary {
@@ -160,6 +177,20 @@
 
   .home-hero-host-sep {
     margin-inline: 0.2rem;
+  }
+}
+
+@media (600px <= width < 1200px) and (orientation: portrait) {
+  .home-main {
+    // Auf hohen Tablets mehr Raum oberhalb der Karten lassen.
+    // Überschrift und Umschalter bleiben als Gruppe zusammen.
+    --home-extra-space: clamp(0rem, 15svh - 9rem, 4rem);
+    padding-block-start: calc(2.5 * var(--home-extra-space));
+    gap: calc(1rem + min(1.5rem, var(--home-extra-space)));
+  }
+
+  .home-hero-band {
+    margin-block-end: max(0rem, var(--home-extra-space) - 1.5rem);
   }
 }
 
@@ -347,8 +378,7 @@
   min-width: 0;
 }
 
-.home-card__eyebrow,
-.home-section-eyebrow {
+.home-card__eyebrow {
   margin: 0;
   font: var(--mat-sys-label-medium);
   line-height: 1.4;
@@ -403,15 +433,8 @@
 }
 
 .home-host-intro {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.15rem;
   padding: 0.25rem 0.75rem 0.5rem;
   text-align: center;
-}
-
-.home-host-intro__title {
   margin: 0;
   font: var(--mat-sys-title-large);
   line-height: 1.25;
@@ -430,15 +453,22 @@
 }
 
 .home-scenario {
-  position: sticky;
-  top: var(--app-offline-banner-height, 0px);
-  z-index: 5;
+  container-type: inline-size;
   min-width: 0;
   margin: 0;
   padding: 0 0 0.75rem;
   border: 0;
   background: transparent;
   overflow-anchor: none;
+}
+
+// Auf kleinen Bildschirmen scrollen Auswahl, Preset-Hinweis und Karte gemeinsam.
+@media (min-width: 600px) and (min-height: 600px) {
+  .home-scenario {
+    position: sticky;
+    top: var(--app-offline-banner-height, 0px);
+    z-index: 5;
+  }
 }
 
 .home-scenario__options {
@@ -458,7 +488,7 @@
   min-width: 0;
   min-height: 4rem;
   height: auto;
-  padding: 0.7rem 0.85rem;
+  padding: 0.7rem clamp(1.125rem, 3.8cqi, 1.5rem);
   background: transparent;
   --mat-button-outlined-container-color: transparent;
   --mdc-outlined-button-container-color: transparent;
@@ -476,16 +506,17 @@
 
 .home-scenario__option-body {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-columns: auto auto;
+  justify-content: start;
   align-items: center;
-  gap: 0.75rem;
+  gap: 0.5rem;
 }
 
 .home-scenario__option.mat-mdc-outlined-button .home-scenario__option-icon {
-  width: 2.25rem;
-  height: 2.25rem;
+  width: 1.75rem;
+  height: 1.75rem;
   margin: 0;
-  font-size: 2.25rem;
+  font-size: 1.75rem;
   font-weight: 400;
   font-variation-settings:
     'FILL' 0,
@@ -499,7 +530,7 @@
   -webkit-hyphens: none;
   white-space: normal;
   line-height: 1.25;
-  text-align: center;
+  text-align: start;
 }
 
 .home-host-stack {
@@ -913,7 +944,8 @@
   height: auto;
 }
 
-/* Beim Rückwärtstabulieren darf die feste Toolbar die Medienlinks nicht verdecken. */
+/* Beim Rückwärtstabulieren muss das fokussierte Element unter der Toolbar sichtbar bleiben. */
+.home-scenario__option,
 .home-podcast,
 .home-product-video,
 .home-host-stack > .home-card {
@@ -1548,15 +1580,21 @@
   white-space: pre-line;
 }
 
-@media (min-width: 1200px), (min-width: 840px) and (orientation: landscape) {
-  .home-scenario__options {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+@container (min-width: 22rem) {
+  .home-scenario__options:lang(de) {
+    grid-template-columns: repeat(3, auto);
   }
 
   .home-scenario__option {
     font-size: 0.875rem;
     --mat-button-outlined-label-text-size: 0.875rem;
     --mdc-outlined-button-label-text-size: 0.875rem;
+  }
+}
+
+@container (min-width: 27rem) {
+  .home-scenario__options {
+    grid-template-columns: repeat(3, auto);
   }
 }
 
@@ -1589,15 +1627,15 @@
   .home-code-prompt {
     min-height: 0;
   }
+}
 
-  .home-scenario__options,
-  .home-scenario__option-body {
+@container (22rem <= width < 39rem) {
+  .home-scenario__options {
     gap: 0.5rem;
   }
 
   .home-scenario__option {
     min-height: 3.25rem;
-    padding-inline: 0.5rem;
   }
 
   .home-scenario__option.mat-mdc-outlined-button .home-scenario__option-icon {

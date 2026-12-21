@@ -168,12 +168,54 @@ async function withHome(page, sample, label, run) {
       await page.locator('.home-motd-sheet').waitFor({ state: 'hidden' });
     }
     await page.locator('.home-scenario').waitFor();
+    await page.locator('.home-scenario').evaluate(async (group) => {
+      await group.ownerDocument.fonts.ready;
+    });
+    const rows = await page
+      .locator('.home-scenario__option')
+      .evaluateAll((buttons) =>
+        buttons.map((button) => Math.round(button.getBoundingClientRect().top)),
+      );
+    assert.equal(rows.length, 3);
+    const insets = await page.locator('.home-scenario__option').evaluateAll((buttons) =>
+      buttons.map((button) => {
+        const bounds = button.getBoundingClientRect();
+        const icon = button.querySelector('.home-scenario__option-icon').getBoundingClientRect();
+        const label = button.querySelector('.home-scenario__option-label').getBoundingClientRect();
+        return [icon.left - bounds.left, label.left - icon.right, bounds.right - label.right];
+      }),
+    );
+    for (const [left, gap, right] of insets) {
+      assert(Math.min(left, right) >= 16, 'Keep space on both sides of each channel');
+      assert(Math.abs(gap - insets[0][1]) < 1, 'Keep the same icon-to-label gap');
+      if (new Set(rows).size === 1) {
+        assert(Math.abs(left - right) < 1, 'Centre each icon and label as a pair');
+      }
+    }
+    if (sample.width <= 320 || sample.width >= 600) {
+      assert.equal(new Set(rows).size, sample.width >= 600 ? 1 : 3);
+    }
     assert.equal(
       await page.locator('.home-host-stack > .home-card').filter({ visible: true }).count(),
       0,
     );
     assert.equal(await page.locator('.home-feedback-chip').filter({ visible: true }).count(), 0);
     assert.equal(await page.locator('.home-scenario__option[aria-pressed="true"]').count(), 0);
+    if (sample.width === 840) {
+      const cardGap = () =>
+        page.locator('#participant-entry').evaluate((card) => {
+          const hero = card.ownerDocument.querySelector('.home-hero-band');
+          return card.getBoundingClientRect().top - hero.getBoundingClientRect().bottom;
+        });
+      const initialGap = await cardGap();
+      const viewport = page.viewportSize();
+      await page.setViewportSize({ width: viewport.width, height: 1280 });
+      assert(
+        (await cardGap()) > initialGap,
+        'Tall portrait tablets should have more space between cards',
+      );
+      await page.setViewportSize(viewport);
+    }
     await run({ requests, sessions });
     for (const start of feedbackStarts) {
       assert(sessions.has(start.sessionCode), 'Feedback must belong to the UI-created session');

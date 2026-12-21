@@ -1,0 +1,30 @@
+:host {
+  display: block;
+  flex-shrink: 0;
+}
+
+.dialog-title-header {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  padding: max(0.5rem, env(safe-area-inset-top)) max(0.5rem, env(safe-area-inset-right)) 0.5rem
+    max(0.5rem, env(safe-area-inset-left));
+  gap: 0.25rem;
+}
+
+.back {
+  white-space: nowrap;
+  hyphens: none;
+}
+
+h2.dialog-title-header__heading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  hyphens: manual;
+  padding: 0;
+  font: var(--mat-sys-title-medium);
+  text-align: center;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}

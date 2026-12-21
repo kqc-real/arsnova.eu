@@ -5,37 +5,23 @@
   min-height: 0;
 }
 
-.dialog-title-header {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: center;
-  padding: max(0.5rem, env(safe-area-inset-top)) max(0.5rem, env(safe-area-inset-right)) 0.5rem
-    max(0.5rem, env(safe-area-inset-left));
-  gap: 0.25rem;
-}
-
-.back {
-  white-space: nowrap;
-  hyphens: none;
-}
-
-h2.dialog-title-header__heading {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  hyphens: manual;
-  padding: 0;
-  font: var(--mat-sys-title-medium);
-  text-align: center;
-  overflow-wrap: anywhere;
-  min-width: 0;
-}
-
 .body {
   flex: 1;
   max-height: none;
   padding: 0 max(0.5rem, env(safe-area-inset-right)) env(safe-area-inset-bottom)
     max(0.5rem, env(safe-area-inset-left));
+}
+
+@media (orientation: portrait), (min-height: 501px) {
+  :host:has(.wide) {
+    height: auto;
+    max-height: 92dvh;
+
+    .body {
+      flex: 1 1 auto;
+      min-height: 0;
+    }
+  }
 }
 
 .stage {

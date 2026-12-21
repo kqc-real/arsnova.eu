@@ -111,6 +111,7 @@ vi.mock('../../core/trpc.client', () => ({
 
 const activeFixtures: Array<ReturnType<typeof TestBed.createComponent<HomeComponent>>> = [];
 const matDialogMock = {
+  openDialogs: [] as object[],
   open: vi.fn(
     (
       _component?: unknown,
@@ -286,6 +287,7 @@ describe('HomeComponent', () => {
         },
       ],
     });
+    matDialogMock.openDialogs = [];
     matDialogMock.open.mockClear();
     matDialogMock.open.mockImplementation((_component, config) => ({
       afterClosed: () => of(config?.data),
@@ -362,6 +364,73 @@ describe('HomeComponent', () => {
     expect(text.replace(/\s+/g, ' ')).toBe(productVideo.transcript.replace(/\s+/g, ' '));
   });
 
+  it.each([
+    { video: true, fails: true, open: true },
+    { video: true, fails: false, open: false },
+    { video: true, fails: true, open: false },
+    { video: false, fails: false, open: true },
+    { video: false, fails: true, open: true },
+    { video: false, fails: true, open: false },
+  ])(
+    'berücksichtigt beim Podcast-Import die letzte Auswahl (%j)',
+    async ({ video, fails, open }) => {
+      const fixture = createHomeFixture();
+      fixture.detectChanges();
+      const root: HTMLElement = fixture.nativeElement;
+      const podcast = root.querySelector<HTMLAnchorElement>('.home-podcast')!;
+      const component = fixture.componentInstance as unknown as {
+        loadPodcast(): Promise<typeof import('./podcast-page.component')>;
+        document: { location: { assign: ReturnType<typeof vi.fn> } };
+      };
+      const assign = vi.fn();
+      component.document = { location: { assign } };
+      const module = await import('./podcast-page.component');
+      const pending = Promise.withResolvers<typeof module>();
+      vi.spyOn(component, 'loadPodcast').mockReturnValueOnce(pending.promise);
+      podcast.click();
+      if (video) root.querySelector<HTMLAnchorElement>('.home-product-video')!.click();
+      matDialogMock.openDialogs = open ? [{}] : [];
+      fixture.detectChanges();
+      expect(podcast.hasAttribute('aria-busy')).toBe(!video);
+      if (fails) pending.reject(new Error('Chunk unavailable'));
+      else pending.resolve(module);
+      await pending.promise.catch(() => undefined);
+      fixture.detectChanges();
+      expect(podcast.hasAttribute('aria-busy')).toBe(false);
+      expect(matDialogMock.open).toHaveBeenCalledTimes(video ? 1 : 0);
+      if (!video && !open) expect(assign).toHaveBeenCalledWith(podcast.href);
+      else expect(assign).not.toHaveBeenCalled();
+    },
+  );
+
+  it('öffnet den Podcast nur einmal und lässt modifizierte Klicks dem Browser', async () => {
+    const fixture = createHomeFixture();
+    fixture.detectChanges();
+    const link: HTMLAnchorElement = fixture.nativeElement.querySelector('.home-podcast');
+    expect(link.getAttribute('aria-haspopup')).toBe('dialog');
+    link.addEventListener(
+      'click',
+      (event) => {
+        expect(event.defaultPrevented).toBe(false);
+        event.preventDefault();
+      },
+      { once: true },
+    );
+    link.dispatchEvent(new MouseEvent('click', { ctrlKey: true, cancelable: true }));
+    expect(matDialogMock.open).not.toHaveBeenCalled();
+    link.click();
+    link.click();
+    fixture.detectChanges();
+    expect(link.getAttribute('aria-busy')).toBe('true');
+    await vi.waitFor(() => expect(matDialogMock.open).toHaveBeenCalledTimes(1));
+    expect(matDialogMock.open).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ restoreFocus: link, data: 'Podcast' }),
+    );
+    fixture.detectChanges();
+    expect(link.hasAttribute('aria-busy')).toBe(false);
+  });
+
   it.each(SUPPORTED_LOCALES)('öffnet den Produktfilm in %s nur auf Anforderung', (locale) => {
     const clip = productVideoFor(locale);
     TestBed.overrideProvider(LOCALE_ID, { useValue: locale });
@@ -371,6 +440,8 @@ describe('HomeComponent', () => {
     expect(button.getAttribute('href')).toBe('video/');
     const podcast = fixture.nativeElement.querySelector('.home-media .home-podcast');
     expect(podcast.getAttribute('href')).toBe('podcast/');
+    expect(button.getAttribute('matButton')).toBe('outlined');
+    expect(podcast.getAttribute('matButton')).toBe('outlined');
     expect(podcast.textContent).toContain(locale === 'es' ? 'Pódcast' : 'Podcast');
     expect(fixture.nativeElement.querySelector('audio')).toBeNull();
     expect(button.querySelector('.home-media-long').textContent).toBe(clip.title);
@@ -384,6 +455,7 @@ describe('HomeComponent', () => {
       expect.anything(),
       expect.objectContaining({
         restoreFocus: button,
+        panelClass: ['compass-video-panel', 'product-video-panel'],
         data: expect.objectContaining({
           file: clip.file,
           locale,
@@ -420,17 +492,22 @@ describe('HomeComponent', () => {
       const fixture = createHomeFixture();
       fixture.detectChanges();
       const root = fixture.nativeElement as HTMLElement;
-      const chooser = root.querySelector('section.home-scenario') as HTMLElement;
+      const chooser = root.querySelector('.home-scenario') as HTMLElement;
       const panel = root.querySelector('#home-host-panel') as HTMLElement;
       const cards = Array.from(root.querySelectorAll<HTMLElement>('.home-host-stack > mat-card'));
       const choices = Array.from(chooser.querySelectorAll<HTMLButtonElement>('button'));
       const targetIds = ['home-host-quiz', 'home-host-qa', 'host-quick-feedback'];
-      const labels = ['Quiz starten', 'Q&A-Forum eröffnen', 'Blitzlicht starten'];
+      const labels = ['Quiz', 'Q&A', 'Blitzlicht'];
 
-      expect(root.querySelector('#home-host-title')?.textContent).toContain('Was möchtest du tun?');
+      expect(root.querySelector('h2#home-host-title')?.textContent?.trim()).toBe(
+        'Für Veranstaltende',
+      );
+      expect(root.textContent).not.toContain('Was möchtest du tun?');
       expect(root.querySelector('#participant-entry')).not.toBeNull();
       expect(chooser.querySelector('#home-scenario-title')).toBeNull();
-      expect(chooser.getAttribute('aria-labelledby')).toBe('home-host-title');
+      expect(chooser.querySelector('[role="group"]')?.getAttribute('aria-labelledby')).toBe(
+        'home-host-title',
+      );
       expect(chooser.nextElementSibling?.id).toBe('home-host-panel');
       expect(panel.getAttribute('role')).toBeNull();
       expect(panel.hidden).toBe(true);
@@ -501,7 +578,7 @@ describe('HomeComponent', () => {
       const homeDir = dirname(fileURLToPath(import.meta.url));
       const template = readFileSync(join(homeDir, 'home.component.html'), 'utf8');
       const ids = [
-        'homeScenario.title',
+        'homeHostIntro.eyebrow',
         'homeScenario.classroomLabel',
         'homeScenario.eventLabel',
         'homeScenario.quickLabel',
@@ -516,30 +593,10 @@ describe('HomeComponent', () => {
       expect(template).not.toContain('homeScenario.classroomAction');
 
       const expected = {
-        'messages.en.xlf': [
-          'What would you like to do?',
-          'Start a quiz',
-          'Open a Q&amp;A forum',
-          'Start Pulse Check',
-        ],
-        'messages.fr.xlf': [
-          'Que veux-tu faire ?',
-          'Lancer un quiz',
-          'Ouvrir un forum Q&amp;R',
-          'Lancer un feedback express',
-        ],
-        'messages.es.xlf': [
-          '¿Qué quieres hacer?',
-          'Iniciar un cuestionario',
-          'Abrir un foro de Q&amp;A',
-          'Iniciar un sondeo rápido',
-        ],
-        'messages.it.xlf': [
-          'Cosa vuoi fare?',
-          'Avvia un quiz',
-          'Apri un forum Q&amp;A',
-          'Avvia un sondaggio rapido',
-        ],
+        'messages.en.xlf': ['For hosts', 'Quiz', 'Q&amp;A', 'Pulse Check'],
+        'messages.fr.xlf': ['Pour les organisateurs', 'Quiz', 'Q&amp;R', 'Feedback express'],
+        'messages.es.xlf': ['Para quienes organizan', 'Cuestionario', 'Q&amp;A', 'Sondeo rápido'],
+        'messages.it.xlf': ['Per chi organizza', 'Quiz', 'Q&amp;A', 'Sondaggio rapido'],
       };
 
       for (const [fileName, targets] of Object.entries(expected)) {
@@ -571,6 +628,33 @@ describe('HomeComponent', () => {
       expect(choices.every((button) => button.tabIndex === 0)).toBe(true);
       expect(root.querySelector<HTMLElement>('#home-host-panel')?.hidden).toBe(true);
     });
+
+    it.each(['quiz', 'qa', 'feedback'])(
+      'schließt %s nur auf der freien Fläche und gibt den Fokus zurück',
+      (id) => {
+        const fixture = createHomeFixture();
+        fixture.detectChanges();
+        const root = fixture.nativeElement as HTMLElement;
+        const choice = root.querySelector<HTMLButtonElement>('#home-host-tab-' + id)!;
+        const panel = root.querySelector<HTMLElement>('#home-host-panel')!;
+        choice.click();
+        fixture.detectChanges();
+        panel.querySelector<HTMLElement>('.home-card:not([hidden])')!.click();
+        fixture.detectChanges();
+        expect(panel.hidden).toBe(false);
+        root.querySelector<HTMLElement>('.home-main')!.click();
+        fixture.detectChanges();
+        expect(panel.hidden).toBe(true);
+        expect(choice.getAttribute('aria-pressed')).toBe('false');
+        expect(document.activeElement).toBe(choice);
+        choice.click();
+        fixture.detectChanges();
+        expect(panel.hidden).toBe(false);
+        choice.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+        fixture.detectChanges();
+        expect(panel.hidden).toBe(true);
+      },
+    );
 
     it('behält bei Pointer-Auswahl den Fokus auf dem Auswahlbutton', async () => {
       const fixture = createHomeFixture();
@@ -644,6 +728,39 @@ describe('HomeComponent', () => {
       await fixture.whenStable();
       expect(scrollTop).toBe(stableScroll);
       main.remove();
+    });
+
+    it('hält die gestapelte Auswahl trotz Preset-Hinweis unter der festen Toolbar', async () => {
+      const main = document.createElement('main');
+      main.id = 'main-content';
+      main.style.paddingTop = '64px';
+      const toolbar = document.createElement('app-top-toolbar');
+      toolbar.innerHTML = '<header class="top-toolbar"></header>';
+      document.body.append(toolbar, main);
+      try {
+        vi.spyOn(toolbar.firstElementChild!, 'getBoundingClientRect').mockReturnValue(
+          new DOMRect(16, 16, 343, 66),
+        );
+        Object.defineProperty(main, 'clientHeight', { value: 587 });
+        vi.spyOn(main, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 375, 587));
+        main.scrollTo = vi.fn();
+        const fixture = createHomeFixture();
+        fixture.detectChanges();
+        const root = fixture.nativeElement as HTMLElement;
+        vi.spyOn(root.querySelector('.home-scenario')!, 'getBoundingClientRect').mockReturnValue(
+          new DOMRect(16, 350, 343, 228),
+        );
+        vi.spyOn(root.querySelector('#home-host-quiz')!, 'getBoundingClientRect').mockReturnValue(
+          new DOMRect(16, 630, 343, 378),
+        );
+        root.querySelector<HTMLButtonElement>('#home-host-tab-quiz')!.click();
+        fixture.detectChanges();
+        await fixture.whenStable();
+        expect(main.scrollTo).toHaveBeenCalledWith({ top: 260, behavior: 'auto' });
+      } finally {
+        toolbar.remove();
+        main.remove();
+      }
     });
 
     it('blendet beim Wechsel zuerst aus und zeigt erst danach die neue Karte', () => {
@@ -1286,7 +1403,7 @@ describe('HomeComponent', () => {
       expect(hero.textContent).toMatch(/Quiz/);
       expect(hero.querySelector('.home-hero-divider')).not.toBeNull();
       expect(levelTwoTitles).toEqual(
-        expect.arrayContaining(['Session beitreten', 'Was möchtest du tun?']),
+        expect.arrayContaining(['Session beitreten', 'Für Veranstaltende']),
       );
       expect(taskTitles).toEqual(['Quiz', 'Q&A', 'Blitzlicht']);
       expect(
@@ -2647,11 +2764,13 @@ describe('HomeComponent', () => {
         /:host\.route-home \.l-page:first-child\s*\{[^}]*max-width:\s*40rem/,
       );
       expect(layout).toMatch(/\.home-main\s*\{[^}]*flex-direction:\s*column/);
+      expect(compactLayout).toContain('padding-block-start: var(--home-extra-space)');
+      expect(compactLayout).toContain('gap: calc(0.55rem + var(--home-extra-space))');
       expect(compactLayout).toMatch(
         /\.home-host-chooser\s*\{[^}]*gap:\s*0[^}]*width:\s*min\(100%,\s*40rem\)/,
       );
       expect(compactLayout).toMatch(
-        /\.home-scenario\s*\{[^}]*position:\s*sticky[^}]*padding:\s*0 0 0\.75rem/,
+        /@media \(min-width: 600px\) and \(min-height: 600px\)\s*\{\s*\.home-scenario\s*\{[^}]*position:\s*sticky/,
       );
       expect(compactLayout).toMatch(
         /\.home-host-stack\s*\{[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\)/,

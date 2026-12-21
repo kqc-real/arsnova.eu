@@ -19,7 +19,7 @@ Für jeden Befund Zeitmarke, gehörte Aussage, sichtbare Darstellung, Korrektur 
 - [ ] **Q&A.** Mindestens eine Frage ändert das weitere Vorgehen. Bewertung der Frage und Haltung zum Sachverhalt auseinanderhalten. Themenansicht nur bei Verfügbarkeit. Auch die Moderation ohne vorbereitetes Quiz kommt vor.
 - [ ] **Blitzlicht.** Tempo als Format des dritten Kanals erklären. Die vier Rückmeldungen stimmen mit der App überein. Keine automatische Verständnismessung. Auf Rückmeldungen folgt eine sichtbare Intervention.
 - [ ] **Abschluss.** Quizabschluss und Session-Ende unterscheiden. Bericht setzt aktivierte Auswertung voraus. Keine pauschalen Datenschutz-, Wirkungs- oder Verfügbarkeitsversprechen.
-- [ ] **Erster Versuch.** Startseite → »Blitzlicht starten« → »Ja · Nein · Vielleicht« → Teilnahme mit zweitem Gerät → eigene Antwort beobachten. Der Videolink selbst darf keine Session starten.
+- [ ] **Erster Versuch.** Startseite → »Blitzlicht« → »Ja · Nein · Vielleicht« → Teilnahme mit zweitem Gerät → eigene Antwort beobachten. Der Videolink selbst darf keine Session starten.
 
 ## Bild, Ton und Einbindung
 
