@@ -1,5 +1,6 @@
 import { readFileSync, statSync } from 'node:fs';
-import { productVideo } from './product-video';
+import { SUPPORTED_LOCALES } from '../../core/locale-from-path';
+import { productVideoFor } from './product-video';
 import { mockTrpcRequest } from '../../testing/trpc-test-mock';
 /**
  * Unit-Tests für HomeComponent (Session-Code, Navigation, Controls, Preset-Integration).
@@ -292,13 +293,20 @@ describe('HomeComponent', () => {
   });
 
   it('erläutert die nur im Bild gezeigten Schritte des Produktfilms', () => {
+    const productVideo = productVideoFor('de');
     expect(productVideo.visualNote).toContain('Sicherheit nach der Antwort');
     expect(productVideo.visualNote).toContain(
       '»Session erweitern« kannst du das Q&A-Forum zur laufenden Session hinzufügen',
     );
   });
 
-  it('liefert Poster, Film und lückenlos transkribierte deutsche Untertitel', () => {
+  it.each(SUPPORTED_LOCALES)('liefert Poster, Film und passende Untertitel für %s', (locale) => {
+    const productVideo = productVideoFor(locale);
+    expect(productVideo.file).toBe('product-overview/' + locale + '-v1');
+    expect(productVideo.seconds).toBeGreaterThanOrEqual(360);
+    expect(productVideo.seconds).toBeLessThanOrEqual(480);
+    expect(productVideo.visualNote.length).toBeGreaterThan(50);
+
     const base = 'src/assets/videos/' + productVideo.file;
     for (const extension of ['webp', 'mp4'])
       expect(statSync(base + '.' + extension).size).toBeGreaterThan(0);
@@ -317,16 +325,25 @@ describe('HomeComponent', () => {
         return lines.join(' ');
       })
       .join(' ');
-    expect(text).toBe(productVideo.transcript.replace(/\s+/g, ' '));
+    const [hours, minutes, seconds] = last.split(':').map(Number);
+    expect(hours * 3600 + minutes * 60 + seconds).toBeLessThanOrEqual(productVideo.seconds + 0.5);
+    expect(text.replace(/\s+/g, ' ')).toBe(productVideo.transcript.replace(/\s+/g, ' '));
   });
 
-  it('öffnet den deutschen Produktfilm nur auf Anforderung', () => {
-    TestBed.overrideProvider(LOCALE_ID, { useValue: 'de' });
+  it.each(SUPPORTED_LOCALES)('öffnet den Produktfilm in %s nur auf Anforderung', (locale) => {
+    const clip = productVideoFor(locale);
+    TestBed.overrideProvider(LOCALE_ID, { useValue: locale });
     const fixture = createHomeFixture();
     fixture.detectChanges();
     const button = fixture.nativeElement.querySelector('.home-product-video');
     expect(button.getAttribute('href')).toBe('video/');
-    expect(button.textContent).toMatch(/arsnova im Video · [67]:[0-5]\d/);
+    expect(button.textContent).toContain(
+      clip.title +
+        ' · ' +
+        Math.floor(clip.seconds / 60) +
+        ':' +
+        String(clip.seconds % 60).padStart(2, '0'),
+    );
     expect(fixture.nativeElement.querySelector('video')).toBeNull();
     expect(matDialogMock.open).not.toHaveBeenCalled();
     button.click();
@@ -335,20 +352,14 @@ describe('HomeComponent', () => {
       expect.objectContaining({
         restoreFocus: button,
         data: expect.objectContaining({
-          file: 'product-overview/de-v1',
-          locale: 'de',
+          file: clip.file,
+          locale,
+          language: clip.language,
           wide: true,
-          transcript: expect.stringMatching(/arsnova/i),
+          transcript: clip.transcript,
         }),
       }),
     );
-  });
-
-  it.each(['en', 'fr', 'it', 'es'])('zeigt keinen deutschen Produktfilm auf %s', (locale) => {
-    TestBed.overrideProvider(LOCALE_ID, { useValue: locale });
-    const fixture = createHomeFixture();
-    fixture.detectChanges();
-    expect(fixture.nativeElement.querySelector('.home-product-video')).toBeNull();
   });
 
   afterEach(() => {
@@ -2613,10 +2624,10 @@ describe('HomeComponent', () => {
         /\.home-host-stack\s*\{[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\)/,
       );
       expect(compactLayout).toMatch(
-        /\.home-host-stack > \.home-card\s*\{[^}]*scroll-margin-top:\s*calc\([^)]*6\.5rem/,
+        /\.home-product-video,\s*\.home-host-stack > \.home-card\s*\{[^}]*scroll-margin-top:\s*calc\([^)]*6\.5rem/,
       );
       expect(layout).toMatch(
-        /@media \(min-width:\s*840px\)[\s\S]*?\.home-host-stack > \.home-card\s*\{[^}]*scroll-margin-top:\s*calc\([^)]*8rem/,
+        /@media \(min-width:\s*840px\)[\s\S]*?\.home-product-video,\s*\.home-host-stack > \.home-card\s*\{[^}]*scroll-margin-top:\s*calc\([^)]*8rem/,
       );
       expect(desktopLayout).toMatch(
         /:host\.route-home \.l-page:first-child\s*\{[^}]*max-width:\s*var\(--app-toolbar-max-width\)[^}]*padding-inline:\s*0/,

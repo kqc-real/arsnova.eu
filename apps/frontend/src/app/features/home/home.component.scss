@@ -884,6 +884,11 @@
 .home-host-stack > .home-card {
   align-self: start;
   height: auto;
+}
+
+/* Beim Rückwärtstabulieren darf die feste Toolbar den Videolink nicht verdecken. */
+.home-product-video,
+.home-host-stack > .home-card {
   scroll-margin-top: calc(
     6.5rem + var(--app-offline-banner-height, 0px) + var(--app-service-status-banner-height, 0px) +
       var(--app-service-status-banner-gap, 0px)
@@ -891,6 +896,7 @@
 }
 
 @media (min-width: 600px) {
+  .home-product-video,
   .home-host-stack > .home-card {
     scroll-margin-top: calc(
       7rem + var(--app-offline-banner-height, 0px) + var(--app-service-status-banner-height, 0px) +
@@ -900,6 +906,7 @@
 }
 
 @media (min-width: 840px) {
+  .home-product-video,
   .home-host-stack > .home-card {
     scroll-margin-top: calc(
       8rem + var(--app-offline-banner-height, 0px) + var(--app-service-status-banner-height, 0px) +

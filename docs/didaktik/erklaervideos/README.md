@@ -14,15 +14,15 @@ Jedes Thema hat ein eigenes Gemini Notebook. Die Titel verlinken auf die jeweili
 
 ## Produktfilm für Lehrkräfte und Moderierende
 
-Der deutschsprachige [Produktüberblick](produktueberblick/01-quelle.md) verbindet Quiz, Q&A und Blitzlicht in einer Veranstaltung. Der [Steuerungs-Prompt](produktueberblick/02-steuerungs-prompt.md) ist für das längere Erklärvideo ausgelegt. Die [Prüfanweisung](produktueberblick/03-pruefanweisung.md) enthält das Feedback zum Produktionsplan und die Abnahme des Schnitts.
+Der [Produktüberblick](produktueberblick/01-quelle.md) verbindet Quiz, Q&A und Blitzlicht in einer Veranstaltung. Der [Steuerungs-Prompt](produktueberblick/02-steuerungs-prompt.md) ist für das längere Erklärvideo ausgelegt. Die [Prüfanweisung](produktueberblick/03-pruefanweisung.md) enthält das Feedback zum Produktionsplan und die Abnahme des Schnitts.
 
-Auf der deutschen Startseite öffnet »arsnova im Video« den Querformat-Player mit Untertiteln und Transkript. Die MP4 wird erst beim Abspielen angefordert. Das Schließen führt zur Startseite zurück. Der anschließende Selbstversuch beginnt dort mit »Blitzlicht starten«. Die anderen Sprachen bleiben bis zur jeweiligen Freigabe ohne Filmeinstieg.
+Auf der deutschen Startseite öffnet »arsnova im Video« den Querformat-Player mit Untertiteln und Transkript. Die MP4 wird erst beim Abspielen angefordert. Das Schließen führt zur Startseite zurück. Der anschließende Selbstversuch beginnt dort mit »Blitzlicht starten«. Die [weiteren Sprachfassungen](produktueberblick/04-sprachfassungen.md) folgen derselben Bedienlogik. Die Startseite wählt die zur App-Sprache passende Fassung.
 
 ### Videoseite und Auffindbarkeit
 
-Der Link führt zu [arsnova im Video](https://arsnova.eu/de/video/). Ein normaler Klick in der App öffnet den Dialog. In einem neuen Tab und ohne JavaScript führt der Link zur vorgerenderten Wiedergabeseite. Sie enthält einen nativen Player, das Transkript und ein `VideoObject`. Nur die deutsche Fassung ist zur Indexierung vorgesehen.
+Der Link führt zu [arsnova im Video](https://arsnova.eu/de/video/). Ein normaler Klick in der App öffnet den Dialog. In einem neuen Tab und ohne JavaScript führt der Link zur vorgerenderten Wiedergabeseite. Sie enthält einen nativen Player, das Transkript und ein `VideoObject`. Alle fünf Seiten sind über die Video-Sitemap und wechselseitige Sprachverweise erreichbar. Die britische Fassung liegt unter `/en/video/` und verwendet den Sprachcode `en-GB`.
 
-Bei einem neuen Schnitt Dateiversion, Laufzeit, Veröffentlichungsdatum und Vorschau in `apps/frontend/src/app/core/product-film.ts` und die entsprechenden Felder in `apps/frontend/src/sitemap.xml` prüfen. MP4, WebP und WebVTT liegen unter `apps/frontend/src/assets/videos/product-overview/`. Den Begleittext in `features/home/product-video.ts` mit der Tonspur abgleichen. Beim lokalisierten Build die HTML-Datei unter `de/video/index.html` prüfen. Nach Veröffentlichung die kanonische URL und das Video in der Google Search Console prüfen. Ein Suchtreffer mit Vorschau ist nicht garantiert.
+Bei einem neuen Schnitt Dateiversion, Laufzeit, Veröffentlichungsdatum und Vorschau in `apps/frontend/src/app/core/product-film.ts` und die entsprechenden Felder in `apps/frontend/src/sitemap.xml` prüfen. MP4, WebP und WebVTT liegen unter `apps/frontend/src/assets/videos/product-overview/`. Den Begleittext in `features/home/product-video.ts` mit der Tonspur abgleichen. Beim lokalisierten Build alle fünf HTML-Dateien unter `<sprache>/video/index.html` prüfen. Nach Veröffentlichung die kanonische URL und das Video in der Google Search Console prüfen. Ein Suchtreffer mit Vorschau ist nicht garantiert.
 
 ## Von der Quelle zum Kurzvideo
 

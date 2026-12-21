@@ -44,18 +44,16 @@
           In der EU gehostet
         </li>
       </ul>
-      @if (overview; as video) {
-        <a
-          href="video/"
-          class="home-product-video"
-          matButton="filled"
-          aria-haspopup="dialog"
-          (click)="openOverview($event)"
-        >
-          <mat-icon aria-hidden="true">play_circle</mat-icon>
-          {{ video.title }} · {{ overviewDuration }}
-        </a>
-      }
+      <a
+        href="video/"
+        class="home-product-video"
+        matButton="filled"
+        aria-haspopup="dialog"
+        (click)="openOverview($event)"
+      >
+        <mat-icon aria-hidden="true">play_circle</mat-icon>
+        {{ overview.title }} · {{ overviewDuration }}
+      </a>
     </section>
 
     <mat-card

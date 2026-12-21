@@ -3,12 +3,86 @@
   <url>
     <loc>https://arsnova.eu/de/video/</loc>
     <changefreq>monthly</changefreq>
+    <xhtml:link rel="alternate" hreflang="de" href="https://arsnova.eu/de/video/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://arsnova.eu/en/video/" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://arsnova.eu/fr/video/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://arsnova.eu/es/video/" />
+    <xhtml:link rel="alternate" hreflang="it" href="https://arsnova.eu/it/video/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://arsnova.eu/de/video/" />
     <video:video>
       <video:thumbnail_loc>https://arsnova.eu/de/assets/videos/product-overview/de-v1.webp</video:thumbnail_loc>
       <video:title>arsnova im Video – Quiz, Q&amp;A und Blitzlicht</video:title>
       <video:description>Wie reagierst du, wenn die Gruppe bei einer Frage ins Stocken gerät? Erlebe Quiz, Q&amp;A und Blitzlicht in einer Veranstaltung und probiere es mit Laptop und Smartphone selbst aus.</video:description>
       <video:content_loc>https://arsnova.eu/de/assets/videos/product-overview/de-v1.mp4</video:content_loc>
       <video:duration>372</video:duration>
+    </video:video>
+  </url>
+  <url>
+    <loc>https://arsnova.eu/en/video/</loc>
+    <changefreq>monthly</changefreq>
+    <xhtml:link rel="alternate" hreflang="de" href="https://arsnova.eu/de/video/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://arsnova.eu/en/video/" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://arsnova.eu/fr/video/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://arsnova.eu/es/video/" />
+    <xhtml:link rel="alternate" hreflang="it" href="https://arsnova.eu/it/video/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://arsnova.eu/de/video/" />
+    <video:video>
+      <video:thumbnail_loc>https://arsnova.eu/en/assets/videos/product-overview/en-v1.webp</video:thumbnail_loc>
+      <video:title>arsnova in action – Quiz, Q&amp;A and Pulse Check</video:title>
+      <video:description>What do you do when a question divides the room? See how Quiz, Q&amp;A and Pulse Check work together, then try it yourself with a laptop and a phone.</video:description>
+      <video:content_loc>https://arsnova.eu/en/assets/videos/product-overview/en-v1.mp4</video:content_loc>
+      <video:duration>367</video:duration>
+    </video:video>
+  </url>
+  <url>
+    <loc>https://arsnova.eu/fr/video/</loc>
+    <changefreq>monthly</changefreq>
+    <xhtml:link rel="alternate" hreflang="de" href="https://arsnova.eu/de/video/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://arsnova.eu/en/video/" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://arsnova.eu/fr/video/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://arsnova.eu/es/video/" />
+    <xhtml:link rel="alternate" hreflang="it" href="https://arsnova.eu/it/video/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://arsnova.eu/de/video/" />
+    <video:video>
+      <video:thumbnail_loc>https://arsnova.eu/fr/assets/videos/product-overview/fr-v1.webp</video:thumbnail_loc>
+      <video:title>arsnova en vidéo – Quiz, Q&amp;R et feedback express</video:title>
+      <video:description>Que faire quand une question divise le groupe ? Découvre le quiz, les Q&amp;R et le feedback express au fil d’une séance, puis fais un essai avec ton ordinateur et ton téléphone.</video:description>
+      <video:content_loc>https://arsnova.eu/fr/assets/videos/product-overview/fr-v1.mp4</video:content_loc>
+      <video:duration>365</video:duration>
+    </video:video>
+  </url>
+  <url>
+    <loc>https://arsnova.eu/es/video/</loc>
+    <changefreq>monthly</changefreq>
+    <xhtml:link rel="alternate" hreflang="de" href="https://arsnova.eu/de/video/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://arsnova.eu/en/video/" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://arsnova.eu/fr/video/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://arsnova.eu/es/video/" />
+    <xhtml:link rel="alternate" hreflang="it" href="https://arsnova.eu/it/video/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://arsnova.eu/de/video/" />
+    <video:video>
+      <video:thumbnail_loc>https://arsnova.eu/es/assets/videos/product-overview/es-v1.webp</video:thumbnail_loc>
+      <video:title>arsnova en vídeo – Cuestionario, Q&amp;A y sondeo rápido</video:title>
+      <video:description>¿Qué haces cuando una pregunta divide al grupo? Descubre cómo combinar el cuestionario, las preguntas y el sondeo rápido en una sesión. Pruébalo con tu portátil y tu móvil.</video:description>
+      <video:content_loc>https://arsnova.eu/es/assets/videos/product-overview/es-v1.mp4</video:content_loc>
+      <video:duration>366</video:duration>
+    </video:video>
+  </url>
+  <url>
+    <loc>https://arsnova.eu/it/video/</loc>
+    <changefreq>monthly</changefreq>
+    <xhtml:link rel="alternate" hreflang="de" href="https://arsnova.eu/de/video/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://arsnova.eu/en/video/" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://arsnova.eu/fr/video/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://arsnova.eu/es/video/" />
+    <xhtml:link rel="alternate" hreflang="it" href="https://arsnova.eu/it/video/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://arsnova.eu/de/video/" />
+    <video:video>
+      <video:thumbnail_loc>https://arsnova.eu/it/assets/videos/product-overview/it-v1.webp</video:thumbnail_loc>
+      <video:title>arsnova in video – Quiz, Q&amp;A e sondaggio rapido</video:title>
+      <video:description>Come reagisci quando una domanda divide il gruppo? Scopri come usare quiz, Q&amp;A e sondaggio rapido nella stessa sessione. Poi fai una prova con il portatile e lo smartphone.</video:description>
+      <video:content_loc>https://arsnova.eu/it/assets/videos/product-overview/it-v1.mp4</video:content_loc>
+      <video:duration>430</video:duration>
     </video:video>
   </url>
   <url>

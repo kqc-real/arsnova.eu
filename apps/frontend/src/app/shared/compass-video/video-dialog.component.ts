@@ -12,7 +12,12 @@ import { type SupportedLocale } from '../../core/locale-from-path';
 
 import type { Clip } from './compass-videos';
 
-type VideoData = Clip & { title: string; locale: SupportedLocale; wide?: boolean };
+type VideoData = Clip & {
+  title: string;
+  locale: SupportedLocale;
+  wide?: boolean;
+  language?: string;
+};
 
 export function videoDuration(seconds: number): string {
   return Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
@@ -79,7 +84,12 @@ export function openVideoDialog(
           (playing)="failed.set(false)"
           [attr.aria-label]="data.title"
         >
-          <track kind="captions" [src]="base + '.vtt'" [srclang]="data.locale" default />
+          <track
+            kind="captions"
+            [src]="base + '.vtt'"
+            [srclang]="data.language ?? data.locale"
+            default
+          />
         </video>
         @if (!started() && !failed()) {
           <div class="cover">

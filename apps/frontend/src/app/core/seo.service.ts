@@ -7,7 +7,7 @@ import { localeIdToSupported, SUPPORTED_LOCALES } from './locale-from-path';
 import { resolveSeoForPath, type SeoRoutePayload } from './seo-route-meta';
 import { isClickTestServer, getInstanceName, getInstanceOrigin } from './instance-name';
 
-import { productFilm } from './product-film';
+import { productFilms } from './product-film';
 
 const JSON_LD_SCRIPT_ID = 'arsnova-schema-org';
 
@@ -31,12 +31,12 @@ export class SeoService {
   private applyForPath(treeUrl: string): void {
     const { locale, pathRest } = parseLocalePath(treeUrl, this.localeId);
     const origin = getInstanceOrigin();
-    const videoPage = pathRest === '/video';
-    const video = videoPage && locale === productFilm.locale;
-    const canonicalPath = buildCanonicalPath(locale, videoPage ? '/video/' : pathRest);
+    const video = pathRest === '/video';
+    const productFilm = productFilms[locale];
+    const canonicalPath = buildCanonicalPath(locale, video ? '/video/' : pathRest);
     const absoluteUrl = `${origin}${canonicalPath}`;
-    const payload: SeoRoutePayload = videoPage
-      ? { title: productFilm.title, description: productFilm.description, noindex: !video }
+    const payload: SeoRoutePayload = video
+      ? { title: productFilm.title, description: productFilm.description }
       : resolveSeoForPath(pathRest, this.instanceName);
 
     const staging = this.instanceName === 'staging.arsnova.eu';
@@ -58,13 +58,7 @@ export class SeoService {
     this.meta.updateTag({ property: 'og:locale', content: ogLocaleFor(locale) });
     this.setOgLocaleAlternates(locale);
     this.setOgImageTags(origin, locale, video);
-    if (pathRest === '/') {
-      this.setHomeLanguageLinks(origin);
-    } else if (videoPage) {
-      this.doc.head
-        .querySelectorAll('link[hreflang],meta[property="og:locale:alternate"]')
-        .forEach((el) => el.remove());
-    }
+    this.setLanguageLinks(origin, video ? 'video/' : '');
 
     this.meta.updateTag({ name: 'twitter:card', content: 'summary_large_image' });
     this.meta.updateTag({ name: 'twitter:title', content: payload.title });
@@ -86,7 +80,7 @@ export class SeoService {
     }
   }
 
-  /** Nur Startseite und deutscher Produktfilm erhalten strukturierte Daten. */
+  /** Nur Startseite und Produktfilm erhalten strukturierte Daten. */
   private setJsonLdFromRoute(
     pathRest: string,
     payload: SeoRoutePayload,
@@ -103,6 +97,7 @@ export class SeoService {
     const orgId = `${origin}/#organization`;
     const logoUrl = `${origin}/${locale}/assets/icons/icon-512x512.png`;
     const siteId = `${origin}/${locale}/#website`;
+    const productFilm = productFilms[locale];
     const media = origin + '/' + locale + '/assets/videos/' + productFilm.file;
     const graph =
       pathRest === '/video'
@@ -159,14 +154,14 @@ export class SeoService {
     link.setAttribute('href', href);
   }
 
-  private setHomeLanguageLinks(origin: string): void {
+  private setLanguageLinks(origin: string, suffix: string): void {
     const head = this.doc.head;
     head.querySelectorAll('link[rel="alternate"][hreflang]').forEach((el) => el.remove());
     for (const language of [...SUPPORTED_LOCALES, 'x-default']) {
       const link = this.doc.createElement('link');
       link.rel = 'alternate';
       link.hreflang = language;
-      link.href = origin + '/' + (language === 'x-default' ? 'de' : language) + '/';
+      link.href = origin + '/' + (language === 'x-default' ? 'de' : language) + '/' + suffix;
       head.appendChild(link);
     }
   }
@@ -185,6 +180,7 @@ export class SeoService {
   }
 
   private setOgImageTags(origin: string, locale: SupportedLocale, video: boolean): void {
+    const productFilm = productFilms[locale];
     const imageUrl = video
       ? origin + '/' + locale + '/assets/videos/' + productFilm.file + '.webp'
       : `${origin}/${locale}/assets/icons/icon-512x512.png`;
