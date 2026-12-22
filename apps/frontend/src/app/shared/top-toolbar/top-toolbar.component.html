@@ -98,45 +98,46 @@
       </button>
     </div>
 
-    <div class="top-toolbar__center desktop-only">
-      <div
-        role="group"
-        i18n-aria-label="@@topToolbar.choosePresetAria"
-        aria-label="Preset auswählen"
-        class="top-toolbar__toggles top-toolbar__toggles--preset"
-      >
-        <!-- Default zuerst: Hydration/Mobile sonst kurz Seriös sichtbar -->
-        <button
-          type="button"
-          class="top-toolbar__toggle"
-          [class.top-toolbar__toggle--active]="themePreset.preset() === 'spielerisch'"
-          [attr.aria-disabled]="themePreset.presetLocked() || null"
-          [attr.aria-pressed]="themePreset.preset() === 'spielerisch'"
-          (click)="onPresetChange('spielerisch')"
+    @if (!home()) {
+      <div class="top-toolbar__center desktop-only">
+        <div
+          role="group"
+          i18n-aria-label="@@topToolbar.choosePresetAria"
+          aria-label="Preset auswählen"
+          class="top-toolbar__toggles top-toolbar__toggles--preset"
         >
-          <span class="top-toolbar__preset-option">
-            <mat-icon class="top-toolbar__preset-icon-playful" aria-hidden="true"
-              >celebration</mat-icon
-            >
-            <span i18n>Spielerisch</span>
-          </span>
-        </button>
-        <button
-          type="button"
-          class="top-toolbar__toggle"
-          [class.top-toolbar__toggle--active]="themePreset.preset() === 'serious'"
-          [attr.aria-disabled]="themePreset.presetLocked() || null"
-          [attr.aria-pressed]="themePreset.preset() === 'serious'"
-          (click)="onPresetChange('serious')"
-        >
-          <span class="top-toolbar__preset-option">
-            <mat-icon aria-hidden="true">work</mat-icon>
-            <span i18n>Seriös</span>
-          </span>
-        </button>
+          <!-- Default zuerst: Hydration/Mobile sonst kurz Seriös sichtbar -->
+          <button
+            type="button"
+            class="top-toolbar__toggle"
+            [class.top-toolbar__toggle--active]="themePreset.preset() === 'spielerisch'"
+            [attr.aria-disabled]="themePreset.presetLocked() || null"
+            [attr.aria-pressed]="themePreset.preset() === 'spielerisch'"
+            (click)="onPresetChange('spielerisch')"
+          >
+            <span class="top-toolbar__preset-option">
+              <mat-icon class="top-toolbar__preset-icon-playful" aria-hidden="true"
+                >celebration</mat-icon
+              >
+              <span i18n>Spielerisch</span>
+            </span>
+          </button>
+          <button
+            type="button"
+            class="top-toolbar__toggle"
+            [class.top-toolbar__toggle--active]="themePreset.preset() === 'serious'"
+            [attr.aria-disabled]="themePreset.presetLocked() || null"
+            [attr.aria-pressed]="themePreset.preset() === 'serious'"
+            (click)="onPresetChange('serious')"
+          >
+            <span class="top-toolbar__preset-option">
+              <mat-icon aria-hidden="true">work</mat-icon>
+              <span i18n>Seriös</span>
+            </span>
+          </button>
+        </div>
       </div>
-    </div>
-
+    }
     <div class="top-toolbar__controls desktop-only">
       <div
         role="group"
@@ -201,42 +202,43 @@
 
   @if (controlsMenuOpen()) {
     <div #mobileControls id="top-toolbar-mobile" class="top-toolbar__mobile">
-      <div
-        role="group"
-        i18n-aria-label="@@topToolbar.choosePresetAria"
-        aria-label="Preset auswählen"
-        class="top-toolbar__toggles top-toolbar__toggles--preset top-toolbar__toggles--preset-mobile"
-      >
-        <button
-          type="button"
-          class="top-toolbar__toggle"
-          [class.top-toolbar__toggle--active]="themePreset.preset() === 'spielerisch'"
-          [attr.aria-disabled]="themePreset.presetLocked() || null"
-          [attr.aria-pressed]="themePreset.preset() === 'spielerisch'"
-          (click)="onPresetChange('spielerisch')"
+      @if (!home()) {
+        <div
+          role="group"
+          i18n-aria-label="@@topToolbar.choosePresetAria"
+          aria-label="Preset auswählen"
+          class="top-toolbar__toggles top-toolbar__toggles--preset top-toolbar__toggles--preset-mobile"
         >
-          <span class="top-toolbar__preset-option">
-            <mat-icon class="top-toolbar__preset-icon-playful" aria-hidden="true"
-              >celebration</mat-icon
-            >
-            <span i18n>Spielerisch</span>
-          </span>
-        </button>
-        <button
-          type="button"
-          class="top-toolbar__toggle"
-          [class.top-toolbar__toggle--active]="themePreset.preset() === 'serious'"
-          [attr.aria-disabled]="themePreset.presetLocked() || null"
-          [attr.aria-pressed]="themePreset.preset() === 'serious'"
-          (click)="onPresetChange('serious')"
-        >
-          <span class="top-toolbar__preset-option">
-            <mat-icon aria-hidden="true">work</mat-icon>
-            <span i18n>Seriös</span>
-          </span>
-        </button>
-      </div>
-
+          <button
+            type="button"
+            class="top-toolbar__toggle"
+            [class.top-toolbar__toggle--active]="themePreset.preset() === 'spielerisch'"
+            [attr.aria-disabled]="themePreset.presetLocked() || null"
+            [attr.aria-pressed]="themePreset.preset() === 'spielerisch'"
+            (click)="onPresetChange('spielerisch')"
+          >
+            <span class="top-toolbar__preset-option">
+              <mat-icon class="top-toolbar__preset-icon-playful" aria-hidden="true"
+                >celebration</mat-icon
+              >
+              <span i18n>Spielerisch</span>
+            </span>
+          </button>
+          <button
+            type="button"
+            class="top-toolbar__toggle"
+            [class.top-toolbar__toggle--active]="themePreset.preset() === 'serious'"
+            [attr.aria-disabled]="themePreset.presetLocked() || null"
+            [attr.aria-pressed]="themePreset.preset() === 'serious'"
+            (click)="onPresetChange('serious')"
+          >
+            <span class="top-toolbar__preset-option">
+              <mat-icon aria-hidden="true">work</mat-icon>
+              <span i18n>Seriös</span>
+            </span>
+          </button>
+        </div>
+      }
       <div
         role="group"
         i18n-aria-label="@@topToolbar.themeGroupAria"

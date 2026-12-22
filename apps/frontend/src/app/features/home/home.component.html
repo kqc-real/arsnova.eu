@@ -205,16 +205,41 @@
 
     <hr class="home-role-divider" />
 
-    <h2
-      id="home-host-title"
-      class="home-host-intro"
-      i18n="@@homeHostIntro.eyebrow"
-      [attr.inert]="syncLinkVisible() ? '' : null"
-    >
-      Für Veranstaltende
-    </h2>
-
     <div class="home-host-chooser">
+      <h2
+        id="home-host-title"
+        class="home-host-intro"
+        i18n="@@homeHostIntro.eyebrow"
+        [attr.inert]="syncLinkVisible() ? '' : null"
+      >
+        Für Veranstaltende
+      </h2>
+      <div
+        class="home-preset"
+        role="group"
+        i18n-aria-label="@@topToolbar.choosePresetAria"
+        aria-label="Preset auswählen"
+        [attr.inert]="syncLinkVisible() ? '' : null"
+      >
+        <button
+          type="button"
+          [attr.aria-pressed]="themePreset.preset() === 'spielerisch'"
+          [attr.aria-disabled]="themePreset.presetLocked() || null"
+          (click)="themePreset.setPreset('spielerisch')"
+        >
+          <mat-icon aria-hidden="true">celebration</mat-icon>
+          <span i18n>Spielerisch</span>
+        </button>
+        <button
+          type="button"
+          [attr.aria-pressed]="themePreset.preset() === 'serious'"
+          [attr.aria-disabled]="themePreset.presetLocked() || null"
+          (click)="themePreset.setPreset('serious')"
+        >
+          <mat-icon aria-hidden="true">work</mat-icon>
+          <span i18n>Seriös</span>
+        </button>
+      </div>
       <div class="home-scenario" [attr.inert]="syncLinkVisible() ? '' : null">
         <div class="home-scenario__options" role="group" aria-labelledby="home-host-title">
           <button

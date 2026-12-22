@@ -29,6 +29,7 @@
   width: var(--top-toolbar-width);
   max-width: 100%;
   padding-inline: 1rem;
+  border: 1px solid transparent;
   border-radius: var(--mat-sys-corner-extra-large);
   background: var(--mat-sys-surface-container);
   padding-block: 0.75rem;
@@ -135,7 +136,7 @@
   }
 }
 
-/* Ab 840px: volle Preset-/Theme-/Sprach-Zeile. Darunter (Phone + Tablet-Portrait): Preset-Icon + Menü. */
+/* Auf Unterseiten braucht die zusätzliche Stilwahl die volle Zeile. */
 @media (min-width: 840px) {
   .top-toolbar__row {
     display: grid;
@@ -238,9 +239,19 @@
 .desktop-only {
   display: none;
 }
-@media (max-width: 839px) {
-  .desktop-only {
-    display: none !important;
+@media (600px <= width < 840px) {
+  .top-toolbar__row--home {
+    .mobile-only {
+      display: none;
+    }
+
+    .top-toolbar__controls {
+      display: inline-flex;
+    }
+  }
+
+  .top-toolbar__row--home ~ .top-toolbar__mobile {
+    display: none;
   }
 }
 @media (min-width: 840px) {
@@ -264,7 +275,6 @@
 }
 
 .top-toolbar__controls {
-  display: flex;
   align-items: center;
   gap: 0.5rem;
 }

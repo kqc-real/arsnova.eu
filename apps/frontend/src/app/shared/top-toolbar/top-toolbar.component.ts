@@ -4,7 +4,7 @@ import {
   Component,
   afterRenderEffect,
   input,
-  DestroyRef,
+  effect,
   ElementRef,
   HostListener,
   Input,
@@ -66,13 +66,12 @@ export class TopToolbarComponent {
   readonly clickTestServer = isClickTestServer(this.instanceName);
   readonly brandHomeAria = $localize`:@@topToolbar.brandHomeAria:${this.instanceName}:INTERPOLATION: Startseite`;
   /** Ab diesem Breakpoint: volle Desktop-Steuerung; darunter nur Hamburger-Menü. */
+  static readonly HOME_CONTROLS_MEDIA_QUERY = '(min-width: 600px)';
   static readonly DESKTOP_CONTROLS_MEDIA_QUERY = '(min-width: 840px)';
 
   @ViewChild('mobileControls') private mobileControls?: ElementRef<HTMLElement>;
   private controlsMenuTrigger: HTMLButtonElement | null = null;
   private readonly host = inject(ElementRef<HTMLElement>);
-  private readonly destroyRef = inject(DestroyRef);
-  private desktopControlsMediaQuery: MediaQueryList | null = null;
   private readonly onDesktopControlsMediaChange = (event: MediaQueryListEvent): void => {
     if (event.matches) {
       this.closeControlsMenu();
@@ -173,32 +172,22 @@ export class TopToolbarComponent {
           this.language.set(stored as 'de' | 'en' | 'fr' | 'it' | 'es');
         }
       }
-      this.setupDesktopControlsMediaQuery();
-    }
-  }
-
-  private setupDesktopControlsMediaQuery(): void {
-    if (typeof globalThis.matchMedia !== 'function') {
-      return;
-    }
-    this.desktopControlsMediaQuery = globalThis.matchMedia(
-      TopToolbarComponent.DESKTOP_CONTROLS_MEDIA_QUERY,
-    );
-    if (this.desktopControlsMediaQuery.matches) {
-      this.closeControlsMenu();
-    }
-    if (typeof this.desktopControlsMediaQuery.addEventListener === 'function') {
-      this.desktopControlsMediaQuery.addEventListener('change', this.onDesktopControlsMediaChange);
-      this.destroyRef.onDestroy(() => {
-        this.desktopControlsMediaQuery?.removeEventListener(
-          'change',
-          this.onDesktopControlsMediaChange,
+      effect((onCleanup) => {
+        if (typeof globalThis.matchMedia !== 'function') return;
+        const query = globalThis.matchMedia(
+          this.home()
+            ? TopToolbarComponent.HOME_CONTROLS_MEDIA_QUERY
+            : TopToolbarComponent.DESKTOP_CONTROLS_MEDIA_QUERY,
         );
-      });
-    } else {
-      this.desktopControlsMediaQuery.addListener(this.onDesktopControlsMediaChange);
-      this.destroyRef.onDestroy(() => {
-        this.desktopControlsMediaQuery?.removeListener(this.onDesktopControlsMediaChange);
+        if (query.matches) this.closeControlsMenu();
+        const listener = this.onDesktopControlsMediaChange;
+        if (typeof query.addEventListener === 'function') {
+          query.addEventListener('change', listener);
+          onCleanup(() => query.removeEventListener('change', listener));
+        } else {
+          query.addListener(listener);
+          onCleanup(() => query.removeListener(listener));
+        }
       });
     }
   }

@@ -1114,8 +1114,8 @@ Fokus oder Tab-Reihenfolge daher zusätzlich Safari auf macOS manuell prüfen:
    die macOS-Tastaturnavigation einmal aus- und einmal einschalten. Je nach
    Einstellung mit `Tab` beziehungsweise `⌥ Tab` durch die Seite navigieren.
 2. MOTD per Tastatur über **Schließen** und **Alles klar** beenden: Danach muss
-   **Code eingeben** den sichtbaren Tastatur-Fokusrahmen erhalten; der nächste
-   Host-Link in der Tab-Reihe ist **Quiz** im Live-Raster, nicht der Skip-Link.
+   **Code eingeben** den sichtbaren Tastatur-Fokusrahmen erhalten. Danach folgen
+   **Spielerisch**, **Seriös**, **Quiz**, **Q&A** und **Blitzlicht** in dieser Reihenfolge.
 3. MOTD jeweils per Maus über **Schließen** und **Alles klar** beenden, während
    der Fokus noch auf dem Schließen-Button liegt: Beide Klicks müssen reagieren;
    **Code eingeben** ist danach das Fokusziel, aber ohne Tastatur-Fokusrahmen.

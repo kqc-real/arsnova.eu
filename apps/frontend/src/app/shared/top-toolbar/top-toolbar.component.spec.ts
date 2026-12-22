@@ -131,6 +131,17 @@ describe('TopToolbarComponent', () => {
     fixture.destroy();
   });
 
+  it('lässt auf der Startseite die Presets in Toolbar und Mobilmenü weg', () => {
+    const fixture = createToolbar();
+    fixture.componentRef.setInput('home', true);
+    fixture.componentInstance.toggleControlsMenu();
+    fixture.detectChanges();
+    const host = fixture.nativeElement as HTMLElement;
+    expect(host.querySelector('#top-toolbar-mobile .top-toolbar__toggles--theme')).toBeTruthy();
+    expect(host.querySelector('.top-toolbar__toggles--preset')).toBeNull();
+    fixture.destroy();
+  });
+
   it('sperrt nur die Preset-Auswahl auf Desktop und Mobil während der Teilnahme', () => {
     const fixture = createToolbar();
     const theme = TestBed.inject(ThemePresetService);
@@ -218,7 +229,7 @@ describe('TopToolbarComponent', () => {
     fixture.destroy();
   });
 
-  it('schaltet die kompakte Toolbar schon unter 840px (Tablet-Portrait)', async () => {
+  it('zeigt die Steuerung auf der Startseite ab 600px und sonst ab 840px', async () => {
     const { readFileSync } = await import('node:fs');
     const { dirname, join } = await import('node:path');
     const { fileURLToPath } = await import('node:url');
@@ -227,7 +238,8 @@ describe('TopToolbarComponent', () => {
       'utf8',
     );
 
-    expect(scss).toMatch(/@media \(max-width:\s*839px\)\s*\{\s*\.desktop-only/);
+    expect(scss).toContain('@media (600px <= width < 840px)');
+    expect(TopToolbarComponent.HOME_CONTROLS_MEDIA_QUERY).toBe('(min-width: 600px)');
     expect(scss).toMatch(/@media \(min-width:\s*840px\)\s*\{[^}]*\.mobile-only/);
     expect(scss).toMatch(
       /@media \(min-width:\s*840px\)\s*\{[\s\S]*?\.top-toolbar__center[\s\S]*?grid-column:\s*2/,
@@ -263,10 +275,17 @@ describe('TopToolbarComponent', () => {
       const fixture = createToolbar();
       fixture.componentInstance.controlsMenuOpen.set(true);
       fixture.detectChanges();
+      expect(window.matchMedia).toHaveBeenCalledWith(
+        TopToolbarComponent.DESKTOP_CONTROLS_MEDIA_QUERY,
+      );
+      fixture.componentRef.setInput('home', true);
+      fixture.detectChanges();
+      expect(mediaQuery.removeEventListener).toHaveBeenCalled();
+      expect(window.matchMedia).toHaveBeenCalledWith(TopToolbarComponent.HOME_CONTROLS_MEDIA_QUERY);
       expect(changeListener).toBeTypeOf('function');
       changeListener!({
         matches: true,
-        media: TopToolbarComponent.DESKTOP_CONTROLS_MEDIA_QUERY,
+        media: TopToolbarComponent.HOME_CONTROLS_MEDIA_QUERY,
       } as MediaQueryListEvent);
       expect(fixture.componentInstance.controlsMenuOpen()).toBe(false);
       fixture.destroy();

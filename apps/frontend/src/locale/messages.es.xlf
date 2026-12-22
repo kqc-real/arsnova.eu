@@ -9897,7 +9897,7 @@
       </trans-unit>
       <trans-unit id="homeScenario.classroomLabel" datatype="html">
         <source>Quiz</source>
-        <target>Cuestionario</target>
+        <target>Quiz</target>
         </trans-unit>
       <trans-unit id="homeScenario.eventLabel" datatype="html">
         <source>Q&amp;A</source>

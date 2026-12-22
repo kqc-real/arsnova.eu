@@ -93,6 +93,7 @@ async function activeElementLabel(page) {
 }
 
 async function assertNextTabContinuesHeroFlow(page) {
+  const presets = page.locator('.home-preset button');
   const scenarioOptions = page.locator('.home-scenario__option');
   const quizCreate = page.locator('.home-card--create .home-prepare-create').first();
   const quizLibrary = page.locator('.home-card--create .home-library-button').first();
@@ -101,19 +102,19 @@ async function assertNextTabContinuesHeroFlow(page) {
   const qaCreate = page.getByTestId('home-live-qa-create');
   let forwardKey = 'Tab';
   await page.keyboard.press('Tab');
-  if (!(await isActiveLocator(scenarioOptions.first()))) {
+  if (!(await isActiveLocator(presets.first()))) {
     const codeInputActive = await page
       .locator('.home-code-segments__input')
       .evaluate((element) => element === document.activeElement);
     if (codeInputActive) {
       // WebKit can consume the first Tab while it restores the segmented input.
-      // A second Tab still has to enter the task selector, never skip it.
+      // A second Tab still has to enter the preset selector, never skip it.
       await page.keyboard.press('Tab');
     }
-    if (!(await isActiveLocator(scenarioOptions.first()))) {
+    if (!(await isActiveLocator(presets.first()))) {
       assert(
         BROWSER_NAME === 'webkit' && codeInputActive,
-        `Tab nach dem MOTD-Rücksprung erreicht nicht die erste Aufgabenauswahl: ${await activeElementLabel(page)}`,
+        `Tab nach dem MOTD-Rücksprung erreicht nicht die erste Gestaltungsoption: ${await activeElementLabel(page)}`,
       );
       // Safari's reduced keyboard mode needs Option+Tab for all controls.
       await page.locator('.home-code-segments__input').focus();
@@ -123,9 +124,13 @@ async function assertNextTabContinuesHeroFlow(page) {
   }
 
   assert(
-    await isActiveLocator(scenarioOptions.first()),
-    `${forwardKey} erreicht nicht »Quiz«: ${await activeElementLabel(page)}`,
+    await isActiveLocator(presets.first()),
+    `${forwardKey} erreicht nicht »Spielerisch«: ${await activeElementLabel(page)}`,
   );
+  await page.keyboard.press(forwardKey);
+  assert(await isActiveLocator(presets.nth(1)), 'Tab erreicht nicht »Seriös«');
+  await page.keyboard.press(forwardKey);
+  assert(await isActiveLocator(scenarioOptions.first()), 'Tab erreicht nicht »Quiz«');
   for (let index = 1; index < 3; index += 1) {
     await page.keyboard.press(forwardKey);
     assert(
