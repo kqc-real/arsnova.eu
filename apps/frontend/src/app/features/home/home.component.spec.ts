@@ -2762,6 +2762,13 @@ describe('HomeComponent', () => {
       expect(scss).toMatch(
         /@media \(min-width:\s*600px\)\s*\{[\s\S]*?\.home-hero\s*\{[^}]*font:\s*var\(--mat-sys-display-medium\)/,
       );
+      // Bei 443 × 783 px stehen nach dem Seitenabstand 411 px für die Kanalwahl bereit.
+      expect(scss).toMatch(
+        /\.home-hero:lang\(fr\)\s*\{[^}]*font-size:\s*clamp\(1\.25rem, 4\.5vw, 1\.375rem\)/,
+      );
+      expect(scss).toMatch(
+        /@container \(22rem <= width < 27rem\)\s*\{\s*\.home-scenario__option:not\(:lang\(de\)\)\s*\{[^}]*padding-inline:\s*1rem/,
+      );
       expect(scss).not.toContain('.home-hero-preset-toggle');
     });
 
