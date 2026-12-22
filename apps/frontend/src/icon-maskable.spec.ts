@@ -30,7 +30,7 @@ function purposeTokens(purpose: string | undefined): string[] {
 
 describe('PWA-Icons Maskable-Safe-Zone', () => {
   it.each([192, 512])(
-    'zeigt die runde Bildmarke mit deckendem Maskenhintergrund bei %i px',
+    'zeigt bei %i px die maskierbare Bildmarke bis zum Rand in EU-Blau',
     async (size) => {
       const pixels = (prefix: string) =>
         sharp(join(iconsDir, `icon-${prefix}${size}x${size}.png`))
@@ -47,22 +47,26 @@ describe('PWA-Icons Maskable-Safe-Zone', () => {
       }
       expect(maskable.every((value, i) => i % 4 !== 3 || value === 255)).toBe(true);
       const blue = [0, 51, 153, 255];
-      const anthracite = [29, 27, 32, 255];
       const pixel = (icon: Buffer, x: number, y: number) => {
         const offset = (Math.floor(y * size) * size + Math.floor(x * size)) * 4;
         return [...icon.subarray(offset, offset + 4)];
       };
       expect(pixel(regular, 0.96, 0.5)).toEqual(blue);
       expect(pixel(regular, 21 / 32, 21 / 32)).toEqual([255, 204, 0, 255]);
-      expect(pixel(maskable, 0, 0)).toEqual(anthracite);
-      expect(pixel(maskable, 0.61, 0.61)).toEqual([255, 204, 0, 255]);
-      for (const sign of [-1, 1]) {
-        expect(pixel(maskable, 0.5 + sign * 0.38, 0.5)).toEqual(anthracite);
-        expect(pixel(maskable, 0.5, 0.5 + sign * 0.38)).toEqual(anthracite);
-        expect(pixel(maskable, 0.5 + sign * 0.34, 0.5)).toEqual(blue);
-        expect(pixel(maskable, 0.5, 0.5 + sign * 0.34)).toEqual(blue);
-        expect(pixel(maskable, 0.5 + sign * 0.28, 0.78)).toEqual(anthracite);
+      expect(pixel(maskable, 0, 0)).toEqual(blue);
+      // Gleiche Sternposition und -größe wie beim transparenten Icon, bis in die obere Spitze.
+      for (const y of [0.53, 21 / 32]) {
+        expect(pixel(maskable, 21 / 32, y)).toEqual([255, 204, 0, 255]);
       }
+      // Den gesamten äußeren Bereich einschließlich der früheren Kreiskante prüfen.
+      let mismatches = 0;
+      for (let y = 0; y < size; y++) {
+        for (let x = 0; x < size; x++) {
+          if (Math.hypot(x + 0.5 - size / 2, y + 0.5 - size / 2) < size * 0.4) continue;
+          if (maskable.readUInt32BE((y * size + x) * 4) !== 0x003399ff) mismatches++;
+        }
+      }
+      expect(mismatches).toBe(0);
     },
   );
 
