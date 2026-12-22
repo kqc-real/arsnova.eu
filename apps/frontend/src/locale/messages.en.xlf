@@ -20978,11 +20978,11 @@
         </context-group>
       </trans-unit>
       <trans-unit id="sessionHost.musicControlAria" datatype="html">
-        <source>Soundsteuerung öffnen</source>
-        <target>Open sound controls</target>
+        <source><x id="musicLabel" equiv-text="this.activeMusicLabel()"/> – Soundsteuerung öffnen</source>
+        <target><x id="musicLabel" equiv-text="this.activeMusicLabel()"/> – Open sound controls</target>
         <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/session/session-host/session-host.component.html</context>
-          <context context-type="linenumber">506</context>
+          <context context-type="sourcefile">src/app/features/session/session-host/session-host.component.ts</context>
+          <context context-type="linenumber">2504</context>
         </context-group>
       </trans-unit>
       <trans-unit id="sessionHost.joinOverlayBackToLobby" datatype="html">
@@ -24307,19 +24307,19 @@
         </context-group>
       </trans-unit>
       <trans-unit id="sessionHost.moderationButtonAria" datatype="html">
-        <source>Moderationskompass öffnen</source>
+        <source>Kompass öffnen</source>
         <target>Open moderation compass</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/session/session-host/session-host.component.ts</context>
-          <context context-type="linenumber">2737</context>
+          <context context-type="linenumber">3543</context>
         </context-group>
       </trans-unit>
       <trans-unit id="sessionHost.moderationButtonAriaWithSignals" datatype="html">
-        <source>Moderationskompass öffnen, Hinweise vorhanden</source>
+        <source>Kompass öffnen, Hinweise vorhanden</source>
         <target>Open moderation compass, hints available</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/session/session-host/session-host.component.ts</context>
-          <context context-type="linenumber">2739</context>
+          <context context-type="linenumber">3545</context>
         </context-group>
       </trans-unit>
       <trans-unit id="sessionHost.moderationTopicWeight" datatype="html">
