@@ -3,6 +3,7 @@ import { Directive, ElementRef, inject, input, OnChanges, OnDestroy, signal } fr
 /** Browserleisten können beim Scrollen ebenfalls die sichtbare Höhe ändern. */
 const MIN_KEYBOARD_HEIGHT = 100;
 const GAP = 12;
+const ERROR_GAP = 24;
 // Reserve für die obere Leiste, die Eingabezeile und beide Abstände.
 const COMPACT_HEIGHT = 240;
 // Ein schneller Lookup-Fehler kann den Fokus noch während des Schließens zurückgeben.
@@ -20,6 +21,7 @@ const REFOCUS_WINDOW_MS = 1500;
 })
 export class JoinKeyboardDirective implements OnChanges, OnDestroy {
   private readonly input: HTMLInputElement = inject(ElementRef).nativeElement;
+  readonly joinError = input<string | null>(null);
   readonly recentSessionCount = input(0);
   readonly open = signal(false);
   readonly compact = signal(false);
@@ -36,7 +38,7 @@ export class JoinKeyboardDirective implements OnChanges, OnDestroy {
   }
 
   ngOnChanges(): void {
-    // Die nachträgliche Prüfung früherer Sessions verschiebt die Eingabe ohne Resize.
+    // Frühere Sessions und Fehlermeldungen ändern das Layout auch ohne Resize.
     if (this.open()) this.scheduleReveal();
   }
 
@@ -133,13 +135,22 @@ export class JoinKeyboardDirective implements OnChanges, OnDestroy {
     const toolbar = document.querySelector('.top-toolbar')?.getBoundingClientRect();
     const bounds = main.getBoundingClientRect();
     const top = Math.max(bounds.top, offset, toolbar?.bottom ?? 0) + GAP;
-    const bottom = Math.min(bounds.bottom, offset + (viewport?.height ?? window.innerHeight)) - GAP;
+    const visibleBottom = Math.min(
+      bounds.bottom,
+      offset + (viewport?.height ?? window.innerHeight),
+    );
+    const bottom = visibleBottom - GAP;
     if (bottom <= top) return;
 
     const form = row.getBoundingClientRect();
     const target = form.height <= bottom - top ? form : this.input.getBoundingClientRect();
+    const error =
+      this.open() && this.joinError()
+        ? row.parentElement?.querySelector('.home-error')?.getBoundingClientRect()
+        : null;
+    // Bei wenig Platz hat die Eingabe weiterhin Vorrang vor dem Hinweis.
+    const overflow = error ? error.bottom + ERROR_GAP - visibleBottom : target.bottom - bottom;
     if (target.top < top) main.scrollTop += target.top - top;
-    else if (target.bottom > bottom)
-      main.scrollTop += Math.min(target.bottom - bottom, target.top - top);
+    else if (overflow > 0) main.scrollTop += Math.min(overflow, target.top - top);
   }
 }

@@ -1,14 +1,27 @@
-import { Component } from '@angular/core';
+import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { JoinKeyboardDirective } from './join-keyboard.directive';
 
 @Component({
   imports: [JoinKeyboardDirective],
-  template:
-    '<main><section class="home-main"><div class="home-join-row"><input appJoinKeyboard #keyboard="joinKeyboard" /><button (mousedown)="keyboard.keepFocusUntilClick($event)">Join</button></div></section></main>',
+  template: `
+    <main>
+      <section class="home-main">
+        <div class="home-join-row">
+          <input appJoinKeyboard [joinError]="error()" #keyboard="joinKeyboard" />
+          <button (mousedown)="keyboard.keepFocusUntilClick($event)">Join</button>
+        </div>
+        @if (error()) {
+          <p class="home-error">{{ error() }}</p>
+        }
+      </section>
+    </main>
+  `,
 })
-class Host {}
+class Host {
+  readonly error = signal<string | null>(null);
+}
 
 function setup(coarse = true, height = 800) {
   const viewport = Object.assign(new EventTarget(), { height, scale: 1, offsetTop: 0 });
@@ -55,6 +68,30 @@ describe('JoinKeyboardDirective', () => {
     expect(document.activeElement).toBe(input);
     expect(input.classList.contains('join-keyboard-open')).toBe(false);
   });
+
+  it.each([
+    [420, 294],
+    [160, 488],
+  ])(
+    'berücksichtigt den nachträglichen Hinweis bei %i px Höhe ohne die Eingabe zu verdecken',
+    (height, expectedScroll) => {
+      const { fixture, input, main, resize } = setup();
+      vi.mocked(main.querySelector('div')!.getBoundingClientRect).mockImplementation(
+        () => new DOMRect(0, 500 - main.scrollTop, 310, 120),
+      );
+      resize(height);
+      fixture.componentInstance.error.set('Session nicht gefunden.');
+      fixture.detectChanges();
+      const error = main.querySelector('.home-error')!;
+      vi.spyOn(error, 'getBoundingClientRect').mockImplementation(
+        () => new DOMRect(0, 630 - main.scrollTop, 310, 60),
+      );
+      vi.advanceTimersByTime(20);
+      expect(main.scrollTop).toBe(expectedScroll);
+      if (height === 420) expect(height - error.getBoundingClientRect().bottom).toBe(24);
+      expect(document.activeElement).toBe(input);
+    },
+  );
 
   it('behält beim schnellen Refokus die Höhe vor dem Öffnen bis zum echten Schließen', () => {
     const { fixture, input, resize } = setup(true, 784);
