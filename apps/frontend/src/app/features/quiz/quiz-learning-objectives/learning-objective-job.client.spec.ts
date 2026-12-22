@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type {
+  QuizLearningObjectiveV1,
   LearningObjectiveDerivedDraft,
   LearningObjectiveJobStatus,
 } from '@arsnova/shared-types';
@@ -33,7 +34,7 @@ describe('local learning objective job recovery', () => {
   let persistedCorrect: boolean;
   let storageAvailable: boolean;
   let persistedRevision: number;
-  let objectives: Array<Omit<LearningObjectiveDerivedDraft, 'revision'> & { revision: number }>;
+  let objectives: QuizLearningObjectiveV1[];
   let client: LearningObjectiveJobClient;
   let apply: ReturnType<typeof vi.fn>;
   let liveJob: LearningObjectiveJobStatus;
@@ -215,6 +216,56 @@ describe('local learning objective job recovery', () => {
     expect(apply).toHaveBeenCalledTimes(2);
     expect(objectives).toHaveLength(2);
     expect(mutations.acknowledge).toHaveBeenCalledTimes(1);
+  });
+
+  function confirmDraft(index: number) {
+    const objective = objectives[index]!;
+    const confirmedAt = '2026-01-02T00:00:00.000Z';
+    objectives[index] = {
+      ...objective,
+      revision: 2,
+      updatedAt: confirmedAt,
+      confirmation: { state: 'confirmed', confirmedAt, confirmedRevision: 2 },
+    };
+    revision += 1;
+    persistedRevision = revision;
+  }
+
+  it('keeps confirmations between groups and appends only unseen drafts after repeated polls', async () => {
+    await client.start(quizId, null, 'de');
+    const ids = [crypto.randomUUID(), crypto.randomUUID()];
+    const first = update(liveJob, ids);
+    await client.apply(quizId, first);
+    confirmDraft(0);
+    expect(await client.apply(quizId, first)).toBe('applied');
+    expect(await client.apply(quizId, first)).toBe('applied');
+    confirmDraft(1);
+    const last = crypto.randomUUID();
+    expect(await client.apply(quizId, update(liveJob, [...ids, last], 'completed'))).toBe(
+      'applied',
+    );
+    expect(objectives.map(({ id }) => id)).toEqual([...ids, last]);
+    expect(objectives.map(({ confirmation }) => confirmation.state)).toEqual([
+      'confirmed',
+      'confirmed',
+      'draft',
+    ]);
+    expect(client.getHandle(quizId)?.acceptedRevision).toBe(4);
+    expect(mutations.acknowledge).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not count the same confirmation again to cover a competing change', async () => {
+    await client.start(quizId, null, 'de');
+    const id = crypto.randomUUID();
+    const first = update(liveJob, [id]);
+    await client.apply(quizId, first);
+    confirmDraft(0);
+    expect(await client.apply(quizId, first)).toBe('applied');
+    revision += 1;
+    const final = update(liveJob, [id, crypto.randomUUID()], 'completed');
+    expect(await client.apply(quizId, final)).toBe('conflict');
+    expect(apply).toHaveBeenCalledTimes(1);
+    expect(mutations.acknowledge).not.toHaveBeenCalled();
   });
 
   it('blocks a stale start after another tab saves a changed solution until the editor is current', async () => {

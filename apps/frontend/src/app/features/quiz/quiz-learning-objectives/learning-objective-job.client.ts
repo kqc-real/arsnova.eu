@@ -27,6 +27,7 @@ const JobHandleSchema = z.object({
   sourceHash: z.string().regex(/^[0-9a-f]{64}$/),
   acceptedRevision: z.number().int().nonnegative(),
   appliedIds: z.array(z.uuid()),
+  confirmedIds: z.array(z.uuid()).optional(),
   pending: ReceiptSchema.optional(),
   applyConflict: z.boolean().optional(),
 });
@@ -258,8 +259,27 @@ export class LearningObjectiveJobClient {
         delete handle.pending;
         this.save(roomId, handle);
       }
-      if (bundle.revision !== handle.acceptedRevision) return recordConflict();
       const seen = new Set(handle.appliedIds);
+      if (bundle.revision !== handle.acceptedRevision) {
+        // Each draft starts at revision 1. Its first confirmation advances both
+        // revisions once, even when the editor confirms several drafts together.
+        const confirmed = new Set(handle.confirmedIds);
+        const newlyConfirmed = bundle.objectives.filter(
+          (objective) =>
+            seen.has(objective.id) &&
+            !confirmed.has(objective.id) &&
+            objective.origin.kind === 'model-derived' &&
+            objective.revision === 2 &&
+            objective.confirmation.state === 'confirmed' &&
+            objective.confirmation.confirmedRevision === 2,
+        );
+        if (bundle.revision !== handle.acceptedRevision + newlyConfirmed.length) {
+          return recordConflict();
+        }
+        handle.confirmedIds = [...confirmed, ...newlyConfirmed.map(({ id }) => id)];
+        handle.acceptedRevision = bundle.revision;
+        this.save(roomId, handle);
+      }
       const drafts = progress.drafts.filter(({ id }) => !seen.has(id));
       if (drafts.length > 0) {
         handle.pending = { revision: bundle.revision + 1, ids: drafts.map(({ id }) => id) };

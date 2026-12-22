@@ -394,7 +394,8 @@ async function chooseEvent(page) {
     await eventChoice.click();
     await expectCardBelowToolbar(page, '#home-host-qa');
   }
-  await page.getByTestId('home-event-both').waitFor();
+  await page.getByTestId('home-live-qa-create').waitFor();
+  assert.equal(await page.getByTestId('home-event-both').count(), 0);
   if (page.viewportSize().width >= 1200) {
     await page.evaluate(() => document.fonts.ready);
     const geometry = () =>
@@ -437,7 +438,7 @@ async function chooseEvent(page) {
     0,
     'Task selection adds no dialog',
   );
-  await page.getByTestId('home-event-both').click();
+  await page.getByTestId('home-live-qa-create').click();
   await page.locator('app-session-participation-profile-dialog').waitFor();
 }
 
@@ -589,7 +590,7 @@ async function qaSessionMenu(browser) {
 async function eventStarts(browser) {
   for (const failure of [false, true]) {
     const sample = CASES[failure ? 1 : 0];
-    const label = failure ? 'event-partial-retry' : 'event-both';
+    const label = failure ? 'event-extend-retry' : 'event-extend';
     const context = await createContext(browser, sample);
     const page = await context.newPage();
     await withHome(page, sample, label, async ({ requests, sessions }) => {
@@ -604,9 +605,14 @@ async function eventStarts(browser) {
         );
       }
       await acceptQa(page);
+      const initial = await hostApi.session.getInfo.query({ code });
+      assert.equal(initial.channels.qa.open, true);
+      assert.equal(initial.channels.quickFeedback.enabled, false);
+      assert(!requests.includes('session.enableQuickFeedbackChannel'));
+      await page.getByTestId('add-channel-trigger').click();
+      await page.getByTestId('add-channel-quickFeedback').click();
       if (failure) {
         await page.getByTestId('host-steering-retry').waitFor();
-        assert.match(await page.locator('#host-steering-callout').innerText(), /Q&A ist geöffnet/);
         const partial = await hostApi.session.getInfo.query({ code });
         assert.equal(partial.channels.qa.open, true);
         assert.equal(partial.channels.quickFeedback.enabled, false);
@@ -616,8 +622,8 @@ async function eventStarts(browser) {
       }
       await eventually(
         () => hostApi.session.getInfo.query({ code }),
-        (info) => info.channels.quickFeedback.enabled && info.preferredChannel === 'qa',
-        'Beides completes',
+        (info) => info.channels.quickFeedback.enabled && info.preferredChannel === 'quickFeedback',
+        'Blitzlicht added to Q&A',
       );
       await page.waitForFunction(
         () => document.querySelectorAll('.session-channel-tabs mat-button-toggle').length === 2,
@@ -631,7 +637,7 @@ async function eventStarts(browser) {
         anonymousClientId: crypto.randomUUID(),
         joinIdempotencyKey: crypto.randomUUID(),
       });
-      await page.locator('.session-channel-tabs mat-button-toggle').last().click();
+      await page.getByTestId('feedback-empty-tempo').waitFor();
       await page.getByTestId('feedback-empty-tempo').click();
       await page.getByTestId('feedback-round-settings-trigger').waitFor();
       await page.locator('.session-channel-tabs mat-button-toggle').first().click();
@@ -700,7 +706,7 @@ async function eventStarts(browser) {
           .locator('app-session-participation-profile-dialog mat-dialog-actions button')
           .first()
           .click();
-        await expectFocus(page, '[data-testid="home-event-both"]');
+        await expectFocus(page, '[data-testid="home-live-qa-create"]');
       }
       assert.equal(requests.filter((name) => name === 'session.create').length, step - 1);
       assert.equal(

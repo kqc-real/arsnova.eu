@@ -492,16 +492,6 @@
                 </span>
               </output>
             }
-            <div class="home-card__tertiary">
-              <app-info-landing-link
-                class="home-card__info-landing home-prepare-text-action"
-                appearance="text"
-                leadIcon="help"
-                [anchor]="infoLandingWorkflowAnchor"
-                [label]="infoLandingWorkflowLabel"
-                [dense]="true"
-              />
-            </div>
           </mat-card-actions>
         </mat-card>
 
@@ -708,29 +698,6 @@
                   >
                 }
               </button>
-              @if (hostPanelChoice() === 'EVENT') {
-                <button
-                  matButton="outlined"
-                  type="button"
-                  class="home-cta home-cta--secondary home-choice-button"
-                  data-testid="home-event-both"
-                  (click)="openHeroHostTab('qa', undefined, true)"
-                  [disabled]="!!hostSessionStarting()"
-                  [disabledInteractive]="true"
-                  [attr.aria-busy]="hostSessionStarting() === 'qa' ? 'true' : null"
-                >
-                  <span class="home-choice-button__copy">
-                    <span class="home-choice-button__label" i18n="@@homeScenario.eventBoth"
-                      >Beides</span
-                    >
-                    <span
-                      class="home-choice-button__description"
-                      i18n="@@homeScenario.eventBothDescription"
-                      >Q&amp;A und Blitzlicht vorbereiten</span
-                    >
-                  </span>
-                </button>
-              }
             </div>
             @if (!showHostRecoveryCta()) {
               <p class="home-qa-session-ghost" data-testid="home-qa-session-ghost">

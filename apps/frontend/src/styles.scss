@@ -1,3 +1,4 @@
+@use 'styles/short-clip';
 @use '@angular/material' as mat;
 @use 'sass:list';
 @use 'sass:meta';
@@ -2914,28 +2915,36 @@ html.preset-playful
   width: 100%;
 }
 
-// The video dialog keeps its own navigation above the scrollable player.
-.cdk-overlay-pane.compass-video-panel {
-  width: 28rem;
+// The product film uses its existing wide dialog.
+.cdk-overlay-pane.compass-video-panel.product-video-panel {
+  width: min(94vw, 48rem);
   height: min(88dvh, 52rem);
-  &.product-video-panel {
-    width: min(94vw, 48rem);
-  }
+
   @media (max-width: 600px), (max-height: 500px) and (pointer: coarse) {
+    height: 100dvh;
+    &.mat-mdc-dialog-panel {
+      max-width: 100vw !important;
+    }
+  }
+
+  @media (orientation: portrait), (min-height: 501px) {
+    height: auto;
+  }
+}
+
+.cdk-overlay-pane.compass-video-panel:not(.product-video-panel) {
+  // 9:16 clip within 88dvh, minus header and collapsed transcript, plus gutters.
+  width: min(94vw, clamp(20rem, (88dvh - 8rem) * 9 / 16 + 1rem, 28rem));
+
+  @include short-clip.landscape {
     width: 100vw;
     height: 100dvh;
     &.mat-mdc-dialog-panel {
       max-width: 100vw !important;
     }
-    &:not(.product-video-panel) .mat-mdc-dialog-container .mat-mdc-dialog-surface {
+    .mat-mdc-dialog-container .mat-mdc-dialog-surface {
       max-height: 100dvh;
       border-radius: 0;
-    }
-  }
-
-  @media (orientation: portrait), (min-height: 501px) {
-    &.product-video-panel {
-      height: auto;
     }
   }
 }

@@ -7,6 +7,7 @@ import { readFileSync, statSync } from 'node:fs';
 import { SUPPORTED_LOCALES } from '../../core/locale-from-path';
 import { teachingVideos, type VideoTopic } from './teaching-videos';
 import { compassVideos } from './compass-videos';
+import { openVideoDialog } from './video-dialog.component';
 import { CompassVideoComponent } from './compass-video.component';
 
 describe('CompassVideoComponent', () => {
@@ -167,6 +168,30 @@ describe('CompassVideoComponent', () => {
     expect(text).toContain(label);
     expect(text).toContain('0:58');
   });
+
+  it.each([false, true])(
+    'trennt das Kurzvideo-Layout vom Produktfilm (Querformat: %s)',
+    async (wide) => {
+      const fixture = render('de');
+      const trigger = fixture.nativeElement.querySelector('button')!;
+      openVideoDialog(TestBed.inject(MatDialog), trigger, {
+        ...compassVideos.de!,
+        title: 'Video',
+        locale: 'de',
+        wide,
+      });
+      fixture.detectChanges();
+      await fixture.whenStable();
+      const dialog = document.querySelector('app-compass-video-dialog')!;
+      expect(dialog.classList.contains('short-clip')).toBe(!wide);
+      expect(
+        dialog.closest('.compass-video-panel')?.classList.contains('product-video-panel'),
+      ).toBe(wide);
+      expect(dialog.querySelector('.clip-header') !== null).toBe(!wide);
+      expect(dialog.querySelector('.stage video[playsinline]')).not.toBeNull();
+      expect(dialog.querySelector('.stage + .notes details summary')).not.toBeNull();
+    },
+  );
 
   it('startet per Play-Taste und gibt den Fokus an den Player weiter', async () => {
     const fixture = render();

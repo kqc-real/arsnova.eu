@@ -98,7 +98,6 @@ async function assertNextTabContinuesHeroFlow(page) {
   const quizCreate = page.locator('.home-card--create .home-prepare-create').first();
   const quizLibrary = page.locator('.home-card--create .home-library-button').first();
   const syncToggle = page.locator('.home-card--create .home-card__sync-btn');
-  const quizInfo = page.locator('.home-card--create .home-card__info-landing .info-landing-link');
   const qaCreate = page.getByTestId('home-live-qa-create');
   let forwardKey = 'Tab';
   await page.keyboard.press('Tab');
@@ -159,7 +158,6 @@ async function assertNextTabContinuesHeroFlow(page) {
     for (const [locator, label] of [
       [quizLibrary, 'Quiz-Sammlung öffnen'],
       [syncToggle, 'Geteilte Sammlung nutzen'],
-      [quizInfo, 'Einsatzmöglichkeiten'],
     ]) {
       await page.keyboard.press(forwardKey);
       assert(

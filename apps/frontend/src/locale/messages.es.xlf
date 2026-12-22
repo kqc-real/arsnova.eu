@@ -10103,22 +10103,6 @@
           <context context-type="linenumber">612</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="homeScenario.eventBoth" datatype="html">
-        <source>Beides</source>
-        <target>Ambos</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/home/home.component.html</context>
-          <context context-type="linenumber">635</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="homeScenario.eventBothDescription" datatype="html">
-        <source>Q&amp;A und Blitzlicht vorbereiten</source>
-        <target>Preparar Q&amp;A y sondeo rápido</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/home/home.component.html</context>
-          <context context-type="linenumber">640</context>
-        </context-group>
-      </trans-unit>
       <trans-unit id="homeQaCard.sessionGhostLabel" datatype="html">
         <source>Meine Q&amp;A-Sessions</source>
         <target>Mis sesiones de Q&amp;A</target>
@@ -10221,14 +10205,6 @@
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/home/home.component.html</context>
           <context context-type="linenumber">870</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="homeHostCard.infoLanding" datatype="html">
-        <source>Einsatzmöglichkeiten</source>
-        <target>Casos de uso</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/home/home.component.ts</context>
-          <context context-type="linenumber">225</context>
         </context-group>
       </trans-unit>
       <trans-unit id="home.syncOrigin" datatype="html">

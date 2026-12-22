@@ -904,6 +904,7 @@ async function main() {
     { width: 375, height: 812, label: 'footer-375' },
     { width: 390, height: 844, label: 'footer-390' },
     { width: 440, height: 956, label: 'iphone-pro-max' },
+    { width: 443, height: 783, label: 'pixel-11-pro-xl' },
     { width: 820, height: 1180, label: 'footer-820' },
     { width: 959, height: 800, label: 'footer-959' },
     { width: 960, height: 800, label: 'footer-960' },
@@ -1001,6 +1002,9 @@ async function main() {
     const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
     return {
       options,
+      verticalOverflow:
+        document.querySelector('#main-content').scrollHeight -
+        document.querySelector('#main-content').clientHeight,
       oneRow: container.width >= { de: 22, en: 22, fr: 24, it: 24, es: 22 }[locale] * rem,
       centered: Math.abs(left - container.left - (container.right - right)) < 1,
       compact: tabletRow || window.innerWidth < 600 || width < container.width - 1,
@@ -1017,10 +1021,11 @@ async function main() {
   for (const viewport of footerViewports) {
     for (const { locale, expected } of footerLocales) {
       // Volle Locale-Matrix für die schmalsten Breiten und die Aufgabenwahl in einer Zeile.
-      const criticalWidths = new Set([320, 360, 375, 390, 440, 959, 1024, 1280]);
+      const criticalWidths = new Set([320, 360, 375, 390, 440, 443, 959, 1024, 1280]);
       if (!criticalWidths.has(viewport.width) && locale !== 'de') continue;
 
-      const footerContext = await browser.newContext({ viewport });
+      const pixel = viewport.label === 'pixel-11-pro-xl';
+      const footerContext = await browser.newContext({ viewport, hasTouch: pixel });
       const page = await footerContext.newPage();
       await page.goto(`${BASE_URL}/${locale}/`, {
         waitUntil: 'domcontentloaded',
@@ -1067,6 +1072,9 @@ async function main() {
             Math.abs(iconGap - first.iconGap) < 1 &&
             (!hostCheck.oneRow || Math.abs(startInset - endInset) < 1),
         ) &&
+        (!pixel ||
+          (hostCheck.verticalOverflow <= 1 &&
+            hostCheck.options.every(({ bottom }) => bottom <= hostCheck.visibleBottom - 8))) &&
         (viewport.label !== 'ipad-mini-landscape' ||
           (hostCheck.heroGap >= 8 &&
             hostCheck.options.every(({ bottom }) => bottom <= hostCheck.visibleBottom))) &&

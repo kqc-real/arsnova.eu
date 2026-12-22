@@ -1,3 +1,4 @@
+@use '../../../styles/short-clip';
 :host {
   display: flex;
   flex-direction: column;
@@ -26,11 +27,10 @@
 
 .stage {
   position: relative;
-  height: calc(100% - 3.5rem);
+  height: auto;
   min-height: 9rem;
   container-type: size;
   &.wide {
-    height: auto;
     aspect-ratio: 16/9;
     width: 100%;
     max-height: calc(100% - 3.5rem);
@@ -95,4 +95,57 @@ p {
   margin: 0.75rem;
   white-space: pre-line;
   line-height: 1.5;
+}
+
+:host(.short-clip) {
+  height: auto;
+  max-height: 88dvh;
+
+  .body {
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+
+  .stage {
+    width: 100%;
+    aspect-ratio: 9 / 16;
+    max-height: max(9rem, 88dvh - 8rem);
+    background: var(--mat-sys-scrim);
+  }
+
+  // Put navigation and transcript in the margins of the portrait film.
+  @include short-clip.landscape {
+    height: 100dvh;
+    max-height: 100dvh;
+    display: grid;
+    grid-template-columns: 30% 70%;
+    grid-template-rows: minmax(0, 1fr);
+
+    .clip-header {
+      overflow: auto;
+    }
+
+    .body {
+      display: grid;
+      grid-template-columns: minmax(0, 4fr) minmax(0, 3fr);
+      grid-template-rows: minmax(0, 1fr);
+      min-width: 0;
+      padding: 0;
+      max-height: none;
+    }
+
+    .stage {
+      aspect-ratio: auto;
+      height: 100%;
+      max-height: none;
+      min-height: 0;
+    }
+
+    .notes {
+      overflow: auto;
+      overflow-wrap: anywhere;
+      padding-right: env(safe-area-inset-right);
+      padding-bottom: env(safe-area-inset-bottom);
+    }
+  }
 }

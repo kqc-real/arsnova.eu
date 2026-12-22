@@ -132,7 +132,12 @@ werden. Nur die Lehrkraft mit dem im Browser gespeicherten Auftragsnachweis
 kann Status und Entwürfe abrufen, den Auftrag abbrechen oder die Übernahme
 quittieren. Der Nachweis synchronisiert sich nicht mit der Quiz-Sammlung.
 Der Editor prüft die eingereichten Fragen und Lösungen sowie die letzte
-akzeptierte Lernzielrevision vor jeder Übernahme. Weicht der Fragenstand im
+akzeptierte Lernzielrevision vor jeder Übernahme. Bereits übernommene Entwürfe
+desselben Auftrags lassen sich während der Erstellung einzeln oder gesammelt
+bestätigen. Der Editor behält diese Bestätigungen und ergänzt weitere Entwürfe,
+wenn die erste Bestätigung jedes dieser Entwürfe die Revisionsänderung vollständig
+erklärt. Andere Änderungen am Lernzielbestand bleiben ein Konflikt.
+Weicht der Fragenstand im
 Editor beim Start vom gespeicherten Stand ab, fordert der Editor zum Neuladen
 auf. Die lokale Quittung erlaubt die Wiederaufnahme nach einem Browserabbruch
 während der Übernahme. Der Server behält seine Kopie, bis der Browser die
