@@ -635,20 +635,27 @@ export class HomeComponent implements OnInit, AfterViewInit, OnDestroy {
     const card = panel.querySelector<HTMLElement>('.home-card:not([hidden])');
     const rootRect = root.getBoundingClientRect();
     const tabsRect = tabs.getBoundingClientRect();
+    // Die festgehaltene Höhe beim Kartenwechsel enthält noch die vorige Karte.
+    // Den ganzen Bereich einschließlich des mehrzeiligen Preset-Hinweises messen.
+    const fromHeight = panel.getBoundingClientRect().height;
+    const pinnedHeight = panel.style.height;
+    panel.style.height = 'auto';
     const cardRect = card?.getBoundingClientRect();
+    const toHeight = panel.getBoundingClientRect().height;
+    panel.style.height = pinnedHeight;
     if (!cardRect || tabsRect.height <= 0 || cardRect.height <= 0) {
       return;
     }
-    const limitBottom = rootRect.bottom - 8;
+    const page = panel.closest('.l-page');
+    const bottomGap = page ? Number.parseFloat(getComputedStyle(page).paddingBottom) : 0;
+    const limitBottom = rootRect.bottom - (bottomGap || 24);
     const rootStyle = getComputedStyle(root);
     const paddingTop = Number.parseFloat(rootStyle.paddingTop) || 0;
     const toolbar = this.document.querySelector('app-top-toolbar .top-toolbar');
     const toolbarBottom = toolbar?.getBoundingClientRect().bottom ?? 0;
     const visibleTop = Math.max(rootRect.top + paddingTop, toolbarBottom + 8);
-    const measuredHeight = card ? this.hostCardContentHeight(card, panel) : 0;
-    const cardHeight = measuredHeight > 0 ? measuredHeight : cardRect.height;
     const contentTop = cardRect.top;
-    const contentBottom = cardRect.top + cardHeight;
+    const contentBottom = cardRect.bottom;
     // Die Auswahl selbst begrenzt den Scrollweg. Zwischen ihr und der Karte
     // kann ein mehrzeiliger Preset-Hinweis stehen.
     const availableScroll = Math.max(0, tabsRect.top - visibleTop);
@@ -658,8 +665,6 @@ export class HomeComponent implements OnInit, AfterViewInit, OnDestroy {
     } else if (contentTop < visibleTop) {
       delta = tabsRect.top - visibleTop;
     }
-    const fromHeight = panel.getBoundingClientRect().height;
-    const toHeight = cardHeight;
     const needsHeightChange = Math.abs(toHeight - fromHeight) > 1;
     if (Math.abs(delta) <= 1 && !needsHeightChange) {
       panel.style.height = '';
@@ -676,18 +681,6 @@ export class HomeComponent implements OnInit, AfterViewInit, OnDestroy {
       return;
     }
     this.glideHostPanelLayout(panel, fromHeight, toHeight, root, target);
-  }
-
-  /** Inhaltshöhe, ohne die von der vorigen Karte festgehaltene Fläche. */
-  private hostCardContentHeight(card: HTMLElement, panel: HTMLElement): number {
-    const pinnedHeight = panel.style.height;
-    const pinnedAlign = card.style.alignSelf;
-    card.style.alignSelf = 'start';
-    panel.style.height = 'auto';
-    const height = card.offsetHeight;
-    panel.style.height = pinnedHeight;
-    card.style.alignSelf = pinnedAlign;
-    return height;
   }
 
   /**

@@ -1,4 +1,4 @@
-<div class="l-page">
+<div class="l-page" [class.l-page--host-open]="visibleHostPanel() !== null">
   <div class="home-main" [attr.inert]="motd() ? '' : null">
     @if (syncLinkVisible()) {
       <button

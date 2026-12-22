@@ -366,9 +366,24 @@ async function chooseEvent(page) {
     await checkPresetPosition(page);
     // iPad-Mini-Breite: Die Zielkarte muss vollständig unter der fixierten Appbar beginnen.
     await page.setViewportSize({ width: 1024, height: 768 });
+    // Wait for the tablet layout before comparing the two presets.
+    await page.waitForFunction(
+      () =>
+        getComputedStyle(document.querySelector('.home-code-prompt')).minHeight === '0px' &&
+        !document
+          .querySelector('.home-main')
+          .getAnimations({ subtree: true })
+          .some((animation) => animation instanceof CSSTransition),
+    );
     await checkPresetPosition(page);
     await classroomChoice.click();
     await expectCardBelowToolbar(page, '#home-host-quiz');
+    const footerGap = await page.evaluate(
+      () =>
+        document.querySelector('footer').getBoundingClientRect().top -
+        document.querySelector('#home-host-quiz').getBoundingClientRect().bottom,
+    );
+    assert(footerGap >= 23.5, 'Keep 24px between the open card and footer');
     await page.setViewportSize({ width: 320, height: 1000 });
     await eventChoice.scrollIntoViewIfNeeded();
 
@@ -376,6 +391,8 @@ async function chooseEvent(page) {
     await eventChoice.press('Enter');
     await expectFocus(page, '#home-host-tab-qa');
     await expectCardBelowToolbar(page, '#home-host-qa');
+    await page.keyboard.press('Tab');
+    await expectFocus(page, '#home-host-tab-feedback');
     await page.keyboard.press('Tab');
     await expectFocus(page, '[data-testid="home-live-qa-create"]');
 

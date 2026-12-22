@@ -666,6 +666,7 @@ describe('HomeComponent', () => {
         root.querySelector<HTMLElement>('.home-main')!.click();
         fixture.detectChanges();
         expect(panel.hidden).toBe(true);
+        expect(root.querySelector('.l-page--host-open')).toBeNull();
         expect(choice.getAttribute('aria-pressed')).toBe('false');
         expect(document.activeElement).toBe(choice);
         choice.click();
@@ -769,7 +770,8 @@ describe('HomeComponent', () => {
       fixture.detectChanges();
       await fixture.whenStable();
 
-      expect(scrolled).toEqual([300]);
+      expect(root.querySelector('.l-page--host-open')).not.toBeNull();
+      expect(scrolled).toEqual([316]);
       const quizTop = tabs.getBoundingClientRect().top;
 
       root.querySelector<HTMLButtonElement>('#home-host-tab-qa')?.click();
@@ -777,7 +779,7 @@ describe('HomeComponent', () => {
       await fixture.whenStable();
 
       expect(tabs.getBoundingClientRect().top).toBe(quizTop);
-      expect(scrolled.at(-1)).toBe(460);
+      expect(scrolled.at(-1)).toBe(492);
       const stableScroll = scrollTop;
       root.querySelector<HTMLButtonElement>('#home-host-tab-qa')?.click();
       fixture.detectChanges();
@@ -895,7 +897,15 @@ describe('HomeComponent', () => {
       const quizCard = root.querySelector('#home-host-quiz') as HTMLElement;
       vi.spyOn(tabs, 'getBoundingClientRect').mockReturnValue(new DOMRect(16, 80, 360, 80));
       vi.spyOn(quizCard, 'getBoundingClientRect').mockReturnValue(new DOMRect(16, 200, 360, 900));
-      vi.spyOn(quizCard, 'offsetHeight', 'get').mockReturnValue(900);
+      vi.spyOn(panel!, 'getBoundingClientRect').mockImplementation(
+        () =>
+          new DOMRect(
+            16,
+            168,
+            360,
+            panel!.style.height === 'auto' ? 932 : parseFloat(panel!.style.height) || 0,
+          ),
+      );
 
       root.querySelector<HTMLButtonElement>('#home-host-tab-quiz')?.click();
       fixture.detectChanges();

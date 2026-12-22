@@ -5,6 +5,8 @@
   margin-top: 1.15rem;
   padding: 0.5rem 1rem 1rem;
   box-sizing: border-box;
+  // Auch bei reduzierter Bewegung muss der Scrollraum sofort messbar sein.
+  transition-property: none;
 
   @media (min-width: 600px) {
     margin-top: 1.75rem;
@@ -2035,6 +2037,10 @@
   100% {
     transform: scale(1);
   }
+}
+
+:host.route-home .l-page:first-child.l-page--host-open {
+  padding-bottom: max(1.5rem, 24px);
 }
 
 /* Spielerisch behält die bestehende Magenta/Violett-Palette und Bühnenflächen. */
