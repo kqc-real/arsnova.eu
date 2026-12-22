@@ -520,9 +520,7 @@ describe('HomeComponent', () => {
       const targetIds = ['home-host-quiz', 'home-host-qa', 'host-quick-feedback'];
       const labels = ['Quiz', 'Q&A', 'Blitzlicht'];
 
-      expect(root.querySelector('h2#home-host-title')?.textContent?.trim()).toBe(
-        'Für Veranstaltende',
-      );
+      expect(root.querySelector('h2#home-host-title')?.textContent?.trim()).toBe('Session starten');
       expect(root.textContent).not.toContain('Was möchtest du tun?');
       expect(root.querySelector('#participant-entry')).not.toBeNull();
       expect(chooser.querySelector('#home-scenario-title')).toBeNull();
@@ -614,10 +612,10 @@ describe('HomeComponent', () => {
       expect(template).not.toContain('homeScenario.classroomAction');
 
       const expected = {
-        'messages.en.xlf': ['For hosts', 'Quiz', 'Q&amp;A', 'Pulse Check'],
-        'messages.fr.xlf': ['Pour les organisateurs', 'Quiz', 'Q&amp;R', 'Feedback express'],
-        'messages.es.xlf': ['Para quienes organizan', 'Quiz', 'Q&amp;A', 'Sondeo rápido'],
-        'messages.it.xlf': ['Per chi organizza', 'Quiz', 'Q&amp;A', 'Sondaggio rapido'],
+        'messages.en.xlf': ['Start session', 'Quiz', 'Q&amp;A', 'Pulse Check'],
+        'messages.fr.xlf': ['Démarrer la session', 'Quiz', 'Q&amp;R', 'Feedback express'],
+        'messages.es.xlf': ['Iniciar una sesión', 'Quiz', 'Q&amp;A', 'Sondeo rápido'],
+        'messages.it.xlf': ['Avviare una sessione', 'Quiz', 'Q&amp;A', 'Sondaggio rapido'],
       };
 
       for (const [fileName, targets] of Object.entries(expected)) {
@@ -666,6 +664,7 @@ describe('HomeComponent', () => {
         root.querySelector<HTMLElement>('.home-main')!.click();
         fixture.detectChanges();
         expect(panel.hidden).toBe(true);
+        expect(root.querySelector('.l-page--host-open')).toBeNull();
         expect(choice.getAttribute('aria-pressed')).toBe('false');
         expect(document.activeElement).toBe(choice);
         choice.click();
@@ -674,6 +673,41 @@ describe('HomeComponent', () => {
         choice.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
         fixture.detectChanges();
         expect(panel.hidden).toBe(true);
+      },
+    );
+
+    it.each(['.home-host-intro', '.home-host-stack app-session-preset-hint span', '.home-main'])(
+      'schließt per Tipp auf %s auch ohne Klick, aber nicht beim Scrollen',
+      (selector) => {
+        const fixture = createHomeFixture();
+        fixture.detectChanges();
+        const root = fixture.nativeElement as HTMLElement;
+        const choice = root.querySelector<HTMLButtonElement>('#home-host-tab-quiz')!;
+        choice.click();
+        fixture.detectChanges();
+        const panel = root.querySelector<HTMLElement>('#home-host-panel')!;
+        const touch = { identifier: 1, clientX: 30, clientY: 210 };
+        const gesture = (target: Element, move = false) => {
+          const options = { bubbles: true, cancelable: true };
+          target.dispatchEvent(
+            Object.assign(new Event('touchstart', options), { touches: [touch] }),
+          );
+          if (move) target.dispatchEvent(new Event('touchmove', options));
+          const end = Object.assign(new Event('touchend', options), {
+            touches: [],
+            changedTouches: [touch],
+          });
+          target.dispatchEvent(end);
+          fixture.detectChanges();
+          return end.defaultPrevented;
+        };
+        const backdrop = root.querySelector(selector)!;
+        expect(gesture(panel.querySelector('.home-card:not([hidden])')!)).toBe(false);
+        expect(gesture(backdrop, true)).toBe(false);
+        expect(panel.hidden).toBe(false);
+        expect(gesture(backdrop)).toBe(true);
+        expect(panel.hidden).toBe(true);
+        expect(document.activeElement).toBe(choice);
       },
     );
 
@@ -734,7 +768,8 @@ describe('HomeComponent', () => {
       fixture.detectChanges();
       await fixture.whenStable();
 
-      expect(scrolled).toEqual([300]);
+      expect(root.querySelector('.l-page--host-open')).not.toBeNull();
+      expect(scrolled).toEqual([316]);
       const quizTop = tabs.getBoundingClientRect().top;
 
       root.querySelector<HTMLButtonElement>('#home-host-tab-qa')?.click();
@@ -742,7 +777,7 @@ describe('HomeComponent', () => {
       await fixture.whenStable();
 
       expect(tabs.getBoundingClientRect().top).toBe(quizTop);
-      expect(scrolled.at(-1)).toBe(460);
+      expect(scrolled.at(-1)).toBe(492);
       const stableScroll = scrollTop;
       root.querySelector<HTMLButtonElement>('#home-host-tab-qa')?.click();
       fixture.detectChanges();
@@ -860,7 +895,15 @@ describe('HomeComponent', () => {
       const quizCard = root.querySelector('#home-host-quiz') as HTMLElement;
       vi.spyOn(tabs, 'getBoundingClientRect').mockReturnValue(new DOMRect(16, 80, 360, 80));
       vi.spyOn(quizCard, 'getBoundingClientRect').mockReturnValue(new DOMRect(16, 200, 360, 900));
-      vi.spyOn(quizCard, 'offsetHeight', 'get').mockReturnValue(900);
+      vi.spyOn(panel!, 'getBoundingClientRect').mockImplementation(
+        () =>
+          new DOMRect(
+            16,
+            168,
+            360,
+            panel!.style.height === 'auto' ? 932 : parseFloat(panel!.style.height) || 0,
+          ),
+      );
 
       root.querySelector<HTMLButtonElement>('#home-host-tab-quiz')?.click();
       fixture.detectChanges();
@@ -1102,7 +1145,7 @@ describe('HomeComponent', () => {
       );
     });
 
-    it('bietet Event-Aktionen an und merkt für Beides nur den Folgeauftrag nach dem Q&A-Start', async () => {
+    it('startet über die Q&A-Karte nur die Fragenwand ohne Blitzlicht-Folgeauftrag', async () => {
       const { trpc } = await import('../../core/trpc.client');
       const fixture = createHomeFixture();
       fixture.componentInstance.hostScenario.selectScenario('EVENT');
@@ -1124,11 +1167,10 @@ describe('HomeComponent', () => {
       expect(
         root.querySelector('#host-quick-feedback .home-feedback-chip[aria-label="Tempo"]'),
       ).not.toBeNull();
-      expect(root.querySelector('[data-testid="home-event-both"]')?.textContent).toContain(
-        'Beides',
-      );
-
-      await fixture.componentInstance.openHeroHostTab('qa', undefined, true);
+      expect(root.querySelector('[data-testid="home-event-both"]')).toBeNull();
+      const start = vi.spyOn(fixture.componentInstance, 'openHeroHostTab');
+      root.querySelector<HTMLButtonElement>('[data-testid="home-live-qa-create"]')!.click();
+      await start.mock.results[0]!.value;
 
       expect(trpc.session.create.mutate).toHaveBeenCalledTimes(1);
       expect(trpc.session.create.mutate).toHaveBeenCalledWith(
@@ -1139,57 +1181,54 @@ describe('HomeComponent', () => {
       );
       expect(trpc.quickFeedback.create.mutate).not.toHaveBeenCalled();
       expect(fixture.componentInstance.hostScenario.getForSession('HERO01')).toBe('EVENT');
-      expect(fixture.componentInstance.hostScenario.hasQuickFeedbackAfterQa('HERO01')).toBe(true);
+      expect(fixture.componentInstance.hostScenario.hasQuickFeedbackAfterQa('HERO01')).toBe(false);
       expect(matDialogMock.open).toHaveBeenCalledTimes(1);
     });
 
-    it.each(['home-live-qa-create', 'home-event-both'])(
-      'erhält %s als Fokusziel während des Profildialogs und sperrt doppelte Starts',
-      async (testId) => {
-        const { trpc } = await import('../../core/trpc.client');
-        const closed = new Subject<undefined>();
-        matDialogMock.open.mockImplementationOnce(() => ({ afterClosed: () => closed }));
-        const fixture = createHomeFixture();
-        const component = fixture.componentInstance;
-        component.hostScenario.selectScenario('EVENT');
-        fixture.detectChanges();
-        const start = vi.spyOn(component, 'openHeroHostTab');
-        const button = fixture.nativeElement.querySelector(
-          `[data-testid="${testId}"]`,
-        ) as HTMLButtonElement;
-        button.focus();
-        button.click();
-        fixture.detectChanges();
+    it('erhält den Q&A-Startbutton als Fokusziel während des Profildialogs und sperrt doppelte Starts', async () => {
+      const { trpc } = await import('../../core/trpc.client');
+      const closed = new Subject<undefined>();
+      matDialogMock.open.mockImplementationOnce(() => ({ afterClosed: () => closed }));
+      const fixture = createHomeFixture();
+      const component = fixture.componentInstance;
+      component.hostScenario.selectScenario('EVENT');
+      fixture.detectChanges();
+      const start = vi.spyOn(component, 'openHeroHostTab');
+      const button = fixture.nativeElement.querySelector(
+        '[data-testid="home-live-qa-create"]',
+      ) as HTMLButtonElement;
+      button.focus();
+      button.click();
+      fixture.detectChanges();
 
-        expect(button.disabled).toBe(false);
-        expect(button.getAttribute('aria-disabled')).toBe('true');
-        expect(button.getAttribute('aria-busy')).toBe('true');
-        button.focus();
-        expect(document.activeElement).toBe(button);
-        button.click();
-        expect(matDialogMock.open).toHaveBeenCalledTimes(1);
-        expect(trpc.session.create.mutate).not.toHaveBeenCalled();
+      expect(button.disabled).toBe(false);
+      expect(button.getAttribute('aria-disabled')).toBe('true');
+      expect(button.getAttribute('aria-busy')).toBe('true');
+      button.focus();
+      expect(document.activeElement).toBe(button);
+      button.click();
+      expect(matDialogMock.open).toHaveBeenCalledTimes(1);
+      expect(trpc.session.create.mutate).not.toHaveBeenCalled();
 
-        closed.next(undefined);
-        closed.complete();
-        await start.mock.results[0]!.value;
-        fixture.detectChanges();
-        expect(button.getAttribute('aria-disabled')).not.toBe('true');
-        expect(button.getAttribute('aria-busy')).toBeNull();
-        expect(document.activeElement).toBe(button);
-        expect(component.hostSessionStarting()).toBeNull();
-        expect(trpc.session.create.mutate).not.toHaveBeenCalled();
-        fixture.destroy();
-      },
-    );
+      closed.next(undefined);
+      closed.complete();
+      await start.mock.results[0]!.value;
+      fixture.detectChanges();
+      expect(button.getAttribute('aria-disabled')).not.toBe('true');
+      expect(button.getAttribute('aria-busy')).toBeNull();
+      expect(document.activeElement).toBe(button);
+      expect(component.hostSessionStarting()).toBeNull();
+      expect(trpc.session.create.mutate).not.toHaveBeenCalled();
+      fixture.destroy();
+    });
 
-    it('hinterlässt nach Abbruch von Beides keine Sessionzuordnung oder Folgeaktion', async () => {
+    it('hinterlässt nach Abbruch des Q&A-Starts keine Sessionzuordnung oder Folgeaktion', async () => {
       const { trpc } = await import('../../core/trpc.client');
       const component = createHomeComponent();
       component.hostScenario.selectScenario('EVENT');
       matDialogMock.open.mockImplementationOnce(() => ({ afterClosed: () => of(undefined) }));
 
-      await component.openHeroHostTab('qa', undefined, true);
+      await component.openHeroHostTab('qa');
 
       expect(trpc.session.create.mutate).not.toHaveBeenCalled();
       expect(component.hostScenario.getForSession('HERO01')).toBeNull();
@@ -1197,7 +1236,7 @@ describe('HomeComponent', () => {
       expect(component.hostSessionStarting()).toBeNull();
     });
 
-    it('hält Event-Aktionen bei Fehler bedienbar und kündigt den Fehler an', async () => {
+    it('hält den Q&A-Start bei Fehler bedienbar und kündigt den Fehler an', async () => {
       const { trpc } = await import('../../core/trpc.client');
       vi.mocked(trpc.session.create.mutate).mockRejectedValueOnce(
         new Error('Start fehlgeschlagen'),
@@ -1206,11 +1245,11 @@ describe('HomeComponent', () => {
       fixture.componentInstance.hostScenario.selectScenario('EVENT');
       fixture.detectChanges();
       const button = fixture.nativeElement.querySelector(
-        '[data-testid="home-event-both"]',
+        '[data-testid="home-live-qa-create"]',
       ) as HTMLButtonElement;
       button.focus();
 
-      await fixture.componentInstance.openHeroHostTab('qa', undefined, true);
+      await fixture.componentInstance.openHeroHostTab('qa');
       fixture.detectChanges();
 
       expect(button.disabled).toBe(false);
@@ -1424,7 +1463,7 @@ describe('HomeComponent', () => {
       expect(hero.textContent).toMatch(/Quiz/);
       expect(hero.querySelector('.home-hero-divider')).not.toBeNull();
       expect(levelTwoTitles).toEqual(
-        expect.arrayContaining(['Session beitreten', 'Für Veranstaltende']),
+        expect.arrayContaining(['Session beitreten', 'Session starten']),
       );
       expect(taskTitles).toEqual(['Quiz', 'Q&A', 'Blitzlicht']);
       expect(
@@ -2722,6 +2761,13 @@ describe('HomeComponent', () => {
       );
       expect(scss).toMatch(
         /@media \(min-width:\s*600px\)\s*\{[\s\S]*?\.home-hero\s*\{[^}]*font:\s*var\(--mat-sys-display-medium\)/,
+      );
+      // Bei 443 × 783 px stehen nach dem Seitenabstand 411 px für die Kanalwahl bereit.
+      expect(scss).toMatch(
+        /\.home-hero:lang\(fr\)\s*\{[^}]*font-size:\s*clamp\(1\.25rem, 4\.5vw, 1\.375rem\)/,
+      );
+      expect(scss).toMatch(
+        /@container \(22rem <= width < 27rem\)\s*\{\s*\.home-scenario__option:not\(:lang\(de\)\)\s*\{[^}]*padding-inline:\s*1rem/,
       );
       expect(scss).not.toContain('.home-hero-preset-toggle');
     });
@@ -5224,13 +5270,10 @@ describe('HomeComponent', () => {
       expect(btn).not.toBeNull();
       expect(btn?.textContent).toContain('Geteilte Sammlung nutzen');
       expect(btn?.querySelector('mat-icon')?.textContent?.trim()).toBe('devices');
-      expect(
-        fixture.nativeElement
-          .querySelector('.home-card--create .info-landing-link__lead-icon')
-          ?.textContent?.trim(),
-      ).toBe('help');
       expect(header?.querySelector('.home-card__icon')?.textContent?.trim()).toBe('quiz');
-      expect(fixture.nativeElement.querySelector('.home-card__tertiary-link')).toBeNull();
+      expect(
+        fixture.nativeElement.querySelector('#home-host-quiz app-info-landing-link'),
+      ).toBeNull();
 
       btn?.click();
       fixture.detectChanges();
@@ -5260,15 +5303,15 @@ describe('HomeComponent', () => {
       ).toHaveLength(2);
     });
 
-    it('hält Einsatzmöglichkeiten im Fokusbereich der geöffneten geteilten Sammlung', () => {
+    it('begrenzt den Fokus beim Öffnen der geteilten Sammlung auf die Sync-Aktion und das Formular', () => {
       const fixture = createHomeFixture();
       fixture.detectChanges();
       const root: HTMLElement = fixture.nativeElement;
       root.querySelector<HTMLButtonElement>('#home-host-tab-quiz')!.click();
       fixture.detectChanges();
 
-      const link = root.querySelector<HTMLAnchorElement>('.home-card__info-landing a')!;
-      const actions = link.closest('mat-card-actions')!;
+      const toggle = root.querySelector<HTMLButtonElement>('.home-card__sync-btn')!;
+      const actions = toggle.closest('mat-card-actions')!;
 
       expect(actions.previousElementSibling?.getAttribute('tabindex')).toBeNull();
 
@@ -5276,8 +5319,8 @@ describe('HomeComponent', () => {
       fixture.detectChanges();
 
       const syncEntry = root.querySelector('#home-sync-entry');
-      expect(new URL(link.href).hash).toBe('#workflow');
-      expect(link.closest('[inert]')).toBeNull();
+      expect(actions.querySelector('a[href*="#workflow"]')).toBeNull();
+      expect(toggle.closest('[inert]')).toBeNull();
       expect(actions.contains(syncEntry)).toBe(true);
       expect(actions.previousElementSibling?.getAttribute('tabindex')).toBe('0');
       expect(actions.nextElementSibling?.getAttribute('tabindex')).toBe('0');
@@ -5286,7 +5329,7 @@ describe('HomeComponent', () => {
       fixture.detectChanges();
 
       expect(actions.previousElementSibling?.getAttribute('tabindex')).toBeNull();
-      expect(link.closest('[inert]')).toBeNull();
+      expect(toggle.closest('[inert]')).toBeNull();
     });
 
     it('legt die offene Sync-Karte im Preset Spielerisch ueber den Backdrop', async () => {

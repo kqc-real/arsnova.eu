@@ -35,10 +35,11 @@ export function openVideoDialog(
 
 @Component({
   selector: 'app-compass-video-dialog',
+  host: { '[class.short-clip]': '!data.wide' },
   imports: [MediaDialogHeaderComponent, MatDialogContent, MatFabButton, MatIcon],
   styleUrl: './compass-video-dialog.scss',
   template: `
-    <app-media-dialog-header [title]="data.title" />
+    <app-media-dialog-header [class.clip-header]="!data.wide" [title]="data.title" />
     <mat-dialog-content class="body">
       <div class="stage" [class.wide]="data.wide">
         <video
@@ -80,21 +81,23 @@ export function openVideoDialog(
           </div>
         }
       </div>
-      @if (failed()) {
-        <p role="alert" i18n="@@compassVideo.error">
-          Das Video ist gerade nicht verfügbar. Du kannst das Transkript lesen.
-        </p>
-      }
-      <details>
-        <summary i18n="@@compassVideo.transcript">Transkript</summary>
-        <p i18n="@@compassVideo.example">
-          Die geschilderte Lehrsituation und die Abstimmungsergebnisse sind fiktiv.
-        </p>
-        @if (data.visualNote) {
-          <p class="visual-note">{{ data.visualNote }}</p>
+      <div class="notes">
+        @if (failed()) {
+          <p role="alert" i18n="@@compassVideo.error">
+            Das Video ist gerade nicht verfügbar. Du kannst das Transkript lesen.
+          </p>
         }
-        <p>{{ data.transcript }}</p>
-      </details>
+        <details>
+          <summary i18n="@@compassVideo.transcript">Transkript</summary>
+          <p i18n="@@compassVideo.example">
+            Die geschilderte Lehrsituation und die Abstimmungsergebnisse sind fiktiv.
+          </p>
+          @if (data.visualNote) {
+            <p class="visual-note">{{ data.visualNote }}</p>
+          }
+          <p>{{ data.transcript }}</p>
+        </details>
+      </div>
     </mat-dialog-content>
   `,
 })

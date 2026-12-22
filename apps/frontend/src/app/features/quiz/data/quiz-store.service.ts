@@ -2938,6 +2938,7 @@ export class QuizStoreService implements OnDestroy {
     quizId: string,
     revision: number,
     ids: readonly string[],
+    confirmedIds?: ReadonlySet<string>,
   ): boolean {
     const roomId = this.syncRoomId();
     if (!roomId || !isPlatformBrowser(this.platformId)) return false;
@@ -2952,11 +2953,7 @@ export class QuizStoreService implements OnDestroy {
       return (
         bundle.success &&
         bundle.data.revision === revision &&
-        ids.every((id) =>
-          bundle.data.objectives.some(
-            (objective) => objective.id === id && objective.revision === 1,
-          ),
-        )
+        matchesLearningObjectiveReceipt(bundle.data.objectives, ids, confirmedIds)
       );
     } catch {
       return false;
@@ -6356,6 +6353,32 @@ function questionSemanticFingerprint(question: QuizQuestion): string {
     categorizationItems: question.categorizationItems,
     categorizationShuffleItems: question.categorizationShuffleItems,
   });
+}
+
+export function matchesLearningObjectiveReceipt(
+  objectives: readonly QuizLearningObjectiveV1[],
+  ids: readonly string[],
+  confirmedIds?: ReadonlySet<string>,
+): boolean {
+  const byId = new Map(objectives.map((objective) => [objective.id, objective]));
+  return ids.every((id) => {
+    const objective = byId.get(id);
+    if (!objective) return false;
+    return confirmedIds?.has(id)
+      ? isFirstJobConfirmation(objective)
+      : objective.origin.kind === 'model-derived' &&
+          objective.revision === 1 &&
+          objective.confirmation.state === 'draft';
+  });
+}
+
+export function isFirstJobConfirmation(objective: QuizLearningObjectiveV1): boolean {
+  return (
+    objective.origin.kind === 'model-derived' &&
+    objective.revision === 2 &&
+    objective.confirmation.state === 'confirmed' &&
+    objective.confirmation.confirmedRevision === 2
+  );
 }
 
 function objectivePayloadFingerprint(objective: QuizLearningObjectiveV1): string {

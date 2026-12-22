@@ -9888,8 +9888,8 @@
         </context-group>
       </trans-unit>
       <trans-unit id="homeHostIntro.eyebrow" datatype="html">
-        <source> Für Veranstaltende</source>
-        <target>Pour les organisateurs</target>
+        <source> Session starten</source>
+        <target>Démarrer la session</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/home/home.component.html</context>
           <context context-type="linenumber">182,184</context>
@@ -10103,22 +10103,6 @@
           <context context-type="linenumber">612</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="homeScenario.eventBoth" datatype="html">
-        <source>Beides</source>
-        <target>Les deux</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/home/home.component.html</context>
-          <context context-type="linenumber">635</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="homeScenario.eventBothDescription" datatype="html">
-        <source>Q&amp;A und Blitzlicht vorbereiten</source>
-        <target>Préparer l’espace Q&amp;R et le feedback express</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/home/home.component.html</context>
-          <context context-type="linenumber">640</context>
-        </context-group>
-      </trans-unit>
       <trans-unit id="homeQaCard.sessionGhostLabel" datatype="html">
         <source>Meine Q&amp;A-Sessions</source>
         <target>Mes sessions Q&amp;R</target>
@@ -10221,14 +10205,6 @@
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/home/home.component.html</context>
           <context context-type="linenumber">870</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="homeHostCard.infoLanding" datatype="html">
-        <source>Einsatzmöglichkeiten</source>
-        <target>Cas d’usage</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/home/home.component.ts</context>
-          <context context-type="linenumber">225</context>
         </context-group>
       </trans-unit>
       <trans-unit id="home.syncOrigin" datatype="html">
@@ -20950,11 +20926,11 @@
         </context-group>
       </trans-unit>
       <trans-unit id="sessionHost.musicControlAria" datatype="html">
-        <source>Soundsteuerung öffnen</source>
-        <target>Contrôles audio</target>
+        <source><x id="musicLabel" equiv-text="this.activeMusicLabel()"/> – Soundsteuerung öffnen</source>
+        <target><x id="musicLabel" equiv-text="this.activeMusicLabel()"/> – Contrôles audio</target>
         <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/session/session-host/session-host.component.html</context>
-          <context context-type="linenumber">506</context>
+          <context context-type="sourcefile">src/app/features/session/session-host/session-host.component.ts</context>
+          <context context-type="linenumber">2504</context>
         </context-group>
       </trans-unit>
       <trans-unit id="sessionHost.joinOverlayBackToLobby" datatype="html">
@@ -24278,19 +24254,19 @@
         </context-group>
       </trans-unit>
       <trans-unit id="sessionHost.moderationButtonAria" datatype="html">
-        <source>Moderationskompass öffnen</source>
+        <source>Kompass öffnen</source>
         <target>Ouvrir la boussole de modération</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/session/session-host/session-host.component.ts</context>
-          <context context-type="linenumber">2737</context>
+          <context context-type="linenumber">3543</context>
         </context-group>
       </trans-unit>
       <trans-unit id="sessionHost.moderationButtonAriaWithSignals" datatype="html">
-        <source>Moderationskompass öffnen, Hinweise vorhanden</source>
+        <source>Kompass öffnen, Hinweise vorhanden</source>
         <target>Ouvrir la boussole de modération, pistes disponibles</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/session/session-host/session-host.component.ts</context>
-          <context context-type="linenumber">2739</context>
+          <context context-type="linenumber">3545</context>
         </context-group>
       </trans-unit>
       <trans-unit id="sessionHost.moderationTopicWeight" datatype="html">
@@ -34703,48 +34679,32 @@
         <source>Erscheinungsbild</source>
         <target>Thème</target>
         <context-group purpose="location">
-          <context context-type="sourcefile">src/app/shared/top-toolbar/top-toolbar.component.html</context>
-          <context context-type="linenumber">113</context>
-        </context-group>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/shared/top-toolbar/top-toolbar.component.html</context>
-          <context context-type="linenumber">210</context>
+          <context context-type="sourcefile">src/app/shared/top-toolbar/top-toolbar.component.ts</context>
+          <context context-type="linenumber">88</context>
         </context-group>
       </trans-unit>
       <trans-unit id="topToolbar.themeSystemAria" datatype="html">
         <source>System</source>
         <target>Système</target>
         <context-group purpose="location">
-          <context context-type="sourcefile">src/app/shared/top-toolbar/top-toolbar.component.html</context>
-          <context context-type="linenumber">122</context>
-        </context-group>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/shared/top-toolbar/top-toolbar.component.html</context>
-          <context context-type="linenumber">219</context>
+          <context context-type="sourcefile">src/app/shared/top-toolbar/top-toolbar.component.ts</context>
+          <context context-type="linenumber">90</context>
         </context-group>
       </trans-unit>
       <trans-unit id="topToolbar.themeDarkAria" datatype="html">
         <source>Dunkel</source>
         <target>Sombre</target>
         <context-group purpose="location">
-          <context context-type="sourcefile">src/app/shared/top-toolbar/top-toolbar.component.html</context>
-          <context context-type="linenumber">133</context>
-        </context-group>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/shared/top-toolbar/top-toolbar.component.html</context>
-          <context context-type="linenumber">230</context>
+          <context context-type="sourcefile">src/app/shared/top-toolbar/top-toolbar.component.ts</context>
+          <context context-type="linenumber">92</context>
         </context-group>
       </trans-unit>
       <trans-unit id="topToolbar.themeLightAria" datatype="html">
         <source>Hell</source>
         <target>Clair</target>
         <context-group purpose="location">
-          <context context-type="sourcefile">src/app/shared/top-toolbar/top-toolbar.component.html</context>
-          <context context-type="linenumber">144</context>
-        </context-group>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/shared/top-toolbar/top-toolbar.component.html</context>
-          <context context-type="linenumber">241</context>
+          <context context-type="sourcefile">src/app/shared/top-toolbar/top-toolbar.component.ts</context>
+          <context context-type="linenumber">91</context>
         </context-group>
       </trans-unit>
       <trans-unit id="topToolbar.languageAria" datatype="html">

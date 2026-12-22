@@ -577,8 +577,7 @@
                   "
                   [matMenuTriggerFor]="hostMusicMenu"
                   (click)="onHostMusicMenuOpening()"
-                  i18n-aria-label="@@sessionHost.musicControlAria"
-                  aria-label="Soundsteuerung öffnen"
+                  [attr.aria-label]="musicControlAria()"
                 >
                   @if (musicSilenced() || isCurrentMusicPhaseMuted()) {
                     <mat-icon aria-hidden="true">volume_off</mat-icon>

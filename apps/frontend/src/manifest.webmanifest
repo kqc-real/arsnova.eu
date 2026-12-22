@@ -13,61 +13,61 @@
   "lang": "de",
   "icons": [
     {
-      "src": "/assets/icons/icon-72x72.png?v=5",
+      "src": "/assets/icons/icon-72x72.png?v=9",
       "sizes": "72x72",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "/assets/icons/icon-96x96.png?v=5",
+      "src": "/assets/icons/icon-96x96.png?v=9",
       "sizes": "96x96",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "/assets/icons/icon-128x128.png?v=5",
+      "src": "/assets/icons/icon-128x128.png?v=9",
       "sizes": "128x128",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "/assets/icons/icon-144x144.png?v=5",
+      "src": "/assets/icons/icon-144x144.png?v=9",
       "sizes": "144x144",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "/assets/icons/icon-152x152.png?v=5",
+      "src": "/assets/icons/icon-152x152.png?v=9",
       "sizes": "152x152",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "/assets/icons/icon-192x192.png?v=5",
+      "src": "/assets/icons/icon-192x192.png?v=9",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "/assets/icons/icon-384x384.png?v=5",
+      "src": "/assets/icons/icon-384x384.png?v=9",
       "sizes": "384x384",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "/assets/icons/icon-512x512.png?v=5",
+      "src": "/assets/icons/icon-512x512.png?v=9",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "/assets/icons/icon-maskable-192x192.png?v=5",
+      "src": "/assets/icons/icon-maskable-192x192.png?v=10",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "maskable"
     },
     {
-      "src": "/assets/icons/icon-maskable-512x512.png?v=5",
+      "src": "/assets/icons/icon-maskable-512x512.png?v=10",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"

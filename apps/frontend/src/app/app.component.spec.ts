@@ -362,6 +362,8 @@ describe('AppComponent', () => {
     configureAppTestBed();
     const fixture = TestBed.createComponent(AppComponent);
     fixture.detectChanges();
+    fixture.componentInstance.isHomeRoute.set(false);
+    fixture.detectChanges();
     const toolbar = fixture.debugElement.query(By.directive(TopToolbarComponent))
       .componentInstance as TopToolbarComponent;
     const trigger = fixture.nativeElement.querySelector(
@@ -382,6 +384,8 @@ describe('AppComponent', () => {
   it('schließt die mobilen Einstellungen mit Escape und fokussiert den Auslöser', async () => {
     configureAppTestBed();
     const fixture = TestBed.createComponent(AppComponent);
+    fixture.detectChanges();
+    fixture.componentInstance.isHomeRoute.set(false);
     fixture.detectChanges();
     const toolbar = fixture.debugElement.query(By.directive(TopToolbarComponent))
       .componentInstance as TopToolbarComponent;
@@ -405,6 +409,8 @@ describe('AppComponent', () => {
   it('lässt die mobilen Einstellungen offen, wenn Escape nur ein Untermenü schließt', async () => {
     configureAppTestBed();
     const fixture = TestBed.createComponent(AppComponent);
+    fixture.detectChanges();
+    fixture.componentInstance.isHomeRoute.set(false);
     fixture.detectChanges();
     const toolbar = fixture.debugElement.query(By.directive(TopToolbarComponent))
       .componentInstance as TopToolbarComponent;

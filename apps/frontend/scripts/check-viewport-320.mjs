@@ -281,10 +281,10 @@ async function inspectHomeKeyboardNavigation(page) {
       );
     }
   }
-  // Footer-Mehr zuerst: Skip-Link/#main-content und Mobile-Menü dürfen Material-
+  // Footer-Mehr zuerst: Skip-Link/#main-content und Farbmenü dürfen Material-
   // restoreFocus für den Footer-Auslöser nicht als vorherigen Fokus „vergiften“.
   issues.push(...(await inspectFooterMoreKeyboardNavigation(page)));
-  // Footer-History-Check endet auf /help — zurück zur Startseite für Skip-Link/Mobile.
+  // Footer-History-Check endet auf /help — zurück zur Startseite für Skip-Link und direkte Einstellungen.
   await page.goto(`${BASE_URL}/de/`, { waitUntil: 'domcontentloaded', timeout: 15_000 });
   await page.waitForLoadState('networkidle').catch(() => {});
   await dismissOptionalOverlay(page, true);
@@ -324,6 +324,61 @@ async function inspectHomeKeyboardNavigation(page) {
     }
   }
 
+  if (await page.locator('.top-toolbar__menu-btn').count()) {
+    issues.push('Startseite zeigt noch das Hamburger-Menü');
+  }
+  const theme = page.locator('.top-toolbar__controls .top-toolbar__theme-btn');
+  const language = page.locator('.top-toolbar__controls .top-toolbar__lang-btn');
+  const [themeIcon, languageIcon] = await Promise.all(
+    [theme, language].map((button) => button.locator('mat-icon').boundingBox()),
+  );
+  if (
+    !themeIcon ||
+    !languageIcon ||
+    Math.abs(themeIcon.y + themeIcon.height / 2 - languageIcon.y - languageIcon.height / 2) > 0.5
+  ) {
+    issues.push('Farb- und Sprachsymbol sind nicht sichtbar oder nicht auf gleicher Höhe');
+  }
+  await theme.focus();
+  for (const [trigger, role] of [
+    [theme, 'menuitemradio'],
+    [language, 'menuitem'],
+  ]) {
+    if (!(await trigger.evaluate((button) => button.matches(':focus')))) {
+      issues.push('Farb- und Sprachmenü sind per Tab nicht direkt nacheinander erreichbar');
+      break;
+    }
+    await page.keyboard.press('Enter');
+    const item = page.getByRole('menu').getByRole(role).first();
+    await item.and(page.locator(':focus')).waitFor({ state: 'visible', timeout: 2_000 });
+    await page.keyboard.press('Escape');
+    await item.waitFor({ state: 'hidden' });
+    // Material gibt den Fokus erst nach der Schließanimation zurück.
+    try {
+      await trigger.and(page.locator(':focus')).waitFor({ state: 'visible', timeout: 2_000 });
+    } catch {
+      issues.push(
+        `Nach Escape fehlt der Fokus auf dem Auslöser des ${trigger === theme ? 'Farbmenüs' : 'Sprachmenüs'}`,
+      );
+      break;
+    }
+    if (trigger === theme) await page.keyboard.press('Tab');
+  }
+
+  await page.locator('.home-code-segments').click();
+  if (
+    !(await page
+      .locator('.home-code-segments__input')
+      .evaluate((element) => element === document.activeElement))
+  ) {
+    issues.push('Klick auf die Code-Segmente fokussiert die Session-Code-Eingabe nicht');
+  }
+
+  return issues;
+}
+
+async function inspectMobileSettings(page) {
+  const issues = [];
   const menuButton = page.locator('.top-toolbar__menu-btn');
   await menuButton.focus();
   await page.keyboard.press('Enter');
@@ -381,15 +436,6 @@ async function inspectHomeKeyboardNavigation(page) {
     issues.push(
       `Fokus kehrt nach Escape nicht zum Menüauslöser zurück (active=${activeInfo.tag}${activeInfo.id ? '#' + activeInfo.id : ''}${activeInfo.cls ? '.' + activeInfo.cls.split(/\s+/).slice(0, 2).join('.') : ''})`,
     );
-  }
-
-  await page.locator('.home-code-segments').click();
-  if (
-    !(await page
-      .locator('.home-code-segments__input')
-      .evaluate((element) => element === document.activeElement))
-  ) {
-    issues.push('Klick auf die Code-Segmente fokussiert die Session-Code-Eingabe nicht');
   }
 
   return issues;
@@ -847,6 +893,7 @@ async function main() {
       : [];
     const keyboardNavigation = [
       ...(path === '/de/' ? await inspectHomeKeyboardNavigation(page) : initialJoinFocus),
+      ...(path === '/de/quiz' ? await inspectMobileSettings(page) : []),
       ...motdChecks,
     ];
     await checkPage(page, path, { keyboardNavigation });
@@ -904,6 +951,7 @@ async function main() {
     { width: 375, height: 812, label: 'footer-375' },
     { width: 390, height: 844, label: 'footer-390' },
     { width: 440, height: 956, label: 'iphone-pro-max' },
+    { width: 443, height: 783, label: 'pixel-11-pro-xl' },
     { width: 820, height: 1180, label: 'footer-820' },
     { width: 959, height: 800, label: 'footer-959' },
     { width: 960, height: 800, label: 'footer-960' },
@@ -1001,6 +1049,9 @@ async function main() {
     const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
     return {
       options,
+      verticalOverflow:
+        document.querySelector('#main-content').scrollHeight -
+        document.querySelector('#main-content').clientHeight,
       oneRow: container.width >= { de: 22, en: 22, fr: 24, it: 24, es: 22 }[locale] * rem,
       centered: Math.abs(left - container.left - (container.right - right)) < 1,
       compact: tabletRow || window.innerWidth < 600 || width < container.width - 1,
@@ -1017,10 +1068,11 @@ async function main() {
   for (const viewport of footerViewports) {
     for (const { locale, expected } of footerLocales) {
       // Volle Locale-Matrix für die schmalsten Breiten und die Aufgabenwahl in einer Zeile.
-      const criticalWidths = new Set([320, 360, 375, 390, 440, 959, 1024, 1280]);
+      const criticalWidths = new Set([320, 360, 375, 390, 440, 443, 959, 1024, 1280]);
       if (!criticalWidths.has(viewport.width) && locale !== 'de') continue;
 
-      const footerContext = await browser.newContext({ viewport });
+      const pixel = viewport.label === 'pixel-11-pro-xl';
+      const footerContext = await browser.newContext({ viewport, hasTouch: pixel });
       const page = await footerContext.newPage();
       await page.goto(`${BASE_URL}/${locale}/`, {
         waitUntil: 'domcontentloaded',
@@ -1067,6 +1119,9 @@ async function main() {
             Math.abs(iconGap - first.iconGap) < 1 &&
             (!hostCheck.oneRow || Math.abs(startInset - endInset) < 1),
         ) &&
+        (!pixel ||
+          (hostCheck.verticalOverflow <= 1 &&
+            hostCheck.options.every(({ bottom }) => bottom <= hostCheck.visibleBottom - 8))) &&
         (viewport.label !== 'ipad-mini-landscape' ||
           (hostCheck.heroGap >= 8 &&
             hostCheck.options.every(({ bottom }) => bottom <= hostCheck.visibleBottom))) &&

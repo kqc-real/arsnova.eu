@@ -19,7 +19,6 @@ import { DOCUMENT, isPlatformBrowser } from '@angular/common';
 import { tryExitDocumentFullscreen } from '../../core/document-fullscreen.util';
 import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
-import { MatBadge } from '@angular/material/badge';
 import { MatIconButton } from '@angular/material/button';
 import { MatMenu, MatMenuItem, MatMenuTrigger } from '@angular/material/menu';
 import { MatIcon } from '@angular/material/icon';
@@ -36,8 +35,7 @@ import {
 import { formatLocaleBadgeCount, formatLocaleCount } from '../../core/locale-number.util';
 import { MotdHeaderStateService } from '../../core/motd-header-state.service';
 import { MotdArchiveDialogComponent } from '../motd-archive-dialog/motd-archive-dialog.component';
-import { ThemePresetService } from '../../core/theme-preset.service';
-import { PresetSnackbarFocusService } from '../../core/preset-snackbar-focus.service';
+import { ThemePresetService, type ThemeValue } from '../../core/theme-preset.service';
 import { LocaleSwitchGuardService } from '../../core/locale-switch-guard.service';
 import { localizePath } from '../../core/locale-router';
 import { markHomeLocaleReloadSideEffects } from '../../core/locale-reload-focus';
@@ -48,16 +46,7 @@ import {
 @Component({
   selector: 'app-top-toolbar',
   standalone: true,
-  imports: [
-    RouterLink,
-    MatBadge,
-    MatIconButton,
-    MatMenu,
-    MatMenuItem,
-    MatMenuTrigger,
-    MatIcon,
-    MatTooltip,
-  ],
+  imports: [RouterLink, MatIconButton, MatMenu, MatMenuItem, MatMenuTrigger, MatIcon, MatTooltip],
   templateUrl: './top-toolbar.component.html',
   styleUrls: ['./top-toolbar.component.scss'],
 })
@@ -66,12 +55,10 @@ export class TopToolbarComponent {
   readonly clickTestServer = isClickTestServer(this.instanceName);
   readonly brandHomeAria = $localize`:@@topToolbar.brandHomeAria:${this.instanceName}:INTERPOLATION: Startseite`;
   /** Ab diesem Breakpoint: volle Desktop-Steuerung; darunter nur Hamburger-Menü. */
-  static readonly HOME_CONTROLS_MEDIA_QUERY = '(min-width: 600px)';
   static readonly DESKTOP_CONTROLS_MEDIA_QUERY = '(min-width: 840px)';
 
   @ViewChild('mobileControls') private mobileControls?: ElementRef<HTMLElement>;
   private controlsMenuTrigger: HTMLButtonElement | null = null;
-  private readonly host = inject(ElementRef<HTMLElement>);
   private readonly onDesktopControlsMediaChange = (event: MediaQueryListEvent): void => {
     if (event.matches) {
       this.closeControlsMenu();
@@ -84,9 +71,19 @@ export class TopToolbarComponent {
   private readonly platformId = inject(PLATFORM_ID);
   private readonly localeId = inject(LOCALE_ID);
   private readonly document = inject(DOCUMENT);
-  private readonly focusService = inject(PresetSnackbarFocusService);
   private readonly localeGuard = inject(LocaleSwitchGuardService);
   private readonly dialog = inject(MatDialog);
+
+  readonly themeTitle = $localize`:@@topToolbar.themeGroupAria:Erscheinungsbild`;
+  readonly themeOptions = [
+    { value: 'system', icon: 'contrast', label: $localize`:@@topToolbar.themeSystemAria:System` },
+    { value: 'light', icon: 'light_mode', label: $localize`:@@topToolbar.themeLightAria:Hell` },
+    { value: 'dark', icon: 'dark_mode', label: $localize`:@@topToolbar.themeDarkAria:Dunkel` },
+  ] as const;
+  readonly currentTheme = computed(() =>
+    this.themeOptions.find((option) => option.value === this.themePreset.theme())!,
+  );
+  readonly themeButtonLabel = computed(() => `${this.themeTitle} · ${this.currentTheme().label}`);
 
   readonly supportedLanguages = [
     { code: 'de' as const, label: 'Deutsch' },
@@ -98,14 +95,6 @@ export class TopToolbarComponent {
   language = signal<'de' | 'en' | 'fr' | 'it' | 'es'>('de');
   controlsMenuOpen = signal(false);
 
-  /** Badge-Text (max. „99+“). */
-  readonly motdArchiveBadgeText = computed(() => {
-    const n = this.motdHeaderState.archiveUnreadCount();
-    // Kein „0“ im DOM: matBadgeHidden blendet den Inhalt für Lighthouse nicht zuverlässig aus.
-    if (n <= 0) return '';
-    return formatLocaleBadgeCount(n, this.localeId as string);
-  });
-
   /** Barrierefrei: Zähler in der Beschriftung, wenn Archiv-Einträge existieren. */
   readonly motdArchiveAriaLabel = computed(() => {
     const n = this.motdHeaderState.archiveUnreadCount();
@@ -113,10 +102,8 @@ export class TopToolbarComponent {
       return $localize`:@@motd.toolbarArchiveAria:News und Archiv`;
     }
     if (n === 1) {
-      // Ziffer „1“ wie im Badge — sonst label-content-name-mismatch (Lighthouse).
       return $localize`:@@motd.toolbarArchiveAriaOne:News und Archiv, 1 ungelesene Meldung`;
     }
-    // Dieselbe Ziffernform wie im Badge (inkl. „99+“), sonst label-content-name-mismatch.
     return $localize`:@@motd.toolbarArchiveAriaCount:News und Archiv, ${formatLocaleBadgeCount(n, this.localeId as string)}:INTERPOLATION: ungelesene Meldungen`;
   });
 
@@ -173,12 +160,12 @@ export class TopToolbarComponent {
         }
       }
       effect((onCleanup) => {
+        if (this.home()) {
+          this.closeControlsMenu();
+          return;
+        }
         if (typeof globalThis.matchMedia !== 'function') return;
-        const query = globalThis.matchMedia(
-          this.home()
-            ? TopToolbarComponent.HOME_CONTROLS_MEDIA_QUERY
-            : TopToolbarComponent.DESKTOP_CONTROLS_MEDIA_QUERY,
-        );
+        const query = globalThis.matchMedia(TopToolbarComponent.DESKTOP_CONTROLS_MEDIA_QUERY);
         if (query.matches) this.closeControlsMenu();
         const listener = this.onDesktopControlsMediaChange;
         if (typeof query.addEventListener === 'function') {
@@ -244,20 +231,10 @@ export class TopToolbarComponent {
     }
   }
 
-  onThemeChange(value: 'system' | 'dark' | 'light'): void {
-    const mobileMenuWasOpen = this.controlsMenuOpen();
+  onThemeChange(value: ThemeValue): void {
     this.themePreset.setTheme(value);
-    this.closeControlsMenu(mobileMenuWasOpen);
-    if (mobileMenuWasOpen || !isPlatformBrowser(this.platformId)) {
-      return;
-    }
-    // Fokus in der Toolbar belassen (z. B. nach Tab/Enter auf Theme), sonst wird die
-    // Sprachauswahl übersprungen und der Fokus springt zur Session-Code-Eingabe.
-    const active = this.document.activeElement;
-    if (active instanceof Node && this.host.nativeElement.contains(active)) {
-      return;
-    }
-    setTimeout(() => this.focusService.refocusInput(), 0);
+    // Material restores desktop focus. The mobile trigger disappears with its parent.
+    if (this.controlsMenuOpen()) this.closeControlsMenu(true);
   }
 
   /** Native aria-pressed-Buttons: Tab, Enter/Leertaste und Maus setzen denselben Zustand. */

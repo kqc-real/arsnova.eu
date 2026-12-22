@@ -1,0 +1,6 @@
+// Leave space for navigation and a readable transcript alongside a 9:16 clip.
+@mixin landscape {
+  @media (min-aspect-ratio: 3/2) and (min-width: 35rem) and (max-height: 36rem) {
+    @content;
+  }
+}

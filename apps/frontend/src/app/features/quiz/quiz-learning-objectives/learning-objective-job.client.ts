@@ -10,7 +10,12 @@ import {
 } from '@arsnova/shared-types';
 import { z } from 'zod';
 import { trpc } from '../../../core/trpc.client';
-import { QuizStoreService, type QuizDocument } from '../data/quiz-store.service';
+import {
+  isFirstJobConfirmation,
+  matchesLearningObjectiveReceipt,
+  QuizStoreService,
+  type QuizDocument,
+} from '../data/quiz-store.service';
 import { mapQuestionForLearningObjectiveDerivation } from './learning-objective-derivation-question';
 
 const JOB_STORAGE_PREFIX = 'arsnova-learning-objective-job:v1:';
@@ -27,6 +32,7 @@ const JobHandleSchema = z.object({
   sourceHash: z.string().regex(/^[0-9a-f]{64}$/),
   acceptedRevision: z.number().int().nonnegative(),
   appliedIds: z.array(z.uuid()),
+  confirmedIds: z.array(z.uuid()).optional(),
   pending: ReceiptSchema.optional(),
   applyConflict: z.boolean().optional(),
 });
@@ -223,43 +229,47 @@ export class LearningObjectiveJobClient {
 
       this.store.refreshLocalLearningObjectivesForJob();
       const bundle = this.store.getLearningObjectiveBundle(quizId);
-      if (handle.pending) {
-        // Recover a local write interrupted between storing the bundle and its receipt.
-        const pending = handle.pending;
-        if (
-          bundle.revision === pending.revision &&
-          pending.ids.every((id) =>
-            bundle.objectives.some((objective) => objective.id === id && objective.revision === 1),
-          )
-        ) {
-          if (
-            !this.store.hasPersistedLearningObjectiveJobRevision(
-              quizId,
-              pending.revision,
-              pending.ids,
-            )
-          ) {
-            this.store.retryLearningObjectiveJobPersistence();
-            if (
-              !this.store.hasPersistedLearningObjectiveJobRevision(
-                quizId,
-                pending.revision,
-                pending.ids,
-              )
-            ) {
-              return 'conflict';
-            }
-          }
-          handle.appliedIds.push(...pending.ids);
-          handle.acceptedRevision = pending.revision;
-        } else if (bundle.revision !== handle.acceptedRevision) {
+      // If the bundle write never happened, replay the drafts from progress.
+      // Otherwise account for the interrupted write and subsequent confirmations together.
+      const pending = bundle.revision === handle.acceptedRevision ? undefined : handle.pending;
+      const seen = new Set([...handle.appliedIds, ...(pending?.ids ?? [])]);
+      if (handle.pending || bundle.revision !== handle.acceptedRevision) {
+        const confirmed = new Set(handle.confirmedIds);
+        const newlyConfirmed = bundle.objectives.filter(
+          (objective) =>
+            seen.has(objective.id) &&
+            !confirmed.has(objective.id) &&
+            isFirstJobConfirmation(objective),
+        );
+        const baseRevision = pending?.revision ?? handle.acceptedRevision;
+        if (bundle.revision !== baseRevision + newlyConfirmed.length) {
           return recordConflict();
         }
+        for (const { id } of newlyConfirmed) confirmed.add(id);
+        const ids = [...seen];
+        if (pending || newlyConfirmed.length) {
+          // A retry must never overwrite a competing edit or a missing draft.
+          if (!matchesLearningObjectiveReceipt(bundle.objectives, ids, confirmed)) {
+            return recordConflict();
+          }
+          const persisted = () =>
+            this.store.hasPersistedLearningObjectiveJobRevision(
+              quizId,
+              bundle.revision,
+              ids,
+              confirmed,
+            );
+          if (!persisted()) {
+            this.store.retryLearningObjectiveJobPersistence();
+            if (!persisted()) return 'conflict';
+          }
+        }
+        handle.appliedIds = ids;
+        handle.confirmedIds = [...confirmed];
+        handle.acceptedRevision = bundle.revision;
         delete handle.pending;
         this.save(roomId, handle);
       }
-      if (bundle.revision !== handle.acceptedRevision) return recordConflict();
-      const seen = new Set(handle.appliedIds);
       const drafts = progress.drafts.filter(({ id }) => !seen.has(id));
       if (drafts.length > 0) {
         handle.pending = { revision: bundle.revision + 1, ids: drafts.map(({ id }) => id) };

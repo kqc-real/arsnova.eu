@@ -29,6 +29,47 @@ function purposeTokens(purpose: string | undefined): string[] {
 }
 
 describe('PWA-Icons Maskable-Safe-Zone', () => {
+  it.each([192, 512])(
+    'zeigt bei %i px die maskierbare Bildmarke bis zum Rand in EU-Blau',
+    async (size) => {
+      const pixels = (prefix: string) =>
+        sharp(join(iconsDir, `icon-${prefix}${size}x${size}.png`))
+          .ensureAlpha()
+          .raw()
+          .toBuffer();
+      const [regular, maskable] = await Promise.all([pixels(''), pixels('maskable-')]);
+      const alpha = (x: number, y: number) => regular[(y * size + x) * 4 + 3];
+      for (const x of [size / 8, (7 * size) / 8]) {
+        for (const y of [size / 8, (7 * size) / 8]) {
+          expect(alpha(x, y)).toBe(0);
+        }
+        expect(alpha(x, size / 2)).toBe(255);
+      }
+      expect(maskable.every((value, i) => i % 4 !== 3 || value === 255)).toBe(true);
+      const blue = [0, 51, 153, 255];
+      const pixel = (icon: Buffer, x: number, y: number) => {
+        const offset = (Math.floor(y * size) * size + Math.floor(x * size)) * 4;
+        return [...icon.subarray(offset, offset + 4)];
+      };
+      expect(pixel(regular, 0.96, 0.5)).toEqual(blue);
+      expect(pixel(regular, 21 / 32, 21 / 32)).toEqual([255, 204, 0, 255]);
+      expect(pixel(maskable, 0, 0)).toEqual(blue);
+      // Gleiche Sternposition und -größe wie beim transparenten Icon, bis in die obere Spitze.
+      for (const y of [0.53, 21 / 32]) {
+        expect(pixel(maskable, 21 / 32, y)).toEqual([255, 204, 0, 255]);
+      }
+      // Den gesamten äußeren Bereich einschließlich der früheren Kreiskante prüfen.
+      let mismatches = 0;
+      for (let y = 0; y < size; y++) {
+        for (let x = 0; x < size; x++) {
+          if (Math.hypot(x + 0.5 - size / 2, y + 0.5 - size / 2) < size * 0.4) continue;
+          if (maskable.readUInt32BE((y * size + x) * 4) !== 0x003399ff) mismatches++;
+        }
+      }
+      expect(mismatches).toBe(0);
+    },
+  );
+
   it('hält den Stern in den any-Icons innerhalb des 80%-Kreises', async () => {
     const small = await inspect('icon-72x72.png');
     const mid = await inspect('icon-192x192.png');

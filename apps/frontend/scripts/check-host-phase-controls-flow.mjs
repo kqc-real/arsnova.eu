@@ -237,7 +237,9 @@ async function checkLayout(page, label) {
 async function checkUtilities(page, sample) {
   const [, , , , more, sound] = LABELS[sample.locale];
   await expectLabel(page.locator(MORE), more);
-  await page.getByRole('button', { name: sound, exact: true }).waitFor();
+  const musicLabel = (await page.locator('.session-host__live-sound-label').textContent())?.trim();
+  ensure(musicLabel, 'Missing current music label');
+  await page.getByRole('button', { name: `${musicLabel} – ${sound}`, exact: true }).waitFor();
   const projection = sample.width >= 600;
   await page
     .locator('.session-host__quiz-tools')

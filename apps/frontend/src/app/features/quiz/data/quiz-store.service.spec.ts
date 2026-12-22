@@ -3503,6 +3503,26 @@ describe('QuizStoreService', () => {
     );
     const revisionAfterEdit = service.getLearningObjectiveBundle(quiz.id).revision;
 
+    expect(
+      service.hasPersistedLearningObjectiveJobRevision(quiz.id, revisionAfterEdit, [draft.id]),
+    ).toBe(false);
+    expect(
+      service.hasPersistedLearningObjectiveJobRevision(
+        quiz.id,
+        revisionAfterEdit,
+        [draft.id],
+        new Set([draft.id]),
+      ),
+    ).toBe(true);
+    expect(
+      service.hasPersistedLearningObjectiveJobRevision(
+        quiz.id,
+        revisionAfterEdit,
+        [manual.id],
+        new Set([manual.id]),
+      ),
+    ).toBe(false);
+
     const retry = service.applyDerivedLearningObjectiveDrafts(
       quiz.id,
       initialRevision,

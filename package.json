@@ -215,7 +215,7 @@
     "js-yaml": "$js-yaml",
     "katex": "0.19.1",
     "minimatch": "^11.0.5",
-    "mysql2": "^3.22.0",
+    "mysql2": "^3.25.0",
     "nanoid": "3.3.18",
     "postcss": "8.5.28",
     "proxy-addr": "^2.0.8",

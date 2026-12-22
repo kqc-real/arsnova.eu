@@ -18,16 +18,10 @@
           xmlns="http://www.w3.org/2000/svg"
           aria-hidden="true"
         >
-          <defs>
-            <linearGradient id="toolbar-brand-eu-bg" x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0%" stop-color="var(--app-eu-blue)" />
-              <stop offset="100%" stop-color="var(--app-eu-blue-dark)" />
-            </linearGradient>
-          </defs>
-          <rect width="32" height="32" rx="6" fill="url(#toolbar-brand-eu-bg)" />
-          <rect x="2" y="2" width="28" height="28" rx="5" fill="var(--app-eu-blue)" />
+          <circle cx="16" cy="16" r="16" fill="var(--app-brand-blue)" />
           <path
             class="top-toolbar__brand-star"
+            transform="translate(-2 -2)"
             d="M23 18 L24.12 21.46 L27.76 21.45 L24.82 23.59 L25.94 27.05 L23 24.91 L20.06 27.05 L21.18 23.59 L18.24 21.45 L21.88 21.46 Z"
             fill="var(--app-eu-yellow)"
           />
@@ -37,23 +31,17 @@
       @if (clickTestServer) {
         <span class="top-toolbar__test" i18n="@@click.badge">TEST</span>
       }
-      @if (motdHeaderState.motdToolbarIcon()) {
-        <button
-          type="button"
-          matIconButton
-          class="top-toolbar__icon-btn top-toolbar__motd-btn"
-          [class.top-toolbar__motd-btn--attention]="motdHeaderState.motdToolbarAttention()"
-          (click)="openMotdArchive()"
-          [matTooltip]="motdToolbarArchiveTooltip()"
-          [attr.aria-label]="motdArchiveAriaLabel()"
-          [matBadge]="motdArchiveBadgeText()"
-          [matBadgeHidden]="motdHeaderState.archiveUnreadCount() === 0"
-          matBadgePosition="above after"
-          matBadgeOverlap
-        >
-          <mat-icon aria-hidden="true">campaign</mat-icon>
-        </button>
-      }
+      <button
+        type="button"
+        matIconButton
+        class="top-toolbar__icon-btn top-toolbar__motd-btn"
+        [class.top-toolbar__motd-btn--attention]="motdHeaderState.motdToolbarAttention()"
+        (click)="openMotdArchive()"
+        [matTooltip]="motdToolbarArchiveTooltip()"
+        [attr.aria-label]="motdArchiveAriaLabel()"
+      >
+        <mat-icon aria-hidden="true">campaign</mat-icon>
+      </button>
       @if (deviceStatus(); as status) {
         <a
           class="top-toolbar__device"
@@ -83,22 +71,22 @@
       }
     </div>
 
-    <div class="top-toolbar__end mobile-only">
-      <button
-        type="button"
-        matIconButton
-        class="top-toolbar__menu-btn"
-        [attr.aria-expanded]="controlsMenuOpen() ? 'true' : 'false'"
-        aria-controls="top-toolbar-mobile"
-        i18n-aria-label="@@topToolbar.openMenuAria"
-        aria-label="Einstellungen öffnen"
-        (click)="toggleControlsMenu($event)"
-      >
-        <mat-icon>menu</mat-icon>
-      </button>
-    </div>
-
     @if (!home()) {
+      <div class="top-toolbar__end mobile-only">
+        <button
+          type="button"
+          matIconButton
+          class="top-toolbar__menu-btn"
+          [attr.aria-expanded]="controlsMenuOpen() ? 'true' : 'false'"
+          aria-controls="top-toolbar-mobile"
+          i18n-aria-label="@@topToolbar.openMenuAria"
+          aria-label="Einstellungen öffnen"
+          (click)="toggleControlsMenu($event)"
+        >
+          <mat-icon>menu</mat-icon>
+        </button>
+      </div>
+
       <div class="top-toolbar__center desktop-only">
         <div
           role="group"
@@ -138,48 +126,17 @@
         </div>
       </div>
     }
-    <div class="top-toolbar__controls desktop-only">
-      <div
-        role="group"
-        i18n-aria-label="@@topToolbar.themeGroupAria"
-        aria-label="Erscheinungsbild"
-        class="top-toolbar__toggles top-toolbar__toggles--theme"
+    <div class="top-toolbar__controls" [class.desktop-only]="!home()">
+      <button
+        type="button"
+        matIconButton
+        class="top-toolbar__icon-btn top-toolbar__theme-btn"
+        [matMenuTriggerFor]="themeMenu"
+        [matTooltip]="themeButtonLabel()"
+        [attr.aria-label]="themeButtonLabel()"
       >
-        <button
-          type="button"
-          class="top-toolbar__toggle"
-          [class.top-toolbar__toggle--active]="themePreset.theme() === 'system'"
-          [attr.aria-pressed]="themePreset.theme() === 'system'"
-          i18n-aria-label="@@topToolbar.themeSystemAria"
-          aria-label="System"
-          (click)="onThemeChange('system')"
-        >
-          <mat-icon aria-hidden="true">contrast</mat-icon>
-        </button>
-        <button
-          type="button"
-          class="top-toolbar__toggle"
-          [class.top-toolbar__toggle--active]="themePreset.theme() === 'dark'"
-          [attr.aria-pressed]="themePreset.theme() === 'dark'"
-          i18n-aria-label="@@topToolbar.themeDarkAria"
-          aria-label="Dunkel"
-          (click)="onThemeChange('dark')"
-        >
-          <mat-icon aria-hidden="true">dark_mode</mat-icon>
-        </button>
-        <button
-          type="button"
-          class="top-toolbar__toggle"
-          [class.top-toolbar__toggle--active]="themePreset.theme() === 'light'"
-          [attr.aria-pressed]="themePreset.theme() === 'light'"
-          i18n-aria-label="@@topToolbar.themeLightAria"
-          aria-label="Hell"
-          (click)="onThemeChange('light')"
-        >
-          <mat-icon aria-hidden="true">light_mode</mat-icon>
-        </button>
-      </div>
-
+        <mat-icon aria-hidden="true">{{ currentTheme().icon }}</mat-icon>
+      </button>
       <button
         type="button"
         matIconButton
@@ -200,85 +157,55 @@
     </div>
   </div>
 
-  @if (controlsMenuOpen()) {
+  @if (!home() && controlsMenuOpen()) {
     <div #mobileControls id="top-toolbar-mobile" class="top-toolbar__mobile">
-      @if (!home()) {
-        <div
-          role="group"
-          i18n-aria-label="@@topToolbar.choosePresetAria"
-          aria-label="Preset auswählen"
-          class="top-toolbar__toggles top-toolbar__toggles--preset top-toolbar__toggles--preset-mobile"
-        >
-          <button
-            type="button"
-            class="top-toolbar__toggle"
-            [class.top-toolbar__toggle--active]="themePreset.preset() === 'spielerisch'"
-            [attr.aria-disabled]="themePreset.presetLocked() || null"
-            [attr.aria-pressed]="themePreset.preset() === 'spielerisch'"
-            (click)="onPresetChange('spielerisch')"
-          >
-            <span class="top-toolbar__preset-option">
-              <mat-icon class="top-toolbar__preset-icon-playful" aria-hidden="true"
-                >celebration</mat-icon
-              >
-              <span i18n>Spielerisch</span>
-            </span>
-          </button>
-          <button
-            type="button"
-            class="top-toolbar__toggle"
-            [class.top-toolbar__toggle--active]="themePreset.preset() === 'serious'"
-            [attr.aria-disabled]="themePreset.presetLocked() || null"
-            [attr.aria-pressed]="themePreset.preset() === 'serious'"
-            (click)="onPresetChange('serious')"
-          >
-            <span class="top-toolbar__preset-option">
-              <mat-icon aria-hidden="true">work</mat-icon>
-              <span i18n>Seriös</span>
-            </span>
-          </button>
-        </div>
-      }
       <div
         role="group"
-        i18n-aria-label="@@topToolbar.themeGroupAria"
-        aria-label="Erscheinungsbild"
-        class="top-toolbar__toggles top-toolbar__toggles--theme"
+        i18n-aria-label="@@topToolbar.choosePresetAria"
+        aria-label="Preset auswählen"
+        class="top-toolbar__toggles top-toolbar__toggles--preset top-toolbar__toggles--preset-mobile"
       >
         <button
           type="button"
           class="top-toolbar__toggle"
-          [class.top-toolbar__toggle--active]="themePreset.theme() === 'system'"
-          [attr.aria-pressed]="themePreset.theme() === 'system'"
-          i18n-aria-label="@@topToolbar.themeSystemAria"
-          aria-label="System"
-          (click)="onThemeChange('system')"
+          [class.top-toolbar__toggle--active]="themePreset.preset() === 'spielerisch'"
+          [attr.aria-disabled]="themePreset.presetLocked() || null"
+          [attr.aria-pressed]="themePreset.preset() === 'spielerisch'"
+          (click)="onPresetChange('spielerisch')"
         >
-          <mat-icon aria-hidden="true">contrast</mat-icon>
+          <span class="top-toolbar__preset-option">
+            <mat-icon class="top-toolbar__preset-icon-playful" aria-hidden="true"
+              >celebration</mat-icon
+            >
+            <span i18n>Spielerisch</span>
+          </span>
         </button>
         <button
           type="button"
           class="top-toolbar__toggle"
-          [class.top-toolbar__toggle--active]="themePreset.theme() === 'dark'"
-          [attr.aria-pressed]="themePreset.theme() === 'dark'"
-          i18n-aria-label="@@topToolbar.themeDarkAria"
-          aria-label="Dunkel"
-          (click)="onThemeChange('dark')"
+          [class.top-toolbar__toggle--active]="themePreset.preset() === 'serious'"
+          [attr.aria-disabled]="themePreset.presetLocked() || null"
+          [attr.aria-pressed]="themePreset.preset() === 'serious'"
+          (click)="onPresetChange('serious')"
         >
-          <mat-icon aria-hidden="true">dark_mode</mat-icon>
-        </button>
-        <button
-          type="button"
-          class="top-toolbar__toggle"
-          [class.top-toolbar__toggle--active]="themePreset.theme() === 'light'"
-          [attr.aria-pressed]="themePreset.theme() === 'light'"
-          i18n-aria-label="@@topToolbar.themeLightAria"
-          aria-label="Hell"
-          (click)="onThemeChange('light')"
-        >
-          <mat-icon aria-hidden="true">light_mode</mat-icon>
+          <span class="top-toolbar__preset-option">
+            <mat-icon aria-hidden="true">work</mat-icon>
+            <span i18n>Seriös</span>
+          </span>
         </button>
       </div>
+      <button
+        type="button"
+        class="top-toolbar__theme-btn top-toolbar__theme-row"
+        [matMenuTriggerFor]="themeMenu"
+      >
+        <mat-icon aria-hidden="true">{{ currentTheme().icon }}</mat-icon>
+        <span
+          >{{ themeTitle }}<span class="top-toolbar__theme-separator"> · </span
+          ><span class="top-toolbar__theme-value">{{ currentTheme().label }}</span></span
+        >
+        <mat-icon aria-hidden="true">expand_more</mat-icon>
+      </button>
 
       <div class="top-toolbar__mobile-lang">
         <button
@@ -301,6 +228,26 @@
       </mat-menu>
     </div>
   }
+
+  <mat-menu #themeMenu="matMenu" [aria-label]="themeTitle" xPosition="before">
+    @for (option of themeOptions; track option.value) {
+      <button
+        type="button"
+        mat-menu-item
+        role="menuitemradio"
+        [attr.aria-checked]="themePreset.theme() === option.value"
+        (click)="onThemeChange(option.value)"
+      >
+        <mat-icon aria-hidden="true">{{ option.icon }}</mat-icon>
+        <span class="top-toolbar__theme-option">
+          {{ option.label }}
+          @if (themePreset.theme() === option.value) {
+            <mat-icon aria-hidden="true">check</mat-icon>
+          }
+        </span>
+      </button>
+    }
+  </mat-menu>
 
   @if (showSingleLocaleHint()) {
     <p class="top-toolbar__locale-hint" role="status">

@@ -106,13 +106,11 @@ import {
 } from '../../shared/markdown-katex.util';
 import { MarkdownImageLightboxDirective } from '../../shared/markdown-image-lightbox/markdown-image-lightbox.directive';
 import { hideMotdDecorativeEmojiInHeadingHtml } from '../../shared/motd-decorative-emoji.util';
-import { InfoLandingLinkComponent } from '../../shared/info-landing-link/info-landing-link.component';
 import { ProductFeedbackCardComponent } from '../product-feedback/product-feedback-card.component';
 import {
   clearPendingHostInvite,
   consumePendingHostInvite,
 } from '../product-feedback/product-feedback-storage';
-import { INFO_LANDING_ANCHORS } from '../../core/info-landing-url';
 
 type MotdReturnFocusOrigin = 'keyboard' | 'mouse' | 'touch' | 'program';
 
@@ -222,7 +220,6 @@ function isFinishedWithoutJoinableQa(resolution: {
     MatTooltip,
     CdkTrapFocus,
     MarkdownImageLightboxDirective,
-    InfoLandingLinkComponent,
     ProductFeedbackCardComponent,
   ],
   templateUrl: './home.component.html',
@@ -232,8 +229,6 @@ export class HomeComponent implements OnInit, AfterViewInit, OnDestroy {
   readonly showEuHosting = getInstanceName() === DEFAULT_INSTANCE_NAME;
   readonly localizedCommands = localizeCommands;
   readonly localizedPath = localizePath;
-  readonly infoLandingWorkflowAnchor = INFO_LANDING_ANCHORS.workflow;
-  readonly infoLandingWorkflowLabel = $localize`:@@homeHostCard.infoLanding:Einsatzmöglichkeiten`;
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly dialog = inject(MatDialog);
@@ -455,18 +450,58 @@ export class HomeComponent implements OnInit, AfterViewInit, OnDestroy {
     this.revealHostPanel(scenario);
   }
 
-  // Only free page space dismisses a card. Controls and overlays handle their own clicks.
+  private isHostBackdrop(event: Event): boolean {
+    const target = event.target;
+    return (
+      !!this.activeHostPanel() &&
+      !event.defaultPrevented &&
+      target instanceof Element &&
+      (target.matches(
+        '#main-content, .app-main__content, .route-home, .route-home > .l-page, .home-main, .home-role-divider, .home-host-intro, .home-host-chooser, .home-scenario, .home-scenario__options, .home-host-stack',
+      ) ||
+        !!target.closest('.home-host-stack > app-session-preset-hint') ||
+        (!!target.closest('.home-hero-band') && !target.closest('a, button')))
+    );
+  }
+
   @HostListener('document:click', ['$event'])
   onHostBackdropClick(event: MouseEvent): void {
-    if (!this.activeHostPanel() || event.defaultPrevented || !(event.target instanceof Element))
-      return;
+    if (this.isHostBackdrop(event)) this.dismissHostPanel();
+  }
+
+  // A tap on non-interactive page space may never produce a document click.
+  private backdropTouch: Touch | undefined;
+
+  @HostListener('touchstart', ['$event'])
+  onBackdropTouchStart(event: TouchEvent): void {
+    this.backdropTouch =
+      event.touches.length === 1 && this.isHostBackdrop(event) ? event.touches[0] : undefined;
+  }
+
+  @HostListener('touchmove')
+  @HostListener('touchcancel')
+  cancelBackdropTouch(): void {
+    this.backdropTouch = undefined;
+  }
+
+  @HostListener('touchend', ['$event'])
+  onBackdropTouchEnd(event: TouchEvent): void {
+    const start = this.backdropTouch;
+    this.backdropTouch = undefined;
+    const end = event.changedTouches[0];
     if (
-      event.target.matches(
-        '#main-content, .app-main__content, .route-home, .route-home > .l-page, .home-main, .home-host-chooser, .home-scenario, .home-scenario__options, .home-host-stack',
-      )
-    ) {
-      this.dismissHostPanel();
-    }
+      !start ||
+      !end ||
+      start.identifier !== end.identifier ||
+      event.touches.length ||
+      Math.hypot(end.clientX - start.clientX, end.clientY - start.clientY) > 10 ||
+      !this.isHostBackdrop(event)
+    )
+      return;
+
+    this.dismissHostPanel();
+    // Suppress a delayed click on whatever moved under the finger after collapse.
+    if (!this.activeHostPanel() && event.cancelable) event.preventDefault();
   }
 
   private dismissHostPanel(): void {
@@ -600,20 +635,27 @@ export class HomeComponent implements OnInit, AfterViewInit, OnDestroy {
     const card = panel.querySelector<HTMLElement>('.home-card:not([hidden])');
     const rootRect = root.getBoundingClientRect();
     const tabsRect = tabs.getBoundingClientRect();
+    // Die festgehaltene Höhe beim Kartenwechsel enthält noch die vorige Karte.
+    // Den ganzen Bereich einschließlich des mehrzeiligen Preset-Hinweises messen.
+    const fromHeight = panel.getBoundingClientRect().height;
+    const pinnedHeight = panel.style.height;
+    panel.style.height = 'auto';
     const cardRect = card?.getBoundingClientRect();
+    const toHeight = panel.getBoundingClientRect().height;
+    panel.style.height = pinnedHeight;
     if (!cardRect || tabsRect.height <= 0 || cardRect.height <= 0) {
       return;
     }
-    const limitBottom = rootRect.bottom - 8;
+    const page = panel.closest('.l-page');
+    const bottomGap = page ? Number.parseFloat(getComputedStyle(page).paddingBottom) : 0;
+    const limitBottom = rootRect.bottom - (bottomGap || 24);
     const rootStyle = getComputedStyle(root);
     const paddingTop = Number.parseFloat(rootStyle.paddingTop) || 0;
     const toolbar = this.document.querySelector('app-top-toolbar .top-toolbar');
     const toolbarBottom = toolbar?.getBoundingClientRect().bottom ?? 0;
     const visibleTop = Math.max(rootRect.top + paddingTop, toolbarBottom + 8);
-    const measuredHeight = card ? this.hostCardContentHeight(card, panel) : 0;
-    const cardHeight = measuredHeight > 0 ? measuredHeight : cardRect.height;
     const contentTop = cardRect.top;
-    const contentBottom = cardRect.top + cardHeight;
+    const contentBottom = cardRect.bottom;
     // Die Auswahl selbst begrenzt den Scrollweg. Zwischen ihr und der Karte
     // kann ein mehrzeiliger Preset-Hinweis stehen.
     const availableScroll = Math.max(0, tabsRect.top - visibleTop);
@@ -623,8 +665,6 @@ export class HomeComponent implements OnInit, AfterViewInit, OnDestroy {
     } else if (contentTop < visibleTop) {
       delta = tabsRect.top - visibleTop;
     }
-    const fromHeight = panel.getBoundingClientRect().height;
-    const toHeight = cardHeight;
     const needsHeightChange = Math.abs(toHeight - fromHeight) > 1;
     if (Math.abs(delta) <= 1 && !needsHeightChange) {
       panel.style.height = '';
@@ -641,18 +681,6 @@ export class HomeComponent implements OnInit, AfterViewInit, OnDestroy {
       return;
     }
     this.glideHostPanelLayout(panel, fromHeight, toHeight, root, target);
-  }
-
-  /** Inhaltshöhe, ohne die von der vorigen Karte festgehaltene Fläche. */
-  private hostCardContentHeight(card: HTMLElement, panel: HTMLElement): number {
-    const pinnedHeight = panel.style.height;
-    const pinnedAlign = card.style.alignSelf;
-    card.style.alignSelf = 'start';
-    panel.style.height = 'auto';
-    const height = card.offsetHeight;
-    panel.style.height = pinnedHeight;
-    card.style.alignSelf = pinnedAlign;
-    return height;
   }
 
   /**
@@ -1543,7 +1571,6 @@ export class HomeComponent implements OnInit, AfterViewInit, OnDestroy {
   async openHeroHostTab(
     tab: 'quiz' | 'qa' | 'quickFeedback',
     feedbackType?: QuickFeedbackType,
-    quickFeedbackAfterQa = false,
   ): Promise<void> {
     if (this.hostSessionStarting()) return;
     const scenario = this.activeHostPanel() ?? this.hostScenario.scenarioForAction();
@@ -1558,7 +1585,7 @@ export class HomeComponent implements OnInit, AfterViewInit, OnDestroy {
 
     try {
       if (tab === 'qa') {
-        await this.startHeroHostSession(tab, feedbackType, scenario, quickFeedbackAfterQa);
+        await this.startHeroHostSession(tab, feedbackType, scenario);
         return;
       }
 
@@ -1611,7 +1638,6 @@ export class HomeComponent implements OnInit, AfterViewInit, OnDestroy {
     tab: 'quiz' | 'qa' | 'quickFeedback',
     feedbackType: QuickFeedbackType | undefined,
     scenario: HostScenario,
-    quickFeedbackAfterQa = false,
   ): Promise<void> {
     try {
       const bucket = this.themePreset.preset();
@@ -1676,9 +1702,6 @@ export class HomeComponent implements OnInit, AfterViewInit, OnDestroy {
         recoveryCard: result.hostRecoveryCard,
       });
       this.hostScenario.assignToSession(result.code, scenario);
-      if (tab === 'qa' && quickFeedbackAfterQa) {
-        this.hostScenario.requestQuickFeedbackAfterQa(result.code);
-      }
       if (tab === 'quickFeedback') {
         this.snackBar.open(
           $localize`:@@homeLiveCard.quickFeedbackCreatedSnack:Neue Blitzlicht-Session gestartet.`,

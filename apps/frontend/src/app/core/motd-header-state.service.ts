@@ -42,9 +42,6 @@ export class MotdHeaderStateService {
   private pendingForceRefresh = false;
   private static readonly MIN_REFRESH_INTERVAL_MS = 1500;
 
-  /** Aktive Meldung oder Archiv-Einträge → Campaign-Icon in der Toolbar. */
-  readonly motdToolbarIcon = signal(false);
-
   /**
    * Es gibt eine aktuelle Overlay-MOTD, die lokal noch nicht dismissed ist
    * (`motd.getCurrent` nach `overlayDismissedUpTo`).
@@ -113,7 +110,7 @@ export class MotdHeaderStateService {
     }
   }
 
-  /** Sofortiger Badge-Stand, bevor `getHeaderState` den Server bestätigt. */
+  /** Sofortiger Lesestand, bevor `getHeaderState` den Server bestätigt. */
   decrementArchiveUnreadCount(): void {
     this.archiveUnreadCount.update((n) => Math.max(0, n - 1));
   }
@@ -190,7 +187,6 @@ export class MotdHeaderStateService {
           ...motdGetHeaderStateClientInput(),
         });
         const activeOverlay = s.activeOverlay ?? null;
-        this.motdToolbarIcon.set(s.hasActiveOverlay || s.hasArchiveEntries);
         this.hasActiveOverlay.set(s.hasActiveOverlay);
         this.activeOverlayRef.set(activeOverlay);
         const seen = getMotdCurrentOverlaySeenThisSession();
@@ -206,7 +202,6 @@ export class MotdHeaderStateService {
         this.archiveUnreadCount.set(s.archiveUnreadCount);
         this.archiveTotalCount.set(s.archiveCount);
       } catch {
-        this.motdToolbarIcon.set(false);
         this.hasActiveOverlay.set(false);
         this.activeOverlayRef.set(null);
         this.unseenCurrentMotdAcked.set(false);

@@ -4,9 +4,11 @@
  * plus einfache Glyph-Shortcuts. Run: npm run icons -w @arsnova/frontend
  *
  * purpose „any“ und „maskable“ sind getrennte Manifest-Einträge. Die Grafik
- * ist dieselbe: der Stern sitzt in favicon.svg in der 80%-Safe-Zone, damit
+ * hat bei „any“ transparente Ecken, bei Systemmasken einen deckenden Grund.
+ * Der Stern sitzt in favicon.svg in der 80%-Safe-Zone, damit
  * Android und die DevTools-Kreismaske keine Zacken abschneiden.
  */
+import { readFile } from 'node:fs/promises';
 import { createRequire } from 'module';
 import { join, dirname, resolve } from 'path';
 import { fileURLToPath } from 'url';
@@ -123,6 +125,19 @@ async function assertStarInsideSafeZone(filePath) {
   }
 }
 
+async function writeAppleTouchIcon() {
+  const size = 180;
+  const inset = Math.round(size * 0.14);
+  const diameter = size - 2 * inset;
+  const brand = await sharp(iconSvgPath).resize(diameter, diameter).png().toBuffer();
+  await sharp({
+    create: { width: size, height: size, channels: 3, background: '#1d1b20' },
+  })
+    .composite([{ input: brand, left: inset, top: inset }])
+    .png()
+    .toFile(join(iconsDir, 'apple-touch-icon.png'));
+}
+
 export async function generateIcons() {
   for (const size of sizes) {
     await sharp(iconSvgPath)
@@ -132,7 +147,7 @@ export async function generateIcons() {
     console.log(`Generated icon-${size}x${size}.png`);
   }
 
-  await sharp(iconSvgPath).resize(180, 180).png().toFile(join(iconsDir, `apple-touch-icon.png`));
+  await writeAppleTouchIcon();
   console.log('Generated apple-touch-icon.png');
 
   await sharp(iconSvgPath).resize(32, 32).png().toFile(join(iconsDir, `favicon-32x32.png`));
@@ -160,8 +175,13 @@ export async function generateShortcutIcons() {
 }
 
 export async function generateMaskableIcons() {
+  // Den Hintergrund vor dem Rastern füllen, damit am Kreisrand keine Rundungsfehler entstehen.
+  const svg = await readFile(iconSvgPath, 'utf8');
+  const opaque = Buffer.from(
+    svg.replace(/<svg\b[^>]*>/, `$&<rect width="100%" height="100%" fill="${EU_BLUE}"/>`),
+  );
   for (const size of MASKABLE_SIZES) {
-    await sharp(iconSvgPath)
+    await sharp(opaque)
       .resize(size, size)
       .png()
       .toFile(join(iconsDir, `icon-maskable-${size}x${size}.png`));

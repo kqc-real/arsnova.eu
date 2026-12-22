@@ -3608,7 +3608,11 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
     expect(presenter?.querySelector('app-presenter-icon')).not.toBeNull();
     expect(controls?.querySelectorAll('button')).toHaveLength(1);
     const soundAction = host.querySelector('.session-host__live-sound-control');
-    expect(soundAction?.getAttribute('aria-label')).toBe('Soundsteuerung öffnen');
+    const musicLabel = soundAction
+      ?.querySelector('.session-host__live-sound-label')
+      ?.textContent?.trim();
+    expect(musicLabel).toBeTruthy();
+    expect(soundAction?.getAttribute('aria-label')).toBe(`${musicLabel} – Soundsteuerung öffnen`);
     expect(host.querySelector('.session-host__product-feedback-utility')).toBeNull();
     expect(host.querySelector('#host-display-heading')).toBeNull();
     expect(host.querySelector('.session-host__display-tools')?.getAttribute('aria-label')).toBe(
@@ -8058,6 +8062,11 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
 
     expect(component.activeChannel()).toBe('quickFeedback');
     expect(component.activeMusicTrack()).toBeNull();
+    const soundName = () =>
+      fixture.nativeElement
+        .querySelector('.session-host__live-sound-control')
+        ?.getAttribute('aria-label');
+    expect(soundName()).toBe('Musik aus – Soundsteuerung öffnen');
     expect(component.musicToggleLabel()).toBe('Ton an');
     await vi.waitUntil(() => stopMusicSpy.mock.calls.length > 0, {
       timeout: 1000,
@@ -8072,6 +8081,7 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
     expect(component.quickFeedbackMusicEnabled()).toBe(true);
     expect(component.musicMuted()).toBe(false);
     expect(component.activeMusicTrack()).toBe('LOBBY_2');
+    expect(soundName()).toBe(`${component.activeMusicLabel()} – Soundsteuerung öffnen`);
     await vi.waitUntil(() => playMusicSpy.mock.calls.some(([track]) => track === 'LOBBY_2'), {
       timeout: 1000,
       interval: 10,
@@ -31560,9 +31570,7 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
         true,
       );
       expect(button?.querySelector('.session-host__moderation-control-dot')).toBeNull();
-      expect(button?.getAttribute('aria-label')).toBe(
-        'Moderationskompass öffnen, Hinweise vorhanden',
-      );
+      expect(button?.getAttribute('aria-label')).toBe('Kompass öffnen, Hinweise vorhanden');
       fixture.destroy();
     });
 
@@ -31597,6 +31605,7 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
       await Promise.resolve();
       fixture.detectChanges();
 
+      expect(compass()?.getAttribute('aria-label')).toBe('Kompass öffnen');
       expect(compass()).not.toBeNull();
       expect(document.activeElement).toBeInstanceOf(HTMLElement);
       expect((document.activeElement as HTMLElement).isConnected).toBe(true);

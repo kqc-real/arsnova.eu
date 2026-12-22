@@ -5,6 +5,8 @@
   margin-top: 1.15rem;
   padding: 0.5rem 1rem 1rem;
   box-sizing: border-box;
+  // Auch bei reduzierter Bewegung muss der Scrollraum sofort messbar sein.
+  transition-property: none;
 
   @media (min-width: 600px) {
     margin-top: 1.75rem;
@@ -806,6 +808,46 @@
   background-color: var(--mat-button-filled-disabled-container-color);
 }
 
+// Keep the code fields and join target full size on short phone screens.
+@media (max-width: 599px) and (max-height: 840px) {
+  // Auch mit breiten Systemschriften bleibt die französische zweite Zeile bei 443 px zusammen.
+  .home-hero:lang(fr) {
+    font-size: clamp(1.25rem, 4.5vw, 1.375rem);
+  }
+
+  // The longer footer labels wrap to two lines in the other locales.
+  :host.route-home .l-page:first-child:not(:lang(de)) {
+    padding-bottom: 0.5rem;
+  }
+
+  .home-main:not(:lang(de)) {
+    gap: 0.625rem;
+  }
+
+  #participant-entry .home-card__header {
+    padding-block: 0.75rem 0.25rem;
+  }
+
+  #participant-entry .home-card__icon-wrap {
+    width: 3rem;
+    height: 3rem;
+  }
+
+  #participant-entry .home-card__icon {
+    width: 2rem;
+    height: 2rem;
+    font-size: 2rem;
+  }
+
+  #participant-entry .home-card__content {
+    padding-bottom: 0.75rem;
+  }
+
+  #participant-entry .home-code-prompt {
+    min-height: 0;
+  }
+}
+
 @media (min-width: 600px) {
   .home-join-row {
     grid-template-columns: minmax(0, 1fr) auto;
@@ -1240,7 +1282,6 @@
   grid-column: 1 / -1;
 }
 
-/* Zwei Spalten lassen den ersten von zwei Event-Aktionen nur halb so breit. */
 @media (max-width: 479.98px) {
   .home-live-grid {
     grid-template-columns: minmax(0, 1fr);
@@ -1463,18 +1504,6 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
     row-gap: 0.75rem;
   }
-}
-
-.home-card__tertiary {
-  display: flex;
-  justify-content: center;
-  width: 100%;
-  min-width: 0;
-  margin-top: 0.1rem;
-}
-
-.home-card__info-landing {
-  max-width: 100%;
 }
 
 .home-sync-backdrop {
@@ -1738,7 +1767,7 @@
 }
 
 // Längere Übersetzungen behalten auch in der kompakten Zeile 16 px Innenabstand.
-@container (22rem <= width < 25.5rem) {
+@container (22rem <= width < 27rem) {
   .home-scenario__option:not(:lang(de)) {
     padding-inline: 1rem;
 
@@ -2013,6 +2042,10 @@
   100% {
     transform: scale(1);
   }
+}
+
+:host.route-home .l-page:first-child.l-page--host-open {
+  padding-bottom: max(1.5rem, 24px);
 }
 
 /* Spielerisch behält die bestehende Magenta/Violett-Palette und Bühnenflächen. */

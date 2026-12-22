@@ -2499,6 +2499,10 @@ export class SessionHostComponent implements OnInit, OnDestroy {
     if (!active) return $localize`:@@sessionHost.musicLabelOff:Musik aus`;
     return ALL_MUSIC_TRACKS.find((t) => t.value === active)?.label ?? active;
   });
+  readonly musicControlAria = computed(
+    () =>
+      $localize`:@@sessionHost.musicControlAria:${this.activeMusicLabel()}:musicLabel: – Soundsteuerung öffnen`,
+  );
   readonly isBackgroundMusicEnabled = computed(
     () => !this.musicMuted() && this.activeMusicTrack() !== null,
   );
@@ -3536,9 +3540,9 @@ export class SessionHostComponent implements OnInit, OnDestroy {
   readonly moderationCompassFocusedTerm = signal<string | null>(null);
   readonly moderationCompassButtonAria = computed(() => {
     if (!this.moderationCompassHasSignals()) {
-      return $localize`:@@sessionHost.moderationButtonAria:Moderationskompass öffnen`;
+      return $localize`:@@sessionHost.moderationButtonAria:Kompass öffnen`;
     }
-    return $localize`:@@sessionHost.moderationButtonAriaWithSignals:Moderationskompass öffnen, Hinweise vorhanden`;
+    return $localize`:@@sessionHost.moderationButtonAriaWithSignals:Kompass öffnen, Hinweise vorhanden`;
   });
   openModerationCompassFromTrigger(): void {
     if (!this.moderationCompassButtonNaturallyVisible()) return;
