@@ -2760,36 +2760,6 @@ html.preset-playful
     inset 0 1px 0 color-mix(in srgb, var(--mat-sys-inverse-on-surface) 8%, transparent);
 }
 
-.top-toolbar__motd-btn.mat-badge {
-  @include mat.badge-overrides(
-    (
-      background-color: var(--mat-sys-surface-container-highest),
-      text-color: var(--mat-sys-on-surface-variant),
-    )
-  );
-}
-
-/* Motd-Zähler: MD3-Overlap behalten, Ziffern zentrieren; Breite für 99+ wachsen lassen.
- * `display: none` von `.mat-badge-hidden` muss !important gewinnen, sonst bleibt ein leerer Punkt. */
-.top-toolbar__motd-btn.mat-badge:not(.mat-badge-hidden) .mat-badge-content {
-  display: inline-flex !important;
-  align-items: center;
-  justify-content: center;
-  box-sizing: border-box;
-  width: auto;
-  min-width: var(--mat-badge-container-size, 16px);
-  height: var(--mat-badge-container-size, 16px);
-  min-height: var(--mat-badge-container-size, 16px);
-  line-height: 1;
-  padding: 0 4px;
-  font-size: var(--mat-badge-text-size, 0.6875rem);
-  font-weight: 600;
-}
-
-.top-toolbar__motd-btn.mat-badge-hidden .mat-badge-content {
-  display: none !important;
-}
-
 /*
  * Footer-Primäraktionen: Material-Touch-Target (≥44px) ohne die sichtbare Leiste
  * auf 48px aufzublähen. Das Target wird von MatButton ohne Host-_ngcontent erzeugt,

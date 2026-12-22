@@ -2,8 +2,9 @@
 
 ## Aktueller Stand
 
-- **Desktop-Toolbar (≥ 840 px):** Preset, Theme und Sprache in der Header-Zeile.
-- **Kompakte Toolbar (< 840 px, Phone + Tablet-Portrait):** nur Hamburger-Button. Preset, Theme und Sprache liegen im ausgeklappten Bereich (`top-toolbar__mobile`).
+- **Startseite:** Farbe und Sprache sind immer direkt erreichbar. Die Preset-Auswahl steht unter »Session starten«.
+- **Unterseiten (≥ 840 px):** Preset, Theme und Sprache in der Header-Zeile.
+- **Unterseiten (< 840 px):** nur Hamburger-Button. Preset, Theme und Sprache liegen im ausgeklappten Bereich (`top-toolbar__mobile`).
 - **Hero:** kein zweiter Preset-Toggle. Die Hero-Karte bleibt kompakt, damit die Dozierenden-Sektion auf schmalen Displays im ersten Viewport anschneidet.
 
 ## Wann wurde der sichtbare Preset-Toggle auf Mobile entfernt?
@@ -35,4 +36,4 @@ Laut Kontext: Damit Nutzer die Preset-Option **wahrnehmen**, statt sie nur unter
 
 ## Auffindbarkeit ohne Hero-Toggle
 
-Statt den Hero wieder zu füllen, liegt der Preset-Wechsel im Hamburger-Menü der kompakten Toolbar.
+Auf der Startseite bleibt die Stilwahl über den Kanälen sichtbar. Auf schmalen Unterseiten liegt sie im Hamburger-Menü.

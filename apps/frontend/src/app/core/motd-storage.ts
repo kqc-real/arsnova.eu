@@ -26,7 +26,7 @@ export const MOTD_MOBILE_FIRST_HOME_SESSION_KEY = 'arsnova-motd-mobile-first-hom
 
 /**
  * Nach dem ersten Overlay oder Archivbesuch in dieser Browsersitzung kein weiteres
- * Auto-Overlay (Reload, Rückkehr zur Startseite). Badge und Archiv bleiben.
+ * Auto-Overlay (Reload, Rückkehr zur Startseite). Lesestand und Archiv bleiben erhalten.
  */
 export const MOTD_OVERLAY_OFFERED_SESSION_KEY = 'arsnova-motd-overlay-offered-session';
 
@@ -45,7 +45,7 @@ export type MotdClientStorageV1 = {
   archiveSeenUpToCursor?: MotdArchiveReadCursor;
   /**
    * Einzeln gelesene Archiv-MOTDs. Ergänzt den Wasserlinien-Cursor, damit
-   * „Als gelesen markieren“ auf einem Eintrag den Badge um 1 senkt, ohne ältere ungelesene
+   * „Als gelesen markieren“ auf einem Eintrag die Zahl ungelesener Meldungen um 1 senkt, ohne ältere ungelesene
    * mitzuziehen.
    */
   archiveReadItems?: MotdArchiveReadItem[];

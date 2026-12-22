@@ -28,7 +28,6 @@ describe('TopToolbarComponent', () => {
     sessionStorage.clear();
     document.documentElement.classList.remove('preset-playful', 'dark', 'light');
     const motdHeader = TestBed.inject(MotdHeaderStateService);
-    motdHeader.motdToolbarIcon.set(false);
     motdHeader.hasActiveOverlay.set(false);
     motdHeader.activeOverlayRef.set(null);
     motdHeader.seenOverlayRef.set(null);
@@ -97,15 +96,18 @@ describe('TopToolbarComponent', () => {
     return { group, buttons };
   }
 
-  function desktopThemeButtons(fixture: ReturnType<typeof createToolbar>) {
-    const themeGroup = fixture.nativeElement.querySelector(
-      '.top-toolbar__controls .top-toolbar__toggles--theme',
-    ) as HTMLElement;
-    const buttons = Array.from(
-      themeGroup.querySelectorAll('button.top-toolbar__toggle'),
-    ) as HTMLButtonElement[];
-    expect(buttons.length).toBe(3);
-    return { group: themeGroup, buttons };
+  function openThemeMenu(fixture: ReturnType<typeof createToolbar>, mobile = false) {
+    const trigger = fixture.nativeElement.querySelector(
+      mobile ? '.top-toolbar__theme-row' : '.top-toolbar__controls .top-toolbar__theme-btn',
+    ) as HTMLButtonElement;
+    trigger.focus();
+    trigger.click();
+    fixture.detectChanges();
+    const items = Array.from(
+      document.querySelectorAll<HTMLButtonElement>('[role="menuitemradio"]'),
+    );
+    expect(items).toHaveLength(3);
+    return { trigger, items };
   }
 
   it('wendet Preset-Wechsel per Klick an (wie Tastatur Enter/Leertaste)', () => {
@@ -131,13 +133,19 @@ describe('TopToolbarComponent', () => {
     fixture.destroy();
   });
 
-  it('lässt auf der Startseite die Presets in Toolbar und Mobilmenü weg', () => {
+  it('zeigt auf der Startseite Farbe und Sprache direkt und schließt das Unterseitenmenü', () => {
     const fixture = createToolbar();
-    fixture.componentRef.setInput('home', true);
     fixture.componentInstance.toggleControlsMenu();
     fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('#top-toolbar-mobile')).toBeTruthy();
+    fixture.componentRef.setInput('home', true);
+    fixture.detectChanges();
     const host = fixture.nativeElement as HTMLElement;
-    expect(host.querySelector('#top-toolbar-mobile .top-toolbar__toggles--theme')).toBeTruthy();
+    expect(fixture.componentInstance.controlsMenuOpen()).toBe(false);
+    expect(host.querySelector('#top-toolbar-mobile, .top-toolbar__menu-btn')).toBeNull();
+    const controls = host.querySelector('.top-toolbar__controls:not(.desktop-only)')!;
+    expect(controls.querySelector('.top-toolbar__theme-btn')).toBeTruthy();
+    expect(controls.querySelector('.top-toolbar__lang-btn')).toBeTruthy();
     expect(host.querySelector('.top-toolbar__toggles--preset')).toBeNull();
     fixture.destroy();
   });
@@ -158,7 +166,7 @@ describe('TopToolbarComponent', () => {
       button.click();
       expect(theme.preset()).toBe('serious');
     }
-    expect(host.querySelector('.top-toolbar__toggles--theme [aria-disabled="true"]')).toBeNull();
+    expect(host.querySelector('.top-toolbar__theme-btn[aria-disabled="true"]')).toBeNull();
     fixture.destroy();
   });
 
@@ -174,42 +182,51 @@ describe('TopToolbarComponent', () => {
     fixture.destroy();
   });
 
-  it('wechselt Theme per Tastatur-Aktivierung (click nach Fokus)', () => {
-    const fixture = createToolbar();
-    const themePreset = TestBed.inject(ThemePresetService);
-    const { buttons } = desktopThemeButtons(fixture);
-    const darkButton = buttons.find((b) => b.getAttribute('aria-label') === 'Dunkel')!;
-
-    darkButton.focus();
-    expect(document.activeElement).toBe(darkButton);
-    darkButton.click();
-    fixture.detectChanges();
-
-    expect(themePreset.theme()).toBe('dark');
-    expect(darkButton.getAttribute('aria-pressed')).toBe('true');
-    fixture.destroy();
-  });
+  it.each([
+    ['system', 'System', 'contrast', 0],
+    ['light', 'Hell', 'light_mode', 1],
+    ['dark', 'Dunkel', 'dark_mode', 2],
+  ] as const)(
+    'zeigt %s als ausgewählten Modus und aktualisiert den Desktop-Schalter',
+    async (value, label, icon, index) => {
+      const fixture = createToolbar();
+      const theme = TestBed.inject(ThemePresetService);
+      theme.setTheme(value === 'dark' ? 'light' : 'dark');
+      fixture.detectChanges();
+      const { trigger, items } = openThemeMenu(fixture);
+      expect(trigger.getAttribute('aria-expanded')).toBe('true');
+      expect(document.querySelector('[role="menu"]')?.getAttribute('aria-label')).toBe(
+        'Erscheinungsbild',
+      );
+      expect(items[index]!.textContent).toContain(label);
+      items[index]!.click();
+      fixture.detectChanges();
+      await fixture.whenStable();
+      expect(theme.theme()).toBe(value);
+      expect(localStorage.getItem('home-theme')).toBe(value);
+      expect(trigger.getAttribute('aria-label')).toBe('Erscheinungsbild · ' + label);
+      expect(trigger.querySelector('mat-icon')?.textContent?.trim()).toBe(icon);
+      const reopened = openThemeMenu(fixture);
+      expect(reopened.items.filter((item) => item.getAttribute('aria-checked') === 'true')).toEqual(
+        [reopened.items[index]],
+      );
+      expect(reopened.items[index]!.textContent).toContain('check');
+      fixture.destroy();
+    },
+  );
 
   it('lässt nach Theme-Wechsel den Fokus in der Toolbar (Sprache erreichbar)', async () => {
     const fixture = createToolbar();
-    const focusService = TestBed.inject(PresetSnackbarFocusService);
-    const refocusSpy = vi.spyOn(focusService, 'refocusInput');
-    const { buttons } = desktopThemeButtons(fixture);
-    const lightButton = buttons.find((b) => b.getAttribute('aria-label') === 'Hell')!;
-    const langButton = fixture.nativeElement.querySelector(
-      '.top-toolbar__controls .top-toolbar__lang-btn',
-    ) as HTMLButtonElement;
-
-    lightButton.focus();
-    lightButton.click();
+    const refocusSpy = vi.spyOn(TestBed.inject(PresetSnackbarFocusService), 'refocusInput');
+    const { trigger, items } = openThemeMenu(fixture);
+    items[1]!.focus();
+    items[1]!.click();
     fixture.detectChanges();
-    await new Promise((resolve) => setTimeout(resolve, 0));
-
+    await fixture.whenStable();
     expect(refocusSpy).not.toHaveBeenCalled();
-    expect(document.activeElement).toBe(lightButton);
-    expect(langButton).toBeTruthy();
-    expect(langButton.getAttribute('tabindex')).not.toBe('-1');
-    expect(langButton.getAttribute('aria-label')).toBe('Sprache');
+    expect(document.activeElement).toBe(trigger);
+    expect(trigger.nextElementSibling?.getAttribute('aria-label')).toBe('Sprache');
+    expect((trigger.nextElementSibling as HTMLButtonElement).tabIndex).toBe(0);
     fixture.destroy();
   });
 
@@ -229,7 +246,7 @@ describe('TopToolbarComponent', () => {
     fixture.destroy();
   });
 
-  it('zeigt die Steuerung auf der Startseite ab 600px und sonst ab 840px', async () => {
+  it('zeigt die Steuerung auf der Startseite immer und sonst ab 840px', async () => {
     const { readFileSync } = await import('node:fs');
     const { dirname, join } = await import('node:path');
     const { fileURLToPath } = await import('node:url');
@@ -238,8 +255,9 @@ describe('TopToolbarComponent', () => {
       'utf8',
     );
 
-    expect(scss).toContain('@media (600px <= width < 840px)');
-    expect(TopToolbarComponent.HOME_CONTROLS_MEDIA_QUERY).toBe('(min-width: 600px)');
+    expect(scss).toMatch(
+      /\.top-toolbar__row--home\s*\{[^}]*\.top-toolbar__controls\s*\{[^}]*display:\s*inline-flex/,
+    );
     expect(scss).toMatch(/@media \(min-width:\s*840px\)\s*\{[^}]*\.mobile-only/);
     expect(scss).toMatch(
       /@media \(min-width:\s*840px\)\s*\{[\s\S]*?\.top-toolbar__center[\s\S]*?grid-column:\s*2/,
@@ -278,16 +296,15 @@ describe('TopToolbarComponent', () => {
       expect(window.matchMedia).toHaveBeenCalledWith(
         TopToolbarComponent.DESKTOP_CONTROLS_MEDIA_QUERY,
       );
-      fixture.componentRef.setInput('home', true);
-      fixture.detectChanges();
-      expect(mediaQuery.removeEventListener).toHaveBeenCalled();
-      expect(window.matchMedia).toHaveBeenCalledWith(TopToolbarComponent.HOME_CONTROLS_MEDIA_QUERY);
       expect(changeListener).toBeTypeOf('function');
       changeListener!({
         matches: true,
-        media: TopToolbarComponent.HOME_CONTROLS_MEDIA_QUERY,
+        media: TopToolbarComponent.DESKTOP_CONTROLS_MEDIA_QUERY,
       } as MediaQueryListEvent);
       expect(fixture.componentInstance.controlsMenuOpen()).toBe(false);
+      fixture.componentRef.setInput('home', true);
+      fixture.detectChanges();
+      expect(mediaQuery.removeEventListener).toHaveBeenCalled();
       fixture.destroy();
     } finally {
       Object.defineProperty(window, 'matchMedia', {
@@ -306,7 +323,7 @@ describe('TopToolbarComponent', () => {
 
     expect(langIndex).toBeGreaterThan(0);
     // Theme steht unmittelbar links vom Sprachschalter; mat-menu folgt danach.
-    expect(children[langIndex - 1]?.classList.contains('top-toolbar__toggles--theme')).toBe(true);
+    expect(children[langIndex - 1]?.classList.contains('top-toolbar__theme-btn')).toBe(true);
     expect(children[langIndex + 1]?.tagName.toLowerCase()).toBe('mat-menu');
     expect(
       fixture.nativeElement.querySelector('.top-toolbar__center .top-toolbar__toggles--preset'),
@@ -386,7 +403,9 @@ describe('TopToolbarComponent', () => {
         button.querySelector('.top-toolbar__preset-option > span:last-child')?.textContent?.trim(),
       ),
     ).toEqual(['Spielerisch', 'Seriös']);
-    expect(mobile.querySelector('[aria-label="Erscheinungsbild"]')).toBeTruthy();
+    expect(mobile.querySelector('.top-toolbar__theme-row')?.textContent).toContain(
+      'Erscheinungsbild · Dunkel',
+    );
     expect(mobile.querySelector('.top-toolbar__lang-btn')?.getAttribute('aria-label')).toBe(
       'Sprache',
     );
@@ -428,7 +447,9 @@ describe('TopToolbarComponent', () => {
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(toolbar.controlsMenuOpen()).toBe(true);
 
-    toolbar.onThemeChange('dark');
+    const { items } = openThemeMenu(fixture, true);
+    items[1]!.click();
+    expect(toolbar.themePreset.theme()).toBe('light');
     fixture.detectChanges();
     await new Promise((resolve) => setTimeout(resolve, 0));
 
@@ -467,6 +488,18 @@ describe('TopToolbarComponent', () => {
     }
   });
 
+  it('zeigt das runde Markenlogo mit dem kleinen Stern unten rechts', () => {
+    const fixture = createToolbar();
+    const logo = fixture.nativeElement.querySelector('.top-toolbar__brand-icon') as SVGSVGElement;
+    expect(logo.querySelectorAll('circle')).toHaveLength(1);
+    expect(logo.querySelector('circle[cx="16"][cy="16"][r="16"]')?.getAttribute('fill')).toBe(
+      'var(--app-brand-blue)',
+    );
+    expect(logo.querySelector('.top-toolbar__brand-star')?.getAttribute('transform')).toBe(
+      'translate(-2 -2)',
+    );
+  });
+
   it('hält Logo, App-Namen und Toolbar-Zeile auf einer vertikalen Mitte', async () => {
     const { readFileSync } = await import('node:fs');
     const { fileURLToPath } = await import('node:url');
@@ -480,10 +513,18 @@ describe('TopToolbarComponent', () => {
     expect(scss).toMatch(
       /\.top-toolbar__controls \.top-toolbar__lang-btn\s*\{[^}]*margin-inline-end:\s*calc/,
     );
+    expect(scss).toMatch(/\.top-toolbar__brand\s*\{[^}]*min-width:\s*44px/);
+    expect(scss).toMatch(/\.top-toolbar__brand\s*\{[^}]*min-height:\s*44px/);
+    expect(scss).toContain('--app-brand-blue: #003399');
+    expect(scss).toContain('$toolbar-circle-size: 40px');
+    expect(scss).toMatch(
+      /\.top-toolbar__motd-btn\s*\{[^}]*state-layer-size:\s*\$toolbar-circle-size/,
+    );
     expect(scss).toMatch(/\.top-toolbar__brand-icon\s*\{[^}]*display:\s*block/);
-    expect(scss).toMatch(/\.top-toolbar__brand-icon\s*\{[^}]*width:\s*2\.25rem/);
-    expect(scss).toMatch(/\.top-toolbar__brand-icon\s*\{[^}]*height:\s*2\.25rem/);
+    expect(scss).toMatch(/\.top-toolbar__brand-icon\s*\{[^}]*width:\s*\$toolbar-circle-size/);
+    expect(scss).toMatch(/\.top-toolbar__brand-icon\s*\{[^}]*height:\s*\$toolbar-circle-size/);
     expect(scss).toMatch(/\.top-toolbar__brand-title\s*\{[^}]*line-height:\s*1/);
+    expect(scss).toMatch(/\.top-toolbar__brand-title\s*\{[^}]*text-box: trim-both ex alphabetic;/);
     expect(scss).not.toMatch(/\.top-toolbar__brand-title\s*\{[^}]*translate:/);
     expect(scss).not.toMatch(/\.top-toolbar__brand-title\s*\{[^}]*height:\s*1\.75rem/);
     const playful = scss.slice(scss.indexOf(':host-context(html.preset-playful)'));
@@ -491,22 +532,40 @@ describe('TopToolbarComponent', () => {
     expect(playful).not.toMatch(/home-playful-brand-pulse/);
   });
 
-  it('blendet den MOTD-Zähler vollständig aus, wenn keine ungelesenen Meldungen da sind', () => {
-    const motdHeader = TestBed.inject(MotdHeaderStateService);
-    motdHeader.motdToolbarIcon.set(true);
-    motdHeader.archiveUnreadCount.set(0);
+  it('öffnet das Archiv auch ohne geladene Meldungsdaten', () => {
+    const dialog = TestBed.inject(MatDialog);
+    vi.mocked(dialog.open).mockReturnValue({
+      afterClosed: () => ({ subscribe: vi.fn() }),
+    } as never);
     const fixture = createToolbar();
-    const btn = fixture.nativeElement.querySelector('.top-toolbar__motd-btn') as HTMLElement;
+    const btn = fixture.nativeElement.querySelector('.top-toolbar__motd-btn') as HTMLButtonElement;
+    expect(btn.getAttribute('aria-label')).toBe('News und Archiv');
+    btn.click();
+    expect(dialog.open).toHaveBeenCalledOnce();
+    fixture.destroy();
+  });
 
-    expect(btn).not.toBeNull();
-    expect(fixture.componentInstance.motdArchiveBadgeText()).toBe('');
-    expect(btn.classList.contains('mat-badge-hidden')).toBe(true);
+  it('hält das Megafon bei wechselndem Lesestand ohne sichtbaren Zähler', () => {
+    const motdHeader = TestBed.inject(MotdHeaderStateService);
+    const fixture = createToolbar();
+    for (const [count, label] of [
+      [0, 'News und Archiv'],
+      [1, 'News und Archiv, 1 ungelesene Meldung'],
+      [15, 'News und Archiv, 15 ungelesene Meldungen'],
+      [0, 'News und Archiv'],
+    ] as const) {
+      motdHeader.archiveUnreadCount.set(count);
+      fixture.detectChanges();
+      const btn = fixture.nativeElement.querySelector('.top-toolbar__motd-btn') as HTMLElement;
+      expect(btn.getAttribute('aria-label')).toBe(label);
+      expect(btn.querySelector('.mat-badge-content')).toBeNull();
+      expect(btn.textContent?.trim()).toBe('campaign');
+    }
     fixture.destroy();
   });
 
   it('hebt das Megafon hervor, wenn eine aktuelle MOTD noch nicht angezeigt wurde', () => {
     const motdHeader = TestBed.inject(MotdHeaderStateService);
-    motdHeader.motdToolbarIcon.set(true);
     motdHeader.hasActiveOverlay.set(true);
     const fixture = createToolbar();
     const btn = fixture.nativeElement.querySelector('.top-toolbar__motd-btn') as HTMLElement;
@@ -517,7 +576,6 @@ describe('TopToolbarComponent', () => {
 
   it('nimmt die Megafon-Hervorhebung zurück, sobald das Archiv geöffnet wird', () => {
     const motdHeader = TestBed.inject(MotdHeaderStateService);
-    motdHeader.motdToolbarIcon.set(true);
     motdHeader.hasActiveOverlay.set(true);
     const dialog = TestBed.inject(MatDialog);
     vi.mocked(dialog.open).mockReturnValue({
@@ -536,7 +594,6 @@ describe('TopToolbarComponent', () => {
 
   it('hebt das Megafon wieder hervor, wenn eine andere Overlay-MOTD aktuell wird', () => {
     const motdHeader = TestBed.inject(MotdHeaderStateService);
-    motdHeader.motdToolbarIcon.set(true);
     motdHeader.hasActiveOverlay.set(true);
     motdHeader.activeOverlayRef.set({
       motdId: '00000000-0000-4000-8000-000000000001',
@@ -554,7 +611,6 @@ describe('TopToolbarComponent', () => {
 
   it('hält die Megafon-Hervorhebung nach Reload für dieselbe bereits gezeigte MOTD zurück', () => {
     const motdHeader = TestBed.inject(MotdHeaderStateService);
-    motdHeader.motdToolbarIcon.set(true);
     motdHeader.hasActiveOverlay.set(true);
     motdHeader.activeOverlayRef.set({
       motdId: '00000000-0000-4000-8000-000000000001',
@@ -570,7 +626,6 @@ describe('TopToolbarComponent', () => {
 
   it('hebt das Megafon nicht hervor, wenn keine aktuelle Overlay-MOTD offen ist', () => {
     const motdHeader = TestBed.inject(MotdHeaderStateService);
-    motdHeader.motdToolbarIcon.set(true);
     motdHeader.hasActiveOverlay.set(false);
     motdHeader.archiveUnreadCount.set(2);
     const fixture = createToolbar();
@@ -592,36 +647,6 @@ describe('TopToolbarComponent', () => {
     expect(scss).toMatch(/top-toolbar-motd-attention/);
     const playful = scss.slice(scss.indexOf(':host-context(html.preset-playful)'));
     expect(playful).toMatch(/\.top-toolbar__motd-btn--attention/);
-  });
-
-  it('zeigt den MOTD-Zähler nur bei ungelesenen Meldungen', () => {
-    const motdHeader = TestBed.inject(MotdHeaderStateService);
-    motdHeader.motdToolbarIcon.set(true);
-    motdHeader.archiveUnreadCount.set(2);
-    const fixture = createToolbar();
-    const btn = fixture.nativeElement.querySelector('.top-toolbar__motd-btn') as HTMLElement;
-
-    expect(btn.classList.contains('mat-badge-hidden')).toBe(false);
-    expect(fixture.componentInstance.motdArchiveBadgeText()).toBe('2');
-    expect(btn.querySelector('.mat-badge-content')?.textContent?.trim()).toBe('2');
-    fixture.destroy();
-  });
-
-  it('erzwingt display:none für versteckte MOTD-Badges gegen den Zentrier-Override', async () => {
-    const { readFileSync } = await import('node:fs');
-    const { fileURLToPath } = await import('node:url');
-    const { dirname, join } = await import('node:path');
-    const stylesPath = join(dirname(fileURLToPath(import.meta.url)), '../../../styles.scss');
-    const styles = readFileSync(stylesPath, 'utf8');
-    expect(styles).toMatch(
-      /\.top-toolbar__motd-btn\.mat-badge:not\(\.mat-badge-hidden\) \.mat-badge-content/,
-    );
-    expect(styles).toMatch(
-      /\.top-toolbar__motd-btn\.mat-badge-hidden \.mat-badge-content\s*\{[^}]*display:\s*none\s*!important/,
-    );
-    expect(styles).not.toMatch(
-      /\.top-toolbar__motd-btn\.mat-badge \.mat-badge-content\s*\{[^}]*display:\s*inline-flex\s*!important/,
-    );
   });
 
   it('färbt Seriös-Primary nach Europa-Blau in Light und Dark', async () => {
@@ -720,11 +745,9 @@ describe('TopToolbarComponent', () => {
       /\.top-toolbar__mobile \.top-toolbar__toggle\s*\{[^}]*min-height:\s*2\.75rem/,
     );
     expect(scss).toMatch(
-      /\.top-toolbar__toggles--theme\s*\{[^}]*border:\s*1px solid var\(--mat-sys-outline-variant\)/,
+      /\.top-toolbar__theme-btn,\s*\.top-toolbar \.top-toolbar__lang-btn\s*\{[^}]*state-layer-size:\s*3rem[^}]*align-items:\s*center[^}]*justify-content:\s*center/,
     );
-    expect(scss).toMatch(
-      /\.top-toolbar__toggles--theme\s*\{[\s\S]*?\.top-toolbar__toggle\s*\{[^}]*min-width:\s*3rem[^}]*min-height:\s*3rem/,
-    );
+    expect(scss).toMatch(/\.top-toolbar__theme-row\s*\{[\s\S]*?&:focus-visible/);
   });
 
   it('stapelt die Toolbar über dem scrollenden Main-Inhalt, damit das mobile Menü nicht überdeckt wird', async () => {

@@ -29,6 +29,43 @@ function purposeTokens(purpose: string | undefined): string[] {
 }
 
 describe('PWA-Icons Maskable-Safe-Zone', () => {
+  it.each([192, 512])(
+    'zeigt die runde Bildmarke mit deckendem Maskenhintergrund bei %i px',
+    async (size) => {
+      const pixels = (prefix: string) =>
+        sharp(join(iconsDir, `icon-${prefix}${size}x${size}.png`))
+          .ensureAlpha()
+          .raw()
+          .toBuffer();
+      const [regular, maskable] = await Promise.all([pixels(''), pixels('maskable-')]);
+      const alpha = (x: number, y: number) => regular[(y * size + x) * 4 + 3];
+      for (const x of [size / 8, (7 * size) / 8]) {
+        for (const y of [size / 8, (7 * size) / 8]) {
+          expect(alpha(x, y)).toBe(0);
+        }
+        expect(alpha(x, size / 2)).toBe(255);
+      }
+      expect(maskable.every((value, i) => i % 4 !== 3 || value === 255)).toBe(true);
+      const blue = [0, 51, 153, 255];
+      const anthracite = [29, 27, 32, 255];
+      const pixel = (icon: Buffer, x: number, y: number) => {
+        const offset = (Math.floor(y * size) * size + Math.floor(x * size)) * 4;
+        return [...icon.subarray(offset, offset + 4)];
+      };
+      expect(pixel(regular, 0.96, 0.5)).toEqual(blue);
+      expect(pixel(regular, 21 / 32, 21 / 32)).toEqual([255, 204, 0, 255]);
+      expect(pixel(maskable, 0, 0)).toEqual(anthracite);
+      expect(pixel(maskable, 0.61, 0.61)).toEqual([255, 204, 0, 255]);
+      for (const sign of [-1, 1]) {
+        expect(pixel(maskable, 0.5 + sign * 0.38, 0.5)).toEqual(anthracite);
+        expect(pixel(maskable, 0.5, 0.5 + sign * 0.38)).toEqual(anthracite);
+        expect(pixel(maskable, 0.5 + sign * 0.34, 0.5)).toEqual(blue);
+        expect(pixel(maskable, 0.5, 0.5 + sign * 0.34)).toEqual(blue);
+        expect(pixel(maskable, 0.5 + sign * 0.28, 0.78)).toEqual(anthracite);
+      }
+    },
+  );
+
   it('hält den Stern in den any-Icons innerhalb des 80%-Kreises', async () => {
     const small = await inspect('icon-72x72.png');
     const mid = await inspect('icon-192x192.png');

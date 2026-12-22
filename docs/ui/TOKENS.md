@@ -43,7 +43,8 @@ Aktuell globale Tokens in `styles.scss`:
 | `--app-status-healthy`         | Grüner Betriebsstatus (Dots, Legend, Last-Badge)          | dokumentierte `light-dark(...)`-Ausnahme                             |
 | `--app-status-busy`            | Gelb/Amber für Last-/Busy-Zustand (Dots, Legend, Badge)   | dokumentierte `light-dark(...)`-Ausnahme                             |
 | `--app-rating-star`            | Bewertungssterne                                          | dokumentierte `light-dark(...)`-Ausnahme                             |
-| `--app-eu-blue`                | Brand-SVG Europa-Blau                                     | `#002395`, Brand-Ausnahme                                            |
+| `--app-brand-blue`             | Bildmarke der Toolbar                                     | `#003399`, wie im Manifest                                           |
+| `--app-eu-blue`                | Europa-Blau der Oberfläche                                | `#002395`, Brand-Ausnahme                                            |
 | `--app-eu-blue-dark`           | dunkleres Brand-Blau                                      | `#001a75`, Brand-Ausnahme                                            |
 | `--app-eu-yellow`              | Brand-SVG Stern                                           | `#ffcc00`, Brand-Ausnahme                                            |
 | `--app-eu-on-primary`          | Text/Icon auf EU-Blau-CTAs                                | `#ffffff`, nur Seriös + Light                                        |
@@ -193,7 +194,7 @@ Diese Ausnahme ist technisch bedingt und dokumentiert in ADR 0005.
 
 ### Brand-Farben
 
-`--app-eu-blue`, `--app-eu-blue-dark` und `--app-eu-yellow` sind produktsemantische Markenfarben im Brand-SVG (Home und Top-Toolbar).
+Die Toolbar verwendet für die Bildmarke `--app-brand-blue` und `--app-eu-yellow`. Die Kreisfläche bleibt in beiden Presets einfarbig.
 
 **Ausnahme Seriös:** Azure-Primary wirkt cyan-stichig neben dem Logo. Deshalb überschreibt `html.light:not(.preset-playful)` (und System-Light ohne `.dark`) Primary auf `--app-eu-blue` und On-Primary auf `--app-eu-on-primary`, damit gefüllte CTAs zur Brand-Farbe passen. In Dark setzt `html.dark:not(.preset-playful)` (und System-Dark ohne `.light`) Primary-Container auf `--app-eu-blue` und Primary auf `--app-eu-blue-on-dark` (`#b4c4ff`), damit Karten-Icon-Kacheln und Toolbar-Icons zur Brand-Farbe passen.
 

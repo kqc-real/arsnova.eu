@@ -520,9 +520,7 @@ describe('HomeComponent', () => {
       const targetIds = ['home-host-quiz', 'home-host-qa', 'host-quick-feedback'];
       const labels = ['Quiz', 'Q&A', 'Blitzlicht'];
 
-      expect(root.querySelector('h2#home-host-title')?.textContent?.trim()).toBe(
-        'Für Veranstaltende',
-      );
+      expect(root.querySelector('h2#home-host-title')?.textContent?.trim()).toBe('Session starten');
       expect(root.textContent).not.toContain('Was möchtest du tun?');
       expect(root.querySelector('#participant-entry')).not.toBeNull();
       expect(chooser.querySelector('#home-scenario-title')).toBeNull();
@@ -614,10 +612,10 @@ describe('HomeComponent', () => {
       expect(template).not.toContain('homeScenario.classroomAction');
 
       const expected = {
-        'messages.en.xlf': ['For hosts', 'Quiz', 'Q&amp;A', 'Pulse Check'],
-        'messages.fr.xlf': ['Pour les organisateurs', 'Quiz', 'Q&amp;R', 'Feedback express'],
-        'messages.es.xlf': ['Para quienes organizan', 'Quiz', 'Q&amp;A', 'Sondeo rápido'],
-        'messages.it.xlf': ['Per chi organizza', 'Quiz', 'Q&amp;A', 'Sondaggio rapido'],
+        'messages.en.xlf': ['Start session', 'Quiz', 'Q&amp;A', 'Pulse Check'],
+        'messages.fr.xlf': ['Démarrer la session', 'Quiz', 'Q&amp;R', 'Feedback express'],
+        'messages.es.xlf': ['Iniciar una sesión', 'Quiz', 'Q&amp;A', 'Sondeo rápido'],
+        'messages.it.xlf': ['Avviare una sessione', 'Quiz', 'Q&amp;A', 'Sondaggio rapido'],
       };
 
       for (const [fileName, targets] of Object.entries(expected)) {
@@ -1465,7 +1463,7 @@ describe('HomeComponent', () => {
       expect(hero.textContent).toMatch(/Quiz/);
       expect(hero.querySelector('.home-hero-divider')).not.toBeNull();
       expect(levelTwoTitles).toEqual(
-        expect.arrayContaining(['Session beitreten', 'Für Veranstaltende']),
+        expect.arrayContaining(['Session beitreten', 'Session starten']),
       );
       expect(taskTitles).toEqual(['Quiz', 'Q&A', 'Blitzlicht']);
       expect(

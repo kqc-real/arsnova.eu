@@ -171,8 +171,10 @@ async function withHome(page, sample, label, run) {
     await page.locator('.home-scenario').evaluate(async (group) => {
       await group.ownerDocument.fonts.ready;
     });
-    assert.equal(await page.locator('.top-toolbar__menu-btn').isVisible(), sample.width < 600);
-    assert.equal(await page.locator('.top-toolbar__controls').isVisible(), sample.width >= 600);
+    assert.equal(await page.locator('.top-toolbar__menu-btn').count(), 0);
+    for (const selector of ['.top-toolbar__theme-btn', '.top-toolbar__lang-btn']) {
+      assert(await page.locator(selector).isVisible(), selector);
+    }
     const rows = await page
       .locator('.home-scenario__option')
       .evaluateAll((buttons) =>
