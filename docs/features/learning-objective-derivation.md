@@ -140,7 +140,9 @@ erklärt. Andere Änderungen am Lernzielbestand bleiben ein Konflikt.
 Weicht der Fragenstand im
 Editor beim Start vom gespeicherten Stand ab, fordert der Editor zum Neuladen
 auf. Die lokale Quittung erlaubt die Wiederaufnahme nach einem Browserabbruch
-während der Übernahme. Der Server behält seine Kopie, bis der Browser die
+während der Übernahme. Nach einem Schreibfehler zählen auch Erstbestätigungen
+noch nicht quittierter Entwürfe. Der Editor prüft die gespeicherte Bundle-Revision,
+die IDs und den Bestätigungsstand vor dem Abschluss der Quittung. Der Server behält seine Kopie, bis der Browser die
 gespeicherten Entwürfe mit ihrer Bundle-Revision nachweisen kann.
 
 Start, Status, Abbruch und Übernahmequittung verwenden die tRPC-Verträge

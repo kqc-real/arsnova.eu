@@ -228,7 +228,7 @@ describe('local learning objective job recovery', () => {
       confirmation: { state: 'confirmed', confirmedAt, confirmedRevision: 2 },
     };
     revision += 1;
-    persistedRevision = revision;
+    if (storageAvailable) persistedRevision = revision;
   }
 
   it('keeps confirmations between groups and appends only unseen drafts after repeated polls', async () => {
@@ -304,6 +304,55 @@ describe('local learning objective job recovery', () => {
     expect(client.getHandle(quizId)?.appliedIds).toEqual([id]);
     expect(apply).toHaveBeenCalledTimes(1);
     expect(mutations.acknowledge).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([true, false])(
+    'recovers a confirmed pending draft exactly once (storage restored at confirmation: %s)',
+    async (restored) => {
+      await client.start(quizId, null, 'de');
+      const ids = [crypto.randomUUID(), crypto.randomUUID()];
+      const completed = update(liveJob, ids, 'completed');
+      storageAvailable = false;
+      expect(await client.apply(quizId, update(liveJob, [ids[0]!]))).toBe('conflict');
+      storageAvailable = restored;
+      confirmDraft(0);
+      if (!restored) {
+        expect(await client.apply(quizId, completed)).toBe('conflict');
+        expect(client.getHandle(quizId)?.pending).toEqual({ revision: 1, ids: [ids[0]] });
+        expect(mutations.acknowledge).not.toHaveBeenCalled();
+        expect(apply).toHaveBeenCalledTimes(1);
+      }
+      storageAvailable = true;
+      expect(await client.apply(quizId, completed)).toBe('applied');
+      expect(persistedRevision).toBe(3);
+      expect(mutations.acknowledge).toHaveBeenCalledTimes(1);
+      expect(await client.apply(quizId, completed)).toBe('applied');
+      expect(objectives.map(({ id }) => id)).toEqual(ids);
+      expect(objectives.map(({ confirmation }) => confirmation.state)).toEqual([
+        'confirmed',
+        'draft',
+      ]);
+      expect(apply).toHaveBeenCalledTimes(2);
+      expect(client.getHandle(quizId)?.pending).toBeUndefined();
+      expect(client.getHandle(quizId)).toMatchObject({
+        acceptedRevision: 3,
+        confirmedIds: [ids[0]],
+        appliedIds: ids,
+      });
+    },
+  );
+
+  it('keeps the pending receipt when a confirmation cannot explain the entire change', async () => {
+    await client.start(quizId, null, 'de');
+    const id = crypto.randomUUID();
+    storageAvailable = false;
+    await client.apply(quizId, update(liveJob, [id]));
+    storageAvailable = true;
+    confirmDraft(0);
+    revision += 1;
+    expect(await client.apply(quizId, update(liveJob, [id], 'completed'))).toBe('conflict');
+    expect(client.getHandle(quizId)?.pending).toEqual({ revision: 1, ids: [id] });
+    expect(mutations.acknowledge).not.toHaveBeenCalled();
   });
 
   it('refuses another result after a local source change or a competing bundle revision', async () => {

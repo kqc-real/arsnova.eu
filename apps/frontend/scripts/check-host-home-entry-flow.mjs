@@ -658,7 +658,11 @@ async function eventStarts(browser) {
       await page.getByTestId('feedback-empty-tempo').click();
       await page.getByTestId('feedback-round-settings-trigger').waitFor();
       await page.locator('.session-channel-tabs mat-button-toggle').first().click();
-      assert.equal((await hostApi.session.getInfo.query({ code })).participantCount, 1);
+      await eventually(
+        () => hostApi.session.getInfo.query({ code }),
+        (info) => info.preferredChannel === 'qa' && info.participantCount === 1,
+        'Q&A restored on the server before reload',
+      );
       await page.reload({ waitUntil: 'domcontentloaded' });
       await page.getByTestId('qa-tools-toggle').waitFor();
       await dismissJoin(page);
