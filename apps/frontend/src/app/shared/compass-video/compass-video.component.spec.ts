@@ -145,7 +145,7 @@ describe('CompassVideoComponent', () => {
     expect(fixture.nativeElement.querySelector('button')).toBeNull();
     fixture.componentRef.setInput('context', 'editor');
     fixture.detectChanges();
-    expect(fixture.nativeElement.textContent).toContain('0:58');
+    expect(fixture.nativeElement.textContent).toContain('0:55');
   });
 
   it('blendet den Einstieg ohne freigegebene Sprachfassung aus', () => {
@@ -166,7 +166,7 @@ describe('CompassVideoComponent', () => {
     fixture.detectChanges();
     const text = fixture.nativeElement.querySelector('button').textContent;
     expect(text).toContain(label);
-    expect(text).toContain('0:58');
+    expect(text).toContain('0:55');
   });
 
   it.each([false, true])(
@@ -206,6 +206,10 @@ describe('CompassVideoComponent', () => {
     fixture.detectChanges();
     expect(document.querySelector('.cover')).toBeNull();
     expect(video.controls).toBe(true);
+    video.currentTime = 55;
+    video.dispatchEvent(new Event('ended'));
+    expect(video.currentTime).toBe(0);
+    expect(play).toHaveBeenCalledOnce();
     expect(document.activeElement).toBe(video);
   });
 

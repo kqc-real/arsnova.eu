@@ -39,8 +39,8 @@ Nach dem lokalisierten Build für alle fünf Sprachfassungen den Direktaufruf oh
 1. Nur die jeweilige `01-quelle.md` als Quelle auswählen. Die beiden anderen Dokumente steuern die Produktion. Private Notebook-Links und Rohdateien bleiben außerhalb des Repositories.
 2. Deutsch, Englisch (UK), Französisch, Spanisch und Italienisch einzeln im Studio einstellen. Pro Fassung die Bezeichnungen aus der jeweiligen Sprachtabelle übernehmen. Bei abweichender Sprache der Produzentenanmerkungen die tatsächliche Videoausgabe separat kontrollieren.
 3. Die Szenenfolge gegen die Quelle lesen. Erfundenen Lernerfolg, automatische Diagnosen, nicht belegte Zusicherungen zur Anonymität und zusätzliche Zahlen bereits im Feedback korrigieren.
-4. Jede MP4 unabhängig prüfen. Bild und Sprache müssen zusammenpassen. WebVTT und Transkript aus der abschließend geprüften Tonspur erstellen. Zusätzliche Hinweise zum Beispiel außerhalb des wörtlichen Transkripts platzieren.
-5. Nur freigegebene Sprachfassungen anbieten. Das Video startet erst auf Anforderung. Die Navigation zur ursprünglichen Stelle und das Transkript müssen auch bei einem Ladefehler erreichbar bleiben.
+4. Jede MP4 unabhängig bis zum letzten Bild prüfen. Den Abspann von Gemini Notebook einschließlich der Logoanimation entfernen und dabei den letzten gesprochenen Satz vollständig erhalten. Bild und Sprache müssen zusammenpassen. WebVTT und Transkript aus der abschließend geprüften Tonspur erstellen. Zusätzliche Hinweise zum Beispiel außerhalb des wörtlichen Transkripts platzieren.
+5. Nur freigegebene Sprachfassungen anbieten. Das Video startet erst auf Anforderung. In der App springen Kurzvideos und Produktfilme nach dem Ende auf 0:00 zurück und bleiben pausiert. Die Navigation zur ursprünglichen Stelle und das Transkript müssen auch bei einem Ladefehler erreichbar bleiben.
 
 ## Sprachfassungen der neuen Serie
 

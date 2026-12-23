@@ -10,8 +10,8 @@ export interface Clip {
 // Only publish reviewed MP4/WebVTT pairs. No fallback to a different language.
 export const compassVideos: Partial<Record<SupportedLocale, Clip>> = {
   de: {
-    file: 'de-v2',
-    seconds: 83,
+    file: 'de-v3',
+    seconds: 80,
     transcript: `Warum wählen in deiner Statistikvorlesung plötzlich 108 von 300 Studierenden exakt dieselbe falsche Antwort? Beim Blutdruckbeispiel, Messung vor und nach der Behandlung, entscheiden sich 64 Prozent, also 192 Personen, richtig für den gepaarten t-Test.
 
 Aber 36 Prozent, exakt 108 Studierende, wählen falsch den ungepaarten t-Test. Haben sie nur geraten? Die Selbsteinschätzung auf der Skala bis fünf zeigt ein klares Bild.
@@ -29,8 +29,8 @@ Die neuen und alten Verteilungen stehen nun direkt nebeneinander. Der Moderation
 Er zeigt dir schlichtweg, an welcher Stelle sich gezieltes Nachfragen im Hörsaal wirklich lohnt.`,
   },
   en: {
-    file: 'en-v1',
-    seconds: 82,
+    file: 'en-v2',
+    seconds: 79,
     transcript: `Fellow lecturers, why would 108 out of 300 students choose the exact same wrong answer on a quiz? Imagine you’re measuring blood pressure before and after treatment on the exact same people.
 
 192 students correctly choose the paired t-test. But 108 students, that’s 36%, incorrectly select the unpaired t-test.
@@ -48,8 +48,8 @@ Then you run a second vote on the same question. Comparing the two distributions
 The Moderationskompass helps instructors recognise where targeted follow-up is worthwhile.`,
   },
   fr: {
-    file: 'fr-v1',
-    seconds: 58,
+    file: 'fr-v2',
+    seconds: 55,
     transcript: `Chères et chers collègues, demandez-vous pourquoi 108 de vos 300 étudiants choisissent la même réponse incorrecte.
 
 L’exercice est simple. On mesure la tension artérielle de patients, avant, puis après un traitement. 64 % des étudiants choisissent correctement le test t apparié.
@@ -63,8 +63,8 @@ La boussole de modération d’arsnova.eu signale aussitôt ce motif. Dans le Q&
 Qu’est-ce qui relie ces deux valeurs ? Elles appartiennent toutes deux à la même personne. Vous lancez un second vote pour comparer la nouvelle distribution.`,
   },
   it: {
-    file: 'it-v2',
-    seconds: 89,
+    file: 'it-v3',
+    seconds: 86,
     transcript: `Collega, perché 108 studenti su 300 scelgono la stessa identica risposta sbagliata a un quiz? Misuriamo la pressione agli stessi pazienti, prima e dopo una cura.
 
 192 studenti, il 64 per cento, scelgono correttamente il test t per dati appaiati, mentre 108, il 36 per cento, scelgono erroneamente il test t per campioni indipendenti.
@@ -82,8 +82,8 @@ Il punto chiave emerge dalla discussione. Appartengono fisicamente alla stessa p
 Il Moderation Compass aiuta i docenti a capire semplicemente dove valga la pena di fare domande mirate.`,
   },
   es: {
-    file: 'es-v1',
-    seconds: 66,
+    file: 'es-v2',
+    seconds: 63,
     transcript: `¿Por qué 108 de tus 300 estudiantes de estadística marcan la misma respuesta incorrecta? Planteas un caso. Medir la presión arterial antes y después de un tratamiento.
 
 192 alumnos, el 64 %, eligen bien. La prueba t emparejada. Pero 108 estudiantes, el 36 %, se equivocan con la no emparejada.
