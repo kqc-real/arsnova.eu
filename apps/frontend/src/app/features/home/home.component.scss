@@ -882,6 +882,11 @@
     font-size: clamp(1.25rem, 4.5vw, 1.375rem);
   }
 
+  // Bei 390 px würden sonst mit breiten Systemschriften beide Titelzeilen umbrechen.
+  .home-hero:lang(es) {
+    font-size: clamp(1.125rem, 4.85vw, 1.375rem);
+  }
+
   // The longer footer labels wrap to two lines in the other locales.
   :host.route-home .l-page:first-child:not(:lang(de)) {
     padding-bottom: 0.5rem;
