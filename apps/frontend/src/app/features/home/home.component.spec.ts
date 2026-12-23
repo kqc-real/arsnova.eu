@@ -3064,10 +3064,6 @@ describe('HomeComponent', () => {
       const descriptionRule = scss
         .slice(scss.indexOf('.home-choice-button__description {'))
         .split('}')[0];
-      const playfulLibraryRule = scss
-        .slice(scss.indexOf('.home-library-button.mat-mdc-outlined-button {'))
-        .split('}')[0];
-
       expect(scss).toMatch(
         /\.home-choice-button__label\s*\{[^}]*font:\s*var\(--mat-sys-label-large\)/,
       );
@@ -3089,8 +3085,10 @@ describe('HomeComponent', () => {
       );
       expect(scss).toMatch(/\.home-feedback-chip__icons\s*\{[^}]*gap:\s*0\.6rem/);
       expect(scss).not.toContain('var(--mat-sys-label-small)');
-      expect(playfulLibraryRule).toMatch(/color:\s*var\(--mat-sys-on-surface\)/);
-      expect(playfulLibraryRule).toMatch(/border-color:\s*var\(--mat-sys-on-surface-variant\)/);
+      expect(scss).not.toContain('.home-library-button.mat-mdc-outlined-button');
+      expect(scss).toMatch(
+        /\.home-card__sync-btn\s*\{[^}]*--mat-button-text-label-text-color:\s*var\(--mat-sys-primary\)/,
+      );
     });
 
     it('verwendet neutrale Kanalkarten und behält die Akzente für Teilnahme und Aktionen', async () => {
@@ -3116,26 +3114,20 @@ describe('HomeComponent', () => {
       expect(scss).toMatch(
         /\.home-card--stage-side\s*\{[^}]*--mat-card-elevated-container-color:\s*var\(--mat-sys-surface-container\);/,
       );
-      expect(scss).toMatch(
-        /\.home-live-last-quiz\s*\{[^}]*--mat-button-filled-container-color:\s*var\(--mat-sys-tertiary\)/,
+      expect(scss).not.toMatch(/\.home-live-last-quiz\s*\{[^}]*container-color/);
+      expect(playful).toMatch(
+        /\.home-card--stage-side \.mat-tonal-button\s*\{[^;]*\$violet-palette[^;]*;\s*--mat-button-tonal-label-text-color:\s*var\(--mat-sys-on-surface\)/,
       );
-      expect(scss).toMatch(
-        /\.home-live-quiz-primary\s*\{[^}]*--mat-button-tonal-container-color:\s*var\(--mat-sys-primary-container\)/,
-      );
-      expect(scss).not.toMatch(/\.home-live-qa\s*\{/);
-      expect(scss).toMatch(
-        /:host-context\(html\.preset-playful\)[\s\S]*?\.home-live-quiz-primary\s*\{[^}]*--mat-button-tonal-container-color:\s*var\(--mat-sys-tertiary-container\)/,
-      );
+      for (const token of ['--app-status-healthy', '--app-rating-star']) {
+        expect(scss).toContain(`color-mix(in srgb, var(${token})`);
+      }
       expect(scss).toMatch(
         /\.home-code-segment--active\s*\{[^}]*border:\s*2px solid var\(--mat-sys-tertiary\)/,
       );
       expect(scss).toMatch(
         /\.home-cta--join\.home-cta--armed\s*\{[^}]*--mat-button-filled-container-color:\s*var\(--mat-sys-tertiary\)/,
       );
-      expect(scss).toMatch(
-        /\.home-prepare-create\.mat-tonal-button:hover:not\(:disabled\)\s*\{[^}]*surface-container-high/,
-      );
-      expect(scss).not.toMatch(/\.home-prepare-create:hover:not\(:disabled\)/);
+      expect(scss).not.toContain('.home-prepare-create.mat-tonal-button:hover');
       expect(scss).toMatch(
         /@media \(prefers-reduced-motion:\s*no-preference\)[\s\S]*\.home-cta--ready\s*\{[^}]*home-cta-arm/,
       );
@@ -3156,7 +3148,6 @@ describe('HomeComponent', () => {
       expect(scss).toMatch(
         /\.home-card--stage-main#participant-entry\s*\{[^}]*outline:\s*1px solid/,
       );
-      expect(scss).toMatch(/\.home-prepare-text-action\s*\{[^}]*on-surface-variant/);
       expect(scss).toMatch(
         /\.home-code-segment\s*\{[^}]*background:\s*var\(--mat-sys-surface-container-highest\)/,
       );
