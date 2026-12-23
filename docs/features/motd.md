@@ -206,3 +206,11 @@ Synergie: [`docs/didaktik/zweiter-kurs-und-agentische-ki.md`](../didaktik/zweite
 | 2026-09-21 | Abschnitt 3.5: PWA-Update-Banner nicht gleichzeitig mit neuer Overlay-MOTD.                                                                                                                                                        |
 | 2026-10-26 | Abschnitt 3.5: PWA-Update-Banner zusätzlich unsichtbar, solange ungespeicherte Quiz- oder Teilnehmer-Eingaben, ein laufender Blitzlicht-Klick oder ungespeicherter Dialogtext einen Reload verlustreich machen würden.             |
 | 2026-09-26 | Abschnitt 9: Ankündigung der geplanten Host-Benutzerführung aus Issue #470 in fünf Locales ergänzt; Feedback über das jeweilige Impressum.                                                                                         |
+
+## Redaktionelle Veröffentlichung auf beiden Produktionsinstanzen
+
+Der manuelle [Workflow](../../.github/workflows/publish-motd.yml) veröffentlicht ausschließlich den geprüften Stand von [deploy/motd.json](../../deploy/motd.json) auf `main`. Pro Meldung einen neuen, eindeutigen UTC-Startzeitpunkt mit Millisekunden wählen. Die fünf Texte, den Zeitraum, die Priorität und die Archivfreigabe im PR prüfen. Das Enddatum 31.12.2099 erscheint als »Fortlaufend«. Die Willkommensmeldung bleibt beim ersten Besuch vorrangig.
+
+In `production` und `production-amd64` jeweils den unabhängig geprüften öffentlichen Ed25519-Hostschlüssel als `MOTD_HOST_KEY` setzen (nur Base64). Der Workflow nutzt die SSH-Zugänge des Releases. Die Anmeldung an der Admin-API und die Abmeldung erfolgen innerhalb des App-Containers. Das Admin-Geheimnis bleibt dort. Nur den aktuellen Hauptbranch starten und keinen älteren Lauf für eine neue Meldung wiederverwenden.
+
+Nach dem Lauf die Meldung in beiden News-Archiven in allen Sprachen prüfen. Bei einem Teilausfall den fehlgeschlagenen Job wiederholen. Bei identischem Startzeitpunkt prüft der Job den Inhalt, ohne einen weiteren Eintrag anzulegen. Abweichungen oder unvollständige Einträge im Admin-Bereich prüfen und dort korrigieren. Zum Widerruf auf beiden Instanzen die Meldung archivieren und bei Bedarf die Archivsichtbarkeit deaktivieren. Ein Git-Revert ändert veröffentlichte Meldungen nicht.
