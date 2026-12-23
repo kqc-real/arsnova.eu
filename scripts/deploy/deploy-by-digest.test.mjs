@@ -105,6 +105,7 @@ function runRunnerSelectionDeploy({
   activeImage,
   target,
   initialCheckoutSha = target.sha,
+  missingVideos = false,
   probeOkImages = [],
   probeErrorImages = [],
   completeDeploy = false,
@@ -196,6 +197,11 @@ function runRunnerSelectionDeploy({
     copyFileSync(join(repoRoot, 'scripts', 'deploy', name), join(work, 'scripts', 'deploy', name));
   }
   copyFileSync(deployScript, join(work, 'scripts', 'deploy.sh'));
+  if (missingVideos) {
+    for (const script of ['videos.py', 'video_archive.py']) {
+      copyFileSync(join(repoRoot, 'scripts', script), join(work, 'scripts', script));
+    }
+  }
   chmodSync(join(work, 'scripts', 'deploy.sh'), 0o755);
 
   if (current) {
@@ -1649,6 +1655,19 @@ test('forward fix preserves and sweeps the failed candidate before superseding i
   });
 });
 
+test('missing video inventory stops deployment before any app change', () => {
+  const scenario = runRunnerSelectionDeploy({
+    mode: 'normal',
+    current: { image: RUNNER_IMAGE_A, sha: RUNNER_SHA_A },
+    activeImage: RUNNER_IMAGE_A,
+    target: { image: RUNNER_IMAGE_C, sha: RUNNER_SHA_C },
+    missingVideos: true,
+  });
+  assert.equal(scenario.result.status, 1);
+  assert.match(scenario.result.stderr, /Videoname oder fehlendes Poster/);
+  assert.deepEqual(runnerEvents(scenario.log), []);
+});
+
 test('normal deploy rejects an old checkout before fetch, compose, or state mutation', () => {
   const scenario = runRunnerSelectionDeploy({
     mode: 'normal',
@@ -2677,6 +2696,18 @@ for (const scenario of [
     );
     writeFileSync(join(work, 'scripts/verify-production-serving.mjs'), '');
     writeFileSync(join(work, 'deploy/text-analysis-readiness.mjs'), '');
+    writeFileSync(
+      join(work, 'scripts/prune_videos.py'),
+      `import os, sys
+from pathlib import Path
+assert Path('.arsnova-prod-operation.lock/release-pid').read_text().strip() == str(os.getppid())
+assert sys.argv[1:] == ['${RUNNER_SHA_B}', '${RUNNER_SHA_A}']
+with open(os.environ['TEST_STEPS'], 'a') as log:
+    print('prune', file=log)
+if os.environ['TEST_PRUNE_ERROR'] == '1':
+    sys.exit(1)
+`,
+    );
     const prodEnv = join(work, '.env.production');
     const localConfig = 'OPEN_WEIGHT_LLM_URL=http://10.0.0.20:8080\nQA_SUMMARY_ENABLED=true\n';
     writeFileSync(prodEnv, `OPEN_WEIGHT_LLM_ENABLED=true\n${localConfig}`, { mode: 0o600 });
@@ -2785,6 +2816,7 @@ esac
         DEPLOY_DISABLE_PRIVATE_LLM: String(scenario.disableLlm === true),
         TEST_FAILURE: scenario.failure,
         TEST_STEPS: steps,
+        TEST_PRUNE_ERROR: scenario.reportBlocked ? '1' : '0',
         PATH: `${mockBin}:${process.env.PATH}`,
       },
       encoding: 'utf8',
@@ -2796,8 +2828,14 @@ esac
     );
     assert.equal(
       existsSync(steps) ? readFileSync(steps, 'utf8').trim().replaceAll('\n', ' ') : '',
-      scenario.steps,
+      scenario.failure ? scenario.steps : scenario.steps + ' prune',
+      result.stderr,
     );
+    if (scenario.reportBlocked) {
+      assert.match(result.stderr, /Videoarchiv konnte nicht vollständig bereinigt werden/);
+    } else {
+      assert.doesNotMatch(result.stderr, /Videoarchiv konnte nicht vollständig bereinigt werden/);
+    }
     if (scenario.failure === 'platform') {
       assert.match(result.stderr, /Image-Architektur arm64.*Docker-Hostarchitektur amd64/);
     }

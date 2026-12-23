@@ -13,6 +13,8 @@
     "apps/*"
   ],
   "scripts": {
+    "videos:publish": "python3 -B scripts/videos.py --publish",
+    "videos:sync": "python3 scripts/videos.py",
     "dev": "node scripts/dev-stack.mjs --profile=nlp --locale=de",
     "dev:de": "node scripts/dev-stack.mjs --profile=nlp --locale=de",
     "dev:en": "node scripts/dev-stack.mjs --profile=nlp --locale=en",

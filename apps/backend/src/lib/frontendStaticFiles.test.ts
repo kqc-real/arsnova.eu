@@ -1,6 +1,7 @@
+import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import express from 'express';
-import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import type { Server } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -117,7 +118,11 @@ describe('Frontend-Dateien vor dem SPA-Fallback', () => {
 
     const app = express();
     app.use(createFrontendInstanceMediaRouter(frontendDist, instanceOrigin));
-    app.use(createFrontendStaticFilesRouter(frontendDist, 'de', variantDist));
+    const videos = join(frontendDist, 'fixtures');
+    await mkdir(join(videos, 'teaching'), { recursive: true });
+    await writeFile(join(videos, 'teaching/example-de-v1.mp4'), '0123456789');
+    await writeFile(join(videos, 'teaching/private.txt'), 'private');
+    app.use(createFrontendStaticFilesRouter(frontendDist, 'de', variantDist, videos));
     app.get(/.*/, (_req, res) =>
       res.status(200).type('html').send('<!doctype html><title>App</title>'),
     );
@@ -128,6 +133,93 @@ describe('Frontend-Dateien vor dem SPA-Fallback', () => {
     if (!address || typeof address === 'string') throw new Error('Testserver ohne TCP-Adresse');
     baseUrl = `http://127.0.0.1:${address.port}`;
   });
+
+  it('migriert ein leeres Archiv für bereits offene und neue Tabs', async () => {
+    const store = join(frontendDist, 'fixtures');
+    const assets = join(frontendDist, 'en/assets/videos');
+    await mkdir(join(assets, 'product-overview'), { recursive: true });
+    const old = 'product-overview/en-v1';
+    const current = 'product-overview/en-v2';
+    const checksum = (data: string) => createHash('sha256').update(data).digest('hex');
+    await writeFile(
+      join(assets, 'current.json'),
+      JSON.stringify({ [current + '.mp4']: checksum('new movie') }),
+    );
+    const legacy: Record<string, string> = {};
+    for (const ext of ['mp4', 'vtt', 'webp']) {
+      legacy[old + '.' + ext] = checksum('old ' + ext);
+      if (ext !== 'mp4') await writeFile(join(assets, current + '.' + ext), 'new ' + ext);
+    }
+    await writeFile(join(assets, 'legacy.json'), JSON.stringify(legacy));
+    // Exercise --server with synthetic Git blobs so shallow CI checkouts work offline.
+    execFileSync(
+      'python3',
+      [
+        '-B',
+        '-c',
+        `
+import json, sys, videos
+from pathlib import Path
+videos.STORE, videos.ASSETS = map(Path, sys.argv[1:])
+videos.MANIFEST = videos.ASSETS / 'current.json'
+videos.LEGACY_MANIFEST = videos.ASSETS / 'legacy.json'
+def snapshot(sha):
+    if sha == videos.SNAPSHOT:
+        return lambda name: b'new movie'
+    assert sha == videos.LEGACY_SNAPSHOT
+    return lambda name: ('old ' + name.split('.')[-1]).encode()
+videos.snapshot_reader = snapshot
+sys.argv = ['videos.py', '--server']
+videos.ROOT = videos.ASSETS.parent
+videos.main()
+# A subsequent cut removes v2 from the image. Only the server archive survives.
+for ext in ('vtt', 'webp'):
+    (videos.ASSETS / ('product-overview/en-v2.' + ext)).unlink()
+    (videos.ASSETS / ('product-overview/en-v3.' + ext)).write_text('latest ' + ext)
+videos.MANIFEST.write_text(json.dumps({'product-overview/en-v3.mp4': videos.digest(b'latest movie')}))
+videos.snapshot_reader = lambda sha: lambda name: b'latest movie'
+videos.main()
+`,
+        join(store, 'empty'),
+        assets,
+      ],
+      { cwd: join(__dirname, '../../../../scripts') },
+    );
+    // Mount the newly populated archive alongside the current build.
+    await rename(join(store, 'empty/product-overview'), join(store, 'product-overview'));
+    for (const [stem, version] of [
+      [old, 'old'],
+      [current, 'new'],
+      ['product-overview/en-v3', 'latest'],
+    ]) {
+      const url = baseUrl + '/en/assets/videos/' + stem;
+      const response = await fetch(url + '.mp4', { headers: { Range: 'bytes=0-2' } });
+      expect(response.status).toBe(206);
+      expect(await response.text()).toBe(version.slice(0, 3));
+      for (const ext of ['vtt', 'webp']) {
+        const sidecar = await fetch(url + '.' + ext);
+        expect(sidecar.status).toBe(200);
+        expect(await sidecar.text()).toBe(version + ' ' + ext);
+      }
+    }
+  });
+
+  it.each(['', '/de', '/en', '/es', '/fr', '/it'])(
+    'liefert externe Videos mit Bytebereichen unter %s/assets/videos',
+    async (prefix) => {
+      const url = baseUrl + prefix + '/assets/videos/teaching/';
+      const file = url + 'example-de-v1.mp4';
+      const head = await fetch(file, { method: 'HEAD' });
+      expect(head.status).toBe(200);
+      expect(head.headers.get('content-type')).toBe('video/mp4');
+      const part = await fetch(file, { headers: { Range: 'bytes=2-5' } });
+      expect(part.status).toBe(206);
+      expect(part.headers.get('content-range')).toBe('bytes 2-5/10');
+      expect(await part.text()).toBe('2345');
+      expect((await fetch(url + 'missing-v1.mp4')).status).toBe(404);
+      expect((await fetch(url + 'private.txt')).status).toBe(404);
+    },
+  );
 
   it('liefert Manifest und Prüfsumme entsprechend der konfigurierten Domain aus', async () => {
     const manifest = await (await fetch(`${baseUrl}${manifestUrl}`)).text();

@@ -39,8 +39,8 @@ export const productFilms = {
     track: 'English (UK)',
     language: 'en-GB',
     locale: 'en',
-    file: 'product-overview/en-v1',
-    seconds: 367,
+    file: 'product-overview/en-v2',
+    seconds: 366,
     uploadDate: '2026-12-21T11:53:38+01:00',
   },
   fr: {

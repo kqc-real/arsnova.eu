@@ -11,6 +11,8 @@ import { productVideoFor } from './product-video';
     <a matButton href="./">{{ film.back }}</a>
     <h1>{{ film.title }}</h1>
     <video
+      #player
+      (ended)="player.currentTime = 0"
       controls
       playsinline
       preload="none"

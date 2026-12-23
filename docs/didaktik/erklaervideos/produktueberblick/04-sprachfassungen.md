@@ -36,7 +36,7 @@ All narration AND visuals in {language}. 7 minutes (6–8). Follow the source cl
 
 | Sprache       | Videoseite   | Laufzeit | Redaktion                                                                   |
 | ------------- | ------------ | -------- | --------------------------------------------------------------------------- |
-| Englisch (UK) | `/en/video/` | 6:07     | Originalstimme beibehalten, Denkpausen ergänzt und Einblendungen korrigiert |
+| Englisch (UK) | `/en/video/` | 6:06     | Originalstimme beibehalten, Denkpausen ergänzt und Einblendungen korrigiert |
 | Französisch   | `/fr/video/` | 6:05     | Produktionshinweise und überzogene Aussagen entfernt                        |
 | Spanisch      | `/es/video/` | 6:06     | Sprechtempo reduziert, Denkpausen und Zeit zum Mitmachen eingefügt          |
 | Italienisch   | `/it/video/` | 7:13     | Einleitung, Wiederholungen und Werbeaussagen gekürzt                        |

@@ -85,3 +85,6 @@ lerna-debug.log*
 
 # ---------- Private teaching notes ----------
 docs/_private-dozent/
+
+# Public videos are stored separately from source and image layers.
+apps/frontend/src/assets/videos/**/*.mp4

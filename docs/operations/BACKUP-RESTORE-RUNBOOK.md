@@ -12,6 +12,8 @@ Produktionshosts. Restic verschlüsselt alle Inhalte clientseitig, bevor sie
 
 Nicht Bestandteil des Offsite-Backups:
 
+- Das [Videoarchiv](VIDEO-DEPLOYMENT.md#aufbewahrung-und-wiederherstellung).
+  Die MP4s separat sichern und vor dem App-Release wiederherstellen.
 - Browserseitige Quizbibliotheken: Sie liegen local-first in IndexedDB/Yjs und
   befinden sich nicht auf dem Server.
 - Redis: überwiegend TTL-/Live-Daten; die lokale AOF-Persistenz bleibt

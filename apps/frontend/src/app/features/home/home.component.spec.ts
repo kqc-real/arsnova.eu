@@ -1,4 +1,5 @@
 import { readFileSync, statSync } from 'node:fs';
+import { expectVideoAsset } from '../../testing/video-asset';
 import { SUPPORTED_LOCALES } from '../../core/locale-from-path';
 import { productVideoFor } from './product-video';
 import { mockTrpcRequest } from '../../testing/trpc-test-mock';
@@ -342,8 +343,8 @@ describe('HomeComponent', () => {
     expect(productVideo.visualNote.length).toBeGreaterThan(50);
 
     const base = 'src/assets/videos/' + productVideo.file;
-    for (const extension of ['webp', 'mp4'])
-      expect(statSync(base + '.' + extension).size).toBeGreaterThan(0);
+    expect(statSync(base + '.webp').size).toBeGreaterThan(0);
+    expectVideoAsset(base);
     const [header, ...cues] = readFileSync(base + '.vtt', 'utf8')
       .trim()
       .split(/\n\n/);

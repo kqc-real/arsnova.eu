@@ -41,7 +41,7 @@ export const teachingVideos: Record<VideoTopic, Partial<Record<SupportedLocale, 
     it: {
       title: 'Peer Instruction',
       question: 'Perché votare due volte?',
-      file: 'teaching/peer-instruction-it-v1',
+      file: 'teaching/peer-instruction-it-v2',
       seconds: 55,
       transcript:
         'Esempio fittizio. Perché votare due volte? Mostra due elenchi con i valori della pressione misurata prima e dopo una terapia sulle stesse persone. Sono misure indipendenti o appaiate?\n\nCon Peer Instruction in arsnova.eu chiedi prima a ciascuno di votare da solo. Non rivelare la soluzione. Ora invita a discutere in coppia. Quali valori vanno insieme?\n\nUna studentessa collega le due misure della stessa persona. Un collega osserva che l’ordine delle righe, da solo, non basta. Fai votare di nuovo individualmente sulla stessa domanda.\n\nConfronta le distribuzioni delle risposte dei due turni, poi spiega la soluzione. Le misure sono appaiate perché riguardano le stesse persone. Chiedi quale argomento è stato decisivo.\n\nUn cambiamento nei voti, da solo, non dimostra che ci sia stato apprendimento.',
@@ -165,7 +165,7 @@ export const teachingVideos: Record<VideoTopic, Partial<Record<SupportedLocale, 
     es: {
       title: 'Votos divididos',
       question: '¿Qué pregunta merece un debate?',
-      file: 'teaching/qa-kontroverse-es-v1',
+      file: 'teaching/qa-kontroverse-es-v2',
       seconds: 59,
       visualNote:
         'Cada pregunta recibe veinte votos. La primera tiene un saldo de +16 y la segunda, de 0.',

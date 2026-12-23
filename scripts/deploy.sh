@@ -497,6 +497,11 @@ probe_wordcloud_purge_runner() {
   return "$status"
 }
 
+# Prepare the external directory before the first Compose probe creates it as root.
+if [[ "$DEPLOY_MODE" == "normal" && -f scripts/videos.py ]]; then
+  python3 scripts/videos.py --server
+fi
+
 echo ">>> Schritt 0: Ziel-Image vor Git-Checkout pullen und sicherheitsprüfen …"
 # Diese Prüfung muss mit der aktuell installierten, kompatiblen Deploy-Logik
 # laufen. Ein Legacy-Rollback wird so abgelehnt, bevor sein alter Working Tree
@@ -536,6 +541,11 @@ checked_out_sha="$(git rev-parse HEAD)"
 if [[ "$checked_out_sha" != "$DEPLOY_SHA" ]]; then
   echo "Fehler: Ausgecheckter Commit ($checked_out_sha) entspricht nicht DEPLOY_SHA ($DEPLOY_SHA)."
   exit 1
+fi
+
+# Recovery may have switched to a release with a different video inventory.
+if [[ "$DEPLOY_MODE" != "normal" && -f scripts/videos.py ]]; then
+  python3 scripts/videos.py --server
 fi
 
 echo ">>> Git sync abgeschlossen ($(git log -1 --format='%h %s'))"

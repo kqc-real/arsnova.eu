@@ -77,11 +77,11 @@
     <xhtml:link rel="alternate" hreflang="it" href="https://arsnova.eu/it/video/" />
     <xhtml:link rel="alternate" hreflang="x-default" href="https://arsnova.eu/de/video/" />
     <video:video>
-      <video:thumbnail_loc>https://arsnova.eu/en/assets/videos/product-overview/en-v1.webp</video:thumbnail_loc>
+      <video:thumbnail_loc>https://arsnova.eu/en/assets/videos/product-overview/en-v2.webp</video:thumbnail_loc>
       <video:title>arsnova in action – Quiz, Q&amp;A and Pulse Check</video:title>
       <video:description>What do you do when a question divides the room? See how Quiz, Q&amp;A and Pulse Check work together, then try it yourself with a laptop and a phone.</video:description>
-      <video:content_loc>https://arsnova.eu/en/assets/videos/product-overview/en-v1.mp4</video:content_loc>
-      <video:duration>367</video:duration>
+      <video:content_loc>https://arsnova.eu/en/assets/videos/product-overview/en-v2.mp4</video:content_loc>
+      <video:duration>366</video:duration>
     </video:video>
   </url>
   <url>
