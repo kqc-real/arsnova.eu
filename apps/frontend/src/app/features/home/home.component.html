@@ -360,53 +360,51 @@
                   </span>
                 </a>
               }
-              <div class="home-prepare-secondary-grid">
-                <a
-                  matButton="tonal"
-                  [routerLink]="localizedPath('/quiz/new')"
-                  class="home-cta home-cta--secondary home-choice-button home-prepare-create"
-                  (mouseenter)="preloadQuiz()"
-                >
+              <a
+                matButton="tonal"
+                [routerLink]="localizedPath('/quiz/new')"
+                class="home-cta home-cta--secondary home-choice-button home-prepare-create"
+                (mouseenter)="preloadQuiz()"
+              >
+                <span class="home-choice-button__copy">
+                  <span class="home-choice-button__label" i18n="@@homeHostCard.createQuizCta"
+                    >Neues Quiz</span
+                  >
+                  <span
+                    class="home-choice-button__description"
+                    i18n="@@homeHostCard.createQuizCtaDescription"
+                    >Fragen vorbereiten</span
+                  >
+                </span>
+              </a>
+              <a
+                [matButton]="
+                  hostPanelChoice() === 'CLASSROOM' && !hasHostedQuiz() ? 'filled' : 'outlined'
+                "
+                [routerLink]="localizedPath('/quiz')"
+                class="home-cta home-cta--secondary home-choice-button home-library-button"
+                (mouseenter)="preloadQuiz()"
+              >
+                <span class="home-library-button__content">
                   <span class="home-choice-button__copy">
-                    <span class="home-choice-button__label" i18n="@@homeHostCard.createQuizCta"
-                      >Neues Quiz</span
-                    >
+                    <span class="home-choice-button__label">
+                      @if (hostPanelChoice() === 'CLASSROOM') {
+                        <span i18n="@@homeScenario.selectQuiz">Quiz auswählen</span>
+                      } @else {
+                        <span i18n="@@homeHostCard.libraryCta">Quiz-Sammlung öffnen</span>
+                      }
+                    </span>
                     <span
                       class="home-choice-button__description"
-                      i18n="@@homeHostCard.createQuizCtaDescription"
-                      >Fragen vorbereiten</span
+                      i18n="@@homeHostCard.libraryCtaDescription"
+                      >Quizze verwalten</span
                     >
                   </span>
-                </a>
-                <a
-                  [matButton]="
-                    hostPanelChoice() === 'CLASSROOM' && !hasHostedQuiz() ? 'filled' : 'outlined'
-                  "
-                  [routerLink]="localizedPath('/quiz')"
-                  class="home-cta home-cta--secondary home-choice-button home-library-button"
-                  (mouseenter)="preloadQuiz()"
-                >
-                  <span class="home-library-button__content">
-                    <span class="home-choice-button__copy">
-                      <span class="home-choice-button__label">
-                        @if (hostPanelChoice() === 'CLASSROOM') {
-                          <span i18n="@@homeScenario.selectQuiz">Quiz auswählen</span>
-                        } @else {
-                          <span i18n="@@homeHostCard.libraryCta">Quiz-Sammlung öffnen</span>
-                        }
-                      </span>
-                      <span
-                        class="home-choice-button__description"
-                        i18n="@@homeHostCard.libraryCtaDescription"
-                        >Quizze verwalten</span
-                      >
-                    </span>
-                    @if (quizCount() > 0) {
-                      <span class="home-library-button__count">{{ quizCountLabel() }}</span>
-                    }
-                  </span>
-                </a>
-              </div>
+                  @if (quizCount() > 0) {
+                    <span class="home-library-button__count">{{ quizCountLabel() }}</span>
+                  }
+                </span>
+              </a>
             </div>
             <div class="home-prepare-text-actions">
               <button
@@ -701,21 +699,21 @@
                   >
                 }
               </button>
+              @if (!showHostRecoveryCta()) {
+                <p class="home-qa-session-ghost" data-testid="home-qa-session-ghost">
+                  <span class="home-choice-button__copy">
+                    <span class="home-choice-button__label" i18n="@@homeQaCard.sessionGhostLabel"
+                      >Meine Q&amp;A-Sessions</span
+                    >
+                    <span
+                      class="home-choice-button__description"
+                      i18n="@@homeQaCard.sessionGhostDescription"
+                      >Direktzugänge erscheinen hier</span
+                    >
+                  </span>
+                </p>
+              }
             </div>
-            @if (!showHostRecoveryCta()) {
-              <p class="home-qa-session-ghost" data-testid="home-qa-session-ghost">
-                <span class="home-choice-button__copy">
-                  <span class="home-choice-button__label" i18n="@@homeQaCard.sessionGhostLabel"
-                    >Meine Q&amp;A-Sessions</span
-                  >
-                  <span
-                    class="home-choice-button__description"
-                    i18n="@@homeQaCard.sessionGhostDescription"
-                    >Direktzugänge erscheinen hier</span
-                  >
-                </span>
-              </p>
-            }
           </mat-card-actions>
           @if (hostSessionErrorTab() === 'qa' && hostSessionError()) {
             <p class="home-error home-card__inline-error" role="alert">

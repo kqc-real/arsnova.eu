@@ -225,15 +225,22 @@ html.preset-playful {
     )
   );
 
-  /* Magenta-Primary bleibt fuer Flaechen; Buttons nicht hellrosa. */
+  --app-cta-bg: light-dark(#f7b98d, #ff963f);
+  --app-cta-fg: #502400;
+
   .mat-mdc-unelevated-button:not(.mat-warn),
   .mat-mdc-protected-button:not(.mat-warn) {
-    --mdc-filled-button-container-color: var(--mat-sys-tertiary);
-    --mdc-filled-button-label-text-color: var(--mat-sys-on-tertiary);
-    --mat-button-filled-container-color: var(--mat-sys-tertiary);
-    --mat-button-filled-label-text-color: var(--mat-sys-on-tertiary);
-    --mat-button-protected-container-color: var(--mat-sys-tertiary);
-    --mat-button-protected-label-text-color: var(--mat-sys-on-tertiary);
+    @include mat.button-overrides(
+      (
+        filled-container-color: var(--app-cta-bg),
+        filled-label-text-color: var(--app-cta-fg),
+        filled-state-layer-color: var(--app-cta-fg),
+        filled-progress-active-indicator-color: var(--app-cta-fg),
+        protected-container-color: var(--app-cta-bg),
+        protected-label-text-color: var(--app-cta-fg),
+        protected-state-layer-color: var(--app-cta-fg),
+      )
+    );
   }
 
   .mat-tonal-button:not(.mat-warn) {
@@ -588,6 +595,8 @@ html .mdc-text-field__input[type='month']::-webkit-calendar-picker-indicator {
 // ---------------------------------------------------------------------------
 
 :root {
+  --app-cta-bg: var(--mat-sys-tertiary);
+  --app-cta-fg: var(--mat-sys-on-tertiary);
   --app-color-success-bg: var(--mat-sys-secondary-container);
   --app-color-success-fg: var(--mat-sys-on-secondary-container);
   --app-status-ink: #101510;
@@ -2202,17 +2211,17 @@ html.dark .app-qr-image {
 }
 
 html.preset-playful .feedback-compare-round-snackbar {
-  --mat-snack-bar-button-color: var(--mat-sys-on-tertiary);
+  --mat-snack-bar-button-color: var(--app-cta-fg);
 }
 
 html.preset-playful .feedback-compare-round-snackbar .mat-mdc-snack-bar-action {
-  background: var(--mat-sys-tertiary);
-  color: var(--mat-sys-on-tertiary);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--mat-sys-tertiary) 18%, transparent);
+  background: var(--app-cta-bg);
+  color: var(--app-cta-fg);
+  box-shadow: none;
 }
 
 html.preset-playful .feedback-compare-round-snackbar .mat-mdc-snack-bar-action:hover {
-  background: color-mix(in srgb, var(--mat-sys-tertiary) 88%, var(--mat-sys-surface));
+  background: color-mix(in srgb, var(--app-cta-bg) 88%, var(--mat-sys-surface));
 }
 
 @media (max-width: 600px), (max-height: 700px) {

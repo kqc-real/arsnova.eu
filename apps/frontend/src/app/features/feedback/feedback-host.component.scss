@@ -930,8 +930,8 @@
 }
 
 :host-context(html.preset-playful) .feedback-host__tempo-spotlight-action {
-  background: var(--mat-sys-tertiary);
-  color: var(--mat-sys-on-tertiary);
+  background: var(--app-cta-bg);
+  color: var(--app-cta-fg);
 }
 
 .feedback-host__tempo-spotlight--compact {

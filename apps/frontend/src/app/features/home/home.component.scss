@@ -1,3 +1,6 @@
+@use 'sass:map';
+@use '@angular/material' as mat;
+
 /* Startseite: kompakter Launcher; breite Desktops wechseln in die Angebotsübersicht. */
 :host.route-home .l-page:first-child {
   width: 100%;
@@ -10,7 +13,8 @@
 
   @media (min-width: 600px) {
     margin-top: 1.75rem;
-    padding: 0.75rem 1.5rem 1.75rem;
+    // Den Seitenabstand erst vergrößern, wenn die Karte ihre volle Breite erreicht.
+    padding: 0.75rem clamp(1rem, 50vw - 18rem, 1.5rem) 1.75rem;
   }
 
   @media (min-width: 840px) {
@@ -279,7 +283,8 @@
 }
 
 .home-card {
-  width: 100%;
+  width: min(100%, 36rem);
+  margin-inline: auto;
   min-width: 0;
   overflow: visible;
   border: 1px solid transparent;
@@ -297,21 +302,9 @@
   outline: 1px solid color-mix(in srgb, var(--mat-sys-outline-variant) 78%, transparent);
 }
 
-.home-card--live.home-card--stage-side {
-  --mdc-elevated-card-container-color: var(--mat-sys-surface-container-low);
-  --mat-card-elevated-container-color: var(--mat-sys-surface-container-low);
-  box-shadow: var(--mat-sys-level1);
-}
-
-.home-card--feedback.home-card--stage-side {
+.home-card--stage-side {
   --mdc-elevated-card-container-color: var(--mat-sys-surface-container);
   --mat-card-elevated-container-color: var(--mat-sys-surface-container);
-  box-shadow: var(--mat-sys-level1);
-}
-
-.home-card--create.home-card--stage-side {
-  --mdc-elevated-card-container-color: var(--mat-sys-surface-container-high);
-  --mat-card-elevated-container-color: var(--mat-sys-surface-container-high);
   box-shadow: var(--mat-sys-level1);
 }
 
@@ -759,10 +752,10 @@
 
 .home-cta--join:not(:disabled),
 .home-cta--join.home-cta--armed {
-  --mdc-filled-button-container-color: var(--mat-sys-tertiary);
-  --mdc-filled-button-label-text-color: var(--mat-sys-on-tertiary);
-  --mat-button-filled-container-color: var(--mat-sys-tertiary);
-  --mat-button-filled-label-text-color: var(--mat-sys-on-tertiary);
+  --mdc-filled-button-container-color: var(--app-cta-bg);
+  --mdc-filled-button-label-text-color: var(--app-cta-fg);
+  --mat-button-filled-container-color: var(--app-cta-bg);
+  --mat-button-filled-label-text-color: var(--app-cta-fg);
 }
 
 .home-cta__icon {
@@ -775,8 +768,8 @@
 }
 
 .home-card#participant-entry .home-cta--join.home-cta--armed:not(:disabled) {
-  background-color: var(--mat-sys-tertiary);
-  color: var(--mat-sys-on-tertiary);
+  background-color: var(--app-cta-bg);
+  color: var(--app-cta-fg);
 }
 
 .home-card#participant-entry .home-cta--join:disabled.mat-mdc-outlined-button {
@@ -869,7 +862,9 @@
     }
   }
 
-  .home-card#participant-entry .home-cta--join.home-cta--armed:not(:disabled) {
+  :host-context(html:not(.preset-playful))
+    .home-card#participant-entry
+    .home-cta--join.home-cta--armed:not(:disabled) {
     background-color: transparent;
     border: 2px solid currentColor;
     color: var(--mat-sys-tertiary);
@@ -1107,6 +1102,7 @@
 }
 
 .home-host-stack > .home-card {
+  max-width: 25rem;
   align-self: start;
   height: auto;
 }
@@ -1175,7 +1171,7 @@
 
 .home-host-session-cta-row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr));
   column-gap: 0.75rem;
   row-gap: 0.75rem;
   align-items: stretch;
@@ -1184,7 +1180,22 @@
   padding: 0;
 }
 
+// Den direkten Sessionzugang zusammen mit seiner Entfernen-Schaltfläche zentrieren.
+.home-choice-button,
+.home-feedback-chip,
+.home-qa-session-ghost,
 .home-host-session-cta-row__item {
+  max-width: 16rem;
+  margin-inline: auto;
+}
+
+.home-host-session-cta-row__menu-trigger {
+  grid-column: 1 / -1;
+}
+
+.home-host-session-cta-row__item {
+  grid-template-rows: auto 1fr;
+  width: 100%;
   position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -1215,6 +1226,12 @@
   display: inline-flex;
   align-items: center;
   gap: 0.45rem;
+  text-wrap: wrap;
+  overflow-wrap: break-word;
+}
+
+.home-host-session-cta-row__menu-trigger .home-choice-button__label > span:last-child {
+  white-space: nowrap;
 }
 
 .home-host-session-cta__dot {
@@ -1222,7 +1239,10 @@
   width: 0.5rem;
   height: 0.5rem;
   border-radius: var(--mat-sys-corner-full);
-  background: var(--app-status-healthy);
+  background: light-dark(
+    color-mix(in srgb, var(--app-status-healthy) 78%, var(--mat-sys-on-surface)),
+    var(--app-status-healthy)
+  );
 }
 
 .home-host-session-cta-row__item > .home-choice-button .home-choice-button__copy {
@@ -1303,6 +1323,7 @@
 }
 
 .home-host-session-cta__fact:last-child {
+  min-height: 2.25rem;
   padding-inline-end: 2.75rem;
 }
 
@@ -1321,71 +1342,25 @@
   color: var(--mat-sys-on-surface-variant);
 }
 
+.home-card__cta-stack,
 .home-live-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr));
   grid-auto-rows: 1fr;
-  column-gap: 0.75rem;
-  row-gap: 1rem;
+  gap: 1rem 0.75rem;
   align-items: stretch;
+}
+
+.home-card__cta-stack > .home-choice-button,
+.home-live-grid > .home-choice-button,
+.home-live-grid > .home-qa-session-ghost {
+  padding-inline: 0.75rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .home-live-last-quiz {
   width: 100%;
-  grid-column: 1 / -1;
-  --mdc-filled-button-container-color: var(--mat-sys-tertiary);
-  --mdc-filled-button-label-text-color: var(--mat-sys-on-tertiary);
-  --mat-button-filled-container-color: var(--mat-sys-tertiary);
-  --mat-button-filled-label-text-color: var(--mat-sys-on-tertiary);
-}
-
-.home-live-quiz-primary {
-  --mdc-protected-button-container-color: var(--mat-sys-primary-container);
-  --mdc-protected-button-label-text-color: var(--mat-sys-on-primary-container);
-  --mat-button-tonal-container-color: var(--mat-sys-primary-container);
-  --mat-button-tonal-label-text-color: var(--mat-sys-on-primary-container);
-}
-
-.home-live-grid > :last-child:not(.home-live-last-quiz) {
-  grid-column: 1 / -1;
-}
-
-@media (max-width: 479.98px) {
-  .home-live-grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-
-@media (min-width: 600px) {
-  .home-host-session-cta-row {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .home-live-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    row-gap: 0.75rem;
-  }
-
-  .home-live-grid > :last-child:not(.home-live-last-quiz) {
-    grid-column: auto;
-  }
-}
-
-/* Einzelner Q&A-Button und Ghost: mittig, gleiche Zellenbreite und Mindesthöhe wie Quiz-Paar und Blitzlicht-Chips. */
-@media (min-width: 480px) and (max-width: 1199.98px) {
-  .home-live-grid {
-    grid-template-columns: minmax(0, 1fr);
-    row-gap: 0.75rem;
-  }
-
-  .home-live-grid > :only-child:not(.home-live-last-quiz),
-  .home-qa-session-ghost {
-    grid-column: auto;
-    justify-self: center;
-    align-self: center;
-    width: calc((100% - 0.75rem) / 2);
-    min-height: var(--home-host-action-min-height, 4.75rem);
-  }
 }
 
 #host-quick-feedback {
@@ -1503,7 +1478,10 @@
 }
 
 .home-feedback-chip mat-icon.home-feedback-chip__icon--rating {
-  color: var(--app-rating-star) !important;
+  color: light-dark(
+    color-mix(in srgb, var(--app-rating-star) 55%, var(--mat-sys-on-surface)),
+    var(--app-rating-star)
+  ) !important;
 }
 
 .home-card__inline-error {
@@ -1518,10 +1496,6 @@
   width: 100%;
 }
 
-.home-prepare-text-action {
-  color: var(--mat-sys-on-surface-variant);
-}
-
 .home-card__sync-btn .mat-icon {
   width: 1.25rem;
   height: 1.25rem;
@@ -1531,8 +1505,7 @@
 .home-card__sync-btn {
   align-self: center;
   min-height: 2.75rem;
-  --mat-button-text-label-text-color: var(--mat-sys-on-surface-variant);
-  --mdc-text-button-label-text-color: var(--mat-sys-on-surface-variant);
+  --mat-button-text-label-text-color: var(--mat-sys-primary);
 }
 
 /* Link-CTAs: globale Anker-Outline unterdrücken, sonst liegt sie auf dem MD3-Fokusring. */
@@ -1540,37 +1513,38 @@
   outline: none;
 }
 
-.home-card__cta-stack {
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
-  width: 100%;
-  min-width: 0;
+// Die Innenbreite der Karte entscheidet, wie viele Aktionen nebeneinander passen.
+.home-card--create .home-card__actions {
+  container-type: inline-size;
 }
 
-@media (hover: hover) {
-  .home-prepare-create.mat-tonal-button:hover:not(:disabled) {
-    --mdc-protected-button-container-color: var(--mat-sys-surface-container-high);
-    --mat-button-tonal-container-color: var(--mat-sys-surface-container-high);
-    background-color: var(--mat-sys-surface-container-high);
+.home-card__cta-stack .home-library-button__content {
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  gap: 0.25rem;
+}
+
+.home-card__cta-stack .home-library-button__count {
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+@container (width < 20rem) {
+  .home-card__cta-stack > .home-live-last-quiz {
+    grid-column: 1 / -1;
   }
 }
 
-.home-prepare-secondary-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  grid-auto-rows: 1fr;
-  align-items: stretch;
-  column-gap: 0.75rem;
-  row-gap: 1rem;
-  width: 100%;
-  min-width: 0;
-}
+@container (min-width: 20rem) {
+  .home-card__cta-stack:has(.home-live-last-quiz) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.5rem;
 
-@media (min-width: 480px) {
-  .home-prepare-secondary-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    row-gap: 0.75rem;
+    .home-choice-button {
+      padding-inline: 0.375rem;
+      border-radius: var(--mat-sys-corner-medium);
+    }
   }
 }
 
@@ -1619,6 +1593,7 @@
 .home-sync-entry__form {
   display: flex;
   flex-direction: column;
+  align-items: stretch;
   gap: 0.65rem;
 }
 
@@ -1641,21 +1616,7 @@
 }
 
 .home-sync-entry__submit {
-  align-self: flex-start;
   min-height: 2.75rem;
-}
-
-@media (min-width: 600px) {
-  .home-sync-entry__form {
-    flex-direction: row;
-    align-items: center;
-    gap: 0.75rem;
-  }
-
-  .home-sync-entry__submit {
-    align-self: stretch;
-    flex: 0 0 auto;
-  }
 }
 
 .home-host-sharing-hint {
@@ -1954,11 +1915,6 @@
     border: 1px solid transparent;
   }
 
-  .home-card#participant-entry {
-    max-width: 36rem;
-    margin-inline: auto;
-  }
-
   .home-hero-usp {
     max-width: 100%;
   }
@@ -1995,13 +1951,6 @@
 
   .home-code-entry {
     max-width: 25rem;
-  }
-
-  .home-host-session-cta-row,
-  .home-live-grid,
-  .home-prepare-secondary-grid {
-    grid-template-columns: minmax(0, 1fr);
-    row-gap: 1rem;
   }
 
   .home-card--live,
@@ -2047,26 +1996,6 @@
     flex: 1 1 auto;
     justify-content: center;
     align-content: center;
-  }
-
-  .home-feedback-chip-grid {
-    grid-template-columns: minmax(0, 1fr);
-    grid-auto-rows: 1fr;
-    gap: 1rem;
-  }
-
-  .home-feedback-chip {
-    min-height: var(--home-host-action-min-height, 4.75rem);
-    padding: 0.75rem 0.65rem;
-  }
-
-  .home-sync-entry__form {
-    flex-direction: column;
-    align-items: stretch;
-  }
-
-  .home-sync-entry__submit {
-    align-self: stretch;
   }
 }
 
@@ -2195,16 +2124,13 @@
 
 /* Spielerisch behält die bestehende Magenta/Violett-Palette und Bühnenflächen. */
 :host-context(html.preset-playful) {
-  .home-live-grid .home-prepare-create.mat-tonal-button {
-    --mat-button-tonal-container-color: var(--mat-sys-surface-container-highest);
+  .home-card--stage-side .mat-tonal-button {
+    --mat-button-tonal-container-color: color-mix(
+      in srgb,
+      light-dark(#{map.get(mat.$violet-palette, 70)}, #{map.get(mat.$violet-palette, 40)}) 30%,
+      var(--mat-sys-surface-container-high)
+    );
     --mat-button-tonal-label-text-color: var(--mat-sys-on-surface);
-  }
-
-  .home-live-quiz-primary {
-    --mdc-protected-button-container-color: var(--mat-sys-tertiary-container);
-    --mdc-protected-button-label-text-color: var(--mat-sys-on-tertiary-container);
-    --mat-button-tonal-container-color: var(--mat-sys-tertiary-container);
-    --mat-button-tonal-label-text-color: var(--mat-sys-on-tertiary-container);
   }
 
   .home-hero-band {
@@ -2248,12 +2174,7 @@
     isolation: isolate;
     border: 1px solid
       color-mix(in srgb, var(--mat-sys-outline-variant) 44%, var(--mat-sys-primary) 30%);
-    background: linear-gradient(
-      168deg,
-      color-mix(in srgb, var(--mat-sys-primary-container) 22%, var(--mat-sys-surface-container-low))
-        0%,
-      color-mix(in srgb, var(--mat-sys-surface-container) 88%, var(--mat-sys-tertiary) 8%) 100%
-    );
+    background: var(--mat-sys-surface-container);
     box-shadow: var(--mat-sys-level1);
   }
 
@@ -2267,7 +2188,6 @@
       var(--mat-sys-outline-variant) 40%,
       var(--mat-sys-primary) 34%
     );
-    background: var(--mat-sys-surface-container);
   }
 
   .home-card.home-card--create.home-card--stage-side {
@@ -2275,11 +2195,6 @@
       in srgb,
       var(--mat-sys-outline-variant) 42%,
       var(--mat-sys-tertiary) 32%
-    );
-    background: color-mix(
-      in srgb,
-      var(--mat-sys-tertiary-container) 36%,
-      var(--mat-sys-surface-container-high)
     );
   }
 
@@ -2347,45 +2262,6 @@
             7.5rem - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)
         )
       );
-    }
-  }
-}
-
-/* Spielerisch Light: Tonal-Aktionen brauchen Abstand zu den hellen Kartenflächen. */
-:host-context(html.preset-playful.light) {
-  .home-card--create .home-prepare-create.mat-tonal-button,
-  .home-card--live .home-live-grid .home-prepare-create.mat-tonal-button,
-  .home-card--feedback .home-feedback-chip.mat-tonal-button {
-    --mat-button-tonal-container-color: color-mix(
-      in srgb,
-      var(--mat-sys-on-surface) 12%,
-      var(--mat-sys-surface-container-high)
-    );
-    --mat-button-tonal-label-text-color: var(--mat-sys-on-surface);
-  }
-}
-
-:host-context(html.preset-playful.light) .home-library-button.mat-mdc-outlined-button {
-  color: var(--mat-sys-on-surface);
-  border-color: var(--mat-sys-on-surface-variant);
-}
-
-@media (prefers-color-scheme: light) {
-  :host-context(html.preset-playful:not(.light):not(.dark)) {
-    .home-card--create .home-prepare-create.mat-tonal-button,
-    .home-card--live .home-live-grid .home-prepare-create.mat-tonal-button,
-    .home-card--feedback .home-feedback-chip.mat-tonal-button {
-      --mat-button-tonal-container-color: color-mix(
-        in srgb,
-        var(--mat-sys-on-surface) 12%,
-        var(--mat-sys-surface-container-high)
-      );
-      --mat-button-tonal-label-text-color: var(--mat-sys-on-surface);
-    }
-
-    .home-library-button.mat-mdc-outlined-button {
-      color: var(--mat-sys-on-surface);
-      border-color: var(--mat-sys-on-surface-variant);
     }
   }
 }
