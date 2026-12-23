@@ -12,6 +12,35 @@ import prune_videos
 import videos
 
 
+class VideoKeyTest(unittest.TestCase):
+    def test_only_restricted_key_is_added_once(self):
+        import base64
+        from install_video_key import install
+
+        key = base64.b64encode(
+            b'\x00\x00\x00\x0bssh-ed25519\x00\x00\x00\x20' + os.urandom(32)
+        ).decode()
+        with tempfile.TemporaryDirectory() as tmp:
+            directory = Path(tmp)
+            auth = directory / 'authorized_keys'
+            auth.write_bytes(b'# existing')
+            for invalid in [key + '\nssh-rsa invalid', 'AAAA', key.lower()]:
+                with self.assertRaises(ValueError):
+                    install(directory, invalid)
+            self.assertEqual(auth.read_bytes(), b'# existing')
+            install(directory, key)
+            install(directory, key)
+            self.assertEqual(
+                auth.read_text(),
+                '# existing\nrestrict,command="/usr/bin/python3 -I /home/deploy/arsnova.eu/scripts/video_archive.py /home/deploy/arsnova-videos" ssh-ed25519 '
+                + key
+                + ' arsnova-click-video\n',
+            )
+            auth.write_text('ssh-ed25519 ' + key + '\n')
+            with self.assertRaises(ValueError):
+                install(directory, key)
+
+
 class VideoSyncTest(unittest.TestCase):
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
