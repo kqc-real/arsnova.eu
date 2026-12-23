@@ -3092,7 +3092,7 @@ describe('HomeComponent', () => {
       expect(playfulLibraryRule).toMatch(/border-color:\s*var\(--mat-sys-on-surface-variant\)/);
     });
 
-    it('behält für Spielerisch die vorhandenen tokenbasierten Magenta-/Violett-Flächen', async () => {
+    it('verwendet neutrale Kanalkarten und behält die Akzente für Teilnahme und Aktionen', async () => {
       const { readFileSync } = await import('node:fs');
       const { fileURLToPath } = await import('node:url');
       const { dirname, join } = await import('node:path');
@@ -3104,16 +3104,16 @@ describe('HomeComponent', () => {
         /\.home-card--stage-main#participant-entry\s*\{[\s\S]*?var\(--mat-sys-primary-container\)[\s\S]*?var\(--mat-sys-tertiary\)/,
       );
       expect(playful).toMatch(
-        /\.home-card\.home-card--stage-side\s*\{[\s\S]*?var\(--mat-sys-primary-container\)[\s\S]*?var\(--mat-sys-tertiary\)/,
+        /\.home-card\.home-card--stage-side\s*\{[^}]*background:\s*var\(--mat-sys-surface-container\);/,
       );
-      expect(playful).toMatch(
-        /\.home-card\.home-card--create\.home-card--stage-side\s*\{[\s\S]*?var\(--mat-sys-tertiary-container\)/,
+      expect(scss).not.toMatch(
+        /\.home-card--(?:create|live|feedback)\.home-card--stage-side\s*\{[^}]*(?:background|card-container-color)/,
       );
       expect(scss).toMatch(
         /:host-context\(html:not\(\.preset-playful\)\) \.home-card#participant-entry\s*\{[^}]*border-top-color:\s*var\(--mat-sys-primary\)[^}]*inset 0 2px var\(--mat-sys-primary\)/,
       );
       expect(scss).toMatch(
-        /\.home-card--live\.home-card--stage-side\s*\{[^}]*surface-container-low/,
+        /\.home-card--stage-side\s*\{[^}]*--mat-card-elevated-container-color:\s*var\(--mat-sys-surface-container\);/,
       );
       expect(scss).toMatch(
         /\.home-live-last-quiz\s*\{[^}]*--mat-button-filled-container-color:\s*var\(--mat-sys-tertiary\)/,

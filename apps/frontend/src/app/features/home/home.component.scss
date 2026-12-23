@@ -299,21 +299,9 @@
   outline: 1px solid color-mix(in srgb, var(--mat-sys-outline-variant) 78%, transparent);
 }
 
-.home-card--live.home-card--stage-side {
-  --mdc-elevated-card-container-color: var(--mat-sys-surface-container-low);
-  --mat-card-elevated-container-color: var(--mat-sys-surface-container-low);
-  box-shadow: var(--mat-sys-level1);
-}
-
-.home-card--feedback.home-card--stage-side {
+.home-card--stage-side {
   --mdc-elevated-card-container-color: var(--mat-sys-surface-container);
   --mat-card-elevated-container-color: var(--mat-sys-surface-container);
-  box-shadow: var(--mat-sys-level1);
-}
-
-.home-card--create.home-card--stage-side {
-  --mdc-elevated-card-container-color: var(--mat-sys-surface-container-high);
-  --mat-card-elevated-container-color: var(--mat-sys-surface-container-high);
   box-shadow: var(--mat-sys-level1);
 }
 
@@ -2224,12 +2212,7 @@
     isolation: isolate;
     border: 1px solid
       color-mix(in srgb, var(--mat-sys-outline-variant) 44%, var(--mat-sys-primary) 30%);
-    background: linear-gradient(
-      168deg,
-      color-mix(in srgb, var(--mat-sys-primary-container) 22%, var(--mat-sys-surface-container-low))
-        0%,
-      color-mix(in srgb, var(--mat-sys-surface-container) 88%, var(--mat-sys-tertiary) 8%) 100%
-    );
+    background: var(--mat-sys-surface-container);
     box-shadow: var(--mat-sys-level1);
   }
 
@@ -2243,7 +2226,6 @@
       var(--mat-sys-outline-variant) 40%,
       var(--mat-sys-primary) 34%
     );
-    background: var(--mat-sys-surface-container);
   }
 
   .home-card.home-card--create.home-card--stage-side {
@@ -2251,11 +2233,6 @@
       in srgb,
       var(--mat-sys-outline-variant) 42%,
       var(--mat-sys-tertiary) 32%
-    );
-    background: color-mix(
-      in srgb,
-      var(--mat-sys-tertiary-container) 36%,
-      var(--mat-sys-surface-container-high)
     );
   }
 
