@@ -7,6 +7,7 @@ from pathlib import Path
 import re
 import shlex
 import subprocess
+import tempfile
 
 from video_archive import digest, sync_archive, validate
 
@@ -67,6 +68,46 @@ def snapshot_reader(snapshot):
         return result.stdout
 
     return read
+
+
+def save_retirement(state, pending):
+    with tempfile.NamedTemporaryFile(mode='w', dir=state.parent, delete=False) as tmp:
+        try:
+            json.dump(pending, tmp, sort_keys=True)
+            tmp.flush()
+            os.replace(tmp.name, state)
+        finally:
+            Path(tmp.name).unlink(missing_ok=True)
+
+
+def protect_reactivated(state, manifest):
+    # Deploy and rollback run under the operation lock. An SSH upload may
+    # prevent later pruning but cannot block invalidation of these timers.
+    if not state.exists():
+        return
+    retired = json.loads(state.read_text())
+    if not isinstance(retired, dict):
+        raise ValueError('Ungültige Fristen im Videoarchiv')
+    if retired.keys() & manifest.keys():
+        save_retirement(state, {k: v for k, v in retired.items() if k not in manifest})
+
+
+def archive_sidecars(manifest):
+    # Keep the current release's captions and posters before a later
+    # checkout removes them. The image remains authoritative while active.
+    files = {}
+    for name in manifest:
+        for ext in ('.vtt', '.webp'):
+            key = Path(name).with_suffix(ext).as_posix()
+            files[key] = digest((ASSETS / key).read_bytes())
+    sync_archive(
+        STORE,
+        files,
+        lambda name: (ASSETS / name).read_bytes(),
+        public=True,
+        sidecars=True,
+        refresh_sidecars=True,
+    )
 
 
 def import_predecessors():
@@ -210,6 +251,8 @@ def main():
         sync(STORE, ASSETS if args.publish else args.source, manifest)
         if args.server:
             import_predecessors()
+            archive_sidecars(manifest)
+            protect_reactivated(ROOT / '.deploy-state/video-retirement.json', manifest)
         else:
             publish(targets, manifest)
     elif not (args.check or args.update):

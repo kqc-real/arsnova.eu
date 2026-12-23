@@ -158,7 +158,7 @@ describe('Frontend-Dateien vor dem SPA-Fallback', () => {
         '-B',
         '-c',
         `
-import sys, videos
+import json, sys, videos
 from pathlib import Path
 videos.STORE, videos.ASSETS = map(Path, sys.argv[1:])
 videos.MANIFEST = videos.ASSETS / 'current.json'
@@ -170,6 +170,14 @@ def snapshot(sha):
     return lambda name: ('old ' + name.split('.')[-1]).encode()
 videos.snapshot_reader = snapshot
 sys.argv = ['videos.py', '--server']
+videos.ROOT = videos.ASSETS.parent
+videos.main()
+# A subsequent cut removes v2 from the image. Only the server archive survives.
+for ext in ('vtt', 'webp'):
+    (videos.ASSETS / ('product-overview/en-v2.' + ext)).unlink()
+    (videos.ASSETS / ('product-overview/en-v3.' + ext)).write_text('latest ' + ext)
+videos.MANIFEST.write_text(json.dumps({'product-overview/en-v3.mp4': videos.digest(b'latest movie')}))
+videos.snapshot_reader = lambda sha: lambda name: b'latest movie'
 videos.main()
 `,
         join(store, 'empty'),
@@ -182,11 +190,12 @@ videos.main()
     for (const [stem, version] of [
       [old, 'old'],
       [current, 'new'],
+      ['product-overview/en-v3', 'latest'],
     ]) {
       const url = baseUrl + '/en/assets/videos/' + stem;
       const response = await fetch(url + '.mp4', { headers: { Range: 'bytes=0-2' } });
       expect(response.status).toBe(206);
-      expect(await response.text()).toBe(version);
+      expect(await response.text()).toBe(version.slice(0, 3));
       for (const ext of ['vtt', 'webp']) {
         const sidecar = await fetch(url + '.' + ext);
         expect(sidecar.status).toBe(200);

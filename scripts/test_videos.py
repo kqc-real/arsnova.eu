@@ -154,6 +154,32 @@ class VideoSyncTest(unittest.TestCase):
         )
         self.assertEqual((self.source / name).read_bytes(), b'original')
 
+    def test_server_protects_active_files_and_refreshes_only_tracked_sidecars(self):
+        root = self.source.parent
+        state = root / '.deploy-state/video-retirement.json'
+        state.parent.mkdir()
+        state.write_text(json.dumps({self.name: 100, 'other': 200}))
+        manifest = root / 'videos.json'
+        manifest.write_text(json.dumps(self.manifest))
+        self.movie.with_suffix('.vtt').write_bytes(b'old')
+        self.movie.with_suffix('.webp').write_bytes(b'poster')
+        with (
+            patch.object(videos, 'ROOT', root),
+            patch.object(videos, 'STORE', self.store),
+            patch.object(videos, 'ASSETS', self.source),
+            patch.object(videos, 'MANIFEST', manifest),
+            patch('videos.import_predecessors'),
+            patch.object(sys, 'argv', ['videos.py', '--server', '--source', str(self.source)]),
+        ):
+            videos.main()
+            self.assertEqual(json.loads(state.read_text()), {'other': 200})
+            self.movie.with_suffix('.vtt').write_bytes(b'corrected')
+            videos.main()
+            archived = self.store / self.name
+            self.assertEqual(archived.with_suffix('.vtt').read_bytes(), b'corrected')
+            self.assertEqual(archived.with_suffix('.webp').read_bytes(), b'poster')
+            self.assertEqual(archived.read_bytes(), b'original')
+
     def test_import_only_marks_success_and_does_not_restore_pruned_files(self):
         manifest = self.source / 'legacy.json'
         manifest.write_text(json.dumps(self.manifest))
@@ -266,6 +292,29 @@ class VideoRetentionTest(unittest.TestCase):
         self.prune(self.start + 59 * day)
         self.assertTrue(all(not f.exists() for f in [v1, *sidecars]))
         self.assertTrue(v2.exists())
+
+    def test_rollback_then_busy_archive_cannot_reuse_old_deadline(self):
+        day = 86400
+        v1 = self.add('it-v1')
+        v2 = self.add('it-v2')
+        self.active, self.rollback = v2, v1
+        self.prune(self.start)
+        key = v1.relative_to(self.store).as_posix()
+        self.assertIn(key, json.loads(self.state.read_text()))
+        with prune_videos.archive_lock(self.store):
+            # Day 28: rollback executes --server, but never prunes.
+            videos.protect_reactivated(self.state, {key: videos.digest(b'video')})
+            self.assertNotIn(key, json.loads(self.state.read_text()))
+            self.active = self.add('it-v3')
+            with self.assertRaises(BlockingIOError):
+                with prune_videos.archive_lock(self.store):
+                    self.prune(self.start + 29 * day)
+        self.rollback = self.active
+        for elapsed in (31 * day, 59 * day, 61 * day - 1):
+            self.prune(self.start + elapsed)
+            self.assertTrue(v1.exists())
+        self.prune(self.start + 61 * day)
+        self.assertFalse(v1.exists())
 
     def test_reactivation_restarts_grace_period(self):
         self.prune(self.start)

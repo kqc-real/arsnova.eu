@@ -7,11 +7,10 @@ import re
 import stat
 import subprocess
 import sys
-import tempfile
 import time
 
 from video_archive import archive_lock, validate
-from videos import ROOT, STORE
+from videos import ROOT, STORE, save_retirement
 
 GRACE = 30 * 24 * 60 * 60
 VERSION = re.compile(r'([a-z-]+/[a-z0-9-]+)-v([1-9][0-9]*)\.mp4')
@@ -78,13 +77,7 @@ def prune(store, state, current, rollback, now):
         del pending[name]
         print(f'Videoarchiv entfernt {name} ({info.st_size} Bytes)', flush=True)
 
-    with tempfile.NamedTemporaryFile(mode='w', dir=state.parent, delete=False) as tmp:
-        try:
-            json.dump(pending, tmp, sort_keys=True)
-            tmp.flush()
-            os.replace(tmp.name, state)
-        finally:
-            Path(tmp.name).unlink(missing_ok=True)
+    save_retirement(state, pending)
     print(f'Videoarchiv geprüft. {len(candidates)} alte Fassungen entfernt.')
 
 
