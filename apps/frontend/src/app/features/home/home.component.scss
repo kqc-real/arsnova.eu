@@ -10,7 +10,8 @@
 
   @media (min-width: 600px) {
     margin-top: 1.75rem;
-    padding: 0.75rem 1.5rem 1.75rem;
+    // Den Seitenabstand erst vergrößern, wenn die Karte ihre volle Breite erreicht.
+    padding: 0.75rem clamp(1rem, 50vw - 18rem, 1.5rem) 1.75rem;
   }
 
   @media (min-width: 840px) {
@@ -279,7 +280,8 @@
 }
 
 .home-card {
-  width: 100%;
+  width: min(100%, 36rem);
+  margin-inline: auto;
   min-width: 0;
   overflow: visible;
   border: 1px solid transparent;
@@ -1107,6 +1109,7 @@
 }
 
 .home-host-stack > .home-card {
+  max-width: 25rem;
   align-self: start;
   height: auto;
 }
@@ -1175,7 +1178,7 @@
 
 .home-host-session-cta-row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr));
   column-gap: 0.75rem;
   row-gap: 0.75rem;
   align-items: stretch;
@@ -1184,7 +1187,22 @@
   padding: 0;
 }
 
+// Den direkten Sessionzugang zusammen mit seiner Entfernen-Schaltfläche zentrieren.
+.home-choice-button,
+.home-feedback-chip,
+.home-qa-session-ghost,
 .home-host-session-cta-row__item {
+  max-width: 16rem;
+  margin-inline: auto;
+}
+
+.home-host-session-cta-row__menu-trigger {
+  grid-column: 1 / -1;
+}
+
+.home-host-session-cta-row__item {
+  grid-template-rows: auto 1fr;
+  width: 100%;
   position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -1215,6 +1233,12 @@
   display: inline-flex;
   align-items: center;
   gap: 0.45rem;
+  text-wrap: wrap;
+  overflow-wrap: break-word;
+}
+
+.home-host-session-cta-row__menu-trigger .home-choice-button__label > span:last-child {
+  white-space: nowrap;
 }
 
 .home-host-session-cta__dot {
@@ -1303,6 +1327,7 @@
 }
 
 .home-host-session-cta__fact:last-child {
+  min-height: 2.25rem;
   padding-inline-end: 2.75rem;
 }
 
@@ -1321,18 +1346,25 @@
   color: var(--mat-sys-on-surface-variant);
 }
 
+.home-card__cta-stack,
 .home-live-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr));
   grid-auto-rows: 1fr;
-  column-gap: 0.75rem;
-  row-gap: 1rem;
+  gap: 1rem 0.75rem;
   align-items: stretch;
+}
+
+.home-card__cta-stack > .home-choice-button,
+.home-live-grid > .home-choice-button,
+.home-live-grid > .home-qa-session-ghost {
+  padding-inline: 0.75rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .home-live-last-quiz {
   width: 100%;
-  grid-column: 1 / -1;
   --mdc-filled-button-container-color: var(--mat-sys-tertiary);
   --mdc-filled-button-label-text-color: var(--mat-sys-on-tertiary);
   --mat-button-filled-container-color: var(--mat-sys-tertiary);
@@ -1344,48 +1376,6 @@
   --mdc-protected-button-label-text-color: var(--mat-sys-on-primary-container);
   --mat-button-tonal-container-color: var(--mat-sys-primary-container);
   --mat-button-tonal-label-text-color: var(--mat-sys-on-primary-container);
-}
-
-.home-live-grid > :last-child:not(.home-live-last-quiz) {
-  grid-column: 1 / -1;
-}
-
-@media (max-width: 479.98px) {
-  .home-live-grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-
-@media (min-width: 600px) {
-  .home-host-session-cta-row {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .home-live-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    row-gap: 0.75rem;
-  }
-
-  .home-live-grid > :last-child:not(.home-live-last-quiz) {
-    grid-column: auto;
-  }
-}
-
-/* Einzelner Q&A-Button und Ghost: mittig, gleiche Zellenbreite und Mindesthöhe wie Quiz-Paar und Blitzlicht-Chips. */
-@media (min-width: 480px) and (max-width: 1199.98px) {
-  .home-live-grid {
-    grid-template-columns: minmax(0, 1fr);
-    row-gap: 0.75rem;
-  }
-
-  .home-live-grid > :only-child:not(.home-live-last-quiz),
-  .home-qa-session-ghost {
-    grid-column: auto;
-    justify-self: center;
-    align-self: center;
-    width: calc((100% - 0.75rem) / 2);
-    min-height: var(--home-host-action-min-height, 4.75rem);
-  }
 }
 
 #host-quick-feedback {
@@ -1540,12 +1530,39 @@
   outline: none;
 }
 
-.home-card__cta-stack {
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
-  width: 100%;
-  min-width: 0;
+// Die Innenbreite der Karte entscheidet, wie viele Aktionen nebeneinander passen.
+.home-card--create .home-card__actions {
+  container-type: inline-size;
+}
+
+.home-card__cta-stack .home-library-button__content {
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  gap: 0.25rem;
+}
+
+.home-card__cta-stack .home-library-button__count {
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+@container (width < 20rem) {
+  .home-card__cta-stack > .home-live-last-quiz {
+    grid-column: 1 / -1;
+  }
+}
+
+@container (min-width: 20rem) {
+  .home-card__cta-stack:has(.home-live-last-quiz) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.5rem;
+
+    .home-choice-button {
+      padding-inline: 0.375rem;
+      border-radius: var(--mat-sys-corner-medium);
+    }
+  }
 }
 
 @media (hover: hover) {
@@ -1553,24 +1570,6 @@
     --mdc-protected-button-container-color: var(--mat-sys-surface-container-high);
     --mat-button-tonal-container-color: var(--mat-sys-surface-container-high);
     background-color: var(--mat-sys-surface-container-high);
-  }
-}
-
-.home-prepare-secondary-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  grid-auto-rows: 1fr;
-  align-items: stretch;
-  column-gap: 0.75rem;
-  row-gap: 1rem;
-  width: 100%;
-  min-width: 0;
-}
-
-@media (min-width: 480px) {
-  .home-prepare-secondary-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    row-gap: 0.75rem;
   }
 }
 
@@ -1954,11 +1953,6 @@
     border: 1px solid transparent;
   }
 
-  .home-card#participant-entry {
-    max-width: 36rem;
-    margin-inline: auto;
-  }
-
   .home-hero-usp {
     max-width: 100%;
   }
@@ -1995,13 +1989,6 @@
 
   .home-code-entry {
     max-width: 25rem;
-  }
-
-  .home-host-session-cta-row,
-  .home-live-grid,
-  .home-prepare-secondary-grid {
-    grid-template-columns: minmax(0, 1fr);
-    row-gap: 1rem;
   }
 
   .home-card--live,
@@ -2047,17 +2034,6 @@
     flex: 1 1 auto;
     justify-content: center;
     align-content: center;
-  }
-
-  .home-feedback-chip-grid {
-    grid-template-columns: minmax(0, 1fr);
-    grid-auto-rows: 1fr;
-    gap: 1rem;
-  }
-
-  .home-feedback-chip {
-    min-height: var(--home-host-action-min-height, 4.75rem);
-    padding: 0.75rem 0.65rem;
   }
 
   .home-sync-entry__form {
