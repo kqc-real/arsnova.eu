@@ -5,6 +5,8 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import * as device from '../../core/device-check';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
+import { By } from '@angular/platform-browser';
+import { MatTooltip } from '@angular/material/tooltip';
 import { MatDialog } from '@angular/material/dialog';
 import { TopToolbarComponent } from './top-toolbar.component';
 import { MotdHeaderStateService } from '../../core/motd-header-state.service';
@@ -33,6 +35,7 @@ describe('TopToolbarComponent', () => {
     motdHeader.seenOverlayRef.set(null);
     motdHeader.unseenCurrentMotdAcked.set(false);
     motdHeader.archiveUnreadCount.set(0);
+    motdHeader.archiveTotalCount.set(0);
   });
 
   function createToolbar() {
@@ -545,18 +548,26 @@ describe('TopToolbarComponent', () => {
     fixture.destroy();
   });
 
-  it('hält das Megafon bei wechselndem Lesestand ohne sichtbaren Zähler', () => {
+  it('zeigt gelesene und ungelesene Meldungen in Tooltip und Beschriftung ohne sichtbaren Zähler', () => {
     const motdHeader = TestBed.inject(MotdHeaderStateService);
     const fixture = createToolbar();
-    for (const [count, label] of [
-      [0, 'News und Archiv'],
-      [1, 'News und Archiv, 1 ungelesene Meldung'],
-      [15, 'News und Archiv, 15 ungelesene Meldungen'],
-      [0, 'News und Archiv'],
+    const button = fixture.debugElement.query(By.css('.top-toolbar__motd-btn'));
+    const btn = button.nativeElement as HTMLElement;
+    const tooltip = button.injector.get(MatTooltip);
+    for (const [total, unread, label] of [
+      [0, 0, 'News und Archiv'],
+      [2, 2, 'News und Archiv · 2 ungelesen'],
+      [2, 1, 'News und Archiv · 1 ungelesen · 1 gelesen'],
+      [2, 0, 'News und Archiv · 2 gelesen'],
+      [2, 1, 'News und Archiv · 1 ungelesen · 1 gelesen'],
+      [3, 1, 'News und Archiv · 1 ungelesen · 2 gelesen'],
+      [124, 101, 'News und Archiv · 101 ungelesen · 23 gelesen'],
+      [0, 0, 'News und Archiv'],
     ] as const) {
-      motdHeader.archiveUnreadCount.set(count);
+      motdHeader.archiveTotalCount.set(total);
+      motdHeader.setArchiveUnreadCount(unread);
       fixture.detectChanges();
-      const btn = fixture.nativeElement.querySelector('.top-toolbar__motd-btn') as HTMLElement;
+      expect(tooltip.message).toBe(label);
       expect(btn.getAttribute('aria-label')).toBe(label);
       expect(btn.querySelector('.mat-badge-content')).toBeNull();
       expect(btn.textContent?.trim()).toBe('campaign');
