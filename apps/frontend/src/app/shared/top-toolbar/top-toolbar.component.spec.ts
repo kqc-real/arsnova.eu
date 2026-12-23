@@ -680,7 +680,7 @@ describe('TopToolbarComponent', () => {
     expect(styles).toMatch(/primary-container:\s*var\(--app-eu-blue\)/);
   });
 
-  it('faerbt spielerische Filled-CTAs tertiaer statt magenta-rosa', async () => {
+  it('verwendet die spielerische Aktionsfarbe für Filled-CTAs', async () => {
     const { readFileSync } = await import('node:fs');
     const { fileURLToPath } = await import('node:url');
     const { dirname, join } = await import('node:path');
@@ -688,7 +688,7 @@ describe('TopToolbarComponent', () => {
     const styles = readFileSync(stylesPath, 'utf8');
     const playful = styles.slice(styles.indexOf('html.preset-playful'));
     expect(playful).toMatch(
-      /\.mat-mdc-unelevated-button:not\(\.mat-warn\)[\s\S]*?--mat-button-filled-container-color:\s*var\(--mat-sys-tertiary\)/,
+      /\.mat-mdc-unelevated-button:not\(\.mat-warn\)[\s\S]*?filled-container-color:\s*var\(--app-cta-bg\)/,
     );
     expect(playful).toMatch(
       /\.mat-tonal-button:not\(\.mat-warn\)[\s\S]*?--mat-button-tonal-container-color:\s*var\(--mat-sys-surface-container-high\)/,
@@ -731,7 +731,7 @@ describe('TopToolbarComponent', () => {
     expect(playful).toMatch(/container-color:[\s\S]*--mat-sys-surface-container-high/);
     expect(playful).not.toMatch(/tooltip-overrides[\s\S]*inverse-surface/);
     expect(styles).toMatch(
-      /html\.preset-playful \.feedback-compare-round-snackbar \.mat-mdc-snack-bar-action \{[\s\S]*--mat-sys-tertiary/,
+      /html\.preset-playful \.feedback-compare-round-snackbar \.mat-mdc-snack-bar-action \{[^}]*--app-cta-bg/,
     );
   });
 

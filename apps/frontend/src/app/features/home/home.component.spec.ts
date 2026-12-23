@@ -3125,7 +3125,10 @@ describe('HomeComponent', () => {
         /\.home-code-segment--active\s*\{[^}]*border:\s*2px solid var\(--mat-sys-tertiary\)/,
       );
       expect(scss).toMatch(
-        /\.home-cta--join\.home-cta--armed\s*\{[^}]*--mat-button-filled-container-color:\s*var\(--mat-sys-tertiary\)/,
+        /\.home-cta--join\.home-cta--armed\s*\{[^}]*--mat-button-filled-container-color:\s*var\(--app-cta-bg\)/,
+      );
+      expect(scss).toMatch(
+        /:host-context\(html:not\(\.preset-playful\)\)\s+\.home-card#participant-entry\s+\.home-cta--join\.home-cta--armed:not\(:disabled\)\s*\{[^}]*background-color:\s*transparent/,
       );
       expect(scss).not.toContain('.home-prepare-create.mat-tonal-button:hover');
       expect(scss).toMatch(

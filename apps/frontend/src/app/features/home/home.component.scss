@@ -752,10 +752,10 @@
 
 .home-cta--join:not(:disabled),
 .home-cta--join.home-cta--armed {
-  --mdc-filled-button-container-color: var(--mat-sys-tertiary);
-  --mdc-filled-button-label-text-color: var(--mat-sys-on-tertiary);
-  --mat-button-filled-container-color: var(--mat-sys-tertiary);
-  --mat-button-filled-label-text-color: var(--mat-sys-on-tertiary);
+  --mdc-filled-button-container-color: var(--app-cta-bg);
+  --mdc-filled-button-label-text-color: var(--app-cta-fg);
+  --mat-button-filled-container-color: var(--app-cta-bg);
+  --mat-button-filled-label-text-color: var(--app-cta-fg);
 }
 
 .home-cta__icon {
@@ -768,8 +768,8 @@
 }
 
 .home-card#participant-entry .home-cta--join.home-cta--armed:not(:disabled) {
-  background-color: var(--mat-sys-tertiary);
-  color: var(--mat-sys-on-tertiary);
+  background-color: var(--app-cta-bg);
+  color: var(--app-cta-fg);
 }
 
 .home-card#participant-entry .home-cta--join:disabled.mat-mdc-outlined-button {
@@ -862,7 +862,9 @@
     }
   }
 
-  .home-card#participant-entry .home-cta--join.home-cta--armed:not(:disabled) {
+  :host-context(html:not(.preset-playful))
+    .home-card#participant-entry
+    .home-cta--join.home-cta--armed:not(:disabled) {
     background-color: transparent;
     border: 2px solid currentColor;
     color: var(--mat-sys-tertiary);

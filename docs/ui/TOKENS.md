@@ -29,6 +29,8 @@ Aktuell globale Tokens in `styles.scss`:
 
 | Token                          | Zweck                                                     | Quelle / Regel                                                       |
 | ------------------------------ | --------------------------------------------------------- | -------------------------------------------------------------------- |
+| `--app-cta-bg`                 | Hauptaktionen in »Spielerisch« und Beitritt               | `light-dark(#f7b98d, #ff963f)` bzw. `--mat-sys-tertiary`             |
+| `--app-cta-fg`                 | Text und Symbole auf `--app-cta-bg`                       | `#502400` bzw. `--mat-sys-on-tertiary`                               |
 | `--app-color-success-bg`       | Erfolgshintergrund                                        | `--mat-sys-secondary-container`                                      |
 | `--app-color-success-fg`       | Text/Icon auf Erfolgshintergrund                          | `--mat-sys-on-secondary-container`                                   |
 | `--app-color-danger-bg`        | Fehler-/Gefahrhintergrund                                 | `--mat-sys-error-container`                                          |
@@ -198,7 +200,7 @@ Die Toolbar verwendet für die Bildmarke `--app-brand-blue` und `--app-eu-yellow
 
 **Ausnahme Seriös:** Azure-Primary wirkt cyan-stichig neben dem Logo. Deshalb überschreibt `html.light:not(.preset-playful)` (und System-Light ohne `.dark`) Primary auf `--app-eu-blue` und On-Primary auf `--app-eu-on-primary`, damit gefüllte CTAs zur Brand-Farbe passen. In Dark setzt `html.dark:not(.preset-playful)` (und System-Dark ohne `.light`) Primary-Container auf `--app-eu-blue` und Primary auf `--app-eu-blue-on-dark` (`#b4c4ff`), damit Karten-Icon-Kacheln und Toolbar-Icons zur Brand-Farbe passen.
 
-**Ausnahme Spielerisch:** Magenta-Primary bleibt für Flächen. Unter `html.preset-playful` mappen Filled-CTAs auf `--mat-sys-tertiary` und Tonal-CTAs auf `--mat-sys-surface-container-high`, damit keine hellrosa Buttons entstehen. Warn-Buttons bleiben Error.
+**Ausnahme Spielerisch:** Magenta-Primary bleibt für Flächen. Gefüllte Aktionen nutzen unter `html.preset-playful` das Farbpaar `--app-cta-bg` und `--app-cta-fg`. So bleiben sie auch in Dialogen und beim Beitritt konsistent, ohne Tertiary für Text oder Statusanzeigen zu verändern. Tonale Aktionen verwenden `--mat-sys-surface-container-high` mit einer violetten Abtönung auf den Kanalkarten. Warn-Buttons bleiben Error.
 
 **Landing:** `apps/landing` nutzt eigene `--landing-*`-Tokens (kein `--mat-sys-*`). Sie folgen dem Startseiten-Spielerisch-Konzept: Magenta-Primary, Orange-Tertiary, Surfaces analog zu `surface-container-*`. Gefüllte Landing-CTAs (`.landing-btn-primary`) mappen auf Tertiary.
 
