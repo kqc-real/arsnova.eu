@@ -131,7 +131,7 @@ Die Startseite ist der primäre Ort für die **Message of the Day**:
 - Sprachwechsel
 - Theme-Wechsel
 - lokaler Preset-Wechsel zwischen **Seriös** und **Spielerisch**
-- News-/Archiv-Icon; Ungelesen-Zähler nur bei ungelesenen Meldungen
+- News-/Archiv-Icon mit Lesestand im Tooltip und in der Screenreader-Beschriftung
 - Server-Status im Footer
 - PWA-Installations- und Update-Hinweise
 
@@ -864,7 +864,7 @@ Nutzende sehen:
 - aktuelle Meldung als Overlay auf der Startseite
 - Archiv-Dialog im Header
 - Archiv-Seite unter `/news-archive`
-- Ungelesen-Zähler in der Toolbar nur bei ungelesenen Meldungen
+- Der Tooltip am Megafon zeigt die Anzahl ungelesener und gelesener Meldungen an und lässt Nullwerte aus
 - **Als gelesen markieren** pro ungelesener Archiv-Meldung (Zähler sinkt um 1); gelesene Einträge bleiben als Status **Gelesen** sichtbar
 
 ### 9.2 Interaktionen

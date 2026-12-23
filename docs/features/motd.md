@@ -115,7 +115,7 @@ flowchart TD
 ### 3.8 App-Header
 
 - **Nachrichten-Icon** öffnet Archiv/Übersicht (Sheet, Dialog oder eigene kleine View — Mobile-first).
-- Das **Megafon** zeigt keinen sichtbaren Zähler. Bei ungelesenen Meldungen nennen der Tooltip und die Screenreader-Beschriftung deren Anzahl. Der Archivzugang bleibt auch während des Ladens, bei leerem Archiv und bei einem Fehler der Statusabfrage sichtbar.
+- Das **Megafon** zeigt keinen sichtbaren Zähler. Tooltip und Screenreader-Beschriftung nennen nur die Lesestände mit mindestens einer Meldung. Bei leerem Archiv steht dort allein »News und Archiv«. Die Zahl der gelesenen Meldungen ergibt sich aus der Gesamtzahl abzüglich der ungelesenen Meldungen. Der Archivzugang bleibt auch während des Ladens, bei leerem Archiv und bei einem Fehler der Statusabfrage sichtbar.
 - **Megafon-Hervorhebung:** Solange `getHeaderState.hasActiveOverlay` gilt (aktuelle MOTD noch nicht overlay-dismissed) und die Meldung in dieser Sitzung **weder als Overlay noch im Archiv** gezeigt wurde, erhält das Campaign-Icon eine Primary-Fläche und einen dezenten Puls (ohne Bewegung bei `prefers-reduced-motion`). Der Client vergleicht dafür `getHeaderState.activeOverlay` mit der sitzungsbezogen gemerkten Identität; Reload und eine nachrückende MOTD teilen sich kein bloßes Boolean. Die Hervorhebung ist unabhängig von der Anzahl ungelesener Meldungen.
 - Wenn **kein Archiv-Eintrag** freigegeben und **kein aktives MOTD**: Icon **ausblenden** oder **deaktivieren** mit erklärendem Tooltip (i18n).
 

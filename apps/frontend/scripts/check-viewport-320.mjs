@@ -649,6 +649,64 @@ async function inspectMobileJoinEntry(page) {
     );
 }
 
+async function checkReducedMotionJoin(page, locale) {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const lookup = (url) =>
+    url.pathname.split('/trpc/')[1]?.split(',').includes('quickFeedback.isActive') ?? false;
+  const gate = Promise.withResolvers();
+  await page.route(
+    lookup,
+    async (route) => {
+      await gate.promise;
+      await route.abort('failed');
+    },
+    { times: 1 },
+  );
+  const input = page.locator('#home-session-code-input');
+  await input.fill('ABC123');
+  try {
+    await Promise.all([
+      page.waitForRequest((request) => lookup(new URL(request.url())), { timeout: 5000 }),
+      page.locator('.home-cta--join').click(),
+    ]);
+    const status = page.locator('.home-cta--join[aria-busy="true"]:disabled .home-cta__status');
+    await status.waitFor({ state: 'visible', timeout: 3000 });
+    for (const delay of [0, 400]) {
+      if (delay) await page.waitForTimeout(delay);
+      const visible = await status.evaluate((node) => {
+        const box = node.getBoundingClientRect();
+        const code = document.querySelector('#home-session-code-input').getBoundingClientRect();
+        const button = node.closest('button').getBoundingClientRect();
+        const style = getComputedStyle(node);
+        return (
+          node.textContent.trim().length > 0 &&
+          style.clipPath === 'none' &&
+          style.visibility === 'visible' &&
+          box.height >= parseFloat(style.fontSize) &&
+          box.top >= code.bottom &&
+          box.left >= button.left &&
+          box.right <= button.right &&
+          box.bottom <=
+            Math.min(
+              button.bottom,
+              document.querySelector('footer.app-footer').getBoundingClientRect().top,
+            )
+        );
+      });
+      if (!visible)
+        throw new Error(`Beitrittsstatus bei reduzierter Bewegung verdeckt (${locale})`);
+    }
+  } finally {
+    gate.resolve();
+  }
+  await page.locator('#participant-entry .home-error').waitFor({ state: 'visible', timeout: 5000 });
+  await page.waitForFunction(
+    () => document.activeElement?.id === 'home-session-code-input',
+    undefined,
+    { timeout: 3000 },
+  );
+}
+
 async function learningObjectiveButtonFits(page) {
   const probeName = 'health.openWeightLlmProbe';
   const procedures = (url) => new URL(url).pathname.split('/trpc/')[1]?.split(',') ?? [];
@@ -1047,12 +1105,19 @@ async function main() {
     const { left, right, width } = group.getBoundingClientRect();
     const container = group.parentElement.getBoundingClientRect();
     const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
+    const compactPortrait =
+      matchMedia('(max-width: 599px) and (orientation: portrait)').matches &&
+      container.width >= 20 * rem &&
+      container.width < 24 * rem;
     return {
       options,
+      compactPortrait,
       verticalOverflow:
         document.querySelector('#main-content').scrollHeight -
         document.querySelector('#main-content').clientHeight,
-      oneRow: container.width >= { de: 22, en: 22, fr: 24, it: 24, es: 22 }[locale] * rem,
+      oneRow:
+        compactPortrait ||
+        container.width >= { de: 22, en: 22, fr: 24, it: 24, es: 22 }[locale] * rem,
       centered: Math.abs(left - container.left - (container.right - right)) < 1,
       compact: tabletRow || window.innerWidth < 600 || width < container.width - 1,
       heroGap:
@@ -1072,7 +1137,11 @@ async function main() {
       if (!criticalWidths.has(viewport.width) && locale !== 'de') continue;
 
       const pixel = viewport.label === 'pixel-11-pro-xl';
-      const footerContext = await browser.newContext({ viewport, hasTouch: pixel });
+      const footerContext = await browser.newContext({
+        viewport,
+        hasTouch: pixel,
+        serviceWorkers: 'block',
+      });
       const page = await footerContext.newPage();
       await page.goto(`${BASE_URL}/${locale}/`, {
         waitUntil: 'domcontentloaded',
@@ -1111,16 +1180,17 @@ async function main() {
         hostCheck.compact &&
         hostCheck.options.every(
           ({ height, textFits, startInset, endInset, iconGap }) =>
-            height >= MIN_TARGET_SIZE &&
+            height >= (hostCheck.compactPortrait ? 44 : MIN_TARGET_SIZE) &&
             textFits &&
-            Math.min(startInset, endInset) >= 16 &&
+            Math.min(startInset, endInset) >= (hostCheck.compactPortrait ? 10 : 16) &&
             Math.abs(startInset - first.startInset) < 1 &&
             iconGap > 0 &&
             Math.abs(iconGap - first.iconGap) < 1 &&
             (!hostCheck.oneRow || Math.abs(startInset - endInset) < 1),
         ) &&
         (!pixel ||
-          (hostCheck.verticalOverflow <= 1 &&
+          (hostCheck.heroGap >= 12 &&
+            hostCheck.verticalOverflow <= 1 &&
             hostCheck.options.every(({ bottom }) => bottom <= hostCheck.visibleBottom - 8))) &&
         (viewport.label !== 'ipad-mini-landscape' ||
           (hostCheck.heroGap >= 8 &&
@@ -1141,6 +1211,65 @@ async function main() {
           path: join(ARTIFACT_DIR, `aufgabenwahl-${locale}-${viewport.width}.png`),
         });
         failed += 1;
+      }
+      if (viewport.width === 390) {
+        // Sichtbarer Bereich im Hochformat mit eingeblendeten Browserleisten.
+        await page.setViewportSize({ width: 390, height: 664 });
+        const compact = await page.evaluate(() => {
+          const code = document.querySelector('.home-code-segments__input').getBoundingClientRect();
+          const button = document.querySelector('.home-cta--join').getBoundingClientRect();
+          const footer = document.querySelector('footer.app-footer').getBoundingClientRect();
+          const channels = [...document.querySelectorAll('.home-scenario__option')];
+          return (
+            code.right <= button.left &&
+            code.height >= 44 &&
+            button.height >= 44 &&
+            Math.abs(code.top + code.height / 2 - button.top - button.height / 2) < 1 &&
+            channels.length === 3 &&
+            channels.every((item) => {
+              const box = item.getBoundingClientRect();
+              return (
+                box.height >= 44 &&
+                box.bottom <= footer.top &&
+                box.right <= innerWidth &&
+                item.scrollWidth <= item.clientWidth + 1
+              );
+            })
+          );
+        });
+        if (!compact) {
+          console.error(
+            `Kompakte Code-Eingabe und Kanalwahl (${locale}) bei 390 × 664 nicht vollständig sichtbar`,
+          );
+          failed += 1;
+        }
+      }
+      if (pixel || viewport.width === 390) {
+        await page.emulateMedia({ reducedMotion: 'reduce' });
+        for (const channel of ['quiz', 'qa', 'feedback']) {
+          await page.locator('#home-host-tab-' + channel).click();
+          const card = page.locator('.home-host-stack .home-card:not([hidden])');
+          await card.waitFor({ state: 'visible' });
+          await page.waitForFunction(
+            () => {
+              const activeCard = document.querySelector(
+                '.home-host-stack .home-card:not([hidden])',
+              );
+              const footer = document.querySelector('footer.app-footer');
+              return (
+                activeCard &&
+                footer.getBoundingClientRect().top - activeCard.getBoundingClientRect().bottom >= 16
+              );
+            },
+            undefined,
+            { timeout: 3000 },
+          );
+          checkedStates += 1;
+        }
+      }
+      if (viewport.width === 390) {
+        await checkReducedMotionJoin(page, locale);
+        checkedStates += 1;
       }
       await footerContext.close();
     }
