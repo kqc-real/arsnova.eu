@@ -176,7 +176,9 @@
             @if (isJoining()) {
               <button matButton="filled" class="home-cta home-cta--join" disabled aria-busy="true">
                 <mat-icon class="home-cta__icon home-spin" aria-hidden="true">sync</mat-icon>
-                <span i18n="@@homeJoinCard.connecting">Verbindung wird hergestellt …</span>
+                <span class="home-cta__status" i18n="@@homeJoinCard.connecting"
+                  >Verbindung wird hergestellt …</span
+                >
               </button>
             } @else {
               <button

@@ -141,26 +141,10 @@
 
 @media (max-width: 599px) {
   .home-main {
-    // Die gestapelte Aufgabenwahl braucht mehr Höhe. Bei einer Zeile bleibt
-    // der Platz für größere Abstände auch nach dem Öffnen einer Karte erhalten.
-    --home-extra-space: clamp(0rem, 15svh - 8.625rem, 1.25rem);
+    // Die Abstände bleiben auch beim Öffnen einer Host-Karte stabil.
+    --home-extra-space: clamp(0rem, 15svh - 6.75rem, 2rem);
     padding-block-start: var(--home-extra-space);
     gap: calc(0.75rem + var(--home-extra-space));
-  }
-
-  // Breite der Aufgabenwahl plus je 1rem Seitenabstand.
-  @media (min-width: 24rem) {
-    .home-main:lang(de),
-    .home-main:lang(en),
-    .home-main:lang(es) {
-      --home-extra-space: clamp(0rem, 15svh - 7.875rem, 1.25rem);
-    }
-  }
-
-  @media (min-width: 26rem) {
-    .home-main {
-      --home-extra-space: clamp(0rem, 15svh - 7.875rem, 1.25rem);
-    }
   }
 
   .home-hero-usp--secondary {
@@ -808,8 +792,71 @@
   background-color: var(--mat-button-filled-disabled-container-color);
 }
 
-// Keep the code fields and join target full size on short phone screens.
-@media (max-width: 599px) and (max-height: 840px) {
+@media (max-width: 599px) and (orientation: portrait) {
+  #participant-entry .home-code-prompt {
+    min-height: 0;
+  }
+
+  .home-hero-band .home-media {
+    margin-block-start: 0;
+  }
+
+  .home-hero-band .home-hero-usp-chips {
+    margin-block: 0.25rem 0.625rem;
+  }
+
+  .home-join-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .home-code-entry {
+    flex: 1 1 9.5rem;
+    max-width: none;
+  }
+
+  .home-code-segments {
+    min-height: 2.75rem;
+    gap: 0.25rem;
+  }
+
+  .home-code-segment {
+    border-radius: var(--mat-sys-corner-small);
+  }
+
+  .home-join-submit {
+    flex: 0 0 auto;
+    max-width: 100%;
+    margin-inline: auto;
+  }
+
+  .home-cta--join {
+    min-width: 5.75rem;
+    min-height: 2.75rem;
+    padding-inline: 0.625rem;
+  }
+
+  .home-cta--join:not([aria-busy]) .home-cta__icon {
+    display: none;
+  }
+
+  .home-cta--join[aria-busy] .home-cta__status {
+    position: absolute;
+    clip-path: inset(50%);
+    inline-size: 1px;
+    overflow: hidden;
+  }
+
+  .home-card#participant-entry .home-cta--join.home-cta--armed:not(:disabled) {
+    background-color: transparent;
+    border: 2px solid currentColor;
+    color: var(--mat-sys-tertiary);
+  }
+}
+
+@media (max-width: 599px) and (max-height: 880px) {
   // Auch mit breiten Systemschriften bleibt die französische zweite Zeile bei 443 px zusammen.
   .home-hero:lang(fr) {
     font-size: clamp(1.25rem, 4.5vw, 1.375rem);
@@ -818,10 +865,6 @@
   // The longer footer labels wrap to two lines in the other locales.
   :host.route-home .l-page:first-child:not(:lang(de)) {
     padding-bottom: 0.5rem;
-  }
-
-  .home-main:not(:lang(de)) {
-    gap: 0.625rem;
   }
 
   #participant-entry .home-card__header {
@@ -1688,7 +1731,7 @@
 
 @media (max-width: 599px) {
   .home-host-chooser {
-    gap: 0.625rem;
+    gap: calc(0.65rem + var(--home-extra-space) / 2);
   }
 }
 
@@ -1757,6 +1800,83 @@
     width: 1.5rem;
     height: 1.5rem;
     font-size: 1.5rem;
+  }
+}
+
+// Schmale Displays brauchen Platz für mehrzeilige Texte und Fußleisten.
+@media (width < 26rem) and (orientation: portrait) {
+  .home-main {
+    --home-extra-space: clamp(0rem, 15svh - 7.25rem, 2rem);
+  }
+}
+
+// Bei kurzen Hochformat-Viewports bleibt Platz für die Kanalwahl über der Fußleiste.
+@media (22.5rem <= width < 600px) and (orientation: portrait) and (max-height: 47.5rem) {
+  .home-hero-usp {
+    font: var(--mat-sys-body-medium);
+    line-height: 1.5;
+  }
+  .home-hero-band {
+    padding-inline: 0.375rem;
+  }
+  #participant-entry .home-card__header {
+    padding-block: 0.5rem 0;
+  }
+  #participant-entry .home-card__content {
+    padding-bottom: 0.5rem;
+  }
+  .home-hero-band .home-hero-usp-chips {
+    margin-block: 0 0.375rem;
+  }
+  .home-hero-band .home-hero-usp-chip {
+    padding-inline: 0.25rem;
+  }
+  .home-main {
+    --home-extra-space: clamp(0rem, 15svh - 6.125rem, 0.75rem);
+  }
+  .home-host-chooser {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+  }
+  .home-host-intro {
+    padding: 0;
+    font: var(--mat-sys-title-medium);
+  }
+  .home-preset button {
+    padding-inline: 0.55rem;
+  }
+  .home-preset button mat-icon {
+    display: none;
+  }
+  .home-scenario,
+  .home-host-stack {
+    grid-column: 1 / -1;
+  }
+}
+
+// Auch längere Kanalnamen bei knapper Breite in einer Zeile halten.
+@media (max-width: 599px) and (orientation: portrait) {
+  @container (20rem <= width < 24rem) {
+    .home-scenario__options {
+      grid-template-columns: repeat(3, auto);
+      gap: 0.5rem;
+    }
+    .home-scenario__options .home-scenario__option {
+      min-height: 2.75rem;
+      padding: 0.25rem 0.625rem;
+      font-size: 0.875rem;
+    }
+    .home-scenario__options .home-scenario__option-body {
+      gap: 0.25rem;
+    }
+    .home-scenario__options
+      .home-scenario__option.mat-mdc-outlined-button
+      .home-scenario__option-icon {
+      width: 1.25rem;
+      height: 1.25rem;
+      font-size: 1.25rem;
+    }
   }
 }
 
