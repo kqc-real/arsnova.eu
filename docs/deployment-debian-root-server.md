@@ -771,7 +771,7 @@ Die Compose-Dienste der App und ihrer Replikate lesen die öffentlichen MP4-Date
 
 Vor dem ersten Start im Checkout als Deploy-Benutzer `python3 scripts/videos.py --server` ausführen. Die Erstfassungen werden bei Bedarf aus dem lokal vorhandenen Commit `a39e59359979b59213c198cb9e388480713196f6` übernommen. Fehlt der Commit im Server-Checkout, holt der Abgleich ihn bei Bedarf anhand der festen SHA von `origin` und prüft jede Datei gegen das Manifest. Ist der Commit unerreichbar oder wird ein neuerer Schnitt benötigt, die fehlenden Videos vor dem Release vom Redaktionsrechner veröffentlichen.
 
-Vor dem App-Release die freigegebenen Videos vom Redaktionsrechner mit `npm run videos:publish` bereitstellen. Die [Anleitung zum Video-Deployment](operations/VIDEO-DEPLOYMENT.md) beschreibt die SSH-Ziele, den Probelauf, die Prüfung nach der Freigabe und die automatische Bereinigung mit Rollback-Schutz.
+Der [erste automatische Release](operations/VIDEO-DEPLOYMENT.md#erster-release-auf-beiden-servern) kann die 40 ursprünglichen Filme ohne manuellen Upload übernehmen. Für spätere Schnitte vor dem App-Release die freigegebenen Videos vom Redaktionsrechner mit `npm run videos:publish` bereitstellen. Die [Anleitung zum Video-Deployment](operations/VIDEO-DEPLOYMENT.md) beschreibt die SSH-Ziele, den Probelauf, die Prüfung nach der Freigabe und die automatische Bereinigung mit Rollback-Schutz.
 
 ### 6.2 Umgebungsvariablen (Produktion)
 

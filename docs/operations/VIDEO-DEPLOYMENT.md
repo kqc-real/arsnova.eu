@@ -8,6 +8,14 @@ npm run videos:publish
 
 Der [npm-Befehl](../../package.json) aktualisiert das [Manifest](../../deploy/videos.json), ergänzt das lokale Archiv und überträgt fehlende MP4s an alle eingerichteten Server. **Die App wechselt erst mit dem regulären Deployment auf die neue Fassung.** Der Befehl erzeugt keinen Commit und führt keinen Git-Push aus.
 
+## Erster Release auf beiden Servern
+
+Für den Erstbestand von 40 Filmen nutzt der [Release-Runner](../../scripts/deploy/release.sh) den SSH-Zugang der jeweiligen GitHub-Umgebung. Mit `DEPLOY_ENABLED=true` und `DEPLOY_TARGETS=arm64,amd64` startet der Merge nach `main` nach bestandenen CI-Prüfungen ein Deployment je Architektur. Jeder Host prüft seinen eigenen Bestand, bevor die Replikate umgeschaltet werden.
+
+1. `python3 scripts/videos.py --server` vergleicht die Dateien unter `/home/deploy/arsnova-videos/` mit den SHA-256-Werten aus dem Manifest.
+2. Für fehlende MP4s liest der Abgleich den letzten vollständigen [Video-Commit](https://github.com/kqc-real/arsnova.eu/commit/a39e59359979b59213c198cb9e388480713196f6). Fehlt dieser nach einem Squash-Merge im Server-Checkout, fordert Git den festgelegten Commit von `origin` an. Der Abgleich übernimmt nur Dateien mit passender Prüfsumme. Eine abweichende vorhandene Datei stoppt die Freigabe.
+3. Der Erstimport läuft mit den Rechten des Release-Kontos. Ein lokaler SSH-Zugang zu einem anderen Benutzerkonto und dessen Zwischenablage werden dafür nicht verwendet. **Für spätere Schnitte** muss das für den Upload gewählte SSH-Konto auf jedem Ziel ins Produktionsarchiv schreiben können. Der feste Commit enthält ausschließlich den Erstbestand.
+
 ## Einmal pro Checkout
 
 Python 3, npm, Git und SSH müssen verfügbar sein. Für jeden aktiven Server einen SSH-Alias einrichten und den Hostschlüssel prüfen. Die Anmeldung muss ohne Passwortabfrage funktionieren. Der SSH-Benutzer braucht auf dem Ziel Python 3 und Schreibrechte in `/home/deploy/arsnova-videos/`. Fehlt das Verzeichnis, muss er es anlegen dürfen. Die [Serverinstallation](../deployment-debian-root-server.md#videoarchiv) bindet es schreibgeschützt in die App ein.
@@ -29,7 +37,13 @@ Die Liste mit den aktiven Deployment-Zielen abgleichen. SSH-Zugangsdaten bleiben
 4. **Übertragen.** `npm run videos:publish` ausführen. Für jedes Ziel muss der Befehl die Anzahl hochgeladener und geprüfter Dateien melden. Auch bei null neuen Uploads prüft er die vorhandenen Dateien. Der Server stellt eine neue MP4 erst nach erfolgreichem SHA-256-Abgleich unter ihrem endgültigen Namen bereit.
 5. **App freigeben.** Mit `git diff HEAD -- deploy/videos.json` und `git status --short` die Änderungen kontrollieren. Manifest, Begleitdateien, Player-Verweise und gegebenenfalls Sitemap zusammen committen und pushen. Die MP4s bleiben außerhalb von Git. Vor der Umschaltung prüft der Release das Archiv je Server erneut.
 
-Nach dem App-Deployment die neue Fassung in der App abspielen und die Auslieferung je Ziel prüfen. Beispiel für den oben beschriebenen Schnitt, sobald er veröffentlicht ist:
+## Freigabe auf beiden Domains prüfen
+
+Im GitHub-Actions-Lauf des Merge-Commits müssen die Jobs `Deploy to Server (arm64)` und `Deploy to Server (amd64)` einschließlich des öffentlichen Funktionstests erfolgreich sein. Bei nur einem erfolgreichen Job den Stand der beiden Hosts getrennt prüfen.
+
+Für die vollständige Abnahme auf `arsnova.eu` und `arsnova.click` jeden Manifestpfad unter `/<sprache>/assets/videos/` abrufen. Den Sprachcode dem Dateinamen entnehmen, beispielsweise `fr` bei `peer-instruction-fr-v1.mp4`. Die vollständige MP4 gegen den SHA-256-Wert prüfen, Anfang und Ende als Bytebereiche anfordern und die gleichnamigen WebP- und VTT-Dateien kontrollieren. Die Wiedergabe bis zum Ende prüfen. Der Player soll auf 0:00 pausieren und erneut startbar bleiben.
+
+Beispiel für den oben beschriebenen Schnitt, sobald er veröffentlicht ist:
 
 ```bash
 curl --range 0-15 -D - -o /dev/null https://arsnova.eu/de/assets/videos/moderation-compass/de-v4.mp4
