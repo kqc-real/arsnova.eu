@@ -2942,8 +2942,9 @@ describe('HomeComponent', () => {
       expect(scss).toMatch(
         /\.home-host-session-cta-row__menu-trigger\s*\{[^}]*grid-column:\s*1 \/ -1/,
       );
-      expect(desktopLayout).toMatch(
-        /\.home-sync-entry__form\s*\{[^}]*flex-direction:\s*column[^}]*align-items:\s*stretch/,
+      expect(scss.match(/\.home-sync-entry__form\s*\{/g)).toHaveLength(1);
+      expect(scss).toMatch(
+        /^\.home-sync-entry__form\s*\{[^}]*flex-direction:\s*column[^}]*align-items:\s*stretch/m,
       );
       expect(desktopLayout).toMatch(
         /\.home-join-row\s*\{[^}]*grid-template-columns:\s*minmax\(0,\s*25rem\) auto[^}]*justify-content:\s*start/,

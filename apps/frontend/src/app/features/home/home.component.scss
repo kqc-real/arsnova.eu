@@ -1606,6 +1606,7 @@
 .home-sync-entry__form {
   display: flex;
   flex-direction: column;
+  align-items: stretch;
   gap: 0.65rem;
 }
 
@@ -1628,21 +1629,7 @@
 }
 
 .home-sync-entry__submit {
-  align-self: flex-start;
   min-height: 2.75rem;
-}
-
-@media (min-width: 600px) {
-  .home-sync-entry__form {
-    flex-direction: row;
-    align-items: center;
-    gap: 0.75rem;
-  }
-
-  .home-sync-entry__submit {
-    align-self: stretch;
-    flex: 0 0 auto;
-  }
 }
 
 .home-host-sharing-hint {
@@ -2022,15 +2009,6 @@
     flex: 1 1 auto;
     justify-content: center;
     align-content: center;
-  }
-
-  .home-sync-entry__form {
-    flex-direction: column;
-    align-items: stretch;
-  }
-
-  .home-sync-entry__submit {
-    align-self: stretch;
   }
 }
 
