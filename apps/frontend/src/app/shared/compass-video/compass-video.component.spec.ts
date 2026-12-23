@@ -4,6 +4,7 @@ import { MatDialog } from '@angular/material/dialog';
 import { firstValueFrom } from 'rxjs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { readFileSync, statSync } from 'node:fs';
+import { expectVideoAsset } from '../../testing/video-asset';
 import { SUPPORTED_LOCALES } from '../../core/locale-from-path';
 import { teachingVideos, type VideoTopic } from './teaching-videos';
 import { compassVideos } from './compass-videos';
@@ -30,7 +31,7 @@ describe('CompassVideoComponent', () => {
       expect(clip.file).toMatch(new RegExp('^' + locale + '-v[0-9]+$'));
       const base = 'src/assets/videos/moderation-compass/' + clip.file;
       expect(statSync(base + '.webp').size).toBeGreaterThan(0);
-      expect(statSync(base + '.mp4').size).toBeGreaterThan(0);
+      expectVideoAsset(base);
       const vtt = readFileSync(base + '.vtt', 'utf8');
       const [header, ...cues] = vtt.trim().split(/\n\n/);
       expect(header).toBe('WEBVTT');
@@ -73,7 +74,8 @@ describe('CompassVideoComponent', () => {
     expect(clip.file).toMatch(new RegExp('^teaching/[a-z-]+-' + locale + '-v[0-9]+$'));
     expect(fixture.nativeElement.textContent).toContain(clip.question);
     const base = 'src/assets/videos/' + clip.file;
-    for (const ext of ['mp4', 'webp']) expect(statSync(base + '.' + ext).size).toBeGreaterThan(0);
+    expect(statSync(base + '.webp').size).toBeGreaterThan(0);
+    expectVideoAsset(base);
     const [, ...cues] = readFileSync(base + '.vtt', 'utf8')
       .trim()
       .split(/\n\n/);
@@ -145,7 +147,7 @@ describe('CompassVideoComponent', () => {
     expect(fixture.nativeElement.querySelector('button')).toBeNull();
     fixture.componentRef.setInput('context', 'editor');
     fixture.detectChanges();
-    expect(fixture.nativeElement.textContent).toContain('0:58');
+    expect(fixture.nativeElement.textContent).toContain('0:55');
   });
 
   it('blendet den Einstieg ohne freigegebene Sprachfassung aus', () => {
@@ -166,7 +168,7 @@ describe('CompassVideoComponent', () => {
     fixture.detectChanges();
     const text = fixture.nativeElement.querySelector('button').textContent;
     expect(text).toContain(label);
-    expect(text).toContain('0:58');
+    expect(text).toContain('0:55');
   });
 
   it.each([false, true])(
@@ -206,6 +208,10 @@ describe('CompassVideoComponent', () => {
     fixture.detectChanges();
     expect(document.querySelector('.cover')).toBeNull();
     expect(video.controls).toBe(true);
+    video.currentTime = 55;
+    video.dispatchEvent(new Event('ended'));
+    expect(video.currentTime).toBe(0);
+    expect(play).toHaveBeenCalledOnce();
     expect(document.activeElement).toBe(video);
   });
 

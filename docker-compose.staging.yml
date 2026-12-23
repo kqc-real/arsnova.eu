@@ -31,6 +31,7 @@ x-app: &app
   volumes:
     - ./deploy/staging/app-readiness.mjs:/app/staging-readiness.mjs:ro
     - pdf_worker_socket:/run/pdf-worker:ro
+    - ../arsnova-videos:/app/videos:ro
     - spacy_socket:/run/spacy:ro
   healthcheck:
     test: ['CMD', 'node', '/app/staging-readiness.mjs']

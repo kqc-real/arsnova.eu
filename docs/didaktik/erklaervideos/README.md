@@ -12,6 +12,17 @@ Jedes Thema hat ein eigenes Gemini Notebook. Die Titel verlinken auf die jeweili
 | 6   | [Tempo-Feedback](tempo-feedback/01-quelle.md)               | Wann sollte ich langsamer werden?                        | Einrichtung der Tempo-Abfrage            | [Steuerung](tempo-feedback/02-steuerungs-prompt.md) · [Prüfung](tempo-feedback/03-pruefanweisung.md)               |
 | 7   | [Nachbesprechungsplan](nachbesprechungsplan/01-quelle.md)   | Was sollte ich in der nächsten Veranstaltung aufgreifen? | Gesamtauswertung beim PDF-Download       | [Steuerung](nachbesprechungsplan/02-steuerungs-prompt.md) · [Prüfung](nachbesprechungsplan/03-pruefanweisung.md)   |
 
+## Videoarchiv
+
+Der letzte Git-Stand mit allen 40 MP4s ist `a39e5935`. Neue MP4s liegen außerhalb von Git. Das [Manifest](../../../deploy/videos.json) enthält je Datei den relativen Pfad und die SHA-256-Prüfsumme. WebVTT, WebP und die Metadaten bleiben versioniert. Die Dateipfade unter `apps/frontend/src/assets/videos/` in dieser Anleitung beziehen sich auf die lokale Bearbeitung.
+
+- `npm run videos:sync` ergänzt fehlende Videos für den lokalen Angular-Server. Zuerst wird das Nachbarverzeichnis `../arsnova-videos/` geprüft. Die 40 ursprünglichen Filme lassen sich auch direkt aus dem vorhandenen Git-Commit rekonstruieren.
+- Bei einem flachen Klon oder einem neueren Schnitt mit `npm run videos:sync -- --source /pfad/zum/videoarchiv` ein lokales Archiv angeben. Es enthält die Unterordner `moderation-compass`, `product-overview` und `teaching`. Für die Wiedergabe aus einem bestehenden lokalen Build nach dem Abgleich neu bauen.
+
+### Neue Videofassung veröffentlichen
+
+Nach dem Schnitt und der Prüfung der Begleitdateien `npm run videos:publish` ausführen. Die [Anleitung zum Video-Deployment](../../operations/VIDEO-DEPLOYMENT.md) führt vom Einrichten der SSH-Ziele über einen Versionswechsel bis zur Freigabe und beschreibt die automatische Bereinigung auf beiden Servern.
+
 ## Produktfilm für Lehrkräfte und Moderierende
 
 Der [Produktüberblick](produktueberblick/01-quelle.md) verbindet Quiz, Q&A und Blitzlicht in einer Veranstaltung. Der [Steuerungs-Prompt](produktueberblick/02-steuerungs-prompt.md) ist für das längere Erklärvideo ausgelegt. Die [Prüfanweisung](produktueberblick/03-pruefanweisung.md) enthält das Feedback zum Produktionsplan und die Abnahme des Schnitts.
@@ -39,8 +50,8 @@ Nach dem lokalisierten Build für alle fünf Sprachfassungen den Direktaufruf oh
 1. Nur die jeweilige `01-quelle.md` als Quelle auswählen. Die beiden anderen Dokumente steuern die Produktion. Private Notebook-Links und Rohdateien bleiben außerhalb des Repositories.
 2. Deutsch, Englisch (UK), Französisch, Spanisch und Italienisch einzeln im Studio einstellen. Pro Fassung die Bezeichnungen aus der jeweiligen Sprachtabelle übernehmen. Bei abweichender Sprache der Produzentenanmerkungen die tatsächliche Videoausgabe separat kontrollieren.
 3. Die Szenenfolge gegen die Quelle lesen. Erfundenen Lernerfolg, automatische Diagnosen, nicht belegte Zusicherungen zur Anonymität und zusätzliche Zahlen bereits im Feedback korrigieren.
-4. Jede MP4 unabhängig prüfen. Bild und Sprache müssen zusammenpassen. WebVTT und Transkript aus der abschließend geprüften Tonspur erstellen. Zusätzliche Hinweise zum Beispiel außerhalb des wörtlichen Transkripts platzieren.
-5. Nur freigegebene Sprachfassungen anbieten. Das Video startet erst auf Anforderung. Die Navigation zur ursprünglichen Stelle und das Transkript müssen auch bei einem Ladefehler erreichbar bleiben.
+4. Jede MP4 unabhängig bis zum letzten Bild prüfen. Den Abspann von Gemini Notebook einschließlich der Logoanimation entfernen und dabei den letzten gesprochenen Satz vollständig erhalten. Bild und Sprache müssen zusammenpassen. WebVTT und Transkript aus der abschließend geprüften Tonspur erstellen. Zusätzliche Hinweise zum Beispiel außerhalb des wörtlichen Transkripts platzieren.
+5. Nur freigegebene Sprachfassungen anbieten. Das Video startet erst auf Anforderung. In der App springen Kurzvideos und Produktfilme nach dem Ende auf 0:00 zurück und bleiben pausiert. Die Navigation zur ursprünglichen Stelle und das Transkript müssen auch bei einem Ladefehler erreichbar bleiben.
 
 ## Sprachfassungen der neuen Serie
 

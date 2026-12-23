@@ -468,6 +468,13 @@ jobs:
         if: needs.changes.outputs.docs_only != 'true'
         run: npx tsc -b apps/backend/tsconfig.json && node scripts/fix-esm-imports.mjs
 
+      - name: Check external video inventory
+        if: needs.changes.outputs.docs_only != 'true'
+        run: |
+          python3 scripts/videos.py --check
+          python3 -B scripts/test_videos.py
+          test -z "$(git ls-files 'apps/frontend/src/assets/videos/*.mp4')"
+
       - name: TypeScript compile – frontend
         if: needs.changes.outputs.docs_only != 'true'
         run: npx tsc --project apps/frontend/tsconfig.app.json --noEmit
@@ -2234,10 +2241,16 @@ jobs:
           OPEN_WEIGHT_LLM_ENABLED=false
           EOF
           printf '%s\n' '{"available":true}' > "$RUNNER_TEMP/well-known-smoke.json"
+          mkdir -p "$RUNNER_TEMP/videos/teaching"
+          printf '0123456789' > "$RUNNER_TEMP/videos/teaching/smoke-de-v1.mp4"
           cat > "$RUNNER_TEMP/runtime-smoke.compose.yml" <<'EOF'
           services:
             app:
               volumes:
+                - type: bind
+                  source: ${RUNNER_TEMP}/videos
+                  target: /app/videos
+                  read_only: true
                 - type: bind
                   source: ${RUNNER_TEMP}/well-known-smoke.json
                   target: /app/apps/frontend/dist/.well-known/runtime-smoke.json
@@ -2274,6 +2287,7 @@ jobs:
           "${runtime_compose[@]}" up -d --wait --wait-timeout 180 spacy wordcloud-encoder
           "${runtime_compose[@]}" up -d app
           wait_for_app
+          test "$(curl -fsS --range 2-5 http://127.0.0.1:3000/de/assets/videos/teaching/smoke-de-v1.mp4)" = 2345
           "${runtime_compose[@]}" exec -T app node --input-type=module - --encoder-release true \
             < deploy/text-analysis-readiness.mjs
 

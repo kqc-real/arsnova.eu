@@ -52,6 +52,7 @@ export function openVideoDialog(
           [src]="base + '.mp4'"
           (error)="failed.set(true)"
           (play)="started.set(true)"
+          (ended)="player.currentTime = 0"
           (playing)="failed.set(false)"
           [attr.aria-label]="data.title"
         >

@@ -117,7 +117,11 @@ describe('Frontend-Dateien vor dem SPA-Fallback', () => {
 
     const app = express();
     app.use(createFrontendInstanceMediaRouter(frontendDist, instanceOrigin));
-    app.use(createFrontendStaticFilesRouter(frontendDist, 'de', variantDist));
+    const videos = join(frontendDist, 'fixtures');
+    await mkdir(join(videos, 'teaching'), { recursive: true });
+    await writeFile(join(videos, 'teaching/example-de-v1.mp4'), '0123456789');
+    await writeFile(join(videos, 'teaching/private.txt'), 'private');
+    app.use(createFrontendStaticFilesRouter(frontendDist, 'de', variantDist, videos));
     app.get(/.*/, (_req, res) =>
       res.status(200).type('html').send('<!doctype html><title>App</title>'),
     );
@@ -128,6 +132,23 @@ describe('Frontend-Dateien vor dem SPA-Fallback', () => {
     if (!address || typeof address === 'string') throw new Error('Testserver ohne TCP-Adresse');
     baseUrl = `http://127.0.0.1:${address.port}`;
   });
+
+  it.each(['', '/de', '/en', '/es', '/fr', '/it'])(
+    'liefert externe Videos mit Bytebereichen unter %s/assets/videos',
+    async (prefix) => {
+      const url = baseUrl + prefix + '/assets/videos/teaching/';
+      const file = url + 'example-de-v1.mp4';
+      const head = await fetch(file, { method: 'HEAD' });
+      expect(head.status).toBe(200);
+      expect(head.headers.get('content-type')).toBe('video/mp4');
+      const part = await fetch(file, { headers: { Range: 'bytes=2-5' } });
+      expect(part.status).toBe(206);
+      expect(part.headers.get('content-range')).toBe('bytes 2-5/10');
+      expect(await part.text()).toBe('2345');
+      expect((await fetch(url + 'missing-v1.mp4')).status).toBe(404);
+      expect((await fetch(url + 'private.txt')).status).toBe(404);
+    },
+  );
 
   it('liefert Manifest und Prüfsumme entsprechend der konfigurierten Domain aus', async () => {
     const manifest = await (await fetch(`${baseUrl}${manifestUrl}`)).text();

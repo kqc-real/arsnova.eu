@@ -112,6 +112,17 @@ check_release_smoke() {
   return "$status"
 }
 
+prune_release_videos() {
+  local current_image='' current_sha='' previous_image='' previous_sha=''
+  load_current_deploy_state "$state_dir" current_image current_sha || return 1
+  load_previous_deploy_state "$state_dir" previous_image previous_sha || return 1
+  [[ "$current_sha" == "$DEPLOY_SHA" && "$current_image" == "$DEPLOY_IMAGE" ]] || return 1
+  if [[ "$initial_sha" != "$current_sha" && "$initial_sha" != "$previous_sha" ]]; then
+    return 1
+  fi
+  python3 -B "$root/scripts/prune_videos.py" "$current_sha" "$previous_sha"
+}
+
 restore_release() {
   local current_image='' current_sha='' previous_image='' previous_sha='' action
   read_snapshot "$state_dir/current.state" current_image current_sha || return 1
@@ -161,11 +172,19 @@ case "${DEPLOY_DISABLE_PRIVATE_LLM:-false}" in
   false) ;;
   *) echo 'DEPLOY_DISABLE_PRIVATE_LLM muss true oder false sein.' >&2; exit 1 ;;
 esac
+# Validate public media before changing the serving topology.
+if [[ -f scripts/videos.py ]]; then
+  python3 scripts/videos.py --server
+fi
 if replicas rollback &&
   DEPLOY_REQUIRE_SPACY=true DEPLOY_REQUIRE_ENCODER=true bash "$root/scripts/deploy.sh" &&
   replicas "$target_topology" &&
   check_replica_encoders &&
   check_release_smoke; then
+  # Maintenance must never trigger a rollback of a healthy release.
+  if ! prune_release_videos; then
+    echo 'Warnung: Videoarchiv konnte nicht vollständig bereinigt werden. Deploy-State und Archiv prüfen.' >&2
+  fi
   echo 'Release inklusive Replikat-Readiness und öffentlichem Smoke-Test abgeschlossen.'
   exit 0
 fi

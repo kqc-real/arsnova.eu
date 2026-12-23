@@ -133,6 +133,7 @@ esac
 
 case "$1" in
   up)
+    python3 "$root/scripts/videos.py" --server
     running=$(compose ps --status running --quiet app-a app-b)
     if [[ -n "$running" ]]; then
       check_running_replicas "$(compose ps --status running --quiet "${checked_services[@]}")"

@@ -164,6 +164,18 @@ Danach ist die App lokal unter **http://localhost:4200** erreichbar. Backend, tR
 
 Für den Admin-Bereich (`/admin`) muss in `.env` ein starkes `ADMIN_SECRET` gesetzt sein.
 
+### Erklärvideos abspielen und veröffentlichen
+
+Die MP4-Dateien werden getrennt vom Quellcode gepflegt. Für die Wiedergabe vor dem Start des Frontends oder vor einem lokalen Build mit Python 3 einmal `npm run videos:sync` ausführen. Bei einem flachen Klon oder neueren Videos das [Videoarchiv einbinden](docs/didaktik/erklaervideos/README.md#videoarchiv). Untertitel, Vorschaubilder und Transkripte sind im Checkout enthalten.
+
+**Video-Deployment** für vorbereitete Fassungen im Projektverzeichnis ausführen:
+
+```bash
+npm run videos:publish
+```
+
+Die [Anleitung zum Video-Deployment](docs/operations/VIDEO-DEPLOYMENT.md) erklärt die einmalige Einrichtung beider SSH-Ziele, den lokalen Probelauf und den anschließenden App-Release.
+
 ### Optional: lokale Text-KI (Qwen3-4B)
 
 Die Text-KI ist **kein** Pflichtbestandteil des Schnellstarts. Quiz, Q&A und Blitzlicht laufen ohne Modell, ohne Hugging-Face-Download und ohne SSH-Zugang zu einem Inferenzserver. Forks und Clones ohne Schlüssel werden dadurch nicht blockiert.

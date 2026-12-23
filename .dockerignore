@@ -9,3 +9,6 @@ docs
 coverage
 .env
 .env.*
+
+# Public videos are stored separately from source and image layers.
+apps/frontend/src/assets/videos/**/*.mp4

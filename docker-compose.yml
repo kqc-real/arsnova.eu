@@ -72,6 +72,7 @@ services:
       - spacy_socket:/run/spacy:ro
       - wordcloud_encoder_socket:/run/wordcloud-encoder:ro
       - open_weight_llm_socket:/run/open-weight-llm:ro
+      - ./apps/frontend/src/assets/videos:/app/videos:ro
     depends_on:
       open-weight-llm:
         condition: service_healthy

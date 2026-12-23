@@ -312,6 +312,10 @@ Artifacts findest du in einem Run unter: **Actions → CI-Run öffnen → Artifa
 | `trivy-fs-report`         | `trivy-fs`         | SARIF-Report (`trivy-fs.sarif`)                                                                       | 7 Tage    |
 | `trivy-image-report`      | `trivy-image`      | SARIF-Report (`trivy-image.sarif`)                                                                    | 7 Tage    |
 
+### Videoarchiv prüfen
+
+`python3 scripts/videos.py --check` vergleicht das Manifest mit Untertiteln und Postern. `python3 -B scripts/test_videos.py` prüft den Abgleich, die Übertragung an zwei lokale Testziele, Wiederholungen, abgebrochene und beschädigte Uploads und den lokalen Probelauf. Die Tests prüfen in temporären Verzeichnissen auch die 30-Tage-Frist, die numerische Versionsfolge, den Rollback-Schutz und die Sperre bei parallelen Uploads. Sie benötigen keinen SSH-Zugang. `node --test scripts/deploy/deploy-by-digest.test.mjs` prüft die Bereinigung im Release-Ablauf beider Architekturen einschließlich fehlgeschlagener Freigaben. Die Frontend-Tests prüfen die Zuordnung aller Filme und bei lokalen MP4s deren Prüfsummen. Ohne MP4s müssen Tests und lokalisierter Build ebenfalls bestehen. Der Backend-Test `frontendStaticFiles.test.ts` prüft GET mit Bytebereich, HEAD und 404 unter allen fünf Sprachpräfixen sowie am Root. Der Container-Test in CI verwendet eine temporäre Datei im schreibgeschützten Volume. Für die Prüfung mit echten Filmen gilt die [Anleitung zum Video-Deployment](operations/VIDEO-DEPLOYMENT.md).
+
 ### Produktions-/Deploy-Checks
 
 Der HTTP-Smoke `npm run verify:production-serving -- https://<domain>` erwartet

@@ -10,6 +10,7 @@ export function createFrontendStaticFilesRouter(
   frontendDist: string,
   fallbackLocale?: string,
   instanceDist?: string,
+  videoDirectory = '/app/videos',
 ): express.Router {
   const router = express.Router();
   const options: Parameters<typeof express.static>[1] = {
@@ -19,6 +20,11 @@ export function createFrontendStaticFilesRouter(
       }
     },
   };
+  // The shared read-only volume holds only public, versioned MP4s.
+  router.use(
+    /^\/(?:(?:de|en|fr|es|it)\/)?assets\/videos(?=\/[a-z-]+\/[a-z0-9-]+-v[1-9]\d*\.mp4$)/,
+    express.static(videoDirectory, { index: false, redirect: false }),
+  );
   if (instanceDist) router.use(express.static(instanceDist));
   if (fallbackLocale) {
     router.use('/assets', express.static(join(frontendDist, fallbackLocale, 'assets'), options));

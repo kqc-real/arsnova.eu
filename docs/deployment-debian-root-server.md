@@ -765,6 +765,14 @@ Für Status und Logs `./scripts/prod-compose.sh ps` und
 Neuinstallation zuerst die Umgebung anlegen und dann den Digest-Deploy
 aus Abschnitt 7 ausführen.
 
+#### Videoarchiv
+
+Die Compose-Dienste der App und ihrer Replikate lesen die öffentlichen MP4-Dateien aus `../arsnova-videos/` neben dem Checkout. Bei der Standardinstallation ist das `/home/deploy/arsnova-videos/`. Im Container ist der Pfad schreibgeschützt unter `/app/videos` eingebunden. Die lokalisierten URLs bleiben gleich. Das Verzeichnis darf ausschließlich freigegebene Filme enthalten.
+
+Vor dem ersten Start im Checkout als Deploy-Benutzer `python3 scripts/videos.py --server` ausführen. Die Erstfassungen werden bei Bedarf aus dem lokal vorhandenen Commit `a39e59359979b59213c198cb9e388480713196f6` übernommen. Fehlt der Commit im Server-Checkout, holt der Abgleich ihn bei Bedarf anhand der festen SHA von `origin` und prüft jede Datei gegen das Manifest. Ist der Commit unerreichbar oder wird ein neuerer Schnitt benötigt, die fehlenden Videos vor dem Release vom Redaktionsrechner veröffentlichen.
+
+Vor dem App-Release die freigegebenen Videos vom Redaktionsrechner mit `npm run videos:publish` bereitstellen. Die [Anleitung zum Video-Deployment](operations/VIDEO-DEPLOYMENT.md) beschreibt die SSH-Ziele, den Probelauf, die Prüfung nach der Freigabe und die automatische Bereinigung mit Rollback-Schutz.
+
 ### 6.2 Umgebungsvariablen (Produktion)
 
 Klonen und Konfiguration als `deploy` anlegen. Bei einem Fork die URL des
