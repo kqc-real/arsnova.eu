@@ -16,8 +16,8 @@ Jedes Thema hat ein eigenes Gemini Notebook. Die Titel verlinken auf die jeweili
 
 Der letzte Git-Stand mit allen 40 MP4s ist `a39e5935`. Neue MP4s liegen außerhalb von Git. Das [Manifest](../../../deploy/videos.json) enthält je Datei den relativen Pfad und die SHA-256-Prüfsumme. WebVTT, WebP und die Metadaten bleiben versioniert. Die Dateipfade unter `apps/frontend/src/assets/videos/` in dieser Anleitung beziehen sich auf die lokale Bearbeitung.
 
-- `npm run videos:sync` ergänzt fehlende Videos für den lokalen Angular-Server. Zuerst wird das Nachbarverzeichnis `../arsnova-videos/` geprüft. Die 40 ursprünglichen Filme lassen sich auch direkt aus dem vorhandenen Git-Commit rekonstruieren.
-- Bei einem flachen Klon oder einem neueren Schnitt mit `npm run videos:sync -- --source /pfad/zum/videoarchiv` ein lokales Archiv angeben. Es enthält die Unterordner `moderation-compass`, `product-overview` und `teaching`. Für die Wiedergabe aus einem bestehenden lokalen Build nach dem Abgleich neu bauen.
+- `npm run videos:sync` ergänzt fehlende Videos für den lokalen Angular-Server. Zuerst wird das Nachbarverzeichnis `../arsnova-videos/` geprüft. Die 40 ursprünglichen Filme lassen sich auch direkt aus dem Git-Commit rekonstruieren. Fehlt der Commit etwa in einem Single-Branch-Klon, holt der Abgleich ihn bei Bedarf einmalig von `origin` und prüft die Dateien gegen das Manifest.
+- Bei einem unerreichbaren Commit oder einem neueren Schnitt mit `npm run videos:sync -- --source /pfad/zum/videoarchiv` ein lokales Archiv angeben. Es enthält die Unterordner `moderation-compass`, `product-overview` und `teaching`. Für die Wiedergabe aus einem bestehenden lokalen Build nach dem Abgleich neu bauen.
 
 ### Neue Videofassung veröffentlichen
 

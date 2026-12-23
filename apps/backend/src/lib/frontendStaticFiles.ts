@@ -20,16 +20,16 @@ export function createFrontendStaticFilesRouter(
       }
     },
   };
-  // The shared read-only volume holds only public, versioned MP4s.
-  router.use(
-    /^\/(?:(?:de|en|fr|es|it)\/)?assets\/videos(?=\/[a-z-]+\/[a-z0-9-]+-v[1-9]\d*\.mp4$)/,
-    express.static(videoDirectory, { index: false, redirect: false }),
-  );
   if (instanceDist) router.use(express.static(instanceDist));
   if (fallbackLocale) {
     router.use('/assets', express.static(join(frontendDist, fallbackLocale, 'assets'), options));
   }
   router.use(express.static(frontendDist, options));
+  // Prefer current image assets, then fall back to archived media for open tabs.
+  router.use(
+    /^\/(?:(?:de|en|fr|es|it)\/)?assets\/videos(?=\/[a-z-]+\/[a-z0-9-]+-v[1-9]\d*\.(?:mp4|vtt|webp)$)/,
+    express.static(videoDirectory, { index: false, redirect: false }),
+  );
   router.get([staticDirectory, staticExtension], (_req, res) => {
     res.set('Cache-Control', 'no-store').status(404).end();
   });

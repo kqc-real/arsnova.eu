@@ -14,16 +14,17 @@ def digest(data):
     return hashlib.sha256(data).hexdigest()
 
 
-def validate(manifest):
+def validate(manifest, *, sidecars=False):
     for name, checksum in manifest.items():
-        if not re.fullmatch(r'[a-z-]+/[a-z0-9-]+-v[1-9][0-9]*\.mp4', name):
+        suffix = r'(?:mp4|vtt|webp)' if sidecars else 'mp4'
+        if not re.fullmatch(r'[a-z-]+/[a-z0-9-]+-v[1-9][0-9]*\.' + suffix, name):
             raise ValueError(f'Ungültiger Videoname: {name}')
         if not re.fullmatch('[a-f0-9]{64}', checksum):
             raise ValueError(f'Ungültige Prüfsumme: {name}')
 
 
-def sync_archive(target, manifest, load, public=False):
-    validate(manifest)
+def sync_archive(target, manifest, load, public=False, *, sidecars=False):
+    validate(manifest, sidecars=sidecars)
     if target.is_symlink():
         raise ValueError(f'Kein Symlink erlaubt: {target}')
     missing = []

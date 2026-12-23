@@ -60,7 +60,8 @@ def prune(store, state, current, rollback, now):
                 older[int(match[2])] = (name, info)
         previous = max(older, default=None)
         for number, (name, info) in older.items():
-            since = max(retired.get(name, now), int(info.st_mtime))
+            # Manual rollback can reactivate a file without running prune.
+            since = now if name in rollback else max(retired.get(name, now), int(info.st_mtime))
             pending[name] = since
             if number != previous and name not in rollback and now - since >= GRACE:
                 candidates.append((name, info))
@@ -69,6 +70,10 @@ def prune(store, state, current, rollback, now):
         file = store / name
         if not os.path.samestat(info, file.lstat()):
             raise ValueError(f'Datei während der Prüfung gewechselt: {name}')
+        for suffix in ('.vtt', '.webp'):
+            sidecar = file.with_suffix(suffix)
+            if not sidecar.is_symlink() and sidecar.is_file():
+                sidecar.unlink()
         file.unlink()
         del pending[name]
         print(f'Videoarchiv entfernt {name} ({info.st_size} Bytes)', flush=True)

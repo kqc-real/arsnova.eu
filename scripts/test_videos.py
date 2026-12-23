@@ -137,6 +137,40 @@ class VideoSyncTest(unittest.TestCase):
         self.assertEqual(manifest.read_text(), '{}')
 
     @patch('videos.subprocess.run')
+    def test_local_sync_fetches_missing_snapshot_once_without_archive(self, run):
+        name = 'teaching/test-local-v1.mp4'
+        run.side_effect = [
+            Mock(returncode=1),
+            Mock(returncode=0),
+            Mock(returncode=0, stdout=b'original'),
+        ]
+        with patch.object(videos, 'STORE', self.store), patch.object(videos, 'ASSETS', self.source):
+            for _ in range(2):
+                videos.sync(self.source, None, {name: videos.digest(b'original')})
+        self.assertEqual(run.call_count, 3)
+        self.assertEqual(
+            run.call_args_list[1].args[0],
+            ['git', 'fetch', '--no-tags', '--no-write-fetch-head', 'origin', videos.SNAPSHOT],
+        )
+        self.assertEqual((self.source / name).read_bytes(), b'original')
+
+    def test_import_only_marks_success_and_does_not_restore_pruned_files(self):
+        manifest = self.source / 'legacy.json'
+        manifest.write_text(json.dumps(self.manifest))
+        with (
+            patch.object(videos, 'STORE', self.store),
+            patch.object(videos, 'LEGACY_MANIFEST', manifest),
+            patch('videos.snapshot_reader') as reader,
+        ):
+            reader.return_value.side_effect = [b'wrong', b'original']
+            with self.assertRaises(ValueError):
+                videos.import_predecessors()
+            videos.import_predecessors()
+            (self.store / self.name).unlink()
+            videos.import_predecessors()
+            self.assertFalse((self.store / self.name).exists())
+
+    @patch('videos.subprocess.run')
     def test_server_fetches_pinned_snapshot_only_for_missing_media(self, run):
         run.side_effect = [
             Mock(returncode=1),
@@ -212,6 +246,26 @@ class VideoRetentionTest(unittest.TestCase):
         self.prune(self.end + 1)
         for file in [self.active, self.previous, self.rollback, future, other, link]:
             self.assertTrue(file.exists())
+
+    def test_manual_rollback_without_prune_restarts_grace_on_next_switch(self):
+        day = 86400
+        v1 = self.add('it-v1')
+        v2 = self.add('it-v2')
+        self.active, self.rollback = v2, v1
+        self.prune(self.start)
+        sidecars = [v1.with_suffix(ext) for ext in ('.vtt', '.webp')]
+        for file in sidecars:
+            file.write_bytes(b'old')
+        # Day 28: manual rollback to v1 does not run cleanup.
+        self.active = self.add('it-v3')
+        self.prune(self.start + 29 * day)
+        self.rollback = self.active
+        for elapsed in (31 * day, 59 * day - 1):
+            self.prune(self.start + elapsed)
+            self.assertTrue(all(f.exists() for f in [v1, *sidecars]))
+        self.prune(self.start + 59 * day)
+        self.assertTrue(all(not f.exists() for f in [v1, *sidecars]))
+        self.assertTrue(v2.exists())
 
     def test_reactivation_restarts_grace_period(self):
         self.prune(self.start)

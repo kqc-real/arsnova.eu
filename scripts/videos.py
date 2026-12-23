@@ -16,6 +16,8 @@ STORE = ROOT.parent / 'arsnova-videos'
 MANIFEST = ROOT / 'deploy/videos.json'
 # Last snapshot before untracking MP4s. Only used for missing original files.
 SNAPSHOT = 'a39e59359979b59213c198cb9e388480713196f6'
+LEGACY_SNAPSHOT = 'fcaa7efb96a5c9989891263edeeab0325dc17633'
+LEGACY_MANIFEST = ROOT / 'deploy/videos-legacy.json'
 
 
 def inventory():
@@ -27,25 +29,24 @@ def inventory():
     return names
 
 
-def sync(target, source, manifest):
-    def load(name):
-        if source:
-            return (source / name).read_bytes()
-        if target == ASSETS and (STORE / name).is_file():
-            return (STORE / name).read_bytes()
+def snapshot_reader(snapshot):
+    ready = False
+
+    def read(name):
+        nonlocal ready
         # A squash merge may leave the original videos outside the server's main history.
         if (
-            target == STORE
+            not ready
             and subprocess.run(
-                ['git', 'cat-file', '-e', f'{SNAPSHOT}^{{commit}}'],
+                ['git', 'cat-file', '-e', f'{snapshot}^{{commit}}'],
                 cwd=ROOT,
                 stderr=subprocess.DEVNULL,
                 check=False,
             ).returncode
         ):
-            print(f'Videoarchiv: hole einmalig den ursprünglichen Stand {SNAPSHOT}.', flush=True)
+            print(f'Videoarchiv: hole einmalig den ursprünglichen Stand {snapshot}.', flush=True)
             fetch = subprocess.run(
-                ['git', 'fetch', '--no-tags', '--no-write-fetch-head', 'origin', SNAPSHOT],
+                ['git', 'fetch', '--no-tags', '--no-write-fetch-head', 'origin', snapshot],
                 cwd=ROOT,
                 check=False,
             )
@@ -53,8 +54,9 @@ def sync(target, source, manifest):
                 raise ValueError(
                     f'Video-Commit nicht erreichbar. {name} aus dem Archiv bereitstellen.'
                 )
+        ready = True
         result = subprocess.run(
-            ['git', 'show', f'{SNAPSHOT}:{ASSETS.relative_to(ROOT)}/{name}'],
+            ['git', 'show', f'{snapshot}:apps/frontend/src/assets/videos/{name}'],
             cwd=ROOT,
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
@@ -63,6 +65,29 @@ def sync(target, source, manifest):
         if result.returncode:
             raise ValueError(f'{name} fehlt. Videoarchiv mit --source angeben.')
         return result.stdout
+
+    return read
+
+
+def import_predecessors():
+    # Do not resurrect expired versions on subsequent releases.
+    marker = STORE / f'.imported-{LEGACY_SNAPSHOT}'
+    if marker.is_file():
+        return
+    files = json.loads(LEGACY_MANIFEST.read_text())
+    sync_archive(STORE, files, snapshot_reader(LEGACY_SNAPSHOT), public=True, sidecars=True)
+    marker.touch(exist_ok=False)
+
+
+def sync(target, source, manifest):
+    read = snapshot_reader(SNAPSHOT)
+
+    def load(name):
+        if source:
+            return (source / name).read_bytes()
+        if target == ASSETS and (STORE / name).is_file():
+            return (STORE / name).read_bytes()
+        return read(name)
 
     sync_archive(target, manifest, load, public=target == STORE)
 
@@ -183,7 +208,9 @@ def main():
     elif args.server or args.publish:
         os.umask(0o022)
         sync(STORE, ASSETS if args.publish else args.source, manifest)
-        if args.publish:
+        if args.server:
+            import_predecessors()
+        else:
             publish(targets, manifest)
     elif not (args.check or args.update):
         sync(ASSETS, args.source, manifest)
