@@ -7458,7 +7458,20 @@ export const TempoTrendSchema = z.object({
 });
 export type TempoTrend = z.infer<typeof TempoTrendSchema>;
 
+export const QUICK_FEEDBACK_QUESTION_MAX_LENGTH = 300;
+export const QuickFeedbackQuestionSchema = z
+  .string()
+  .trim()
+  .min(1)
+  .max(QUICK_FEEDBACK_QUESTION_MAX_LENGTH);
+export const UpdateQuickFeedbackQuestionInputSchema = z.object({
+  sessionCode: z.string().trim().length(6),
+  question: QuickFeedbackQuestionSchema.nullable(),
+  lockVersion: z.number().int().nonnegative(),
+});
+
 export const CreateQuickFeedbackInputSchema = z.object({
+  question: QuickFeedbackQuestionSchema.optional(),
   type: QuickFeedbackTypeEnum,
   sessionCode: z.string().trim().length(6),
   showLiveResults: z.boolean().optional(),
@@ -7466,6 +7479,7 @@ export const CreateQuickFeedbackInputSchema = z.object({
 export type CreateQuickFeedbackInput = z.infer<typeof CreateQuickFeedbackInputSchema>;
 
 export const UpdateQuickFeedbackTypeInputSchema = z.object({
+  question: QuickFeedbackQuestionSchema.optional(),
   sessionCode: z.string().trim().length(6),
   type: QuickFeedbackTypeEnum,
 });
@@ -7486,6 +7500,11 @@ export const CreateQuickFeedbackOutputSchema = z.object({
 export type CreateQuickFeedbackOutput = z.infer<typeof CreateQuickFeedbackOutputSchema>;
 
 export const QuickFeedbackVoteInputSchema = z.object({
+  /** Displayed round for standard votes. Legacy clients and tempo omit it. */
+  currentRound: z.number().int().min(1).max(2).optional(),
+  /** Identifies one run across both rounds. Absent for legacy snapshots and clients. */
+  runId: z.uuid().optional(),
+  questionId: z.uuid().optional(),
   sessionCode: z.string().trim().length(6),
   voterId: z.string().uuid(),
   value: z.string().trim().min(1).max(64),
@@ -7508,6 +7527,11 @@ export const QuickFeedbackIsActiveOutputSchema = z.object({
 export type QuickFeedbackIsActiveOutput = z.infer<typeof QuickFeedbackIsActiveOutputSchema>;
 
 export const QuickFeedbackResultSchema = z.object({
+  /** Identifies one run across both rounds. Absent for legacy snapshots and clients. */
+  runId: z.uuid().optional(),
+  question: QuickFeedbackQuestionSchema.optional(),
+  questionId: z.uuid().optional(),
+  questionFrozen: z.boolean().optional(),
   type: QuickFeedbackTypeEnum,
   locked: z.boolean(),
   /** Monotoner Stand aller Sperrstatus-Änderungen; schützt Clients vor verspäteten Snapshots. */
@@ -7522,6 +7546,10 @@ export const QuickFeedbackResultSchema = z.object({
   round1Total: z.number().int().optional(),
   opinionShift: OpinionShiftSchema.optional(),
   tempoTrend: TempoTrendSchema.optional(),
+});
+/** The edit lock can reveal a hidden deviation from the default tempo. */
+export const QuickFeedbackAudienceResultSchema = QuickFeedbackResultSchema.omit({
+  questionFrozen: true,
 });
 export type QuickFeedbackResult = z.infer<typeof QuickFeedbackResultSchema>;
 

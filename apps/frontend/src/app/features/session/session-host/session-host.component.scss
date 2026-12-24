@@ -929,15 +929,11 @@
     padding-inline: 0.5rem;
     padding-block: 0;
     justify-content: center;
+    gap: 0;
   }
 
-  .session-host__channel-visibility-action .mdc-button__label {
-    display: inline-flex;
-    flex-direction: row;
-    flex-wrap: nowrap;
-    align-items: center;
-    justify-content: center;
-    gap: 0.35rem;
+  .session-host__channel-visibility-action > mat-icon {
+    margin: 0;
   }
 
   .session-host__channel-visibility-label {
@@ -9044,5 +9040,79 @@ $round2-color: var(--mat-sys-primary);
 
   p {
     margin-block: 0.25rem;
+  }
+}
+
+.session-host:has(.compact-feedback) .session-host__channel-visibility-action {
+  background: var(--mat-sys-surface-container);
+}
+@media (max-width: 599px) and (max-height: 720px) {
+  .session-host:has(.compact-feedback) {
+    --session-host-zone-gap: 0.375rem;
+    --session-host-channel-tabs-offset: 0.375rem;
+  }
+}
+@media (min-width: 600px) and (max-height: 800px) {
+  .session-host:has(.compact-feedback) {
+    --session-host-zone-gap: 0.45rem;
+    --session-host-channel-tabs-offset-immersive: 0.25rem;
+  }
+  .compact-feedback .session-host__live-banner {
+    padding-block: 0.4rem;
+  }
+}
+.session-host__exit-anchor.session-host__exit-anchor--feedback {
+  justify-content: center;
+  align-items: center;
+  flex-direction: row;
+  flex-wrap: nowrap;
+}
+.session-host__channel-panel--feedback {
+  --app-live-channel-max-width: 48rem;
+  scroll-padding-bottom: 6rem;
+}
+@media (max-width: 599px) {
+  .session-host__channel-nav .session-host__more-actions.session-host__exit-anchor-button,
+  .session-host__exit-anchor--feedback
+    .session-host__more-actions.session-host__exit-anchor-button {
+    width: 3rem;
+    flex: 0 0 3rem;
+    min-width: 0;
+    padding: 0;
+    span {
+      display: none;
+    }
+    mat-icon {
+      margin: 0;
+    }
+  }
+  .compact-feedback .session-host__live-code-block {
+    display: flex;
+    flex-flow: row wrap;
+    align-items: center;
+    gap: 0.5rem;
+  }
+  .compact-feedback .session-host__live-banner {
+    padding-block: 0.3rem;
+  }
+}
+
+.session-host__exit-anchor.session-host__exit-anchor--empty {
+  display: none;
+}
+.session-host__feedback-closed {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  min-height: 36svh;
+  text-align: center;
+  gap: 1.25rem;
+  h2 {
+    margin: 0;
+    font: var(--mat-sys-headline-small);
+  }
+  button {
+    min-height: 3rem;
+    height: auto;
   }
 }

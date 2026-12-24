@@ -22,36 +22,58 @@ In der **UI** heißt der Modus **Blitzlicht** ([ADR-0010](../architecture/decisi
 - **Host:** Mutationen und Host-Abfragen erwarten das Session-Host-Token über `x-host-token`. Ein Header `x-feedback-host-token` wird nicht gelesen.
 - **Teilnehmende, Schreiben:** `vote` und `leaveTempo` prüfen die Session, den offenen Kanal und die Teilnehmer-Capability.
 - **Teilnehmende, Lesen:** `results` und `onResults` prüfen die Session, den Kanalzustand und die öffentliche Ergebnisfreigabe. Sie verlangen keine Teilnehmer-Capability.
-- Geschützt bleiben host-only Aktionen wie `changeType`, `setLiveResults`, `toggleLock`, `reset`, `end` oder `startSecondRound`.
+- Geschützt bleiben host-only Aktionen wie `setQuestion`, `changeType`, `setLiveResults`, `toggleLock`, `reset`, `end` oder `startSecondRound`.
 - Die frühere Trennung über ein Feedback-Host-Token steht historisch in [ADR-0019](../architecture/decisions/0019-host-hardening-and-owner-bound-session-access.md), Abschnitt 3. Story 8.10 hat sie aufgehoben.
 
 ---
 
 ## Procedures (`quickFeedback.*`)
 
-| Procedure          | Art          | Kurzbeschreibung                                                                                                                                             |
-| ------------------ | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `create`           | Mutation     | Neue Runde in einer bestehenden Session; `sessionCode` ist erforderlich                                                                                      |
-| `changeType`       | Mutation     | Formatwechsel im laufenden Code-Kontext; setzt Verteilung/Zähler zurück                                                                                      |
-| `setLiveResults`   | Mutation     | Ändert die öffentliche Live-Freigabe der Verteilung ohne Stimmen oder Runde zurückzusetzen                                                                   |
-| `reset`            | Mutation     | Stimmen und Runden-Metadaten zurücksetzen, Format bleibt                                                                                                     |
-| `end`              | Mutation     | Redis-Keys der Session-Runde entfernen; nicht identisch mit `session.end`                                                                                    |
-| `toggleLock`       | Mutation     | Abstimmung sperren / entsperren (`locked`)                                                                                                                   |
-| `startDiscussion`  | Mutation     | Runde 1 einfrieren (API-Name „Discussion“); UI: **Vergleichsrunde** vorbereiten ([ADR-0010](../architecture/decisions/0010-blitzlicht-as-core-live-mode.md)) |
-| `startSecondRound` | Mutation     | Zweite Abstimmung öffnen (`currentRound = 2`)                                                                                                                |
-| `isActive`         | Query        | Prüft ein sessiongebundenes Blitzlicht und liefert die Routing-Metadaten der Session                                                                         |
-| `vote`             | Mutation     | Teilnehmer-Stimme (`voterId`, `value`); klassische Formate einmal pro Runde, `TEMPO` mutable mit Wechsel und Re-Tap-Entfernen                                |
-| `results`          | Query        | Aktueller `QuickFeedbackResult` inkl. berechneter Verschiebung (Runde 2) und optionaler `tempoTrend`                                                         |
-| `hostResults`      | Query        | Host-Snapshot mit Host-Autorisierung                                                                                                                         |
-| `onResults`        | Subscription | Pollt Redis und liefert bei Änderung neuen Snapshot; endet, wenn Redis-Snapshot fehlt oder ein Session-Kanal geschlossen ist                                 |
-| `onHostResults`    | Subscription | Host-Subscription mit Host-Autorisierung                                                                                                                     |
+| Procedure          | Art          | Kurzbeschreibung                                                                                                                                                         |
+| ------------------ | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `create`           | Mutation     | Neue Runde in einer bestehenden Session; `sessionCode` ist erforderlich                                                                                                  |
+| `changeType`       | Mutation     | Formatwechsel im laufenden Code-Kontext; setzt Verteilung/Zähler zurück                                                                                                  |
+| `setLiveResults`   | Mutation     | Ändert die öffentliche Live-Freigabe der Verteilung ohne Stimmen oder Runde zurückzusetzen                                                                               |
+| `reset`            | Mutation     | Stimmen und Runden-Metadaten zurücksetzen, Format bleibt                                                                                                                 |
+| `end`              | Mutation     | Redis-Keys der Session-Runde entfernen; nicht identisch mit `session.end`                                                                                                |
+| `setQuestion`      | Mutation     | Optionale Frage bis 300 Zeichen vor der ersten bewussten Stimme setzen oder entfernen.                                                                                   |
+| `toggleLock`       | Mutation     | Abstimmung sperren / entsperren (`locked`), beim Zurückkehren aus der Vergleichsvorbereitung Runde 1 fortsetzen                                                          |
+| `startDiscussion`  | Mutation     | Runde 1 einfrieren (API-Name „Discussion“); UI: **Vergleichsrunde** vorbereiten ([ADR-0010](../architecture/decisions/0010-blitzlicht-as-core-live-mode.md))             |
+| `startSecondRound` | Mutation     | Zweite Abstimmung öffnen (`currentRound = 2`)                                                                                                                            |
+| `isActive`         | Query        | Prüft ein sessiongebundenes Blitzlicht und liefert die Routing-Metadaten der Session                                                                                     |
+| `vote`             | Mutation     | Teilnehmer-Stimme (`voterId`, `value`, bei gesetzter Frage aktuelle `questionId`); klassische Formate einmal pro Runde, `TEMPO` mutable mit Wechsel und Re-Tap-Entfernen |
+| `results`          | Query        | Aktueller `QuickFeedbackResult` inkl. berechneter Verschiebung (Runde 2) und optionaler `tempoTrend`                                                                     |
+| `hostResults`      | Query        | Host-Snapshot mit Host-Autorisierung                                                                                                                                     |
+| `onResults`        | Subscription | Pollt Redis und liefert bei Änderung neuen Snapshot; endet, wenn Redis-Snapshot fehlt oder ein Session-Kanal geschlossen ist                                             |
+| `onHostResults`    | Subscription | Host-Subscription mit Host-Autorisierung                                                                                                                                 |
 
 Eingaben/Ausgaben: Zod-Schemas in `@arsnova/shared-types` (z. B. `QuickFeedbackVoteInputSchema`, `QuickFeedbackResultSchema`).
 Aktuelle Formate: `MOOD`, `YESNO`, `YESNO_BINARY`, `TRUEFALSE_UNKNOWN`, `STARS`, `ABCD`, `TEMPO`.
 
 **Abgrenzung zu UI-Presets:** Blitzlicht-Ergebnisse enthalten kein globales UI-Theme und kein UI-Preset. Host-, Vote- und Present-Clients behalten ihre lokalen Browserwerte aus `ThemePresetService` auf `/session/:code/vote`.
 
+### Frage setzen und Stimmen zuordnen
+
+- `create` und `changeType` akzeptieren optional `question` (nach dem Trimmen 1 bis 300 Zeichen). Für den Sofortstart ohne Frage lässt der Host das Feld bei `create` weg.
+- `setQuestion` erwartet `sessionCode`, die zuletzt gelesene `lockVersion` und `question`. Mit `null` entfernt der Host die Frage. Beim Setzen vergibt der Server eine neue `questionId`. Der Text ist auch bei verdeckter Verteilung öffentlich.
+- `vote` übermittelt die aktuelle `questionId` aus dem Ergebnis, bei einer Runde ohne Frage entfällt das Feld. Bei abweichender ID oder veralteter Bearbeitungsversion antwortet der Server mit `CONFLICT`. Clients laden den aktuellen Stand neu, bevor sie erneut abstimmen.
+- Die erste Stimme sperrt die Bearbeitung. Bei `TEMPO` setzt erst ein Wert ungleich `FOLLOWING` die Sperre. In der Vergleichsrunde gilt dieselbe Frage. `reset` behält Frage und ID bei und gibt die Bearbeitung wieder frei.
+
+### Wiederholte Durchläufe
+
+`create`, `reset` und `changeType` erzeugen je eine neue `runId` (UUID), auch ohne Fragetext. Beide Runden eines Vergleichs teilen sich diese Kennung. Pause, Fortsetzen und Bearbeiten der Frage behalten sie bei. `vote` sendet die Kennung aus dem Ergebnis mit. Redis weist eine veraltete Kennung atomar mit `CONFLICT` ab. Für bestehende Redis-Daten und ältere Clients bleibt das Feld optional. Bei einer Anfrage ohne Kennung kann der Server einen früheren Durchlauf nicht erkennen.
+
+Bei Standardstimmen sendet der Client zusätzlich die angezeigte Runde als `currentRound` (1 oder 2). Fehlt die Rundennummer im Redis-Stand, gilt Runde 1. Redis prüft sie vor dem Zählen im selben Skript wie die Durchlauf-ID. Eine verspätete Stimme aus Runde 1 führt in Runde 2 zu `CONFLICT` und belegt keinen Platz im Set der Abstimmenden. Tempo und ältere Clients senden die Rundennummer nicht. Ohne diese Angabe ist die Prüfung auf einen Rundenwechsel nicht möglich.
+
+Die lokale Bestätigung einer Stimme und die Tempo-Auswahl gehören zu Session, Teilnehmer, Format, Durchlauf, Frage-ID und Runde. Ein Fragenwechsel verwirft auch verspätete Bestätigungen und Fehler der vorigen Frage. Bei einem Konflikt mit der noch angezeigten Frage fragt der Client den aktuellen Stand einmal ab. Die Person wählt selbst erneut.
+
+### Replikatwechsel
+
+Die App-Replikate lesen denselben Redis-Stand. Bei einer neuen Verbindung übernimmt `onResults` keinen abgeschlossenen Eintrag aus dem lokalen 250-ms-Cache. Gleichzeitig gestartete Abos teilen sich die laufende Abfrage. Für Folgeabfragen bleibt der Cache aktiv. `results` liest direkt aus Redis. Der Vergleich friert Stimmenzahl, Verteilung, Teilnehmernachweise und Auswahlwerte in einem Redis-Skript ein.
+
 ### Öffentliche Ergebnisfreigabe
+
+- Nur autorisierte Host-Ergebnisse enthalten bei Bedarf `questionFrozen`. Weder `results` noch `onResults` geben die Sperre preis, da sie bei Tempo einen Wechsel vom Standardwert erkennen ließe.
 
 - Der Redis-Snapshot trägt `showLiveResults`; `resultsVisible` beschreibt im öffentlichen DTO den tatsächlich sichtbaren Zustand.
 - `MOOD` und `TEMPO` starten mit sichtbarer Live-Verteilung. Bewertende Formate (`YESNO`, `YESNO_BINARY`, `TRUEFALSE_UNKNOWN`, `STARS`, `ABCD`) starten verdeckt, damit die Projektion laufende Antworten nicht beeinflusst.
@@ -97,7 +119,7 @@ Tempo ist nach [ADR-0029](../architecture/decisions/0029-tempo-as-predefined-bli
 %%{init: {'flowchart': {'curve': 'basis', 'nodeSpacing': 56, 'rankSpacing': 88, 'padding': 16}}}%%
 flowchart LR
   subgraph Host
-    H1[create / changeType]
+    H1[create / changeType / setQuestion]
     H2[toggleLock]
     H3[startDiscussion]
     H4[startSecondRound]

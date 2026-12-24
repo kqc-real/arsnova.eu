@@ -6835,7 +6835,7 @@ describe('SessionVoteComponent', { timeout: 30_000 }, () => {
       const host = fixture.nativeElement as HTMLElement;
       if (manual) component.selectChannel('quickFeedback');
       const panel = host.querySelector('app-feedback-vote');
-      expect(panel?.textContent).toContain('2. Runde');
+      expect(panel?.textContent).toContain('Vergleichsrunde');
       expect(component.activeChannel()).toBe('quickFeedback');
       const internals = component as unknown as { refreshQuickFeedbackResult: () => Promise<void> };
       const current = component.quickFeedbackResult();
@@ -6851,7 +6851,7 @@ describe('SessionVoteComponent', { timeout: 30_000 }, () => {
       expect(component.activeChannel()).toBe('quickFeedback');
       expect(component.quickFeedbackResult()).toBe(current);
       expect(host.querySelector('app-feedback-vote')).toBe(panel);
-      expect(panel?.textContent).toContain('2. Runde');
+      expect(panel?.textContent).toContain('Vergleichsrunde');
 
       quickFeedbackResultsQueryMock.mockResolvedValueOnce({ ...current, totalVotes: 13 });
       await internals.refreshQuickFeedbackResult();
@@ -6863,7 +6863,7 @@ describe('SessionVoteComponent', { timeout: 30_000 }, () => {
       await internals.refreshQuickFeedbackResult();
       fixture.detectChanges();
       expect(component.quickFeedbackResult()).toBeNull();
-      expect(host.textContent).not.toContain('2. Runde');
+      expect(host.textContent).not.toContain('Vergleichsrunde');
       fixture.destroy();
     },
   );
@@ -7296,6 +7296,7 @@ describe('SessionVoteComponent', { timeout: 30_000 }, () => {
 
     expect(quickFeedbackVoteMutateMock).toHaveBeenCalledWith({
       sessionCode: 'ABC123',
+      currentRound: 1,
       voterId: '22222222-2222-4222-8222-222222222222',
       value: 'POSITIVE',
     });

@@ -727,6 +727,61 @@ describe('SessionPresentComponent', () => {
     }
   });
 
+  it('übernimmt Blitzlichtwechsel per Status-Abo und ignoriert verspätete Ergebnisse nach dem Schließen', async () => {
+    const channels = (open: boolean) => ({
+      quiz: { enabled: false },
+      qa: { enabled: true, open: true, title: null, moderationMode: false },
+      quickFeedback: { enabled: true, open },
+    });
+    getInfoQueryMock.mockResolvedValue({
+      ...(await getInfoQueryMock()),
+      type: 'Q_AND_A',
+      status: 'LOBBY',
+      preferredChannel: 'quickFeedback',
+      channels: channels(false),
+    });
+    const fixture = TestBed.createComponent(SessionPresentComponent);
+    const component = fixture.componentInstance;
+    fixture.detectChanges();
+    await fixture.whenStable();
+    const status = subscribeMock.mock.calls.find(
+      ([input]) => typeof input === 'object' && input !== null && 'anonymousClientId' in input,
+    )?.[1] as unknown as { onData(data: unknown): void };
+    const update = (open: boolean) =>
+      status.onData({ status: 'LOBBY', currentQuestion: null, channels: channels(open) });
+    const feedback = {
+      type: 'YESNO',
+      locked: false,
+      currentRound: 1,
+      totalVotes: 0,
+      distribution: { YES: 0, NO: 0, MAYBE: 0 },
+    };
+    let resolve!: (value: typeof feedback) => void;
+    quickFeedbackResultsQueryMock
+      .mockClear()
+      .mockImplementationOnce(
+        () =>
+          new Promise((r) => {
+            resolve = r;
+          }),
+      )
+      .mockResolvedValue(feedback);
+    update(true);
+    update(true);
+    expect(quickFeedbackResultsQueryMock).toHaveBeenCalledTimes(1);
+    update(false);
+    resolve(feedback);
+    await fixture.whenStable();
+    expect(component.quickFeedbackResult()).toBeNull();
+    expect(component.presenterStandbyState()).toBe('closed');
+    update(true);
+    await vi.waitFor(() => expect(component.showQuickFeedbackCard()).toBe(true));
+    update(false);
+    expect(component.showQuickFeedbackCard()).toBe(false);
+    expect(component.quickFeedbackResult()).toBeNull();
+    fixture.destroy();
+  });
+
   it('übernimmt die Blitzlichtmusik einer Q&A-Session und stoppt sie beim Pausieren', async () => {
     const music = TestBed.inject(SessionMusicService);
     const sound = TestBed.inject(SoundService);
@@ -5579,16 +5634,20 @@ describe('SessionPresentComponent', () => {
     expect(fixture.nativeElement.querySelector('.session-present__feedback-card')).toBeNull();
     expect(fixture.nativeElement.textContent).not.toContain('9 Stimmen');
 
-    fixture.componentInstance.session.update((session) =>
-      session?.channels
-        ? {
-            ...session,
-            channels: {
-              ...session.channels,
-              quickFeedback: { ...session.channels.quickFeedback, open: true },
-            },
-          }
-        : session,
+    expect(quickFeedbackResultsQueryMock).not.toHaveBeenCalled();
+    const status = subscribeMock.mock.calls.find(
+      ([input]) => typeof input === 'object' && input !== null && 'anonymousClientId' in input,
+    )?.[1] as unknown as { onData(data: unknown): void };
+    status.onData({
+      status: 'ACTIVE',
+      currentQuestion: null,
+      channels: {
+        ...fixture.componentInstance.session()?.channels,
+        quickFeedback: { enabled: true, open: true },
+      },
+    });
+    await vi.waitFor(() =>
+      expect(fixture.componentInstance.quickFeedbackResult()?.totalVotes).toBe(9),
     );
     fixture.detectChanges();
 
@@ -5597,6 +5656,19 @@ describe('SessionPresentComponent', () => {
     ).toBeNull();
     expect(fixture.nativeElement.querySelector('.session-present__feedback-card')).not.toBeNull();
     fixture.destroy();
+  });
+
+  it('behält beim Umbruch der Blitzlicht-Auswertung die volle Breite des Doppelpfeils', () => {
+    const styles = readFileSync(
+      resolve(
+        process.cwd(),
+        'src/app/features/session/session-present/session-present.component.scss',
+      ),
+      'utf8',
+    );
+    expect(styles).toMatch(
+      /\.session-present__feedback-shift\s*\{[^{}]*> mat-icon\s*\{[^}]*flex-shrink:\s*0;/,
+    );
   });
 
   it('zeigt laufendes Blitzlicht in der Presenter-Ansicht', async () => {
@@ -5637,7 +5709,78 @@ describe('SessionPresentComponent', () => {
     expect(text).toContain('Blitzlicht');
     expect(text).toContain('Ja · Nein · Vielleicht');
     expect(text).toContain('Runde 2 läuft');
+    expect(fixture.componentInstance.quickFeedbackBarWidth(0)).toBe('0%');
+    expect(parseFloat(fixture.componentInstance.quickFeedbackBarWidth(5))).toBeCloseTo(55.56, 1);
     expect(text).toContain('9 Stimmen');
+    fixture.componentInstance.quickFeedbackResult.update((data) => ({
+      ...data!,
+      locked: true,
+      question: 'Alles klar?',
+    }));
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('Pausiert');
+    expect(fixture.nativeElement.textContent).not.toContain('Runde 2 läuft');
+    expect(fixture.nativeElement.querySelector('.feedback-question').textContent).toContain(
+      'Alles klar?',
+    );
+    const root = fixture.nativeElement as HTMLElement;
+    const rows = Array.from(root.querySelectorAll('.session-present__feedback-row'));
+    expect(rows).toHaveLength(3);
+    expect(new Set(rows.map((row) => row.className)).size).toBe(1);
+    expect(root.querySelector('.feedback-series')).toBeNull();
+    fixture.componentInstance.quickFeedbackResult.update((data) => ({
+      ...data!,
+      round1Total: 4,
+      round1Distribution: { YES: 2, NO: 2, MAYBE: 0 },
+      opinionShift: { changedCount: 2, bothRoundsCount: 4, changedPercentage: 50 },
+    }));
+    fixture.detectChanges();
+    const lines = root.querySelectorAll('.feedback-series-line');
+    expect(root.querySelector('.session-present__feedback-shift')?.textContent).toContain(
+      'änderten ihre Antwort.',
+    );
+    expect(root.querySelector('.session-present__feedback-shift')?.getAttribute('tabindex')).toBe(
+      '-1',
+    );
+    expect(root.querySelector('.session-present__feedback-hidden-hint')).toBeNull();
+    expect(lines).toHaveLength(6);
+    lines.forEach((line, index) => {
+      expect(line.classList.contains('first-round')).toBe(index % 2 === 0);
+    });
+    expect(
+      lines[0].querySelector<HTMLElement>('.session-present__feedback-fill')?.style.width,
+    ).toBe('50%');
+    expect(lines[0].textContent).not.toContain('%');
+    expect(lines[1].textContent).toContain('56');
+    const toggle = root.querySelector<HTMLButtonElement>(
+      '[data-testid="presenter-compare-rounds"]',
+    )!;
+    expect(toggle.getAttribute('aria-pressed')).toBe('true');
+    expect(toggle.querySelector('mat-icon')?.textContent?.trim()).toBe('check_circle');
+    toggle.click();
+    fixture.detectChanges();
+    fixture.componentInstance.quickFeedbackResult.update((data) => ({ ...data! }));
+    fixture.detectChanges();
+    expect(toggle.getAttribute('aria-pressed')).toBe('false');
+    expect(root.querySelector('.session-present__feedback-hidden-hint')?.textContent).toContain(
+      'Ja · Nein · Vielleicht',
+    );
+    expect(toggle.querySelector('mat-icon')?.textContent?.trim()).toBe('compare_arrows');
+    expect(root.querySelector('.feedback-series')).toBeNull();
+    toggle.click();
+    fixture.detectChanges();
+    expect(root.querySelector('.feedback-series')).not.toBeNull();
+    fixture.componentInstance.quickFeedbackResult.update((data) => ({
+      ...data!,
+      locked: false,
+      resultsVisible: false,
+    }));
+    fixture.detectChanges();
+    expect(
+      root.querySelector(
+        '.feedback-series, .feedback-legend, [data-testid="presenter-compare-rounds"]',
+      ),
+    ).toBeNull();
     expectNoHostControls(fixture.nativeElement as HTMLElement);
     fixture.destroy();
   });
@@ -5680,6 +5823,17 @@ describe('SessionPresentComponent', () => {
     expect(text).toContain('3 Stimmen');
     expect(text).toContain('Antworten werden gesammelt');
     expect(text).toContain('Die Verteilung erscheint nach dem Pausieren oder Rundenende.');
+    fixture.componentInstance.quickFeedbackResult.update((data) => ({
+      ...data!,
+      question: 'Alles klar?',
+    }));
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.feedback-question').textContent).toContain(
+      'Alles klar?',
+    );
+    expect(fixture.nativeElement.querySelector('.feedback-options').textContent).toContain(
+      'Vielleicht',
+    );
     expect(fixture.nativeElement.querySelector('.session-present__feedback-bars')).toBeNull();
     fixture.destroy();
   });

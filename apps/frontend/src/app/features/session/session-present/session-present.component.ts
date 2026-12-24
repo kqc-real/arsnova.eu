@@ -32,6 +32,7 @@ import {
   inject,
   isDevMode,
   signal,
+  linkedSignal,
   untracked,
 } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -67,11 +68,18 @@ import { trpc } from '../../../core/trpc.client';
 import { getAnonymousClientId } from '../../../core/anonymous-client-id';
 import { renderMarkdownWithKatex } from '../../../shared/markdown-katex.util';
 import {
+  feedbackOptions,
   feedbackDisplayIcon,
   feedbackDisplayLabel,
   feedbackResultOrder,
   feedbackTitle,
+  feedbackVoteCount,
+  feedbackRoundLabel,
+  feedbackShiftLabel,
+  feedbackQuestionText,
+  feedbackOptionCaption,
 } from '../../feedback/feedback.config';
+import { FeedbackScrollHintComponent } from '../../feedback/feedback-scroll-hint.component';
 import {
   confidenceResultResponseCount,
   EMOJI_REACTIONS,
@@ -267,6 +275,7 @@ type PresenterFreetextWordCloudMode = 'LEXICAL' | 'SEMANTIC';
   selector: 'app-session-present',
   standalone: true,
   imports: [
+    FeedbackScrollHintComponent,
     WordCloudWordSelectionComponent,
     DecimalPipe,
     MatButton,
@@ -303,6 +312,11 @@ export class SessionPresentComponent implements OnInit, OnDestroy {
   private readonly musicReady = signal(false);
   private hostAccessRefreshTimer: ReturnType<typeof setInterval> | null = null;
   private readonly sanitizer = inject(DomSanitizer);
+  readonly comparisonSummary = viewChild<ElementRef<HTMLElement>>('comparisonSummary');
+  readonly optionCaption = feedbackOptionCaption;
+  readonly feedbackQuestionText = feedbackQuestionText;
+  readonly feedbackShiftLabel = (shift: NonNullable<QuickFeedbackResult['opinionShift']>) =>
+    feedbackShiftLabel(shift, this.localeId);
   private readonly localeId = inject(LOCALE_ID);
   private readonly wordCloudTermExtractor = inject(WordCloudTermExtractorService);
   private readonly themePreset = inject(ThemePresetService);
@@ -2618,6 +2632,39 @@ export class SessionPresentComponent implements OnInit, OnDestroy {
     const end = Math.min(total, (page + 1) * size);
     return $localize`:@@sessionPresent.leaderboardPage:${start}:start:–${end}:end: von ${total}:total:`;
   }
+  readonly comparisonAvailable = computed(() => {
+    const data = this.quickFeedbackResult();
+    return (
+      this.quickFeedbackResultsVisible() &&
+      data?.currentRound === 2 &&
+      !!data.round1Distribution &&
+      data.round1Total !== undefined
+    );
+  });
+  readonly compareFeedbackRounds = linkedSignal(() => this.comparisonAvailable());
+  readonly feedbackRounds = computed(() => {
+    const data = this.quickFeedbackResult();
+    if (!data || !this.comparisonAvailable() || !this.compareFeedbackRounds()) return [];
+    const roundTotal = data.round1Total ?? 0;
+    return [
+      {
+        round: 1,
+        total: roundTotal,
+        label: feedbackRoundLabel(1, this.feedbackVotes(roundTotal)),
+        distribution: data.round1Distribution ?? {},
+      },
+      {
+        round: 2,
+        total: data.totalVotes,
+        label: feedbackRoundLabel(2, this.feedbackVotes(data.totalVotes)),
+        distribution: data.distribution,
+      },
+    ];
+  });
+  feedbackVotes(total: number): string {
+    return feedbackVoteCount(total, this.formatCount(total));
+  }
+
   readonly quickFeedbackEntries = computed(() => {
     const data = this.quickFeedbackResult();
     if (!data) {
@@ -3109,6 +3156,7 @@ export class SessionPresentComponent implements OnInit, OnDestroy {
     );
   }
 
+  readonly feedbackOptions = feedbackOptions;
   quickFeedbackHeading(type: string): string {
     return feedbackTitle(type);
   }
@@ -3121,16 +3169,6 @@ export class SessionPresentComponent implements OnInit, OnDestroy {
     return feedbackDisplayIcon(key, type);
   }
 
-  quickFeedbackIsNeutralEntry(key: string, type: string): boolean {
-    return (
-      (type === 'MOOD' && key === 'NEUTRAL') ||
-      (type === 'YESNO' && key === 'MAYBE') ||
-      (type === 'TRUEFALSE_UNKNOWN' && key === 'UNKNOWN') ||
-      (type === 'STARS' && key === '3') ||
-      (type === 'TEMPO' && key === 'FOLLOWING')
-    );
-  }
-
   quickFeedbackStatusLabel(): string | null {
     const result = this.quickFeedbackResult();
     if (!result) {
@@ -3141,25 +3179,28 @@ export class SessionPresentComponent implements OnInit, OnDestroy {
       return $localize`:@@sessionPresent.quickFeedbackStatusDiscussion:Vergleichsrunde läuft`;
     }
 
-    if ((result.currentRound ?? 1) === 2) {
-      return $localize`:@@sessionPresent.quickFeedbackStatusRound2:Runde 2 läuft`;
-    }
-
     if (result.locked) {
       return $localize`:@@sessionPresent.quickFeedbackStatusPaused:Pausiert`;
+    }
+
+    if ((result.currentRound ?? 1) === 2) {
+      return $localize`:@@sessionPresent.quickFeedbackStatusRound2:Runde 2 läuft`;
     }
 
     return $localize`:@@sessionPresent.quickFeedbackStatusActive:Runde 1 läuft`;
   }
 
-  quickFeedbackBarWidth(value: number): string {
-    const entries = this.quickFeedbackEntries();
-    const max = Math.max(1, ...entries.map((entry) => entry.value));
-    return `${Math.max(8, Math.round((value / max) * 100))}%`;
+  quickFeedbackBarWidth(
+    value: number,
+    total = this.quickFeedbackResult()?.totalVotes ?? 0,
+  ): string {
+    return (total ? Math.min(100, (value / total) * 100) : 0) + '%';
   }
 
-  quickFeedbackPercentage(value: number): string {
-    const total = this.quickFeedbackResult()?.totalVotes ?? 0;
+  quickFeedbackPercentage(
+    value: number,
+    total = this.quickFeedbackResult()?.totalVotes ?? 0,
+  ): string {
     if (total <= 0) {
       return formatLocalePercent(0, this.localeId, 0);
     }
@@ -4243,7 +4284,8 @@ export class SessionPresentComponent implements OnInit, OnDestroy {
   }
 
   private async refreshQuickFeedbackResult(): Promise<void> {
-    const quickFeedbackEnabled = this.session()?.channels?.quickFeedback.enabled ?? false;
+    const channel = this.session()?.channels?.quickFeedback;
+    const quickFeedbackEnabled = channel?.enabled && channel.open !== false;
     if (!quickFeedbackEnabled || this.showFinishProjection() || this.presentDeadlineClosed) {
       this.presentQuickFeedbackRefreshEpoch += 1;
       this.quickFeedbackResult.set(null);
@@ -4429,6 +4471,7 @@ export class SessionPresentComponent implements OnInit, OnDestroy {
           if (!this.applySessionDeadlineSnapshot(data)) {
             return;
           }
+          const previousFeedback = this.session()?.channels?.quickFeedback;
           this.presentSessionMetaRefreshEpoch += 1;
           this.session.update((current) =>
             current
@@ -4439,6 +4482,7 @@ export class SessionPresentComponent implements OnInit, OnDestroy {
                   currentRound: data.currentRound ?? current.currentRound,
                   pausedFromStatus: data.pausedFromStatus ?? null,
                   preset: data.preset ?? current.preset,
+                  channels: data.channels ?? current.channels,
                   preferredChannel: data.preferredChannel ?? current.preferredChannel,
                   presenterSurface: data.presenterSurface ?? current.presenterSurface,
                   presenterPage: data.presenterPage ?? current.presenterPage,
@@ -4449,6 +4493,14 @@ export class SessionPresentComponent implements OnInit, OnDestroy {
                 }
               : current,
           );
+          const feedback = data.channels?.quickFeedback;
+          if (
+            feedback &&
+            (previousFeedback?.open !== feedback.open ||
+              previousFeedback?.enabled !== feedback.enabled)
+          ) {
+            void this.refreshQuickFeedbackResult();
+          }
           this.dropStalePresenterQuestion();
           this.moveFocusFromQuestionGate(this.focusedQuestionGate());
           this.syncCountdownFromStatus(data.timer, data.activeAt);

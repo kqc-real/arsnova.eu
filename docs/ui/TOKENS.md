@@ -27,49 +27,51 @@ Dieses Dokument beschreibt, wie Tokens in arsnova.eu definiert, genutzt und erwe
 
 Aktuell globale Tokens in `styles.scss`:
 
-| Token                          | Zweck                                                     | Quelle / Regel                                                       |
-| ------------------------------ | --------------------------------------------------------- | -------------------------------------------------------------------- |
-| `--app-cta-bg`                 | Hauptaktionen in »Spielerisch« und Beitritt               | `light-dark(#f7b98d, #ff963f)` bzw. `--mat-sys-tertiary`             |
-| `--app-cta-fg`                 | Text und Symbole auf `--app-cta-bg`                       | `#502400` bzw. `--mat-sys-on-tertiary`                               |
-| `--app-color-success-bg`       | Erfolgshintergrund                                        | `--mat-sys-secondary-container`                                      |
-| `--app-color-success-fg`       | Text/Icon auf Erfolgshintergrund                          | `--mat-sys-on-secondary-container`                                   |
-| `--app-color-danger-bg`        | Fehler-/Gefahrhintergrund                                 | `--mat-sys-error-container`                                          |
-| `--app-color-danger-fg`        | Text/Icon auf Fehler-/Gefahrhintergrund                   | `--mat-sys-on-error-container`                                       |
-| `--app-color-info-bg`          | Infofläche                                                | `--mat-sys-tertiary-container`                                       |
-| `--app-color-info-fg`          | Text/Icon auf Infofläche                                  | `--mat-sys-on-tertiary-container`                                    |
-| `--app-color-warning-bg`       | Warn-/Hinweisfläche                                       | `--mat-sys-surface-variant`                                          |
-| `--app-color-warning-fg`       | Text/Icon auf Warn-/Hinweisfläche                         | `--mat-sys-on-surface-variant`                                       |
-| `--app-test-bg`                | Kennfläche der Testinstanz                                | `#ffad42`                                                            |
-| `--app-test-fg`                | Text und Symbole der Testinstanz                          | `#241500`                                                            |
-| `--app-status-ink`             | Dunkle Zeichen auf grünem und gelbem Ampelpunkt           | Fester Kontrastwert für beide Farbschemata                           |
-| `--app-status-healthy`         | Grüner Betriebsstatus (Dots, Legend, Last-Badge)          | dokumentierte `light-dark(...)`-Ausnahme                             |
-| `--app-status-busy`            | Gelb/Amber für Last-/Busy-Zustand (Dots, Legend, Badge)   | dokumentierte `light-dark(...)`-Ausnahme                             |
-| `--app-rating-star`            | Bewertungssterne                                          | dokumentierte `light-dark(...)`-Ausnahme                             |
-| `--app-brand-blue`             | Bildmarke der Toolbar                                     | `#003399`, wie im Manifest                                           |
-| `--app-eu-blue`                | Europa-Blau der Oberfläche                                | `#002395`, Brand-Ausnahme                                            |
-| `--app-eu-blue-dark`           | dunkleres Brand-Blau                                      | `#001a75`, Brand-Ausnahme                                            |
-| `--app-eu-yellow`              | Brand-SVG Stern                                           | `#ffcc00`, Brand-Ausnahme                                            |
-| `--app-eu-on-primary`          | Text/Icon auf EU-Blau-CTAs                                | `#ffffff`, nur Seriös + Light                                        |
-| `--app-eu-blue-on-dark`        | helles EU-Blau für Icons auf Dark                         | `#b4c4ff`, nur Seriös + Dark                                         |
-| `--arsnova-bar-correct`        | Richtig-/Erfolgsbalken in Auswertungen                    | dokumentierte `light-dark(...)`-Ausnahme                             |
-| `--arsnova-bar-correct-on`     | Kontrasttext auf `--arsnova-bar-correct`                  | dokumentierte `light-dark(...)`-Ausnahme                             |
-| `--arsnova-bar-wrong`          | Falsch-/Fehlerbalken in Auswertungen                      | dokumentierte `light-dark(...)`-Ausnahme                             |
-| `--app-bg-root`                | App-Hintergrund, im Spielerisch-Preset Verlauf            | Standard `--mat-sys-surface`, Preset-Verlauf aus Systemtokens/Mixins |
-| `--app-shadow-accent`          | Akzent-Schatten, z. B. Spielerisch                        | Standard `none`, Preset via `color-mix(... --mat-sys-primary ...)`   |
-| `--app-shadow-card-playful`    | Zusatzschatten für Spielerisch-Karten                     | nur `html.preset-playful`                                            |
-| `--app-shadow-cta-glow`        | dezenter Glow für Spielerisch-CTA (Token, Home ungenutzt) | nur `html.preset-playful`                                            |
-| `--app-corner-playful`         | stärker gerundete Spielerisch-Flächen                     | nur `html.preset-playful`                                            |
-| `--app-icon-tile-border`       | gemeinsamer Rahmen für umrandete Icon-Kacheln             | 1,5 px, Mischung aus `--mat-sys-outline` und `--mat-sys-primary`     |
-| `--app-toolbar-max-width`      | maximale Toolbar-/Shell-Breite                            | Layout-Konstante, derzeit `56rem`                                    |
-| `--app-live-channel-max-width` | maximale Breite von Host-/Vote-/Feedback-Live-Kanälen     | Layout-Konstante, derzeit `36rem`                                    |
-| `--app-live-channel-inline`    | Inline-Padding für Live-Kanäle                            | Layout-Konstante                                                     |
-| `--host-mobile-inline`         | Mobile-Inline-Abstand für Host/Vote/Feedback/Join         | Layout-Konstante                                                     |
-| `--host-mobile-stack-gap`      | Mobile Stack-Gap in Live-Ansichten                        | Layout-Konstante                                                     |
-| `--host-mobile-card-padding`   | Mobile Card-Padding in Live-Ansichten                     | Layout-Konstante                                                     |
-| `--host-mobile-toolbar-gap`    | Mobile Abstand zu Toolbar-/Bottom-Actions                 | Layout-Konstante                                                     |
-| `--host-mobile-safe-bottom`    | Safe-Area-Offset für mobile Bottom-Actions                | `env(safe-area-inset-bottom)`; wirksam nur mit `viewport-fit=cover`  |
-| `--app-qr-size`                | Standardgröße für QR-Flächen                              | Layout-Konstante                                                     |
-| `--app-qr-size-compact`        | kompakte QR-Größe                                         | Layout-Konstante                                                     |
+| Token                          | Zweck                                                     | Quelle / Regel                                                           |
+| ------------------------------ | --------------------------------------------------------- | ------------------------------------------------------------------------ |
+| `--app-cta-bg`                 | Hauptaktionen in »Spielerisch« und Beitritt               | `light-dark(#f7b98d, #ff963f)` bzw. `--mat-sys-tertiary`                 |
+| `--app-cta-fg`                 | Text und Symbole auf `--app-cta-bg`                       | `#502400` bzw. `--mat-sys-on-tertiary`                                   |
+| `--app-color-success-bg`       | Erfolgshintergrund                                        | `--mat-sys-secondary-container`                                          |
+| `--app-color-success-fg`       | Text/Icon auf Erfolgshintergrund                          | `--mat-sys-on-secondary-container`                                       |
+| `--app-color-danger-bg`        | Fehler-/Gefahrhintergrund                                 | `--mat-sys-error-container`                                              |
+| `--app-color-danger-fg`        | Text/Icon auf Fehler-/Gefahrhintergrund                   | `--mat-sys-on-error-container`                                           |
+| `--app-color-info-bg`          | Infofläche                                                | `--mat-sys-tertiary-container`                                           |
+| `--app-color-info-fg`          | Text/Icon auf Infofläche                                  | `--mat-sys-on-tertiary-container`                                        |
+| `--app-color-warning-bg`       | Warn-/Hinweisfläche                                       | `--mat-sys-surface-variant`                                              |
+| `--app-color-warning-fg`       | Text/Icon auf Warn-/Hinweisfläche                         | `--mat-sys-on-surface-variant`                                           |
+| `--app-test-bg`                | Kennfläche der Testinstanz                                | `#ffad42`                                                                |
+| `--app-test-fg`                | Text und Symbole der Testinstanz                          | `#241500`                                                                |
+| `--app-status-ink`             | Dunkle Zeichen auf grünem und gelbem Ampelpunkt           | Fester Kontrastwert für beide Farbschemata                               |
+| `--app-status-healthy`         | Grüner Betriebsstatus (Dots, Legend, Last-Badge)          | dokumentierte `light-dark(...)`-Ausnahme                                 |
+| `--app-status-busy`            | Gelb/Amber für Last-/Busy-Zustand (Dots, Legend, Badge)   | dokumentierte `light-dark(...)`-Ausnahme                                 |
+| `--arsnova-feedback-round-1`   | Blitzlicht, erste Runde in Host und Presenter             | Material Cyan 40 (hell), Orange (dunkel), `light-dark(#006a6a, #ffad66)` |
+| `--arsnova-feedback-round-2`   | Blitzlicht, zweite Runde in Host und Presenter            | `--mat-sys-primary`                                                      |
+| `--app-rating-star`            | Bewertungssterne                                          | dokumentierte `light-dark(...)`-Ausnahme                                 |
+| `--app-brand-blue`             | Bildmarke der Toolbar                                     | `#003399`, wie im Manifest                                               |
+| `--app-eu-blue`                | Europa-Blau der Oberfläche                                | `#002395`, Brand-Ausnahme                                                |
+| `--app-eu-blue-dark`           | dunkleres Brand-Blau                                      | `#001a75`, Brand-Ausnahme                                                |
+| `--app-eu-yellow`              | Brand-SVG Stern                                           | `#ffcc00`, Brand-Ausnahme                                                |
+| `--app-eu-on-primary`          | Text/Icon auf EU-Blau-CTAs                                | `#ffffff`, nur Seriös + Light                                            |
+| `--app-eu-blue-on-dark`        | helles EU-Blau für Icons auf Dark                         | `#b4c4ff`, nur Seriös + Dark                                             |
+| `--arsnova-bar-correct`        | Richtig-/Erfolgsbalken in Auswertungen                    | dokumentierte `light-dark(...)`-Ausnahme                                 |
+| `--arsnova-bar-correct-on`     | Kontrasttext auf `--arsnova-bar-correct`                  | dokumentierte `light-dark(...)`-Ausnahme                                 |
+| `--arsnova-bar-wrong`          | Falsch-/Fehlerbalken in Auswertungen                      | dokumentierte `light-dark(...)`-Ausnahme                                 |
+| `--app-bg-root`                | App-Hintergrund, im Spielerisch-Preset Verlauf            | Standard `--mat-sys-surface`, Preset-Verlauf aus Systemtokens/Mixins     |
+| `--app-shadow-accent`          | Akzent-Schatten, z. B. Spielerisch                        | Standard `none`, Preset via `color-mix(... --mat-sys-primary ...)`       |
+| `--app-shadow-card-playful`    | Zusatzschatten für Spielerisch-Karten                     | nur `html.preset-playful`                                                |
+| `--app-shadow-cta-glow`        | dezenter Glow für Spielerisch-CTA (Token, Home ungenutzt) | nur `html.preset-playful`                                                |
+| `--app-corner-playful`         | stärker gerundete Spielerisch-Flächen                     | nur `html.preset-playful`                                                |
+| `--app-icon-tile-border`       | gemeinsamer Rahmen für umrandete Icon-Kacheln             | 1,5 px, Mischung aus `--mat-sys-outline` und `--mat-sys-primary`         |
+| `--app-toolbar-max-width`      | maximale Toolbar-/Shell-Breite                            | Layout-Konstante, derzeit `56rem`                                        |
+| `--app-live-channel-max-width` | maximale Breite von Host-/Vote-/Feedback-Live-Kanälen     | Layout-Konstante, derzeit `36rem`                                        |
+| `--app-live-channel-inline`    | Inline-Padding für Live-Kanäle                            | Layout-Konstante                                                         |
+| `--host-mobile-inline`         | Mobile-Inline-Abstand für Host/Vote/Feedback/Join         | Layout-Konstante                                                         |
+| `--host-mobile-stack-gap`      | Mobile Stack-Gap in Live-Ansichten                        | Layout-Konstante                                                         |
+| `--host-mobile-card-padding`   | Mobile Card-Padding in Live-Ansichten                     | Layout-Konstante                                                         |
+| `--host-mobile-toolbar-gap`    | Mobile Abstand zu Toolbar-/Bottom-Actions                 | Layout-Konstante                                                         |
+| `--host-mobile-safe-bottom`    | Safe-Area-Offset für mobile Bottom-Actions                | `env(safe-area-inset-bottom)`; wirksam nur mit `viewport-fit=cover`      |
+| `--app-qr-size`                | Standardgröße für QR-Flächen                              | Layout-Konstante                                                         |
+| `--app-qr-size-compact`        | kompakte QR-Größe                                         | Layout-Konstante                                                         |
 
 **Ausnahme für die Testinstanz.** Damit die Testumgebung beim Wechsel von Preset oder Hell-/Dunkelmodus erkennbar bleibt, verwenden nur ihr Startseitenhinweis und ihr Abzeichen das feste Farbpaar `--app-test-bg` und `--app-test-fg`. Der Link kehrt das Farbpaar um. Im Modus für erzwungene Farben gelten die Systemfarben. Für allgemeine Warnungen bleiben die beiden `--app-color-warning-*`-Tokens verbindlich.
 

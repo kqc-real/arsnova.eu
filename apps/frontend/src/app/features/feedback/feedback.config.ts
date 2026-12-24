@@ -1,4 +1,29 @@
-import type { QuickFeedbackType, TempoTrendStatus } from '@arsnova/shared-types';
+import type { OpinionShift, QuickFeedbackType, TempoTrendStatus } from '@arsnova/shared-types';
+import { formatLocaleCount } from '../../core/locale-number.util';
+
+export function feedbackPhaseKey(
+  type: QuickFeedbackType | null,
+  round: number,
+  discussion: boolean,
+  questionId?: string,
+  runId?: string,
+): string {
+  return `${type}:${round}:${discussion ? 'discussion' : 'vote'}${questionId ? ':' + questionId : ''}${runId ? ':run:' + runId : ''}`;
+}
+
+export function feedbackShiftLabel(shift: OpinionShift, locale: string): string {
+  const count = formatLocaleCount(shift.changedCount, locale);
+  const total = formatLocaleCount(shift.bothRoundsCount, locale);
+  const pct = formatLocaleCount(shift.changedPercentage, locale);
+  return shift.changedCount === 1
+    ? $localize`:@@pulse.shiftOne:${count}:count: von ${total}:total: (${pct}:pct:\u00a0%) änderte die Antwort.`
+    : $localize`:@@pulse.shiftMany:${count}:count: von ${total}:total: (${pct}:pct:\u00a0%) änderten ihre Antwort.`;
+}
+
+// Keep short prefixes such as “t-Test” together without changing the saved question.
+export function feedbackQuestionText(question: string): string {
+  return question.replace(/((?:^|[^\p{L}\p{N}])[A-Za-z])-(?=\p{L})/gu, '$1\u2011');
+}
 
 export interface FeedbackOption {
   value: string;
@@ -191,6 +216,10 @@ export function renderStarRating(value: string): string {
   return `${'★'.repeat(stars)}${'☆'.repeat(5 - stars)}`;
 }
 
+export function feedbackOptionCaption(key: string, type: QuickFeedbackType): string {
+  return feedbackOptions(type).find((item) => item.value === key)?.label ?? key;
+}
+
 export function feedbackDisplayLabel(key: string, type: QuickFeedbackType | string): string {
   if (type === 'STARS') {
     const stars = Number.parseInt(key, 10);
@@ -317,4 +346,16 @@ export function tempoTrendTone(
     default:
       return 'neutral';
   }
+}
+
+export function feedbackVoteCount(total: number, formatted: string): string {
+  return total === 1
+    ? $localize`:@@feedback.voteCountOne:1 Stimme`
+    : $localize`:@@feedback.voteCountMany:${formatted}:count: Stimmen`;
+}
+
+export function feedbackRoundLabel(round: 1 | 2, votes: string): string {
+  return round === 1
+    ? $localize`:@@feedback.compareRound1WithVotes:Runde 1 (${votes}:votes:)`
+    : $localize`:@@feedback.compareRound2WithVotes:Runde 2 (${votes}:votes:)`;
 }

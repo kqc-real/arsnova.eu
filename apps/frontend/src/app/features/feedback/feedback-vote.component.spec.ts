@@ -153,6 +153,243 @@ describe('FeedbackVoteComponent', () => {
     fixture.destroy();
   });
 
+  it('zeigt den Scrollhinweis bei langer Frage nur bis zur letzten sichtbaren Antwort', () => {
+    let report!: (entries: unknown[]) => void;
+    const disconnect = vi.fn();
+    vi.stubGlobal(
+      'IntersectionObserver',
+      class {
+        constructor(cb: typeof report) {
+          report = cb;
+        }
+        observe() {}
+        disconnect = disconnect;
+      },
+    );
+    try {
+      const fixture = TestBed.createComponent(FeedbackVoteComponent);
+      fixture.componentRef.setInput('sessionCode', 'ABC123');
+      fixture.componentRef.setInput('participantId', 'participant-1');
+      fixture.componentRef.setInput('embeddedInSession', true);
+      fixture.componentRef.setInput('sharedResult', {
+        type: 'YESNO',
+        question: 'a'.repeat(300),
+        locked: false,
+        totalVotes: 0,
+        distribution: { YES: 0, NO: 0, MAYBE: 0 },
+      });
+      fixture.detectChanges();
+      const position = (top: number) => {
+        report([{ boundingClientRect: { top }, rootBounds: { bottom: 580 } }]);
+        fixture.detectChanges();
+      };
+      position(720);
+      expect(fixture.nativeElement.textContent).toContain('Zu den Antworten scrollen');
+      position(500);
+      expect(fixture.nativeElement.textContent).not.toContain('Zu den Antworten scrollen');
+      fixture.destroy();
+      expect(disconnect).toHaveBeenCalled();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  function questionFixture(id: string | undefined, initialRun?: string, initialRound = 1) {
+    const fixture = TestBed.createComponent(FeedbackVoteComponent);
+    fixture.componentRef.setInput('sessionCode', 'ABC123');
+    fixture.componentRef.setInput('participantId', 'participant-1');
+    fixture.componentRef.setInput('embeddedInSession', true);
+    function show(
+      questionId: string | undefined,
+      currentRound = 1,
+      locked = false,
+      runId = initialRun,
+      totalVotes = 1,
+    ) {
+      fixture.componentRef.setInput('sharedResult', {
+        type: 'YESNO',
+        questionId,
+        runId,
+        question: questionId ? questionId + '?' : undefined,
+        currentRound,
+        locked,
+        totalVotes,
+        distribution: { YES: totalVotes, NO: 0, MAYBE: 0 },
+      });
+      fixture.detectChanges();
+    }
+    show(id, initialRound);
+    return { fixture, comp: fixture.componentInstance, show };
+  }
+
+  it('sendet die angezeigte Runde und ignoriert den späten Konflikt aus R1', async () => {
+    const { fixture, comp, show } = questionFixture('A', 'run');
+    let reject!: (e: unknown) => void;
+    quickFeedbackVoteMutateMock.mockReturnValueOnce(
+      new Promise((_, fail) => {
+        reject = fail;
+      }),
+    );
+    const pending = comp.vote('YES');
+    expect(quickFeedbackVoteMutateMock).toHaveBeenLastCalledWith(
+      expect.objectContaining({ currentRound: 1, value: 'YES' }),
+    );
+    show('A', 2);
+    await comp.vote('NO');
+    expect(quickFeedbackVoteMutateMock).toHaveBeenLastCalledWith(
+      expect.objectContaining({ currentRound: 2, value: 'NO' }),
+    );
+    reject({ data: { code: 'CONFLICT' } });
+    await pending;
+    expect(comp.voted()).toBe(true);
+    expect(comp.error()).toBeNull();
+    expect(quickFeedbackResultsQueryMock).not.toHaveBeenCalled();
+    fixture.destroy();
+  });
+
+  describe.each(['A', undefined])('neuer Durchlauf mit Frage-ID %s', (id) => {
+    const first = 'bf7a1bbf-3fce-4c79-8f78-cdec4677d10f';
+    const next = 'bb7867d9-f4a0-442b-9381-2293654513ce';
+    it.each([false, true])('erlaubt R2 nach ausgelassener neuer R1 (Reload %s)', async (reload) => {
+      let view = questionFixture(id, first, 2);
+      await view.comp.vote('YES');
+      view.show(id, 2, true, first);
+      expect(view.comp.voted()).toBe(true);
+      view.show(id, 1, false, next, 0);
+      if (reload) {
+        view.fixture.destroy();
+        view = questionFixture(id, next, 2);
+      } else view.show(id, 2, false, next);
+      expect(view.comp.voted()).toBe(false);
+      expect(view.fixture.nativeElement.textContent).not.toContain('Danke für dein Feedback!');
+      await view.comp.vote('NO');
+      expect(quickFeedbackVoteMutateMock).toHaveBeenLastCalledWith(
+        expect.objectContaining({ runId: next, value: 'NO' }),
+      );
+      view.fixture.destroy();
+    });
+    it('behält die Stimme bei Pause und Reload, aber nicht nach verpasstem Reset', async () => {
+      const view = questionFixture(id, first);
+      await view.comp.vote('YES');
+      view.show(id, 1, true, first);
+      view.show(id, 1, false, first);
+      expect(view.comp.voted()).toBe(true);
+      view.fixture.destroy();
+      const restored = questionFixture(id, first);
+      expect(restored.comp.voted()).toBe(true);
+      restored.show(id, 1, false, next);
+      expect(restored.comp.voted()).toBe(false);
+      expect(restored.comp.confirmedAnswer()).toBe('');
+      restored.fixture.destroy();
+    });
+    it('ignoriert verspäteten Erfolg aus der früheren R1 nach Reset', async () => {
+      const { fixture, comp, show } = questionFixture(id, first);
+      let finish!: () => void;
+      quickFeedbackVoteMutateMock.mockReturnValueOnce(
+        new Promise<void>((resolve) => {
+          finish = resolve;
+        }),
+      );
+      const pending = comp.vote('YES');
+      show(id, 1, false, next, 0);
+      finish();
+      await pending;
+      expect(comp.voted()).toBe(false);
+      expect(comp.confirmedAnswer()).toBe('');
+      expect(localStorage.getItem('qf-voted:ABC123')).toBeNull();
+      fixture.destroy();
+    });
+  });
+
+  it('behält die Bestätigung nur für dieselbe Frage und Runde, auch nach einem Reload', async () => {
+    const first = questionFixture('A');
+    await first.comp.vote('YES');
+    first.show('A', 1, true);
+    first.show('A');
+    expect(first.comp.voted()).toBe(true);
+    first.fixture.destroy();
+    const restored = questionFixture('A');
+    expect(restored.comp.voted()).toBe(true);
+    restored.show('A', 2);
+    expect(restored.comp.voted()).toBe(false);
+    await restored.comp.vote('NO');
+    restored.fixture.destroy();
+    const second = questionFixture('A');
+    second.show('A', 2);
+    expect(second.comp.voted()).toBe(true);
+    second.fixture.destroy();
+  });
+
+  it.each([false, true])(
+    'erlaubt B trotz fremder Stimme nach verpasstem Reset (Reload %s)',
+    async (reload) => {
+      let view = questionFixture('A');
+      await view.comp.vote('YES');
+      if (reload) {
+        view.fixture.destroy();
+        view = questionFixture('B');
+      } else view.show('B');
+      expect(view.comp.voted()).toBe(false);
+      expect(view.fixture.nativeElement.textContent).toContain('B?');
+      await view.comp.vote('NO');
+      expect(quickFeedbackVoteMutateMock).toHaveBeenLastCalledWith(
+        expect.objectContaining({ questionId: 'B', value: 'NO' }),
+      );
+      view.fixture.destroy();
+    },
+  );
+
+  it.each([true, false])(
+    'ignoriert verspätete Antworten für A nach Wechsel zu B (Erfolg %s)',
+    async (success) => {
+      const { fixture, comp, show } = questionFixture('A');
+      let finish!: () => void;
+      quickFeedbackVoteMutateMock.mockReturnValueOnce(
+        new Promise((resolve, reject) => {
+          finish = () => (success ? resolve({}) : reject({ data: { code: 'CONFLICT' } }));
+        }),
+      );
+      const pending = comp.vote('YES');
+      show('B');
+      expect(comp.submitting()).toBe(false);
+      finish();
+      await pending;
+      fixture.detectChanges();
+      expect(comp.error()).toBeNull();
+      expect(comp.voted()).toBe(false);
+      expect(comp.confirmedAnswer()).toBe('');
+      expect(fixture.nativeElement.textContent).toContain('B?');
+      expect(quickFeedbackResultsQueryMock).not.toHaveBeenCalled();
+      expect(localStorage.getItem('qf-voted:ABC123')).toBeNull();
+      fixture.destroy();
+    },
+  );
+
+  it('lädt bei CONFLICT vor dem nächsten Snapshot einmal nach und sendet nicht automatisch erneut', async () => {
+    const { fixture, comp } = questionFixture('A');
+    quickFeedbackVoteMutateMock.mockRejectedValueOnce({ data: { code: 'CONFLICT' } });
+    quickFeedbackResultsQueryMock.mockResolvedValueOnce({
+      type: 'YESNO',
+      locked: false,
+      currentRound: 1,
+      questionId: 'B',
+      question: 'B?',
+      totalVotes: 1,
+      distribution: { YES: 1, NO: 0, MAYBE: 0 },
+    });
+    await comp.vote('YES');
+    fixture.detectChanges();
+    expect(quickFeedbackResultsQueryMock).toHaveBeenCalledTimes(1);
+    expect(quickFeedbackVoteMutateMock).toHaveBeenCalledTimes(1);
+    expect(comp.submitting()).toBe(false);
+    expect(fixture.nativeElement.textContent).toContain('B?');
+    await comp.vote('NO');
+    expect(quickFeedbackVoteMutateMock).toHaveBeenLastCalledWith(
+      expect.objectContaining({ questionId: 'B', value: 'NO' }),
+    );
+    fixture.destroy();
+  });
+
   it('lädt eingebettetes Blitzlicht nach gesetztem Session-Code-Input', async () => {
     const fixture = TestBed.createComponent(FeedbackVoteComponent);
     fixture.componentRef.setInput('sessionCode', 'ABC123');
@@ -189,6 +426,15 @@ describe('FeedbackVoteComponent', () => {
     expect(fixture.nativeElement.querySelector('.feedback-vote__context-kita-avatar')).toBeNull();
     expect(fixture.nativeElement.querySelector('.feedback-vote__context-kicker')).toBeNull();
     expect(text).toContain('Ja · Nein · Vielleicht');
+    fixture.componentRef.setInput('sharedResult', {
+      type: 'YESNO',
+      question: 'Alles klar?',
+      locked: false,
+      totalVotes: 0,
+      distribution: { YES: 0, NO: 0, MAYBE: 0 },
+    });
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('h1').textContent).toContain('Alles klar?');
     fixture.destroy();
   });
 
@@ -354,11 +600,20 @@ describe('FeedbackVoteComponent', () => {
     starButtons[3].click();
     expect(quickFeedbackVoteMutateMock).toHaveBeenCalledTimes(1);
 
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
     resolveVote?.();
     await fixture.whenStable();
     fixture.detectChanges();
 
     expect(fixture.nativeElement.textContent ?? '').toContain('Danke für dein Feedback!');
+    expect(fixture.componentInstance.confirmedAnswer()).toBeTruthy();
+    vi.advanceTimersByTime(3000);
+    expect(fixture.componentInstance.confirmedAnswer()).toBe('');
+    vi.useRealTimers();
+    fixture.componentInstance.discussion.set(true);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('Zum Vergleich folgt jetzt');
+    expect(fixture.nativeElement.textContent).not.toContain('Danke für dein Feedback!');
     fixture.destroy();
   });
 
@@ -376,6 +631,19 @@ describe('FeedbackVoteComponent', () => {
     expect(statusCard?.getAttribute('aria-live')).toBe('polite');
     expect(statusCard?.getAttribute('aria-atomic')).toBe('true');
 
+    expect(statusCard.textContent).toContain('Runde 1 läuft');
+    for (const round of [1, 2]) {
+      fixture.componentInstance.currentRound.set(round);
+      fixture.componentInstance.locked.set(true);
+      fixture.detectChanges();
+      expect(statusCard.textContent).toContain(`Runde ${round} pausiert`);
+      expect(statusCard.textContent).toContain('Danke für dein Feedback!');
+      expect(statusCard.textContent).not.toContain('Warte auf die nächste Abstimmung.');
+      fixture.componentInstance.locked.set(false);
+      fixture.detectChanges();
+      expect(statusCard.textContent).toContain(`Runde ${round} läuft`);
+      expect(fixture.nativeElement.querySelector('.feedback-vote__options')).toBeNull();
+    }
     fixture.componentInstance.voted.set(false);
     fixture.componentInstance.locked.set(true);
     fixture.detectChanges();
@@ -656,6 +924,33 @@ describe('FeedbackVoteComponent', () => {
     fixture.destroy();
   });
 
+  it('übernimmt eine fremde Tempo-Abweichung nach einem Reset nicht als eigene Auswahl', async () => {
+    const fixture = TestBed.createComponent(FeedbackVoteComponent);
+    fixture.componentRef.setInput('sessionCode', 'ABC123');
+    fixture.componentRef.setInput('participantId', 'participant-1');
+    fixture.componentRef.setInput('embeddedInSession', true);
+    const show = (runId: string) => {
+      fixture.componentRef.setInput('sharedResult', {
+        type: 'TEMPO',
+        runId,
+        locked: false,
+        totalVotes: 2,
+        distribution: { FOLLOWING: 1, SLOW_DOWN: 1, SPEED_UP: 0, LOST: 0 },
+      });
+      fixture.detectChanges();
+    };
+    show('first');
+    await fixture.componentInstance.vote('SLOW_DOWN');
+    show('first');
+    expect(fixture.componentInstance.selectedTempoValue()).toBe('SLOW_DOWN');
+    show('next');
+    expect(fixture.componentInstance.selectedTempoValue()).toBe('FOLLOWING');
+    expect(quickFeedbackVoteMutateMock).toHaveBeenLastCalledWith(
+      expect.objectContaining({ runId: 'next', value: 'FOLLOWING' }),
+    );
+    fixture.destroy();
+  });
+
   it('verwirft stale Tempo-Abweichungen nach einem Reset', async () => {
     localStorage.setItem('qf-tempo-selection:ABC123', 'SLOW_DOWN');
     quickFeedbackResultsQueryMock.mockResolvedValueOnce({
@@ -923,13 +1218,17 @@ describe('FeedbackVoteComponent', () => {
 
     await fixture.componentInstance.vote('YES');
     expect(fixture.componentInstance.voted()).toBe(true);
-    expect(localStorage.getItem('qf-voted:ABC123')).toBe('1');
+    expect(localStorage.getItem('qf-voted:ABC123')).toBe(
+      JSON.stringify(['ABC123', 'participant-1', 'YESNO', null, 1, null]),
+    );
 
     fixture.detectChanges();
     await fixture.whenStable();
 
     expect(fixture.componentInstance.voted()).toBe(true);
-    expect(localStorage.getItem('qf-voted:ABC123')).toBe('1');
+    expect(localStorage.getItem('qf-voted:ABC123')).toBe(
+      JSON.stringify(['ABC123', 'participant-1', 'YESNO', null, 1, null]),
+    );
     expect(fixture.nativeElement.textContent ?? '').toContain('Danke für dein Feedback!');
     fixture.destroy();
   });

@@ -1694,6 +1694,25 @@ Host-Übergänge ab. Regressionstests mit Redis 7.4 prüfen die Schwelle von fü
 verschiedenen Abstimmenden nach parallelem Sperren und Entsperren einer Standard-Runde
 sowie beim Versionswechsel während einer Tempo-Runde. Sie prüfen außerdem, dass
 Host-Aktionen die Laufzeit der Wählerdaten von Standard- und Tempo-Runden verlängern.
+Die Redis-Tests prüfen auch die Fragesperre nach der ersten Stimme, die Ablehnung
+veralteter Frage-IDs und die Rückkehr aus der Vergleichsvorbereitung mit unveränderter
+Frage und vollständiger Stimmenverteilung. Sie prüfen außerdem die Teilnehmernachweise bei
+einer zeitgleichen Stimme und die verdeckte Tempo-Verteilung in Abfrage und Abo.
+
+Der Redis-Test für den Rundenvergleich stellt eine R1-Anfrage erst nach dem Öffnen von R2 zu.
+Er prüft `CONFLICT`, unveränderte Zähler und Auswahlwerte sowie eine anschließende gültige
+R2-Stimme derselben Person.
+
+Nach einem Reset muss sich die Durchlauf-ID auch bei identischer Frage ändern. Die Tests
+prüfen die Wiederholung mit und ohne Frage, eine ausgelassene erste Runde, den Reload mit
+fremder Stimme in Runde zwei sowie verspätete Bestätigungen und Stimmen.
+
+Für einen Replikatwechsel zwei lokale Backend-Prozesse mit getrennten HTTP- und WebSocket-Ports
+und gemeinsamem PostgreSQL und Redis verwenden. Auf A eine Frage anlegen, auf B das Ergebnis
+abonnieren und die Verbindung trennen. Die Frage auf A ändern und innerhalb von 250 ms auf B
+erneut abonnieren. Schon die erste Nachricht muss die neue Frage enthalten. Die alte Frage-ID
+muss auf B zu `CONFLICT` führen. Eine gültige Stimme auf B darf auf A nicht doppelt zählen.
+Danach auf B die Diskussion und auf A die zweite Runde starten und beide Stimmenzahlen prüfen.
 
 ```bash
 RUN_REDIS_QUICK_FEEDBACK_PARTICIPATION_TESTS=1 npm run test -w @arsnova/backend -- \

@@ -1,6 +1,7 @@
 @use 'styles/short-clip';
 @use '@angular/material' as mat;
 @use 'sass:list';
+@use 'sass:map';
 @use 'sass:meta';
 @use 'styles/music-equalizer-global';
 @import 'katex/dist/katex.min.css';
@@ -621,6 +622,9 @@ html .mdc-text-field__input[type='month']::-webkit-calendar-picker-indicator {
   --app-test-fg: #241500;
   /** Sterne/Rating (Story 4.8) – semantisch amber, unabhängig von Primary-Palette */
   --app-rating-star: light-dark(#f59e0b, #fbbf24);
+  /** Blitzlicht: dieselben Rundenfarben für Balken, Legende und Werte. */
+  --arsnova-feedback-round-1: light-dark(#{map.get(mat.$cyan-palette, 40)}, #ffad66);
+  --arsnova-feedback-round-2: var(--mat-sys-primary);
 
   /** Brand-SVG (EU-Flaggen-Anlehnung) – TOKENS.md Brand-Farben */
   --app-eu-blue: #002395;
@@ -2925,5 +2929,18 @@ html.preset-playful
       max-height: 100dvh;
       border-radius: 0;
     }
+  }
+}
+
+// Keep the comparison scrollport above the fixed controls, including at high zoom.
+.app-main:has(.session-host__exit-anchor--feedback:not(.session-host__exit-anchor--empty)):has(
+    .feedback-host__comparison
+  ) {
+  margin-block-end: calc(4.5rem + env(safe-area-inset-bottom, 0px));
+  @media (max-width: 599px) {
+    margin-block-end: calc(5.75rem + env(safe-area-inset-bottom, 0px));
+  }
+  .session-host__exit-clearance {
+    min-height: 0;
   }
 }

@@ -6976,13 +6976,18 @@
           <context context-type="linenumber">633</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="5212385726875478215" datatype="html">
-        <source><x id="INTERPOLATION" equiv-text="formatCount(shift.changedCount) }}"/> von <x id="INTERPOLATION_1" equiv-text="{{ formatCount(shift.bothRoundsCount) }}"/> (<x id="INTERPOLATION_2" equiv-text="{{
-                    formatCount(shift.changedPercentage)
-                  }}"/> %) änderten ihre Meinung</source>
+      <trans-unit id="pulse.scrollToSummary" datatype="html">
+        <source>Zur Auswertung scrollen</source>
         <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/feedback/feedback-host.component.html</context>
-          <context context-type="linenumber">655,658</context>
+          <context context-type="sourcefile">src/app/features/feedback/feedback-scroll-hint.component.ts</context>
+          <context context-type="linenumber">10</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="pulse.shiftOne" datatype="html">
+        <source><x id="count" equiv-text="count"/> von <x id="total" equiv-text="total"/> (<x id="pct" equiv-text="pct"/> %) änderte die Antwort.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/feedback/feedback.config.ts</context>
+          <context context-type="linenumber">10</context>
         </context-group>
       </trans-unit>
       <trans-unit id="feedback.starAverageCurrent" datatype="html">
@@ -24262,13 +24267,11 @@
           <context context-type="linenumber">1075</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="sessionPresent.quickFeedbackOpinionShift" datatype="html">
-        <source> <x id="INTERPOLATION" equiv-text="{{ formatCount(shift.changedCount) }}"/> von <x id="INTERPOLATION_1" equiv-text="{{ formatCount(shift.bothRoundsCount) }}"/> änderten ihre Einschätzung (<x id="INTERPOLATION_2" equiv-text="{{
-                    formatCount(shift.changedPercentage)
-                  }}"/> %).</source>
+      <trans-unit id="pulse.shiftMany" datatype="html">
+        <source><x id="count" equiv-text="count"/> von <x id="total" equiv-text="total"/> (<x id="pct" equiv-text="pct"/> %) änderten ihre Antwort.</source>
         <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/session/session-present/session-present.component.html</context>
-          <context context-type="linenumber">1138,1144</context>
+          <context context-type="sourcefile">src/app/features/feedback/feedback.config.ts</context>
+          <context context-type="linenumber">11</context>
         </context-group>
       </trans-unit>
       <trans-unit id="sessionPresent.quickFeedbackCollecting" datatype="html">
@@ -35330,6 +35333,75 @@
           <context context-type="sourcefile">src/app/features/admin/admin-product-feedback-panel.component.html</context>
           <context context-type="linenumber">125</context>
         </context-group>
+      </trans-unit>
+      <trans-unit id="feedback.questionLabel" datatype="html">
+        <source>Abstimmungsfrage (optional)</source>
+      </trans-unit>
+      <trans-unit id="feedback.questionAdd" datatype="html">
+        <source>Frage hinzufügen</source>
+      </trans-unit>
+      <trans-unit id="feedback.questionEdit" datatype="html">
+        <source>Frage bearbeiten</source>
+      </trans-unit>
+      <trans-unit id="feedback.overwrite" datatype="html">
+        <source>Überschreiben</source>
+      </trans-unit>
+      <trans-unit id="feedback.questionRemoved" datatype="html">
+        <source>Die Frage wurde inzwischen entfernt.</source>
+      </trans-unit>
+      <trans-unit id="feedback.overwriteQuestion" datatype="html">
+        <source>Geänderte Frage überschreiben?</source>
+      </trans-unit>
+      <trans-unit id="feedback.questionApply" datatype="html">
+        <source>Übernehmen</source>
+      </trans-unit>
+      <trans-unit id="feedback.questionLocked" datatype="html">
+        <source>Die Frage ist für diese Abstimmung gesperrt.</source>
+      </trans-unit>
+      <trans-unit id="pulse.hint" datatype="html">
+        <source>Kurze Fragen sind auf dem Smartphone und im Hörsaal leichter zu lesen.</source>
+      </trans-unit>
+      <trans-unit id="pulse.wait" datatype="html">
+        <source>Warte auf die nächste Abstimmung.</source>
+      </trans-unit>
+      <trans-unit id="pulse.resetTitle" datatype="html">
+        <source>Stimmen löschen?</source>
+      </trans-unit>
+      <trans-unit id="pulse.resetWithoutQuestion" datatype="html">
+        <source>Alle Stimmen dieses Blitzlichts werden gelöscht.</source>
+      </trans-unit>
+      <trans-unit id="feedback.answersBelow" datatype="html">
+        <source>Zu den Antworten scrollen</source>
+      </trans-unit>
+      <trans-unit id="pulse.paused2" datatype="html">
+        <source>Runde 2 pausiert</source>
+      </trans-unit>
+      <trans-unit id="pulse.paused1" datatype="html">
+        <source>Runde 1 pausiert</source>
+      </trans-unit>
+      <trans-unit id="pulse.roundComparison" datatype="html">
+        <source>Rundenvergleich</source>
+      </trans-unit>
+      <trans-unit id="pulse.resetText" datatype="html">
+        <source>Alle Stimmen dieses Blitzlichts werden gelöscht. Die Frage bleibt erhalten.</source>
+      </trans-unit>
+      <trans-unit id="pulse.delete" datatype="html">
+        <source>Stimmen löschen</source>
+      </trans-unit>
+      <trans-unit id="pulse.back" datatype="html">
+        <source>Zurück zu Runde 1</source>
+      </trans-unit>
+      <trans-unit id="pulse.pause" datatype="html">
+        <source>Pausieren</source>
+      </trans-unit>
+      <trans-unit id="pulse.second" datatype="html">
+        <source>Zweite Runde starten</source>
+      </trans-unit>
+      <trans-unit id="pulse.new" datatype="html">
+        <source>Neues Blitzlicht</source>
+      </trans-unit>
+      <trans-unit id="pulse.online" datatype="html">
+        <source>online</source>
       </trans-unit>
   </body>
   </file>

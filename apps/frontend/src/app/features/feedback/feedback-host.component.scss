@@ -1768,13 +1768,9 @@
 
 .feedback-host__bar-fill {
   height: 100%;
-  background: var(--mat-sys-outline-variant);
+  background: var(--mat-sys-primary);
   border-radius: var(--mat-sys-corner-small);
-  min-width: 2px;
-
-  &--leading {
-    background: var(--mat-sys-primary);
-  }
+  min-width: 0;
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -1992,9 +1988,7 @@
 }
 
 // Story 2.7: Vorher/Nachher-Vergleich
-// Farbschema: R1 = warm (orange), R2 = kühl (primary/blau) – einheitlich mit Quiz-Host
-$round1-color: #ef6c00;
-$round2-color: var(--mat-sys-primary);
+// Gemeinsame Rundenfarben für Blitzlicht-Host und Presenter.
 
 .feedback-host__average-strip {
   display: flex;
@@ -2077,11 +2071,11 @@ $round2-color: var(--mat-sys-primary);
 }
 
 .feedback-host__average-card--r1 {
-  --feedback-host-average-accent: #{$round1-color};
+  --feedback-host-average-accent: var(--arsnova-feedback-round-1);
 }
 
 .feedback-host__average-card--r2 {
-  --feedback-host-average-accent: #{$round2-color};
+  --feedback-host-average-accent: var(--arsnova-feedback-round-2);
 }
 
 .feedback-host__average-card-label {
@@ -2108,6 +2102,17 @@ $round2-color: var(--mat-sys-primary);
 }
 
 .feedback-host__comparison-label {
+  .short-round {
+    display: none;
+  }
+  @media (max-width: 599px) {
+    .short-round {
+      display: inline;
+    }
+    .full-round {
+      display: none;
+    }
+  }
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
@@ -2125,18 +2130,18 @@ $round2-color: var(--mat-sys-primary);
   }
 
   &--r1 {
-    background: color-mix(in srgb, #{$round1-color} 12%, transparent);
-    color: #{$round1-color};
+    background: color-mix(in srgb, var(--arsnova-feedback-round-1) 6%, var(--mat-sys-surface));
+    color: var(--arsnova-feedback-round-1);
     &::before {
-      background: #{$round1-color};
+      background: var(--arsnova-feedback-round-1);
     }
   }
 
   &--r2 {
-    background: color-mix(in srgb, #{$round2-color} 15%, transparent);
-    color: #{$round2-color};
+    background: color-mix(in srgb, var(--arsnova-feedback-round-2) 6%, var(--mat-sys-surface));
+    color: var(--arsnova-feedback-round-2);
     &::before {
-      background: #{$round2-color};
+      background: var(--arsnova-feedback-round-2);
     }
   }
 }
@@ -2156,6 +2161,22 @@ $round2-color: var(--mat-sys-primary);
   background: color-mix(in srgb, var(--mat-sys-surface-container-low) 82%, var(--mat-sys-surface));
   border: 1px solid color-mix(in srgb, var(--mat-sys-primary) 8%, var(--mat-sys-outline-variant));
   box-sizing: border-box;
+}
+
+.feedback-host__comparison-answer {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  width: 10rem;
+  max-width: 34%;
+  min-width: 0;
+  color: var(--mat-sys-on-surface);
+  font: var(--mat-sys-title-small);
+  overflow-wrap: anywhere;
+  &.symbol-only {
+    width: auto;
+    max-width: 100%;
+  }
 }
 
 .feedback-host__comparison-tracks {
@@ -2192,12 +2213,15 @@ $round2-color: var(--mat-sys-primary);
   border-radius: var(--mat-sys-corner-full);
   background: color-mix(in srgb, var(--mat-sys-surface) 88%, transparent);
 
-  &--r1 {
-    color: #{$round1-color};
-  }
-  &--r2 {
-    color: #{$round2-color};
-  }
+  color: var(--mat-sys-on-surface);
+}
+
+.feedback-host__bar-fill--r1 {
+  background: var(--arsnova-feedback-round-1);
+}
+
+.feedback-host__bar-fill--r2 {
+  background: var(--arsnova-feedback-round-2);
 }
 
 .feedback-host__comparison-pct {
@@ -2208,19 +2232,11 @@ $round2-color: var(--mat-sys-primary);
   white-space: nowrap;
 
   &--r1 {
-    color: #{$round1-color};
+    color: var(--arsnova-feedback-round-1);
   }
   &--r2 {
-    color: #{$round2-color};
+    color: var(--arsnova-feedback-round-2);
   }
-}
-
-.feedback-host__bar-fill--r1 {
-  background: #{$round1-color};
-}
-
-.feedback-host__bar-fill--r2 {
-  background: #{$round2-color};
 }
 
 .feedback-host__round-tag {
@@ -2231,8 +2247,8 @@ $round2-color: var(--mat-sys-primary);
   padding: 0.125rem 0.5rem;
   margin-right: 0.5rem;
   border-radius: var(--mat-sys-corner-large);
-  background: color-mix(in srgb, #{$round2-color} 15%, transparent);
-  color: #{$round2-color};
+  background: color-mix(in srgb, var(--arsnova-feedback-round-2) 6%, var(--mat-sys-surface));
+  color: var(--arsnova-feedback-round-2);
   vertical-align: middle;
 }
 
@@ -2376,28 +2392,62 @@ $round2-color: var(--mat-sys-primary);
 }
 
 @media (max-width: 600px), (max-height: 700px) {
+  .feedback-host__comparison,
+  .feedback-host__comparison-bars {
+    gap: 0.5rem;
+  }
   .feedback-host__comparison-header {
     flex-direction: row;
     align-items: center;
     justify-content: center;
     gap: 0.4rem;
-    flex-wrap: nowrap;
+    flex-wrap: wrap;
   }
   .feedback-host__comparison-label {
-    font-size: 0.75rem;
+    font-size: 0.875rem;
+    white-space: normal;
+    overflow-wrap: anywhere;
     padding: 0.2rem 0.5rem;
     justify-content: center;
     min-width: 0;
   }
   .feedback-host__comparison-row {
     display: grid;
-    grid-template-columns: 1fr;
+    grid-template-columns: auto minmax(0, 1fr);
     gap: 0.45rem;
-    align-items: start;
-    padding: 0.65rem 0.7rem;
+    align-items: center;
+    padding: 0.45rem 0.55rem;
+  }
+  .feedback-host__comparison-answer:not(.symbol-only) {
+    flex-direction: column;
+    justify-content: center;
+    width: 5rem;
+    max-width: none;
+    text-align: center;
+    gap: 0.125rem;
+    font: var(--mat-sys-label-large);
+  }
+  .feedback-host__comparison-row--stars {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .feedback-host__comparison-row
+    .feedback-host__bar-glyph:not(
+      .feedback-host__bar-glyph--stars,
+      .feedback-host__bar-glyph--letter
+    ) {
+    font-size: 1.75rem;
+    width: 1.75rem;
+    height: 1.75rem;
+  }
+  .feedback-host__comparison-round-tag {
+    font-size: 0.875rem;
+  }
+  .feedback-host__comparison-track .feedback-host__bar-track {
+    height: 1.25rem;
   }
   .feedback-host__comparison-tracks {
-    width: 100%;
+    min-width: 0;
+    gap: 0.25rem;
   }
   .feedback-host__comparison-track {
     display: grid;
@@ -2408,7 +2458,8 @@ $round2-color: var(--mat-sys-primary);
   .feedback-host__comparison-pct {
     width: auto;
     min-width: 4.6rem;
-    font-size: 0.75rem;
+    font-size: 0.875rem;
+    font-variant-numeric: tabular-nums;
   }
 
   .feedback-host__average-strip {
@@ -2434,7 +2485,12 @@ $round2-color: var(--mat-sys-primary);
   }
 
   .feedback-host__opinion-shift {
-    padding: 0.75rem 0.85rem;
+    padding: 0.2rem 0.4rem;
+    margin-top: 0;
+    summary {
+      min-height: 2.75rem;
+      box-sizing: border-box;
+    }
   }
 
   .feedback-host__migration-item {
@@ -2563,4 +2619,99 @@ $round2-color: var(--mat-sys-primary);
   height: auto;
   max-width: 100%;
   white-space: normal;
+}
+
+.feedback-host__workspace-title {
+  overflow-wrap: anywhere;
+  max-width: 100%;
+}
+.question-actions,
+.question-format {
+  text-align: center;
+}
+.question-format {
+  font: var(--mat-sys-body-large);
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.feedback-host--embedded {
+  max-width: 48rem;
+}
+.feedback-host__workspace-title {
+  font-size: clamp(1.375rem, 3vw, 2rem);
+  line-height: 1.28;
+  max-width: min(48rem, calc(100% - 1.5rem));
+  text-wrap: balance;
+  box-sizing: border-box;
+}
+.question-actions {
+  padding-inline: 0.75rem;
+}
+@media (min-width: 601px) and (max-height: 800px) {
+  .feedback-host__comparison,
+  .feedback-host__comparison-bars {
+    gap: 0.5rem;
+  }
+  .feedback-host__comparison-row {
+    padding-block: 0.4rem;
+  }
+  .feedback-host__comparison-tracks {
+    gap: 0.25rem;
+  }
+  .feedback-host__comparison-track .feedback-host__bar-track {
+    height: 1.25rem;
+  }
+  .feedback-host__opinion-shift {
+    padding-block: 0.25rem;
+    margin-top: 0;
+  }
+}
+details.feedback-host__opinion-shift {
+  scroll-margin-block-end: 6rem;
+  hyphens: none;
+  display: block;
+  text-align: center;
+  summary {
+    cursor: pointer;
+    line-height: 1.5;
+    padding: 0.5rem;
+    overflow-wrap: anywhere;
+  }
+  mat-icon {
+    vertical-align: middle;
+  }
+}
+.feedback-host__round-control {
+  pointer-events: auto;
+  height: auto;
+  min-height: 2.75rem;
+  max-width: 100%;
+  padding-block: 0.6rem;
+  white-space: normal;
+  line-height: 1.35;
+}
+.format-icons {
+  display: flex;
+  justify-content: center;
+  gap: 0.2rem;
+  font-size: 1.2rem;
+  mat-icon {
+    font-size: 1em;
+    width: 1em;
+    height: 1em;
+  }
+}
+.feedback-host__template-switch--empty .feedback-host__template-action {
+  padding: 0.7rem 0.4rem;
+  line-height: 1.5;
+  flex-basis: 9rem;
+}
+@media (max-width: 599px) {
+  .feedback-host__round-control {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+  .feedback-host__shortcut {
+    display: none;
+  }
 }

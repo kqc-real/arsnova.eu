@@ -295,7 +295,16 @@ describe('quickFeedback.vote und Session-Status', () => {
         }
 
         const [key, cKey] = keys;
-        const [expectedSessionId, voterId, value, _ttl, _bucket, _knownTtl, ...tempoValues] = args;
+        const [
+          expectedSessionId,
+          voterId,
+          value,
+          _ttl,
+          _bucket,
+          _knownTtl,
+          _questionId,
+          ...tempoValues
+        ] = args;
         const raw = (await redisMock.get(key)) as string | null;
         if (!raw) {
           return JSON.stringify({ error: 'MISSING' });
@@ -601,6 +610,28 @@ describe('quickFeedback.vote und Session-Status', () => {
       distribution: { YES: 0, NO: 0, MAYBE: 0 },
     });
     await iterator.return?.();
+  });
+
+  it('liest nach einem Replikatswechsel die neue Frage trotz warmem Cache sofort aus Redis', async () => {
+    for (const question of ['A', 'B']) {
+      const questionId = randomUUID();
+      redisMock.get.mockResolvedValue(
+        JSON.stringify({
+          type: 'YESNO',
+          locked: false,
+          question,
+          questionId,
+          totalVotes: 1,
+          distribution: { YES: 1, NO: 0, MAYBE: 0 },
+          sessionBound: true,
+          sessionId: SESSION_ID,
+        }),
+      );
+      const stream = await caller.onResults({ sessionCode: 'ABC123' });
+      const iterator = stream[Symbol.asyncIterator]();
+      expect((await iterator.next()).value).toMatchObject({ question, questionId });
+      await iterator.return?.();
+    }
   });
 
   it('teilt die erste Ergebnisaggregation zwischen 500 gleichzeitigen Subscriptions', async () => {
@@ -1095,6 +1126,9 @@ describe('quickFeedback.vote und Session-Status', () => {
       'POSITIVE',
       expect.any(String),
       expect.any(String),
+      '',
+      '',
+      '',
     );
   });
 
@@ -1141,6 +1175,212 @@ describe('quickFeedback.vote und Session-Status', () => {
         } finally {
           await redis.quit();
         }
+      });
+
+      it('verwirft eine verspätete R1-Stimme vor dem Schreiben in R2', async () => {
+        const input = { sessionCode: code };
+        await hostCaller.create({ ...input, type: 'YESNO', question: 'Noch einmal?' });
+        const { runId, questionId } = await caller.results(input);
+        const first = {
+          ...input,
+          voterId: voters[0]!,
+          questionId,
+          runId,
+          currentRound: 1,
+          value: 'YES',
+        };
+        await caller.vote({ ...first, voterId: voters[1]! });
+        await hostCaller.startDiscussion(input);
+        await hostCaller.startSecondRound(input);
+        const before = await redis.get(feedbackKey);
+        await expect(caller.vote(first)).rejects.toMatchObject({ code: 'CONFLICT' });
+        expect(await redis.get(feedbackKey)).toBe(before);
+        expect(await redis.scard(votersKey)).toBe(0);
+        expect(await redis.hlen(choicesKey)).toBe(0);
+        await caller.vote({ ...first, currentRound: 2, value: 'NO' });
+        expect(JSON.parse((await redis.get(feedbackKey))!)).toMatchObject({
+          currentRound: 2,
+          round1Total: 1,
+          totalVotes: 1,
+          validatedParticipantVoteCount: 1,
+          distribution: { YES: 0, NO: 1, MAYBE: 0 },
+        });
+        expect(await redis.hget(choicesKey, first.voterId)).toBe('NO');
+        await hostCaller.reset(input);
+      });
+
+      it.each(['YESNO', 'TEMPO'] as const)(
+        'trennt wiederholte Durchläufe und verwirft veraltete %s-Stimmen',
+        async (type) => {
+          const input = { sessionCode: code };
+          const read = () => caller.results(input);
+          await hostCaller.create({
+            ...input,
+            type,
+            question: type === 'YESNO' ? 'Noch einmal?' : undefined,
+          });
+          const initial = await read();
+          expect(initial.runId).toBeTruthy();
+          await hostCaller.toggleLock(input);
+          expect((await read()).runId).toBe(initial.runId);
+          await hostCaller.toggleLock(input);
+          const vote = {
+            ...input,
+            voterId: voters[0]!,
+            questionId: initial.questionId,
+            runId: initial.runId,
+            value: type === 'YESNO' ? 'YES' : 'SLOW_DOWN',
+          };
+          await caller.vote(vote);
+          if (type === 'YESNO') {
+            await hostCaller.startDiscussion(input);
+            await hostCaller.startSecondRound(input);
+            expect(await read()).toMatchObject({ currentRound: 2, runId: initial.runId });
+            await caller.vote(vote);
+          }
+          await hostCaller.reset(input);
+          const reset = await read();
+          expect(reset.runId).toBeTruthy();
+          expect(reset.runId).not.toBe(initial.runId);
+          expect(reset.questionId).toBe(initial.questionId);
+          await expect(caller.vote(vote)).rejects.toMatchObject({ code: 'CONFLICT' });
+          expect(JSON.parse((await redis.get(feedbackKey))!).totalVotes).toBe(0);
+          await caller.vote({ ...vote, runId: reset.runId });
+          await hostCaller.changeType({ ...input, type: 'MOOD' });
+          const changed = await read();
+          expect(changed.runId).toBeTruthy();
+          expect(changed.runId).not.toBe(reset.runId);
+          await hostCaller.end(input);
+          await hostCaller.create({ ...input, type: 'MOOD' });
+          expect((await read()).runId).not.toBe(changed.runId);
+        },
+      );
+
+      it('übernimmt bei der Diskussion auch den Teilnehmernachweis einer zeitgleichen Stimme', async () => {
+        await redis.set(
+          feedbackKey,
+          JSON.stringify({
+            type: 'MOOD',
+            locked: false,
+            totalVotes: 0,
+            distribution: { POSITIVE: 0, NEUTRAL: 0, NEGATIVE: 0 },
+            sessionBound: true,
+            sessionId: SESSION_ID,
+            participantVotesValidated: true,
+            validatedParticipantVoteCount: 0,
+          }),
+        );
+        redisMock.eval.mockImplementationOnce(
+          async (script: string, count: number, ...args: string[]) => {
+            await caller.vote({ sessionCode: code, voterId: voters[0]!, value: 'POSITIVE' });
+            return redis.eval(script, count, ...args);
+          },
+        );
+        await hostCaller.startDiscussion({ sessionCode: code });
+        const expected = {
+          totalVotes: 1,
+          participantVotesValidated: true,
+          validatedParticipantVoteCount: 1,
+        };
+        expect(JSON.parse((await redis.get(feedbackKey))!)).toMatchObject({
+          ...expected,
+          round1Total: 1,
+        });
+        await hostCaller.toggleLock({ sessionCode: code });
+        expect(JSON.parse((await redis.get(feedbackKey))!)).toMatchObject(expected);
+      });
+
+      it('verrät die Tempo-Fragesperre weder in results noch in onResults', async () => {
+        await redis.set(
+          feedbackKey,
+          JSON.stringify({
+            type: 'TEMPO',
+            locked: false,
+            totalVotes: 0,
+            distribution: { SPEED_UP: 0, FOLLOWING: 0, SLOW_DOWN: 0, LOST: 0 },
+            sessionBound: true,
+            sessionId: SESSION_ID,
+            showLiveResults: false,
+          }),
+        );
+        const input = { sessionCode: code };
+        getActiveParticipantIdsForSessionMock.mockResolvedValue(new Set([voters[0]!]));
+        redisMock.hgetall.mockImplementation((key: string) => redis.hgetall(key));
+        for (const [value, frozen] of [
+          ['FOLLOWING', false],
+          ['SLOW_DOWN', true],
+          ['FOLLOWING', true],
+        ] as const) {
+          await caller.vote({ ...input, voterId: voters[0]!, value });
+          const stream = await caller.onResults(input);
+          const iterator = stream[Symbol.asyncIterator]();
+          const first = await iterator.next();
+          await iterator.return?.();
+          for (const data of [await caller.results(input), first.value]) {
+            expect(data).toMatchObject({ resultsVisible: false, totalVotes: 1 });
+            expect(data).not.toHaveProperty('questionFrozen');
+          }
+          expect(!!(await hostCaller.hostResults(input)).questionFrozen).toBe(frozen);
+        }
+      });
+
+      it('öffnet Runde eins nach abgebrochenem Vergleich mit allen Stimmen und der Frage erneut', async () => {
+        await redis.set(
+          feedbackKey,
+          JSON.stringify({
+            type: 'MOOD',
+            locked: false,
+            totalVotes: 1,
+            distribution: { POSITIVE: 1, NEUTRAL: 0, NEGATIVE: 0 },
+            sessionBound: true,
+            sessionId: SESSION_ID,
+            question: 'x'.repeat(300),
+          }),
+        );
+        await hostCaller.startDiscussion({ sessionCode: code });
+        await hostCaller.toggleLock({ sessionCode: code });
+        const data = JSON.parse((await redis.get(feedbackKey))!);
+        expect(data).toMatchObject({ totalVotes: 1, locked: false, question: 'x'.repeat(300) });
+        expect(data.discussion).toBeUndefined();
+        expect(data.round1Distribution).toBeUndefined();
+        await expect(
+          hostCaller.setQuestion({ sessionCode: code, question: 'x'.repeat(301), lockVersion: 2 }),
+        ).rejects.toMatchObject({ code: 'BAD_REQUEST' });
+      });
+
+      it('sperrt die Frage atomar und weist Stimmen zur vorherigen Frage ab', async () => {
+        await redis.set(
+          feedbackKey,
+          JSON.stringify({
+            type: 'MOOD',
+            locked: false,
+            totalVotes: 0,
+            distribution: { POSITIVE: 0, NEUTRAL: 0, NEGATIVE: 0 },
+            sessionBound: true,
+            sessionId: SESSION_ID,
+            showLiveResults: false,
+          }),
+        );
+        await hostCaller.setQuestion({
+          sessionCode: code,
+          question: '  Alles klar? ',
+          lockVersion: 0,
+        });
+        const data = await caller.results({ sessionCode: code });
+        expect(data).toMatchObject({ question: 'Alles klar?', resultsVisible: false });
+        const vote = { sessionCode: code, voterId: voters[0]!, value: 'POSITIVE' };
+        await expect(caller.vote(vote)).rejects.toMatchObject({ code: 'CONFLICT' });
+        await caller.vote({ ...vote, questionId: data.questionId });
+        await expect(
+          hostCaller.setQuestion({ sessionCode: code, question: null, lockVersion: 1 }),
+        ).rejects.toMatchObject({ code: 'CONFLICT' });
+        expect(JSON.parse((await redis.get(feedbackKey))!)).toMatchObject({
+          question: 'Alles klar?',
+          totalVotes: 1,
+        });
+        await hostCaller.reset({ sessionCode: code });
+        await hostCaller.setQuestion({ sessionCode: code, question: null, lockVersion: 2 });
+        expect(JSON.parse((await redis.get(feedbackKey))!)).not.toHaveProperty('question');
       });
 
       it('zählt die fünfte Standard-Stimme nach einer konkurrierenden Sperre', async () => {
@@ -1310,6 +1550,8 @@ describe('quickFeedback.vote und Session-Status', () => {
       expect.any(String),
       expect.any(String),
       expect.any(String),
+      '',
+      '',
       'SPEED_UP',
       'FOLLOWING',
       'SLOW_DOWN',
@@ -2021,6 +2263,64 @@ describe('quickFeedback.vote und Session-Status', () => {
     expect(checkQuickFeedbackSessionCreateRateMock).toHaveBeenCalledWith('ABC123');
     expect(redisMock.multi).not.toHaveBeenCalled();
   });
+
+  trpcDodIt(
+    {
+      procedure: 'quickFeedback.setQuestion',
+      case: 'happy',
+      mode: 'direct',
+      title: 'speichert die getrimmte Frage mit einer neuen ID für den Session-Host',
+    },
+    async () => {
+      redisMock.get.mockResolvedValue(
+        JSON.stringify({
+          type: 'YESNO',
+          totalVotes: 0,
+          distribution: { YES: 0, NO: 0, MAYBE: 0 },
+          sessionBound: true,
+          sessionId: SESSION_ID,
+        }),
+      );
+      await expect(
+        caller.setQuestion({ sessionCode: 'ABC123', lockVersion: 0, question: '  Noch einmal?  ' }),
+      ).resolves.toEqual({ ok: true });
+      expect(redisMock.set).toHaveBeenCalledWith(
+        'qf:ABC123',
+        expect.stringContaining('"question":"Noch einmal?"'),
+        'EX',
+        expect.any(Number),
+      );
+      expect(redisMock.set.mock.calls[0]?.[1]).toContain('"questionId"');
+    },
+  );
+
+  trpcDodIt(
+    {
+      procedure: 'quickFeedback.setQuestion',
+      case: 'error',
+      mode: 'direct',
+      contract: 'UNAUTHORIZED',
+      title: 'verhindert das Löschen der Frage ohne Host-Token',
+    },
+    async () => {
+      extractHostTokenMock.mockReturnValue(null);
+      redisMock.get.mockResolvedValue(
+        JSON.stringify({
+          type: 'YESNO',
+          totalVotes: 0,
+          distribution: { YES: 0, NO: 0, MAYBE: 0 },
+          sessionBound: true,
+          sessionId: SESSION_ID,
+          question: 'Noch einmal?',
+          questionId: randomUUID(),
+        }),
+      );
+      await expect(
+        caller.setQuestion({ sessionCode: 'ABC123', lockVersion: 0, question: null }),
+      ).rejects.toMatchObject({ code: 'UNAUTHORIZED' });
+      expect(redisMock.set).not.toHaveBeenCalled();
+    },
+  );
 
   trpcDodIt(
     {
