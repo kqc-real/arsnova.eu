@@ -118,6 +118,66 @@ describe('FeedbackHostComponent', () => {
     distribution: { POSITIVE: 2, NEUTRAL: 1, NEGATIVE: 0 },
   };
 
+  it('behält den Entwurf und verwendet nach einer Pause beim erneuten Speichern die aktuelle Version', async () => {
+    const { trpc } = await import('../../core/trpc.client');
+    const data = { ...moodRound, totalVotes: 0, question: 'A?', lockVersion: 1 };
+    const { fixture, comp } = createEmbeddedFixture(data);
+    comp.editQuestion();
+    comp.questionDraft.set('B?');
+    const save = vi.mocked(trpc.quickFeedback.setQuestion.mutate);
+    save.mockRejectedValueOnce({ data: { code: 'CONFLICT' } });
+    vi.mocked(trpc.quickFeedback.sessionHostResults.query)
+      .mockResolvedValueOnce({ ...data, locked: true, lockVersion: 2 })
+      .mockResolvedValueOnce({ ...data, locked: true, lockVersion: 3, question: 'B?' });
+    await comp.saveQuestion();
+    fixture.detectChanges();
+    expect(comp.questionDraft()).toBe('B?');
+    expect(comp.editingQuestion()).toBe(true);
+    expect(comp.roundActionPending()).toBe(false);
+    await comp.saveQuestion();
+    expect(save).toHaveBeenLastCalledWith({
+      sessionCode: 'ABC123',
+      lockVersion: 2,
+      question: 'B?',
+    });
+    expect(comp.editingQuestion()).toBe(false);
+    fixture.destroy();
+  });
+
+  it('zeigt die konkurrierende Frage und überschreibt sie nur nach Bestätigung', async () => {
+    const { trpc } = await import('../../core/trpc.client');
+    const data = { ...moodRound, totalVotes: 0, question: 'A?', lockVersion: 1 };
+    const { fixture, comp } = createEmbeddedFixture(data);
+    comp.editQuestion();
+    comp.questionDraft.set('B?');
+    const save = vi.mocked(trpc.quickFeedback.setQuestion.mutate);
+    save.mockRejectedValueOnce({ data: { code: 'CONFLICT' } });
+    vi.mocked(trpc.quickFeedback.sessionHostResults.query)
+      .mockResolvedValueOnce({ ...data, question: 'C?', lockVersion: 2 })
+      .mockResolvedValueOnce({ ...data, question: 'B?', lockVersion: 3 });
+    await comp.saveQuestion();
+    fixture.detectChanges();
+    const open = vi
+      .spyOn(TestBed.inject(MatDialog), 'open')
+      .mockReturnValueOnce({ afterClosed: () => of(false) } as ReturnType<MatDialog['open']>)
+      .mockReturnValueOnce({ afterClosed: () => of(true) } as ReturnType<MatDialog['open']>);
+    await comp.saveQuestion();
+    expect(open.mock.calls[0]?.[1]?.data).toMatchObject({
+      message: 'C?',
+      confirmLabel: 'Überschreiben',
+    });
+    expect(save).toHaveBeenCalledTimes(1);
+    expect(comp.questionDraft()).toBe('B?');
+    await comp.saveQuestion();
+    expect(save).toHaveBeenLastCalledWith({
+      sessionCode: 'ABC123',
+      lockVersion: 2,
+      question: 'B?',
+    });
+    open.mockRestore();
+    fixture.destroy();
+  });
+
   it('veröffentlicht nur bestätigte Fragen und sperrt sie nach der ersten Stimme', async () => {
     const { trpc } = await import('../../core/trpc.client');
     const { fixture, comp, applyResult } = createEmbeddedFixture({ ...moodRound, totalVotes: 0 });

@@ -59,7 +59,15 @@ Aktuelle Formate: `MOOD`, `YESNO`, `YESNO_BINARY`, `TRUEFALSE_UNKNOWN`, `STARS`,
 - `vote` übermittelt die aktuelle `questionId` aus dem Ergebnis, bei einer Runde ohne Frage entfällt das Feld. Bei abweichender ID oder veralteter Bearbeitungsversion antwortet der Server mit `CONFLICT`. Clients laden den aktuellen Stand neu, bevor sie erneut abstimmen.
 - Die erste Stimme sperrt die Bearbeitung. Bei `TEMPO` setzt erst ein Wert ungleich `FOLLOWING` die Sperre. In der Vergleichsrunde gilt dieselbe Frage. `reset` behält Frage und ID bei und gibt die Bearbeitung wieder frei.
 
+Die lokale Bestätigung einer Stimme gehört zu Session, Teilnehmer, Format, Frage-ID und Runde. Ein Fragenwechsel verwirft auch verspätete Bestätigungen und Fehler der vorigen Frage. Bei einem Konflikt mit der noch angezeigten Frage fragt der Client den aktuellen Stand einmal ab. Die Person wählt selbst erneut.
+
+### Replikatwechsel
+
+Die App-Replikate lesen denselben Redis-Stand. Bei einer neuen Verbindung übernimmt `onResults` keinen abgeschlossenen Eintrag aus dem lokalen 250-ms-Cache. Gleichzeitig gestartete Abos teilen sich die laufende Abfrage. Für Folgeabfragen bleibt der Cache aktiv. `results` liest direkt aus Redis. Der Vergleich friert Stimmenzahl, Verteilung, Teilnehmernachweise und Auswahlwerte in einem Redis-Skript ein.
+
 ### Öffentliche Ergebnisfreigabe
+
+- Nur autorisierte Host-Ergebnisse enthalten bei Bedarf `questionFrozen`. Weder `results` noch `onResults` geben die Sperre preis, da sie bei Tempo einen Wechsel vom Standardwert erkennen ließe.
 
 - Der Redis-Snapshot trägt `showLiveResults`; `resultsVisible` beschreibt im öffentlichen DTO den tatsächlich sichtbaren Zustand.
 - `MOOD` und `TEMPO` starten mit sichtbarer Live-Verteilung. Bewertende Formate (`YESNO`, `YESNO_BINARY`, `TRUEFALSE_UNKNOWN`, `STARS`, `ABCD`) starten verdeckt, damit die Projektion laufende Antworten nicht beeinflusst.

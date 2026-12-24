@@ -7541,6 +7541,10 @@ export const QuickFeedbackResultSchema = z.object({
   opinionShift: OpinionShiftSchema.optional(),
   tempoTrend: TempoTrendSchema.optional(),
 });
+/** The edit lock can reveal a hidden deviation from the default tempo. */
+export const QuickFeedbackAudienceResultSchema = QuickFeedbackResultSchema.omit({
+  questionFrozen: true,
+});
 export type QuickFeedbackResult = z.infer<typeof QuickFeedbackResultSchema>;
 
 /** Ein Session-Kanal kann aktiviert sein, bevor es eine Blitzlicht-Runde gibt. */

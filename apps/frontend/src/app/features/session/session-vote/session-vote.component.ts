@@ -173,6 +173,7 @@ import {
   stripEdgeEmojiMarker,
 } from '../../../shared/emoji-shortcode.util';
 import type { Unsubscribable } from '@trpc/server/observable';
+import { feedbackPhaseKey } from '../../feedback/feedback.config';
 import { FeedbackVoteComponent } from '../../feedback/feedback-vote.component';
 import { ProductFeedbackCardComponent } from '../../product-feedback/product-feedback-card.component';
 import {
@@ -1681,7 +1682,12 @@ export class SessionVoteComponent implements OnInit, OnDestroy {
     if (!result) {
       return null;
     }
-    return `${result.type}:${result.currentRound ?? 0}:${result.discussion === true ? 'discussion' : 'vote'}`;
+    return feedbackPhaseKey(
+      result.type,
+      result.currentRound ?? 1,
+      !!result.discussion,
+      result.questionId,
+    );
   }
 
   private clearParticipantLiveChannelOverride(): void {

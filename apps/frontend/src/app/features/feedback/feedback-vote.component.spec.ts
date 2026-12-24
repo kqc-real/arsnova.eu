@@ -194,6 +194,116 @@ describe('FeedbackVoteComponent', () => {
     }
   });
 
+  function questionFixture(id: string) {
+    const fixture = TestBed.createComponent(FeedbackVoteComponent);
+    fixture.componentRef.setInput('sessionCode', 'ABC123');
+    fixture.componentRef.setInput('participantId', 'participant-1');
+    fixture.componentRef.setInput('embeddedInSession', true);
+    function show(questionId: string, currentRound = 1, locked = false) {
+      fixture.componentRef.setInput('sharedResult', {
+        type: 'YESNO',
+        questionId,
+        question: questionId + '?',
+        currentRound,
+        locked,
+        totalVotes: 1,
+        distribution: { YES: 1, NO: 0, MAYBE: 0 },
+      });
+      fixture.detectChanges();
+    }
+    show(id);
+    return { fixture, comp: fixture.componentInstance, show };
+  }
+
+  it('behält die Bestätigung nur für dieselbe Frage und Runde, auch nach einem Reload', async () => {
+    const first = questionFixture('A');
+    await first.comp.vote('YES');
+    first.show('A', 1, true);
+    first.show('A');
+    expect(first.comp.voted()).toBe(true);
+    first.fixture.destroy();
+    const restored = questionFixture('A');
+    expect(restored.comp.voted()).toBe(true);
+    restored.show('A', 2);
+    expect(restored.comp.voted()).toBe(false);
+    await restored.comp.vote('NO');
+    restored.fixture.destroy();
+    const second = questionFixture('A');
+    second.show('A', 2);
+    expect(second.comp.voted()).toBe(true);
+    second.fixture.destroy();
+  });
+
+  it.each([false, true])(
+    'erlaubt B trotz fremder Stimme nach verpasstem Reset (Reload %s)',
+    async (reload) => {
+      let view = questionFixture('A');
+      await view.comp.vote('YES');
+      if (reload) {
+        view.fixture.destroy();
+        view = questionFixture('B');
+      } else view.show('B');
+      expect(view.comp.voted()).toBe(false);
+      expect(view.fixture.nativeElement.textContent).toContain('B?');
+      await view.comp.vote('NO');
+      expect(quickFeedbackVoteMutateMock).toHaveBeenLastCalledWith(
+        expect.objectContaining({ questionId: 'B', value: 'NO' }),
+      );
+      view.fixture.destroy();
+    },
+  );
+
+  it.each([true, false])(
+    'ignoriert verspätete Antworten für A nach Wechsel zu B (Erfolg %s)',
+    async (success) => {
+      const { fixture, comp, show } = questionFixture('A');
+      let finish!: () => void;
+      quickFeedbackVoteMutateMock.mockReturnValueOnce(
+        new Promise((resolve, reject) => {
+          finish = () => (success ? resolve({}) : reject({ data: { code: 'CONFLICT' } }));
+        }),
+      );
+      const pending = comp.vote('YES');
+      show('B');
+      expect(comp.submitting()).toBe(false);
+      finish();
+      await pending;
+      fixture.detectChanges();
+      expect(comp.error()).toBeNull();
+      expect(comp.voted()).toBe(false);
+      expect(comp.confirmedAnswer()).toBe('');
+      expect(fixture.nativeElement.textContent).toContain('B?');
+      expect(quickFeedbackResultsQueryMock).not.toHaveBeenCalled();
+      expect(localStorage.getItem('qf-voted:ABC123')).toBeNull();
+      fixture.destroy();
+    },
+  );
+
+  it('lädt bei CONFLICT vor dem nächsten Snapshot einmal nach und sendet nicht automatisch erneut', async () => {
+    const { fixture, comp } = questionFixture('A');
+    quickFeedbackVoteMutateMock.mockRejectedValueOnce({ data: { code: 'CONFLICT' } });
+    quickFeedbackResultsQueryMock.mockResolvedValueOnce({
+      type: 'YESNO',
+      locked: false,
+      currentRound: 1,
+      questionId: 'B',
+      question: 'B?',
+      totalVotes: 1,
+      distribution: { YES: 1, NO: 0, MAYBE: 0 },
+    });
+    await comp.vote('YES');
+    fixture.detectChanges();
+    expect(quickFeedbackResultsQueryMock).toHaveBeenCalledTimes(1);
+    expect(quickFeedbackVoteMutateMock).toHaveBeenCalledTimes(1);
+    expect(comp.submitting()).toBe(false);
+    expect(fixture.nativeElement.textContent).toContain('B?');
+    await comp.vote('NO');
+    expect(quickFeedbackVoteMutateMock).toHaveBeenLastCalledWith(
+      expect.objectContaining({ questionId: 'B', value: 'NO' }),
+    );
+    fixture.destroy();
+  });
+
   it('lädt eingebettetes Blitzlicht nach gesetztem Session-Code-Input', async () => {
     const fixture = TestBed.createComponent(FeedbackVoteComponent);
     fixture.componentRef.setInput('sessionCode', 'ABC123');
@@ -995,13 +1105,17 @@ describe('FeedbackVoteComponent', () => {
 
     await fixture.componentInstance.vote('YES');
     expect(fixture.componentInstance.voted()).toBe(true);
-    expect(localStorage.getItem('qf-voted:ABC123')).toBe('1');
+    expect(localStorage.getItem('qf-voted:ABC123')).toBe(
+      JSON.stringify(['ABC123', 'participant-1', 'YESNO', null, 1]),
+    );
 
     fixture.detectChanges();
     await fixture.whenStable();
 
     expect(fixture.componentInstance.voted()).toBe(true);
-    expect(localStorage.getItem('qf-voted:ABC123')).toBe('1');
+    expect(localStorage.getItem('qf-voted:ABC123')).toBe(
+      JSON.stringify(['ABC123', 'participant-1', 'YESNO', null, 1]),
+    );
     expect(fixture.nativeElement.textContent ?? '').toContain('Danke für dein Feedback!');
     fixture.destroy();
   });

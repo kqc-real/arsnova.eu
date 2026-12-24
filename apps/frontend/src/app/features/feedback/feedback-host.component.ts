@@ -173,6 +173,13 @@ export class FeedbackHostComponent implements OnInit, OnDestroy {
   readonly editingQuestion = signal(false);
   readonly questionField = viewChild(FeedbackQuestionComponent);
   private questionVersion = 0;
+  private originalQuestion?: string;
+  private startQuestionEdit(): void {
+    this.questionVersion = this.result()?.lockVersion ?? 0;
+    this.originalQuestion = this.result()?.question;
+    this.editingQuestion.set(true);
+  }
+
   readonly canEditQuestion = computed(() => {
     const data = this.result();
     return (
@@ -186,9 +193,8 @@ export class FeedbackHostComponent implements OnInit, OnDestroy {
   });
   editQuestion(): void {
     if (!this.canEditQuestion() || this.roundActionBusy()) return;
-    this.questionVersion = this.result()?.lockVersion ?? 0;
-    this.questionDraft.set(this.result()?.question ?? '');
-    this.editingQuestion.set(true);
+    this.startQuestionEdit();
+    this.questionDraft.set(this.originalQuestion ?? '');
     setTimeout(() => this.focusEmbeddedTarget(this.questionField()?.field()?.nativeElement));
   }
   closeQuestion(): void {
@@ -201,6 +207,30 @@ export class FeedbackHostComponent implements OnInit, OnDestroy {
     if (event instanceof KeyboardEvent && event.isComposing) return;
     if (!this.canEditQuestion() || !this.beginEmbeddedRoundAction()) return;
     try {
+      const current = this.result();
+      if (current && current.question !== this.originalQuestion) {
+        const confirmed = await firstValueFrom(
+          this.dialog
+            .open<ConfirmLeaveDialogComponent, ConfirmLeaveDialogData, boolean>(
+              ConfirmLeaveDialogComponent,
+              {
+                data: {
+                  title: $localize`:@@feedback.overwriteQuestion:Geänderte Frage überschreiben?`,
+                  message:
+                    current.question ??
+                    $localize`:@@feedback.questionRemoved:Die Frage wurde inzwischen entfernt.`,
+                  consequences: [],
+                  confirmLabel: $localize`:@@feedback.overwrite:Überschreiben`,
+                  cancelLabel: $localize`Abbrechen`,
+                },
+              },
+            )
+            .afterClosed(),
+        );
+        if (!confirmed || this.destroyed || !this.canEditQuestion()) return;
+        this.questionVersion = current.lockVersion ?? 0;
+        this.originalQuestion = current.question;
+      }
       await trpc.quickFeedback.setQuestion.mutate({
         sessionCode: this.code(),
         question: this.questionDraft().trim() || null,
@@ -210,6 +240,10 @@ export class FeedbackHostComponent implements OnInit, OnDestroy {
       this.closeQuestion();
     } catch {
       await this.loadInitialResult();
+      const latest = this.result();
+      if (latest && latest.question === this.originalQuestion) {
+        this.questionVersion = latest.lockVersion ?? 0;
+      }
       this.reportEmbeddedRoundActionFailure();
     } finally {
       this.roundActionPending.set(false);
@@ -453,8 +487,7 @@ export class FeedbackHostComponent implements OnInit, OnDestroy {
     if (this.result()?.type === parsed.data && draft && draft !== this.result()?.question) {
       this.requestedFeedbackTypeHandled = true;
       if (this.canEditQuestion()) {
-        this.questionVersion = this.result()?.lockVersion ?? 0;
-        this.editingQuestion.set(true);
+        this.startQuestionEdit();
         await this.saveQuestion();
       } else {
         this.questionDraft.set('');

@@ -489,7 +489,7 @@
     },
     "quickFeedback.onResults": {
       "kind": "subscription",
-      "fingerprint": "sha256:e25e4629b95393c29c5c2f238f0a3ea87309c7ad4701fd41d83a29df4bc829d7",
+      "fingerprint": "sha256:411d778b7baa061e30b1b97ce8b607ff44e6c8e3b41572f85db8a0ce3e285e48",
       "missing": []
     },
     "quickFeedback.reset": {
@@ -499,7 +499,7 @@
     },
     "quickFeedback.results": {
       "kind": "query",
-      "fingerprint": "sha256:d65e881eca43ee23bc4bc2c86317941ecbcf2110b165f793a1274cae0f71d726",
+      "fingerprint": "sha256:ba919c7126080becd3fe2a726df9815d3e88bf08511e83b82ab49fe64aa5c8eb",
       "missing": []
     },
     "quickFeedback.sessionHostResults": {

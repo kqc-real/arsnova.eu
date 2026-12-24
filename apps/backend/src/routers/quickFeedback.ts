@@ -14,6 +14,7 @@ import {
   QuickFeedbackIsActiveInputSchema,
   QuickFeedbackIsActiveOutputSchema,
   QuickFeedbackLockStateSchema,
+  QuickFeedbackAudienceResultSchema,
   QuickFeedbackResultSchema,
   SessionQuickFeedbackHostResultSchema,
   MoodValueEnum,
@@ -364,8 +365,11 @@ elseif action == 'SECOND_ROUND' then
   redis.call('DEL', KEYS[4])
 elseif action == 'DISCUSSION' then
   -- Snapshot the same votes as the choices below, including concurrent submissions.
-  nextResult['distribution'] = current['distribution']
-  nextResult['totalVotes'] = current['totalVotes']
+  current['locked'] = true
+  current['discussion'] = true
+  current['currentRound'] = 1
+  current['lockVersion'] = lockVersion
+  nextResult = current
   nextResult['round1Distribution'] = current['distribution']
   nextResult['round1Total'] = current['totalVotes']
   local choices = redis.call('HGETALL', KEYS[4])
@@ -416,7 +420,7 @@ function showLiveResults(result: Pick<QuickFeedbackResult, 'type' | 'showLiveRes
 }
 
 function audienceQuickFeedbackResult(result: StoredQuickFeedbackResult): QuickFeedbackResult {
-  const publicResult = QuickFeedbackResultSchema.parse(result);
+  const publicResult = QuickFeedbackAudienceResultSchema.parse(result);
   const resultsVisible =
     showLiveResults(publicResult) || publicResult.locked || publicResult.discussion === true;
   const distribution = resultsVisible
@@ -975,14 +979,23 @@ async function buildQuickFeedbackAudienceSnapshot(
   }
   await enrichOpinionShift(result, code);
   await enrichTempoTrend(result, code, gate ?? undefined);
-  return QuickFeedbackResultSchema.parse(audienceQuickFeedbackResult(result));
+  return QuickFeedbackAudienceResultSchema.parse(audienceQuickFeedbackResult(result));
 }
 
-function loadQuickFeedbackAudienceSnapshot(code: string): Promise<QuickFeedbackResult | null> {
+function loadQuickFeedbackAudienceSnapshot(
+  code: string,
+  initial: boolean,
+): Promise<QuickFeedbackResult | null> {
   const normalizedCode = code.toUpperCase();
   const nowMs = Date.now();
   const cached = quickFeedbackAudienceCache.get(normalizedCode);
-  if (cached && cached.expiresAt > nowMs) {
+  // Another replica may have updated Redis since the last completed poll.
+  // Concurrent subscribers still share the same in-flight aggregation.
+  if (
+    cached &&
+    cached.expiresAt > nowMs &&
+    (!initial || cached.expiresAt === Number.POSITIVE_INFINITY)
+  ) {
     return cached.promise;
   }
 
@@ -1359,7 +1372,7 @@ export const quickFeedbackRouter = router({
 
   results: publicProcedure
     .input(QuickFeedbackVoteInputSchema.pick({ sessionCode: true }))
-    .output(QuickFeedbackResultSchema)
+    .output(QuickFeedbackAudienceResultSchema)
     .query(async ({ input }) => {
       const code = input.sessionCode.toUpperCase();
       const redis = getRedis();
@@ -1404,7 +1417,7 @@ export const quickFeedbackRouter = router({
       }
       await enrichOpinionShift(result, code);
       await enrichTempoTrend(result, code, gate ?? undefined);
-      return QuickFeedbackResultSchema.parse(audienceQuickFeedbackResult(result));
+      return QuickFeedbackAudienceResultSchema.parse(audienceQuickFeedbackResult(result));
     }),
 
   hostResults: publicProcedure
@@ -1440,7 +1453,7 @@ export const quickFeedbackRouter = router({
       let lastJson = '';
 
       while (true) {
-        const payload = await loadQuickFeedbackAudienceSnapshot(code);
+        const payload = await loadQuickFeedbackAudienceSnapshot(code, lastJson === '');
         if (!payload) {
           return;
         }

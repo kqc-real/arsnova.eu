@@ -612,6 +612,28 @@ describe('quickFeedback.vote und Session-Status', () => {
     await iterator.return?.();
   });
 
+  it('liest nach einem Replikatswechsel die neue Frage trotz warmem Cache sofort aus Redis', async () => {
+    for (const question of ['A', 'B']) {
+      const questionId = randomUUID();
+      redisMock.get.mockResolvedValue(
+        JSON.stringify({
+          type: 'YESNO',
+          locked: false,
+          question,
+          questionId,
+          totalVotes: 1,
+          distribution: { YES: 1, NO: 0, MAYBE: 0 },
+          sessionBound: true,
+          sessionId: SESSION_ID,
+        }),
+      );
+      const stream = await caller.onResults({ sessionCode: 'ABC123' });
+      const iterator = stream[Symbol.asyncIterator]();
+      expect((await iterator.next()).value).toMatchObject({ question, questionId });
+      await iterator.return?.();
+    }
+  });
+
   it('teilt die erste Ergebnisaggregation zwischen 500 gleichzeitigen Subscriptions', async () => {
     redisMock.get.mockResolvedValue(
       JSON.stringify({
@@ -1150,6 +1172,74 @@ describe('quickFeedback.vote und Session-Status', () => {
           );
         } finally {
           await redis.quit();
+        }
+      });
+
+      it('übernimmt bei der Diskussion auch den Teilnehmernachweis einer zeitgleichen Stimme', async () => {
+        await redis.set(
+          feedbackKey,
+          JSON.stringify({
+            type: 'MOOD',
+            locked: false,
+            totalVotes: 0,
+            distribution: { POSITIVE: 0, NEUTRAL: 0, NEGATIVE: 0 },
+            sessionBound: true,
+            sessionId: SESSION_ID,
+            participantVotesValidated: true,
+            validatedParticipantVoteCount: 0,
+          }),
+        );
+        redisMock.eval.mockImplementationOnce(
+          async (script: string, count: number, ...args: string[]) => {
+            await caller.vote({ sessionCode: code, voterId: voters[0]!, value: 'POSITIVE' });
+            return redis.eval(script, count, ...args);
+          },
+        );
+        await hostCaller.startDiscussion({ sessionCode: code });
+        const expected = {
+          totalVotes: 1,
+          participantVotesValidated: true,
+          validatedParticipantVoteCount: 1,
+        };
+        expect(JSON.parse((await redis.get(feedbackKey))!)).toMatchObject({
+          ...expected,
+          round1Total: 1,
+        });
+        await hostCaller.toggleLock({ sessionCode: code });
+        expect(JSON.parse((await redis.get(feedbackKey))!)).toMatchObject(expected);
+      });
+
+      it('verrät die Tempo-Fragesperre weder in results noch in onResults', async () => {
+        await redis.set(
+          feedbackKey,
+          JSON.stringify({
+            type: 'TEMPO',
+            locked: false,
+            totalVotes: 0,
+            distribution: { SPEED_UP: 0, FOLLOWING: 0, SLOW_DOWN: 0, LOST: 0 },
+            sessionBound: true,
+            sessionId: SESSION_ID,
+            showLiveResults: false,
+          }),
+        );
+        const input = { sessionCode: code };
+        getActiveParticipantIdsForSessionMock.mockResolvedValue(new Set([voters[0]!]));
+        redisMock.hgetall.mockImplementation((key: string) => redis.hgetall(key));
+        for (const [value, frozen] of [
+          ['FOLLOWING', false],
+          ['SLOW_DOWN', true],
+          ['FOLLOWING', true],
+        ] as const) {
+          await caller.vote({ ...input, voterId: voters[0]!, value });
+          const stream = await caller.onResults(input);
+          const iterator = stream[Symbol.asyncIterator]();
+          const first = await iterator.next();
+          await iterator.return?.();
+          for (const data of [await caller.results(input), first.value]) {
+            expect(data).toMatchObject({ resultsVisible: false, totalVotes: 1 });
+            expect(data).not.toHaveProperty('questionFrozen');
+          }
+          expect(!!(await hostCaller.hostResults(input)).questionFrozen).toBe(frozen);
         }
       });
 

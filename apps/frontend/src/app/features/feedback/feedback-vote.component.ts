@@ -23,7 +23,12 @@ import { trpc } from '../../core/trpc.client';
 import { getAnonymousClientId } from '../../core/anonymous-client-id';
 import { localizePath } from '../../core/locale-router';
 import { sessionCodeAriaLabel as i18nSessionCodeAria } from '../../core/session-code-aria';
-import { feedbackOptions, feedbackTitle, isTempoFeedbackType } from './feedback.config';
+import {
+  feedbackPhaseKey,
+  feedbackOptions,
+  feedbackTitle,
+  isTempoFeedbackType,
+} from './feedback.config';
 import type { QuickFeedbackResult, QuickFeedbackType } from '@arsnova/shared-types';
 import {
   UpdateBannerSuppressionService,
@@ -51,9 +56,9 @@ function votedStorageKey(code: string): string {
   return `qf-voted:${code}`;
 }
 
-function hasAlreadyVoted(code: string): boolean {
+function hasAlreadyVoted(code: string, scope: string): boolean {
   try {
-    return !!localStorage.getItem(votedStorageKey(code));
+    return localStorage.getItem(votedStorageKey(code)) === scope;
   } catch {
     return false;
   }
@@ -188,7 +193,12 @@ export class FeedbackVoteComponent implements OnInit, OnDestroy {
         this.activityChange.emit({
           voted: this.voted(),
           submitting: this.submitting(),
-          phase: `${this.feedbackType()}:${this.currentRound()}:${this.discussion() ? 'discussion' : 'vote'}`,
+          phase: feedbackPhaseKey(
+            this.feedbackType(),
+            this.currentRound(),
+            this.discussion(),
+            this.questionId(),
+          ),
         });
     });
     effect(() => {
@@ -340,7 +350,6 @@ export class FeedbackVoteComponent implements OnInit, OnDestroy {
       return;
     }
 
-    this.voted.set(hasAlreadyVoted(code));
     if (this.embeddedInSession()) {
       this.loading.set(false);
       return;
@@ -383,6 +392,13 @@ export class FeedbackVoteComponent implements OnInit, OnDestroy {
   }
 
   private clearEmbeddedState(): void {
+    this.voteScope = '';
+    this.voteEpoch++;
+    this.submitting.set(false);
+    this.voted.set(false);
+    this.clearAnswer();
+    this.questionId.set(undefined);
+    this.question.set('');
     this.feedbackType.set(null);
     this.locked.set(false);
     this.discussion.set(false);
@@ -397,15 +413,16 @@ export class FeedbackVoteComponent implements OnInit, OnDestroy {
       return false;
     }
 
+    const epoch = this.voteEpoch;
     try {
       const result = await trpc.quickFeedback.results.query({ sessionCode: code });
-      if (this.destroyed) {
+      if (this.destroyed || epoch !== this.voteEpoch) {
         return false;
       }
       this.applyResult(result);
       return true;
     } catch (error) {
-      if (this.destroyed) {
+      if (this.destroyed || epoch !== this.voteEpoch) {
         return false;
       }
       if (this.embeddedInSession()) {
@@ -538,10 +555,21 @@ export class FeedbackVoteComponent implements OnInit, OnDestroy {
   }
 
   readonly question = signal('');
-  private questionId?: string;
+  private readonly questionId = signal<string | undefined>(undefined);
+  private voteScope = '';
+  private voteEpoch = 0;
+  private rememberVote(code: string): void {
+    this.voted.set(true);
+    try {
+      localStorage.setItem(votedStorageKey(code), this.voteScope);
+    } catch {
+      /* Private browsing keeps the acknowledgement in memory. */
+    }
+  }
+
   private applyResult(result: QuickFeedbackResult): void {
     if (
-      result.questionId !== this.questionId ||
+      result.questionId !== this.questionId() ||
       result.type !== this.feedbackType() ||
       result.discussion ||
       result.totalVotes === 0 ||
@@ -549,9 +577,24 @@ export class FeedbackVoteComponent implements OnInit, OnDestroy {
     )
       this.clearAnswer();
     this.question.set(result.question ?? '');
-    this.questionId = result.questionId;
+    this.questionId.set(result.questionId);
     const code = this.code();
     const previousType = this.feedbackType();
+    const round = result.currentRound ?? 1;
+    const scope = JSON.stringify([
+      code,
+      this.effectiveVoterId(),
+      result.type,
+      result.questionId,
+      round,
+    ]);
+    if (scope !== this.voteScope) {
+      this.voteScope = scope;
+      this.voteEpoch++;
+      this.submitting.set(false);
+      this.voted.set(result.type !== 'TEMPO' && hasAlreadyVoted(code, scope));
+    }
+    this.currentRound.set(round);
     this.feedbackType.set(result.type);
     this.locked.set(result.locked);
     this.discussion.set(!!result.discussion);
@@ -576,17 +619,6 @@ export class FeedbackVoteComponent implements OnInit, OnDestroy {
       writeStoredTempoSelection(code, null);
     }
 
-    const newRound = result.currentRound ?? 1;
-    if (newRound === 2 && this.currentRound() === 1) {
-      this.voted.set(false);
-      try {
-        localStorage.removeItem(votedStorageKey(code));
-      } catch {
-        /* private browsing */
-      }
-    }
-    this.currentRound.set(newRound);
-
     if (result.type !== 'TEMPO' && result.totalVotes === 0 && this.voted()) {
       this.voted.set(false);
       try {
@@ -610,7 +642,7 @@ export class FeedbackVoteComponent implements OnInit, OnDestroy {
       isTempo && (value === TEMPO_DEFAULT_VALUE || selectedTempoValue === value)
         ? TEMPO_DEFAULT_VALUE
         : value;
-    const tempoRegistrationKey = isTempo ? this.tempoDefaultRegistrationKey(code) : null;
+    const tempoRegistrationKey = isTempo ? this.voteScope : null;
     if (
       tempoRegistrationKey &&
       selectedTempoValue === TEMPO_DEFAULT_VALUE &&
@@ -620,11 +652,14 @@ export class FeedbackVoteComponent implements OnInit, OnDestroy {
       return;
     }
 
-    const questionId = this.questionId;
+    const questionId = this.questionId();
+    const epoch = this.voteEpoch;
+    const current = () => !this.destroyed && epoch === this.voteEpoch;
     this.submitting.set(true);
     try {
       if (tempoRegistrationKey && submittedValue !== TEMPO_DEFAULT_VALUE) {
         await this.tempoDefaultRegistrations.get(tempoRegistrationKey);
+        if (!current()) return;
       }
       await trpc.quickFeedback.vote.mutate({
         sessionCode: code,
@@ -632,6 +667,7 @@ export class FeedbackVoteComponent implements OnInit, OnDestroy {
         ...(questionId ? { questionId } : {}),
         value: submittedValue,
       });
+      if (!current()) return;
       if (isTempo) {
         const nextValue = submittedValue === TEMPO_DEFAULT_VALUE ? TEMPO_DEFAULT_VALUE : value;
         if (tempoRegistrationKey && submittedValue === TEMPO_DEFAULT_VALUE) {
@@ -643,32 +679,30 @@ export class FeedbackVoteComponent implements OnInit, OnDestroy {
       }
       this.clearAnswer();
       const answer = this.currentOptions().find((option) => option.value === value);
-      if (!this.destroyed && answer && questionId === this.questionId) {
+      if (answer) {
         this.confirmedAnswer.set(
           [answer.iconKind === 'mat' ? null : answer.icon, answer.label].filter(Boolean).join(' '),
         );
         this.answerTimer = setTimeout(() => this.clearAnswer(), 3000);
       }
-      this.voted.set(true);
-      try {
-        localStorage.setItem(votedStorageKey(code), '1');
-      } catch {
-        /* private browsing */
-      }
+      this.rememberVote(code);
     } catch (err) {
-      const message = (err as { message?: string })?.message ?? '';
-      if (message.includes('bereits abgestimmt')) {
-        this.voted.set(true);
-        try {
-          localStorage.setItem(votedStorageKey(code), '1');
-        } catch {
-          /* private browsing */
-        }
+      if (!current()) return;
+      const failure = err as {
+        message?: string;
+        data?: { code?: string };
+        shape?: { data?: { code?: string } };
+      } | null;
+      if (failure?.message?.includes('bereits abgestimmt')) {
+        this.rememberVote(code);
+      } else if (failure?.data?.code === 'CONFLICT' || failure?.shape?.data?.code === 'CONFLICT') {
+        // Refresh once, without replaying the previous answer against another question.
+        await this.pollStyle();
       } else {
         this.error.set($localize`:@@feedback.voteFailed:Abstimmung fehlgeschlagen.`);
       }
     } finally {
-      this.submitting.set(false);
+      if (current()) this.submitting.set(false);
     }
   }
 
@@ -683,7 +717,7 @@ export class FeedbackVoteComponent implements OnInit, OnDestroy {
     }
 
     const voterId = this.effectiveVoterId();
-    const key = this.tempoDefaultRegistrationKey(code);
+    const key = this.voteScope;
     const cleanup = async () => {
       await this.tempoDefaultRegistrations.get(key);
       await trpc.quickFeedback.leaveTempo.mutate({ sessionCode: code, voterId });
@@ -696,17 +730,13 @@ export class FeedbackVoteComponent implements OnInit, OnDestroy {
     });
   }
 
-  private tempoDefaultRegistrationKey(code: string): string {
-    return `${code}:${this.effectiveVoterId()}`;
-  }
-
   private ensureTempoDefaultRegistered(code: string): Promise<void> {
     const voterId = this.effectiveVoterId();
     if (!voterId) {
       return Promise.resolve();
     }
 
-    const key = this.tempoDefaultRegistrationKey(code);
+    const key = this.voteScope;
     if (this.tempoDefaultRegisteredKeys.has(key)) {
       return Promise.resolve();
     }
@@ -720,7 +750,7 @@ export class FeedbackVoteComponent implements OnInit, OnDestroy {
       .mutate({
         sessionCode: code,
         voterId,
-        ...(this.questionId ? { questionId: this.questionId } : {}),
+        ...(this.questionId() ? { questionId: this.questionId() } : {}),
         value: TEMPO_DEFAULT_VALUE,
       })
       .then(() => {

@@ -40260,6 +40260,18 @@
         <source>Frage bearbeiten</source>
         <target>Modifier la question</target>
       </trans-unit>
+      <trans-unit id="feedback.overwrite" datatype="html">
+        <source>Überschreiben</source>
+        <target>Remplacer</target>
+      </trans-unit>
+      <trans-unit id="feedback.questionRemoved" datatype="html">
+        <source>Die Frage wurde inzwischen entfernt.</source>
+        <target>La question a été supprimée entre-temps.</target>
+      </trans-unit>
+      <trans-unit id="feedback.overwriteQuestion" datatype="html">
+        <source>Geänderte Frage überschreiben?</source>
+        <target>Remplacer la question modifiée ?</target>
+      </trans-unit>
       <trans-unit id="feedback.questionApply" datatype="html">
         <source>Übernehmen</source>
         <target>Appliquer</target>

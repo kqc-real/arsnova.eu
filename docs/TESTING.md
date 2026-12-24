@@ -1696,7 +1696,15 @@ sowie beim Versionswechsel während einer Tempo-Runde. Sie prüfen außerdem, da
 Host-Aktionen die Laufzeit der Wählerdaten von Standard- und Tempo-Runden verlängern.
 Die Redis-Tests prüfen auch die Fragesperre nach der ersten Stimme, die Ablehnung
 veralteter Frage-IDs und die Rückkehr aus der Vergleichsvorbereitung mit unveränderter
-Frage und vollständiger Stimmenverteilung.
+Frage und vollständiger Stimmenverteilung. Sie prüfen außerdem die Teilnehmernachweise bei
+einer zeitgleichen Stimme und die verdeckte Tempo-Verteilung in Abfrage und Abo.
+
+Für einen Replikatwechsel zwei lokale Backend-Prozesse mit getrennten HTTP- und WebSocket-Ports
+und gemeinsamem PostgreSQL und Redis verwenden. Auf A eine Frage anlegen, auf B das Ergebnis
+abonnieren und die Verbindung trennen. Die Frage auf A ändern und innerhalb von 250 ms auf B
+erneut abonnieren. Schon die erste Nachricht muss die neue Frage enthalten. Die alte Frage-ID
+muss auf B zu `CONFLICT` führen. Eine gültige Stimme auf B darf auf A nicht doppelt zählen.
+Danach auf B die Diskussion und auf A die zweite Runde starten und beide Stimmenzahlen prüfen.
 
 ```bash
 RUN_REDIS_QUICK_FEEDBACK_PARTICIPATION_TESTS=1 npm run test -w @arsnova/backend -- \

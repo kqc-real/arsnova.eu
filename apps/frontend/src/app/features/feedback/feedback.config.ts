@@ -1,6 +1,15 @@
 import type { OpinionShift, QuickFeedbackType, TempoTrendStatus } from '@arsnova/shared-types';
 import { formatLocaleCount } from '../../core/locale-number.util';
 
+export function feedbackPhaseKey(
+  type: QuickFeedbackType | null,
+  round: number,
+  discussion: boolean,
+  questionId?: string,
+): string {
+  return `${type}:${round}:${discussion ? 'discussion' : 'vote'}${questionId ? ':' + questionId : ''}`;
+}
+
 export function feedbackShiftLabel(shift: OpinionShift, locale: string): string {
   const count = formatLocaleCount(shift.changedCount, locale);
   const total = formatLocaleCount(shift.bothRoundsCount, locale);
