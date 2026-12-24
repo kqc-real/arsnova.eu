@@ -222,6 +222,31 @@ describe('FeedbackVoteComponent', () => {
     return { fixture, comp: fixture.componentInstance, show };
   }
 
+  it('sendet die angezeigte Runde und ignoriert den späten Konflikt aus R1', async () => {
+    const { fixture, comp, show } = questionFixture('A', 'run');
+    let reject!: (e: unknown) => void;
+    quickFeedbackVoteMutateMock.mockReturnValueOnce(
+      new Promise((_, fail) => {
+        reject = fail;
+      }),
+    );
+    const pending = comp.vote('YES');
+    expect(quickFeedbackVoteMutateMock).toHaveBeenLastCalledWith(
+      expect.objectContaining({ currentRound: 1, value: 'YES' }),
+    );
+    show('A', 2);
+    await comp.vote('NO');
+    expect(quickFeedbackVoteMutateMock).toHaveBeenLastCalledWith(
+      expect.objectContaining({ currentRound: 2, value: 'NO' }),
+    );
+    reject({ data: { code: 'CONFLICT' } });
+    await pending;
+    expect(comp.voted()).toBe(true);
+    expect(comp.error()).toBeNull();
+    expect(quickFeedbackResultsQueryMock).not.toHaveBeenCalled();
+    fixture.destroy();
+  });
+
   describe.each(['A', undefined])('neuer Durchlauf mit Frage-ID %s', (id) => {
     const first = 'bf7a1bbf-3fce-4c79-8f78-cdec4677d10f';
     const next = 'bb7867d9-f4a0-442b-9381-2293654513ce';

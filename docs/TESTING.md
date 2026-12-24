@@ -1699,6 +1699,10 @@ veralteter Frage-IDs und die Rückkehr aus der Vergleichsvorbereitung mit unver�
 Frage und vollständiger Stimmenverteilung. Sie prüfen außerdem die Teilnehmernachweise bei
 einer zeitgleichen Stimme und die verdeckte Tempo-Verteilung in Abfrage und Abo.
 
+Der Redis-Test für den Rundenvergleich stellt eine R1-Anfrage erst nach dem Öffnen von R2 zu.
+Er prüft `CONFLICT`, unveränderte Zähler und Auswahlwerte sowie eine anschließende gültige
+R2-Stimme derselben Person.
+
 Nach einem Reset muss sich die Durchlauf-ID auch bei identischer Frage ändern. Die Tests
 prüfen die Wiederholung mit und ohne Frage, eine ausgelassene erste Runde, den Reload mit
 fremder Stimme in Runde zwei sowie verspätete Bestätigungen und Stimmen.

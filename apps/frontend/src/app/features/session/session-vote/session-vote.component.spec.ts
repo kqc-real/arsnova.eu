@@ -7296,6 +7296,7 @@ describe('SessionVoteComponent', { timeout: 30_000 }, () => {
 
     expect(quickFeedbackVoteMutateMock).toHaveBeenCalledWith({
       sessionCode: 'ABC123',
+      currentRound: 1,
       voterId: '22222222-2222-4222-8222-222222222222',
       value: 'POSITIVE',
     });

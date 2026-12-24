@@ -1128,6 +1128,7 @@ describe('quickFeedback.vote und Session-Status', () => {
       expect.any(String),
       '',
       '',
+      '',
     );
   });
 
@@ -1174,6 +1175,38 @@ describe('quickFeedback.vote und Session-Status', () => {
         } finally {
           await redis.quit();
         }
+      });
+
+      it('verwirft eine verspätete R1-Stimme vor dem Schreiben in R2', async () => {
+        const input = { sessionCode: code };
+        await hostCaller.create({ ...input, type: 'YESNO', question: 'Noch einmal?' });
+        const { runId, questionId } = await caller.results(input);
+        const first = {
+          ...input,
+          voterId: voters[0]!,
+          questionId,
+          runId,
+          currentRound: 1,
+          value: 'YES',
+        };
+        await caller.vote({ ...first, voterId: voters[1]! });
+        await hostCaller.startDiscussion(input);
+        await hostCaller.startSecondRound(input);
+        const before = await redis.get(feedbackKey);
+        await expect(caller.vote(first)).rejects.toMatchObject({ code: 'CONFLICT' });
+        expect(await redis.get(feedbackKey)).toBe(before);
+        expect(await redis.scard(votersKey)).toBe(0);
+        expect(await redis.hlen(choicesKey)).toBe(0);
+        await caller.vote({ ...first, currentRound: 2, value: 'NO' });
+        expect(JSON.parse((await redis.get(feedbackKey))!)).toMatchObject({
+          currentRound: 2,
+          round1Total: 1,
+          totalVotes: 1,
+          validatedParticipantVoteCount: 1,
+          distribution: { YES: 0, NO: 1, MAYBE: 0 },
+        });
+        expect(await redis.hget(choicesKey, first.voterId)).toBe('NO');
+        await hostCaller.reset(input);
       });
 
       it.each(['YESNO', 'TEMPO'] as const)(

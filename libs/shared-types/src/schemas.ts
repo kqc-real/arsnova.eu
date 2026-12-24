@@ -7500,6 +7500,8 @@ export const CreateQuickFeedbackOutputSchema = z.object({
 export type CreateQuickFeedbackOutput = z.infer<typeof CreateQuickFeedbackOutputSchema>;
 
 export const QuickFeedbackVoteInputSchema = z.object({
+  /** Displayed round for standard votes. Legacy clients and tempo omit it. */
+  currentRound: z.number().int().min(1).max(2).optional(),
   /** Identifies one run across both rounds. Absent for legacy snapshots and clients. */
   runId: z.uuid().optional(),
   questionId: z.uuid().optional(),

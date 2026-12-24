@@ -656,6 +656,7 @@ export class FeedbackVoteComponent implements OnInit, OnDestroy {
 
     const questionId = this.questionId();
     const runId = this.runId();
+    const currentRound = this.currentRound();
     const epoch = this.voteEpoch;
     const current = () => !this.destroyed && epoch === this.voteEpoch;
     this.submitting.set(true);
@@ -669,6 +670,7 @@ export class FeedbackVoteComponent implements OnInit, OnDestroy {
         voterId,
         ...(questionId ? { questionId } : {}),
         ...(runId ? { runId } : {}),
+        ...(!isTempo ? { currentRound } : {}),
         value: submittedValue,
       });
       if (!current()) return;

@@ -63,6 +63,8 @@ Aktuelle Formate: `MOOD`, `YESNO`, `YESNO_BINARY`, `TRUEFALSE_UNKNOWN`, `STARS`,
 
 `create`, `reset` und `changeType` erzeugen je eine neue `runId` (UUID), auch ohne Fragetext. Beide Runden eines Vergleichs teilen sich diese Kennung. Pause, Fortsetzen und Bearbeiten der Frage behalten sie bei. `vote` sendet die Kennung aus dem Ergebnis mit. Redis weist eine veraltete Kennung atomar mit `CONFLICT` ab. Für bestehende Redis-Daten und ältere Clients bleibt das Feld optional. Bei einer Anfrage ohne Kennung kann der Server einen früheren Durchlauf nicht erkennen.
 
+Bei Standardstimmen sendet der Client zusätzlich die angezeigte Runde als `currentRound` (1 oder 2). Fehlt die Rundennummer im Redis-Stand, gilt Runde 1. Redis prüft sie vor dem Zählen im selben Skript wie die Durchlauf-ID. Eine verspätete Stimme aus Runde 1 führt in Runde 2 zu `CONFLICT` und belegt keinen Platz im Set der Abstimmenden. Tempo und ältere Clients senden die Rundennummer nicht. Ohne diese Angabe ist die Prüfung auf einen Rundenwechsel nicht möglich.
+
 Die lokale Bestätigung einer Stimme und die Tempo-Auswahl gehören zu Session, Teilnehmer, Format, Durchlauf, Frage-ID und Runde. Ein Fragenwechsel verwirft auch verspätete Bestätigungen und Fehler der vorigen Frage. Bei einem Konflikt mit der noch angezeigten Frage fragt der Client den aktuellen Stand einmal ab. Die Person wählt selbst erneut.
 
 ### Replikatwechsel

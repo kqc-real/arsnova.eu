@@ -121,7 +121,8 @@ if not decoded or type(result) ~= 'table' then
   return cjson.encode({ error = 'MALFORMED' })
 end
 if (result['questionId'] or '') ~= (ARGV[6] or '')
-  or (ARGV[7] ~= '' and result['runId'] ~= ARGV[7]) then
+  or (ARGV[7] ~= '' and result['runId'] ~= ARGV[7])
+  or (ARGV[8] ~= '' and (result['currentRound'] or 1) ~= tonumber(ARGV[8])) then
   return cjson.encode({ error = 'QUESTION_CHANGED' })
 end
 local expectedSessionId = ARGV[1]
@@ -1526,6 +1527,7 @@ async function submitStandardVote(
     String(KNOWN_FEEDBACK_TTL_SECONDS),
     input.questionId ?? '',
     input.runId ?? '',
+    input.currentRound?.toString() ?? '',
   );
   const payload = parseQuickFeedbackMutationResult(raw);
 
