@@ -13,7 +13,7 @@
 
 **Erste Auslieferung · 1.2 und 1.3 gemeinsam.** In einer Lehrveranstaltung prüfen, ob Studierende auf dem Smartphone offene Fragen erkennen und schriftliche Antworten finden.
 
-**Parallel dazu · didaktischer Pilot 2.1 mit Lehrenden.** Gelingt es, in weniger als einer Minute ein passendes Folgequiz zu speichern? Die Zeit vom Öffnen der Auswahl unter »Nachbesprechen« bis zur Speicherbestätigung messen. Wiederverwendung und Neuentwurf getrennt auswerten. Bei der nächsten Sitzung nachfragen, ob das Quiz tatsächlich eingesetzt wurde. Auch beim Gerätewechsel beobachten, wo die Vorbereitung stockt.
+**Parallel dazu · didaktischer Pilot 2.1 mit Lehrenden.** Gelingt es, aus bestehenden Aufgaben in weniger als einer Minute ein Folgequiz zu speichern? Die Zeit vom Öffnen der Auswahl unter »Nachbesprechen« bis zur Speicherbestätigung messen. Die Entwurfszeit für neue Transferaufgaben separat erfassen. Bei der nächsten Sitzung für beide Varianten nachfragen, ob das Quiz tatsächlich eingesetzt wurde. Auch beim Gerätewechsel beobachten, wo die Vorbereitung stockt.
 
 **Didaktischer Schwerpunkt.** Antwortsicherheit und Peer Instruction helfen, mögliche Fehlvorstellungen zu erkennen und zu diskutieren. Über bestätigte Lernziele führt der Weg von der Nachbesprechung zur gezielten Wiederholung und schließlich zur Anwendung auf einen neuen Fall. Kontofreie Teilnahme, lokale Datenhaltung und der Betrieb auf eigener Infrastruktur bleiben dabei erhalten. Fachliche Anknüpfungspunkte bieten [Smith et al. zur Peer Instruction](https://doi.org/10.1126/science.1165919) und [Yang et al. zu Abrufübungen im Unterricht](https://doi.org/10.1037/bul0000309).
 
@@ -64,13 +64,13 @@
 
 **Ablauf.** Nach Quizende führt die aktivierte Option direkt zur Vorbereitung. Bei bereits verfügbarer Auswertung bleibt der Einstieg auch ohne Vorwahl erreichbar. »Wiederholungsquiz erstellen« öffnet eine Auswahl mit Lösungsquote, Zahl der Antworten, Hinweisen auf sicher falsche Antworten und bestätigten Lernzielen. Die bis zu drei Fragen aus »Nachbesprechen« sind vorausgewählt. Alle weiteren geeigneten Aufgaben stehen auch bei leerer Vorauswahl zur Verfügung. Nach Titelvergabe landet eine unabhängige Kopie in »Meine Quiz«.
 
-**Wiederholung oder Transfer.** Pro Aufgabe »Dieselbe Frage wiederholen« oder »Neue Aufgabe zum selben Lernziel erstellen« anbieten. Die zweite Wahl öffnet den Editor mit dem bestätigten Lernziel und Platz für einen neuen Fall. Fehlt die Zuordnung, kann die Lehrperson sie zunächst bestätigen. Bei Peer Instruction unterscheiden beispielsweise nach der Diskussion unterscheiden in Runde 2 deutlich mehr Studierende Korrelation und Kausalität. Die Lehrperson kann die inzwischen gelöste Frage trotzdem manuell auswählen und das Konzept anhand einer neuen medizinischen Studie prüfen. Eine höhere Quote bei der identischen Frage allein belegt keinen Transfer.
+**Wiederholung oder Transfer.** Pro Aufgabe »Dieselbe Frage wiederholen« oder »Neue Aufgabe zum selben Lernziel erstellen« anbieten. Die zweite Wahl öffnet den Editor mit dem bestätigten Lernziel und Platz für einen neuen Fall. Fehlt die Zuordnung, kann die Lehrperson sie zunächst bestätigen. Nach der Diskussion können in Runde 2 beispielsweise deutlich mehr Studierende Korrelation und Kausalität unterscheiden. Die Lehrperson kann die inzwischen gelöste Frage trotzdem manuell auswählen und das Konzept anhand einer neuen medizinischen Studie prüfen. Eine höhere Quote bei der identischen Frage allein belegt keinen Transfer.
 
 **Umsetzung.** Die vorhandenen Auswertungsregeln auf alle geeigneten Fragen anwenden. Bei Peer Instruction die gewertete Runde heranziehen. Ausgelassene Fragen und fehlende Antworten getrennt behandeln. Inhalte über stabile Referenzen und Version dem ursprünglichen Quiz zuordnen. Bei fehlender oder veränderter Vorlage auf einem gekoppelten Gerät die Auswahl erhalten und die passende Originaldatei anfordern. Beim Kopieren neue IDs erzeugen, interne Verweise umsetzen und Medien, Erklärungen sowie Lernziele übernehmen. Keine Teilnehmerdaten kopieren.
 
 **Abnahme.** Eine in Runde 2 gelöste Fehlvorstellung, fehlende Selbsteinschätzung, fehlendes Original und ein unvollständiger Medienbestand werden korrekt behandelt. Im Preset »Seriös« beide Entscheidungen zur Aktivierung testen. Bei leerer Auswahl bleibt Speichern deaktiviert. Eine neue Aufgabe übernimmt das Lernziel, erhält eine eigene ID und erfordert vor dem Speichern eine vollständige Eingabe. Bei Speicherfehler bleibt der Entwurf erhalten. Das Originalquiz bleibt unverändert.
 
-**Erfolgskriterium.** Lehrende speichern in weniger als einer Minute ein passendes Folgequiz. In der nächsten Sitzung prüfen wir getrennt, ob sie es einsetzen und ob sie eine Wiederholung oder eine neue Aufgabe wählen.
+**Erfolgskriterium.** Lehrende speichern ein Folgequiz aus bestehenden Aufgaben in weniger als einer Minute. Bei neuen Transferaufgaben erfassen wir die Entwurfszeit separat. In der nächsten Sitzung prüfen wir für beide Varianten, ob das Quiz eingesetzt wurde.
 
 ### 1.1 Eigene Antworttexte beim Blitzlicht
 
@@ -186,7 +186,7 @@
 
 **Ziel.** Lernende erkennen auf ihrem eigenen Gerät, welche Inhalte sie bereits bearbeitet haben und wo weiterer Übungsbedarf besteht.
 
-**Erster Umfang.** Für 4.3 genügen die lokal verfügbaren, freigegebenen Quizfragen aus 2.3 mit Inhaltsversion, Aufgaben-ID, letztem Ergebnis und Zeitpunkt. Die folgende Übersicht kann danach schrittweise wachsen. Beim späteren Hinzufügen von Lernkarten bleiben die bisherigen Daten lesbar.
+**Erster Umfang.** Für freigegebene Quizfragen aus 2.3 zunächst Inhaltsversion, Aufgaben-ID, letztes Ergebnis und Zeitpunkt lokal speichern. Für die zeitversetzte Wiederholung kommen die Planungsdaten aus 4.3 hinzu. Die folgende Übersicht kann danach schrittweise wachsen. Beim späteren Hinzufügen von Lernkarten bleiben die bisherigen Daten lesbar.
 
 **Ablauf.** Nach der ersten freigegebenen Übung »Fortschritt auf diesem Gerät merken« anbieten. Vor der Auswahl Speicherort und Löschmöglichkeit erklären. Eine Übersicht zeigt pro Lernziel bearbeitete Aufgaben, Ergebnis des letzten Versuchs, Datum und »Weiterüben«. Einzelne Verläufe und alle lokalen Daten lassen sich löschen.
 
@@ -202,9 +202,9 @@
 
 **Ablauf.** In der Lernübersicht erscheint »Heute fällig« mit der Zahl fälliger Aufgaben. Nach einer falschen Antwort die Aufgabe zur Wiederholung am Ende des Durchgangs anbieten. Nach einer richtigen Antwort den nächsten Termin zeigen. Bei Lernkarten entsprechen dem später »Noch üben« und »Gewusst«. Lernende dürfen pausieren, vorzeitig üben oder die Planung zurücksetzen. Für die erste Version genügt die Anzeige beim Öffnen der App.
 
-**Umsetzung.** Als einfaches, nachvollziehbares Startmodell nach erfolgreichen Durchgängen einen, drei, sieben und anschließend jeweils 14 Tage Abstand ansetzen. Bei einer falschen Antwort oder »Noch üben« auf die erste Stufe zurückgehen und für morgen vormerken. Mehrere Wiederholungen am selben Tag erhöhen die Stufe höchstens einmal. Lokale Kalendertage verwenden. Geänderte Aufgaben neu einordnen und nicht mehr zugängliche Inhalte kennzeichnen.
+**Umsetzung.** Als einfaches, nachvollziehbares Startmodell nach erfolgreichen Durchgängen einen, drei, sieben und anschließend jeweils 14 Tage Abstand ansetzen. Bei einer falschen Antwort oder »Noch üben« auf die erste Stufe zurückgehen und für morgen vormerken. Mehrere Wiederholungen am selben Tag erhöhen die Stufe höchstens einmal. Für jede Kombination aus Aufgaben-ID und Inhaltsversion die aktuelle Stufe, den nächsten Fälligkeitstag und den Tag des letzten Stufenaufstiegs gemeinsam lokal speichern. Beim Neustart diese Werte vor der Berechnung der fälligen Aufgaben laden. Maßgeblich sind lokale Kalendertage. Geänderte Aufgaben neu einordnen und nicht mehr zugängliche Inhalte kennzeichnen.
 
-**Abnahme.** Mit kontrollierter Uhr Tageswechsel, Sommerzeit, längere Pausen und mehrfaches Öffnen am selben Tag prüfen. Jede fällige Aufgabe erscheint nur einmal in der Anfangsliste. Das Löschen des Lernverlaufs entfernt auch die zugehörigen Termine.
+**Abnahme.** Mit kontrollierter Uhr Tageswechsel, Sommerzeit, längere Pausen und mehrfaches Öffnen am selben Tag prüfen. Nach einem Stufenaufstieg die App schließen, erneut öffnen und dieselbe Aufgabe am selben Tag nochmals richtig beantworten. Die Stufe darf kein zweites Mal steigen. Zwei heute richtig beantwortete Aufgaben mit unterschiedlichen Stufen behalten nach dem Neustart ihre jeweiligen Termine, etwa morgen und in sieben Tagen. Jede fällige Aufgabe erscheint nur einmal in der Anfangsliste. Das Löschen des Lernverlaufs entfernt auch die zugehörigen Planungsdaten.
 
 **Erfolgskriterium.** Lernende finden an einem späteren Termin die fälligen Fragen und bearbeiten mindestens eine davon erneut.
 
