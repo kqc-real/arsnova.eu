@@ -1127,6 +1127,7 @@ describe('quickFeedback.vote und Session-Status', () => {
       expect.any(String),
       expect.any(String),
       '',
+      '',
     );
   });
 
@@ -1174,6 +1175,53 @@ describe('quickFeedback.vote und Session-Status', () => {
           await redis.quit();
         }
       });
+
+      it.each(['YESNO', 'TEMPO'] as const)(
+        'trennt wiederholte Durchläufe und verwirft veraltete %s-Stimmen',
+        async (type) => {
+          const input = { sessionCode: code };
+          const read = () => caller.results(input);
+          await hostCaller.create({
+            ...input,
+            type,
+            question: type === 'YESNO' ? 'Noch einmal?' : undefined,
+          });
+          const initial = await read();
+          expect(initial.runId).toBeTruthy();
+          await hostCaller.toggleLock(input);
+          expect((await read()).runId).toBe(initial.runId);
+          await hostCaller.toggleLock(input);
+          const vote = {
+            ...input,
+            voterId: voters[0]!,
+            questionId: initial.questionId,
+            runId: initial.runId,
+            value: type === 'YESNO' ? 'YES' : 'SLOW_DOWN',
+          };
+          await caller.vote(vote);
+          if (type === 'YESNO') {
+            await hostCaller.startDiscussion(input);
+            await hostCaller.startSecondRound(input);
+            expect(await read()).toMatchObject({ currentRound: 2, runId: initial.runId });
+            await caller.vote(vote);
+          }
+          await hostCaller.reset(input);
+          const reset = await read();
+          expect(reset.runId).toBeTruthy();
+          expect(reset.runId).not.toBe(initial.runId);
+          expect(reset.questionId).toBe(initial.questionId);
+          await expect(caller.vote(vote)).rejects.toMatchObject({ code: 'CONFLICT' });
+          expect(JSON.parse((await redis.get(feedbackKey))!).totalVotes).toBe(0);
+          await caller.vote({ ...vote, runId: reset.runId });
+          await hostCaller.changeType({ ...input, type: 'MOOD' });
+          const changed = await read();
+          expect(changed.runId).toBeTruthy();
+          expect(changed.runId).not.toBe(reset.runId);
+          await hostCaller.end(input);
+          await hostCaller.create({ ...input, type: 'MOOD' });
+          expect((await read()).runId).not.toBe(changed.runId);
+        },
+      );
 
       it('übernimmt bei der Diskussion auch den Teilnehmernachweis einer zeitgleichen Stimme', async () => {
         await redis.set(
@@ -1469,6 +1517,7 @@ describe('quickFeedback.vote und Session-Status', () => {
       expect.any(String),
       expect.any(String),
       expect.any(String),
+      '',
       '',
       'SPEED_UP',
       'FOLLOWING',

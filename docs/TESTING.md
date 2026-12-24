@@ -1699,6 +1699,10 @@ veralteter Frage-IDs und die Rückkehr aus der Vergleichsvorbereitung mit unver�
 Frage und vollständiger Stimmenverteilung. Sie prüfen außerdem die Teilnehmernachweise bei
 einer zeitgleichen Stimme und die verdeckte Tempo-Verteilung in Abfrage und Abo.
 
+Nach einem Reset muss sich die Durchlauf-ID auch bei identischer Frage ändern. Die Tests
+prüfen die Wiederholung mit und ohne Frage, eine ausgelassene erste Runde, den Reload mit
+fremder Stimme in Runde zwei sowie verspätete Bestätigungen und Stimmen.
+
 Für einen Replikatwechsel zwei lokale Backend-Prozesse mit getrennten HTTP- und WebSocket-Ports
 und gemeinsamem PostgreSQL und Redis verwenden. Auf A eine Frage anlegen, auf B das Ergebnis
 abonnieren und die Verbindung trennen. Die Frage auf A ändern und innerhalb von 250 ms auf B

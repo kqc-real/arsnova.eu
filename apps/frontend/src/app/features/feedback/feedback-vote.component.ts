@@ -68,19 +68,22 @@ function tempoSelectionStorageKey(code: string): string {
   return `qf-tempo-selection:${code}`;
 }
 
-function readStoredTempoSelection(code: string): string | null {
+function readStoredTempoSelection(code: string, scope: string): string | null {
   try {
-    const value = localStorage.getItem(tempoSelectionStorageKey(code));
+    const stored = localStorage.getItem(tempoSelectionStorageKey(code));
+    if (!stored) return null;
+    const selection = JSON.parse(stored) as { scope?: string; value?: string };
+    const value = selection.scope === scope ? selection.value : null;
     return value && TEMPO_DEVIATION_VALUES.has(value) ? value : null;
   } catch {
     return null;
   }
 }
 
-function writeStoredTempoSelection(code: string, value: string | null): void {
+function writeStoredTempoSelection(code: string, scope: string, value: string | null): void {
   try {
     if (value && TEMPO_DEVIATION_VALUES.has(value)) {
-      localStorage.setItem(tempoSelectionStorageKey(code), value);
+      localStorage.setItem(tempoSelectionStorageKey(code), JSON.stringify({ scope, value }));
     } else {
       localStorage.removeItem(tempoSelectionStorageKey(code));
     }
@@ -198,6 +201,7 @@ export class FeedbackVoteComponent implements OnInit, OnDestroy {
             this.currentRound(),
             this.discussion(),
             this.questionId(),
+            this.runId(),
           ),
         });
     });
@@ -398,6 +402,7 @@ export class FeedbackVoteComponent implements OnInit, OnDestroy {
     this.voted.set(false);
     this.clearAnswer();
     this.questionId.set(undefined);
+    this.runId.set(undefined);
     this.question.set('');
     this.feedbackType.set(null);
     this.locked.set(false);
@@ -556,6 +561,7 @@ export class FeedbackVoteComponent implements OnInit, OnDestroy {
 
   readonly question = signal('');
   private readonly questionId = signal<string | undefined>(undefined);
+  private readonly runId = signal<string | undefined>(undefined);
   private voteScope = '';
   private voteEpoch = 0;
   private rememberVote(code: string): void {
@@ -568,16 +574,9 @@ export class FeedbackVoteComponent implements OnInit, OnDestroy {
   }
 
   private applyResult(result: QuickFeedbackResult): void {
-    if (
-      result.questionId !== this.questionId() ||
-      result.type !== this.feedbackType() ||
-      result.discussion ||
-      result.totalVotes === 0 ||
-      (result.currentRound ?? 1) !== this.currentRound()
-    )
-      this.clearAnswer();
     this.question.set(result.question ?? '');
     this.questionId.set(result.questionId);
+    this.runId.set(result.runId);
     const code = this.code();
     const previousType = this.feedbackType();
     const round = result.currentRound ?? 1;
@@ -587,7 +586,10 @@ export class FeedbackVoteComponent implements OnInit, OnDestroy {
       result.type,
       result.questionId,
       round,
+      result.runId,
     ]);
+    if (scope !== this.voteScope || result.discussion || result.totalVotes === 0)
+      this.clearAnswer();
     if (scope !== this.voteScope) {
       this.voteScope = scope;
       this.voteEpoch++;
@@ -603,11 +605,11 @@ export class FeedbackVoteComponent implements OnInit, OnDestroy {
 
     if (result.type === 'TEMPO') {
       this.voted.set(false);
-      const storedTempoValue = readStoredTempoSelection(code);
+      const storedTempoValue = readStoredTempoSelection(code, scope);
       const storedTempoValueStillPresent =
         !!storedTempoValue && (result.distribution[storedTempoValue] ?? 0) > 0;
       if (!storedTempoValueStillPresent) {
-        writeStoredTempoSelection(code, null);
+        writeStoredTempoSelection(code, this.voteScope, null);
       }
       const nextTempoValue = storedTempoValueStillPresent ? storedTempoValue : TEMPO_DEFAULT_VALUE;
       this.selectedTempoValue.set(nextTempoValue);
@@ -616,7 +618,7 @@ export class FeedbackVoteComponent implements OnInit, OnDestroy {
       }
     } else if (previousType === 'TEMPO') {
       this.selectedTempoValue.set(null);
-      writeStoredTempoSelection(code, null);
+      writeStoredTempoSelection(code, this.voteScope, null);
     }
 
     if (result.type !== 'TEMPO' && result.totalVotes === 0 && this.voted()) {
@@ -653,6 +655,7 @@ export class FeedbackVoteComponent implements OnInit, OnDestroy {
     }
 
     const questionId = this.questionId();
+    const runId = this.runId();
     const epoch = this.voteEpoch;
     const current = () => !this.destroyed && epoch === this.voteEpoch;
     this.submitting.set(true);
@@ -665,6 +668,7 @@ export class FeedbackVoteComponent implements OnInit, OnDestroy {
         sessionCode: code,
         voterId,
         ...(questionId ? { questionId } : {}),
+        ...(runId ? { runId } : {}),
         value: submittedValue,
       });
       if (!current()) return;
@@ -674,7 +678,7 @@ export class FeedbackVoteComponent implements OnInit, OnDestroy {
           this.tempoDefaultRegisteredKeys.add(tempoRegistrationKey);
         }
         this.selectedTempoValue.set(nextValue);
-        writeStoredTempoSelection(code, nextValue);
+        writeStoredTempoSelection(code, this.voteScope, nextValue);
         return;
       }
       this.clearAnswer();
@@ -722,7 +726,7 @@ export class FeedbackVoteComponent implements OnInit, OnDestroy {
       await this.tempoDefaultRegistrations.get(key);
       await trpc.quickFeedback.leaveTempo.mutate({ sessionCode: code, voterId });
       this.tempoDefaultRegisteredKeys.delete(key);
-      writeStoredTempoSelection(code, null);
+      writeStoredTempoSelection(code, this.voteScope, null);
     };
 
     void cleanup().catch(() => {
@@ -751,6 +755,7 @@ export class FeedbackVoteComponent implements OnInit, OnDestroy {
         sessionCode: code,
         voterId,
         ...(this.questionId() ? { questionId: this.questionId() } : {}),
+        ...(this.runId() ? { runId: this.runId() } : {}),
         value: TEMPO_DEFAULT_VALUE,
       })
       .then(() => {

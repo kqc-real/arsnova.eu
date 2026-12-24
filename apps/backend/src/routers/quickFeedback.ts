@@ -120,7 +120,8 @@ local decoded, result = pcall(cjson.decode, raw)
 if not decoded or type(result) ~= 'table' then
   return cjson.encode({ error = 'MALFORMED' })
 end
-if (result['questionId'] or '') ~= (ARGV[6] or '') then
+if (result['questionId'] or '') ~= (ARGV[6] or '')
+  or (ARGV[7] ~= '' and result['runId'] ~= ARGV[7]) then
   return cjson.encode({ error = 'QUESTION_CHANGED' })
 end
 local expectedSessionId = ARGV[1]
@@ -182,7 +183,8 @@ local decoded, result = pcall(cjson.decode, raw)
 if not decoded or type(result) ~= 'table' then
   return cjson.encode({ error = 'MALFORMED' })
 end
-if (result['questionId'] or '') ~= (ARGV[7] or '') then
+if (result['questionId'] or '') ~= (ARGV[7] or '')
+  or (ARGV[8] ~= '' and result['runId'] ~= ARGV[8]) then
   return cjson.encode({ error = 'QUESTION_CHANGED' })
 end
 local expectedSessionId = ARGV[1]
@@ -208,7 +210,7 @@ end
 local valid = {}
 local existingDistribution = result['distribution'] or {}
 local distribution = {}
-for i = 8, #ARGV do
+for i = 9, #ARGV do
   local value = ARGV[i]
   valid[value] = true
   distribution[value] = tonumber(existingDistribution[value]) or 0
@@ -237,7 +239,7 @@ distribution[nextValue] = (tonumber(distribution[nextValue]) or 0) + 1
 redis.call('HSET', KEYS[2], ARGV[2], nextValue)
 
 local totalVotes = 0
-for i = 8, #ARGV do
+for i = 9, #ARGV do
   totalVotes = totalVotes + (tonumber(distribution[ARGV[i]]) or 0)
 end
 
@@ -624,6 +626,7 @@ async function mutateQuickFeedback(
       message: 'Feedback-Runde nicht gefunden oder abgelaufen.',
     });
   }
+  if (action === 'RESET_ALL') result.runId = crypto.randomUUID();
   const raw = await getRedis().eval(
     MUTATE_QUICK_FEEDBACK_SCRIPT,
     7,
@@ -1090,6 +1093,7 @@ export const quickFeedbackRouter = router({
       const sessionId = (await assertSessionQuickFeedbackEnabled(code)).id;
       const key = feedbackKey(code);
       const initial: StoredQuickFeedbackResult = {
+        runId: crypto.randomUUID(),
         type: input.type,
         ...(input.question ? { question: input.question, questionId: crypto.randomUUID() } : {}),
         locked: false,
@@ -1521,6 +1525,7 @@ async function submitStandardVote(
     String(FEEDBACK_TTL_SECONDS),
     String(KNOWN_FEEDBACK_TTL_SECONDS),
     input.questionId ?? '',
+    input.runId ?? '',
   );
   const payload = parseQuickFeedbackMutationResult(raw);
 
@@ -1563,6 +1568,7 @@ async function submitTempoVote(
     String(tempoBucketStartMs()),
     String(KNOWN_FEEDBACK_TTL_SECONDS),
     input.questionId ?? '',
+    input.runId ?? '',
     ...TempoValueEnum.options,
   );
   const payload = parseQuickFeedbackMutationResult(raw);

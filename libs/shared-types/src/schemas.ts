@@ -7500,6 +7500,8 @@ export const CreateQuickFeedbackOutputSchema = z.object({
 export type CreateQuickFeedbackOutput = z.infer<typeof CreateQuickFeedbackOutputSchema>;
 
 export const QuickFeedbackVoteInputSchema = z.object({
+  /** Identifies one run across both rounds. Absent for legacy snapshots and clients. */
+  runId: z.uuid().optional(),
   questionId: z.uuid().optional(),
   sessionCode: z.string().trim().length(6),
   voterId: z.string().uuid(),
@@ -7523,6 +7525,8 @@ export const QuickFeedbackIsActiveOutputSchema = z.object({
 export type QuickFeedbackIsActiveOutput = z.infer<typeof QuickFeedbackIsActiveOutputSchema>;
 
 export const QuickFeedbackResultSchema = z.object({
+  /** Identifies one run across both rounds. Absent for legacy snapshots and clients. */
+  runId: z.uuid().optional(),
   question: QuickFeedbackQuestionSchema.optional(),
   questionId: z.uuid().optional(),
   questionFrozen: z.boolean().optional(),

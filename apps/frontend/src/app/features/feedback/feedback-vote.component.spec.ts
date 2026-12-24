@@ -194,26 +194,87 @@ describe('FeedbackVoteComponent', () => {
     }
   });
 
-  function questionFixture(id: string) {
+  function questionFixture(id: string | undefined, initialRun?: string, initialRound = 1) {
     const fixture = TestBed.createComponent(FeedbackVoteComponent);
     fixture.componentRef.setInput('sessionCode', 'ABC123');
     fixture.componentRef.setInput('participantId', 'participant-1');
     fixture.componentRef.setInput('embeddedInSession', true);
-    function show(questionId: string, currentRound = 1, locked = false) {
+    function show(
+      questionId: string | undefined,
+      currentRound = 1,
+      locked = false,
+      runId = initialRun,
+      totalVotes = 1,
+    ) {
       fixture.componentRef.setInput('sharedResult', {
         type: 'YESNO',
         questionId,
-        question: questionId + '?',
+        runId,
+        question: questionId ? questionId + '?' : undefined,
         currentRound,
         locked,
-        totalVotes: 1,
-        distribution: { YES: 1, NO: 0, MAYBE: 0 },
+        totalVotes,
+        distribution: { YES: totalVotes, NO: 0, MAYBE: 0 },
       });
       fixture.detectChanges();
     }
-    show(id);
+    show(id, initialRound);
     return { fixture, comp: fixture.componentInstance, show };
   }
+
+  describe.each(['A', undefined])('neuer Durchlauf mit Frage-ID %s', (id) => {
+    const first = 'bf7a1bbf-3fce-4c79-8f78-cdec4677d10f';
+    const next = 'bb7867d9-f4a0-442b-9381-2293654513ce';
+    it.each([false, true])('erlaubt R2 nach ausgelassener neuer R1 (Reload %s)', async (reload) => {
+      let view = questionFixture(id, first, 2);
+      await view.comp.vote('YES');
+      view.show(id, 2, true, first);
+      expect(view.comp.voted()).toBe(true);
+      view.show(id, 1, false, next, 0);
+      if (reload) {
+        view.fixture.destroy();
+        view = questionFixture(id, next, 2);
+      } else view.show(id, 2, false, next);
+      expect(view.comp.voted()).toBe(false);
+      expect(view.fixture.nativeElement.textContent).not.toContain('Danke für dein Feedback!');
+      await view.comp.vote('NO');
+      expect(quickFeedbackVoteMutateMock).toHaveBeenLastCalledWith(
+        expect.objectContaining({ runId: next, value: 'NO' }),
+      );
+      view.fixture.destroy();
+    });
+    it('behält die Stimme bei Pause und Reload, aber nicht nach verpasstem Reset', async () => {
+      const view = questionFixture(id, first);
+      await view.comp.vote('YES');
+      view.show(id, 1, true, first);
+      view.show(id, 1, false, first);
+      expect(view.comp.voted()).toBe(true);
+      view.fixture.destroy();
+      const restored = questionFixture(id, first);
+      expect(restored.comp.voted()).toBe(true);
+      restored.show(id, 1, false, next);
+      expect(restored.comp.voted()).toBe(false);
+      expect(restored.comp.confirmedAnswer()).toBe('');
+      restored.fixture.destroy();
+    });
+    it('ignoriert verspäteten Erfolg aus der früheren R1 nach Reset', async () => {
+      const { fixture, comp, show } = questionFixture(id, first);
+      let finish!: () => void;
+      quickFeedbackVoteMutateMock.mockReturnValueOnce(
+        new Promise<void>((resolve) => {
+          finish = resolve;
+        }),
+      );
+      const pending = comp.vote('YES');
+      show(id, 1, false, next, 0);
+      finish();
+      await pending;
+      expect(comp.voted()).toBe(false);
+      expect(comp.confirmedAnswer()).toBe('');
+      expect(localStorage.getItem('qf-voted:ABC123')).toBeNull();
+      fixture.destroy();
+    });
+  });
 
   it('behält die Bestätigung nur für dieselbe Frage und Runde, auch nach einem Reload', async () => {
     const first = questionFixture('A');
@@ -838,6 +899,33 @@ describe('FeedbackVoteComponent', () => {
     fixture.destroy();
   });
 
+  it('übernimmt eine fremde Tempo-Abweichung nach einem Reset nicht als eigene Auswahl', async () => {
+    const fixture = TestBed.createComponent(FeedbackVoteComponent);
+    fixture.componentRef.setInput('sessionCode', 'ABC123');
+    fixture.componentRef.setInput('participantId', 'participant-1');
+    fixture.componentRef.setInput('embeddedInSession', true);
+    const show = (runId: string) => {
+      fixture.componentRef.setInput('sharedResult', {
+        type: 'TEMPO',
+        runId,
+        locked: false,
+        totalVotes: 2,
+        distribution: { FOLLOWING: 1, SLOW_DOWN: 1, SPEED_UP: 0, LOST: 0 },
+      });
+      fixture.detectChanges();
+    };
+    show('first');
+    await fixture.componentInstance.vote('SLOW_DOWN');
+    show('first');
+    expect(fixture.componentInstance.selectedTempoValue()).toBe('SLOW_DOWN');
+    show('next');
+    expect(fixture.componentInstance.selectedTempoValue()).toBe('FOLLOWING');
+    expect(quickFeedbackVoteMutateMock).toHaveBeenLastCalledWith(
+      expect.objectContaining({ runId: 'next', value: 'FOLLOWING' }),
+    );
+    fixture.destroy();
+  });
+
   it('verwirft stale Tempo-Abweichungen nach einem Reset', async () => {
     localStorage.setItem('qf-tempo-selection:ABC123', 'SLOW_DOWN');
     quickFeedbackResultsQueryMock.mockResolvedValueOnce({
@@ -1106,7 +1194,7 @@ describe('FeedbackVoteComponent', () => {
     await fixture.componentInstance.vote('YES');
     expect(fixture.componentInstance.voted()).toBe(true);
     expect(localStorage.getItem('qf-voted:ABC123')).toBe(
-      JSON.stringify(['ABC123', 'participant-1', 'YESNO', null, 1]),
+      JSON.stringify(['ABC123', 'participant-1', 'YESNO', null, 1, null]),
     );
 
     fixture.detectChanges();
@@ -1114,7 +1202,7 @@ describe('FeedbackVoteComponent', () => {
 
     expect(fixture.componentInstance.voted()).toBe(true);
     expect(localStorage.getItem('qf-voted:ABC123')).toBe(
-      JSON.stringify(['ABC123', 'participant-1', 'YESNO', null, 1]),
+      JSON.stringify(['ABC123', 'participant-1', 'YESNO', null, 1, null]),
     );
     expect(fixture.nativeElement.textContent ?? '').toContain('Danke für dein Feedback!');
     fixture.destroy();

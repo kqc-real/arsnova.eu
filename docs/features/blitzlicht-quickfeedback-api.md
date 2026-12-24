@@ -59,7 +59,11 @@ Aktuelle Formate: `MOOD`, `YESNO`, `YESNO_BINARY`, `TRUEFALSE_UNKNOWN`, `STARS`,
 - `vote` übermittelt die aktuelle `questionId` aus dem Ergebnis, bei einer Runde ohne Frage entfällt das Feld. Bei abweichender ID oder veralteter Bearbeitungsversion antwortet der Server mit `CONFLICT`. Clients laden den aktuellen Stand neu, bevor sie erneut abstimmen.
 - Die erste Stimme sperrt die Bearbeitung. Bei `TEMPO` setzt erst ein Wert ungleich `FOLLOWING` die Sperre. In der Vergleichsrunde gilt dieselbe Frage. `reset` behält Frage und ID bei und gibt die Bearbeitung wieder frei.
 
-Die lokale Bestätigung einer Stimme gehört zu Session, Teilnehmer, Format, Frage-ID und Runde. Ein Fragenwechsel verwirft auch verspätete Bestätigungen und Fehler der vorigen Frage. Bei einem Konflikt mit der noch angezeigten Frage fragt der Client den aktuellen Stand einmal ab. Die Person wählt selbst erneut.
+### Wiederholte Durchläufe
+
+`create`, `reset` und `changeType` erzeugen je eine neue `runId` (UUID), auch ohne Fragetext. Beide Runden eines Vergleichs teilen sich diese Kennung. Pause, Fortsetzen und Bearbeiten der Frage behalten sie bei. `vote` sendet die Kennung aus dem Ergebnis mit. Redis weist eine veraltete Kennung atomar mit `CONFLICT` ab. Für bestehende Redis-Daten und ältere Clients bleibt das Feld optional. Bei einer Anfrage ohne Kennung kann der Server einen früheren Durchlauf nicht erkennen.
+
+Die lokale Bestätigung einer Stimme und die Tempo-Auswahl gehören zu Session, Teilnehmer, Format, Durchlauf, Frage-ID und Runde. Ein Fragenwechsel verwirft auch verspätete Bestätigungen und Fehler der vorigen Frage. Bei einem Konflikt mit der noch angezeigten Frage fragt der Client den aktuellen Stand einmal ab. Die Person wählt selbst erneut.
 
 ### Replikatwechsel
 

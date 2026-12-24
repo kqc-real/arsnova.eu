@@ -1687,6 +1687,7 @@ export class SessionVoteComponent implements OnInit, OnDestroy {
       result.currentRound ?? 1,
       !!result.discussion,
       result.questionId,
+      result.runId,
     );
   }
 

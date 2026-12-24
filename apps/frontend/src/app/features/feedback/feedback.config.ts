@@ -6,8 +6,9 @@ export function feedbackPhaseKey(
   round: number,
   discussion: boolean,
   questionId?: string,
+  runId?: string,
 ): string {
-  return `${type}:${round}:${discussion ? 'discussion' : 'vote'}${questionId ? ':' + questionId : ''}`;
+  return `${type}:${round}:${discussion ? 'discussion' : 'vote'}${questionId ? ':' + questionId : ''}${runId ? ':run:' + runId : ''}`;
 }
 
 export function feedbackShiftLabel(shift: OpinionShift, locale: string): string {
