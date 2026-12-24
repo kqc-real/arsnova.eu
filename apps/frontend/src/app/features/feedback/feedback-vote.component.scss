@@ -368,6 +368,7 @@
 }
 
 .feedback-vote__heading {
+  overflow-wrap: anywhere;
   font: var(--mat-sys-headline-small);
   color: var(--mat-sys-on-surface);
   margin: 0 0 1rem;
@@ -1036,5 +1037,97 @@
       .feedback-vote__options--tempo
     ) {
     grid-template-columns: 1fr;
+  }
+}
+
+.feedback-vote--embedded {
+  .feedback-vote__heading {
+    font-size: clamp(1.375rem, 3vw, 2rem);
+    font-weight: 600;
+    line-height: 1.25;
+    text-wrap: pretty;
+    hyphens: none;
+  }
+  .feedback-vote__round-badge {
+    display: block;
+    width: fit-content;
+    margin: 0 auto 0.75rem;
+    letter-spacing: 0.04em;
+  }
+  .feedback-vote__panel,
+  .feedback-vote__discussion,
+  .feedback-vote__card {
+    background: transparent;
+    box-shadow: none;
+    border: 0;
+    padding: clamp(0.35rem, 1.5vw, 0.9rem);
+    min-width: 0;
+  }
+  .feedback-vote__done {
+    gap: 0.65rem;
+    line-height: 1.5;
+  }
+  @media (max-width: 599px) {
+    .feedback-vote__mood-btn {
+      min-height: 3.75rem;
+      padding-block: 0.6rem;
+    }
+  }
+}
+
+.feedback-vote__answers-end {
+  height: 1px;
+}
+.feedback-vote__scroll-hint {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  font: var(--mat-sys-label-large);
+  color: var(--mat-sys-primary);
+  margin-bottom: 0.5rem;
+}
+@media (max-width: 600px), (max-height: 700px) {
+  .feedback-vote--embedded.feedback-vote--long .feedback-vote__heading {
+    font-size: clamp(1.0625rem, 4.7vw, 1.25rem);
+    line-height: 1.3;
+  }
+  .feedback-vote--embedded.feedback-vote--long
+    .feedback-vote__options--mood
+    .feedback-vote__mood-btn {
+    min-height: 3.75rem;
+    padding-block: 0.55rem;
+  }
+}
+@media (min-width: 960px) and (min-height: 701px) {
+  .feedback-vote--embedded {
+    .feedback-vote__heading {
+      font-size: clamp(2rem, 2.7vw, 2.75rem);
+      max-width: 100%;
+    }
+    .feedback-vote__mood-btn {
+      min-height: clamp(11rem, 15vw, 15rem);
+    }
+    .feedback-vote__mood-label {
+      font: var(--mat-sys-title-large);
+    }
+    .feedback-vote__options--two.feedback-vote__options--mood {
+      max-width: 38rem;
+    }
+    .feedback-vote__options--abcd {
+      max-width: 48rem;
+    }
+  }
+}
+
+.feedback-vote__submitted-status {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  font: var(--mat-sys-title-medium);
+  mat-icon {
+    color: var(--mat-sys-primary);
+    flex-shrink: 0;
   }
 }

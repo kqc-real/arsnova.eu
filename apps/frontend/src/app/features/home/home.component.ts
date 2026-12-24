@@ -1,3 +1,7 @@
+import {
+  FeedbackQuestionComponent,
+  prepareFeedbackQuestion,
+} from '../feedback/feedback-question.component';
 import { JoinKeyboardDirective } from './join-keyboard.directive';
 import { renderMotdMarkdown } from '../../shared/motd-archive-render.util';
 import {
@@ -203,6 +207,7 @@ function isFinishedWithoutJoinableQa(resolution: {
   selector: 'app-home',
   host: { class: 'route-home' },
   imports: [
+    FeedbackQuestionComponent,
     JoinKeyboardDirective,
     SessionPresetHintComponent,
     RouterLink,
@@ -1564,6 +1569,7 @@ export class HomeComponent implements OnInit, AfterViewInit, OnDestroy {
     import('../quiz/quiz.component').then(() => {});
   }
 
+  readonly feedbackQuestion = signal('');
   async startSessionBoundQuickFeedback(type: QuickFeedbackType): Promise<void> {
     await this.openHeroHostTab('quickFeedback', type);
   }
@@ -1595,6 +1601,7 @@ export class HomeComponent implements OnInit, AfterViewInit, OnDestroy {
         return;
       }
 
+      if (feedbackType) prepareFeedbackQuestion(code, this.feedbackQuestion());
       try {
         const session = await trpc.session.getInfoForReconnect.query({
           code,
@@ -1709,6 +1716,7 @@ export class HomeComponent implements OnInit, AfterViewInit, OnDestroy {
           { duration: 4500, horizontalPosition: 'center', verticalPosition: 'top' },
         );
       }
+      if (feedbackType) prepareFeedbackQuestion(result.code, this.feedbackQuestion());
       await navigateToHostSession(this.router, result.code, tab, undefined, {
         ...(tab === 'qa' ? { qaSetup: '1' } : {}),
         ...(feedbackType ? { feedbackType } : {}),

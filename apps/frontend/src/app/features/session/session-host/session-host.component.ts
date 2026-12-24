@@ -53,6 +53,7 @@ import {
   OnInit,
   QueryList,
   ViewChild,
+  viewChild,
   ViewChildren,
   afterNextRender,
   afterRenderEffect,
@@ -988,6 +989,7 @@ export class SessionHostComponent implements OnInit, OnDestroy {
   private readonly qaCompassFocusQuestions = signal<readonly QaQuestionDTO[]>([]);
   readonly qaFocusOrigin = signal<'compass' | 'word-cloud' | null>(null);
   readonly qaFocusHint = signal<string | null>(null);
+  readonly feedbackWorkspace = viewChild(FeedbackHostComponent);
   readonly quickFeedbackResult = signal<QuickFeedbackResult | null>(null);
   readonly presenterCompactActionLabel = $localize`:@@sessionHost.presentationViewLabel:Präsentationsansicht`;
   readonly quickFeedbackSeenVoteCount = signal(0);
@@ -2266,7 +2268,14 @@ export class SessionHostComponent implements OnInit, OnDestroy {
   readonly showHostViewControls = computed(() => this.isLiveHostSurface());
   readonly presenterSurfacePending = signal(false);
   readonly pendingHostMoreAction = signal<
-    'replace' | 'leave' | 'feedback' | 'end' | 'restoreWord' | 'smartphoneRemote' | null
+    | 'resetFeedback'
+    | 'replace'
+    | 'leave'
+    | 'feedback'
+    | 'end'
+    | 'restoreWord'
+    | 'smartphoneRemote'
+    | null
   >(null);
   private pendingWordToRestore: { questionId: string; label: string } | null = null;
 
@@ -2284,6 +2293,9 @@ export class SessionHostComponent implements OnInit, OnDestroy {
     )
       return;
     switch (action) {
+      case 'resetFeedback':
+        void this.feedbackWorkspace()?.requestReset();
+        break;
       case 'replace':
         void this.replaceQuizBeforeStart();
         break;
@@ -13697,6 +13709,36 @@ export class SessionHostComponent implements OnInit, OnDestroy {
     return this.isChannelOpen(active) ? 'visibility_off' : 'visibility';
   }
 
+  async reopenFeedbackFromPanel(): Promise<void> {
+    if (
+      this.activeChannel() !== 'quickFeedback' ||
+      this.isChannelOpen('quickFeedback') ||
+      this.channelNavigationBusy()
+    )
+      return;
+    await this.toggleActiveChannelOpen();
+  }
+
+  private focusFeedbackAfterVisibilityChange(): void {
+    if (this.destroyRef.destroyed) return;
+    const restore = (): void => {
+      if (
+        this.activeChannel() !== 'quickFeedback' ||
+        this.document.activeElement !== this.document.body
+      )
+        return;
+      const selector = this.isChannelOpen('quickFeedback')
+        ? 'app-feedback-host .feedback-host__workspace-title'
+        : '[data-testid="feedback-reopen"]:not(:disabled)';
+      const target = this.hostElement.nativeElement.querySelector<HTMLElement>(selector);
+      if (target && !target.closest('[hidden], [inert]')) {
+        scrollAndFocusInAppMain(target, { block: 'nearest', behavior: 'instant' });
+      }
+    };
+    restore();
+    afterNextRender(restore, { injector: this.injector });
+  }
+
   async toggleActiveChannelOpen(): Promise<void> {
     if (this.effectiveStatus() === 'FINISHED') {
       return;
@@ -13713,6 +13755,7 @@ export class SessionHostComponent implements OnInit, OnDestroy {
       return;
     }
 
+    let changedFeedback = false;
     this.channelVisibilityPending.set(active);
     try {
       const channels =
@@ -13729,6 +13772,7 @@ export class SessionHostComponent implements OnInit, OnDestroy {
       if (active === 'qa') {
         await this.refreshQaQuestions();
       } else {
+        changedFeedback = true;
         await this.refreshQuickFeedbackResult();
       }
       this.dismissHostSteeringCallout();
@@ -13736,6 +13780,7 @@ export class SessionHostComponent implements OnInit, OnDestroy {
       this.openHostSteeringCalloutForSteeringFailure(() => void this.toggleActiveChannelOpen());
     } finally {
       this.channelVisibilityPending.set(null);
+      if (changedFeedback) this.focusFeedbackAfterVisibilityChange();
     }
   }
 

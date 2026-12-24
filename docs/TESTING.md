@@ -1694,6 +1694,9 @@ Host-Übergänge ab. Regressionstests mit Redis 7.4 prüfen die Schwelle von fü
 verschiedenen Abstimmenden nach parallelem Sperren und Entsperren einer Standard-Runde
 sowie beim Versionswechsel während einer Tempo-Runde. Sie prüfen außerdem, dass
 Host-Aktionen die Laufzeit der Wählerdaten von Standard- und Tempo-Runden verlängern.
+Die Redis-Tests prüfen auch die Fragesperre nach der ersten Stimme, die Ablehnung
+veralteter Frage-IDs und die Rückkehr aus der Vergleichsvorbereitung mit unveränderter
+Frage und vollständiger Stimmenverteilung.
 
 ```bash
 RUN_REDIS_QUICK_FEEDBACK_PARTICIPATION_TESTS=1 npm run test -w @arsnova/backend -- \

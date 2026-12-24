@@ -295,7 +295,16 @@ describe('quickFeedback.vote und Session-Status', () => {
         }
 
         const [key, cKey] = keys;
-        const [expectedSessionId, voterId, value, _ttl, _bucket, _knownTtl, ...tempoValues] = args;
+        const [
+          expectedSessionId,
+          voterId,
+          value,
+          _ttl,
+          _bucket,
+          _knownTtl,
+          _questionId,
+          ...tempoValues
+        ] = args;
         const raw = (await redisMock.get(key)) as string | null;
         if (!raw) {
           return JSON.stringify({ error: 'MISSING' });
@@ -1095,6 +1104,7 @@ describe('quickFeedback.vote und Session-Status', () => {
       'POSITIVE',
       expect.any(String),
       expect.any(String),
+      '',
     );
   });
 
@@ -1141,6 +1151,65 @@ describe('quickFeedback.vote und Session-Status', () => {
         } finally {
           await redis.quit();
         }
+      });
+
+      it('öffnet Runde eins nach abgebrochenem Vergleich mit allen Stimmen und der Frage erneut', async () => {
+        await redis.set(
+          feedbackKey,
+          JSON.stringify({
+            type: 'MOOD',
+            locked: false,
+            totalVotes: 1,
+            distribution: { POSITIVE: 1, NEUTRAL: 0, NEGATIVE: 0 },
+            sessionBound: true,
+            sessionId: SESSION_ID,
+            question: 'x'.repeat(300),
+          }),
+        );
+        await hostCaller.startDiscussion({ sessionCode: code });
+        await hostCaller.toggleLock({ sessionCode: code });
+        const data = JSON.parse((await redis.get(feedbackKey))!);
+        expect(data).toMatchObject({ totalVotes: 1, locked: false, question: 'x'.repeat(300) });
+        expect(data.discussion).toBeUndefined();
+        expect(data.round1Distribution).toBeUndefined();
+        await expect(
+          hostCaller.setQuestion({ sessionCode: code, question: 'x'.repeat(301), lockVersion: 2 }),
+        ).rejects.toMatchObject({ code: 'BAD_REQUEST' });
+      });
+
+      it('sperrt die Frage atomar und weist Stimmen zur vorherigen Frage ab', async () => {
+        await redis.set(
+          feedbackKey,
+          JSON.stringify({
+            type: 'MOOD',
+            locked: false,
+            totalVotes: 0,
+            distribution: { POSITIVE: 0, NEUTRAL: 0, NEGATIVE: 0 },
+            sessionBound: true,
+            sessionId: SESSION_ID,
+            showLiveResults: false,
+          }),
+        );
+        await hostCaller.setQuestion({
+          sessionCode: code,
+          question: '  Alles klar? ',
+          lockVersion: 0,
+        });
+        const data = await caller.results({ sessionCode: code });
+        expect(data).toMatchObject({ question: 'Alles klar?', resultsVisible: false });
+        const vote = { sessionCode: code, voterId: voters[0]!, value: 'POSITIVE' };
+        await expect(caller.vote(vote)).rejects.toMatchObject({ code: 'CONFLICT' });
+        await caller.vote({ ...vote, questionId: data.questionId });
+        await expect(
+          hostCaller.setQuestion({ sessionCode: code, question: null, lockVersion: 1 }),
+        ).rejects.toMatchObject({ code: 'CONFLICT' });
+        expect(JSON.parse((await redis.get(feedbackKey))!)).toMatchObject({
+          question: 'Alles klar?',
+          totalVotes: 1,
+        });
+        await hostCaller.reset({ sessionCode: code });
+        await hostCaller.setQuestion({ sessionCode: code, question: null, lockVersion: 2 });
+        expect(JSON.parse((await redis.get(feedbackKey))!)).not.toHaveProperty('question');
       });
 
       it('zählt die fünfte Standard-Stimme nach einer konkurrierenden Sperre', async () => {
@@ -1310,6 +1379,7 @@ describe('quickFeedback.vote und Session-Status', () => {
       expect.any(String),
       expect.any(String),
       expect.any(String),
+      '',
       'SPEED_UP',
       'FOLLOWING',
       'SLOW_DOWN',
@@ -2021,6 +2091,64 @@ describe('quickFeedback.vote und Session-Status', () => {
     expect(checkQuickFeedbackSessionCreateRateMock).toHaveBeenCalledWith('ABC123');
     expect(redisMock.multi).not.toHaveBeenCalled();
   });
+
+  trpcDodIt(
+    {
+      procedure: 'quickFeedback.setQuestion',
+      case: 'happy',
+      mode: 'direct',
+      title: 'speichert die getrimmte Frage mit einer neuen ID für den Session-Host',
+    },
+    async () => {
+      redisMock.get.mockResolvedValue(
+        JSON.stringify({
+          type: 'YESNO',
+          totalVotes: 0,
+          distribution: { YES: 0, NO: 0, MAYBE: 0 },
+          sessionBound: true,
+          sessionId: SESSION_ID,
+        }),
+      );
+      await expect(
+        caller.setQuestion({ sessionCode: 'ABC123', lockVersion: 0, question: '  Noch einmal?  ' }),
+      ).resolves.toEqual({ ok: true });
+      expect(redisMock.set).toHaveBeenCalledWith(
+        'qf:ABC123',
+        expect.stringContaining('"question":"Noch einmal?"'),
+        'EX',
+        expect.any(Number),
+      );
+      expect(redisMock.set.mock.calls[0]?.[1]).toContain('"questionId"');
+    },
+  );
+
+  trpcDodIt(
+    {
+      procedure: 'quickFeedback.setQuestion',
+      case: 'error',
+      mode: 'direct',
+      contract: 'UNAUTHORIZED',
+      title: 'verhindert das Löschen der Frage ohne Host-Token',
+    },
+    async () => {
+      extractHostTokenMock.mockReturnValue(null);
+      redisMock.get.mockResolvedValue(
+        JSON.stringify({
+          type: 'YESNO',
+          totalVotes: 0,
+          distribution: { YES: 0, NO: 0, MAYBE: 0 },
+          sessionBound: true,
+          sessionId: SESSION_ID,
+          question: 'Noch einmal?',
+          questionId: randomUUID(),
+        }),
+      );
+      await expect(
+        caller.setQuestion({ sessionCode: 'ABC123', lockVersion: 0, question: null }),
+      ).rejects.toMatchObject({ code: 'UNAUTHORIZED' });
+      expect(redisMock.set).not.toHaveBeenCalled();
+    },
+  );
 
   trpcDodIt(
     {

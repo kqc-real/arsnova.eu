@@ -7458,7 +7458,20 @@ export const TempoTrendSchema = z.object({
 });
 export type TempoTrend = z.infer<typeof TempoTrendSchema>;
 
+export const QUICK_FEEDBACK_QUESTION_MAX_LENGTH = 300;
+export const QuickFeedbackQuestionSchema = z
+  .string()
+  .trim()
+  .min(1)
+  .max(QUICK_FEEDBACK_QUESTION_MAX_LENGTH);
+export const UpdateQuickFeedbackQuestionInputSchema = z.object({
+  sessionCode: z.string().trim().length(6),
+  question: QuickFeedbackQuestionSchema.nullable(),
+  lockVersion: z.number().int().nonnegative(),
+});
+
 export const CreateQuickFeedbackInputSchema = z.object({
+  question: QuickFeedbackQuestionSchema.optional(),
   type: QuickFeedbackTypeEnum,
   sessionCode: z.string().trim().length(6),
   showLiveResults: z.boolean().optional(),
@@ -7466,6 +7479,7 @@ export const CreateQuickFeedbackInputSchema = z.object({
 export type CreateQuickFeedbackInput = z.infer<typeof CreateQuickFeedbackInputSchema>;
 
 export const UpdateQuickFeedbackTypeInputSchema = z.object({
+  question: QuickFeedbackQuestionSchema.optional(),
   sessionCode: z.string().trim().length(6),
   type: QuickFeedbackTypeEnum,
 });
@@ -7486,6 +7500,7 @@ export const CreateQuickFeedbackOutputSchema = z.object({
 export type CreateQuickFeedbackOutput = z.infer<typeof CreateQuickFeedbackOutputSchema>;
 
 export const QuickFeedbackVoteInputSchema = z.object({
+  questionId: z.uuid().optional(),
   sessionCode: z.string().trim().length(6),
   voterId: z.string().uuid(),
   value: z.string().trim().min(1).max(64),
@@ -7508,6 +7523,9 @@ export const QuickFeedbackIsActiveOutputSchema = z.object({
 export type QuickFeedbackIsActiveOutput = z.infer<typeof QuickFeedbackIsActiveOutputSchema>;
 
 export const QuickFeedbackResultSchema = z.object({
+  question: QuickFeedbackQuestionSchema.optional(),
+  questionId: z.uuid().optional(),
+  questionFrozen: z.boolean().optional(),
   type: QuickFeedbackTypeEnum,
   locked: z.boolean(),
   /** Monotoner Stand aller Sperrstatus-Änderungen; schützt Clients vor verspäteten Snapshots. */

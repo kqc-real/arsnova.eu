@@ -7907,14 +7907,20 @@
           <context context-type="linenumber">633</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="5212385726875478215" datatype="html">
-        <source><x id="INTERPOLATION" equiv-text="formatCount(shift.changedCount) }}"/> von <x id="INTERPOLATION_1" equiv-text="{{ formatCount(shift.bothRoundsCount) }}"/> (<x id="INTERPOLATION_2" equiv-text="{{
-                    formatCount(shift.changedPercentage)
-                  }}"/> %) änderten ihre Meinung</source>
-        <target><x id="INTERPOLATION" equiv-text="{{ shift.changedCount }}"/> su <x id="INTERPOLATION_1" equiv-text="{{ shift.bothRoundsCount }}"/> (<x id="INTERPOLATION_2" equiv-text="{{ shift.changedPercentage }}"/>%) hanno cambiato idea</target>
+      <trans-unit id="pulse.scrollToSummary" datatype="html">
+        <source>Zur Auswertung scrollen</source>
+        <target>Scorri per vedere i risultati</target>
         <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/feedback/feedback-host.component.html</context>
-          <context context-type="linenumber">655,658</context>
+          <context context-type="sourcefile">src/app/features/feedback/feedback-scroll-hint.component.ts</context>
+          <context context-type="linenumber">10</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="pulse.shiftOne" datatype="html">
+        <source><x id="count" equiv-text="count"/> von <x id="total" equiv-text="total"/> (<x id="pct" equiv-text="pct"/> %) änderte die Antwort.</source>
+        <target><x id="count" equiv-text="count"/> su <x id="total" equiv-text="total"/> (<x id="pct" equiv-text="pct"/>%) ha cambiato risposta.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/feedback/feedback.config.ts</context>
+          <context context-type="linenumber">10</context>
         </context-group>
       </trans-unit>
       <trans-unit id="feedback.starAverageCurrent" datatype="html">
@@ -27405,14 +27411,12 @@
           <context context-type="linenumber">1075</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="sessionPresent.quickFeedbackOpinionShift" datatype="html">
-        <source> <x id="INTERPOLATION" equiv-text="{{ formatCount(shift.changedCount) }}"/> von <x id="INTERPOLATION_1" equiv-text="{{ formatCount(shift.bothRoundsCount) }}"/> änderten ihre Einschätzung (<x id="INTERPOLATION_2" equiv-text="{{
-                    formatCount(shift.changedPercentage)
-                  }}"/> %).</source>
-        <target><x id="INTERPOLATION" equiv-text="{{ formatCount(shift.changedCount) }}"/> su <x id="INTERPOLATION_1" equiv-text="{{ formatCount(shift.bothRoundsCount) }}"/> hanno cambiato valutazione (<x id="INTERPOLATION_2" equiv-text="{{ formatCount(shift.changedPercentage) }}"/>%).</target>
+      <trans-unit id="pulse.shiftMany" datatype="html">
+        <source><x id="count" equiv-text="count"/> von <x id="total" equiv-text="total"/> (<x id="pct" equiv-text="pct"/> %) änderten ihre Antwort.</source>
+        <target><x id="count" equiv-text="count"/> su <x id="total" equiv-text="total"/> (<x id="pct" equiv-text="pct"/>%) hanno cambiato risposta.</target>
         <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/session/session-present/session-present.component.html</context>
-          <context context-type="linenumber">1138,1144</context>
+          <context context-type="sourcefile">src/app/features/feedback/feedback.config.ts</context>
+          <context context-type="linenumber">11</context>
         </context-group>
       </trans-unit>
       <trans-unit id="sessionPresent.quickFeedbackCollecting" datatype="html">
@@ -40243,6 +40247,86 @@
           <context context-type="sourcefile">src/app/features/admin/admin-product-feedback-panel.component.html</context>
           <context context-type="linenumber">125</context>
         </context-group>
+      </trans-unit>
+      <trans-unit id="feedback.questionLabel" datatype="html">
+        <source>Abstimmungsfrage (optional)</source>
+        <target>Domanda del sondaggio (facoltativa)</target>
+      </trans-unit>
+      <trans-unit id="feedback.questionAdd" datatype="html">
+        <source>Frage hinzufügen</source>
+        <target>Aggiungi domanda</target>
+      </trans-unit>
+      <trans-unit id="feedback.questionEdit" datatype="html">
+        <source>Frage bearbeiten</source>
+        <target>Modifica domanda</target>
+      </trans-unit>
+      <trans-unit id="feedback.questionApply" datatype="html">
+        <source>Übernehmen</source>
+        <target>Applica</target>
+      </trans-unit>
+      <trans-unit id="feedback.questionLocked" datatype="html">
+        <source>Die Frage ist für diese Abstimmung gesperrt.</source>
+        <target>La domanda è bloccata per questo sondaggio.</target>
+      </trans-unit>
+      <trans-unit id="pulse.hint" datatype="html">
+        <source>Kurze Fragen sind auf dem Smartphone und im Hörsaal leichter zu lesen.</source>
+        <target>Le domande brevi sono più facili da leggere sul telefono e in aula.</target>
+      </trans-unit>
+      <trans-unit id="pulse.wait" datatype="html">
+        <source>Warte auf die nächste Abstimmung.</source>
+        <target>Attendi la prossima votazione.</target>
+      </trans-unit>
+      <trans-unit id="pulse.resetTitle" datatype="html">
+        <source>Stimmen löschen?</source>
+        <target>Eliminare i voti?</target>
+      </trans-unit>
+      <trans-unit id="pulse.resetWithoutQuestion" datatype="html">
+        <source>Alle Stimmen dieses Blitzlichts werden gelöscht.</source>
+        <target>Tutti i voti di questo sondaggio verranno eliminati.</target>
+      </trans-unit>
+      <trans-unit id="feedback.answersBelow" datatype="html">
+        <source>Zu den Antworten scrollen</source>
+        <target>Scorri per vedere le risposte</target>
+      </trans-unit>
+      <trans-unit id="pulse.paused2" datatype="html">
+        <source>Runde 2 pausiert</source>
+        <target>Turno 2 in pausa</target>
+      </trans-unit>
+      <trans-unit id="pulse.paused1" datatype="html">
+        <source>Runde 1 pausiert</source>
+        <target>Turno 1 in pausa</target>
+      </trans-unit>
+      <trans-unit id="pulse.roundComparison" datatype="html">
+        <source>Rundenvergleich</source>
+        <target>Confronta i turni</target>
+      </trans-unit>
+      <trans-unit id="pulse.resetText" datatype="html">
+        <source>Alle Stimmen dieses Blitzlichts werden gelöscht. Die Frage bleibt erhalten.</source>
+        <target>Tutti i voti di questo sondaggio saranno eliminati. La domanda verrà mantenuta.</target>
+      </trans-unit>
+      <trans-unit id="pulse.delete" datatype="html">
+        <source>Stimmen löschen</source>
+        <target>Elimina voti</target>
+      </trans-unit>
+      <trans-unit id="pulse.back" datatype="html">
+        <source>Zurück zu Runde 1</source>
+        <target>Torna al primo turno</target>
+      </trans-unit>
+      <trans-unit id="pulse.pause" datatype="html">
+        <source>Pausieren</source>
+        <target>Pausa</target>
+      </trans-unit>
+      <trans-unit id="pulse.second" datatype="html">
+        <source>Zweite Runde starten</source>
+        <target>Avvia secondo turno</target>
+      </trans-unit>
+      <trans-unit id="pulse.new" datatype="html">
+        <source>Neues Blitzlicht</source>
+        <target>Nuovo sondaggio</target>
+      </trans-unit>
+      <trans-unit id="pulse.online" datatype="html">
+        <source>online</source>
+        <target>online</target>
       </trans-unit>
   </body>
   </file>

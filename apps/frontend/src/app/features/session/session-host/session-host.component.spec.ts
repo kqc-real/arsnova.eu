@@ -7463,7 +7463,7 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
     fixture.destroy();
   });
 
-  it('öffnet den aktiven Blitzlicht-Kanal über die Sichtbarkeitsaktion wieder', async () => {
+  it('zeigt genau eine Blitzlicht-Aktion und führt den Fokus nach Wiederöffnen und Schließen', async () => {
     getInfoQueryMock.mockResolvedValue({
       ...defaultSession,
       channels: {
@@ -7484,11 +7484,34 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
     );
     expect(fixture.componentInstance.activeChannelVisibilityIcon()).toBe('visibility');
 
-    await fixture.componentInstance.toggleActiveChannelOpen();
+    const reopen = fixture.nativeElement.querySelector(
+      '[data-testid="feedback-reopen"]',
+    ) as HTMLButtonElement;
+    expect(reopen.textContent).toContain('Blitzlicht wieder öffnen');
+    expect(
+      fixture.nativeElement.querySelector('[data-testid="channel-visibility-action"]'),
+    ).toBeNull();
+    reopen.focus();
+    reopen.click();
+    await fixture.whenStable();
     fixture.detectChanges();
 
     expect(reopenQuickFeedbackChannelMutateMock).toHaveBeenCalledWith({ code: 'ABC123' });
     expect(fixture.componentInstance.isChannelOpen('quickFeedback')).toBe(true);
+    expect(document.activeElement).toBe(
+      fixture.nativeElement.querySelector('app-feedback-host .feedback-host__workspace-title'),
+    );
+    const close = fixture.nativeElement.querySelector(
+      '[data-testid="channel-visibility-action"]',
+    ) as HTMLButtonElement;
+    close.focus();
+    close.click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(closeQuickFeedbackChannelMutateMock).toHaveBeenCalledWith({ code: 'ABC123' });
+    expect(document.activeElement).toBe(
+      fixture.nativeElement.querySelector('[data-testid="feedback-reopen"]'),
+    );
     fixture.destroy();
   });
 
@@ -8419,16 +8442,16 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
       fixture.detectChanges();
 
       const button = fixture.nativeElement.querySelector(
-        channel === 'quiz'
+        channel !== 'qa'
           ? '[data-testid="host-more-actions"]'
           : '.session-host__exit-anchor-button--end',
       ) as HTMLButtonElement | null;
       expect(button?.textContent).toContain(
-        channel === 'quiz' ? 'Weitere Aktionen' : 'Session beenden',
+        channel !== 'qa' ? 'Weitere Aktionen' : 'Session beenden',
       );
 
       dialogOpenMock.mockClear();
-      if (channel === 'quiz') {
+      if (channel !== 'qa') {
         const { menu } = await openHostMoreActions(fixture);
         const endItem = Array.from(menu.querySelectorAll('button')).find((item) =>
           item.textContent?.includes('Session beenden'),
@@ -19865,7 +19888,10 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
     expect(fixture.componentInstance.activeChannel()).toBe('quickFeedback');
     expect(buttonTexts.some((text) => text.includes('Antwortoptionen'))).toBe(false);
     expect(buttonTexts.some((text) => text.includes('Frage auslassen'))).toBe(false);
-    expect(buttonTexts).toContain('Zur Startseite');
+    expect(host.querySelectorAll('[data-testid="host-more-actions"]')).toHaveLength(1);
+    expect(
+      host.querySelector('.session-host__channel-nav [data-testid="host-more-actions"]'),
+    ).toBeTruthy();
 
     await fixture.componentInstance.selectChannel('quiz');
     fixture.detectChanges();
@@ -26519,7 +26545,7 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
     fixture.destroy();
   });
 
-  it('zeigt im Blitzlicht die bestehende Stopp-Aktion beim Ergebnis und Session-Ende getrennt', async () => {
+  it('verankert Pausieren beim Blitzlicht und verschiebt das Session-Ende ins Menü', async () => {
     getInfoQueryMock.mockResolvedValue({
       ...defaultSession,
       status: 'ACTIVE',
@@ -26553,7 +26579,8 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
     expect(exitAnchor.querySelectorAll('.session-host__exit-anchor-button--primary')).toHaveLength(
       0,
     );
-    expect(buttonTexts).toEqual(['Session beenden', 'Weitere Aktionen']);
+    expect(buttonTexts).toContain('Weitere Aktionen');
+    expect(buttonTexts).not.toContain('Session beenden');
     // Die Stopp-Aktion hängt an quickFeedbackResult; unter Coverage kann der Host-Abruf
     // nach dem Kanalwechsel etwas länger brauchen als ein festes flush.
     await vi.waitFor(() => {
@@ -26564,10 +26591,10 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
       '[data-testid="feedback-primary-round-control"]',
     ) as HTMLButtonElement;
     expect(roundControl).not.toBeNull();
-    expect(roundControl.textContent).toContain('Stopp');
+    expect(roundControl.textContent).toContain('Pausieren');
     expect(roundControl.getAttribute('aria-keyshortcuts')).toBe('ArrowRight');
     expect(roundControl.querySelector('kbd')?.textContent).toBe('→');
-    expect(roundControl.closest('app-feedback-host')).not.toBeNull();
+    expect(exitAnchor.contains(roundControl)).toBe(true);
     document.dispatchEvent(
       new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true }),
     );

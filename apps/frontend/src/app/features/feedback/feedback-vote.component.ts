@@ -2,6 +2,8 @@ import { animalIconUrl } from '../../shared/animal-icon-url';
 import {
   Component,
   HostListener,
+  ElementRef,
+  viewChild,
   OnDestroy,
   OnInit,
   computed,
@@ -13,7 +15,7 @@ import {
   untracked,
 } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
-import { MatButton, MatFabButton } from '@angular/material/button';
+import { MatFabButton } from '@angular/material/button';
 import { MatCard, MatCardContent } from '@angular/material/card';
 import { MatIcon } from '@angular/material/icon';
 import type { Unsubscribable } from '@trpc/server/observable';
@@ -85,7 +87,7 @@ function writeStoredTempoSelection(code: string, value: string | null): void {
 @Component({
   selector: 'app-feedback-vote',
   standalone: true,
-  imports: [MatButton, MatFabButton, MatCard, MatCardContent, MatIcon],
+  imports: [MatFabButton, MatCard, MatCardContent, MatIcon],
   templateUrl: './feedback-vote.component.html',
   styleUrls: [
     '../../shared/styles/session-channel-card-lead-icon.scss',
@@ -156,7 +158,30 @@ export class FeedbackVoteComponent implements OnInit, OnDestroy {
     () => this.submitting(),
   );
 
+  private readonly answersEnd = viewChild<ElementRef<HTMLElement>>('answersEnd');
+  readonly answersBelow = signal(false);
+
   constructor() {
+    effect((onCleanup) => {
+      const marker = this.answersEnd()?.nativeElement;
+      this.answersBelow.set(false);
+      if (
+        !marker ||
+        !this.embeddedInSession() ||
+        this.question().length <= 100 ||
+        typeof IntersectionObserver === 'undefined'
+      )
+        return;
+      const observer = new IntersectionObserver(
+        ([entry]) => {
+          if (entry && entry.rootBounds && marker.isConnected)
+            this.answersBelow.set(entry.boundingClientRect.top >= entry.rootBounds.bottom);
+        },
+        { rootMargin: '0px 0px -64px 0px' },
+      );
+      observer.observe(marker);
+      onCleanup(() => observer.disconnect());
+    });
     void this.feedbackSubmitBanner;
     effect(() => {
       if (this.embeddedInSession())
@@ -294,7 +319,14 @@ export class FeedbackVoteComponent implements OnInit, OnDestroy {
     void this.init();
   }
 
+  readonly confirmedAnswer = signal('');
+  private answerTimer?: ReturnType<typeof setTimeout>;
+  private clearAnswer(): void {
+    clearTimeout(this.answerTimer);
+    this.confirmedAnswer.set('');
+  }
   ngOnDestroy(): void {
+    this.clearAnswer();
     this.destroyed = true;
     this.clearStandaloneTempoRegistration();
     this.stopFallbackPolling();
@@ -505,7 +537,19 @@ export class FeedbackVoteComponent implements OnInit, OnDestroy {
     this.releaseSubscription();
   }
 
+  readonly question = signal('');
+  private questionId?: string;
   private applyResult(result: QuickFeedbackResult): void {
+    if (
+      result.questionId !== this.questionId ||
+      result.type !== this.feedbackType() ||
+      result.discussion ||
+      result.totalVotes === 0 ||
+      (result.currentRound ?? 1) !== this.currentRound()
+    )
+      this.clearAnswer();
+    this.question.set(result.question ?? '');
+    this.questionId = result.questionId;
     const code = this.code();
     const previousType = this.feedbackType();
     this.feedbackType.set(result.type);
@@ -576,6 +620,7 @@ export class FeedbackVoteComponent implements OnInit, OnDestroy {
       return;
     }
 
+    const questionId = this.questionId;
     this.submitting.set(true);
     try {
       if (tempoRegistrationKey && submittedValue !== TEMPO_DEFAULT_VALUE) {
@@ -584,6 +629,7 @@ export class FeedbackVoteComponent implements OnInit, OnDestroy {
       await trpc.quickFeedback.vote.mutate({
         sessionCode: code,
         voterId,
+        ...(questionId ? { questionId } : {}),
         value: submittedValue,
       });
       if (isTempo) {
@@ -594,6 +640,14 @@ export class FeedbackVoteComponent implements OnInit, OnDestroy {
         this.selectedTempoValue.set(nextValue);
         writeStoredTempoSelection(code, nextValue);
         return;
+      }
+      this.clearAnswer();
+      const answer = this.currentOptions().find((option) => option.value === value);
+      if (!this.destroyed && answer && questionId === this.questionId) {
+        this.confirmedAnswer.set(
+          [answer.iconKind === 'mat' ? null : answer.icon, answer.label].filter(Boolean).join(' '),
+        );
+        this.answerTimer = setTimeout(() => this.clearAnswer(), 3000);
       }
       this.voted.set(true);
       try {
@@ -666,6 +720,7 @@ export class FeedbackVoteComponent implements OnInit, OnDestroy {
       .mutate({
         sessionCode: code,
         voterId,
+        ...(this.questionId ? { questionId: this.questionId } : {}),
         value: TEMPO_DEFAULT_VALUE,
       })
       .then(() => {

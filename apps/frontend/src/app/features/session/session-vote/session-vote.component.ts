@@ -1,3 +1,4 @@
+import { compactFooter } from '../../../core/compact-footer';
 import { animalIconUrl } from '../../../shared/animal-icon-url';
 import { PrivateInferenceService } from '../../../core/private-inference.service';
 import {
@@ -1212,6 +1213,12 @@ export class SessionVoteComponent implements OnInit, OnDestroy {
 
   constructor() {
     this.themePreset.bindSessionPreset(() => this.sessionSettings().preset);
+    const compact = inject(compactFooter);
+    effect((onCleanup) => {
+      if (this.activeChannel() !== 'quickFeedback') return;
+      compact.set(true);
+      onCleanup(() => compact.set(false));
+    });
     effect(() => {
       const blocks = participantDraftBlocksUpdateBanner({
         voteSent: this.voteSent(),
@@ -3199,7 +3206,9 @@ export class SessionVoteComponent implements OnInit, OnDestroy {
 
   private focusParticipantTaskStatus(): void {
     const target = (this.el.nativeElement as HTMLElement).querySelector<HTMLElement>(
-      '[data-testid="participant-task-status"]',
+      this.activeChannel() === 'quickFeedback'
+        ? '[data-feedback-focus]'
+        : '[data-testid="participant-task-status"]',
     );
     if (!target || target.getClientRects().length === 0) return;
     const root = resolveAppMainScrollRoot(target);

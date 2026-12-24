@@ -16,6 +16,20 @@ Sie konkretisiert ADR `docs/architecture/decisions/0010-blitzlicht-as-core-live-
   - innerhalb einer laufenden Veranstaltung ueber den Session-Kanal
 - Beide Pfade muessen denselben Funktionskern vermitteln.
 
+## Optionale Abstimmungsfrage
+
+Auf der Startseite und im leeren Blitzlicht-Kanal kann der Host vor der Formatwahl eine Frage mit bis zu 300 Zeichen eingeben. Ab 101 Zeichen empfiehlt ein Hinweis eine kurze Frage. Ein leeres Feld erlaubt den bisherigen Sofortstart. Im Host veröffentlicht »Übernehmen« den Entwurf oder entfernt die Frage bei leerem Feld. Die erste Stimme sperrt die Frage. Beim Tempo zählt die erste Abweichung vom automatisch gesetzten »Ich folge«. Zurücksetzen behält den Text und gibt die Bearbeitung wieder frei. Die Vergleichsrunde übernimmt die Frage unverändert.
+
+Teilnehmende sehen die Frage über den Antworten. Bei ausgeschaltetem Live-Sync zeigt die Präsentation Frage und Antwortmöglichkeiten ohne Verteilung. Sobald die Ergebnisse sichtbar sind, steht die Frage über dem Diagramm. Die Balken zeigen den Anteil an allen Stimmen der jeweiligen Runde. Eine leere Runde zeigt leere Balken. Nach einer einmaligen Abstimmung zeigt die Bestätigung die eigene Auswahl drei Sekunden lang.
+
+Auf kleinen Bildschirmen wird die Frage ab 101 Zeichen kompakter gesetzt. Liegt das Ende der Antworten dann unterhalb des sichtbaren Bereichs, erscheint ein Scrollhinweis. Auf großen Bildschirmen nutzen Frage und Antwortkarten eine breitere Spalte. In der Einzelansicht verwenden alle Balken die Primärfarbe. Im Rundenvergleich entsprechen die Balken der Legende (R1 im hellen Design Petrol und im dunklen Design Orange, R2 Primärfarbe). Stimmenzahl und Antworttyp haben keinen Einfluss auf die Farbe.
+
+Ohne laufende Runde liegt »Weitere Aktionen« oben bei den Kanalaktionen. Nach dem Schließen steht »Blitzlicht wieder öffnen« ausschließlich in der Mitte der Host-Ansicht. Beim Wiederöffnen erhält die Überschrift den Fokus. Der Presenter übernimmt den Kanalzustand aus dem Status-Abo und lädt beim Öffnen die Ergebnisse neu. Beim Schließen verwirft er auch ausstehende Ergebnisse. Auf dem Smartphone steht das gemeinsame Antwortsymbol links neben den beiden Vergleichsbalken. Sterne behalten eine eigene Zeile.
+
+In Runde 2 zeigt der Presenter bei freigegebenen Ergebnissen beide Verteilungen mit den jeweiligen Stimmenzahlen. Host und Presenter zeigen R1 und R2 in neutraler Textfarbe. Legendenpunkte und Balken tragen die Rundenfarben. Bei sichtbarer Frage entfällt im Vergleich die zusätzliche Formatzeile in Host und Presenter. Der Host zeigt zu jedem Antwortsymbol den lokalisierten Antworttext. Buchstaben und Sterne behalten ihre kompakte Darstellung und erhalten eine Beschreibung für Screenreader. Auf kleinen Bildschirmen führt »Zur Auswertung scrollen« per Tippen, Klick oder Tastatur direkt zur unten verdeckten Zusammenfassung. Diese erhält den Fokus. Die Schaltfläche verschwindet, sobald die Zusammenfassung vollständig sichtbar ist. Beide Ansichten nennen die Zahl der geänderten Antworten und ihren Anteil an allen Personen, die an beiden Runden teilgenommen haben. »Rundenvergleich« schaltet lokal zwischen Vergleich und aktueller Runde um. Ein Häkchen im Kreis und eine Kontur kennzeichnen den aktiven Vergleich. Die Balken beziehen sich auf die Stimmenzahl der jeweiligen Runde. Prozentwerte erscheinen pro Runde ab fünf Stimmen. Ohne Freigabe bleiben beide Verteilungen verborgen.
+
+Nach der Stimmabgabe bleibt die Bestätigung beim Pausieren und Fortsetzen erhalten. Der Status nennt die aktuelle Runde und zeigt an, ob sie läuft oder pausiert. In der Vorbereitung der Vergleichsrunde gilt die eigene Übergangsansicht.
+
 ## Verbindliches Wording
 
 - Verwende in der UI `Blitzlicht`, nicht `Blitz-Feedback`.

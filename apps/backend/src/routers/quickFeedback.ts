@@ -7,6 +7,7 @@ import { TRPCError } from '@trpc/server';
 import {
   CreateQuickFeedbackInputSchema,
   CreateQuickFeedbackOutputSchema,
+  UpdateQuickFeedbackQuestionInputSchema,
   UpdateQuickFeedbackTypeInputSchema,
   UpdateQuickFeedbackPresentationInputSchema,
   QuickFeedbackVoteInputSchema,
@@ -118,6 +119,9 @@ local decoded, result = pcall(cjson.decode, raw)
 if not decoded or type(result) ~= 'table' then
   return cjson.encode({ error = 'MALFORMED' })
 end
+if (result['questionId'] or '') ~= (ARGV[6] or '') then
+  return cjson.encode({ error = 'QUESTION_CHANGED' })
+end
 local expectedSessionId = ARGV[1]
 if expectedSessionId ~= '' then
   if result['sessionBound'] ~= true
@@ -177,6 +181,9 @@ local decoded, result = pcall(cjson.decode, raw)
 if not decoded or type(result) ~= 'table' then
   return cjson.encode({ error = 'MALFORMED' })
 end
+if (result['questionId'] or '') ~= (ARGV[7] or '') then
+  return cjson.encode({ error = 'QUESTION_CHANGED' })
+end
 local expectedSessionId = ARGV[1]
 if expectedSessionId ~= '' then
   if result['sessionBound'] ~= true
@@ -200,7 +207,7 @@ end
 local valid = {}
 local existingDistribution = result['distribution'] or {}
 local distribution = {}
-for i = 7, #ARGV do
+for i = 8, #ARGV do
   local value = ARGV[i]
   valid[value] = true
   distribution[value] = tonumber(existingDistribution[value]) or 0
@@ -216,6 +223,8 @@ if previous ~= false and valid[previous] then
   end
 end
 
+-- FOLLOWING is also registered automatically on join.
+if ARGV[3] ~= 'FOLLOWING' then result['questionFrozen'] = true end
 local nextValue = ARGV[3]
 local resetsToDefault = false
 if previous == ARGV[3] and ARGV[3] ~= 'FOLLOWING' then
@@ -227,7 +236,7 @@ distribution[nextValue] = (tonumber(distribution[nextValue]) or 0) + 1
 redis.call('HSET', KEYS[2], ARGV[2], nextValue)
 
 local totalVotes = 0
-for i = 7, #ARGV do
+for i = 8, #ARGV do
   totalVotes = totalVotes + (tonumber(distribution[ARGV[i]]) or 0)
 end
 
@@ -315,6 +324,32 @@ if not nextDecoded or type(nextResult) ~= 'table' then
   return cjson.encode({ error = 'MALFORMED' })
 end
 local currentLockVersion = tonumber(current['lockVersion']) or 0
+if (tonumber(nextResult['lockVersion']) or 0) ~= currentLockVersion then
+  return cjson.encode({ error = 'QUESTION_CHANGED' })
+end
+if action == 'QUESTION' or (action == 'RESET_ALL' and current['questionId'] ~= nextResult['questionId']) then
+  if current['questionFrozen'] or current['discussion'] or current['round1Distribution']
+    or current['currentRound'] == 2 or (current['type'] ~= 'TEMPO' and current['totalVotes'] > 0) then
+    return cjson.encode({ error = 'QUESTION_CHANGED' })
+  end
+end
+if action == 'QUESTION' then
+  -- Keep votes, presentation settings and other concurrent updates.
+  current['question'] = nextResult['question']
+  current['questionId'] = nextResult['questionId']
+  nextResult = current
+elseif action == 'REPLACE' then
+  if current['discussion'] and not nextResult['locked'] then
+    current['discussion'] = nil
+    current['round1Total'] = nil
+    current['round1Distribution'] = nil
+    redis.call('DEL', KEYS[5])
+  end
+  current['locked'] = nextResult['locked']
+  nextResult = current
+elseif action == 'RESET_ALL' then
+  nextResult['questionFrozen'] = nil
+end
 local lockVersion = currentLockVersion + 1
 nextResult['lockVersion'] = lockVersion
 nextResult['usageRecordedRound'] = current['usageRecordedRound']
@@ -328,6 +363,11 @@ elseif action == 'SECOND_ROUND' then
   redis.call('DEL', KEYS[3])
   redis.call('DEL', KEYS[4])
 elseif action == 'DISCUSSION' then
+  -- Snapshot the same votes as the choices below, including concurrent submissions.
+  nextResult['distribution'] = current['distribution']
+  nextResult['totalVotes'] = current['totalVotes']
+  nextResult['round1Distribution'] = current['distribution']
+  nextResult['round1Total'] = current['totalVotes']
   local choices = redis.call('HGETALL', KEYS[4])
   redis.call('DEL', KEYS[5])
   if #choices > 0 then
@@ -511,6 +551,7 @@ function sessionBoundMutationKeys(code: string, sessionId: string): readonly str
 }
 
 type QuickFeedbackMutationError =
+  | 'QUESTION_CHANGED'
   | 'MISSING'
   | 'MALFORMED'
   | 'SESSION_MISMATCH'
@@ -534,6 +575,9 @@ function parseQuickFeedbackMutationResult(raw: unknown): {
 }
 
 function throwForQuickFeedbackMutationError(error: QuickFeedbackMutationError | undefined): void {
+  if (error === 'QUESTION_CHANGED') {
+    throw new TRPCError({ code: 'CONFLICT', message: 'Die Abstimmung hat sich geändert.' });
+  }
   if (error === 'MISSING' || error === 'MALFORMED' || error === 'SESSION_MISMATCH') {
     throw new TRPCError({
       code: 'NOT_FOUND',
@@ -560,7 +604,8 @@ async function createSessionBoundQuickFeedback(
   throwForQuickFeedbackMutationError(payload.error);
 }
 
-type QuickFeedbackMutationAction = 'REPLACE' | 'RESET_ALL' | 'DISCUSSION' | 'SECOND_ROUND' | 'END';
+type QuickFeedbackMutationAction =
+  'QUESTION' | 'REPLACE' | 'RESET_ALL' | 'DISCUSSION' | 'SECOND_ROUND' | 'END';
 
 async function mutateQuickFeedback(
   code: string,
@@ -1033,6 +1078,7 @@ export const quickFeedbackRouter = router({
       const key = feedbackKey(code);
       const initial: StoredQuickFeedbackResult = {
         type: input.type,
+        ...(input.question ? { question: input.question, questionId: crypto.randomUUID() } : {}),
         locked: false,
         lockVersion: 0,
         showLiveResults: input.showLiveResults ?? quickFeedbackDefaultsToLiveResults(input.type),
@@ -1049,11 +1095,28 @@ export const quickFeedbackRouter = router({
       return { feedbackId: key, sessionCode: code };
     }),
 
+  setQuestion: publicProcedure
+    .input(UpdateQuickFeedbackQuestionInputSchema)
+    .mutation(async ({ ctx, input }) => {
+      const code = input.sessionCode.toUpperCase();
+      const result = await loadQuickFeedbackForHost(ctx, code);
+      result.lockVersion = input.lockVersion;
+      result.question = input.question ?? undefined;
+      result.questionId = input.question ? crypto.randomUUID() : undefined;
+      await mutateQuickFeedback(code, result, 'QUESTION');
+      invalidateQuickFeedbackAudienceCache(code);
+      return { ok: true };
+    }),
+
   changeType: publicProcedure
     .input(UpdateQuickFeedbackTypeInputSchema)
     .mutation(async ({ ctx, input }) => {
       const code = input.sessionCode.toUpperCase();
       const result = await loadQuickFeedbackForHost(ctx, code);
+      if (input.question) {
+        result.question = input.question;
+        result.questionId = crypto.randomUUID();
+      }
       result.type = input.type;
       result.locked = false;
       result.showLiveResults = quickFeedbackDefaultsToLiveResults(input.type);
@@ -1444,6 +1507,7 @@ async function submitStandardVote(
     input.value,
     String(FEEDBACK_TTL_SECONDS),
     String(KNOWN_FEEDBACK_TTL_SECONDS),
+    input.questionId ?? '',
   );
   const payload = parseQuickFeedbackMutationResult(raw);
 
@@ -1485,6 +1549,7 @@ async function submitTempoVote(
     String(FEEDBACK_TTL_SECONDS),
     String(tempoBucketStartMs()),
     String(KNOWN_FEEDBACK_TTL_SECONDS),
+    input.questionId ?? '',
     ...TempoValueEnum.options,
   );
   const payload = parseQuickFeedbackMutationResult(raw);

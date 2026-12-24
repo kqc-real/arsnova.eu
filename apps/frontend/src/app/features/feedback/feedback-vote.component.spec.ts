@@ -153,6 +153,47 @@ describe('FeedbackVoteComponent', () => {
     fixture.destroy();
   });
 
+  it('zeigt den Scrollhinweis bei langer Frage nur bis zur letzten sichtbaren Antwort', () => {
+    let report!: (entries: unknown[]) => void;
+    const disconnect = vi.fn();
+    vi.stubGlobal(
+      'IntersectionObserver',
+      class {
+        constructor(cb: typeof report) {
+          report = cb;
+        }
+        observe() {}
+        disconnect = disconnect;
+      },
+    );
+    try {
+      const fixture = TestBed.createComponent(FeedbackVoteComponent);
+      fixture.componentRef.setInput('sessionCode', 'ABC123');
+      fixture.componentRef.setInput('participantId', 'participant-1');
+      fixture.componentRef.setInput('embeddedInSession', true);
+      fixture.componentRef.setInput('sharedResult', {
+        type: 'YESNO',
+        question: 'a'.repeat(300),
+        locked: false,
+        totalVotes: 0,
+        distribution: { YES: 0, NO: 0, MAYBE: 0 },
+      });
+      fixture.detectChanges();
+      const position = (top: number) => {
+        report([{ boundingClientRect: { top }, rootBounds: { bottom: 580 } }]);
+        fixture.detectChanges();
+      };
+      position(720);
+      expect(fixture.nativeElement.textContent).toContain('Zu den Antworten scrollen');
+      position(500);
+      expect(fixture.nativeElement.textContent).not.toContain('Zu den Antworten scrollen');
+      fixture.destroy();
+      expect(disconnect).toHaveBeenCalled();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it('lädt eingebettetes Blitzlicht nach gesetztem Session-Code-Input', async () => {
     const fixture = TestBed.createComponent(FeedbackVoteComponent);
     fixture.componentRef.setInput('sessionCode', 'ABC123');
@@ -189,6 +230,15 @@ describe('FeedbackVoteComponent', () => {
     expect(fixture.nativeElement.querySelector('.feedback-vote__context-kita-avatar')).toBeNull();
     expect(fixture.nativeElement.querySelector('.feedback-vote__context-kicker')).toBeNull();
     expect(text).toContain('Ja · Nein · Vielleicht');
+    fixture.componentRef.setInput('sharedResult', {
+      type: 'YESNO',
+      question: 'Alles klar?',
+      locked: false,
+      totalVotes: 0,
+      distribution: { YES: 0, NO: 0, MAYBE: 0 },
+    });
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('h1').textContent).toContain('Alles klar?');
     fixture.destroy();
   });
 
@@ -354,11 +404,20 @@ describe('FeedbackVoteComponent', () => {
     starButtons[3].click();
     expect(quickFeedbackVoteMutateMock).toHaveBeenCalledTimes(1);
 
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
     resolveVote?.();
     await fixture.whenStable();
     fixture.detectChanges();
 
     expect(fixture.nativeElement.textContent ?? '').toContain('Danke für dein Feedback!');
+    expect(fixture.componentInstance.confirmedAnswer()).toBeTruthy();
+    vi.advanceTimersByTime(3000);
+    expect(fixture.componentInstance.confirmedAnswer()).toBe('');
+    vi.useRealTimers();
+    fixture.componentInstance.discussion.set(true);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('Zum Vergleich folgt jetzt');
+    expect(fixture.nativeElement.textContent).not.toContain('Danke für dein Feedback!');
     fixture.destroy();
   });
 
@@ -376,6 +435,19 @@ describe('FeedbackVoteComponent', () => {
     expect(statusCard?.getAttribute('aria-live')).toBe('polite');
     expect(statusCard?.getAttribute('aria-atomic')).toBe('true');
 
+    expect(statusCard.textContent).toContain('Runde 1 läuft');
+    for (const round of [1, 2]) {
+      fixture.componentInstance.currentRound.set(round);
+      fixture.componentInstance.locked.set(true);
+      fixture.detectChanges();
+      expect(statusCard.textContent).toContain(`Runde ${round} pausiert`);
+      expect(statusCard.textContent).toContain('Danke für dein Feedback!');
+      expect(statusCard.textContent).not.toContain('Warte auf die nächste Abstimmung.');
+      fixture.componentInstance.locked.set(false);
+      fixture.detectChanges();
+      expect(statusCard.textContent).toContain(`Runde ${round} läuft`);
+      expect(fixture.nativeElement.querySelector('.feedback-vote__options')).toBeNull();
+    }
     fixture.componentInstance.voted.set(false);
     fixture.componentInstance.locked.set(true);
     fixture.detectChanges();

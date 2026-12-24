@@ -5573,3 +5573,29 @@
   margin: 0;
   line-height: 1.4;
 }
+
+.vote-page.vote-page--feedback {
+  --app-live-channel-max-width: 58rem;
+  width: 100%;
+  max-width: 60rem;
+  box-sizing: border-box;
+  min-height: calc(100svh - 7rem - var(--app-footer-visible-offset, 0px));
+  display: flex;
+  flex-direction: column;
+  padding-inline: clamp(0.65rem, 3vw, 1rem);
+  .session-channel-card--quick-feedback {
+    margin: auto;
+    min-width: 0;
+    box-sizing: border-box;
+    scroll-margin-block: 6rem;
+    padding: clamp(0.6rem, 2vw, 1.25rem);
+  }
+  .session-channel-card__header {
+    justify-content: center;
+    align-items: center;
+  }
+  .session-channel-card__title {
+    hyphens: none;
+    text-wrap: balance;
+  }
+}

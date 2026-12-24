@@ -255,6 +255,41 @@
         </div>
       </div>
     }
+    @let feedbackMenuInHeader =
+      activeChannel() === 'quickFeedback' &&
+      showChannelNavigation() &&
+      isLiveHostSurface() &&
+      !feedbackWorkspace()?.primaryTemplate();
+    <ng-template #moreTrigger>
+      <button
+        matButton="tonal"
+        type="button"
+        class="session-host__exit-anchor-button session-host__more-actions"
+        data-testid="host-more-actions"
+        aria-label="Weitere Aktionen"
+        i18n-aria-label="@@sessionHost.moreActions"
+        [matMenuTriggerFor]="
+          controlPending() ||
+          sessionEndPending() ||
+          channelNavigationBusy() ||
+          presenterSurfacePending()
+            ? null
+            : hostMoreActionsMenu
+        "
+        (menuClosed)="runHostMoreAction()"
+        [disabled]="
+          controlPending() ||
+          sessionEndPending() ||
+          channelNavigationBusy() ||
+          presenterSurfacePending()
+        "
+        [disabledInteractive]="true"
+        [attr.aria-busy]="sessionEndPending() || presenterSurfacePending()"
+      >
+        <mat-icon aria-hidden="true">more_horiz</mat-icon>
+        <span i18n="@@sessionHost.moreActions">Weitere Aktionen</span>
+      </button>
+    </ng-template>
     @if (showChannelNavigation()) {
       <div id="host-live-content" class="session-channel-tabs-shell">
         <div class="session-host__channel-nav" [attr.aria-busy]="channelNavigationBusy()">
@@ -325,7 +360,11 @@
               <span i18n="@@sessionHost.addChannel">Session erweitern</span>
             </button>
           }
-          @if (activeChannelVisibilityActionLabel(); as visibilityActionLabel) {
+          @if (
+            (activeChannel() !== 'quickFeedback' || isChannelOpen('quickFeedback')) &&
+              activeChannelVisibilityActionLabel();
+            as visibilityActionLabel
+          ) {
             <button
               mat-button
               type="button"
@@ -342,6 +381,9 @@
                 visibilityActionLabel
               }}</span>
             </button>
+          }
+          @if (feedbackMenuInHeader) {
+            <ng-container *ngTemplateOutlet="moreTrigger" />
           }
           @if (canStartAnotherQuiz()) {
             <button
@@ -519,7 +561,10 @@
 
     @if (isLiveHostSurface()) {
       @let audienceCount = liveParticipantCount();
-      <div class="session-host__live-shell-row">
+      <div
+        class="session-host__live-shell-row"
+        [class.compact-feedback]="activeChannel() === 'quickFeedback' && !!quickFeedbackResult()"
+      >
         <section class="session-host__live-banner">
           <div class="session-host__live-banner-main">
             <div class="session-host__live-access">
@@ -541,19 +586,33 @@
                   <span class="sr-only">{{ sessionCodeDisplayAria(s.code) }}</span>
                   <span aria-hidden="true">{{ s.code }}</span>
                 </p>
-                <p class="session-host__live-participants">
-                  <span class="session-host__live-status-dot" aria-hidden="true"></span>
-                  <span class="session-host__live-participants-count">{{ audienceCount }}</span>
-                  {{ audienceCount === 1 ? participantLabelSingular() : participantLabelPlural() }}
-                </p>
                 @if (
-                  connectedParticipantStatusLabel(
-                    participantsPayload()?.connectedCount,
-                    audienceCount
-                  );
-                  as connectedStatus
+                  activeChannel() === 'quickFeedback' &&
+                  quickFeedbackResult() &&
+                  participantsPayload()?.connectedCount != null
                 ) {
-                  <p class="session-host__live-participants">{{ connectedStatus }}</p>
+                  <p class="session-host__live-participants">
+                    <span class="session-host__live-status-dot" aria-hidden="true"></span
+                    >{{ participantsPayload()?.connectedCount }}
+                    <span i18n="@@pulse.online">online</span>
+                  </p>
+                } @else {
+                  <p class="session-host__live-participants">
+                    <span class="session-host__live-status-dot" aria-hidden="true"></span>
+                    <span class="session-host__live-participants-count">{{ audienceCount }}</span>
+                    {{
+                      audienceCount === 1 ? participantLabelSingular() : participantLabelPlural()
+                    }}
+                  </p>
+                  @if (
+                    connectedParticipantStatusLabel(
+                      participantsPayload()?.connectedCount,
+                      audienceCount
+                    );
+                    as connectedStatus
+                  ) {
+                    <p class="session-host__live-participants">{{ connectedStatus }}</p>
+                  }
                 }
                 @if (effectiveStatus() === 'QUESTION_OPEN' && readingReadyStatus(); as ready) {
                   <p class="session-host__live-participants">
@@ -6055,20 +6114,42 @@
         </div>
       } @else if (activeChannel() === 'quickFeedback') {
         <div class="session-host__channel-panel session-host__channel-panel--feedback">
-          <app-feedback-host
-            [sessionCode]="code"
-            [embeddedInSession]="true"
-            [roundControlPending]="quickFeedbackActionPending() || channelNavigationBusy()"
-            [confirmedRoundLocked]="quickFeedbackResult()?.locked ?? null"
-            [presenterActionOffered]="showHostViewControls() && projectionControlsOffered()"
-            [presenterActionLabel]="presenterCompactActionLabel"
-            [presenterActionAriaLabel]="presenterViewActionLabel()"
-            [presenterActionPending]="presenterNavigationPending()"
-            (hostResultChange)="onEmbeddedQuickFeedbackResult($event)"
-            (roundLockRequested)="toggleQuickFeedbackRoundLock()"
-            (presenterRequested)="openPresenterView()"
-          >
-          </app-feedback-host>
+          @if (!isChannelOpen('quickFeedback')) {
+            <div class="session-host__feedback-closed">
+              <h2 role="status" i18n="@@sessionTabs.quickFeedbackClosedTitle">
+                Blitzlicht geschlossen
+              </h2>
+              @if (activeChannelVisibilityActionLabel(); as label) {
+                <button
+                  type="button"
+                  matButton="filled"
+                  data-testid="feedback-reopen"
+                  [disabledInteractive]="true"
+                  [disabled]="channelVisibilityPending() !== null || channelNavigationBusy()"
+                  [attr.aria-busy]="channelVisibilityPending() === 'quickFeedback'"
+                  (click)="reopenFeedbackFromPanel()"
+                >
+                  <mat-icon aria-hidden="true">visibility</mat-icon>{{ label }}
+                </button>
+              }
+            </div>
+          } @else {
+            <app-feedback-host
+              [docked]="isLiveHostSurface()"
+              [sessionCode]="code"
+              [embeddedInSession]="true"
+              [roundControlPending]="quickFeedbackActionPending() || channelNavigationBusy()"
+              [confirmedRoundLocked]="quickFeedbackResult()?.locked ?? null"
+              [presenterActionOffered]="showHostViewControls() && projectionControlsOffered()"
+              [presenterActionLabel]="presenterCompactActionLabel"
+              [presenterActionAriaLabel]="presenterViewActionLabel()"
+              [presenterActionPending]="presenterNavigationPending()"
+              (hostResultChange)="onEmbeddedQuickFeedbackResult($event)"
+              (roundLockRequested)="toggleQuickFeedbackRoundLock()"
+              (presenterRequested)="openPresenterView()"
+            >
+            </app-feedback-host>
+          }
         </div>
       }
     </div>
@@ -6106,6 +6187,18 @@
     }
 
     <mat-menu #hostMoreActionsMenu="matMenu">
+      @if (activeChannel() === 'quickFeedback' && feedbackWorkspace()?.result()) {
+        <button
+          mat-menu-item
+          type="button"
+          data-testid="feedback-reset-round"
+          (click)="pendingHostMoreAction.set('resetFeedback')"
+          [disabled]="feedbackWorkspace()?.roundActionBusy() ?? false"
+        >
+          <mat-icon aria-hidden="true">restart_alt</mat-icon
+          ><span i18n="@@feedback.resetResultsAria">Ergebnisse zurücksetzen</span>
+        </button>
+      }
       @if (freetextVisibilitySnapshot(); as visibility) {
         @if (activeChannel() === 'quiz' && visibility.hiddenLabels.length > 0) {
           <button
@@ -6228,6 +6321,8 @@
       <div
         #exitAnchor
         class="session-host__exit-anchor"
+        [class.session-host__exit-anchor--empty]="feedbackMenuInHeader"
+        [class.session-host__exit-anchor--feedback]="activeChannel() === 'quickFeedback'"
         [class.session-host__exit-anchor--quiz]="activeChannel() === 'quiz'"
         [class.session-host__exit-anchor--fixed]="showChannelNavigation()"
         [class.session-host__exit-anchor--with-primary]="
@@ -6239,7 +6334,9 @@
         (touchend)="onExitAnchorTouchEnd()"
         (touchcancel)="onExitAnchorTouchEnd()"
       >
-        @if (activeChannel() !== 'quiz') {
+        @if (activeChannel() === 'quickFeedback') {
+          <ng-container *ngTemplateOutlet="feedbackWorkspace()?.primaryTemplate() ?? null" />
+        } @else if (activeChannel() !== 'quiz') {
           @if (keepQaOpenOnHostLeave()) {
             <button
               mat-button
@@ -6601,32 +6698,9 @@
             }
           </div>
         }
-        <button
-          matButton="tonal"
-          type="button"
-          class="session-host__exit-anchor-button session-host__more-actions"
-          data-testid="host-more-actions"
-          [matMenuTriggerFor]="
-            controlPending() ||
-            sessionEndPending() ||
-            channelNavigationBusy() ||
-            presenterSurfacePending()
-              ? null
-              : hostMoreActionsMenu
-          "
-          (menuClosed)="runHostMoreAction()"
-          [disabled]="
-            controlPending() ||
-            sessionEndPending() ||
-            channelNavigationBusy() ||
-            presenterSurfacePending()
-          "
-          [disabledInteractive]="true"
-          [attr.aria-busy]="sessionEndPending() || presenterSurfacePending()"
-        >
-          <mat-icon aria-hidden="true">more_horiz</mat-icon>
-          <span i18n="@@sessionHost.moreActions">Weitere Aktionen</span>
-        </button>
+        @if (!feedbackMenuInHeader) {
+          <ng-container *ngTemplateOutlet="moreTrigger" />
+        }
       </div>
     }
   } @else {

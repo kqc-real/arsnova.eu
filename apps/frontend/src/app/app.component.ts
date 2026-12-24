@@ -1,3 +1,4 @@
+import { compactFooter } from './core/compact-footer';
 import { isClickTestServer, getInstanceName } from './core/instance-name';
 import {
   ChangeDetectorRef,
@@ -254,6 +255,7 @@ export class AppComponent implements OnInit, OnDestroy {
   isImmersiveHostView = computed(() => this.hostDisplayMode.immersiveHostActive());
   /** Beamer-/Presenter-Route: ohne Toolbar und Footer, volle Bühnenfläche. */
   hideAppChrome = computed(() => this.isImmersiveHostView() || this.isPresentRoute());
+  readonly compactFooter = inject(compactFooter);
   footerVisible = computed(() => !this.isFeedbackRoute() && !this.hideAppChrome());
   serverStatusWidgetVisible = computed(
     () => this.footerVisible() && !this.footerStatusPollingSuppressedRoute(),
