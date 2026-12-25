@@ -1,17 +1,37 @@
 # Roadmap für arsnova.eu
 
-**Planungsstand · 21 Vorhaben in vier Phasen und eine [zurückgestellte UX-Frage](#vorhaben-31).** Die Reihenfolge orientiert sich am erwarteten Nutzen für große Lehrveranstaltungen. Nutzungszahlen und belastbare Aufwandsschätzungen stehen noch aus. Die Nummern bleiben als Verweise für Issues und Pull Requests stabil. Die Phase ergibt sich aus der folgenden Übersicht. Den aktuellen Funktionsumfang beschreibt die [Funktionsübersicht](docs/APP-FUNKTIONSUEBERSICHT.md).
+**Planungsstand · Phase 0 für Plattform und Verlag, danach 21 Vorhaben in vier didaktischen Phasen und eine [zurückgestellte UX-Frage](#vorhaben-31).** Die Reihenfolge orientiert sich am erwarteten Nutzen für große Lehrveranstaltungen. Nutzungszahlen und belastbare Aufwandsschätzungen stehen noch aus. Die Nummern bleiben als Verweise für Issues und Pull Requests stabil. Die Phase ergibt sich aus der folgenden Übersicht. Den aktuellen Funktionsumfang beschreibt die [Funktionsübersicht](docs/APP-FUNKTIONSUEBERSICHT.md).
 
 | Phase                                             | Empfohlene Reihenfolge                                                                                                               | Erwarteter Nutzen                                                               |
 | ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------- |
+| [0a · Gemeinsame Plattformgrundlagen](#phase-0a)  | Eigenentwicklung vor der Vergabe von Epic 11                                                                                         | Bestehende Quiz und spätere Lernmodi nutzen dieselbe Durchlaufverwaltung        |
+| [0b · Redaktion und Verlagsbetrieb](#phase-0b)    | Stories 11.1–11.4, Vergabe für Januar 2027 vorgesehen                                                                                | Vorlagen zentral pflegen und getrennte Unterrichtsrunden starten                |
 | [1 · Live-Lehre und nächste Sitzung](#phase-1)    | **1.2 + 1.3** Q&A, parallel **2.1** als Pilot, dann **1.1** Antworttexte und **1.5** Diskussionstimer                                | Rückfragen abschließen, Diskussion erleichtern und Vorbereitungszeit sparen     |
 | [2 · Verständnis gezielt prüfen](#phase-2)        | **2.3** persönlich üben, **2.5** Ideen priorisieren, **2.6** Skala, **4.4** als Pilot, **1.4** Stimmenzähler, **1.6** Vorschau       | Lehrentscheidungen aus Rückmeldungen ableiten und Gruppenentwicklung beobachten |
 | [3 · Nachhaltiges Üben und Teamarbeit](#phase-3)  | **4.2** minimaler lokaler Lernstand, **4.3** zeitversetzte Wiederholung, **2.4** Lernkarten, **3.6** Bedarfsprüfung für Geräterollen | Über mehrere Termine üben und große Gruppen gemeinsam moderieren                |
 | [4 · Selbststudium und weitere Formate](#phase-4) | **2.2** kurze Informationsfolien, **4.1** Selbststudium, **3.5** private Antworten, **3.2–3.4** bei belegtem Bedarf                  | Selbstständig lernen und zusätzliche Workshop-Szenarien erschließen             |
 
+## Phase 0 – Plattformgrundlagen und Redaktionsbackend
+
+Phase 0 zieht Epic 11 und die gemeinsamen Arbeiten mit Story 2.9 vor. Die Nummern und die Reihenfolge der 21 didaktischen Vorhaben bleiben erhalten. Die Bezeichnungen 0a und 0b beschreiben Lieferabschnitte. Das bestehende Epic 0 bleibt unverändert.
+
+<a id="phase-0a"></a>
+
+### 0a · Eigenentwicklung vor der Vergabe
+
+Das Plattformteam trennt Editor und Speicher und vereinheitlicht Validierung und Live-Kopie. Ein lokaler Dateiimport erzeugt neue IDs und ordnet die Lernzielreferenzen der neuen Kopie zu. Innerhalb dieser Kopie bleiben die IDs stabil. Es führt das gemeinsame Durchlaufmodell mit Teilnahme, Herkunft, Rechten und Ergebniszuordnung ein. Am bestehenden synchronen Quiz prüft es Migration und Rücknahme über zwei App-Replikate. Die [Abnahmekriterien im Backlog](Backlog.md#abnahme-0a) legen fest, welche Vorleistungen anrechenbar sind.
+
+<a id="phase-0b"></a>
+
+### 0b · Verlagsauftrag für Januar 2027
+
+Die Redaktion erhält persönliche Konten, eine eigene serverseitige Sammlung und den Vorlagenexport. Lehrkräfte starten über stabile Links mit optionalem Startschutz. Für den Unterrichtsbetrieb sind das gemeinsame Durchlaufmodell und die Verlagsfristen erforderlich. Den Zielbetrieb mit 100 parallelen Klassen separat abnehmen. Die Vergabe im Januar ist geplant. Ein Liefertermin steht noch aus.
+
+Vor der Vergabe abgenommene Leistungen dokumentieren und offene Arbeiten mit Zuständigkeit und Aufwand in den Auftrag aufnehmen. Die [Kalkulation für Epic 11](docs/implementation/EPIC-11-IMPLEMENTATION-PLAN.md#vergabeumfang) unterscheidet Neulieferung und Restaufwand. Self-Paced, Zeitsteuerung und Selbststudium bleiben eigenständige Vorhaben. Für den Verlagsstart genügt das synchrone Quiz.
+
 ## Empfohlener Einstieg
 
-**Erste Auslieferung · 1.2 und 1.3 gemeinsam.** In einer Lehrveranstaltung prüfen, ob Studierende auf dem Smartphone offene Fragen erkennen und schriftliche Antworten finden.
+**Erste Auslieferung in Phase 1 · 1.2 und 1.3 gemeinsam.** In einer Lehrveranstaltung prüfen, ob Studierende auf dem Smartphone offene Fragen erkennen und schriftliche Antworten finden.
 
 **Parallel dazu · didaktischer Pilot 2.1 mit Lehrenden.** Gelingt es, aus bestehenden Aufgaben in weniger als einer Minute ein Folgequiz zu speichern? Die Zeit vom Öffnen der Auswahl unter »Nachbesprechen« bis zur Speicherbestätigung messen. Die Entwurfszeit für neue Transferaufgaben separat erfassen. Bei der nächsten Sitzung für beide Varianten nachfragen, ob das Quiz tatsächlich eingesetzt wurde. Auch beim Gerätewechsel beobachten, wo die Vorbereitung stockt.
 
@@ -90,7 +110,7 @@ Ein Verlagslink eröffnet einen geschützten Live-Durchlauf. Der Link aus 4.1 f�
 
 **[M5 · Quizbewertung](Backlog.md#modell-m5).** Nach jedem abgeschlossenen Quiz dürfen Berechtigte innerhalb des Zugriffsfensters einmal bewerten. Die Einladung berücksichtigt nur den eigenen Bewertungsstatus dieses Durchlaufs, auch nach einem Wechsel (T44). In einem Raum mit A und B erhält jedes Quiz seine eigene Bewertung, Ergebnisfrist und Bereinigung. Eine spätere Bewertung der gesamten Veranstaltung wäre eine getrennte Funktion. Vor der Vergabe im Januar 2027 den Mehraufwand für Export, Historie, M5 und M6 einmal gemeinsam schätzen und die bisherigen Planwerte überprüfen.
 
-**[M6 · Durchlaufbezogene Teilnahme](Backlog.md#modell-m6).** Für jede bestätigte Teilnahme an einem aktiven Quiz genau eine Zuordnung zum Durchlauf speichern. Wer nur den Raum oder Q&A nutzt, zählt erst beim Quizeintritt mit. Eintritt, erste Bearbeitung und Abschluss getrennt zählen. Auch ohne Stimme bleibt die Teilnahme nach einem Verbindungswechsel erhalten. Ein Einstieg in B gibt keinen Zugriff auf A. Bei der Bereinigung von A bleiben B und der Raum einschließlich Q&A bestehen.
+**[M6 · Durchlaufbezogene Teilnahme](Backlog.md#modell-m6).** Für jede bestätigte Teilnahme an einem aktiven Quiz genau eine Zuordnung zum Durchlauf speichern. Wer nur den Raum oder Q&A nutzt, zählt erst beim Quizeintritt mit. Eintritt, erste Bearbeitung und Abschluss getrennt zählen. Auch ohne Stimme bleibt die Teilnahme nach einem Verbindungswechsel erhalten. Ein Einstieg in B gibt keinen Zugriff auf A. Bei einem Teamwechsel oder dem Wechsel in den Einzelmodus bleiben die Teamergebnisse von A an den damaligen Teilnehmerkreis gebunden. Bei der Bereinigung von A bleiben B und der Raum einschließlich Q&A bestehen.
 
 **Gemeinsame Abnahme T49–T54.** Freitext und Wortwolken gehören zum gewählten Quiz. Raumweite Q&A-Inhalte separat auswählen und kennzeichnen. Jeder Teil behält seine eigenen Rechte und Fristen. Für die Bonusliste alle noch berechtigten Durchläufe berücksichtigen, auch wenn der neueste keine Codes hat. Vor der Vergabe die Migration der Teilnahmezuordnungen und der betroffenen Exporte mit Epic 11 vereinbaren.
 
