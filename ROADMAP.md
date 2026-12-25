@@ -86,9 +86,9 @@ Ein Verlagslink eröffnet einen geschützten Live-Durchlauf. Der Link aus 4.1 f�
 
 **Ergebnisse nach Quizwechsel (T34–T36).** Persönliche Ergebnisse mit der Berechtigung für die ursprüngliche Teilnahme und den gewählten Durchlauf abrufen, solange Teilnehmerzugriff und Ergebnisfrist gelten. Die Quizhistorie einschließlich Prüfung und Löschung folgt der ursprünglichen Quizzuordnung. Für die Vergabe im Januar 2027 auch die Wiederherstellung von Abschlusszeitpunkten, Vergaben, Löschungen und Holds nach einem älteren Backup abnehmen. Bis zur Klärung betroffene Durchläufe sperren.
 
-**Gemeinsame Migration (T41–T44).** CSV und PDF beziehen sich auf denselben gewählten Durchlauf. Der Standardexport enthält nur Aggregate. Die pseudonymisierte Bonusliste ist gesondert wählbar und bei kombinierter Ausgabe sichtbar gekennzeichnet. Die Quizhistorie ermittelt die letzte zulässige Auswertung aus der ursprünglichen Quizzuordnung, dem damaligen Teilnehmerkreis und der damaligen Freigabe. Das gilt auch für das Wiederholungsquiz aus 1.1.
+**Gemeinsame Migration (T41–T44).** CSV und PDF beziehen sich auf denselben gewählten Durchlauf. Der Standardexport enthält nur Aggregate. Die pseudonymisierte Bonusliste ist gesondert wählbar und bei kombinierter Ausgabe sichtbar gekennzeichnet. Die Quizhistorie ermittelt die letzte zulässige Auswertung aus der ursprünglichen Quizzuordnung, dem damaligen Teilnehmerkreis und der damaligen Freigabe. Das gilt auch für das [Wiederholungsquiz aus 2.1](#vorhaben-21) nach [Story 4.9](Backlog.md#story-49).
 
-**[M5 · Quizbewertung](Backlog.md#modell-m5).** Nach jedem abgeschlossenen Quiz dürfen Berechtigte innerhalb des Zugriffsfensters einmal bewerten. In einem Raum mit A und B erhält jedes Quiz seine eigene Bewertung, Ergebnisfrist und Bereinigung. Eine spätere Bewertung der gesamten Veranstaltung wäre eine getrennte Funktion. Vor der Vergabe im Januar 2027 den Mehraufwand für Export, Historie, M5 und M6 einmal gemeinsam schätzen und die bisherigen Planwerte überprüfen.
+**[M5 · Quizbewertung](Backlog.md#modell-m5).** Nach jedem abgeschlossenen Quiz dürfen Berechtigte innerhalb des Zugriffsfensters einmal bewerten. Die Einladung berücksichtigt nur den eigenen Bewertungsstatus dieses Durchlaufs, auch nach einem Wechsel (T44). In einem Raum mit A und B erhält jedes Quiz seine eigene Bewertung, Ergebnisfrist und Bereinigung. Eine spätere Bewertung der gesamten Veranstaltung wäre eine getrennte Funktion. Vor der Vergabe im Januar 2027 den Mehraufwand für Export, Historie, M5 und M6 einmal gemeinsam schätzen und die bisherigen Planwerte überprüfen.
 
 **[M6 · Durchlaufbezogene Teilnahme](Backlog.md#modell-m6).** Für jede bestätigte Teilnahme an einem aktiven Quiz genau eine Zuordnung zum Durchlauf speichern. Wer nur den Raum oder Q&A nutzt, zählt erst beim Quizeintritt mit. Eintritt, erste Bearbeitung und Abschluss getrennt zählen. Auch ohne Stimme bleibt die Teilnahme nach einem Verbindungswechsel erhalten. Ein Einstieg in B gibt keinen Zugriff auf A. Bei der Bereinigung von A bleiben B und der Raum einschließlich Q&A bestehen.
 
@@ -131,7 +131,7 @@ Vor der Herausgabe ausdrücklich erläutern, dass bereits übertragene Lösungen
 
 ### 1.2 Q&A mit »Ja«, »Nein« oder »Besprochen« abschließen
 
-[Backlog-Story 8.4a](Backlog.md#story-84a)
+[Backlog-Story 8.4a](Backlog.md#story-84a) · [#879](https://github.com/kqc-real/arsnova.eu/issues/879) mit den fünf Sprachfassungen und der Abnahme bei 320 CSS-Pixeln
 
 **Ziel.** Die Lehrperson bestätigt eine Aussage oder kennzeichnet eine mündlich beantwortete Frage mit einem Klick. Die Gruppe erkennt, welche Fragen noch offen sind.
 
@@ -147,7 +147,7 @@ Vor der Herausgabe ausdrücklich erläutern, dass bereits übertragene Lösungen
 
 ### 1.3 Schriftliche Antworten auf der Fragenwand
 
-[Backlog-Story 8.4b](Backlog.md#story-84b)
+[Backlog-Story 8.4b](Backlog.md#story-84b) · [#880](https://github.com/kqc-real/arsnova.eu/issues/880) mit den fünf Sprachfassungen und der Abnahme bei 320 CSS-Pixeln
 
 **Ziel.** Eine Erklärung, Formel oder Quelle bleibt bei der zugehörigen Frage auffindbar. Das hilft auch Personen, die eine mündliche Antwort verpasst haben.
 
@@ -297,7 +297,7 @@ Vor der Herausgabe ausdrücklich erläutern, dass bereits übertragene Lösungen
 
 **Ablauf.** Unter »Ergebnisse anzeigen« getrennte Schalter für »Stimmenzahl auf der Präsentation« und »Stimmenzahl bei Teilnehmenden« anbieten. Bestehende Voreinstellungen übernehmen. Der Host sieht die Beteiligung weiter. Auf der passiven Self-Paced-Projektion bei verborgener Beteiligung auch alle Gruppenfortschritte einschließlich Prozentwerten und Timeouts verbergen. Der persönliche Fortschritt bleibt auf dem eigenen Gerät sichtbar. Ein kurzer Hinweis erklärt, dass veröffentlichte Verteilungen die Gruppengröße unter Umständen erkennbar machen.
 
-**Quizbewertung (T55).** Die Schalter gelten auch nach Quizende für M5. Bei verborgener Beteiligung und freigegebenem Ergebnis nur Mittelwerte und relative Verteilungen anzeigen. Bei null Bewertungen neutral bleiben. Die berechtigte Host-Ansicht und Exporte behalten die Häufigkeiten.
+**Quizbewertung (T55).** Die Schalter gelten auch nach Quizende für M5. Für die Antwortsicherheit aus 1.2i zusätzlich die Freigabe der Korrektheitsdaten und die Ergebnisfrist prüfen (T33). Bei verborgener Beteiligung und freigegebenem Ergebnis nur Mittelwerte und relative Verteilungen anzeigen. Bei null Bewertungen neutral bleiben. Die berechtigte Host-Ansicht und Exporte behalten die Häufigkeiten.
 
 **Umsetzung.** Quiz und Blitzlicht einschließlich Doppelrunden berücksichtigen. Bei ausgeblendeter Zahl auch Nenner, Legenden, absolute Balkenwerte, Wechselstatistik, Tooltips und zugängliche Beschriftungen prüfen. Bei ausgeblendeter Zahl und freigegebenen Ergebnissen nur Prozentwerte zeigen. Bei sichtbarem Zähler bleiben absolute Werte erhalten. Sind Ergebnisse und Zähler verborgen, bleibt die neutrale Warteansicht. Damit sind vier Kombinationen möglich. Die Ansicht zeigt beides, nur die Beteiligung, nur Prozentwerte oder eine Warteansicht. Die Einstellung steuert die Darstellung und ist keine Anonymitätsgarantie.
 
