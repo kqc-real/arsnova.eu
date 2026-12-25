@@ -64,7 +64,7 @@ Die Roadmap beschreibt den didaktischen Nutzen und die empfohlene Reihenfolge. D
 - **Fragenwand.** Moderationsstatus, inhaltliche Antwort und Sichtbarkeit getrennt bestimmen. Eine beantwortete Frage kann sichtbar bleiben. Archivieren allein bestätigt keine Antwort.
 - **Herkunft und Freigabe.** Eine Teilnahme, eine befristete Online-Übung und die dauerhafte Herausgabe von Lösungen haben eigene Freigaben. Der Start eines Verlagsquiz erteilt kein Recht zur Übernahme in die lokale Sammlung.
 
-Die [Entscheidungen M1 bis M5](Backlog.md#modellentscheidungen-für-die-roadmap) beschreiben die Folgen für Altdaten, Zugriffe und Abnahme.
+Die [Entscheidungen M1 bis M6](Backlog.md#modellentscheidungen-für-die-roadmap) beschreiben die Folgen für Altdaten, Zugriffe und Abnahme.
 
 ## Zusammenarbeit mit dem Redaktionsbackend
 
@@ -88,7 +88,11 @@ Ein Verlagslink eröffnet einen geschützten Live-Durchlauf. Der Link aus 4.1 f�
 
 **Gemeinsame Migration (T41–T44).** CSV und PDF beziehen sich auf denselben gewählten Durchlauf. Der Standardexport enthält nur Aggregate. Die pseudonymisierte Bonusliste ist gesondert wählbar und bei kombinierter Ausgabe sichtbar gekennzeichnet. Die Quizhistorie ermittelt die letzte zulässige Auswertung aus der ursprünglichen Quizzuordnung, dem damaligen Teilnehmerkreis und der damaligen Freigabe. Das gilt auch für das Wiederholungsquiz aus 1.1.
 
-**[M5 · Quizbewertung](Backlog.md#modell-m5).** Nach jedem abgeschlossenen Quiz dürfen Berechtigte innerhalb des Zugriffsfensters einmal bewerten. In einem Raum mit A und B erhält jedes Quiz seine eigene Bewertung, Ergebnisfrist und Bereinigung. Eine spätere Bewertung der gesamten Veranstaltung wäre eine getrennte Funktion. Vor der Vergabe im Januar 2027 den Mehraufwand für Export, Historie und M5 einmal gemeinsam schätzen und die bisherigen Planwerte überprüfen.
+**[M5 · Quizbewertung](Backlog.md#modell-m5).** Nach jedem abgeschlossenen Quiz dürfen Berechtigte innerhalb des Zugriffsfensters einmal bewerten. In einem Raum mit A und B erhält jedes Quiz seine eigene Bewertung, Ergebnisfrist und Bereinigung. Eine spätere Bewertung der gesamten Veranstaltung wäre eine getrennte Funktion. Vor der Vergabe im Januar 2027 den Mehraufwand für Export, Historie, M5 und M6 einmal gemeinsam schätzen und die bisherigen Planwerte überprüfen.
+
+**[M6 · Durchlaufbezogene Teilnahme](Backlog.md#modell-m6).** Für jede bestätigte Teilnahme an einem aktiven Quiz genau eine Zuordnung zum Durchlauf speichern. Wer nur den Raum oder Q&A nutzt, zählt erst beim Quizeintritt mit. Eintritt, erste Bearbeitung und Abschluss getrennt zählen. Auch ohne Stimme bleibt die Teilnahme nach einem Verbindungswechsel erhalten. Ein Einstieg in B gibt keinen Zugriff auf A. Bei der Bereinigung von A bleiben B und der Raum einschließlich Q&A bestehen.
+
+**Gemeinsame Abnahme T49–T54.** Freitext und Wortwolken gehören zum gewählten Quiz. Raumweite Q&A-Inhalte separat auswählen und kennzeichnen. Jeder Teil behält seine eigenen Rechte und Fristen. Für die Bonusliste alle noch berechtigten Durchläufe berücksichtigen, auch wenn der neueste keine Codes hat. Vor der Vergabe die Migration der Teilnahmezuordnungen und der betroffenen Exporte mit Epic 11 vereinbaren.
 
 ### M4 im Lehralltag
 
@@ -293,6 +297,8 @@ Vor der Herausgabe ausdrücklich erläutern, dass bereits übertragene Lösungen
 
 **Ablauf.** Unter »Ergebnisse anzeigen« getrennte Schalter für »Stimmenzahl auf der Präsentation« und »Stimmenzahl bei Teilnehmenden« anbieten. Bestehende Voreinstellungen übernehmen. Der Host sieht die Beteiligung weiter. Auf der passiven Self-Paced-Projektion bei verborgener Beteiligung auch alle Gruppenfortschritte einschließlich Prozentwerten und Timeouts verbergen. Der persönliche Fortschritt bleibt auf dem eigenen Gerät sichtbar. Ein kurzer Hinweis erklärt, dass veröffentlichte Verteilungen die Gruppengröße unter Umständen erkennbar machen.
 
+**Quizbewertung (T55).** Die Schalter gelten auch nach Quizende für M5. Bei verborgener Beteiligung und freigegebenem Ergebnis nur Mittelwerte und relative Verteilungen anzeigen. Bei null Bewertungen neutral bleiben. Die berechtigte Host-Ansicht und Exporte behalten die Häufigkeiten.
+
 **Umsetzung.** Quiz und Blitzlicht einschließlich Doppelrunden berücksichtigen. Bei ausgeblendeter Zahl auch Nenner, Legenden, absolute Balkenwerte, Wechselstatistik, Tooltips und zugängliche Beschriftungen prüfen. Bei ausgeblendeter Zahl und freigegebenen Ergebnissen nur Prozentwerte zeigen. Bei sichtbarem Zähler bleiben absolute Werte erhalten. Sind Ergebnisse und Zähler verborgen, bleibt die neutrale Warteansicht. Damit sind vier Kombinationen möglich. Die Ansicht zeigt beides, nur die Beteiligung, nur Prozentwerte oder eine Warteansicht. Die Einstellung steuert die Darstellung und ist keine Anonymitätsgarantie.
 
 **Für alle Formate.** Bei verborgenem Zähler nur relative Prioritätswerte und Erstplatzanteile, mittlere Budgetwerte sowie relative Skalen- und Rasterhäufigkeiten zeigen. Absolute Summen, gültige Basis und einzeln abzählbare Punkte auch in Tabellen, Tooltips und zugänglichen Texten weglassen. Die nachfolgenden Angaben zu absoluten Zahlen setzen die jeweilige Freigabe voraus.
@@ -419,6 +425,8 @@ Vor der Herausgabe ausdrücklich erläutern, dass bereits übertragene Lösungen
 
 **Persönliche Lesephase (T47).** In Timeboxed standardmäßig aus. Erst mit Unterstützung einer begrenzten, serverseitig gespeicherten Lesedauer anbieten. Nur der Fragenstamm und freigegebene Lesemedien erscheinen vorab. »Antwortphase starten« oder das Ende der Lesedauer startet die persönliche Antwortfrist. Ein Gerätewechsel verlängert keine Phase.
 
+**Zeitwertung (T56).** Für Punkte und Gleichstände zählt nur die Zeit ab Beginn der persönlichen Antwortphase. Die erste Bearbeitung kann schon mit der Lesephase beginnen. Endet das Quiz während des Lesens, bleibt die Frage unterbrochen.
+
 **Erfolgskriterium.** Lehrende zeigen ein kurzes Fallbeispiel und wechseln zur zugehörigen Frage, ohne die Anwendung zu verlassen.
 
 <a id="vorhaben-41"></a>
@@ -525,7 +533,7 @@ Die frühere Hotspot-Story bleibt wegen der offenen Barrierefreiheitsfragen gesc
 
 ## Abnahme über die Phasen hinweg
 
-Die [Testmatrix T01–T48](docs/implementation/STORY-2.9-IMPLEMENTATION-PLAN.md#testmatrix) enthält die vollständigen Abläufe und erwarteten Ergebnisse. Für einen Pilot die Fälle der jeweils beteiligten Stories gemeinsam prüfen.
+Die [Testmatrix T01–T56](docs/implementation/STORY-2.9-IMPLEMENTATION-PLAN.md#testmatrix) enthält die vollständigen Abläufe und erwarteten Ergebnisse. Für einen Pilot die Fälle der jeweils beteiligten Stories gemeinsam prüfen.
 
 | Fälle   | Beobachtbares Ergebnis                                                                                                                                                                             |
 | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -547,6 +555,9 @@ Die [Testmatrix T01–T48](docs/implementation/STORY-2.9-IMPLEMENTATION-PLAN.md#
 | T43–T44 | Analyse, Wiederholungsquiz und Bewertung gehören zum richtigen Quizdurchlauf.                                                                                                                      |
 | T45–T46 | Gelöschte Freigaben bleiben gesperrt. Geänderte Optionen erfordern einen neuen Auftrag.                                                                                                            |
 | T47–T48 | Persönliche Lesefristen bleiben stabil. Widersprüchliche Lernergebnisse führen unabhängig von der Reihenfolge zum selben Termin.                                                                   |
+| T49–T51 | Q&A, Freitext und Bonusliste folgen ihrem jeweiligen Geltungsbereich. Ältere gültige Codes bleiben auffindbar.                                                                                     |
+| T52–T54 | Beitritt, Fortschritt, Ergebniszugriff und Bereinigung berücksichtigen den Teilnehmerkreis des jeweiligen Durchlaufs.                                                                              |
+| T55–T56 | Verborgene Beteiligung gilt auch für Quizbewertungen. Lesezeit beeinflusst weder Punkte noch Gleichstände.                                                                                         |
 
 ## Entscheidungen vor der jeweiligen Umsetzung
 
