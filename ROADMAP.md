@@ -57,17 +57,40 @@ Die Roadmap beschreibt den didaktischen Nutzen und die empfohlene Reihenfolge. D
 | Mehrdimensionale Bewertungen | 1.2ca, 1.2cb             | Skalen, Beschriftungen, Enthaltungen und barrierefreie Eingabe gemeinsam entwerfen.                                          |
 | Delegation und Rechte        | 2.10a, anschließend 8.4c | Zuerst den Bedarf und die Reichweite der Rechte klären. 8.4c ist dieselbe Story wie im Paket Fragenwand.                     |
 
-### Drei frühe Modellentscheidungen
+### Vier frühe Modellentscheidungen
 
 - **Quizinhalt.** Vor dem Self-Paced-MVP Inhaltsposition, Fragennummer und Wertung trennen. So lassen sich später Folien einfügen, ohne dafür Abgaben zu erfinden.
 - **Lernaktivitäten.** Gemeinsame fachliche Bewertung verwenden. Live-Ergebnis, lokale Übung, Selbsteinschätzung und Freigabe einer Veröffentlichung haben jeweils eigene Regeln.
 - **Fragenwand.** Moderationsstatus, inhaltliche Antwort und Sichtbarkeit getrennt bestimmen. Eine beantwortete Frage kann sichtbar bleiben. Archivieren allein bestätigt keine Antwort.
+- **Herkunft und Freigabe.** Eine Teilnahme, eine befristete Online-Übung und die dauerhafte Herausgabe von Lösungen haben eigene Freigaben. Der Start eines Verlagsquiz erteilt kein Recht zur Übernahme in die lokale Sammlung.
 
-Die [Entscheidungen M1 bis M3](Backlog.md#modellentscheidungen-für-die-roadmap) beschreiben die Folgen für Altdaten, Zugriffe und Abnahme.
+Die [Entscheidungen M1 bis M4](Backlog.md#modellentscheidungen-für-die-roadmap) beschreiben die Folgen für Altdaten, Zugriffe und Abnahme.
+
+## Zusammenarbeit mit dem Redaktionsbackend
+
+Für Januar 2027 ist die Beauftragung des [Westermann-Redaktionsbackends](Backlog.md#redaktion-2027) vorgesehen. Vor dem Auftrag die gemeinsamen Grundlagen festlegen. Die gemeinsame Durchlaufverwaltung samt Migration nur einmal kalkulieren. Vor der Vergabe festlegen, wer die Schnittstellen und die Abnahme über beide Projekte verantwortet.
+
+| Gemeinsam vorbereiten                                                               | Im Auftrag getrennt halten                                                                       |
+| ----------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| Editor und Vorschau, stabile Inhalts- und Lernziel-IDs, versioniertes Quizformat    | Lokale Quizsammlung und kontogebundene Redaktionsentwürfe mit eigener Revision                   |
+| Validierung, Live-Kopie, Durchlauf-ID, Herkunft, Abschlusszeitpunkt und Bereinigung | Startschutz des Verlags, eigener Quizstart und Online-Übung mit getrennten Rechten               |
+| Abnahme auf zwei Replikaten einschließlich Quizwechsel und Wiederverbindung         | Verlagsfristen, Lastziel mit sechs Apps sowie Ausbau von Self-Paced, Folien und Übungsfunktionen |
+
+Ein Verlagslink eröffnet einen geschützten Live-Durchlauf. Der Link aus 4.1 führt zur eigenständigen Übung. Für die neuen Funktionen zunächst eigene Quiz zulassen. Bei Verlagsmaterial sind abgeleitete Quizkopien, Transferentwürfe aus der Vorlage, lokale Vergleichsreihen, Lernkarten, Übungspakete und eigene Veröffentlichungen gesperrt. Weitere Nutzungen verlangen eine ausdrückliche Produktentscheidung. Die regulären Verlags- und Ergebnisexporte bleiben im vereinbarten Umfang verfügbar.
+
+### M4 im Lehralltag
+
+| Ausgangspunkt        | Was können Lernende später tun?                                                                                                                                                            |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Live oder Self-Paced | Nach zulässiger Freigabe im aktuellen Besuch üben. Den für die lokale Übernahme vorgesehenen Satz rechtzeitig vor Ende des Zugriffs erhalten.                                              |
+| Lokales Übungspaket  | Nach bewusster Übernahme auch nach sieben Tagen ohne Netz und ohne ursprüngliche Session weiterlernen. Vollständiges Löschen auf dem Gerät entfernt Aufgaben, Medien, Verlauf und Termine. |
+| Online-Freigabe      | Bis zum angezeigten Ablauf oder früheren Widerruf mit gültigem Versuchsnachweis fortsetzen. Dauerhafte Offline-Kopien erfordern eine eigene Freigabe.                                      |
+
+Vor der Herausgabe ausdrücklich erläutern, dass bereits übertragene Lösungen nicht zuverlässig zurückgerufen werden können. Eine Erinnerung oder nächste Fälligkeit verlängert keine Berechtigung.
 
 ## Gemeinsame Anforderungen
 
-- **Verträge und Zugriffe.** Für neue API-Daten zuerst die Zod-Verträge in [shared-types](libs/shared-types/src/schemas.ts) und deren Tests erweitern. Danach tRPC, Speicherung und Angular-Oberflächen anpassen. Host-Aktionen über geprüfte Berechtigungen absichern. Session-Code und URL allein erteilen keine Rechte. Während einer aktiven Frage gelangen keine Lösungen an Teilnehmende.
+- **Verträge und Zugriffe.** Für neue API-Daten zuerst die Zod-Verträge in [shared-types](libs/shared-types/src/schemas.ts) und deren Tests erweitern. Danach tRPC, Speicherung und Angular-Oberflächen anpassen. Host-Aktionen über geprüfte Berechtigungen absichern. Session-Code und URL allein erteilen keine Rechte. Während einer für die jeweilige Teilnahme noch offenen Frage gelangen keine Lösungen an diese Person. Bei verzögertem Feedback gilt zusätzlich der persönliche Abschluss.
 - **Verlässlicher Live-Betrieb.** Gemeinsame Zustände serverseitig versionieren und beim Wiederverbinden aus der maßgeblichen Datenquelle laden. Auch nach einem Wechsel des App-Replikats müssen bestätigte Aktionen erhalten bleiben. Doppelklick, Timeout und erneutes Senden dürfen weder Stimmen noch Inhalte verdoppeln. Für stark frequentierte Pfade mit mindestens 500 Geräten hinter gemeinsamer öffentlicher IP prüfen.
 - **Wertung.** Bei Peer Instruction die bestehende Regel der effektiven Stimme für Lernstand, Punkte, Ranglisten, Bonuscodes und Exporte verwenden. Rundenvergleiche dürfen beide Runden beschreiben. Übungsversuche und unbewertete Inhalte bleiben außerhalb der Live-Wertung.
 - **Kompatibilität.** Für neue Inhaltstypen Editor, Vorschau, Import, Export, lokale Sammlung, optionale Synchronisierung, Session-Start, Host, Präsentation, Teilnahme und Berichte gemeinsam prüfen. Bestehende Quizdateien ohne neue Felder müssen weiterhin funktionieren. Unbekannte Inhalte beim Import verständlich melden und vor Datenverlust schützen.
@@ -104,7 +127,7 @@ Die [Entscheidungen M1 bis M3](Backlog.md#modellentscheidungen-für-die-roadmap)
 
 **Ablauf.** »Antworten« öffnet unter der Frage die Kurzantworten aus 1.2 und einen Texteditor mit Vorschau. Auf Smartphones bleibt der Fragetext erreichbar, wenn die Bildschirmtastatur geöffnet ist. Erst »Öffentlich antworten« veröffentlicht den Text. Teilnehmende können längere Antworten aufklappen. In der Präsentation entscheidet der Host, wann die Antwort zur angepinnten Frage erscheint.
 
-**Umsetzung.** Zunächst eine bearbeitbare öffentliche Antwort je Frage vorsehen. Vorhandene sichere Markdown- und KaTeX-Darstellung verwenden. Änderungen kennzeichnen, Löschung bestätigen und die Filterlogik von 1.2 wiederverwenden. Bei Schwärzung einer Frage auf mögliche Wiederholungen sensibler Passagen in ihrer Antwort hinweisen. Öffentliche Antworten in den Q&A-Export aufnehmen. Eine spätere Sammelantwort für ähnliche Fragen verlangt eine explizite Auswahl der Zielfragen.
+**Umsetzung.** Zunächst eine bearbeitbare öffentliche Antwort je Frage vorsehen. Vorhandene sichere Markdown- und KaTeX-Darstellung verwenden. Änderungen kennzeichnen, Löschung bestätigen und die Filterlogik von 1.2 wiederverwenden. Bei Schwärzung die Antwort auch aus der laufenden Projektion sofort ausblenden. Bis zur Prüfung und erneuten Freigabe für Publikum und Export sperren. Die Projektion separat erneut bestätigen. Öffentliche Antworten in den Q&A-Export aufnehmen. Eine spätere Sammelantwort für ähnliche Fragen verlangt eine explizite Auswahl der Zielfragen.
 
 **Abnahme.** Entwurf bei Verbindungsfehler erhalten. Bearbeitung, Löschung, Sonderzeichen, unsichere Links, fehlende Berechtigung und View-Wechsel prüfen. Gelöschte Fragen dürfen über die Antwort weder in der Projektion noch im Export wieder sichtbar werden.
 
@@ -156,7 +179,7 @@ Die [Entscheidungen M1 bis M3](Backlog.md#modellentscheidungen-für-die-roadmap)
 
 **Ablauf.** Über »Mehr« oder die Smartphone-Steuerung 30 Sekunden, eine, zwei oder fünf Minuten beziehungsweise eine eigene Dauer wählen. Optional einen kurzen Arbeitsauftrag ergänzen. Der Host kann pausieren, fortsetzen, verlängern oder beenden. Am Ende erscheint »Diskussionszeit vorbei«. Die Lehrperson entscheidet über den nächsten Schritt.
 
-**Umsetzung.** Den Timer an die Session binden. Laufend gilt eine serverseitige Endzeit, pausiert eine Restdauer. Clients berechnen die Anzeige lokal. Bei laufendem Antwort-Countdown den Start sperren und den Grund nennen. Der Timer ändert weder Abstimmungsphase noch Antwortfrist. Für Gruppenarbeit oder Pausen kann er auch eine Rückkehrzeit anzeigen. In der Präsentation groß anzeigen, auf dem Smartphone kompakt und ohne unfertige Eingaben zu verdecken.
+**Umsetzung.** Den Timer an die Session binden. Laufend gilt eine serverseitige Endzeit, pausiert eine Restdauer. Clients berechnen die Anzeige lokal. In Lobby, Peer-Diskussion und nach Quizabschluss erlauben. Bei Self-Paced ohne Antwortfrist nur als Hinweis anzeigen. Bei laufendem Raumtimer oder einer persönlichen Antwortfrist den Start sperren. Beginnt unabhängig eine persönliche Frist, den Hinweis automatisch beenden. Der Timer ändert weder Abstimmungsphase noch Antwortfrist. Für Gruppenarbeit oder Pausen kann er auch eine Rückkehrzeit anzeigen. In der Präsentation groß anzeigen, auf dem Smartphone kompakt und ohne unfertige Eingaben zu verdecken.
 
 **Abnahme.** Hintergrundtab, Gerätewechsel, Replikatswechsel, gleichzeitiges Verlängern und Ablauf während einer Trennung prüfen. Keine automatische Abgabe oder neue Runde auslösen. Screenreader melden Start, Pause und Ende statt jeder Sekunde.
 
@@ -174,9 +197,11 @@ Die [Entscheidungen M1 bis M3](Backlog.md#modellentscheidungen-für-die-roadmap)
 
 **Ziel.** Nach Quizende üben Teilnehmende gezielt die Inhalte, bei denen sie noch Schwierigkeiten haben. Nur ausdrücklich freigegebene Aufgaben stehen zur Verfügung.
 
-**Ablauf.** Die Lehrperson legt vorab fest, ob Wiederholen erlaubt ist. Für synchrone und individuell bearbeitete Quiz gilt derselbe Einstieg nach dem jeweils zulässigen Abschluss. Auf der persönlichen Abschlussseite führt »Meine Fehler wiederholen« zur eigenen Auswahl. Sicher falsche Antworten zuerst anbieten, danach unsicher falsche. Unsicher richtige und unbeantwortete Aufgaben lassen sich separat ergänzen. Nach jedem Versuch erscheinen Rückmeldung und verfügbare Erklärung.
+**Ablauf.** Die Lehrperson legt vorab fest, ob Wiederholen erlaubt ist. Für synchrone und individuell bearbeitete Quiz gilt derselbe Einstieg nach dem jeweils zulässigen Abschluss. Auf der persönlichen Abschlussseite führt »Meine Fehler wiederholen« zur eigenen Auswahl. Sicher falsche Antworten zuerst anbieten, danach unsicher falsche. Unsicher richtige und freigegebene unbeantwortete Aufgaben lassen sich separat ergänzen. Ein regulärer Timeout zählt für den Abschluss. Bei vorzeitigem Ende ohne persönlichen Abschluss bleibt verzögertes Feedback gesperrt. Bei sofortigem Feedback nur bereits endgültig freigegebene Aufgaben anbieten. Nach jedem Versuch erscheinen Rückmeldung und verfügbare Erklärung.
 
-**Umsetzung.** Nach synchronem Quizende beziehungsweise persönlichem Self-Paced-Abschluss die Berechtigung und Lösungsfreigabe prüfen und erst dann den individuellen Übungssatz erzeugen. Fremde Antworten und interne Host-Hinweise ausschließen. Für die erste Version automatisch auswertbare Aufgaben unterstützen. Eine lokale Übungssitzung mit eigenem Fortschritt führen. Erneute Abgaben erreichen den Live-Voting-Pfad nicht. Bereits heruntergeladene Lösungen lassen sich technisch nicht zuverlässig zurückrufen. Darauf vor der Freigabe hinweisen.
+**Umsetzung.** Die Berechtigung und Lösungsfreigabe nach [M4](Backlog.md#modell-m4) je Aufgabe prüfen. Bei synchroner Teilnahme gilt zusätzlich das Quizende. Bei Self-Paced gilt die persönliche Feedbackregel einschließlich der Ausnahme für vorzeitig beendete Durchläufe. Fremde Antworten und interne Host-Hinweise ausschließen. Für die erste Version automatisch auswertbare Aufgaben unterstützen. Eine lokale Übungssitzung mit eigenem Fortschritt führen. Erneute Abgaben erreichen den Live-Voting-Pfad nicht. Bereits heruntergeladene Lösungen lassen sich technisch nicht zuverlässig zurückrufen. Darauf vor der Freigabe hinweisen.
+
+**Dauerhafte Wiederholung.** Die Lehrperson erlaubt die Paketübernahme separat. Lernende speichern freiwillig ein versioniertes Paket mit Aufgabentexten, Optionen, freigegebenen Lösungen, Erklärungen, Lernzielbezug, Herkunft und nötigen Medien. Bei fehlenden Medien oder vollem Speicher die betroffenen Aufgaben melden. Nur vollständig gespeicherte Aufgaben als offline verfügbar und planbar ausweisen.
 
 **Abnahme.** Vorzeitiger Abruf, fremde Teilnahme und deaktivierte Freigabe werden serverseitig abgelehnt. Ohne Fehler erscheint ein positiver Abschluss. Bei fehlender Selbsteinschätzung gilt eine neutrale Reihenfolge. Üben verändert weder Gruppenstatistik noch Bonuscode.
 
@@ -244,7 +269,7 @@ Die [Entscheidungen M1 bis M3](Backlog.md#modellentscheidungen-für-die-roadmap)
 
 **Ziel.** Bei sensiblen Fragen kann die Lehrperson die Beteiligung selbst verfolgen, ohne die Gruppe durch eine sichtbare Zahl unter Druck zu setzen.
 
-**Ablauf.** Unter »Ergebnisse anzeigen« getrennte Schalter für »Stimmenzahl auf der Präsentation« und »Stimmenzahl bei Teilnehmenden« anbieten. Bestehende Voreinstellungen übernehmen. Der Host sieht die Beteiligung weiter. Ein kurzer Hinweis erklärt, dass veröffentlichte Verteilungen die Gruppengröße unter Umständen erkennbar machen.
+**Ablauf.** Unter »Ergebnisse anzeigen« getrennte Schalter für »Stimmenzahl auf der Präsentation« und »Stimmenzahl bei Teilnehmenden« anbieten. Bestehende Voreinstellungen übernehmen. Der Host sieht die Beteiligung weiter. Auf der passiven Self-Paced-Projektion bei verborgener Beteiligung auch alle Gruppenfortschritte einschließlich Prozentwerten und Timeouts verbergen. Der persönliche Fortschritt bleibt auf dem eigenen Gerät sichtbar. Ein kurzer Hinweis erklärt, dass veröffentlichte Verteilungen die Gruppengröße unter Umständen erkennbar machen.
 
 **Umsetzung.** Quiz und Blitzlicht einschließlich Doppelrunden berücksichtigen. Bei ausgeblendeter Zahl auch Nenner, Legenden, absolute Balkenwerte, Wechselstatistik, Tooltips und zugängliche Beschriftungen prüfen. Bei ausgeblendeter Zahl und freigegebenen Ergebnissen nur Prozentwerte zeigen. Bei sichtbarem Zähler bleiben absolute Werte erhalten. Bei verborgenen Ergebnissen bleibt die neutrale Warteansicht. Damit sind vier Kombinationen möglich. Die Ansicht zeigt beides, nur die Beteiligung, nur Prozentwerte oder eine Warteansicht. Die Einstellung steuert die Darstellung und ist keine Anonymitätsgarantie.
 
@@ -302,7 +327,7 @@ Die [Entscheidungen M1 bis M3](Backlog.md#modellentscheidungen-für-die-roadmap)
 
 **Umsetzung.** Als einfaches, nachvollziehbares Startmodell nach erfolgreichen Durchgängen einen, drei, sieben und anschließend jeweils 14 Tage Abstand ansetzen. Bei einer falschen Antwort oder »Noch üben« auf die erste Stufe zurückgehen und für morgen vormerken. Mehrere Wiederholungen am selben Tag erhöhen die Stufe höchstens einmal. Für jede Kombination aus Herkunft, Aufgaben-ID und Inhaltsversion die aktuelle Stufe, den nächsten Fälligkeitstag und den Tag des letzten Stufenaufstiegs gemeinsam lokal speichern. Beim Neustart diese Werte vor der Berechnung der fälligen Aufgaben laden. Maßgeblich sind lokale Kalendertage. Geänderte Aufgaben neu einordnen und nicht mehr zugängliche Inhalte kennzeichnen.
 
-**Abnahme.** Mit kontrollierter Uhr Tageswechsel, Sommerzeit, längere Pausen und mehrfaches Öffnen am selben Tag prüfen. Nach einem Stufenaufstieg die App schließen, erneut öffnen und dieselbe Aufgabe am selben Tag nochmals richtig beantworten. Die Stufe darf kein zweites Mal steigen. Zwei heute richtig beantwortete Aufgaben mit unterschiedlichen Stufen behalten nach dem Neustart ihre jeweiligen Termine, etwa morgen und in sieben Tagen. Jede fällige Aufgabe erscheint nur einmal in der Anfangsliste. Das Löschen des Lernverlaufs entfernt auch die zugehörigen Planungsdaten.
+**Abnahme.** Mit kontrollierter Uhr Tageswechsel, Sommerzeit, längere Pausen und mehrfaches Öffnen am selben Tag prüfen. Nach einem Stufenaufstieg die App schließen, erneut öffnen und dieselbe Aufgabe am selben Tag nochmals richtig beantworten. Die Stufe darf kein zweites Mal steigen. Zwei heute richtig beantwortete Aufgaben mit unterschiedlichen Stufen behalten nach dem Neustart ihre jeweiligen Termine, etwa morgen und in sieben Tagen. Quiz und Karte in zwei Tabs atomar gegen denselben Stand aktualisieren. Ein objektiver Fehler hat am selben Tag Vorrang vor »Gewusst«. In beiden Reihenfolgen wird die Aufgabe morgen fällig. Alte Tabs dürfen gelöschte Daten nicht wiederherstellen. Jede fällige Aufgabe erscheint nur einmal in der Anfangsliste. Das Löschen des Lernverlaufs entfernt auch die zugehörigen Planungsdaten.
 
 **Erfolgskriterium.** Lernende finden an einem späteren Termin die fälligen Fragen und bearbeiten mindestens eine davon erneut.
 
@@ -364,7 +389,7 @@ Die [Entscheidungen M1 bis M3](Backlog.md#modellentscheidungen-für-die-roadmap)
 
 **Umsetzung.** Den Ablauf als geordnete Folge aus Fragen und Folien modellieren. Die Position im Ablauf und die Nummer der bewertbaren Frage getrennt führen. Ältere Quizdateien ergeben eine reine Fragenfolge. Folien überspringen Lesephase, Abstimmung, Timer, Punkte und Lernstandsberechnung. Bei längeren Inhalten individuelles Scrollen erlauben. Vor dem Start prüfen, dass mindestens eine ausführbare Frage enthalten ist.
 
-**Abnahme.** Eine Einstiegsfolie, zwei aufeinanderfolgende Folien und eine Schlussfolie testen. Nach einem Reload erscheint derselbe Inhalt. Bei drei Fragen und zwei Folien bleibt der Fragenzähler bei drei. Abschluss und Auswertung erfolgen genau einmal.
+**Abnahme.** Eine Einstiegsfolie, zwei aufeinanderfolgende Folien und eine Schlussfolie testen. Zwischen zwei Folien die Position unabhängig von der Antwortfreigabe speichern. Nach einem Reload erscheint derselbe Inhalt. Die letzte Antwort darf die Schlussfolie nicht überspringen. Bei drei Fragen und zwei Folien bleibt der Fragenzähler bei drei. Abschluss und Auswertung erfolgen genau einmal.
 
 **Erfolgskriterium.** Lehrende zeigen ein kurzes Fallbeispiel und wechseln zur zugehörigen Frage, ohne die Anwendung zu verlassen.
 
@@ -378,7 +403,7 @@ Die [Entscheidungen M1 bis M3](Backlog.md#modellentscheidungen-für-die-roadmap)
 
 **Ziel.** Studierende bearbeiten ein freigegebenes Quiz im eigenen Tempo, auch wenn gerade keine Live-Session läuft. Grundlage sind die Freigabe und Übungslogik aus 2.3 sowie die Informationsfolien aus 2.2.
 
-**Ablauf.** In »Meine Quiz« führt »Zum Selbststudium freigeben« zur Auswahl der Inhalte, Rückmeldung nach jeder Aufgabe oder am Ende und einem Ablaufdatum. Wiederholung, Lernkarten und Informationsfolien lassen sich bei geeigneten Inhalten einzeln freigeben. Die Vorschau zeigt genau, was Lernende erhalten. Der Host teilt einen Link oder QR-Code und kann die Freigabe später beenden. Teilnehmende wählen »Beginnen« oder »Auf diesem Gerät fortsetzen«.
+**Ablauf.** In »Meine Quiz« führt »Zum Selbststudium freigeben« zur Auswahl der Inhalte, Rückmeldung nach jeder Aufgabe oder am Ende und einem Ablaufdatum. Wiederholung, Lernkarten und Informationsfolien lassen sich bei geeigneten Inhalten einzeln freigeben. Die Vorschau zeigt genau, was Lernende erhalten. Der Host teilt einen Link oder QR-Code und kann die Freigabe später beenden. Teilnehmende wählen »Beginnen« oder »Auf diesem Gerät fortsetzen«. Bei Zustimmung zur Speicherung gilt die angezeigte Veröffentlichungsfrist für den Versuch, vorbehaltlich Widerruf. Ohne gültigen Nachweis nur bei offener Freigabe neu beginnen. Keine unbestätigten Antworten übernehmen. Lokale Daten bleiben jederzeit löschbar.
 
 **Umsetzung.** Eine eigenständige, versionierte Veröffentlichung aus freigegebenen Inhalten erzeugen. Bearbeitungsrechte, interne Notizen, Live-Daten und private Medienzugänge ausschließen. Lesezugang und Verwaltungsrecht separat absichern. Lösungen nur gemäß Rückmelderegel ausliefern. Den Fortschritt nach Zustimmung wie in 4.2 lokal speichern. Der Server prüft jede Lösungsfreigabe anhand des bestätigten Bearbeitungsstands. Ein lokaler Eintrag »abgeschlossen« genügt dafür nicht. Änderungen am Original erreichen Lernende erst über eine neue Fassung. Ablauf und Widerruf stoppen weitere Abrufe. Bereits gelesene Inhalte können lokal vorhanden bleiben.
 
@@ -408,7 +433,7 @@ Die [Entscheidungen M1 bis M3](Backlog.md#modellentscheidungen-für-die-roadmap)
 
 [Backlog-Story 1.2ha](Backlog.md#story-12ha)
 
-**Bedarfsprüfung für 3.2 bis 3.4.** Jedes Format erst einplanen, wenn Lehrende ein konkretes Veranstaltungsszenario benennen und zeigen, wo die bisherigen Formate an Grenzen stoßen. Die Reihenfolge anhand dieser Beispiele prüfen.
+**Bedarfsprüfung für 3.2 bis 3.4.** Jedes Format erst einplanen, wenn Lehrende ein konkretes Veranstaltungsszenario benennen und zeigen, wo die bisherigen Formate an Grenzen stoßen. Je Format zusätzlich mindestens einen begleiteten Prototyptest durchführen. Abgabe und Auswertung mobil, per Tastatur und mit Screenreader nachweisen. Nur nach erfolgreicher Bedarfs- und Zugänglichkeitsprüfung einplanen.
 
 **Ziel.** Die Gruppe priorisiert mehrere Optionen, zum Beispiel die nächsten Seminarthemen. Jede vollständige Reihenfolge ist gültig.
 
@@ -464,15 +489,26 @@ Die frühere Hotspot-Story bleibt wegen der offenen Barrierefreiheitsfragen gesc
 
 **Prüffrage.** Treffen blinde, sehende und motorisch eingeschränkte Personen dieselbe fachliche Entscheidung, ohne dass die Beschreibung die Lösung vorwegnimmt? Dies mit realen Aufgaben und betroffenen Personen prüfen. Nur bei belegter Gleichwertigkeit eine neue Story erwägen. Die historische Story bleibt geschlossen.
 
+## Abnahme über die Phasen hinweg
+
+Die [Testmatrix T01–T14](docs/implementation/STORY-2.9-IMPLEMENTATION-PLAN.md#testmatrix) enthält die vollständigen Abläufe und erwarteten Ergebnisse. Für einen Pilot die Fälle der jeweils beteiligten Stories gemeinsam prüfen.
+
+| Fälle   | Beobachtbares Ergebnis                                                                                                                                          |
+| ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| T01–T05 | Ein Paket übersteht die Session-Löschung. Online-Widerruf und manipulierte Daten schalten keine Lösungen frei. Zwei Tabs erzeugen nur einen Lernfortschritt.    |
+| T06–T09 | Wiedereinstieg und Schlussfolie funktionieren auch ohne zusätzliche Abgabe. Unvollständige Versuche bleiben geschützt. Reine Umfragen zeigen keine Punktequote. |
+| T10–T12 | Verborgene Beteiligung bleibt verborgen. Individuelle Fristen haben Vorrang. Ein Wechsel des App-Replikats verliert keine bestätigte Abgabe.                    |
+| T13–T14 | Verlagsquellen behalten ihre Nutzungsgrenzen. Eine Schwärzung entfernt sensible Antworten sofort aus der Projektion.                                            |
+
 ## Entscheidungen vor der jeweiligen Umsetzung
 
-| Zeitpunkt       | Zu klären                                                                   | Empfohlener Ausgangspunkt                                                                                                   |
-| --------------- | --------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| Vor 2.1         | Welche Quizfassung ist nach einem Gerätewechsel verfügbar?                  | Am Originalgerät und am gekoppelten Gerät mit einem geänderten Quiz erproben. Nur eindeutig zugeordnete Inhalte übernehmen. |
-| Vor 2.3 und 4.1 | Welche Aufgaben dürfen außerhalb der Veranstaltung weiterverwendet werden?  | Freigabe je Quiz mit sichtbarer Inhaltsauswahl, standardmäßig deaktiviert.                                                  |
-| Vor 3.6         | Welche Geräte dürfen präsentieren oder moderieren?                          | Bedarf im Lehrteam belegen und vor Umsetzung eine neue Architekturentscheidung treffen.                                     |
-| Vor 3.5         | Wer darf private Rückfragen bearbeiten und wie lange bleiben sie abrufbar?  | Empfängerkreis, Löschfristen und administrativen Zugriff nach Story 9.3 festlegen.                                          |
-| Vor 4.4         | Wann sind Aggregate für kleine Gruppen aussagekräftig und veröffentlichbar? | An realistischen Gruppengrößen prüfen und Regeln für Ansicht, Export und abgeleitete Werte gemeinsam festlegen.             |
+| Zeitpunkt       | Zu klären                                                                    | Empfohlener Ausgangspunkt                                                                                                   |
+| --------------- | ---------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| Vor 2.1         | Welche Quizfassung ist nach einem Gerätewechsel verfügbar?                   | Am Originalgerät und am gekoppelten Gerät mit einem geänderten Quiz erproben. Nur eindeutig zugeordnete Inhalte übernehmen. |
+| Vor 2.3 und 4.1 | Welche eigenen Aufgaben sind für Online-Übung und dauerhafte Kopie geeignet? | Beide Freigaben separat, standardmäßig aus. Medien und Lösungsumfang in der Vorschau prüfen.                                |
+| Vor 3.6         | Welche Geräte dürfen präsentieren oder moderieren?                           | Bedarf im Lehrteam belegen und vor Umsetzung eine neue Architekturentscheidung treffen.                                     |
+| Vor 3.5         | Wer darf private Rückfragen bearbeiten und wie lange bleiben sie abrufbar?   | Empfängerkreis, Löschfristen und administrativen Zugriff nach Story 9.3 festlegen.                                          |
+| Vor 4.4         | Wann sind Aggregate für kleine Gruppen aussagekräftig und veröffentlichbar?  | An realistischen Gruppengrößen prüfen und Regeln für Ansicht, Export und abgeleitete Werte gemeinsam festlegen.             |
 
 ## Anregungen aus den Herstellerdokumentationen
 
