@@ -156,6 +156,8 @@ Im zeitgesteuerten Ausbau erhält jede Person eine eigene Antwortfrist. Eine opt
 
 Wettbewerbsfunktionen sind optional. Im freien Tempo zählt die Bearbeitung ohne Zeitfaktor. Bei unterschiedlichen Zeitbedingungen entscheidet die Antwortzeit keinen Punktegleichstand. Die endgültige Platzierung steht erst nach Abschluss des gesamten Durchlaufs fest.
 
+**Wenn nur die Bestätigung der Schlussfolie fehlt.** Hat eine Studentin alle bewertbaren Pflichtaufgaben abgeschlossen, behält sie ihre Wertung und einen möglichen Bonusanspruch, auch wenn die Lehrperson das Quiz vor dieser Bestätigung beendet. Bei verzögerter Rückmeldung bleiben der Studentin ihre Ergebnisse, Lösungen und ein etwaiger Bonuscode verborgen. Die Lehrperson kann die Leistung und den Bonusanspruch in der geschützten Auswertung prüfen.
+
 ## Die nächste Sitzung planen
 
 Vor dem Start kann die Lehrperson »Nach dem Quiz ein Wiederholungsquiz vorbereiten« wählen. Dafür braucht sie die Lernstandsauswertung. Im Preset »Seriös« ist diese standardmäßig ausgeschaltet. Die App bietet dann an, sie für diesen Durchlauf zu aktivieren. Lehnt die Lehrperson ab, bleiben ihre Einstellungen unverändert.
@@ -177,7 +179,9 @@ Beim Erstellen einer Transferaufgabe übernimmt der Editor das bestätigte Lernz
 
 Für eigene Inhalte können Lehrende ausgewählte Gruppenwerte lokal zu einer Vergleichsreihe hinzufügen. Ein Diagramm und eine Tabelle zeigen Datum, Verteilung, Zahl gültiger Antworten und gegebenenfalls Enthaltungen. Eine erneute Selbsteinschätzung und die tatsächliche Lösungsquote sind getrennte Messgrößen.
 
-Haben im Oktober 30 und im Januar 18 Personen geantwortet, bleiben beide Bezugszahlen sichtbar, soweit die Freigaberegeln dies erlauben. Die Werte beschreiben die jeweilige Gruppe. Ein individueller Lernzuwachs lässt sich daraus nicht ableiten. Bei veränderter Skala beginnt eine neue Reihe. Eine Transferaufgabe erscheint als eigener Messpunkt. Für kleine Gruppen sind vor dem Einsatz Mindestgrößen und Regeln gegen Rückschlüsse auf Einzelpersonen festzulegen.
+Haben im Oktober 30 und im Januar 18 Personen geantwortet, bleiben beide Bezugszahlen sichtbar, soweit die Freigaberegeln dies erlauben. Die Werte beschreiben die jeweilige Gruppe. Ein individueller Lernzuwachs lässt sich daraus nicht ableiten. Für kleine Gruppen sind vor dem Einsatz Mindestgrößen und Regeln gegen Rückschlüsse auf Einzelpersonen festzulegen.
+
+Ändert die Lehrperson die Aufgabenstellung, die Skala oder deren Richtung, beginnt eine neue Vergleichsreihe. Bei Peer Instruction fließt nur die gewertete Runde in den längerfristigen Vergleich ein. Eine Transferaufgabe zum selben Lernziel erscheint als eigener Messpunkt neben der ursprünglichen Reihe. Ein Hinweis macht darauf aufmerksam, dass die neue Aufgabe leichter oder schwieriger sein kann.
 
 ## Nach der Veranstaltung weiterlernen
 
@@ -241,7 +245,9 @@ Lehrende verwalten eigene Materialien lokal und entscheiden über die Synchronis
 
 Verlage pflegen ihre Quizvorlagen zentral in einem geschützten Redaktionsbereich. Ein stabiler Link führt zur jeweils aktuellen gespeicherten Fassung. Die Redaktion kann den Start mit einem Passwort oder Token schützen. Bei jedem eigenständigen Start entsteht eine eigene Live-Kopie. So können zwei Lehrkräfte dieselbe Vorlage parallel einsetzen. Spätere Änderungen der Redaktion lassen laufende Durchgänge unverändert.
 
-Die Startberechtigung umfasst die Live-Durchführung und die vorgesehene Unterrichtsauswertung. Für Verlagsmaterial sperrt arsnova.eu die Übernahme in die eigene Sammlung, abgeleitete Quiz und Transferentwürfe, lokale Lernzielvergleichsreihen, persönliche Wiederholungsübungen, Lernkarten, Selbststudiumslinks und dauerhafte Offline-Pakete.
+Beim Start erhält die Lehrkraft einen persönlichen Zugang zur Steuerung und Auswertung ihres eigenen Durchlaufs. Andere Lehrkräfte können über denselben freigegebenen Link eine eigene Runde starten. Auch ein gemeinsames Passwort oder Token gibt ihnen keinen Zugriff auf die Ergebnisse anderer Klassen.
+
+Für Verlagsmaterial sperrt arsnova.eu die Übernahme in die eigene Sammlung, abgeleitete Quiz und Transferentwürfe, lokale Lernzielvergleichsreihen, persönliche Wiederholungsübungen, Lernkarten, Selbststudiumslinks und dauerhafte Offline-Pakete.
 
 Für das geplante Verlagsmodell endet der reguläre Ergebniszugriff 24 Stunden nach dem jeweiligen Quizende. Die Löschung folgt spätestens nach 25 Stunden. Ein dokumentierter Löschaufschub kann die physische Löschung verschieben, ohne die regulären Leserechte zu verlängern.
 

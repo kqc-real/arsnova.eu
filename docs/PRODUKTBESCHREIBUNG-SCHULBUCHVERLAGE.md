@@ -142,7 +142,7 @@ Für einen ersten Einsatz eignet sich ein Kapitel, zu dem bereits gute Aufgaben,
 
 ### Empfohlener Lieferumfang
 
-Die Basisleistung umfasst Redaktion und Live-Start. Für den Unterrichtsbetrieb empfehlen wir zusätzlich die getrennte Verwaltung der Quizdurchläufe mit den vereinbarten Zugriffs- und Löschfristen. Die folgende Übersicht enthält beide Leistungen.
+Die Basisleistung umfasst Redaktion und Live-Start. Für den hier beschriebenen Unterrichtsbetrieb sind zusätzlich die getrennte Verwaltung der Quizdurchläufe und die Einhaltung der vereinbarten Zugriffs- und Löschfristen erforderlich. Die folgende Übersicht enthält beide Leistungen.
 
 | Bereich        | Im beschriebenen Ausbau enthalten                                                                                                             |
 | -------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -157,7 +157,9 @@ Excel-Austausch, eine Schnittstelle für den Gesamtexport, eine eigene Medienbib
 
 ### Nutzungsrechte im Unterricht
 
-Die Lehrkraft darf das Quiz live durchführen und die Ergebnisse im vorgesehenen Rahmen auswerten. Die Redaktion behält die Kontrolle über die Originalvorlagen. Bei Verlagsquiz sind die Übernahme in die private Sammlung, abgeleitete Wiederholungsquiz, Entwürfe für Transferaufgaben und dauerhafte lokale Lernzielvergleichsreihen gesperrt. Auch persönliche Wiederholungsübungen, Lernkarten, Selbststudiumslinks und dauerhafte Offline-Pakete sind ausgeschlossen. Diese Beschränkungen gelten für Inhalte, die arsnova.eu als Verlagsmaterial erkennt.
+Über den Verlagslink kann die Lehrkraft nach Erfüllung der Zugangsbedingungen eine eigene Unterrichtsrunde starten. Erst beim Start erhält sie ihren persönlichen Zugang zur Steuerung und Auswertung dieses Durchlaufs. Auch wenn zwei Lehrkräfte dasselbe Startpasswort verwenden, kann jede nur die Ergebnisse ihrer eigenen Runde abrufen.
+
+Die Redaktion behält die Kontrolle über die Originalvorlagen. Bei Verlagsquiz sind die Übernahme in die private Sammlung, abgeleitete Wiederholungsquiz, Entwürfe für Transferaufgaben und dauerhafte lokale Lernzielvergleichsreihen gesperrt. Auch persönliche Wiederholungsübungen, Lernkarten, Selbststudiumslinks und dauerhafte Offline-Pakete sind ausgeschlossen. Diese Beschränkungen gelten für Inhalte, die arsnova.eu als Verlagsmaterial erkennt.
 
 ### Vom Pilotkapitel zum breiten Einsatz
 
