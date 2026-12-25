@@ -33,8 +33,6 @@ Die lokale Bearbeitung bleibt fuer Hosts unberuehrt. Auf der gemeinsamen Instanz
 
 Die **Abnahmekonfiguration** umfasst zwei App-Replikate (A und B) hinter Nginx mit gemeinsamem PostgreSQL und Redis. Die **Erstausstattung** umfasst sieben personalisierte Redaktionszugänge. Replikatzahl und Kontenzahl lassen sich unabhängig voneinander festlegen.
 
-<a id="vergabeumfang"></a>
-
 <a id="uebergabe-0a"></a>
 
 ### Übergabe von Phase 0a an Phase 0b
@@ -49,6 +47,8 @@ Die [Roadmap](../../ROADMAP.md#phase-0a) sieht vor, die gemeinsame Plattformarbe
 | Betriebsnachweis          | Regression mit bestehenden Quiz auf zwei Apps                                                                                 | Funktionsabnahme auf zwei Apps, gesonderter Lastnachweis mit sechs App-Prozessen und 100 parallelen Klassen |
 
 **Vor der Vergabe.** Für jede Vorleistung anhand der [Abnahmekriterien](../../Backlog.md#abnahme-0a) Commit, Testprotokoll, Abnahme, Finanzierung und Restaufwand festhalten. Bei Teillieferung die offenen Aufgaben mit Verantwortlichen und Abnahmetermin in 0b einplanen. Den vollständigen synchronen Ablauf einschließlich der Verlagsfristen vor Betriebsfreigabe auf beiden Apps nachweisen. Story 2.9 und die Erweiterungen 2.9a–e bleiben separat.
+
+<a id="vergabeumfang"></a>
 
 ### Vergabeumfang im Januar 2027
 
@@ -390,7 +390,7 @@ Die bestehenden Quiz-Komponenten injizieren kuenftig nicht mehr direkt `QuizStor
 - Entwürfe im Arbeitsspeicher des Verlagsbereichs halten und an das angemeldete Konto und die Quiz-ID binden. Editor und Vorschau verwenden denselben Entwurf. Beim Abmelden oder Kontowechsel den Entwurfszustand verwerfen.
 - Die Fassade kapselt Serverliste, Laden, Speichern, Quizlinks und Export. Für Änderungen an Fragen, Einstellungen und Lernzielen reine Funktionen gezielt wiederverwenden. Der Entwurfszustand bleibt außerhalb von `QuizStoreService`, Local Storage, IndexedDB und Yjs.
 - `publisher.getQuiz` liefert das gespeicherte `QuizExport` mit der Serverrevision. Beim Öffnen die Quiz-ID und `sourceQuestionId` jeder Frage direkt übernehmen. Speichern, erneutes Öffnen, Umordnen und Bearbeiten erhalten die IDs sowie die Lernzielreferenzen. `publisher.saveQuiz` erhält den Entwurf im gemeinsamen Format und dessen erwartete Revision.
-- Neue Fragen erhalten ihre ID beim Anlegen. Beim echten Dateiimport die Daten einmal normalisieren und fehlende IDs, etwa aus V1, einmalig vergeben. Wenn beim Import in ein neues Quiz Referenzen umgeschrieben werden, Quiz, Fragen und Lernziele gemeinsam umschreiben. Die anschließende Speicherung verwendet das V2-Format mit eindeutigen Fragen-IDs.
+- Neue Fragen erhalten ihre ID beim Anlegen. Beim echten Dateiimport die Daten einmal normalisieren und fehlende IDs, etwa aus V1, einmalig vergeben. Beim Import als neue lokale Kopie nach [ADR-0036](../architecture/decisions/0036-learning-objective-storage-and-live-projection.md) Quiz-, Fragen-, Antwort- und Lernziel-IDs neu vergeben und alle Referenzen atomar umschreiben. Zwei Importe derselben V2-Datei müssen voneinander unabhängige Kopien ergeben. Beim Laden eines gespeicherten Entwurfs bleiben seine IDs erhalten. Die anschließende Speicherung verwendet das V2-Format mit eindeutigen Fragen-IDs.
 
 ### 2.3 UI-Verhalten
 
@@ -485,7 +485,7 @@ Den Release-Kandidaten nach dem [Staging-Runbook](../operations/STAGING-COMPOSE.
 15. **T30.** Einen älteren Stand vor Kontosperre, Linksperre, Löschung und Passwortwechsel einspielen. Bei unterbrochenem Abgleich die Sperre und nach erfolgreichem Abgleich jede Änderung auf beiden Apps nachweisen. Mit einem gültigen unabhängigen Link gegenprüfen.
 16. **T34–T35.** A nach Start von B auf der zweiten App abrufen. Teilnehmerrecht, Historienrecht für B und Host-Recht getrennt prüfen. Gelöschte Codes bleiben auch nach Wiederholung des Abschlusses entfernt.
 17. **T36.** Backup vor Abschluss einspielen. Bei 24 Stunden und 30 Minuten ab ursprünglichem Ende die Sperre und spätestens bei 25 Stunden die Löschung ohne Hold prüfen. Bei Hold bleibt der Zugriff gesperrt.
-18. **T41–T42.** CSV und PDF für A während B abgleichen. Nach kombinierter Ausgabe den Standardexport aus dem Cache prüfen. Keine individuellen Daten oder abgelaufenen Verlagsdaten ausliefern.
+18. **T41–T42.** CSV und PDF für A während B abgleichen. Den [Teamwechsel aus 0a](../../Backlog.md#abnahme-0a) mit Verlagsdurchlauf A und geändertem Teamprofil sowie im Einzelmodus von B wiederholen. Die Teamergebnisse von A nach M6 aus dem gesicherten Durchlaufstand lesen und fristgerecht unabhängig von B bereinigen. Nach kombinierter Ausgabe den Standardexport aus dem Cache prüfen. Keine individuellen Daten oder abgelaufenen Verlagsdaten ausliefern.
 19. **T43.** Die letzte Analyse und beide Berichte mit gleichem Abschlusszeitpunkt, abweichendem Teilnehmerkreis und gesperrter Lernstandsanalyse prüfen. Die Übernahme in 4.9 bleibt für Verlagsmaterial gesperrt.
 20. **T44.** A bewerten und B zunächst unbewertet lassen. Auf App 2 nach Reload die tatsächliche Einladung für B prüfen. Eine verspätete Statusantwort für A darf sie nicht ausblenden. B über die Einladung bewerten, danach darf sie nicht wieder erscheinen. Bei Reconnect, Ablauf, Hold und Bereinigung von A bleiben Bewertung und Freigabe von B unverändert. Altdaten ohne Zuordnung separat prüfen.
 21. **T49–T51.** Q&A während B ergänzen, A exportieren und seine Frist ablaufen lassen. Standardbericht, gekennzeichneten Kanalteil, separaten Kanalexport, Freitext und Wortwolke getrennt prüfen. Ältere eigene Bonuscodes bleiben auch nach einem Lauf ohne Codes erreichbar.

@@ -19,7 +19,7 @@ Phase 0 zieht Epic 11 und die gemeinsamen Arbeiten mit Story 2.9 vor. Die Nummer
 
 ### 0a · Eigenentwicklung vor der Vergabe
 
-Das Plattformteam trennt Editor und Speicher, erhält Fragen- und Lernzielreferenzen und vereinheitlicht Validierung und Live-Kopie. Es führt das gemeinsame Durchlaufmodell mit Teilnahme, Herkunft, Rechten und Ergebniszuordnung ein. Am bestehenden synchronen Quiz prüft es Migration und Rücknahme über zwei App-Replikate. Die [Abnahmekriterien im Backlog](Backlog.md#abnahme-0a) legen fest, welche Vorleistungen anrechenbar sind.
+Das Plattformteam trennt Editor und Speicher und vereinheitlicht Validierung und Live-Kopie. Ein lokaler Dateiimport erzeugt neue IDs und ordnet die Lernzielreferenzen der neuen Kopie zu. Innerhalb dieser Kopie bleiben die IDs stabil. Es führt das gemeinsame Durchlaufmodell mit Teilnahme, Herkunft, Rechten und Ergebniszuordnung ein. Am bestehenden synchronen Quiz prüft es Migration und Rücknahme über zwei App-Replikate. Die [Abnahmekriterien im Backlog](Backlog.md#abnahme-0a) legen fest, welche Vorleistungen anrechenbar sind.
 
 <a id="phase-0b"></a>
 
@@ -110,7 +110,7 @@ Ein Verlagslink eröffnet einen geschützten Live-Durchlauf. Der Link aus 4.1 f�
 
 **[M5 · Quizbewertung](Backlog.md#modell-m5).** Nach jedem abgeschlossenen Quiz dürfen Berechtigte innerhalb des Zugriffsfensters einmal bewerten. Die Einladung berücksichtigt nur den eigenen Bewertungsstatus dieses Durchlaufs, auch nach einem Wechsel (T44). In einem Raum mit A und B erhält jedes Quiz seine eigene Bewertung, Ergebnisfrist und Bereinigung. Eine spätere Bewertung der gesamten Veranstaltung wäre eine getrennte Funktion. Vor der Vergabe im Januar 2027 den Mehraufwand für Export, Historie, M5 und M6 einmal gemeinsam schätzen und die bisherigen Planwerte überprüfen.
 
-**[M6 · Durchlaufbezogene Teilnahme](Backlog.md#modell-m6).** Für jede bestätigte Teilnahme an einem aktiven Quiz genau eine Zuordnung zum Durchlauf speichern. Wer nur den Raum oder Q&A nutzt, zählt erst beim Quizeintritt mit. Eintritt, erste Bearbeitung und Abschluss getrennt zählen. Auch ohne Stimme bleibt die Teilnahme nach einem Verbindungswechsel erhalten. Ein Einstieg in B gibt keinen Zugriff auf A. Bei der Bereinigung von A bleiben B und der Raum einschließlich Q&A bestehen.
+**[M6 · Durchlaufbezogene Teilnahme](Backlog.md#modell-m6).** Für jede bestätigte Teilnahme an einem aktiven Quiz genau eine Zuordnung zum Durchlauf speichern. Wer nur den Raum oder Q&A nutzt, zählt erst beim Quizeintritt mit. Eintritt, erste Bearbeitung und Abschluss getrennt zählen. Auch ohne Stimme bleibt die Teilnahme nach einem Verbindungswechsel erhalten. Ein Einstieg in B gibt keinen Zugriff auf A. Bei einem Teamwechsel oder dem Wechsel in den Einzelmodus bleiben die Teamergebnisse von A an den damaligen Teilnehmerkreis gebunden. Bei der Bereinigung von A bleiben B und der Raum einschließlich Q&A bestehen.
 
 **Gemeinsame Abnahme T49–T54.** Freitext und Wortwolken gehören zum gewählten Quiz. Raumweite Q&A-Inhalte separat auswählen und kennzeichnen. Jeder Teil behält seine eigenen Rechte und Fristen. Für die Bonusliste alle noch berechtigten Durchläufe berücksichtigen, auch wenn der neueste keine Codes hat. Vor der Vergabe die Migration der Teilnahmezuordnungen und der betroffenen Exporte mit Epic 11 vereinbaren.
 
