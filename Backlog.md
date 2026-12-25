@@ -6,7 +6,9 @@
 >
 > **Roadmap-Planung.** Die Erweiterungen in Epic 1, 2, 4 und 8 ergänzen die datierten Bestandsaufnahmen. Für den jeweiligen Status gilt die folgende Story-Übersicht. Siehe [Modellentscheidungen](#modellentscheidungen-für-die-roadmap) und [Entwicklungspakete](ROADMAP.md#entwicklungspakete).
 >
-> **Nächster Fokus (Auswahl offener Stories):** **1.2ec–1.2ed** (Kurzantwort-Ausbau) und **2.9** (asynchrone Quiz-Modi, noch nicht beauftragt, kein Produktcode). **2.10**, **1.6c** und **8.10** sind abgeschlossen ✅. Die UX-Abnahme von **2.10** erfolgt durch den Product Owner — **1.14c**, **1.14d**, **8.9c**, **8.9d** und **Issue #456** sind einschließlich Multi-Cluster-Batching (`schemaVersion: 2`), `sessionClustersCache`, `sessionItemEmbeddingsCache`, Hintergrund-Pre-Warming, `clusterTopicLabelCache` und realer Produktionsmessungen auf der Zwei-Host-Architektur (`arsnova` + `arsnova-privat`) abgeschlossen ✅; **Epic 6** ist einschließlich der formalen WCAG-2.2-AA-Abnahme von **6.5** und der abgeschlossenen UX-Testreihen **6.6** umgesetzt ✅. **Lehre:** Greenfield-Demo **1.7a** in **3×45 Min.** — [`docs/didaktik/greenfield-demo-1-7a-vorlesung.md`](docs/didaktik/greenfield-demo-1-7a-vorlesung.md).
+> **Nächster Fokus.** [Phase 0a](ROADMAP.md#phase-0a) mit den gemeinsamen Plattformgrundlagen, danach [Phase 0b](ROADMAP.md#phase-0b) mit Epic 11.
+>
+> **Weitere offene Stories und bisherige Ergebnisse.** **1.2ec–1.2ed** (Kurzantwort-Ausbau) und **2.9** (asynchrone Quiz-Modi, noch nicht beauftragt, kein Produktcode). **2.10**, **1.6c** und **8.10** sind abgeschlossen ✅. Die UX-Abnahme von **2.10** erfolgt durch den Product Owner — **1.14c**, **1.14d**, **8.9c**, **8.9d** und **Issue #456** sind einschließlich Multi-Cluster-Batching (`schemaVersion: 2`), `sessionClustersCache`, `sessionItemEmbeddingsCache`, Hintergrund-Pre-Warming, `clusterTopicLabelCache` und realer Produktionsmessungen auf der Zwei-Host-Architektur (`arsnova` + `arsnova-privat`) abgeschlossen ✅; **Epic 6** ist einschließlich der formalen WCAG-2.2-AA-Abnahme von **6.5** und der abgeschlossenen UX-Testreihen **6.6** umgesetzt ✅. **Lehre:** Greenfield-Demo **1.7a** in **3×45 Min.** — [`docs/didaktik/greenfield-demo-1-7a-vorlesung.md`](docs/didaktik/greenfield-demo-1-7a-vorlesung.md).
 >
 > **Weitere Parallelpfade:** Epic 9 ✅ (Admin: Inspektion, Löschen, Auszug für Behörden) · Epic 10 ✅ (MOTD / Plattform-Kommunikation — ADR-0018, `docs/features/motd.md`) · Epic 12 ✅ (Produktfeedback: **12.1–12.4 implementiert und am 2026-09-10 manuell abgenommen** — `docs/features/product-feedback.md`)
 
@@ -1366,6 +1368,7 @@ Eine Story gilt als **fertig**, wenn **alle** folgenden Kriterien erfüllt sind:
 - **Story 2.9 (Asynchrone Quiz-Modi und Feedback-Strategien):** 🔴 ⬜ Offen · **noch nicht beauftragt** — Als Lehrperson möchte ich beim Start einer Quiz-Instanz festlegen können, ob das Quiz **host-gesteuert synchron** oder **teilnehmendenindividuell asynchron** läuft und wann Rückmeldungen sichtbar werden, damit dieselben Quiz-Inhalte sowohl im Plenum als auch im eigenen Tempo bearbeitet werden können.
   - **Geplante Erweiterung.** Vor der ersten Vertragsphase M1, M2, [M4](#modell-m4), [M5](#modell-m5) und [M6](#modell-m6) berücksichtigen. [2.9d](#story-29d) und [2.9e](#story-29e) verwenden die gemeinsame Auswertungslogik für zusätzliche Übungsformen.
   - <a id="story-29"></a>**Status:** ⬜ Offen (Must); derzeit **Angebots-/Planungsstand**, noch **nicht beauftragt**. Repo-Stand 2026-12-04: kein `pacingMode` in Prisma oder App-Code.
+  - **Vorleistung aus [Phase 0a](#abnahme-0a).** Story 2.9 übernimmt die abgenommene Durchlaufverwaltung. Der synchrone Verlagsstart in 0b setzt keine asynchronen Modi voraus.
   - **Kontext:** Der bestehende Live-Flow ist host-gesteuert: Die Lehrperson öffnet Fragen, gibt Antworten frei und löst Ergebnisse aus. Für Verlagsszenarien, Übungsphasen und Klassen mit heterogenem Arbeitstempo braucht dieselbe Session-Architektur zusätzlich einen asynchronen Pacing-Modus, ohne die bestehenden Live- und Sicherheitsregeln zu brechen.
   - **Implementierungsplan:** [`docs/implementation/STORY-2.9-IMPLEMENTATION-PLAN.md`](docs/implementation/STORY-2.9-IMPLEMENTATION-PLAN.md)
   - **Einstieg und Abgrenzung.** In »Meine Quiz« führen »Gemeinsam durchführen« und »Im eigenen Tempo bearbeiten« in die Session. »Zum Selbststudium freigeben« führt zu Story 2.9a. Nur die beiden Session-Wege konfigurieren einen Quizdurchlauf. 2.9a–e sind eigene Planungsvorschläge außerhalb von MVP und Aufwandsschätzung für 2.9. Die Prioritäten stehen in der Story-Übersicht.
@@ -2602,6 +2605,21 @@ ist abgeschlossen ✅. Damit ist Epic 6 geschlossen.
 > **Nicht Ziel dieses Epics:** signierte Quizdateien, serverseitige Allowlist-Prüfung einzelner Lehrkraft-Importe, gesonderte Freischaltcodes pro Quiz oder ein erweitertes Lizenzmodell über die Verlagsaccounts hinaus.
 > **Betriebsprofil:** Zwei App-Replikate sind die Funktionsabnahme. Das separate Hosting-Zielprofil umfasst 100 parallele Quizze à 30 Schüler:innen, sechs App-Prozesse auf ARM64 und einen privaten Modellhost. Die Replikatzahl folgt dem jeweiligen Betriebsprofil.
 > **Implementierungsplan:** [`docs/implementation/EPIC-11-IMPLEMENTATION-PLAN.md`](docs/implementation/EPIC-11-IMPLEMENTATION-PLAN.md)
+
+<a id="abnahme-0a"></a>
+
+### Phase 0a · Abnahme der Eigenentwicklung
+
+Die folgenden Kriterien gelten für die vorgezogenen Arbeiten am bestehenden synchronen Quiz. Das Plattformteam dokumentiert je Arbeitspaket den geprüften Commit, Testnachweise, offene Punkte und die für die Abnahme verantwortliche Person.
+
+- **Editor und Speicher.** Den lokalen Speicherzugriff vom Editor trennen. Alte und aktuelle JSON-Dateien laden, Fragen umordnen, speichern und erneut öffnen. Quellfragen-IDs und Lernzielreferenzen bleiben stabil. Ungültige Inhalte dürfen keinen gespeicherten Stand überschreiben.
+- **Start und Herkunft.** Validierung und Erzeugung einer unveränderlichen Live-Kopie gemeinsam nutzbar machen. Ein späterer Vorlagenwechsel lässt den laufenden Stand unberührt. Die Herkunft serverseitig bestimmen. Manipulierte Angaben dürfen keine zusätzlichen Rechte eröffnen.
+- **Durchlauf und Teilnahme.** Zwei synchrone Quiz A und B im selben Raum auf unterschiedlichen Replikaten prüfen. Ein erneuter Beitritt erzeugt keine zweite Zuordnung. Wer erst an B teilnimmt, erhält keinen persönlichen Zugriff auf A. Q&A bleibt unabhängig.
+- **Ergebnisse und Migration.** Wertung, Bonusnachweise, Historie, CSV, PDF und Quizbewertung dem richtigen Durchlauf zuordnen. Mehrdeutige Altdaten im bisherigen Zugriffspfad belassen. Migration und Rücknahme mit Bestandsdaten auf zwei Apps prüfen. Die wirksame Runde bei Peer Instruction bleibt erhalten.
+
+### Phase 0b · Abnahme des Verlagsauftrags
+
+Die Stories 11.1–11.4 bleiben offen, bis ihre jeweiligen Kriterien erfüllt sind. Vor der Vergabe die Nachweise aus 0a prüfen, fehlende Leistungen einzeln zuordnen und nur einmal kalkulieren. Vor Betriebsfreigabe die gemeinsame Grundlage auch am Verlagsstart prüfen. Dazu gehören getrennte Redaktionsbestände, parallele Starts, Wiederherstellung, Ergebniszugriff bis 24 Stunden und Löschung spätestens 25 Stunden nach Durchlaufende einschließlich der Hold-Regeln. Den Kapazitätsnachweis für 100 Klassen gesondert vom Funktionstest auf zwei Apps ausweisen. Maßgeblich ist die [Übergabeplanung](docs/implementation/EPIC-11-IMPLEMENTATION-PLAN.md#uebergabe-0a).
 
 ### Vertragsabgleich vor der Beauftragung
 

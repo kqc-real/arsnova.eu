@@ -8,6 +8,8 @@
 
 **MVP** · Self-Paced (`ASYNC_MANUAL`) mit verzögertem Feedback (`DELAYED`).
 
+**Einordnung.** Die [Phase 0a der Roadmap](../../ROADMAP.md#phase-0a) liefert den gemeinsamen Unterbau zunächst für synchrone Quiz. [Phase 0b](../../ROADMAP.md#phase-0b) nutzt ihn für Epic 11. Beide Abschnitte können vor der Beauftragung von Story 2.9 abgeschlossen werden.
+
 ## Zielbild
 
 Lehrpersonen wählen den Modus beim Start eines Quizdurchlaufs.
@@ -103,7 +105,7 @@ Für die im Januar 2027 vorgesehene Beauftragung die Schnittstellen aus dem [Epi
 
 ## Gemeinsames Durchlaufmodell
 
-Vor Phase 1 von Story 2.9 und Epic 11 gilt dieselbe Modellentscheidung. PostgreSQL speichert jeden betroffenen Quizdurchlauf als eigenen `QuizRun` mit stabiler ID und zugehöriger Session. Die Session bleibt der Raum für Beitritt, Rollen und Kanäle. Ihr aktueller Durchlauf kann wechseln. Fest zum Durchlauf gehören die Live-Quizkopie, der geordnete Fragenumfang, die serverseitig bestimmte Herkunft und daraus abgeleitete Aufbewahrungsregel, Pacing und Feedback. Der kanonische Abschlusszeitpunkt `endedAt` wird unter der serverseitigen Lifecycle-Sperre einmalig für diesen Durchlauf gesetzt. Bei automatischem Abschluss zählt der maßgebliche Fristzeitpunkt, auch wenn der Abschluss später verarbeitet wird.
+Die gemeinsame Modellentscheidung gilt ab Phase 0a für Epic 11 und Story 2.9. PostgreSQL speichert jeden betroffenen Quizdurchlauf als eigenen `QuizRun` mit stabiler ID und zugehöriger Session. Die Session bleibt der Raum für Beitritt, Rollen und Kanäle. Ihr aktueller Durchlauf kann wechseln. Fest zum Durchlauf gehören die Live-Quizkopie, der geordnete Fragenumfang, die serverseitig bestimmte Herkunft und daraus abgeleitete Aufbewahrungsregel, Pacing und Feedback. Der kanonische Abschlusszeitpunkt `endedAt` wird unter der serverseitigen Lifecycle-Sperre einmalig für diesen Durchlauf gesetzt. Bei automatischem Abschluss zählt der maßgebliche Fristzeitpunkt, auch wenn der Abschluss später verarbeitet wird.
 
 **[M6 · Durchlaufbezogene Teilnahme](../../Backlog.md#modell-m6).** `QuizRunParticipant` in PostgreSQL mit eindeutigem Paar aus `quizRunId` und `participantId` anlegen. Beim Eintritt die Teilnahme-Capability und dieselbe Session für beide Referenzen prüfen. Unter der Lifecycle-Sperre gegen Ende und Wechsel serialisieren. Nur ein aktiver Lauf akzeptiert neue Eintritte. Parallele Aufrufe auf beiden Apps und Reconnect verwenden dieselbe Zuordnung. Raum- und Q&A-Beitritte erzeugen sie nicht.
 
@@ -121,7 +123,7 @@ Bei der Abnahme ein Verlagsquiz A abschließen und bei offenem Kanal ein eigenes
 
 ### Export, Historie und Quizbewertung (T41–T44)
 
-Gemeinsam mit Epic 11 vor Phase 1 die Verträge in [Shared Types](../../libs/shared-types/src/schemas.ts) und die Migration festlegen. Den zusätzlichen Aufwand vor der Vergabe einmal im gemeinsamen Paket überprüfen.
+In 0a für beide Vorhaben die Verträge in [Shared Types](../../libs/shared-types/src/schemas.ts) und die Migration festlegen. Den zusätzlichen Aufwand vor der Vergabe einmal im gemeinsamen Paket überprüfen.
 
 - **Export.** `GetExportDataInputSchema` und PDF-Eingabe für neue Durchläufe um `quizRunId` ergänzen. Session-Code allein wählt nur den Altpfad ohne Durchläufe. Nach Host- und Zuordnungsprüfung eine gemeinsame Projektion für CSV und PDF mit Durchlauf-ID, Herkunft, `endedAt`, Pacing und Feedbackmodus verwenden. Standardmäßig nur Aggregate einschließlich Abschluss- und Wettbewerbszahlen liefern. Pseudonymisierte Bonusliste gesondert autorisieren und explizit auswählen. Kombinierte Ausgabe in UI und Datei kennzeichnen. Fristen bei jeder Auslieferung prüfen, Cache nach Durchlauf und Ausgabeumfang trennen.
 - **Kanal und Freitext (T49–T50).** Raumweite Q&A-Texte weder über `qaQuestions` noch über Nebendaten in den Standardbericht übernehmen. Eine eigene Auswahl für den separat gekennzeichneten Kanalteil vorsehen. Vor jeder Auslieferung Kanalrecht, Frist und aktuelle Moderation nach M3 prüfen. Private und gelöschte Inhalte ausschließen, geschwärzte Texte nur im freigegebenen Stand verwenden. Bei abgelaufenen Quizrechten keinen kombinierten Bericht liefern. Ein erlaubter reiner Kanalexport bleibt möglich. Für `getFreetextSessionExport` und Wortwolken Fragen, Stimmen und Cache über den gewählten Durchlauf eingrenzen und seine Ergebnisfrist prüfen.
@@ -131,7 +133,7 @@ Gemeinsam mit Epic 11 vor Phase 1 die Verträge in [Shared Types](../../libs/sha
 
 ### Bonusnachweise je Durchlauf (T26)
 
-Den [heutigen Vergabepfad](../../apps/backend/src/routers/session.ts) und [BonusToken](../../prisma/schema.prisma) gemeinsam mit Epic 11 umstellen. Der bisherige Abbruch bei vorhandenen Codes derselben Session oder fehlender globaler Fragennummer eignet sich nicht für mehrere Durchläufe und persönliche Navigation.
+Den [heutigen Vergabepfad](../../apps/backend/src/routers/session.ts) und [BonusToken](../../prisma/schema.prisma) in 0a für synchrone Quiz umstellen und in 0b am Verlagsstart prüfen. Der bisherige Abbruch bei vorhandenen Codes derselben Session oder fehlender globaler Fragennummer eignet sich nicht für mehrere Durchläufe und persönliche Navigation.
 
 - Neue Codes erhalten eine eindeutige Zuordnung zu Durchlauf und Teilnahme. Den Abschluss samt festem Wertungsstand und Vergabe transaktional sichern. Je berechtigter Teilnahme und Durchlauf höchstens einen unveränderlichen Code erzeugen. Auch ein Abschluss ohne Berechtigte bleibt endgültig. Wiederholungen und späteres `session.end` dürfen weder Codes ergänzen noch neu erzeugen.
 - Persönliche Scorecard, Codeprüfung, Host-Liste und Export prüfen Rolle, Zuordnung und Ergebnisfrist für den angeforderten Durchlauf. Keine Suche über das gerade aktive Quiz. Den Zugriff auf fremde Durchläufe auch bei gleichem Raumcode ablehnen.
@@ -282,9 +284,13 @@ Bei unbewerteten Formaten keine richtige Antwort erfinden. Wenn keine Aufgabe be
 
 ## Implementierungsphasen
 
+Die Phasen 1–6 in dieser Tabelle gehören ausschließlich zu Story 2.9. Zu Beginn die [Nachweise aus 0a](../../Backlog.md#abnahme-0a) und den tatsächlich ausgelieferten Stand von Epic 11 abgleichen. Bereits migrierte Durchläufe, Teilnahmezuordnungen, Ergebnisrechte und Quellreferenzen übernehmen. Offene gemeinsame Arbeiten über die [Übergabe zu Epic 11](EPIC-11-IMPLEMENTATION-PLAN.md#uebergabe-0a) einmal zuordnen. Für Self-Paced muss das gemeinsame Durchlaufmodell abgenommen sein. Verlagsspezifische Funktionen können unabhängig davon geliefert werden.
+
+Die Testmatrix nach Funktionsumfang anwenden. In 0a die synchronen Fälle für Bonus, Export, Historie, M5 und M6 mit eigenen Quiz prüfen. In 0b dieselben Pfade mit Verlagsherkunft, Quizwechsel und Fristablauf ergänzen. Persönliche Antwortfreigaben, Feedback und Zeitsteuerung erst mit der jeweiligen Stufe von 2.9 abnehmen. Der Mischlasttest mit 500 Clients bleibt eigenständig.
+
 | Phase                                             | Ergebnis und Abnahme                                                                                                                                                                                                                                                   |
 | ------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **1 · Verträge und Defaults**                     | Shared Types und additive Migration nach dem gemeinsamen Durchlaufmodell. Modus-Snapshot und serverseitige Kombinationsprüfung. Alte Sessions und Quizdateien starten wie bisher synchron.                                                                             |
+| **1 · Verträge und Defaults**                     | Gemeinsame Shared Types und Migration prüfen, nur fehlende modusspezifische Felder additiv ergänzen. Modus-Snapshot und serverseitige Kombinationsprüfung. Alte Sessions und Quizdateien starten wie bisher synchron.                                                  |
 | **2 · Self-Paced-Schreibpfad**                    | Hostgeschützter Start, fester Fragenumfang, capability-gebundener State sowie persönliche Antwortfreigabe im Einzel- und Batchpfad. Tests über zwei Verbindungen für falsche Frage, andere Teilnahme, Wiederholung, konkurrierende Abgabe und gleichzeitiges Quizende. |
 | **3 · Verzögertes Feedback und UI**               | Persönlicher Abschlussreview, geschützte Ergebnispfade, lesende Rücknavigation und aggregierter Host-/Presenter-Fortschritt. Prüfen, dass ein früher persönlicher Abschluss für andere keine Lösung sichtbar macht.                                                    |
 | **4 · MVP-Abnahme**                               | Mischlast und Reconnect auf zwei Apps, normaler Sync-Quiz-Smoke, mobile Bedienung und Rollout-Verträglichkeit. MVP bleibt Self-Paced mit verzögertem Feedback.                                                                                                         |
