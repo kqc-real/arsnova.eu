@@ -4,7 +4,7 @@
 
 **Epic 2 – Live-Sitzung und Lobby**
 
-**Status** · Planungsstand und noch nicht beauftragt. Maßgeblich für den Produktumfang ist [Story 2.9 im Backlog](../../Backlog.md).
+**Status** · Planungsstand und noch nicht beauftragt. Maßgeblich für den Produktumfang ist [Story 2.9 im Backlog](../../Backlog.md#story-29).
 
 **MVP** · Self-Paced (`ASYNC_MANUAL`) mit verzögertem Feedback (`DELAYED`).
 
@@ -20,6 +20,42 @@ Lehrpersonen wählen den Modus beim Start eines Quizdurchlaufs.
 | `ASYNC_TIMEBOXED`              | Für jede Person läuft nach Freigabe der Frage eine eigene serverseitige Frist. Die Lehrperson wählt die Feedback-Strategie. | Folgeausbau               |
 
 Quiz-Editor, Join, Antwort-Controls und Bewertungsfunktionen werden weiterverwendet. Async bleibt Teil der bestehenden Session mit derselben absoluten Frist, Nachbereitung und Bereinigung. Der Modus führt keine eigene Retention für Hausaufgaben ein. Die vorhandenen Routen für Teilnehmende, Host und Presenter zeigen den zum Modus passenden Ablauf. UI, Live-Updates und Aggregation verwenden die vorhandenen Angular-, tRPC- und Redis-Bausteine.
+
+## Gemeinsame Quizlogik und getrennte Lebenszyklen
+
+**Entscheidung vor Phase 1.** Die [Roadmap](../../ROADMAP.md#vom-live-quiz-zum-selbststudium) unterscheidet den persönlichen Fortschritt in einer Session von einer eigenständigen Veröffentlichung. Beim Entwurf von 2.9 die wiederverwendbaren Teile abgrenzen. Die Stories [2.9a](../../Backlog.md#story-29a), [2.9b](../../Backlog.md#story-29b) und [2.9c](../../Backlog.md#story-29c) bleiben separate Aufträge außerhalb der Aufwandsschätzung und der MVP-Abnahme von 2.9.
+
+### Auswahl in »Meine Quiz«
+
+| Einsatzzweck                | Konfiguration                                                                                                   | Nach dem Start                                                                                                         |
+| --------------------------- | --------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| Gemeinsam durchführen       | Bestehende synchrone Voreinstellung                                                                             | Host öffnet Fragen und steuert die Auflösung.                                                                          |
+| Im eigenen Tempo bearbeiten | Zunächst Self-Paced mit verzögertem Feedback. Später persönliche Zeitlimits und sofortige Rückmeldung anbieten. | Teilnehmende bearbeiten Fragen individuell. Das Dashboard zeigt den aggregierten Fortschritt bis zum gemeinsamen Ende. |
+| Zum Selbststudium freigeben | Erst mit 2.9a verfügbar. Inhalte, Feedbackzeitpunkt, Frist und optionale Übungsformen wählen.                   | Vorschau bestätigen, Link oder QR-Code teilen und die Veröffentlichung unabhängig von einer Session verwalten.         |
+
+Eine Veröffentlichung ist kein zusätzlicher Wert von `pacingMode`. Der bestehende Session-Start legt weiterhin genau einen Modus fest. Der Freigabeweg legt weder einen Raum noch einen `QuizRun` an. Die folgenden Abschnitte zum Durchlaufmodell, Dashboard und zur Migration gelten für Sessions.
+
+### Schnittstellen und Datenhoheit
+
+| Bereich                | Gemeinsam nutzen                                                               | Session 2.9                                                                     | Selbststudium 2.9a–c                                                                      |
+| ---------------------- | ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| Inhalt und Eingabe     | Quiz-Editor, Aufgabenansicht, Antwortfelder und Zod-Regeln für Eingabeformate  | Fester Fragenumfang je Durchlauf                                                | Freigegebene, versionierte Auswahl einschließlich zugelassener Folien                     |
+| Navigation             | Anzeige von Position, Fortschritt, Lesemodus und nächstem Schritt              | Server bestimmt den zulässigen Schritt je Teilnahme                             | Wiedereinstieg aus lokalem Fortschritt nach erneuter Zugriffsprüfung                      |
+| Rückmeldung            | Fachliche Bewertungsfunktionen, Rückmeldetexte und persönliche Ergebnisansicht | Persönliche Freigabe aus gespeicherten Session-Antworten                        | Freigabe pro Versuch und Fassung, ohne Live-Wertung                                       |
+| Speicherung und Rechte | Getrennte, typisierte Datenquellen für dieselben Ansichten                     | Session, Durchlauf und geprüfte Teilnahme, Host-Dashboard und regulärer Cleanup | Eigene Freigabefrist, getrennte Lese- und Verwaltungsrechte, optionaler lokaler Lernstand |
+
+1. **Verträge vor der Oberfläche.** In `libs/shared-types` fachliche Eingaben und freigegebene Ergebnisdaten von Session-IDs, Rollen und Transport trennen. Die UI erhält nur die jeweils zulässige Darstellung. Korrektheit und Lösungen erst nach Freigabe liefern. Gemeinsame serverseitige Auswertung darf beim Üben keine Votes, Ranglisten-, Export- oder Bonusdaten schreiben.
+2. **Umfang des MVP.** In der Vote-Ansicht die gemeinsamen Komponenten mit der vorhandenen Session-Datenquelle verwenden. Laden, Abgeben, Weitergehen und Abschlussreview über die autorisierten tRPC-Verfahren der Session steuern. Mit Beispieldaten prüfen, dass die Darstellung ohne Host-Dashboard und Session-Steuerung auskommt. Keine ungenutzten Veröffentlichungsendpunkte im MVP anlegen.
+3. **Spätere Veröffentlichung.** Für 2.9a einen gesonderten Serververtrag für Freigabe, Versuch und Widerruf definieren. Je Versuch nur die zur Freigabe nötigen Nachweise über bestätigte Abgaben befristet und replikatübergreifend vorhalten. Bei sofortigem Feedback die bestätigte Aufgabe prüfen, bei verzögertem Feedback den vollständigen persönlichen Abschluss. Ein lokal gesetzter Fortschritt, der Leselink allein oder ein fremder Versuch reichen als Nachweis nicht aus. Aufbewahrung, Löschzeitpunkt und Wiederaufnahme nach Ablauf des Versuchsnachweises vor Umsetzung festlegen.
+4. **Lokales Weiterlernen.** Story 2.9b speichert den persönlichen Lernstand nach Zustimmung auf dem Gerät. Story 2.9c ergänzt Stufe, nächste Fälligkeit und letzten Aufstiegstag je Aufgabenfassung. Bei einer erneuten Online-Anfrage Berechtigung und Fassung prüfen. Nach Widerruf oder Fristablauf keine weiteren Inhalte oder Lösungen liefern. Bereits empfangene Inhalte können lokal verbleiben.
+
+### Reihenfolge und Abnahme über die Story-Grenzen hinweg
+
+Nach dem Self-Paced-MVP zuerst die persönliche Wiederholung aus Roadmap 2.3 erproben, dann lokalen Lernstand (2.9b), Wiederholungsplan (2.9c), Lernkarten (Roadmap 2.4) und eigenständige Veröffentlichung (2.9a). Der Vollausbau von 2.9 mit Timeboxed, Ranglisten und Bonuscodes bleibt davon unabhängig. Die Reihenfolge ist eine Empfehlung. Eine Veröffentlichung darf auch ohne Lernkarten möglich sein.
+
+- **Bei 2.9 prüfen.** Derselbe Aufgabentyp liefert bei identischer Eingabe dieselbe fachliche Bewertung. Vor persönlichem Abschluss bleiben bei verzögertem Feedback auch nach Reload und Replikatswechsel die Lösungen verborgen. Der synchrone Standard bleibt erhalten.
+- **Bei 2.9b und 2.9c prüfen.** Ablehnung der lokalen Speicherung verhindert die laufende Übung nicht. Nach einem Neustart am selben Tag darf eine Aufgabe kein zweites Mal aufsteigen. Nach Löschung erscheinen keine alten Termine.
+- **Bei 2.9a prüfen.** Dieselbe Vorlage gleichzeitig in Session und Veröffentlichung verwenden. Session beenden und die Übung am Folgetag ohne Host fortsetzen. Im Gegenversuch die Veröffentlichung widerrufen und die Session weiterführen. Fremde Versuche, manipulierte lokale Abschlussdaten, abgelaufene Links, neue Fassungen und wiederholte Abgaben auf einem anderen Replikat prüfen. Ein unterbrochener Abruf darf nach Ablauf keine geschützte Lösung nachliefern.
 
 ## Unterrichtsszenario – Ein Quiz zum Wasserkreislauf
 

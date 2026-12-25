@@ -19,6 +19,29 @@
 
 **Erfolg prüfen.** Für den Einstieg genügen begleitete Veranstaltungen und kurze freiwillige Rückmeldungen. Die Erfolgskriterien beschreiben Beobachtungen für die Pilotierung. Sie ergänzen die technische Abnahme und setzen keine personenbezogene Nutzungsverfolgung voraus. Bedienabläufe, Grenzwerte und Berechnungen sind Umsetzungsvorschläge.
 
+## Vom Live-Quiz zum Selbststudium
+
+**Eine Einstiegsfrage in »Meine Quiz«** – »Wie möchtest du das Quiz einsetzen?« Die Lehrperson wählt zuerst den Einsatzzweck. Erst danach erscheinen die passenden Einstellungen.
+
+| Auswahl                     | Ablauf und Einstellungen                                                                                                                                                                                                                                |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Gemeinsam durchführen       | Bisheriger Standard. Der Host steuert Fragen und Auflösung in einer Live-Session.                                                                                                                                                                       |
+| Im eigenen Tempo bearbeiten | [Backlog-Story 2.9](Backlog.md#story-29). Die Gruppe arbeitet in derselben Session. Der Host sieht den gemeinsamen Fortschritt. Zunächst gibt es Feedback nach persönlichem Abschluss, später wahlweise sofortiges Feedback und persönliche Zeitlimits. |
+| Zum Selbststudium freigeben | [Backlog-Story 2.9a](Backlog.md#story-29a). Die Lehrperson veröffentlicht eine Fassung mit eigener Frist. Lernende können sie auch Tage später ohne laufende Session fortsetzen.                                                                        |
+
+**Empfohlene Entwicklungsfolge innerhalb dieses Themenbereichs.** Die Nummern in der folgenden Tabelle gehören zur Roadmap. Im Backlog bezeichnet beispielsweise Story 4.1 bereits das Leaderboard. Die neue Zuordnung vermeidet eine Verwechslung.
+
+| Schritt | Roadmap                        | Backlog und Abhängigkeiten                                                                                                                                                         |
+| ------- | ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1       | Gemeinsame Grundlage           | [Story 2.9 und Implementierungsplan](docs/implementation/STORY-2.9-IMPLEMENTATION-PLAN.md#gemeinsame-quizlogik-und-getrennte-lebenszyklen) mit Self-Paced und verzögertem Feedback |
+| 2       | 2.3 Persönliche Wiederholung   | Freigegebene Aufgaben nach Quizende erneut bearbeiten, ohne Live-Stimmen zu erzeugen                                                                                               |
+| 3       | 4.2 Lokaler Lernstand          | [Story 2.9b](Backlog.md#story-29b) speichert mit Zustimmung den Fortschritt auf diesem Gerät                                                                                       |
+| 4       | 4.3 Zeitversetzte Wiederholung | [Story 2.9c](Backlog.md#story-29c) plant mit den Aufgaben aus 2.3 und den Daten aus 4.2                                                                                            |
+| 5       | 2.4 Lernkarten                 | Weitere Übungsform mit demselben lokalen Wiederholungsplan                                                                                                                         |
+| 6       | 4.1 Asynchrones Selbststudium  | Story 2.9a ergänzt die unabhängige Freigabe und unterstützt kurze Informationsfolien aus 2.2                                                                                       |
+
+Diese Reihenfolge erlaubt, die Übungslogik zunächst mit bereits freigegebenen Fragen zu erproben. Lernkarten bleiben optional. Timeboxed, Ranglisten und Bonuscodes aus dem weiteren Ausbau von Story 2.9 können unabhängig davon folgen.
+
 ## Gemeinsame Anforderungen
 
 - **Verträge und Zugriffe.** Für neue API-Daten zuerst die Zod-Verträge in [shared-types](libs/shared-types/src/schemas.ts) und deren Tests erweitern. Danach tRPC, Speicherung und Angular-Oberflächen anpassen. Host-Aktionen über geprüfte Berechtigungen absichern. Session-Code und URL allein erteilen keine Rechte. Während einer aktiven Frage gelangen keine Lösungen an Teilnehmende.
@@ -271,13 +294,15 @@
 
 ### 4.1 Asynchrones Selbststudium
 
+**Abgrenzung zu Backlog-Story 2.9.** Im Seminar kann eine Gruppe ein Quiz in ihrem eigenen Tempo bearbeiten, bis die gemeinsame Session endet. Für die Nachbereitung veröffentlicht die Lehrperson dasselbe Quiz über [Story 2.9a](Backlog.md#story-29a) beispielsweise für eine Woche in Moodle. Das Ende der Veranstaltung berührt die Veröffentlichung nicht. Es gibt kein Live-Dashboard und keine Wertung für Ranglisten oder Bonuscodes.
+
 **Ziel.** Studierende bearbeiten ein freigegebenes Quiz im eigenen Tempo, auch wenn gerade keine Live-Session läuft. Grundlage sind die Freigabe und Übungslogik aus 2.3 sowie die Informationsfolien aus 2.2.
 
-**Ablauf.** In »Meine Quiz« führt »Zum Selbststudium freigeben« zur Auswahl der Inhalte, Rückmeldung nach jeder Aufgabe oder am Ende und einem Ablaufdatum. Die Vorschau zeigt genau, was Lernende erhalten. Der Host teilt einen Link oder QR-Code und kann die Freigabe später beenden. Teilnehmende wählen »Beginnen« oder »Auf diesem Gerät fortsetzen«.
+**Ablauf.** In »Meine Quiz« führt »Zum Selbststudium freigeben« zur Auswahl der Inhalte, Rückmeldung nach jeder Aufgabe oder am Ende und einem Ablaufdatum. Wiederholung, Lernkarten und Informationsfolien lassen sich bei geeigneten Inhalten einzeln freigeben. Die Vorschau zeigt genau, was Lernende erhalten. Der Host teilt einen Link oder QR-Code und kann die Freigabe später beenden. Teilnehmende wählen »Beginnen« oder »Auf diesem Gerät fortsetzen«.
 
-**Umsetzung.** Eine eigenständige, versionierte Veröffentlichung aus freigegebenen Inhalten erzeugen. Bearbeitungsrechte, interne Notizen, Live-Daten und private Medienzugänge ausschließen. Lesezugang und Verwaltungsrecht separat absichern. Lösungen nur gemäß Rückmelderegel ausliefern. Im ersten Schritt den Fortschritt lokal speichern. Änderungen am Original erreichen Lernende erst über eine neue Fassung. Ablauf und Widerruf stoppen weitere Abrufe. Bereits gelesene Inhalte können lokal vorhanden bleiben.
+**Umsetzung.** Eine eigenständige, versionierte Veröffentlichung aus freigegebenen Inhalten erzeugen. Bearbeitungsrechte, interne Notizen, Live-Daten und private Medienzugänge ausschließen. Lesezugang und Verwaltungsrecht separat absichern. Lösungen nur gemäß Rückmelderegel ausliefern. Den Fortschritt nach Zustimmung wie in 4.2 lokal speichern. Der Server prüft jede Lösungsfreigabe anhand des bestätigten Bearbeitungsstands. Ein lokaler Eintrag »abgeschlossen« genügt dafür nicht. Änderungen am Original erreichen Lernende erst über eine neue Fassung. Ablauf und Widerruf stoppen weitere Abrufe. Bereits gelesene Inhalte können lokal vorhanden bleiben.
 
-**Abnahme.** Ohne laufenden Host vom Einstieg bis zur Auswertung testen. Abgelaufene Links, Widerruf während einer Aufgabe, Verbindungsabbruch und geänderte Fassungen haben verständliche Zustände. Ein Leselink berechtigt weder zur Bearbeitung noch zum Abruf anderer Veröffentlichungen.
+**Abnahme.** Ohne laufenden Host vom Einstieg bis zur Auswertung testen. Abgelaufene Links, Widerruf während einer Aufgabe, Verbindungsabbruch und geänderte Fassungen haben verständliche Zustände. Ein Leselink berechtigt weder zum Ändern der Vorlage noch zum Abruf anderer Veröffentlichungen. Dasselbe Quiz parallel in einer Session und als Veröffentlichung testen. Weder ein Widerruf noch ein Session-Ende darf den jeweils anderen Ablauf beenden.
 
 **Erfolgskriterium.** Studierende schließen eine unterbrochene Übung zu einem selbst gewählten Zeitpunkt ohne anwesenden Host ab.
 
