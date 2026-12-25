@@ -64,7 +64,7 @@ Die Roadmap beschreibt den didaktischen Nutzen und die empfohlene Reihenfolge. D
 - **Fragenwand.** Moderationsstatus, inhaltliche Antwort und Sichtbarkeit getrennt bestimmen. Eine beantwortete Frage kann sichtbar bleiben. Archivieren allein bestätigt keine Antwort.
 - **Herkunft und Freigabe.** Eine Teilnahme, eine befristete Online-Übung und die dauerhafte Herausgabe von Lösungen haben eigene Freigaben. Der Start eines Verlagsquiz erteilt kein Recht zur Übernahme in die lokale Sammlung.
 
-Die [Entscheidungen M1 bis M4](Backlog.md#modellentscheidungen-für-die-roadmap) beschreiben die Folgen für Altdaten, Zugriffe und Abnahme.
+Die [Entscheidungen M1 bis M5](Backlog.md#modellentscheidungen-für-die-roadmap) beschreiben die Folgen für Altdaten, Zugriffe und Abnahme.
 
 ## Zusammenarbeit mit dem Redaktionsbackend
 
@@ -85,6 +85,10 @@ Ein Verlagslink eröffnet einen geschützten Live-Durchlauf. Der Link aus 4.1 f�
 **Gemeinsame Abnahme.** Bonus-Codes gehören zum jeweiligen Quizdurchlauf. Zwei Quiz im selben Raum können derselben Person je einen Code geben. Die Verlagsfristen gelten nur für die zugehörigen Ergebnisse. Der Nachweis eines früheren Starts stellt nach einem Quizwechsel keine Host-Rechte wieder her. Nach einem Restore vor Freischaltung Konten, Linkstatus, aktuelle Startberechtigungen, Löschungen und widerrufene Veröffentlichungen unabhängig vom Backup abgleichen. Bis dahin betroffene Zugriffe sperren. Den Aufwand für diese Abnahme und die Migration vor Vergabe bestätigen.
 
 **Ergebnisse nach Quizwechsel (T34–T36).** Persönliche Ergebnisse mit der Berechtigung für die ursprüngliche Teilnahme und den gewählten Durchlauf abrufen, solange Teilnehmerzugriff und Ergebnisfrist gelten. Die Quizhistorie einschließlich Prüfung und Löschung folgt der ursprünglichen Quizzuordnung. Für die Vergabe im Januar 2027 auch die Wiederherstellung von Abschlusszeitpunkten, Vergaben, Löschungen und Holds nach einem älteren Backup abnehmen. Bis zur Klärung betroffene Durchläufe sperren.
+
+**Gemeinsame Migration (T41–T44).** CSV und PDF beziehen sich auf denselben gewählten Durchlauf. Der Standardexport enthält nur Aggregate. Die pseudonymisierte Bonusliste ist gesondert wählbar und bei kombinierter Ausgabe sichtbar gekennzeichnet. Die Quizhistorie ermittelt die letzte zulässige Auswertung aus der ursprünglichen Quizzuordnung, dem damaligen Teilnehmerkreis und der damaligen Freigabe. Das gilt auch für das Wiederholungsquiz aus 1.1.
+
+**[M5 · Quizbewertung](Backlog.md#modell-m5).** Nach jedem abgeschlossenen Quiz dürfen Berechtigte innerhalb des Zugriffsfensters einmal bewerten. In einem Raum mit A und B erhält jedes Quiz seine eigene Bewertung, Ergebnisfrist und Bereinigung. Eine spätere Bewertung der gesamten Veranstaltung wäre eine getrennte Funktion. Vor der Vergabe im Januar 2027 den Mehraufwand für Export, Historie und M5 einmal gemeinsam schätzen und die bisherigen Planwerte überprüfen.
 
 ### M4 im Lehralltag
 
@@ -347,7 +351,7 @@ Vor der Herausgabe ausdrücklich erläutern, dass bereits übertragene Lösungen
 
 **Umsetzung.** Als einfaches, nachvollziehbares Startmodell nach erfolgreichen Durchgängen einen, drei, sieben und anschließend jeweils 14 Tage Abstand ansetzen. Bei einer falschen Antwort oder »Noch üben« auf die erste Stufe zurückgehen und für morgen vormerken. Mehrere Wiederholungen am selben Tag erhöhen die Stufe höchstens einmal. Für jede Kombination aus Herkunft, Aufgaben-ID und Inhaltsversion die aktuelle Stufe, den nächsten Fälligkeitstag und den Tag des letzten Stufenaufstiegs gemeinsam lokal speichern. Beim Neustart diese Werte vor der Berechnung der fälligen Aufgaben laden. Maßgeblich sind lokale Kalendertage. Geänderte Aufgaben neu einordnen und nicht mehr zugängliche Inhalte kennzeichnen.
 
-**Abnahme.** Mit kontrollierter Uhr Tageswechsel, Sommerzeit, längere Pausen und mehrfaches Öffnen am selben Tag prüfen. Nach einem Stufenaufstieg die App schließen, erneut öffnen und dieselbe Aufgabe am selben Tag nochmals richtig beantworten. Die Stufe darf kein zweites Mal steigen. Zwei heute richtig beantwortete Aufgaben mit unterschiedlichen Stufen behalten nach dem Neustart ihre jeweiligen Termine, etwa morgen und in sieben Tagen. Quiz und Karte in zwei Tabs atomar gegen denselben Stand aktualisieren. Ein objektiver Fehler hat am selben Tag Vorrang vor »Gewusst«. In beiden Reihenfolgen wird die Aufgabe morgen fällig. Alte Tabs dürfen gelöschte Daten nicht wiederherstellen. Jede fällige Aufgabe erscheint nur einmal in der Anfangsliste. Das Löschen des Lernverlaufs entfernt auch die zugehörigen Planungsdaten.
+**Abnahme.** Mit kontrollierter Uhr Tageswechsel, Sommerzeit, längere Pausen und mehrfaches Öffnen am selben Tag prüfen. Nach einem Stufenaufstieg die App schließen, erneut öffnen und dieselbe Aufgabe am selben Tag nochmals richtig beantworten. Die Stufe darf kein zweites Mal steigen. Zwei heute richtig beantwortete Aufgaben mit unterschiedlichen Stufen behalten nach dem Neustart ihre jeweiligen Termine, etwa morgen und in sieben Tagen. Quiz und Karte in zwei Tabs atomar gegen denselben Stand aktualisieren. Ein Fehler oder »Noch üben« hat am selben Tag Vorrang vor jeder positiven Rückmeldung. Auch nach späterem Erfolg im Durchgang bleibt die Aufgabe morgen auf Stufe eins fällig (T48). In beiden Reihenfolgen wird die Aufgabe morgen fällig. Alte Tabs dürfen gelöschte Daten nicht wiederherstellen. Jede fällige Aufgabe erscheint nur einmal in der Anfangsliste. Das Löschen des Lernverlaufs entfernt auch die zugehörigen Planungsdaten.
 
 **Erfolgskriterium.** Lernende finden an einem späteren Termin die fälligen Fragen und bearbeiten mindestens eine davon erneut.
 
@@ -409,9 +413,11 @@ Vor der Herausgabe ausdrücklich erläutern, dass bereits übertragene Lösungen
 
 **Umsetzung.** Den Ablauf als geordnete Folge aus Fragen und Folien modellieren. Die Position im Ablauf und die Nummer der bewertbaren Frage getrennt führen. Ältere Quizdateien ergeben eine reine Fragenfolge. Folien überspringen Lesephase, Abstimmung, Timer, Punkte und Lernstandsberechnung. Bei längeren Inhalten individuelles Scrollen erlauben. Vor dem Start prüfen, dass mindestens eine ausführbare Frage enthalten ist.
 
-**Abnahme.** Eine Einstiegsfolie, zwei aufeinanderfolgende Folien und eine Schlussfolie testen. Zwischen zwei Folien die Position unabhängig von der Antwortfreigabe speichern. Nach einem Reload erscheint derselbe Inhalt. Die letzte Antwort darf die Schlussfolie nicht überspringen. Ab 1.16 Folien auch im zeitgesteuerten Ablauf und in der Online-Veröffentlichung aus 4.1 zulassen. Beim Blättern und Wiederverbinden keine Antwortfrist starten. Erst die nächste geöffnete Timeboxed-Frage erhält ihre Frist. Bei drei Fragen und zwei Folien bleibt der Fragenzähler bei drei. Abschluss und Auswertung erfolgen genau einmal.
+**Abnahme.** Eine Einstiegsfolie, zwei aufeinanderfolgende Folien und eine Schlussfolie testen. Zwischen zwei Folien die Position unabhängig von der Antwortfreigabe speichern. Nach einem Reload erscheint derselbe Inhalt. Die letzte Antwort darf die Schlussfolie nicht überspringen. Ab 1.16 Folien auch im zeitgesteuerten Ablauf und in der Online-Veröffentlichung aus 4.1 zulassen. Beim Blättern und Wiederverbinden keine Antwortfrist starten. Erst die Antwortphase der nächsten Timeboxed-Frage startet deren Antwortfrist. Bei drei Fragen und zwei Folien bleibt der Fragenzähler bei drei. Abschluss und Auswertung erfolgen genau einmal.
 
 **Zeitgesteuerte Navigation (T38–T39).** Aufgabeninhalt erst mit der serverseitig gespeicherten Öffnung ausliefern. Eine ausdrücklich erlaubte Lesephase hat eine eigene Freigabe. Antwort und Timeout führen zum nächsten Inhalt, einschließlich jeder Zwischen- und Schlussfolie.
+
+**Persönliche Lesephase (T47).** In Timeboxed standardmäßig aus. Erst mit Unterstützung einer begrenzten, serverseitig gespeicherten Lesedauer anbieten. Nur der Fragenstamm und freigegebene Lesemedien erscheinen vorab. »Antwortphase starten« oder das Ende der Lesedauer startet die persönliche Antwortfrist. Ein Gerätewechsel verlängert keine Phase.
 
 **Erfolgskriterium.** Lehrende zeigen ein kurzes Fallbeispiel und wechseln zur zugehörigen Frage, ohne die Anwendung zu verlassen.
 
@@ -428,6 +434,8 @@ Vor der Herausgabe ausdrücklich erläutern, dass bereits übertragene Lösungen
 **Ablauf.** In »Meine Quiz« führt »Zum Selbststudium freigeben« zur Auswahl der Inhalte, Rückmeldung nach jeder Aufgabe oder am Ende und einem Ablaufdatum. Wiederholung, Lernkarten und Informationsfolien lassen sich bei geeigneten Inhalten einzeln freigeben. Die Vorschau zeigt genau, was Lernende erhalten. Der Host teilt einen Link oder QR-Code und kann die Freigabe später beenden. Teilnehmende wählen »Beginnen« oder »Auf diesem Gerät fortsetzen«. Bei Zustimmung zur Speicherung gilt die angezeigte Veröffentlichungsfrist für den Versuch, vorbehaltlich Widerruf. Ohne gültigen Nachweis nur bei offener Freigabe neu beginnen. Keine unbestätigten Antworten übernehmen. Lokale Daten bleiben jederzeit löschbar.
 
 **Veröffentlichung wiederholen (T40).** Den Verwaltungsnachweis vor dem Senden an den Auftrag binden. Geht die Antwort verloren, liefert ein autorisierter Wiederholungsversuch auch auf einer anderen App dieselbe Fassung, ohne zusätzlichen Speicherverbrauch oder Verlängerung der Freigabe.
+
+**Grenzen (T45–T46).** Aufträge nur innerhalb eines festen, serverseitig geprüften Zeitfensters wiederholen. Inhalt, Auswahl, Frist, Feedback und sämtliche Übungsrechte müssen übereinstimmen. Ein inhaltsfreier Sperrvermerk verhindert nach Löschung die erneute Anlage bis zum Ende des Fensters. Danach alte Aufträge ablehnen.
 
 **Umsetzung.** Eine eigenständige, versionierte Veröffentlichung aus freigegebenen Inhalten erzeugen. Bearbeitungsrechte, interne Notizen, Live-Daten und private Medienzugänge ausschließen. Lesezugang und Verwaltungsrecht separat absichern. Lösungen nur gemäß Rückmelderegel ausliefern. Den Fortschritt nach Zustimmung wie in 4.2 lokal speichern. Der Server prüft jede Lösungsfreigabe anhand des bestätigten Bearbeitungsstands. Ein lokaler Eintrag »abgeschlossen« genügt dafür nicht. Änderungen am Original erreichen Lernende erst über eine neue Fassung. Ablauf und Widerruf stoppen weitere Abrufe. Bereits gelesene Inhalte können lokal vorhanden bleiben.
 
@@ -517,7 +525,7 @@ Die frühere Hotspot-Story bleibt wegen der offenen Barrierefreiheitsfragen gesc
 
 ## Abnahme über die Phasen hinweg
 
-Die [Testmatrix T01–T40](docs/implementation/STORY-2.9-IMPLEMENTATION-PLAN.md#testmatrix) enthält die vollständigen Abläufe und erwarteten Ergebnisse. Für einen Pilot die Fälle der jeweils beteiligten Stories gemeinsam prüfen.
+Die [Testmatrix T01–T48](docs/implementation/STORY-2.9-IMPLEMENTATION-PLAN.md#testmatrix) enthält die vollständigen Abläufe und erwarteten Ergebnisse. Für einen Pilot die Fälle der jeweils beteiligten Stories gemeinsam prüfen.
 
 | Fälle   | Beobachtbares Ergebnis                                                                                                                                                                             |
 | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -535,6 +543,10 @@ Die [Testmatrix T01–T40](docs/implementation/STORY-2.9-IMPLEMENTATION-PLAN.md#
 | T35–T36 | Quizhistorien bleiben getrennt. Eine Wiederherstellung erneuert weder Vergaben noch Fristen.                                                                                                       |
 | T37–T39 | Nur vergleichbare Zeiten entscheiden Gleichstände. Aufgaben bleiben bis zur Freigabe geschützt, auch nach einem Timeout vor Folien.                                                                |
 | T40     | Nach Antwortverlust erzeugt die Wiederholung weder eine zweite Kopie noch zusätzliche Rechte.                                                                                                      |
+| T41–T42 | CSV und PDF zeigen denselben Durchlauf. Der Standardexport enthält keine Einzeldaten.                                                                                                              |
+| T43–T44 | Analyse, Wiederholungsquiz und Bewertung gehören zum richtigen Quizdurchlauf.                                                                                                                      |
+| T45–T46 | Gelöschte Freigaben bleiben gesperrt. Geänderte Optionen erfordern einen neuen Auftrag.                                                                                                            |
+| T47–T48 | Persönliche Lesefristen bleiben stabil. Widersprüchliche Lernergebnisse führen unabhängig von der Reihenfolge zum selben Termin.                                                                   |
 
 ## Entscheidungen vor der jeweiligen Umsetzung
 
