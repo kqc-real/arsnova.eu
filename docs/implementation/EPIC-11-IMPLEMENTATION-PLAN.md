@@ -6,7 +6,8 @@
 **Ziel:** Ein serverseitig geschützter Redaktionsbereich mit personalisierten Westermann-Verlagsaccounts, der sich beim Erstellen und Verwalten von Quizzen am bestehenden `/quiz`-Ablauf orientiert. Der Plan setzt auf die Wiederverwendung bestehender Funktionen und eine messbare Performance-Abnahme im Live-Betrieb.
 
 **Backlog-Bezug:** `Epic 11` in [`../../Backlog.md`](../../Backlog.md)  
-**Status:** Planungsdokument / vor Implementierung / Angebotsoption  
+**Status.** Beauftragung für Januar 2027 vorgesehen. Leistungsumfang und Zusatzpakete sind noch abzustimmen.
+
 **Abgrenzung:** Kein technischer Plattform-Admin (Epic 9), kein Lizenz-/Signaturmodell fuer geschuetzte Einzelimporte, keine zweite Live-Quiz-Infrastruktur.
 
 ---
@@ -35,6 +36,18 @@ Die **Abnahmekonfiguration** umfasst zwei App-Replikate (A und B) hinter Nginx m
 Für den ursprünglich geschätzten Redaktions- und Live-Start-Umfang sind **28–43 Personentage (PT)** angesetzt. Der Planwert liegt bei **35 PT**. Die Aufteilung steht in der [Aufwandsschätzung je Story](#aufwandsschätzung-je-story).
 
 ---
+
+## Gemeinsame Grundlagen mit Story 2.9 vor der Vergabe
+
+Die [Roadmap](../../ROADMAP.md#zusammenarbeit-mit-dem-redaktionsbackend), der [Vertragsabgleich zu Epic 11](../../Backlog.md#redaktion-2027) und der [Plan für Story 2.9](STORY-2.9-IMPLEMENTATION-PLAN.md#abstimmung-mit-dem-redaktionsbackend) beschreiben dieselben Schnittstellen. Vor der Beauftragung im Januar 2027 für jedes gemeinsame Arbeitspaket festhalten, wer es liefert, finanziert und abnimmt. Folgende Aufteilung ist empfohlen.
+
+| Verantwortungsbereich                     | Lieferung und Übergabe                                                                                                                                                                                                                                                                        |
+| ----------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Redaktion und Quiz-Editor (11.1 und 11.2) | Editor, Vorschau, `QuizExportSchema` und Validierung gemeinsam nutzen. `LocalQuizWorkspaceFacade` und `PublisherQuizWorkspaceFacade` trennen Speicherung und Zugriff. Alte und aktuelle JSON-Beispiele mit Quellfragen-IDs und Lernzielreferenzen als gemeinsame Vertragstests bereitstellen. |
+| Live-Start (11.3)                         | Abbildung auf `QuizUploadInput`, Validierung, Erstellungsbudgets und Live-Kopie für beide Startwege gemeinsam testen. Den Legacy-Historienabgleich ausschließlich beim freien Upload ausführen.                                                                                               |
+| Gemeinsames Durchlaufmodell               | Vor Phase 1 die Verträge in `libs/shared-types` und das Datenmodell abstimmen. Eine verantwortliche Stelle für Migration, Rückfallprüfung und Übergabe an beide Projekte benennen. Epic 11 benötigt den Durchlauf auch bei späterer Beauftragung von 2.9.                                     |
+| Verlagsbetrieb (11.4)                     | Die Redaktion exportiert eigene Vorlagen. Lehrkräfte exportieren zulässige Ergebnisse innerhalb der Durchlauffrist. Abnahme von Zugriff, Löschung und Wiederherstellung getrennt vom allgemeinen Durchlaufmodell ausweisen.                                                                   |
+| Individuelles Lernen (2.9 bis 2.9e)       | Die gemeinsame Live-Kopie und Auswertungslogik für Session-Modi nutzen. Die eigenständige Online-Veröffentlichung aus 2.9a kommt ohne Session und `QuizRun` aus. Persönliche Fristen, Übungspakete und Lernkarten bleiben eigene Aufträge.                                                    |
 
 ## Unterrichtsszenario – Vom Westermann-Material ins Klassenzimmer
 
@@ -141,6 +154,12 @@ Die bestehenden Quiz-Komponenten werden auf einen schmalen `QuizWorkspaceFacade`
 ### Gemeinsames Durchlaufmodell als Voraussetzung
 
 Vor Phase 1 den [gemeinsamen Vertrag mit Story 2.9](STORY-2.9-IMPLEMENTATION-PLAN.md#gemeinsames-durchlaufmodell) für `QuizRun` zugrunde legen. Der Verlagsstart legt den ersten Durchlauf zusammen mit der Live-Kopie an. Der Durchlauf trägt Herkunft, Fragenumfang, Aufbewahrungsregel und kanonischen Abschlusszeitpunkt. Ein späterer zulässiger Quizwechsel im selben Raum legt einen neuen Durchlauf an. Die Verlagsfristen laufen weiter für den ursprünglichen Durchlauf, auch bei erneut geöffneter Session oder einem Folgedurchlauf mit anderer Herkunft.
+
+### Herkunft, Version und Nutzungsrechte
+
+- **Inhaltsmodell.** Nach M1 und M2 aus den [Modellentscheidungen](../../Backlog.md#modellentscheidungen-für-die-roadmap) Quell-ID, Position und Wertung auseinanderhalten. Die Dokumentversion beschreibt das Austauschformat. `PublisherQuiz.revision` kennzeichnet dagegen den gespeicherten Stand einer Vorlage. Unbekannte Inhaltstypen vor dem Speichern oder Starten mit einer verständlichen Fehlermeldung ablehnen. Folien und weitere Übungsformate erst nach eigener Freigabe unterstützen.
+- **Bindung beim Start.** Für den empfohlenen stabilen Link beim ersten erfolgreichen Start die autorisierte Vorlage mit ihrer Revision konsistent lesen. Vorlagen-ID, Revision, Herkunft und Zuordnung der Quellfragen serverseitig an die unveränderliche Live-Kopie des Durchlaufs binden. Bei Wiederholung desselben Startversuchs den bereits gebundenen Stand verwenden. Die Berechtigungsprüfung bleibt erforderlich. Ein neuer, unabhängiger Start verwendet die dann gültige Revision.
+- **Weiterverwendung nach [M4](../../Backlog.md#modell-m4).** Der Link und ein gültiger Startnachweis erlauben den geschützten Live-Start. Weder der Link noch Host-Rechte erteilen Zugang zum Redaktionskonto oder eine Kopierfreigabe. Bei Verlagsmaterial und ungeklärter Herkunft die neuen Wege für abgeleitete Quiz, Transferentwürfe, lokale Vergleichsreihen, Selbststudium, Übungspakete und Karten serverseitig sperren. Dies gilt auch bei direkt aufgerufenen Verfahren und manipulierten Herkunftsangaben. Reguläre Redaktions- und Ergebnisexporte behalten ihre eigenen Rechte. Die Regel betrifft im System erkennbare Quellen. Sie setzt keine automatische Erkennung beliebiger Importdateien voraus.
 
 ### 1.1 Auth
 
@@ -384,6 +403,10 @@ Den Release-Kandidaten nach dem [Staging-Runbook](../operations/STAGING-COMPOSE.
 6. **Export- und Löschgrenzen (11.4).** Mit kontrollierter Serverzeit unmittelbar nach Quizende und kurz vor Ablauf der 24 Stunden über beide Apps als berechtigte Lehrkraft exportieren. Ab der Frist lehnen beide Apps reguläre Ergebniszugriffe ab. CSV, PDF, persönliche Auswertung, Historien- und kombinierte Exporte einschließlich Caches und verspäteter Exportjobs sowie Anfragen ohne Berechtigung prüfen. Spätestens 25 Stunden nach Quizende sind die nicht von einem Hold erfassten Ergebnisdaten und Projektionen gelöscht. Manuellen und automatischen Quizabschluss, erneuten Löschlauf und Restore aus einem älteren Stand prüfen.
 7. **Folgedurchlauf und offener Q&A-Kanal (11.3, 11.4).** Verlagsquiz A beenden und bei offenem Kanal ein eigenes Quiz B im selben Raum starten. Ein Versuch ohne erforderliche Instanzfreigabe verändert nichts. Nach zulässigem Start hat B eine eigene Durchlauf-ID und Auswertung. A behält seinen Abschlusszeitpunkt und die 24-/25-Stunden-Fristen. Verspätete Abstimmungen, Realtime-Meldungen oder der Löschlauf für A verändern B nicht. Im weiterhin offenen Q&A-Kanal bleiben Beitritt, Lesen, Schreiben und Moderation gemäß seiner eigenen Frist möglich.
 8. **Aktiver Legal Hold (11.4).** Einen Durchlauf mit bereits aktivem Hold bis über die 25-Stunden-Grenze prüfen. Reguläre Ergebniszugriffe enden nach 24 Stunden, Ergebnis-Caches werden entwertet. Nur die vom Hold erfassten autoritativen Daten bleiben erhalten. Den Hold aufheben oder ablaufen lassen und die Bereinigung im nächsten Löschlauf nachweisen. Außerdem einen parallel zur Löschung aktivierten Hold und eine Wiederherstellung mit inzwischen geändertem Hold-Stand prüfen.
+9. **Gemeinsamer Vertragstest T13 (11.1–11.4).** Mit zwei Redaktionskonten und einem gleichnamigen lokalen Quiz auf App A Revision 1 starten. Auf B die Fragen umordnen und Revision 2 speichern. Eine konkurrierende Speicherung mit Revision 1 muss scheitern. Den ersten Start auf B wiederholen und danach unabhängig neu starten. Erwartet werden genau zwei Durchläufe. Der erste behält Revision 1 und seine Lernzielzuordnungen, der zweite erhält Revision 2. Nach Konto- und App-Wechsel bleiben fremde Entwürfe, lokale Bibliothek und Yjs-Dokumente unverändert.
+10. **Weiterverwendung und Fristen.** Mit dem Verlagsstart einen Redaktionszugriff versuchen und die Herkunft im Client ändern. Der Server lehnt unberechtigte Zugriffe ab. Für jeden später hinzukommenden Transferweg aus 2.9a–e, 4.9 und 4.10 denselben Negativfall sowie eine erlaubte eigene Quelle prüfen. Die Fälle 6 bis 8 auch nach Wiederherstellung prüfen. Weder Transfer noch Wiederherstellung dürfen den Ergebniszugriff nach 24 Stunden erneuern oder die Löschung spätestens nach 25 Stunden verschieben. Ein aktiver Legal Hold schützt nur die betroffenen Daten vor Löschung.
+
+Die [Testmatrix zu Story 2.9](STORY-2.9-IMPLEMENTATION-PLAN.md#testmatrix) führt T13 als gemeinsamen Fall. Bei Epic 11 die vorhandenen Wege prüfen und den Nachweis für die spätere Abnahme wiederverwenden. Bei jedem neuen Weg dessen Rechteprüfung ergänzen. Der Mischlasttest von 2.9 mit 500 Clients hinter gemeinsamem NAT auf zwei Apps, die Verlagslastregression aus Fall 4 und der Kapazitätsnachweis für 100 Quizze mit je 30 Lernenden und einer Lehrkraft auf sechs App-Prozessen haben unterschiedliche Lastprofile und eigene Ergebnisse.
 
 Im Abnahmeprotokoll Image-Digest, Topologie, betroffene Upstreams, Testdatenumfang und Ergebnis je Prüffall festhalten. Protokoll und Testartefakte vor der Weitergabe um Zugangsdaten bereinigen. Die relevanten Vertrags-, Browser- und Deploy-Checks stehen in der [Testdokumentation](../TESTING.md).
 
@@ -561,7 +584,9 @@ Die vorliegende Basis umfasst den Replikatwechsel und den Lastvergleich mit zwei
 
 ### Zusätzliche Arbeitspakete
 
-Die folgenden Planungsspannen gelten zusätzlich zur Basis. Der gemeinsam genutzte Unterbau wird bei gemeinsamer Umsetzung von Story 2.9 und Epic 11 nur einmal angesetzt.
+Die folgenden Planungsspannen gelten zusätzlich zur Basis. Das gemeinsame Durchlaufmodell ist eine Voraussetzung für beide Projekte. Die 8–14 PT (Planwert 11 PT) einschließlich Migration und Rollback genau einmal zuordnen. Bei einem früheren Start von Epic 11 die Lieferung hier vereinbaren. Bei bereits abgenommenem Modell dessen Vertrags- und Migrationstests übernehmen und nur verbleibende Anpassungen kalkulieren. Die [Aufwandsschätzung für Story 2.9](STORY-2.9-IMPLEMENTATION-PLAN.md#aufwandsschätzung) setzt diese Vorleistung voraus.
+
+Vor Vergabe den Umfang der Verlagsfristen und des Sechs-App-Betriebs ausdrücklich festhalten. Die Basis allein deckt diese Anforderungen nicht ab. Für den empfohlenen stabilen Link die Revisionsbindung und den Startschutz bestätigen. JSON bleibt die Kalkulationsgrundlage. Excel, zusätzliche Medien und Exportschnittstellen separat anbieten.
 
 | Arbeitspaket                |       Spanne |  Planwert | Enthaltene Arbeiten                                                                                                                        |
 | --------------------------- | -----------: | --------: | ------------------------------------------------------------------------------------------------------------------------------------------ |
