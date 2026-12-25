@@ -71,11 +71,11 @@ Eigene Quiz liegen zunächst im Browser. Lehrende können sie als JSON sichern, 
 
 ## Verständnis im Gespräch prüfen
 
-Die erste Antwort zeigt, was die Gruppe zunächst denkt. Die zweite zeigt, welche Argumente während der Diskussion überzeugt haben. arsnova.eu macht beide Zeitpunkte für die Lehrperson und das Publikum vergleichbar.
+Die erste Abstimmung zeigt, wie die Gruppe eine Frage zunächst einschätzt. Die zweite macht sichtbar, wie sich die Antworten nach der Diskussion verändert haben. Welche Argumente dafür ausschlaggebend waren, kann die Lehrperson anschließend im Gespräch mit der Gruppe klären.
 
 ### Peer Instruction im Hörsaal
 
-1. **Selbst entscheiden.** Die Dozentin zeigt zunächst nur die Frage zur Bibliotheksstudie. Dann öffnet sie die Antwortmöglichkeiten. Alle stimmen für sich ab und können angeben, wie sicher sie sind.
+1. **Selbst entscheiden.** Die Dozentin zeigt zunächst nur die Frage zur Bibliotheksstudie. Dann öffnet sie die Antwortmöglichkeiten. Alle stimmen für sich ab. Hat die Dozentin die Selbsteinschätzung für diese Frage aktiviert, müssen die Studierenden vor dem Absenden angeben, wie sicher sie sich sind.
 2. **Begründungen austauschen.** Die Verteilung bleibt auf Wunsch verborgen. Die Gruppe diskutiert zwei Minuten lang, ob etwa die Studienmotivation sowohl Bibliotheksbesuche als auch Noten erklären könnte.
 3. **Erneut abstimmen.** Die zweite Runde verwendet dieselbe Frage. Anschließend zeigt die Projektion beide Verteilungen nebeneinander und, soweit freigegeben, wie viele Personen ihre Antwort geändert haben.
 4. **Auflösen.** Die Dozentin erläutert, welche Schlussfolgerungen die Daten zulassen. Bei Bedarf zeigt sie das vorige Ergebnis erneut oder lässt eine ungeeignete Frage aus.
@@ -158,7 +158,9 @@ Wettbewerbsfunktionen sind optional. Im freien Tempo zählt die Bearbeitung ohne
 
 ## Die nächste Sitzung planen
 
-Nach dem Quiz zeigt »Lernstand der Gruppe«, welche Aufgaben häufig falsch beantwortet wurden. Bei aktivierter Selbsteinschätzung erkennt die Lehrperson zusätzlich, wo viele Personen von einer falschen Antwort überzeugt waren. Das hilft bei der Entscheidung, welche Erklärung sich noch einmal lohnt.
+Vor dem Start kann die Lehrperson »Nach dem Quiz ein Wiederholungsquiz vorbereiten« wählen. Dafür braucht sie die Lernstandsauswertung. Im Preset »Seriös« ist diese standardmäßig ausgeschaltet. Die App bietet dann an, sie für diesen Durchlauf zu aktivieren. Lehnt die Lehrperson ab, bleiben ihre Einstellungen unverändert.
+
+Bei aktiver Auswertung zeigt »Lernstand der Gruppe« nach dem Quiz, welche Aufgaben häufig falsch beantwortet wurden. Wurde auch die Selbsteinschätzung abgefragt, erkennt die Lehrperson, wo viele Personen von einer falschen Antwort überzeugt waren. Mit dieser Auswertung kann sie auch ohne vorherige Auswahl ein Folgequiz vorbereiten.
 
 ### Vom Ergebnis zum Folgequiz
 
@@ -193,7 +195,9 @@ Lernende können während der Freigabe mit gültigem Versuchszugang fortsetzen. 
 
 ### Lernkarten und persönliche Wiederholungen
 
-Aus geeigneten Aufgaben entstehen Lernkarten. Auf der Vorderseite stehen Frage und benötigte Optionen. Die Rückseite zeigt nach bewusstem Aufdecken die Lösung und eine verfügbare Erklärung. »Noch üben« legt die Karte ans Ende des Stapels. »Gewusst« beendet sie für diesen Durchgang.
+Freigegebene Aufgaben können Lernende auch als Lernkarten üben. Auf der Vorderseite stehen Frage und benötigte Optionen. Die Rückseite zeigt nach bewusstem Aufdecken die Lösung und eine verfügbare Erklärung. Für eine offene Freitextfrage schreibt die Lehrperson selbst eine Mustererklärung und gibt die Karte ausdrücklich frei. Beiträge anderer Teilnehmender bleiben ausgeschlossen.
+
+»Noch üben« legt die Karte ans Ende des Stapels. »Gewusst« beendet sie für diesen Durchgang.
 
 Mit Zustimmung speichert das Gerät den Lernstand. »Heute fällig« bündelt Aufgaben aus mehreren Veranstaltungen. Nach Erfolgen wachsen die Abstände von einem auf drei, sieben und schließlich 14 Tage. Ein Fehler oder »Noch üben« setzt die Aufgabe für morgen auf die erste Stufe. Das gilt auch dann, wenn die nächste Antwort am selben Tag gelingt.
 
@@ -235,9 +239,11 @@ Lehrende verwalten eigene Materialien lokal und entscheiden über die Synchronis
 
 ### Separat geplanter Redaktionsbereich
 
-Verlage können Quiz in einem geschützten Redaktionsbereich erstellen, überarbeiten und in festgelegten Fassungen für den Live-Einsatz bereitstellen. Lehrkräfte starten über einen geschützten Link eine eigene Veranstaltung. Zwei Lehrkräfte können dieselbe Vorlage parallel einsetzen. Eine spätere Änderung in der Redaktion verändert keinen bereits laufenden Durchgang.
+Verlage pflegen ihre Quizvorlagen zentral in einem geschützten Redaktionsbereich. Ein stabiler Link führt zur jeweils aktuellen gespeicherten Fassung. Die Redaktion kann den Start mit einem Passwort oder Token schützen. Bei jedem eigenständigen Start entsteht eine eigene Live-Kopie. So können zwei Lehrkräfte dieselbe Vorlage parallel einsetzen. Spätere Änderungen der Redaktion lassen laufende Durchgänge unverändert.
 
-Die Startberechtigung erlaubt weder die Übernahme in die eigene Sammlung noch die Veröffentlichung zum Selbststudium oder eine dauerhafte Offline-Kopie. Für das geplante Verlagsmodell endet der reguläre Ergebniszugriff 24 Stunden nach dem jeweiligen Quizende. Die Löschung folgt spätestens nach 25 Stunden. Ein dokumentierter Löschaufschub kann die physische Löschung verschieben, ohne die regulären Leserechte zu verlängern.
+Die Startberechtigung umfasst die Live-Durchführung und die vorgesehene Unterrichtsauswertung. Für Verlagsmaterial sperrt arsnova.eu die Übernahme in die eigene Sammlung, abgeleitete Quiz und Transferentwürfe, lokale Lernzielvergleichsreihen, persönliche Wiederholungsübungen, Lernkarten, Selbststudiumslinks und dauerhafte Offline-Pakete.
+
+Für das geplante Verlagsmodell endet der reguläre Ergebniszugriff 24 Stunden nach dem jeweiligen Quizende. Die Löschung folgt spätestens nach 25 Stunden. Ein dokumentierter Löschaufschub kann die physische Löschung verschieben, ohne die regulären Leserechte zu verlängern.
 
 ### Der Zusammenhang
 

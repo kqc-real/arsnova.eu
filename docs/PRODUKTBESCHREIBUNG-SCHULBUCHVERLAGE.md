@@ -19,7 +19,7 @@ Ein Verlag ergänzt ein Kapitel seines Lehrwerks um ein interaktives Quiz. Die R
 
 ### Umfang dieser Ausgabe
 
-Diese Beschreibung zeigt das Produkt nach Fertigstellung des Redaktionsbackends im empfohlenen Erstumfang. Sie ist als Zielbild für Programmleitung, Redaktion und digitale Produktentwicklung formuliert. Gesondert zu vereinbarende Leistungen sind auf der letzten Seite ausgewiesen.
+Diese Beschreibung zeigt das Produkt nach Fertigstellung des Redaktionsbackends einschließlich der Ergebnisverwaltung für jeden Quizdurchlauf. Sie richtet sich an Programmleitung, Redaktion und digitale Produktentwicklung. Der Abschnitt »Einführung in die Produktlinie« grenzt den empfohlenen Lieferumfang von gesondert zu vereinbarenden Leistungen ab.
 
 ## Aus einem Kapitel wird ein Quiz
 
@@ -80,6 +80,8 @@ Die Redaktion verankert den Quizlink beispielsweise im digitalen Schulbuch, in d
 
 ### Was passiert bei einer Korrektur?
 
+Bei jedem eigenständigen Start über den stabilen Link legt arsnova.eu für den Durchlauf eine eigene Kopie der aktuell gespeicherten Fassung an.
+
 > **08.00 Uhr · Klasse 6a** startet mit der gespeicherten Fassung.\
 > **08.15 Uhr · Redaktion** präzisiert eine missverständliche Antwortoption und speichert das Quiz erneut.\
 > **08.30 Uhr · Klasse 6b** öffnet denselben Link und erhält die korrigierte Fassung. Die 6a beendet ihre begonnene Runde mit den ursprünglichen Aufgaben.
@@ -107,7 +109,9 @@ Die Lehrkraft kann die Klasse ohne persönliche Schülerkonten teilnehmen lassen
 
 ### Wenn das Schul-WLAN kurz aussetzt
 
-Mit dem vorhandenen Zugang können Lehrkraft und Lernende in den laufenden Raum zurückkehren. Die Steuerung zeigt den aktuellen Stand. Bereits bestätigte Antworten bleiben erhalten. Auch wenn beim Start die Verbindung abbricht, kann die Lehrkraft mit dem zugehörigen Wiederherstellungsnachweis ihren begonnenen Durchlauf wieder aufnehmen. Ein erneuter Versuch mit diesem Nachweis eröffnet keinen zweiten Quizraum.
+Nach einer kurzen Unterbrechung kehren Lehrkraft und Lernende mit ihrem jeweiligen persönlichen Zugang in den laufenden Raum zurück. Die Steuerung zeigt den aktuellen Stand. Bereits bestätigte Antworten bleiben erhalten.
+
+**Verbindungsabbruch beim Start.** Hat der Server den Raum bereits eröffnet, kann die Lehrkraft ihn mit ihrem persönlichen, zeitlich begrenzten Wiederherstellungsnachweis wieder erreichen. Der Verlagslink allein genügt dafür nicht. Eine Wiederholung desselben Startversuchs erzeugt keinen zweiten Raum. Nach Quizende oder einem Quizwechsel erlischt der Nachweis für diesen Start. Er gewährt keinen Zugriff auf das Folgequiz.
 
 ## Wer sieht welche Daten?
 
@@ -138,6 +142,8 @@ Für einen ersten Einsatz eignet sich ein Kapitel, zu dem bereits gute Aufgaben,
 
 ### Empfohlener Lieferumfang
 
+Die Basisleistung umfasst Redaktion und Live-Start. Für den Unterrichtsbetrieb empfehlen wir zusätzlich die getrennte Verwaltung der Quizdurchläufe mit den vereinbarten Zugriffs- und Löschfristen. Die folgende Übersicht enthält beide Leistungen.
+
 | Bereich        | Im beschriebenen Ausbau enthalten                                                                                                             |
 | -------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
 | Redaktion      | Persönliche Konten mit getrennten Beständen, Online-Editor, Vorschau, Speicherung, Konflikterkennung und Lernzielzuordnung.                   |
@@ -147,13 +153,15 @@ Für einen ersten Einsatz eignet sich ein Kapitel, zu dem bereits gute Aufgaben,
 
 ### Was der Verlag zusätzlich vereinbaren kann
 
-Excel-Austausch, eine Schnittstelle für den Gesamtexport, eine eigene Medienbibliothek, Audio und Video sowie mehrere Zugangstoken oder versionsgebundene Zusatzlinks sind gesonderte Erweiterungen. Auch eine gemeinsame Bearbeitung in Echtzeit oder ein mehrstufiges Lektorat mit Freigaberollen gehört nicht zum beschriebenen Erstumfang.
+Excel-Austausch, eine Schnittstelle für den Gesamtexport, eine eigene Medienbibliothek, Audio und Video sowie mehrere Zugangstoken oder versionsgebundene Zusatzlinks sind gesonderte Erweiterungen. Auch eine gemeinsame Bearbeitung in Echtzeit oder ein mehrstufiges Lektorat mit Freigaberollen gehört nicht zum empfohlenen Lieferumfang.
 
-Die Startberechtigung erlaubt der Lehrkraft die Durchführung im Unterricht. Sie umfasst keine Übernahme der Verlagsvorlage in eine private Quizsammlung und keine Weitergabe als Selbststudiumslink, Lernkartensatz oder dauerhaftes Offline-Paket.
+### Nutzungsrechte im Unterricht
+
+Die Lehrkraft darf das Quiz live durchführen und die Ergebnisse im vorgesehenen Rahmen auswerten. Die Redaktion behält die Kontrolle über die Originalvorlagen. Bei Verlagsquiz sind die Übernahme in die private Sammlung, abgeleitete Wiederholungsquiz, Entwürfe für Transferaufgaben und dauerhafte lokale Lernzielvergleichsreihen gesperrt. Auch persönliche Wiederholungsübungen, Lernkarten, Selbststudiumslinks und dauerhafte Offline-Pakete sind ausgeschlossen. Diese Beschränkungen gelten für Inhalte, die arsnova.eu als Verlagsmaterial erkennt.
 
 ### Vom Pilotkapitel zum breiten Einsatz
 
-Die Referenzplanung sieht zunächst sieben persönliche Redaktionskonten vor. Weitere Konten können eingerichtet werden. Für den Parallelbetrieb ist ein eigenes Lastprofil mit 100 Klassen zu je 30 Lernenden und einer Lehrkraft vorgesehen. Das entspricht 3.100 gleichzeitig aktiven Personen zuzüglich weiterer Präsentationsgeräte. Dieses Kapazitätsziel erfordert eine passende Betriebsumgebung und einen gesonderten Lastnachweis.
+Die Referenzplanung sieht zunächst sieben persönliche Redaktionskonten vor. Weitere Konten können eingerichtet werden. Für den Parallelbetrieb ist ein eigenes Lastprofil mit 100 Klassen zu je 30 Lernenden und einer Lehrkraft vorgesehen. Das entspricht 3.100 gleichzeitig aktiven Personen zuzüglich weiterer Präsentationsgeräte. Die Einrichtung der dafür vorgesehenen Betriebsumgebung und der Kapazitätsnachweis für 100 gleichzeitig arbeitende Klassen bilden ein gesondertes Leistungspaket.
 
 ---
 
