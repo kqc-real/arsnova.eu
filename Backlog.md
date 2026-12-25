@@ -4,6 +4,8 @@
 >
 > **Abhängigkeiten (Kernpfad):** Epic 0 → Epic 1 → Epic 2 → Epic 3 → Epic 4 → Epic 5 ✅
 >
+> **Roadmap-Planung.** Die Erweiterungen in Epic 1, 2, 4 und 8 ergänzen die datierten Bestandsaufnahmen. Für den jeweiligen Status gilt die folgende Story-Übersicht. Siehe [Modellentscheidungen](#modellentscheidungen-für-die-roadmap) und [Entwicklungspakete](ROADMAP.md#entwicklungspakete).
+>
 > **Nächster Fokus (Auswahl offener Stories):** **1.2ec–1.2ed** (Kurzantwort-Ausbau) und **2.9** (asynchrone Quiz-Modi, noch nicht beauftragt, kein Produktcode). **2.10**, **1.6c** und **8.10** sind abgeschlossen ✅. Die UX-Abnahme von **2.10** erfolgt durch den Product Owner — **1.14c**, **1.14d**, **8.9c**, **8.9d** und **Issue #456** sind einschließlich Multi-Cluster-Batching (`schemaVersion: 2`), `sessionClustersCache`, `sessionItemEmbeddingsCache`, Hintergrund-Pre-Warming, `clusterTopicLabelCache` und realer Produktionsmessungen auf der Zwei-Host-Architektur (`arsnova` + `arsnova-privat`) abgeschlossen ✅; **Epic 6** ist einschließlich der formalen WCAG-2.2-AA-Abnahme von **6.5** und der abgeschlossenen UX-Testreihen **6.6** umgesetzt ✅. **Lehre:** Greenfield-Demo **1.7a** in **3×45 Min.** — [`docs/didaktik/greenfield-demo-1-7a-vorlesung.md`](docs/didaktik/greenfield-demo-1-7a-vorlesung.md).
 >
 > **Weitere Parallelpfade:** Epic 9 ✅ (Admin: Inspektion, Löschen, Auszug für Behörden) · Epic 10 ✅ (MOTD / Plattform-Kommunikation — ADR-0018, `docs/features/motd.md`) · Epic 12 ✅ (Produktfeedback: **12.1–12.4 implementiert und am 2026-09-10 manuell abgenommen** — `docs/features/product-feedback.md`)
@@ -28,6 +30,8 @@
 | 1    | 1.2a  | Fragentypen: MC & SC                                                               | 🔴   | ✅ Fertig      |
 | 1    | 1.2b  | Fragentypen: Freitext & Umfrage                                                    | 🟡   | ✅ Fertig      |
 | 1    | 1.2c  | Fragentyp: Rating-Skala                                                            | 🟡   | ✅ Fertig      |
+| 1    | 1.2ca | Mehrfachbewertung auf gemeinsamer Skala                                            | 🟡   | ⬜ Offen       |
+| 1    | 1.2cb | Zweidimensionale Bewertung                                                         | 🟢   | ⬜ Offen       |
 | 1    | 1.2d  | Numerische Schätzfrage (eigener Typ, 2 Runden, Statistik)                          | 🟡   | ✅ Fertig      |
 | 1    | 1.2e  | Fragentyp: Kurzantwort / Short Answer mit Musterlösung                             | 🟡   | ✅ Fertig      |
 | 1    | 1.2ea | Kurzantwort: Textbewertung 2.0                                                     | 🟡   | ✅ Fertig      |
@@ -37,8 +41,10 @@
 | 1    | 1.2f  | Fragentyp: Hotspot auf Bild                                                        | 🟡   | 🚫 Geschlossen |
 | 1    | 1.2g  | Fragentyp: Zuordnung / Matching                                                    | 🟡   | ✅ Fertig      |
 | 1    | 1.2h  | Fragentyp: Reihenfolge / Sortieren                                                 | 🟡   | ✅ Fertig      |
+| 1    | 1.2ha | Prioritäten ohne Musterlösung ordnen                                               | 🟡   | ⬜ Offen       |
 | 1    | 1.2i  | Confidence Slider / Sicherheitsgrad mit Host-Auswertung                            | 🟡   | ✅ Fertig      |
 | 1    | 1.2j  | Fragentyp: Gruppierung / Kategorisierung                                           | 🟡   | ✅ Fertig      |
+| 1    | 1.2k  | Hundert Punkte verteilen                                                           | 🟢   | ⬜ Offen       |
 | 1    | 1.3   | Antworten & Lösungen                                                               | 🔴   | ✅ Fertig      |
 | 1    | 1.4   | Sitzungs-Konfiguration                                                             | 🟡   | ✅ Fertig      |
 | 1    | 1.5   | Local-First Speicherung                                                            | 🔴   | ✅ Fertig      |
@@ -58,12 +64,15 @@
 | 1    | 1.11  | Quiz-Presets                                                                       | 🟡   | ✅ Fertig      |
 | 1    | 1.12  | SC-Schnellformate                                                                  | 🟡   | ✅ Fertig      |
 | 1    | 1.13  | Quiz-Preview & Schnellkorrektur                                                    | 🟡   | ✅ Fertig      |
+| 1    | 1.13a | Ergebnisvorschau mit Beispieldaten                                                 | 🟡   | ⬜ Offen       |
 | 1    | 1.14  | Word Cloud (interaktiv + Export)                                                   | 🟡   | ✅ Fertig      |
 | 1    | 1.14a | Word Cloud 2.0 (echtes Layout + Premium-UX)                                        | 🟡   | ✅ Fertig      |
 | 1    | 1.14b | Word Cloud 2.6 (optionale spaCy-Glättung auf dem Single Host)                      | 🟡   | ✅ Fertig      |
 | 1    | 1.14c | Word Cloud 3.0 (semantischer Q&A-Themenmodus mit Open-Weight-Inferenzserver)       | 🟡   | ✅ Fertig      |
 | 1    | 1.14d | Word Cloud 3.1 (semantischer Freitext-Themenmodus, gleicher Encoder)               | 🟡   | ✅ Fertig      |
+| 1    | 1.14e | Freitextideen gemeinsam priorisieren                                               | 🔴   | ⬜ Offen       |
 | 1    | 1.15  | Preset-Konfiguration exportieren & importieren                                     | 🟢   | ✅ Fertig      |
+| 1    | 1.16  | Informations- und Arbeitsauftragsfolien                                            | 🟡   | ⬜ Offen       |
 | 2    | 2.1a  | Session-ID & Quiz-Upload                                                           | 🔴   | ✅ Fertig      |
 | 2    | 2.1b  | QR-Code                                                                            | 🟢   | ✅ Fertig      |
 | 2    | 2.1c  | Host-/Presenter-Zugang mit Session-Token härten                                    | 🔴   | ✅ Fertig      |
@@ -71,6 +80,7 @@
 | 2    | 2.3   | Präsentations-Steuerung                                                            | 🔴   | ✅ Fertig      |
 | 2    | 2.4   | Security / Data-Stripping                                                          | 🔴   | ✅ Fertig      |
 | 2    | 2.5   | Beamer-Ansicht / Presenter-Mode                                                    | 🔴   | ✅ Fertig      |
+| 2    | 2.5a  | Sichtbarkeit von Beteiligung und Ergebnissen                                       | 🟡   | ⬜ Offen       |
 | 2    | 2.6   | Zwei-Phasen-Frageanzeige (Lesephase)                                               | 🟡   | ✅ Fertig      |
 | 2    | 2.7   | Peer Instruction (zweite Abstimmung, Vorher/Nachher)                               | 🟡   | ✅ Fertig      |
 | 2    | 2.8   | Produktives Smartphone-Hosting für Live-Sessions                                   | 🔴   | ✅ Fertig      |
@@ -78,7 +88,11 @@
 | 2    | 2.9a  | Selbststudium über eine befristete Veröffentlichung                                | 🟡   | ⬜ Offen       |
 | 2    | 2.9b  | Persönlicher Lernfortschritt auf diesem Gerät                                      | 🟡   | ⬜ Offen       |
 | 2    | 2.9c  | Zeitversetzte Wiederholung freigegebener Aufgaben                                  | 🟡   | ⬜ Offen       |
+| 2    | 2.9d  | Persönliche Fehlerwiederholung                                                     | 🔴   | ⬜ Offen       |
+| 2    | 2.9e  | Lernkartenmodus für freigegebene Aufgaben                                          | 🟡   | ⬜ Offen       |
 | 2    | 2.10  | Paired Host: Presenter-Start, Smartphone-Pairing (UX/Security)                     | 🟡   | ✅ Fertig      |
+| 2    | 2.10a | Eingeschränkte Veranstaltungsrechte                                                | 🟢   | ⬜ Offen       |
+| 2    | 2.11  | Frei einsetzbarer Session-Timer                                                    | 🟡   | ⬜ Offen       |
 | 3    | 3.1   | Beitreten                                                                          | 🔴   | ✅ Fertig      |
 | 3    | 3.2   | Nicknames                                                                          | 🟡   | ✅ Fertig      |
 | 3    | 3.3a  | Frage empfangen                                                                    | 🔴   | ✅ Fertig      |
@@ -95,6 +109,8 @@
 | 4    | 4.6   | Bonus-Code für Top-Platzierungen                                                   | 🟡   | ✅ Fertig      |
 | 4    | 4.7   | Ergebnis-Export für Lehrende (anonym)                                              | 🟡   | ✅ Fertig      |
 | 4    | 4.8   | Session-Bewertung durch Teilnehmende                                               | 🟡   | ✅ Fertig      |
+| 4    | 4.9   | Wiederholungsquiz und Transferaufgaben                                             | 🔴   | ⬜ Offen       |
+| 4    | 4.10  | Lokale Lernzielvergleichsreihen                                                    | 🟡   | ⬜ Offen       |
 | 5    | 5.1   | Sound-Effekte                                                                      | 🟡   | ✅ Fertig      |
 | 5    | 5.3   | Hintergrundmusik                                                                   | 🟢   | ✅ Fertig      |
 | 5    | 5.4   | Belohnungseffekte                                                                  | 🟡   | ✅ Fertig      |
@@ -115,6 +131,9 @@
 | 8    | 8.2   | Fragen einreichen                                                                  | 🟢   | ✅ Fertig      |
 | 8    | 8.3   | Voting & Sortierung                                                                | 🟢   | ✅ Fertig      |
 | 8    | 8.4   | Moderation durch Lehrende                                                          | 🟢   | ✅ Fertig      |
+| 8    | 8.4a  | Kurzantworten und Antwortstatus                                                    | 🔴   | ⬜ Offen       |
+| 8    | 8.4b  | Schriftliche Antworten auf der Fragenwand                                          | 🔴   | ⬜ Offen       |
+| 8    | 8.4c  | Vertrauliche Antworten an die fragende Person                                      | 🟢   | ⬜ Offen       |
 | 8    | 8.6   | Q&A: Kontroversitäts-Score & Sortierung                                            | 🟡   | ✅ Fertig      |
 | 8    | 8.7   | Q&A: Sortierung »Klare Zustimmung« (Wilson-Score)                                  | 🟡   | ✅ Fertig      |
 | 8    | 8.8   | Tempo-Blitzlicht als Host-Option                                                   | 🟡   | ✅ Fertig      |
@@ -123,6 +142,7 @@
 | 8    | 8.9c  | Optionale generative Moderationszusammenfassung                                    | 🟢   | ✅ Fertig      |
 | 8    | 8.9d  | Selbstgehosteter Open-Weight-LLM-Server (Runtime-Baustein 1.14c/8.9c/#456)         | 🟢   | ✅ Fertig      |
 | 8    | 8.10  | Rückbau des kanallosen Standalone-Blitzlichts                                      | 🟡   | ✅ Fertig      |
+| 8    | 8.11  | Konfigurierbare Blitzlicht-Antworten                                               | 🟡   | ⬜ Offen       |
 | 9    | 9.1   | Admin: Sessions & Quiz-Inhalte inspizieren                                         | 🟡   | ✅ Fertig      |
 | 9    | 9.2   | Admin: Session/Quiz löschen (rechtlich)                                            | 🟡   | ✅ Fertig      |
 | 9    | 9.3   | Admin: Auszug für Behörden/Staatsanwaltschaft                                      | 🟡   | ✅ Fertig      |
@@ -160,6 +180,45 @@
 > **Legende Status:** ⬜ Offen · 🔨 In Arbeit · ✅ Fertig (DoD erfüllt) · 🚫 Geschlossen (nicht umgesetzt) · ❌ Blockiert
 >
 > **Statistik (aus der obigen Tabelle berechnet, 2026-12-04):** 🔴 Must: 34 · 🟡 Should: 77 · 🟢 Could: 14 = **125 Stories gesamt** (**115** ✅ Fertig · **0** 🔨 In Arbeit · **7** ⬜ Offen · **3** 🚫 Geschlossen)
+
+---
+
+## Modellentscheidungen für die Roadmap
+
+Diese Entscheidungen gelten für die geplanten Erweiterungen. Die [Roadmap](ROADMAP.md#entwicklungspakete) ordnet Nutzen und Reihenfolge ein. Hier stehen die fachlichen Verträge und Abnahmekriterien. Die Kennzeichnungen Must, Should und Could betreffen die Priorität. Eine offene Story ist noch kein Auftrag. Abgeschlossene Stories behalten ihren Status. Eine geänderte Regel gilt ab Einführung der jeweils verlinkten Erweiterung.
+
+### M1 · Quizinhalt und Fortschritt
+
+**Entscheidung vor der ersten Vertragsphase von Story 2.9.** Eine Quizfassung beschreibt eine geordnete Folge stabil identifizierter Inhalte. Der Typ bestimmt, ob ein Inhalt eine Frage oder eine Informationsfolie ist. Ein Durchlauf hält diese Reihenfolge fest. Die Inhaltsposition steuert Navigation und Wiederaufnahme. Die Fragennummer zählt Fragen, die Wertung berücksichtigt daraus nur bewertbare Aufgaben. Informationsfolien erhalten keine fingierten Antworten.
+
+**Folgen.** Der MVP von 2.9 verarbeitet weiterhin reine Fragenfolgen. [1.16](#story-116) ergänzt später Folien. Die persönliche Feedbackfreigabe richtet sich nach den erforderlichen Abgaben und der Feedbackregel. Die letzte Inhaltsposition allein genügt dafür nicht. Auch nach erledigter letzter Frage bleibt eine nachfolgende Schlussfolie erreichbar. Ein Wiedereinstieg öffnet denselben Inhalt der richtigen Fassung. Alte Quizdateien werden als Fragenfolge eingelesen. Editor, Vorschau, Import, Export und Sync erhalten Reihenfolge und Referenzen. Bei späterer Änderung einer Vorlage bleibt der laufende Durchlauf unverändert.
+
+### M2 · Lernaktivitäten und Auswertung
+
+**Entscheidung.** Gemeinsame fachliche Funktionen prüfen Eingabe, bewerten geeignete Aufgaben und stellen freigegebenes Feedback dar. Herkunft, Aufgaben-ID und Inhaltsversion identifizieren den Lerngegenstand. Der jeweilige Kontext bestimmt, wer abgeben darf, welche Rückmeldung sichtbar wird und wo das Ergebnis gespeichert wird.
+
+| Kontext                                               | Maßgeblicher Stand                                                        | Wirkung                                                                                                               |
+| ----------------------------------------------------- | ------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| Synchron und Self-Paced (2.9)                         | Serverseitig bestätigte Teilnahme und Durchlauf                           | Nur reguläre Abgaben erreichen Live-Wertung und Exporte. Bei Peer Instruction gilt die effektive Stimme.              |
+| Persönliche Wiederholung (2.9d) und Lernkarten (2.9e) | Ausdrücklich freigegebene Aufgaben und lokaler Übungsversuch              | Eigener Übungsfortschritt. Karten-Selbsteinschätzung getrennt von objektiver Korrektheit führen.                      |
+| Veröffentlichung (2.9a)                               | Eigene Fassung, Frist und serverseitiger Nachweis für geschützte Lösungen | Keine Live-Session. Lokale Daten allein schalten keine Lösungen frei.                                                 |
+| Wiederholungsplan (2.9b und 2.9c)                     | Freiwilliger Gerätespeicher je Aufgabenfassung                            | Ein gemeinsamer Termin je Lerngegenstand, höchstens ein Aufstieg am selben lokalen Tag über alle Übungsformen hinweg. |
+
+**Abnahme.** Dieselbe Aufgabe im Live-Quiz beantworten, erneut üben und als Karte ansehen. Bei gleicher Eingabe bleibt das fachliche Urteil gleich. Nur die Live-Abgabe beeinflusst Punkte und Bonus. Nach Widerruf einer Veröffentlichung gibt der Server keine neuen Lösungen aus. Die [Vertragsgrenzen des Implementierungsplans](docs/implementation/STORY-2.9-IMPLEMENTATION-PLAN.md#gemeinsame-quizlogik-und-getrennte-lebenszyklen) gelten weiter.
+
+### M3 · Moderation, Antwort und Sichtbarkeit
+
+**Entscheidung für [8.4a](#story-84a) bis [8.4c](#story-84c).** Drei unabhängige Fragen steuern die Darstellung.
+
+1. **Moderation.** Wartet die Frage, ist sie veröffentlicht, angepinnt, archiviert oder gelöscht? Die in 8.4 bisher mit dem Archivieren verbundene Kennzeichnung »Beantwortet« wird durch den fachlichen Antwortzustand ersetzt.
+2. **Antwort.** Öffentlich beantwortet ist eine Frage mit Kurzantwort oder veröffentlichtem Text. Beides kann gemeinsam vorliegen. Das Entfernen der letzten öffentlichen Antwort macht die Frage wieder offen. Eine private Rückmeldung verändert diesen Zustand nicht.
+3. **Sichtbarkeit.** Der Server bestimmt pro Zielgruppe, welche Frage und welche Antwort geliefert werden dürfen. Die Freigabe zur Projektion ist separat. Ein Pin allein gibt keinen Antworttext frei. Die Sichtbarkeit einer privaten Antwort bleibt bei Veröffentlichung ihrer Frage unverändert.
+
+**Abnahme.** Mit angepinnter, beantworteter Frage archivieren und wiederherstellen. Der Antwortzustand bleibt erhalten. Bei einem alten Archivdatensatz ohne Antwort bleibt er offen. Bei privaten Inhalten über Liste, Direktabruf, Ereignisse, Projektion, Zusammenfassung und Export prüfen, dass unberechtigte Personen weder Inhalt noch private Metadaten erhalten.
+
+### Gemeinsame Abnahme der Erweiterungen
+
+Zusätzlich zur Definition of Done je Story die betroffenen Pfade in Host-, Präsentations- und Teilnahmeansicht sowie auf dem Smartphone prüfen. Bedienung per Tastatur, Fokus nach Erfolg und Fehler, Screenreader, Reflow, Kontrast, reduzierte Bewegung und alle fünf Sprachen berücksichtigen. Für schreibende Live-Aktionen Berechtigungen, ungültige Daten, Doppelsenden, Reload, Wiederverbindung, Ablauf und Wechsel des Replikats prüfen. Für betroffene Live-Pfade die Lastannahme mit mindestens 500 Geräten hinter gemeinsamer öffentlicher IP beibehalten. Bei neuen Formaten auch Altdateien, Import, Export und Sync prüfen. Tests an den gemeinsamen Verträgen und den betroffenen Backend- und Frontend-Pfaden ergänzen.
 
 ---
 
@@ -407,6 +466,22 @@ Eine Story gilt als **fertig**, wenn **alle** folgenden Kriterien erfüllt sind:
     - RATING-Fragen werden **nicht** gescored (wie SURVEY) — 0 Punkte, kein `isCorrect`.
     - **Ergebnis-Visualisierung:** Histogramm (Balkendiagramm der Häufigkeiten pro Stufe) + Durchschnittswert + Standardabweichung.
     - Prisma: Neues Feld `Vote.ratingValue Int?` für den gewählten Skalenwert. Neues Feld `Question.ratingMin`, `Question.ratingMax`, `Question.ratingLabelMin`, `Question.ratingLabelMax`.
+- **Story 1.2ca (Mehrfachbewertung auf gemeinsamer Skala)** · 🟡 ⬜ Offen. Als Lehrperson möchte ich mehrere Lernziele auf derselben Skala einschätzen lassen, damit ich gezielt auf Unsicherheiten reagieren kann.
+  - <a id="story-12ca"></a>**Bezug.** [Roadmap 2.6](ROADMAP.md#vorhaben-26) · 1.2c, 4.4 und 4.8.
+  - **Akzeptanzkriterien:**
+    - Auf Basis von 1.2c mehrere Aussagen mit stabilen IDs und gemeinsamen Endpunkten anlegen. Eine einzelne Rating-Frage behält ihren bisherigen Vertrag. Optional je Aussage »Kann ich noch nicht beurteilen« erlauben. Die kurze Session-Bewertung aus 4.8 bleibt separat.
+    - Auf großen Bildschirmen gemeinsame Skalenköpfe verwenden. Auf Smartphones pro Aussage eine beschriftete Gruppe mit beiden Endpunkten ohne horizontales Scrollen anzeigen. Tastatur und Screenreader müssen Aussage und Wert zusammen vermitteln.
+    - Alle Aussagen gemeinsam abgeben. Pro ID genau einen gültigen Wert oder eine erlaubte Enthaltung prüfen. Fehlend, null als zulässiger Zahlenwert und explizite Enthaltung unterscheiden. Bei Fehlern zur ersten unvollständigen Zeile führen und andere Werte erhalten.
+    - Pro Aussage Verteilung, gültige Basis, Enthaltungen und bei ordinaler Skala den Median aus gültigen Werten zeigen. Bei ausschließlich Enthaltungen »Keine Bewertung« ausgeben. Keine Quizpunkte oder Vermischung mit gemessener Leistung.
+    - Nach Umordnen, Import und Wiederaufnahme bleiben Werte der richtigen Aussage zugeordnet. Mit gemischten Enthaltungen, fehlenden Pflichtwerten, doppelten IDs und alten Rating-Dateien testen.
+- **Story 1.2cb (Zweidimensionale Bewertung)** · 🟢 ⬜ Offen. Als moderierende Person möchte ich Vorschläge nach zwei Merkmalen bewerten lassen, damit die Gruppe zum Beispiel Nutzen und Aufwand gemeinsam betrachten kann.
+  - <a id="story-12cb"></a>**Bezug.** [Roadmap 3.4](ROADMAP.md#vorhaben-34) · 1.2c, 1.2ca und 4.4.
+  - **Akzeptanzkriterien:**
+    - Vor Umsetzung einen Anwendungsfall belegen, der die gemeinsame Lage beider Werte benötigt. Pro Achse Namen, Richtung und beide Endpunkte festlegen. Zunächst zwei Skalen von 1 bis 5 verwenden.
+    - Auf Smartphones zwei vollständig beschriftete Skalen je Vorschlag als primäre Eingabe anbieten. Ein optionaler Punkt im Raster steuert dieselben Felder. Beide Wege müssen bei gleicher Wahl exakt dasselbe Wertepaar liefern.
+    - Vor Abgabe alle Paare als Liste kontrollieren lassen. Unvollständige Paare, doppelte Vorschläge, fremde IDs und Werte außerhalb der Skala zurückweisen. Kein voreingestellter Mittelpunkt zählt als abgegebene Antwort.
+    - Je Vorschlag die Position aus beiden Medianen zeigen. Die Verteilung der tatsächlichen Paare als Raster und Tabelle bereitstellen. Überlagerte Vorschläge einzeln über die Legende erreichen. Achsen, Richtung und Bezugszahlen im Export erhalten.
+    - Vier Ecken, invertiert dargestellte Bildschirmhöhe, gerade Stichprobengröße und leere Auswertung prüfen. Die Darstellung funktioniert ohne Farbunterscheidung und ohne räumliche Zeigegeste. Keine Quizwertung.
 - **Story 1.2d (Numerische Schätzfrage – eigener Fragentyp mit Zwei-Runden-Flow und Statistik):** 🟡 Als Lehrperson möchte ich **numerische Schätzfragen** stellen können, bei denen ich **Zahlentyp** (ganzzahlig / Dezimal mit maximaler Nachkommastellenanzahl), **Referenzwert** und **Toleranzband** für die Wertung „richtig“ vorgebe; optional mit **zwei Abstimmungsrunden** inkl. Diskussionsphase (analog Peer Instruction). Als Host möchte ich nach Freigabe der Ergebnisse eine **beamer-taugliche Visualisierung** und eine **detaillierte statistische Auswertung beider Runden** sehen – **ohne** vorherigen Herdeneffekt durch Live-Verteilungen.
   - **Akzeptanzkriterien:**
     - **Eigener Fragentyp auf gemeinsamer Numerik-Basis:** Neuer Fragentyp `NUMERIC_ESTIMATE` in `@arsnova/shared-types` (Zod) und Quiz-Editor. Die **numerische Bewertungslogik** für Parsing, Komma/Punkt-Normalisierung, Toleranzarten und Grenzfälle wird **nicht** als zweite parallele Engine neu erfunden, sondern baut nach Möglichkeit auf der **gemeinsamen numerischen Bewertungsbasis aus Story 1.2eb** auf.
@@ -519,6 +594,7 @@ Eine Story gilt als **fertig**, wenn **alle** folgenden Kriterien erfüllt sind:
     - **Smoke-/Regression-Checks:** Bestehende fokussierte Tests und Smoke-Flows für `SHORT_TEXT` werden so erweitert, dass Multiword-, Preview- und Ergebnispfade abgesichert sind.
   - **Abhängigkeiten:** Story **1.2e**, Story **1.2ea**, Story **1.2eb**, Story **1.2ec**, Story **2.4**, Story **4.1**, Story **4.4**, Story **6.2**.
 - **Story 1.2f (Fragentyp: Hotspot auf Bild):** 🚫 **Geschlossen – wird nicht umgesetzt.** Die visuelle und positionsabhängige Interaktion kann für blinde und motorisch eingeschränkte Nutzer:innen nicht gleichwertig zugänglich gestaltet werden und passt daher nicht zum Anspruch von arsnova.eu auf WCAG-2.2-AA-konforme, inklusive Fragetypen.
+  - <a id="story-12f"></a>**Abgrenzung.** [Roadmap 3.1](ROADMAP.md#vorhaben-31) bleibt eine zurückgestellte UX-Frage. Erst bei nachgewiesener fachlicher Gleichwertigkeit einer zugänglichen Alternative kann eine separate Story vorgeschlagen werden. 1.2f bleibt geschlossen.
   - **Historische Spezifikation (nicht zur Umsetzung):** Als Lehrperson möchte ich **Hotspot-Fragen auf Bildern** stellen können, damit Teilnehmende eine **Position oder Region auf einem Bild** markieren können, z. B. in Karten, Diagrammen, anatomischen Abbildungen, Fotos oder technischen Skizzen. Als Host möchte ich nach der Ergebnisfreigabe eine **aggregierte, beamer-taugliche Visualisierung** der Klicks/Taps sehen, um typische Fehlwahrnehmungen und Cluster schnell zu erkennen – **ohne** dass während der laufenden Antwortphase ein Herdeneffekt entsteht.
   - **Ehemalige Akzeptanzkriterien:**
     - **Neuer Fragentyp:** Neuer Typ `IMAGE_HOTSPOT` (oder fachlich gleichwertige Benennung) in `@arsnova/shared-types`, klar getrennt von textbasierten Antwortformaten.
@@ -596,6 +672,14 @@ Eine Story gilt als **fertig**, wenn **alle** folgenden Kriterien erfüllt sind:
     - **Tests:** Es gibt Tests für Editor-Validierung, stabile Shuffle-Logik, korrekte/falsche Reihenfolgen, Aggregation häufiger Vertauschungen, Data-Stripping sowie Import/Export.
     - **i18n (ADR-0008):** Alle neuen UI-Strings in **de, en, fr, es, it**.
   - **Abhängigkeiten:** Story **1.3** (Bewertungslogik), Story **1.7** (Markdown/KaTeX in Elementtexten), Story **2.4** (Data-Stripping), Story **3.3a/b** (Teilnehmenden-Flow), Story **4.1** / **4.4** (Scoring & Ergebnisvisualisierung), Story **6.5** (A11y, da Reorder-Interaktion dafür besonders sensibel ist).
+- **Story 1.2ha (Prioritäten ohne Musterlösung ordnen)** · 🟡 ⬜ Offen. Als teilnehmende Person möchte ich Themen in meine persönliche Reihenfolge bringen, damit die Gruppe gemeinsame Prioritäten erkennt.
+  - <a id="story-12ha"></a>**Bezug.** [Roadmap 3.2](ROADMAP.md#vorhaben-32) · 1.2h, 1.2b und 4.4.
+  - **Akzeptanzkriterien:**
+    - Nach bestätigtem Bedarf im Editor zwischen richtiger Abfolge und persönlicher Priorisierung wählen. Bestehende Sortierfragen behalten Soll-Reihenfolge und Bewertung. Für Prioritäten weder Musterlösung noch Korrektheitsmarkierung oder Quizpunkte anlegen.
+    - Sortieroberfläche aus 1.2h mit Ziehen, Aufwärts- und Abwärtsaktionen wiederverwenden. Neue Position und Rang ansagen, Fokus am bewegten Eintrag halten. Auch unveränderte Anfangsreihenfolgen ausdrücklich bestätigen.
+    - Jede aktive Option genau einmal verlangen. Fehlende, doppelte und fremde IDs abweisen. Nach unterbrochener Übermittlung sicherstellen, dass nur eine vollständige Rangfolge je Teilnahme zählt.
+    - Bei n Optionen erhält Platz eins n − 1 Prioritätspunkte, jeder weitere Platz einen weniger bis null. Summen absteigend, Gleichstände mit gleichem Rang, Erstplatzierungen und gültige Basis ausgeben. Berechnung in der Hilfe erklären.
+    - Für A–B–C und C–B–A erhalten alle Optionen je zwei Prioritätspunkte. A und C haben je eine Erstplatzierung. Prüfen, dass weder Leaderboard noch persönliche Punktzahl verändert werden.
 - **Story 1.2i (Confidence Slider / Sicherheitsgrad mit Host-Auswertung):** ✅ Als Lehrperson möchte ich bei **bewertbaren Fragen** zusätzlich den **Sicherheitsgrad** der Teilnehmenden erfassen können, damit ich nicht nur richtige und falsche Antworten sehe, sondern auch **selbstsicher falsche** Antworten und damit verbundene **Misskonzepte** erkenne. Als Host möchte ich nach der Ergebnisfreigabe eine **eigene Confidence-Auswertung** sehen, die Antwortverhalten und Sicherheit sinnvoll zusammenführt. — Siehe [`docs/features/confidence-slider.md`](docs/features/confidence-slider.md).
   - **Akzeptanzkriterien:**
     - **Kein eigener Fragentyp, sondern Zusatzfunktion:** Confidence ist eine **optionale Frage-Einstellung** für bewertbare Formate. Im ersten Schritt mindestens unterstützt für `SINGLE_CHOICE`, `MULTIPLE_CHOICE`, `SHORT_TEXT` und `NUMERIC_ESTIMATE`; die Modellierung soll spätere Nutzung für weitere bewertbare Typen (z. B. `IMAGE_HOTSPOT`, `MATCHING`, `ORDERING`) nicht verbauen.
@@ -648,6 +732,14 @@ Eine Story gilt als **fertig**, wenn **alle** folgenden Kriterien erfüllt sind:
     - **Baugleiche Frontend-Komponenten (`apps/frontend`):** `MATCHING` und `CATEGORIZATION` teilen sich dieselbe barrierefreie `ItemSelectionRowComponent` (Label + `MatSelect` + ARIA-Status + automatischer Fehlerfokus).
     - **Einheitliches Host-Widget (`apps/frontend`):** Wiederverwendbare `PresenterDistributionMatrixComponent` für die fehler-fokussierte Visualisierung von Verwechslungen, Inversionen und Fehlkategorisierungen nach Ergebnisfreigabe.
     - **Empfohlene Entwicklungsreihenfolge:** `1.2h (ORDERING)` → `1.2g (MATCHING)` → `1.2j (CATEGORIZATION)` reduziert den Gesamtaufwand der Folgestories um ca. 50–60 %.
+- **Story 1.2k (Hundert Punkte verteilen)** · 🟢 ⬜ Offen. Als Lehrperson möchte ich ein festes Budget verteilen lassen, damit die Gruppe ausdrücken kann, wie stark sie einzelne Themen gewichtet.
+  - <a id="story-12k"></a>**Bezug.** [Roadmap 3.3](ROADMAP.md#vorhaben-33) · 1.2b, 1.2d und 1.2eb.
+  - **Akzeptanzkriterien:**
+    - Vor Umsetzung konkreten Bedarf für Gewichtungen dokumentieren. Im Editor mehrere Optionen mit stabilen IDs anlegen. Die numerische Eingabe wiederverwenden. Ein Budget ist eine unbewertete Verteilung und braucht keine Zielzahl oder Toleranz.
+    - Pro Option ein Zahlenfeld mit Plus- und Minustasten anbieten. Restbudget auch bei geöffneter Tastatur sichtbar halten. Überziehungen verständlich melden. Andere Werte nur bei »Gleich verteilen« und »Zurücksetzen« verändern.
+    - Bei Gleichverteilung den unteilbaren Rest in sichtbarer Reihenfolge vergeben und das Ergebnis vor Abgabe zeigen. Serverseitig jede ID genau einmal, ganzzahlige Werte von 0 bis 100 und exakt 100 insgesamt prüfen. Bei Fehler oder Verbindungsabbruch Entwurf erhalten.
+    - Durchschnittliche Zuteilung je Option und Zahl vollständiger Abgaben anzeigen. Für ganzzahlige Prozentanzeigen nach dem Abrunden Restpunkte an die größten Bruchteile vergeben, bei Gleichstand nach Optionsreihenfolge. Ohne Abgaben keine Mittelwerte zeigen.
+    - 100/0/0 und 34/33/33 annehmen. Summen 99 und 101, negative Zahlen, Dezimalwerte und doppelte Schlüssel abweisen. Das Budget bleibt aus den Quizpunkten, Ranglisten und Bonuscodes ausgeschlossen.
 - **Story 1.3 (Antworten & Lösungen):** 🔴 Als Lehrperson möchte ich Antwortmöglichkeiten definieren und korrekte Antworten markieren können.
   - **Akzeptanzkriterien:**
     - Antworten können hinzugefügt, bearbeitet und gelöscht werden.
@@ -877,6 +969,14 @@ Eine Story gilt als **fertig**, wenn **alle** folgenden Kriterien erfüllt sind:
       - Wenn keine Probleme: ✅ „Alle Fragen valide — bereit zum Live-Schalten".
     - Das Feature ist rein clientseitig (kein Server-Roundtrip).
     - Abhängigkeiten: Story 1.7 (Markdown/KaTeX), Story 1.2a–c (Fragentypen), Story 1.5 (Local-First).
+- **Story 1.13a (Ergebnisvorschau mit Beispieldaten)** · 🟡 ⬜ Offen. Als Lehrperson möchte ich vor dem Start die Abstimmung und typische Ergebnisse sehen, damit ich Darstellungsprobleme rechtzeitig korrigieren kann.
+  - <a id="story-113a"></a>**Bezug.** [Roadmap 1.6](ROADMAP.md#vorhaben-16) · 1.13, 2.5, 2.5a, 2.7 und 4.4.
+  - **Akzeptanzkriterien:**
+    - Die bestehende Vorschau um Teilnahme, Projektion und Ergebnisansicht erweitern. Auch in der Blitzlicht-Konfiguration anbieten. »Vorschau · Beispieldaten« bleibt selbst im Vollbild sichtbar. Lösungshinweise der Korrekturansicht dürfen die simulierte Teilnahme nicht verfälschen.
+    - Je nach Format null Stimmen, Gleichstand, deutliche Mehrheit und zwei Runden bereitstellen. Unpassende Fälle ausblenden. Bei Freitext ausschließlich neutrale Beispiele zeigen. Dieselbe Eingabe und dasselbe Szenario liefern reproduzierbare Ergebnisse.
+    - Reguläre Komponenten mit lokalen Beispieldaten verwenden. Balken, Prozente, Nenner und Wechsel aus denselben fiktiven Abgaben berechnen. Bei null Stimmen leere Balken zeigen. Sichtbarkeitsoptionen aus 2.5a berücksichtigen.
+    - Ohne Session, Live-Votes, Analysedaten oder Bonuscodes auskommen. Ein expliziter Wechsel zum Live-Start verwirft alle Beispieldaten. Beim Schließen der Vorschau Editorposition, Fokus und Eingaben wiederherstellen.
+    - Mit langen Beschriftungen, Formeln und ausgeblendeten Zahlen auf Smartphone und Desktop prüfen. Szenarien als reproduzierbare Grundlage für Dokumentation und visuelle Regressionstests bereitstellen.
 - **Story 1.14 (Word Cloud – interaktiv + Export):** 🟡 Als Lehrperson möchte ich Freitext-Antworten als interaktive Word-Cloud sehen und die Auswertung exportieren können, damit ich auf Mentimeter-Niveau präsentieren und Ergebnisse für Nachbereitung oder Lehrevaluation nutzen kann.
   - **Akzeptanzkriterien:**
     - **Interaktive Word-Cloud:** In Beamer-Ansicht (Story 2.5) und Host-Steuerung wird bei FREETEXT-Fragen mit mindestens einer Antwort eine Word-Cloud angezeigt; Begriffe werden nach Häufigkeit skaliert, Stopwörter sind produktseitig fest und sprachsensitiv ausgeblendet.
@@ -1050,6 +1150,14 @@ Eine Story gilt als **fertig**, wenn **alle** folgenden Kriterien erfüllt sind:
     - Hotpath-Isolation und Contract-Tests analog 1.14c; Produktdoku [`word-cloud-semantic.md`](docs/features/word-cloud-semantic.md) um den Freitext-Kanal ergänzt.
   - **Nicht-Ziele:** Q&A-Pipeline umbauen, eigener Labelpfad nur für Freitext, neuer Sidecar oder Kill-Switch, Sentiment-Scoring einzelner Teilnehmender, automatische Neuberechnung pro Tastendruck, SaaS-Fallback. Die frühere Ausnahme »kein LLM-Label« und das Nicht-Ziel Presenter-Freitext-Themen sind seit 2026-10-13 aufgehoben: der gemeinsame Namen-Schritt steht in Story 1.14c Stufe 2, und der Presenter zeigt die vom Host aktivierte Wolke an und kann die Freitext-Wolke mit Host-Berechtigung zusätzlich selbst analysieren.
   - **Abhängigkeiten und kanonische Quellen:** Story 1.14/1.14a/1.14b/1.14c Stufe 1, Story 4.5, Story 6.5, ADR-0012, ADR-0013, ADR-0025, [`word-cloud-semantic.md`](docs/features/word-cloud-semantic.md), [`WORD-CLOUD-3.0-STORY-VORSCHLAG.md`](docs/implementation/WORD-CLOUD-3.0-STORY-VORSCHLAG.md).
+- **Story 1.14e (Freitextideen gemeinsam priorisieren)** · 🔴 ⬜ Offen. Als Lehrperson möchte ich die Gruppe nach einer Ideensammlung über die wichtigsten Themen abstimmen lassen, damit auch selten genannte Anliegen zum Zug kommen.
+  - <a id="story-114e"></a>**Bezug.** [Roadmap 2.5](ROADMAP.md#vorhaben-25) · 1.14d, 4.5, 8.3 und 8.9a.
+  - **Akzeptanzkriterien:**
+    - Nach der Sammlung freigegebene Beiträge prüfen, Vorschläge des Themenmodus zusammenführen oder trennen und einzelne Beiträge übernehmen. Seltene Ideen bleiben erreichbar. Auch ohne Encoder oder bei Timeout muss eine manuelle Liste möglich sein.
+    - Vor dem Start anonymisierte Texte, Auswahl und Budget bestätigen. Liste mit stabilen IDs und Version einfrieren. Bei sensiblen Inhalten stoppen und eine bereinigte Fassung ausdrücklich neu starten. Stimmen der alten Fassung nicht übertragen.
+    - Pro Teilnahme höchstens eine Stimme je Idee und insgesamt höchstens das kleinere Limit aus Budget und Anzahl der Ideen zulassen. Die Auswahl gemeinsam bestätigen. Doppelte IDs, alte Versionen und Budgetüberschreitung serverseitig abweisen. Wiederholte Übermittlung zählt nur einmal.
+    - Zwischenstände standardmäßig verbergen. Nennungshäufigkeit, Prioritätsstimmen und spätere Verständnisabfrage getrennt ausweisen. Gleichstände sichtbar lassen. Keine Quizpunkte vergeben. Projektion und Export enthalten nur freigegebene Texte.
+    - Der Moderationskompass darf eine Verständnisfrage vorschlagen. Erst die Lehrperson bestätigt Text und Start. Mit zwei Ideen bei Budget drei, einem selten genannten Sieger und einem Reconnect nach Abgabe prüfen.
 - **Story 1.15 (Preset-Konfiguration exportieren & importieren):** 🟢 Als Lehrperson möchte ich meine Preset-Konfiguration (Seriös/Spielerisch inkl. aller Optionen) als Datei exportieren und auf einem anderen Gerät/Browser importieren können, damit ich meine Einstellungen geräteübergreifend nutzen kann — ohne Account und ohne serverseitige Speicherung.
   - **Motivation:** Presets werden im `localStorage` des Browsers gespeichert und sind damit an ein Gerät bzw. einen Browser gebunden. Für Lehrende, die zwischen Laptop und Tablet wechseln, geht die individuelle Konfiguration verloren. Diese Story bietet eine einfache, Zero-Knowledge-konforme Lösung.
   - **Akzeptanzkriterien:**
@@ -1059,6 +1167,15 @@ Eine Story gilt als **fertig**, wenn **alle** folgenden Kriterien erfüllt sind:
     - Export und Import erfolgen rein clientseitig (kein Server-Roundtrip) — Zero-Knowledge-Prinzip bleibt gewahrt.
     - Das Export-Format enthält eine Schema-Version (`presetExportVersion`), um spätere Migrationen zu ermöglichen.
   - **Abgrenzung zu Story 1.6b:** Story 1.6b synchronisiert Presets automatisch über Yjs (erfordert aktive Sync-Verbindung). Story 1.15 ist eine manuelle, dateibasierte Lösung, die ohne Netzwerk funktioniert und auch über Browsergrenzen (Chrome → Firefox) hinweg nutzbar ist.
+
+- **Story 1.16 (Informations- und Arbeitsauftragsfolien)** · 🟡 ⬜ Offen. Als Lehrperson möchte ich Fallbeispiele und Arbeitsaufträge zwischen Quizfragen einfügen, damit die Gruppe dem Zusammenhang auf Beamer und Smartphone folgen kann.
+  - <a id="story-116"></a>**Bezug.** [Roadmap 2.2](ROADMAP.md#vorhaben-22) · 1.7, 1.7a, 1.8, 1.9, 1.13, 2.3 und 2.9.
+  - **Akzeptanzkriterien:**
+    - Im Editor »Folie hinzufügen« anbieten. Titel, Markdown, KaTeX, Links und Bilder gemäß 1.7a mit Alternativtext unterstützen. Leere Inhalte abweisen. Verschieben, Duplizieren mit neuer ID und Vorschau für lange Inhalte ermöglichen.
+    - Inhaltsposition und Fragennummer getrennt führen. Alte Quizdateien als reine Fragenfolge lesen. Beim Export, Import und Sync Reihenfolge und Referenzen erhalten. Bei unbekannten Inhaltstypen vor Datenverlust warnen. Zum Quizstart mindestens eine ausführbare Frage verlangen.
+    - In synchronen Sessions steuern Host und autorisierte Fernsteuerung den Wechsel. In Self-Paced und Selbststudium blättern Teilnehmende selbst weiter. Die Projektion bleibt passiv. Vor- und Zurückblättern darf keine bereits abgegebene Antwort erneut öffnen.
+    - Folien lösen weder Lese- oder Antworttimer noch Abgaben, Punkte oder Peer-Instruction-Runden aus. Eine Folie erhöht keine Bezugszahl in Scorecard, Lernstand oder Export. Abschlussnavigation und Vollständigkeit der Antworten getrennt prüfen.
+    - Einstiegsfolie, zwei aufeinanderfolgende Folien, Start ab einer späteren Position, Reload und Schlussfolie prüfen. Drei bewertbare Fragen plus zwei Folien ergeben fünf Inhalte und drei Fragen. Genau ein Abschluss, auch bei erneutem »Weiter«.
 
 ---
 
@@ -1120,6 +1237,13 @@ Eine Story gilt als **fertig**, wenn **alle** folgenden Kriterien erfüllt sind:
     - **End-Phase (`FINISHED`):** finales Leaderboard bei vorhandener Beteiligung (Story 4.1), Belohnungseffekte (Story 5.4). Ohne Stimmen bleibt nur der zentrierte Hinweis „Die Session ist beendet.“ sichtbar. Verlässt die Lehrperson die Host-Ergebnisseite („Zur Startseite“) oder beendet die Session ohne Ergebnisseite, wechselt die Presenter-Ansicht auf dasselbe Exit-Branding. Die passive Projektion bietet in allen Fällen keine Navigation zur Startseite an und kann während der anschließenden Lehrveranstaltung geöffnet bleiben.
     - Q&A priorisiert die angepinnte Spotlight-Frage und zeigt höchstens vier kommende Fragen mit zurückgenommener Upvote-Hierarchie; Wortwolken kennzeichnen ihre automatische Zusammenfassung verständlich.
     - Statuswechsel via tRPC-Subscription; die Lehrperson kann F11 für Browser-Vollbild nutzen.
+- **Story 2.5a (Sichtbarkeit von Beteiligung und Ergebnissen)** · 🟡 ⬜ Offen. Als Lehrperson möchte ich die Beteiligung je Publikum ausblenden, damit ich sensible Abstimmungen ohne sichtbaren Gruppendruck durchführen kann.
+  - <a id="story-25a"></a>**Bezug.** [Roadmap 1.4](ROADMAP.md#vorhaben-14) · 2.5, 2.7 und 4.4.
+  - **Akzeptanzkriterien:**
+    - Für Quiz und Blitzlicht getrennte Schalter für die Stimmenzahl auf Projektion und Teilnehmendengeräten anbieten. Vorhandene Voreinstellungen übernehmen. Der Host behält die Beteiligungsanzeige.
+    - Je Zielansicht vier Kombinationen prüfen. Bei beidem sichtbar Zahlen und Verteilung zeigen, bei reiner Beteiligung nur den Zähler, bei reiner Verteilung nur Prozentwerte, sonst eine neutrale Warteansicht. Die Ergebnisfreigabe hat immer Vorrang.
+    - Die Vorgabe für absolute Zahlen in 4.4 gilt künftig bei sichtbarem Zähler. Bei verborgenem Zähler auch Nenner, Legenden, Wechselzahlen, Tooltips und zugängliche Texte bereinigen. Rückschlüsse aus Prozentwerten im Hilfetext erläutern.
+    - Beide Runden, null und eine Stimme, laufende, pausierte und abgeschlossene Abstimmung sowie Reload testen. Das Umschalten des Zählers darf weder Ergebnisse noch Lösungen vorzeitig zeigen oder gespeicherte Stimmen ändern.
 - **Story 2.6 (Zwei-Phasen-Frageanzeige / Lesephase):** 🟡 Als Lehrperson möchte ich, dass beim Freigeben einer Frage zunächst nur der Fragenstamm angezeigt wird (Lesephase), damit die Teilnehmenden die Frage in Ruhe und vollständig lesen können, bevor die Antwortoptionen erscheinen und der Countdown beginnt.
   - **Didaktische Begründung:** In klassischen Quiz-Apps erscheinen Frage und Antworten gleichzeitig. Teilnehmende springen dann oft direkt zu den Antworten, ohne die Frage gründlich zu lesen — insbesondere bei komplexen Fragen mit Formeln oder längeren Texten. Die Zwei-Phasen-Anzeige fördert **kognitives Processing** und reduziert impulsives Raten.
   - **Akzeptanzkriterien:**
@@ -1185,6 +1309,7 @@ Eine Story gilt als **fertig**, wenn **alle** folgenden Kriterien erfüllt sind:
     - **Architekturvorgabe:** Umsetzung und Priorisierung folgen ADR-0014; Smartphone-Hosting wird als mobile Informationsarchitektur und als produktives USP-Feature behandelt, nicht als reine Responsive-Korrektur.
   - **Abhängigkeiten:** Story 2.3 (Präsentations-Steuerung), Story 2.5 (Beamer-/Host-Ansicht), Story 2.7 (Kanalwechsel und Vergleichsrunden), Story 4.4 (Ergebnis-Visualisierung), Story 6.4 (Mobile-First & Responsive), Story 6.5 (Barrierefreiheit), ADR-0014.
 - **Story 2.9 (Asynchrone Quiz-Modi und Feedback-Strategien):** 🔴 ⬜ Offen · **noch nicht beauftragt** — Als Lehrperson möchte ich beim Start einer Quiz-Instanz festlegen können, ob das Quiz **host-gesteuert synchron** oder **teilnehmendenindividuell asynchron** läuft und wann Rückmeldungen sichtbar werden, damit dieselben Quiz-Inhalte sowohl im Plenum als auch im eigenen Tempo bearbeitet werden können.
+  - **Geplante Erweiterung.** Vor der ersten Vertragsphase M1 und M2 berücksichtigen. [2.9d](#story-29d) und [2.9e](#story-29e) verwenden die gemeinsame Auswertungslogik für zusätzliche Übungsformen.
   - <a id="story-29"></a>**Status:** ⬜ Offen (Must); derzeit **Angebots-/Planungsstand**, noch **nicht beauftragt** (analog Epic 11). Repo-Stand 2026-12-04: kein `pacingMode` in Prisma oder App-Code.
   - **Kontext:** Der bestehende Live-Flow ist host-gesteuert: Die Lehrperson öffnet Fragen, gibt Antworten frei und löst Ergebnisse aus. Für Verlagsszenarien, Übungsphasen und Klassen mit heterogenem Arbeitstempo braucht dieselbe Session-Architektur zusätzlich einen asynchronen Pacing-Modus, ohne die bestehenden Live- und Sicherheitsregeln zu brechen.
   - **Implementierungsplan:** [`docs/implementation/STORY-2.9-IMPLEMENTATION-PLAN.md`](docs/implementation/STORY-2.9-IMPLEMENTATION-PLAN.md)
@@ -1215,19 +1340,36 @@ Eine Story gilt als **fertig**, wenn **alle** folgenden Kriterien erfüllt sind:
     - **Tests:** Unit-/Integrationstests decken mindestens Pacing-Konfiguration, Migrations-Defaults, Antwortabgabe im Self-Paced-Modus, timeboxed Timeout, sofortiges vs. verzögertes Feedback, Data-Stripping, Dashboard-Aggregation, Ergebnisexport und Bonuscode-Integration ab.
   - **Abhängigkeiten:** Story 2.1a (Session-Erstellung), Story 2.3 (Präsentations-Steuerung), Story 2.4 (Data-Stripping), Story 2.6 (Lesephase), Story 3.3a/b (Frage empfangen und Abstimmung), Story 3.4 (Feedback), Story 3.5 (Countdown), Story 4.1 (Leaderboard), Story 4.4 (Ergebnis-Visualisierung), Story 4.6 (Bonus-Codes), Story 4.7 (Export), Story 6.2 (i18n), Story 6.5 (Barrierefreiheit), ADR-0013 und ADR-0025 (Performance-Hotpaths).
 - **Story 2.9a (Befristete Veröffentlichung zum Selbststudium)** · 🟡 ⬜ Offen · noch nicht beauftragt. Als Lehrperson möchte ich eine ausgewählte Quizfassung per Link oder QR-Code bereitstellen, damit Studierende ohne laufende Session zu einem selbst gewählten Zeitpunkt üben können.
-  - <a id="story-29a"></a>**Bezug.** [Roadmap 4.1](ROADMAP.md#phase-4) und [Implementierungsplan 2.9](docs/implementation/STORY-2.9-IMPLEMENTATION-PLAN.md#gemeinsame-quizlogik-und-getrennte-lebenszyklen). Die gemeinsame Quizlogik aus dem MVP von 2.9 genügt als Ausgangspunkt. Veröffentlichungen haben eigene Fristen und Zugriffsrechte.
+  - <a id="story-29a"></a>**Bezug.** [Roadmap 4.1](ROADMAP.md#vorhaben-41) und [Implementierungsplan 2.9](docs/implementation/STORY-2.9-IMPLEMENTATION-PLAN.md#gemeinsame-quizlogik-und-getrennte-lebenszyklen). Die gemeinsame Quizlogik aus dem MVP von 2.9 genügt als Ausgangspunkt. Veröffentlichungen haben eigene Fristen und Zugriffsrechte.
   - **Akzeptanzkriterien.** In »Meine Quiz« Inhalte, Ablaufdatum und Feedback nach jeder Aufgabe oder nach persönlichem Abschluss wählen. Bei geeigneten Inhalten Wiederholung, Lernkarten und Informationsfolien getrennt freigeben. Vor dem Teilen die Ansicht der Lernenden prüfen. Änderungen an der Vorlage verändern eine veröffentlichte Fassung nicht.
   - **Zugriff.** Ein Leselink gewährt nur Zugriff auf freigegebene Inhalte dieser Fassung. Der Server prüft die Feedbackfreigabe für den jeweiligen Versuch. Nur mit gesondertem Verwaltungsrecht widerrufen. Fristablauf und Widerruf sperren weitere Abrufe einschließlich Lösungen. Bereits gelesene Inhalte können lokal verbleiben.
   - **Abnahme.** Nach einer Unterbrechung auf demselben Gerät mit gespeichertem Fortschritt aus 2.9b fortsetzen. Parallel eine Session mit derselben Vorlage starten und beenden. Beide Lebenszyklen sind unabhängig. Falsche Fassung, manipulierten Fortschritt, Widerruf während einer Aufgabe und abgelaufenen Link prüfen. Keine Live-Stimmen, Ranglisten oder Bonuscodes erzeugen.
 - **Story 2.9b (Persönlicher Lernfortschritt auf diesem Gerät)** · 🟡 ⬜ Offen · noch nicht beauftragt. Als lernende Person möchte ich nach einer Unterbrechung auf diesem Gerät weiterüben und meine Daten selbst löschen können.
-  - <a id="story-29b"></a>**Bezug.** [Roadmap 4.2](ROADMAP.md#phase-3). Zunächst mit freigegebenen Übungen aus Roadmap 2.3 arbeiten. Die Veröffentlichung aus Story 2.9a kann später denselben Speicher nutzen.
+  - <a id="story-29b"></a>**Bezug.** [Roadmap 4.2](ROADMAP.md#vorhaben-42). Zunächst mit freigegebenen Übungen aus Roadmap 2.3 arbeiten. Die Veröffentlichung aus Story 2.9a kann später denselben Speicher nutzen.
   - **Akzeptanzkriterien.** Erst nach Zustimmung dauerhaft speichern. Aufgaben nach stabiler Herkunft, Aufgaben-ID und Inhaltsversion unterscheiden. Bearbeitungsposition, letztes Ergebnis und Zeitpunkt für die Fortsetzung festhalten. Erstversuch, Wiederholungen und Selbsteinschätzung getrennt ausweisen. Keine geräteübergreifenden Profile bilden.
   - **Abnahme.** Browser schließen und wieder öffnen. Zwei gleichnamige Quiz bleiben getrennt. Bei einer neuen Fassung alte Ergebnisse kennzeichnen. Ohne Zustimmung oder bei vollem Speicher bleibt das Üben für den aktuellen Besuch möglich. Einzelnes oder vollständiges Löschen entfernt auch zugehörige Termine aus 2.9c.
 - **Story 2.9c (Zeitversetzte Wiederholung)** · 🟡 ⬜ Offen · noch nicht beauftragt. Als lernende Person möchte ich fällige Aufgaben erkennen und freiwillig wiederholen.
-  - <a id="story-29c"></a>**Bezug.** [Roadmap 4.3](ROADMAP.md#phase-3). Die erste Version verwendet freigegebene Aufgaben aus Roadmap 2.3 und Story 2.9b. Lernkarten aus Roadmap 2.4 und Veröffentlichungen aus Story 2.9a können später hinzukommen.
+  - <a id="story-29c"></a>**Bezug.** [Roadmap 4.3](ROADMAP.md#vorhaben-43). Die erste Version verwendet freigegebene Aufgaben aus Roadmap 2.3 und Story 2.9b. Lernkarten aus Roadmap 2.4 und Veröffentlichungen aus Story 2.9a können später hinzukommen.
   - **Akzeptanzkriterien.** »Heute fällig« öffnet die zugänglichen Aufgaben. Nach Erfolg zunächst einen, dann drei, sieben und schließlich jeweils 14 Tage Abstand einplanen. Bei Fehlern für morgen vormerken und auf die erste Stufe zurückgehen. Stufe, Fälligkeit und letzten Aufstiegstag je Aufgabenfassung lokal speichern. Pausieren und Zurücksetzen ermöglichen.
   - **Abnahme.** Bei zwei richtigen Versuchen am selben lokalen Kalendertag mit Neustart dazwischen steigt die Stufe höchstens einmal. Tageswechsel, Sommerzeit, unterschiedliche Fälligkeiten, geänderte Aufgaben und entzogene Zugriffe prüfen. Keine Erinnerungen oder weiteren Abrufe allein aufgrund eines lokalen Termins auslösen.
+- **Story 2.9d (Persönliche Fehlerwiederholung)** · 🔴 ⬜ Offen. Als teilnehmende Person möchte ich nach dem Quiz gezielt eigene Fehler üben, ohne mein ursprüngliches Ergebnis zu verändern.
+  - <a id="story-29d"></a>**Bezug.** [Roadmap 2.3](ROADMAP.md#vorhaben-23) · 1.2i, 2.7, 2.9, 2.9b und 5.6.
+  - **Akzeptanzkriterien:**
+    - Für synchrones Quiz und Self-Paced den gleichen Einstieg »Meine Fehler wiederholen« in der persönlichen Abschlussansicht vorsehen. Der Host gibt geeignete Aufgaben ausdrücklich frei. Vorab erläutern, dass bereits übermittelte Lösungen lokal verbleiben können.
+    - Den Zugriff erst nach dem jeweils zulässigen Abschluss und der Lösungsfreigabe prüfen. Bei synchroner Teilnahme das Quizende, bei Self-Paced die persönliche Freigaberegel beachten. Fremde Teilnahme, gesperrte Fragen und verfrühte Abrufe abweisen.
+    - Automatisch auswertbare Aufgaben der effektiven Runde verwenden. Sicher falsche vor unsicher falschen Antworten anbieten. Ohne Sicherheit neutral sortieren. Unsicher richtige und unbeantwortete Aufgaben optional ergänzen. Bei fehlerfreier Abgabe einen positiven Abschluss zeigen.
+    - Je Übungsversuch Rückmeldung und verfügbare Erklärung zeigen. Übungsantworten getrennt von Live-Stimmen verarbeiten. Punktestand, Streak, Bonus, Rangliste, Gruppenstatistik und Live-Export müssen vor und nach beliebig vielen Versuchen identisch bleiben.
+    - Zunächst einen Durchgang ohne dauerhafte Speicherung ermöglichen. Bei Zustimmung später an 2.9b und 2.9c anbinden. Reconnect, wiederholten Start und Abschluss ohne aktivierte Rangliste prüfen. Timeboxed und der Vollausbau von 2.9 sind keine Voraussetzung.
+- **Story 2.9e (Lernkartenmodus für freigegebene Aufgaben)** · 🟡 ⬜ Offen. Als lernende Person möchte ich eine Antwort zunächst selbst abrufen und danach die Lösung aufdecken, damit ich schwierige Inhalte gezielt wiederholen kann.
+  - <a id="story-29e"></a>**Bezug.** [Roadmap 2.4](ROADMAP.md#vorhaben-24) · 1.3, 2.9b, 2.9c und 2.9d.
+  - **Akzeptanzkriterien:**
+    - Aus freigegebenen Aufgaben einen Stapel bilden. Im Editor beide Seiten vorprüfen. Bei Auswahlfragen nötige Optionen mitführen. Kurzantworten zeigen die Musterlösung, Schätzaufgaben den Referenzwert, Zuordnung und Reihenfolge die vollständige Auflösung.
+    - Offene Beiträge ohne Musterlösung nur mit ausdrücklich erstellter Rückseite zulassen. Fehlende Freigaben und ungeeignete Inhalte überspringen und im Editor benennen. Ein leerer Stapel führt zu einer verständlichen Meldung.
+    - »Lösung anzeigen« funktioniert per Tastatur und Touch. Vor dem Aufdecken bleibt die Rückseite auch für Screenreader verborgen. Formeln, lange Inhalte und mehrere richtige Antworten vollständig zugänglich darstellen.
+    - »Noch üben« reiht die Karte hinten ein, »Gewusst« beendet sie für diesen Durchgang. Selbstauskunft getrennt von objektiver Korrektheit führen. Keine Punkte oder zweite Live-Abgabe erzeugen.
+    - Bei aktivierter Speicherung denselben versionsgebundenen Plan wie 2.9c verwenden. Beim Wechsel der Übungsform am selben Tag keinen zweiten Aufstieg auslösen. Fortsetzen, Zurücksetzen und geänderte Karten testen.
 - **Story 2.10 (Smartphone oder vertrauenswürdige Person als zweiten Host verbinden / Paired Host; UX- und Sicherheits-Erweiterung für Presenter-Start und Smartphone-Pairing):** 🟡 ✅ **Fertig** – Als Lehrperson möchte ich mein Smartphone oder das Gerät einer vertrauenswürdigen Tutor:in beziehungsweise Moderator:in mit einer bereits laufenden Veranstaltung als **zweiten vollwertigen Host** verbinden, damit die Veranstaltung parallel gesteuert und moderiert werden kann, während der Laptop oder ein anderer Bildschirm die Presenter-Ansicht zeigt.
+  - **Geplante Erweiterung.** [2.10a](#story-210a) prüft eine eigenständige Delegation. Die Rechte bestehender Paired Hosts bleiben unverändert.
   - **Stand (2026-12-05):** ✅ Fertig. Slices 1–5 sind im Repo: Contracts, Request-and-approve, Dialog „Präsentation starten“, Geräteverwaltung, Widerruf und die technischen DoD-Nachweise. Kanonisch: [ADR-0011](docs/architecture/decisions/0011-delegation-via-trusted-paired-hosts.md), [`HOST-PAIRING-2.10-SLICE-5-DOD.md`](docs/implementation/HOST-PAIRING-2.10-SLICE-5-DOD.md). Die UX-Abnahme erfolgt durch den Product Owner. Die Thinking-Aloud-Vorlage bleibt das Protokoll dieser Abnahme und ist kein offenes Entwicklungskriterium.
   - **Produktziel und mentales Modell:**
     - Die Smartphone-Kopplung wird nicht als technisches Zusatzfeature („Paired Host“, „Remote“, „Token“) präsentiert, sondern als natürlicher Bestandteil des Präsentationsstarts.
@@ -1479,6 +1621,24 @@ Eine Story gilt als **fertig**, wenn **alle** folgenden Kriterien erfüllt sind:
     - „Präsentieren“ ist die Nutzeraufgabe. „Smartphone verbinden“ / „Weiteres Host-Gerät verbinden“ ist ein optionaler Vorbereitungsschritt. Der Presenter ist die passive Projektion. Das Smartphone oder die vertrauenswürdige Person wird ein zweiter Host. Request-and-approve ist der Serverdefault in jedem Pfad. Ein QR-Code darf nur eine Anfrage auslösen — auch bei „privat“. Freigabe und Geräteverwaltung bleiben host-privat und erscheinen nie im Presenter. Volle Host-Rechte entstehen erst nach expliziter Freigabe; Caps begrenzen Einladungen und Paired Hosts.
   - **Abhängigkeiten:** Story 2.1c (Host-/Presenter-Token), Story 2.3 (Präsentations-Steuerung), Story 2.5 (Presenter), Story 2.8 (Smartphone-Hosting), Story 6.2 (i18n), Story 6.5 (Barrierefreiheit), ADR-0011 (Delegation via trusted paired hosts), ADR-0014 (Mobile Host), ADR-0019 (Session-Token), ADR-0025 (Live-Performance) sowie `docs/SECURITY-OVERVIEW.md`.
 
+- **Story 2.10a (Eingeschränkte Veranstaltungsrechte)** · 🟢 ⬜ Offen. Als Veranstaltungsleitung möchte ich eine klar begrenzte Aufgabe delegieren, ohne einem weiteren Gerät sämtliche Host-Rechte zu geben.
+  - <a id="story-210a"></a>**Bezug.** [Roadmap 3.6](ROADMAP.md#vorhaben-36) · 2.1c, 2.5, 2.10, 8.9a und ADR-0011.
+  - **Akzeptanzkriterien:**
+    - Zunächst in realen Lehrteams dokumentieren, welche Aufgabe mit dem bestehenden Paired Host nicht verantwortbar delegiert werden kann. Nur bei belegtem Bedarf und nach einer neuen Architekturentscheidung umsetzen. Diese muss das Verhältnis zu ADR-0011 und zur Kompassfreigabe aus 8.9a ausdrücklich regeln.
+    - Bestehende vertrauenswürdige Paired Hosts behalten ihre regulären Rechte. Eingeschränkte Geräte separat autorisieren, benennen und widerrufen. Vor Erweiterung den neuen Umfang anzeigen und vom ursprünglichen Host bestätigen lassen.
+    - Q&A-Moderation darf öffentliche Fragen bearbeiten und beantworten. Präsentationssteuerung darf Inhalte wechseln und Abstimmungen pausieren. Beide dürfen weder Session beenden, exportieren, Geräte autorisieren noch private Antworten lesen. Die passive Presenter-Route bleibt unverändert.
+    - Nur erforderliche Felder liefern. Rechte bei jeder Mutation, Abfrage, Subscription und Wiederverbindung serverseitig prüfen. Nach Entzug Datenströme beenden, geschützte Inhalte entfernen und einen zugänglichen Hinweis anzeigen.
+    - Für jede Aktion alle vier Rollen mit erlaubten und abgelehnten Aufrufen prüfen. Parallel auf zwei Replikaten widerrufen und erneut verbinden. Session-Code, kopierte URL oder veraltete Gerätefreigabe dürfen keine Rechte begründen.
+
+- **Story 2.11 (Frei einsetzbarer Session-Timer)** · 🟡 ⬜ Offen. Als Lehrperson möchte ich für Diskussion, Gruppenarbeit oder Pause eine Zeit vorgeben, ohne die Abstimmung zu verändern.
+  - <a id="story-211"></a>**Bezug.** [Roadmap 1.5](ROADMAP.md#vorhaben-15) · 2.3, 2.7, 2.8 und 3.5.
+  - **Akzeptanzkriterien:**
+    - Über »Mehr« und Smartphone-Steuerung 30 Sekunden, eine, zwei oder fünf Minuten sowie eine eigene positive Dauer wählen. Optional Arbeitsauftrag und Rückkehrzeit anzeigen. Nur ein aktiver Timer pro Session.
+    - Pausieren, Fortsetzen, Verlängern und Beenden durch berechtigte Geräte erlauben. Bei laufendem Antwort-Countdown den Start mit Begründung sperren. Vor Beginn eines neuen Antwort-Countdowns das Beenden des Diskussionstimers anbieten.
+    - Endzeit beziehungsweise pausierte Restdauer und Version serverseitig führen. Beim Wiederverbinden denselben Stand laden. Gleichzeitig ausgelöste Verlängerungen konfliktfrei behandeln. Pro Sekunde lokal anzeigen, ohne periodische Schreibzugriffe.
+    - In der Projektion groß und passiv anzeigen. Auf Smartphones dürfen Timer und Arbeitsauftrag keine Eingaben verdecken. Screenreader melden Start, Pause, Fortsetzung und Ende. Der Ablauf löst weder Abgabe noch Rundenwechsel aus.
+    - Hintergrundtab, Gerätewechsel, Ablauf ohne Verbindung und Session-Ende prüfen. Nach dem Wiederverbinden erscheint kein abgelaufener Timer als laufend. Persönliche Antwortfristen und pausierte Quizphasen bleiben unverändert.
+
 ---
 
 ## Epic 3: Teilnahme & Abstimmung (Rolle: Teilnehmende:r) ✅ abgeschlossen
@@ -1592,6 +1752,7 @@ Eine Story gilt als **fertig**, wenn **alle** folgenden Kriterien erfüllt sind:
     - Automatischer Reconnect-Versuch (Exponential Backoff).
     - Nach Reconnect wird der aktuelle Session-Zustand synchronisiert.
 - **Story 4.4 (Ergebnis-Visualisierung):** ✅ Als Lehrperson möchte ich die Abstimmungsergebnisse nach jeder Frage als anschauliche Grafik auf dem Beamer sehen.
+  - **Geplante Erweiterung.** [2.5a](#story-25a) ergänzt die bisherige Standardansicht um eine konfigurierbare Sichtbarkeit absoluter Zahlen.
   - **Akzeptanzkriterien:**
     - **MC/SC-Fragen:** Horizontales Balkendiagramm — ein Balken pro Antwortoption, Länge proportional zur Anzahl Votes, absolute Zahl + Prozentwert als Label.
     - Korrekte Antworten werden nach Auflösung grün hervorgehoben, falsche rot (+ Icons ✓/✗ für Farbunabhängigkeit, Story 6.5).
@@ -1658,6 +1819,25 @@ Eine Story gilt als **fertig**, wenn **alle** folgenden Kriterien erfüllt sind:
     - **Datenmodell:** Neue Entität oder Erweiterung (z. B. `SessionFeedback` mit sessionId, participantId optional anonym, Bewertungsitems, aggregierte Auswertung serverseitig berechnet). Speicherung nur bis zum Session-Cleanup (Story 4.2); Export in Story 4.7 kann Session-Bewertung anonym mit einbeziehen.
     - **tRPC:** Mutation zum Abgeben der Bewertung (z. B. `session.submitSessionFeedback`); Query oder Subscription für aggregierte Bewertung (z. B. `session.getSessionFeedbackSummary`), für Lehrperson und Teilnehmende gleichermaßen abrufbar.
     - Abhängigkeiten: Story 4.2 (Session-Ende/Cleanup), Story 4.4 (Ergebnis-Visualisierung für Darstellung der Auswertung).
+
+- **Story 4.9 (Wiederholungsquiz und Transferaufgaben)** · 🔴 ⬜ Offen. Als Lehrperson möchte ich nach einer Sitzung schwierige Aufgaben auswählen und ein Folgequiz speichern, damit ich Wiederholung und Transfer gezielt vorbereiten kann.
+  - <a id="story-49"></a>**Bezug.** [Roadmap 2.1](ROADMAP.md#vorhaben-21) · 1.2i, 1.10, 2.7, 4.7 und Issue #456.
+  - **Akzeptanzkriterien:**
+    - Die [bestehende Lernstandsauswertung](docs/APP-FUNKTIONSUEBERSICHT.md) mit Nachbesprechungsplan verwenden. Vor dem Start »Nach dem Quiz ein Wiederholungsquiz vorbereiten« anbieten. Bei ausgeschalteter Auswertung, insbesondere im Preset »Seriös«, Aktivierung für diesen Durchlauf anbieten. Ablehnen verändert keine Einstellung.
+    - Unter »Nachbesprechen« höchstens die drei bereits empfohlenen Fragen vorauswählen. Auch bei leerer Vorauswahl alle weiteren geeigneten Aufgaben zugänglich machen. Lösungsquote, Zahl der Antworten, sicher falsche Antworten und bestätigte Lernziele zeigen. Fehlende Selbsteinschätzung und ausgelassene Aufgaben gesondert behandeln.
+    - Bei Peer Instruction zählt die gewertete Runde. Auch eine in Runde 2 gelöste Frage bleibt manuell auswählbar. »Dieselbe Frage wiederholen« kopiert die Aufgabe. »Neue Aufgabe zum selben Lernziel erstellen« öffnet den Editor mit bestätigtem Lernziel und verlangt eine vollständige neue Aufgabe.
+    - Vorlage und Fassung eindeutig prüfen. Auf einem anderen Gerät bei fehlender oder veränderter Vorlage die Auswahl erhalten und die passende Datei anfordern. Neue IDs erzeugen, Medien und interne Referenzen prüfen. Keine Teilnehmerdaten, Stimmen oder Bonuscodes übernehmen.
+    - Unter neuem Titel als unabhängiges Quiz speichern. Bei leerer Auswahl, fehlenden Medien oder Speicherfehler keine unvollständige Kopie erzeugen. Das Original bleibt unverändert. Kein Abschluss des Self-Paced-Ausbaus aus 2.9 erforderlich.
+    - Im Pilot die Zeit von der Auswahl bis zur Speicherbestätigung für bestehende Fragen messen. Ziel ist weniger als eine Minute. Entwurfszeit neuer Aufgaben separat erfassen und den tatsächlichen Einsatz beider Varianten in der Folgesitzung erfragen.
+
+- **Story 4.10 (Lokale Lernzielvergleichsreihen)** · 🟡 ⬜ Offen. Als Lehrperson möchte ich ausgewählte Gruppenergebnisse mehrerer Termine lokal vergleichen, um den nächsten Unterrichtsschritt zu planen.
+  - <a id="story-410"></a>**Bezug.** [Roadmap 4.4](ROADMAP.md#vorhaben-44) · 1.5, 1.2ca, 2.7, 4.2, 4.7 und 4.9.
+  - **Akzeptanzkriterien:**
+    - Vor dem Pilot Mindestgruppengröße und Unterdrückungsregeln einschließlich indirekt ableitbarer Werte festlegen. Diese Regeln vor Speicherung, Anzeige und Export prüfen. Grenzfälle direkt unter und auf der festgelegten Schwelle testen.
+    - Nur nach Vorschau und Bestätigung Datum, stabile Lernziel- und Aufgabenversion, Skalenrichtung, Auswertungsregel, Bezugszahl, Enthaltungen und zulässige Aggregate lokal übernehmen. Keine Einzelstimmen, Identifikatoren von Teilnehmenden oder Verlängerung der Session-Aufbewahrung.
+    - Bei Peer Instruction ausschließlich die effektive Runde in die Reihe aufnehmen. Der direkte Rundenvergleich bleibt sessiongebunden. Geänderte Aufgaben oder umgekehrte Skalen starten eine neue Reihe. Transferaufgaben separat mit Hinweis auf andere Schwierigkeit zeigen.
+    - Selbsteinschätzung und Lösungsquoten getrennt in Diagramm und zugänglicher Tabelle ausgeben. Bei 30 und 18 Teilnehmenden beide Bezugszahlen anzeigen, sofern freigegeben. Keine individuellen Lernzuwächse aus wechselnden Gruppen ableiten.
+    - Doppelimport erkennen, Lücken sichtbar lassen und einzelne Termine oder die Reihe löschen können. Den Pilot ohne persönliche Verläufe oder Veröffentlichung aus 2.9a–c durchführen.
 
 ---
 
@@ -1966,6 +2146,7 @@ ist abgeschlossen ✅. Damit ist Epic 6 geschlossen.
     - tRPC-Subscription `qa.onQuestionsUpdated` pusht die aktuelle Fragenliste.
     - Prisma: Modell `QaUpvote` mit `@@unique([qaQuestionId, participantId])` und Richtungsfeld fuer `UP`/`DOWN`.
 - **Story 8.4 (Moderation durch Lehrende):** 🟢 Als Lehrperson möchte ich eingereichte Fragen moderieren können.
+  - **Geplante Erweiterung.** Ab Einführung von [8.4a](#story-84a) regelt Archivieren nur noch die Sichtbarkeit. Maßgeblich für den Antwortstatus ist M3.
   - **Akzeptanzkriterien:**
     - Die Lehrperson kann Fragen:
       - **Hervorheben** (Pin) — fixiert die Frage oben auf der Beamer-Ansicht als „Wird gerade beantwortet".
@@ -1974,6 +2155,30 @@ ist abgeschlossen ✅. Damit ist Epic 6 geschlossen.
     - Optional: Vorab-Moderation — Fragen erscheinen erst nach Freigabe durch die Lehrperson (`moderationMode: boolean`, default: aus).
     - Host- und Presenter-Ansicht zeigen neue Fragen bzw. aktive Warteschlangen sichtbar an (Badge/Highlight/Queue), ohne die Session-Shell zu verlassen.
     - Prisma: Neues Modell `QaQuestion` mit Feldern `id`, `sessionId`, `participantId` (Autor, für 3-Fragen-Limit), `text`, `upvoteCount`, `status` (PENDING/ACTIVE/PINNED/ARCHIVED/DELETED), `createdAt`.
+- **Story 8.4a (Kurzantworten und Antwortstatus)** · 🔴 ⬜ Offen. Als Lehrperson möchte ich eine Aussage bestätigen, verneinen oder als mündlich besprochen kennzeichnen, damit noch offene Fragen sichtbar bleiben.
+  - <a id="story-84a"></a>**Bezug.** [Roadmap 1.2](ROADMAP.md#vorhaben-12) · 8.2, 8.3, 8.4 und 8.9a.
+  - **Akzeptanzkriterien:**
+    - Auf Smartphones an freigegebenen und angepinnten Fragen »Besprochen« und »Antworten« anbieten. »Ja« und »Nein« unter »Antworten« einordnen. Kurzantworten mit Text und Absenderrolle deutlich vom Publikumsvoting unterscheiden.
+    - Genau eine Kurzantwort je Frage zulassen. Ändern und Zurücknehmen verlangen Moderationsrechte. Den in 8.4 beschriebenen Zusammenhang zwischen Archivieren und Beantworten bei Einführung auflösen. Pin, Sichtbarkeit und Stimmensaldo bleiben bei einer Antwort erhalten.
+    - »Offen« gilt ohne Kurzantwort und ohne öffentlichen Text aus 8.4b. »Alle / Offen / Beantwortet« filtert nur die für die jeweilige Rolle sichtbaren Fragen. Zähler und Moderationskompass nach jeder Änderung aktualisieren. »Besprochen« belegt keine Verständniskontrolle.
+    - Für alte archivierte Fragen keine Antwort erfinden. Nach Wiederherstellung nur tatsächlich gespeicherte Antworten anzeigen. Antworten auf gelöschte oder ungeprüfte Fragen über diesen öffentlichen Pfad serverseitig abweisen.
+    - Ja → Nein → Rücknahme bei aktivem Filter und gepinnter Frage testen. Bleibt ein öffentlicher Text, bleibt die Frage beantwortet. Bei paralleler Änderung veralteten Stand melden und vor Überschreiben die aktuelle Fassung zeigen.
+- **Story 8.4b (Schriftliche Antworten auf der Fragenwand)** · 🔴 ⬜ Offen. Als Lehrperson möchte ich eine Erklärung mit Formel oder Quelle direkt an einer Frage veröffentlichen, damit Studierende sie später in derselben Session nachlesen können.
+  - <a id="story-84b"></a>**Bezug.** [Roadmap 1.3](ROADMAP.md#vorhaben-13) · 8.4a, 1.7, 2.5 und 4.7.
+  - **Akzeptanzkriterien:**
+    - »Antworten« öffnet Kurzantworten und Texteditor mit Vorschau. Auf dem Smartphone müssen Frage und Eingabe mit geöffneter Tastatur erreichbar bleiben. Nur »Öffentlich antworten« veröffentlicht den Entwurf.
+    - Eine öffentliche, bearbeitbare Antwort je Frage erlauben. Leere Eingaben zurückweisen. Markdown, KaTeX und sichere Links wie in 1.7 rendern. Änderungen kennzeichnen und Löschen bestätigen. Eine Kurzantwort darf bestehen bleiben.
+    - Die Antwort in der Fragenwand aufklappbar anzeigen. Der Host gibt sie separat für die angepinnte Frage auf dem Beamer frei. Bei Archivierung, Löschung oder Entpinnen verschwindet sie aus der laufenden Projektion.
+    - Beim Schwärzen auch Zitate im Antworttext prüfen und bis zur Freigabe zurückhalten. Den Q&A-Export auf freigegebene öffentliche Inhalte begrenzen. Private Texte, Entwürfe und gelöschte Inhalte ausschließen.
+    - Netzabbruch, erneutes Senden, konkurrierende Bearbeitung und Rechteverlust prüfen. Eingaben bei behebbaren Fehlern bewahren, doppelte Veröffentlichung verhindern. Bei Löschung Filter, Zähler und Fokus aktualisieren. Kein Kommentarbaum im ersten Umfang.
+- **Story 8.4c (Vertrauliche Antworten an die fragende Person)** · 🟢 ⬜ Offen. Als Lehrperson möchte ich eine organisatorische Rückfrage vor der Veröffentlichung vertraulich beantworten, damit persönliche Anliegen geschützt bleiben.
+  - <a id="story-84c"></a>**Bezug.** [Roadmap 3.5](ROADMAP.md#vorhaben-35) · 8.2, 8.4b, 2.10a und 9.3.
+  - **Akzeptanzkriterien:**
+    - Vor Umsetzung die Rechteentscheidung aus 2.10a, Löschfristen, administrativen Zugriff und Behandlung in Auskünften nach 9.3 dokumentieren. Im ersten Umfang ausschließlich ursprünglichen Host und autorisierte fragende Teilnahme zulassen.
+    - Bei ungeprüften Fragen »Privat antworten« mit sichtbarem Empfängerkreis anbieten. Ohne zuverlässig zugeordnete Teilnahme den Versand sperren. Eine Antwort unter »Meine Fragen« anzeigen. Es gibt keinen freien Chat oder Austausch zwischen Teilnehmenden.
+    - Privaten Text separat speichern und jede Abfrage sowie Ereigniszustellung autorisieren. Öffentliche Listen, Antwortstatus, Caches anderer Rollen, Projektion, KI-Kontexte, Suchindex, Logs und allgemeine Exporte enthalten weder Text noch Auszüge.
+    - Die Freigabe des Fragetextes gesondert bestätigen. Eine private Antwort bleibt privat. Öffentliches Antworten erfordert einen neuen Entwurf. Beim Ablauf Zugriffe schließen und Inhalte nach der festgelegten Frist bereinigen.
+    - Mit zwei Teilnahmen, einem gekoppelten Host und einem unberechtigten Gerät auch nach Replikatswechsel prüfen. Fremde IDs, verlorener Teilnahmenachweis und widerrufene Rechte erlauben keinen Zugriff. Eine spätere Zusatzfreigabe erfordert einen eigenen Berechtigungstest.
 - **Story 8.6 (Q&A: Kontroversitäts-Score & Sortierung):** 🟡 Als Host einer Live-Veranstaltung möchte ich Fragen im Q&A nach Kontroversität (ausgeglichene Up- und Downvotes) sortieren können, damit polarisierende Themen sichtbar werden und nicht nur durch hohe Upvote-Zahlen dominieren.
   - **Details:** Formel, Sortier-Tie-Breaker, UI-Schwellen, Testfälle und Beispiel-SQL: [`docs/features/controversy-score.md`](docs/features/controversy-score.md).
   - **Produktabgleich Stand 2026-08-25:** Umsetzung als **optionaler Sortiermodus in der Host-Ansicht**, nicht als neue globale Standardsortierung; `PINNED` bleibt oberhalb jeder Score-Sortierung, Scoring wirkt nur innerhalb sichtbarer Statusgruppen. Vertrauenswürdige Tutor:innen oder Moderator:innen erhalten den Modus als Paired Hosts aus Story 2.10.
@@ -2153,6 +2358,15 @@ ist abgeschlossen ✅. Damit ist Epic 6 geschlossen.
     - Tests, Styleguide und i18n beschreiben nur noch das sitzungsgebundene Blitzlicht.
   - **Nicht-Ziele:** Kein Datenexport alter Standalone-Runden. Keine Änderung an Tempo, Vergleichsrunde oder Moderationskompass innerhalb einer Session.
   - **Abhängigkeiten:** Story 8.8, ADR-0009.
+
+- **Story 8.11 (Konfigurierbare Blitzlicht-Antworten)** · 🟡 ⬜ Offen. Als Lehrperson möchte ich die Auswahl eines spontanen Blitzlichts beschriften, damit die Gruppe ohne mündliche Erläuterung abstimmen kann.
+  - <a id="story-811"></a>**Bezug.** [Roadmap 1.1](ROADMAP.md#vorhaben-11) · 1.12, 2.7, 8.8 und 8.10.
+  - **Akzeptanzkriterien:**
+    - Ausgangspunkt ist die vorhandene optionale Frage mit maximal 300 Zeichen. Beim Format ABCD »Antworten beschriften« anbieten. Ohne Eingabe bleiben Frage und Beschriftung optional. Der bisherige Schnellstart innerhalb einer Session bleibt erhalten. Bei beschrifteten Optionen können Lehrende die Buchstaben als Orientierung voranstellen oder die zwei bis vier Antworttexte allein anzeigen.
+    - Zwei bis vier aktive Buchstaben mit eigenen Texten zulassen. Leere und nach Bereinigung identische Beschriftungen am Feld melden. Beim Formatwechsel den Entwurf erhalten. Andere Formate einschließlich Tempo unverändert lassen.
+    - Stabile Schlüssel A bis D von den Texten trennen. Texte, Frage und aktive Auswahl an die Durchlaufversion binden. Stimmen für inaktive oder veraltete Optionen abweisen. Nach der ersten Stimme Änderungen nur über einen bestätigten Neustart zulassen.
+    - Runde 2 übernimmt exakt dieselbe Zuordnung. Beschriftungen in Vote, Host, Projektion und Wechselstatistik konsistent darstellen. Auf kleinen Geräten auch lange Texte vollständig oberhalb der Balken umbrechen.
+    - Alte unbeschriftete Runden, zwei und vier Optionen sowie Wiederverbindung in Runde 2 testen. Ein allein gestarteter Blitzlicht-Kanal und ein später zum Quiz hinzugefügter Kanal nutzen denselben Session-Pfad. Keine kanallosen Starts reaktivieren.
 
 ---
 

@@ -1,13 +1,13 @@
 # Roadmap für arsnova.eu
 
-**Planungsstand · 22 Vorhaben in vier Phasen.** Die Reihenfolge orientiert sich am erwarteten Nutzen für große Lehrveranstaltungen. Nutzungszahlen und belastbare Aufwandsschätzungen stehen noch aus. Die Nummern bleiben als Verweise für Issues und Pull Requests stabil. Die Phase ergibt sich aus der folgenden Übersicht. Den aktuellen Funktionsumfang beschreibt die [Funktionsübersicht](docs/APP-FUNKTIONSUEBERSICHT.md).
+**Planungsstand · 21 Vorhaben in vier Phasen und eine [zurückgestellte UX-Frage](#vorhaben-31).** Die Reihenfolge orientiert sich am erwarteten Nutzen für große Lehrveranstaltungen. Nutzungszahlen und belastbare Aufwandsschätzungen stehen noch aus. Die Nummern bleiben als Verweise für Issues und Pull Requests stabil. Die Phase ergibt sich aus der folgenden Übersicht. Den aktuellen Funktionsumfang beschreibt die [Funktionsübersicht](docs/APP-FUNKTIONSUEBERSICHT.md).
 
-| Phase                                             | Empfohlene Reihenfolge                                                                                                                   | Erwarteter Nutzen                                                               |
-| ------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
-| [1 · Live-Lehre und nächste Sitzung](#phase-1)    | **1.2 + 1.3** Q&A, parallel **2.1** als Pilot, dann **1.1** Antworttexte und **1.5** Diskussionstimer                                    | Rückfragen abschließen, Diskussion erleichtern und Vorbereitungszeit sparen     |
-| [2 · Verständnis gezielt prüfen](#phase-2)        | **2.3** persönlich üben, **2.5** Ideen priorisieren, **2.6** Skala, **4.4** als Pilot, **1.4** Stimmenzähler, **1.6** Vorschau           | Lehrentscheidungen aus Rückmeldungen ableiten und Gruppenentwicklung beobachten |
-| [3 · Nachhaltiges Üben und Teamarbeit](#phase-3)  | **4.2** minimaler lokaler Lernstand, **4.3** zeitversetzte Wiederholung, **2.4** Lernkarten, **3.6** Geräterollen, **3.1** als Fachpilot | Über mehrere Termine üben und große Gruppen gemeinsam moderieren                |
-| [4 · Selbststudium und weitere Formate](#phase-4) | **2.2** kurze Informationsfolien, **4.1** Selbststudium, **3.5** private Antworten, **3.2–3.4** bei belegtem Bedarf                      | Selbstständig lernen und zusätzliche Workshop-Szenarien erschließen             |
+| Phase                                             | Empfohlene Reihenfolge                                                                                                               | Erwarteter Nutzen                                                               |
+| ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------- |
+| [1 · Live-Lehre und nächste Sitzung](#phase-1)    | **1.2 + 1.3** Q&A, parallel **2.1** als Pilot, dann **1.1** Antworttexte und **1.5** Diskussionstimer                                | Rückfragen abschließen, Diskussion erleichtern und Vorbereitungszeit sparen     |
+| [2 · Verständnis gezielt prüfen](#phase-2)        | **2.3** persönlich üben, **2.5** Ideen priorisieren, **2.6** Skala, **4.4** als Pilot, **1.4** Stimmenzähler, **1.6** Vorschau       | Lehrentscheidungen aus Rückmeldungen ableiten und Gruppenentwicklung beobachten |
+| [3 · Nachhaltiges Üben und Teamarbeit](#phase-3)  | **4.2** minimaler lokaler Lernstand, **4.3** zeitversetzte Wiederholung, **2.4** Lernkarten, **3.6** Bedarfsprüfung für Geräterollen | Über mehrere Termine üben und große Gruppen gemeinsam moderieren                |
+| [4 · Selbststudium und weitere Formate](#phase-4) | **2.2** kurze Informationsfolien, **4.1** Selbststudium, **3.5** private Antworten, **3.2–3.4** bei belegtem Bedarf                  | Selbstständig lernen und zusätzliche Workshop-Szenarien erschließen             |
 
 ## Empfohlener Einstieg
 
@@ -34,13 +34,36 @@
 | Schritt | Roadmap                        | Backlog und Abhängigkeiten                                                                                                                                                         |
 | ------- | ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 1       | Gemeinsame Grundlage           | [Story 2.9 und Implementierungsplan](docs/implementation/STORY-2.9-IMPLEMENTATION-PLAN.md#gemeinsame-quizlogik-und-getrennte-lebenszyklen) mit Self-Paced und verzögertem Feedback |
-| 2       | 2.3 Persönliche Wiederholung   | Freigegebene Aufgaben nach Quizende erneut bearbeiten, ohne Live-Stimmen zu erzeugen                                                                                               |
+| 2       | 2.3 Persönliche Wiederholung   | [Story 2.9d](Backlog.md#story-29d) lässt freigegebene Aufgaben nach Quizende erneut bearbeiten, ohne Live-Stimmen zu erzeugen                                                      |
 | 3       | 4.2 Lokaler Lernstand          | [Story 2.9b](Backlog.md#story-29b) speichert mit Zustimmung den Fortschritt auf diesem Gerät                                                                                       |
 | 4       | 4.3 Zeitversetzte Wiederholung | [Story 2.9c](Backlog.md#story-29c) plant mit den Aufgaben aus 2.3 und den Daten aus 4.2                                                                                            |
-| 5       | 2.4 Lernkarten                 | Weitere Übungsform mit demselben lokalen Wiederholungsplan                                                                                                                         |
-| 6       | 4.1 Asynchrones Selbststudium  | Story 2.9a ergänzt die unabhängige Freigabe und unterstützt kurze Informationsfolien aus 2.2                                                                                       |
+| 5       | 2.4 Lernkarten                 | [Story 2.9e](Backlog.md#story-29e) ergänzt eine Übungsform mit demselben lokalen Wiederholungsplan                                                                                 |
+| 6       | 4.1 Asynchrones Selbststudium  | [Story 2.9a](Backlog.md#story-29a) ergänzt die unabhängige Freigabe und unterstützt kurze Informationsfolien aus 2.2                                                               |
 
 Diese Reihenfolge erlaubt, die Übungslogik zunächst mit bereits freigegebenen Fragen zu erproben. Lernkarten bleiben optional. Timeboxed, Ranglisten und Bonuscodes aus dem weiteren Ausbau von Story 2.9 können unabhängig davon folgen.
+
+## Entwicklungspakete
+
+Die Roadmap beschreibt den didaktischen Nutzen und die empfohlene Reihenfolge. Das [Backlog](Backlog.md#modellentscheidungen-für-die-roadmap) enthält die maßgeblichen Akzeptanzkriterien. Jeder Abschnitt verweist direkt auf seine Story. Die folgenden Pakete bündeln gemeinsame Arbeiten über die Phasen hinweg.
+
+| Paket                        | Backlog-Stories          | Gemeinsame Arbeit                                                                                                            |
+| ---------------------------- | ------------------------ | ---------------------------------------------------------------------------------------------------------------------------- |
+| Fragenwand                   | 8.4a, 8.4b, später 8.4c  | Kurzantwort und öffentlicher Text gemeinsam einführen. Vertrauliche Antworten separat absichern.                             |
+| Live-Moderation              | 8.11, 2.11, 2.5a         | Host steuert, Projektion zeigt an. Dieselben Regeln für Quiz und Blitzlicht auf kleinen Displays prüfen.                     |
+| Quizvorbereitung             | 1.13a, 1.16              | Vorschau für reale Inhaltstypen mit reproduzierbaren Beispieldaten verwenden.                                                |
+| Lernstand und Transfer       | 4.9, 4.10                | Bestehende Nachbesprechung nutzen und den Lernzielbezug bei Folgeaufgaben erhalten.                                          |
+| Individuelles Lernen         | 2.9 und 2.9a–e           | Freigegebene Aufgaben wiederverwenden, Fortschritt und Übungsplan zusammenführen.                                            |
+| Partizipative Lehre          | 1.14e, 1.2ha, 1.2k       | Ideen auswählen, Reihenfolgen oder Gewichtungen erheben. Bei belegtem Bedarf zuerst die vorhandene Sortieroberfläche nutzen. |
+| Mehrdimensionale Bewertungen | 1.2ca, 1.2cb             | Skalen, Beschriftungen, Enthaltungen und barrierefreie Eingabe gemeinsam entwerfen.                                          |
+| Delegation und Rechte        | 2.10a, anschließend 8.4c | Zuerst den Bedarf und die Reichweite der Rechte klären. 8.4c ist dieselbe Story wie im Paket Fragenwand.                     |
+
+### Drei frühe Modellentscheidungen
+
+- **Quizinhalt.** Vor dem Self-Paced-MVP Inhaltsposition, Fragennummer und Wertung trennen. So lassen sich später Folien einfügen, ohne dafür Abgaben zu erfinden.
+- **Lernaktivitäten.** Gemeinsame fachliche Bewertung verwenden. Live-Ergebnis, lokale Übung, Selbsteinschätzung und Freigabe einer Veröffentlichung haben jeweils eigene Regeln.
+- **Fragenwand.** Moderationsstatus, inhaltliche Antwort und Sichtbarkeit getrennt bestimmen. Eine beantwortete Frage kann sichtbar bleiben. Archivieren allein bestätigt keine Antwort.
+
+Die [Entscheidungen M1 bis M3](Backlog.md#modellentscheidungen-für-die-roadmap) beschreiben die Folgen für Altdaten, Zugriffe und Abnahme.
 
 ## Gemeinsame Anforderungen
 
@@ -55,7 +78,11 @@ Diese Reihenfolge erlaubt, die Übungslogik zunächst mit bereits freigegebenen 
 
 ## Phase 1 – Live-Lehre und nächste Sitzung
 
+<a id="vorhaben-12"></a>
+
 ### 1.2 Q&A mit »Ja«, »Nein« oder »Besprochen« abschließen
+
+[Backlog-Story 8.4a](Backlog.md#story-84a)
 
 **Ziel.** Die Lehrperson bestätigt eine Aussage oder kennzeichnet eine mündlich beantwortete Frage mit einem Klick. Die Gruppe erkennt, welche Fragen noch offen sind.
 
@@ -67,7 +94,11 @@ Diese Reihenfolge erlaubt, die Übungslogik zunächst mit bereits freigegebenen 
 
 **Erfolgskriterium.** Studierende erkennen auf dem Smartphone, welche Frage noch offen ist und welche bereits mündlich besprochen wurde.
 
+<a id="vorhaben-13"></a>
+
 ### 1.3 Schriftliche Antworten auf der Fragenwand
+
+[Backlog-Story 8.4b](Backlog.md#story-84b)
 
 **Ziel.** Eine Erklärung, Formel oder Quelle bleibt bei der zugehörigen Frage auffindbar. Das hilft auch Personen, die eine mündliche Antwort verpasst haben.
 
@@ -79,7 +110,11 @@ Diese Reihenfolge erlaubt, die Übungslogik zunächst mit bereits freigegebenen 
 
 **Erfolgskriterium.** Studierende finden auf dem Smartphone eine schriftliche Antwort und unterscheiden sie von den Publikumsstimmen.
 
+<a id="vorhaben-21"></a>
+
 ### 2.1 Wiederholungsquiz aus schwierigen Fragen
+
+[Backlog-Story 4.9](Backlog.md#story-49)
 
 **Ziel.** Aus »Lernstand der Gruppe« entsteht ein bearbeitbares Folgequiz für die kommende Sitzung. Die Lehrperson sieht, warum eine Frage vorgeschlagen wurde.
 
@@ -95,25 +130,33 @@ Diese Reihenfolge erlaubt, die Übungslogik zunächst mit bereits freigegebenen 
 
 **Erfolgskriterium.** Lehrende speichern ein Folgequiz aus bestehenden Aufgaben in weniger als einer Minute. Bei neuen Transferaufgaben erfassen wir die Entwurfszeit separat. In der nächsten Sitzung prüfen wir für beide Varianten, ob das Quiz eingesetzt wurde.
 
+<a id="vorhaben-11"></a>
+
 ### 1.1 Eigene Antworttexte beim Blitzlicht
+
+[Backlog-Story 8.11](Backlog.md#story-811)
 
 **Ziel.** Lehrende können spontan etwa »Welches Beispiel sollen wir vertiefen?« mit »A · t-Test«, »B · Varianzanalyse« und »C · Regression« stellen. Die bisherige mündliche Nutzung bleibt ohne Eingaben möglich.
 
-**Ablauf.** Im Format ABCD steht unter der optionalen Abstimmungsfrage die Aktion »Antworten beschriften«. Beim Öffnen erscheinen zunächst vier Zeilen mit festen Buchstaben. Zwei bis vier aktive Optionen zulassen. Bei ausgeschalteter Beschriftung gilt das bisherige ABCD. Bei eingeschalteter Beschriftung leere oder doppelte Texte vor dem Start direkt am Feld melden. Beim Formatwechsel den Entwurf lokal erhalten.
+**Ablauf.** Im Format ABCD steht unter der bestehenden optionalen Abstimmungsfrage mit bis zu 300 Zeichen die Aktion »Antworten beschriften«. Beim Öffnen erscheinen zunächst vier Zeilen mit festen Buchstaben. Zwei bis vier aktive Optionen zulassen. Bei ausgeschalteter Beschriftung gilt das bisherige ABCD. Bei eingeschalteter Beschriftung leere oder doppelte Texte vor dem Start direkt am Feld melden. Beim Formatwechsel den Entwurf lokal erhalten.
 
-**Umsetzung.** Buchstaben als stabile Schlüssel verwenden. Texte und aktive Optionen zusammen mit der Frage für den Durchlauf festhalten. Nach der ersten Stimme Änderungen nur über einen ausdrücklich bestätigten Neustart zulassen. Runde 2 übernimmt exakt dieselbe Zuordnung. In eigenständigem und eingebettetem Blitzlicht dieselben Daten für Schaltflächen, Balken und Vergleich verwenden. Auf schmalen Geräten lange Texte oberhalb der Balken umbrechen.
+**Umsetzung.** Buchstaben als stabile Schlüssel verwenden. Texte und aktive Optionen zusammen mit der Frage für den Durchlauf festhalten. Nach der ersten Stimme Änderungen nur über einen ausdrücklich bestätigten Neustart zulassen. Runde 2 übernimmt exakt dieselbe Zuordnung. Beim Start einer Session nur mit Blitzlicht und beim späteren Hinzufügen des Kanals dieselben Daten für Schaltflächen, Balken und Vergleich verwenden. Auf schmalen Geräten lange Texte oberhalb der Balken umbrechen.
 
 **Abnahme.** Alte Sessions ohne Beschriftungen, zwei und vier Optionen, lange Texte und eine Wiederverbindung in Runde 2 prüfen. Eine deaktivierte Option darf auch über die API keine Stimme erhalten. Andere Blitzlichtformate bleiben unverändert.
 
 **Erfolgskriterium.** Teilnehmende können ohne mündliche Erläuterung die gewünschte Antwort wählen und sie im Rundenvergleich wiederfinden.
 
+<a id="vorhaben-15"></a>
+
 ### 1.5 Spontaner Diskussionstimer
+
+[Backlog-Story 2.11](Backlog.md#story-211)
 
 **Ziel.** Für »Diskutieren Sie zwei Minuten zu zweit« genügt eine Aktion in der laufenden Veranstaltung.
 
 **Ablauf.** Über »Mehr« oder die Smartphone-Steuerung 30 Sekunden, eine, zwei oder fünf Minuten beziehungsweise eine eigene Dauer wählen. Optional einen kurzen Arbeitsauftrag ergänzen. Der Host kann pausieren, fortsetzen, verlängern oder beenden. Am Ende erscheint »Diskussionszeit vorbei«. Die Lehrperson entscheidet über den nächsten Schritt.
 
-**Umsetzung.** Den Timer an die Session binden. Laufend gilt eine serverseitige Endzeit, pausiert eine Restdauer. Clients berechnen die Anzeige lokal. Bei laufendem Antwort-Countdown den Start sperren und den Grund nennen. Der Timer ändert weder Abstimmungsphase noch Antwortfrist. In der Präsentation groß anzeigen, auf dem Smartphone kompakt und ohne unfertige Eingaben zu verdecken.
+**Umsetzung.** Den Timer an die Session binden. Laufend gilt eine serverseitige Endzeit, pausiert eine Restdauer. Clients berechnen die Anzeige lokal. Bei laufendem Antwort-Countdown den Start sperren und den Grund nennen. Der Timer ändert weder Abstimmungsphase noch Antwortfrist. Für Gruppenarbeit oder Pausen kann er auch eine Rückkehrzeit anzeigen. In der Präsentation groß anzeigen, auf dem Smartphone kompakt und ohne unfertige Eingaben zu verdecken.
 
 **Abnahme.** Hintergrundtab, Gerätewechsel, Replikatswechsel, gleichzeitiges Verlängern und Ablauf während einer Trennung prüfen. Keine automatische Abgabe oder neue Runde auslösen. Screenreader melden Start, Pause und Ende statt jeder Sekunde.
 
@@ -123,19 +166,27 @@ Diese Reihenfolge erlaubt, die Übungslogik zunächst mit bereits freigegebenen 
 
 ## Phase 2 – Verständnis gezielt prüfen
 
+<a id="vorhaben-23"></a>
+
 ### 2.3 Persönliche Wiederholung falsch beantworteter Fragen
+
+[Backlog-Story 2.9d](Backlog.md#story-29d)
 
 **Ziel.** Nach Quizende üben Teilnehmende gezielt die Inhalte, bei denen sie noch Schwierigkeiten haben. Nur ausdrücklich freigegebene Aufgaben stehen zur Verfügung.
 
-**Ablauf.** Die Lehrperson legt vorab fest, ob Wiederholen erlaubt ist. Auf der persönlichen Abschlussseite führt »Meine Fehler wiederholen« zur eigenen Auswahl. Sicher falsche Antworten zuerst anbieten, danach unsicher falsche. Unsicher richtige und unbeantwortete Aufgaben lassen sich separat ergänzen. Nach jedem Versuch erscheinen Rückmeldung und verfügbare Erklärung.
+**Ablauf.** Die Lehrperson legt vorab fest, ob Wiederholen erlaubt ist. Für synchrone und individuell bearbeitete Quiz gilt derselbe Einstieg nach dem jeweils zulässigen Abschluss. Auf der persönlichen Abschlussseite führt »Meine Fehler wiederholen« zur eigenen Auswahl. Sicher falsche Antworten zuerst anbieten, danach unsicher falsche. Unsicher richtige und unbeantwortete Aufgaben lassen sich separat ergänzen. Nach jedem Versuch erscheinen Rückmeldung und verfügbare Erklärung.
 
-**Umsetzung.** Erst nach Quizabschluss und berechtigter Freigabe einen individuellen Übungssatz erzeugen. Fremde Antworten und interne Host-Hinweise ausschließen. Für die erste Version automatisch auswertbare Aufgaben unterstützen. Eine lokale Übungssitzung mit eigenem Fortschritt führen. Erneute Abgaben erreichen den Live-Voting-Pfad nicht. Bereits heruntergeladene Lösungen lassen sich technisch nicht zuverlässig zurückrufen. Darauf vor der Freigabe hinweisen.
+**Umsetzung.** Nach synchronem Quizende beziehungsweise persönlichem Self-Paced-Abschluss die Berechtigung und Lösungsfreigabe prüfen und erst dann den individuellen Übungssatz erzeugen. Fremde Antworten und interne Host-Hinweise ausschließen. Für die erste Version automatisch auswertbare Aufgaben unterstützen. Eine lokale Übungssitzung mit eigenem Fortschritt führen. Erneute Abgaben erreichen den Live-Voting-Pfad nicht. Bereits heruntergeladene Lösungen lassen sich technisch nicht zuverlässig zurückrufen. Darauf vor der Freigabe hinweisen.
 
 **Abnahme.** Vorzeitiger Abruf, fremde Teilnahme und deaktivierte Freigabe werden serverseitig abgelehnt. Ohne Fehler erscheint ein positiver Abschluss. Bei fehlender Selbsteinschätzung gilt eine neutrale Reihenfolge. Üben verändert weder Gruppenstatistik noch Bonuscode.
 
 **Erfolgskriterium.** In einer freiwilligen Rückmeldung erfragen, wer die angebotene Wiederholung begonnen und abgeschlossen hat und welche Hürden zum Abbruch führten. Eine spätere Transferaufgabe auf Gruppenebene mit 4.4 betrachten.
 
+<a id="vorhaben-25"></a>
+
 ### 2.5 Freitextideen gemeinsam priorisieren
+
+[Backlog-Story 1.14e](Backlog.md#story-114e)
 
 **Ziel.** Nach einer Ideensammlung wählt die Gruppe aus, welche Beiträge sie vertiefen möchte. Beispiel »Welche drei Themen sollen wir im Tutorium wiederholen?«
 
@@ -149,7 +200,11 @@ Diese Reihenfolge erlaubt, die Übungslogik zunächst mit bereits freigegebenen 
 
 **Erfolgskriterium.** Die Lehrperson kann eine seltene Idee erhalten, eine fehlerhafte Gruppierung korrigieren und nach der Erklärung das Verständnis prüfen.
 
+<a id="vorhaben-26"></a>
+
 ### 2.6 Mehrere Aussagen auf einer gemeinsamen Skala
+
+[Backlog-Story 1.2ca](Backlog.md#story-12ca)
 
 **Ziel.** Mehrere Lernziele lassen sich in einer Frage einschätzen, etwa »Ich kann einen t-Test auswählen, durchführen und interpretieren« mit einer eigenen Zeile je Tätigkeit.
 
@@ -161,7 +216,11 @@ Diese Reihenfolge erlaubt, die Übungslogik zunächst mit bereits freigegebenen 
 
 **Erfolgskriterium.** Die Lehrperson benennt anhand der Verteilungen ein Lernziel, das sie erneut behandelt, und kann die Zahl der Enthaltungen erklären.
 
+<a id="vorhaben-44"></a>
+
 ### 4.4 Wiederkehrende Lernzielabfragen vergleichen
+
+[Backlog-Story 4.10](Backlog.md#story-410)
 
 **Ziel.** Lehrende erkennen über mehrere Veranstaltungen, wie sich die Ergebnisse einer Gruppe entwickeln. Beispiel »Wie sicher interpretieren Sie ein Konfidenzintervall?« aus 2.6 zu Semesterbeginn, nach der Übung und vor der Prüfung.
 
@@ -177,23 +236,31 @@ Diese Reihenfolge erlaubt, die Übungslogik zunächst mit bereits freigegebenen 
 
 **Erfolgskriterium.** Die Lehrperson kann erklären, wie die Gruppe eine neue Aufgabe zum selben Lernziel löst, und nennt dabei die jeweilige Bezugszahl. Bei wechselnder Zusammensetzung bleiben Aussagen auf die jeweilige Gruppe beschränkt.
 
+<a id="vorhaben-14"></a>
+
 ### 1.4 Stimmenzähler unabhängig von Ergebnissen ausblenden
+
+[Backlog-Story 2.5a](Backlog.md#story-25a)
 
 **Ziel.** Bei sensiblen Fragen kann die Lehrperson die Beteiligung selbst verfolgen, ohne die Gruppe durch eine sichtbare Zahl unter Druck zu setzen.
 
 **Ablauf.** Unter »Ergebnisse anzeigen« getrennte Schalter für »Stimmenzahl auf der Präsentation« und »Stimmenzahl bei Teilnehmenden« anbieten. Bestehende Voreinstellungen übernehmen. Der Host sieht die Beteiligung weiter. Ein kurzer Hinweis erklärt, dass veröffentlichte Verteilungen die Gruppengröße unter Umständen erkennbar machen.
 
-**Umsetzung.** Quiz und Blitzlicht einschließlich Doppelrunden berücksichtigen. Bei ausgeblendeter Zahl auch Nenner, Legenden, absolute Balkenwerte, Wechselstatistik, Tooltips und zugängliche Beschriftungen prüfen. Bei freigegebenen Ergebnissen nur Prozentwerte zeigen. Bei verborgenen Ergebnissen bleibt die neutrale Warteansicht. Die Einstellung steuert die Darstellung und ist keine Anonymitätsgarantie.
+**Umsetzung.** Quiz und Blitzlicht einschließlich Doppelrunden berücksichtigen. Bei ausgeblendeter Zahl auch Nenner, Legenden, absolute Balkenwerte, Wechselstatistik, Tooltips und zugängliche Beschriftungen prüfen. Bei ausgeblendeter Zahl und freigegebenen Ergebnissen nur Prozentwerte zeigen. Bei sichtbarem Zähler bleiben absolute Werte erhalten. Bei verborgenen Ergebnissen bleibt die neutrale Warteansicht. Damit sind vier Kombinationen möglich. Die Ansicht zeigt beides, nur die Beteiligung, nur Prozentwerte oder eine Warteansicht. Die Einstellung steuert die Darstellung und ist keine Anonymitätsgarantie.
 
 **Abnahme.** Alle vier Kombinationen der beiden Schalter bei null, einer und mehreren Stimmen durchspielen. Laufende, pausierte und beendete Runde sowie erneutes Öffnen der Präsentation prüfen. Ein Wechsel der Zähleranzeige darf verborgene Ergebnisse niemals freigeben.
 
 **Erfolgskriterium.** Die Lehrperson verbirgt die Beteiligung vor dem Publikum und erkennt auf dem eigenen Gerät weiterhin, wann sie fortfahren möchte.
 
+<a id="vorhaben-16"></a>
+
 ### 1.6 Vorschau mit simulierten Abstimmungsergebnissen
+
+[Backlog-Story 1.13a](Backlog.md#story-113a)
 
 **Ziel.** Lehrende erkennen vor dem Einsatz, ob Beschriftungen, Diagramme und Formeln auf Smartphone und Beamer verständlich sind.
 
-**Ablauf.** In der Quizvorschau und bei der Blitzlicht-Konfiguration zwischen »Abstimmen« und »Ergebnisse« wechseln. Szenarien »Keine Stimmen«, »Gleichstand«, »Deutliche Mehrheit« und »Zwei Runden« anbieten, soweit der Inhalt sie unterstützt. Eine dauerhafte Kennzeichnung »Vorschau · Beispieldaten« bleibt auch im Vollbild sichtbar.
+**Ablauf.** In der Quizvorschau und bei der Blitzlicht-Konfiguration zwischen »Teilnahme«, »Präsentation« und »Ergebnisse« wechseln. Szenarien »Keine Stimmen«, »Gleichstand«, »Deutliche Mehrheit« und »Zwei Runden« anbieten, soweit der Inhalt sie unterstützt. Eine dauerhafte Kennzeichnung »Vorschau · Beispieldaten« bleibt auch im Vollbild sichtbar.
 
 **Umsetzung.** Lokale, reproduzierbare Beispieldaten in die regulären Darstellungskomponenten geben. Summen, Rundungen und Antwortwechsel aus konsistenten fiktiven Stimmen berechnen. Für Freitext neutrale Beispieldaten verwenden. Keine produktive Session anlegen. Beim Verlassen die vorherige Editorposition und ungespeicherte Eingaben wiederherstellen.
 
@@ -205,7 +272,11 @@ Diese Reihenfolge erlaubt, die Übungslogik zunächst mit bereits freigegebenen 
 
 ## Phase 3 – Nachhaltiges Üben und Teamarbeit
 
+<a id="vorhaben-42"></a>
+
 ### 4.2 Persönlicher Lernfortschritt über mehrere Veranstaltungen
+
+[Backlog-Story 2.9b](Backlog.md#story-29b)
 
 **Ziel.** Lernende erkennen auf ihrem eigenen Gerät, welche Inhalte sie bereits bearbeitet haben und wo weiterer Übungsbedarf besteht.
 
@@ -219,68 +290,73 @@ Diese Reihenfolge erlaubt, die Übungslogik zunächst mit bereits freigegebenen 
 
 **Erfolgskriterium.** Lernende setzen eine begonnene Übung bei einem späteren Besuch auf demselben Gerät fort und finden die Löschfunktion.
 
+<a id="vorhaben-43"></a>
+
 ### 4.3 Wiederholung in zeitlichen Abständen
+
+[Backlog-Story 2.9c](Backlog.md#story-29c)
 
 **Ziel.** Eine kurze, freiwillige Wiederholung führt über mehrere Tage zu den noch unsicheren Inhalten zurück. Die erste Version verwendet freigegebene Quizfragen aus 2.3 und den minimalen lokalen Lernstand aus 4.2. Lernkarten aus 2.4 kommen später als weitere Übungsform hinzu.
 
 **Ablauf.** In der Lernübersicht erscheint »Heute fällig« mit der Zahl fälliger Aufgaben. Nach einer falschen Antwort die Aufgabe zur Wiederholung am Ende des Durchgangs anbieten. Nach einer richtigen Antwort den nächsten Termin zeigen. Bei Lernkarten entsprechen dem später »Noch üben« und »Gewusst«. Lernende dürfen pausieren, vorzeitig üben oder die Planung zurücksetzen. Für die erste Version genügt die Anzeige beim Öffnen der App.
 
-**Umsetzung.** Als einfaches, nachvollziehbares Startmodell nach erfolgreichen Durchgängen einen, drei, sieben und anschließend jeweils 14 Tage Abstand ansetzen. Bei einer falschen Antwort oder »Noch üben« auf die erste Stufe zurückgehen und für morgen vormerken. Mehrere Wiederholungen am selben Tag erhöhen die Stufe höchstens einmal. Für jede Kombination aus Aufgaben-ID und Inhaltsversion die aktuelle Stufe, den nächsten Fälligkeitstag und den Tag des letzten Stufenaufstiegs gemeinsam lokal speichern. Beim Neustart diese Werte vor der Berechnung der fälligen Aufgaben laden. Maßgeblich sind lokale Kalendertage. Geänderte Aufgaben neu einordnen und nicht mehr zugängliche Inhalte kennzeichnen.
+**Umsetzung.** Als einfaches, nachvollziehbares Startmodell nach erfolgreichen Durchgängen einen, drei, sieben und anschließend jeweils 14 Tage Abstand ansetzen. Bei einer falschen Antwort oder »Noch üben« auf die erste Stufe zurückgehen und für morgen vormerken. Mehrere Wiederholungen am selben Tag erhöhen die Stufe höchstens einmal. Für jede Kombination aus Herkunft, Aufgaben-ID und Inhaltsversion die aktuelle Stufe, den nächsten Fälligkeitstag und den Tag des letzten Stufenaufstiegs gemeinsam lokal speichern. Beim Neustart diese Werte vor der Berechnung der fälligen Aufgaben laden. Maßgeblich sind lokale Kalendertage. Geänderte Aufgaben neu einordnen und nicht mehr zugängliche Inhalte kennzeichnen.
 
 **Abnahme.** Mit kontrollierter Uhr Tageswechsel, Sommerzeit, längere Pausen und mehrfaches Öffnen am selben Tag prüfen. Nach einem Stufenaufstieg die App schließen, erneut öffnen und dieselbe Aufgabe am selben Tag nochmals richtig beantworten. Die Stufe darf kein zweites Mal steigen. Zwei heute richtig beantwortete Aufgaben mit unterschiedlichen Stufen behalten nach dem Neustart ihre jeweiligen Termine, etwa morgen und in sieben Tagen. Jede fällige Aufgabe erscheint nur einmal in der Anfangsliste. Das Löschen des Lernverlaufs entfernt auch die zugehörigen Planungsdaten.
 
 **Erfolgskriterium.** Lernende finden an einem späteren Termin die fälligen Fragen und bearbeiten mindestens eine davon erneut.
 
+<a id="vorhaben-24"></a>
+
 ### 2.4 Lernkarten aus bestehenden Aufgaben
+
+[Backlog-Story 2.9e](Backlog.md#story-29e)
 
 **Ziel.** Aus dem freigegebenen Übungssatz von 2.3 entsteht eine zweite Lernform für Begriffe, Formeln und kurze Erklärungen.
 
 **Ablauf.** »Als Lernkarten üben« zeigt zunächst den Fragenstamm. »Lösung anzeigen« öffnet die Rückseite mit korrektem Antworttext und Erklärung. »Noch üben« stellt die Karte ans Ende des Stapels. »Gewusst« legt sie für diesen Durchgang ab. Einen Durchgang jederzeit beenden und fortsetzen können.
 
-**Umsetzung.** Im Editor eine Vorschau der Vorder- und Rückseite anbieten. Bei kontextabhängigen Fragen wie »Welche Aussage stimmt?« die Antwortmöglichkeiten auf der Vorderseite mitführen. Für ungeeignete Aufgaben eine manuell erstellte Rückseite oder das Überspringen anbieten. Fortschritt lokal nach Inhaltsversion und Karten-ID speichern. Angaben aus der Selbsteinschätzung getrennt von objektiver Korrektheit führen.
+**Umsetzung.** Im Editor eine Vorschau der Vorder- und Rückseite anbieten. Bei kontextabhängigen Fragen wie »Welche Aussage stimmt?« die Antwortmöglichkeiten auf der Vorderseite mitführen. Für ungeeignete Aufgaben eine manuell erstellte Rückseite oder das Überspringen anbieten. Karten auf Herkunft, Aufgaben-ID und Inhaltsversion der Übung beziehen. Mit Zustimmung denselben lokalen Wiederholungsplan nutzen, damit ein Wechsel zur Lernkarte keinen zweiten Aufstieg am selben Tag auslöst. Angaben aus der Selbsteinschätzung getrennt von objektiver Korrektheit führen.
 
 **Abnahme.** Formeln, mehrere richtige Antworten und lange Rückseiten funktionieren per Tastatur und Screenreader. Die verdeckte Rückseite ist auch für assistive Technik verborgen. Geänderte Karten übernehmen keine veralteten Lernerfolge. Ein leerer Stapel führt zu einer verständlichen Abschlussansicht.
 
 **Erfolgskriterium.** Lernende rufen eine Antwort vor dem Umdrehen ab und finden eine als schwierig markierte Karte erneut.
 
+<a id="vorhaben-36"></a>
+
 ### 3.6 Differenzierte Rechte für gekoppelte Geräte
+
+[Backlog-Story 2.10a](Backlog.md#story-210a)
 
 **Ziel.** Eine Tutorin betreut die Fragenwand, während der Vortragende die Session steuert. Ein weiteres Gerät kann ausschließlich die Präsentation bedienen.
 
+**Vorentscheidung.** Mit Lehrteams zuerst prüfen, ob eine konkrete Aufgabe eingeschränkte Rechte erfordert. [ADR-0011](docs/architecture/decisions/0011-delegation-via-trusted-paired-hosts.md) bleibt für vertrauenswürdige Paired Hosts maßgeblich. Eine separate Delegation erst nach einer neuen Architekturentscheidung anbieten. Die passive Präsentationsansicht erhält keine Steuerrechte.
+
 **Ablauf.** In »Geräte verwalten« beim Koppeln ein Rechteprofil mit verständlicher Zusammenfassung auswählen. Jedes Gerät erhält eine Bezeichnung. Der Haupthost kann Berechtigungen prüfen und entziehen. Vor einer Erweiterung der Rechte erneut bestätigen.
 
-| Aktion                                                | Haupthost |     Q&A-Moderation     | Präsentationssteuerung |
-| ----------------------------------------------------- | :-------: | :--------------------: | :--------------------: |
-| Öffentliche Fragen moderieren und beantworten         |    Ja     |           Ja           |          Nein          |
-| Ab 3.5 private Antworten lesen und senden             |    Ja     | Nur mit Zusatzfreigabe |          Nein          |
-| Inhalte wechseln und Abstimmung pausieren             |    Ja     |          Nein          |           Ja           |
-| Session beenden, exportieren oder Geräte autorisieren |    Ja     |          Nein          |          Nein          |
+| Aktion                                        | Haupthost | Paired Host | Q&A-Moderation | Präsentationssteuerung |
+| --------------------------------------------- | --------- | ----------- | -------------- | ---------------------- |
+| Öffentliche Fragen moderieren und beantworten | Ja        | Ja          | Ja             | Nein                   |
+| Private Antworten ab 3.5 im ersten Umfang     | Ja        | Nein        | Nein           | Nein                   |
+| Inhalte wechseln und Abstimmung pausieren     | Ja        | Ja          | Nein           | Ja                     |
+| Session beenden und Ergebnisse exportieren    | Ja        | Ja          | Nein           | Nein                   |
+| Weitere Geräte autorisieren                   | Ja        | Nein        | Nein           | Nein                   |
 
-**Umsetzung.** [Gerätekopplung](libs/shared-types/src/host-pairing.ts) um serverseitig überprüfte Rechte erweitern. Auch lesende Abfragen, Subscriptions und Wiederverbindungen einschränken. Bestehende vertrauenswürdige Kopplungen bei der Umstellung kenntlich machen. Neue Profile nur mit den gewählten Rechten ausstellen. Bei Entzug aktive Datenströme beenden und betroffene Ansichten schließen.
+**Umsetzung.** Die bisherige [Gerätekopplung](libs/shared-types/src/host-pairing.ts) für volle reguläre Host-Rechte erhalten. Die beiden neuen Profile separat autorisieren. Rechte auch für Lesezugriffe, Subscriptions und Wiederverbindungen prüfen. Bei Entzug aktive Datenströme beenden und betroffene Ansichten schließen.
 
 **Abnahme.** Für jede Tabellenzelle erlaubte und verbotene API-Aufrufe testen. Eine widerrufene Kopplung darf auf keinem Replikat erneut Zugang erhalten. Ein bereits geöffnetes Gerät entfernt geschützte Inhalte und erklärt den Zugriffsverlust.
 
 **Erfolgskriterium.** Ein Lehrteam moderiert während einer laufenden Präsentation die Fragenwand, ohne für die Moderation volle Host-Rechte weiterzugeben.
 
-### 3.1 Bildmarkierungen mit Heatmap
-
-**Ziel.** Teilnehmende markieren eine Stelle in einem Diagramm, beispielsweise den Bereich einer auffälligen Messung. Die Lehrperson sieht, wo sich die Einschätzungen häufen.
-
-**Fachpilot.** Zuerst mit Lehrenden aus einem bildorientierten Fach an realen Aufgaben erproben. Vor einer breiteren Einführung prüfen, ob die alternative Regionsauswahl dieselbe fachliche Entscheidung ermöglicht.
-
-**Ablauf.** Im Editor Bild, Alternativtext, Auftrag und eine textliche Beschreibung der relevanten Bereiche hinterlegen. Zunächst eine unbewertete Markierung je Person anbieten. Antippen setzt den Punkt, erneutes Antippen versetzt ihn. Zoom und Verschieben dürfen keine ungewollte Abgabe auslösen. Erst »Bestätigen« sendet die Position.
-
-**Umsetzung.** Die Position relativ zum tatsächlichen Bildinhalt zwischen 0 und 1 je Achse speichern. Bildränder, Drehung und Zoom berücksichtigen. Eine Tastatursteuerung mit Positionsansage und eine gleichwertige Auswahl benannter Bildregionen anbieten. Bereichsantworten getrennt von pixelgenauen Punkten aggregieren. Keine künstlichen Punkte in der Regionsmitte erzeugen. Die Präsentation bietet eine Dichtekarte mit Legende sowie eine Bereichstabelle.
-
-**Abnahme.** Dieselbe Bildstelle liegt nach Hoch- und Querformatwechsel sowie auf dem Beamer deckungsgleich. Werte außerhalb des Bildes ablehnen. Randpunkte, leere Karte, überlagerte Punkte, Farbkontrast und eine vollständig tastaturbedienbare Abgabe prüfen.
-
-**Erfolgskriterium.** Die Lehrperson erkennt einen fachlich relevanten Schwerpunkt in der Verteilung. Teilnehmende können die Aufgabe auch über die Regionsauswahl lösen.
-
 <a id="phase-4"></a>
 
 ## Phase 4 – Selbststudium und weitere Formate
 
+<a id="vorhaben-22"></a>
+
 ### 2.2 Informationsfolien zwischen Quizfragen
+
+[Backlog-Story 1.16](Backlog.md#story-116)
 
 **Ziel.** Eine Lehrperson kann ein Fallbeispiel, eine Formel oder einen Arbeitsauftrag unmittelbar vor der zugehörigen Aufgabe zeigen.
 
@@ -292,7 +368,11 @@ Diese Reihenfolge erlaubt, die Übungslogik zunächst mit bereits freigegebenen 
 
 **Erfolgskriterium.** Lehrende zeigen ein kurzes Fallbeispiel und wechseln zur zugehörigen Frage, ohne die Anwendung zu verlassen.
 
+<a id="vorhaben-41"></a>
+
 ### 4.1 Asynchrones Selbststudium
+
+[Backlog-Story 2.9a](Backlog.md#story-29a)
 
 **Abgrenzung zu Backlog-Story 2.9.** Im Seminar kann eine Gruppe ein Quiz in ihrem eigenen Tempo bearbeiten, bis die gemeinsame Session endet. Für die Nachbereitung veröffentlicht die Lehrperson dasselbe Quiz über [Story 2.9a](Backlog.md#story-29a) beispielsweise für eine Woche in Moodle. Das Ende der Veranstaltung berührt die Veröffentlichung nicht. Es gibt kein Live-Dashboard und keine Wertung für Ranglisten oder Bonuscodes.
 
@@ -306,19 +386,27 @@ Diese Reihenfolge erlaubt, die Übungslogik zunächst mit bereits freigegebenen 
 
 **Erfolgskriterium.** Studierende schließen eine unterbrochene Übung zu einem selbst gewählten Zeitpunkt ohne anwesenden Host ab.
 
+<a id="vorhaben-35"></a>
+
 ### 3.5 Private Antworten auf moderierte Fragen
 
-**Ziel.** Eine organisatorische Rückfrage kann vertraulich geklärt werden. Voraussetzung sind die bereits eingeführten Geräterollen aus 3.6, die öffentliche Antwortfunktion aus 1.3 und eine verlässlich autorisierte Zuordnung zur fragenden Teilnahme.
+[Backlog-Story 8.4c](Backlog.md#story-84c)
+
+**Ziel.** Eine organisatorische Rückfrage kann vertraulich geklärt werden. Vorab die Rechteentscheidung aus 3.6 klären. Die öffentliche Antwortfunktion aus 1.3 und die verlässlich autorisierte Zuordnung zur fragenden Teilnahme bilden die Grundlage. Im ersten Umfang kann nur der ursprüngliche Host privat antworten.
 
 **Ablauf.** Bei einer noch ungeprüften Frage »Privat antworten« anbieten. Vor dem Senden den Empfängerkreis ausdrücklich anzeigen. Die fragende Person liest die Antwort unter »Meine Fragen«. Eine spätere Freigabe des Fragetexts erfordert eine eigene Bestätigung. Dabei bleibt die private Antwort privat. Für eine öffentliche Antwort ist ein neuer Entwurf erforderlich.
 
-**Umsetzung.** Den privaten Inhalt separat speichern und ausschließlich über autorisierte Einzelabrufe oder entsprechend geschützte Ereignisse zustellen. Nur die fragende Teilnahme und ausdrücklich berechtigte Moderierende erhalten Zugriff. Öffentliche DTOs, Projektion, Zusammenfassungen, Suchindizes, Logs und allgemeine Exporte dürfen keinen Antworttext enthalten. Löschfrist und Grenzen der Wiederherstellung bei verlorenem Teilnahmezugang vor dem Senden erklären.
+**Umsetzung.** Den privaten Inhalt separat speichern und ausschließlich über autorisierte Einzelabrufe oder entsprechend geschützte Ereignisse zustellen. Im ersten Umfang lesen nur die fragende Teilnahme und der ursprüngliche Host die Antwort. Eine spätere Zusatzfreigabe erfordert eine gesonderte Entscheidung. Öffentliche DTOs, Projektion, Zusammenfassungen, Suchindizes, Logs und allgemeine Exporte dürfen keinen Antworttext enthalten. Löschfrist und Grenzen der Wiederherstellung bei verlorenem Teilnahmezugang vor dem Senden erklären.
 
-**Abnahme.** Mit zwei Teilnahmen und einer eingeschränkten Moderationsrolle Abruf, Live-Ereignisse und zwischengespeicherte Daten prüfen. Nach Freigabe, Replikatswechsel, Rechteentzug und Session-Ablauf bleibt der Empfängerkreis gewahrt. Bei fehlender eindeutiger Zuordnung ist privates Senden gesperrt.
+**Abnahme.** Mit zwei Teilnahmen, einem Paired Host und gegebenenfalls einer eingeschränkten Moderationsrolle Abruf, Live-Ereignisse und zwischengespeicherte Daten prüfen. Nach Freigabe, Replikatswechsel, Rechteentzug und Session-Ablauf bleibt der Empfängerkreis gewahrt. Bei fehlender eindeutiger Zuordnung ist privates Senden gesperrt.
 
 **Erfolgskriterium.** Fragende finden ihre Antwort und können vor dem Öffnen erkennen, wer sie lesen darf.
 
+<a id="vorhaben-32"></a>
+
 ### 3.2 Rangfolge ohne Musterlösung
+
+[Backlog-Story 1.2ha](Backlog.md#story-12ha)
 
 **Bedarfsprüfung für 3.2 bis 3.4.** Jedes Format erst einplanen, wenn Lehrende ein konkretes Veranstaltungsszenario benennen und zeigen, wo die bisherigen Formate an Grenzen stoßen. Die Reihenfolge anhand dieser Beispiele prüfen.
 
@@ -332,7 +420,11 @@ Diese Reihenfolge erlaubt, die Übungslogik zunächst mit bereits freigegebenen 
 
 **Erfolgskriterium.** Eine Seminargruppe kann anhand der Rangfolge eine Auswahl treffen und einen Gleichstand korrekt erklären.
 
+<a id="vorhaben-33"></a>
+
 ### 3.3 Hundert Punkte verteilen
+
+[Backlog-Story 1.2k](Backlog.md#story-12k)
 
 **Ziel.** Eine Gruppe legt fest, wie stark sie verschiedene Themen gewichten möchte. So kann sie zum Beispiel 100 Punkte auf Theorie, Übungen und Prüfungsvorbereitung verteilen.
 
@@ -344,7 +436,11 @@ Diese Reihenfolge erlaubt, die Übungslogik zunächst mit bereits freigegebenen 
 
 **Erfolgskriterium.** Eine Gruppe kann eine gewünschte Gewichtung ausdrücken und die daraus abgeleitete Zeitaufteilung nachvollziehen.
 
+<a id="vorhaben-34"></a>
+
 ### 3.4 Zweidimensionale Bewertungsmatrix
+
+[Backlog-Story 1.2cb](Backlog.md#story-12cb)
 
 **Ziel.** Teilnehmende beurteilen Vorschläge gleichzeitig nach zwei Merkmalen, etwa »Aufwand« und »Nutzen«.
 
@@ -356,14 +452,26 @@ Diese Reihenfolge erlaubt, die Übungslogik zunächst mit bereits freigegebenen 
 
 **Erfolgskriterium.** Teilnehmende unterscheiden beide Achsen und die Moderation identifiziert einen Vorschlag mit hohem Nutzen und geringem Aufwand.
 
+## Zurückgestellte UX-Frage außerhalb der vier Phasen
+
+<a id="vorhaben-31"></a>
+
+### 3.1 Bildmarkierungen mit Heatmap
+
+[Backlog-Story 1.2f](Backlog.md#story-12f)
+
+Die frühere Hotspot-Story bleibt wegen der offenen Barrierefreiheitsfragen geschlossen. Freie Positionsmarkierungen und eine Heatmap sind kein Umsetzungsauftrag. Ein möglicher UX-Versuch untersucht stattdessen benannte Bildregionen mit gleichwertiger textlicher Auswahl und einer Ergebnistabelle neben dem Bild.
+
+**Prüffrage.** Treffen blinde, sehende und motorisch eingeschränkte Personen dieselbe fachliche Entscheidung, ohne dass die Beschreibung die Lösung vorwegnimmt? Dies mit realen Aufgaben und betroffenen Personen prüfen. Nur bei belegter Gleichwertigkeit eine neue Story erwägen. Die historische Story bleibt geschlossen.
+
 ## Entscheidungen vor der jeweiligen Umsetzung
 
 | Zeitpunkt       | Zu klären                                                                   | Empfohlener Ausgangspunkt                                                                                                   |
 | --------------- | --------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
 | Vor 2.1         | Welche Quizfassung ist nach einem Gerätewechsel verfügbar?                  | Am Originalgerät und am gekoppelten Gerät mit einem geänderten Quiz erproben. Nur eindeutig zugeordnete Inhalte übernehmen. |
 | Vor 2.3 und 4.1 | Welche Aufgaben dürfen außerhalb der Veranstaltung weiterverwendet werden?  | Freigabe je Quiz mit sichtbarer Inhaltsauswahl, standardmäßig deaktiviert.                                                  |
-| Vor 3.6         | Welche Geräte dürfen präsentieren oder moderieren?                          | Zuerst Rechteprofile und Entzug für die laufende Lehre testen.                                                              |
-| Vor 3.5         | Wer darf private Rückfragen bearbeiten und wie lange bleiben sie abrufbar?  | Auf 3.6 aufbauen und die Zusatzfreigabe sowie Löschfristen vor der Einführung festlegen.                                    |
+| Vor 3.6         | Welche Geräte dürfen präsentieren oder moderieren?                          | Bedarf im Lehrteam belegen und vor Umsetzung eine neue Architekturentscheidung treffen.                                     |
+| Vor 3.5         | Wer darf private Rückfragen bearbeiten und wie lange bleiben sie abrufbar?  | Empfängerkreis, Löschfristen und administrativen Zugriff nach Story 9.3 festlegen.                                          |
 | Vor 4.4         | Wann sind Aggregate für kleine Gruppen aussagekräftig und veröffentlichbar? | An realistischen Gruppengrößen prüfen und Regeln für Ansicht, Export und abgeleitete Werte gemeinsam festlegen.             |
 
 ## Anregungen aus den Herstellerdokumentationen
