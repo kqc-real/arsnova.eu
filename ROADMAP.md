@@ -84,6 +84,8 @@ Ein Verlagslink eröffnet einen geschützten Live-Durchlauf. Der Link aus 4.1 f�
 
 **Gemeinsame Abnahme.** Bonus-Codes gehören zum jeweiligen Quizdurchlauf. Zwei Quiz im selben Raum können derselben Person je einen Code geben. Die Verlagsfristen gelten nur für die zugehörigen Ergebnisse. Der Nachweis eines früheren Starts stellt nach einem Quizwechsel keine Host-Rechte wieder her. Nach einem Restore vor Freischaltung Konten, Linkstatus, aktuelle Startberechtigungen, Löschungen und widerrufene Veröffentlichungen unabhängig vom Backup abgleichen. Bis dahin betroffene Zugriffe sperren. Den Aufwand für diese Abnahme und die Migration vor Vergabe bestätigen.
 
+**Ergebnisse nach Quizwechsel (T34–T36).** Persönliche Ergebnisse mit der Berechtigung für die ursprüngliche Teilnahme und den gewählten Durchlauf abrufen, solange Teilnehmerzugriff und Ergebnisfrist gelten. Die Quizhistorie einschließlich Prüfung und Löschung folgt der ursprünglichen Quizzuordnung. Für die Vergabe im Januar 2027 auch die Wiederherstellung von Abschlusszeitpunkten, Vergaben, Löschungen und Holds nach einem älteren Backup abnehmen. Bis zur Klärung betroffene Durchläufe sperren.
+
 ### M4 im Lehralltag
 
 | Ausgangspunkt        | Was können Lernende später tun?                                                                                                                                                            |
@@ -96,11 +98,11 @@ Eigene Entwürfe bleiben lokal, Verlagsvorlagen bis zur Löschung im Redaktionsk
 
 **Abschluss im eigenen Tempo.** Die letzte erforderliche Antwort oder der letzte reguläre Timeout vervollständigt die Aufgaben. Ohne Folgeinhalt ist das zugleich der persönliche Abschluss. Bei Schlussfolien erst auf der letzten Folie bestätigen. Beendet der Host vorher, bleiben Antworten erhalten und verzögertes Feedback sowie Paket gesperrt. Im MVP endet der Durchlauf global nur durch Host, berechtigten Paired Host oder absolute Frist. Für eine spätere Automatik zuerst Spätbeitritte, Inaktivität und Wiederverbindung regeln.
 
-**Formate und Feedback.** Die [Kompatibilitätsmatrix](docs/implementation/STORY-2.9-IMPLEMENTATION-PLAN.md#formatmatrix) vor Phase 1 bestätigen. Unbewertete Formate ohne Musterlösung beeinflussen weder Punkte und Streaks noch Rang oder Bonus. Bei verzögertem Feedback bis zum globalen Ende keine öffentliche Korrektheitsanzeige. Frühere Anzeige bei sofortigem Feedback nur mit ausdrücklicher Freigabe, Mindestgruppengröße und Schutz vor ableitbaren Einzelwerten. Bis zur Abnahme dieser Regeln bleibt sie gesperrt.
+**Formate und Feedback.** Die [Kompatibilitätsmatrix](docs/implementation/STORY-2.9-IMPLEMENTATION-PLAN.md#formatmatrix) vor Phase 1 bestätigen. Unbewertete Formate ohne Musterlösung beeinflussen weder Punkte und Streaks noch Rang oder Bonus. Bei verzögertem Feedback bis zum globalen Ende keine öffentliche Korrektheitsanzeige. Danach weiterhin alle Anzeigen sperren, die geschützte Ergebnisse verraten (T33). Frühere Anzeige bei sofortigem Feedback nur mit ausdrücklicher Freigabe, Mindestgruppengröße und Schutz vor ableitbaren Einzelwerten. Bis zur Abnahme dieser Regeln bleibt sie gesperrt.
 
-**Wettbewerb im Vollausbau.** Nach vollständiger Bearbeitung der bewertbaren Pflichtaufgaben bleibt die Leistung auch ohne bestätigte Schlussfolie erhalten. Bei gesperrtem verzögertem Feedback nur den verdienten Code persönlich zeigen. Punkte, Rang und Review bleiben verborgen, die öffentliche Rangliste des Durchlaufs ebenfalls. Der geschützte Export trennt Leistung und Abschluss.
+**Wettbewerb im Vollausbau.** Nach vollständiger Bearbeitung der bewertbaren Pflichtaufgaben bleibt die Leistung auch ohne bestätigte Schlussfolie erhalten. Bei gesperrtem verzögertem Feedback erhalten alle Betroffenen dieselbe neutrale Teilnahmebestätigung. Nur der autorisierte Host kann den intern gewahrten Bonusanspruch prüfen (T33). Punkte, Rang und Review bleiben verborgen, die öffentliche Rangliste des Durchlaufs ebenfalls. Der geschützte Export trennt Leistung und Abschluss.
 
-Bei Self-Paced ohne Zeitbonus und Zeitvergleich werten. Bei Timeboxed die persönliche Serverzeit und wirksame Frist verwenden, bei ausgeschaltetem Timer ohne Zeitbonus. Bei unterschiedlichen Zeitbedingungen keine Zeitentscheidung für die Rangliste. Bei echtem Gleichstand an der Bonusgrenze erhalten in Async alle gleichplatzierten Personen mit positiven Punkten einen Code. Die [Wertungsregeln](docs/implementation/STORY-2.9-IMPLEMENTATION-PLAN.md#wertung-async) lassen Serien bei unbewerteten Timeouts, Folien und Host-Unterbrechungen unverändert. Ein bewertbarer Timeout setzt die Serie zurück. Im Selbststudium gibt es keine Wettbewerbswertung.
+Bei Self-Paced ohne Zeitbonus und Zeitvergleich werten. Bei Timeboxed die persönliche Serverzeit und wirksame Frist verwenden, bei ausgeschaltetem Timer ohne Zeitbonus. Nur bei Punktgleichheit die Zeiten vergleichen, sofern alle Wettbewerbsberechtigten je bewertbarer Aufgabe dieselbe aktive Fristdauer hatten. Unterschiedliche Bedingungen lassen die errechneten Punkte unverändert (T37). Bei echtem Gleichstand an der Bonusgrenze erhalten in Async alle gleichplatzierten Personen mit positiven Punkten einen Code. Die [Wertungsregeln](docs/implementation/STORY-2.9-IMPLEMENTATION-PLAN.md#wertung-async) lassen Serien bei unbewerteten Timeouts, Folien und Host-Unterbrechungen unverändert. Ein bewertbarer Timeout setzt die Serie zurück. Im Selbststudium gibt es keine Wettbewerbswertung.
 
 Vor der Herausgabe ausdrücklich erläutern, dass bereits übertragene Lösungen nicht zuverlässig zurückgerufen werden können. Eine Erinnerung oder nächste Fälligkeit verlängert keine Berechtigung.
 
@@ -409,6 +411,8 @@ Vor der Herausgabe ausdrücklich erläutern, dass bereits übertragene Lösungen
 
 **Abnahme.** Eine Einstiegsfolie, zwei aufeinanderfolgende Folien und eine Schlussfolie testen. Zwischen zwei Folien die Position unabhängig von der Antwortfreigabe speichern. Nach einem Reload erscheint derselbe Inhalt. Die letzte Antwort darf die Schlussfolie nicht überspringen. Ab 1.16 Folien auch im zeitgesteuerten Ablauf und in der Online-Veröffentlichung aus 4.1 zulassen. Beim Blättern und Wiederverbinden keine Antwortfrist starten. Erst die nächste geöffnete Timeboxed-Frage erhält ihre Frist. Bei drei Fragen und zwei Folien bleibt der Fragenzähler bei drei. Abschluss und Auswertung erfolgen genau einmal.
 
+**Zeitgesteuerte Navigation (T38–T39).** Aufgabeninhalt erst mit der serverseitig gespeicherten Öffnung ausliefern. Eine ausdrücklich erlaubte Lesephase hat eine eigene Freigabe. Antwort und Timeout führen zum nächsten Inhalt, einschließlich jeder Zwischen- und Schlussfolie.
+
 **Erfolgskriterium.** Lehrende zeigen ein kurzes Fallbeispiel und wechseln zur zugehörigen Frage, ohne die Anwendung zu verlassen.
 
 <a id="vorhaben-41"></a>
@@ -422,6 +426,8 @@ Vor der Herausgabe ausdrücklich erläutern, dass bereits übertragene Lösungen
 **Ziel.** Studierende bearbeiten ein freigegebenes Quiz im eigenen Tempo, auch wenn gerade keine Live-Session läuft. Grundlage sind die Freigabe und Übungslogik aus 2.3 sowie die Informationsfolien aus 2.2.
 
 **Ablauf.** In »Meine Quiz« führt »Zum Selbststudium freigeben« zur Auswahl der Inhalte, Rückmeldung nach jeder Aufgabe oder am Ende und einem Ablaufdatum. Wiederholung, Lernkarten und Informationsfolien lassen sich bei geeigneten Inhalten einzeln freigeben. Die Vorschau zeigt genau, was Lernende erhalten. Der Host teilt einen Link oder QR-Code und kann die Freigabe später beenden. Teilnehmende wählen »Beginnen« oder »Auf diesem Gerät fortsetzen«. Bei Zustimmung zur Speicherung gilt die angezeigte Veröffentlichungsfrist für den Versuch, vorbehaltlich Widerruf. Ohne gültigen Nachweis nur bei offener Freigabe neu beginnen. Keine unbestätigten Antworten übernehmen. Lokale Daten bleiben jederzeit löschbar.
+
+**Veröffentlichung wiederholen (T40).** Den Verwaltungsnachweis vor dem Senden an den Auftrag binden. Geht die Antwort verloren, liefert ein autorisierter Wiederholungsversuch auch auf einer anderen App dieselbe Fassung, ohne zusätzlichen Speicherverbrauch oder Verlängerung der Freigabe.
 
 **Umsetzung.** Eine eigenständige, versionierte Veröffentlichung aus freigegebenen Inhalten erzeugen. Bearbeitungsrechte, interne Notizen, Live-Daten und private Medienzugänge ausschließen. Lesezugang und Verwaltungsrecht separat absichern. Lösungen nur gemäß Rückmelderegel ausliefern. Den Fortschritt nach Zustimmung wie in 4.2 lokal speichern. Der Server prüft jede Lösungsfreigabe anhand des bestätigten Bearbeitungsstands. Ein lokaler Eintrag »abgeschlossen« genügt dafür nicht. Änderungen am Original erreichen Lernende erst über eine neue Fassung. Ablauf und Widerruf stoppen weitere Abrufe. Bereits gelesene Inhalte können lokal vorhanden bleiben.
 
@@ -511,7 +517,7 @@ Die frühere Hotspot-Story bleibt wegen der offenen Barrierefreiheitsfragen gesc
 
 ## Abnahme über die Phasen hinweg
 
-Die [Testmatrix T01–T32](docs/implementation/STORY-2.9-IMPLEMENTATION-PLAN.md#testmatrix) enthält die vollständigen Abläufe und erwarteten Ergebnisse. Für einen Pilot die Fälle der jeweils beteiligten Stories gemeinsam prüfen.
+Die [Testmatrix T01–T40](docs/implementation/STORY-2.9-IMPLEMENTATION-PLAN.md#testmatrix) enthält die vollständigen Abläufe und erwarteten Ergebnisse. Für einen Pilot die Fälle der jeweils beteiligten Stories gemeinsam prüfen.
 
 | Fälle   | Beobachtbares Ergebnis                                                                                                                                                                             |
 | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -525,6 +531,10 @@ Die [Testmatrix T01–T32](docs/implementation/STORY-2.9-IMPLEMENTATION-PLAN.md#
 | T25–T27 | Die Schlussfolie verändert die Wertung nicht. Codes bleiben je Durchlauf getrennt. Echte Gleichstände an der Bonusgrenze werden einheitlich behandelt.                                             |
 | T28–T30 | Geschützte Veröffentlichungen erfordern die Instanzfreigabe. Alte Startnachweise und Sicherungen reaktivieren keine entzogenen Rechte.                                                             |
 | T31–T32 | Ein Rating-Timeout lässt die Serie bestehen. Folien erhalten keine Antwortfrist und erzeugen keine Abgaben.                                                                                        |
+| T33–T34 | Die Teilnahmebestätigung verrät keine Leistung. Nach Quizwechsel bleibt der persönliche Abruf an Durchlauf und Zugriffsfrist gebunden.                                                             |
+| T35–T36 | Quizhistorien bleiben getrennt. Eine Wiederherstellung erneuert weder Vergaben noch Fristen.                                                                                                       |
+| T37–T39 | Nur vergleichbare Zeiten entscheiden Gleichstände. Aufgaben bleiben bis zur Freigabe geschützt, auch nach einem Timeout vor Folien.                                                                |
+| T40     | Nach Antwortverlust erzeugt die Wiederholung weder eine zweite Kopie noch zusätzliche Rechte.                                                                                                      |
 
 ## Entscheidungen vor der jeweiligen Umsetzung
 
