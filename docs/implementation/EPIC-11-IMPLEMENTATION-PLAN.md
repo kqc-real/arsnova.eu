@@ -33,7 +33,19 @@ Die lokale Bearbeitung bleibt fuer Hosts unberuehrt. Auf der gemeinsamen Instanz
 
 Die **Abnahmekonfiguration** umfasst zwei App-Replikate (A und B) hinter Nginx mit gemeinsamem PostgreSQL und Redis. Die **Erstausstattung** umfasst sieben personalisierte Redaktionszugänge. Replikatzahl und Kontenzahl lassen sich unabhängig voneinander festlegen.
 
-Für den ursprünglich geschätzten Redaktions- und Live-Start-Umfang sind **28–43 Personentage (PT)** angesetzt. Der Planwert liegt bei **35 PT**. Die Aufteilung steht in der [Aufwandsschätzung je Story](#aufwandsschätzung-je-story).
+<a id="vergabeumfang"></a>
+
+### Vergabeumfang im Januar 2027
+
+Die [Basis](#aufwandsschätzung-je-story) allein erfüllt die Abnahme für den Verlagsbetrieb noch nicht. Die folgenden Varianten bauen aufeinander auf. Jede Summe enthält die vorangehenden Leistungen bereits.
+
+| Umfang bei vollständiger Neulieferung                                             |   Spanne | Planwert | Abnahme                                                                                                  |
+| --------------------------------------------------------------------------------- | -------: | -------: | -------------------------------------------------------------------------------------------------------- |
+| Redaktions- und Live-Start-Basis                                                  | 28–43 PT |    35 PT | Editor, Konten, Start, Vorlagenexport und Tests auf zwei Apps                                            |
+| Betriebsfähiger Funktionsumfang einschließlich Durchlaufmodell und Verlagsfristen | 43–69 PT |    55 PT | Zusätzlich Migration, Rollback, Ergebniszugriff bis 24 Stunden, Löschung bis 25 Stunden und Hold-Prüfung |
+| Gesamtumfang einschließlich Zielbetrieb                                           | 49–79 PT |    63 PT | Zusätzlich sechs App-Prozesse und Lastnachweis mit 100 parallelen Quizzen                                |
+
+Für die Vergabe angeben, welche [Zusatzpakete](#zusätzliche-arbeitspakete) bereits abgenommen sind. Den gemeinsamen Unterbau nur einmal veranschlagen. Die Summen beruhen auf den vorhandenen Spannen. Vor Auftrag den Aufwand für die konkretisierten Link- und Wiederherstellungstests bestätigen. Story 2.9 und ihre Erweiterungen sind separat kalkuliert bzw. noch zu schätzen.
 
 ---
 
@@ -161,6 +173,12 @@ Vor Phase 1 den [gemeinsamen Vertrag mit Story 2.9](STORY-2.9-IMPLEMENTATION-PLA
 - **Bindung beim Start.** Für den empfohlenen stabilen Link beim ersten erfolgreichen Start die autorisierte Vorlage mit ihrer Revision konsistent lesen. Vorlagen-ID, Revision, Herkunft und Zuordnung der Quellfragen serverseitig an die unveränderliche Live-Kopie des Durchlaufs binden. Bei Wiederholung desselben Startversuchs den bereits gebundenen Stand verwenden. Die Berechtigungsprüfung bleibt erforderlich. Ein neuer, unabhängiger Start verwendet die dann gültige Revision.
 - **Weiterverwendung nach [M4](../../Backlog.md#modell-m4).** Der Link und ein gültiger Startnachweis erlauben den geschützten Live-Start. Weder der Link noch Host-Rechte erteilen Zugang zum Redaktionskonto oder eine Kopierfreigabe. Bei Verlagsmaterial und ungeklärter Herkunft die neuen Wege für abgeleitete Quiz, Transferentwürfe, lokale Vergleichsreihen, Selbststudium, Übungspakete und Karten serverseitig sperren. Dies gilt auch bei direkt aufgerufenen Verfahren und manipulierten Herkunftsangaben. Reguläre Redaktions- und Ergebnisexporte behalten ihre eigenen Rechte. Die Regel betrifft im System erkennbare Quellen. Sie setzt keine automatische Erkennung beliebiger Importdateien voraus.
 
+### Gemeinsame Format- und Speicherregeln
+
+Die [Formatmatrix](STORY-2.9-IMPLEMENTATION-PLAN.md#formatmatrix) vor Phase 1 mit dem Editor und beiden Startpfaden abgleichen. Nur für den Verlagsstart freigegebene Typen zulassen. Lösungsschlüssel typabhängig prüfen. Unbewertete Inhalte benötigen keine Musterlösung und beeinflussen weder Punkte, Streaks, Rang noch Bonus. Bei verborgenem Zähler auch aus neuen Ergebnisformaten absolute Werte und rekonstruierbare Zähler nach 2.5a entfernen.
+
+Die Vorlage einschließlich Lösungen verbleibt im Redaktionskonto bis zur Löschung. Die Live-Kopie behält ihren eigenen Lebenszyklus. Die Datenschutzhinweise nach M4 vor Einführung anpassen. Für Bilder im Basisumfang gilt [ADR-0015](../architecture/decisions/0015-markdown-images-url-only-and-lightbox.md). Nur externe HTTPS-URLs mit Alternativtext im Markdown speichern. Keine Bilddateien hochladen oder über einen eigenen Proxy laden. Eine Medienverwaltung separat anbieten. Eine erfolgreiche Online-Vorschau begründet keine Offline-Freigabe.
+
 ### 1.1 Auth
 
 Neuer Auth-Baustein analog zum Admin-Session-Muster, aber accountbasiert:
@@ -201,6 +219,7 @@ Minimaler Prisma-Schnitt fuer v1:
 - `document Json`
 - `revision`
 - `publicLinkSlug`
+- `linkEnabled` (Freigabe der Redaktion unabhängig vom Startschutz)
 - `launchAccessMode`
 - `launchSecretHash`
 - `createdAt`
@@ -242,12 +261,13 @@ Neuer Router `apps/backend/src/routers/publisher.ts` mit drei Ebenen:
 - `publisher.getQuiz`
 - `publisher.createQuiz`
 - `publisher.saveQuiz`
+- `publisher.setLinkEnabled` (Kontozuordnung und erwartete Revision prüfen)
 - `publisher.deleteQuiz`
 - `publisher.exportAccount`
 
 ### 1.4 Live-Start ueber bestehende Infrastruktur
 
-1. `publisher.startProtectedSession` löst den Link serverseitig zur gespeicherten Vorlage auf und prüft bei jedem Start den aktuellen Startschutz. Der Client übermittelt den Link und bei aktivem Schutz den Nachweis. Die Freigabe gilt für den Start dieser Vorlage.
+1. `publisher.startProtectedSession` löst den Link serverseitig zur gespeicherten Vorlage auf und prüft bei jedem neuen Start Kontostatus, Linkfreigabe und aktuellen Startschutz. Der Client übermittelt den Link und bei aktivem Schutz den Nachweis. Die Freigabe gilt für den Start dieser Vorlage.
 2. Die reine Abbildung nach `QuizUploadInput` aus `QuizStoreService.getUploadPayload(...)` extrahieren. Sie übernimmt stabile Quellfragen-IDs und die bestehenden Regeln zum Filtern deaktivierter Fragen und betroffener Lernziele. Der freie Start liefert sein lokal aufbereitetes Dokument, der Verlagsstart seine gespeicherte Vorlage und den serverseitig bestimmten Historienkontext.
 3. Validierung, Anlegen der Live-Kopie und Session-Erstellung aus [`quiz.upload`](../../apps/backend/src/routers/quiz.ts#L390) und [`session.create`](../../apps/backend/src/routers/session.ts#L5844) als gemeinsame interne Funktionen verwenden. Die öffentlichen tRPC-Einstiege behalten ihre Instanzprüfung nach [ADR-0037](../architecture/decisions/0037-optional-instance-create-gate.md#3-start-über-einen-verlagslink-und-späterer-quizwechsel). Der Verlagseinstieg verwendet seine eigene Linkfreigabe. Beide Wege erhalten die clusterweiten Budgets für Upload-Versuche, Upload-Größe und -Komplexität sowie Session-Erstellung mit Shared NAT.
 4. Beim Anlegen der Live-Kopie ordnet der Server stabile Quellfragen-IDs den Fragen-IDs der Live-Kopie zu und übernimmt die Lernzielreferenzen entsprechend. Die Session übernimmt die aktuellen Teilnahmevorgaben, Teams, Ablaufregeln und Host-Zugangsdaten.
@@ -259,7 +279,9 @@ Den [Abgleich älterer Quizkopien](../../apps/backend/src/routers/quiz.ts#L579) 
 **Parallele Starts und Wiederholung**
 
 - Zwei Lehrkräfte können aus demselben Link gleichzeitig getrennte Sessions mit eigenen Live-Kopien und Host-Zugängen anlegen. Der aktuelle Session-Start sperrt parallele aktive Sessions innerhalb einer `historyScopeId`. Deshalb erhält jeder unabhängige Verlagsstart serverseitig einen eigenen Historienkontext. Die Herkunft aus derselben Vorlage wird separat gespeichert. Die bestehende Sperre gilt weiter für den freien Start.
-- Dieselbe Startanforderung darf bei Timeout, Doppelklick oder Wechsel auf die andere App höchstens eine Session erzeugen. Den Versuch serverseitig an Link und aufrufenden Client binden und replikatübergreifend erkennen. Einen teilweise erfolgreichen Start konsistent abschließen oder seine ungenutzte Live-Kopie bereinigen. Eine Wiederholung prüft weiterhin den Startschutz und gibt Host-Zugangsdaten nur für den eigenen Versuch aus.
+- Dieselbe Startanforderung darf bei Timeout, Doppelklick oder Wechsel auf die andere App höchstens eine Session erzeugen. Den Versuch serverseitig an Link und aufrufenden Client binden und replikatübergreifend erkennen. Einen teilweise erfolgreichen Start konsistent abschließen oder seine ungenutzte Live-Kopie bereinigen. Vor der ersten Anfrage einen persönlichen, zeitlich begrenzten Wiederherstellungsnachweis an den Versuch binden. Er muss auch bei Verlust der ersten Antwort verfügbar sein. Die Wiederholungskennung allein verleiht keine Rechte.
+- **Erfolg bereits gespeichert.** Zuerst über beide Apps den bestätigten Versuch und seinen persönlichen Nachweis prüfen. Nur den bestehenden, weiterhin zulässigen Host-Zugang zu genau diesem Durchlauf wiederherstellen. Passwortwechsel, Linksperre, Löschung oder Kontosperre der Redaktion ändern die gespeicherte Zuordnung nicht. Bei fremdem, fehlendem, abgelaufenem oder widerrufenem Nachweis weder Zugang liefern noch ersatzweise eine Session erzeugen.
+- **Noch kein erfolgreicher Start.** Gleichzeitige Anfragen für denselben Versuch koordinieren. Vor der Anlage unter derselben Transaktion die aktuellen Startbedingungen prüfen. Bei inzwischen geändertem Passwort den alten Nachweis ablehnen. Nach endgültiger Ablehnung darf die Lehrkraft bewusst einen neuen Versuch beginnen.
 
 **Wechsel auf ein eigenes Quiz**
 
@@ -270,7 +292,7 @@ Den [Abgleich älterer Quizkopien](../../apps/backend/src/routers/quiz.ts#L579) 
 Nach einem WLAN-Ausfall oder versehentlichen Schliessen des Browsers kehren Lehrkraft und Schueler:innen in denselben laufenden Quizraum zurueck. Die Lehrkraft erhaelt ihre Host-Steuerung zurueck. Schueler:innen behalten ihre bestehende Teilnahme und ihre bereits abgegebenen Antworten. Nach dem Wiederverbinden zeigt die App den vom Server bestaetigten aktuellen Quizstand.
 
 - Fuer Lehrkraefte vorhandene Host-Berechtigung und Host-Wiederherstellung wiederverwenden. Fuer Schueler:innen den bestehenden teilnehmergebundenen Nachweis fuer den Wiederbeitritt ueber `session.join` nutzen. Die Nachweise fuer den Wiedereinstieg muessen auch nach erneutem Oeffnen des Browsers nutzbar sein.
-- Das Backend bindet beide Nachweise an die bestehende Session und prueft sie unabhaengig vom App-Replikat. Ein Raumcode, Nickname oder Verlagslink allein reicht zur Wiederaufnahme einer bestehenden Rolle nicht aus. Ein Klick auf den Verlagslink startet einen neuen Quizraum.
+- Das Backend bindet beide Nachweise an die bestehende Session und prueft sie unabhaengig vom App-Replikat. Ein Raumcode, Nickname oder Verlagslink allein reicht zur Wiederaufnahme einer bestehenden Rolle nicht aus. Der Link öffnet die Startseite. Erst ein neuer, zugelassener Start erzeugt einen Quizraum.
 
 ### 1.6 CSV-Ergebnisexport und Löschfrist
 
@@ -351,16 +373,18 @@ Minimaler v1-Schnitt:
 
 - `launchAccessMode = NONE | PASSWORD | TOKEN`
 - `launchSecretHash` nur serverseitig gespeichert
-- `publicLinkSlug` pro Quiz stabil
+- `publicLinkSlug` pro Quiz stabil, `linkEnabled` bei Erstanlage aktiv
+
+**Lebenszyklus des Links.** Die zuständige Redaktion kann die Freigabe aufheben und für dieselbe Vorlage wieder einschalten. Eine Kontosperre blockiert alle zugehörigen Links, ohne die individuelle Einstellung zu überschreiben. Entsperren reaktiviert nur zuvor freigegebene Links. Beim Löschen die Kennung dauerhaft gegen Wiedervergabe reservieren, ohne das Quizdokument dafür aufzubewahren. Auch bei deaktiviertem Startschutz müssen `publisher.getLaunchInfo` und jeder neue Start den aktuellen Status prüfen. Gesperrte oder gelöschte Links liefern weder Quizmetadaten noch Startrecht. Veraltete Startseiten und Caches dürfen das auf keiner App umgehen. Bestehende Durchläufe und ihre Fristen bleiben unabhängig.
 
 Oeffentlicher Ablauf:
 
 1. Lehrkraft oeffnet den Quizlink.
 2. Backend liefert Metadaten des Verlagsquiz ohne Frageninhalt.
 3. Falls Schutz aktiv ist, wird Passwort oder Token abgefragt.
-4. Server prueft den Startschutz und erstellt danach eine neue Live-Session fuer dieses Quiz.
+4. Bei einem neuen Start prüft der Server Konto, Link und Startschutz vor der Anlage. Für die Wiederherstellung gilt Abschnitt 1.4.
 
-Auf einer Instanz mit aktiviertem Instanz-Gate genuegt die Freigabe am Verlagslink fuer dieses Quiz. Bei `NONE` darf jede Person mit dem Link dieses Quiz starten. Bei `PASSWORD` oder `TOKEN` ist der konfigurierte Nachweis auch bei vorhandener Instanzfreigabe erforderlich. Jeder weitere Start derselben Verlagsvorlage folgt erneut ihrem Startschutz, auch wenn bereits eine Live-Kopie existiert. Freie Uploads und Live-Starts pruefen die Instanzfreigabe gemaess ADR-0037. Das Redaktionskonto berechtigt zur Pflege und Veroeffentlichung des Verlagsquiz.
+Auf einer Instanz mit aktiviertem Instanz-Gate genuegt die Freigabe am Verlagslink fuer dieses Quiz. Bei `NONE` genügt ein aktiver Link eines freigegebenen Kontos. Bei `PASSWORD` oder `TOKEN` ist der konfigurierte Nachweis auch bei vorhandener Instanzfreigabe erforderlich. Jeder weitere Start derselben Verlagsvorlage folgt erneut ihrem Startschutz, auch wenn bereits eine Live-Kopie existiert. Freie Uploads und Live-Starts pruefen die Instanzfreigabe gemaess ADR-0037. Das Redaktionskonto berechtigt zur Pflege und Veroeffentlichung des Verlagsquiz.
 
 ---
 
@@ -405,8 +429,10 @@ Den Release-Kandidaten nach dem [Staging-Runbook](../operations/STAGING-COMPOSE.
 8. **Aktiver Legal Hold (11.4).** Einen Durchlauf mit bereits aktivem Hold bis über die 25-Stunden-Grenze prüfen. Reguläre Ergebniszugriffe enden nach 24 Stunden, Ergebnis-Caches werden entwertet. Nur die vom Hold erfassten autoritativen Daten bleiben erhalten. Den Hold aufheben oder ablaufen lassen und die Bereinigung im nächsten Löschlauf nachweisen. Außerdem einen parallel zur Löschung aktivierten Hold und eine Wiederherstellung mit inzwischen geändertem Hold-Stand prüfen.
 9. **Gemeinsamer Vertragstest T13 (11.1–11.4).** Mit zwei Redaktionskonten und einem gleichnamigen lokalen Quiz auf App A Revision 1 starten. Auf B die Fragen umordnen und Revision 2 speichern. Eine konkurrierende Speicherung mit Revision 1 muss scheitern. Den ersten Start auf B wiederholen und danach unabhängig neu starten. Erwartet werden genau zwei Durchläufe. Der erste behält Revision 1 und seine Lernzielzuordnungen, der zweite erhält Revision 2. Nach Konto- und App-Wechsel bleiben fremde Entwürfe, lokale Bibliothek und Yjs-Dokumente unverändert.
 10. **Weiterverwendung und Fristen.** Mit dem Verlagsstart einen Redaktionszugriff versuchen und die Herkunft im Client ändern. Der Server lehnt unberechtigte Zugriffe ab. Für jeden später hinzukommenden Transferweg aus 2.9a–e, 4.9 und 4.10 denselben Negativfall sowie eine erlaubte eigene Quelle prüfen. Die Fälle 6 bis 8 auch nach Wiederherstellung prüfen. Weder Transfer noch Wiederherstellung dürfen den Ergebniszugriff nach 24 Stunden erneuern oder die Löschung spätestens nach 25 Stunden verschieben. Ein aktiver Legal Hold schützt nur die betroffenen Daten vor Löschung.
+11. **T18 und T19.** Auf A die erfolgreiche Startantwort verlieren. Auf B Passwort wechseln, Link deaktivieren, Konto sperren oder Vorlage löschen. Je Fall die Wiederherstellung mit gültigem eigenem und ungültigem Nachweis getrennt vom Neustart prüfen. Bei ausstehender Anlage gewinnt die zuerst bestätigte Änderung. Nach erneuter Freigabe nur denselben Link derselben Vorlage nutzen. Die Kennung einer gelöschten Vorlage bleibt gesperrt.
+12. **T16, T17, T20 und T24.** Alte und aktuelle JSON-Dateien mit unbewerteten Formaten sowie externen Bildern über Vorschau, Speicherung, Export und erneuten Start prüfen. Unsichere Bildquellen dürfen nicht geladen werden. Nicht freigegebene Formate vor Anlage abweisen. Verborgene Zähler auch in Tabellen und zugänglichen Texten prüfen. Offline-Speicherung ausschließlich an einer eigenen Quelle mit 2.9d abnehmen.
 
-Die [Testmatrix zu Story 2.9](STORY-2.9-IMPLEMENTATION-PLAN.md#testmatrix) führt T13 als gemeinsamen Fall. Bei Epic 11 die vorhandenen Wege prüfen und den Nachweis für die spätere Abnahme wiederverwenden. Bei jedem neuen Weg dessen Rechteprüfung ergänzen. Der Mischlasttest von 2.9 mit 500 Clients hinter gemeinsamem NAT auf zwei Apps, die Verlagslastregression aus Fall 4 und der Kapazitätsnachweis für 100 Quizze mit je 30 Lernenden und einer Lehrkraft auf sechs App-Prozessen haben unterschiedliche Lastprofile und eigene Ergebnisse.
+Die [Testmatrix zu Story 2.9](STORY-2.9-IMPLEMENTATION-PLAN.md#testmatrix) enthält T01–T24. Neben T13 betreffen T16–T20 und T24 die jeweiligen Verlagswege. T15, T21 und T22 erst bei gesondert beauftragtem asynchronem Betrieb prüfen, T23 ausschließlich bei eigenen Übungspaketen. Bei Epic 11 die vorhandenen Wege prüfen und den Nachweis für die spätere Abnahme wiederverwenden. Bei jedem neuen Weg dessen Rechteprüfung ergänzen. Der Mischlasttest von 2.9 mit 500 Clients hinter gemeinsamem NAT auf zwei Apps, die Verlagslastregression aus Fall 4 und der Kapazitätsnachweis für 100 Quizze mit je 30 Lernenden und einer Lehrkraft auf sechs App-Prozessen haben unterschiedliche Lastprofile und eigene Ergebnisse.
 
 Im Abnahmeprotokoll Image-Digest, Topologie, betroffene Upstreams, Testdatenumfang und Ergebnis je Prüffall festhalten. Protokoll und Testartefakte vor der Weitergabe um Zugangsdaten bereinigen. Die relevanten Vertrags-, Browser- und Deploy-Checks stehen in der [Testdokumentation](../TESTING.md).
 
@@ -520,7 +546,7 @@ Ziel: pro gespeichertem Verlagsquiz existiert ein direkter Link mit optionalem P
 
 | #   | Task                         | Beschreibung                                                                                       | Hauptorte                                    |
 | --- | ---------------------------- | -------------------------------------------------------------------------------------------------- | -------------------------------------------- |
-| 5.1 | Public-Link-Felder           | `publicLinkSlug`, `launchAccessMode`, `launchSecretHash`                                           | `prisma/schema.prisma`                       |
+| 5.1 | Public-Link-Felder           | `publicLinkSlug`, `linkEnabled`, `launchAccessMode`, `launchSecretHash`                            | `prisma/schema.prisma`                       |
 | 5.2 | Quizlink bereitstellen       | Link nach Save/Create in Liste und Vorschau anzeigen                                               | `quiz-list`, `quiz-preview`, Fassade         |
 | 5.3 | Oeffentliche Quiz-Metadaten  | Metadaten fuer Launch-Seite ohne Fragentext                                                        | `apps/backend/src/routers/publisher.ts`      |
 | 5.4 | Startschutz pruefen          | Passwort/Token serverseitig validieren                                                             | `apps/backend/src/routers/publisher.ts`      |
@@ -531,7 +557,7 @@ Ziel: pro gespeichertem Verlagsquiz existiert ein direkter Link mit optionalem P
 
 **Akzeptanz fuer Phase 5**
 
-- jedes gespeicherte Verlagsquiz hat einen stabilen Link
+- Jedes gespeicherte Verlagsquiz hat einen stabilen, deaktivierbaren Link. Wiederherstellung und neue Starts bestehen T18 und T19.
 - Lehrkraefte und Schueler:innen koennen ihre laufende Session gemaess Abschnitt 1.5 wieder aufnehmen
 - der Link kann optional durch Passwort oder Token geschuetzt werden
 - bei aktiviertem Instanz-Gate startet ein Verlagsquiz mit gueltiger Linkfreigabe auch ohne Instanz-Create-Token
@@ -557,11 +583,15 @@ Ziel: accountbezogener Export der Quizdokumente, fristgebundener CSV-Ergebnisexp
 | 6.8 | Zielprofil unter Last pruefen | Deployment fuer sechs ARM64-App-Prozesse und privaten Modellhost vorbereiten und das Zielprofil nach Abschnitt 4.5 testen | Deployment, Betriebsdokumentation, Lasttests     |
 | 6.9 | Abnahme mit zwei Apps         | Parallele Verlagsstarts unter Abstimmungslast, Reconnect, Migration und Rollback prüfen                                   | Staging-Compose, Backend- und Browser-Smokes     |
 
-**Akzeptanz fuer Phase 6**
+**Abnahme je Arbeitspaket**
 
-- accountbezogener Gesamtexport funktioniert
-- Ergebniszugriffe und Löschlauf erfüllen Abschnitt 1.6. Abschnitt 4.4 deckt den aktiven Legal Hold, den offenen Q&A-Kanal und den Folgedurchlauf im selben Raum ab.
-- der separate Lasttest weist die Kapazitaet des Westermann-Zielprofils gemaess Abschnitt 4.5 nach
+- **Basis (6.1–6.5 und 6.9).** Kontenexport, Rechte, lokaler Editor, Dokumentation und Funktionsnachweise auf zwei Apps. Bei 6.9 die Basis-Migration und den normalen Rollback prüfen.
+- **Durchlaufmodell (Anteil 6.9).** Migration und Rollback mit bestehenden Sessions, durchlaufgebundenen Antworten und Quizwechsel einmal projektübergreifend abnehmen.
+- **Verlagsfristen (6.6 und 6.7).** Für den produktiven Funktionsumfang sind die Grenzen aus 1.6 einschließlich der Fälle 6–8 und 10 aus 4.4 erforderlich.
+- **Zielbetrieb (6.8).** Bei Beauftragung des Sechs-App-Pakets den Kapazitätsnachweis aus 4.5 verlangen. Die Abnahme mit zwei Apps bleibt davon unabhängig.
+
+**Übergreifende Abnahme**
+
 - der normale Host-/Quiz-Flow zeigt keine funktionale Regression
 - DoD aus dem Backlog bleibt fuer betroffene Stories eingehalten
 - die Abnahme mit zwei Apps ist mit Testfällen und Ergebnissen dokumentiert
@@ -658,7 +688,7 @@ Vor Vergabe den Umfang der Verlagsfristen und des Sechs-App-Betriebs ausdrückli
 1. **Login-Identifier:** Username-only oder E-Mail/Username.
 2. **Account-Provisionierung:** manuell im Backend, Seed-Script oder kleines internes Admin-Tool.
 3. **Startschutz:** genau ein statisches Passwort/Token pro Quiz oder spaeter mehrere gueltige Tokens.
-4. **Quizlink:** ein stabiler Link pro Quiz oder versionierte Links pro Freigabe.
+4. **Quizlink.** Stabilen, deaktivierbaren Link pro Vorlage bestätigen. Versionierte Zusatzlinks separat kalkulieren.
 5. **Excel-Import/-Export:** Teil von v1 oder separate Angebotsposition.
 6. **Audio/Video im Editor:** direkt im ersten Schritt oder bewusst ausserhalb von v1.
 

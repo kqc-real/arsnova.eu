@@ -78,6 +78,10 @@ Für Januar 2027 ist die Beauftragung des [Westermann-Redaktionsbackends](Backlo
 
 Ein Verlagslink eröffnet einen geschützten Live-Durchlauf. Der Link aus 4.1 führt zur eigenständigen Übung. Für die neuen Funktionen zunächst eigene Quiz zulassen. Bei Verlagsmaterial sind abgeleitete Quizkopien, Transferentwürfe aus der Vorlage, lokale Vergleichsreihen, Lernkarten, Übungspakete und eigene Veröffentlichungen gesperrt. Weitere Nutzungen verlangen eine ausdrückliche Produktentscheidung. Die regulären Verlags- und Ergebnisexporte bleiben im vereinbarten Umfang verfügbar.
 
+**Vergabe im Januar 2027.** Die Basis mit 35 PT Planwert erfordert zusätzlich das gemeinsame Durchlaufmodell und die Verlagsfristen. Bei vollständiger Neulieferung ergeben sich [43–69 PT für die Funktion und 49–79 PT mit Zielbetrieb](docs/implementation/EPIC-11-IMPLEMENTATION-PLAN.md#vergabeumfang), Planwerte 55 bzw. 63 PT. Vorleistungen nur einmal abrechnen. Externe HTTPS-Bilder mit Alternativtext gehören zum Editor. Eine eigene Medienverwaltung bleibt separat.
+
+**Verlagslink.** Ein Link lässt sich deaktivieren und für dieselbe Vorlage wieder freigeben. Kontosperren verhindern neue Starts. Gelöschte Linkkennungen bleiben reserviert. Ein Passwortwechsel gilt für neue Starts. Nach verlorener Startantwort erhält nur die berechtigte Person mit gültigem Versuchsnachweis ihren bestehenden Durchlauf zurück. Laufende Quiz und Ergebnisfristen bleiben unverändert.
+
 ### M4 im Lehralltag
 
 | Ausgangspunkt        | Was können Lernende später tun?                                                                                                                                                            |
@@ -85,6 +89,12 @@ Ein Verlagslink eröffnet einen geschützten Live-Durchlauf. Der Link aus 4.1 f�
 | Live oder Self-Paced | Nach zulässiger Freigabe im aktuellen Besuch üben. Den für die lokale Übernahme vorgesehenen Satz rechtzeitig vor Ende des Zugriffs erhalten.                                              |
 | Lokales Übungspaket  | Nach bewusster Übernahme auch nach sieben Tagen ohne Netz und ohne ursprüngliche Session weiterlernen. Vollständiges Löschen auf dem Gerät entfernt Aufgaben, Medien, Verlauf und Termine. |
 | Online-Freigabe      | Bis zum angezeigten Ablauf oder früheren Widerruf mit gültigem Versuchsnachweis fortsetzen. Dauerhafte Offline-Kopien erfordern eine eigene Freigabe.                                      |
+
+Eigene Entwürfe bleiben lokal, Verlagsvorlagen bis zur Löschung im Redaktionskonto. Die Live-Kopie folgt den Fristen des Durchlaufs. Veröffentlichung und Nachweise bei Ablauf oder Widerruf sofort sperren und beim nächsten Bereinigungslauf entfernen. Die Datenschutzhinweise je Speicherweg vor Einführung aktualisieren.
+
+**Abschluss im eigenen Tempo.** Die letzte erforderliche Antwort oder der letzte reguläre Timeout vervollständigt die Aufgaben. Ohne Folgeinhalt ist das zugleich der persönliche Abschluss. Bei Schlussfolien erst auf der letzten Folie bestätigen. Beendet der Host vorher, bleiben Antworten erhalten und verzögertes Feedback sowie Paket gesperrt. Im MVP endet der Durchlauf global nur durch Host, berechtigten Paired Host oder absolute Frist. Für eine spätere Automatik zuerst Spätbeitritte, Inaktivität und Wiederverbindung regeln.
+
+**Formate und Feedback.** Die [Kompatibilitätsmatrix](docs/implementation/STORY-2.9-IMPLEMENTATION-PLAN.md#formatmatrix) vor Phase 1 bestätigen. Unbewertete Formate ohne Musterlösung beeinflussen weder Punkte und Streaks noch Rang oder Bonus. Bei verzögertem Feedback bis zum globalen Ende keine öffentliche Korrektheitsanzeige. Frühere Anzeige bei sofortigem Feedback nur mit ausdrücklicher Freigabe, Mindestgruppengröße und Schutz vor ableitbaren Einzelwerten. Bis zur Abnahme dieser Regeln bleibt sie gesperrt.
 
 Vor der Herausgabe ausdrücklich erläutern, dass bereits übertragene Lösungen nicht zuverlässig zurückgerufen werden können. Eine Erinnerung oder nächste Fälligkeit verlängert keine Berechtigung.
 
@@ -201,7 +211,7 @@ Vor der Herausgabe ausdrücklich erläutern, dass bereits übertragene Lösungen
 
 **Umsetzung.** Die Berechtigung und Lösungsfreigabe nach [M4](Backlog.md#modell-m4) je Aufgabe prüfen. Bei synchroner Teilnahme gilt zusätzlich das Quizende. Bei Self-Paced gilt die persönliche Feedbackregel einschließlich der Ausnahme für vorzeitig beendete Durchläufe. Fremde Antworten und interne Host-Hinweise ausschließen. Für die erste Version automatisch auswertbare Aufgaben unterstützen. Eine lokale Übungssitzung mit eigenem Fortschritt führen. Erneute Abgaben erreichen den Live-Voting-Pfad nicht. Bereits heruntergeladene Lösungen lassen sich technisch nicht zuverlässig zurückrufen. Darauf vor der Freigabe hinweisen.
 
-**Dauerhafte Wiederholung.** Die Lehrperson erlaubt die Paketübernahme separat. Lernende speichern freiwillig ein versioniertes Paket mit Aufgabentexten, Optionen, freigegebenen Lösungen, Erklärungen, Lernzielbezug, Herkunft und nötigen Medien. Bei fehlenden Medien oder vollem Speicher die betroffenen Aufgaben melden. Nur vollständig gespeicherte Aufgaben als offline verfügbar und planbar ausweisen.
+**Dauerhafte Wiederholung.** Die Lehrperson erlaubt die Paketübernahme separat. Lernende speichern freiwillig ein versioniertes Paket mit Aufgabentexten, Optionen, freigegebenen Lösungen, Erklärungen, Lernzielbezug, Herkunft und nötigen Medien. Die Online-Anzeige eines externen HTTPS-Bildes allein belegt keine Offline-Verfügbarkeit. Die erlaubte lokale Kopie ohne Netz prüfen. Bei fehlenden Medien oder vollem Speicher die betroffenen Aufgaben melden. Nur vollständig gespeicherte Aufgaben als offline verfügbar und planbar ausweisen.
 
 **Abnahme.** Vorzeitiger Abruf, fremde Teilnahme und deaktivierte Freigabe werden serverseitig abgelehnt. Ohne Fehler erscheint ein positiver Abschluss. Bei fehlender Selbsteinschätzung gilt eine neutrale Reihenfolge. Üben verändert weder Gruppenstatistik noch Bonuscode.
 
@@ -271,7 +281,9 @@ Vor der Herausgabe ausdrücklich erläutern, dass bereits übertragene Lösungen
 
 **Ablauf.** Unter »Ergebnisse anzeigen« getrennte Schalter für »Stimmenzahl auf der Präsentation« und »Stimmenzahl bei Teilnehmenden« anbieten. Bestehende Voreinstellungen übernehmen. Der Host sieht die Beteiligung weiter. Auf der passiven Self-Paced-Projektion bei verborgener Beteiligung auch alle Gruppenfortschritte einschließlich Prozentwerten und Timeouts verbergen. Der persönliche Fortschritt bleibt auf dem eigenen Gerät sichtbar. Ein kurzer Hinweis erklärt, dass veröffentlichte Verteilungen die Gruppengröße unter Umständen erkennbar machen.
 
-**Umsetzung.** Quiz und Blitzlicht einschließlich Doppelrunden berücksichtigen. Bei ausgeblendeter Zahl auch Nenner, Legenden, absolute Balkenwerte, Wechselstatistik, Tooltips und zugängliche Beschriftungen prüfen. Bei ausgeblendeter Zahl und freigegebenen Ergebnissen nur Prozentwerte zeigen. Bei sichtbarem Zähler bleiben absolute Werte erhalten. Bei verborgenen Ergebnissen bleibt die neutrale Warteansicht. Damit sind vier Kombinationen möglich. Die Ansicht zeigt beides, nur die Beteiligung, nur Prozentwerte oder eine Warteansicht. Die Einstellung steuert die Darstellung und ist keine Anonymitätsgarantie.
+**Umsetzung.** Quiz und Blitzlicht einschließlich Doppelrunden berücksichtigen. Bei ausgeblendeter Zahl auch Nenner, Legenden, absolute Balkenwerte, Wechselstatistik, Tooltips und zugängliche Beschriftungen prüfen. Bei ausgeblendeter Zahl und freigegebenen Ergebnissen nur Prozentwerte zeigen. Bei sichtbarem Zähler bleiben absolute Werte erhalten. Sind Ergebnisse und Zähler verborgen, bleibt die neutrale Warteansicht. Damit sind vier Kombinationen möglich. Die Ansicht zeigt beides, nur die Beteiligung, nur Prozentwerte oder eine Warteansicht. Die Einstellung steuert die Darstellung und ist keine Anonymitätsgarantie.
+
+**Für alle Formate.** Bei verborgenem Zähler nur relative Prioritätswerte und Erstplatzanteile, mittlere Budgetwerte sowie relative Skalen- und Rasterhäufigkeiten zeigen. Absolute Summen, gültige Basis und einzeln abzählbare Punkte auch in Tabellen, Tooltips und zugänglichen Texten weglassen. Die nachfolgenden Angaben zu absoluten Zahlen setzen die jeweilige Freigabe voraus.
 
 **Abnahme.** Alle vier Kombinationen der beiden Schalter bei null, einer und mehreren Stimmen durchspielen. Laufende, pausierte und beendete Runde sowie erneutes Öffnen der Präsentation prüfen. Ein Wechsel der Zähleranzeige darf verborgene Ergebnisse niemals freigeben.
 
@@ -307,7 +319,7 @@ Vor der Herausgabe ausdrücklich erläutern, dass bereits übertragene Lösungen
 
 **Erster Umfang.** Für freigegebene Quizfragen aus 2.3 zunächst Inhaltsversion, Aufgaben-ID, letztes Ergebnis und Zeitpunkt lokal speichern. Für die zeitversetzte Wiederholung kommen die Planungsdaten aus 4.3 hinzu. Die folgende Übersicht kann danach schrittweise wachsen. Beim späteren Hinzufügen von Lernkarten bleiben die bisherigen Daten lesbar.
 
-**Ablauf.** Nach der ersten freigegebenen Übung »Fortschritt auf diesem Gerät merken« anbieten. Vor der Auswahl Speicherort und Löschmöglichkeit erklären. Eine Übersicht zeigt pro Lernziel bearbeitete Aufgaben, Ergebnis des letzten Versuchs, Datum und »Weiterüben«. Einzelne Verläufe und alle lokalen Daten lassen sich löschen.
+**Ablauf.** Nach der ersten freigegebenen Übung »Fortschritt auf diesem Gerät merken« anbieten. Vor der Auswahl Speicherort und Löschmöglichkeit erklären. Eine Übersicht zeigt pro Lernziel bearbeitete Aufgaben, Ergebnis des letzten Versuchs, Datum und »Weiterüben«. Beim Entfernen eines Pakets bleiben gemeinsam genutzte Inhalte, Medien, Lernstände und Termine bis zur letzten Referenz erhalten. »Gesamten Lernverlauf löschen« entfernt alle Ergebnisse und Termine, »Alle lokalen Übungsdaten löschen« auch Pakete, Medien und Zugänge.
 
 **Umsetzung.** Stabile Inhalts- und Lernzielreferenzen, Version, Zeitpunkt und Ergebnis lokal speichern. Gleichlautende Titel allein rechtfertigen keine Zusammenführung. Erstversuch, weitere Versuche und selbst eingeschätzte Lernkarten getrennt ausweisen. Bei inhaltlichen Änderungen frühere Ergebnisse als ältere Fassung markieren. Keine geräteübergreifende Identität aus Namen, Session-Codes oder technischen Geräteinformationen ableiten.
 
@@ -491,14 +503,17 @@ Die frühere Hotspot-Story bleibt wegen der offenen Barrierefreiheitsfragen gesc
 
 ## Abnahme über die Phasen hinweg
 
-Die [Testmatrix T01–T14](docs/implementation/STORY-2.9-IMPLEMENTATION-PLAN.md#testmatrix) enthält die vollständigen Abläufe und erwarteten Ergebnisse. Für einen Pilot die Fälle der jeweils beteiligten Stories gemeinsam prüfen.
+Die [Testmatrix T01–T24](docs/implementation/STORY-2.9-IMPLEMENTATION-PLAN.md#testmatrix) enthält die vollständigen Abläufe und erwarteten Ergebnisse. Für einen Pilot die Fälle der jeweils beteiligten Stories gemeinsam prüfen.
 
-| Fälle   | Beobachtbares Ergebnis                                                                                                                                          |
-| ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| T01–T05 | Ein Paket übersteht die Session-Löschung. Online-Widerruf und manipulierte Daten schalten keine Lösungen frei. Zwei Tabs erzeugen nur einen Lernfortschritt.    |
-| T06–T09 | Wiedereinstieg und Schlussfolie funktionieren auch ohne zusätzliche Abgabe. Unvollständige Versuche bleiben geschützt. Reine Umfragen zeigen keine Punktequote. |
-| T10–T12 | Verborgene Beteiligung bleibt verborgen. Individuelle Fristen haben Vorrang. Ein Wechsel des App-Replikats verliert keine bestätigte Abgabe.                    |
-| T13–T14 | Verlagsquellen behalten ihre Nutzungsgrenzen. Eine Schwärzung entfernt sensible Antworten sofort aus der Projektion.                                            |
+| Fälle   | Beobachtbares Ergebnis                                                                                                                                                                             |
+| ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| T01–T05 | Ein Paket übersteht die Session-Löschung. Online-Widerruf und manipulierte Daten schalten keine Lösungen frei. Zwei Tabs erzeugen nur einen Lernfortschritt.                                       |
+| T06–T09 | Wiedereinstieg und Schlussfolie funktionieren auch ohne zusätzliche Abgabe. Unvollständige Versuche bleiben geschützt. Reine Umfragen zeigen keine Punktequote.                                    |
+| T10–T12 | Verborgene Beteiligung bleibt verborgen. Individuelle Fristen haben Vorrang. Ein Wechsel des App-Replikats verliert keine bestätigte Abgabe.                                                       |
+| T13–T14 | Verlagsquellen behalten ihre Nutzungsgrenzen. Eine Schwärzung entfernt sensible Antworten sofort aus der Projektion.                                                                               |
+| T15–T17 | Die Schlussfolie steuert den persönlichen Abschluss. Unbewertete Formate verändern keine Wertung. Verborgene Zähler bleiben auch in neuen Formaten verborgen.                                      |
+| T18–T20 | Startwiederholung und neuer Start haben getrennte Nachweise. Gesperrte Links erlauben keinen Neustart. Externe Bilder gelten erst nach erfolgreicher lokaler Übernahme als offline verfügbar.      |
+| T21–T24 | Späte Beitritte ändern keine abgeschlossenen Ergebnisse. Einzelne Antworten bleiben geschützt. Gemeinsame Daten überstehen die Löschung eines Pakets. Unzulässige Kombinationen werden abgewiesen. |
 
 ## Entscheidungen vor der jeweiligen Umsetzung
 
