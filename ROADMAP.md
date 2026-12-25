@@ -82,6 +82,8 @@ Ein Verlagslink eröffnet einen geschützten Live-Durchlauf. Der Link aus 4.1 f�
 
 **Verlagslink.** Ein Link lässt sich deaktivieren und für dieselbe Vorlage wieder freigeben. Kontosperren verhindern neue Starts. Gelöschte Linkkennungen bleiben reserviert. Ein Passwortwechsel gilt für neue Starts. Nach verlorener Startantwort erhält nur die berechtigte Person mit gültigem Versuchsnachweis ihren bestehenden Durchlauf zurück. Laufende Quiz und Ergebnisfristen bleiben unverändert.
 
+**Gemeinsame Abnahme.** Bonus-Codes gehören zum jeweiligen Quizdurchlauf. Zwei Quiz im selben Raum können derselben Person je einen Code geben. Die Verlagsfristen gelten nur für die zugehörigen Ergebnisse. Der Nachweis eines früheren Starts stellt nach einem Quizwechsel keine Host-Rechte wieder her. Nach einem Restore vor Freischaltung Konten, Linkstatus, aktuelle Startberechtigungen, Löschungen und widerrufene Veröffentlichungen unabhängig vom Backup abgleichen. Bis dahin betroffene Zugriffe sperren. Den Aufwand für diese Abnahme und die Migration vor Vergabe bestätigen.
+
 ### M4 im Lehralltag
 
 | Ausgangspunkt        | Was können Lernende später tun?                                                                                                                                                            |
@@ -95,6 +97,10 @@ Eigene Entwürfe bleiben lokal, Verlagsvorlagen bis zur Löschung im Redaktionsk
 **Abschluss im eigenen Tempo.** Die letzte erforderliche Antwort oder der letzte reguläre Timeout vervollständigt die Aufgaben. Ohne Folgeinhalt ist das zugleich der persönliche Abschluss. Bei Schlussfolien erst auf der letzten Folie bestätigen. Beendet der Host vorher, bleiben Antworten erhalten und verzögertes Feedback sowie Paket gesperrt. Im MVP endet der Durchlauf global nur durch Host, berechtigten Paired Host oder absolute Frist. Für eine spätere Automatik zuerst Spätbeitritte, Inaktivität und Wiederverbindung regeln.
 
 **Formate und Feedback.** Die [Kompatibilitätsmatrix](docs/implementation/STORY-2.9-IMPLEMENTATION-PLAN.md#formatmatrix) vor Phase 1 bestätigen. Unbewertete Formate ohne Musterlösung beeinflussen weder Punkte und Streaks noch Rang oder Bonus. Bei verzögertem Feedback bis zum globalen Ende keine öffentliche Korrektheitsanzeige. Frühere Anzeige bei sofortigem Feedback nur mit ausdrücklicher Freigabe, Mindestgruppengröße und Schutz vor ableitbaren Einzelwerten. Bis zur Abnahme dieser Regeln bleibt sie gesperrt.
+
+**Wettbewerb im Vollausbau.** Nach vollständiger Bearbeitung der bewertbaren Pflichtaufgaben bleibt die Leistung auch ohne bestätigte Schlussfolie erhalten. Bei gesperrtem verzögertem Feedback nur den verdienten Code persönlich zeigen. Punkte, Rang und Review bleiben verborgen, die öffentliche Rangliste des Durchlaufs ebenfalls. Der geschützte Export trennt Leistung und Abschluss.
+
+Bei Self-Paced ohne Zeitbonus und Zeitvergleich werten. Bei Timeboxed die persönliche Serverzeit und wirksame Frist verwenden, bei ausgeschaltetem Timer ohne Zeitbonus. Bei unterschiedlichen Zeitbedingungen keine Zeitentscheidung für die Rangliste. Bei echtem Gleichstand an der Bonusgrenze erhalten in Async alle gleichplatzierten Personen mit positiven Punkten einen Code. Die [Wertungsregeln](docs/implementation/STORY-2.9-IMPLEMENTATION-PLAN.md#wertung-async) lassen Serien bei unbewerteten Timeouts, Folien und Host-Unterbrechungen unverändert. Ein bewertbarer Timeout setzt die Serie zurück. Im Selbststudium gibt es keine Wettbewerbswertung.
 
 Vor der Herausgabe ausdrücklich erläutern, dass bereits übertragene Lösungen nicht zuverlässig zurückgerufen werden können. Eine Erinnerung oder nächste Fälligkeit verlängert keine Berechtigung.
 
@@ -401,7 +407,7 @@ Vor der Herausgabe ausdrücklich erläutern, dass bereits übertragene Lösungen
 
 **Umsetzung.** Den Ablauf als geordnete Folge aus Fragen und Folien modellieren. Die Position im Ablauf und die Nummer der bewertbaren Frage getrennt führen. Ältere Quizdateien ergeben eine reine Fragenfolge. Folien überspringen Lesephase, Abstimmung, Timer, Punkte und Lernstandsberechnung. Bei längeren Inhalten individuelles Scrollen erlauben. Vor dem Start prüfen, dass mindestens eine ausführbare Frage enthalten ist.
 
-**Abnahme.** Eine Einstiegsfolie, zwei aufeinanderfolgende Folien und eine Schlussfolie testen. Zwischen zwei Folien die Position unabhängig von der Antwortfreigabe speichern. Nach einem Reload erscheint derselbe Inhalt. Die letzte Antwort darf die Schlussfolie nicht überspringen. Bei drei Fragen und zwei Folien bleibt der Fragenzähler bei drei. Abschluss und Auswertung erfolgen genau einmal.
+**Abnahme.** Eine Einstiegsfolie, zwei aufeinanderfolgende Folien und eine Schlussfolie testen. Zwischen zwei Folien die Position unabhängig von der Antwortfreigabe speichern. Nach einem Reload erscheint derselbe Inhalt. Die letzte Antwort darf die Schlussfolie nicht überspringen. Ab 1.16 Folien auch im zeitgesteuerten Ablauf und in der Online-Veröffentlichung aus 4.1 zulassen. Beim Blättern und Wiederverbinden keine Antwortfrist starten. Erst die nächste geöffnete Timeboxed-Frage erhält ihre Frist. Bei drei Fragen und zwei Folien bleibt der Fragenzähler bei drei. Abschluss und Auswertung erfolgen genau einmal.
 
 **Erfolgskriterium.** Lehrende zeigen ein kurzes Fallbeispiel und wechseln zur zugehörigen Frage, ohne die Anwendung zu verlassen.
 
@@ -418,6 +424,8 @@ Vor der Herausgabe ausdrücklich erläutern, dass bereits übertragene Lösungen
 **Ablauf.** In »Meine Quiz« führt »Zum Selbststudium freigeben« zur Auswahl der Inhalte, Rückmeldung nach jeder Aufgabe oder am Ende und einem Ablaufdatum. Wiederholung, Lernkarten und Informationsfolien lassen sich bei geeigneten Inhalten einzeln freigeben. Die Vorschau zeigt genau, was Lernende erhalten. Der Host teilt einen Link oder QR-Code und kann die Freigabe später beenden. Teilnehmende wählen »Beginnen« oder »Auf diesem Gerät fortsetzen«. Bei Zustimmung zur Speicherung gilt die angezeigte Veröffentlichungsfrist für den Versuch, vorbehaltlich Widerruf. Ohne gültigen Nachweis nur bei offener Freigabe neu beginnen. Keine unbestätigten Antworten übernehmen. Lokale Daten bleiben jederzeit löschbar.
 
 **Umsetzung.** Eine eigenständige, versionierte Veröffentlichung aus freigegebenen Inhalten erzeugen. Bearbeitungsrechte, interne Notizen, Live-Daten und private Medienzugänge ausschließen. Lesezugang und Verwaltungsrecht separat absichern. Lösungen nur gemäß Rückmelderegel ausliefern. Den Fortschritt nach Zustimmung wie in 4.2 lokal speichern. Der Server prüft jede Lösungsfreigabe anhand des bestätigten Bearbeitungsstands. Ein lokaler Eintrag »abgeschlossen« genügt dafür nicht. Änderungen am Original erreichen Lernende erst über eine neue Fassung. Ablauf und Widerruf stoppen weitere Abrufe. Bereits gelesene Inhalte können lokal vorhanden bleiben.
+
+**Instanzfreigabe.** Vor Umsetzung ADR-0037 um die Erstellung und erneute Veröffentlichung eigener Inhalte erweitern. Bei aktivem Gate den Instanznachweis verlangen. Bei offenem Gate bleibt die Erstellung accountfrei. Teilnahme mit Leselink und Widerruf mit Verwaltungsrecht bleiben ohne Instanznachweis möglich. Speicherplatz, Größe je Fassung und Erstellungsrate getrennt begrenzen und auf zwei Apps prüfen. Die [Formatmatrix](docs/implementation/STORY-2.9-IMPLEMENTATION-PLAN.md#formatmatrix) führt 2.9a als eigene Spalte.
 
 **Abnahme.** Ohne laufenden Host vom Einstieg bis zur Auswertung testen. Abgelaufene Links, Widerruf während einer Aufgabe, Verbindungsabbruch und geänderte Fassungen haben verständliche Zustände. Ein Leselink berechtigt weder zum Ändern der Vorlage noch zum Abruf anderer Veröffentlichungen. Dasselbe Quiz parallel in einer Session und als Veröffentlichung testen. Weder ein Widerruf noch ein Session-Ende darf den jeweils anderen Ablauf beenden.
 
@@ -503,7 +511,7 @@ Die frühere Hotspot-Story bleibt wegen der offenen Barrierefreiheitsfragen gesc
 
 ## Abnahme über die Phasen hinweg
 
-Die [Testmatrix T01–T24](docs/implementation/STORY-2.9-IMPLEMENTATION-PLAN.md#testmatrix) enthält die vollständigen Abläufe und erwarteten Ergebnisse. Für einen Pilot die Fälle der jeweils beteiligten Stories gemeinsam prüfen.
+Die [Testmatrix T01–T32](docs/implementation/STORY-2.9-IMPLEMENTATION-PLAN.md#testmatrix) enthält die vollständigen Abläufe und erwarteten Ergebnisse. Für einen Pilot die Fälle der jeweils beteiligten Stories gemeinsam prüfen.
 
 | Fälle   | Beobachtbares Ergebnis                                                                                                                                                                             |
 | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -514,6 +522,9 @@ Die [Testmatrix T01–T24](docs/implementation/STORY-2.9-IMPLEMENTATION-PLAN.md#
 | T15–T17 | Die Schlussfolie steuert den persönlichen Abschluss. Unbewertete Formate verändern keine Wertung. Verborgene Zähler bleiben auch in neuen Formaten verborgen.                                      |
 | T18–T20 | Startwiederholung und neuer Start haben getrennte Nachweise. Gesperrte Links erlauben keinen Neustart. Externe Bilder gelten erst nach erfolgreicher lokaler Übernahme als offline verfügbar.      |
 | T21–T24 | Späte Beitritte ändern keine abgeschlossenen Ergebnisse. Einzelne Antworten bleiben geschützt. Gemeinsame Daten überstehen die Löschung eines Pakets. Unzulässige Kombinationen werden abgewiesen. |
+| T25–T27 | Die Schlussfolie verändert die Wertung nicht. Codes bleiben je Durchlauf getrennt. Echte Gleichstände an der Bonusgrenze werden einheitlich behandelt.                                             |
+| T28–T30 | Geschützte Veröffentlichungen erfordern die Instanzfreigabe. Alte Startnachweise und Sicherungen reaktivieren keine entzogenen Rechte.                                                             |
+| T31–T32 | Ein Rating-Timeout lässt die Serie bestehen. Folien erhalten keine Antwortfrist und erzeugen keine Abgaben.                                                                                        |
 
 ## Entscheidungen vor der jeweiligen Umsetzung
 

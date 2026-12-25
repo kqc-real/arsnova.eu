@@ -206,6 +206,8 @@ Diese Entscheidungen gelten für die geplanten Erweiterungen. Die [Roadmap](ROAD
 
 **Abnahme.** Dieselbe Aufgabe im Live-Quiz beantworten, erneut üben und als Karte ansehen. Bei gleicher Eingabe bleibt das fachliche Urteil gleich. Nur die Live-Abgabe beeinflusst Punkte und Bonus. Nach Widerruf einer Veröffentlichung gibt der Server keine neuen Lösungen aus. Die [Vertragsgrenzen des Implementierungsplans](docs/implementation/STORY-2.9-IMPLEMENTATION-PLAN.md#gemeinsame-quizlogik-und-getrennte-lebenszyklen) gelten weiter.
 
+**Wertung im Ausbau von 2.9.** Die [Wertungsregeln für Async](docs/implementation/STORY-2.9-IMPLEMENTATION-PLAN.md#wertung-async) trennen Fachleistung, Wettbewerbsberechtigung und persönliche Rückmeldung. Für den Wettbewerb zählen vollständig bearbeitete bewertbare Pflichtaufgaben, einschließlich regulärer Timeouts. Fehlen bewertbare Ausgänge, bleibt der Teilstand ohne Rang oder Code im geschützten Export. Unbewertete Eingaben und eine ausstehende Schlussbestätigung verändern die Leistung nicht. Bei fehlender Bestätigung und verzögertem Feedback den verdienten Code separat persönlich ausgeben. Den Review, die persönlichen Punkte, den Rang und die öffentliche Rangliste einschließlich der Ereignisse sperren. Der Host sieht die getrennten Zustände (T25).
+
 ### M3 · Moderation, Antwort und Sichtbarkeit
 
 **Entscheidung für [8.4a](#story-84a) bis [8.4c](#story-84c).** Drei unabhängige Fragen steuern die Darstellung.
@@ -235,7 +237,9 @@ Diese Entscheidungen gelten für die geplanten Erweiterungen. Die [Roadmap](ROAD
 
 **Herkunft und Grenzen.** Neue Kopier-, Transfer-, Paket-, Lernkarten- und Veröffentlichungswege zunächst nur für eigene Inhalte öffnen. Bei geschützten Verlagsdurchläufen und ungeklärter Herkunft diese Aktionen auch am Server ablehnen. Der Verlagslink aus 11.3 berechtigt zum geprüften Live-Start. Auch ein gültiges Startpasswort erlaubt keine Übernahme in die lokale Bibliothek. Der Redaktionsaccount behält seine bestehenden Verwaltungs- und Exportrechte nach 11.2–11.4. Diese Abgrenzung bezieht sich auf erkennbare Quellen im Produkt. Eine Herkunftserkennung für beliebige importierte Dateien oder eine neue Lizenzprüfung ist nicht vorgesehen.
 
-**Abnahme und Zuständigkeit.** T15–T17 prüfen Abschluss, Wertung und Beteiligung, T18–T20 Startrechte, Linkstatus und Bilder, T21–T24 Beitritt, öffentliche Rückmeldung, geteilte Daten und Formate. Die [erweiterte Testmatrix](docs/implementation/STORY-2.9-IMPLEMENTATION-PLAN.md#testmatrix) ordnet T01–T24 den jeweiligen Stories zu. Die Fälle gelten bei Lieferung der betroffenen Funktion. Die zusätzlichen Stories erweitern den Auftrag für 2.9 oder Epic 11 nur bei ausdrücklicher Aufnahme.
+**Abnahme und Zuständigkeit.** T15–T17 prüfen Abschluss, Wertung und Beteiligung, T18–T20 Startrechte, Linkstatus und Bilder, T21–T24 Beitritt, öffentliche Rückmeldung, geteilte Daten und Formate. Die [erweiterte Testmatrix](docs/implementation/STORY-2.9-IMPLEMENTATION-PLAN.md#testmatrix) ordnet T01–T32 den jeweiligen Stories zu. Die Fälle gelten bei Lieferung der betroffenen Funktion. Die zusätzlichen Stories erweitern den Auftrag für 2.9 oder Epic 11 nur bei ausdrücklicher Aufnahme.
+
+T25–T27 prüfen Wertung, Bonus und Gleichstand, T28–T30 Instanzfreigabe, Startnachweis und Wiederherstellung, T31–T32 Serienbonus und Folien. Die neuen Kriterien in bereits ausgelieferten Stories gelten für den jeweiligen Ausbau. Der bestehende synchrone Betrieb bleibt bis zur Umstellung auf das gemeinsame Durchlaufmodell unverändert.
 
 ### Bedarfsprüfung für zusätzliche Abstimmungsformate
 
@@ -943,7 +947,7 @@ Eine Story gilt als **fertig**, wenn **alle** folgenden Kriterien erfüllt sind:
       - **teamCount** — Anzahl Teams bei Team-Modus (2–8, nur bei teamMode=true).
       - **teamAssignment** — Zuweisung zu Teams: automatisch oder manuell (Story 7.1) (Auswahl).
       - **backgroundMusic** — Hintergrundmusik in Lobby/Countdown (Story 5.3): Track-Name oder aus (optional).
-      - **bonusTokenCount** — Anzahl Top-Plätze mit Bonus-Code (1–50, null = deaktiviert) (Story 4.6). In der UI: „Bonus-Code für Top-Plätze“.
+      - **bonusTokenCount** — Platzgrenze für Bonus-Codes (1–50, null = deaktiviert). Im Async-Vollausbau bei Gleichstand auch auf mehr als X Codes hinweisen (Story 4.6). In der UI: „Bonus-Code für Top-Plätze“.
     - **Preset-Optionen-Chips (UI):** Der Zustand jeder Option (an/aus) wird in der Preset-Toast-UI farblich hervorgehoben: „an“ in Grün (Ampel), „aus“ in Rot — bessere Scanbarkeit ohne Abhängigkeit von der Chip-Highlight-Farbe allein.
     - Presets sind auch beim Bearbeiten (Story 1.10) verfügbar.
 - **Story 1.12 (SC-Schnellformate):** 🟡 Als Lehrperson möchte ich beim Erstellen einer Single-Choice-Frage aus vorkonfigurierten Antwortformaten wählen können, damit ich häufig benötigte Formate mit einem Klick einfügen kann.
@@ -1200,6 +1204,7 @@ Eine Story gilt als **fertig**, wenn **alle** folgenden Kriterien erfüllt sind:
     - Inhaltsposition und Fragennummer getrennt führen. Alte Quizdateien als reine Fragenfolge lesen. Beim Export, Import und Sync Reihenfolge und Referenzen erhalten. Bei unbekannten Inhaltstypen vor Datenverlust warnen. Zum Quizstart mindestens eine ausführbare Frage verlangen.
     - In synchronen Sessions steuern Host und autorisierte Fernsteuerung den Wechsel. In Self-Paced und Selbststudium blättern Teilnehmende selbst weiter. Die Projektion bleibt passiv. Vor- und Zurückblättern darf keine bereits abgegebene Antwort erneut öffnen.
     - Folien lösen weder Lese- oder Antworttimer noch Abgaben, Punkte oder Peer-Instruction-Runden aus. Eine Folie erhöht keine Bezugszahl in Scorecard, Lernstand oder Export. Abschlussnavigation und Vollständigkeit der Antworten getrennt prüfen.
+    - In Self-Paced, Timeboxed und 2.9a ab 1.16 zulassen. Ein Folienwechsel oder Reload öffnet keine spätere Frage vorzeitig. Bei Timeboxed erst mit der tatsächlich freigegebenen Frage deren Frist setzen (T32).
     - Einstiegsfolie, zwei aufeinanderfolgende Folien, Start ab einer späteren Position, Reload und Schlussfolie prüfen. Drei bewertbare Fragen plus zwei Folien ergeben fünf Inhalte und drei Fragen. Genau ein Abschluss, auch bei erneutem »Weiter«.
     - Den Wiedereinstieg nach M1 auch zwischen zwei Folien prüfen. Der Server lässt keine vorgezogene Antwort durch eine lokale Positionsänderung zu. Nach der letzten Abgabe zuerst die Schlussfolie erreichbar halten und den Review auch nach einem Reload genau einmal je Abschluss erzeugen.
 
@@ -1361,7 +1366,7 @@ Eine Story gilt als **fertig**, wenn **alle** folgenden Kriterien erfüllt sind:
     - **Formatfreigabe.** Vor Phase 1 die [Kompatibilitätsmatrix](docs/implementation/STORY-2.9-IMPLEMENTATION-PLAN.md#formatmatrix) mit den Startwegen abgleichen. Je Kombination UI und Server einschließlich Direktaufruf prüfen. Ablehnung vor Anlage einer Live-Kopie oder eines Durchlaufs (T24).
     - **Host-/Presenter-Dashboard:** Der Host erhält ein Live-Dashboard. Bei freigegebener Beteiligung nach 2.5a zeigt die passive Projektion beantwortete und offene Aufgaben je Frage sowie abgeschlossene Teilnahmen. »Begonnen« setzt eine bestätigte Öffnung voraus. Timeouts erst mit Timeboxed ergänzen. Für öffentliche Korrektheitsquoten gilt der Beamer-Schutz.
     - **Beamer-Schutz.** Bei verzögertem Feedback bis zum globalen Abschluss keine öffentliche Korrektheitsanzeige, auch nach persönlichem Abschluss. Bei sofortigem Feedback vorzeitige Anzeige nur nach ausdrücklicher Freigabe, festgelegter Mindestgruppengröße und Unterdrückung ableitbarer Einzelwerte. Ohne diese Regeln bleibt sie gesperrt. T22 mit einer Antwort, Reload und Live-Updates prüfen.
-    - **Rangliste und Bonuscodes:** Erst mit globalem Quizabschluss und aktivierter Wertung im Vollausbau die Rangliste für bewertbare Aufgaben erzeugen. Bonuscodes werden analog Story 4.6 generiert und ausschließlich auf der persönlichen finalen Scorecard der berechtigten Teilnehmenden angezeigt; Host-Export und Bonuslisten bleiben geschützt durch Host-Token.
+    - **Rangliste und Bonuscodes.** Erst im Vollausbau beim globalen Durchlaufabschluss finalisieren. Wettbewerbsberechtigung und getrennte Codeausgabe nach M2 prüfen. Bei gesperrtem verzögertem Feedback einer gewerteten Teilnahme keine öffentliche Rangliste dieses Durchlaufs liefern. Host-Liste und Export bleiben autorisiert und durchlaufbezogen (T25–T27).
     - **Kompatibilität mit Modi:** Anonymer Modus, freie Nicknames, Team-Modus, Presets, Lesephase, Kurzantwort, numerische Schätzfragen, Rating, Survey und Freitext werden explizit behandelt. Nicht unterstützte Kombinationen müssen im Startdialog verständlich deaktiviert oder erklärt werden, statt zur Laufzeit zu brechen.
     - **Session-Lifecycle:** Asynchrone Quiz-Modi sind keine langfristigen Hausaufgaben-Sessions. Sie folgen demselben Session-Lebenszyklus, Cleanup und Datenschutzmodell wie andere Live-Sessions, sofern keine eigene spätere Retention-Story etwas anderes entscheidet.
     - **Export:** Ergebnisexporte enthalten Pacing-Modus, Feedback-Strategie, Abschlussstatus und aggregierte Fortschrittsdaten. Nickname-/Ranglisten-Exporte folgen den bestehenden Datenschutz- und Host-Token-Regeln.
@@ -1375,6 +1380,7 @@ Eine Story gilt als **fertig**, wenn **alle** folgenden Kriterien erfüllt sind:
   - **Akzeptanzkriterien.** In »Meine Quiz« Inhalte, Ablaufdatum und Feedback nach jeder Aufgabe oder nach persönlichem Abschluss wählen. Bei geeigneten Inhalten Wiederholung, Lernkarten und Informationsfolien getrennt freigeben. Vor dem Teilen die Ansicht der Lernenden prüfen. Änderungen an der Vorlage verändern eine veröffentlichte Fassung nicht.
   - **Zugriff.** Ein Leselink gewährt nur Zugriff auf freigegebene Inhalte dieser Fassung. Der Server prüft die Feedbackfreigabe für den jeweiligen Versuch. Nur mit gesondertem Verwaltungsrecht widerrufen. Fristablauf und Widerruf sperren weitere Abrufe einschließlich Lösungen. Bereits gelesene Inhalte können lokal verbleiben.
   - **Wiederaufnahme.** Beim Start das zugesicherte Zeitfenster und die konkrete Frist zeigen. Für den ersten Umfang gilt der Ablauf der Veröffentlichung als Obergrenze und reguläres Ende des Versuchsnachweises. Bis dahin den Nachweis für dieselbe Fassung und denselben autorisierten Versuch replikatübergreifend erhalten. Bei Widerruf sofort sperren. Nachweise bei Ablauf oder Widerruf zur Löschung vormerken und im nächsten Bereinigungslauf entfernen.
+  - **Erstellung und Betrieb (T28, T30).** Vor Umsetzung ADR-0037 ergänzen. Erstellung und erneute Veröffentlichung einer Fassung bei aktivem Instanz-Gate nur mit gültigem Instanznachweis zulassen. Die Verwaltung einer bestehenden Freigabe erfordert zusätzlich deren Verwaltungsrecht. Bei offenem Gate bleibt die Erstellung accountfrei. Teilnahme per Leselink und Widerruf mit Verwaltungsrecht erfordern keinen Instanznachweis. Größen-, Speicher- und Erstellungsbudgets clusterweit prüfen. Bei Überschreitung keine Teilkopien anlegen. Nach Restore vor Auslieferung den aktuellen Sperr-, Lösch- und Widerrufsstand unabhängig vom Backup abgleichen. Bei fehlendem Abgleich gesperrt bleiben.
   - **Fehlerfall.** Fehlt der Nachweis oder ist er ungültig, keine unbestätigten Antworten übernehmen. Bei noch gültiger Veröffentlichung einen neuen, leeren Versuch anbieten, sonst den Ablauf erklären. Lokale Daten bleiben löschbar. Ohne Zustimmung zur Speicherung nur den aktuellen Besuch zusichern. Wiederaufnahme und dauerhafte Offline-Freigabe nach M4 getrennt anbieten.
   - **Abnahme.** Nach einer Unterbrechung auf demselben Gerät mit gespeichertem Fortschritt aus 2.9b fortsetzen. Parallel eine Session mit derselben Vorlage starten und beenden. Beide Lebenszyklen sind unabhängig. Falsche Fassung, manipulierten Fortschritt, Widerruf während einer Aufgabe und abgelaufenen Link prüfen. Keine Live-Stimmen, Ranglisten oder Bonuscodes erzeugen.
 - **Story 2.9b (Persönlicher Lernfortschritt auf diesem Gerät)** · 🟡 ⬜ Offen · noch nicht beauftragt. Als lernende Person möchte ich nach einer Unterbrechung auf diesem Gerät weiterüben und meine Daten selbst löschen können.
@@ -1769,15 +1775,15 @@ Eine Story gilt als **fertig**, wenn **alle** folgenden Kriterien erfüllt sind:
 - **Story 4.1 (Leaderboard mit Punktesystem):** ✅ Als Lehrperson möchte ich am Ende des Quizzes ein differenziertes Ranking sehen, das Schwierigkeit und Antwortgeschwindigkeit berücksichtigt.
   - **Akzeptanzkriterien:**
     - Leaderboard zeigt Rang, Nickname, Gesamtpunkte und Anzahl richtiger Antworten.
-    - **Punkteformel:** `score = difficultyMultiplier × timeBonus`
+    - **Synchrone Wertung.** Für bewertbare Aufgaben die fachliche Basispunktzahl, Schwierigkeit, Zeitregel, effektive Runde und Serie nach ADR-0028 verwenden. Für die erste Runde gelten vor dem Serienbonus die folgenden Regeln.
       - Schwierigkeits-Multiplikator: EASY = ×1, MEDIUM = ×2, HARD = ×3.
-      - Zeitbonus: `maxPoints × (1 − responseTime / timerDuration)`, wobei `maxPoints = 1000`. Schnellere Antwort = mehr Punkte.
-      - **Fallback bei fehlendem Timer:** Wenn weder `Question.timer` noch `Quiz.defaultTimer` gesetzt ist, erhalten korrekte Antworten pauschal `maxPoints × difficultyMultiplier` (kein Zeitbonus).
+      - Bei aktiver Frist gilt vor dem Serienbonus `round(difficultyMultiplier × basePoints × max(0.1, 1 − responseTimeMs / timerDurationMs))`. Der Mindestfaktor von 10 % gilt nur für angenommene Antworten. Ein Timeout ergibt null Punkte.
+      - Ohne aktive Frist gilt `round(difficultyMultiplier × basePoints)`. Für die fachliche Bewertung einschließlich Teilpunkten gilt die gemeinsame Bewertungslogik.
       - Falsche Antworten erhalten 0 Punkte.
-      - Fragen vom Typ FREETEXT und SURVEY werden nicht gescored (0 Punkte, zählen nicht zur `totalQuestions`).
-    - Sortierung: Höchste Gesamtpunktzahl zuerst; bei Gleichstand entscheidet die kürzere Gesamtantwortzeit.
+      - Alle unbewerteten Formate nach Story 1.3 und Folien bleiben ohne Wertung und ohne Beitrag zum Bewertungsnenner.
+    - Im synchronen Wettbewerb weiterhin nach ADR-0028 sortieren. Im asynchronen Wettbewerb gilt M2. Self-Paced ignoriert hinterlegte Timer. Timeboxed nutzt nur die persönliche Serverzeit und wirksame Frist. Bei `OFF` kein Zeitbonus für diese Aufgabe. Bei gemischten Zeitbedingungen oder deaktiviertem Timer keine Zeitentscheidung für die Rangliste. Bei vergleichbaren Fristen entscheidet bei Punktgleichheit die kürzere gewertete Gesamtantwortzeit. Echte Gleichstände erhalten denselben Platz (1, 2, 2, 4). Kein Wettbewerb in 2.9a (T27).
     - Wird nur angezeigt, wenn `showLeaderboard=true` konfiguriert ist.
-    - Nach jeder Frage kann optional ein Zwischenstand (Top 5) eingeblendet werden.
+    - Synchrone Quiz können nach jeder Frage einen Zwischenstand anzeigen. Asynchrone Quiz folgen den Freigaben aus 2.9 und M2.
 - **Story 4.2 (Server aufräumen):** ✅ Als System möchte ich, dass die flüchtigen Abstimmungsdaten (Redis) vom Server gelöscht werden, sobald die Lehrperson die Live-Session beendet.
   - **Akzeptanzkriterien:**
     - `session.end`-Mutation setzt Status auf `FINISHED` und löscht Redis-Keys.
@@ -1806,21 +1812,21 @@ Eine Story gilt als **fertig**, wenn **alle** folgenden Kriterien erfüllt sind:
     - Die Lehrperson kann einzelne Antworten auf dem Beamer hervorheben (Klick → vergrößerte Anzeige).
     - Datenschutz: Freitext-Antworten werden **nicht** mit Nicknames verknüpft dargestellt (anonyme Auswertung, konsistent mit DSGVO-Prinzip der Datensparsamkeit).
 - **Story 4.6 (Bonus-Code für Top-Platzierungen):** ✅ Als Lehrperson möchte ich den bestplatzierten Teilnehmenden im Leaderboard einen individuellen Bonus-Code ausstellen können, den diese per E-Mail zur Einlösung von Bonuspunkten oder Anerkennung einreichen, damit herausragende Leistungen belohnt werden — ohne die Anonymität der übrigen Teilnehmenden zu gefährden.
-  - **Hinweis Wording:** In der gesamten UI wird „Bonus-Code“ bzw. „Code“ verwendet (nicht „Token“); technisch bleibt das Datenmodell `BonusToken`/`bonusTokenCount` unverändert.
+  - **Ausbau mit QuizRun.** Die Bezeichnungen »Bonus-Code« und »Code« bleiben erhalten. Die folgenden Änderungen gelten für durchlaufgebundene Quiz. Bestandsdaten ohne Durchlaufreferenz behalten ihre bisherige Berechtigungsprüfung.
   - **Akzeptanzkriterien:**
-    - In der Quiz-Konfiguration (Story 1.4) gibt es ein neues optionales Feld `**bonusTokenCount`\*\* (`Int?, 1–50, default: null`). Wenn gesetzt, erhalten die Top X im finalen Leaderboard automatisch einen Code.
+    - `bonusTokenCount` aus Story 1.4 legt die Grenze X fest (1–50, bei `null` deaktiviert). Nur positive Punktzahlen sind berechtigt. Synchron bleibt die bestehende Auswahl erhalten. Im Async-Vollausbau erhalten alle bis einschließlich Rang X einen Code, auch bei Gleichstand an der Grenze. Die UI erklärt, dass mehr als X Codes entstehen können.
     - **Code-Generierung (serverseitig):**
-      - Beim Beenden der Session (`session.end`) werden für die Top X Plätze kryptografisch sichere, einmalige Codes generiert (`crypto.randomUUID()` oder `nanoid`, 12 Zeichen, z. B. `BNS-A3F7-K2M9`).
-      - Jeder Code wird als `BonusToken`-Datensatz in PostgreSQL gespeichert mit: `token`, `sessionId`, `participantId`, `nickname` (Snapshot), `quizName` (Snapshot), `totalScore`, `rank`, `generatedAt`.
+      - Beim globalen Abschluss des Durchlaufs die Vergabe mit dem Wertungsstand atomar abschließen. Für jede berechtigte Teilnahme genau einen eindeutigen, zufällig erzeugten Code ausstellen. Eine wiederholte Finalisierung oder ein späteres Session-Ende erzeugt keine weiteren Codes.
+      - Für neue Durchläufe `BonusToken` an `quizRunId` und Teilnahme binden. Eindeutigkeit dieses Paars und des Codes in der Datenbank sichern. Session, Pseudonym, Quizname, Punkte, Rang und Ausgabezeitpunkt beim Abschluss festhalten. Altcodes nur bei eindeutiger Zuordnung migrieren. Andere im geschützten Altpfad belassen. Keine Neuausstellung (T26).
       - Codes sind nach Generierung unveränderlich (kein Update, keine Regeneration).
     - **Ansicht der Teilnehmenden:**
-      - Die Top-X-Teilnehmenden sehen auf ihrer finalen Scorecard (Story 5.6) zusätzlich einen hervorgehobenen Bereich: **„🎓 Dein Bonus-Code: `BNS-A3F7-K2M9`“**.
+      - Berechtigte sehen den Code auf der freigegebenen finalen Scorecard (5.6). Bei gesperrtem Review nach M2 nur den eigenen Code in einem getrennten Bereich ohne Rang, Punkte, Serie oder Lösung anzeigen.
       - Ein „Kopieren"-Button kopiert den Code in die Zwischenablage (`navigator.clipboard.writeText`).
       - Ein erklärender Hinweis: _„Sende diesen Code per E-Mail an deine Lehrperson, um Bonuspunkte zu erhalten. Deine Anonymität bleibt gewahrt, solange du den Code nicht einreichst.“_
       - Der Code wird **nur** der jeweils berechtigten teilnehmenden Person angezeigt (individuell per tRPC-Subscription `session.onPersonalResult`, kein Broadcast).
-      - Teilnehmende, die nicht in den Top X sind, sehen keinen Bonus-Code-Bereich.
+      - Ohne Bonusberechtigung bleibt der Bereich verborgen.
     - **Ansicht der Lehrperson (Bonus-Code-Liste):**
-      - Nach Beendigung der Session kann die Lehrperson über einen neuen tRPC-Query `**session.getBonusTokens({ sessionId })`\*\* die vollständige Liste der ausgegebenen Codes abrufen.
+      - Nach Durchlaufabschluss die Liste über `session.getBonusTokens` für den gewählten Durchlauf laden. Bei Liste, Codeprüfung und Export Host-Recht, Session-Zuordnung und Ergebnisfrist prüfen. Im selben Raum zwei Quiz mit derselben Teilnahme unabhängig abschließen, abrufen und bereinigen.
       - Die Liste enthält pro Eintrag: Code, Pseudonym (Nickname), Quiz-Name, erreichte Punkte, Ranking-Platz, Datum.
       - Die Liste ist als Tabelle dargestellt und kann als **CSV exportiert** werden (clientseitiger Download).
       - Die Lehrperson sieht **keine** echten Namen oder E-Mail-Adressen — nur Pseudonyme.
@@ -1833,12 +1839,12 @@ Eine Story gilt als **fertig**, wenn **alle** folgenden Kriterien erfüllt sind:
       - Teilnehmende, die nicht einreichen, bleiben vollständig anonym — auch gegenüber der Lehrperson.
       - Im anonymen Modus (Story 3.6) werden Codes dennoch generiert (Pseudonym = „Teilnehmer #7“), da die Einreichung per E-Mail die freiwillige De-Anonymisierung darstellt.
     - **Gültigkeit & Cleanup:**
-      - Bonus-Codes (BonusToken-Datensätze) bleiben 90 Tage in der Datenbank gespeichert, danach werden sie automatisch gelöscht (Erweiterung von Story 4.2).
+      - Reguläre Bonusnachweise eigener Quiz folgen der bisherigen 90-Tage-Aufbewahrung, ohne dadurch die Host-Zugriffsfrist zu verlängern. Bei Verlagsdurchläufen endet der reguläre Zugriff nach 24 Stunden, die Löschung erfolgt spätestens nach 25 Stunden ab Durchlaufende. Ein aktiver Legal Hold verschiebt nur die physische Löschung der erfassten Nachweise.
       - Codes sind nicht übertragbar — die Lehrperson prüft den Absender der E-Mail eigenverantwortlich.
     - **Abhängigkeiten:** Story 4.1 (Leaderboard), Story 5.6 (Persönliche Scorecard).
 - **Story 4.7 (Ergebnis-Export für Lehrende – anonym):** ✅ Als Lehrperson möchte ich nach Ende einer Session die Auswertung anonym als Datei (CSV/PDF) herunterladen können, damit ich die Ergebnisse für Nachbereitung, Lehrevaluation oder Akkreditierung nutzen kann — ohne personenbezogene Daten.
   - **Akzeptanzkriterien:**
-    - Nach Beendigung der Session (Status `FINISHED`) steht in der Ansicht der Lehrperson ein Button **„Ergebnis exportieren“** zur Verfügung.
+    - Nach Durchlaufabschluss den Ergebnisexport für den gewählten Durchlauf innerhalb seiner Zugriffsfrist anbieten. Persönlichen Abschluss, Wettbewerbsstatus und fachlichen Teilstand getrennt ausweisen. Für Altsessions ohne Durchlauf gilt weiterhin `FINISHED`.
     - **CSV-Export (mindestens):** Enthält pro Zeile aggregierte Daten, z. B.: Session-ID, Quiz-Name, Datum, pro Frage: Fragentext (Kurz), Fragentyp, Zahl der Teilnehmenden, Verteilung der Antworten (Anzahl pro Option bzw. bei Freitext: aggregierte Begriffe/Häufigkeiten), Durchschnittspunktzahl pro Frage, keine Nicknames und keine personenbezogenen Daten.
     - Optional: **PDF-Export** mit gleichen Inhalten in lesbarer Form (z. B. Deckblatt, pro Frage eine Seite mit Balkendiagramm-Beschreibung oder Word-Cloud-Text).
     - Bonus-Code-Liste (Story 4.6) kann in den Export einbezogen werden (Code, Rang, Punkte, Pseudonym) — entspricht der bereits in Story 4.6 beschriebenen CSV-Funktion; kein Widerspruch zur Anonymität, da Zuordnung nur über freiwillige E-Mail-Einreichung.
@@ -1938,22 +1944,22 @@ Eine Story gilt als **fertig**, wenn **alle** folgenden Kriterien erfüllt sind:
 - **Story 5.5 (Answer Streak — Serienbonus):** 🟡 Als Teilnehmende:r möchte ich für aufeinanderfolgende richtige Antworten einen steigenden Bonus erhalten, damit ich für Konstanz belohnt werde.
   - **Akzeptanzkriterien:**
     - Für jede weitere korrekte Antwort in Folge steigt der Streak-Zähler: 2er-Streak = ×1.1, 3er-Streak = ×1.2, 4er-Streak = ×1.3, 5+ = ×1.5 (Multiplikator auf den Frage-Score).
-    - Bei einer falschen Antwort oder keiner Antwort wird der Streak auf 0 zurückgesetzt.
+    - Nur eine falsche Antwort oder ein regulärer Timeout einer bewertbaren Frage setzt die Serie auf null. Die synchrone Regel für ausgelassene bewertbare Antworten bleibt erhalten. Unterbrechung durch den Host ändert die Serie nicht.
     - **Formel:** `finalScore = score × streakMultiplier` (der `score` aus Story 4.1 wird mit dem Streak-Faktor multipliziert).
-    - FREETEXT- und SURVEY-Fragen unterbrechen den Streak **nicht** (sie werden übersprungen).
+    - Unbewertete Formate gemäß 1.3 einschließlich ihrer Timeouts sowie Folien überspringen. Rating-Timeout zwischen zwei richtigen Antworten ergibt einen Zweier-Streak (T31).
     - Der aktuelle Streak-Zähler wird auf der persönlichen Scorecard (Story 5.6) angezeigt.
     - Auf dem Beamer wird bei Streaks ≥ 3 ein Flammen-Icon (🔥) neben dem Nickname im Leaderboard-Zwischenstand angezeigt.
-    - Streak-Daten werden serverseitig berechnet (kein Client-Vertrauen) und im `Vote`-Modell als `streakCount` gespeichert.
+    - Die Serie serverseitig berechnen und bei Abgaben als `Vote.streakCount` sichern. Beim Wiederaufbau auch endgültige Timeout-Ausgänge ohne Vote in der richtigen Reihenfolge auswerten.
 - **Story 5.6 (Persönliche Scorecard):** 🔴 Als Teilnehmende:r möchte ich nach jeder Frage eine persönliche Ergebniskarte auf meinem Smartphone sehen, die mir zeigt, wie ich abgeschnitten habe.
   - **Akzeptanzkriterien:**
-    - Nach der Auflösung (Status `RESULTS`) wird auf dem Gerät der teilnehmenden Person eine Scorecard eingeblendet mit:
+    - Im synchronen Modus nach der Auflösung (`RESULTS`) die nachfolgende Scorecard anzeigen. Bei Async die typabhängige Freigabe nach 2.9 und M2 beachten. Bei gesperrtem Review auch Rang, Serie und Motivationsmeldungen unterdrücken und einen verdienten Code separat ausgeben (T25).
       - Ergebnis: ✓ Richtig / ✗ Falsch (+ korrekte Antwort bei Falsch).
       - Punkte für diese Frage (Score + Streak-Bonus aufgeschlüsselt).
       - Aktueller Streak-Zähler mit Flammen-Animation bei ≥ 3 (🔥).
       - Aktueller Rang im Leaderboard + Rangveränderung seit der letzten Frage (z.B. „↑ 3 Plätze", „↓ 1 Platz", „— gleich").
       - Gesamtpunktzahl bisher.
     - Die Scorecard wird als Overlay/Bottom-Sheet angezeigt und verschwindet automatisch, wenn die nächste Frage beginnt.
-    - Bei SURVEY/FREETEXT-Fragen: Scorecard zeigt nur „Antwort registriert" + aktuellen Rang (keine Punkte).
+    - Bei unbewerteten Formaten nur Eingang oder Timeout bestätigen. Einen bereits freigegebenen synchronen Rang darf die Anzeige beibehalten. Keine neue Wertung auslösen.
     - tRPC-Subscription `session.onPersonalResult` liefert die Daten individuell pro Participant (kein Broadcast der Einzelergebnisse an alle).
 - **Story 5.7 (Motivationsmeldungen):** 🟡 Als Teilnehmende:r möchte ich kontextbezogene Motivationsmeldungen auf meiner Scorecard sehen, die mich anfeuern.
   - **Akzeptanzkriterien:**
@@ -2570,6 +2576,7 @@ ist abgeschlossen ✅. Damit ist Epic 6 geschlossen.
 - **11.3 und M4.** Verlagslink und Selbststudiumslink getrennt prüfen. Ein geschützter Start bindet serverseitig Vorlage, Revision, Quell-IDs und Herkunft an den Durchlauf. Freier Upload und Verlagsstart teilen Validierung, Live-Kopie und Erstellungsbudgets. Nur der freie Upload nutzt den Legacy-Historienabgleich. Zwei reguläre Starts bleiben unabhängig, ein Retry desselben Starts erzeugt keine zweite Session.
 - **11.4.** Den Export redaktioneller Vorlagen getrennt vom Ergebnisexport testen. Bei Folgedurchlauf B, offenem Q&A, Cache, Restore und Legal Hold gelten die ursprünglichen 24-/25-Stunden-Grenzen für Verlagsdurchlauf A. Keine Umgehung durch 2.9a–e, 4.9 oder 4.10. Die Sperre der neuen Weiterverwendungen schränkt den vorgesehenen Redaktions- und Ergebnisexport nicht ein.
 - **Abnahme und Kosten.** Gemeinsame Migration und Rückfallprüfung für `QuizRun` einmal vereinbaren. Verlagsfristen, Lastziel und optionale Formate einzeln ausweisen. Die [Testmatrix für gemeinsame Pfade](docs/implementation/STORY-2.9-IMPLEMENTATION-PLAN.md#testmatrix) ergänzt die bestehende Abnahme zu Epic 11.
+- **Gemeinsame Migration (T26).** Bonusvergabe, Liste, Codeprüfung und Löschung je Durchlauf nach 4.6 in die gemeinsame Migration und Rückfallprüfung aufnehmen. Bestandsnachweise und parallele Abschlüsse auf zwei Apps testen.
 - **Vergabe.** Bei vollständiger Neulieferung 43–69 PT (Planwert 55 PT) einschließlich Durchlaufmodell und Ergebnisfristen, mit Sechs-App-Zielprofil 49–79 PT (63 PT). Den [Leistungsumfang](docs/implementation/EPIC-11-IMPLEMENTATION-PLAN.md#vergabeumfang) je Paket abnehmen. T18–T20 und T24 betreffen die gemeinsamen Start- und Medienwege. Die Offline-Abnahme erfolgt erst mit 2.9d.
 
 - **Story 11.1 (Verlagszugänge: personalisierte Redaktionsaccounts):** 🔴 Als Westermann-Redakteur:in möchte ich mich mit einem **persönlichen Verlagsaccount** in einen geschützten Redaktionsbereich einloggen können, damit nur autorisierte Westermann-Mitarbeitende Quizze der Westermann-Version erstellen und verwalten können.
@@ -2597,6 +2604,7 @@ ist abgeschlossen ✅. Damit ist Epic 6 geschlossen.
     - Die Quiz-Erstellung und Link-Bereitstellung bleiben auf Verlagsaccounts beschränkt.
     - Die fachliche Verknüpfung zwischen gespeichertem Quiz und ausgegebenem Link ist nachvollziehbar.
     - Die berechtigte Redaktion kann den Link deaktivieren und für dieselbe Vorlage wieder freigeben. Bei Kontosperre neue Starts blockieren, bei Löschung die Kennung dauerhaft stilllegen. Kein anderes Quiz darf sie übernehmen. Beide Apps prüfen den Status auch bei bereits geöffneter Startseite. Laufende Durchläufe und ihre Fristen bleiben unverändert (T19).
+    - Nach Restore den aktuellen Kontostatus, Linkstatus, reservierte Kennungen, Löschungen und den jüngsten Startschutz vor erneuter Auslieferung auf beiden Apps abgleichen. Bei fehlendem Abgleich keine Freigabe. Alte Passwörter und widerrufene Sitzungen bleiben ungültig (T30).
     - Ein Verlagsstart erstellt einen eigenen Live-Durchlauf über die gemeinsame Startlogik. Ein Folgedurchlauf im selben Raum erhält eine eigene ID und Aufbewahrungsregel. Der Legacy-Historienabgleich bleibt im freien Quiz-Upload.
     - Lehrkräfte und Schüler:innen können nach Verbindungsabbruch oder versehentlich geschlossenem Browserfenster in denselben laufenden Durchlauf zurückkehren.
     - Die Funktionsabnahme prüft parallele Verlagsstarts während laufender Abstimmungen auf beiden App-Replikaten.
@@ -2607,6 +2615,7 @@ ist abgeschlossen ✅. Damit ist Epic 6 geschlossen.
     - Die konkrete Produktausprägung des Startschutzes wird vor Umsetzung festgelegt und deckt die in der Angebotsanfrage beschriebenen Varianten fachlich ab (z. B. global gleiches Passwort oder quizindividuell festgelegtes Passwort/Token).
     - Der gewählte Zugriffsschutz wird zusammen mit dem Quiz gespeichert.
     - Bei Passwortwechsel, Deaktivierung, Löschung oder Kontosperre neue Starts nach aktueller Berechtigung prüfen. Einen bereits erfolgreich abgeschlossenen Start bei verlorener Antwort nur mit gültigem persönlichem, an den Versuch gebundenem Nachweis wiederherstellen. Link und Versuch-ID allein reichen nicht. Auf zwei Apps mit eigenem, fehlendem und fremdem Nachweis prüfen (T18).
+    - Den Startnachweis nur für den noch aktiven ursprünglichen Durchlauf einlösen. Nach Quizwechsel auf beiden Apps erneut vorlegen. Weder Zugriff auf den Folgedurchlauf noch eine neue Session ausstellen. Reguläre Host-Berechtigung unabhängig weiterprüfen (T29).
     - Ein **Gesamt-Export aller Quizdaten je Redaktionsaccount** ist möglich.
     - Der Gesamt-Export ist mindestens **manuell** möglich. Eine **Schnittstelle** ist als optionale Ausprägung gesondert festzulegen.
     - Ergebniszugriffe einschließlich des CSV-Exports für Lehrkräfte enden **24 Stunden nach Quizende**. Spätestens **25 Stunden nach Quizende** löscht der Server die Ergebnisdaten des jeweiligen Durchlaufs. Ein aktiver Legal Hold verzögert ausschließlich die physische Löschung der von ihm erfassten Daten. Die Zugriffsfrist und der Lebenszyklus von Q&A und Folgedurchläufen bleiben unabhängig davon.

@@ -45,7 +45,7 @@ Die [Basis](#aufwandsschätzung-je-story) allein erfüllt die Abnahme für den V
 | Betriebsfähiger Funktionsumfang einschließlich Durchlaufmodell und Verlagsfristen | 43–69 PT |    55 PT | Zusätzlich Migration, Rollback, Ergebniszugriff bis 24 Stunden, Löschung bis 25 Stunden und Hold-Prüfung |
 | Gesamtumfang einschließlich Zielbetrieb                                           | 49–79 PT |    63 PT | Zusätzlich sechs App-Prozesse und Lastnachweis mit 100 parallelen Quizzen                                |
 
-Für die Vergabe angeben, welche [Zusatzpakete](#zusätzliche-arbeitspakete) bereits abgenommen sind. Den gemeinsamen Unterbau nur einmal veranschlagen. Die Summen beruhen auf den vorhandenen Spannen. Vor Auftrag den Aufwand für die konkretisierten Link- und Wiederherstellungstests bestätigen. Story 2.9 und ihre Erweiterungen sind separat kalkuliert bzw. noch zu schätzen.
+Für die Vergabe angeben, welche [Zusatzpakete](#zusätzliche-arbeitspakete) bereits abgenommen sind. Den gemeinsamen Unterbau nur einmal veranschlagen. Die Summen beruhen auf den vorhandenen Spannen. Vor Auftrag den Aufwand für die konkretisierten Linktests, den unabhängigen Sperrstand bei Restore und die Migration der Bonusnachweise bestätigen. Diese Präzisierungen sind noch nicht neu geschätzt. Story 2.9 und ihre Erweiterungen sind separat kalkuliert bzw. noch zu schätzen.
 
 ---
 
@@ -167,6 +167,10 @@ Die bestehenden Quiz-Komponenten werden auf einen schmalen `QuizWorkspaceFacade`
 
 Vor Phase 1 den [gemeinsamen Vertrag mit Story 2.9](STORY-2.9-IMPLEMENTATION-PLAN.md#gemeinsames-durchlaufmodell) für `QuizRun` zugrunde legen. Der Verlagsstart legt den ersten Durchlauf zusammen mit der Live-Kopie an. Der Durchlauf trägt Herkunft, Fragenumfang, Aufbewahrungsregel und kanonischen Abschlusszeitpunkt. Ein späterer zulässiger Quizwechsel im selben Raum legt einen neuen Durchlauf an. Die Verlagsfristen laufen weiter für den ursprünglichen Durchlauf, auch bei erneut geöffneter Session oder einem Folgedurchlauf mit anderer Herkunft.
 
+**Bonus-Codes und Migration (T26).** Die [Vergabe je Durchlauf](STORY-2.9-IMPLEMENTATION-PLAN.md#bonusnachweise-je-durchlauf-t26) ist Teil des gemeinsamen Arbeitspakets. `BonusToken` additiv um die Durchlaufreferenz erweitern. Neue Nachweise mit durchlaufbezogener Eindeutigkeit pro Teilnahme speichern. Nur eindeutige Altdaten zuordnen. Andere Altcodes bleiben im bisherigen autorisierten Pfad. Beim globalen Durchlaufabschluss auch ohne Session-Ende den Wertungsstand und die einmalige Codevergabe sichern. Vorhandene Codes eines anderen Durchlaufs dürfen die Vergabe nicht blockieren. Persönliche Anzeige, Host-Liste, Codeprüfung und Export an den angeforderten Durchlauf und dessen Fristen binden. Keine Weitergabe über das jeweils aktive Quiz.
+
+Für Verlagsquiz gilt die Frist aus 1.6 auch bei Bonusnachweisen vorrangig vor der üblichen Aufbewahrung eigener Quiz. Die Bereinigung von A lässt Codes eines eigenen Quiz B im selben Raum unverändert. Bei einem Rollback nach Freischaltung nur Versionen mit diesen Zugriffs- und Fristprüfungen zulassen.
+
 ### Herkunft, Version und Nutzungsrechte
 
 - **Inhaltsmodell.** Nach M1 und M2 aus den [Modellentscheidungen](../../Backlog.md#modellentscheidungen-für-die-roadmap) Quell-ID, Position und Wertung auseinanderhalten. Die Dokumentversion beschreibt das Austauschformat. `PublisherQuiz.revision` kennzeichnet dagegen den gespeicherten Stand einer Vorlage. Unbekannte Inhaltstypen vor dem Speichern oder Starten mit einer verständlichen Fehlermeldung ablehnen. Folien und weitere Übungsformate erst nach eigener Freigabe unterstützen.
@@ -280,12 +284,20 @@ Den [Abgleich älterer Quizkopien](../../apps/backend/src/routers/quiz.ts#L579) 
 
 - Zwei Lehrkräfte können aus demselben Link gleichzeitig getrennte Sessions mit eigenen Live-Kopien und Host-Zugängen anlegen. Der aktuelle Session-Start sperrt parallele aktive Sessions innerhalb einer `historyScopeId`. Deshalb erhält jeder unabhängige Verlagsstart serverseitig einen eigenen Historienkontext. Die Herkunft aus derselben Vorlage wird separat gespeichert. Die bestehende Sperre gilt weiter für den freien Start.
 - Dieselbe Startanforderung darf bei Timeout, Doppelklick oder Wechsel auf die andere App höchstens eine Session erzeugen. Den Versuch serverseitig an Link und aufrufenden Client binden und replikatübergreifend erkennen. Einen teilweise erfolgreichen Start konsistent abschließen oder seine ungenutzte Live-Kopie bereinigen. Vor der ersten Anfrage einen persönlichen, zeitlich begrenzten Wiederherstellungsnachweis an den Versuch binden. Er muss auch bei Verlust der ersten Antwort verfügbar sein. Die Wiederholungskennung allein verleiht keine Rechte.
-- **Erfolg bereits gespeichert.** Zuerst über beide Apps den bestätigten Versuch und seinen persönlichen Nachweis prüfen. Nur den bestehenden, weiterhin zulässigen Host-Zugang zu genau diesem Durchlauf wiederherstellen. Passwortwechsel, Linksperre, Löschung oder Kontosperre der Redaktion ändern die gespeicherte Zuordnung nicht. Bei fremdem, fehlendem, abgelaufenem oder widerrufenem Nachweis weder Zugang liefern noch ersatzweise eine Session erzeugen.
+- **Erfolg bereits gespeichert.** Zuerst über beide Apps den bestätigten Versuch und seinen persönlichen Nachweis prüfen. Nur den weiterhin zulässigen Zugang zum noch aktiven ursprünglichen Durchlauf nach der [Grenze des Startnachweises](#startnachweis) wiederherstellen. Passwortwechsel, Linksperre, Löschung oder Kontosperre der Redaktion ändern die gespeicherte Zuordnung nicht. Bei fremdem, fehlendem, abgelaufenem oder widerrufenem Nachweis weder Zugang liefern noch ersatzweise eine Session erzeugen.
 - **Noch kein erfolgreicher Start.** Gleichzeitige Anfragen für denselben Versuch koordinieren. Vor der Anlage unter derselben Transaktion die aktuellen Startbedingungen prüfen. Bei inzwischen geändertem Passwort den alten Nachweis ablehnen. Nach endgültiger Ablehnung darf die Lehrkraft bewusst einen neuen Versuch beginnen.
 
 **Wechsel auf ein eigenes Quiz**
 
 [`session.attachQuizToSession`](../../apps/backend/src/routers/session.ts#L6986) behält `hostProcedure`, die Transaktion mit Sperre der Session-Zeile sowie die Revisions- und Wiederholungslogik des Lernkontexts. Bei einer Verlags-Session mit aktivem Instanz-Gate prüft der Server zusätzlich die Instanzfreigabe, bevor er ein eigenes Quiz übernimmt. Bei Ablehnung bleiben der aktuelle Durchlauf und sein Lernkontext erhalten. Bei Erfolg erhält das eigene Quiz einen neuen `QuizRun` mit eigener Herkunft und eigener Aufbewahrungsregel. Ein erfolgreicher Wechsel verändert die Fristen eines früheren Verlagsdurchlaufs nicht.
+
+<a id="startnachweis"></a>
+
+#### Grenze des Startnachweises (T29)
+
+Den persönlichen Startnachweis nur einlösen, solange der bestätigte ursprüngliche Durchlauf aktiv ist. Unter derselben Session-Sperre wie beim Quizwechsel die Zuordnung zum aktuellen Durchlauf erneut prüfen. Nach Abschluss oder Wechsel den alten Versuch als beendet zurückweisen. Keine Rechte neu ausstellen, keinen Folgedurchlauf offenlegen und keinen Neustart auslösen. Bereits bestehende reguläre Host-Berechtigungen für den Raum bleiben davon unabhängig.
+
+Auch bei gemeinsamer Infrastruktur bleiben Verlagsstart und Online-Veröffentlichung getrennt. 2.9a erfordert für eigene Veröffentlichungen und ihre Erneuerung die geplante Erweiterung von ADR-0037 mit eigenen Speicher- und Erstellungsbudgets. Weder Verlagslink noch Startnachweis ersetzen die Instanzfreigabe. T28 gehört zur Lieferung von 2.9a.
 
 ### 1.5 Wiedereinstieg in ein laufendes Verlagsquiz
 
@@ -388,6 +400,12 @@ Auf einer Instanz mit aktiviertem Instanz-Gate genuegt die Freigabe am Verlagsli
 
 ---
 
+### Wiederherstellung nach Datensicherung (T30)
+
+Für Sperren, Löschungen, stillgelegte Linkkennungen, Änderungen am Startschutz und widerrufene Zugänge einen aktuellen Nachweis unabhängig vom wiederherzustellenden Backup vorsehen. Vor der Freigabe den Stand für Konten, Vorlagen und Links einschließlich späterer Änderungen mit dieser Quelle abgleichen. Fehlt der aktuelle Stand, die betroffenen Verwaltungs-, Lese- und Startzugriffe auf allen Replikaten blockieren. Bei nicht rekonstruierbarem aktuellem Startschutz eine neue Autorisierung durch die berechtigte Redaktion verlangen. Keinen früheren Schutz reaktivieren.
+
+Alte Sitzungen, Startnachweise und Caches entwerten. Vor dem Öffnen des Betriebs die Ergebnisfristen und den aktuellen Hold-Stand nach 1.6 prüfen. Bei gemeinsamem Betrieb auch abgelaufene oder widerrufene Selbststudiumsfreigaben sperren. Änderungen bis zur Wiederinbetriebnahme berücksichtigen. Die Betriebsabnahme dokumentiert Zeitpunkt, Abgleich und Ergebnis ohne Passwörter oder Zugriffsdaten.
+
 ## 4. Performance- und Invasivitaetsstrategie
 
 ### 4.1 Performanceziele
@@ -431,8 +449,11 @@ Den Release-Kandidaten nach dem [Staging-Runbook](../operations/STAGING-COMPOSE.
 10. **Weiterverwendung und Fristen.** Mit dem Verlagsstart einen Redaktionszugriff versuchen und die Herkunft im Client ändern. Der Server lehnt unberechtigte Zugriffe ab. Für jeden später hinzukommenden Transferweg aus 2.9a–e, 4.9 und 4.10 denselben Negativfall sowie eine erlaubte eigene Quelle prüfen. Die Fälle 6 bis 8 auch nach Wiederherstellung prüfen. Weder Transfer noch Wiederherstellung dürfen den Ergebniszugriff nach 24 Stunden erneuern oder die Löschung spätestens nach 25 Stunden verschieben. Ein aktiver Legal Hold schützt nur die betroffenen Daten vor Löschung.
 11. **T18 und T19.** Auf A die erfolgreiche Startantwort verlieren. Auf B Passwort wechseln, Link deaktivieren, Konto sperren oder Vorlage löschen. Je Fall die Wiederherstellung mit gültigem eigenem und ungültigem Nachweis getrennt vom Neustart prüfen. Bei ausstehender Anlage gewinnt die zuerst bestätigte Änderung. Nach erneuter Freigabe nur denselben Link derselben Vorlage nutzen. Die Kennung einer gelöschten Vorlage bleibt gesperrt.
 12. **T16, T17, T20 und T24.** Alte und aktuelle JSON-Dateien mit unbewerteten Formaten sowie externen Bildern über Vorschau, Speicherung, Export und erneuten Start prüfen. Unsichere Bildquellen dürfen nicht geladen werden. Nicht freigegebene Formate vor Anlage abweisen. Verborgene Zähler auch in Tabellen und zugänglichen Texten prüfen. Offline-Speicherung ausschließlich an einer eigenen Quelle mit 2.9d abnehmen.
+13. **T26.** In A und B derselben Teilnahme je einen Code zuordnen, Abschluss wiederholen und über beide Apps prüfen. Nach 24 Stunden den Zugriff nur auf die Verlagsdaten sperren. Nach 25 Stunden die Löschung bei A ohne Hold sowie die unveränderte Berechtigung und Aufbewahrung bei B und unabhängigen Altcodes prüfen.
+14. **T29.** Den alten Startversuch von A während und nach dem Wechsel zu B auf der anderen App einlösen. Nach bestätigtem Wechsel keine neuen Host-Rechte aus A. Die reguläre autorisierte Steuerung von B bleibt möglich.
+15. **T30.** Einen älteren Stand vor Kontosperre, Linksperre, Löschung und Passwortwechsel einspielen. Bei unterbrochenem Abgleich die Sperre und nach erfolgreichem Abgleich jede Änderung auf beiden Apps nachweisen. Mit einem gültigen unabhängigen Link gegenprüfen.
 
-Die [Testmatrix zu Story 2.9](STORY-2.9-IMPLEMENTATION-PLAN.md#testmatrix) enthält T01–T24. Neben T13 betreffen T16–T20 und T24 die jeweiligen Verlagswege. T15, T21 und T22 erst bei gesondert beauftragtem asynchronem Betrieb prüfen, T23 ausschließlich bei eigenen Übungspaketen. Bei Epic 11 die vorhandenen Wege prüfen und den Nachweis für die spätere Abnahme wiederverwenden. Bei jedem neuen Weg dessen Rechteprüfung ergänzen. Der Mischlasttest von 2.9 mit 500 Clients hinter gemeinsamem NAT auf zwei Apps, die Verlagslastregression aus Fall 4 und der Kapazitätsnachweis für 100 Quizze mit je 30 Lernenden und einer Lehrkraft auf sechs App-Prozessen haben unterschiedliche Lastprofile und eigene Ergebnisse.
+Die [Testmatrix zu Story 2.9](STORY-2.9-IMPLEMENTATION-PLAN.md#testmatrix) enthält T01–T32. Neben T13 betreffen T16–T20 und T24 die jeweiligen Verlagswege. T15, T21 und T22 erst bei gesondert beauftragtem asynchronem Betrieb prüfen, T23 ausschließlich bei eigenen Übungspaketen. T25, T27, T31 und T32 gelten bei späterer Integration der entsprechenden Modi. Dann die [Wertungsregeln](STORY-2.9-IMPLEMENTATION-PLAN.md#wertung-async) einschließlich Feedbackschutz, Gleichstand und unveränderter Serie bei unbewerteten Timeouts beachten. Folien starten selbst keinen Timer. Die eigene Freigabe für Folien im Verlagsformat bleibt erforderlich. Bei Epic 11 die vorhandenen Wege prüfen und den Nachweis für die spätere Abnahme wiederverwenden. Bei jedem neuen Weg dessen Rechteprüfung ergänzen. Der Mischlasttest von 2.9 mit 500 Clients hinter gemeinsamem NAT auf zwei Apps, die Verlagslastregression aus Fall 4 und der Kapazitätsnachweis für 100 Quizze mit je 30 Lernenden und einer Lehrkraft auf sechs App-Prozessen haben unterschiedliche Lastprofile und eigene Ergebnisse.
 
 Im Abnahmeprotokoll Image-Digest, Topologie, betroffene Upstreams, Testdatenumfang und Ergebnis je Prüffall festhalten. Protokoll und Testartefakte vor der Weitergabe um Zugangsdaten bereinigen. Die relevanten Vertrags-, Browser- und Deploy-Checks stehen in der [Testdokumentation](../TESTING.md).
 
@@ -585,8 +606,8 @@ Ziel: accountbezogener Export der Quizdokumente, fristgebundener CSV-Ergebnisexp
 
 **Abnahme je Arbeitspaket**
 
-- **Basis (6.1–6.5 und 6.9).** Kontenexport, Rechte, lokaler Editor, Dokumentation und Funktionsnachweise auf zwei Apps. Bei 6.9 die Basis-Migration und den normalen Rollback prüfen.
-- **Durchlaufmodell (Anteil 6.9).** Migration und Rollback mit bestehenden Sessions, durchlaufgebundenen Antworten und Quizwechsel einmal projektübergreifend abnehmen.
+- **Basis (6.1–6.5 und 6.9).** Kontenexport, Rechte, lokaler Editor, Dokumentation und Funktionsnachweise auf zwei Apps. Bei 6.9 die Basis-Migration, den normalen Rollback und die Wiederherstellung der Zugriffsregeln nach T29 und T30 prüfen.
+- **Durchlaufmodell (Anteil 6.9).** Migration und Rollback mit bestehenden Sessions, durchlaufgebundenen Antworten, Bonusnachweisen (T26) und Quizwechsel einmal projektübergreifend abnehmen.
 - **Verlagsfristen (6.6 und 6.7).** Für den produktiven Funktionsumfang sind die Grenzen aus 1.6 einschließlich der Fälle 6–8 und 10 aus 4.4 erforderlich.
 - **Zielbetrieb (6.8).** Bei Beauftragung des Sechs-App-Pakets den Kapazitätsnachweis aus 4.5 verlangen. Die Abnahme mit zwei Apps bleibt davon unabhängig.
 
