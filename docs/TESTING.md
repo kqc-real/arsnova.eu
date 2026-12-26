@@ -108,6 +108,20 @@ Backend-/Frontend-Testjob. Der Retention-Test prüft zusätzlich die
 Audit-Minimierung, Invite-Job-Löschung, gültige Leitindizes aller
 Session-/Parent-Quiz-Purge-Referenzaktionen sowie die getrennten
 90-/365-Tage-TTLs.
+
+Vor den übrigen Datenbanktests auf einer **leeren, isolierten** migrierten
+PostgreSQL-Testdatenbank mit expliziter `DATABASE_URL` ausführen. Die
+Sammellöschung und der automatische Purge arbeiten datenbankweit.
+
+```bash
+RUN_PG_HOLD_TESTS=1 npm run test -w @arsnova/backend -- --run src/__tests__/session.hold.pg.test.ts
+```
+
+Der Test setzt einen Hold über den Admin-Router vor der Auswahl und im
+Invalidierungsschritt vor der Löschtransaktion. Er prüft beide administrativen
+Löschpfade, den automatischen Purge und die Nachholung nach Aufhebung.
+Admin-Authentifizierung und Redis-Invalidierung sind simuliert.
+
 Der Orphan-Scope-PostgreSQL-Test prüft zusätzlich die gemeinsame
 Sessionzeilensperre für Parent-Quiz-Löschung und späte FK-lose Audit-/Invite-
 Writer.

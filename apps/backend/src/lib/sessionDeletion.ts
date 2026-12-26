@@ -49,6 +49,7 @@ export type LockedSessionDeletionTarget = {
   id: string;
   code: string;
   quizId: string | null;
+  hasActiveHold: boolean;
 };
 
 /**
@@ -66,7 +67,8 @@ export async function lockSessionDeletionTargets(
 
   return tx.$queryRaw<LockedSessionDeletionTarget[]>(Prisma.sql`
     /* arsnova-session-deletion-target-lock */
-    SELECT target."id", target."code", target."quizId"
+    SELECT target."id", target."code", target."quizId",
+      COALESCE(target."legalHoldUntil" > timezone('UTC', clock_timestamp()), false) AS "hasActiveHold"
     FROM "Session" AS target
     WHERE target."id" IN (${Prisma.join(uniqueSessionIds)})
     ORDER BY target."id" ASC

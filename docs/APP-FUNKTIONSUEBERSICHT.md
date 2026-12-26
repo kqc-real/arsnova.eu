@@ -826,7 +826,7 @@ Im Admin-Bereich sind vorhanden:
 
 - **Legal Hold** setzen und lösen
 - Session endgültig löschen
-- alle Sessions mit Sicherheitsphrase löschen
+- alle Sessions mit Sicherheitsphrase löschen. Ein aktiver Legal Hold blockiert die Einzellöschung der geschützten Session und die gesamte Sammellöschung.
 - Audit-Logging der Maßnahmen
 
 ### 8.4 Behördenexport
