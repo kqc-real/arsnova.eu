@@ -97,6 +97,15 @@ async function runAdminSessionBatches<T>(
   }
 }
 
+function rejectHeldDeletion(hasActiveHold: boolean): void {
+  if (hasActiveHold) {
+    throw new TRPCError({
+      code: 'PRECONDITION_FAILED',
+      message: 'Ein aktiver Legal Hold verhindert die Löschung.',
+    });
+  }
+}
+
 function resolveDefaultLegalHoldDays(): number {
   const raw = process.env['ADMIN_LEGAL_HOLD_DEFAULT_DAYS'];
   if (!raw) return DEFAULT_LEGAL_HOLD_DAYS;
@@ -857,6 +866,9 @@ export const adminRouter = router({
         throw new TRPCError({ code: 'NOT_FOUND', message: 'Session nicht gefunden.' });
       }
 
+      rejectHeldDeletion(
+        !!existing.legalHoldUntil && existing.legalHoldUntil.getTime() > Date.now(),
+      );
       const retention = resolveRetentionState(existing);
       if (retention.window === 'PURGED') {
         throw new TRPCError({
@@ -887,6 +899,7 @@ export const adminRouter = router({
         if (!target) {
           throw new TRPCError({ code: 'NOT_FOUND', message: 'Session nicht gefunden.' });
         }
+        rejectHeldDeletion(target.hasActiveHold);
         const quizIds = await lockSessionDeletionQuizParents(tx, [target.quizId]);
         await tx.adminAuditLog.updateMany({
           where: {
@@ -954,7 +967,7 @@ export const adminRouter = router({
       }
 
       const sessionsToDelete = await prisma.session.findMany({
-        select: { id: true, code: true },
+        select: { id: true, code: true, legalHoldUntil: true },
         orderBy: { id: 'asc' },
       });
       if (sessionsToDelete.length !== input.expectedSessionCount) {
@@ -965,6 +978,12 @@ export const adminRouter = router({
         });
       }
 
+      const now = Date.now();
+      rejectHeldDeletion(
+        sessionsToDelete.some(
+          ({ legalHoldUntil }) => legalHoldUntil && legalHoldUntil.getTime() > now,
+        ),
+      );
       const reason = input.reason?.trim() || null;
       const adminIdentifier = pseudonymousAdminIdentifier(ctx.adminToken);
       try {
@@ -1000,6 +1019,7 @@ export const adminRouter = router({
               'Session-Liste hat sich geändert. Bitte Ansicht aktualisieren und erneut bestätigen.',
           });
         }
+        rejectHeldDeletion(lockedTargets.some((target) => target.hasActiveHold));
         const quizIds = await lockSessionDeletionQuizParents(
           tx,
           lockedTargets.map((session) => session.quizId),

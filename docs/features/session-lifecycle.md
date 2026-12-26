@@ -286,6 +286,14 @@ auch Audit-Minimierung, Invite-Job- und Quiz-Cleanup. Die bereits erfolgte
 Entwertung ephemerer Nachweise und Redis-Daten bleibt dagegen zulässig.
 Scheitert die Entwertung, bleibt der Sessionkern für einen Retry bestehen.
 
+Ein aktiver Hold verhindert auch die administrative Einzel- und
+Sammellöschung. Die Administration prüft vor der Invalidierung und erneut
+unter der PostgreSQL-Zeilensperre in jedem Transaktionsversuch. Ist eine
+Session geschützt, scheitert der gesamte Auftrag mit `PRECONDITION_FAILED`.
+Bereits entwertete ephemere Nachweise bleiben entwertet. Nach Ablauf oder
+ausdrücklicher Aufhebung kann die Administration erneut löschen. Der reguläre
+Purge prüft fällige Sessions beim nächsten Lauf.
+
 Beim Purge löscht PostgreSQL Teilnehmer, Stimmen, Q&A-Fragen und Upvotes
 kaskadierend. Bonusnachweise und Sessionbewertungen werden für ihre eigene
 90-Tage-Frist entkoppelt; Session- und Teilnehmer-IDs werden auf `NULL`
