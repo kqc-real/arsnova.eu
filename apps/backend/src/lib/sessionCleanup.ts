@@ -170,6 +170,7 @@ export async function cleanupOrphanQuizUploads(): Promise<number> {
             SELECT candidate."id"
             FROM "Quiz" AS candidate
             WHERE candidate."createdAt" < ${cutoff}
+              AND NOT EXISTS (SELECT 1 FROM "QuizRun" r WHERE r."quizId"=candidate."id")
               AND NOT EXISTS (
                 SELECT 1
                 FROM "Session" AS own_session
@@ -214,7 +215,8 @@ export async function cleanupOrphanQuizUploads(): Promise<number> {
           USING candidates
           WHERE target."id" = candidates."id"
             AND target."createdAt" < ${cutoff}
-            AND NOT EXISTS (
+            AND NOT EXISTS (SELECT 1 FROM "QuizRun" r WHERE r."quizId"=target."id")
+              AND NOT EXISTS (
               SELECT 1
               FROM "Session" AS own_session
               WHERE own_session."quizId" = target."id"

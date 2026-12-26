@@ -3118,7 +3118,23 @@ export const CreateSessionInputSchema = z.union([RoomCreateInputSchema, FreeQuiz
 export type CreateSessionInput = z.infer<typeof CreateSessionInputSchema>;
 
 /** Output: Antwort auf session.create (Story 2.1a). */
+const QuizRunProjection = {
+  quizRunId: z.uuid().optional(),
+  quizRunSequence: z.number().int().positive().optional(),
+};
+export const QuizRunEntryInputSchema = z.strictObject({
+  code: z.string().length(6),
+  participantId: z.uuid(),
+  quizRunId: z.uuid(),
+});
+export const QuizRunEntryOutputSchema = z.strictObject({
+  quizRunId: z.uuid(),
+  joinedAt: z.string().datetime(),
+  startedAt: z.string().datetime().nullable(),
+  completedAt: z.string().datetime().nullable(),
+});
 export const CreateSessionOutputSchema = z.object({
+  ...QuizRunProjection,
   quizId: z.uuid().optional(),
   sessionId: z.uuid(),
   code: z.string().length(6),
@@ -3140,7 +3156,15 @@ export type CreateSessionOutput = z.infer<typeof CreateSessionOutputSchema>;
 
 /** Input: Session-Info abfragen (z. B. vor Beitritt) */
 export const GetSessionInfoInputSchema = z.object({
+  quizRunId: z.uuid().optional(),
   code: z.string().length(6, { error: 'Session-Code muss 6 Zeichen lang sein' }),
+});
+export const ParticipantRunInputSchema = GetSessionInfoInputSchema.extend({
+  participantId: z.uuid(),
+});
+export const PersonalScorecardInputSchema = ParticipantRunInputSchema.extend({
+  questionIndex: z.number().int().min(0),
+  round: z.number().int().min(1).max(2).optional().default(1),
 });
 export type GetSessionInfoInput = z.infer<typeof GetSessionInfoInputSchema>;
 
@@ -3575,6 +3599,7 @@ export type SessionPausedFromStatus = z.infer<typeof SessionPausedFromStatusSche
 
 /** Output: Status-Update nach nextQuestion / revealAnswers / revealResults (Story 2.3, 3.5). */
 export const SessionStatusUpdateSchema = z.object({
+  ...QuizRunProjection,
   preset: QuizPresetEnum.optional(),
   status: SessionStatusEnum,
   currentQuestion: z.number().int().min(0).nullable(),
@@ -3713,6 +3738,7 @@ export type ReadingReadyStatusDTO = z.infer<typeof ReadingReadyStatusDTOSchema>;
 
 /** Input: Teilnehmende bestätigen ihre Bereitschaft in der Lesephase. */
 export const ConfirmReadingReadyInputSchema = z.object({
+  quizRunId: z.uuid().optional(),
   code: z.string().length(6),
   participantId: z.uuid(),
   questionId: z.uuid(),
@@ -3901,6 +3927,7 @@ export type GetSessionConfidenceSummaryOutput = z.infer<
 
 /** DTO: Aktuelle Frage für Host-Ansicht (Story 2.3, 3.5) – Text + Antwortoptionen inkl. isCorrect + Timer. */
 export const HostCurrentQuestionDTOSchema = z.object({
+  ...QuizRunProjection,
   questionId: z.string().uuid(),
   order: z.number().int().min(0),
   /** Gesamtanzahl Fragen im Quiz (Host-Anzeige Frage n / m). */
@@ -4029,6 +4056,7 @@ export type PresenterQuizResult = z.infer<typeof PresenterQuizResultSchema>;
 
 /** DTO: Leichter Live-Fortschritt fuer die Host-Ansicht waehrend ACTIVE. */
 export const HostVoteProgressDTOSchema = z.object({
+  ...QuizRunProjection,
   questionId: z.string().uuid(),
   questionOrder: z.number().int().min(0),
   round: z.number().int().min(1).max(2),
@@ -4092,6 +4120,7 @@ export type CategorizationSelectionInput = z.infer<typeof CategorizationSelectio
 
 /** Input: Abstimmung abgeben */
 export const SubmitVoteInputSchema = z.object({
+  quizRunId: z.uuid().optional(),
   sessionId: z.uuid(),
   participantId: z.uuid(),
   questionId: z.uuid(),
@@ -4146,6 +4175,7 @@ export type AnswerOptionRevealedDTO = z.infer<typeof AnswerOptionRevealedDTOSche
 
 /** DTO: Frage mit aufgelösten Ergebnissen (Story 3.4, 4.4) */
 export const QuestionRevealedDTOSchema = z.object({
+  ...QuizRunProjection,
   id: z.uuid(),
   text: z.string(),
   type: QuestionTypeEnum,
@@ -4211,6 +4241,7 @@ export type QuestionRevealedDTO = z.infer<typeof QuestionRevealedDTOSchema>;
 
 /** DTO: Frage für Studenten (ohne Lösung). activeAt = Server-Zeitpunkt bei ACTIVE-Wechsel (Countdown-Sync, Story 3.5). Optional participantCount/totalVotes für Anzeige „Alle haben abgestimmt” und Countdown-Ausblendung. */
 export const QuestionStudentDTOSchema = z.object({
+  ...QuizRunProjection,
   id: z.uuid(),
   text: z.string(),
   type: QuestionTypeEnum,
@@ -4279,6 +4310,7 @@ export type QuestionStudentDTO = z.infer<typeof QuestionStudentDTOSchema>;
  * Der Dozent gibt erst danach die Antworten frei (→ ACTIVE + QuestionStudentDTO).
  */
 export const QuestionPreviewDTOSchema = z.object({
+  ...QuizRunProjection,
   id: z.uuid(),
   text: z.string(),
   type: QuestionTypeEnum,
@@ -4365,6 +4397,7 @@ export type UpdateSessionChannelsOutput = z.infer<typeof UpdateSessionChannelsOu
  * operation ID identifies an exact idempotent replay.
  */
 export const AttachQuizToSessionOutputSchema = SessionChannelsDTOSchema.extend({
+  ...QuizRunProjection,
   quizId: z.uuid().optional(),
   learningContextOperationId: z.uuid(),
   learningObjectives: SessionLearningObjectivesSnapshotSchema,
@@ -4372,6 +4405,7 @@ export const AttachQuizToSessionOutputSchema = SessionChannelsDTOSchema.extend({
 export type AttachQuizToSessionOutput = z.infer<typeof AttachQuizToSessionOutputSchema>;
 
 export const SessionInfoDTOSchema = z.object({
+  ...QuizRunProjection,
   preset: QuizPresetEnum.optional(),
   id: z.uuid(),
   code: z.string(),
@@ -7601,6 +7635,7 @@ export type QuickFeedbackLockState = z.infer<typeof QuickFeedbackLockStateSchema
 // ─── Session-Bewertung (Story 4.8) ───────────────────────────────────────────
 
 export const SubmitSessionFeedbackInputSchema = z.object({
+  quizRunId: z.uuid().optional(),
   code: z.string().length(6),
   participantId: z.string().uuid(),
   overallRating: z.number().int().min(1).max(5),

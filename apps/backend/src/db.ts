@@ -23,6 +23,9 @@ const connectionString =
 function createPgPool(): pg.Pool {
   const pool = new pg.Pool({
     connectionString,
+    ...(process.env['NODE_ENV'] === 'test' && /^\d+$/.test(process.env['PHASE0A_REPLICA'] ?? '')
+      ? { application_name: 'arsnova-run-v1:' + process.env['PHASE0A_REPLICA'] }
+      : {}),
     max: resolveDatabasePoolMax(),
     connectionTimeoutMillis: resolveDatabasePoolConnectionTimeoutMs(),
   });

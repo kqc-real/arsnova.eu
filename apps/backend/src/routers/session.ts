@@ -1,3 +1,14 @@
+import {
+  activeRunId,
+  assertLockedRun,
+  assertRunBinding,
+  assertRunMember,
+  boundCacheKey,
+  enterQuizRun,
+  runConflict,
+  runReplica,
+  runProjection,
+} from '../lib/quizRuns';
 /**
  * Session-Router (Story 2.1a, 3.1, 4.1, 4.2, 4.6, 4.7, 0.5).
  */
@@ -11,6 +22,10 @@ import {
   AttachQuizToSessionOutputSchema,
   ConfirmReadingReadyInputSchema,
   ConfirmReadingReadyOutputSchema,
+  QuizRunEntryInputSchema,
+  QuizRunEntryOutputSchema,
+  ParticipantRunInputSchema,
+  PersonalScorecardInputSchema,
   CreateSessionInputSchema,
   RoomCreateInputSchema,
   CreateSessionOutputSchema,
@@ -698,12 +713,18 @@ export function resetSessionReadCachesForTests(): void {
 function clearSessionInfoCache(code: string): void {
   sessionInfoCache.delete(code);
   sessionInfoInFlight.delete(code);
+  if (runReplica)
+    for (const map of [sessionInfoCache, sessionInfoInFlight])
+      for (const key of map.keys()) if (key.startsWith(code + ':')) map.delete(key);
 }
 
 function clearStatusSnapshotCache(code: string): void {
   statusSnapshotCache.delete(code);
   statusSnapshotInFlight.delete(code);
   joinSessionInFlight.delete(code);
+  if (runReplica)
+    for (const map of [statusSnapshotCache, statusSnapshotInFlight, joinSessionInFlight])
+      for (const key of map.keys()) if (key.startsWith(code + ':')) map.delete(key);
 }
 
 function clearParticipantsSnapshotCache(code: string): void {
@@ -730,11 +751,24 @@ function clearCurrentQuestionCache(code: string): void {
       currentQuestionInFlight.delete(key);
     }
   }
+  if (runReplica)
+    for (const map of [
+      studentQuestionSessionCache,
+      studentQuestionSessionInFlight,
+      personalScorecardSessionCache,
+      personalScorecardSessionInFlight,
+      personalResultSessionCache,
+      personalResultSessionInFlight,
+    ])
+      for (const key of map.keys()) if (key.startsWith(code + ':')) map.delete(key);
 }
 
 function clearHostVoteProgressSessionCache(code: string): void {
   hostVoteProgressSessionCache.delete(code);
   hostVoteProgressSessionInFlight.delete(code);
+  if (runReplica)
+    for (const map of [hostVoteProgressSessionCache, hostVoteProgressSessionInFlight])
+      for (const key of map.keys()) if (key.startsWith(code + ':')) map.delete(key);
 }
 
 function clearVoteCaches(code: string): void {
@@ -1021,13 +1055,15 @@ async function fetchStatusSnapshot(code: string): Promise<StatusSnapshotPayload>
   return getOrComputeCached(
     statusSnapshotCache,
     statusSnapshotInFlight,
-    code,
+    await boundCacheKey(code),
     STATUS_SNAPSHOT_CACHE_TTL_MS,
     async () => {
       const session = await prisma.session.findUnique({
         where: { code },
         select: {
           id: true,
+          quizRunId: true,
+          quizRunSequence: true,
           type: true,
           quizId: true,
           qaEnabled: true,
@@ -1099,6 +1135,7 @@ async function fetchStatusSnapshot(code: string): Promise<StatusSnapshotPayload>
       const channels = buildSessionChannels(session, serverNow);
       const preferredChannel = resolvePreferredLiveChannel(session.preferredChannel, channels);
       const payload: StatusSnapshotPayload['payload'] = {
+        ...runProjection(session),
         status: effectiveStatus,
         preset: participantPreset(session, session.quiz),
         currentQuestion: visibleCurrentQuestion,
@@ -4448,6 +4485,8 @@ async function generateBonusTokens(
 }
 
 type HostCurrentQuestionSession = {
+  quizRunId?: string | null;
+  quizRunSequence?: number;
   id: string;
   code: string;
   status: string;
@@ -4812,6 +4851,7 @@ async function buildHostCurrentQuestionDto(
     findFollowingQuestionIndex(questionRefs, progress, complete, idx, true) !== null;
 
   const base = {
+    ...runProjection(session),
     questionId: question.id,
     order: question.order,
     totalQuestions: questions.length,
@@ -5261,6 +5301,8 @@ function loadHostQuestionSession(code: string) {
     where: { code: code.toUpperCase() },
     select: {
       id: true,
+      quizRunId: true,
+      quizRunSequence: true,
       code: true,
       status: true,
       endedAt: true,
@@ -5480,6 +5522,8 @@ async function fetchHostVoteProgress(code: string): Promise<HostVoteProgressDTO 
       where: { code: normalizedCode },
       select: {
         id: true,
+        quizRunId: true,
+        quizRunSequence: true,
         code: true,
         status: true,
         currentQuestion: true,
@@ -5525,15 +5569,16 @@ async function fetchHostVoteProgress(code: string): Promise<HostVoteProgressDTO 
       },
     });
   type HostVoteProgressSession = Awaited<ReturnType<typeof loadHostVoteProgressSession>>;
+  const cacheKey = await boundCacheKey(normalizedCode);
   const cachedSession = getCachedValue(
     hostVoteProgressSessionCache as Map<string, CacheEntry<NonNullable<HostVoteProgressSession>>>,
-    normalizedCode,
+    cacheKey,
   );
   let session: HostVoteProgressSession;
   if (cachedSession !== null) {
     session = cachedSession;
   } else {
-    const existingInFlight = hostVoteProgressSessionInFlight.get(normalizedCode) as
+    const existingInFlight = hostVoteProgressSessionInFlight.get(cacheKey) as
       Promise<HostVoteProgressSession> | undefined;
     if (existingInFlight) {
       session = await existingInFlight;
@@ -5541,13 +5586,13 @@ async function fetchHostVoteProgress(code: string): Promise<HostVoteProgressDTO 
       const inFlightPromise = loadHostVoteProgressSession()
         .then((loaded) => {
           if (
-            hostVoteProgressSessionInFlight.get(normalizedCode) === inFlightPromise &&
+            hostVoteProgressSessionInFlight.get(cacheKey) === inFlightPromise &&
             loaded &&
             loaded.status === 'ACTIVE'
           ) {
             setCachedValue(
               hostVoteProgressSessionCache,
-              normalizedCode,
+              cacheKey,
               loaded,
               HOST_VOTE_PROGRESS_SESSION_CACHE_TTL_MS,
             );
@@ -5555,11 +5600,11 @@ async function fetchHostVoteProgress(code: string): Promise<HostVoteProgressDTO 
           return loaded;
         })
         .finally(() => {
-          if (hostVoteProgressSessionInFlight.get(normalizedCode) === inFlightPromise) {
-            hostVoteProgressSessionInFlight.delete(normalizedCode);
+          if (hostVoteProgressSessionInFlight.get(cacheKey) === inFlightPromise) {
+            hostVoteProgressSessionInFlight.delete(cacheKey);
           }
         });
-      hostVoteProgressSessionInFlight.set(normalizedCode, inFlightPromise);
+      hostVoteProgressSessionInFlight.set(cacheKey, inFlightPromise);
       session = await inFlightPromise;
     }
   }
@@ -5596,6 +5641,7 @@ async function fetchHostVoteProgress(code: string): Promise<HostVoteProgressDTO 
     enableTimerAccommodation: session.quiz.enableTimerAccommodation,
   });
   const base = {
+    ...runProjection(session),
     questionId: question.id,
     questionOrder: question.order,
     round,
@@ -5700,7 +5746,7 @@ async function resolvePublicSessionInfo(
   const payload = await getOrComputeCached(
     sessionInfoCache,
     sessionInfoInFlight,
-    code,
+    await boundCacheKey(code),
     SESSION_INFO_CACHE_TTL_MS,
     async () => {
       const session = await prisma.session.findUnique({
@@ -5773,6 +5819,7 @@ async function resolvePublicSessionInfo(
           ? null
           : session.currentQuestion;
       return {
+        ...runProjection(session),
         id: session.id,
         code: session.code,
         type: session.type,
@@ -5874,6 +5921,10 @@ async function attachHostSessionDetails<
 }
 
 const sessionCoreRouter = router({
+  enterQuizRun: publicProcedure
+    .input(QuizRunEntryInputSchema)
+    .output(QuizRunEntryOutputSchema)
+    .mutation(({ ctx, input }) => enterQuizRun(ctx, input)),
   /** Session erstellen (Story 2.1a). Grobes globales und Shared-NAT-IP-Budget. */
   create: publicProcedure
     .use(budgetPreparedUpload)
@@ -6043,7 +6094,9 @@ const sessionCoreRouter = router({
             tx,
           );
         }
+        if (createdSession.quizRunContract === 1 && quiz && !prepared) throw runConflict();
         const initial = {
+          ...runProjection(createdSession),
           ...(prepared ? { quizId: input.quizId } : {}),
           sessionId: createdSession.id,
           code: createdSession.code,
@@ -7048,6 +7101,9 @@ const sessionCoreRouter = router({
           where: { id: identity.id },
           select: {
             id: true,
+            quizRunId: true,
+            quizRunSequence: true,
+            quizRunContract: true,
             status: true,
             type: true,
             currentQuestion: true,
@@ -7120,11 +7176,14 @@ const sessionCoreRouter = router({
             output: {
               learningContextOperationId,
               ...(upload ? { quizId: priorOperation.quizId } : {}),
+              ...runProjection(session),
               ...buildSessionChannels(session),
               learningObjectives: await getSessionLearningObjectivesSnapshotWithDb(tx, session.id),
             },
           };
         }
+        assertRunBinding(session.quizRunId, input.quizRunId);
+        if (session.quizRunContract === 1 && !upload) throw runConflict();
         if (currentLearningContextRevision !== expectedLearningContextRevision) {
           throw new TRPCError({
             code: 'CONFLICT',
@@ -7269,6 +7328,8 @@ const sessionCoreRouter = router({
           },
           select: {
             id: true,
+            quizRunId: true,
+            quizRunSequence: true,
             type: true,
             quizId: true,
             qaEnabled: true,
@@ -7348,6 +7409,7 @@ const sessionCoreRouter = router({
           output: {
             learningContextOperationId,
             ...(upload ? { quizId } : {}),
+            ...runProjection(attached),
             ...buildSessionChannels(attached),
             learningObjectives,
           },
@@ -8058,6 +8120,8 @@ const sessionCoreRouter = router({
         where: { code },
         select: {
           id: true,
+          quizRunId: true,
+          quizRunSequence: true,
           status: true,
           currentQuestion: true,
           quiz: {
@@ -8073,6 +8137,8 @@ const sessionCoreRouter = router({
       if (!session) {
         return rejectInvalidSessionCode(undefined, code, 'other');
       }
+      assertRunBinding(session.quizRunId, input.quizRunId);
+      await assertRunMember(input.quizRunId, input.participantId);
       await assertParticipantCapability({
         ctx,
         sessionId: session.id,
@@ -8911,6 +8977,7 @@ const sessionCoreRouter = router({
 
       await prisma.$transaction(async (tx) => {
         await lockSessionRow(tx, identity.id);
+        await assertLockedRun(tx, identity.id, input.quizRunId);
         const session = await tx.session.findUnique({
           where: { id: identity.id },
           select: {
@@ -8962,6 +9029,7 @@ const sessionCoreRouter = router({
 
       const resumeStatus = await prisma.$transaction(async (tx) => {
         await lockSessionRow(tx, identity.id);
+        await assertLockedRun(tx, identity.id, input.quizRunId);
         const session = await tx.session.findUnique({
           where: { id: identity.id },
           select: {
@@ -9047,7 +9115,8 @@ const sessionCoreRouter = router({
           ) {
             release = await bindStatusPresence(ctx, code, sessionId, input.presenceViewId);
           }
-          if (signal?.aborted) return;
+          if (signal?.aborted || (input.quizRunId && input.quizRunId !== payloadBase.quizRunId))
+            return;
           const json = JSON.stringify(payloadBase);
           if (json !== lastJson) {
             lastJson = json;
@@ -9082,6 +9151,7 @@ const sessionCoreRouter = router({
 
       const outcome = await prisma.$transaction(async (tx) => {
         await lockSessionRow(tx, identity.id);
+        await assertLockedRun(tx, identity.id, input.quizRunId);
         const session = await tx.session.findUnique({
           where: { id: identity.id },
           include: {
@@ -9182,7 +9252,7 @@ const sessionCoreRouter = router({
               lastQuestionSkippedAt: null,
             },
           });
-          await generateBonusTokens(session, tx);
+          if (!input.quizRunId) await generateBonusTokens(session, tx);
           await enqueueProductFeedbackInviteJob(session.id, tx);
           return {
             finished: true as const,
@@ -9258,7 +9328,7 @@ const sessionCoreRouter = router({
       }
       invalidateSessionStatusCachesForCode(code);
       void recordSessionTransitionActivity();
-      return outcome.update;
+      return { ...outcome.update, ...(input.quizRunId ? { quizRunId: input.quizRunId } : {}) };
     }),
 
   prevQuestion: hostProcedure
@@ -9276,6 +9346,7 @@ const sessionCoreRouter = router({
 
       const prevIdx = await prisma.$transaction(async (tx) => {
         await lockSessionRow(tx, identity.id);
+        await assertLockedRun(tx, identity.id, input.quizRunId);
         const session = await tx.session.findUnique({
           where: { id: identity.id },
           select: {
@@ -9332,6 +9403,7 @@ const sessionCoreRouter = router({
       invalidateSessionStatusCachesForCode(code);
       void recordSessionTransitionActivity();
       return {
+        ...(input.quizRunId ? { quizRunId: input.quizRunId } : {}),
         status: 'RESULTS' as const,
         currentQuestion: prevIdx,
         currentRound: 1,
@@ -9354,6 +9426,7 @@ const sessionCoreRouter = router({
 
       const target = await prisma.$transaction(async (tx) => {
         await lockSessionRow(tx, identity.id);
+        await assertLockedRun(tx, identity.id, input.quizRunId);
         const session = await tx.session.findUnique({
           where: { id: identity.id },
           select: {
@@ -9439,6 +9512,7 @@ const sessionCoreRouter = router({
       invalidateSessionStatusCachesForCode(code);
       void recordSessionTransitionActivity();
       return {
+        ...(input.quizRunId ? { quizRunId: input.quizRunId } : {}),
         status: 'RESULTS' as const,
         currentQuestion: target.index,
         currentRound: target.round,
@@ -9483,6 +9557,7 @@ const sessionCoreRouter = router({
       const now = new Date();
       await prisma.$transaction(async (tx) => {
         await lockSessionRow(tx, session.id);
+        await assertLockedRun(tx, session.id, input.quizRunId);
         const locked = await tx.session.findUnique({
           where: { id: session.id },
           select: { status: true, currentQuestion: true },
@@ -9532,6 +9607,7 @@ const sessionCoreRouter = router({
       void recordSessionTransitionActivity();
       void markCountdownSessionActive(session.id);
       return {
+        ...(input.quizRunId ? { quizRunId: input.quizRunId } : {}),
         status: 'ACTIVE' as const,
         currentQuestion: session.currentQuestion,
         currentRound: session.currentRound,
@@ -9556,6 +9632,7 @@ const sessionCoreRouter = router({
 
       const outcome = await prisma.$transaction(async (tx) => {
         await lockSessionRow(tx, identity.id);
+        await assertLockedRun(tx, identity.id, input.quizRunId);
         const session = await tx.session.findUnique({
           where: { id: identity.id },
           include: {
@@ -9650,7 +9727,7 @@ const sessionCoreRouter = router({
               lastQuestionSkippedAt: now,
             },
           });
-          await generateBonusTokens(session, tx);
+          if (!input.quizRunId) await generateBonusTokens(session, tx);
           await enqueueProductFeedbackInviteJob(session.id, tx);
           return {
             transitioned: true as const,
@@ -9740,7 +9817,7 @@ const sessionCoreRouter = router({
         invalidateSessionStatusCachesForCode(code);
         void recordSessionTransitionActivity();
       }
-      return outcome.update;
+      return { ...outcome.update, ...(input.quizRunId ? { quizRunId: input.quizRunId } : {}) };
     }),
 
   /** Ergebnis anzeigen (Story 2.3). Nur bei ACTIVE. */
@@ -9800,6 +9877,7 @@ const sessionCoreRouter = router({
         );
         await prisma.$transaction(async (tx) => {
           await lockSessionRow(tx, session.id);
+          await assertLockedRun(tx, session.id, input.quizRunId);
           const locked = await tx.session.findUnique({
             where: { id: session.id },
             select: { status: true, currentQuestion: true, questionProgress: true },
@@ -9849,6 +9927,7 @@ const sessionCoreRouter = router({
       } else {
         await prisma.$transaction(async (tx) => {
           await lockSessionRow(tx, session.id);
+          await assertLockedRun(tx, session.id, input.quizRunId);
           const locked = await tx.session.findUnique({
             where: { id: session.id },
             select: { status: true, currentQuestion: true },
@@ -9877,6 +9956,7 @@ const sessionCoreRouter = router({
       invalidateSessionStatusCachesForCode(code);
       void recordSessionTransitionActivity();
       return {
+        ...(input.quizRunId ? { quizRunId: input.quizRunId } : {}),
         status: 'RESULTS' as const,
         currentQuestion: session.currentQuestion,
         currentRound: session.currentRound,
@@ -9952,6 +10032,7 @@ const sessionCoreRouter = router({
       );
       await prisma.$transaction(async (tx) => {
         await lockSessionRow(tx, session.id);
+        await assertLockedRun(tx, session.id, input.quizRunId);
         const locked = await tx.session.findUnique({
           where: { id: session.id },
           select: { status: true, currentQuestion: true, currentRound: true },
@@ -10021,6 +10102,7 @@ const sessionCoreRouter = router({
       invalidateSessionStatusCachesForCode(code);
       void recordSessionTransitionActivity();
       return {
+        ...(input.quizRunId ? { quizRunId: input.quizRunId } : {}),
         status: 'DISCUSSION' as const,
         currentQuestion: session.currentQuestion,
         currentRound: 1,
@@ -10043,6 +10125,7 @@ const sessionCoreRouter = router({
 
       const outcome = await prisma.$transaction(async (tx) => {
         await lockSessionRow(tx, identity.id);
+        await assertLockedRun(tx, identity.id, input.quizRunId);
         const session = await tx.session.findUnique({
           where: { id: identity.id },
           select: {
@@ -10104,14 +10187,18 @@ const sessionCoreRouter = router({
       invalidateSessionStatusCachesForCode(code);
       void recordSessionTransitionActivity();
       void markCountdownSessionActive(outcome.sessionId);
-      return outcome.update;
+      return { ...outcome.update, ...(input.quizRunId ? { quizRunId: input.quizRunId } : {}) };
     }),
 
   /** Aktuelle Frage für Host-Ansicht (Story 2.3): Text + Antwortoptionen inkl. isCorrect. */
   getCurrentQuestionForHost: hostProcedure
     .input(GetSessionInfoInputSchema)
     .output(HostCurrentQuestionDTOSchema.nullable())
-    .query(async ({ input }) => fetchHostCurrentQuestion(input.code)),
+    .query(async ({ input }) => {
+      const data = await fetchHostCurrentQuestion(input.code);
+      if (input.quizRunId && data) assertRunBinding(data.quizRunId, input.quizRunId);
+      return data;
+    }),
 
   getPresenterQuizResult: hostProcedure
     .input(GetPresenterQuizResultInputSchema)
@@ -10174,7 +10261,11 @@ const sessionCoreRouter = router({
   getHostVoteProgress: hostProcedure
     .input(GetSessionInfoInputSchema)
     .output(HostVoteProgressDTOSchema.nullable())
-    .query(async ({ input }) => fetchHostVoteProgress(input.code)),
+    .query(async ({ input }) => {
+      const data = await fetchHostVoteProgress(input.code);
+      if (input.quizRunId && data) assertRunBinding(data.quizRunId, input.quizRunId);
+      return data;
+    }),
 
   onCurrentQuestionForHostChanged: hostProcedure
     .input(GetSessionInfoInputSchema)
@@ -10186,6 +10277,7 @@ const sessionCoreRouter = router({
         const currentVersion = getSessionCurrentQuestionSignalVersion(code);
         const envelope = await fetchHostCurrentQuestionEnvelope(code);
         const payload = envelope.payload;
+        if (input.quizRunId && input.quizRunId !== (await activeRunId(code))) return;
         const json = buildHostCurrentQuestionSubscriptionKey(envelope);
         if (json !== lastJson) {
           lastJson = json;
@@ -10206,6 +10298,7 @@ const sessionCoreRouter = router({
       while (true) {
         const currentVersion = getSessionVoteProgressSignalVersion(code);
         const payload = await fetchHostVoteProgress(code);
+        if (input.quizRunId && input.quizRunId !== (await activeRunId(code))) return;
         const json = JSON.stringify(payload);
         if (json !== lastJson) {
           lastJson = json;
@@ -10252,15 +10345,16 @@ const sessionCoreRouter = router({
           },
         });
       type StudentQuestionSession = Awaited<ReturnType<typeof loadStudentQuestionSession>>;
+      const cacheKey = await boundCacheKey(code);
       const cachedSession = getCachedValue(
         studentQuestionSessionCache as Map<string, CacheEntry<NonNullable<StudentQuestionSession>>>,
-        code,
+        cacheKey,
       );
       let session: StudentQuestionSession;
       if (cachedSession !== null) {
         session = cachedSession;
       } else {
-        const existingInFlight = studentQuestionSessionInFlight.get(code) as
+        const existingInFlight = studentQuestionSessionInFlight.get(cacheKey) as
           Promise<StudentQuestionSession> | undefined;
         if (existingInFlight) {
           session = await existingInFlight;
@@ -10268,7 +10362,7 @@ const sessionCoreRouter = router({
           const inFlightPromise = loadStudentQuestionSession()
             .then((loaded) => {
               if (
-                studentQuestionSessionInFlight.get(code) === inFlightPromise &&
+                studentQuestionSessionInFlight.get(cacheKey) === inFlightPromise &&
                 loaded &&
                 (loaded.status === 'QUESTION_OPEN' ||
                   loaded.status === 'ACTIVE' ||
@@ -10276,7 +10370,7 @@ const sessionCoreRouter = router({
               ) {
                 setCachedValue(
                   studentQuestionSessionCache,
-                  code,
+                  cacheKey,
                   loaded,
                   CURRENT_QUESTION_CACHE_TTL_MS,
                 );
@@ -10284,11 +10378,11 @@ const sessionCoreRouter = router({
               return loaded;
             })
             .finally(() => {
-              if (studentQuestionSessionInFlight.get(code) === inFlightPromise) {
-                studentQuestionSessionInFlight.delete(code);
+              if (studentQuestionSessionInFlight.get(cacheKey) === inFlightPromise) {
+                studentQuestionSessionInFlight.delete(cacheKey);
               }
             });
-          studentQuestionSessionInFlight.set(code, inFlightPromise);
+          studentQuestionSessionInFlight.set(cacheKey, inFlightPromise);
           session = await inFlightPromise;
         }
       }
@@ -10299,6 +10393,8 @@ const sessionCoreRouter = router({
         return null;
       }
       if (!session.quiz) return null;
+      assertRunBinding(session.quizRunId, input.quizRunId);
+      if (session.quizRunId && !input.participantId) throw new TRPCError({ code: 'UNAUTHORIZED' });
       if (session.status === 'LOBBY') return null;
       const quiz = session.quiz;
       const idx = session.currentQuestion;
@@ -10314,6 +10410,7 @@ const sessionCoreRouter = router({
           sessionId: session.id,
           participantId,
         });
+        await assertRunMember(session.quizRunId, participantId);
         participantBelongsToSession = await getParticipantBelongsToSessionCached(
           code,
           session.id,
@@ -10388,6 +10485,7 @@ const sessionCoreRouter = router({
             ? (await getReadingReadyParticipantIds(session.id, question.id)).has(participantId)
             : undefined;
         return QuestionPreviewDTOSchema.parse({
+          ...runProjection(session),
           id: question.id,
           text: question.text,
           type: question.type,
@@ -10411,6 +10509,7 @@ const sessionCoreRouter = router({
 
       if (session.status === 'DISCUSSION') {
         return QuestionPreviewDTOSchema.parse({
+          ...runProjection(session),
           id: question.id,
           text: question.text,
           type: question.type,
@@ -10446,7 +10545,7 @@ const sessionCoreRouter = router({
         const baseDto = (await getOrComputeCached(
           currentQuestionCache,
           currentQuestionInFlight,
-          `${code}:active:${session.currentQuestion}:${session.currentRound}`,
+          `${cacheKey}:active:${session.currentQuestion}:${session.currentRound}`,
           CURRENT_QUESTION_CACHE_TTL_MS,
           async () => {
             const sessionTimer =
@@ -10459,6 +10558,7 @@ const sessionCoreRouter = router({
                     quiz.timerScaleByDifficulty ?? true,
                   );
             return QuestionStudentDTOSchema.parse({
+              ...runProjection(session),
               id: question.id,
               text: question.text,
               type: question.type,
@@ -10556,6 +10656,7 @@ const sessionCoreRouter = router({
           : 'DEFAULT';
         const sessionTimer = personalizedDto.sessionTimer ?? personalizedDto.timer;
         return QuestionStudentDTOSchema.parse({
+          ...runProjection(session),
           ...personalizedDto,
           sessionTimer,
           timer: resolvePersonalTimerSeconds(sessionTimer, timerAccommodation),
@@ -10567,7 +10668,7 @@ const sessionCoreRouter = router({
         const revealed = (await getOrComputeCached(
           currentQuestionCache,
           currentQuestionInFlight,
-          `${code}:results:${session.currentQuestion}:${session.currentRound}`,
+          `${cacheKey}:results:${session.currentQuestion}:${session.currentRound}`,
           CURRENT_QUESTION_CACHE_TTL_MS,
           async () => {
             const isStructuredType =
@@ -10663,6 +10764,7 @@ const sessionCoreRouter = router({
                 : null;
 
             return QuestionRevealedDTOSchema.parse({
+              ...runProjection(session),
               id: question.id,
               text: question.text,
               type: question.type,
@@ -11416,6 +11518,7 @@ const sessionCoreRouter = router({
 
       const outcome = await prisma.$transaction(async (tx) => {
         await lockSessionRow(tx, identity.id);
+        await assertLockedRun(tx, identity.id, input.quizRunId);
         const session = await tx.session.findUnique({
           where: { id: identity.id },
           include: {
@@ -11494,7 +11597,7 @@ const sessionCoreRouter = router({
             sessionLifecycleRevision: true,
           },
         });
-        await generateBonusTokens(session, tx);
+        if (!input.quizRunId) await generateBonusTokens(session, tx);
         await enqueueProductFeedbackInviteJob(session.id, tx);
         return {
           transitioned: true as const,
@@ -11837,16 +11940,14 @@ const sessionCoreRouter = router({
 
   /** Persönliche Scorecard nach einer Frage (Story 5.6). Abrufbar bei Status RESULTS oder FINISHED. */
   getPersonalScorecard: publicProcedure
-    .input(
-      z.object({
-        code: z.string().length(6),
-        participantId: z.string().uuid(),
-        questionIndex: z.number().int().min(0),
-        round: z.number().int().min(1).max(2).optional().default(1),
-      }),
-    )
+    .input(PersonalScorecardInputSchema)
     .output(PersonalScorecardDTOSchema)
     .query(async ({ input, ctx }) => {
+      const liveRun = await activeRunId(input.code.toUpperCase());
+      assertRunBinding(liveRun, input.quizRunId);
+      if (liveRun) {
+        throw new TRPCError({ code: 'PRECONDITION_FAILED' });
+      }
       const code = input.code.toUpperCase();
       const loadScorecardSession = () =>
         prisma.session.findUnique({
@@ -12079,12 +12180,7 @@ const sessionCoreRouter = router({
 
   /** Persönliches Ergebnis für einen Studenten (Story 4.6: Bonus-Code). */
   getPersonalResult: publicProcedure
-    .input(
-      z.object({
-        code: z.string().length(6),
-        participantId: z.string().uuid(),
-      }),
-    )
+    .input(ParticipantRunInputSchema)
     .output(
       z.object({
         totalScore: z.number(),
@@ -12095,6 +12191,11 @@ const sessionCoreRouter = router({
       }),
     )
     .query(async ({ input, ctx }) => {
+      const liveRun = await activeRunId(input.code.toUpperCase());
+      assertRunBinding(liveRun, input.quizRunId);
+      if (liveRun) {
+        throw new TRPCError({ code: 'PRECONDITION_FAILED' });
+      }
       const code = input.code.toUpperCase();
       const loadPersonalResultSession = () =>
         prisma.session.findUnique({
@@ -12297,6 +12398,11 @@ const sessionCoreRouter = router({
     .input(SubmitSessionFeedbackInputSchema)
     .output(z.object({ success: z.boolean() }))
     .mutation(async ({ input, ctx }) => {
+      const liveRun = await activeRunId(input.code.toUpperCase());
+      assertRunBinding(liveRun, input.quizRunId);
+      if (liveRun) {
+        throw new TRPCError({ code: 'PRECONDITION_FAILED' });
+      }
       const session = await prisma.session.findUnique({
         where: { code: input.code.toUpperCase() },
         select: {
@@ -12360,14 +12466,14 @@ const sessionCoreRouter = router({
 
   /** Prüfen, ob dieser Teilnehmer bereits eine Session-Bewertung abgegeben hat (Story 4.8). */
   getHasSubmittedFeedback: publicProcedure
-    .input(
-      z.object({
-        code: z.string().length(6),
-        participantId: z.string().uuid(),
-      }),
-    )
+    .input(ParticipantRunInputSchema)
     .output(z.object({ submitted: z.boolean() }))
     .query(async ({ input, ctx }) => {
+      const liveRun = await activeRunId(input.code.toUpperCase());
+      assertRunBinding(liveRun, input.quizRunId);
+      if (liveRun) {
+        throw new TRPCError({ code: 'PRECONDITION_FAILED' });
+      }
       const session = await prisma.session.findUnique({
         where: { code: input.code.toUpperCase() },
         select: { id: true },

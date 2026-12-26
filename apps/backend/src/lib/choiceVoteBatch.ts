@@ -11,6 +11,7 @@ const BATCH_WINDOW_MS = 5;
 const BATCH_SIZE = 128;
 
 type VoteScope = {
+  quizRunId?: string;
   sessionId: string;
   questionId: string;
   questionOrder: number;
@@ -42,6 +43,7 @@ export async function requireOpenVoteSession(tx: Prisma.TransactionClient, scope
   const session = await tx.session.findUnique({
     where: { id: scope.sessionId },
     select: {
+      quizRunId: true,
       status: true,
       endedAt: true,
       expiresAt: true,
@@ -54,7 +56,7 @@ export async function requireOpenVoteSession(tx: Prisma.TransactionClient, scope
 
 type VoteSession = Pick<
   Session,
-  'status' | 'endedAt' | 'expiresAt' | 'currentQuestion' | 'currentRound'
+  'quizRunId' | 'status' | 'endedAt' | 'expiresAt' | 'currentQuestion' | 'currentRound'
 >;
 
 function assertOpenVoteSession(session: VoteSession | null, scope: VoteScope): void {
@@ -64,6 +66,7 @@ function assertOpenVoteSession(session: VoteSession | null, scope: VoteScope): v
     (scope.acceptsLateVote && (session?.status === 'RESULTS' || session?.status === 'DISCUSSION'));
   if (
     !session ||
+    (session.quizRunId ?? undefined) !== scope.quizRunId ||
     !acceptsVote ||
     session.currentQuestion !== scope.questionOrder ||
     session.currentRound !== scope.round
@@ -72,8 +75,11 @@ function assertOpenVoteSession(session: VoteSession | null, scope: VoteScope): v
   }
 }
 
-function voteIdentity({ sessionId, questionId, round }: VoteScope, participantId: string) {
-  return { sessionId, questionId, round, participantId };
+function voteIdentity(
+  { sessionId, questionId, round, quizRunId }: VoteScope,
+  participantId: string,
+) {
+  return { sessionId, questionId, round, participantId, ...(quizRunId ? { quizRunId } : {}) };
 }
 
 type VoteIdentity = ReturnType<typeof voteIdentity>;
@@ -88,7 +94,7 @@ async function storeBatch(batch: readonly PendingVote[]) {
       // Ein konkurrierender Hostwechsel blockiert nur die zugehörigen Stimmen.
       // Ausgelassene Session-Zeilen gehen zurück in den sperrenden Einzelpfad.
       const sessions = await tx.$queryRaw<Array<VoteSession & { id: string }>>`
-      SELECT id, status, "endedAt", "expiresAt", "currentQuestion", "currentRound"
+      SELECT id, status, "quizRunId","endedAt", "expiresAt", "currentQuestion", "currentRound"
       FROM "Session"
       WHERE id IN (${Prisma.join(sessionIds)})
       ORDER BY id
@@ -209,6 +215,7 @@ const voteParticipantSelect = {
       id: true,
       code: true,
       quizId: true,
+      quizRunId: true,
       status: true,
       endedAt: true,
       expiresAt: true,

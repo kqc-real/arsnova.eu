@@ -1,3 +1,4 @@
+import { acceptsRun, runRequest, runUpdate } from '../quiz-run';
 import { CompassVideoComponent } from '../../../shared/compass-video/compass-video.component';
 import { getInstanceName } from '../../../core/instance-name';
 import { PrivateInferenceService } from '../../../core/private-inference.service';
@@ -3928,9 +3929,11 @@ export class SessionHostComponent implements OnInit, OnDestroy {
       if (currentQuestionId !== target.questionId) {
         try {
           const result = await trpc.session.showQuestionResult.mutate({
+            ...runRequest(this.session()),
             code: this.code.toUpperCase(),
             questionId: target.questionId,
           });
+          if (!acceptsRun(this.session(), result)) return false;
           this.statusUpdate.set(result);
           this.steppedBackToPreviousResult.set(true);
           this.skipCurrentResultQuestionOnNext.set(true);
@@ -6713,6 +6716,7 @@ export class SessionHostComponent implements OnInit, OnDestroy {
     recordServerTimeSample(session.serverTime, requestedAt);
     this.sessionUnavailable.set(false);
     this.keepHostTokenOnDeactivate = false;
+    if (!acceptsRun(this.session(), session)) return session;
     this.session.set(session);
     if (session.status !== 'FINISHED') {
       const statusUpdate = this.statusUpdate();
@@ -7154,6 +7158,25 @@ export class SessionHostComponent implements OnInit, OnDestroy {
       },
       {
         onData: (data) => {
+          if (!acceptsRun(this.session(), data)) return;
+          if (data.quizRunId && data.quizRunId !== this.session()?.quizRunId) {
+            this.session.update((current) =>
+              current ? { ...current, ...runUpdate(data) } : current,
+            );
+
+            this.currentQuestionRefreshRunId++;
+            this.hostVoteProgressRefreshRunId++;
+            this.currentQuestionSub?.unsubscribe();
+            this.currentQuestionSub = null;
+            this.voteProgressSub?.unsubscribe();
+            this.voteProgressSub = null;
+            this.currentQuestionForHost.set(null);
+            this.hostVoteProgress.set(null);
+            this.ensureCurrentQuestionSubscription();
+            this.ensureVoteProgressSubscription();
+            void this.reloadSessionInfo().catch(() => this.burstHostFallbackAfterWsGap());
+          }
+
           if (this.session()?.hostEnded === true && data.status !== 'FINISHED') return;
           if (data.serverTime) {
             recordServerTimeIso(data.serverTime);
@@ -7266,10 +7289,12 @@ export class SessionHostComponent implements OnInit, OnDestroy {
     if (!this.code || this.currentQuestionSub || this.hostAccessRevoked()) {
       return;
     }
+    const boundId = this.session()?.quizRunId;
     this.currentQuestionSub = trpc.session.onCurrentQuestionForHostChanged.subscribe(
-      { code: this.code.toUpperCase() },
+      { ...runRequest(this.session()), code: this.code.toUpperCase() },
       {
         onData: (data) => {
+          if (boundId !== this.session()?.quizRunId) return;
           this.hostRealtimeFallbackActive = false;
           this.clearHostRealtimeSubscriptionRetry();
           this.syncCurrentQuestionForHost(data);
@@ -7288,10 +7313,12 @@ export class SessionHostComponent implements OnInit, OnDestroy {
     if (!this.code || this.voteProgressSub || this.hostAccessRevoked()) {
       return;
     }
+    const boundId = this.session()?.quizRunId;
     this.voteProgressSub = trpc.session.onHostVoteProgressChanged.subscribe(
-      { code: this.code.toUpperCase() },
+      { ...runRequest(this.session()), code: this.code.toUpperCase() },
       {
         onData: (data) => {
+          if (boundId !== this.session()?.quizRunId) return;
           this.syncHostVoteProgress(data);
         },
         onError: (error) => {
@@ -9203,9 +9230,11 @@ export class SessionHostComponent implements OnInit, OnDestroy {
     clearStagedHostRecoveryCard(this.code);
     clearHostBrowserCapability(this.code);
     this.markSessionUnavailable();
-    const ended = trpc.session.end.mutate({ code: this.code.toUpperCase() }).catch(() => {
-      // Session trotzdem lokal verwerfen, damit »Q&A erstellen« sie nicht wieder öffnet.
-    });
+    const ended = trpc.session.end
+      .mutate({ ...runRequest(this.session()), code: this.code.toUpperCase() })
+      .catch(() => {
+        // Session trotzdem lokal verwerfen, damit »Q&A erstellen« sie nicht wieder öffnet.
+      });
     await this.exitFullscreenBeforeHomeNavigation();
     await this.ngZone.run(async () => {
       await this.router.navigateByUrl(this.localizedPath('/'), { replaceUrl: true });
@@ -9216,7 +9245,7 @@ export class SessionHostComponent implements OnInit, OnDestroy {
   private async requestSessionEnd(code: string) {
     try {
       return await withSessionEndDeadline((signal) =>
-        trpc.session.end.mutate({ code }, { signal }),
+        trpc.session.end.mutate({ ...runRequest(this.session()), code }, { signal }),
       );
     } catch (error) {
       if (!this.isSessionAlreadyFinishedError(error)) {
@@ -10303,6 +10332,7 @@ export class SessionHostComponent implements OnInit, OnDestroy {
   }
 
   private syncCurrentQuestionForHost(next: HostCurrentQuestionDTO | null): void {
+    if (next && next.quizRunId !== this.session()?.quizRunId) return;
     const current = this.currentQuestionForHost();
     if (next === null && this.shouldRetainCurrentHostQuestion(current)) {
       return;
@@ -10346,6 +10376,7 @@ export class SessionHostComponent implements OnInit, OnDestroy {
   }
 
   private syncHostVoteProgress(next: HostVoteProgressDTO | null): void {
+    if (next && next.quizRunId !== this.session()?.quizRunId) return;
     const current = this.hostVoteProgress();
     if (this.isSameHostVoteProgress(current, next)) {
       return;
@@ -12890,6 +12921,7 @@ export class SessionHostComponent implements OnInit, OnDestroy {
       }
       const proof = await createQuizHistoryAccessProof(upload);
       const request = {
+        ...runRequest(this.session()),
         code: this.code.toUpperCase(),
         upload,
         ...attemptedLearningContext,
@@ -13800,8 +13832,15 @@ export class SessionHostComponent implements OnInit, OnDestroy {
     try {
       const result =
         status === 'PAUSED'
-          ? await trpc.session.resumeQuiz.mutate({ code: this.code.toUpperCase() })
-          : await trpc.session.pauseQuiz.mutate({ code: this.code.toUpperCase() });
+          ? await trpc.session.resumeQuiz.mutate({
+              ...runRequest(this.session()),
+              code: this.code.toUpperCase(),
+            })
+          : await trpc.session.pauseQuiz.mutate({
+              ...runRequest(this.session()),
+              code: this.code.toUpperCase(),
+            });
+      if (!acceptsRun(this.session(), result)) return;
       this.statusUpdate.set(result);
       this.syncCountdownFromStatusUpdate(result);
       await this.refreshCurrentQuestionForHost();
@@ -14001,9 +14040,11 @@ export class SessionHostComponent implements OnInit, OnDestroy {
       this.clearCountdownClock();
       this.countdownSeconds.set(null);
       const result = await trpc.session.nextQuestion.mutate({
+        ...runRequest(this.session()),
         code: this.code.toUpperCase(),
         ...(this.shouldSkipCurrentResultQuestionOnNext() && { skipCurrentResultQuestion: true }),
       });
+      if (!acceptsRun(this.session(), result)) return;
       if (this.freetextWordCloudMaximized()) {
         this.closeFreetextWordCloudMaximize();
         this.wordCloudExpanded.set(false);
@@ -14108,9 +14149,11 @@ export class SessionHostComponent implements OnInit, OnDestroy {
       this.clearCountdownClock();
       this.countdownSeconds.set(null);
       const result = await trpc.session.skipQuestion.mutate({
+        ...runRequest(this.session()),
         code: this.code.toUpperCase(),
         questionId,
       });
+      if (!acceptsRun(this.session(), result)) return;
       this.statusUpdate.set(result);
       this.steppedBackToPreviousResult.set(false);
       this.skipCurrentResultQuestionOnNext.set(false);
@@ -14330,7 +14373,11 @@ export class SessionHostComponent implements OnInit, OnDestroy {
     if (!this.canShowPreviousResultAnchor()) return;
     this.controlPending.set(true);
     try {
-      const result = await trpc.session.prevQuestion.mutate({ code: this.code.toUpperCase() });
+      const result = await trpc.session.prevQuestion.mutate({
+        ...runRequest(this.session()),
+        code: this.code.toUpperCase(),
+      });
+      if (!acceptsRun(this.session(), result)) return;
       this.statusUpdate.set(result);
       this.steppedBackToPreviousResult.set(true);
       this.skipCurrentResultQuestionOnNext.set(true);
@@ -17150,7 +17197,11 @@ export class SessionHostComponent implements OnInit, OnDestroy {
     try {
       this.clearEmojiNewBadge();
       const initialTimer = this.currentQuestionForHost()?.timer;
-      const result = await trpc.session.revealAnswers.mutate({ code: this.code.toUpperCase() });
+      const result = await trpc.session.revealAnswers.mutate({
+        ...runRequest(this.session()),
+        code: this.code.toUpperCase(),
+      });
+      if (!acceptsRun(this.session(), result)) return;
       this.statusUpdate.set(result);
       const timerForCountdown =
         result.timer === undefined
@@ -17184,9 +17235,11 @@ export class SessionHostComponent implements OnInit, OnDestroy {
       this.stopCountdown();
       this.countdownSeconds.set(null);
       const result = await trpc.session.revealResults.mutate({
+        ...runRequest(this.session()),
         code: this.code.toUpperCase(),
         ...(forceClosePersonalTimers ? { forceClosePersonalTimers: true } : {}),
       });
+      if (!acceptsRun(this.session(), result)) return;
       this.statusUpdate.set(result);
       this.dismissHostSteeringCallout();
       this.controlPending.set(false);
@@ -17218,9 +17271,11 @@ export class SessionHostComponent implements OnInit, OnDestroy {
       this.stopCountdown();
       this.countdownSeconds.set(null);
       const result = await trpc.session.startDiscussion.mutate({
+        ...runRequest(this.session()),
         code: this.code.toUpperCase(),
         ...(forceClosePersonalTimers ? { forceClosePersonalTimers: true } : {}),
       });
+      if (!acceptsRun(this.session(), result)) return;
       this.statusUpdate.set(result);
       this.dismissHostSteeringCallout();
       this.controlPending.set(false);
@@ -17271,7 +17326,11 @@ export class SessionHostComponent implements OnInit, OnDestroy {
       this.clearEmojiNewBadge();
       this.stopCountdown();
       this.countdownSeconds.set(null);
-      const result = await trpc.session.startSecondRound.mutate({ code: this.code.toUpperCase() });
+      const result = await trpc.session.startSecondRound.mutate({
+        ...runRequest(this.session()),
+        code: this.code.toUpperCase(),
+      });
+      if (!acceptsRun(this.session(), result)) return;
       this.statusUpdate.set(result);
       this.dismissHostSteeringCallout();
       this.controlPending.set(false);

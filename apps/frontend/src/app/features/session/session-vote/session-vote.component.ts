@@ -1,3 +1,4 @@
+import { acceptsRun, runRequest, runUpdate } from '../quiz-run';
 import { compactFooter } from '../../../core/compact-footer';
 import { animalIconUrl } from '../../../shared/animal-icon-url';
 import { PrivateInferenceService } from '../../../core/private-inference.service';
@@ -3113,6 +3114,7 @@ export class SessionVoteComponent implements OnInit, OnDestroy {
       const prev = this.activeChannel();
       this.rememberParticipantLiveChannelOverride(channel);
       this.activeChannel.set(channel);
+      if (channel === 'quiz' && this.sessionSettings().quizRunId) void this.refreshQuestion();
       this.ensureActiveChannel();
       if (prev !== channel) {
         // Quiz: kein Auto-Scroll — Kanalschalter/Fragekopf wirkt sonst unruhig.
@@ -4169,6 +4171,7 @@ export class SessionVoteComponent implements OnInit, OnDestroy {
         anonymousClientId: getAnonymousClientId(),
       });
       recordServerTimeSample(session.serverTime, requestedAt);
+      if (!acceptsRun(this.sessionSettings(), session)) return false;
       this.sessionId.set(session.id);
       this.sessionSettings.set(session);
       if (this.redirectIfParticipantJoinFormRequired(session.status)) {
@@ -4443,6 +4446,7 @@ export class SessionVoteComponent implements OnInit, OnDestroy {
           void this.refreshQuestion();
         },
         onData: (data) => {
+          if (!this.adoptRun(data)) return;
           if (data.serverTime) {
             recordServerTimeIso(data.serverTime);
           }
@@ -4645,6 +4649,7 @@ export class SessionVoteComponent implements OnInit, OnDestroy {
         anonymousClientId: getAnonymousClientId(),
       });
       recordServerTimeSample(session.serverTime, requestedAt);
+      if (!this.adoptRun(session)) return;
       if (!this.applySessionDeadlineSnapshot(session)) {
         return;
       }
@@ -6349,6 +6354,22 @@ export class SessionVoteComponent implements OnInit, OnDestroy {
     });
   }
 
+  private enteredKey = '';
+  private adoptRun(data: Pick<SessionInfoDTO, 'quizRunId' | 'quizRunSequence'>) {
+    if (!acceptsRun(this.sessionSettings(), data)) return false;
+    if (data.quizRunId && data.quizRunId !== this.sessionSettings().quizRunId) {
+      this.sessionSettings.update((settings) => ({ ...settings, ...runUpdate(data) }));
+      this.enteredKey = '';
+      this.currentQuestion.set(null);
+      this.voteSending.set(false);
+      this.voteSent.set(false);
+      this.voteError.set(null);
+      this.debounced.set(false);
+      this.stopCountdown();
+      this.selectedAnswerIds.set(new Set());
+    }
+    return true;
+  }
   private async refreshQuestion(): Promise<void> {
     if (this.isFinished()) {
       this.currentQuestion.set(null);
@@ -6358,10 +6379,25 @@ export class SessionVoteComponent implements OnInit, OnDestroy {
       return;
     }
     try {
+      const { quizRunId } = this.sessionSettings();
+      if (quizRunId) {
+        const participantId = this.participantId();
+        if (!participantId || this.activeChannel() !== 'quiz') return;
+        const key = [quizRunId, participantId, this.status()].join(':');
+        if (this.enteredKey !== key) {
+          await trpc.session.enterQuizRun.mutate({ code: this.code, quizRunId, participantId });
+          if (quizRunId !== this.sessionSettings().quizRunId || this.activeChannel() !== 'quiz')
+            return;
+          this.enteredKey = key;
+        }
+      }
       const q = await trpc.session.getCurrentQuestionForStudent.query({
+        ...runRequest(this.sessionSettings()),
         code: this.code,
         participantId: this.participantId() || undefined,
       });
+      if (quizRunId !== this.sessionSettings().quizRunId || (q && q.quizRunId !== quizRunId))
+        return;
       if (this.isFinished() || this.sessionDeadline.isExpired()) {
         this.currentQuestion.set(null);
         return;
@@ -6495,6 +6531,7 @@ export class SessionVoteComponent implements OnInit, OnDestroy {
         if (qOrder !== this.scorecardQuestionIndex) {
           this.scorecardQuestionIndex = qOrder;
           await this.loadScorecard(qOrder, 'type' in q ? q.type : null, q);
+          if (quizRunId !== this.sessionSettings().quizRunId) return;
         }
       }
 
@@ -6590,6 +6627,7 @@ export class SessionVoteComponent implements OnInit, OnDestroy {
     this.readingReadySubmitting.set(true);
     try {
       await trpc.session.confirmReadingReady.mutate({
+        ...runRequest(this.sessionSettings()),
         code: this.code,
         participantId: this.participantId(),
         questionId: question.id,
@@ -7193,6 +7231,8 @@ export class SessionVoteComponent implements OnInit, OnDestroy {
       return;
     }
 
+    const requestedRun = this.sessionSettings().quizRunId;
+    if (q.quizRunId !== requestedRun) return;
     this.debounced.set(true);
     this.voteSending.set(true);
     this.voteError.set(null);
@@ -7227,6 +7267,7 @@ export class SessionVoteComponent implements OnInit, OnDestroy {
           : undefined;
 
       await trpc.vote.submit.mutate({
+        ...runRequest(q),
         sessionId: identity.sessionId,
         participantId: identity.participantId,
         questionId: q.id,
@@ -7240,6 +7281,7 @@ export class SessionVoteComponent implements OnInit, OnDestroy {
         categorizationSelections: categorizationSel,
         round: this.currentRound(),
       });
+      if (requestedRun !== this.sessionSettings().quizRunId) return;
       this.voteSent.set(true);
       this.storeVoteResponse(q, answerIds, freeText, rating, numericValue, confidence);
       try {
@@ -7250,6 +7292,7 @@ export class SessionVoteComponent implements OnInit, OnDestroy {
       this.cdr.detectChanges();
       this.focusVoteSentConfirmation();
     } catch (err: unknown) {
+      if (requestedRun !== this.sessionSettings().quizRunId) return;
       const localizedError = localizeKnownServerError(err, 'Abstimmung fehlgeschlagen.');
       const voteClosedByServer = isClosedVoteServerMessage(localizedError);
       this.voteSent.set(false);
@@ -7266,9 +7309,13 @@ export class SessionVoteComponent implements OnInit, OnDestroy {
       this.cdr.detectChanges();
       this.focusVoteError();
     } finally {
-      this.voteSending.set(false);
-      this.syncScorePreviewTicker();
-      setTimeout(() => this.debounced.set(false), 300);
+      if (requestedRun === this.sessionSettings().quizRunId) {
+        this.voteSending.set(false);
+        this.syncScorePreviewTicker();
+        setTimeout(() => {
+          if (requestedRun === this.sessionSettings().quizRunId) this.debounced.set(false);
+        }, 300);
+      }
     }
   }
 
