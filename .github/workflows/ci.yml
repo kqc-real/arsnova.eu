@@ -279,6 +279,11 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Check backlog statistics
+        run: |
+          node --test .github/scripts/check-backlog.test.mjs
+          node .github/scripts/check-backlog.mjs
+
       - name: Check changed files with Prettier
         env:
           FORMAT_BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}

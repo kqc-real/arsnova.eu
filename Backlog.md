@@ -192,7 +192,9 @@
 >
 > **Legende Status:** ⬜ Offen · 🔨 In Arbeit · ✅ Fertig (DoD erfüllt) · 🚫 Geschlossen (nicht umgesetzt) · ❌ Blockiert
 >
-> **Statistik (aus der obigen Tabelle berechnet, 2026-12-04):** 🔴 Must: 34 · 🟡 Should: 77 · 🟢 Could: 14 = **125 Stories gesamt** (**115** ✅ Fertig · **0** 🔨 In Arbeit · **7** ⬜ Offen · **3** 🚫 Geschlossen)
+> **Statistik:** 🔴 Must 42 · 🟡 Should 97 · 🟢 Could 18 = **157 Stories gesamt** (**115** ✅ Fertig · **0** 🔨 In Arbeit · **39** ⬜ Offen · **3** 🚫 Geschlossen · **0** ❌ Blockiert)
+
+Maßgeblich ist die Übersicht mit einer Zeile je Story einschließlich Teilstorys. `node .github/scripts/check-backlog.mjs` prüft Kennungen, Prioritäten und Statuszahlen auch in der CI.
 
 ---
 
@@ -272,9 +274,9 @@ Diese Entscheidungen gelten für die geplanten Erweiterungen. Die [Roadmap](ROAD
 
 **Migration und Löschung (T52–T54).** Nur eindeutig belegte historische Zuordnungen übernehmen. Unklare Bestände unter bisherigen Rechten im Altpfad belassen. Nach Durchlaufende keine neuen Zuordnungen mehr anlegen. Beim Bereinigen von A nur die zu A gehörenden Zuordnungen und Ergebnisdaten nach den jeweiligen Fristen entfernen. Die Teilnahme an B, der Raum und Q&A bleiben erhalten. Einen aktiven Hold ausschließlich für die erfassten Daten berücksichtigen.
 
-**Abnahme und Zuständigkeit.** T15–T17 prüfen Abschluss, Wertung und Beteiligung, T18–T20 Startrechte, Linkstatus und Bilder, T21–T24 Beitritt, öffentliche Rückmeldung, geteilte Daten und Formate. Die [erweiterte Testmatrix](docs/implementation/STORY-2.9-IMPLEMENTATION-PLAN.md#testmatrix) ordnet T01–T96 den jeweiligen Stories zu. Die Fälle gelten bei Lieferung der betroffenen Funktion. Die zusätzlichen Stories erweitern den Auftrag für 2.9 oder Epic 11 nur bei ausdrücklicher Aufnahme.
+**Abnahme und Zuständigkeit.** T15–T17 prüfen Abschluss, Wertung und Beteiligung, T18–T20 Startrechte, Linkstatus und Bilder, T21–T24 Beitritt, öffentliche Rückmeldung, geteilte Daten und Formate. Die [erweiterte Testmatrix](docs/implementation/STORY-2.9-IMPLEMENTATION-PLAN.md#testmatrix) ordnet T01–T104 den jeweiligen Stories zu. Die Fälle gelten bei Lieferung der betroffenen Funktion. Die zusätzlichen Stories erweitern den Auftrag für 2.9 oder Epic 11 nur bei ausdrücklicher Aufnahme.
 
-T25–T27 prüfen Wertung, Bonus und Gleichstand, T28–T30 Instanzfreigabe, Startnachweis und Wiederherstellung, T31–T32 Serienbonus und Folien. T33–T36 ergänzen Feedbackschutz, Ergebnisabruf, Quizhistorie und Wiederherstellung. T37–T40 prüfen Zeitvergleich, Öffnung, Folienfolge und wiederholte Veröffentlichung. T41–T44 betreffen die gemeinsame Migration, T45–T46 den Auftrag für 2.9a, T47 den Timeboxed-Ausbau und T48 den lokalen Wiederholungsplan. T49–T54 prüfen Exportgrenzen, Bonusliste und M6. T55 und T56 ergänzen Sichtbarkeit und Zeitwertung. T57–T64 prüfen A–E, T65–T70 den Verlagskern, T71 die Optionen und T72 den LMS-Pilot. T73–T75 sichern M8, T76–T77 Rollen und Richtlinien, T78–T79 die Wertung und T80–T81 lokale Daten. T82–T84 prüfen Veröffentlichungen und Startvorschauen, T85–T88 Statistik und getrennte Zugänge. T89–T90 prüfen Statistikfristen, T91–T92 Portalmodi, T93–T94 Druck und Aktivierung sowie T95–T96 den Gerätewechsel. Die neuen Kriterien in bereits ausgelieferten Stories gelten für den jeweiligen Ausbau. Der bestehende synchrone Betrieb bleibt bis zur Umstellung auf das gemeinsame Durchlaufmodell unverändert.
+T25–T27 prüfen Wertung, Bonus und Gleichstand, T28–T30 Instanzfreigabe, Startnachweis und Wiederherstellung, T31–T32 Serienbonus und Folien. T33–T36 ergänzen Feedbackschutz, Ergebnisabruf, Quizhistorie und Wiederherstellung. T37–T40 prüfen Zeitvergleich, Öffnung, Folienfolge und wiederholte Veröffentlichung. T41–T44 betreffen die gemeinsame Migration, T45–T46 den Auftrag für 2.9a, T47 den Timeboxed-Ausbau und T48 den lokalen Wiederholungsplan. T49–T54 prüfen Exportgrenzen, Bonusliste und M6. T55 und T56 ergänzen Sichtbarkeit und Zeitwertung. T57–T64 prüfen A–E, T65–T70 den Verlagskern, T71 die Optionen und T72 den LMS-Pilot. T73–T75 sichern M8, T76–T77 Rollen und Richtlinien, T78–T79 die Wertung und T80–T81 lokale Daten. T82–T84 prüfen Veröffentlichungen und Startvorschauen, T85–T88 Statistik und getrennte Zugänge. T89–T90 prüfen Statistikfristen, T91–T92 Portalmodi, T93–T94 Druck und Aktivierung sowie T95–T96 den Gerätewechsel. T97–T104 ergänzen Übergabe, M13 und M14, Lehrpilot, Gerätewechsel, mobile Bedienung und Verlagspilot. Die neuen Kriterien in bereits ausgelieferten Stories gelten für den jeweiligen Ausbau. Der bestehende synchrone Betrieb bleibt bis zur Umstellung auf das gemeinsame Durchlaufmodell unverändert.
 
 <a id="modell-m7"></a>
 
@@ -282,7 +284,7 @@ T25–T27 prüfen Wertung, Bonus und Gleichstand, T28–T30 Instanzfreigabe, Sta
 
 [ADR-0028](docs/architecture/decisions/0028-quiz-scoring-and-effective-vote-rule.md) und `effective-vote-v1` bleiben verbindlich. Sobald mindestens eine gültige Zweitantwort vorliegt, zählt für die ganze Frage nur R2, sonst R1. Das gilt auch für Teams, Rang, Bonus, reguläre Analysen und Exporte. Eine verworfene R2 bleibt dauerhaft ausgeschlossen. Spontane Transferaufgaben erhalten nur diagnostische Ergebnisse. Vor dem Start eingeplante Transferaufgaben dürfen gemäß Quizkonfiguration regulär zählen. Eine Simulation der jeweils letzten persönlichen Antwort muss Auslassen, Anreize, Rang- und Bonuswechsel ausweisen. Eine Änderung setzt eine eigene ADR und versionierte Auswertungsregel voraus.
 
-Rundendiagnosen verwenden getrennte Grundgesamtheiten. R1 zeigt Vorwissen, R2 den Stand nach Austausch. Eine neue Einzelaufgabe prüft Anwendung, ein späterer Termin das Behalten. Keine zusätzliche Wertung für eine Diagnose und kein Nachweis dauerhaften Lernerfolgs allein aus R2. Abnahme über 2.7a/b, 4.9 und 4.10 (T57–T60).
+Rundendiagnosen verwenden getrennte Grundgesamtheiten. R1 zeigt Vorwissen, R2 den Stand nach Austausch. Eine neue Einzelaufgabe prüft Anwendung, ein späterer Termin das Behalten. Keine zusätzliche Wertung für eine Diagnose und kein Nachweis dauerhaften Lernerfolgs allein aus R2. Für vertrauliche Ausgaben gilt [M13](#modell-m13). Abnahme über 2.7a/b, 4.9 und 4.10 (T57–T60, T98–T99 und T101).
 
 <a id="modell-m8"></a>
 
@@ -334,7 +336,32 @@ Gerätespeicher ist löschbar. Für eigene Sammlungen und später zulässige Ler
 
 ### M12 · Nutzungsrechte pro Verlagsquiz (H)
 
-Ein Passwort oder Token erlaubt den konfigurierten Start und belegt keine persönliche Identität. Der Verlag legt zulässige Anpassungen je Quiz fest. Unter M4 bleiben Ableitungen, Transferkopien, persönliche Wiederholung, Karten und Offline-Pakete standardmäßig gesperrt. Portal, Übungsrecht und Statistik benötigen jeweils eigene Freigaben und Kalkulationen (11.4–11.6b, T69–T71 und T83–T88). Ein LMS-Start nach Epic 13 erweitert keine Lizenz.
+Ein Passwort oder Token erlaubt den konfigurierten Start und belegt keine persönliche Identität. Der Verlag legt zulässige Anpassungen je Quiz fest. Unter M4 bleiben Ableitungen, Transferkopien, persönliche Wiederholung, Karten und Offline-Pakete standardmäßig gesperrt. Portal, Übungsrecht und Statistik benötigen jeweils eigene Freigaben und Kalkulationen (11.4–11.6b, T69–T71 und T83–T88). Ein LMS-Start nach Epic 13 erweitert keine Lizenz. Für Gruppenwerte gilt [M13](#modell-m13), für Eingriffe [M14](#modell-m14).
+
+<a id="modell-m13"></a>
+
+### M13 · Schutz vertraulicher Gruppenanalysen
+
+Für die Diagnosen aus M7 (2.7a und abgeleitete Empfehlungen in 4.9), lokale Vergleichsreihen (4.10) und die optionale Statistik nach M12 (11.5) gilt im Pilot eine Untergrenze von fünf verschiedenen gültigen Teilnahmen je ausgewerteter Gruppe. Bei R1/R2 zählen nur zuordenbare Paare für die Paarmatrix, je Filter und Messzeitpunkt den Nenner neu bestimmen. Mehrfachabgaben derselben Teilnahme erhöhen ihn nicht. Höhere vereinbarte Grenzen gehen vor. Vor Einsatz Risiko und Schwelle fachlich prüfen. Die Schwelle allein garantiert keine Anonymität.
+
+- Unterhalb der Grenze weder absolute noch relative Ergebnisse, Mittelwerte oder Nenner liefern. Auch bei ausreichender Gesamtgröße besetzte Zellen unter der Grenze ausblenden. Bei 4 und 6 von 10 zusätzlich Gegenwerte, Summen, Quoten und weitere ableitbare Angaben sperren. Überlappende Filter, frühere Ausgaben und Exporte gemeinsam betrachten. Ist eine sichere Freigabe nicht nachweisbar, die ganze Aufschlüsselung zurückhalten.
+- Vor der Ausgabe serverseitig prüfen, bei rein lokalen Reihen vor der Speicherung. Dieselben Regeln für Ereignisse, Caches, Hilfstexte, Screenreader, Berichte, KI und Exporte anwenden. Unterdrückte Werte als »Zu wenige Antworten« kennzeichnen, niemals als null. Keine zusätzlichen Personenkennungen für diese Prüfung speichern.
+- Persönliches Feedback, interne Wertung, operative Host-Zähler für fehlende Antworten und ausdrücklich öffentliche Live-Verteilungen folgen weiter ihren eigenen Regeln. 2.5a kann die Sichtbarkeit weiter einschränken. Das Ausblenden des Zählers allein schützt keine vertrauliche Analyse. Eine Unterdrückung darf sich über öffentliche Vergleichswerte nicht zurückrechnen lassen (T98–T99).
+
+<a id="modell-m14"></a>
+
+### M14 · Vorrang administrativer Eingriffe
+
+Geplanter Ausbau von 9.2, M9 und M12. Vor jeder Aktion muss der Server Berechtigung und Zielumfang prüfen. Bei mehreren Eingriffen gilt die strengste Zugriffssperre. Den Löschzeitpunkt separat bestimmen.
+
+| Eingriff                                       | Neue Starts                                                                                             | Laufender Betrieb und Ergebnisse                                                                                                                                         |
+| ---------------------------------------------- | ------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Redaktion sperrt Link oder Arbeitsbereich      | Auch alte Vorschauen und Portalstarts ablehnen. Nach Passwortwechsel nur mit aktuellem Schutz starten.  | Bestätigte Läufe und ihre Fristen bleiben bestehen. Wiederherstellung nur gemäß T18/T29.                                                                                 |
+| Plattformadministration verhängt Notfallsperre | Betroffene Ziele sofort sperren.                                                                        | Betroffene Läufe beenden, Host- und Teilnahmezugriffe einschließlich Wiederherstellung, Streams und Ergebnisabruf auf beiden Apps entziehen. Löschfristen laufen weiter. |
+| Autorisierte endgültige Löschung nach 9.2      | Gelöschte Session nicht wiederherstellen. Eine eigenständige Vorlage nur bei eigener Anordnung sperren. | Zugriff sofort wie bei Notfallsperre entziehen. Session samt abhängigen Daten löschen. Unabhängige Vorlagen und andere Sessions bleiben erhalten.                        |
+| Dokumentierter Legal Hold                      | Allein keine Start- oder Zugriffserlaubnis und keine zusätzliche Startsperre.                           | Nur die physische Löschung der erfassten Originaldaten aufschieben. Fällige Löschung nach Aufhebung nachholen. Keine Verlängerung regulärer Fristen.                     |
+
+Nur die Plattformadministration darf die Notfallsperre mit dokumentiertem Grund setzen oder aufheben. Aktion, Umfang, Zeitpunkt und Zuständigkeit protokollieren. Sperrstand vor Freigabe nach Restore abgleichen. Eine Entsperrung startet keinen beendeten Lauf neu und reaktiviert keine alten Zugangsnachweise. Bestehende redaktionelle Sperren bleiben wirksam. T100 prüft die Kombinationen.
 
 ### Bedarfsprüfung für zusätzliche Abstimmungsformate
 
@@ -347,6 +374,8 @@ Zusätzlich zur Definition of Done je Story die betroffenen Pfade in Host-, Prä
 ---
 
 ## ✅ Definition of Done (DoD)
+
+**Mobile Formulare (T103).** Bei 320 CSS-Pixeln mit Bildschirmtastatur, externer Tastatur, VoiceOver und TalkBack prüfen. Fehler am Feld benennen, Fokus auf die erste fehlerhafte Eingabe setzen und bei Bedarf über Tastatur und feste Leisten scrollen. Werte erhalten. Plus und Minus mit je mindestens 44 × 44 CSS-Pixeln ohne Überlappung. Änderungen sofort sichtbar machen und zusammengehörige Änderungen nach kurzer Eingabepause einmal über `aria-live="polite"` ansagen. Kein Fokuswechsel bei jeder Eingabe.
 
 Eine Story gilt als **fertig**, wenn **alle** folgenden Kriterien erfüllt sind:
 
@@ -593,6 +622,7 @@ Eine Story gilt als **fertig**, wenn **alle** folgenden Kriterien erfüllt sind:
 - **Story 1.2ca (Mehrfachbewertung auf gemeinsamer Skala)** · 🟡 ⬜ Offen. Als Lehrperson möchte ich mehrere Lernziele auf derselben Skala einschätzen lassen, damit ich gezielt auf Unsicherheiten reagieren kann.
   - <a id="story-12ca"></a>**Bezug.** [Roadmap 2.6](ROADMAP.md#vorhaben-26) · 1.2c, 4.4 und 4.8.
   - **Akzeptanzkriterien:**
+    - Bei unvollständiger Skala erste fehlende Aussage mit Skalenenden und Fehler ansagen. Fokus sichtbar halten und beantwortete Zeilen erhalten (T103).
     - Auf Basis von 1.2c mehrere Aussagen mit stabilen IDs und gemeinsamen Endpunkten anlegen. Eine einzelne Rating-Frage behält ihren bisherigen Vertrag. Optional je Aussage »Kann ich noch nicht beurteilen« erlauben. Die kurze Session-Bewertung aus 4.8 bleibt separat.
     - Auf großen Bildschirmen gemeinsame Skalenköpfe verwenden. Auf Smartphones pro Aussage eine beschriftete Gruppe mit beiden Endpunkten ohne horizontales Scrollen anzeigen. Tastatur und Screenreader müssen Aussage und Wert zusammen vermitteln.
     - Alle Aussagen gemeinsam abgeben. Pro ID genau einen gültigen Wert oder eine erlaubte Enthaltung prüfen. Fehlend, null als zulässiger Zahlenwert und explizite Enthaltung unterscheiden. Bei Fehlern zur ersten unvollständigen Zeile führen und andere Werte erhalten.
@@ -860,6 +890,7 @@ Eine Story gilt als **fertig**, wenn **alle** folgenden Kriterien erfüllt sind:
 - **Story 1.2k (Hundert Punkte verteilen)** · 🟢 ⬜ Offen. Als Lehrperson möchte ich ein festes Budget verteilen lassen, damit die Gruppe ausdrücken kann, wie stark sie einzelne Themen gewichtet.
   - <a id="story-12k"></a>**Bezug.** [Roadmap 3.3](ROADMAP.md#vorhaben-33) · 1.2b, 1.2d und 1.2eb.
   - **Akzeptanzkriterien:**
+    - Bei schnellen Änderungen nur den letzten Restbetrag oder die Überziehung ansagen. Bei 99 und 101 Punkten Abgabe mit sichtbarem Korrekturfokus verhindern (T103).
     - Vor Umsetzung konkreten Bedarf für Gewichtungen dokumentieren. Im Editor mehrere Optionen mit stabilen IDs anlegen. Die numerische Eingabe wiederverwenden. Ein Budget ist eine unbewertete Verteilung und braucht keine Zielzahl oder Toleranz.
     - Pro Option ein Zahlenfeld mit Plus- und Minustasten anbieten. Restbudget auch bei geöffneter Tastatur sichtbar halten. Überziehungen verständlich melden. Andere Werte nur bei »Gleich verteilen« und »Zurücksetzen« verändern.
     - Bei Gleichverteilung den unteilbaren Rest in sichtbarer Reihenfolge vergeben und das Ergebnis vor Abgabe zeigen. Serverseitig jede ID genau einmal, ganzzahlige Werte von 0 bis 100 und exakt 100 insgesamt prüfen. Bei Fehler oder Verbindungsabbruch Entwurf erhalten.
@@ -1306,6 +1337,7 @@ Eine Story gilt als **fertig**, wenn **alle** folgenden Kriterien erfüllt sind:
 
 - **Story 1.17 (Lokale Sicherung):** 🔴 Als Lehrperson oder lernende Person möchte ich nach einem Gerätewechsel ohne Konto weiterarbeiten.
   - **Akzeptanzkriterien:**
+    - In Lernübersicht und Sicherung denselben Text verwenden. »Auf diesem Gerät gespeichert« erst nach vollständiger Offline-Prüfung, »Nur online bis [Datum]« mit tatsächlichem Ablauf, »Nur während der Sitzung« ohne Nachnutzung. Abgelaufene und unvollständige Inhalte gesondert markieren. Vor Export je Paket aufführen, welche Aufgaben, Medien, Lösungen und Lernstände übertragen werden oder fehlen und warum. Offline-Recht und Übertragungsrecht getrennt prüfen. T102 ergänzt T95–T96.
     - Speicherstatus und letzte Sicherung anzeigen. Persistenz erst nach Zustimmung anfragen. Bei Ablehnung, unbekanntem Status oder knapper Quote auf möglichen Verlust und Export hinweisen. Auch eine installierte App garantiert keinen Erhalt.
     - Zuerst eigene Quizsammlung vollständig mit zulässigen Medien und Referenzen exportieren. Vor langfristiger Wiederholung zusätzlich freigegebene Lernstände, Fälligkeiten und Lernzielbezüge unterstützen. Fehlende Medien ausweisen. Keine Zugangsdaten, nicht freigegebenen Lösungen oder gesperrten Bestände übernehmen. Beim Gerätewechsel die Paketgrenzen von M4 und M11 prüfen (T95–T96).
     - Vor Wiederherstellung Version, Referenzen, Rechte und Platz prüfen. Konflikte einzeln anzeigen, Ersetzen oder Behalten bestätigen lassen. Bei Abbruch, veraltetem Tab oder Schreibfehler Bestand unverändert lassen. Löschungen vor Wiederaufnahme einer Synchronisierung abgleichen. T63–T64 auch auf mobilen Geräten prüfen.
@@ -1375,6 +1407,7 @@ Eine Story gilt als **fertig**, wenn **alle** folgenden Kriterien erfüllt sind:
 - **Story 2.5a (Sichtbarkeit von Beteiligung und Ergebnissen)** · 🟡 ⬜ Offen. Als Lehrperson möchte ich die Beteiligung je Publikum ausblenden, damit ich sensible Abstimmungen ohne sichtbaren Gruppendruck durchführen kann.
   - <a id="story-25a"></a>**Bezug.** [Roadmap 1.4](ROADMAP.md#vorhaben-14) · 2.5, 2.7 und 4.4.
   - **Akzeptanzkriterien:**
+    - Bei vertraulichen Auswertungen gilt M13 vor allen folgenden Sichtbarkeitsregeln, auch für Host und Export. Öffentliches Live-Ergebnis und interner Beteiligungszähler bleiben getrennt (T98).
     - Für Quiz und Blitzlicht getrennte Schalter für die Stimmenzahl auf Projektion und Teilnehmendengeräten anbieten. Vorhandene Voreinstellungen übernehmen. Der Host behält die Beteiligungsanzeige.
     - **Quizbewertung (T55).** Beide Schalter auch auf 4.8 anwenden. Bei verborgener Beteiligung und freigegebener Auswertung nur Durchschnitt und relative Verteilungen liefern. Keine absoluten Häufigkeiten oder Nenner in Payload, Ereignissen, Cache, Tooltip oder Screenreader-Text. Bei null Bewertungen neutral bleiben. Ohne Ergebnisfreigabe keine Verteilung oder Mittelwerte zeigen. Berechtigte Host-Ansicht und Exporte bleiben vollständig.
     - Je Zielansicht vier Kombinationen prüfen. Bei beidem sichtbar Zahlen und Verteilung zeigen, bei reiner Beteiligung nur den Zähler, bei reiner Verteilung nur Prozentwerte, sonst eine neutrale Warteansicht. Die Ergebnisfreigabe hat immer Vorrang.
@@ -1422,6 +1455,7 @@ Eine Story gilt als **fertig**, wenn **alle** folgenden Kriterien erfüllt sind:
   - **Abhängigkeiten:** Story 2.3 (Steuerung), Story 2.5 (Beamer), Story 3.3b (Abstimmung), Story 4.4 (Ergebnis-Visualisierung), Story 4.2 (Session-Cleanup für Speicherdauer).
 - **Story 2.7a (Rundendiagnose):** 🔴 Als Lehrperson möchte ich vor der Wertung erkennen, wie viele Zweitantworten fehlen, ohne Namen offenzulegen.
   - **Akzeptanzkriterien:**
+    - Diagnosezellen und Nenner nach M13 filtern. Die operative Warnung bleibt verfügbar. Vor breitem Einsatz die M7-Simulation mit Lehrenden bewerten und dokumentieren (T99, T101).
     - Vor Abschluss bei fehlenden Zweitantworten den Host mit R1-, R2- und tatsächlicher Fehlzahl warnen. Bei 60 und zehn vollständig zuordenbaren Antworten fehlen 50. Späte Einstiege gesondert zählen.
     - Die Runde ohne Countdown länger offen halten, bewusst abschließen oder nach Bestätigung R2 verwerfen. Abschluss und Verwerfen gegenseitig ausschließen. Nach Verwerfen R1 wiederherstellen und verspätete Stimmen und Wiederholungen auf beiden Apps abweisen. Für dieselbe Frage im selben Durchlauf keine weitere R2 starten.
     - Verwerfen dauerhaft markieren, abgeleitete Stände und Caches aktualisieren. Auch nach Replikatswechsel, Neustart und Neuberechnung nur R1 für Punkte, Serien, Einzel- und Teamrang, Bonus, Export, Lernstand, Diagnose und KI-Zusammenfassungen verwenden (T78).
@@ -2002,6 +2036,7 @@ Eine Story gilt als **fertig**, wenn **alle** folgenden Kriterien erfüllt sind:
 - **Story 4.9 (Wiederholungsquiz und Transferaufgaben)** · 🔴 ⬜ Offen. Als Lehrperson möchte ich nach einer Sitzung schwierige Aufgaben auswählen und ein Folgequiz speichern, damit ich Wiederholung und Transfer gezielt vorbereiten kann.
   - <a id="story-49"></a>**Bezug.** [Roadmap 2.1](ROADMAP.md#vorhaben-21) · 1.2i, 1.10, 2.7, 4.7 und Issue #456.
   - **Akzeptanzkriterien:**
+    - Im Preset »Seriös« vor dem Start sichtbar auf die ausgeschaltete Lernstandsauswertung hinweisen. Aktivieren oder bewusst überspringen, ohne Rangliste oder Spielmechaniken einzuschalten. Keine Empfehlung aus gesperrten M13-Werten ableiten. Pilot nach T101.
     - Vor Kopie oder Transfer Herkunft und Weiterverwendung nach M4 prüfen. Für die letzte Analyse gilt die Durchlaufauswahl aus 4.7 (T43). Die [bestehende Lernstandsauswertung](docs/APP-FUNKTIONSUEBERSICHT.md) mit Nachbesprechungsplan verwenden. Vor dem Start »Nach dem Quiz ein Wiederholungsquiz vorbereiten« anbieten. Bei ausgeschalteter Auswertung, insbesondere im Preset »Seriös«, Aktivierung für diesen Durchlauf anbieten. Ablehnen verändert keine Einstellung.
     - Unter »Nachbesprechen« höchstens die drei bereits empfohlenen Fragen vorauswählen. Auch bei leerer Vorauswahl alle weiteren geeigneten Aufgaben zugänglich machen. Lösungsquote, Zahl der Antworten, sicher falsche Antworten und bestätigte Lernziele zeigen. Fehlende Selbsteinschätzung und ausgelassene Aufgaben gesondert behandeln.
     - Bei Peer Instruction zählt für die reguläre Quote die gewertete Runde. Unter höchstens drei begründeten Empfehlungen auch sicher falsche Erstantworten und Rückschritte nach M7 berücksichtigen, selbst bei hoher R2-Quote. Auch eine in Runde 2 gelöste Frage bleibt manuell auswählbar. »Dieselbe Frage wiederholen« kopiert die Aufgabe. »Neue Aufgabe zum selben Lernziel erstellen« öffnet den Editor mit bestätigtem Lernziel und verlangt eine vollständige neue Aufgabe.
@@ -2012,7 +2047,7 @@ Eine Story gilt als **fertig**, wenn **alle** folgenden Kriterien erfüllt sind:
 - **Story 4.10 (Lokale Lernzielvergleichsreihen)** · 🟡 ⬜ Offen. Als Lehrperson möchte ich ausgewählte Gruppenergebnisse mehrerer Termine lokal vergleichen, um den nächsten Unterrichtsschritt zu planen.
   - <a id="story-410"></a>**Bezug.** [Roadmap 4.4](ROADMAP.md#vorhaben-44) · 1.5, 1.2ca, 2.7, 4.2, 4.7 und 4.9.
   - **Akzeptanzkriterien:**
-    - Für Vergleichsreihen zunächst eigene Inhalte verwenden. Keine lokalen Verlagsaggregate über die Ergebnisfrist hinaus anlegen. Vor dem Pilot Mindestgruppengröße und Unterdrückungsregeln einschließlich indirekt ableitbarer Werte festlegen. Diese Regeln vor Speicherung, Anzeige und Export prüfen. Grenzfälle direkt unter und auf der festgelegten Schwelle testen.
+    - Für Vergleichsreihen zunächst eigene Inhalte verwenden. Keine lokalen Verlagsaggregate über die Ergebnisfrist hinaus anlegen. Vor dem Pilot die Schwelle und den Differenzschutz nach M13 prüfen (T98–T99). Diese Regeln vor Speicherung, Anzeige und Export prüfen. Grenzfälle direkt unter und auf der festgelegten Schwelle testen.
     - Nur nach Vorschau und Bestätigung Datum, stabile Lernziel- und Aufgabenversion, Skalenrichtung, Auswertungsregel, Bezugszahl, Enthaltungen und zulässige Aggregate lokal übernehmen. Keine Einzelstimmen, Identifikatoren von Teilnehmenden oder Verlängerung der Session-Aufbewahrung.
     - Für die Standardreihe ausschließlich die effektive Runde verwenden. Nach M7 getrennte freigegebene Aggregate für R1, R2, Transfer und Behalten als eigene Reihen anbieten. Der direkte Rundenvergleich bleibt sessiongebunden. Geänderte Aufgaben oder umgekehrte Skalen starten eine neue Reihe. Transferaufgaben separat mit Hinweis auf andere Schwierigkeit zeigen.
     - Selbsteinschätzung und Lösungsquoten getrennt in Diagramm und zugänglicher Tabelle ausgeben. Bei 30 und 18 Teilnehmenden beide Bezugszahlen anzeigen, sofern freigegeben. Keine individuellen Lernzuwächse aus wechselnden Gruppen ableiten.
@@ -2587,6 +2622,7 @@ ist abgeschlossen ✅. Damit ist Epic 6 geschlossen.
 
 - **Story 9.2 (Admin: Session/Quiz löschen – rechtlich):** ✅ Als Admin möchte ich eine Session inkl. der zugehörigen Quiz-Kopie und aller Abstimmungsdaten (Votes, Participants, BonusTokens etc.) endgültig löschen können, wenn dies aus rechtlichen Gründen erforderlich ist (z. B. strafrechtlich relevanter Inhalt, Löschauflage).
   - **Akzeptanzkriterien:**
+    - **Geplanter Ausbau (M14, T100).** Notfallsperre und endgültige Löschung getrennt bestätigen. Bei aktivem Hold die erfassten Daten bis zur zulässigen Bereinigung isolieren. Die folgenden Löschkriterien gelten im Ausbau unter diesem Vorbehalt.
     - **Admin-only:** Nur mit gültiger Admin-Authentifizierung (wie Story 9.1). Löschen ist eine explizite Aktion (Button „Session endgültig löschen“) mit Bestätigungsdialog und optionaler Pflichtangabe eines Löschgrunds (Freitext oder Kategorie).
     - **Vollständige Löschung:** Die Mutation `admin.deleteSession` (oder vergleichbar) löscht die Session und kaskadiert alle zugehörigen Daten (Participants, Votes, BonusTokens, QaQuestions etc.). Die beim Session-Start hochgeladene Quiz-Kopie (Quiz, Questions, AnswerOptions) wird mitgelöscht, sofern sie nur zu dieser Session gehört (oder explizit „Session-Quiz-Kopie“); Quizzes, die von mehreren Sessions referenziert werden können, sind im aktuellen Modell pro Session eine Kopie (Quiz ist über Session.quizId verknüpft) — hier ist die Löschlogik an das Prisma-Schema anzupassen (Cascade oder explizites Löschen der Session-Quiz-Daten).
     - **Zeitfenster-Hinweis:** In **Fenster A/B** kann aktiv gelöscht werden; in **Fenster C** ist keine Löschung mehr nötig/möglich, weil Daten bereits durch Retention-Cleanup entfernt wurden.
@@ -2734,7 +2770,11 @@ Die Stories 11.1–11.4 bleiben offen, bis ihre jeweiligen Kriterien erfüllt si
 - **Gemeinsame Migration (T26).** Bonusvergabe, Liste, Codeprüfung und Löschung je Durchlauf nach 4.6 in die gemeinsame Migration und Rückfallprüfung aufnehmen. Bestandsnachweise und parallele Abschlüsse auf zwei Apps testen.
 - **Wiederanlauf (T34–T36).** Bei der Abnahme mit Epic 11 Teilnehmerzugriff und Quizhistorie über den Quizwechsel hinweg prüfen. Ein Backup vor Durchlaufende mit späteren Abschlüssen, Vergaben, Löschungen und Holds abgleichen. Bis zum Nachweis des ursprünglichen Zustands betroffene Durchläufe auf allen Apps für Zugriff und Finalisierung sperren. Die 24-/25-Stunden-Fristen laufen ab dem ursprünglichen Ende.
 - **Gemeinsamer Umfang (T41–T44, T49–T54).** Export, Historienauswahl, [M5](#modell-m5) und [M6](#modell-m6) einschließlich Migration und Rollback mit Epic 11 einmal kalkulieren. Vor der Vergabe im Januar 2027 Mehrbedarf und bestehende Planwerte überprüfen.
-- **Vergabe.** Die früheren Planwerte 35/55/63 PT sind Vergleichswerte. M7–M12 nach [Leistungsumfang](docs/implementation/EPIC-11-IMPLEMENTATION-PLAN.md#vergabeumfang) neu kalkulieren. Vorleistungen in 0a einmal anrechnen. 0b umfasst M9, M10 und den Basisumfang von M12. T18–T20 und T24 bleiben Pflicht für die betroffenen Wege. Offline erst mit 2.9d abnehmen.
+- **Vergabe.** Die früheren Planwerte 35/55/63 PT sind Vergleichswerte. M7–M14 nach [Leistungsumfang](docs/implementation/EPIC-11-IMPLEMENTATION-PLAN.md#vergabeumfang) neu kalkulieren. Vorleistungen in 0a einmal anrechnen. 0b umfasst M9, M10 und den Basisumfang von M12. T18–T20 und T24 bleiben Pflicht für die betroffenen Wege. Offline erst mit 2.9d abnehmen.
+
+**Vertragsanlage vor Vergabe (T97).** Die [Übergabe](docs/implementation/EPIC-11-IMPLEMENTATION-PLAN.md#uebergabe-0a) je Leistung unterzeichnen. Vertragsversion, Migration, Rückfalltest, Nachweise auf zwei Apps, Finanzierung und verantwortliche Stelle festhalten. Offene Arbeit nur einmal verbindlich zuordnen.
+
+**Verlagspilot (T104).** Eine Redaktion mit 3–5 Personen und 5–8 Lehrkräfte erproben mit realen Klassen ein Kapitel mit fünf Aufgaben. QR-Code vor Aktivierung drucken, bei laufender Klasse korrigieren, Passwort rotieren, Mitglied ersetzen und Berichte abrufen. Keine Daten- oder Rechtefehler zulassen. Mindestens 80 % aller teilnehmenden Lehrkräfte passen das Quiz von der geöffneten Vorschau bis zur Startbestätigung in unter zwei Minuten an. Mindestens 90 % sichern ihren Bericht ohne Hilfe vor Ablauf von 24 Stunden ab Quizende. Je Lehrkraft den ersten Versuch zählen, Abbrüche als Misserfolg werten. Absolute Zahlen, Nenner und Quoten dokumentieren. Bei verfehltem Ziel nachbessern und erneut prüfen. Keine individuellen Ergebnisse veröffentlichen.
 
 - **Story 11.1 (Verlagszugänge: personalisierte Redaktionsaccounts):** 🔴 Als Westermann-Redakteur:in möchte ich mich mit einem **persönlichen Verlagsaccount** in einen geschützten Redaktionsbereich einloggen können, damit nur autorisierte Westermann-Mitarbeitende Quizze der Westermann-Version erstellen und verwalten können.
   - **Akzeptanzkriterien:**
@@ -2769,6 +2809,7 @@ Die Stories 11.1–11.4 bleiben offen, bis ihre jeweiligen Kriterien erfüllt si
 
 - **Story 11.4 (Redaktionsbackend: Passwort/Token-Schutz & Gesamtexport des Arbeitsbereichs):** 🔴 Als Westermann-Redakteur:in möchte ich je Quiz einen **Zugriffsschutz für Lehrkräfte** konfigurieren und mit Exportrecht die Quizdaten **des Arbeitsbereichs gesammelt exportieren** können, damit die Redaktion ihren gemeinsamen Bestand sichern kann.
   - **Akzeptanzkriterien:**
+    - Für neue Starts, Wiederherstellung, laufende Kanäle und Export gilt die Vorrangmatrix M14 (T100). Vor der Freigabe des synchronen Verlagskerns den gemeinsamen Pilot T104 protokollieren.
     - Pro Quiz kann festgelegt werden, ob zum Start einer Quiz-Instanz ein **Passwort oder Token** erforderlich ist.
     - Bei Passwort- oder Token-Schutz ein rotierbares, widerrufbares Passwort oder Token vorsehen. Fehlversuche begrenzen, ohne ganze Schulnetze zu sperren. Vor Freigabe keine Aufgaben oder Lösungen ausliefern.
     - Vor Start nur erlaubte Fragen auslassen, umordnen und Timer oder Präsentation ändern. Leere Auswahl und verbotene Änderungen serverseitig abweisen. Vorlage unverändert lassen. Eigene Zusatzfragen separat entscheiden.
@@ -2782,6 +2823,7 @@ Die Stories 11.1–11.4 bleiben offen, bis ihre jeweiligen Kriterien erfüllt si
 
 - **Story 11.5 (Optionale Verlagsstatistik):** 🟡 Als Redaktion möchte ich schwache Aufgaben erkennen.
   - **Akzeptanzkriterien:** Erst nach getrennter Freigabe für Zweck, Rechte, Mindestgruppen, Löschfrist und Schutz vor Rückschlüssen Nutzungs- und Lösungsquoten, Distraktoren und sicher falsche Antworten je Fassung vergleichen. Nenner ausweisen. Bei fehlender Freigabe keine Speicherung. Kleine oder durch Differenzen erschließbare Gruppen auch im Export sperren. Keine Einzelverläufe oder verlängerte Rohdatenhaltung.
+  - **Schutz (T98–T99).** Die Freigabe aus M12 und der Schutz aus M13 sind gemeinsam erforderlich. Vor Speicherung von Gruppenwerten und bei jedem gefilterten Abruf erneut prüfen.
   - **Vergleichbarkeit (T85–T86).** Je Aufgabe bereitgestellte Läufe, Läufe mit tatsächlich geöffneter Aufgabe, erreichte Teilnahmen und gültige Antworten getrennt zählen. Einsatzquote auf bereitgestellte Läufe, Lösungsquote auf gültige bewertbare Antworten beziehen. Ohne Nenner »keine Daten« anzeigen. Auslassen gilt nicht als Fehler. Nach R1, R2, Transfer und tatsächlichem Timer einschließlich Änderungen trennen. Andere Inhaltsversion, Bewertungsregel oder Aufgabenschwierigkeit beginnt eine eigene Reihe.
   - **Getrennte Speicherung (T89–T90).** Die 24-/25-Stunden-Fristen ab `QuizRun.endedAt` gelten für Rohdaten und alle durchlaufbezogenen Projektionen einschließlich M5. Für 11.5 nur bei gesondertem Auftrag und gültiger Freigabe vor Ende des Ergebniszugriffs ausreichend große, gegen Differenzbildung geschützte Gruppenwerte ohne Personen- oder Laufkennungen bilden. Getrennt speichern und zum eigenen Löschtermin entfernen. Ohne Freigabe keine Bildung oder Speicherung. Bei Widerruf auf allen Replikaten sofort Bildung, Abruf und Export sperren, betroffene Aggregate samt Caches löschen und nach Restore nicht neu erzeugen. Ein dokumentierter Hold verschiebt nur die physische Löschung erfasster Originaldaten und gewährt keinen Statistikzugriff.
 
