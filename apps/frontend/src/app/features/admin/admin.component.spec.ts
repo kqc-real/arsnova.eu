@@ -1,4 +1,5 @@
 import { mockTrpcRequest } from '../../testing/trpc-test-mock';
+import { provideNativeDateAdapter } from '@angular/material/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { readFileSync } from 'node:fs';
@@ -203,6 +204,33 @@ describe('AdminComponent', () => {
     expect(component.deleteInfo()).not.toContain('endgültig gelöscht');
     expect(component.deleteLoading()).toBe(false);
     expect(component.selectedDetail()).toBeNull();
+  });
+  it('zeigt die Teilquittung auch nach dem Entfernen der ausgewählten Zeile', async () => {
+    TestBed.configureTestingModule({
+      imports: [AdminComponent],
+      providers: [provideRouter([]), provideNativeDateAdapter()],
+    });
+    const fixture = TestBed.createComponent(AdminComponent);
+    const component = fixture.componentInstance;
+    fixture.detectChanges();
+    component.authenticated.set(true);
+    const detail = detailFor(sessionA, 'ABC123');
+    component.sessions.set([detail.session]);
+    component.selectedSessionId.set(sessionA);
+    component.selectedDetail.set(detail);
+    component.deleteConfirmCode.set('ABC123');
+    vi.mocked(trpc.admin.deleteSession.mutate).mockResolvedValueOnce({
+      deleted: false,
+      remainingHeldRuns: 1,
+      sessionId: sessionA,
+      sessionCode: 'ABC123',
+    });
+    await component.deleteSelectedSession();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    const notice = fixture.nativeElement.querySelector('.admin-info[role="status"]');
+    expect(notice?.textContent).toContain('Legal Hold');
+    expect(fixture.nativeElement.querySelector('.admin-delete--single')).toBeNull();
   });
   it('behält bei Legal Hold Auswahl und Fehlermeldung für Einzel- und Sammellöschung', async () => {
     const component = createComponent();

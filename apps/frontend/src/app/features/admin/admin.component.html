@@ -97,7 +97,9 @@
                     <button
                       mat-flat-button
                       type="button"
-                      [disabled]="lookupLoading() || hostResetBusy() || !canLookupSession()"
+                      [disabled]="
+                        lookupLoading() || hostResetBusy() || deleteLoading() || !canLookupSession()
+                      "
                       (click)="lookupByCode()"
                       i18n="@@admin.openButton"
                     >
@@ -109,6 +111,11 @@
                   }
                 </div>
 
+                @if (deleteInfo(); as deleteInfoText) {
+                  <p #deleteNotice class="admin-info" role="status" tabindex="-1">
+                    {{ deleteInfoText }}
+                  </p>
+                }
                 @if (listError(); as error) {
                   <p class="admin-error" role="alert">{{ error }}</p>
                 }
@@ -135,7 +142,7 @@
                               [class.admin-list__item--selected]="
                                 isSessionSelected(session.sessionId)
                               "
-                              [disabled]="hostResetBusy()"
+                              [disabled]="hostResetBusy() || deleteLoading()"
                               (click)="openSessionDetail(session.sessionId)"
                             >
                               <span class="admin-list__code">{{ session.sessionCode }}</span>
@@ -725,6 +732,8 @@
                                         type="button"
                                         class="admin-action-btn admin-btn-danger"
                                         [disabled]="deleteLoading() || !canDeleteSelectedSession()"
+                                        [disabledInteractive]="deleteLoading()"
+                                        [attr.aria-busy]="deleteLoading()"
                                         (click)="deleteSelectedSession()"
                                         i18n="@@admin.deleteButton"
                                       >
@@ -740,9 +749,6 @@
                                     </div>
                                     @if (deleteError(); as deleteErrorText) {
                                       <p class="admin-error" role="alert">{{ deleteErrorText }}</p>
-                                    }
-                                    @if (deleteInfo(); as deleteInfoText) {
-                                      <p class="admin-info" role="status">{{ deleteInfoText }}</p>
                                     }
                                   </section>
                                   @if (detail.questions?.length) {

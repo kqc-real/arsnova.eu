@@ -1,5 +1,9 @@
 import {
   Component,
+  ElementRef,
+  Injector,
+  afterNextRender,
+  viewChild,
   LOCALE_ID,
   OnInit,
   ViewEncapsulation,
@@ -126,6 +130,8 @@ export class AdminComponent implements OnInit {
   readonly holdInfo = signal<string | null>(null);
   readonly deleteLoading = signal(false);
   readonly deleteError = signal<string | null>(null);
+  private readonly injector = inject(Injector);
+  private readonly deleteNotice = viewChild<ElementRef<HTMLElement>>('deleteNotice');
   readonly deleteInfo = signal<string | null>(null);
   readonly deleteReason = signal('');
   readonly deleteConfirmCode = signal('');
@@ -439,7 +445,7 @@ export class AdminComponent implements OnInit {
 
   async lookupByCode(): Promise<void> {
     const parsed = parseAdminSessionLookup(this.lookupCode());
-    if (this.lookupLoading() || this.hostResetBusy()) {
+    if (this.lookupLoading() || this.hostResetBusy() || this.deleteLoading()) {
       return;
     }
     if (!parsed.success) {
@@ -473,7 +479,7 @@ export class AdminComponent implements OnInit {
   }
 
   async openSessionDetail(sessionId: string): Promise<void> {
-    if (this.detailLoading() || this.hostResetBusy()) {
+    if (this.detailLoading() || this.hostResetBusy() || this.deleteLoading()) {
       return;
     }
     this.ensureHostResetDraft(sessionId);
@@ -581,6 +587,17 @@ export class AdminComponent implements OnInit {
       this.selectedDetail.set(null);
       this.deleteReason.set('');
       this.deleteConfirmCode.set('');
+      afterNextRender(
+        () => {
+          const notice = this.deleteNotice()?.nativeElement;
+          if (!notice?.isConnected || !notice.getClientRects().length) return;
+          const doc = notice.ownerDocument;
+          if (doc.activeElement !== doc.body && doc.activeElement !== null) return;
+          notice.scrollIntoView({ block: 'center', behavior: 'instant' });
+          notice.focus({ preventScroll: true });
+        },
+        { injector: this.injector },
+      );
       await this.loadSessions();
     } catch (error) {
       this.deleteError.set(
