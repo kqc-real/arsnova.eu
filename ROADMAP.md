@@ -21,6 +21,22 @@ Phase 0 zieht Epic 11 und die gemeinsamen Arbeiten mit Story 2.9 vor. Die Nummer
 
 Das Plattformteam trennt Editor und Speicher und vereinheitlicht Validierung und Live-Kopie. Der Import als neue Kopie erzeugt neue IDs und ordnet die Lernzielreferenzen der neuen Kopie zu. Innerhalb dieser Kopie bleiben die IDs stabil. Es führt das gemeinsame Durchlaufmodell mit Teilnahme, Herkunft, Rechten und Ergebniszuordnung ein. Am bestehenden synchronen Quiz prüft es Migration und Rücknahme über zwei App-Replikate. Vor Anrechnung die getrennte Auswertbarkeit der Runden, eindeutige Bonuszuordnung, editorunabhängige Sicherung, getrennte Speicherbereiche und Anpassungen an einer Kopie nachweisen. Die vollständigen Funktionen A–E bleiben eigene Plattformaufträge. Die [Abnahmekriterien im Backlog](Backlog.md#abnahme-0a) legen fest, welche Vorleistungen anrechenbar sind.
 
+#### Umsetzung und Übergabe der sieben Arbeitspakete
+
+| Paket               | Abnahme vor Anrechnung                                                                                                                                         |
+| ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 0a.1 · Editor       | Asynchrone Speicher isolieren, Konflikte ohne Entwurfsverlust behandeln. Bestehende Löschpfade bereits jetzt auf Hold-Konflikte untersuchen.                   |
+| 0a.2 · Identitäten  | Import nach Unterbrechung, Altclient und parallelen Tabs prüfen. Wiederherstellung erhält IDs.                                                                 |
+| 0a.3 · Start        | Freie Starts im selben Historienkontext gegeneinander sperren. Auswahl und Konfiguration vor dem Start abschließen, Inhalte und Herkunft danach festschreiben. |
+| 0a.4 · Durchlauf    | Additives Modell mit gemischten Versionen und laufenden Räumen prüfen. Alte Ereignisse dürfen neue Durchläufe nicht verändern.                                 |
+| 0a.5 · Ergebnisse   | Historie, Bonus einschließlich Nullvergabe, Freitext, Wortwolken, Bewertung und Fristablauf je Durchlauf prüfen.                                               |
+| 0a.6 · Lebenszyklus | Fristen, Holds, Abschluss, Wertung, Vergaben und Widerrufe vor Wiederanlauf rekonstruieren.                                                                    |
+| 0a.7 · Übergabe     | Integrierten Stand auf zwei Apps prüfen. Ausstehende Entscheidungen und Restleistungen einzeln dokumentieren.                                                  |
+
+**[M16 · Freischaltung](Backlog.md#modell-m16).** 0a.4 bis 0a.6 sequenziell integrieren und neue Pfade isoliert prüfen. Die produktive Aktivierung setzt die Gesamtabnahme in 0a.7 und eine eigene Betriebsentscheidung voraus. Auch nach Rücknahme behalten bestehende Räume ihren Vertrag.
+
+**[M17 · Anrechnung](Backlog.md#modell-m17).** Die [Startprompts](docs/implementation/phase-0a/startprompts/0a.1-editor-und-speicher.md) führen eine gemeinsame Abnahmematrix. Nur fachlich bestätigte Leistungen anrechnen. Die Vergabe kann mit finanzierten und terminierten Restleistungen in eindeutiger Zuständigkeit erfolgen. Offene Integritäts-, Berechtigungs- oder Rücknahmerisiken schließen die Produktivfreigabe aus.
+
 <a id="phase-0b"></a>
 
 ### 0b · Verlagsauftrag für Januar 2027
@@ -130,7 +146,7 @@ Die Roadmap beschreibt den didaktischen Nutzen und die empfohlene Reihenfolge. D
 - **Fragenwand.** Moderationsstatus, inhaltliche Antwort und Sichtbarkeit getrennt bestimmen. Eine beantwortete Frage kann sichtbar bleiben. Archivieren allein bestätigt keine Antwort.
 - **Herkunft und Freigabe.** Eine Teilnahme, eine befristete Online-Übung und die dauerhafte Herausgabe von Lösungen haben eigene Freigaben. Der Start eines Verlagsquiz erteilt kein Recht zur Übernahme in die lokale Sammlung.
 
-Die [Entscheidungen M1 bis M15](Backlog.md#modellentscheidungen-für-die-roadmap) beschreiben die Folgen für Altdaten, Zugriffe und Abnahme.
+Die [Entscheidungen M1 bis M17](Backlog.md#modellentscheidungen-für-die-roadmap) beschreiben die Folgen für Altdaten, Zugriffe und Abnahme.
 
 ## Zusammenarbeit mit dem Redaktionsbackend
 
@@ -601,7 +617,7 @@ Die frühere Hotspot-Story bleibt wegen der offenen Barrierefreiheitsfragen gesc
 
 ## Abnahme über die Phasen hinweg
 
-Die [Testmatrix T01–T112](docs/implementation/STORY-2.9-IMPLEMENTATION-PLAN.md#testmatrix) enthält die vollständigen Abläufe und erwarteten Ergebnisse. Für einen Pilot die Fälle der jeweils beteiligten Stories gemeinsam prüfen.
+Die [Testmatrix T01–T124](docs/implementation/STORY-2.9-IMPLEMENTATION-PLAN.md#testmatrix) enthält die vollständigen Abläufe und erwarteten Ergebnisse. Für einen Pilot die Fälle der jeweils beteiligten Stories gemeinsam prüfen.
 
 | Fälle     | Beobachtbares Ergebnis                                                                                                                                                                             |
 | --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -648,6 +664,13 @@ Die [Testmatrix T01–T112](docs/implementation/STORY-2.9-IMPLEMENTATION-PLAN.md
 | T107–T108 | Teamkonflikte im Startdialog, bei Presets und Quizwechsel.                                                                                                                                         |
 | T109–T110 | Vertrauliche Antworten, Rollenwechsel und Altarchive.                                                                                                                                              |
 | T111–T112 | Geänderter Startschutz und konkurrierende Wiederholungen.                                                                                                                                          |
+| T113–T114 | Speicherwechsel, verspätete Antworten und Schreibkonflikte.                                                                                                                                        |
+| T115–T116 | Unterbrochener Import, Altclient und Wiederherstellung.                                                                                                                                            |
+| T117–T118 | Parallele freie Starts und Festschreiben der Live-Kopie.                                                                                                                                           |
+| T119–T120 | Aktivierung, Rücknahme und konkurrierende Durchlaufwechsel.                                                                                                                                        |
+| T121–T122 | Nullvergabe und verspätete Bewertungsantworten.                                                                                                                                                    |
+| T123      | Wiederanlauf mit Abschluss-, Vergabe- und Sperrstand.                                                                                                                                              |
+| T124      | Fehlende Nachweise und doppelte Anrechnung ausschließen.                                                                                                                                           |
 
 ## Entscheidungen vor der jeweiligen Umsetzung
 
