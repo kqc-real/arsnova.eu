@@ -80,6 +80,8 @@ export class LocalQuizWorkspaceFacade implements QuizWorkspaceAdapter {
   > = this.store;
   readonly library: Pick<
     QuizStoreService,
+    | 'backupCollection'
+    | 'restoreCollection'
     | 'createQuiz'
     | 'currentBrowserLabel'
     | 'currentDeviceLabel'

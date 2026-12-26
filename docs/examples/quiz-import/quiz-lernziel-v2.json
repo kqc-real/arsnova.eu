@@ -1,0 +1,80 @@
+{
+  "exportVersion": 2,
+  "exportedAt": "2026-01-02T10:00:00.000Z",
+  "quiz": {
+    "sourceQuizId": "bea00000-0000-4000-8000-000000000001",
+    "name": "Wolken und Niederschlag",
+    "motifImageUrl": "https://example.org/bilder/regen.png",
+    "showLeaderboard": true,
+    "allowCustomNicknames": true,
+    "enableSoundEffects": false,
+    "enableRewardEffects": true,
+    "enableMotivationMessages": true,
+    "enableEmojiReactions": false,
+    "anonymousMode": false,
+    "teamMode": false,
+    "nicknameTheme": "NOBEL_LAUREATES",
+    "questions": [
+      {
+        "sourceQuestionId": "bea00000-0000-4000-8000-000000000002",
+        "text": "Welche Aussage über Wolken stimmt?",
+        "type": "SINGLE_CHOICE",
+        "difficulty": "EASY",
+        "order": 0,
+        "answers": [
+          {
+            "text": "Sie können Wassertröpfchen enthalten.",
+            "isCorrect": true
+          },
+          {
+            "text": "Sie bestehen immer nur aus Wasserdampf.",
+            "isCorrect": false
+          }
+        ]
+      },
+      {
+        "sourceQuestionId": "bea00000-0000-4000-8000-000000000003",
+        "text": "Welche Aussage über Wolken stimmt?",
+        "type": "SINGLE_CHOICE",
+        "difficulty": "EASY",
+        "order": 1,
+        "answers": [
+          {
+            "text": "Sie können Wassertröpfchen enthalten.",
+            "isCorrect": true
+          },
+          {
+            "text": "Sie bestehen immer nur aus Wasserdampf.",
+            "isCorrect": false
+          }
+        ]
+      }
+    ],
+    "learningObjectives": {
+      "schemaVersion": 1,
+      "quizId": "bea00000-0000-4000-8000-000000000001",
+      "revision": 1,
+      "objectives": [
+        {
+          "id": "bea00000-0000-4000-8000-000000000004",
+          "revision": 1,
+          "text": "Die Bestandteile einer Wolke benennen",
+          "scope": {
+            "kind": "question-set",
+            "sourceQuestionIds": ["bea00000-0000-4000-8000-000000000003"]
+          },
+          "origin": {
+            "kind": "manual"
+          },
+          "confirmation": {
+            "state": "confirmed",
+            "confirmedAt": "2026-01-02T10:00:00.000Z",
+            "confirmedRevision": 1
+          },
+          "createdAt": "2026-01-02T10:00:00.000Z",
+          "updatedAt": "2026-01-02T10:00:00.000Z"
+        }
+      ]
+    }
+  }
+}
