@@ -130,6 +130,14 @@ PHASE0A_SOURCE=arsnova-phase0a-pg6-2612 node scripts/phase-0a/restore.mjs
 
 [Die Löschprobe](../scripts/phase-0a/retention.mjs) meldet sich mit einer kurzlebigen Test-Admin-Konfiguration an. Sie prüft beide tRPC-Prozesse, zwei WebSocket-Streams, Konkurrenz und wiederholte Bereinigung. [Die Wiederanlaufprobe](../scripts/phase-0a/restore.mjs) benötigt Docker und das lokale Image `postgres:16-alpine`. Sie hält die logischen Sicherungen im Prozessspeicher, startet zwei neue leere Zielcluster nacheinander und beendet diese im Aufräumpfad. Sie ändert keine echte Rollout-Konfiguration. Der Abgleich erfordert eine unabhängige, aktuelle und ruhende Quelle. Bei einer Abweichung bleibt der Zielcluster gesperrt. Keine Übertragung dieses Testverfahrens auf reale Bestände. Nach Abschluss auch die selbst erstellten Quelldienste beenden.
 
+### Gesamtnachweis Phase 0a (T97, T119, T124 und Shared NAT)
+
+Die [Übergabe](implementation/PHASE-0A-UEBERGABE.md) nennt Reihenfolge, Versionsstände und Grenzen. Für alle App-Proben den isolierten Aufbau und den gesicherten Vorgänger aus T119 verwenden. Jeder Lauf erhält ausschließlich die URLs der eigenen flüchtigen Dienste. Keine gemeinsam genutzten Datenbanken, fremden Sessions oder externen Lastziele einsetzen.
+
+- Für `node scripts/phase-0a/upgrade.mjs` ein **zusätzliches leeres** PostgreSQL/Redis-Paar verwenden. Das Skript spielt den Stand vor der Durchlaufmigration ein, erzeugt Bestandsdaten mit dem Altbuild, führt die restlichen Migrationen aus und prüft zwei Apps samt Rücknahme. Bei Wiederholung wieder ein leeres Paar anlegen. Den Stand abschließend mit `npx prisma migrate diff --from-config-datasource --to-schema prisma/schema.prisma --exit-code` prüfen.
+- Auf dem vollständig migrierten Testpaar nach den Funktionsproben nacheinander `node scripts/phase-0a/artillery.mjs --previous`, `node scripts/phase-0a/artillery.mjs` und `node scripts/phase-0a/load.mjs` ausführen. Die ersten beiden Aufrufe starten je einen Prozess für die beiden 500er-Profile mit 60 Sekunden Anstieg. Der dritte Aufruf verwendet die zwei kompatiblen Prozesse, einen gebundenen Lauf und 500 gleichzeitige WebSockets. Die Skripte starten ihre Server selbst auf Loopback. Lokale Berichte und Hilfsdateien unter `tmp/phase0a` vertraulich behandeln und nicht einchecken. Nach dem Test die eigens gestarteten Testdienste beenden.
+- `node --test scripts/phase-0a/handover.test.mjs` mit vollständiger Git-Historie und aktualisiertem `origin/main` prüft die Matrix und die veränderten Testkopien. Die Prüfung bildet den dokumentierten Vorabstand ab. Nach Integration oder fachlicher Bestätigung den neuen Vergleichsstand und die Nachweise erneut prüfen. Kein automatischer Freigabeschritt.
+
 ### Absoluter Session-Lebenszyklus und Retention (PostgreSQL)
 
 Der Migration-Job führt die opt-in Tests für #407 und #409 gegen die
