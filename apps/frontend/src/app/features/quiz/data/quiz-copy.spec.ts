@@ -1,0 +1,326 @@
+import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import * as Y from 'yjs';
+import v2Example from '../../../../../../../docs/examples/quiz-import/quiz-lernziel-v2.json';
+import { QuizExportV2Schema, QuizExportV1Schema } from '@arsnova/shared-types';
+import {
+  QuizStoreService,
+  DEMO_QUIZ_ID,
+  LOCAL_EXPORT_ONLY,
+  QUIZ_STORAGE_KEY,
+  type QuizDocument,
+} from './quiz-store.service';
+import { LocalQuizWorkspaceFacade } from './quiz-workspace';
+import { COPY_KEY, DELETED_COPY } from './quiz-copy-journal';
+
+const media = 'https://example.org/bilder/regen.png';
+function openStore(exportOnly = false) {
+  TestBed.resetTestingModule();
+  TestBed.configureTestingModule({
+    providers: [provideRouter([]), { provide: LOCAL_EXPORT_ONLY, useValue: exportOnly }],
+  });
+  const store = TestBed.inject(QuizStoreService);
+  if (!exportOnly) store.ensureHostLibraryReady();
+  return store;
+}
+
+function fixtures(store: QuizStoreService) {
+  const { id } = store.createQuiz({ name: 'Wolken', motifImageUrl: media });
+  const questions = [0, 1].map(() =>
+    store.addQuestion(id, {
+      text: 'Gleicher Wortlaut',
+      type: 'SINGLE_CHOICE',
+      difficulty: 'EASY',
+      answers: [
+        { text: 'Ja', isCorrect: true },
+        { text: 'Nein', isCorrect: false },
+      ],
+    }),
+  );
+  store.saveQuizLearningObjective(id, {
+    text: 'Den zweiten Fall erklären',
+    confirmationState: 'confirmed',
+    scope: { kind: 'question-set', sourceQuestionIds: [questions[1]!.id] },
+  });
+  const v2 = QuizExportV2Schema.parse(JSON.parse(JSON.stringify(store.exportQuiz(id))));
+  const { sourceQuizId, learningObjectives, questions: exported, ...quiz } = v2.quiz;
+  const v1 = QuizExportV1Schema.parse({
+    exportVersion: 1,
+    exportedAt: v2.exportedAt,
+    quiz: {
+      ...quiz,
+      questions: exported.map(({ sourceQuestionId, ...question }) => {
+        expect(sourceQuestionId).toBeTruthy();
+        return question;
+      }),
+    },
+  });
+  expect(learningObjectives.quizId).toBe(sourceQuizId);
+  return { id, v1, v2 };
+}
+
+function ids(store: QuizStoreService, doc: QuizDocument) {
+  return [
+    doc.id,
+    ...doc.questions.flatMap((q) => [q.id, ...q.answers.map((a) => a.id)]),
+    ...store.getLearningObjectiveBundle(doc.id).objectives.map((o) => o.id),
+  ].sort();
+}
+
+function attach(store: QuizStoreService, doc = new Y.Doc()) {
+  const root = doc.getMap<string>('quiz-library');
+  const objectives = doc.getMap<string>('quiz-learning-objectives-v1');
+  const internal = store as unknown as {
+    yRoot: Y.Map<string>;
+    yLearningObjectivesRoot: Y.Map<string>;
+    yDoc: Y.Doc;
+    finishLearningObjectiveYjsRestore(): void;
+    syncFromYjsOrSeed(): void;
+    onYjsRootChanged: (event: Y.YMapEvent<string>, tx: Y.Transaction) => void;
+    onYjsLearningObjectivesChanged: () => void;
+  };
+  internal.finishLearningObjectiveYjsRestore();
+  internal.yRoot = root;
+  internal.yLearningObjectivesRoot = objectives;
+  internal.yDoc = doc;
+  root.observe(internal.onYjsRootChanged);
+  objectives.observe(internal.onYjsLearningObjectivesChanged);
+  return { root, objectives, doc, sync: () => internal.syncFromYjsOrSeed() };
+}
+
+function own(store: QuizStoreService) {
+  return store
+    .quizzes()
+    .filter((d) => d.id !== DEMO_QUIZ_ID)
+    .map((d) => d.id)
+    .sort();
+}
+function verify(store: QuizStoreService, id: string, questionId: string) {
+  expect(store.getQuizById(id)?.motifImageUrl).toBe(media);
+  const file = QuizExportV2Schema.parse(store.exportQuiz(id));
+  expect(file.quiz.learningObjectives.quizId).toBe(id);
+  expect(file.quiz.learningObjectives.objectives).toMatchObject([
+    { scope: { kind: 'question-set', sourceQuestionIds: [questionId] } },
+  ]);
+  expect(file.quiz.questions.map((q) => q.sourceQuestionId)).toContain(questionId);
+}
+
+describe('Kopien und Sammlungssicherung – T20, T115, T116', () => {
+  let store: QuizStoreService;
+  let source: ReturnType<typeof fixtures>;
+  beforeEach(() => {
+    localStorage.clear();
+    store = openStore();
+    source = fixtures(store);
+  });
+  afterEach(() => {
+    vi.restoreAllMocks();
+    TestBed.resetTestingModule();
+    localStorage.clear();
+  });
+
+  it('verwendet im V2-Übergabebeispiel die zweite Quell-ID trotz gleichem Wortlaut', () => {
+    const copy = store.importQuiz(v2Example).quiz;
+    verify(store, copy.id, copy.questions[1]!.id);
+    expect(store.getUploadPayload(copy.id).questions.map((q) => q.sourceQuestionId)).toEqual(
+      copy.questions.map((q) => q.id),
+    );
+  });
+
+  it('liest V1 ohne Zuordnungen und bildet dieselbe V2 zweimal sowie ein Duplikat unabhängig ab', () => {
+    const library = TestBed.inject(LocalQuizWorkspaceFacade).library;
+    const legacy = library.importQuiz(source.v1).quiz;
+    expect(store.getLearningObjectiveBundle(legacy.id).objectives).toEqual([]);
+    const copies = [
+      library.importQuiz(source.v2).quiz,
+      library.importQuiz(source.v2).quiz,
+      library.duplicateQuiz(source.id),
+    ];
+    const identities = [store.getQuizById(source.id)!, legacy, ...copies].flatMap((d) =>
+      ids(store, d),
+    );
+    expect(new Set(identities).size).toBe(identities.length);
+    for (const copy of copies) {
+      store.reorderQuestions(copy.id, 1, 0);
+      verify(store, copy.id, copy.questions[1]!.id);
+    }
+    const reopened = openStore();
+    for (const copy of copies) {
+      verify(reopened, copy.id, copy.questions[1]!.id);
+      expect(reopened.getQuizById(copy.id)?.questions[0]?.id).toBe(copy.questions[1]!.id);
+    }
+    expect(
+      [source.id, legacy.id, ...copies.map((c) => c.id)].flatMap((id) =>
+        ids(reopened, reopened.getQuizById(id)!),
+      ),
+    ).toEqual(identities);
+  });
+
+  it.each(['doppelte Frage', 'fremdes Quiz', 'verwaistes Ziel', 'doppeltes Ziel', 'Zukunft'])(
+    'weist %s vor jeder Änderung ab',
+    (kind) => {
+      const file = structuredClone(source.v2);
+      const goals = file.quiz.learningObjectives;
+      const scope = goals.objectives[0]!.scope;
+      if (kind === 'doppelte Frage')
+        file.quiz.questions[0]!.sourceQuestionId = file.quiz.questions[1]!.sourceQuestionId;
+      if (kind === 'fremdes Quiz') goals.quizId = crypto.randomUUID();
+      if (kind === 'verwaistes Ziel' && scope.kind === 'question-set')
+        scope.sourceQuestionIds = [crypto.randomUUID()];
+      if (kind === 'doppeltes Ziel') goals.objectives.push(goals.objectives[0]!);
+      const before = JSON.stringify(localStorage);
+      expect(() =>
+        store.importQuiz(
+          kind === 'Zukunft'
+            ? { ...file, exportVersion: 3, questionList: [], name: 'Fremd' }
+            : file,
+        ),
+      ).toThrow();
+      expect(JSON.stringify(localStorage)).toBe(before);
+      expect(own(store)).toEqual([source.id]);
+    },
+  );
+
+  it('sichert eine eigene Sammlung ohne Editor und stellt sie ohne alte Rechte in leerem Speicher wieder her', async () => {
+    const copy = store.duplicateQuiz(source.id);
+    store.setLastServerUploadAccess(source.id, crypto.randomUUID(), crypto.randomUUID());
+    const expected = [...ids(store, copy), ...ids(store, store.getQuizById(source.id)!)].sort();
+    const reader = openStore(true);
+    await vi.waitFor(() => expect(reader.localExportState()).not.toBe('loading'));
+    const backup = JSON.parse(JSON.stringify(reader.backupCollection()));
+    expect(backup.copies).toHaveLength(2);
+    expect(backup.copies[0].document.lastServerQuizAccessProof).toBeNull();
+    localStorage.clear();
+    const target = openStore();
+    const broken = structuredClone(backup);
+    broken.copies[1].document.questions[0].answers[0].id =
+      broken.copies[1].document.questions[0].answers[1].id;
+    expect(() => target.restoreCollection(broken)).toThrow();
+    expect(own(target)).toEqual([]);
+    expect(target.restoreCollection(backup)).toBe(2);
+    expect(() => target.restoreCollection(backup)).toThrow();
+    const reopened = openStore();
+    expect(
+      own(reopened)
+        .flatMap((id) => ids(reopened, reopened.getQuizById(id)!))
+        .sort(),
+    ).toEqual(expected);
+    for (const id of own(reopened)) {
+      const doc = reopened.getQuizById(id)!;
+      verify(reopened, id, doc.questions[1]!.id);
+      expect(doc.lastServerQuizAccessProof).toBeNull();
+    }
+  });
+
+  it.each(['Zielspiegel', 'Quizspiegel', 'Legacy', 'Commit', 'Yjs'])(
+    'bricht bei Fehler im Schritt %s ohne Teilkopie oder verwaiste Operation ab',
+    (step) => {
+      const y = attach(store);
+      y.sync();
+      const room = store.syncRoomId();
+      const before = JSON.stringify(localStorage);
+      const previous = y.root.get('quizzes');
+      const write = Storage.prototype.setItem;
+      const spy = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(function (
+        this: Storage,
+        key: string,
+        value: string,
+      ) {
+        if (
+          (step === 'Zielspiegel' && key === 'quiz-learning-objectives-v1:' + room) ||
+          (step === 'Quizspiegel' && key === QUIZ_STORAGE_KEY + ':' + room) ||
+          (step === 'Legacy' && key === QUIZ_STORAGE_KEY) ||
+          (step === 'Commit' && key.startsWith(COPY_KEY) && value.startsWith('1'))
+        )
+          throw new DOMException('voll', 'QuotaExceededError');
+        write.call(this, key, value);
+      });
+      if (step === 'Yjs')
+        vi.spyOn(y.objectives, 'set').mockImplementationOnce(() => {
+          throw new Error('abgebrochen');
+        });
+      expect(() => store.importQuiz(source.v2)).toThrow();
+      spy.mockRestore();
+      expect(JSON.stringify(localStorage)).toBe(before);
+      expect(y.root.get('quizzes')).toBe(previous);
+      expect(
+        Array.from(y.objectives.keys()).filter((id) => id !== source.id && id !== DEMO_QUIZ_ID),
+      ).toEqual([]);
+      for (const [key] of y.doc.share)
+        if (
+          key.startsWith('quiz-learning-objectives-v1-oplog:') &&
+          !key.endsWith(source.id) &&
+          !key.endsWith(DEMO_QUIZ_ID)
+        )
+          expect(y.doc.getMap(key).size).toBe(0);
+      const reloaded = openStore();
+      expect(own(reloaded)).toEqual([source.id]);
+      const retry = reloaded.importQuiz(source.v2).quiz;
+      const after = openStore();
+      const resumed = attach(after);
+      resumed.sync();
+      resumed.sync();
+      expect(own(after)).toEqual([source.id, retry.id].sort());
+      verify(after, retry.id, retry.questions[1]!.id);
+      verify(after, source.id, after.getQuizById(source.id)!.questions[1]!.id);
+      expect(resumed.doc.getMap('quiz-learning-objectives-v1-oplog:' + retry.id).size).toBe(1);
+    },
+  );
+
+  it('verwirft vorbereitete Spiegel nach harter Unterbrechung und erlaubt genau eine Wiederaufnahme', () => {
+    const draft = store.importQuiz(source.v2).quiz;
+    const key = COPY_KEY + store.syncRoomId() + ':' + draft.id;
+    const record = localStorage.getItem(key)!;
+    localStorage.setItem(key, '0' + record.slice(1));
+    const reboot = openStore();
+    expect(own(reboot)).toEqual([source.id]);
+    expect(reboot.getLearningObjectiveBundle(draft.id).objectives).toEqual([]);
+    const recovered = reboot.importQuiz(source.v2).quiz;
+    const next = openStore();
+    const replica = attach(next);
+    replica.sync();
+    expect(own(next)).toEqual([source.id, recovered.id].sort());
+    expect(replica.objectives.has(draft.id)).toBe(false);
+    verify(next, recovered.id, recovered.questions[1]!.id);
+  });
+
+  it.each([true, false])(
+    'führt konkurrierende Kopien mit Altclient zusammen, A zuerst %s',
+    (firstWins) => {
+      const tab = TestBed.runInInjectionContext(() => new QuizStoreService());
+      const a = attach(store),
+        b = attach(tab);
+      a.doc.clientID = firstWins ? 42 : 21;
+      b.doc.clientID = firstWins ? 21 : 42;
+      a.sync();
+      Y.applyUpdate(b.doc, Y.encodeStateAsUpdate(a.doc));
+      const first = store.importQuiz(source.v2).quiz;
+      const second = tab.importQuiz(source.v2).quiz;
+      Y.applyUpdate(a.doc, Y.encodeStateAsUpdate(b.doc));
+      Y.applyUpdate(b.doc, Y.encodeStateAsUpdate(a.doc));
+      const legacy = new Y.Doc();
+      Y.applyUpdate(legacy, Y.encodeStateAsUpdate(a.doc));
+      legacy
+        .getMap<string>('quiz-library')
+        .set('quizzes', JSON.stringify([store.getQuizById(source.id)]));
+      for (const [current, peer] of [
+        [store, a],
+        [tab, b],
+      ] as const) {
+        Y.applyUpdate(peer.doc, Y.encodeStateAsUpdate(legacy));
+        expect(own(current)).toEqual([first.id, second.id, source.id].sort());
+        for (const doc of [first, second]) verify(current, doc.id, doc.questions[1]!.id);
+      }
+      store.deleteQuiz(first.id);
+      expect(a.root.get(DELETED_COPY + first.id)).toBe('1');
+      b.root.set(COPY_KEY + first.id, JSON.stringify(first));
+      Y.applyUpdate(b.doc, Y.encodeStateAsUpdate(a.doc));
+      expect(b.root.get(DELETED_COPY + first.id)).toBe('1');
+      expect(tab.getQuizById(first.id)).toBeNull();
+      verify(tab, second.id, second.questions[1]!.id);
+      tab.ngOnDestroy();
+      legacy.destroy();
+    },
+  );
+});
