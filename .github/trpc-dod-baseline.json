@@ -4,12 +4,12 @@
   "procedures": {
     "admin.deleteAllSessions": {
       "kind": "mutation",
-      "fingerprint": "sha256:c0c23bf95b3356e7d5806981036b8f26df9bd6d527fe02ef8e01ef09ff738306",
+      "fingerprint": "sha256:2bdf4a5fb5d6f82c80d5ae4c5ae91cca217a4b6885f87798aea010ce837d31f8",
       "missing": []
     },
     "admin.deleteSession": {
       "kind": "mutation",
-      "fingerprint": "sha256:5c56c3b155328d77868487fe3033aebd52efe53828fd22a2bb03ef8729097977",
+      "fingerprint": "sha256:99fb6b50a9cfd16e8a31d886af3e3c63b91e6e8863201d0829644d08f7607edd",
       "missing": []
     },
     "admin.exportForAuthorities": {
