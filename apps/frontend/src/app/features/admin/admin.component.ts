@@ -909,6 +909,9 @@ export class AdminComponent implements OnInit {
   private extractErrorMessage(error: unknown, fallback: string): string {
     if (error && typeof error === 'object' && 'message' in error) {
       const value = (error as { message?: unknown }).message;
+      if (value === 'Ein aktiver Legal Hold verhindert die Löschung.') {
+        return $localize`:@@admin.deleteHeld:Ein aktiver Legal Hold verhindert die Löschung.`;
+      }
       if (typeof value === 'string' && value.trim().length > 0) {
         return value;
       }

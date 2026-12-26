@@ -7379,6 +7379,14 @@
           <context context-type="linenumber">587</context>
         </context-group>
       </trans-unit>
+      <trans-unit id="admin.deleteHeld" datatype="html">
+        <source>Ein aktiver Legal Hold verhindert die Löschung.</source>
+        <target>Un obbligo di conservazione in vigore impedisce la cancellazione.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/admin/admin.component.ts</context>
+          <context context-type="linenumber">913</context>
+        </context-group>
+      </trans-unit>
       <trans-unit id="admin.deleteAllDone" datatype="html">
         <source><x id="sessionCount" equiv-text="result.deletedSessionCount"/> Sessions und <x id="quizCount" equiv-text="result.deletedQuizCount"/> Quizze wurden endgültig gelöscht.</source>
         <target>Sono state eliminate definitivamente <x id="sessionCount" equiv-text="result.deletedSessionCount"/> sessioni e <x id="quizCount" equiv-text="result.deletedQuizCount"/> quiz.</target>

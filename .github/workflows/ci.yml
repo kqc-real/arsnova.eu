@@ -354,6 +354,13 @@ jobs:
         if: needs.changes.outputs.docs_only != 'true'
         run: npx prisma migrate diff --from-config-datasource --to-schema prisma/schema.prisma --exit-code
 
+      - name: Legal hold regressions on empty PostgreSQL
+        if: needs.changes.outputs.docs_only != 'true'
+        working-directory: apps/backend
+        env:
+          RUN_PG_HOLD_TESTS: '1'
+        run: npx vitest run src/__tests__/session.hold.pg.test.ts
+
       - name: Session deletion and orphan quiz PostgreSQL regressions
         if: needs.changes.outputs.docs_only != 'true'
         working-directory: apps/backend
