@@ -52,7 +52,7 @@ Mara und ihr Kollege arbeiten am selben Lehrwerk. Beide melden sich mit ihrem pe
 2. **Ausarbeiten.** Sie bearbeitet Fragen, Antwortmöglichkeiten und Lösungen, ergänzt Erklärungen und verknüpft Aufgaben mit Lernzielen. Grundlegende Textformatierung und mathematische Formeln erleichtern die fachgerechte Darstellung.
 3. **Abbildungen einbinden.** Für den Wasserkreislauf hinterlegt sie die HTTPS-Adresse einer vom Verlag bereitgestellten Grafik und einen Alternativtext. In der Vorschau prüft sie, ob die Abbildung lesbar und die Frage verständlich ist.
 4. **Den Entwurf speichern.** Die Redaktion kann die Arbeit an einem anderen Gerät fortsetzen. Die bisherige Veröffentlichung bleibt im Unterricht verfügbar.
-5. **Veröffentlichen und den Link freigeben.** Eine dazu berechtigte Person prüft die Vorschau und veröffentlicht die gewählte Fassung. Erst mit der Linkfreigabe kann die Lehrkraft das Quiz starten.
+5. **Veröffentlichen und aktivieren.** Nach der Veröffentlichung kann die Redaktion die Adresse für den QR-Code kopieren. Erst wenn eine dazu berechtigte Person den Link aktiviert, sind Starts möglich.
 
 ### Verlässliche Zuordnung über mehrere Bearbeitungen
 
@@ -73,11 +73,11 @@ Die Redaktion verankert den Quizlink beispielsweise im digitalen Schulbuch, in d
 
 | Für Lehrkräfte                                                                                                     | Für die Klasse                                                                                               |
 | ------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------ |
-| Der Verlag veröffentlicht den dauerhaften Link zur Quizvorlage.                                                    | Die Lehrkraft zeigt nach dem Start den QR-Code oder den sechsstelligen Raumcode ihrer Sitzung.               |
+| Die Redaktion kann den QR-Code schon vor der Aktivierung drucken.                                                  | Die Lehrkraft zeigt nach dem Start den QR-Code oder den sechsstelligen Raumcode ihrer Sitzung.               |
 | Je nach Einstellung genügt der aktive Link oder es ist zusätzlich ein Passwort oder ein Zugangstoken erforderlich. | Die Lernenden treten dem laufenden Quiz bei. Sie benötigen weder das Startpasswort noch ein Redaktionskonto. |
 | Jeder eigenständige Start eröffnet einen neuen Raum mit eigener Steuerung.                                         | Die Antworten gehören zum jeweiligen Durchlauf der eigenen Klasse.                                           |
 
-**Für die Herstellung wichtig.** Wer einen frei zugänglichen Link ohne Startschutz kennt, kann eine Unterrichtsrunde eröffnen. Für einen geschützten Start übermittelt der Verlag das Passwort getrennt an die Lehrkräfte. Es lässt sich jederzeit austauschen. Die Änderung gilt sofort für neue Starts, auch ohne neue Veröffentlichung.
+**Für die Herstellung wichtig.** Wer einen frei zugänglichen Link ohne Startschutz kennt, kann eine Unterrichtsrunde eröffnen. Bei Passwortschutz übermittelt der Verlag das Passwort getrennt an die Lehrkräfte. Es lässt sich jederzeit austauschen. Die Änderung gilt sofort für neue Starts, auch ohne neue Veröffentlichung.
 
 ### Was passiert bei einer Korrektur?
 
@@ -90,7 +90,7 @@ Bei jedem neuen Start erhält die Klasse eine Kopie der zu diesem Zeitpunkt ver�
 
 Soll die ursprüngliche Antwort wieder gelten, kann die Redaktion Fassung 1 als Fassung 3 veröffentlichen. Das aktuelle Passwort und bestehende Sperren bleiben wirksam. Bleibt die Bestätigung aus, kann die Redaktion den Auftrag wiederholen, ohne eine zusätzliche Fassung anzulegen.
 
-Für zwei Buchauflagen, die dauerhaft unterschiedliche Aufgaben benötigen, legt die Redaktion getrennte Vorlagen mit je einem eigenen Link an. Für eine vorübergehende Unterbrechung kann sie einen Link deaktivieren und anschließend für dieselbe Vorlage wieder freigeben. Beim Löschen der Vorlage wird die Adresse dauerhaft stillgelegt.
+Für zwei Buchauflagen, die dauerhaft unterschiedliche Aufgaben benötigen, legt die Redaktion getrennte Vorlagen mit je einem eigenen Link an. Für eine vorübergehende Unterbrechung kann sie einen Link deaktivieren und anschließend für dieselbe Vorlage wieder freigeben. Im Archiv bleibt die Adresse sichtbar, aber bis zur erneuten Freigabe gesperrt. Mit der Löschung entfällt die Anzeige und die Adresse bleibt dauerhaft reserviert.
 
 ## Die Lehrkraft führt durch die Stunde
 
@@ -183,11 +183,11 @@ Ein Verlag kann mit einem Link im Lehrwerk beginnen. Für die spätere Produkten
 
 ### 1 · Aus dem Verlagsportal starten
 
-Hat sich eine Lehrkraft im Verlagsportal angemeldet, kann das Portal für ein bestimmtes Quiz einen kurzlebigen Startnachweis ausstellen. Ein abgelaufener oder widerrufener Nachweis öffnet keine neue Runde. Die Lehrkraft braucht für diesen Weg kein gemeinsam genutztes Startpasswort.
+Der Verlag kann »nur Portal« oder »Portal oder Passwort« wählen. Ein gültiger, kurzlebiger Portalnachweis für dieses Quiz genügt in beiden Fällen. Nur im zweiten Fall ist das Passwort eine Alternative. Bei reiner Passwort- oder Tokenpflicht ersetzt die Portalanmeldung den Nachweis nicht. Gesperrte Links und archivierte Quiz bleiben gesperrt.
 
 ### 2 · Persönliches Üben lizenzieren
 
-Soll die Klasse die Aufgaben zu Hause wiederholen, kann der Verlag ein gesondertes Übungsrecht anbieten. Es legt fest, welche Inhalte wie lange zugänglich sind. Nach Ablauf oder Widerruf sind weitere Abrufe gesperrt. Die Übungslizenz allein erlaubt keine dauerhafte Offline-Kopie.
+Eine eigene Lizenz regelt Inhalte und Dauer der Übung zu Hause. Ablauf oder Widerruf stoppen weitere Abrufe. Offline-Kopie und Übertragung auf ein anderes Gerät brauchen eigene Rechte.
 
 ### 3 · Aufgaben über mehrere Einsätze auswerten
 
@@ -196,7 +196,7 @@ Eine gesondert vereinbarte Statistik kann der Redaktion zeigen, welche Aufgaben 
 > **Wie oft wird eine Aufgabe genutzt?**\
 > In 100 gestarteten Quiz ist die Aufgabe enthalten. In 60 davon wird sie tatsächlich geöffnet. Von 1.800 erreichten Lernenden geben 1.500 eine gültige Antwort, 1.200 davon sind richtig. Die Einsatzquote beträgt 60 Prozent, die Lösungsquote 80 Prozent. Eine ausgelassene Aufgabe gilt nicht als Fehler.
 
-Die Auswertung trennt erste und zweite Abstimmung, Transferaufgaben und unterschiedliche Zeitvorgaben. Bei geänderten Aufgaben oder Bewertungsregeln beginnt eine neue Reihe. Auch über mehrere Filter hinweg bleiben zu kleine Gruppen verborgen. Über die Ergebnisfrist hinaus dürfen ausschließlich ausdrücklich freigegebene Gruppenwerte bis zum vereinbarten Löschtermin erhalten bleiben.
+Die Auswertung trennt Abstimmungsrunden, Transfer, Zeitvorgaben, Fassungen und Bewertungsregeln. Auch Filter dürfen kleine Gruppen nicht offenlegen. Nur vorab genehmigte Gruppenwerte ohne Personen- oder Durchlaufbezug bleiben bis zum eigenen Löschtermin erhalten. Widerruf stoppt Erhebung und Nutzung und löst die Löschung aus.
 
 ### Weitere Bausteine
 

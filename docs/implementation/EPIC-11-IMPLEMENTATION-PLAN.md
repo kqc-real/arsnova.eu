@@ -62,6 +62,18 @@ Die [Roadmap](../../ROADMAP.md#phase-0a) sieht vor, die gemeinsame Plattformarbe
 | 0b · Redaktion                                      | F und G nach M9 und M10 mit T65–T68, H nach M12 mit T69–T70, zusätzlich T76–T77 und T82–T84. Veröffentlichung, Rückkehr, Mitgliedschaften, Export und Anpassungen in die Phasen 1–6 aufnehmen. | Vier-Augen-Freigabe, Lehrwerksbereiche, Zusatzfragen, Portal, Übung und Statistik einzeln kalkulieren. 11.5, 11.6a und 11.6b unabhängig anbieten. T71 und T85–T87 je beauftragter Option abnehmen.                                                                                    |
 | Betrieb und Integration                             | Neue Wege einschließlich Tastatur, Screenreader, Zoom und Mobilansicht nach WCAG 2.2 AA prüfen. 100 Klassen mit je 30 Lernenden und einer Lehrkraft auf sechs Apps separat nachweisen.         | Der [bisherige Audit](../praktikum/ACCESSIBILITY-AUDIT-WCAG-2.2-AA.md) und die [Messung mit 30 Klassen](../operations/TARGET-HOST-LOAD-2026-11-20.md) decken die neuen Ziele nicht ab. I als [Epic 13](../../Backlog.md#lms-13) mit T72 und T88 außerhalb des Verlagsauftrags führen. |
 
+**Kalkulationsgrundlage für Januar 2027.** Vor der Vergabe je Paket Leistung, Nachweis und Restaufwand festhalten. Die folgenden Beträge sind noch offen.
+
+| Leistung                                                  | Zuordnung                 | Kalkulation                                    |
+| --------------------------------------------------------- | ------------------------- | ---------------------------------------------- |
+| Gemeinsames Durchlaufmodell und Plattformgrundlagen       | Eigenentwicklung 0a       | Nach Abnahme anrechnen, Lücken einmal zuordnen |
+| Arbeitsbereiche, Mitgliedschaften und Einzelrechte        | Auftrag 0b                | Neu schätzen                                   |
+| Entwürfe, Versionen, Veröffentlichung und Linkaktivierung | Auftrag 0b                | Neu schätzen                                   |
+| Startschutz und Unterrichtsanpassungen                    | Auftrag 0b                | Neu schätzen                                   |
+| Gesamtexport je Arbeitsbereich und Ergebnisfristen        | Auftrag 0b                | Neu schätzen                                   |
+| Kapazitätsnachweis für 100 Klassen                        | Gesondertes Betriebspaket | Neu schätzen                                   |
+| Portalstart, Übungslizenzen und Verlagsstatistik          | Separate Optionen         | Einzeln schätzen                               |
+
 **Historische Kalkulation.** Die [Basis](#aufwandsschätzung-je-story) allein erfüllt die Abnahme für den Verlagsbetrieb noch nicht. Die folgenden Varianten bauen aufeinander auf. Jede Summe enthält die vorangehenden Leistungen bereits.
 
 | Umfang bei vollständiger Neulieferung                                             |   Spanne | Planwert | Abnahme                                                                                                  |
@@ -266,7 +278,7 @@ Bei der Erstveröffentlichung die Linkaktivierung separat autorisieren. Spätere
 
 **Auftragswiederholung (T82).** Vor dem ersten Senden eine Auftragskennung festlegen. Arbeitsbereich, Person, Quiz, Aktion, erwartete Revisionen, Quellfassung und bestätigte Auswahl an den Auftrag binden. Ergebnis-ID, Fassung und Zeigerwechsel gemeinsam festschreiben. Nach erneuter Rechteprüfung zuerst einen bereits abgeschlossenen Auftrag erkennen, erst bei neuen Aufträgen die erwarteten Versionen prüfen. Dasselbe Ergebnis auch bei späterem Zeigerwechsel zurückgeben, ohne erneut zu veröffentlichen. Geänderte Nutzdaten unter gleicher Kennung ablehnen. Nach Löschung oder Rechteentzug keine Inhalte zurückgeben oder wiederherstellen.
 
-**Drei Versionsstände (T77).** `revision` schützt nur das Entwurfsdokument. `publishedVersionId` bezeichnet den freigegebenen Inhalt einschließlich öffentlicher Metadaten. `policyRevision` schützt Linkstatus, Startschutz und erlaubte Anpassungen. Diese Richtlinie getrennt mit erwarteter Revision und passendem Einzelrecht aktualisieren. Nur Änderungen an autorisierten Feldern zulassen. Jede Änderung erhöht die Richtlinienrevision und gilt sofort für neue Starts. Die erste Veröffentlichung aktiviert den Link nur mit entsprechender Berechtigung und aktualisiert die Richtlinie atomar. Eine bereits gesetzte Sperre bleibt bestehen. Passwortrotation, Sperre und Rechteänderungen erfordern keine Veröffentlichung. Speichern eines Entwurfs verändert keine Richtlinie.
+**Drei Versionsstände (T77).** `revision` schützt nur das Entwurfsdokument. `publishedVersionId` bezeichnet den freigegebenen Inhalt einschließlich öffentlicher Metadaten. `policyRevision` schützt Linkstatus, Startschutz und erlaubte Anpassungen. Diese Richtlinie getrennt mit erwarteter Revision und passendem Einzelrecht aktualisieren. Nur Änderungen an autorisierten Feldern zulassen. Jede Änderung erhöht die Richtlinienrevision und gilt sofort für neue Starts. Die erste Veröffentlichung aktiviert den Link nur auf ausdrücklichen Wunsch mit entsprechender Berechtigung und aktualisiert die Richtlinie atomar. Eine bereits gesetzte Sperre bleibt bestehen. Passwortrotation, Sperre und Rechteänderungen erfordern keine Veröffentlichung. Speichern eines Entwurfs verändert keine Richtlinie.
 
 #### `PublisherQuiz`
 
@@ -451,7 +463,13 @@ Minimaler v1-Schnitt:
 
 **Statistik (11.5, T85–T86).** Erst nach Freigabe für Zweck, Rollen, Mindestgruppen und Löschung erfassen. Je Aufgabe alle bereitgestellten Durchläufe der Fassung, tatsächliche Öffnungen je Lauf, erreichte Teilnahmen, gültige Antworten und korrekte Antworten getrennt zählen. Einsatzquote auf bereitgestellte Läufe und Lösungsquote auf gültige bewertbare Antworten beziehen. Bei fehlendem Nenner keine Quote bilden. Distraktoren und sicher falsche Antworten mit eigener Bezugszahl ausweisen. R1, R2 und Transfer sowie tatsächliche Timer einschließlich Abweichung vom Original trennen. Bei anderer Inhaltsversion, Bewertungsregel oder Schwierigkeit eine eigene Reihe beginnen. Mindestgröße und Differenzschutz auch über Filter und Exporte anwenden. Nach Ergebnisfrist ausschließlich eigens freigegebene Gruppenaggregate ohne Personen- oder Laufkennungen bis zur vereinbarten Löschung aufbewahren. Rohdaten unterliegen weiterhin den 24-/25-Stunden-Regeln einschließlich Hold.
 
+**Getrennter Statistikbestand (T89–T90).** Die 24-/25-Stunden-Fristen ab `QuizRun.endedAt` gelten für Rohdaten und alle durchlaufbezogenen Projektionen einschließlich M5. Für 11.5 nur bei gesondertem Auftrag und gültiger Freigabe vor Ende des Ergebniszugriffs ausreichend große, gegen Differenzbildung geschützte Gruppenwerte ohne Personen- oder Laufkennungen bilden. Getrennt speichern und zum eigenen Löschtermin entfernen. Ohne Freigabe keine Bildung oder Speicherung. Bei Widerruf auf allen Replikaten sofort Bildung, Abruf und Export sperren, betroffene Aggregate samt Caches löschen und nach Restore nicht neu erzeugen. Ein dokumentierter Hold verschiebt nur die physische Löschung erfasster Originaldaten und gewährt keinen Statistikzugriff.
+
 **Getrennte Zugänge (T87–T88).** Portalstart (11.6a) mit kurzlebigem, widerrufbarem Nachweis für Quiz, Ziel und Zweck liefern. Lizenzierte Übung (11.6b) bei jedem Abruf unabhängig auf Inhalt, Laufzeit und Widerruf prüfen. M4 bleibt der Standard. Bedarf und Pilotplanung (13.1), LTI-Kursstart (13.2), Deep Linking (13.3) und Rollen (13.4) getrennt außerhalb des Verlagsauftrags abnehmen. Keine Rechteübernahme zwischen Portal, Übung und LMS. Keine automatische Notenrückgabe.
+
+**Optionale Startmodi (T91–T92).** 11.6a ergänzt die Modi »nur Portal« und »Portal oder Passwort«. Nur im zweiten Fall ist das aktuelle Passwort eine eigenständige Alternative. Bei reinem Passwort- oder Token-Schutz genügt kein Portalnachweis. Aussteller, Ziel, Quiz, Zweck, Gültigkeitsfrist und Widerruf serverseitig prüfen. Unbekannte Modi und ungültige Nachweise ablehnen. Für jeden neuen Start auf beiden Apps einen aktiven Arbeitsbereich, eine veröffentlichte, weder archivierte noch gelöschte Vorlage und einen aktiven Link verlangen. Die Wiederherstellung bestätigter Starts nach T18 und T29 bleibt getrennt. `PORTAL_ONLY` und `PORTAL_OR_PASSWORD` erst mit 11.6a aktivieren. Auch beim Wechsel der Modi die Richtlinienrevision erhöhen.
+
+**Adresse und Aktivierung (T93–T94).** Vor der ersten Veröffentlichung darf die Kennung intern reserviert sein. Erst danach kann die berechtigte Redaktion die Adresse auch bei inaktivem Link für den Druck kopieren. Der Link bleibt zunächst aus, außer bei ausdrücklich angeforderter und separat autorisierter Aktivierung. Spätere Entwürfe ändern die öffentliche Fassung nicht. Im Archiv bleibt die Adresse sichtbar, der Start bis zur erneuten Freigabe gesperrt. Nach Löschung die Kennung weder anzeigen noch neu vergeben.
 
 **Lebenszyklus des Links.** Die zuständige Redaktion kann die Freigabe aufheben und für dieselbe Vorlage wieder einschalten. Eine Arbeitsbereichssperre blockiert alle zugehörigen Links, ohne die individuelle Einstellung zu überschreiben. Entsperren reaktiviert nur zuvor freigegebene Links. Beim Löschen die Kennung dauerhaft gegen Wiedervergabe reservieren, ohne das Quizdokument dafür aufzubewahren. Auch bei deaktiviertem Startschutz müssen `publisher.getLaunchInfo` und jeder neue Start den aktuellen Status prüfen. Gesperrte oder gelöschte Links liefern weder Quizmetadaten noch Startrecht. Veraltete Startseiten und Caches dürfen das auf keiner App umgehen. Bestehende Durchläufe und ihre Fristen bleiben unabhängig.
 
@@ -459,7 +477,7 @@ Oeffentlicher Ablauf:
 
 1. Lehrkraft oeffnet den Quizlink.
 2. Backend liefert Metadaten des Verlagsquiz ohne Frageninhalt.
-3. Falls Schutz aktiv ist, wird Passwort oder Token abgefragt.
+3. Den für den gewählten Modus erforderlichen Nachweis prüfen. Bei `NONE` entfällt dieser Schritt.
 4. Erlaubte Anpassungen vor dem Start anbieten. Bei einem neuen Start prüft der Server Arbeitsbereich, Veröffentlichung, Link und Startschutz vor der Anlage. Für die Wiederherstellung gilt Abschnitt 1.4.
 
 Auf einer Instanz mit aktiviertem Instanz-Gate genuegt die Freigabe am Verlagslink fuer dieses Quiz. Bei `NONE` genügt ein aktiver Link eines aktiven Arbeitsbereichs mit veröffentlichter Fassung. Bei `PASSWORD` oder `TOKEN` ist der konfigurierte Nachweis auch bei vorhandener Instanzfreigabe erforderlich. Jeder weitere Start derselben Verlagsvorlage folgt erneut ihrem Startschutz, auch wenn bereits eine Live-Kopie existiert. Freie Uploads und Live-Starts pruefen die Instanzfreigabe gemaess ADR-0037. Für Pflege und Veröffentlichung gelten getrennte Mitgliedschaftsrechte.
@@ -533,7 +551,7 @@ T55 gilt bei Integration der Sichtbarkeit nach 2.5a auch für M5. Verborgene Hä
 
 T45–T48 gehören zu gesonderten Lieferungen. Bei 2.9a müssen alte Aufträge auch nach Löschung gesperrt bleiben und geänderte Freigabeoptionen eine neue Autorisierung erfordern. T47 prüft die begrenzte persönliche Lesephase ohne Fristneustart. T48 prüft den Vorrang von Fehlern und »Noch üben« im lokalen Tagesplan. Diese Wege erweitern keine Verlagsrechte.
 
-Die [Testmatrix zu Story 2.9](STORY-2.9-IMPLEMENTATION-PLAN.md#testmatrix) enthält T01–T88. Neben T13 betreffen T16–T20 und T24 die jeweiligen Verlagswege. T15, T21 und T22 erst bei gesondert beauftragtem asynchronem Betrieb prüfen, T23 ausschließlich bei eigenen Übungspaketen. T25, T27, T31–T32, der Einpersonenfall von T33 und T37–T39 gelten bei späterer Integration der entsprechenden Modi. Dann die [Wertungsregeln](STORY-2.9-IMPLEMENTATION-PLAN.md#wertung-async) einschließlich Feedbackschutz, Gleichstand und unveränderter Serie bei unbewerteten Timeouts beachten. Bei gesperrtem verzögertem Feedback nur neutral bestätigen, ohne Bonussignal. Erst Punkte berechnen, dann bei Gleichstand vergleichbare Zeiten prüfen. Aufgaben erst mit gespeicherter Öffnung oder gemäß freigegebener Lesephase liefern. Nach Timeout jede Folgefolie ohne Timer einzeln bestätigen. Die eigene Freigabe für Folien im Verlagsformat bleibt erforderlich. Bei Epic 11 die vorhandenen Wege prüfen und den Nachweis für die spätere Abnahme wiederverwenden. Bei jedem neuen Weg dessen Rechteprüfung ergänzen. Der Mischlasttest von 2.9 mit 500 Clients hinter gemeinsamem NAT auf zwei Apps, die Verlagslastregression aus Fall 4 und der Kapazitätsnachweis für 100 Quizze mit je 30 Lernenden und einer Lehrkraft auf sechs App-Prozessen haben unterschiedliche Lastprofile und eigene Ergebnisse.
+Die [Testmatrix zu Story 2.9](STORY-2.9-IMPLEMENTATION-PLAN.md#testmatrix) enthält T01–T96. T93–T94 gehören zum Kern, T89–T90 zur Statistik und T91–T92 zum Portal. T95–T96 sichern die Abgrenzung zu persönlichen Paketen. Ohne gesonderte Offline- und Übertragungsrechte keine Verlagsinhalte auf ein neues Gerät übernehmen. Neben T13 betreffen T16–T20 und T24 die jeweiligen Verlagswege. T15, T21 und T22 erst bei gesondert beauftragtem asynchronem Betrieb prüfen, T23 ausschließlich bei eigenen Übungspaketen. T25, T27, T31–T32, der Einpersonenfall von T33 und T37–T39 gelten bei späterer Integration der entsprechenden Modi. Dann die [Wertungsregeln](STORY-2.9-IMPLEMENTATION-PLAN.md#wertung-async) einschließlich Feedbackschutz, Gleichstand und unveränderter Serie bei unbewerteten Timeouts beachten. Bei gesperrtem verzögertem Feedback nur neutral bestätigen, ohne Bonussignal. Erst Punkte berechnen, dann bei Gleichstand vergleichbare Zeiten prüfen. Aufgaben erst mit gespeicherter Öffnung oder gemäß freigegebener Lesephase liefern. Nach Timeout jede Folgefolie ohne Timer einzeln bestätigen. Die eigene Freigabe für Folien im Verlagsformat bleibt erforderlich. Bei Epic 11 die vorhandenen Wege prüfen und den Nachweis für die spätere Abnahme wiederverwenden. Bei jedem neuen Weg dessen Rechteprüfung ergänzen. Der Mischlasttest von 2.9 mit 500 Clients hinter gemeinsamem NAT auf zwei Apps, die Verlagslastregression aus Fall 4 und der Kapazitätsnachweis für 100 Quizze mit je 30 Lernenden und einer Lehrkraft auf sechs App-Prozessen haben unterschiedliche Lastprofile und eigene Ergebnisse.
 
 Im Abnahmeprotokoll Image-Digest, Topologie, betroffene Upstreams, Testdatenumfang und Ergebnis je Prüffall festhalten. Protokoll und Testartefakte vor der Weitergabe um Zugangsdaten bereinigen. Die relevanten Vertrags-, Browser- und Deploy-Checks stehen in der [Testdokumentation](../TESTING.md).
 
@@ -645,16 +663,16 @@ Ziel: neue, bestehende und importierte Verlagsquizze lassen sich in derselben UX
 
 Ziel: pro veröffentlichtem Verlagsquiz existiert ein direkter Link mit optionalem Passwort-/Token-Schutz. Lehrkraefte und Schueler:innen koennen einen laufenden Durchlauf wieder aufnehmen.
 
-| #   | Task                         | Beschreibung                                                                                       | Hauptorte                                    |
-| --- | ---------------------------- | -------------------------------------------------------------------------------------------------- | -------------------------------------------- |
-| 5.1 | Public-Link-Felder           | `publicLinkSlug`, `linkEnabled`, `policyRevision`, `launchAccessMode`, `launchSecretHash`          | `prisma/schema.prisma`                       |
-| 5.2 | Quizlink bereitstellen       | Freigabe und Versionsverlauf mit Wiederveröffentlichung umsetzen. Link erst nach Freigabe anzeigen | `quiz-list`, `quiz-preview`, Fassade         |
-| 5.3 | Oeffentliche Quiz-Metadaten  | Nur veröffentlichte Metadaten ohne Fragentext                                                      | `apps/backend/src/routers/publisher.ts`      |
-| 5.4 | Startschutz pruefen          | Passwort/Token serverseitig validieren                                                             | `apps/backend/src/routers/publisher.ts`      |
-| 5.5 | Live-Session aus Verlagsquiz | Gemeinsame Logik für Kopie und Start nutzen, Legacy-Historienabgleich im freien Upload belassen    | Backend-Helper + Router                      |
-| 5.6 | Quizwechsel absichern        | Host-Token, gegebenenfalls Instanzfreigabe sowie Lernkontext-Revision und Transaktion erhalten     | `apps/backend/src/routers/session.ts`        |
-| 5.7 | Parallele Starts und Retry   | Unabhängige Starts trennen, Wiederholungen und Teilfehler behandeln                                | Backend-Helper, Prisma und Integrationstests |
-| 5.8 | Wiedereinstieg anbinden      | Vorhandene Host-Wiederherstellung und teilnehmergebundenen Wiederbeitritt für Verlagsstarts nutzen | Session-Router, Host- und Teilnahme-UI       |
+| #   | Task                         | Beschreibung                                                                                                                       | Hauptorte                                    |
+| --- | ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------- |
+| 5.1 | Public-Link-Felder           | `publicLinkSlug`, `linkEnabled`, `policyRevision`, `launchAccessMode`, `launchSecretHash`                                          | `prisma/schema.prisma`                       |
+| 5.2 | Quizlink bereitstellen       | Freigabe und Versionsverlauf mit Wiederveröffentlichung umsetzen. Adresse ab Veröffentlichung anzeigen, Start gesondert aktivieren | `quiz-list`, `quiz-preview`, Fassade         |
+| 5.3 | Oeffentliche Quiz-Metadaten  | Nur veröffentlichte Metadaten ohne Fragentext                                                                                      | `apps/backend/src/routers/publisher.ts`      |
+| 5.4 | Startschutz pruefen          | Passwort/Token serverseitig validieren                                                                                             | `apps/backend/src/routers/publisher.ts`      |
+| 5.5 | Live-Session aus Verlagsquiz | Gemeinsame Logik für Kopie und Start nutzen, Legacy-Historienabgleich im freien Upload belassen                                    | Backend-Helper + Router                      |
+| 5.6 | Quizwechsel absichern        | Host-Token, gegebenenfalls Instanzfreigabe sowie Lernkontext-Revision und Transaktion erhalten                                     | `apps/backend/src/routers/session.ts`        |
+| 5.7 | Parallele Starts und Retry   | Unabhängige Starts trennen, Wiederholungen und Teilfehler behandeln                                                                | Backend-Helper, Prisma und Integrationstests |
+| 5.8 | Wiedereinstieg anbinden      | Vorhandene Host-Wiederherstellung und teilnehmergebundenen Wiederbeitritt für Verlagsstarts nutzen                                 | Session-Router, Host- und Teilnahme-UI       |
 
 **Akzeptanz fuer Phase 5**
 
@@ -699,7 +717,9 @@ Ziel: arbeitsbereichsbezogener Export der Quizdokumente, fristgebundener CSV-Erg
 
 ---
 
-## Aufwandsschätzung je Story
+<a id="aufwandsschätzung-je-story"></a>
+
+## Aufwandsschätzung je Story · Historischer Planungsstand vor M7–M12
 
 Historischer Stand vor M7–M12. Die Schätzung setzt die damalige erste Ausbaustufe mit JSON, bestehendem Quiz-Editor, stabilem Link, optionalem Startschutz und manuellem Gesamtexport voraus. Sie enthält Implementierung, Lokalisierung, Tests und die technische Abnahme mit zwei Apps. Gemeinsame Änderungen am Backend und der gemeinsame Staging-Lauf sind in der Summe einmal enthalten.
 
@@ -713,7 +733,9 @@ Historischer Stand vor M7–M12. Die Schätzung setzt die damalige erste Ausbaus
 
 Die vorliegende Basis umfasst den Replikatwechsel und den Lastvergleich mit zwei Apps. Excel, Audio und Video sowie eine Exportschnittstelle sind optionale Angebotspositionen mit eigener Schätzung.
 
-### Zusätzliche Arbeitspakete
+<a id="zusätzliche-arbeitspakete"></a>
+
+### Zusätzliche Arbeitspakete · Historischer Planungsstand vor M7–M12
 
 Die folgenden historischen Planungsspannen ergänzen die damalige Basis. Das gemeinsame Durchlaufmodell ist eine Voraussetzung für beide Projekte. Die 8–14 PT (Planwert 11 PT) einschließlich Migration und Rollback genau einmal zuordnen. Bei einem früheren Start von Epic 11 die Lieferung hier vereinbaren. Bei bereits abgenommenem Modell dessen Vertrags- und Migrationstests übernehmen und nur verbleibende Anpassungen kalkulieren. Die [Aufwandsschätzung für Story 2.9](STORY-2.9-IMPLEMENTATION-PLAN.md#aufwandsschätzung) setzt diese Vorleistung voraus.
 

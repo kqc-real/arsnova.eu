@@ -52,6 +52,12 @@ Die Kennbuchstaben ergänzen die bisherigen Vorhabennummern. Die [Entscheidungen
 
 **H · Unterricht und Rechte.** Lehrkräfte können die laufbezogene Auswahl, Reihenfolge, Zeit- und Präsentationsoptionen im freigegebenen Rahmen anpassen. Bei geänderter Fassung oder Richtlinie die Auswahl neu bestätigen lassen. Die Statistik trennt Bereitstellung, tatsächlichen Einsatz, Reichweite, Antworten und Erfolg nach Fassung, Zeitbedingungen und Messart. Eine spätere Ergänzung eigener Fragen, geschützte Übungen, externe Startnachweise und eine verlagsweite Aufgabenstatistik sind getrennte Entscheidungen. Der Ergebniszugang endet weiterhin nach 24 Stunden, die Löschung erfolgt spätestens nach 25 Stunden vorbehaltlich Hold.
 
+**Vom Druck zum Start.** Nach der Veröffentlichung kann die Redaktion die Adresse für den QR-Code kopieren. Erst die separat autorisierte Aktivierung öffnet den Zugang. Im Kern gelten offener Start, Passwort oder Quiztoken. Optional kommen »nur Portal« und »Portal oder Passwort« hinzu. Keine Variante umgeht Sperren oder Archivierung.
+
+**Ergebnisdaten und Statistik.** Die Verlagsfristen umfassen alle laufbezogenen Projektionen. Nur vorab genehmigte, ausreichend große und gegen Rückschlüsse geschützte Gruppenwerte ohne Personen- oder Laufbezug haben eine eigene Löschfrist. Widerruf stoppt Bildung und Nutzung und löst die Löschung dieser Werte aus.
+
+**Gerätewechsel.** Dauerhaft freigegebene, bewusst gespeicherte eigene Pakete bleiben nach Sessionlöschung offline im bisherigen Umfang übertragbar. Bei reinem Online-Zugang ist nur zulässiger Fortschritt übertragbar. Eine Übungslizenz allein erlaubt keine Verlagskopie.
+
 **I · Lernplattformen.** [Epic 13](Backlog.md#lms-13) beginnt mit Bedarf und Pilotplanung (13.1). Nach Bestätigung folgen der Kursstart über LTI 1.3 (13.2), Deep Linking (13.3) und rollenspezifische Einstiege (13.4). Der kontofreie Direktzugang bleibt erhalten. Der Verlagsauftrag setzt keine LMS-Anbindung voraus. Verlagsstatistik (11.5), Portalstart (11.6a) und Übungslizenz (11.6b) jeweils getrennt anbieten und abnehmen.
 
 **Nachweise für Vertrieb und Pilot.** Den [bestehenden Prüfbericht](docs/praktikum/ACCESSIBILITY-AUDIT-WCAG-2.2-AA.md) mit seinem Geltungsbereich verlinken. Neue Redaktions- und Lernwege gesondert nach WCAG 2.2 AA prüfen. Die [Referenzmessung mit 30 Klassen](docs/operations/TARGET-HOST-LOAD-2026-11-20.md) getrennt vom ausstehenden Nachweis für 100 Klassen mit 3.100 Personen ausweisen.
@@ -580,7 +586,7 @@ Die frühere Hotspot-Story bleibt wegen der offenen Barrierefreiheitsfragen gesc
 
 ## Abnahme über die Phasen hinweg
 
-Die [Testmatrix T01–T88](docs/implementation/STORY-2.9-IMPLEMENTATION-PLAN.md#testmatrix) enthält die vollständigen Abläufe und erwarteten Ergebnisse. Für einen Pilot die Fälle der jeweils beteiligten Stories gemeinsam prüfen.
+Die [Testmatrix T01–T96](docs/implementation/STORY-2.9-IMPLEMENTATION-PLAN.md#testmatrix) enthält die vollständigen Abläufe und erwarteten Ergebnisse. Für einen Pilot die Fälle der jeweils beteiligten Stories gemeinsam prüfen.
 
 | Fälle   | Beobachtbares Ergebnis                                                                                                                                                                             |
 | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -616,6 +622,10 @@ Die [Testmatrix T01–T88](docs/implementation/STORY-2.9-IMPLEMENTATION-PLAN.md#
 | T82–T84 | Veröffentlichungsauftrag wiederholen und veraltete Startvorschauen bei Versions- und Rechtewechsel abweisen.                                                                                       |
 | T85–T86 | Einsatzquoten und Vergleichbarkeit der optionalen Verlagsstatistik prüfen.                                                                                                                         |
 | T87–T88 | Portal, Übungslizenz und LMS-Start unabhängig autorisieren.                                                                                                                                        |
+| T89–T90 | Ergebnislöschung, eigene Statistikfrist und Widerruf auf beiden Apps prüfen.                                                                                                                       |
+| T91–T92 | Portalmodi und Sperren bei gültigem Nachweis prüfen.                                                                                                                                               |
+| T93–T94 | Adresse vorab drucken und unverändert aktivieren.                                                                                                                                                  |
+| T95–T96 | Dauerhafte Pakete und abgelaufene Online-Freigaben beim Gerätewechsel unterscheiden.                                                                                                               |
 
 ## Entscheidungen vor der jeweiligen Umsetzung
 

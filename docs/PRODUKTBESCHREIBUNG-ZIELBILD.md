@@ -228,11 +228,13 @@ Ein neues Smartphone soll den Lernplan übernehmen. Auf dem Tablet hat eine Stud
 
 Die App zeigt den Speicherstatus und den Zeitpunkt der letzten Sicherung. Auf Wunsch bittet sie den Browser, die Daten dauerhaft zu behalten. Auch bei installierter App kann das Gerät lokale Daten verlieren. Eine Sicherungsdatei lässt sich unabhängig von einem Konto oder der freiwilligen Synchronisation aufbewahren.
 
-| Was wird gesichert?       | Was lässt sich wieder nutzen?                                                                            |
-| ------------------------- | -------------------------------------------------------------------------------------------------------- |
-| Eigene Quizsammlung       | Aufgaben, Erklärungen, Lernzielbezüge und zulässige Medien. Die Vorschau weist auf fehlende Dateien hin. |
-| Freigegebene Übungspakete | Die für das eigene Gerät zugelassenen Inhalte. Eine Sicherung verlängert keine Online-Freigabe.          |
-| Persönlicher Lernstand    | Lernstufen, bisherige Versuche und Fälligkeiten zu den jeweiligen Aufgabenfassungen.                     |
+| Was wird gesichert?       | Was lässt sich wieder nutzen?                                                                                                                                 |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Eigene Quizsammlung       | Aufgaben, Erklärungen, Lernzielbezüge und zulässige Medien. Die Vorschau weist auf fehlende Dateien hin.                                                      |
+| Freigegebene Übungspakete | Dauerhaft erlaubte, bewusst gespeicherte Pakete mit zugelassenen Medien und Lösungen bleiben nach Sessionlöschung auch auf einem neuen Gerät offline nutzbar. |
+| Persönlicher Lernstand    | Lernstufen, bisherige Versuche und Fälligkeiten zu den jeweiligen Aufgabenfassungen.                                                                          |
+
+Bei reinem Online-Zugang lässt sich nur erlaubter Fortschritt übertragen. Die Sicherung enthält dann weder Aufgaben noch Lösungen oder Zugangsdaten. Sie erneuert keine Freigabe und verleiht keine zusätzlichen Rechte.
 
 ### Ersetzen oder zusammenführen
 
@@ -294,11 +296,11 @@ Eine Lehrerin öffnet den im Buch gedruckten QR-Code. Die Redaktion hat inzwisch
 
 Persönliche Konten öffnen den gemeinsamen Arbeitsbereich des Verlags. Die Administration vergibt Rechte für Bearbeitung, Veröffentlichung, Linkfreigabe und Export. Bei einem Personalwechsel bleiben die Vorlagen und Links im Verlag.
 
-| Aktion                       | Folge für den Unterricht                                                                                            |
-| ---------------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| Einen Entwurf speichern      | Die Redaktion kann weiterarbeiten. Das Lehrwerk führt weiterhin zur freigegebenen Fassung.                          |
-| Eine Fassung veröffentlichen | Neue Starts über den aktiven Link verwenden diese Fassung. Laufende Klassen behalten ihre Aufgaben.                 |
-| Den Startschutz ändern       | Ein neues Passwort oder Token gilt sofort für neue Starts, auch wenn die Redaktion gerade einen Entwurf bearbeitet. |
+| Aktion                       | Folge für den Unterricht                                                                                                                                       |
+| ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Einen Entwurf speichern      | Die Redaktion kann weiterarbeiten. Das Lehrwerk führt weiterhin zur freigegebenen Fassung.                                                                     |
+| Eine Fassung veröffentlichen | Die Adresse ist für den Druck kopierbar. Erst nach separater Aktivierung starten Klassen die veröffentlichte Fassung. Laufende Klassen behalten ihre Aufgaben. |
+| Den Startschutz ändern       | Ein neues Passwort oder Token gilt sofort für neue Starts, auch wenn die Redaktion gerade einen Entwurf bearbeitet.                                            |
 
 ### Was die Lehrkraft entscheidet
 
@@ -308,7 +310,9 @@ Der reguläre Ergebniszugriff endet 24 Stunden nach Quizende. Die Löschung folg
 
 ### Wo die Freigabe endet
 
-Der Verlagslink erlaubt keine private Kopie, abgeleitete Quiz oder Transferentwürfe, lokalen Vergleichsreihen, persönlichen Wiederholungen, Lernkarten, Selbststudiumslinks oder Offline-Pakete. Ein geschütztes Übungsangebot braucht eine eigene Lizenz. Ein Portalstart und eine verlagsweite Statistik mit freigegebenen Gruppenwerten sind weitere unabhängige Optionen.
+Der Verlagslink erlaubt weder private Kopien, Ableitungen und lokale Vergleiche noch Wiederholungen, Lernkarten oder Selbststudium. Übungslizenzen schließen Offline-Kopien und Gerätewechsel nur bei ausdrücklicher Freigabe ein. Für Portalstarts wählt der Verlag zwischen »nur Portal« und »Portal oder Passwort«. Sperren gelten weiterhin.
+
+Nur gesondert genehmigte, gegen Rückschlüsse geschützte Gruppenwerte ohne Personen- oder Durchlaufbezug haben eine eigene Löschfrist. Widerruf beendet Erhebung und Nutzung und löst die Löschung aus.
 
 ---
 

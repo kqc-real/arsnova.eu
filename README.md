@@ -55,6 +55,8 @@ Die [Roadmap](./ROADMAP.md) führt von der Live-Abstimmung über die Nachbesprec
 | [3 · Weiterlernen](./ROADMAP.md#phase-3)  | Lernstände freiwillig lokal speichern, auf ein anderes Gerät mitnehmen und mit Lernkarten in wachsenden Abständen üben.                                                     |
 | [4 · Selbststudium](./ROADMAP.md#phase-4) | Quiz mit Informationsfolien ergänzen und befristet außerhalb einer Live-Session freigeben. Bei Bedarf weitere Workshopformate wie Rangfolgen und Punkteverteilung erproben. |
 
+**Drei Lernformen für dasselbe Quiz.** Heute führt die Lehrkraft die Klasse gemeinsam durch das Quiz. In [Phase 1](./ROADMAP.md#phase-1) sollen Lernende innerhalb der laufenden Session im eigenen Tempo arbeiten können. Persönliche Zeitlimits folgen als eigene Ausbaustufe. In [Phase 4](./ROADMAP.md#phase-4) können Lehrende das Quiz für einen begrenzten Zeitraum zum Selbststudium außerhalb der Session freigeben.
+
 Für den Verlagsbereich ist die **Beauftragung im Januar 2027** vorgesehen. Ein Pilot zum Kursstart über LTI 1.3 hängt vom Bedarf der Einrichtungen ab. Der direkte Beitritt ohne Konto bleibt erhalten.
 
 | Produktbeschreibungen zum geplanten Ausbau | Online lesen                                                           | PDF                                                                       |
