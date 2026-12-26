@@ -447,9 +447,19 @@ async function words({ client, db }) {
         idempotencyKey: randomUUID(),
       })
     ).question;
+  const pending = await ask('NICHT FREIGEGEBEN');
+  await db.query(`UPDATE "QaQuestion" SET status='PENDING' WHERE id=$1`, [pending.id]);
   const pub = await ask('Maske Wolke');
   const deleted = await ask('ENTFERNT');
   await host.qa.moderate.mutate({ sessionCode: A.code, questionId: deleted.id, action: 'DELETE' });
+  const separate = {
+    sessionId: A.sessionId,
+    moderatorView: true,
+    channelExport: true,
+    sort: 'TIME',
+    statuses: ['DELETED', 'PENDING'],
+  };
+  await reject(client(0).qa.list.query(separate), 'UNAUTHORIZED');
   const both = { ...ref(A), includeQa: true };
   const visible = await other.session.getExportData.query(both);
   assert.equal(visible.qaQuestions.length, 1);
@@ -504,6 +514,9 @@ async function words({ client, db }) {
     await reject(p.session.getPersonalResult.query(member(A, user)), 'FORBIDDEN');
     await reject(p.session.getHasSubmittedFeedback.query(member(A, user)), 'FORBIDDEN');
     await reject(p.session.submitSessionFeedback.mutate(review(A, user)), 'FORBIDDEN');
+    const channel = (await h.qa.list.query(separate)).questions;
+    assert.equal(channel.length, 1);
+    assert.ok(channel[0].text.includes('Wolke') && !channel[0].text.includes('Maske'));
     assert.deepEqual((await h.session.getLiveFreetext.query(ref(B))).responses, ['Eisberg']);
     assert.ok(
       (

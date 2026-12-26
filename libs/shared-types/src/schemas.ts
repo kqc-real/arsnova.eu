@@ -154,6 +154,11 @@ export type TeamNames = z.infer<typeof TeamNamesSchema>;
 
 export const QaQuestionStatusEnum = z.enum(['PENDING', 'ACTIVE', 'PINNED', 'ARCHIVED', 'DELETED']);
 export type QaQuestionStatus = z.infer<typeof QaQuestionStatusEnum>;
+export const QA_CHANNEL_EXPORT_STATUSES = [
+  'ACTIVE',
+  'PINNED',
+  'ARCHIVED',
+] as const satisfies readonly QaQuestionStatus[];
 
 export const QaQuestionSortModeEnum = z.enum(['TOP', 'BEST', 'CONTROVERSIAL', 'TIME']);
 export type QaQuestionSortMode = z.infer<typeof QaQuestionSortModeEnum>;
@@ -7215,6 +7220,8 @@ export type QaQuestionsInvalidationDTO = z.infer<typeof QaQuestionsInvalidationD
 /** Host-/Teilnehmer-Seitengrößen; siehe QA_LIST_PAGE_SIZE_OPTIONS weiter oben. */
 
 export const GetQaQuestionsInputSchema = z.object({
+  /** Separate Host-CSV, mit eigener Kanalfrist im Durchlaufvertrag. */
+  channelExport: z.literal(true).optional(),
   sessionId: z.uuid(),
   participantId: z.uuid().optional(),
   moderatorView: z.boolean().optional().default(false),

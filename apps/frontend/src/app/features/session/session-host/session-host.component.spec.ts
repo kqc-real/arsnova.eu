@@ -20,6 +20,7 @@ import type {
   QaQuestionsListDTO,
   QaSummaryRuntimeCompatibleDTO,
   QuickFeedbackResult,
+  SessionInfoDTO,
   SessionConfidenceSummaryDTO,
   SessionLearningObjectiveDTO,
 } from '@arsnova/shared-types';
@@ -30144,6 +30145,56 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
       expect(planButton!.getAttribute('aria-busy')).not.toBe('true');
       expect(planButton!.disabled).toBe(false);
       fixture.destroy();
+    });
+
+    it('T49 exportiert im gebundenen Raum nur freigegebene Kanalbeiträge', async () => {
+      const fixture = setup();
+      fixture.detectChanges();
+      await fixture.whenStable();
+      const host = fixture.componentInstance;
+      host.session.set({
+        ...defaultSession,
+        quizRunId: '21111111-1111-4111-8111-111111111111',
+      } as SessionInfoDTO);
+      const save = vi
+        .spyOn(
+          host as unknown as { downloadCsvExport: (rows: string[], filename: string) => void },
+          'downloadCsvExport',
+        )
+        .mockImplementation(() => undefined);
+      const question = pendingCompassQuestion();
+      qaListQueryMock.mockResolvedValue([
+        question,
+        { ...question, status: 'ACTIVE', text: 'Sichtbarer Beitrag' },
+        { ...question, status: 'DELETED', text: 'Geloeschter Beitrag' },
+      ]);
+      try {
+        await host.exportQaQuestionsCsv();
+        expect(save).toHaveBeenCalledOnce();
+        const lines = save.mock.calls[0][0];
+        expect(lines).toHaveLength(2);
+        expect(lines[1]).toContain('Sichtbarer Beitrag');
+        expect(qaListQueryMock).toHaveBeenCalledWith(
+          expect.objectContaining({
+            moderatorView: true,
+            channelExport: true,
+            statuses: ['ACTIVE', 'PINNED', 'ARCHIVED'],
+          }),
+        );
+        qaListQueryMock.mockResolvedValue([question]);
+        await host.exportQaQuestionsCsv();
+        expect(save).toHaveBeenCalledOnce();
+        qaListQueryMock.mockResolvedValue([{ ...question, status: 'ACTIVE' }]);
+        const pending = host.exportQaQuestionsCsv();
+        expect(host.exportExporting()).toBe(true);
+        host.session.set(null);
+        await pending;
+        expect(save).toHaveBeenCalledOnce();
+        expect(host.exportExporting()).toBe(false);
+      } finally {
+        save.mockRestore();
+        fixture.destroy();
+      }
     });
 
     it('exportiert alle Q&A-Fragen als CSV mit den in der Host-UI sichtbaren Attributen', async () => {

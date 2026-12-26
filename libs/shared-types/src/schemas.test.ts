@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  GetQaQuestionsInputSchema,
   AnswerOptionRevealedDTOSchema,
   AnswerOptionStudentDTOSchema,
   JoinSessionInputSchema,
@@ -1528,4 +1529,15 @@ describe('Quiz-Datei-Import-Limits', () => {
     };
     expect(QuizExportSchema.safeParse(payload).success).toBe(true);
   });
+});
+
+it('T49 kennzeichnet den Kanalexport ausdrücklich und lässt alte Listen unverändert', () => {
+  const request = { sessionId: '11111111-1111-4111-8111-111111111111', moderatorView: true };
+  expect(GetQaQuestionsInputSchema.parse(request).channelExport).toBeUndefined();
+  expect(GetQaQuestionsInputSchema.parse({ ...request, channelExport: true }).channelExport).toBe(
+    true,
+  );
+  expect(GetQaQuestionsInputSchema.safeParse({ ...request, channelExport: 'true' }).success).toBe(
+    false,
+  );
 });
