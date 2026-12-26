@@ -219,6 +219,7 @@ import {
   type OrderingItemInput,
   type CategorizationCategoryInput,
   type CategorizationItemInput,
+  QA_CHANNEL_EXPORT_STATUSES,
   isQaChannelJoinable,
   GetSessionLearningObjectivesInputSchema,
   GetSessionLearningObjectivesOutputSchema,
@@ -376,6 +377,7 @@ import { answerOptionOrderBy } from '../lib/answerOptionOrder';
 import {
   assertSessionEffectivelyActive,
   buildSessionRetentionTimeline,
+  isQuizRunQaExportAllowed,
   computeExtendedSessionExpiration,
   computeInitialSessionExpiration,
   computeSessionQaClosesAt,
@@ -2902,14 +2904,9 @@ async function loadFinishedQuizSessionExportData(
 
   const qaWhere: Prisma.QaQuestionWhereInput = {
     sessionId: session.id,
-    status: { in: ['ACTIVE', 'PINNED', 'ARCHIVED'] },
+    status: { in: [...QA_CHANNEL_EXPORT_STATUSES] },
   };
-  if (
-    run &&
-    includeQa &&
-    (!run.qaEnabled || !run.qaClosesAt || getPostProcessingEndsAt(run.qaClosesAt) <= new Date())
-  )
-    throw deniedRun();
+  if (run && includeQa && !isQuizRunQaExportAllowed(run)) throw deniedRun();
   const [qaQuestionTotalCount, qaRows] =
     run && !includeQa
       ? ([0, []] as const)

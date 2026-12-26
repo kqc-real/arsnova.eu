@@ -247,6 +247,16 @@ export function getPostProcessingEndsAt(endedAt: Date): Date {
   return new Date(endedAt.getTime() + SESSION_POST_PROCESSING_DURATION_MS);
 }
 
+/** Separate and combined channel exports share the original channel deadline. */
+export function isQuizRunQaExportAllowed(
+  room: { qaEnabled: boolean; qaClosesAt: Date | null },
+  now = new Date(),
+): boolean {
+  return (
+    room.qaEnabled && room.qaClosesAt !== null && getPostProcessingEndsAt(room.qaClosesAt) > now
+  );
+}
+
 /** Berechnete Fristen; nur `endedAt` und ein optionaler Legal Hold werden gespeichert. */
 export function buildSessionRetentionTimeline(
   session: {

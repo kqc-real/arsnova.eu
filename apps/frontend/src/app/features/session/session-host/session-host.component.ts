@@ -212,6 +212,7 @@ import {
   prepareWordCloudAnalysisText,
   parseQaSummaryQuestionSourceId,
   isQaChannelJoinable,
+  QA_CHANNEL_EXPORT_STATUSES,
   QA_LIST_DEFAULT_PAGE_SIZE,
   QA_LIST_PAGE_SIZE_OPTIONS,
   qaQuestionTextVersion,
@@ -17717,8 +17718,10 @@ export class SessionHostComponent implements OnInit, OnDestroy {
     this.exportStatus.set(null);
     this.exportExporting.set(true);
 
+    const sessionId = this.session()?.id;
     try {
       const questions = await this.loadAllQaQuestionsForExport();
+      if (this.destroyRef.destroyed || sessionId !== this.session()?.id) return;
       if (questions.length === 0) {
         this.exportStatus.set($localize`:@@sessionQa.exportEmpty:Keine Fragen zum Exportieren.`);
         return;
@@ -17755,6 +17758,7 @@ export class SessionHostComponent implements OnInit, OnDestroy {
       this.exportStatus.set($localize`:@@sessionQa.exportDone:Q&A-CSV exportiert.`);
       this.dismissHostSteeringCallout();
     } catch (error) {
+      if (this.destroyRef.destroyed || sessionId !== this.session()?.id) return;
       if (this.isTrpcConflictError(error)) {
         this.exportStatus.set(
           $localize`:@@sessionQa.exportConflict:Der Export wurde abgebrochen, weil sich die Fragenwand während des Abrufs geändert hat. Bitte erneut versuchen.`,
@@ -17791,25 +17795,22 @@ export class SessionHostComponent implements OnInit, OnDestroy {
   private async loadAllQaQuestionsForExportSnapshot(sessionId: string): Promise<QaQuestionDTO[]> {
     const questions: QaQuestionDTO[] = [];
     let cursor: string | undefined;
-    const statuses: Array<QaQuestionDTO['status']> = [
-      'PENDING',
-      'ACTIVE',
-      'PINNED',
-      'ARCHIVED',
-      'DELETED',
-    ];
+    const statuses: Array<QaQuestionDTO['status']> = this.session()?.quizRunId
+      ? [...QA_CHANNEL_EXPORT_STATUSES]
+      : ['PENDING', 'ACTIVE', 'PINNED', 'ARCHIVED', 'DELETED'];
 
     for (let page = 0; page < 250; page += 1) {
       const snapshot = await trpc.qa.list.query({
         sessionId,
         moderatorView: true,
+        channelExport: true,
         sort: 'TIME',
         pageSize: 500,
         statuses,
         ...(cursor ? { cursor } : {}),
       });
       const pageQuestions = Array.isArray(snapshot) ? snapshot : snapshot.questions;
-      questions.push(...pageQuestions);
+      questions.push(...pageQuestions.filter((question) => statuses.includes(question.status)));
       const nextCursor = Array.isArray(snapshot) ? null : (snapshot.nextCursor ?? null);
       if (!nextCursor) {
         break;
