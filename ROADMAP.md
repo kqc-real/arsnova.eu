@@ -69,7 +69,8 @@ Die Kennbuchstaben ergänzen die bisherigen Vorhabennummern. Die [Entscheidungen
 ### Schutzregeln und Pilotentscheidungen
 
 - **[M13](Backlog.md#modell-m13) · Vertrauliche Auswertungen.** Ab fünf gültigen Teilnahmen pro Gruppe oder fünf Paaren prüfen, ob eine Ausgabe zulässig ist. Kleine Zellen und ableitbare Restwerte auch über Filter und Exporte unterdrücken. Öffentliche Live-Anzeigen und operative Warnungen separat behandeln (T98–T99).
-- **[M14](Backlog.md#modell-m14) · Eingriffe.** Redaktionelle Sperren verhindern neue Starts. Administrative Notfallsperren stoppen betroffene laufende Zugriffe sofort. Endgültige Löschung separat autorisieren. Ein Hold verschiebt nur die physische Löschung der erfassten Daten (T100).
+- **[M14](Backlog.md#modell-m14) · Eingriffe.** Redaktionelle Sperren verhindern neue Starts. Administrative Notfallsperren stoppen betroffene laufende Zugriffe sofort. Endgültige Löschung separat autorisieren. Ein Hold verschiebt nur die physische Löschung der erfassten Daten. Bei einer Sessionlöschung bleiben Vorlage und parallele Klassen unverändert. Auch im gemischten Raum nur die vom Hold erfassten Originaldaten isolieren (T100, T105–T106).
+- **[M15](Backlog.md#modell-m15) · Team-Modus.** Teams bleiben synchron. Self-Paced, Timeboxed und persönliches Weiterlernen sind Einzelangebote. Vor dem Wechsel ausdrücklich bestätigen lassen. Widersprüchliche Einstellungen auch bei Presets und Folgedurchläufen serverseitig abweisen (T107–T108).
 - **Lehre (T101).** Vor breitem Einsatz die alternative Wertung simulieren. Im Pilot 2.1 bei »Seriös« vorab auf die optionale Lernstandsauswertung hinweisen. Vergessene Aktivierungen und Zeit bis zum gespeicherten Folgequiz messen.
 - **Gerätewechsel (T102).** In Übersicht und Sicherung »Auf diesem Gerät gespeichert«, »Nur online bis [Datum]« und »Nur während der Sitzung« mit dem tatsächlich übertragbaren Umfang erklären. Vier von fünf Testpersonen sollen diesen korrekt vorhersagen.
 - **Mobile Formulare (T103).** Bei 320 CSS-Pixeln und geöffneter Tastatur Fehlerfokus und Restbudget sichtbar halten. Dynamische Änderungen gebündelt ansagen. Plus und Minus brauchen je mindestens 44 × 44 CSS-Pixel.
@@ -129,7 +130,7 @@ Die Roadmap beschreibt den didaktischen Nutzen und die empfohlene Reihenfolge. D
 - **Fragenwand.** Moderationsstatus, inhaltliche Antwort und Sichtbarkeit getrennt bestimmen. Eine beantwortete Frage kann sichtbar bleiben. Archivieren allein bestätigt keine Antwort.
 - **Herkunft und Freigabe.** Eine Teilnahme, eine befristete Online-Übung und die dauerhafte Herausgabe von Lösungen haben eigene Freigaben. Der Start eines Verlagsquiz erteilt kein Recht zur Übernahme in die lokale Sammlung.
 
-Die [Entscheidungen M1 bis M14](Backlog.md#modellentscheidungen-für-die-roadmap) beschreiben die Folgen für Altdaten, Zugriffe und Abnahme.
+Die [Entscheidungen M1 bis M15](Backlog.md#modellentscheidungen-für-die-roadmap) beschreiben die Folgen für Altdaten, Zugriffe und Abnahme.
 
 ## Zusammenarbeit mit dem Redaktionsbackend
 
@@ -143,7 +144,7 @@ Für Januar 2027 ist die Beauftragung des [Westermann-Redaktionsbackends](Backlo
 
 Ein Verlagslink eröffnet einen geschützten Live-Durchlauf. Der Link aus 4.1 führt zur eigenständigen Übung. Für die neuen Funktionen zunächst eigene Quiz zulassen. Bei Verlagsmaterial sind abgeleitete Quizkopien, Transferentwürfe aus der Vorlage, lokale Vergleichsreihen, Lernkarten, Übungspakete und eigene Veröffentlichungen gesperrt. Weitere Nutzungen verlangen eine ausdrückliche Produktentscheidung. Die regulären Verlags- und Ergebnisexporte bleiben im vereinbarten Umfang verfügbar.
 
-**Vergabe im Januar 2027.** Die [bisherige Kalkulation](docs/implementation/EPIC-11-IMPLEMENTATION-PLAN.md#vergabeumfang) dient nur dem Vergleich. Vor Auftrag M7–M12 nach Vorleistung, Pflichtumfang und Optionen neu schätzen und die gemeinsame Migration einmal abrechnen.
+**Vergabe im Januar 2027.** Die [Neukalkulation](docs/implementation/EPIC-11-IMPLEMENTATION-PLAN.md#vergabeumfang) trennt acht Pakete. Abgenommene Vorleistungen aus 0a nur einmal berücksichtigen. Vor Auftrag die Schätzspannen, Planwerte, Verantwortlichen und Abnahmen bestätigen. Die historischen Werte bleiben im Archiv. Bei geöffneter Vorschau auch für einen bislang offenen Link den aktuellen Startschutz prüfen. Bei Änderung ohne Neuanlage erneut autorisieren und bestätigen lassen (T111–T112).
 
 **Verlagslink.** Ein Link lässt sich deaktivieren und für dieselbe Vorlage wieder freigeben. Eine Sperre des Arbeitsbereichs verhindert neue Starts. Die Sperre einer einzelnen Person entzieht nur deren Zugang. Gelöschte Linkkennungen bleiben reserviert. Ein Passwortwechsel gilt für neue Starts. Nach verlorener Startantwort erhält nur die berechtigte Person mit gültigem Versuchsnachweis ihren bestehenden Durchlauf zurück. Laufende Quiz und Ergebnisfristen bleiben unverändert.
 
@@ -526,6 +527,8 @@ Vor der Herausgabe ausdrücklich erläutern, dass bereits übertragene Lösungen
 
 **Ziel.** Eine organisatorische Rückfrage kann vertraulich geklärt werden. Vorab die Rechteentscheidung aus 3.6 klären. Die öffentliche Antwortfunktion aus 1.3 und die verlässlich autorisierte Zuordnung zur fragenden Teilnahme bilden die Grundlage. Im ersten Umfang kann nur der ursprüngliche Host privat antworten.
 
+**Vertraulichkeit (T109–T110).** Nur ursprünglicher Host und autorisierte fragende Teilnahme lesen die private Antwort. Auch nach Veröffentlichung der Frage, Archivierung oder Replikatswechsel bleiben Inhalt und Metadaten vor anderen Rollen, Projektion, KI und allgemeinen Exporten verborgen. Alte Archive ohne Antwort bleiben fachlich offen.
+
 **Ablauf.** Bei einer noch ungeprüften Frage »Privat antworten« anbieten. Vor dem Senden den Empfängerkreis ausdrücklich anzeigen. Die fragende Person liest die Antwort unter »Meine Fragen«. Eine spätere Freigabe des Fragetexts erfordert eine eigene Bestätigung. Dabei bleibt die private Antwort privat. Für eine öffentliche Antwort ist ein neuer Entwurf erforderlich.
 
 **Umsetzung.** Den privaten Inhalt separat speichern und ausschließlich über autorisierte Einzelabrufe oder entsprechend geschützte Ereignisse zustellen. Im ersten Umfang lesen nur die fragende Teilnahme und der ursprüngliche Host die Antwort. Eine spätere Zusatzfreigabe erfordert eine gesonderte Entscheidung. Öffentliche DTOs, Projektion, Zusammenfassungen, Suchindizes, Logs und allgemeine Exporte dürfen keinen Antworttext enthalten. Löschfrist und Grenzen der Wiederherstellung bei verlorenem Teilnahmezugang vor dem Senden erklären.
@@ -598,7 +601,7 @@ Die frühere Hotspot-Story bleibt wegen der offenen Barrierefreiheitsfragen gesc
 
 ## Abnahme über die Phasen hinweg
 
-Die [Testmatrix T01–T104](docs/implementation/STORY-2.9-IMPLEMENTATION-PLAN.md#testmatrix) enthält die vollständigen Abläufe und erwarteten Ergebnisse. Für einen Pilot die Fälle der jeweils beteiligten Stories gemeinsam prüfen.
+Die [Testmatrix T01–T112](docs/implementation/STORY-2.9-IMPLEMENTATION-PLAN.md#testmatrix) enthält die vollständigen Abläufe und erwarteten Ergebnisse. Für einen Pilot die Fälle der jeweils beteiligten Stories gemeinsam prüfen.
 
 | Fälle     | Beobachtbares Ergebnis                                                                                                                                                                             |
 | --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -641,6 +644,10 @@ Die [Testmatrix T01–T104](docs/implementation/STORY-2.9-IMPLEMENTATION-PLAN.md
 | T97       | Übergabe und einmalige Kalkulation der Plattformleistungen.                                                                                                                                        |
 | T98–T100  | Kleine Gruppen, Differenzbildung und administrative Eingriffe.                                                                                                                                     |
 | T101–T104 | Lehrpilot, Gerätewechsel, mobile Bedienung und Verlagspilot.                                                                                                                                       |
+| T105–T106 | Sessionlöschung, Verlagsvorlage und teilweiser Hold.                                                                                                                                               |
+| T107–T108 | Teamkonflikte im Startdialog, bei Presets und Quizwechsel.                                                                                                                                         |
+| T109–T110 | Vertrauliche Antworten, Rollenwechsel und Altarchive.                                                                                                                                              |
+| T111–T112 | Geänderter Startschutz und konkurrierende Wiederholungen.                                                                                                                                          |
 
 ## Entscheidungen vor der jeweiligen Umsetzung
 

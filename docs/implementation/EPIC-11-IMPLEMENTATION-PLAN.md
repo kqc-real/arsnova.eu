@@ -66,7 +66,7 @@ Die Übersicht im Backlog zählt auch spätere Optionen. Für die Vergabe aussch
 
 ### Vergabeumfang im Januar 2027
 
-**Vergabe im Januar 2027.** Die bisherigen 35/55/63 PT und die rechnerischen Restwerte 44/52 PT dokumentieren den früheren Zuschnitt. Sie sind weder Angebot noch Budget für M7–M14. Vor Beauftragung je Zeile Lieferverantwortung, abgenommene Vorleistung mit Commit, offenen Umfang, zusätzliche PT mit Spanne und Abnahmetermin ausweisen. Gemeinsame Migration und Rücknahme einmal ansetzen.
+**Vergabe im Januar 2027.** Die [früheren Planwerte](#archiv-kalkulation) dienen nur dem historischen Vergleich. Vor Beauftragung die Lieferverantwortung, abgenommene Vorleistungen mit Commit, Restaufwand und Abnahmetermin je Paket bestätigen. Die gemeinsame Migration und Rücknahme einmal ansetzen.
 
 | Zuordnung nach [M7–M14](../../Backlog.md#modell-m7) | Pflichtumfang und Abnahme                                                                                                                                                                      | Getrennt ausweisen                                                                                                                                                                                                                                                                    |
 | --------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -74,29 +74,27 @@ Die Übersicht im Backlog zählt auch spätere Optionen. Für die Vergabe aussch
 | 0b · Redaktion                                      | F und G nach M9 und M10 mit T65–T68, H nach M12 mit T69–T70, zusätzlich T76–T77 und T82–T84. Veröffentlichung, Rückkehr, Mitgliedschaften, Export und Anpassungen in die Phasen 1–6 aufnehmen. | Vier-Augen-Freigabe, Lehrwerksbereiche, Zusatzfragen, Portal, Übung und Statistik einzeln kalkulieren. 11.5, 11.6a und 11.6b unabhängig anbieten. T71 und T85–T87 je beauftragter Option abnehmen.                                                                                    |
 | Betrieb und Integration                             | Neue Wege einschließlich Tastatur, Screenreader, Zoom und Mobilansicht nach WCAG 2.2 AA prüfen. 100 Klassen mit je 30 Lernenden und einer Lehrkraft auf sechs Apps separat nachweisen.         | Der [bisherige Audit](../praktikum/ACCESSIBILITY-AUDIT-WCAG-2.2-AA.md) und die [Messung mit 30 Klassen](../operations/TARGET-HOST-LOAD-2026-11-20.md) decken die neuen Ziele nicht ab. I als [Epic 13](../../Backlog.md#lms-13) mit T72 und T88 außerhalb des Verlagsauftrags führen. |
 
-**Kalkulationsgrundlage für Januar 2027.** Vor der Vergabe je Paket Leistung, Nachweis und Restaufwand festhalten. Die folgenden Beträge sind noch offen.
+### Vorläufige Neukalkulation in Personentagen
 
-| Leistung                                                  | Zuordnung                 | Kalkulation                                    |
-| --------------------------------------------------------- | ------------------------- | ---------------------------------------------- |
-| Gemeinsames Durchlaufmodell und Plattformgrundlagen       | Eigenentwicklung 0a       | Nach Abnahme anrechnen, Lücken einmal zuordnen |
-| Arbeitsbereiche, Mitgliedschaften und Einzelrechte        | Auftrag 0b                | Neu schätzen                                   |
-| Entwürfe, Versionen, Veröffentlichung und Linkaktivierung | Auftrag 0b                | Neu schätzen                                   |
-| Startschutz und Unterrichtsanpassungen                    | Auftrag 0b                | Neu schätzen                                   |
-| Gesamtexport je Arbeitsbereich und Ergebnisfristen        | Auftrag 0b                | Neu schätzen                                   |
-| Kapazitätsnachweis für 100 Klassen                        | Gesondertes Betriebspaket | Neu schätzen                                   |
-| Portalstart, Übungslizenzen und Verlagsstatistik          | Separate Optionen         | Einzeln schätzen                               |
+Interne Planungshypothese für Januar 2027. Die Werte beruhen auf dem beschriebenen Arbeitsumfang und müssen nach der Übergabe T97 mit dem Lieferteam validiert werden. Es liegen weder eine gemessene Liefergeschwindigkeit noch ein verbindliches Angebot vor. 11.4a und 11.4b sind Kalkulationspositionen innerhalb von Story 11.4.
 
-**Historische Kalkulation.** Die [Basis](#aufwandsschätzung-je-story) allein erfüllt die Abnahme für den Verlagsbetrieb noch nicht. Die folgenden Varianten bauen aufeinander auf. Jede Summe enthält die vorangehenden Leistungen bereits.
+| Paket und Lieferverantwortung                                  | Min. PT | Plan PT | Max. PT | Abhängigkeit und Abnahme                                                                                                                            |
+| -------------------------------------------------------------- | ------: | ------: | ------: | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 0a-Restaufwand · Plattformteam bis zur ausdrücklichen Übergabe |       0 |       0 |       0 | Basisszenario mit vollständig abgenommenen Vorleistungen. Durchlaufmodell, Migration, Rückfall, zwei Apps und T41–T44, T49–T54 laut T97 nachweisen. |
+| 11.1 · Auftragnehmer Backend                                   |       8 |      11 |      15 | Gemeinsame Zugänge und Redis. Konten, Mitgliedschaften, Einzelrechte, Widerruf auf beiden Apps nach T67–T68 und T76 prüfen.                         |
+| 11.2 · Auftragnehmer Redaktion                                 |      10 |      14 |      19 | Editor und Speichergrenze aus 0a, Rollen aus 11.1. Entwürfe, stabile IDs, Validierung und JSON-Import mit Versionskonflikten prüfen.                |
+| 11.3 · Auftragnehmer Redaktion und Live-Start                  |       9 |      13 |      17 | 11.2 und gemeinsamer Start. Versionen, Wiederveröffentlichung, Link, Druck und Aktivierung einschließlich T65–T66, T82 und T93–T94.                 |
+| 11.4a · Auftragnehmer Live-Start                               |       6 |       9 |      12 | 11.3. Startschutz, Anpassungen, konkurrierende Änderungen und Wiederherstellung nach T18, T29, T77, T83–T84 und T111–T112.                          |
+| 11.4b · Auftragnehmer Backend                                  |      10 |      14 |      19 | 0a, 11.1 und 11.3. Gesamtexport je Arbeitsbereich, Ergebnisfristen, Hold, Wiederanlauf und Löschgrenzen nach T36, T100, T105–T106.                  |
+| Qualitätssicherung · Testleitung des Auftragnehmers            |       5 |       7 |      10 | Integrierte Version 11.1–11.4. Barrierefreiheit, mobiles Gerät, Replikatswechsel, Lastregression und zusammenhängendes Abnahmeprotokoll.            |
+| Inbetriebnahme · Auftragnehmer mit Plattformbetrieb            |       4 |       6 |       9 | Abgenommener Kern. Betriebshandbuch, Rückfallprobe, Bereitstellung, Begleitung und Auswertung des Piloten T104.                                     |
+| **Basisszenario bei vollständiger Übergabe**                   |  **52** |  **74** | **101** | **Ohne zusätzliche Restleistung, externe Optionen oder Kapazitätspaket.**                                                                           |
 
-| Umfang bei vollständiger Neulieferung                                             |   Spanne | Planwert | Abnahme                                                                                                  |
-| --------------------------------------------------------------------------------- | -------: | -------: | -------------------------------------------------------------------------------------------------------- |
-| Redaktions- und Live-Start-Basis                                                  | 28–43 PT |    35 PT | Editor, Konten, Start, Vorlagenexport und Tests auf zwei Apps                                            |
-| Betriebsfähiger Funktionsumfang einschließlich Durchlaufmodell und Verlagsfristen | 43–69 PT |    55 PT | Zusätzlich Migration, Rollback, Ergebniszugriff bis 24 Stunden, Löschung bis 25 Stunden und Hold-Prüfung |
-| Gesamtumfang einschließlich Zielbetrieb                                           | 49–79 PT |    63 PT | Zusätzlich sechs App-Prozesse und Lastnachweis mit 100 parallelen Quizzen                                |
+**Rechenweg und Grenzen.** Pro Funktionspaket sind Umsetzung, Lokalisierung und funktionsnahe Tests enthalten. Der Planwert veranschlagt für 11.1 bis 11.4b jeweils 8, 10, 9, 6 und 10 PT Umsetzung sowie 3, 4, 4, 3 und 4 PT für Integration und Tests. Hinzu kommen einmalig 7 PT übergreifende Qualitätssicherung und 6 PT Inbetriebnahme. Die untere Spanne setzt direkte Wiederverwendung voraus, die obere berücksichtigt Nacharbeit an Schnittstellen, Rechtewechseln und Abnahmen. Die Spalten summieren Aufwand, keine Kalenderdauer. Redaktionelle Mitarbeit und Wartezeiten des Piloten separat einplanen.
 
-**Rechenbeispiel bei vollständiger Vorleistung für das Durchlaufmodell.** Sind die bisher mit 11 PT angesetzten Arbeiten vollständig abgenommen, verbleiben rechnerisch 44 PT für den betriebsfähigen Funktionsumfang (55 − 11) beziehungsweise 52 PT einschließlich Zielbetrieb (63 − 11). Der interne Aufwand in 0a bleibt Teil des Gesamtaufwands. Die 11 PT beziehen sich ausschließlich auf das gemeinsame Durchlaufmodell. Weitere Vorleistungen aus Editor und Startlogik anhand der betroffenen Story-Positionen gesondert bewerten. Die Beispielwerte sind vor der Vergabe neu zu prüfen.
+**Freigabebedingung.** Die Null in der ersten Zeile ist eine Annahme für den Vergleich. Vor Vertragsabschluss jede offene 0a-Leistung mit eigener Spanne, Planwert, Zuständigkeit und Termin aus T97 einsetzen. Für jede Spalte nur den tatsächlich an den Auftragnehmer übertragenen Rest zum Basisszenario addieren. Bei nicht bestätigten Vorleistungen oder fehlender Schätzung bleibt die Auftragssumme offen. Allgemeine Admin-Löschlogik genau einmal der Plattform zuordnen, in 11.4b nur die verlagsspezifische Integration ansetzen. Änderungen der Annahmen mit Datum und Freigabe dokumentieren.
 
-Für die Vergabe angeben, welche [Zusatzpakete](#zusätzliche-arbeitspakete) bereits abgenommen sind. Den gemeinsamen Unterbau nur einmal veranschlagen. Die Summen beruhen auf den vorhandenen Spannen. Vor Auftrag den Aufwand für die konkretisierten Linktests, den unabhängigen Sperrstand bei Restore sowie die Migration von Bonusnachweisen, Export, Historie und Quizbewertungen nach M5 bestätigen. Den Mehraufwand für T41–T44 und T49–T54 einschließlich M6 vor der Vergabe im Januar 2027 einmal im gemeinsamen Durchlaufmodell kalkulieren. Diese Präzisierungen sind noch nicht neu geschätzt. Story 2.9 und ihre Erweiterungen sind separat kalkuliert bzw. noch zu schätzen.
+**Separat kalkulieren.** Der Kapazitätsnachweis für 100 Klassen auf sechs Apps, Portalstart, Übungslizenzen, Verlagsstatistik, zusätzliche Importformate und Story 2.9 bleiben außerhalb des Basisszenarios. Die [Teamregel M15](../../Backlog.md#modell-m15) lässt den synchronen Kern unverändert.
 
 ---
 
@@ -392,6 +390,10 @@ Nach einem WLAN-Ausfall oder versehentlichen Schliessen des Browsers kehren Lehr
 
 ### 1.6 CSV-Ergebnisexport und Löschfrist
 
+**Administrative Sessionlöschung (9.2, M14, T105–T106).** `admin.deleteSession` beendet auch aktive Verlagsläufe sofort und entzieht auf beiden Apps die Zugriffe auf Sitzung, Kanäle und Ergebnisse. Alle Live-Kopien der Zielsession einschließlich `QuizRun`, Teilnahme-, Kanal- und Ergebnisdaten berücksichtigen. Keine Kaskade auf `PublisherQuiz`, Versionen, Link oder andere Klassen. Vom regulären Löschlauf eines einzelnen Durchlaufs unterscheiden.
+
+Den aktuellen Hold-Umfang innerhalb der Löschtransaktion gegen konkurrierende Änderungen sperren und erneut prüfen. Bei teilweise gehaltenem Lauf A nur die erfassten Originaldaten mit notwendigen Bezügen isolieren. Unabhängige Daten von B entfernen. Falls sich der Bestand nicht sicher trennen lässt, die physische Löschung zurückrollen, Zugriffe gesperrt halten und Klärung auslösen. Keine automatische Hold-Aufhebung. Teilbereinigung und Abschluss getrennt auditieren. Nach Aufhebung oder Ablauf fällige Reste wiederholbar bereinigen. Nach Restore vor Freigabe dieselben Sperren und Löschstände anwenden.
+
 Maßgeblich ist der unveränderliche Abschlusszeitpunkt des einzelnen Verlagsdurchlaufs. Die folgenden Grenzen gelten unabhängig vom Zustand des Raums und von Folgedurchläufen.
 
 - **Bis 24 Stunden nach Quizende.** Berechtigte Lehrkräfte können die Ergebnis-CSV aus dem Durchlauf erzeugen. Die Ergebnisansicht zeigt die konkrete Frist. Die gleiche Grenze gilt für bestehende reguläre Ergebnisansichten und weitere Ergebnisformate mit Daten dieses Durchlaufs. Dazu gehören persönliche Auswertungen, Ranglisten und Bonusdaten, Host-Daten über `getExportData`, PDF-Ergebnisberichte sowie Ergebniszugriffe aus der Quiz-Historie. Der Server prüft die Frist auf jedem dieser Pfade einschließlich Weitergabe aus einem Cache oder durch einen Exportjob. Ein zusammengesetzter Export kann nach Fristablauf keine Ergebnisdaten dieses Durchlaufs liefern. Der Export der Quizvorlagen aus dem Redaktionsaccount folgt weiterhin seinem eigenen Vertrag.
@@ -494,7 +496,8 @@ Oeffentlicher Ablauf:
 1. Lehrkraft oeffnet den Quizlink.
 2. Backend liefert Metadaten des Verlagsquiz ohne Frageninhalt.
 3. Den für den gewählten Modus erforderlichen Nachweis prüfen. Bei `NONE` entfällt dieser Schritt.
-4. Erlaubte Anpassungen vor dem Start anbieten. Bei einem neuen Start prüft der Server Arbeitsbereich, Veröffentlichung, Link und Startschutz vor der Anlage. Für die Wiederherstellung gilt Abschnitt 1.4.
+4. Erlaubte Anpassungen anbieten. Auch bei `NONE` Arbeitsbereich, Link, `publishedVersionId` und `policyRevision` in derselben Transaktion wie die Anlage prüfen. Bei zwischenzeitlichem Wechsel auf `PASSWORD`, `TOKEN` oder einen beauftragten Portalmodus den unbestätigten Start ohne Anlage abbrechen. Aktuellen Nachweis verlangen. Nach erfolgreicher Autorisierung die neue Vorschau mit weiterhin erlaubten Änderungen zeigen, entzogene Anpassungen kennzeichnen und erneut bestätigen lassen. Bei Abbruch oder falschem Nachweis bleibt der Start gesperrt (T111).
+5. Bei konkurrierenden Änderungen entscheidet die Reihenfolge der transaktionalen Prüfung und Anlage. War der Start bereits bestätigt, nur den ursprünglichen aktiven Lauf mit persönlichem Versuchsnachweis gemäß Abschnitt 1.4 und M14 wiederherstellen. Keine doppelte Anlage und kein Zugriff auf den nächsten Lauf (T112).
 
 Auf einer Instanz mit aktiviertem Instanz-Gate genuegt die Freigabe am Verlagslink fuer dieses Quiz. Bei `NONE` genügt ein aktiver Link eines aktiven Arbeitsbereichs mit veröffentlichter Fassung. Bei `PASSWORD` oder `TOKEN` ist der konfigurierte Nachweis auch bei vorhandener Instanzfreigabe erforderlich. Jeder weitere Start derselben Verlagsvorlage folgt erneut ihrem Startschutz, auch wenn bereits eine Live-Kopie existiert. Freie Uploads und Live-Starts pruefen die Instanzfreigabe gemaess ADR-0037. Für Pflege und Veröffentlichung gelten getrennte Mitgliedschaftsrechte.
 
@@ -567,7 +570,7 @@ T55 gilt bei Integration der Sichtbarkeit nach 2.5a auch für M5. Verborgene Hä
 
 T45–T48 gehören zu gesonderten Lieferungen. Bei 2.9a müssen alte Aufträge auch nach Löschung gesperrt bleiben und geänderte Freigabeoptionen eine neue Autorisierung erfordern. T47 prüft die begrenzte persönliche Lesephase ohne Fristneustart. T48 prüft den Vorrang von Fehlern und »Noch üben« im lokalen Tagesplan. Diese Wege erweitern keine Verlagsrechte.
 
-Die [Testmatrix zu Story 2.9](STORY-2.9-IMPLEMENTATION-PLAN.md#testmatrix) enthält T01–T104. T97, T100 und T104 gehören zur Übergabe und Kernabnahme. T98–T99 bei vertraulichen Analysen, insbesondere 11.5, prüfen. T101–T103 bleiben den jeweiligen Lern- und Eingabeformaten zugeordnet. T93–T94 gehören zum Kern, T89–T90 zur Statistik und T91–T92 zum Portal. T95–T96 sichern die Abgrenzung zu persönlichen Paketen. Ohne gesonderte Offline- und Übertragungsrechte keine Verlagsinhalte auf ein neues Gerät übernehmen. Neben T13 betreffen T16–T20 und T24 die jeweiligen Verlagswege. T15, T21 und T22 erst bei gesondert beauftragtem asynchronem Betrieb prüfen, T23 ausschließlich bei eigenen Übungspaketen. T25, T27, T31–T32, der Einpersonenfall von T33 und T37–T39 gelten bei späterer Integration der entsprechenden Modi. Dann die [Wertungsregeln](STORY-2.9-IMPLEMENTATION-PLAN.md#wertung-async) einschließlich Feedbackschutz, Gleichstand und unveränderter Serie bei unbewerteten Timeouts beachten. Bei gesperrtem verzögertem Feedback nur neutral bestätigen, ohne Bonussignal. Erst Punkte berechnen, dann bei Gleichstand vergleichbare Zeiten prüfen. Aufgaben erst mit gespeicherter Öffnung oder gemäß freigegebener Lesephase liefern. Nach Timeout jede Folgefolie ohne Timer einzeln bestätigen. Die eigene Freigabe für Folien im Verlagsformat bleibt erforderlich. Bei Epic 11 die vorhandenen Wege prüfen und den Nachweis für die spätere Abnahme wiederverwenden. Bei jedem neuen Weg dessen Rechteprüfung ergänzen. Der Mischlasttest von 2.9 mit 500 Clients hinter gemeinsamem NAT auf zwei Apps, die Verlagslastregression aus Fall 4 und der Kapazitätsnachweis für 100 Quizze mit je 30 Lernenden und einer Lehrkraft auf sechs App-Prozessen haben unterschiedliche Lastprofile und eigene Ergebnisse.
+Die [Testmatrix zu Story 2.9](STORY-2.9-IMPLEMENTATION-PLAN.md#testmatrix) enthält T01–T112. T105–T106 und T111–T112 gehören zur Kernabnahme. T107–T108 betreffen asynchrones Lernen, T109–T110 vertrauliche Antworten bei Lieferung von 8.4c. Auch in Verlagsräumen darf kein allgemeiner Export private Inhalte oder Metadaten enthalten. T97, T100 und T104 gehören zur Übergabe und Kernabnahme. T98–T99 bei vertraulichen Analysen, insbesondere 11.5, prüfen. T101–T103 bleiben den jeweiligen Lern- und Eingabeformaten zugeordnet. T93–T94 gehören zum Kern, T89–T90 zur Statistik und T91–T92 zum Portal. T95–T96 sichern die Abgrenzung zu persönlichen Paketen. Ohne gesonderte Offline- und Übertragungsrechte keine Verlagsinhalte auf ein neues Gerät übernehmen. Neben T13 betreffen T16–T20 und T24 die jeweiligen Verlagswege. T15, T21 und T22 erst bei gesondert beauftragtem asynchronem Betrieb prüfen, T23 ausschließlich bei eigenen Übungspaketen. T25, T27, T31–T32, der Einpersonenfall von T33 und T37–T39 gelten bei späterer Integration der entsprechenden Modi. Dann die [Wertungsregeln](STORY-2.9-IMPLEMENTATION-PLAN.md#wertung-async) einschließlich Feedbackschutz, Gleichstand und unveränderter Serie bei unbewerteten Timeouts beachten. Bei gesperrtem verzögertem Feedback nur neutral bestätigen, ohne Bonussignal. Erst Punkte berechnen, dann bei Gleichstand vergleichbare Zeiten prüfen. Aufgaben erst mit gespeicherter Öffnung oder gemäß freigegebener Lesephase liefern. Nach Timeout jede Folgefolie ohne Timer einzeln bestätigen. Die eigene Freigabe für Folien im Verlagsformat bleibt erforderlich. Bei Epic 11 die vorhandenen Wege prüfen und den Nachweis für die spätere Abnahme wiederverwenden. Bei jedem neuen Weg dessen Rechteprüfung ergänzen. Der Mischlasttest von 2.9 mit 500 Clients hinter gemeinsamem NAT auf zwei Apps, die Verlagslastregression aus Fall 4 und der Kapazitätsnachweis für 100 Quizze mit je 30 Lernenden und einer Lehrkraft auf sechs App-Prozessen haben unterschiedliche Lastprofile und eigene Ergebnisse.
 
 Im Abnahmeprotokoll Image-Digest, Topologie, betroffene Upstreams, Testdatenumfang und Ergebnis je Prüffall festhalten. Protokoll und Testartefakte vor der Weitergabe um Zugangsdaten bereinigen. Die relevanten Vertrags-, Browser- und Deploy-Checks stehen in der [Testdokumentation](../TESTING.md).
 
@@ -733,39 +736,6 @@ Ziel: arbeitsbereichsbezogener Export der Quizdokumente, fristgebundener CSV-Erg
 
 ---
 
-<a id="aufwandsschätzung-je-story"></a>
-
-## Aufwandsschätzung je Story · Historischer Planungsstand vor M7–M12
-
-Historischer Stand vor M7–M12. Die Schätzung setzt die damalige erste Ausbaustufe mit JSON, bestehendem Quiz-Editor, stabilem Link, optionalem Startschutz und manuellem Gesamtexport voraus. Sie enthält Implementierung, Lokalisierung, Tests und die technische Abnahme mit zwei Apps. Gemeinsame Änderungen am Backend und der gemeinsame Staging-Lauf sind in der Summe einmal enthalten.
-
-| Story                                     |       Spanne |  Planwert | Schwerpunkt                                                                                        |
-| ----------------------------------------- | -----------: | --------: | -------------------------------------------------------------------------------------------------- |
-| 11.1 · Personalisierte Redaktionsaccounts |       6–8 PT |      7 PT | Konten, Login, Redis-Sitzungen, Zugriff und Widerruf auf beiden Apps                               |
-| 11.2 · Quizverwaltung                     |      9–15 PT |     12 PT | Verlagsspeicher, getrennte Entwürfe, stabile Fragen-IDs und JSON-Austausch                         |
-| 11.3 · Veröffentlichung und Quizlink      |      7–11 PT |      9 PT | Gemeinsamer Live-Start, Historienkontext, Wiederholung, Quizwechsel und Lasttest paralleler Starts |
-| 11.4 · Startschutz und Gesamtexport       |       6–9 PT |      7 PT | Startschutz, Export je Konto, Abnahme des Deploy- und Rollbackpfads                                |
-| **Gesamt**                                | **28–43 PT** | **35 PT** | **Inklusive 4–6 PT für Replikatbetrieb und die zusätzlichen Backend-Vertragstests**                |
-
-Die vorliegende Basis umfasst den Replikatwechsel und den Lastvergleich mit zwei Apps. Excel, Audio und Video sowie eine Exportschnittstelle sind optionale Angebotspositionen mit eigener Schätzung.
-
-<a id="zusätzliche-arbeitspakete"></a>
-
-### Zusätzliche Arbeitspakete · Historischer Planungsstand vor M7–M12
-
-Die folgenden historischen Planungsspannen ergänzen die damalige Basis. Das gemeinsame Durchlaufmodell ist eine Voraussetzung für beide Projekte. Die 8–14 PT (Planwert 11 PT) einschließlich Migration und Rollback genau einmal zuordnen. Bei einem früheren Start von Epic 11 die Lieferung hier vereinbaren. Bei bereits abgenommenem Modell dessen Vertrags- und Migrationstests übernehmen und nur verbleibende Anpassungen kalkulieren. Die [Aufwandsschätzung für Story 2.9](STORY-2.9-IMPLEMENTATION-PLAN.md#aufwandsschätzung) setzt diese Vorleistung voraus.
-
-Vor Vergabe den Umfang der Verlagsfristen und des Sechs-App-Betriebs ausdrücklich festhalten. Die Basis allein deckt diese Anforderungen nicht ab. Für den empfohlenen stabilen Link die Revisionsbindung und den Startschutz bestätigen. JSON bleibt die Kalkulationsgrundlage. Excel, zusätzliche Medien und Exportschnittstellen separat anbieten.
-
-| Arbeitspaket                |       Spanne |  Planwert | Enthaltene Arbeiten                                                                                                                        |
-| --------------------------- | -----------: | --------: | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| Gemeinsames Durchlaufmodell |      8–14 PT |     11 PT | Durchlaufbindung und Migration für Quizwechsel, Antworten, Auswertung und Realtime über mehrere Durchläufe sowie Rollback und Regressionen |
-| Westermann-Ergebnisfristen  |      7–12 PT |      9 PT | Zugriff bis 24 Stunden, Löschung bis 25 Stunden, Legal Hold, Restore und Abnahme mit offenem Kanal und Folgedurchlauf                      |
-| Sechs-App-Zielprofil        |      6–10 PT |      8 PT | App- und Proxy-Konfiguration, gemeinsame Budgets, Einbindung des privaten Modellhosts und Kapazitätsnachweis für 100 Quizze                |
-| **Zusatzaufwand**           | **21–36 PT** | **28 PT** | **Planungsschätzung für die drei Arbeitspakete**                                                                                           |
-
----
-
 ## Empfohlene Datei- und Schnittstellenliste
 
 ### Backend
@@ -845,3 +815,52 @@ Empfehlung fuer v1:
 ## Umsetzungsempfehlung in einem Satz
 
 **Den Quiz-Editor mit getrennten Verlagsentwürfen und stabilen Fragen-IDs wiederverwenden, Verlagsstarts über die gemeinsamen Kernfunktionen ausführen und ihre Wirkung auf laufende Abstimmungen auf beiden App-Replikaten messen.**
+
+---
+
+<a id="archiv-kalkulation"></a>
+
+## Archiv · Frühere Kalkulation vor M7–M12
+
+Die folgenden Angaben dokumentieren frühere Annahmen. Für die Vergabe gilt ausschließlich die [aktuelle Kalkulationsgrundlage](#vergabeumfang).
+
+**Historische Kalkulation.** Die [Basis](#aufwandsschätzung-je-story) allein erfüllt die Abnahme für den Verlagsbetrieb noch nicht. Die folgenden Varianten bauen aufeinander auf. Jede Summe enthält die vorangehenden Leistungen bereits.
+
+| Umfang bei vollständiger Neulieferung                                             |   Spanne | Planwert | Abnahme                                                                                                  |
+| --------------------------------------------------------------------------------- | -------: | -------: | -------------------------------------------------------------------------------------------------------- |
+| Redaktions- und Live-Start-Basis                                                  | 28–43 PT |    35 PT | Editor, Konten, Start, Vorlagenexport und Tests auf zwei Apps                                            |
+| Betriebsfähiger Funktionsumfang einschließlich Durchlaufmodell und Verlagsfristen | 43–69 PT |    55 PT | Zusätzlich Migration, Rollback, Ergebniszugriff bis 24 Stunden, Löschung bis 25 Stunden und Hold-Prüfung |
+| Gesamtumfang einschließlich Zielbetrieb                                           | 49–79 PT |    63 PT | Zusätzlich sechs App-Prozesse und Lastnachweis mit 100 parallelen Quizzen                                |
+
+**Rechenbeispiel bei vollständiger Vorleistung für das Durchlaufmodell.** Sind die bisher mit 11 PT angesetzten Arbeiten vollständig abgenommen, verbleiben rechnerisch 44 PT für den betriebsfähigen Funktionsumfang (55 − 11) beziehungsweise 52 PT einschließlich Zielbetrieb (63 − 11). Der interne Aufwand in 0a bleibt Teil des Gesamtaufwands. Die 11 PT beziehen sich ausschließlich auf das gemeinsame Durchlaufmodell. Weitere Vorleistungen aus Editor und Startlogik anhand der betroffenen Story-Positionen gesondert bewerten. Die Beispielwerte sind vor der Vergabe neu zu prüfen.
+
+<a id="aufwandsschätzung-je-story"></a>
+
+### Aufwandsschätzung je Story · Historischer Planungsstand vor M7–M12
+
+Historischer Stand vor M7–M12. Die Schätzung setzt die damalige erste Ausbaustufe mit JSON, bestehendem Quiz-Editor, stabilem Link, optionalem Startschutz und manuellem Gesamtexport voraus. Sie enthält Implementierung, Lokalisierung, Tests und die technische Abnahme mit zwei Apps. Gemeinsame Änderungen am Backend und der gemeinsame Staging-Lauf sind in der Summe einmal enthalten.
+
+| Story                                     |       Spanne |  Planwert | Schwerpunkt                                                                                                         |
+| ----------------------------------------- | -----------: | --------: | ------------------------------------------------------------------------------------------------------------------- |
+| 11.1 · Personalisierte Redaktionsaccounts |       6–8 PT |      7 PT | Konten, Login, Redis-Sitzungen, Zugriff und Widerruf auf beiden Apps                                                |
+| 11.2 · Quizverwaltung                     |      9–15 PT |     12 PT | Verlagsspeicher, getrennte Entwürfe, stabile Fragen-IDs und JSON-Austausch                                          |
+| 11.3 · Veröffentlichung und Quizlink      |      7–11 PT |      9 PT | Gemeinsamer Live-Start, Historienkontext, Wiederholung, Quizwechsel und Lasttest paralleler Starts                  |
+| 11.4 · Startschutz und Gesamtexport       |       6–9 PT |      7 PT | Damals Startschutz und Export je Konto, heute Gesamtexport je Arbeitsbereich. Abnahme des Deploy- und Rollbackpfads |
+| **Gesamt**                                | **28–43 PT** | **35 PT** | **Inklusive 4–6 PT für Replikatbetrieb und die zusätzlichen Backend-Vertragstests**                                 |
+
+Die vorliegende Basis umfasst den Replikatwechsel und den Lastvergleich mit zwei Apps. Excel, Audio und Video sowie eine Exportschnittstelle sind optionale Angebotspositionen mit eigener Schätzung.
+
+<a id="zusätzliche-arbeitspakete"></a>
+
+### Zusätzliche Arbeitspakete · Historischer Planungsstand vor M7–M12
+
+Die folgenden historischen Planungsspannen ergänzen die damalige Basis. Das gemeinsame Durchlaufmodell ist eine Voraussetzung für beide Projekte. Die 8–14 PT (Planwert 11 PT) einschließlich Migration und Rollback genau einmal zuordnen. Bei einem früheren Start von Epic 11 die Lieferung hier vereinbaren. Bei bereits abgenommenem Modell dessen Vertrags- und Migrationstests übernehmen und nur verbleibende Anpassungen kalkulieren. Die [Aufwandsschätzung für Story 2.9](STORY-2.9-IMPLEMENTATION-PLAN.md#aufwandsschätzung) setzt diese Vorleistung voraus.
+
+Vor Vergabe den Umfang der Verlagsfristen und des Sechs-App-Betriebs ausdrücklich festhalten. Die Basis allein deckt diese Anforderungen nicht ab. Für den empfohlenen stabilen Link die Revisionsbindung und den Startschutz bestätigen. JSON bleibt die Kalkulationsgrundlage. Excel, zusätzliche Medien und Exportschnittstellen separat anbieten.
+
+| Arbeitspaket                |       Spanne |  Planwert | Enthaltene Arbeiten                                                                                                                        |
+| --------------------------- | -----------: | --------: | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| Gemeinsames Durchlaufmodell |      8–14 PT |     11 PT | Durchlaufbindung und Migration für Quizwechsel, Antworten, Auswertung und Realtime über mehrere Durchläufe sowie Rollback und Regressionen |
+| Westermann-Ergebnisfristen  |      7–12 PT |      9 PT | Zugriff bis 24 Stunden, Löschung bis 25 Stunden, Legal Hold, Restore und Abnahme mit offenem Kanal und Folgedurchlauf                      |
+| Sechs-App-Zielprofil        |      6–10 PT |      8 PT | App- und Proxy-Konfiguration, gemeinsame Budgets, Einbindung des privaten Modellhosts und Kapazitätsnachweis für 100 Quizze                |
+| **Zusatzaufwand**           | **21–36 PT** | **28 PT** | **Planungsschätzung für die drei Arbeitspakete**                                                                                           |
