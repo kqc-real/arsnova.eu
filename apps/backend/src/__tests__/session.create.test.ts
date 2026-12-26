@@ -10,6 +10,7 @@ const {
   initializeLearningObjectivesMock,
 } = vi.hoisted(() => ({
   prismaMock: {
+    freeQuizStartReplay: { findUnique: vi.fn(), create: vi.fn() },
     session: {
       findUnique: vi.fn(),
       findMany: vi.fn(),
@@ -17,6 +18,8 @@ const {
       update: vi.fn(),
     },
     quiz: {
+      create: vi.fn(),
+      findMany: vi.fn(),
       findUnique: vi.fn(),
     },
     team: {
@@ -37,6 +40,8 @@ vi.mock('../db', () => ({
 }));
 
 vi.mock('../lib/rateLimit', () => ({
+  checkQuizUploadAttemptRate: vi.fn().mockResolvedValue({ allowed: true }),
+  checkQuizUploadStorageRate: vi.fn().mockResolvedValue({ allowed: true }),
   checkSessionCreateRate: checkSessionCreateRateMock,
   shouldBypassSessionCreateRate: shouldBypassSessionCreateRateMock,
 }));
@@ -592,6 +597,50 @@ describe('session.create (Story 2.1a)', () => {
 
     expect(shouldBypassSessionCreateRateMock).toHaveBeenCalledWith('198.51.100.77');
     expect(checkSessionCreateRateMock).toHaveBeenCalledWith('198.51.100.77');
+  });
+
+  it('weist einen fremden Wiederholungsnachweis vor Anlage und Tokenausgabe zurück', async () => {
+    prismaMock.freeQuizStartReplay.findUnique.mockResolvedValueOnce({
+      requestHash: 'a'.repeat(64),
+      encryptedEnvelope: 'opaque',
+    });
+    await expect(
+      caller.create({
+        type: 'FREE_QUIZ',
+        operationId: crypto.randomUUID(),
+        retryProof: crypto.randomUUID(),
+        upload: {
+          name: 'Wolken',
+          sourceQuizId: QUIZ_ID,
+          historyScopeId: QUIZ_ID,
+          showLeaderboard: true,
+          allowCustomNicknames: true,
+          enableSoundEffects: false,
+          enableRewardEffects: true,
+          enableMotivationMessages: true,
+          enableEmojiReactions: false,
+          anonymousMode: false,
+          teamMode: false,
+          nicknameTheme: 'HIGH_SCHOOL',
+          questions: [
+            {
+              order: 0,
+              text: 'Was?',
+              type: 'SINGLE_CHOICE',
+              difficulty: 'EASY',
+              sourceQuestionId: crypto.randomUUID(),
+              answers: [
+                { text: 'Ja', isCorrect: true },
+                { text: 'Nein', isCorrect: false },
+              ],
+            },
+          ],
+        },
+      }),
+    ).rejects.toMatchObject({ code: 'UNAUTHORIZED' });
+    expect(prismaMock.quiz.create).not.toHaveBeenCalled();
+    expect(prismaMock.session.create).not.toHaveBeenCalled();
+    expect(createCredentialBoundHostTokenMock).not.toHaveBeenCalled();
   });
 
   it('legt bei zwei parallelen Starts derselben Sammlung nur eine Sitzung an', async () => {

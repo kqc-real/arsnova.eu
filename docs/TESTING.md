@@ -80,6 +80,22 @@ Workspace-spezifisch:
 
 `npm run typecheck -w @arsnova/backend` setzt ein gebautes `@arsnova/shared-types` (`libs/shared-types/dist`) voraus; das Root-Skript `npm run typecheck` baut die Libraries zuerst. Die Landingpage hat keine TypeScript-Specs; ihr Typcheck bleibt `npm run check -w @arsnova/landing` (`astro check`) und gehört nicht zu `npm run typecheck`.
 
+### Freier Start auf zwei Apps (Phase 0a)
+
+Für T117 und T118 nur zwei eigene, leere Testdienste auf zufälligen Loopback-Ports verwenden. PostgreSQL 16 benötigt die Datenbank `phase0a` und einen ausschließlich für den flüchtigen lokalen Test freigegebenen Nutzer `postgres`. Redis 7.4 wird ausschließlich vom Test benutzt. Keine externen Verbindungen, keine echte Konfiguration und keine Datenübernahme. Das Szenario erzeugt synthetische Sitzungen und verändert die Ablaufzeit eines eigenen Wiederholungseintrags.
+
+```bash
+export DATABASE_URL="postgresql://postgres@127.0.0.1:${PG_TEST_PORT}/phase0a"
+export REDIS_URL="redis://127.0.0.1:${REDIS_TEST_PORT}"
+npm run prisma:migrate
+npm run prisma:generate
+npm run build:libs
+npm run build -w @arsnova/backend
+node scripts/phase-0a/start.mjs
+```
+
+[Der Testaufbau](../scripts/phase-0a/apps.mjs) startet zwei getrennte Backend-Prozesse auf lokalen Ports mit demselben kurzlebigen Schlüssel und beendet sie auch nach Fehlern. Das [Startszenario](../scripts/phase-0a/start.mjs) verwendet die V2-Datei, aktive Instanzfreigabe und echte tRPC-Anfragen. Es prüft konkurrierende und wiederholte Starts, geschützte Anhänge, Zielprojektion, Pause und den Ausschluss von Lösungen. Anschließend die eigenen flüchtigen Testdienste stoppen. Den tRPC-Audittest separat vor oder nach dem Backend-Build ausführen, da er kurzzeitig eine absichtlich ungültige Testdatei erzeugt.
+
 ### Absoluter Session-Lebenszyklus und Retention (PostgreSQL)
 
 Der Migration-Job führt die opt-in Tests für #407 und #409 gegen die

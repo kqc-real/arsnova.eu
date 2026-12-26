@@ -213,6 +213,7 @@ model Session {
   learningContextConfigured      Boolean                    @default(false)
   learningObjectives             SessionLearningObjective[]
   quizAttachReplay               SessionQuizAttachReplay?
+  freeQuizStartReplay            FreeQuizStartReplay?
 
   @@index([status, startedAt, id])
   @@index([status, endedAt])
@@ -1101,6 +1102,18 @@ model SessionLearningObjectiveReference {
   @@index([qaQuestionId])
 }
 
+/// Only the encrypted initial host material expires early. The operation stays spent until purge.
+model FreeQuizStartReplay {
+  operationId       String   @id @db.Uuid
+  sessionId         String   @unique
+  session           Session  @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  requestHash       String   @db.Char(64)
+  encryptedEnvelope String?
+  expiresAt         DateTime
+
+  @@index([expiresAt])
+}
+
 /// Bounded replay envelope for the latest attach operation; avoids duplicate projection after a lost response.
 model SessionQuizAttachReplay {
   sessionId                       String   @id
@@ -1110,6 +1123,7 @@ model SessionQuizAttachReplay {
   adoptQuizTeams                  Boolean
   expectedLearningContextRevision Int
   resultLearningContextRevision   Int
+  uploadHash                      String?  @db.Char(64)
   createdAt                       DateTime @default(now())
 }
 

@@ -12,6 +12,7 @@ import {
   ConfirmReadingReadyInputSchema,
   ConfirmReadingReadyOutputSchema,
   CreateSessionInputSchema,
+  RoomCreateInputSchema,
   CreateSessionOutputSchema,
   ChangeSessionExpirationInputSchema,
   ConfigureSessionParticipationInputSchema,
@@ -301,6 +302,7 @@ function stableNonCanonicalShuffle<T>(items: readonly T[], seed: string, context
 
 import {
   type Context,
+  budgetPreparedUpload,
   publicProcedure,
   router,
   mergeRouters,
@@ -338,6 +340,13 @@ import {
   issueProductFeedbackInvitesAfterFinishAwait,
 } from '../lib/productFeedbackInvite';
 import { checkSessionCreateRate, shouldBypassSessionCreateRate } from '../lib/rateLimit';
+import { authorizeFreeQuizUpload, writeFreeQuiz } from '../lib/freeQuiz';
+import {
+  rememberFreeQuizStart,
+  resumeFreeQuizStart,
+  assertFreeQuizScopeAvailable,
+} from '../lib/freeQuizStart';
+import { hashCapabilityIndex } from '../lib/capabilityCrypto';
 import { requireInstanceCreateAccess } from '../lib/instanceCreateAccess';
 import { orderChoiceAnswersForParticipant } from '../lib/answerDisplayOrder';
 import { answerOptionOrderBy } from '../lib/answerOptionOrder';
@@ -5867,10 +5876,13 @@ async function attachHostSessionDetails<
 const sessionCoreRouter = router({
   /** Session erstellen (Story 2.1a). Grobes globales und Shared-NAT-IP-Budget. */
   create: publicProcedure
+    .use(budgetPreparedUpload)
     .input(CreateSessionInputSchema)
     .output(CreateSessionOutputSchema)
-    .mutation(async ({ ctx, input }) => {
-      await requireInstanceCreateAccess(ctx.req);
+    .mutation(async ({ ctx, input: request }) => {
+      const prepared = request.type === 'FREE_QUIZ' ? request : null;
+      if (prepared) await authorizeFreeQuizUpload(ctx, prepared.upload);
+      else await requireInstanceCreateAccess(ctx.req);
       const ip = getClientIp(ctx);
       if (!shouldBypassSessionCreateRate(ip)) {
         const limit = await checkSessionCreateRate(ip);
@@ -5883,105 +5895,103 @@ const sessionCoreRouter = router({
         }
       }
       const code = await ensureUniqueSessionCode();
-      const quiz =
-        input.quizId !== undefined
-          ? await prisma.quiz.findUnique({
-              where: { id: input.quizId },
-              select: {
-                id: true,
-                name: true,
-                nicknameTheme: true,
-                allowCustomNicknames: true,
-                anonymousMode: true,
-                teamMode: true,
-                teamCount: true,
-                teamAssignment: true,
-                teamNames: true,
-                historyScopeId: true,
-                _count: { select: { questions: true } },
-              },
-            })
-          : null;
-      if (input.quizId && !quiz) {
-        throw new TRPCError({ code: 'NOT_FOUND', message: 'Quiz nicht gefunden.' });
-      }
-      const startQuestionIndex = input.startQuestionIndex ?? 0;
-      if (startQuestionIndex > 0 && !quiz) {
-        throw new TRPCError({
-          code: 'BAD_REQUEST',
-          message: 'Eine Startfrage ist nur für Quiz-Sessions möglich.',
-        });
-      }
-      if (quiz && startQuestionIndex > 0 && startQuestionIndex >= quiz._count.questions) {
-        throw new TRPCError({
-          code: 'BAD_REQUEST',
-          message: 'Startfrage liegt außerhalb des Quiz.',
-        });
-      }
-      const initialCurrentQuestion = startQuestionIndex > 0 ? startQuestionIndex - 1 : null;
-
-      const legacyQaOnlySession = input.type === 'Q_AND_A';
-      const qaEnabled = legacyQaOnlySession || input.qaEnabled === true;
-      const standaloneQaSession =
-        (input.type === 'QUIZ' && !input.quizId && qaEnabled) || legacyQaOnlySession;
-      // Standalone-Q&A übernimmt die INITIAL-Defaults sofort (offen bis Sessionende).
-      // Quiz plus Q&A-Kanal bleibt UNCONFIGURED, bis der Host den Kanal einrichtet.
-      const qaConfiguredAtCreate = standaloneQaSession;
-      const qaOpen = qaConfiguredAtCreate;
-      const qaTitle = qaEnabled
-        ? input.qaTitle?.trim() ||
-          input.title?.trim() ||
-          (standaloneQaSession ? 'Fragen der Teilnehmenden' : null)
-        : null;
-      const qaModerationMode = qaEnabled
-        ? (input.qaModerationMode ?? input.moderationMode ?? true)
-        : false;
-      const quickFeedbackEnabled = input.quickFeedbackEnabled ?? false;
-      const quickFeedbackOpen = quickFeedbackEnabled;
-      const preferredChannel = standaloneQaSession
-        ? 'qa'
-        : input.quizId
-          ? 'quiz'
-          : quickFeedbackEnabled
-            ? 'quickFeedback'
-            : qaEnabled
-              ? 'qa'
-              : 'quiz';
-      const createdAt = new Date();
-      const timeZone = input.timeZone ?? 'UTC';
-      const expiresAt = computeInitialSessionExpiration({
-        createdAt,
-        now: createdAt,
-        timeZone,
-        selection: input.expiration,
-      });
-      const rollbackSafeStartedAt = new Date(
-        Math.max(createdAt.getTime(), expiresAt.getTime() - 24 * 60 * 60 * 1000),
-      );
-      const onboardingProfile = quiz
-        ? buildSessionOnboardingProfileFromQuiz(quiz)
-        : normalizeSessionOnboardingProfile({
-            ...LEGACY_SESSION_ONBOARDING_PROFILE,
-            ...input,
-          });
-      const hostCredentialMaterial = createInitialHostCredentialMaterial(createdAt);
-      const session = await prisma.$transaction(async (tx) => {
-        if (quiz?.historyScopeId) {
-          await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${quiz.historyScopeId}))`;
-          const openSessions = await tx.session.findMany({
-            where: {
-              status: { not: 'FINISHED' },
-              quiz: { historyScopeId: quiz.historyScopeId },
-            },
-            select: { status: true, endedAt: true, expiresAt: true },
-          });
-          if (openSessions.some((row) => !isSessionEffectivelyFinished(row, createdAt))) {
-            throw new TRPCError({
-              code: 'CONFLICT',
-              message: 'Für dieses Quiz läuft bereits eine Sitzung.',
-            });
-          }
+      const receipt = await prisma.$transaction(async (tx) => {
+        if (prepared) {
+          const replay = await resumeFreeQuizStart(tx, prepared);
+          if (replay) return replay;
         }
+        const input =
+          request.type === 'FREE_QUIZ'
+            ? RoomCreateInputSchema.parse({
+                quizId: (await writeFreeQuiz(tx, request.upload)).id,
+                timeZone: request.timeZone,
+                preset: request.preset,
+                startQuestionIndex: request.startQuestionIndex,
+              })
+            : request;
+        const quiz =
+          input.quizId !== undefined
+            ? await tx.quiz.findUnique({
+                where: { id: input.quizId },
+                select: {
+                  id: true,
+                  name: true,
+                  nicknameTheme: true,
+                  allowCustomNicknames: true,
+                  anonymousMode: true,
+                  teamMode: true,
+                  teamCount: true,
+                  teamAssignment: true,
+                  teamNames: true,
+                  historyScopeId: true,
+                  _count: { select: { questions: true } },
+                },
+              })
+            : null;
+        if (input.quizId && !quiz) {
+          throw new TRPCError({ code: 'NOT_FOUND', message: 'Quiz nicht gefunden.' });
+        }
+        const startQuestionIndex = input.startQuestionIndex ?? 0;
+        if (startQuestionIndex > 0 && !quiz) {
+          throw new TRPCError({
+            code: 'BAD_REQUEST',
+            message: 'Eine Startfrage ist nur für Quiz-Sessions möglich.',
+          });
+        }
+        if (quiz && startQuestionIndex > 0 && startQuestionIndex >= quiz._count.questions) {
+          throw new TRPCError({
+            code: 'BAD_REQUEST',
+            message: 'Startfrage liegt außerhalb des Quiz.',
+          });
+        }
+        const initialCurrentQuestion = startQuestionIndex > 0 ? startQuestionIndex - 1 : null;
+
+        const legacyQaOnlySession = input.type === 'Q_AND_A';
+        const qaEnabled = legacyQaOnlySession || input.qaEnabled === true;
+        const standaloneQaSession =
+          (input.type === 'QUIZ' && !input.quizId && qaEnabled) || legacyQaOnlySession;
+        // Standalone-Q&A übernimmt die INITIAL-Defaults sofort (offen bis Sessionende).
+        // Quiz plus Q&A-Kanal bleibt UNCONFIGURED, bis der Host den Kanal einrichtet.
+        const qaConfiguredAtCreate = standaloneQaSession;
+        const qaOpen = qaConfiguredAtCreate;
+        const qaTitle = qaEnabled
+          ? input.qaTitle?.trim() ||
+            input.title?.trim() ||
+            (standaloneQaSession ? 'Fragen der Teilnehmenden' : null)
+          : null;
+        const qaModerationMode = qaEnabled
+          ? (input.qaModerationMode ?? input.moderationMode ?? true)
+          : false;
+        const quickFeedbackEnabled = input.quickFeedbackEnabled ?? false;
+        const quickFeedbackOpen = quickFeedbackEnabled;
+        const preferredChannel = standaloneQaSession
+          ? 'qa'
+          : input.quizId
+            ? 'quiz'
+            : quickFeedbackEnabled
+              ? 'quickFeedback'
+              : qaEnabled
+                ? 'qa'
+                : 'quiz';
+        const createdAt = new Date();
+        const timeZone = input.timeZone ?? 'UTC';
+        const expiresAt = computeInitialSessionExpiration({
+          createdAt,
+          now: createdAt,
+          timeZone,
+          selection: input.expiration,
+        });
+        const rollbackSafeStartedAt = new Date(
+          Math.max(createdAt.getTime(), expiresAt.getTime() - 24 * 60 * 60 * 1000),
+        );
+        const onboardingProfile = quiz
+          ? buildSessionOnboardingProfileFromQuiz(quiz)
+          : normalizeSessionOnboardingProfile({
+              ...LEGACY_SESSION_ONBOARDING_PROFILE,
+              ...input,
+            });
+        const hostCredentialMaterial = createInitialHostCredentialMaterial(createdAt);
+        await assertFreeQuizScopeAvailable(tx, quiz?.historyScopeId ?? null);
         const createdSession = await tx.session.create({
           data: {
             code,
@@ -6024,33 +6034,37 @@ const sessionCoreRouter = router({
             });
           }
         }
-        return createdSession;
+
+        if (onboardingProfile.teamMode) {
+          await ensureSessionTeams(
+            createdSession.id,
+            onboardingProfile.teamCount ?? DEFAULT_TEAM_COUNT,
+            onboardingProfile.teamNames,
+            tx,
+          );
+        }
+        const initial = {
+          ...(prepared ? { quizId: input.quizId } : {}),
+          sessionId: createdSession.id,
+          code: createdSession.code,
+          status: createdSession.status,
+          quizName: quiz?.name ?? null,
+          hostBrowserCapability: hostCredentialMaterial.browserCapability,
+          hostRecoveryCard: hostCredentialMaterial.recoveryCard,
+          createdAt: createdAt.toISOString(),
+          expiresAt: expiresAt.toISOString(),
+          timeZone,
+          sessionLifecycleRevision: 0,
+          serverNow: new Date().toISOString(),
+        };
+        if (prepared) await rememberFreeQuizStart(tx, prepared, initial);
+        return initial;
       });
-      if (onboardingProfile.teamMode) {
-        await ensureSessionTeams(
-          session.id,
-          onboardingProfile.teamCount ?? DEFAULT_TEAM_COUNT,
-          onboardingProfile.teamNames,
-        );
-      }
       const issuedHostToken = await createCredentialBoundHostToken({
-        sessionCode: session.code,
+        sessionCode: receipt.code,
         credentialVersion: 1,
       });
-      return {
-        sessionId: session.id,
-        code: session.code,
-        status: session.status,
-        quizName: quiz?.name ?? null,
-        hostToken: issuedHostToken.token,
-        hostBrowserCapability: hostCredentialMaterial.browserCapability,
-        hostRecoveryCard: hostCredentialMaterial.recoveryCard,
-        createdAt: createdAt.toISOString(),
-        expiresAt: expiresAt.toISOString(),
-        timeZone,
-        sessionLifecycleRevision: 0,
-        serverNow: new Date().toISOString(),
-      };
+      return { ...receipt, hostToken: issuedHostToken.token };
     }),
 
   /** Stellt aus einer persistenten Browser-Capability ausschließlich ein kurzlebiges Host-Token aus. */
@@ -7010,9 +7024,16 @@ const sessionCoreRouter = router({
     ),
 
   attachQuizToSession: hostProcedure
+    .use(budgetPreparedUpload)
     .input(AttachQuizToSessionInputSchema)
     .output(AttachQuizToSessionOutputSchema)
-    .mutation(async ({ input }) => {
+    .mutation(async ({ ctx, input }) => {
+      const upload = 'upload' in input ? input.upload : null;
+      if (upload) await authorizeFreeQuizUpload(ctx, upload);
+      else await requireInstanceCreateAccess(ctx.req);
+      const uploadHash = upload
+        ? hashCapabilityIndex(JSON.stringify(upload), 'attach-free-quiz-v1')
+        : null;
       const code = input.code.toUpperCase();
       const identity = await prisma.session.findUnique({
         where: { code },
@@ -7082,11 +7103,12 @@ const sessionCoreRouter = router({
         if (priorOperation) {
           const exactReplay =
             priorOperation.sessionId === session.id &&
-            priorOperation.quizId === input.quizId &&
+            (priorOperation.uploadHash ?? null) === uploadHash &&
+            ('quizId' in input ? priorOperation.quizId === input.quizId : true) &&
             priorOperation.adoptQuizTeams === adoptQuizTeams &&
             priorOperation.expectedLearningContextRevision === expectedLearningContextRevision &&
             priorOperation.resultLearningContextRevision === currentLearningContextRevision &&
-            session.quizId === input.quizId;
+            session.quizId === priorOperation.quizId;
           if (!exactReplay) {
             throw new TRPCError({
               code: 'CONFLICT',
@@ -7097,6 +7119,7 @@ const sessionCoreRouter = router({
             changed: false,
             output: {
               learningContextOperationId,
+              ...(upload ? { quizId: priorOperation.quizId } : {}),
               ...buildSessionChannels(session),
               learningObjectives: await getSessionLearningObjectivesSnapshotWithDb(tx, session.id),
             },
@@ -7149,8 +7172,10 @@ const sessionCoreRouter = router({
           });
         }
 
+        const quizId =
+          'upload' in input ? (await writeFreeQuiz(tx, input.upload)).id : input.quizId;
         const quiz = await tx.quiz.findUnique({
-          where: { id: input.quizId },
+          where: { id: quizId },
           select: {
             id: true,
             historyScopeId: true,
@@ -7226,6 +7251,7 @@ const sessionCoreRouter = router({
               ? sessionOnboardingProfile
               : quizOnboardingProfile;
 
+        await assertFreeQuizScopeAvailable(tx, quiz.historyScopeId, session.id);
         const attached = await tx.session.update({
           where: { id: session.id },
           data: {
@@ -7300,6 +7326,7 @@ const sessionCoreRouter = router({
           create: {
             sessionId: session.id,
             operationId: learningContextOperationId,
+            uploadHash,
             quizId: quiz.id,
             adoptQuizTeams,
             expectedLearningContextRevision,
@@ -7307,6 +7334,7 @@ const sessionCoreRouter = router({
           },
           update: {
             operationId: learningContextOperationId,
+            uploadHash,
             quizId: quiz.id,
             adoptQuizTeams,
             expectedLearningContextRevision,
@@ -7319,6 +7347,7 @@ const sessionCoreRouter = router({
           changed: true,
           output: {
             learningContextOperationId,
+            ...(upload ? { quizId } : {}),
             ...buildSessionChannels(attached),
             learningObjectives,
           },

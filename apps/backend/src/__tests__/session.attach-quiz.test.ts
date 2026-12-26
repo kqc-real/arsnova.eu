@@ -5,6 +5,7 @@ import { trpcDodIt } from './test-utils/trpc-dod-evidence';
 const { prismaMock, hostAuthMocks, learningObjectivesMocks } = vi.hoisted(() => ({
   prismaMock: {
     session: {
+      findMany: vi.fn().mockResolvedValue([]),
       findUnique: vi.fn(),
       update: vi.fn(),
     },

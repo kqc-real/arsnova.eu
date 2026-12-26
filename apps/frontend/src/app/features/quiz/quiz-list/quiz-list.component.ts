@@ -1,3 +1,4 @@
+import { FreeQuizStartAttempt } from '../data/free-quiz-start';
 import { LocalQuizWorkspaceFacade } from '../data/quiz-workspace';
 import { applyLocalQuizPreset } from '../data/local-quiz-preset';
 import { CompassVideoComponent } from '../../../shared/compass-video/compass-video.component';
@@ -75,7 +76,6 @@ import {
   getHostBrowserCapability,
 } from '../../../core/host-recovery-access';
 import { hasHostToken } from '../../../core/host-session-token';
-import { resolveBrowserSessionTimeZone } from '../../session/session-time-zone';
 import {
   buildKiQuizSystemPrompt,
   buildKiQuizValidationPrompt,
@@ -392,7 +392,7 @@ export class QuizListComponent implements OnInit {
     read: ElementRef,
   });
 
-  /** Wird true, während quiz.upload + session.create laufen (Story 2.1a). */
+  private readonly startAttempt = new FreeQuizStartAttempt();
   readonly liveStartPending = signal(false);
 
   constructor() {
@@ -1516,7 +1516,9 @@ export class QuizListComponent implements OnInit {
     this.liveStartPending.set(true);
     tryAutoRequestDocumentFullscreen(this.document);
     try {
-      const resumed = await this.resumeLiveSessionIfCapable(options.quizId);
+      const resumed =
+        !this.startAttempt.retrying(options.quizId) &&
+        (await this.resumeLiveSessionIfCapable(options.quizId));
       if (resumed) {
         return;
       }
@@ -1530,29 +1532,24 @@ export class QuizListComponent implements OnInit {
         });
       }
       payload = applyLocalQuizPreset(payload);
-      const upload = await this.instanceCreateAccess.run(
-        () => trpc.quiz.upload.mutate(payload),
-        this.destroyRef,
-      );
-      if (!upload) return;
-      const uploadedQuizId = upload.quizId;
-      this.quizStore.setLastServerUploadAccess(
+      const proof = await createQuizHistoryAccessProof(payload);
+      if (this.destroyRef.destroyed) return;
+      const request = this.startAttempt.prepare(
         options.quizId,
-        uploadedQuizId,
-        await createQuizHistoryAccessProof(payload),
+        payload,
+        this.themePreset.preset() === 'serious' ? 'SERIOUS' : 'PLAYFUL',
       );
       const result: CreateSessionOutput | undefined = await this.instanceCreateAccess.run(
-        () =>
-          trpc.session.create.mutate({
-            preset: this.themePreset.preset() === 'serious' ? 'SERIOUS' : 'PLAYFUL',
-            quizId: uploadedQuizId,
-            type: 'QUIZ',
-            timeZone: resolveBrowserSessionTimeZone(),
-          }),
+        () => trpc.session.create.mutate(request),
         this.destroyRef,
       );
-      if (!result) return;
-
+      if (!result) {
+        this.startAttempt.complete();
+        return;
+      }
+      if (!result.quizId) return;
+      this.startAttempt.complete();
+      this.quizStore.setLastServerUploadAccess(options.quizId, result.quizId, proof);
       setHostToken(result.code, result.hostToken);
       this.hostScenario.assignToSession(result.code, options.scenario);
       persistInitialHostRecovery({

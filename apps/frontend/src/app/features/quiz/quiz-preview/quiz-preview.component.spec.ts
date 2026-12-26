@@ -1425,9 +1425,13 @@ describe('QuizPreviewComponent', () => {
     expect(sessionCreateMutationMock).toHaveBeenCalledOnce();
   });
 
-  it('startet nach fehlgeschlagenem Upload erst mit dem neu hochgeladenen Quiz', async () => {
-    quizUploadMutationMock.mockRejectedValueOnce(new Error('Upload nicht erreichbar'));
-    sessionCreateMutationMock.mockResolvedValueOnce({ code: 'ABC123', hostToken: 'host-token' });
+  it('wiederholt nach verlorenem Start nur dieselbe vorbereitete Kopie', async () => {
+    sessionCreateMutationMock.mockRejectedValueOnce(new Error('Upload nicht erreichbar'));
+    sessionCreateMutationMock.mockResolvedValueOnce({
+      quizId: 'retry-server-quiz-id',
+      code: 'ABC123',
+      hostToken: 'host-token',
+    });
     const navigateByUrl = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
     const fixture = TestBed.createComponent(QuizPreviewComponent);
     const component = fixture.componentInstance;
@@ -1437,18 +1441,21 @@ describe('QuizPreviewComponent', () => {
 
     expect(component.liveStartError()).toBeTruthy();
     expect(component.liveStartPending()).toBe(false);
-    expect(sessionCreateMutationMock).not.toHaveBeenCalled();
+    expect(sessionCreateMutationMock).toHaveBeenCalledOnce();
     expect(mockStore.setLastServerUploadAccess).not.toHaveBeenCalled();
     expect(setHostToken).not.toHaveBeenCalled();
     expect(navigateByUrl).not.toHaveBeenCalled();
 
-    quizUploadMutationMock.mockResolvedValueOnce({ quizId: 'retry-server-quiz-id' });
     await component['startLiveSession']('full');
-
-    expect(quizUploadMutationMock).toHaveBeenCalledTimes(2);
-    expect(sessionCreateMutationMock).toHaveBeenCalledExactlyOnceWith(
-      expect.objectContaining({ quizId: 'retry-server-quiz-id', type: 'QUIZ' }),
+    expect(quizUploadMutationMock).not.toHaveBeenCalled();
+    expect(sessionCreateMutationMock).toHaveBeenCalledTimes(2);
+    expect(sessionCreateMutationMock.mock.calls[1]).toEqual(
+      sessionCreateMutationMock.mock.calls[0],
     );
+    expect(sessionCreateMutationMock.mock.calls[1]![0]).toMatchObject({
+      type: 'FREE_QUIZ',
+      upload: expect.any(Object),
+    });
     expect(mockStore.setLastServerUploadAccess).toHaveBeenCalledExactlyOnceWith(
       QUIZ_ID,
       'retry-server-quiz-id',

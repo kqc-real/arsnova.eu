@@ -2564,7 +2564,7 @@ export type QuizUploadQuestionInput = z.input<typeof QuizUploadQuestionInputSche
 
 /** Schema für den Quiz-Upload beim Live-Schalten (Story 2.1a) */
 export const QuizUploadInputSchema = z
-  .object({
+  .strictObject({
     historyScopeId: z.uuid().optional(),
     /** Lokale Quiz-ID; weder Server-Quiz-ID noch Historien-Capability. */
     sourceQuizId: z.uuid().optional(),
@@ -3059,8 +3059,8 @@ export type SessionExpirationExtensionSelection = z.infer<
 >;
 
 /** Input: Eine neue Live-Session starten */
-export const CreateSessionInputSchema = z
-  .object({
+export const RoomCreateInputSchema = z
+  .strictObject({
     preset: QuizPresetEnum.optional(),
     type: SessionTypeEnum.optional().default('QUIZ'), // Story 8.1: Quiz oder Q&A
     quizId: z.uuid().optional(), // Optional: ohne quizId entsteht ein leerer Live-Raum zum Anhängen
@@ -3092,10 +3092,34 @@ export const CreateSessionInputSchema = z
       });
     }
   });
+/** An old server rejects FREE_QUIZ instead of silently opening an empty room. */
+const PreparedFreeQuizSchema = QuizUploadInputSchema.refine(
+  (quiz) =>
+    !!quiz.historyScopeId && !!quiz.sourceQuizId && quiz.questions.every((q, i) => q.order === i),
+  { message: 'Ungültige Quell-IDs oder Reihenfolge.' },
+);
+export const FreeQuizStartSchema = z
+  .strictObject({
+    type: z.literal('FREE_QUIZ'),
+    upload: PreparedFreeQuizSchema,
+    operationId: z.uuid(),
+    retryProof: z.uuidv4(),
+    preset: QuizPresetEnum.optional(),
+    timeZone: SessionTimeZoneSchema.optional().default('UTC'),
+    startQuestionIndex: z.number().int().min(0).optional(),
+  })
+  .refine(
+    (value) =>
+      (value.startQuestionIndex ?? 0) < value.upload.questions.length &&
+      value.operationId !== value.retryProof,
+  );
+export type FreeQuizStart = z.infer<typeof FreeQuizStartSchema>;
+export const CreateSessionInputSchema = z.union([RoomCreateInputSchema, FreeQuizStartSchema]);
 export type CreateSessionInput = z.infer<typeof CreateSessionInputSchema>;
 
 /** Output: Antwort auf session.create (Story 2.1a). */
 export const CreateSessionOutputSchema = z.object({
+  quizId: z.uuid().optional(),
   sessionId: z.uuid(),
   code: z.string().length(6),
   status: SessionStatusEnum,
@@ -3306,33 +3330,44 @@ export type GetCurrentQuestionForStudentInput = z.infer<
 >;
 
 /** Input: Ein Quiz an eine laufende Quiz-Session anhängen. */
-export const AttachQuizToSessionInputSchema = GetSessionInfoInputSchema.extend({
-  quizId: z.uuid(),
-  /**
-   * Global CAS for the session-authoritative learning-objective projection.
-   * Rolling-compatibility omission is backend-valid only for an unconfigured
-   * revision-0 learning context; new clients always send this field.
-   */
-  expectedLearningContextRevision: LearningObjectiveRevisionSchema.optional(),
-  /**
-   * Idempotency key: an exact lost-response retry returns the original result.
-   * On the legacy-safe first attach the backend generates and returns one.
-   */
-  learningContextOperationId: z.uuid().optional(),
-  /** Host bestätigt: Teambindung der Session an das Quiz anpassen und Teilnehmende neu zuordnen. */
-  adoptQuizTeams: z.boolean().optional(),
-}).superRefine((value, ctx) => {
-  if (
-    (value.expectedLearningContextRevision === undefined) !==
-    (value.learningContextOperationId === undefined)
-  ) {
-    ctx.addIssue({
-      code: 'custom',
-      path: ['expectedLearningContextRevision'],
-      message: 'Lernkontextrevision und Operation-ID müssen gemeinsam angegeben werden.',
-    });
-  }
-});
+const ExistingQuizAttachSchema = GetSessionInfoInputSchema.strict()
+  .extend({
+    quizId: z.uuid(),
+    /**
+     * Global CAS for the session-authoritative learning-objective projection.
+     * Rolling-compatibility omission is backend-valid only for an unconfigured
+     * revision-0 learning context; new clients always send this field.
+     */
+    expectedLearningContextRevision: LearningObjectiveRevisionSchema.optional(),
+    /**
+     * Idempotency key: an exact lost-response retry returns the original result.
+     * On the legacy-safe first attach the backend generates and returns one.
+     */
+    learningContextOperationId: z.uuid().optional(),
+    /** Host bestätigt: Teambindung der Session an das Quiz anpassen und Teilnehmende neu zuordnen. */
+    adoptQuizTeams: z.boolean().optional(),
+  })
+  .superRefine((value, ctx) => {
+    if (
+      (value.expectedLearningContextRevision === undefined) !==
+      (value.learningContextOperationId === undefined)
+    ) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['expectedLearningContextRevision'],
+        message: 'Lernkontextrevision und Operation-ID müssen gemeinsam angegeben werden.',
+      });
+    }
+  });
+export const AttachQuizToSessionInputSchema = z.union([
+  ExistingQuizAttachSchema,
+  GetSessionInfoInputSchema.strict().extend({
+    upload: PreparedFreeQuizSchema,
+    expectedLearningContextRevision: LearningObjectiveRevisionSchema,
+    learningContextOperationId: z.uuid(),
+    adoptQuizTeams: z.boolean().optional(),
+  }),
+]);
 export type AttachQuizToSessionInput = z.infer<typeof AttachQuizToSessionInputSchema>;
 
 /** Input: Q&A-Kanaltitel zur Laufzeit setzen (Host, ADR-0009). */
@@ -4330,6 +4365,7 @@ export type UpdateSessionChannelsOutput = z.infer<typeof UpdateSessionChannelsOu
  * operation ID identifies an exact idempotent replay.
  */
 export const AttachQuizToSessionOutputSchema = SessionChannelsDTOSchema.extend({
+  quizId: z.uuid().optional(),
   learningContextOperationId: z.uuid(),
   learningObjectives: SessionLearningObjectivesSnapshotSchema,
 }).strict();

@@ -460,6 +460,12 @@ export async function runAllCleanups(): Promise<void> {
     .catch((err) => {
       logger.warn('Participant-Join-Replay-Cleanup fehlgeschlagen:', (err as Error).message);
     });
+  await prisma.freeQuizStartReplay
+    .updateMany({
+      where: { expiresAt: { lte: new Date() }, encryptedEnvelope: { not: null } },
+      data: { encryptedEnvelope: null },
+    })
+    .catch((err) => logger.warn('Quizstart-Cleanup fehlgeschlagen:', (err as Error).message));
   await cleanupStaleSessions().catch((err) => {
     logger.warn('Session-Cleanup fehlgeschlagen:', (err as Error).message);
   });

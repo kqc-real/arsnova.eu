@@ -191,6 +191,7 @@ import {
   type QaNlpResult,
   collectModerationFeedbackDecision,
   createQuizHistoryAccessProof,
+  type QuizUploadInput,
   confidenceResultResponseCount,
   selectConfidencePriorityQuestions,
   CONFIDENCE_SCALE_MAX,
@@ -12852,21 +12853,7 @@ export class SessionHostComponent implements OnInit, OnDestroy {
         if (learningObjectiveWarning) {
           this.snackBar.open(learningObjectiveWarning, '', { duration: 8000 });
         }
-        const upload = await this.instanceCreateAccess.run(
-          () => trpc.quiz.upload.mutate(payload),
-          this.destroyRef,
-        );
-        if (!upload) {
-          if (!this.destroyRef.destroyed) this.restoreChannelAfterQuizPickerDismissed();
-          return;
-        }
-        const uploadedQuizId = upload.quizId;
-        this.quizStore.setLastServerUploadAccess(
-          choice.quizId,
-          uploadedQuizId,
-          await createQuizHistoryAccessProof(payload),
-        );
-        await this.attachUploadedQuizToSession(uploadedQuizId, choice.adoptQuizTeams);
+        await this.attachPreparedQuizToSession(choice.quizId, payload, choice.adoptQuizTeams);
       } catch (error) {
         this.openHostSteeringCalloutForSteeringFailure(
           () => void this.runChannelNavigationAction('quiz', () => this.startQuizSelectionFlow()),
@@ -12880,8 +12867,9 @@ export class SessionHostComponent implements OnInit, OnDestroy {
     }
   }
 
-  private async attachUploadedQuizToSession(
-    uploadedQuizId: string,
+  private async attachPreparedQuizToSession(
+    localQuizId: string,
+    upload: QuizUploadInput,
     adoptQuizTeams = false,
     learningContext?: {
       expectedLearningContextRevision: number;
@@ -12900,13 +12888,24 @@ export class SessionHostComponent implements OnInit, OnDestroy {
           learningContextOperationId: generateClientUuid(),
         };
       }
-      const attachResult = await trpc.session.attachQuizToSession.mutate({
+      const proof = await createQuizHistoryAccessProof(upload);
+      const request = {
         code: this.code.toUpperCase(),
-        quizId: uploadedQuizId,
+        upload,
         ...attemptedLearningContext,
         ...(adoptQuizTeams ? { adoptQuizTeams: true } : {}),
-      });
+      };
+      const attachResult = await this.instanceCreateAccess.run(
+        () => trpc.session.attachQuizToSession.mutate(request),
+        this.destroyRef,
+      );
+      if (!attachResult) {
+        if (!this.destroyRef.destroyed) this.restoreChannelAfterQuizPickerDismissed();
+        return;
+      }
       attached = true;
+      if (attachResult.quizId)
+        this.quizStore.setLastServerUploadAccess(localQuizId, attachResult.quizId, proof);
       // Kanal sofort lokal aktivieren, bevor Folge-Refreshes (getInfo/Teams/…) durchlaufen.
       this.patchSessionChannels(attachResult);
       this.activeChannel.set('quiz');
@@ -12917,8 +12916,9 @@ export class SessionHostComponent implements OnInit, OnDestroy {
       const retry = attached
         ? () => this.finalizeQuizChannelActivation()
         : () =>
-            this.attachUploadedQuizToSession(
-              uploadedQuizId,
+            this.attachPreparedQuizToSession(
+              localQuizId,
+              upload,
               adoptQuizTeams,
               isLearningContextConflictError(error) ? undefined : attemptedLearningContext,
             );

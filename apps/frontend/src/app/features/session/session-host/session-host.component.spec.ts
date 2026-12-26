@@ -810,6 +810,7 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
       objectives: [],
     });
     attachQuizToSessionMutateMock.mockResolvedValue({
+      quizId: '44444444-4444-4444-8444-444444444444',
       quiz: { enabled: true },
       qa: { enabled: false, open: false, title: null, moderationMode: false },
       quickFeedback: { enabled: true, open: true },
@@ -6666,10 +6667,10 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
 
     expect(dialogOpenMock).toHaveBeenCalled();
     expect(quizStoreMock.getUploadPayload).toHaveBeenCalledWith('local-quiz-1');
-    expect(quizUploadMutateMock).toHaveBeenCalledTimes(1);
+    expect(quizUploadMutateMock).not.toHaveBeenCalled();
     expect(attachQuizToSessionMutateMock).toHaveBeenCalledWith({
       code: 'ABC123',
-      quizId: '44444444-4444-4444-8444-444444444444',
+      upload: expect.objectContaining({ name: 'Quiz Sammlung' }),
       expectedLearningContextRevision: 0,
       learningContextOperationId: '11111111-1111-4111-8111-111111111111',
     });
@@ -6854,7 +6855,7 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
     expect(quizStoreMock.getUploadPayload).toHaveBeenCalledWith('local-quiz-1');
     expect(attachQuizToSessionMutateMock).toHaveBeenCalledWith({
       code: 'ABC123',
-      quizId: '44444444-4444-4444-8444-444444444444',
+      upload: expect.objectContaining({ name: 'Quiz Sammlung' }),
       expectedLearningContextRevision: 0,
       learningContextOperationId: '11111111-1111-4111-8111-111111111111',
     });
@@ -7168,7 +7169,7 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
     expect(quizStoreMock.getUploadPayload).toHaveBeenCalledWith('local-quiz-incompatible');
     expect(attachQuizToSessionMutateMock).toHaveBeenCalledWith({
       code: 'ABC123',
-      quizId: '44444444-4444-4444-8444-444444444444',
+      upload: expect.objectContaining({ name: 'Quiz Sammlung' }),
       expectedLearningContextRevision: 0,
       learningContextOperationId: '11111111-1111-4111-8111-111111111111',
       adoptQuizTeams: true,
@@ -7270,13 +7271,13 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
     expect(getLearningObjectivesQueryMock).toHaveBeenCalledTimes(3);
     expect(attachQuizToSessionMutateMock).toHaveBeenNthCalledWith(1, {
       code: 'ABC123',
-      quizId: '44444444-4444-4444-8444-444444444444',
+      upload: expect.objectContaining({ name: 'Quiz Sammlung' }),
       expectedLearningContextRevision: 4,
       learningContextOperationId: '11111111-1111-4111-8111-111111111111',
     });
     expect(attachQuizToSessionMutateMock).toHaveBeenNthCalledWith(2, {
       code: 'ABC123',
-      quizId: '44444444-4444-4444-8444-444444444444',
+      upload: expect.objectContaining({ name: 'Quiz Sammlung' }),
       expectedLearningContextRevision: 5,
       learningContextOperationId: '22222222-2222-4222-8222-222222222222',
     });

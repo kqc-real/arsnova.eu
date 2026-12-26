@@ -74,6 +74,52 @@ describe('öffentliche Contract-Schemas', () => {
     nicknameTheme: 'NOBEL_LAUREATES' as const,
   };
 
+  it('trennt eine vorbereitete Kopie von Altstarts und weist vermischte Befugnisse ab', () => {
+    const sourceQuizId = crypto.randomUUID();
+    const upload = {
+      ...quizUploadBase,
+      sourceQuizId,
+      historyScopeId: crypto.randomUUID(),
+      questions: [
+        {
+          sourceQuestionId: crypto.randomUUID(),
+          type: 'SINGLE_CHOICE',
+          difficulty: 'EASY',
+          order: 0,
+          text: 'Wolke?',
+          answers: [
+            { text: 'Ja', isCorrect: true },
+            { text: 'Nein', isCorrect: false },
+          ],
+        },
+      ],
+    };
+    const input = {
+      type: 'FREE_QUIZ',
+      operationId: crypto.randomUUID(),
+      retryProof: crypto.randomUUID(),
+      upload,
+    };
+    expect(CreateSessionInputSchema.safeParse(input).success).toBe(true);
+    for (const patch of [
+      { quizId: crypto.randomUUID() },
+      { startQuestionIndex: 1 },
+      { retryProof: input.operationId },
+      { origin: 'PUBLISHER' },
+      { type: 'QUIZ' },
+      { upload: { ...upload, origin: 'PUBLISHER' } },
+      { upload: { ...upload, questions: [] } },
+      {
+        upload: {
+          ...upload,
+          questions: [...upload.questions, { ...upload.questions[0], order: 1 }],
+        },
+      },
+    ]) {
+      expect(CreateSessionInputSchema.safeParse({ ...input, ...patch }).success).toBe(false);
+    }
+  });
+
   it.each([undefined, true, false])(
     'erhält fehlende Legacy-Quizfunktionen und explizite Upload-Werte %s unabhängig vom Preset',
     (enabled) => {
