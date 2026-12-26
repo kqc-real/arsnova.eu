@@ -115,7 +115,7 @@
         </section>
       }
 
-      @if (backgroundJobs.enabled()) {
+      @if (backgroundJobs?.enabled()) {
         <section class="learning-objectives__derivation" [hidden]="!backgroundJob.visible()">
           <app-learning-objective-job
             #backgroundJob

@@ -43,7 +43,8 @@ import {
 import { formatLocaleCount } from '../../../core/locale-number.util';
 import { getEffectiveLocale, localeIdToSupported } from '../../../core/locale-from-path';
 import { renderMarkdownWithKatex } from '../../../shared/markdown-katex.util';
-import { QuizStoreService, type QuizQuestion } from '../data/quiz-store.service';
+import { type QuizQuestion } from '../data/quiz-store.service';
+import { injectQuizWorkspace } from '../data/quiz-workspace';
 import { LearningObjectiveDerivationClient } from './learning-objective-derivation.client';
 import {
   isQuizQuestionEligibleForLearningObjectiveDerivation,
@@ -96,10 +97,12 @@ type DerivationUiStatus = 'idle' | 'pending' | LearningObjectiveDerivationResult
 })
 export class QuizLearningObjectivesComponent {
   protected readonly privateInference = inject(PrivateInferenceService);
-  private readonly quizStore = inject(QuizStoreService);
+  private readonly workspace = injectQuizWorkspace();
   private readonly derivationClient = inject(LearningObjectiveDerivationClient);
-  readonly backgroundJobs = inject(LearningObjectiveJobClient);
   private readonly injector = inject(Injector);
+  get backgroundJobs(): LearningObjectiveJobClient | undefined {
+    return this.workspace.local ? this.injector.get(LearningObjectiveJobClient) : undefined;
+  }
   private readonly sanitizer = inject(DomSanitizer);
   private readonly destroyRef = inject(DestroyRef);
   private readonly locale = getEffectiveLocale(localeIdToSupported(inject(LOCALE_ID)));
@@ -140,7 +143,7 @@ export class QuizLearningObjectivesComponent {
   readonly maxObjectives = LEARNING_OBJECTIVE_MAX_OBJECTIVES;
   readonly maxReferences = LEARNING_OBJECTIVE_MAX_REFERENCES;
   readonly referenceLimitMessage = $localize`:@@learningObjectives.referenceLimit:Höchstens ${this.maxReferences}:maxReferences: Fragen können einem Lernziel zugeordnet werden.`;
-  readonly bundle = computed(() => this.quizStore.getLearningObjectiveBundle(this.quizId()));
+  readonly bundle = computed(() => this.workspace.objectives(this.quizId()));
   readonly allObjectives = computed(() => this.bundle().objectives);
   readonly objectives = computed(() => {
     const focusedId = this.focusedQuestionId();
@@ -159,12 +162,13 @@ export class QuizLearningObjectivesComponent {
       .filter(isQuizQuestionEligibleForLearningObjectiveDerivation);
   });
   readonly hasEligibleQuestionsForDerivation = computed(() => this.eligibleQuestions().length > 0);
-  readonly syncConflicts = computed(() =>
-    this.quizStore
-      .learningObjectiveSyncConflicts()
-      .filter((conflict) => conflict.quizId === this.quizId()),
+  readonly syncConflicts = computed(
+    () =>
+      this.workspace.local
+        ?.learningObjectiveSyncConflicts()
+        .filter((conflict) => conflict.quizId === this.quizId()) ?? [],
   );
-  readonly syncError = this.quizStore.learningObjectiveSyncError;
+  readonly syncError = computed(() => this.workspace.local?.learningObjectiveSyncError() ?? null);
   readonly questionIds = computed(() => new Set(this.questions().map((question) => question.id)));
   readonly formOpen = signal(false);
   readonly editingId = signal<string | null>(null);
@@ -267,7 +271,10 @@ export class QuizLearningObjectivesComponent {
   );
   readonly derivationIsPending = computed(() => this.derivationStatus() === 'pending');
   protected readonly canStartDerivation = computed(
-    () => this.privateInference.available() && this.hasEligibleQuestionsForDerivation(),
+    () =>
+      !!this.workspace.local &&
+      this.privateInference.available() &&
+      this.hasEligibleQuestionsForDerivation(),
   );
   protected readonly visibleDerivationMessage = computed(() => {
     const status = this.derivationStatus();
@@ -321,8 +328,12 @@ export class QuizLearningObjectivesComponent {
 
   private readonly textArea = viewChild<ElementRef<HTMLTextAreaElement>>('objectiveText');
 
+  ngOnInit(): void {
+    this.workspace.join(this.quizId());
+    void this.backgroundJobs?.checkAvailability();
+  }
+
   constructor() {
-    void this.backgroundJobs.checkAvailability();
     bindUpdateBannerSuppression(this.updateBannerSuppression, 'learning-objective-draft', () =>
       this.learningObjectiveDraftBlocksUpdateBanner(),
     );
@@ -379,7 +390,8 @@ export class QuizLearningObjectivesComponent {
   }
 
   async deriveLearningObjectives(): Promise<void> {
-    if (!this.privateInference.available() || this.derivationIsPending()) return;
+    if (!this.workspace.local || !this.privateInference.available() || this.derivationIsPending())
+      return;
 
     const resuming = this.derivationCanRetry();
     const resumeCovered = resuming
@@ -616,14 +628,16 @@ export class QuizLearningObjectivesComponent {
     let failureMessage: string | null = null;
     try {
       for (const objective of targets) {
-        this.quizStore.saveQuizLearningObjective(
-          this.quizId(),
-          {
-            text: this.preparedObjectiveText(objective),
-            scope: objective.scope,
-            confirmationState: 'confirmed',
-          },
-          { objectiveId: objective.id, expectedRevision: objective.revision },
+        this.workspace.change(this.quizId(), (editor) =>
+          editor.saveQuizLearningObjective(
+            this.quizId(),
+            {
+              text: this.preparedObjectiveText(objective),
+              scope: objective.scope,
+              confirmationState: 'confirmed',
+            },
+            { objectiveId: objective.id, expectedRevision: objective.revision },
+          ),
         );
         confirmed += 1;
       }
@@ -834,22 +848,24 @@ export class QuizLearningObjectivesComponent {
       return;
     }
     try {
-      const saved = this.quizStore.saveQuizLearningObjective(
-        this.quizId(),
-        {
-          text,
-          scope:
-            this.scopeKind() === 'question-set'
-              ? { kind: 'question-set', sourceQuestionIds: selectedIds }
-              : { kind: 'quiz-wide' },
-          confirmationState: this.confirmationState(),
-        },
-        editingId
-          ? {
-              objectiveId: editingId,
-              expectedRevision: this.editingExpectedRevision() ?? undefined,
-            }
-          : undefined,
+      const saved = this.workspace.change(this.quizId(), (editor) =>
+        editor.saveQuizLearningObjective(
+          this.quizId(),
+          {
+            text,
+            scope:
+              this.scopeKind() === 'question-set'
+                ? { kind: 'question-set', sourceQuestionIds: selectedIds }
+                : { kind: 'quiz-wide' },
+            confirmationState: this.confirmationState(),
+          },
+          editingId
+            ? {
+                objectiveId: editingId,
+                expectedRevision: this.editingExpectedRevision() ?? undefined,
+              }
+            : undefined,
+        ),
       );
       this.formOpen.set(false);
       this.editingId.set(null);
@@ -888,7 +904,9 @@ export class QuizLearningObjectivesComponent {
 
   confirmDelete(objective: QuizLearningObjectiveV1): void {
     try {
-      this.quizStore.deleteQuizLearningObjective(this.quizId(), objective.id, objective.revision);
+      this.workspace.change(this.quizId(), (editor) =>
+        editor.deleteQuizLearningObjective(this.quizId(), objective.id, objective.revision),
+      );
       this.pendingDeleteId.set(null);
       this.statusMessage.set($localize`:@@learningObjectives.deleted:Lernziel gelöscht.`);
       this.formOpen.set(false);
@@ -942,8 +960,8 @@ export class QuizLearningObjectivesComponent {
     let failureMessage: string | null = null;
     try {
       for (const objective of targets) {
-        const current = this.quizStore
-          .getLearningObjectiveBundle(this.quizId())
+        const current = this.workspace
+          .objectives(this.quizId())
           .objectives.find((entry) => entry.id === objective.id);
         if (
           !current ||
@@ -952,7 +970,9 @@ export class QuizLearningObjectivesComponent {
         ) {
           continue;
         }
-        this.quizStore.deleteQuizLearningObjective(this.quizId(), current.id, current.revision);
+        this.workspace.change(this.quizId(), (editor) =>
+          editor.deleteQuizLearningObjective(this.quizId(), current.id, current.revision),
+        );
         deleted += 1;
         removed.push(current);
       }
@@ -997,7 +1017,8 @@ export class QuizLearningObjectivesComponent {
 
   resolveSyncConflict(objectiveId: string, operationId: string): void {
     try {
-      this.quizStore.resolveQuizLearningObjectiveSyncConflict(
+      if (!this.workspace.local) return;
+      this.workspace.local.resolveQuizLearningObjectiveSyncConflict(
         this.quizId(),
         objectiveId,
         operationId,
@@ -1381,7 +1402,8 @@ export class QuizLearningObjectivesComponent {
         }
       }
       try {
-        this.quizStore.applyDerivedLearningObjectiveDrafts(
+        if (!this.workspace.local) return;
+        this.workspace.local.applyDerivedLearningObjectiveDrafts(
           this.quizId(),
           bundle.revision,
           operationId,

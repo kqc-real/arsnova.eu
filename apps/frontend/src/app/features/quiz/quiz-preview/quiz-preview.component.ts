@@ -1,3 +1,4 @@
+import { applyLocalQuizPreset } from '../data/local-quiz-preset';
 import { DOCUMENT, Location, isPlatformBrowser } from '@angular/common';
 import {
   Component,
@@ -27,8 +28,6 @@ import { MatSelect } from '@angular/material/select';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import {
   createQuizHistoryAccessProof,
-  PresetStorageEntrySchema,
-  DEFAULT_BONUS_TOKEN_COUNT,
   DEFAULT_TIMER_SECONDS,
   SHORT_TEXT_DEFAULT_EVALUATION_MODE,
   SHORT_TEXT_DEFAULT_TOLERANCE_LEVEL,
@@ -49,7 +48,6 @@ import {
 } from '@arsnova/shared-types';
 import { SessionPresetHintComponent } from '../../../shared/session-preset-hint.component';
 import { ThemePresetService } from '../../../core/theme-preset.service';
-import { homePresetOptionsKeyForQuizPreset } from '../../../core/home-preset-storage';
 import {
   clearPendingHostSessionCode,
   setHostToken,
@@ -61,8 +59,7 @@ import { navigateToHostSession } from '../../../core/session-host-navigation';
 import { persistInitialHostRecovery } from '../../../core/host-recovery-access';
 import { resolveBrowserSessionTimeZone } from '../../session/session-time-zone';
 import {
-  DEMO_QUIZ_ID,
-  QuizStoreService,
+  validateQuestionInput,
   type AddQuizQuestionInput,
   type QuizDocument,
   type QuizQuestion,
@@ -79,6 +76,7 @@ import { renderMarkdownWithKatex } from '../../../shared/markdown-katex.util';
 import { MarkdownKatexEditorComponent } from '../../../shared/markdown-katex-editor/markdown-katex-editor.component';
 import { MarkdownImageLightboxDirective } from '../../../shared/markdown-image-lightbox/markdown-image-lightbox.directive';
 import { questionTypeLabel as questionTypeLabelI18n } from '../../../shared/question-type-label';
+import { injectQuizWorkspace } from '../data/quiz-workspace';
 import { mergeTimerPresetOptions } from '../default-timer-presets';
 import { tryAutoRequestDocumentFullscreen } from '../../../core/document-fullscreen.util';
 import { localizeKnownServerError } from '../../../core/localize-known-server-message';
@@ -151,7 +149,7 @@ export class QuizPreviewComponent implements OnDestroy {
   private readonly router = inject(Router);
   private readonly themePreset = inject(ThemePresetService);
   private readonly sanitizer = inject(DomSanitizer);
-  private readonly quizStore = inject(QuizStoreService);
+  readonly workspace = injectQuizWorkspace();
   private readonly injector = inject(Injector);
   private readonly platformId = inject(PLATFORM_ID);
   private readonly snackBar = inject(MatSnackBar);
@@ -167,9 +165,11 @@ export class QuizPreviewComponent implements OnDestroy {
   private releaseUpdateBannerSuppression = false;
   private confirmDiscardInFlight: Promise<boolean> | null = null;
 
-  readonly id = this.route.parent?.snapshot.paramMap.get('id') ?? '';
+  get id(): string {
+    return this.route.parent?.snapshot.paramMap.get('id') ?? '';
+  }
   readonly currentIndex = signal(0);
-  readonly inlineEditMode = signal(false);
+  readonly inlineEditMode = this.workspace.previewEditing;
   readonly questionDraftText = signal('');
   readonly answerDraftTexts = signal<string[]>([]);
   readonly answerDraftCorrectFlags = signal<boolean[]>([]);
@@ -191,7 +191,7 @@ export class QuizPreviewComponent implements OnDestroy {
   readonly animationNonce = signal(0);
   readonly liveStartPending = signal(false);
   readonly liveStartError = signal<string | null>(null);
-  readonly quiz = computed(() => this.quizStore.getQuizById(this.id));
+  readonly quiz = this.workspace.quiz;
   /** Gespeicherte Fragen (inkl. deaktivierter) – für leere Vorschau mit Hinweis */
   readonly quizHasStoredQuestions = computed(() => (this.quiz()?.questions.length ?? 0) > 0);
   readonly questions = computed(() => {
@@ -341,10 +341,17 @@ export class QuizPreviewComponent implements OnDestroy {
   });
 
   constructor() {
-    this.quizStore.ensureHostLibraryReady?.();
-    if (this.id === DEMO_QUIZ_ID) {
-      this.quizStore.ensureDemoQuiz();
-    }
+    this.workspace.join(this.id);
+    let context = this.workspace.context();
+    effect(() => {
+      const current = this.workspace.context();
+      if (current === context) return;
+      context = current;
+      this.resetInlineEditState();
+      this.currentIndex.set(0);
+      this.liveStartPending.set(false);
+      this.liveStartError.set(null);
+    });
     this.localeGuard.register(this.localeDirtyGetter);
     effect(() => {
       const blocks = this.inlineEditHasChanges();
@@ -365,6 +372,7 @@ export class QuizPreviewComponent implements OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.inlineEditMode.set(false);
     this.releaseUpdateBannerSuppression = true;
     this.updateBannerSuppression.set('quiz-preview', false);
     this.localeGuard.unregister(this.localeDirtyGetter);
@@ -460,7 +468,8 @@ export class QuizPreviewComponent implements OnDestroy {
 
   async openLiveStartDialogForMode(mode: LiveStartMode): Promise<void> {
     const quiz = this.quiz();
-    if (!quiz || this.questions().length === 0 || this.liveStartPending()) return;
+    if (!this.workspace.local || !quiz || this.questions().length === 0 || this.liveStartPending())
+      return;
     if (mode === 'current' && this.currentStartValidationWarnings().length > 0) {
       return;
     }
@@ -611,15 +620,24 @@ export class QuizPreviewComponent implements OnDestroy {
   }
 
   cancelInlineEditMode(): void {
+    if (this.workspace.status() === 'saving') return;
+    if (this.workspace.dirty()) {
+      void this.workspace.open(this.id);
+      return;
+    }
     this.resetInlineEditState();
+    this.workspace.acceptCurrent();
     this.focusEditActionAfterInlineClose();
   }
 
-  finishInlineEditMode(): boolean {
+  finishInlineEditMode(): boolean | Promise<boolean> {
     const saved = this.commitInlineEdits();
-    if (saved) {
-      this.focusEditActionAfterInlineClose();
-    }
+    if (saved instanceof Promise)
+      return saved.then((ok) => {
+        if (ok) this.focusEditActionAfterInlineClose();
+        return ok;
+      });
+    if (saved) this.focusEditActionAfterInlineClose();
     return saved;
   }
 
@@ -637,13 +655,18 @@ export class QuizPreviewComponent implements OnDestroy {
   }
 
   private async confirmDiscardUnsavedIfNeeded(): Promise<boolean> {
-    if (!this.inlineEditHasChanges()) return true;
+    if (this.workspace.status() === 'saving') return false;
+    if (!this.inlineEditHasChanges() && !this.workspace.dirty()) return true;
     if (this.confirmDiscardInFlight) return this.confirmDiscardInFlight;
-    this.confirmDiscardInFlight = confirmDiscardUnsavedChanges(this.dialog, () =>
-      this.finishInlineEditMode(),
-    ).finally(() => {
-      this.confirmDiscardInFlight = null;
-    });
+    const context = this.workspace.context();
+    this.confirmDiscardInFlight = confirmDiscardUnsavedChanges(
+      this.dialog,
+      () => context === this.workspace.context() && this.finishInlineEditMode(),
+    )
+      .then((ok) => ok && context === this.workspace.context())
+      .finally(() => {
+        this.confirmDiscardInFlight = null;
+      });
     return this.confirmDiscardInFlight;
   }
 
@@ -1149,9 +1172,6 @@ export class QuizPreviewComponent implements OnDestroy {
     if (!question || !doc || !this.inlineEditMode()) return;
 
     const nextDefault = this.inlineQuizDefaultTimerDraft();
-    if (doc.settings.defaultTimer !== nextDefault) {
-      this.quizStore.updateQuizSettings(this.id, { defaultTimer: nextDefault });
-    }
 
     const answers = question.answers.map((answer, index) => ({
       text: this.answerDraftTexts()[index] ?? answer.text,
@@ -1161,7 +1181,7 @@ export class QuizPreviewComponent implements OnDestroy {
     const base = this.toQuestionInput(question);
     const numeric = this.numericEstimateDraft();
 
-    this.quizStore.updateQuestion(this.id, question.id, {
+    const input: AddQuizQuestionInput = {
       ...base,
       text: this.questionDraftText(),
       timer: this.inlineQuestionTimerDraft(),
@@ -1197,10 +1217,19 @@ export class QuizPreviewComponent implements OnDestroy {
             numericTwoRounds: numeric.numericTwoRounds,
           }
         : {}),
-    });
+    };
+    validateQuestionInput(input);
+    if (doc.settings.defaultTimer !== nextDefault) {
+      this.workspace.change(this.id, (editor) =>
+        editor.updateQuizSettings(this.id, { defaultTimer: nextDefault }),
+      );
+    }
+    this.workspace.change(this.id, (editor) => editor.updateQuestion(this.id, question.id, input));
   }
 
-  private commitInlineEdits(): boolean {
+  private commitInlineEdits(): boolean | Promise<boolean> {
+    if (this.workspace.status() === 'saving' || this.workspace.status() === 'conflict')
+      return false;
     if (!this.inlineEditMode()) return true;
     const shouldShowSaveConfirmation = this.inlineEditHasChanges();
     if (shouldShowSaveConfirmation) {
@@ -1222,6 +1251,22 @@ export class QuizPreviewComponent implements OnDestroy {
         return false;
       }
     }
+    const saved = this.workspace.save();
+    const submitted = this.displayedQuestion();
+    const timer = this.inlineQuizDefaultTimerDraft();
+    if (saved instanceof Promise)
+      return saved.then((ok) => {
+        if (
+          !ok ||
+          this.destroyRef.destroyed ||
+          submitted !== this.displayedQuestion() ||
+          timer !== this.inlineQuizDefaultTimerDraft()
+        )
+          return false;
+        this.resetInlineEditState();
+        return true;
+      });
+    if (!saved) return false;
     this.resetInlineEditState();
     if (shouldShowSaveConfirmation) {
       this.showSaveConfirmation();
@@ -1475,8 +1520,10 @@ export class QuizPreviewComponent implements OnDestroy {
   }
 
   private buildLiveStartPayload(_mode: LiveStartMode): QuizUploadInput {
-    const payload = this.quizStore.getUploadPayload(this.id);
-    const learningObjectiveWarning = this.quizStore.takeUploadLearningObjectiveWarning();
+    const tools = this.workspace.local;
+    if (!tools) throw new Error($localize`Quiz nicht gefunden.`);
+    const payload = tools.getUploadPayload(this.id);
+    const learningObjectiveWarning = tools.takeUploadLearningObjectiveWarning();
     if (learningObjectiveWarning) {
       this.snackBar.open(learningObjectiveWarning, '', {
         duration: 8000,
@@ -1488,6 +1535,10 @@ export class QuizPreviewComponent implements OnDestroy {
   }
 
   private async startLiveSession(mode: LiveStartMode): Promise<void> {
+    const tools = this.workspace.local;
+    if (!tools) return;
+    const context = this.workspace.context();
+    const isCurrent = () => context === this.workspace.context() && tools === this.workspace.local;
     this.liveStartError.set(null);
     this.liveStartPending.set(true);
     if (isPlatformBrowser(this.platformId)) {
@@ -1496,67 +1547,16 @@ export class QuizPreviewComponent implements OnDestroy {
     try {
       let payload = this.buildLiveStartPayload(mode);
       const startQuestionIndex = this.liveStartQuestionIndex(mode, payload.questions.length);
-      const presetKey = homePresetOptionsKeyForQuizPreset(payload.preset);
-      try {
-        const raw = typeof localStorage !== 'undefined' ? localStorage.getItem(presetKey) : null;
-        const parsed = raw ? (JSON.parse(raw) as unknown) : null;
-        const entry = PresetStorageEntrySchema.safeParse(parsed);
-        if (entry.success) {
-          const storedOptions = entry.data.options;
-          /** Wie quiz-list: fehlender Chip = Quiz-Wert behalten, nicht false. */
-          const optionEnabled = (id: string, fallback: boolean) =>
-            id in storedOptions ? storedOptions[id] === true : fallback;
-          const effectiveTeamMode = optionEnabled('teamMode', false) || payload.teamMode;
-          payload = {
-            ...payload,
-            // Namensliste / Anonymität: immer aus dem Quiz (Snackbar-Preset überschreibt das nicht).
-            showLeaderboard: optionEnabled('showLeaderboard', payload.showLeaderboard),
-            enableRewardEffects: optionEnabled('enableRewardEffects', payload.enableRewardEffects),
-            enableMotivationMessages: optionEnabled(
-              'enableMotivationMessages',
-              payload.enableMotivationMessages,
-            ),
-            enableEmojiReactions: optionEnabled(
-              'enableEmojiReactions',
-              payload.enableEmojiReactions,
-            ),
-            enableSoundEffects: optionEnabled('enableSoundEffects', payload.enableSoundEffects),
-            readingPhaseEnabled: optionEnabled(
-              'readingPhaseEnabled',
-              payload.readingPhaseEnabled ?? true,
-            ),
-            teamMode: effectiveTeamMode,
-            teamAssignment: optionEnabled('teamMode', false)
-              ? optionEnabled('teamAssignment', false)
-                ? 'MANUAL'
-                : 'AUTO'
-              : (payload.teamAssignment ?? 'AUTO'),
-            teamCount: optionEnabled('teamMode', false)
-              ? (entry.data.teamCountValue ?? payload.teamCount)
-              : payload.teamCount,
-            bonusTokenCount: optionEnabled('bonusTokenCount', false)
-              ? (payload.bonusTokenCount ?? DEFAULT_BONUS_TOKEN_COUNT)
-              : payload.bonusTokenCount,
-            defaultTimer: optionEnabled('defaultTimer', typeof payload.defaultTimer === 'number')
-              ? (payload.defaultTimer ?? DEFAULT_TIMER_SECONDS)
-              : null,
-          };
-        }
-      } catch {
-        // Preset-Optionen nicht lesbar → Quiz-Einstellungen unverändert nutzen
-      }
-
+      payload = applyLocalQuizPreset(payload);
       const upload = await this.instanceCreateAccess.run(
         () => trpc.quiz.upload.mutate(payload),
         this.destroyRef,
       );
       if (!upload) return;
       const uploadedQuizId = upload.quizId;
-      this.quizStore.setLastServerUploadAccess(
-        this.id,
-        uploadedQuizId,
-        await createQuizHistoryAccessProof(payload),
-      );
+      const proof = await createQuizHistoryAccessProof(payload);
+      if (!isCurrent()) return;
+      tools.setLastServerUploadAccess(this.id, uploadedQuizId, proof);
       const result: CreateSessionOutput | undefined = await this.instanceCreateAccess.run(
         () =>
           trpc.session.create.mutate({
@@ -1568,7 +1568,7 @@ export class QuizPreviewComponent implements OnDestroy {
           }),
         this.destroyRef,
       );
-      if (!result) return;
+      if (!result || !isCurrent()) return;
 
       setHostToken(result.code, result.hostToken);
       persistInitialHostRecovery({
@@ -1583,11 +1583,12 @@ export class QuizPreviewComponent implements OnDestroy {
         clearPendingHostSessionCode();
       }
     } catch (error) {
+      if (!isCurrent()) return;
       this.liveStartError.set(
         localizeKnownServerError(error, $localize`Veranstaltung konnte nicht gestartet werden.`),
       );
     } finally {
-      this.liveStartPending.set(false);
+      if (isCurrent()) this.liveStartPending.set(false);
     }
   }
 }

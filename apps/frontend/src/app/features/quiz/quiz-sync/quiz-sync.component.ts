@@ -1,3 +1,4 @@
+import { LocalQuizWorkspaceFacade } from '../data/quiz-workspace';
 import { DOCUMENT } from '@angular/common';
 import { Component, computed, effect, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -12,7 +13,6 @@ import {
   ConfirmLeaveDialogComponent,
   type ConfirmLeaveDialogData,
 } from '../../../shared/confirm-leave-dialog/confirm-leave-dialog.component';
-import { QuizStoreService } from '../data/quiz-store.service';
 
 /**
  * Quiz per Sync-Link auf anderem Gerät öffnen (Epic 1).
@@ -30,7 +30,7 @@ export class QuizSyncComponent {
   private readonly document = inject(DOCUMENT);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
-  private readonly quizStore = inject(QuizStoreService);
+  private readonly quizStore = inject(LocalQuizWorkspaceFacade).sync;
   private readonly dialog = inject(MatDialog);
   private readonly snackBar = inject(MatSnackBar);
   readonly isSharedLibrary = computed(() => this.quizStore.librarySharingMode() === 'shared');

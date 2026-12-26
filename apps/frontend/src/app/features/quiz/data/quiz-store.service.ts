@@ -3372,6 +3372,27 @@ export class QuizStoreService implements OnDestroy {
     }
   }
 
+  /** A different tab can have written the library before Yjs delivered its update. */
+  hasNewerLibraryMirror(): boolean {
+    const room = this.syncRoomId();
+    if (!room || !isPlatformBrowser(this.platformId)) return false;
+    try {
+      const quizzes = localStorage.getItem(this.storageKeyForRoom(room));
+      const goals = localStorage.getItem(this.learningObjectiveStorageKey(room));
+      return (
+        (room === this.lastSerializedRoomId &&
+          quizzes !== null &&
+          quizzes !== this.lastSerializedQuizDocuments) ||
+        (room === this.lastSerializedLearningObjectivesRoomId &&
+          goals !== null &&
+          goals !== this.lastSerializedLearningObjectives)
+      );
+    } catch {
+      // As in persistLocalMirror, a blocked mirror does not disable in-memory editing.
+      return false;
+    }
+  }
+
   private persistToStorage(): void {
     this.recordLocalChange();
     const serialized = this.serializeQuizDocuments();
@@ -5646,7 +5667,7 @@ function normalizeStoredQuizSettings(value: unknown): QuizSettings {
   }
 }
 
-function validateQuestionInput(input: AddQuizQuestionInput): ValidatedQuestionInput {
+export function validateQuestionInput(input: AddQuizQuestionInput): ValidatedQuestionInput {
   const parsed = AddQuestionInputSchema.safeParse({
     text: input.text.trim(),
     type: input.type,

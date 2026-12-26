@@ -907,7 +907,12 @@
                   matButton="filled"
                   type="button"
                   (click)="finishInlineEditMode()"
-                  [disabled]="!inlineEditHasChanges()"
+                  [disabled]="!!workspace.local && !inlineEditHasChanges()"
+                  [attr.aria-disabled]="
+                    (!inlineEditHasChanges() && !workspace.dirty()) ||
+                    workspace.status() === 'saving' ||
+                    workspace.status() === 'conflict'
+                  "
                 >
                   <mat-icon>save</mat-icon>
                   <span i18n="@@quiz.edit.questionSaveButton">Speichern</span>
@@ -1015,48 +1020,50 @@
               <mat-icon>edit</mat-icon>
               <span i18n>Bearbeiten</span>
             </button>
-            @if (currentIndex() > 0) {
-              <button
-                mat-button
-                type="button"
-                class="quiz-preview__bottom-action"
-                (click)="openLiveStartDialogForMode('full')"
-                [disabled]="liveStartPending() || validationWarnings().length > 0"
-                i18n-aria-label="@@quizPreview.startWholeQuizAria"
-                aria-label="Ganzes Quiz starten"
-              >
-                <mat-icon>{{ liveStartPending() ? 'sync' : 'restart_alt' }}</mat-icon>
-                <span i18n>Ganzes Quiz</span>
-              </button>
-              <button
-                matButton="tonal"
-                type="button"
-                class="quiz-preview__bottom-action quiz-preview__valid-action"
-                [class.quiz-preview__valid-action--pending]="liveStartPending()"
-                (click)="openLiveStartDialogForMode('current')"
-                [disabled]="liveStartPending() || currentStartValidationWarnings().length > 0"
-                i18n-aria-label="@@quizPreview.startFromQuestionAria"
-                aria-label="Ab dieser Frage live starten"
-              >
-                <mat-icon>{{ liveStartPending() ? 'sync' : 'play_circle' }}</mat-icon>
-                <span class="quiz-preview__valid-action-label" i18n>Ab hier</span>
-              </button>
-            } @else {
-              <button
-                matButton="tonal"
-                type="button"
-                class="quiz-preview__bottom-action quiz-preview__valid-action"
-                [class.quiz-preview__valid-action--pending]="liveStartPending()"
-                (click)="openLiveStartDialogForMode('full')"
-                [disabled]="liveStartPending() || validationWarnings().length > 0"
-                i18n-aria-label="@@quizList.startSession"
-                aria-label="Starten"
-              >
-                <mat-icon>{{ liveStartPending() ? 'sync' : 'play_circle' }}</mat-icon>
-                <span class="quiz-preview__valid-action-label" i18n="@@quizList.startSession"
-                  >Starten</span
+            @if (workspace.local) {
+              @if (currentIndex() > 0) {
+                <button
+                  mat-button
+                  type="button"
+                  class="quiz-preview__bottom-action"
+                  (click)="openLiveStartDialogForMode('full')"
+                  [disabled]="liveStartPending() || validationWarnings().length > 0"
+                  i18n-aria-label="@@quizPreview.startWholeQuizAria"
+                  aria-label="Ganzes Quiz starten"
                 >
-              </button>
+                  <mat-icon>{{ liveStartPending() ? 'sync' : 'restart_alt' }}</mat-icon>
+                  <span i18n>Ganzes Quiz</span>
+                </button>
+                <button
+                  matButton="tonal"
+                  type="button"
+                  class="quiz-preview__bottom-action quiz-preview__valid-action"
+                  [class.quiz-preview__valid-action--pending]="liveStartPending()"
+                  (click)="openLiveStartDialogForMode('current')"
+                  [disabled]="liveStartPending() || currentStartValidationWarnings().length > 0"
+                  i18n-aria-label="@@quizPreview.startFromQuestionAria"
+                  aria-label="Ab dieser Frage live starten"
+                >
+                  <mat-icon>{{ liveStartPending() ? 'sync' : 'play_circle' }}</mat-icon>
+                  <span class="quiz-preview__valid-action-label" i18n>Ab hier</span>
+                </button>
+              } @else {
+                <button
+                  matButton="tonal"
+                  type="button"
+                  class="quiz-preview__bottom-action quiz-preview__valid-action"
+                  [class.quiz-preview__valid-action--pending]="liveStartPending()"
+                  (click)="openLiveStartDialogForMode('full')"
+                  [disabled]="liveStartPending() || validationWarnings().length > 0"
+                  i18n-aria-label="@@quizList.startSession"
+                  aria-label="Starten"
+                >
+                  <mat-icon>{{ liveStartPending() ? 'sync' : 'play_circle' }}</mat-icon>
+                  <span class="quiz-preview__valid-action-label" i18n="@@quizList.startSession"
+                    >Starten</span
+                  >
+                </button>
+              }
             }
           </div>
         } @else {

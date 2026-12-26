@@ -411,6 +411,11 @@ describe('QuizPreviewComponent', () => {
     expect(saveButton?.disabled).toBe(false);
 
     saveButton?.click();
+    expect(mockStore.updateQuestion).not.toHaveBeenCalled();
+    expect(component.inlineEditMode()).toBe(true);
+    component.toggleCorrectAnswer(1);
+    fixture.detectChanges();
+    saveButton?.click();
 
     expect(mockStore.updateQuestion).toHaveBeenCalledWith(
       QUIZ_ID,

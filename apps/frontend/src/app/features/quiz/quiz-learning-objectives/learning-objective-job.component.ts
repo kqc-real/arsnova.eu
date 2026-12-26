@@ -1,3 +1,4 @@
+import { LocalQuizWorkspaceFacade } from '../data/quiz-workspace';
 import { PrivateInferenceService } from '../../../core/private-inference.service';
 import { textAnalysisCopy } from '../../../shared/text-analysis/text-analysis-copy';
 import { DOCUMENT, isPlatformBrowser } from '@angular/common';
@@ -21,7 +22,6 @@ import {
   type LearningObjectiveJobStatus,
 } from '@arsnova/shared-types';
 import { getEffectiveLocale, localeIdToSupported } from '../../../core/locale-from-path';
-import { QuizStoreService } from '../data/quiz-store.service';
 import {
   isOpenLearningObjectiveJob,
   LearningObjectiveJobClient,
@@ -39,7 +39,7 @@ import { isQuizQuestionEligibleForLearningObjectiveDerivation } from './learning
 export class LearningObjectiveJobComponent {
   protected readonly privateInference = inject(PrivateInferenceService);
   private readonly client = inject(LearningObjectiveJobClient);
-  private readonly store = inject(QuizStoreService);
+  private readonly store = inject(LocalQuizWorkspaceFacade).jobs;
   private readonly document = inject(DOCUMENT);
   private readonly platformId = inject(PLATFORM_ID);
   private readonly locale = getEffectiveLocale(localeIdToSupported(inject(LOCALE_ID)));
