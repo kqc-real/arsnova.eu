@@ -19,7 +19,7 @@ Phase 0 zieht Epic 11 und die gemeinsamen Arbeiten mit Story 2.9 vor. Die Nummer
 
 ### 0a · Eigenentwicklung vor der Vergabe
 
-Das Plattformteam trennt Editor und Speicher und vereinheitlicht Validierung und Live-Kopie. Ein lokaler Dateiimport erzeugt neue IDs und ordnet die Lernzielreferenzen der neuen Kopie zu. Innerhalb dieser Kopie bleiben die IDs stabil. Es führt das gemeinsame Durchlaufmodell mit Teilnahme, Herkunft, Rechten und Ergebniszuordnung ein. Am bestehenden synchronen Quiz prüft es Migration und Rücknahme über zwei App-Replikate. Die [Abnahmekriterien im Backlog](Backlog.md#abnahme-0a) legen fest, welche Vorleistungen anrechenbar sind.
+Das Plattformteam trennt Editor und Speicher und vereinheitlicht Validierung und Live-Kopie. Der Import als neue Kopie erzeugt neue IDs und ordnet die Lernzielreferenzen der neuen Kopie zu. Innerhalb dieser Kopie bleiben die IDs stabil. Es führt das gemeinsame Durchlaufmodell mit Teilnahme, Herkunft, Rechten und Ergebniszuordnung ein. Am bestehenden synchronen Quiz prüft es Migration und Rücknahme über zwei App-Replikate. Vor Anrechnung die getrennte Auswertbarkeit der Runden, eindeutige Bonuszuordnung, editorunabhängige Sicherung, getrennte Speicherbereiche und Anpassungen an einer Kopie nachweisen. Die vollständigen Funktionen A–E bleiben eigene Plattformaufträge. Die [Abnahmekriterien im Backlog](Backlog.md#abnahme-0a) legen fest, welche Vorleistungen anrechenbar sind.
 
 <a id="phase-0b"></a>
 
@@ -44,15 +44,15 @@ Die Kennbuchstaben ergänzen die bisherigen Vorhabennummern. Die [Entscheidungen
 
 **A · Beteiligung vor der Wertung prüfen.** Bei 60 Erst- und zehn Zweitantworten aus derselben Gruppe warnt die Host-Ansicht vor 50 fehlenden Zweitantworten. Bei Gruppenwechsel die tatsächlichen Antwortpaare zählen. Die zweite Runde ohne Countdown länger offen halten, bewusst abschließen oder nach Bestätigung verwerfen. Die letzte persönliche Antwort als Alternative auf Fairness, strategisches Auslassen, Teamwertung und Bonus untersuchen. Ein Wechsel der Wertungsregel erfordert eine neue Architekturentscheidung.
 
-**B und C · Diagnose und Transfer.** Unter »Nachbesprechen« auch ursprünglich sicher falsche Antworten und Wechsel von richtig zu falsch berücksichtigen. Mit »Transferfrage hinzufügen« eine eigenständige Frage zum bestätigten Lernziel vorbereiten. Nach der Auflösung individuell mit verborgenen Zwischenständen beantworten. Die spätere Aufgabe misst das Behalten getrennt. Unterschiedliche Nenner, Gruppen und Aufgabenschwierigkeiten sichtbar machen.
+**B und C · Diagnose und Transfer.** Unter »Nachbesprechen« auch ursprünglich sicher falsche Antworten und Wechsel von richtig zu falsch berücksichtigen. Verwerfen schließt R2 auch nach Neustart von allen Auswertungen aus. Spontane Transferfragen bleiben diagnostisch und verändern weder Wettbewerb noch erreichbare Punkte. Vorab geplante Aufgaben können regulär zählen. Mit »Transferfrage hinzufügen« eine eigenständige Frage zum bestätigten Lernziel vorbereiten. Nach der Auflösung individuell mit verborgenen Zwischenständen beantworten. Die spätere Aufgabe misst das Behalten getrennt. Unterschiedliche Nenner, Gruppen und Aufgabenschwierigkeiten sichtbar machen.
 
-**D und E · Persönliche Nachweise und Daten.** Bei gesperrtem Review ermöglicht ein neutraler Teilnahmenachweis eine freiwillige Prüfung durch die Lehrperson. Für eigene Sammlungen die Sicherung früh anbieten. Für Lernende lokale Wiederherstellung einschließlich Terminen vor der Langzeitnutzung prüfen. Beide Wege funktionieren ohne Registrierung.
+**D und E · Persönliche Nachweise und Daten.** Beim bestätigten Eintritt in einen Durchlauf mit verzögertem Feedback und Bonus erhalten alle einen neutralen Beleg zum Aufbewahren. Nach Abschluss kann die Lehrperson ihn auch bei geschlossenem Teilnehmerzugang innerhalb ihrer Frist prüfen. Code und Beleg teilen eine einmalige Einlösung, auch nach Wiederherstellung. Für eigene Sammlungen die Sicherung früh anbieten. Für Lernende lokale Wiederherstellung einschließlich Terminen vor der Langzeitnutzung prüfen. Wiederherstellen und Zusammenführen getrennt anbieten. Tagesregeln, Löschungen und Rücksetzungen erhalten. Beide Wege funktionieren ohne Registrierung.
 
-**F und G · Redaktion.** Speichern verändert nur den Entwurf. Die Freigabe einer geprüften Fassung, ihr Rückzug und die Wiederherstellung einer älteren Veröffentlichung sind eigene Aktionen. Bestände und Links verbleiben beim Arbeitsbereich, wenn Personen ausscheiden. Vier-Augen-Lektorat und Untergliederung nach Lehrwerken bleiben Optionen.
+**F und G · Redaktion.** Speichern verändert nur den Entwurf. Veröffentlichungen sind bei Wiederholung desselben Auftrags eindeutig. Änderungen der separat versionierten Zugriffsrichtlinie wirken sofort auf neue Starts. Die [Rechtematrix](Backlog.md#verlagsrechte) regelt jede Aktion. Die Freigabe einer geprüften Fassung, ihr Rückzug und die Wiederherstellung einer älteren Veröffentlichung sind eigene Aktionen. Bestände und Links verbleiben beim Arbeitsbereich, wenn Personen ausscheiden. Vier-Augen-Lektorat und Untergliederung nach Lehrwerken bleiben Optionen.
 
-**H · Unterricht und Rechte.** Lehrkräfte können die laufbezogene Auswahl, Reihenfolge, Zeit- und Präsentationsoptionen im freigegebenen Rahmen anpassen. Eine spätere Ergänzung eigener Fragen, geschützte Übungen, externe Startnachweise und eine verlagsweite Aufgabenstatistik sind getrennte Entscheidungen. Der Ergebniszugang endet weiterhin nach 24 Stunden, die Löschung erfolgt spätestens nach 25 Stunden vorbehaltlich Hold.
+**H · Unterricht und Rechte.** Lehrkräfte können die laufbezogene Auswahl, Reihenfolge, Zeit- und Präsentationsoptionen im freigegebenen Rahmen anpassen. Bei geänderter Fassung oder Richtlinie die Auswahl neu bestätigen lassen. Die Statistik trennt Bereitstellung, tatsächlichen Einsatz, Reichweite, Antworten und Erfolg nach Fassung, Zeitbedingungen und Messart. Eine spätere Ergänzung eigener Fragen, geschützte Übungen, externe Startnachweise und eine verlagsweite Aufgabenstatistik sind getrennte Entscheidungen. Der Ergebniszugang endet weiterhin nach 24 Stunden, die Löschung erfolgt spätestens nach 25 Stunden vorbehaltlich Hold.
 
-**I · Lernplattformen.** [Epic 13](Backlog.md#lms-13) beginnt mit einem direkten Kursstart über LTI 1.3. Danach folgen Deep Linking und differenzierte Rollen. Der bisherige kontofreie Zugang bleibt erhalten. Der Verlagsauftrag setzt keine LMS-Anbindung voraus.
+**I · Lernplattformen.** [Epic 13](Backlog.md#lms-13) beginnt mit Bedarf und Pilotplanung (13.1). Nach Bestätigung folgen der Kursstart über LTI 1.3 (13.2), Deep Linking (13.3) und rollenspezifische Einstiege (13.4). Der kontofreie Direktzugang bleibt erhalten. Der Verlagsauftrag setzt keine LMS-Anbindung voraus. Verlagsstatistik (11.5), Portalstart (11.6a) und Übungslizenz (11.6b) jeweils getrennt anbieten und abnehmen.
 
 **Nachweise für Vertrieb und Pilot.** Den [bestehenden Prüfbericht](docs/praktikum/ACCESSIBILITY-AUDIT-WCAG-2.2-AA.md) mit seinem Geltungsbereich verlinken. Neue Redaktions- und Lernwege gesondert nach WCAG 2.2 AA prüfen. Die [Referenzmessung mit 30 Klassen](docs/operations/TARGET-HOST-LOAD-2026-11-20.md) getrennt vom ausstehenden Nachweis für 100 Klassen mit 3.100 Personen ausweisen.
 
@@ -580,7 +580,7 @@ Die frühere Hotspot-Story bleibt wegen der offenen Barrierefreiheitsfragen gesc
 
 ## Abnahme über die Phasen hinweg
 
-Die [Testmatrix T01–T72](docs/implementation/STORY-2.9-IMPLEMENTATION-PLAN.md#testmatrix) enthält die vollständigen Abläufe und erwarteten Ergebnisse. Für einen Pilot die Fälle der jeweils beteiligten Stories gemeinsam prüfen.
+Die [Testmatrix T01–T88](docs/implementation/STORY-2.9-IMPLEMENTATION-PLAN.md#testmatrix) enthält die vollständigen Abläufe und erwarteten Ergebnisse. Für einen Pilot die Fälle der jeweils beteiligten Stories gemeinsam prüfen.
 
 | Fälle   | Beobachtbares Ergebnis                                                                                                                                                                             |
 | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -609,6 +609,13 @@ Die [Testmatrix T01–T72](docs/implementation/STORY-2.9-IMPLEMENTATION-PLAN.md#
 | T61–T64 | Neutrale Nachweise und Einlösung nach M8, lokale Sicherung und Wiederherstellung nach M11.                                                                                                         |
 | T65–T68 | Veröffentlichung, Rückkehr zu einer früheren Fassung, Rollenwechsel und Bestandsübergabe nach M9 und M10.                                                                                          |
 | T69–T72 | Startrechte, Anpassungen, optionale Statistik und LMS-Zugang nach M12.                                                                                                                             |
+| T73–T75 | Beleg vor Sessionende sichern, Code und Beleg einmalig einlösen, Einlösestatus nach Restore erhalten.                                                                                              |
+| T76–T77 | Rollen je Aktion und sofortige Schutzänderung unabhängig vom Entwurf prüfen.                                                                                                                       |
+| T78–T79 | Verworfene Runden bleiben ausgeschlossen. Spontaner Transfer verändert den Wettbewerb nicht.                                                                                                       |
+| T80–T81 | Lernstände zusammenführen, Tagesgrenzen und Rücksetzungen beachten.                                                                                                                                |
+| T82–T84 | Veröffentlichungsauftrag wiederholen und veraltete Startvorschauen bei Versions- und Rechtewechsel abweisen.                                                                                       |
+| T85–T86 | Einsatzquoten und Vergleichbarkeit der optionalen Verlagsstatistik prüfen.                                                                                                                         |
+| T87–T88 | Portal, Übungslizenz und LMS-Start unabhängig autorisieren.                                                                                                                                        |
 
 ## Entscheidungen vor der jeweiligen Umsetzung
 
