@@ -75,6 +75,7 @@
 | 1    | 1.14e | Freitextideen gemeinsam priorisieren                                               | 🔴   | ⬜ Offen       |
 | 1    | 1.15  | Preset-Konfiguration exportieren & importieren                                     | 🟢   | ✅ Fertig      |
 | 1    | 1.16  | Informations- und Arbeitsauftragsfolien                                            | 🟡   | ⬜ Offen       |
+| 1    | 1.17  | Lokale Sicherung und Wiederherstellung                                             | 🔴   | ⬜ Offen       |
 | 2    | 2.1a  | Session-ID & Quiz-Upload                                                           | 🔴   | ✅ Fertig      |
 | 2    | 2.1b  | QR-Code                                                                            | 🟢   | ✅ Fertig      |
 | 2    | 2.1c  | Host-/Presenter-Zugang mit Session-Token härten                                    | 🔴   | ✅ Fertig      |
@@ -85,6 +86,8 @@
 | 2    | 2.5a  | Sichtbarkeit von Beteiligung und Ergebnissen                                       | 🟡   | ⬜ Offen       |
 | 2    | 2.6   | Zwei-Phasen-Frageanzeige (Lesephase)                                               | 🟡   | ✅ Fertig      |
 | 2    | 2.7   | Peer Instruction (zweite Abstimmung, Vorher/Nachher)                               | 🟡   | ✅ Fertig      |
+| 2    | 2.7a  | Beteiligung und Rundendiagnose                                                     | 🔴   | ⬜ Offen       |
+| 2    | 2.7b  | Individuelle Transferfrage                                                         | 🟡   | ⬜ Offen       |
 | 2    | 2.8   | Produktives Smartphone-Hosting für Live-Sessions                                   | 🔴   | ✅ Fertig      |
 | 2    | 2.9   | Asynchrone Quiz-Modi und Feedback-Strategien (noch nicht beauftragt)               | 🔴   | ⬜ Offen       |
 | 2    | 2.9a  | Selbststudium über eine befristete Veröffentlichung                                | 🟡   | ⬜ Offen       |
@@ -109,6 +112,7 @@
 | 4    | 4.4   | Ergebnis-Visualisierung                                                            | 🔴   | ✅ Fertig      |
 | 4    | 4.5   | Freitext-Auswertung                                                                | 🟡   | ✅ Fertig      |
 | 4    | 4.6   | Bonus-Code für Top-Platzierungen                                                   | 🟡   | ✅ Fertig      |
+| 4    | 4.6a  | Neutraler Teilnahmenachweis                                                        | 🔴   | ⬜ Offen       |
 | 4    | 4.7   | Ergebnis-Export für Lehrende (anonym)                                              | 🟡   | ✅ Fertig      |
 | 4    | 4.8   | Session-Bewertung durch Teilnehmende                                               | 🟡   | ✅ Fertig      |
 | 4    | 4.9   | Wiederholungsquiz und Transferaufgaben                                             | 🔴   | ⬜ Offen       |
@@ -159,11 +163,14 @@
 | 11   | 11.1  | Verlagszugänge: personalisierte Redaktionsaccounts                                 | 🔴   | ⬜ Offen       |
 | 11   | 11.2  | Redaktionsbackend: Quizverwaltung (erstellen, speichern, importieren, exportieren) | 🔴   | ⬜ Offen       |
 | 11   | 11.3  | Redaktionsbackend: Veröffentlichung & Quizlink                                     | 🔴   | ⬜ Offen       |
-| 11   | 11.4  | Redaktionsbackend: Passwort/Token-Schutz & accountbezogener Gesamtexport           | 🔴   | ⬜ Offen       |
+| 11   | 11.4  | Redaktionsbackend: Passwort/Token-Schutz & Gesamtexport des Arbeitsbereichs        | 🔴   | ⬜ Offen       |
+| 11   | 11.5  | Optionale Verlagsstatistik                                                         | 🟡   | ⬜ Offen       |
+| 11   | 11.6  | Optionaler Portalstart und Übungsrechte                                            | 🟡   | ⬜ Offen       |
 | 12   | 12.1  | Rollenspezifisches Zwei-Klick-Produktfeedback nach Sessionende                     | 🟢   | ✅ Fertig      |
 | 12   | 12.2  | Jederzeit erreichbares „arsnova.eu verbessern“ & Admin-Triage                      | 🟡   | ✅ Fertig      |
 | 12   | 12.3  | Admin-Export von Produktfeedback für externe LLM-Auswertung                        | 🟡   | ✅ Fertig      |
 | 12   | 12.4  | Admin-Massenlöschung von Produktfeedback bis Datum oder vollständig                | 🟡   | ✅ Fertig      |
+| 13   | 13.1  | Kursstart über LTI 1.3                                                             | 🟡   | ⬜ Offen       |
 
 > **Repo-Abgleich (Codebase 2026-12-04):** Die Übersichtstabelle ist gegen den Monorepo geprüft. **Offen, ohne Produktcode:** **1.2ec** und **1.2ed** (`ShortTextEvaluationKind` nur `text`, `numeric`, `numeric_unit`; Verfahren `exact`, `hamming`, `levenshtein`, `damerau_levenshtein`; keine Schlüsselwort-Gruppen und keine Option für weniger strenge Wortreihenfolge). **2.9** (kein `pacingMode` in Prisma oder App-Code, nur [`STORY-2.9-IMPLEMENTATION-PLAN.md`](docs/implementation/STORY-2.9-IMPLEMENTATION-PLAN.md); Must, nicht beauftragt). **11.1–11.4** (kein Verlags- oder Redaktionsmodell). **Abgeschlossen am 2026-12-05:** **2.10** (Slices 1–5; die UX-Abnahme erfolgt durch den Product Owner), **8.10** (kanalloses Blitzlicht entfernt: `sessionCode` erforderlich, alte `/feedback`-Adressen leiten in den Session-Vote um, Redis-Reste laufen über die TTL aus und werden nicht mehr bedient) und **1.6c** (Default `YJS_SHARE_LEGACY_UUID_CUTOFF_AT` = `2026-10-01T00:00:00.000Z` ist erreicht; `authorizeYjsRoomUpgrade` antwortet ohne Share-Token mit `legacy_cutoff`). **Geschlossen ohne Umsetzung:** **0.8**, **1.2f**, **1.6d**. Der Abgleich vom 2026-08-25 ist überholt: **1.14c**, **1.14d**, **6.5** und **6.6** stehen in der Tabelle auf ✅.
 >
@@ -233,7 +240,7 @@ Diese Entscheidungen gelten für die geplanten Erweiterungen. Die [Roadmap](ROAD
 | Lokales Übungspaket (2.9d)     | Separate Freigabe durch die Lehrperson, danach bewusste Übernahme auf dem Gerät                                 | Vollständige Pakete bleiben offline verfügbar. Weder Session-Löschung noch späterer Widerruf entfernt bereits herausgegebene Inhalte. |
 | Online-Veröffentlichung (2.9a) | Eigene Fassung, Frist und serverseitiger Versuchsnachweis. Verwaltungsrecht separat prüfen.                     | Ablauf und Widerruf sperren neue Abrufe. Nur eine zusätzliche ausdrückliche Paketfreigabe gestattet die dauerhafte Offline-Übernahme. |
 
-**Speicherorte.** Eigene Vorlagen liegen lokal, die Live-Kopie samt Lösungen auf dem Server nach den Fristen des Durchlaufs. Vorlagen im Redaktionskonto bleiben bis zur Löschung dauerhaft serverseitig gespeichert. Für 2.9a den veröffentlichten Inhalt und seine Lösungen bei Ablauf oder Widerruf sofort sperren und mit den Versuchsnachweisen beim nächsten Bereinigungslauf entfernen. Unabhängige Vorlagen und Durchläufe bleiben erhalten. Lernende speichern Pakete und Fortschritt getrennt nach Zustimmung dauerhaft auf dem Endgerät. Die Datenschutzhinweise vor Freigabe des jeweiligen Weges anpassen.
+**Speicherorte.** Eigene Vorlagen liegen lokal, die Live-Kopie samt Lösungen auf dem Server nach den Fristen des Durchlaufs. Vorlagen im Verlagsarbeitsbereich bleiben bis zur Löschung dauerhaft serverseitig gespeichert. Für 2.9a den veröffentlichten Inhalt und seine Lösungen bei Ablauf oder Widerruf sofort sperren und mit den Versuchsnachweisen beim nächsten Bereinigungslauf entfernen. Unabhängige Vorlagen und Durchläufe bleiben erhalten. Lernende speichern Pakete und Fortschritt getrennt nach Zustimmung dauerhaft auf dem Endgerät. Die Datenschutzhinweise vor Freigabe des jeweiligen Weges anpassen.
 
 **Übergabe.** Die Lehrperson bestätigt die vorgesehenen Inhalte vorab und sieht den Hinweis auf dauerhaft gespeicherte Lösungen. Die Freigabe ist standardmäßig aus. Der Server stellt den persönlichen Übungssatz mit der autorisierten Abschlussrückmeldung bereit, solange der Zugriff zulässig ist. Beim letzten Schritt vor dem Schließen des Teilnehmerzugangs speichern oder zur bewussten lokalen Übernahme anbieten. Bei bereits geschlossenem Zugriff keine nachträgliche Abfrage über die Host-Nachbereitung zulassen. Fehlgeschlagene Übernahmen als unvollständig melden. Die Session-Fristen bleiben unverändert.
 
@@ -261,9 +268,47 @@ Diese Entscheidungen gelten für die geplanten Erweiterungen. Die [Roadmap](ROAD
 
 **Migration und Löschung (T52–T54).** Nur eindeutig belegte historische Zuordnungen übernehmen. Unklare Bestände unter bisherigen Rechten im Altpfad belassen. Nach Durchlaufende keine neuen Zuordnungen mehr anlegen. Beim Bereinigen von A nur die zu A gehörenden Zuordnungen und Ergebnisdaten nach den jeweiligen Fristen entfernen. Die Teilnahme an B, der Raum und Q&A bleiben erhalten. Einen aktiven Hold ausschließlich für die erfassten Daten berücksichtigen.
 
-**Abnahme und Zuständigkeit.** T15–T17 prüfen Abschluss, Wertung und Beteiligung, T18–T20 Startrechte, Linkstatus und Bilder, T21–T24 Beitritt, öffentliche Rückmeldung, geteilte Daten und Formate. Die [erweiterte Testmatrix](docs/implementation/STORY-2.9-IMPLEMENTATION-PLAN.md#testmatrix) ordnet T01–T56 den jeweiligen Stories zu. Die Fälle gelten bei Lieferung der betroffenen Funktion. Die zusätzlichen Stories erweitern den Auftrag für 2.9 oder Epic 11 nur bei ausdrücklicher Aufnahme.
+**Abnahme und Zuständigkeit.** T15–T17 prüfen Abschluss, Wertung und Beteiligung, T18–T20 Startrechte, Linkstatus und Bilder, T21–T24 Beitritt, öffentliche Rückmeldung, geteilte Daten und Formate. Die [erweiterte Testmatrix](docs/implementation/STORY-2.9-IMPLEMENTATION-PLAN.md#testmatrix) ordnet T01–T72 den jeweiligen Stories zu. Die Fälle gelten bei Lieferung der betroffenen Funktion. Die zusätzlichen Stories erweitern den Auftrag für 2.9 oder Epic 11 nur bei ausdrücklicher Aufnahme.
 
-T25–T27 prüfen Wertung, Bonus und Gleichstand, T28–T30 Instanzfreigabe, Startnachweis und Wiederherstellung, T31–T32 Serienbonus und Folien. T33–T36 ergänzen Feedbackschutz, Ergebnisabruf, Quizhistorie und Wiederherstellung. T37–T40 prüfen Zeitvergleich, Öffnung, Folienfolge und wiederholte Veröffentlichung. T41–T44 betreffen die gemeinsame Migration, T45–T46 den Auftrag für 2.9a, T47 den Timeboxed-Ausbau und T48 den lokalen Wiederholungsplan. T49–T54 prüfen Exportgrenzen, Bonusliste und M6. T55 und T56 ergänzen Sichtbarkeit und Zeitwertung. Die neuen Kriterien in bereits ausgelieferten Stories gelten für den jeweiligen Ausbau. Der bestehende synchrone Betrieb bleibt bis zur Umstellung auf das gemeinsame Durchlaufmodell unverändert.
+T25–T27 prüfen Wertung, Bonus und Gleichstand, T28–T30 Instanzfreigabe, Startnachweis und Wiederherstellung, T31–T32 Serienbonus und Folien. T33–T36 ergänzen Feedbackschutz, Ergebnisabruf, Quizhistorie und Wiederherstellung. T37–T40 prüfen Zeitvergleich, Öffnung, Folienfolge und wiederholte Veröffentlichung. T41–T44 betreffen die gemeinsame Migration, T45–T46 den Auftrag für 2.9a, T47 den Timeboxed-Ausbau und T48 den lokalen Wiederholungsplan. T49–T54 prüfen Exportgrenzen, Bonusliste und M6. T55 und T56 ergänzen Sichtbarkeit und Zeitwertung. T57–T64 prüfen A–E, T65–T70 den Verlagskern, T71 die Optionen und T72 den LMS-Pilot. Die neuen Kriterien in bereits ausgelieferten Stories gelten für den jeweiligen Ausbau. Der bestehende synchrone Betrieb bleibt bis zur Umstellung auf das gemeinsame Durchlaufmodell unverändert.
+
+<a id="modell-m7"></a>
+
+### M7 · Wertung, Diagnose und Transfer (A–C)
+
+[ADR-0028](docs/architecture/decisions/0028-quiz-scoring-and-effective-vote-rule.md) und `effective-vote-v1` bleiben verbindlich. Sobald mindestens eine gültige Zweitantwort vorliegt, zählt für die ganze Frage nur R2, sonst R1. Das gilt auch für Teams, Rang, Bonus, reguläre Analysen und Exporte. Für eine verworfene R2 entfällt deren gesamte Wirkung. Eine Simulation der jeweils letzten persönlichen Antwort muss Auslassen, Anreize, Rang- und Bonuswechsel ausweisen. Eine Änderung setzt eine eigene ADR und versionierte Auswertungsregel voraus.
+
+Rundendiagnosen verwenden getrennte Grundgesamtheiten. R1 zeigt Vorwissen, R2 den Stand nach Austausch. Eine neue Einzelaufgabe prüft Anwendung, ein späterer Termin das Behalten. Keine zusätzliche Wertung für eine Diagnose und kein Nachweis dauerhaften Lernerfolgs allein aus R2. Abnahme über 2.7a/b, 4.9 und 4.10 (T57–T60).
+
+<a id="modell-m8"></a>
+
+### M8 · Freiwilliger Nachweis bei gesperrtem Review (D)
+
+Wenn verzögertes Feedback gesperrt bleibt, erhalten alle betroffenen Teilnahmen unabhängig vom Ergebnis denselben neutralen Nachweistyp. Zufällige, undurchsichtige Kennung an Durchlauf und Teilnahme binden. Sie erlaubt weder Ergebnisabruf noch Anmeldung. Reguläre Bonuscodes bleiben intern. Einlösung und regulärer Bonus teilen einen Anspruch und dieselbe Frist (4.6a, T33, T61–T62).
+
+<a id="modell-m9"></a>
+
+### M9 · Redaktionelle Veröffentlichung (F)
+
+Speichern aktualisiert den versionierten Entwurf. Nur ausdrückliches Veröffentlichen setzt den stabilen Link auf eine unveränderliche Fassung. Laufende Kopien bleiben unabhängig. Eine frühere Fassung wird als neuer Stand freigegeben. Rechte, Startschutz und Sperren stammen immer aus dem aktuellen Zustand. Optionales Vier-Augen-Prinzip verlangt eine andere freigabeberechtigte Person für dieselbe geprüfte Revision (11.2–11.3, T65–T66).
+
+<a id="modell-m10"></a>
+
+### M10 · Gemeinsamer Verlagsarbeitsbereich (G)
+
+Der Arbeitsbereich trägt Vorlagen, Veröffentlichungen und Links. Persönliche Logins ordnen Aktionen zu. Die Verlagsadministration verwaltet Mitgliedschaften, Übergabe, Freigaben und Export. Die Redaktion bearbeitet Entwürfe und erhält Veröffentlichungs- und Exportrecht jeweils nur ausdrücklich. Lesende dürfen ausschließlich ansehen. Technische Administration nach Epic 9 verleiht keine Verlagsrolle (11.1, T67–T68).
+
+<a id="modell-m11"></a>
+
+### M11 · Lokale Daten bleiben portabel (E)
+
+Gerätespeicher ist löschbar. Für eigene Sammlungen und später zulässige Lernstände einen manuellen Sicherungsweg ohne Konto und unabhängig von optionaler Synchronisierung anbieten. Wiederherstellung eigener Bestände von Import als neue Kopie nach ADR-0036 trennen. Keine Rechte aus einer Sicherungsdatei ableiten (1.17, T63–T64).
+
+<a id="modell-m12"></a>
+
+### M12 · Nutzungsrechte pro Verlagsquiz (H)
+
+Ein Passwort oder Token erlaubt den konfigurierten Start und belegt keine persönliche Identität. Der Verlag legt zulässige Anpassungen je Quiz fest. Unter M4 bleiben Ableitungen, Transferkopien, persönliche Wiederholung, Karten und Offline-Pakete standardmäßig gesperrt. Portal, Übungsrecht und Statistik benötigen jeweils eigene Freigaben und Kalkulationen (11.4–11.6, T69–T71). Ein LMS-Start nach Epic 13 erweitert keine Lizenz.
 
 ### Bedarfsprüfung für zusätzliche Abstimmungsformate
 
@@ -1233,6 +1278,12 @@ Eine Story gilt als **fertig**, wenn **alle** folgenden Kriterien erfüllt sind:
     - Einstiegsfolie, zwei aufeinanderfolgende Folien, Start ab einer späteren Position, Reload und Schlussfolie prüfen. Drei bewertbare Fragen plus zwei Folien ergeben fünf Inhalte und drei Fragen. Genau ein Abschluss, auch bei erneutem »Weiter«.
     - Den Wiedereinstieg nach M1 auch zwischen zwei Folien prüfen. Der Server lässt keine vorgezogene Antwort durch eine lokale Positionsänderung zu. Nach der letzten Abgabe zuerst die Schlussfolie erreichbar halten und den Review auch nach einem Reload genau einmal je Abschluss erzeugen.
 
+- **Story 1.17 (Lokale Sicherung):** 🔴 Als Lehrperson oder lernende Person möchte ich nach einem Gerätewechsel ohne Konto weiterarbeiten.
+  - **Akzeptanzkriterien:**
+    - Speicherstatus und letzte Sicherung anzeigen. Persistenz erst nach Zustimmung anfragen. Bei Ablehnung, unbekanntem Status oder knapper Quote auf möglichen Verlust und Export hinweisen. Auch eine installierte App garantiert keinen Erhalt.
+    - Zuerst eigene Quizsammlung vollständig mit zulässigen Medien und Referenzen exportieren. Vor langfristiger Wiederholung zusätzlich freigegebene Lernstände, Fälligkeiten und Lernzielbezüge unterstützen. Fehlende Medien ausweisen. Keine Zugangsdaten, fremden Lösungen oder gesperrten Bestände übernehmen.
+    - Vor Wiederherstellung Version, Referenzen, Rechte und Platz prüfen. Konflikte einzeln anzeigen, Ersetzen oder Behalten bestätigen lassen. Bei Abbruch, veraltetem Tab oder Schreibfehler Bestand unverändert lassen. Löschungen vor Wiederaufnahme einer Synchronisierung abgleichen. T63–T64 auch auf mobilen Geräten prüfen.
+
 ---
 
 ## Epic 2: Live-Sitzung & Lobby (Rolle: Lehrperson)
@@ -1341,6 +1392,17 @@ Eine Story gilt als **fertig**, wenn **alle** folgenden Kriterien erfüllt sind:
       - Alternative/Ergänzung: Zusätzliche Kennzahlen (z. B. „Richtig in Runde 1: 45 % → Runde 2: 72 %“) für schnelle Einordnung.
     - **Beamer & Host-Steuerung:** Die Vorher/Nachher-Visualisierung erscheint in der Beamer-Ansicht (Story 2.5) und in der Ergebnisansicht der Lehrperson. Barrierefrei: Balken mit `aria-label`/`role`, sinnvolle Kontraste (Story 6.5).
   - **Abhängigkeiten:** Story 2.3 (Steuerung), Story 2.5 (Beamer), Story 3.3b (Abstimmung), Story 4.4 (Ergebnis-Visualisierung), Story 4.2 (Session-Cleanup für Speicherdauer).
+- **Story 2.7a (Rundendiagnose):** 🔴 Als Lehrperson möchte ich vor der Wertung erkennen, wie viele Zweitantworten fehlen, ohne Namen offenzulegen.
+  - **Akzeptanzkriterien:**
+    - Vor Abschluss bei fehlenden Zweitantworten den Host mit R1-, R2- und tatsächlicher Fehlzahl warnen. Bei 60 und zehn vollständig zuordenbaren Antworten fehlen 50. Späte Einstiege gesondert zählen.
+    - Die Runde ohne Countdown länger offen halten, bewusst abschließen oder nach Bestätigung R2 verwerfen. Abschluss und Verwerfen gegenseitig ausschließen. Nach Verwerfen R1 wiederherstellen und verspätete Stimmen und Wiederholungen auf beiden Apps abweisen.
+    - Nach Freigabe je Runde Nenner, Lösungsquote und sicher falsche Antworten unter den Selbsteinschätzungen ausgeben. Nur für bewertbare Paare richtig/richtig, falsch/richtig, richtig/falsch und falsch/falsch zeigen. Ungepaarte Antworten separat zählen. Unterdrückungsregeln auch auf ableitbare Zellen anwenden.
+
+- **Story 2.7b (Transferfrage):** 🟡 Als Lehrperson möchte ich prüfen, ob Lernende das Prinzip allein auf einen neuen Fall anwenden.
+  - **Akzeptanzkriterien:**
+    - »Transferfrage hinzufügen« erzeugt für berechtigte eigene Inhalte eine neue Aufgaben-ID mit Bezug zur Ausgangsfrage und demselben bestätigten Lernziel. Fehlende Zuordnung vor Freigabe klären.
+    - Erst nach Auflösung individuell ohne Diskussion oder sichtbare Zwischenstände bearbeiten. Eigene Auswertung und optional späteren Prüftermin anbieten. Keine dritte Abstimmungsrunde erzeugen. M4 auch beim direkten Aufruf prüfen.
+
 - **Story 2.8 (Produktives Smartphone-Hosting für Live-Sessions):** 🔴 Als Lehrperson möchte ich eine laufende Veranstaltung komplett und verlässlich auf meinem Smartphone hosten können, damit Quiz, Q&A und Blitzlicht auch ohne Desktop oder Beamer in echten Live-Situationen professionell steuerbar sind.
   - **Kontext:** Smartphone-Hosting ist kein Test- oder Fallback-Szenario, sondern ein echter Kernanwendungsfall, z. B. für Outdoor-Events, Seminare ohne Beamer, spontane Kleingruppenformate oder Lehrsituationen ohne Laptop. Das Produktversprechen lautet daher nicht nur „responsive“, sondern „live hostbar ohne Desktop“.
   - **Akzeptanzkriterien:**
@@ -1879,6 +1941,11 @@ Eine Story gilt als **fertig**, wenn **alle** folgenden Kriterien erfüllt sind:
       - Reguläre Bonusnachweise eigener Quiz folgen der bisherigen 90-Tage-Aufbewahrung, ohne dadurch die Host-Zugriffsfrist zu verlängern. Bei Verlagsdurchläufen endet der reguläre Zugriff nach 24 Stunden, die Löschung erfolgt spätestens nach 25 Stunden ab Durchlaufende. Ein aktiver Legal Hold verschiebt nur die physische Löschung der erfassten Nachweise.
       - Codes sind nicht übertragbar — die Lehrperson prüft den Absender der E-Mail eigenverantwortlich.
     - **Abhängigkeiten:** Story 4.1 (Leaderboard), Story 5.6 (Persönliche Scorecard).
+- **Story 4.6a (Neutraler Nachweis):** 🔴 Als lernende Person möchte ich trotz gesperrtem Review freiwillig einen möglichen Anspruch prüfen lassen.
+  - **Akzeptanzkriterien:**
+    - Vor Aktivierung dieses Bonuswegs T33 und T61 bestehen. Bei erneutem Abruf denselben Nachweis bereitstellen. Anzeige, Ereignisse und Antwortstruktur lassen auch bei einer einzigen Frage keinen Rückschluss auf die Leistung zu.
+    - Nur die für diesen Durchlauf autorisierte Lehrperson darf den freiwillig vorgelegten Nachweis prüfen. Einlösung atomar gegen Doppeleinlösung auf zwei Apps sichern. Fremde, manipulierte und abgelaufene Nachweise ablehnen. Keine Klartexte in Exporten oder Protokollen. Keine Verlängerung der Ergebnis- oder Löschfrist.
+
 - **Story 4.7 (Ergebnis-Export für Lehrende – anonym):** ✅ Als Lehrperson möchte ich nach Ende eines Quizdurchlaufs die aggregierte Auswertung als Datei (CSV/PDF) herunterladen können, damit ich die Ergebnisse für Nachbereitung, Lehrevaluation oder Akkreditierung nutzen kann — ohne personenbezogene Daten.
   - **Akzeptanzkriterien:**
     - Nach Durchlaufabschluss den Ergebnisexport für den gewählten Durchlauf innerhalb seiner Zugriffsfrist anbieten. Persönlichen Abschluss, Wettbewerbsstatus und fachlichen Teilstand getrennt ausweisen. Für Altsessions ohne Durchlauf gilt weiterhin `FINISHED`.
@@ -1907,7 +1974,7 @@ Eine Story gilt als **fertig**, wenn **alle** folgenden Kriterien erfüllt sind:
   - **Akzeptanzkriterien:**
     - Vor Kopie oder Transfer Herkunft und Weiterverwendung nach M4 prüfen. Für die letzte Analyse gilt die Durchlaufauswahl aus 4.7 (T43). Die [bestehende Lernstandsauswertung](docs/APP-FUNKTIONSUEBERSICHT.md) mit Nachbesprechungsplan verwenden. Vor dem Start »Nach dem Quiz ein Wiederholungsquiz vorbereiten« anbieten. Bei ausgeschalteter Auswertung, insbesondere im Preset »Seriös«, Aktivierung für diesen Durchlauf anbieten. Ablehnen verändert keine Einstellung.
     - Unter »Nachbesprechen« höchstens die drei bereits empfohlenen Fragen vorauswählen. Auch bei leerer Vorauswahl alle weiteren geeigneten Aufgaben zugänglich machen. Lösungsquote, Zahl der Antworten, sicher falsche Antworten und bestätigte Lernziele zeigen. Fehlende Selbsteinschätzung und ausgelassene Aufgaben gesondert behandeln.
-    - Bei Peer Instruction zählt die gewertete Runde. Auch eine in Runde 2 gelöste Frage bleibt manuell auswählbar. »Dieselbe Frage wiederholen« kopiert die Aufgabe. »Neue Aufgabe zum selben Lernziel erstellen« öffnet den Editor mit bestätigtem Lernziel und verlangt eine vollständige neue Aufgabe.
+    - Bei Peer Instruction zählt für die reguläre Quote die gewertete Runde. Unter höchstens drei begründeten Empfehlungen auch sicher falsche Erstantworten und Rückschritte nach M7 berücksichtigen, selbst bei hoher R2-Quote. Auch eine in Runde 2 gelöste Frage bleibt manuell auswählbar. »Dieselbe Frage wiederholen« kopiert die Aufgabe. »Neue Aufgabe zum selben Lernziel erstellen« öffnet den Editor mit bestätigtem Lernziel und verlangt eine vollständige neue Aufgabe.
     - Vorlage und Fassung eindeutig prüfen. Auf einem anderen Gerät bei fehlender oder veränderter Vorlage die Auswahl erhalten und die passende Datei anfordern. Neue IDs erzeugen, Medien und interne Referenzen prüfen. Keine Teilnehmerdaten, Stimmen oder Bonuscodes übernehmen.
     - Unter neuem Titel als unabhängiges Quiz speichern. Bei leerer Auswahl, fehlenden Medien oder Speicherfehler keine unvollständige Kopie erzeugen. Das Original bleibt unverändert. Kein Abschluss des Self-Paced-Ausbaus aus 2.9 erforderlich.
     - Im Pilot die Zeit von der Auswahl bis zur Speicherbestätigung für bestehende Fragen messen. Ziel ist weniger als eine Minute. Entwurfszeit neuer Aufgaben separat erfassen und den tatsächlichen Einsatz beider Varianten in der Folgesitzung erfragen.
@@ -1917,7 +1984,7 @@ Eine Story gilt als **fertig**, wenn **alle** folgenden Kriterien erfüllt sind:
   - **Akzeptanzkriterien:**
     - Für Vergleichsreihen zunächst eigene Inhalte verwenden. Keine lokalen Verlagsaggregate über die Ergebnisfrist hinaus anlegen. Vor dem Pilot Mindestgruppengröße und Unterdrückungsregeln einschließlich indirekt ableitbarer Werte festlegen. Diese Regeln vor Speicherung, Anzeige und Export prüfen. Grenzfälle direkt unter und auf der festgelegten Schwelle testen.
     - Nur nach Vorschau und Bestätigung Datum, stabile Lernziel- und Aufgabenversion, Skalenrichtung, Auswertungsregel, Bezugszahl, Enthaltungen und zulässige Aggregate lokal übernehmen. Keine Einzelstimmen, Identifikatoren von Teilnehmenden oder Verlängerung der Session-Aufbewahrung.
-    - Bei Peer Instruction ausschließlich die effektive Runde in die Reihe aufnehmen. Der direkte Rundenvergleich bleibt sessiongebunden. Geänderte Aufgaben oder umgekehrte Skalen starten eine neue Reihe. Transferaufgaben separat mit Hinweis auf andere Schwierigkeit zeigen.
+    - Für die Standardreihe ausschließlich die effektive Runde verwenden. Nach M7 getrennte freigegebene Aggregate für R1, R2, Transfer und Behalten als eigene Reihen anbieten. Der direkte Rundenvergleich bleibt sessiongebunden. Geänderte Aufgaben oder umgekehrte Skalen starten eine neue Reihe. Transferaufgaben separat mit Hinweis auf andere Schwierigkeit zeigen.
     - Selbsteinschätzung und Lösungsquoten getrennt in Diagramm und zugänglicher Tabelle ausgeben. Bei 30 und 18 Teilnehmenden beide Bezugszahlen anzeigen, sofern freigegeben. Keine individuellen Lernzuwächse aus wechselnden Gruppen ableiten.
     - Doppelimport erkennen, Lücken sichtbar lassen und einzelne Termine oder die Reihe löschen können. Den Pilot ohne persönliche Verläufe oder Veröffentlichung aus 2.9a–c durchführen.
 
@@ -2623,60 +2690,67 @@ Die folgenden Kriterien gelten für die vorgezogenen Arbeiten am bestehenden syn
 
 ### Phase 0b · Abnahme des Verlagsauftrags
 
-Die Stories 11.1–11.4 bleiben offen, bis ihre jeweiligen Kriterien erfüllt sind. Vor der Vergabe die Nachweise aus 0a prüfen, fehlende Leistungen einzeln zuordnen und nur einmal kalkulieren. Vor Betriebsfreigabe die gemeinsame Grundlage auch am Verlagsstart prüfen. Dazu gehören getrennte Redaktionsbestände, parallele Starts, Wiederherstellung, Ergebniszugriff bis 24 Stunden und Löschung spätestens 25 Stunden nach Durchlaufende einschließlich der Hold-Regeln. Den Kapazitätsnachweis für 100 Klassen gesondert vom Funktionstest auf zwei Apps ausweisen. Maßgeblich ist die [Übergabeplanung](docs/implementation/EPIC-11-IMPLEMENTATION-PLAN.md#uebergabe-0a).
+Die Stories 11.1–11.4 bleiben offen, bis ihre jeweiligen Kriterien erfüllt sind. Vor der Vergabe die Nachweise aus 0a prüfen, fehlende Leistungen einzeln zuordnen und nur einmal kalkulieren. Vor Betriebsfreigabe die gemeinsame Grundlage auch am Verlagsstart prüfen. Dazu gehören gemeinsame Bestände mit Trennung zwischen Arbeitsbereichen, parallele Starts, Wiederherstellung, Ergebniszugriff bis 24 Stunden und Löschung spätestens 25 Stunden nach Durchlaufende einschließlich der Hold-Regeln. Den Kapazitätsnachweis für 100 Klassen gesondert vom Funktionstest auf zwei Apps ausweisen. Maßgeblich ist die [Übergabeplanung](docs/implementation/EPIC-11-IMPLEMENTATION-PLAN.md#uebergabe-0a).
 
 ### Vertragsabgleich vor der Beauftragung
 
-- **11.1 und 11.2.** Den bestehenden Editor, Vorschau, Inhaltsvalidierung und die Abbildung nach `QuizUploadInput` gemeinsam nutzen. Lokale Sammlung und Redaktionskonto über getrennte Arbeitsbereiche verbinden. Im Redaktionsbereich weder Entwürfe noch Revisionen in die lokale Bibliothek, deren Sync oder Übungsspeicher schreiben. Mit zwei Konten und einem lokalen Quiz gleicher Bezeichnung prüfen.
-- **11.2 und M1.** Beim Dateiimport die IDs und Lernzielreferenzen für den neuen Entwurf einmalig zuordnen. Beim Umordnen, Speichern und Wiederöffnen derselben Vorlage die Zuordnung erhalten. Beim Speichern die erwartete Revision prüfen und beim Start die gültige Revision an die Live-Kopie binden. Konflikte zweier Bearbeitungen melden. Die bereits gestartete Live-Kopie behält ihre Fassung. Unbekannte Inhaltstypen vor dem Speichern erkennen. Spätere Folien und Übungsformate separat freigeben.
-- **11.3 und M4.** Verlagslink und Selbststudiumslink getrennt prüfen. Ein geschützter Start bindet serverseitig Vorlage, Revision, Quell-IDs und Herkunft an den Durchlauf. Freier Upload und Verlagsstart teilen Validierung, Live-Kopie und Erstellungsbudgets. Nur der freie Upload nutzt den Legacy-Historienabgleich. Zwei reguläre Starts bleiben unabhängig, ein Retry desselben Starts erzeugt keine zweite Session.
+- **11.1 und 11.2.** Den bestehenden Editor, Vorschau, Inhaltsvalidierung und die Abbildung nach `QuizUploadInput` gemeinsam nutzen. Lokale Sammlung und gemeinsamen Verlagsarbeitsbereich über getrennte Fassaden bedienen. Im Redaktionsbereich weder Entwürfe noch Revisionen in die lokale Bibliothek, deren Sync oder Übungsspeicher schreiben. Mit zwei Konten und einem lokalen Quiz gleicher Bezeichnung prüfen.
+- **11.2 und M1.** Beim Dateiimport die IDs und Lernzielreferenzen für den neuen Entwurf einmalig zuordnen. Beim Umordnen, Speichern und Wiederöffnen derselben Vorlage die Zuordnung erhalten. Beim Speichern die erwartete Revision prüfen und beim Start die ausdrücklich veröffentlichte Fassung an die Live-Kopie binden. Konflikte zweier Bearbeitungen melden. Die bereits gestartete Live-Kopie behält ihre Fassung. Unbekannte Inhaltstypen vor dem Speichern erkennen. Spätere Folien und Übungsformate separat freigeben.
+- **11.3 und M4.** Verlagslink und Selbststudiumslink getrennt prüfen. Ein geschützter Start bindet serverseitig Vorlage, Veröffentlichungs-ID, Revision, Quell-IDs und Herkunft an den Durchlauf. Freier Upload und Verlagsstart teilen Validierung, Live-Kopie und Erstellungsbudgets. Nur der freie Upload nutzt den Legacy-Historienabgleich. Zwei reguläre Starts bleiben unabhängig, ein Retry desselben Starts erzeugt keine zweite Session.
 - **11.4.** Den Export redaktioneller Vorlagen getrennt vom Ergebnisexport testen. Bei Folgedurchlauf B, offenem Q&A, Cache, Restore und Legal Hold gelten die ursprünglichen 24-/25-Stunden-Grenzen für Verlagsdurchlauf A. Keine Umgehung durch 2.9a–e, 4.9 oder 4.10. Die Sperre der neuen Weiterverwendungen schränkt den vorgesehenen Redaktions- und Ergebnisexport nicht ein.
 - **Abnahme und Kosten.** Gemeinsame Migration und Rückfallprüfung für `QuizRun` einmal vereinbaren. Verlagsfristen, Lastziel und optionale Formate einzeln ausweisen. Die [Testmatrix für gemeinsame Pfade](docs/implementation/STORY-2.9-IMPLEMENTATION-PLAN.md#testmatrix) ergänzt die bestehende Abnahme zu Epic 11.
 - **Gemeinsame Migration (T26).** Bonusvergabe, Liste, Codeprüfung und Löschung je Durchlauf nach 4.6 in die gemeinsame Migration und Rückfallprüfung aufnehmen. Bestandsnachweise und parallele Abschlüsse auf zwei Apps testen.
 - **Wiederanlauf (T34–T36).** Bei der Abnahme mit Epic 11 Teilnehmerzugriff und Quizhistorie über den Quizwechsel hinweg prüfen. Ein Backup vor Durchlaufende mit späteren Abschlüssen, Vergaben, Löschungen und Holds abgleichen. Bis zum Nachweis des ursprünglichen Zustands betroffene Durchläufe auf allen Apps für Zugriff und Finalisierung sperren. Die 24-/25-Stunden-Fristen laufen ab dem ursprünglichen Ende.
 - **Gemeinsamer Umfang (T41–T44, T49–T54).** Export, Historienauswahl, [M5](#modell-m5) und [M6](#modell-m6) einschließlich Migration und Rollback mit Epic 11 einmal kalkulieren. Vor der Vergabe im Januar 2027 Mehrbedarf und bestehende Planwerte überprüfen.
-- **Vergabe.** Bei vollständiger Neulieferung 43–69 PT (Planwert 55 PT) einschließlich Durchlaufmodell und Ergebnisfristen, mit Sechs-App-Zielprofil 49–79 PT (63 PT). Den [Leistungsumfang](docs/implementation/EPIC-11-IMPLEMENTATION-PLAN.md#vergabeumfang) je Paket abnehmen. T18–T20 und T24 betreffen die gemeinsamen Start- und Medienwege. Die Offline-Abnahme erfolgt erst mit 2.9d.
+- **Vergabe.** Die früheren Planwerte 35/55/63 PT sind Vergleichswerte. M7–M12 nach [Leistungsumfang](docs/implementation/EPIC-11-IMPLEMENTATION-PLAN.md#vergabeumfang) neu kalkulieren. Vorleistungen in 0a einmal anrechnen. 0b umfasst M9, M10 und den Basisumfang von M12. T18–T20 und T24 bleiben Pflicht für die betroffenen Wege. Offline erst mit 2.9d abnehmen.
 
 - **Story 11.1 (Verlagszugänge: personalisierte Redaktionsaccounts):** 🔴 Als Westermann-Redakteur:in möchte ich mich mit einem **persönlichen Verlagsaccount** in einen geschützten Redaktionsbereich einloggen können, damit nur autorisierte Westermann-Mitarbeitende Quizze der Westermann-Version erstellen und verwalten können.
   - **Akzeptanzkriterien:**
     - Die Erstausstattung umfasst **sieben personalisierte Verlagsaccounts**. Weitere Konten lassen sich über denselben Bereitstellungsweg anlegen.
     - Die Anmeldung erfolgt **serverseitig** über einen geschützten Login; ein gemeinsamer Sammelzugang ist nicht das Zielbild.
-    - Nur angemeldete Verlagsaccounts erhalten Zugriff auf den Redaktionsbereich.
+    - Serverseitig je Aktion aktive Mitgliedschaft und Rechte nach M10 prüfen. Entzug auf beiden Apps sofort durchsetzen. Letzte Administration erst nach gesicherter Übergabe entfernen. Personensperre erhält Bestände und aktive Links. Arbeitsbereichssperre verhindert neue Starts.
     - Lehrkräfte und Teilnehmende haben keinen Zugriff auf den Redaktionsbereich.
     - Aktionen im Redaktionsbereich sind mindestens fachlich einem konkreten Verlagsaccount zuordenbar.
 
 - **Story 11.2 (Redaktionsbackend: Quizverwaltung):** 🔴 Als Westermann-Redakteur:in möchte ich Quizze im Redaktionsbereich **erstellen, bearbeiten, speichern, importieren und exportieren** können, damit ich Verlagsinhalte eigenständig pflegen und wiederverwenden kann.
   - **Akzeptanzkriterien:**
     - Quizze können neu angelegt, bearbeitet und gespeichert werden. Verlagsentwürfe sind von der lokalen Quizbibliothek getrennt. Fragen-IDs und Lernzielreferenzen bleiben beim Bearbeiten, Umordnen, Speichern und erneuten Öffnen stabil.
-    - Quizze können importiert und exportiert werden.
+    - Import erfordert Schreibrecht, Export ein eigenes Exportrecht. Speichern mit erwarteter Revision absichern. Bei Konflikt neueren Stand erhalten und Neuladen anbieten.
     - Unterstützte Austauschformate werden vor Umsetzung festgelegt; die Angebotsanfrage nennt beispielhaft **Excel und/oder JSON**.
     - Der Editor unterstützt **Basis-Textformatierung**.
     - Der Editor unterstützt das **Einfügen von Bildern**.
     - Im Basisumfang externe HTTPS-Adressen mit Alternativtext gemäß 1.7a verwenden. Vorschau, Speicherung, erneutes Öffnen, Export und Live-Start mit gültiger und unzulässiger URL prüfen. Eine Medienverwaltung separat beauftragen.
     - **Audio- und Video-Inhalte** sind als optionale Erweiterung fachlich vorgesehen, aber nicht automatisch Pflichtumfang der ersten Ausbaustufe.
 
-- **Story 11.3 (Redaktionsbackend: Veröffentlichung & Quizlink):** 🔴 Als Westermann-Redakteur:in möchte ich nach dem Speichern eines Quiz **direkt einen Quizlink** erhalten, damit das Quiz in den jeweiligen Verlagsprodukten verwendet werden kann.
+- **Story 11.3 (Redaktionsbackend: Veröffentlichung & Quizlink):** 🔴 Als Westermann-Redakteur:in möchte ich nach der Veröffentlichung eines Quiz **direkt einen Quizlink** erhalten, damit das Quiz in den jeweiligen Verlagsprodukten verwendet werden kann.
   - **Akzeptanzkriterien:**
-    - Nach dem Speichern wird ein direkter Quizlink bereitgestellt.
+    - Erst nach ausdrücklicher Veröffentlichung wird der Link bereitgestellt. Entwurf, Vorschau, veröffentlichte Fassung und Linkstatus unterscheiden. Versionsverlauf mit Person und Zeitpunkt anzeigen. Rückkehr nach M9 prüfen. Archivieren blockiert neue Starts, Löschen legt die Kennung still.
     - Der Link ist zur Verwendung in den jeweiligen Verlagsprodukten vorgesehen.
     - Die Quiz-Erstellung und Link-Bereitstellung bleiben auf Verlagsaccounts beschränkt.
-    - Die fachliche Verknüpfung zwischen gespeichertem Quiz und ausgegebenem Link ist nachvollziehbar.
-    - Die berechtigte Redaktion kann den Link deaktivieren und für dieselbe Vorlage wieder freigeben. Bei Kontosperre neue Starts blockieren, bei Löschung die Kennung dauerhaft stilllegen. Kein anderes Quiz darf sie übernehmen. Beide Apps prüfen den Status auch bei bereits geöffneter Startseite. Laufende Durchläufe und ihre Fristen bleiben unverändert (T19).
-    - Nach Restore den aktuellen Kontostatus, Linkstatus, reservierte Kennungen, Löschungen und den jüngsten Startschutz vor erneuter Auslieferung auf beiden Apps abgleichen. Bei fehlendem Abgleich keine Freigabe. Alte Passwörter und widerrufene Sitzungen bleiben ungültig (T30).
+    - Die fachliche Verknüpfung zwischen veröffentlichter Fassung und ausgegebenem Link ist nachvollziehbar.
+    - Die berechtigte Redaktion kann den Link deaktivieren und für dieselbe Vorlage wieder freigeben. Bei Arbeitsbereichssperre neue Starts blockieren, bei Löschung die Kennung dauerhaft stilllegen. Kein anderes Quiz darf sie übernehmen. Beide Apps prüfen den Status auch bei bereits geöffneter Startseite. Laufende Durchläufe und ihre Fristen bleiben unverändert (T19).
+    - Nach Restore den aktuellen Konto- und Arbeitsbereichsstatus, Linkstatus, reservierte Kennungen, Löschungen und den jüngsten Startschutz vor erneuter Auslieferung auf beiden Apps abgleichen. Bei fehlendem Abgleich keine Freigabe. Alte Passwörter und widerrufene Sitzungen bleiben ungültig (T30).
     - Ein Verlagsstart erstellt einen eigenen Live-Durchlauf über die gemeinsame Startlogik. Ein Folgedurchlauf im selben Raum erhält eine eigene ID und Aufbewahrungsregel. Der Legacy-Historienabgleich bleibt im freien Quiz-Upload.
     - Lehrkräfte und Schüler:innen können nach Verbindungsabbruch oder versehentlich geschlossenem Browserfenster in denselben laufenden Durchlauf zurückkehren.
     - Die Funktionsabnahme prüft parallele Verlagsstarts während laufender Abstimmungen auf beiden App-Replikaten.
 
-- **Story 11.4 (Redaktionsbackend: Passwort/Token-Schutz & accountbezogener Gesamtexport):** 🔴 Als Westermann-Redakteur:in möchte ich je Quiz einen **Zugriffsschutz für Lehrkräfte** konfigurieren und meine Quizdaten **accountbezogen gesammelt exportieren** können, damit ich Nutzung und Datenbestand meines Redaktionsaccounts steuern kann.
+- **Story 11.4 (Redaktionsbackend: Passwort/Token-Schutz & Gesamtexport des Arbeitsbereichs):** 🔴 Als Westermann-Redakteur:in möchte ich je Quiz einen **Zugriffsschutz für Lehrkräfte** konfigurieren und mit Exportrecht die Quizdaten **des Arbeitsbereichs gesammelt exportieren** können, damit die Redaktion ihren gemeinsamen Bestand sichern kann.
   - **Akzeptanzkriterien:**
     - Pro Quiz kann festgelegt werden, ob zum Start einer Quiz-Instanz ein **Passwort oder Token** erforderlich ist.
-    - Die konkrete Produktausprägung des Startschutzes wird vor Umsetzung festgelegt und deckt die in der Angebotsanfrage beschriebenen Varianten fachlich ab (z. B. global gleiches Passwort oder quizindividuell festgelegtes Passwort/Token).
+    - Je geschütztem Quiz ein rotierbares, widerrufbares Passwort oder Token vorsehen. Fehlversuche begrenzen, ohne ganze Schulnetze zu sperren. Vor Freigabe keine Aufgaben oder Lösungen ausliefern.
+    - Vor Start nur erlaubte Fragen auslassen, umordnen und Timer oder Präsentation ändern. Leere Auswahl und verbotene Änderungen serverseitig abweisen. Vorlage unverändert lassen. Eigene Zusatzfragen separat entscheiden.
     - Der gewählte Zugriffsschutz wird zusammen mit dem Quiz gespeichert.
-    - Bei Passwortwechsel, Deaktivierung, Löschung oder Kontosperre neue Starts nach aktueller Berechtigung prüfen. Einen bereits erfolgreich abgeschlossenen Start bei verlorener Antwort nur mit gültigem persönlichem, an den Versuch gebundenem Nachweis wiederherstellen. Link und Versuch-ID allein reichen nicht. Auf zwei Apps mit eigenem, fehlendem und fremdem Nachweis prüfen (T18).
+    - Bei Passwortwechsel, Deaktivierung, Löschung oder Arbeitsbereichssperre neue Starts nach aktueller Berechtigung prüfen. Einen bereits erfolgreich abgeschlossenen Start bei verlorener Antwort nur mit gültigem persönlichem, an den Versuch gebundenem Nachweis wiederherstellen. Link und Versuch-ID allein reichen nicht. Auf zwei Apps mit eigenem, fehlendem und fremdem Nachweis prüfen (T18).
     - Den Startnachweis nur für den noch aktiven ursprünglichen Durchlauf einlösen. Nach Quizwechsel auf beiden Apps erneut vorlegen. Weder Zugriff auf den Folgedurchlauf noch eine neue Session ausstellen. Reguläre Host-Berechtigung unabhängig weiterprüfen (T29).
-    - Ein **Gesamt-Export aller Quizdaten je Redaktionsaccount** ist möglich.
+    - Ein **Gesamt-Export der Quizdokumente je Arbeitsbereich ohne Zugangsdaten oder Teilnahmeergebnisse** ist möglich.
     - Der Gesamt-Export ist mindestens **manuell** möglich. Eine **Schnittstelle** ist als optionale Ausprägung gesondert festzulegen.
     - Ergebniszugriffe einschließlich des CSV-Exports für Lehrkräfte enden **24 Stunden nach Quizende**. Spätestens **25 Stunden nach Quizende** löscht der Server die Ergebnisdaten des jeweiligen Durchlaufs. Ein aktiver Legal Hold verzögert ausschließlich die physische Löschung der von ihm erfassten Daten. Die Zugriffsfrist und der Lebenszyklus von Q&A und Folgedurchläufen bleiben unabhängig davon.
+
+- **Story 11.5 (Optionale Verlagsstatistik):** 🟡 Als Redaktion möchte ich schwache Aufgaben erkennen.
+  - **Akzeptanzkriterien:** Erst nach getrennter Freigabe für Zweck, Rechte, Mindestgruppen, Löschfrist und Schutz vor Rückschlüssen Nutzungs- und Lösungsquoten, Distraktoren und sicher falsche Antworten je Fassung vergleichen. Nenner ausweisen. Bei fehlender Freigabe keine Speicherung. Kleine oder durch Differenzen erschließbare Gruppen auch im Export sperren. Keine Einzelverläufe oder verlängerte Rohdatenhaltung.
+
+- **Story 11.6 (Optionale Lizenzwege):** 🟡 Als Verlag möchte ich den Start aus meinem Portal und geschütztes Üben unabhängig erlauben können.
+  - **Akzeptanzkriterien:** Kurzlebige Portalnachweise auf Ziel, Quiz und Zweck prüfen. Falsche, widerrufene oder abgelaufene Nachweise abweisen. Üben erfordert eine eigene Lizenz mit Laufzeit und Widerruf. Nach Ablauf keinen neuen Abruf erlauben. Keine automatische Kopie, Offline-Freigabe oder Änderung der Live-Fristen.
 
 ---
 
@@ -2930,3 +3004,15 @@ Die Stories 11.1–11.4 bleiben offen, bis ihre jeweiligen Kriterien erfüllt si
     - Fachdoku, Admin-Flow, Glossar, Routen-/Story-Zuordnung, Funktionsübersicht und Datenschutzhinweise (alle fünf Sprachen) beschreiben die vorzeitige Löschung.
   - **Abhängigkeiten:** Stories 12.1 und 12.2 (`ProductFeedback`-Verträge, Admin-Triage, Einzelfalllöschung), Epic 9 (`adminProcedure`, Audit- und Phrase-Muster), Stories 6.2/6.4/6.5 (i18n, Mobile, WCAG).
   - **Umsetzungsnachweis:** PR [#365](https://github.com/kqc-real/arsnova.eu/pull/365); Fachdoku [`docs/features/product-feedback.md`](docs/features/product-feedback.md); tRPC `admin.productFeedback.purge`.
+
+---
+
+<a id="lms-13"></a>
+
+## Epic 13 · Lernplattformen (I)
+
+- **Story 13.1 (Kursstart über LTI 1.3):** 🟡 Als Lehrperson möchte ich eine Aktivität direkt im Kurs starten können.
+  - **Akzeptanzkriterien:**
+    - In Phase 1 Pilotplattform, Rollen, minimale Daten, Verantwortlichkeiten und Löschung vereinbaren. Nur bei bestätigtem Bedarf in Phase 2 einen konfigurierten Kursstart erproben.
+    - Plattform, Deployment, Kurskontext und signierten Start serverseitig prüfen. Wiederholte oder fremde Starts ablehnen. Keine Host- oder Verlagsrechte allein aus einer Rolle oder URL übernehmen. Kontofreien Direktzugang erhalten.
+    - Deep Linking und differenzierte Einstiege später separat abnehmen. Keine automatische Notenrückgabe. Portal und LMS getrennt prüfen (T72).
