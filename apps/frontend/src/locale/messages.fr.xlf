@@ -7363,6 +7363,14 @@
           <context context-type="linenumber">548</context>
         </context-group>
       </trans-unit>
+      <trans-unit id="admin.sessionPartiallyDeleted" datatype="html">
+        <source>Der Zugang ist gesperrt. Durch einen Legal Hold geschützte Daten bleiben bis zur Freigabe erhalten.</source>
+        <target>L’accès est bloqué. Les données sous obligation légale de conservation sont conservées jusqu’à sa levée.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/admin/admin.component.ts</context>
+          <context context-type="linenumber">576</context>
+        </context-group>
+      </trans-unit>
       <trans-unit id="admin.sessionDeleted" datatype="html">
         <source>Session <x id="sessionCode" equiv-text="result.sessionCode"/> wurde endgültig gelöscht.</source>
         <target>La session <x id="sessionCode" equiv-text="result.sessionCode"/> a été définitivement supprimée.</target>
@@ -7377,6 +7385,14 @@
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/admin.component.ts</context>
           <context context-type="linenumber">587</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="admin.deleteHeld" datatype="html">
+        <source>Ein aktiver Legal Hold verhindert die Löschung.</source>
+        <target>Une obligation de conservation en vigueur empêche la suppression.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/admin/admin.component.ts</context>
+          <context context-type="linenumber">913</context>
         </context-group>
       </trans-unit>
       <trans-unit id="admin.deleteAllDone" datatype="html">

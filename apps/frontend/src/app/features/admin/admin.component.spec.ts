@@ -1,4 +1,5 @@
 import { mockTrpcRequest } from '../../testing/trpc-test-mock';
+import { provideNativeDateAdapter } from '@angular/material/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { readFileSync } from 'node:fs';
@@ -18,6 +19,7 @@ vi.mock('../../core/trpc.client', () => ({
       getSessionByCode: { query: vi.fn() },
       getSessionDetail: { query: vi.fn() },
       resetSessionHostAccess: { mutate: vi.fn() },
+      deleteSession: { mutate: vi.fn() },
       deleteAllSessions: { mutate: vi.fn() },
       logout: { mutate: vi.fn().mockResolvedValue({ authenticated: true }) },
     },
@@ -185,6 +187,68 @@ describe('AdminComponent', () => {
     await component.lookupByCode();
     expect(trpc.admin.getSessionByCode.query).not.toHaveBeenCalled();
     expect(component.lookupError()).toContain('keine gültige Session-Kennung');
+  });
+
+  it('quittiert eine ausstehende Löschung getrennt vom vollständigen Abschluss', async () => {
+    const component = createComponent();
+    component.selectedDetail.set(detailFor(sessionA, 'ABC123'));
+    component.deleteConfirmCode.set('ABC123');
+    vi.mocked(trpc.admin.deleteSession.mutate).mockResolvedValueOnce({
+      deleted: false,
+      remainingHeldRuns: 1,
+      sessionId: sessionA,
+      sessionCode: 'ABC123',
+    });
+    await component.deleteSelectedSession();
+    expect(component.deleteInfo()).toContain('Legal Hold');
+    expect(component.deleteInfo()).not.toContain('endgültig gelöscht');
+    expect(component.deleteLoading()).toBe(false);
+    expect(component.selectedDetail()).toBeNull();
+  });
+  it('zeigt die Teilquittung auch nach dem Entfernen der ausgewählten Zeile', async () => {
+    TestBed.configureTestingModule({
+      imports: [AdminComponent],
+      providers: [provideRouter([]), provideNativeDateAdapter()],
+    });
+    const fixture = TestBed.createComponent(AdminComponent);
+    const component = fixture.componentInstance;
+    fixture.detectChanges();
+    component.authenticated.set(true);
+    const detail = detailFor(sessionA, 'ABC123');
+    component.sessions.set([detail.session]);
+    component.selectedSessionId.set(sessionA);
+    component.selectedDetail.set(detail);
+    component.deleteConfirmCode.set('ABC123');
+    vi.mocked(trpc.admin.deleteSession.mutate).mockResolvedValueOnce({
+      deleted: false,
+      remainingHeldRuns: 1,
+      sessionId: sessionA,
+      sessionCode: 'ABC123',
+    });
+    await component.deleteSelectedSession();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    const notice = fixture.nativeElement.querySelector('.admin-info[role="status"]');
+    expect(notice?.textContent).toContain('Legal Hold');
+    expect(fixture.nativeElement.querySelector('.admin-delete--single')).toBeNull();
+  });
+  it('behält bei Legal Hold Auswahl und Fehlermeldung für Einzel- und Sammellöschung', async () => {
+    const component = createComponent();
+    const detail = detailFor(sessionA, 'ABC123');
+    component.selectedDetail.set(detail);
+    component.deleteConfirmCode.set('ABC123');
+    component.sessionTotal.set(1);
+    component.updateDeleteAllConfirmText('ALLE SESSIONS LOESCHEN');
+    const error = new Error('Ein aktiver Legal Hold verhindert die Löschung.');
+    vi.mocked(trpc.admin.deleteSession.mutate).mockRejectedValueOnce(error);
+    vi.mocked(trpc.admin.deleteAllSessions.mutate).mockRejectedValueOnce(error);
+    await component.deleteSelectedSession();
+    await component.deleteAllSessions();
+    expect(component.selectedDetail()).toBe(detail);
+    expect(component.deleteError()).toBe(error.message);
+    expect(component.deleteAllError()).toBe(error.message);
+    expect(component.deleteLoading()).toBe(false);
+    expect(component.deleteAllLoading()).toBe(false);
   });
 
   it('meldet nach der Massenlöschung die tatsächlich gelöschten Parent-Quizze', async () => {

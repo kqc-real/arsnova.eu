@@ -1,5 +1,9 @@
 import {
   Component,
+  ElementRef,
+  Injector,
+  afterNextRender,
+  viewChild,
   LOCALE_ID,
   OnInit,
   ViewEncapsulation,
@@ -126,6 +130,8 @@ export class AdminComponent implements OnInit {
   readonly holdInfo = signal<string | null>(null);
   readonly deleteLoading = signal(false);
   readonly deleteError = signal<string | null>(null);
+  private readonly injector = inject(Injector);
+  private readonly deleteNotice = viewChild<ElementRef<HTMLElement>>('deleteNotice');
   readonly deleteInfo = signal<string | null>(null);
   readonly deleteReason = signal('');
   readonly deleteConfirmCode = signal('');
@@ -439,7 +445,7 @@ export class AdminComponent implements OnInit {
 
   async lookupByCode(): Promise<void> {
     const parsed = parseAdminSessionLookup(this.lookupCode());
-    if (this.lookupLoading() || this.hostResetBusy()) {
+    if (this.lookupLoading() || this.hostResetBusy() || this.deleteLoading()) {
       return;
     }
     if (!parsed.success) {
@@ -473,7 +479,7 @@ export class AdminComponent implements OnInit {
   }
 
   async openSessionDetail(sessionId: string): Promise<void> {
-    if (this.detailLoading() || this.hostResetBusy()) {
+    if (this.detailLoading() || this.hostResetBusy() || this.deleteLoading()) {
       return;
     }
     this.ensureHostResetDraft(sessionId);
@@ -573,12 +579,25 @@ export class AdminComponent implements OnInit {
         reason: this.deleteReason().trim() || undefined,
       });
       this.deleteInfo.set(
-        $localize`:@@admin.sessionDeleted:Session ${result.sessionCode}:sessionCode: wurde endgültig gelöscht.`,
+        result.deleted === false
+          ? $localize`:@@admin.sessionPartiallyDeleted:Der Zugang ist gesperrt. Durch einen Legal Hold geschützte Daten bleiben bis zur Freigabe erhalten.`
+          : $localize`:@@admin.sessionDeleted:Session ${result.sessionCode}:sessionCode: wurde endgültig gelöscht.`,
       );
       this.selectedSessionId.set(null);
       this.selectedDetail.set(null);
       this.deleteReason.set('');
       this.deleteConfirmCode.set('');
+      afterNextRender(
+        () => {
+          const notice = this.deleteNotice()?.nativeElement;
+          if (!notice?.isConnected || !notice.getClientRects().length) return;
+          const doc = notice.ownerDocument;
+          if (doc.activeElement !== doc.body && doc.activeElement !== null) return;
+          notice.scrollIntoView({ block: 'center', behavior: 'instant' });
+          notice.focus({ preventScroll: true });
+        },
+        { injector: this.injector },
+      );
       await this.loadSessions();
     } catch (error) {
       this.deleteError.set(
@@ -909,6 +928,9 @@ export class AdminComponent implements OnInit {
   private extractErrorMessage(error: unknown, fallback: string): string {
     if (error && typeof error === 'object' && 'message' in error) {
       const value = (error as { message?: unknown }).message;
+      if (value === 'Ein aktiver Legal Hold verhindert die Löschung.') {
+        return $localize`:@@admin.deleteHeld:Ein aktiver Legal Hold verhindert die Löschung.`;
+      }
       if (typeof value === 'string' && value.trim().length > 0) {
         return value;
       }

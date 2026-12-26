@@ -6683,6 +6683,28 @@ export const AdminSessionDetailDTOSchema = z.object({
 });
 export type AdminSessionDetailDTO = z.infer<typeof AdminSessionDetailDTOSchema>;
 
+/** Platform-only measures on a bound room, independent of authoring permissions. */
+const protectionBase = z.object({ sessionId: z.uuid(), reason: z.string().trim().min(1).max(500) });
+export const AdminQuizRunProtectionInputSchema = z.discriminatedUnion('action', [
+  protectionBase
+    .extend({
+      action: z.literal('HOLD'),
+      quizRunId: z.uuid(),
+      holdDays: z.number().int().min(1).max(365),
+    })
+    .strict(),
+  protectionBase.extend({ action: z.literal('RELEASE_HOLD'), quizRunId: z.uuid() }).strict(),
+  protectionBase.extend({ action: z.literal('BLOCK') }).strict(),
+  protectionBase.extend({ action: z.literal('LIFT_BLOCK') }).strict(),
+]);
+export type AdminQuizRunProtectionInput = z.infer<typeof AdminQuizRunProtectionInputSchema>;
+export const AdminQuizRunProtectionOutputSchema = z.object({
+  blocked: z.boolean(),
+  accessRevoked: z.boolean(),
+  pendingDeletion: z.boolean(),
+  holdUntil: z.iso.datetime().nullable(),
+});
+
 /** Input: Legal Hold setzen/lösen. */
 export const AdminSetLegalHoldInputSchema = z.object({
   sessionId: z.uuid(),
@@ -6701,7 +6723,8 @@ export type AdminDeleteSessionInput = z.infer<typeof AdminDeleteSessionInputSche
 
 /** Output: Session-Löschung bestätigt. */
 export const AdminDeleteSessionOutputSchema = z.object({
-  deleted: z.literal(true),
+  deleted: z.boolean(),
+  remainingHeldRuns: z.number().int().positive().optional(),
   sessionId: z.uuid(),
   sessionCode: z.string().length(6),
 });

@@ -119,6 +119,17 @@ Danach den zu testenden Stand wie oben migrieren und bauen. Auf einem neuen Test
 
 Im selben isolierten Aufbau mit aktuellem Build und Migrationen nacheinander `node scripts/phase-0a/runs.mjs` und `node scripts/phase-0a/results.mjs` ausführen. Für die Textprüfung der tatsächlich erzeugten PDF-Dateien muss `pdftotext` (Poppler) im Suchpfad liegen. [Die Ergebnisprobe](../scripts/phase-0a/results.mjs) verändert Zeitpunkte ausschließlich an eigenen künstlichen Läufen, um Gleichstände und Fristgrenzen reproduzierbar zu prüfen. Sie vergleicht die Exportdaten beider Apps, PDF-Text, Teamstände und Bonuslisten. Die Download- und Dialogprüfung im Browser bleibt eine eigene Prüfung.
 
+### Sperre, Teilbereinigung und Wiederherstellung (T54, T100, T105–T106, T123)
+
+Auf einer **frischen** lokalen Wegwerfdatenbank zunächst den Hold-Test unten ausführen. Für die Laufproben den unter »Freier Start« beschriebenen Aufbau verwenden. Der Quellcontainer für T123 benötigt PostgreSQL 16, `--rm`, ein leeres `--tmpfs /var/lib/postgresql/data`, einen zufälligen Loopback-Port und einen für die Probe reservierten Namen wie `arsnova-phase0a-pg6-2612`. Der Name muss mit der Portzuordnung in `DATABASE_URL` übereinstimmen. Es dürfen ausschließlich synthetische Daten vorliegen.
+
+```bash
+node scripts/phase-0a/retention.mjs
+PHASE0A_SOURCE=arsnova-phase0a-pg6-2612 node scripts/phase-0a/restore.mjs
+```
+
+[Die Löschprobe](../scripts/phase-0a/retention.mjs) meldet sich mit einer kurzlebigen Test-Admin-Konfiguration an. Sie prüft beide tRPC-Prozesse, zwei WebSocket-Streams, Konkurrenz und wiederholte Bereinigung. [Die Wiederanlaufprobe](../scripts/phase-0a/restore.mjs) benötigt Docker und das lokale Image `postgres:16-alpine`. Sie hält die logischen Sicherungen im Prozessspeicher, startet zwei neue leere Zielcluster nacheinander und beendet diese im Aufräumpfad. Sie ändert keine echte Rollout-Konfiguration. Der Abgleich erfordert eine unabhängige, aktuelle und ruhende Quelle. Bei einer Abweichung bleibt der Zielcluster gesperrt. Keine Übertragung dieses Testverfahrens auf reale Bestände. Nach Abschluss auch die selbst erstellten Quelldienste beenden.
+
 ### Absoluter Session-Lebenszyklus und Retention (PostgreSQL)
 
 Der Migration-Job führt die opt-in Tests für #407 und #409 gegen die
@@ -147,6 +158,20 @@ Backend-/Frontend-Testjob. Der Retention-Test prüft zusätzlich die
 Audit-Minimierung, Invite-Job-Löschung, gültige Leitindizes aller
 Session-/Parent-Quiz-Purge-Referenzaktionen sowie die getrennten
 90-/365-Tage-TTLs.
+
+Vor den übrigen Datenbanktests auf einer **leeren, isolierten** migrierten
+PostgreSQL-Testdatenbank mit expliziter `DATABASE_URL` ausführen. Die
+Sammellöschung und der automatische Purge arbeiten datenbankweit.
+
+```bash
+RUN_PG_HOLD_TESTS=1 npm run test -w @arsnova/backend -- --run src/__tests__/session.hold.pg.test.ts
+```
+
+Der Test setzt einen Hold über den Admin-Router vor der Auswahl und im
+Invalidierungsschritt vor der Löschtransaktion. Er prüft beide administrativen
+Löschpfade, den automatischen Purge und die Nachholung nach Aufhebung.
+Admin-Authentifizierung und Redis-Invalidierung sind simuliert.
+
 Der Orphan-Scope-PostgreSQL-Test prüft zusätzlich die gemeinsame
 Sessionzeilensperre für Parent-Quiz-Löschung und späte FK-lose Audit-/Invite-
 Writer.

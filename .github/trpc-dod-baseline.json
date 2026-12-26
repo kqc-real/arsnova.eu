@@ -2,14 +2,19 @@
   "version": 1,
   "originCommit": "8efc52783a012309ffc9c89cd37f2790ae76bfb2",
   "procedures": {
+    "admin.applyQuizRunProtection": {
+      "kind": "mutation",
+      "fingerprint": "sha256:81c3cae4d7fbc59d08f7af860f91bab81b488b55fc140df12b18a09de2a8f1c8",
+      "missing": []
+    },
     "admin.deleteAllSessions": {
       "kind": "mutation",
-      "fingerprint": "sha256:c0c23bf95b3356e7d5806981036b8f26df9bd6d527fe02ef8e01ef09ff738306",
+      "fingerprint": "sha256:a86d3ab474fb3e56ab1eda8a99359ff4a45cc62a1d09f30b1d5b26d865af40b4",
       "missing": []
     },
     "admin.deleteSession": {
       "kind": "mutation",
-      "fingerprint": "sha256:5c56c3b155328d77868487fe3033aebd52efe53828fd22a2bb03ef8729097977",
+      "fingerprint": "sha256:e9493d90c51923bd972bc8f7b8169c4f83575e28df4c1d0c48c80eda236a9df1",
       "missing": []
     },
     "admin.exportForAuthorities": {
@@ -189,7 +194,7 @@
     },
     "admin.setLegalHold": {
       "kind": "mutation",
-      "fingerprint": "sha256:3d8ed8b1c23d8f487391f8d267bae1c032f4f0dbb6c7ebc6066f119a401cff1f",
+      "fingerprint": "sha256:66ee25e0ab32442bdfacfe2e26936baad431ddc04e9e917846a6c8babbe8187c",
       "missing": []
     },
     "admin.whoami": {

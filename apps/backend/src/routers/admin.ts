@@ -22,6 +22,8 @@ import {
   AdminSessionLookupInput,
   AdminSessionLookupInputSchema,
   AdminSessionSummaryDTO,
+  AdminQuizRunProtectionInputSchema,
+  AdminQuizRunProtectionOutputSchema,
   AdminSetLegalHoldInputSchema,
   AdminWhoAmIOutputSchema,
   HealthSecurityStatsDTOSchema,
@@ -70,6 +72,8 @@ import {
   publishSessionPurgeInvalidation,
   publishSessionPurgeInvalidations,
 } from '../lib/sessionPurgeInvalidation';
+import { protectQuizRun, deleteBoundRoom, holdBoundRoom } from '../lib/quizRunRetention';
+import { runReplica } from '../lib/quizRuns';
 import { resetSessionHostAccess } from '../lib/hostCredentialRecovery';
 
 const DEFAULT_LEGAL_HOLD_DAYS = 30;
@@ -94,6 +98,15 @@ async function runAdminSessionBatches<T>(
       (result): result is PromiseRejectedResult => result.status === 'rejected',
     );
     if (failed) throw failed.reason;
+  }
+}
+
+function rejectHeldDeletion(hasActiveHold: boolean): void {
+  if (hasActiveHold) {
+    throw new TRPCError({
+      code: 'PRECONDITION_FAILED',
+      message: 'Ein aktiver Legal Hold verhindert die Löschung.',
+    });
   }
 }
 
@@ -780,11 +793,26 @@ export const adminRouter = router({
       return toSessionDetail(session);
     }),
 
+  /** Administrative Maßnahmen für isolierte Durchläufe. */
+  applyQuizRunProtection: adminProcedure
+    .input(AdminQuizRunProtectionInputSchema)
+    .output(AdminQuizRunProtectionOutputSchema)
+    .mutation(({ ctx, input }) =>
+      protectQuizRun(input, pseudonymousAdminIdentifier(ctx.adminToken)),
+    ),
+
   /** Legal Hold setzen/lösen (Default 30 Tage). */
   setLegalHold: adminProcedure
     .input(AdminSetLegalHoldInputSchema)
     .output(AdminRetentionStateDTOSchema)
-    .mutation(async ({ input }) => {
+    .mutation(async ({ ctx, input }) => {
+      const bound = await holdBoundRoom(
+        input.sessionId,
+        input.enabled ? (input.holdDays ?? resolveDefaultLegalHoldDays()) : null,
+        input.reason,
+        pseudonymousAdminIdentifier(ctx.adminToken),
+      );
+      if (bound) return resolveRetentionState(bound);
       const session = await prisma.session.findUnique({
         where: { id: input.sessionId },
         select: { id: true },
@@ -842,6 +870,11 @@ export const adminRouter = router({
     .input(AdminDeleteSessionInputSchema)
     .output(AdminDeleteSessionOutputSchema)
     .mutation(async ({ ctx, input }) => {
+      const deleted = await deleteBoundRoom(
+        input.sessionId,
+        pseudonymousAdminIdentifier(ctx.adminToken),
+      );
+      if (deleted) return deleted;
       const existing = await prisma.session.findUnique({
         where: { id: input.sessionId },
         select: {
@@ -857,6 +890,9 @@ export const adminRouter = router({
         throw new TRPCError({ code: 'NOT_FOUND', message: 'Session nicht gefunden.' });
       }
 
+      rejectHeldDeletion(
+        !!existing.legalHoldUntil && existing.legalHoldUntil.getTime() > Date.now(),
+      );
       const retention = resolveRetentionState(existing);
       if (retention.window === 'PURGED') {
         throw new TRPCError({
@@ -887,6 +923,7 @@ export const adminRouter = router({
         if (!target) {
           throw new TRPCError({ code: 'NOT_FOUND', message: 'Session nicht gefunden.' });
         }
+        rejectHeldDeletion(target.hasActiveHold);
         const quizIds = await lockSessionDeletionQuizParents(tx, [target.quizId]);
         await tx.adminAuditLog.updateMany({
           where: {
@@ -953,8 +990,14 @@ export const adminRouter = router({
         });
       }
 
+      // A bulk confirmation cannot identify partial holds or isolated, revoked rooms.
+      if (
+        runReplica &&
+        (await prisma.session.findFirst({ where: { quizRunContract: 1 }, select: { id: true } }))
+      )
+        throw new TRPCError({ code: 'PRECONDITION_FAILED' });
       const sessionsToDelete = await prisma.session.findMany({
-        select: { id: true, code: true },
+        select: { id: true, code: true, legalHoldUntil: true },
         orderBy: { id: 'asc' },
       });
       if (sessionsToDelete.length !== input.expectedSessionCount) {
@@ -965,6 +1008,12 @@ export const adminRouter = router({
         });
       }
 
+      const now = Date.now();
+      rejectHeldDeletion(
+        sessionsToDelete.some(
+          ({ legalHoldUntil }) => legalHoldUntil && legalHoldUntil.getTime() > now,
+        ),
+      );
       const reason = input.reason?.trim() || null;
       const adminIdentifier = pseudonymousAdminIdentifier(ctx.adminToken);
       try {
@@ -1000,6 +1049,7 @@ export const adminRouter = router({
               'Session-Liste hat sich geändert. Bitte Ansicht aktualisieren und erneut bestätigen.',
           });
         }
+        rejectHeldDeletion(lockedTargets.some((target) => target.hasActiveHold));
         const quizIds = await lockSessionDeletionQuizParents(
           tx,
           lockedTargets.map((session) => session.quizId),
