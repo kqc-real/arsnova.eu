@@ -587,7 +587,8 @@
       </mat-card>
     }
 
-    @for (context of [workspace.context()]; track context) {
+    <!-- A new workspace must discard the previous objective form even for identical quiz IDs. -->
+    @for (scope of [{ generation: workspace.context() }]; track scope.generation) {
       <app-quiz-learning-objectives
         [quizId]="quizData.id"
         [questions]="questions()"
