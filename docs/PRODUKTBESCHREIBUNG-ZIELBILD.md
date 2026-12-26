@@ -1,6 +1,6 @@
 # arsnova.eu · Vom Hörsaal ins Selbststudium
 
-**Produktbeschreibung für den Vollausbau der Roadmap**
+**Produktbeschreibung für den Vollausbau · Planungsstand 26. Dezember 2026**
 
 arsnova.eu ist eine browserbasierte Plattform für interaktive Lehre, gemeinsames Entscheiden und selbstständiges Üben. Lehrende erkennen während einer Veranstaltung, welche Frage die Gruppe beschäftigt. Sie können die Erklärung anpassen, den Lernerfolg mit einer neuen Aufgabe prüfen und geeignete Inhalte für später freigeben. Lernende stellen Rückfragen, vergleichen Argumente und nehmen auf Wunsch einen eigenen Übungssatz mit.
 
@@ -19,7 +19,9 @@ arsnova.eu ist eine browserbasierte Plattform für interaktive Lehre, gemeinsame
 
 ### So ist diese Beschreibung zu lesen
 
-Das Zielbild umfasst die 21 Vorhaben der vier Roadmap-Phasen. Es beschreibt, wie die Funktionen nach ihrer Umsetzung zusammenspielen. Einige Vorhaben setzen noch eine Bedarfsprüfung oder Rechteentscheidung voraus. Der vollständige Ausbau der zeitgesteuerten Bearbeitung und das Redaktionsbackend sind ergänzende Planungen. Die zurückgestellte Bildmarkierung mit Heatmap ist ausgenommen.
+Diese Ausgabe beschreibt den geplanten Vollausbau. Er beginnt mit den gemeinsamen Grundlagen für Quiz und Redaktion. Darauf bauen die vier didaktischen Phasen der Roadmap auf. Die folgenden Beispiele verbinden die 21 ursprünglichen Vorhaben mit den Ergänzungen zu Lernstand, Datensicherung und Verlagsmaterial. Der Einstieg über Lernplattformen ist als Pilot vorgesehen. Optionen setzen eine eigene Freigabe voraus. Die Bildmarkierung mit Heatmap bleibt zurückgestellt.
+
+Welche Funktionen heute verfügbar sind, zeigt die [Funktionsübersicht](APP-FUNKTIONSUEBERSICHT.md).
 
 ## Ein Raum für die Veranstaltung
 
@@ -67,11 +69,11 @@ Die Vorschau zeigt Aufgabe, Teilnahmeansicht, Projektion und Ergebnisdarstellung
 
 ### Materialien weiterverwenden
 
-Eigene Quiz liegen zunächst im Browser. Lehrende können sie als JSON sichern, auf ein weiteres Gerät übertragen oder ihre Sammlung über einen persönlichen Synchronisationszugang abgleichen. Auch der Import aus arsnova.click ist vorgesehen. Für die Arbeit mit einem externen KI-Dienst stellt die App eine Anleitung für das passende Importformat bereit. Die Lehrperson entscheidet selbst, welche Inhalte sie dem Dienst übergibt und welche Aufgaben sie übernimmt.
+Eigene Quiz liegen zunächst im Browser. Lehrende können ein Quiz als JSON exportieren, ihre gesamte Sammlung auf ein weiteres Gerät übertragen oder beide Geräte über einen persönlichen Zugang synchronisieren. Auch der Import aus arsnova.click ist vorgesehen. Für die Arbeit mit einem externen KI-Dienst stellt die App eine Anleitung für das passende Importformat bereit. Die Lehrperson entscheidet selbst, welche Inhalte sie dem Dienst übergibt und welche Aufgaben sie übernimmt.
 
 ## Verständnis im Gespräch prüfen
 
-Die erste Abstimmung zeigt, wie die Gruppe eine Frage zunächst einschätzt. Die zweite macht sichtbar, wie sich die Antworten nach der Diskussion verändert haben. Welche Argumente dafür ausschlaggebend waren, kann die Lehrperson anschließend im Gespräch mit der Gruppe klären.
+Zwei Abstimmungen zeigen, wie sich Antworten nach einer Diskussion ändern. Eine neue Aufgabe zeigt, ob die Gruppe das Prinzip selbstständig anwenden kann.
 
 ### Peer Instruction im Hörsaal
 
@@ -81,13 +83,19 @@ Die erste Abstimmung zeigt, wie die Gruppe eine Frage zunächst einschätzt. Die
 4. **Auflösen.** Die Dozentin erläutert, welche Schlussfolgerungen die Daten zulassen. Bei Bedarf zeigt sie das vorige Ergebnis erneut oder lässt eine ungeeignete Frage aus.
 
 > **Beispiel mit 60 Antworten je Runde**\
-> Vor der Diskussion wählen 24 Personen die richtige Schlussfolgerung, danach 45. Die Lösungsquote steigt von 40 auf 75 Prozent. Wie viele Personen ihre Meinung geändert haben, lässt sich aus diesen Summen allein nicht ablesen. Dafür vergleicht die App die zusammengehörigen Antworten beider Runden.
+> Vor der Diskussion entscheiden sich 24 von 60 Personen richtig, danach 45. Der Vergleich der Antwortpaare zeigt, wie das zustande kommt. 24 wechseln von falsch zu richtig, drei von richtig zu falsch. 21 antworten beide Male richtig, zwölf beide Male falsch. Die drei Rückschritte geben der Dozentin einen Anlass, nach dem überzeugendsten Gegenargument zu fragen.
+
+### Verstanden oder nur überzeugt?
+
+Mit »Transferfrage hinzufügen« stellt die Dozentin nach der Auflösung einen neuen Fall zum selben Lernziel. Diesmal geht es um den Zusammenhang zwischen der Nutzung einer Lern-App und Prüfungsergebnissen. Alle antworten allein, die Zwischenstände bleiben verborgen. Die Gruppe erhält eine eigene Auswertung. Eine spontan ergänzte Aufgabe lässt Punkte, Serien und Rangliste unverändert. Eine vorab eingeplante Aufgabe kann regulär zählen.
 
 ### Punkte, Teams und Motivation
 
 Mit dem Preset »Seriös« kann die fachliche Besprechung im Vordergrund stehen. »Spielerisch« unterstützt Punkte, Serien, Ranglisten, Musik und ein Teamfinale. Zwei bis acht Teams lassen sich automatisch bilden oder durch die Gruppe wählen. Bei aktivierter Bonusvergabe können Berechtigte einen persönlichen Code freiwillig bei der Lehrperson einreichen.
 
-Für die Wertung einer Frage zählt Runde zwei, sobald dort Stimmen vorliegen. Andernfalls gilt Runde eins. Sobald die zweite Runde zählt, geht eine alleinige Antwort aus Runde eins nicht mehr in die Wertung ein. Der Rundenvergleich bleibt für die Diskussion erhalten. Ausgelassene Fragen zählen weder für Punkte noch für die Nachbesprechung.
+**Wenn Antworten fehlen.** Stimmen von den ursprünglichen 60 nur zehn erneut ab, weist die App vor dem Abschluss auf 50 fehlende Zweitantworten hin. Später Hinzugekommene zählt sie separat. Die Dozentin kann länger warten, abschließen oder Runde zwei nach Bestätigung endgültig verwerfen.
+
+Liegt beim Abschluss mindestens eine gültige Zweitantwort vor, zählt für die ganze Frage nur Runde zwei. Wer ausschließlich in Runde eins geantwortet hat, erhält dann für diese Frage keine Punkte. Bei leerer oder verworfener zweiter Runde gilt Runde eins, auch für Teams, Rang und Bonus. Eine verworfene Runde lässt sich im selben Durchlauf nicht erneut starten.
 
 ## Fragen stellen und Tempo anpassen
 
@@ -156,32 +164,36 @@ Im zeitgesteuerten Ausbau erhält jede Person eine eigene Antwortfrist. Eine opt
 
 Wettbewerbsfunktionen sind optional. Im freien Tempo zählt die Bearbeitung ohne Zeitfaktor. Bei unterschiedlichen Zeitbedingungen entscheidet die Antwortzeit keinen Punktegleichstand. Die endgültige Platzierung steht erst nach Abschluss des gesamten Durchlaufs fest.
 
-**Wenn nur die Bestätigung der Schlussfolie fehlt.** Hat eine Studentin alle bewertbaren Pflichtaufgaben abgeschlossen, behält sie ihre Wertung und einen möglichen Bonusanspruch, auch wenn die Lehrperson das Quiz vor dieser Bestätigung beendet. Bei verzögerter Rückmeldung bleiben der Studentin ihre Ergebnisse, Lösungen und ein etwaiger Bonuscode verborgen. Die Lehrperson kann die Leistung und den Bonusanspruch in der geschützten Auswertung prüfen.
+### Wenn die Stunde vor der Schlussfolie endet
+
+Eine Studentin hat alle bewertbaren Pflichtaufgaben erledigt. Die Lehrperson beendet das Quiz vor der Schlussbestätigung. Die Wertung bleibt erhalten. Bei verzögerter Rückmeldung bleiben Lösungen, Punkte, Bonuscode und öffentliche Rangliste verborgen.
+
+Bei verzögerter Rückmeldung mit Bonus können alle schon beim Eintritt einen neutralen Beleg sichern. Er verrät nichts über das Ergebnis. Auch nach Ende ihres Zugriffs kann die Studentin ihn freiwillig vorlegen. Die Lehrperson prüft den Anspruch innerhalb ihrer Zugriffsfrist. Erst die Einlösung verbraucht ihn. Beleg und Bonuscode gelten für denselben Anspruch.
 
 ## Die nächste Sitzung planen
 
-Vor dem Start kann die Lehrperson »Nach dem Quiz ein Wiederholungsquiz vorbereiten« wählen. Dafür braucht sie die Lernstandsauswertung. Im Preset »Seriös« ist diese standardmäßig ausgeschaltet. Die App bietet dann an, sie für diesen Durchlauf zu aktivieren. Lehnt die Lehrperson ab, bleiben ihre Einstellungen unverändert.
+Wer »Nach dem Quiz ein Wiederholungsquiz vorbereiten« wählt, benötigt die Lernstandsauswertung. Im Preset »Seriös« ist sie ausgeschaltet. Auf Wunsch lässt sie sich nur für diesen Durchlauf aktivieren.
 
-Bei aktiver Auswertung zeigt »Lernstand der Gruppe« nach dem Quiz, welche Aufgaben häufig falsch beantwortet wurden. Wurde auch die Selbsteinschätzung abgefragt, erkennt die Lehrperson, wo viele Personen von einer falschen Antwort überzeugt waren. Mit dieser Auswertung kann sie auch ohne vorherige Auswahl ein Folgequiz vorbereiten.
+Unter »Lernstand der Gruppe« sieht die Dozentin, welche Aufgaben Schwierigkeiten bereitet haben. Von hier aus kann sie auch spontan ein Folgequiz vorbereiten.
 
 ### Vom Ergebnis zum Folgequiz
 
-Bei der Bibliotheksfrage haben beispielsweise 15 Personen die falsche Schlussfolgerung gewählt. Zwölf davon waren sich sehr sicher. Die Dozentin entscheidet, den Unterschied zwischen Beobachtung und Experiment an einem neuen Beispiel zu prüfen.
+Bei der Bibliotheksfrage lagen nach der Diskussion noch 15 Personen falsch. Zwölf davon waren sich sehr sicher. Die Dozentin möchte deshalb prüfen, was eine Woche später noch präsent ist.
 
-Unter »Nachbesprechen« schlägt arsnova.eu bis zu drei Aufgaben vor. Die Lehrperson sieht die Lösungsquote, die Zahl der Antworten und Hinweise auf mögliche Fehlvorstellungen. Sie kann weitere geeignete Fragen auswählen, Vorschläge abwählen und den neuen Satz als eigenständiges Quiz speichern. Die ursprüngliche Fassung bleibt erhalten.
+Unter »Nachbesprechen« schlägt arsnova.eu bis zu drei Aufgaben vor. Eine hohe Lösungsquote in Runde zwei kann verdecken, dass viele anfangs von einer falschen Antwort überzeugt waren oder zur falschen Lösung wechselten. Solche Fälle fließen in die Auswahl ein. Die Dozentin prüft die Zahlen, ändert die Auswahl und speichert ein eigenes Folgequiz. Die ursprüngliche Fassung bleibt erhalten.
 
 > **Der Fall eine Woche später**\
-> Die Dozentin wählt das Lernziel »Korrelation und Kausalität unterscheiden«. Statt die Bibliotheksfrage einfach zu wiederholen, erstellt sie im Editor eine neue Aufgabe. Diesmal geht es um die Beobachtung, dass Menschen, die regelmäßig Sport treiben, öfter an Vorsorgeuntersuchungen teilnehmen. Welche Aussage über Ursache und Wirkung lässt sich daraus ableiten?
+> Die Dozentin wählt das Lernziel »Korrelation und Kausalität unterscheiden«. Sie stellt eine neue Aufgabe. In einer Befragung berichten Menschen, die regelmäßig Sport treiben, häufiger von Vorsorgeuntersuchungen. Welche Aussage über Ursache und Wirkung lässt sich daraus ableiten?
 
 Beim Erstellen einer Transferaufgabe übernimmt der Editor das bestätigte Lernziel. Die Lehrperson formuliert den neuen Fall und prüft die Lösung. So kann sie beobachten, ob die Gruppe das Prinzip auch in einem anderen Kontext anwendet.
 
 ### Entwicklungen über mehrere Termine
 
-Für eigene Inhalte können Lehrende ausgewählte Gruppenwerte lokal zu einer Vergleichsreihe hinzufügen. Ein Diagramm und eine Tabelle zeigen Datum, Verteilung, Zahl gültiger Antworten und gegebenenfalls Enthaltungen. Eine erneute Selbsteinschätzung und die tatsächliche Lösungsquote sind getrennte Messgrößen.
+Für eigene Inhalte können Lehrende ausgewählte Gruppenwerte lokal zu einer Vergleichsreihe hinzufügen. Ein Diagramm und eine Tabelle zeigen Datum, Verteilung, Zahl gültiger Antworten und gegebenenfalls Enthaltungen. Selbsteinschätzung und Lösungsquote bleiben getrennt.
 
 Haben im Oktober 30 und im Januar 18 Personen geantwortet, bleiben beide Bezugszahlen sichtbar, soweit die Freigaberegeln dies erlauben. Die Werte beschreiben die jeweilige Gruppe. Ein individueller Lernzuwachs lässt sich daraus nicht ableiten. Für kleine Gruppen sind vor dem Einsatz Mindestgrößen und Regeln gegen Rückschlüsse auf Einzelpersonen festzulegen.
 
-Ändert die Lehrperson die Aufgabenstellung, die Skala oder deren Richtung, beginnt eine neue Vergleichsreihe. Bei Peer Instruction fließt nur die gewertete Runde in den längerfristigen Vergleich ein. Eine Transferaufgabe zum selben Lernziel erscheint als eigener Messpunkt neben der ursprünglichen Reihe. Ein Hinweis macht darauf aufmerksam, dass die neue Aufgabe leichter oder schwieriger sein kann.
+Ändert die Lehrperson die Aufgabenstellung, die Skala oder deren Richtung, beginnt eine neue Vergleichsreihe. In die reguläre Vergleichsreihe fließt die gewertete Runde ein. Daneben kann die Dozentin vier Reihen getrennt verfolgen. Was wusste die Gruppe vor der Diskussion? Was gelang danach? Konnte sie das Prinzip gleich übertragen? Was blieb eine Woche später erhalten? Ein Hinweis macht darauf aufmerksam, dass die neue Aufgabe leichter oder schwieriger sein kann.
 
 ## Nach der Veranstaltung weiterlernen
 
@@ -208,6 +220,29 @@ Mit Zustimmung speichert das Gerät den Lernstand. »Heute fällig« bündelt Au
 > **Was bleibt auf dem Gerät?**\
 > Eine dauerhafte Offline-Kopie erfordert eine eigene Freigabe und die bewusste Übernahme durch die lernende Person. Erst nach Prüfung der benötigten Medien ist das Paket offline bereit. Ein späterer Online-Widerruf kann gespeicherte Kopien nicht zurückholen. Lernverlauf und komplette Übungspakete lassen sich getrennt löschen.
 
+## Die eigenen Daten mitnehmen
+
+Ein neues Smartphone soll den Lernplan übernehmen. Auf dem Tablet hat eine Studentin schon Karten bearbeitet, auf dem Smartphone liegen ihre jüngsten Übungen. Sie möchte beide Stände behalten.
+
+### Vor dem Gerätewechsel
+
+Die App zeigt den Speicherstatus und den Zeitpunkt der letzten Sicherung. Auf Wunsch bittet sie den Browser, die Daten dauerhaft zu behalten. Auch bei installierter App kann das Gerät lokale Daten verlieren. Eine Sicherungsdatei lässt sich unabhängig von einem Konto oder der freiwilligen Synchronisation aufbewahren.
+
+| Was wird gesichert?       | Was lässt sich wieder nutzen?                                                                            |
+| ------------------------- | -------------------------------------------------------------------------------------------------------- |
+| Eigene Quizsammlung       | Aufgaben, Erklärungen, Lernzielbezüge und zulässige Medien. Die Vorschau weist auf fehlende Dateien hin. |
+| Freigegebene Übungspakete | Die für das eigene Gerät zugelassenen Inhalte. Eine Sicherung verlängert keine Online-Freigabe.          |
+| Persönlicher Lernstand    | Lernstufen, bisherige Versuche und Fälligkeiten zu den jeweiligen Aufgabenfassungen.                     |
+
+### Ersetzen oder zusammenführen
+
+Auf einem leeren Gerät kann die Studentin ihren gesicherten Bestand wiederherstellen. Sind bereits Daten vorhanden, zeigt die Vorschau, was sich ändern würde. Beim Zusammenführen berücksichtigt die App jeden Versuch einmal. Bei zu wenig Speicher bleibt der bisherige Bestand erhalten.
+
+> **Dieselbe Karte auf zwei Geräten**\
+> Morgens wählt die Studentin auf dem Tablet »Noch üben«. Abends gelingt die Aufgabe auf dem Smartphone. Auch nach dem Zusammenführen ist sie morgen wieder fällig. Zwei richtige Antworten am selben Lerntag führen höchstens zu einem Aufstieg.
+
+Bewusst gelöschte oder zurückgesetzte Lernstände kehren bei erkannten Konflikten nur nach ausdrücklicher Bestätigung zurück. Wer als Lehrperson stattdessen eine Quizdatei als neue Vorlage importiert, erhält eine unabhängige Kopie.
+
 ## Gemeinsam moderieren und Ergebnisse teilen
 
 Während die Dozentin erklärt, betreut eine Tutorin die Fragenwand. Am Pult erscheint die Steuerung, auf der Leinwand die Präsentation. Ein gekoppeltes Smartphone kann die Bedienung im Hörsaal übernehmen. Die Gruppe sieht die für sie freigegebenen Inhalte.
@@ -229,9 +264,9 @@ Auf Leinwand und Teilnehmendengeräten lassen sich Beteiligungszahlen unabhängi
 
 ### Ergebnisse mitnehmen
 
-CSV und PDF beziehen sich auf den ausgewählten Quizdurchlauf. Der Standardbericht enthält Gruppenwerte. Für berechtigte Lehrende ist die pseudonymisierte Bonusliste gesondert wählbar. Bei mehreren Durchläufen bleiben frühere gültige Codes auffindbar. Freitext und Wortwolken gehören zum jeweiligen Quiz, die Fragenwand lässt sich als eigener Kanal exportieren. Private Antworten bleiben ausgeschlossen.
+CSV und PDF beziehen sich auf den ausgewählten Quizdurchlauf. Der Standardbericht enthält Gruppenwerte. Für berechtigte Lehrende ist die pseudonymisierte Bonusliste gesondert wählbar. Die geschützte Liste und ihre CSV zeigen, welche Ansprüche eingelöst sind. Neutrale Belege erscheinen in keinem Bericht. Die Lehrperson prüft den aktuellen Stand vor einer externen Gutschrift. Frühere gültige Codes bleiben auffindbar. Freitext und Wortwolken gehören zum jeweiligen Quiz, die Fragenwand lässt sich als eigener Kanal exportieren. Private Antworten bleiben ausgeschlossen.
 
-## Für Einrichtungen und Redaktionen
+## Für Bildungseinrichtungen
 
 arsnova.eu ist für Lehrveranstaltungen, Fortbildungen und Workshops mit unterschiedlichen organisatorischen Anforderungen konzipiert. Die Plattform kann auf eigener Infrastruktur betrieben werden. Für die Planung großer Veranstaltungen ist auch der Fall vorgesehen, dass viele Geräte über denselben Internetzugang verbunden sind.
 
@@ -241,19 +276,39 @@ Die Web-App lässt sich auf unterstützten Geräten installieren. Sie bietet hel
 
 Lehrende verwalten eigene Materialien lokal und entscheiden über die Synchronisation. Für Lernende bleibt die dauerhafte Speicherung freiwillig. Die institutionelle Administration verfügt über eigene Zugänge für Betriebsaufgaben, Plattformmeldungen, Statistik und die Bearbeitung von Lösch- und Sicherungsfällen. Freiwilliges Produktfeedback bleibt von der Bewertung eines Quiz getrennt.
 
-### Separat geplanter Redaktionsbereich
+### Vom Kurs zur Aktivität
 
-Verlage pflegen ihre Quizvorlagen zentral in einem geschützten Redaktionsbereich. Ein stabiler Link führt zur jeweils aktuellen gespeicherten Fassung. Die Redaktion kann den Start mit einem Passwort oder Token schützen. Bei jedem eigenständigen Start entsteht eine eigene Live-Kopie. So können zwei Lehrkräfte dieselbe Vorlage parallel einsetzen. Spätere Änderungen der Redaktion lassen laufende Durchgänge unverändert.
+In einem Pilotkurs öffnet die Dozentin ein Quiz aus der Lernplattform über LTI 1.3. Für die spätere Inhaltsauswahl über Deep Linking kann sie eine freigegebene Aktivität direkt im Kurs hinterlegen. Die Studierenden sehen beim nächsten Kurstermin den passenden Einstieg. Der direkte Beitritt per Raumcode bleibt ohne Konto möglich.
 
-Beim Start erhält die Lehrkraft einen persönlichen Zugang zur Steuerung und Auswertung ihres eigenen Durchlaufs. Andere Lehrkräfte können über denselben freigegebenen Link eine eigene Runde starten. Auch ein gemeinsames Passwort oder Token gibt ihnen keinen Zugriff auf die Ergebnisse anderer Klassen.
+Die Einrichtung erprobt zuerst den Kursstart und entscheidet anschließend über Inhaltsauswahl und rollenspezifische Ansichten. Ein Kurszugang allein berechtigt weder zur Steuerung einer Sitzung noch zum Abruf geschützter Verlagsinhalte. Eine automatische Notenübertragung ist nicht vorgesehen.
 
-Für Verlagsmaterial sperrt arsnova.eu die Übernahme in die eigene Sammlung, abgeleitete Quiz und Transferentwürfe, lokale Lernzielvergleichsreihen, persönliche Wiederholungsübungen, Lernkarten, Selbststudiumslinks und dauerhafte Offline-Pakete.
+### Einsatz vor Ort prüfen
 
-Für das geplante Verlagsmodell endet der reguläre Ergebniszugriff 24 Stunden nach dem jeweiligen Quizende. Die Löschung folgt spätestens nach 25 Stunden. Ein dokumentierter Löschaufschub kann die physische Löschung verschieben, ohne die regulären Leserechte zu verlängern.
+Für neue Wege durch die Anwendung sind eigene Prüfungen mit Tastatur, Screenreader und auf kleinen Bildschirmen vorgesehen. Der [bisherige Prüfbericht](praktikum/ACCESSIBILITY-AUDIT-WCAG-2.2-AA.md) dokumentiert den damals untersuchten Umfang. Die [Lastmessung mit 30 Klassen](operations/TARGET-HOST-LOAD-2026-11-20.md) dient als Vergleichswert. Der geplante Parallelbetrieb mit 100 Klassen benötigt einen eigenen Nachweis.
 
-### Der Zusammenhang
+## Vom Lehrwerk in die Unterrichtsstunde
 
-Die Lehrperson nutzt das Ergebnis einer Diskussion für die nächste Aufgabe. Die Studierenden entscheiden, was sie persönlich weiterüben möchten. Beides kann aus derselben Veranstaltung entstehen, ohne den privaten Lernverlauf mit der Gruppenauswertung zu verbinden.
+Eine Lehrerin öffnet den im Buch gedruckten QR-Code. Die Redaktion hat inzwischen eine Antwort präzisiert. Ob die Lehrerin diese Änderung sieht, hängt davon ab, welche Fassung die Redaktion veröffentlicht hat.
+
+### Was der Verlag steuert
+
+Persönliche Konten öffnen den gemeinsamen Arbeitsbereich des Verlags. Die Administration vergibt Rechte für Bearbeitung, Veröffentlichung, Linkfreigabe und Export. Bei einem Personalwechsel bleiben die Vorlagen und Links im Verlag.
+
+| Aktion                       | Folge für den Unterricht                                                                                            |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| Einen Entwurf speichern      | Die Redaktion kann weiterarbeiten. Das Lehrwerk führt weiterhin zur freigegebenen Fassung.                          |
+| Eine Fassung veröffentlichen | Neue Starts über den aktiven Link verwenden diese Fassung. Laufende Klassen behalten ihre Aufgaben.                 |
+| Den Startschutz ändern       | Ein neues Passwort oder Token gilt sofort für neue Starts, auch wenn die Redaktion gerade einen Entwurf bearbeitet. |
+
+### Was die Lehrkraft entscheidet
+
+Nach der Zugangsprüfung kann die Lehrerin im erlaubten Rahmen Fragen auslassen, die Reihenfolge ändern und Zeit oder Darstellung anpassen. Ändert sich vor dem Start die Veröffentlichung oder die Freigabe, prüft sie die aktualisierte Vorschau erneut. Jede Klasse erhält einen eigenen Durchlauf. Die Lehrerin sieht nur die Ergebnisse ihrer eigenen Runde.
+
+Der reguläre Ergebniszugriff endet 24 Stunden nach Quizende. Die Löschung folgt spätestens nach 25 Stunden. Ein dokumentierter Löschaufschub kann die physische Löschung verschieben. Die Zugriffsfrist bleibt gleich.
+
+### Wo die Freigabe endet
+
+Der Verlagslink erlaubt keine private Kopie, abgeleitete Quiz oder Transferentwürfe, lokalen Vergleichsreihen, persönlichen Wiederholungen, Lernkarten, Selbststudiumslinks oder Offline-Pakete. Ein geschütztes Übungsangebot braucht eine eigene Lizenz. Ein Portalstart und eine verlagsweite Statistik mit freigegebenen Gruppenwerten sind weitere unabhängige Optionen.
 
 ---
 
