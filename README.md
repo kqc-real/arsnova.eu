@@ -1,6 +1,6 @@
 # arsnova.eu
 
-> Open-source Audience-Response-System für Institutionen, die Quiz, Q&A und Live-Feedback datensparsam selbst betreiben möchten.
+> Ein quelloffenes Audience-Response-System für Quiz, Fragen aus dem Publikum und Live-Feedback auf eigener Infrastruktur.
 
 [![CI](https://github.com/kqc-real/arsnova.eu/actions/workflows/ci.yml/badge.svg)](https://github.com/kqc-real/arsnova.eu/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-0f766e.svg?style=flat-square)](./LICENSE)
@@ -11,13 +11,11 @@
 [![Status](https://img.shields.io/badge/status-Better%20Stack-2ea44f.svg?style=flat-square)](https://arsnova.betteruptime.com/)
 [![Ask DeepWiki](https://img.shields.io/badge/Ask-DeepWiki-2563EB.svg?style=flat-square)](https://deepwiki.com/kqc-real/arsnova.eu)
 
-**arsnova.eu** ist eine moderne Web-App für Live-Interaktion in Lehre, Weiterbildung, Workshops und Veranstaltungen. Lehrende erstellen Quiz-Inhalte lokal im Browser, starten Sessions per Code oder QR-Link und kombinieren dabei Quiz, Q&A und Blitzlicht-Feedback in einer einheitlichen Live-Session. Die Anwendung ist accountarm, mehrsprachig, PWA-fähig und auf einen DSGVO-orientierten Eigenbetrieb ausgelegt.
+**arsnova.eu** verbindet Quiz, Q&A und Blitzlicht in einem Raum. Lehrende können mit einer spontanen Abstimmung beginnen, ein vorbereitetes Quiz durchführen und anschließend offene Fragen besprechen. Die Gruppe tritt per QR-Code, Link oder sechsstelligem Raumcode bei. Für die Teilnahme genügt ein Browser auf Smartphone, Tablet oder Computer.
 
-Die öffentliche Referenzinstanz läuft unter [arsnova.eu](https://arsnova.eu/). Unter [arsnova.click](https://arsnova.click/) steht eine zweite öffentliche Instanz ohne serverseitige LLM-Funktionen zur Verfügung.
+[App ausprobieren](https://arsnova.eu/) · [Roadmap](#roadmap) · [Lokal starten](#schnellstart) · [Selbst betreiben](#produktivbetrieb-empfohlener-weg) · [Dokumentation](./docs/README.md)
 
-Die separate [Informationsseite](https://info.arsnova.eu/) beschreibt die Einsatzmöglichkeiten. Den externen [Betriebsstatus](https://arsnova.betteruptime.com/) kannst du separat einsehen. Dieses Repository richtet sich an Organisationen, die arsnova.eu evaluieren, forken, anpassen oder auf eigener Infrastruktur produktiv betreiben möchten.
-
-Hinweise zu Änderungen, Upgrade und Rollback stehen in den [Release Notes 1.5.0](./docs/releases/1.5.0.md). Den aktuellen veröffentlichten Stand findest du unter [GitHub Releases](https://github.com/kqc-real/arsnova.eu/releases/latest). Der technische Überblick unten beschreibt `main`.
+Neben der Referenzinstanz arsnova.eu gibt es [arsnova.click](https://arsnova.click/) ohne serverseitige LLM-Funktionen. Die [Informationsseite](https://info.arsnova.eu/) zeigt Einsatzmöglichkeiten. Den Status der Referenzinstanz zeigt [Better Stack](https://arsnova.betteruptime.com/).
 
 ## Für wen ist dieses Repository relevant?
 
@@ -28,21 +26,45 @@ Hinweise zu Änderungen, Upgrade und Rollback stehen in den [Release Notes 1.5.0
 
 ## Produktumfang
 
-arsnova.eu bündelt mehrere Live-Formate in einer App:
+Die Übersicht beschreibt den Entwicklungsstand in `main`. Die veröffentlichten Versionen und ihre Änderungen findest du unter [GitHub Releases](https://github.com/kqc-real/arsnova.eu/releases/latest).
 
-| Bereich                      | Zweck                                                                                                                                                                                      |
-| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **Quiz-Sammlung und Editor** | Lokale Sammlung mit Suche, Sortierung, Import, Export und optionalem Geräte-Sync. Zehn Fragetypen, darunter Kurzantwort, numerische Schätzung, Zuordnung, Reihenfolge und Kategorisierung. |
-| **Q&A**                      | Fragen sammeln, bewerten und moderieren. Der Host steuert Fristen, Sortierung und Wortwolken.                                                                                              |
-| **Blitzlicht**               | Stimmungsbild, Ja/Nein, Sterne, ABCD oder Tempo. Die Startseiten-Vorlagen öffnen eine Session mit Blitzlicht. Ein separater Standalone-Pfad ist ebenfalls verfügbar.                       |
-| **Auswertung**               | Peer Instruction, Teamwertung, persönliche Scorecards, Bonuscodes, Lernstandsübersicht und Nachbesprechungsplan als PDF oder PDF/UA-1. Session-Ergebnisse sind auch als CSV verfügbar.     |
-| **Host und Präsentation**    | Quiz-Phasen, Kanäle und Projektion steuern, Host-Zugang wiederherstellen und ein Smartphone für dieselbe Session verbinden.                                                                |
-| **Produktfeedback**          | »arsnova.eu verbessern« und stichprobenartige Einladungen nach einer Session. Plattform-Admins bearbeiten die Rückmeldungen im Admin-Postfach.                                             |
-| **Admin-Bereich**            | Betreiberzugriff für Session-Inspektion, Legal Hold, Löschung, Behördenexport, Produktfeedback und MOTD.                                                                                   |
-| **MOTD / News**              | Plattformweite Mitteilungen, Archiv, Interaktionen und Admin-Vorlagen                                                                                                                      |
-| **PWA und i18n**             | Installierbare Web-App mit lokalisierten Builds für `de`, `en`, `fr`, `es`, `it`                                                                                                           |
+| Bereich                       | Zweck                                                                                                                                                                                                      |
+| ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Quiz-Sammlung und Editor**  | Lokale Sammlung mit Suche, Sortierung, Import, Export und optionalem Geräte-Sync. Zehn Fragetypen, darunter Kurzantwort, numerische Schätzung, Zuordnung, Reihenfolge und Kategorisierung.                 |
+| **Q&A**                       | Fragen sammeln, unterstützen, moderieren und als Wortwolke anzeigen. Der [Moderationskompass](./docs/features/moderation-compass.md) gibt der Sitzungsleitung Hinweise für die nächsten Schritte.          |
+| **Blitzlicht**                | Spontan abstimmen, mit oder ohne Frage von bis zu 300 Zeichen. Die Lehrperson kann die Verteilung zunächst verbergen und zwei Runden vergleichen. Auch das laufende Tempo-Feedback gehört zu diesem Kanal. |
+| **Auswertung**                | Peer Instruction, Teamwertung, persönliche Scorecards, Bonuscodes, Lernstandsübersicht und Nachbesprechungsplan als PDF oder PDF/UA-1. Session-Ergebnisse sind auch als CSV verfügbar.                     |
+| **Host und Präsentation**     | Quiz-Phasen, Kanäle und Projektion steuern, Host-Zugang wiederherstellen und ein Smartphone für dieselbe Session verbinden.                                                                                |
+| **Produktfeedback**           | »arsnova.eu verbessern« und stichprobenartige Einladungen nach einer Session. Plattform-Admins bearbeiten die Rückmeldungen im Admin-Postfach.                                                             |
+| **Admin-Bereich**             | Betreiberzugriff für Session-Inspektion, Legal Hold, Löschung, Behördenexport, Produktfeedback und MOTD.                                                                                                   |
+| **MOTD / News**               | Plattformweite Mitteilungen mit Archiv, Interaktionen und Vorlagen für die Administration.                                                                                                                 |
+| **Sprachen und Installation** | Installierbare Web-App auf Deutsch, Englisch, Französisch, Spanisch und Italienisch.                                                                                                                       |
 
-Die ausführliche, codebasierte Funktionsübersicht steht in [docs/APP-FUNKTIONSUEBERSICHT.md](./docs/APP-FUNKTIONSUEBERSICHT.md).
+Mehr zum heutigen Einsatz findest du in der [Funktionsübersicht](./docs/APP-FUNKTIONSUEBERSICHT.md) und in der [Beschreibung des Blitzlichts](./docs/features/blitzlicht-quickfeedback-api.md).
+
+## Roadmap
+
+Die [Roadmap](./ROADMAP.md) führt von der Live-Abstimmung über die Nachbesprechung zum selbstständigen Üben. Vorgesehen ist außerdem ein Redaktionsbereich für Schulbuchverlage. Die Phasen zeigen die geplante Reihenfolge. Liefertermine stehen noch aus.
+
+| Phase                                     | Was ist geplant?                                                                                                                                                            |
+| ----------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [0a · Plattform](./ROADMAP.md#phase-0a)   | Quizdurchläufe im selben Raum getrennt auswerten. Editor und Speicherung trennen, damit eigene und redaktionelle Vorlagen denselben Editor nutzen können.                   |
+| [0b · Redaktion](./ROADMAP.md#phase-0b)   | Verlage bearbeiten Entwürfe im Team und veröffentlichen geprüfte Fassungen unter stabilen Links. Lehrkräfte passen die Unterrichtsrunde im erlaubten Rahmen an.             |
+| [1 · Live-Lehre](./ROADMAP.md#phase-1)    | Rückfragen schriftlich beantworten, Antwortwechsel nach der Diskussion analysieren und mit einer neuen Aufgabe prüfen, ob die Gruppe das Prinzip übertragen kann.           |
+| [2 · Verständnis](./ROADMAP.md#phase-2)   | Eigene Fehler gezielt wiederholen, Ideen priorisieren und Gruppenwerte zu einem Lernziel über mehrere Termine vergleichen.                                                  |
+| [3 · Weiterlernen](./ROADMAP.md#phase-3)  | Lernstände freiwillig lokal speichern, auf ein anderes Gerät mitnehmen und mit Lernkarten in wachsenden Abständen üben.                                                     |
+| [4 · Selbststudium](./ROADMAP.md#phase-4) | Quiz mit Informationsfolien ergänzen und befristet außerhalb einer Live-Session freigeben. Bei Bedarf weitere Workshopformate wie Rangfolgen und Punkteverteilung erproben. |
+
+**Drei Lernformen für dasselbe Quiz.** Heute führt die Lehrkraft die Klasse gemeinsam durch das Quiz. In [Phase 1](./ROADMAP.md#phase-1) sollen Lernende innerhalb der laufenden Session im eigenen Tempo arbeiten können. Persönliche Zeitlimits folgen als eigene Ausbaustufe. In [Phase 4](./ROADMAP.md#phase-4) können Lehrende das Quiz für einen begrenzten Zeitraum zum Selbststudium außerhalb der Session freigeben.
+
+Für den Verlagsbereich ist die **Beauftragung im Januar 2027** vorgesehen. Ein Pilot zum Kursstart über LTI 1.3 hängt vom Bedarf der Einrichtungen ab. Der direkte Beitritt ohne Konto bleibt erhalten.
+
+| Produktbeschreibungen zum geplanten Ausbau | Online lesen                                                           | PDF                                                                       |
+| ------------------------------------------ | ---------------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| Vom Hörsaal ins Selbststudium              | [Zielbild](./docs/PRODUKTBESCHREIBUNG-ZIELBILD.md)                     | [Zielbild als PDF](./docs/PRODUKTBESCHREIBUNG-ZIELBILD.pdf)               |
+| Vom Schulbuch ins Klassenzimmer            | [Für Schulbuchverlage](./docs/PRODUKTBESCHREIBUNG-SCHULBUCHVERLAGE.md) | [Verlagsfassung als PDF](./docs/PRODUKTBESCHREIBUNG-SCHULBUCHVERLAGE.pdf) |
+
+Das [Backlog](./Backlog.md) enthält die User Stories und Abnahmekriterien. Die Implementierungspläne erläutern [Quiz im eigenen Tempo und Selbststudium](./docs/implementation/STORY-2.9-IMPLEMENTATION-PLAN.md) sowie das [Redaktionsbackend](./docs/implementation/EPIC-11-IMPLEMENTATION-PLAN.md).
 
 ## Betriebs- und Datenschutzmodell
 
@@ -51,8 +73,8 @@ arsnova.eu ist auf institutionellen Eigenbetrieb ausgelegt:
 - **Teilnahme über Code oder QR-Link.** Der Browser speichert den Host-Zugang. Beim Einrichten von Q&A können Lehrende zusätzlich die Zugangskarte für die Wiederherstellung sichern. Das Backend prüft die jeweilige Berechtigung. Lehrende und Teilnehmende nutzen diese Abläufe ohne Pflichtkonto.
 - **Local-first Quiz-Erstellung.** Die Quiz-Sammlung liegt primär im Browser der Lehrperson. Beim Live-Start legt das Backend eine Quiz-Kopie für die Session an.
 - **Serverseitiges Data-Stripping.** Während der Frage erhalten Teilnehmende reduzierte Daten. Die Lösungen folgen mit der Freigabe der Ergebnisse.
-- **Rollen- und Token-Schutz.** Host-, Present-, Feedback-Host- und Admin-Pfade sind getrennt abgesichert.
-- **Kurzlebige Live-Daten.** Redis wird für Rate-Limits, Token-TTLs und Live-Hilfsdaten genutzt; persistente Session-, Audit-, Statistik- und MOTD-Daten liegen in PostgreSQL.
+- **Rollen und Zugriffsrechte.** Das Backend prüft die Berechtigungen für Sitzungsleitung, Präsentation und Administration getrennt. Die Sitzungsleitung steuert das Blitzlicht mit ihrem bestehenden Host-Zugang.
+- **Speicherung.** Redis verwaltet unter anderem Rate-Limits, zeitlich begrenzte Zugänge und Blitzlichtdaten. PostgreSQL speichert unter anderem Sessions, Audit-Einträge, Statistiken und Plattformmeldungen.
 - **Betreiberkontrolle.** Admin-Pfade unterstützen Inspektion, Löschung, Legal Hold, Behördenexport und Audit-Logging.
 
 Wichtig: arsnova.eu ersetzt keine organisationsweite IAM-, LMS-, Prüfungs- oder Archivlösung. Vor produktivem Einsatz sollten Datenschutz, Löschfristen, Backups, Impressum/Datenschutztexte, Domain, TLS, Monitoring und Verantwortlichkeiten institutionell freigegeben werden. Technische Details stehen in [docs/SECURITY-OVERVIEW.md](./docs/SECURITY-OVERVIEW.md) und [docs/ENVIRONMENT.md](./docs/ENVIRONMENT.md).
@@ -94,9 +116,10 @@ Minimaler Server-Stack:
 ```text
 Internet
   -> Nginx / TLS / WebSocket Proxy
-  -> arsnova.eu App Container (Port 3000, 3001, 3002 nur lokal)
-  -> PostgreSQL
-  -> Redis
+  -> arsnova.eu App (Ports 3000, 3001, 3002 nur lokal)
+       ├── PostgreSQL
+       ├── Redis
+       └── PDF-Worker (Unix-Socket)
 ```
 
 Produktionsrelevante Dokumente:
@@ -109,7 +132,7 @@ Produktionsrelevante Dokumente:
 
 ### Live-Starts mit Freigabecode absichern
 
-Mit dem optionalen Instanzschutz können Betreiber einer selbst gehosteten Installation Quiz-Uploads und neue Live-Sessions (auch leere Räume und Q&A) auf Hosts mit Freigabecode beschränken. Blitzlicht startet danach mit dem Session-Host-Token. Quizze lassen sich weiterhin lokal erstellen und bearbeiten. Teilnehmende treten per Session-Code oder QR-Link bei. Hosts steuern laufende Sessions und sessiongebundene Blitzlichter mit ihrem vorhandenen Host-Zugang. [PR #785](https://github.com/kqc-real/arsnova.eu/pull/785)
+Mit dem optionalen Instanzschutz können Betreiber Quiz-Uploads und neue Live-Sessions einschließlich leerer Räume und Q&A auf Hosts mit Freigabecode beschränken. Lehrende können Quiz weiterhin lokal erstellen und bearbeiten. Bestehende Sessions einschließlich des Blitzlichts lassen sich mit dem jeweiligen Host-Zugang steuern. Teilnehmende benötigen keinen Freigabecode.
 
 1. **Aktivieren.** In `.env.production` die Variable `INSTANCE_CREATE_SECRET` auf einen zufälligen Freigabecode mit 16 bis 256 Zeichen setzen, etwa erzeugt mit `openssl rand -hex 24`. Der Wert muss sich von `ADMIN_SECRET` und `ADMIN_DIAGNOSTIC_SECRET` unterscheiden. Anschließend alle App-Container mit der aktualisierten Umgebung neu erstellen. Für Replikate gilt der [Ablauf für Änderungen der App-Umgebung](./docs/operations/PRODUCTION-REPLICAS.md#app-umgebung-ändern).
 2. **Code ausgeben und prüfen.** Den Freigabecode an berechtigte Lehrende und Moderierende weitergeben. Bei aktivem Schutz meldet `/trpc/instance.getCreatePolicy` den Wert `publicCreatesRequireUnlock: true`. Bei der ersten geschützten Aktion im Browser-Tab fragt der Dialog »Live-Start freigeben« nach dem Code. Die Freigabe gilt standardmäßig acht Stunden. Für eine andere Dauer `INSTANCE_CREATE_SESSION_TTL_SECONDS` auf eine ganze Zahl zwischen 60 und 604.800 Sekunden setzen. Nach Ablauf fragt die App bei der nächsten geschützten Aktion erneut. Ein Wechsel des Codes macht bereits erteilte Freigaben ungültig.
@@ -181,7 +204,7 @@ Die [Anleitung zum Video-Deployment](docs/operations/VIDEO-DEPLOYMENT.md) erklä
 Die Text-KI ist **kein** Pflichtbestandteil des Schnellstarts. Quiz, Q&A und Blitzlicht laufen ohne Modell, ohne Hugging-Face-Download und ohne SSH-Zugang zu einem Inferenzserver. Forks und Clones ohne Schlüssel werden dadurch nicht blockiert.
 
 Sind ein privater Qwen-Dienst und die Zugangswerte in `.env` bereits vorhanden,
-startet der hervorgehobene Gesamtbefehl alle KI-Pfade der Entwicklungsumgebung:
+startet der folgende Befehl alle KI-Komponenten der Entwicklungsumgebung.
 
 ```bash
 npm run dev:ai
@@ -250,15 +273,13 @@ Vor größeren Änderungen sollten diese Dokumente gelesen werden:
 
 ## Qualität und Status
 
-Die CI prüft unter anderem Workspaces und Migrationen, Browser-Smokes, Barrierefreiheits-Audits und die PDF/UA-1-Demos. Lasttests und betriebliche Abnahmen haben eigene Nachweise. Den aktuellen Status der Referenzinstanz zeigt [Better Stack](https://arsnova.betteruptime.com/).
+Die CI prüft unter anderem Workspaces, Migrationen, Browserabläufe, Barrierefreiheit und PDF/UA-1-Demos. Welche Prüfungen für eine Änderung laufen, zeigt der [CI-Workflow](./.github/workflows/ci.yml).
 
-Produktstand, geplante Arbeiten und Prüfnachweise stehen in:
-
-- [Backlog.md](./Backlog.md)
-- [docs/APP-FUNKTIONSUEBERSICHT.md](./docs/APP-FUNKTIONSUEBERSICHT.md)
-- [docs/architecture/handbook.md](./docs/architecture/handbook.md)
-- [docs/TESTING.md](./docs/TESTING.md)
+- [Tests und Abnahme](./docs/TESTING.md) mit Befehlen für lokale Prüfungen und Staging
+- [Prüfbericht zu WCAG 2.2 AA](./docs/praktikum/ACCESSIBILITY-AUDIT-WCAG-2.2-AA.md) mit dem untersuchten Funktionsumfang
+- [Lastvergleich mit 30 Klassen](./docs/operations/TARGET-HOST-LOAD-2026-11-20.md) auf dem Referenzsystem
+- [Release Notes 1.5.0](./docs/releases/1.5.0.md) mit Hinweisen zu Upgrade und Rollback
 
 ## Lizenz
 
-arsnova.eu steht unter der [MIT License](./LICENSE). Institutionelle Forks und eigene Installationen sind ausdrücklich möglich. Bitte prüfen Sie vor öffentlichem Betrieb, welche rechtlichen, datenschutzbezogenen und betrieblichen Pflichten für Ihre Organisation gelten.
+arsnova.eu steht unter der [MIT License](./LICENSE). Institutionelle Forks und eigene Installationen sind ausdrücklich möglich. Prüfe vor dem öffentlichen Betrieb, welche rechtlichen, datenschutzbezogenen und betrieblichen Pflichten für deine Organisation gelten.

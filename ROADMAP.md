@@ -1,11 +1,11 @@
 # Roadmap für arsnova.eu
 
-**Planungsstand · Phase 0 für Plattform und Verlag, danach 21 Vorhaben in vier didaktischen Phasen und eine [zurückgestellte UX-Frage](#vorhaben-31).** Die Reihenfolge orientiert sich am erwarteten Nutzen für große Lehrveranstaltungen. Nutzungszahlen und belastbare Aufwandsschätzungen stehen noch aus. Die Nummern bleiben als Verweise für Issues und Pull Requests stabil. Die Phase ergibt sich aus der folgenden Übersicht. Den aktuellen Funktionsumfang beschreibt die [Funktionsübersicht](docs/APP-FUNKTIONSUEBERSICHT.md).
+**Planungsstand · Phase 0 für Plattform und Verlag, danach 21 bisherige Vorhaben mit den Ergänzungen A–I in vier didaktischen Phasen und eine [zurückgestellte UX-Frage](#vorhaben-31).** Die Reihenfolge orientiert sich am erwarteten Nutzen für große Lehrveranstaltungen. Nutzungszahlen und belastbare Aufwandsschätzungen stehen noch aus. Die Nummern bleiben als Verweise für Issues und Pull Requests stabil. Die Phase ergibt sich aus der folgenden Übersicht. Den aktuellen Funktionsumfang beschreibt die [Funktionsübersicht](docs/APP-FUNKTIONSUEBERSICHT.md).
 
 | Phase                                             | Empfohlene Reihenfolge                                                                                                               | Erwarteter Nutzen                                                               |
 | ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------- |
 | [0a · Gemeinsame Plattformgrundlagen](#phase-0a)  | Eigenentwicklung vor der Vergabe von Epic 11                                                                                         | Bestehende Quiz und spätere Lernmodi nutzen dieselbe Durchlaufverwaltung        |
-| [0b · Redaktion und Verlagsbetrieb](#phase-0b)    | Stories 11.1–11.4, Vergabe für Januar 2027 vorgesehen                                                                                | Vorlagen zentral pflegen und getrennte Unterrichtsrunden starten                |
+| [0b · Redaktion und Verlagsbetrieb](#phase-0b)    | Stories 11.1–11.4 mit M9, M10, M12 und M14, Vergabe für Januar 2027 vorgesehen                                                       | Vorlagen zentral pflegen und getrennte Unterrichtsrunden starten                |
 | [1 · Live-Lehre und nächste Sitzung](#phase-1)    | **1.2 + 1.3** Q&A, parallel **2.1** als Pilot, dann **1.1** Antworttexte und **1.5** Diskussionstimer                                | Rückfragen abschließen, Diskussion erleichtern und Vorbereitungszeit sparen     |
 | [2 · Verständnis gezielt prüfen](#phase-2)        | **2.3** persönlich üben, **2.5** Ideen priorisieren, **2.6** Skala, **4.4** als Pilot, **1.4** Stimmenzähler, **1.6** Vorschau       | Lehrentscheidungen aus Rückmeldungen ableiten und Gruppenentwicklung beobachten |
 | [3 · Nachhaltiges Üben und Teamarbeit](#phase-3)  | **4.2** minimaler lokaler Lernstand, **4.3** zeitversetzte Wiederholung, **2.4** Lernkarten, **3.6** Bedarfsprüfung für Geräterollen | Über mehrere Termine üben und große Gruppen gemeinsam moderieren                |
@@ -19,15 +19,77 @@ Phase 0 zieht Epic 11 und die gemeinsamen Arbeiten mit Story 2.9 vor. Die Nummer
 
 ### 0a · Eigenentwicklung vor der Vergabe
 
-Das Plattformteam trennt Editor und Speicher und vereinheitlicht Validierung und Live-Kopie. Ein lokaler Dateiimport erzeugt neue IDs und ordnet die Lernzielreferenzen der neuen Kopie zu. Innerhalb dieser Kopie bleiben die IDs stabil. Es führt das gemeinsame Durchlaufmodell mit Teilnahme, Herkunft, Rechten und Ergebniszuordnung ein. Am bestehenden synchronen Quiz prüft es Migration und Rücknahme über zwei App-Replikate. Die [Abnahmekriterien im Backlog](Backlog.md#abnahme-0a) legen fest, welche Vorleistungen anrechenbar sind.
+Das Plattformteam trennt Editor und Speicher und vereinheitlicht Validierung und Live-Kopie. Der Import als neue Kopie erzeugt neue IDs und ordnet die Lernzielreferenzen der neuen Kopie zu. Innerhalb dieser Kopie bleiben die IDs stabil. Es führt das gemeinsame Durchlaufmodell mit Teilnahme, Herkunft, Rechten und Ergebniszuordnung ein. Am bestehenden synchronen Quiz prüft es Migration und Rücknahme über zwei App-Replikate. Vor Anrechnung die getrennte Auswertbarkeit der Runden, eindeutige Bonuszuordnung, editorunabhängige Sicherung, getrennte Speicherbereiche und Anpassungen an einer Kopie nachweisen. Die vollständigen Funktionen A–E bleiben eigene Plattformaufträge. Die [Abnahmekriterien im Backlog](Backlog.md#abnahme-0a) legen fest, welche Vorleistungen anrechenbar sind.
+
+#### Umsetzung und Übergabe der sieben Arbeitspakete
+
+| Paket               | Abnahme vor Anrechnung                                                                                                                                         |
+| ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 0a.1 · Editor       | Asynchrone Speicher isolieren, Konflikte ohne Entwurfsverlust behandeln. Bestehende Löschpfade bereits jetzt auf Hold-Konflikte untersuchen.                   |
+| 0a.2 · Identitäten  | Import nach Unterbrechung, Altclient und parallelen Tabs prüfen. Wiederherstellung erhält IDs.                                                                 |
+| 0a.3 · Start        | Freie Starts im selben Historienkontext gegeneinander sperren. Auswahl und Konfiguration vor dem Start abschließen, Inhalte und Herkunft danach festschreiben. |
+| 0a.4 · Durchlauf    | Additives Modell mit gemischten Versionen und laufenden Räumen prüfen. Alte Ereignisse dürfen neue Durchläufe nicht verändern.                                 |
+| 0a.5 · Ergebnisse   | Historie, Bonus einschließlich Nullvergabe, Freitext, Wortwolken, Bewertung und Fristablauf je Durchlauf prüfen.                                               |
+| 0a.6 · Lebenszyklus | Fristen, Holds, Abschluss, Wertung, Vergaben und Widerrufe vor Wiederanlauf rekonstruieren.                                                                    |
+| 0a.7 · Übergabe     | Integrierten Stand auf zwei Apps prüfen. Ausstehende Entscheidungen und Restleistungen einzeln dokumentieren.                                                  |
+
+**[M16 · Freischaltung](Backlog.md#modell-m16).** 0a.4 bis 0a.6 sequenziell integrieren und neue Pfade isoliert prüfen. Die produktive Aktivierung setzt die Gesamtabnahme in 0a.7 und eine eigene Betriebsentscheidung voraus. Auch nach Rücknahme behalten bestehende Räume ihren Vertrag.
+
+**[M17 · Anrechnung](Backlog.md#modell-m17).** Die [Startprompts](docs/implementation/phase-0a/startprompts/0a.1-editor-und-speicher.md) führen eine gemeinsame Abnahmematrix. Nur fachlich bestätigte Leistungen anrechnen. Die Vergabe kann mit finanzierten und terminierten Restleistungen in eindeutiger Zuständigkeit erfolgen. Offene Integritäts-, Berechtigungs- oder Rücknahmerisiken schließen die Produktivfreigabe aus.
 
 <a id="phase-0b"></a>
 
 ### 0b · Verlagsauftrag für Januar 2027
 
-Die Redaktion erhält persönliche Konten, eine eigene serverseitige Sammlung und den Vorlagenexport. Lehrkräfte starten über stabile Links mit optionalem Startschutz. Für den Unterrichtsbetrieb sind das gemeinsame Durchlaufmodell und die Verlagsfristen erforderlich. Den Zielbetrieb mit 100 parallelen Klassen separat abnehmen. Die Vergabe im Januar ist geplant. Ein Liefertermin steht noch aus.
+Die Redaktion erhält persönliche Zugänge zu gemeinsamen Arbeitsbereichen, getrennte Entwürfe und Veröffentlichungen sowie einen berechtigungsgesteuerten Vorlagenexport. Lehrkräfte starten über stabile Links mit optionalem Startschutz. Für den Unterrichtsbetrieb sind das gemeinsame Durchlaufmodell und die Verlagsfristen erforderlich. Den Zielbetrieb mit 100 parallelen Klassen separat abnehmen. Die Vergabe im Januar ist geplant. Ein Liefertermin steht noch aus.
 
 Vor der Vergabe abgenommene Leistungen dokumentieren und offene Arbeiten mit Zuständigkeit und Aufwand in den Auftrag aufnehmen. Die [Kalkulation für Epic 11](docs/implementation/EPIC-11-IMPLEMENTATION-PLAN.md#vergabeumfang) unterscheidet Neulieferung und Restaufwand. Self-Paced, Zeitsteuerung und Selbststudium bleiben eigenständige Vorhaben. Für den Verlagsstart genügt das synchrone Quiz.
+
+**Vertragsanlage (T97).** Vor Vergabe den 0a-Stand mit Versionen der Zod-Verträge und des Prisma-Schemas, Migration und Rückfallprüfung fixieren. Für T41–T44 und T49–T54 Nachweise auf zwei Apps oder einen verbindlich finanzierten Restauftrag mit Verantwortlichen und Termin dokumentieren. Jede Leistung nur einmal ansetzen. Die [Story-Übersicht](Backlog.md) wird in der CI gegen ihre Statistik geprüft.
+
+**Pilot vor Betriebsfreigabe (T104).** Für den synchronen Kern 11.1–11.4 mit einer Fachredaktion und 5–8 Lehrkräften den Weg vom gedruckten QR-Code bis zum Bericht erproben. Keine Daten- oder Rechtefehler, mindestens 80 % Anpassungen unter zwei Minuten und mindestens 90 % selbstständige Berichtssicherungen innerhalb der Frist. Die [Abnahme von Epic 11](Backlog.md#redaktion-2027) trennt diesen Pilot vom Kapazitätsnachweis und den Optionen 11.5 und 11.6a/b.
+
+## Ergänzungen A–I nach Lieferphase
+
+Die Kennbuchstaben ergänzen die bisherigen Vorhabennummern. Die [Entscheidungen M7–M12](Backlog.md#modell-m7) gelten für die Planung. Optionen brauchen eine eigene Freigabe und Schätzung.
+
+| Phase | Ergebnis und Abnahme                                                                                                                                                                                                                                 |
+| ----- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 0a    | Für A–E die beiden Runden mit Bezugszahlen getrennt auswertbar halten, stabile Inhaltsversionen, Nachweise für gesperrte Ergebnisse und die lokale Sicherung vorbereiten. Bestehende Wertung beibehalten.                                            |
+| 0b    | F–H für den Verlagsauftrag spezifizieren und neu kalkulieren. Vor Veröffentlichung mit der Redaktion Freigabe, Rückkehr zur vorherigen Fassung, Personalwechsel und Zugangsverlust erproben. Portal, Statistik und Übungsrechte separat entscheiden. |
+| 1     | A–C mit Lehrenden erproben. Nach einer Diskussion eine neue Aufgabe ohne Austausch beantworten lassen. Für I Bedarf und Datenflüsse in einem Pilotkurs klären.                                                                                       |
+| 2     | B in 4.4 übernehmen. Getrennte Messreihen für Vorwissen, Ergebnis nach Diskussion, unmittelbaren Transfer und späteres Behalten anzeigen. Bei bestätigtem Bedarf den ersten LMS-Start aus I erproben.                                                |
+| 3     | E vor Aktivierung der 14-Tage-Intervalle auf Mobilgeräten abnehmen. D ist bereits vor Aktivierung des betroffenen Bonuswegs in Story 2.9 erforderlich.                                                                                               |
+| 4     | Bei gesonderter Lizenz geschütztes Üben aus H pilotieren. Bei I Inhaltsauswahl und Rollen erweitern. Eine Ergebnisrückgabe braucht eine eigene Entscheidung.                                                                                         |
+
+**A · Beteiligung vor der Wertung prüfen.** Bei 60 Erst- und zehn Zweitantworten aus derselben Gruppe warnt die Host-Ansicht vor 50 fehlenden Zweitantworten. Bei Gruppenwechsel die tatsächlichen Antwortpaare zählen. Die zweite Runde ohne Countdown länger offen halten, bewusst abschließen oder nach Bestätigung verwerfen. Die letzte persönliche Antwort als Alternative auf Fairness, strategisches Auslassen, Teamwertung und Bonus untersuchen. Ein Wechsel der Wertungsregel erfordert eine neue Architekturentscheidung.
+
+**B und C · Diagnose und Transfer.** Unter »Nachbesprechen« auch ursprünglich sicher falsche Antworten und Wechsel von richtig zu falsch berücksichtigen. Verwerfen schließt R2 auch nach Neustart von allen Auswertungen aus. Spontane Transferfragen bleiben diagnostisch und verändern weder Wettbewerb noch erreichbare Punkte. Vorab geplante Aufgaben können regulär zählen. Mit »Transferfrage hinzufügen« eine eigenständige Frage zum bestätigten Lernziel vorbereiten. Nach der Auflösung individuell mit verborgenen Zwischenständen beantworten. Die spätere Aufgabe misst das Behalten getrennt. Unterschiedliche Nenner, Gruppen und Aufgabenschwierigkeiten sichtbar machen.
+
+**D und E · Persönliche Nachweise und Daten.** Beim bestätigten Eintritt in einen Durchlauf mit verzögertem Feedback und Bonus erhalten alle einen neutralen Beleg zum Aufbewahren. Nach Abschluss kann die Lehrperson ihn auch bei geschlossenem Teilnehmerzugang innerhalb ihrer Frist prüfen. Code und Beleg teilen eine einmalige Einlösung, auch nach Wiederherstellung. Für eigene Sammlungen die Sicherung früh anbieten. Für Lernende lokale Wiederherstellung einschließlich Terminen vor der Langzeitnutzung prüfen. Wiederherstellen und Zusammenführen getrennt anbieten. Tagesregeln, Löschungen und Rücksetzungen erhalten. Beide Wege funktionieren ohne Registrierung.
+
+**F und G · Redaktion.** Speichern verändert nur den Entwurf. Veröffentlichungen sind bei Wiederholung desselben Auftrags eindeutig. Änderungen der separat versionierten Zugriffsrichtlinie wirken sofort auf neue Starts. Die [Rechtematrix](Backlog.md#verlagsrechte) regelt jede Aktion. Die Freigabe einer geprüften Fassung, ihr Rückzug und die Wiederherstellung einer älteren Veröffentlichung sind eigene Aktionen. Bestände und Links verbleiben beim Arbeitsbereich, wenn Personen ausscheiden. Vier-Augen-Lektorat und Untergliederung nach Lehrwerken bleiben Optionen.
+
+**H · Unterricht und Rechte.** Lehrkräfte können die laufbezogene Auswahl, Reihenfolge, Zeit- und Präsentationsoptionen im freigegebenen Rahmen anpassen. Bei geänderter Fassung oder Richtlinie die Auswahl neu bestätigen lassen. Die Statistik trennt Bereitstellung, tatsächlichen Einsatz, Reichweite, Antworten und Erfolg nach Fassung, Zeitbedingungen und Messart. Eine spätere Ergänzung eigener Fragen, geschützte Übungen, externe Startnachweise und eine verlagsweite Aufgabenstatistik sind getrennte Entscheidungen. Der Ergebniszugang endet weiterhin nach 24 Stunden, die Löschung erfolgt spätestens nach 25 Stunden vorbehaltlich Hold.
+
+**Vom Druck zum Start.** Nach der Veröffentlichung kann die Redaktion die Adresse für den QR-Code kopieren. Erst die separat autorisierte Aktivierung öffnet den Zugang. Im Kern gelten offener Start, Passwort oder Quiztoken. Optional kommen »nur Portal« und »Portal oder Passwort« hinzu. Keine Variante umgeht Sperren oder Archivierung.
+
+**Ergebnisdaten und Statistik.** Die Verlagsfristen umfassen alle laufbezogenen Projektionen. Nur vorab genehmigte, ausreichend große und gegen Rückschlüsse geschützte Gruppenwerte ohne Personen- oder Laufbezug haben eine eigene Löschfrist. Widerruf stoppt Bildung und Nutzung und löst die Löschung dieser Werte aus.
+
+**Gerätewechsel.** Dauerhaft freigegebene, bewusst gespeicherte eigene Pakete bleiben nach Sessionlöschung offline im bisherigen Umfang übertragbar. Bei reinem Online-Zugang ist nur zulässiger Fortschritt übertragbar. Eine Übungslizenz allein erlaubt keine Verlagskopie.
+
+**I · Lernplattformen.** [Epic 13](Backlog.md#lms-13) beginnt mit Bedarf und Pilotplanung (13.1). Nach Bestätigung folgen der Kursstart über LTI 1.3 (13.2), Deep Linking (13.3) und rollenspezifische Einstiege (13.4). Der kontofreie Direktzugang bleibt erhalten. Der Verlagsauftrag setzt keine LMS-Anbindung voraus. Verlagsstatistik (11.5), Portalstart (11.6a) und Übungslizenz (11.6b) jeweils getrennt anbieten und abnehmen.
+
+**Nachweise für Vertrieb und Pilot.** Den [bestehenden Prüfbericht](docs/praktikum/ACCESSIBILITY-AUDIT-WCAG-2.2-AA.md) mit seinem Geltungsbereich verlinken. Neue Redaktions- und Lernwege gesondert nach WCAG 2.2 AA prüfen. Die [Referenzmessung mit 30 Klassen](docs/operations/TARGET-HOST-LOAD-2026-11-20.md) getrennt vom ausstehenden Nachweis für 100 Klassen mit 3.100 Personen ausweisen.
+
+### Schutzregeln und Pilotentscheidungen
+
+- **[M13](Backlog.md#modell-m13) · Vertrauliche Auswertungen.** Ab fünf gültigen Teilnahmen pro Gruppe oder fünf Paaren prüfen, ob eine Ausgabe zulässig ist. Kleine Zellen und ableitbare Restwerte auch über Filter und Exporte unterdrücken. Öffentliche Live-Anzeigen und operative Warnungen separat behandeln (T98–T99).
+- **[M14](Backlog.md#modell-m14) · Eingriffe.** Redaktionelle Sperren verhindern neue Starts. Administrative Notfallsperren stoppen betroffene laufende Zugriffe sofort. Endgültige Löschung separat autorisieren. Ein Hold verschiebt nur die physische Löschung der erfassten Daten. Bei einer Sessionlöschung bleiben Vorlage und parallele Klassen unverändert. Auch im gemischten Raum nur die vom Hold erfassten Originaldaten isolieren (T100, T105–T106).
+- **[M15](Backlog.md#modell-m15) · Team-Modus.** Teams bleiben synchron. Self-Paced, Timeboxed und persönliches Weiterlernen sind Einzelangebote. Vor dem Wechsel ausdrücklich bestätigen lassen. Widersprüchliche Einstellungen auch bei Presets und Folgedurchläufen serverseitig abweisen (T107–T108).
+- **Lehre (T101).** Vor breitem Einsatz die alternative Wertung simulieren. Im Pilot 2.1 bei »Seriös« vorab auf die optionale Lernstandsauswertung hinweisen. Vergessene Aktivierungen und Zeit bis zum gespeicherten Folgequiz messen.
+- **Gerätewechsel (T102).** In Übersicht und Sicherung »Auf diesem Gerät gespeichert«, »Nur online bis [Datum]« und »Nur während der Sitzung« mit dem tatsächlich übertragbaren Umfang erklären. Vier von fünf Testpersonen sollen diesen korrekt vorhersagen.
+- **Mobile Formulare (T103).** Bei 320 CSS-Pixeln und geöffneter Tastatur Fehlerfokus und Restbudget sichtbar halten. Dynamische Änderungen gebündelt ansagen. Plus und Minus brauchen je mindestens 44 × 44 CSS-Pixel.
 
 ## Empfohlener Einstieg
 
@@ -84,7 +146,7 @@ Die Roadmap beschreibt den didaktischen Nutzen und die empfohlene Reihenfolge. D
 - **Fragenwand.** Moderationsstatus, inhaltliche Antwort und Sichtbarkeit getrennt bestimmen. Eine beantwortete Frage kann sichtbar bleiben. Archivieren allein bestätigt keine Antwort.
 - **Herkunft und Freigabe.** Eine Teilnahme, eine befristete Online-Übung und die dauerhafte Herausgabe von Lösungen haben eigene Freigaben. Der Start eines Verlagsquiz erteilt kein Recht zur Übernahme in die lokale Sammlung.
 
-Die [Entscheidungen M1 bis M6](Backlog.md#modellentscheidungen-für-die-roadmap) beschreiben die Folgen für Altdaten, Zugriffe und Abnahme.
+Die [Entscheidungen M1 bis M17](Backlog.md#modellentscheidungen-für-die-roadmap) beschreiben die Folgen für Altdaten, Zugriffe und Abnahme.
 
 ## Zusammenarbeit mit dem Redaktionsbackend
 
@@ -92,15 +154,15 @@ Für Januar 2027 ist die Beauftragung des [Westermann-Redaktionsbackends](Backlo
 
 | Gemeinsam vorbereiten                                                               | Im Auftrag getrennt halten                                                                       |
 | ----------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
-| Editor und Vorschau, stabile Inhalts- und Lernziel-IDs, versioniertes Quizformat    | Lokale Quizsammlung und kontogebundene Redaktionsentwürfe mit eigener Revision                   |
+| Editor und Vorschau, stabile Inhalts- und Lernziel-IDs, versioniertes Quizformat    | Lokale Quizsammlung und arbeitsbereichsgebundene Redaktionsentwürfe mit eigener Revision         |
 | Validierung, Live-Kopie, Durchlauf-ID, Herkunft, Abschlusszeitpunkt und Bereinigung | Startschutz des Verlags, eigener Quizstart und Online-Übung mit getrennten Rechten               |
 | Abnahme auf zwei Replikaten einschließlich Quizwechsel und Wiederverbindung         | Verlagsfristen, Lastziel mit sechs Apps sowie Ausbau von Self-Paced, Folien und Übungsfunktionen |
 
 Ein Verlagslink eröffnet einen geschützten Live-Durchlauf. Der Link aus 4.1 führt zur eigenständigen Übung. Für die neuen Funktionen zunächst eigene Quiz zulassen. Bei Verlagsmaterial sind abgeleitete Quizkopien, Transferentwürfe aus der Vorlage, lokale Vergleichsreihen, Lernkarten, Übungspakete und eigene Veröffentlichungen gesperrt. Weitere Nutzungen verlangen eine ausdrückliche Produktentscheidung. Die regulären Verlags- und Ergebnisexporte bleiben im vereinbarten Umfang verfügbar.
 
-**Vergabe im Januar 2027.** Die Basis mit 35 PT Planwert erfordert zusätzlich das gemeinsame Durchlaufmodell und die Verlagsfristen. Bei vollständiger Neulieferung ergeben sich [43–69 PT für die Funktion und 49–79 PT mit Zielbetrieb](docs/implementation/EPIC-11-IMPLEMENTATION-PLAN.md#vergabeumfang), Planwerte 55 bzw. 63 PT. Vorleistungen nur einmal abrechnen. Externe HTTPS-Bilder mit Alternativtext gehören zum Editor. Eine eigene Medienverwaltung bleibt separat.
+**Vergabe im Januar 2027.** Die [Neukalkulation](docs/implementation/EPIC-11-IMPLEMENTATION-PLAN.md#vergabeumfang) trennt acht Pakete. Abgenommene Vorleistungen aus 0a nur einmal berücksichtigen. Vor Auftrag die Schätzspannen, Planwerte, Verantwortlichen und Abnahmen bestätigen. Die historischen Werte bleiben im Archiv. Bei geöffneter Vorschau auch für einen bislang offenen Link den aktuellen Startschutz prüfen. Bei Änderung ohne Neuanlage erneut autorisieren und bestätigen lassen (T111–T112).
 
-**Verlagslink.** Ein Link lässt sich deaktivieren und für dieselbe Vorlage wieder freigeben. Kontosperren verhindern neue Starts. Gelöschte Linkkennungen bleiben reserviert. Ein Passwortwechsel gilt für neue Starts. Nach verlorener Startantwort erhält nur die berechtigte Person mit gültigem Versuchsnachweis ihren bestehenden Durchlauf zurück. Laufende Quiz und Ergebnisfristen bleiben unverändert.
+**Verlagslink.** Ein Link lässt sich deaktivieren und für dieselbe Vorlage wieder freigeben. Eine Sperre des Arbeitsbereichs verhindert neue Starts. Die Sperre einer einzelnen Person entzieht nur deren Zugang. Gelöschte Linkkennungen bleiben reserviert. Ein Passwortwechsel gilt für neue Starts. Nach verlorener Startantwort erhält nur die berechtigte Person mit gültigem Versuchsnachweis ihren bestehenden Durchlauf zurück. Laufende Quiz und Ergebnisfristen bleiben unverändert.
 
 **Gemeinsame Abnahme.** Bonus-Codes gehören zum jeweiligen Quizdurchlauf. Zwei Quiz im selben Raum können derselben Person je einen Code geben. Die Verlagsfristen gelten nur für die zugehörigen Ergebnisse. Der Nachweis eines früheren Starts stellt nach einem Quizwechsel keine Host-Rechte wieder her. Nach einem Restore vor Freischaltung Konten, Linkstatus, aktuelle Startberechtigungen, Löschungen und widerrufene Veröffentlichungen unabhängig vom Backup abgleichen. Bis dahin betroffene Zugriffe sperren. Den Aufwand für diese Abnahme und die Migration vor Vergabe bestätigen.
 
@@ -122,7 +184,7 @@ Ein Verlagslink eröffnet einen geschützten Live-Durchlauf. Der Link aus 4.1 f�
 | Lokales Übungspaket  | Nach bewusster Übernahme auch nach sieben Tagen ohne Netz und ohne ursprüngliche Session weiterlernen. Vollständiges Löschen auf dem Gerät entfernt Aufgaben, Medien, Verlauf und Termine. |
 | Online-Freigabe      | Bis zum angezeigten Ablauf oder früheren Widerruf mit gültigem Versuchsnachweis fortsetzen. Dauerhafte Offline-Kopien erfordern eine eigene Freigabe.                                      |
 
-Eigene Entwürfe bleiben lokal, Verlagsvorlagen bis zur Löschung im Redaktionskonto. Die Live-Kopie folgt den Fristen des Durchlaufs. Veröffentlichung und Nachweise bei Ablauf oder Widerruf sofort sperren und beim nächsten Bereinigungslauf entfernen. Die Datenschutzhinweise je Speicherweg vor Einführung aktualisieren.
+Eigene Entwürfe bleiben lokal, Verlagsvorlagen bis zur Löschung im Verlagsarbeitsbereich. Die Live-Kopie folgt den Fristen des Durchlaufs. Veröffentlichung und Nachweise bei Ablauf oder Widerruf sofort sperren und beim nächsten Bereinigungslauf entfernen. Die Datenschutzhinweise je Speicherweg vor Einführung aktualisieren.
 
 **Abschluss im eigenen Tempo.** Die letzte erforderliche Antwort oder der letzte reguläre Timeout vervollständigt die Aufgaben. Ohne Folgeinhalt ist das zugleich der persönliche Abschluss. Bei Schlussfolien erst auf der letzten Folie bestätigen. Beendet der Host vorher, bleiben Antworten erhalten und verzögertes Feedback sowie Paket gesperrt. Im MVP endet der Durchlauf global nur durch Host, berechtigten Paired Host oder absolute Frist. Für eine spätere Automatik zuerst Spätbeitritte, Inaktivität und Wiederverbindung regeln.
 
@@ -193,7 +255,7 @@ Vor der Herausgabe ausdrücklich erläutern, dass bereits übertragene Lösungen
 
 **Wiederholung oder Transfer.** Pro Aufgabe »Dieselbe Frage wiederholen« oder »Neue Aufgabe zum selben Lernziel erstellen« anbieten. Die zweite Wahl öffnet den Editor mit dem bestätigten Lernziel und Platz für einen neuen Fall. Fehlt die Zuordnung, kann die Lehrperson sie zunächst bestätigen. Nach der Diskussion können in Runde 2 beispielsweise deutlich mehr Studierende Korrelation und Kausalität unterscheiden. Die Lehrperson kann die inzwischen gelöste Frage trotzdem manuell auswählen und das Konzept anhand einer neuen medizinischen Studie prüfen. Eine höhere Quote bei der identischen Frage allein belegt keinen Transfer.
 
-**Umsetzung.** Die vorhandenen Auswertungsregeln auf alle geeigneten Fragen anwenden. Bei Peer Instruction die gewertete Runde heranziehen. Ausgelassene Fragen und fehlende Antworten getrennt behandeln. Inhalte über stabile Referenzen und Version dem ursprünglichen Quiz zuordnen. Bei fehlender oder veränderter Vorlage auf einem gekoppelten Gerät die Auswahl erhalten und die passende Originaldatei anfordern. Beim Kopieren neue IDs erzeugen, interne Verweise umsetzen und Medien, Erklärungen sowie Lernziele übernehmen. Keine Teilnehmerdaten kopieren.
+**Umsetzung.** Die vorhandenen Auswertungsregeln auf alle geeigneten Fragen anwenden. Bei Peer Instruction die gewertete Runde für die reguläre Quote und getrennte M7-Diagnosen für weitere Vorschläge heranziehen. Ausgelassene Fragen und fehlende Antworten getrennt behandeln. Inhalte über stabile Referenzen und Version dem ursprünglichen Quiz zuordnen. Bei fehlender oder veränderter Vorlage auf einem gekoppelten Gerät die Auswahl erhalten und die passende Originaldatei anfordern. Beim Kopieren neue IDs erzeugen, interne Verweise umsetzen und Medien, Erklärungen sowie Lernziele übernehmen. Keine Teilnehmerdaten kopieren.
 
 **Abnahme.** Eine in Runde 2 gelöste Fehlvorstellung, fehlende Selbsteinschätzung, fehlendes Original und ein unvollständiger Medienbestand werden korrekt behandelt. Im Preset »Seriös« beide Entscheidungen zur Aktivierung testen. Bei leerer Auswahl bleibt Speichern deaktiviert. Eine neue Aufgabe übernimmt das Lernziel, erhält eine eigene ID und erfordert vor dem Speichern eine vollständige Eingabe. Bei Speicherfehler bleibt der Entwurf erhalten. Das Originalquiz bleibt unverändert.
 
@@ -295,11 +357,11 @@ Vor der Herausgabe ausdrücklich erläutern, dass bereits übertragene Lösungen
 
 **Ziel.** Lehrende erkennen über mehrere Veranstaltungen, wie sich die Ergebnisse einer Gruppe entwickeln. Beispiel »Wie sicher interpretieren Sie ein Konfidenzintervall?« aus 2.6 zu Semesterbeginn, nach der Übung und vor der Prüfung.
 
-**Pilot mit lokalen Gruppenwerten.** Nach 2.6 mit wiederkehrenden Skalen und bewerteten Aufgaben erproben. Vor dem ersten Vergleich die Mindestgruppengröße und die Unterdrückungsregeln festlegen. Dazu sind weder Veröffentlichungen aus 4.1 noch persönliche Verläufe oder Wiederholungspläne aus 4.2 und 4.3 erforderlich.
+**Pilot mit lokalen Gruppenwerten.** Nach 2.6 mit wiederkehrenden Skalen und bewerteten Aufgaben erproben. Vor dem ersten Vergleich die Regeln aus M13 mit realistischen Gruppengrößen prüfen. Dazu sind weder Veröffentlichungen aus 4.1 noch persönliche Verläufe oder Wiederholungspläne aus 4.2 und 4.3 erforderlich.
 
 **Ablauf.** Beim erneuten Einsatz einer gespeicherten Abfrage »Zur Vergleichsreihe hinzufügen« anbieten. Vor dem Speichern zeigt der Host eine Vorschau mit Datum, Frage, Skala und gültigen Antworten. Eine Verlaufsgrafik mit zugänglicher Tabelle zeigt pro Termin Verteilung, Bezugszahl und gegebenenfalls Enthaltungen. Unterschiedliche Gruppengrößen deutlich markieren.
 
-**Umsetzung.** Zunächst ausschließlich aggregierte Werte nach ausdrücklicher Auswahl in der lokalen Host-Sammlung ablegen. Inhalt, Version, Skalenrichtung und Auswertungsregel auf Vergleichbarkeit prüfen. Bei geänderten Endpunkten oder abweichender Aufgabenstellung eine neue Reihe beginnen. Selbstbericht und Lösungsquote separat darstellen. Für kleine Gruppen vor Freigabe eine Mindestgröße und Regeln zur Unterdrückung indirekt ableitbarer Werte festlegen.
+**Umsetzung.** Zunächst ausschließlich aggregierte Werte nach ausdrücklicher Auswahl in der lokalen Host-Sammlung ablegen. Inhalt, Version, Skalenrichtung und Auswertungsregel auf Vergleichbarkeit prüfen. Bei geänderten Endpunkten oder abweichender Aufgabenstellung eine neue Reihe beginnen. Selbstbericht und Lösungsquote separat darstellen. Bereits vor lokaler Speicherung kleine Gruppen und indirekt ableitbare Werte nach M13 unterdrücken.
 
 **Transfer prüfen.** Eine neue Aufgabe zum selben bestätigten Lernziel aus 2.1 als eigenen Messpunkt neben der ursprünglichen Reihe zeigen. Aufgabenwechsel und mögliche Unterschiede im Schwierigkeitsgrad kennzeichnen. Mit 2.3 nur auf Gruppenebene auswerten, ohne individuelle Übungsdaten zu verknüpfen.
 
@@ -481,6 +543,8 @@ Vor der Herausgabe ausdrücklich erläutern, dass bereits übertragene Lösungen
 
 **Ziel.** Eine organisatorische Rückfrage kann vertraulich geklärt werden. Vorab die Rechteentscheidung aus 3.6 klären. Die öffentliche Antwortfunktion aus 1.3 und die verlässlich autorisierte Zuordnung zur fragenden Teilnahme bilden die Grundlage. Im ersten Umfang kann nur der ursprüngliche Host privat antworten.
 
+**Vertraulichkeit (T109–T110).** Nur ursprünglicher Host und autorisierte fragende Teilnahme lesen die private Antwort. Auch nach Veröffentlichung der Frage, Archivierung oder Replikatswechsel bleiben Inhalt und Metadaten vor anderen Rollen, Projektion, KI und allgemeinen Exporten verborgen. Alte Archive ohne Antwort bleiben fachlich offen.
+
 **Ablauf.** Bei einer noch ungeprüften Frage »Privat antworten« anbieten. Vor dem Senden den Empfängerkreis ausdrücklich anzeigen. Die fragende Person liest die Antwort unter »Meine Fragen«. Eine spätere Freigabe des Fragetexts erfordert eine eigene Bestätigung. Dabei bleibt die private Antwort privat. Für eine öffentliche Antwort ist ein neuer Entwurf erforderlich.
 
 **Umsetzung.** Den privaten Inhalt separat speichern und ausschließlich über autorisierte Einzelabrufe oder entsprechend geschützte Ereignisse zustellen. Im ersten Umfang lesen nur die fragende Teilnahme und der ursprüngliche Host die Antwort. Eine spätere Zusatzfreigabe erfordert eine gesonderte Entscheidung. Öffentliche DTOs, Projektion, Zusammenfassungen, Suchindizes, Logs und allgemeine Exporte dürfen keinen Antworttext enthalten. Löschfrist und Grenzen der Wiederherstellung bei verlorenem Teilnahmezugang vor dem Senden erklären.
@@ -553,31 +617,60 @@ Die frühere Hotspot-Story bleibt wegen der offenen Barrierefreiheitsfragen gesc
 
 ## Abnahme über die Phasen hinweg
 
-Die [Testmatrix T01–T56](docs/implementation/STORY-2.9-IMPLEMENTATION-PLAN.md#testmatrix) enthält die vollständigen Abläufe und erwarteten Ergebnisse. Für einen Pilot die Fälle der jeweils beteiligten Stories gemeinsam prüfen.
+Die [Testmatrix T01–T124](docs/implementation/STORY-2.9-IMPLEMENTATION-PLAN.md#testmatrix) enthält die vollständigen Abläufe und erwarteten Ergebnisse. Für einen Pilot die Fälle der jeweils beteiligten Stories gemeinsam prüfen.
 
-| Fälle   | Beobachtbares Ergebnis                                                                                                                                                                             |
-| ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| T01–T05 | Ein Paket übersteht die Session-Löschung. Online-Widerruf und manipulierte Daten schalten keine Lösungen frei. Zwei Tabs erzeugen nur einen Lernfortschritt.                                       |
-| T06–T09 | Wiedereinstieg und Schlussfolie funktionieren auch ohne zusätzliche Abgabe. Unvollständige Versuche bleiben geschützt. Reine Umfragen zeigen keine Punktequote.                                    |
-| T10–T12 | Verborgene Beteiligung bleibt verborgen. Individuelle Fristen haben Vorrang. Ein Wechsel des App-Replikats verliert keine bestätigte Abgabe.                                                       |
-| T13–T14 | Verlagsquellen behalten ihre Nutzungsgrenzen. Eine Schwärzung entfernt sensible Antworten sofort aus der Projektion.                                                                               |
-| T15–T17 | Die Schlussfolie steuert den persönlichen Abschluss. Unbewertete Formate verändern keine Wertung. Verborgene Zähler bleiben auch in neuen Formaten verborgen.                                      |
-| T18–T20 | Startwiederholung und neuer Start haben getrennte Nachweise. Gesperrte Links erlauben keinen Neustart. Externe Bilder gelten erst nach erfolgreicher lokaler Übernahme als offline verfügbar.      |
-| T21–T24 | Späte Beitritte ändern keine abgeschlossenen Ergebnisse. Einzelne Antworten bleiben geschützt. Gemeinsame Daten überstehen die Löschung eines Pakets. Unzulässige Kombinationen werden abgewiesen. |
-| T25–T27 | Die Schlussfolie verändert die Wertung nicht. Codes bleiben je Durchlauf getrennt. Echte Gleichstände an der Bonusgrenze werden einheitlich behandelt.                                             |
-| T28–T30 | Geschützte Veröffentlichungen erfordern die Instanzfreigabe. Alte Startnachweise und Sicherungen reaktivieren keine entzogenen Rechte.                                                             |
-| T31–T32 | Ein Rating-Timeout lässt die Serie bestehen. Folien erhalten keine Antwortfrist und erzeugen keine Abgaben.                                                                                        |
-| T33–T34 | Die Teilnahmebestätigung verrät keine Leistung. Nach Quizwechsel bleibt der persönliche Abruf an Durchlauf und Zugriffsfrist gebunden.                                                             |
-| T35–T36 | Quizhistorien bleiben getrennt. Eine Wiederherstellung erneuert weder Vergaben noch Fristen.                                                                                                       |
-| T37–T39 | Nur vergleichbare Zeiten entscheiden Gleichstände. Aufgaben bleiben bis zur Freigabe geschützt, auch nach einem Timeout vor Folien.                                                                |
-| T40     | Nach Antwortverlust erzeugt die Wiederholung weder eine zweite Kopie noch zusätzliche Rechte.                                                                                                      |
-| T41–T42 | CSV und PDF zeigen denselben Durchlauf. Der Standardexport enthält keine Einzeldaten.                                                                                                              |
-| T43–T44 | Analyse, Wiederholungsquiz und Bewertung gehören zum richtigen Quizdurchlauf.                                                                                                                      |
-| T45–T46 | Gelöschte Freigaben bleiben gesperrt. Geänderte Optionen erfordern einen neuen Auftrag.                                                                                                            |
-| T47–T48 | Persönliche Lesefristen bleiben stabil. Widersprüchliche Lernergebnisse führen unabhängig von der Reihenfolge zum selben Termin.                                                                   |
-| T49–T51 | Q&A, Freitext und Bonusliste folgen ihrem jeweiligen Geltungsbereich. Ältere gültige Codes bleiben auffindbar.                                                                                     |
-| T52–T54 | Beitritt, Fortschritt, Ergebniszugriff und Bereinigung berücksichtigen den Teilnehmerkreis des jeweiligen Durchlaufs.                                                                              |
-| T55–T56 | Verborgene Beteiligung gilt auch für Quizbewertungen. Lesezeit beeinflusst weder Punkte noch Gleichstände.                                                                                         |
+| Fälle     | Beobachtbares Ergebnis                                                                                                                                                                             |
+| --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| T01–T05   | Ein Paket übersteht die Session-Löschung. Online-Widerruf und manipulierte Daten schalten keine Lösungen frei. Zwei Tabs erzeugen nur einen Lernfortschritt.                                       |
+| T06–T09   | Wiedereinstieg und Schlussfolie funktionieren auch ohne zusätzliche Abgabe. Unvollständige Versuche bleiben geschützt. Reine Umfragen zeigen keine Punktequote.                                    |
+| T10–T12   | Verborgene Beteiligung bleibt verborgen. Individuelle Fristen haben Vorrang. Ein Wechsel des App-Replikats verliert keine bestätigte Abgabe.                                                       |
+| T13–T14   | Verlagsquellen behalten ihre Nutzungsgrenzen. Eine Schwärzung entfernt sensible Antworten sofort aus der Projektion.                                                                               |
+| T15–T17   | Die Schlussfolie steuert den persönlichen Abschluss. Unbewertete Formate verändern keine Wertung. Verborgene Zähler bleiben auch in neuen Formaten verborgen.                                      |
+| T18–T20   | Startwiederholung und neuer Start haben getrennte Nachweise. Gesperrte Links erlauben keinen Neustart. Externe Bilder gelten erst nach erfolgreicher lokaler Übernahme als offline verfügbar.      |
+| T21–T24   | Späte Beitritte ändern keine abgeschlossenen Ergebnisse. Einzelne Antworten bleiben geschützt. Gemeinsame Daten überstehen die Löschung eines Pakets. Unzulässige Kombinationen werden abgewiesen. |
+| T25–T27   | Die Schlussfolie verändert die Wertung nicht. Codes bleiben je Durchlauf getrennt. Echte Gleichstände an der Bonusgrenze werden einheitlich behandelt.                                             |
+| T28–T30   | Geschützte Veröffentlichungen erfordern die Instanzfreigabe. Alte Startnachweise und Sicherungen reaktivieren keine entzogenen Rechte.                                                             |
+| T31–T32   | Ein Rating-Timeout lässt die Serie bestehen. Folien erhalten keine Antwortfrist und erzeugen keine Abgaben.                                                                                        |
+| T33–T34   | Die Teilnahmebestätigung verrät keine Leistung. Nach Quizwechsel bleibt der persönliche Abruf an Durchlauf und Zugriffsfrist gebunden.                                                             |
+| T35–T36   | Quizhistorien bleiben getrennt. Eine Wiederherstellung erneuert weder Vergaben noch Fristen.                                                                                                       |
+| T37–T39   | Nur vergleichbare Zeiten entscheiden Gleichstände. Aufgaben bleiben bis zur Freigabe geschützt, auch nach einem Timeout vor Folien.                                                                |
+| T40       | Nach Antwortverlust erzeugt die Wiederholung weder eine zweite Kopie noch zusätzliche Rechte.                                                                                                      |
+| T41–T42   | CSV und PDF zeigen denselben Durchlauf. Der Standardexport enthält keine Einzeldaten.                                                                                                              |
+| T43–T44   | Analyse, Wiederholungsquiz und Bewertung gehören zum richtigen Quizdurchlauf.                                                                                                                      |
+| T45–T46   | Gelöschte Freigaben bleiben gesperrt. Geänderte Optionen erfordern einen neuen Auftrag.                                                                                                            |
+| T47–T48   | Persönliche Lesefristen bleiben stabil. Widersprüchliche Lernergebnisse führen unabhängig von der Reihenfolge zum selben Termin.                                                                   |
+| T49–T51   | Q&A, Freitext und Bonusliste folgen ihrem jeweiligen Geltungsbereich. Ältere gültige Codes bleiben auffindbar.                                                                                     |
+| T52–T54   | Beitritt, Fortschritt, Ergebniszugriff und Bereinigung berücksichtigen den Teilnehmerkreis des jeweiligen Durchlaufs.                                                                              |
+| T55–T56   | Verborgene Beteiligung gilt auch für Quizbewertungen. Lesezeit beeinflusst weder Punkte noch Gleichstände.                                                                                         |
+| T57–T60   | Beteiligungswarnung, Auswertung der Antwortpaare, unmittelbarer Transfer und Vergleichsreihen nach M7.                                                                                             |
+| T61–T64   | Neutrale Nachweise und Einlösung nach M8, lokale Sicherung und Wiederherstellung nach M11.                                                                                                         |
+| T65–T68   | Veröffentlichung, Rückkehr zu einer früheren Fassung, Rollenwechsel und Bestandsübergabe nach M9 und M10.                                                                                          |
+| T69–T72   | Startrechte, Anpassungen, optionale Statistik und LMS-Zugang nach M12.                                                                                                                             |
+| T73–T75   | Beleg vor Sessionende sichern, Code und Beleg einmalig einlösen, Einlösestatus nach Restore erhalten.                                                                                              |
+| T76–T77   | Rollen je Aktion und sofortige Schutzänderung unabhängig vom Entwurf prüfen.                                                                                                                       |
+| T78–T79   | Verworfene Runden bleiben ausgeschlossen. Spontaner Transfer verändert den Wettbewerb nicht.                                                                                                       |
+| T80–T81   | Lernstände zusammenführen, Tagesgrenzen und Rücksetzungen beachten.                                                                                                                                |
+| T82–T84   | Veröffentlichungsauftrag wiederholen und veraltete Startvorschauen bei Versions- und Rechtewechsel abweisen.                                                                                       |
+| T85–T86   | Einsatzquoten und Vergleichbarkeit der optionalen Verlagsstatistik prüfen.                                                                                                                         |
+| T87–T88   | Portal, Übungslizenz und LMS-Start unabhängig autorisieren.                                                                                                                                        |
+| T89–T90   | Ergebnislöschung, eigene Statistikfrist und Widerruf auf beiden Apps prüfen.                                                                                                                       |
+| T91–T92   | Portalmodi und Sperren bei gültigem Nachweis prüfen.                                                                                                                                               |
+| T93–T94   | Adresse vorab drucken und unverändert aktivieren.                                                                                                                                                  |
+| T95–T96   | Dauerhafte Pakete und abgelaufene Online-Freigaben beim Gerätewechsel unterscheiden.                                                                                                               |
+| T97       | Übergabe und einmalige Kalkulation der Plattformleistungen.                                                                                                                                        |
+| T98–T100  | Kleine Gruppen, Differenzbildung und administrative Eingriffe.                                                                                                                                     |
+| T101–T104 | Lehrpilot, Gerätewechsel, mobile Bedienung und Verlagspilot.                                                                                                                                       |
+| T105–T106 | Sessionlöschung, Verlagsvorlage und teilweiser Hold.                                                                                                                                               |
+| T107–T108 | Teamkonflikte im Startdialog, bei Presets und Quizwechsel.                                                                                                                                         |
+| T109–T110 | Vertrauliche Antworten, Rollenwechsel und Altarchive.                                                                                                                                              |
+| T111–T112 | Geänderter Startschutz und konkurrierende Wiederholungen.                                                                                                                                          |
+| T113–T114 | Speicherwechsel, verspätete Antworten und Schreibkonflikte.                                                                                                                                        |
+| T115–T116 | Unterbrochener Import, Altclient und Wiederherstellung.                                                                                                                                            |
+| T117–T118 | Parallele freie Starts und Festschreiben der Live-Kopie.                                                                                                                                           |
+| T119–T120 | Aktivierung, Rücknahme und konkurrierende Durchlaufwechsel.                                                                                                                                        |
+| T121–T122 | Nullvergabe und verspätete Bewertungsantworten.                                                                                                                                                    |
+| T123      | Wiederanlauf mit Abschluss-, Vergabe- und Sperrstand.                                                                                                                                              |
+| T124      | Fehlende Nachweise und doppelte Anrechnung ausschließen.                                                                                                                                           |
 
 ## Entscheidungen vor der jeweiligen Umsetzung
 
@@ -587,7 +680,7 @@ Die [Testmatrix T01–T56](docs/implementation/STORY-2.9-IMPLEMENTATION-PLAN.md#
 | Vor 2.3 und 4.1 | Welche eigenen Aufgaben sind für Online-Übung und dauerhafte Kopie geeignet? | Beide Freigaben separat, standardmäßig aus. Medien und Lösungsumfang in der Vorschau prüfen.                                |
 | Vor 3.6         | Welche Geräte dürfen präsentieren oder moderieren?                           | Bedarf im Lehrteam belegen und vor Umsetzung eine neue Architekturentscheidung treffen.                                     |
 | Vor 3.5         | Wer darf private Rückfragen bearbeiten und wie lange bleiben sie abrufbar?   | Empfängerkreis, Löschfristen und administrativen Zugriff nach Story 9.3 festlegen.                                          |
-| Vor 4.4         | Wann sind Aggregate für kleine Gruppen aussagekräftig und veröffentlichbar?  | An realistischen Gruppengrößen prüfen und Regeln für Ansicht, Export und abgeleitete Werte gemeinsam festlegen.             |
+| Vor 4.4         | Wann sind Aggregate für kleine Gruppen aussagekräftig und veröffentlichbar?  | M13 mit Grenzfällen und überlappenden Filtern prüfen. Bei erhöhtem Risiko die Untergrenze anheben.                          |
 
 ## Anregungen aus den Herstellerdokumentationen
 
