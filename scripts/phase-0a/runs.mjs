@@ -75,6 +75,7 @@ async function legacyProof({ db, client }, room, mixed) {
       [room.sessionId, user.participantId, mixed],
     );
   await finish(host, room);
+  await p.session.submitSessionFeedback.mutate({ ...member(room, user), overallRating: 4 });
   const before = await p.session.getPersonalResult.query(member(room, user));
   const sql = await readFile(new URL('./backfill.sql', import.meta.url), 'utf8');
   const evidence = async () =>
@@ -92,6 +93,10 @@ async function legacyProof({ db, client }, room, mixed) {
     await client(0, null, user.rejoinToken).session.getPersonalResult.query(member(room, user)),
     before,
   );
+  const reviews = await db.query('SELECT "quizRunId" FROM "SessionFeedback" WHERE "sessionId"=$1', [
+    room.sessionId,
+  ]);
+  assert.deepEqual(reviews.rows, [{ quizRunId: null }]);
   return { id: q.id, user };
 }
 let legacy, B;

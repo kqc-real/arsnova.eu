@@ -1072,6 +1072,24 @@
                     }
                   </h1>
                   <p class="session-host__finished-sub" i18n>Alle Ergebnisse sind gespeichert.</p>
+                  @if (session()?.quizRunId; as runId) {
+                    <div class="session-host__export-options">
+                      <mat-checkbox
+                        [checked]="selectedBonusRun() === runId"
+                        [disabled]="exportExporting()"
+                        (change)="selectedBonusRun.set($event.checked ? runId : null)"
+                        >{{ runReportLabels.bonus }}</mat-checkbox
+                      >
+                      @if (channels().qa) {
+                        <mat-checkbox
+                          [checked]="selectedQaRun() === runId"
+                          [disabled]="exportExporting()"
+                          (change)="selectedQaRun.set($event.checked ? runId : null)"
+                          >{{ runReportLabels.qa }}</mat-checkbox
+                        >
+                      }
+                    </div>
+                  }
                   <div class="session-host__export-actions">
                     @if (learningDebriefEnabled()) {
                       <div class="session-host__export-pdf">

@@ -1,4 +1,12 @@
 import {
+  confirmedCount,
+  resultForRun,
+  requiresRun,
+  deniedRun,
+  runFeedback,
+} from '../lib/quizRunResults';
+import { historySelection, historyPage, historyToken, accessible } from '../lib/quizRunHistory';
+import {
   activeRunId,
   assertLockedRun,
   assertRunBinding,
@@ -2274,25 +2282,28 @@ function buildConfidenceSummaryForSession(
 
 async function loadSessionConfidenceSummaryByCode(
   code: string,
+  quizRunId?: string,
 ): Promise<SessionConfidenceSummary | null> {
-  const session = await prisma.session.findUnique({
-    where: { code: code.toUpperCase() },
-    include: {
-      quiz: {
-        include: {
-          questions: {
-            orderBy: { order: 'asc' },
-            include: { answers: { orderBy: answerOptionOrderBy } },
+  const session =
+    (await resultForRun({ code, quizRunId }, { votes: true, currentOnly: true, finished: true })) ??
+    (await prisma.session.findUnique({
+      where: { code: code.toUpperCase() },
+      include: {
+        quiz: {
+          include: {
+            questions: {
+              orderBy: { order: 'asc' },
+              include: { answers: { orderBy: answerOptionOrderBy } },
+            },
+          },
+        },
+        votes: {
+          include: {
+            selectedAnswers: { include: { answerOption: true } },
           },
         },
       },
-      votes: {
-        include: {
-          selectedAnswers: { include: { answerOption: true } },
-        },
-      },
-    },
-  });
+    }));
   if (!session) {
     throw new TRPCError({ code: 'NOT_FOUND', message: 'Session nicht gefunden.' });
   }
@@ -2345,37 +2356,46 @@ function buildMcScOptionDistribution(
 
 async function loadFinishedQuizSessionExportData(
   code: string,
-  { requireLearningDebrief = false } = {},
+  options: Partial<z.infer<typeof GetExportDataInputSchema>> & {
+    requireLearningDebrief?: boolean;
+  } = {},
 ): Promise<SessionExportDTO> {
-  const session = await prisma.session.findUnique({
-    where: { code: code.toUpperCase() },
-    include: {
-      quiz: {
-        include: {
-          questions: {
-            orderBy: { order: 'asc' },
-            include: { answers: { orderBy: answerOptionOrderBy } },
+  const { quizRunId, includeBonus, includeQa, requireLearningDebrief } = options;
+  const run = await resultForRun(
+    { code, quizRunId },
+    { votes: true, feedback: true, bonus: includeBonus, finished: true },
+  );
+  const session =
+    run ??
+    (await prisma.session.findUnique({
+      where: { code: code.toUpperCase() },
+      include: {
+        quiz: {
+          include: {
+            questions: {
+              orderBy: { order: 'asc' },
+              include: { answers: { orderBy: answerOptionOrderBy } },
+            },
           },
         },
-      },
-      votes: {
-        include: {
-          selectedAnswers: { include: { answerOption: true } },
+        votes: {
+          include: {
+            selectedAnswers: { include: { answerOption: true } },
+          },
+        },
+        bonusTokens: true,
+        sessionFeedbacks: {
+          select: {
+            overallRating: true,
+            questionQualityRating: true,
+            wouldRepeat: true,
+          },
+        },
+        participants: {
+          select: { id: true, teamId: true, team: { select: { name: true } } },
         },
       },
-      bonusTokens: true,
-      sessionFeedbacks: {
-        select: {
-          overallRating: true,
-          questionQualityRating: true,
-          wouldRepeat: true,
-        },
-      },
-      participants: {
-        select: { id: true, teamId: true, team: { select: { name: true } } },
-      },
-    },
-  });
+    }));
 
   if (!session) {
     throw new TRPCError({ code: 'NOT_FOUND', message: 'Session nicht gefunden.' });
@@ -2435,8 +2455,8 @@ async function loadFinishedQuizSessionExportData(
       const votes = allVotes.filter((vote) => (vote.round ?? 1) === exportRound);
       const participantCount = votes.length;
       const aggregationRound = allVotes.length > 0 ? exportRound : undefined;
-      const round1ParticipantCount = round2Count > 0 ? round1Count : undefined;
-      const round2ParticipantCount = round2Count > 0 ? round2Count : undefined;
+      const round1ParticipantCount = run || round2Count > 0 ? round1Count : undefined;
+      const round2ParticipantCount = run || round2Count > 0 ? round2Count : undefined;
       const difficulty = (q.difficulty ?? 'MEDIUM') as Difficulty;
       const effectiveTimerSeconds = resolveEffectiveQuestionTimer(
         q.timer,
@@ -2444,6 +2464,40 @@ async function loadFinishedQuizSessionExportData(
         difficulty,
         quizTimerScaleByDifficulty,
       );
+      const window =
+        run?.answerWindows &&
+        typeof run.answerWindows === 'object' &&
+        !Array.isArray(run.answerWindows)
+          ? run.answerWindows[q.id]
+          : null;
+      const voters = new Set(votes.map((v) => v.participantId));
+      let timeoutCount = 0;
+      if (
+        run &&
+        exportRound === 1 &&
+        window &&
+        typeof window === 'object' &&
+        !Array.isArray(window)
+      ) {
+        const { opened, closed } = window;
+        if (typeof opened === 'number' && typeof closed === 'number')
+          for (const participant of run.participants) {
+            if (voters.has(participant.id)) continue;
+            const mode =
+              run.quiz.enableTimerAccommodation &&
+              (participant.timerAccommodation === 'OFF' ||
+                participant.timerAccommodation === 'EXTENDED')
+                ? participant.timerAccommodation
+                : 'DEFAULT';
+            const seconds = resolvePersonalTimerSeconds(effectiveTimerSeconds, mode);
+            if (
+              seconds &&
+              participant.joinedAt.getTime() < opened + 1000 * seconds &&
+              closed >= opened + 1000 * seconds
+            )
+              timeoutCount++;
+          }
+      }
       // Bei Peer Instruction hat Runde 2 keinen Timer — Antwortzeiten nur aus Runde 1.
       const responseTimeVotes =
         round2Count > 0 ? allVotes.filter((vote) => (vote.round ?? 1) === 1) : votes;
@@ -2760,6 +2814,12 @@ async function loadFinishedQuizSessionExportData(
         confidenceEnabled: learningDebriefEnabled && q.confidenceEnabled,
         confidenceResult,
         aggregationRound,
+        ...(run
+          ? {
+              missingCount: Math.max(0, run.participants.length - participantCount - timeoutCount),
+              timeoutCount,
+            }
+          : {}),
         round1ParticipantCount,
         round2ParticipantCount,
         round1OptionDistribution,
@@ -2796,6 +2856,8 @@ async function loadFinishedQuizSessionExportData(
           session.id,
           session.quiz.teamCount ?? DEFAULT_TEAM_COUNT,
           session.quiz.teamNames,
+          false,
+          run,
         )
       : undefined;
 
@@ -2842,24 +2904,33 @@ async function loadFinishedQuizSessionExportData(
     sessionId: session.id,
     status: { in: ['ACTIVE', 'PINNED', 'ARCHIVED'] },
   };
-  const [qaQuestionTotalCount, qaRows] = await prisma.$transaction(
-    async (tx) =>
-      Promise.all([
-        tx.qaQuestion.count({ where: qaWhere }),
-        tx.qaQuestion.findMany({
-          where: qaWhere,
-          orderBy: [{ upvoteCount: 'desc' }, { createdAt: 'asc' }, { id: 'asc' }],
-          take: QA_EXPORT_MAX_QUESTIONS,
-          select: {
-            text: true,
-            status: true,
-            upvoteCount: true,
-            passagesRedacted: true,
-          },
-        }),
-      ]),
-    { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead },
-  );
+  if (
+    run &&
+    includeQa &&
+    (!run.qaEnabled || !run.qaClosesAt || getPostProcessingEndsAt(run.qaClosesAt) <= new Date())
+  )
+    throw deniedRun();
+  const [qaQuestionTotalCount, qaRows] =
+    run && !includeQa
+      ? ([0, []] as const)
+      : await prisma.$transaction(
+          async (tx) =>
+            Promise.all([
+              tx.qaQuestion.count({ where: qaWhere }),
+              tx.qaQuestion.findMany({
+                where: qaWhere,
+                orderBy: [{ upvoteCount: 'desc' }, { createdAt: 'asc' }, { id: 'asc' }],
+                take: QA_EXPORT_MAX_QUESTIONS,
+                select: {
+                  text: true,
+                  status: true,
+                  upvoteCount: true,
+                  passagesRedacted: true,
+                },
+              }),
+            ]),
+          { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead },
+        );
   const qaQuestions =
     qaRows.length > 0
       ? qaRows.map((row, index) => ({
@@ -2874,6 +2945,23 @@ async function loadFinishedQuizSessionExportData(
   const result: SessionExportDTO = {
     sessionId: session.id,
     sessionCode: session.code,
+    ...(run
+      ? {
+          quizRunId: run.quizRunId,
+          origin: 'OWN' as const,
+          pacingMode: 'SYNC' as const,
+          feedbackMode: 'HOST' as const,
+          completedCount: run.participants.filter((p) => p.completedAt).length,
+          partialCount: run.participants.filter((p) => p.startedAt && !p.completedAt).length,
+          competitionCount: new Set(
+            selectEffectiveCompetitionVotes(includedVotes)
+              .filter((v) => v.score > 0)
+              .map((v) => v.participantId),
+          ).size,
+          includeBonus: !!includeBonus,
+          includeQa: !!includeQa,
+        }
+      : {}),
     quizName,
     finishedAt: session.endedAt?.toISOString() ?? new Date().toISOString(),
     participantCount: session.participants.length,
@@ -2889,9 +2977,13 @@ async function loadFinishedQuizSessionExportData(
     teamLeaderboard: teamLeaderboard && teamLeaderboard.length > 0 ? teamLeaderboard : undefined,
     teamLearningProfiles,
     bonusTokens,
-    qaQuestions,
-    qaQuestionTotalCount,
-    qaQuestionsTruncated: qaQuestionTotalCount > qaRows.length,
+    ...(!run || includeQa
+      ? {
+          qaQuestions,
+          qaQuestionTotalCount,
+          qaQuestionsTruncated: qaQuestionTotalCount > qaRows.length,
+        }
+      : {}),
   };
 
   return result;
@@ -3215,8 +3307,13 @@ async function resolveQuizHistoryScopeIds(quizId: string, accessProof: string): 
 async function resolveLastFinishedSessionCodeForQuiz(
   quizId: string,
   accessProof: string,
-): Promise<string> {
+): Promise<{ code: string; quizRunId?: string }> {
   const scopedQuizIds = await resolveQuizHistoryScopeIds(quizId, accessProof);
+  if (runReplica) {
+    const [latest] = await historySelection(scopedQuizIds);
+    if (!latest || !accessible(latest)) throw deniedRun();
+    return { code: latest.code, quizRunId: latest.quizRunId ?? undefined };
+  }
   const session = await prisma.session.findFirst({
     where: {
       quizId: { in: scopedQuizIds },
@@ -3231,7 +3328,7 @@ async function resolveLastFinishedSessionCodeForQuiz(
       message: 'Keine abgeschlossene Session für dieses Quiz gefunden.',
     });
   }
-  return session.code;
+  return { code: session.code };
 }
 
 type AuthorizedQuizHistoryLookup = {
@@ -3603,39 +3700,46 @@ async function buildSessionTeamLeaderboard(
   sessionId: string,
   requestedTeamCount: number,
   configuredTeamNames?: string[] | null,
+  includeMedian?: false,
+  run?: Awaited<ReturnType<typeof resultForRun>>,
 ): Promise<TeamLeaderboardEntryDTO[]>;
 async function buildSessionTeamLeaderboard(
   sessionId: string,
   requestedTeamCount: number,
   configuredTeamNames: string[] | null | undefined,
   includeMedian: true,
+  run?: Awaited<ReturnType<typeof resultForRun>>,
 ): Promise<HostTeamLeaderboardEntryDTO[]>;
 async function buildSessionTeamLeaderboard(
   sessionId: string,
   requestedTeamCount: number,
   configuredTeamNames?: string[] | null,
   includeMedian = false,
+  run?: Awaited<ReturnType<typeof resultForRun>>,
 ): Promise<TeamLeaderboardEntryDTO[]> {
-  const teams = await ensureSessionTeams(sessionId, requestedTeamCount, configuredTeamNames);
-  const [participants, progressSession] = await Promise.all([
-    prisma.participant.findMany({
-      where: { sessionId },
-      select: { id: true, teamId: true },
-    }),
-    prisma.session.findUnique({
-      where: { id: sessionId },
-      select: {
-        participantRevision: true,
-        questionProgress: true,
-        questionProgressComplete: true,
-        quiz: {
+  const teams =
+    run?.teams ?? (await ensureSessionTeams(sessionId, requestedTeamCount, configuredTeamNames));
+  const [participants, progressSession] = run
+    ? ([run.participants, run] as const)
+    : await Promise.all([
+        prisma.participant.findMany({
+          where: { sessionId },
+          select: { id: true, teamId: true },
+        }),
+        prisma.session.findUnique({
+          where: { id: sessionId },
           select: {
-            questions: { orderBy: { order: 'asc' }, select: { id: true, order: true } },
+            participantRevision: true,
+            questionProgress: true,
+            questionProgressComplete: true,
+            quiz: {
+              select: {
+                questions: { orderBy: { order: 'asc' }, select: { id: true, order: true } },
+              },
+            },
           },
-        },
-      },
-    }),
-  ]);
+        }),
+      ]);
   const includedQuestionIds = progressSession?.quiz
     ? getIncludedSessionQuestionIds(
         progressSession.quiz.questions,
@@ -4852,6 +4956,7 @@ async function buildHostCurrentQuestionDto(
 
   const base = {
     ...runProjection(session),
+    ...(await confirmedCount(session.quizRunId)),
     questionId: question.id,
     order: question.order,
     totalQuestions: questions.length,
@@ -5400,6 +5505,7 @@ async function fetchHostCurrentQuestion(
 }
 
 type TimerAccommodationProgressInput = {
+  quizRunId?: string | null;
   sessionId: string;
   questionId: string;
   round: number;
@@ -5436,6 +5542,7 @@ async function getTimerAccommodationProgress(
     by: ['timerAccommodation'],
     where: {
       sessionId: input.sessionId,
+      ...(input.quizRunId ? { quizRuns: { some: { quizRunId: input.quizRunId } } } : {}),
       timerAccommodation: { in: ['EXTENDED', 'OFF'] },
       votes: {
         none: {
@@ -5634,6 +5741,7 @@ async function fetchHostVoteProgress(code: string): Promise<HostVoteProgressDTO 
         );
   const timerAccommodationProgress = await getTimerAccommodationProgress({
     sessionId: session.id,
+    quizRunId: session.quizRunId,
     questionId: question.id,
     round,
     activeQuestionStartedAt: session.activeQuestionStartedAt,
@@ -5642,6 +5750,7 @@ async function fetchHostVoteProgress(code: string): Promise<HostVoteProgressDTO 
   });
   const base = {
     ...runProjection(session),
+    ...(await confirmedCount(session.quizRunId)),
     questionId: question.id,
     questionOrder: question.order,
     round,
@@ -5859,6 +5968,7 @@ async function resolvePublicSessionInfo(
           finishProjection: await resolveFinishProjection(session.id, effectiveStatus),
         }),
         participantCount: session._count.participants,
+        ...(await confirmedCount(session.quizRunId)),
         qaQuestionCount:
           typeof session._count.qaQuestions === 'number'
             ? session._count.qaQuestions
@@ -5924,7 +6034,12 @@ const sessionCoreRouter = router({
   enterQuizRun: publicProcedure
     .input(QuizRunEntryInputSchema)
     .output(QuizRunEntryOutputSchema)
-    .mutation(({ ctx, input }) => enterQuizRun(ctx, input)),
+    .mutation(async ({ ctx, input }) => {
+      const result = await enterQuizRun(ctx, input);
+      invalidateCurrentQuestionCachesForCode(input.code);
+      clearSessionInfoCache(input.code.toUpperCase());
+      return result;
+    }),
   /** Session erstellen (Story 2.1a). Grobes globales und Shared-NAT-IP-Budget. */
   create: publicProcedure
     .use(budgetPreparedUpload)
@@ -8882,6 +8997,7 @@ const sessionCoreRouter = router({
     .output(GetFreetextWordCloudProjectionOutputSchema)
     .query(async ({ input }) => {
       const code = input.code.toUpperCase();
+      const run = await resultForRun(input, { currentOnly: true });
       const session = await prisma.session.findUnique({
         where: { code },
         select: {
@@ -8915,6 +9031,8 @@ const sessionCoreRouter = router({
         return { projection: null };
       }
       const projection = state.freetextProjection;
+      if (run && projection && !run.quiz.questions.some((q) => q.id === projection.questionId))
+        return { projection: null };
       if (!projection || projection.entries.length === 0) return { projection: projection ?? null };
       const { hiddenLabels } = await readFreetextWordCloudVisibility(
         session.id,
@@ -9895,6 +10013,7 @@ const sessionCoreRouter = router({
           await assertPersonalTimerGate(
             {
               sessionId: session.id,
+              quizRunId: input.quizRunId,
               questionId: question.id,
               round: session.currentRound,
               activeQuestionStartedAt: session.activeQuestionStartedAt,
@@ -10077,6 +10196,7 @@ const sessionCoreRouter = router({
         await assertPersonalTimerGate(
           {
             sessionId: session.id,
+            quizRunId: input.quizRunId,
             questionId: question.id,
             round: session.currentRound,
             activeQuestionStartedAt: session.activeQuestionStartedAt,
@@ -10586,7 +10706,9 @@ const sessionCoreRouter = router({
               numericMin: question.numericMin ?? null,
               numericMax: question.numericMax ?? null,
               numericTwoRounds: question.numericTwoRounds ?? false,
-              participantCount: session._count.participants,
+              participantCount:
+                (await confirmedCount(session.quizRunId)).runParticipantCount ??
+                session._count.participants,
               totalVotes,
               currentRound: session.currentRound,
               // Unshuffled prompts are cached once; personal shuffle happens after the cache hit.
@@ -10928,31 +11050,46 @@ const sessionCoreRouter = router({
     .input(GetLiveFreetextSnapshotInputSchema)
     .output(LiveFreetextDTOSchema)
     .query(async ({ input }) => {
-      const session = await prisma.session.findUnique({
-        where: { code: input.code.toUpperCase() },
-        include: {
-          quiz: {
-            select: {
-              questions: {
-                orderBy: { order: 'asc' },
-                select: {
-                  id: true,
-                  order: true,
-                  type: true,
-                  text: true,
+      const run = await resultForRun(input, {});
+      const session =
+        run ??
+        (await prisma.session.findUnique({
+          where: { code: input.code.toUpperCase() },
+          include: {
+            quiz: {
+              select: {
+                questions: {
+                  orderBy: { order: 'asc' },
+                  select: {
+                    id: true,
+                    order: true,
+                    type: true,
+                    text: true,
+                  },
                 },
               },
             },
           },
-        },
-      });
+        }));
 
       if (!session) {
         throw new TRPCError({ code: 'NOT_FOUND', message: 'Session nicht gefunden.' });
       }
 
-      const question =
-        session.quiz?.questions.find((entry) => entry.order === session.currentQuestion) ?? null;
+      const question = run?.endedAt
+        ? run.quiz.questions
+            .filter(
+              (q) =>
+                q.type === 'FREETEXT' &&
+                getIncludedSessionQuestionIds(
+                  run.quiz.questions,
+                  parseSessionQuestionProgress(run.questionProgress),
+                  true,
+                ).has(q.id),
+            )
+            .at(-1)
+        : (session.quiz?.questions.find((entry) => entry.order === session.currentQuestion) ??
+          null);
       if (!question || question.type !== 'FREETEXT') {
         return {
           sessionId: session.id,
@@ -10971,6 +11108,7 @@ const sessionCoreRouter = router({
           : prisma.vote.findMany({
               where: {
                 sessionId: session.id,
+                ...(run ? { quizRunId: run.quizRunId } : {}),
                 questionId: question.id,
                 freeText: { not: null },
               },
@@ -11011,24 +11149,28 @@ const sessionCoreRouter = router({
     .input(GetLiveFreetextInputSchema)
     .output(FreetextSessionExportDTOSchema)
     .query(async ({ input }) => {
-      const session = await prisma.session.findUnique({
-        where: { code: input.code.toUpperCase() },
-        include: {
-          quiz: {
-            select: {
-              questions: {
-                where: { type: 'FREETEXT' },
-                orderBy: { order: 'asc' },
-                select: {
-                  id: true,
-                  order: true,
-                  text: true,
+      const run = await resultForRun(input, {});
+      const session =
+        run ??
+        (await prisma.session.findUnique({
+          where: { code: input.code.toUpperCase() },
+          include: {
+            quiz: {
+              select: {
+                questions: {
+                  where: { type: 'FREETEXT' },
+                  orderBy: { order: 'asc' },
+                  select: {
+                    id: true,
+                    order: true,
+                    type: true,
+                    text: true,
+                  },
                 },
               },
             },
           },
-        },
-      });
+        }));
 
       if (!session) {
         throw new TRPCError({ code: 'NOT_FOUND', message: 'Session nicht gefunden.' });
@@ -11041,13 +11183,14 @@ const sessionCoreRouter = router({
             session.questionProgressComplete,
           )
         : new Set<string>();
-      const freetextQuestions = (session.quiz?.questions ?? []).filter((question) =>
-        includedQuestionIds.has(question.id),
+      const freetextQuestions = (session.quiz?.questions ?? []).filter(
+        (question) => question.type === 'FREETEXT' && includedQuestionIds.has(question.id),
       );
       if (freetextQuestions.length === 0) {
         return {
           sessionId: session.id,
           sessionCode: session.code,
+          ...(run ? { quizRunId: run.quizRunId } : {}),
           exportedAt: new Date().toISOString(),
           entries: [],
         };
@@ -11058,6 +11201,7 @@ const sessionCoreRouter = router({
         where: {
           sessionId: session.id,
           questionId: { in: questionIds },
+          ...(run ? { quizRunId: run.quizRunId } : {}),
           freeText: { not: null },
         },
         select: {
@@ -11090,6 +11234,7 @@ const sessionCoreRouter = router({
       return {
         sessionId: session.id,
         sessionCode: session.code,
+        ...(run ? { quizRunId: run.quizRunId } : {}),
         exportedAt: new Date().toISOString(),
         entries,
       };
@@ -11262,28 +11407,31 @@ const sessionCoreRouter = router({
     .input(PublicSessionCodeLookupInputSchema)
     .output(z.array(LeaderboardEntryDTOSchema))
     .query(async ({ input }) => {
-      const session = await prisma.session.findUnique({
-        where: { code: input.code.toUpperCase() },
-        include: {
-          quiz: {
-            select: {
-              showLeaderboard: true,
-              questions: {
-                orderBy: { order: 'asc' },
-                select: { id: true, order: true, type: true },
+      const run = await resultForRun(input, { currentOnly: true });
+      const session =
+        run ??
+        (await prisma.session.findUnique({
+          where: { code: input.code.toUpperCase() },
+          include: {
+            quiz: {
+              select: {
+                showLeaderboard: true,
+                questions: {
+                  orderBy: { order: 'asc' },
+                  select: { id: true, order: true, type: true },
+                },
+              },
+            },
+            participants: {
+              select: {
+                id: true,
+                nickname: true,
+                kindergartenAnimalId: true,
+                team: { select: { name: true, color: true } },
               },
             },
           },
-          participants: {
-            select: {
-              id: true,
-              nickname: true,
-              kindergartenAnimalId: true,
-              team: { select: { name: true, color: true } },
-            },
-          },
-        },
-      });
+        }));
       if (!session) {
         return rejectInvalidSessionCode(
           input.anonymousClientId,
@@ -11381,26 +11529,29 @@ const sessionCoreRouter = router({
     .input(GetExportDataInputSchema)
     .output(SessionLearningOverviewDTOSchema)
     .query(async ({ input }) => {
-      const session = await prisma.session.findUnique({
-        where: { code: input.code.toUpperCase() },
-        select: {
-          id: true,
-          status: true,
-          participantRevision: true,
-          questionProgress: true,
-          questionProgressComplete: true,
-          participants: { select: { id: true } },
-          quiz: {
-            select: {
-              enableLearningDebrief: true,
-              questions: {
-                orderBy: { order: 'asc' },
-                select: { id: true, order: true, text: true, type: true },
+      const run = await resultForRun(input, { finished: true });
+      const session =
+        run ??
+        (await prisma.session.findUnique({
+          where: { code: input.code.toUpperCase() },
+          select: {
+            id: true,
+            status: true,
+            participantRevision: true,
+            questionProgress: true,
+            questionProgressComplete: true,
+            participants: { select: { id: true } },
+            quiz: {
+              select: {
+                enableLearningDebrief: true,
+                questions: {
+                  orderBy: { order: 'asc' },
+                  select: { id: true, order: true, text: true, type: true },
+                },
               },
             },
           },
-        },
-      });
+        }));
       if (!session) {
         throw new TRPCError({ code: 'NOT_FOUND', message: 'Session nicht gefunden.' });
       }
@@ -11447,12 +11598,15 @@ const sessionCoreRouter = router({
     .input(PublicSessionCodeLookupInputSchema)
     .output(z.array(TeamLeaderboardEntryDTOSchema))
     .query(async ({ input }) => {
-      const session = await prisma.session.findUnique({
-        where: { code: input.code.toUpperCase() },
-        include: {
-          quiz: { select: { teamMode: true, teamCount: true, teamNames: true } },
-        },
-      });
+      const run = await resultForRun(input, { currentOnly: true });
+      const session =
+        run ??
+        (await prisma.session.findUnique({
+          where: { code: input.code.toUpperCase() },
+          include: {
+            quiz: { select: { teamMode: true, teamCount: true, teamNames: true } },
+          },
+        }));
       if (!session) {
         return rejectInvalidSessionCode(
           input.anonymousClientId,
@@ -11467,6 +11621,8 @@ const sessionCoreRouter = router({
         session.id,
         session.quiz.teamCount ?? DEFAULT_TEAM_COUNT,
         session.quiz.teamNames,
+        false,
+        run,
       );
     }),
 
@@ -11475,16 +11631,19 @@ const sessionCoreRouter = router({
     .input(GetSessionInfoInputSchema)
     .output(z.array(HostTeamLeaderboardEntryDTOSchema))
     .query(async ({ input }) => {
-      const session = await prisma.session.findUnique({
-        where: { code: input.code.toUpperCase() },
-        select: {
-          id: true,
-          status: true,
-          endedAt: true,
-          expiresAt: true,
-          quiz: { select: { teamMode: true, teamCount: true, teamNames: true } },
-        },
-      });
+      const run = await resultForRun(input, {});
+      const session =
+        run ??
+        (await prisma.session.findUnique({
+          where: { code: input.code.toUpperCase() },
+          select: {
+            id: true,
+            status: true,
+            endedAt: true,
+            expiresAt: true,
+            quiz: { select: { teamMode: true, teamCount: true, teamNames: true } },
+          },
+        }));
       if (!session) {
         throw new TRPCError({ code: 'NOT_FOUND', message: 'Session nicht gefunden.' });
       }
@@ -11499,6 +11658,7 @@ const sessionCoreRouter = router({
         session.quiz.teamCount ?? DEFAULT_TEAM_COUNT,
         session.quiz.teamNames,
         true,
+        run,
       );
     }),
 
@@ -11644,19 +11804,23 @@ const sessionCoreRouter = router({
     .input(GetSessionInfoInputSchema)
     .output(BonusTokenListDTOSchema)
     .query(async ({ input }) => {
-      const session = await prisma.session.findUnique({
-        where: { code: input.code.toUpperCase() },
-        include: {
-          quiz: { select: { name: true } },
-          bonusTokens: { orderBy: { rank: 'asc' } },
-        },
-      });
+      const run = await resultForRun(input, { bonus: true, finished: true });
+      const session =
+        run ??
+        (await prisma.session.findUnique({
+          where: { code: input.code.toUpperCase() },
+          include: {
+            quiz: { select: { name: true } },
+            bonusTokens: { orderBy: { rank: 'asc' } },
+          },
+        }));
       if (!session) {
         throw new TRPCError({ code: 'NOT_FOUND', message: 'Session nicht gefunden.' });
       }
       return {
         sessionId: session.id,
         sessionCode: session.code,
+        ...(run ? { quizRunId: run.quizRunId } : {}),
         quizName: session.quiz?.name ?? '',
         tokens: session.bonusTokens.map((t) => ({
           token: t.token,
@@ -11679,6 +11843,7 @@ const sessionCoreRouter = router({
     .query(async ({ input }) => {
       const scopedQuizIds = await resolveQuizHistoryScopeIds(input.quizId, input.accessProof);
 
+      if (runReplica) return historyPage(scopedQuizIds, input.cursor);
       const sessions = await prisma.session.findMany({
         where: {
           quizId: { in: scopedQuizIds },
@@ -11717,6 +11882,17 @@ const sessionCoreRouter = router({
       return Promise.all(
         input.map(async (entry) => {
           const scopedQuizIds = await resolveQuizHistoryScopeIds(entry.quizId, entry.accessProof);
+          if (runReplica) {
+            const [[latest], bonuses] = await Promise.all([
+              historySelection(scopedQuizIds),
+              historySelection(scopedQuizIds, true),
+            ]);
+            return {
+              quizId: entry.quizId,
+              hasBonusTokens: bonuses.length > 0,
+              hasLastSessionAnalysis: !!latest && accessible(latest) && latest.learning !== false,
+            };
+          }
           const [bonusSession, analysisSession] = await Promise.all([
             prisma.session.findFirst({
               where: {
@@ -11791,6 +11967,8 @@ const sessionCoreRouter = router({
       const scopedQuizIds = await resolveQuizHistoryScopeIds(input.quizId, input.accessProof);
       const normalizedToken = input.bonusCode.trim().toUpperCase();
 
+      if (runReplica)
+        return (await historyToken(scopedQuizIds, normalizedToken)) ?? { valid: false as const };
       const token = await prisma.bonusToken.findFirst({
         where: {
           token: normalizedToken,
@@ -11828,6 +12006,8 @@ const sessionCoreRouter = router({
     .mutation(async ({ input }) => {
       const scopedQuizIds = await resolveQuizHistoryScopeIds(input.quizId, input.accessProof);
       const normalizedToken = input.bonusCode.trim().toUpperCase();
+      if (runReplica)
+        return { deleted: !!(await historyToken(scopedQuizIds, normalizedToken, true)) };
       const deleted = await prisma.bonusToken.deleteMany({
         where: {
           token: normalizedToken,
@@ -11849,34 +12029,45 @@ const sessionCoreRouter = router({
     .output(LastSessionAnalysisForQuizOutputSchema)
     .query(async ({ input }) => {
       const scopedQuizIds = await resolveQuizHistoryScopeIds(input.quizId, input.accessProof);
-      const session = await prisma.session.findFirst({
-        where: {
-          quizId: { in: scopedQuizIds },
-          status: 'FINISHED',
-        },
-        orderBy: [{ endedAt: 'desc' }, { startedAt: 'desc' }],
-        include: {
-          quiz: {
-            include: {
-              questions: {
-                orderBy: { order: 'asc' },
-                include: { answers: { orderBy: answerOptionOrderBy } },
+      const [latest] = await historySelection(scopedQuizIds);
+      if (runReplica && (!latest || !accessible(latest) || !latest.learning)) return null;
+      const run = latest?.quizRunId
+        ? await resultForRun(
+            { code: latest.code, quizRunId: latest.quizRunId },
+            { votes: true, feedback: true, finished: true },
+          )
+        : null;
+      const session =
+        run ??
+        (await prisma.session.findFirst({
+          where: {
+            quizId: { in: scopedQuizIds },
+            ...(latest ? { id: latest.id } : {}),
+            status: 'FINISHED',
+          },
+          orderBy: [{ endedAt: 'desc' }, { startedAt: 'desc' }],
+          include: {
+            quiz: {
+              include: {
+                questions: {
+                  orderBy: { order: 'asc' },
+                  include: { answers: { orderBy: answerOptionOrderBy } },
+                },
               },
             },
-          },
-          votes: {
-            select: {
-              questionId: true,
-              round: true,
-              confidenceValue: true,
-              isCorrect: true,
-              selectedAnswers: { select: { answerOptionId: true } },
+            votes: {
+              select: {
+                questionId: true,
+                round: true,
+                confidenceValue: true,
+                isCorrect: true,
+                selectedAnswers: { select: { answerOptionId: true } },
+              },
             },
+            sessionFeedbacks: true,
+            _count: { select: { participants: true } },
           },
-          sessionFeedbacks: true,
-          _count: { select: { participants: true } },
-        },
-      });
+        }));
       if (!session?.quiz || session.quiz.enableLearningDebrief === false) {
         return null;
       }
@@ -11888,6 +12079,7 @@ const sessionCoreRouter = router({
         session.questionProgressComplete,
       );
       return {
+        ...(run ? { quizRunId: run.quizRunId } : {}),
         endedAt: session.endedAt?.toISOString() ?? null,
         participantCount: session._count.participants,
         confidenceSummary: buildConfidenceSummaryForSession(
@@ -11906,8 +12098,14 @@ const sessionCoreRouter = router({
     .input(GetLastSessionExportDataForQuizInputSchema)
     .output(SessionExportDTOSchema)
     .query(async ({ input }) => {
-      const code = await resolveLastFinishedSessionCodeForQuiz(input.quizId, input.accessProof);
-      return loadFinishedQuizSessionExportData(code);
+      const { code, quizRunId } = await resolveLastFinishedSessionCodeForQuiz(
+        input.quizId,
+        input.accessProof,
+      );
+      return loadFinishedQuizSessionExportData(code, {
+        quizRunId,
+        requireLearningDebrief: input.requireLearningDebrief,
+      });
     }),
 
   /** PDF-Ergebnisbericht der zuletzt beendeten Live-Session eines Quizzes. */
@@ -11915,12 +12113,16 @@ const sessionCoreRouter = router({
     .input(GetLastSessionExportPdfForQuizInputSchema)
     .output(SessionExportPdfOutputSchema)
     .query(async ({ input }) => {
-      const code = await resolveLastFinishedSessionCodeForQuiz(input.quizId, input.accessProof);
+      const { code, quizRunId } = await resolveLastFinishedSessionCodeForQuiz(
+        input.quizId,
+        input.accessProof,
+      );
       const profile = input.profile ?? 'visual';
       const { data, pdf } = await pdfConcurrencyLimiter.run(
         'session-history',
         async (beforeRender) => {
           const data = await loadFinishedQuizSessionExportData(code, {
+            quizRunId,
             requireLearningDebrief: true,
           });
           const pdf = await buildSessionResultsPdf(data, {
@@ -11928,6 +12130,13 @@ const sessionCoreRouter = router({
             profile,
             beforeRender,
           });
+          if (data.quizRunId) {
+            const fresh = await loadFinishedQuizSessionExportData(code, {
+              quizRunId,
+              requireLearningDebrief: true,
+            });
+            if (JSON.stringify(data) !== JSON.stringify(fresh)) throw deniedRun();
+          }
           return { data, pdf };
         },
       );
@@ -11943,11 +12152,9 @@ const sessionCoreRouter = router({
     .input(PersonalScorecardInputSchema)
     .output(PersonalScorecardDTOSchema)
     .query(async ({ input, ctx }) => {
-      const liveRun = await activeRunId(input.code.toUpperCase());
-      assertRunBinding(liveRun, input.quizRunId);
-      if (liveRun) {
-        throw new TRPCError({ code: 'PRECONDITION_FAILED' });
-      }
+      const run = await resultForRun(input, {
+        reader: { ctx, participantId: input.participantId },
+      });
       const code = input.code.toUpperCase();
       const loadScorecardSession = () =>
         prisma.session.findUnique({
@@ -11970,7 +12177,8 @@ const sessionCoreRouter = router({
         code,
       );
       let session: ScorecardSession;
-      if (cachedSession !== null) {
+      if (run) session = run;
+      else if (cachedSession !== null) {
         session = cachedSession;
       } else {
         const existingInFlight = personalScorecardSessionInFlight.get(code) as
@@ -12191,11 +12399,9 @@ const sessionCoreRouter = router({
       }),
     )
     .query(async ({ input, ctx }) => {
-      const liveRun = await activeRunId(input.code.toUpperCase());
-      assertRunBinding(liveRun, input.quizRunId);
-      if (liveRun) {
-        throw new TRPCError({ code: 'PRECONDITION_FAILED' });
-      }
+      const run = await resultForRun(input, {
+        reader: { ctx, participantId: input.participantId },
+      });
       const code = input.code.toUpperCase();
       const loadPersonalResultSession = () =>
         prisma.session.findUnique({
@@ -12223,7 +12429,8 @@ const sessionCoreRouter = router({
         code,
       );
       let session: PersonalResultSession;
-      if (cachedSession !== null) {
+      if (run) session = run;
+      else if (cachedSession !== null) {
         session = cachedSession;
       } else {
         const existingInFlight = personalResultSessionInFlight.get(code) as
@@ -12312,7 +12519,11 @@ const sessionCoreRouter = router({
       const myRank = myScore > 0 && myIndex >= 0 ? myIndex + 1 : 0;
 
       const token = await prisma.bonusToken.findFirst({
-        where: { sessionId: session.id, participantId: input.participantId },
+        where: {
+          sessionId: session.id,
+          participantId: input.participantId,
+          ...(run ? { quizRunId: run.quizRunId, revokedAt: null } : {}),
+        },
         select: { token: true },
       });
 
@@ -12362,7 +12573,7 @@ const sessionCoreRouter = router({
   getExportData: hostProcedure
     .input(GetExportDataInputSchema)
     .output(SessionExportDTOSchema)
-    .query(async ({ input }) => loadFinishedQuizSessionExportData(input.code)),
+    .query(async ({ input }) => loadFinishedQuizSessionExportData(input.code, input)),
 
   /**
    * Session-Ergebnisbericht als PDF (HTML-Render via Playwright). Host-only.
@@ -12376,6 +12587,7 @@ const sessionCoreRouter = router({
         'session-host',
         async (beforeRender) => {
           const data = await loadFinishedQuizSessionExportData(input.code, {
+            ...input,
             requireLearningDebrief: true,
           });
           const pdf = await buildSessionResultsPdf(data, {
@@ -12383,6 +12595,13 @@ const sessionCoreRouter = router({
             profile,
             beforeRender,
           });
+          if (data.quizRunId) {
+            const fresh = await loadFinishedQuizSessionExportData(input.code, {
+              ...input,
+              requireLearningDebrief: true,
+            });
+            if (JSON.stringify(data) !== JSON.stringify(fresh)) throw deniedRun();
+          }
           return { data, pdf };
         },
       );
@@ -12398,11 +12617,7 @@ const sessionCoreRouter = router({
     .input(SubmitSessionFeedbackInputSchema)
     .output(z.object({ success: z.boolean() }))
     .mutation(async ({ input, ctx }) => {
-      const liveRun = await activeRunId(input.code.toUpperCase());
-      assertRunBinding(liveRun, input.quizRunId);
-      if (liveRun) {
-        throw new TRPCError({ code: 'PRECONDITION_FAILED' });
-      }
+      if (await requiresRun(input)) return { success: await runFeedback(ctx, input) };
       const session = await prisma.session.findUnique({
         where: { code: input.code.toUpperCase() },
         select: {
@@ -12443,9 +12658,11 @@ const sessionCoreRouter = router({
         throw new TRPCError({ code: 'BAD_REQUEST', message: 'Quiz-Bewertung ist deaktiviert.' });
       }
 
-      const existing = await prisma.sessionFeedback.findUnique({
+      const existing = await prisma.sessionFeedback.findFirst({
         where: {
-          sessionId_participantId: { sessionId: session.id, participantId: input.participantId },
+          sessionId: session.id,
+          participantId: input.participantId,
+          quizRunId: null,
         },
       });
       if (existing) {
@@ -12469,11 +12686,7 @@ const sessionCoreRouter = router({
     .input(ParticipantRunInputSchema)
     .output(z.object({ submitted: z.boolean() }))
     .query(async ({ input, ctx }) => {
-      const liveRun = await activeRunId(input.code.toUpperCase());
-      assertRunBinding(liveRun, input.quizRunId);
-      if (liveRun) {
-        throw new TRPCError({ code: 'PRECONDITION_FAILED' });
-      }
+      if (await requiresRun(input)) return { submitted: await runFeedback(ctx, input) };
       const session = await prisma.session.findUnique({
         where: { code: input.code.toUpperCase() },
         select: { id: true },
@@ -12486,9 +12699,11 @@ const sessionCoreRouter = router({
         sessionId: session.id,
         participantId: input.participantId,
       });
-      const existing = await prisma.sessionFeedback.findUnique({
+      const existing = await prisma.sessionFeedback.findFirst({
         where: {
-          sessionId_participantId: { sessionId: session.id, participantId: input.participantId },
+          sessionId: session.id,
+          participantId: input.participantId,
+          quizRunId: null,
         },
       });
       return { submitted: !!existing };
@@ -12502,16 +12717,18 @@ const sessionCoreRouter = router({
     .input(PublicSessionCodeLookupInputSchema)
     .output(GetSessionConfidenceSummaryOutputSchema)
     .query(async ({ input }) =>
-      loadSessionConfidenceSummaryByCode(input.code).catch(async (error: unknown) => {
-        if (error instanceof TRPCError && error.code === 'NOT_FOUND') {
-          await rejectInvalidSessionCode(
-            input.anonymousClientId,
-            input.code.toUpperCase(),
-            'pollReconnect',
-          );
-        }
-        throw error;
-      }),
+      loadSessionConfidenceSummaryByCode(input.code, input.quizRunId).catch(
+        async (error: unknown) => {
+          if (error instanceof TRPCError && error.code === 'NOT_FOUND') {
+            await rejectInvalidSessionCode(
+              input.anonymousClientId,
+              input.code.toUpperCase(),
+              'pollReconnect',
+            );
+          }
+          throw error;
+        },
+      ),
     ),
 
   /** Aggregierte Session-Bewertung abrufen (Story 4.8). Für Dozent und Teilnehmende. */
@@ -12519,10 +12736,13 @@ const sessionCoreRouter = router({
     .input(PublicSessionCodeLookupInputSchema)
     .output(SessionFeedbackSummarySchema)
     .query(async ({ input }) => {
-      const session = await prisma.session.findUnique({
-        where: { code: input.code.toUpperCase() },
-        select: { id: true },
-      });
+      const run = await resultForRun(input, { feedback: true, finished: true, currentOnly: true });
+      const session =
+        run ??
+        (await prisma.session.findUnique({
+          where: { code: input.code.toUpperCase() },
+          select: { id: true },
+        }));
       if (!session) {
         return rejectInvalidSessionCode(
           input.anonymousClientId,
@@ -12531,9 +12751,12 @@ const sessionCoreRouter = router({
         );
       }
 
-      const feedbacks = await prisma.sessionFeedback.findMany({
-        where: { sessionId: session.id },
-      });
+      if (run && !run.quiz.enableSessionFeedback) throw deniedRun();
+      const feedbacks =
+        run?.sessionFeedbacks ??
+        (await prisma.sessionFeedback.findMany({
+          where: { sessionId: session.id },
+        }));
 
       return buildSessionFeedbackSummaryFromRows(feedbacks);
     }),

@@ -20,7 +20,7 @@ const { hostAuthMocks, invalidSessionCodeMock, prismaMock } = vi.hoisted(() => (
       findFirst: vi.fn(),
     },
     sessionFeedback: {
-      findUnique: vi.fn(),
+      findFirst: vi.fn(),
     },
   },
   hostAuthMocks: {
@@ -334,7 +334,7 @@ describe('session remaining DoD procedure evidence', () => {
     async () => {
       prismaMock.participant.findFirst.mockResolvedValue({ id: PARTICIPANT_ID });
       prismaMock.session.findUnique.mockResolvedValue({ id: SESSION_ID });
-      prismaMock.sessionFeedback.findUnique.mockResolvedValue({ id: 'feedback-1' });
+      prismaMock.sessionFeedback.findFirst.mockResolvedValue({ id: 'feedback-1' });
 
       const result = await participantCaller.getHasSubmittedFeedback({
         code: 'ABC123',
@@ -342,9 +342,11 @@ describe('session remaining DoD procedure evidence', () => {
       });
 
       expectParticipantCapabilityLookup();
-      expect(prismaMock.sessionFeedback.findUnique).toHaveBeenCalledWith({
+      expect(prismaMock.sessionFeedback.findFirst).toHaveBeenCalledWith({
         where: {
-          sessionId_participantId: { sessionId: SESSION_ID, participantId: PARTICIPANT_ID },
+          sessionId: SESSION_ID,
+          participantId: PARTICIPANT_ID,
+          quizRunId: null,
         },
       });
       expect(result).toEqual({ submitted: true });

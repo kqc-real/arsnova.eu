@@ -10,6 +10,8 @@ import type {
 } from '@arsnova/shared-types';
 import {
   DEFAULT_INSTANCE_NAME,
+  quizRunReportMetadata,
+  quizRunReportLabels,
   DEBRIEF_RETEACH_MAX_CORRECT_RATE,
   isConfidenceDebriefRecommended,
   questionSupportsConfidence,
@@ -927,6 +929,12 @@ function renderQuestion(
 
   let body = renderOptionBars(q, labels, localeId);
   body = renderQuestionParticipationNote(q, sessionParticipantCount, labels, localeId) + body;
+  if (q.timeoutCount !== undefined && q.missingCount !== undefined) {
+    const labelsRun = quizRunReportLabels(localeId);
+    body =
+      `<p class="report-note">${escapeHtml(labelsRun.missing)} ${q.missingCount} · ${escapeHtml(labelsRun.timeout)} ${q.timeoutCount}</p>` +
+      body;
+  }
   if (q.participantCount === 0) {
     body = `<p class="report-note">${escapeHtml(labels.noAnswers)}</p>${body}`;
   }
@@ -1549,6 +1557,12 @@ export function buildSessionResultsReportHtml(
         <div><dt>${escapeHtml(labels.quizName)}</dt><dd>${escapeHtml(data.quizName)}</dd></div>
         <div><dt>${escapeHtml(labels.sessionCode)}</dt><dd>${escapeHtml(data.sessionCode)}</dd></div>
         <div><dt>${escapeHtml(labels.finishedAt)}</dt><dd>${escapeHtml(finishedAt)}</dd></div>
+        ${quizRunReportMetadata(data, localeId)
+          .map(
+            ([label, value]) =>
+              `<div><dt>${escapeHtml(label)}</dt><dd>${escapeHtml(value)}</dd></div>`,
+          )
+          .join('')}
         <div><dt>${escapeHtml(labels.participantCount)}</dt><dd>${formatLocaleCount(data.participantCount, localeId)}</dd></div>
         ${sessionScope ? `<div><dt>${escapeHtml(labels.sessionScope)}</dt><dd>${escapeHtml(sessionScope)}${sessionStart ? ` · ${escapeHtml(sessionStart)}` : ''}</dd></div>` : ''}
         <div><dt>${escapeHtml(labels.reportLanguage)}</dt><dd>${escapeHtml(reportLanguage)}</dd></div>
@@ -1570,12 +1584,14 @@ export function buildSessionResultsReportHtml(
     <div class="report-questions">${questionsHtml}</div>
   </section>
   ${renderBackToOverviewHtml(labels)}
+  ${data.includeQa ? `<p class="report-note">${escapeHtml(quizRunReportLabels(localeId).qa)}</p>` : ''}
   ${qaHtml}
   ${finalSummaryHtml}
   ${feedbackHtml}
   ${feedbackHtml ? renderBackToOverviewHtml(labels) : ''}
   ${teamHtml}
   ${teamLearningHtml}
+  ${data.includeBonus ? `<p class="report-note">${escapeHtml(quizRunReportLabels(localeId).bonus)}</p>` : ''}
   ${bonusHtml}
   <footer class="report-footer">${escapeHtml(labels.generatedBy.replace(DEFAULT_INSTANCE_NAME, instanceName))} · ${escapeHtml(footerMeta)}</footer>
 </body>
