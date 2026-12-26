@@ -50,10 +50,13 @@ Trennregeln:
 
 Serverseitig zu sperren, sobald das Secret gesetzt ist:
 
-| Procedure        | Warum                                                      |
-| ---------------- | ---------------------------------------------------------- |
-| `quiz.upload`    | persistiert Quizinhalt in PostgreSQL                       |
-| `session.create` | startet Live-Raum, Q&A-only, leeren Raum oder Quiz-Session |
+| Procedure                     | Warum                                                      |
+| ----------------------------- | ---------------------------------------------------------- |
+| `quiz.upload`                 | persistiert Quizinhalt in PostgreSQL                       |
+| `session.create`              | startet Live-Raum, Q&A-only, leeren Raum oder Quiz-Session |
+| `session.attachQuizToSession` | hängt nach Hostprüfung ein eigenes Quiz an                 |
+
+Seit Phase 0a.3 senden Liste und Vorschau die vorbereitete Kopie als `FREE_QUIZ` an `session.create`. Im Host prüft `session.attachQuizToSession` den Upload und die Revision vor dem Wechsel. Beide Wege verwenden das bisherige Versuchs- und Speicherbudget für Uploads. Die Raumneuanlage verbraucht zusätzlich das Erstellungsbudget. Ein Anhängen per bisheriger Quiz-ID erfordert ebenfalls die Instanzfreigabe. Alte Browser ohne diesen Header müssen bei geschützten Instanzen aktualisiert werden. Alte Server lehnen die neue Startart beziehungsweise einen Anhang ohne Quiz-ID ab. Das Backend vor dem Frontend ausrollen.
 
 `quickFeedback.create` verlangt seit Story 8.10 (2026-12-04) einen `sessionCode` und prüft zuerst den Session-Host (`assertHostSessionAccessFromContext`). Die Procedure bleibt `publicProcedure`, liegt aber nicht in `INSTANCE_CREATE_PATHS` und ruft `requireInstanceCreateAccess` nicht auf. Wer die Session schon als Host steuert, braucht keinen zweiten Freigabecode. Ein Aufruf ohne `sessionCode` scheitert an der Eingabeprüfung, bevor Redis geschrieben wird. Ein pauschaler `instanceCreateProcedure`-Wrapper um diese Mutation wäre falsch, weil er sessiongebundene Starts sperren würde.
 

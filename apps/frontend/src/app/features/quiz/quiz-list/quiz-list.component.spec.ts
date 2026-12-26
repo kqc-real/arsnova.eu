@@ -189,7 +189,11 @@ describe('QuizListComponent', () => {
     getQuizCollectionHistoryAvailabilityQueryMock.mockResolvedValue([]);
     bindQuizHistoryScopeMutationMock.mockReset();
     uploadQuizMutationMock.mockResolvedValue({ quizId: '11111111-1111-4111-8111-111111111111' });
-    createSessionMutationMock.mockResolvedValue({ code: 'NEW123', hostToken: 'host-token' });
+    createSessionMutationMock.mockResolvedValue({
+      quizId: '11111111-1111-4111-8111-111111111111',
+      code: 'NEW123',
+      hostToken: 'host-token',
+    });
     TestBed.configureTestingModule({
       imports: [QuizListComponent, NoopAnimationsModule],
       providers: [
@@ -1225,8 +1229,10 @@ describe('QuizListComponent', () => {
 
       expect(createSessionMutationMock).toHaveBeenCalledWith({
         preset: 'PLAYFUL',
-        quizId: '11111111-1111-4111-8111-111111111111',
-        type: 'QUIZ',
+        upload: expect.any(Object),
+        operationId: expect.any(String),
+        retryProof: expect.any(String),
+        type: 'FREE_QUIZ',
         timeZone: expect.any(String),
       });
       expect(service.getForSession('NEW123')).toBe(scenario ?? 'QUICK');
@@ -1255,6 +1261,9 @@ describe('QuizListComponent', () => {
     expect(service.getForSession('NEW123')).toBe('CLASSROOM');
     expect(fixture.componentInstance.actionError()).toBeNull();
     expect(createSessionMutationMock).toHaveBeenCalledTimes(2);
+    expect(createSessionMutationMock.mock.calls[0]).toEqual(
+      createSessionMutationMock.mock.calls[1],
+    );
   });
 
   it('markiert Quizzes mit aktiver Session als live', async () => {
@@ -1396,11 +1405,13 @@ describe('QuizListComponent', () => {
 
     expect(mockStore.duplicateQuiz).toHaveBeenCalledWith(localQuizId);
     expect(mockStore.getUploadPayload).toHaveBeenCalledWith(copyQuizId);
-    expect(uploadQuizMutationMock).toHaveBeenCalled();
+    expect(uploadQuizMutationMock).not.toHaveBeenCalled();
     expect(createSessionMutationMock).toHaveBeenCalledWith(
       expect.objectContaining({
-        quizId: '11111111-1111-4111-8111-111111111111',
-        type: 'QUIZ',
+        upload: expect.any(Object),
+        operationId: expect.any(String),
+        retryProof: expect.any(String),
+        type: 'FREE_QUIZ',
       }),
     );
     expect(navigateByUrl).toHaveBeenCalledWith(

@@ -5,6 +5,7 @@ import * as Y from 'yjs';
 import v2Example from '../../../../../../../docs/examples/quiz-import/quiz-lernziel-v2.json';
 import { QuizExportV2Schema, QuizExportV1Schema } from '@arsnova/shared-types';
 import {
+  prepareLiveQuizUpload,
   QuizStoreService,
   DEMO_QUIZ_ID,
   LOCAL_EXPORT_ONLY,
@@ -118,6 +119,52 @@ describe('Kopien und Sammlungssicherung – T20, T115, T116', () => {
     vi.restoreAllMocks();
     TestBed.resetTestingModule();
     localStorage.clear();
+  });
+
+  it('T118 trennt zwei Aufbereitungen von Auswahl, Ursprung und nachträglicher Änderung', () => {
+    const document = structuredClone(store.importQuiz(v2Example).quiz);
+    const goals = store.getLearningObjectiveBundle(document.id);
+    const [a, b] = document.questions.map((q) => q.id) as [string, string];
+    const first = prepareLiveQuizUpload(document, goals, {
+      selection: [b, a],
+      settings: { defaultTimer: 55 },
+    }).payload;
+    const second = prepareLiveQuizUpload(document, goals, {
+      selection: [a],
+      settings: { defaultTimer: 60 },
+    });
+    expect(first.questions.map((q) => [q.sourceQuestionId, q.order])).toEqual([
+      [b, 0],
+      [a, 1],
+    ]);
+    expect(first.learningObjectives?.objectives[0]?.scope).toEqual({
+      kind: 'question-set',
+      sourceQuestionIds: [b],
+    });
+    expect(second.omittedObjectiveCount).toBe(1);
+    expect(second.payload.learningObjectives?.objectives).toEqual([]);
+    document.questions[0]!.text = 'Anders';
+    document.questions[0]!.answers[0]!.text = 'Neue Antwort';
+    document.questions[1]!.enabled = false;
+    expect(prepareLiveQuizUpload(document, goals).omittedObjectiveCount).toBe(1);
+    expect(first.questions[1]).toEqual({ ...second.payload.questions[0], order: 1 });
+    expect(first.questions[1]?.text).not.toBe('Anders');
+    expect(first.questions[1]?.answers[0]?.text).not.toBe('Neue Antwort');
+    expect(first.defaultTimer).toBe(55);
+    expect(second.payload.defaultTimer).toBe(60);
+    expect(goals.objectives).toHaveLength(1);
+    for (const selection of [[], [a, a], [b], [crypto.randomUUID()]]) {
+      expect(() => prepareLiveQuizUpload(document, goals, { selection })).toThrow();
+    }
+    expect(() =>
+      prepareLiveQuizUpload(document, { ...goals, quizId: crypto.randomUUID() }),
+    ).toThrow();
+    const invalid = structuredClone(goals);
+    invalid.objectives[0]!.scope = {
+      kind: 'question-set',
+      sourceQuestionIds: [crypto.randomUUID()],
+    };
+    expect(() => prepareLiveQuizUpload(document, invalid)).toThrow();
   });
 
   it('verwendet im V2-Übergabebeispiel die zweite Quell-ID trotz gleichem Wortlaut', () => {

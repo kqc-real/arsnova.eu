@@ -579,7 +579,7 @@
     },
     "quiz.upload": {
       "kind": "mutation",
-      "fingerprint": "sha256:e08641dcbbb961dad5a47f2f8b20226defb38ef4122e9834736020b68d45a4ac",
+      "fingerprint": "sha256:4c6ad1882a866b5f2e9d74ee814f44051b2042a2098fd411b4f6296909a051e5",
       "missing": []
     },
     "quizSync.createShare": {
@@ -609,7 +609,7 @@
     },
     "session.attachQuizToSession": {
       "kind": "mutation",
-      "fingerprint": "sha256:18bb304e9e7aa3865836023fcefa553988003918ae5cb12112ede1f347164d0d",
+      "fingerprint": "sha256:0ff6ab1ae2ff11e7607da3d2fff93145129dad6e942004daec3d2e1f308c7471",
       "missing": []
     },
     "session.bindQuizHistoryScope": {
@@ -654,7 +654,7 @@
     },
     "session.create": {
       "kind": "mutation",
-      "fingerprint": "sha256:4b8f4656189b5c4c1f98c6426740f1f38e10a1c32f8fdcc986c1c26734de0fc2",
+      "fingerprint": "sha256:e67e631aa923877c01e2760d2352b1892c6307ae5874f3a84a16bf6c387cd390",
       "missing": []
     },
     "session.createHostPairingInvite": {

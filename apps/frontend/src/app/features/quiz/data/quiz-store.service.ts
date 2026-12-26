@@ -2282,54 +2282,6 @@ export class QuizStoreService implements OnDestroy {
     if (!document) {
       throw new Error('Quiz nicht gefunden.');
     }
-    if (document.questions.length === 0) {
-      throw new Error('Quiz muss mindestens eine Frage enthalten.');
-    }
-
-    const activeQuestions = [...document.questions]
-      .filter((q) => q.enabled !== false)
-      .sort((a, b) => a.order - b.order);
-
-    if (activeQuestions.length === 0) {
-      throw new Error(
-        $localize`:@@quizStore.uploadNeedsActiveQuestion:Mindestens eine aktive Frage ist für den Live-Start nötig.`,
-      );
-    }
-
-    const activeQuestionIds = new Set(activeQuestions.map((question) => question.id));
-    const sourceBundle = this.learningObjectiveBundles()[quizId];
-    const uploadObjectives = sourceBundle?.objectives.filter((objective) => {
-      const scopedIds =
-        objective.scope.kind === 'question-set' ? objective.scope.sourceQuestionIds : [];
-      const derivationIds =
-        objective.origin.kind === 'model-derived'
-          ? objective.origin.derivedFromSourceQuestionIds
-          : [];
-      return [...scopedIds, ...derivationIds].every((id) => activeQuestionIds.has(id));
-    });
-    const omittedObjectiveCount =
-      sourceBundle && uploadObjectives
-        ? sourceBundle.objectives.length - uploadObjectives.length
-        : 0;
-    if (omittedObjectiveCount > 0) {
-      this.uploadLearningObjectiveWarning.set(
-        $localize`:@@learningObjectives.uploadOmitted:${omittedObjectiveCount}:count: Lernziel(e) wurden nicht live geschaltet, weil mindestens eine referenzierte Aufgabe fehlt oder deaktiviert ist.`,
-      );
-    }
-    const uploadBundle =
-      sourceBundle && uploadObjectives
-        ? QuizLearningObjectiveBundleV1Schema.parse({
-            ...sourceBundle,
-            objectives: uploadObjectives,
-          })
-        : undefined;
-
-    const UPLOAD_DESCRIPTION_MAX = 5000;
-    const description =
-      document.description && document.description.length > UPLOAD_DESCRIPTION_MAX
-        ? document.description.slice(0, UPLOAD_DESCRIPTION_MAX - 3) + '...'
-        : document.description;
-
     let historyScopeId = document.id;
     if (document.id === DEMO_QUIZ_ID) {
       const existingScope = document.lastServerQuizAccessProof;
@@ -2342,124 +2294,17 @@ export class QuizStoreService implements OnDestroy {
       }
     }
 
-    const payload: QuizUploadInput = {
-      historyScopeId,
-      sourceQuizId: document.id,
-      name: document.name,
-      ...(description ? { description } : {}),
-      motifImageUrl: normalizeMotifImageUrlInput(document.motifImageUrl) ?? null,
-      motifImageCredit: normalizeMotifImageCreditInput(document.motifImageCredit) ?? null,
-      showLeaderboard: document.settings.showLeaderboard,
-      enableSessionFeedback: document.settings.enableSessionFeedback,
-      enableLearningDebrief: document.settings.enableLearningDebrief,
-      enablePeerInstruction: document.settings.enablePeerInstruction,
-      allowCustomNicknames: document.settings.allowCustomNicknames,
-      defaultTimer: document.settings.defaultTimer,
-      timerScaleByDifficulty: document.settings.timerScaleByDifficulty ?? true,
-      enableTimerAccommodation: document.settings.enableTimerAccommodation ?? true,
-      enableSoundEffects: document.settings.enableSoundEffects,
-      enableRewardEffects: document.settings.enableRewardEffects,
-      enableMotivationMessages: document.settings.enableMotivationMessages,
-      enableEmojiReactions: document.settings.enableEmojiReactions,
-      showQuestionTypeIndicators: document.settings.showQuestionTypeIndicators,
-      anonymousMode: document.settings.anonymousMode,
-      teamMode: document.settings.teamMode,
-      teamCount: document.settings.teamCount ?? undefined,
-      teamAssignment: document.settings.teamAssignment,
-      teamNames: document.settings.teamNames,
-      backgroundMusic: document.settings.backgroundMusic ?? undefined,
-      nicknameTheme: document.settings.nicknameTheme,
-      bonusTokenCount: document.settings.bonusTokenCount ?? undefined,
-      readingPhaseEnabled: document.settings.readingPhaseEnabled,
-      shuffleAnswerOptions: document.settings.shuffleAnswerOptions,
-      preset: document.settings.preset,
-      ...(uploadBundle ? { learningObjectives: uploadBundle } : {}),
-      questions: activeQuestions.map((q, index) => ({
-        sourceQuestionId: q.id,
-        text: q.text,
-        type: q.type,
-        difficulty: q.difficulty,
-        order: index,
-        timer: q.timer ?? null,
-        answers: q.answers.map((a) => ({ text: a.text, isCorrect: a.isCorrect })),
-        skipReadingPhase: q.skipReadingPhase ?? false,
-        ...(q.type === 'RATING'
-          ? {
-              ratingMin: q.ratingMin ?? undefined,
-              ratingMax: q.ratingMax ?? undefined,
-              ratingLabelMin: q.ratingLabelMin ?? undefined,
-              ratingLabelMax: q.ratingLabelMax ?? undefined,
-            }
-          : {}),
-        ...(q.type === 'SHORT_TEXT'
-          ? {
-              shortTextEvaluationKind: q.shortTextEvaluationKind ?? undefined,
-              shortTextMaxLength: q.shortTextMaxLength ?? undefined,
-              shortTextCaseSensitive: q.shortTextCaseSensitive ?? undefined,
-              shortTextEvaluationMode: q.shortTextEvaluationMode ?? undefined,
-              shortTextToleranceLevel: q.shortTextToleranceLevel ?? undefined,
-              shortTextAllowPartialCredit: q.shortTextAllowPartialCredit ?? undefined,
-              shortTextTrimWhitespace: q.shortTextTrimWhitespace ?? undefined,
-              shortTextNormalizeWhitespace: q.shortTextNormalizeWhitespace ?? undefined,
-              numericInputKind: q.numericInputKind ?? undefined,
-              numericToleranceMode: isNumericToleranceMode(q.numericToleranceMode)
-                ? q.numericToleranceMode
-                : undefined,
-              numericAbsoluteTolerance: q.numericAbsoluteTolerance ?? undefined,
-              numericRelativeTolerancePercent: q.numericRelativeTolerancePercent ?? undefined,
-              numericUnitFamily: q.numericUnitFamily ?? undefined,
-              numericRequireUnit: q.numericRequireUnit ?? undefined,
-              numericAcceptEquivalentUnits: q.numericAcceptEquivalentUnits ?? undefined,
-            }
-          : {}),
-        ...(q.type === 'NUMERIC_ESTIMATE'
-          ? {
-              numericToleranceMode: resolveNumericEstimateToleranceMode(q.numericToleranceMode),
-              numericReferenceValue: q.numericReferenceValue ?? undefined,
-              numericTolerancePercent: q.numericTolerancePercent ?? undefined,
-              numericIntervalLeft: q.numericIntervalLeft ?? undefined,
-              numericIntervalRight: q.numericIntervalRight ?? undefined,
-              numericInputType: q.numericInputType ?? undefined,
-              numericDecimalPlaces: q.numericDecimalPlaces ?? undefined,
-              numericMin: q.numericMin ?? undefined,
-              numericMax: q.numericMax ?? undefined,
-              numericTwoRounds: q.numericTwoRounds ?? undefined,
-            }
-          : {}),
-        ...(questionShufflesParticipantChoiceAnswers(q.type)
-          ? { shuffleAnswerOptions: q.shuffleAnswerOptions ?? true }
-          : {}),
-        ...(q.type === 'MATCHING'
-          ? {
-              matchingPairs: q.matchingPairs ?? undefined,
-              matchingShuffleRight: q.matchingShuffleRight ?? true,
-            }
-          : {}),
-        ...(q.type === 'ORDERING' ? { orderingItems: q.orderingItems ?? undefined } : {}),
-        ...(q.type === 'CATEGORIZATION'
-          ? {
-              categories: q.categories ?? undefined,
-              categorizationItems: q.categorizationItems ?? undefined,
-              categorizationShuffleItems: q.categorizationShuffleItems ?? true,
-            }
-          : {}),
-        ...(questionSupportsConfidence(q.type)
-          ? {
-              confidenceEnabled: q.confidenceEnabled ?? false,
-              confidenceLabelLow: q.confidenceLabelLow ?? undefined,
-              confidenceLabelHigh: q.confidenceLabelHigh ?? undefined,
-            }
-          : {}),
-      })),
-    };
-
-    const parsed = QuizUploadInputSchema.safeParse(payload);
-    if (!parsed.success) {
-      const message =
-        parsed.error.issues[0]?.message ?? $localize`Ungültige Quiz-Daten für den Live-Start.`;
-      throw new Error(message);
+    const { payload, omittedObjectiveCount } = prepareLiveQuizUpload(
+      document,
+      this.learningObjectiveBundles()[quizId],
+      { historyScopeId },
+    );
+    if (omittedObjectiveCount > 0) {
+      this.uploadLearningObjectiveWarning.set(
+        $localize`:@@learningObjectives.uploadOmitted:${omittedObjectiveCount}:count: Lernziel(e) wurden nicht live geschaltet, weil mindestens eine referenzierte Aufgabe fehlt oder deaktiviert ist.`,
+      );
     }
-    return parsed.data;
+    return payload;
   }
 
   /** Portable local author data. Session access and device metadata are never portable. */
@@ -7104,4 +6949,189 @@ function generateUuid(): string {
     const v = c === 'x' ? r : (r & 0x3) | 0x8;
     return v.toString(16);
   });
+}
+
+/** Validate a detached working copy. Selection is an ordered list of source IDs. */
+export function prepareLiveQuizUpload(
+  source: QuizDocument,
+  sourceBundle?: QuizLearningObjectiveBundleV1,
+  options: {
+    historyScopeId?: string;
+    selection?: readonly string[];
+    settings?: Partial<QuizSettings>;
+  } = {},
+) {
+  const document = { ...source, settings: { ...source.settings, ...options.settings } };
+  const historyScopeId = options.historyScopeId ?? source.id;
+  const byId = new Map(document.questions.map((q) => [q.id, q]));
+  const invalid = () => new Error($localize`Ungültige Quiz-Daten für den Live-Start.`);
+  if (
+    byId.size !== document.questions.length ||
+    (sourceBundle && sourceBundle.quizId !== source.id)
+  )
+    throw invalid();
+  const ids =
+    options.selection ?? [...document.questions].sort((a, b) => a.order - b.order).map((q) => q.id);
+  if (new Set(ids).size !== ids.length) throw invalid();
+  const activeQuestions = ids
+    .map((id) => {
+      const question = byId.get(id);
+      if (!question) throw invalid();
+      return question;
+    })
+    .filter((q) => q.enabled !== false);
+  if (activeQuestions.length === 0) {
+    throw new Error(
+      $localize`:@@quizStore.uploadNeedsActiveQuestion:Mindestens eine aktive Frage ist für den Live-Start nötig.`,
+    );
+  }
+
+  const activeQuestionIds = new Set(activeQuestions.map((question) => question.id));
+
+  const uploadObjectives = sourceBundle?.objectives.filter((objective) => {
+    const scopedIds =
+      objective.scope.kind === 'question-set' ? objective.scope.sourceQuestionIds : [];
+    const derivationIds =
+      objective.origin.kind === 'model-derived'
+        ? objective.origin.derivedFromSourceQuestionIds
+        : [];
+    const refs = [...scopedIds, ...derivationIds];
+    if (refs.some((id) => !byId.has(id)) && objective.confirmation.state !== 'needs-review')
+      throw invalid();
+    return refs.every((id) => activeQuestionIds.has(id));
+  });
+  const omittedObjectiveCount =
+    sourceBundle && uploadObjectives ? sourceBundle.objectives.length - uploadObjectives.length : 0;
+  const uploadBundle =
+    sourceBundle && uploadObjectives
+      ? QuizLearningObjectiveBundleV1Schema.parse({
+          ...sourceBundle,
+          objectives: uploadObjectives,
+        })
+      : undefined;
+
+  const UPLOAD_DESCRIPTION_MAX = 5000;
+  const description =
+    document.description && document.description.length > UPLOAD_DESCRIPTION_MAX
+      ? document.description.slice(0, UPLOAD_DESCRIPTION_MAX - 3) + '...'
+      : document.description;
+
+  const payload: QuizUploadInput = {
+    historyScopeId,
+    sourceQuizId: document.id,
+    name: document.name,
+    ...(description ? { description } : {}),
+    motifImageUrl: normalizeMotifImageUrlInput(document.motifImageUrl) ?? null,
+    motifImageCredit: normalizeMotifImageCreditInput(document.motifImageCredit) ?? null,
+    showLeaderboard: document.settings.showLeaderboard,
+    enableSessionFeedback: document.settings.enableSessionFeedback,
+    enableLearningDebrief: document.settings.enableLearningDebrief,
+    enablePeerInstruction: document.settings.enablePeerInstruction,
+    allowCustomNicknames: document.settings.allowCustomNicknames,
+    defaultTimer: document.settings.defaultTimer,
+    timerScaleByDifficulty: document.settings.timerScaleByDifficulty ?? true,
+    enableTimerAccommodation: document.settings.enableTimerAccommodation ?? true,
+    enableSoundEffects: document.settings.enableSoundEffects,
+    enableRewardEffects: document.settings.enableRewardEffects,
+    enableMotivationMessages: document.settings.enableMotivationMessages,
+    enableEmojiReactions: document.settings.enableEmojiReactions,
+    showQuestionTypeIndicators: document.settings.showQuestionTypeIndicators,
+    anonymousMode: document.settings.anonymousMode,
+    teamMode: document.settings.teamMode,
+    teamCount: document.settings.teamCount ?? undefined,
+    teamAssignment: document.settings.teamAssignment,
+    teamNames: document.settings.teamNames,
+    backgroundMusic: document.settings.backgroundMusic ?? undefined,
+    nicknameTheme: document.settings.nicknameTheme,
+    bonusTokenCount: document.settings.bonusTokenCount ?? undefined,
+    readingPhaseEnabled: document.settings.readingPhaseEnabled,
+    shuffleAnswerOptions: document.settings.shuffleAnswerOptions,
+    preset: document.settings.preset,
+    ...(uploadBundle ? { learningObjectives: uploadBundle } : {}),
+    questions: activeQuestions.map((q, index) => ({
+      sourceQuestionId: q.id,
+      text: q.text,
+      type: q.type,
+      difficulty: q.difficulty,
+      order: index,
+      timer: q.timer ?? null,
+      answers: q.answers.map((a) => ({ text: a.text, isCorrect: a.isCorrect })),
+      skipReadingPhase: q.skipReadingPhase ?? false,
+      ...(q.type === 'RATING'
+        ? {
+            ratingMin: q.ratingMin ?? undefined,
+            ratingMax: q.ratingMax ?? undefined,
+            ratingLabelMin: q.ratingLabelMin ?? undefined,
+            ratingLabelMax: q.ratingLabelMax ?? undefined,
+          }
+        : {}),
+      ...(q.type === 'SHORT_TEXT'
+        ? {
+            shortTextEvaluationKind: q.shortTextEvaluationKind ?? undefined,
+            shortTextMaxLength: q.shortTextMaxLength ?? undefined,
+            shortTextCaseSensitive: q.shortTextCaseSensitive ?? undefined,
+            shortTextEvaluationMode: q.shortTextEvaluationMode ?? undefined,
+            shortTextToleranceLevel: q.shortTextToleranceLevel ?? undefined,
+            shortTextAllowPartialCredit: q.shortTextAllowPartialCredit ?? undefined,
+            shortTextTrimWhitespace: q.shortTextTrimWhitespace ?? undefined,
+            shortTextNormalizeWhitespace: q.shortTextNormalizeWhitespace ?? undefined,
+            numericInputKind: q.numericInputKind ?? undefined,
+            numericToleranceMode: isNumericToleranceMode(q.numericToleranceMode)
+              ? q.numericToleranceMode
+              : undefined,
+            numericAbsoluteTolerance: q.numericAbsoluteTolerance ?? undefined,
+            numericRelativeTolerancePercent: q.numericRelativeTolerancePercent ?? undefined,
+            numericUnitFamily: q.numericUnitFamily ?? undefined,
+            numericRequireUnit: q.numericRequireUnit ?? undefined,
+            numericAcceptEquivalentUnits: q.numericAcceptEquivalentUnits ?? undefined,
+          }
+        : {}),
+      ...(q.type === 'NUMERIC_ESTIMATE'
+        ? {
+            numericToleranceMode: resolveNumericEstimateToleranceMode(q.numericToleranceMode),
+            numericReferenceValue: q.numericReferenceValue ?? undefined,
+            numericTolerancePercent: q.numericTolerancePercent ?? undefined,
+            numericIntervalLeft: q.numericIntervalLeft ?? undefined,
+            numericIntervalRight: q.numericIntervalRight ?? undefined,
+            numericInputType: q.numericInputType ?? undefined,
+            numericDecimalPlaces: q.numericDecimalPlaces ?? undefined,
+            numericMin: q.numericMin ?? undefined,
+            numericMax: q.numericMax ?? undefined,
+            numericTwoRounds: q.numericTwoRounds ?? undefined,
+          }
+        : {}),
+      ...(questionShufflesParticipantChoiceAnswers(q.type)
+        ? { shuffleAnswerOptions: q.shuffleAnswerOptions ?? true }
+        : {}),
+      ...(q.type === 'MATCHING'
+        ? {
+            matchingPairs: q.matchingPairs ?? undefined,
+            matchingShuffleRight: q.matchingShuffleRight ?? true,
+          }
+        : {}),
+      ...(q.type === 'ORDERING' ? { orderingItems: q.orderingItems ?? undefined } : {}),
+      ...(q.type === 'CATEGORIZATION'
+        ? {
+            categories: q.categories ?? undefined,
+            categorizationItems: q.categorizationItems ?? undefined,
+            categorizationShuffleItems: q.categorizationShuffleItems ?? true,
+          }
+        : {}),
+      ...(questionSupportsConfidence(q.type)
+        ? {
+            confidenceEnabled: q.confidenceEnabled ?? false,
+            confidenceLabelLow: q.confidenceLabelLow ?? undefined,
+            confidenceLabelHigh: q.confidenceLabelHigh ?? undefined,
+          }
+        : {}),
+    })),
+  };
+
+  const parsed = QuizUploadInputSchema.safeParse(payload);
+  if (!parsed.success) {
+    const message =
+      parsed.error.issues[0]?.message ?? $localize`Ungültige Quiz-Daten für den Live-Start.`;
+    throw new Error(message);
+  }
+  return { payload: parsed.data, omittedObjectiveCount };
 }

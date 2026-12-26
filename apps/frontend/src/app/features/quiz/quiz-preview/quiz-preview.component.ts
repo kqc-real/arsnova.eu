@@ -1,3 +1,4 @@
+import { FreeQuizStartAttempt } from '../data/free-quiz-start';
 import { applyLocalQuizPreset } from '../data/local-quiz-preset';
 import { DOCUMENT, Location, isPlatformBrowser } from '@angular/common';
 import {
@@ -57,7 +58,6 @@ import {
 import { InstanceCreateAccessService } from '../../../core/instance-create-access.service';
 import { navigateToHostSession } from '../../../core/session-host-navigation';
 import { persistInitialHostRecovery } from '../../../core/host-recovery-access';
-import { resolveBrowserSessionTimeZone } from '../../session/session-time-zone';
 import {
   validateQuestionInput,
   type AddQuizQuestionInput,
@@ -189,6 +189,7 @@ export class QuizPreviewComponent implements OnDestroy {
   readonly inlineSkipReadingPhaseDraft = signal(false);
   readonly swipeDirection = signal<'left' | 'right' | null>(null);
   readonly animationNonce = signal(0);
+  private readonly startAttempt = new FreeQuizStartAttempt();
   readonly liveStartPending = signal(false);
   readonly liveStartError = signal<string | null>(null);
   readonly quiz = this.workspace.quiz;
@@ -1548,28 +1549,25 @@ export class QuizPreviewComponent implements OnDestroy {
       let payload = this.buildLiveStartPayload(mode);
       const startQuestionIndex = this.liveStartQuestionIndex(mode, payload.questions.length);
       payload = applyLocalQuizPreset(payload);
-      const upload = await this.instanceCreateAccess.run(
-        () => trpc.quiz.upload.mutate(payload),
-        this.destroyRef,
-      );
-      if (!upload) return;
-      const uploadedQuizId = upload.quizId;
       const proof = await createQuizHistoryAccessProof(payload);
-      if (!isCurrent()) return;
-      tools.setLastServerUploadAccess(this.id, uploadedQuizId, proof);
+      if (this.destroyRef.destroyed || !isCurrent()) return;
+      const request = this.startAttempt.prepare(
+        this.id,
+        payload,
+        this.themePreset.preset() === 'serious' ? 'SERIOUS' : 'PLAYFUL',
+        startQuestionIndex,
+      );
       const result: CreateSessionOutput | undefined = await this.instanceCreateAccess.run(
-        () =>
-          trpc.session.create.mutate({
-            preset: this.themePreset.preset() === 'serious' ? 'SERIOUS' : 'PLAYFUL',
-            quizId: uploadedQuizId,
-            type: 'QUIZ',
-            timeZone: resolveBrowserSessionTimeZone(),
-            ...(startQuestionIndex > 0 ? { startQuestionIndex } : {}),
-          }),
+        () => trpc.session.create.mutate(request),
         this.destroyRef,
       );
-      if (!result || !isCurrent()) return;
-
+      if (!result) {
+        this.startAttempt.complete();
+        return;
+      }
+      if (!result.quizId || !isCurrent()) return;
+      this.startAttempt.complete();
+      tools.setLastServerUploadAccess(this.id, result.quizId, proof);
       setHostToken(result.code, result.hostToken);
       persistInitialHostRecovery({
         code: result.code,

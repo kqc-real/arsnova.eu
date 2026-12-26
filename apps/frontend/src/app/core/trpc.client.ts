@@ -137,7 +137,11 @@ export function shouldUseUnbatchedHttpTransport(path: string): boolean {
   return UNBATCHED_HTTP_PATHS.has(path);
 }
 
-const INSTANCE_CREATE_PATHS = new Set(['quiz.upload', 'session.create']);
+const INSTANCE_CREATE_PATHS = new Set([
+  'quiz.upload',
+  'session.create',
+  'session.attachQuizToSession',
+]);
 
 function createHttpRequestLink(): TRPCLink<AppRouter> {
   const url = resolveTrpcBatchLinkUrl();
