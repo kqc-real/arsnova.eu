@@ -14357,6 +14357,14 @@
           <context context-type="linenumber">2297</context>
         </context-group>
       </trans-unit>
+      <trans-unit id="quizWorkspace.retry" datatype="html">
+        <source>Erneut versuchen</source>
+        <target>Riprova</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/quiz/quiz-edit/quiz-edit.component.html</context>
+          <context context-type="linenumber">12</context>
+        </context-group>
+      </trans-unit>
       <trans-unit id="7620597678842046410" datatype="html">
         <source>Quiz nicht gefunden.</source>
         <target>Quiz non trovato.</target>
@@ -15599,6 +15607,46 @@
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/quiz/quiz-edit/quiz-edit.component.ts</context>
           <context context-type="linenumber">2572</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="quizWorkspace.error" datatype="html">
+        <source>Der Quizspeicher ist nicht verfügbar. Versuche es erneut.</source>
+        <target>La memoria del quiz non è disponibile. Riprova.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/quiz/data/quiz-workspace.ts</context>
+          <context context-type="linenumber">319</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="quizWorkspace.denied" datatype="html">
+        <source>Du hast keinen Zugriff mehr auf dieses Quiz.</source>
+        <target>Non hai più accesso a questo quiz.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/quiz/data/quiz-workspace.ts</context>
+          <context context-type="linenumber">317</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="quizWorkspace.conflict" datatype="html">
+        <source>Das Quiz wurde inzwischen geändert. Dein Entwurf bleibt geöffnet. Sichere deine Änderungen vor dem Neuladen.</source>
+        <target>Il quiz è stato modificato. La tua bozza resta aperta. Copia le modifiche prima di ricaricare la pagina.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/quiz/data/quiz-workspace.ts</context>
+          <context context-type="linenumber">315</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="quizWorkspace.saving" datatype="html">
+        <source>Quiz wird gespeichert …</source>
+        <target>Salvataggio del quiz…</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/quiz/data/quiz-workspace.ts</context>
+          <context context-type="linenumber">313</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="quizWorkspace.loading" datatype="html">
+        <source>Quiz wird geladen …</source>
+        <target>Caricamento del quiz…</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/quiz/data/quiz-workspace.ts</context>
+          <context context-type="linenumber">311</context>
         </context-group>
       </trans-unit>
       <trans-unit id="quiz.edit.deleteQuestionDialogTitle" datatype="html">
