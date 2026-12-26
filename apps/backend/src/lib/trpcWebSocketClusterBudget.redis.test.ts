@@ -168,20 +168,18 @@ describe.skipIf(process.env['RUN_REDIS_SESSION_REPLICA_TESTS'] !== '1')(
       touchedKeys.add(buildTrpcWsParticipantBudgetKey(participantKey));
 
       const realRedis = getRedis();
-      let delayAdmitReply = true;
+      const operationTimeoutMs = 1_000;
+      let releaseReplies!: () => void;
+      const replies = new Promise<void>((resolve) => {
+        releaseReplies = resolve;
+      });
       const delayedRedis = {
         zadd: realRedis.zadd.bind(realRedis),
         pexpire: realRedis.pexpire.bind(realRedis),
         eval: (async (...args: [string, number, ...(string | number)[]]) => {
-          const res = await realRedis.eval(...args);
-          const script = String(args[0] ?? '');
-          if (
-            delayAdmitReply &&
-            (script.includes('return activeConnections + 1') || script.includes('maxSession'))
-          ) {
-            await new Promise((resolve) => setTimeout(resolve, 80));
-          }
-          return res;
+          const result = await realRedis.eval(...args);
+          await replies;
+          return result;
         }) as typeof realRedis.eval,
       };
 
@@ -191,36 +189,47 @@ describe.skipIf(process.env['RUN_REDIS_SESSION_REPLICA_TESTS'] !== '1')(
         maxClusterUpgradesPerMinute: 50,
         maxConnectionsPerSession: 2,
         maxConnectionsPerParticipant: 2,
-        operationTimeoutMs: 25,
+        operationTimeoutMs,
         now: () => nowMs,
         redisProvider: () => delayedRedis,
       });
 
-      await expect(app.admitUpgrade()).resolves.toBe('fallback-local');
-      await expect(app.admitBinding({ sessionCode, participantKey })).resolves.toBe(
-        'fallback-local',
-      );
-      await expect(app.admitUpgrade()).resolves.toBe('fallback-local');
-      await expect(app.admitBinding({ sessionCode, participantKey })).resolves.toBe(
-        'fallback-local',
-      );
+      const binding = { sessionCode, participantKey };
+      const keys = [
+        TRPC_WS_GLOBAL_CONNECTIONS_KEY,
+        buildTrpcWsSessionBudgetKey(sessionCode),
+        buildTrpcWsParticipantBudgetKey(participantKey),
+      ];
+      try {
+        // Redis bucht wirklich. Nur die Antworten an die App bleiben bis zum Timeout gesperrt.
+        vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+        try {
+          const decisions = Promise.all([
+            app.admitUpgrade(),
+            app.admitBinding(binding),
+            app.admitUpgrade(),
+            app.admitBinding(binding),
+          ]);
+          for (const key of keys) {
+            expect(await realRedis.hget(key, app.instanceId)).toBe('2');
+          }
+          vi.advanceTimersByTime(operationTimeoutMs);
+          await expect(decisions).resolves.toEqual(Array(4).fill('fallback-local'));
+        } finally {
+          vi.useRealTimers();
+          releaseReplies();
+        }
 
-      await new Promise((resolve) => setTimeout(resolve, 120));
-      await app.flushPendingCompensations();
+        await app.flushPendingCompensations();
+        for (const key of keys) {
+          expect(await realRedis.hexists(key, app.instanceId)).toBe(0);
+        }
 
-      expect(await realRedis.hexists(TRPC_WS_GLOBAL_CONNECTIONS_KEY, app.instanceId)).toBe(0);
-      expect(
-        await realRedis.hexists(buildTrpcWsSessionBudgetKey(sessionCode), app.instanceId),
-      ).toBe(0);
-      expect(
-        await realRedis.hexists(buildTrpcWsParticipantBudgetKey(participantKey), app.instanceId),
-      ).toBe(0);
-
-      delayAdmitReply = false;
-      await expect(app.admitBinding({ sessionCode, participantKey })).resolves.toBe('admitted');
-      await expect(app.admitBinding({ sessionCode, participantKey })).resolves.toBe('admitted');
-
-      await app.close();
+        await expect(app.admitBinding(binding)).resolves.toBe('admitted');
+        await expect(app.admitBinding(binding)).resolves.toBe('admitted');
+      } finally {
+        await app.close();
+      }
     });
   },
 );
