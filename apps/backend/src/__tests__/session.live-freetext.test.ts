@@ -454,8 +454,13 @@ describe('session.getFreetextSessionExport', () => {
         code: 'ABC123',
         quiz: {
           questions: [
-            { id: QUESTION_ID, order: 0, text: 'Feedback?' },
-            { id: '7b90667d-d4ef-4dce-bf09-76eeb91a5efd', order: 1, text: 'Was verbessern?' },
+            { id: QUESTION_ID, order: 0, type: 'FREETEXT', text: 'Feedback?' },
+            {
+              id: '7b90667d-d4ef-4dce-bf09-76eeb91a5efd',
+              order: 1,
+              type: 'FREETEXT',
+              text: 'Was verbessern?',
+            },
           ],
         },
       });

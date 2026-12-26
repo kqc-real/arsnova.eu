@@ -115,6 +115,10 @@ done
 
 Danach den zu testenden Stand wie oben migrieren und bauen. Auf einem neuen Testcluster `npx prisma migrate diff --from-config-datasource --to-schema prisma/schema.prisma --exit-code` und `node scripts/phase-0a/runs.mjs` ausführen. [Die Probe](../scripts/phase-0a/runs.mjs) richtet mit [isolated.sql](../scripts/phase-0a/isolated.sql) nur für diese lokale Wegwerfdatenbank eine eingeschränkte Rolle und Zeilenrichtlinien ein. Das verändert die Testdatenbank. Keine bestehenden Entwicklungsdienste verwenden. Nur diesen Cluster anschließend beenden. [Entwurf und Grenzen](implementation/phase-0a/DURCHLAEUFE.md).
 
+### Ergebnisse und Bonus auf zwei Apps (T41–T44, T49–T53, T121 und T122)
+
+Im selben isolierten Aufbau mit aktuellem Build und Migrationen nacheinander `node scripts/phase-0a/runs.mjs` und `node scripts/phase-0a/results.mjs` ausführen. Für die Textprüfung der tatsächlich erzeugten PDF-Dateien muss `pdftotext` (Poppler) im Suchpfad liegen. [Die Ergebnisprobe](../scripts/phase-0a/results.mjs) verändert Zeitpunkte ausschließlich an eigenen künstlichen Läufen, um Gleichstände und Fristgrenzen reproduzierbar zu prüfen. Sie vergleicht die Exportdaten beider Apps, PDF-Text, Teamstände und Bonuslisten. Die Download- und Dialogprüfung im Browser bleibt eine eigene Prüfung.
+
 ### Absoluter Session-Lebenszyklus und Retention (PostgreSQL)
 
 Der Migration-Job führt die opt-in Tests für #407 und #409 gegen die

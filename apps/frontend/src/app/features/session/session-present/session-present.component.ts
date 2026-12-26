@@ -2422,7 +2422,12 @@ export class SessionPresentComponent implements OnInit, OnDestroy {
     return this.presentedQuizQuestion() === null;
   });
   readonly presentedParticipantCount = computed(
-    () => this.quizAudience()?.participantCount ?? this.session()?.participantCount ?? 0,
+    () =>
+      this.hostVoteProgress()?.runParticipantCount ??
+      this.hostQuestion()?.runParticipantCount ??
+      this.quizAudience()?.participantCount ??
+      this.session()?.participantCount ??
+      0,
   );
   readonly presentedReadingReady = computed(() =>
     this.session()?.status === 'QUESTION_OPEN' ? (this.quizAudience()?.readingReady ?? null) : null,
@@ -3406,8 +3411,14 @@ export class SessionPresentComponent implements OnInit, OnDestroy {
       this.leaderboardRefresh === refresh &&
       this.presenterLeaderboardScope() === scope;
     const refresh = Promise.all([
-      trpc.session.getLeaderboard.query({ code, anonymousClientId }, { signal }),
-      trpc.session.getTeamLeaderboard.query({ code, anonymousClientId }, { signal }),
+      trpc.session.getLeaderboard.query(
+        { ...runRequest(this.session()), code, anonymousClientId },
+        { signal },
+      ),
+      trpc.session.getTeamLeaderboard.query(
+        { ...runRequest(this.session()), code, anonymousClientId },
+        { signal },
+      ),
     ])
       .then(([personal, teams]) => {
         if (!isCurrent()) return;
@@ -3494,6 +3505,7 @@ export class SessionPresentComponent implements OnInit, OnDestroy {
     const selectionRead = this.freetextWordSelectionState.beginRead();
     try {
       const data = await trpc.session.getLiveFreetext.query({
+        ...runRequest(this.session()),
         code: this.code.toUpperCase(),
         includeWordCloudProjection: true,
       });
@@ -4213,6 +4225,7 @@ export class SessionPresentComponent implements OnInit, OnDestroy {
     }
     try {
       const result = await trpc.session.getFreetextWordCloudProjection.query({
+        ...runRequest(this.session()),
         code: this.code.toUpperCase(),
       });
       if (this.presentDeadlineClosed) {

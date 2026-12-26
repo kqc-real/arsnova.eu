@@ -230,6 +230,10 @@ model Session {
 
 /// One server-owned immutable selection. The Session remains responsible for channels and seats.
 model QuizRun {
+  answerWindows    Json?
+  finalScores      Json?
+  bonusTokens      BonusToken[]
+  feedback         SessionFeedback[]
   id               String               @id @default(uuid())
   sessionId        String
   session          Session              @relation("RoomRuns", fields: [sessionId], references: [id], onDelete: Cascade)
@@ -653,6 +657,9 @@ enum HostCredentialExchangeSource {
 
 // Individuelles Token für Top-Platzierungen, einlösbar per E-Mail beim Dozenten
 model BonusToken {
+  quizRunId     String?
+  quizRun       QuizRun?     @relation(fields: [quizRunId], references: [id], onDelete: SetNull)
+  revokedAt     DateTime?
   id            String       @id @default(uuid())
   token         String       @unique // Kryptografisch sicher, z.B. "BNS-A3F7-K2M9"
   sessionId     String?
@@ -665,6 +672,7 @@ model BonusToken {
   rank          Int // Platzierung im Leaderboard (1-basiert)
   generatedAt   DateTime     @default(now())
 
+  @@unique([quizRunId, participantId])
   @@index([generatedAt])
   @@index([participantId])
   @@index([sessionId])
@@ -672,6 +680,8 @@ model BonusToken {
 
 // Story 4.8: Session-Bewertung durch Teilnehmende
 model SessionFeedback {
+  quizRunId             String?
+  quizRun               QuizRun?     @relation(fields: [quizRunId], references: [id], onDelete: Cascade)
   id                    String       @id @default(uuid())
   sessionId             String?
   session               Session?     @relation(fields: [sessionId], references: [id], onDelete: SetNull)
@@ -682,7 +692,9 @@ model SessionFeedback {
   wouldRepeat           Boolean? // "Sollen wir regelmäßig solche Quizze machen?"
   createdAt             DateTime     @default(now())
 
-  @@unique([sessionId, participantId]) // Nur eine Bewertung pro Person pro Session
+  /// Altbewertungen bleiben durch einen partiellen eindeutigen Index je Session geschützt.
+  @@unique([quizRunId, participantId])
+  @@index([sessionId, participantId])
   @@index([participantId])
 }
 

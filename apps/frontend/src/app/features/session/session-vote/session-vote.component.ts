@@ -1148,7 +1148,7 @@ export class SessionVoteComponent implements OnInit, OnDestroy {
     overallDistribution: Record<string, number>;
   } | null>(null);
   private readonly markdownCache = new Map<string, SafeHtml>();
-  private feedbackStateLoaded = false;
+  private feedbackStateLoaded = '';
   private lastAppliedPreferredChannel: SessionLiveChannel | null = null;
   private participantLiveChannelOverride: SessionChannelTab | null = null;
   private readonly pendingPreferredChannel = signal<SessionChannelTab | null>(null);
@@ -1245,10 +1245,10 @@ export class SessionVoteComponent implements OnInit, OnDestroy {
     effect(() => {
       if (
         this.isFinished() &&
-        this.sessionFeedbackAvailable() &&
+        this.feedbackConfigured() &&
         this.code &&
         this.participantId() &&
-        !this.feedbackStateLoaded
+        this.feedbackStateLoaded !== this.resultIdentity()
       ) {
         void this.loadFeedbackState();
       }
@@ -2587,6 +2587,11 @@ export class SessionVoteComponent implements OnInit, OnDestroy {
     () => this.showSessionEndGate() && Boolean(this.bonusToken()),
   );
   readonly sessionFeedbackAvailable = computed(
+    () =>
+      this.feedbackConfigured() &&
+      (!this.sessionSettings().quizRunId || this.feedbackPermission() === this.resultIdentity()),
+  );
+  private readonly feedbackConfigured = computed(
     () =>
       this.sessionSettings().enableSessionFeedback === true &&
       this.sessionSettings().quizStarted === true &&
@@ -4072,7 +4077,7 @@ export class SessionVoteComponent implements OnInit, OnDestroy {
       const pid = this.participantId();
       if (pid) {
         await this.loadPersonalResult();
-        if (this.sessionFeedbackAvailable()) {
+        if (this.feedbackConfigured()) {
           await this.refreshFeedbackSubmittedForGate();
         }
       }
@@ -4090,22 +4095,39 @@ export class SessionVoteComponent implements OnInit, OnDestroy {
   }
 
   /** Frische Abfrage vor dem Abschluss-Screen (unabhängig vom Effect). */
+  private feedbackEpoch = 0;
+  private readonly feedbackPermission = signal<string | null>(null);
+  private resultIdentity() {
+    return [this.code, this.sessionSettings().quizRunId, this.participantId()].join(':');
+  }
+  private isFeedbackCurrent(key: string, epoch: number) {
+    return (
+      !this.destroyRef.destroyed && key === this.resultIdentity() && this.feedbackEpoch === epoch
+    );
+  }
   private async refreshFeedbackSubmittedForGate(): Promise<void> {
-    const pid = this.participantId();
-    if (!this.code || !pid || !this.sessionFeedbackAvailable()) return;
+    const participantId = this.participantId();
+    if (!this.code || !participantId || !this.feedbackConfigured() || this.feedbackSubmitting())
+      return;
+    const key = this.resultIdentity();
+    const epoch = ++this.feedbackEpoch;
     try {
       const { submitted } = await trpc.session.getHasSubmittedFeedback.query({
         code: this.code,
-        participantId: pid,
+        participantId,
+        ...runRequest(this.sessionSettings()),
       });
-      this.feedbackSubmitted.set(submitted);
+      if (!this.isFeedbackCurrent(key, epoch)) return;
+      this.feedbackPermission.set(key);
       if (submitted) {
+        this.feedbackSubmitted.set(true);
         void this.loadFeedbackSummary();
       }
+      this.feedbackStateLoaded = key;
     } catch {
-      /* optional: Formular anzeigen */
-    } finally {
-      this.feedbackStateLoaded = true;
+      if (!this.isFeedbackCurrent(key, epoch)) return;
+      this.feedbackPermission.set(null);
+      this.feedbackStateLoaded = '';
     }
   }
 
@@ -4171,7 +4193,7 @@ export class SessionVoteComponent implements OnInit, OnDestroy {
         anonymousClientId: getAnonymousClientId(),
       });
       recordServerTimeSample(session.serverTime, requestedAt);
-      if (!acceptsRun(this.sessionSettings(), session)) return false;
+      if (!this.adoptRun(session)) return false;
       this.sessionId.set(session.id);
       this.sessionSettings.set(session);
       if (this.redirectIfParticipantJoinFormRequired(session.status)) {
@@ -6360,6 +6382,28 @@ export class SessionVoteComponent implements OnInit, OnDestroy {
     if (data.quizRunId && data.quizRunId !== this.sessionSettings().quizRunId) {
       this.sessionSettings.update((settings) => ({ ...settings, ...runUpdate(data) }));
       this.enteredKey = '';
+      this.feedbackEpoch++;
+      this.feedbackStateLoaded = '';
+      this.feedbackPermission.set(null);
+      this.feedbackSubmitted.set(false);
+      this.feedbackSubmitting.set(false);
+      this.feedbackSummary.set(null);
+      this.feedbackOverall.set(0);
+      this.feedbackQuality.set(0);
+      this.feedbackRepeat.set(null);
+      this.personalResultLoaded.set(false);
+      this.personalResultInFlight = null;
+      this.personalRank.set(null);
+      this.personalScore.set(null);
+      this.personalMisconceptionCount.set(null);
+      this.bonusToken.set(null);
+      this.personalLeaderboard.set([]);
+      this.teamLeaderboardRequestId++;
+      this.teamLeaderboard.set([]);
+      this.scorecard.set(null);
+      this.scorecardQuestionIndex = -1;
+      this.showSessionEndGate.set(false);
+      this.sessionEndRedirectInFlight = false;
       this.currentQuestion.set(null);
       this.voteSending.set(false);
       this.voteSent.set(false);
@@ -7387,13 +7431,16 @@ export class SessionVoteComponent implements OnInit, OnDestroy {
     const requestedRound = this.currentRound();
     const requestedQuestionId = question?.id ?? null;
     const currentQuestionIdAtRequest = this.currentQuestion()?.id ?? null;
+    const requestedIdentity = this.resultIdentity();
     try {
       const sc = await trpc.session.getPersonalScorecard.query({
+        ...runRequest(this.sessionSettings()),
         code: this.code,
         participantId: pid,
         questionIndex,
         round: requestedRound,
       });
+      if (requestedIdentity !== this.resultIdentity() || this.destroyRef.destroyed) return;
       const currentQuestionId = this.currentQuestion()?.id ?? null;
       if (
         this.currentRound() !== requestedRound ||
@@ -7424,7 +7471,11 @@ export class SessionVoteComponent implements OnInit, OnDestroy {
         );
       }
     } catch {
-      if (this.currentRound() === requestedRound && this.scorecardQuestionIndex === questionIndex) {
+      if (
+        requestedIdentity === this.resultIdentity() &&
+        this.currentRound() === requestedRound &&
+        this.scorecardQuestionIndex === questionIndex
+      ) {
         this.scorecardQuestionIndex = -1;
       }
     }
@@ -7447,11 +7498,14 @@ export class SessionVoteComponent implements OnInit, OnDestroy {
   }
 
   private async fetchPersonalResult(pid: string): Promise<void> {
+    const requestedIdentity = this.resultIdentity();
     try {
       const result = await trpc.session.getPersonalResult.query({
+        ...runRequest(this.sessionSettings()),
         code: this.code,
         participantId: pid,
       });
+      if (requestedIdentity !== this.resultIdentity() || this.destroyRef.destroyed) return;
       this.personalRank.set(result.rank);
       this.personalScore.set(result.totalScore);
       this.bonusToken.set(result.bonusToken);
@@ -7506,14 +7560,17 @@ export class SessionVoteComponent implements OnInit, OnDestroy {
       this.personalLeaderboard.set([]);
       return;
     }
+    const requestedIdentity = this.resultIdentity();
     try {
       const entries = await trpc.session.getLeaderboard.query({
+        ...runRequest(this.sessionSettings()),
         code: this.code,
         anonymousClientId: getAnonymousClientId(),
       });
+      if (requestedIdentity !== this.resultIdentity() || this.destroyRef.destroyed) return;
       this.personalLeaderboard.set(entries);
     } catch {
-      this.personalLeaderboard.set([]);
+      if (requestedIdentity === this.resultIdentity()) this.personalLeaderboard.set([]);
     }
   }
 
@@ -7530,11 +7587,14 @@ export class SessionVoteComponent implements OnInit, OnDestroy {
       requestId === this.teamLeaderboardRequestId &&
       this.status() === status &&
       this.sessionSettings().teamMode === true;
+    const requestedIdentity = this.resultIdentity();
     try {
       const leaderboard = await trpc.session.getTeamLeaderboard.query({
+        ...runRequest(this.sessionSettings()),
         code: this.code,
         anonymousClientId: getAnonymousClientId(),
       });
+      if (requestedIdentity !== this.resultIdentity() || this.destroyRef.destroyed) return;
       if (isCurrent()) this.teamLeaderboard.set(leaderboard);
     } catch (error: unknown) {
       if (isCurrent() && trpcErrorCode(error) === 'NOT_FOUND') this.teamLeaderboard.set([]);
@@ -7619,19 +7679,24 @@ export class SessionVoteComponent implements OnInit, OnDestroy {
     ) {
       return;
     }
+    const epoch = ++this.feedbackEpoch;
     this.feedbackSubmitting.set(true);
+    const requestedIdentity = this.resultIdentity();
     try {
       await trpc.session.submitSessionFeedback.mutate({
+        ...runRequest(this.sessionSettings()),
         code: this.code,
         participantId: this.participantId(),
         overallRating: this.feedbackOverall(),
         questionQualityRating: this.feedbackQuality() > 0 ? this.feedbackQuality() : undefined,
         wouldRepeat: this.feedbackRepeat() ?? undefined,
       });
+      if (!this.isFeedbackCurrent(requestedIdentity, epoch)) return;
       this.feedbackSubmitted.set(true);
       this.snackBar.open(vpc.voteFeedbackSnack(this.isPlayfulPreset()), '', { duration: 2000 });
       void this.loadFeedbackSummary();
     } catch (err: unknown) {
+      if (!this.isFeedbackCurrent(requestedIdentity, epoch)) return;
       const raw =
         err && typeof err === 'object' && 'message' in err
           ? String((err as { message: string }).message)
@@ -7650,16 +7715,19 @@ export class SessionVoteComponent implements OnInit, OnDestroy {
         );
       }
     } finally {
-      this.feedbackSubmitting.set(false);
+      if (this.isFeedbackCurrent(requestedIdentity, epoch)) this.feedbackSubmitting.set(false);
     }
   }
 
   async loadFeedbackSummary(): Promise<void> {
+    const requestedIdentity = this.resultIdentity();
     try {
       const summary = await trpc.session.getSessionFeedbackSummary.query({
+        ...runRequest(this.sessionSettings()),
         code: this.code,
         anonymousClientId: getAnonymousClientId(),
       });
+      if (requestedIdentity !== this.resultIdentity() || this.destroyRef.destroyed) return;
       if (summary.totalResponses > 0) {
         this.feedbackSummary.set(summary);
       }
@@ -7670,26 +7738,7 @@ export class SessionVoteComponent implements OnInit, OnDestroy {
 
   /** Beim Neuladen prüfen, ob dieser Teilnehmer bereits bewertet hat (Formular ausblenden). */
   private async loadFeedbackState(): Promise<void> {
-    if (
-      !this.code ||
-      !this.participantId() ||
-      !this.sessionFeedbackAvailable() ||
-      this.feedbackStateLoaded
-    ) {
-      return;
-    }
-    try {
-      const { submitted } = await trpc.session.getHasSubmittedFeedback.query({
-        code: this.code,
-        participantId: this.participantId()!,
-      });
-      this.feedbackSubmitted.set(submitted);
-      if (submitted) {
-        void this.loadFeedbackSummary();
-      }
-      this.feedbackStateLoaded = true;
-    } catch {
-      this.feedbackStateLoaded = true;
-    }
+    if (this.feedbackStateLoaded !== this.resultIdentity())
+      await this.refreshFeedbackSubmittedForGate();
   }
 }

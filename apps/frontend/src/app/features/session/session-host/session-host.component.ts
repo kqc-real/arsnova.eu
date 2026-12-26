@@ -87,6 +87,8 @@ import { MatInput } from '@angular/material/input';
 import { MatMenu, MatMenuContent, MatMenuItem, MatMenuTrigger } from '@angular/material/menu';
 import { MatProgressBar } from '@angular/material/progress-bar';
 import { MatSnackBar } from '@angular/material/snack-bar';
+import { quizRunReportLabels, quizRunCsvRows } from '@arsnova/shared-types';
+import { MatCheckbox } from '@angular/material/checkbox';
 import { MatSlideToggle } from '@angular/material/slide-toggle';
 import { MatTooltip } from '@angular/material/tooltip';
 import { firstValueFrom } from 'rxjs';
@@ -721,6 +723,7 @@ function musicTracksForPhase(
     MatMenuTrigger,
     MatProgressBar,
     MatSlideToggle,
+    MatCheckbox,
     MatTooltip,
     WordCloudComponent,
     SessionProjectionQuizComponent,
@@ -1396,6 +1399,19 @@ export class SessionHostComponent implements OnInit, OnDestroy {
   readonly currentQuestionLabel = signal<string | null>(null);
   readonly exportStatus = signal<string | null>(null);
   readonly exportExporting = signal(false);
+  readonly selectedBonusRun = signal<string | null>(null);
+  readonly selectedQaRun = signal<string | null>(null);
+  readonly runReportLabels = quizRunReportLabels(this.localeId);
+  private exportSelection() {
+    const quizRunId = this.session()?.quizRunId;
+    return quizRunId
+      ? {
+          quizRunId,
+          includeBonus: this.selectedBonusRun() === quizRunId,
+          includeQa: this.selectedQaRun() === quizRunId,
+        }
+      : {};
+  }
   readonly leaderboard = signal<LeaderboardEntryDTO[]>([]);
   readonly teamLeaderboard = signal<HostTeamLeaderboardEntryDTO[]>([]);
   readonly lobbyTeams = signal<TeamDTO[]>([]);
@@ -4826,7 +4842,11 @@ export class SessionHostComponent implements OnInit, OnDestroy {
       return null;
     }
     const question = this.displayedCurrentQuestionForHost();
-    const participants = this.participantsPayload()?.participantCount ?? 0;
+    const participants =
+      this.hostVoteProgress()?.runParticipantCount ??
+      this.currentQuestionForHost()?.runParticipantCount ??
+      this.participantsPayload()?.participantCount ??
+      0;
     if (!question || participants <= 0) {
       return null;
     }
@@ -4842,7 +4862,11 @@ export class SessionHostComponent implements OnInit, OnDestroy {
 
   readonly allHaveVoted = computed(() => {
     if (this.effectiveStatus() !== 'ACTIVE') return false;
-    const participants = this.participantsPayload()?.participantCount ?? 0;
+    const participants =
+      this.hostVoteProgress()?.runParticipantCount ??
+      this.currentQuestionForHost()?.runParticipantCount ??
+      this.participantsPayload()?.participantCount ??
+      0;
     if (participants <= 0) return false;
     const votes = this.getVoteCountForCurrentQuestion(this.displayedCurrentQuestionForHost());
     return votes >= participants;
@@ -6717,6 +6741,11 @@ export class SessionHostComponent implements OnInit, OnDestroy {
     this.sessionUnavailable.set(false);
     this.keepHostTokenOnDeactivate = false;
     if (!acceptsRun(this.session(), session)) return session;
+    if (session.quizRunId !== this.session()?.quizRunId) {
+      this.feedbackSummary.set(null);
+      this.selectedBonusRun.set(null);
+      this.selectedQaRun.set(null);
+    }
     this.session.set(session);
     if (session.status !== 'FINISHED') {
       const statusUpdate = this.statusUpdate();
@@ -9029,7 +9058,9 @@ export class SessionHostComponent implements OnInit, OnDestroy {
   private async hasExportableResultsAfterSessionEnd(code: string): Promise<boolean> {
     try {
       const data = await withSessionEndDeadline((signal) =>
-        this.withHostAccessRetry(() => trpc.session.getExportData.query({ code }, { signal })),
+        this.withHostAccessRetry(() =>
+          trpc.session.getExportData.query({ ...runRequest(this.session()), code }, { signal }),
+        ),
       );
       return this.hasExportableSessionResults(data);
     } catch {
@@ -9202,6 +9233,7 @@ export class SessionHostComponent implements OnInit, OnDestroy {
         (signal) =>
           trpc.session.getLeaderboard.query(
             {
+              ...runRequest(this.session()),
               code: this.code.toUpperCase(),
               anonymousClientId: getAnonymousClientId(),
             },
@@ -10575,6 +10607,7 @@ export class SessionHostComponent implements OnInit, OnDestroy {
       return false;
     }
     return (
+      left.runParticipantCount === right.runParticipantCount &&
       left.questionId === right.questionId &&
       left.questionOrder === right.questionOrder &&
       left.round === right.round &&
@@ -17406,11 +17439,13 @@ export class SessionHostComponent implements OnInit, OnDestroy {
     if (!this.code) return;
     const code = this.code.toUpperCase();
     const entries = await trpc.session.getLeaderboard
-      .query({ code, anonymousClientId: getAnonymousClientId() })
+      .query({ ...runRequest(this.session()), code, anonymousClientId: getAnonymousClientId() })
       .catch(() => null);
     if (!isCurrent()) return;
     if (entries) this.leaderboard.set(entries);
-    const teamEntries = await trpc.session.getHostTeamLeaderboard.query({ code }).catch(() => null);
+    const teamEntries = await trpc.session.getHostTeamLeaderboard
+      .query({ ...runRequest(this.session()), code })
+      .catch(() => null);
     if (!isCurrent()) return;
     if (teamEntries) this.teamLeaderboard.set(teamEntries);
     if (this.effectiveStatus() === 'FINISHED') {
@@ -17431,7 +17466,11 @@ export class SessionHostComponent implements OnInit, OnDestroy {
     );
     try {
       const summary = await trpc.session.getSessionConfidenceSummary.query(
-        { code: this.code.toUpperCase(), anonymousClientId: getAnonymousClientId() },
+        {
+          ...runRequest(this.session()),
+          code: this.code.toUpperCase(),
+          anonymousClientId: getAnonymousClientId(),
+        },
         { signal: AbortSignal.any([request.signal, AbortSignal.timeout(10_000)]) },
       );
       if (isCurrent()) {
@@ -17459,7 +17498,10 @@ export class SessionHostComponent implements OnInit, OnDestroy {
     this.learningOverviewFailed.set(false);
     try {
       const overview = await this.withHostAccessRetry(() =>
-        trpc.session.getLearningOverview.query({ code }, { signal: request.signal }),
+        trpc.session.getLearningOverview.query(
+          { ...runRequest(this.session()), code },
+          { signal: request.signal },
+        ),
       );
       if (!request.signal.aborted && this.learningOverviewAvailable()) {
         this.learningOverview.set(overview);
@@ -17480,10 +17522,13 @@ export class SessionHostComponent implements OnInit, OnDestroy {
   async loadFeedbackSummary(): Promise<void> {
     if (!this.code || this.session()?.enableSessionFeedback !== true) return;
     try {
+      const requestedRun = this.session()?.quizRunId;
       const summary = await trpc.session.getSessionFeedbackSummary.query({
+        ...runRequest(this.session()),
         code: this.code.toUpperCase(),
         anonymousClientId: getAnonymousClientId(),
       });
+      if (requestedRun !== this.session()?.quizRunId || this.destroyRef.destroyed) return;
       if (summary.totalResponses > 0) {
         this.feedbackSummary.set(summary);
       }
@@ -17495,13 +17540,15 @@ export class SessionHostComponent implements OnInit, OnDestroy {
   async exportSessionResultsCsv(): Promise<void> {
     if (!this.code || this.exportExporting()) return;
     const code = this.code;
+    const selection = this.exportSelection();
     this.exportStatus.set(null);
     this.exportExporting.set(true);
     try {
       const data = await this.withRenewedHostAccess(() =>
-        trpc.session.getExportData.query({ code: code.toUpperCase() }),
+        trpc.session.getExportData.query({ ...selection, code: code.toUpperCase() }),
       );
       const rows: string[] = [
+        ...quizRunCsvRows(data, this.localeId),
         $localize`:@@sessionHost.exportQuestionsHeader:Frage Nr.;Fragentext;Typ;Teilnehmende;Aggregationsrunde;Ø Punkte;Selbsteinschätzung n;Gefestigt;Fehlkonzept-Hinweis;Fragil;Erkannte Wissenslücke;Unentschieden;Häufigste selbstsicher falsche Antwort;Details`,
       ];
 
@@ -17605,7 +17652,9 @@ export class SessionHostComponent implements OnInit, OnDestroy {
           $localize`:@@sessionHost.exportBonusCodesHeader:Rang;Nickname;Code;Punkte;Generiert am`,
         );
         for (const t of data.bonusTokens) {
-          rows.push(`${t.rank};${t.nickname};${t.token};${t.totalScore};${t.generatedAt}`);
+          rows.push(
+            `${t.rank};${data.quizRunId ? escapeCsv(t.nickname.replace(/^([\s]*[=+@-])/, "'$1")) : t.nickname};${t.token};${t.totalScore};${t.generatedAt}`,
+          );
         }
       }
 
@@ -17640,11 +17689,14 @@ export class SessionHostComponent implements OnInit, OnDestroy {
   async exportSessionResultsPdf(profile: SessionResultsPdfProfile = 'visual'): Promise<void> {
     if (!this.code || this.exportExporting()) return;
     const code = this.code;
+    const selection = this.exportSelection();
     this.exportStatus.set(null);
     this.exportExporting.set(true);
     try {
       await this.withRenewedHostAccess(() =>
-        this.sessionResultsExport.exportPdfFromSessionCode(code, profile),
+        selection.quizRunId
+          ? this.sessionResultsExport.exportPdfFromSessionCode(code, profile, selection)
+          : this.sessionResultsExport.exportPdfFromSessionCode(code, profile),
       );
       this.exportStatus.set(
         $localize`:@@sessionHost.exportPdfDownloadDone:PDF-Download gestartet.`,
@@ -17899,6 +17951,7 @@ export class SessionHostComponent implements OnInit, OnDestroy {
     const expectedQuestion = this.effectiveCurrentQuestionState();
     try {
       const q = await trpc.session.getCurrentQuestionForHost.query({
+        ...runRequest(this.session()),
         code: this.code.toUpperCase(),
       });
       if (
@@ -17941,6 +17994,7 @@ export class SessionHostComponent implements OnInit, OnDestroy {
     const expectedRound = this.displayedCurrentQuestionForHost()?.currentRound ?? null;
     try {
       const progress = await trpc.session.getHostVoteProgress.query({
+        ...runRequest(this.session()),
         code: this.code.toUpperCase(),
       });
       if (
@@ -18019,6 +18073,7 @@ export class SessionHostComponent implements OnInit, OnDestroy {
     const visibilityOnly = this.wordCloudFrozen();
     try {
       const data = await trpc.session.getLiveFreetext.query({
+        ...runRequest(this.session()),
         code: this.code.toUpperCase(),
         ...(visibilityOnly ? { visibilityOnly: true } : { includeWordCloudProjection: true }),
       });
