@@ -1,7 +1,7 @@
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { randomBytes, randomUUID } from 'node:crypto';
-import { mkdir } from 'node:fs/promises';
+import { mkdir, readFile } from 'node:fs/promises';
 import { createServer } from 'node:net';
 import { resolve } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
@@ -17,7 +17,10 @@ async function port() {
   return number;
 }
 
-export async function withApps(scenario, { count = 2, env = {}, gate = true } = {}) {
+export async function withApps(
+  scenario,
+  { count = 2, env = {}, gate = true, runs = false, old = [], legacyBuild, names, onReady } = {},
+) {
   const { DATABASE_URL, REDIS_URL } = process.env;
   if (
     !/^postgresql:\/\/postgres@127\.0\.0\.1:\d+\/phase0a$/.test(DATABASE_URL) ||
@@ -33,6 +36,7 @@ export async function withApps(scenario, { count = 2, env = {}, gate = true } = 
   const envelopeKey = randomBytes(32).toString('base64');
   const lastErrors = [];
   try {
+    if (runs) await db.query(await readFile(new URL('./isolated.sql', import.meta.url), 'utf8'));
     for (let index = 0; index < count; index++) {
       const http = await port(),
         ws = await port(),
@@ -51,7 +55,11 @@ export async function withApps(scenario, { count = 2, env = {}, gate = true } = 
    return listen.apply(this,args);
  };
  require(process.argv[1]);`,
-          resolve('apps/backend/dist/index.js'),
+          resolve(
+            old.includes(index)
+              ? (legacyBuild ?? 'tmp/phase0a/pre-runs/dist/index.js')
+              : 'apps/backend/dist/index.js',
+          ),
         ],
         {
           cwd,
@@ -59,7 +67,12 @@ export async function withApps(scenario, { count = 2, env = {}, gate = true } = 
             PATH: process.env.PATH,
             NODE_ENV: 'test',
             HOST: '127.0.0.1',
-            DATABASE_URL,
+            DATABASE_URL: runs ? DATABASE_URL.replace('postgres@', 'phase0a_app@') : DATABASE_URL,
+            ...(runs && !old.includes(index)
+              ? { PHASE0A_REPLICA: names?.[index] ?? String(index + 1) }
+              : {}),
+            SESSION_STATUS_PUBSUB_ENABLED: 'true',
+            SESSION_CLEANUP_SCHEDULER_ENABLED: 'false',
             REDIS_URL,
             PORT: String(http),
             WS_PORT: String(ws),
@@ -107,6 +120,7 @@ export async function withApps(scenario, { count = 2, env = {}, gate = true } = 
         ],
       });
     if (gate) token = (await client(0).instance.unlockCreates.mutate({ secret })).token;
+    if (onReady) await onReady({ apps, client, db, token });
     await scenario({ apps, client, db, token });
   } finally {
     await Promise.all(

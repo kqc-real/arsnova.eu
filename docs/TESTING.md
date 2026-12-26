@@ -96,6 +96,25 @@ node scripts/phase-0a/start.mjs
 
 [Der Testaufbau](../scripts/phase-0a/apps.mjs) startet zwei getrennte Backend-Prozesse auf lokalen Ports mit demselben kurzlebigen Schlüssel und beendet sie auch nach Fehlern. Das [Startszenario](../scripts/phase-0a/start.mjs) verwendet die V2-Datei, aktive Instanzfreigabe und echte tRPC-Anfragen. Es prüft konkurrierende und wiederholte Starts, geschützte Anhänge, Zielprojektion, Pause und den Ausschluss von Lösungen. Anschließend die eigenen flüchtigen Testdienste stoppen. Den tRPC-Audittest separat vor oder nach dem Backend-Build ausführen, da er kurzzeitig eine absichtlich ungültige Testdatei erzeugt.
 
+### Durchlaufvertrag auf zwei Apps (T119 und T120)
+
+Im selben lokalen Aufbau eine vollständige ältere Backend-Kompilierung vor der Durchlaufmigration sichern. Für die Mischprobe wurde `c5e17324` verwendet. Nach `npm run prisma:generate`, `npm run build:libs` und `npm run build -w @arsnova/backend` auf dem Vorgänger die folgenden Artefakte vor dem nächsten Build in einem **neuen**, ignorierten Testverzeichnis ablegen. Keine Umgebungsdateien kopieren.
+
+```bash
+alt=tmp/phase0a/pre-runs
+mkdir -p tmp/phase0a
+mkdir "$alt" && mkdir -p "$alt/node_modules"/{.prisma,@prisma,@arsnova/shared-types}
+cp -R apps/backend/dist apps/backend/package.json "$alt/"
+cp -R node_modules/.prisma/client "$alt/node_modules/.prisma/"
+cp -R node_modules/@prisma/client "$alt/node_modules/@prisma/"
+cp -R libs/shared-types/dist libs/shared-types/package.json "$alt/node_modules/@arsnova/shared-types/"
+for dep in @y cookie dotenv express ipaddr.js; do
+  ln -s "$PWD/apps/backend/node_modules/$dep" "$alt/node_modules/$dep"
+done
+```
+
+Danach den zu testenden Stand wie oben migrieren und bauen. Auf einem neuen Testcluster `npx prisma migrate diff --from-config-datasource --to-schema prisma/schema.prisma --exit-code` und `node scripts/phase-0a/runs.mjs` ausführen. [Die Probe](../scripts/phase-0a/runs.mjs) richtet mit [isolated.sql](../scripts/phase-0a/isolated.sql) nur für diese lokale Wegwerfdatenbank eine eingeschränkte Rolle und Zeilenrichtlinien ein. Das verändert die Testdatenbank. Keine bestehenden Entwicklungsdienste verwenden. Nur diesen Cluster anschließend beenden. [Entwurf und Grenzen](implementation/phase-0a/DURCHLAEUFE.md).
+
 ### Absoluter Session-Lebenszyklus und Retention (PostgreSQL)
 
 Der Migration-Job führt die opt-in Tests für #407 und #409 gegen die

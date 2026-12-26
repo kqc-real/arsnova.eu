@@ -609,7 +609,7 @@
     },
     "session.attachQuizToSession": {
       "kind": "mutation",
-      "fingerprint": "sha256:0ff6ab1ae2ff11e7607da3d2fff93145129dad6e942004daec3d2e1f308c7471",
+      "fingerprint": "sha256:6ff2b368f1b2dd685e5df6de0d4286ca198dca04fedeb4df6c1444fa3f6e56b3",
       "missing": []
     },
     "session.bindQuizHistoryScope": {
@@ -649,12 +649,12 @@
     },
     "session.confirmReadingReady": {
       "kind": "mutation",
-      "fingerprint": "sha256:c6484d3805dc157f3773873dad8e5e5f0b3318fbfc6c1c25f6627f7866daa7c9",
+      "fingerprint": "sha256:23ff6c770c2a0094b935965ee39aee2edb19f23195f8f32814ef7638e993ba8d",
       "missing": []
     },
     "session.create": {
       "kind": "mutation",
-      "fingerprint": "sha256:e67e631aa923877c01e2760d2352b1892c6307ae5874f3a84a16bf6c387cd390",
+      "fingerprint": "sha256:0c7811287045ffc181917e95dad508ef027e9e6d4fe611a5c0081e4873de4b32",
       "missing": []
     },
     "session.createHostPairingInvite": {
@@ -689,7 +689,12 @@
     },
     "session.end": {
       "kind": "mutation",
-      "fingerprint": "sha256:0bf1e077497710c97c1bbe7979f568b63ba6afa0ba5fbe9dae2dd1777280fdb8",
+      "fingerprint": "sha256:ff7548ed79936998d5bc496aa92a3a55636f2106b11e8a7d4789e70ebd87c905",
+      "missing": []
+    },
+    "session.enterQuizRun": {
+      "kind": "mutation",
+      "fingerprint": "sha256:6c3025b9115b180a482558d3a95ed8e268fee6507c194a550fb3f94dda8a5d67",
       "missing": []
     },
     "session.getActiveQuizIds": {
@@ -709,12 +714,12 @@
     },
     "session.getCurrentQuestionForHost": {
       "kind": "query",
-      "fingerprint": "sha256:4504d9666ea3ffe22ab771349b88ebb068ae149c333679849e57d2e65ec8a9a3",
+      "fingerprint": "sha256:f3dbd10b5626bac89e03e1464f259e3be6d76fc38a905e68bf3cc9e07c5adc38",
       "missing": []
     },
     "session.getCurrentQuestionForStudent": {
       "kind": "query",
-      "fingerprint": "sha256:6bc60b79f04c838f959ab25ac7aca999440da0f1a167d67f5e0fc47e74243beb",
+      "fingerprint": "sha256:9105f93be45ecdb63419700613383f5ac762a9ace2ef6230dadf829b01a065d6",
       "missing": []
     },
     "session.getExportData": {
@@ -734,7 +739,7 @@
     },
     "session.getHasSubmittedFeedback": {
       "kind": "query",
-      "fingerprint": "sha256:2250f735a85033457c308c2b248ee5bed3453e193e9df9649e7a7ed9c43e9979",
+      "fingerprint": "sha256:1be5829dba6f4670577d41a8e183fcf388f5507cb3d8130c792f8d3d320ac0c9",
       "missing": []
     },
     "session.getHostPairingRequest": {
@@ -749,7 +754,7 @@
     },
     "session.getHostVoteProgress": {
       "kind": "query",
-      "fingerprint": "sha256:32f8db60154ba18e5888dcd43660f2a6aaaf615f27920f5ba35aeaff87e2e818",
+      "fingerprint": "sha256:e5ffc4bb4c6c8368a55103f24ac18c350a0ed2efcc588b52cdd8221485ee59d2",
       "missing": []
     },
     "session.getInfo": {
@@ -829,12 +834,12 @@
     },
     "session.getPersonalResult": {
       "kind": "query",
-      "fingerprint": "sha256:7ab1cad849825205aa832cd33d7437258052da300193417e41221676296c2da1",
+      "fingerprint": "sha256:0ee2a2911db57fa915f9893b8f4215c06ae8c2c4f8a2a55bbf4db7bc41a90af8",
       "missing": []
     },
     "session.getPersonalScorecard": {
       "kind": "query",
-      "fingerprint": "sha256:afa486f36e8c85f33d36b9f399ae5df0b9588e69d2353fe0412b170244a471b0",
+      "fingerprint": "sha256:e98b981354cabc3c167858e0d25eed0af9ce431b41df5fad01d621f65e258fce",
       "missing": []
     },
     "session.getPresenterQuizResult": {
@@ -909,17 +914,17 @@
     },
     "session.nextQuestion": {
       "kind": "mutation",
-      "fingerprint": "sha256:eb8fb8b2af5b8b6258905dcc6f604a7cae100d290c463c08a1315d777700b175",
+      "fingerprint": "sha256:6e859d7ccd48e18247941a2b596e8fd62ab72f36a9f31a9eb50c0f5e1b9a06f6",
       "missing": []
     },
     "session.onCurrentQuestionForHostChanged": {
       "kind": "subscription",
-      "fingerprint": "sha256:77c61090983476b028e0229213fdef0590811d35199fd136e7337b450f5281b2",
+      "fingerprint": "sha256:57a479f396f97137e5c63f73a244b6e78426b5b2351be439b98fcb3421ba06fb",
       "missing": []
     },
     "session.onHostVoteProgressChanged": {
       "kind": "subscription",
-      "fingerprint": "sha256:8a700195c859a016f16430096eb61f8f757940b5602cf4737f1367da4a895866",
+      "fingerprint": "sha256:7d0d1e762d85c7359407d71efba1befbef20857f402a769511d1346175ecc657",
       "missing": []
     },
     "session.onParticipantJoined": {
@@ -929,12 +934,12 @@
     },
     "session.onStatusChanged": {
       "kind": "subscription",
-      "fingerprint": "sha256:982f5d120ba92926637971239c5fc7a27a18d61cf349f1021babc991f9fb1273",
+      "fingerprint": "sha256:8c04975292482e686a564b0c5eaa3f7805cc299072da8b259ac818a3be05168b",
       "missing": []
     },
     "session.pauseQuiz": {
       "kind": "mutation",
-      "fingerprint": "sha256:80cde39284f4c9d3c438d25101ee5272ce033da1f55b05ed847f6cd12807f797",
+      "fingerprint": "sha256:0ee267ed8f57ba550133a1aa93658715443f3b32d8a0ed3f9a6f15105e899984",
       "missing": []
     },
     "session.prepareHostCredentialBootstrap": {
@@ -949,7 +954,7 @@
     },
     "session.prevQuestion": {
       "kind": "mutation",
-      "fingerprint": "sha256:9de46f82f3f5a5415e4c48ebc11e7e2095405bcfc8ed14915a7fce569b7fc9c3",
+      "fingerprint": "sha256:3145b0d0242300dd5338c9c11633a96f9276235fb6506f4fcbcfb2c95f62b626",
       "missing": []
     },
     "session.previewExpiration": {
@@ -989,17 +994,17 @@
     },
     "session.resumeQuiz": {
       "kind": "mutation",
-      "fingerprint": "sha256:5e8d7f67c213df22bcd3a9fb30be5feeeb7cba6eac92557311c8fbecefb716e3",
+      "fingerprint": "sha256:ac6835957aeee76b20488d8896762dd3b186ceebdffef332f59d1f68a6d82423",
       "missing": []
     },
     "session.revealAnswers": {
       "kind": "mutation",
-      "fingerprint": "sha256:c03c0298749a4c0be240cea6046304e872438f7e739e84f113c12956a96e4cbf",
+      "fingerprint": "sha256:34d7bddbb54aa88adc166b8baa71ceb020e1543deaae8325c6c0fa429f1c57f1",
       "missing": []
     },
     "session.revealResults": {
       "kind": "mutation",
-      "fingerprint": "sha256:4b0b05e0a2e5f6f4f3badfc1c0c0f2fa9e65ae7f5bbe9c2d6cb046dfcab5abf6",
+      "fingerprint": "sha256:60b07bf4ee9255b1e8b5b77c95cfee667de709b41b58fe7be5a2b8df6f7a52d1",
       "missing": []
     },
     "session.revokePairedHost": {
@@ -1059,17 +1064,17 @@
     },
     "session.showQuestionResult": {
       "kind": "mutation",
-      "fingerprint": "sha256:a527676031fa72ff5a37e242b50827f268a8b1eecd305aaf16bf1f03549004c9",
+      "fingerprint": "sha256:78acf39837e2abebd0ebe5724781d9c86c2922f01bd706684cdd7452e4e5b457",
       "missing": []
     },
     "session.skipQuestion": {
       "kind": "mutation",
-      "fingerprint": "sha256:37d59acc9128cecc0c30375edd654658b8b079b2d7f064122ec33cd3180f09dc",
+      "fingerprint": "sha256:641957e1d19ffbe7eb11e876aec2c4abc2f0f7b4e516ef11c53f87d346f552f6",
       "missing": []
     },
     "session.startDiscussion": {
       "kind": "mutation",
-      "fingerprint": "sha256:032a6ac96fa5240469323d94897be768494ee0cbece0cd1a520f96a1d568f9ee",
+      "fingerprint": "sha256:b7ef201c9e7fa3302247bb5324b0b7e7bd77f78dc633ce6c89189b0c54e8afad",
       "missing": []
     },
     "session.startQa": {
@@ -1079,12 +1084,12 @@
     },
     "session.startSecondRound": {
       "kind": "mutation",
-      "fingerprint": "sha256:aeca8accc07a5a3c4a5547d64fb878e35daa22efbe27c8598d3eaa231ada97ba",
+      "fingerprint": "sha256:fb891c8834d6cf5ba28c3c5f8675d7e43ee9e4936297708668cfb6fc2856ffe6",
       "missing": []
     },
     "session.submitSessionFeedback": {
       "kind": "mutation",
-      "fingerprint": "sha256:bb276dc75d7f85318b49b4a38259e375a9c76a5a0491a0e2e8a70b917685edca",
+      "fingerprint": "sha256:29e6228d1728ced0e5997b3766edf4ce5cddb04601ab6b5d56edc8bad85ea47f",
       "missing": []
     },
     "session.updateQaTitle": {
@@ -1099,7 +1104,7 @@
     },
     "vote.submit": {
       "kind": "mutation",
-      "fingerprint": "sha256:cdd5e80a3d11ccb9186917ecc3e11a30514acc1a948db22bd5061cf81e7e564c",
+      "fingerprint": "sha256:cc60dafb6dbf2e31b4c560c2b9b0d6e5d81ac0c684f8e31d8888b6d476af31a6",
       "missing": []
     },
     "wordCloud.analyze": {
