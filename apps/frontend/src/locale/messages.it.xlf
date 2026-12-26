@@ -7363,6 +7363,14 @@
           <context context-type="linenumber">548</context>
         </context-group>
       </trans-unit>
+      <trans-unit id="admin.sessionPartiallyDeleted" datatype="html">
+        <source>Der Zugang ist gesperrt. Durch einen Legal Hold geschützte Daten bleiben bis zur Freigabe erhalten.</source>
+        <target>L’accesso è bloccato. I dati soggetti a un obbligo di conservazione rimangono protetti finché non viene revocato.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/admin/admin.component.ts</context>
+          <context context-type="linenumber">576</context>
+        </context-group>
+      </trans-unit>
       <trans-unit id="admin.sessionDeleted" datatype="html">
         <source>Session <x id="sessionCode" equiv-text="result.sessionCode"/> wurde endgültig gelöscht.</source>
         <target>La sessione <x id="sessionCode" equiv-text="result.sessionCode"/> è stata eliminata definitivamente.</target>

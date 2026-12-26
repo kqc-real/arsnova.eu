@@ -118,7 +118,10 @@ export async function historyToken(quizIds: string[], token: string, remove = fa
     )
       return null;
     if (remove) {
-      if (room.legalHoldUntil && room.legalHoldUntil > new Date())
+      if (
+        (room.legalHoldUntil && room.legalHoldUntil > new Date()) ||
+        (entry.quizRun?.holdUntil && entry.quizRun.holdUntil > new Date())
+      )
         await tx.bonusToken.update({ where: { id: entry.id }, data: { revokedAt: new Date() } });
       else await tx.bonusToken.delete({ where: { id: entry.id } });
     }

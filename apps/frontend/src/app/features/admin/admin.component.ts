@@ -573,7 +573,9 @@ export class AdminComponent implements OnInit {
         reason: this.deleteReason().trim() || undefined,
       });
       this.deleteInfo.set(
-        $localize`:@@admin.sessionDeleted:Session ${result.sessionCode}:sessionCode: wurde endgültig gelöscht.`,
+        result.deleted === false
+          ? $localize`:@@admin.sessionPartiallyDeleted:Der Zugang ist gesperrt. Durch einen Legal Hold geschützte Daten bleiben bis zur Freigabe erhalten.`
+          : $localize`:@@admin.sessionDeleted:Session ${result.sessionCode}:sessionCode: wurde endgültig gelöscht.`,
       );
       this.selectedSessionId.set(null);
       this.selectedDetail.set(null);

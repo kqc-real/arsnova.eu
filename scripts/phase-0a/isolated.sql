@@ -11,23 +11,75 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO phase0a_a
 GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO phase0a_app;
 REVOKE INSERT,UPDATE,DELETE ON "QuizRunControl" FROM phase0a_app;
 GRANT UPDATE (id) ON "QuizRunControl" TO phase0a_app;
+-- A restored cluster must first prove its identity against the independent source.
+-- This function only exposes a boolean. Neither an app restart nor changing the
+-- cohort switch rewrites the identity captured in the backup.
+CREATE OR REPLACE FUNCTION phase0a_ready() RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER
+ SET search_path = pg_catalog, public AS $$
+ SELECT EXISTS (SELECT FROM public."QuizRunControl" c, pg_control_system() s
+      WHERE c.id=1 AND c."clusterIdentity"=s.system_identifier::text)
+$$;
+CREATE OR REPLACE FUNCTION phase0a_maintenance() RETURNS boolean LANGUAGE sql STABLE AS $$
+ SELECT coalesce(current_setting('arsnova.run_maintenance',true)='on', false)
+$$;
+CREATE OR REPLACE FUNCTION phase0a_visible(sid text) RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER
+ SET search_path = pg_catalog, public AS $$
+ SELECT public.phase0a_maintenance() OR (public.phase0a_ready() AND (sid IS NULL OR EXISTS(
+   SELECT FROM public."Session" s WHERE s.id=sid AND s."accessRevokedAt" IS NULL AND
+   (s."quizRunContract"=0 OR current_setting('application_name') ~ '^arsnova-run-v1:[0-9]+$'))))
+$$;
+CREATE OR REPLACE FUNCTION phase0a_quiz_visible(qid text) RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER
+ SET search_path = pg_catalog, public AS $$
+ SELECT public.phase0a_maintenance() OR (public.phase0a_ready() AND NOT EXISTS (
+   SELECT FROM public."QuizRun" r WHERE r."quizId"=qid AND r.origin='OWN'
+     AND NOT public.phase0a_visible(r."sessionId")))
+$$;
 ALTER TABLE "Session" ENABLE ROW LEVEL SECURITY;
 DROP POLICY IF EXISTS phase0a_room ON "Session";
-CREATE POLICY phase0a_room ON "Session" TO phase0a_app
- USING ("quizRunContract"=0 OR current_setting('application_name') ~ '^arsnova-run-v1:[0-9]+$');
+CREATE POLICY phase0a_room ON "Session" TO phase0a_app USING (
+  phase0a_maintenance() OR (phase0a_ready() AND "accessRevokedAt" IS NULL AND
+  ("quizRunContract"=0 OR current_setting('application_name') ~ '^arsnova-run-v1:[0-9]+$')));
 ALTER TABLE "Quiz" ENABLE ROW LEVEL SECURITY;
 DROP POLICY IF EXISTS phase0a_quiz ON "Quiz";
-CREATE POLICY phase0a_quiz ON "Quiz" TO phase0a_app
- USING (current_setting('application_name') ~ '^arsnova-run-v1:[0-9]+$' OR
-   NOT EXISTS (SELECT FROM "QuizRun" r WHERE r."quizId"="Quiz".id AND r.origin='OWN'));
+CREATE POLICY phase0a_quiz ON "Quiz" TO phase0a_app USING (phase0a_quiz_visible(id));
 DO $$
 DECLARE table_name text;
 BEGIN
- FOREACH table_name IN ARRAY ARRAY['Participant','Vote','Team','SessionFeedback','QaQuestion','HostCredential','SessionQuizAttachReplay'] LOOP
+ FOREACH table_name IN ARRAY ARRAY['Participant','Vote','Team','SessionFeedback','QaQuestion',
+    'HostCredential','SessionQuizAttachReplay','QuizRun','QuizRunParticipant','FreeQuizStartReplay',
+    'BonusToken','ParticipantJoinReplay','HostAdminHandoff','HostCredentialExchange',
+    'SessionLearningObjective','HiddenWordCloudEntry'] LOOP
     EXECUTE format('ALTER TABLE %I ENABLE ROW LEVEL SECURITY',table_name);
     EXECUTE format('DROP POLICY IF EXISTS phase0a_child ON %I',table_name);
-    EXECUTE format('CREATE POLICY phase0a_child ON %I TO phase0a_app USING (current_setting(''application_name'') ~ ''^arsnova-run-v1:[0-9]+$'' OR EXISTS (SELECT FROM "Session" s WHERE s.id=%I."sessionId"))',table_name,table_name);
+    EXECUTE format('CREATE POLICY phase0a_child ON %I TO phase0a_app USING (phase0a_visible("sessionId"))',table_name);
  END LOOP;
 END $$;
-INSERT INTO "QuizRunControl"(id,enabled,replicas) VALUES (1,false,ARRAY['arsnova-run-v1:1','arsnova-run-v1:2'])
+-- Remove the current pointer only on an irrevocably quarantined room. All
+-- ordinary changes continue to use the immutable binding trigger.
+CREATE OR REPLACE FUNCTION phase0a_detach() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+ IF phase0a_maintenance() AND OLD."deletionRequestedAt" IS NOT NULL AND NEW."quizId" IS NULL THEN
+   NEW."quizRunId":=NULL;
+ END IF;
+ RETURN NEW;
+END $$;
+DROP TRIGGER IF EXISTS "Session_zzdetach" ON "Session";
+CREATE TRIGGER "Session_zzdetach" BEFORE UPDATE OF "quizId" ON "Session" FOR EACH ROW EXECUTE FUNCTION phase0a_detach();
+INSERT INTO "QuizRunControl"(id,enabled,replicas,"clusterIdentity")
+SELECT 1,false,ARRAY['arsnova-run-v1:1','arsnova-run-v1:2'],system_identifier::text FROM pg_control_system()
 ON CONFLICT(id) DO UPDATE SET enabled=false,replicas=excluded.replicas;
+-- Ordinary writes retain the existing guards. Administrative redaction after
+-- irrevocable quarantine cannot restart a session or change its deadline.
+CREATE OR REPLACE TRIGGER "Session_enforce_lifecycle" BEFORE UPDATE ON "Session"
+ FOR EACH ROW WHEN (NOT (
+   phase0a_maintenance() AND OLD."quizRunContract"=1 AND NEW."accessRevokedAt" IS NOT NULL
+   AND OLD."endedAt" IS NOT NULL AND NEW."endedAt" IS NOT DISTINCT FROM OLD."endedAt"
+   AND NEW."expiresAt"=OLD."expiresAt" AND NEW."createdAt"=OLD."createdAt"
+   AND NEW.status='FINISHED' AND NEW."hostEnded" AND NOT NEW."qaOpen" AND NOT NEW."quickFeedbackOpen"
+ )) EXECUTE FUNCTION arsnova_enforce_session_lifecycle();
+CREATE OR REPLACE FUNCTION phase0a_redacting(id text) RETURNS boolean LANGUAGE sql STABLE AS $$
+ SELECT phase0a_maintenance() AND EXISTS(SELECT FROM "Session" s WHERE s.id=$1 AND
+   s."quizRunContract"=1 AND s."accessRevokedAt" IS NOT NULL AND s."hostEnded")
+$$;
+CREATE OR REPLACE TRIGGER "Participant_guard_active_session" BEFORE INSERT OR UPDATE ON "Participant"
+ FOR EACH ROW WHEN (NOT phase0a_redacting(NEW."sessionId")) EXECUTE FUNCTION arsnova_guard_participant_write();

@@ -302,6 +302,17 @@ SHA-256-basierten pseudonymen Sessionbezug. Sessiongebundene
 Produktfeedback-Invite-Jobs werden entfernt. Diese Fristen sind Höchstfristen,
 keine Zusage eines zusätzlichen Zugriffs.
 
+## Isolierte Durchläufe der Phase 0a
+
+Für den isolierten Testvertrag `OWN/SYNC/HOST` beginnt die 14-tägige Nachbereitung jedes Laufs an dessen eigenem `endedAt`. Bei einem späteren B bleiben Raum und Q&A erhalten. Die reguläre Bereinigung löst die Bezüge von Bewertung und Bonus zu Teilnahme, Session und Durchlauf für deren eigene Höchstfrist. Die im Verlagsplan vorgesehenen 24 und 25 Stunden gelten hier nicht.
+
+- `admin.applyQuizRunProtection` prüft die Admin-Session und einen begründeten Einzelauftrag. `HOLD` und `RELEASE_HOLD` gelten nur für das geprüfte Paar aus Session und Durchlauf. Ein Raum-Hold gilt zusätzlich. Unter derselben Raumsperre folgen die Läufe in ID-Reihenfolge und die Parent-Quizze. Ein Hold erweitert keine Rechte.
+- `BLOCK` beendet den Raum, entzieht Nachweise und macht die Session für normale Zugriffe beider Testprozesse unsichtbar. `LIFT_BLOCK` hebt nur die administrative Maßnahme auf. Kein Wiederanlauf, keine alten Rechte. Die redaktionelle Startsperre eines Verlagslinks bleibt 0b vorbehalten.
+- Beim Einzelauftrag für einen gebundenen Raum setzt `admin.deleteSession` zuerst den dauerhaften Zugriffsentzug. Danach folgen Invalidierung und getrennte Löschtransaktion. Bleibt ein Lauf unter Hold, sind `deleted=false` und `remainingHeldRuns` die Quittung. Nur der gesperrte Kern mit den notwendigen Bezügen, der Originalkopie und den gehaltenen Daten bleibt zurück. Bei unklarer Trennung wird der Löschschritt zurückgerollt und `REVIEW` protokolliert. Die Freigabe des Holds oder sein Ablauf erlaubt die nächste Bereinigung. Bei einem raumweiten Hold wird der Löschauftrag wie bisher abgelehnt. Die Sammellöschung ist für gebundene Räume nicht vorgesehen.
+- Der Testaufbau isoliert über eine eigene PostgreSQL-Rolle und Zeilenrichtlinien. Die logische Kopie auf ein anderes Cluster bleibt bis zum Abgleich und zur Nachbereinigung gesperrt. Die Probe vergleicht den alten Stand mit einer unabhängigen aktuellen Quelle und verwendet bei Abweichung einen neuen, vollständig wiederhergestellten Zielcluster. Ein gleicher physischer Cluster-Identifier ist kein Aktualitätsnachweis für eine Produktionswiederherstellung. Es gibt keine Freigabe für physischen Restore, PITR, ausfallende Primärdatenbank ohne weitere aktuelle Quelle oder laufende Produktionsschreiblast.
+
+[Befehle und Grenzen der Probe](../TESTING.md). Kein produktiver Schalter. Bei Rücknahme Neuzuweisung stoppen, kompatible Prozesse weiterbetreiben und offene Löschaufträge sowie Holds erhalten.
+
 ## Migration, Rolling Deployment und Rollback
 
 Die Migration `20260915080000_session_absolute_lifecycle` füllt Bestandsdaten

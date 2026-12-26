@@ -188,6 +188,22 @@ describe('AdminComponent', () => {
     expect(component.lookupError()).toContain('keine gültige Session-Kennung');
   });
 
+  it('quittiert eine ausstehende Löschung getrennt vom vollständigen Abschluss', async () => {
+    const component = createComponent();
+    component.selectedDetail.set(detailFor(sessionA, 'ABC123'));
+    component.deleteConfirmCode.set('ABC123');
+    vi.mocked(trpc.admin.deleteSession.mutate).mockResolvedValueOnce({
+      deleted: false,
+      remainingHeldRuns: 1,
+      sessionId: sessionA,
+      sessionCode: 'ABC123',
+    });
+    await component.deleteSelectedSession();
+    expect(component.deleteInfo()).toContain('Legal Hold');
+    expect(component.deleteInfo()).not.toContain('endgültig gelöscht');
+    expect(component.deleteLoading()).toBe(false);
+    expect(component.selectedDetail()).toBeNull();
+  });
   it('behält bei Legal Hold Auswahl und Fehlermeldung für Einzel- und Sammellöschung', async () => {
     const component = createComponent();
     const detail = detailFor(sessionA, 'ABC123');

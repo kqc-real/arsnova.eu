@@ -22,6 +22,8 @@ import {
   AdminSessionLookupInput,
   AdminSessionLookupInputSchema,
   AdminSessionSummaryDTO,
+  AdminQuizRunProtectionInputSchema,
+  AdminQuizRunProtectionOutputSchema,
   AdminSetLegalHoldInputSchema,
   AdminWhoAmIOutputSchema,
   HealthSecurityStatsDTOSchema,
@@ -70,6 +72,8 @@ import {
   publishSessionPurgeInvalidation,
   publishSessionPurgeInvalidations,
 } from '../lib/sessionPurgeInvalidation';
+import { protectQuizRun, deleteBoundRoom, holdBoundRoom } from '../lib/quizRunRetention';
+import { runReplica } from '../lib/quizRuns';
 import { resetSessionHostAccess } from '../lib/hostCredentialRecovery';
 
 const DEFAULT_LEGAL_HOLD_DAYS = 30;
@@ -789,11 +793,26 @@ export const adminRouter = router({
       return toSessionDetail(session);
     }),
 
+  /** Administrative Maßnahmen für isolierte Durchläufe. */
+  applyQuizRunProtection: adminProcedure
+    .input(AdminQuizRunProtectionInputSchema)
+    .output(AdminQuizRunProtectionOutputSchema)
+    .mutation(({ ctx, input }) =>
+      protectQuizRun(input, pseudonymousAdminIdentifier(ctx.adminToken)),
+    ),
+
   /** Legal Hold setzen/lösen (Default 30 Tage). */
   setLegalHold: adminProcedure
     .input(AdminSetLegalHoldInputSchema)
     .output(AdminRetentionStateDTOSchema)
-    .mutation(async ({ input }) => {
+    .mutation(async ({ ctx, input }) => {
+      const bound = await holdBoundRoom(
+        input.sessionId,
+        input.enabled ? (input.holdDays ?? resolveDefaultLegalHoldDays()) : null,
+        input.reason,
+        pseudonymousAdminIdentifier(ctx.adminToken),
+      );
+      if (bound) return resolveRetentionState(bound);
       const session = await prisma.session.findUnique({
         where: { id: input.sessionId },
         select: { id: true },
@@ -851,6 +870,11 @@ export const adminRouter = router({
     .input(AdminDeleteSessionInputSchema)
     .output(AdminDeleteSessionOutputSchema)
     .mutation(async ({ ctx, input }) => {
+      const deleted = await deleteBoundRoom(
+        input.sessionId,
+        pseudonymousAdminIdentifier(ctx.adminToken),
+      );
+      if (deleted) return deleted;
       const existing = await prisma.session.findUnique({
         where: { id: input.sessionId },
         select: {
@@ -966,6 +990,12 @@ export const adminRouter = router({
         });
       }
 
+      // A bulk confirmation cannot identify partial holds or isolated, revoked rooms.
+      if (
+        runReplica &&
+        (await prisma.session.findFirst({ where: { quizRunContract: 1 }, select: { id: true } }))
+      )
+        throw new TRPCError({ code: 'PRECONDITION_FAILED' });
       const sessionsToDelete = await prisma.session.findMany({
         select: { id: true, code: true, legalHoldUntil: true },
         orderBy: { id: 'asc' },

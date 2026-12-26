@@ -134,6 +134,9 @@ model AnswerOption {
 
 // Eine gestartete Quiz-Sitzung mit 6-stelligem Code
 model Session {
+  runBlockedAt                   DateTime?
+  accessRevokedAt                DateTime?
+  deletionRequestedAt            DateTime?
   quizRunContract                Int                           @default(0)
   quizRunSequence                Int                           @default(0)
   quizRunId                      String?                       @unique
@@ -230,6 +233,7 @@ model Session {
 
 /// One server-owned immutable selection. The Session remains responsible for channels and seats.
 model QuizRun {
+  holdUntil        DateTime?
   answerWindows    Json?
   finalScores      Json?
   bonusTokens      BonusToken[]
@@ -277,10 +281,24 @@ model QuizRunParticipant {
   @@index([sessionId, participantId])
 }
 
+/// No content or raw room addresses survive a purge in this audit.
+model QuizRunAudit {
+  id          String   @id @default(uuid())
+  sessionHash String   @db.Char(64)
+  runHash     String?  @db.Char(64)
+  action      String
+  actor       String
+  reason      String?
+  createdAt   DateTime @default(now())
+
+  @@index([createdAt])
+}
+
 model QuizRunControl {
-  id       Int      @id
-  enabled  Boolean  @default(false)
-  replicas String[]
+  clusterIdentity String?
+  id              Int      @id
+  enabled         Boolean  @default(false)
+  replicas        String[]
 }
 
 model HiddenWordCloudEntry {
