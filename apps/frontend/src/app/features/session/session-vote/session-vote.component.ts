@@ -4562,7 +4562,7 @@ export class SessionVoteComponent implements OnInit, OnDestroy {
           if (channelStateChanged) {
             this.ensureActiveChannel();
           }
-          if (newQuiz) void this.refreshQuizTeamProfile();
+          if (newQuiz) void this.refreshQuizProfile();
           if (data.status === 'FINISHED') {
             this.handleSessionFinished();
             return;
@@ -7524,8 +7524,8 @@ export class SessionVoteComponent implements OnInit, OnDestroy {
     }
   }
 
-  // Statusmeldungen enthalten weder das Teamprofil noch die persönliche Zuordnung.
-  private async refreshQuizTeamProfile(): Promise<void> {
+  // Statusmeldungen enthalten weder den Quiznamen noch das vollständige Profil.
+  private async refreshQuizProfile(): Promise<void> {
     const epoch = ++this.teamProfileEpoch;
     this.participantTeam.set(null);
     this.sessionTeams.set([]);
@@ -7542,6 +7542,20 @@ export class SessionVoteComponent implements OnInit, OnDestroy {
         return;
       this.sessionSettings.update((settings) => ({
         ...settings,
+        // Nur das Quizprofil übernehmen. Neuere Kanal-, Phasen- und Fristdaten
+        // aus der Statusmeldung müssen auch bei einer späten Antwort gelten.
+        quizName: session.quizName,
+        showLeaderboard: session.showLeaderboard,
+        enableSoundEffects: session.enableSoundEffects,
+        enableRewardEffects: session.enableRewardEffects,
+        enableMotivationMessages: session.enableMotivationMessages,
+        enableEmojiReactions: session.enableEmojiReactions,
+        showQuestionTypeIndicators: session.showQuestionTypeIndicators,
+        readingPhaseEnabled: session.readingPhaseEnabled,
+        defaultTimer: session.defaultTimer,
+        timerScaleByDifficulty: session.timerScaleByDifficulty,
+        backgroundMusic: session.backgroundMusic,
+        bonusTokenCount: session.bonusTokenCount,
         teamMode: session.teamMode,
         teamCount: session.teamCount,
         teamAssignment: session.teamAssignment,

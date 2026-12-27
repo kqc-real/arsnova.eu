@@ -4534,6 +4534,8 @@ describe('SessionVoteComponent', { timeout: 30_000 }, () => {
         code: 'ABC123',
         type: 'QUIZ',
         status: 'LOBBY',
+        quizName: 'Altes Quiz',
+        enableRewardEffects: true,
         teamMode,
         teamNames: teamMode ? ['Nord', 'Süd'] : [],
       });
@@ -4544,6 +4546,8 @@ describe('SessionVoteComponent', { timeout: 30_000 }, () => {
       expect(component.sessionSettings().teamMode).toBe(teamMode);
       component.status.set('FINISHED');
       getInfoForReconnectQueryMock.mockResolvedValue({
+        quizName: 'Folgequiz',
+        enableRewardEffects: false,
         teamMode: true,
         teamNames: ['Rot', 'Gelb'],
         teamCount: 2,
@@ -4555,12 +4559,22 @@ describe('SessionVoteComponent', { timeout: 30_000 }, () => {
       const observer = statusChangedSubscribeMock.mock.calls.at(-1)?.[1];
       observer.onData({ status: 'LOBBY', currentQuestion: null });
       await vi.waitUntil(() => component.sessionTeams()[0]?.name === 'Rot');
+      fixture.detectChanges();
+      expect(fixture.nativeElement.querySelector('.vote-lobby__quiz')?.textContent).toContain(
+        'Folgequiz',
+      );
+      expect(component.sessionSettings().enableRewardEffects).toBe(false);
       expect(component.sessionSettings().teamAssignment).toBe('MANUAL');
       expect(component.playerTeamName()).toBe('Rot');
       component.status.set('FINISHED');
-      getInfoForReconnectQueryMock.mockResolvedValue({ teamMode: false, teamNames: [] });
+      getInfoForReconnectQueryMock.mockResolvedValue({
+        quizName: 'Einzelquiz',
+        teamMode: false,
+        teamNames: [],
+      });
       observer.onData({ status: 'LOBBY', currentQuestion: null });
       await vi.waitUntil(() => component.sessionSettings().teamMode === false);
+      expect(component.liveHeading()).toBe('Einzelquiz');
       expect(component.playerTeamName()).toBeNull();
       expect(component.sessionTeams()).toEqual([]);
       fixture.destroy();
@@ -4578,15 +4592,16 @@ describe('SessionVoteComponent', { timeout: 30_000 }, () => {
           resolve = done;
         }),
       )
-      .mockResolvedValueOnce({ quizRunId: 'C', teamMode: false, teamNames: [] });
+      .mockResolvedValueOnce({ quizRunId: 'C', quizName: 'C', teamMode: false, teamNames: [] });
     (component as unknown as { ensureStatusSubscription(): void }).ensureStatusSubscription();
     const observer = statusChangedSubscribeMock.mock.calls.at(-1)?.[1];
     observer.onData({ status: 'LOBBY', currentQuestion: null, quizRunId: 'B', quizRunSequence: 2 });
     observer.onData({ status: 'LOBBY', currentQuestion: null, quizRunId: 'C', quizRunSequence: 3 });
     await vi.waitUntil(() => component.sessionSettings().teamMode === false);
-    resolve({ quizRunId: 'B', teamMode: true, teamNames: ['A', 'B'] });
+    resolve({ quizRunId: 'B', quizName: 'B', teamMode: true, teamNames: ['A', 'B'] });
     await fixture.whenStable();
     expect(component.sessionSettings().teamMode).toBe(false);
+    expect(component.liveHeading()).toBe('C');
     expect(component.sessionSettings().teamNames).toEqual([]);
     expect(component.playerTeamName()).toBeNull();
     fixture.destroy();
