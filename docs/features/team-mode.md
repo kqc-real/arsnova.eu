@@ -30,6 +30,8 @@ Die Felder Anzahl, Zuweisung und Namen sind nur sichtbar, wenn `teamMode` aktiv 
 
 ```mermaid
 classDiagram
+  accTitle: Teams im Raum und im Durchlauf
+  accDescr: Die aktuelle Teammitgliedschaft gehört zur Raumteilnahme. Der Durchlauf hält die damalige Teamzuordnung getrennt fest.
   class Quiz {
     +String id
     +Boolean teamMode
@@ -69,7 +71,24 @@ classDiagram
     +String sessionId
   }
 
-  Quiz "1" --> "*" Session : sessions
+  class QuizRun {
+    +String id
+    +String sessionId
+    +Int sequence
+  }
+  class QuizRunParticipant {
+    +String quizRunId
+    +String participantId
+    +String teamId
+    +String teamName
+    +String teamColor
+  }
+  Quiz "0..1" --> "*" Session : aktuelles Quiz
+  Quiz "1" --> "*" QuizRun : Live-Kopie
+  Session "1" --> "*" QuizRun : Durchläufe
+  QuizRun "1" --> "*" QuizRunParticipant : Eintritte
+  Participant "1" --> "*" QuizRunParticipant : Teilnahme
+  QuizRunParticipant "0..1" --> "*" Vote : Laufbezug
   Session "1" --> "2..8" Team : teams
   Session "1" --> "*" Participant : participants
   Team "1" --> "*" Participant : members
@@ -79,7 +98,7 @@ classDiagram
 Besonderheiten:
 
 - `Team` gehoert immer zu genau einer Session (`@@unique(sessionId, name)`)
-- `Participant.teamId` ist optional (`onDelete: SetNull`)
+- `Participant.teamId` ist optional (`onDelete: SetNull`). Im [isolierten Vertrag von Phase 0a](../implementation/phase-0a/DURCHLAEUFE.md) hält `QuizRunParticipant` die Teamzuordnung des jeweiligen Durchlaufs fest. Ein Wechsel zu drei Teams oder zum Einzelquiz erhält die Auswertung des früheren Laufs mit zwei Teams.
 - `Team.color` ist eine feste Hex-Farbe aus einer Palette von 8 Farben
 - Eine vorhandene Teamzugehörigkeit erscheint an Q&A-Fragen (`authorTeamName`) und in der Host-Liste »Teilnahmen durchsuchen«
 - Beim Session-Start kann ein **Session-Onboarding-Profil** die Quiz-Werte spiegeln; die laufende Session nutzt dann die `onboarding*`-Felder, damit spätere Quiz-Edits die Live-Session nicht nachträglich verändern.
@@ -93,6 +112,8 @@ Besonderheiten:
 
 ```mermaid
 flowchart TD
+  accTitle: Teams für den Raum bereitstellen
+  accDescr: Bei aktivem Teammodus verwendet die Anwendung bestehende Teams oder legt sie anhand von Anzahl, Namen und Farben an.
   S(( )) --> CHECK{"teamMode aktiv?"}
   CHECK -- "[nein]" --> SKIP["Keine Teams erstellen"]
   SKIP --> E(( ))
@@ -136,6 +157,8 @@ mehrfacher Aufruf sicher.
 
 ```mermaid
 flowchart LR
+  accTitle: Teamnamen vergeben
+  accDescr: Die App bereinigt konfigurierte Namen und ergänzt fehlende Bezeichnungen durch Standardnamen.
   INPUT["teamNames aus Quiz-Konfiguration"] --> NORM["Normalisieren: trim, leere entfernen"]
   NORM --> MERGE{"Namen fuer Index i vorhanden?"}
   MERGE -- "[ja]" --> CUSTOM["Konfigurierten Namen verwenden"]
@@ -159,6 +182,8 @@ Beispiel fuer `teamCount = 4`, `teamNames = ['Rot', 'Blau']`:
 
 ```mermaid
 sequenceDiagram
+  accTitle: Automatische Teamwahl beim Beitritt
+  accDescr: Der Server weist beim Raumbeitritt ein Team zu. Im gebundenen Quiz hält er den Teamstand bei Eintritt in den Lauf fest.
   actor T as Teilnehmer
   participant Join as JoinComponent
   participant Router as sessionRouter
@@ -181,6 +206,10 @@ sequenceDiagram
 
   Router ->> DB: participant.create(teamId)
   Router -->> Join: teamId, teamName
+  opt Eintritt in gebundenes Quiz
+    Join ->> Router: session.enterQuizRun
+    Router ->> DB: Mitgliedschaft mit Teamstand sichern
+  end
 
   Join -->> T: Du bist im zugewiesenen Team
 ```
@@ -189,6 +218,8 @@ sequenceDiagram
 
 ```mermaid
 sequenceDiagram
+  accTitle: Manuelle Teamwahl beim Beitritt
+  accDescr: Die Person wählt ein verfügbares Team. Der Server prüft die Auswahl und sichert beim Quizbeitritt den zugehörigen Teamstand.
   actor T as Teilnehmer
   participant Join as JoinComponent
   participant Router as sessionRouter
@@ -208,6 +239,10 @@ sequenceDiagram
   Router ->> Router: teamId validieren
   Router ->> DB: participant.create(teamId)
   Router -->> Join: teamId, teamName
+  opt Eintritt in gebundenes Quiz
+    Join ->> Router: session.enterQuizRun
+    Router ->> DB: Mitgliedschaft mit Teamstand sichern
+  end
 
   Join -->> T: Du bist im gewählten Team
 ```
@@ -216,6 +251,8 @@ sequenceDiagram
 
 ```mermaid
 flowchart TD
+  accTitle: Team nach Beitrittsreihenfolge bestimmen
+  accDescr: Der Rest der Division des Teilnehmerindex durch die Teamzahl bestimmt das nächste Team.
   S(( )) --> INDEX["participantIndex = session._count.participants"]
   INDEX --> SORT["Teams alphabetisch nach Name sortieren"]
   SORT --> MOD["teamIndex = participantIndex mod teams.length"]
@@ -238,13 +275,17 @@ Dieses Verfahren ergibt eine **Round-Robin-Verteilung in Beitrittsreihenfolge** 
 
 ```mermaid
 flowchart TD
+  accTitle: Teamrangliste aus wirksamen Stimmen
+  accDescr: Die Auswertung ordnet die Punkte dem gültigen Teamstand zu und verwendet die durchschnittliche Punktzahl je Mitglied.
   S(( )) --> TCHECK{"teamMode aktiv?"}
   TCHECK -- "[nein]" --> EMPTY["Leeres Array zurückgeben"]
   EMPTY --> E(( ))
 
-  TCHECK -- "[ja]" --> LOAD["Teams, Participants, Votes laden"]
-  LOAD --> MAP["Pro Team: memberCount zaehlen"]
-  MAP --> EFFECTIVE["Peer-Instruction: Runde 2 ersetzt Runde 1 je Frage"]
+  TCHECK -- "[ja]" --> KIND{"Durchlauf gebunden?"}
+  KIND -->|Ja| RUN["Teilnahmen, Teamstand und Stimmen des Laufs"] --> MAP
+  KIND -->|Nein| ROOM["Teams, Teilnahmen und Stimmen des Raums"] --> MAP
+  MAP["Mitglieder je Team zählen"]
+  MAP --> EFFECTIVE["Je Frage mit Abgaben in Runde 2 nur Runde 2 werten"]
   EFFECTIVE --> SUM["Pro effektivem Vote: score dem Team zurechnen"]
   SUM --> AVG["normalizedScore = rawTotalScore / memberCount<br/>(auf 1 Nachkommastelle)"]
   AVG --> FILTER["Teams ohne Mitglieder entfernen"]
@@ -285,6 +326,8 @@ Das verhindert, dass größere Teams allein durch mehr Mitglieder automatisch do
 
 ```mermaid
 stateDiagram-v2
+  accTitle: Teamansichten im Quizverlauf
+  accDescr: Die Lehrperson konfiguriert Teams. Lobby, Abstimmung und Ergebnis zeigen je nach Rolle unterschiedliche Informationen.
   direction LR
 
   state "Quiz-Editor" as editor
@@ -295,7 +338,8 @@ stateDiagram-v2
   [*] --> editor
   editor --> lobby : session.create()
   lobby --> active : Erste Frage oeffnen
-  active --> result : Session beenden
+  active --> result : Quiz abschließen
+  result --> lobby : Zulässiger Wechsel mit eigenem Teamstand
 
   note right of editor
     Dozent: teamMode, teamCount,

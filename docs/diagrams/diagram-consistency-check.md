@@ -1,6 +1,10 @@
 # Konsistenzprüfung: Diagramme · Handbuch · Backlog · Code
 
-**Datum:** 2026-09-21
+**Phase 0a, 27. Dezember 2026.** Der [neue Überblick](../implementation/phase-0a/DURCHLAEUFE.md) enthält sechs Ablaufdiagramme. Maßgeblich sind [Prisma](../../prisma/schema.prisma), die [tRPC-Verträge](../../libs/shared-types/src/schemas.ts), der [Session-Router](../../apps/backend/src/routers/session.ts) und die [Zwei-App-Proben](../../scripts/phase-0a/). Die Diagramme unterscheiden Raum und Durchlauf, fachliche Identität und Historienzugriff sowie Live-Frist und Nachbereitung.
+
+**Renderprüfung.** Alle 111 Mermaid-Blöcke in 22 Markdown-Dateien wurden mit Mermaid 11.17.2 in Chromium gerendert. Geprüft wurden erfolgreiche SVG-Ausgabe, gültige Abmessungen und das Ausbleiben von Fehlergrafiken. Alle 111 Blöcke besitzen einen individuellen `accTitle` und eine `accDescr`. Der Test vergleicht Text und ID-Verknüpfungen der SVG-Elemente `title` und `desc` mit `aria-labelledby` und `aria-describedby`. Die fachliche Aktualisierung betrifft die Abläufe der Phase 0a. Die früheren Prüfungen der übrigen Funktionen bleiben ihrem damaligen Stand zugeordnet.
+
+**Grundstand vom 21. September 2026**
 
 **Geprüft:** diagrams.md, architecture-overview.md, handbook.md, Backlog.md, ADR-0006, ADR-0012, ADR-0015/0016, ADR-0021, ADR-0028/0029, ADR-0032, ROUTES_AND_STORIES.md, GLOSSAR.md, onboarding.md, prisma/schema.prisma, libs/shared-types, apps/backend, apps/frontend, [server-status-widget.md](../features/server-status-widget.md), [numeric-estimate.md](../features/numeric-estimate.md), [moderation-compass.md](../features/moderation-compass.md), [word-cloud-spacy.md](../features/word-cloud-spacy.md), [qa-nlp-moderation.md](../features/qa-nlp-moderation.md), [qa-summary.md](../features/qa-summary.md), [product-feedback.md](../features/product-feedback.md).
 
@@ -24,14 +28,14 @@
 
 ### 1.3 Datenbank-Schema (erDiagram)
 
-- **Entitäten:** Quiz, Question, AnswerOption, Session, Participant, PlatformStatistic, DailyStatistic, Team, Vote, VoteAnswer, BonusToken, SessionFeedback, ProductFeedback, ProductFeedbackAuditLog, ProductFeedbackInviteLedger, ProductFeedbackInviteJob, ProductFeedbackExportLog, ProductFeedbackPurgeLog, QaQuestion, QaUpvote, AdminAuditLog, MotdTemplate, Motd, MotdLocale, MotdInteractionCounter, MotdAuditLog – stimmen mit Prisma-Schema überein. ✓
+- **Entitäten:** Quiz, Question, AnswerOption, Session, Participant, QuizRun, QuizRunParticipant, PlatformStatistic, DailyStatistic, Team, Vote, VoteAnswer, BonusToken, SessionFeedback, ProductFeedback, ProductFeedbackAuditLog, ProductFeedbackInviteLedger, ProductFeedbackInviteJob, ProductFeedbackExportLog, ProductFeedbackPurgeLog, QaQuestion, QaUpvote, AdminAuditLog, MotdTemplate, Motd, MotdLocale, MotdInteractionCounter, MotdAuditLog – stimmen mit Prisma-Schema überein. ✓
 - **Relationen & Kardinalitäten:** Alle zentralen 1:n-, n:m- und Snapshot-Beziehungen korrekt; optionale Beziehungen (`Session.quizId`, `Participant.teamId`, `Motd.templateId`, `ProductFeedback.duplicateOfId`) sind im ER-Diagramm als optional bzw. kompakt dargestellt. `ProductFeedbackAuditLog` ist ohne Prisma-FK (wie `MotdAuditLog`) gepunktet; Invite-Job, Ledger, Export- und Purge-Log sind eigenständig.
 - **Felder im erDiagram:** Bewusst fachlich gekürzte Auswahl. Neuere schema-relevante Felder sind sichtbar: SHORT_TEXT-/Numeric-Konfigurationen, `NUMERIC_ESTIMATE`-Felder (`numericReferenceValue`, Toleranzintervall, Eingabetyp, `numericTwoRounds`, `Vote.numericValue`), Session-Kanäle, Onboarding-/Legal-Hold-Hinweise, SessionFeedback, ProductFeedback (Epic 12, ohne Session-/Personen-FKs), Platform/DailyStatistic, MOTD und Host-only Q&A-NLP (`QaQuestion.nlpStatus`, `nlpCategory`; weitere NLP-Felder nur in Prisma).
 
 ### 1.4 Sequenzdiagramme (Dozent & Student)
 
-- **Dozent:** Optional Phase „Quiz auf anderem Gerät öffnen“ (Story 1.6a: Sync-Link/Room-ID) nach Quiz erstellen; danach quiz.upload → session.create → Subscriptions → nextQuestion → ggf. NUMERIC_ESTIMATE-Diskussion/Runde 2 → revealResults → session.end → Redis-Cleanup → getBonusTokens; optional Ergebnis-Export (4.7) – Reihenfolge konsistent mit Backlog (1.2d, 1.6a, 2.1a, 2.3, 2.4, 4.2, 4.6, 4.7). ✓
-- **Student:** session.getInfo → session.join → onQuestionRevealed → vote.submit (`answerIds`, `freeText`, `ratingValue` oder `numericValue`) → onResultsRevealed → onPersonalResult → onStatusChanged FINISHED → bonusToken – konsistent mit Backlog (1.2d, 3.1, 3.3a/b, 4.6, 5.6). ✓
+- **Host** · Bestätigter Entwurf, vorbereitete Live-Kopie über `session.create`, Status und neutraler Fortschritt, bei Bedarf Diskussion und `session.startSecondRound`, danach Abschluss und berechtigter Export.
+- **Teilnahme** · `session.join`, bei Vertrag 1 `session.enterQuizRun`, `session.onStatusChanged`, Abruf der aktuellen Frage, `vote.submit`, persönliche Scorecard und Endergebnis.
 - **DTOs:** QuestionStudentDTO (kein isCorrect; bei NUMERIC_ESTIMATE keine Verteilung/Lösungsnähe) im ACTIVE-Status, QuestionRevealedDTO (mit isCorrect bzw. Schätzfragen-Stats nach Freigabe) im RESULTS-Status – korrekt dargestellt. ✓
 
 ### 1.5 Aktivitätsdiagramm
@@ -43,16 +47,16 @@
 
 ## 2. Konsistenz zwischen diagrams.md und architecture-overview.md
 
-| Thema                | diagrams.md                                                                                                                                        | architecture-overview.md                                                                         | Bewertung                     |
-| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ | ----------------------------- |
-| tRPC-Router          | health, quiz, session, vote, qa, quickFeedback, wordCloud, admin, motd, productFeedback                                                            | health · quiz · session · vote · qa · quickFeedback · wordCloud · admin · motd · productFeedback | ✓ gleich                      |
-| 1.14 / 8.9           | §1.3 Wortwolke, Kompass, optionale spaCy-/NLP-/Summary-Pfade; Host-Wortwolke + ModerationCompassDialog                                             | kompaktes LR-Diagramm „Wortwolke und Moderationshilfe“                                           | ✓ Überblick vs. Detail        |
-| DTOs                 | QuestionStudentDTO, QuestionRevealedDTO, SessionInfoDTO, LeaderboardEntryDTO, PersonalScorecardDTO, NumericEstimate-Stats                          | QuestionPreviewDTO, QuestionStudentDTO, QuestionRevealedDTO, NumericEstimate-Stats-Hinweis       | ⚠️ Übersicht bleibt kompakter |
-| Data-Stripping       | ACTIVE ohne isCorrect/Schätzlagen, RESULTS mit isCorrect bzw. NumericEstimate-Stats                                                                | Sicherheits-Diagramm + Datenfluss                                                                | ✓ gleich                      |
-| Session-Ablauf       | quiz.upload → session.create → …                                                                                                                   | Datenfluss zeigt quiz.upload + session.create                                                    | ✓ konsistent                  |
-| Frontend-Routen      | /, /quiz, /quiz/sync/:docId, /session/:code/(host/present/vote/pair), /host-recovery, /join/:code, /feedback, /admin, /help, /news-archive, /legal | FE_ROUTES mit denselben Hauptpfaden                                                              | ✓ gleich                      |
-| DB-Modelle           | erDiagram inkl. SessionFeedback, Platform/DailyStatistic, MOTD und Audit-Snapshots                                                                 | `prisma/schema.prisma` inkl. gleicher Modelle                                                    | ✓                             |
-| Frontend-Komponenten | Detailliertere Feature-Hierarchie                                                                                                                  | Kompaktere Architekturübersicht                                                                  | ⚠️ Vereinfacht (siehe 2.1)    |
+| Thema                | diagrams.md                                                                                                                                        | architecture-overview.md                                                                         | Bewertung                       |
+| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ | ------------------------------- |
+| tRPC-Router          | health, quiz, session, vote, qa, quickFeedback, wordCloud, admin, motd, productFeedback                                                            | health · quiz · session · vote · qa · quickFeedback · wordCloud · admin · motd · productFeedback | ✓ gleich                        |
+| 1.14 / 8.9           | §1.3 Wortwolke, Kompass, optionale spaCy-/NLP-/Summary-Pfade; Host-Wortwolke + ModerationCompassDialog                                             | kompaktes LR-Diagramm „Wortwolke und Moderationshilfe“                                           | ✓ Überblick vs. Detail          |
+| DTOs                 | QuestionStudentDTO, QuestionRevealedDTO, SessionInfoDTO, LeaderboardEntryDTO, PersonalScorecardDTO, NumericEstimate-Stats                          | QuestionPreviewDTO, QuestionStudentDTO, QuestionRevealedDTO, NumericEstimate-Stats-Hinweis       | ⚠️ Übersicht bleibt kompakter   |
+| Data-Stripping       | ACTIVE ohne isCorrect/Schätzlagen, RESULTS mit isCorrect bzw. NumericEstimate-Stats                                                                | Sicherheits-Diagramm + Datenfluss                                                                | ✓ gleich                        |
+| Session-Ablauf       | `session.create` mit `FREE_QUIZ` und Wiederholung                                                                                                  | Vorbereiteter Start und autorisierte Quittung                                                    | In beiden Übersichten enthalten |
+| Frontend-Routen      | /, /quiz, /quiz/sync/:docId, /session/:code/(host/present/vote/pair), /host-recovery, /join/:code, /feedback, /admin, /help, /news-archive, /legal | FE_ROUTES mit denselben Hauptpfaden                                                              | ✓ gleich                        |
+| DB-Modelle           | erDiagram inkl. SessionFeedback, Platform/DailyStatistic, MOTD und Audit-Snapshots                                                                 | `prisma/schema.prisma` inkl. gleicher Modelle                                                    | ✓                               |
+| Frontend-Komponenten | Detailliertere Feature-Hierarchie                                                                                                                  | Kompaktere Architekturübersicht                                                                  | ⚠️ Vereinfacht (siehe 2.1)      |
 
 ### 2.1 Fehlende Komponenten in architecture-overview.md
 
@@ -75,7 +79,7 @@ Da beide Dateien als Living Documentation dienen, sollte architecture-overview.m
 | Handbuch-Kapitel                      | In Diagrammen abgebildet                                                                                                                                                                           |
 | ------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **§2 Technologie-Stack**              | Angular, tRPC, PostgreSQL/Prisma, Redis, Yjs – in architecture-overview + diagrams.md ✓                                                                                                            |
-| **§3.1 Local-First & Zero-Knowledge** | Quiz-Sammlung lokal (Yjs/IndexedDB); Session-Kopie (quiz.upload) in Dozent-Sequenz ✓                                                                                                               |
+| **§3.1 Local-First & Zero-Knowledge** | Entwurf und Sammlung lokal, Live-Kopie und Startquittung gemeinsam gespeichert                                                                                                                     |
 | **§3.2 End-to-End Typsicherheit**     | tRPC Router, httpBatchLink/wsLink, Path-Alias @arsnova/api – in Frontend-Services und System-Architektur ✓                                                                                         |
 | **§3.3 Security & Data-Stripping**    | QuestionStudentDTO ohne isCorrect, QuestionRevealedDTO mit isCorrect; Sicherheits-Diagramm in architecture-overview ✓                                                                              |
 | **§3.4 Optionale Host-Inferenz**      | diagrams.md §1.3 und architecture-overview „Wortwolke und Moderationshilfe“ ✓                                                                                                                      |
@@ -111,7 +115,7 @@ Da beide Dateien als Living Documentation dienen, sollte architecture-overview.m
 
 ### Epic 2: Session-Start & Steuerung
 
-- quiz.upload + session.create in Dozent-Sequenz ✓
+- Vorbereiteter Start über `session.create` und gesonderter Eintritt im gebundenen Raum
 - QR-Code (2.1b) – QrCodeComponent im Beamer-Diagramm ✓
 - Lobby (2.2) – LobbyComponent + onParticipantJoined ✓
 - Data-Stripping (2.4) – QuestionStudentDTO/QuestionRevealedDTO in allen relevanten Diagrammen ✓
@@ -136,7 +140,7 @@ Da beide Dateien als Living Documentation dienen, sollte architecture-overview.m
 ### Epic 5: Gamification
 
 - Sound/Musik (5.1, 5.3) – In Prisma-Schema (enableSoundEffects, backgroundMusic), nicht in Diagrammen dargestellt ⚠️ (akzeptabel, da clientseitig)
-- Scorecard (5.6) – ScorecardComponent + PersonalScorecardDTO + onPersonalResult ✓
+- Scorecard (5.6) über `session.getPersonalScorecard`, Endergebnis über `session.getPersonalResult`
 - Emoji (5.8) – EmojiBarComponent, EmojiOverlayComponent ✓
 - Motivation (5.7) – MotivationMessageComponent ✓
 
@@ -261,9 +265,9 @@ Story 0.4: Das **ServerStatusWidget** ist in diagrams.md (App-Shell / Shared) ab
 
 ## 8. Zusammenfassung
 
-### 8.1 Repo-weiter Mermaid-Audit und Doku-Abgleich
+### 8.1 Historischer Mermaid-Audit und Doku-Abgleich vor Phase 0a
 
-Der repo-weite Mermaid-Render-Audit vom 2026-05-30 bleibt die letzte vollständige `mmdc`-Render-Prüfung. Am 2026-08-20 wurden Wortwolke, Moderationskompass und optionale Inferenzpfade (Stories **1.14 / 1.14a / 1.14b**, **8.9a–8.9c**) nachgeführt. Am 2026-09-10 kam ProductFeedback (Epic 12). Am **2026-09-21** wurden Epic #405, Host-Recovery, Q&A nach `FINISHED` und das MOTD-Gating des Update-Banners in Diagrammen und Fachdokus nachgezogen. Prisma-Felder `QaQuestion.nlpStatus` / `nlpCategory` sind in den ER-Diagrammen sichtbar; 8.9c bleibt ephemer. Es gab **keinen** neuen `mmdc`-Render-Audit. Zusätzlich zu `docs/diagrams/*` wurden alle weiteren Markdown-Dateien mit Mermaid-Blöcken geprüft:
+Der repo-weite Mermaid-Render-Audit vom 2026-05-30 war eine vollständige `mmdc`-Render-Prüfung. Am 2026-08-20 wurden Wortwolke, Moderationskompass und optionale Inferenzpfade (Stories **1.14 / 1.14a / 1.14b**, **8.9a–8.9c**) nachgeführt. Am 2026-09-10 kam ProductFeedback (Epic 12). Am **2026-09-21** wurden Epic #405, Host-Recovery, Q&A nach `FINISHED` und das MOTD-Gating des Update-Banners in Diagrammen und Fachdokus nachgezogen. Prisma-Felder `QaQuestion.nlpStatus` / `nlpCategory` sind in den ER-Diagrammen sichtbar; 8.9c bleibt ephemer. Es gab **keinen** neuen `mmdc`-Render-Audit. Zusätzlich zu `docs/diagrams/*` wurden alle weiteren Markdown-Dateien mit Mermaid-Blöcken geprüft:
 
 | Datei                                              | Ergebnis                                                                                                                                 |
 | -------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
@@ -282,7 +286,7 @@ Der repo-weite Mermaid-Render-Audit vom 2026-05-30 bleibt die letzte vollständi
 | `docs/praktikum/HANDOUT-TAGESREKORD-KI-AGENT.md`   | Tagesrekord-Sequenzen auf `footerBundle`/`stats`-Trennung und dynamisches Chart-Lazy-Loading aktualisiert                                |
 | `docs/architecture/quiz-library-sync.md`           | Geprüft; keine fachliche Änderung nötig                                                                                                  |
 
-Technische Plausibilitätschecks: Mermaid-Fences balanciert; alle 26 Prisma-Modelle erscheinen in den zentralen ER-Diagrammen; alle `appRouter`-Keys (`health`, `quiz`, `session`, `vote`, `qa`, `quickFeedback`, `wordCloud`, `admin`, `motd`, `productFeedback`) sind in Diagramm-/Onboarding-Doku abgebildet. Inventar 2026-09-21: **87 Mermaid-Blöcke in 17 Markdown-Dateien**. Der letzte vollständige Render-Audit vom 2026-05-30 hat damals 68 Blöcke aus 11 Dateien mit `mmdc 11.15.0` geprüft. 2026-08-20 und 2026-09-10 waren fachliche Nachzüge ohne neuen `mmdc`-Lauf; 2026-09-21 ebenfalls nur Fence- und Inhaltsabgleich.
+Die ER-Diagramme zeigen eine Auswahl. Die vollständigen Schlüssel, Indizes, Löschregeln und Hilfstabellen für Wiederholung und Audit stehen in Prisma und den SQL-Migrationen.
 
 | Aspekt                                     | Bewertung                                                                                                                                                                                                |
 | ------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -293,4 +297,4 @@ Technische Plausibilitätschecks: Mermaid-Fences balanciert; alle 26 Prisma-Mode
 | **Zod-Schemas ↔ Prisma**                   | ✓ Alle Enums synchron, Input-Schemas spiegeln Modelle korrekt                                                                                                                                            |
 | **Diagramme ↔ Code**                       | ✓ Kernpfad (Router, DB, WS, Yjs, Frontend-Routen) plus optionale spaCy-/NLP-/Summary-Pfade                                                                                                               |
 
-**Gesamtbewertung:** Die Diagramme sind intern konsistent und decken Handbook sowie Backlog umfassend ab. Die architecture-overview.md ist als vereinfachte Übersicht gekennzeichnet. Der `PAUSED`-Status ist dort als zustandserhaltende Host-Unterbrechung berücksichtigt. **Epic #405:** Host-Recovery, absolute Fristen und Q&A nach `FINISHED` in diagrams.md, architecture-overview und [session-lifecycle.md](../features/session-lifecycle.md). **MOTD/Update:** [motd.md](../features/motd.md), ADR-0023. **Server-Status (0.4):** [server-status-widget.md](../features/server-status-widget.md). **Numerische Schätzfrage (1.2d):** [numeric-estimate.md](../features/numeric-estimate.md). **Wortwolke / Kompass (1.14 / 8.9):** [moderation-compass.md](../features/moderation-compass.md), [word-cloud-spacy.md](../features/word-cloud-spacy.md), [qa-nlp-moderation.md](../features/qa-nlp-moderation.md), [qa-summary.md](../features/qa-summary.md). **Produktfeedback (Epic 12):** [product-feedback.md](../features/product-feedback.md). Team-Ranking: [team-mode.md](../features/team-mode.md). PR #420 bleibt konfliktbehaftet und wird nicht gemergt.
+**Einordnung** · Die Diagramme ergänzen die [technische Übergabe](../implementation/PHASE-0A-UEBERGABE.md). Die Freigabe für den Betrieb und die fachliche Abzeichnung stehen aus.

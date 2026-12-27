@@ -48,6 +48,8 @@ Die Plattform nutzt einen modernen Full-Stack. Für unser Feature müssen wir fa
 
 ```mermaid
 erDiagram
+  accTitle: Datenmodell für Tagesrekorde
+  accDescr: Tageswerte und der plattformweite Höchstwert werden getrennt gespeichert. Pro Kalendertag gibt es einen eindeutigen Eintrag.
     PlatformStatistic {
         String id PK
         Int maxParticipantsSingleSession
@@ -73,6 +75,8 @@ erDiagram
 
 ```mermaid
 sequenceDiagram
+  accTitle: Tagesrekord beim Beitritt aktualisieren
+  accDescr: Beim Beitritt wird die Teilnehmerzahl der Sitzung mit den bisherigen Höchstwerten verglichen.
     actor S as Studierender (Client)
     participant API as Backend (tRPC)
     participant DB as Prisma (PostgreSQL)
@@ -102,6 +106,8 @@ sequenceDiagram
 
 ```mermaid
 sequenceDiagram
+  accTitle: Statusanzeige und Tagesrekorde laden
+  accDescr: Das Widget erhält den Dienststatus über den kompakten Abruf und lädt die Statistik für die grafische Darstellung separat.
     actor U as User
     participant W as StatusWidget (Footer)
     participant FooterAPI as Backend (health.footerBundle)

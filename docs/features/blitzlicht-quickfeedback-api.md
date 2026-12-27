@@ -118,6 +118,8 @@ Tempo ist nach [ADR-0029](../architecture/decisions/0029-tempo-as-predefined-bli
 ```mermaid
 %%{init: {'flowchart': {'curve': 'basis', 'nodeSpacing': 56, 'rankSpacing': 88, 'padding': 16}}}%%
 flowchart LR
+  accTitle: Zustände einer Blitzlichtrunde
+  accDescr: Der Host steuert die Runde in Redis. Teilnehmende stimmen ab und erhalten Aktualisierungen. Rundenende und Sitzungsende haben getrennte Folgen.
   subgraph Host
     H1[create / changeType / setQuestion]
     H2[toggleLock]

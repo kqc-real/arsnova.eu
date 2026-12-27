@@ -223,6 +223,8 @@ Namensmodus, `nicknameThemeValue` und `teamCountValue` kommen weiterhin aus dem 
 
 ```mermaid
 graph TD
+  accTitle: Gemeinsame Komponenten der Stilwahl
+  accDescr: Die Startseite öffnet die Einstellungen. Der Dialog verwendet die Stilverwaltung und speichert die Auswahl lokal.
     HC["HomeComponent<br/>features/home"]
     PTC["PresetToastComponent<br/>shared/preset-toast"]
     TPS["ThemePresetService<br/>core/theme-preset.service"]
@@ -258,6 +260,8 @@ graph TD
 
 ```mermaid
 flowchart TD
+  accTitle: Stil wählen und anpassen
+  accDescr: Nach der Wahl zwischen seriöser und spielerischer Darstellung lassen sich Optionen setzen, zurücksetzen oder speichern.
     A["Startseite öffnen"] --> B{"Preset wählen<br/>(Header-Toggle)"}
     B -->|Seriös| C["Preset: Seriös geladen"]
     B -->|Spielerisch| D["Preset: Spielerisch geladen"]

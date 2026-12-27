@@ -1,13 +1,11 @@
 # Bonus-Codes (Story 4.6)
 
 > **Zielgruppe:** Product Owner, Entwickler  
-> **Stand:** 2026-05-30 (Abgleich mit `session.ts` `nextQuestion` / `session.end`, `generateBonusTokens`, Peer-Instruction-Wettbewerbswertung, `getPersonalResult`, `getBonusTokens`, `sessionCleanup.ts`)
+> **Aktualisiert am 27. Dezember 2026.** [Durchläufe im isolierten Vertrag von Phase 0a](../implementation/phase-0a/DURCHLAEUFE.md) und Altvertrag.
 
 ## Konzept
 
-Dozenten können für ein Quiz festlegen, dass die **besten Teilnehmenden automatisch
-einen Bonus-Code** erhalten. Der Code wird **nach `FINISHED`** generiert und ist ein
-kryptografisch sicherer Token im Format `BNS-XXXX-XXXX`.
+Lehrende können für ein Quiz Bonus-Codes im Format `BNS-XXXX-XXXX` aktivieren. Bei Abschluss eines eigenen gebundenen Durchlaufs hält PostgreSQL die endgültige Entscheidung in `QuizRun.awardState` fest. Ein Widerruf, eine leere Liste oder ein späteres Quiz im selben Raum lösen keine zweite Vergabe aus. Im Altvertrag gilt die bisherige Vergabe je Session.
 
 Studierende können den Code **freiwillig per E-Mail** beim Dozenten einreichen, um
 Bonuspunkte zu erhalten. Solange sie das nicht tun, bleibt ihre Identität gewahrt
@@ -21,8 +19,7 @@ Bonuspunkte zu erhalten. Solange sie das nicht tun, bleibt ihre Identität gewah
 | ------------------ | ----------------- | ------------ | -------------------- |
 | Anzahl Bonus-Codes | `bonusTokenCount` | 1 – 50       | `null` (deaktiviert) |
 
-Der Wert `bonusTokenCount` liegt im **Quiz** (Editor / Yjs-Local-First) und wird mit
-**`quiz.upload`** auf dem Server persistiert. Ohne positiven Wert werden keine Codes vergeben.
+Der Wert `bonusTokenCount` liegt im Quiz und wird beim vorbereiteten Start mit der Live-Kopie übernommen. Ohne positiven Wert werden keine Codes vergeben.
 
 ---
 
@@ -30,6 +27,8 @@ Der Wert `bonusTokenCount` liegt im **Quiz** (Editor / Yjs-Local-First) und wird
 
 ```mermaid
 sequenceDiagram
+  accTitle: Bonusentscheidung und berechtigter Abruf
+  accDescr: Beim Abschluss eines gebundenen Laufs schreibt die Datenbank die Entscheidung fest. Der Host erhält die Liste und jede berechtigte Person ihren eigenen Code.
   actor Dozent
   actor Teilnehmer
   participant Editor as Quiz-Editor / Yjs
@@ -37,31 +36,21 @@ sequenceDiagram
   participant DB as PostgreSQL
 
   Dozent ->> Editor: bonusTokenCount z. B. 5 setzen
-  Note over Editor,DB: Wert liegt im Quiz, Serverkopie bei quiz.upload
+  Note over Editor,DB: Die Live-Kopie übernimmt die Konfiguration
 
   Note over BE: Session läuft …
 
-  alt Quiz erschöpft
-    Dozent ->> BE: session.nextQuestion
-    BE ->> BE: nächster Index >= Fragenanzahl
-    BE ->> DB: Session status FINISHED, endedAt
-    BE ->> BE: generateBonusTokens()
-  else Manuell beenden
-    Dozent ->> BE: session.end
-    BE ->> DB: Session status FINISHED, endedAt
-    BE ->> BE: generateBonusTokens() (no-op wenn letzte Frage noch nicht erreicht)
+  Dozent ->> BE: Quiz abschließen
+  alt Gebundener Durchlauf
+    BE ->> DB: Lauf unter Sperre beenden
+    DB ->> DB: Effektive Stimmen je Frage und Rang festhalten
+    DB ->> DB: OPEN einmalig zu ISSUED oder NONE
+  else Altvertrag
+    BE ->> BE: generateBonusTokens für die Session
   end
-
-  BE ->> DB: vote.findMany(sessionId, round in [1, 2])
-  DB -->> BE: Votes
-  BE ->> BE: Effektive Wettbewerbs-Votes: Runde 2 ersetzt Runde 1 je Frage
-  BE ->> BE: Ranking Top X, nur Score > 0
-  BE ->> DB: bonusToken.createMany
-
-  Dozent ->> BE: session.getBonusTokens
-  BE -->> Dozent: BonusTokenListDTO
-
-  Teilnehmer ->> BE: session.getPersonalResult (code, participantId)
+  Dozent ->> BE: session.getBonusTokens mit Host-Nachweis
+  BE -->> Dozent: Berechtigte Liste
+  Teilnehmer ->> BE: session.getPersonalResult mit Teilnahmenachweis
   BE -->> Teilnehmer: totalScore, rank, bonusToken oder null
 ```
 
@@ -71,30 +60,29 @@ sequenceDiagram
 
 ```mermaid
 flowchart TD
-  S(( )) --> CHECK{"bonusTokenCount konfiguriert?"}
-  CHECK -- "[null oder 0]" --> STOP(( ))
-  CHECK -- "[1..50]" --> DUP{"Tokens bereits vorhanden?"}
-  DUP -- "[ja]" --> STOP
-  DUP -- "[nein]" --> LAST{"letzte Frage erreicht?"}
-  LAST -- "[nein]" --> STOP
-  LAST -- "[ja]" --> LOAD["Alle Votes der Session laden (Runden 1 und 2)"]
-  LOAD --> EFFECTIVE["Effektive Votes bilden:<br/>Runde 2 ersetzt Runde 1 je Frage"]
+  accTitle: Von wirksamen Stimmen zur Bonusvergabe
+  accDescr: Bei offener Entscheidung bestimmt die Wertung die Rangfolge. Ein positiver Anspruch ergibt Codes, andernfalls wird die Nullvergabe festgeschrieben.
+  S(( )) --> DUP{"Vergabe noch offen?"}
+  DUP -->|Nein| STOP[Entscheidung beibehalten]
+  DUP -->|Ja| LOAD["Laufteilnahmen und Stimmen laden"]
+  LOAD --> EFFECTIVE["Je Frage Runde 2 bei vorhandenen Abgaben, sonst Runde 1"]
   EFFECTIVE --> AGG["Pro Teilnehmer summieren: totalScore, totalResponseTimeMs"]
   AGG --> SORT["Sortieren: Score absteigend, bei Gleichstand Antwortzeit aufsteigend"]
-  SORT --> FILTER["Teilnehmer mit 0 Punkten ausschließen"]
-  FILTER --> SLICE["Top X Einträge auswählen (slice)"]
-  SLICE --> GEN["Pro Eintrag: BNS-Code (randomBytes(8) für 8 Zeichen)"]
-  GEN --> SAVE["bonusToken.createMany()"]
-  SAVE --> E(( ))
+  SORT --> CHECK{"Bonus aktiv und letzte Frage erreicht?"}
+  CHECK -->|Nein| NONE["NONE festschreiben"]
+  CHECK -->|Ja| FILTER{"Positive Punktzahl vorhanden?"}
+  FILTER -->|Nein| NONE
+  FILTER -->|Ja| SLICE["Berechtigte bis zur Obergrenze auswählen"]
+  SLICE --> SAVE["Codes anlegen und ISSUED festschreiben"]
 ```
 
-| Schritt             | Detail                                                                                                       |
-| ------------------- | ------------------------------------------------------------------------------------------------------------ |
-| Score-Summe         | Alle `vote.score`-Werte eines Teilnehmers werden addiert                                                     |
-| 0-Punkte-Ausschluss | Teilnehmer mit insgesamt 0 Punkten erhalten keinen Bonus                                                     |
-| Peer Instruction    | Wenn es für eine Frage Runde 2 gibt, zählt Runde 2 statt Runde 1                                             |
-| Tiebreaker          | Bei gleichem Score: **kleinere** `totalResponseTimeMs` (schneller) zuerst; Runde-2-Zeiten zählen dafür nicht |
-| Idempotenz          | Bereits vorhandene Tokens verhindern doppelte Generierung                                                    |
+| Schritt                        | Detail                                                                               |
+| ------------------------------ | ------------------------------------------------------------------------------------ |
+| Score-Summe                    | Summe der wirksamen Stimmen einer Teilnahme im jeweiligen Lauf                       |
+| 0-Punkte-Ausschluss            | Teilnehmer mit insgesamt 0 Punkten erhalten keinen Bonus                             |
+| Peer Instruction               | Sobald eine Abgabe in Runde 2 vorliegt, zählt für diese Frage bei allen nur Runde 2. |
+| Gleichstand im gebundenen Lauf | Summe der Antwortzeiten wirksamer positiver Stimmen aus Runde 1, dann Teilnehmer-ID  |
+| Wiederholung                   | `NONE` und `ISSUED` sind endgültig. Das Ablaufdiagramm zeigt Vertrag 1.              |
 
 ---
 
@@ -104,12 +92,12 @@ flowchart TD
 BNS-A3F7-K2M9
 ```
 
-| Eigenschaft | Wert                                                         |
-| ----------- | ------------------------------------------------------------ |
-| Prefix      | `BNS-`                                                       |
-| Zeichenraum | `ABCDEFGHJKLMNPQRSTUVWXYZ23456789` (ohne O, 0, I, 1, L)      |
-| Länge       | 4 + 4 Zeichen (durch Bindestrich getrennt)                   |
-| Entropie    | `crypto.randomBytes(8)` für die 8 Positionswahl (Charset 32) |
+| Eigenschaft | Wert                                                                                 |
+| ----------- | ------------------------------------------------------------------------------------ |
+| Prefix      | `BNS-`                                                                               |
+| Zeichenraum | `ABCDEFGHJKLMNPQRSTUVWXYZ23456789`                                                   |
+| Länge       | 4 + 4 Zeichen (durch Bindestrich getrennt)                                           |
+| Erzeugung   | In gebundenen Läufen durch PostgreSQL beim Abschluss, im Altvertrag durch den Server |
 
 ---
 
@@ -117,6 +105,8 @@ BNS-A3F7-K2M9
 
 ```mermaid
 classDiagram
+  accTitle: Bezüge eines Bonuscodes
+  accDescr: Ein Code hält den damaligen Rang, Quiznamen und das Pseudonym fest. Er kann einer Sitzung, einer Teilnahme und einem Durchlauf zugeordnet sein.
   class Quiz {
     +String id
     +String name
@@ -135,7 +125,14 @@ classDiagram
     +String nickname
   }
 
+  class QuizRun {
+    +String id
+    +String awardState
+    +DateTime endedAt
+  }
   class BonusToken {
+    +String quizRunId
+    +DateTime revokedAt
     +String id
     +String token
     +String nickname
@@ -145,16 +142,18 @@ classDiagram
     +DateTime generatedAt
   }
 
-  Quiz "1" --> "*" Session : sessions
+  Quiz "0..1" --> "*" Session : aktuelles Quiz
+  Quiz "1" --> "*" QuizRun : Live-Kopie
+  Session "1" --> "*" QuizRun : Durchläufe
+  QuizRun "0..1" --> "*" BonusToken : Vergabe
   Session "1" --> "*" Participant : participants
-  Session "1" --> "*" BonusToken : bonusTokens
-  Participant "1" --> "*" BonusToken : bonusTokens
+  Session "0..1" --> "*" BonusToken : Bezug
+  Participant "0..1" --> "*" BonusToken : Bezug
 ```
 
 `nickname` und `quizName` im BonusToken sind **Snapshots** – sie werden zum
 Generierungszeitpunkt eingefroren und bleiben unverändert, solange die Token-Zeile existiert.
-Bei endgültiger Session-Löschung werden BonusTokens per Cascade entfernt; der Purge wartet deshalb
-auf die Token-Retention.
+Bei regulärer Bereinigung eines gebundenen Durchlaufs können Bezüge zu Raum, Teilnahme und Lauf entfallen. Die getrennte technische Frist von 90 Tagen verlängert den regulären Zugriff von 14 Tagen ab Abschluss nicht. Für Löschaufträge und Holds gelten die [Regeln des Lebenszyklus](session-lifecycle.md#isolierte-durchläufe-der-phase-0a).
 
 ---
 
@@ -164,15 +163,17 @@ auf die Token-Retention.
 
 ```mermaid
 stateDiagram-v2
+  accTitle: Bonus in der persönlichen Ansicht
+  accDescr: Nach dem Abschluss erscheint ein Code bei berechtigter Vergabe. Andere Personen sehen keinen Bonusbereich.
   direction LR
 
   [*] --> SessionLäuft
-  SessionLäuft --> Ergebnis : status = FINISHED
+    SessionLäuft --> Ergebnis : Lauf oder Session abgeschlossen
 
   state Ergebnis {
     [*] --> Prüfen
-    Prüfen --> CodeAnzeigen : Teilnehmer in Top X
-    Prüfen --> KeinCode : Teilnehmer nicht in Top X
+        Prüfen --> CodeAnzeigen : Berechtigt und Code gültig
+        Prüfen --> KeinCode : Keine Vergabe oder widerrufen
   }
 
   note right of CodeAnzeigen
@@ -207,41 +208,31 @@ Dazu ein **CSV-Export-Button** (Dateiname: `bonus-codes-{SESSION-CODE}.csv`).
 
 ```mermaid
 stateDiagram-v2
+  accTitle: Endgültige Entscheidung im Durchlauf
+  accDescr: Eine offene Entscheidung wird beim Abschluss zur Vergabe oder Nullvergabe. Widerruf und Fristablauf erlauben keine zweite Vergabe.
   direction TB
 
-  [*] --> Konfiguriert : Quiz mit bonusTokenCount gespeichert
-
-  state "Session aktiv" as active {
-    [*] --> Läuft
-    Läuft : Noch keine Tokens vorhanden
-  }
-
-  Konfiguriert --> active : session.create()
-  active --> Generiert : status = FINISHED, generateBonusTokens()
-  Generiert --> Abrufbar : getBonusTokens / getPersonalResult
-
-  Abrufbar --> Gelöscht : Token-Cleanup > 90 Tage, danach Session-Purge möglich
-  Gelöscht --> [*]
-
-  note right of Generiert
-    Tokens in DB persistiert
-    Dozent und Teilnehmer können abrufen
-  end note
-
-  note right of Gelöscht
-    cleanupExpiredBonusTokens nach 90 Tagen
-    Session-Purge wartet auf Retention-Freigabe
-  end note
+    [*] --> OPEN : Gebundener Lauf
+    OPEN --> NONE : Abschluss ohne Vergabe
+    OPEN --> ISSUED : Abschluss mit Vergabe
+    ISSUED --> Verfügbar : Berechtigt und innerhalb der Frist
+    Verfügbar --> Gesperrt : Widerruf oder Fristende
+    ISSUED --> Gesperrt : Zugriff entzogen
+    Gesperrt --> [*] : Bereinigung nach Schutzprüfung
+    NONE --> [*]
+    note right of ISSUED
+        Der Vergabestatus bleibt endgültig,
+        auch wenn der letzte Code entfällt.
+    end note
 ```
 
-| Phase          | Zeitpunkt                                                                                                | Tokens vorhanden?            |
-| -------------- | -------------------------------------------------------------------------------------------------------- | ---------------------------- |
-| Quiz erstellt  | Konfiguration (lokal + Upload)                                                                           | Nein                         |
-| Session läuft  | bis FINISHED                                                                                             | Nein                         |
-| Session endet  | FINISHED (`nextQuestion` oder `end`)                                                                     | Ja (generiert)               |
-| Ergebnis-Phase | FINISHED, Abruf möglich                                                                                  | Ja                           |
-| Session-Purge  | beendete Sessions > 24 h, kein `legalHoldUntil` in der Zukunft und keine frischen Bonus-Tokens/Feedbacks | erst nach Retention-Freigabe |
-| Token-Cleanup  | `generatedAt` älter als 90 Tage                                                                          | deleteMany                   |
+| Phase                | Zeitpunkt                                       | Tokens vorhanden?              |
+| -------------------- | ----------------------------------------------- | ------------------------------ |
+| Vorbereitung         | Konfiguration im Quiz                           | Offen                          |
+| Abschluss            | Wertung des Laufs festgeschrieben               | ISSUED oder NONE               |
+| Nachbereitung        | 14 Tage ab Ende des Laufs bei gültigem Nachweis | Gültige Codes abrufbar         |
+| Reguläre Bereinigung | Fristen und Schutz prüfen, Bezüge lösen         | Keine erneute Vergabe          |
+| Token-Cleanup        | `generatedAt` älter als 90 Tage                 | Bereinigung gemäß Schutzregeln |
 
 ---
 
@@ -254,12 +245,14 @@ und realer Person erfolgt ausschließlich durch den Studierenden selbst.
 
 ```mermaid
 sequenceDiagram
+  accTitle: Pseudonym während des Quiz
+  accDescr: Die Person stimmt im Quiz ab. Die Lehrperson sieht die Rangliste unter den verwendeten Pseudonymen.
   actor S as Studentin
   participant App as :arsnova.eu
   actor D as Dozent
 
   App ->> S: Pseudonym zuweisen
-  S ->> App: Antworten abgeben
+  S ->> App: Antworten im eigenen Durchlauf abgeben
   App ->> D: Leaderboard anzeigen
 ```
 
@@ -271,15 +264,17 @@ sequenceDiagram
 
 ```mermaid
 sequenceDiagram
+  accTitle: Verteilung der Codes bei Abschluss
+  accDescr: Die App zeigt einer berechtigten Person ihren eigenen Code und der Lehrperson die freigegebene Tabelle dieses Durchlaufs.
   actor S as Studentin
   participant App as :arsnova.eu
   actor D as Dozent
 
-  App ->> App: generateBonusTokens()
+  App ->> App: Abschluss und endgültige Bonusentscheidung je Lauf
 
   App ->> S: Dein Code: BNS-A3F7-K2M9
 
-  App ->> D: Bonus-Tabelle mit allen Codes
+  App ->> D: Freigegebene Tabelle für diesen Durchlauf
 ```
 
 > **Dozent kennt:** Pseudonym-Code-Zuordnung (z. B. "Marie Curie" = BNS-A3F7-K2M9).
@@ -290,12 +285,14 @@ sequenceDiagram
 
 ```mermaid
 sequenceDiagram
+  accTitle: Freiwillige Einreichung eines Bonuscodes
+  accDescr: Die Person reicht den Code außerhalb der App ein. Die Lehrperson prüft seine Gültigkeit in der berechtigten Historie.
   actor S as Studentin
   actor D as Dozent
 
   S -->> D: E-Mail mit BNS-Code
 
-  D ->> D: Code in Tabelle verifizieren
+  D ->> D: Gültigkeit in der berechtigten Quizhistorie prüfen
 ```
 
 > **Erst jetzt** kann der Dozent Code und reale Person verknüpfen.
@@ -315,6 +312,8 @@ sequenceDiagram
 
 ```mermaid
 flowchart TD
+  accTitle: Personenbezug bei der Einreichung
+  accDescr: Die freiwillige Einreichung kann Pseudonym und Person gegenüber der Lehrperson verbinden. Der Ablauf sieht dafür kein Nutzerkonto vor.
   A{"Wer kann Code\nund Identität\nverknüpfen?"}
 
   A --> S["Studierende"]
@@ -325,42 +324,43 @@ flowchart TD
   E1 -- "[nein]" --> ANON["Anonym"]
   E1 -- "[ja]" --> KNOWN["Dozent kennt\nZuordnung"]
 
-  APP --> NEIN["Nicht möglich:\nkein Login,\nkein Tracking"]
+  APP --> NEIN["Für die Teilnahme wird kein Konto benötigt"]
 
-  DRITTE --> NEIN2["Nicht möglich:\nCode nicht\nerratbar"]
+  DRITTE --> NEIN2["Keine öffentliche Zuordnung von Code und Person"]
 ```
 
-| Eigenschaft              | Garantie                                                                                                                                        |
-| ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Keine Login-Pflicht**  | Teilnahme ohne Account möglich                                                                                                                  |
-| **Pseudonym statt Name** | Teilnehmende wählen aus Nickname-Theme, frei oder Anonym (je nach Session)                                                                      |
-| **Kein Tracking**        | Keine sessionübergreifende Wiedererkennung                                                                                                      |
-| **Freiwilligkeit**       | Einreichung ist optional, Nicht-Einreichung hat keinen Nachteil in der App                                                                      |
-| **Code-Sicherheit**      | Kryptografisch sicher (`randomBytes(8)` für die Zeichenwahl), nicht erratbar                                                                    |
-| **Zeitlich begrenzt**    | BonusToken > 90 Tage (`cleanupExpiredBonusTokens`); Session-Purge frühestens nach 24 h, blockiert durch frische Tokens/Feedbacks und Legal Hold |
+| Eigenschaft              | Garantie                                                                   |
+| ------------------------ | -------------------------------------------------------------------------- |
+| **Keine Login-Pflicht**  | Teilnahme ohne Account möglich                                             |
+| **Pseudonym statt Name** | Teilnehmende wählen aus Nickname-Theme, frei oder Anonym (je nach Session) |
+| **Kein Tracking**        | Keine sessionübergreifende Wiedererkennung                                 |
+| **Freiwilligkeit**       | Einreichung ist optional, Nicht-Einreichung hat keinen Nachteil in der App |
+| **Gültigkeit**           | Berechtigungen und Widerruf werden beim Abruf der Historie geprüft.        |
+| **Zeitlich begrenzt**    | Nachbereitung und technische Aufbewahrung haben getrennte Fristen.         |
 
 ---
 
 ## tRPC-Endpunkte
 
-| Endpunkt                    | Typ   | Zugriff    | Beschreibung                                            |
-| --------------------------- | ----- | ---------- | ------------------------------------------------------- |
-| `session.getBonusTokens`    | Query | Dozent     | Liste aller Tokens einer Session                        |
-| `session.getPersonalResult` | Query | Teilnehmer | Eigener Score, Rang und ggf. Token (nur bei `FINISHED`) |
-| `session.getExportData`     | Query | Dozent     | Session-Export inkl. Bonus-Tokens                       |
+| Endpunkt                        | Typ   | Zugriff   | Beschreibung                                                   |
+| ------------------------------- | ----- | --------- | -------------------------------------------------------------- |
+| `session.getBonusTokens`        | Query | Host      | Liste der gültigen Codes im zulässigen Kontext                 |
+| `session.getBonusTokensForQuiz` | Query | Sammlung  | Berechtigte Historie mit Seiten zu je höchstens 25 Durchläufen |
+| `session.getPersonalResult`     | Query | Teilnahme | Eigenes Endergebnis und ggf. gültiger Code nach Abschluss      |
+| `session.getExportData`         | Query | Host      | Freigegebene Ergebnisdaten mit optionalem Bonusanteil          |
 
 ---
 
 ## Relevante Dateien
 
-| Bereich                | Datei                                                                                                                                                 |
-| ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Zod-Schemas**        | `libs/shared-types/src/schemas.ts` (`BonusTokenEntryDTOSchema`, `BonusTokenListDTOSchema`)                                                            |
-| **Quiz-Konfiguration** | `libs/shared-types/src/schemas.ts` (`CreateQuizInputSchema.bonusTokenCount`)                                                                          |
-| **Token-Generierung**  | `apps/backend/src/routers/session.ts` (`generateBonusTokens`, `generateBonusCode`; Aufruf aus `session.end` und `nextQuestion` wenn keine Folgefrage) |
-| **Scoring**            | `apps/backend/src/lib/quizScoring.ts`                                                                                                                 |
-| **Prisma-Modell**      | `prisma/schema.prisma` (`model BonusToken`)                                                                                                           |
-| **Token-Cleanup**      | `apps/backend/src/lib/sessionCleanup.ts` (`cleanupExpiredBonusTokens`)                                                                                |
-| **Dozenten-Ansicht**   | `apps/frontend/src/app/features/session/session-host/`                                                                                                |
-| **Teilnehmer-Ansicht** | `apps/frontend/src/app/features/session/session-vote/`                                                                                                |
-| **Quiz-Editor**        | `apps/frontend/src/app/features/quiz/quiz-edit/`                                                                                                      |
+| Bereich                | Datei                                                                                                                                               |
+| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Zod-Schemas**        | `libs/shared-types/src/schemas.ts` (`BonusTokenEntryDTOSchema`, `BonusTokenListDTOSchema`)                                                          |
+| **Quiz-Konfiguration** | `libs/shared-types/src/schemas.ts` (`CreateQuizInputSchema.bonusTokenCount`)                                                                        |
+| **Token-Generierung**  | [Vergabe bei Laufabschluss](../../prisma/migrations/20261226210000_quiz_results/migration.sql), im Altvertrag `generateBonusTokens` in `session.ts` |
+| **Scoring**            | `apps/backend/src/lib/quizScoring.ts`                                                                                                               |
+| **Prisma-Modell**      | `prisma/schema.prisma` (`model BonusToken`)                                                                                                         |
+| **Token-Cleanup**      | `apps/backend/src/lib/sessionCleanup.ts` (`cleanupExpiredBonusTokens`)                                                                              |
+| **Dozenten-Ansicht**   | `apps/frontend/src/app/features/session/session-host/`                                                                                              |
+| **Teilnehmer-Ansicht** | `apps/frontend/src/app/features/session/session-vote/`                                                                                              |
+| **Quiz-Editor**        | `apps/frontend/src/app/features/quiz/quiz-edit/`                                                                                                    |

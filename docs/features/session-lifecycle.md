@@ -1,22 +1,26 @@
 # Absoluter Session-Lebenszyklus
 
-**Stand:** 2026-12-04 · Epic #405, Slices #407, #409 und #412; Host-Kanal nach `hostEnded`
+**Aktualisiert am 27. Dezember 2026** · Raumfrist, Host-Kanal nach `hostEnded` und [isolierte Durchläufe](#isolierte-durchläufe-der-phase-0a).
 
 ```mermaid
 stateDiagram-v2
+  accTitle: Raumende, Anschlussquiz und Nachbereitung
+  accDescr: Nach dem Quiz kann Q&A innerhalb der Frist offen bleiben. Ein zulässiges Anschlussquiz beginnt einen neuen Lauf. Geschützte Daten bleiben bis zur Freigabe erhalten.
     [*] --> LOBBY: session.create
-    LOBBY --> ACTIVE: startQa / erste Quizfrage
-    ACTIVE --> FINISHED: session.end oder expiresAt
-    state ACTIVE {
-        [*] --> QuizKanal
-        [*] --> QaKanal
-        QuizKanal --> QuizKanal: Fragezyklus
-        QaKanal --> QaKanal: Forum solange qaOpen
-    }
-    FINISHED --> QaNachEnde: qaOpen und qaClosesAt in der Zukunft
-    FINISHED --> Retention: Q&A geschlossen
-    QaNachEnde --> Retention: qaClosesAt oder expiresAt
-    Retention --> [*]: Purge nach Nachbereitung ohne Legal Hold
+    LOBBY --> ACTIVE: Quiz oder Kanal starten
+    ACTIVE --> FINISHED: Abschluss oder absolute Frist
+    FINISHED --> QaNachEnde: Q&A offen und Fristen gültig
+    FINISHED --> LOBBY: Zulässiges Anschlussquiz vor expiresAt
+    QaNachEnde --> LOBBY: Zulässiges Anschlussquiz vor expiresAt
+    FINISHED --> Retention: Keine Live-Kanäle mehr
+    QaNachEnde --> Retention: Kanalende oder expiresAt
+    Retention --> Geschuetzt: Schutz aktiv
+    Geschuetzt --> Retention: Freigabe oder Ablauf
+    Retention --> [*]: Fällige Daten bereinigt
+    note right of FINISHED
+        Bei Vertrag 1 behält jeder abgeschlossene
+        Lauf sein eigenes Ende und seine Frist.
+    end note
 ```
 
 ## Fachlicher Vertrag
@@ -42,8 +46,7 @@ die PostgreSQL-Felder:
 
 Aktiv ist eine Session nur, solange `endedAt IS NULL` und die Datenbankzeit vor
 `expiresAt` liegt. Aktivität, Reload, Reconnect und Warnungsdialoge verschieben
-keine Frist. Nach `FINISHED`/`endedAt` bleiben Quiz, Abstimmung und Teams
-geschlossen. Ein noch offener Q&A-Kanal (`qaOpen`, `qaClosesAt` in der Zukunft)
+keine Frist. `FINISHED` beendet die laufende Quizphase. Ein zulässiges Anschlussquiz vor `expiresAt` beginnt eine neue Phase. Ein noch offener Q&A-Kanal (`qaOpen`, `qaClosesAt` in der Zukunft)
 erlaubt weiter Beitritt und Forenbeiträge bis zum früheren Zeitpunkt aus
 `qaClosesAt` und `expiresAt`. Dafür dürfen nur operative Zähler wie
 `nextParticipantNumber`, `participantRevision` und die Q&A-Bestandszähler

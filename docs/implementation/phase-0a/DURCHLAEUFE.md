@@ -1,6 +1,151 @@
 # Durchläufe im synchronen Quiz
 
-## Entwurf vor der Migration
+**Technischer Stand vom 27. Dezember 2026.** [PR #896](https://github.com/kqc-real/arsnova.eu/pull/896) bündelt die sieben Arbeitspakete. Die Anwendung und ihre Regressionstests wurden bei `a77fb036` auf der abhängigen Branchfolge geprüft. [Einzelkriterien](../PHASE-0A-IMPLEMENTATION-PLAN.md) · [Prüfergebnisse und Freigabegrenzen](../PHASE-0A-UEBERGABE.md#erneute-pruefung-aller-61-kriterien) · [Testaufbau](../../TESTING.md#freier-start-auf-zwei-apps-phase-0a)
+
+Der Raum behält seinen Code. Ein Durchlauf bezeichnet **ein konkretes Quiz in diesem Raum**. Die beiden Abstimmungsrunden bei Peer Instruction gehören zum selben Durchlauf. Q&A und Blitzlicht bleiben Raumkanäle. Die Beispiele für Vertrag 1 gelten für eigene, synchron vom Host gesteuerte Quiz im isolierten Testbetrieb (`OWN/SYNC/HOST`). Bei Vertrag 0 bleiben die bisherigen Raumbezüge maßgeblich.
+
+## 0a.1 und 0a.2 · Entwurf, Kopie und Sicherung
+
+Editor und Kindvorschau verwenden denselben Entwurf. Die Speicherantwort gilt für den angefragten Speicher, die Quiz-ID und die passende Revision. Eine abgewiesene Speicherung lässt die Eingaben bestehen. Bei Rechteentzug wird der Zugriff gesperrt. Die technische Probe verwendet neben dem lokalen Speicher einen simulierten Adapter. Reale Verlagsarbeitsbereiche folgen später.
+
+```mermaid
+flowchart TD
+  accTitle: Vom Quizentwurf zur lokalen Sammlung
+  accDescr: Editor und Vorschau teilen den Entwurf. Konflikte erhalten die Eingaben. Kopien bekommen neue IDs, Sicherungen bewahren fachliche IDs ohne private Historienrechte.
+    Open[Quiz bearbeiten] --> Draft[Gemeinsamer Entwurf für Editor und Vorschau]
+    Draft --> Save{Antwort passt zu Speicher und Fassung?}
+    Save -->|Ja| Confirm[Bestätigten Stand übernehmen]
+    Save -->|Konflikt| Keep[Entwurf behalten und Konflikt anzeigen]
+    Save -->|Verspätet nach Wechsel| Ignore[Aktuelle Eingaben unverändert lassen]
+    Copy[Import oder Duplikat] --> Fresh[Neue IDs für Quiz, Fragen, Antworten und Ziele]
+    Fresh --> Remap[Verweise auf die Kopie umstellen]
+    Restore[Sammlung wiederherstellen] --> Preserve[Fachliche IDs und Verweise erhalten]
+    Preserve --> Strip[Ohne Server-ID und privaten Historiennachweis]
+    Confirm --> Local[(Lokale Sammlung)]
+    Remap --> Local
+    Strip --> Local
+```
+
+Der [Geräteabgleich](../../architecture/quiz-library-sync.md) synchronisiert eine Sammlung. Eine neue Kopie und eine Wiederherstellung haben unterschiedliche Identitätsregeln. Der Nachweis für eine bestehende Historie ist separat geschützt.
+
+## 0a.3 · Start bei verlorener Antwort
+
+Die Liste und die Vorschau bereiten Auswahl, Reihenfolge, Zeitoptionen und Lernziele vor. Der Server validiert die Eingabe, bestimmt die Herkunft und behandelt den Start als zusammengehörigen Schreibvorgang. Eine spätere Änderung im Editor verändert die Live-Kopie nicht.
+
+```mermaid
+sequenceDiagram
+  accTitle: Wiederholung eines Starts nach Antwortverlust
+  accDescr: Nach verlorener Antwort prüft eine zweite App die identische autorisierte Anfrage und gibt die vorhandene Quittung zurück. Ein konkurrierender neuer Start wird abgewiesen.
+    actor H as Host
+    participant A as App A
+    participant DB as PostgreSQL
+    participant B as App B
+    H->>A: session.create mit FREE_QUIZ und operationId
+    A->>DB: Startkontext sperren und bestehenden Start prüfen
+    alt Neuer zulässiger Start
+        A->>DB: Live-Kopie, Raum und Quittung gemeinsam speichern
+        A--xH: Antwort geht verloren
+        H->>B: Dieselbe autorisierte Anfrage wiederholen
+        B->>DB: Auftrag, Inhalt, Hostzugang und Gültigkeit prüfen
+        B-->>H: Quittung für denselben Raum
+    else Konkurrierender neuer Start im belegten Kontext
+        A-->>H: Konflikt ohne zusätzliche Live-Kopie
+    end
+```
+
+`FreeQuizStartReplay` hält die zeitlich begrenzte Startquittung. Für das Anhängen an einen bestehenden Raum prüft `session.attachQuizToSession` zusätzlich die Hostberechtigung und die erwartete Lernkontextrevision. `SessionQuizAttachReplay` schützt die letzte Operation vor doppelter Übernahme.
+
+## 0a.4 · Eintritt und Wechsel
+
+```mermaid
+flowchart TB
+  accTitle: Vier Personen im Raum und drei im Quiz
+  accDescr: Zwei Personen antworten. Eine dritte kehrt ohne Stimme zurück. Die vierte nutzt nur Q&A. Das Ergebnis lautet zwei von drei. Das nächste Quiz hat eigene Teilnahmen.
+    Room[Raum mit vier Personen] --> QA[Q&A mit eigener Kanalfrist]
+    Room --> A[Quiz A]
+    A --> Join[session.enterQuizRun]
+    Join --> Members[Drei bestätigte Teilnahmen]
+    Members --> Vote[Zwei Personen antworten]
+    Members --> Retry[Eine Person tritt erneut ein und antwortet nicht]
+    Vote --> Result[Ergebnis von A mit zwei von drei]
+    Retry --> Result
+    Result --> Finish[Abschluss von A mit Teamstand und Wertung]
+    Finish -->|Zulässiger Anschluss| B[Quiz B mit eigener ID und höherer Sequenz]
+    B --> Entry[Eintritt in B bestätigen]
+    QA --> Only[Eine Person nutzt nur Q&A]
+```
+
+Ein erneuter Eintritt erzeugt keine zweite Zuordnung. Der zusammengesetzte Schlüssel von `QuizRunParticipant` ist `(quizRunId, participantId)`. Die gespeicherte Teamzuordnung des ersten Laufs bleibt beim Teamwechsel erhalten. Ein Erstbeitritt in B gewährt keine persönlichen Ergebnisse aus A. Die Durchlauf-ID dient der Zuordnung. Rechte werden separat auf dem Server geprüft.
+
+## 0a.5 · Zwei getrennte Ergebnisstände
+
+Die Anzeige auf dem Host zählt im gebundenen Quiz die bestätigten Teilnahmen des Durchlaufs. In der Lobby zeigt sie die Raumbelegung. Das gilt auch bei fehlender Antwort, Wiederanmeldung und Neuladen. Für eine Frage mit Zweitrundenabgaben zählt bei allen die zweite Runde für die Wettbewerbswertung. Ohne solche Abgaben bleibt die erste wirksam. Die Statistik weist beide Runden einzeln aus.
+
+```mermaid
+sequenceDiagram
+  accTitle: Verspätete Wortwolke beim Quizwechsel
+  accDescr: Die zweite App weist die alte Veröffentlichung von Palme zurück. Auf beiden Apps bleibt die aktuelle Wortwolke Eisberg sichtbar.
+    participant H as Host oder Präsentation
+    participant A as App A
+    participant B as App B
+    participant DB as PostgreSQL
+    participant R as Redis
+    H->>A: Wortwolke von B mit Lauf-ID und Frage
+    A->>DB: Raum sperren und Zuordnung prüfen
+    A->>R: Eisberg speichern
+    A->>DB: Sperre freigeben
+    H->>B: Verspätete Wortwolke Palme aus A
+    B->>DB: Raum sperren und aktuellen Lauf erneut lesen
+    B-->>H: CONFLICT bei fehlender oder alter ID oder fremder Frage
+    Note over A,R: Auf beiden Apps bleibt Eisberg sichtbar
+```
+
+Beim Abschluss schreibt PostgreSQL die endgültige Wertung und die Entscheidung `ISSUED` oder `NONE` fest. Eine leere Codeliste löst keine Neuvergabe aus. [Bonus und Widerruf](../../features/bonus-codes.md), [Teamwertung](../../features/team-mode.md), persönliche Ergebnisse, Freitext, Bewertung und Exporte folgen dem jeweiligen Durchlauf. Der Q&A-Anteil eines Exports richtet sich nach der Kanalfrist und der Freigabe der Beiträge.
+
+## 0a.6 · Nachbereitung und Wiederherstellung
+
+```mermaid
+flowchart TD
+  accTitle: Fristen, Löschschutz und Wiederherstellung
+  accDescr: Nach 14 Tagen prüft die Bereinigung den Schutz des Laufs. Eine ältere Sicherung bleibt bis zum vollständigen Abgleich mit der aktuellen Quelle gesperrt.
+    End[Abschluss von A] --> Limit[14 Tage Nachbereitung ab Ende von A]
+    Limit --> Check{Schutz oder ungeklärte Zuordnung?}
+    Check -->|Geschützt| Hold[Daten erhalten, Zugang nicht verlängern]
+    Check -->|Unklar| Review[Prüffall protokollieren und zurückstellen]
+    Check -->|Frei| Clean[Fällige Daten von A bereinigen]
+    Clean --> Retain[Andere Läufe und gültige Raumkanäle erhalten]
+    Backup[Ältere Sicherung zurückspielen] --> Block[Zugriff gesperrt]
+    Block --> Proof{Unabhängige aktuelle Quelle verfügbar und vollständig?}
+    Proof -->|Nein| Deny[Gesperrt lassen]
+    Proof -->|Ja| Match[Abschluss, Wertung, Vergabe, Widerruf und Schutz abgleichen]
+    Match --> Verify[Nachbereinigung und Prüfung auf beiden Apps]
+    Verify -->|Offener Fall| Deny
+    Verify -->|Abgleich erfolgreich| Ready[Geprüften Zielbestand verwenden]
+```
+
+Ein ausdrücklicher Löschauftrag und der automatische Ablauf unterscheiden sich beim Umgang mit verbleibenden Daten. Die [Betriebsdokumentation](../../features/session-lifecycle.md#isolierte-durchläufe-der-phase-0a) beschreibt Zugriffsentzug, Teilbereinigung und Höchstfristen. Die Wiederherstellungsprobe braucht eine unabhängige aktuelle Quelle. Der vollständige Verlust dieser Quelle bleibt ein offener Betriebsfall.
+
+## 0a.7 · Zuweisung und Rücknahme
+
+```mermaid
+flowchart TD
+  accTitle: Vertrag bei der Raumanlage festlegen
+  accDescr: Bei unklarer Freigabe erhalten neue Räume den Altvertrag. Bei Rücknahme bleiben bestehende gebundene Räume auf kompatiblen Apps.
+    Request[Raum anlegen oder weiterverwenden] --> New{Neuer Raum?}
+    New -->|Nein| Keep[Gespeicherten Vertrag beibehalten]
+    New -->|Ja| Gate{Isolierte Freigabe und kompatible Replikate bestätigt?}
+    Gate -->|Nein| Old[Vertrag 0]
+    Gate -->|Ja| Bound[Vertrag 1 dauerhaft am Raum]
+    Keep --> Route[Passende App-Version verwenden]
+    Bound --> Route
+    Old --> Route
+    Stop[Freigabe zurücknehmen] --> Off[Keine neue Zuweisung zu Vertrag 1]
+    Off --> Compatible[Gebundene Räume weiter kompatibel bedienen]
+```
+
+Die technische Prüfung ist auf die Branchfolge beschränkt. [M16](../../../Backlog.md#modell-m16) verlangt eine eigenständige Betriebsentscheidung. [M17](../../../Backlog.md#modell-m17) regelt die fachliche Bestätigung und Zuordnung der Restleistungen. Die frühere Bestandsaufnahme und der Zwischenstand von 0a.4 folgen zur Einordnung der Migration.
+
+## Historischer Entwurf vor der Migration
 
 Grundlage ist der abhängige Stand [#892](https://github.com/kqc-real/arsnova.eu/pull/892) bei `c5e17324`. Die Bestandsaufnahme bezieht sich auf diesen Branch. Befunde und Prüfungen sind in der [Abnahmematrix](../PHASE-0A-IMPLEMENTATION-PLAN.md) getrennt.
 
@@ -37,6 +182,6 @@ Die [Laborprobe](../../TESTING.md) verwendet PostgreSQL 16, Redis 7.4 und zwei g
 - **T120 und T52.** Lobby, zwei parallele Eintrittsanfragen, erneuter Eintritt ohne Stimme und eine separate Q&A-Person. Drei Eintritte und zwei Abgaben in A, zwei Eintritte in B. Übergang unter Sperre, erneute identische Operation ohne weiteren Wechsel, abgelehnte fremde Zuordnung, echte Status- und Fortschrittsabos, verspätete Einzel- und Batchpfade mit gleicher Position, erneute alte Subscription, fortgesetzte Q&A-Nutzung. Der automatische Abschluss verwendet die abgelaufene Frist. Die Teamdaten von A überstehen den Wechsel zum Einzelquiz.
 - **T53.** Auf beiden Apps werden persönliche Detail- und Endergebnisse, Bewertung und Bewertungsstatus für A bei Ersteintritt in B verweigert. Den positiven Abruf und die Einladungslogik, die Nenner im Bericht und die zwei Gruppen zu je fünf Personen prüft 0a.5.
 
-### Sperren und Übergabe
+### Historische Sperren am Ende von 0a.4
 
-Der Testbetrieb von 0a.4 deckt die Übergänge ab. Persönliche Ergebnisse und Bewertung sind für neue Räume bis 0a.5 gesperrt. Die frühere Bonusvergabe wird dort übersprungen. Die übrigen raumbezogenen Auswertungen und Exporte sind für diese Räume noch nicht freigegeben. Keine Produktionszuweisung. Historische Freigaben, PI-Auswertungen, Ranglisten, Berichte, Bonus und Nullvergabe sind in 0a.5 mit den Laufbezügen nachzuweisen. Das Löschen einzelner Läufe, T54 und T123 folgen in 0a.6. Vor Freigabe nach M16 sind alle Proben integriert zu wiederholen.
+Diese Einschränkungen beschreiben den damaligen Zwischenstand. Die Ergebnisse von 0a.5 und 0a.6 stehen oben. Persönliche Ergebnisse und Bewertung sind für neue Räume bis 0a.5 gesperrt. Die frühere Bonusvergabe wird dort übersprungen. Die übrigen raumbezogenen Auswertungen und Exporte sind für diese Räume noch nicht freigegeben. Keine Produktionszuweisung. Historische Freigaben, PI-Auswertungen, Ranglisten, Berichte, Bonus und Nullvergabe sind in 0a.5 mit den Laufbezügen nachzuweisen. Das Löschen einzelner Läufe, T54 und T123 folgen in 0a.6. Vor Freigabe nach M16 sind alle Proben integriert zu wiederholen.
