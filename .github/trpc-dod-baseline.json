@@ -699,7 +699,7 @@
     },
     "session.enterQuizRun": {
       "kind": "mutation",
-      "fingerprint": "sha256:d7925c3f3915719ae87f39b75a69468521353bb4434f24fcab46ba531353b1ba",
+      "fingerprint": "sha256:6f4f9a5d824a162e4e369f9775bc40d79101c8093c281de097d8b563fab7a862",
       "missing": []
     },
     "session.getActiveQuizIds": {
@@ -724,7 +724,7 @@
     },
     "session.getCurrentQuestionForStudent": {
       "kind": "query",
-      "fingerprint": "sha256:814c296b00a4e4a4ece84cd39e16118d85527dab086a054e0b39a755fa4c5ad3",
+      "fingerprint": "sha256:0f6190fd85d2f98b9ff95a339110e3cfee98f2088430d36b7790f0fd86bd7c9e",
       "missing": []
     },
     "session.getExportData": {

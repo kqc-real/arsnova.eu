@@ -37,7 +37,7 @@ $$;
 ALTER TABLE "Session" ENABLE ROW LEVEL SECURITY;
 DROP POLICY IF EXISTS phase0a_room ON "Session";
 CREATE POLICY phase0a_room ON "Session" TO phase0a_app USING (
-  phase0a_maintenance() OR (phase0a_ready() AND "accessRevokedAt" IS NULL AND
+  (SELECT phase0a_maintenance()) OR ((SELECT phase0a_ready()) AND "accessRevokedAt" IS NULL AND
   ("quizRunContract"=0 OR current_setting('application_name') ~ '^arsnova-run-v1:[0-9]+$')));
 ALTER TABLE "Quiz" ENABLE ROW LEVEL SECURITY;
 DROP POLICY IF EXISTS phase0a_quiz ON "Quiz";
@@ -51,7 +51,14 @@ BEGIN
     'SessionLearningObjective','HiddenWordCloudEntry'] LOOP
     EXECUTE format('ALTER TABLE %I ENABLE ROW LEVEL SECURITY',table_name);
     EXECUTE format('DROP POLICY IF EXISTS phase0a_child ON %I',table_name);
-    EXECUTE format('CREATE POLICY phase0a_child ON %I TO phase0a_app USING (phase0a_visible("sessionId"))',table_name);
+    -- Use the room policy above once per statement. A nested-loop join
+    -- must not reread the control file for every candidate participant pair.
+    -- Preserve the maintenance and nullable-FK cases of phase0a_visible.
+    EXECUTE format('CREATE POLICY phase0a_child ON %I TO phase0a_app USING (
+      (SELECT public.phase0a_maintenance()) OR
+      ("sessionId" IS NULL AND (SELECT public.phase0a_ready())) OR
+      "sessionId" IN (SELECT id FROM public."Session")
+    )',table_name);
  END LOOP;
 END $$;
 -- Remove the current pointer only on an irrevocably quarantined room. All

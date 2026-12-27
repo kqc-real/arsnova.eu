@@ -13,8 +13,17 @@ const tx = vi.hoisted(() => ({
   participant: { findFirst: vi.fn() },
 }));
 const refresh = vi.hoisted(() => vi.fn(async (..._args: unknown[]): Promise<unknown[]> => []));
+const loadRoom = vi.hoisted(() => vi.fn());
+vi.mock('../lib/quizRuns', async (original) => {
+  const runs = await original<typeof import('../lib/quizRuns')>();
+  return { ...runs, boundCacheKey: async (code: string) => code + ':' + input.quizRunId };
+});
 vi.mock('../db', () => ({
-  prisma: { $queryRaw: refresh, $transaction: (fn: (db: typeof tx) => unknown) => fn(tx) },
+  prisma: {
+    session: { findUnique: loadRoom },
+    $queryRaw: refresh,
+    $transaction: (fn: (db: typeof tx) => unknown) => fn(tx),
+  },
 }));
 const token = randomUUID();
 const req = new IncomingMessage(new Socket());
@@ -101,6 +110,34 @@ describe('Bestätigter Eintritt', () => {
     expect(tx.$queryRaw).not.toHaveBeenCalled();
     refresh.mockResolvedValueOnce([{ ...entry, expiresAt: new Date(0) }]);
     await expect(caller.enterQuizRun(input)).rejects.toMatchObject({ code: 'BAD_REQUEST' });
+  });
+
+  it('behält beim Wiedereintritt den laufenden Fragenabruf ohne Zählung des ganzen Raums', async () => {
+    const joinedAt = new Date();
+    const enrolled = {
+      ...room,
+      status: 'RESULTS',
+      joinedAt,
+      startedAt: joinedAt,
+      completedAt: null,
+    };
+    refresh.mockResolvedValueOnce([enrolled]);
+    let release!: () => void;
+    const pending = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    loadRoom.mockImplementation(async () => {
+      await pending;
+      return { ...room, status: 'RESULTS', currentQuestion: null, quiz: { questions: [] } };
+    });
+    const first = caller.getCurrentQuestionForStudent(input);
+    await vi.waitFor(() => expect(loadRoom).toHaveBeenCalledTimes(1));
+    expect(loadRoom.mock.calls[0]![0].include._count).toBe(false);
+    await caller.enterQuizRun(input);
+    const second = caller.getCurrentQuestionForStudent(input);
+    release();
+    expect(await Promise.all([first, second])).toEqual([null, null]);
+    expect(loadRoom).toHaveBeenCalledTimes(1);
   });
 
   it('schreibt den ersten Arbeitsbeginn auch bei schon bestätigtem Eintritt', async () => {

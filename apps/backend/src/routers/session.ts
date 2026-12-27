@@ -6036,10 +6036,14 @@ const sessionCoreRouter = router({
     .input(QuizRunEntryInputSchema)
     .output(QuizRunEntryOutputSchema)
     .mutation(async ({ ctx, input }) => {
-      const result = await enterQuizRun(ctx, input);
-      invalidateCurrentQuestionCachesForCode(input.code);
-      clearSessionInfoCache(input.code.toUpperCase());
-      return result;
+      const { changed, receipt } = await enterQuizRun(ctx, input);
+      // A receipt refresh must not discard the shared question read on
+      // every participant's reconnect or publish a spurious change.
+      if (changed) {
+        invalidateCurrentQuestionCachesForCode(input.code);
+        clearSessionInfoCache(input.code.toUpperCase());
+      }
+      return receipt;
     }),
   /** Session erstellen (Story 2.1a). Grobes globales und Shared-NAT-IP-Budget. */
   create: publicProcedure
@@ -10446,6 +10450,7 @@ const sessionCoreRouter = router({
     .input(GetCurrentQuestionForStudentInputSchema)
     .query(async ({ input, ctx }) => {
       const code = input.code.toUpperCase();
+      const cacheKey = await boundCacheKey(code);
       const loadStudentQuestionSession = () =>
         prisma.session.findUnique({
           where: { code },
@@ -10468,11 +10473,12 @@ const sessionCoreRouter = router({
                 preset: true,
               },
             },
-            _count: { select: { participants: true } },
+            // Bound runs count their confirmed members below. Do not
+            // aggregate every room's participants for an unused fallback.
+            _count: cacheKey === code ? { select: { participants: true } } : false,
           },
         });
       type StudentQuestionSession = Awaited<ReturnType<typeof loadStudentQuestionSession>>;
-      const cacheKey = await boundCacheKey(code);
       const cachedSession = getCachedValue(
         studentQuestionSessionCache as Map<string, CacheEntry<NonNullable<StudentQuestionSession>>>,
         cacheKey,

@@ -28,6 +28,32 @@ async function waitFor(test) {
   }
   throw new Error('Ereignis fehlt');
 }
+async function checkParticipantVisibility(room, person) {
+  for (const [name, expected] of [
+    ['legacy', 0],
+    ['arsnova-run-v1:1', 1],
+  ]) {
+    const app = new pg.Client({
+      connectionString: process.env.DATABASE_URL.replace('postgres@', 'phase0a_app@'),
+      application_name: name,
+    });
+    await app.connect();
+    try {
+      const result = await row(
+        app,
+        `SELECT
+        phase0a_visible($1) AS visible,
+        (SELECT count(*)::int FROM "QuizRunParticipant" WHERE "sessionId"=$1 AND "participantId"=$2) AS entries,
+        (SELECT count(*)::int FROM "Participant" WHERE "sessionId"=$1 AND id=$2) AS people`,
+        [room.sessionId, person.participantId],
+      );
+      assert.deepEqual(result, { visible: !!expected, entries: expected, people: expected });
+    } finally {
+      await app.end();
+    }
+  }
+}
+
 async function expiredRun(db, quizId) {
   const app = new pg.Client({
     connectionString: process.env.DATABASE_URL.replace('postgres@', 'phase0a_app@'),
@@ -179,6 +205,7 @@ await withApps(
       await enter(client(0, null, silent.rejoinToken), A, silent),
     );
     await reject(enter(chat, A, first), 'UNAUTHORIZED');
+    await checkParticipantVisibility(A, first);
     await assert.rejects(
       db.query(
         'INSERT INTO "QuizRunParticipant"("sessionId","quizRunId","participantId") VALUES($1,$2,$3)',

@@ -58,7 +58,7 @@ export async function enterQuizRun(ctx: Context, input: z.infer<typeof QuizRunEn
   if (existing) {
     assertSessionEffectivelyActive(existing, new Date());
     if (existing.startedAt || (existing.status !== 'ACTIVE' && existing.status !== 'QUESTION_OPEN'))
-      return entryReceipt(quizRunId, existing);
+      return { changed: false, receipt: entryReceipt(quizRunId, existing) };
   }
   return prisma.$transaction(async (tx) => {
     await tx.$executeRaw`SELECT id FROM "Session" WHERE code=${code} FOR SHARE`;
@@ -92,7 +92,7 @@ export async function enterQuizRun(ctx: Context, input: z.infer<typeof QuizRunEn
       "startedAt"=COALESCE("QuizRunParticipant"."startedAt",CASE WHEN ${working} THEN GREATEST("QuizRunParticipant"."joinedAt",CURRENT_TIMESTAMP) END)
     RETURNING "joinedAt","startedAt","completedAt"`;
     if (!entry) throw runConflict();
-    return entryReceipt(quizRunId, entry);
+    return { changed: true, receipt: entryReceipt(quizRunId, entry) };
   });
 }
 
