@@ -1,3 +1,4 @@
+import { LocalQuizWorkspaceFacade } from '../data/quiz-workspace';
 import { Injectable, inject, signal } from '@angular/core';
 import {
   LEARNING_OBJECTIVE_DERIVATION_SCHEMA_VERSION,
@@ -13,7 +14,6 @@ import { trpc } from '../../../core/trpc.client';
 import {
   isFirstJobConfirmation,
   matchesLearningObjectiveReceipt,
-  QuizStoreService,
   type QuizDocument,
 } from '../data/quiz-store.service';
 import { mapQuestionForLearningObjectiveDerivation } from './learning-objective-derivation-question';
@@ -63,7 +63,7 @@ function newCapability(): string {
 
 @Injectable({ providedIn: 'root' })
 export class LearningObjectiveJobClient {
-  private readonly store = inject(QuizStoreService);
+  private readonly store = inject(LocalQuizWorkspaceFacade).jobs;
   private availabilityCheck: Promise<void> | undefined;
   readonly enabled = signal(false);
 

@@ -1,0 +1,38 @@
+name: Videozugang arsnova.click
+on: workflow_dispatch
+permissions:
+  contents: read
+
+jobs:
+  install:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: production-amd64
+    timeout-minutes: 5
+    concurrency: video-key-amd64
+    steps:
+      - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd
+        with:
+          persist-credentials: false
+      - name: Gebundenen Videoschlüssel installieren
+        env:
+          VIDEO_KEY: ${{ vars.VIDEO_UPLOAD_KEY_AMD64 }}
+          HOST_KEY: ${{ vars.VIDEO_HOST_KEY_AMD64 }}
+          HOST: ${{ secrets.DEPLOY_HOST_AMD64 }}
+          ACCOUNT: ${{ secrets.DEPLOY_USER_AMD64 }}
+          SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY_AMD64 }}
+        run: |
+          set -euo pipefail
+          [[ "$ACCOUNT" == deploy && "$VIDEO_KEY" =~ ^[A-Za-z0-9+/]{68}$ ]]
+          [[ "$HOST_KEY" =~ ^[A-Za-z0-9+/]{68}$ ]]
+          umask 077
+          dir=$(mktemp -d)
+          trap 'rm -f "$dir/key" "$dir/hosts"; rmdir "$dir"' EXIT
+          printf '%s\n' "$SSH_KEY" > "$dir/key"
+          unset SSH_KEY
+          printf 'video-host ssh-ed25519 %s\n' "$HOST_KEY" > "$dir/hosts"
+          ssh -F /dev/null -o BatchMode=yes -o IdentitiesOnly=yes -i "$dir/key" \
+            -o StrictHostKeyChecking=yes -o HostKeyAlias=video-host \
+            -o UserKnownHostsFile="$dir/hosts" -o GlobalKnownHostsFile=/dev/null \
+            -o ConnectTimeout=15 "deploy@$HOST" "/usr/bin/python3 -I - $VIDEO_KEY" \
+            < scripts/install_video_key.py

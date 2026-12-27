@@ -1,11 +1,11 @@
 config:
-  target: "{{ $processEnvironment.ARTILLERY_HTTP_TARGET }}"
+  target: '{{ $processEnvironment.ARTILLERY_HTTP_TARGET }}'
   phases:
-    - duration: "{{ $processEnvironment.ARTILLERY_RAMP_SECONDS }}"
-      arrivalCount: "{{ $processEnvironment.ARTILLERY_MAX_VUS }}"
-      maxVusers: "{{ $processEnvironment.ARTILLERY_MAX_VUS }}"
+    - duration: '{{ $processEnvironment.ARTILLERY_RAMP_SECONDS }}'
+      arrivalCount: '{{ $processEnvironment.ARTILLERY_MAX_VUS }}'
+      maxVusers: '{{ $processEnvironment.ARTILLERY_MAX_VUS }}'
       name: join-vote-wave
-  processor: "./processor.mjs"
+  processor: './processor.mjs'
   plugins:
     expect: {}
 
@@ -17,7 +17,7 @@ scenarios:
       - think: 1
       - function: pollSessionInfo
       - function: fetchCurrentQuestion
-      - think: 0.5
+      - think: 500ms
       - function: submitVote
       - function: maybeSubmitQa
       - function: submitBlitzlicht

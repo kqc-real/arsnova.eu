@@ -176,6 +176,7 @@ describe('QuizPreviewComponent', () => {
 
   const mockStore = {
     getQuizById: vi.fn((id: string) => (id === QUIZ_ID ? quiz : null)),
+    upgradeHistoryScope: vi.fn(async (id: string) => id),
     getUploadPayload: vi.fn(() => toUploadPayload(quiz)),
     takeUploadLearningObjectiveWarning: vi.fn(() => null),
     setLastServerUploadAccess: vi.fn(),
@@ -331,6 +332,43 @@ describe('QuizPreviewComponent', () => {
     expect(text).toContain('Validierungshinweise');
   });
 
+  it.each(['timer', 'reading'])(
+    'erhält nach dem Absenden geänderte Optionen (%s)',
+    async (which) => {
+      const fixture = TestBed.createComponent(QuizPreviewComponent);
+      const component = fixture.componentInstance;
+      fixture.detectChanges();
+      component.enterInlineEditMode();
+      component.onQuestionDraftChanged('Geändert');
+      let complete!: (ok: boolean) => void;
+      const pending = new Promise<boolean>((resolve) => {
+        complete = resolve;
+      });
+      const save = vi.spyOn(component['workspace'], 'save').mockReturnValueOnce(pending);
+      const result = component.finishInlineEditMode();
+      const timer = which === 'timer' ? 53 : component.inlineQuestionTimerDraft();
+      const skip =
+        which === 'reading'
+          ? !component.inlineSkipReadingPhaseDraft()
+          : component.inlineSkipReadingPhaseDraft();
+      if (which === 'timer') component.onInlineQuestionTimerSecondsChange(53);
+      else component.onInlineSkipReadingPhaseChange(skip);
+      complete(true);
+      expect(await result).toBe(false);
+      expect(component.inlineEditMode()).toBe(true);
+      expect(component.inlineQuestionTimerDraft()).toBe(timer);
+      expect(component.inlineSkipReadingPhaseDraft()).toBe(skip);
+      expect(await component.finishInlineEditMode()).toBe(true);
+      expect(save).toHaveBeenCalledTimes(2);
+      expect(mockStore.updateQuestion).toHaveBeenLastCalledWith(
+        QUIZ_ID,
+        expect.any(String),
+        expect.objectContaining({ timer, skipReadingPhase: skip }),
+      );
+      expect(component.inlineEditMode()).toBe(false);
+    },
+  );
+
   it('speichert Inline-Textänderungen erst nach explizitem Speichern', () => {
     const fixture = TestBed.createComponent(QuizPreviewComponent);
     const component = fixture.componentInstance;
@@ -410,6 +448,11 @@ describe('QuizPreviewComponent', () => {
     ).find((button) => button.textContent?.includes('Speichern'));
     expect(saveButton?.disabled).toBe(false);
 
+    saveButton?.click();
+    expect(mockStore.updateQuestion).not.toHaveBeenCalled();
+    expect(component.inlineEditMode()).toBe(true);
+    component.toggleCorrectAnswer(1);
+    fixture.detectChanges();
     saveButton?.click();
 
     expect(mockStore.updateQuestion).toHaveBeenCalledWith(
@@ -1420,9 +1463,13 @@ describe('QuizPreviewComponent', () => {
     expect(sessionCreateMutationMock).toHaveBeenCalledOnce();
   });
 
-  it('startet nach fehlgeschlagenem Upload erst mit dem neu hochgeladenen Quiz', async () => {
-    quizUploadMutationMock.mockRejectedValueOnce(new Error('Upload nicht erreichbar'));
-    sessionCreateMutationMock.mockResolvedValueOnce({ code: 'ABC123', hostToken: 'host-token' });
+  it('wiederholt nach verlorenem Start nur dieselbe vorbereitete Kopie', async () => {
+    sessionCreateMutationMock.mockRejectedValueOnce(new Error('Upload nicht erreichbar'));
+    sessionCreateMutationMock.mockResolvedValueOnce({
+      quizId: 'retry-server-quiz-id',
+      code: 'ABC123',
+      hostToken: 'host-token',
+    });
     const navigateByUrl = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
     const fixture = TestBed.createComponent(QuizPreviewComponent);
     const component = fixture.componentInstance;
@@ -1432,18 +1479,21 @@ describe('QuizPreviewComponent', () => {
 
     expect(component.liveStartError()).toBeTruthy();
     expect(component.liveStartPending()).toBe(false);
-    expect(sessionCreateMutationMock).not.toHaveBeenCalled();
+    expect(sessionCreateMutationMock).toHaveBeenCalledOnce();
     expect(mockStore.setLastServerUploadAccess).not.toHaveBeenCalled();
     expect(setHostToken).not.toHaveBeenCalled();
     expect(navigateByUrl).not.toHaveBeenCalled();
 
-    quizUploadMutationMock.mockResolvedValueOnce({ quizId: 'retry-server-quiz-id' });
     await component['startLiveSession']('full');
-
-    expect(quizUploadMutationMock).toHaveBeenCalledTimes(2);
-    expect(sessionCreateMutationMock).toHaveBeenCalledExactlyOnceWith(
-      expect.objectContaining({ quizId: 'retry-server-quiz-id', type: 'QUIZ' }),
+    expect(quizUploadMutationMock).not.toHaveBeenCalled();
+    expect(sessionCreateMutationMock).toHaveBeenCalledTimes(2);
+    expect(sessionCreateMutationMock.mock.calls[1]).toEqual(
+      sessionCreateMutationMock.mock.calls[0],
     );
+    expect(sessionCreateMutationMock.mock.calls[1]![0]).toMatchObject({
+      type: 'FREE_QUIZ',
+      upload: expect.any(Object),
+    });
     expect(mockStore.setLastServerUploadAccess).toHaveBeenCalledExactlyOnceWith(
       QUIZ_ID,
       'retry-server-quiz-id',

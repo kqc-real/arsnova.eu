@@ -1,4 +1,21 @@
-@if (isPreviewActive()) {
+@if (workspace.message(); as message) {
+  <p
+    #workspaceMessage
+    tabindex="-1"
+    [attr.role]="
+      workspace.status() === 'loading' || workspace.status() === 'saving' ? 'status' : 'alert'
+    "
+  >
+    {{ message }}
+  </p>
+}
+@if (workspace.message() && !quiz()) {
+  @if (workspace.status() === 'error') {
+    <button mat-button type="button" (click)="retryLoad()" i18n="@@quizWorkspace.retry">
+      Erneut versuchen
+    </button>
+  }
+} @else if (isPreviewActive()) {
   <router-outlet />
 } @else if (quiz(); as quizData) {
   <section class="quiz-edit l-stack l-stack--md" appMarkdownImageLightbox>
@@ -153,7 +170,7 @@
             @if (metadataSubmitError()) {
               <p class="quiz-edit-form__error" role="alert">{{ metadataSubmitError() }}</p>
             }
-            @if (metadataSaved()) {
+            @if (metadataSaved() && !workspace.dirty()) {
               <p class="quiz-edit-form__editing-hint" role="status" i18n>Gespeichert.</p>
             }
           </form>
@@ -560,7 +577,7 @@
             @if (settingsSubmitError()) {
               <p class="quiz-edit-form__error" role="alert">{{ settingsSubmitError() }}</p>
             }
-            @if (settingsSaved()) {
+            @if (settingsSaved() && !workspace.dirty()) {
               <p class="quiz-edit-form__editing-hint" role="status" i18n>
                 Einstellungen übernommen.
               </p>
@@ -570,11 +587,14 @@
       </mat-card>
     }
 
-    <app-quiz-learning-objectives
-      [quizId]="quizData.id"
-      [questions]="questions()"
-      [focusedQuestionId]="editingQuestionId()"
-    />
+    <!-- A new workspace must discard the previous objective form even for identical quiz IDs. -->
+    @for (scope of [{ generation: workspace.context() }]; track scope.generation) {
+      <app-quiz-learning-objectives
+        [quizId]="quizData.id"
+        [questions]="questions()"
+        [focusedQuestionId]="editingQuestionId()"
+      />
+    }
 
     @if (!isEditing()) {
       <mat-card appearance="outlined" class="quiz-edit__form-card">
@@ -2317,6 +2337,7 @@
           class="quiz-edit__bottom-action"
           (click)="cancelAllChanges()"
           [disabled]="!hasPendingChanges()"
+          [attr.aria-disabled]="workspace.status() === 'saving'"
           i18n-aria-label="@@quiz.edit.discardChangesButton"
           aria-label="Verwerfen"
         >
@@ -2343,7 +2364,12 @@
           type="button"
           class="quiz-edit__bottom-action quiz-edit__bottom-actions-save"
           (click)="saveAll()"
-          [disabled]="!hasPendingChanges()"
+          [disabled]="!!workspace.local && !hasPendingChanges()"
+          [attr.aria-disabled]="
+            !hasPendingChanges() ||
+            workspace.status() === 'saving' ||
+            workspace.status() === 'conflict'
+          "
           i18n-aria-label="@@quiz.edit.saveAllButton"
           aria-label="Änderungen speichern"
         >

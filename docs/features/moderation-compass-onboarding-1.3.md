@@ -115,6 +115,8 @@ Für einen ersten Durchlauf genügt der Regelkompass. Danach sollte jeweils nur 
 
 ```mermaid
 flowchart TB
+  accTitle: Vertrauensgrenzen des Moderationskompasses
+  accDescr: Die App begrenzt den Kontext nach Rolle und Berechtigung und koordiniert Regeln, Textverarbeitung und optionale Inferenz.
   subgraph Clients[Browser]
     H[Host und gepaarter Host]
     P[Teilnehmende]
@@ -238,6 +240,8 @@ Ein wiederkehrender Begriff braucht grundsätzlich mindestens zwei Dokumentvorko
 
 ```mermaid
 flowchart TB
+  accTitle: Nächsten Moderationsschritt auswählen
+  accDescr: Ein kritisches Tempo hat Vorrang. Danach bewertet der Kompass Quizfragen, weiteren Tempobedarf, offene Freigaben und kontroverse Beiträge.
   A[Host-Snapshot] --> B{Tempo alarmierend?}
   B -- Ja --> T[Tempo zuerst adressieren]
   B -- Nein --> C{Belastbare Quiz-Klärung?}
@@ -336,6 +340,8 @@ Der gemeinsame Vertrag definiert drei Kategorien: `content` für fachlich-inhalt
 
 ```mermaid
 sequenceDiagram
+  accTitle: Q&A-Beitrag speichern und klassifizieren
+  accDescr: Der Router speichert die Frage und erkennt Wiederholungen. Bei aktivierter Klassifikation gelangt ein neuer Beitrag in die Warteschlange.
   participant P as Teilnehmer-Browser
   participant A as Q&A-Router
   participant D as PostgreSQL
@@ -383,6 +389,8 @@ Diese Schwellen sind technische Entscheidungsregeln. Ein Wert von 0,8 ist ohne u
 
 ```mermaid
 flowchart TB
+  accTitle: Ersatzverfahren für unsichere Klassifikationen
+  accDescr: Bei unklarer erster Zuordnung prüft das System ähnliche Beispiele. Ohne ausreichende Grundlage bleibt das Ergebnis unsicher.
   T[Normalisierter Fragetext] --> E{Text leer?}
   E -- Ja --> U[Unsicheres Ergebnis]
   E -- Nein --> N[Naive-Bayes-Gatekeeper]
@@ -466,6 +474,8 @@ Obwohl das Modell mehrsprachig ist, gibt der untersuchte Produktvertrag den sema
 
 ```mermaid
 flowchart TB
+  accTitle: Von Textvektoren zu Themen
+  accDescr: Der Encoder erzeugt Vektoren und das Clustering bildet Gruppen. Fehlen belastbare Gruppen, bleibt das lexikalische Ergebnis verfügbar.
   A[Autorisierter Quellenbestand] --> B[Begrenzte Analyseauswahl]
   B --> E{Encoder verfügbar?}
   E -- Nein --> L[Lexikalisches Ergebnis]
@@ -506,11 +516,11 @@ Bei einem LLM-Ausfall bleiben Cluster und extraktive Labels erhalten. Bei einem 
 
 ### 9.5 Q&A, Freitext und Präsentation
 
-Story 1.14c analysiert Q&A-Quellen. Story 1.14d verwendet denselben Encoder für freigegebene Freitextergebnisse einer Quizfrage. Das ist kein zweiter Encoder und kein Anlass für einen separaten LLM-Labelpfad. Quellenumfang, Fragebezug und Freigabe unterscheiden sich dennoch. Seit der Produktentscheidung vom 2026-10-13 benennt der eine Auftrag `topic_label` beide Host-Kanäle; die Mitgliedschaft bleibt jeweils beim Encoder. Dieselbe Entscheidung verlangt, dass der Presenter die vom Host aktivierte Wortwolke für Q&A und Freitext vollständig anzeigt. Er startet dafür keinen eigenen Analysejob.
+Story 1.14c analysiert Q&A-Quellen. Story 1.14d verwendet denselben Encoder für freigegebene Freitextergebnisse einer Quizfrage. Das ist kein zweiter Encoder und kein Anlass für einen separaten LLM-Labelpfad. Quellenumfang, Fragebezug und Freigabe unterscheiden sich dennoch. Seit der Produktentscheidung vom 2026-10-13 benennt der eine Auftrag `topic_label` beide Host-Kanäle; die Mitgliedschaft bleibt jeweils beim Encoder. Dieselbe Entscheidung verlangt, dass der Presenter die vom Host aktivierte Wortwolke für Q&A und Freitext vollständig anzeigt. Das reine Anzeigen benötigt keinen eigenen Analyseauftrag.
 
 Eine Präsentationsprojektion muss erkennen lassen, ob sie Q&A-Themen oder die Freitexte der aktuellen Frage zeigt. Ein allgemeines „Themen“-Objekt darf diese Herkunft nicht verwischen. Quellenrechte werden beim Projizieren erneut berücksichtigt.
 
-Die Analyse bleibt ein Host-Pfad. Die Presenter-Fläche übernimmt das fertige Ergebnis, für Q&A über die bestehende Projektion und für Freitext über eine gleichartige Projektion. Die heute lokal berechnete Freitext-Phrasenwolke auf der Präsentation ist der abzulösende Stand, nicht die Zielansicht.
+Die Analyse setzt Hostberechtigung voraus. Die Präsentation kann das fertige Ergebnis anzeigen. Bei einem ausdrücklichen Wechsel des Freitextmodus auf der Bühne kann sie auch eine Analyse anfordern. Für die Veröffentlichung im gebundenen Raum gelten die [Prüfungen von Durchlauf und Frage](../implementation/phase-0a/DURCHLAEUFE.md).
 
 ### 9.6 Cache und Aktualität
 
@@ -536,6 +546,8 @@ Der vorhandene Summary-Pfad besteht aus Snapshotaufbau, Queue, Adapter, Antwortv
 
 ```mermaid
 sequenceDiagram
+  accTitle: Kurzfassung mit geprüftem Kontext
+  accDescr: Der Host fordert eine Kurzfassung an. Das Backend prüft die Sitzung, bereitet Quellen vor und koordiniert den Zugriff auf das Modell.
   participant H as Host
   participant A as Backend
   participant C as Kontextaufbau
@@ -624,6 +636,8 @@ Ein Quiz-Ergebnisaggregat hat entweder den singulären Fragenscope `{ kind: ques
 
 ```mermaid
 flowchart TB
+  accTitle: Kontext für Auftrag und Vorschau
+  accDescr: Aus bereits verfügbaren Fragen, Themen und Lernzielen entsteht nach Prüfung der Revision ein begrenzter Quellbestand.
   H[Host-Auftrag oder Vorschau] --> A[Zugriff und Sessionrevision prüfen]
   A --> Q[Fragen und vorhandene NLP-Ergebnisse]
   A --> T[Vorhandene Themenanalyse]
@@ -701,6 +715,8 @@ Ein Vorschlag enthält Aufgabenreferenzen und Herkunft. Die Lehrperson kann ihn 
 
 ```mermaid
 stateDiagram-v2
+  accTitle: Lernziele bestätigen und erneut prüfen
+  accDescr: Eine bewusste Bestätigung übernimmt den Entwurf. Relevante Quellenänderungen führen zu einer erneuten Prüfung.
   [*] --> Entwurf: Manuelle Eingabe oder Ableitung
   Entwurf --> Entwurf: Bearbeiten
   Entwurf --> Bestaetigt: Bewusst bestätigen
@@ -791,6 +807,8 @@ JSON-Schema oder Grammatik begrenzen die Form. Sie gewährleisten weder Wahrheit
 
 ```mermaid
 flowchart TB
+  accTitle: Gemeinsamer Platz für generative Aufträge
+  accDescr: Themenlabels, Kurzfassungen und Lernziele nutzen dieselbe Koordination. Bei belegter Kapazität greift das jeweilige Ersatzverhalten.
   L[Labelauftrag] --> G[Gemeinsame Auftragskoordination]
   S[Summary-Auftrag] --> G
   O[Lernzielauftrag] --> G

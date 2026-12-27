@@ -26,11 +26,20 @@ Python 3, npm, Git und SSH müssen verfügbar sein. Für jeden aktiven Server ei
 Die Aliase für beide Server in der lokalen Git-Konfiguration speichern und kontrollieren:
 
 ```bash
-git config --local arsnova.videoTargets 'arsnova arsnova-click'
+git config --local arsnova.videoTargets 'arsnova arsnova-click-video'
 git config --local --get arsnova.videoTargets
 ```
 
 Die Liste mit den aktiven Deployment-Zielen abgleichen. SSH-Zugangsdaten bleiben außerhalb des Repositories. Für einen neuen Checkout die [lokalen Videos wiederherstellen](../didaktik/erklaervideos/README.md#videoarchiv), bevor der Schnitt beginnt.
+
+### Beschränkter Zugang für arsnova.click
+
+Der Alias `arsnova-click-video` verwendet einen eigenen Ed25519-Schlüssel für `deploy`. Der Admin-Alias bleibt getrennt. Der erzwungene Befehl startet ausschließlich den installierten [Videoempfänger](../../scripts/video_archive.py) mit Python im isolierten Modus. OpenSSH `restrict` sperrt unter anderem Terminal und Weiterleitungen. Der Empfänger darf fehlende versionierte MP4-Dateien anlegen. Ein kompromittierter Schlüssel kann Speicherplatz belegen oder neue Namen reservieren. Bei Verlust sofort den betreffenden Eintrag in `~deploy/.ssh/authorized_keys` entfernen.
+
+1. Lokal mit `ssh-keygen -t ed25519 -f ~/.ssh/arsnova-click-video` ein eigenes Schlüsselpaar erzeugen. Den privaten Schlüssel nur lokal verwenden. Für den Alias Hostname, Port und geprüfte Hostschlüsseldatei von `arsnova-click` übernehmen. `User deploy`, `IdentityFile ~/.ssh/arsnova-click-video`, `IdentitiesOnly yes` und `StrictHostKeyChecking yes` setzen.
+2. In GitHub unter `production-amd64` vorübergehend zwei Umgebungsvariablen setzen. `VIDEO_UPLOAD_KEY_AMD64` enthält das zweite Feld der öffentlichen Schlüsseldatei. `VIDEO_HOST_KEY_AMD64` enthält den unabhängig geprüften öffentlichen Ed25519-Hostschlüssel, ebenfalls nur den Base64-Teil.
+3. Den [Workflow Videozugang](../../.github/workflows/video-access.yml) auf `main` manuell starten. Er nutzt den bestehenden Release-Zugang, prüft den Host und ergänzt den eingeschränkten Schlüssel einmalig. Bei abweichenden Rechten desselben Schlüssels bricht er ab. Danach beide Variablen entfernen. Bei Rotation den alten Eintrag separat widerrufen.
+4. Mit `printf '{}\n' | ssh -T -o BatchMode=yes arsnova-click-video id` prüfen, dass der Empfänger mit `OK` antwortet. Anschließend die Zielkonfiguration oben setzen und `npm run videos:publish` ausführen. Der Server benötigt den ausgerollten Empfänger. Ein Rollback auf eine ältere Version ohne Empfänger sperrt diesen Zugang bis zur erneuten Bereitstellung.
 
 ## Eine Fassung ersetzen
 

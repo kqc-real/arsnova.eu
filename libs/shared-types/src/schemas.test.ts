@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  GetQaQuestionsInputSchema,
   AnswerOptionRevealedDTOSchema,
   AnswerOptionStudentDTOSchema,
   JoinSessionInputSchema,
@@ -73,6 +74,53 @@ describe('öffentliche Contract-Schemas', () => {
     teamMode: false,
     nicknameTheme: 'NOBEL_LAUREATES' as const,
   };
+
+  it('trennt eine vorbereitete Kopie von Altstarts und weist vermischte Befugnisse ab', () => {
+    const sourceQuizId = crypto.randomUUID();
+    const upload = {
+      ...quizUploadBase,
+      sourceQuizId,
+      historyScopeId: crypto.randomUUID(),
+      questions: [
+        {
+          sourceQuestionId: crypto.randomUUID(),
+          type: 'SINGLE_CHOICE',
+          difficulty: 'EASY',
+          order: 0,
+          text: 'Wolke?',
+          answers: [
+            { text: 'Ja', isCorrect: true },
+            { text: 'Nein', isCorrect: false },
+          ],
+        },
+      ],
+    };
+    const input = {
+      type: 'FREE_QUIZ',
+      operationId: crypto.randomUUID(),
+      retryProof: crypto.randomUUID(),
+      upload,
+    };
+    expect(CreateSessionInputSchema.safeParse(input).success).toBe(true);
+    for (const patch of [
+      { quizId: crypto.randomUUID() },
+      { startQuestionIndex: 1 },
+      { retryProof: input.operationId },
+      { origin: 'PUBLISHER' },
+      { type: 'QUIZ' },
+      { upload: { ...upload, origin: 'PUBLISHER' } },
+      { upload: { ...upload, historyScopeId: sourceQuizId.toUpperCase() } },
+      { upload: { ...upload, questions: [] } },
+      {
+        upload: {
+          ...upload,
+          questions: [...upload.questions, { ...upload.questions[0], order: 1 }],
+        },
+      },
+    ]) {
+      expect(CreateSessionInputSchema.safeParse({ ...input, ...patch }).success).toBe(false);
+    }
+  });
 
   it.each([undefined, true, false])(
     'erhält fehlende Legacy-Quizfunktionen und explizite Upload-Werte %s unabhängig vom Preset',
@@ -1482,4 +1530,15 @@ describe('Quiz-Datei-Import-Limits', () => {
     };
     expect(QuizExportSchema.safeParse(payload).success).toBe(true);
   });
+});
+
+it('T49 kennzeichnet den Kanalexport ausdrücklich und lässt alte Listen unverändert', () => {
+  const request = { sessionId: '11111111-1111-4111-8111-111111111111', moderatorView: true };
+  expect(GetQaQuestionsInputSchema.parse(request).channelExport).toBeUndefined();
+  expect(GetQaQuestionsInputSchema.parse({ ...request, channelExport: true }).channelExport).toBe(
+    true,
+  );
+  expect(GetQaQuestionsInputSchema.safeParse({ ...request, channelExport: 'true' }).success).toBe(
+    false,
+  );
 });

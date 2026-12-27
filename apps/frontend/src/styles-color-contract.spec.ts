@@ -37,6 +37,22 @@ describe('Globales Farbkonzept (Overlay-Chrome)', () => {
     );
   });
 
+  it('verwendet Apricot und Orange nur für spielerische Hauptaktionen ohne Warnfarbe', () => {
+    const playful = styles.slice(styles.indexOf('html.preset-playful {'));
+    expect(playful).toContain('--app-cta-bg: light-dark(#f7b98d, #ff963f)');
+    expect(playful).toContain('--app-cta-fg: #502400');
+    const actions = playful.split('.mat-mdc-unelevated-button:not(.mat-warn),')[1].split('}')[0];
+    expect(actions).toContain('.mat-mdc-protected-button:not(.mat-warn)');
+    for (const variant of ['filled', 'protected']) {
+      expect(actions).toContain(`${variant}-container-color: var(--app-cta-bg)`);
+      expect(actions).toContain(`${variant}-label-text-color: var(--app-cta-fg)`);
+      expect(actions).toContain(`${variant}-state-layer-color: var(--app-cta-fg)`);
+    }
+    expect(actions).not.toMatch(/disabled|border|shadow/);
+    expect(styles).toContain('--app-cta-bg: var(--mat-sys-tertiary)');
+    expect(styles).toContain('--app-cta-fg: var(--mat-sys-on-tertiary)');
+  });
+
   it('bindet Menü, Select, Tooltip, Datepicker, Snackbar und Filled-CTAs global', () => {
     expect(styles).toContain('@include mat.tooltip-overrides');
     expect(styles).toContain('@include mat.menu-overrides');
@@ -44,7 +60,6 @@ describe('Globales Farbkonzept (Overlay-Chrome)', () => {
     expect(styles).toContain('@include mat.autocomplete-overrides');
     expect(styles).toContain('@include mat.datepicker-overrides');
     expect(styles).toContain('@include mat.snack-bar-overrides');
-    expect(styles).toContain('--mat-button-filled-container-color: var(--mat-sys-tertiary)');
     expect(styles).toContain(
       '--mat-button-tonal-container-color: var(--mat-sys-surface-container-high)',
     );

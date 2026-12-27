@@ -187,59 +187,62 @@
         <div class="app-footer__row">
           <div
             class="app-footer__links"
+            [class.compact-links]="compactFooter()"
             [class.app-footer__links--offline]="footerShowApiOffline()"
             [attr.data-footer-api-state]="
               footerHealthCheckDone() ? (apiStatus() ? 'ok' : 'offline') : 'pending'
             "
           >
-            @if (isOnline()) {
+            @if (!compactFooter()) {
+              @if (isOnline()) {
+                <a
+                  matButton
+                  class="app-footer__primary app-footer__link--external"
+                  data-instance-info-link
+                  [href]="infoLandingFeaturesUrl()"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  [attr.aria-label]="infoLandingAria"
+                >
+                  <span class="app-footer__primary-stack">
+                    <mat-icon class="app-footer__icon" aria-hidden="true">info</mat-icon>
+                    <span class="app-footer__link-text" i18n="@@app.footer.infoLanding"
+                      >Was {{ instanceName }} kann</span
+                    >
+                  </span>
+                </a>
+              } @else {
+                <button
+                  matButton
+                  type="button"
+                  class="app-footer__primary app-footer__link--external app-footer__link--offline"
+                  disabled
+                  [attr.aria-label]="infoLandingOfflineAria"
+                >
+                  <span class="app-footer__primary-stack">
+                    <mat-icon class="app-footer__icon" aria-hidden="true">info</mat-icon>
+                    <span class="app-footer__link-text" i18n="@@app.footer.infoLanding"
+                      >Was {{ instanceName }} kann</span
+                    >
+                  </span>
+                </button>
+              }
               <a
                 matButton
-                class="app-footer__primary app-footer__link--external"
-                data-instance-info-link
-                [href]="infoLandingFeaturesUrl()"
-                target="_blank"
-                rel="noopener noreferrer"
-                [attr.aria-label]="infoLandingAria"
+                class="app-footer__primary"
+                data-footer-focus="footer-help"
+                [routerLink]="localizedPath('/help')"
+                i18n-aria-label="@@app.footer.helpOpenAria"
+                aria-label="So funktioniert’s"
               >
                 <span class="app-footer__primary-stack">
-                  <mat-icon class="app-footer__icon" aria-hidden="true">info</mat-icon>
-                  <span class="app-footer__link-text" i18n="@@app.footer.infoLanding"
-                    >Was {{ instanceName }} kann</span
+                  <mat-icon class="app-footer__icon" aria-hidden="true">menu_book</mat-icon>
+                  <span class="app-footer__link-text" i18n="@@app.footer.help"
+                    >So funktioniert’s</span
                   >
                 </span>
               </a>
-            } @else {
-              <button
-                matButton
-                type="button"
-                class="app-footer__primary app-footer__link--external app-footer__link--offline"
-                disabled
-                [attr.aria-label]="infoLandingOfflineAria"
-              >
-                <span class="app-footer__primary-stack">
-                  <mat-icon class="app-footer__icon" aria-hidden="true">info</mat-icon>
-                  <span class="app-footer__link-text" i18n="@@app.footer.infoLanding"
-                    >Was {{ instanceName }} kann</span
-                  >
-                </span>
-              </button>
             }
-            <a
-              matButton
-              class="app-footer__primary"
-              data-footer-focus="footer-help"
-              [routerLink]="localizedPath('/help')"
-              i18n-aria-label="@@app.footer.helpOpenAria"
-              aria-label="So funktioniert’s"
-            >
-              <span class="app-footer__primary-stack">
-                <mat-icon class="app-footer__icon" aria-hidden="true">menu_book</mat-icon>
-                <span class="app-footer__link-text" i18n="@@app.footer.help"
-                  >So funktioniert’s</span
-                >
-              </span>
-            </a>
             <button
               matButton
               type="button"
@@ -278,6 +281,23 @@
         yPosition="above"
         xPosition="before"
       >
+        @if (compactFooter()) {
+          @if (isOnline()) {
+            <a
+              mat-menu-item
+              [href]="infoLandingFeaturesUrl()"
+              target="_blank"
+              rel="noopener noreferrer"
+              [attr.aria-label]="infoLandingAria"
+              ><mat-icon aria-hidden="true">info</mat-icon
+              ><span i18n="@@app.footer.infoLanding">Was {{ instanceName }} kann</span></a
+            >
+          }
+          <a mat-menu-item [routerLink]="localizedPath('/help')"
+            ><mat-icon aria-hidden="true">menu_book</mat-icon
+            ><span i18n="@@app.footer.help">So funktioniert’s</span></a
+          >
+        }
         <a
           mat-menu-item
           [routerLink]="localizedPath('/legal/imprint')"

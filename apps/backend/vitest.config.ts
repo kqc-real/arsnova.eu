@@ -16,6 +16,12 @@ export default defineConfig({
         branches: 55,
         functions: 65,
         lines: 60,
+        'src/lib/{freeQuiz,freeQuizStart,quizRuns,quizRunHistory,quizRunResults,quizRunRetention}.ts':
+          {
+            perFile: true,
+            lines: 90,
+            branches: 80,
+          },
       },
       exclude: ['**/node_modules/**', '**/*.test.ts', '**/*.config.ts', '**/dist/**'],
     },

@@ -85,6 +85,34 @@ describe('BonusCodesDialogComponent', () => {
     expect(text).not.toContain('Bitte nur privat einsehen');
   });
 
+  it('lädt Folgeseiten mit demselben Quiznachweis', async () => {
+    const nextCursor = {
+      id: '11111111-1111-4111-8111-111111111111',
+      endedAt: '2026-04-15T11:00:00.000Z',
+    };
+    const session = {
+      sessionCode: 'ABCDEF',
+      quizName: 'Chemie',
+      endedAt: nextCursor.endedAt,
+      tokens: [],
+    };
+    getBonusTokensQueryMock
+      .mockResolvedValueOnce({ sessions: [session], nextCursor })
+      .mockResolvedValueOnce({ sessions: [{ ...session, sessionCode: 'UVWXYZ' }] });
+    const fixture = TestBed.createComponent(BonusCodesDialogComponent);
+    fixture.detectChanges();
+    await vi.waitFor(() => expect(fixture.componentInstance.loading()).toBe(false));
+    expect(getBonusTokensQueryMock).toHaveBeenLastCalledWith({
+      quizId: nextCursor.id,
+      accessProof: 'proof',
+      cursor: nextCursor,
+    });
+    expect(fixture.componentInstance.sessions().map((s) => s.sessionCode)).toEqual([
+      'ABCDEF',
+      'UVWXYZ',
+    ]);
+  });
+
   it('setzt Load-Error wenn Initial-Laden fehlschlaegt', async () => {
     getBonusTokensQueryMock.mockRejectedValue(new Error('boom'));
     const fixture = TestBed.createComponent(BonusCodesDialogComponent);

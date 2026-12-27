@@ -7362,6 +7362,14 @@
           <context context-type="linenumber">548</context>
         </context-group>
       </trans-unit>
+      <trans-unit id="admin.sessionPartiallyDeleted" datatype="html">
+        <source>Der Zugang ist gesperrt. Durch einen Legal Hold geschützte Daten bleiben bis zur Freigabe erhalten.</source>
+        <target>Access is blocked. Data subject to a legal hold is retained until the hold is lifted.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/admin/admin.component.ts</context>
+          <context context-type="linenumber">576</context>
+        </context-group>
+      </trans-unit>
       <trans-unit id="admin.sessionDeleted" datatype="html">
         <source>Session <x id="sessionCode" equiv-text="result.sessionCode"/> wurde endgültig gelöscht.</source>
         <target>Session <x id="sessionCode" equiv-text="result.sessionCode"/> has been permanently deleted.</target>
@@ -7376,6 +7384,14 @@
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/admin.component.ts</context>
           <context context-type="linenumber">587</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="admin.deleteHeld" datatype="html">
+        <source>Ein aktiver Legal Hold verhindert die Löschung.</source>
+        <target>An active legal hold prevents deletion.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/admin/admin.component.ts</context>
+          <context context-type="linenumber">913</context>
         </context-group>
       </trans-unit>
       <trans-unit id="admin.deleteAllDone" datatype="html">
@@ -7908,14 +7924,20 @@
           <context context-type="linenumber">633</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="5212385726875478215" datatype="html">
-        <source><x id="INTERPOLATION" equiv-text="formatCount(shift.changedCount) }}"/> von <x id="INTERPOLATION_1" equiv-text="{{ formatCount(shift.bothRoundsCount) }}"/> (<x id="INTERPOLATION_2" equiv-text="{{
-                    formatCount(shift.changedPercentage)
-                  }}"/> %) änderten ihre Meinung</source>
-        <target><x id="INTERPOLATION" equiv-text="{{ shift.changedCount }}"/> out of <x id="INTERPOLATION_1" equiv-text="{{ shift.bothRoundsCount }}"/> (<x id="INTERPOLATION_2" equiv-text="{{ shift.changedPercentage }}"/>%) changed their answer</target>
+      <trans-unit id="pulse.scrollToSummary" datatype="html">
+        <source>Zur Auswertung scrollen</source>
+        <target>Scroll to the results</target>
         <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/feedback/feedback-host.component.html</context>
-          <context context-type="linenumber">655,658</context>
+          <context context-type="sourcefile">src/app/features/feedback/feedback-scroll-hint.component.ts</context>
+          <context context-type="linenumber">10</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="pulse.shiftOne" datatype="html">
+        <source><x id="count" equiv-text="count"/> von <x id="total" equiv-text="total"/> (<x id="pct" equiv-text="pct"/> %) änderte die Antwort.</source>
+        <target><x id="count" equiv-text="count"/> of <x id="total" equiv-text="total"/> (<x id="pct" equiv-text="pct"/>%) changed their answer.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/feedback/feedback.config.ts</context>
+          <context context-type="linenumber">10</context>
         </context-group>
       </trans-unit>
       <trans-unit id="feedback.starAverageCurrent" datatype="html">
@@ -14394,6 +14416,14 @@
           <context context-type="linenumber">2297</context>
         </context-group>
       </trans-unit>
+      <trans-unit id="quizWorkspace.retry" datatype="html">
+        <source>Erneut versuchen</source>
+        <target>Try again</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/quiz/quiz-edit/quiz-edit.component.html</context>
+          <context context-type="linenumber">12</context>
+        </context-group>
+      </trans-unit>
       <trans-unit id="7620597678842046410" datatype="html">
         <source>Quiz nicht gefunden.</source>
         <target>Quiz not found.
@@ -15640,6 +15670,46 @@
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/quiz/quiz-edit/quiz-edit.component.ts</context>
           <context context-type="linenumber">2572</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="quizWorkspace.error" datatype="html">
+        <source>Der Quizspeicher ist nicht verfügbar. Versuche es erneut.</source>
+        <target>Quiz storage is unavailable. Try again.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/quiz/data/quiz-workspace.ts</context>
+          <context context-type="linenumber">319</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="quizWorkspace.denied" datatype="html">
+        <source>Du hast keinen Zugriff mehr auf dieses Quiz.</source>
+        <target>You no longer have access to this quiz.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/quiz/data/quiz-workspace.ts</context>
+          <context context-type="linenumber">317</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="quizWorkspace.conflict" datatype="html">
+        <source>Das Quiz wurde inzwischen geändert. Dein Entwurf bleibt geöffnet. Sichere deine Änderungen vor dem Neuladen.</source>
+        <target>The quiz has changed. Your draft is still open. Copy your changes before reloading.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/quiz/data/quiz-workspace.ts</context>
+          <context context-type="linenumber">315</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="quizWorkspace.saving" datatype="html">
+        <source>Quiz wird gespeichert …</source>
+        <target>Saving quiz…</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/quiz/data/quiz-workspace.ts</context>
+          <context context-type="linenumber">313</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="quizWorkspace.loading" datatype="html">
+        <source>Quiz wird geladen …</source>
+        <target>Loading quiz…</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/quiz/data/quiz-workspace.ts</context>
+          <context context-type="linenumber">311</context>
         </context-group>
       </trans-unit>
       <trans-unit id="quiz.edit.deleteQuestionDialogTitle" datatype="html">
@@ -27457,14 +27527,12 @@
           <context context-type="linenumber">1075</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="sessionPresent.quickFeedbackOpinionShift" datatype="html">
-        <source> <x id="INTERPOLATION" equiv-text="{{ formatCount(shift.changedCount) }}"/> von <x id="INTERPOLATION_1" equiv-text="{{ formatCount(shift.bothRoundsCount) }}"/> änderten ihre Einschätzung (<x id="INTERPOLATION_2" equiv-text="{{
-                    formatCount(shift.changedPercentage)
-                  }}"/> %).</source>
-        <target><x id="INTERPOLATION" equiv-text="{{ formatCount(shift.changedCount) }}"/> of <x id="INTERPOLATION_1" equiv-text="{{ formatCount(shift.bothRoundsCount) }}"/> changed their assessment (<x id="INTERPOLATION_2" equiv-text="{{ formatCount(shift.changedPercentage) }}"/>%).</target>
+      <trans-unit id="pulse.shiftMany" datatype="html">
+        <source><x id="count" equiv-text="count"/> von <x id="total" equiv-text="total"/> (<x id="pct" equiv-text="pct"/> %) änderten ihre Antwort.</source>
+        <target><x id="count" equiv-text="count"/> of <x id="total" equiv-text="total"/> (<x id="pct" equiv-text="pct"/>%) changed their answer.</target>
         <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/session/session-present/session-present.component.html</context>
-          <context context-type="linenumber">1138,1144</context>
+          <context context-type="sourcefile">src/app/features/feedback/feedback.config.ts</context>
+          <context context-type="linenumber">11</context>
         </context-group>
       </trans-unit>
       <trans-unit id="sessionPresent.quickFeedbackCollecting" datatype="html">
@@ -28379,6 +28447,118 @@
           <context context-type="linenumber">2035</context>
         </context-group>
       </trans-unit>
+      <trans-unit id="sessionQuizPicker.keep" datatype="html">
+        <source>Teams beibehalten</source>
+        <target>Keep current teams</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/session/session-quiz-picker-dialog.component.html</context>
+          <context context-type="linenumber">81,83</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="sessionQuizPicker.solo" datatype="html">
+        <source>Einzelmodus</source>
+        <target>Individual mode</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/session/quiz-teams.ts</context>
+          <context context-type="linenumber">35</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="sessionQuizPicker.teams" datatype="html">
+        <source><x id="count" equiv-text="names.length"/> Teams</source>
+        <target><x id="count" equiv-text="names.length"/> teams</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/session/quiz-teams.ts</context>
+          <context context-type="linenumber">36</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="sessionQuizPicker.manual" datatype="html">
+        <source>Teamwahl beim Beitritt</source>
+        <target>Choose a team on joining</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/session/quiz-teams.ts</context>
+          <context context-type="linenumber">39</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="sessionQuizPicker.automatic" datatype="html">
+        <source>Automatische Zuteilung</source>
+        <target>Automatic assignment</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/session/quiz-teams.ts</context>
+          <context context-type="linenumber">40</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="sessionQuizPicker.redistribute" datatype="html">
+        <source>Die neue Zuordnung verteilt alle im Raum automatisch, auch Personen, die nur Q&amp;A nutzen.</source>
+        <target>Reassigning teams automatically distributes everyone in the room, including those who only use Q&amp;A.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/session/session-quiz-picker-dialog.component.ts</context>
+          <context context-type="linenumber">100</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="sessionQuizPicker.estimate" datatype="html">
+        <source>Aktuell im Raum <x id="total" equiv-text="n"/> · Erwartete Teamgröße <x id="size" equiv-text="range"/>.</source>
+        <target>In the room now <x id="total" equiv-text="n"/> · Expected team size <x id="size" equiv-text="range"/>.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/session/session-quiz-picker-dialog.component.ts</context>
+          <context context-type="linenumber">107</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="sessionQuizPicker.later" datatype="html">
+        <source>Erst wer später beitritt, wählt das Team selbst.</source>
+        <target>Only people joining later choose their own team.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/session/session-quiz-picker-dialog.component.ts</context>
+          <context context-type="linenumber">112</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="sessionQuizPicker.unchanged" datatype="html">
+        <source>Die Teamzuordnung bleibt erhalten.</source>
+        <target>Everyone stays on their current team.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/session/session-quiz-picker-dialog.component.ts</context>
+          <context context-type="linenumber">95</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="sessionQuizPicker.dissolve" datatype="html">
+        <source>Alle Teamzuordnungen im Raum werden aufgehoben.</source>
+        <target>All team assignments in the room will be removed.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/session/session-quiz-picker-dialog.component.ts</context>
+          <context context-type="linenumber">92</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="sessionHost.teamsDissolved" datatype="html">
+        <source>Teams aufgelöst. Alle spielen einzeln.</source>
+        <target>Teams disbanded. Everyone plays individually.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/session/session-host/session-host.component.ts</context>
+          <context context-type="linenumber">1438</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="sessionHost.teamsKept" datatype="html">
+        <source>Teamzuordnung beibehalten.</source>
+        <target>Current team assignments kept.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/session/session-host/session-host.component.ts</context>
+          <context context-type="linenumber">1440</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="sessionHost.teamsAssigned" datatype="html">
+        <source>Teams neu zugeordnet.</source>
+        <target>Teams reassigned.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/session/session-host/session-host.component.ts</context>
+          <context context-type="linenumber">1441</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="sessionHost.teamsChanged" datatype="html">
+        <source>Die Teamvorgaben haben sich geändert. Bitte wähle das Quiz erneut aus.</source>
+        <target>The team settings have changed. Please select the quiz again.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/session/session-host/session-host.component.ts</context>
+          <context context-type="linenumber">12972</context>
+        </context-group>
+      </trans-unit>
       <trans-unit id="sessionQuizPicker.title" datatype="html">
         <source> Quiz auswählen</source>
         <target>Select quiz</target>
@@ -28435,22 +28615,6 @@
           <context context-type="linenumber">88</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="sessionQuizPicker.mismatchTeam" datatype="html">
-        <source>Die Teamzuordnung passt nicht. Du kannst alle im Raum den Teams dieses Quiz zuordnen.</source>
-        <target>Team setup does not match. You can assign everyone in the room to this quiz’s teams.</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/session/session-quiz-picker-dialog.component.ts</context>
-          <context context-type="linenumber">93</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="sessionQuizPicker.mismatchSolo" datatype="html">
-        <source>Die Teamzuordnung passt nicht. Du kannst die Teams auflösen und alle einzeln spielen lassen.</source>
-        <target>Team setup does not match. You can end team play and let everyone play individually.</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/session/session-quiz-picker-dialog.component.ts</context>
-          <context context-type="linenumber">94</context>
-        </context-group>
-      </trans-unit>
       <trans-unit id="sessionQuizPicker.adoptTeam" datatype="html">
         <source>Teams neu zuordnen</source>
         <target>Reassign teams</target>
@@ -28473,22 +28637,6 @@
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/session/session-quiz-picker-dialog.component.ts</context>
           <context context-type="linenumber">106</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="sessionQuizPicker.teamsDisabled" datatype="html">
-        <source>Keine aktiven Teams. Einzelspieler-Quizze startest du direkt. Bei einem Team-Quiz kannst du alle im Raum den Teams des Quiz zuordnen.</source>
-        <target>No teams are active. You can start an individual quiz straight away. For a team quiz, you can assign everyone in the session to a team.</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/session/session-quiz-picker-dialog.component.ts</context>
-          <context context-type="linenumber">108</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="sessionQuizPicker.teamModeHint" datatype="html">
-        <source>Aktive Teams. Team-Quizze übernehmen die aktuelle Struktur. Ein Einzelspieler-Quiz kannst du trotzdem wählen – dann endet die Teamzuordnung.</source>
-        <target>Teams are active. A team quiz keeps the current teams. Choosing an individual quiz ends team play.</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/session/session-quiz-picker-dialog.component.ts</context>
-          <context context-type="linenumber">110</context>
         </context-group>
       </trans-unit>
       <trans-unit id="sessionVote.liveCodePlayful" datatype="html">
@@ -34787,44 +34935,20 @@
           <context context-type="linenumber">107</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="motd.toolbarArchiveAriaOne" datatype="html">
-        <source>News und Archiv, 1 ungelesene Meldung</source>
-        <target>News and archive, 1 unread message</target>
+      <trans-unit id="motd.toolbarArchiveUnread" datatype="html">
+        <source><x id="UNREAD" equiv-text="unreadText"/> ungelesen</source>
+        <target><x id="UNREAD" equiv-text="unreadText"/> unread</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/top-toolbar/top-toolbar.component.ts</context>
-          <context context-type="linenumber">111</context>
+          <context context-type="linenumber">104</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="motd.toolbarArchiveAriaCount" datatype="html">
-        <source>News und Archiv, <x id="INTERPOLATION" equiv-text="formatLocaleBadgeCount(n, this.localeId as string)"/> ungelesene Meldungen</source>
-        <target>News and archive, <x id="INTERPOLATION" equiv-text="{{ n }}"/> unread messages</target>
+      <trans-unit id="motd.toolbarArchiveRead" datatype="html">
+        <source><x id="READ" equiv-text="readText"/> gelesen</source>
+        <target><x id="READ" equiv-text="readText"/> read</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/top-toolbar/top-toolbar.component.ts</context>
-          <context context-type="linenumber">114</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="motd.toolbarArchiveTooltip" datatype="html">
-        <source>News und Archiv</source>
-        <target>News and archive</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/shared/top-toolbar/top-toolbar.component.ts</context>
-          <context context-type="linenumber">121</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="motd.toolbarArchiveTooltipUnreadOne" datatype="html">
-        <source>News und Archiv · 1 ungelesene Meldung</source>
-        <target>News and archive · 1 unread message</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/shared/top-toolbar/top-toolbar.component.ts</context>
-          <context context-type="linenumber">124</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="motd.toolbarArchiveTooltipUnreadCount" datatype="html">
-        <source>News und Archiv · <x id="INTERPOLATION" equiv-text="formatLocaleCount(n, this.localeId as string)"/> ungelesene Meldungen</source>
-        <target>News and archive · <x id="INTERPOLATION" equiv-text="{{ n }}"/> unread messages</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/shared/top-toolbar/top-toolbar.component.ts</context>
-          <context context-type="linenumber">126</context>
+          <context context-type="linenumber">108</context>
         </context-group>
       </trans-unit>
       <trans-unit id="1570242965373703679" datatype="html">
@@ -40320,6 +40444,98 @@
           <context context-type="sourcefile">src/app/features/admin/admin-product-feedback-panel.component.html</context>
           <context context-type="linenumber">125</context>
         </context-group>
+      </trans-unit>
+      <trans-unit id="feedback.questionLabel" datatype="html">
+        <source>Abstimmungsfrage (optional)</source>
+        <target>Poll question (optional)</target>
+      </trans-unit>
+      <trans-unit id="feedback.questionAdd" datatype="html">
+        <source>Frage hinzufügen</source>
+        <target>Add question</target>
+      </trans-unit>
+      <trans-unit id="feedback.questionEdit" datatype="html">
+        <source>Frage bearbeiten</source>
+        <target>Edit question</target>
+      </trans-unit>
+      <trans-unit id="feedback.overwrite" datatype="html">
+        <source>Überschreiben</source>
+        <target>Overwrite</target>
+      </trans-unit>
+      <trans-unit id="feedback.questionRemoved" datatype="html">
+        <source>Die Frage wurde inzwischen entfernt.</source>
+        <target>The question has since been removed.</target>
+      </trans-unit>
+      <trans-unit id="feedback.overwriteQuestion" datatype="html">
+        <source>Geänderte Frage überschreiben?</source>
+        <target>Overwrite the changed question?</target>
+      </trans-unit>
+      <trans-unit id="feedback.questionApply" datatype="html">
+        <source>Übernehmen</source>
+        <target>Apply</target>
+      </trans-unit>
+      <trans-unit id="feedback.questionLocked" datatype="html">
+        <source>Die Frage ist für diese Abstimmung gesperrt.</source>
+        <target>The question is locked for this poll.</target>
+      </trans-unit>
+      <trans-unit id="pulse.hint" datatype="html">
+        <source>Kurze Fragen sind auf dem Smartphone und im Hörsaal leichter zu lesen.</source>
+        <target>Short questions are easier to read on phones and in lecture halls.</target>
+      </trans-unit>
+      <trans-unit id="pulse.wait" datatype="html">
+        <source>Warte auf die nächste Abstimmung.</source>
+        <target>Wait for the next poll.</target>
+      </trans-unit>
+      <trans-unit id="pulse.resetTitle" datatype="html">
+        <source>Stimmen löschen?</source>
+        <target>Delete votes?</target>
+      </trans-unit>
+      <trans-unit id="pulse.resetWithoutQuestion" datatype="html">
+        <source>Alle Stimmen dieses Blitzlichts werden gelöscht.</source>
+        <target>All votes in this pulse check will be deleted.</target>
+      </trans-unit>
+      <trans-unit id="feedback.answersBelow" datatype="html">
+        <source>Zu den Antworten scrollen</source>
+        <target>Scroll down for answers</target>
+      </trans-unit>
+      <trans-unit id="pulse.paused2" datatype="html">
+        <source>Runde 2 pausiert</source>
+        <target>Round 2 paused</target>
+      </trans-unit>
+      <trans-unit id="pulse.paused1" datatype="html">
+        <source>Runde 1 pausiert</source>
+        <target>Round 1 paused</target>
+      </trans-unit>
+      <trans-unit id="pulse.roundComparison" datatype="html">
+        <source>Rundenvergleich</source>
+        <target>Compare rounds</target>
+      </trans-unit>
+      <trans-unit id="pulse.resetText" datatype="html">
+        <source>Alle Stimmen dieses Blitzlichts werden gelöscht. Die Frage bleibt erhalten.</source>
+        <target>All votes in this pulse check will be deleted. The question will be kept.</target>
+      </trans-unit>
+      <trans-unit id="pulse.delete" datatype="html">
+        <source>Stimmen löschen</source>
+        <target>Delete votes</target>
+      </trans-unit>
+      <trans-unit id="pulse.back" datatype="html">
+        <source>Zurück zu Runde 1</source>
+        <target>Back to round 1</target>
+      </trans-unit>
+      <trans-unit id="pulse.pause" datatype="html">
+        <source>Pausieren</source>
+        <target>Pause</target>
+      </trans-unit>
+      <trans-unit id="pulse.second" datatype="html">
+        <source>Zweite Runde starten</source>
+        <target>Start second round</target>
+      </trans-unit>
+      <trans-unit id="pulse.new" datatype="html">
+        <source>Neues Blitzlicht</source>
+        <target>New pulse check</target>
+      </trans-unit>
+      <trans-unit id="pulse.online" datatype="html">
+        <source>online</source>
+        <target>online</target>
       </trans-unit>
   </body>
   </file>

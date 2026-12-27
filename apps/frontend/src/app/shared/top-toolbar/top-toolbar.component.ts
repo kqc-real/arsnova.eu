@@ -32,7 +32,7 @@ import {
   localeIdToSupported,
   SUPPORTED_LOCALES,
 } from '../../core/locale-from-path';
-import { formatLocaleBadgeCount, formatLocaleCount } from '../../core/locale-number.util';
+import { formatLocaleCount } from '../../core/locale-number.util';
 import { MotdHeaderStateService } from '../../core/motd-header-state.service';
 import { MotdArchiveDialogComponent } from '../motd-archive-dialog/motd-archive-dialog.component';
 import { ThemePresetService, type ThemeValue } from '../../core/theme-preset.service';
@@ -95,28 +95,20 @@ export class TopToolbarComponent {
   language = signal<'de' | 'en' | 'fr' | 'it' | 'es'>('de');
   controlsMenuOpen = signal(false);
 
-  /** Barrierefrei: Zähler in der Beschriftung, wenn Archiv-Einträge existieren. */
-  readonly motdArchiveAriaLabel = computed(() => {
-    const n = this.motdHeaderState.archiveUnreadCount();
-    if (n <= 0) {
-      return $localize`:@@motd.toolbarArchiveAria:News und Archiv`;
+  /** Tooltip und zugänglicher Name verwenden denselben ungekürzten Lesestand. */
+  readonly motdArchiveLabel = computed(() => {
+    const parts = [$localize`:@@motd.toolbarArchiveAria:News und Archiv`];
+    const total = this.motdHeaderState.archiveTotalCount();
+    const unread = Math.min(total, Math.max(0, this.motdHeaderState.archiveUnreadCount()));
+    if (unread > 0) {
+      const unreadText = formatLocaleCount(unread, this.localeId);
+      parts.push($localize`:@@motd.toolbarArchiveUnread:${unreadText}:UNREAD: ungelesen`);
     }
-    if (n === 1) {
-      return $localize`:@@motd.toolbarArchiveAriaOne:News und Archiv, 1 ungelesene Meldung`;
+    if (total > unread) {
+      const readText = formatLocaleCount(total - unread, this.localeId);
+      parts.push($localize`:@@motd.toolbarArchiveRead:${readText}:READ: gelesen`);
     }
-    return $localize`:@@motd.toolbarArchiveAriaCount:News und Archiv, ${formatLocaleBadgeCount(n, this.localeId as string)}:INTERPOLATION: ungelesene Meldungen`;
-  });
-
-  /** Kurzinfo beim Hover (unterscheidet ungelesene Meldungen). */
-  readonly motdToolbarArchiveTooltip = computed(() => {
-    const n = this.motdHeaderState.archiveUnreadCount();
-    if (n <= 0) {
-      return $localize`:@@motd.toolbarArchiveTooltip:News und Archiv`;
-    }
-    if (n === 1) {
-      return $localize`:@@motd.toolbarArchiveTooltipUnreadOne:News und Archiv · 1 ungelesene Meldung`;
-    }
-    return $localize`:@@motd.toolbarArchiveTooltipUnreadCount:News und Archiv · ${formatLocaleCount(n, this.localeId as string)}:INTERPOLATION: ungelesene Meldungen`;
+    return parts.join(' · ');
   });
 
   /** true wenn URL-Locale ≠ de, aber nur ein Build (z. B. Dev) → Hinweis anzeigen. */

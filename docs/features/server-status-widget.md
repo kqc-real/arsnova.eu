@@ -109,6 +109,8 @@ Gesundheit nicht allein bestimmen.
 
 ```mermaid
 flowchart LR
+  accTitle: Datenquellen der Statusanzeige
+  accDescr: Die Oberfläche ruft über tRPC den aktuellen Dienststatus und bei Bedarf detaillierte Messwerte ab.
   subgraph "<<subsystem>> Frontend"
     W["<<component>>\nServerStatusWidget"]
   end
@@ -136,6 +138,8 @@ flowchart LR
 
 ```mermaid
 sequenceDiagram
+  accTitle: Statusabfrage und Detailansicht
+  accDescr: Beim Einstieg lädt die App den kompakten Status. Weitere Abfragen der Detailansicht verwenden Datenbank und Redis.
   actor User
   participant App as AppComponent
   participant Widget as ServerStatusWidget
@@ -337,23 +341,23 @@ Eine Session fällt aus der nutzbaren Zählung, wenn die Beitrittsfrist abläuft
 beendet, oder (bei FINISHED) der Q&A-Kanal schließt.
 Das geschieht durch:
 
-| Auslöser               | Beschreibung                                 | Timing                  |
-| ---------------------- | -------------------------------------------- | ----------------------- |
-| **Manuell**            | Dozent beendet die Session (`session.end`)   | Sofort                  |
-| **Automatisch**        | Letzte Frage wurde beantwortet → `FINISHED`  | Sofort                  |
-| **Cleanup (verwaist)** | Session seit > **24 h** aktiv ohne Aktivität | Stündlicher Cleanup-Job |
+| Auslöser           | Beschreibung                                                              | Timing                                                  |
+| ------------------ | ------------------------------------------------------------------------- | ------------------------------------------------------- |
+| **Manuell**        | Dozent beendet die Session (`session.end`)                                | Sofort                                                  |
+| **Quizabschluss**  | Letzte Frage durchlaufen oder Quiz beenden, Q&A kann weiter offen bleiben | Bei Abschluss                                           |
+| **Absolute Frist** | `expiresAt` erreicht, unabhängig von Aktivität                            | Zugriff ab Fristende gesperrt, Abgleich durch Scheduler |
 
 Teilnehmende werden nicht einzeln aus PostgreSQL entfernt. Für den Live-Status zählt Redis-Presence;
 sobald Presence abläuft oder die Session beendet ist, sinken die Live-Zahlen.
 
 ### Abgeschlossene Quizzes
 
-| Auslöser          | Beschreibung                                                                                                                                                                | Timing                  |
-| ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------- |
-| **Session Purge** | `FINISHED`-Sessions werden frühestens **24 h nach Beendigung** gelöscht, aber nur wenn kein aktiver Legal Hold und keine frischen Bonus-Tokens/Session-Feedbacks existieren | Stündlicher Cleanup-Job |
-| **Legal Hold**    | Sessions mit `legalHoldUntil` in der Zukunft bleiben erhalten                                                                                                               | Bis Ablauf des Holds    |
+| Auslöser                 | Beschreibung                                                                                                                                                                              | Timing               |
+| ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------- |
+| **Reguläre Bereinigung** | Nachbereitung von 14 Tagen ab dem jeweiligen Ende. Im [isolierten Vertrag 1](session-lifecycle.md#isolierte-durchläufe-der-phase-0a) können frühere Durchläufe getrennt bereinigt werden. |
+| **Legal Hold**           | Sessions mit `legalHoldUntil` in der Zukunft bleiben erhalten                                                                                                                             | Bis Ablauf des Holds |
 
-Der Session-Purge sperrt zuerst die Ziel-Sessions und danach deren aktuelle
+Bei der Bereinigung des Altvertrags sperrt der Dienst zuerst die Ziel-Sessions und danach deren aktuelle
 Parent-Quizze deterministisch. Er löscht unreferenzierte Parent-Kopien,
 pseudonymisiert Sessionbezüge im Admin-Audit und entfernt offene Invite-Jobs
 gemeinsam mit der Session in einer serialisierbaren, bei Schreibkonflikten
@@ -398,26 +402,30 @@ Wählerdaten dieselbe Ablaufzeit wie die Runde.
 
 ```mermaid
 stateDiagram-v2
+  accTitle: Raumstatus und Quizphasen
+  accDescr: Eine Sitzung wechselt zwischen Lesephase, Abstimmung, Pause und Ergebnis. Ein zulässiges Anschlussquiz kann vor dem Fristende wieder in die Lobby führen.
   direction TB
 
   [*] --> LOBBY : create()
 
   state "Aktiv (in Kennzahlen)" as active {
-    LOBBY --> QUESTION_OPEN : openQuestion()
-    QUESTION_OPEN --> ACTIVE : startAnswering()
-    QUESTION_OPEN --> PAUSED : pauseQuiz()
-    ACTIVE --> PAUSED : pauseQuiz()
-    PAUSED --> QUESTION_OPEN : resumeQuiz() [pausedFromStatus=QUESTION_OPEN]
-    PAUSED --> ACTIVE : resumeQuiz() [pausedFromStatus=ACTIVE]
-    ACTIVE --> RESULTS : timeout / allAnswered
-    RESULTS --> DISCUSSION : startDiscussion()
-    RESULTS --> QUESTION_OPEN : nextQuestion()
-    DISCUSSION --> QUESTION_OPEN : nextQuestion()
+    LOBBY --> QUESTION_OPEN : nextQuestion mit Lesephase
+    LOBBY --> ACTIVE : nextQuestion ohne Lesephase
+    QUESTION_OPEN --> ACTIVE : revealAnswers
+    QUESTION_OPEN --> PAUSED : pauseQuiz
+    ACTIVE --> PAUSED : pauseQuiz
+    PAUSED --> QUESTION_OPEN : resumeQuiz nach Lesepause
+    PAUSED --> ACTIVE : resumeQuiz nach Abstimmungspause
+    ACTIVE --> RESULTS : Auflösung
+    ACTIVE --> DISCUSSION : startDiscussion in Runde 1
+    DISCUSSION --> ACTIVE : startSecondRound
+    RESULTS --> QUESTION_OPEN : nextQuestion mit Lesephase
+    RESULTS --> ACTIVE : nextQuestion ohne Lesephase
   }
 
-  active --> FINISHED : end() / lastQuestion / cleanup [after 24h]
-
-  FINISHED --> Purged : sessionPurge [after 24h, no legalHold]
+  active --> FINISHED : Quizabschluss, Raumende oder expiresAt
+  FINISHED --> LOBBY : Zulässiges Anschlussquiz vor dem Raumende
+  FINISHED --> Purged : Nachbereitung und Schutzprüfung abgeschlossen
   Purged --> [*]
 
   note right of active
@@ -426,8 +434,8 @@ stateDiagram-v2
   end note
 
   note right of FINISHED
-    openSessions -1
-    completedSessionsTotal +1
+    Nach Quizabschluss kann Q&A offen bleiben.
+    Nach dem Raumende ist keine Live-Teilnahme möglich.
   end note
 
   note right of Purged
@@ -440,6 +448,8 @@ stateDiagram-v2
 
 ```mermaid
 stateDiagram-v2
+  accTitle: Lebensdauer einer Blitzlichtrunde
+  accDescr: Bei Ende oder Ablauf verschwinden die Rundendaten. Eine kurzlebige Markierung hilft, eine abgelaufene Runde zu erkennen.
   direction LR
 
   [*] --> Active : create()
@@ -466,6 +476,8 @@ stateDiagram-v2
 
 ```mermaid
 flowchart TD
+  accTitle: Anzeige bei fehlenden Statusdaten
+  accDescr: Bei erfolgreicher Abfrage erscheint der Statuspunkt. Bei einem Fehler unterscheidet die Oberfläche zwischen ausstehenden Daten und fehlender Verbindung.
   S(( )) --> Q["health.footerBundle.query()"]
   Q --> OK{query erfolgreich}
 
@@ -541,38 +553,26 @@ Nach dem Schließen liegt der Fokus wieder auf dem auslösenden Trigger
 
 ## Cleanup-Scheduler (Hintergrund-Jobs)
 
-Der Scheduler startet mit dem Backend und läuft **jede Stunde** (`sessionCleanup.ts`):
+Der Scheduler läuft jede Minute. Gezeigt sind die für Quiz relevanten Schritte aus [sessionCleanup.ts](../../apps/backend/src/lib/sessionCleanup.ts). Die Anzeige der Live-Zahlen hängt von der zugelassenen Nutzung und der Presence ab.
 
 _Aktivitätsdiagramm_
 
 ```mermaid
 flowchart TB
-  S(( )) --> TIMER{"[every 60 min]"}
-  TIMER --> J1["cleanupStaleSessions()"]
-  J1 --> D1{"stale sessions found"}
-  D1 -- "[true]" --> U1["updateMany: status = FINISHED"]
-  D1 -- "[false]" --> J2
-  U1 --> J2["cleanupExpiredBonusTokens()"]
-  J2 --> D2{"expired tokens found"}
-  D2 -- "[true]" --> TDEL["deleteMany: bonusTokens"]
-  D2 -- "[false]" --> J3
-  TDEL --> J3["cleanupExpiredSessionFeedback()"]
-  J3 --> D3{"expired feedback found"}
-  D3 -- "[true]" --> FDEL["deleteMany: sessionFeedback"]
-  D3 -- "[false]" --> J4
-  FDEL --> J4["cleanupExpiredFinishedSessions()"]
-  J4 --> D4{"expired sessions found"}
-  D4 -- "[true]" --> DEL["deleteMany: sessions + orphan quizzes"]
-  D4 -- "[false]" --> TIMER
-  DEL --> TIMER
+  accTitle: Regelmäßige Bereinigung von Quizdaten
+  accDescr: Der Dienst beendet abgelaufene Räume und prüft Durchläufe und Schutz. Anschließend verarbeitet er getrennte Fristen und verwaiste Daten.
+  TIMER[Minütliche Bereinigung] --> FIN[Abgelaufene Räume mit dem Fristzeitpunkt abschließen]
+  FIN --> RUNS[Gebundene Räume und fällige Durchläufe prüfen]
+  RUNS --> CHECK{Schutz oder unklare Zuordnung?}
+  CHECK -->|Ja| KEEP[Geschützte Daten erhalten, Unklarheit protokollieren]
+  CHECK -->|Nein| PURGE[Fällige Daten bereinigen]
+  KEEP --> EXTRA[Fristen für Bonus und Feedback prüfen]
+  PURGE --> EXTRA
+  EXTRA --> ORPHAN[Verwaiste Uploads ohne Laufbezüge bereinigen]
+  ORPHAN --> OLD[Beendete Alträume nach Schutzprüfung bereinigen]
 ```
 
-| Job                       | Aktion                                                                 | Schwellwert                             |
-| ------------------------- | ---------------------------------------------------------------------- | --------------------------------------- |
-| 1. Stale Sessions         | Aktive Sessions ohne Aktivität seit > 24 h → `FINISHED`                | `STALE_SESSION_HOURS = 24`              |
-| 2. Bonus-Token Purge      | Bonus-Tokens älter als 90 Tage → gelöscht                              | `BONUS_TOKEN_RETENTION_DAYS = 90`       |
-| 3. Session-Feedback Purge | Feedback zu beendeten Sessions älter als 90 Tage → gelöscht            | `SESSION_FEEDBACK_RETENTION_DAYS = 90`  |
-| 4. Session Purge          | Beendete Sessions > 24 h nach Ende → gelöscht, wenn Retention frei ist | `FINISHED_SESSION_RETENTION_HOURS = 24` |
+Details zu Fristen, Löschaufträgen, Sperren und Wiederanlauf stehen im [Session-Lebenszyklus](session-lifecycle.md).
 
 ---
 

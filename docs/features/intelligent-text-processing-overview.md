@@ -92,10 +92,12 @@ ausgewiesen.
 
 ```mermaid
 flowchart TB
+  accTitle: Textverarbeitung auf App- und Inferenzserver
+  accDescr: Der Anwendungsserver prüft Anfragen und hält die Fachdaten. Optionale Dienste analysieren freigegebene Texte und liefern Ergebnisse an die berechtigten Ansichten.
   subgraph Clients["Browser-Clients"]
     PART["Teilnehmende<br/>Join · Vote · Freitext · Q&A-Submit"]
     HOST["Host / Paired Host<br/>Wortwolke · Moderationskompass · Quiz-Editor"]
-    PRES["Presenter / Beamer<br/>Nur Anzeige (startet nie eigene Analyse)"]
+    PRES["Präsentation<br/>Anzeige und Freitextsteuerung"]
   end
 
   subgraph AppHost["App-Host (arsnova · 8 vCPU / 16 GB RAM)"]
@@ -113,7 +115,7 @@ flowchart TB
 
   PART -->|"Live-Hotpath, blockiert nie"| APP
   HOST -->|"Steuerung und On-Demand-Analyse"| APP
-  PRES -->|"Liest nur fertige Host-Projektion"| APP
+  PRES -->|"Projektion lesen und berechtigte Freitextansicht wählen"| APP
   APP --> PG
   APP --> REDIS
   APP -.->|"Asynchron nach qa.submit"| QANLP
@@ -126,7 +128,7 @@ flowchart TB
 
 - **Kein öffentlicher KI-Port:** `spaCy` und `wordcloud-encoder` laufen mit `network_mode: none` über lokale Unix-Sockets; `llama-server` bindet ausschließlich auf die private RFC1918-Adresse (`10.0.0.2:8080`) und erzwingt Bearer-Token-Authentisierung.
 - **Hotpath-Isolation (automatisiert geprüft in `wordCloud.hotpath-isolation.test.ts`):** `vote.ts`, `qa.ts`, `session.ts` und die WebSocket-Handler warten niemals auf Embeddings oder LLM-Antworten.
-- **Kein Presenter-Eigenleben:** Der Beamer (`session/.../present`) zeigt exakt die vom Host aktivierte Wortwolke (Wörter, Begriffe & Phrasen oder Thema) in Bühnengröße (`outputOnly`, 30–80 px, max. 24 Begriffe), startet aber niemals selbst einen Analyse- oder LLM-Auftrag.
+- **Präsentation** · Die Bühne übernimmt die freigegebene Projektion. Wer dort mit Hostberechtigung den Freitextmodus wechselt, kann eine neue Analyse auslösen. Host und Präsentation übermitteln bei einem [gebundenen Durchlauf](../implementation/phase-0a/DURCHLAEUFE.md) die Lauf-ID beim Speichern der Projektion. Unter der Raumsperre prüft der Server zusätzlich die Frage. Eine verspätete Meldung aus dem vorherigen Quiz lässt die aktuelle Wortwolke unverändert.
 
 ---
 

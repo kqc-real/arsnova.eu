@@ -63,6 +63,8 @@ Auslöser in [../.github/workflows/ci.yml](../.github/workflows/ci.yml):
 
 ```mermaid
 flowchart TD
+  accTitle: Prüfungen und Auslieferung in GitHub Actions
+  accDescr: Der Änderungsfilter steuert Builds und Prüfungen. Die Auslieferung setzt erfolgreiche Pflichtprüfungen und einen aktuellen Hauptbranch voraus. Lasttests haben eigene Auslöser.
   A[Trigger: push / pull_request / schedule / workflow_dispatch]
   A --> Z[changes<br/>docs_only output]
 
@@ -83,7 +85,7 @@ flowchart TD
   KC --> K[e2e Aggregator]
   KW --> K
   D --> K2[classroom smokes]
-  D --> L[docker build<br/>ein Image + Artefakt]
+  D --> L[docker build<br/>je ein Artefakt für amd64 und arm64]
   L --> M[trivy-image<br/>load/scan, read-only]
   M --> P[publish-image<br/>GHCR nur main]
 
@@ -104,9 +106,9 @@ flowchart TD
   Q --> N[deploy]
 
   N --> O[Readiness und HTTPS-Smoke im selben Job]
-  O --> P[Recovery bei Release-Fehler]
+  O --> RECOVERY[Recovery bei Release-Fehler]
 
-  A --> R[load-test k6<br/>nur schedule oder workflow_dispatch]
+  A --> R[load-test k6<br/>nur bei freigegebenem Produktionslasttest]
   A --> R2[artillery-500<br/>nur schedule oder workflow_dispatch]
   A --> R2a[artillery-reconnect-500<br/>nur schedule oder workflow_dispatch]
 ```

@@ -180,7 +180,7 @@ export const publicProcedure = telemetryProcedure;
  * Grobes Upload-Versuchslimit vor fachlicher Zod-Validierung.
  * Die Reihenfolge ist absichtlich: telemetry -> attempt budget -> input parser.
  */
-export const quizUploadAttemptProcedure = publicProcedure.use(async ({ ctx, next }) => {
+async function checkUploadAttempt(ctx: Context) {
   const limit = await checkQuizUploadAttemptRate(resolveClientIp(ctx.req).ip);
   if (!limit.allowed) {
     throw new TRPCError({
@@ -189,6 +189,17 @@ export const quizUploadAttemptProcedure = publicProcedure.use(async ({ ctx, next
       cause: { retryAfterSeconds: limit.retryAfterSeconds },
     });
   }
+}
+
+export const quizUploadAttemptProcedure = publicProcedure.use(async ({ ctx, next }) => {
+  await checkUploadAttempt(ctx);
+  return next();
+});
+
+/** Keep the pre-parser budget on both atomic upload paths, without charging empty rooms. */
+export const budgetPreparedUpload = t.middleware(async ({ ctx, getRawInput, next }) => {
+  const raw = await getRawInput();
+  if (raw && typeof raw === 'object' && 'upload' in raw) await checkUploadAttempt(ctx);
   return next();
 });
 

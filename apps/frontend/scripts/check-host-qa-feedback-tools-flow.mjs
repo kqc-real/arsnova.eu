@@ -404,6 +404,12 @@ async function feedbackResult(hostApi, code, predicate, label) {
   );
 }
 
+async function confirmFeedbackReset(page) {
+  await page.getByTestId('host-more-actions').click();
+  await page.getByTestId('feedback-reset-round').click();
+  await page.locator('.confirm-leave__confirm').click();
+}
+
 async function roundReady(page) {
   await page.waitForFunction(() => {
     const status = document.querySelector('app-feedback-host .feedback-host__action-status');
@@ -437,6 +443,19 @@ async function checkFeedback(page, session, hostApi, publicApi, participant, sam
     (data) => data.distribution.SLOW_DOWN === 1,
     'tempo vote',
   );
+  if (await page.evaluate(() => matchMedia('(max-width: 839.98px)').matches)) {
+    const eye = page.getByTestId('channel-visibility-action');
+    const button = await eye.boundingBox();
+    const icon = await eye.locator('mat-icon').boundingBox();
+    assert(button && icon, 'Sichtbarkeitsschalter und Auge sind sichtbar');
+    for (const [axis, size] of [
+      ['x', 'width'],
+      ['y', 'height'],
+    ]) {
+      const offset = icon[axis] + icon[size] / 2 - button[axis] - button[size] / 2;
+      assert(Math.abs(offset) <= 1, `Auge auf Achse ${axis} um ${offset}px verschoben`);
+    }
+  }
   await checkLayout(page, `${name}-feedback-running`, true);
   await roundReady(page);
   const primary = page.getByTestId('feedback-primary-round-control');
@@ -502,7 +521,7 @@ async function checkFeedback(page, session, hostApi, publicApi, participant, sam
     'second round',
   );
   await page.getByTestId('feedback-second-round').waitFor({ state: 'hidden' });
-  await expectFocus(page, FEEDBACK_TOGGLE);
+  await expectFocus(page, '[data-testid="feedback-primary-round-control"]');
   await publicApi.quickFeedback.vote.mutate({
     sessionCode: session.code,
     voterId: participant.participantId,
@@ -520,16 +539,16 @@ async function checkFeedback(page, session, hostApi, publicApi, participant, sam
     await page.route(/\/trpc\/[^?]*quickFeedback\.reset/, (route) => route.abort('failed'), {
       times: 1,
     });
-    await page.getByTestId('feedback-reset-round').click();
+    await confirmFeedbackReset(page);
     await page.locator('app-feedback-host [role="alert"]').waitFor();
     assert.equal(
       (await hostApi.quickFeedback.hostResults.query({ sessionCode: session.code })).totalVotes,
       1,
     );
-    assert(await page.getByTestId('feedback-reset-round').isEnabled());
+    assert(await page.getByTestId('host-more-actions').isEnabled());
     await checkLayout(page, `${name}-feedback-failed-reset`, true);
   }
-  await page.getByTestId('feedback-reset-round').click();
+  await confirmFeedbackReset(page);
   await feedbackResult(
     hostApi,
     session.code,

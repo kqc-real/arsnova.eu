@@ -68,6 +68,8 @@ Der Betreiber kann **kuratierte Hinweise** an **alle Nutzer:innen** ausspielen �
 
 ```mermaid
 flowchart TD
+  accTitle: Startseitenmeldung und Updatehinweis
+  accDescr: Während die automatische Meldung vorbereitet oder angezeigt wird, wartet der Updatehinweis. Nach Freigabe erscheint er bei verfügbarer Version.
     A[Startseite laedt] --> B[beginOverlayDecision]
     B --> C{Auto-Overlay kommt?}
     C -->|ja, offen oder pending| D[blocksUpdateNotice]
@@ -115,7 +117,7 @@ flowchart TD
 ### 3.8 App-Header
 
 - **Nachrichten-Icon** öffnet Archiv/Übersicht (Sheet, Dialog oder eigene kleine View — Mobile-first).
-- Das **Megafon** zeigt keinen sichtbaren Zähler. Bei ungelesenen Meldungen nennen der Tooltip und die Screenreader-Beschriftung deren Anzahl. Der Archivzugang bleibt auch während des Ladens, bei leerem Archiv und bei einem Fehler der Statusabfrage sichtbar.
+- Das **Megafon** zeigt keinen sichtbaren Zähler. Tooltip und Screenreader-Beschriftung nennen nur die Lesestände mit mindestens einer Meldung. Bei leerem Archiv steht dort allein »News und Archiv«. Die Zahl der gelesenen Meldungen ergibt sich aus der Gesamtzahl abzüglich der ungelesenen Meldungen. Der Archivzugang bleibt auch während des Ladens, bei leerem Archiv und bei einem Fehler der Statusabfrage sichtbar.
 - **Megafon-Hervorhebung:** Solange `getHeaderState.hasActiveOverlay` gilt (aktuelle MOTD noch nicht overlay-dismissed) und die Meldung in dieser Sitzung **weder als Overlay noch im Archiv** gezeigt wurde, erhält das Campaign-Icon eine Primary-Fläche und einen dezenten Puls (ohne Bewegung bei `prefers-reduced-motion`). Der Client vergleicht dafür `getHeaderState.activeOverlay` mit der sitzungsbezogen gemerkten Identität; Reload und eine nachrückende MOTD teilen sich kein bloßes Boolean. Die Hervorhebung ist unabhängig von der Anzahl ungelesener Meldungen.
 - Wenn **kein Archiv-Eintrag** freigegeben und **kein aktives MOTD**: Icon **ausblenden** oder **deaktivieren** mit erklärendem Tooltip (i18n).
 
@@ -206,3 +208,11 @@ Synergie: [`docs/didaktik/zweiter-kurs-und-agentische-ki.md`](../didaktik/zweite
 | 2026-09-21 | Abschnitt 3.5: PWA-Update-Banner nicht gleichzeitig mit neuer Overlay-MOTD.                                                                                                                                                        |
 | 2026-10-26 | Abschnitt 3.5: PWA-Update-Banner zusätzlich unsichtbar, solange ungespeicherte Quiz- oder Teilnehmer-Eingaben, ein laufender Blitzlicht-Klick oder ungespeicherter Dialogtext einen Reload verlustreich machen würden.             |
 | 2026-09-26 | Abschnitt 9: Ankündigung der geplanten Host-Benutzerführung aus Issue #470 in fünf Locales ergänzt; Feedback über das jeweilige Impressum.                                                                                         |
+
+## Redaktionelle Veröffentlichung auf beiden Produktionsinstanzen
+
+Der manuelle [Workflow](../../.github/workflows/publish-motd.yml) veröffentlicht ausschließlich den geprüften Stand von [deploy/motd.json](../../deploy/motd.json) auf `main`. Pro Meldung einen neuen, eindeutigen UTC-Startzeitpunkt mit Millisekunden wählen. Die fünf Texte, den Zeitraum, die Priorität und die Archivfreigabe im PR prüfen. Das Enddatum 31.12.2099 erscheint als »Fortlaufend«. Die Willkommensmeldung bleibt beim ersten Besuch vorrangig.
+
+In `production` und `production-amd64` jeweils den unabhängig geprüften öffentlichen Ed25519-Hostschlüssel als `MOTD_HOST_KEY` setzen (nur Base64). Der Workflow nutzt die SSH-Zugänge des Releases. Die Anmeldung an der Admin-API und die Abmeldung erfolgen innerhalb des App-Containers. Das Admin-Geheimnis bleibt dort. Nur den aktuellen Hauptbranch starten und keinen älteren Lauf für eine neue Meldung wiederverwenden.
+
+Nach dem Lauf die Meldung in beiden News-Archiven in allen Sprachen prüfen. Bei einem Teilausfall den fehlgeschlagenen Job wiederholen. Bei identischem Startzeitpunkt prüft der Job den Inhalt, ohne einen weiteren Eintrag anzulegen. Abweichungen oder unvollständige Einträge im Admin-Bereich prüfen und dort korrigieren. Zum Widerruf auf beiden Instanzen die Meldung archivieren und bei Bedarf die Archivsichtbarkeit deaktivieren. Ein Git-Revert ändert veröffentlichte Meldungen nicht.

@@ -1,8 +1,16 @@
+import { MatDialog } from '@angular/material/dialog';
+import { firstValueFrom } from 'rxjs';
+import {
+  ConfirmLeaveDialogComponent,
+  type ConfirmLeaveDialogData,
+} from '../../shared/confirm-leave-dialog/confirm-leave-dialog.component';
+import { FeedbackQuestionComponent, takeFeedbackQuestion } from './feedback-question.component';
 import { CompassVideoComponent } from '../../shared/compass-video/compass-video.component';
 import { DOCUMENT, NgTemplateOutlet } from '@angular/common';
 import { CdkTrapFocus } from '@angular/cdk/a11y';
 import {
   Component,
+  TemplateRef,
   ElementRef,
   HostListener,
   LOCALE_ID,
@@ -31,6 +39,11 @@ import {
   feedbackDisplayLabel,
   feedbackResultOrder,
   feedbackTitle,
+  feedbackVoteCount,
+  feedbackRoundLabel,
+  feedbackShiftLabel,
+  feedbackQuestionText,
+  feedbackOptionCaption,
   isTempoFeedbackType,
   QUICK_FEEDBACK_PRESET_CHIPS,
   QUICK_FEEDBACK_TEMPO_SPOTLIGHT,
@@ -38,6 +51,7 @@ import {
   tempoTrendLabel,
   tempoTrendTone,
 } from './feedback.config';
+import { FeedbackScrollHintComponent } from './feedback-scroll-hint.component';
 import {
   QuickFeedbackTypeEnum,
   quickFeedbackDefaultsToLiveResults,
@@ -62,6 +76,8 @@ interface StarAverageSummary {
   selector: 'app-feedback-host',
   standalone: true,
   imports: [
+    FeedbackScrollHintComponent,
+    FeedbackQuestionComponent,
     CompassVideoComponent,
     NgTemplateOutlet,
     MatCard,
@@ -86,6 +102,11 @@ export class FeedbackHostComponent implements OnInit, OnDestroy {
   private readonly snackBar = inject(MatSnackBar);
   private readonly document = inject(DOCUMENT);
   private readonly elementRef = inject<ElementRef<HTMLElement>>(ElementRef);
+  readonly comparisonSummary = viewChild<ElementRef<HTMLElement>>('comparisonSummary');
+  readonly optionCaption = feedbackOptionCaption;
+  readonly feedbackQuestionText = feedbackQuestionText;
+  readonly feedbackShiftLabel = (shift: NonNullable<QuickFeedbackResult['opinionShift']>) =>
+    feedbackShiftLabel(shift, this.localeId);
   private readonly localeId = inject(LOCALE_ID) as string;
   private subscription: Unsubscribable | null = null;
   private pollTimer: ReturnType<typeof setInterval> | null = null;
@@ -97,6 +118,47 @@ export class FeedbackHostComponent implements OnInit, OnDestroy {
   private requestedFeedbackTypeHandled = false;
   readonly sessionCode = input('');
   readonly embeddedInSession = input(false);
+  readonly docked = input(false);
+  readonly primaryTemplate = viewChild<TemplateRef<unknown>>('primaryTemplate');
+  private readonly dialog = inject(MatDialog);
+  readonly confirmingReset = signal(false);
+  async requestReset(newRound = false): Promise<void> {
+    if (this.roundActionBusy() || this.confirmingReset()) return;
+    const data = this.result();
+    if (!data) return;
+    // Eine erste Stimme kann noch während der Bestätigung eintreffen.
+    this.confirmingReset.set(true);
+    try {
+      const confirmed = await firstValueFrom(
+        this.dialog
+          .open<ConfirmLeaveDialogComponent, ConfirmLeaveDialogData, boolean>(
+            ConfirmLeaveDialogComponent,
+            {
+              width: 'min(30rem, calc(100vw - 2rem))',
+              data: {
+                title: $localize`:@@pulse.resetTitle:Stimmen löschen?`,
+                message: data.question
+                  ? $localize`:@@pulse.resetText:Alle Stimmen dieses Blitzlichts werden gelöscht. Die Frage bleibt erhalten.`
+                  : $localize`:@@pulse.resetWithoutQuestion:Alle Stimmen dieses Blitzlichts werden gelöscht.`,
+                consequences: [],
+                cancelLabel: $localize`Abbrechen`,
+                confirmLabel: $localize`:@@pulse.delete:Stimmen löschen`,
+              },
+            },
+          )
+          .afterClosed(),
+      );
+      if (confirmed !== true || this.destroyed) return;
+    } finally {
+      this.confirmingReset.set(false);
+    }
+    if (this.result()?.lockVersion !== data.lockVersion || this.result()?.type !== data.type) {
+      this.reportEmbeddedRoundActionFailure();
+      return;
+    }
+    await this.resetRound();
+    if (newRound && !this.roundActionError()) this.roundSettingsOpen.set(true);
+  }
   readonly roundControlPending = input(false);
   /** Vom Session-Host nach erfolgreicher Mutation bestätigter Sperrstatus. */
   readonly confirmedRoundLocked = input<boolean | null>(null);
@@ -107,6 +169,86 @@ export class FeedbackHostComponent implements OnInit, OnDestroy {
   readonly hostResultChange = output<QuickFeedbackResult | null>();
   readonly roundLockRequested = output<void>();
   readonly presenterRequested = output<void>();
+  readonly questionDraft = signal('');
+  readonly editingQuestion = signal(false);
+  readonly questionField = viewChild(FeedbackQuestionComponent);
+  private questionVersion = 0;
+  private originalQuestion?: string;
+  private startQuestionEdit(): void {
+    this.questionVersion = this.result()?.lockVersion ?? 0;
+    this.originalQuestion = this.result()?.question;
+    this.editingQuestion.set(true);
+  }
+
+  readonly canEditQuestion = computed(() => {
+    const data = this.result();
+    return (
+      !!data &&
+      !data.discussion &&
+      !data.round1Distribution &&
+      data.currentRound !== 2 &&
+      !data.questionFrozen &&
+      (data.type === 'TEMPO' || data.totalVotes === 0)
+    );
+  });
+  editQuestion(): void {
+    if (!this.canEditQuestion() || this.roundActionBusy()) return;
+    this.startQuestionEdit();
+    this.questionDraft.set(this.originalQuestion ?? '');
+    setTimeout(() => this.focusEmbeddedTarget(this.questionField()?.field()?.nativeElement));
+  }
+  closeQuestion(): void {
+    this.focusEmbeddedTarget(this.embeddedHeading()?.nativeElement);
+    this.editingQuestion.set(false);
+    this.questionDraft.set('');
+    this.roundActionError.set(null);
+  }
+  async saveQuestion(event?: Event): Promise<void> {
+    if (event instanceof KeyboardEvent && event.isComposing) return;
+    if (!this.canEditQuestion() || !this.beginEmbeddedRoundAction()) return;
+    try {
+      const current = this.result();
+      if (current && current.question !== this.originalQuestion) {
+        const confirmed = await firstValueFrom(
+          this.dialog
+            .open<ConfirmLeaveDialogComponent, ConfirmLeaveDialogData, boolean>(
+              ConfirmLeaveDialogComponent,
+              {
+                data: {
+                  title: $localize`:@@feedback.overwriteQuestion:Geänderte Frage überschreiben?`,
+                  message:
+                    current.question ??
+                    $localize`:@@feedback.questionRemoved:Die Frage wurde inzwischen entfernt.`,
+                  consequences: [],
+                  confirmLabel: $localize`:@@feedback.overwrite:Überschreiben`,
+                  cancelLabel: $localize`Abbrechen`,
+                },
+              },
+            )
+            .afterClosed(),
+        );
+        if (!confirmed || this.destroyed || !this.canEditQuestion()) return;
+        this.questionVersion = current.lockVersion ?? 0;
+        this.originalQuestion = current.question;
+      }
+      await trpc.quickFeedback.setQuestion.mutate({
+        sessionCode: this.code(),
+        question: this.questionDraft().trim() || null,
+        lockVersion: this.questionVersion,
+      });
+      await this.loadInitialResult();
+      this.closeQuestion();
+    } catch {
+      await this.loadInitialResult();
+      const latest = this.result();
+      if (latest && latest.question === this.originalQuestion) {
+        this.questionVersion = latest.lockVersion ?? 0;
+      }
+      this.reportEmbeddedRoundActionFailure();
+    } finally {
+      this.roundActionPending.set(false);
+    }
+  }
   readonly roundSettingsOpen = signal(false);
   readonly roundActionPending = signal(false);
   /** Sichtbarer Hinweis erst nach kurzer Wartezeit, damit schnelle Aktionen die Karte nicht verschieben. */
@@ -340,9 +482,24 @@ export class FeedbackHostComponent implements OnInit, OnDestroy {
     if (this.hostResultLoad !== 'ready' && this.hostResultLoad !== 'missing') {
       return;
     }
+    const draft = takeFeedbackQuestion(this.code());
+    if (draft && draft !== this.result()?.question) this.questionDraft.set(draft);
+    if (this.result()?.type === parsed.data && draft && draft !== this.result()?.question) {
+      this.requestedFeedbackTypeHandled = true;
+      if (this.canEditQuestion()) {
+        this.startQuestionEdit();
+        await this.saveQuestion();
+      } else {
+        this.questionDraft.set('');
+        this.roundActionError.set(
+          $localize`:@@feedback.questionLocked:Die Frage ist für diese Abstimmung gesperrt.`,
+        );
+      }
+    }
     if (this.result()?.type !== parsed.data) {
       const outcome = await this.startRound(parsed.data);
       if (outcome === 'blocked') {
+        this.questionDraft.set('');
         this.requestedFeedbackTypeHandled = true;
         await this.clearRequestedFeedbackType();
         return;
@@ -510,7 +667,9 @@ export class FeedbackHostComponent implements OnInit, OnDestroy {
   }
 
   lockToggleLabel(): string {
-    return this.effectiveRoundLocked() ? $localize`Fortsetzen` : $localize`Stopp`;
+    return this.effectiveRoundLocked()
+      ? $localize`Fortsetzen`
+      : $localize`:@@pulse.pause:Pausieren`;
   }
 
   lockToggleAriaLabel(): string {
@@ -585,20 +744,15 @@ export class FeedbackHostComponent implements OnInit, OnDestroy {
   }
 
   comparisonRound1Label(totalVotes: number): string {
-    const votes = this.feedbackVoteCountLabel(totalVotes);
-    return $localize`:@@feedback.compareRound1WithVotes:Runde 1 (${votes}:votes:)`;
+    return feedbackRoundLabel(1, this.feedbackVoteCountLabel(totalVotes));
   }
 
   comparisonRound2Label(totalVotes: number): string {
-    const votes = this.feedbackVoteCountLabel(totalVotes);
-    return $localize`:@@feedback.compareRound2WithVotes:Runde 2 (${votes}:votes:)`;
+    return feedbackRoundLabel(2, this.feedbackVoteCountLabel(totalVotes));
   }
 
   feedbackVoteCountLabel(totalVotes: number): string {
-    if (totalVotes === 1) {
-      return $localize`:@@feedback.voteCountOne:1 Stimme`;
-    }
-    return $localize`:@@feedback.voteCountMany:${formatLocaleCount(totalVotes, this.localeId)}:count: Stimmen`;
+    return feedbackVoteCount(totalVotes, this.formatCount(totalVotes));
   }
 
   tempoParticipantCountLabel(totalVotes: number): string {
@@ -707,6 +861,7 @@ export class FeedbackHostComponent implements OnInit, OnDestroy {
     ) {
       return 'failed';
     }
+    if (this.editingQuestion()) return 'blocked';
     if (this.shouldBlockTypeChange(type)) {
       const ref = this.snackBar.open(
         $localize`:@@feedback.compareRoundFormatHint:Formatwechsel gesperrt. Sobald Stimmen vorliegen oder die Vergleichsrunde läuft, bleibt das aktuelle Blitzlicht-Format aktiv. Für einen Wechsel setze das Blitzlicht zuerst zurück. Dabei werden alle bisherigen Stimmen gelöscht.`,
@@ -717,7 +872,7 @@ export class FeedbackHostComponent implements OnInit, OnDestroy {
         },
       );
       ref.onAction().subscribe(() => {
-        void this.resetRound();
+        void this.requestReset();
       });
       return 'blocked';
     }
@@ -729,15 +884,22 @@ export class FeedbackHostComponent implements OnInit, OnDestroy {
       if (this.result() && code) {
         await trpc.quickFeedback.changeType.mutate({
           sessionCode: code,
+          ...(this.questionDraft().trim() ? { question: this.questionDraft().trim() } : {}),
           type,
         });
+        this.questionDraft.set('');
         await this.loadInitialResult();
         this.subscribeToResults();
         return 'applied';
       }
 
       if (code) {
-        await trpc.quickFeedback.create.mutate({ type, sessionCode: code });
+        await trpc.quickFeedback.create.mutate({
+          type,
+          sessionCode: code,
+          ...(this.questionDraft().trim() ? { question: this.questionDraft().trim() } : {}),
+        });
+        this.questionDraft.set('');
         await this.loadInitialResult();
         this.subscribeToResults();
         return 'applied';
@@ -812,12 +974,6 @@ export class FeedbackHostComponent implements OnInit, OnDestroy {
     );
   });
 
-  maxVotes(): number {
-    const dist = this.result()?.distribution;
-    if (!dist) return 1;
-    return Math.max(1, ...Object.values(dist));
-  }
-
   percentage(key: string): string {
     return this.percentages()[key] ?? formatLocalePercent(0, this.localeId, 0);
   }
@@ -855,8 +1011,8 @@ export class FeedbackHostComponent implements OnInit, OnDestroy {
   }
 
   barWidth(count: number): number {
-    const max = this.maxVotes();
-    return Math.round((count / max) * 100);
+    const total = this.result()?.totalVotes ?? 0;
+    return total ? Math.min(100, (count / total) * 100) : 0;
   }
 
   displayLabel(key: string, type: string): string {

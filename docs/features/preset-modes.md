@@ -206,7 +206,7 @@ Alle Preset-Toast-Einstellungen werden **pro Preset** im jeweiligen Browser gesp
 
 Schlüssel in `options` entsprechen `PRESET_OPTION_IDS` in `preset-toast.component.ts` (Booleans). Ist der Chip **Bonus-Code** aktiv, setzt die Live-Schaltung beim Quiz typischerweise eine konkrete Anzahl (`DEFAULT_BONUS_TOKEN_COUNT` = 3 in shared-types, überschreibbar im Editor).
 
-### Live-Start (`quiz.upload`): Quiz vs. Preset
+### Quiz und Preset beim vorbereiteten Live-Start
 
 Beim **Live-Schalten** wird zuerst `QuizStoreService.getUploadPayload(quizId)` gebaut (**Quelle der Wahrheit: lokales Quiz-Dokument**). Anschließend können Werte aus dem aktuell gewählten Home-Preset (`home-preset-options-{serious|spielerisch}`) **gezielt überschreiben**.
 
@@ -223,6 +223,8 @@ Namensmodus, `nicknameThemeValue` und `teamCountValue` kommen weiterhin aus dem 
 
 ```mermaid
 graph TD
+  accTitle: Gemeinsame Komponenten der Stilwahl
+  accDescr: Die Startseite öffnet die Einstellungen. Der Dialog verwendet die Stilverwaltung und speichert die Auswahl lokal.
     HC["HomeComponent<br/>features/home"]
     PTC["PresetToastComponent<br/>shared/preset-toast"]
     TPS["ThemePresetService<br/>core/theme-preset.service"]
@@ -241,7 +243,8 @@ graph TD
     PTC -->|"safeParse / Import-Export"| ST
     LS -->|"Preset-Overrides beim Live-Start"| QP
     ST -->|"Quiz-Defaults + enableRewardEffects"| QP
-    QP -->|"session.create / quiz.upload"| SH
+    QP -->|"session.create mit FREE_QUIZ"| START["Geprüfte Live-Kopie und neuer Raum"]
+    START -->|"Host-Zugang"| SH
     TPS -->|"lokal, kein Server-Push"| SH
     TPS -->|"lokal, kein Server-Push"| JP
 
@@ -258,6 +261,8 @@ graph TD
 
 ```mermaid
 flowchart TD
+  accTitle: Stil wählen und anpassen
+  accDescr: Nach der Wahl zwischen seriöser und spielerischer Darstellung lassen sich Optionen setzen, zurücksetzen oder speichern.
     A["Startseite öffnen"] --> B{"Preset wählen<br/>(Header-Toggle)"}
     B -->|Seriös| C["Preset: Seriös geladen"]
     B -->|Spielerisch| D["Preset: Spielerisch geladen"]

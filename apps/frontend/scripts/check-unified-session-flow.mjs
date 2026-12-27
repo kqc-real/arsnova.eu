@@ -727,14 +727,16 @@ async function verifyPresenterView(host, presenter, code, hardFailures) {
     logStep(false, 'Presenter switches exclusively to Q&A word cloud');
   }
 
-  const presentationStartDialog = host.locator('.presentation-start-dialog-panel').first();
-  if (await presentationStartDialog.isVisible().catch(() => false)) {
-    await presentationStartDialog
-      .locator('.presentation-start-dialog__actions button')
-      .first()
-      .click();
-    await presentationStartDialog.waitFor({ state: 'hidden', timeout: 10_000 });
-  }
+  // The presenter uses a separate context. The host still receives its start
+  // dialog asynchronously after the projection has reached the presenter.
+  const presentationStartDialog = host.locator('.presentation-start-dialog-panel');
+  await presentationStartDialog
+    .getByRole('button', { name: /abbrechen|cancel/i })
+    .click({ timeout: 10000 });
+  await presentationStartDialog.waitFor({ state: 'hidden', timeout: 10000 });
+  await host
+    .locator('.presentation-start-dialog-backdrop')
+    .waitFor({ state: 'hidden', timeout: 10000 });
 
   const closeWordCloud = host.locator('.qa-word-cloud-dialog__close').first();
   if (await closeWordCloud.isVisible().catch(() => false)) {
@@ -861,12 +863,7 @@ async function verifyPresenterQuickFeedback(presenter, hardFailures) {
 
 async function verifyPresenterQuizChannel(host, presenter, hardFailures) {
   await clickChannelTab(host, 0);
-  const startButton = host
-    .getByRole('button', { name: /erste frage starten|start first question/i })
-    .first();
-  if (await startButton.isVisible().catch(() => false)) {
-    await clickViaDom(startButton);
-  }
+  await host.getByTestId('lobby-start-session').click({ timeout: 10000 });
 
   const quizVisible = await presenter
     .locator('.projection-pages__page')
