@@ -113,6 +113,23 @@ Besonderheiten:
 
 ---
 
+## Quizwechsel aus Sicht der Lehrkraft
+
+Der [Auswahldialog](../../apps/frontend/src/app/features/session/session-quiz-picker-dialog.component.ts) vergleicht den Teammodus des Raums mit dem des Quiz. Die Einträge zeigen Titel und Fragenzahl. Anzahl, Namen und Art der Teamzuteilung des Zielquiz fehlen in der [Kurzbeschreibung](../../apps/frontend/src/app/features/quiz/data/quiz-store.service.ts). Die Lehrkraft sieht einen allgemeinen Hinweis zur aktuellen Teamzuordnung. In der Quiz-Lobby erscheinen die tatsächlich geltenden Teams und ihre Mitglieder.
+
+| Aktueller Raum             | Gewähltes Quiz | Wirkung im regulären Dialog                                                                                                                                                                                             |
+| -------------------------- | -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Einzelmodus                | Einzelmodus    | Direkt starten, weiter ohne Teams.                                                                                                                                                                                      |
+| Teammodus                  | Einzelmodus    | »Ohne Teams starten« hebt die bestehenden Zuordnungen für den Raum auf.                                                                                                                                                 |
+| Einzelmodus mit Anwesenden | Teammodus      | »Teams neu zuordnen« übernimmt das Quizprofil. Alle Anwesenden werden nach Beitrittsreihenfolge reihum verteilt, auch bei manueller Teamwahl für künftige Beitritte. Für das Demo-Quiz gilt die oben genannte Ausnahme. |
+| Teammodus                  | Teammodus      | Das Raumprofil bleibt erhalten. Das gilt auch bei abweichender Anzahl, anderen Namen oder Wechsel zwischen automatischer Zuteilung und manueller Wahl. Der Dialog bietet keine alternative Übernahme an.                |
+
+Die Einstellung legt zwei bis acht Teams fest. Es gibt keine feste Mitgliederzahl pro Team. Bei einer Neuverteilung kann sich die Zahl der zugeteilten Personen zwischen den Teams um höchstens eins unterscheiden. In der Browserprobe ergaben fünf Anwesende bei einem Quiz ohne Vorgabe für Teamnamen und Anzahl Team A mit drei sowie Team B mit zwei Mitgliedern.
+
+Ein Einzelquiz trägt `teamMode: false`. Bei einem Teamquiz ohne eigene Teamnamen greift die [Namenslogik](#namenslogik), wenn Teams angelegt werden. Eine fehlende Namensliste schaltet den Teammodus nicht aus.
+
+Beim Wechsel aus Q&A blieb in der [Browserprobe](../implementation/PHASE-0A-UEBERGABE.md#teamwechsel-im-auswahldialog) der Q&A-Reiter sichtbar. Eine eigene Bestätigung der resultierenden Zuordnung erschien dort nicht. Die Raumzuordnung umfasst auch Anwesende ohne Eintritt in den neuen Durchlauf. Erst der bestätigte Eintritt bestimmt die Teilnahme am Quiz. Die Ergebnisse eines abgeschlossenen Durchlaufs behalten ihre damaligen Teams.
+
 ## Team-Erstellung (Aktivitaetsdiagramm)
 
 ```mermaid
