@@ -4,7 +4,7 @@
 
 Zentrale **Landkarte** für alles unter `docs/`. Für Setup und erste Schritte zusätzlich [README.md](../README.md), [onboarding.md](onboarding.md) und [praktikum/EINSTIEG-TOOLS-UND-STACK.md](praktikum/EINSTIEG-TOOLS-UND-STACK.md).
 
-**Phase 0a** · [Produktglossar mit Beispiel](GLOSSAR.md#phase-0a-im-beispiel) · [Fachliches Domänenmodell](diagrams/architecture-overview.md#fachliches-domänenmodell) · [Technische Modelle](diagrams/diagrams.md#durchlaufmodelle) · [Ablaufdiagramme und Grenzen](implementation/phase-0a/DURCHLAEUFE.md) · [61 Akzeptanzkriterien](implementation/PHASE-0A-IMPLEMENTATION-PLAN.md#abnahmematrix-nach-m17) · [Ergebnisse und offene Entscheidungen](implementation/PHASE-0A-UEBERGABE.md#erneute-pruefung-aller-61-kriterien) · [Externes Review von #896](implementation/phase-0a/REVIEW-PR-896.md)
+**Phase 0a** · [Produktglossar mit Beispiel](GLOSSAR.md#phase-0a-im-beispiel) · [Fachliches Domänenmodell](diagrams/architecture-overview.md#fachliches-domänenmodell) · [Technische Modelle](diagrams/diagrams.md#durchlaufmodelle) · [Ablaufdiagramme und Grenzen](implementation/phase-0a/DURCHLAEUFE.md) · [61 Akzeptanzkriterien](implementation/PHASE-0A-IMPLEMENTATION-PLAN.md#abnahmematrix-nach-m17) · [Ergebnisse und offene Entscheidungen](implementation/PHASE-0A-UEBERGABE.md#erneute-pruefung-aller-61-kriterien) · [Codeinventar](implementation/phase-0a/INVENTAR.md) · [Externes Review von #896](implementation/phase-0a/REVIEW-PR-896.md)
 
 Die [Release Notes 1.5.0](releases/1.5.0.md) beschreiben Neuerungen, Upgrade und Rollback.
 Der [aktuelle GitHub-Release](https://github.com/kqc-real/arsnova.eu/releases/latest) enthält den veröffentlichten Stand und die zugehörigen Prüfnachweise.
