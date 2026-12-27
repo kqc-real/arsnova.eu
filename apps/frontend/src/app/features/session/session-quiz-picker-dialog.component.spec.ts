@@ -1,11 +1,16 @@
 import { TestBed } from '@angular/core/testing';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { describe, expect, it, vi } from 'vitest';
+import type { QuizTeamProfile } from './quiz-teams';
 import { DEMO_QUIZ_ID } from '../quiz/data/quiz-store.service';
 import { SessionQuizPickerDialogComponent } from './session-quiz-picker-dialog.component';
 
 describe('SessionQuizPickerDialogComponent', () => {
-  function setup() {
+  function setup(
+    sessionProfile: QuizTeamProfile = { teamMode: false },
+    change: QuizTeamProfile = {},
+    participantCount = 5,
+  ) {
     const close = vi.fn();
     TestBed.configureTestingModule({
       imports: [SessionQuizPickerDialogComponent],
@@ -13,9 +18,13 @@ describe('SessionQuizPickerDialogComponent', () => {
         {
           provide: MAT_DIALOG_DATA,
           useValue: {
-            sessionProfile: {
-              teamMode: false,
-            },
+            sessionProfile,
+            participantCount,
+            emptyRoom: participantCount === 0,
+            teams: [
+              { name: 'Nord', memberCount: 3 },
+              { name: 'Süd', memberCount: 2 },
+            ],
             quizzes: [
               {
                 id: 'older',
@@ -37,6 +46,7 @@ describe('SessionQuizPickerDialogComponent', () => {
                 updatedAt: '2026-04-03T10:00:00.000Z',
                 questionCount: 5,
                 teamMode: true,
+                ...change,
                 hasBonus: false,
                 lastServerQuizId: null,
                 lastServerQuizAccessProof: null,
@@ -66,18 +76,14 @@ describe('SessionQuizPickerDialogComponent', () => {
     expect(host.textContent).toContain('Quiz auswählen');
     expect(host.textContent).toContain('Wähle ein Quiz aus deiner Sammlung.');
     expect(host.textContent).toContain('Aktuelle Teamzuordnung');
-    expect(host.textContent).toContain(
-      'Keine aktiven Teams. Einzelspieler-Quizze startest du direkt. Bei einem Team-Quiz kannst du alle im Raum den Teams des Quiz zuordnen.',
-    );
+    expect(host.textContent).toContain('Einzelmodus');
   });
 
   it('bietet inkompatible Quizze mit Neu-Zuordnung an', () => {
     const { fixture, close } = setup();
     const host = fixture.nativeElement as HTMLElement;
 
-    expect(host.textContent).toContain(
-      'Die Teamzuordnung passt nicht. Du kannst alle im Raum den Teams dieses Quiz zuordnen.',
-    );
+    expect(host.textContent).toContain('Die neue Zuordnung verteilt alle im Raum automatisch');
     expect(host.textContent).toContain('Teams neu zuordnen');
 
     const adopt = Array.from(host.querySelectorAll('button')).find((button) =>
@@ -87,6 +93,68 @@ describe('SessionQuizPickerDialogComponent', () => {
     adopt.click();
 
     expect(close).toHaveBeenCalledWith({ quizId: 'newer', adoptQuizTeams: true });
+  });
+
+  it.each([
+    { title: 'andere Namen', change: { teamNames: ['West', 'Ost'] } },
+    { title: 'andere Reihenfolge', change: { teamNames: ['Süd', 'Nord'] } },
+    { title: 'andere Teamzahl', change: { teamCount: 3 } },
+    { title: 'andere Zuteilung', change: { teamAssignment: 'MANUAL' as const } },
+    { title: 'Standardteams statt eigener Namen', change: { teamNames: [] } },
+  ])('bietet bei $title beide Entscheidungen mit Quizbezug an', ({ change }) => {
+    const { fixture, close } = setup(
+      { teamMode: true, teamNames: ['Nord', 'Süd'] },
+      { teamNames: ['Nord', 'Süd'], ...change },
+    );
+    const host = fixture.nativeElement as HTMLElement;
+    expect(host.querySelector('#room-teams')?.textContent).toContain('Nord (3), Süd (2)');
+    for (const [css, adoptQuizTeams] of [
+      ['keep', false],
+      ['adopt', true],
+    ] as const) {
+      const button = host.querySelector<HTMLButtonElement>('.session-quiz-picker__' + css)!;
+      expect(button.getAttribute('aria-labelledby')).toContain('quiz-name-0');
+      expect(button.getAttribute('aria-describedby')).toContain(
+        adoptQuizTeams ? 'quiz-hint-0' : 'room-teams',
+      );
+      button.click();
+      expect(close).toHaveBeenLastCalledWith({ quizId: 'newer', adoptQuizTeams });
+    }
+  });
+
+  it('erklärt die Größenprognose für den ganzen Raum und den Zeitpunkt der manuellen Wahl', () => {
+    const { fixture } = setup(
+      { teamMode: true },
+      { teamCount: 3, teamNames: ['Rot', 'Gelb', 'Blau'], teamAssignment: 'MANUAL' },
+    );
+    const host = fixture.nativeElement as HTMLElement;
+    expect(host.textContent).toContain('3 Teams · Teamwahl beim Beitritt · Rot, Gelb, Blau');
+    expect(host.textContent).toContain('Aktuell im Raum 5 · Erwartete Teamgröße 1–2');
+    expect(host.textContent).toContain('nur Q&A');
+    expect(host.textContent).toContain('Erst wer später beitritt');
+  });
+
+  it('ergänzt Teilnamen wie der Server und startet ein gleiches Profil direkt', () => {
+    const { fixture, close } = setup(
+      { teamMode: true, teamNames: ['Nord', 'Team B'] },
+      { teamNames: [' Nord ', '  '] },
+    );
+    const host = fixture.nativeElement as HTMLElement;
+    const direct = host.querySelector<HTMLButtonElement>('button.session-quiz-picker__item')!;
+    expect(direct.textContent).toContain('Nord, Team B');
+    expect(direct.textContent).toContain('bleibt erhalten');
+    direct.click();
+    expect(close).toHaveBeenCalledWith({ quizId: 'newer', adoptQuizTeams: false });
+  });
+
+  it('zeigt zwei Standardteams im leeren Einzelraum ohne unnötige Neuverteilung', () => {
+    const { fixture, close } = setup({ teamMode: false }, {}, 0);
+    const host = fixture.nativeElement as HTMLElement;
+    const direct = host.querySelector<HTMLButtonElement>('button.session-quiz-picker__item')!;
+    expect(direct.textContent).toContain('2 Teams · Automatische Zuteilung · Team A, Team B');
+    expect(direct.textContent).not.toContain('verteilt');
+    direct.click();
+    expect(close).toHaveBeenCalledWith({ quizId: 'newer', adoptQuizTeams: false });
   });
 
   it('zeigt bei aktiver Teamzuordnung den Team-Hinweis', () => {
@@ -139,9 +207,7 @@ describe('SessionQuizPickerDialogComponent', () => {
     fixture.detectChanges();
     const host = fixture.nativeElement as HTMLElement;
 
-    expect(host.textContent).toContain(
-      'Aktive Teams. Team-Quizze übernehmen die aktuelle Struktur. Ein Einzelspieler-Quiz kannst du trotzdem wählen – dann endet die Teamzuordnung.',
-    );
+    expect(host.textContent).toContain('Alle Teamzuordnungen im Raum werden aufgehoben.');
     expect(host.textContent).toContain('Ohne Teams starten');
   });
 

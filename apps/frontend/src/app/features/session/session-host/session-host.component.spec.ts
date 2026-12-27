@@ -4662,6 +4662,61 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
     },
   );
 
+  it('übernimmt nach FINISHED mit offenem Q&A die Lobby und die Teams aus dem neuen Lauf trotz Kanalereignis', async () => {
+    const oldRoom = {
+      ...defaultSession,
+      ...configuredQaChannelResult,
+      status: 'FINISHED' as const,
+      quizRunId: '21111111-1111-4111-8111-111111111111',
+      quizRunSequence: 1,
+    };
+    getInfoQueryMock.mockResolvedValue(oldRoom);
+    getLifecycleForHostQueryMock.mockResolvedValue({
+      ...defaultLifecycle,
+      status: 'FINISHED',
+      sessionLifecycleRevision: 3,
+    });
+    const fixture = setup();
+    try {
+      fixture.detectChanges();
+      await fixture.whenStable();
+      const host = fixture.componentInstance;
+      expect(host.effectiveStatus()).toBe('FINISHED');
+      await vi.waitUntil(() => onStatusChangedSubscribeMock.mock.calls.length > 0);
+      const event = onStatusChangedSubscribeMock.mock.calls.at(-1)![1] as unknown as {
+        onData(data: SessionInfoDTO): void;
+      };
+      const current = {
+        ...oldRoom,
+        status: 'LOBBY' as const,
+        quizRunId: '31111111-1111-4111-8111-111111111111',
+        quizRunSequence: 2,
+        teamMode: true,
+        teamCount: 2,
+        teamNames: ['West', 'Ost'],
+        teamAssignment: 'AUTO',
+        quizName: 'Neues Quiz',
+      };
+      getInfoQueryMock.mockResolvedValue(current);
+      getLifecycleForHostQueryMock.mockResolvedValue({
+        ...defaultLifecycle,
+        sessionLifecycleRevision: 3,
+      });
+      getTeamsQueryMock.mockResolvedValue({
+        teams: current.teamNames.map((name) => ({ id: name, name, memberCount: 1 })),
+      });
+      event.onData(current);
+      await vi.waitUntil(() => host.lobbyTeams().length === 2);
+      expect(host.effectiveStatus()).toBe('LOBBY');
+      expect(host.session()?.quizName).toBe('Neues Quiz');
+      expect(host.lobbyTeams().map((team) => team.name)).toEqual(['West', 'Ost']);
+      event.onData(oldRoom);
+      expect(host.effectiveStatus()).toBe('LOBBY');
+    } finally {
+      fixture.destroy();
+    }
+  });
+
   it.each(['WS', 'HTTP'])(
     'T120/T122 wechselt Frage, Fortschritt und Bewertung genau einmal bei %s zuerst',
     async (first) => {
@@ -6916,7 +6971,7 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
     fixture.destroy();
   });
 
-  it('zeigt vor dem ersten Quizstart nur kompatible Quizze zum Wechsel an', async () => {
+  it('zeigt vor dem ersten Quizstart auch abweichende Quizze zum Wechsel an', async () => {
     getInfoQueryMock
       .mockResolvedValueOnce({
         ...defaultSession,
@@ -7261,6 +7316,121 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
     fixture.destroy();
   });
 
+  it.each([false, true])(
+    'bestätigt erst den gespeicherten Teamwechsel und sperrt Doppelklicks (Übernahme %s)',
+    async (adoptQuizTeams) => {
+      const room = {
+        ...defaultSession,
+        participantCount: 5,
+        teamMode: true,
+        teamNames: ['Nord', 'Süd'],
+        teamCount: 2,
+        teamAssignment: 'AUTO',
+      };
+      const quiz = {
+        teamMode: true,
+        teamNames: ['Rot', 'Gelb', 'Blau'],
+        teamCount: 3,
+        teamAssignment: 'MANUAL',
+      };
+      getInfoQueryMock.mockResolvedValue(room);
+      const previous = [
+        { id: 'n', name: 'Nord', memberCount: 3 },
+        { id: 's', name: 'Süd', memberCount: 2 },
+      ];
+      getTeamsQueryMock.mockResolvedValue({ teams: previous });
+      const fixture = setup();
+      fixture.detectChanges();
+      await fixture.whenStable();
+      const host = fixture.componentInstance;
+      quizStoreMock.quizzes.set([{ ...quizStoreMock.quizzes()[0]!, ...quiz }]);
+      quizStoreMock.getUploadPayload.mockReturnValueOnce({
+        ...quizStoreMock.getUploadPayload(),
+        ...quiz,
+      });
+      dialogOpenMock.mockReturnValueOnce({
+        afterClosed: () => of({ quizId: 'local-quiz-1', adoptQuizTeams }),
+      });
+      let resolve!: (value: unknown) => void;
+      attachQuizToSessionMutateMock.mockReturnValueOnce(
+        new Promise((done) => {
+          resolve = done;
+        }),
+      );
+      const action = host.replaceQuizBeforeStart();
+      await vi.waitFor(() => expect(attachQuizToSessionMutateMock).toHaveBeenCalledTimes(1));
+      expect(host.channelNavigationBusy()).toBe(true);
+      expect(host.teamChangeNotice()).toBe('');
+      await host.replaceQuizBeforeStart();
+      expect(dialogOpenMock).toHaveBeenCalledTimes(1);
+      expect(dialogOpenMock.mock.calls[0]?.[1].data).toMatchObject({
+        participantCount: 5,
+        teams: previous,
+      });
+      expect(attachQuizToSessionMutateMock.mock.calls[0]?.[0].adoptQuizTeams ?? false).toBe(
+        adoptQuizTeams,
+      );
+      const quizRunId = '31211111-1111-4111-8111-111111111111';
+      getInfoQueryMock.mockResolvedValue({
+        ...room,
+        ...(adoptQuizTeams ? quiz : {}),
+        quizRunId,
+        quizRunSequence: 2,
+      });
+      if (adoptQuizTeams)
+        getTeamsQueryMock.mockResolvedValue({
+          teams: quiz.teamNames.map((name, i) => ({
+            name,
+            id: name,
+            memberCount: i === 0 ? 1 : 2,
+          })),
+        });
+      resolve({
+        quizRunId,
+        quizRunSequence: 2,
+        quiz: { enabled: true },
+        qa: { enabled: false },
+        quickFeedback: { enabled: false },
+      });
+      await action;
+      fixture.detectChanges();
+      const notice = (fixture.nativeElement as HTMLElement).querySelector(
+        '[role=status] [data-testid=team-change-notice]',
+      );
+      expect(notice?.textContent).toContain(
+        adoptQuizTeams ? 'Teams neu zugeordnet.' : 'Teamzuordnung beibehalten.',
+      );
+      expect(notice?.textContent).toContain(
+        adoptQuizTeams ? 'Rot (1), Gelb (2), Blau (2)' : 'Nord (3), Süd (2)',
+      );
+      expect(host.channelNavigationBusy()).toBe(false);
+      host.session.update((info) => info && { ...info, quizRunId: 'other' });
+      expect(host.teamChangeNotice()).toBe('');
+      fixture.destroy();
+    },
+  );
+
+  it('verwirft eine veraltete Teamentscheidung nach einer Änderung der Quizvorlage', async () => {
+    const fixture = setup();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    dialogOpenMock.mockReturnValueOnce({
+      afterClosed: () => of({ quizId: 'local-quiz-incompatible', adoptQuizTeams: true }),
+    });
+    quizStoreMock.getUploadPayload.mockReturnValueOnce({
+      ...quizStoreMock.getUploadPayload(),
+      teamMode: true,
+      teamNames: ['West', 'Ost'],
+    });
+    await fixture.componentInstance.replaceQuizBeforeStart();
+    expect(attachQuizToSessionMutateMock).not.toHaveBeenCalled();
+    expect(fixture.componentInstance.hostSteeringCallout()?.body).toContain(
+      'Bitte wähle das Quiz erneut aus',
+    );
+    expect(fixture.componentInstance.teamChangeNotice()).toBe('');
+    fixture.destroy();
+  });
+
   it('hängt ein inkompatibles Quiz mit bestätigter Team-Neuordnung an', async () => {
     getInfoQueryMock.mockResolvedValue({
       ...defaultSession,
@@ -7276,6 +7446,10 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
     });
     dialogOpenMock.mockReturnValueOnce({
       afterClosed: () => of({ quizId: 'local-quiz-incompatible', adoptQuizTeams: true }),
+    });
+    quizStoreMock.getUploadPayload.mockReturnValueOnce({
+      ...quizStoreMock.getUploadPayload(),
+      teamMode: true,
     });
 
     const fixture = setup();

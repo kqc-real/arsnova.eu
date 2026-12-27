@@ -1,4 +1,5 @@
 import { acceptsRun, runRequest, runUpdate } from '../quiz-run';
+import { describeQuizTeams, sameQuizTeams, type QuizTeamProfile } from '../quiz-teams';
 import { CompassVideoComponent } from '../../../shared/compass-video/compass-video.component';
 import { getInstanceName } from '../../../core/instance-name';
 import { PrivateInferenceService } from '../../../core/private-inference.service';
@@ -348,7 +349,7 @@ import {
   recordServerTimeIso,
   recordServerTimeSample,
 } from '../session-server-clock';
-import { SessionDeadlineController } from '../session-deadline';
+import { enrichDeadlineSnapshot, SessionDeadlineController } from '../session-deadline';
 import { formatQaSupportLabel } from '../session-qa-support-label.util';
 import { resolveQaDeadlineClockParts } from '../session-qa-deadline-label.util';
 import { normalizeQaSearchQuery } from '../qa-search.util';
@@ -1416,6 +1417,30 @@ export class SessionHostComponent implements OnInit, OnDestroy {
   readonly leaderboard = signal<LeaderboardEntryDTO[]>([]);
   readonly teamLeaderboard = signal<HostTeamLeaderboardEntryDTO[]>([]);
   readonly lobbyTeams = signal<TeamDTO[]>([]);
+  private lobbyTeamRequest = 0;
+  private readonly teamChange = signal<{
+    runId?: string;
+    expected: QuizTeamProfile;
+    kept: boolean;
+  } | null>(null);
+  readonly teamChangeNotice = computed(() => {
+    const change = this.teamChange();
+    const profile = this.getSessionOnboardingProfile();
+    if (
+      !change ||
+      !profile ||
+      this.effectiveStatus() !== 'LOBBY' ||
+      change.runId !== this.session()?.quizRunId ||
+      !sameQuizTeams(profile, change.expected)
+    )
+      return '';
+    if (!profile.teamMode)
+      return $localize`:@@sessionHost.teamsDissolved:Teams aufgelöst. Alle spielen einzeln.`;
+    const outcome = change.kept
+      ? $localize`:@@sessionHost.teamsKept:Teamzuordnung beibehalten.`
+      : $localize`:@@sessionHost.teamsAssigned:Teams neu zugeordnet.`;
+    return [outcome, describeQuizTeams(profile, this.lobbyTeams())].join(' ');
+  });
   private readonly onVisibilityChange = () => {
     if (typeof document === 'undefined') return;
     if (document.hidden) {
@@ -6731,6 +6756,9 @@ export class SessionHostComponent implements OnInit, OnDestroy {
     const current = this.session();
     this.session.set(next);
     if (!current || current.quizRunId === next.quizRunId) return;
+    this.lobbyTeamRequest++;
+    this.lobbyTeams.set([]);
+    if (this.teamChange()?.runId !== next.quizRunId) this.teamChange.set(null);
     this.statusUpdate.set(null);
     this.feedbackSummary.set(null);
     this.selectedBonusRun.set(null);
@@ -6807,14 +6835,19 @@ export class SessionHostComponent implements OnInit, OnDestroy {
       return;
     }
     const runId = ++this.sessionLifecycleRefreshRunId;
+    const quizRunId = this.session()?.quizRunId;
     this.sessionLifecyclePending.set(true);
     try {
       const lifecycle = await trpc.session.getLifecycleForHost.query({
         code: this.code.toUpperCase(),
       });
-      if (options.isCurrent && !options.isCurrent()) return;
+      if (quizRunId !== this.session()?.quizRunId || (options.isCurrent && !options.isCurrent()))
+        return;
       this.sessionLifecycle.set(lifecycle);
-      this.sessionDeadline.applySnapshot(lifecycle);
+      // Das Ende des Quiz beendet bei offenem Q&A nicht die globale Raumfrist.
+      this.sessionDeadline.applySnapshot(
+        enrichDeadlineSnapshot(lifecycle, this.session() ?? undefined),
+      );
       this.applyLifecycleDeadlineToSession(lifecycle);
       if (lifecycle.status === 'FINISHED' || this.sessionDeadline.isExpired()) {
         this.statusUpdate.set({
@@ -7211,13 +7244,18 @@ export class SessionHostComponent implements OnInit, OnDestroy {
       {
         onData: (data) => {
           if (!acceptsRun(this.session(), data)) return;
-          if (data.quizRunId && data.quizRunId !== this.session()?.quizRunId) {
-            const current = this.session();
-            if (current) this.applyHostSession({ ...current, ...runUpdate(data) });
-            void this.reloadSessionInfo().catch(() => this.burstHostFallbackAfterWsGap());
-          }
-
           if (this.session()?.hostEnded === true && data.status !== 'FINISHED') return;
+          const currentSession = this.session();
+          const newRun = data.quizRunId && data.quizRunId !== currentSession?.quizRunId;
+          if (newRun && currentSession) {
+            this.applyHostSession({
+              ...currentSession,
+              ...runUpdate(data),
+              status: data.status,
+              endedAt: data.endedAt ?? null,
+              currentQuestion: data.currentQuestion ?? null,
+            });
+          }
           if (data.serverTime) {
             recordServerTimeIso(data.serverTime);
           }
@@ -7291,7 +7329,9 @@ export class SessionHostComponent implements OnInit, OnDestroy {
             data.serverNow &&
             data.expiresAt &&
             data.sessionLifecycleRevision !== undefined &&
-            this.sessionDeadline.applySnapshot(data)
+            this.sessionDeadline.applySnapshot(
+              enrichDeadlineSnapshot(data, this.session() ?? undefined),
+            )
           ) {
             this.session.update((current) =>
               current
@@ -7312,6 +7352,12 @@ export class SessionHostComponent implements OnInit, OnDestroy {
             } else {
               this.scheduleSessionLifecycleCheck();
             }
+          }
+          // Erst nach dem Kanal-Update laden, das ältere getInfo-Anfragen verwirft.
+          if (newRun) {
+            void this.reloadSessionInfo()
+              .then(() => this.refreshLobbyTeams())
+              .catch(() => this.burstHostFallbackAfterWsGap());
           }
           this.syncCountdownFromStatusUpdate(update);
         },
@@ -10779,6 +10825,7 @@ export class SessionHostComponent implements OnInit, OnDestroy {
   }
 
   private async refreshLobbyTeams(): Promise<void> {
+    const request = ++this.lobbyTeamRequest;
     if (!this.session()?.teamMode) {
       this.lobbyTeams.set([]);
       return;
@@ -10789,7 +10836,7 @@ export class SessionHostComponent implements OnInit, OnDestroy {
         code: this.code.toUpperCase(),
         anonymousClientId: getAnonymousClientId(),
       });
-      this.lobbyTeams.set(payload.teams);
+      if (request === this.lobbyTeamRequest) this.lobbyTeams.set(payload.teams);
     } catch {
       // Subscription/polling can transiently fail; keep the last stable team list to avoid lobby flicker.
     }
@@ -12753,7 +12800,13 @@ export class SessionHostComponent implements OnInit, OnDestroy {
               '[data-testid="add-channel-trigger"]',
             );
             const activated = this.isChannelEnabled(channel) && this.activeChannel() === channel;
-            const target = activated ? (selected ?? trigger) : (trigger ?? selected);
+            const nextQuiz =
+              channel === 'quiz'
+                ? this.hostElement.nativeElement.querySelector<HTMLElement>(
+                    '[data-testid="start-another-quiz"]',
+                  )
+                : null;
+            const target = nextQuiz ?? (activated ? (selected ?? trigger) : (trigger ?? selected));
             if (target && this.isElementVisibleForFocus(target)) {
               scrollAndFocusInAppMain(target, { block: 'nearest' });
               if (activated && previousCallout && this.hostSteeringCallout() === previousCallout) {
@@ -12856,14 +12909,14 @@ export class SessionHostComponent implements OnInit, OnDestroy {
     if (!this.canReplaceQuizBeforeStart()) {
       return;
     }
-    await this.startQuizSelectionFlow();
+    await this.runChannelNavigationAction('quiz', () => this.startQuizSelectionFlow());
   }
 
   async startAnotherQuizAfterFinish(): Promise<void> {
     if (!this.canStartAnotherQuiz()) {
       return;
     }
-    await this.startQuizSelectionFlow();
+    await this.runChannelNavigationAction('quiz', () => this.startQuizSelectionFlow());
   }
 
   async startQuizSelectionFromEmptyChannel(): Promise<void> {
@@ -12928,11 +12981,26 @@ export class SessionHostComponent implements OnInit, OnDestroy {
         await this.quizStore.upgradeHistoryScope(choice.quizId);
         if (this.destroyRef.destroyed) return;
         const payload = this.quizStore.getUploadPayload(choice.quizId);
+        if (
+          !sameQuizTeams(choice.quiz, payload) ||
+          choice.runId !== this.session()?.quizRunId ||
+          !sameQuizTeams(choice.room, this.getSessionOnboardingProfile() ?? {})
+        ) {
+          throw new Error(
+            $localize`:@@sessionHost.teamsChanged:Die Teamvorgaben haben sich geändert. Bitte wähle das Quiz erneut aus.`,
+          );
+        }
         const learningObjectiveWarning = this.quizStore.takeUploadLearningObjectiveWarning();
         if (learningObjectiveWarning) {
           this.snackBar.open(learningObjectiveWarning, '', { duration: 8000 });
         }
-        await this.attachPreparedQuizToSession(choice.quizId, payload, choice.adoptQuizTeams);
+        await this.attachPreparedQuizToSession(
+          choice.quizId,
+          payload,
+          choice.adoptQuizTeams,
+          choice.room,
+          choice.runId,
+        );
       } catch (error) {
         this.openHostSteeringCalloutForSteeringFailure(
           () => void this.runChannelNavigationAction('quiz', () => this.startQuizSelectionFlow()),
@@ -12949,7 +13017,9 @@ export class SessionHostComponent implements OnInit, OnDestroy {
   private async attachPreparedQuizToSession(
     localQuizId: string,
     upload: QuizUploadInput,
-    adoptQuizTeams = false,
+    adoptQuizTeams: boolean,
+    room: QuizTeamProfile,
+    runId: string | undefined,
     learningContext?: {
       expectedLearningContextRevision: number;
       learningContextOperationId: string;
@@ -12969,7 +13039,7 @@ export class SessionHostComponent implements OnInit, OnDestroy {
       }
       const proof = await createQuizHistoryAccessProof(upload);
       const request = {
-        ...runRequest(this.session()),
+        ...runRequest({ quizRunId: runId }),
         code: this.code.toUpperCase(),
         upload,
         ...attemptedLearningContext,
@@ -12984,6 +13054,15 @@ export class SessionHostComponent implements OnInit, OnDestroy {
         return;
       }
       attached = true;
+      if (this.destroyRef.destroyed || !acceptsRun(this.session(), attachResult)) return;
+      const kept = room.teamMode === true && !adoptQuizTeams;
+      this.lobbyTeamRequest++;
+      this.lobbyTeams.set([]);
+      this.teamChange.set(
+        room.teamMode || upload.teamMode
+          ? { runId: attachResult.quizRunId, kept, expected: kept ? room : upload }
+          : null,
+      );
       if (attachResult.quizId)
         this.quizStore.setLastServerUploadAccess(localQuizId, attachResult.quizId, proof);
       // Kanal sofort lokal aktivieren, bevor Folge-Refreshes (getInfo/Teams/…) durchlaufen.
@@ -13000,6 +13079,8 @@ export class SessionHostComponent implements OnInit, OnDestroy {
               localQuizId,
               upload,
               adoptQuizTeams,
+              room,
+              runId,
               isLearningContextConflictError(error) ? undefined : attemptedLearningContext,
             );
       this.openHostSteeringCalloutForSteeringFailure(
@@ -13086,8 +13167,14 @@ export class SessionHostComponent implements OnInit, OnDestroy {
     await this.refreshQaQuestions({ silent: true, preservePaging: true });
   }
 
-  private async chooseQuizForSession(): Promise<SessionQuizPickerResult | undefined> {
+  private async chooseQuizForSession() {
     this.quizStore.ensureDemoQuiz();
+    if (this.session()?.teamMode) await this.refreshLobbyTeams();
+    if (this.destroyRef.destroyed) return undefined;
+    const quizzes = this.quizStore.quizzes();
+    const sessionProfile = this.getSessionOnboardingProfile();
+    const runId = this.session()?.quizRunId;
+    const participantCount = this.liveParticipantCount();
     const dialogRef = this.dialog.open<
       SessionQuizPickerDialogComponent,
       SessionQuizPickerDialogData,
@@ -13099,9 +13186,11 @@ export class SessionHostComponent implements OnInit, OnDestroy {
       panelClass: 'session-quiz-picker-dialog-panel',
       backdropClass: 'session-quiz-picker-dialog-backdrop',
       data: {
-        quizzes: this.quizStore.quizzes(),
-        sessionProfile: this.getSessionOnboardingProfile(),
-        emptyRoom: (this.session()?.participantCount ?? 0) === 0,
+        quizzes,
+        sessionProfile,
+        participantCount,
+        teams: this.lobbyTeams(),
+        emptyRoom: participantCount === 0,
       },
     });
     this.quizPickerDialogRef = dialogRef;
@@ -13112,7 +13201,8 @@ export class SessionHostComponent implements OnInit, OnDestroy {
       return undefined;
     }
     if (result && typeof result === 'object' && typeof result.quizId === 'string') {
-      return result;
+      const quiz = quizzes.find((item) => item.id === result.quizId);
+      if (quiz) return { ...result, quiz, room: sessionProfile ?? { teamMode: false }, runId };
     }
     return undefined;
   }

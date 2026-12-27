@@ -427,9 +427,11 @@
       </div>
     }
 
-    <p class="session-host__channel-status" role="status">
+    <p class="session-host__channel-status" role="status" aria-atomic="true">
       @if (channelNavigationBusy()) {
         <span i18n="@@sessionHost.addChannelPending">Session wird erweitert …</span>
+      } @else if (teamChangeNotice(); as notice) {
+        <span class="session-host__team-change" data-testid="team-change-notice">{{ notice }}</span>
       }
     </p>
     <mat-menu #addChannelMenu="matMenu" class="session-host__add-channel-menu">

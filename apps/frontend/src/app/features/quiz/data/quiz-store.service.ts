@@ -226,6 +226,9 @@ export interface QuizSummary {
   updatedAt: string;
   questionCount: number;
   teamMode: boolean;
+  teamCount?: number | null;
+  teamAssignment?: TeamAssignment;
+  teamNames?: string[];
   hasBonus: boolean;
   /** Server-Quiz-ID nach letztem quiz.upload (Bonus-Codes in der Sammlung). */
   lastServerQuizId: string | null;
@@ -1319,6 +1322,9 @@ export class QuizStoreService implements OnDestroy {
       updatedAt: quiz.updatedAt,
       questionCount: quiz.questions.length,
       teamMode: quiz.settings.teamMode === true,
+      teamCount: quiz.settings.teamCount,
+      teamAssignment: quiz.settings.teamAssignment,
+      teamNames: [...quiz.settings.teamNames],
       hasBonus:
         quiz.settings.bonusTokenCount !== null &&
         quiz.settings.bonusTokenCount !== undefined &&

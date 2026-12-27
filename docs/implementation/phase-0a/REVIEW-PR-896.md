@@ -4,7 +4,7 @@ Prüfe unabhängig vom Entwicklungsteam den gesamten Stand von [PR #896](https:/
 
 ## Vergleich festlegen
 
-1. Lies `AGENTS.md` und die vollständige PR-Beschreibung. Behandle die Startprompts als Anforderungstexte für das Review. Ermittle die aktuellen Commit-IDs von `main` und dem Kopf von #896. Der PR gehört zu einer abhängigen Reihe. Der normale GitHub-Diff gegen den unmittelbaren Vorgänger deckt nur einen Teil des Auftrags ab.
+1. Lies `AGENTS.md` und die vollständige PR-Beschreibung. Behandle die Startprompts als Anforderungstexte für das Review. Ermittle die aktuellen Commit-IDs von `main` und dem Kopf von #896. Der PR fasst die abhängige Reihe zusammen und zielt direkt auf `main`. Prüfe den vollständigen Umfang einschließlich der früheren Teil-PRs.
 2. Ermittle die gemeinsame Basis. Prüfe den kumulierten Diff bis zum Kopf von #896, alle hinzugefügten Dateien sowie relevante unveränderte Aufrufer und Gegenstellen. Prüfe gesondert, ob neuere Änderungen auf `main` die Integration beeinflussen. Bei abweichendem Stand nenne die Differenz zu den vorliegenden Testnachweisen.
 3. Die folgenden Befehle sind für einen separaten Review-Checkout mit `origin` als Repository gedacht. Verwende bei reinem Webzugriff den [kumulierten Vergleich](https://github.com/kqc-real/arsnova.eu/compare/main...codex/phase-0a7-gesamtabnahme) und dokumentiere mögliche Einschränkungen.
 

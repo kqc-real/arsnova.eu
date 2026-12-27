@@ -1437,6 +1437,12 @@ describe('QuizStoreService', () => {
     expect(imported.quiz.settings.teamCount).toBe(2);
     expect(imported.quiz.settings.teamAssignment).toBe('AUTO');
     expect(imported.quiz.settings.teamNames).toEqual(['Team Rot', 'Team Blau']);
+    expect(service.quizzes().find((item) => item.id === imported.quiz.id)).toMatchObject({
+      teamMode: true,
+      teamCount: 2,
+      teamAssignment: 'AUTO',
+      teamNames: ['Team Rot', 'Team Blau'],
+    });
     expect(imported.quiz.questions.map((question) => question.type)).toEqual([
       'SINGLE_CHOICE',
       'SURVEY',
