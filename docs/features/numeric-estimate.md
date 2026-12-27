@@ -46,6 +46,8 @@ Damit sind Schätzungen zwischen `1500` und `2000` eingebbar. Punkte gibt es nur
 
 ```mermaid
 classDiagram
+  accTitle: Datenmodell der numerischen Schätzung
+  accDescr: Die Frage legt Referenzwert und zulässige Abweichung fest. Die Stimme erfasst den eingegebenen Zahlenwert.
   class Question {
     +QuestionType type
     +String numericToleranceMode
@@ -67,6 +69,7 @@ classDiagram
     +Boolean isCorrect
     +Int responseTimeMs
     +String participantId
+    +String quizRunId
   }
 
   Question "1" --> "*" Vote : numeric estimates
@@ -87,28 +90,36 @@ In der Präsentation stehen die Texte für Eingabetyp, Format und Bereich vertik
 
 ```mermaid
 sequenceDiagram
+  accTitle: Numerische Abstimmung in einer oder zwei Runden
+  accDescr: Der Server prüft jede Eingabe für die passende Runde. Erst nach der Auflösung sieht der Host die Verteilung und den Vergleich.
   actor H as Host
   participant BE as Backend
   participant V as Teilnehmende
   participant DB as PostgreSQL
 
+  opt Raum mit Durchlaufbindung
+    V->>BE: session.enterQuizRun mit Teilnahmenachweis und Durchlauf-ID
+  end
   H->>BE: session.nextQuestion
-  BE-->>V: QuestionPreviewDTO (nur Fragenstamm)
-  H->>BE: session.revealAnswers
-  BE-->>V: QuestionStudentDTO (Eingabeformat, keine Lösung)
-  V->>BE: vote.submit(numericValue, round=1)
-  BE->>DB: Vote speichern und serverseitig validieren
+  opt Lesephase
+    BE-->>V: Fragenstamm ohne Antwortmöglichkeiten
+    H->>BE: session.revealAnswers
+  end
+  BE-->>V: Eingabeformat ohne Lösung
+  V->>BE: vote.submit mit Zahlenwert, Runde 1 und ggf. Durchlauf-ID
+  BE->>DB: Teilnahme, Frage, Runde und bei Vertrag 1 auch den Durchlauf prüfen
+  BE->>DB: Gültigen Wert für Runde 1 speichern
   BE-->>H: onHostVoteProgressChanged(HostVoteProgressDTO)
   Note over BE,H: Nur neutraler Fortschritt, kein HostCurrentQuestionDTO pro Vote
 
   opt Zweite Runde aktiviert
     H->>BE: session.startDiscussion
     BE-->>V: DISCUSSION
-    H->>BE: session.startRound2
+    H->>BE: session.startSecondRound
     BE-->>V: Runde 2 aktiv
-    V->>BE: vote.submit(numericValue, round=2)
-    BE->>DB: Vote getrennt nach Runde speichern
-    BE-->>H: HostVoteProgressDTO fuer Runde 2
+    V->>BE: vote.submit mit Zahlenwert, Runde 2 und ggf. derselben Durchlauf-ID
+    BE->>DB: Stimme nach erneuter Prüfung getrennt nach Runde speichern
+    BE-->>H: HostVoteProgressDTO für Runde 2
   end
 
   H->>BE: session.revealResults
@@ -152,6 +163,8 @@ Für Streak, Leaderboard und Scorecards gilt eine Schätzung als korrekt, wenn s
 
 ```mermaid
 flowchart LR
+  accTitle: Punkte für einen Schätzwert
+  accDescr: Der Ablauf bestimmt aus Eingabe, Referenzwert und Toleranz die Korrektheit und die erreichbaren Punkte.
   X["Schätzwert x"] --> BAND{"x im Toleranzband?"}
   BAND -- "nein" --> ZERO["0 Punkte"]
   BAND -- "ja" --> EXACT{"x = Referenzwert V?"}
@@ -230,7 +243,9 @@ Wenn `numericTwoRounds` aktiv ist, werden Runde 1 und Runde 2 getrennt gespeiche
 
 ```mermaid
 flowchart TD
-  LOAD["Votes Runde 1 und 2 gemeinsam laden"] --> SPLIT["Nach round gruppieren"]
+  accTitle: Auswertung beider Schätzrunden
+  accDescr: Die Statistik trennt die Runden derselben Frage. Für den direkten Vergleich werden zusammengehörige Abgaben gepaart.
+    LOAD["Stimmen derselben Frage und desselben Durchlaufs laden"] --> SPLIT["Nach round gruppieren"]
   SPLIT --> STATS1["Statistik Runde 1"]
   SPLIT --> STATS2["Statistik Runde 2"]
   SPLIT --> PAIRS["Paarweise Teilnehmeranalyse"]

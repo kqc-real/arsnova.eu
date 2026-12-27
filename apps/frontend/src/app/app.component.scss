@@ -1022,3 +1022,17 @@
     background: color-mix(in srgb, var(--mat-sys-on-surface) 10%, transparent);
   }
 }
+
+.app-footer__links.compact-links {
+  display: flex;
+  justify-content: center;
+  .app-footer__primary-stack {
+    flex-direction: row;
+    gap: 0.45rem;
+  }
+  .app-footer__primary.mat-mdc-button-base {
+    min-height: 2.75rem;
+    height: auto;
+    padding-block: 0.4rem;
+  }
+}

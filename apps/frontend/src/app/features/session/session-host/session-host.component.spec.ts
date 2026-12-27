@@ -20,6 +20,7 @@ import type {
   QaQuestionsListDTO,
   QaSummaryRuntimeCompatibleDTO,
   QuickFeedbackResult,
+  SessionInfoDTO,
   SessionConfidenceSummaryDTO,
   SessionLearningObjectiveDTO,
 } from '@arsnova/shared-types';
@@ -658,6 +659,7 @@ const quizStoreMock = {
             }
           : null,
   ),
+  upgradeHistoryScope: vi.fn(async (id: string) => id),
   getUploadPayload: vi.fn(),
   takeUploadLearningObjectiveWarning: vi.fn(() => null),
   setLastServerUploadAccess: vi.fn(),
@@ -810,6 +812,7 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
       objectives: [],
     });
     attachQuizToSessionMutateMock.mockResolvedValue({
+      quizId: '44444444-4444-4444-8444-444444444444',
       quiz: { enabled: true },
       qa: { enabled: false, open: false, title: null, moderationMode: false },
       quickFeedback: { enabled: true, open: true },
@@ -4606,6 +4609,226 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
     },
   );
 
+  it.each([true, false])(
+    'T120 ignoriert verspäteten Freitext aus A nach Wechsel zu B, Erfolg %s',
+    async (success) => {
+      const fixture = setup();
+      const component = fixture.componentInstance;
+      const refresh = () =>
+        (component as unknown as { refreshLiveFreetext(): Promise<unknown> }).refreshLiveFreetext();
+      const previous = {
+        ...(await getInfoQueryMock()),
+        quizRunId: '21111111-1111-4111-8111-111111111111',
+        quizRunSequence: 1,
+      };
+      const next = {
+        ...previous,
+        quizRunId: '31111111-1111-4111-8111-111111111111',
+        quizRunSequence: 2,
+      };
+      let deliver!: () => void;
+      getLiveFreetextQueryMock
+        .mockImplementationOnce(
+          () =>
+            new Promise((resolve, reject) => {
+              deliver = () =>
+                success
+                  ? resolve({
+                      quizRunId: previous.quizRunId,
+                      questionType: 'FREETEXT',
+                      questionId: 'A',
+                      questionText: 'A',
+                      responses: ['A'],
+                    })
+                  : reject(new Error('Verspätet'));
+            }),
+        )
+        .mockResolvedValueOnce({
+          quizRunId: next.quizRunId,
+          questionType: 'FREETEXT',
+          questionId: 'B',
+          questionText: 'B',
+          responses: ['B'],
+        });
+      component.session.set(previous);
+      const late = refresh();
+      component.session.set(next);
+      await refresh();
+      expect(component.freetextResponses()).toEqual(['B']);
+      deliver();
+      await late;
+      expect(component.freetextResponses()).toEqual(['B']);
+      fixture.destroy();
+    },
+  );
+
+  it('liest nach einem überholten Bestandsraum-Abruf nur den Raum erneut und hängt das Quiz einmal an', async () => {
+    const oldRoom = {
+      ...defaultSession,
+      ...configuredQaChannelResult,
+      status: 'FINISHED' as const,
+    };
+    const current = { ...oldRoom, status: 'LOBBY' as const, quizName: 'Quiz Sammlung' };
+    getInfoQueryMock.mockResolvedValue(oldRoom);
+    const fixture = setup();
+    try {
+      fixture.detectChanges();
+      await vi.waitUntil(() => onStatusChangedSubscribeMock.mock.calls.length > 0);
+      const event = onStatusChangedSubscribeMock.mock.calls.at(-1)![1] as unknown as {
+        onData(data: SessionInfoDTO): void;
+      };
+      const host = fixture.componentInstance;
+      dialogOpenMock.mockReturnValueOnce({
+        afterClosed: () => of({ quizId: 'local-quiz-incompatible', adoptQuizTeams: true }),
+      });
+      quizStoreMock.getUploadPayload.mockReturnValueOnce({
+        ...quizStoreMock.getUploadPayload(),
+        teamMode: true,
+      });
+      const nextRoom = {
+        ...current,
+        teamMode: true,
+        teamCount: 2,
+        teamNames: ['Team A', 'Team B'],
+        teamAssignment: 'AUTO',
+      };
+      getInfoQueryMock
+        .mockImplementationOnce(async () => {
+          event.onData(current);
+          return nextRoom;
+        })
+        .mockResolvedValue(nextRoom);
+      await host.startAnotherQuizAfterFinish();
+      expect(host.effectiveStatus()).toBe('LOBBY');
+      expect(host.session()?.quizName).toBe('Quiz Sammlung');
+      expect(host.teamChangeNotice()).toContain('Teams neu zugeordnet.');
+      expect(attachQuizToSessionMutateMock).toHaveBeenCalledTimes(1);
+    } finally {
+      fixture.destroy();
+    }
+  });
+
+  it('übernimmt nach FINISHED mit offenem Q&A die Lobby und die Teams aus dem neuen Lauf trotz Kanalereignis', async () => {
+    const oldRoom = {
+      ...defaultSession,
+      ...configuredQaChannelResult,
+      status: 'FINISHED' as const,
+      quizRunId: '21111111-1111-4111-8111-111111111111',
+      quizRunSequence: 1,
+    };
+    getInfoQueryMock.mockResolvedValue(oldRoom);
+    getLifecycleForHostQueryMock.mockResolvedValue({
+      ...defaultLifecycle,
+      status: 'FINISHED',
+      sessionLifecycleRevision: 3,
+    });
+    const fixture = setup();
+    try {
+      fixture.detectChanges();
+      await fixture.whenStable();
+      const host = fixture.componentInstance;
+      expect(host.effectiveStatus()).toBe('FINISHED');
+      await vi.waitUntil(() => onStatusChangedSubscribeMock.mock.calls.length > 0);
+      const event = onStatusChangedSubscribeMock.mock.calls.at(-1)![1] as unknown as {
+        onData(data: SessionInfoDTO): void;
+      };
+      const current = {
+        ...oldRoom,
+        status: 'LOBBY' as const,
+        quizRunId: '31111111-1111-4111-8111-111111111111',
+        quizRunSequence: 2,
+        teamMode: true,
+        teamCount: 2,
+        teamNames: ['West', 'Ost'],
+        teamAssignment: 'AUTO',
+        quizName: 'Neues Quiz',
+      };
+      getInfoQueryMock.mockResolvedValue(current);
+      getLifecycleForHostQueryMock.mockResolvedValue({
+        ...defaultLifecycle,
+        sessionLifecycleRevision: 3,
+      });
+      getTeamsQueryMock.mockResolvedValue({
+        teams: current.teamNames.map((name) => ({ id: name, name, memberCount: 1 })),
+      });
+      event.onData(current);
+      await vi.waitUntil(() => host.lobbyTeams().length === 2);
+      expect(host.effectiveStatus()).toBe('LOBBY');
+      expect(host.session()?.quizName).toBe('Neues Quiz');
+      expect(host.lobbyTeams().map((team) => team.name)).toEqual(['West', 'Ost']);
+      event.onData(oldRoom);
+      expect(host.effectiveStatus()).toBe('LOBBY');
+    } finally {
+      fixture.destroy();
+    }
+  });
+
+  it.each(['WS', 'HTTP'])(
+    'T120/T122 wechselt Frage, Fortschritt und Bewertung genau einmal bei %s zuerst',
+    async (first) => {
+      const original = {
+        ...defaultSession,
+        status: 'RESULTS',
+        quizRunId: '21111111-1111-4111-8111-111111111111',
+        quizRunSequence: 1,
+        enableSessionFeedback: true,
+      } as SessionInfoDTO;
+      const next = {
+        ...original,
+        status: 'LOBBY',
+        quizRunId: '31111111-1111-4111-8111-111111111111',
+        quizRunSequence: 2,
+        currentQuestion: null,
+      } as SessionInfoDTO;
+      getInfoQueryMock.mockResolvedValue(original);
+      const fixture = setup();
+      const host = fixture.componentInstance as unknown as SpecAccess<
+        SessionHostComponent,
+        { reloadSessionInfo(): Promise<boolean> }
+      >;
+      try {
+        fixture.detectChanges();
+        await fixture.whenStable();
+        await vi.waitUntil(() => onStatusChangedSubscribeMock.mock.calls.length > 0);
+        const event = onStatusChangedSubscribeMock.mock.calls.at(-1)![1] as unknown as {
+          onData(data: SessionInfoDTO): void;
+        };
+        getSessionFeedbackSummaryQueryMock.mockResolvedValue({
+          totalResponses: 1,
+          overallAverage: 4,
+        });
+        host.session.set({ ...original, status: 'FINISHED' });
+        await host.loadFeedbackSummary();
+        expect(host.feedbackSummary()?.totalResponses).toBe(1);
+        const old = onCurrentQuestionForHostChangedSubscribeMock.mock.calls.at(
+          -1,
+        )![1] as unknown as { onError(e: Error): void };
+        getInfoQueryMock.mockResolvedValue(next);
+        getSessionFeedbackSummaryQueryMock.mockResolvedValue({ totalResponses: 0 });
+        if (first === 'HTTP') await host.reloadSessionInfo();
+        event.onData(next);
+        await fixture.whenStable();
+        await host.reloadSessionInfo();
+        expect(host.session()?.quizRunId).toBe(next.quizRunId);
+        old.onError(new Error('Verspätet'));
+        expect(host.feedbackSummary()).toBeNull();
+        host.session.set({ ...next, status: 'FINISHED' });
+        await host.loadFeedbackSummary();
+        expect(host.feedbackSummary()).toBeNull();
+        for (const sub of [
+          onCurrentQuestionForHostChangedSubscribeMock,
+          onHostVoteProgressChangedSubscribeMock,
+        ]) {
+          expect(
+            sub.mock.calls.map(([input]) => (input as { quizRunId: string }).quizRunId),
+          ).toEqual([original.quizRunId, next.quizRunId]);
+        }
+      } finally {
+        fixture.destroy();
+      }
+    },
+  );
+
   it('lädt die Zusammenfassung nur bei aktivierter Quiz-Bewertung', async () => {
     const fixture = setup();
     const component = fixture.componentInstance;
@@ -6666,10 +6889,10 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
 
     expect(dialogOpenMock).toHaveBeenCalled();
     expect(quizStoreMock.getUploadPayload).toHaveBeenCalledWith('local-quiz-1');
-    expect(quizUploadMutateMock).toHaveBeenCalledTimes(1);
+    expect(quizUploadMutateMock).not.toHaveBeenCalled();
     expect(attachQuizToSessionMutateMock).toHaveBeenCalledWith({
       code: 'ABC123',
-      quizId: '44444444-4444-4444-8444-444444444444',
+      upload: expect.objectContaining({ name: 'Quiz Sammlung' }),
       expectedLearningContextRevision: 0,
       learningContextOperationId: '11111111-1111-4111-8111-111111111111',
     });
@@ -6794,7 +7017,7 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
     fixture.destroy();
   });
 
-  it('zeigt vor dem ersten Quizstart nur kompatible Quizze zum Wechsel an', async () => {
+  it('zeigt vor dem ersten Quizstart auch abweichende Quizze zum Wechsel an', async () => {
     getInfoQueryMock
       .mockResolvedValueOnce({
         ...defaultSession,
@@ -6854,7 +7077,7 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
     expect(quizStoreMock.getUploadPayload).toHaveBeenCalledWith('local-quiz-1');
     expect(attachQuizToSessionMutateMock).toHaveBeenCalledWith({
       code: 'ABC123',
-      quizId: '44444444-4444-4444-8444-444444444444',
+      upload: expect.objectContaining({ name: 'Quiz Sammlung' }),
       expectedLearningContextRevision: 0,
       learningContextOperationId: '11111111-1111-4111-8111-111111111111',
     });
@@ -7139,6 +7362,121 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
     fixture.destroy();
   });
 
+  it.each([false, true])(
+    'bestätigt erst den gespeicherten Teamwechsel und sperrt Doppelklicks (Übernahme %s)',
+    async (adoptQuizTeams) => {
+      const room = {
+        ...defaultSession,
+        participantCount: 5,
+        teamMode: true,
+        teamNames: ['Nord', 'Süd'],
+        teamCount: 2,
+        teamAssignment: 'AUTO',
+      };
+      const quiz = {
+        teamMode: true,
+        teamNames: ['Rot', 'Gelb', 'Blau'],
+        teamCount: 3,
+        teamAssignment: 'MANUAL',
+      };
+      getInfoQueryMock.mockResolvedValue(room);
+      const previous = [
+        { id: 'n', name: 'Nord', memberCount: 3 },
+        { id: 's', name: 'Süd', memberCount: 2 },
+      ];
+      getTeamsQueryMock.mockResolvedValue({ teams: previous });
+      const fixture = setup();
+      fixture.detectChanges();
+      await fixture.whenStable();
+      const host = fixture.componentInstance;
+      quizStoreMock.quizzes.set([{ ...quizStoreMock.quizzes()[0]!, ...quiz }]);
+      quizStoreMock.getUploadPayload.mockReturnValueOnce({
+        ...quizStoreMock.getUploadPayload(),
+        ...quiz,
+      });
+      dialogOpenMock.mockReturnValueOnce({
+        afterClosed: () => of({ quizId: 'local-quiz-1', adoptQuizTeams }),
+      });
+      let resolve!: (value: unknown) => void;
+      attachQuizToSessionMutateMock.mockReturnValueOnce(
+        new Promise((done) => {
+          resolve = done;
+        }),
+      );
+      const action = host.replaceQuizBeforeStart();
+      await vi.waitFor(() => expect(attachQuizToSessionMutateMock).toHaveBeenCalledTimes(1));
+      expect(host.channelNavigationBusy()).toBe(true);
+      expect(host.teamChangeNotice()).toBe('');
+      await host.replaceQuizBeforeStart();
+      expect(dialogOpenMock).toHaveBeenCalledTimes(1);
+      expect(dialogOpenMock.mock.calls[0]?.[1].data).toMatchObject({
+        participantCount: 5,
+        teams: previous,
+      });
+      expect(attachQuizToSessionMutateMock.mock.calls[0]?.[0].adoptQuizTeams ?? false).toBe(
+        adoptQuizTeams,
+      );
+      const quizRunId = '31211111-1111-4111-8111-111111111111';
+      getInfoQueryMock.mockResolvedValue({
+        ...room,
+        ...(adoptQuizTeams ? quiz : {}),
+        quizRunId,
+        quizRunSequence: 2,
+      });
+      if (adoptQuizTeams)
+        getTeamsQueryMock.mockResolvedValue({
+          teams: quiz.teamNames.map((name, i) => ({
+            name,
+            id: name,
+            memberCount: i === 0 ? 1 : 2,
+          })),
+        });
+      resolve({
+        quizRunId,
+        quizRunSequence: 2,
+        quiz: { enabled: true },
+        qa: { enabled: false },
+        quickFeedback: { enabled: false },
+      });
+      await action;
+      fixture.detectChanges();
+      const notice = (fixture.nativeElement as HTMLElement).querySelector(
+        '[role=status] [data-testid=team-change-notice]',
+      );
+      expect(notice?.textContent).toContain(
+        adoptQuizTeams ? 'Teams neu zugeordnet.' : 'Teamzuordnung beibehalten.',
+      );
+      expect(notice?.textContent).toContain(
+        adoptQuizTeams ? 'Rot (1), Gelb (2), Blau (2)' : 'Nord (3), Süd (2)',
+      );
+      expect(host.channelNavigationBusy()).toBe(false);
+      host.session.update((info) => info && { ...info, quizRunId: 'other' });
+      expect(host.teamChangeNotice()).toBe('');
+      fixture.destroy();
+    },
+  );
+
+  it('verwirft eine veraltete Teamentscheidung nach einer Änderung der Quizvorlage', async () => {
+    const fixture = setup();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    dialogOpenMock.mockReturnValueOnce({
+      afterClosed: () => of({ quizId: 'local-quiz-incompatible', adoptQuizTeams: true }),
+    });
+    quizStoreMock.getUploadPayload.mockReturnValueOnce({
+      ...quizStoreMock.getUploadPayload(),
+      teamMode: true,
+      teamNames: ['West', 'Ost'],
+    });
+    await fixture.componentInstance.replaceQuizBeforeStart();
+    expect(attachQuizToSessionMutateMock).not.toHaveBeenCalled();
+    expect(fixture.componentInstance.hostSteeringCallout()?.body).toContain(
+      'Bitte wähle das Quiz erneut aus',
+    );
+    expect(fixture.componentInstance.teamChangeNotice()).toBe('');
+    fixture.destroy();
+  });
+
   it('hängt ein inkompatibles Quiz mit bestätigter Team-Neuordnung an', async () => {
     getInfoQueryMock.mockResolvedValue({
       ...defaultSession,
@@ -7155,6 +7493,10 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
     dialogOpenMock.mockReturnValueOnce({
       afterClosed: () => of({ quizId: 'local-quiz-incompatible', adoptQuizTeams: true }),
     });
+    quizStoreMock.getUploadPayload.mockReturnValueOnce({
+      ...quizStoreMock.getUploadPayload(),
+      teamMode: true,
+    });
 
     const fixture = setup();
     fixture.detectChanges();
@@ -7168,7 +7510,7 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
     expect(quizStoreMock.getUploadPayload).toHaveBeenCalledWith('local-quiz-incompatible');
     expect(attachQuizToSessionMutateMock).toHaveBeenCalledWith({
       code: 'ABC123',
-      quizId: '44444444-4444-4444-8444-444444444444',
+      upload: expect.objectContaining({ name: 'Quiz Sammlung' }),
       expectedLearningContextRevision: 0,
       learningContextOperationId: '11111111-1111-4111-8111-111111111111',
       adoptQuizTeams: true,
@@ -7270,13 +7612,13 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
     expect(getLearningObjectivesQueryMock).toHaveBeenCalledTimes(3);
     expect(attachQuizToSessionMutateMock).toHaveBeenNthCalledWith(1, {
       code: 'ABC123',
-      quizId: '44444444-4444-4444-8444-444444444444',
+      upload: expect.objectContaining({ name: 'Quiz Sammlung' }),
       expectedLearningContextRevision: 4,
       learningContextOperationId: '11111111-1111-4111-8111-111111111111',
     });
     expect(attachQuizToSessionMutateMock).toHaveBeenNthCalledWith(2, {
       code: 'ABC123',
-      quizId: '44444444-4444-4444-8444-444444444444',
+      upload: expect.objectContaining({ name: 'Quiz Sammlung' }),
       expectedLearningContextRevision: 5,
       learningContextOperationId: '22222222-2222-4222-8222-222222222222',
     });
@@ -7463,7 +7805,7 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
     fixture.destroy();
   });
 
-  it('öffnet den aktiven Blitzlicht-Kanal über die Sichtbarkeitsaktion wieder', async () => {
+  it('zeigt genau eine Blitzlicht-Aktion und führt den Fokus nach Wiederöffnen und Schließen', async () => {
     getInfoQueryMock.mockResolvedValue({
       ...defaultSession,
       channels: {
@@ -7484,11 +7826,34 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
     );
     expect(fixture.componentInstance.activeChannelVisibilityIcon()).toBe('visibility');
 
-    await fixture.componentInstance.toggleActiveChannelOpen();
+    const reopen = fixture.nativeElement.querySelector(
+      '[data-testid="feedback-reopen"]',
+    ) as HTMLButtonElement;
+    expect(reopen.textContent).toContain('Blitzlicht wieder öffnen');
+    expect(
+      fixture.nativeElement.querySelector('[data-testid="channel-visibility-action"]'),
+    ).toBeNull();
+    reopen.focus();
+    reopen.click();
+    await fixture.whenStable();
     fixture.detectChanges();
 
     expect(reopenQuickFeedbackChannelMutateMock).toHaveBeenCalledWith({ code: 'ABC123' });
     expect(fixture.componentInstance.isChannelOpen('quickFeedback')).toBe(true);
+    expect(document.activeElement).toBe(
+      fixture.nativeElement.querySelector('app-feedback-host .feedback-host__workspace-title'),
+    );
+    const close = fixture.nativeElement.querySelector(
+      '[data-testid="channel-visibility-action"]',
+    ) as HTMLButtonElement;
+    close.focus();
+    close.click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(closeQuickFeedbackChannelMutateMock).toHaveBeenCalledWith({ code: 'ABC123' });
+    expect(document.activeElement).toBe(
+      fixture.nativeElement.querySelector('[data-testid="feedback-reopen"]'),
+    );
     fixture.destroy();
   });
 
@@ -8419,16 +8784,16 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
       fixture.detectChanges();
 
       const button = fixture.nativeElement.querySelector(
-        channel === 'quiz'
+        channel !== 'qa'
           ? '[data-testid="host-more-actions"]'
           : '.session-host__exit-anchor-button--end',
       ) as HTMLButtonElement | null;
       expect(button?.textContent).toContain(
-        channel === 'quiz' ? 'Weitere Aktionen' : 'Session beenden',
+        channel !== 'qa' ? 'Weitere Aktionen' : 'Session beenden',
       );
 
       dialogOpenMock.mockClear();
-      if (channel === 'quiz') {
+      if (channel !== 'qa') {
         const { menu } = await openHostMoreActions(fixture);
         const endItem = Array.from(menu.querySelectorAll('button')).find((item) =>
           item.textContent?.includes('Session beenden'),
@@ -19865,7 +20230,10 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
     expect(fixture.componentInstance.activeChannel()).toBe('quickFeedback');
     expect(buttonTexts.some((text) => text.includes('Antwortoptionen'))).toBe(false);
     expect(buttonTexts.some((text) => text.includes('Frage auslassen'))).toBe(false);
-    expect(buttonTexts).toContain('Zur Startseite');
+    expect(host.querySelectorAll('[data-testid="host-more-actions"]')).toHaveLength(1);
+    expect(
+      host.querySelector('.session-host__channel-nav [data-testid="host-more-actions"]'),
+    ).toBeTruthy();
 
     await fixture.componentInstance.selectChannel('quiz');
     fixture.detectChanges();
@@ -23671,67 +24039,157 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
     fixture.destroy();
   });
 
-  it('setzt die Freitext-Bühne nach Host-Reload bei fehlendem bestätigten Snapshot auf Wörter', async () => {
-    const questionId = '11111111-1111-4111-8111-111111111111';
-    const responses = ['Orbit', 'Gravitation'];
-    getInfoQueryMock.mockResolvedValue({
-      ...defaultSession,
-      status: 'ACTIVE',
-      currentQuestion: 0,
-      presenterSurface: 'freetextWordCloud',
-    });
-    getCurrentQuestionForHostQueryMock.mockResolvedValue({
-      questionId,
-      order: 0,
-      totalQuestions: 1,
-      text: 'Was fällt dir ein?',
-      type: 'FREETEXT',
-      answers: [],
-      freeTextResponses: responses,
-    });
-    getLiveFreetextQueryMock.mockResolvedValue({
-      ...defaultLiveFreetext,
-      questionId,
-      questionOrder: 0,
-      questionType: 'FREETEXT',
-      responses,
-    });
-    let finish!: (value: { phase: 'complete' }) => void;
-    const pending = new Promise<{ phase: 'complete' }>((resolve) => (finish = resolve));
-    firstTopicsStateQueryMock.mockReturnValue(pending);
+  it.each([
+    ['SINGLE_CHOICE', '.session-host__vote-dist-total', 'abgestimmt'],
+    ['RATING', '.session-host__rating-count', 'bewertet'],
+  ] as const)(
+    'T52 zählt bei %s nur die Durchlaufteilnahmen im Ergebnis',
+    async (type, selector, verb) => {
+      setFreetextWordCloudProjectionMutateMock.mockClear();
+      const quizRunId = '31111111-1111-4111-8111-111111111111';
+      const room = {
+        ...defaultSession,
+        status: 'RESULTS',
+        currentQuestion: 0,
+        participantCount: 4,
+        quizRunId,
+        quizRunSequence: 2,
+      };
+      getInfoQueryMock.mockResolvedValue(room);
+      getParticipantsQueryMock.mockResolvedValue({ participantCount: 4, participants: [] });
+      const answer = {
+        id: '11111111-1111-4111-8111-111111111111',
+        text: 'Antwort',
+        isCorrect: true,
+      };
+      getCurrentQuestionForHostQueryMock.mockResolvedValue({
+        quizRunId,
+        quizRunSequence: 2,
+        runParticipantCount: 3,
+        questionId: '21111111-1111-4111-8111-111111111111',
+        order: 0,
+        totalQuestions: 1,
+        text: 'Frage',
+        type,
+        currentRound: 1,
+        totalVotes: 2,
+        ...(type === 'RATING'
+          ? {
+              answers: [],
+              ratingAvg: 4,
+              ratingCount: 2,
+              ratingMin: 1,
+              ratingMax: 5,
+              ratingDistribution: { '4': 2 },
+            }
+          : {
+              answers: [answer],
+              voteDistribution: [{ ...answer, voteCount: 2, votePercentage: 100 }],
+            }),
+      });
+      const fixture = setup();
+      fixture.detectChanges();
+      await flushComponentAfterStable(fixture, 0);
+      fixture.detectChanges();
+      const component = fixture.componentInstance;
+      const text = () =>
+        (fixture.nativeElement as HTMLElement).querySelector(selector)?.textContent?.trim();
+      expect(component.liveParticipantCount()).toBe(4);
+      expect(setFreetextWordCloudProjectionMutateMock).not.toHaveBeenCalled();
+      expect(text()).toBe(`2 von 3 haben ${verb}`);
+      component.currentQuestionForHost.update(
+        (q) => q && { ...q, runParticipantCount: 0, totalVotes: 0, ratingCount: 0 },
+      );
+      fixture.detectChanges();
+      expect(text()).toBe(`0 von 0 haben ${verb}`);
+      component.session.update(
+        (room) => room && { ...room, quizRunId: undefined, quizRunSequence: undefined },
+      );
+      component.currentQuestionForHost.update(
+        (q) =>
+          q && {
+            ...q,
+            quizRunId: undefined,
+            quizRunSequence: undefined,
+            runParticipantCount: undefined,
+          },
+      );
+      fixture.detectChanges();
+      expect(text()).toBe(`0 von 4 haben ${verb}`);
+      fixture.destroy();
+    },
+  );
 
-    const fixture = setup();
-    fixture.detectChanges();
-    await flushComponentAfterStable(fixture, 50);
-    fixture.detectChanges();
-    expect(fixture.componentInstance.session()?.presenterSurface).toBe('freetextWordCloud');
-    expect(fixture.componentInstance.displayedCurrentQuestionForHost()?.questionId).toBe(
-      questionId,
-    );
-    expect(fixture.componentInstance.wordCloudFrozen()).toBe(false);
-    expect(fixture.componentInstance.hostAccessRevoked()).toBe(false);
-    expect(firstTopicsStateQueryMock).toHaveBeenCalledWith({
-      code: 'ABC123',
-      scope: { channel: 'FREETEXT', questionId },
-    });
-    await vi.waitFor(() =>
-      expect(setFreetextWordCloudProjectionMutateMock.mock.lastCall?.[0]).toMatchObject({
-        preserveConfirmed: true,
-        projection: { questionId, effectiveMode: 'LEXICAL' },
-      }),
-    );
+  it.each([undefined, '21111111-1111-4111-8111-111111111111'])(
+    'setzt die Freitext-Bühne nach Host-Reload bei fehlendem bestätigten Snapshot auf Wörter (Durchlauf %s)',
+    async (quizRunId) => {
+      const run = quizRunId ? { quizRunId, quizRunSequence: 1 } : {};
+      const questionId = '11111111-1111-4111-8111-111111111111';
+      const responses = ['Orbit', 'Gravitation'];
+      getInfoQueryMock.mockResolvedValue({
+        ...defaultSession,
+        ...run,
+        status: 'ACTIVE',
+        currentQuestion: 0,
+        presenterSurface: 'freetextWordCloud',
+      });
+      getCurrentQuestionForHostQueryMock.mockResolvedValue({
+        ...run,
+        questionId,
+        order: 0,
+        totalQuestions: 1,
+        text: 'Was fällt dir ein?',
+        type: 'FREETEXT',
+        answers: [],
+        freeTextResponses: responses,
+      });
+      getLiveFreetextQueryMock.mockResolvedValue({
+        ...defaultLiveFreetext,
+        ...run,
+        questionId,
+        questionOrder: 0,
+        questionType: 'FREETEXT',
+        responses,
+      });
+      let finish!: (value: { phase: 'complete' }) => void;
+      const pending = new Promise<{ phase: 'complete' }>((resolve) => (finish = resolve));
+      firstTopicsStateQueryMock.mockReturnValue(pending);
 
-    finish({ phase: 'complete' });
-    await flushComponentAfterStable(fixture, 0);
-    fixture.detectChanges();
-    await vi.waitFor(() => {
-      const request = setFreetextWordCloudProjectionMutateMock.mock.lastCall?.[0];
-      expect(request).toMatchObject({ projection: { questionId, effectiveMode: 'LEXICAL' } });
-      expect(request).not.toHaveProperty('preserveConfirmed');
-    });
-    expect(wordCloudAnalyzeQueryMock).not.toHaveBeenCalled();
-    fixture.destroy();
-  });
+      const fixture = setup();
+      fixture.detectChanges();
+      await flushComponentAfterStable(fixture, 50);
+      fixture.detectChanges();
+      expect(fixture.componentInstance.session()?.presenterSurface).toBe('freetextWordCloud');
+      expect(fixture.componentInstance.displayedCurrentQuestionForHost()?.questionId).toBe(
+        questionId,
+      );
+      expect(fixture.componentInstance.wordCloudFrozen()).toBe(false);
+      expect(fixture.componentInstance.hostAccessRevoked()).toBe(false);
+      expect(firstTopicsStateQueryMock).toHaveBeenCalledWith({
+        code: 'ABC123',
+        scope: { channel: 'FREETEXT', questionId },
+      });
+      await vi.waitFor(() =>
+        expect(setFreetextWordCloudProjectionMutateMock.mock.lastCall?.[0]).toMatchObject({
+          ...(quizRunId ? { quizRunId } : {}),
+          preserveConfirmed: true,
+          projection: { questionId, effectiveMode: 'LEXICAL' },
+        }),
+      );
+
+      finish({ phase: 'complete' });
+      await flushComponentAfterStable(fixture, 0);
+      fixture.detectChanges();
+      await vi.waitFor(() => {
+        const request = setFreetextWordCloudProjectionMutateMock.mock.lastCall?.[0];
+        expect(request).toMatchObject({ projection: { questionId, effectiveMode: 'LEXICAL' } });
+        expect(request?.quizRunId).toBe(quizRunId);
+        expect(request).not.toHaveProperty('preserveConfirmed');
+      });
+      expect(wordCloudAnalyzeQueryMock).not.toHaveBeenCalled();
+      fixture.destroy();
+    },
+  );
 
   it('maximiert bei Freitext-Ergebniszeigen die Wortwolke wie »Maximieren«', async () => {
     getInfoQueryMock.mockResolvedValue({ ...defaultSession, status: 'ACTIVE' });
@@ -26519,7 +26977,7 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
     fixture.destroy();
   });
 
-  it('zeigt im Blitzlicht die bestehende Stopp-Aktion beim Ergebnis und Session-Ende getrennt', async () => {
+  it('verankert Pausieren beim Blitzlicht und verschiebt das Session-Ende ins Menü', async () => {
     getInfoQueryMock.mockResolvedValue({
       ...defaultSession,
       status: 'ACTIVE',
@@ -26553,7 +27011,8 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
     expect(exitAnchor.querySelectorAll('.session-host__exit-anchor-button--primary')).toHaveLength(
       0,
     );
-    expect(buttonTexts).toEqual(['Session beenden', 'Weitere Aktionen']);
+    expect(buttonTexts).toContain('Weitere Aktionen');
+    expect(buttonTexts).not.toContain('Session beenden');
     // Die Stopp-Aktion hängt an quickFeedbackResult; unter Coverage kann der Host-Abruf
     // nach dem Kanalwechsel etwas länger brauchen als ein festes flush.
     await vi.waitFor(() => {
@@ -26564,10 +27023,10 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
       '[data-testid="feedback-primary-round-control"]',
     ) as HTMLButtonElement;
     expect(roundControl).not.toBeNull();
-    expect(roundControl.textContent).toContain('Stopp');
+    expect(roundControl.textContent).toContain('Pausieren');
     expect(roundControl.getAttribute('aria-keyshortcuts')).toBe('ArrowRight');
     expect(roundControl.querySelector('kbd')?.textContent).toBe('→');
-    expect(roundControl.closest('app-feedback-host')).not.toBeNull();
+    expect(exitAnchor.contains(roundControl)).toBe(true);
     document.dispatchEvent(
       new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true }),
     );
@@ -30116,6 +30575,56 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
       expect(planButton!.getAttribute('aria-busy')).not.toBe('true');
       expect(planButton!.disabled).toBe(false);
       fixture.destroy();
+    });
+
+    it('T49 exportiert im gebundenen Raum nur freigegebene Kanalbeiträge', async () => {
+      const fixture = setup();
+      fixture.detectChanges();
+      await fixture.whenStable();
+      const host = fixture.componentInstance;
+      host.session.set({
+        ...defaultSession,
+        quizRunId: '21111111-1111-4111-8111-111111111111',
+      } as SessionInfoDTO);
+      const save = vi
+        .spyOn(
+          host as unknown as { downloadCsvExport: (rows: string[], filename: string) => void },
+          'downloadCsvExport',
+        )
+        .mockImplementation(() => undefined);
+      const question = pendingCompassQuestion();
+      qaListQueryMock.mockResolvedValue([
+        question,
+        { ...question, status: 'ACTIVE', text: 'Sichtbarer Beitrag' },
+        { ...question, status: 'DELETED', text: 'Geloeschter Beitrag' },
+      ]);
+      try {
+        await host.exportQaQuestionsCsv();
+        expect(save).toHaveBeenCalledOnce();
+        const lines = save.mock.calls[0][0];
+        expect(lines).toHaveLength(2);
+        expect(lines[1]).toContain('Sichtbarer Beitrag');
+        expect(qaListQueryMock).toHaveBeenCalledWith(
+          expect.objectContaining({
+            moderatorView: true,
+            channelExport: true,
+            statuses: ['ACTIVE', 'PINNED', 'ARCHIVED'],
+          }),
+        );
+        qaListQueryMock.mockResolvedValue([question]);
+        await host.exportQaQuestionsCsv();
+        expect(save).toHaveBeenCalledOnce();
+        qaListQueryMock.mockResolvedValue([{ ...question, status: 'ACTIVE' }]);
+        const pending = host.exportQaQuestionsCsv();
+        expect(host.exportExporting()).toBe(true);
+        host.session.set(null);
+        await pending;
+        expect(save).toHaveBeenCalledOnce();
+        expect(host.exportExporting()).toBe(false);
+      } finally {
+        save.mockRestore();
+        fixture.destroy();
+      }
     });
 
     it('exportiert alle Q&A-Fragen als CSV mit den in der Host-UI sichtbaren Attributen', async () => {

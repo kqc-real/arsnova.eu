@@ -63,7 +63,7 @@ export function normalizeQuizImportPayload(payload: unknown): NormalizedQuizImpo
   if (!isRecord(payload)) {
     return { payload, warnings: [] };
   }
-  if (!looksLikeArsnovaClickExport(payload)) {
+  if ('exportVersion' in payload || !looksLikeArsnovaClickExport(payload)) {
     return { payload: normalizeNativeStructuredQuestionIds(payload), warnings: [] };
   }
 

@@ -121,7 +121,12 @@ class EncoderServerTests(unittest.TestCase):
         def request() -> tuple[int, str | None]:
             connection = UnixHttpConnection(socket_path)
             try:
-                connection.request("POST", "/embed", body=payload)
+                try:
+                    connection.request("POST", "/embed", body=payload)
+                except BrokenPipeError:
+                    # A busy server can send 503 and close after the headers,
+                    # before http.client writes the body. Still require the response.
+                    pass
                 response = connection.getresponse()
                 response.read()
                 return response.status, response.getheader("Connection")

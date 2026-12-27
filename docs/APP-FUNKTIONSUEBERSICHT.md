@@ -131,7 +131,7 @@ Die Startseite ist der primäre Ort für die **Message of the Day**:
 - Sprachwechsel
 - Theme-Wechsel
 - lokaler Preset-Wechsel zwischen **Seriös** und **Spielerisch**
-- News-/Archiv-Icon; Ungelesen-Zähler nur bei ungelesenen Meldungen
+- News-/Archiv-Icon mit Lesestand im Tooltip und in der Screenreader-Beschriftung
 - Server-Status im Footer
 - PWA-Installations- und Update-Hinweise
 
@@ -142,6 +142,10 @@ Die Quiz-Sammlung ist der **inhaltliche Arbeitsbereich** für Hosts. Sie ist deu
 ### 3.1 Grundprinzip: local-first und kontoarm
 
 Quiz-Inhalte werden zunächst **lokal im Browser** gehalten. Die App benötigt dafür kein persönliches Nutzerkonto. Erst beim Live-Start wird eine serverseitige Kopie hochgeladen und an eine Session gebunden.
+
+**Ergänzung vom 27. Dezember 2026 zu [Phase 0a](implementation/phase-0a/DURCHLAEUFE.md).** Editor und Vorschau greifen auf denselben Entwurf zu. Bei einem Konflikt bleiben die eigenen Eingaben erhalten. Import und Duplikat erzeugen neue IDs und ordnen die Lernziele der neuen Kopie zu. Eine Sammlungssicherung erhält die fachlichen IDs. Sie überträgt keinen privaten Zugriff auf frühere Ergebnisse.
+
+Im isolierten Testbetrieb können mehrere aufeinanderfolgende Quiz denselben Raum verwenden. Jedes Quiz hat seine eigene Teilnehmerzahl, Teamwertung und Auswertung. Vier Personen im Raum, drei im Quiz und zwei Antworten ergeben beim Host »2 von 3«. Die vierte Person kann weiter Q&A nutzen. Bei einem Wechsel behält das frühere Quiz seine Frist. Die [Betriebsfreigabe](implementation/PHASE-0A-UEBERGABE.md) steht aus.
 
 ### 3.2 Quiz-Sammlung
 
@@ -826,7 +830,7 @@ Im Admin-Bereich sind vorhanden:
 
 - **Legal Hold** setzen und lösen
 - Session endgültig löschen
-- alle Sessions mit Sicherheitsphrase löschen
+- alle Sessions mit Sicherheitsphrase löschen. Ein aktiver Legal Hold blockiert die Einzellöschung der geschützten Session und die gesamte Sammellöschung.
 - Audit-Logging der Maßnahmen
 
 ### 8.4 Behördenexport
@@ -864,7 +868,7 @@ Nutzende sehen:
 - aktuelle Meldung als Overlay auf der Startseite
 - Archiv-Dialog im Header
 - Archiv-Seite unter `/news-archive`
-- Ungelesen-Zähler in der Toolbar nur bei ungelesenen Meldungen
+- Der Tooltip am Megafon zeigt die Anzahl ungelesener und gelesener Meldungen an und lässt Nullwerte aus
 - **Als gelesen markieren** pro ungelesener Archiv-Meldung (Zähler sinkt um 1); gelesene Einträge bleiben als Status **Gelesen** sichtbar
 
 ### 9.2 Interaktionen

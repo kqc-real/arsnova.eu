@@ -51,6 +51,12 @@
   max-width: 48rem;
 }
 
+/* Große Antwortflächen nur im Blitzlicht, die Lesespalte im Quiz bleibt unverändert. */
+.session-page-shell.l-section:has(.vote-page--feedback) {
+  width: min(100%, 64rem);
+  max-width: 64rem;
+}
+
 .session-page-shell--presenter {
   display: flex;
   flex-direction: column;

@@ -5,11 +5,62 @@
     tabindex="-1"
   >
     @if (result(); as data) {
-      {{ feedbackTitle(data.type) }}
+      {{ data.question ? feedbackQuestionText(data.question) : feedbackTitle(data.type) }}
     } @else {
       <span i18n="@@sessionTabs.quickFeedback">Blitzlicht</span>
     }
   </h2>
+  @if (result(); as data) {
+    @if (data.question && (!hasComparison() || data.type === 'TEMPO')) {
+      <div class="question-format">{{ feedbackTitle(data.type) }}</div>
+    }
+    <div class="question-actions">
+      @if (editingQuestion()) {
+        <app-feedback-question
+          [(question)]="questionDraft"
+          [busy]="roundActionBusy()"
+          (keydown.escape)="!roundActionBusy() && closeQuestion()"
+          (keydown.control.enter)="saveQuestion($event)"
+        />
+        <button
+          matButton
+          type="button"
+          [attr.aria-disabled]="roundActionBusy()"
+          (click)="!roundActionBusy() && closeQuestion()"
+        >
+          <span i18n>Abbrechen</span>
+        </button>
+        <button
+          matButton="filled"
+          type="button"
+          [attr.aria-disabled]="roundActionBusy() || !canEditQuestion()"
+          (click)="saveQuestion()"
+          i18n="@@feedback.questionApply"
+        >
+          Übernehmen
+        </button>
+        @if (!canEditQuestion()) {
+          <p role="status" i18n="@@feedback.questionLocked">
+            Die Frage ist für diese Abstimmung gesperrt.
+          </p>
+        }
+      } @else if (canEditQuestion()) {
+        <button
+          matButton
+          type="button"
+          [attr.aria-disabled]="roundActionBusy()"
+          (click)="editQuestion()"
+        >
+          <mat-icon aria-hidden="true">{{ data.question ? 'edit' : 'add' }}</mat-icon>
+          @if (data.question) {
+            <span i18n="@@feedback.questionEdit">Frage bearbeiten</span>
+          } @else {
+            <span i18n="@@feedback.questionAdd">Frage hinzufügen</span>
+          }
+        </button>
+      }
+    </div>
+  }
   <p class="feedback-host__action-status" role="status" aria-live="polite">
     @if (roundActionStatusVisible()) {
       <span i18n="@@feedbackHost.roundActionPending">Blitzlicht wird aktualisiert …</span>
@@ -32,6 +83,33 @@
       <p class="session-channel-card__text" i18n="@@sessionTabs.quickFeedbackHostPlaceholder">
         Wähle ein Format. In wenigen Sekunden siehst du, wie die Gruppe gestimmt ist.
       </p>
+      <app-feedback-question [(question)]="questionDraft" [busy]="roundActionBusy()" />
+      <div
+        class="feedback-host__template-switch feedback-host__template-switch--empty"
+        data-testid="feedback-empty-formats"
+      >
+        @for (chip of presetChips; track chip.type) {
+          <button
+            matButton="tonal"
+            type="button"
+            class="feedback-host__template-action"
+            [attr.aria-disabled]="roundActionBusy()"
+            [attr.data-feedback-type]="chip.type"
+            (click)="startRound(chip.type)"
+            [attr.aria-label]="chip.label"
+          >
+            <span aria-hidden="true" class="format-icons">
+              @for (icon of chip.icons; track $index) {
+                @if (icon.kind === 'mat') {
+                  <mat-icon>{{ icon.value }}</mat-icon>
+                } @else {
+                  <span>{{ icon.value }}</span>
+                }
+              }</span
+            ><span class="feedback-host__template-label">{{ chip.label }}</span>
+          </button>
+        }
+      </div>
       <button
         type="button"
         class="feedback-host__tempo-spotlight"
@@ -60,24 +138,6 @@
         </span>
       </button>
       <app-compass-video topic="pace" />
-      <div
-        class="feedback-host__template-switch feedback-host__template-switch--empty"
-        data-testid="feedback-empty-formats"
-      >
-        @for (chip of presetChips; track chip.type) {
-          <button
-            mat-button
-            type="button"
-            class="feedback-host__template-action"
-            [attr.aria-disabled]="roundActionBusy()"
-            [attr.data-feedback-type]="chip.type"
-            (click)="startRound(chip.type)"
-            [attr.aria-label]="chip.label"
-          >
-            <span class="feedback-host__template-label">{{ chip.label }}</span>
-          </button>
-        }
-      </div>
     </mat-card-content>
   </mat-card>
 } @else if (error(); as err) {
@@ -195,19 +255,13 @@
   <ng-template #feedbackRoundTransition>
     @if (isDiscussion()) {
       <button
-        mat-flat-button
-        color="primary"
+        matButton
         type="button"
-        class="feedback-host__next-round-cta"
         data-feedback-round-transition
-        data-testid="feedback-second-round"
         [attr.aria-disabled]="roundActionBusy()"
-        (click)="startSecondRound()"
-        i18n-aria-label="@@feedback.secondRoundStartAria"
-        aria-label="Zweite Abstimmung starten"
+        (click)="!roundActionBusy() && roundLockRequested.emit()"
       >
-        <mat-icon>replay</mat-icon>
-        <span i18n>Zweite Abstimmung</span>
+        <mat-icon>undo</mat-icon><span i18n="@@pulse.back">Zurück zu Runde 1</span>
       </button>
     } @else if (!isRound2() && data.totalVotes > 0 && data.type !== 'TEMPO') {
       <button
@@ -230,7 +284,7 @@
     <button
       mat-button
       type="button"
-      (click)="resetRound()"
+      (click)="requestReset()"
       [disabled]="resetting() || (embeddedInSession() && roundActionBusy())"
       [disabledInteractive]="embeddedInSession()"
       data-testid="feedback-reset-round"
@@ -384,13 +438,20 @@
         } @else if (hasComparison()) {
           <!-- Vorher/Nachher-Vergleich (Story 2.7) -->
           <div class="feedback-host__comparison">
+            <app-feedback-scroll-hint [summary]="comparisonSummary()" />
             <div class="feedback-host__comparison-header">
-              <span class="feedback-host__comparison-label feedback-host__comparison-label--r1">{{
-                comparisonRound1Label(data.round1Total ?? 0)
-              }}</span>
-              <span class="feedback-host__comparison-label feedback-host__comparison-label--r2">{{
-                comparisonRound2Label(data.totalVotes)
-              }}</span>
+              <span class="feedback-host__comparison-label feedback-host__comparison-label--r1">
+                <span class="full-round">{{ comparisonRound1Label(data.round1Total ?? 0) }}</span>
+                <span class="short-round"
+                  ><span i18n>R1</span> · {{ feedbackVoteCountLabel(data.round1Total ?? 0) }}</span
+                >
+              </span>
+              <span class="feedback-host__comparison-label feedback-host__comparison-label--r2">
+                <span class="full-round">{{ comparisonRound2Label(data.totalVotes) }}</span>
+                <span class="short-round"
+                  ><span i18n>R2</span> · {{ feedbackVoteCountLabel(data.totalVotes) }}</span
+                >
+              </span>
             </div>
             @if (data.type === 'STARS') {
               <div
@@ -451,22 +512,36 @@
                   [class.feedback-host__comparison-row--stars]="data.type === 'STARS'"
                   role="listitem"
                 >
-                  <span
-                    class="feedback-host__bar-label"
-                    [class.feedback-host__bar-label--stars]="data.type === 'STARS'"
-                    aria-hidden="true"
+                  <div
+                    class="feedback-host__comparison-answer"
+                    [class.symbol-only]="data.type === 'STARS' || data.type === 'ABCD'"
                   >
-                    @if (displayIcon(entry.key, data.type); as icon) {
-                      @if (icon.kind === 'mat') {
-                        <mat-icon
-                          class="feedback-host__bar-icon"
-                          [class.feedback-host__bar-icon--positive]="icon.tone === 'positive'"
-                          [class.feedback-host__bar-icon--negative]="icon.tone === 'negative'"
-                          [class.feedback-host__bar-icon--neutral]="icon.tone === 'neutral'"
-                          aria-hidden="true"
-                        >
-                          {{ icon.value }}
-                        </mat-icon>
+                    <span
+                      class="feedback-host__bar-label"
+                      [class.feedback-host__bar-label--stars]="data.type === 'STARS'"
+                      aria-hidden="true"
+                    >
+                      @if (displayIcon(entry.key, data.type); as icon) {
+                        @if (icon.kind === 'mat') {
+                          <mat-icon
+                            class="feedback-host__bar-icon"
+                            [class.feedback-host__bar-icon--positive]="icon.tone === 'positive'"
+                            [class.feedback-host__bar-icon--negative]="icon.tone === 'negative'"
+                            [class.feedback-host__bar-icon--neutral]="icon.tone === 'neutral'"
+                            aria-hidden="true"
+                          >
+                            {{ icon.value }}
+                          </mat-icon>
+                        } @else {
+                          <span
+                            class="feedback-host__bar-glyph"
+                            [class.feedback-host__bar-glyph--letter]="data.type === 'ABCD'"
+                            [class.feedback-host__bar-glyph--stars]="data.type === 'STARS'"
+                            aria-hidden="true"
+                          >
+                            {{ icon.value }}
+                          </span>
+                        }
                       } @else {
                         <span
                           class="feedback-host__bar-glyph"
@@ -474,27 +549,19 @@
                           [class.feedback-host__bar-glyph--stars]="data.type === 'STARS'"
                           aria-hidden="true"
                         >
-                          {{ icon.value }}
+                          {{ displayLabel(entry.key, data.type) }}
                         </span>
                       }
-                    } @else {
-                      <span
-                        class="feedback-host__bar-glyph"
-                        [class.feedback-host__bar-glyph--letter]="data.type === 'ABCD'"
-                        [class.feedback-host__bar-glyph--stars]="data.type === 'STARS'"
-                        aria-hidden="true"
-                      >
-                        {{ displayLabel(entry.key, data.type) }}
-                      </span>
-                    }
-                  </span>
+                    </span>
+                    <span
+                      class="feedback-host__comparison-caption"
+                      [class.cdk-visually-hidden]="data.type === 'STARS' || data.type === 'ABCD'"
+                      >{{ optionCaption(entry.key, data.type) }}</span
+                    >
+                  </div>
                   <div class="feedback-host__comparison-tracks">
                     <div class="feedback-host__comparison-track">
-                      <span
-                        class="feedback-host__comparison-round-tag feedback-host__comparison-round-tag--r1"
-                        i18n
-                        >R1</span
-                      >
+                      <span class="feedback-host__comparison-round-tag" i18n>R1</span>
                       <div class="feedback-host__bar-track">
                         <div
                           class="feedback-host__bar-fill feedback-host__bar-fill--r1"
@@ -508,11 +575,7 @@
                       >
                     </div>
                     <div class="feedback-host__comparison-track">
-                      <span
-                        class="feedback-host__comparison-round-tag feedback-host__comparison-round-tag--r2"
-                        i18n
-                        >R2</span
-                      >
+                      <span class="feedback-host__comparison-round-tag" i18n>R2</span>
                       <div class="feedback-host__bar-track">
                         <div
                           class="feedback-host__bar-fill feedback-host__bar-fill--r2"
@@ -530,14 +593,11 @@
               }
             </div>
             @if (data.opinionShift; as shift) {
-              <div class="feedback-host__opinion-shift" role="status">
-                <mat-icon>swap_horiz</mat-icon>
-                <span i18n
-                  >{{ formatCount(shift.changedCount) }} von
-                  {{ formatCount(shift.bothRoundsCount) }} ({{
-                    formatCount(shift.changedPercentage)
-                  }}&nbsp;%) änderten ihre Meinung</span
-                >
+              <details class="feedback-host__opinion-shift">
+                <summary #comparisonSummary>
+                  <mat-icon aria-hidden="true">swap_horiz</mat-icon>
+                  <span>{{ feedbackShiftLabel(shift) }}</span>
+                </summary>
                 @if (shift.migrations && shift.migrations.length > 0) {
                   <ul class="feedback-host__migrations" role="list">
                     @for (m of shift.migrations; track m.from + m.to) {
@@ -610,7 +670,7 @@
                     }
                   </ul>
                 }
-              </div>
+              </details>
             }
           </div>
         } @else {
@@ -748,9 +808,6 @@
                 >
                   <div
                     class="feedback-host__bar-fill"
-                    [class.feedback-host__bar-fill--leading]="
-                      entry.value > 0 && entry.value === maxVotes()
-                    "
                     [style.width.%]="barWidth(entry.value)"
                   ></div>
                 </div>
@@ -782,28 +839,67 @@
           }
           <ng-container *ngTemplateOutlet="tempoViewToggle" />
           <ng-container *ngTemplateOutlet="feedbackRoundTransition" />
-          <ng-container *ngTemplateOutlet="feedbackResetAction" />
-          <button
-            mat-flat-button
-            color="primary"
-            type="button"
-            class="feedback-host__round-control"
-            data-testid="feedback-primary-round-control"
-            aria-keyshortcuts="ArrowRight"
-            [disabled]="roundActionBusy()"
-            [disabledInteractive]="true"
-            (click)="!roundActionBusy() && roundLockRequested.emit()"
+          @if (!docked()) {
+            <ng-container *ngTemplateOutlet="feedbackResetAction" /><ng-container
+              *ngTemplateOutlet="primaryTemplate"
+            />
+          }
+          <ng-template #primaryTemplate>
+            <button
+              mat-flat-button
+              color="primary"
+              type="button"
+              class="feedback-host__round-control"
+              [attr.data-testid]="
+                isDiscussion() ? 'feedback-second-round' : 'feedback-primary-round-control'
+              "
+              [attr.aria-keyshortcuts]="isRound2() && effectiveRoundLocked() ? null : 'ArrowRight'"
+              [disabled]="roundActionBusy() || confirmingReset()"
+              [disabledInteractive]="true"
+              (click)="
+                !roundActionBusy() &&
+                  (isDiscussion()
+                    ? startSecondRound()
+                    : isRound2() && effectiveRoundLocked()
+                      ? requestReset(true)
+                      : roundLockRequested.emit())
+              "
+            >
+              <mat-icon aria-hidden="true">{{
+                isDiscussion()
+                  ? 'replay'
+                  : isRound2() && effectiveRoundLocked()
+                    ? 'add'
+                    : effectiveRoundLocked()
+                      ? 'play_arrow'
+                      : 'pause'
+              }}</mat-icon>
+              @if (isDiscussion()) {
+                <span i18n="@@pulse.second">Zweite Runde starten</span>
+              } @else if (isRound2() && effectiveRoundLocked()) {
+                <span i18n="@@pulse.new">Neues Blitzlicht</span>
+              } @else {
+                <span>{{ lockToggleLabel() }}</span>
+              }
+              @if (!isRound2() || !effectiveRoundLocked()) {
+                <kbd class="feedback-host__shortcut" aria-hidden="true">→</kbd>
+              }
+            </button></ng-template
           >
-            <mat-icon aria-hidden="true">{{
-              effectiveRoundLocked() ? 'play_arrow' : 'stop'
-            }}</mat-icon>
-            <span>{{ lockToggleLabel() }}</span>
-            <kbd class="feedback-host__shortcut" aria-hidden="true">→</kbd>
-          </button>
+          @if (isRound2() && effectiveRoundLocked()) {
+            <button
+              matButton
+              type="button"
+              (click)="!roundActionBusy() && roundLockRequested.emit()"
+              [attr.aria-disabled]="roundActionBusy()"
+            >
+              <span i18n>Fortsetzen</span>
+            </button>
+          }
           <ng-container *ngTemplateOutlet="feedbackLiveSyncControl" />
           <button
             #roundSettingsTrigger
-            mat-button
+            matButton="tonal"
             type="button"
             class="feedback-host__round-settings-trigger"
             data-testid="feedback-round-settings-trigger"

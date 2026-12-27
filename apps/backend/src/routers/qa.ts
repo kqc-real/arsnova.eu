@@ -39,6 +39,7 @@ import {
   QA_RANKING_VERSION,
   QaNlpRuntimeDTOSchema,
   QaPendingReleaseSnapshotOutputSchema,
+  QA_CHANNEL_EXPORT_STATUSES,
   QaQuestionDTOSchema,
   QaQuestionsInvalidationDTOSchema,
   QaQuestionsListDTOSchema,
@@ -86,6 +87,7 @@ import { isQaControversialLabel, isQaControversyInsufficientVotes } from '../lib
 import { buildQaRankingMetricOrderSql, buildQaRankingScoreSelectSql } from '../lib/qaRankingSql';
 import {
   buildSessionRetentionTimeline,
+  isQuizRunQaExportAllowed,
   isSessionEffectivelyFinished,
 } from '../lib/sessionLifecycle';
 import {
@@ -1516,9 +1518,11 @@ export const qaRouter = router({
     .output(QaQuestionsListDTOSchema)
     .query(async ({ input, ctx }) => {
       const sortMode = input.sort;
+      if (input.channelExport && !input.moderatorView) throw new TRPCError({ code: 'FORBIDDEN' });
       const session = await prisma.session.findUnique({
         where: { id: input.sessionId },
         select: {
+          quizRunContract: true,
           id: true,
           code: true,
           status: true,
@@ -1545,13 +1549,20 @@ export const qaRouter = router({
       }
       const serverNow = new Date();
       let contentState: z.infer<typeof QaQuestionsListDTOSchema>['state'] = 'ACTIVE';
+      const runExport = input.channelExport && session.quizRunContract === 1;
+      const statuses = runExport ? [...QA_CHANNEL_EXPORT_STATUSES] : input.statuses;
       if (input.moderatorView) {
         await assertHostSessionAccessFromContext(ctx, session.code);
+        if (runExport && !isQuizRunQaExportAllowed(session, serverNow)) {
+          throw new TRPCError({ code: 'FORBIDDEN' });
+        }
         const retention = buildSessionRetentionTimeline(session, serverNow);
         if (
           isSessionEffectivelyFinished(session, serverNow) &&
           !retention.hostPostProcessingAccessAllowed
         ) {
+          // A denied follow-up page must abort the complete export.
+          if (runExport) throw new TRPCError({ code: 'FORBIDDEN' });
           return buildQaQuestionsSnapshot(session, [], 'POST_PROCESSING_ENDED', serverNow);
         }
       } else {
@@ -1645,13 +1656,13 @@ export const qaRouter = router({
           cursor: input.cursor,
           search: input.search,
           authorNickname,
-          statuses: input.statuses,
+          statuses,
           rankingRevision,
           labelRevision: session.qaLabelRevision,
           totalCountHint:
             !input.search?.trim() &&
             !authorNickname &&
-            (!input.statuses || input.statuses.length === 0) &&
+            (!statuses || statuses.length === 0) &&
             (input.moderatorView === true ||
               (session.qaModerationMode === false && pendingCountWithoutModeration === 0))
               ? session.qaQuestionCount

@@ -10,7 +10,7 @@ Diese Checkliste ist für alle PRs mit UI-Änderungen in `apps/frontend` verpfli
 - [ ] Eigenkomponenten wurden nur dort verwendet, wo Material funktional nicht ausreicht.
 - [ ] Es wurden keine Tailwind-Klassen, Tailwind-Configs oder Tailwind-Utilities eingeführt.
 - [ ] Spielerisch/Seriös bleiben über `html.preset-playful` und Tokens getrennt; keine Preset-Sonderlogik über freie Hex-Werte.
-- [ ] Spielerisch: keine hellrosa/Magenta-CTAs (Filled = Tertiary, Tonal = Surface; kein `primary-container` auf Buttons).
+- [ ] Spielerisch: keine hellrosa/Magenta-CTAs (Filled = `--app-cta-bg` mit `--app-cta-fg`, Tonal = Surface oder violett abgetönte Kanalaktion; kein `primary-container` auf Buttons).
 
 ## 2) Theming und Tokens
 

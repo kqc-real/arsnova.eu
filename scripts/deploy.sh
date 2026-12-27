@@ -748,16 +748,6 @@ echo ">>> Schritt 4: Infrastruktur starten (Postgres + Redis) und auf Bereitscha
 compose up -d --wait postgres redis
 verify_redis_aof_after_recreate
 
-echo ""
-echo ">>> Schritt 5: Prisma-Migrationen anwenden"
-# Vor dem App-Rollout explizit migrieren; der App-Entrypoint wiederholt diesen
-# idempotenten Check beim Containerstart als zusätzliche Startbarriere.
-# --no-deps: pdf-worker/app nicht als Abhängigkeit vorzeitig starten/ersetzen
-# (Incident #229: amd64-Image + depends_on machte den Worker unhealthy).
-compose run --rm --no-deps --entrypoint "" app /app/node_modules/.bin/prisma migrate deploy --schema /app/prisma/schema.prisma
-
-echo ""
-echo ">>> Schritt 5b: Word-Cloud-/Blitzlicht-Purge-Runner vor Writer-Drain verifizieren"
 ACTIVE_APP_IMAGE="$(docker inspect --format '{{.Config.Image}}' arsnova-v3-app 2>/dev/null || true)"
 PURGE_RUNNER_IMAGE=''
 PURGE_RUNNER_SHA=''
@@ -773,6 +763,31 @@ elif [[ "$ACTIVE_APP_IMAGE" == "$ARSNOVA_IMAGE" ]]; then
   ACTIVE_APP_SHA="$DEPLOY_SHA"
 fi
 
+apply_prisma_migrations() {
+  # Vor dem App-Rollout explizit migrieren; der App-Entrypoint wiederholt diesen
+  # idempotenten Check beim Containerstart als zusätzliche Startbarriere.
+  # --no-deps: pdf-worker/app nicht als Abhängigkeit vorzeitig starten/ersetzen
+  # (Incident #229: amd64-Image + depends_on machte den Worker unhealthy).
+  compose run --rm --no-deps --entrypoint "" app /app/node_modules/.bin/prisma migrate deploy --schema /app/prisma/schema.prisma
+}
+
+# Bis zur Rotation kann ein Alt-Writer noch Dokument-IDs als Nachweise
+# speichern. Unbekannte aktive Versionen wie einen Altstand behandeln.
+echo ""
+echo ">>> Schritt 5: Prisma-Migrationen vorbereiten"
+history_rotation='prisma/migrations/20261227090000_private_history_scope/migration.sql'
+migrate_after_drain=false
+if [[ -f "$history_rotation" ]] && {
+  [[ -z "$ACTIVE_APP_SHA" ]] || ! git cat-file -e "$ACTIVE_APP_SHA:$history_rotation" 2>/dev/null
+}; then
+  migrate_after_drain=true
+  echo ">>> Private Historiennachweise erst nach dem Writer-Drain migrieren."
+else
+  apply_prisma_migrations
+fi
+
+echo ""
+echo ">>> Schritt 5b: Word-Cloud-/Blitzlicht-Purge-Runner vor Writer-Drain verifizieren"
 select_wordcloud_purge_runner() {
   local image="${1:-}"
   local sha="${2:-}"
@@ -889,6 +904,10 @@ compose stop app
 if [[ "$(docker inspect --format '{{.State.Running}}' arsnova-v3-app 2>/dev/null || true)" == "true" ]]; then
   echo "Fehler: arsnova-v3-app läuft nach dem Writer-Drain weiterhin." >&2
   exit 1
+fi
+
+if [[ "$migrate_after_drain" == true ]]; then
+  apply_prisma_migrations
 fi
 
 run_wordcloud_all_cache_purge() {

@@ -7,7 +7,7 @@ const { prismaMock } = vi.hoisted(() => ({
       findUnique: vi.fn(),
     },
     sessionFeedback: {
-      findUnique: vi.fn(),
+      findFirst: vi.fn(),
       create: vi.fn(),
     },
   },
@@ -61,7 +61,7 @@ describe('session.submitSessionFeedback', () => {
         code: 'BAD_REQUEST',
         message: 'Bewertung nur nach gestartetem Quiz möglich.',
       });
-      expect(prismaMock.sessionFeedback.findUnique).not.toHaveBeenCalled();
+      expect(prismaMock.sessionFeedback.findFirst).not.toHaveBeenCalled();
       expect(prismaMock.sessionFeedback.create).not.toHaveBeenCalled();
     },
   );
@@ -81,7 +81,7 @@ describe('session.submitSessionFeedback', () => {
         hostEnded: false,
         quiz: { enableSessionFeedback: true },
       });
-      prismaMock.sessionFeedback.findUnique.mockResolvedValue(null);
+      prismaMock.sessionFeedback.findFirst.mockResolvedValue(null);
       prismaMock.sessionFeedback.create.mockResolvedValue({ id: 'feedback-1' });
 
       await expect(caller.submitSessionFeedback(feedbackInput)).resolves.toEqual({ success: true });
@@ -112,7 +112,7 @@ describe('session.submitSessionFeedback', () => {
         code: 'BAD_REQUEST',
         message: 'Quiz-Bewertung ist deaktiviert.',
       });
-      expect(prismaMock.sessionFeedback.findUnique).not.toHaveBeenCalled();
+      expect(prismaMock.sessionFeedback.findFirst).not.toHaveBeenCalled();
       expect(prismaMock.sessionFeedback.create).not.toHaveBeenCalled();
     },
   );

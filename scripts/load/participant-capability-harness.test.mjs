@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { parse } from 'yaml';
 import { requireRejoinToken } from './lib/trpc-runtime.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -11,6 +12,15 @@ test('requireRejoinToken verlangt den Join-Nachweis', () => {
   assert.equal(requireRejoinToken({ rejoinToken: '  cap-1  ' }), 'cap-1');
   assert.throws(() => requireRejoinToken({}), /kein rejoinToken/);
   assert.throws(() => requireRejoinToken({ rejoinToken: '   ' }, 'Artillery'), /Artillery/);
+});
+
+test('Artillery wartet zwischen Frage und Stimmabgabe eine halbe Sekunde', () => {
+  const profile = parse(readFileSync(join(here, 'artillery/500-live-session.yml'), 'utf8'));
+  const flow = profile.scenarios.find((scenario) => scenario.name === 'participant-live-500').flow;
+  const vote = flow.findIndex((step) => step.function === 'submitVote');
+  assert.equal(flow[vote - 2]?.function, 'fetchCurrentQuestion');
+  // Artillery 2.0.34 interpretiert numerische Sekundenbruchteile als ungültigen Timer.
+  assert.equal(flow[vote - 1]?.think, '500ms');
 });
 
 test('Artillery Q&A sendet Idempotenz-Key und Teilnahme-Nachweis', () => {

@@ -437,6 +437,8 @@ Prüfe für neue Aufgaben Akzeptanzkriterien und Abnahmestand im [Backlog](../Ba
 
 ```mermaid
 flowchart LR
+  accTitle: Browser, Server und Speicher im Überblick
+  accDescr: Die Quizsammlung liegt im Browser. HTTP, Live-Abos und die Synchronisierung haben getrennte Wege. Das Backend verwendet PostgreSQL und Redis.
     Browser["Angular-App im Browser"]
     Local["IndexedDB und lokale Quiz-Sammlung"]
     API["Express und tRPC · 3000"]
@@ -445,11 +447,11 @@ flowchart LR
     DB[("PostgreSQL 16")]
     Redis[("Redis 7.4")]
 
-    Browser --- Local
+    Browser --- Editor[Editor und Kindvorschau] --- Adapter[Lokaler Speicheradapter] --- Local
     Browser -->|Queries und Mutations| API
     Browser -->|Subscriptions| Live
     Browser -->|Berechtigter Geräte-Sync| Sync
-    API --> DB
+    API -->|Raum, ggf. Lauf und bestätigte Teilnahme| DB
     API --> Redis
     Live --> DB
     Live --> Redis
@@ -466,8 +468,8 @@ Die Paketauflösung steht in [`package-lock.json`](../package-lock.json). Weiter
 
 ## 6. Das Zusammenspiel in einer Live-Session (Referenzmodell)
 
-1. **Start:** Die Lehrperson wählt ein lokales Quiz. Das Frontend lädt die Quiz-Kopie mit `quiz.upload` hoch und legt über `session.create` die Live-Session an. Die Host-Berechtigung bleibt im Browser gespeichert. Beim Einrichten von Q&A zeigt die App die Zugangskarte zur Wiederherstellung an.
-2. **Beitritt:** Teilnehmende öffnen den QR-Link oder geben den Code ein. Eine bestätigte Teilnahme erhält ihren eigenen Besitznachweis. Host und Präsentation zeigen Zugang und Lobby.
+1. **Start** · Die Lehrperson bereitet Auswahl, Reihenfolge und Ziele vor. Bei einem eigenen Quiz in Liste oder Vorschau übernimmt `session.create` mit `FREE_QUIZ` die Live-Kopie und den Raum in einer Transaktion. Eine autorisierte Wiederholung desselben Starts liefert die vorhandene Quittung.
+2. **Beitritt** · Ein QR-Link oder Code führt in den Raum. Die Teilnahme hat einen eigenen Besitznachweis. Im [isolierten Vertrag von Phase 0a](implementation/phase-0a/DURCHLAEUFE.md) bestätigt `session.enterQuizRun` den Eintritt in jedes Quiz. Ein reiner Q&A-Beitritt erhöht nur die Raumbelegung.
 3. **Frage:** Eine optionale Lesephase (`QUESTION_OPEN`) zeigt zunächst den Fragenstamm. In der Abstimmung (`ACTIVE`) liefert das Backend teilnehmendengerechte Fragedaten. Mit der Ergebnisfreigabe (`RESULTS`) kommen die Lösungen hinzu.
 4. **Peer Instruction:** Nach der Diskussion kann die Lehrperson eine zweite Abstimmung öffnen. Sobald für eine Frage Stimmen aus Runde 2 vorliegen, zählt diese Runde für deren Wertung. Andernfalls gilt Runde 1.
 5. **Weitere Kanäle:** Der Host kann Q&A und Blitzlicht unter demselben Code nutzen. Ein offener Q&A-Kanal kann nach dem Quizabschluss bis zur eigenen Frist weiterlaufen. Das globale Session-Ende beendet die Live-Teilnahme.

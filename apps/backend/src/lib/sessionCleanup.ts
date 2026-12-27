@@ -7,6 +7,7 @@ import { Prisma } from '@prisma/client';
 import { createHash } from 'node:crypto';
 import { SESSION_POST_PROCESSING_HOURS } from '@arsnova/shared-types';
 import { prisma } from '../db';
+import { cleanupQuizRuns } from './quizRunRetention';
 import { logger } from './logger';
 import { invalidateHostSessionToken } from './hostAuth';
 import { invalidateHostPairingForSession } from './hostPairing';
@@ -170,6 +171,7 @@ export async function cleanupOrphanQuizUploads(): Promise<number> {
             SELECT candidate."id"
             FROM "Quiz" AS candidate
             WHERE candidate."createdAt" < ${cutoff}
+              AND NOT EXISTS (SELECT 1 FROM "QuizRun" r WHERE r."quizId"=candidate."id")
               AND NOT EXISTS (
                 SELECT 1
                 FROM "Session" AS own_session
@@ -214,7 +216,8 @@ export async function cleanupOrphanQuizUploads(): Promise<number> {
           USING candidates
           WHERE target."id" = candidates."id"
             AND target."createdAt" < ${cutoff}
-            AND NOT EXISTS (
+            AND NOT EXISTS (SELECT 1 FROM "QuizRun" r WHERE r."quizId"=target."id")
+              AND NOT EXISTS (
               SELECT 1
               FROM "Session" AS own_session
               WHERE own_session."quizId" = target."id"
@@ -278,7 +281,7 @@ export async function cleanupExpiredFinishedSessions(): Promise<number> {
   const sessionsToPurge = await prisma.$queryRaw<Array<{ id: string; code: string }>>(Prisma.sql`
     SELECT candidate."id", candidate."code"
     FROM "Session" AS candidate
-    WHERE candidate."status" = 'FINISHED'
+    WHERE candidate."status" = 'FINISHED' AND candidate."quizRunContract"=0
       AND candidate."endedAt" IS NOT NULL
       AND candidate."endedAt" + (${SESSION_POST_PROCESSING_HOURS} * INTERVAL '1 hour')
         <= timezone('UTC', clock_timestamp())
@@ -460,9 +463,18 @@ export async function runAllCleanups(): Promise<void> {
     .catch((err) => {
       logger.warn('Participant-Join-Replay-Cleanup fehlgeschlagen:', (err as Error).message);
     });
+  await prisma.freeQuizStartReplay
+    .updateMany({
+      where: { expiresAt: { lte: new Date() }, encryptedEnvelope: { not: null } },
+      data: { encryptedEnvelope: null },
+    })
+    .catch((err) => logger.warn('Quizstart-Cleanup fehlgeschlagen:', (err as Error).message));
   await cleanupStaleSessions().catch((err) => {
     logger.warn('Session-Cleanup fehlgeschlagen:', (err as Error).message);
   });
+  await cleanupQuizRuns().catch((err) =>
+    logger.warn('QuizRun-Cleanup fehlgeschlagen:', (err as Error).message),
+  );
   await cleanupExpiredBonusTokens().catch((err) => {
     logger.warn('BonusToken-Cleanup fehlgeschlagen:', (err as Error).message);
   });

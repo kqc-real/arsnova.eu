@@ -359,6 +359,7 @@
     [class.vote-page--with-bottom-actions]="showBottomActionBar()"
     [class.vote-page--with-session-end-actions]="showSessionEndBottomActionBar()"
     [class.vote-page--with-floating-bottom-actions]="showFloatingBottomActionBar()"
+    [class.vote-page--feedback]="activeChannel() === 'quickFeedback'"
     [class.vote-page--qa]="activeChannel() === 'qa'"
   >
     @if (showChannelTabs()) {
@@ -569,15 +570,17 @@
       </div>
     }
 
-    <p
-      class="participant-task-status app-content-focus-target"
-      data-testid="participant-task-status"
-      tabindex="-1"
-      role="status"
-      aria-live="polite"
-    >
-      {{ channelTabMetaLabel(activeChannel()) }}
-    </p>
+    @if (activeChannel() !== 'quickFeedback') {
+      <p
+        class="participant-task-status app-content-focus-target"
+        data-testid="participant-task-status"
+        tabindex="-1"
+        role="status"
+        aria-live="polite"
+      >
+        {{ channelTabMetaLabel(activeChannel()) }}
+      </p>
+    }
     @if (showPrimaryLiveView()) {
       @if (isLobby()) {
         <div
@@ -3377,6 +3380,9 @@
     } @else if (activeChannel() === 'quickFeedback') {
       @if (!isQuickFeedbackChannelOpen()) {
         <section
+          data-feedback-focus
+          tabindex="-1"
+          role="status"
           class="session-channel-card session-channel-card--quick-feedback app-live-channel-shell"
         >
           <div class="session-channel-card__header">
@@ -3405,6 +3411,7 @@
         <section
           id="vote-quick-feedback-heading"
           data-testid="vote-quick-feedback"
+          data-feedback-focus
           class="session-channel-card session-channel-card--quick-feedback app-live-channel-shell"
           tabindex="-1"
         >

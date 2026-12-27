@@ -113,10 +113,10 @@ import {
   usesNumericShortTextEvaluation,
   usesShortTextUnitEvaluation,
 } from '@arsnova/shared-types';
+import { QuizWorkspaceFacade } from '../data/quiz-workspace';
 import { mergeTimerPresetOptions } from '../default-timer-presets';
 import {
-  DEMO_QUIZ_ID,
-  QuizStoreService,
+  validateQuestionInput,
   type AddQuizQuestionInput,
   type QuizQuestion,
   type QuizSettings,
@@ -358,6 +358,7 @@ type QuizMetadataComparable = {
  */
 @Component({
   selector: 'app-quiz-edit',
+  providers: [QuizWorkspaceFacade],
   standalone: true,
   imports: [
     CompassVideoComponent,
@@ -407,12 +408,13 @@ export class QuizEditComponent implements OnDestroy {
   readonly infoLandingConfidenceLabel = $localize`:@@quizEdit.infoLandingConfidence:Selbsteinschätzung und Nachbesprechung verstehen`;
 
   private readonly document = inject(DOCUMENT);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly injector = inject(Injector);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly formBuilder = inject(NonNullableFormBuilder);
   private readonly sanitizer = inject(DomSanitizer);
-  private readonly quizStore = inject(QuizStoreService);
+  readonly workspace = inject(QuizWorkspaceFacade);
   private readonly localeGuard = inject(LocaleSwitchGuardService);
   private readonly dialog = inject(MatDialog);
   private readonly snackBar = inject(MatSnackBar);
@@ -440,7 +442,9 @@ export class QuizEditComponent implements OnDestroy {
     { initialValue: this.isPreviewActive() },
   );
 
-  readonly id = this.route.snapshot.paramMap.get('id') ?? '';
+  get id(): string {
+    return this.route.snapshot.paramMap.get('id') ?? '';
+  }
   /** Synchron zu MotifImageUrlSchema / maxlength im Metadaten-Formular. */
   readonly motifImageUrlMaxLength = MOTIF_IMAGE_URL_MAX_LENGTH;
   readonly motifImageCreditMaxLength = MOTIF_IMAGE_CREDIT_MAX_LENGTH;
@@ -463,6 +467,7 @@ export class QuizEditComponent implements OnDestroy {
   private previewTimer: ReturnType<typeof setTimeout> | null = null;
   private feedbackTimer: ReturnType<typeof setTimeout> | null = null;
   private lastQuestionTypeForConfidence: SupportedQuestionType = 'SINGLE_CHOICE';
+  @ViewChild('workspaceMessage') private workspaceMessage?: ElementRef<HTMLElement>;
   @ViewChild('metadataFormElement') private metadataFormElement?: ElementRef<HTMLFormElement>;
   @ViewChild('settingsFormElement') private settingsFormElement?: ElementRef<HTMLFormElement>;
   @ViewChild('questionFormElement') private questionFormElement?: ElementRef<HTMLFormElement>;
@@ -648,7 +653,7 @@ export class QuizEditComponent implements OnDestroy {
     },
   ];
 
-  readonly quiz = computed(() => this.quizStore.getQuizById(this.id));
+  readonly quiz = this.workspace.quiz;
   readonly questions = computed(() => {
     const quiz = this.quiz();
     if (!quiz) return [];
@@ -804,10 +809,10 @@ export class QuizEditComponent implements OnDestroy {
   });
 
   constructor() {
-    this.quizStore.ensureHostLibraryReady?.();
-    if (this.id === DEMO_QUIZ_ID) {
-      this.quizStore.ensureDemoQuiz();
-    }
+    this.workspace.join(this.id);
+    this.updateBannerSuppressionEvents.add(
+      this.route.paramMap?.subscribe((params) => this.workspace.join(params.get('id') ?? '')),
+    );
     const quiz = this.quiz();
     if (quiz) {
       this.patchMetadataForm(
@@ -842,10 +847,49 @@ export class QuizEditComponent implements OnDestroy {
     );
     this.syncUpdateBannerSuppression();
     effect(() => {
+      const status = this.workspace.status();
+      if (status !== 'denied' && !(status === 'error' && !this.quiz())) return;
+      afterNextRender(
+        () => {
+          const message = this.workspaceMessage?.nativeElement;
+          if (message?.isConnected && this.workspace.status() === status) message.focus();
+        },
+        { injector: this.injector },
+      );
+    });
+    let context = this.workspace.context();
+    effect(() => {
+      const current = this.workspace.context();
+      if (current === context) return;
+      context = current;
+      untracked(() => {
+        this.questionDrafts.set({});
+        this.cancelEditing();
+        this.metadataForm.reset();
+        this.settingsForm.reset();
+        this.metadataSaved.set(false);
+        this.settingsSaved.set(false);
+        this.metadataSubmitError.set(null);
+        this.settingsSubmitError.set(null);
+        this.submitError.set(null);
+        this.lastSyncedMetadataJson = null;
+        this.lastSyncedSettingsJson = null;
+      });
+    });
+    effect(() => {
       const quizDoc = this.quiz();
       const previewActive = this.previewRouteActive();
-      if (!quizDoc || !previewActive) return;
-      untracked(() => this.syncFormsFromStoreDuringPreview(quizDoc));
+      if (!quizDoc) return;
+      untracked(() => {
+        if (
+          previewActive ||
+          this.lastSyncedMetadataJson === null ||
+          !this.hasUnsavedQuestionChanges()
+        ) {
+          this.syncFormsFromStoreDuringPreview(quizDoc);
+          if (!this.hasPendingChanges()) this.workspace.acceptCurrent();
+        }
+      });
     });
   }
 
@@ -953,6 +997,10 @@ export class QuizEditComponent implements OnDestroy {
   }
 
   hasPendingChanges(): boolean {
+    return this.workspace.dirty() || this.hasFormChanges();
+  }
+
+  private hasFormChanges(): boolean {
     return (
       this.hasUnsavedMetadataChanges() ||
       this.hasUnsavedSettingsChanges() ||
@@ -2406,7 +2454,39 @@ export class QuizEditComponent implements OnDestroy {
     return null;
   }
 
-  saveAll(): boolean {
+  async retryLoad(): Promise<void> {
+    const message = this.workspaceMessage?.nativeElement;
+    if (!message?.isConnected || this.workspace.status() !== 'error') return;
+    message.focus();
+    const load = this.workspace.open(this.id);
+    const context = this.workspace.context();
+    await load;
+    if (context !== this.workspace.context() || this.workspace.status() !== 'ready') return;
+    afterNextRender(
+      () => {
+        if (
+          context !== this.workspace.context() ||
+          (this.document.activeElement !== this.document.body &&
+            this.document.activeElement !== message)
+        )
+          return;
+        const title = this.host.nativeElement.querySelector<HTMLElement>('h1');
+        if (title?.isConnected) {
+          title.tabIndex = -1;
+          title.focus();
+        }
+      },
+      { injector: this.injector },
+    );
+  }
+
+  saveAll(): boolean | Promise<boolean> {
+    if (
+      !this.quiz() ||
+      this.workspace.status() === 'saving' ||
+      this.workspace.status() === 'conflict'
+    )
+      return false;
     this.metadataSaved.set(false);
     this.settingsSaved.set(false);
 
@@ -2416,9 +2496,7 @@ export class QuizEditComponent implements OnDestroy {
     const shouldShowSaveConfirmation =
       shouldSaveMetadata || shouldSaveSettings || shouldSaveQuestion;
 
-    if (!shouldSaveMetadata && !shouldSaveSettings && !shouldSaveQuestion) {
-      return true;
-    }
+    if (!shouldShowSaveConfirmation) return this.persistDraft(false);
 
     if (shouldSaveMetadata && !this.validateMetadataForm()) {
       return false;
@@ -2445,6 +2523,20 @@ export class QuizEditComponent implements OnDestroy {
       }
     }
 
+    // Validate all queued questions before the first local write, including metadata.
+    if (shouldSaveQuestion) {
+      try {
+        for (const [, input] of this.sortedStoredQuestionDraftEntries())
+          validateQuestionInput(input);
+        if (!this.isEditing() && this.hasActiveQuestionFormChanges())
+          validateQuestionInput(this.buildQuestionInputFromForm());
+      } catch (error) {
+        this.submitError.set(
+          error instanceof Error ? error.message : $localize`Speichern fehlgeschlagen.`,
+        );
+        return false;
+      }
+    }
     let saved = true;
 
     if (shouldSaveMetadata) {
@@ -2459,18 +2551,26 @@ export class QuizEditComponent implements OnDestroy {
       saved = this.commitAllQuestionChanges() && saved;
     }
 
-    const savedAll = saved && !this.hasPendingChanges();
     this.syncUpdateBannerSuppression();
-    if (savedAll && shouldShowSaveConfirmation) {
-      this.showSaveConfirmation();
-    }
-    return savedAll;
+    if (!saved || this.hasFormChanges()) return false;
+    return this.persistDraft(true);
   }
 
-  openPreview(): void {
-    if (!this.saveAll()) {
-      return;
-    }
+  private persistDraft(showConfirmation: boolean): boolean | Promise<boolean> {
+    const result = this.workspace.save();
+    if (result instanceof Promise)
+      return result.then((ok) => {
+        if (!ok) return false;
+        this.syncUpdateBannerSuppression();
+        return !this.hasFormChanges();
+      });
+    if (result && showConfirmation) this.showSaveConfirmation();
+    return result;
+  }
+
+  async openPreview(): Promise<void> {
+    const saved = this.saveAll();
+    if (!(saved instanceof Promise ? await saved : saved)) return;
     // Offenes Fragenformular nicht in die Preview mitnehmen: sonst bleibt nach
     // Preview-Saves ein veralteter Parent-Stand zurück und wirkt wie ein Entwurf.
     this.cancelEditing();
@@ -2480,10 +2580,9 @@ export class QuizEditComponent implements OnDestroy {
     });
   }
 
-  addAnotherQuestion(): void {
-    if (!this.saveAll()) {
-      return;
-    }
+  async addAnotherQuestion(): Promise<void> {
+    const saved = this.saveAll();
+    if (!(saved instanceof Promise ? await saved : saved)) return;
 
     this.editingQuestionId.set(null);
     this.resetQuestionForm('SINGLE_CHOICE');
@@ -2504,11 +2603,15 @@ export class QuizEditComponent implements OnDestroy {
   private commitAllQuestionChanges(): boolean {
     try {
       for (const [questionId, questionInput] of this.sortedStoredQuestionDraftEntries()) {
-        this.quizStore.updateQuestion(this.id, questionId, questionInput);
+        this.workspace.change(this.id, (editor) =>
+          editor.updateQuestion(this.id, questionId, questionInput),
+        );
       }
 
       if (!this.isEditing() && this.hasActiveQuestionFormChanges()) {
-        this.quizStore.addQuestion(this.id, this.buildQuestionInputFromForm());
+        this.workspace.change(this.id, (editor) =>
+          editor.addQuestion(this.id, this.buildQuestionInputFromForm()),
+        );
         this.showQuestionAddedFeedback();
       }
 
@@ -2528,7 +2631,9 @@ export class QuizEditComponent implements OnDestroy {
 
   private commitSettings(): boolean {
     try {
-      const updated = this.quizStore.updateQuizSettings(this.id, this.readSettingsFromForm());
+      const updated = this.workspace.change(this.id, (editor) =>
+        editor.updateQuizSettings(this.id, this.readSettingsFromForm()),
+      );
       this.patchSettingsForm(updated);
       this.rememberSyncedSettingsBaseline(updated);
       this.settingsSaved.set(true);
@@ -2545,7 +2650,9 @@ export class QuizEditComponent implements OnDestroy {
 
   private commitMetadata(): boolean {
     try {
-      const updated = this.quizStore.updateQuizMetadata(this.id, this.readMetadataFromForm());
+      const updated = this.workspace.change(this.id, (editor) =>
+        editor.updateQuizMetadata(this.id, this.readMetadataFromForm()),
+      );
       this.patchMetadataForm(
         updated.name,
         updated.description,
@@ -2634,6 +2741,12 @@ export class QuizEditComponent implements OnDestroy {
   }
 
   cancelAllChanges(): void {
+    if (this.workspace.status() === 'saving') return;
+    if (this.workspace.dirty()) {
+      void this.workspace.open(this.id);
+      return;
+    }
+    this.workspace.acceptCurrent();
     const quiz = this.quiz();
     if (!quiz) return;
 
@@ -2654,7 +2767,9 @@ export class QuizEditComponent implements OnDestroy {
 
   setQuestionEnabledFlag(questionId: string, enabled: boolean): void {
     try {
-      this.quizStore.setQuestionEnabled(this.id, questionId, enabled);
+      this.workspace.change(this.id, (editor) =>
+        editor.setQuestionEnabled(this.id, questionId, enabled),
+      );
       this.submitError.set(null);
     } catch (error) {
       const message =
@@ -2676,13 +2791,18 @@ export class QuizEditComponent implements OnDestroy {
   }
 
   private async confirmDiscardPendingChangesIfNeeded(): Promise<boolean> {
+    if (this.workspace.status() === 'saving') return false;
     if (!this.hasPendingChanges()) return true;
     if (this.confirmDiscardInFlight) return this.confirmDiscardInFlight;
-    this.confirmDiscardInFlight = confirmDiscardUnsavedChanges(this.dialog, () =>
-      this.saveAll(),
-    ).finally(() => {
-      this.confirmDiscardInFlight = null;
-    });
+    const context = this.workspace.context();
+    this.confirmDiscardInFlight = confirmDiscardUnsavedChanges(
+      this.dialog,
+      () => context === this.workspace.context() && this.saveAll(),
+    )
+      .then((ok) => ok && context === this.workspace.context())
+      .finally(() => {
+        this.confirmDiscardInFlight = null;
+      });
     return this.confirmDiscardInFlight;
   }
 
@@ -2708,10 +2828,11 @@ export class QuizEditComponent implements OnDestroy {
       autoFocus: 'dialog',
     });
 
+    const context = this.workspace.context();
     firstValueFrom(dialogRef.afterClosed()).then((confirmed) => {
-      if (confirmed !== true) return;
+      if (confirmed !== true || context !== this.workspace.context() || this.quiz() !== doc) return;
       try {
-        this.quizStore.deleteQuestion(this.id, questionId);
+        this.workspace.change(this.id, (editor) => editor.deleteQuestion(this.id, questionId));
         this.removeQuestionDraft(questionId);
         if (this.editingQuestionId() === questionId) {
           this.cancelEditing();
@@ -2727,7 +2848,9 @@ export class QuizEditComponent implements OnDestroy {
   onQuestionDrop(event: CdkDragDrop<unknown>): void {
     if (event.previousIndex === event.currentIndex) return;
     try {
-      this.quizStore.reorderQuestions(this.id, event.previousIndex, event.currentIndex);
+      this.workspace.change(this.id, (editor) =>
+        editor.reorderQuestions(this.id, event.previousIndex, event.currentIndex),
+      );
       this.announceQuestionReorder(event.previousIndex, event.currentIndex);
     } catch (error) {
       const message =
@@ -2743,7 +2866,9 @@ export class QuizEditComponent implements OnDestroy {
     }
 
     try {
-      this.quizStore.reorderQuestions(this.id, index, targetIndex);
+      this.workspace.change(this.id, (editor) =>
+        editor.reorderQuestions(this.id, index, targetIndex),
+      );
       this.announceQuestionReorder(index, targetIndex);
     } catch (error) {
       const message =
@@ -3266,6 +3391,8 @@ export class QuizEditComponent implements OnDestroy {
   }
 
   private validateMetadataForm(): boolean {
+    const name = this.metadataForm.controls.name;
+    if (!name.value.trim()) name.setErrors({ required: true });
     this.metadataSubmitError.set(null);
     if (this.metadataForm.invalid) {
       this.metadataForm.markAllAsTouched();

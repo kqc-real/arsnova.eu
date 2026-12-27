@@ -19,7 +19,7 @@ Die Rechnung setzt eine WebSocket-Verbindung je teilnehmendem Browser und zwei w
 
 ```mermaid
 flowchart TB
-  accTitle: Vier App-Worker mit Kapazität für einen Worker-Ausfall
+  accTitle: Rechnerische Kapazität der vier App-Worker bei einem Ausfall
   accDescr: Ein externer Load Balancer verteilt HTTP und tRPC-WebSockets auf vier Worker mit je zwei App-Pods. PostgreSQL und Redis laufen auf separaten Rechnern. Nach Verlust eines App-Workers bleiben sechs Pods mit rechnerisch 5400 WebSocket-Plätzen.
   Clients["5.000 Teilnehmende<br/>Hosts und Präsentationen"] --> LB["Externer Load Balancer"]
   LB -->|HTTP und tRPC-WebSockets| App["Kubernetes<br/>4 Worker × 2 App-Pods = 8 App-Pods"]
@@ -39,7 +39,7 @@ Für den Test sind je App-Worker **8 vCPU und 16 GiB RAM** angesetzt, in der Gr�
 
 ```mermaid
 flowchart TB
-  accTitle: Viele Klassen und ein großer Raum belasten unterschiedliche Pfade
+  accTitle: Lastverteilung bei 100 Klassen und einem großen Raum mit 5.000 Personen
   accDescr: Bei 100 Klassen verteilt sich die Last auf 100 Session-Zustände. In einem großen Raum teilen alle Joins eine Redis-Zulassung mit 500 sofortigen Plätzen und 125 weiteren pro Sekunde. Joins und Votes der Session schreiben in dieselbe Datenbank. Live-Updates gehen an bis zu 5000 Teilnehmerverbindungen.
   subgraph A["100 Klassen à 50"]
     direction TB

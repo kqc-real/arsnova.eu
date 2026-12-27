@@ -437,12 +437,12 @@
 }
 
 .join-card__submit--armed:not(:disabled) {
-  --mdc-filled-button-container-color: var(--mat-sys-tertiary);
-  --mdc-filled-button-label-text-color: var(--mat-sys-on-tertiary);
-  --mat-button-filled-container-color: var(--mat-sys-tertiary);
-  --mat-button-filled-label-text-color: var(--mat-sys-on-tertiary);
-  background-color: var(--mat-sys-tertiary);
-  color: var(--mat-sys-on-tertiary);
+  --mdc-filled-button-container-color: var(--app-cta-bg);
+  --mdc-filled-button-label-text-color: var(--app-cta-fg);
+  --mat-button-filled-container-color: var(--app-cta-bg);
+  --mat-button-filled-label-text-color: var(--app-cta-fg);
+  background-color: var(--app-cta-bg);
+  color: var(--app-cta-fg);
 }
 
 .join-page__bottom-action-hint {

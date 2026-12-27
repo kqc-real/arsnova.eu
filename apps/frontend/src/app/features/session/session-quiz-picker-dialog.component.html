@@ -13,19 +13,19 @@
 </h2>
 
 <mat-dialog-content class="session-quiz-picker__content">
-  @if (profileSummary(); as profileSummary) {
+  @if (profileSummary) {
     <section class="session-quiz-picker__profile-card" role="note">
       <mat-icon class="session-quiz-picker__profile-icon" aria-hidden="true">badge</mat-icon>
       <div class="session-quiz-picker__profile-copy">
         <p class="session-quiz-picker__profile-heading" i18n="@@sessionQuizPicker.profileHeading">
           Aktuelle Teamzuordnung
         </p>
-        <p class="session-quiz-picker__profile-text">{{ profileSummary }}</p>
+        <p id="room-teams" class="session-quiz-picker__profile-text">{{ profileSummary }}</p>
       </div>
     </section>
   }
 
-  @if (quizzes.length === 0) {
+  @if (entries.length === 0) {
     <section class="session-quiz-picker__empty-state" role="alert" aria-live="polite">
       <mat-icon class="session-quiz-picker__empty-icon" aria-hidden="true">warning</mat-icon>
       <div class="session-quiz-picker__empty-copy">
@@ -36,47 +36,67 @@
     </section>
   } @else {
     <div class="session-quiz-picker__list" role="list">
-      @for (quiz of quizzes; track quiz.id) {
-        @if (isCompatible(quiz)) {
-          <button
-            mat-button
-            type="button"
-            class="session-quiz-picker__item"
-            role="listitem"
-            (click)="pick(quiz.id, false)"
-          >
-            <span class="session-quiz-picker__item-row">
-              <span class="session-quiz-picker__item-main">
-                <span class="session-quiz-picker__item-name">{{ quiz.name }}</span>
-                <span class="session-quiz-picker__item-meta">{{ quizMetaLabel(quiz) }}</span>
-              </span>
-              <mat-icon class="session-quiz-picker__item-icon" aria-hidden="true"
-                >play_arrow</mat-icon
-              >
-            </span>
-          </button>
-        } @else {
-          <article
-            class="session-quiz-picker__item session-quiz-picker__item--mismatch"
-            role="listitem"
-          >
-            <span class="session-quiz-picker__item-row">
-              <span class="session-quiz-picker__item-main">
-                <span class="session-quiz-picker__item-name">{{ quiz.name }}</span>
-                <span class="session-quiz-picker__item-meta">{{ quizMetaLabel(quiz) }}</span>
-                <span class="session-quiz-picker__item-hint">{{ mismatchHint(quiz) }}</span>
-              </span>
-            </span>
+      @for (entry of entries; track entry.quiz.id; let i = $index) {
+        @let quiz = entry.quiz;
+        <div role="listitem">
+          @if (entry.direct) {
             <button
-              matButton="tonal"
+              mat-button
               type="button"
-              class="session-quiz-picker__adopt"
-              (click)="pick(quiz.id, true)"
+              class="session-quiz-picker__item"
+              (click)="pick(quiz.id)"
             >
-              {{ adoptLabel(quiz) }}
+              <span class="session-quiz-picker__item-row">
+                <span class="session-quiz-picker__item-main">
+                  <span class="session-quiz-picker__item-name">{{ quiz.name }}</span>
+                  <span class="session-quiz-picker__item-meta"
+                    >{{ quizMetaLabel(quiz) }} · {{ entry.details }}</span
+                  >
+                  @if (entry.hint) {
+                    <span class="session-quiz-picker__item-hint">{{ entry.hint }}</span>
+                  }
+                </span>
+                <mat-icon class="session-quiz-picker__item-icon" aria-hidden="true"
+                  >play_arrow</mat-icon
+                >
+              </span>
             </button>
-          </article>
-        }
+          } @else {
+            <div class="session-quiz-picker__item session-quiz-picker__item--mismatch">
+              <span class="session-quiz-picker__item-name" [id]="'quiz-name-' + i">{{
+                quiz.name
+              }}</span>
+              <span class="session-quiz-picker__item-meta" [id]="'quiz-profile-' + i"
+                >{{ quizMetaLabel(quiz) }} · {{ entry.details }}</span
+              >
+              @if (entry.canKeep) {
+                <button
+                  matButton="tonal"
+                  type="button"
+                  class="session-quiz-picker__keep"
+                  [attr.aria-labelledby]="'keep-' + i + ' quiz-name-' + i"
+                  aria-describedby="room-teams"
+                  (click)="pick(quiz.id)"
+                >
+                  <span [id]="'keep-' + i" i18n="@@sessionQuizPicker.keep">Teams beibehalten</span>
+                </button>
+              }
+              <span class="session-quiz-picker__item-hint" [id]="'quiz-hint-' + i">{{
+                entry.hint
+              }}</span>
+              <button
+                matButton="outlined"
+                type="button"
+                class="session-quiz-picker__adopt"
+                [attr.aria-labelledby]="'adopt-' + i + ' quiz-name-' + i"
+                [attr.aria-describedby]="'quiz-profile-' + i + ' quiz-hint-' + i"
+                (click)="pick(quiz.id, true)"
+              >
+                <span [id]="'adopt-' + i">{{ adoptLabel(quiz) }}</span>
+              </button>
+            </div>
+          }
+        </div>
       }
     </div>
   }

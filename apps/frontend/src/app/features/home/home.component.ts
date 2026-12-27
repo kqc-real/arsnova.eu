@@ -1,3 +1,7 @@
+import {
+  FeedbackQuestionComponent,
+  prepareFeedbackQuestion,
+} from '../feedback/feedback-question.component';
 import { JoinKeyboardDirective } from './join-keyboard.directive';
 import { renderMotdMarkdown } from '../../shared/motd-archive-render.util';
 import {
@@ -115,6 +119,7 @@ import {
 type MotdReturnFocusOrigin = 'keyboard' | 'mouse' | 'touch' | 'program';
 
 type HostSessionCta = {
+  quizRunId?: string;
   code: string;
   deadlineLabel: string | null;
   openUntilLabel: string | null;
@@ -203,6 +208,7 @@ function isFinishedWithoutJoinableQa(resolution: {
   selector: 'app-home',
   host: { class: 'route-home' },
   imports: [
+    FeedbackQuestionComponent,
     JoinKeyboardDirective,
     SessionPresetHintComponent,
     RouterLink,
@@ -1213,7 +1219,8 @@ export class HomeComponent implements OnInit, AfterViewInit, OnDestroy {
         );
         return false;
       }
-      await trpc.session.end.mutate({ code });
+      const run = this.hostSessionCtas().find((item) => item.code === code)?.quizRunId;
+      await trpc.session.end.mutate({ code, ...(run ? { quizRunId: run } : {}) });
       return true;
     } catch (error: unknown) {
       this.snackBar.open(
@@ -1300,6 +1307,7 @@ export class HomeComponent implements OnInit, AfterViewInit, OnDestroy {
     const openUntilMs = openIso ? Date.parse(openIso) : Number.NaN;
     return {
       code,
+      ...(session.quizRunId ? { quizRunId: session.quizRunId } : {}),
       deadlineLabel: iso ? this.formatHostAccessDeadline(iso, session.timeZone) : null,
       openUntilLabel: openIso ? this.formatHostAccessDeadline(openIso, session.timeZone) : null,
       questionCount: typeof session.qaQuestionCount === 'number' ? session.qaQuestionCount : null,
@@ -1564,6 +1572,7 @@ export class HomeComponent implements OnInit, AfterViewInit, OnDestroy {
     import('../quiz/quiz.component').then(() => {});
   }
 
+  readonly feedbackQuestion = signal('');
   async startSessionBoundQuickFeedback(type: QuickFeedbackType): Promise<void> {
     await this.openHeroHostTab('quickFeedback', type);
   }
@@ -1595,6 +1604,7 @@ export class HomeComponent implements OnInit, AfterViewInit, OnDestroy {
         return;
       }
 
+      if (feedbackType) prepareFeedbackQuestion(code, this.feedbackQuestion());
       try {
         const session = await trpc.session.getInfoForReconnect.query({
           code,
@@ -1709,6 +1719,7 @@ export class HomeComponent implements OnInit, AfterViewInit, OnDestroy {
           { duration: 4500, horizontalPosition: 'center', verticalPosition: 'top' },
         );
       }
+      if (feedbackType) prepareFeedbackQuestion(result.code, this.feedbackQuestion());
       await navigateToHostSession(this.router, result.code, tab, undefined, {
         ...(tab === 'qa' ? { qaSetup: '1' } : {}),
         ...(feedbackType ? { feedbackType } : {}),

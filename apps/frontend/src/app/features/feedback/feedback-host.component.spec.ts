@@ -1,3 +1,5 @@
+import { MatDialog } from '@angular/material/dialog';
+import { of } from 'rxjs';
 import { mockTrpcRequest } from '../../testing/trpc-test-mock';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
@@ -50,6 +52,7 @@ vi.mock('../../core/trpc.client', () => ({
         }),
       },
       changeType: { mutate: vi.fn().mockResolvedValue({ ok: true }) },
+      setQuestion: { mutate: vi.fn().mockResolvedValue({ ok: true }) },
       setLiveResults: { mutate: vi.fn().mockResolvedValue({ showLiveResults: true }) },
     },
   },
@@ -115,6 +118,110 @@ describe('FeedbackHostComponent', () => {
     distribution: { POSITIVE: 2, NEUTRAL: 1, NEGATIVE: 0 },
   };
 
+  it('behält den Entwurf und verwendet nach einer Pause beim erneuten Speichern die aktuelle Version', async () => {
+    const { trpc } = await import('../../core/trpc.client');
+    const data = { ...moodRound, totalVotes: 0, question: 'A?', lockVersion: 1 };
+    const { fixture, comp } = createEmbeddedFixture(data);
+    comp.editQuestion();
+    comp.questionDraft.set('B?');
+    const save = vi.mocked(trpc.quickFeedback.setQuestion.mutate);
+    save.mockRejectedValueOnce({ data: { code: 'CONFLICT' } });
+    vi.mocked(trpc.quickFeedback.sessionHostResults.query)
+      .mockResolvedValueOnce({ ...data, locked: true, lockVersion: 2 })
+      .mockResolvedValueOnce({ ...data, locked: true, lockVersion: 3, question: 'B?' });
+    await comp.saveQuestion();
+    fixture.detectChanges();
+    expect(comp.questionDraft()).toBe('B?');
+    expect(comp.editingQuestion()).toBe(true);
+    expect(comp.roundActionPending()).toBe(false);
+    await comp.saveQuestion();
+    expect(save).toHaveBeenLastCalledWith({
+      sessionCode: 'ABC123',
+      lockVersion: 2,
+      question: 'B?',
+    });
+    expect(comp.editingQuestion()).toBe(false);
+    fixture.destroy();
+  });
+
+  it('zeigt die konkurrierende Frage und überschreibt sie nur nach Bestätigung', async () => {
+    const { trpc } = await import('../../core/trpc.client');
+    const data = { ...moodRound, totalVotes: 0, question: 'A?', lockVersion: 1 };
+    const { fixture, comp } = createEmbeddedFixture(data);
+    comp.editQuestion();
+    comp.questionDraft.set('B?');
+    const save = vi.mocked(trpc.quickFeedback.setQuestion.mutate);
+    save.mockRejectedValueOnce({ data: { code: 'CONFLICT' } });
+    vi.mocked(trpc.quickFeedback.sessionHostResults.query)
+      .mockResolvedValueOnce({ ...data, question: 'C?', lockVersion: 2 })
+      .mockResolvedValueOnce({ ...data, question: 'B?', lockVersion: 3 });
+    await comp.saveQuestion();
+    fixture.detectChanges();
+    const open = vi
+      .spyOn(TestBed.inject(MatDialog), 'open')
+      .mockReturnValueOnce({ afterClosed: () => of(false) } as ReturnType<MatDialog['open']>)
+      .mockReturnValueOnce({ afterClosed: () => of(true) } as ReturnType<MatDialog['open']>);
+    await comp.saveQuestion();
+    expect(open.mock.calls[0]?.[1]?.data).toMatchObject({
+      message: 'C?',
+      confirmLabel: 'Überschreiben',
+    });
+    expect(save).toHaveBeenCalledTimes(1);
+    expect(comp.questionDraft()).toBe('B?');
+    await comp.saveQuestion();
+    expect(save).toHaveBeenLastCalledWith({
+      sessionCode: 'ABC123',
+      lockVersion: 2,
+      question: 'B?',
+    });
+    open.mockRestore();
+    fixture.destroy();
+  });
+
+  it('veröffentlicht nur bestätigte Fragen und sperrt sie nach der ersten Stimme', async () => {
+    const { trpc } = await import('../../core/trpc.client');
+    const { fixture, comp, applyResult } = createEmbeddedFixture({ ...moodRound, totalVotes: 0 });
+    comp.editQuestion();
+    fixture.detectChanges();
+    comp.questionDraft.set(' Alles klar? ');
+    expect(trpc.quickFeedback.setQuestion.mutate).not.toHaveBeenCalled();
+    vi.mocked(trpc.quickFeedback.sessionHostResults.query).mockResolvedValueOnce({
+      ...moodRound,
+      totalVotes: 0,
+      question: 'Alles klar?',
+    });
+    await comp.saveQuestion();
+    expect(trpc.quickFeedback.setQuestion.mutate).toHaveBeenCalledWith({
+      sessionCode: 'ABC123',
+      question: 'Alles klar?',
+      lockVersion: 0,
+    });
+    applyResult({ ...moodRound, question: 'Alles klar?' });
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('h2').textContent).toContain('Alles klar?');
+    expect(comp.canEditQuestion()).toBe(false);
+    expect(fixture.nativeElement.textContent).not.toContain('Frage bearbeiten');
+    fixture.destroy();
+  });
+
+  it('skaliert Balken nach Anteil und zeigt den Hinweis erst über 100 Zeichen', () => {
+    const { fixture, comp, applyResult } = createEmbeddedFixture();
+    const area = fixture.nativeElement.querySelector(
+      'app-feedback-question textarea',
+    ) as HTMLTextAreaElement;
+    expect(area.maxLength).toBe(300);
+    expect(fixture.nativeElement.textContent).not.toContain('/300');
+    area.value = 'a'.repeat(101);
+    area.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('101/300');
+    expect(fixture.nativeElement.textContent).toContain('Kurze Fragen');
+    applyResult(moodRound);
+    expect(comp.barWidth(2)).toBeCloseTo(66.67, 1);
+    expect(comp.barWidth(0)).toBe(0);
+    fixture.destroy();
+  });
+
   it('meldet den tatsächlich angezeigten Rundenzustand an den eingebetteten Host', () => {
     const { fixture, comp, applyResult } = createEmbeddedFixture();
     const received: Array<QuickFeedbackResult | null> = [];
@@ -127,7 +234,7 @@ describe('FeedbackHostComponent', () => {
     fixture.destroy();
   });
 
-  it('zeigt Stopp und Präsentationsansicht gemeinsam in der Aktionszeile', () => {
+  it('zeigt Pausieren und Präsentationsansicht gemeinsam in der Aktionszeile', () => {
     const { fixture, comp } = createEmbeddedFixture(moodRound);
     fixture.componentRef.setInput('presenterActionOffered', true);
     fixture.componentRef.setInput('presenterActionLabel', 'Präsentationsansicht');
@@ -146,7 +253,7 @@ describe('FeedbackHostComponent', () => {
       '[data-testid="open-presenter-view"]',
     ) as HTMLButtonElement;
     const liveSync = actions.querySelector('[data-testid="feedback-live-results"]') as HTMLElement;
-    expect(stop.textContent).toContain('Stopp');
+    expect(stop.textContent).toContain('Pausieren');
     expect(presenter.hasAttribute('mat-button')).toBe(true);
     expect(presenter.textContent).toContain('Präsentationsansicht');
     expect(presenter.getAttribute('aria-label')).toBe('Zur Präsentationsansicht wechseln');
@@ -224,7 +331,7 @@ describe('FeedbackHostComponent', () => {
       '.feedback-host__round-primary',
     ) as HTMLElement;
     expect(trigger.textContent).toContain('Blitzlicht-Formate');
-    expect(trigger.hasAttribute('mat-button')).toBe(true);
+    expect(trigger.getAttribute('matButton')).toBe('tonal');
     expect(trigger.getAttribute('aria-expanded')).toBe('false');
     expect(settings.hidden).toBe(true);
     expect(settings.querySelector('[data-testid="feedback-compare-round"]')).toBeNull();
@@ -283,7 +390,7 @@ describe('FeedbackHostComponent', () => {
     ) as HTMLButtonElement;
     second.focus();
     applyResult({ ...moodRound, discussion: false, currentRound: 2, totalVotes: 0 });
-    expect(document.activeElement).toBe(heading);
+    expect(document.activeElement).toBe(second);
     fixture.detectChanges();
     const stars = fixture.nativeElement.querySelector(
       '[data-feedback-type="STARS"]',
@@ -389,6 +496,31 @@ describe('FeedbackHostComponent', () => {
     comp.roundActionPending.set(false);
     fixture.detectChanges();
     expect(fixture.nativeElement.textContent).not.toContain('Blitzlicht wird aktualisiert');
+    fixture.destroy();
+  });
+
+  it('löscht ohne Bestätigung auch bei einer leeren Runde keine Stimmen', async () => {
+    const { trpc } = await import('../../core/trpc.client');
+    const { fixture, comp } = createEmbeddedFixture({
+      ...moodRound,
+      totalVotes: 0,
+      question: undefined,
+    });
+    const open = vi
+      .spyOn(TestBed.inject(MatDialog), 'open')
+      .mockReturnValue({ afterClosed: () => of(false) } as ReturnType<MatDialog['open']>);
+    await comp.requestReset();
+    expect(open).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({
+        data: expect.objectContaining({
+          message: 'Alle Stimmen dieses Blitzlichts werden gelöscht.',
+        }),
+      }),
+    );
+    expect(trpc.quickFeedback.reset.mutate).not.toHaveBeenCalled();
+    expect(comp.confirmingReset()).toBe(false);
+    open.mockRestore();
     fixture.destroy();
   });
 
@@ -1044,6 +1176,112 @@ describe('FeedbackHostComponent', () => {
     fixture.destroy();
   });
 
+  it('zeigt führende und neutrale Antworten mit derselben Balkenklasse und anteiliger Breite', () => {
+    const fixture = TestBed.createComponent(FeedbackHostComponent);
+    fixture.componentInstance.result.set({
+      type: 'YESNO',
+      locked: true,
+      totalVotes: 4,
+      distribution: { YES: 2, NO: 1, MAYBE: 1 },
+    });
+    fixture.detectChanges();
+    const root = fixture.nativeElement as HTMLElement;
+    const bars = Array.from(root.querySelectorAll<HTMLElement>('.feedback-host__bar-fill'));
+    expect(bars.map((bar) => bar.style.width)).toEqual(['50%', '25%', '25%']);
+    expect(new Set(bars.map((bar) => bar.className)).size).toBe(1);
+  });
+
+  it('hält kurze Präfixe zusammen und formuliert einen einzelnen Antwortwechsel im Singular', () => {
+    const comp = createComponent();
+    expect(comp.feedbackQuestionText('Ein t-Test?')).toBe('Ein t‑Test?');
+    expect(
+      comp.feedbackShiftLabel({ changedCount: 1, bothRoundsCount: 4, changedPercentage: 25 }),
+    ).toBe('1 von 4 (25 %) änderte die Antwort.');
+  });
+
+  it('beschriftet die Vergleichszeilen und zeigt den Formattitel nur außerhalb des Vergleichs', () => {
+    const { fixture, applyResult } = createEmbeddedFixture({
+      ...moodRound,
+      question: 'Alles klar?',
+      currentRound: 2,
+      round1Total: 3,
+      round1Distribution: moodRound.distribution,
+    });
+    const root = fixture.nativeElement as HTMLElement;
+    expect(
+      Array.from(root.querySelectorAll('.feedback-host__comparison-caption'), (e) =>
+        e.textContent?.trim(),
+      ),
+    ).toEqual(['Gut', 'Okay', 'Schlecht']);
+    expect(root.querySelector('.question-format')).toBeNull();
+    expect(root.querySelector('.feedback-host__workspace-title')?.textContent).toContain(
+      'Alles klar?',
+    );
+    applyResult({ ...moodRound, question: 'Alles klar?' });
+    fixture.detectChanges();
+    expect(root.querySelector('.question-format')).not.toBeNull();
+    expect(root.querySelector('.feedback-host__comparison-caption')).toBeNull();
+    fixture.destroy();
+  });
+
+  it('zeigt den Hinweis nur bei unten verdeckter Auswertung und beendet die Beobachtung', () => {
+    let report!: (entries: unknown[]) => void;
+    const disconnect = vi.fn();
+    vi.stubGlobal(
+      'IntersectionObserver',
+      class {
+        constructor(cb: typeof report) {
+          report = cb;
+        }
+        observe() {}
+        disconnect = disconnect;
+      },
+    );
+    try {
+      const { fixture, applyResult } = createEmbeddedFixture({
+        ...moodRound,
+        currentRound: 2,
+        round1Total: 3,
+        round1Distribution: moodRound.distribution,
+        opinionShift: { changedCount: 1, bothRoundsCount: 3, changedPercentage: 33 },
+      });
+      fixture.detectChanges();
+      const hint = fixture.nativeElement.querySelector('app-feedback-scroll-hint') as HTMLElement;
+      const button = hint.querySelector('button')!;
+      const summary = fixture.nativeElement.querySelector(
+        '.feedback-host__opinion-shift summary',
+      ) as HTMLElement;
+      summary.scrollIntoView = vi.fn();
+      report([{ boundingClientRect: { top: 680 }, intersectionRatio: 0 }]);
+      fixture.detectChanges();
+      button.focus();
+      button.click();
+      expect(summary.scrollIntoView).toHaveBeenCalledWith({
+        block: 'center',
+        inline: 'nearest',
+        behavior: 'instant',
+      });
+      expect(document.activeElement).toBe(summary);
+      expect(summary.closest('details')?.open).toBe(false);
+      for (const [top, intersectionRatio, visible] of [
+        [680, 0, true],
+        [560, 0.5, true],
+        [480, 1, false],
+        [-90, 0, false],
+      ] as const) {
+        report([{ boundingClientRect: { top }, intersectionRatio }]);
+        fixture.detectChanges();
+        expect(hint.classList.contains('visible')).toBe(visible);
+      }
+      applyResult(moodRound);
+      fixture.detectChanges();
+      expect(disconnect).toHaveBeenCalled();
+      fixture.destroy();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it('zeigt im Sterne-Vergleich die Durchschnittswerte beider Runden', () => {
     const fixture = TestBed.createComponent(FeedbackHostComponent);
     const comp = fixture.componentInstance;
@@ -1060,6 +1298,9 @@ describe('FeedbackHostComponent', () => {
 
     const text = fixture.nativeElement.textContent;
 
+    const root = fixture.nativeElement as HTMLElement;
+    expect(root.querySelectorAll('.feedback-host__bar-fill--r1')).toHaveLength(5);
+    expect(root.querySelectorAll('.feedback-host__bar-fill--r2')).toHaveLength(5);
     expect(text).toContain('Durchschnitt Runde 1');
     expect(text).toContain('2,0 / 5');
     expect(text).toContain('Durchschnitt Runde 2');

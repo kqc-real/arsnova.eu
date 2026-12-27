@@ -1,5 +1,6 @@
 <div
   class="feedback-vote app-live-channel-shell"
+  [class.feedback-vote--long]="question().length > 100"
   [class.feedback-vote--embedded]="embeddedInSession()"
 >
   @if (showSessionContext()) {
@@ -74,6 +75,9 @@
       {{ code() }}
     </p>
   }
+  @if (question() && (voted() || locked() || discussion())) {
+    <h1 class="feedback-vote__heading">{{ question() }}</h1>
+  }
   @if (error(); as err) {
     <mat-card appearance="outlined" class="feedback-vote__card" role="alert">
       <mat-card-content class="feedback-vote__done">
@@ -110,7 +114,7 @@
         </p>
       </mat-card-content>
     </mat-card>
-  } @else if (voted() && !isTempoFeedback()) {
+  } @else if (voted() && !isTempoFeedback() && !discussion()) {
     <mat-card
       appearance="outlined"
       class="feedback-vote__card"
@@ -123,6 +127,26 @@
           >check_circle</mat-icon
         >
         <p class="feedback-vote__done-text" i18n>Danke für dein Feedback!</p>
+        @if (confirmedAnswer()) {
+          <strong>{{ confirmedAnswer() }}</strong>
+        }
+        <span class="feedback-vote__submitted-status">
+          <mat-icon aria-hidden="true">{{ locked() ? 'pause_circle' : 'how_to_vote' }}</mat-icon>
+          @if (locked()) {
+            @if (currentRound() === 2) {
+              <span i18n="@@pulse.paused2">Runde 2 pausiert</span>
+            } @else {
+              <span i18n="@@pulse.paused1">Runde 1 pausiert</span>
+            }
+          } @else if (currentRound() === 2) {
+            <span i18n="@@sessionPresent.quickFeedbackStatusRound2">Runde 2 läuft</span>
+          } @else {
+            <span i18n="@@sessionPresent.quickFeedbackStatusActive">Runde 1 läuft</span>
+          }
+        </span>
+        @if (!locked()) {
+          <span i18n="@@pulse.wait">Warte auf die nächste Abstimmung.</span>
+        }
       </mat-card-content>
     </mat-card>
   } @else if (loading()) {
@@ -157,11 +181,19 @@
     </mat-card>
   } @else {
     <section class="feedback-vote__panel" [attr.aria-busy]="submitting() ? 'true' : null">
+      @if (currentRound() === 2) {
+        <p class="feedback-vote__round-badge" i18n="@@feedback.compareRoundLabel">
+          Vergleichsrunde
+        </p>
+      }
+      @if (answersBelow()) {
+        <div class="feedback-vote__scroll-hint">
+          <mat-icon aria-hidden="true">arrow_downward</mat-icon>
+          <span i18n="@@feedback.answersBelow">Zu den Antworten scrollen</span>
+        </div>
+      }
       <h1 class="feedback-vote__heading">
-        {{ headingText() }}
-        @if (currentRound() === 2) {
-          <span class="feedback-vote__round-badge" i18n>2. Runde</span>
-        }
+        <span aria-live="polite">{{ question() || headingText() }}</span>
       </h1>
       @if (currentRound() === 2 && !voted()) {
         <p
@@ -271,6 +303,7 @@
           </button>
         }
       }
+      <div #answersEnd class="feedback-vote__answers-end" aria-hidden="true"></div>
     </section>
   }
 </div>

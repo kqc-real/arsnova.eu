@@ -1,3 +1,6 @@
+import { FreeQuizStartAttempt } from '../data/free-quiz-start';
+import { LocalQuizWorkspaceFacade } from '../data/quiz-workspace';
+import { applyLocalQuizPreset } from '../data/local-quiz-preset';
 import { CompassVideoComponent } from '../../../shared/compass-video/compass-video.component';
 import { getInstanceName } from '../../../core/instance-name';
 import { DatePipe, DOCUMENT, NgTemplateOutlet } from '@angular/common';
@@ -55,7 +58,6 @@ import { SessionPresetHintComponent } from '../../../shared/session-preset-hint.
 import { ThemePresetService } from '../../../core/theme-preset.service';
 import {
   DEMO_QUIZ_ID,
-  QuizStoreService,
   type QuizImportResult,
   type QuizImportWarning,
   type QuizSettings,
@@ -74,7 +76,6 @@ import {
   getHostBrowserCapability,
 } from '../../../core/host-recovery-access';
 import { hasHostToken } from '../../../core/host-session-token';
-import { resolveBrowserSessionTimeZone } from '../../session/session-time-zone';
 import {
   buildKiQuizSystemPrompt,
   buildKiQuizValidationPrompt,
@@ -154,7 +155,7 @@ type QuizSortMode = (typeof QUIZ_SORT_OPTIONS)[number]['value'];
 export class QuizListComponent implements OnInit {
   private readonly document = inject(DOCUMENT);
   private readonly localeId = inject(LOCALE_ID) as string;
-  private readonly quizStore = inject(QuizStoreService);
+  private readonly quizStore = inject(LocalQuizWorkspaceFacade).library;
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly themePreset = inject(ThemePresetService);
@@ -391,7 +392,7 @@ export class QuizListComponent implements OnInit {
     read: ElementRef,
   });
 
-  /** Wird true, während quiz.upload + session.create laufen (Story 2.1a). */
+  private readonly startAttempt = new FreeQuizStartAttempt();
   readonly liveStartPending = signal(false);
 
   constructor() {
@@ -1515,10 +1516,14 @@ export class QuizListComponent implements OnInit {
     this.liveStartPending.set(true);
     tryAutoRequestDocumentFullscreen(this.document);
     try {
-      const resumed = await this.resumeLiveSessionIfCapable(options.quizId);
+      const resumed =
+        !this.startAttempt.retrying(options.quizId) &&
+        (await this.resumeLiveSessionIfCapable(options.quizId));
       if (resumed) {
         return;
       }
+      await this.quizStore.upgradeHistoryScope(options.quizId);
+      if (this.destroyRef.destroyed) return;
       let payload = this.quizStore.getUploadPayload(options.quizId);
       const learningObjectiveWarning = this.quizStore.takeUploadLearningObjectiveWarning();
       if (learningObjectiveWarning) {
@@ -1528,78 +1533,25 @@ export class QuizListComponent implements OnInit {
           verticalPosition: 'top',
         });
       }
-      const presetKey = homePresetOptionsKeyForQuizPreset(payload.preset);
-      try {
-        const raw = typeof localStorage !== 'undefined' ? localStorage.getItem(presetKey) : null;
-        const parsed = raw ? (JSON.parse(raw) as unknown) : null;
-        const entry = PresetStorageEntrySchema.safeParse(parsed);
-        if (entry.success) {
-          const storedOptions = entry.data.options;
-          /** Fehlender Chip-Schlüssel = Quiz-Wert behalten (wie Quiz-Vorschau). */
-          const optionEnabled = (id: string, fallback: boolean) =>
-            id in storedOptions ? storedOptions[id] === true : fallback;
-          const effectiveTeamMode = optionEnabled('teamMode', false) || payload.teamMode;
-          payload = {
-            ...payload,
-            // Namensliste / Anonymität: immer aus dem Quiz (Snackbar-Preset überschreibt das nicht).
-            showLeaderboard: optionEnabled('showLeaderboard', payload.showLeaderboard),
-            enableRewardEffects: optionEnabled('enableRewardEffects', payload.enableRewardEffects),
-            enableMotivationMessages: optionEnabled(
-              'enableMotivationMessages',
-              payload.enableMotivationMessages,
-            ),
-            enableEmojiReactions: optionEnabled(
-              'enableEmojiReactions',
-              payload.enableEmojiReactions,
-            ),
-            enableSoundEffects: optionEnabled('enableSoundEffects', payload.enableSoundEffects),
-            readingPhaseEnabled: optionEnabled(
-              'readingPhaseEnabled',
-              payload.readingPhaseEnabled ?? true,
-            ),
-            teamMode: effectiveTeamMode,
-            teamAssignment: optionEnabled('teamMode', false)
-              ? optionEnabled('teamAssignment', false)
-                ? 'MANUAL'
-                : 'AUTO'
-              : (payload.teamAssignment ?? 'AUTO'),
-            teamCount: optionEnabled('teamMode', false)
-              ? (entry.data.teamCountValue ?? payload.teamCount)
-              : payload.teamCount,
-            bonusTokenCount: optionEnabled('bonusTokenCount', false)
-              ? (payload.bonusTokenCount ?? DEFAULT_BONUS_TOKEN_COUNT)
-              : payload.bonusTokenCount,
-            defaultTimer: optionEnabled('defaultTimer', typeof payload.defaultTimer === 'number')
-              ? (payload.defaultTimer ?? DEFAULT_TIMER_SECONDS)
-              : null,
-          };
-        }
-      } catch {
-        // Preset-Optionen nicht lesbar → Quiz-Einstellungen unverändert nutzen
-      }
-      const upload = await this.instanceCreateAccess.run(
-        () => trpc.quiz.upload.mutate(payload),
-        this.destroyRef,
-      );
-      if (!upload) return;
-      const uploadedQuizId = upload.quizId;
-      this.quizStore.setLastServerUploadAccess(
+      payload = applyLocalQuizPreset(payload);
+      const proof = await createQuizHistoryAccessProof(payload);
+      if (this.destroyRef.destroyed) return;
+      const request = this.startAttempt.prepare(
         options.quizId,
-        uploadedQuizId,
-        await createQuizHistoryAccessProof(payload),
+        payload,
+        this.themePreset.preset() === 'serious' ? 'SERIOUS' : 'PLAYFUL',
       );
       const result: CreateSessionOutput | undefined = await this.instanceCreateAccess.run(
-        () =>
-          trpc.session.create.mutate({
-            preset: this.themePreset.preset() === 'serious' ? 'SERIOUS' : 'PLAYFUL',
-            quizId: uploadedQuizId,
-            type: 'QUIZ',
-            timeZone: resolveBrowserSessionTimeZone(),
-          }),
+        () => trpc.session.create.mutate(request),
         this.destroyRef,
       );
-      if (!result) return;
-
+      if (!result) {
+        this.startAttempt.complete();
+        return;
+      }
+      if (!result.quizId) return;
+      this.startAttempt.complete();
+      this.quizStore.setLastServerUploadAccess(options.quizId, result.quizId, proof);
       setHostToken(result.code, result.hostToken);
       this.hostScenario.assignToSession(result.code, options.scenario);
       persistInitialHostRecovery({
@@ -1626,6 +1578,13 @@ export class QuizListComponent implements OnInit {
       quiz.lastServerQuizAccessProof &&
       QUIZ_HISTORY_SCOPE_ID_PATTERN.test(quiz.lastServerQuizAccessProof)
     ) {
+      if (quiz.lastServerQuizAccessProof === quiz.id) {
+        try {
+          return await this.quizStore.upgradeHistoryScope(quiz.id);
+        } catch {
+          return null;
+        }
+      }
       return quiz.lastServerQuizAccessProof;
     }
 
@@ -1678,7 +1637,7 @@ export class QuizListComponent implements OnInit {
       const result = await trpc.session.bindQuizHistoryScope.mutate({
         quizId: quiz.lastServerQuizId,
         accessProof,
-        historyScopeId: quiz.id,
+        historyScopeId: crypto.randomUUID(),
       });
       this.quizStore.setLastServerQuizAccessProof(quiz.id, result.accessProof);
       return result.accessProof;

@@ -4,11 +4,15 @@
 
 **Erstellt:** 2026-02-20
 
-**Zuletzt aktualisiert:** 2026-12-04
+**Zuletzt aktualisiert** am 27. Dezember 2026.
+
+[Fachliches Domänenmodell](#fachliches-domänenmodell) · [Drei technische Modelle](diagrams.md#durchlaufmodelle) · [Produktglossar](../GLOSSAR.md#phase-0a-im-beispiel) · [Konsistenzprüfung](diagram-consistency-check.md)
+
+**Phase 0a · Stand 27. Dezember 2026.** Der vorbereitete Start eigener Quiz und die Trennung von Raum und Durchlauf sind in [#896](https://github.com/kqc-real/arsnova.eu/pull/896) gemeinsam geprüft. Nur der isolierte Testbetrieb weist neuen Räumen den Vertrag 1 zu. Im Altvertrag 0 bleiben die bisherigen Raumbezüge erhalten. [Abläufe und Grenzen](../implementation/phase-0a/DURCHLAEUFE.md) · [Abnahmematrix](../implementation/PHASE-0A-IMPLEMENTATION-PLAN.md)
 
 **Zweck:** Visualisierung der gesamten Codebasis-Struktur und Architektur
 
-**Status:** Epics 0–6 inkl. 5.4a, 7.1, 8.1–8.4, 8.6–8.8, **8.9a/8.9b**, 9, **10 (MOTD)**, **12 (Produktfeedback 12.1–12.4 implementiert und am 2026-09-10 manuell abgenommen)**, **Epic #405** (absoluter Session-Lebenszyklus, Host-Recovery, Q&A-Skalierung) umgesetzt · **1.14 / 1.14a / 1.14b** fertig, **1.14c Stufe 1** im Repo (Kill-Switch default aus), **1.14c Stufe 2** und **8.9c Slice 4** offen; **8.9c** Slices 1–3 im Repo (Kill-Switch default aus) · 6.5 technisch validiert und formal mit AT/Zoom/OS/PDF-Readern nach WCAG 2.2 AA abgenommen; 6.6 fertig · Plattformstatistik Rekordteilnehmer und Tagesrekorde (`PlatformStatistic`, `DailyStatistic`) in `health.footerBundle` / `health.stats` · Kurzantwort (`SHORT_TEXT`) inkl. numerischer Bewertung, numerische Schätzfrage (`NUMERIC_ESTIMATE`) inkl. Zwei-Runden-Flow/Statistik und Effective-Vote-Regel umgesetzt · Host-Live-Fortschritt in `ACTIVE` läuft getrennt über `HostVoteProgressDTO` statt über vote-getriebene Full-Question-Events · Host-Härtung und besitzgebundene Quiz-Historie umgesetzt · Markdown-Stories **1.7a** und **1.7b** umgesetzt ([ADR-0015](../architecture/decisions/0015-markdown-images-url-only-and-lightbox.md), [ADR-0016](../architecture/decisions/0016-markdown-katex-editor-split-view-and-md3-toolbar.md), [ADR-0017](../architecture/decisions/0017-markdown-editor-ui-scope-and-ki-import-paste-field.md) — Geltungsbereich Editor vs. KI-Paste). Blitzlicht startet nur noch im Session-Kanal (Story 8.10); `FINISHED` beendet Quiz und Blitzlicht, offenes Q&A bleibt bis `qaClosesAt` beschreibbar. Der PWA-Update-Banner erscheint nicht gleichzeitig mit einer neuen MOTD. Rollen/Routen/Autorisierung inkl. Admin, Host-Härtung und MOTD siehe [ADR-0006](../architecture/decisions/0006-roles-routes-authorization-host-admin.md), [ADR-0019](../architecture/decisions/0019-host-hardening-and-owner-bound-session-access.md), [ADR-0009](../architecture/decisions/0009-unified-live-session-channels.md), [ADR-0010](../architecture/decisions/0010-blitzlicht-as-core-live-mode.md), [ADR-0018](../architecture/decisions/0018-message-of-the-day-platform-communication.md), [ROUTES_AND_STORIES.md](../ROUTES_AND_STORIES.md). Wortwolke/Kompass: [moderation-compass.md](../features/moderation-compass.md), [word-cloud-spacy.md](../features/word-cloud-spacy.md), [qa-nlp-moderation.md](../features/qa-nlp-moderation.md), [qa-summary.md](../features/qa-summary.md).
+**Status:** Epics 0–6 inkl. 5.4a, 7.1, 8.1–8.4, 8.6–8.8, **8.9a/8.9b**, 9, **10 (MOTD)**, **12 (Produktfeedback 12.1–12.4 implementiert und am 2026-09-10 manuell abgenommen)**, **Epic #405** (absoluter Session-Lebenszyklus, Host-Recovery, Q&A-Skalierung) umgesetzt · **1.14 / 1.14a / 1.14b** fertig, **1.14c Stufe 1** im Repo (Kill-Switch default aus), **1.14c Stufe 2** und **8.9c Slice 4** offen; **8.9c** Slices 1–3 im Repo (Kill-Switch default aus) · 6.5 technisch validiert und formal mit AT/Zoom/OS/PDF-Readern nach WCAG 2.2 AA abgenommen; 6.6 fertig · Plattformstatistik Rekordteilnehmer und Tagesrekorde (`PlatformStatistic`, `DailyStatistic`) in `health.footerBundle` / `health.stats` · Kurzantwort (`SHORT_TEXT`) inkl. numerischer Bewertung, numerische Schätzfrage (`NUMERIC_ESTIMATE`) inkl. Zwei-Runden-Flow/Statistik und Effective-Vote-Regel umgesetzt · Host-Live-Fortschritt in `ACTIVE` läuft getrennt über `HostVoteProgressDTO` statt über vote-getriebene Full-Question-Events · Host-Härtung und besitzgebundene Quiz-Historie umgesetzt · Markdown-Stories **1.7a** und **1.7b** umgesetzt ([ADR-0015](../architecture/decisions/0015-markdown-images-url-only-and-lightbox.md), [ADR-0016](../architecture/decisions/0016-markdown-katex-editor-split-view-and-md3-toolbar.md), [ADR-0017](../architecture/decisions/0017-markdown-editor-ui-scope-and-ki-import-paste-field.md) — Geltungsbereich Editor vs. KI-Paste). Blitzlicht startet nur noch im Session-Kanal (Story 8.10); Nach dem Quizabschluss (`FINISHED`) können offene Raumkanäle bis zur jeweiligen Frist weiterlaufen. Das globale Session-Ende schließt sie. Der PWA-Update-Banner erscheint nicht gleichzeitig mit einer neuen MOTD. Rollen/Routen/Autorisierung inkl. Admin, Host-Härtung und MOTD siehe [ADR-0006](../architecture/decisions/0006-roles-routes-authorization-host-admin.md), [ADR-0019](../architecture/decisions/0019-host-hardening-and-owner-bound-session-access.md), [ADR-0009](../architecture/decisions/0009-unified-live-session-channels.md), [ADR-0010](../architecture/decisions/0010-blitzlicht-as-core-live-mode.md), [ADR-0018](../architecture/decisions/0018-message-of-the-day-platform-communication.md), [ROUTES_AND_STORIES.md](../ROUTES_AND_STORIES.md). Wortwolke/Kompass: [moderation-compass.md](../features/moderation-compass.md), [word-cloud-spacy.md](../features/word-cloud-spacy.md), [qa-nlp-moderation.md](../features/qa-nlp-moderation.md), [qa-summary.md](../features/qa-summary.md).
 
 Der Weg über Nginx und die drei Ports steht im [Netzwerkplan](./netzwerkplan.md).
 
@@ -17,6 +21,8 @@ Der Weg über Nginx und die drei Ports steht im [Netzwerkplan](./netzwerkplan.md
 ```mermaid
 %%{init: {'flowchart': {'curve': 'basis', 'nodeSpacing': 58, 'rankSpacing': 84, 'padding': 18}}}%%
 graph LR
+  accTitle: Systemarchitektur von arsnova.eu
+  accDescr: Lehrende, Teilnehmende und Administration nutzen die Angular-App. Der Server verbindet sie über tRPC mit PostgreSQL und Redis. Die Sammlung bleibt lokal.
     subgraph "Monorepo (npm Workspaces)"
         subgraph "Frontend - Angular 22.2.x"
             FE[Angular App<br/>Port 4200]
@@ -39,7 +45,7 @@ graph LR
     end
 
     subgraph "Datenbanken & Storage (Epic 0.1 ✅)"
-        PG[(PostgreSQL<br/>Prisma ORM<br/>Sessions · Votes · Feedback<br/>MOTD · ProductFeedback<br/>Platform/DailyStatistic)]
+        PG[(PostgreSQL<br/>Prisma ORM<br/>Räume, QuizRun, Teilnahmen und Stimmen<br/>Feedback, MOTD und Produktfeedback)]
         REDIS[(Redis<br/>Rate-Limit · Token-TTLs<br/>Live-Hilfsdaten)]
         IDB[(IndexedDB<br/>Yjs CRDT<br/>Local-First Quizzes)]
     end
@@ -106,6 +112,8 @@ Vereinfachte Sicht. Details und Kill-Switches: [diagrams.md §1.3](diagrams.md),
 ```mermaid
 %%{init: {'flowchart': {'curve': 'basis', 'nodeSpacing': 44, 'rankSpacing': 68, 'padding': 14}}}%%
 flowchart LR
+  accTitle: Wortwolke und Moderationshilfe
+  accDescr: Der Host kann Text analysieren lassen. Vor dem Speichern der Freitextanzeige prüft der Server die Zuordnung unter der Raumsperre.
     HOST[Host Kompass und Wortwolke]
     LEX[wordCloudAnalysis lexikalisch]
     SPACY[spaCy-Sidecar optional]
@@ -115,6 +123,8 @@ flowchart LR
     LLM[LLM Stufe 2 / Slice 4 offen]
 
     HOST --> LEX
+    HOST --> CHECK[Freitextanzeige unter Raumsperre prüfen]
+    CHECK -->|Passender Lauf und Frage| STAGE[(Redis)]
     HOST -.->|Sprachformen glaetten| SPACY
     HOST -.->|Q-and-A Themen| ENC
     HOST -.->|nach qa.submit| NLP
@@ -127,6 +137,8 @@ flowchart LR
 
 ```mermaid
 sequenceDiagram
+  accTitle: Vom Entwurf bis zum globalen Session-Ende
+  accDescr: Der Host startet die Live-Kopie. Nach dem Eintritt folgen Frage, Abstimmung und Auswertung. Der Host beendet hier den ganzen Raum und schließt damit auch die weiteren Live-Kanäle.
     participant D as Dozent
     participant FE as Frontend Angular
     participant YJS as Yjs IndexedDB
@@ -137,45 +149,56 @@ sequenceDiagram
 
     Note over D,YJS: Local-First - Quiz wird lokal gespeichert
     D->>FE: Quiz erstellen/bearbeiten
-    FE->>YJS: CRDT-Dokument speichern
-    YJS-->>FE: Sync bestätigt
+    FE->>FE: Revision und Speicherzugriff prüfen
+    FE->>YJS: Bestätigte Fassung lokal speichern
     opt Story 1.6a - Auf anderem Gerät öffnen
-        D->>FE: Sync-Link/Room-ID anzeigen
-        FE-->>D: Link/QR/Code (Yjs-Dokument-ID)
+        D->>FE: Sync-Link für die Sammlung anzeigen
+        FE-->>D: Link, QR oder Code mit Freigabenachweis
         Note over D: Anderes Gerät - Link öffnen und gleiches Quiz sehen
     end
 
     Note over D,BE: Session starten - Backlog 2.1a
     D->>FE: Live schalten
-    FE->>BE: quiz.upload (Quiz-Kopie)
-    BE->>PG: Quiz + Questions speichern
-    FE->>BE: session.create
-    BE->>PG: Session speichern
-    BE->>R: Code registrieren
-    BE-->>FE: Session-Code zurück
+    FE->>BE: session.create mit FREE_QUIZ und vorbereiteter Auswahl
+    BE->>PG: Kontext sperren und Wiederholung prüfen
+    alt Berechtigte Wiederholung
+        BE-->>FE: Vorhandene Startquittung
+    else Neuer zulässiger Start
+        BE->>PG: Live-Kopie, Raum und Quittung gemeinsam speichern
+        opt Neuer Raum mit Vertrag 1
+            BE->>PG: Ersten QuizRun anlegen
+        end
+        BE-->>FE: Raumcode und Startdaten
+    end
 
     Note over S,BE: Student tritt bei
     S->>FE: Code eingeben
-    FE->>BE: session.join
-    BE->>PG: Participant erstellen
+    FE->>BE: session.join mit Raumcode, Nickname und ggf. Teamwahl
+    BE->>PG: Raumteilnahme anlegen oder wiederfinden
     BE->>R: Presence-/Live-Hilfsdaten aktualisieren
     BE-->>FE: tRPC Subscription onParticipantJoined
-    FE-->>D: Echtzeit-Update
+    FE-->>D: Raumbelegung aktualisieren
+    opt Quiz in gebundenem Raum
+        FE->>BE: session.enterQuizRun mit Teilnahmenachweis und Lauf-ID
+        BE->>PG: Mitgliedschaft einmalig bestätigen
+        BE-->>FE: Eintritt oder Wiedereintritt
+    end
 
     Note over D,S: Frage wird gestartet - Story 2.6 mit optional zwei Phasen
     D->>FE: Nächste Frage
     FE->>BE: session.nextQuestion
-    BE->>PG: Status = QUESTION_OPEN (oder ACTIVE wenn readingPhaseEnabled=false)
-    BE-->>S: tRPC Subscription onQuestionRevealed - QuestionPreviewDTO nur Fragenstamm
-    S-->>S: Lesephase - Frage anzeigen, keine Antworten
-
+    BE->>PG: QUESTION_OPEN oder direkt ACTIVE ohne Lesephase
     opt Lesephase aktiv
+        BE-->>S: onStatusChanged QUESTION_OPEN
+        S->>BE: getCurrentQuestionForStudent
+        BE-->>S: Fragenstamm ohne Antworten
         D->>FE: Antworten freigeben
         FE->>BE: session.revealAnswers
         BE->>PG: Status = ACTIVE
-        BE-->>S: tRPC Subscription onAnswersRevealed - QuestionStudentDTO ohne isCorrect
-        S-->>S: Antwort-Buttons + Countdown
     end
+    BE-->>S: onStatusChanged ACTIVE
+    S->>BE: getCurrentQuestionForStudent
+    BE-->>S: Frage ohne Lösung
 
     opt Host unterbricht die laufende Lese- oder Abstimmungsphase
         D->>FE: Quiz pausieren
@@ -190,8 +213,9 @@ sequenceDiagram
 
     Note over S,BE: Student votet
     S->>FE: Antwort auswählen oder Zahl schätzen
-    FE->>BE: vote.submit
-    BE->>PG: Vote speichern
+    FE->>BE: vote.submit mit Teilnahmenachweis und ggf. Durchlauf-ID
+    BE->>PG: Teilnahme, Frage und Runde prüfen, bei Vertrag 1 auch den Durchlauf
+    BE->>PG: Gültige Stimme speichern
     BE-->>FE: tRPC Subscription onHostVoteProgressChanged
     Note over BE,FE: Nur neutraler Fortschritt, kein Full-Question-DTO pro Vote
     FE-->>D: Live-Update
@@ -200,14 +224,15 @@ sequenceDiagram
     D->>FE: Ergebnisse zeigen
     FE->>BE: session.revealResults
     BE->>PG: Status = RESULTS
-    BE->>BE: Scoring berechnen, bei NUMERIC_ESTIMATE Histogramm/Statistik aggregieren
-    BE-->>S: tRPC Subscription onResultsRevealed - mit isCorrect
+    BE->>BE: Wertung aus den wirksamen Stimmen, bei Schätzfragen Statistik je Runde
+    BE-->>S: onStatusChanged RESULTS
+    S->>BE: Aktuelle Frage und persönliche Scorecard abrufen
     S-->>S: Ergebnisse + Punkte
 
-    Note over D,S: RESULTS bleibt bis „Nächste Frage“ oder Session-Ende bestehen
+    Note over D,S: Nach RESULTS folgt eine weitere Frage oder der Quizabschluss
     D->>FE: Session beenden
-    FE->>BE: session.end
-    BE->>PG: Status FINISHED
+    FE->>BE: session.end mit Hostnachweis und ggf. Durchlauf-ID
+    BE->>PG: Raum und Kanäle schließen, ggf. Durchlauf abschließen und Bonusentscheidung sichern
     opt Produktfeedback 12.1
         BE->>PG: Invite-Job + Ledger
         BE->>R: Eignungs-Slots
@@ -216,7 +241,7 @@ sequenceDiagram
     S->>S: Abschluss-Gate oder Home anzeigen
     Note right of S: Q&A- und Blitzlicht-Subscriptions stoppen
     opt Produktfeedback-Sheet
-        S->>FE: Zwei-Klick-Feedback
+        S->>FE: Einladung annehmen und Produktfeedback absenden
         FE->>BE: productFeedback.claimInvite / submit
         BE->>PG: ProductFeedback ohne Session-IDs
     end
@@ -226,6 +251,8 @@ sequenceDiagram
 
 ```mermaid
 sequenceDiagram
+  accTitle: Anfragen der Administration
+  accDescr: Ein angemeldeter Administrator kann berechtigte Daten einsehen und exportieren. Bei einer Löschung prüft der Server den Schutz und meldet das Ergebnis.
     participant A as Admin
     participant FE as Frontend
     participant BE as Backend
@@ -241,12 +268,18 @@ sequenceDiagram
     BE->>PG: Session + Quiz lesen
     BE-->>FE: SessionDetailDTO
     FE->>A: Quiz-Inhalt anzeigen
-    opt Löschen / Export
-        A->>FE: Löschen oder Auszug
-        FE->>BE: admin.deleteSession / exportForAuthorities + Token
-        BE->>BE: Retention prüfen (PURGED -> reject)
-        BE->>PG: Löschen oder Lesen + AuditLog
-        BE-->>FE: success / Export-Daten
+    alt Löschauftrag
+        FE->>BE: admin.deleteSession mit Admin-Nachweis und Grund
+        opt Gebundener Raum
+            BE->>PG: Schutz prüfen und Zugriff bei Löschauftrag entziehen
+            BE->>BE: Laufzeitdaten invalidieren
+        end
+        BE->>PG: Zulässigen Umfang löschen und Entscheidung protokollieren
+        BE-->>FE: Löschstatus und ggf. verbleibende geschützte Läufe
+    else Auszug
+        FE->>BE: admin.exportForAuthorities mit Admin-Nachweis
+        BE->>PG: Berechtigten Auszug protokollieren
+        BE-->>FE: Exportdaten
     end
     opt Produktfeedback Epic 12
         A->>FE: Tab Produktfeedback
@@ -263,6 +296,8 @@ sequenceDiagram
 ```mermaid
 %%{init: {'flowchart': {'curve': 'basis', 'nodeSpacing': 62, 'rankSpacing': 92, 'padding': 20}}}%%
 graph LR
+  accTitle: Aufbau der Anwendung
+  accDescr: Die gemeinsame Anwendungshülle verbindet Navigation, globale Anzeigen und die jeweils geöffnete Ansicht.
     APP[AppComponent]
     ROUTES[app.routes.ts]
 
@@ -305,6 +340,8 @@ graph LR
 ```mermaid
 %%{init: {'flowchart': {'curve': 'basis', 'nodeSpacing': 64, 'rankSpacing': 96, 'padding': 20}}}%%
 graph LR
+  accTitle: Hauptrouten der Anwendung
+  accDescr: Der Router führt von den Einstiegspunkten zur Sammlung, zu den einzelnen Sitzungsansichten und zur Administration.
     ROUTES[app.routes.ts]
 
     HOME[HomeComponent<br/>inkl. Blitzlicht-Schnellstart]
@@ -337,6 +374,8 @@ graph LR
 ```mermaid
 %%{init: {'flowchart': {'curve': 'basis', 'nodeSpacing': 60, 'rankSpacing': 90, 'padding': 18}}}%%
 graph LR
+  accTitle: Zusammenspiel der Komponenten
+  accDescr: Editor und Vorschau teilen den Entwurf. Die Ansichten für Host, Präsentation und Abstimmung verwenden gemeinsame Bausteine für die Live-Kanäle.
     subgraph "Quiz"
         QSHELL[QuizComponent]
         QLIST[QuizListComponent]
@@ -348,6 +387,10 @@ graph LR
         QSHELL --> QNEW
         QSHELL --> QEDIT
         QEDIT --> PREVIEW
+        QEDIT --> WSCOPE[QuizWorkspaceFacade]
+        PREVIEW --> WSCOPE
+        WSCOPE --> ADAPTER[QuizWorkspaceAdapter]
+        ADAPTER --> LOCAL[LocalQuizWorkspaceFacade]
         QSHELL --> QSYNC
     end
 
@@ -400,55 +443,59 @@ graph LR
 
 ```mermaid
 %%{init: {'theme': 'base', 'themeVariables': { 'primaryColor': '#e3f2fd', 'primaryTextColor': '#0d47a1', 'primaryBorderColor': '#1976d2', 'secondaryColor': '#e8f5e9', 'secondaryTextColor': '#1b5e20', 'secondaryBorderColor': '#388e3c', 'tertiaryColor': '#fff8e1', 'tertiaryTextColor': '#bf360c', 'tertiaryBorderColor': '#ff9800', 'lineColor': '#37474f', 'textColor': '#212121' }}}%%
-mindmap
-  root((arsnova.eu))
-    Frontend
-      Angular 22.2.x
-        Standalone Components
-        Signals
-        Control Flow @if @for
-      Angular Material 3
-        Design Tokens
-        SCSS Patterns
-      tRPC Client
-        httpBatchLink
-        wsLink
-      Yjs
-        CRDTs
-        IndexedDB
-        y-websocket
-    Backend
-      Node.js
-        Express
-        TypeScript
-      tRPC
-        Router
-        Procedures
-        Subscriptions
-      Prisma ORM
-        PostgreSQL
-        Schema
-        Migrations
-      Redis
-        Rate Limiting
-        Token TTLs
-        Live Hilfsdaten
-    Shared
-      shared-types Library
-        Zod Schemas
-        Type Definitions
-        DTOs
-    Architektur
-      Local-First
-        Zero-Knowledge
-        Yjs CRDTs
-      End-to-End Typsicherheit
-        tRPC
-        Zod Validation
-      Data Stripping
-        DTO Pattern
-        Security
+flowchart LR
+  accTitle: Technische Schichten
+  accDescr: Browser, Server und Datenspeicher übernehmen getrennte Aufgaben. Gemeinsame Datentypen verbinden Frontend und Backend.
+  Root((arsnova.eu)) --> Client[Frontend]
+  Root --> Service[Backend]
+  Root --> Contracts[Gemeinsame Verträge]
+  Root --> Principles[Architektur]
+  Client --> Angular["Angular 22.3.2<br/>Standalone, Signals, Control Flow"]
+  Client --> Material["Material 3<br/>Design Tokens und SCSS"]
+  Client --> RPC["tRPC-Client<br/>httpBatchLink und wsLink"]
+  Client --> Sync["Yjs und IndexedDB<br/>CRDTs und y-websocket"]
+  Service --> Runtime["Node.js, Express und TypeScript"]
+  Service --> TRPC["tRPC-Router<br/>Prozeduren und Abos"]
+  Service --> DB["Prisma und PostgreSQL<br/>Schema und Migrationen"]
+  Service --> Cache["Redis<br/>Ratenbegrenzung, Tokenfristen und Live-Daten"]
+  Contracts --> Shared["shared-types<br/>Zod-Schemata, Typen und DTOs"]
+  Principles --> Scope["Lokaler Entwurf und getrennte Live-Kopie"]
+  Principles --> Security["Durchgängige Typprüfung und rollenabhängige Daten"]
 ```
+
+## Fachliches Domänenmodell
+
+Was bleibt beim Wechsel von Quiz A zu Quiz B erhalten? Der **Raum** behält seinen Code, seine Teilnehmenden und die verfügbaren Kanäle. Für jedes Quiz entsteht im gebundenen Raum ein eigener **Quizdurchlauf**. Die Pfeile beschreiben fachliche Zusammenhänge. Die Quizbewertung ist eine freiwillige Rückmeldung und hat keinen Einfluss auf die Punkte.
+
+```mermaid
+flowchart TB
+  accTitle: Ein Raum mit mehreren Quizdurchläufen
+  accDescr: Aus der Vorlage entsteht eine Live-Kopie. Im Raum sind mehrere Quizdurchläufe nacheinander möglich. Erst der bestätigte Eintritt verbindet die Raumteilnahme mit einem Quiz. Einzelwertung, Teamwertung und Quizbewertung gehören zum Durchlauf. Fragenforum und Blitzlicht gehören zum Raum.
+  Vorlage["Vorlage mit Fragen und Lernzielen"] -->|Startauswahl| Kopie["Live-Kopie"]
+  Raum["Raum mit gemeinsamem Code"] -->|weitere Kanäle| Forum["Fragenforum und Blitzlicht"]
+  Raum -->|mehrere nacheinander| Lauf["Quizdurchlauf"]
+  Kopie -->|legt die Inhalte fest| Lauf
+  Raum -->|Beitritt| Person["Raumteilnahme"]
+  Lauf --> Mitglied["Quizteilnahme"]
+  Person -->|bestätigter Eintritt| Mitglied
+  Mitglied -->|je Frage und Runde| Stimme["Antwort"]
+  Mitglied -->|freiwillig nach Abschluss| Bewertung["Quizbewertung"]
+  Stimme -->|wirksame Runde| Wertung["Einzelwertung"]
+  Lauf -->|beim Abschluss| Stand["Teamstand"]
+  Stand -->|bei Teamspiel| Mannschaft["Teamwertung"]
+  Wertung -->|Durchschnitt je Team| Mannschaft
+  Wertung -->|Rang und Bonusregel| Bonus["Bonusvergabe oder Nullvergabe"]
+  classDef raum fill:#e1f1fc,stroke:#31658a,color:#112e46
+  classDef quiz fill:#e2f5ee,stroke:#33705d,color:#103a2d
+  classDef ergebnis fill:#f9f0da,stroke:#865e18,color:#4b3311
+  class Raum,Person,Forum raum
+  class Vorlage,Kopie,Lauf,Mitglied,Stimme quiz
+  class Bewertung,Wertung,Stand,Mannschaft,Bonus ergebnis
+```
+
+**Beispiel.** Vier Personen sind im Raum. Drei nehmen am Quiz teil, zwei antworten. Die Lobby zeigt vier Personen. Der Host sieht bei der Frage **2 von 3**. Ein Wiedereintritt zählt einmal. Eine zweite Abstimmungsrunde gehört zur selben Frage. Bei Quiz B wird der Eintritt erneut bestätigt. Die Ergebnisse von A bleiben A zugeordnet.
+
+Das [Produktglossar](../GLOSSAR.md#phase-0a-im-beispiel) erläutert die Begriffe. Die [drei technischen Modelle](diagrams.md#durchlaufmodelle) zeigen, wie die Daten zusammenhängen. Der Durchlaufvertrag gilt hier für das isoliert geprüfte, synchron gesteuerte eigene Quiz.
 
 ## Datenbank-Schema Übersicht
 
@@ -456,23 +503,52 @@ Die Diagramme zeigen eine kompakte fachliche Auswahl der wichtigsten Felder. Vol
 
 Session-Status: `LOBBY`, `QUESTION_OPEN` (Lesephase), `ACTIVE`, `PAUSED`, `RESULTS`, `DISCUSSION`, `FINISHED`.
 
+**Leseschlüssel.** `PK` steht für den Primärschlüssel, `FK` für einen Fremdschlüssel und `UK` für eine eindeutige Spalte. Zwei Striche bedeuten genau einen Bezug, ein Kreis erlaubt null, der verzweigte Fuß erlaubt mehrere. Gestrichelte Verbindungen zu Protokollen zeigen eine fachliche Zuordnung ohne Fremdschlüssel. Der ursprüngliche Datensatz kann bereits gelöscht sein.
+
 ### Kernsicht (Quiz, Session, Votes)
 
 ```mermaid
 %%{init: {'flowchart': {'nodeSpacing': 46, 'rankSpacing': 70, 'padding': 14}}}%%
 erDiagram
+  accTitle: Quiz, Raum und Stimmabgabe
+  accDescr: Ein Raum kann mehrere Durchläufe haben. Die Zuordnung von Raumteilnahme und Durchlauf verbindet die Stimmen einer Person mit dem richtigen Quiz.
     Quiz ||--o{ Question : enthaelt
-    Quiz |o--o{ Session : verwendet_in
+    Quiz |o--o{ Session : aktuelles_Quiz
     Question ||--o{ AnswerOption : hat
     Question ||--o{ Vote : erhaelt
-    Session ||--o{ Participant : hat
+    Session ||--o{ Participant : Raumteilnahmen
     Session ||--o{ Vote : sammelt
     Participant ||--o{ Vote : gibt_ab
+    Session ||--o{ QuizRun : enthaelt
+    QuizRun |o--o| Session : aktueller_Durchlauf
+    Quiz ||--o{ QuizRun : live_kopie
+    QuizRun ||--o{ QuizRunParticipant : Quizteilnahmen
+    Participant ||--o{ QuizRunParticipant : tritt_ein
+    QuizRunParticipant |o--o{ Vote : bindet_bei_Vertrag_1
+    QuizRun {
+        string id PK
+        string sessionId FK
+        string quizId FK
+        int sequence
+        datetime startedAt
+        datetime endedAt
+        string awardState
+    }
+    QuizRunParticipant {
+        string quizRunId PK, FK
+        string participantId PK, FK
+        string sessionId FK
+        datetime joinedAt
+        datetime startedAt
+        datetime completedAt
+        string teamName
+    }
     Vote ||--o{ VoteAnswer : waehlt
     AnswerOption ||--o{ VoteAnswer : wird_gewaehlt
 
     Quiz {
         string id PK
+        string sourceQuizId
         string historyScopeId
         string name
         string motifImageUrl
@@ -484,6 +560,7 @@ erDiagram
     }
     Question {
         string id PK
+        string sourceQuestionId
         string text
         enum type
         enum difficulty
@@ -501,6 +578,11 @@ erDiagram
     }
     Session {
         string id PK
+        int quizRunContract
+        boolean hostEnded
+        string quizRunId FK, UK
+        int quizRunSequence
+        string quizId FK
         string code UK
         enum type
         enum status
@@ -519,6 +601,10 @@ erDiagram
     }
     Vote {
         string id PK
+        string quizRunId FK
+        string participantId FK
+        string questionId FK
+        string sessionId FK
         string freeText
         float numericValue
         int ratingValue
@@ -533,17 +619,21 @@ erDiagram
 ```mermaid
 %%{init: {'flowchart': {'nodeSpacing': 46, 'rankSpacing': 70, 'padding': 14}}}%%
 erDiagram
+  accTitle: Teams und weitere Sitzungsdaten
+  accDescr: Q&A bleibt am Raum. Im gebundenen Vertrag gehören Bonus und Bewertung zum jeweiligen Durchlauf. Bei der Bereinigung können Bezüge entfallen.
     Session ||--o{ Team : hat
     Team |o--o{ Participant : gruppiert
-    Session ||--o{ BonusToken : generiert
-    Participant ||--o{ BonusToken : erhaelt
-    Session ||--o{ SessionFeedback : bekommt
-    Participant ||--o{ SessionFeedback : bewertet
+    Session |o--o{ BonusToken : erzeugt
+    Participant |o--o{ BonusToken : erhaelt
+    QuizRun |o--o{ BonusToken : vergibt
+    Session |o--o{ SessionFeedback : bekommt
+    Participant |o--o{ SessionFeedback : bewertet
+    QuizRun |o--o{ SessionFeedback : betrifft
     Session ||--o{ QaQuestion : enthaelt
     Participant ||--o{ QaQuestion : stellt
     QaQuestion ||--o{ QaUpvote : erhaelt
     Participant ||--o{ QaUpvote : votet
-    Session ||..o{ AdminAuditLog : snapshot
+    Session |o..o{ AdminAuditLog : snapshot
 
     Session {
         string title
@@ -562,11 +652,14 @@ erDiagram
         string color
     }
     BonusToken {
+        string quizRunId FK
+        datetime revokedAt
         string token UK
         int totalScore
         int rank
     }
     SessionFeedback {
+        string quizRunId FK
         string id PK
         int overallRating
         int questionQualityRating
@@ -598,10 +691,12 @@ erDiagram
 ```mermaid
 %%{init: {'flowchart': {'nodeSpacing': 46, 'rankSpacing': 70, 'padding': 14}}}%%
 erDiagram
+  accTitle: Plattformstatistik und Meldungen
+  accDescr: Die Datenbank hält plattformweite Kennzahlen und Tageswerte sowie Meldungen, Sprachfassungen und ihre Verwaltung getrennt fest.
     MotdTemplate |o--o{ Motd : vorlage_fuer
     Motd ||--o{ MotdLocale : hat
     Motd ||--o{ MotdInteractionCounter : zaehlt
-    Motd ||..o{ MotdAuditLog : audit_snapshot
+    Motd |o..o{ MotdAuditLog : audit_snapshot
 
     PlatformStatistic {
         string id PK
@@ -641,7 +736,7 @@ erDiagram
         text markdown
     }
     MotdInteractionCounter {
-        string motdId PK
+        string motdId PK, FK
         int contentVersion PK
         int ackCount
         int thumbUp
@@ -665,8 +760,10 @@ Eigene Domäne ohne Session-/Personen-FKs. Kompakte Feldauswahl; vollständig: [
 ```mermaid
 %%{init: {'flowchart': {'nodeSpacing': 46, 'rankSpacing': 70, 'padding': 14}}}%%
 erDiagram
+  accTitle: Produktfeedback und Einladungen
+  accDescr: Einladungen, Rückmeldungen und Protokolle haben getrennte Aufgaben. Das Produktfeedback enthält keine direkten Personen- oder Sitzungsbezüge.
     ProductFeedback |o--o{ ProductFeedback : duplikat_von
-    ProductFeedback ||..o{ ProductFeedbackAuditLog : triage_audit
+    ProductFeedback |o..o{ ProductFeedbackAuditLog : triage_audit
 
     ProductFeedback {
         string id PK
@@ -707,6 +804,48 @@ erDiagram
     }
 ```
 
+### Start, Lernziele und Schutz im Überblick
+
+Diese Übersicht ergänzt die Kernsicht. Beim Start entstehen im selben Schreibvorgang die Live-Kopie, der Raum und die Startquittung. Beim Anhängen an einen bestehenden Raum hält der Server den letzten bestätigten Vorgang gesondert fest.
+
+```mermaid
+erDiagram
+  accTitle: Live-Kopie, Raum und Nachweise
+  accDescr: Die Live-Kopie kann ein Lernzielpaket haben. Der Raum führt eigene Lernziele und je höchstens einen Nachweis für Start und Anhängen. Durchläufe können einzeln geschützt sein. Freischaltung und Protokoll haben keine direkten Fremdschlüssel zum Raum.
+  Quiz ||--o| QuizLearningObjectiveBundle : Lernziele
+  QuizLearningObjectiveBundle ||--o{ QuizLearningObjective : umfasst
+  Quiz |o--o{ Session : aktuelles_Quiz
+  Session ||--o{ SessionLearningObjective : Lernkontext
+  Session ||--o| FreeQuizStartReplay : Startquittung
+  Session ||--o| SessionQuizAttachReplay : letztes_Anhaengen
+  Session ||--o{ QuizRun : Durchlaeufe
+  Session {
+    string id PK
+    int learningContextRevision
+    int quizRunContract
+    datetime legalHoldUntil
+    datetime accessRevokedAt
+  }
+  QuizRun {
+    string id PK
+    datetime endedAt
+    datetime holdUntil
+  }
+  QuizRunControl {
+    int id PK
+    boolean enabled
+    string_array replicas
+  }
+  QuizRunAudit {
+    string id PK
+    string sessionHash
+    string runHash
+    string action
+  }
+```
+
+`QuizRunControl` steuert die Zuweisung bei der Raumanlage. `QuizRunAudit` hält Prüfentscheidungen mit gehashten Kennungen fest. Die beiden eigenständigen Modelle haben keine Fremdschlüssel zu Raum oder Durchlauf. [Schutz und Wiederherstellung](diagrams.md#schutz-und-wiederherstellung)
+
 ## Sicherheits-Architektur
 
 ### 1) Zero-Knowledge / Local-First
@@ -714,15 +853,17 @@ erDiagram
 ```mermaid
 %%{init: {'flowchart': {'curve': 'basis', 'nodeSpacing': 60, 'rankSpacing': 80, 'padding': 18}}}%%
 graph LR
+  accTitle: Lokale Quizsammlung und Live-Kopie
+  accDescr: Die Sammlung bleibt im Browser und kann über Yjs abgeglichen werden. Beim vorbereiteten Start erhält der Server die ausgewählte Live-Kopie.
     AUTHOR[Dozent erstellt Quiz]
     IDB[Lokale Speicherung<br/>IndexedDB + Yjs]
     YWS[y-websocket Relay<br/>nur Sync-Deltas]
     LIVE[Live-Schalten]
-    PG[(PostgreSQL<br/>flüchtige Session-Kopie)]
+    PG[(PostgreSQL<br/>Live-Kopie für den Raum)]
 
-    AUTHOR --> IDB
+    AUTHOR --> DRAFT[Editor und Vorschau] -->|Lokaler Adapter| IDB
     IDB -.->|CRDT-Deltas| YWS
-    IDB -->|quiz.upload bei Session-Start| LIVE
+    IDB -->|session.create mit FREE_QUIZ| LIVE
     LIVE --> PG
 
     style IDB fill:#4dabf7
@@ -733,6 +874,8 @@ graph LR
 ```mermaid
 %%{init: {'flowchart': {'curve': 'basis', 'nodeSpacing': 60, 'rankSpacing': 80, 'padding': 18}}}%%
 graph LR
+  accTitle: Freigegebene Daten je Quizphase
+  accDescr: Vor der Auflösung sehen Teilnehmende keine Lösung. Der Host erhält während der Abstimmung nur den neutralen Fortschritt.
     PG[(PostgreSQL<br/>mit isCorrect)]
     BE[Backend DTO-Layer]
     PREVIEW_DTO[QuestionPreviewDTO<br/>QUESTION_OPEN<br/>nur Fragenstamm]
@@ -742,7 +885,7 @@ graph LR
     CLIENT[Student-Client]
     HOST[Host-Client]
 
-    PG -->|laden| BE
+    PG -->|Abfrage im gültigen Raum und Lauf| BE
     BE --> PREVIEW_DTO
     BE --> STUDENT_DTO
     BE --> PROGRESS_DTO
@@ -763,6 +906,8 @@ graph LR
 ```mermaid
 %%{init: {'flowchart': {'curve': 'basis', 'nodeSpacing': 60, 'rankSpacing': 80, 'padding': 18}}}%%
 graph LR
+  accTitle: Nachweise für geschützte Aufrufe
+  accDescr: Host, Teilnehmende, Quizhistorie und Administration haben eigene Berechtigungsprüfungen. Redis unterstützt die Begrenzung der Aufrufrate.
     HOST[Host-Token<br/>aus session.create]
     ADMIN_SEC[ADMIN_SECRET<br/>Server-Env]
     ADMIN_TOKEN[Admin-Session-Token<br/>Redis + TTL]
@@ -770,7 +915,9 @@ graph LR
     REDIS[(Redis)]
     BE[Backend tRPC]
 
-    HOST -->|host/* Procedures| BE
+    HOST -->|hostProcedure| BE
+    MEMBER[Teilnahmenachweis] -->|Bei Vertrag 1 auch Laufeintritt prüfen| BE
+    HISTORY[Privater Historiennachweis] -->|Berechtigte Quizhistorie| BE
     ADMIN_SEC -->|admin.login| BE
     BE -->|issue token| ADMIN_TOKEN
     ADMIN_TOKEN -->|admin.* Procedures| BE

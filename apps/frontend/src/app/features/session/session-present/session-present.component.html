@@ -1342,37 +1342,81 @@
     @if (showQuickFeedbackCard() && quickFeedbackResult(); as quickFeedback) {
       <mat-card appearance="outlined" class="session-present__feedback-card">
         <mat-card-content>
-          <div class="session-present__feedback-head">
+          <div
+            class="session-present__feedback-head"
+            [class.comparing-head]="feedbackRounds().length > 0"
+          >
             <div>
               <p class="session-present__feedback-label" i18n="@@sessionTabs.quickFeedback">
                 Blitzlicht
               </p>
-              <h2 class="session-present__feedback-title">
-                {{ quickFeedbackHeading(quickFeedback.type) }}
-              </h2>
+              @if (quickFeedback.question && quickFeedbackResultsVisible()) {
+                <h2 class="feedback-question">
+                  {{ feedbackQuestionText(quickFeedback.question) }}
+                </h2>
+                @if (!feedbackRounds().length) {
+                  <p class="session-present__feedback-hidden-hint">
+                    {{ quickFeedbackHeading(quickFeedback.type) }}
+                  </p>
+                }
+              } @else if (!quickFeedback.question) {
+                <h2 class="session-present__feedback-title">
+                  {{ quickFeedbackHeading(quickFeedback.type) }}
+                </h2>
+              }
             </div>
             <div class="session-present__feedback-meta">
               @if (quickFeedbackStatusLabel(); as statusLabel) {
                 <span class="session-present__feedback-status">{{ statusLabel }}</span>
               }
-              <span class="session-present__feedback-votes">
-                {{ formatCount(quickFeedback.totalVotes) }}&nbsp;<span
-                  i18n="@@sessionPresent.quickFeedbackVotes"
-                  >Stimmen</span
+              @if (comparisonAvailable()) {
+                <button
+                  matButton="tonal"
+                  type="button"
+                  class="feedback-comparison-toggle"
+                  data-testid="presenter-compare-rounds"
+                  [attr.aria-pressed]="compareFeedbackRounds()"
+                  (click)="compareFeedbackRounds.set(!compareFeedbackRounds())"
                 >
-              </span>
+                  <mat-icon aria-hidden="true">{{
+                    compareFeedbackRounds() ? 'check_circle' : 'compare_arrows'
+                  }}</mat-icon>
+                  <span i18n="@@pulse.roundComparison">Rundenvergleich</span>
+                </button>
+              }
+              @if (!feedbackRounds().length) {
+                <span class="session-present__feedback-votes">{{
+                  feedbackVotes(quickFeedback.totalVotes)
+                }}</span>
+              }
             </div>
           </div>
 
           @if (quickFeedbackResultsVisible()) {
-            <div class="session-present__feedback-bars">
+            @if (feedbackRounds().length) {
+              <app-feedback-scroll-hint [summary]="comparisonSummary()" />
+              <div class="feedback-legend">
+                @for (series of feedbackRounds(); track series.round) {
+                  <span [class.first-round]="series.round === 1"
+                    ><span class="full-round">{{ series.label }}</span>
+                    <span class="short-round">
+                      @if (series.round === 1) {
+                        <span i18n>R1</span>
+                      } @else {
+                        <span i18n>R2</span>
+                      }
+                      · {{ feedbackVotes(series.total) }}
+                    </span></span
+                  >
+                }
+              </div>
+            }
+            <div
+              class="session-present__feedback-bars"
+              [class.comparing]="feedbackRounds().length > 0"
+            >
               @for (entry of quickFeedbackEntries(); track entry.key) {
-                <div
-                  class="session-present__feedback-row"
-                  [class.session-present__feedback-row--neutral]="
-                    quickFeedbackIsNeutralEntry(entry.key, quickFeedback.type)
-                  "
-                >
+                <div class="session-present__feedback-row">
                   <span class="session-present__feedback-row-label">
                     @if (quickFeedbackDisplayIcon(entry.key, quickFeedback.type); as icon) {
                       @if (icon.kind === 'mat') {
@@ -1399,54 +1443,113 @@
                           >{{ icon.value }}</span
                         >
                       }
+                      @if (quickFeedback.type !== 'STARS' && quickFeedback.type !== 'ABCD') {
+                        <span class="option-caption">{{
+                          optionCaption(entry.key, quickFeedback.type)
+                        }}</span>
+                      }
                     } @else {
                       {{ quickFeedbackDisplayLabel(entry.key, quickFeedback.type) }}
                     }
                   </span>
-                  <div class="session-present__feedback-track" aria-hidden="true">
-                    <div
-                      class="session-present__feedback-fill"
-                      [style.width]="quickFeedbackBarWidth(entry.value)"
-                    ></div>
-                  </div>
-                  <span class="session-present__feedback-row-value">
-                    {{ formatCount(entry.value) }}
-                    @if (quickFeedbackShowsPercentages()) {
-                      ({{ quickFeedbackPercentage(entry.value) }} %)
-                    }
-                  </span>
+                  @if (feedbackRounds().length) {
+                    <div class="feedback-series">
+                      @for (series of feedbackRounds(); track series.round) {
+                        @let count = series.distribution[entry.key] ?? 0;
+                        <div class="feedback-series-line" [class.first-round]="series.round === 1">
+                          @if (series.round === 1) {
+                            <span i18n>R1</span>
+                          } @else {
+                            <span i18n>R2</span>
+                          }
+                          <div class="session-present__feedback-track" aria-hidden="true">
+                            <div
+                              class="session-present__feedback-fill"
+                              [style.width]="quickFeedbackBarWidth(count, series.total)"
+                            ></div>
+                          </div>
+                          <span class="feedback-series-value"
+                            >{{ formatCount(count) }}
+                            @if (series.total >= 5) {
+                              ({{ quickFeedbackPercentage(count, series.total) }}&nbsp;%)
+                            }
+                          </span>
+                        </div>
+                      }
+                    </div>
+                  } @else {
+                    <div class="session-present__feedback-track" aria-hidden="true">
+                      <div
+                        class="session-present__feedback-fill"
+                        [style.width]="quickFeedbackBarWidth(entry.value)"
+                      ></div>
+                    </div>
+                    <span class="session-present__feedback-row-value">
+                      {{ formatCount(entry.value) }}
+                      @if (quickFeedbackShowsPercentages()) {
+                        ({{ quickFeedbackPercentage(entry.value) }} %)
+                      }
+                    </span>
+                  }
                 </div>
               }
             </div>
             @if (quickFeedback.opinionShift; as shift) {
-              <p class="session-present__feedback-shift" role="status">
+              <p
+                #comparisonSummary
+                tabindex="-1"
+                class="session-present__feedback-shift"
+                role="status"
+              >
                 <mat-icon aria-hidden="true">swap_horiz</mat-icon>
-                <span i18n="@@sessionPresent.quickFeedbackOpinionShift">
-                  {{ formatCount(shift.changedCount) }} von
-                  {{ formatCount(shift.bothRoundsCount) }} änderten ihre Einschätzung ({{
-                    formatCount(shift.changedPercentage)
-                  }}
-                  %).
-                </span>
+                <span>{{ feedbackShiftLabel(shift) }}</span>
               </p>
             }
           } @else {
             <div class="session-present__feedback-hidden" role="status">
-              <mat-icon aria-hidden="true">how_to_vote</mat-icon>
-              <div>
-                <p
-                  class="session-present__feedback-hidden-title"
-                  i18n="@@sessionPresent.quickFeedbackCollecting"
-                >
-                  Antworten werden gesammelt
-                </p>
-                <p
-                  class="session-present__feedback-hidden-hint"
-                  i18n="@@sessionPresent.quickFeedbackRevealHint"
-                >
-                  Die Verteilung erscheint nach dem Pausieren oder Rundenende.
-                </p>
-              </div>
+              @if (quickFeedback.question; as question) {
+                <div class="feedback-prompt">
+                  <h2 class="feedback-question" [class.short-question]="question.length <= 80">
+                    {{ feedbackQuestionText(question) }}
+                  </h2>
+                  <div class="feedback-options">
+                    @for (option of feedbackOptions(quickFeedback.type); track option.value) {
+                      <span>
+                        @if (option.iconKind === 'mat') {
+                          <mat-icon aria-hidden="true">{{ option.icon }}</mat-icon>
+                        } @else if (option.icon) {
+                          <b aria-hidden="true">{{ option.icon }}</b>
+                        } @else if (quickFeedback.type === 'STARS') {
+                          <b aria-hidden="true">{{ option.value }} ★</b>
+                        }
+                        {{ option.label }}
+                      </span>
+                    }
+                  </div>
+                  <p
+                    class="session-present__feedback-hidden-hint"
+                    i18n="@@sessionPresent.quickFeedbackCollecting"
+                  >
+                    Antworten werden gesammelt
+                  </p>
+                </div>
+              } @else {
+                <mat-icon aria-hidden="true">how_to_vote</mat-icon>
+                <div>
+                  <p
+                    class="session-present__feedback-hidden-title"
+                    i18n="@@sessionPresent.quickFeedbackCollecting"
+                  >
+                    Antworten werden gesammelt
+                  </p>
+                  <p
+                    class="session-present__feedback-hidden-hint"
+                    i18n="@@sessionPresent.quickFeedbackRevealHint"
+                  >
+                    Die Verteilung erscheint nach dem Pausieren oder Rundenende.
+                  </p>
+                </div>
+              }
             </div>
           }
         </mat-card-content>
