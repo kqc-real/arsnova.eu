@@ -1,4 +1,5 @@
 import { animalIconUrl } from '../../../shared/animal-icon-url';
+import { ProjectionMarkdownPipe } from './projection-markdown.pipe';
 import { ProjectionPagesComponent } from './projection-pages.component';
 import { leaderboardHasPoints, withPresenterPlaces } from './presenter-leaderboard.util';
 import {
@@ -12,7 +13,6 @@ import {
   signal,
   LOCALE_ID,
 } from '@angular/core';
-import { DomSanitizer, type SafeHtml } from '@angular/platform-browser';
 import { MatCard, MatCardContent } from '@angular/material/card';
 import { MatIcon } from '@angular/material/icon';
 import { EMOJI_REACTIONS } from '@arsnova/shared-types';
@@ -34,12 +34,10 @@ import { formatLocaleCount, formatLocaleNumber } from '../../../core/locale-numb
 import { ThemePresetService } from '../../../core/theme-preset.service';
 import { MarkdownImageLightboxDirective } from '../../../shared/markdown-image-lightbox/markdown-image-lightbox.directive';
 import { extractEdgeEmoji, stripEdgeEmojiMarker } from '../../../shared/emoji-shortcode.util';
-import { decorateLeadingAnswerEmoji } from '../../../shared/leading-answer-emoji.util';
 import {
   findKindergartenNicknameEmoji,
   scoreboardNickname,
 } from '../../join/kindergarten-nickname-icons';
-import { renderMarkdownWithKatex } from '../../../shared/markdown-katex.util';
 import { questionReadingHint } from '../../../shared/question-reading-hint';
 import { questionTypeLabel } from '../../../shared/question-type-label';
 import {
@@ -89,6 +87,7 @@ function countStoredFractionDigits(value: number): number {
   standalone: true,
   imports: [
     ProjectionPagesComponent,
+    ProjectionMarkdownPipe,
     MatCard,
     MatCardContent,
     MatIcon,
@@ -104,7 +103,6 @@ function countStoredFractionDigits(value: number): number {
 export class SessionProjectionQuizComponent {
   readonly animalIconUrl = animalIconUrl;
 
-  private readonly sanitizer = inject(DomSanitizer);
   private readonly themePreset = inject(ThemePresetService);
   private readonly localeId = inject(LOCALE_ID);
 
@@ -736,29 +734,6 @@ export class SessionProjectionQuizComponent {
     if (el instanceof HTMLElement) {
       el.closest('.session-projection-quiz__visual')?.remove();
     }
-  }
-
-  renderMarkdown(value: string, headingStartLevel: 1 | 2 | 3 | 4 | 5 | 6 = 2): SafeHtml {
-    return this.sanitizer.bypassSecurityTrustHtml(
-      renderMarkdownWithKatex(value, {
-        headingStartLevel,
-        imagePolicy: 'external-https-and-app-assets',
-        // Labels like „9. November 1918“ must not become a one-item <ol> shown as „1.“.
-        escapeListMarkers: headingStartLevel >= 4,
-      }).html,
-    );
-  }
-
-  renderAnswerMarkdown(value: string): SafeHtml {
-    return this.sanitizer.bypassSecurityTrustHtml(
-      decorateLeadingAnswerEmoji(
-        renderMarkdownWithKatex(value, {
-          headingStartLevel: 4,
-          imagePolicy: 'external-https-and-app-assets',
-          escapeListMarkers: true,
-        }).html,
-      ),
-    );
   }
 
   ratingCount(value: number): number {

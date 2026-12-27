@@ -117,7 +117,7 @@
           <div class="session-projection-quiz__question-body">
             <div
               class="session-projection-quiz__title markdown-body"
-              [innerHTML]="renderMarkdown(questionTitleMarkdown())"
+              [innerHTML]="questionTitleMarkdown() | projectionMarkdown"
             ></div>
 
             @if (questionVisual(); as visual) {
@@ -369,12 +369,12 @@
                     <li class="session-projection-quiz__pair" data-projection-unit>
                       <span
                         class="session-projection-quiz__pair-from markdown-body"
-                        [innerHTML]="renderMarkdown(pair.from, 4)"
+                        [innerHTML]="pair.from | projectionMarkdown: 'option'"
                       ></span>
                       <mat-icon aria-hidden="true">east</mat-icon>
                       <span
                         class="session-projection-quiz__pair-to markdown-body"
-                        [innerHTML]="renderMarkdown(pair.to, 4)"
+                        [innerHTML]="pair.to | projectionMarkdown: 'option'"
                       ></span>
                       <span class="session-projection-quiz__pair-score"
                         >{{ pair.percent }}&nbsp;%</span
@@ -391,7 +391,7 @@
                         <li
                           class="session-projection-quiz__option-chip markdown-body"
                           data-projection-unit
-                          [innerHTML]="renderMarkdown(item.text, 4)"
+                          [innerHTML]="item.text | projectionMarkdown: 'option'"
                         ></li>
                       }
                     </ul>
@@ -403,7 +403,7 @@
                         <li
                           class="session-projection-quiz__option-chip markdown-body"
                           data-projection-unit
-                          [innerHTML]="renderMarkdown(item.text, 4)"
+                          [innerHTML]="item.text | projectionMarkdown: 'option'"
                         ></li>
                       }
                     </ul>
@@ -419,12 +419,12 @@
                     <li class="session-projection-quiz__pair" data-projection-unit>
                       <span
                         class="session-projection-quiz__pair-from markdown-body"
-                        [innerHTML]="renderMarkdown(pair.from, 4)"
+                        [innerHTML]="pair.from | projectionMarkdown: 'option'"
                       ></span>
                       <mat-icon aria-hidden="true">east</mat-icon>
                       <span
                         class="session-projection-quiz__pair-to markdown-body"
-                        [innerHTML]="renderMarkdown(pair.to, 4)"
+                        [innerHTML]="pair.to | projectionMarkdown: 'option'"
                       ></span>
                       <span class="session-projection-quiz__pair-score"
                         >{{ pair.percent }}&nbsp;%</span
@@ -443,7 +443,7 @@
                         <li
                           class="session-projection-quiz__option-chip markdown-body"
                           data-projection-unit
-                          [innerHTML]="renderMarkdown(item.text, 4)"
+                          [innerHTML]="item.text | projectionMarkdown: 'option'"
                         ></li>
                       }
                     </ul>
@@ -459,12 +459,12 @@
                     <li class="session-projection-quiz__pair" data-projection-unit>
                       <span
                         class="session-projection-quiz__pair-from markdown-body"
-                        [innerHTML]="renderMarkdown(pair.from, 4)"
+                        [innerHTML]="pair.from | projectionMarkdown: 'option'"
                       ></span>
                       <mat-icon aria-hidden="true">east</mat-icon>
                       <span
                         class="session-projection-quiz__pair-to markdown-body"
-                        [innerHTML]="renderMarkdown(pair.to, 4)"
+                        [innerHTML]="pair.to | projectionMarkdown: 'option'"
                       ></span>
                       <span class="session-projection-quiz__pair-score"
                         >{{ pair.percent }}&nbsp;%</span
@@ -481,7 +481,7 @@
                         <li
                           class="session-projection-quiz__option-chip markdown-body"
                           data-projection-unit
-                          [innerHTML]="renderMarkdown(item.text, 4)"
+                          [innerHTML]="item.text | projectionMarkdown: 'option'"
                         ></li>
                       }
                     </ul>
@@ -621,7 +621,7 @@
                         />
                         <span
                           class="markdown-body"
-                          [innerHTML]="renderAnswerMarkdown(answer.text)"
+                          [innerHTML]="answer.text | projectionMarkdown: 'answer'"
                         ></span>
                         @if (revealCorrectness() && q.type !== 'SURVEY') {
                           <span
@@ -735,7 +735,7 @@
                       />
                       <span
                         class="markdown-body"
-                        [innerHTML]="renderAnswerMarkdown(answer.text)"
+                        [innerHTML]="answer.text | projectionMarkdown: 'answer'"
                       ></span>
                       @if (revealCorrectness() && q.type !== 'SURVEY') {
                         <span
@@ -788,7 +788,7 @@
                       />
                       <span
                         class="markdown-body"
-                        [innerHTML]="renderAnswerMarkdown(answer.text)"
+                        [innerHTML]="answer.text | projectionMarkdown: 'answer'"
                       ></span>
                       @if (revealCorrectness() && q.type !== 'SURVEY') {
                         <span

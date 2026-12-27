@@ -12,6 +12,25 @@ function root(html: string): HTMLElement {
 }
 const copy = (pages: HTMLElement[]): string => pages.map((page) => page.textContent).join('');
 
+describe('projection image sizing', () => {
+  it('reserves the decoded size in page fragments without changing the source or inventing dimensions', () => {
+    const source = root(
+      '<div class="markdown-body"><img src="roof.png"><img src="pending.png"><img src="failed.png"></div>',
+    );
+    const [roof, , failed] = source.querySelectorAll('img');
+    Object.defineProperties(roof!, { naturalWidth: { value: 533 }, naturalHeight: { value: 374 } });
+    Object.defineProperty(failed!, 'complete', { value: true });
+
+    const [page] = layoutProjection(prepareProjectionSource(source), () => true);
+    const images = page!.querySelectorAll('img');
+    expect(images[0]!.getAttribute('width')).toBe('533');
+    expect(images[0]!.getAttribute('height')).toBe('374');
+    expect(images[1]!.hasAttribute('width')).toBe(false);
+    expect(images[2]!.hasAttribute('height')).toBe(false);
+    expect(source.querySelector('img[width], img[height]')).toBeNull();
+  });
+});
+
 describe('choice answer layout', () => {
   const compact = 'projection-source--compact-answers';
   const twoColumns = 'projection-source--two-column-answers';

@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { mkdir } from 'node:fs/promises';
 import { resolve } from 'node:path';
-import { chromium } from 'playwright';
+import { chromium, webkit } from 'playwright';
 import { createTRPCProxyClient, httpBatchLink } from '@trpc/client';
 
 const base = process.env.BASE_URL || 'http://localhost:4200';
@@ -27,7 +27,8 @@ const client = (token) =>
       }),
     ],
   });
-const browser = await chromium.launch({ headless: true });
+const engine = process.env.PROJECTION_BROWSER === 'webkit' ? webkit : chromium;
+const browser = await engine.launch({ headless: true });
 await mkdir(artifacts, { recursive: true });
 const question = [
   '## Projektionsprüfung: vollständige Inhalte',
@@ -106,6 +107,76 @@ async function checkCompactAnswers(page, session, locale, name) {
   console.log(`OK ${name}: eight readable answers on one page in voting and results`);
 }
 
+// Showing the controls reduces the available height. Font and image loads can
+// change it again while a previous count is still travelling to the host.
+async function stableProjectionInfo(page, host, code, previousCount = 1) {
+  const nav = page.locator('.session-present__quiz-nav-index');
+  let lastCount = 0;
+  let matches = 0;
+  for (let attempt = 0; attempt < 40; attempt++) {
+    const info = await host.session.getInfo.query({ code });
+    const count = Number((await nav.textContent()).split('/').at(-1));
+    if (count > previousCount && info.presenterPage?.count === count) {
+      matches = count === lastCount ? matches + 1 : 1;
+      if (matches === 3) return info;
+    } else {
+      matches = 0;
+    }
+    lastCount = count;
+    await page.waitForTimeout(100);
+  }
+  assert.fail(`Presenter and host did not settle on a page count above ${previousCount}`);
+}
+
+async function checkImageResult(page, session, name) {
+  const host = client(session.hostToken);
+  const input = { code: session.code };
+  await host.session.nextQuestion.mutate(input);
+  const stage = page.locator('.projection-pages__page');
+  const photo = stage.locator('img[alt="Rooftop scene"]');
+  await photo.waitFor();
+  await host.session.revealResults.mutate(input);
+  await stage.locator('.session-projection-quiz__bar-track').last().waitFor();
+  await page.evaluate(() => document.fonts.ready);
+  await page.waitForFunction(() => {
+    const image = document.querySelector('.projection-pages__page img[alt="Rooftop scene"]');
+    return image?.naturalWidth > 0 && getComputedStyle(image).opacity === '1';
+  });
+
+  // Let two real live refreshes finish. A new clone can lose its image for a single frame.
+  const original = await photo.elementHandle();
+  for (let poll = 0; poll < 2; poll++) {
+    await page.waitForResponse(
+      (response) => response.url().includes('session.getCurrentQuestionForHost') && response.ok(),
+    );
+  }
+  const stable = await stage.evaluate(async (root, image) => {
+    await new Promise(requestAnimationFrame);
+    await new Promise(requestAnimationFrame);
+    const inside = (parent, child) => {
+      const outer = parent.getBoundingClientRect();
+      const inner = child.getBoundingClientRect();
+      return inner.height > 0 && inner.top >= outer.top - 1 && inner.bottom <= outer.bottom + 1;
+    };
+    const question = root.querySelector('.session-projection-quiz__question');
+    const answers = [...root.querySelectorAll('.session-projection-quiz__answer')];
+    return (
+      root.contains(image) &&
+      image.naturalWidth > 0 &&
+      getComputedStyle(image).opacity === '1' &&
+      inside(question, question.querySelector('.session-projection-quiz__title')) &&
+      inside(question, image) &&
+      answers.length === 2 &&
+      answers.every((answer) =>
+        inside(answer, answer.querySelector('.session-projection-quiz__bar-track')),
+      )
+    );
+  }, original);
+  assert.ok(stable, 'Same photo after polling, with title, photo and both bars inside their cards');
+  await page.screenshot({ path: `${artifacts}/${name}-image-results.png` });
+  console.log(`OK ${name}: stable photo and result cards across live refreshes`);
+}
+
 try {
   for (const preset of presets) {
     const publicApi = client();
@@ -150,13 +221,23 @@ try {
           text: 'Welches Rufzeichen ist korrekt?',
           answers: compactLabels.map((text, index) => ({ text, isCorrect: index === 0 })),
         },
+        {
+          ...quiz.questions[0],
+          order: 1,
+          text: '### AI image or real photo?\n\n![Rooftop scene](/assets/demo/Bettgestell%20auf%20der%20Dachspitze.png)',
+          answers: [
+            { text: 'AI-generated image', isCorrect: false },
+            { text: 'Real photo', isCorrect: true },
+          ],
+        },
       ],
     });
-    const session = await publicApi.session.create.mutate({ quizId, type: 'QUIZ' });
-    const hostApi = client(session.hostToken);
-    await hostApi.session.nextQuestion.mutate({ code: session.code });
     for (const locale of locales)
       for (const [width, height] of viewports) {
+        // A saved last page would mask the provisional page count while media is pending.
+        const session = await publicApi.session.create.mutate({ quizId, type: 'QUIZ' });
+        const hostApi = client(session.hostToken);
+        await hostApi.session.nextQuestion.mutate({ code: session.code });
         const context = await browser.newContext({
           viewport: { width, height },
           serviceWorkers: 'block',
@@ -213,52 +294,19 @@ try {
                   .at(-1),
               ) > 1,
           );
-          let info = await hostApi.session.getInfo.query({ code: session.code });
-          // The status fanout is asynchronous; wait for the presenter's measured count.
-          for (let i = 0; i < 40 && (info.presenterPage?.count ?? 1) === 1; i++) {
-            await new Promise((resolve) => setTimeout(resolve, 100));
-            info = await hostApi.session.getInfo.query({ code: session.code });
-          }
-          assert.ok(info.presenterPage.count > 1);
+          await page.evaluate(() => document.fonts.ready);
+          let info = await stableProjectionInfo(page, hostApi, session.code);
           if (delayedMedia) {
-            await page.evaluate(() => document.fonts.ready);
-            await page.waitForTimeout(350);
-            const beforeCount = Number(
-              (await page.locator('.session-present__quiz-nav-index').textContent())
-                .split('/')
-                .at(-1),
-            );
+            const beforeCount = info.presenterPage.count;
             assert.equal(
               await page.locator('.projection-pages__page img').count(),
               0,
               'Delayed images start on another page',
             );
             releaseImage();
-            await page.waitForFunction(
-              (count) =>
-                Number(
-                  document
-                    .querySelector('.session-present__quiz-nav-index')
-                    ?.textContent?.split('/')
-                    .at(-1),
-                ) > count,
-              beforeCount,
-            );
-            await page.waitForTimeout(200);
-            info = await hostApi.session.getInfo.query({ code: session.code });
-            assert.ok(
-              info.presenterPage.count > beforeCount,
-              'Hidden late images trigger a fresh page count',
-            );
+            info = await stableProjectionInfo(page, hostApi, session.code, beforeCount);
           }
-          while (info.presenterPage.index > 0)
-            info = {
-              ...info,
-              ...(await hostApi.session.setPresenterSurface.mutate({
-                code: session.code,
-                page: { context: info.presenterPage.context, delta: -1 },
-              })),
-            };
+          assert.equal(info.presenterPage.index, 0);
           const content = [];
           let renderedImages = 0;
           for (let index = 0; index < info.presenterPage.count; index++) {
@@ -401,6 +449,8 @@ try {
               sessionStorage.setItem(`arsnova-host-token:${code}`, hostToken);
             }, compactSession);
             await checkCompactAnswers(page, compactSession, locale, name);
+            if (width === 1920 && height === 1080)
+              await checkImageResult(page, compactSession, name);
           }
           assert.deepEqual(subscriptionErrors, [], 'Authenticated presenter subscriptions');
           console.log(

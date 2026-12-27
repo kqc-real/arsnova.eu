@@ -1238,6 +1238,39 @@ describe('SessionProjectionQuizComponent', () => {
     expect(text).not.toContain('Deutschland');
   });
 
+  it('behält Bilder bei unveränderten Live-Daten und aktualisiert geändertes Markdown', () => {
+    const question = choiceQuestion({
+      text: '### AI image or real photo?\n\n![Roof](/assets/demo/Bettgestell%20auf%20der%20Dachspitze.png)',
+    });
+    question.answers[0]!.text = '![Option](https://example.com/option.png)';
+    fixture.componentRef.setInput('question', question);
+    fixture.componentRef.setInput('status', 'ACTIVE');
+    fixture.detectChanges();
+    const images = () =>
+      Array.from(
+        (fixture.nativeElement as HTMLElement).querySelectorAll<HTMLImageElement>(
+          '.projection-pages__source .markdown-body img',
+        ),
+      );
+    const [roof, option] = images();
+    expect(roof?.alt).toBe('Roof');
+    expect(option?.alt).toBe('Option');
+
+    fixture.componentRef.setInput('question', structuredClone(question));
+    fixture.componentRef.setInput('countdownSeconds', 15);
+    fixture.detectChanges();
+    expect(images()[0]).toBe(roof);
+    expect(images()[1]).toBe(option);
+
+    fixture.componentRef.setInput('question', {
+      ...question,
+      text: '![Tree](https://example.com/tree.png)',
+    });
+    fixture.detectChanges();
+    expect(images()[0]?.alt).toBe('Tree');
+    expect(images()[1]).toBe(option);
+  });
+
   it('zeigt gebündelte Demo-Bilder im Fragetext', () => {
     fixture.componentRef.setInput(
       'question',

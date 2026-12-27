@@ -257,6 +257,17 @@ export function layoutProjection(
 /** Expand distribution matrices into labelled rows; all cells remain readable on narrow projectors. */
 export function prepareProjectionSource(root: HTMLElement): HTMLElement {
   const copy = root.cloneNode(true) as HTMLElement;
+  // WebKit can report 0 × 0 for a freshly cloned image, even after the source has
+  // loaded. Reserve its aspect ratio before measuring any pagination candidate.
+  const selector = '.markdown-body img, .session-projection-quiz__visual img';
+  const sourceImages = root.querySelectorAll<HTMLImageElement>(selector);
+  copy.querySelectorAll<HTMLImageElement>(selector).forEach((image, index) => {
+    const original = sourceImages[index];
+    if (!original?.naturalWidth || !original.naturalHeight) return;
+    image.width = original.naturalWidth;
+    image.height = original.naturalHeight;
+    image.style.setProperty('--projection-image-width', `${original.naturalWidth}px`);
+  });
   copy.querySelectorAll('.distribution-matrix table').forEach((table) => {
     const section = document.createElement('section');
     section.className = 'projection-matrix';
