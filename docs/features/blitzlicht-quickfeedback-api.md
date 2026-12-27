@@ -137,7 +137,7 @@ flowchart LR
   end
 
   subgraph Session["Session-Status"]
-    S1[FINISHED]
+    S1[Globales Ende mit FINISHED und hostEnded]
   end
 
   subgraph Client
@@ -158,7 +158,7 @@ flowchart LR
   C1 --> R1
   R1 --> C2
   R2 -.->|onResults endet / results wirft NOT_FOUND| C3
-  S1 -.->|session.onStatusChanged FINISHED| C4
+  S1 -.->|session.onStatusChanged mit hostEnded| C4
 ```
 
 Eine beendete Runde beendet `onResults` und lässt `results` mit `NOT_FOUND`

@@ -1,7 +1,7 @@
 # Team-Modus (Story 7.1)
 
 > **Zielgruppe:** Product Owner, Entwickler  
-> **Stand:** 2026-05-30 (Abgleich mit `apps/backend/src/routers/session.ts`: `ensureSessionTeams`, Onboarding-Profil, `join`, `buildSessionTeamLeaderboard` / `getTeamLeaderboard`)
+> **Stand 27. Dezember 2026.** [Teilnehmerkreis und Wertung](../diagrams/diagrams.md#teilnahme-und-ergebnisse) · [Raumbeitritt](../../apps/backend/src/lib/participantJoin.ts) · [Abschluss eines Durchlaufs](../../prisma/migrations/20261226200000_quiz_runs/migration.sql)
 
 ## Konzept
 
@@ -67,6 +67,8 @@ classDiagram
   class Vote {
     +String id
     +Int score
+    +Int round
+    +String quizRunId
     +String participantId
     +String sessionId
   }
@@ -74,9 +76,12 @@ classDiagram
   class QuizRun {
     +String id
     +String sessionId
+    +String quizId
     +Int sequence
+    +DateTime endedAt
   }
   class QuizRunParticipant {
+    +String sessionId
     +String quizRunId
     +String participantId
     +String teamId
@@ -89,15 +94,15 @@ classDiagram
   QuizRun "1" --> "*" QuizRunParticipant : Eintritte
   Participant "1" --> "*" QuizRunParticipant : Teilnahme
   QuizRunParticipant "0..1" --> "*" Vote : Laufbezug
-  Session "1" --> "2..8" Team : teams
+  Session "1" --> "*" Team : Teams im Raum
   Session "1" --> "*" Participant : participants
-  Team "1" --> "*" Participant : members
+  Team "0..1" --> "*" Participant : aktuelle Zuordnung
   Participant "1" --> "*" Vote : votes
 ```
 
 Besonderheiten:
 
-- `Team` gehoert immer zu genau einer Session (`@@unique(sessionId, name)`)
+- Ein Raum kann ohne Teams bestehen. Bei aktivem Team-Modus sind zwei bis acht Teams vorgesehen. Jedes Team gehört zu genau einem Raum, sein Name ist dort eindeutig (`@@unique(sessionId, name)`).
 - `Participant.teamId` ist optional (`onDelete: SetNull`). Im [isolierten Vertrag von Phase 0a](../implementation/phase-0a/DURCHLAEUFE.md) hält `QuizRunParticipant` die Teamzuordnung des jeweiligen Durchlaufs fest. Ein Wechsel zu drei Teams oder zum Einzelquiz erhält die Auswertung des früheren Laufs mit zwei Teams.
 - `Team.color` ist eine feste Hex-Farbe aus einer Palette von 8 Farben
 - Eine vorhandene Teamzugehörigkeit erscheint an Q&A-Fragen (`authorTeamName`) und in der Host-Liste »Teilnahmen durchsuchen«
@@ -183,9 +188,9 @@ Beispiel fuer `teamCount = 4`, `teamNames = ['Rot', 'Blau']`:
 ```mermaid
 sequenceDiagram
   accTitle: Automatische Teamwahl beim Beitritt
-  accDescr: Der Server weist beim Raumbeitritt ein Team zu. Im gebundenen Quiz hält er den Teamstand bei Eintritt in den Lauf fest.
+  accDescr: Der Server weist beim Raumbeitritt ein Team zu. Er bestätigt den Quizbeitritt getrennt. Beim Abschluss sichert er den Teamstand.
   actor T as Teilnehmer
-  participant Join as JoinComponent
+  participant Join as Beitritts- und Quizansicht
   participant Router as sessionRouter
   participant DB as PostgreSQL
 
@@ -200,15 +205,18 @@ sequenceDiagram
   Router ->> DB: ensureSessionTeams()
   DB -->> Router: teams nach Name aufsteigend sortiert
 
-  Router ->> Router: participantIndex = bisherige Teilnehmerzahl
+  Router ->> DB: nextParticipantNumber für neuen Raumbeitritt erhöhen
+  DB -->> Router: participantNumber
+  Router ->> Router: participantIndex = participantNumber - 1
   Router ->> Router: teamIndex = participantIndex mod teams.length
   Note right of Router: Kein Ausgleich nach memberCount<br/>Zuweisung teams[teamIndex]
 
   Router ->> DB: participant.create(teamId)
   Router -->> Join: teamId, teamName
   opt Eintritt in gebundenes Quiz
-    Join ->> Router: session.enterQuizRun
-    Router ->> DB: Mitgliedschaft mit Teamstand sichern
+    Join ->> Router: session.enterQuizRun mit Teilnahmenachweis und Durchlauf-ID
+    Router ->> DB: Quizteilnahme einmalig bestätigen
+    Note over Router,DB: Teamstand erst beim Abschluss des Durchlaufs sichern
   end
 
   Join -->> T: Du bist im zugewiesenen Team
@@ -219,9 +227,9 @@ sequenceDiagram
 ```mermaid
 sequenceDiagram
   accTitle: Manuelle Teamwahl beim Beitritt
-  accDescr: Die Person wählt ein verfügbares Team. Der Server prüft die Auswahl und sichert beim Quizbeitritt den zugehörigen Teamstand.
+  accDescr: Die Person wählt ein verfügbares Team. Der Server prüft die Auswahl, bestätigt den Quizbeitritt gesondert und sichert den Teamstand beim Abschluss.
   actor T as Teilnehmer
-  participant Join as JoinComponent
+  participant Join as Beitritts- und Quizansicht
   participant Router as sessionRouter
   participant DB as PostgreSQL
 
@@ -240,8 +248,9 @@ sequenceDiagram
   Router ->> DB: participant.create(teamId)
   Router -->> Join: teamId, teamName
   opt Eintritt in gebundenes Quiz
-    Join ->> Router: session.enterQuizRun
-    Router ->> DB: Mitgliedschaft mit Teamstand sichern
+    Join ->> Router: session.enterQuizRun mit Teilnahmenachweis und Durchlauf-ID
+    Router ->> DB: Quizteilnahme einmalig bestätigen
+    Note over Router,DB: Teamstand erst beim Abschluss des Durchlaufs sichern
   end
 
   Join -->> T: Du bist im gewählten Team
@@ -253,9 +262,10 @@ sequenceDiagram
 flowchart TD
   accTitle: Team nach Beitrittsreihenfolge bestimmen
   accDescr: Der Rest der Division des Teilnehmerindex durch die Teamzahl bestimmt das nächste Team.
-  S(( )) --> INDEX["participantIndex = session._count.participants"]
-  INDEX --> SORT["Teams alphabetisch nach Name sortieren"]
-  SORT --> MOD["teamIndex = participantIndex mod teams.length"]
+  S(( )) --> SORT["Teams nach Namen sortieren"]
+  SORT --> NEXT["Bei neuem Beitritt nächste Nummer im Raum vergeben"]
+  NEXT --> INDEX["participantIndex = participantNumber - 1"]
+  INDEX --> MOD["teamIndex = participantIndex mod teams.length"]
   MOD --> PICK["teams[teamIndex] wählen"]
   PICK --> ASSIGN["participant.create mit teamId"]
   ASSIGN --> E(( ))
@@ -263,7 +273,8 @@ flowchart TD
 
 Dieses Verfahren ergibt eine **Round-Robin-Verteilung in Beitrittsreihenfolge** über die
 **alphabetisch nach `Team.name` sortierte** Teamliste aus `ensureSessionTeams()` (entspricht
-`teamIndex = participantIndex % teams.length` vor dem `participant.create`).
+`teamIndex = (participantNumber - 1) % teams.length` vor dem `participant.create`).
+Bei der Wiederanmeldung bleibt die vergebene Nummer unverändert.
 
 1. Teilnehmer → Index 0, 2. → Index 1, … bei 4 Teams: 5. wieder Team an Position 0 usw.
    Bei gleichmäßigem Join sind die Gruppengrößen annähernd ausgeglichen; es gibt **keine**
@@ -287,9 +298,9 @@ flowchart TD
   MAP["Mitglieder je Team zählen"]
   MAP --> EFFECTIVE["Je Frage mit Abgaben in Runde 2 nur Runde 2 werten"]
   EFFECTIVE --> SUM["Pro effektivem Vote: score dem Team zurechnen"]
-  SUM --> AVG["normalizedScore = rawTotalScore / memberCount<br/>(auf 1 Nachkommastelle)"]
-  AVG --> FILTER["Teams ohne Mitglieder entfernen"]
-  FILTER --> SORT["Sortieren: normalizedScore DESC,<br/>ResponseTime ASC, teamName ASC"]
+  SUM --> FILTER["Teams ohne Mitglieder entfernen"]
+  FILTER --> AVG["normalizedScore = rawTotalScore / memberCount<br/>(auf 1 Nachkommastelle)"]
+  AVG --> SORT["Sortieren: normalizedScore DESC,<br/>ResponseTime ASC, teamName ASC"]
   SORT --> RANK["Rang zuweisen (1-basiert)"]
   RANK --> E
 ```

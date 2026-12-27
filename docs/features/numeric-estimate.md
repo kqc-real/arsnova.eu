@@ -69,6 +69,7 @@ classDiagram
     +Boolean isCorrect
     +Int responseTimeMs
     +String participantId
+    +String quizRunId
   }
 
   Question "1" --> "*" Vote : numeric estimates
@@ -97,7 +98,7 @@ sequenceDiagram
   participant DB as PostgreSQL
 
   opt Raum mit Durchlaufbindung
-    V->>BE: session.enterQuizRun mit Teilnahmenachweis
+    V->>BE: session.enterQuizRun mit Teilnahmenachweis und Durchlauf-ID
   end
   H->>BE: session.nextQuestion
   opt Lesephase
@@ -105,8 +106,9 @@ sequenceDiagram
     H->>BE: session.revealAnswers
   end
   BE-->>V: Eingabeformat ohne Lösung
-  V->>BE: vote.submit mit Zahlenwert für Runde 1
-  BE->>DB: Lauf, Teilnahme, Frage und Runde prüfen und gültigen Wert speichern
+  V->>BE: vote.submit mit Zahlenwert, Runde 1 und ggf. Durchlauf-ID
+  BE->>DB: Teilnahme, Frage, Runde und bei Vertrag 1 auch den Durchlauf prüfen
+  BE->>DB: Gültigen Wert für Runde 1 speichern
   BE-->>H: onHostVoteProgressChanged(HostVoteProgressDTO)
   Note over BE,H: Nur neutraler Fortschritt, kein HostCurrentQuestionDTO pro Vote
 
@@ -115,8 +117,8 @@ sequenceDiagram
     BE-->>V: DISCUSSION
     H->>BE: session.startSecondRound
     BE-->>V: Runde 2 aktiv
-    V->>BE: vote.submit(numericValue, round=2)
-    BE->>DB: Vote getrennt nach Runde speichern
+    V->>BE: vote.submit mit Zahlenwert, Runde 2 und ggf. derselben Durchlauf-ID
+    BE->>DB: Stimme nach erneuter Prüfung getrennt nach Runde speichern
     BE-->>H: HostVoteProgressDTO für Runde 2
   end
 

@@ -4,14 +4,16 @@
 
 Der Raum behält seinen Code. Ein Durchlauf bezeichnet **ein konkretes Quiz in diesem Raum**. Die beiden Abstimmungsrunden bei Peer Instruction gehören zum selben Durchlauf. Q&A und Blitzlicht bleiben Raumkanäle. Die Beispiele für Vertrag 1 gelten für eigene, synchron vom Host gesteuerte Quiz im isolierten Testbetrieb (`OWN/SYNC/HOST`). Bei Vertrag 0 bleiben die bisherigen Raumbezüge maßgeblich.
 
+Zum Nachschlagen dienen das [fachliche Domänenmodell](../../diagrams/architecture-overview.md#fachliches-domänenmodell) und die [drei technischen Modelle](../../diagrams/diagrams.md#durchlaufmodelle).
+
 ## 0a.1 und 0a.2 · Entwurf, Kopie und Sicherung
 
 Editor und Kindvorschau verwenden denselben Entwurf. Die Speicherantwort gilt für den angefragten Speicher, die Quiz-ID und die passende Revision. Eine abgewiesene Speicherung lässt die Eingaben bestehen. Bei Rechteentzug wird der Zugriff gesperrt. Die technische Probe verwendet neben dem lokalen Speicher einen simulierten Adapter. Reale Verlagsarbeitsbereiche folgen später.
 
 ```mermaid
 flowchart TD
-  accTitle: Vom Quizentwurf zur lokalen Sammlung
-  accDescr: Editor und Vorschau teilen den Entwurf. Konflikte erhalten die Eingaben. Kopien bekommen neue IDs, Sicherungen bewahren fachliche IDs ohne private Historienrechte.
+  accTitle: Vom Quizentwurf über die Sammlung zur Live-Kopie
+  accDescr: Editor und Vorschau teilen den Entwurf. Konflikte erhalten die Eingaben. Kopien bekommen neue IDs, Sicherungen bewahren fachliche IDs ohne private Historienrechte. Beim Start erhält die Auswahl eine eigene Live-Kopie.
     Open[Quiz bearbeiten] --> Draft[Gemeinsamer Entwurf für Editor und Vorschau]
     Draft --> Save{Antwort passt zu Speicher und Fassung?}
     Save -->|Ja| Confirm[Bestätigten Stand übernehmen]
@@ -24,6 +26,8 @@ flowchart TD
     Confirm --> Local[(Lokale Sammlung)]
     Remap --> Local
     Strip --> Local
+    Local --> Prepare[Fragen auswählen und Lernziele zuordnen]
+    Prepare -->|Bestätigter Start| Live[Serverseitige Live-Kopie mit eigenen Kennungen]
 ```
 
 Der [Geräteabgleich](../../architecture/quiz-library-sync.md) synchronisiert eine Sammlung. Eine neue Kopie und eine Wiederherstellung haben unterschiedliche Identitätsregeln. Der Nachweis für eine bestehende Historie ist separat geschützt.
@@ -40,8 +44,8 @@ sequenceDiagram
     participant A as App A
     participant DB as PostgreSQL
     participant B as App B
-    H->>A: session.create mit FREE_QUIZ und operationId
-    A->>DB: Startkontext sperren und bestehenden Start prüfen
+    H->>A: session.create mit FREE_QUIZ, Vorgangs-ID und privatem Nachweis
+    A->>DB: Historienkontext sperren und Startquittung prüfen
     alt Neuer zulässiger Start
         A->>DB: Live-Kopie, Raum und Quittung gemeinsam speichern
         A--xH: Antwort geht verloren
@@ -118,7 +122,8 @@ flowchart TD
     Block --> Proof{Unabhängige aktuelle Quelle verfügbar und vollständig?}
     Proof -->|Nein| Deny[Gesperrt lassen]
     Proof -->|Ja| Match[Abschluss, Wertung, Vergabe, Widerruf und Schutz abgleichen]
-    Match --> Verify[Nachbereinigung und Prüfung auf beiden Apps]
+    Match --> Audit[Auch gelöschte Daten, Zugangsrechte und QuizRunAudit abgleichen]
+    Audit --> Verify[Nachbereinigung und Prüfung auf beiden Apps]
     Verify -->|Offener Fall| Deny
     Verify -->|Abgleich erfolgreich| Ready[Geprüften Zielbestand verwenden]
 ```
@@ -133,7 +138,8 @@ flowchart TD
   accDescr: Bei unklarer Freigabe erhalten neue Räume den Altvertrag. Bei Rücknahme bleiben bestehende gebundene Räume auf kompatiblen Apps.
     Request[Raum anlegen oder weiterverwenden] --> New{Neuer Raum?}
     New -->|Nein| Keep[Gespeicherten Vertrag beibehalten]
-    New -->|Ja| Gate{Isolierte Freigabe und kompatible Replikate bestätigt?}
+    New -->|Ja| Control[Freigabe in QuizRunControl prüfen]
+    Control --> Gate{Isolierte Freigabe und kompatible Replikate bestätigt?}
     Gate -->|Nein| Old[Vertrag 0]
     Gate -->|Ja| Bound[Vertrag 1 dauerhaft am Raum]
     Keep --> Route[Passende App-Version verwenden]

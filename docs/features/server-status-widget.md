@@ -417,14 +417,14 @@ stateDiagram-v2
     PAUSED --> QUESTION_OPEN : resumeQuiz nach Lesepause
     PAUSED --> ACTIVE : resumeQuiz nach Abstimmungspause
     ACTIVE --> RESULTS : Auflösung
-    RESULTS --> DISCUSSION : startDiscussion
+    ACTIVE --> DISCUSSION : startDiscussion in Runde 1
     DISCUSSION --> ACTIVE : startSecondRound
     RESULTS --> QUESTION_OPEN : nextQuestion mit Lesephase
     RESULTS --> ACTIVE : nextQuestion ohne Lesephase
   }
 
-  active --> FINISHED : Abschluss oder expiresAt
-  FINISHED --> LOBBY : Zulässiges Anschlussquiz
+  active --> FINISHED : Quizabschluss, Raumende oder expiresAt
+  FINISHED --> LOBBY : Zulässiges Anschlussquiz vor dem Raumende
   FINISHED --> Purged : Nachbereitung und Schutzprüfung abgeschlossen
   Purged --> [*]
 
@@ -434,8 +434,8 @@ stateDiagram-v2
   end note
 
   note right of FINISHED
-    Offenes Q&A kann weiter nutzbar sein.
-    Quizabschluss und Raumbelegung getrennt zählen.
+    Nach Quizabschluss kann Q&A offen bleiben.
+    Nach dem Raumende ist keine Live-Teilnahme möglich.
   end note
 
   note right of Purged
@@ -561,7 +561,7 @@ _Aktivitätsdiagramm_
 flowchart TB
   accTitle: Regelmäßige Bereinigung von Quizdaten
   accDescr: Der Dienst beendet abgelaufene Räume und prüft Durchläufe und Schutz. Anschließend verarbeitet er getrennte Fristen und verwaiste Daten.
-  TIMER[Minütlicher Durchlauf] --> FIN[Abgelaufene Räume mit dem Fristzeitpunkt abschließen]
+  TIMER[Minütliche Bereinigung] --> FIN[Abgelaufene Räume mit dem Fristzeitpunkt abschließen]
   FIN --> RUNS[Gebundene Räume und fällige Durchläufe prüfen]
   RUNS --> CHECK{Schutz oder unklare Zuordnung?}
   CHECK -->|Ja| KEEP[Geschützte Daten erhalten, Unklarheit protokollieren]

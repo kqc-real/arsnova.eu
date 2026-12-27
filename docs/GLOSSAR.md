@@ -8,6 +8,8 @@ Das Glossar erklärt die Begriffe aus der App und ordnet sie den [Datenmodellen]
 
 Bei neuen oder umbenannten Begriffen bitte den Eintrag oder Verweis mitpflegen. Deutsch ist die Quellsprache der App (ADR-0008).
 
+[Fachliches Domänenmodell](diagrams/architecture-overview.md#fachliches-domänenmodell) · [Drei technische Modelle](diagrams/diagrams.md#durchlaufmodelle) · [Ablaufdiagramme](implementation/phase-0a/DURCHLAEUFE.md)
+
 ## Phase 0a im Beispiel
 
 Eine Lehrperson startet Quiz A aus ihrer Sammlung. Danach setzt sie im selben Raum Quiz B ein. **Der Raum behält seinen Code. Jedes Quiz hat einen eigenen Durchlauf.**
@@ -192,7 +194,7 @@ Diese Kürzel tauchen in Doku, Tickets, Reviews, Commits und im technischen Gesp
 
 ## Domänenmodell (PostgreSQL / Prisma)
 
-**Single Source of Truth:** [`prisma/schema.prisma`](../prisma/schema.prisma). Kurzreferenz: [Handbuch § 5](architecture/handbook.md). Diagramm-Überblick: [diagrams.md](diagrams/diagrams.md) (erDiagram).
+Maßgeblich ist [`prisma/schema.prisma`](../prisma/schema.prisma). Die [Diagrammsammlung](diagrams/diagrams.md#3-datenbank-schema-postgresql--prisma) und die [Architekturübersicht](diagrams/architecture-overview.md#datenbank-schema-übersicht) zeigen die folgenden Modelle und ihre Beziehungen. [Handbuch, Abschnitt 5](architecture/handbook.md#5-datenmodell-single-source-of-truth)
 
 | Alltag / UI                       | Prisma-Modell              | Kurz                                                                                                                               |
 | --------------------------------- | -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |

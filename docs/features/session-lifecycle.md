@@ -5,19 +5,28 @@
 ```mermaid
 stateDiagram-v2
   accTitle: Raumende, Anschlussquiz und Nachbereitung
-  accDescr: Nach dem Quiz kann Q&A innerhalb der Frist offen bleiben. Ein zulässiges Anschlussquiz beginnt einen neuen Lauf. Geschützte Daten bleiben bis zur Freigabe erhalten.
+  accDescr: Nach dem Quiz kann Q&A innerhalb der Frist offen bleiben. Ein zulässiges Anschlussquiz beginnt im gebundenen Raum einen neuen Durchlauf. Geschützte Daten bleiben bis zur Freigabe erhalten.
     [*] --> LOBBY: session.create
-    LOBBY --> ACTIVE: Quiz oder Kanal starten
-    ACTIVE --> FINISHED: Abschluss oder absolute Frist
-    FINISHED --> QaNachEnde: Q&A offen und Fristen gültig
-    FINISHED --> LOBBY: Zulässiges Anschlussquiz vor expiresAt
-    QaNachEnde --> LOBBY: Zulässiges Anschlussquiz vor expiresAt
+    LOBBY --> QUESTION_OPEN: Erste Frage mit Lesephase
+    LOBBY --> ACTIVE: Erste Frage ohne Lesephase
+    QUESTION_OPEN --> ACTIVE: Antworten freigeben
+    ACTIVE --> RESULTS: Auflösung
+    RESULTS --> FINISHED: Quizabschluss nach der letzten Frage
+    LOBBY --> FINISHED: Raumende ohne laufende Frage
+    state "Offene Raumkanäle" as OffeneKanaele
+    FINISHED --> OffeneKanaele: Weitere Kanäle offen und Fristen gültig
+    FINISHED --> LOBBY: Zulässiges Anschlussquiz vor dem Raumende
+    OffeneKanaele --> LOBBY: Zulässiges Anschlussquiz vor dem Raumende
     FINISHED --> Retention: Keine Live-Kanäle mehr
-    QaNachEnde --> Retention: Kanalende oder expiresAt
+    OffeneKanaele --> Retention: Letzter Kanal schließt oder Raum endet
+    state "Nachbereitung" as Retention
+    state "Löschschutz" as Geschuetzt
     Retention --> Geschuetzt: Schutz aktiv
     Geschuetzt --> Retention: Freigabe oder Ablauf
     Retention --> [*]: Fällige Daten bereinigt
     note right of FINISHED
+        Auch ein globales Ende oder Fristablauf
+        kann die Live-Teilnahme jederzeit beenden.
         Bei Vertrag 1 behält jeder abgeschlossene
         Lauf sein eigenes Ende und seine Frist.
     end note

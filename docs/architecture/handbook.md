@@ -127,7 +127,9 @@ Wir dokumentieren jede signifikante Änderung an der Architektur, neue Bibliothe
 
 ## 5. Datenmodell (Single Source of Truth)
 
-Unser relationales Datenmodell für flüchtige Live-Sessions, Quiz-Session-Kopien, Teilnehmende, Votes, Bonus-Token, Q&A, Session-Kanäle wie Blitzlicht, Session-Feedback, **Produktfeedback** (Epic 12, ohne Session-/Personen-FKs) sowie **MOTD** (Meldungen, Vorlagen, Locale-Texte, Interaktionszähler, Audit) und Plattformstatistiken (**`PlatformStatistic`**, **`DailyStatistic`**) wird zentral über Prisma verwaltet. Das aktuelle Schema findet sich in `prisma/schema.prisma`. Die Abschnitte 3.1 bis 3.4 der [Diagrammsammlung](../diagrams/diagrams.md) zeigen Auszüge.
+Das [Prisma-Schema](../../prisma/schema.prisma) beschreibt Räume, Live-Kopien, Durchläufe, Teilnahmen und Stimmen sowie Bonus-Codes, Quizbewertungen, Q&A und die Kanaleinstellungen. Die laufende Blitzlichtrunde liegt in Redis. Produktfeedback, Startseitenmeldungen und Plattformstatistiken haben in Prisma eigene Modelle.
+
+Das [fachliche Domänenmodell](../diagrams/architecture-overview.md#fachliches-domänenmodell) erklärt die Produktbegriffe. Die Abschnitte 3.1 bis 3.7 der [Diagrammsammlung](../diagrams/diagrams.md#3-datenbank-schema-postgresql--prisma) zeigen die zugehörigen Datenmodelle, darunter [Lernziele, Teilnahmen und Löschschutz](../diagrams/diagrams.md#durchlaufmodelle).
 
 Der [Durchlaufvertrag der Phase 0a](../implementation/phase-0a/DURCHLAEUFE.md) unterscheidet den Raum (`Session`) mit seinen Teilnehmenden (`Participant`) vom Live-Quiz (`QuizRun`) mit bestätigten Eintritten (`QuizRunParticipant`). Die Zuweisung erfolgt bei der Raumanlage. Nur der kontrollierte Testaufbau vergibt Vertrag 1. Beim Rückfall bleiben bereits gebundene Räume auf kompatible App-Versionen angewiesen. Die [ER-Diagramme](../diagrams/diagrams.md#3-datenbank-schema-postgresql--prisma) zeigen die fachlichen Beziehungen. Schutz und Aufbewahrung beschreibt der [Lebenszyklus](../features/session-lifecycle.md#isolierte-durchläufe-der-phase-0a).
 

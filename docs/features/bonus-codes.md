@@ -43,14 +43,14 @@ sequenceDiagram
   Dozent ->> BE: Quiz abschließen
   alt Gebundener Durchlauf
     BE ->> DB: Lauf unter Sperre beenden
-    DB ->> DB: Effektive Stimmen je Frage und Rang festhalten
+    DB ->> DB: Wertung aus wirksamen Stimmen festhalten
     DB ->> DB: OPEN einmalig zu ISSUED oder NONE
   else Altvertrag
     BE ->> BE: generateBonusTokens für die Session
   end
-  Dozent ->> BE: session.getBonusTokens mit Host-Nachweis
+  Dozent ->> BE: session.getBonusTokens mit Host-Nachweis und ggf. Durchlauf-ID
   BE -->> Dozent: Berechtigte Liste
-  Teilnehmer ->> BE: session.getPersonalResult mit Teilnahmenachweis
+  Teilnehmer ->> BE: session.getPersonalResult mit Teilnahmenachweis und ggf. Durchlauf-ID
   BE -->> Teilnehmer: totalScore, rank, bonusToken oder null
 ```
 
@@ -66,8 +66,8 @@ flowchart TD
   DUP -->|Nein| STOP[Entscheidung beibehalten]
   DUP -->|Ja| LOAD["Laufteilnahmen und Stimmen laden"]
   LOAD --> EFFECTIVE["Je Frage Runde 2 bei vorhandenen Abgaben, sonst Runde 1"]
-  EFFECTIVE --> AGG["Pro Teilnehmer summieren: totalScore, totalResponseTimeMs"]
-  AGG --> SORT["Sortieren: Score absteigend, bei Gleichstand Antwortzeit aufsteigend"]
+  EFFECTIVE --> AGG["Punkte der wirksamen Stimmen summieren<br/>Zeit nur für wirksame Stimmen mit Punkten in Runde 1"]
+  AGG --> SORT["Punkte absteigend, dann Zeit und Teilnahme-ID aufsteigend"]
   SORT --> CHECK{"Bonus aktiv und letzte Frage erreicht?"}
   CHECK -->|Nein| NONE["NONE festschreiben"]
   CHECK -->|Ja| FILTER{"Positive Punktzahl vorhanden?"}
@@ -127,10 +127,14 @@ classDiagram
 
   class QuizRun {
     +String id
+    +String sessionId
+    +String quizId
     +String awardState
     +DateTime endedAt
   }
   class BonusToken {
+    +String sessionId
+    +String participantId
     +String quizRunId
     +DateTime revokedAt
     +String id
@@ -167,13 +171,13 @@ stateDiagram-v2
   accDescr: Nach dem Abschluss erscheint ein Code bei berechtigter Vergabe. Andere Personen sehen keinen Bonusbereich.
   direction LR
 
-  [*] --> SessionLäuft
-    SessionLäuft --> Ergebnis : Lauf oder Session abgeschlossen
+  [*] --> QuizLäuft
+  QuizLäuft --> Ergebnis : Quiz abgeschlossen
 
   state Ergebnis {
     [*] --> Prüfen
         Prüfen --> CodeAnzeigen : Berechtigt und Code gültig
-        Prüfen --> KeinCode : Keine Vergabe oder widerrufen
+        Prüfen --> KeinCode : Keine Vergabe, kein Zugriff oder Widerruf
   }
 
   note right of CodeAnzeigen
@@ -184,14 +188,14 @@ stateDiagram-v2
 
 Teilnehmende sehen auf der Ergebnis-Seite:
 
-- **Falls in Top X:** Ihren persönlichen BNS-Code mit Kopieren-Button
-- **Falls nicht in Top X:** Keinen Bonus-Bereich
+- Bei gültigem Zugang und erfolgter Vergabe den eigenen, weiterhin gültigen BNS-Code zum Kopieren.
+- Ohne Berechtigung oder gültigen Code entfällt der Bonusbereich.
 - **Hinweistext:** "Sende diesen Code per E-Mail an deinen Dozenten, um Bonuspunkte
   zu erhalten. Deine Anonymität bleibt gewahrt, solange du den Code nicht einreichst."
 
 ### Dozenten-Sicht
 
-Der Dozent sieht nach Session-Ende eine Tabelle aller Bonus-Codes:
+Nach dem Quizabschluss sieht der berechtigte Host innerhalb der Frist die gültigen Bonus-Codes des betreffenden Durchlaufs.
 
 | Spalte   | Inhalt                                  |
 | -------- | --------------------------------------- |
@@ -215,14 +219,11 @@ stateDiagram-v2
     [*] --> OPEN : Gebundener Lauf
     OPEN --> NONE : Abschluss ohne Vergabe
     OPEN --> ISSUED : Abschluss mit Vergabe
-    ISSUED --> Verfügbar : Berechtigt und innerhalb der Frist
-    Verfügbar --> Gesperrt : Widerruf oder Fristende
-    ISSUED --> Gesperrt : Zugriff entzogen
-    Gesperrt --> [*] : Bereinigung nach Schutzprüfung
+    ISSUED --> [*]
     NONE --> [*]
     note right of ISSUED
-        Der Vergabestatus bleibt endgültig,
-        auch wenn der letzte Code entfällt.
+        Widerruf oder Fristende sperren den Abruf.
+        Die Vergabe bleibt endgültig.
     end note
 ```
 
@@ -260,7 +261,7 @@ sequenceDiagram
 > **Studentin kennt:** eigenen Score.
 > **Niemand kennt:** reale Identität der Teilnehmenden.
 
-### Phase 2 – Session beendet
+### Phase 2 – Quiz abgeschlossen
 
 ```mermaid
 sequenceDiagram
