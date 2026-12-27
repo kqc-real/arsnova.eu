@@ -137,7 +137,8 @@ await withApps(
           Math.ceil(performance.now() - began),
           'ms',
         );
-        assert.equal(failures.length, 0, label + ' ' + (failures[0]?.reason.data?.code ?? ''));
+        const failure = failures[0]?.reason.data;
+        assert.equal(failures.length, 0, [label, failure?.path, failure?.code].join(' '));
         return results.map((r) => r.value);
       }
       const scores = await wave('RESULTS mit Eintritt, Frage und Scorecard', async (c, person) => {
@@ -146,6 +147,11 @@ await withApps(
         const q = await c.session.getCurrentQuestionForStudent.query(input);
         assert.equal(q.quizRunId, room.quizRunId);
         return c.session.getPersonalScorecard.query({ ...input, questionIndex: q.order, round: 1 });
+      });
+      await wave('Erneuter Eintritt nach RESULTS', async (c, person) => {
+        const seat = await enter(c, room, person);
+        assert.equal(seat.quizRunId, room.quizRunId);
+        assert.ok(seat.startedAt);
       });
       await wave('Gleichzeitige Scorecards', (c, person) =>
         c.session.getPersonalScorecard.query({

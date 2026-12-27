@@ -32,8 +32,35 @@ export async function enterQuizRun(ctx: Context, input: z.infer<typeof QuizRunEn
   const token = extractParticipantCapability(ctx);
   if (!token) throw new TRPCError({ code: 'UNAUTHORIZED' });
   const { participantId, quizRunId } = input;
+  const code = input.code.toUpperCase();
+  const proof = hashCapability(token);
+  // A refresh after RESULTS must not enqueue hundreds of redundant upserts.
+  // Read the active binding, credential and existing receipt in one snapshot.
+  // A missing entry or first start still needs the locked transition below.
+  const [existing] = await prisma.$queryRaw<
+    {
+      status: string;
+      endedAt: Date | null;
+      expiresAt: Date;
+      joinedAt: Date;
+      startedAt: Date | null;
+      completedAt: Date | null;
+    }[]
+  >`
+    SELECT s.status, s."endedAt", s."expiresAt", m."joinedAt", m."startedAt", m."completedAt"
+      FROM "QuizRunParticipant" m
+      JOIN "Session" s ON s.id=m."sessionId" AND s."quizRunId"=m."quizRunId"
+      JOIN "QuizRun" r ON r.id=m."quizRunId" AND r."sessionId"=s.id
+      JOIN "Participant" p ON p.id=m."participantId" AND p."sessionId"=s.id
+     WHERE s.code=${code} AND s."quizRunContract"=1 AND r.id=${quizRunId} AND r."endedAt" IS NULL
+       AND m."participantId"=${participantId} AND p."rejoinCapabilityHash"=${proof}
+  `;
+  if (existing) {
+    assertSessionEffectivelyActive(existing, new Date());
+    if (existing.startedAt || (existing.status !== 'ACTIVE' && existing.status !== 'QUESTION_OPEN'))
+      return entryReceipt(quizRunId, existing);
+  }
   return prisma.$transaction(async (tx) => {
-    const code = input.code.toUpperCase();
     await tx.$executeRaw`SELECT id FROM "Session" WHERE code=${code} FOR SHARE`;
     const room = await tx.session.findUnique({
       where: { code },
@@ -51,7 +78,7 @@ export async function enterQuizRun(ctx: Context, input: z.infer<typeof QuizRunEn
     assertRunBinding(room.quizRunId, quizRunId);
     assertSessionEffectivelyActive(room, new Date());
     const participant = await tx.participant.findFirst({
-      where: { sessionId: room.id, id: participantId, rejoinCapabilityHash: hashCapability(token) },
+      where: { sessionId: room.id, id: participantId, rejoinCapabilityHash: proof },
       select: { id: true },
     });
     if (!participant) throw new TRPCError({ code: 'UNAUTHORIZED' });
@@ -65,13 +92,24 @@ export async function enterQuizRun(ctx: Context, input: z.infer<typeof QuizRunEn
       "startedAt"=COALESCE("QuizRunParticipant"."startedAt",CASE WHEN ${working} THEN GREATEST("QuizRunParticipant"."joinedAt",CURRENT_TIMESTAMP) END)
     RETURNING "joinedAt","startedAt","completedAt"`;
     if (!entry) throw runConflict();
-    return {
-      quizRunId,
-      joinedAt: entry.joinedAt.toISOString(),
-      startedAt: entry.startedAt?.toISOString() ?? null,
-      completedAt: entry.completedAt?.toISOString() ?? null,
-    };
+    return entryReceipt(quizRunId, entry);
   });
+}
+
+function entryReceipt(
+  quizRunId: string,
+  entry: {
+    joinedAt: Date;
+    startedAt: Date | null;
+    completedAt: Date | null;
+  },
+) {
+  return {
+    quizRunId,
+    joinedAt: entry.joinedAt.toISOString(),
+    startedAt: entry.startedAt?.toISOString() ?? null,
+    completedAt: entry.completedAt?.toISOString() ?? null,
+  };
 }
 
 // Test-only admission is decided by PostgreSQL under a control row lock.

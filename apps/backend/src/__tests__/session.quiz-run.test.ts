@@ -12,7 +12,10 @@ const tx = vi.hoisted(() => ({
   session: { findUnique: vi.fn() },
   participant: { findFirst: vi.fn() },
 }));
-vi.mock('../db', () => ({ prisma: { $transaction: (fn: (db: typeof tx) => unknown) => fn(tx) } }));
+const refresh = vi.hoisted(() => vi.fn(async (..._args: unknown[]): Promise<unknown[]> => []));
+vi.mock('../db', () => ({
+  prisma: { $queryRaw: refresh, $transaction: (fn: (db: typeof tx) => unknown) => fn(tx) },
+}));
 const token = randomUUID();
 const req = new IncomingMessage(new Socket());
 req.headers['x-participant-capability'] = token;
@@ -74,6 +77,42 @@ describe('Bestätigter Eintritt', () => {
       expect(tx.$queryRaw).not.toHaveBeenCalled();
     },
   );
+  it('liest einen bestätigten Wiedereintritt in RESULTS ohne Schreibtransaktion', async () => {
+    const joinedAt = new Date();
+    const entry = {
+      ...room,
+      status: 'RESULTS',
+      joinedAt,
+      startedAt: joinedAt,
+      completedAt: joinedAt,
+    };
+    refresh.mockResolvedValueOnce([entry]);
+    tx.$executeRaw.mockClear();
+    tx.$queryRaw.mockClear();
+    const receipt = await caller.enterQuizRun(input);
+    expect(receipt.completedAt).toBe(joinedAt.toISOString());
+    expect(refresh.mock.calls.at(-1)?.slice(1)).toEqual([
+      input.code,
+      input.quizRunId,
+      input.participantId,
+      hashCapability(token),
+    ]);
+    expect(tx.$executeRaw).not.toHaveBeenCalled();
+    expect(tx.$queryRaw).not.toHaveBeenCalled();
+    refresh.mockResolvedValueOnce([{ ...entry, expiresAt: new Date(0) }]);
+    await expect(caller.enterQuizRun(input)).rejects.toMatchObject({ code: 'BAD_REQUEST' });
+  });
+
+  it('schreibt den ersten Arbeitsbeginn auch bei schon bestätigtem Eintritt', async () => {
+    const joinedAt = new Date();
+    const active = { ...room, status: 'ACTIVE' };
+    refresh.mockResolvedValueOnce([{ ...active, joinedAt, startedAt: null, completedAt: null }]);
+    tx.session.findUnique.mockResolvedValue(active);
+    tx.participant.findFirst.mockResolvedValue({ id: input.participantId });
+    tx.$queryRaw.mockResolvedValueOnce([{ joinedAt, startedAt: joinedAt, completedAt: null }]);
+    expect((await caller.enterQuizRun(input)).startedAt).toBe(joinedAt.toISOString());
+  });
+
   it('verweigert den Eintritt nach Wechsel und Abschluss', async () => {
     for (const stale of [
       { ...room, quizRunId: randomUUID() },
