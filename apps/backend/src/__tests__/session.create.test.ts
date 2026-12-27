@@ -612,7 +612,7 @@ describe('session.create (Story 2.1a)', () => {
         upload: {
           name: 'Wolken',
           sourceQuizId: QUIZ_ID,
-          historyScopeId: QUIZ_ID,
+          historyScopeId: crypto.randomUUID(),
           showLeaderboard: true,
           allowCustomNicknames: true,
           enableSoundEffects: false,

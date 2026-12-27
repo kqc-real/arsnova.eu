@@ -659,6 +659,7 @@ const quizStoreMock = {
             }
           : null,
   ),
+  upgradeHistoryScope: vi.fn(async (id: string) => id),
   getUploadPayload: vi.fn(),
   takeUploadLearningObjectiveWarning: vi.fn(() => null),
   setLastServerUploadAccess: vi.fn(),
@@ -4605,6 +4606,125 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
       expect(heading?.textContent?.trim()).toBe('Session beendet');
       expect(document.activeElement).toBe(heading);
       fixture.destroy();
+    },
+  );
+
+  it.each([true, false])(
+    'T120 ignoriert verspäteten Freitext aus A nach Wechsel zu B, Erfolg %s',
+    async (success) => {
+      const fixture = setup();
+      const component = fixture.componentInstance;
+      const refresh = () =>
+        (component as unknown as { refreshLiveFreetext(): Promise<unknown> }).refreshLiveFreetext();
+      const previous = {
+        ...(await getInfoQueryMock()),
+        quizRunId: '21111111-1111-4111-8111-111111111111',
+        quizRunSequence: 1,
+      };
+      const next = {
+        ...previous,
+        quizRunId: '31111111-1111-4111-8111-111111111111',
+        quizRunSequence: 2,
+      };
+      let deliver!: () => void;
+      getLiveFreetextQueryMock
+        .mockImplementationOnce(
+          () =>
+            new Promise((resolve, reject) => {
+              deliver = () =>
+                success
+                  ? resolve({
+                      quizRunId: previous.quizRunId,
+                      questionType: 'FREETEXT',
+                      questionId: 'A',
+                      questionText: 'A',
+                      responses: ['A'],
+                    })
+                  : reject(new Error('Verspätet'));
+            }),
+        )
+        .mockResolvedValueOnce({
+          quizRunId: next.quizRunId,
+          questionType: 'FREETEXT',
+          questionId: 'B',
+          questionText: 'B',
+          responses: ['B'],
+        });
+      component.session.set(previous);
+      const late = refresh();
+      component.session.set(next);
+      await refresh();
+      expect(component.freetextResponses()).toEqual(['B']);
+      deliver();
+      await late;
+      expect(component.freetextResponses()).toEqual(['B']);
+      fixture.destroy();
+    },
+  );
+
+  it.each(['WS', 'HTTP'])(
+    'T120/T122 wechselt Frage, Fortschritt und Bewertung genau einmal bei %s zuerst',
+    async (first) => {
+      const original = {
+        ...defaultSession,
+        status: 'RESULTS',
+        quizRunId: '21111111-1111-4111-8111-111111111111',
+        quizRunSequence: 1,
+        enableSessionFeedback: true,
+      } as SessionInfoDTO;
+      const next = {
+        ...original,
+        status: 'LOBBY',
+        quizRunId: '31111111-1111-4111-8111-111111111111',
+        quizRunSequence: 2,
+        currentQuestion: null,
+      } as SessionInfoDTO;
+      getInfoQueryMock.mockResolvedValue(original);
+      const fixture = setup();
+      const host = fixture.componentInstance as unknown as SpecAccess<
+        SessionHostComponent,
+        { reloadSessionInfo(): Promise<SessionInfoDTO> }
+      >;
+      try {
+        fixture.detectChanges();
+        await fixture.whenStable();
+        await vi.waitUntil(() => onStatusChangedSubscribeMock.mock.calls.length > 0);
+        const event = onStatusChangedSubscribeMock.mock.calls.at(-1)![1] as unknown as {
+          onData(data: SessionInfoDTO): void;
+        };
+        getSessionFeedbackSummaryQueryMock.mockResolvedValue({
+          totalResponses: 1,
+          overallAverage: 4,
+        });
+        host.session.set({ ...original, status: 'FINISHED' });
+        await host.loadFeedbackSummary();
+        expect(host.feedbackSummary()?.totalResponses).toBe(1);
+        const old = onCurrentQuestionForHostChangedSubscribeMock.mock.calls.at(
+          -1,
+        )![1] as unknown as { onError(e: Error): void };
+        getInfoQueryMock.mockResolvedValue(next);
+        getSessionFeedbackSummaryQueryMock.mockResolvedValue({ totalResponses: 0 });
+        if (first === 'HTTP') await host.reloadSessionInfo();
+        event.onData(next);
+        await fixture.whenStable();
+        await host.reloadSessionInfo();
+        expect(host.session()?.quizRunId).toBe(next.quizRunId);
+        old.onError(new Error('Verspätet'));
+        expect(host.feedbackSummary()).toBeNull();
+        host.session.set({ ...next, status: 'FINISHED' });
+        await host.loadFeedbackSummary();
+        expect(host.feedbackSummary()).toBeNull();
+        for (const sub of [
+          onCurrentQuestionForHostChangedSubscribeMock,
+          onHostVoteProgressChangedSubscribeMock,
+        ]) {
+          expect(
+            sub.mock.calls.map(([input]) => (input as { quizRunId: string }).quizRunId),
+          ).toEqual([original.quizRunId, next.quizRunId]);
+        }
+      } finally {
+        fixture.destroy();
+      }
     },
   );
 

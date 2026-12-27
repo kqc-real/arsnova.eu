@@ -151,6 +151,7 @@ describe('QuizListComponent', () => {
     deleteQuiz: vi.fn(),
     deleteQuizzes: vi.fn(),
     exportQuiz: vi.fn(),
+    upgradeHistoryScope: vi.fn(async (id: string) => id),
     getUploadPayload: vi.fn(),
     takeUploadLearningObjectiveWarning: vi.fn(),
     importQuiz: vi.fn(),
@@ -1952,7 +1953,7 @@ describe('QuizListComponent', () => {
       expect(bindQuizHistoryScopeMutationMock).toHaveBeenCalledWith({
         quizId: '11111111-1111-4111-8111-111111111111',
         accessProof: legacyAccessProof,
-        historyScopeId: 'e31fef3f-f7b1-4705-a739-28c8ec4486bf',
+        historyScopeId: expect.not.stringMatching(/^e31fef3f-f7b1-4705-a739-28c8ec4486bf$/),
       });
     });
 
@@ -2511,7 +2512,7 @@ Viel Erfolg beim Import.`);
     expect(bindQuizHistoryScopeMutationMock).toHaveBeenCalledWith({
       quizId: '11111111-1111-4111-8111-111111111111',
       accessProof: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
-      historyScopeId: 'e31fef3f-f7b1-4705-a739-28c8ec4486bf',
+      historyScopeId: expect.not.stringMatching(/^e31fef3f-f7b1-4705-a739-28c8ec4486bf$/),
     });
     expect(mockStore.setLastServerQuizAccessProof).toHaveBeenCalledWith(
       'e31fef3f-f7b1-4705-a739-28c8ec4486bf',

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { setTimeout as delay } from 'node:timers/promises';
 import { randomUUID } from 'node:crypto';
 import { createPublicWsTrpc, createHostWsTrpc } from '../load/lib/trpc-runtime.mjs';
-import { ref, row, reject, member, finish } from './run-helpers.mjs';
+import { ref, row, reject, member, finish, openQa } from './run-helpers.mjs';
 import { lab, measure, pair, prepare, sweep, denied, expire, state } from './retention-helpers.mjs';
 await lab(async (ctx) => {
   const { db, client, admin, apps } = ctx;
@@ -242,4 +242,40 @@ await lab(async (ctx) => {
   console.log(
     'T106 unklare Trennung, Zugriff gesperrt, destruktiver Schritt zurückgerollt, Klärung auditiert',
   );
+
+  const [unresolved, due] = [await pair(ctx), await pair(ctx)]
+    .map((value) => value.A)
+    .sort((a, b) => a.sessionId.localeCompare(b.sessionId));
+  await expire(db, unresolved);
+  await expire(db, due);
+  await db.query(`UPDATE "QuizRun" SET origin='AMBIGUOUS' WHERE id=$1`, [unresolved.quizRunId]);
+  sweep();
+  assert.ok(await state(db, unresolved));
+  assert.equal(await state(db, due), undefined);
+  await db.query(`UPDATE "QuizRun" SET origin='OWN' WHERE id=$1`, [unresolved.quizRunId]);
+  sweep();
+  assert.equal(await state(db, unresolved), undefined);
+  console.log('T54 · Unklare Fälle blockieren keinen anderen Raum');
+
+  // Simulate process loss after revocation, before the physical deletion.
+  const bare = await client(0).session.create.mutate({ type: 'QUIZ' });
+  await openQa(client(0, bare.hostToken), bare.code);
+  await db.query(`CREATE FUNCTION phase0a_pause_delete() RETURNS trigger LANGUAGE plpgsql AS $$
+    BEGIN RAISE EXCEPTION 'synthetic deletion interruption'; END $$;
+    CREATE TRIGGER phase0a_pause BEFORE DELETE ON "Session" FOR EACH ROW EXECUTE FUNCTION phase0a_pause_delete()`);
+  try {
+    await reject(remove(bare), 'INTERNAL_SERVER_ERROR');
+  } finally {
+    await db.query('DROP TRIGGER phase0a_pause ON "Session"; DROP FUNCTION phase0a_pause_delete()');
+  }
+  const pending = await row(
+    db,
+    'SELECT "quizRunId", "deletionRequestedAt", "accessRevokedAt" FROM "Session" WHERE id=$1',
+    [bare.sessionId],
+  );
+  assert.ok(!pending.quizRunId && pending.deletionRequestedAt && pending.accessRevokedAt);
+  sweep();
+  sweep();
+  assert.equal(await row(db, 'SELECT id FROM "Session" WHERE id=$1', [bare.sessionId]), undefined);
+  console.log('T123 · Q&A-Raum ohne Lauf nach unterbrochener Löschung bereinigt');
 });

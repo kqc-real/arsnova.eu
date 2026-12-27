@@ -15,7 +15,8 @@ model Quiz {
   id                         String                       @id @default(uuid())
   /// Stable local quiz identity for source-aware session projection; never a capability.
   sourceQuizId               String?                      @db.Uuid
-  historyScopeId             String?                      @db.Uuid // Stabile Quiz-Identität über mehrere Upload-Kopien hinweg
+  historyScopeId             String?                      @db.Uuid // Private Historien-Capability
+  legacyHistoryScopeId       String?                      @db.Uuid // Nur für die Migration eines vorhandenen Nachweispaars
   name                       String
   description                String?
   motifImageUrl              String? // HTTPS-URL, optionales Motivbild (Host, Quiz-Kanal)

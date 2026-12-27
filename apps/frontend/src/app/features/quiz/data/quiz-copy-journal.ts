@@ -22,11 +22,32 @@ export function copyStorageError(): Error {
  */
 export class QuizCopyJournal {
   readonly prefix: string;
+  readonly deletionPrefix: string;
   constructor(roomId: string) {
     this.prefix = COPY_KEY + roomId + ':';
+    this.deletionPrefix = DELETED_COPY + roomId + ':';
   }
 
-  read(): { pending: Set<string>; committed: Map<string, QuizCopy> } {
+  // A single write records a complete deletion, even before IndexedDB is ready.
+  markDeleted(ids: ReadonlySet<string>): void {
+    if (ids.size)
+      localStorage.setItem(this.deletionPrefix + crypto.randomUUID(), JSON.stringify([...ids]));
+  }
+
+  deletions(): Map<string, string[]> {
+    const batches = new Map<string, string[]>();
+    for (let i = 0; i < localStorage.length; i++) {
+      const key = localStorage.key(i);
+      if (!key?.startsWith(this.deletionPrefix)) continue;
+      const value: unknown = JSON.parse(localStorage.getItem(key) ?? 'null');
+      if (!Array.isArray(value) || !value.every((id) => typeof id === 'string'))
+        throw copyStorageError();
+      batches.set(key, value);
+    }
+    return batches;
+  }
+
+  read(): { pending: Set<string>; deleted: Set<string>; committed: Map<string, QuizCopy> } {
     const pending = new Set<string>();
     const committed = new Map<string, QuizCopy>();
     for (let index = 0; index < localStorage.length; index++) {
@@ -42,7 +63,14 @@ export class QuizCopyJournal {
         else pending.add(id);
       }
     }
-    return { pending, committed };
+    const deleted = new Set<string>();
+    for (const batch of this.deletions().values())
+      for (const id of batch) {
+        deleted.add(id);
+        pending.add(id);
+        committed.delete(id);
+      }
+    return { pending, deleted, committed };
   }
 
   /** Prune only acknowledged records, or those explicitly deleted by their owner. */

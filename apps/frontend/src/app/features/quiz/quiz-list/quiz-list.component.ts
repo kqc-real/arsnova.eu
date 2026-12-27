@@ -1522,6 +1522,8 @@ export class QuizListComponent implements OnInit {
       if (resumed) {
         return;
       }
+      await this.quizStore.upgradeHistoryScope(options.quizId);
+      if (this.destroyRef.destroyed) return;
       let payload = this.quizStore.getUploadPayload(options.quizId);
       const learningObjectiveWarning = this.quizStore.takeUploadLearningObjectiveWarning();
       if (learningObjectiveWarning) {
@@ -1576,6 +1578,13 @@ export class QuizListComponent implements OnInit {
       quiz.lastServerQuizAccessProof &&
       QUIZ_HISTORY_SCOPE_ID_PATTERN.test(quiz.lastServerQuizAccessProof)
     ) {
+      if (quiz.lastServerQuizAccessProof === quiz.id) {
+        try {
+          return await this.quizStore.upgradeHistoryScope(quiz.id);
+        } catch {
+          return null;
+        }
+      }
       return quiz.lastServerQuizAccessProof;
     }
 
@@ -1628,7 +1637,7 @@ export class QuizListComponent implements OnInit {
       const result = await trpc.session.bindQuizHistoryScope.mutate({
         quizId: quiz.lastServerQuizId,
         accessProof,
-        historyScopeId: quiz.id,
+        historyScopeId: crypto.randomUUID(),
       });
       this.quizStore.setLastServerQuizAccessProof(quiz.id, result.accessProof);
       return result.accessProof;

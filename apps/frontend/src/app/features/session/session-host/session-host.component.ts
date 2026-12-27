@@ -1447,7 +1447,7 @@ export class SessionHostComponent implements OnInit, OnDestroy {
     this.learningDebriefEnabled() &&
     !this.hostAccessRevoked() &&
     !this.sessionUnavailable()
-      ? (this.session()?.id ?? null)
+      ? (this.session()?.quizRunId ?? this.session()?.id ?? null)
       : null,
   );
   readonly learningOverview = signal<SessionLearningOverviewDTO | null>(null);
@@ -5446,7 +5446,9 @@ export class SessionHostComponent implements OnInit, OnDestroy {
       const question = update ? update.currentQuestion : session?.currentQuestion;
       const round = update?.currentRound ?? session?.currentRound ?? 1;
       const scope =
-        status === 'FINISHED' ? `${session?.id}:finished` : `${session?.id}:${question}:${round}`;
+        status === 'FINISHED'
+          ? `${session?.quizRunId ?? session?.id}:finished`
+          : `${session?.quizRunId ?? session?.id}:${question}:${round}`;
       if (scope !== leaderboardScope) {
         leaderboardScope = scope;
         this.leaderboard.set([]);
@@ -6723,6 +6725,30 @@ export class SessionHostComponent implements OnInit, OnDestroy {
     }
   }
 
+  /** HTTP and the status stream may announce the same transition in either order. */
+  private applyHostSession(next: SessionInfoDTO): void {
+    const current = this.session();
+    this.session.set(next);
+    if (!current || current.quizRunId === next.quizRunId) return;
+    this.statusUpdate.set(null);
+    this.feedbackSummary.set(null);
+    this.selectedBonusRun.set(null);
+    this.selectedQaRun.set(null);
+    this.freetextResponses.set([]);
+    this.currentQuestionLabel.set(null);
+    this.wordCloudExpanded.set(false);
+    this.currentQuestionRefreshRunId++;
+    this.hostVoteProgressRefreshRunId++;
+    this.currentQuestionSub?.unsubscribe();
+    this.currentQuestionSub = null;
+    this.voteProgressSub?.unsubscribe();
+    this.voteProgressSub = null;
+    this.currentQuestionForHost.set(null);
+    this.hostVoteProgress.set(null);
+    this.ensureCurrentQuestionSubscription();
+    this.ensureVoteProgressSubscription();
+  }
+
   private async reloadSessionInfo(
     options: { isCurrent?: () => boolean } = {},
   ): Promise<SessionInfoDTO> {
@@ -6742,12 +6768,7 @@ export class SessionHostComponent implements OnInit, OnDestroy {
     this.sessionUnavailable.set(false);
     this.keepHostTokenOnDeactivate = false;
     if (!acceptsRun(this.session(), session)) return session;
-    if (session.quizRunId !== this.session()?.quizRunId) {
-      this.feedbackSummary.set(null);
-      this.selectedBonusRun.set(null);
-      this.selectedQaRun.set(null);
-    }
-    this.session.set(session);
+    this.applyHostSession(session);
     if (session.status !== 'FINISHED') {
       const statusUpdate = this.statusUpdate();
       if (statusUpdate?.status === 'FINISHED') {
@@ -7190,20 +7211,8 @@ export class SessionHostComponent implements OnInit, OnDestroy {
         onData: (data) => {
           if (!acceptsRun(this.session(), data)) return;
           if (data.quizRunId && data.quizRunId !== this.session()?.quizRunId) {
-            this.session.update((current) =>
-              current ? { ...current, ...runUpdate(data) } : current,
-            );
-
-            this.currentQuestionRefreshRunId++;
-            this.hostVoteProgressRefreshRunId++;
-            this.currentQuestionSub?.unsubscribe();
-            this.currentQuestionSub = null;
-            this.voteProgressSub?.unsubscribe();
-            this.voteProgressSub = null;
-            this.currentQuestionForHost.set(null);
-            this.hostVoteProgress.set(null);
-            this.ensureCurrentQuestionSubscription();
-            this.ensureVoteProgressSubscription();
+            const current = this.session();
+            if (current) this.applyHostSession({ ...current, ...runUpdate(data) });
             void this.reloadSessionInfo().catch(() => this.burstHostFallbackAfterWsGap());
           }
 
@@ -7330,6 +7339,7 @@ export class SessionHostComponent implements OnInit, OnDestroy {
           this.syncCurrentQuestionForHost(data);
         },
         onError: (error) => {
+          if (boundId !== this.session()?.quizRunId) return;
           this.currentQuestionSub?.unsubscribe();
           this.currentQuestionSub = null;
           if (this.consumeHostUnauthorized(error)) return;
@@ -7352,6 +7362,7 @@ export class SessionHostComponent implements OnInit, OnDestroy {
           this.syncHostVoteProgress(data);
         },
         onError: (error) => {
+          if (boundId !== this.session()?.quizRunId) return;
           this.voteProgressSub?.unsubscribe();
           this.voteProgressSub = null;
           if (this.consumeHostUnauthorized(error)) return;
@@ -12913,6 +12924,8 @@ export class SessionHostComponent implements OnInit, OnDestroy {
 
       this.channelActivationPending.set('quiz');
       try {
+        await this.quizStore.upgradeHistoryScope(choice.quizId);
+        if (this.destroyRef.destroyed) return;
         const payload = this.quizStore.getUploadPayload(choice.quizId);
         const learningObjectiveWarning = this.quizStore.takeUploadLearningObjectiveWarning();
         if (learningObjectiveWarning) {
@@ -17530,9 +17543,7 @@ export class SessionHostComponent implements OnInit, OnDestroy {
         anonymousClientId: getAnonymousClientId(),
       });
       if (requestedRun !== this.session()?.quizRunId || this.destroyRef.destroyed) return;
-      if (summary.totalResponses > 0) {
-        this.feedbackSummary.set(summary);
-      }
+      this.feedbackSummary.set(summary.totalResponses > 0 ? summary : null);
     } catch {
       /* noop */
     }
@@ -18069,6 +18080,13 @@ export class SessionHostComponent implements OnInit, OnDestroy {
   }
 
   private async refreshLiveFreetext(options: { isCurrent?: () => boolean } = {}): Promise<void> {
+    const requestedRun = this.session()?.quizRunId;
+    const requestedQuestion = this.currentQuestionForHost()?.questionId;
+    const current = () =>
+      !this.destroyRef.destroyed &&
+      requestedRun === this.session()?.quizRunId &&
+      requestedQuestion === this.currentQuestionForHost()?.questionId &&
+      (!options.isCurrent || options.isCurrent());
     const visibilityRead = this.freetextVisibility.beginRead();
     const selectionRead = this.freetextWordSelectionState.beginRead();
     const visibilityOnly = this.wordCloudFrozen();
@@ -18078,7 +18096,12 @@ export class SessionHostComponent implements OnInit, OnDestroy {
         code: this.code.toUpperCase(),
         ...(visibilityOnly ? { visibilityOnly: true } : { includeWordCloudProjection: true }),
       });
-      if (options.isCurrent && !options.isCurrent()) return;
+      if (
+        !current() ||
+        data.quizRunId !== requestedRun ||
+        (requestedRun && requestedQuestion && data.questionId !== requestedQuestion)
+      )
+        return;
       this.freetextVisibility.applyRead(visibilityRead, data.wordCloudVisibility ?? null);
       if (visibilityOnly) return;
       this.freetextWordSelectionState.applyRead(
@@ -18109,7 +18132,7 @@ export class SessionHostComponent implements OnInit, OnDestroy {
         this.wordCloudExpanded.set(false);
       }
     } catch {
-      if (options.isCurrent && !options.isCurrent()) return;
+      if (!current()) return;
       this.wordCloudInfo.set($localize`Live-Freitextdaten konnten nicht geladen werden.`);
     }
   }

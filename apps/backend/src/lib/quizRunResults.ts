@@ -29,7 +29,11 @@ export function checkRunWindow(
   )
     throw deniedRun();
 }
-function checkParticipantWindow(room: Session, now: Date) {
+type ParticipantWindow = Pick<
+  Session,
+  'hostEnded' | 'expiresAt' | 'status' | 'qaEnabled' | 'qaOpen' | 'qaClosesAt' | 'quickFeedbackOpen'
+>;
+function checkParticipantWindow(room: ParticipantWindow, now: Date) {
   if (
     room.hostEnded ||
     room.expiresAt <= now ||
@@ -69,12 +73,89 @@ async function authorizeMember(
   checkParticipantWindow(room, new Date());
 }
 
+// Only the common question data and ordered ranking IDs can share an
+// in-flight read. No access decision, personal answer or bonus is shared.
+async function readScoringInputs(id: string) {
+  const run = await prisma.quizRun.findUnique({
+    where: { id },
+    select: {
+      quiz: {
+        select: {
+          questions: {
+            orderBy: { order: 'asc' },
+            select: {
+              id: true,
+              order: true,
+              type: true,
+              confidenceEnabled: true,
+              answers: { select: { id: true, isCorrect: true } },
+            },
+          },
+        },
+      },
+      participants: { orderBy: { participantId: 'asc' }, select: { participantId: true } },
+    },
+  });
+  if (!run) throw deniedRun();
+  return {
+    quiz: run.quiz,
+    participants: run.participants.map(({ participantId }) => ({ id: participantId })),
+  };
+}
+const scoringReads = new Map<string, ReturnType<typeof readScoringInputs>>();
+
+type PersonalWindow = ParticipantWindow &
+  Pick<Session, 'id' | 'pausedFromStatus' | 'participantRevision' | 'questionProgress'> &
+  Pick<QuizRun, 'origin' | 'pacingMode' | 'feedbackMode' | 'endedAt'>;
+
+/** Check membership, credential, run and room in one database snapshot per reader.
+ * A result wave must not reserve an interactive transaction per participant. */
+export async function personalRun(input: GetSessionInfoInput, reader: Reader) {
+  if (!input.quizRunId) {
+    await requiresRun(input);
+    return null;
+  }
+  if (!runReplica) throw deniedRun();
+  const cap = extractParticipantCapability(reader.ctx);
+  if (!cap) throw new TRPCError({ code: 'UNAUTHORIZED' });
+  const id = input.quizRunId;
+  const [window] = await prisma.$queryRaw<PersonalWindow[]>`
+    SELECT s.id,s."participantRevision",s."hostEnded",s."expiresAt",s.status,s."pausedFromStatus",
+           s."qaEnabled",s."qaOpen",s."qaClosesAt",s."quickFeedbackOpen",
+           r.origin,r."pacingMode",r."feedbackMode",r."endedAt",
+           CASE WHEN r."endedAt" IS NULL THEN s."questionProgress" ELSE r."questionProgress" END AS "questionProgress"
+    FROM "QuizRunParticipant" m
+    JOIN "QuizRun" r ON r.id=m."quizRunId" AND r."sessionId"=m."sessionId"
+    JOIN "Session" s ON s.id=m."sessionId"
+    JOIN "Participant" p ON p.id=m."participantId" AND p."sessionId"=s.id
+    WHERE r.id=${id} AND s.code=${input.code.toUpperCase()} AND s."quizRunContract"=1
+      AND s."quizRunId" IS NOT NULL AND (s."quizRunId"=r.id OR r."endedAt" IS NOT NULL)
+      AND m."participantId"=${reader.participantId} AND p."rejoinCapabilityHash"=${hashCapability(cap)}
+  `;
+  if (!window) throw deniedRun();
+  checkRunWindow(window);
+  checkParticipantWindow(window, new Date());
+  let pending = scoringReads.get(id);
+  if (!pending) {
+    pending = readScoringInputs(id).finally(() => scoringReads.delete(id));
+    scoringReads.set(id, pending);
+  }
+  const common = await pending;
+  if (!common.participants.some((person) => person.id === reader.participantId)) throw deniedRun();
+  return {
+    ...window,
+    ...common,
+    quizRunId: id,
+    questionProgressComplete: true,
+    status: window.endedAt ? ('FINISHED' as const) : window.status,
+  };
+}
+
 // A selected live copy, never the room's most recent quiz. No shared cache
 // for identity, rights, feedback, or a previously authorized export.
 export async function resultForRun(
   input: GetSessionInfoInput,
   options: {
-    reader?: Reader;
     votes?: boolean;
     bonus?: boolean;
     feedback?: boolean;
@@ -127,7 +208,6 @@ export async function resultForRun(
       )
         throw deniedRun();
       checkRunWindow(run);
-      if (options.reader) await authorizeMember(tx, run.session, run.id, options.reader);
       if (!run.endedAt && run.session.expiresAt <= new Date()) throw deniedRun();
       const votes = options.votes
         ? await tx.vote.findMany({

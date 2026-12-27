@@ -20,6 +20,7 @@ export type QuizDraftEditor = Pick<
 type LocalQuizTools = Pick<
   QuizStoreService,
   | 'getUploadPayload'
+  | 'upgradeHistoryScope'
   | 'takeUploadLearningObjectiveWarning'
   | 'setLastServerUploadAccess'
   | 'learningObjectiveSyncConflicts'
@@ -91,6 +92,7 @@ export class LocalQuizWorkspaceFacade implements QuizWorkspaceAdapter {
     | 'ensureHostLibraryReady'
     | 'exportQuiz'
     | 'getUploadPayload'
+    | 'upgradeHistoryScope'
     | 'importQuiz'
     | 'lastConnectedAt'
     | 'lastLocalChangeAt'

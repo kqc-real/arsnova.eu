@@ -210,7 +210,9 @@ export interface QuizDocument {
   updatedByBrowserLabel?: string | null;
   /** Letzte Server-Quiz-ID nach quiz.upload (für Bonus-Codes in der Sammlung, nicht am Live-Host). */
   lastServerQuizId?: string | null;
-  /** Stable Quiz-ID für den zuletzt hochgeladenen Historien-Scope. */
+  /** A restored copy has no claim on an unbound server quiz of the same content. */
+  skipLegacyHistory?: true;
+  /** Private capability. Never export it with the document ID. */
   lastServerQuizAccessProof?: string | null;
   settings: QuizSettings;
   questions: QuizQuestion[];
@@ -1188,9 +1190,7 @@ export class QuizStoreService implements OnDestroy {
   private readonly localExportOnly = inject(LOCAL_EXPORT_ONLY, { optional: true });
   private readonly exportRestore = signal<'loading' | 'ready' | 'fallback'>('ready');
   readonly localExportState = this.exportRestore.asReadonly();
-  private readonly exportReadIssues: QuizReadIssues | undefined = this.localExportOnly
-    ? { discarded: 0, incomplete: new WeakSet() }
-    : undefined;
+  private readonly exportReadIssues: QuizReadIssues = { discarded: 0, incomplete: new WeakSet() };
   private exportRestoreTimer?: ReturnType<typeof setTimeout>;
   private readonly quizDocuments = signal<QuizDocument[]>([]);
   private readonly learningObjectiveBundles = signal<
@@ -1283,9 +1283,10 @@ export class QuizStoreService implements OnDestroy {
   };
   private readonly onStorageChanged = (event: StorageEvent): void => {
     const roomId = this.syncRoomId();
+    const journal = new QuizCopyJournal(roomId);
     if (
-      event.key?.startsWith(new QuizCopyJournal(roomId).prefix) &&
-      event.newValue?.startsWith('1') &&
+      ((event.key?.startsWith(journal.prefix) && event.newValue?.startsWith('1')) ||
+        (event.key?.startsWith(journal.deletionPrefix) && event.newValue)) &&
       !this.localExportOnly
     ) {
       try {
@@ -2053,6 +2054,13 @@ export class QuizStoreService implements OnDestroy {
     );
     if (removedIds.size === 0) return 0;
 
+    const journal = new QuizCopyJournal(this.syncRoomId());
+    const durableIds = new Set([...removedIds].filter((id) => id !== DEMO_QUIZ_ID));
+    try {
+      journal.markDeleted(durableIds);
+    } catch {
+      throw copyStorageError();
+    }
     for (const quizId of removedIds) {
       this.markDemoQuizUserModified(quizId);
       this.malformedLearningObjectiveKeys.delete(quizId);
@@ -2064,7 +2072,7 @@ export class QuizStoreService implements OnDestroy {
       return next;
     });
     try {
-      new QuizCopyJournal(this.syncRoomId()).forget(removedIds);
+      journal.forget(removedIds);
     } catch {
       this.learningObjectiveSyncError.set(copyStorageError().message);
     }
@@ -2272,6 +2280,33 @@ export class QuizStoreService implements OnDestroy {
     };
   }
 
+  /** Upgrade only a previously linked server copy. Never use a document ID
+   * from an import/restore as a history proof. */
+  async upgradeHistoryScope(id: string): Promise<string | null> {
+    const doc = this.getQuizById(id);
+    const previous = doc?.lastServerQuizAccessProof;
+    if (!doc?.lastServerQuizId || previous !== id) return previous ?? null;
+    const room = this.syncRoomId();
+    const result = await trpc.session.bindQuizHistoryScope.mutate({
+      quizId: doc.lastServerQuizId,
+      accessProof: previous,
+      historyScopeId: crypto.randomUUID(),
+    });
+    const current = this.getQuizById(id);
+    if (
+      room !== this.syncRoomId() ||
+      current?.lastServerQuizId !== doc.lastServerQuizId ||
+      (current.lastServerQuizAccessProof !== previous &&
+        current.lastServerQuizAccessProof !== result.accessProof) ||
+      result.accessProof === id ||
+      !UUID_PATTERN.test(result.accessProof)
+    )
+      throw copyStorageError();
+    if (current.lastServerQuizAccessProof !== result.accessProof)
+      this.setLastServerQuizAccessProof(id, result.accessProof);
+    return result.accessProof;
+  }
+
   /**
    * Erzeugt das Upload-Payload für quiz.upload (Story 2.1a – Live schalten).
    * Validiert gegen QuizUploadInputSchema; wirft bei ungültigen Daten.
@@ -2282,7 +2317,9 @@ export class QuizStoreService implements OnDestroy {
     if (!document) {
       throw new Error('Quiz nicht gefunden.');
     }
-    let historyScopeId = document.id;
+    const saved = document.lastServerQuizAccessProof;
+    let historyScopeId =
+      saved && UUID_PATTERN.test(saved) && saved !== document.id ? saved : crypto.randomUUID();
     if (document.id === DEMO_QUIZ_ID) {
       const existingScope = document.lastServerQuizAccessProof;
       historyScopeId =
@@ -2294,6 +2331,9 @@ export class QuizStoreService implements OnDestroy {
       }
     }
 
+    if (document.id !== DEMO_QUIZ_ID && historyScopeId !== saved && !document.lastServerQuizId) {
+      this.setLastServerQuizAccessProof(document.id, historyScopeId);
+    }
     const { payload, omittedObjectiveCount } = prepareLiveQuizUpload(
       document,
       this.learningObjectiveBundles()[quizId],
@@ -2311,6 +2351,8 @@ export class QuizStoreService implements OnDestroy {
   backupCollection(): { backupVersion: 1; copies: QuizCopy[] } {
     if (
       this.localExportState() === 'loading' ||
+      this.exportReadIssues.discarded > 0 ||
+      this.malformedLearningObjectiveKeys.size > 0 ||
       this.learningObjectiveSyncError() ||
       this.learningObjectiveSyncConflicts().length
     )
@@ -2338,6 +2380,7 @@ export class QuizStoreService implements OnDestroy {
     )
       throw copyStorageError();
     const copies = input.copies.map((item: unknown) => this.checkedCopy(item));
+    for (const copy of copies) copy.document.skipLegacyHistory = true;
     this.publishCopies(copies, true);
     return copies.length;
   }
@@ -2420,7 +2463,7 @@ export class QuizStoreService implements OnDestroy {
       }
       for (const goal of goals?.objectives ?? []) claim(goal.id);
     };
-    const { committed, pending } = journal.read();
+    const { committed, pending, deleted } = journal.read();
     // A previous tab may have stopped after preparing the mirrors. These IDs
     // are not published and must not enter the next successful snapshot.
     documents = documents.filter((doc) => !pending.has(doc.id));
@@ -2438,6 +2481,7 @@ export class QuizStoreService implements OnDestroy {
       register(document, objectives);
       if (
         bundles[document.id] ||
+        deleted.has(document.id) ||
         this.yRoot?.has(COPY_KEY + document.id) ||
         this.yRoot?.has(DELETED_COPY + document.id)
       )
@@ -2529,11 +2573,13 @@ export class QuizStoreService implements OnDestroy {
     for (const [key, value] of root.entries()) {
       if (!key.startsWith(COPY_KEY)) continue;
       const id = key.slice(COPY_KEY.length);
-      if (!merged.has(id)) {
-        const doc = normalizeStoredQuiz(JSON.parse(value));
-        if (!doc || doc.id !== id) throw copyStorageError();
-        merged.set(id, doc);
-      }
+      if (root.has(DELETED_COPY + id)) continue;
+      const doc = normalizeStoredQuiz(JSON.parse(value), this.exportReadIssues);
+      if (!doc || doc.id !== id) throw copyStorageError();
+      // A legacy writer replaces the complete array. An unchanged entry in
+      // that array must not roll back an independent edit of this copy.
+      const legacy = merged.get(id);
+      if (!legacy || Date.parse(doc.updatedAt) >= Date.parse(legacy.updatedAt)) merged.set(id, doc);
     }
     return [...merged.values()].filter((doc) => !root.has(DELETED_COPY + doc.id));
   }
@@ -2541,6 +2587,27 @@ export class QuizStoreService implements OnDestroy {
   private restorePendingCopies(): void {
     if (!this.yRoot || !this.yDoc || !this.yLearningObjectivesRoot) return;
     const journal = new QuizCopyJournal(this.syncRoomId());
+    const deletions = journal.deletions();
+    if (deletions.size) {
+      const root = this.yRoot;
+      const sidecar = this.yLearningObjectivesRoot;
+      this.isWritingYjsSnapshot = true;
+      try {
+        this.yDoc.transact(() => {
+          for (const [key, ids] of deletions) {
+            // Only a marker read back on a later sync acknowledges persistence.
+            if (ids.every((id) => root.has(DELETED_COPY + id))) localStorage.removeItem(key);
+            for (const id of ids) {
+              if (!root.has(DELETED_COPY + id)) root.set(DELETED_COPY + id, '1');
+              root.delete(COPY_KEY + id);
+              sidecar.delete(id);
+            }
+          }
+        }, this);
+      } finally {
+        this.isWritingYjsSnapshot = false;
+      }
+    }
     const { committed } = journal.read();
     const seen = new Set<string>();
     const missing: QuizCopy[] = [];
@@ -3512,6 +3579,7 @@ export class QuizStoreService implements OnDestroy {
   private loadFromStorage(roomId: string, allowLegacyFallback: boolean): void {
     if (!isPlatformBrowser(this.platformId)) return;
 
+    this.exportReadIssues.discarded = 0;
     this.loadLearningObjectivesFromStorage(roomId);
 
     try {
@@ -3538,7 +3606,7 @@ export class QuizStoreService implements OnDestroy {
         this.persistLocalMirror(normalizedSerialized);
       }
     } catch {
-      if (this.exportReadIssues) this.exportReadIssues.discarded++;
+      this.exportReadIssues.discarded++;
       this.quizDocuments.set([]);
       this.updateSerializedQuizCache(roomId, '[]');
     } finally {
@@ -3852,6 +3920,7 @@ export class QuizStoreService implements OnDestroy {
           : 'ready',
       );
     } catch {
+      this.exportReadIssues.discarded++;
       this.finishExportRestore('fallback');
     }
   }
@@ -4655,6 +4724,7 @@ export class QuizStoreService implements OnDestroy {
     const conflicts: QuizLearningObjectiveSyncConflict[] = [];
     const current = this.learningObjectiveBundles();
     for (const [key, raw] of this.yLearningObjectivesRoot.entries()) {
+      if (this.yRoot?.has(DELETED_COPY + key)) continue;
       if (typeof raw !== 'string') {
         malformedKeys.add(key);
         if (current[key]) bundles[key] = current[key];
@@ -4734,7 +4804,9 @@ export class QuizStoreService implements OnDestroy {
     let applied = false;
     try {
       const parsed = JSON.parse(raw) as unknown;
-      const remoteQuizzes = this.reconcileCopiedQuizzes(normalizeStoredQuizzes(parsed));
+      const remoteQuizzes = this.reconcileCopiedQuizzes(
+        normalizeStoredQuizzes(parsed, this.exportReadIssues),
+      );
       const validQuizzes = this.rebasePendingImportedQuizChanges(remoteQuizzes);
       const previousQuizzes = this.quizDocuments();
       const objectivesBefore = this.serializeLearningObjectiveBundles();
@@ -5228,7 +5300,7 @@ export class QuizStoreService implements OnDestroy {
       this.yDoc.transact(() => {
         if (scope === 'all') {
           for (const id of removedIds ?? []) {
-            if (this.yRoot!.has(COPY_KEY + id)) {
+            if (id !== DEMO_QUIZ_ID) {
               // An offline writer can win a concurrent update of COPY_KEY.
               // Deletion therefore has its own monotonic register.
               this.yRoot!.set(DELETED_COPY + id, '1');
@@ -5238,8 +5310,15 @@ export class QuizStoreService implements OnDestroy {
           for (const doc of this.quizDocuments()) {
             const key = COPY_KEY + doc.id;
             const prior = this.yRoot!.get(key);
-            if (prior && !this.yRoot!.has(DELETED_COPY + doc.id) && prior !== JSON.stringify(doc))
-              this.yRoot!.set(key, JSON.stringify(doc));
+            if (!prior || this.yRoot!.has(DELETED_COPY + doc.id)) continue;
+            const raw = JSON.stringify(doc);
+            if (prior === raw) continue;
+            const previous = normalizeStoredQuiz(JSON.parse(prior));
+            if (!previous || Date.parse(previous.updatedAt) > Date.parse(doc.updatedAt)) continue;
+            // Normalization changes field order and optional defaults on reload.
+            // Compare normalized copies before touching their individual registers.
+            if (JSON.stringify(previous) !== JSON.stringify(normalizeStoredQuiz(doc)))
+              this.yRoot!.set(key, raw);
           }
           this.yRoot!.set(QUIZ_YDOC_ROOT_KEY, serialized ?? this.serializeQuizDocuments());
         }
@@ -5716,6 +5795,7 @@ function normalizeStoredQuiz(value: unknown, issues?: QuizReadIssues): QuizDocum
     updatedByBrowserLabel: readStringOrNull(candidate['updatedByBrowserLabel']) ?? null,
     lastServerQuizId,
     lastServerQuizAccessProof,
+    ...(candidate['skipLegacyHistory'] === true ? { skipLegacyHistory: true } : {}),
     settings,
     questions,
   };
@@ -6962,7 +7042,10 @@ export function prepareLiveQuizUpload(
   } = {},
 ) {
   const document = { ...source, settings: { ...source.settings, ...options.settings } };
-  const historyScopeId = options.historyScopeId ?? source.id;
+  const proof = source.lastServerQuizAccessProof;
+  const historyScopeId =
+    options.historyScopeId ??
+    (proof && UUID_PATTERN.test(proof) && proof !== source.id ? proof : undefined);
   const byId = new Map(document.questions.map((q) => [q.id, q]));
   const invalid = () => new Error($localize`Ungültige Quiz-Daten für den Live-Start.`);
   if (
@@ -7018,6 +7101,7 @@ export function prepareLiveQuizUpload(
 
   const payload: QuizUploadInput = {
     historyScopeId,
+    ...(document.skipLegacyHistory ? { skipLegacyHistory: true } : {}),
     sourceQuizId: document.id,
     name: document.name,
     ...(description ? { description } : {}),

@@ -3243,6 +3243,25 @@ export class SessionPresentComponent implements OnInit, OnDestroy {
     return $localize`:@@sessionQa.badgePassagesRedactedAriaAt:Passagen von der Moderation geschwärzt am ${when}:when:`;
   }
 
+  private applyPresenterSession(next: SessionInfoDTO): void {
+    const previous = this.session();
+    this.session.set(next);
+    if (previous?.quizRunId === next.quizRunId) return;
+    this.presentHostQuestionRefreshEpoch++;
+    this.currentQuestionSub?.unsubscribe();
+    this.currentQuestionSub = null;
+    this.voteProgressSub?.unsubscribe();
+    this.voteProgressSub = null;
+    this.hostQuestion.set(null);
+    this.hostVoteProgress.set(null);
+    this.freetextResponses.set([]);
+    this.freetextQuestionId.set(null);
+    this.freetextPrompt.set('');
+    this.currentQuestionLabel.set(null);
+    this.presenterFreetextActive.set(false);
+    this.resetPresenterFreetextWordCloudControls();
+  }
+
   private async refreshSessionMeta(): Promise<void> {
     const refreshEpoch = ++this.presentSessionMetaRefreshEpoch;
     try {
@@ -3253,6 +3272,7 @@ export class SessionPresentComponent implements OnInit, OnDestroy {
       });
       // Eine späte Antwort nach ngOnDestroy darf keine Subscriptions oder Timer mehr starten.
       if (this.destroyRef.destroyed || refreshEpoch !== this.presentSessionMetaRefreshEpoch) return;
+      if (!acceptsRun(this.session(), session)) return;
       recordServerTimeSample(session.serverTime, requestedAt);
       this.snapshotRefreshFailed.set(false);
       this.showHomeCta.set(false);
@@ -3272,8 +3292,7 @@ export class SessionPresentComponent implements OnInit, OnDestroy {
         }
         return;
       }
-      if (!acceptsRun(this.session(), session)) return;
-      this.session.set(session);
+      this.applyPresenterSession(session);
       if (!this.document.hidden && this.qaFirstTopicsLiveSince === null) {
         const serverTime = Date.parse(session.serverTime);
         if (Number.isFinite(serverTime)) this.qaFirstTopicsLiveSince = serverTime;
@@ -3501,6 +3520,13 @@ export class SessionPresentComponent implements OnInit, OnDestroy {
       return false;
     }
 
+    const requestedRun = this.session()?.quizRunId;
+    const requestedQuestion = this.hostQuestion()?.questionId;
+    const current = () =>
+      !this.destroyRef.destroyed &&
+      requestedRun === this.session()?.quizRunId &&
+      requestedQuestion === this.hostQuestion()?.questionId &&
+      !this.presentDeadlineClosed;
     const visibilityRead = this.freetextVisibility.beginRead();
     const selectionRead = this.freetextWordSelectionState.beginRead();
     try {
@@ -3509,7 +3535,12 @@ export class SessionPresentComponent implements OnInit, OnDestroy {
         code: this.code.toUpperCase(),
         includeWordCloudProjection: true,
       });
-      if (this.presentDeadlineClosed) return false;
+      if (
+        !current() ||
+        data.quizRunId !== requestedRun ||
+        (requestedRun && requestedQuestion && data.questionId !== requestedQuestion)
+      )
+        return false;
       const previousLanguage = this.presenterFreetextTermLocale();
       this.freetextVisibility.applyRead(visibilityRead, data.wordCloudVisibility ?? null);
       this.freetextVisibilityAuthorized.set(data.wordCloudVisibility !== undefined);
@@ -3548,6 +3579,7 @@ export class SessionPresentComponent implements OnInit, OnDestroy {
       }
       return data.wordCloudProjection !== undefined;
     } catch (error) {
+      if (!current()) return false;
       if (this.errorCode(error) === 'UNAUTHORIZED') {
         this.freetextVisibilityAuthorized.set(false);
       }
@@ -4223,18 +4255,28 @@ export class SessionPresentComponent implements OnInit, OnDestroy {
     if (!this.showPresenterFreetextResultsStage() || this.presentDeadlineClosed) {
       return;
     }
+    const requestedRun = this.session()?.quizRunId;
+    const question = this.freetextQuestionId();
+    const current = () =>
+      !this.destroyRef.destroyed &&
+      requestedRun === this.session()?.quizRunId &&
+      question === this.freetextQuestionId() &&
+      !this.presentDeadlineClosed;
     try {
       const result = await trpc.session.getFreetextWordCloudProjection.query({
         ...runRequest(this.session()),
         code: this.code.toUpperCase(),
       });
-      if (this.presentDeadlineClosed) {
+      if (
+        !current() ||
+        (result.projection && question && result.projection.questionId !== question)
+      )
         return;
-      }
       const previousLanguage = this.presenterFreetextTermLocale();
       this.applyFreetextWordCloudProjection(result.projection);
       this.invalidatePresenterFreetextAfterLanguageChange(previousLanguage);
     } catch {
+      if (!current()) return;
       this.freetextFirstTopicsResync = true;
       // Ohne Projektion bleibt die bisherige lokale Phrasenwolke.
     }
@@ -4460,6 +4502,7 @@ export class SessionPresentComponent implements OnInit, OnDestroy {
             }
           },
           onError: () => {
+            if (boundId !== this.session()?.quizRunId) return;
             this.currentQuestionSub?.unsubscribe();
             this.currentQuestionSub = null;
           },
@@ -4476,6 +4519,7 @@ export class SessionPresentComponent implements OnInit, OnDestroy {
             }
           },
           onError: () => {
+            if (boundId !== this.session()?.quizRunId) return;
             this.voteProgressSub?.unsubscribe();
             this.voteProgressSub = null;
           },
@@ -4488,17 +4532,8 @@ export class SessionPresentComponent implements OnInit, OnDestroy {
         onData: (data) => {
           if (!acceptsRun(this.session(), data)) return;
           if (data.quizRunId && data.quizRunId !== this.session()?.quizRunId) {
-            this.session.update((current) =>
-              current ? { ...current, ...runUpdate(data) } : current,
-            );
-
-            this.presentHostQuestionRefreshEpoch++;
-            this.currentQuestionSub?.unsubscribe();
-            this.currentQuestionSub = null;
-            this.voteProgressSub?.unsubscribe();
-            this.voteProgressSub = null;
-            this.hostQuestion.set(null);
-            this.hostVoteProgress.set(null);
+            const current = this.session();
+            if (current) this.applyPresenterSession({ ...current, ...runUpdate(data) });
             this.ensurePresenterSubscriptions();
           }
 

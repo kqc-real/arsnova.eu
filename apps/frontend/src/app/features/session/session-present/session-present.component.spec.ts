@@ -327,6 +327,59 @@ describe('SessionPresentComponent', () => {
     TestBed.inject(ThemePresetService).setPreset('spielerisch', { silent: true });
   });
 
+  it.each([true, false])(
+    'T120 ignoriert verspäteten Freitext aus A nach Wechsel zu B, Erfolg %s',
+    async (success) => {
+      const fixture = TestBed.createComponent(SessionPresentComponent);
+      const component = fixture.componentInstance;
+      const refresh = () =>
+        (component as unknown as { refreshLiveFreetext(): Promise<unknown> }).refreshLiveFreetext();
+      const previous = {
+        ...(await getInfoQueryMock()),
+        quizRunId: '21111111-1111-4111-8111-111111111111',
+        quizRunSequence: 1,
+      };
+      const next = {
+        ...previous,
+        quizRunId: '31111111-1111-4111-8111-111111111111',
+        quizRunSequence: 2,
+      };
+      let deliver!: () => void;
+      liveQueryMock
+        .mockImplementationOnce(
+          () =>
+            new Promise((resolve, reject) => {
+              deliver = () =>
+                success
+                  ? resolve({
+                      quizRunId: previous.quizRunId,
+                      questionType: 'FREETEXT',
+                      questionId: 'A',
+                      questionText: 'A',
+                      responses: ['A'],
+                    })
+                  : reject(new Error('Verspätet'));
+            }),
+        )
+        .mockResolvedValueOnce({
+          quizRunId: next.quizRunId,
+          questionType: 'FREETEXT',
+          questionId: 'B',
+          questionText: 'B',
+          responses: ['B'],
+        });
+      component.session.set(previous);
+      const late = refresh();
+      component.session.set(next);
+      await refresh();
+      expect(component.freetextResponses()).toEqual(['B']);
+      deliver();
+      await late;
+      expect(component.freetextResponses()).toEqual(['B']);
+      fixture.destroy();
+    },
+  );
+
   it('zeigt Frage auslassen ohne redundantes Icon und löst S nur nach Bestätigung aus', async () => {
     const question = {
       ...TIMED_PRESENTER_QUESTION,

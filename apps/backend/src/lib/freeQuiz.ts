@@ -207,6 +207,10 @@ type Upload = ReturnType<typeof QuizUploadInputSchema.parse>;
 
 export async function authorizeFreeQuizUpload(ctx: Context, input: Upload) {
   await requireInstanceCreateAccess(ctx.req);
+  await chargeFreeQuizStorage(ctx, input);
+}
+
+export async function chargeFreeQuizStorage(ctx: Context, input: Upload) {
   const payloadBytes = new TextEncoder().encode(JSON.stringify(input)).byteLength;
   const limit = await checkQuizUploadStorageRate(resolveClientIp(ctx.req).ip, {
     payloadBytes,
@@ -222,7 +226,11 @@ export async function authorizeFreeQuizUpload(ctx: Context, input: Upload) {
 }
 
 /** Materialize only validated content. Authorization and history binding belong to the caller. */
-export async function writeQuizSnapshot(tx: Prisma.TransactionClient, input: Upload) {
+export async function writeQuizSnapshot(
+  tx: Prisma.TransactionClient,
+  input: Upload,
+  legacyHistoryScopeId?: string,
+) {
   const historyScopeId = input.historyScopeId ?? null;
   const questionsWithServerIds = input.questions.map((question) => ({
     question,
@@ -237,6 +245,7 @@ export async function writeQuizSnapshot(tx: Prisma.TransactionClient, input: Upl
     data: {
       sourceQuizId: input.sourceQuizId ?? null,
       historyScopeId,
+      ...(legacyHistoryScopeId ? { legacyHistoryScopeId } : {}),
       name: input.name,
       description: input.description ?? null,
       motifImageUrl: input.motifImageUrl ?? null,
@@ -377,10 +386,18 @@ export async function writeQuizSnapshot(tx: Prisma.TransactionClient, input: Upl
 
 /** Only an authorized free upload participates in legacy history matching. */
 export async function writeFreeQuiz(tx: Prisma.TransactionClient, input: Upload) {
+  // Old two-step clients still submit the document ID. Keep the upload
+  // usable, but rotate its proof just like the migration for existing rows.
+  const exposed =
+    input.historyScopeId &&
+    input.historyScopeId.toLowerCase() === input.sourceQuizId?.toLowerCase();
+  if (exposed) {
+    return writeQuizSnapshot(tx, { ...input, historyScopeId: randomUUID() }, input.historyScopeId);
+  }
   const quiz = await writeQuizSnapshot(tx, input);
   const historyScopeId = input.historyScopeId;
 
-  if (historyScopeId) {
+  if (historyScopeId && !input.skipLegacyHistory) {
     const legacyAccessProof = await createLegacyQuizHistoryAccessProof(input);
     const { shuffleAnswerOptions: _globalShuffleAnswerOptions, ...legacyQuestionSettings } = input;
     const legacyQuestionSettingsAccessProof =

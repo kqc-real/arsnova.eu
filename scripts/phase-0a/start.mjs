@@ -19,6 +19,32 @@ const attempt = (historyScopeId = randomUUID()) => ({
 });
 const denied = (promise, code) => assert.rejects(promise, (error) => error.data?.code === code);
 
+// A valid replay consumes the attempt budget, never a second room or upload.
+await withApps(
+  async ({ client }) => {
+    const request = attempt();
+    const created = await client(0).session.create.mutate(request);
+    await denied(client(1, null, null, false).session.create.mutate(request), 'UNAUTHORIZED');
+    await denied(
+      client(1).session.create.mutate({ ...request, retryProof: randomUUID() }),
+      'UNAUTHORIZED',
+    );
+    const recovered = await client(1).session.create.mutate(request);
+    assert.equal(recovered.sessionId, created.sessionId);
+    assert.ok(recovered.hostBrowserCapability === created.hostBrowserCapability);
+    await denied(client(1).session.create.mutate(attempt()), 'TOO_MANY_REQUESTS');
+    console.log('T117 · Autorisierter Retry am letzten Speicher- und Raumplatz');
+  },
+  {
+    env: {
+      RATE_LIMIT_SESSION_CREATE_BYPASS_LOCALHOST: 'false',
+      RATE_LIMIT_SESSION_CREATE_PER_HOUR: '1',
+      RATE_LIMIT_SESSION_CREATE_GLOBAL_PER_HOUR: '1',
+      RATE_LIMIT_QUIZ_UPLOAD_PER_IP_PER_HOUR: '1',
+    },
+  },
+);
+
 await withApps(async ({ client, db }) => {
   const [a, b] = [client(0), client(1)];
   const count = async () => (await db.query('SELECT count(*)::int AS n FROM "Quiz"')).rows[0].n;

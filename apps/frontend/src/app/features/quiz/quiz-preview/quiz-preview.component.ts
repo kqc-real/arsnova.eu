@@ -1546,6 +1546,8 @@ export class QuizPreviewComponent implements OnDestroy {
       tryAutoRequestDocumentFullscreen(this.document);
     }
     try {
+      await tools.upgradeHistoryScope(this.id);
+      if (this.destroyRef.destroyed || !isCurrent()) return;
       let payload = this.buildLiveStartPayload(mode);
       const startQuestionIndex = this.liveStartQuestionIndex(mode, payload.questions.length);
       payload = applyLocalQuizPreset(payload);

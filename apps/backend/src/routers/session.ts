@@ -1,6 +1,7 @@
 import {
   confirmedCount,
   resultForRun,
+  personalRun,
   requiresRun,
   deniedRun,
   runFeedback,
@@ -364,7 +365,7 @@ import {
   issueProductFeedbackInvitesAfterFinishAwait,
 } from '../lib/productFeedbackInvite';
 import { checkSessionCreateRate, shouldBypassSessionCreateRate } from '../lib/rateLimit';
-import { authorizeFreeQuizUpload, writeFreeQuiz } from '../lib/freeQuiz';
+import { chargeFreeQuizStorage, writeFreeQuiz } from '../lib/freeQuiz';
 import {
   rememberFreeQuizStart,
   resumeFreeQuizStart,
@@ -2993,6 +2994,7 @@ function normalizeQuizHistoryAccessProof(proof: string): Buffer {
 const quizHistoryAccessQuizSelect = Prisma.validator<Prisma.QuizSelect>()({
   id: true,
   historyScopeId: true,
+  legacyHistoryScopeId: true,
   name: true,
   description: true,
   motifImageUrl: true,
@@ -3413,10 +3415,12 @@ function generateSessionCode(): string {
   return code;
 }
 
-async function ensureUniqueSessionCode(): Promise<string> {
+async function ensureUniqueSessionCode(
+  db: Pick<Prisma.TransactionClient, 'session'> = prisma,
+): Promise<string> {
   for (let attempt = 0; attempt < 20; attempt++) {
     const code = generateSessionCode();
-    const existing = await prisma.session.findUnique({ where: { code } });
+    const existing = await db.session.findUnique({ where: { code } });
     if (!existing) return code;
   }
   throw new TRPCError({
@@ -6044,25 +6048,31 @@ const sessionCoreRouter = router({
     .output(CreateSessionOutputSchema)
     .mutation(async ({ ctx, input: request }) => {
       const prepared = request.type === 'FREE_QUIZ' ? request : null;
-      if (prepared) await authorizeFreeQuizUpload(ctx, prepared.upload);
-      else await requireInstanceCreateAccess(ctx.req);
-      const ip = getClientIp(ctx);
-      if (!shouldBypassSessionCreateRate(ip)) {
-        const limit = await checkSessionCreateRate(ip);
-        if (!limit.allowed) {
-          throw new TRPCError({
-            code: 'TOO_MANY_REQUESTS',
-            message: 'Zu viele Session-Erstellungen. Bitte später erneut versuchen.',
-            cause: { retryAfterSeconds: limit.retryAfterSeconds },
-          });
+      await requireInstanceCreateAccess(ctx.req);
+      const chargeCreation = async () => {
+        const ip = getClientIp(ctx);
+        if (!shouldBypassSessionCreateRate(ip)) {
+          const limit = await checkSessionCreateRate(ip);
+          if (!limit.allowed) {
+            throw new TRPCError({
+              code: 'TOO_MANY_REQUESTS',
+              message: 'Zu viele Session-Erstellungen. Bitte später erneut versuchen.',
+              cause: { retryAfterSeconds: limit.retryAfterSeconds },
+            });
+          }
         }
-      }
-      const code = await ensureUniqueSessionCode();
+      };
+      if (!prepared) await chargeCreation();
       const receipt = await prisma.$transaction(async (tx) => {
         if (prepared) {
           const replay = await resumeFreeQuizStart(tx, prepared);
           if (replay) return replay;
+          // The attempt budget and instance gate apply to every request.
+          // Only new work consumes storage and room capacity.
+          await chargeFreeQuizStorage(ctx, prepared.upload);
+          await chargeCreation();
         }
+        const code = await ensureUniqueSessionCode(tx);
         const input =
           request.type === 'FREE_QUIZ'
             ? RoomCreateInputSchema.parse({
@@ -7194,8 +7204,7 @@ const sessionCoreRouter = router({
     .output(AttachQuizToSessionOutputSchema)
     .mutation(async ({ ctx, input }) => {
       const upload = 'upload' in input ? input.upload : null;
-      if (upload) await authorizeFreeQuizUpload(ctx, upload);
-      else await requireInstanceCreateAccess(ctx.req);
+      await requireInstanceCreateAccess(ctx.req);
       const uploadHash = upload
         ? hashCapabilityIndex(JSON.stringify(upload), 'attach-free-quiz-v1')
         : null;
@@ -7294,6 +7303,7 @@ const sessionCoreRouter = router({
             },
           };
         }
+        if (upload) await chargeFreeQuizStorage(ctx, upload);
         assertRunBinding(session.quizRunId, input.quizRunId);
         if (session.quizRunContract === 1 && !upload) throw runConflict();
         if (currentLearningContextRevision !== expectedLearningContextRevision) {
@@ -11090,6 +11100,7 @@ const sessionCoreRouter = router({
       if (!question || question.type !== 'FREETEXT') {
         return {
           sessionId: session.id,
+          ...(run ? runProjection(run) : {}),
           questionId: question?.id ?? null,
           questionOrder: question?.order ?? null,
           questionType: (question?.type as QuestionType | undefined) ?? null,
@@ -11128,6 +11139,7 @@ const sessionCoreRouter = router({
         questionId: question.id,
         questionOrder: question.order,
         questionType: question.type as QuestionType,
+        ...(run ? runProjection(run) : {}),
         questionText: question.text,
         responses,
         wordCloudVisibility,
@@ -11921,7 +11933,7 @@ const sessionCoreRouter = router({
 
   /**
    * Bindet alte serverseitige Quizkopien beim ersten Zugriff an eine stabile Quiz-Identität.
-   * Das migriert Legacy-Historie (vor historyScopeId) auf die lokale Quiz-ID des Clients.
+   * Der Nachweis bleibt unabhängig von der portablen Dokument-ID.
    */
   bindQuizHistoryScope: publicProcedure
     .input(BindQuizHistoryScopeInputSchema)
@@ -11936,6 +11948,18 @@ const sessionCoreRouter = router({
         throw new TRPCError({ code: 'NOT_FOUND', message: 'Quiz nicht gefunden.' });
       }
 
+      // A rotated proof can only be upgraded with its original, independently
+      // stored server snapshot. The snapshot ID is omitted from backups.
+      if (
+        quiz.historyScopeId &&
+        quiz.legacyHistoryScopeId &&
+        quizHistoryProofsMatch(
+          normalizeQuizHistoryAccessProof(quiz.legacyHistoryScopeId),
+          normalizeQuizHistoryAccessProof(input.accessProof),
+        )
+      ) {
+        return { accessProof: quiz.historyScopeId };
+      }
       await assertQuizHistoryAccessAuthorized(quiz, input.accessProof, 'bind');
 
       if (quiz.historyScopeId) {
@@ -12149,9 +12173,7 @@ const sessionCoreRouter = router({
     .input(PersonalScorecardInputSchema)
     .output(PersonalScorecardDTOSchema)
     .query(async ({ input, ctx }) => {
-      const run = await resultForRun(input, {
-        reader: { ctx, participantId: input.participantId },
-      });
+      const run = await personalRun(input, { ctx, participantId: input.participantId });
       const code = input.code.toUpperCase();
       const loadScorecardSession = () =>
         prisma.session.findUnique({
@@ -12173,7 +12195,7 @@ const sessionCoreRouter = router({
         personalScorecardSessionCache as Map<string, CacheEntry<NonNullable<ScorecardSession>>>,
         code,
       );
-      let session: ScorecardSession;
+      let session: ScorecardSession | NonNullable<typeof run>;
       if (run) session = run;
       else if (cachedSession !== null) {
         session = cachedSession;
@@ -12213,11 +12235,12 @@ const sessionCoreRouter = router({
       if (!session) {
         return rejectInvalidSessionCode(undefined, code, 'pollReconnect');
       }
-      await assertParticipantCapability({
-        ctx,
-        sessionId: session.id,
-        participantId: input.participantId,
-      });
+      if (!run)
+        await assertParticipantCapability({
+          ctx,
+          sessionId: session.id,
+          participantId: input.participantId,
+        });
       if (!session.quiz) {
         throw new TRPCError({ code: 'NOT_FOUND', message: 'Session oder Quiz nicht gefunden.' });
       }
@@ -12396,9 +12419,7 @@ const sessionCoreRouter = router({
       }),
     )
     .query(async ({ input, ctx }) => {
-      const run = await resultForRun(input, {
-        reader: { ctx, participantId: input.participantId },
-      });
+      const run = await personalRun(input, { ctx, participantId: input.participantId });
       const code = input.code.toUpperCase();
       const loadPersonalResultSession = () =>
         prisma.session.findUnique({
@@ -12425,7 +12446,7 @@ const sessionCoreRouter = router({
         personalResultSessionCache as Map<string, CacheEntry<NonNullable<PersonalResultSession>>>,
         code,
       );
-      let session: PersonalResultSession;
+      let session: PersonalResultSession | NonNullable<typeof run>;
       if (run) session = run;
       else if (cachedSession !== null) {
         session = cachedSession;
@@ -12463,11 +12484,12 @@ const sessionCoreRouter = router({
       if (!session) {
         return rejectInvalidSessionCode(undefined, code, 'pollReconnect');
       }
-      await assertParticipantCapability({
-        ctx,
-        sessionId: session.id,
-        participantId: input.participantId,
-      });
+      if (!run)
+        await assertParticipantCapability({
+          ctx,
+          sessionId: session.id,
+          participantId: input.participantId,
+        });
       if (session.status !== 'FINISHED') {
         throw new TRPCError({
           code: 'BAD_REQUEST',

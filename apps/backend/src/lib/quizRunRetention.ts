@@ -4,6 +4,7 @@ import { Prisma } from '@prisma/client';
 import { TRPCError } from '@trpc/server';
 import { createHash } from 'node:crypto';
 import { prisma } from '../db';
+import { logger } from './logger';
 import { runReplica } from './quizRuns';
 import { invalidateHostSessionToken } from './hostAuth';
 import { invalidateHostPairingForSession } from './hostPairing';
@@ -299,27 +300,42 @@ export async function deleteBoundRoom(id: string, actor: string) {
 
 export async function cleanupQuizRuns(offline = false) {
   if (!runReplica) return 0;
-  const candidates = await prisma.$transaction(async (tx) => {
-    await maintenance(tx, offline);
-    return tx.$queryRaw<Address[]>`
-     SELECT s.id,s.code FROM "Session" s WHERE s."quizRunContract"=1
+  let count = 0;
+  let cursor = '';
+  let failed = 0;
+  for (;;) {
+    const candidates = await prisma.$transaction(async (tx) => {
+      await maintenance(tx, offline);
+      return tx.$queryRaw<Address[]>`
+     SELECT s.id,s.code FROM "Session" s WHERE s."quizRunContract"=1 AND s.id>${cursor}
      AND (s."legalHoldUntil" IS NULL OR s."legalHoldUntil"<=timezone('UTC',clock_timestamp()))
-     AND (EXISTS (SELECT FROM "QuizRun" r WHERE r."sessionId"=s.id
+     AND ((s."deletionRequestedAt" IS NOT NULL AND NOT EXISTS (SELECT FROM "QuizRun" r WHERE r."sessionId"=s.id))
+       OR EXISTS (SELECT FROM "QuizRun" r WHERE r."sessionId"=s.id
        AND (r."holdUntil" IS NULL OR r."holdUntil"<=timezone('UTC',clock_timestamp()))
        AND (s."deletionRequestedAt" IS NOT NULL OR (s."quizRunId" IS DISTINCT FROM r.id AND r."endedAt"+${SESSION_POST_PROCESSING_HOURS}*interval '1 hour'<=timezone('UTC',clock_timestamp()))))
        OR (s."deletionRequestedAt" IS NULL AND NOT ((s."qaOpen" OR s."quickFeedbackOpen") AND s."expiresAt">timezone('UTC',clock_timestamp())) AND s."endedAt"+${SESSION_POST_PROCESSING_HOURS}*interval '1 hour'<=timezone('UTC',clock_timestamp())))
      ORDER BY s.id LIMIT 200`;
-  });
-  let count = 0;
-  for (const room of candidates) {
-    try {
-      const result = await eraseScope(room.id, 'system', offline);
-      if (result?.whole) await invalidate(room);
-      count += result?.count ?? 0;
-    } catch (error) {
-      await audit(prisma, room.id, 'system', 'REVIEW');
-      throw error;
+    });
+    for (const room of candidates) {
+      try {
+        const result = await eraseScope(room.id, 'system', offline);
+        if (result?.whole) await invalidate(room);
+        count += result?.count ?? 0;
+      } catch {
+        // A room requiring manual review must not starve unrelated rooms.
+        failed++;
+        await audit(prisma, room.id, 'system', 'REVIEW').catch(() =>
+          logger.warn('QuizRun-Audit fehlgeschlagen'),
+        );
+      }
     }
+    if (candidates.length < 200) break;
+    cursor = candidates[candidates.length - 1]!.id;
+  }
+  if (failed) {
+    logger.warn('QuizRun-Bereinigung mit offenen Prüffällen', { failed });
+    // A restore may never go online with unresolved deletions.
+    if (offline) throw new TRPCError({ code: 'PRECONDITION_FAILED' });
   }
   await prisma.quizRunAudit.deleteMany({
     where: { createdAt: { lt: new Date(Date.now() - 365 * 86400000) } },

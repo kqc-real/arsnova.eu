@@ -15,6 +15,11 @@ import {
 import { LocalQuizWorkspaceFacade } from './quiz-workspace';
 import { COPY_KEY, DELETED_COPY } from './quiz-copy-journal';
 
+const bind = vi.hoisted(() => vi.fn());
+vi.mock('../../../core/trpc.client', () => ({
+  trpc: { session: { bindQuizHistoryScope: { mutate: bind } } },
+}));
+
 const media = 'https://example.org/bilder/regen.png';
 function openStore(exportOnly = false) {
   TestBed.resetTestingModule();
@@ -229,15 +234,53 @@ describe('Kopien und Sammlungssicherung – T20, T115, T116', () => {
     },
   );
 
+  it('übernimmt die private Kennung nur für das unveränderte ursprüngliche Serverpaar', async () => {
+    const id = source.id;
+    const quizId = crypto.randomUUID();
+    const accessProof = crypto.randomUUID();
+    store.setLastServerUploadAccess(id, quizId, id);
+    bind.mockRejectedValueOnce(new Error('offline'));
+    await expect(store.upgradeHistoryScope(id)).rejects.toThrow('offline');
+    expect(store.getQuizById(id)?.lastServerQuizAccessProof).toBe(id);
+    bind.mockResolvedValueOnce({ accessProof });
+    expect(await store.upgradeHistoryScope(id)).toBe(accessProof);
+    expect(bind).toHaveBeenLastCalledWith(expect.objectContaining({ quizId, accessProof: id }));
+    expect(store.getUploadPayload(id).historyScopeId).toBe(accessProof);
+    expect(await openStore().upgradeHistoryScope(id)).toBe(accessProof);
+    expect(bind).toHaveBeenCalledTimes(2);
+  });
+
+  it('stellt dieselbe Sicherung nach Abbruch vor dem Commit genau einmal wieder her', () => {
+    const backup = store.backupCollection();
+    localStorage.clear();
+    const target = openStore();
+    target.restoreCollection(backup);
+    const key = COPY_KEY + target.syncRoomId() + ':' + source.id;
+    localStorage.setItem(key, '0' + localStorage.getItem(key)!.slice(1));
+    const reboot = openStore();
+    expect(own(reboot)).toEqual([]);
+    expect(reboot.restoreCollection(backup)).toBe(1);
+    expect(own(openStore())).toEqual([source.id]);
+    expect(() => reboot.restoreCollection(backup)).toThrow();
+  });
+
   it('sichert eine eigene Sammlung ohne Editor und stellt sie ohne alte Rechte in leerem Speicher wieder her', async () => {
     const copy = store.duplicateQuiz(source.id);
-    store.setLastServerUploadAccess(source.id, crypto.randomUUID(), crypto.randomUUID());
+    const privateScope = store.getUploadPayload(source.id).historyScopeId!;
+    expect(privateScope).not.toBe(source.id);
+    expect(store.getUploadPayload(source.id).historyScopeId).toBe(privateScope);
+    store.setLastServerUploadAccess(source.id, crypto.randomUUID(), privateScope);
+    store.setLastServerUploadAccess(copy.id, crypto.randomUUID(), copy.id);
     const expected = [...ids(store, copy), ...ids(store, store.getQuizById(source.id)!)].sort();
     const reader = openStore(true);
     await vi.waitFor(() => expect(reader.localExportState()).not.toBe('loading'));
     const backup = JSON.parse(JSON.stringify(reader.backupCollection()));
     expect(backup.copies).toHaveLength(2);
-    expect(backup.copies[0].document.lastServerQuizAccessProof).toBeNull();
+    expect(JSON.stringify(backup)).not.toContain(privateScope);
+    for (const entry of backup.copies) {
+      expect(entry.document.lastServerQuizAccessProof).toBeNull();
+      expect(entry.document.lastServerQuizId).toBeNull();
+    }
     localStorage.clear();
     const target = openStore();
     const broken = structuredClone(backup);
@@ -257,6 +300,13 @@ describe('Kopien und Sammlungssicherung – T20, T115, T116', () => {
       const doc = reopened.getQuizById(id)!;
       verify(reopened, id, doc.questions[1]!.id);
       expect(doc.lastServerQuizAccessProof).toBeNull();
+      const upload = reopened.getUploadPayload(id);
+      expect(upload.historyScopeId).toBeTruthy();
+      expect(upload.historyScopeId).not.toBe(privateScope);
+      expect(upload.historyScopeId).not.toBe(id);
+      expect(upload.sourceQuizId).toBe(id);
+      expect(upload.skipLegacyHistory).toBe(true);
+      expect(reopened.getUploadPayload(id).historyScopeId).toBe(upload.historyScopeId);
     }
   });
 
@@ -312,6 +362,69 @@ describe('Kopien und Sammlungssicherung – T20, T115, T116', () => {
       verify(after, retry.id, retry.questions[1]!.id);
       verify(after, source.id, after.getQuizById(source.id)!.questions[1]!.id);
       expect(resumed.doc.getMap('quiz-learning-objectives-v1-oplog:' + retry.id).size).toBe(1);
+    },
+  );
+
+  it('T115 bewahrt eine Löschung vor dem Eintreffen der IndexedDB auch nach einem weiteren Neustart', () => {
+    const first = attach(store);
+    first.sync();
+    const x = store.importQuiz(source.v2).quiz;
+    const before = Y.encodeStateAsUpdate(first.doc);
+    const tab = openStore();
+    tab.deleteQuiz(x.id);
+    expect(tab.getQuizById(x.id)).toBeNull();
+    const reopened = openStore();
+    const doc = new Y.Doc();
+    Y.applyUpdate(doc, before);
+    const peer = attach(reopened, doc);
+    peer.sync();
+    expect(reopened.getQuizById(x.id)).toBeNull();
+    expect(peer.root.get(DELETED_COPY + x.id)).toBe('1');
+    expect(peer.objectives.has(x.id)).toBe(false);
+    expect(reopened.getLearningObjectiveBundle(x.id).objectives).toEqual([]);
+  });
+
+  it.each([true, false])(
+    'T116 erhält Änderungen an zwei unterschiedlichen Kopien, Altclient %s',
+    (legacy) => {
+      const first = attach(store);
+      first.doc.clientID = 21;
+      first.sync();
+      const x = store.importQuiz(source.v2).quiz;
+      const y = store.importQuiz(source.v2).quiz;
+      const tab = TestBed.runInInjectionContext(() => new QuizStoreService());
+      const other = attach(tab);
+      other.doc.clientID = 42;
+      Y.applyUpdate(other.doc, Y.encodeStateAsUpdate(first.doc));
+      store.updateQuizMetadata(x.id, { name: 'In A geändert', motifImageUrl: media });
+      if (legacy) {
+        const current: QuizDocument[] = JSON.parse(other.root.get('quizzes')!);
+        other.root.set(
+          'quizzes',
+          JSON.stringify(
+            current.map((doc) =>
+              doc.id === y.id
+                ? {
+                    ...doc,
+                    name: 'In B geändert',
+                    updatedAt: new Date(Date.parse(doc.updatedAt) + 1000).toISOString(),
+                  }
+                : doc,
+            ),
+          ),
+        );
+      } else tab.updateQuizMetadata(y.id, { name: 'In B geändert', motifImageUrl: media });
+      Y.applyUpdate(first.doc, Y.encodeStateAsUpdate(other.doc));
+      Y.applyUpdate(other.doc, Y.encodeStateAsUpdate(first.doc));
+      for (const owner of [store, tab]) {
+        expect(owner.getQuizById(x.id)?.name).toBe('In A geändert');
+        expect(owner.getQuizById(y.id)?.name).toBe('In B geändert');
+        verify(owner, x.id, x.questions[1]!.id);
+        verify(owner, y.id, y.questions[1]!.id);
+      }
+      store.updateQuizMetadata(source.id, { name: 'Dritte Änderung' });
+      expect(JSON.parse(first.root.get(COPY_KEY + x.id)!).name).toBe('In A geändert');
+      tab.ngOnDestroy();
     },
   );
 

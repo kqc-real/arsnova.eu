@@ -491,6 +491,11 @@ describe('quiz.upload (Story 2.1a)', () => {
       });
     }
     expect(first.questions.create[0].id).not.toBe(second.questions.create[0].id);
+    await caller.upload({ ...input, historyScopeId: SOURCE_QUIZ_ID });
+    const rotated = prismaMock.quiz.create.mock.calls[2]![0].data;
+    expect(rotated.legacyHistoryScopeId).toBe(SOURCE_QUIZ_ID);
+    expect(rotated.historyScopeId).toEqual(expect.any(String));
+    expect(rotated.historyScopeId).not.toBe(SOURCE_QUIZ_ID);
     expect(prismaMock.quiz.findMany).not.toHaveBeenCalled();
     expect(prismaMock.quiz.updateMany).not.toHaveBeenCalled();
   });

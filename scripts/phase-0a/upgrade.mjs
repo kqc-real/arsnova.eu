@@ -33,6 +33,7 @@ execFileSync(
   { stdio: 'inherit' },
 );
 const copy = upload('Altbestand', {
+  historyScopeId: upload().sourceQuizId,
   enablePeerInstruction: true,
   questions: upload().questions.slice(0, 1),
   learningObjectives: undefined,
@@ -112,6 +113,43 @@ async function check(client, i) {
 let current;
 await withApps(
   async ({ db, client }) => {
+    const old = { quizId: room.quizId, accessProof: copy.historyScopeId };
+    const app = client(0).session;
+    const restoredScope = crypto.randomUUID();
+    const restored = await start(client(1), {
+      ...copy,
+      historyScopeId: restoredScope,
+      skipLegacyHistory: true,
+    });
+    const restoredAuth = { quizId: restored.quizId, accessProof: restoredScope };
+    await assert.rejects(
+      app.getLastSessionExportDataForQuiz.query(restoredAuth),
+      (e) => e.data?.code === 'FORBIDDEN',
+    );
+    assert.deepEqual((await app.getBonusTokensForQuiz.query(restoredAuth)).sessions, []);
+    const newAuth = { quizId: restored.quizId, accessProof: copy.historyScopeId };
+    await assert.rejects(
+      app.getLastSessionExportDataForQuiz.query(old),
+      (e) => e.data?.code === 'UNAUTHORIZED',
+    );
+    await assert.rejects(
+      app.getLastSessionExportDataForQuiz.query(newAuth),
+      (e) => e.data?.code === 'UNAUTHORIZED',
+    );
+    await assert.rejects(
+      app.bindQuizHistoryScope.mutate({ ...newAuth, historyScopeId: crypto.randomUUID() }),
+      (e) => e.data?.code === 'UNAUTHORIZED',
+    );
+    const upgraded = await app.bindQuizHistoryScope.mutate({
+      ...old,
+      historyScopeId: crypto.randomUUID(),
+    });
+    assert.ok(upgraded.accessProof !== old.accessProof);
+    assert.equal(
+      (await app.getLastSessionExportDataForQuiz.query({ ...old, ...upgraded })).sessionCode,
+      room.code,
+    );
+    console.log('T116 · Ursprüngliches Nachweispaar migriert, Dokument-ID allein abgelehnt');
     for (let i = 0; i < 2; i++) {
       await db.query(sql);
       const proof = await db.query(

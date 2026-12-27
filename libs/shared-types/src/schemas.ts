@@ -2571,6 +2571,8 @@ export type QuizUploadQuestionInput = z.input<typeof QuizUploadQuestionInputSche
 export const QuizUploadInputSchema = z
   .strictObject({
     historyScopeId: z.uuid().optional(),
+    /** A detached restore must never claim unbound legacy history by matching its content. */
+    skipLegacyHistory: z.literal(true).optional(),
     /** Lokale Quiz-ID; weder Server-Quiz-ID noch Historien-Capability. */
     sourceQuizId: z.uuid().optional(),
     name: z.string().min(1).max(200),
@@ -3100,7 +3102,10 @@ export const RoomCreateInputSchema = z
 /** An old server rejects FREE_QUIZ instead of silently opening an empty room. */
 const PreparedFreeQuizSchema = QuizUploadInputSchema.refine(
   (quiz) =>
-    !!quiz.historyScopeId && !!quiz.sourceQuizId && quiz.questions.every((q, i) => q.order === i),
+    !!quiz.historyScopeId &&
+    !!quiz.sourceQuizId &&
+    quiz.historyScopeId.toLowerCase() !== quiz.sourceQuizId.toLowerCase() &&
+    quiz.questions.every((q, i) => q.order === i),
   { message: 'Ungültige Quell-IDs oder Reihenfolge.' },
 );
 export const FreeQuizStartSchema = z
@@ -4982,6 +4987,7 @@ export type FreetextWordCloudPresenterProjectionDTO = z.infer<
 
 /** Host-only live freetext and, on request, the unfiltered presenter snapshot. */
 export const LiveFreetextDTOSchema = z.object({
+  ...QuizRunProjection,
   sessionId: z.uuid(),
   questionId: z.uuid().nullable(),
   questionOrder: z.number().nullable(),

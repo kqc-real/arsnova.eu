@@ -614,12 +614,12 @@
     },
     "session.attachQuizToSession": {
       "kind": "mutation",
-      "fingerprint": "sha256:6ff2b368f1b2dd685e5df6de0d4286ca198dca04fedeb4df6c1444fa3f6e56b3",
+      "fingerprint": "sha256:1634ef4a498de98d0e7f9ca0ef065b0f109dfd5803ba3f9d6f9aa35435b9058f",
       "missing": []
     },
     "session.bindQuizHistoryScope": {
       "kind": "mutation",
-      "fingerprint": "sha256:6f955e3580568df8a48f1d829dcf2587da9891c75329532e571ea7a33c14ea79",
+      "fingerprint": "sha256:859f35a97d24f5832b4ed769895ef03e70eb086dd24e2d1a1f7b6f1842af05b6",
       "missing": []
     },
     "session.changeExpiration": {
@@ -659,7 +659,7 @@
     },
     "session.create": {
       "kind": "mutation",
-      "fingerprint": "sha256:0c7811287045ffc181917e95dad508ef027e9e6d4fe611a5c0081e4873de4b32",
+      "fingerprint": "sha256:c1eab0a3785464b334448ef0cc91042328f516e36cac605f184051eacb61f09e",
       "missing": []
     },
     "session.createHostPairingInvite": {
@@ -809,7 +809,7 @@
     },
     "session.getLiveFreetext": {
       "kind": "query",
-      "fingerprint": "sha256:f3d0a332470ac4117b28bea43354d0bb2f3496646f155223c7fd5d4d175c821d",
+      "fingerprint": "sha256:e2ad086f24161f91274cce9c1c9e4c769b844449b868696eeb11dd1bd57d4c69",
       "missing": []
     },
     "session.getParticipantNicknames": {
@@ -839,12 +839,12 @@
     },
     "session.getPersonalResult": {
       "kind": "query",
-      "fingerprint": "sha256:4b7c2f48c276fea3537c33f0174df34102fb116cedaded9aec26aa83dbb1c98d",
+      "fingerprint": "sha256:750a41519cc25c5e5edab8ebc463d94bd7a2f05604804b12a7b0229f5b155555",
       "missing": []
     },
     "session.getPersonalScorecard": {
       "kind": "query",
-      "fingerprint": "sha256:7abfae761b2a280a9863697e2862b926af80f5d0f0e21e0f5d2a9f532315102a",
+      "fingerprint": "sha256:ee6d80e48a58efb92b7e6b2966a682b86d9967ffe34e92556cdc932318d0508a",
       "missing": []
     },
     "session.getPresenterQuizResult": {

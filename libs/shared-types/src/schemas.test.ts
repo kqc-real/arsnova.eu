@@ -109,6 +109,7 @@ describe('öffentliche Contract-Schemas', () => {
       { origin: 'PUBLISHER' },
       { type: 'QUIZ' },
       { upload: { ...upload, origin: 'PUBLISHER' } },
+      { upload: { ...upload, historyScopeId: sourceQuizId.toUpperCase() } },
       { upload: { ...upload, questions: [] } },
       {
         upload: {

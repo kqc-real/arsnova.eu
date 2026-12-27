@@ -118,7 +118,50 @@ await withApps(
       assert.equal(progress.totalVotes, size);
       await host.session.revealResults.mutate(ref(room));
       await waitForStatus(peers, 'RESULTS');
+      // Reproduce the participant client after RESULTS, including its
+      // run entry refresh, question and personal scorecard on both apps.
+      async function wave(label, action) {
+        const began = performance.now();
+        const results = await Promise.allSettled(
+          people.map(async (person, index) => {
+            await sleep(2 * index);
+            return action(client(index % 2, null, person.rejoinToken), person);
+          }),
+        );
+        const failures = results.filter((item) => item.status === 'rejected');
+        console.log(
+          label,
+          size - failures.length,
+          '/',
+          size,
+          Math.ceil(performance.now() - began),
+          'ms',
+        );
+        assert.equal(failures.length, 0, label + ' ' + (failures[0]?.reason.data?.code ?? ''));
+        return results.map((r) => r.value);
+      }
+      const scores = await wave('RESULTS mit Eintritt, Frage und Scorecard', async (c, person) => {
+        await enter(c, room, person);
+        const input = member(room, person);
+        const q = await c.session.getCurrentQuestionForStudent.query(input);
+        assert.equal(q.quizRunId, room.quizRunId);
+        return c.session.getPersonalScorecard.query({ ...input, questionIndex: q.order, round: 1 });
+      });
+      await wave('Gleichzeitige Scorecards', (c, person) =>
+        c.session.getPersonalScorecard.query({
+          ...member(room, person),
+          questionIndex: 0,
+          round: 1,
+        }),
+      );
       await finish(other, room);
+      const personal = await wave('Persönliche Endergebnisse', (c, person) =>
+        c.session.getPersonalResult.query(member(room, person)),
+      );
+      personal.forEach((value, i) => {
+        assert.equal(value.totalScore, scores[i].totalScore);
+        assert.equal(value.rank, scores[i].currentRank);
+      });
       const result = await host.session.getExportData.query(ref(room));
       assert.equal(result.participantCount, size);
       assert.equal(result.completedCount, size);
