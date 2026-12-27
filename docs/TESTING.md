@@ -2134,7 +2134,12 @@ Presets. Das erste prüft den vollständigen Text einschließlich Code, die
 Navigation per Host-Befehl und Presenter-Tastaturbedienung sowie die
 Wiederherstellung nach Reload. Zusätzlich prüft
 es acht gleichzeitig sichtbare Antwortoptionen in Abstimmung und Ergebnisansicht
-einschließlich Schriftgröße, Ergebnisbalken und Korrektheitsmarkierung. Das zweite prüft
+einschließlich Schriftgröße, Ergebnisbalken und Korrektheitsmarkierung.
+Bei 1920 × 1080 prüft es auch die Demo-Bildfrage »AI image or real photo?«.
+Nach zwei Live-Aktualisierungen muss dasselbe Foto sichtbar bleiben. Überschrift,
+Foto und Prozentbalken müssen innerhalb ihrer jeweiligen Karte liegen.
+Mit `PROJECTION_BROWSER=webkit` läuft der Test in Playwrights WebKit.
+Standardmäßig verwendet er Chromium. Das zweite Skript prüft
 Lobby 0/10/200, Schätzverteilung mit Statistik, Freitext-Wortwolke, angeheftete
 Q&A-Frage mit Warteschlange, verborgenes/freigegebenes Blitzlicht und Rangliste.
 Für Schätzfragen liest es die sichtbaren Projektionsseiten über die

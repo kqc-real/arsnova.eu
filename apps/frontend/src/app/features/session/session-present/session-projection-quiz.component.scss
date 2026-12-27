@@ -1569,7 +1569,7 @@ mat-icon.session-projection-quiz__rating-pole-icon {
 /* Presenter: innerHTML-Markdown liegt außerhalb der Component-Encapsulation. */
 
 .session-projection-quiz .markdown-body img {
-  width: auto !important;
+  width: var(--projection-image-width, auto) !important;
   max-width: min(100%, 52rem) !important;
   max-height: min(28rem, 38vh) !important;
   margin-inline: auto;
@@ -1585,7 +1585,7 @@ mat-icon.session-projection-quiz__rating-pole-icon {
 }
 
 .session-projection-quiz__visual img {
-  width: auto !important;
+  width: var(--projection-image-width, auto) !important;
   max-width: 100% !important;
   height: auto !important;
   max-height: 100% !important;

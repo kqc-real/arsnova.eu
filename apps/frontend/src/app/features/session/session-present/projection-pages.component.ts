@@ -89,6 +89,13 @@ export class ProjectionPagesComponent implements AfterViewInit {
     const visibleImageLoaded = (event: Event): void => {
       if (!(event.target instanceof HTMLImageElement)) return;
       const image = event.target;
+      // Replacing an already measured photo on its own load event makes WebKit
+      // decode a fresh clone and briefly clears the visible image.
+      if (
+        image.getAttribute('width') === String(image.naturalWidth) &&
+        image.getAttribute('height') === String(image.naturalHeight)
+      )
+        return;
       const key = `${image.currentSrc}:${image.naturalWidth}:${image.naturalHeight}`;
       // Cached images also fire load when cloned; each intrinsic size needs only one extra pass.
       if (loadedVisibleImages.has(key)) return;
