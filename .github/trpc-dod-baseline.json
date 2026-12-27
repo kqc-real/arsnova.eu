@@ -739,7 +739,7 @@
     },
     "session.getFreetextWordCloudProjection": {
       "kind": "query",
-      "fingerprint": "sha256:b3ec4befe9de25dc021a2c464c6b99f11d202bd0e9eb0d2cb16764f133234a01",
+      "fingerprint": "sha256:a308fe3d133ce86a7212f5d6c9d1e94d4ad2331fa5e9eda1b0f0fe9bc14c9524",
       "missing": []
     },
     "session.getHasSubmittedFeedback": {
@@ -809,7 +809,7 @@
     },
     "session.getLiveFreetext": {
       "kind": "query",
-      "fingerprint": "sha256:e2ad086f24161f91274cce9c1c9e4c769b844449b868696eeb11dd1bd57d4c69",
+      "fingerprint": "sha256:43e379b8d39d4ba06c6ac2cdeee07532ba4aacb2e17d52291dbd4930af89b56e",
       "missing": []
     },
     "session.getParticipantNicknames": {
@@ -1034,7 +1034,7 @@
     },
     "session.setFreetextWordCloudProjection": {
       "kind": "mutation",
-      "fingerprint": "sha256:006afd55da7d4e94c91f4b662bc2a4627b9165207671f8f2b355fe33617e6914",
+      "fingerprint": "sha256:12140f36aab07a303f2a4d6e9108fcfe6295c5d08535a684b24aee448cbbdcb8",
       "missing": []
     },
     "session.setFreetextWordCloudWordSelection": {

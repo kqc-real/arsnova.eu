@@ -19,7 +19,18 @@ async function port() {
 
 export async function withApps(
   scenario,
-  { count = 2, env = {}, gate = true, runs = false, old = [], legacyBuild, names, onReady } = {},
+  {
+    count = 2,
+    env = {},
+    gate = true,
+    runs = false,
+    restored = false,
+    observeSockets = false,
+    old = [],
+    legacyBuild,
+    names,
+    onReady,
+  } = {},
 ) {
   const { DATABASE_URL, REDIS_URL } = process.env;
   if (
@@ -36,7 +47,8 @@ export async function withApps(
   const envelopeKey = randomBytes(32).toString('base64');
   const lastErrors = [];
   try {
-    if (runs) await db.query(await readFile(new URL('./isolated.sql', import.meta.url), 'utf8'));
+    if (runs && !restored)
+      await db.query(await readFile(new URL('./isolated.sql', import.meta.url), 'utf8'));
     for (let index = 0; index < count; index++) {
       const http = await port(),
         ws = await port(),
@@ -52,6 +64,9 @@ export async function withApps(
  const listen=net.Server.prototype.listen;
  net.Server.prototype.listen=function(...args){
    if(typeof args[0]==='number'&&typeof args[1]==='function')args.splice(1,0,'127.0.0.1');
+   if(process.send) this.on('connection', socket => {
+     if(socket.localPort===Number(process.env.WS_PORT)) process.send(socket.remoteAddress);
+   });
    return listen.apply(this,args);
  };
  require(process.argv[1]);`,
@@ -81,14 +96,18 @@ export async function withApps(
             INSTANCE_CREATE_SECRET: secret,
             ...env,
           },
-          stdio: ['ignore', 'ignore', 'pipe'],
+          stdio: observeSockets
+            ? ['ignore', 'ignore', 'pipe', 'ipc']
+            : ['ignore', 'ignore', 'pipe'],
         },
       );
       child.stderr.on('data', (data) => {
         lastErrors.push(data.toString().slice(0, 250));
         if (lastErrors.length > 4) lastErrors.shift();
       });
-      apps.push({ url, ws: 'ws://127.0.0.1:' + ws, child });
+      const wsSources = [];
+      if (observeSockets) child.on('message', (address) => wsSources.push(address));
+      apps.push({ url, ws: 'ws://127.0.0.1:' + ws, child, wsSources });
       for (let i = 0; ; i++) {
         if (child.exitCode !== null || i > 140)
           throw new Error('App ' + index + ' nicht bereit. ' + lastErrors.join(' '));

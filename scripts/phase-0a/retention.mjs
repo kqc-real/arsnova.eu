@@ -74,13 +74,14 @@ await lab(async (ctx) => {
     const h = client(0, A.hostToken);
     if (absolute)
       await db.query(
-        `UPDATE "Session" SET "expiresAt"=now()+interval '3 seconds',"qaClosesAt"=now()+interval '3 seconds' WHERE id=$1`,
+        `UPDATE "Session" SET "expiresAt"=timezone('UTC', now())+interval '3 seconds',"qaClosesAt"=timezone('UTC', now())+interval '3 seconds' WHERE id=$1`,
         [A.sessionId],
       );
     else
-      await db.query(`UPDATE "Session" SET "qaClosesAt"=now()+interval '3 seconds' WHERE id=$1`, [
-        A.sessionId,
-      ]);
+      await db.query(
+        `UPDATE "Session" SET "qaClosesAt"=timezone('UTC', now())+interval '3 seconds' WHERE id=$1`,
+        [A.sessionId],
+      );
     await finish(h, A);
     await protect(A, 'HOLD');
     for (const i of [0, 1])
@@ -278,9 +279,10 @@ await lab(async (ctx) => {
     blocker.release();
   }
   assert.ok((await state(db, race.A)).holdUntil);
-  await db.query(`UPDATE "QuizRun" SET "holdUntil"=now()-interval '1 minute' WHERE id=$1`, [
-    race.A.quizRunId,
-  ]);
+  await db.query(
+    `UPDATE "QuizRun" SET "holdUntil"=timezone('UTC', now())-interval '1 minute' WHERE id=$1`,
+    [race.A.quizRunId],
+  );
   sweep();
   sweep();
   assert.equal(await state(db, race.A), undefined);

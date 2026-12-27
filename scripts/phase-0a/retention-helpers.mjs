@@ -175,9 +175,10 @@ export async function denied({ client }, data) {
   }
 }
 export async function expire(db, A) {
-  await db.query(`UPDATE "QuizRun" SET "endedAt"=now()-interval '15 days' WHERE id=$1`, [
-    A.quizRunId,
-  ]);
+  await db.query(
+    `UPDATE "QuizRun" SET "endedAt"=timezone('UTC', now())-interval '15 days' WHERE id=$1`,
+    [A.quizRunId],
+  );
 }
 export async function state(db, A) {
   return row(

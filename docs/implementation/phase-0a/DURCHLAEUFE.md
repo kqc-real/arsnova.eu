@@ -98,11 +98,15 @@ sequenceDiagram
     A->>DB: Raum sperren und Zuordnung prüfen
     A->>R: Eisberg speichern
     A->>DB: Sperre freigeben
-    H->>B: Verspätete Wortwolke Palme aus A
-    B->>DB: Raum sperren und aktuellen Lauf erneut lesen
+    H->>B: Verspätete Wortwolke aus A oder einer früheren Frage von B
+    B->>DB: Raum sperren, Lauf und gültige Frage erneut lesen
     B-->>H: CONFLICT bei fehlender oder alter ID oder fremder Frage
-    Note over A,R: Auf beiden Apps bleibt Eisberg sichtbar
+    Note over A,R: Nach Abschluss zählt die letzte durchgeführte Freitextfrage
+    H->>B: Aktuelle Wortwolke aktualisieren
+    B-->>H: Direkter und Live-Abruf zeigen dieselbe Frage
 ```
+
+Beim Beenden einer pausierten ersten Antwortrunde schließt das Antwortfenster am Beginn der letzten Pause oder spätestens mit der Raumfrist. Bei Fortsetzung verschiebt sich der Beginn um die Pausendauer. Der Bericht berücksichtigt die zum Schließen gültigen persönlichen Zeitoptionen.
 
 Beim Abschluss schreibt PostgreSQL die endgültige Wertung und die Entscheidung `ISSUED` oder `NONE` fest. Eine leere Codeliste löst keine Neuvergabe aus. [Bonus und Widerruf](../../features/bonus-codes.md), [Teamwertung](../../features/team-mode.md), persönliche Ergebnisse, Freitext, Bewertung und Exporte folgen dem jeweiligen Durchlauf. Der Q&A-Anteil eines Exports richtet sich nach der Kanalfrist und der Freigabe der Beiträge.
 
@@ -118,14 +122,16 @@ flowchart TD
     Check -->|Unklar| Review[Prüffall protokollieren und zurückstellen]
     Check -->|Frei| Clean[Fällige Daten von A bereinigen]
     Clean --> Retain[Andere Läufe und gültige Raumkanäle erhalten]
-    Backup[Ältere Sicherung zurückspielen] --> Block[Zugriff gesperrt]
+    Backup[Sicherung auf getrenntes Ziel zurückspielen] --> Block[Zugriff gesperrt]
     Block --> Proof{Unabhängige aktuelle Quelle verfügbar und vollständig?}
     Proof -->|Nein| Deny[Gesperrt lassen]
-    Proof -->|Ja| Match[Abschluss, Wertung, Vergabe, Widerruf und Schutz abgleichen]
-    Match --> Audit[Auch gelöschte Daten, Zugangsrechte und QuizRunAudit abgleichen]
-    Audit --> Verify[Nachbereinigung und Prüfung auf beiden Apps]
-    Verify -->|Offener Fall| Deny
-    Verify -->|Abgleich erfolgreich| Ready[Geprüften Zielbestand verwenden]
+    Proof -->|Ja| Match{Stimmen, Antwortzuordnungen, persönliche Abschlüsse, Rechte und Audit vollständig gleich?}
+    Match -->|Nein| Deny
+    Match -->|Ja| Sweep[Ziel und getrennte geprüfte Referenz offline bereinigen]
+    Sweep --> Verify{Quelle unverändert und gesperrtes Ziel gleich dem bereinigten Soll?}
+    Verify -->|Nein| Deny
+    Verify -->|Ja| Ready[Laborfreigabe in derselben Transaktion]
+    Ready --> Apps[Jetzt Exporte und Vergabe auf beiden Apps prüfen]
 ```
 
 Ein ausdrücklicher Löschauftrag und der automatische Ablauf unterscheiden sich beim Umgang mit verbleibenden Daten. Die [Betriebsdokumentation](../../features/session-lifecycle.md#isolierte-durchläufe-der-phase-0a) beschreibt Zugriffsentzug, Teilbereinigung und Höchstfristen. Die Wiederherstellungsprobe braucht eine unabhängige aktuelle Quelle. Der vollständige Verlust dieser Quelle bleibt ein offener Betriebsfall.

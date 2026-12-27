@@ -179,9 +179,10 @@ await withApps(async ({ client, db }) => {
     (await client(1, retry.hostToken).session.resumeQuiz.mutate({ code })).status,
     'ACTIVE',
   );
-  await db.query('UPDATE "FreeQuizStartReplay" SET "expiresAt"=NOW() WHERE "sessionId"=$1', [
-    both[0].sessionId,
-  ]);
+  await db.query(
+    `UPDATE "FreeQuizStartReplay" SET "expiresAt"=timezone('UTC', now()) WHERE "sessionId"=$1`,
+    [both[0].sessionId],
+  );
   await denied(a.session.create.mutate(exact), 'UNAUTHORIZED');
   await current.session.end.mutate({ code });
   input.upload.questions[1].text = quiz.questions[1].text;

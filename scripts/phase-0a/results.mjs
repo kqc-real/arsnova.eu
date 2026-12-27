@@ -141,6 +141,26 @@ async function team(ctx, individual) {
   const before = await host.session.getExportData.query(ref(A));
   const mine = await p(0).session.getPersonalResult.query(member(A, people[0]));
   assert.equal(mine.totalScore > 0, north.has(people[0].participantId));
+  // The generation time in the footer changes across a minute boundary.
+  // Keep the session code, report contents and all historical dates intact.
+  const reportText = (text) =>
+    text.replace(
+      /arsnova\.eu·Export\d{2}\.\d{2}\.\d{4},\d{2}:\d{2}Uhr·Session/g,
+      'arsnova.eu·Export·Session',
+    );
+  const cleanPdf = new Map();
+  for (const app of [host, other]) {
+    const combinedPdf = await pdf(app, A, { includeBonus: true });
+    assert.ok(combinedPdf.includes(token));
+    const clear = await pdf(app, A);
+    assert.ok(!clear.includes(token) && !clear.includes('Testperson'));
+    cleanPdf.set(app, reportText(clear));
+    const sensitive = await app.session.getExportData.query({ ...ref(A), includeBonus: true });
+    assert.ok(JSON.stringify(sensitive).includes(token));
+    const plainData = await app.session.getExportData.query(ref(A));
+    assert.deepEqual(plainData, before);
+    assert.ok(!quizRunCsvRows(plainData, 'de').join('').includes(token));
+  }
   const bcopy = upload('Anden', {
     ...settings,
     ...(individual ? {} : { teamMode: true, teamCount: 3, teamNames: ['Eins', 'Zwei', 'Drei'] }),
@@ -161,7 +181,18 @@ async function team(ctx, individual) {
   await reject(visitor.session.getPersonalResult.query(member(A, guest)), 'FORBIDDEN');
   const after = await other.session.getExportData.query(ref(A));
   assert.deepEqual(after, before);
-  assert.deepEqual(quizRunCsvRows(after, 'de'), quizRunCsvRows(before, 'de'));
+  for (const app of [host, other]) {
+    const nextPdf = await pdf(app, A);
+    assert.equal(reportText(nextPdf), cleanPdf.get(app));
+    assert.deepEqual(
+      quizRunCsvRows(await app.session.getExportData.query(ref(A)), 'de'),
+      quizRunCsvRows(before, 'de'),
+    );
+  }
+  console.log(
+    'T41 T42 PDF-Text und CSV vor/nach Wechsel inkl. Bonusauswahl je Replikat stabil',
+    individual,
+  );
   assert.deepEqual(await other.session.getBonusTokens.query(ref(A)), granted);
   const afterPdf = await pdf(other, A);
   assert.ok(
@@ -300,7 +331,7 @@ async function pagination({ client, db }) {
         [entry.quizRunId, entry.id, source.questionIds[0], uid],
       );
       await writer.query(
-        `UPDATE "Session" SET "questionProgress"=$1,status='FINISHED',"endedAt"=now() WHERE id=$2`,
+        `UPDATE "Session" SET "questionProgress"=$1,status='FINISHED',"endedAt"=timezone('UTC', now()) WHERE id=$2`,
         [
           {
             [source.questionIds[0]]: {
@@ -318,7 +349,7 @@ async function pagination({ client, db }) {
   }
   ids.sort().reverse();
   const high = ids[0];
-  await db.query('UPDATE "QuizRun" SET "endedAt"=now() WHERE id=ANY($1)', [ids]);
+  await db.query(`UPDATE "QuizRun" SET "endedAt"=timezone('UTC', now()) WHERE id=ANY($1)`, [ids]);
   const best = await row(db, 'SELECT "sessionId" FROM "QuizRun" WHERE id=$1', [high]);
   for (const app of [0, 1]) {
     const c = client(app);
@@ -382,14 +413,15 @@ async function pagination({ client, db }) {
     );
     assert.ok(!last.nextCursor);
   }
-  await db.query(`UPDATE "QuizRun" SET "endedAt"=now()-interval '15 days' WHERE id=ANY($1)`, [
-    ids.slice(1),
-  ]);
+  await db.query(
+    `UPDATE "QuizRun" SET "endedAt"=timezone('UTC', now())-interval '15 days' WHERE id=ANY($1)`,
+    [ids.slice(1)],
+  );
   const survivor = (await client(0).session.getBonusTokensForQuiz.query(auth)).sessions;
   assert.equal(survivor.length, 1);
   const token = survivor[0].tokens[0].token;
   await db.query(
-    `UPDATE "Session" SET "legalHoldUntil"=now()+interval '20 days',"legalHoldReason"='T51',"legalHoldSetAt"=now() WHERE id=$1`,
+    `UPDATE "Session" SET "legalHoldUntil"=timezone('UTC', now())+interval '20 days',"legalHoldReason"='T51',"legalHoldSetAt"=timezone('UTC', now()) WHERE id=$1`,
     [best.sessionId],
   );
   assert.ok(
@@ -433,6 +465,18 @@ async function words({ client, db }) {
       round: 1,
     });
     await other.session.revealResults.mutate(ref(room));
+    // The presenter may still cache the preceding question. Before publishing
+    // this question, neither reader may leak the old projection.
+    for (const app of [host, other]) {
+      const shown = await app.session.getFreetextWordCloudProjection.query(ref(room));
+      const live = await app.session.getLiveFreetext.query({
+        ...ref(room),
+        includeWordCloudProjection: true,
+      });
+      assert.equal(live.questionId, q.id);
+      assert.equal(live.wordCloudProjection, null);
+      assert.equal(shown.projection, null);
+    }
     const projection = {
       mode: 'LEXICAL',
       locale: 'de',
@@ -449,7 +493,16 @@ async function words({ client, db }) {
   }
   const old = await send(A, 'Palme');
   await finish(other, A);
-  const B = await change(host, A, textCopy('Arktis'));
+  const arctic = textCopy('Arktis');
+  arctic.questions.push({
+    ...arctic.questions[0],
+    order: 1,
+    sourceQuestionId: randomUUID(),
+    text: 'Noch ein Wort?',
+  });
+  const B = await change(host, A, arctic);
+  await delay(1050);
+  const first = await send(B, 'Schnee');
   await delay(1050);
   const current = await send(B, 'Eisberg');
   async function checkLatePublication() {
@@ -459,6 +512,10 @@ async function words({ client, db }) {
         'CONFLICT',
       );
     }
+    await reject(
+      other.session.setFreetextWordCloudProjection.mutate({ ...ref(B), projection: first }),
+      'CONFLICT',
+    );
     for (const app of [host, other]) {
       const shown = await app.session.getFreetextWordCloudProjection.query(ref(B));
       assert.deepEqual(shown.projection, current);
@@ -472,8 +529,11 @@ async function words({ client, db }) {
   await checkLatePublication();
   await finish(other, B);
   await checkLatePublication();
+  current.entries[0].label = 'Eisberge';
+  await other.session.setFreetextWordCloudProjection.mutate({ ...ref(B), projection: current });
+  await checkLatePublication();
   console.log(
-    'T120, T50 · Die Projektion von B bleibt auf beiden Apps vor und nach Abschluss erhalten',
+    'T120, T50 · Nur die letzte durchgeführte Freitextfrage von B bleibt auf beiden Apps vor und nach Abschluss erhalten',
   );
   const ask = async (text) =>
     (
@@ -535,9 +595,10 @@ async function words({ client, db }) {
       ['Eisberg'],
     );
   }
-  await db.query(`UPDATE "QuizRun" SET "endedAt"=now()-interval '15 days' WHERE id=$1`, [
-    A.quizRunId,
-  ]);
+  await db.query(
+    `UPDATE "QuizRun" SET "endedAt"=timezone('UTC', now())-interval '15 days' WHERE id=$1`,
+    [A.quizRunId],
+  );
   for (const h of [host, other]) {
     for (const name of [
       'getExportData',
@@ -564,6 +625,54 @@ async function words({ client, db }) {
   console.log(
     'T44, T49–50 getrennte Freitexte, Wortwolke, Schwärzung, PDF, CSV und Frist auf beiden Apps',
   );
+}
+async function pausedWindow({ client, db }, pause) {
+  const room = await start(
+    client(0),
+    upload('Pause', {
+      ...settings,
+      enableTimerAccommodation: true,
+      timerScaleByDifficulty: false,
+      questions: [{ ...settings.questions[0], timer: 5 }],
+    }),
+  );
+  const host = client(0, room.hostToken);
+  const other = client(1, room.hostToken);
+  await openQa(host, room.code);
+  for (const accommodation of ['DEFAULT', 'EXTENDED', 'OFF']) {
+    const person = await join(client(1), room.code, 'Gast ' + accommodation);
+    const api = client(1, null, person.rejoinToken);
+    await enter(api, room, person);
+    if (accommodation !== 'DEFAULT') {
+      await api.session.setTimerAccommodation.mutate({
+        code: room.code,
+        participantId: person.participantId,
+        accommodation,
+      });
+    }
+  }
+  await next(host, room);
+  const early = pause === 'early' || pause === 'resume';
+  await delay(early ? 150 : 5500);
+  if (pause !== 'direct') await host.session.pauseQuiz.mutate(ref(room));
+  if (early) await delay(5500);
+  if (pause === 'resume') {
+    await other.session.resumeQuiz.mutate(ref(room));
+    await host.session.pauseQuiz.mutate(ref(room));
+  }
+  await other.session.end.mutate(ref(room));
+  for (const app of [host, other]) {
+    const q = (await app.session.getExportData.query(ref(room))).questions[0];
+    assert.equal(q.timeoutCount, early ? 0 : 1, pause);
+    assert.equal(q.missingCount, early ? 3 : 2, pause);
+  }
+  const { answerWindows } = await row(db, 'SELECT "answerWindows" FROM "QuizRun" WHERE id=$1', [
+    room.quizRunId,
+  ]);
+  const [window] = Object.values(answerWindows);
+  assert.deepEqual(Object.values(window.accommodations).sort(), ['EXTENDED', 'OFF']);
+  assert.equal(window.closed - window.opened >= 5000, !early);
+  console.log('T52 Abschluss, 5 s, normale, verlängerte und unbegrenzte Zeit', pause);
 }
 async function timeout({ client }) {
   const room = await start(
@@ -659,6 +768,7 @@ await withApps(
   { runs: true },
 );
 for (const scenario of [
+  ...['direct', 'late', 'early', 'resume'].map((mode) => (ctx) => pausedWindow(ctx, mode)),
   timeout,
   pagination,
   words,

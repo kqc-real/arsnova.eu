@@ -4119,6 +4119,22 @@ function assertSessionAllowsLiveMutation(status: string | null | undefined): voi
   }
 }
 
+// The presenter has one shared projection. In a finished run it belongs to
+// the last conducted freetext question, even when later questions were skipped.
+function projectionQuestion<Q extends { id: string; order: number; type: string }>(
+  questions: readonly Q[],
+  currentQuestion: number | null,
+  run?: { endedAt: Date | null; questionProgress: Prisma.JsonValue } | null,
+) {
+  if (!run?.endedAt) return questions.find((q) => q.order === currentQuestion);
+  const included = getIncludedSessionQuestionIds(
+    questions,
+    parseSessionQuestionProgress(run.questionProgress),
+    true,
+  );
+  return questions.filter((q) => q.type === 'FREETEXT' && included.has(q.id)).at(-1);
+}
+
 function assertSessionAllowsProjectionMutation(
   session: { status?: string | null; expiresAt?: Date | null },
   now = new Date(),
@@ -8923,11 +8939,13 @@ const sessionCoreRouter = router({
             expiresAt: true,
             quizRunId: true,
             currentQuestion: true,
+            currentRun: { select: { endedAt: true, questionProgress: true } },
             quiz: {
               select: {
                 questions: {
-                  where: { id: input.projection.questionId, type: 'FREETEXT' },
-                  select: { order: true },
+                  where: { type: 'FREETEXT' },
+                  orderBy: { order: 'asc' },
+                  select: { id: true, order: true, type: true },
                 },
               },
             },
@@ -8936,14 +8954,12 @@ const sessionCoreRouter = router({
         if (!session) throw new TRPCError({ code: 'NOT_FOUND' });
         assertRunBinding(session.quizRunId, input.quizRunId);
         assertSessionAllowsProjectionMutation(session);
-        const question = session.quiz?.questions[0];
-        // Finished rooms clear currentQuestion but can still show their own results.
-        if (
-          !question ||
-          (session.status !== 'FINISHED' && question.order !== session.currentQuestion)
-        ) {
-          throw runConflict();
-        }
+        const questions = session.quiz?.questions ?? [];
+        const question =
+          !session.quizRunId && session.status === 'FINISHED'
+            ? questions.find((q) => q.id === input.projection.questionId)
+            : projectionQuestion(questions, session.currentQuestion, session.currentRun);
+        if (question?.id !== input.projection.questionId) throw runConflict();
         return updateSessionPresenterState(session.id, (state) => {
           const projection = input.projection;
           const current = state.freetextProjection;
@@ -9076,7 +9092,12 @@ const sessionCoreRouter = router({
         return { projection: null };
       }
       const projection = state.freetextProjection;
-      if (run && projection && !run.quiz.questions.some((q) => q.id === projection.questionId))
+      if (
+        run &&
+        projection &&
+        projectionQuestion(run.quiz.questions, run.currentQuestion, run)?.id !==
+          projection.questionId
+      )
         return { projection: null };
       if (!projection || projection.entries.length === 0) return { projection: projection ?? null };
       const { hiddenLabels } = await readFreetextWordCloudVisibility(
@@ -11123,20 +11144,11 @@ const sessionCoreRouter = router({
         throw new TRPCError({ code: 'NOT_FOUND', message: 'Session nicht gefunden.' });
       }
 
-      const question = run?.endedAt
-        ? run.quiz.questions
-            .filter(
-              (q) =>
-                q.type === 'FREETEXT' &&
-                getIncludedSessionQuestionIds(
-                  run.quiz.questions,
-                  parseSessionQuestionProgress(run.questionProgress),
-                  true,
-                ).has(q.id),
-            )
-            .at(-1)
-        : (session.quiz?.questions.find((entry) => entry.order === session.currentQuestion) ??
-          null);
+      const question = projectionQuestion(
+        session.quiz?.questions ?? [],
+        session.currentQuestion,
+        run,
+      );
       if (!question || question.type !== 'FREETEXT') {
         return {
           sessionId: session.id,

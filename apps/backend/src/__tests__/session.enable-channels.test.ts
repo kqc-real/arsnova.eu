@@ -1689,7 +1689,9 @@ function freetextSession(status: 'ACTIVE' | 'RESULTS' = 'ACTIVE') {
     ...ACTIVE_SESSION,
     status,
     currentQuestion: 0,
-    quiz: { questions: [{ order: 0 }] },
+    quiz: {
+      questions: [{ id: FREETEXT_WORD_CLOUD_PROJECTION.questionId, type: 'FREETEXT', order: 0 }],
+    },
     preferredChannel: 'quiz',
     type: 'QUIZ',
     quizId: '11111111-1111-4111-8111-111111111111',
@@ -1717,7 +1719,9 @@ it('T120 prüft Lauf und Frage nach der Raumsperre vor dem Veröffentlichen der 
     ...freetextSession(),
     quizRunId: old,
     currentQuestion: 0,
-    quiz: { questions: [{ order: 0 }] },
+    quiz: {
+      questions: [{ id: FREETEXT_WORD_CLOUD_PROJECTION.questionId, type: 'FREETEXT', order: 0 }],
+    },
   };
   const after = { ...before, quizRunId: active };
   prismaMock.session.findUnique.mockResolvedValue(before);
@@ -1732,6 +1736,54 @@ it('T120 prüft Lauf und Frage nach der Raumsperre vor dem Veröffentlichen der 
   await expect(publish(active)).resolves.toEqual({ projection });
   prismaMock.session.findUnique.mockResolvedValue({ ...after, currentQuestion: 1 });
   await expect(publish(active)).rejects.toMatchObject({ code: 'CONFLICT' });
+  expect((await readSessionPresenterState(SESSION_ID)).freetextProjection).toEqual(projection);
+});
+
+it('T50 lässt nach Abschluss nur die letzte durchgeführte Freitextfrage zu', async () => {
+  resetSessionReadCachesForTests();
+  hostAuthMocks.extractHostTokenMock.mockReturnValue('host-token-123');
+  hostAuthMocks.isHostSessionTokenValidMock.mockResolvedValue(true);
+  prismaMock.$transaction.mockImplementation((run) => run(prismaMock));
+  const code = 'ABC123';
+  const quizRunId = '31111111-1111-4111-8111-111111111111';
+  const projection = FREETEXT_WORD_CLOUD_PROJECTION;
+  const first = '51111111-1111-4111-8111-111111111111';
+  const skipped = '61111111-1111-4111-8111-111111111111';
+  const now = new Date();
+  const openedAt = now.toISOString();
+  const completed = { state: 'COMPLETED', openedAt, completedAt: openedAt };
+  prismaMock.session.findUnique.mockResolvedValue({
+    ...freetextSession(),
+    quizRunId,
+    status: 'FINISHED',
+    expiresAt: new Date(now.getTime() + 60000),
+    currentQuestion: null,
+    currentRun: {
+      endedAt: now,
+      questionProgress: {
+        [first]: completed,
+        [projection.questionId]: completed,
+        [skipped]: { state: 'SKIPPED', openedAt, skippedAt: openedAt },
+      },
+    },
+    quiz: {
+      questions: [first, projection.questionId, skipped].map((id, order) => ({
+        id,
+        order,
+        type: 'FREETEXT',
+      })),
+    },
+  });
+  const publish = (questionId: string) =>
+    caller.setFreetextWordCloudProjection({
+      code,
+      quizRunId,
+      projection: { ...projection, questionId },
+    });
+  await expect(publish(projection.questionId)).resolves.toEqual({ projection });
+  for (const id of [first, skipped]) {
+    await expect(publish(id)).rejects.toMatchObject({ code: 'CONFLICT' });
+  }
   expect((await readSessionPresenterState(SESSION_ID)).freetextProjection).toEqual(projection);
 });
 
@@ -1871,7 +1923,9 @@ describe('session.setFreetextWordCloudWordSelection', () => {
     prismaMock.session.findUnique.mockResolvedValue({
       ...freetextSession(),
       currentQuestion: 2,
-      quiz: { questions: [{ order: 2 }] },
+      quiz: {
+        questions: [{ id: FREETEXT_WORD_CLOUD_PROJECTION.questionId, type: 'FREETEXT', order: 2 }],
+      },
     });
   });
 
@@ -1966,7 +2020,11 @@ describe('session.setFreetextWordCloudWordSelection', () => {
       prismaMock.session.findUnique.mockResolvedValue({
         ...freetextSession(),
         currentQuestion: 3,
-        quiz: { questions: [{ order: 2 }] },
+        quiz: {
+          questions: [
+            { id: FREETEXT_WORD_CLOUD_PROJECTION.questionId, type: 'FREETEXT', order: 2 },
+          ],
+        },
       });
       await expect(caller.setFreetextWordCloudWordSelection(input)).rejects.toMatchObject({
         code: 'BAD_REQUEST',
@@ -1991,7 +2049,9 @@ describe('session.setFreetextWordCloudEntryVisibility', () => {
     prismaMock.session.findUnique.mockResolvedValue({
       ...freetextSession(),
       currentQuestion: 2,
-      quiz: { questions: [{ order: 2 }] },
+      quiz: {
+        questions: [{ id: FREETEXT_WORD_CLOUD_PROJECTION.questionId, type: 'FREETEXT', order: 2 }],
+      },
     });
   });
 
@@ -2067,7 +2127,11 @@ describe('session.setFreetextWordCloudEntryVisibility', () => {
       prismaMock.session.findUnique.mockResolvedValue({
         ...freetextSession(),
         currentQuestion: 3,
-        quiz: { questions: [{ order: 2 }] },
+        quiz: {
+          questions: [
+            { id: FREETEXT_WORD_CLOUD_PROJECTION.questionId, type: 'FREETEXT', order: 2 },
+          ],
+        },
       });
     } finally {
       releaseLock();

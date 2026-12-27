@@ -64,14 +64,15 @@ async function expiredRun(db, quizId) {
     const request = await row(
       app,
       `INSERT INTO "Session"(id,code,"quizId","createdAt","startedAt","expiresAt")
-    VALUES(gen_random_uuid()::text,upper(substr(gen_random_uuid()::text,1,6)),$1,now()-interval '25 hours',now()-interval '25 hours',now()-interval '1 hour')
+    VALUES(gen_random_uuid()::text,upper(substr(gen_random_uuid()::text,1,6)),$1,timezone('UTC', now())-interval '25 hours',timezone('UTC', now())-interval '25 hours',timezone('UTC', now())-interval '1 hour')
     RETURNING id,"expiresAt","quizRunId"`,
       [quizId],
     );
     assert.ok(request.quizRunId);
-    await db.query(`UPDATE "Session" SET status='FINISHED',"endedAt"=now() WHERE id=$1`, [
-      request.id,
-    ]);
+    await db.query(
+      `UPDATE "Session" SET status='FINISHED',"endedAt"=timezone('UTC', now()) WHERE id=$1`,
+      [request.id],
+    );
     assert.deepEqual(
       (await row(db, 'SELECT "endedAt" FROM "QuizRun" WHERE id=$1', [request.quizRunId])).endedAt,
       request.expiresAt,
