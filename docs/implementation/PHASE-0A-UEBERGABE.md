@@ -46,7 +46,7 @@ Die [Chromium-Probe](../../scripts/phase-0a/team-change.mjs) beginnt mit fünf A
 | Teamquiz → Einzelquiz                                                          | »Ohne Teams starten« entfernt alle fünf Zuordnungen und bestätigt den Einzelmodus.                                                        |
 | Einzelquiz → Teamquiz ohne eigene Namen und Anzahl                             | Team A hat drei, Team B zwei Mitglieder.                                                                                                  |
 
-Bei 320 CSS-Pixeln prüft das Szenario die Dialogbreite in fünf Sprachen. Bei Abbruch kehrt der Fokus zum Auslöser zurück, nach der Bestätigung zum Quiz-Reiter. Die [Regeln für den Teammodus](../features/team-mode.md#quizwechsel-aus-sicht-der-lehrkraft) unterscheiden die Vorschau von der tatsächlichen Belegung. Diese ergänzende Prüfung lässt den Nachweisstand der 61 Kriterien unverändert.
+Die Probe führt alle fünf Wechsel zuerst ohne Durchlauf-ID und dann mit dem isolierten Durchlaufvertrag aus. Bei 320 CSS-Pixeln prüft das Szenario die Dialogbreite in fünf Sprachen. Bei Abbruch kehrt der Fokus zum Auslöser zurück, nach der Bestätigung zum Quiz-Reiter. Die [Regeln für den Teammodus](../features/team-mode.md#quizwechsel-aus-sicht-der-lehrkraft) unterscheiden die Vorschau von der tatsächlichen Belegung. Diese ergänzende Prüfung lässt den Nachweisstand der 61 Kriterien unverändert.
 
 ### Abdeckung je Backend-Modul
 

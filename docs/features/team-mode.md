@@ -131,7 +131,7 @@ Ein Einzelquiz trägt `teamMode: false`. Bei einem Teamquiz ohne eigene Teamname
 
 Nach der Bestätigung sieht die Lehrkraft auch aus Q&A heraus die Quiz-Lobby. Der Status meldet, ob die Zuordnung erhalten blieb, geändert oder aufgelöst wurde. Bei aktiven Teams nennt er die tatsächliche Zuteilungsart, die Namen und nach dem Abruf der Belegung die Mitgliederzahlen. Bei einer zwischenzeitlich geänderten Quizvorlage muss die Lehrkraft die Teamentscheidung erneut treffen. Die [Browserprobe](../implementation/PHASE-0A-UEBERGABE.md#teamwechsel-im-auswahldialog) prüft den Wechsel mit fünf Anwesenden.
 
-Die Raumzuordnung umfasst auch Anwesende ohne Eintritt in den neuen Durchlauf. Erst der bestätigte Eintritt bestimmt die Teilnahme am Quiz. Die Ergebnisse eines abgeschlossenen Durchlaufs behalten ihre damaligen Teams.
+Die Teilnehmendenansicht lädt beim Folgequiz die eigene Teamzuordnung neu und entfernt die alte Anzeige beim Wechsel in den Einzelmodus. Die Raumzuordnung umfasst auch Anwesende ohne Eintritt in den neuen Durchlauf. Erst der bestätigte Eintritt bestimmt die Teilnahme am Quiz. Die Ergebnisse eines abgeschlossenen Durchlaufs behalten ihre damaligen Teams.
 
 ## Team-Erstellung (Aktivitaetsdiagramm)
 

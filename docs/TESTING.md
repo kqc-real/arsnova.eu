@@ -142,7 +142,7 @@ Im selben isolierten Aufbau mit aktuellem Build und Migrationen nacheinander `no
 
 ### Teamwechsel aus Q&A im Browser
 
-Auf einem eigenen, frisch migrierten Testcluster wie unter »Freier Start« mit lokalem Playwright-Chromium nach `npm run build:prod` den Befehl `node scripts/phase-0a/team-change.mjs` im Projektstamm ausführen. Die [Probe](../scripts/phase-0a/team-change.mjs) startet den lokalisierten Webserver und zwei App-Prozesse auf freien Ports. Sie prüft Beibehalten, Neuverteilung, Wechsel der Beitrittsregel, Einzelmodus und Standardteams. Sie vergleicht die sichtbare Zuordnung mit PostgreSQL und kontrolliert Abbruch, Tastaturfokus und Dialogbreite bei 320 CSS-Pixeln. Die flüchtigen Testdienste anschließend beenden.
+Auf einem eigenen, frisch migrierten Testcluster wie unter »Freier Start« mit lokalem Playwright-Chromium nach `npm run build:prod` den Befehl `node scripts/phase-0a/team-change.mjs` im Projektstamm ausführen. Die [Probe](../scripts/phase-0a/team-change.mjs) startet den lokalisierten Webserver und zwei App-Prozesse auf freien Ports. Sie prüft Beibehalten, Neuverteilung, Wechsel der Beitrittsregel, Einzelmodus und Standardteams zuerst im Bestandsvertrag und danach im isolierten Durchlaufvertrag. Sie vergleicht die sichtbare Zuordnung mit PostgreSQL und kontrolliert Abbruch, Tastaturfokus und Dialogbreite bei 320 CSS-Pixeln. Die flüchtigen Testdienste anschließend beenden.
 
 ### Sperre, Teilbereinigung und Wiederherstellung (T54, T100, T105–T106, T123)
 

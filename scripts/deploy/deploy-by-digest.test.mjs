@@ -130,6 +130,7 @@ function runRunnerSelectionDeploy({
   encoderUrl = '',
   failEncoderProbe = false,
   legacyE5Checkout = '',
+  historyWriter,
   withoutPython = false,
   hostArch = 'arm64',
   requiredArch = '',
@@ -149,6 +150,14 @@ function runRunnerSelectionDeploy({
   const productionCompose = join(work, 'docker-compose.prod.yml');
   copyFileSync(composeFile, productionCompose);
   writeMinimalProdEnv(work);
+  if (historyWriter) {
+    const dir = join(work, 'prisma/migrations/20261227090000_private_history_scope');
+    mkdirSync(dir, { recursive: true });
+    copyFileSync(
+      join(repoRoot, 'prisma/migrations/20261227090000_private_history_scope/migration.sql'),
+      join(dir, 'migration.sql'),
+    );
+  }
   if (legacyE5Checkout) {
     copyFileSync(productionCompose, join(work, 'modern-compose.yml'));
     writeFileSync(join(work, 'legacy-compose.yml'), oldCompose('docker-compose.prod.yml'));
@@ -242,7 +251,13 @@ function runRunnerSelectionDeploy({
 set -euo pipefail
 printf 'GIT %s\\n' "$*" >>"$MOCK_LOG"
 case "$1" in
-  fetch|cat-file) exit 0 ;;
+  cat-file)
+    if [[ "$3" == "$MOCK_HISTORY_LEGACY_SHA:prisma/migrations/20261227090000_private_history_scope/migration.sql" ]]; then
+      exit 1
+    fi
+    exit 0
+    ;;
+  fetch) exit 0 ;;
   checkout)
     printf '%s\\n' "\${4:?checkout sha missing}" >"$MOCK_CHECKOUT_MARKER"
     if [[ -n "$MOCK_LEGACY_E5_CHECKOUT" ]]; then
@@ -606,6 +621,7 @@ exit 1
     MOCK_RUNNING_ENCODER_ENABLED: String(runningEncoderEnabled),
     MOCK_ENCODER_URL: encoderUrl,
     MOCK_LEGACY_E5_CHECKOUT: legacyE5Checkout,
+    MOCK_HISTORY_LEGACY_SHA: historyWriter === 'legacy' ? current.sha : '',
     MOCK_REAL_DOCKER: spawnSync('sh', ['-c', 'command -v docker'], {
       encoding: 'utf8',
     }).stdout.trim(),
@@ -1550,6 +1566,30 @@ test('CI zeigt das öffentliche Smoke-Ergebnis nach dem SSH-Release für denselb
   assert.match(smokeStep, /envs: DEPLOY_DIR,DEPLOY_SHA,DEPLOY_RUN_KEY/);
   assert.match(smokeStep, /git show "\$DEPLOY_SHA:scripts\/deploy\/report-public-smoke\.sh"/);
   assert.ok(yaml.includes('DEPLOY_RUN_KEY: ${{ github.run_id }}-${{ github.run_attempt }}'));
+});
+
+test('Historienrotation wartet auf den Alt-Writer, kompatible Folgeversionen migrieren vor dem Stopp', () => {
+  for (const historyWriter of ['legacy', 'compatible']) {
+    const scenario = runRunnerSelectionDeploy({
+      mode: 'normal',
+      historyWriter,
+      current: { image: RUNNER_IMAGE_A, sha: RUNNER_SHA_A },
+      activeImage: RUNNER_IMAGE_A,
+      target: { image: RUNNER_IMAGE_C, sha: RUNNER_SHA_C },
+      probeOkImages: [RUNNER_IMAGE_C],
+      completeDeploy: true,
+    });
+    assert.equal(scenario.result.status, 0, scenario.result.stdout + scenario.result.stderr);
+    const steps = runnerEvents(scenario.log).map((event) => event.split(' ')[0]);
+    assert.deepEqual(steps, [
+      'PROBE',
+      ...(historyWriter === 'legacy' ? ['PROBE', 'STOP', 'MIGRATE'] : ['MIGRATE', 'PROBE', 'STOP']),
+      'RUN',
+      'RETENTION',
+      'RUN',
+      'START',
+    ]);
+  }
 });
 
 test('normal first rollout uses the generation-aware target runner', () => {

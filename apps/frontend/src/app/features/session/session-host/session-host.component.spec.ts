@@ -4662,6 +4662,52 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
     },
   );
 
+  it('liest nach einem überholten Bestandsraum-Abruf nur den Raum erneut und hängt das Quiz einmal an', async () => {
+    const oldRoom = {
+      ...defaultSession,
+      ...configuredQaChannelResult,
+      status: 'FINISHED' as const,
+    };
+    const current = { ...oldRoom, status: 'LOBBY' as const, quizName: 'Quiz Sammlung' };
+    getInfoQueryMock.mockResolvedValue(oldRoom);
+    const fixture = setup();
+    try {
+      fixture.detectChanges();
+      await vi.waitUntil(() => onStatusChangedSubscribeMock.mock.calls.length > 0);
+      const event = onStatusChangedSubscribeMock.mock.calls.at(-1)![1] as unknown as {
+        onData(data: SessionInfoDTO): void;
+      };
+      const host = fixture.componentInstance;
+      dialogOpenMock.mockReturnValueOnce({
+        afterClosed: () => of({ quizId: 'local-quiz-incompatible', adoptQuizTeams: true }),
+      });
+      quizStoreMock.getUploadPayload.mockReturnValueOnce({
+        ...quizStoreMock.getUploadPayload(),
+        teamMode: true,
+      });
+      const nextRoom = {
+        ...current,
+        teamMode: true,
+        teamCount: 2,
+        teamNames: ['Team A', 'Team B'],
+        teamAssignment: 'AUTO',
+      };
+      getInfoQueryMock
+        .mockImplementationOnce(async () => {
+          event.onData(current);
+          return nextRoom;
+        })
+        .mockResolvedValue(nextRoom);
+      await host.startAnotherQuizAfterFinish();
+      expect(host.effectiveStatus()).toBe('LOBBY');
+      expect(host.session()?.quizName).toBe('Quiz Sammlung');
+      expect(host.teamChangeNotice()).toContain('Teams neu zugeordnet.');
+      expect(attachQuizToSessionMutateMock).toHaveBeenCalledTimes(1);
+    } finally {
+      fixture.destroy();
+    }
+  });
+
   it('übernimmt nach FINISHED mit offenem Q&A die Lobby und die Teams aus dem neuen Lauf trotz Kanalereignis', async () => {
     const oldRoom = {
       ...defaultSession,
@@ -4738,7 +4784,7 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
       const fixture = setup();
       const host = fixture.componentInstance as unknown as SpecAccess<
         SessionHostComponent,
-        { reloadSessionInfo(): Promise<SessionInfoDTO> }
+        { reloadSessionInfo(): Promise<boolean> }
       >;
       try {
         fixture.detectChanges();

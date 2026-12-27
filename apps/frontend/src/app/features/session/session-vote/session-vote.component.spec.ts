@@ -4525,6 +4525,73 @@ describe('SessionVoteComponent', { timeout: 30_000 }, () => {
     fixture.destroy();
   });
 
+  it.each([false, true])(
+    'erneuert die eigene Teamzuordnung für ein Folgequiz mit bisherigem Teammodus %s',
+    async (teamMode) => {
+      getInfoQueryMock.mockResolvedValue({
+        id: '6a8edced-5f8f-4cfa-9176-454fac9570ad',
+        serverTime: MOCK_SERVER_TIME,
+        code: 'ABC123',
+        type: 'QUIZ',
+        status: 'LOBBY',
+        teamMode,
+        teamNames: teamMode ? ['Nord', 'Süd'] : [],
+      });
+      const fixture = TestBed.createComponent(SessionVoteComponent);
+      const component = fixture.componentInstance;
+      fixture.detectChanges();
+      await flushComponentAfterStable(fixture, 50);
+      expect(component.sessionSettings().teamMode).toBe(teamMode);
+      component.status.set('FINISHED');
+      getInfoForReconnectQueryMock.mockResolvedValue({
+        teamMode: true,
+        teamNames: ['Rot', 'Gelb'],
+        teamCount: 2,
+        teamAssignment: 'MANUAL',
+      });
+      getTeamsQueryMock.mockResolvedValue({
+        teams: [{ id: 'rot', name: 'Rot', memberCount: 1 }],
+      });
+      const observer = statusChangedSubscribeMock.mock.calls.at(-1)?.[1];
+      observer.onData({ status: 'LOBBY', currentQuestion: null });
+      await vi.waitUntil(() => component.sessionTeams()[0]?.name === 'Rot');
+      expect(component.sessionSettings().teamAssignment).toBe('MANUAL');
+      expect(component.playerTeamName()).toBe('Rot');
+      component.status.set('FINISHED');
+      getInfoForReconnectQueryMock.mockResolvedValue({ teamMode: false, teamNames: [] });
+      observer.onData({ status: 'LOBBY', currentQuestion: null });
+      await vi.waitUntil(() => component.sessionSettings().teamMode === false);
+      expect(component.playerTeamName()).toBeNull();
+      expect(component.sessionTeams()).toEqual([]);
+      fixture.destroy();
+    },
+  );
+
+  it('ignoriert verspätete Teamprofile beim Wechsel von B nach C', async () => {
+    const fixture = TestBed.createComponent(SessionVoteComponent);
+    const component = fixture.componentInstance;
+    let resolve!: (value: unknown) => void;
+    component.sessionSettings.set({ teamMode: true, quizRunId: 'A', quizRunSequence: 1 });
+    getInfoForReconnectQueryMock
+      .mockReturnValueOnce(
+        new Promise((done) => {
+          resolve = done;
+        }),
+      )
+      .mockResolvedValueOnce({ quizRunId: 'C', teamMode: false, teamNames: [] });
+    (component as unknown as { ensureStatusSubscription(): void }).ensureStatusSubscription();
+    const observer = statusChangedSubscribeMock.mock.calls.at(-1)?.[1];
+    observer.onData({ status: 'LOBBY', currentQuestion: null, quizRunId: 'B', quizRunSequence: 2 });
+    observer.onData({ status: 'LOBBY', currentQuestion: null, quizRunId: 'C', quizRunSequence: 3 });
+    await vi.waitUntil(() => component.sessionSettings().teamMode === false);
+    resolve({ quizRunId: 'B', teamMode: true, teamNames: ['A', 'B'] });
+    await fixture.whenStable();
+    expect(component.sessionSettings().teamMode).toBe(false);
+    expect(component.sessionSettings().teamNames).toEqual([]);
+    expect(component.playerTeamName()).toBeNull();
+    fixture.destroy();
+  });
+
   it('übernimmt einen Preset-Wechsel auch ohne Phasenwechsel und behält die Antwort', () => {
     const fixture = TestBed.createComponent(SessionVoteComponent);
     const component = fixture.componentInstance;

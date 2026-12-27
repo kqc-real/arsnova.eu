@@ -782,6 +782,7 @@ export class SessionVoteComponent implements OnInit, OnDestroy {
   readonly sessionTeams = signal<TeamDTO[]>([]);
   readonly teamLeaderboard = signal<TeamLeaderboardEntryDTO[]>([]);
   private teamLeaderboardRequestId = 0;
+  private teamProfileEpoch = 0;
   readonly personalLeaderboard = signal<LeaderboardEntryDTO[]>([]);
   readonly personalLeaderboardWinner = computed(() => this.personalLeaderboard()[0] ?? null);
   readonly teamLeaderboardWinner = computed(() => {
@@ -4468,6 +4469,11 @@ export class SessionVoteComponent implements OnInit, OnDestroy {
           void this.refreshQuestion();
         },
         onData: (data) => {
+          const previous = this.sessionSettings();
+          const newQuiz =
+            (data.quizRunId && data.quizRunId !== previous.quizRunId) ||
+            (this.status() === 'FINISHED' && data.status !== 'FINISHED') ||
+            (previous.channels?.quiz.enabled === false && data.channels?.quiz.enabled === true);
           if (!this.adoptRun(data)) return;
           if (data.serverTime) {
             recordServerTimeIso(data.serverTime);
@@ -4556,6 +4562,7 @@ export class SessionVoteComponent implements OnInit, OnDestroy {
           if (channelStateChanged) {
             this.ensureActiveChannel();
           }
+          if (newQuiz) void this.refreshQuizTeamProfile();
           if (data.status === 'FINISHED') {
             this.handleSessionFinished();
             return;
@@ -4678,7 +4685,7 @@ export class SessionVoteComponent implements OnInit, OnDestroy {
       this.deactivateSessionFallback();
       const nextStatus = session.status as SessionStatus;
       const prevStatus = this.status();
-      const previousTeamMode = this.sessionSettings().teamMode === true;
+      this.teamProfileEpoch++;
       this.sessionId.set(session.id);
       this.sessionSettings.set(session);
       if (this.redirectIfParticipantJoinFormRequired(session.status)) {
@@ -4703,9 +4710,8 @@ export class SessionVoteComponent implements OnInit, OnDestroy {
       this.ensureQaSubscription();
       this.ensureQuickFeedbackSubscription();
       this.ensureActiveChannel();
-      if (session.teamMode && !previousTeamMode) {
-        await Promise.all([this.loadParticipantTeam(), this.loadSessionTeams()]);
-      }
+      // Beim Reconnect können Namen und Belegung trotz gleichem Teammodus wechseln.
+      await Promise.all([this.loadParticipantTeam(), this.loadSessionTeams()]);
       if (prevStatus !== nextStatus && session.teamMode) {
         if (nextStatus === 'RESULTS') {
           void this.loadTeamRewardState();
@@ -7518,7 +7524,38 @@ export class SessionVoteComponent implements OnInit, OnDestroy {
     }
   }
 
+  // Statusmeldungen enthalten weder das Teamprofil noch die persönliche Zuordnung.
+  private async refreshQuizTeamProfile(): Promise<void> {
+    const epoch = ++this.teamProfileEpoch;
+    this.participantTeam.set(null);
+    this.sessionTeams.set([]);
+    try {
+      const session = await trpc.session.getInfoForReconnect.query({
+        code: this.code,
+        anonymousClientId: getAnonymousClientId(),
+      });
+      if (
+        epoch !== this.teamProfileEpoch ||
+        this.destroyRef.destroyed ||
+        session.quizRunId !== this.sessionSettings().quizRunId
+      )
+        return;
+      this.sessionSettings.update((settings) => ({
+        ...settings,
+        teamMode: session.teamMode,
+        teamCount: session.teamCount,
+        teamAssignment: session.teamAssignment,
+        teamNames: session.teamNames,
+      }));
+      await Promise.all([this.loadParticipantTeam(), this.loadSessionTeams()]);
+    } catch {
+      if (epoch === this.teamProfileEpoch && !this.destroyRef.destroyed)
+        this.activateSessionFallback();
+    }
+  }
+
   private async loadParticipantTeam(): Promise<void> {
+    const epoch = this.teamProfileEpoch;
     const pid = this.participantId();
     if (!this.code || !pid || this.sessionSettings().teamMode !== true) {
       this.participantTeam.set(null);
@@ -7529,17 +7566,20 @@ export class SessionVoteComponent implements OnInit, OnDestroy {
         code: this.code,
         participantId: pid,
       });
+      if (epoch !== this.teamProfileEpoch || pid !== this.participantId()) return;
       this.participantTeam.set(me);
       consumeConfirmedParticipantTeam(this.code);
       if (me?.nickname && !this.playerNickname()) {
         this.playerNickname.set(me.nickname);
       }
     } catch {
-      this.participantTeam.set(null);
+      if (epoch === this.teamProfileEpoch && pid === this.participantId())
+        this.participantTeam.set(null);
     }
   }
 
   private async loadSessionTeams(): Promise<void> {
+    const epoch = this.teamProfileEpoch;
     if (!this.code || this.sessionSettings().teamMode !== true) {
       this.sessionTeams.set([]);
       return;
@@ -7549,9 +7589,9 @@ export class SessionVoteComponent implements OnInit, OnDestroy {
         code: this.code,
         anonymousClientId: getAnonymousClientId(),
       });
-      this.sessionTeams.set(payload.teams);
+      if (epoch === this.teamProfileEpoch) this.sessionTeams.set(payload.teams);
     } catch {
-      this.sessionTeams.set([]);
+      if (epoch === this.teamProfileEpoch) this.sessionTeams.set([]);
     }
   }
 

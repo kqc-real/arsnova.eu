@@ -6778,9 +6778,7 @@ export class SessionHostComponent implements OnInit, OnDestroy {
     this.ensureVoteProgressSubscription();
   }
 
-  private async reloadSessionInfo(
-    options: { isCurrent?: () => boolean } = {},
-  ): Promise<SessionInfoDTO> {
+  private async reloadSessionInfo(options: { isCurrent?: () => boolean } = {}): Promise<boolean> {
     const runId = ++this.sessionInfoRefreshRunId;
     const requestedAt = Date.now();
     const session = await trpc.session.getInfoForReconnect.query({
@@ -6788,15 +6786,15 @@ export class SessionHostComponent implements OnInit, OnDestroy {
       anonymousClientId: getAnonymousClientId(),
     });
     if (runId !== this.sessionInfoRefreshRunId || (options.isCurrent && !options.isCurrent())) {
-      return session;
+      return false;
     }
     if (this.session()?.hostEnded === true && session.hostEnded !== true) {
-      return session;
+      return false;
     }
     recordServerTimeSample(session.serverTime, requestedAt);
     this.sessionUnavailable.set(false);
     this.keepHostTokenOnDeactivate = false;
-    if (!acceptsRun(this.session(), session)) return session;
+    if (!acceptsRun(this.session(), session)) return false;
     this.applyHostSession(session);
     if (session.status !== 'FINISHED') {
       const statusUpdate = this.statusUpdate();
@@ -6818,7 +6816,7 @@ export class SessionHostComponent implements OnInit, OnDestroy {
     if (this.channels().qa) {
       void this.publishQaPresenterSortMode(this.qaSortMode(), { force: true });
     }
-    return session;
+    return true;
   }
 
   private async refreshSessionLifecycle(
@@ -13093,9 +13091,13 @@ export class SessionHostComponent implements OnInit, OnDestroy {
   private async finalizeQuizChannelActivation(): Promise<void> {
     let sessionReloaded = false;
     try {
-      await this.reloadSessionInfo();
-      sessionReloaded = true;
-      this.clearQuizAttachSessionInfoRetry();
+      // Ein Kanalereignis kann die HTTP-Antwort überholen, auch in Räumen ohne Lauf-ID.
+      sessionReloaded = await this.reloadSessionInfo();
+      if (!sessionReloaded && !this.destroyRef.destroyed && !this.session()?.hostEnded) {
+        // Noch vor der Fokusrückgabe die Auswahl gegen den aktuellen Raum abgleichen.
+        sessionReloaded = await this.reloadSessionInfo();
+      }
+      if (sessionReloaded) this.clearQuizAttachSessionInfoRetry();
     } catch {
       // Attach hat den Kanal schon gesetzt; getInfo kann kurz scheitern – UI bleibt auf Quiz.
       this.scheduleQuizAttachSessionInfoRetry();
@@ -13144,7 +13146,11 @@ export class SessionHostComponent implements OnInit, OnDestroy {
     this.quizAttachSessionInfoRetryTimer = setTimeout(() => {
       this.quizAttachSessionInfoRetryTimer = null;
       void this.reloadSessionInfo()
-        .then(async () => {
+        .then(async (applied) => {
+          if (!applied) {
+            this.scheduleQuizAttachSessionInfoRetry();
+            return;
+          }
           this.clearQuizAttachSessionInfoRetry();
           await Promise.all([this.refreshParticipantsPayload(), this.refreshLobbyTeams()]);
         })
