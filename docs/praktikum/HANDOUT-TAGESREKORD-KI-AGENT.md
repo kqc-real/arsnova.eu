@@ -48,6 +48,8 @@ Die Plattform nutzt einen modernen Full-Stack. Für unser Feature müssen wir fa
 
 ```mermaid
 erDiagram
+  accTitle: Datenmodell für Tagesrekorde
+  accDescr: Tageswerte und der plattformweite Höchstwert werden getrennt gespeichert. Pro UTC-Tag gibt es höchstens einen Eintrag.
     PlatformStatistic {
         String id PK
         Int maxParticipantsSingleSession
@@ -56,7 +58,7 @@ erDiagram
     }
     DailyStatistic {
         String id PK
-        DateTime date UK "Unique Constraint auf Tagesebene"
+        date date UK "ein Wert je UTC-Tag"
         Int maxParticipantsSingleSession
         DateTime updatedAt
     }
@@ -64,29 +66,34 @@ erDiagram
 
 ### 2.2. Backend & API (Node.js & tRPC)
 
-- **Status Quo:** Bei jedem Beitritt (`apps/backend/src/routers/session.ts`) wird synchron der Teilnehmer gezählt und _asynchron_ (`void updateMaxParticipantsSingleSession(...)`) der Rekord geprüft.
-- **Erweiterung:** Das Backend muss zusätzlich prüfen, ob der Session-Tagesrekord gebrochen wurde.
-- **API (`health.stats`):** Die Datenabfrage erfolgt über tRPC. Das `ServerStatsDTO` (Data Transfer Object) wird um ein Array `dailyHighscores` erweitert, welches die Werte der letzten 30 Tage liefert. Jeder Wert steht fuer die **groesste einzelne Session des jeweiligen UTC-Tages**, nicht fuer eine Tagesgesamtsumme. Damit bewegen wir uns direkt im Rahmen von **ADR-0003**.
-- **Architektur-Fokus (Echtzeit vs. Polling):** arsnova.eu ist ein Echtzeitsystem. Das Speichern des Rekords darf den Beitritt nicht verzögern (Daher: `void` = Fire-and-Forget). Die Footer-Ampel wird bewusst _nicht_ über teure WebSockets aktualisiert, sondern über ressourcenschonendes HTTP-Polling (`health.footerBundle`, aktuell alle 5 Minuten); der Detaildialog lädt `health.stats` beim Öffnen frisch und nutzt kurze Cache-Fenster. Das passt zur bestehenden Trennung von kompaktem Footer und Detaildialog aus **ADR-0021**.
+- **Bezugszahl.** Der [Session-Tagesrekord](../GLOSSAR.md#r-bis-s) misst die größte einzelne Raumbelegung pro UTC-Tag. Der Eintritt in einen Quizdurchlauf erhöht diesen Wert nicht.
+- **Speicherung.** Der Server bündelt neue Höchstwerte je UTC-Tag und schreibt Tages- und Allzeitrekord im Hintergrund. Der Beitritt wartet darauf nicht. [Rekordberechnung](../../apps/backend/src/lib/platformStatistic.ts)
+- **Anzeige.** `health.stats` liefert `dailyHighscores` für die letzten 100 UTC-Tage. Die kompakte Statusanzeige verwendet `health.footerBundle`.
 
 **Ablauf beim Session-Beitritt (Sequenzdiagramm):**
 
 ```mermaid
 sequenceDiagram
+  accTitle: Tagesrekord beim Beitritt aktualisieren
+  accDescr: Beim Beitritt wird die Teilnehmerzahl der Sitzung mit den bisherigen Höchstwerten verglichen.
     actor S as Studierender (Client)
     participant API as Backend (tRPC)
     participant DB as Prisma (PostgreSQL)
 
     S->>API: session.join(code, nickname)
     activate API
-    API->>DB: COUNT Teilnehmende der Session
-    DB-->>API: result (z.B. 42)
-
-    Note over API,DB: Fire-and-Forget (kein blockierendes Warten)
-    API-)DB: upsert PlatformStatistic (Allzeit-Rekord)
-    API-)DB: upsert DailyStatistic (Tages-Rekord)
-
-    API-->>S: Session-Daten (Erfolg)
+    alt Neuer Raumbeitritt
+        API->>DB: Nächste Teilnehmernummer im Raum vergeben
+        DB-->>API: Teilnehmernummer als neue Raumbelegung
+    else Wiederanmeldung
+        API->>DB: Bestehende Raumteilnahmen zählen
+        DB-->>API: Raumbelegung
+    end
+    API->>API: Höchstwert je UTC-Tag vormerken
+    API-->>S: Erfolgreicher Raumbeitritt
+    Note over API,DB: Gebündelte Aktualisierung im Hintergrund
+    API-)DB: Höchstwert in PlatformStatistic aktualisieren
+    API-)DB: Tagesrekord in DailyStatistic aktualisieren
     deactivate API
 ```
 
@@ -102,6 +109,8 @@ sequenceDiagram
 
 ```mermaid
 sequenceDiagram
+  accTitle: Statusanzeige und Tagesrekorde laden
+  accDescr: Das Widget erhält den Dienststatus über den kompakten Abruf und lädt die Statistik für die grafische Darstellung separat.
     actor U as User
     participant W as StatusWidget (Footer)
     participant FooterAPI as Backend (health.footerBundle)
@@ -120,7 +129,7 @@ sequenceDiagram
     Note over U,C: Dialog-Öffnung triggert Lazy Loading
     U->>W: Klick auf "Hilfe / Info"
     W->>StatsAPI: health.stats (inkl. dailyHighscores)
-    StatsAPI-->>W: stats (Allzeit + 30 Tage Historie)
+    StatsAPI-->>W: stats mit Allzeitrekord und 100 UTC-Tagen
     W->>C: import('chart.js') (asynchron via HTTP)
     C-->>W: Chunk geladen (ca. 68 KB)
     W->>C: render(dailyHighscores)
@@ -215,6 +224,8 @@ _(Der von uns akzeptierte Plan für dieses Feature befindet sich in Sektion 4)._
 ---
 
 ## 4. Der akzeptierte Implementierungsplan
+
+Der folgende Plan hält den damaligen Aufgabenstand fest. Die [Diagramme in Abschnitt 2](#2-architektur--tech-stack-arsnovaeu) zeigen die heutige Umsetzung mit gebündelten Rekordmeldungen und einem Zeitraum von 100 UTC-Tagen.
 
 Dieser Plan wurde durch die Diskussion in Phase 2 vom KI-Agenten erstellt und vom Entwickler (Dozent) freigegeben. Anhand dieses Plans wird das Feature nun strukturiert umgesetzt.
 

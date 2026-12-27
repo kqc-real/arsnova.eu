@@ -8,18 +8,20 @@ import {
   MatDialogTitle,
 } from '@angular/material/dialog';
 import { MatIcon } from '@angular/material/icon';
-import type { TeamAssignment } from '@arsnova/shared-types';
+import type { TeamDTO } from '@arsnova/shared-types';
 import { DEMO_QUIZ_ID, type QuizSummary } from '../quiz/data/quiz-store.service';
-
-export interface SessionQuizPickerProfile {
-  teamMode: boolean;
-  teamCount?: number | null;
-  teamAssignment?: TeamAssignment;
-}
+import {
+  describeQuizTeams,
+  effectiveTeamNames,
+  sameQuizTeams,
+  type QuizTeamProfile,
+} from './quiz-teams';
 
 export interface SessionQuizPickerDialogData {
   quizzes: QuizSummary[];
-  sessionProfile: SessionQuizPickerProfile | null;
+  sessionProfile: QuizTeamProfile | null;
+  participantCount?: number;
+  teams?: readonly TeamDTO[];
   emptyRoom?: boolean;
 }
 
@@ -43,10 +45,31 @@ export class SessionQuizPickerDialogComponent {
   private readonly dialogRef = inject(
     MatDialogRef<SessionQuizPickerDialogComponent, SessionQuizPickerResult | false>,
   );
-  readonly quizzes = [...this.data.quizzes].sort(
-    (left, right) => Date.parse(right.updatedAt) - Date.parse(left.updatedAt),
-  );
-  readonly sessionProfile = this.data.sessionProfile;
+  private readonly profile = this.data.sessionProfile;
+  readonly profileSummary = this.profile
+    ? this.data.emptyRoom && !this.profile.teamMode
+      ? $localize`:@@sessionQuizPicker.emptyRoomHint:Noch niemand im Raum. Das gewählte Quiz legt die Teamzuordnung fest.`
+      : describeQuizTeams(this.profile, this.data.teams)
+    : null;
+
+  readonly entries = [...this.data.quizzes]
+    .sort((left, right) => Date.parse(right.updatedAt) - Date.parse(left.updatedAt))
+    .map((quiz) => {
+      const bothTeams = this.profile?.teamMode && quiz.teamMode;
+      const direct =
+        !this.profile ||
+        sameQuizTeams(this.profile, quiz) ||
+        (!this.profile.teamMode &&
+          quiz.teamMode &&
+          (this.data.emptyRoom || (quiz.id === DEMO_QUIZ_ID && quiz.teamAssignment !== 'MANUAL')));
+      return {
+        quiz,
+        direct,
+        canKeep: bothTeams && !direct,
+        details: describeQuizTeams(quiz),
+        hint: this.changeHint(quiz, !!bothTeams && direct),
+      };
+    });
 
   pick(quizId: string, adoptQuizTeams = false): void {
     this.dialogRef.close({ quizId, adoptQuizTeams });
@@ -56,57 +79,45 @@ export class SessionQuizPickerDialogComponent {
     this.dialogRef.close(false);
   }
 
-  isCompatible(quiz: QuizSummary): boolean {
-    const profile = this.sessionProfile;
-    if (!profile) {
-      return true;
-    }
-    if (profile.teamMode === quiz.teamMode) {
-      return true;
-    }
-    if (
-      (this.data.emptyRoom === true || quiz.id === DEMO_QUIZ_ID) &&
-      !profile.teamMode &&
-      quiz.teamMode
-    ) {
-      return true;
-    }
-    return false;
-  }
-
-  profileSummary(): string | null {
-    const profile = this.sessionProfile;
-    if (!profile) {
-      return null;
-    }
-    return this.teamModeLabel(profile);
-  }
-
   quizMetaLabel(quiz: QuizSummary): string {
     return quiz.questionCount === 1
       ? $localize`:@@sessionQuizPicker.questionCountOne:1 Frage`
       : $localize`:@@sessionQuizPicker.questionCountMany:${quiz.questionCount}:count: Fragen`;
   }
 
-  mismatchHint(quiz: QuizSummary): string {
-    return quiz.teamMode
-      ? $localize`:@@sessionQuizPicker.mismatchTeam:Die Teamzuordnung passt nicht. Du kannst alle im Raum den Teams dieses Quiz zuordnen.`
-      : $localize`:@@sessionQuizPicker.mismatchSolo:Die Teamzuordnung passt nicht. Du kannst die Teams auflösen und alle einzeln spielen lassen.`;
+  private changeHint(quiz: QuizSummary, unchanged: boolean): string {
+    if (!this.profile) return '';
+    if (!quiz.teamMode)
+      return this.profile.teamMode
+        ? $localize`:@@sessionQuizPicker.dissolve:Alle Teamzuordnungen im Raum werden aufgehoben.`
+        : '';
+    if (unchanged)
+      return $localize`:@@sessionQuizPicker.unchanged:Die Teamzuordnung bleibt erhalten.`;
+    if (this.data.emptyRoom) return '';
+    const n = this.data.participantCount;
+    const count = effectiveTeamNames(quiz).length;
+    const text = [
+      $localize`:@@sessionQuizPicker.redistribute:Die neue Zuordnung verteilt alle im Raum automatisch, auch Personen, die nur Q&A nutzen.`,
+    ];
+    if (n) {
+      const min = Math.floor(n / count);
+      const max = Math.ceil(n / count);
+      const range = min === max ? String(min) : `${min}–${max}`;
+      text.push(
+        $localize`:@@sessionQuizPicker.estimate:Aktuell im Raum ${n}:total: · Erwartete Teamgröße ${range}:size:.`,
+      );
+    }
+    if (quiz.teamAssignment === 'MANUAL') {
+      text.push(
+        $localize`:@@sessionQuizPicker.later:Erst wer später beitritt, wählt das Team selbst.`,
+      );
+    }
+    return text.join(' ');
   }
 
   adoptLabel(quiz: QuizSummary): string {
     return quiz.teamMode
       ? $localize`:@@sessionQuizPicker.adoptTeam:Teams neu zuordnen`
       : $localize`:@@sessionQuizPicker.adoptSolo:Ohne Teams starten`;
-  }
-
-  private teamModeLabel(profile: SessionQuizPickerProfile): string {
-    if (!profile.teamMode) {
-      if (this.data.emptyRoom) {
-        return $localize`:@@sessionQuizPicker.emptyRoomHint:Noch niemand im Raum. Das gewählte Quiz legt die Teamzuordnung fest.`;
-      }
-      return $localize`:@@sessionQuizPicker.teamsDisabled:Keine aktiven Teams. Einzelspieler-Quizze startest du direkt. Bei einem Team-Quiz kannst du alle im Raum den Teams des Quiz zuordnen.`;
-    }
-    return $localize`:@@sessionQuizPicker.teamModeHint:Aktive Teams. Team-Quizze übernehmen die aktuelle Struktur. Ein Einzelspieler-Quiz kannst du trotzdem wählen – dann endet die Teamzuordnung.`;
   }
 }

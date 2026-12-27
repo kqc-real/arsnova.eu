@@ -171,6 +171,8 @@ Der finale `TempoTrend` enthält neben `status` und `marginMet` auch `active`, `
 
 ```mermaid
 flowchart TD
+  accTitle: Temposignal aus mehreren Zeitabschnitten
+  accDescr: Erst ab genügend Rückmeldungen wird die geglättete Verteilung ausgewertet. Stabile Abschnitte oder ein klarer Abstand bestimmen die Tendenz.
     A[calculateTempoTrend] --> B{tempoVotes &lt; requiredVotes?}
     B -- ja --> C[status: NEUTRAL\nmarginMet: false\nactive: false]
     B -- nein --> D[averageTempoDistribution\nüber Bucket-Snapshots]

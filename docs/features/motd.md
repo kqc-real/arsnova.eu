@@ -68,6 +68,8 @@ Der Betreiber kann **kuratierte Hinweise** an **alle Nutzer:innen** ausspielen �
 
 ```mermaid
 flowchart TD
+  accTitle: Startseitenmeldung und Updatehinweis
+  accDescr: Während die automatische Meldung vorbereitet oder angezeigt wird, wartet der Updatehinweis. Nach Freigabe erscheint er bei verfügbarer Version.
     A[Startseite laedt] --> B[beginOverlayDecision]
     B --> C{Auto-Overlay kommt?}
     C -->|ja, offen oder pending| D[blocksUpdateNotice]

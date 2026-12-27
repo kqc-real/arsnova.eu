@@ -154,6 +154,11 @@ export type TeamNames = z.infer<typeof TeamNamesSchema>;
 
 export const QaQuestionStatusEnum = z.enum(['PENDING', 'ACTIVE', 'PINNED', 'ARCHIVED', 'DELETED']);
 export type QaQuestionStatus = z.infer<typeof QaQuestionStatusEnum>;
+export const QA_CHANNEL_EXPORT_STATUSES = [
+  'ACTIVE',
+  'PINNED',
+  'ARCHIVED',
+] as const satisfies readonly QaQuestionStatus[];
 
 export const QaQuestionSortModeEnum = z.enum(['TOP', 'BEST', 'CONTROVERSIAL', 'TIME']);
 export type QaQuestionSortMode = z.infer<typeof QaQuestionSortModeEnum>;
@@ -2564,8 +2569,10 @@ export type QuizUploadQuestionInput = z.input<typeof QuizUploadQuestionInputSche
 
 /** Schema für den Quiz-Upload beim Live-Schalten (Story 2.1a) */
 export const QuizUploadInputSchema = z
-  .object({
+  .strictObject({
     historyScopeId: z.uuid().optional(),
+    /** A detached restore must never claim unbound legacy history by matching its content. */
+    skipLegacyHistory: z.literal(true).optional(),
     /** Lokale Quiz-ID; weder Server-Quiz-ID noch Historien-Capability. */
     sourceQuizId: z.uuid().optional(),
     name: z.string().min(1).max(200),
@@ -3059,8 +3066,8 @@ export type SessionExpirationExtensionSelection = z.infer<
 >;
 
 /** Input: Eine neue Live-Session starten */
-export const CreateSessionInputSchema = z
-  .object({
+export const RoomCreateInputSchema = z
+  .strictObject({
     preset: QuizPresetEnum.optional(),
     type: SessionTypeEnum.optional().default('QUIZ'), // Story 8.1: Quiz oder Q&A
     quizId: z.uuid().optional(), // Optional: ohne quizId entsteht ein leerer Live-Raum zum Anhängen
@@ -3092,10 +3099,53 @@ export const CreateSessionInputSchema = z
       });
     }
   });
+/** An old server rejects FREE_QUIZ instead of silently opening an empty room. */
+const PreparedFreeQuizSchema = QuizUploadInputSchema.refine(
+  (quiz) =>
+    !!quiz.historyScopeId &&
+    !!quiz.sourceQuizId &&
+    quiz.historyScopeId.toLowerCase() !== quiz.sourceQuizId.toLowerCase() &&
+    quiz.questions.every((q, i) => q.order === i),
+  { message: 'Ungültige Quell-IDs oder Reihenfolge.' },
+);
+export const FreeQuizStartSchema = z
+  .strictObject({
+    type: z.literal('FREE_QUIZ'),
+    upload: PreparedFreeQuizSchema,
+    operationId: z.uuid(),
+    retryProof: z.uuidv4(),
+    preset: QuizPresetEnum.optional(),
+    timeZone: SessionTimeZoneSchema.optional().default('UTC'),
+    startQuestionIndex: z.number().int().min(0).optional(),
+  })
+  .refine(
+    (value) =>
+      (value.startQuestionIndex ?? 0) < value.upload.questions.length &&
+      value.operationId !== value.retryProof,
+  );
+export type FreeQuizStart = z.infer<typeof FreeQuizStartSchema>;
+export const CreateSessionInputSchema = z.union([RoomCreateInputSchema, FreeQuizStartSchema]);
 export type CreateSessionInput = z.infer<typeof CreateSessionInputSchema>;
 
 /** Output: Antwort auf session.create (Story 2.1a). */
+const QuizRunProjection = {
+  quizRunId: z.uuid().optional(),
+  quizRunSequence: z.number().int().positive().optional(),
+};
+export const QuizRunEntryInputSchema = z.strictObject({
+  code: z.string().length(6),
+  participantId: z.uuid(),
+  quizRunId: z.uuid(),
+});
+export const QuizRunEntryOutputSchema = z.strictObject({
+  quizRunId: z.uuid(),
+  joinedAt: z.string().datetime(),
+  startedAt: z.string().datetime().nullable(),
+  completedAt: z.string().datetime().nullable(),
+});
 export const CreateSessionOutputSchema = z.object({
+  ...QuizRunProjection,
+  quizId: z.uuid().optional(),
   sessionId: z.uuid(),
   code: z.string().length(6),
   status: SessionStatusEnum,
@@ -3116,7 +3166,15 @@ export type CreateSessionOutput = z.infer<typeof CreateSessionOutputSchema>;
 
 /** Input: Session-Info abfragen (z. B. vor Beitritt) */
 export const GetSessionInfoInputSchema = z.object({
+  quizRunId: z.uuid().optional(),
   code: z.string().length(6, { error: 'Session-Code muss 6 Zeichen lang sein' }),
+});
+export const ParticipantRunInputSchema = GetSessionInfoInputSchema.extend({
+  participantId: z.uuid(),
+});
+export const PersonalScorecardInputSchema = ParticipantRunInputSchema.extend({
+  questionIndex: z.number().int().min(0),
+  round: z.number().int().min(1).max(2).optional().default(1),
 });
 export type GetSessionInfoInput = z.infer<typeof GetSessionInfoInputSchema>;
 
@@ -3306,33 +3364,44 @@ export type GetCurrentQuestionForStudentInput = z.infer<
 >;
 
 /** Input: Ein Quiz an eine laufende Quiz-Session anhängen. */
-export const AttachQuizToSessionInputSchema = GetSessionInfoInputSchema.extend({
-  quizId: z.uuid(),
-  /**
-   * Global CAS for the session-authoritative learning-objective projection.
-   * Rolling-compatibility omission is backend-valid only for an unconfigured
-   * revision-0 learning context; new clients always send this field.
-   */
-  expectedLearningContextRevision: LearningObjectiveRevisionSchema.optional(),
-  /**
-   * Idempotency key: an exact lost-response retry returns the original result.
-   * On the legacy-safe first attach the backend generates and returns one.
-   */
-  learningContextOperationId: z.uuid().optional(),
-  /** Host bestätigt: Teambindung der Session an das Quiz anpassen und Teilnehmende neu zuordnen. */
-  adoptQuizTeams: z.boolean().optional(),
-}).superRefine((value, ctx) => {
-  if (
-    (value.expectedLearningContextRevision === undefined) !==
-    (value.learningContextOperationId === undefined)
-  ) {
-    ctx.addIssue({
-      code: 'custom',
-      path: ['expectedLearningContextRevision'],
-      message: 'Lernkontextrevision und Operation-ID müssen gemeinsam angegeben werden.',
-    });
-  }
-});
+const ExistingQuizAttachSchema = GetSessionInfoInputSchema.strict()
+  .extend({
+    quizId: z.uuid(),
+    /**
+     * Global CAS for the session-authoritative learning-objective projection.
+     * Rolling-compatibility omission is backend-valid only for an unconfigured
+     * revision-0 learning context; new clients always send this field.
+     */
+    expectedLearningContextRevision: LearningObjectiveRevisionSchema.optional(),
+    /**
+     * Idempotency key: an exact lost-response retry returns the original result.
+     * On the legacy-safe first attach the backend generates and returns one.
+     */
+    learningContextOperationId: z.uuid().optional(),
+    /** Host bestätigt: Teambindung der Session an das Quiz anpassen und Teilnehmende neu zuordnen. */
+    adoptQuizTeams: z.boolean().optional(),
+  })
+  .superRefine((value, ctx) => {
+    if (
+      (value.expectedLearningContextRevision === undefined) !==
+      (value.learningContextOperationId === undefined)
+    ) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['expectedLearningContextRevision'],
+        message: 'Lernkontextrevision und Operation-ID müssen gemeinsam angegeben werden.',
+      });
+    }
+  });
+export const AttachQuizToSessionInputSchema = z.union([
+  ExistingQuizAttachSchema,
+  GetSessionInfoInputSchema.strict().extend({
+    upload: PreparedFreeQuizSchema,
+    expectedLearningContextRevision: LearningObjectiveRevisionSchema,
+    learningContextOperationId: z.uuid(),
+    adoptQuizTeams: z.boolean().optional(),
+  }),
+]);
 export type AttachQuizToSessionInput = z.infer<typeof AttachQuizToSessionInputSchema>;
 
 /** Input: Q&A-Kanaltitel zur Laufzeit setzen (Host, ADR-0009). */
@@ -3540,6 +3609,7 @@ export type SessionPausedFromStatus = z.infer<typeof SessionPausedFromStatusSche
 
 /** Output: Status-Update nach nextQuestion / revealAnswers / revealResults (Story 2.3, 3.5). */
 export const SessionStatusUpdateSchema = z.object({
+  ...QuizRunProjection,
   preset: QuizPresetEnum.optional(),
   status: SessionStatusEnum,
   currentQuestion: z.number().int().min(0).nullable(),
@@ -3678,6 +3748,7 @@ export type ReadingReadyStatusDTO = z.infer<typeof ReadingReadyStatusDTOSchema>;
 
 /** Input: Teilnehmende bestätigen ihre Bereitschaft in der Lesephase. */
 export const ConfirmReadingReadyInputSchema = z.object({
+  quizRunId: z.uuid().optional(),
   code: z.string().length(6),
   participantId: z.uuid(),
   questionId: z.uuid(),
@@ -3866,6 +3937,8 @@ export type GetSessionConfidenceSummaryOutput = z.infer<
 
 /** DTO: Aktuelle Frage für Host-Ansicht (Story 2.3, 3.5) – Text + Antwortoptionen inkl. isCorrect + Timer. */
 export const HostCurrentQuestionDTOSchema = z.object({
+  runParticipantCount: z.number().int().nonnegative().optional(),
+  ...QuizRunProjection,
   questionId: z.string().uuid(),
   order: z.number().int().min(0),
   /** Gesamtanzahl Fragen im Quiz (Host-Anzeige Frage n / m). */
@@ -3994,6 +4067,8 @@ export type PresenterQuizResult = z.infer<typeof PresenterQuizResultSchema>;
 
 /** DTO: Leichter Live-Fortschritt fuer die Host-Ansicht waehrend ACTIVE. */
 export const HostVoteProgressDTOSchema = z.object({
+  runParticipantCount: z.number().int().nonnegative().optional(),
+  ...QuizRunProjection,
   questionId: z.string().uuid(),
   questionOrder: z.number().int().min(0),
   round: z.number().int().min(1).max(2),
@@ -4057,6 +4132,7 @@ export type CategorizationSelectionInput = z.infer<typeof CategorizationSelectio
 
 /** Input: Abstimmung abgeben */
 export const SubmitVoteInputSchema = z.object({
+  quizRunId: z.uuid().optional(),
   sessionId: z.uuid(),
   participantId: z.uuid(),
   questionId: z.uuid(),
@@ -4111,6 +4187,7 @@ export type AnswerOptionRevealedDTO = z.infer<typeof AnswerOptionRevealedDTOSche
 
 /** DTO: Frage mit aufgelösten Ergebnissen (Story 3.4, 4.4) */
 export const QuestionRevealedDTOSchema = z.object({
+  ...QuizRunProjection,
   id: z.uuid(),
   text: z.string(),
   type: QuestionTypeEnum,
@@ -4176,6 +4253,7 @@ export type QuestionRevealedDTO = z.infer<typeof QuestionRevealedDTOSchema>;
 
 /** DTO: Frage für Studenten (ohne Lösung). activeAt = Server-Zeitpunkt bei ACTIVE-Wechsel (Countdown-Sync, Story 3.5). Optional participantCount/totalVotes für Anzeige „Alle haben abgestimmt” und Countdown-Ausblendung. */
 export const QuestionStudentDTOSchema = z.object({
+  ...QuizRunProjection,
   id: z.uuid(),
   text: z.string(),
   type: QuestionTypeEnum,
@@ -4244,6 +4322,7 @@ export type QuestionStudentDTO = z.infer<typeof QuestionStudentDTOSchema>;
  * Der Dozent gibt erst danach die Antworten frei (→ ACTIVE + QuestionStudentDTO).
  */
 export const QuestionPreviewDTOSchema = z.object({
+  ...QuizRunProjection,
   id: z.uuid(),
   text: z.string(),
   type: QuestionTypeEnum,
@@ -4330,12 +4409,16 @@ export type UpdateSessionChannelsOutput = z.infer<typeof UpdateSessionChannelsOu
  * operation ID identifies an exact idempotent replay.
  */
 export const AttachQuizToSessionOutputSchema = SessionChannelsDTOSchema.extend({
+  ...QuizRunProjection,
+  quizId: z.uuid().optional(),
   learningContextOperationId: z.uuid(),
   learningObjectives: SessionLearningObjectivesSnapshotSchema,
 }).strict();
 export type AttachQuizToSessionOutput = z.infer<typeof AttachQuizToSessionOutputSchema>;
 
 export const SessionInfoDTOSchema = z.object({
+  runParticipantCount: z.number().int().nonnegative().optional(),
+  ...QuizRunProjection,
   preset: QuizPresetEnum.optional(),
   id: z.uuid(),
   code: z.string(),
@@ -4443,6 +4526,7 @@ export type SetTimerAccommodationOutput = z.infer<typeof SetTimerAccommodationOu
 
 /** Input: Live-Freitextdaten der aktuell aktiven Frage per Session-Code abrufen. */
 export const GetLiveFreetextInputSchema = z.object({
+  quizRunId: z.uuid().optional(),
   code: z.string().length(6, { error: 'Session-Code muss 6 Zeichen lang sein' }),
 });
 export type GetLiveFreetextInput = z.infer<typeof GetLiveFreetextInputSchema>;
@@ -4903,6 +4987,7 @@ export type FreetextWordCloudPresenterProjectionDTO = z.infer<
 
 /** Host-only live freetext and, on request, the unfiltered presenter snapshot. */
 export const LiveFreetextDTOSchema = z.object({
+  ...QuizRunProjection,
   sessionId: z.uuid(),
   questionId: z.uuid().nullable(),
   questionOrder: z.number().nullable(),
@@ -6104,6 +6189,7 @@ export type BonusTokenEntryDTO = z.infer<typeof BonusTokenEntryDTOSchema>;
 
 /** DTO: Vollständige Bonus-Token-Liste für den Dozenten */
 export const BonusTokenListDTOSchema = z.object({
+  quizRunId: z.uuid().optional(),
   sessionCode: z.string(),
   quizName: z.string(),
   tokens: z.array(BonusTokenEntryDTOSchema),
@@ -6119,6 +6205,7 @@ export type BonusTokenListWithSessionMetaDTO = z.infer<
 >;
 
 export const GetBonusTokensForQuizInputSchema = z.object({
+  cursor: z.object({ endedAt: z.string().datetime(), id: z.uuid() }).optional(),
   quizId: z.string().uuid(),
   accessProof: QuizHistoryAccessProofSchema,
 });
@@ -6137,6 +6224,7 @@ export const BindQuizHistoryScopeOutputSchema = z.object({
 export type BindQuizHistoryScopeOutput = z.infer<typeof BindQuizHistoryScopeOutputSchema>;
 
 export const BonusTokensForQuizOutputSchema = z.object({
+  nextCursor: GetBonusTokensForQuizInputSchema.shape.cursor,
   sessions: z.array(BonusTokenListWithSessionMetaDTOSchema),
 });
 export type BonusTokensForQuizOutput = z.infer<typeof BonusTokensForQuizOutputSchema>;
@@ -6211,6 +6299,9 @@ export type DeleteBonusTokenForQuizOutput = z.infer<typeof DeleteBonusTokenForQu
 
 /** Input: Export-Daten für eine beendete Session abrufen (nur Dozent, Session FINISHED) */
 export const GetExportDataInputSchema = z.object({
+  quizRunId: z.uuid().optional(),
+  includeBonus: z.boolean().optional(),
+  includeQa: z.boolean().optional(),
   code: z.string().length(6, { error: 'Session-Code muss 6 Zeichen lang sein' }),
 });
 export type GetExportDataInput = z.infer<typeof GetExportDataInputSchema>;
@@ -6282,6 +6373,7 @@ export const FreetextSessionExportEntrySchema = z.object({
 export type FreetextSessionExportEntry = z.infer<typeof FreetextSessionExportEntrySchema>;
 
 export const FreetextSessionExportDTOSchema = z.object({
+  quizRunId: z.uuid().optional(),
   sessionId: z.uuid(),
   sessionCode: z.string(),
   exportedAt: z.string(),
@@ -6291,6 +6383,8 @@ export type FreetextSessionExportDTO = z.infer<typeof FreetextSessionExportDTOSc
 
 /** Ein Eintrag pro Frage im Session-Export (aggregiert, keine Nicknames) */
 export const QuestionExportEntrySchema = z.object({
+  missingCount: z.number().int().nonnegative().optional(),
+  timeoutCount: z.number().int().nonnegative().optional(),
   questionOrder: z.number(),
   questionTextShort: z.string(), // z. B. erste 100 Zeichen des Fragenstamms
   /** Vollständiger Fragentext (Markdown) für PDF/Report. */
@@ -6410,6 +6504,15 @@ export type SessionFeedbackSummary = z.infer<typeof SessionFeedbackSummarySchema
 
 /** DTO: Vollständiger Session-Export für Dozenten (CSV/PDF-Generierung) – DSGVO-konform, nur aggregiert */
 export const SessionExportDTOSchema = z.object({
+  quizRunId: z.uuid().optional(),
+  origin: z.literal('OWN').optional(),
+  pacingMode: z.literal('SYNC').optional(),
+  feedbackMode: z.literal('HOST').optional(),
+  completedCount: z.number().int().nonnegative().optional(),
+  partialCount: z.number().int().nonnegative().optional(),
+  competitionCount: z.number().int().nonnegative().optional(),
+  includeBonus: z.boolean().optional(),
+  includeQa: z.boolean().optional(),
   sessionId: z.uuid(),
   sessionCode: z.string(),
   quizName: z.string(),
@@ -6591,6 +6694,28 @@ export const AdminSessionDetailDTOSchema = z.object({
 });
 export type AdminSessionDetailDTO = z.infer<typeof AdminSessionDetailDTOSchema>;
 
+/** Platform-only measures on a bound room, independent of authoring permissions. */
+const protectionBase = z.object({ sessionId: z.uuid(), reason: z.string().trim().min(1).max(500) });
+export const AdminQuizRunProtectionInputSchema = z.discriminatedUnion('action', [
+  protectionBase
+    .extend({
+      action: z.literal('HOLD'),
+      quizRunId: z.uuid(),
+      holdDays: z.number().int().min(1).max(365),
+    })
+    .strict(),
+  protectionBase.extend({ action: z.literal('RELEASE_HOLD'), quizRunId: z.uuid() }).strict(),
+  protectionBase.extend({ action: z.literal('BLOCK') }).strict(),
+  protectionBase.extend({ action: z.literal('LIFT_BLOCK') }).strict(),
+]);
+export type AdminQuizRunProtectionInput = z.infer<typeof AdminQuizRunProtectionInputSchema>;
+export const AdminQuizRunProtectionOutputSchema = z.object({
+  blocked: z.boolean(),
+  accessRevoked: z.boolean(),
+  pendingDeletion: z.boolean(),
+  holdUntil: z.iso.datetime().nullable(),
+});
+
 /** Input: Legal Hold setzen/lösen. */
 export const AdminSetLegalHoldInputSchema = z.object({
   sessionId: z.uuid(),
@@ -6609,7 +6734,8 @@ export type AdminDeleteSessionInput = z.infer<typeof AdminDeleteSessionInputSche
 
 /** Output: Session-Löschung bestätigt. */
 export const AdminDeleteSessionOutputSchema = z.object({
-  deleted: z.literal(true),
+  deleted: z.boolean(),
+  remainingHeldRuns: z.number().int().positive().optional(),
   sessionId: z.uuid(),
   sessionCode: z.string().length(6),
 });
@@ -7100,6 +7226,8 @@ export type QaQuestionsInvalidationDTO = z.infer<typeof QaQuestionsInvalidationD
 /** Host-/Teilnehmer-Seitengrößen; siehe QA_LIST_PAGE_SIZE_OPTIONS weiter oben. */
 
 export const GetQaQuestionsInputSchema = z.object({
+  /** Separate Host-CSV, mit eigener Kanalfrist im Durchlaufvertrag. */
+  channelExport: z.literal(true).optional(),
   sessionId: z.uuid(),
   participantId: z.uuid().optional(),
   moderatorView: z.boolean().optional().default(false),
@@ -7565,6 +7693,7 @@ export type QuickFeedbackLockState = z.infer<typeof QuickFeedbackLockStateSchema
 // ─── Session-Bewertung (Story 4.8) ───────────────────────────────────────────
 
 export const SubmitSessionFeedbackInputSchema = z.object({
+  quizRunId: z.uuid().optional(),
   code: z.string().length(6),
   participantId: z.string().uuid(),
   overallRating: z.number().int().min(1).max(5),
@@ -7580,6 +7709,7 @@ export type GetLastSessionAnalysisForQuizInput = z.infer<
 >;
 
 export const LastSessionAnalysisForQuizDTOSchema = z.object({
+  quizRunId: z.uuid().optional(),
   endedAt: z.string().nullable(),
   participantCount: z.number().int().min(0),
   confidenceSummary: SessionConfidenceSummaryDTOSchema.nullable(),
@@ -7594,7 +7724,9 @@ export type LastSessionAnalysisForQuizOutput = z.infer<
 >;
 
 /** Input: Export-Daten der zuletzt beendeten Session eines Quizzes (Quiz-Sammlung). */
-export const GetLastSessionExportDataForQuizInputSchema = GetBonusTokensForQuizInputSchema;
+export const GetLastSessionExportDataForQuizInputSchema = GetBonusTokensForQuizInputSchema.extend({
+  requireLearningDebrief: z.boolean().optional(),
+});
 export type GetLastSessionExportDataForQuizInput = z.infer<
   typeof GetLastSessionExportDataForQuizInputSchema
 >;

@@ -1,7 +1,7 @@
 # Team-Modus (Story 7.1)
 
 > **Zielgruppe:** Product Owner, Entwickler  
-> **Stand:** 2026-05-30 (Abgleich mit `apps/backend/src/routers/session.ts`: `ensureSessionTeams`, Onboarding-Profil, `join`, `buildSessionTeamLeaderboard` / `getTeamLeaderboard`)
+> **Stand 27. Dezember 2026.** [Teilnehmerkreis und Wertung](../diagrams/diagrams.md#teilnahme-und-ergebnisse) · [Raumbeitritt](../../apps/backend/src/lib/participantJoin.ts) · [Abschluss eines Durchlaufs](../../prisma/migrations/20261226200000_quiz_runs/migration.sql)
 
 ## Konzept
 
@@ -30,6 +30,8 @@ Die Felder Anzahl, Zuweisung und Namen sind nur sichtbar, wenn `teamMode` aktiv 
 
 ```mermaid
 classDiagram
+  accTitle: Teams im Raum und im Durchlauf
+  accDescr: Die aktuelle Teammitgliedschaft gehört zur Raumteilnahme. Der Durchlauf hält die damalige Teamzuordnung getrennt fest.
   class Quiz {
     +String id
     +Boolean teamMode
@@ -65,21 +67,43 @@ classDiagram
   class Vote {
     +String id
     +Int score
+    +Int round
+    +String quizRunId
     +String participantId
     +String sessionId
   }
 
-  Quiz "1" --> "*" Session : sessions
-  Session "1" --> "2..8" Team : teams
+  class QuizRun {
+    +String id
+    +String sessionId
+    +String quizId
+    +Int sequence
+    +DateTime endedAt
+  }
+  class QuizRunParticipant {
+    +String sessionId
+    +String quizRunId
+    +String participantId
+    +String teamId
+    +String teamName
+    +String teamColor
+  }
+  Quiz "0..1" --> "*" Session : aktuelles Quiz
+  Quiz "1" --> "*" QuizRun : Live-Kopie
+  Session "1" --> "*" QuizRun : Durchläufe
+  QuizRun "1" --> "*" QuizRunParticipant : Eintritte
+  Participant "1" --> "*" QuizRunParticipant : Teilnahme
+  QuizRunParticipant "0..1" --> "*" Vote : Laufbezug
+  Session "1" --> "*" Team : Teams im Raum
   Session "1" --> "*" Participant : participants
-  Team "1" --> "*" Participant : members
+  Team "0..1" --> "*" Participant : aktuelle Zuordnung
   Participant "1" --> "*" Vote : votes
 ```
 
 Besonderheiten:
 
-- `Team` gehoert immer zu genau einer Session (`@@unique(sessionId, name)`)
-- `Participant.teamId` ist optional (`onDelete: SetNull`)
+- Ein Raum kann ohne Teams bestehen. Bei aktivem Team-Modus sind zwei bis acht Teams vorgesehen. Jedes Team gehört zu genau einem Raum, sein Name ist dort eindeutig (`@@unique(sessionId, name)`).
+- `Participant.teamId` ist optional (`onDelete: SetNull`). Im [isolierten Vertrag von Phase 0a](../implementation/phase-0a/DURCHLAEUFE.md) hält `QuizRunParticipant` die Teamzuordnung des jeweiligen Durchlaufs fest. Ein Wechsel zu drei Teams oder zum Einzelquiz erhält die Auswertung des früheren Laufs mit zwei Teams.
 - `Team.color` ist eine feste Hex-Farbe aus einer Palette von 8 Farben
 - Eine vorhandene Teamzugehörigkeit erscheint an Q&A-Fragen (`authorTeamName`) und in der Host-Liste »Teilnahmen durchsuchen«
 - Beim Session-Start kann ein **Session-Onboarding-Profil** die Quiz-Werte spiegeln; die laufende Session nutzt dann die `onboarding*`-Felder, damit spätere Quiz-Edits die Live-Session nicht nachträglich verändern.
@@ -89,10 +113,32 @@ Besonderheiten:
 
 ---
 
+## Quizwechsel aus Sicht der Lehrkraft
+
+Der [Auswahldialog](../../apps/frontend/src/app/features/session/session-quiz-picker-dialog.component.ts) zeigt die Teams im Raum mit der zuletzt gemeldeten Mitgliederzahl. Zu jedem Quiz nennt er neben der Fragenzahl den Einzelmodus oder die Anzahl, Namen und Zuteilungsart der Teams. Der Vergleich berücksichtigt auch die Reihenfolge der Namen und ergänzt fehlende Namen wie der Server. Beim Wechsel in ein anderes Teamprofil zeigt der Dialog die zu erwartende Teamgröße auf Basis der aktuellen Raumbelegung. Bis zur Bestätigung können Personen hinzukommen.
+
+| Aktueller Raum             | Gewähltes Quiz      | Wirkung im regulären Dialog                                                                                                                                                                                                                                                   |
+| -------------------------- | ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Einzelmodus                | Einzelmodus         | Direkt starten, weiter ohne Teams.                                                                                                                                                                                                                                            |
+| Teammodus                  | Einzelmodus         | »Ohne Teams starten« hebt die bestehenden Zuordnungen für den Raum auf.                                                                                                                                                                                                       |
+| Einzelmodus mit Anwesenden | Teammodus           | »Teams neu zuordnen« übernimmt das Quizprofil. Alle Anwesenden werden nach Beitrittsreihenfolge reihum verteilt, auch bei manueller Teamwahl für künftige Beitritte. Für das Demo-Quiz gilt die oben genannte Ausnahme.                                                       |
+| Teammodus                  | Gleiches Teamprofil | Direkt starten. Namen, Zuordnung und Beitrittsregel bleiben erhalten.                                                                                                                                                                                                         |
+| Teammodus                  | Anderes Teamprofil  | »Teams beibehalten« erhält die Raumteams, ihre Mitglieder und die Beitrittsregel. »Teams neu zuordnen« übernimmt die Vorgaben des Quiz und verteilt alle Anwesenden neu. Beide Möglichkeiten stehen auch bei einer reinen Änderung der Namen oder der Zuteilungsart zur Wahl. |
+
+Die Einstellung legt zwei bis acht Teams fest. Es gibt keine feste Mitgliederzahl pro Team. Bei einer Neuverteilung kann sich die Zahl der zugeteilten Personen zwischen den Teams um höchstens eins unterscheiden. In der Browserprobe ergaben fünf Anwesende bei einem Quiz ohne Vorgabe für Teamnamen und Anzahl Team A mit drei sowie Team B mit zwei Mitgliedern.
+
+Ein Einzelquiz trägt `teamMode: false`. Bei einem Teamquiz ohne eigene Teamnamen greift die [Namenslogik](#namenslogik), wenn Teams angelegt werden. Eine fehlende Namensliste schaltet den Teammodus nicht aus.
+
+Nach der Bestätigung sieht die Lehrkraft auch aus Q&A heraus die Quiz-Lobby. Der Status meldet, ob die Zuordnung erhalten blieb, geändert oder aufgelöst wurde. Bei aktiven Teams nennt er die tatsächliche Zuteilungsart, die Namen und nach dem Abruf der Belegung die Mitgliederzahlen. Bei einer zwischenzeitlich geänderten Quizvorlage muss die Lehrkraft die Teamentscheidung erneut treffen. Die [Browserprobe](../implementation/PHASE-0A-UEBERGABE.md#teamwechsel-im-auswahldialog) prüft den Wechsel mit fünf Anwesenden.
+
+Die Teilnehmendenansicht aktualisiert beim Folgequiz den Quiznamen und die Einstellungen, lädt die eigene Teamzuordnung neu und entfernt die alte Anzeige beim Wechsel in den Einzelmodus. Die Raumzuordnung umfasst auch Anwesende ohne Eintritt in den neuen Durchlauf. Erst der bestätigte Eintritt bestimmt die Teilnahme am Quiz. Die Ergebnisse eines abgeschlossenen Durchlaufs behalten ihre damaligen Teams.
+
 ## Team-Erstellung (Aktivitaetsdiagramm)
 
 ```mermaid
 flowchart TD
+  accTitle: Teams für den Raum bereitstellen
+  accDescr: Bei aktivem Teammodus verwendet die Anwendung bestehende Teams oder legt sie anhand von Anzahl, Namen und Farben an.
   S(( )) --> CHECK{"teamMode aktiv?"}
   CHECK -- "[nein]" --> SKIP["Keine Teams erstellen"]
   SKIP --> E(( ))
@@ -136,6 +182,8 @@ mehrfacher Aufruf sicher.
 
 ```mermaid
 flowchart LR
+  accTitle: Teamnamen vergeben
+  accDescr: Die App bereinigt konfigurierte Namen und ergänzt fehlende Bezeichnungen durch Standardnamen.
   INPUT["teamNames aus Quiz-Konfiguration"] --> NORM["Normalisieren: trim, leere entfernen"]
   NORM --> MERGE{"Namen fuer Index i vorhanden?"}
   MERGE -- "[ja]" --> CUSTOM["Konfigurierten Namen verwenden"]
@@ -159,8 +207,10 @@ Beispiel fuer `teamCount = 4`, `teamNames = ['Rot', 'Blau']`:
 
 ```mermaid
 sequenceDiagram
+  accTitle: Automatische Teamwahl beim Beitritt
+  accDescr: Der Server weist beim Raumbeitritt ein Team zu. Er bestätigt den Quizbeitritt getrennt. Beim Abschluss sichert er den Teamstand.
   actor T as Teilnehmer
-  participant Join as JoinComponent
+  participant Join as Beitritts- und Quizansicht
   participant Router as sessionRouter
   participant DB as PostgreSQL
 
@@ -175,12 +225,19 @@ sequenceDiagram
   Router ->> DB: ensureSessionTeams()
   DB -->> Router: teams nach Name aufsteigend sortiert
 
-  Router ->> Router: participantIndex = bisherige Teilnehmerzahl
+  Router ->> DB: nextParticipantNumber für neuen Raumbeitritt erhöhen
+  DB -->> Router: participantNumber
+  Router ->> Router: participantIndex = participantNumber - 1
   Router ->> Router: teamIndex = participantIndex mod teams.length
   Note right of Router: Kein Ausgleich nach memberCount<br/>Zuweisung teams[teamIndex]
 
   Router ->> DB: participant.create(teamId)
   Router -->> Join: teamId, teamName
+  opt Eintritt in gebundenes Quiz
+    Join ->> Router: session.enterQuizRun mit Teilnahmenachweis und Durchlauf-ID
+    Router ->> DB: Quizteilnahme einmalig bestätigen
+    Note over Router,DB: Teamstand erst beim Abschluss des Durchlaufs sichern
+  end
 
   Join -->> T: Du bist im zugewiesenen Team
 ```
@@ -189,8 +246,10 @@ sequenceDiagram
 
 ```mermaid
 sequenceDiagram
+  accTitle: Manuelle Teamwahl beim Beitritt
+  accDescr: Die Person wählt ein verfügbares Team. Der Server prüft die Auswahl, bestätigt den Quizbeitritt gesondert und sichert den Teamstand beim Abschluss.
   actor T as Teilnehmer
-  participant Join as JoinComponent
+  participant Join as Beitritts- und Quizansicht
   participant Router as sessionRouter
   participant DB as PostgreSQL
 
@@ -208,6 +267,11 @@ sequenceDiagram
   Router ->> Router: teamId validieren
   Router ->> DB: participant.create(teamId)
   Router -->> Join: teamId, teamName
+  opt Eintritt in gebundenes Quiz
+    Join ->> Router: session.enterQuizRun mit Teilnahmenachweis und Durchlauf-ID
+    Router ->> DB: Quizteilnahme einmalig bestätigen
+    Note over Router,DB: Teamstand erst beim Abschluss des Durchlaufs sichern
+  end
 
   Join -->> T: Du bist im gewählten Team
 ```
@@ -216,9 +280,12 @@ sequenceDiagram
 
 ```mermaid
 flowchart TD
-  S(( )) --> INDEX["participantIndex = session._count.participants"]
-  INDEX --> SORT["Teams alphabetisch nach Name sortieren"]
-  SORT --> MOD["teamIndex = participantIndex mod teams.length"]
+  accTitle: Team nach Beitrittsreihenfolge bestimmen
+  accDescr: Der Rest der Division des Teilnehmerindex durch die Teamzahl bestimmt das nächste Team.
+  S(( )) --> SORT["Teams nach Namen sortieren"]
+  SORT --> NEXT["Bei neuem Beitritt nächste Nummer im Raum vergeben"]
+  NEXT --> INDEX["participantIndex = participantNumber - 1"]
+  INDEX --> MOD["teamIndex = participantIndex mod teams.length"]
   MOD --> PICK["teams[teamIndex] wählen"]
   PICK --> ASSIGN["participant.create mit teamId"]
   ASSIGN --> E(( ))
@@ -226,7 +293,8 @@ flowchart TD
 
 Dieses Verfahren ergibt eine **Round-Robin-Verteilung in Beitrittsreihenfolge** über die
 **alphabetisch nach `Team.name` sortierte** Teamliste aus `ensureSessionTeams()` (entspricht
-`teamIndex = participantIndex % teams.length` vor dem `participant.create`).
+`teamIndex = (participantNumber - 1) % teams.length` vor dem `participant.create`).
+Bei der Wiederanmeldung bleibt die vergebene Nummer unverändert.
 
 1. Teilnehmer → Index 0, 2. → Index 1, … bei 4 Teams: 5. wieder Team an Position 0 usw.
    Bei gleichmäßigem Join sind die Gruppengrößen annähernd ausgeglichen; es gibt **keine**
@@ -238,17 +306,21 @@ Dieses Verfahren ergibt eine **Round-Robin-Verteilung in Beitrittsreihenfolge** 
 
 ```mermaid
 flowchart TD
+  accTitle: Teamrangliste aus wirksamen Stimmen
+  accDescr: Die Auswertung ordnet die Punkte dem gültigen Teamstand zu und verwendet die durchschnittliche Punktzahl je Mitglied.
   S(( )) --> TCHECK{"teamMode aktiv?"}
   TCHECK -- "[nein]" --> EMPTY["Leeres Array zurückgeben"]
   EMPTY --> E(( ))
 
-  TCHECK -- "[ja]" --> LOAD["Teams, Participants, Votes laden"]
-  LOAD --> MAP["Pro Team: memberCount zaehlen"]
-  MAP --> EFFECTIVE["Peer-Instruction: Runde 2 ersetzt Runde 1 je Frage"]
+  TCHECK -- "[ja]" --> KIND{"Durchlauf gebunden?"}
+  KIND -->|Ja| RUN["Teilnahmen, Teamstand und Stimmen des Laufs"] --> MAP
+  KIND -->|Nein| ROOM["Teams, Teilnahmen und Stimmen des Raums"] --> MAP
+  MAP["Mitglieder je Team zählen"]
+  MAP --> EFFECTIVE["Je Frage mit Abgaben in Runde 2 nur Runde 2 werten"]
   EFFECTIVE --> SUM["Pro effektivem Vote: score dem Team zurechnen"]
-  SUM --> AVG["normalizedScore = rawTotalScore / memberCount<br/>(auf 1 Nachkommastelle)"]
-  AVG --> FILTER["Teams ohne Mitglieder entfernen"]
-  FILTER --> SORT["Sortieren: normalizedScore DESC,<br/>ResponseTime ASC, teamName ASC"]
+  SUM --> FILTER["Teams ohne Mitglieder entfernen"]
+  FILTER --> AVG["normalizedScore = rawTotalScore / memberCount<br/>(auf 1 Nachkommastelle)"]
+  AVG --> SORT["Sortieren: normalizedScore DESC,<br/>ResponseTime ASC, teamName ASC"]
   SORT --> RANK["Rang zuweisen (1-basiert)"]
   RANK --> E
 ```
@@ -285,6 +357,8 @@ Das verhindert, dass größere Teams allein durch mehr Mitglieder automatisch do
 
 ```mermaid
 stateDiagram-v2
+  accTitle: Teamansichten im Quizverlauf
+  accDescr: Die Lehrperson konfiguriert Teams. Lobby, Abstimmung und Ergebnis zeigen je nach Rolle unterschiedliche Informationen.
   direction LR
 
   state "Quiz-Editor" as editor
@@ -295,7 +369,8 @@ stateDiagram-v2
   [*] --> editor
   editor --> lobby : session.create()
   lobby --> active : Erste Frage oeffnen
-  active --> result : Session beenden
+  active --> result : Quiz abschließen
+  result --> lobby : Zulässiger Wechsel mit eigenem Teamstand
 
   note right of editor
     Dozent: teamMode, teamCount,

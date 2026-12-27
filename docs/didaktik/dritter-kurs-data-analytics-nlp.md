@@ -24,7 +24,9 @@ Die Kurs-3-Perspektive verschiebt den Fokus von einer rein lexikalischen Wortwol
 
 ```mermaid
 %%{init: {'flowchart': {'curve': 'basis', 'nodeSpacing': 58, 'rankSpacing': 86, 'padding': 18}}}%%
-flowchart LR
+flowchart TB
+  accTitle: Von Freitext zu Themenclustern
+  accDescr: Die Vorverarbeitung vereinheitlicht Beiträge. Lexikalische und semantische Verfahren gruppieren sie und vergeben Themenbezeichnungen.
 	subgraph Input[Freitext-Eingaben]
 		QA[Q&A-Fragen]
 		FT[Quiz-Freitextantworten]
@@ -75,6 +77,8 @@ Neben der Architektur der Pipeline braucht Kurs 3 auch ein gemeinsames Raster fu
 ```mermaid
 %%{init: {'flowchart': {'curve': 'basis', 'nodeSpacing': 56, 'rankSpacing': 84, 'padding': 16}}}%%
 flowchart TD
+  accTitle: Qualität der Themen prüfen
+  accDescr: Eine manuelle Stichprobe bewertet Zuordnung, Vollständigkeit, Mehrsprachigkeit und Nutzen für die Lehrperson.
 	C[Semantische Cluster-Ausgabe] --> P[Cluster-Praezision<br/>passen die Aussagen wirklich zusammen?]
 	C --> R[Cluster-Recall<br/>wurden aehnliche Aussagen uebersehen?]
 	C --> L[Label-Qualitaet<br/>ist das Themenlabel sprechend und stabil?]

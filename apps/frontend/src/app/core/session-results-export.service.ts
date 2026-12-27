@@ -1,6 +1,10 @@
 import { DOCUMENT } from '@angular/common';
 import { Injectable, LOCALE_ID, inject } from '@angular/core';
-import type { SessionExportPdfOutput, SessionResultsPdfProfile } from '@arsnova/shared-types';
+import type {
+  GetExportDataInput,
+  SessionExportPdfOutput,
+  SessionResultsPdfProfile,
+} from '@arsnova/shared-types';
 import { trpc } from './trpc.client';
 
 @Injectable({ providedIn: 'root' })
@@ -8,8 +12,13 @@ export class SessionResultsExportService {
   private readonly document = inject(DOCUMENT);
   private readonly localeId = inject(LOCALE_ID);
 
-  async exportPdfFromSessionCode(code: string, profile: SessionResultsPdfProfile): Promise<void> {
+  async exportPdfFromSessionCode(
+    code: string,
+    profile: SessionResultsPdfProfile,
+    selection: Omit<GetExportDataInput, 'code'> = {},
+  ): Promise<void> {
     const pdf = await trpc.session.getSessionExportPdf.query({
+      ...selection,
       code: code.toUpperCase(),
       localeId: this.localeId,
       profile,

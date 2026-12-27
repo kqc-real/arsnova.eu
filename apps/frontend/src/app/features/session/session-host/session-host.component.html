@@ -427,9 +427,11 @@
       </div>
     }
 
-    <p class="session-host__channel-status" role="status">
+    <p class="session-host__channel-status" role="status" aria-atomic="true">
       @if (channelNavigationBusy()) {
         <span i18n="@@sessionHost.addChannelPending">Session wird erweitert …</span>
+      } @else if (teamChangeNotice(); as notice) {
+        <span class="session-host__team-change" data-testid="team-change-notice">{{ notice }}</span>
       }
     </p>
     <mat-menu #addChannelMenu="matMenu" class="session-host__add-channel-menu">
@@ -1072,6 +1074,24 @@
                     }
                   </h1>
                   <p class="session-host__finished-sub" i18n>Alle Ergebnisse sind gespeichert.</p>
+                  @if (session()?.quizRunId; as runId) {
+                    <div class="session-host__export-options">
+                      <mat-checkbox
+                        [checked]="selectedBonusRun() === runId"
+                        [disabled]="exportExporting()"
+                        (change)="selectedBonusRun.set($event.checked ? runId : null)"
+                        >{{ runReportLabels.bonus }}</mat-checkbox
+                      >
+                      @if (channels().qa) {
+                        <mat-checkbox
+                          [checked]="selectedQaRun() === runId"
+                          [disabled]="exportExporting()"
+                          (change)="selectedQaRun.set($event.checked ? runId : null)"
+                          >{{ runReportLabels.qa }}</mat-checkbox
+                        >
+                      }
+                    </div>
+                  }
                   <div class="session-host__export-actions">
                     @if (learningDebriefEnabled()) {
                       <div class="session-host__export-pdf">
@@ -2038,6 +2058,8 @@
                   }
                 </section>
               } @else if (displayedCurrentQuestionForHost(); as q) {
+                @let resultParticipantCount =
+                  q.quizRunId ? q.runParticipantCount : participantsPayload()?.participantCount;
                 @if (showPresenterStartOffer()) {
                   <section
                     class="session-host__presenter-start-offer"
@@ -2347,10 +2369,7 @@
                                   >∅ {{ formatDecimal(q.ratingAvg) }}</span
                                 >
                                 <span class="session-host__rating-count">{{
-                                  ratingSubmittedLabel(
-                                    q.ratingCount ?? 0,
-                                    participantsPayload()?.participantCount ?? null
-                                  )
+                                  ratingSubmittedLabel(q.ratingCount ?? 0, resultParticipantCount)
                                 }}</span>
                               </div>
                               <div
@@ -3467,12 +3486,7 @@
                         ) {
                           <div class="session-host__vote-dist">
                             <p class="session-host__vote-dist-total">
-                              {{
-                                votesCastLabel(
-                                  q.totalVotes ?? 0,
-                                  participantsPayload()?.participantCount ?? null
-                                )
-                              }}
+                              {{ votesCastLabel(q.totalVotes ?? 0, resultParticipantCount) }}
                             </p>
                             @if (
                               q.correctVoterCount !== null &&

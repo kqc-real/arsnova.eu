@@ -67,6 +67,13 @@ import {
   type CategorizationCategoryInput,
   type CategorizationItemInput,
 } from '@arsnova/shared-types';
+import {
+  QuizCopyJournal,
+  COPY_KEY,
+  DELETED_COPY,
+  copyStorageError,
+  type QuizCopy,
+} from './quiz-copy-journal';
 import { getYjsWsUrl } from '../../../core/ws-urls';
 import { trpc } from '../../../core/trpc.client';
 import { resolveLocalizedAppUrl } from '../../../core/locale-router';
@@ -203,7 +210,9 @@ export interface QuizDocument {
   updatedByBrowserLabel?: string | null;
   /** Letzte Server-Quiz-ID nach quiz.upload (für Bonus-Codes in der Sammlung, nicht am Live-Host). */
   lastServerQuizId?: string | null;
-  /** Stable Quiz-ID für den zuletzt hochgeladenen Historien-Scope. */
+  /** A restored copy has no claim on an unbound server quiz of the same content. */
+  skipLegacyHistory?: true;
+  /** Private capability. Never export it with the document ID. */
   lastServerQuizAccessProof?: string | null;
   settings: QuizSettings;
   questions: QuizQuestion[];
@@ -217,6 +226,9 @@ export interface QuizSummary {
   updatedAt: string;
   questionCount: number;
   teamMode: boolean;
+  teamCount?: number | null;
+  teamAssignment?: TeamAssignment;
+  teamNames?: string[];
   hasBonus: boolean;
   /** Server-Quiz-ID nach letztem quiz.upload (Bonus-Codes in der Sammlung). */
   lastServerQuizId: string | null;
@@ -1181,9 +1193,7 @@ export class QuizStoreService implements OnDestroy {
   private readonly localExportOnly = inject(LOCAL_EXPORT_ONLY, { optional: true });
   private readonly exportRestore = signal<'loading' | 'ready' | 'fallback'>('ready');
   readonly localExportState = this.exportRestore.asReadonly();
-  private readonly exportReadIssues: QuizReadIssues | undefined = this.localExportOnly
-    ? { discarded: 0, incomplete: new WeakSet() }
-    : undefined;
+  private readonly exportReadIssues: QuizReadIssues = { discarded: 0, incomplete: new WeakSet() };
   private exportRestoreTimer?: ReturnType<typeof setTimeout>;
   private readonly quizDocuments = signal<QuizDocument[]>([]);
   private readonly learningObjectiveBundles = signal<
@@ -1276,6 +1286,19 @@ export class QuizStoreService implements OnDestroy {
   };
   private readonly onStorageChanged = (event: StorageEvent): void => {
     const roomId = this.syncRoomId();
+    const journal = new QuizCopyJournal(roomId);
+    if (
+      ((event.key?.startsWith(journal.prefix) && event.newValue?.startsWith('1')) ||
+        (event.key?.startsWith(journal.deletionPrefix) && event.newValue)) &&
+      !this.localExportOnly
+    ) {
+      try {
+        this.readCopyJournal(roomId);
+      } catch {
+        this.learningObjectiveSyncError.set(copyStorageError().message);
+      }
+      return;
+    }
     if (
       event.key !== this.shareTokenStorageKey(roomId) ||
       !event.newValue ||
@@ -1299,6 +1322,9 @@ export class QuizStoreService implements OnDestroy {
       updatedAt: quiz.updatedAt,
       questionCount: quiz.questions.length,
       teamMode: quiz.settings.teamMode === true,
+      teamCount: quiz.settings.teamCount,
+      teamAssignment: quiz.settings.teamAssignment,
+      teamNames: [...quiz.settings.teamNames],
       hasBonus:
         quiz.settings.bonusTokenCount !== null &&
         quiz.settings.bonusTokenCount !== undefined &&
@@ -1940,10 +1966,12 @@ export class QuizStoreService implements OnDestroy {
     const questionIdMap = new Map<string, string>();
     const copiedQuestions = document.questions.map((question) => {
       const copiedQuestionId = generateUuid();
+      if (questionIdMap.has(question.id)) throw copyStorageError();
       questionIdMap.set(question.id, copiedQuestionId);
       return {
         ...question,
         id: copiedQuestionId,
+        ...copyQuestionOptions(question),
         answers: question.answers.map((answer) => ({
           ...answer,
           id: generateUuid(),
@@ -1953,6 +1981,7 @@ export class QuizStoreService implements OnDestroy {
     const copy: QuizDocument = {
       ...document,
       id: copiedQuizId,
+      settings: structuredClone(document.settings),
       name: buildCopyName(document.name),
       createdAt: now,
       updatedAt: now,
@@ -1962,23 +1991,10 @@ export class QuizStoreService implements OnDestroy {
       questions: copiedQuestions,
     };
 
-    this.quizDocuments.update((current) => [copy, ...current]);
-    const sourceBundle = this.learningObjectiveBundles()[quizId];
-    if (sourceBundle) {
-      const copiedBundle = remapLearningObjectiveBundle(
-        sourceBundle,
-        copiedQuizId,
-        questionIdMap,
-        now,
-      );
-      if (copiedBundle) {
-        this.learningObjectiveBundles.update((current) => ({
-          ...current,
-          [copiedQuizId]: copiedBundle,
-        }));
-      }
-    }
-    this.persistToStorage();
+    const source = this.getLearningObjectiveBundle(quizId);
+    const objectives = remapLearningObjectiveBundle(source, copiedQuizId, questionIdMap, now);
+    if (!objectives || source.quizId !== quizId) throw copyStorageError();
+    this.publishCopies([{ document: copy, objectives }]);
     return copy;
   }
 
@@ -2044,6 +2060,13 @@ export class QuizStoreService implements OnDestroy {
     );
     if (removedIds.size === 0) return 0;
 
+    const journal = new QuizCopyJournal(this.syncRoomId());
+    const durableIds = new Set([...removedIds].filter((id) => id !== DEMO_QUIZ_ID));
+    try {
+      journal.markDeleted(durableIds);
+    } catch {
+      throw copyStorageError();
+    }
     for (const quizId of removedIds) {
       this.markDemoQuizUserModified(quizId);
       this.malformedLearningObjectiveKeys.delete(quizId);
@@ -2054,7 +2077,12 @@ export class QuizStoreService implements OnDestroy {
       for (const quizId of removedIds) delete next[quizId];
       return next;
     });
-    this.persistToStorage();
+    try {
+      journal.forget(removedIds);
+    } catch {
+      this.learningObjectiveSyncError.set(copyStorageError().message);
+    }
+    this.persistToStorage(removedIds);
     return removedIds.size;
   }
 
@@ -2067,6 +2095,13 @@ export class QuizStoreService implements OnDestroy {
       throw new Error('Quiz nicht gefunden.');
     }
 
+    return this.buildExport(document, this.getLearningObjectiveBundle(document.id));
+  }
+
+  private buildExport(
+    document: QuizDocument,
+    objectives: QuizLearningObjectiveBundleV1,
+  ): QuizExport {
     const exportPayload: QuizExport = {
       exportVersion: QUIZ_EXPORT_VERSION,
       exportedAt: new Date().toISOString(),
@@ -2099,7 +2134,7 @@ export class QuizStoreService implements OnDestroy {
         bonusTokenCount: document.settings.bonusTokenCount,
         readingPhaseEnabled: document.settings.readingPhaseEnabled,
         shuffleAnswerOptions: document.settings.shuffleAnswerOptions,
-        learningObjectives: this.getLearningObjectiveBundle(document.id),
+        learningObjectives: objectives,
         questions: document.questions.map((question) => {
           const shortTextSettings = resolveQuestionShortTextSettings(question);
           return {
@@ -2202,6 +2237,11 @@ export class QuizStoreService implements OnDestroy {
     const roomId = this.syncRoomId();
     if (!roomId) return null;
     try {
+      if (
+        this.yRoot?.has(DELETED_COPY + quizId) ||
+        new QuizCopyJournal(roomId).read().pending.has(quizId)
+      )
+        return null;
       const storageKey = this.storageKeyForRoom(roomId);
       const raw =
         globalThis.localStorage.getItem(storageKey) ??
@@ -2246,6 +2286,33 @@ export class QuizStoreService implements OnDestroy {
     };
   }
 
+  /** Upgrade only a previously linked server copy. Never use a document ID
+   * from an import/restore as a history proof. */
+  async upgradeHistoryScope(id: string): Promise<string | null> {
+    const doc = this.getQuizById(id);
+    const previous = doc?.lastServerQuizAccessProof;
+    if (!doc?.lastServerQuizId || previous !== id) return previous ?? null;
+    const room = this.syncRoomId();
+    const result = await trpc.session.bindQuizHistoryScope.mutate({
+      quizId: doc.lastServerQuizId,
+      accessProof: previous,
+      historyScopeId: crypto.randomUUID(),
+    });
+    const current = this.getQuizById(id);
+    if (
+      room !== this.syncRoomId() ||
+      current?.lastServerQuizId !== doc.lastServerQuizId ||
+      (current.lastServerQuizAccessProof !== previous &&
+        current.lastServerQuizAccessProof !== result.accessProof) ||
+      result.accessProof === id ||
+      !UUID_PATTERN.test(result.accessProof)
+    )
+      throw copyStorageError();
+    if (current.lastServerQuizAccessProof !== result.accessProof)
+      this.setLastServerQuizAccessProof(id, result.accessProof);
+    return result.accessProof;
+  }
+
   /**
    * Erzeugt das Upload-Payload für quiz.upload (Story 2.1a – Live schalten).
    * Validiert gegen QuizUploadInputSchema; wirft bei ungültigen Daten.
@@ -2256,55 +2323,9 @@ export class QuizStoreService implements OnDestroy {
     if (!document) {
       throw new Error('Quiz nicht gefunden.');
     }
-    if (document.questions.length === 0) {
-      throw new Error('Quiz muss mindestens eine Frage enthalten.');
-    }
-
-    const activeQuestions = [...document.questions]
-      .filter((q) => q.enabled !== false)
-      .sort((a, b) => a.order - b.order);
-
-    if (activeQuestions.length === 0) {
-      throw new Error(
-        $localize`:@@quizStore.uploadNeedsActiveQuestion:Mindestens eine aktive Frage ist für den Live-Start nötig.`,
-      );
-    }
-
-    const activeQuestionIds = new Set(activeQuestions.map((question) => question.id));
-    const sourceBundle = this.learningObjectiveBundles()[quizId];
-    const uploadObjectives = sourceBundle?.objectives.filter((objective) => {
-      const scopedIds =
-        objective.scope.kind === 'question-set' ? objective.scope.sourceQuestionIds : [];
-      const derivationIds =
-        objective.origin.kind === 'model-derived'
-          ? objective.origin.derivedFromSourceQuestionIds
-          : [];
-      return [...scopedIds, ...derivationIds].every((id) => activeQuestionIds.has(id));
-    });
-    const omittedObjectiveCount =
-      sourceBundle && uploadObjectives
-        ? sourceBundle.objectives.length - uploadObjectives.length
-        : 0;
-    if (omittedObjectiveCount > 0) {
-      this.uploadLearningObjectiveWarning.set(
-        $localize`:@@learningObjectives.uploadOmitted:${omittedObjectiveCount}:count: Lernziel(e) wurden nicht live geschaltet, weil mindestens eine referenzierte Aufgabe fehlt oder deaktiviert ist.`,
-      );
-    }
-    const uploadBundle =
-      sourceBundle && uploadObjectives
-        ? QuizLearningObjectiveBundleV1Schema.parse({
-            ...sourceBundle,
-            objectives: uploadObjectives,
-          })
-        : undefined;
-
-    const UPLOAD_DESCRIPTION_MAX = 5000;
-    const description =
-      document.description && document.description.length > UPLOAD_DESCRIPTION_MAX
-        ? document.description.slice(0, UPLOAD_DESCRIPTION_MAX - 3) + '...'
-        : document.description;
-
-    let historyScopeId = document.id;
+    const saved = document.lastServerQuizAccessProof;
+    let historyScopeId =
+      saved && UUID_PATTERN.test(saved) && saved !== document.id ? saved : crypto.randomUUID();
     if (document.id === DEMO_QUIZ_ID) {
       const existingScope = document.lastServerQuizAccessProof;
       historyScopeId =
@@ -2316,124 +2337,331 @@ export class QuizStoreService implements OnDestroy {
       }
     }
 
-    const payload: QuizUploadInput = {
-      historyScopeId,
-      sourceQuizId: document.id,
-      name: document.name,
-      ...(description ? { description } : {}),
-      motifImageUrl: normalizeMotifImageUrlInput(document.motifImageUrl) ?? null,
-      motifImageCredit: normalizeMotifImageCreditInput(document.motifImageCredit) ?? null,
-      showLeaderboard: document.settings.showLeaderboard,
-      enableSessionFeedback: document.settings.enableSessionFeedback,
-      enableLearningDebrief: document.settings.enableLearningDebrief,
-      enablePeerInstruction: document.settings.enablePeerInstruction,
-      allowCustomNicknames: document.settings.allowCustomNicknames,
-      defaultTimer: document.settings.defaultTimer,
-      timerScaleByDifficulty: document.settings.timerScaleByDifficulty ?? true,
-      enableTimerAccommodation: document.settings.enableTimerAccommodation ?? true,
-      enableSoundEffects: document.settings.enableSoundEffects,
-      enableRewardEffects: document.settings.enableRewardEffects,
-      enableMotivationMessages: document.settings.enableMotivationMessages,
-      enableEmojiReactions: document.settings.enableEmojiReactions,
-      showQuestionTypeIndicators: document.settings.showQuestionTypeIndicators,
-      anonymousMode: document.settings.anonymousMode,
-      teamMode: document.settings.teamMode,
-      teamCount: document.settings.teamCount ?? undefined,
-      teamAssignment: document.settings.teamAssignment,
-      teamNames: document.settings.teamNames,
-      backgroundMusic: document.settings.backgroundMusic ?? undefined,
-      nicknameTheme: document.settings.nicknameTheme,
-      bonusTokenCount: document.settings.bonusTokenCount ?? undefined,
-      readingPhaseEnabled: document.settings.readingPhaseEnabled,
-      shuffleAnswerOptions: document.settings.shuffleAnswerOptions,
-      preset: document.settings.preset,
-      ...(uploadBundle ? { learningObjectives: uploadBundle } : {}),
-      questions: activeQuestions.map((q, index) => ({
-        sourceQuestionId: q.id,
-        text: q.text,
-        type: q.type,
-        difficulty: q.difficulty,
-        order: index,
-        timer: q.timer ?? null,
-        answers: q.answers.map((a) => ({ text: a.text, isCorrect: a.isCorrect })),
-        skipReadingPhase: q.skipReadingPhase ?? false,
-        ...(q.type === 'RATING'
-          ? {
-              ratingMin: q.ratingMin ?? undefined,
-              ratingMax: q.ratingMax ?? undefined,
-              ratingLabelMin: q.ratingLabelMin ?? undefined,
-              ratingLabelMax: q.ratingLabelMax ?? undefined,
-            }
-          : {}),
-        ...(q.type === 'SHORT_TEXT'
-          ? {
-              shortTextEvaluationKind: q.shortTextEvaluationKind ?? undefined,
-              shortTextMaxLength: q.shortTextMaxLength ?? undefined,
-              shortTextCaseSensitive: q.shortTextCaseSensitive ?? undefined,
-              shortTextEvaluationMode: q.shortTextEvaluationMode ?? undefined,
-              shortTextToleranceLevel: q.shortTextToleranceLevel ?? undefined,
-              shortTextAllowPartialCredit: q.shortTextAllowPartialCredit ?? undefined,
-              shortTextTrimWhitespace: q.shortTextTrimWhitespace ?? undefined,
-              shortTextNormalizeWhitespace: q.shortTextNormalizeWhitespace ?? undefined,
-              numericInputKind: q.numericInputKind ?? undefined,
-              numericToleranceMode: isNumericToleranceMode(q.numericToleranceMode)
-                ? q.numericToleranceMode
-                : undefined,
-              numericAbsoluteTolerance: q.numericAbsoluteTolerance ?? undefined,
-              numericRelativeTolerancePercent: q.numericRelativeTolerancePercent ?? undefined,
-              numericUnitFamily: q.numericUnitFamily ?? undefined,
-              numericRequireUnit: q.numericRequireUnit ?? undefined,
-              numericAcceptEquivalentUnits: q.numericAcceptEquivalentUnits ?? undefined,
-            }
-          : {}),
-        ...(q.type === 'NUMERIC_ESTIMATE'
-          ? {
-              numericToleranceMode: resolveNumericEstimateToleranceMode(q.numericToleranceMode),
-              numericReferenceValue: q.numericReferenceValue ?? undefined,
-              numericTolerancePercent: q.numericTolerancePercent ?? undefined,
-              numericIntervalLeft: q.numericIntervalLeft ?? undefined,
-              numericIntervalRight: q.numericIntervalRight ?? undefined,
-              numericInputType: q.numericInputType ?? undefined,
-              numericDecimalPlaces: q.numericDecimalPlaces ?? undefined,
-              numericMin: q.numericMin ?? undefined,
-              numericMax: q.numericMax ?? undefined,
-              numericTwoRounds: q.numericTwoRounds ?? undefined,
-            }
-          : {}),
-        ...(questionShufflesParticipantChoiceAnswers(q.type)
-          ? { shuffleAnswerOptions: q.shuffleAnswerOptions ?? true }
-          : {}),
-        ...(q.type === 'MATCHING'
-          ? {
-              matchingPairs: q.matchingPairs ?? undefined,
-              matchingShuffleRight: q.matchingShuffleRight ?? true,
-            }
-          : {}),
-        ...(q.type === 'ORDERING' ? { orderingItems: q.orderingItems ?? undefined } : {}),
-        ...(q.type === 'CATEGORIZATION'
-          ? {
-              categories: q.categories ?? undefined,
-              categorizationItems: q.categorizationItems ?? undefined,
-              categorizationShuffleItems: q.categorizationShuffleItems ?? true,
-            }
-          : {}),
-        ...(questionSupportsConfidence(q.type)
-          ? {
-              confidenceEnabled: q.confidenceEnabled ?? false,
-              confidenceLabelLow: q.confidenceLabelLow ?? undefined,
-              confidenceLabelHigh: q.confidenceLabelHigh ?? undefined,
-            }
-          : {}),
-      })),
-    };
-
-    const parsed = QuizUploadInputSchema.safeParse(payload);
-    if (!parsed.success) {
-      const message =
-        parsed.error.issues[0]?.message ?? $localize`Ungültige Quiz-Daten für den Live-Start.`;
-      throw new Error(message);
+    if (document.id !== DEMO_QUIZ_ID && historyScopeId !== saved && !document.lastServerQuizId) {
+      this.setLastServerQuizAccessProof(document.id, historyScopeId);
     }
-    return parsed.data;
+    const { payload, omittedObjectiveCount } = prepareLiveQuizUpload(
+      document,
+      this.learningObjectiveBundles()[quizId],
+      { historyScopeId },
+    );
+    if (omittedObjectiveCount > 0) {
+      this.uploadLearningObjectiveWarning.set(
+        $localize`:@@learningObjectives.uploadOmitted:${omittedObjectiveCount}:count: Lernziel(e) wurden nicht live geschaltet, weil mindestens eine referenzierte Aufgabe fehlt oder deaktiviert ist.`,
+      );
+    }
+    return payload;
+  }
+
+  /** Portable local author data. Session access and device metadata are never portable. */
+  backupCollection(): { backupVersion: 1; copies: QuizCopy[] } {
+    if (
+      this.localExportState() === 'loading' ||
+      this.exportReadIssues.discarded > 0 ||
+      this.malformedLearningObjectiveKeys.size > 0 ||
+      this.learningObjectiveSyncError() ||
+      this.learningObjectiveSyncConflicts().length
+    )
+      throw copyStorageError();
+    const copies = this.quizDocuments()
+      .filter((doc) => doc.id !== DEMO_QUIZ_ID)
+      .map((doc) =>
+        this.checkedCopy({ document: doc, objectives: this.getLearningObjectiveBundle(doc.id) }),
+      );
+    return structuredClone({ backupVersion: 1, copies });
+  }
+
+  restoreCollection(input: unknown): number {
+    this.ensureHostLibraryReady();
+    if (
+      this.librarySharingMode() !== 'local' ||
+      this.quizDocuments().some((doc) => doc.id !== DEMO_QUIZ_ID) ||
+      !input ||
+      typeof input !== 'object' ||
+      !('backupVersion' in input) ||
+      input.backupVersion !== 1 ||
+      !('copies' in input) ||
+      !Array.isArray(input.copies) ||
+      !input.copies.length
+    )
+      throw copyStorageError();
+    const copies = input.copies.map((item: unknown) => this.checkedCopy(item));
+    for (const copy of copies) copy.document.skipLegacyHistory = true;
+    this.publishCopies(copies, true);
+    return copies.length;
+  }
+
+  private checkedCopy(entry: unknown): QuizCopy {
+    if (!entry || typeof entry !== 'object' || !('document' in entry) || !('objectives' in entry))
+      throw copyStorageError();
+    const issues: QuizReadIssues = { discarded: 0, incomplete: new WeakSet() };
+    const document = normalizeStoredQuiz(entry.document, issues);
+    const parsed = QuizLearningObjectiveBundleV1Schema.safeParse(entry.objectives);
+    if (
+      !document ||
+      issues.discarded ||
+      document.id === DEMO_QUIZ_ID ||
+      !parsed.success ||
+      parsed.data.quizId !== document.id ||
+      !entry.document ||
+      typeof entry.document !== 'object' ||
+      !('settings' in entry.document) ||
+      ('motifImageUrl' in entry.document &&
+        entry.document.motifImageUrl !== document.motifImageUrl) ||
+      !QuizSettingsSchema.safeParse(entry.document.settings).success
+    )
+      throw copyStorageError();
+    document.lastServerQuizAccessProof = null;
+    document.lastServerQuizId = null;
+    delete document.updatedByDeviceId;
+    delete document.updatedByDeviceLabel;
+    delete document.updatedByBrowserLabel;
+    if (document.questions.length) this.buildExport(document, parsed.data);
+    else if (
+      parsed.data.objectives.some(
+        (o) => o.scope.kind === 'question-set' || o.origin.kind === 'model-derived',
+      )
+    )
+      throw copyStorageError();
+    return { document, objectives: parsed.data };
+  }
+
+  /** A copy is additive. Rebase against a newer mirror before writing, never replace a sibling import. */
+  private publishCopies(copies: QuizCopy[], restoring = false): void {
+    const room = this.syncRoomId();
+    if (
+      this.localExportOnly ||
+      !room ||
+      this.pendingImportedShareToken ||
+      this.isApplyingYjsSnapshot
+    )
+      throw copyStorageError();
+    const journal = new QuizCopyJournal(room);
+    const quizzesKey = this.storageKeyForRoom(room);
+    const goalsKey = this.learningObjectiveStorageKey(room);
+    let documents = this.quizDocuments();
+    let bundles = { ...this.learningObjectiveBundles() };
+    if (this.hasNewerLibraryMirror()) {
+      const issues: QuizReadIssues = { discarded: 0, incomplete: new WeakSet() };
+      documents = normalizeStoredQuizzes(
+        JSON.parse(localStorage.getItem(quizzesKey) ?? '[]'),
+        issues,
+      );
+      if (issues.discarded) throw copyStorageError();
+      const raw: unknown = JSON.parse(localStorage.getItem(goalsKey) ?? '[]');
+      if (!Array.isArray(raw)) throw copyStorageError();
+      bundles = {};
+      for (const value of raw) {
+        const bundle = QuizLearningObjectiveBundleV1Schema.parse(value);
+        bundles[bundle.quizId] = bundle;
+      }
+    }
+    const ids = new Set<string>();
+    const claim = (id: string) => {
+      if (ids.has(id)) throw copyStorageError();
+      ids.add(id);
+    };
+    const register = (doc: QuizDocument, goals?: QuizLearningObjectiveBundleV1) => {
+      claim(doc.id);
+      for (const q of doc.questions) {
+        claim(q.id);
+        for (const a of q.answers) claim(a.id);
+      }
+      for (const goal of goals?.objectives ?? []) claim(goal.id);
+    };
+    const { committed, pending, deleted } = journal.read();
+    // A previous tab may have stopped after preparing the mirrors. These IDs
+    // are not published and must not enter the next successful snapshot.
+    documents = documents.filter((doc) => !pending.has(doc.id));
+    for (const id of pending) delete bundles[id];
+    for (const doc of documents) register(doc, bundles[doc.id]);
+    for (const [id, entry] of committed) {
+      if (ids.has(id)) continue;
+      const copy = this.checkedCopy(entry);
+      register(copy.document, copy.objectives);
+      documents = [copy.document, ...documents];
+      bundles[id] = copy.objectives;
+    }
+    if (restoring && documents.some((d) => d.id !== DEMO_QUIZ_ID)) throw copyStorageError();
+    for (const { document, objectives } of copies) {
+      register(document, objectives);
+      if (
+        bundles[document.id] ||
+        deleted.has(document.id) ||
+        this.yRoot?.has(COPY_KEY + document.id) ||
+        this.yRoot?.has(DELETED_COPY + document.id)
+      )
+        throw copyStorageError();
+      bundles[document.id] = objectives;
+    }
+    documents = [...copies.map((c) => c.document), ...documents];
+    const serialized = JSON.stringify(documents);
+    const goals = JSON.stringify(
+      Object.values(bundles).sort((a, b) => a.quizId.localeCompare(b.quizId)),
+    );
+    const mirrors = new Map([
+      [goalsKey, goals],
+      [quizzesKey, serialized],
+      [QUIZ_STORAGE_LEGACY_KEY, serialized],
+    ]);
+    journal.commit(copies, mirrors, (commit) => {
+      if (
+        !this.yRoot ||
+        !this.yDoc ||
+        !this.yLearningObjectivesRoot ||
+        this.learningObjectiveYjsRestorePending
+      )
+        commit();
+      else this.writeCopiesToYjs(copies, serialized, commit);
+    });
+    this.quizDocuments.set(documents);
+    this.learningObjectiveBundles.set(bundles);
+    if (this.learningObjectiveYjsRestorePending && this.pendingInitialLearningObjectiveMirror) {
+      this.pendingInitialLearningObjectiveMirror = {
+        ...this.pendingInitialLearningObjectiveMirror,
+        ...Object.fromEntries(copies.map((c) => [c.document.id, c.objectives])),
+      };
+    }
+    this.updateSerializedQuizCache(room, serialized);
+    this.updateSerializedLearningObjectiveCache(room, goals);
+    this.recordLocalChange();
+  }
+
+  /** Y.Doc.transact batches notifications but does not roll back thrown exceptions. */
+  private writeCopiesToYjs(copies: QuizCopy[], serialized: string, commit: () => void): void {
+    const root = this.yRoot!;
+    const sidecar = this.yLearningObjectivesRoot!;
+    const prior = root.get(QUIZ_YDOC_ROOT_KEY);
+    const maps = copies.map(({ document }) => {
+      const operations = this.learningObjectiveOperationMap(document.id);
+      if (
+        !operations ||
+        operations.size ||
+        sidecar.has(document.id) ||
+        root.has(COPY_KEY + document.id) ||
+        root.has(DELETED_COPY + document.id)
+      )
+        throw copyStorageError();
+      return operations;
+    });
+    this.isWritingYjsSnapshot = true;
+    try {
+      this.yDoc!.transact(() => {
+        try {
+          for (const { document, objectives } of copies) {
+            this.synchronizeLearningObjectiveBundleOperations(document.id, objectives);
+            sidecar.set(document.id, QUIZ_LEARNING_OBJECTIVES_OPLOG_MARKER);
+            root.set(COPY_KEY + document.id, JSON.stringify(document));
+          }
+          root.set(QUIZ_YDOC_ROOT_KEY, serialized);
+          commit();
+        } catch (error) {
+          for (const [index, { document }] of copies.entries()) {
+            maps[index]!.clear();
+            sidecar.delete(document.id);
+            root.delete(COPY_KEY + document.id);
+          }
+          if (prior === undefined) root.delete(QUIZ_YDOC_ROOT_KEY);
+          else root.set(QUIZ_YDOC_ROOT_KEY, prior);
+          throw error;
+        }
+      }, this);
+    } finally {
+      this.isWritingYjsSnapshot = false;
+    }
+  }
+
+  /** Replay is by allocated ID, never by title, question position or file contents. */
+  private reconcileCopiedQuizzes(documents: QuizDocument[]): QuizDocument[] {
+    const root = this.yRoot;
+    if (!root) return documents;
+    const merged = new Map(documents.map((doc) => [doc.id, doc]));
+    for (const [key, value] of root.entries()) {
+      if (!key.startsWith(COPY_KEY)) continue;
+      const id = key.slice(COPY_KEY.length);
+      if (root.has(DELETED_COPY + id)) continue;
+      const doc = normalizeStoredQuiz(JSON.parse(value), this.exportReadIssues);
+      if (!doc || doc.id !== id) throw copyStorageError();
+      // A legacy writer replaces the complete array. An unchanged entry in
+      // that array must not roll back an independent edit of this copy.
+      const legacy = merged.get(id);
+      if (!legacy || Date.parse(doc.updatedAt) >= Date.parse(legacy.updatedAt)) merged.set(id, doc);
+    }
+    return [...merged.values()].filter((doc) => !root.has(DELETED_COPY + doc.id));
+  }
+
+  private restorePendingCopies(): void {
+    if (!this.yRoot || !this.yDoc || !this.yLearningObjectivesRoot) return;
+    const journal = new QuizCopyJournal(this.syncRoomId());
+    const deletions = journal.deletions();
+    if (deletions.size) {
+      const root = this.yRoot;
+      const sidecar = this.yLearningObjectivesRoot;
+      this.isWritingYjsSnapshot = true;
+      try {
+        this.yDoc.transact(() => {
+          for (const [key, ids] of deletions) {
+            // Only a marker read back on a later sync acknowledges persistence.
+            if (ids.every((id) => root.has(DELETED_COPY + id))) localStorage.removeItem(key);
+            for (const id of ids) {
+              if (!root.has(DELETED_COPY + id)) root.set(DELETED_COPY + id, '1');
+              root.delete(COPY_KEY + id);
+              sidecar.delete(id);
+            }
+          }
+        }, this);
+      } finally {
+        this.isWritingYjsSnapshot = false;
+      }
+    }
+    const { committed } = journal.read();
+    const seen = new Set<string>();
+    const missing: QuizCopy[] = [];
+    for (const [id, item] of committed) {
+      if (this.yRoot.has(COPY_KEY + id) || this.yRoot.has(DELETED_COPY + id)) seen.add(id);
+      else {
+        const document = this.getQuizById(id);
+        missing.push(
+          document
+            ? { document, objectives: this.getLearningObjectiveBundle(id) }
+            : this.checkedCopy(item),
+        );
+      }
+    }
+    if (missing.length) {
+      const raw = this.yRoot.get(QUIZ_YDOC_ROOT_KEY);
+      const docs = raw ? normalizeStoredQuizzes(JSON.parse(raw)) : this.quizDocuments();
+      const others = docs.filter((doc) => !committed.has(doc.id) || seen.has(doc.id));
+      this.writeCopiesToYjs(
+        missing,
+        JSON.stringify([...missing.map((c) => c.document), ...others]),
+        () => {},
+      );
+      this.pendingInitialLearningObjectiveOperations =
+        this.pendingInitialLearningObjectiveOperations.filter(
+          (item) => !committed.has(item.operation.quizId) || seen.has(item.operation.quizId),
+        );
+    }
+    if (seen.size) journal.forget(seen);
+  }
+
+  private readCopyJournal(roomId: string): void {
+    const { committed, pending } = new QuizCopyJournal(roomId).read();
+    if (!pending.size && !committed.size) return;
+    const docs = new Map(this.quizDocuments().map((doc) => [doc.id, doc]));
+    const bundles = { ...this.learningObjectiveBundles() };
+    for (const id of pending) {
+      docs.delete(id);
+      delete bundles[id];
+    }
+    for (const [id, item] of committed) {
+      if (docs.has(id) && bundles[id]) continue;
+      const copy = this.checkedCopy(item);
+      if (!docs.has(id)) docs.set(id, copy.document);
+      bundles[id] ??= copy.objectives;
+    }
+    this.quizDocuments.set([...docs.values()]);
+    this.learningObjectiveBundles.set(bundles);
   }
 
   importQuiz(payload: unknown, overrideId?: string): QuizImportResult {
@@ -2590,13 +2818,15 @@ export class QuizStoreService implements OnDestroy {
             shuffleAnswerOptions: questionShufflesParticipantChoiceAnswers(question.type)
               ? importedShuffleAnswerOptions
               : undefined,
-            matchingPairs: isMatching ? (question.matchingPairs ?? undefined) : undefined,
+            ...copyQuestionOptions({
+              matchingPairs: isMatching ? (question.matchingPairs ?? undefined) : undefined,
+              orderingItems: isOrdering ? (question.orderingItems ?? undefined) : undefined,
+              categories: isCategorization ? (question.categories ?? undefined) : undefined,
+              categorizationItems: isCategorization
+                ? (question.categorizationItems ?? undefined)
+                : undefined,
+            }),
             matchingShuffleRight: isMatching ? (question.matchingShuffleRight ?? true) : undefined,
-            orderingItems: isOrdering ? (question.orderingItems ?? undefined) : undefined,
-            categories: isCategorization ? (question.categories ?? undefined) : undefined,
-            categorizationItems: isCategorization
-              ? (question.categorizationItems ?? undefined)
-              : undefined,
             categorizationShuffleItems: isCategorization
               ? (question.categorizationShuffleItems ?? true)
               : undefined,
@@ -2618,14 +2848,30 @@ export class QuizStoreService implements OnDestroy {
         );
       }
     }
-    this.quizDocuments.update((current) => [imported, ...current]);
-    if (importedBundle) {
-      this.learningObjectiveBundles.update((current) => ({
-        ...current,
-        [importedQuizId]: importedBundle!,
-      }));
+    if (overrideId === DEMO_QUIZ_ID) {
+      this.quizDocuments.update((current) => [
+        imported,
+        ...current.filter((doc) => doc.id !== DEMO_QUIZ_ID),
+      ]);
+      if (importedBundle)
+        this.learningObjectiveBundles.update((current) => ({
+          ...current,
+          [imported.id]: importedBundle!,
+        }));
+      this.persistToStorage();
+    } else {
+      this.publishCopies([
+        {
+          document: imported,
+          objectives: importedBundle ?? {
+            schemaVersion: 1,
+            quizId: imported.id,
+            revision: 0,
+            objectives: [],
+          },
+        },
+      ]);
     }
-    this.persistToStorage();
     return {
       quiz: imported,
       warnings,
@@ -2995,7 +3241,6 @@ export class QuizStoreService implements OnDestroy {
 
     const reseedDemoFromPayload = (): boolean => {
       try {
-        this.quizDocuments.update((current) => current.filter((q) => q.id !== DEMO_QUIZ_ID));
         this.importQuiz(payload, DEMO_QUIZ_ID);
         this.writeDemoQuizSeedFingerprint(expectedFp);
         this.clearDemoQuizUserModified();
@@ -3340,6 +3585,7 @@ export class QuizStoreService implements OnDestroy {
   private loadFromStorage(roomId: string, allowLegacyFallback: boolean): void {
     if (!isPlatformBrowser(this.platformId)) return;
 
+    this.exportReadIssues.discarded = 0;
     this.loadLearningObjectivesFromStorage(roomId);
 
     try {
@@ -3366,13 +3612,40 @@ export class QuizStoreService implements OnDestroy {
         this.persistLocalMirror(normalizedSerialized);
       }
     } catch {
-      if (this.exportReadIssues) this.exportReadIssues.discarded++;
+      this.exportReadIssues.discarded++;
       this.quizDocuments.set([]);
       this.updateSerializedQuizCache(roomId, '[]');
+    } finally {
+      try {
+        this.readCopyJournal(roomId);
+      } catch {
+        this.learningObjectiveSyncError.set(copyStorageError().message);
+      }
     }
   }
 
-  private persistToStorage(): void {
+  /** A different tab can have written the library before Yjs delivered its update. */
+  hasNewerLibraryMirror(): boolean {
+    const room = this.syncRoomId();
+    if (!room || !isPlatformBrowser(this.platformId)) return false;
+    try {
+      const quizzes = localStorage.getItem(this.storageKeyForRoom(room));
+      const goals = localStorage.getItem(this.learningObjectiveStorageKey(room));
+      return (
+        (room === this.lastSerializedRoomId &&
+          quizzes !== null &&
+          quizzes !== this.lastSerializedQuizDocuments) ||
+        (room === this.lastSerializedLearningObjectivesRoomId &&
+          goals !== null &&
+          goals !== this.lastSerializedLearningObjectives)
+      );
+    } catch {
+      // As in persistLocalMirror, a blocked mirror does not disable in-memory editing.
+      return false;
+    }
+  }
+
+  private persistToStorage(removedIds?: ReadonlySet<string>): void {
     this.recordLocalChange();
     const serialized = this.serializeQuizDocuments();
     const serializedLearningObjectives = this.serializeLearningObjectiveBundles();
@@ -3388,7 +3661,7 @@ export class QuizStoreService implements OnDestroy {
     this.capturePendingInitialLearningObjectiveOperations();
     this.persistLocalMirror(serialized);
     this.persistLearningObjectiveMirror(serializedLearningObjectives);
-    this.writeYjsSnapshot(serialized, serializedLearningObjectives);
+    this.writeYjsSnapshot(serialized, serializedLearningObjectives, undefined, 'all', removedIds);
   }
 
   private persistLocalMirror(serialized?: string): void {
@@ -3624,11 +3897,15 @@ export class QuizStoreService implements OnDestroy {
     if (this.localExportState() !== 'loading') return;
     try {
       const raw = this.yRoot?.get(QUIZ_YDOC_ROOT_KEY);
-      const merged = new Map(this.quizDocuments().map((quiz) => [quiz.id, quiz]));
+      const merged = new Map(
+        this.reconcileCopiedQuizzes(this.quizDocuments()).map((quiz) => [quiz.id, quiz]),
+      );
       if (raw !== undefined) {
         const parsed: unknown = JSON.parse(raw);
         const incomplete = this.exportReadIssues?.incomplete;
-        for (const quiz of normalizeStoredQuizzes(parsed, this.exportReadIssues)) {
+        for (const quiz of this.reconcileCopiedQuizzes(
+          normalizeStoredQuizzes(parsed, this.exportReadIssues),
+        )) {
           const previous = merged.get(quiz.id);
           // Prefer an intact version. Compare timestamps only for equally reliable copies.
           if (previous) {
@@ -3649,6 +3926,7 @@ export class QuizStoreService implements OnDestroy {
           : 'ready',
       );
     } catch {
+      this.exportReadIssues.discarded++;
       this.finishExportRestore('fallback');
     }
   }
@@ -4085,6 +4363,12 @@ export class QuizStoreService implements OnDestroy {
       this.yRoot?.get(QUIZ_LEARNING_OBJECTIVES_INITIALIZED_KEY) === '1';
     const hasLearningObjectiveSnapshot =
       hasLearningObjectiveMarker || (this.yLearningObjectivesRoot?.size ?? 0) > 0;
+    try {
+      this.restorePendingCopies();
+    } catch {
+      this.learningObjectiveSyncError.set(copyStorageError().message);
+      return;
+    }
     if (hasLearningObjectiveSnapshot) {
       this.migrateLegacyLearningObjectiveEntries();
       if (this.flushPendingInitialLearningObjectiveOperations()) {
@@ -4257,6 +4541,7 @@ export class QuizStoreService implements OnDestroy {
     transaction: import('yjs').Transaction,
   ): void => {
     if (this.isWritingYjsSnapshot) return;
+    if (this.learningObjectiveYjsRestorePending && !this.pendingImportedShareToken) return;
     if (
       this.yProvider !== null &&
       transaction.origin === this.yProvider &&
@@ -4445,6 +4730,7 @@ export class QuizStoreService implements OnDestroy {
     const conflicts: QuizLearningObjectiveSyncConflict[] = [];
     const current = this.learningObjectiveBundles();
     for (const [key, raw] of this.yLearningObjectivesRoot.entries()) {
+      if (this.yRoot?.has(DELETED_COPY + key)) continue;
       if (typeof raw !== 'string') {
         malformedKeys.add(key);
         if (current[key]) bundles[key] = current[key];
@@ -4511,6 +4797,9 @@ export class QuizStoreService implements OnDestroy {
     if (
       this.pendingImportedQuizRestore?.roomId !== this.syncRoomId() &&
       raw === this.lastSerializedQuizDocuments &&
+      !Array.from(this.yRoot.keys()).some(
+        (key) => key.startsWith(COPY_KEY) || key.startsWith(DELETED_COPY),
+      ) &&
       this.lastSerializedRoomId === this.syncRoomId()
     ) {
       return true;
@@ -4521,7 +4810,9 @@ export class QuizStoreService implements OnDestroy {
     let applied = false;
     try {
       const parsed = JSON.parse(raw) as unknown;
-      const remoteQuizzes = normalizeStoredQuizzes(parsed);
+      const remoteQuizzes = this.reconcileCopiedQuizzes(
+        normalizeStoredQuizzes(parsed, this.exportReadIssues),
+      );
       const validQuizzes = this.rebasePendingImportedQuizChanges(remoteQuizzes);
       const previousQuizzes = this.quizDocuments();
       const objectivesBefore = this.serializeLearningObjectiveBundles();
@@ -4997,6 +5288,7 @@ export class QuizStoreService implements OnDestroy {
     serializedLearningObjectives?: string,
     serializedHomePreset?: string | null,
     scope: 'all' | 'learning-objectives' = 'all',
+    removedIds?: ReadonlySet<string>,
   ): void {
     if (!this.yRoot || !this.yLearningObjectivesRoot || !this.yDoc || this.isApplyingYjsSnapshot) {
       return;
@@ -5013,6 +5305,27 @@ export class QuizStoreService implements OnDestroy {
       this.isWritingYjsSnapshot = true;
       this.yDoc.transact(() => {
         if (scope === 'all') {
+          for (const id of removedIds ?? []) {
+            if (id !== DEMO_QUIZ_ID) {
+              // An offline writer can win a concurrent update of COPY_KEY.
+              // Deletion therefore has its own monotonic register.
+              this.yRoot!.set(DELETED_COPY + id, '1');
+              this.yRoot!.delete(COPY_KEY + id);
+            }
+          }
+          for (const doc of this.quizDocuments()) {
+            const key = COPY_KEY + doc.id;
+            const prior = this.yRoot!.get(key);
+            if (!prior || this.yRoot!.has(DELETED_COPY + doc.id)) continue;
+            const raw = JSON.stringify(doc);
+            if (prior === raw) continue;
+            const previous = normalizeStoredQuiz(JSON.parse(prior));
+            if (!previous || Date.parse(previous.updatedAt) > Date.parse(doc.updatedAt)) continue;
+            // Normalization changes field order and optional defaults on reload.
+            // Compare normalized copies before touching their individual registers.
+            if (JSON.stringify(previous) !== JSON.stringify(normalizeStoredQuiz(doc)))
+              this.yRoot!.set(key, raw);
+          }
           this.yRoot!.set(QUIZ_YDOC_ROOT_KEY, serialized ?? this.serializeQuizDocuments());
         }
         if (!deferLearningObjectives) {
@@ -5488,6 +5801,7 @@ function normalizeStoredQuiz(value: unknown, issues?: QuizReadIssues): QuizDocum
     updatedByBrowserLabel: readStringOrNull(candidate['updatedByBrowserLabel']) ?? null,
     lastServerQuizId,
     lastServerQuizAccessProof,
+    ...(candidate['skipLegacyHistory'] === true ? { skipLegacyHistory: true } : {}),
     settings,
     questions,
   };
@@ -5646,7 +5960,7 @@ function normalizeStoredQuizSettings(value: unknown): QuizSettings {
   }
 }
 
-function validateQuestionInput(input: AddQuizQuestionInput): ValidatedQuestionInput {
+export function validateQuestionInput(input: AddQuizQuestionInput): ValidatedQuestionInput {
   const parsed = AddQuestionInputSchema.safeParse({
     text: input.text.trim(),
     type: input.type,
@@ -6592,6 +6906,36 @@ function parseLearningObjectiveYjsOperation(
   return candidate as unknown as LearningObjectiveYjsOperation;
 }
 
+function copyQuestionOptions(
+  source: Pick<
+    QuizQuestion,
+    'categories' | 'categorizationItems' | 'orderingItems' | 'matchingPairs'
+  >,
+) {
+  const ids = new Map<string, string>();
+  const categories = source.categories?.map((category) => {
+    if (ids.has(category.id)) throw copyStorageError();
+    const id = generateUuid();
+    ids.set(category.id, id);
+    return { ...category, id };
+  });
+  const categorizationItems = source.categorizationItems?.map((item) => {
+    const correctCategoryId = ids.get(item.correctCategoryId);
+    if (!correctCategoryId) throw copyStorageError();
+    return { ...item, id: generateUuid(), correctCategoryId };
+  });
+  return {
+    categories,
+    categorizationItems,
+    orderingItems: source.orderingItems?.map((item) => ({ ...item, id: generateUuid() })),
+    matchingPairs: source.matchingPairs?.map((pair) => ({
+      ...pair,
+      leftId: generateUuid(),
+      rightId: generateUuid(),
+    })),
+  };
+}
+
 function remapLearningObjectiveBundle(
   source: QuizLearningObjectiveBundleV1,
   quizId: string,
@@ -6691,4 +7035,193 @@ function generateUuid(): string {
     const v = c === 'x' ? r : (r & 0x3) | 0x8;
     return v.toString(16);
   });
+}
+
+/** Validate a detached working copy. Selection is an ordered list of source IDs. */
+export function prepareLiveQuizUpload(
+  source: QuizDocument,
+  sourceBundle?: QuizLearningObjectiveBundleV1,
+  options: {
+    historyScopeId?: string;
+    selection?: readonly string[];
+    settings?: Partial<QuizSettings>;
+  } = {},
+) {
+  const document = { ...source, settings: { ...source.settings, ...options.settings } };
+  const proof = source.lastServerQuizAccessProof;
+  const historyScopeId =
+    options.historyScopeId ??
+    (proof && UUID_PATTERN.test(proof) && proof !== source.id ? proof : undefined);
+  const byId = new Map(document.questions.map((q) => [q.id, q]));
+  const invalid = () => new Error($localize`Ungültige Quiz-Daten für den Live-Start.`);
+  if (
+    byId.size !== document.questions.length ||
+    (sourceBundle && sourceBundle.quizId !== source.id)
+  )
+    throw invalid();
+  const ids =
+    options.selection ?? [...document.questions].sort((a, b) => a.order - b.order).map((q) => q.id);
+  if (new Set(ids).size !== ids.length) throw invalid();
+  const activeQuestions = ids
+    .map((id) => {
+      const question = byId.get(id);
+      if (!question) throw invalid();
+      return question;
+    })
+    .filter((q) => q.enabled !== false);
+  if (activeQuestions.length === 0) {
+    throw new Error(
+      $localize`:@@quizStore.uploadNeedsActiveQuestion:Mindestens eine aktive Frage ist für den Live-Start nötig.`,
+    );
+  }
+
+  const activeQuestionIds = new Set(activeQuestions.map((question) => question.id));
+
+  const uploadObjectives = sourceBundle?.objectives.filter((objective) => {
+    const scopedIds =
+      objective.scope.kind === 'question-set' ? objective.scope.sourceQuestionIds : [];
+    const derivationIds =
+      objective.origin.kind === 'model-derived'
+        ? objective.origin.derivedFromSourceQuestionIds
+        : [];
+    const refs = [...scopedIds, ...derivationIds];
+    if (refs.some((id) => !byId.has(id)) && objective.confirmation.state !== 'needs-review')
+      throw invalid();
+    return refs.every((id) => activeQuestionIds.has(id));
+  });
+  const omittedObjectiveCount =
+    sourceBundle && uploadObjectives ? sourceBundle.objectives.length - uploadObjectives.length : 0;
+  const uploadBundle =
+    sourceBundle && uploadObjectives
+      ? QuizLearningObjectiveBundleV1Schema.parse({
+          ...sourceBundle,
+          objectives: uploadObjectives,
+        })
+      : undefined;
+
+  const UPLOAD_DESCRIPTION_MAX = 5000;
+  const description =
+    document.description && document.description.length > UPLOAD_DESCRIPTION_MAX
+      ? document.description.slice(0, UPLOAD_DESCRIPTION_MAX - 3) + '...'
+      : document.description;
+
+  const payload: QuizUploadInput = {
+    historyScopeId,
+    ...(document.skipLegacyHistory ? { skipLegacyHistory: true } : {}),
+    sourceQuizId: document.id,
+    name: document.name,
+    ...(description ? { description } : {}),
+    motifImageUrl: normalizeMotifImageUrlInput(document.motifImageUrl) ?? null,
+    motifImageCredit: normalizeMotifImageCreditInput(document.motifImageCredit) ?? null,
+    showLeaderboard: document.settings.showLeaderboard,
+    enableSessionFeedback: document.settings.enableSessionFeedback,
+    enableLearningDebrief: document.settings.enableLearningDebrief,
+    enablePeerInstruction: document.settings.enablePeerInstruction,
+    allowCustomNicknames: document.settings.allowCustomNicknames,
+    defaultTimer: document.settings.defaultTimer,
+    timerScaleByDifficulty: document.settings.timerScaleByDifficulty ?? true,
+    enableTimerAccommodation: document.settings.enableTimerAccommodation ?? true,
+    enableSoundEffects: document.settings.enableSoundEffects,
+    enableRewardEffects: document.settings.enableRewardEffects,
+    enableMotivationMessages: document.settings.enableMotivationMessages,
+    enableEmojiReactions: document.settings.enableEmojiReactions,
+    showQuestionTypeIndicators: document.settings.showQuestionTypeIndicators,
+    anonymousMode: document.settings.anonymousMode,
+    teamMode: document.settings.teamMode,
+    teamCount: document.settings.teamCount ?? undefined,
+    teamAssignment: document.settings.teamAssignment,
+    teamNames: document.settings.teamNames,
+    backgroundMusic: document.settings.backgroundMusic ?? undefined,
+    nicknameTheme: document.settings.nicknameTheme,
+    bonusTokenCount: document.settings.bonusTokenCount ?? undefined,
+    readingPhaseEnabled: document.settings.readingPhaseEnabled,
+    shuffleAnswerOptions: document.settings.shuffleAnswerOptions,
+    preset: document.settings.preset,
+    ...(uploadBundle ? { learningObjectives: uploadBundle } : {}),
+    questions: activeQuestions.map((q, index) => ({
+      sourceQuestionId: q.id,
+      text: q.text,
+      type: q.type,
+      difficulty: q.difficulty,
+      order: index,
+      timer: q.timer ?? null,
+      answers: q.answers.map((a) => ({ text: a.text, isCorrect: a.isCorrect })),
+      skipReadingPhase: q.skipReadingPhase ?? false,
+      ...(q.type === 'RATING'
+        ? {
+            ratingMin: q.ratingMin ?? undefined,
+            ratingMax: q.ratingMax ?? undefined,
+            ratingLabelMin: q.ratingLabelMin ?? undefined,
+            ratingLabelMax: q.ratingLabelMax ?? undefined,
+          }
+        : {}),
+      ...(q.type === 'SHORT_TEXT'
+        ? {
+            shortTextEvaluationKind: q.shortTextEvaluationKind ?? undefined,
+            shortTextMaxLength: q.shortTextMaxLength ?? undefined,
+            shortTextCaseSensitive: q.shortTextCaseSensitive ?? undefined,
+            shortTextEvaluationMode: q.shortTextEvaluationMode ?? undefined,
+            shortTextToleranceLevel: q.shortTextToleranceLevel ?? undefined,
+            shortTextAllowPartialCredit: q.shortTextAllowPartialCredit ?? undefined,
+            shortTextTrimWhitespace: q.shortTextTrimWhitespace ?? undefined,
+            shortTextNormalizeWhitespace: q.shortTextNormalizeWhitespace ?? undefined,
+            numericInputKind: q.numericInputKind ?? undefined,
+            numericToleranceMode: isNumericToleranceMode(q.numericToleranceMode)
+              ? q.numericToleranceMode
+              : undefined,
+            numericAbsoluteTolerance: q.numericAbsoluteTolerance ?? undefined,
+            numericRelativeTolerancePercent: q.numericRelativeTolerancePercent ?? undefined,
+            numericUnitFamily: q.numericUnitFamily ?? undefined,
+            numericRequireUnit: q.numericRequireUnit ?? undefined,
+            numericAcceptEquivalentUnits: q.numericAcceptEquivalentUnits ?? undefined,
+          }
+        : {}),
+      ...(q.type === 'NUMERIC_ESTIMATE'
+        ? {
+            numericToleranceMode: resolveNumericEstimateToleranceMode(q.numericToleranceMode),
+            numericReferenceValue: q.numericReferenceValue ?? undefined,
+            numericTolerancePercent: q.numericTolerancePercent ?? undefined,
+            numericIntervalLeft: q.numericIntervalLeft ?? undefined,
+            numericIntervalRight: q.numericIntervalRight ?? undefined,
+            numericInputType: q.numericInputType ?? undefined,
+            numericDecimalPlaces: q.numericDecimalPlaces ?? undefined,
+            numericMin: q.numericMin ?? undefined,
+            numericMax: q.numericMax ?? undefined,
+            numericTwoRounds: q.numericTwoRounds ?? undefined,
+          }
+        : {}),
+      ...(questionShufflesParticipantChoiceAnswers(q.type)
+        ? { shuffleAnswerOptions: q.shuffleAnswerOptions ?? true }
+        : {}),
+      ...(q.type === 'MATCHING'
+        ? {
+            matchingPairs: q.matchingPairs ?? undefined,
+            matchingShuffleRight: q.matchingShuffleRight ?? true,
+          }
+        : {}),
+      ...(q.type === 'ORDERING' ? { orderingItems: q.orderingItems ?? undefined } : {}),
+      ...(q.type === 'CATEGORIZATION'
+        ? {
+            categories: q.categories ?? undefined,
+            categorizationItems: q.categorizationItems ?? undefined,
+            categorizationShuffleItems: q.categorizationShuffleItems ?? true,
+          }
+        : {}),
+      ...(questionSupportsConfidence(q.type)
+        ? {
+            confidenceEnabled: q.confidenceEnabled ?? false,
+            confidenceLabelLow: q.confidenceLabelLow ?? undefined,
+            confidenceLabelHigh: q.confidenceLabelHigh ?? undefined,
+          }
+        : {}),
+    })),
+  };
+
+  const parsed = QuizUploadInputSchema.safeParse(payload);
+  if (!parsed.success) {
+    const message =
+      parsed.error.issues[0]?.message ?? $localize`Ungültige Quiz-Daten für den Live-Start.`;
+    throw new Error(message);
+  }
+  return { payload: parsed.data, omittedObjectiveCount };
 }

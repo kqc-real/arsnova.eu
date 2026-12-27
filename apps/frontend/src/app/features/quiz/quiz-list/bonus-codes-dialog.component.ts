@@ -171,11 +171,21 @@ export class BonusCodesDialogComponent implements OnInit {
 
   async ngOnInit(): Promise<void> {
     try {
-      const result = await trpc.session.getBonusTokensForQuiz.query({
-        quizId: this.data.serverQuizId,
-        accessProof: this.data.accessProof,
-      });
-      this.sessions.set(result.sessions);
+      const page = (
+        cursor?: import('@arsnova/shared-types').GetBonusTokensForQuizInput['cursor'],
+      ) =>
+        trpc.session.getBonusTokensForQuiz.query({
+          quizId: this.data.serverQuizId,
+          accessProof: this.data.accessProof,
+          ...(cursor ? { cursor } : {}),
+        });
+      let result = await page();
+      const sessions = [...result.sessions];
+      while (result.nextCursor) {
+        result = await page(result.nextCursor);
+        sessions.push(...result.sessions);
+      }
+      this.sessions.set(sessions);
     } catch {
       this.loadError.set(true);
     } finally {

@@ -2190,6 +2190,35 @@ describe('qa router (Epic 8)', () => {
     },
   );
 
+  it('T49 prüft Kanalfrist und Moderationsrecht unabhängig vom aktiven Quiz', async () => {
+    const input = { sessionId: SESSION_ID, moderatorView: true, channelExport: true } as const;
+    prismaMock.session.findUnique.mockResolvedValue({
+      ...ACTIVE_QA_SESSION,
+      type: 'QUIZ',
+      quizRunContract: 1,
+      qaEnabled: true,
+      qaOpen: false,
+      qaClosesAt: new Date('2020-01-01T00:00:00Z'),
+    });
+    await expect(hostCaller.list(input)).rejects.toMatchObject({ code: 'FORBIDDEN' });
+    prismaMock.session.findUnique.mockResolvedValue({
+      ...ACTIVE_QA_SESSION,
+      type: 'QUIZ',
+      quizRunContract: 1,
+      qaEnabled: true,
+      qaOpen: false,
+      status: 'FINISHED',
+      endedAt: new Date('2020-01-01T00:00:00Z'),
+    });
+    await expect(hostCaller.list({ ...input, cursor: 'next' })).rejects.toMatchObject({
+      code: 'FORBIDDEN',
+    });
+    await expect(caller.list({ ...input, moderatorView: false })).rejects.toMatchObject({
+      code: 'FORBIDDEN',
+    });
+    expect(prismaMock.$queryRaw).not.toHaveBeenCalled();
+  });
+
   it('liefert qa.list mit moderatorView bei gültigem Host-Token', async () => {
     prismaMock.session.findUnique.mockResolvedValue({
       ...ACTIVE_QA_SESSION,

@@ -4525,6 +4525,88 @@ describe('SessionVoteComponent', { timeout: 30_000 }, () => {
     fixture.destroy();
   });
 
+  it.each([false, true])(
+    'erneuert die eigene Teamzuordnung für ein Folgequiz mit bisherigem Teammodus %s',
+    async (teamMode) => {
+      getInfoQueryMock.mockResolvedValue({
+        id: '6a8edced-5f8f-4cfa-9176-454fac9570ad',
+        serverTime: MOCK_SERVER_TIME,
+        code: 'ABC123',
+        type: 'QUIZ',
+        status: 'LOBBY',
+        quizName: 'Altes Quiz',
+        enableRewardEffects: true,
+        teamMode,
+        teamNames: teamMode ? ['Nord', 'Süd'] : [],
+      });
+      const fixture = TestBed.createComponent(SessionVoteComponent);
+      const component = fixture.componentInstance;
+      fixture.detectChanges();
+      await flushComponentAfterStable(fixture, 50);
+      expect(component.sessionSettings().teamMode).toBe(teamMode);
+      component.status.set('FINISHED');
+      getInfoForReconnectQueryMock.mockResolvedValue({
+        quizName: 'Folgequiz',
+        enableRewardEffects: false,
+        teamMode: true,
+        teamNames: ['Rot', 'Gelb'],
+        teamCount: 2,
+        teamAssignment: 'MANUAL',
+      });
+      getTeamsQueryMock.mockResolvedValue({
+        teams: [{ id: 'rot', name: 'Rot', memberCount: 1 }],
+      });
+      const observer = statusChangedSubscribeMock.mock.calls.at(-1)?.[1];
+      observer.onData({ status: 'LOBBY', currentQuestion: null });
+      await vi.waitUntil(() => component.sessionTeams()[0]?.name === 'Rot');
+      fixture.detectChanges();
+      expect(fixture.nativeElement.querySelector('.vote-lobby__quiz')?.textContent).toContain(
+        'Folgequiz',
+      );
+      expect(component.sessionSettings().enableRewardEffects).toBe(false);
+      expect(component.sessionSettings().teamAssignment).toBe('MANUAL');
+      expect(component.playerTeamName()).toBe('Rot');
+      component.status.set('FINISHED');
+      getInfoForReconnectQueryMock.mockResolvedValue({
+        quizName: 'Einzelquiz',
+        teamMode: false,
+        teamNames: [],
+      });
+      observer.onData({ status: 'LOBBY', currentQuestion: null });
+      await vi.waitUntil(() => component.sessionSettings().teamMode === false);
+      expect(component.liveHeading()).toBe('Einzelquiz');
+      expect(component.playerTeamName()).toBeNull();
+      expect(component.sessionTeams()).toEqual([]);
+      fixture.destroy();
+    },
+  );
+
+  it('ignoriert verspätete Teamprofile beim Wechsel von B nach C', async () => {
+    const fixture = TestBed.createComponent(SessionVoteComponent);
+    const component = fixture.componentInstance;
+    let resolve!: (value: unknown) => void;
+    component.sessionSettings.set({ teamMode: true, quizRunId: 'A', quizRunSequence: 1 });
+    getInfoForReconnectQueryMock
+      .mockReturnValueOnce(
+        new Promise((done) => {
+          resolve = done;
+        }),
+      )
+      .mockResolvedValueOnce({ quizRunId: 'C', quizName: 'C', teamMode: false, teamNames: [] });
+    (component as unknown as { ensureStatusSubscription(): void }).ensureStatusSubscription();
+    const observer = statusChangedSubscribeMock.mock.calls.at(-1)?.[1];
+    observer.onData({ status: 'LOBBY', currentQuestion: null, quizRunId: 'B', quizRunSequence: 2 });
+    observer.onData({ status: 'LOBBY', currentQuestion: null, quizRunId: 'C', quizRunSequence: 3 });
+    await vi.waitUntil(() => component.sessionSettings().teamMode === false);
+    resolve({ quizRunId: 'B', quizName: 'B', teamMode: true, teamNames: ['A', 'B'] });
+    await fixture.whenStable();
+    expect(component.sessionSettings().teamMode).toBe(false);
+    expect(component.liveHeading()).toBe('C');
+    expect(component.sessionSettings().teamNames).toEqual([]);
+    expect(component.playerTeamName()).toBeNull();
+    fixture.destroy();
+  });
+
   it('übernimmt einen Preset-Wechsel auch ohne Phasenwechsel und behält die Antwort', () => {
     const fixture = TestBed.createComponent(SessionVoteComponent);
     const component = fixture.componentInstance;
@@ -4712,6 +4794,94 @@ describe('SessionVoteComponent', { timeout: 30_000 }, () => {
     expect(navSpy).not.toHaveBeenCalled();
     fixture.destroy();
   });
+
+  it.each(['success', 'failure'] as const)(
+    'T122 hält Einladung und Abgabe von B bei spätem A-%s stabil',
+    async (outcome) => {
+      const A = '72c82a86-8cd2-4193-98b4-9f2d86c263a0';
+      const B = '6359ca88-f334-4baa-b4ea-c7e12b23525e';
+      const settings = {
+        id: '6a8edced-5f8f-4cfa-9176-454fac9570ad',
+        serverTime: MOCK_SERVER_TIME,
+        code: 'ABC123',
+        type: 'QUIZ',
+        status: 'FINISHED',
+        quizName: 'Test',
+        participantCount: 3,
+        teamMode: false,
+        quizStarted: true,
+        enableSessionFeedback: true,
+        preset: 'PLAYFUL',
+        quizRunId: A,
+        quizRunSequence: 1,
+      };
+      getInfoQueryMock.mockResolvedValue(settings);
+      getPersonalResultQueryMock.mockResolvedValue({ totalScore: 10, rank: 3, bonusToken: null });
+      getHasSubmittedFeedbackQueryMock.mockResolvedValue({ submitted: false });
+      const fixture = TestBed.createComponent(SessionVoteComponent);
+      fixture.detectChanges();
+      await flushComponentAfterStable(fixture, 80);
+      const inst = fixture.componentInstance;
+      const methods = inst as unknown as {
+        adoptRun(x: { quizRunId: string; quizRunSequence: number }): boolean;
+        refreshFeedbackSubmittedForGate(): Promise<void>;
+      };
+      let finishRead!: (value: { submitted: boolean }) => void;
+      let finishWrite!: () => void;
+      getHasSubmittedFeedbackQueryMock.mockReturnValueOnce(
+        new Promise((resolve) => {
+          finishRead = resolve;
+        }),
+      );
+      const read = methods.refreshFeedbackSubmittedForGate();
+      submitSessionFeedbackMutateMock.mockReturnValueOnce(
+        new Promise((resolve, reject) => {
+          finishWrite = () =>
+            outcome === 'success' ? resolve({ success: true }) : reject(new Error('A'));
+        }),
+      );
+      inst.feedbackOverall.set(3);
+      const oldWrite = inst.submitFeedback();
+      expect(inst.feedbackSubmitting()).toBe(true);
+      expect(methods.adoptRun({ quizRunId: B, quizRunSequence: 2 })).toBe(true);
+      await methods.refreshFeedbackSubmittedForGate();
+      fixture.detectChanges();
+      expect(inst.feedbackSubmitting()).toBe(false);
+      expect(inst.feedbackSubmitted()).toBe(false);
+      const action = () =>
+        fixture.nativeElement.querySelector(
+          '.vote-page__bottom-actions .vote-feedback-card__submit',
+        ) as HTMLButtonElement | null;
+      expect(action()?.disabled).toBe(true);
+      inst.feedbackOverall.set(5);
+      fixture.detectChanges();
+      let confirm!: () => void;
+      submitSessionFeedbackMutateMock.mockReturnValueOnce(
+        new Promise((resolve) => {
+          confirm = () => resolve({ success: true });
+        }),
+      );
+      action()!.click();
+      fixture.detectChanges();
+      expect(submitSessionFeedbackMutateMock).toHaveBeenLastCalledWith(
+        expect.objectContaining({ quizRunId: B, overallRating: 5 }),
+      );
+      expect(action()?.disabled).toBe(true);
+      finishWrite();
+      await oldWrite;
+      expect(inst.feedbackSubmitting()).toBe(true);
+      expect(inst.feedbackSubmitted()).toBe(false);
+      confirm();
+      await flushComponentAfterStable(fixture, 40);
+      finishRead({ submitted: false });
+      await read;
+      fixture.detectChanges();
+      expect(inst.feedbackSubmitted()).toBe(true);
+      expect(inst.feedbackSubmitting()).toBe(false);
+      expect(action()).toBeNull();
+      fixture.destroy();
+    },
+  );
 
   it('zeigt nach FINISHED den Abschluss-Screen mit Feedback, wenn noch keine Bewertung abgegeben wurde', async () => {
     getInfoQueryMock.mockResolvedValue({

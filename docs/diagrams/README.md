@@ -1,6 +1,18 @@
 # Diagramme (Mermaid)
 
-Die Diagramme in diesem Ordner sind in **Mermaid** geschrieben.
+Die Diagramme in diesem Ordner sind in **Mermaid** geschrieben. Alle Diagramme haben einen Titel und eine Kurzbeschreibung für Screenreader. Bei Änderungen `accTitle` und `accDescr` zusammen mit den dargestellten Abläufen aktualisieren.
+
+## Domänenmodelle für Phase 0a
+
+Das [fachliche Modell](architecture-overview.md#fachliches-domänenmodell) erklärt am Beispiel zweier Quiz im selben Raum, wie die [Produktbegriffe](../GLOSSAR.md#phase-0a-im-beispiel) zusammenhängen.
+
+| Frage                                                             | Technisches Modell                                                                                          |
+| ----------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| Welche Fragen und Lernziele gehen live?                           | [Quizentwurf, Lernziele und Live-Kopie](diagrams.md#durchlaufmodelle)                                       |
+| Wer zählt zum Quiz und welche Antworten werden gewertet?          | [Raum, Quizdurchlauf, Teilnahme und Ergebnisse](diagrams.md#teilnahme-und-ergebnisse)                       |
+| Wie lange bleiben Daten nutzbar und was schützt sie vor Löschung? | [Freischaltung, Nachbereitung, Löschschutz und Wiederherstellung](diagrams.md#schutz-und-wiederherstellung) |
+
+Für Phase 0a beginnen die [sechs Ablaufdiagramme](../implementation/phase-0a/DURCHLAEUFE.md) beim Entwurf und führen über den Start, den Quizwechsel und die Ergebnisanzeige bis zur Wiederherstellung und Rücknahme. Die zentrale [Architektursicht](architecture-overview.md) und die [Detaildiagramme](diagrams.md) zeigen den Zusammenhang mit den bestehenden Raumfunktionen.
 
 ## Anzeige in VS Code
 
@@ -35,12 +47,12 @@ Falls die Integration in die Markdown-Vorschau nicht funktioniert:
 
 ## Dateien
 
-| Datei                          | Inhalt                                                                                                                                                                                                                                                                                       |
-| ------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `netzwerkplan.md`              | Weg einer Live-Sitzung für Einsteiger: Oberfläche, Nginx, drei Ports, PostgreSQL, Redis, zeitkritischer Pfad und erklärte Abkürzungen (Stand: 2026-10-09)                                                                                                                                    |
-| `diagrams.md`                  | Backend-, Frontend-, DB-Schema inkl. SessionFeedback, ProductFeedback (Epic 12), Platform/DailyStatistic, MOTD, Kurzantwort, numerischer Schätzfrage, Effective Vote, Wortwolke/Kompass (1.14 / 8.9), Epic #405 Host-Recovery und Kommunikation Dozent/Student/**Admin** (Stand: 2026-09-21) |
-| `architecture-overview.md`     | System-Architektur, Datenfluss inkl. Admin/MOTD/Produktfeedback, optionale Inferenzpfade 1.14/8.9, Prisma/PostgreSQL-Kompaktsicht mit `NUMERIC_ESTIMATE`, ProductFeedback und Session-Lifecycle, Komponenten-Hierarchie, Sicherheit inkl. Rollen-Autorisierung (Stand: 2026-09-21)           |
-| `diagram-consistency-check.md` | Konsistenzprüfung Diagramme vs. Handbuch/Backlog/ADR-0006/Prisma; hält bewusste Vereinfachungen der Mermaid-ER-Diagramme fest (Stand: 2026-09-21).                                                                                                                                           |
+| Datei                                             | Inhalt                                                                    |
+| ------------------------------------------------- | ------------------------------------------------------------------------- |
+| [Netzwerkplan](netzwerkplan.md)                   | Browser, Ports, Datenhaltung und zeitkritische Quizaktionen               |
+| [Detaildiagramme](diagrams.md)                    | Komponenten, ER-Modell, Abläufe für Host, Teilnehmende und Administration |
+| [Architekturübersicht](architecture-overview.md)  | Systeme, Datenflüsse, Speicheradapter und Berechtigungen                  |
+| [Konsistenzprüfung](diagram-consistency-check.md) | Quellen, Reichweite der Diagramme und Renderprüfung                       |
 
 ## Online-Rendering
 

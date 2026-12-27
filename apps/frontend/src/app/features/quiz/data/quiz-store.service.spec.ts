@@ -228,6 +228,7 @@ describe('QuizStoreService', () => {
 
     expect(service.localExportState()).toBe('fallback');
     expect(service.exportQuiz(quiz.id).quiz.questions).toHaveLength(1);
+    expect(() => service.backupCollection()).toThrow();
   });
 
   it('erkennt beim Export auch verworfene Antworten in einer gültigen Frage', async () => {
@@ -297,6 +298,7 @@ describe('QuizStoreService', () => {
     const service = TestBed.inject(QuizStoreService);
     await vi.waitFor(() => expect(service.localExportState()).toBe('fallback'));
     expect(service.exportQuiz(quiz.id).quiz.name).toBe(quiz.name);
+    expect(service.backupCollection().copies).toHaveLength(1);
   });
 
   it('erhält im Exportmodus bei beschädigten Lernzielen das gültige lokale Bundle', async () => {
@@ -1319,7 +1321,7 @@ describe('QuizStoreService', () => {
     ]);
     expect(service.getUploadPayload(quiz.id)).toMatchObject({
       sourceQuizId: quiz.id,
-      historyScopeId: quiz.id,
+      historyScopeId: expect.not.stringMatching(new RegExp(quiz.id)),
       questions: [{ sourceQuestionId: first.id, order: 0 }],
     });
 
@@ -1435,6 +1437,12 @@ describe('QuizStoreService', () => {
     expect(imported.quiz.settings.teamCount).toBe(2);
     expect(imported.quiz.settings.teamAssignment).toBe('AUTO');
     expect(imported.quiz.settings.teamNames).toEqual(['Team Rot', 'Team Blau']);
+    expect(service.quizzes().find((item) => item.id === imported.quiz.id)).toMatchObject({
+      teamMode: true,
+      teamCount: 2,
+      teamAssignment: 'AUTO',
+      teamNames: ['Team Rot', 'Team Blau'],
+    });
     expect(imported.quiz.questions.map((question) => question.type)).toEqual([
       'SINGLE_CHOICE',
       'SURVEY',

@@ -36,3 +36,4 @@ export * from './legacy-kindergarten-nicknames';
 // does not pull it into every @arsnova/shared-types import.
 
 export * from './word-cloud-word-selection';
+export * from './quiz-run-report';

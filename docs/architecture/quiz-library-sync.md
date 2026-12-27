@@ -3,7 +3,7 @@
 # Quiz-Sammlung – Synchronisierung
 
 **Zielgruppe:** Entwicklerinnen, Entwickler und technisch interessierte Personen
-**Stand:** 2026-10-04
+**Synchronisation vom 4. Oktober 2026, ergänzt am 27. Dezember 2026.**
 **Status:** Living Document
 
 **Repo-Abgleich 2026-10-04:** Die Sync-Architektur ist weiterhin
@@ -54,10 +54,12 @@ Dieses Dokument ergänzt insbesondere:
 
 ## 3. Architekturüberblick
 
-Die Synchronisierung ist vollständig frontendgetrieben. Das Backend stellt nur den Yjs-WebSocket-Relay bereit.
+Editor und Kindvorschau teilen eine `QuizWorkspaceFacade`. Der `QuizWorkspaceAdapter` kapselt den Speicher. Die folgende Übersicht zeigt die lokale Implementierung. Die Sammlung, der Import und der Geräteabgleich verwenden den `QuizStoreService`. Eine neue Kopie erhält neue Fach-IDs und passende Zielverweise. Bei einer Wiederherstellung bleiben die Fach-IDs erhalten und private Historienrechte werden entfernt. [Ablauf und Grenzen](../implementation/phase-0a/DURCHLAEUFE.md).
 
 ```mermaid
 flowchart LR
+  accTitle: Gemeinsame Sammlung auf zwei Geräten
+  accDescr: Editor und Vorschau verwenden den lokalen Speicheradapter. Yjs gleicht Änderungen zwischen den autorisierten Geräten über den Relay ab.
     subgraph BrowserA["Browser A"]
         UIA[Angular UI]
         STOREA[QuizStoreService]
@@ -78,12 +80,12 @@ flowchart LR
         YWS[gehärteter Yjs-Relay<br/>/yjs-ws oder :3002]
     end
 
-    UIA --> STOREA
+    UIA --> WA[QuizWorkspaceFacade] --> LA[Lokaler Adapter] --> STOREA
     STOREA --> META_A
     STOREA --> IDB_A
     STOREA --> YDOC_A
 
-    UIB --> STOREB
+    UIB --> WB[QuizWorkspaceFacade] --> LB[Lokaler Adapter] --> STOREB
     STOREB --> META_B
     STOREB --> IDB_B
     STOREB --> YDOC_B
@@ -204,6 +206,8 @@ oder per Link erhaltene UUID wird nie nachträglich registriert.
 
 ```mermaid
 sequenceDiagram
+  accTitle: Einstieg in die Synchronisierung
+  accDescr: Die Geräte öffnen die freigegebene Sammlung über einen Link oder Code. Die Verbindung setzt die passende Freigabe voraus.
     participant U as Nutzer
     participant Home as HomeComponent
     participant SyncPage as QuizSyncComponent
@@ -331,19 +335,31 @@ localStorage-Spiegel bleiben getrennt:
 
 ```mermaid
 sequenceDiagram
+  accTitle: Lokale Quizänderungen speichern
+  accDescr: Ein Konflikt lässt den Entwurf erhalten. Bei Erfolg schreibt der lokale Speicher die bestätigte Fassung und synchronisiert die Änderung über Yjs.
     participant UI as Angular UI
     participant Store as QuizStoreService
     participant LS as localStorage
     participant Y as Y.Doc / Y.Map
     participant Relay as y-websocket Relay
 
-    UI->>Store: lokale Quiz-Änderung
+    participant Draft as QuizWorkspaceFacade
+    UI->>Draft: Entwurf im Editor oder in der Vorschau lesen
+    UI->>Draft: Speichern mit erwarteter Revision
+    Draft->>Store: Lokalen Adapter verwenden
+    alt Konflikt oder Zugriff entzogen
+        Store-->>Draft: Ablehnung
+        Draft-->>UI: Entwurf erhalten, Konflikt oder Sperre anzeigen
+    else Passende Revision
     Store->>Store: QuizDocument mit updatedBy* anreichern
     Store->>Store: recordLocalChange()
     Store->>LS: Room-Mirror schreiben
     Store->>Y: JSON-Snapshot in Y.Map schreiben
     Store->>Y: kausale Lernziel-Operationen + Marker schreiben
-    Y->>Relay: Delta senden
+    Store-->>Draft: Bestätigter Stand für diese Quiz-ID
+    Draft-->>UI: Nur für denselben Speicher und unveränderte Eingabe übernehmen
+    Y->>Relay: Bei aktiver Verbindung Delta senden
+    end
 ```
 
 ## 8. Datenfluss bei Remote-Übernahme
@@ -352,6 +368,8 @@ Wenn ein anderes Gerät schreibt, empfängt der aktuelle Client über Yjs einen 
 
 ```mermaid
 sequenceDiagram
+  accTitle: Änderungen von einem anderen Gerät übernehmen
+  accDescr: Der lokale Speicher führt die eingehenden Quizdaten und Lernziele zusammen, aktualisiert den lokalen Stand und informiert die Oberfläche.
     participant Remote as Anderes Gerät
     participant Relay as y-websocket Relay
     participant Store as QuizStoreService
@@ -362,12 +380,13 @@ sequenceDiagram
     Relay->>Store: Root-Änderung
     Store->>Store: validiertes Lernziel-Oplog materialisieren
     Store->>Store: applyYjsSnapshot()
-    Store->>Store: JSON in QuizDocument[] normalisieren
+    Store->>Store: Quizdaten normalisieren und parallele Kopien abgleichen
     Store->>Store: determineLastChangedQuiz()
     Store->>Store: recordRemoteSync()
     Store->>LS: Sammlungs-Mirror aktualisieren
     Store->>LS: Sync-Metadaten aktualisieren
     Store->>UI: Signals aktualisieren
+    Note over Store,UI: Lokalen Entwurf bei neuerer Revision schützen
 ```
 
 Wichtige Ableitungen dabei:
@@ -388,6 +407,8 @@ Neben der Sammlung selbst speichert das Frontend pro Raum ein separates Metadate
 
 ```mermaid
 classDiagram
+  accTitle: Metadaten der Synchronisierung
+  accDescr: Das Modell ordnet einer Sammlung die Informationen zum Gerät und zum letzten Abgleich zu.
     class QuizDocument {
       +id: string
       +name: string

@@ -7363,6 +7363,14 @@
           <context context-type="linenumber">548</context>
         </context-group>
       </trans-unit>
+      <trans-unit id="admin.sessionPartiallyDeleted" datatype="html">
+        <source>Der Zugang ist gesperrt. Durch einen Legal Hold geschützte Daten bleiben bis zur Freigabe erhalten.</source>
+        <target>El acceso está bloqueado. Los datos sujetos a retención legal se conservan hasta que se levante la medida.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/admin/admin.component.ts</context>
+          <context context-type="linenumber">576</context>
+        </context-group>
+      </trans-unit>
       <trans-unit id="admin.sessionDeleted" datatype="html">
         <source>Session <x id="sessionCode" equiv-text="result.sessionCode"/> wurde endgültig gelöscht.</source>
         <target>La sesión <x id="sessionCode" equiv-text="result.sessionCode"/> se ha eliminado de forma definitiva.</target>
@@ -7377,6 +7385,14 @@
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/admin.component.ts</context>
           <context context-type="linenumber">587</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="admin.deleteHeld" datatype="html">
+        <source>Ein aktiver Legal Hold verhindert die Löschung.</source>
+        <target>Una obligación legal de conservación vigente impide la eliminación.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/admin/admin.component.ts</context>
+          <context context-type="linenumber">913</context>
         </context-group>
       </trans-unit>
       <trans-unit id="admin.deleteAllDone" datatype="html">
@@ -14357,6 +14373,14 @@
           <context context-type="linenumber">2297</context>
         </context-group>
       </trans-unit>
+      <trans-unit id="quizWorkspace.retry" datatype="html">
+        <source>Erneut versuchen</source>
+        <target>Volver a intentarlo</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/quiz/quiz-edit/quiz-edit.component.html</context>
+          <context context-type="linenumber">12</context>
+        </context-group>
+      </trans-unit>
       <trans-unit id="7620597678842046410" datatype="html">
         <source>Quiz nicht gefunden.</source>
         <target>Cuestionario no encontrado.</target>
@@ -15599,6 +15623,46 @@
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/quiz/quiz-edit/quiz-edit.component.ts</context>
           <context context-type="linenumber">2572</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="quizWorkspace.error" datatype="html">
+        <source>Der Quizspeicher ist nicht verfügbar. Versuche es erneut.</source>
+        <target>El almacenamiento del cuestionario no está disponible. Vuelve a intentarlo.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/quiz/data/quiz-workspace.ts</context>
+          <context context-type="linenumber">319</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="quizWorkspace.denied" datatype="html">
+        <source>Du hast keinen Zugriff mehr auf dieses Quiz.</source>
+        <target>Ya no tienes acceso a este cuestionario.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/quiz/data/quiz-workspace.ts</context>
+          <context context-type="linenumber">317</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="quizWorkspace.conflict" datatype="html">
+        <source>Das Quiz wurde inzwischen geändert. Dein Entwurf bleibt geöffnet. Sichere deine Änderungen vor dem Neuladen.</source>
+        <target>El cuestionario ha cambiado. Tu borrador sigue abierto. Copia tus cambios antes de volver a cargar la página.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/quiz/data/quiz-workspace.ts</context>
+          <context context-type="linenumber">315</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="quizWorkspace.saving" datatype="html">
+        <source>Quiz wird gespeichert …</source>
+        <target>Guardando el cuestionario…</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/quiz/data/quiz-workspace.ts</context>
+          <context context-type="linenumber">313</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="quizWorkspace.loading" datatype="html">
+        <source>Quiz wird geladen …</source>
+        <target>Cargando el cuestionario…</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/quiz/data/quiz-workspace.ts</context>
+          <context context-type="linenumber">311</context>
         </context-group>
       </trans-unit>
       <trans-unit id="quiz.edit.deleteQuestionDialogTitle" datatype="html">
@@ -28331,6 +28395,118 @@
           <context context-type="linenumber">2035</context>
         </context-group>
       </trans-unit>
+      <trans-unit id="sessionQuizPicker.keep" datatype="html">
+        <source>Teams beibehalten</source>
+        <target>Mantener los equipos</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/session/session-quiz-picker-dialog.component.html</context>
+          <context context-type="linenumber">81,83</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="sessionQuizPicker.solo" datatype="html">
+        <source>Einzelmodus</source>
+        <target>Modo individual</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/session/quiz-teams.ts</context>
+          <context context-type="linenumber">35</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="sessionQuizPicker.teams" datatype="html">
+        <source><x id="count" equiv-text="names.length"/> Teams</source>
+        <target><x id="count" equiv-text="names.length"/> equipos</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/session/quiz-teams.ts</context>
+          <context context-type="linenumber">36</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="sessionQuizPicker.manual" datatype="html">
+        <source>Teamwahl beim Beitritt</source>
+        <target>Elección de equipo al entrar</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/session/quiz-teams.ts</context>
+          <context context-type="linenumber">39</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="sessionQuizPicker.automatic" datatype="html">
+        <source>Automatische Zuteilung</source>
+        <target>Asignación automática</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/session/quiz-teams.ts</context>
+          <context context-type="linenumber">40</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="sessionQuizPicker.redistribute" datatype="html">
+        <source>Die neue Zuordnung verteilt alle im Raum automatisch, auch Personen, die nur Q&amp;A nutzen.</source>
+        <target>La nueva asignación distribuye automáticamente a todas las personas de la sala, incluidas las que solo usan preguntas y respuestas.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/session/session-quiz-picker-dialog.component.ts</context>
+          <context context-type="linenumber">100</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="sessionQuizPicker.estimate" datatype="html">
+        <source>Aktuell im Raum <x id="total" equiv-text="n"/> · Erwartete Teamgröße <x id="size" equiv-text="range"/>.</source>
+        <target>En la sala ahora <x id="total" equiv-text="n"/> · Tamaño previsto de cada equipo <x id="size" equiv-text="range"/>.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/session/session-quiz-picker-dialog.component.ts</context>
+          <context context-type="linenumber">107</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="sessionQuizPicker.later" datatype="html">
+        <source>Erst wer später beitritt, wählt das Team selbst.</source>
+        <target>Solo quienes se incorporen más tarde elegirán su equipo.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/session/session-quiz-picker-dialog.component.ts</context>
+          <context context-type="linenumber">112</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="sessionQuizPicker.unchanged" datatype="html">
+        <source>Die Teamzuordnung bleibt erhalten.</source>
+        <target>Cada persona se queda en su equipo actual.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/session/session-quiz-picker-dialog.component.ts</context>
+          <context context-type="linenumber">95</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="sessionQuizPicker.dissolve" datatype="html">
+        <source>Alle Teamzuordnungen im Raum werden aufgehoben.</source>
+        <target>Se eliminarán todas las asignaciones de equipo de la sala.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/session/session-quiz-picker-dialog.component.ts</context>
+          <context context-type="linenumber">92</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="sessionHost.teamsDissolved" datatype="html">
+        <source>Teams aufgelöst. Alle spielen einzeln.</source>
+        <target>Equipos disueltos. Cada persona juega por su cuenta.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/session/session-host/session-host.component.ts</context>
+          <context context-type="linenumber">1438</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="sessionHost.teamsKept" datatype="html">
+        <source>Teamzuordnung beibehalten.</source>
+        <target>Se ha mantenido la asignación de equipos.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/session/session-host/session-host.component.ts</context>
+          <context context-type="linenumber">1440</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="sessionHost.teamsAssigned" datatype="html">
+        <source>Teams neu zugeordnet.</source>
+        <target>Equipos reasignados.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/session/session-host/session-host.component.ts</context>
+          <context context-type="linenumber">1441</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="sessionHost.teamsChanged" datatype="html">
+        <source>Die Teamvorgaben haben sich geändert. Bitte wähle das Quiz erneut aus.</source>
+        <target>La configuración de los equipos ha cambiado. Vuelve a elegir el cuestionario.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/session/session-host/session-host.component.ts</context>
+          <context context-type="linenumber">12972</context>
+        </context-group>
+      </trans-unit>
       <trans-unit id="sessionQuizPicker.title" datatype="html">
         <source> Quiz auswählen</source>
         <target>Seleccionar cuestionario</target>
@@ -28387,22 +28563,6 @@
           <context context-type="linenumber">88</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="sessionQuizPicker.mismatchTeam" datatype="html">
-        <source>Die Teamzuordnung passt nicht. Du kannst alle im Raum den Teams dieses Quiz zuordnen.</source>
-        <target>La configuración de equipos no coincide. Puedes asignar a todas las personas a los equipos de este cuestionario.</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/session/session-quiz-picker-dialog.component.ts</context>
-          <context context-type="linenumber">93</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="sessionQuizPicker.mismatchSolo" datatype="html">
-        <source>Die Teamzuordnung passt nicht. Du kannst die Teams auflösen und alle einzeln spielen lassen.</source>
-        <target>La configuración de equipos no coincide. Puedes disolver los equipos y jugar de forma individual.</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/session/session-quiz-picker-dialog.component.ts</context>
-          <context context-type="linenumber">94</context>
-        </context-group>
-      </trans-unit>
       <trans-unit id="sessionQuizPicker.adoptTeam" datatype="html">
         <source>Teams neu zuordnen</source>
         <target>Reasignar equipos</target>
@@ -28425,22 +28585,6 @@
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/session/session-quiz-picker-dialog.component.ts</context>
           <context context-type="linenumber">106</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="sessionQuizPicker.teamsDisabled" datatype="html">
-        <source>Keine aktiven Teams. Einzelspieler-Quizze startest du direkt. Bei einem Team-Quiz kannst du alle im Raum den Teams des Quiz zuordnen.</source>
-        <target>No hay equipos activos. Los cuestionarios individuales se inician directamente. En un cuestionario en equipo puedes asignar a todas las personas a los equipos del cuestionario.</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/session/session-quiz-picker-dialog.component.ts</context>
-          <context context-type="linenumber">108</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="sessionQuizPicker.teamModeHint" datatype="html">
-        <source>Aktive Teams. Team-Quizze übernehmen die aktuelle Struktur. Ein Einzelspieler-Quiz kannst du trotzdem wählen – dann endet die Teamzuordnung.</source>
-        <target>Hay equipos activos. Los cuestionarios en equipo mantienen la estructura actual. También puedes elegir uno individual: entonces termina el modo equipo.</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/session/session-quiz-picker-dialog.component.ts</context>
-          <context context-type="linenumber">110</context>
         </context-group>
       </trans-unit>
       <trans-unit id="sessionVote.liveCodePlayful" datatype="html">

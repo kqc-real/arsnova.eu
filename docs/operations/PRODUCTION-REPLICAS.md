@@ -128,7 +128,9 @@ SSH-Job und unter derselben Produktionssperre aus:
    passwortlosen Zugriff auf den Nginx-Helfer prüfen.
 2. Auf App A mit eingebettetem Yjs wechseln, weitere Writer und den alten
    Relay stoppen. Danach den bestehenden Digest-Deploy einschließlich
-   Migrationen, Writer-Drain und Purge ausführen.
+   Migrationen, Writer-Drain und Purge ausführen. Beim Wechsel auf private
+   Historiennachweise stoppt auch App A vor der Migration. Erst danach
+   folgen Purge, Retention und Start des neuen Stands.
 3. App A, App B und den Relay aus demselben Digest starten. Nginx erst nach
    erfolgreichem DB-, HTTP-, WebSocket-, Yjs- und Redis-Readiness-Check
    auf zwei Apps mit je 30 DB-Verbindungen schalten. Ein zuvor bewusst

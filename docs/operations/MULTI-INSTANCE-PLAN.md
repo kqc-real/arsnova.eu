@@ -35,7 +35,7 @@ optionale private Inferenz liegen außerhalb des Testhosts.
 
 ```mermaid
 flowchart TB
-  accTitle: Zielarchitektur mit zwei App-Replikaten und einem Yjs-Relay
+  accTitle: Zielarchitektur mit zwei App-Replikaten und gemeinsamem Yjs-Relay
   accDescr: Nginx verteilt HTTP und tRPC-WebSockets auf A und B. Yjs erhält einen festen Upstream. Beide Apps teilen Datenbank, Redis, PDF-Worker und spaCy-Sidecar.
   browser["Browser · Live-Session und Quiz-Sammlung in IndexedDB"]
   generator["Externer Lastgenerator · 1 × 500 und 30 × 30"]
@@ -203,7 +203,7 @@ Snapshot-Schreibvorgang der Benachrichtigung voraus.
 ```mermaid
 sequenceDiagram
   accTitle: Fragewechsel und Wiederherstellung nach Signalverlust
-  accDescr: App A speichert die neue Revision. App B erfährt davon per Redis oder beim Revisionsabgleich und sendet den freigegebenen Stand an verbundene Browser.
+  accDescr: App A prüft die Hostberechtigung und speichert die neue Revision. App B erfährt davon per Redis oder beim Revisionsabgleich und sendet den freigegebenen Stand an verbundene Browser.
   actor Host as Lehrkraft
   participant N as Nginx
   participant A as App A
@@ -215,11 +215,11 @@ sequenceDiagram
   TN->>N: tRPC-WS öffnen
   N->>B: Upgrade an B
   B->>B: Abo prüfen und Slot reservieren
-  B->>PG: Aktuellen Snapshot laden
+    B->>PG: Aktuellen Stand samt ggf. gebundenem Durchlauf laden
   B-->>TN: Zulässigen Snapshot senden
   Host->>N: Frage wechseln
   N->>A: Host-Anfrage weiterleiten
-  A->>A: Host-Rechte und Phase prüfen
+    A->>A: Host-Rechte, Phase und ggf. Laufbindung prüfen
   A->>PG: Wechsel und Revision speichern
   alt Commit erfolgreich
     PG-->>A: Revision R bestätigt
@@ -276,7 +276,7 @@ Der Yjs-Datenstrom läuft dabei über denselben Relay.
 
 ```mermaid
 sequenceDiagram
-  accTitle: Rotation einer Yjs-Freigabe über App B
+  accTitle: Freigabe über App B erneuern und ältere Yjs-Verbindungen schließen
   accDescr: App B speichert die neue Generation in Redis. Der Relay schließt ältere Sockets und bestätigt den Widerruf. Nach einem Timeout setzt die App denselben Vorgang fort.
   actor Editor as Berechtigtes Gerät
   actor Peer as Zweitgerät
@@ -370,7 +370,7 @@ als aktive Upstreams nachweisen.
 
 ```mermaid
 flowchart TB
-  accTitle: Lastabnahme für eine und zwei Apps
+  accTitle: Lastabnahme mit 500 Personen und 30 Gruppen zu je 30 Personen
   accDescr: Beide Topologien fahren die Lastprofile 1 × 500 und 30 × 30. Gezielte Ausfalltests ergänzen die Entscheidung über die Betriebsfreigabe.
   basis["Identischer Host, Image-Digest und DB-Gesamtpool"]
   run["Testmatrix je Topologie und Profil<br/>1 Warmlauf und 3 gewertete Läufe"]
@@ -732,7 +732,7 @@ Fortschrittsnachrichten, darunter den vollständigen Stand.
 
 ```mermaid
 sequenceDiagram
-  accTitle: Reconnect und Datenabgleich nach Ausfall von App A
+  accTitle: Wiederanmeldung und Datenabgleich auf App B nach Ausfall von App A
   accDescr: Der Test stoppt App A in einer laufenden Runde. App B übernimmt neue Verbindungen und rekonstruiert den Stand aus PostgreSQL und Redis.
   actor Test as Teststeuerung
   actor AltA as Clients auf A
@@ -778,7 +778,7 @@ umfasst den dokumentierten Kurzvergleich und die ausstehenden Betriebsprüfungen
 
 ```mermaid
 flowchart TB
-  accTitle: Umsetzung, Betriebsfreigabe und Rückkehr auf eine App
+  accTitle: Freigabeschritte für zwei Apps und Rückkehr zum Betrieb mit einer App
   accDescr: Der Ablauf verbindet Infrastruktur, Zustandsabgleich, Relay und Lastabnahme. Bei einem Routing- oder Kapazitätsproblem wird B aus beiden Pools entfernt.
   stage["Isoliertes Staging und Ein-App-Baseline"]
   state["Signalbus und Snapshots über A und B nachweisen"]

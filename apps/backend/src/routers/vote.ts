@@ -1,3 +1,4 @@
+import { assertRunBinding, assertRunMember } from '../lib/quizRuns';
 /**
  * Vote-Router (Story 3.3b, 0.5).
  * submit: Stimme abgeben, Rate-Limit 1 Request/Sekunde pro Participant.
@@ -189,6 +190,8 @@ export const voteRouter = router({
           message: 'Teilnehmende oder Session nicht gefunden.',
         });
       }
+      assertRunBinding(participant.session.quizRunId, input.quizRunId);
+      await assertRunMember(input.quizRunId, input.participantId);
       if (participant.session.status === 'FINISHED') {
         throw new TRPCError({ code: 'BAD_REQUEST', message: 'Diese Session ist beendet.' });
       }
@@ -773,6 +776,7 @@ export const voteRouter = router({
             const lastChoiceVote = await prisma.vote.findFirst({
               where: {
                 sessionId: input.sessionId,
+                ...(input.quizRunId ? { quizRunId: input.quizRunId } : {}),
                 participantId: input.participantId,
                 round,
                 questionId: {
@@ -801,6 +805,7 @@ export const voteRouter = router({
       const score = Math.round(baseScore * streakMultiplier);
 
       const voteScope = {
+        ...(input.quizRunId ? { quizRunId: input.quizRunId } : {}),
         sessionId: input.sessionId,
         questionId: input.questionId,
         questionOrder: question.order,
@@ -832,6 +837,7 @@ export const voteRouter = router({
             const createdVote = await tx.vote.create({
               data: {
                 sessionId: input.sessionId,
+                ...(input.quizRunId ? { quizRunId: input.quizRunId } : {}),
                 participantId: input.participantId,
                 questionId: input.questionId,
                 freeText,

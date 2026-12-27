@@ -1,3 +1,4 @@
+import { acceptsRun, runRequest, runUpdate } from '../quiz-run';
 import { getInstanceName } from '../../../core/instance-name';
 import { PrivateInferenceService } from '../../../core/private-inference.service';
 import {
@@ -885,7 +886,7 @@ export class SessionPresentComponent implements OnInit, OnDestroy {
     }
     await this.runQuizAction(async () => {
       const result = await trpc.session.nextQuestion.mutate(
-        { code: this.sessionCode },
+        { ...runRequest(this.session()), code: this.sessionCode },
         { signal: AbortSignal.timeout(10000) },
       );
       this.adoptPresenterStatus(result);
@@ -1050,7 +1051,7 @@ export class SessionPresentComponent implements OnInit, OnDestroy {
     }
     await this.runQuizAction(async () => {
       const result = await trpc.session.revealAnswers.mutate(
-        { code: this.sessionCode },
+        { ...runRequest(this.session()), code: this.sessionCode },
         { signal: AbortSignal.timeout(10000) },
       );
       this.adoptPresenterStatus(result);
@@ -1099,7 +1100,7 @@ export class SessionPresentComponent implements OnInit, OnDestroy {
 
     await this.runQuizAction(async () => {
       const result = await trpc.session.skipQuestion.mutate(
-        { code: this.sessionCode, questionId: question.questionId },
+        { ...runRequest(this.session()), code: this.sessionCode, questionId: question.questionId },
         { signal: AbortSignal.timeout(10000) },
       );
       this.adoptPresenterStatus(result);
@@ -1113,7 +1114,7 @@ export class SessionPresentComponent implements OnInit, OnDestroy {
     }
     await this.runQuizAction(async () => {
       const result = await trpc.session.revealResults.mutate(
-        { code: this.sessionCode },
+        { ...runRequest(this.session()), code: this.sessionCode },
         { signal: AbortSignal.timeout(10000) },
       );
       this.adoptPresenterStatus(result);
@@ -1127,7 +1128,7 @@ export class SessionPresentComponent implements OnInit, OnDestroy {
     }
     await this.runQuizAction(async () => {
       const result = await trpc.session.startDiscussion.mutate(
-        { code: this.sessionCode },
+        { ...runRequest(this.session()), code: this.sessionCode },
         { signal: AbortSignal.timeout(10000) },
       );
       this.adoptPresenterStatus(result);
@@ -1141,7 +1142,7 @@ export class SessionPresentComponent implements OnInit, OnDestroy {
     }
     await this.runQuizAction(async () => {
       const result = await trpc.session.startSecondRound.mutate(
-        { code: this.sessionCode },
+        { ...runRequest(this.session()), code: this.sessionCode },
         { signal: AbortSignal.timeout(10000) },
       );
       this.adoptPresenterStatus(result);
@@ -1157,6 +1158,7 @@ export class SessionPresentComponent implements OnInit, OnDestroy {
     await this.runQuizAction(async () => {
       const result = await trpc.session.nextQuestion.mutate(
         {
+          ...runRequest(this.session()),
           code: this.sessionCode,
           ...(status === 'RESULTS' || status === 'DISCUSSION'
             ? { skipCurrentResultQuestion: true }
@@ -1172,7 +1174,7 @@ export class SessionPresentComponent implements OnInit, OnDestroy {
   async pausePresenterQuiz(): Promise<void> {
     await this.runQuizAction(async () => {
       const result = await trpc.session.pauseQuiz.mutate(
-        { code: this.sessionCode },
+        { ...runRequest(this.session()), code: this.sessionCode },
         { signal: AbortSignal.timeout(10000) },
       );
       this.adoptPresenterStatus(result);
@@ -1183,7 +1185,7 @@ export class SessionPresentComponent implements OnInit, OnDestroy {
   async resumePresenterQuiz(): Promise<void> {
     await this.runQuizAction(async () => {
       const result = await trpc.session.resumeQuiz.mutate(
-        { code: this.sessionCode },
+        { ...runRequest(this.session()), code: this.sessionCode },
         { signal: AbortSignal.timeout(10000) },
       );
       this.adoptPresenterStatus(result);
@@ -1396,6 +1398,7 @@ export class SessionPresentComponent implements OnInit, OnDestroy {
   }
 
   private adoptPresenterStatus(update: SessionStatusUpdate): void {
+    if (!acceptsRun(this.session(), update)) return;
     if (update.serverTime) {
       recordServerTimeSample(update.serverTime, Date.now());
     }
@@ -2419,7 +2422,12 @@ export class SessionPresentComponent implements OnInit, OnDestroy {
     return this.presentedQuizQuestion() === null;
   });
   readonly presentedParticipantCount = computed(
-    () => this.quizAudience()?.participantCount ?? this.session()?.participantCount ?? 0,
+    () =>
+      this.hostVoteProgress()?.runParticipantCount ??
+      this.hostQuestion()?.runParticipantCount ??
+      this.quizAudience()?.participantCount ??
+      this.session()?.participantCount ??
+      0,
   );
   readonly presentedReadingReady = computed(() =>
     this.session()?.status === 'QUESTION_OPEN' ? (this.quizAudience()?.readingReady ?? null) : null,
@@ -3235,6 +3243,25 @@ export class SessionPresentComponent implements OnInit, OnDestroy {
     return $localize`:@@sessionQa.badgePassagesRedactedAriaAt:Passagen von der Moderation geschwärzt am ${when}:when:`;
   }
 
+  private applyPresenterSession(next: SessionInfoDTO): void {
+    const previous = this.session();
+    this.session.set(next);
+    if (previous?.quizRunId === next.quizRunId) return;
+    this.presentHostQuestionRefreshEpoch++;
+    this.currentQuestionSub?.unsubscribe();
+    this.currentQuestionSub = null;
+    this.voteProgressSub?.unsubscribe();
+    this.voteProgressSub = null;
+    this.hostQuestion.set(null);
+    this.hostVoteProgress.set(null);
+    this.freetextResponses.set([]);
+    this.freetextQuestionId.set(null);
+    this.freetextPrompt.set('');
+    this.currentQuestionLabel.set(null);
+    this.presenterFreetextActive.set(false);
+    this.resetPresenterFreetextWordCloudControls();
+  }
+
   private async refreshSessionMeta(): Promise<void> {
     const refreshEpoch = ++this.presentSessionMetaRefreshEpoch;
     try {
@@ -3245,6 +3272,7 @@ export class SessionPresentComponent implements OnInit, OnDestroy {
       });
       // Eine späte Antwort nach ngOnDestroy darf keine Subscriptions oder Timer mehr starten.
       if (this.destroyRef.destroyed || refreshEpoch !== this.presentSessionMetaRefreshEpoch) return;
+      if (!acceptsRun(this.session(), session)) return;
       recordServerTimeSample(session.serverTime, requestedAt);
       this.snapshotRefreshFailed.set(false);
       this.showHomeCta.set(false);
@@ -3264,7 +3292,7 @@ export class SessionPresentComponent implements OnInit, OnDestroy {
         }
         return;
       }
-      this.session.set(session);
+      this.applyPresenterSession(session);
       if (!this.document.hidden && this.qaFirstTopicsLiveSince === null) {
         const serverTime = Date.parse(session.serverTime);
         if (Number.isFinite(serverTime)) this.qaFirstTopicsLiveSince = serverTime;
@@ -3402,8 +3430,14 @@ export class SessionPresentComponent implements OnInit, OnDestroy {
       this.leaderboardRefresh === refresh &&
       this.presenterLeaderboardScope() === scope;
     const refresh = Promise.all([
-      trpc.session.getLeaderboard.query({ code, anonymousClientId }, { signal }),
-      trpc.session.getTeamLeaderboard.query({ code, anonymousClientId }, { signal }),
+      trpc.session.getLeaderboard.query(
+        { ...runRequest(this.session()), code, anonymousClientId },
+        { signal },
+      ),
+      trpc.session.getTeamLeaderboard.query(
+        { ...runRequest(this.session()), code, anonymousClientId },
+        { signal },
+      ),
     ])
       .then(([personal, teams]) => {
         if (!isCurrent()) return;
@@ -3486,14 +3520,27 @@ export class SessionPresentComponent implements OnInit, OnDestroy {
       return false;
     }
 
+    const requestedRun = this.session()?.quizRunId;
+    const requestedQuestion = this.hostQuestion()?.questionId;
+    const current = () =>
+      !this.destroyRef.destroyed &&
+      requestedRun === this.session()?.quizRunId &&
+      requestedQuestion === this.hostQuestion()?.questionId &&
+      !this.presentDeadlineClosed;
     const visibilityRead = this.freetextVisibility.beginRead();
     const selectionRead = this.freetextWordSelectionState.beginRead();
     try {
       const data = await trpc.session.getLiveFreetext.query({
+        ...runRequest(this.session()),
         code: this.code.toUpperCase(),
         includeWordCloudProjection: true,
       });
-      if (this.presentDeadlineClosed) return false;
+      if (
+        !current() ||
+        data.quizRunId !== requestedRun ||
+        (requestedRun && requestedQuestion && data.questionId !== requestedQuestion)
+      )
+        return false;
       const previousLanguage = this.presenterFreetextTermLocale();
       this.freetextVisibility.applyRead(visibilityRead, data.wordCloudVisibility ?? null);
       this.freetextVisibilityAuthorized.set(data.wordCloudVisibility !== undefined);
@@ -3532,6 +3579,7 @@ export class SessionPresentComponent implements OnInit, OnDestroy {
       }
       return data.wordCloudProjection !== undefined;
     } catch (error) {
+      if (!current()) return false;
       if (this.errorCode(error) === 'UNAUTHORIZED') {
         this.freetextVisibilityAuthorized.set(false);
       }
@@ -4175,6 +4223,7 @@ export class SessionPresentComponent implements OnInit, OnDestroy {
         }));
     try {
       await trpc.session.setFreetextWordCloudProjection.mutate({
+        ...runRequest(this.session()),
         code: this.code.toUpperCase(),
         projection: {
           mode,
@@ -4207,17 +4256,28 @@ export class SessionPresentComponent implements OnInit, OnDestroy {
     if (!this.showPresenterFreetextResultsStage() || this.presentDeadlineClosed) {
       return;
     }
+    const requestedRun = this.session()?.quizRunId;
+    const question = this.freetextQuestionId();
+    const current = () =>
+      !this.destroyRef.destroyed &&
+      requestedRun === this.session()?.quizRunId &&
+      question === this.freetextQuestionId() &&
+      !this.presentDeadlineClosed;
     try {
       const result = await trpc.session.getFreetextWordCloudProjection.query({
+        ...runRequest(this.session()),
         code: this.code.toUpperCase(),
       });
-      if (this.presentDeadlineClosed) {
+      if (
+        !current() ||
+        (result.projection && question && result.projection.questionId !== question)
+      )
         return;
-      }
       const previousLanguage = this.presenterFreetextTermLocale();
       this.applyFreetextWordCloudProjection(result.projection);
       this.invalidatePresenterFreetextAfterLanguageChange(previousLanguage);
     } catch {
+      if (!current()) return;
       this.freetextFirstTopicsResync = true;
       // Ohne Projektion bleibt die bisherige lokale Phrasenwolke.
     }
@@ -4329,6 +4389,7 @@ export class SessionPresentComponent implements OnInit, OnDestroy {
         { code: this.code.toUpperCase() },
         { signal: AbortSignal.timeout(10000) },
       );
+      if (question && question.quizRunId !== this.session()?.quizRunId) return;
       if (this.presentDeadlineClosed || refreshEpoch !== this.presentHostQuestionRefreshEpoch) {
         return;
       }
@@ -4405,6 +4466,7 @@ export class SessionPresentComponent implements OnInit, OnDestroy {
         code: this.code.toUpperCase(),
       });
       if (this.presentDeadlineClosed) return;
+      if (progress && progress.quizRunId !== this.session()?.quizRunId) return;
       this.hostVoteProgress.set(progress);
     } catch {
       // Einzelner Live-Abruf: letzten Stand behalten; Meta-Poll und WS melden den Gesamtzustand.
@@ -4416,11 +4478,14 @@ export class SessionPresentComponent implements OnInit, OnDestroy {
       return;
     }
     const code = this.code.toUpperCase();
+    const boundId = this.session()?.quizRunId;
     if (!this.presentDeadlineClosed && !this.showQaWordCloud()) {
       this.currentQuestionSub ??= trpc.session.onCurrentQuestionForHostChanged.subscribe(
-        { code },
+        { ...runRequest(this.session()), code },
         {
           onData: (data) => {
+            if (boundId !== this.session()?.quizRunId || (data && data.quizRunId !== boundId))
+              return;
             if (!this.presentDeadlineClosed) {
               this.presentHostQuestionRefreshEpoch += 1;
               const session = this.session();
@@ -4438,20 +4503,24 @@ export class SessionPresentComponent implements OnInit, OnDestroy {
             }
           },
           onError: () => {
+            if (boundId !== this.session()?.quizRunId) return;
             this.currentQuestionSub?.unsubscribe();
             this.currentQuestionSub = null;
           },
         },
       );
       this.voteProgressSub ??= trpc.session.onHostVoteProgressChanged.subscribe(
-        { code },
+        { ...runRequest(this.session()), code },
         {
           onData: (data) => {
+            if (boundId !== this.session()?.quizRunId || (data && data.quizRunId !== boundId))
+              return;
             if (!this.presentDeadlineClosed) {
               this.hostVoteProgress.set(data);
             }
           },
           onError: () => {
+            if (boundId !== this.session()?.quizRunId) return;
             this.voteProgressSub?.unsubscribe();
             this.voteProgressSub = null;
           },
@@ -4462,6 +4531,13 @@ export class SessionPresentComponent implements OnInit, OnDestroy {
       { code, anonymousClientId: getAnonymousClientId() },
       {
         onData: (data) => {
+          if (!acceptsRun(this.session(), data)) return;
+          if (data.quizRunId && data.quizRunId !== this.session()?.quizRunId) {
+            const current = this.session();
+            if (current) this.applyPresenterSession({ ...current, ...runUpdate(data) });
+            this.ensurePresenterSubscriptions();
+          }
+
           if (data.serverTime) {
             recordServerTimeSample(data.serverTime, Date.now());
           }

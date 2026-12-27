@@ -21,6 +21,8 @@ Phase 0 zieht Epic 11 und die gemeinsamen Arbeiten mit Story 2.9 vor. Die Nummer
 
 Das Plattformteam trennt Editor und Speicher und vereinheitlicht Validierung und Live-Kopie. Der Import als neue Kopie erzeugt neue IDs und ordnet die Lernzielreferenzen der neuen Kopie zu. Innerhalb dieser Kopie bleiben die IDs stabil. Es führt das gemeinsame Durchlaufmodell mit Teilnahme, Herkunft, Rechten und Ergebniszuordnung ein. Am bestehenden synchronen Quiz prüft es Migration und Rücknahme über zwei App-Replikate. Vor Anrechnung die getrennte Auswertbarkeit der Runden, eindeutige Bonuszuordnung, editorunabhängige Sicherung, getrennte Speicherbereiche und Anpassungen an einer Kopie nachweisen. Die vollständigen Funktionen A–E bleiben eigene Plattformaufträge. Die [Abnahmekriterien im Backlog](Backlog.md#abnahme-0a) legen fest, welche Vorleistungen anrechenbar sind.
 
+**Prüfstand vom 27. Dezember 2026.** Auf der [Branchfolge bis #896](https://github.com/kqc-real/arsnova.eu/pull/896) sind 55 der 61 Kriterien technisch nachgewiesen. Die Integration in `main` und die verbindliche Vereinbarung der Restleistungen blockieren zwei Kriterien. Vier weitere sind später fällig. Die [sechs Ablaufdiagramme](docs/implementation/phase-0a/DURCHLAEUFE.md) erklären die Umsetzung. Die [Übergabe](docs/implementation/PHASE-0A-UEBERGABE.md#erneute-pruefung-aller-61-kriterien) trennt technische Prüfung, fachliche Bestätigung und Betriebsentscheidung.
+
 #### Umsetzung und Übergabe der sieben Arbeitspakete
 
 | Paket               | Abnahme vor Anrechnung                                                                                                                                         |

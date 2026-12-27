@@ -80,6 +80,90 @@ Workspace-spezifisch:
 
 `npm run typecheck -w @arsnova/backend` setzt ein gebautes `@arsnova/shared-types` (`libs/shared-types/dist`) voraus; das Root-Skript `npm run typecheck` baut die Libraries zuerst. Die Landingpage hat keine TypeScript-Specs; ihr Typcheck bleibt `npm run check -w @arsnova/landing` (`astro check`) und gehört nicht zu `npm run typecheck`.
 
+### Testabdeckung der sechs Backend-Module von Phase 0a
+
+Für jedes Modul prüft Vitest mindestens **90 % Zeilen** und **80 % Verzweigungen**. Die [Backend-Konfiguration](../apps/backend/vitest.config.ts) verwendet dafür `perFile`. Die bisherigen Mindestwerte für das gesamte Backend gelten zusätzlich. In der CI ruft `npm run test:coverage` diese Prüfung auf.
+
+| Modul                                                                   | Schwerpunkte der Regressionstests                                                                 |
+| ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| [freeQuiz.ts](../apps/backend/src/__tests__/quiz.upload.test.ts)        | Live-Kopie, unterschiedliche Fragetypen, Toleranzen, Zuordnung der Historie und Wiederherstellung |
+| [freeQuizStart.ts](../apps/backend/src/lib/freeQuizStart.test.ts)       | Gleichzeitige Starts, verlorene Startantwort, Berechtigungswechsel und Ablauf des Belegs          |
+| [quizRuns.ts](../apps/backend/src/__tests__/session.quiz-run.test.ts)   | Eintritt, Wechsel, Wiedereintritt und Beginn der Bearbeitung                                      |
+| [quizRunHistory.ts](../apps/backend/src/lib/quizRunHistory.test.ts)     | Historie, Seitengrenze, Zugriffsfrist und Widerruf von Bonuscodes bei Löschschutz                 |
+| [quizRunResults.ts](../apps/backend/src/lib/quizRunResults.test.ts)     | Mitgliedschaft, parallele Lesevorgänge, früherer Teamstand und einmalige Bewertung                |
+| [quizRunRetention.ts](../apps/backend/src/lib/quizRunRetention.test.ts) | Sperre, erneute Prüfung des Löschschutzes, Teilbereinigung und Wiederanlauf                       |
+
+Für die lokale Messung nach dem Bau der Bibliotheken genügt `npm run test:coverage -w @arsnova/backend`. Der HTML-Bericht liegt in `apps/backend/coverage/index.html`. Auf Dateiebene zählen alle von Vitest erfassten Zeilen und Verzweigungen des Moduls. Ein Lauf mit einzelnen Testdateien kann die Schwellen für das gesamte Backend verfehlen.
+
+Die Modultests steuern Datenbankantworten gezielt, etwa eine zwischenzeitlich aufgehobene Teilnahme. Die nachfolgenden Prüfungen mit PostgreSQL, Redis und zwei App-Prozessen prüfen die tatsächlichen Abfragen, Sperren und konkurrierenden Zugriffe separat.
+
+### Freier Start auf zwei Apps (Phase 0a)
+
+Für T117 und T118 nur zwei eigene, leere Testdienste auf zufälligen Loopback-Ports verwenden. PostgreSQL 16 benötigt die Datenbank `phase0a` und einen ausschließlich für den flüchtigen lokalen Test freigegebenen Nutzer `postgres`. Redis 7.4 wird ausschließlich vom Test benutzt. Keine externen Verbindungen, keine echte Konfiguration und keine Datenübernahme. Das Szenario erzeugt synthetische Sitzungen und verändert die Ablaufzeit eines eigenen Wiederholungseintrags.
+
+```bash
+export DATABASE_URL="postgresql://postgres@127.0.0.1:${PG_TEST_PORT}/phase0a"
+export REDIS_URL="redis://127.0.0.1:${REDIS_TEST_PORT}"
+npm run prisma:migrate
+npm run prisma:generate
+npm run build:libs
+npm run build -w @arsnova/backend
+node scripts/phase-0a/start.mjs
+```
+
+T117 zuerst auf einem frischen Redis ausführen. Für die erste Probe sind genau ein Upload und eine Raumerstellung erlaubt. Nach Antwortverlust liefert App 2 mit derselben Operation und gültigen Nachweisen die ursprüngliche Quittung. Ohne Instanzfreigabe, mit falschem Wiederholungsnachweis oder für einen weiteren Start muss die Anfrage scheitern.
+
+Mit `bash scripts/phase-0a/timezones.sh` nach dem Backend-Build die Start- und Löschproben unter UTC und Europe/Berlin wiederholen. Dafür müssen die lokalen Docker-Images `postgres:16-alpine` und `redis:7.4-alpine` vorliegen. Das Skript startet pro Zeitzone zwei flüchtige Dienste mit eigenen Ports, prüft die tatsächliche PostgreSQL-Zeitzone, migriert und beendet die Dienste wieder. Beide Läufe müssen dieselben Fristprüfungen bestehen. Die SQL-Zeitpunkte für die Prisma-Felder ohne Zeitzone werden explizit in UTC erzeugt.
+
+[Der Testaufbau](../scripts/phase-0a/apps.mjs) startet zwei getrennte Backend-Prozesse auf lokalen Ports mit demselben kurzlebigen Schlüssel und beendet sie auch nach Fehlern. Das [Startszenario](../scripts/phase-0a/start.mjs) verwendet die V2-Datei, aktive Instanzfreigabe und echte tRPC-Anfragen. Es prüft konkurrierende und wiederholte Starts, geschützte Anhänge, Zielprojektion, Pause und den Ausschluss von Lösungen. Anschließend die eigenen flüchtigen Testdienste stoppen. Den tRPC-Audittest separat vor oder nach dem Backend-Build ausführen, da er kurzzeitig eine absichtlich ungültige Testdatei erzeugt.
+
+### Durchlaufvertrag auf zwei Apps (T119 und T120)
+
+Im selben lokalen Aufbau eine vollständige ältere Backend-Kompilierung vor der Durchlaufmigration sichern. Für die Mischprobe wurde `c5e17324` verwendet. Nach `npm run prisma:generate`, `npm run build:libs` und `npm run build -w @arsnova/backend` auf dem Vorgänger die folgenden Artefakte vor dem nächsten Build in einem **neuen**, ignorierten Testverzeichnis ablegen. Keine Umgebungsdateien kopieren.
+
+```bash
+alt=tmp/phase0a/pre-runs
+mkdir -p tmp/phase0a
+mkdir "$alt" && mkdir -p "$alt/node_modules"/{.prisma,@prisma,@arsnova/shared-types}
+cp -R apps/backend/dist apps/backend/package.json "$alt/"
+cp -R node_modules/.prisma/client "$alt/node_modules/.prisma/"
+cp -R node_modules/@prisma/client "$alt/node_modules/@prisma/"
+cp -R libs/shared-types/dist libs/shared-types/package.json "$alt/node_modules/@arsnova/shared-types/"
+for dep in @y cookie dotenv express ipaddr.js; do
+  ln -s "$PWD/apps/backend/node_modules/$dep" "$alt/node_modules/$dep"
+done
+```
+
+Danach den zu testenden Stand wie oben migrieren und bauen. Auf einem neuen Testcluster `npx prisma migrate diff --from-config-datasource --to-schema prisma/schema.prisma --exit-code` und `node scripts/phase-0a/runs.mjs` ausführen. [Die Probe](../scripts/phase-0a/runs.mjs) richtet mit [isolated.sql](../scripts/phase-0a/isolated.sql) nur für diese lokale Wegwerfdatenbank eine eingeschränkte Rolle und Zeilenrichtlinien ein. Das verändert die Testdatenbank. Keine bestehenden Entwicklungsdienste verwenden. Nur diesen Cluster anschließend beenden. [Entwurf und Grenzen](implementation/phase-0a/DURCHLAEUFE.md).
+
+### Ergebnisse und Bonus auf zwei Apps (T41–T44, T49–T53, T121 und T122)
+
+Im selben isolierten Aufbau mit aktuellem Build und Migrationen nacheinander `node scripts/phase-0a/runs.mjs` und `node scripts/phase-0a/results.mjs` ausführen. Für die Textprüfung der tatsächlich erzeugten PDF-Dateien muss `pdftotext` (Poppler) im Suchpfad liegen. [Die Ergebnisprobe](../scripts/phase-0a/results.mjs) verändert Zeitpunkte ausschließlich an eigenen künstlichen Läufen, um Gleichstände und Fristgrenzen reproduzierbar zu prüfen. Sie vergleicht die Exportdaten beider Apps, PDF-Text, Teamstände und Bonuslisten. T120 und T50 veröffentlichen die Wortwolken zweier aufeinanderfolgender Quiz. Beide Apps müssen die zweite Wortwolke bei verspäteten Schreibversuchen der ersten vor und nach Abschluss unverändert ausliefern. Zusätzlich enthält das zweite Quiz zwei Freitextfragen. Die ältere Veröffentlichung muss auch mit richtiger Lauf-ID vor und nach Abschluss scheitern. Direkter und Live-Abruf prüfen die leere Ansicht vor Veröffentlichung sowie die erlaubte Aktualisierung der letzten durchgeführten Freitextfrage. T52 vergleicht direktes Beenden mit Beenden aus der Pause nach 5,5 Sekunden sowie früher Pause mit und ohne Fortsetzung. Bei fünf Sekunden Standardzeit müssen normale, verlängerte und ausgeschaltete Fristen korrekt auseinandergehalten werden. T52 prüft zwei ausgebliebene Antworten mit Standardzeit und ausgeschaltetem Timer. Nach Abschluss wechseln beide Personen die Zeitoption. Beide Zähler im Export müssen unverändert bleiben. Die Download- und Dialogprüfung im Browser bleibt eine eigene Prüfung.
+
+### Teamwechsel aus Q&A im Browser
+
+Auf einem eigenen, frisch migrierten Testcluster wie unter »Freier Start« mit lokalem Playwright-Chromium nach `npm run build:prod` den Befehl `node scripts/phase-0a/team-change.mjs` im Projektstamm ausführen. Die [Probe](../scripts/phase-0a/team-change.mjs) startet den lokalisierten Webserver und zwei App-Prozesse auf freien Ports. Sie prüft Beibehalten, Neuverteilung, Wechsel der Beitrittsregel, Einzelmodus und Standardteams zuerst im Bestandsvertrag und danach im isolierten Durchlaufvertrag. Sie vergleicht die sichtbare Zuordnung mit PostgreSQL und kontrolliert Abbruch, Tastaturfokus und Dialogbreite bei 320 CSS-Pixeln. Die flüchtigen Testdienste anschließend beenden.
+
+### Sperre, Teilbereinigung und Wiederherstellung (T54, T100, T105–T106, T123)
+
+Auf einer **frischen** lokalen Wegwerfdatenbank zunächst den Hold-Test unten ausführen. Für die Laufproben den unter »Freier Start« beschriebenen Aufbau verwenden. Der Quellcontainer für T123 benötigt PostgreSQL 16, `--rm`, ein leeres `--tmpfs /var/lib/postgresql/data`, einen zufälligen Loopback-Port und einen für die Probe reservierten Namen wie `arsnova-phase0a-pg6-2612`. Der Name muss mit der Portzuordnung in `DATABASE_URL` übereinstimmen. Es dürfen ausschließlich synthetische Daten vorliegen.
+
+```bash
+node scripts/phase-0a/retention.mjs
+PHASE0A_SOURCE=arsnova-phase0a-pg6-2612 node scripts/phase-0a/restore.mjs
+```
+
+[Die Löschprobe](../scripts/phase-0a/retention.mjs) meldet sich mit einer kurzlebigen Test-Admin-Konfiguration an. Sie prüft beide tRPC-Prozesse, zwei WebSocket-Streams, Konkurrenz und wiederholte Bereinigung. T106 setzt ausschließlich im getrennten Testprozess für die künstlichen Räume die Nachbereitungsfrist auf null Stunden. Die Probe erzwingt einen Fehler beim Veröffentlichen der Invalidierung und prüft den erneuten Versuch. Nach automatischem Ablauf und Hold-Freigabe bleiben Bonus und Feedback ohne Raumbezug erhalten. Die reguläre Frist ändert sich dabei nicht. [Die Wiederanlaufprobe](../scripts/phase-0a/restore.mjs) benötigt Docker und das lokale Image `postgres:16-alpine`. Sie hält die logischen Sicherungen im Prozessspeicher, startet nacheinander sechs isolierte Kopien und beendet sie auch nach Fehlern. Eine verifizierte Kopie liefert den Sollzustand nach der Offline-Bereinigung. Die anderen Proben prüfen den Altstand, einen veränderten Teilnahmeabschluss, eine fehlende Antwortzuordnung, eine Änderung während der Bereinigung und die unveränderte aktuelle Sicherung. Nur der letzte Fall darf nach vollständigem Abgleich freigegeben werden. Beide Apps müssen dann genau eine abgeschlossene Teilnahme je geprüftem Ergebnis melden. Sie ändert keine echte Rollout-Konfiguration. Der Abgleich erfordert eine unabhängige, aktuelle und ruhende Quelle. Bei einer Abweichung bleibt der Zielcluster gesperrt. Keine Übertragung dieses Testverfahrens auf reale Bestände. Nach Abschluss auch die selbst erstellten Quelldienste beenden.
+
+### Gesamtnachweis Phase 0a (T97, T119, T124 und Shared NAT)
+
+Die [Übergabe](implementation/PHASE-0A-UEBERGABE.md) nennt Reihenfolge, Versionsstände und Grenzen. Für alle App-Proben den isolierten Aufbau und den gesicherten Vorgänger aus T119 verwenden. Jeder Lauf erhält ausschließlich die URLs der eigenen flüchtigen Dienste. Keine gemeinsam genutzten Datenbanken, fremden Sessions oder externen Lastziele einsetzen.
+
+- Für `node scripts/phase-0a/upgrade.mjs` ein **zusätzliches leeres** PostgreSQL/Redis-Paar verwenden. Das Skript spielt den Stand vor der Durchlaufmigration ein, erzeugt Bestandsdaten mit dem Altbuild, führt die restlichen Migrationen aus und prüft zwei Apps samt Rücknahme. T116 prüft die Rotation der bisherigen Dokument-ID als Nachweis, den Wechsel mit dem lokal gespeicherten Serverpaar und den fehlenden Zugriff einer wiederhergestellten Kopie auf Ergebnis und Bonus. Bei Wiederholung wieder ein leeres Paar anlegen. Den Stand abschließend mit `npx prisma migrate diff --from-config-datasource --to-schema prisma/schema.prisma --exit-code` prüfen.
+- Auf dem vollständig migrierten Testpaar nach den Funktionsproben nacheinander `node scripts/phase-0a/artillery.mjs --previous`, `node scripts/phase-0a/artillery.mjs` und `node scripts/phase-0a/load.mjs` ausführen. Die ersten beiden Aufrufe starten je einen Prozess für die beiden 500er-Profile mit 60 Sekunden Anstieg. Der dritte Aufruf verwendet die zwei kompatiblen Prozesse, einen gebundenen Lauf und 500 gleichzeitige WebSockets. Nach dem Reconnect prüft der Lauf für jede Person den Wiedereinstieg mit Frage und Punktestand, den separaten Wiedereintritt, die erneute Abfrage des Punktestands sowie das persönliche Endergebnis einschließlich Rang. Alle vier Wellen müssen jeweils 500 korrekte Antworten liefern. Den Test nach weiteren Sitzungen auf derselben befüllten Labordatenbank wiederholen. Die Zugriffsregeln für abhängige Zeilen nutzen die per Raumregel sichtbare Menge je Anweisung. `runs.mjs` prüft dazu den Zugriff der alten und der gebundenen App auf identische Datensätze. Die Skripte starten ihre Server selbst auf Loopback. Lokale Berichte und Hilfsdateien unter `tmp/phase0a` vertraulich behandeln und nicht einchecken. Nach dem Test die eigens gestarteten Testdienste beenden.
+- Mit Docker Desktop anschließend `node scripts/phase-0a/load.mjs --nat` ausführen. Voraussetzung sind das lokal vorhandene Image `node:24-alpine` oder ein lokales Node-24-Image über `PHASE0A_NODE_IMAGE` und die Erreichbarkeit der Loopback-Ports über `host.docker.internal`. Die [zwei schreibgeschützten Container](../scripts/phase-0a/nat.mjs) nutzen je 250 Clients aus [demselben Profil](../scripts/phase-0a/load-clients.mjs) wie die Referenz ohne NAT. Der Test verlangt zwei verschiedene interne IPv4-Adressen und an beiden Apps zusammen genau eine abweichende WebSocket-Quelladresse. Er prüft die aktiven Abos auf beiden Apps, den Wechsel binnen 30 Sekunden, die Stimmen in Gruppen von fünf pro Container und alle vier Abfragewellen. Die Serverseite erhält keine weitergereichten IP-Header. Der Nachweis gilt für diesen Laboraufbau.
+- `node --test scripts/phase-0a/handover.test.mjs` mit vollständiger Git-Historie und aktualisiertem `origin/main` prüft die Matrix und die veränderten Testkopien. Die Prüfung bildet den dokumentierten Vorabstand ab. Nach Integration oder fachlicher Bestätigung den neuen Vergleichsstand und die Nachweise erneut prüfen. Kein automatischer Freigabeschritt.
+
 ### Absoluter Session-Lebenszyklus und Retention (PostgreSQL)
 
 Der Migration-Job führt die opt-in Tests für #407 und #409 gegen die
@@ -108,6 +192,20 @@ Backend-/Frontend-Testjob. Der Retention-Test prüft zusätzlich die
 Audit-Minimierung, Invite-Job-Löschung, gültige Leitindizes aller
 Session-/Parent-Quiz-Purge-Referenzaktionen sowie die getrennten
 90-/365-Tage-TTLs.
+
+Vor den übrigen Datenbanktests auf einer **leeren, isolierten** migrierten
+PostgreSQL-Testdatenbank mit expliziter `DATABASE_URL` ausführen. Die
+Sammellöschung und der automatische Purge arbeiten datenbankweit.
+
+```bash
+RUN_PG_HOLD_TESTS=1 npm run test -w @arsnova/backend -- --run src/__tests__/session.hold.pg.test.ts
+```
+
+Der Test setzt einen Hold über den Admin-Router vor der Auswahl und im
+Invalidierungsschritt vor der Löschtransaktion. Er prüft beide administrativen
+Löschpfade, den automatischen Purge und die Nachholung nach Aufhebung.
+Admin-Authentifizierung und Redis-Invalidierung sind simuliert.
+
 Der Orphan-Scope-PostgreSQL-Test prüft zusätzlich die gemeinsame
 Sessionzeilensperre für Parent-Quiz-Löschung und späte FK-lose Audit-/Invite-
 Writer.

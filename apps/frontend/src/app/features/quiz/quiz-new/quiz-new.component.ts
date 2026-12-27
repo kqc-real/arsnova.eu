@@ -1,3 +1,4 @@
+import { LocalQuizWorkspaceFacade } from '../data/quiz-workspace';
 import { CompassVideoComponent } from '../../../shared/compass-video/compass-video.component';
 import {
   Component,
@@ -43,7 +44,7 @@ import {
   type TeamAssignment,
 } from '@arsnova/shared-types';
 import { mergeTimerPresetOptions } from '../default-timer-presets';
-import { QuizStoreService, type QuizSettings } from '../data/quiz-store.service';
+import { type QuizSettings } from '../data/quiz-store.service';
 import { MarkdownImageLightboxDirective } from '../../../shared/markdown-image-lightbox/markdown-image-lightbox.directive';
 import { MarkdownKatexEditorComponent } from '../../../shared/markdown-katex-editor/markdown-katex-editor.component';
 import { replaceEmojiShortcodes } from '../../../shared/emoji-shortcode.util';
@@ -99,7 +100,7 @@ import { focusFirstInvalidField } from '../../../shared/focus-invalid-field.util
 export class QuizNewComponent implements OnInit, OnDestroy {
   private readonly formBuilder = inject(FormBuilder);
   private readonly router = inject(Router);
-  private readonly quizStore = inject(QuizStoreService);
+  private readonly quizStore = inject(LocalQuizWorkspaceFacade).library;
   private readonly themePreset = inject(ThemePresetService);
   private readonly localeGuard = inject(LocaleSwitchGuardService);
   private readonly dialog = inject(MatDialog);

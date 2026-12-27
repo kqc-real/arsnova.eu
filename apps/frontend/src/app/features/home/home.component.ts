@@ -119,6 +119,7 @@ import {
 type MotdReturnFocusOrigin = 'keyboard' | 'mouse' | 'touch' | 'program';
 
 type HostSessionCta = {
+  quizRunId?: string;
   code: string;
   deadlineLabel: string | null;
   openUntilLabel: string | null;
@@ -1218,7 +1219,8 @@ export class HomeComponent implements OnInit, AfterViewInit, OnDestroy {
         );
         return false;
       }
-      await trpc.session.end.mutate({ code });
+      const run = this.hostSessionCtas().find((item) => item.code === code)?.quizRunId;
+      await trpc.session.end.mutate({ code, ...(run ? { quizRunId: run } : {}) });
       return true;
     } catch (error: unknown) {
       this.snackBar.open(
@@ -1305,6 +1307,7 @@ export class HomeComponent implements OnInit, AfterViewInit, OnDestroy {
     const openUntilMs = openIso ? Date.parse(openIso) : Number.NaN;
     return {
       code,
+      ...(session.quizRunId ? { quizRunId: session.quizRunId } : {}),
       deadlineLabel: iso ? this.formatHostAccessDeadline(iso, session.timeZone) : null,
       openUntilLabel: openIso ? this.formatHostAccessDeadline(openIso, session.timeZone) : null,
       questionCount: typeof session.qaQuestionCount === 'number' ? session.qaQuestionCount : null,

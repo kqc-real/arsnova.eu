@@ -42,7 +42,9 @@ Um die Ziele des Projekts zu erreichen, müssen alle Entwickler folgende drei ar
 
 ### 3.1 Local-First & Zero-Knowledge (Die Yjs-Engine)
 
-Die **Quiz-Sammlung** der Lehrenden (in der UI: **Deine Quiz-Sammlung**, Route `/quiz`) wird _nicht dauerhaft_ auf dem Server gespeichert. Wenn eine Lehrperson ein Quiz erstellt, lebt dieses als **CRDT-Dokument (Conflict-free Replicated Data Type)** über `Yjs` primär in der lokalen IndexedDB ihres Browsers. Das Backend dient für die Quiz-Erstellung als WebSocket-Relay-Server, um Deltas (Änderungen) zwischen den Endgeräten der Lehrperson (z. B. PC und iPad) zu synchronisieren. Damit dieselbe Person ein Quiz auf einem anderen Gerät öffnen kann, erhält sie einen **Sync-Link** bzw. **Sync-Code** (Story 1.6a); nur wer diesen Schlüssel hat, kann das Quiz bearbeiten oder live steuern. Der Session-Beitrittscode für Teilnehmende gewährt keinen Zugriff auf die Quiz-Bearbeitung. Beim **Start einer Live-Session** wird eine **Kopie** des gewählten Quiz an den Server übermittelt (Quiz-Upload, Story 2.1a); diese Kopie wird nur für die Dauer der Session in PostgreSQL gehalten. Die dauerhafte "Single Source of Truth" der Quiz-Inhalte bleibt die lokale Yjs/IndexedDB der Lehrperson.
+Die **Quiz-Sammlung** bleibt lokal in Yjs und IndexedDB. Der [Geräteabgleich](quiz-library-sync.md) überträgt Änderungen über den Yjs-Relay. Editor und Vorschau teilen denselben Entwurf und prüfen bei asynchronen Speicherantworten den Bezug zum geöffneten Quiz. Zugriff auf die Sammlung, Hostberechtigung und Beitritt zum Raum werden getrennt geprüft.
+
+Für ein eigenes Quiz übernehmen Liste und Vorschau die vorbereitete Auswahl in `session.create` mit `FREE_QUIZ`. In PostgreSQL werden Live-Kopie, Raum und zeitlich begrenzte Startquittung zusammen gespeichert. Eine zulässige Wiederholung nach Antwortverlust erhält denselben Raum. Die Live-Kopie bleibt für die jeweilige Nachbereitung erhalten. Der aktuelle Entwurf kann unabhängig weiterbearbeitet werden.
 
 **KI-gestützter Quiz-Import (externes LLM):** System-Prompt kopieren und LLM-Antwort einfügen geschieht in derselben **Quiz-Sammlung**; der Prompt bezieht Preset und Optionen aus der Startseite bzw. dem `localStorage` der Preset-Optionen (nicht aus einem einzelnen Listen-Quiz). Vertrag und Pfade: [ADR-0007](./decisions/0007-prompt-architecture-ki-quiz.md).
 
@@ -125,7 +127,11 @@ Wir dokumentieren jede signifikante Änderung an der Architektur, neue Bibliothe
 
 ## 5. Datenmodell (Single Source of Truth)
 
-Unser relationales Datenmodell für flüchtige Live-Sessions, Quiz-Session-Kopien, Teilnehmende, Votes, Bonus-Token, Q&A, Session-Kanäle wie Blitzlicht, Session-Feedback, **Produktfeedback** (Epic 12, ohne Session-/Personen-FKs) sowie **MOTD** (Meldungen, Vorlagen, Locale-Texte, Interaktionszähler, Audit) und Plattformstatistiken (**`PlatformStatistic`**, **`DailyStatistic`**) wird zentral über Prisma verwaltet. Das aktuelle Schema findet sich in `prisma/schema.prisma`. ER: [diagrams.md §3.4](../diagrams/diagrams.md).
+Das [Prisma-Schema](../../prisma/schema.prisma) beschreibt Räume, Live-Kopien, Durchläufe, Teilnahmen und Stimmen sowie Bonus-Codes, Quizbewertungen, Q&A und die Kanaleinstellungen. Die laufende Blitzlichtrunde liegt in Redis. Produktfeedback, Startseitenmeldungen und Plattformstatistiken haben in Prisma eigene Modelle.
+
+Das [fachliche Domänenmodell](../diagrams/architecture-overview.md#fachliches-domänenmodell) erklärt die Produktbegriffe. Die Abschnitte 3.1 bis 3.7 der [Diagrammsammlung](../diagrams/diagrams.md#3-datenbank-schema-postgresql--prisma) zeigen die zugehörigen Datenmodelle, darunter [Lernziele, Teilnahmen und Löschschutz](../diagrams/diagrams.md#durchlaufmodelle).
+
+Der [Durchlaufvertrag der Phase 0a](../implementation/phase-0a/DURCHLAEUFE.md) unterscheidet den Raum (`Session`) mit seinen Teilnehmenden (`Participant`) vom Live-Quiz (`QuizRun`) mit bestätigten Eintritten (`QuizRunParticipant`). Die Zuweisung erfolgt bei der Raumanlage. Nur der kontrollierte Testaufbau vergibt Vertrag 1. Beim Rückfall bleiben bereits gebundene Räume auf kompatible App-Versionen angewiesen. Die [ER-Diagramme](../diagrams/diagrams.md#3-datenbank-schema-postgresql--prisma) zeigen die fachlichen Beziehungen. Schutz und Aufbewahrung beschreibt der [Lebenszyklus](../features/session-lifecycle.md#isolierte-durchläufe-der-phase-0a).
 
 **Hinweis zur Anonymität:** Die App ist bewusst **accountfrei**. Es gibt kein User-/Account-Modell. Lehrende und Teilnehmende nutzen die App ohne Registrierung. Die Zuordnung Quiz ↔ Lehrperson erfolgt ausschließlich über Local-First (Yjs/IndexedDB) im Browser; der Server speichert keine Nutzerkonten.
 

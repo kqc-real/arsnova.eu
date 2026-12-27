@@ -1,6 +1,6 @@
 # Netzwerkplan: arsnova.eu
 
-**Stand:** 2026-10-09
+**Topologie vom 9. Oktober 2026, ergänzt am 27. Dezember 2026.** [Phase 0a](../implementation/phase-0a/DURCHLAEUFE.md) nutzt im Labor zwei getrennt adressierbare App-Prozesse mit gemeinsamem PostgreSQL und Redis. Die zusätzlichen Prüfungen im gebundenen Raum ändern keine Ports.
 
 Dieser Plan beschreibt den Weg einer Live-Sitzung: vom Tippen in der Oberfläche
 bis zur gespeicherten Stimme und zur Aktualisierung der anderen Geräte. Er gilt
@@ -65,6 +65,8 @@ diesen Rechner selbst.
 
 ```mermaid
 flowchart TB
+  accTitle: Vom Browser zu den Diensten
+  accDescr: Nginx leitet HTTP, Live-Abos und die Synchronisierung an die zuständigen Ports weiter. Die App verwendet PostgreSQL und Redis.
   subgraph browser [Browser]
     vote[Abstimmungsansicht]
     host[Dozentenansicht und Beamer]
@@ -119,6 +121,8 @@ teilen sich diese eine Verbindung: Sitzungsstand, Fragen und Blitzlicht.
 
 ```mermaid
 sequenceDiagram
+  accTitle: Einzelanfrage und Dauerabo
+  accDescr: HTTP liefert eine Antwort pro Anfrage. Ein WebSocket-Abo liest den aktuellen Stand nach einem Signal oder nach Ablauf der Wartezeit erneut.
   participant Browser
   participant Nginx
   participant HTTP as HTTP Port 3000
@@ -128,7 +132,8 @@ sequenceDiagram
 
   Browser->>Nginx: Leseaufruf oder Schreibaufruf
   Nginx->>HTTP: weiterleiten
-  HTTP->>PG: Sitzung, Frage oder Stimme lesen oder schreiben
+    HTTP->>PG: Bei Quizaktionen auch Lauf und Teilnahme prüfen
+    HTTP->>PG: Zulässigen Stand lesen oder Stimme schreiben
   HTTP->>Redis: Blitzlicht, Anwesenheit oder Kurzzeitbremse
   HTTP-->>Browser: genau eine Antwort
 
@@ -162,14 +167,21 @@ auch wenn viele Geräte gleichzeitig antworten.
 
 ```mermaid
 flowchart LR
+  accTitle: Zeitkritischer Weg einer Stimme
+  accDescr: Die App prüft die Berechtigung und bei Vertrag 1 auch den Eintritt in den Lauf. Nach dem Speichern weckt ein Signal die wartenden Abos.
   tippen[Teilnehmer sendet die Antwort]
-  pruefen[Anwendungsprozess prüft Berechtigung und Bremse]
+    pruefen["Berechtigung, Rate-Limit, Frage und Runde prüfen"]
   speichern[PostgreSQL speichert die Stimme]
   wecken[Signal im selben Prozess]
   verteilen[Offene WebSockets lesen den neuen Stand]
   zeigen[Dozentenansicht und andere Geräte zeigen ihn]
 
-  tippen --> pruefen --> speichern --> wecken --> verteilen --> zeigen
+    tippen --> pruefen
+    pruefen -->|Vertrag 1| lauf{"Lauf und Teilnahme gültig?"}
+    lauf -->|Nein| stop[Abweisen]
+    lauf -->|Ja| speichern
+    pruefen -->|Altvertrag| speichern
+    speichern --> wecken --> verteilen --> zeigen
 ```
 
 Denselben Weg nimmt die Dozentenaktion „nächste Frage“. Der Schreibaufruf erhöht
@@ -188,11 +200,15 @@ in diesem Ersatz erhöhen die Last auf demselben Verbindungspool.
 
 ```mermaid
 flowchart LR
+  accTitle: Speicherorte der Live-Daten
+  accDescr: PostgreSQL hält Revisionen, Durchläufe und Abschlüsse. Redis unterstützt die geprüfte Anzeige, das Blitzlicht, die Anwesenheit und die Gerätefreigaben.
   write[Schreibaufruf] --> revision[Revision in PostgreSQL]
   revision --> emitter[Signal im Anwendungsprozess]
   emitter --> sub[Dauerabo für Sitzung und Fragen]
   sub --> pool["Verbindungspool, Standard 40, einstellbar bis 80"]
-  pool --> pg[(PostgreSQL)]
+    pool --> pg[(PostgreSQL)]
+    run[Durchläufe, Teilnahmen und Abschlüsse] --> pg
+    stage[Geprüfte Freitextanzeige] --> redis
 
   qf[Blitzlicht-Dauerabo] --> redis[("Redis mit Volume und AOF")]
   presence[Anwesenheit und Kurzzeitbremsen] --> redis
