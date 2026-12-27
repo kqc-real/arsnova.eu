@@ -80,6 +80,23 @@ Workspace-spezifisch:
 
 `npm run typecheck -w @arsnova/backend` setzt ein gebautes `@arsnova/shared-types` (`libs/shared-types/dist`) voraus; das Root-Skript `npm run typecheck` baut die Libraries zuerst. Die Landingpage hat keine TypeScript-Specs; ihr Typcheck bleibt `npm run check -w @arsnova/landing` (`astro check`) und gehört nicht zu `npm run typecheck`.
 
+### Testabdeckung der sechs Backend-Module von Phase 0a
+
+Für jedes Modul prüft Vitest mindestens **90 % Zeilen** und **80 % Verzweigungen**. Die [Backend-Konfiguration](../apps/backend/vitest.config.ts) verwendet dafür `perFile`. Die bisherigen Mindestwerte für das gesamte Backend gelten zusätzlich. In der CI ruft `npm run test:coverage` diese Prüfung auf.
+
+| Modul                                                                   | Schwerpunkte der Regressionstests                                                                 |
+| ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| [freeQuiz.ts](../apps/backend/src/__tests__/quiz.upload.test.ts)        | Live-Kopie, unterschiedliche Fragetypen, Toleranzen, Zuordnung der Historie und Wiederherstellung |
+| [freeQuizStart.ts](../apps/backend/src/lib/freeQuizStart.test.ts)       | Gleichzeitige Starts, verlorene Startantwort, Berechtigungswechsel und Ablauf des Belegs          |
+| [quizRuns.ts](../apps/backend/src/__tests__/session.quiz-run.test.ts)   | Eintritt, Wechsel, Wiedereintritt und Beginn der Bearbeitung                                      |
+| [quizRunHistory.ts](../apps/backend/src/lib/quizRunHistory.test.ts)     | Historie, Seitengrenze, Zugriffsfrist und Widerruf von Bonuscodes bei Löschschutz                 |
+| [quizRunResults.ts](../apps/backend/src/lib/quizRunResults.test.ts)     | Mitgliedschaft, parallele Lesevorgänge, früherer Teamstand und einmalige Bewertung                |
+| [quizRunRetention.ts](../apps/backend/src/lib/quizRunRetention.test.ts) | Sperre, erneute Prüfung des Löschschutzes, Teilbereinigung und Wiederanlauf                       |
+
+Für die lokale Messung nach dem Bau der Bibliotheken genügt `npm run test:coverage -w @arsnova/backend`. Der HTML-Bericht liegt in `apps/backend/coverage/index.html`. Auf Dateiebene zählen alle von Vitest erfassten Zeilen und Verzweigungen des Moduls. Ein Lauf mit einzelnen Testdateien kann die Schwellen für das gesamte Backend verfehlen.
+
+Die Modultests steuern Datenbankantworten gezielt, etwa eine zwischenzeitlich aufgehobene Teilnahme. Die nachfolgenden Prüfungen mit PostgreSQL, Redis und zwei App-Prozessen prüfen die tatsächlichen Abfragen, Sperren und konkurrierenden Zugriffe separat.
+
 ### Freier Start auf zwei Apps (Phase 0a)
 
 Für T117 und T118 nur zwei eigene, leere Testdienste auf zufälligen Loopback-Ports verwenden. PostgreSQL 16 benötigt die Datenbank `phase0a` und einen ausschließlich für den flüchtigen lokalen Test freigegebenen Nutzer `postgres`. Redis 7.4 wird ausschließlich vom Test benutzt. Keine externen Verbindungen, keine echte Konfiguration und keine Datenübernahme. Das Szenario erzeugt synthetische Sitzungen und verändert die Ablaufzeit eines eigenen Wiederholungseintrags.

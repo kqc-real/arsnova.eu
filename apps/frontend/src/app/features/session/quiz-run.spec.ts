@@ -14,6 +14,9 @@ describe('Durchlaufwechsel', () => {
   });
   it('bindet Aktionen an den Lauf und lässt den Altvertrag unverändert', () => {
     expect(runRequest({})).toEqual({});
+    expect(runUpdate({})).toEqual({});
+    expect(acceptsRun({ quizRunId: 'A' }, b)).toBe(true);
+    expect(acceptsRun(b, { quizRunId: 'C' })).toBe(false);
     expect(runRequest(b)).toEqual({ quizRunId: 'B' });
     expect(acceptsRun(null, {})).toBe(true);
   });

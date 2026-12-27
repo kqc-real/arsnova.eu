@@ -886,4 +886,179 @@ describe('quiz.upload (Story 2.1a)', () => {
       prismaMock.quiz.create.mock.calls[0]![0].data.questions.create[0]?.skipReadingPhase,
     ).toBe(true);
   });
+  describe('Live-Kopie und Zuordnung der Historie', () => {
+    const base = {
+      name: 'Messung',
+      description: 'Längen und Werte',
+      preset: 'SERIOUS' as const,
+      showLeaderboard: true,
+      allowCustomNicknames: true,
+      enableSoundEffects: false,
+      enableRewardEffects: true,
+      enableMotivationMessages: false,
+      enableEmojiReactions: false,
+      anonymousMode: false,
+      teamMode: false,
+      nicknameTheme: 'HIGH_SCHOOL' as const,
+    };
+    const question = { difficulty: 'MEDIUM' as const, answers: [], timer: 15 };
+    const text = {
+      ...question,
+      text: 'Antwort',
+      type: 'SHORT_TEXT' as const,
+      order: 0,
+      answers: [{ text: 'Ada', isCorrect: true }],
+    };
+    const numeric = {
+      ...text,
+      text: 'Länge',
+      order: 1,
+      shortTextEvaluationKind: 'numeric_unit' as const,
+      shortTextEvaluationMode: 'auto' as const,
+      shortTextToleranceLevel: 'low' as const,
+      shortTextCaseSensitive: false,
+      shortTextTrimWhitespace: true,
+      shortTextNormalizeWhitespace: true,
+      shortTextAllowPartialCredit: false,
+      numericInputKind: 'decimal' as const,
+      numericToleranceMode: 'absolute' as const,
+      numericAbsoluteTolerance: 0.1,
+      numericUnitFamily: 'length' as const,
+      numericRequireUnit: true,
+      numericAcceptEquivalentUnits: true,
+      answers: [{ text: '12 m', isCorrect: true }],
+    };
+    const estimate = {
+      ...question,
+      text: 'Intervall',
+      type: 'NUMERIC_ESTIMATE' as const,
+      order: 2,
+      numericToleranceMode: 'ABSOLUTE_INTERVAL' as const,
+      numericIntervalLeft: 40,
+      numericIntervalRight: 44,
+      numericInputType: 'INTEGER' as const,
+      numericMin: 10,
+      numericMax: 75,
+      numericTwoRounds: true,
+    };
+    const relative = {
+      ...question,
+      text: 'Relativ',
+      type: 'NUMERIC_ESTIMATE' as const,
+      order: 3,
+      numericToleranceMode: 'RELATIVE_PERCENT' as const,
+      numericReferenceValue: 50,
+      numericTolerancePercent: 10,
+      numericDecimalPlaces: 2,
+    };
+
+    it('übernimmt Altdaten nur bei gleichen Kurzantworten und Toleranzen', async () => {
+      const historyScopeId = '55555555-5555-4555-8555-555555555555';
+      const old = { ...base, historyScopeId: null, questions: [text, numeric, estimate, relative] };
+      prismaMock.quiz.findMany.mockResolvedValue([
+        { ...old, id: 'passend' },
+        {
+          ...old,
+          id: 'anderer-wert',
+          questions: [text, numeric, { ...estimate, numericIntervalLeft: 38 }, relative],
+        },
+        {
+          ...old,
+          id: 'andere-einheit',
+          questions: [text, { ...numeric, numericAbsoluteTolerance: 0.2 }, estimate, relative],
+        },
+      ]);
+      await caller.upload({ ...base, historyScopeId, questions: old.questions });
+      expect(prismaMock.quiz.updateMany).toHaveBeenCalledWith({
+        where: { id: { in: ['passend'] }, historyScopeId: null },
+        data: { historyScopeId },
+      });
+      const created = prismaMock.quiz.create.mock.calls[0]![0].data.questions.create;
+      expect(created).toMatchObject([
+        {
+          type: 'SHORT_TEXT',
+          shortTextEvaluationKind: 'text',
+          numericToleranceMode: 'exact',
+          numericReferenceValue: null,
+        },
+        {
+          numericUnitFamily: 'length',
+          numericAbsoluteTolerance: 0.1,
+          numericRequireUnit: true,
+          shortTextAllowPartialCredit: false,
+        },
+        {
+          numericIntervalLeft: 40,
+          numericIntervalRight: 44,
+          numericInputType: 'INTEGER',
+          numericTwoRounds: true,
+        },
+        {
+          numericReferenceValue: 50,
+          numericTolerancePercent: 10,
+          numericDecimalPlaces: 2,
+          numericIntervalLeft: null,
+        },
+      ]);
+    });
+    it('bindet bei abweichender Musterlösung keine alte Historie und überspringt die Suche nach Wiederherstellung', async () => {
+      const historyScopeId = '55555555-5555-4555-8555-555555555555';
+      const upload = { ...base, questions: [text], historyScopeId };
+      prismaMock.quiz.findMany.mockResolvedValue([
+        {
+          ...base,
+          id: 'anderes-quiz',
+          historyScopeId: null,
+          questions: [{ ...text, answers: [{ text: 'Alan', isCorrect: true }] }],
+        },
+      ]);
+      await caller.upload(upload);
+      await caller.upload({ ...upload, skipLegacyHistory: true });
+      expect(prismaMock.quiz.findMany).toHaveBeenCalledTimes(1);
+      expect(prismaMock.quiz.updateMany).not.toHaveBeenCalled();
+    });
+    it('überträgt Paare, Sortierung und Kategorien mit den gewählten Mischoptionen', async () => {
+      const matchingPairs = [
+        { leftId: 'l1', left: 'A', rightId: 'r1', right: '1' },
+        { leftId: 'l2', left: 'B', rightId: 'r2', right: '2' },
+      ];
+      const orderingItems = ['1', '2', '3', '4'].map((id) => ({ id, text: 'Wert ' + id }));
+      const categories = [
+        { id: 'x', name: 'Gerade' },
+        { id: 'y', name: 'Ungerade' },
+      ];
+      const categorizationItems = orderingItems.map((item, i) => ({
+        ...item,
+        correctCategoryId: i % 2 === 1 ? 'x' : 'y',
+      }));
+      await caller.upload({
+        ...base,
+        questions: [
+          {
+            ...question,
+            text: 'Zuordnen',
+            type: 'MATCHING',
+            order: 0,
+            matchingPairs,
+            matchingShuffleRight: false,
+          },
+          { ...question, text: 'Ordnen', type: 'ORDERING', order: 1, orderingItems },
+          {
+            ...question,
+            text: 'Einteilen',
+            type: 'CATEGORIZATION',
+            order: 2,
+            categories,
+            categorizationItems,
+            categorizationShuffleItems: false,
+          },
+        ],
+      });
+      expect(prismaMock.quiz.create.mock.calls[0]![0].data.questions.create).toMatchObject([
+        { matchingPairs, matchingShuffleRight: false },
+        { orderingItems },
+        { categories, categorizationItems, categorizationShuffleItems: false },
+      ]);
+    });
+  });
 });

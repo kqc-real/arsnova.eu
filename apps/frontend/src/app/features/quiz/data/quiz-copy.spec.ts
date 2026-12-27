@@ -13,7 +13,8 @@ import {
   type QuizDocument,
 } from './quiz-store.service';
 import { LocalQuizWorkspaceFacade } from './quiz-workspace';
-import { COPY_KEY, DELETED_COPY } from './quiz-copy-journal';
+import { FreeQuizStartAttempt } from './free-quiz-start';
+import { COPY_KEY, DELETED_COPY, QuizCopyJournal } from './quiz-copy-journal';
 
 const bind = vi.hoisted(() => vi.fn());
 vi.mock('../../../core/trpc.client', () => ({
@@ -124,6 +125,84 @@ describe('Kopien und Sammlungssicherung – T20, T115, T116', () => {
     vi.restoreAllMocks();
     TestBed.resetTestingModule();
     localStorage.clear();
+  });
+
+  it('wiederholt nur denselben offenen Startversuch innerhalb von fünf Minuten', () => {
+    const draft = store.importQuiz(source.v2).quiz;
+    const upload = prepareLiveQuizUpload(draft, store.getLearningObjectiveBundle(draft.id)).payload;
+    const attempt = new FreeQuizStartAttempt();
+    const clock = vi.spyOn(Date, 'now').mockReturnValue(1000);
+    const start = () => attempt.prepare(draft.id, upload, 'SERIOUS');
+    const first = start();
+    expect(first).not.toHaveProperty('startQuestionIndex');
+    expect(attempt.retrying('andere-id')).toBe(false);
+    clock.mockReturnValue(300999);
+    expect(start()).toEqual(first);
+    clock.mockReturnValue(301000);
+    const renewed = start();
+    expect(renewed.operationId).not.toBe(first.operationId);
+    expect(renewed.retryProof).not.toBe(first.retryProof);
+    const later = attempt.prepare(draft.id, upload, 'SERIOUS', 1);
+    expect(later.startQuestionIndex).toBe(1);
+    expect(later.operationId).not.toBe(renewed.operationId);
+    attempt.complete();
+    expect(attempt.retrying(draft.id)).toBe(false);
+    expect(attempt.prepare(draft.id, upload, 'SERIOUS', 1).operationId).not.toBe(later.operationId);
+  });
+
+  it('behält nach Teilbestätigung nur offene Kopien und ignoriert einen Beobachterfehler nach Veröffentlichung', () => {
+    const journal = new QuizCopyJournal('isoliert');
+    const copies = [0, 1].map(() => {
+      const document = store.importQuiz(source.v2).quiz;
+      return { document, objectives: store.getLearningObjectiveBundle(document.id) };
+    });
+    const first = copies[0]!.document.id,
+      second = copies[1]!.document.id;
+    journal.commit(copies, new Map(), (commit) => {
+      expect(journal.read().pending).toEqual(new Set([first, second]));
+      commit();
+      throw new Error('Beobachter nach Commit');
+    });
+    expect([...journal.read().committed.keys()]).toEqual([first, second]);
+    journal.forget(new Set([first]));
+    expect([...journal.read().committed.keys()]).toEqual([second]);
+    journal.markDeleted(new Set([second]));
+    expect(journal.read().committed.size).toBe(0);
+    expect(journal.read().deleted).toEqual(new Set([second]));
+    journal.forget(new Set([second]));
+    expect(localStorage.getItem(journal.prefix + first)).toBeNull();
+  });
+
+  it('stellt bei Abbruch den ursprünglichen Speicher wieder her und respektiert einen späteren Tab-Schreibzugriff', () => {
+    const journal = new QuizCopyJournal('isoliert');
+    const document = store.importQuiz(source.v2).quiz;
+    const copy = { document, objectives: store.getLearningObjectiveBundle(document.id) };
+    localStorage.setItem('vorhanden', 'alt');
+    const updates = new Map([
+      ['vorhanden', 'neu'],
+      ['erstellt', 'neu'],
+      ['geteilt', 'neu'],
+    ]);
+    expect(() =>
+      journal.commit([copy], updates, () => {
+        localStorage.setItem('geteilt', 'anderer Tab');
+        throw new Error('Abbruch');
+      }),
+    ).toThrow();
+    expect(localStorage.getItem('vorhanden')).toBe('alt');
+    expect(localStorage.getItem('erstellt')).toBeNull();
+    expect(localStorage.getItem('geteilt')).toBe('anderer Tab');
+    expect(journal.read().pending.size).toBe(0);
+  });
+
+  it.each([
+    [COPY_KEY, '1{}'],
+    [DELETED_COPY, '{}'],
+    [DELETED_COPY, '["a",42]'],
+  ] as const)('lehnt unlesbare Einträge im eigenen Journal ab (%s, %s)', (prefix, value) => {
+    localStorage.setItem(prefix + 'beschädigt:eintrag', value);
+    expect(() => new QuizCopyJournal('beschädigt').read()).toThrow();
+    expect(() => new QuizCopyJournal('anderer-raum').read()).not.toThrow();
   });
 
   it('T118 trennt zwei Aufbereitungen von Auswahl, Ursprung und nachträglicher Änderung', () => {
