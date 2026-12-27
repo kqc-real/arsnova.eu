@@ -1034,7 +1034,7 @@
     },
     "session.setFreetextWordCloudProjection": {
       "kind": "mutation",
-      "fingerprint": "sha256:dcdf04aa6b9082e2fbb70556b8aac41928f754220ef45c61f87276f8faad1bf4",
+      "fingerprint": "sha256:006afd55da7d4e94c91f4b662bc2a4627b9165207671f8f2b355fe33617e6914",
       "missing": []
     },
     "session.setFreetextWordCloudWordSelection": {

@@ -4223,6 +4223,7 @@ export class SessionPresentComponent implements OnInit, OnDestroy {
         }));
     try {
       await trpc.session.setFreetextWordCloudProjection.mutate({
+        ...runRequest(this.session()),
         code: this.code.toUpperCase(),
         projection: {
           mode,

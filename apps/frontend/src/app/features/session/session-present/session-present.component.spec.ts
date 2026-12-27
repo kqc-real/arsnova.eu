@@ -1489,9 +1489,12 @@ describe('SessionPresentComponent', () => {
   ] as const)(
     'behält bei Themenersatz %s die Freitext-Wortauswahl auf der Bühne',
     async (reason, selection, label) => {
+      const run = { quizRunId: '21111111-1111-4111-8111-111111111111', quizRunSequence: 1 };
+      getInfoQueryMock.mockResolvedValue({ ...(await getInfoQueryMock()), ...run });
       const liveFreetext = await liveQueryMock();
       liveQueryMock.mockResolvedValue({
         ...liveFreetext,
+        ...run,
         wordCloudWordSelection: selection,
         wordCloudVisibility: { questionId: liveFreetext.questionId, hiddenLabels: [] },
         responses:
@@ -1515,6 +1518,7 @@ describe('SessionPresentComponent', () => {
         fixture.detectChanges();
         expect(setFreetextWordCloudProjectionMutateMock).toHaveBeenCalledWith(
           expect.objectContaining({
+            quizRunId: run.quizRunId,
             projection: expect.objectContaining({
               mode: 'SEMANTIC',
               effectiveMode: 'LEXICAL',

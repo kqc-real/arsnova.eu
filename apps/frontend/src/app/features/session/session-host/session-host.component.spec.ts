@@ -23819,67 +23819,157 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
     fixture.destroy();
   });
 
-  it('setzt die Freitext-Bühne nach Host-Reload bei fehlendem bestätigten Snapshot auf Wörter', async () => {
-    const questionId = '11111111-1111-4111-8111-111111111111';
-    const responses = ['Orbit', 'Gravitation'];
-    getInfoQueryMock.mockResolvedValue({
-      ...defaultSession,
-      status: 'ACTIVE',
-      currentQuestion: 0,
-      presenterSurface: 'freetextWordCloud',
-    });
-    getCurrentQuestionForHostQueryMock.mockResolvedValue({
-      questionId,
-      order: 0,
-      totalQuestions: 1,
-      text: 'Was fällt dir ein?',
-      type: 'FREETEXT',
-      answers: [],
-      freeTextResponses: responses,
-    });
-    getLiveFreetextQueryMock.mockResolvedValue({
-      ...defaultLiveFreetext,
-      questionId,
-      questionOrder: 0,
-      questionType: 'FREETEXT',
-      responses,
-    });
-    let finish!: (value: { phase: 'complete' }) => void;
-    const pending = new Promise<{ phase: 'complete' }>((resolve) => (finish = resolve));
-    firstTopicsStateQueryMock.mockReturnValue(pending);
+  it.each([
+    ['SINGLE_CHOICE', '.session-host__vote-dist-total', 'abgestimmt'],
+    ['RATING', '.session-host__rating-count', 'bewertet'],
+  ] as const)(
+    'T52 zählt bei %s nur die Durchlaufteilnahmen im Ergebnis',
+    async (type, selector, verb) => {
+      setFreetextWordCloudProjectionMutateMock.mockClear();
+      const quizRunId = '31111111-1111-4111-8111-111111111111';
+      const room = {
+        ...defaultSession,
+        status: 'RESULTS',
+        currentQuestion: 0,
+        participantCount: 4,
+        quizRunId,
+        quizRunSequence: 2,
+      };
+      getInfoQueryMock.mockResolvedValue(room);
+      getParticipantsQueryMock.mockResolvedValue({ participantCount: 4, participants: [] });
+      const answer = {
+        id: '11111111-1111-4111-8111-111111111111',
+        text: 'Antwort',
+        isCorrect: true,
+      };
+      getCurrentQuestionForHostQueryMock.mockResolvedValue({
+        quizRunId,
+        quizRunSequence: 2,
+        runParticipantCount: 3,
+        questionId: '21111111-1111-4111-8111-111111111111',
+        order: 0,
+        totalQuestions: 1,
+        text: 'Frage',
+        type,
+        currentRound: 1,
+        totalVotes: 2,
+        ...(type === 'RATING'
+          ? {
+              answers: [],
+              ratingAvg: 4,
+              ratingCount: 2,
+              ratingMin: 1,
+              ratingMax: 5,
+              ratingDistribution: { '4': 2 },
+            }
+          : {
+              answers: [answer],
+              voteDistribution: [{ ...answer, voteCount: 2, votePercentage: 100 }],
+            }),
+      });
+      const fixture = setup();
+      fixture.detectChanges();
+      await flushComponentAfterStable(fixture, 0);
+      fixture.detectChanges();
+      const component = fixture.componentInstance;
+      const text = () =>
+        (fixture.nativeElement as HTMLElement).querySelector(selector)?.textContent?.trim();
+      expect(component.liveParticipantCount()).toBe(4);
+      expect(setFreetextWordCloudProjectionMutateMock).not.toHaveBeenCalled();
+      expect(text()).toBe(`2 von 3 haben ${verb}`);
+      component.currentQuestionForHost.update(
+        (q) => q && { ...q, runParticipantCount: 0, totalVotes: 0, ratingCount: 0 },
+      );
+      fixture.detectChanges();
+      expect(text()).toBe(`0 von 0 haben ${verb}`);
+      component.session.update(
+        (room) => room && { ...room, quizRunId: undefined, quizRunSequence: undefined },
+      );
+      component.currentQuestionForHost.update(
+        (q) =>
+          q && {
+            ...q,
+            quizRunId: undefined,
+            quizRunSequence: undefined,
+            runParticipantCount: undefined,
+          },
+      );
+      fixture.detectChanges();
+      expect(text()).toBe(`0 von 4 haben ${verb}`);
+      fixture.destroy();
+    },
+  );
 
-    const fixture = setup();
-    fixture.detectChanges();
-    await flushComponentAfterStable(fixture, 50);
-    fixture.detectChanges();
-    expect(fixture.componentInstance.session()?.presenterSurface).toBe('freetextWordCloud');
-    expect(fixture.componentInstance.displayedCurrentQuestionForHost()?.questionId).toBe(
-      questionId,
-    );
-    expect(fixture.componentInstance.wordCloudFrozen()).toBe(false);
-    expect(fixture.componentInstance.hostAccessRevoked()).toBe(false);
-    expect(firstTopicsStateQueryMock).toHaveBeenCalledWith({
-      code: 'ABC123',
-      scope: { channel: 'FREETEXT', questionId },
-    });
-    await vi.waitFor(() =>
-      expect(setFreetextWordCloudProjectionMutateMock.mock.lastCall?.[0]).toMatchObject({
-        preserveConfirmed: true,
-        projection: { questionId, effectiveMode: 'LEXICAL' },
-      }),
-    );
+  it.each([undefined, '21111111-1111-4111-8111-111111111111'])(
+    'setzt die Freitext-Bühne nach Host-Reload bei fehlendem bestätigten Snapshot auf Wörter (Durchlauf %s)',
+    async (quizRunId) => {
+      const run = quizRunId ? { quizRunId, quizRunSequence: 1 } : {};
+      const questionId = '11111111-1111-4111-8111-111111111111';
+      const responses = ['Orbit', 'Gravitation'];
+      getInfoQueryMock.mockResolvedValue({
+        ...defaultSession,
+        ...run,
+        status: 'ACTIVE',
+        currentQuestion: 0,
+        presenterSurface: 'freetextWordCloud',
+      });
+      getCurrentQuestionForHostQueryMock.mockResolvedValue({
+        ...run,
+        questionId,
+        order: 0,
+        totalQuestions: 1,
+        text: 'Was fällt dir ein?',
+        type: 'FREETEXT',
+        answers: [],
+        freeTextResponses: responses,
+      });
+      getLiveFreetextQueryMock.mockResolvedValue({
+        ...defaultLiveFreetext,
+        ...run,
+        questionId,
+        questionOrder: 0,
+        questionType: 'FREETEXT',
+        responses,
+      });
+      let finish!: (value: { phase: 'complete' }) => void;
+      const pending = new Promise<{ phase: 'complete' }>((resolve) => (finish = resolve));
+      firstTopicsStateQueryMock.mockReturnValue(pending);
 
-    finish({ phase: 'complete' });
-    await flushComponentAfterStable(fixture, 0);
-    fixture.detectChanges();
-    await vi.waitFor(() => {
-      const request = setFreetextWordCloudProjectionMutateMock.mock.lastCall?.[0];
-      expect(request).toMatchObject({ projection: { questionId, effectiveMode: 'LEXICAL' } });
-      expect(request).not.toHaveProperty('preserveConfirmed');
-    });
-    expect(wordCloudAnalyzeQueryMock).not.toHaveBeenCalled();
-    fixture.destroy();
-  });
+      const fixture = setup();
+      fixture.detectChanges();
+      await flushComponentAfterStable(fixture, 50);
+      fixture.detectChanges();
+      expect(fixture.componentInstance.session()?.presenterSurface).toBe('freetextWordCloud');
+      expect(fixture.componentInstance.displayedCurrentQuestionForHost()?.questionId).toBe(
+        questionId,
+      );
+      expect(fixture.componentInstance.wordCloudFrozen()).toBe(false);
+      expect(fixture.componentInstance.hostAccessRevoked()).toBe(false);
+      expect(firstTopicsStateQueryMock).toHaveBeenCalledWith({
+        code: 'ABC123',
+        scope: { channel: 'FREETEXT', questionId },
+      });
+      await vi.waitFor(() =>
+        expect(setFreetextWordCloudProjectionMutateMock.mock.lastCall?.[0]).toMatchObject({
+          ...(quizRunId ? { quizRunId } : {}),
+          preserveConfirmed: true,
+          projection: { questionId, effectiveMode: 'LEXICAL' },
+        }),
+      );
+
+      finish({ phase: 'complete' });
+      await flushComponentAfterStable(fixture, 0);
+      fixture.detectChanges();
+      await vi.waitFor(() => {
+        const request = setFreetextWordCloudProjectionMutateMock.mock.lastCall?.[0];
+        expect(request).toMatchObject({ projection: { questionId, effectiveMode: 'LEXICAL' } });
+        expect(request?.quizRunId).toBe(quizRunId);
+        expect(request).not.toHaveProperty('preserveConfirmed');
+      });
+      expect(wordCloudAnalyzeQueryMock).not.toHaveBeenCalled();
+      fixture.destroy();
+    },
+  );
 
   it('maximiert bei Freitext-Ergebniszeigen die Wortwolke wie »Maximieren«', async () => {
     getInfoQueryMock.mockResolvedValue({ ...defaultSession, status: 'ACTIVE' });

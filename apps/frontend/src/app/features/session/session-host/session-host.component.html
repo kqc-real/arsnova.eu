@@ -2056,6 +2056,8 @@
                   }
                 </section>
               } @else if (displayedCurrentQuestionForHost(); as q) {
+                @let resultParticipantCount =
+                  q.quizRunId ? q.runParticipantCount : participantsPayload()?.participantCount;
                 @if (showPresenterStartOffer()) {
                   <section
                     class="session-host__presenter-start-offer"
@@ -2365,10 +2367,7 @@
                                   >∅ {{ formatDecimal(q.ratingAvg) }}</span
                                 >
                                 <span class="session-host__rating-count">{{
-                                  ratingSubmittedLabel(
-                                    q.ratingCount ?? 0,
-                                    participantsPayload()?.participantCount ?? null
-                                  )
+                                  ratingSubmittedLabel(q.ratingCount ?? 0, resultParticipantCount)
                                 }}</span>
                               </div>
                               <div
@@ -3485,12 +3484,7 @@
                         ) {
                           <div class="session-host__vote-dist">
                             <p class="session-host__vote-dist-total">
-                              {{
-                                votesCastLabel(
-                                  q.totalVotes ?? 0,
-                                  participantsPayload()?.participantCount ?? null
-                                )
-                              }}
+                              {{ votesCastLabel(q.totalVotes ?? 0, resultParticipantCount) }}
                             </p>
                             @if (
                               q.correctVoterCount !== null &&

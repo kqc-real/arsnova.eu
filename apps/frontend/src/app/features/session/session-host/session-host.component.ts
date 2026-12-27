@@ -5310,6 +5310,7 @@ export class SessionHostComponent implements OnInit, OnDestroy {
       }
       const scope = [
         this.session()?.id ?? '',
+        this.session()?.quizRunId ?? '',
         this.session()?.preferredChannel ?? '',
         this.session()?.presenterSurface ?? '',
         this.displayedCurrentQuestionForHost()?.questionId ?? '',
@@ -13542,10 +13543,11 @@ export class SessionHostComponent implements OnInit, OnDestroy {
   }
 
   private buildFreetextWordCloudPresenterProjection(): FreetextWordCloudPresenterProjectionDTO | null {
-    const questionId = this.displayedCurrentQuestionForHost()?.questionId;
-    if (!questionId) {
+    const question = this.displayedCurrentQuestionForHost();
+    if (question?.type !== 'FREETEXT' || question.quizRunId !== this.session()?.quizRunId) {
       return null;
     }
+    const { questionId } = question;
     const analysis = this.displayedFreetextAnalysisEntries();
     const entries =
       analysis && analysis.length > 0
@@ -13602,15 +13604,22 @@ export class SessionHostComponent implements OnInit, OnDestroy {
     if (!this.code) {
       return;
     }
-    const key = JSON.stringify([projection, preserveConfirmed]);
+    const run = runRequest(this.session());
+    const key = JSON.stringify([run, projection, preserveConfirmed]);
     if (key === this.lastFreetextWordCloudProjectionKey) {
       return;
     }
     this.lastFreetextWordCloudProjectionKey = key;
     void this.enqueuePresenterProjectionSync(async () => {
-      if (key !== this.lastFreetextWordCloudProjectionKey) return;
+      if (
+        key !== this.lastFreetextWordCloudProjectionKey ||
+        run.quizRunId !== this.session()?.quizRunId
+      ) {
+        return;
+      }
       try {
         await trpc.session.setFreetextWordCloudProjection.mutate({
+          ...run,
           code: this.code.toUpperCase(),
           projection,
           ...(preserveConfirmed ? { preserveConfirmed } : {}),

@@ -432,12 +432,49 @@ async function words({ client, db }) {
       freeText,
       round: 1,
     });
-    await finish(other, room);
+    await other.session.revealResults.mutate(ref(room));
+    const projection = {
+      mode: 'LEXICAL',
+      locale: 'de',
+      questionId: q.id,
+      smoothingActive: false,
+      entries: [{ key: freeText.toLowerCase(), label: freeText, count: 1 }],
+    };
+    await host.session.setFreetextWordCloudProjection.mutate({ ...ref(room), projection });
+    assert.deepEqual(
+      (await other.session.getFreetextWordCloudProjection.query(ref(room))).projection,
+      projection,
+    );
+    return projection;
   }
-  await send(A, 'Palme');
+  const old = await send(A, 'Palme');
+  await finish(other, A);
   const B = await change(host, A, textCopy('Arktis'));
   await delay(1050);
-  await send(B, 'Eisberg');
+  const current = await send(B, 'Eisberg');
+  async function checkLatePublication() {
+    for (const request of [{ code: A.code }, ref(A), ref(B)]) {
+      await reject(
+        other.session.setFreetextWordCloudProjection.mutate({ ...request, projection: old }),
+        'CONFLICT',
+      );
+    }
+    for (const app of [host, other]) {
+      const shown = await app.session.getFreetextWordCloudProjection.query(ref(B));
+      assert.deepEqual(shown.projection, current);
+      const live = await app.session.getLiveFreetext.query({
+        ...ref(B),
+        includeWordCloudProjection: true,
+      });
+      assert.deepEqual(live.wordCloudProjection, current);
+    }
+  }
+  await checkLatePublication();
+  await finish(other, B);
+  await checkLatePublication();
+  console.log(
+    'T120, T50 · Die Projektion von B bleibt auf beiden Apps vor und nach Abschluss erhalten',
+  );
   const ask = async (text) =>
     (
       await p.qa.submit.mutate({

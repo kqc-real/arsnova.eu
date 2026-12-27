@@ -8906,50 +8906,80 @@ const sessionCoreRouter = router({
     .input(SetFreetextWordCloudProjectionInputSchema)
     .output(GetFreetextWordCloudProjectionOutputSchema)
     .mutation(async ({ input }) => {
-      const code = input.code.toUpperCase();
-      const session = await prisma.session.findUnique({
-        where: { code },
-        select: { id: true, status: true, expiresAt: true },
+      const identity = await prisma.session.findUnique({
+        where: { code: input.code.toUpperCase() },
+        select: { id: true },
       });
-      if (!session) {
-        throw new TRPCError({ code: 'NOT_FOUND', message: 'Session nicht gefunden.' });
-      }
-      assertSessionAllowsProjectionMutation(session);
-      return updateSessionPresenterState(session.id, (state) => {
-        const projection = input.projection;
-        const current = state.freetextProjection;
+      if (!identity) throw new TRPCError({ code: 'NOT_FOUND', message: 'Session nicht gefunden.' });
+
+      return prisma.$transaction(async (tx) => {
+        // Keep the room locked through the Redis update. A quiz switch cannot overtake the check.
+        await lockSessionRow(tx, identity.id);
+        const session = await tx.session.findUnique({
+          where: { id: identity.id },
+          select: {
+            id: true,
+            status: true,
+            expiresAt: true,
+            quizRunId: true,
+            currentQuestion: true,
+            quiz: {
+              select: {
+                questions: {
+                  where: { id: input.projection.questionId, type: 'FREETEXT' },
+                  select: { order: true },
+                },
+              },
+            },
+          },
+        });
+        if (!session) throw new TRPCError({ code: 'NOT_FOUND' });
+        assertRunBinding(session.quizRunId, input.quizRunId);
+        assertSessionAllowsProjectionMutation(session);
+        const question = session.quiz?.questions[0];
+        // Finished rooms clear currentQuestion but can still show their own results.
         if (
-          input.preserveConfirmed &&
-          current?.questionId === projection.questionId &&
-          (current.effectiveMode ?? current.mode) === 'SEMANTIC' &&
-          state.wordCloudFirstTopics?.[`FREETEXT:${projection.questionId}`]?.phase === 'complete'
+          !question ||
+          (session.status !== 'FINISHED' && question.order !== session.currentQuestion)
         ) {
+          throw runConflict();
+        }
+        return updateSessionPresenterState(session.id, (state) => {
+          const projection = input.projection;
+          const current = state.freetextProjection;
           if (
-            projection.hasNewContributions &&
-            projection.analyzedItemCount === current.analyzedItemCount
+            input.preserveConfirmed &&
+            current?.questionId === projection.questionId &&
+            (current.effectiveMode ?? current.mode) === 'SEMANTIC' &&
+            state.wordCloudFirstTopics?.[`FREETEXT:${projection.questionId}`]?.phase === 'complete'
           ) {
-            state.freetextProjection = {
-              ...current,
-              hasNewContributions: true,
-              analysisStatus: 'stale',
-            };
+            if (
+              projection.hasNewContributions &&
+              projection.analyzedItemCount === current.analyzedItemCount
+            ) {
+              state.freetextProjection = {
+                ...current,
+                hasNewContributions: true,
+                analysisStatus: 'stale',
+              };
+            }
+            return { projection: state.freetextProjection ?? null };
           }
-          return { projection: state.freetextProjection ?? null };
-        }
-        if (
-          projection.firstTopicsTransitionId &&
-          state.wordCloudFirstTopics?.[`FREETEXT:${projection.questionId}`]?.transitionId !==
-            projection.firstTopicsTransitionId
-        ) {
-          throw new TRPCError({ code: 'PRECONDITION_FAILED' });
-        }
-        const chosen = state.freetextWordSelections?.[projection.questionId];
-        const displaysTopics = (projection.effectiveMode ?? projection.mode) === 'SEMANTIC';
-        if (chosen && !displaysTopics && projection.wordSelection !== chosen) {
-          return { projection: state.freetextProjection ?? null };
-        }
-        state.freetextProjection = projection;
-        return { projection };
+          if (
+            projection.firstTopicsTransitionId &&
+            state.wordCloudFirstTopics?.[`FREETEXT:${projection.questionId}`]?.transitionId !==
+              projection.firstTopicsTransitionId
+          ) {
+            throw new TRPCError({ code: 'PRECONDITION_FAILED' });
+          }
+          const chosen = state.freetextWordSelections?.[projection.questionId];
+          const displaysTopics = (projection.effectiveMode ?? projection.mode) === 'SEMANTIC';
+          if (chosen && !displaysTopics && projection.wordSelection !== chosen) {
+            return { projection: state.freetextProjection ?? null };
+          }
+          state.freetextProjection = projection;
+          return { projection };
+        });
       });
     }),
 

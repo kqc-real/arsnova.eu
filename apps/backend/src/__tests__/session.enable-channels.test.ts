@@ -1,6 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { setQaPresenterStageView } from '../lib/qaPresenterSortMode';
-import { updateSessionPresenterState } from '../lib/sessionPresenterState';
+import {
+  readSessionPresenterState,
+  updateSessionPresenterState,
+} from '../lib/sessionPresenterState';
 import { trpcDodIt } from './test-utils/trpc-dod-evidence';
 
 const { prismaMock, hostAuthMocks } = vi.hoisted(() => ({
@@ -1685,6 +1688,8 @@ function freetextSession(status: 'ACTIVE' | 'RESULTS' = 'ACTIVE') {
   return {
     ...ACTIVE_SESSION,
     status,
+    currentQuestion: 0,
+    quiz: { questions: [{ order: 0 }] },
     preferredChannel: 'quiz',
     type: 'QUIZ',
     quizId: '11111111-1111-4111-8111-111111111111',
@@ -1699,10 +1704,42 @@ function freetextSession(status: 'ACTIVE' | 'RESULTS' = 'ACTIVE') {
   };
 }
 
+it('T120 prüft Lauf und Frage nach der Raumsperre vor dem Veröffentlichen der Wortwolke', async () => {
+  resetSessionReadCachesForTests();
+  hostAuthMocks.extractHostTokenMock.mockReturnValue('host-token-123');
+  hostAuthMocks.isHostSessionTokenValidMock.mockResolvedValue(true);
+  prismaMock.$transaction.mockImplementation((run) => run(prismaMock));
+  const code = 'ABC123';
+  const old = '21111111-1111-4111-8111-111111111111';
+  const active = '31111111-1111-4111-8111-111111111111';
+  const projection = FREETEXT_WORD_CLOUD_PROJECTION;
+  const before = {
+    ...freetextSession(),
+    quizRunId: old,
+    currentQuestion: 0,
+    quiz: { questions: [{ order: 0 }] },
+  };
+  const after = { ...before, quizRunId: active };
+  prismaMock.session.findUnique.mockResolvedValue(before);
+  prismaMock.$executeRaw.mockImplementationOnce(async () => {
+    prismaMock.session.findUnique.mockResolvedValue(after);
+    return 1;
+  });
+  const publish = (quizRunId?: string) =>
+    caller.setFreetextWordCloudProjection({ code, quizRunId, projection });
+  await expect(publish(old)).rejects.toMatchObject({ code: 'CONFLICT' });
+  await expect(publish()).rejects.toMatchObject({ code: 'CONFLICT' });
+  await expect(publish(active)).resolves.toEqual({ projection });
+  prismaMock.session.findUnique.mockResolvedValue({ ...after, currentQuestion: 1 });
+  await expect(publish(active)).rejects.toMatchObject({ code: 'CONFLICT' });
+  expect((await readSessionPresenterState(SESSION_ID)).freetextProjection).toEqual(projection);
+});
+
 it('belässt die bestätigte Freitext-Bühne beim Host-Reload und übernimmt danach eine ausdrückliche Wortansicht', async () => {
   resetSessionReadCachesForTests();
   hostAuthMocks.extractHostTokenMock.mockReturnValue('host-token-123');
   hostAuthMocks.isHostSessionTokenValidMock.mockResolvedValue(true);
+  prismaMock.$transaction.mockImplementation((run) => run(prismaMock));
   prismaMock.session.findUnique.mockResolvedValue(freetextSession());
   const confirmed = { ...FREETEXT_WORD_CLOUD_PROJECTION, analyzedItemCount: 2 };
   const lexical = { ...confirmed, mode: 'LEXICAL' as const, entries: [] };
@@ -1739,6 +1776,7 @@ trpcDodIt(
     resetSessionReadCachesForTests();
     hostAuthMocks.extractHostTokenMock.mockReturnValue('host-token-123');
     hostAuthMocks.isHostSessionTokenValidMock.mockResolvedValue(true);
+    prismaMock.$transaction.mockImplementation((run) => run(prismaMock));
     prismaMock.session.findUnique.mockResolvedValue(freetextSession());
     await expect(
       caller.setFreetextWordCloudProjection({
@@ -1779,6 +1817,7 @@ trpcDodIt(
     resetSessionReadCachesForTests();
     hostAuthMocks.extractHostTokenMock.mockReturnValue('host-token-123');
     hostAuthMocks.isHostSessionTokenValidMock.mockResolvedValue(true);
+    prismaMock.$transaction.mockImplementation((run) => run(prismaMock));
     prismaMock.session.findUnique.mockResolvedValue(freetextSession('ACTIVE'));
     prismaMock.hiddenWordCloudEntry.findMany.mockResolvedValue([]);
     await caller.setFreetextWordCloudProjection({
