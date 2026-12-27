@@ -533,6 +533,7 @@ async function timeout({ client }) {
     client(0),
     upload('Timer', {
       ...settings,
+      enableTimerAccommodation: true,
       timerScaleByDifficulty: false,
       questions: [{ ...settings.questions[0], timer: 5 }],
     }),
@@ -540,13 +541,40 @@ async function timeout({ client }) {
   const person = await join(client(1), room.code);
   await enter(client(1, null, person.rejoinToken), room, person);
   const host = client(0, room.hostToken);
+  await openQa(host, room.code);
+  const guest = await join(client(0), room.code, 'Gast ohne Zeitlimit');
+  const guestApi = client(0, null, guest.rejoinToken);
+  await enter(guestApi, room, guest);
+  const updateGuest = (accommodation) =>
+    guestApi.session.setTimerAccommodation.mutate({
+      code: room.code,
+      participantId: guest.participantId,
+      accommodation,
+    });
+  assert.equal((await updateGuest('OFF')).timerAccommodation, 'OFF');
   await next(host, room);
   await delay(5500);
   await finish(host, room);
   const q = (await client(1, room.hostToken).session.getExportData.query(ref(room))).questions[0];
-  assert.equal(q.missingCount, 0);
+  assert.equal(q.missingCount, 1);
   assert.equal(q.timeoutCount, 1);
-  console.log('T52 abgelaufenes Antwortfenster unterscheidet Timeout und fehlende Stimme');
+  assert.equal((await updateGuest('DEFAULT')).timerAccommodation, 'DEFAULT');
+  const afterGuest = (await host.session.getExportData.query(ref(room))).questions[0];
+  assert.equal(afterGuest.timeoutCount, 1);
+  assert.equal(afterGuest.missingCount, 1);
+  const personClient = client(1, null, person.rejoinToken);
+  for (const accommodation of ['OFF', 'EXTENDED']) {
+    const changed = await personClient.session.setTimerAccommodation.mutate({
+      code: room.code,
+      participantId: person.participantId,
+      accommodation,
+    });
+    assert.equal(changed.timerAccommodation, accommodation);
+    const previous = (await host.session.getExportData.query(ref(room))).questions[0];
+    assert.equal(previous.timeoutCount, 1);
+    assert.equal(previous.missingCount, 1);
+  }
+  console.log('T52 Timeout bleibt nach Änderungen der persönlichen Zeitoption erhalten');
 }
 async function rounds({ client }, second) {
   const A = await start(client(0), upload('PI', { ...settings, enablePeerInstruction: true }));

@@ -2486,11 +2486,15 @@ async function loadFinishedQuizSessionExportData(
         if (typeof opened === 'number' && typeof closed === 'number')
           for (const participant of run.participants) {
             if (voters.has(participant.id)) continue;
+            const snapshot = window.accommodations;
+            const preference =
+              snapshot && typeof snapshot === 'object' && !Array.isArray(snapshot)
+                ? snapshot[participant.id]
+                : undefined;
             const mode =
               run.quiz.enableTimerAccommodation &&
-              (participant.timerAccommodation === 'OFF' ||
-                participant.timerAccommodation === 'EXTENDED')
-                ? participant.timerAccommodation
+              (preference === 'OFF' || preference === 'EXTENDED')
+                ? preference
                 : 'DEFAULT';
             const seconds = resolvePersonalTimerSeconds(effectiveTimerSeconds, mode);
             if (

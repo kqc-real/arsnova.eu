@@ -10,6 +10,64 @@ await lab(async (ctx) => {
   const count = async (table, id) =>
     (await row(db, `SELECT count(*)::int AS n FROM "${table}" WHERE "sessionId"=$1`, [id])).n;
   const remove = (r) => admin(1).deleteSession.mutate({ sessionId: r.sessionId });
+  // A real room with bonus and feedback, once with and once without a hold.
+  // Expire only this sweep worker's post-processing period, never the applications'.
+  for (const held of [true, false]) {
+    const { A: room, user } = await prepare(ctx, true, false);
+    await finish(client(1, room.hostToken), room);
+    await client(0, null, user.rejoinToken).session.submitSessionFeedback.mutate({
+      ...member(room, user),
+      overallRating: 4,
+    });
+    const data = await state(db, room);
+    assert.equal(data.codes.length, 1);
+    const feedback = await row(db, 'SELECT id FROM "SessionFeedback" WHERE "quizRunId"=$1', [
+      room.quizRunId,
+    ]);
+    if (held) {
+      await protect(room, 'HOLD');
+      sweep(false, { expired: true });
+      const kept = await row(
+        db,
+        'SELECT "deletionRequestedAt", "accessRevokedAt" FROM "Session" WHERE id=$1',
+        [room.sessionId],
+      );
+      assert.ok(kept.accessRevokedAt);
+      assert.equal(kept.deletionRequestedAt, null);
+      assert.equal((await state(db, room)).codes.length, 1);
+      await protect(room, 'RELEASE_HOLD', 1);
+    } else {
+      sweep(false, { expired: true, failInvalidation: true });
+      assert.equal((await state(db, room)).codes.length, 1);
+      assert.equal(await count('SessionFeedback', room.sessionId), 1);
+      assert.ok(await row(db, 'SELECT id FROM "Session" WHERE id=$1', [room.sessionId]));
+    }
+    sweep(false, { expired: true });
+    assert.equal(
+      await row(db, 'SELECT id FROM "Session" WHERE id=$1', [room.sessionId]),
+      undefined,
+    );
+    const detached = { sessionId: null, participantId: null, quizRunId: null };
+    assert.deepEqual(
+      await row(
+        db,
+        'SELECT "sessionId","participantId","quizRunId" FROM "BonusToken" WHERE token=$1',
+        [data.codes[0]],
+      ),
+      detached,
+    );
+    assert.deepEqual(
+      await row(
+        db,
+        'SELECT "sessionId","participantId","quizRunId" FROM "SessionFeedback" WHERE id=$1',
+        [feedback.id],
+      ),
+      detached,
+    );
+  }
+  console.log(
+    'T106 automatischer Ablauf nach Hold und fehlgeschlagener Invalidierung erhält Bonus und Feedback',
+  );
   for (const absolute of [false, true]) {
     const scope = await prepare(ctx);
     const { A, user } = scope;

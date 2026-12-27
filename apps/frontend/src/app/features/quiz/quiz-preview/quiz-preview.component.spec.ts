@@ -332,6 +332,43 @@ describe('QuizPreviewComponent', () => {
     expect(text).toContain('Validierungshinweise');
   });
 
+  it.each(['timer', 'reading'])(
+    'erhält nach dem Absenden geänderte Optionen (%s)',
+    async (which) => {
+      const fixture = TestBed.createComponent(QuizPreviewComponent);
+      const component = fixture.componentInstance;
+      fixture.detectChanges();
+      component.enterInlineEditMode();
+      component.onQuestionDraftChanged('Geändert');
+      let complete!: (ok: boolean) => void;
+      const pending = new Promise<boolean>((resolve) => {
+        complete = resolve;
+      });
+      const save = vi.spyOn(component['workspace'], 'save').mockReturnValueOnce(pending);
+      const result = component.finishInlineEditMode();
+      const timer = which === 'timer' ? 53 : component.inlineQuestionTimerDraft();
+      const skip =
+        which === 'reading'
+          ? !component.inlineSkipReadingPhaseDraft()
+          : component.inlineSkipReadingPhaseDraft();
+      if (which === 'timer') component.onInlineQuestionTimerSecondsChange(53);
+      else component.onInlineSkipReadingPhaseChange(skip);
+      complete(true);
+      expect(await result).toBe(false);
+      expect(component.inlineEditMode()).toBe(true);
+      expect(component.inlineQuestionTimerDraft()).toBe(timer);
+      expect(component.inlineSkipReadingPhaseDraft()).toBe(skip);
+      expect(await component.finishInlineEditMode()).toBe(true);
+      expect(save).toHaveBeenCalledTimes(2);
+      expect(mockStore.updateQuestion).toHaveBeenLastCalledWith(
+        QUIZ_ID,
+        expect.any(String),
+        expect.objectContaining({ timer, skipReadingPhase: skip }),
+      );
+      expect(component.inlineEditMode()).toBe(false);
+    },
+  );
+
   it('speichert Inline-Textänderungen erst nach explizitem Speichern', () => {
     const fixture = TestBed.createComponent(QuizPreviewComponent);
     const component = fixture.componentInstance;

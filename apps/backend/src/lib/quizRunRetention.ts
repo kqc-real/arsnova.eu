@@ -65,11 +65,11 @@ async function invalidate({ id, code }: Address) {
 
 // Durable denial comes before cache invalidation or destructive work. Lifting
 // an emergency cannot restart a finished room or revive any former proof.
-async function revoke(tx: Tx, id: string, erase: boolean) {
+async function revoke(tx: Tx, id: string, reason: 'BLOCK' | 'DELETE' | 'EXPIRE') {
   await tx.$executeRaw`
  UPDATE "Session" SET "accessRevokedAt"=coalesce("accessRevokedAt",timezone('UTC',clock_timestamp())),
- "runBlockedAt"=CASE WHEN ${erase} THEN "runBlockedAt" ELSE coalesce("runBlockedAt",timezone('UTC',clock_timestamp())) END,
- "deletionRequestedAt"=CASE WHEN ${erase} THEN coalesce("deletionRequestedAt",timezone('UTC',clock_timestamp())) ELSE "deletionRequestedAt" END,
+ "runBlockedAt"=CASE WHEN ${reason !== 'BLOCK'} THEN "runBlockedAt" ELSE coalesce("runBlockedAt",timezone('UTC',clock_timestamp())) END,
+ "deletionRequestedAt"=CASE WHEN ${reason === 'DELETE'} THEN coalesce("deletionRequestedAt",timezone('UTC',clock_timestamp())) ELSE "deletionRequestedAt" END,
  status='FINISHED',"hostEnded"=true,"qaOpen"=false,"quickFeedbackOpen"=false,
  "endedAt"=coalesce("endedAt",least("expiresAt",timezone('UTC',clock_timestamp()))),
  "currentQuestion"=NULL,"activeQuestionStartedAt"=NULL,"pausedFromStatus"=NULL
@@ -136,7 +136,7 @@ export async function protectQuizRun(input: AdminQuizRunProtectionInput, actor: 
       holdUntil = updated.until;
       // Force an older serializable deletion snapshot to retry after a competing hold.
       await tx.$executeRaw`UPDATE "Session" SET "statusChangedAt"="statusChangedAt" WHERE id=${id}`;
-    } else if (action === 'BLOCK') await revoke(tx, id, false);
+    } else if (action === 'BLOCK') await revoke(tx, id, 'BLOCK');
     else await tx.session.update({ where: { id }, data: { runBlockedAt: null } });
     await audit(tx, id, actor, action, reason, 'quizRunId' in input ? input.quizRunId : undefined);
     const state = await tx.session.findUniqueOrThrow({ where: { id } });
@@ -197,7 +197,7 @@ async function retainOnlyHeld(tx: Tx, id: string, held: string[]) {
   });
 }
 
-async function eraseScope(id: string, actor: string, offline = false) {
+async function eraseScope(id: string, actor: string, invalidated: boolean, offline = false) {
   return runSerializableSessionDeletion(async (tx) => {
     const scope = await locked(tx, id, offline);
     if (!scope || scope.held) return null;
@@ -207,13 +207,17 @@ async function eraseScope(id: string, actor: string, offline = false) {
       { due: boolean }[]
     >`SELECT status='FINISHED' AND "endedAt"+${SESSION_POST_PROCESSING_HOURS}*interval '1 hour'<=timezone('UTC',clock_timestamp()) AND NOT (("qaOpen" OR "quickFeedbackOpen") AND "expiresAt">timezone('UTC',clock_timestamp())) AS due FROM "Session" WHERE id=${id}`;
     const whole = manual || !!clock.due;
+    // A partial candidate may have become a whole-room purge since the
+    // initial read. Defer it until the worker has fenced that room.
+    if (whole && !invalidated) return null;
     const held = runs.filter((run) => run.held).map((run) => run.id);
     const remove = runs.filter(
       (run) => !run.held && (whole || (run.due && run.id !== room.quizRunId)),
     );
     if (!whole && !remove.length) return null;
     if (whole && held.length && !manual) {
-      await revoke(tx, id, true);
+      // Preserve the automatic retention policy when the last hold ends.
+      await revoke(tx, id, 'EXPIRE');
     }
     if (
       runs.some((r) => r.origin !== 'OWN') ||
@@ -280,7 +284,7 @@ export async function deleteBoundRoom(id: string, actor: string) {
         message: 'Ein aktiver Legal Hold verhindert die Löschung.',
       });
     if (!scope.room.deletionRequestedAt) {
-      await revoke(tx, id, true);
+      await revoke(tx, id, 'DELETE');
       await audit(tx, id, actor, 'REQUESTED');
     }
     return scope.room;
@@ -288,9 +292,8 @@ export async function deleteBoundRoom(id: string, actor: string) {
   if (!room) return null;
   try {
     await invalidate(room);
-    const result = await eraseScope(id, actor);
+    const result = await eraseScope(id, actor, true);
     if (!result) throw new TRPCError({ code: 'PRECONDITION_FAILED' });
-    await invalidate(room);
     return result;
   } catch (error) {
     await audit(prisma, id, actor, 'REVIEW');
@@ -306,20 +309,27 @@ export async function cleanupQuizRuns(offline = false) {
   for (;;) {
     const candidates = await prisma.$transaction(async (tx) => {
       await maintenance(tx, offline);
-      return tx.$queryRaw<Address[]>`
-     SELECT s.id,s.code FROM "Session" s WHERE s."quizRunContract"=1 AND s.id>${cursor}
+      return tx.$queryRaw<(Address & { whole: boolean })[]>`
+     SELECT s.id,s.code,c.whole FROM "Session" s
+     CROSS JOIN LATERAL (SELECT s."deletionRequestedAt" IS NOT NULL OR (
+       s.status='FINISHED' AND s."endedAt" IS NOT NULL
+       AND NOT ((s."qaOpen" OR s."quickFeedbackOpen") AND s."expiresAt">timezone('UTC',clock_timestamp()))
+       AND s."endedAt"+${SESSION_POST_PROCESSING_HOURS}*interval '1 hour'<=timezone('UTC',clock_timestamp())
+     ) AS whole) c
+     WHERE s."quizRunContract"=1 AND s.id>${cursor}
      AND (s."legalHoldUntil" IS NULL OR s."legalHoldUntil"<=timezone('UTC',clock_timestamp()))
-     AND ((s."deletionRequestedAt" IS NOT NULL AND NOT EXISTS (SELECT FROM "QuizRun" r WHERE r."sessionId"=s.id))
+     AND ((c.whole AND (s."deletionRequestedAt" IS NULL OR NOT EXISTS (SELECT FROM "QuizRun" r WHERE r."sessionId"=s.id)))
        OR EXISTS (SELECT FROM "QuizRun" r WHERE r."sessionId"=s.id
        AND (r."holdUntil" IS NULL OR r."holdUntil"<=timezone('UTC',clock_timestamp()))
-       AND (s."deletionRequestedAt" IS NOT NULL OR (s."quizRunId" IS DISTINCT FROM r.id AND r."endedAt"+${SESSION_POST_PROCESSING_HOURS}*interval '1 hour'<=timezone('UTC',clock_timestamp()))))
-       OR (s."deletionRequestedAt" IS NULL AND NOT ((s."qaOpen" OR s."quickFeedbackOpen") AND s."expiresAt">timezone('UTC',clock_timestamp())) AND s."endedAt"+${SESSION_POST_PROCESSING_HOURS}*interval '1 hour'<=timezone('UTC',clock_timestamp())))
+       AND (c.whole OR (s."quizRunId" IS DISTINCT FROM r.id AND r."endedAt"+${SESSION_POST_PROCESSING_HOURS}*interval '1 hour'<=timezone('UTC',clock_timestamp())))))
      ORDER BY s.id LIMIT 200`;
     });
     for (const room of candidates) {
       try {
-        const result = await eraseScope(room.id, 'system', offline);
-        if (result?.whole) await invalidate(room);
+        // As in the ordinary cleanup worker, establish every runtime fence
+        // before removing the durable retry target. Partial sweeps keep B live.
+        if (room.whole) await invalidate(room);
+        const result = await eraseScope(room.id, 'system', room.whole, offline);
         count += result?.count ?? 0;
       } catch {
         // A room requiring manual review must not starve unrelated rooms.

@@ -47,7 +47,7 @@ export async function lab(run, { initialize = true, ...options } = {}) {
   );
 }
 
-export function sweep(offline = false) {
+export function sweep(offline = false, { expired = false, failInvalidation = false } = {}) {
   const { DATABASE_URL, REDIS_URL } = process.env;
   assert.match(DATABASE_URL, /^postgresql:\/\/postgres@127\.0\.0\.1:\d+\/phase0a$/);
   assert.match(REDIS_URL, /^redis:\/\/127\.0\.0\.1:\d+$/);
@@ -56,6 +56,16 @@ export function sweep(offline = false) {
     [
       '-e',
       `
+ // In this short-lived worker only, simulate the deadline and a lost runtime fence.
+ if (${expired}) {
+   const key = require.resolve('@arsnova/shared-types');
+   const original = require(key);
+   require.cache[key].exports = { ...original, SESSION_POST_PROCESSING_HOURS: 0 };
+ }
+ if (${failInvalidation}) {
+   const purge = require('./apps/backend/dist/lib/sessionPurgeInvalidation.js');
+   purge.publishSessionPurgeInvalidation = async () => { throw new Error('test fence unavailable') };
+ }
  require('./apps/backend/dist/lib/quizRunRetention.js').cleanupQuizRuns(${offline}).then(n=>{console.log('purged='+n);process.exit(0)},e=>{console.error(e.code,e.message.slice(0,340));process.exit(1)})`,
     ],
     {
@@ -78,13 +88,13 @@ export const measure = (room, action) => ({
   ...(['HOLD', 'RELEASE_HOLD'].includes(action) ? { quizRunId: room.quizRunId } : {}),
   ...(action === 'HOLD' ? { holdDays: 2 } : {}),
 });
-export async function prepare({ client }, eligible = true) {
+export async function prepare({ client }, eligible = true, withChannel = true) {
   const source = copy(),
     A = await start(client(0), source);
   assert.ok(A.quizRunId);
   const host = client(0, A.hostToken),
     user = await join(client(1), A.code);
-  await openQa(host, A.code);
+  if (withChannel) await openQa(host, A.code);
   const p = client(1, null, user.rejoinToken);
   await enter(p, A, user);
   await next(host, A);

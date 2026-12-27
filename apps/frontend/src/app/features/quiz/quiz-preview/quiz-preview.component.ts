@@ -1255,13 +1255,17 @@ export class QuizPreviewComponent implements OnDestroy {
     const saved = this.workspace.save();
     const submitted = this.displayedQuestion();
     const timer = this.inlineQuizDefaultTimerDraft();
+    const questionTimer = this.inlineQuestionTimerDraft();
+    const skipReading = this.inlineSkipReadingPhaseDraft();
     if (saved instanceof Promise)
       return saved.then((ok) => {
         if (
           !ok ||
           this.destroyRef.destroyed ||
           submitted !== this.displayedQuestion() ||
-          timer !== this.inlineQuizDefaultTimerDraft()
+          timer !== this.inlineQuizDefaultTimerDraft() ||
+          questionTimer !== this.inlineQuestionTimerDraft() ||
+          skipReading !== this.inlineSkipReadingPhaseDraft()
         )
           return false;
         this.resetInlineEditState();

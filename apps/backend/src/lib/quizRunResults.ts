@@ -185,7 +185,6 @@ export async function resultForRun(
               participant: {
                 select: {
                   id: true,
-                  timerAccommodation: true,
                   teamId: true,
                   team: { select: { name: true, color: true } },
                   nickname: true,

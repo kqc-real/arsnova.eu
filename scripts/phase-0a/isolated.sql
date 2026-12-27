@@ -65,7 +65,7 @@ END $$;
 -- ordinary changes continue to use the immutable binding trigger.
 CREATE OR REPLACE FUNCTION phase0a_detach() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
- IF phase0a_maintenance() AND OLD."deletionRequestedAt" IS NOT NULL AND NEW."quizId" IS NULL THEN
+ IF phase0a_maintenance() AND OLD."accessRevokedAt" IS NOT NULL AND OLD."hostEnded" AND NEW."quizId" IS NULL THEN
    NEW."quizRunId":=NULL;
  END IF;
  RETURN NEW;
