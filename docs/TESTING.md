@@ -180,6 +180,29 @@ Die [Übergabe](implementation/PHASE-0A-UEBERGABE.md) nennt Reihenfolge, Version
 
 Für [T50](implementation/phase-0b/0b.6-export-und-fristen.md#laborprotokoll-f2) nach einem Wechsel von einem Verlagslauf ohne Aufbewahrung zum eigenen Quiz auf beiden Apps die frühere Freitextanalyse erneut zustellen. `results.mjs` prüft Ablehnung und leeren Redis-Ergebnisspeicher vor der gültigen Folgeanalyse. `publisher-start-smoke.mjs` prüft bei beiden Verlagen die gespeicherte Wortauswahl und die tatsächlich sichtbaren Begriffe im Rückblick eines frisch geöffneten Presenters auf jeder App.
 
+<a id="abschluss-0b"></a>
+
+**0b.7 · Integration.** [Prüfprotokoll und Grenzen](implementation/phase-0b/0b.7-abnahme-und-pilot.md). Nur auf einem isolierten Docker-Host mit lokalen Images für PostgreSQL 16 Alpine, Redis 7.4 Alpine, Nginx 1.28 Alpine und dem kompatiblen Vorläufer aus F2 ausführen. Die Skripte erzeugen eigene Zufallsports auf Loopback. Keine Zieladresse, Produktivkonfiguration oder echten Daten übergeben. Aus dem Repository-Stamm mit installiertem Playwright-Chromium und gebautem Shared-Paket starten. Für eine lokal neu gebaute F2-Vorversion die geprüfte unveränderliche Image-ID als `PUBLISHER_PREVIOUS_ID` angeben. Ohne diese Angabe prüft der Lauf die im [Protokoll](implementation/phase-0b/0b.7-abnahme-und-pilot.md#stufe-1) angegebene ID.
+
+```bash
+set -e
+mkdir -p tmp
+export PUBLISHER_TEST_IMAGE=arsnova-0b7:dual PUBLISHER_TEST_METADATA=tmp/b7-image.json PUBLISHER_DUAL=1
+sed 's/^RUN npm run build:localize/RUN NG_BUILD_MAX_WORKERS=2 GOMAXPROCS=2 npm run build:localize/' Dockerfile |
+  docker build -f - --progress=plain --tag "$PUBLISHER_TEST_IMAGE" --metadata-file "$PUBLISHER_TEST_METADATA" .
+for task in access drafts publications starts results integration; do
+  node "scripts/phase-0b/$task.mjs"
+done
+for task in access editor book start rights feedback; do
+  node "apps/frontend/scripts/publisher-$task-smoke.mjs"
+done
+PUBLISHER_POOL_TIMES=1 node scripts/phase-0b/load.mjs
+PUBLISHER_POOL_TIMES=1 node scripts/phase-0b/load.mjs --starts-first
+node --test scripts/phase-0a/handover.test.mjs scripts/phase-0b/acceptance.test.mjs
+```
+
+Der Lastlauf braucht den Rechner für sich. Die Poolinstrumentierung misst ausschließlich die Dauer bis zur Zuteilung einer Verbindung einschließlich eines möglichen Neuaufbaus. `--reconnect-only` und `--waves-only` helfen bei der Fehlersuche. Für den Gesamtbeleg beide Teile ausführen und mit `--starts-first` die Reihenfolge der Vergleichswellen umkehren. Die sieben 0a-Proben oben in eigenen leeren PostgreSQL-/Redis-Paaren mit lokalem Produktionsbuild wiederholen. Die Testschalter für Replikate, Uhr und Bereinigung bleiben auf das Labor beschränkt. Keine Aussage über die reale Auslieferung oder die [Kapazität für 100 Klassen](implementation/phase-0b/0b.8-kapazitaetsnachweis.md).
+
 1. **[Zwei Testverlage im Labor](implementation/PHASE-0B-IMPLEMENTATION-PLAN.md#testverlage).** Identischer Image-Digest auf derselben Architektur, getrennte Dienste und synthetische Daten. Ab 0b.1 erweitern, in 0b.7 vollständig durchführen und vor der ersten Auslieferung in 0c.5 automatisiert wiederholen. Last-, Ausfall- und Restore-Versuche bleiben im isolierten Labor.
 2. **[ARM64 und AMD64](implementation/PHASE-0B-IMPLEMENTATION-PLAN.md#release-architekturen).** Je Server das native Image desselben Commits aus demselben CI-Lauf prüfen. Nur das Testsystem aktualisieren und zurücksetzen. Die vorübergehende Abweichung und die Rückkehr zum gemeinsamen Release protokollieren. Auf arsnova.eu nur reguläre Funktionsprüfungen und vorhandene Betriebsdaten nutzen.
 

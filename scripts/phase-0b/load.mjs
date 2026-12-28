@@ -251,7 +251,8 @@ await withPublishers(
     if (!process.argv.includes('--waves-only')) await reconnect(b.apps, book);
     if (!process.argv.includes('--reconnect-only')) {
       const passed = [];
-      for (const count of [0, 4, 4, 0]) passed.push(await wave(b.apps, book, count));
+      const counts = process.argv.includes('--starts-first') ? [4, 0, 0, 4] : [0, 4, 4, 0];
+      for (const count of counts) passed.push(await wave(b.apps, book, count));
       assert.ok(passed.every(Boolean), 'Lastgrenzen überschritten');
     }
   },
