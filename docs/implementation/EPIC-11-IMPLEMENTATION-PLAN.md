@@ -301,6 +301,8 @@ Bei der Erstveröffentlichung die Linkaktivierung separat autorisieren. Spätere
 
 [0b.2](phase-0b/0b.2-entwuerfe-und-revisionen.md) liefert den Entwurf mit einer eigenen, eindeutigen `sourceQuizId` für das V2-Dokument. [0b.4](phase-0b/0b.4-veroeffentlichung-und-link.md) ergänzt Veröffentlichung, Archiv und Startschutz. Die stabile Kennung `publicLinkSlug` aus dem Zielmodell liegt als `PublisherBookLink.slug` mit ursprünglicher Domain und Sprache in einer eigenen Tabelle. Beim Löschen bleibt diese Reservierung ohne Quizbezug erhalten.
 
+Entwürfe lassen sich auch speichern, wenn alle Fragen deaktiviert sind. Veröffentlichung und Wiederveröffentlichung setzen mindestens eine aktive Frage in der jeweiligen Quelle voraus. Ein Wechsel des Startschutzes im Instanzprofil sperrt in derselben Transaktion alle freigegebenen Links und erhöht nur deren Richtlinienrevision. Eine Rücknahme des Profils erteilt keine Freigabe. Ein Wechsel der Marke allein erhält den Freigabestand.
+
 - `id`
 - `workspaceId`
 - `publishedVersionId` (bis zur ersten Veröffentlichung leer)
