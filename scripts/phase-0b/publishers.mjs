@@ -211,9 +211,9 @@ export async function withPublishers(test) {
     await test(a, b, () => docker(['stop', a.redis]));
   } catch (error) {
     // tRPC-Fehler können HTTP-Metadaten enthalten. Nur den Fehlercode übernehmen.
-    if (error?.name === 'TRPCClientError')
-      throw new Error('Laboraufruf fehlgeschlagen: ' + (error.data?.code ?? 'Transport'));
-    throw error;
+    if (error?.name !== 'TRPCClientError') throw error;
+    console.error('Laboraufruf fehlgeschlagen: ' + (error.data?.code ?? 'Transport'));
+    process.exitCode = 1;
   } finally {
     const failures = [];
     for (const id of containers.reverse()) {
