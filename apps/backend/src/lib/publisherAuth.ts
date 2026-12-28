@@ -6,7 +6,7 @@ import { PUBLISHER_TOKEN_HEADER, PublisherTokenSchema } from '@arsnova/shared-ty
 import { prisma } from '../db';
 import { getRedis } from '../redis';
 import { checkSharedSecretLoginAttempt } from './adminLoginProtection';
-import { activePublisherProfile } from './publisherProfile';
+import { activePublisherProfile, currentPublisherProfile } from './publisherProfile';
 
 const sessionRecord = z.strictObject({
   accountId: z.uuid(),
@@ -115,10 +115,10 @@ export async function loginPublisher(username: string, password: string) {
   return { token, expiresAt };
 }
 
-export async function authenticatePublisher(req?: IncomingMessage) {
+export async function authenticatePublisherSession(req?: IncomingMessage) {
   const token = PublisherTokenSchema.safeParse(req?.headers[PUBLISHER_TOKEN_HEADER]);
   if (!token.success) throw denied();
-  const profile = await activePublisherProfile(prisma);
+  const profile = await currentPublisherProfile(prisma);
   const key = sessionKey(profile.domain, token.data);
   const raw = await redisOperation(() => getRedis().get(key));
   if (!raw) throw denied();
@@ -136,7 +136,7 @@ export async function authenticatePublisher(req?: IncomingMessage) {
   if (!account) throw denied();
   return { account, profile, key, expiresAt: session.expiresAt };
 }
-export type PublisherContext = Awaited<ReturnType<typeof authenticatePublisher>>;
+export type PublisherContext = Awaited<ReturnType<typeof authenticatePublisherSession>>;
 
 export async function logoutPublisher(ctx: PublisherContext) {
   await redisOperation(() => getRedis().del(ctx.key));

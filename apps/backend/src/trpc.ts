@@ -3,7 +3,8 @@
  */
 import { initTRPC, TRPCError } from '@trpc/server';
 import type { IncomingMessage } from 'node:http';
-import { authenticatePublisher } from './lib/publisherAuth';
+import { authenticatePublisherSession } from './lib/publisherAuth';
+import { requireEditorialAccess } from './lib/publisherProfile';
 import { extractAdminToken, isAdminSessionTokenValid } from './lib/adminAuth';
 import {
   consumeDiagnosticAuthFailure,
@@ -177,9 +178,15 @@ export const mergeRouters = t.mergeRouters;
 /** Öffentliche Procedure (kein Auth nötig) */
 export const publicProcedure = telemetryProcedure;
 
-export const publisherProcedure = telemetryProcedure.use(async ({ ctx, next }) => {
-  const publisher = await authenticatePublisher(ctx.req);
+/** Nur für die eigene Abmeldung. Redaktionsaktionen verwenden publisherProcedure. */
+export const publisherSessionProcedure = telemetryProcedure.use(async ({ ctx, next }) => {
+  const publisher = await authenticatePublisherSession(ctx.req);
   return next({ ctx: { ...ctx, publisher } });
+});
+
+export const publisherProcedure = publisherSessionProcedure.use(({ ctx, next }) => {
+  requireEditorialAccess(ctx.publisher.profile);
+  return next();
 });
 
 /**

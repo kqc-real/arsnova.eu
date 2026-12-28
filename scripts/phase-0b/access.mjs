@@ -8,13 +8,28 @@ const editor = { role: 'EDITOR', grants: ['EXPORT_QUIZ'] };
 await withPublishers(async (a, b, stopRedis) => {
   const [one, two] = a.apps;
   const [other] = b.apps;
-  const users = Array.from({ length: 8 }, (_, i) =>
-    a.provision(i, i === 0 ? 'ADMIN' : i === 1 ? 'EDITOR' : 'READER'),
-  );
+  const initialRoles = ['ADMIN', 'EDITOR', ...Array(6).fill('READER')];
+  const users = initialRoles.map((role, i) => a.provision(i, role));
   const [owner, second, reader] = users;
   const separate = a.provision(8, 'ADMIN', 'Separat');
   const foreign = b.provision(0, 'ADMIN');
   const { workspaceId } = owner;
+  for (const [index, user] of users.entries()) {
+    const { token } = await one.api().login.mutate(user.login);
+    const session = two.api(token);
+    const identity = await session.whoami.query();
+    assert.equal(identity.accountId, user.accountId);
+    assert.deepEqual(
+      identity.workspaces.map(({ workspaceId, name, role }) => ({ workspaceId, name, role })),
+      [{ workspaceId, name: 'Team', role: initialRoles[index] }],
+    );
+    assert.deepEqual(await session.logout.mutate(), { loggedOut: true });
+    await denied(one.api(token).whoami.query(), 'UNAUTHORIZED');
+  }
+  console.log(
+    'OK · sieben Erstkonten und Zusatzkonto einzeln auf App 1 angemeldet, auf App 2 geprüft und abgemeldet',
+  );
+
   const { token } = await one.api().login.mutate(owner.login);
   const { token: external } = await other.api().login.mutate(foreign.login);
   const admin = two.api(token);
@@ -43,9 +58,7 @@ await withPublishers(async (a, b, stopRedis) => {
   assert.equal((await isolated.whoami.query()).workspaces.length, 2);
   await admin.changeMembership.mutate({ workspaceId, accountId: separate.accountId, rights: null });
   assert.equal((await isolated.whoami.query()).workspaces.length, 1);
-  console.log(
-    'OK · sieben Konten und Ergänzung, getrennte Dienste, fremde Nachweise und IDs gesperrt',
-  );
+  console.log('OK · getrennte Dienste, fremde Nachweise und IDs gesperrt');
 
   for (const patch of [
     { schemaVersion: 2 },
@@ -64,6 +77,9 @@ await withPublishers(async (a, b, stopRedis) => {
   assert.equal((await other.api(external).whoami.query()).profileVersion, 1);
   a.operate({ operation: 'activate', profile: a.profile });
   for (const app of a.apps) assert.equal((await app.api(token).whoami.query()).profileVersion, 1);
+  // Zwei Sitzungen derselben Person. Die erste bleibt als Kontrolle angemeldet.
+  const toRevoke = await two.api().login.mutate(owner.login);
+  assert.equal((await one.api(toRevoke.token).whoami.query()).accountId, owner.accountId);
   a.operate({
     operation: 'activate',
     profile: {
@@ -74,8 +90,16 @@ await withPublishers(async (a, b, stopRedis) => {
   });
   await denied(admin.whoami.query(), 'FORBIDDEN');
   await denied(one.api().login.mutate(owner.login), 'FORBIDDEN');
+  await denied(one.api(toRevoke.token).members.query({ workspaceId }), 'FORBIDDEN');
+  await denied(one.api(external).logout.mutate(), 'UNAUTHORIZED');
+  assert.deepEqual(await one.api(toRevoke.token).logout.mutate(), { loggedOut: true });
   a.operate({ operation: 'activate', profile: a.profile });
-  console.log('OK · ungültige Aktivierung, Wechsel und Rücknahme');
+  await denied(two.api(toRevoke.token).whoami.query(), 'UNAUTHORIZED');
+  assert.equal((await admin.whoami.query()).accountId, owner.accountId);
+  assert.equal((await other.api(external).whoami.query()).accountId, foreign.accountId);
+  console.log(
+    'OK · Profilwechsel und Rücknahme, nur die ausdrücklich abgemeldete Sitzung bleibt ungültig',
+  );
 
   const readerSession = await two.api().login.mutate(reader.login);
   const readerB = two.api(readerSession.token);
@@ -149,13 +173,15 @@ await withPublishers(async (a, b, stopRedis) => {
   await winner.members.query({ workspaceId });
   console.log('OK · T68 Übergabe, konkurrierender Entzug, Kontosperre und Bereichssperre');
 
+  // Erfolgreiche Anmeldungen verbrauchen ebenfalls einen Versuch.
+  const limited = a.provision(9, 'READER', 'Separat');
   for (let n = 0; n < 10; n++) {
     await denied(
-      a.apps[n % 2].api().login.mutate({ username: users[3].login.username, password: 'invalid' }),
+      a.apps[n % 2].api().login.mutate({ username: limited.login.username, password: 'invalid' }),
       'UNAUTHORIZED',
     );
   }
-  await denied(one.api().login.mutate(users[3].login), 'TOO_MANY_REQUESTS');
+  await denied(one.api().login.mutate(limited.login), 'TOO_MANY_REQUESTS');
   const expiring = await two.api().login.mutate(users[4].login);
   await one.api(expiring.token).whoami.query();
   await a.expire(expiring.token);
@@ -165,6 +191,7 @@ await withPublishers(async (a, b, stopRedis) => {
   );
   stopRedis();
   await denied(winner.whoami.query(), 'SERVICE_UNAVAILABLE');
+  await denied(winner.logout.mutate(), 'SERVICE_UNAVAILABLE');
   await other.api(external).whoami.query();
   console.log('OK · Redis-Ausfall sperrt nur den betroffenen Verlag');
 });

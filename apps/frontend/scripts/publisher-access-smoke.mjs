@@ -129,15 +129,31 @@ async function visit(browser, publisher, locale) {
       await page.evaluate(() => {
         document.documentElement.style.zoom = '';
       });
+      // Das Profil wird gesperrt, während die Redaktion noch geöffnet ist.
+      publisher.operate({
+        operation: 'activate',
+        profile: {
+          ...publisher.profile,
+          version: 2,
+          features: { ...publisher.profile.features, editorialAccess: false },
+        },
+      });
     }
+    const logout = page.waitForResponse('**/trpc/publisher.logout*');
     await root.locator('button').last().press('Enter');
+    assert.equal((await logout).status(), 200);
     await submit.waitFor();
     await page.waitForFunction(
       () => !document.querySelector('app-publisher button[type=submit]')?.disabled,
     );
     await focused(page);
+    assert.equal(await alert.count(), 0);
+    if (locale === 'de') {
+      publisher.operate({ operation: 'activate', profile: publisher.profile });
+    }
     await page.reload();
     await user.waitFor();
+    assert.equal(await alert.count(), 0);
     for (const [index, account] of [
       [1, reader],
       [2, editor],

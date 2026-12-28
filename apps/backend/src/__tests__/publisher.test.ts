@@ -20,7 +20,7 @@ const db = vi.hoisted(() => ({
 vi.mock('../db', () => ({ prisma: db }));
 vi.mock('../redis', () => ({ getRedis: () => redis }));
 import { publisherRouter } from '../routers/publisher';
-import { hashPublisherPassword, authenticatePublisher } from '../lib/publisherAuth';
+import { hashPublisherPassword, authenticatePublisherSession } from '../lib/publisherAuth';
 import { activatePublisherProfile } from '../lib/publisherProfile';
 import { requirePublisherAction } from '../lib/publisherAccess';
 import { prisma } from '../db';
@@ -164,6 +164,67 @@ describe('Publisher · 0b.1', () => {
       expect(redis.del).not.toHaveBeenCalled();
     },
   );
+  describe('Profilsperre', () => {
+    beforeEach(() => {
+      db.publisherProfile.findUnique.mockResolvedValue({
+        version: 1,
+        configuration: {
+          ...profile,
+          features: { ...profile.features, editorialAccess: false },
+        },
+      });
+    });
+
+    it('erlaubt nur die ausdrückliche Abmeldung der eigenen gültigen Sitzung', async () => {
+      await expect(caller.login(login)).rejects.toMatchObject({ code: 'FORBIDDEN' });
+      await expect(caller.whoami()).rejects.toMatchObject({ code: 'FORBIDDEN' });
+      await expect(caller.members({ workspaceId })).rejects.toMatchObject({ code: 'FORBIDDEN' });
+      await expect(caller.changeMembership(change)).rejects.toMatchObject({ code: 'FORBIDDEN' });
+      await expect(caller.transferAdministration(transfer)).rejects.toMatchObject({
+        code: 'FORBIDDEN',
+      });
+      expect(db.$transaction).not.toHaveBeenCalled();
+      expect(redis.del).not.toHaveBeenCalled();
+      await expect(caller.logout()).resolves.toEqual({ loggedOut: true });
+      expect(redis.del).toHaveBeenCalledTimes(1);
+      expect(redis.del).toHaveBeenCalledWith(redis.get.mock.lastCall![0]);
+    });
+
+    it('prüft vor dem Widerruf weiter Domain, Token, Ablauf und Konto', async () => {
+      vi.stubEnv('PUBLIC_FRONTEND_URL', 'https://b.example.test');
+      await expect(caller.logout()).rejects.toMatchObject({ code: 'FORBIDDEN' });
+      vi.stubEnv('PUBLIC_FRONTEND_URL', 'https://a.example.test');
+      await expect(publisherRouter.createCaller({}).logout()).rejects.toMatchObject({
+        code: 'UNAUTHORIZED',
+      });
+      expect(redis.get).not.toHaveBeenCalled();
+      redis.get.mockResolvedValueOnce(null);
+      await expect(caller.logout()).rejects.toMatchObject({ code: 'UNAUTHORIZED' });
+
+      const expired = {
+        accountId: account.id,
+        credentialVersion: 1,
+        expiresAt: new Date(0).toISOString(),
+      };
+      redis.get.mockResolvedValueOnce(JSON.stringify(expired));
+      await expect(caller.logout()).rejects.toMatchObject({ code: 'UNAUTHORIZED' });
+      expect(db.publisherAccount.findFirst).not.toHaveBeenCalled();
+
+      db.publisherAccount.findFirst.mockResolvedValue(null);
+      await expect(caller.logout()).rejects.toMatchObject({ code: 'UNAUTHORIZED' });
+      expect(db.publisherAccount.findFirst).toHaveBeenCalledTimes(1);
+      expect(redis.del).not.toHaveBeenCalled();
+    });
+
+    it('bestätigt die Abmeldung bei Redis-Lese- oder Löschfehlern nicht', async () => {
+      redis.get.mockRejectedValueOnce(new Error('offline'));
+      await expect(caller.logout()).rejects.toMatchObject({ code: 'SERVICE_UNAVAILABLE' });
+      expect(redis.del).not.toHaveBeenCalled();
+      redis.del.mockRejectedValueOnce(new Error('offline'));
+      await expect(caller.logout()).rejects.toMatchObject({ code: 'SERVICE_UNAVAILABLE' });
+      expect(redis.del).toHaveBeenCalledTimes(1);
+    });
+  });
   trpcDodIt(
     {
       procedure: 'publisher.whoami',
@@ -308,7 +369,7 @@ describe('Publisher · 0b.1', () => {
     },
   );
   it('T76 prüft auf Serverseite alle optionalen Aktionen unabhängig', async () => {
-    const context = await authenticatePublisher(req);
+    const context = await authenticatePublisherSession(req);
     for (const grant of PublisherGrantSchema.options) {
       db.publisherMembership.findFirst.mockResolvedValue({
         ...membership,

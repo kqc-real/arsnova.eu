@@ -9,7 +9,7 @@ import {
   PublisherWhoAmISchema,
   PublisherWorkspaceInputSchema,
 } from '@arsnova/shared-types';
-import { publicProcedure, publisherProcedure, router } from '../trpc';
+import { publicProcedure, publisherProcedure, publisherSessionProcedure, router } from '../trpc';
 import { loginPublisher, logoutPublisher } from '../lib/publisherAuth';
 import {
   changePublisherMembership,
@@ -22,7 +22,7 @@ export const publisherRouter = router({
     .input(PublisherLoginSchema)
     .output(PublisherSessionSchema)
     .mutation(({ input }) => loginPublisher(input.username, input.password)),
-  logout: publisherProcedure
+  logout: publisherSessionProcedure
     .output(PublisherLogoutSchema)
     .mutation(({ ctx }) => logoutPublisher(ctx.publisher)),
   whoami: publisherProcedure

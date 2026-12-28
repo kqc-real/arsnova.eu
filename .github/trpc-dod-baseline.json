@@ -334,7 +334,7 @@
     },
     "publisher.logout": {
       "kind": "mutation",
-      "fingerprint": "sha256:9d21014805259bcec27428c94cc5a0373cb03ce2d4cdf16a8d97e206f6e4897a",
+      "fingerprint": "sha256:086f02023513db5c6b276ed15a4e7a91c19e15b0788a0939d215482e83deb764",
       "missing": []
     },
     "publisher.members": {

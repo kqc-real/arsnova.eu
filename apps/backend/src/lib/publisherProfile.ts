@@ -18,18 +18,24 @@ function matchesInstance(profile: PublisherProfile) {
   return primary === 'https://' + profile.domain || primary === 'https://' + profile.domain + '/';
 }
 
-export async function activePublisherProfile(db: Prisma.TransactionClient) {
+export async function currentPublisherProfile(db: Prisma.TransactionClient) {
   const row = await db.publisherProfile.findUnique({ where: { activeSlot: true } });
   const parsed = PublisherProfileSchema.safeParse(row?.configuration);
-  if (
-    !parsed.success ||
-    row?.version !== parsed.data.version ||
-    !parsed.data.features.editorialAccess ||
-    !matchesInstance(parsed.data)
-  ) {
+  if (!parsed.success || row?.version !== parsed.data.version || !matchesInstance(parsed.data)) {
     throw new TRPCError({ code: 'FORBIDDEN', message: 'Publisher access inactive' });
   }
   return parsed.data;
+}
+
+export function requireEditorialAccess(profile: PublisherProfile) {
+  if (!profile.features.editorialAccess) {
+    throw new TRPCError({ code: 'FORBIDDEN', message: 'Publisher access inactive' });
+  }
+  return profile;
+}
+
+export async function activePublisherProfile(db: Prisma.TransactionClient) {
+  return requireEditorialAccess(await currentPublisherProfile(db));
 }
 
 export async function activatePublisherProfile(input: unknown) {
