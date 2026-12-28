@@ -17,6 +17,39 @@ import {
 import { reconcile } from './reconcile.mjs';
 
 const settings = { defaultTimer: null, readingPhaseEnabled: false, enableLearningDebrief: true };
+function compareObjectives(instance, book, room) {
+  const publication = book.binding(room).publishedVersionId;
+  const document = JSON.parse(
+    instance.sql(`SELECT document FROM "PublisherPublication" WHERE id='${publication}'`),
+  );
+  const expected = document.quiz.learningObjectives.objectives
+    .flatMap((objective) => [
+      ...(objective.scope.sourceQuestionIds ?? []).map((id) => [objective.id, 'TASK', id]),
+      ...(objective.origin.derivedFromSourceQuestionIds ?? []).map((id) => [
+        objective.id,
+        'DERIVATION',
+        id,
+      ]),
+    ])
+    .sort();
+  const actual = JSON.parse(
+    instance.sql(`SELECT coalesce(json_agg(json_build_array(o."objectiveId",r.kind,q."sourceQuestionId")),'[]')
+    FROM "QuizLearningObjectiveReference" r
+    JOIN "QuizLearningObjective" o ON o.id=r."objectiveRowId"
+    JOIN "Question" q ON q.id=r."questionId"
+    WHERE o."bundleQuizId"='${room.quizId}' AND q."quizId"=o."bundleQuizId"`),
+  );
+  assert.equal(expected.length, 4);
+  const verify = (rows) => assert.deepEqual(rows.slice().sort(), expected);
+  verify(actual);
+  const wrong = structuredClone(actual);
+  wrong[0][2] = document.quiz.questions.find(
+    (q) => !expected.some((row) => row[2] === q.sourceQuestionId),
+  ).sourceQuestionId;
+  assert.ok(wrong[0][2]);
+  assert.throws(() => verify(wrong), assert.AssertionError);
+}
+
 async function revisions(instance, book) {
   const [a, b] = instance.apps;
   const user = instance.provision(2, 'EDITOR');
@@ -59,12 +92,7 @@ async function revisions(instance, book) {
       `SELECT string_agg("sourceQuestionId"::text,',' ORDER BY "order") FROM "Question" WHERE "quizId"='${room.quizId}'`,
     );
     assert.equal(ids, book.binding(room).options.selection.join(','));
-    assert.equal(
-      instance.sql(
-        `SELECT count(*) FROM "QuizLearningObjectiveReference" l JOIN "Question" q ON q.id=l."questionId" WHERE q."quizId"='${room.quizId}'`,
-      ),
-      '4',
-    );
+    compareObjectives(instance, book, room);
     await reject(b.api(room.hostToken).getQuiz.query(book.target), 'UNAUTHORIZED');
   }
   assert.deepEqual(
@@ -203,6 +231,7 @@ async function independence(a, b, first, second, source) {
     { resumeAfterClose: { teacher: true, participant: false } },
     { resumeAfterClose: { teacher: false, participant: true } },
     { results: { retention: '24H', laterExport: true } },
+    { results: { retention: '24H', laterExport: false } },
     { features: { editorialAccess: true, peerInstruction: false } },
     { creation: 'LOCAL_AND_EDITORIAL' },
     { startProtection: 'OPEN' },
@@ -228,7 +257,30 @@ async function independence(a, b, first, second, source) {
     assert.equal(after.profileVersion, nextProfile.version);
     for (const key of Object.keys(after.rules))
       assert.deepEqual(after.rules[key], nextProfile[key]);
-    first.activate(a.profile);
+    if (delta.results?.laterExport === false) {
+      const room = await startQuestion(a, first, 3);
+      const person = await cast(a, room, 0);
+      await finish(classroom(a.apps[0], room.hostToken), room);
+      const check = async () => {
+        for (const app of a.apps) {
+          const host = classroom(app, room.hostToken);
+          await reject(host.session.getExportData.query(ref(room)), 'FORBIDDEN');
+          await reject(host.session.getSessionExportPdf.query(ref(room)), 'FORBIDDEN');
+          const score = await classroom(
+            app,
+            null,
+            person.rejoinToken,
+          ).session.getPersonalResult.query(member(room, person));
+          assert.ok(Number.isFinite(score.totalScore));
+        }
+      };
+      await check();
+      first.activate(a.profile);
+      await check();
+      console.log(
+        'OK 24H ohne späteren Export, Ergebnis bleibt vor und nach Rücknahme auf beiden Apps verfügbar',
+      );
+    } else first.activate(a.profile);
     if (delta.startProtection) {
       await first.configure({ mode: 'PASSWORD', secret: first.secret });
       await first.enable();

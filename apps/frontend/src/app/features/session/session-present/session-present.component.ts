@@ -397,10 +397,10 @@ export class SessionPresentComponent implements OnInit, OnDestroy {
   private readonly presenterLeaderboardScope = computed(() => {
     const session = this.session();
     if (session?.status === 'FINISHED' && session.finishProjection !== 'idle') {
-      return `${session.id}:finished`;
+      return `${session.id}:${session.quizRunId ?? ''}:finished`;
     }
     if (session?.status === 'RESULTS' && session.showLeaderboard !== false) {
-      return `${session.id}:results:${session.currentQuestion}:${session.currentRound ?? 1}`;
+      return `${session.id}:${session.quizRunId ?? ''}:results:${session.currentQuestion}:${session.currentRound ?? 1}`;
     }
     return null;
   });
@@ -3249,7 +3249,8 @@ export class SessionPresentComponent implements OnInit, OnDestroy {
   private applyPresenterSession(next: SessionInfoDTO): void {
     const previous = this.session();
     this.session.set(next);
-    if (previous?.quizRunId === next.quizRunId) return;
+    if (previous?.quizRunId === next.quizRunId && previous?.id === next.id) return;
+    this.resetPresenterLeaderboards(this.presenterLeaderboardScope());
     this.presentHostQuestionRefreshEpoch++;
     this.currentQuestionSub?.unsubscribe();
     this.currentQuestionSub = null;
@@ -3284,7 +3285,7 @@ export class SessionPresentComponent implements OnInit, OnDestroy {
           this.sessionDeadline.isExpired() &&
           session.sessionLifecycleRevision === this.sessionDeadline.currentRevision()
         ) {
-          this.session.set({
+          this.applyPresenterSession({
             ...session,
             status: 'FINISHED',
             currentQuestion: null,
@@ -3411,36 +3412,34 @@ export class SessionPresentComponent implements OnInit, OnDestroy {
     void this.loadPresenterLeaderboards();
   }
 
+  private resetPresenterLeaderboards(scope: string | null): void {
+    this.leaderboardScope = scope;
+    this.leaderboardRefresh = null;
+    this.finishBoardsResolved.set(false);
+    this.personalLeaderboard.set([]);
+    this.teamLeaderboard.set([]);
+    this.syncBoardPageTimer();
+  }
+
   private async loadPresenterLeaderboards(): Promise<void> {
     if (this.destroyRef.destroyed) return;
     const scope = this.presenterLeaderboardScope();
-    if (scope !== this.leaderboardScope) {
-      this.leaderboardScope = scope;
-      this.leaderboardRefresh = null;
-      this.finishBoardsResolved.set(false);
-      this.personalLeaderboard.set([]);
-      this.teamLeaderboard.set([]);
-      this.syncBoardPageTimer();
-    }
+    if (scope !== this.leaderboardScope) this.resetPresenterLeaderboards(scope);
     if (scope === null) return;
     if (this.leaderboardRefresh) return this.leaderboardRefresh;
 
     const code = this.code.toUpperCase();
     const anonymousClientId = getAnonymousClientId();
     const signal = AbortSignal.timeout(10_000);
+    const run = runRequest(this.session());
     const isCurrent = () =>
       !this.destroyRef.destroyed &&
+      this.session()?.quizRunId === run.quizRunId &&
       this.leaderboardRefresh === refresh &&
       this.presenterLeaderboardScope() === scope;
     const refresh = Promise.all([
-      trpc.session.getLeaderboard.query(
-        { ...runRequest(this.session()), code, anonymousClientId },
-        { signal },
-      ),
-      trpc.session.getTeamLeaderboard.query(
-        { ...runRequest(this.session()), code, anonymousClientId },
-        { signal },
-      ),
+      trpc.session.getLeaderboard.query({ ...run, code, anonymousClientId }, { signal }),
+      trpc.session.getTeamLeaderboard.query({ ...run, code, anonymousClientId }, { signal }),
     ])
       .then(([personal, teams]) => {
         if (!isCurrent()) return;
@@ -3448,7 +3447,7 @@ export class SessionPresentComponent implements OnInit, OnDestroy {
         this.teamLeaderboard.set(teams);
       })
       .catch(() => {
-        // Bei einem fehlgeschlagenen Abruf bleibt der letzte Stand sichtbar.
+        // Nur innerhalb desselben Durchlaufs und derselben Phase bleibt der letzte Stand sichtbar.
       })
       .finally(() => {
         if (isCurrent()) {

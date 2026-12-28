@@ -163,6 +163,34 @@ const measurePool =
 `,
   ).toString('base64');
 
+// The normal test environment disables the word-cloud cache. For the results
+// probe only, observe the real Redis adapter. Log calls, never keys or values.
+const observeWordCloud =
+  'data:text/javascript;base64,' +
+  Buffer.from(
+    `
+  import cache from 'file:///app/apps/backend/dist/lib/wordCloudAnalysisCache.js';
+  const real=cache.createRedisWordCloudAnalysisCache();
+  const observed={
+    ...real,
+    async getSnapshot(...args) {
+      const result=await real.getSnapshot(...args);
+      console.log(result ? 'LAB_WC hit' : 'LAB_WC miss');
+      return result;
+    },
+    setSnapshot(...args){
+      console.log('LAB_WC snapshot');
+      return real.setSnapshot(...args);
+    },
+    setText(...args) {
+      console.log('LAB_WC text');
+      return real.setText(...args);
+    }
+  };
+  cache.getWordCloudAnalysisCache=()=>observed;
+`,
+  ).toString('base64');
+
 function profileFor(key) {
   const a = key === 'a';
   return PublisherProfileSchema.parse({
@@ -189,7 +217,14 @@ function profileFor(key) {
   });
 }
 
-async function startPublisher(key, imageId, snapshot, runs = false, results = false) {
+async function startPublisher(
+  key,
+  imageId,
+  snapshot,
+  runs = false,
+  results = false,
+  observe = false,
+) {
   const profile = profileFor(key);
   const database = runs ? 'phase0a' : 'postgres';
   const network = prefix + '-' + key + (snapshot ? '-restore' : '');
@@ -359,7 +394,12 @@ async function startPublisher(key, imageId, snapshot, runs = false, results = fa
         options,
         replicaEnv,
         runs || i
-          ? [target, ...(measure ? ['--import', measurePool] : []), 'apps/backend/dist/index.js']
+          ? [
+              target,
+              ...(measure ? ['--import', measurePool] : []),
+              ...(observe ? ['--import', observeWordCloud] : []),
+              'apps/backend/dist/index.js',
+            ]
           : [target],
       );
       const running = docker(['inspect', '--format', '{{.Image}}', name]);
@@ -423,6 +463,13 @@ async function startPublisher(key, imageId, snapshot, runs = false, results = fa
       origin,
       url: origin + '/trpc',
       ws: origin.replace(/^http/, 'ws') + '/trpc-ws',
+      cacheCalls() {
+        assert.ok(observe);
+        return docker(['logs', name])
+          .split('\n')
+          .filter((line) => line.startsWith('LAB_WC '))
+          .map((line) => line.slice(7));
+      },
       poolTimes(since) {
         assert.ok(measure);
         return docker(['logs', name])
@@ -568,7 +615,11 @@ async function startPublisher(key, imageId, snapshot, runs = false, results = fa
   };
 }
 
-export async function withPublishers(test, { runs = false, results = false } = {}) {
+export async function withPublishers(
+  test,
+  { runs = false, results = false, observe = false } = {},
+) {
+  assert.ok(!observe || (runs && results));
   const imageId = docker(['image', 'inspect', '--format', '{{.Id}}', image]);
   assert.match(imageId, /^sha256:[a-f0-9]{64}$/);
   if (process.env.PUBLISHER_TEST_METADATA) {
@@ -583,8 +634,8 @@ export async function withPublishers(test, { runs = false, results = false } = {
     imageId,
   );
   try {
-    const a = await startPublisher('a', imageId, undefined, runs, results);
-    const b = await startPublisher('b', imageId, undefined, runs, results);
+    const a = await startPublisher('a', imageId, undefined, runs, results, observe);
+    const b = await startPublisher('b', imageId, undefined, runs, results, observe);
     // Die Testfreigabe verlangt zwei sichtbare Datenbankverbindungen.
     // Auch beim Test des anderen Verlags beide Pools aktiv halten.
     const pulse = () =>

@@ -9,6 +9,7 @@ import { withPublishers } from './publishers.mjs';
 import { publishClassroom, classroom, request } from './classroom.mjs';
 import {
   next,
+  start as startOwn,
   ref,
   join,
   enter,
@@ -32,7 +33,7 @@ const settings = {
   teamNames: ['Nord', 'Sued'],
   teamAssignment: 'AUTO',
 };
-const protectedOptions = { runs: true, results: true };
+const protectedOptions = { runs: true, results: true, observe: true };
 const query = (room, key, db) =>
   db.sql(`SELECT ${key} FROM "QuizRun" WHERE id='${room.quizRunId}'`);
 const sessionCount = (instance, room, table) =>
@@ -100,6 +101,7 @@ async function prepare(instance) {
     instance,
     book,
     profile,
+    gate,
     admin,
     protect,
     start,
@@ -187,6 +189,41 @@ const analysisInput = (A, questionId, text) => ({
   items: ['one', 'two'].map((id) => ({ id, text: text + ' Regression berechnen', weight: 1 })),
 });
 
+const freeTextQuestion = () => ({
+  ...upload().questions[0],
+  type: 'FREETEXT',
+  text: 'Folgeseite',
+  answers: [],
+});
+
+async function cacheControl({ instance, gate, host, remove }) {
+  const [one, two] = instance.apps;
+  const own = await startOwn(
+    classroom(one, null, null, gate),
+    upload('Kontrolle', {
+      questions: [freeTextQuestion()],
+      learningObjectives: undefined,
+      motifImageUrl: undefined,
+    }),
+  );
+  await next(host(own), own);
+  const question = await host(own).session.getCurrentQuestionForHost.query(ref(own));
+  const input = analysisInput(own, question.questionId, 'Kontrolle');
+  const first = await host(own).wordCloud.analyze.mutate(input);
+  assert.ok(first.entries.length);
+  assert.deepEqual(one.cacheCalls(), ['miss', 'snapshot']);
+  const replay = await host(own, 1).wordCloud.analyze.mutate(input);
+  assert.equal(replay.reuse?.snapshot, true);
+  assert.deepEqual(replay.entries, first.entries);
+  assert.deepEqual(two.cacheCalls(), ['hit']);
+  await remove(own);
+  await eventually(() => !record(instance, own));
+  instance.assertEmptyResultCache(own.sessionId);
+  console.log(
+    'OK T50 eigenes Quiz, Redis-Snapshot auf App 1 geschrieben, Treffer auf App 2, Löschung',
+  );
+}
+
 async function play(ctx, { text, hold = false, active = false, auto = false } = {}) {
   const { start, host, protect, instance } = ctx;
   const A = await start(text ? 2 : 0);
@@ -231,7 +268,15 @@ async function play(ctx, { text, hold = false, active = false, auto = false } = 
       smoothingActive: false,
       entries: [{ key: text.toLowerCase(), label: text, count: 1 }],
     };
-    assert.ok((await h.wordCloud.analyze.mutate(analysisInput(A, q.id, text))).entries.length);
+    const cacheCalls = () => instance.apps.map((app) => app.cacheCalls());
+    const before = cacheCalls();
+    for (const client of [h, other]) {
+      const analysis = await client.wordCloud.analyze.mutate(analysisInput(A, q.id, text));
+      assert.ok(analysis.entries.length);
+      assert.ok(!analysis.reuse?.snapshot);
+    }
+    assert.deepEqual(cacheCalls(), before, 'Verlagslauf darf den Redis-Adapter nicht aufrufen');
+    instance.assertEmptyResultCache(A.sessionId);
     await h.session.setFreetextWordCloudProjection.mutate({ ...ref(A), projection });
     assert.deepEqual(
       (await other.session.getFreetextWordCloudProjection.query(ref(A))).projection,
@@ -270,9 +315,7 @@ async function follow(ctx, A, individual = true, freeText = false) {
     learningObjectives: undefined,
     motifImageUrl: undefined,
     bonusTokenCount: 1,
-    questions: freeText
-      ? [{ ...upload().questions[0], type: 'FREETEXT', text: 'Folgeseite', answers: [] }]
-      : upload().questions.slice(0, 1),
+    questions: freeText ? [freeTextQuestion()] : upload().questions.slice(0, 1),
     teamMode: !individual,
     ...(!individual ? { teamCount: 3, teamNames: ['Rot', 'Gelb', 'Blau'] } : {}),
   });
@@ -991,6 +1034,7 @@ await withPublishers(async (a, b) => {
   const second = await prepare(b);
   await templates(first);
   await templates(second);
+  await cacheControl(first);
   await immediate(first);
   await delayedAnalysis(first);
   await rounds(second, true);

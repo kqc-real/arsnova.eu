@@ -36,6 +36,22 @@ async function visible(page, root, allowed, selectors) {
   }
 }
 
+const draftTitles = {
+  de: 'Quizentwürfe',
+  en: 'Quiz drafts',
+  es: 'Borradores de cuestionarios',
+  it: 'Bozze di quiz',
+  fr: 'Brouillons de quiz',
+};
+
+async function language(page, locale, path, selector) {
+  await page.waitForURL((url) => url.pathname === '/' + locale + path);
+  assert.equal(await page.locator('html').getAttribute('lang'), locale === 'en' ? 'en-GB' : locale);
+  const title = page.locator(selector);
+  await title.waitFor();
+  assert.equal((await title.innerText()).trim(), draftTitles[locale]);
+}
+
 async function exercise(browser, instance, locales) {
   const [a, b] = instance.apps;
   const book = await publishClassroom(instance);
@@ -73,6 +89,18 @@ async function exercise(browser, instance, locales) {
     await root.locator('[name=password]').fill(editor.login.password);
     await root.locator('[name=password]').press('Enter');
     await root.locator('a[href]').waitFor();
+    const listPath = '/publisher/quiz/' + workspaceId;
+    const library = 'app-publisher-library';
+    const panel = 'app-publisher-publication';
+    const releasePath = listPath + '/' + target.quizId + '/release';
+    if (locales.length > 1) {
+      for (const path of [listPath, releasePath]) {
+        await page.goto(origin + '/en' + path);
+        await language(page, 'de', path, path === listPath ? library + ' h1' : panel + ' .tools a');
+      }
+      console.log('OK eingeschränktes Profil de, Liste und Freigabe von en nach de umgeleitet');
+      book.activate({ ...instance.profile, version: 2, locales });
+    }
     for (const [index, [role, grants]] of matrix.entries()) {
       const locale = locales[index % locales.length];
       await change(role, grants);
@@ -93,7 +121,7 @@ async function exercise(browser, instance, locales) {
         await root.locator('li').first().waitFor();
       }
       await root.locator('a[href]').press('Enter');
-      const library = 'app-publisher-library';
+      await language(page, locale, listPath, library + ' h1');
       await page.locator(library + ' .entry a[href$="/release"]').waitFor();
       await visible(page, library, allowed, {
         VIEW: '.entry a[href*="/preview?"]',
@@ -103,7 +131,7 @@ async function exercise(browser, instance, locales) {
       });
       if (index < locales.length) await layout(page, library);
       await page.locator(library + ' .entry a[href$="/release"]').press('Enter');
-      const panel = 'app-publisher-publication';
+      await language(page, locale, releasePath, panel + ' .tools a');
       await page.locator(panel + ' .print').waitFor();
       await visible(page, panel, allowed, {
         PUBLISH: '.publish',
@@ -126,6 +154,7 @@ async function exercise(browser, instance, locales) {
       console.log('OK T76', locale, role, ...grants, 'UI und API, Entzug 1 → 2');
     }
   } finally {
+    if (locales.length > 1) book.activate(instance.profile);
     await context.close();
   }
 }

@@ -3095,6 +3095,92 @@ describe('SessionPresentComponent', () => {
     fixture.destroy();
   });
 
+  it.each(['RESULTS', 'FINISHED'] as const)(
+    'M6 trennt beide Ranglisten bei direktem Reconnect von %s zur gleichen Phase des Folgelaufs',
+    async (status) => {
+      const first = {
+        ...(await getInfoQueryMock()),
+        status,
+        teamMode: true,
+        showLeaderboard: true,
+        finishProjection: 'leaderboard',
+        currentQuestion: status === 'RESULTS' ? 1 : null,
+        currentRound: 1,
+        quizRunId: '72c82a86-8cd2-4193-98b4-9f2d86c263a0',
+        quizRunSequence: 1,
+      };
+      const next = {
+        ...first,
+        quizRunId: '6359ca88-f334-4baa-b4ea-c7e12b23525e',
+        quizRunSequence: 2,
+      };
+      const fixture = TestBed.createComponent(SessionPresentComponent);
+      const presenter = fixture.componentInstance;
+      const personal = (nickname: string) => [
+        {
+          nickname,
+          rank: 1,
+          totalScore: 12,
+          correctCount: 1,
+          totalQuestions: 1,
+          totalResponseTimeMs: 300,
+        },
+      ];
+      const teams = (teamName: string) => [
+        {
+          teamName,
+          rank: 1,
+          teamColor: '#1565c0',
+          memberCount: 1,
+          totalScore: 12,
+          averageScore: 12,
+        },
+      ];
+      const empty = () => {
+        expect(presenter.personalLeaderboard()).toEqual([]);
+        expect(presenter.teamLeaderboard()).toEqual([]);
+      };
+      try {
+        presenter['applyPresenterSession'](first);
+        getLeaderboardQueryMock.mockResolvedValueOnce(personal('A'));
+        getTeamLeaderboardQueryMock.mockResolvedValueOnce(teams('A'));
+        await presenter['loadPresenterLeaderboards']();
+        expect(presenter.personalLeaderboard()).toEqual(personal('A'));
+        expect(presenter.teamLeaderboard()).toEqual(teams('A'));
+        const late = Promise.withResolvers<ReturnType<typeof personal>>();
+        getLeaderboardQueryMock.mockReturnValueOnce(late.promise);
+        getTeamLeaderboardQueryMock.mockResolvedValueOnce(teams('A'));
+        const pendingA = presenter['loadPresenterLeaderboards']();
+        presenter['applyPresenterSession'](next);
+        empty();
+        expect(presenter.finishBoardsResolved()).toBe(false);
+        const pending = Promise.withResolvers<ReturnType<typeof teams>>();
+        getLeaderboardQueryMock.mockResolvedValueOnce(personal('B'));
+        getTeamLeaderboardQueryMock.mockReturnValueOnce(pending.promise);
+        const pendingB = presenter['loadPresenterLeaderboards']();
+        for (const query of [getLeaderboardQueryMock, getTeamLeaderboardQueryMock]) {
+          expect(query).toHaveBeenLastCalledWith(
+            expect.objectContaining({ quizRunId: next.quizRunId }),
+            expect.anything(),
+          );
+        }
+        late.resolve(personal('A'));
+        await pendingA;
+        empty();
+        pending.reject(new Error('Netz'));
+        await pendingB;
+        empty();
+        getLeaderboardQueryMock.mockResolvedValueOnce(personal('B'));
+        getTeamLeaderboardQueryMock.mockResolvedValueOnce(teams('B'));
+        await presenter['loadPresenterLeaderboards']();
+        expect(presenter.personalLeaderboard()).toEqual(personal('B'));
+        expect(presenter.teamLeaderboard()).toEqual(teams('B'));
+      } finally {
+        fixture.destroy();
+      }
+    },
+  );
+
   it('schneidet das Presenter-Leaderboard bei FINISHED nicht auf Top-Platzierungen zusammen', async () => {
     getInfoQueryMock.mockResolvedValue({
       id: '6a8edced-5f8f-4cfa-9176-454fac9570ad',
