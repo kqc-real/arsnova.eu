@@ -253,7 +253,7 @@ Die Vorlage einschließlich Lösungen verbleibt im Verlagsarbeitsbereich bis zur
 
 ### 1.1 Auth
 
-[0b.1 · Zugang und Labor](phase-0b/0b.1-zugang-und-labor.md) beschreibt den implementierten Zugang, den Betriebsweg und die offenen Entscheidungen. [0b.2 · Entwürfe und Revisionen](phase-0b/0b.2-entwuerfe-und-revisionen.md) prüft die Mitgliedschaft für Liste, Detail, Anlage, Import und Speichern. Die Wirkung auf Links und Starts bleibt in 0b.4–0b.5 zu prüfen.
+[0b.1 · Zugang und Labor](phase-0b/0b.1-zugang-und-labor.md) beschreibt den implementierten Zugang, den Betriebsweg und die offenen Entscheidungen. [0b.2 · Entwürfe und Revisionen](phase-0b/0b.2-entwuerfe-und-revisionen.md) prüft die Mitgliedschaft für Liste, Detail, Anlage, Import und Speichern. [0b.3 · Editor und Import](phase-0b/0b.3-editor-und-import.md) ergänzt die Prüfung von `EXPORT_QUIZ` und den Wechsel zwischen technischer und persönlicher Anmeldung. Die Wirkung auf Links und Starts bleibt in 0b.4–0b.5 zu prüfen.
 
 Der Zugang folgt dem Admin-Sitzungsmuster für persönliche Konten.
 
@@ -441,7 +441,7 @@ Der bestehende lokale Bereich `/quiz` bleibt unveraendert.
 
 ### 2.2 Workspace-Kontext
 
-Die [Fassade aus 0a](../../apps/frontend/src/app/features/quiz/data/quiz-workspace.ts) liefert `QuizWorkspaceFacade`, `LocalQuizWorkspaceFacade` und `QUIZ_WORKSPACE`. 0b.3 ergänzt die Verlagsanbindung über `QuizWorkspaceAdapter`. Für den Zielentwurf sind folgende Bausteine vorgesehen.
+Die [Fassade aus 0a](../../apps/frontend/src/app/features/quiz/data/quiz-workspace.ts) liefert `QuizWorkspaceFacade`, `LocalQuizWorkspaceFacade` und `QUIZ_WORKSPACE`. 0b.3 bindet [PublisherQuizWorkspaceFacade](../../apps/frontend/src/app/features/publisher/publisher-workspace.ts) über `QuizWorkspaceAdapter` ein. Für den Zielentwurf sind folgende Bausteine vorgesehen.
 
 - `QuizWorkspaceMode = 'LOCAL' | 'PUBLISHER'`
 - `QuizWorkspaceFacade`
@@ -645,7 +645,7 @@ Ziel: persoenliche Verlagsaccounts koennen sich anmelden; bestehende App-Pfade b
 
 ## Phase 2 - Serverseitiger Verlagsspeicher (Story 11.2)
 
-Der [Speichervertrag für 0b.3](phase-0b/0b.2-entwuerfe-und-revisionen.md#speichervertrag-für-0b3) umfasst die vier Entwurfsoperationen aus 0b.2. `createQuiz` verarbeitet auch V1- und V2-Importe als neue Kopien. `deleteQuiz` bleibt offen. Vor einer Löschung die Regeln für veröffentlichte und archivierte Quizze berücksichtigen.
+Der [Speichervertrag für 0b.3](phase-0b/0b.2-entwuerfe-und-revisionen.md#speichervertrag-für-0b3) umfasst die vier Entwurfsoperationen aus 0b.2. `createQuiz` verarbeitet auch V1- und V2-Importe als neue Kopien. `publisher.exportQuiz` prüft das Einzelrecht und die erwartete Revision. `deleteQuiz` bleibt offen. Vor einer Löschung die Regeln für veröffentlichte und archivierte Quizze berücksichtigen.
 
 | #   | Task                      | Beschreibung                                                                                                      | Hauptorte                                   |
 | --- | ------------------------- | ----------------------------------------------------------------------------------------------------------------- | ------------------------------------------- |

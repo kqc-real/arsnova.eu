@@ -11,6 +11,8 @@ Für eine [Verlagsinstanz](../implementation/phase-0b/0b.1-zugang-und-labor.md) 
 
 Für [Verlagsentwürfe](../implementation/phase-0b/0b.2-entwuerfe-und-revisionen.md) die additive Migration `20261228140000_publisher_quiz_drafts` über den vorhandenen Deploymentweg vor Nutzung der neuen Prozeduren anwenden. Alle Apps müssen diese Prozeduren unterstützen. Die gemeinsame Datenbank entscheidet bei konkurrierendem Speichern über die Revision. `CONFLICT` erfordert einen bewussten Abgleich durch die Redaktion. Bei Rücknahme auf 0b.1 bleiben die Entwürfe in der Datenbank, sind aber über die ältere App nicht verfügbar. Keine neuen Umgebungsvariablen.
 
+Ab [0b.3](../implementation/phase-0b/0b.3-editor-und-import.md) entscheidet das aktive Profil auch über freie Quizuploads. `EDITORIAL` sperrt sie einschließlich der Start- und Wechselpfade mit Upload, auch bei abgeschalteter Redaktion. `LOCAL_AND_EDITORIAL` erlaubt den lokalen Bereich. Ohne Profil gilt der bisherige freie Betrieb. Vor der Umschaltung alle Replikate aktualisieren. Während eines gemischten Betriebs kann eine alte App die Sperre umgehen. Für ein Bildlogo die Datei vorab unter dem freigegebenen Pfad der Instanz bereitstellen. Vor Rückkehr zu einer älteren App ein dazu kompatibles Profil ohne die neuen optionalen Felder aktivieren. Wenn freie Uploads gesperrt bleiben müssen, den Verkehr zu älteren Apps bis zur Klärung ausschließen.
+
 Die gemeinsamen NLP-Sidecars verwenden den separaten
 [Sidecar-Rollout](PRODUCTION-TEXT-SIDECARS.md) unter derselben Operationssperre.
 
