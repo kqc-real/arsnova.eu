@@ -425,8 +425,8 @@ nicht die offene S6.5-Zielhostabnahme.
 ### 4.17 deploy
 
 - **Was?** Rollt den geprüften Commit per SSH auf jeden ausgewählten
-  Produktionshost aus. Der ARM64-Job verwendet `production`, der amd64-Job
-  `production-amd64`. Jeder Job lädt die Secrets und die Digests der App und beider Sidecars für sein
+  Zielhost aus. Der ARM64-Job verwendet `production` für `arsnova.eu`, der AMD64-Job
+  `production-amd64` für den Testserver `arsnova.click`. Jeder Job lädt die Secrets und die Digests der App und beider Sidecars für sein
   Ziel und hält eine hostbezogene CI-Sperre. Der Release-Runner prüft Host, App
   sowie spaCy und E5 gegen die gewählte Architektur, bevor er Replikate umschaltet.
   Unter der Produktionssperre führt er auch Checkout, Rollout und einen
@@ -460,6 +460,10 @@ dagegen bewusst das installierte Skript ohne Vorab-Checkout, damit dessen State
 und das tatsächlich laufende Image zuerst ausgewertet werden können.
 
 ### 4.18 Readiness, Smoke und Rollback im Deploy-Job
+
+Die [Zielauswahl](../scripts/ci/resolve-deploy-targets.sh) bindet das öffentliche HTTPS-Ziel an die Architektur, unabhängig vom SSH-Host. `publish-image` liefert `image_ref_arm64` und `image_ref_amd64` für denselben Git-Commit und CI-Lauf. Die nativen Digests dürfen sich unterscheiden. Je Architektur und Release gilt ein gemeinsames Image für alle Verlage.
+
+Der Release-Runner lehnt ein zur Architektur unpassendes CI-Ziel vor dem Checkout ab. Beim Rollout die laufende App-Referenz mit der ausgewählten CI-Ausgabe vergleichen, beim Rückweg mit der zuvor bestätigten Referenz. Auf beiden Domains muss die in `/de/` ausgelieferte Instanzkennung zum Ziel passen. Die AMD64-Instanz muss das Testprofil `https://arsnova.click` ausliefern. Weiterleitungen, auch bei API- und Manifestabrufen, lassen die Prüfung scheitern. Die [Abnahme beider Server](implementation/PHASE-0B-IMPLEMENTATION-PLAN.md#release-architekturen) erfordert zusätzlich den unabhängigen Betrieb während der AMD64-Probe.
 
 Der per SSH gestartete Release-Runner lädt die Produktionssperre aus dem
 Ziel-Commit und wechselt darunter den Checkout. Der Runner fährt vor dem

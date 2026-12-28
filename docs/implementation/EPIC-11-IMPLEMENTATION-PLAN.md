@@ -551,7 +551,7 @@ Explizit wiederzuverwenden statt neu zu schreiben:
 
 ### 4.4 Funktionsabnahme mit zwei App-Replikaten
 
-Die 23 Fälle prüfen eine Instanz mit Wiederaufnahme, Arbeitsbereichsexport und Fristmodell. Den [Architekturtest mit zwei Verlagen](PHASE-0B-IMPLEMENTATION-PLAN.md#testverlage) zusätzlich ausführen. Seine beiden Instanzen haben getrennte PostgreSQL-Datenbanken und Redis-Umgebungen.
+Die 23 Fälle prüfen eine Instanz mit Wiederaufnahme, Arbeitsbereichsexport und Fristmodell. Den [Architekturtest mit zwei Verlagen](PHASE-0B-IMPLEMENTATION-PLAN.md#testverlage) zusätzlich ausführen. Die Laborinstanzen verwenden getrennte PostgreSQL-Datenbanken und Redis-Umgebungen und auf derselben Architektur denselben Digest. Für die [zweite Stufe](PHASE-0B-IMPLEMENTATION-PLAN.md#release-architekturen) je Ziel den nativen Digest gegen den zugehörigen CI-Output desselben Commits und Laufs prüfen. Nur den AMD64-Testserver aktualisieren und zurücksetzen. Beide Stufen getrennt protokollieren.
 
 Den Release-Kandidaten nach dem [Staging-Runbook](../operations/STAGING-COMPOSE.md) im Modus `dual` prüfen. App A und B verwenden denselben Image-Digest, gemeinsames PostgreSQL und Redis, Nginx für HTTP und tRPC-WebSockets sowie den dedizierten Yjs-Relay. Für beide Apps gelten die regulären Pools mit je 30 Datenbankverbindungen. Die Anzahl der Apps wird über das Betriebsprofil festgelegt. Die Verlagsfunktionen verwenden PostgreSQL und Redis des gewählten Profils für gemeinsame Zustände und Budgets. Das [Produktions-Runbook](../operations/PRODUCTION-REPLICAS.md) beschreibt den Einzelbetrieb und die zuschaltbare App C mit eigener Betriebsabnahme.
 

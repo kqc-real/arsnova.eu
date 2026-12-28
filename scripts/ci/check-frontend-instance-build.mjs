@@ -8,6 +8,7 @@ import { prepareFrontendInstanceDist } from '../../apps/backend/dist/lib/fronten
 
 const frontendDist = fileURLToPath(new URL('../../apps/frontend/dist/browser', import.meta.url));
 const instances = [
+  ['https://arsnova.eu', undefined, 'https://info.arsnova.eu'],
   ['https://arsnova.click', undefined, 'https://info.arsnova.click'],
   ['https://training.example.org', undefined, 'https://info.arsnova.eu'],
   ['https://training.example.org', 'https://guide.example.org', 'https://guide.example.org'],
@@ -23,6 +24,13 @@ for (const [appOrigin, configuredInfoOrigin, infoOrigin] of instances) {
     const href = footer?.match(/\shref="([^"]+)"/)?.[1];
     const label = `${appOrigin} → ${infoOrigin}, ${appShell}`;
 
+    assert.deepEqual(
+      [...html.matchAll(/<meta name="arsnova-instance-url" content="([^"]*)"/g)].map(
+        (match) => match[1],
+      ),
+      [appOrigin],
+      `${label}: eindeutige Instanzkennung für den HTTPS-Release-Test`,
+    );
     assert.match(
       footer ?? '',
       /\sdata-instance-info-link(?=[\s=>])/,
@@ -45,4 +53,6 @@ for (const [appOrigin, configuredInfoOrigin, infoOrigin] of instances) {
   }
 }
 
-console.log('Info-Links und PWA-App-Shell-Prüfsummen für alle fünf Sprachversionen geprüft.');
+console.log(
+  'Instanzkennungen, Info-Links und PWA-App-Shell-Prüfsummen für alle fünf Sprachversionen geprüft.',
+);

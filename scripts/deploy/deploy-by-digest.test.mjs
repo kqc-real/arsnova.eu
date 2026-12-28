@@ -2526,7 +2526,11 @@ test('first manual rollout bootstraps inline without assuming the target helper 
 
 test('Rollout, Produktions-Smoke und Recovery laufen in einem SSH-Job', () => {
   const yaml = readFileSync(ciWorkflow, 'utf8');
-  assert.match(yaml, /DEPLOY_SMOKE_URL: https:/);
+  assert.match(yaml, /DEPLOY_SMOKE_URL: https:\/\/\$\{\{ matrix\.target\.smoke_host \}\}/);
+  assert.match(
+    yaml,
+    /DEPLOY_IMAGE: \$\{\{ needs\.publish-image\.outputs\[format\('image_ref_\{0\}', matrix\.target\.arch\)\] \}\}/,
+  );
   assert.doesNotMatch(yaml, /name: Roll back via SSH/);
   const runner = readFileSync(join(repoRoot, 'scripts/deploy/release.sh'), 'utf8');
   assert.match(runner, /replicas drain &&[\s\S]*scripts\/deploy\.sh" "\$action"/);
@@ -2689,6 +2693,18 @@ for (const scenario of [
     steps: 'check mode rollback deploy drain --recover up smoke',
   },
   {
+    name: 'amd64 darf nicht gegen die Produktionsdomain prüfen',
+    arch: 'amd64',
+    failure: 'domain',
+    steps: '',
+  },
+  {
+    name: 'amd64 mit falschem laufendem App-Digest',
+    arch: 'amd64',
+    failure: 'digest',
+    steps: 'check mode rollback deploy up encoder-false drain --rollback up smoke',
+  },
+  {
     name: 'ARM64-Smoke schlägt nach State-Rotation fehl',
     arch: 'arm64',
     disableLlm: true,
@@ -2788,7 +2804,7 @@ case "$step" in
       grep -qx OPEN_WEIGHT_LLM_ENABLED=false "$DEPLOY_DIR/.env.production"
     fi
     cp "$DEPLOY_DIR/.deploy-state/previous.state" "$DEPLOY_DIR/.deploy-state/current.state"
-    rm "$DEPLOY_DIR/scripts/deploy/lib-operation-lock.sh"
+    rm "$DEPLOY_DIR/scripts/deploy/lib-operation-lock.sh" "$DEPLOY_DIR/scripts/verify-production-serving.mjs"
     ;;
 esac
 `,
@@ -2809,7 +2825,13 @@ esac
       `#!/bin/bash
 set -eu
 case "$1" in
-  inspect) printf '%s\\n' '${RUNNER_IMAGE_A}' ;;
+  inspect)
+    if [[ "$TEST_FAILURE" == digest ]]; then
+      printf '%s\\n' '${RUNNER_IMAGE_A}'
+    else
+      sed -n 's/^IMAGE=//p' "$DEPLOY_DIR/.deploy-state/current.state"
+    fi
+    ;;
   info) printf '%s\\n' "$TEST_ARCH" ;;
   pull) ;;
   image)
@@ -2849,7 +2871,10 @@ esac
         DEPLOY_SPACY_IMAGE: RUNNER_IMAGE_D,
         DEPLOY_ENCODER_IMAGE: ENCODER_RELEASE,
         DEPLOY_SHA: RUNNER_SHA_B,
-        DEPLOY_SMOKE_URL: 'https://staging.test',
+        DEPLOY_SMOKE_URL:
+          scenario.arch === 'amd64' && scenario.failure !== 'domain'
+            ? 'https://arsnova.click'
+            : 'https://arsnova.eu',
         DEPLOY_RUN_KEY: '12345-2',
         ARSNOVA_REQUIRED_DEPLOY_ARCH: scenario.arch ?? 'arm64',
         TEST_ARCH: scenario.arch ?? 'arm64',
@@ -2876,6 +2901,13 @@ esac
     } else {
       assert.doesNotMatch(result.stderr, /Videoarchiv konnte nicht vollständig bereinigt werden/);
     }
+    if (scenario.failure === 'domain') {
+      assert.match(result.stderr, /HTTPS-Testziel passt nicht zur CI-Architektur/);
+    }
+    if (scenario.failure === 'digest') {
+      assert.match(result.stderr, /laufende App-Digest weicht/);
+      assert.match(result.stderr, /Automatischer Rollback abgeschlossen/);
+    }
     if (scenario.failure === 'platform') {
       assert.match(result.stderr, /Image-Architektur arm64.*Docker-Hostarchitektur amd64/);
     }
@@ -2901,7 +2933,7 @@ esac
       assert.equal(smokeResult.status, 1);
       assert.match(
         smokeResult.stderr,
-        scenario.failure === 'smoke'
+        ['smoke', 'digest'].includes(scenario.failure)
           ? /Öffentlicher HTTPS-Smoke-Test fehlgeschlagen/
           : /Kein öffentliches Smoke-Ergebnis vorhanden/,
       );

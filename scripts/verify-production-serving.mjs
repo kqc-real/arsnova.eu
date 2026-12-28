@@ -11,7 +11,8 @@
  * Aufruf: node scripts/verify-production-serving.mjs [BASE_URL]
  * Default BASE_URL: http://localhost:3000
  */
-const base = process.argv[2] || 'http://localhost:3000';
+const base = (process.argv[2] || 'http://localhost:3000').replace(/\/$/, '');
+const releaseTarget = base === 'https://arsnova.click' || base === 'https://arsnova.eu';
 const verifyInstanceCreatePolicy = process.argv.includes('--verify-instance-create-policy');
 const REQUEST_TIMEOUT_MS = Number(process.env.VERIFY_REQUEST_TIMEOUT_MS || '8000');
 const RETRY_ATTEMPTS = Number(process.env.VERIFY_RETRY_ATTEMPTS || '8');
@@ -42,24 +43,23 @@ function formatError(error) {
   return parts.join(' | ');
 }
 
-async function fetchWithRetry(path, options = {}) {
+async function fetchFromTarget(path, options) {
+  const response = await fetchWithRetry(path, options);
+  // Ein Redirect ist kein temporärer Netzwerkfehler. Auch Health und 404 müssen vom Ziel selbst kommen.
+  if (releaseTarget && response.status >= 300 && response.status < 400) {
+    throw new Error(`Unerwartete Weiterleitung bei ${path} (HTTP ${response.status})`);
+  }
+  return response;
+}
+
+async function fetchWithRetry(path, options) {
   let lastError;
 
   for (let attempt = 1; attempt <= RETRY_ATTEMPTS; attempt += 1) {
     try {
       return await fetch(`${base}${path}`, {
         ...options,
-        ...(base === 'https://staging.arsnova.eu' && process.env.STAGING_SMOKE_PASSWORD
-          ? {
-              redirect: 'error',
-              headers: {
-                ...options.headers,
-                Authorization:
-                  'Basic ' +
-                  Buffer.from('smoke:' + process.env.STAGING_SMOKE_PASSWORD).toString('base64'),
-              },
-            }
-          : {}),
+        redirect: releaseTarget ? 'manual' : 'follow',
         signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
       });
     } catch (error) {
@@ -77,9 +77,8 @@ async function fetchWithRetry(path, options = {}) {
 }
 
 async function fetchText(path) {
-  const res = await fetchWithRetry(path, {
+  const res = await fetchFromTarget(path, {
     headers: { 'Accept-Encoding': 'gzip, deflate, br' },
-    redirect: 'follow',
   });
 
   return {
@@ -92,7 +91,7 @@ async function fetchText(path) {
 }
 
 async function fetchJson(path) {
-  const res = await fetchWithRetry(path, {
+  const res = await fetchFromTarget(path, {
     headers: { 'Accept-Encoding': 'gzip, deflate, br' },
   });
 
@@ -142,6 +141,18 @@ async function main() {
     printCheck('HTML lang=de', locale.text.includes('<html lang="de"'), 'de locale');
     printCheck('base href /de/', locale.text.includes('<base href="/de/">'), '/de/');
     printCheck('Angular app-root', locale.text.includes('<app-root'), 'SSR/SSG entry');
+    if (releaseTarget) {
+      // Diese Meta-Angabe steuert auch getInstanceName() und das Testabzeichen in Angular.
+      const head = locale.text.split('</head>', 1)[0];
+      const origins = [...head.matchAll(/<meta name="arsnova-instance-url" content="([^"]*)"/g)];
+      printCheck(
+        'Ausgeliefertes Instanzprofil',
+        origins.length === 1 &&
+          origins[0][1] === base &&
+          !head.includes('name="arsnova-export-until"'),
+        base === 'https://arsnova.click' ? 'Testserver arsnova.click' : 'Produktion arsnova.eu',
+      );
+    }
     printCheck(
       'Theme-CSS inline',
       locale.text.includes('--mat-sys-surface-container'),

@@ -2550,7 +2550,7 @@ jobs:
       DEPLOY_IMAGE: ${{ needs.publish-image.outputs[format('image_ref_{0}', matrix.target.arch)] }}
       DEPLOY_SPACY_IMAGE: ${{ needs.publish-image.outputs[format('spacy_image_ref_{0}', matrix.target.arch)] }}
       DEPLOY_ENCODER_IMAGE: ${{ needs.publish-image.outputs[format('encoder_image_ref_{0}', matrix.target.arch)] }}
-      DEPLOY_SMOKE_URL: https://${{ matrix.target.arch == 'amd64' && vars.STAGING_DOMAIN_ACTIVE == 'true' && 'staging.arsnova.eu' || secrets[format('DEPLOY_HOST{0}', matrix.target.secret_suffix)] }}
+      DEPLOY_SMOKE_URL: https://${{ matrix.target.smoke_host }}
 
     steps:
       - name: Validate deploy configuration
