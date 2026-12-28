@@ -304,6 +304,8 @@ Speichern aktualisiert den versionierten Entwurf. Nur ausdrückliches Veröffent
 
 Der Arbeitsbereich trägt Vorlagen, Veröffentlichungen und Links. Persönliche Logins ordnen Aktionen zu. Technische Administration nach Epic 9 verleiht keine Verlagsrolle. Die letzte aktive Verwaltung muss vor Entzug oder Sperre übergeben werden (11.1, T67–T68).
 
+Der [gemeinsame Einstieg über die Instanzverwaltung](docs/implementation/ADMIN-FLOW.md#instanzverwaltung) führt zum persönlichen Redaktionszugang der ausgewählten Instanz. Auch für den Plattformbetreiber gelten die folgenden Rechte je Arbeitsbereich.
+
 <a id="verlagsrechte"></a>
 
 **Verbindliche Rechtematrix (T76).** »Optional« setzt eine eigene ausdrückliche Zuweisung je Aktion voraus. Die Rechte gelten ausschließlich innerhalb der aktiven Mitgliedschaft. Änderungen an Anpassungsregeln gehören zum Startschutz.
@@ -2650,6 +2652,12 @@ ist abgeschlossen ✅. Damit ist Epic 6 geschlossen.
 - **Ablauf für den Admin:** Beim Aufruf von `/admin` erscheint eine **Login-Seite** (kein öffentliches Dashboard). Der Admin gibt den ihm mitgeteilten **Admin-Schlüssel** ein. Das Frontend sendet ihn an das Backend (z. B. tRPC `admin.login` oder `admin.verifySecret`); das Backend vergleicht mit dem konfigurierten Wert. Bei Übereinstimmung erhält der Admin ein **Session-Token** (z. B. kurzlebiges JWT oder opaker Token in Redis mit TTL), das im Frontend (z. B. sessionStorage) gespeichert und bei jedem Admin-tRPC-Aufruf mitgeschickt wird. So ist der Admin „eingeloggt“, ohne dass die App ein eigenes Benutzerkonto für ihn anlegt.
 - **Zusammenfassung:** Der Admin bekommt seine Credentials **vom Betreiber** (out-of-band). Technisch reicht ein gemeinsamer geheimer Schlüssel in der Server-Config; keine Datenbank für Admin-Benutzer nötig. Optional später: mehrere Schlüssel oder einfache Admin-Tabelle (Name, Hash des Passworts) für bessere Nachvollziehbarkeit im Audit-Log.
 
+<a id="betreiberzugriff"></a>
+
+### Betreiberzugriff über alle Instanzen · geplant
+
+Der Plattformbetreiber und Product Owner benötigt im bestehenden Adminbereich Zugriff auf alle von ihm betreuten Instanzen. Ein persönliches Betreiberkonto, eine Instanzauswahl und dieselben Verwaltungsfunktionen für jedes Ziel. Bei Aufnahme eines weiteren Verlags die Berechtigung einrichten und einzeln prüfen. Eine Freigabe für eine andere Person bleibt auf deren zugewiesene Ziele begrenzt. Der bisherige lokale Admin-Schlüssel gilt nur innerhalb der jeweiligen Installation. Der [Umsetzungsplan](docs/implementation/ADMIN-FLOW.md#instanzverwaltung) trennt technische Verwaltung und persönliche Verlagsrechte nach [M10](#modell-m10).
+
 ### Admin-Recherchefenster (verbindlich)
 
 - **Fenster A – Laufende Session (`status != FINISHED`):**
@@ -2916,6 +2924,8 @@ Die Stories 11.1–11.4 bleiben offen, bis ihre jeweiligen Kriterien erfüllt si
 | **Gesamtexport · offen**        | 0b.6-01 prüft den Arbeitsbereich. 0b.6-14 vergleicht beide Exporteinheiten.                                                          | Gewünscht ist der Bestand je Redaktionskonto. Die Zuordnung gemeinsamer Vorlagen auch bei Personalwechsel klären. Den ganzen Arbeitsbereich nur mit ausdrücklicher Zustimmung als Exporteinheit wählen.                                           |
 
 **Änderungen je Instanz.** Jede Regel im Instanzprofil unabhängig von den anderen ohne Codeänderung anpassen und zurücknehmen können. Nur freigegebene Varianten vorsehen, Änderungen versionieren und unzulässige Kombinationen serverseitig ablehnen. Beim Start die geltenden Durchlaufregeln festhalten. Ein Profilwechsel verändert weder bestehende Läufe noch deren Fristen. Bei jedem Export Umfang und aktuelle Rechte prüfen. [M14](#modell-m14) und Holds haben Vorrang. Ein Rückwechsel stellt weder entzogene Rechte noch gelöschte Daten wieder her.
+
+**0c.5 und 0c.6 · Betreiberzugriff.** Bei der Installation den [Plattformanteil der Instanzverwaltung](docs/implementation/phase-0c/startprompts/0c.5-instanzverwaltung.md) für alle bestehenden und neuen Ziele umsetzen. Vor Übergabe die Berechtigungen mit der vollständigen Liste der betreuten Instanzen abgleichen. Verlagsmitgliedschaften getrennt ausweisen.
 
 **0c.5 · Voraussetzung für die erste Auslieferung.** Beide Testverlage im Labor auf derselben Architektur automatisiert aus demselben freigegebenen Image mit getrennten Profilen, Gestaltungselementen und separat bereitgestellten Geheimnissen installieren. Den vollständigen Architekturtest einschließlich der Betriebsprobe aus 0b.7-10 wiederholen. Je Instanz Update, Sicherung, Wiederherstellung auf einem Ersatzhost und Rücknahme belegen. Bei Betreiberwechsel und Migration die ursprünglichen Buchlinks samt Zuordnungen und Sperren übernehmen. Die Nachweise für die beiden Testverlage, die getrennte Auslieferung auf ARM64 und AMD64 und die Replikate innerhalb einer Instanz getrennt führen.
 
