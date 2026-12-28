@@ -6,7 +6,7 @@
 >
 > **Roadmap-Planung.** Die Erweiterungen in Epic 1, 2, 4 und 8 ergänzen die datierten Bestandsaufnahmen. Für den jeweiligen Status gilt die folgende Story-Übersicht. Siehe [Modellentscheidungen](#modellentscheidungen-für-die-roadmap) und [Entwicklungspakete](ROADMAP.md#entwicklungspakete).
 >
-> **Nächster Fokus.** [Phase 0b](ROADMAP.md#phase-0b) mit Epic 11. Die [integrierte Übergabe aus 0a](docs/implementation/PHASE-0A-UEBERGABE.md#integrierter-stand) bildet die Grundlage. Auf [0b.3 · Editor und Import](docs/implementation/phase-0b/0b.3-editor-und-import.md) folgt [0b.4 · Veröffentlichung und Link](docs/implementation/phase-0b/startprompts/0b.4-veroeffentlichung-und-link.md). Die Einzel-PRs bleiben bis zur gemeinsamen Abnahme offen. Parallel in [0c.0](#westermann-0c) die Anforderungen mit Westermann abstimmen.
+> **Nächster Fokus.** [Phase 0b](ROADMAP.md#phase-0b) mit Epic 11. Die [integrierte Übergabe aus 0a](docs/implementation/PHASE-0A-UEBERGABE.md#integrierter-stand) bildet die Grundlage. Auf [0b.4 · Veröffentlichung und Link](docs/implementation/phase-0b/0b.4-veroeffentlichung-und-link.md) folgt [0b.5 · Unterrichtsstart](docs/implementation/phase-0b/startprompts/0b.5-unterrichtsstart.md). Die Einzel-PRs bleiben bis zur gemeinsamen Abnahme offen. Parallel in [0c.0](#westermann-0c) die Anforderungen mit Westermann abstimmen.
 >
 > **Weitere offene Stories und bisherige Ergebnisse.** **1.2ec–1.2ed** (Kurzantwort-Ausbau) und **2.9** (asynchrone Quiz-Modi, noch nicht beauftragt, kein Produktcode). **2.10**, **1.6c** und **8.10** sind abgeschlossen ✅. Die UX-Abnahme von **2.10** erfolgt durch den Product Owner — **1.14c**, **1.14d**, **8.9c**, **8.9d** und **Issue #456** sind einschließlich Multi-Cluster-Batching (`schemaVersion: 2`), `sessionClustersCache`, `sessionItemEmbeddingsCache`, Hintergrund-Pre-Warming, `clusterTopicLabelCache` und realer Produktionsmessungen auf der Zwei-Host-Architektur (`arsnova` + `arsnova-privat`) abgeschlossen ✅; **Epic 6** ist einschließlich der formalen WCAG-2.2-AA-Abnahme von **6.5** und der abgeschlossenen UX-Testreihen **6.6** umgesetzt ✅. **Lehre:** Greenfield-Demo **1.7a** in **3×45 Min.** — [`docs/didaktik/greenfield-demo-1-7a-vorlesung.md`](docs/didaktik/greenfield-demo-1-7a-vorlesung.md).
 >
@@ -2869,6 +2869,8 @@ Die Stories 11.1–11.4 bleiben offen, bis ihre jeweiligen Kriterien erfüllt si
     - Der Editor unterstützt das **Einfügen von Bildern**.
     - Im Basisumfang externe HTTPS-Adressen mit Alternativtext gemäß 1.7a verwenden. Vorschau, Speicherung, erneutes Öffnen, Export und Live-Start mit gültiger und unzulässiger URL prüfen. Eine Medienverwaltung separat beauftragen.
     - **Audio- und Video-Inhalte** sind als optionale Erweiterung fachlich vorgesehen, aber nicht automatisch Pflichtumfang der ersten Ausbaustufe.
+
+[Stand zu 11.3](docs/implementation/phase-0b/0b.4-veroeffentlichung-und-link.md) · Der offene Entwurf liefert Verlauf, Druckadresse und Richtlinie. Der Unterrichtsstart aus dem Link steht in 0b.5 an. Fachliche Abnahme und Vergabe bleiben offen.
 
 - **Story 11.3 (Redaktionsbackend: Veröffentlichung & Quizlink):** 🔴 Als Westermann-Redakteur:in möchte ich nach der Veröffentlichung eines Quiz **direkt einen Quizlink** erhalten, damit das Quiz in den jeweiligen Verlagsprodukten verwendet werden kann.
   - **Akzeptanzkriterien:**

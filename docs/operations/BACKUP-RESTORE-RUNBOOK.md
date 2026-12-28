@@ -266,10 +266,21 @@ als root aus.
 7. Migrationen und reguläres Digest-Deploy ausführen (`DEPLOY_IMAGE` +
    `DEPLOY_SHA` → `./scripts/deploy.sh`; schreibt `.env.arsnova-image`). Das
    Deploy-Skript muss das Retention-Gate vor dem App-Start erfolgreich
-   abschließen. Healthchecks prüfen und erst danach DNS beziehungsweise Traffic
-   umschalten.
+   abschließen. Healthchecks prüfen. Bei Verlagsinstanzen vor der Umschaltung
+   auch die [Buchlinks und Sperren](#gedruckte-buchlinks-bei-verlagsinstanzen) prüfen.
+   Erst danach DNS beziehungsweise Traffic umschalten.
 8. Temporäre Restore-Dateien sicher löschen und den zeitlich begrenzten
    Recovery-Key widerrufen.
+
+## Gedruckte Buchlinks bei Verlagsinstanzen
+
+**Verantwortung für fünf bis acht Jahre.** Vor dem ersten Druck vereinbaren Verlag und Plattformbetrieb die tatsächliche Laufzeit je Auflage einschließlich Nachdruck und nennen jeweils Verantwortliche und Vertretung. Der Verlag hält die ursprüngliche Domain, verlängert die Registrierung und übergibt das Auflagenverzeichnis mit den gedruckten QR-Codes. Der Plattformbetrieb hält DNS, Zertifikate, Weiterleitungen, Anwendung und die dauerhafte Reservierung stillgelegter Kennungen aufrecht. Beim Betreiberwechsel unterschreiben abgebende und übernehmende Stelle die Übergabe. Ohne Nachfolge keine Abschaltung der alten Domain. Auch nach Ende der Buchlaufzeit die Kennungen nicht neu vergeben.
+
+1. Vor Release, Umzug oder Wiederherstellung je Verlag die Auslieferung absichern. Bei Datenübernahme Schreibzugriffe anhalten. Unabhängig vom einzuspielenden Backup den letzten bestätigten Stand samt späteren Änderungen aus der aktuellen, autorisierten Quelle sichern. Zuordnungen von Domain, Sprachpfad und Kennung, aktive, gesperrte, archivierte und stillgelegte Links, Veröffentlichungs-IDs, Richtlinien, Profil, Konten, Mitgliedschaften und Bereichssperren abgleichen. Im Prüfprotokoll keine Geheimnisse, Hashes, Tokens oder Quizdokumente ablegen.
+2. Die vollständige Datenbank einschließlich `PublisherBookLink` mit leeren Vorlagenbezügen, `PublisherPublication` und `PublisherQuiz` übernehmen. Keine Ersatzkennungen erzeugen. Das ursprüngliche HTTPS-Ziel einschließlich Sprachpfad und Kennung weiter bedienen. Bei Weiterleitung ausschließlich die geprüfte Nachfolgeinstanz desselben Verlags verwenden. Kein Rückfall auf die allgemeine Instanz oder ein fremdes Quiz. Alte Anmeldungen nicht aus Redis wiederherstellen.
+3. Am gesperrten Ziel den aktuellen Stand mit der unabhängigen Quelle abgleichen. Fehlende Löschungen, Entzüge und Sperren vorab nachvollziehen. Lässt sich der aktuelle Schutz nicht belegen, bleibt der Link gesperrt, bis die berechtigte Redaktion einen neuen Schutz eingerichtet hat. Bei fehlendem Abgleich Verwaltung, Lesezugriffe und Start auf allen Replikaten gesperrt halten. Ein älteres Image allein setzt weder die Datenbank noch eine Sperre zurück.
+4. Vor Verkehrsfreigabe und nach jeder Umschaltung auf allen Replikaten die **vorhandenen Drucke** über die ursprüngliche Domain lesen. Endziel, Zertifikat, Veröffentlichungs-ID, Richtlinienrevision, Profil und Schutzmodus vergleichen. Für freigegebene Ziele zusätzlich im Testbetrieb den autorisierten Start und die Ablehnung alter Nachweise prüfen. Gesperrte, archivierte und gelöschte Adressen dürfen auch bei bereits geöffneter Seite keine Daten oder Startrechte liefern. Bei Abweichung die Auslieferung sperren und den letzten kompatiblen Stand mit den aktuellen Sperren herstellen.
+5. Datum, Auflage, Verantwortliche, Commit, Image, Prüfergebnis je Druck und Entscheidung protokollieren. [Laborprotokoll zu 0b.4](../implementation/phase-0b/0b.4-veroeffentlichung-und-link.md) beschreibt die technische Vorprüfung. Die Probe im Kundennetz mit echten Drucken und der Startweg bleiben eigene Nachweise.
 
 ## Schlüsselrotation und Incident
 

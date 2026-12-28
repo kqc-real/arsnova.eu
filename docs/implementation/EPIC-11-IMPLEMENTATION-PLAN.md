@@ -253,7 +253,7 @@ Die Vorlage einschließlich Lösungen verbleibt im Verlagsarbeitsbereich bis zur
 
 ### 1.1 Auth
 
-[0b.1 · Zugang und Labor](phase-0b/0b.1-zugang-und-labor.md) beschreibt den implementierten Zugang, den Betriebsweg und die offenen Entscheidungen. [0b.2 · Entwürfe und Revisionen](phase-0b/0b.2-entwuerfe-und-revisionen.md) prüft die Mitgliedschaft für Liste, Detail, Anlage, Import und Speichern. [0b.3 · Editor und Import](phase-0b/0b.3-editor-und-import.md) ergänzt die Prüfung von `EXPORT_QUIZ` und den Wechsel zwischen technischer und persönlicher Anmeldung. Die Wirkung auf Links und Starts bleibt in 0b.4–0b.5 zu prüfen.
+[0b.1 · Zugang und Labor](phase-0b/0b.1-zugang-und-labor.md) beschreibt den implementierten Zugang, den Betriebsweg und die offenen Entscheidungen. [0b.2 · Entwürfe und Revisionen](phase-0b/0b.2-entwuerfe-und-revisionen.md) prüft die Mitgliedschaft für Liste, Detail, Anlage, Import und Speichern. [0b.3 · Editor und Import](phase-0b/0b.3-editor-und-import.md) ergänzt die Prüfung von `EXPORT_QUIZ` und den Wechsel zwischen technischer und persönlicher Anmeldung. [0b.4 · Veröffentlichung und Link](phase-0b/0b.4-veroeffentlichung-und-link.md) ergänzt die Rechte für Freigaben, Richtlinie, Archiv und Löschen. Die Startprüfung folgt in 0b.5.
 
 Der Zugang folgt dem Admin-Sitzungsmuster für persönliche Konten.
 
@@ -299,7 +299,7 @@ Bei der Erstveröffentlichung die Linkaktivierung separat autorisieren. Spätere
 
 #### `PublisherQuiz`
 
-[0b.2](phase-0b/0b.2-entwuerfe-und-revisionen.md) liefert den Entwurf mit einer eigenen, eindeutigen `sourceQuizId` für das V2-Dokument. Die folgende Liste beschreibt den Zielausbau. Die Felder für Veröffentlichung, Link, Archivierung und Startschutz kommen mit den jeweiligen Folgepaketen hinzu.
+[0b.2](phase-0b/0b.2-entwuerfe-und-revisionen.md) liefert den Entwurf mit einer eigenen, eindeutigen `sourceQuizId` für das V2-Dokument. [0b.4](phase-0b/0b.4-veroeffentlichung-und-link.md) ergänzt Veröffentlichung, Archiv und Startschutz. Die stabile Kennung `publicLinkSlug` aus dem Zielmodell liegt als `PublisherBookLink.slug` mit ursprünglicher Domain und Sprache in einer eigenen Tabelle. Beim Löschen bleibt diese Reservierung ohne Quizbezug erhalten.
 
 - `id`
 - `workspaceId`
@@ -426,6 +426,8 @@ Neuer Routenbaum:
 - `/publisher/quiz/new`
 - `/publisher/quiz/:id`
 - `/publisher/quiz/:id/preview`
+
+Die konkreten [Redaktionsrouten](../../apps/frontend/src/app/features/publisher/publisher.routes.ts) enthalten seit 0b.3 den Arbeitsbereich hinter `/publisher/quiz/`. In 0b.4 führt `/:id/release` innerhalb des Arbeitsbereichs zum Verlauf und zur Druckansicht. Die öffentliche Adresse `/<sprache>/publisher/book/:slug` zeigt zunächst nur die Verfügbarkeit ohne Unterrichtsinhalte.
 
 Die bestehenden Komponenten werden wiederverwendet:
 
@@ -645,7 +647,7 @@ Ziel: persoenliche Verlagsaccounts koennen sich anmelden; bestehende App-Pfade b
 
 ## Phase 2 - Serverseitiger Verlagsspeicher (Story 11.2)
 
-Der [Speichervertrag für 0b.3](phase-0b/0b.2-entwuerfe-und-revisionen.md#speichervertrag-für-0b3) umfasst die vier Entwurfsoperationen aus 0b.2. `createQuiz` verarbeitet auch V1- und V2-Importe als neue Kopien. `publisher.exportQuiz` prüft das Einzelrecht und die erwartete Revision. `deleteQuiz` bleibt offen. Vor einer Löschung die Regeln für veröffentlichte und archivierte Quizze berücksichtigen.
+Der [Speichervertrag für 0b.3](phase-0b/0b.2-entwuerfe-und-revisionen.md#speichervertrag-für-0b3) umfasst die vier Entwurfsoperationen aus 0b.2. `createQuiz` verarbeitet auch V1- und V2-Importe als neue Kopien. `publisher.exportQuiz` prüft das Einzelrecht und die erwartete Revision. `deleteQuiz` prüft seit 0b.4 zusätzlich zu `DELETE` die drei erwarteten Versionsstände, löscht Entwurf und Verlauf und legt die Kennung still.
 
 | #   | Task                      | Beschreibung                                                                                                      | Hauptorte                                   |
 | --- | ------------------------- | ----------------------------------------------------------------------------------------------------------------- | ------------------------------------------- |
