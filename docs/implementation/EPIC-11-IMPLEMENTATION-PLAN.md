@@ -37,7 +37,7 @@ Die **Abnahmekonfiguration** umfasst zwei App-Replikate (A und B) hinter Nginx m
 
 ### Übergabe von Phase 0a an Phase 0b
 
-Die [Roadmap](../../ROADMAP.md#phase-0a) sieht vor, die gemeinsame Plattformarbeit vor der Vergabe intern umzusetzen. Die technischen Phasen 1–6 weiter unten gliedern die Umsetzung von Epic 11 innerhalb von 0b. Für jede Phase zuerst den abgenommenen Stand aus 0a übernehmen.
+Die gemeinsame Plattformarbeit aus [Phase 0a](../../ROADMAP.md#phase-0a) ist mit #896 in `main` integriert. Die [Arbeitspakete und Startprompts für 0b](PHASE-0B-IMPLEMENTATION-PLAN.md) ordnen die technischen Phasen 1–6 den einzelnen PRs zu. Für jeden PR den gelieferten Stand und die zugehörigen Prüfungen abgleichen. Nur fachlich bestätigte Vorleistungen anrechnen.
 
 | Arbeitspaket              | 0a · Plattformteam                                                                                                            | 0b · Verlagsauftrag                                                                                            |
 | ------------------------- | ----------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
@@ -82,11 +82,11 @@ Die Übersicht im Backlog zählt auch spätere Optionen. Für die Vergabe aussch
 
 Interne Planungshypothese für Januar 2027. Die Werte beruhen auf dem beschriebenen Arbeitsumfang und müssen nach der Übergabe T97 mit dem Lieferteam validiert werden. Es liegen weder eine gemessene Liefergeschwindigkeit noch ein verbindliches Angebot vor. 11.4a und 11.4b sind Kalkulationspositionen innerhalb von Story 11.4.
 
-**Stand nach der technischen Vorprüfung.** Die [Vertragsanlage T97](PHASE-0A-UEBERGABE.md) belegt den gemeinsamen Entwicklungsstand auf abhängigen Branches. Integration, fachliche Bestätigung und Bestätigung des Aufwands durch die Lieferseite stehen aus. Deshalb ist derzeit keine Position abziehbar. Die sieben externen Vergleichsspannen bleiben unverbindlich. Für jede Position sind Finanzierung, persönliche Zuständigkeit und Abnahmetermin offen.
+**Stand nach der Integration.** Die [Vertragsanlage T97](PHASE-0A-UEBERGABE.md#integrierter-stand) belegt die technische Wiederholung am integrierten Stand. Fachliche Bestätigung, verbindliche Zuordnung der Restleistungen und Bestätigung des Aufwands durch die Lieferseite stehen aus. Deshalb ist derzeit keine Position abziehbar. Die sieben externen Vergleichsspannen bleiben unverbindlich. Für jede Position sind Finanzierung, persönliche Zuständigkeit und Abnahmetermin offen.
 
 | Paket und Lieferverantwortung                                  | Min. PT | Plan PT | Max. PT | Stand der Vorleistung, verbleibende Leistung und Abnahme                                                                                                                                                 |
 | -------------------------------------------------------------- | ------: | ------: | ------: | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 0a-Restaufwand · Plattformteam bis zur ausdrücklichen Übergabe |   offen |   offen |   offen | T97 und T124. Integration, erneute Abnahme, Betriebs- und Wiederanlaufnachweise laut Anlage. Gemeinsame Migration und Rücknahme einmal hier. Externes Delta erst bei ausdrücklicher Übertragung.         |
+| 0a-Restaufwand · Plattformteam bis zur ausdrücklichen Übergabe |   offen |   offen |   offen | T97 und T124. Fachliche Bestätigung, Betriebs- und Wiederanlaufnachweise laut Anlage. Gemeinsame Migration und Rücknahme einmal hier. Externes Delta erst bei ausdrücklicher Übertragung.                |
 | 11.1 · Auftragnehmer Backend                                   |       8 |      11 |      15 | Die zwei Testadapter belegen die Speichergrenze. Konten, Mitgliedschaften, Einzelrechte und Widerruf auf beiden Apps mit Redis nach T67–T68 und T76 bleiben vollständig zu liefern.                      |
 | 11.2 · Auftragnehmer Redaktion                                 |      10 |      14 |      19 | Nach 11.1 lokale Fassade, Validierung und ID-Vertrag aus 0a.1–2 prüfen. Verlagsfassung, isolierte Entwürfe, Revisionen, Konflikte und JSON-Import getrennt abnehmen.                                     |
 | 11.3 · Auftragnehmer Redaktion und Live-Start                  |       9 |      13 |      17 | Nach 11.2 die Kopie aus 0a.3 an die Veröffentlichung binden. Link, Druck, Aktivierung und Wiederveröffentlichung nach T65–T66, T82 und T93–T94 prüfen.                                                   |
@@ -436,14 +436,14 @@ Der bestehende lokale Bereich `/quiz` bleibt unveraendert.
 
 ### 2.2 Workspace-Kontext
 
-Neue schmale Frontend-Abstraktion:
+Die [Fassade aus 0a](../../apps/frontend/src/app/features/quiz/data/quiz-workspace.ts) liefert `QuizWorkspaceFacade`, `LocalQuizWorkspaceFacade` und `QUIZ_WORKSPACE`. 0b.3 ergänzt die Verlagsanbindung über `QuizWorkspaceAdapter`. Für den Zielentwurf sind folgende Bausteine vorgesehen.
 
 - `QuizWorkspaceMode = 'LOCAL' | 'PUBLISHER'`
 - `QuizWorkspaceFacade`
 - `LocalQuizWorkspaceFacade`
 - `PublisherQuizWorkspaceFacade`
 
-Die bestehenden Quiz-Komponenten injizieren kuenftig nicht mehr direkt `QuizStoreService`, sondern die Fassade.
+Für Liste, Editor und Vorschau die verbleibenden Direktzugriffe auf `QuizStoreService` prüfen. Den lokalen Adapter und die gemeinsame Fassade weiterverwenden.
 
 #### `LocalQuizWorkspaceFacade`
 
@@ -607,6 +607,8 @@ Das Zielprofil umfasst **100 gleichzeitig laufende Quizze mit je 30 Schueler:inn
 ---
 
 ## Implementierungsphasen
+
+Die folgenden Phasen gruppieren technische Aufgaben. Für die PR-Reihenfolge gilt der [Paketplan 0b](PHASE-0B-IMPLEMENTATION-PLAN.md). Insbesondere erfolgt die Modellierung aus 1.1–1.2 je fachlichem Schritt. 0b.1 liefert Zugänge und Mitgliedschaften, 0b.2 die Entwürfe und 0b.4 die Veröffentlichungen. Prüfungen begleiten jedes Paket.
 
 **Voraussetzung für Phase 1:** Das gemeinsame Durchlaufmodell und den Vertrag für Ergebnisfristen aus Abschnitt 1 in Schema, Migration und Abnahme zugrunde legen.
 

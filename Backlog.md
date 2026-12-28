@@ -6,7 +6,7 @@
 >
 > **Roadmap-Planung.** Die Erweiterungen in Epic 1, 2, 4 und 8 ergänzen die datierten Bestandsaufnahmen. Für den jeweiligen Status gilt die folgende Story-Übersicht. Siehe [Modellentscheidungen](#modellentscheidungen-für-die-roadmap) und [Entwicklungspakete](ROADMAP.md#entwicklungspakete).
 >
-> **Nächster Fokus.** [Phase 0a](ROADMAP.md#phase-0a) mit den gemeinsamen Plattformgrundlagen, danach [Phase 0b](ROADMAP.md#phase-0b) mit Epic 11.
+> **Nächster Fokus.** [Phase 0b](ROADMAP.md#phase-0b) mit Epic 11. Die [integrierte Übergabe aus 0a](docs/implementation/PHASE-0A-UEBERGABE.md#integrierter-stand) bildet die Grundlage für [0b.1 · Zugänge und Rechte](docs/implementation/phase-0b/startprompts/0b.1-zugaenge-und-rechte.md).
 >
 > **Weitere offene Stories und bisherige Ergebnisse.** **1.2ec–1.2ed** (Kurzantwort-Ausbau) und **2.9** (asynchrone Quiz-Modi, noch nicht beauftragt, kein Produktcode). **2.10**, **1.6c** und **8.10** sind abgeschlossen ✅. Die UX-Abnahme von **2.10** erfolgt durch den Product Owner — **1.14c**, **1.14d**, **8.9c**, **8.9d** und **Issue #456** sind einschließlich Multi-Cluster-Batching (`schemaVersion: 2`), `sessionClustersCache`, `sessionItemEmbeddingsCache`, Hintergrund-Pre-Warming, `clusterTopicLabelCache` und realer Produktionsmessungen auf der Zwei-Host-Architektur (`arsnova` + `arsnova-privat`) abgeschlossen ✅; **Epic 6** ist einschließlich der formalen WCAG-2.2-AA-Abnahme von **6.5** und der abgeschlossenen UX-Testreihen **6.6** umgesetzt ✅. **Lehre:** Greenfield-Demo **1.7a** in **3×45 Min.** — [`docs/didaktik/greenfield-demo-1-7a-vorlesung.md`](docs/didaktik/greenfield-demo-1-7a-vorlesung.md).
 >
@@ -2787,7 +2787,7 @@ ist abgeschlossen ✅. Damit ist Epic 6 geschlossen.
 > **Rolle:** Westermann-Redakteur:in.  
 > **Status.** ⬜ Offen. Die Beauftragung ist für Januar 2027 vorgesehen. Die Freigabe einzelner Zusatzpakete und der Stories 2.9 bis 2.9e bleibt separat zu bestätigen.
 >
-> **Repo-Stand 2026-12-04:** kein Verlagsaccount- oder Redaktionsmodell in Prisma oder App-Code.
+> **Stand vom 28. Dezember 2026.** Die gemeinsame Plattformgrundlage ist integriert. Persönliche Verlagskonten, Arbeitsbereiche und Veröffentlichungen stehen aus.
 > **Abgrenzung:** Dieses Epic beschreibt einen **separaten Redaktionsbereich** für die Westermann-gebrandete Quizoberfläche und ist **nicht** mit Epic 9 (technischer Plattform-Admin für Session-Inspektion, Löschung, Behördenexport) gleichzusetzen.  
 > **Nicht Ziel dieses Epics:** signierte Quizdateien, serverseitige Allowlist-Prüfung einzelner Lehrkraft-Importe, gesonderte Freischaltcodes pro Quiz oder ein erweitertes Lizenzmodell über die Verlagsaccounts hinaus.
 > **Betriebsprofil:** Zwei App-Replikate sind die Funktionsabnahme. Das separate Hosting-Zielprofil umfasst 100 parallele Quizze à 30 Schüler:innen, sechs App-Prozesse auf ARM64 und einen privaten Modellhost. Die Replikatzahl folgt dem jeweiligen Betriebsprofil.
@@ -2819,6 +2819,8 @@ Die folgenden Kriterien gelten für die vorgezogenen Arbeiten am bestehenden syn
 - **0a.7 (T124).** Integrierten Commit, Matrix und Restleistungen gegen die Vertragsanlage abgleichen. Technische Einsatzbereitschaft, fachliche Bestätigung und Vergabeentscheidung getrennt dokumentieren.
 
 ### Phase 0b · Abnahme des Verlagsauftrags
+
+Der [Umsetzungsplan mit Startprompts](docs/implementation/PHASE-0B-IMPLEMENTATION-PLAN.md) ordnet 11.1 dem Paket 0b.1, 11.2 den Paketen 0b.2–0b.3, 11.3 der Veröffentlichung in 0b.4 und 11.4 dem Start und den Fristen in 0b.5–0b.6 zu. Die [Abnahmematrix](docs/implementation/PHASE-0B-IMPLEMENTATION-PLAN.md#abnahmematrix) führt die gemeinsamen Fälle in 0b.7 zusammen. 0b.0 dokumentiert die Übergabe, 0b.8 bleibt gesondert zu beauftragen.
 
 Die Stories 11.1–11.4 bleiben offen, bis ihre jeweiligen Kriterien erfüllt sind. Vor der Vergabe die Nachweise aus 0a prüfen, fehlende Leistungen einzeln zuordnen und nur einmal kalkulieren. Vor Betriebsfreigabe die gemeinsame Grundlage auch am Verlagsstart prüfen. Dazu gehören gemeinsame Bestände mit Trennung zwischen Arbeitsbereichen, parallele Starts, Wiederherstellung, Ergebniszugriff bis 24 Stunden und Löschung spätestens 25 Stunden nach Durchlaufende einschließlich der Hold-Regeln. Den Kapazitätsnachweis für 100 Klassen gesondert vom Funktionstest auf zwei Apps ausweisen. Maßgeblich ist die [Übergabeplanung](docs/implementation/EPIC-11-IMPLEMENTATION-PLAN.md#uebergabe-0a).
 

@@ -46,7 +46,7 @@ Mehr zum heutigen Einsatz findest du in der [Funktionsübersicht](./docs/APP-FUN
 
 Die [Roadmap](./ROADMAP.md) führt von der Live-Abstimmung über die Nachbesprechung zum selbstständigen Üben. Vorgesehen ist außerdem ein Redaktionsbereich für Schulbuchverlage. Die Phasen zeigen die geplante Reihenfolge. Liefertermine stehen noch aus.
 
-Der [technische Stand von Phase 0a](./docs/implementation/phase-0a/DURCHLAEUFE.md) zeigt den Weg vom Entwurf bis zur Auswertung. Die gemeinsame Prüfung der sieben Pakete liegt in [PR #896](https://github.com/kqc-real/arsnova.eu/pull/896). Die [Übergabe](./docs/implementation/PHASE-0A-UEBERGABE.md#erneute-pruefung-aller-61-kriterien) hält die offenen Schritte vor der Freigabe fest.
+Der [technische Stand von Phase 0a](./docs/implementation/phase-0a/DURCHLAEUFE.md) zeigt den Weg vom Entwurf bis zur Auswertung. Die [Übergabe nach Integration von #896](./docs/implementation/PHASE-0A-UEBERGABE.md#integrierter-stand) hält die offenen Schritte vor der Freigabe fest. Der [Plan für Phase 0b](./docs/implementation/PHASE-0B-IMPLEMENTATION-PLAN.md) beschreibt den Weg vom persönlichen Redaktionszugang bis zum Pilotbetrieb.
 
 | Phase                                     | Was ist geplant?                                                                                                                                                            |
 | ----------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

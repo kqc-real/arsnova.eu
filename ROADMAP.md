@@ -21,7 +21,7 @@ Phase 0 zieht Epic 11 und die gemeinsamen Arbeiten mit Story 2.9 vor. Die Nummer
 
 Das Plattformteam trennt Editor und Speicher und vereinheitlicht Validierung und Live-Kopie. Der Import als neue Kopie erzeugt neue IDs und ordnet die Lernzielreferenzen der neuen Kopie zu. Innerhalb dieser Kopie bleiben die IDs stabil. Es führt das gemeinsame Durchlaufmodell mit Teilnahme, Herkunft, Rechten und Ergebniszuordnung ein. Am bestehenden synchronen Quiz prüft es Migration und Rücknahme über zwei App-Replikate. Vor Anrechnung die getrennte Auswertbarkeit der Runden, eindeutige Bonuszuordnung, editorunabhängige Sicherung, getrennte Speicherbereiche und Anpassungen an einer Kopie nachweisen. Die vollständigen Funktionen A–E bleiben eigene Plattformaufträge. Die [Abnahmekriterien im Backlog](Backlog.md#abnahme-0a) legen fest, welche Vorleistungen anrechenbar sind.
 
-**Prüfstand vom 27. Dezember 2026.** Auf der [Branchfolge bis #896](https://github.com/kqc-real/arsnova.eu/pull/896) sind 55 der 61 Kriterien technisch nachgewiesen. Die Integration in `main` und die verbindliche Vereinbarung der Restleistungen blockieren zwei Kriterien. Vier weitere sind später fällig. Die [sechs Ablaufdiagramme](docs/implementation/phase-0a/DURCHLAEUFE.md) erklären die Umsetzung. Die [Übergabe](docs/implementation/PHASE-0A-UEBERGABE.md#erneute-pruefung-aller-61-kriterien) trennt technische Prüfung, fachliche Bestätigung und Betriebsentscheidung.
+**Prüfstand vom 28. Dezember 2026.** [#896](https://github.com/kqc-real/arsnova.eu/pull/896) ist in `main` integriert. Die [Wiederholung auf `82fe5f95`](docs/implementation/PHASE-0A-UEBERGABE.md#integrierter-stand) belegt den integrierten Stand auf zwei Apps. Damit sind 56 der 61 Kriterien technisch nachgewiesen. Die Zuordnung der Restleistungen ist blockiert, vier Kriterien sind später fällig. Fachliche Bestätigung und Betriebsentscheidung stehen aus. Die [sechs Ablaufdiagramme](docs/implementation/phase-0a/DURCHLAEUFE.md) erklären die Umsetzung.
 
 #### Umsetzung und Übergabe der sieben Arbeitspakete
 
@@ -42,6 +42,8 @@ Das Plattformteam trennt Editor und Speicher und vereinheitlicht Validierung und
 <a id="phase-0b"></a>
 
 ### 0b · Verlagsauftrag für Januar 2027
+
+**[Umsetzungsplan und Startprompts](docs/implementation/PHASE-0B-IMPLEMENTATION-PLAN.md).** 0b.0 übergibt die Plattformgrundlagen. Als Nächstes folgen Zugänge und Rechte (0b.1), Entwürfe und Editor (0b.2–0b.3), Veröffentlichung und Unterrichtsstart (0b.4–0b.5) sowie Export und Fristen (0b.6). Die [Abnahmematrix](docs/implementation/PHASE-0B-IMPLEMENTATION-PLAN.md#abnahmematrix) trennt Funktionsabnahme und Pilot (0b.7) vom gesonderten Kapazitätsauftrag (0b.8).
 
 Die Redaktion erhält persönliche Zugänge zu gemeinsamen Arbeitsbereichen, getrennte Entwürfe und Veröffentlichungen sowie einen berechtigungsgesteuerten Vorlagenexport. Lehrkräfte starten über stabile Links mit optionalem Startschutz. Für den Unterrichtsbetrieb sind das gemeinsame Durchlaufmodell und die Verlagsfristen erforderlich. Den Zielbetrieb mit 100 parallelen Klassen separat abnehmen. Die Vergabe im Januar ist geplant. Ein Liefertermin steht noch aus.
 
