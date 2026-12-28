@@ -60,6 +60,7 @@ export class PublisherBookComponent {
   readonly info = signal<PublisherLaunchInfo>(null);
   readonly preview = signal<PublisherPreview | null>(null);
   readonly retry = signal<PublisherStartInput | null>(null);
+  readonly confirmed = signal(false);
   readonly message = signal('');
   readonly secret = signal('');
   readonly timer = signal<number | null | undefined>(undefined);
@@ -115,6 +116,7 @@ export class PublisherBookComponent {
     return 'arsnova-book-attempt-' + this.slug;
   }
   private reset() {
+    this.confirmed.set(false);
     this.preview.set(null);
     this.info.set(null);
     this.secret.set('');
@@ -279,6 +281,7 @@ export class PublisherBookComponent {
     return $localize`:@@lesson.limit:Zu viele Versuche. Bitte warte und versuche es später erneut.`;
   }
   private clearAttempt() {
+    this.confirmed.set(false);
     this.retry.set(null);
     sessionStorage.removeItem(this.key);
   }
@@ -309,24 +312,10 @@ export class PublisherBookComponent {
       }
     }
     const { controller, signal } = this.begin();
+    let room;
     try {
-      const room = await trpc.publisher.startProtectedSession.mutate(request, { signal });
+      room = await trpc.publisher.startProtectedSession.mutate(request, { signal });
       signal.throwIfAborted();
-      await persistInitialHostRecovery({
-        code: room.code,
-        browserCapability: room.hostBrowserCapability,
-        recoveryCard: room.hostRecoveryCard,
-        resumeAfterClose: room.resumeAfterClose,
-      });
-      signal.throwIfAborted();
-      setHostToken(room.code, room.hostToken);
-      setPendingHostSessionCode(room.code);
-      try {
-        await navigateToHostSession(this.router, room.code, 'quiz');
-        sessionStorage.removeItem('arsnova-book-attempt-' + request.slug);
-      } finally {
-        clearPendingHostSessionCode();
-      }
     } catch (error) {
       if (controller.signal.aborted) return;
       const code = errorCode(error);
@@ -336,7 +325,16 @@ export class PublisherBookComponent {
         code === 'BAD_REQUEST' ||
         code === 'FORBIDDEN'
       ) {
+        const confirmed = this.confirmed();
         this.clearAttempt();
+        if (confirmed) {
+          this.reset();
+          await this.load(
+            true,
+            $localize`:@@lesson.expired:Die Klasse wurde gestartet. Mit diesem Versuch lässt sie sich nicht mehr öffnen.`,
+          );
+          return;
+        }
         this.previous = {
           options: request.options,
           objectives: preview?.objectives,
@@ -347,9 +345,44 @@ export class PublisherBookComponent {
         await this.load(true);
         return;
       }
-      this.retry.set(request);
-      this.status.set('ready');
-      this.announce(code === 'TOO_MANY_REQUESTS' ? this.limit() : '');
+      this.offerRetry(request, code === 'TOO_MANY_REQUESTS' ? this.limit() : '');
+      return;
     }
+
+    // Die Anlage ist bestätigt. Beim Fortsetzen prüft der Server denselben
+    // Auftrag erneut, auch wenn nur die lokale Ablage oder Navigation scheitert.
+    this.confirmed.set(true);
+    try {
+      await persistInitialHostRecovery({
+        code: room.code,
+        browserCapability: room.hostBrowserCapability,
+        recoveryCard: room.hostRecoveryCard,
+        resumeAfterClose: room.resumeAfterClose,
+      });
+      if (controller.signal.aborted) return;
+      setHostToken(room.code, room.hostToken);
+    } catch {
+      if (controller.signal.aborted) return;
+      this.offerRetry(
+        request,
+        $localize`:@@lesson.accessStorage:Der Host-Zugang konnte nicht gespeichert werden. Gib Speicherplatz frei oder erlaube die Speicherung und setze dieselbe Klasse fort.`,
+      );
+      return;
+    }
+    setPendingHostSessionCode(room.code);
+    try {
+      await navigateToHostSession(this.router, room.code, 'quiz');
+      sessionStorage.removeItem('arsnova-book-attempt-' + request.slug);
+    } catch {
+      if (!controller.signal.aborted) this.offerRetry(request);
+    } finally {
+      clearPendingHostSessionCode();
+    }
+  }
+
+  private offerRetry(request: PublisherStartInput, message = '') {
+    this.retry.set(request);
+    this.status.set('ready');
+    this.announce(message);
   }
 }

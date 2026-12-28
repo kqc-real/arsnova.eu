@@ -238,6 +238,22 @@
         <source>Der Tab konnte den Versuch nicht speichern. Gib Speicherplatz frei oder erlaube die Speicherung und starte erneut.</source>
         <target>Esta pestaña no ha podido guardar el intento. Libera espacio o permite el almacenamiento y vuelve a iniciar la clase.</target>
       </trans-unit>
+      <trans-unit id="lesson.started" datatype="html">
+        <source>Die Klasse wurde gestartet.</source>
+        <target>La clase ha comenzado.</target>
+      </trans-unit>
+      <trans-unit id="lesson.continue" datatype="html">
+        <source>Klasse fortsetzen</source>
+        <target>Continuar la clase</target>
+      </trans-unit>
+      <trans-unit id="lesson.accessStorage" datatype="html">
+        <source>Der Host-Zugang konnte nicht gespeichert werden. Gib Speicherplatz frei oder erlaube die Speicherung und setze dieselbe Klasse fort.</source>
+        <target>No se pudo guardar el acceso de anfitrión. Libera espacio o permite el almacenamiento y continúa la misma clase.</target>
+      </trans-unit>
+      <trans-unit id="lesson.expired" datatype="html">
+        <source>Die Klasse wurde gestartet. Mit diesem Versuch lässt sie sich nicht mehr öffnen.</source>
+        <target>La clase ha comenzado. Ya no puedes abrirla con este intento.</target>
+      </trans-unit>
       <trans-unit id="lesson.limit" datatype="html">
         <source>Zu viele Versuche. Bitte warte und versuche es später erneut.</source>
         <target>Demasiados intentos. Espera y vuelve a intentarlo más tarde.</target>

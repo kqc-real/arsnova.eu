@@ -5,6 +5,9 @@
       <span i18n="@@publisher.pending">Bitte warten …</span>
     } @else if (status() === 'blocked') {
       <span i18n="@@book.unavailable">Dieser Buchlink ist nicht verfügbar.</span>
+    } @else if (retry() && confirmed()) {
+      <span i18n="@@lesson.started">Die Klasse wurde gestartet.</span>
+      {{ message() }}
     } @else if (retry()) {
       {{ message() }}
       <span i18n="@@lesson.uncertain"
@@ -25,13 +28,12 @@
   </p>
   @if (retry()) {
     <div class="actions">
-      <button
-        matButton="filled"
-        [attr.aria-disabled]="busy()"
-        (click)="start()"
-        i18n="@@lesson.retry"
-      >
-        Start wiederholen
+      <button matButton="filled" [attr.aria-disabled]="busy()" (click)="start()">
+        @if (confirmed()) {
+          <span i18n="@@lesson.continue">Klasse fortsetzen</span>
+        } @else {
+          <span i18n="@@lesson.retry">Start wiederholen</span>
+        }
       </button>
       <button
         matButton="outlined"

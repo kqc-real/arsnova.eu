@@ -157,12 +157,50 @@ async function run(browser, instance) {
   await focused(page);
   assert.equal(book.count(), 1);
   await page.reload();
+  // Die Antwort ist diesmal erfolgreich. Der erste Zugriff auf den Host-Nachweis
+  // von A bzw. die Wiederherstellungskarte von B scheitert zweimal im Browser.
+  await start.waitFor();
+  await page.evaluate(() => {
+    const store = Storage.prototype.setItem;
+    let remaining = 2;
+    Storage.prototype.setItem = function (key, value) {
+      if (this === sessionStorage && key.startsWith('arsnova-host-')) {
+        if (--remaining === 0) Storage.prototype.setItem = store;
+        throw new DOMException('full', 'QuotaExceededError');
+      }
+      return store.call(this, key, value);
+    };
+  });
+  let confirmedRun;
+  for (let i = 0; i < 2; i++) {
+    const pending = page.waitForResponse(launched);
+    await start.press('Enter');
+    const reply = await pending;
+    assert.ok(reply.ok());
+    assert.ok(isDeepStrictEqual(reply.request().postDataJSON(), attempt));
+    const confirmed = (await reply.json()).result.data;
+    confirmedRun ??= confirmed.quizRunId;
+    assert.equal(confirmed.quizRunId, confirmedRun);
+    await focused(page);
+    const feedback = await notice.innerText();
+    assert.match(
+      feedback,
+      book.secret ? /Die Klasse wurde gestartet.*Speicherplatz/s : /La classe a démarré.*espace/s,
+    );
+    assert.doesNotMatch(feedback, /unbestätigt|non confirmé/);
+    assert.equal(
+      (await start.innerText()).trim(),
+      book.secret ? 'Klasse fortsetzen' : 'Reprendre la classe',
+    );
+    assert.equal(book.count(), 1);
+  }
   const received = page.waitForResponse(launched);
   await start.press('Enter');
   const response = await received;
   assert.ok(isDeepStrictEqual(response.request().postDataJSON(), attempt));
   assert.ok(response.ok());
   const room = (await response.json()).result.data;
+  assert.equal(room.quizRunId, confirmedRun);
   assert.equal(book.count(), 1);
   const binding = book.binding(room);
   assert.equal(binding.options.selection.length, 3);
@@ -284,7 +322,7 @@ async function run(browser, instance) {
   console.log(
     'OK',
     instance.profile.domain,
-    'M12, T84, Speicherfehler, Konflikt nach Reload, Antwortverlust, Netzabbruch, Tabende und Abschluss',
+    'M12, T84, Speicherfehler vor Versand und nach Bestätigung, Konflikt nach Reload, Antwortverlust, Netzabbruch, Tabende und Abschluss',
   );
 }
 await withPublishers(

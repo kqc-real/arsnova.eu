@@ -238,6 +238,22 @@
         <source>Der Tab konnte den Versuch nicht speichern. Gib Speicherplatz frei oder erlaube die Speicherung und starte erneut.</source>
         <target>This tab could not save the attempt. Free up space or allow storage and try starting again.</target>
       </trans-unit>
+      <trans-unit id="lesson.started" datatype="html">
+        <source>Die Klasse wurde gestartet.</source>
+        <target>The class has started.</target>
+      </trans-unit>
+      <trans-unit id="lesson.continue" datatype="html">
+        <source>Klasse fortsetzen</source>
+        <target>Continue class</target>
+      </trans-unit>
+      <trans-unit id="lesson.accessStorage" datatype="html">
+        <source>Der Host-Zugang konnte nicht gespeichert werden. Gib Speicherplatz frei oder erlaube die Speicherung und setze dieselbe Klasse fort.</source>
+        <target>Host access could not be saved. Free up space or allow storage, then continue the same class.</target>
+      </trans-unit>
+      <trans-unit id="lesson.expired" datatype="html">
+        <source>Die Klasse wurde gestartet. Mit diesem Versuch lässt sie sich nicht mehr öffnen.</source>
+        <target>The class has started. This attempt can no longer open it.</target>
+      </trans-unit>
       <trans-unit id="lesson.limit" datatype="html">
         <source>Zu viele Versuche. Bitte warte und versuche es später erneut.</source>
         <target>Too many attempts. Please wait and try again later.</target>

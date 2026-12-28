@@ -278,6 +278,85 @@ it('sendet den unbestätigten Auftrag auch bei nun vollem Speicher ohne erneutes
   }
 });
 
+it.each([false, true])(
+  'behält bei vollem Tabspeicher nach bestätigtem Start denselben Auftrag und setzt die Klasse fort (Rückkehr %s)',
+  async (resumeAfterClose) => {
+    const { fixture, component } = await open();
+    await component.authorize();
+    const apiStart = api.startProtectedSession.mutate;
+    apiStart.mockRejectedValueOnce(new Error('Netz')).mockResolvedValue({
+      ...room,
+      resumeAfterClose,
+      ...(resumeAfterClose && { hostRecoveryCard: { supportId: 'test', recoveryCode: 'test' } }),
+    });
+    await component.start();
+    const key = 'arsnova-book-attempt-' + slug;
+    const saved = sessionStorage.getItem(key)!;
+    fixture.destroy();
+    const reopened = await open();
+    const write = Storage.prototype.setItem;
+    const failures: string[] = [];
+    const store = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(function (
+      this: Storage,
+      key,
+      value,
+    ) {
+      if (this === sessionStorage) {
+        failures.push(key);
+        throw new DOMException('voll', 'QuotaExceededError');
+      }
+      write.call(this, key, value);
+    });
+    try {
+      for (let i = 0; i < 2; i++) {
+        await reopened.component.start();
+        reopened.fixture.detectChanges();
+        expect(reopened.root.textContent).toContain('Die Klasse wurde gestartet.');
+        expect(reopened.root.textContent).toContain('Gib Speicherplatz frei');
+        expect(reopened.root.textContent).toContain('Klasse fortsetzen');
+        expect(reopened.root.textContent).not.toContain('unbestätigt');
+        expect(document.activeElement).toBe(reopened.root.querySelector('[role=status]'));
+        expect(sessionStorage.getItem(key)).toBe(saved);
+        expect(go).not.toHaveBeenCalled();
+      }
+      const hostKey = resumeAfterClose
+        ? 'arsnova-host-recovery-card-'
+        : 'arsnova-host-browser-capability-';
+      expect(failures).toEqual([hostKey + room.code, hostKey + room.code]);
+    } finally {
+      store.mockRestore();
+    }
+    await reopened.component.start();
+    expect(apiStart).toHaveBeenCalledTimes(4);
+    for (const [request] of apiStart.mock.calls) expect(request).toEqual(JSON.parse(saved));
+    expect(go).toHaveBeenCalledExactlyOnceWith(expect.anything(), room.code, 'quiz');
+    expect(sessionStorage.getItem(key)).toBeNull();
+    expect(getHostBrowserCapability(room.code)).toBe(room.hostBrowserCapability);
+  },
+);
+
+it('behält nach Navigationsfehler die Bestätigung und respektiert einen späteren Widerruf', async () => {
+  const { component, fixture, root } = await open();
+  await component.authorize();
+  go.mockRejectedValueOnce(new Error('Navigation'));
+  await component.start();
+  fixture.detectChanges();
+  expect(root.textContent).toContain('Klasse fortsetzen');
+  expect(root.textContent).not.toContain('Speicherplatz');
+  api.startProtectedSession.mutate.mockRejectedValueOnce(new Error('Netz'));
+  await component.start();
+  fixture.detectChanges();
+  expect(root.textContent).toContain('Die Klasse wurde gestartet.');
+  expect(root.textContent).not.toContain('unbestätigt');
+  api.startProtectedSession.mutate.mockRejectedValueOnce({ data: { code: 'UNAUTHORIZED' } });
+  await component.start();
+  fixture.detectChanges();
+  expect(go).toHaveBeenCalledOnce();
+  expect(component.retry()).toBeNull();
+  expect(root.textContent).toContain('nicht mehr öffnen');
+  expect(sessionStorage.getItem('arsnova-book-attempt-' + slug)).toBeNull();
+});
+
 it.each([true, false])(
   'behält nach Tabwechsel nur zugelassene persönliche Zugänge (%s)',
   async (resumeAfterClose) => {
