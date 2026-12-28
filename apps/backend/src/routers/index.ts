@@ -1,5 +1,6 @@
 import { router } from '../trpc';
 import { healthRouter } from './health';
+import { publisherRouter } from './publisher';
 import { instanceRouter } from './instance';
 import { quizRouter } from './quiz';
 import { sessionRouter } from './session';
@@ -21,6 +22,7 @@ import { contactRouter } from './contact';
 export const appRouter = router({
   health: healthRouter,
   instance: instanceRouter,
+  publisher: publisherRouter,
   quiz: quizRouter,
   quizSync: quizSyncRouter,
   session: sessionRouter,

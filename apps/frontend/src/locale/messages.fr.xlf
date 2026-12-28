@@ -2,6 +2,74 @@
 <xliff version="1.2" xmlns="urn:oasis:names:tc:xliff:document:1.2">
   <file source-language="de" target-language="fr" datatype="plaintext" original="ng2.template">
     <body>
+      <trans-unit id="publisher.title" datatype="html">
+        <source>Verlagsredaktion</source>
+        <target>Espace éditorial</target>
+      </trans-unit>
+      <trans-unit id="publisher.admin" datatype="html">
+        <source>Administration</source>
+        <target>Administration</target>
+      </trans-unit>
+      <trans-unit id="publisher.editor" datatype="html">
+        <source>Redaktion</source>
+        <target>Rédaction</target>
+      </trans-unit>
+      <trans-unit id="publisher.reader" datatype="html">
+        <source>Lesezugang</source>
+        <target>Lecture seule</target>
+      </trans-unit>
+      <trans-unit id="publisher.workspace" datatype="html">
+        <source>Arbeitsbereich</source>
+        <target>Espace de travail</target>
+      </trans-unit>
+      <trans-unit id="publisher.members" datatype="html">
+        <source>Mitglieder anzeigen</source>
+        <target>Afficher les membres</target>
+      </trans-unit>
+      <trans-unit id="publisher.username" datatype="html">
+        <source>Benutzername</source>
+        <target>Nom d’utilisateur</target>
+      </trans-unit>
+      <trans-unit id="publisher.password" datatype="html">
+        <source>Passwort</source>
+        <target>Mot de passe</target>
+      </trans-unit>
+      <trans-unit id="publisher.login" datatype="html">
+        <source>Anmelden</source>
+        <target>Se connecter</target>
+      </trans-unit>
+      <trans-unit id="publisher.logout" datatype="html">
+        <source>Abmelden</source>
+        <target>Se déconnecter</target>
+      </trans-unit>
+      <trans-unit id="publisher.pending" datatype="html">
+        <source>Bitte warten …</source>
+        <target>Veuillez patienter…</target>
+      </trans-unit>
+      <trans-unit id="publisher.cancel" datatype="html">
+        <source>Abbrechen</source>
+        <target>Annuler</target>
+      </trans-unit>
+      <trans-unit id="publisher.cancelled" datatype="html">
+        <source>Vorgang abgebrochen.</source>
+        <target>Opération annulée.</target>
+      </trans-unit>
+      <trans-unit id="publisher.expired" datatype="html">
+        <source>Deine Sitzung ist abgelaufen. Melde dich erneut an.</source>
+        <target>Ta session a expiré. Reconnecte-toi.</target>
+      </trans-unit>
+      <trans-unit id="publisher.loginFailed" datatype="html">
+        <source>Anmeldung fehlgeschlagen. Prüfe deine Zugangsdaten oder versuche es später erneut.</source>
+        <target>Échec de la connexion. Vérifie tes identifiants ou réessaie plus tard.</target>
+      </trans-unit>
+      <trans-unit id="publisher.accessFailed" datatype="html">
+        <source>Der Zugriff konnte nicht bestätigt werden. Melde dich erneut an.</source>
+        <target>Impossible de vérifier ton accès. Reconnecte-toi.</target>
+      </trans-unit>
+      <trans-unit id="publisher.logoutFailed" datatype="html">
+        <source>Du bist hier abgemeldet. Der Server konnte die Abmeldung nicht bestätigen.</source>
+        <target>Tu es déconnecté sur cet appareil. Le serveur n’a pas pu confirmer la déconnexion.</target>
+      </trans-unit>
       <trans-unit id="compassVideo.play" datatype="html">
         <source>Video abspielen</source>
         <target>Lire la vidéo</target>

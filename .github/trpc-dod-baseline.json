@@ -322,6 +322,36 @@
       "fingerprint": "sha256:b2e0b6973ae3b5e129d371c26d289fec70c4b52155a763670aa6e169371908f5",
       "missing": []
     },
+    "publisher.changeMembership": {
+      "kind": "mutation",
+      "fingerprint": "sha256:80b63402fead94664ea33a1e7439666d3722db404c527d54f8031e1cdb1f1e66",
+      "missing": []
+    },
+    "publisher.login": {
+      "kind": "mutation",
+      "fingerprint": "sha256:1552430ed24e87b42cb1b879980c359d2aa7b5cd99bf0651a291cf699b68ca47",
+      "missing": []
+    },
+    "publisher.logout": {
+      "kind": "mutation",
+      "fingerprint": "sha256:9d21014805259bcec27428c94cc5a0373cb03ce2d4cdf16a8d97e206f6e4897a",
+      "missing": []
+    },
+    "publisher.members": {
+      "kind": "query",
+      "fingerprint": "sha256:20aa4d8079da14e6c0f17fff407dbdf198ca948bcb663068ddb0f325a712ab60",
+      "missing": []
+    },
+    "publisher.transferAdministration": {
+      "kind": "mutation",
+      "fingerprint": "sha256:6aab1c1cbbd3390bea0ff8d48270dce1aa4ee41afc2d954410addf8b797c270a",
+      "missing": []
+    },
+    "publisher.whoami": {
+      "kind": "query",
+      "fingerprint": "sha256:e91e57f8a70d9117590c89ffd9d6c78865a3e8eebce35be3c3ea99e185fd42ca",
+      "missing": []
+    },
     "qa.addCustomLabel": {
       "kind": "mutation",
       "fingerprint": "sha256:298ea9fac0ccf63650ac1add569d18c1ecc9e960f83f8b314cdfb520f99583d8",

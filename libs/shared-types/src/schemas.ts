@@ -34,6 +34,7 @@ import {
 } from './learning-objectives';
 import { QUIZ_QUESTION_TEXT_MAX_LENGTH, QUIZ_UPLOAD_MAX_QUESTIONS } from './quiz-contract-limits';
 
+export * from './publisher';
 export { QUIZ_QUESTION_TEXT_MAX_LENGTH, QUIZ_UPLOAD_MAX_QUESTIONS } from './quiz-contract-limits';
 
 export const QA_MAX_QUESTIONS_PER_PARTICIPANT = 10;

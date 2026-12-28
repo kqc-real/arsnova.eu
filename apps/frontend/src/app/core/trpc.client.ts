@@ -11,6 +11,7 @@ import { observable } from '@trpc/server/observable';
 import type { AppRouter } from '@arsnova/api';
 import {
   INSTANCE_CREATE_TOKEN_HEADER,
+  PUBLISHER_TOKEN_HEADER,
   type TrpcWebSocketParticipantBinding,
 } from '@arsnova/shared-types';
 import { getInstanceCreateGrant } from './instance-create-grant';
@@ -134,7 +135,7 @@ const UNBATCHED_HTTP_PATHS = new Set([
 ]);
 
 export function shouldUseUnbatchedHttpTransport(path: string): boolean {
-  return UNBATCHED_HTTP_PATHS.has(path);
+  return path.startsWith('publisher.') || UNBATCHED_HTTP_PATHS.has(path);
 }
 
 const INSTANCE_CREATE_PATHS = new Set([
@@ -159,6 +160,12 @@ function createHttpRequestLink(): TRPCLink<AppRouter> {
         return fetch(url, init);
       },
       headers({ op }): Record<string, string> {
+        if (op.path.startsWith('publisher.')) {
+          const token = op.context?.['publisherToken'];
+          return op.path !== 'publisher.login' && typeof token === 'string'
+            ? { [PUBLISHER_TOKEN_HEADER]: token }
+            : {};
+        }
         if (
           op.path === 'session.markParticipantOffline' ||
           op.path === 'session.getParticipantSummary'

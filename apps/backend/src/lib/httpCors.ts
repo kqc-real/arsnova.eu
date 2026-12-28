@@ -12,6 +12,7 @@ const DEV_ALLOWED_HEADERS = [
   'Content-Type',
   'X-Host-Token',
   'X-Admin-Token',
+  'X-Publisher-Token',
   'X-Instance-Create-Token',
   'X-Admin-Diagnostic-Secret',
 ];

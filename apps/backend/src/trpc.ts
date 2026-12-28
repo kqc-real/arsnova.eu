@@ -3,6 +3,7 @@
  */
 import { initTRPC, TRPCError } from '@trpc/server';
 import type { IncomingMessage } from 'node:http';
+import { authenticatePublisher } from './lib/publisherAuth';
 import { extractAdminToken, isAdminSessionTokenValid } from './lib/adminAuth';
 import {
   consumeDiagnosticAuthFailure,
@@ -175,6 +176,11 @@ export const mergeRouters = t.mergeRouters;
 
 /** Öffentliche Procedure (kein Auth nötig) */
 export const publicProcedure = telemetryProcedure;
+
+export const publisherProcedure = telemetryProcedure.use(async ({ ctx, next }) => {
+  const publisher = await authenticatePublisher(ctx.req);
+  return next({ ctx: { ...ctx, publisher } });
+});
 
 /**
  * Grobes Upload-Versuchslimit vor fachlicher Zod-Validierung.

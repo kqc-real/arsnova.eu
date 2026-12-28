@@ -1,0 +1,37 @@
+:host {
+  display: block;
+}
+.l-page,
+form {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: minmax(0, 1fr);
+  overflow-wrap: anywhere;
+}
+.l-page {
+  max-width: 32rem;
+}
+h1,
+h2,
+p {
+  margin: 0;
+}
+h1 {
+  font: var(--mat-sys-headline-small);
+}
+h2 {
+  font: var(--mat-sys-title-large);
+}
+p,
+li {
+  font: var(--mat-sys-body-large);
+  line-height: 1.5;
+}
+button {
+  justify-self: start;
+  max-width: 100%;
+  min-height: 44px;
+}
+.publisher-error {
+  color: var(--mat-sys-error);
+}
