@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { QuizExportV2Schema } from './schemas';
+import { QuizExportV2Schema, QuizUploadInputSchema } from './schemas';
 import {
   PublisherCreateQuizSchema,
   PublisherDraftSchema,
@@ -9,6 +9,9 @@ import {
 } from './publisher-quiz';
 
 const fixture = JSON.parse(readFileSync('../../scripts/phase-0b/fixtures/quiz-v2.json', 'utf8'));
+const foreignFields = JSON.parse(
+  readFileSync('../../scripts/phase-0b/fixtures/estimate-foreign-fields.json', 'utf8'),
+);
 const workspaceId = '51000000-0000-4000-8000-000000000001';
 const quizId = '51000000-0000-4000-8000-000000000002';
 
@@ -33,6 +36,31 @@ describe('Publisher · gespeichertes QuizExport', () => {
       ];
       reject(bad);
     }
+  });
+  describe.each([true, false])('Schätzfrage mit enabled=%s', (enabled) => {
+    const document = structuredClone(fixture);
+    Object.assign(document.quiz.questions[2], {
+      type: 'NUMERIC_ESTIMATE',
+      numericIntervalLeft: 1,
+      numericIntervalRight: 3,
+      enabled,
+    });
+    it('bleibt ohne fremde Antwortdaten gültig', () => {
+      expect(PublisherCreateQuizSchema.parse({ workspaceId, document }).document).toEqual(document);
+      expect(
+        PublisherSaveQuizSchema.parse({ workspaceId, quizId, expectedRevision: 1, document })
+          .document,
+      ).toEqual(document);
+    });
+    it.each(Object.entries(foreignFields))(
+      'weist %s vor Import, Speichern und Upload ab',
+      (field, value) => {
+        const bad = structuredClone(document);
+        bad.quiz.questions[2][field] = value;
+        reject(bad);
+        expect(QuizUploadInputSchema.safeParse(bad.quiz).success).toBe(false);
+      },
+    );
   });
   it('prüft Rollen, Revisionen und Seitengrenzen als strikte Eingaben', () => {
     expect(PublisherListQuizzesSchema.parse({ workspaceId }).limit).toBe(20);

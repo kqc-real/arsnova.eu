@@ -1,0 +1,64 @@
+{
+  "matchingPairs": [
+    {
+      "leftId": "l1",
+      "left": "A",
+      "rightId": "r1",
+      "right": "1"
+    },
+    {
+      "leftId": "l2",
+      "left": "B",
+      "rightId": "r2",
+      "right": "2"
+    }
+  ],
+  "matchingShuffleRight": false,
+  "orderingItems": [
+    {
+      "id": "a",
+      "text": "A"
+    },
+    {
+      "id": "b",
+      "text": "B"
+    },
+    {
+      "id": "a",
+      "text": "C"
+    }
+  ],
+  "categories": [
+    {
+      "id": "a",
+      "name": "A"
+    },
+    {
+      "id": "b",
+      "name": "B"
+    }
+  ],
+  "categorizationItems": [
+    {
+      "id": "A",
+      "text": "A",
+      "correctCategoryId": "a"
+    },
+    {
+      "id": "B",
+      "text": "B",
+      "correctCategoryId": "b"
+    },
+    {
+      "id": "C",
+      "text": "C",
+      "correctCategoryId": "a"
+    },
+    {
+      "id": "D",
+      "text": "D",
+      "correctCategoryId": "b"
+    }
+  ],
+  "categorizationShuffleItems": false
+}

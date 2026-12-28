@@ -2031,6 +2031,29 @@ export const AddQuestionInputSchema = z
       value.numericTwoRounds !== undefined;
     const hasNumericToleranceMode = value.numericToleranceMode !== undefined;
 
+    const hasMatchingConfig =
+      value.matchingPairs !== undefined || value.matchingShuffleRight !== undefined;
+    const hasOrderingConfig = value.orderingItems !== undefined;
+    const hasCategorizationConfig =
+      value.categories !== undefined ||
+      value.categorizationItems !== undefined ||
+      value.categorizationShuffleItems !== undefined;
+
+    // Vor typabhängigen Rückgaben prüfen, auch bei explizit deaktivierter Mischung.
+    if (
+      value.type !== 'MATCHING' &&
+      value.type !== 'ORDERING' &&
+      value.type !== 'CATEGORIZATION' &&
+      (hasMatchingConfig || hasOrderingConfig || hasCategorizationConfig)
+    ) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['type'],
+        message:
+          'Matching-/Ordering-/Kategorisierungs-Konfiguration ist für diesen Fragetyp nicht erlaubt.',
+      });
+    }
+
     if (value.type === 'NUMERIC_ESTIMATE') {
       if (hasShortTextConfig || hasShortTextNumericConfig) {
         ctx.addIssue({
@@ -2123,14 +2146,6 @@ export const AddQuestionInputSchema = z
 
       return;
     }
-
-    const hasMatchingConfig =
-      value.matchingPairs !== undefined || value.matchingShuffleRight !== undefined;
-    const hasOrderingConfig = value.orderingItems !== undefined;
-    const hasCategorizationConfig =
-      value.categories !== undefined ||
-      value.categorizationItems !== undefined ||
-      value.categorizationShuffleItems !== undefined;
 
     if (value.type === 'MATCHING') {
       if (
@@ -2358,15 +2373,6 @@ export const AddQuestionInputSchema = z
         });
       }
       return;
-    }
-
-    if (hasMatchingConfig || hasOrderingConfig || hasCategorizationConfig) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        path: ['type'],
-        message:
-          'Matching-/Ordering-/Kategorisierungs-Konfiguration ist für diesen Fragetyp nicht erlaubt.',
-      });
     }
 
     if (value.type !== 'SHORT_TEXT') {

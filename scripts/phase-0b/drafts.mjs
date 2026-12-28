@@ -190,6 +190,35 @@ await withPublishers(async (a, b) => {
   await checkOnly(foreign, green);
   console.log('OK · ungültige Medien, Typ, Lösung, Quelle und Referenzen ohne Teilbestand');
 
+  // 0b.2-02/-03 · Nach Typwechsel darf weder die Kopie neue IDs zur
+  // Reparatur erhalten noch die aktuelle Fassung überschrieben werden.
+  const fields = JSON.parse(
+    readFileSync(new URL('./fixtures/estimate-foreign-fields.json', import.meta.url), 'utf8'),
+  );
+  const estimate = request(latest, 'Schätzung');
+  const question = estimate.document.quiz.questions.find((q) => q.type === 'FREETEXT');
+  Object.assign(question, {
+    type: 'NUMERIC_ESTIMATE',
+    numericIntervalLeft: 1,
+    numericIntervalRight: 3,
+  });
+  for (const enabled of [true, false]) {
+    for (const [field, value] of Object.entries(fields)) {
+      const bad = structuredClone(estimate);
+      const item = bad.document.quiz.questions.find(
+        (q) => q.sourceQuestionId === question.sourceQuestionId,
+      );
+      Object.assign(item, { enabled, [field]: value });
+      await denied(admin.createQuiz.mutate({ workspaceId, document: bad.document }), 'BAD_REQUEST');
+      await denied(admin.saveQuiz.mutate(bad), 'BAD_REQUEST');
+      await checkOnly(control, latest);
+      await checkOnly(foreign, green);
+    }
+  }
+  console.log(
+    'OK · Schätzfragen mit sechs fremden Feldern aktiv und deaktiviert abgelehnt, beide Bestände unverändert',
+  );
+
   const copies = [];
   for (let i = 0; i < 2; i++) {
     const copy = await admin.createQuiz.mutate({ workspaceId, document: fixture });
@@ -279,4 +308,14 @@ await withPublishers(async (a, b) => {
   console.log(
     'OK · V1, zweimal V2 mit neuen IDs, Lernzielbezüge, Suche, zwei Seiten ohne Duplikate',
   );
+
+  const created = await admin.createQuiz.mutate({ workspaceId, document: estimate.document });
+  assert.equal(created.revision, 1);
+  assert.deepEqual(await read(control, created), created);
+  const updated = await admin.saveQuiz.mutate(estimate);
+  assert.equal(updated.revision, latest.revision + 1);
+  assert.deepEqual(updated.document, estimate.document);
+  assert.deepEqual(await read(control, updated), updated);
+  await checkOnly(foreign, green);
+  console.log('OK · reine Schätzfrage angelegt, gespeichert und auf App 2 wieder geöffnet');
 });

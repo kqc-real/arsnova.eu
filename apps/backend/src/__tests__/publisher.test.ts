@@ -583,6 +583,32 @@ describe('Publisher', () => {
         expect(db.publisherQuiz.updateManyAndReturn).toHaveBeenCalledTimes(1);
       },
     );
+    it.each([true, false])(
+      'verwirft fremde Schätzfragedaten vor jeder Änderung (enabled=%s)',
+      async (enabled) => {
+        const fields = JSON.parse(
+          readFileSync('../../scripts/phase-0b/fixtures/estimate-foreign-fields.json', 'utf8'),
+        );
+        for (const [field, value] of Object.entries(fields)) {
+          const bad = structuredClone(document);
+          Object.assign(bad.quiz.questions[2], {
+            type: 'NUMERIC_ESTIMATE',
+            numericIntervalLeft: 1,
+            numericIntervalRight: 3,
+            enabled,
+            [field]: value,
+          });
+          await expect(caller.createQuiz({ workspaceId, document: bad })).rejects.toMatchObject({
+            code: 'BAD_REQUEST',
+          });
+          await expect(caller.saveQuiz({ ...save, document: bad })).rejects.toMatchObject({
+            code: 'BAD_REQUEST',
+          });
+        }
+        expect(db.publisherQuiz.create).not.toHaveBeenCalled();
+        expect(db.publisherQuiz.updateManyAndReturn).not.toHaveBeenCalled();
+      },
+    );
     it('verweigert fremde Quell-IDs, ungültige Medien und nachträglich entzogene Rechte', async () => {
       db.publisherQuiz.findFirst.mockResolvedValue({ sourceQuizId: randomUUID() });
       await expect(caller.saveQuiz(save)).rejects.toMatchObject({ code: 'BAD_REQUEST' });
