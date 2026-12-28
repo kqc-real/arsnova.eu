@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
 import { once } from 'node:events';
+import { readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
@@ -91,6 +92,7 @@ test('Release-Smoke prüft Instanzprofil, Weiterleitungen und Instanzschutz', as
   const click = 'https://arsnova.click';
   const production = 'https://arsnova.eu';
   const marker = (origin) => `<meta name="arsnova-instance-url" content="${origin}">`;
+  const releaseScript = readFileSync(script);
   const run = (origin) => {
     const intercept = `
       const originalFetch = globalThis.fetch;
@@ -99,26 +101,60 @@ test('Release-Smoke prüft Instanzprofil, Weiterleitungen und Instanzschutz', as
         return originalFetch('http://127.0.0.1:${server.address().port}' + url.slice('${origin}'.length), opts);
       };
     `;
-    return exec(
+    const check = exec(
       process.execPath,
       [
         '--import',
         'data:text/javascript,' + encodeURIComponent(intercept),
-        script,
+        '--input-type=module',
+        '-',
         origin,
         '--verify-instance-create-policy',
       ],
       { env: { ...process.env, INSTANCE_CREATE_SECRET: '', VERIFY_RETRY_ATTEMPTS: '1' } },
     );
+    check.child.stdin.end(releaseScript);
+    return check;
   };
+  const reversed = (origin) => `<meta content="${origin}" name="arsnova-instance-url">`;
   for (const origin of [click, production]) {
-    await t.test(`erwartetes Profil auf ${origin}`, async () => {
-      profile = marker(origin);
-      const { stdout } = await run(origin);
-      assert.match(stdout, /Ausgeliefertes Instanzprofil: ✓/);
-    });
+    for (const [label, html] of [
+      ['name vor content', marker(origin)],
+      ['content vor name', reversed(origin)],
+      [
+        'einfache Anführungszeichen und Zeilenumbruch',
+        `<META data-note="a > b" CONTENT = '${origin}'\n NAME = 'arsnova-instance-url' />`,
+      ],
+      ['ohne Anführungszeichen', `<meta name=arsnova-instance-url content=${origin}>`],
+      [
+        'Kommentare und Skripttexte sind keine Meta-Elemente',
+        `<!-- ${marker(production)} --><script>const text = "${marker(click)}";</script>${marker(origin)}`,
+      ],
+    ]) {
+      await t.test(`${origin} akzeptiert ${label}`, async () => {
+        profile = html;
+        const { stdout } = await run(origin);
+        assert.match(stdout, /Ausgeliefertes Instanzprofil: ✓/);
+      });
+    }
   }
   for (const [label, html] of [
+    ['Produktionskennung vor Testkennung im Review-Beispiel', reversed(production) + marker(click)],
+    ['doppelte Testkennung', marker(click) + reversed(click)],
+    [
+      'zweite Kennung mit Zeichenreferenz',
+      marker(click) + marker(production).replace('instance-url', 'instance&#45;url'),
+    ],
+    ['Kennung ohne Inhalt', '<meta name="arsnova-instance-url">' + marker(click)],
+    [
+      'einfach zitierten Exportmarker',
+      marker(click) + "<meta content='2030' name='arsnova-export-until'>",
+    ],
+    ['Exportmarker ohne Inhalt', marker(click) + '<meta name=arsnova-export-until>'],
+    [
+      'kodierten Exportmarker',
+      marker(click) + '<meta name="arsnova-export&#x2d;until" content="2030">',
+    ],
     ['Produktionsprofil', marker(production)],
     ['fehlende Instanz', ''],
     ['mehrdeutige Instanz', marker(click) + marker(production)],

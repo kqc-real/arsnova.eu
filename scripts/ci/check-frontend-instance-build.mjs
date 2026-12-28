@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { APP_LOCALES, INFO_LANDING_ORIGIN_META_NAME } from '@arsnova/shared-types';
 import { prepareFrontendInstanceDist } from '../../apps/backend/dist/lib/frontendInstanceDist.js';
+import { matchesInstanceProfile } from '../verify-production-serving.mjs';
 
 const frontendDist = fileURLToPath(new URL('../../apps/frontend/dist/browser', import.meta.url));
 const instances = [
@@ -24,12 +25,9 @@ for (const [appOrigin, configuredInfoOrigin, infoOrigin] of instances) {
     const href = footer?.match(/\shref="([^"]+)"/)?.[1];
     const label = `${appOrigin} → ${infoOrigin}, ${appShell}`;
 
-    assert.deepEqual(
-      [...html.matchAll(/<meta name="arsnova-instance-url" content="([^"]*)"/g)].map(
-        (match) => match[1],
-      ),
-      [appOrigin],
-      `${label}: eindeutige Instanzkennung für den HTTPS-Release-Test`,
+    assert.ok(
+      matchesInstanceProfile(html, appOrigin),
+      `${label}: genau eine passende Instanzkennung und kein Exportmarker`,
     );
     assert.match(
       footer ?? '',
