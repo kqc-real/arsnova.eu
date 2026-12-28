@@ -1,9 +1,11 @@
 import { randomUUID } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import type { IncomingMessage } from 'node:http';
 import {
   PUBLISHER_TOKEN_HEADER,
   PublisherActionSchema,
   PublisherGrantSchema,
+  QuizExportV2Schema,
   type PublisherProfile,
 } from '@arsnova/shared-types';
 import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest';
@@ -13,6 +15,12 @@ const redis = vi.hoisted(() => ({ eval: vi.fn(), get: vi.fn(), set: vi.fn(), del
 const db = vi.hoisted(() => ({
   $transaction: vi.fn(),
   $executeRaw: vi.fn(),
+  publisherQuiz: {
+    findFirst: vi.fn(),
+    findMany: vi.fn(),
+    create: vi.fn(),
+    updateManyAndReturn: vi.fn(),
+  },
   publisherProfile: { findUnique: vi.fn(), updateMany: vi.fn(), upsert: vi.fn() },
   publisherAccount: { findFirst: vi.fn(), findUnique: vi.fn(), updateMany: vi.fn() },
   publisherMembership: { findFirst: vi.fn(), findMany: vi.fn(), delete: vi.fn(), update: vi.fn() },
@@ -64,7 +72,7 @@ const change = { workspaceId, accountId, rights: null };
 const transfer = { workspaceId, successorId: accountId };
 const adminToken = 'a'.repeat(43);
 
-describe('Publisher · 0b.1', () => {
+describe('Publisher', () => {
   beforeEach(async () => {
     vi.resetAllMocks();
     vi.stubEnv('PUBLIC_FRONTEND_URL', 'https://a.example.test');
@@ -404,5 +412,193 @@ describe('Publisher · 0b.1', () => {
     expect(db.publisherAccount.findUnique).not.toHaveBeenCalled();
     redis.get.mockRejectedValue(new Error('offline'));
     await expect(caller.whoami()).rejects.toMatchObject({ code: 'SERVICE_UNAVAILABLE' });
+  });
+  describe('0b.2 · Entwürfe', () => {
+    const document = QuizExportV2Schema.parse(
+      JSON.parse(readFileSync('../../scripts/phase-0b/fixtures/quiz-v2.json', 'utf8')),
+    );
+    const quizId = randomUUID();
+    const target = { workspaceId, quizId };
+    const save = { ...target, expectedRevision: 1, document };
+    const row = {
+      workspaceId,
+      id: quizId,
+      name: document.quiz.name,
+      description: document.quiz.description,
+      questionCount: document.quiz.questions.length,
+      revision: 1,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+      createdByAccountId: account.id,
+      updatedByAccountId: account.id,
+    };
+    const source = { sourceQuizId: document.quiz.sourceQuizId };
+
+    trpcDodIt(
+      {
+        procedure: 'publisher.listQuizzes',
+        case: 'happy',
+        mode: 'direct',
+        title: 'liest eine begrenzte Seite ohne Dokumente',
+      },
+      async () => {
+        db.publisherQuiz.findMany.mockResolvedValue([row, { ...row, id: randomUUID() }]);
+        const page = await caller.listQuizzes({ workspaceId, limit: 1 });
+        expect(page.items).toHaveLength(1);
+        expect(page.nextCursor).toBe(quizId);
+        expect(page.items[0]).not.toHaveProperty('document');
+        const [query] = db.publisherQuiz.findMany.mock.calls[0];
+        expect(query).toMatchObject({ where: { workspaceId }, orderBy: { id: 'asc' }, take: 2 });
+        expect(query.select).not.toHaveProperty('document');
+      },
+    );
+    trpcDodIt(
+      {
+        procedure: 'publisher.listQuizzes',
+        case: 'error',
+        mode: 'direct',
+        contract: 'FORBIDDEN',
+        title: 'unterbindet fremde Listen',
+      },
+      async () => {
+        db.publisherMembership.findFirst.mockResolvedValue(null);
+        await expect(caller.listQuizzes({ workspaceId })).rejects.toMatchObject({
+          code: 'FORBIDDEN',
+        });
+        expect(db.publisherQuiz.findMany).not.toHaveBeenCalled();
+      },
+    );
+    trpcDodIt(
+      {
+        procedure: 'publisher.getQuiz',
+        case: 'happy',
+        mode: 'direct',
+        title: 'öffnet ein Dokument ohne neue IDs',
+      },
+      async () => {
+        db.publisherMembership.findFirst.mockResolvedValue({ ...membership, role: 'READER' });
+        db.publisherQuiz.findFirst.mockResolvedValue({ ...row, document });
+        expect((await caller.getQuiz(target)).document).toEqual(document);
+        expect(db.publisherQuiz.findFirst).toHaveBeenCalledWith(
+          expect.objectContaining({ where: { workspaceId, id: quizId } }),
+        );
+      },
+    );
+    trpcDodIt(
+      {
+        procedure: 'publisher.getQuiz',
+        case: 'error',
+        mode: 'direct',
+        contract: 'NOT_FOUND',
+        title: 'zeigt keine Fremdtreffer über eine direkte ID',
+      },
+      async () => {
+        db.publisherQuiz.findFirst.mockResolvedValue(null);
+        await expect(caller.getQuiz(target)).rejects.toMatchObject({ code: 'NOT_FOUND' });
+      },
+    );
+    trpcDodIt(
+      {
+        procedure: 'publisher.createQuiz',
+        case: 'happy',
+        mode: 'direct',
+        title: 'vergibt pro Import eigene IDs für Fragen und Lernziele',
+      },
+      async () => {
+        db.publisherQuiz.create.mockResolvedValue(row);
+        const a = await caller.createQuiz({ workspaceId, document });
+        const b = await caller.createQuiz({ workspaceId, document });
+        const all = [a.document.quiz, b.document.quiz, document.quiz];
+        expect(new Set(all.map((q) => q.sourceQuizId)).size).toBe(3);
+        expect(new Set(all.map((q) => q.learningObjectives.objectives[0].id)).size).toBe(3);
+        expect(
+          new Set(all.flatMap((q) => q.questions.map((item) => item.sourceQuestionId))).size,
+        ).toBe(12);
+        for (const q of all) {
+          const [first, , third] = q.questions.map((item) => item.sourceQuestionId);
+          expect(q.learningObjectives).toMatchObject({
+            quizId: q.sourceQuizId,
+            objectives: [
+              {
+                scope: { sourceQuestionIds: [first, third] },
+                origin: { derivedFromSourceQuestionIds: [third, first] },
+              },
+            ],
+          });
+        }
+        expect(db.publisherQuiz.create.mock.calls[0][0].data).toMatchObject({
+          workspaceId,
+          document: a.document,
+          createdByAccountId: account.id,
+          updatedByAccountId: account.id,
+        });
+      },
+    );
+    trpcDodIt(
+      {
+        procedure: 'publisher.createQuiz',
+        case: 'error',
+        mode: 'direct',
+        contract: 'FORBIDDEN',
+        title: 'Lesezugriff gestattet keinen Import',
+      },
+      async () => {
+        db.publisherMembership.findFirst.mockResolvedValue({ ...membership, role: 'READER' });
+        await expect(caller.createQuiz({ workspaceId, document })).rejects.toMatchObject({
+          code: 'FORBIDDEN',
+        });
+        expect(db.publisherQuiz.create).not.toHaveBeenCalled();
+      },
+    );
+    trpcDodIt(
+      {
+        procedure: 'publisher.saveQuiz',
+        case: 'happy',
+        mode: 'direct',
+        title: 'bindet Schreiben an Ziel, Revision und angemeldete Person',
+      },
+      async () => {
+        db.publisherQuiz.findFirst.mockResolvedValue(source);
+        db.publisherQuiz.updateManyAndReturn.mockResolvedValue([{ ...row, revision: 2 }]);
+        const result = await caller.saveQuiz(save);
+        expect(result).toMatchObject({ revision: 2, document });
+        expect(db.publisherQuiz.updateManyAndReturn.mock.calls[0][0]).toMatchObject({
+          where: { workspaceId, id: quizId, revision: 1 },
+          data: { revision: { increment: 1 }, updatedByAccountId: account.id, document },
+        });
+      },
+    );
+    trpcDodIt(
+      {
+        procedure: 'publisher.saveQuiz',
+        case: 'error',
+        mode: 'direct',
+        contract: 'CONFLICT',
+        title: 'meldet den verlorenen Revisionsvergleich ohne zweiten Schreibversuch',
+      },
+      async () => {
+        db.publisherQuiz.findFirst.mockResolvedValue(source);
+        db.publisherQuiz.updateManyAndReturn.mockResolvedValue([]);
+        await expect(caller.saveQuiz(save)).rejects.toMatchObject({ code: 'CONFLICT' });
+        expect(db.publisherQuiz.updateManyAndReturn).toHaveBeenCalledTimes(1);
+      },
+    );
+    it('verweigert fremde Quell-IDs, ungültige Medien und nachträglich entzogene Rechte', async () => {
+      db.publisherQuiz.findFirst.mockResolvedValue({ sourceQuizId: randomUUID() });
+      await expect(caller.saveQuiz(save)).rejects.toMatchObject({ code: 'BAD_REQUEST' });
+      const invalid = structuredClone(document);
+      invalid.quiz.questions[0].text = '![](data:image/png;base64,QQ==)';
+      await expect(caller.createQuiz({ workspaceId, document: invalid })).rejects.toMatchObject({
+        code: 'BAD_REQUEST',
+      });
+      await expect(caller.saveQuiz({ ...save, document: invalid })).rejects.toMatchObject({
+        code: 'BAD_REQUEST',
+      });
+      db.publisherMembership.findFirst.mockResolvedValue(null);
+      await expect(caller.saveQuiz(save)).rejects.toMatchObject({ code: 'FORBIDDEN' });
+      await expect(caller.getQuiz(target)).rejects.toMatchObject({ code: 'FORBIDDEN' });
+      expect(db.publisherQuiz.updateManyAndReturn).not.toHaveBeenCalled();
+      expect(db.publisherQuiz.create).not.toHaveBeenCalled();
+    });
   });
 });

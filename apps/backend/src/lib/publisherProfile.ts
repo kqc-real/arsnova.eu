@@ -13,6 +13,15 @@ export function publisherWrite<T>(run: (tx: Prisma.TransactionClient) => Promise
   });
 }
 
+// Gleichzeitige Entwurfszugriffe erlauben. Die exklusive Sperre in
+// publisherWrite verhindert einen Rechtewechsel zwischen Prüfung und Zugriff.
+export function publisherContent<T>(run: (tx: Prisma.TransactionClient) => Promise<T>): Promise<T> {
+  return prisma.$transaction(async (tx) => {
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock_shared(1101, 1)`;
+    return run(tx);
+  });
+}
+
 function matchesInstance(profile: PublisherProfile) {
   const primary = process.env['PUBLIC_FRONTEND_URL']?.split(',', 1)[0]?.trim();
   return primary === 'https://' + profile.domain || primary === 'https://' + profile.domain + '/';

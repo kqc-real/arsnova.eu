@@ -327,6 +327,21 @@
       "fingerprint": "sha256:80b63402fead94664ea33a1e7439666d3722db404c527d54f8031e1cdb1f1e66",
       "missing": []
     },
+    "publisher.createQuiz": {
+      "kind": "mutation",
+      "fingerprint": "sha256:4ab48270d85b5dd409d6da8970705a948bc2af03d4aed0469d3dc494a21a8108",
+      "missing": []
+    },
+    "publisher.getQuiz": {
+      "kind": "query",
+      "fingerprint": "sha256:9c199050a35928149a58d623e85b3c387370692e1bbabe7b9e08a1173d3d9b7a",
+      "missing": []
+    },
+    "publisher.listQuizzes": {
+      "kind": "query",
+      "fingerprint": "sha256:37dbae7f83924b1cf72bf44e5cf6a2eeb2d03af7adb288c9aff8c025bc579a0f",
+      "missing": []
+    },
     "publisher.login": {
       "kind": "mutation",
       "fingerprint": "sha256:1552430ed24e87b42cb1b879980c359d2aa7b5cd99bf0651a291cf699b68ca47",
@@ -340,6 +355,11 @@
     "publisher.members": {
       "kind": "query",
       "fingerprint": "sha256:20aa4d8079da14e6c0f17fff407dbdf198ca948bcb663068ddb0f325a712ab60",
+      "missing": []
+    },
+    "publisher.saveQuiz": {
+      "kind": "mutation",
+      "fingerprint": "sha256:8a1ff016525aaa866e043329cf45fed008e9feb7efcce71cae17f83d6e004e2d",
       "missing": []
     },
     "publisher.transferAdministration": {

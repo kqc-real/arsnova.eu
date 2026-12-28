@@ -1,0 +1,115 @@
+{
+  "exportVersion": 2,
+  "exportedAt": "2026-12-28T08:00:00.000Z",
+  "quiz": {
+    "sourceQuizId": "d0000000-0000-4000-8000-000000000001",
+    "name": "Farben",
+    "description": "Farben im Alltag",
+    "showLeaderboard": true,
+    "allowCustomNicknames": true,
+    "enableSoundEffects": false,
+    "enableRewardEffects": false,
+    "enableMotivationMessages": false,
+    "enableEmojiReactions": false,
+    "anonymousMode": false,
+    "teamMode": false,
+    "nicknameTheme": "HIGH_SCHOOL",
+    "questions": [
+      {
+        "type": "SINGLE_CHOICE",
+        "text": "Welche Farbe hat die **Sonne** auf der Zeichnung?\n\n![Gelbe Sonne über einem Haus](https://media.example.test/sonne.png)",
+        "answers": [
+          {
+            "text": "Gelb",
+            "isCorrect": true
+          },
+          {
+            "text": "Blau",
+            "isCorrect": false
+          }
+        ],
+        "sourceQuestionId": "d0000000-0000-4000-8000-000000000002",
+        "difficulty": "MEDIUM",
+        "order": 0,
+        "timer": null,
+        "enabled": true
+      },
+      {
+        "type": "SURVEY",
+        "text": "Welche Farbe magst du lieber?",
+        "answers": [
+          {
+            "text": "Gelb",
+            "isCorrect": false
+          },
+          {
+            "text": "Blau",
+            "isCorrect": false
+          }
+        ],
+        "sourceQuestionId": "d0000000-0000-4000-8000-000000000003",
+        "difficulty": "MEDIUM",
+        "order": 1,
+        "timer": null,
+        "enabled": true
+      },
+      {
+        "type": "FREETEXT",
+        "text": "Wo siehst du diese Farbe im Alltag?",
+        "answers": [],
+        "sourceQuestionId": "d0000000-0000-4000-8000-000000000004",
+        "difficulty": "MEDIUM",
+        "order": 2,
+        "timer": null,
+        "enabled": true
+      },
+      {
+        "type": "RATING",
+        "text": "Wie sicher erkennst du Farben?",
+        "ratingMin": 1,
+        "ratingMax": 5,
+        "answers": [],
+        "sourceQuestionId": "d0000000-0000-4000-8000-000000000005",
+        "difficulty": "MEDIUM",
+        "order": 3,
+        "timer": null,
+        "enabled": true
+      }
+    ],
+    "learningObjectives": {
+      "schemaVersion": 1,
+      "quizId": "d0000000-0000-4000-8000-000000000001",
+      "revision": 1,
+      "objectives": [
+        {
+          "id": "d0000000-0000-4000-8000-000000000006",
+          "revision": 1,
+          "text": "Farben auf Zeichnungen und im Alltag erkennen.",
+          "scope": {
+            "kind": "question-set",
+            "sourceQuestionIds": [
+              "d0000000-0000-4000-8000-000000000002",
+              "d0000000-0000-4000-8000-000000000004"
+            ]
+          },
+          "origin": {
+            "kind": "model-derived",
+            "modelId": "test",
+            "modelVersion": "1",
+            "derivationVersion": "1",
+            "derivedFromSourceQuestionIds": [
+              "d0000000-0000-4000-8000-000000000004",
+              "d0000000-0000-4000-8000-000000000002"
+            ],
+            "sourceDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          },
+          "confirmation": {
+            "state": "draft"
+          },
+          "createdAt": "2026-12-28T08:00:00.000Z",
+          "updatedAt": "2026-12-28T08:00:00.000Z"
+        }
+      ]
+    }
+  }
+}

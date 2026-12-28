@@ -36,3 +36,4 @@ export * from './open-weight-llm.js';
 export * from './kindergarten-nicknames.js';
 export * from './legacy-kindergarten-nicknames.js';
 export * from './quiz-run-report.js';
+export * from './publisher-quiz.js';

@@ -33,6 +33,7 @@ import {
   SHORT_TEXT_DEFAULT_TOLERANCE_LEVEL,
   isNumericToleranceMode,
   normalizeShortTextValue,
+  remapLearningObjectiveBundle,
   resolveNumericEstimateToleranceMode,
   resolveNumericQuestionEvaluationSettings,
   resolveShortAnswerEvaluationSettings,
@@ -1992,7 +1993,13 @@ export class QuizStoreService implements OnDestroy {
     };
 
     const source = this.getLearningObjectiveBundle(quizId);
-    const objectives = remapLearningObjectiveBundle(source, copiedQuizId, questionIdMap, now);
+    const objectives = remapLearningObjectiveBundle(
+      source,
+      copiedQuizId,
+      questionIdMap,
+      now,
+      generateUuid,
+    );
     if (!objectives || source.quizId !== quizId) throw copyStorageError();
     this.publishCopies([{ document: copy, objectives }]);
     return copy;
@@ -2841,6 +2848,7 @@ export class QuizStoreService implements OnDestroy {
         importedQuizId,
         importedQuestionIdMap,
         now,
+        generateUuid,
       );
       if (!importedBundle) {
         throw new Error(
@@ -6934,95 +6942,6 @@ function copyQuestionOptions(
       rightId: generateUuid(),
     })),
   };
-}
-
-function remapLearningObjectiveBundle(
-  source: QuizLearningObjectiveBundleV1,
-  quizId: string,
-  questionIdMap: ReadonlyMap<string, string>,
-  now: string,
-): QuizLearningObjectiveBundleV1 | null {
-  const orphanIdMap = new Map<string, string>();
-  const remapIds = (ids: readonly string[], allowOrphans: boolean): string[] | null => {
-    const mapped = ids.map((id) => {
-      const questionId = questionIdMap.get(id);
-      if (questionId) return questionId;
-      if (!allowOrphans) return undefined;
-      const existingOrphanId = orphanIdMap.get(id);
-      if (existingOrphanId) return existingOrphanId;
-      const orphanId = generateUuid();
-      orphanIdMap.set(id, orphanId);
-      return orphanId;
-    });
-    return mapped.every((id): id is string => typeof id === 'string') ? mapped : null;
-  };
-
-  const objectives: QuizLearningObjectiveV1[] = [];
-  for (const objective of source.objectives) {
-    const allowOrphans =
-      objective.confirmation.state === 'needs-review' &&
-      objective.confirmation.reason === 'source-reference-removed';
-    const scopedIds =
-      objective.scope.kind === 'question-set'
-        ? remapIds(objective.scope.sourceQuestionIds, allowOrphans)
-        : undefined;
-    const derivedIds =
-      objective.origin.kind === 'model-derived'
-        ? remapIds(objective.origin.derivedFromSourceQuestionIds, allowOrphans)
-        : undefined;
-    if (scopedIds === null || derivedIds === null) return null;
-
-    const revision = 1;
-    const confirmation =
-      objective.confirmation.state === 'confirmed'
-        ? {
-            state: 'confirmed' as const,
-            confirmedAt: now,
-            confirmedRevision: revision,
-          }
-        : objective.confirmation.state === 'needs-review'
-          ? {
-              state: 'needs-review' as const,
-              previousConfirmation:
-                objective.confirmation.previousConfirmation.state === 'confirmed'
-                  ? {
-                      state: 'confirmed' as const,
-                      revision: 0,
-                      confirmedAt: now,
-                    }
-                  : { state: 'draft' as const, revision: 0 },
-              currentRevision: revision,
-              reason: objective.confirmation.reason,
-            }
-          : { state: 'draft' as const };
-    objectives.push({
-      ...objective,
-      id: generateUuid(),
-      revision,
-      scope:
-        objective.scope.kind === 'question-set'
-          ? { kind: 'question-set', sourceQuestionIds: scopedIds! }
-          : { kind: 'quiz-wide' },
-      origin:
-        objective.origin.kind === 'model-derived'
-          ? {
-              ...objective.origin,
-              derivedFromSourceQuestionIds: derivedIds!,
-            }
-          : { kind: 'manual' },
-      confirmation,
-      createdAt: now,
-      updatedAt: now,
-    });
-  }
-
-  const parsed = QuizLearningObjectiveBundleV1Schema.safeParse({
-    schemaVersion: 1,
-    quizId,
-    revision: source.objectives.length > 0 ? 1 : 0,
-    objectives,
-  });
-  return parsed.success ? parsed.data : null;
 }
 
 function generateUuid(): string {

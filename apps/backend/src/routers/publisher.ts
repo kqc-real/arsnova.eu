@@ -1,5 +1,11 @@
 import {
   PublisherChangeResultSchema,
+  PublisherCreateQuizSchema,
+  PublisherGetQuizSchema,
+  PublisherListQuizzesSchema,
+  PublisherQuizDetailSchema,
+  PublisherQuizPageSchema,
+  PublisherSaveQuizSchema,
   PublisherHandoverSchema,
   PublisherLoginSchema,
   PublisherLogoutSchema,
@@ -17,6 +23,13 @@ import {
   publisherMembers,
 } from '../lib/publisherAccess';
 
+import {
+  createPublisherQuiz,
+  getPublisherQuiz,
+  listPublisherQuizzes,
+  savePublisherQuiz,
+} from '../lib/publisherQuiz';
+
 export const publisherRouter = router({
   login: publicProcedure
     .input(PublisherLoginSchema)
@@ -28,6 +41,22 @@ export const publisherRouter = router({
   whoami: publisherProcedure
     .output(PublisherWhoAmISchema)
     .query(({ ctx }) => publisherIdentity(ctx.publisher)),
+  listQuizzes: publisherProcedure
+    .input(PublisherListQuizzesSchema)
+    .output(PublisherQuizPageSchema)
+    .query(({ input, ctx }) => listPublisherQuizzes(ctx.publisher, input)),
+  getQuiz: publisherProcedure
+    .input(PublisherGetQuizSchema)
+    .output(PublisherQuizDetailSchema)
+    .query(({ input, ctx }) => getPublisherQuiz(ctx.publisher, input)),
+  createQuiz: publisherProcedure
+    .input(PublisherCreateQuizSchema)
+    .output(PublisherQuizDetailSchema)
+    .mutation(({ input, ctx }) => createPublisherQuiz(ctx.publisher, input)),
+  saveQuiz: publisherProcedure
+    .input(PublisherSaveQuizSchema)
+    .output(PublisherQuizDetailSchema)
+    .mutation(({ input, ctx }) => savePublisherQuiz(ctx.publisher, input)),
   members: publisherProcedure
     .input(PublisherWorkspaceInputSchema)
     .output(PublisherMembersSchema)

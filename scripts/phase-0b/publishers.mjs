@@ -188,7 +188,21 @@ async function startPublisher(key, imageId) {
     assert.equal(changed, '1');
     await sleep(20);
   }
-  return { apps, profile, operate, provision, redis, expire };
+  function checkSchema() {
+    docker([
+      'exec',
+      network + '-app-0',
+      '/app/node_modules/.bin/prisma',
+      'migrate',
+      'diff',
+      '--from-config-datasource',
+      '--to-schema',
+      'prisma/schema.prisma',
+      '--exit-code',
+    ]);
+    console.log(profile.domain, 'OK · Migrationskette ohne Schemaabweichung');
+  }
+  return { apps, profile, operate, provision, redis, expire, checkSchema };
 }
 
 export async function withPublishers(test) {
