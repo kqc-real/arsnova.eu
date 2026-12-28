@@ -198,6 +198,8 @@ export interface QuizSettings {
 }
 
 export interface QuizDocument {
+  /** An editorial V2 file can specify the order separately for each question. */
+  perQuestionShuffle?: boolean;
   id: string;
   name: string;
   description: string | null;
@@ -1403,6 +1405,7 @@ abstract class QuizDraftModel {
     }
     this.markDemoQuizUserModified(quizId);
 
+    const keepIndividual = document.perQuestionShuffle && input.shuffleAnswerOptions === undefined;
     const nextSettings = parseQuizSettings({
       ...document.settings,
       ...input,
@@ -1415,14 +1418,17 @@ abstract class QuizDraftModel {
           ? {
               ...quiz,
               settings: nextSettings,
-              questions: quiz.questions.map((question) =>
-                questionShufflesParticipantChoiceAnswers(question.type)
-                  ? {
-                      ...question,
-                      shuffleAnswerOptions: nextSettings.shuffleAnswerOptions,
-                    }
-                  : question,
-              ),
+              ...(quiz.perQuestionShuffle && { perQuestionShuffle: keepIndividual }),
+              questions: keepIndividual
+                ? quiz.questions
+                : quiz.questions.map((question) =>
+                    questionShufflesParticipantChoiceAnswers(question.type)
+                      ? {
+                          ...question,
+                          shuffleAnswerOptions: nextSettings.shuffleAnswerOptions,
+                        }
+                      : question,
+                  ),
               updatedAt,
               ...this.currentQuizUpdateSource(),
             }
@@ -1556,7 +1562,9 @@ abstract class QuizDraftModel {
       numericMax: parsed.numericMax,
       numericTwoRounds: parsed.numericTwoRounds,
       shuffleAnswerOptions: questionShufflesParticipantChoiceAnswers(parsed.type)
-        ? document.settings.shuffleAnswerOptions
+        ? document.perQuestionShuffle && existingQuestion.shuffleAnswerOptions !== undefined
+          ? existingQuestion.shuffleAnswerOptions
+          : document.settings.shuffleAnswerOptions
         : undefined,
       matchingPairs: parsed.type === 'MATCHING' ? (parsed.matchingPairs ?? undefined) : undefined,
       matchingShuffleRight:
@@ -1771,7 +1779,9 @@ abstract class QuizDraftModel {
         nicknameTheme: document.settings.nicknameTheme,
         bonusTokenCount: document.settings.bonusTokenCount,
         readingPhaseEnabled: document.settings.readingPhaseEnabled,
-        shuffleAnswerOptions: document.settings.shuffleAnswerOptions,
+        ...(!document.perQuestionShuffle && {
+          shuffleAnswerOptions: document.settings.shuffleAnswerOptions,
+        }),
         learningObjectives: objectives,
         questions: document.questions.map((question) => {
           const shortTextSettings = resolveQuestionShortTextSettings(question);
@@ -1877,6 +1887,8 @@ abstract class QuizDraftModel {
     now: string,
     importedQuestionIdMap?: Map<string, string>,
   ): QuizDocument {
+    const perQuestionShuffle =
+      !importedQuestionIdMap && quizData.shuffleAnswerOptions === undefined;
     const importedChoiceQuestions = quizData.questions.filter((question) =>
       questionShufflesParticipantChoiceAnswers(question.type),
     );
@@ -1886,6 +1898,7 @@ abstract class QuizDraftModel {
         importedChoiceQuestions.every((question) => question.shuffleAnswerOptions ?? true));
     return {
       id: importedQuizId,
+      ...(perQuestionShuffle && { perQuestionShuffle: true }),
       name: metadata.name,
       description: metadata.description ?? null,
       motifImageUrl: metadata.motifImageUrl ?? null,
@@ -1982,7 +1995,9 @@ abstract class QuizDraftModel {
             numericMax: isNumericEstimate ? (question.numericMax ?? null) : null,
             numericTwoRounds: isNumericEstimate ? (question.numericTwoRounds ?? false) : false,
             shuffleAnswerOptions: questionShufflesParticipantChoiceAnswers(question.type)
-              ? importedShuffleAnswerOptions
+              ? perQuestionShuffle
+                ? (question.shuffleAnswerOptions ?? true)
+                : importedShuffleAnswerOptions
               : undefined,
             ...(importedQuestionIdMap ? copyQuestionOptions : structuredClone)({
               matchingPairs: isMatching ? (question.matchingPairs ?? undefined) : undefined,
@@ -2030,6 +2045,16 @@ export class MemoryQuizDraft extends QuizDraftModel {
         },
       ]);
     }
+  }
+
+  /** Inline changes replace immutable documents and objective bundles in lockstep. */
+  checkpoint() {
+    const quizzes = this.quizDocuments();
+    const objectives = this.learningObjectiveBundles();
+    return () => {
+      this.quizDocuments.set(quizzes);
+      this.learningObjectiveBundles.set(objectives);
+    };
   }
 
   toDocument(quiz: QuizDocument, objectives: QuizLearningObjectiveBundleV1): QuizExportV2 {

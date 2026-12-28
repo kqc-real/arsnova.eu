@@ -58,6 +58,7 @@ export type QuizWorkspaceDraft = {
     }
   | {
       revision: number;
+      checkpoint?: () => () => void;
       save(snapshot: QuizDraftSnapshot, signal: AbortSignal): Promise<QuizSaveResult>;
     }
 );
@@ -189,6 +190,7 @@ export class QuizWorkspaceFacade {
   private reloadRequest?: AbortController;
   private beforeReload: WorkspaceStatus = 'ready';
   private saveRequest?: AbortController;
+  private undoPreview?: () => void;
   readonly quiz = computed(() => {
     const draft = this.current();
     const quiz = draft?.editor.getQuizById(this.quizId);
@@ -218,6 +220,7 @@ export class QuizWorkspaceFacade {
     this.reloadRequest?.abort();
     this.saveRequest?.abort();
     this.reloadRequest = this.saveRequest = undefined;
+    this.undoPreview = undefined;
     this.request.abort();
     this.generation.update((value) => value + 1);
     this.previewEditing.set(false);
@@ -305,6 +308,7 @@ export class QuizWorkspaceFacade {
     if (this.status() === 'saving') {
       this.saveRequest?.abort();
       this.saveRequest = undefined;
+      this.rollbackPreview();
       this.state.set(this.revision === 0 ? 'uncertain' : 'error');
     } else if (this.status() === 'loading') {
       if (this.reloadRequest) {
@@ -358,6 +362,24 @@ export class QuizWorkspaceFacade {
     return result;
   }
 
+  /** Submitting the preview can change the default timer, the question and its objectives. */
+  beginPreviewSave(): void {
+    const draft = this.current();
+    if (!draft || !('save' in draft) || !draft.checkpoint || this.busy()) return;
+    const restore = draft.checkpoint();
+    const dirty = this.dirty();
+    this.undoPreview = () => {
+      if (this.current() !== draft) return;
+      restore();
+      this.modified.set(dirty);
+    };
+  }
+
+  rollbackPreview(): void {
+    this.undoPreview?.();
+    this.undoPreview = undefined;
+  }
+
   save(): boolean | Promise<boolean> {
     const draft = this.current();
     if (
@@ -408,6 +430,7 @@ export class QuizWorkspaceFacade {
         result.revision <= revision
       )
         throw new Error();
+      this.undoPreview = undefined;
       this.revision = result.revision;
       this.modified.set(change !== this.changeNumber);
       this.state.set('ready');
@@ -423,7 +446,10 @@ export class QuizWorkspaceFacade {
       }
       return false;
     } finally {
-      if (this.saveRequest === operation) this.saveRequest = undefined;
+      if (this.saveRequest === operation) {
+        this.saveRequest = undefined;
+        this.rollbackPreview();
+      }
     }
   }
 

@@ -4,8 +4,7 @@ import { inject } from '@angular/core';
 import { localizeCommands } from '../../core/locale-router';
 import { trpc } from '../../core/trpc.client';
 import { publisherToken, forgetPublisherSession } from '../../core/publisher-session';
-import type { QuizEditComponent } from '../quiz/quiz-edit/quiz-edit.component';
-import type { QuizPreviewComponent } from '../quiz/quiz-preview/quiz-preview.component';
+import { canDeactivateQuiz } from '../../core/can-deactivate-quiz';
 
 const requireProfile: CanActivateFn = async () => {
   const router = inject(Router);
@@ -24,13 +23,13 @@ const requireProfile: CanActivateFn = async () => {
 const editor = (path: string, create = false): Routes[number] => ({
   path,
   data: { create },
-  canDeactivate: [(editor: QuizEditComponent) => editor.canDeactivate()],
+  canDeactivate: [canDeactivateQuiz],
   loadComponent: () =>
     import('../quiz/quiz-edit/quiz-edit.component').then((m) => m.QuizEditComponent),
   children: [
     {
       path: 'preview',
-      canDeactivate: [(preview: QuizPreviewComponent) => preview.canDeactivate()],
+      canDeactivate: [canDeactivateQuiz],
       loadComponent: () =>
         import('../quiz/quiz-preview/quiz-preview.component').then((m) => m.QuizPreviewComponent),
     },

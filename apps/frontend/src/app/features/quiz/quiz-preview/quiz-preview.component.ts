@@ -633,6 +633,7 @@ export class QuizPreviewComponent implements OnDestroy {
       void this.workspace.open(this.id);
       return;
     }
+    this.workspace.rollbackPreview();
     this.resetInlineEditState();
     this.workspace.acceptCurrent();
     this.focusEditActionAfterInlineClose();
@@ -1237,14 +1238,20 @@ export class QuizPreviewComponent implements OnDestroy {
   }
 
   private commitInlineEdits(): boolean | Promise<boolean> {
-    if (this.workspace.status() === 'saving' || this.workspace.status() === 'conflict')
+    if (
+      this.workspace.busy() ||
+      this.workspace.status() === 'conflict' ||
+      this.workspace.status() === 'uncertain'
+    )
       return false;
     if (!this.inlineEditMode()) return true;
     const shouldShowSaveConfirmation = this.inlineEditHasChanges();
     if (shouldShowSaveConfirmation) {
       try {
+        this.workspace.beginPreviewSave();
         this.persistInlineEditsNow();
       } catch (error) {
+        this.workspace.rollbackPreview();
         this.snackBar.open(
           localizeKnownServerError(
             error,

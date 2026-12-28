@@ -456,6 +456,9 @@
               <legend class="quiz-edit-form__legend" i18n>Ablauf &amp; Zeit</legend>
               <mat-checkbox
                 formControlName="shuffleAnswerOptions"
+                [indeterminate]="
+                  mixedShuffle() && !settingsForm.controls.shuffleAnswerOptions.dirty
+                "
                 i18n="@@quizSettings.shuffleAnswerOptions"
               >
                 Antwortoptionen auf den Geräten der Teilnehmenden mischen

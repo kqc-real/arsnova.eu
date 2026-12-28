@@ -146,6 +146,7 @@ export class PublisherQuizWorkspaceFacade implements QuizWorkspaceAdapter {
       let submitted = false;
       return {
         editor,
+        checkpoint: () => editor.checkpoint(),
         revision: row?.revision ?? 0,
         readOnly,
         editorial: true,

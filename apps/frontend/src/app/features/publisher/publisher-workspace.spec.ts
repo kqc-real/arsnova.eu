@@ -1,6 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter, Router, ActivatedRoute } from '@angular/router';
+import { QuizPreviewComponent } from '../quiz/quiz-preview/quiz-preview.component';
+import { PUBLISHER_ROUTES } from './publisher.routes';
+import { provideRouter, Router, ActivatedRoute, convertToParamMap } from '@angular/router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   PublisherDraftSchema,
@@ -53,7 +55,14 @@ describe('0b.3 · Verlagsadapter', () => {
     TestBed.configureTestingModule({
       providers: [
         provideRouter([]),
-        { provide: ActivatedRoute, useValue: { firstChild: child } },
+        {
+          provide: ActivatedRoute,
+          useValue: {
+            firstChild: child,
+            parent: { snapshot: { paramMap: convertToParamMap({ id }) } },
+            snapshot: { queryParamMap: convertToParamMap({}) },
+          },
+        },
         {
           provide: QuizStoreService,
           useFactory: () => {
@@ -72,6 +81,133 @@ describe('0b.3 · Verlagsadapter', () => {
   afterEach(() => {
     forgetPublisherSession();
     TestBed.resetTestingModule();
+  });
+
+  it('prüft beim Verlassen nur tatsächlich vorhandene Editoren und Vorschauen', async () => {
+    const routes = PUBLISHER_ROUTES.find((r) => r.path === 'quiz')!.children!.find(
+      (r) => r.path === ':workspaceId',
+    )!.children!;
+    for (const editor of routes.filter((r) => r.path?.endsWith(':id'))) {
+      for (const route of [editor, editor.children![0]!]) {
+        const guard = route.canDeactivate![0] as (
+          c: { canDeactivate(): Promise<boolean> } | null,
+        ) => boolean | Promise<boolean>;
+        expect(await guard(null)).toBe(true);
+        const canDeactivate = vi.fn().mockResolvedValue(false);
+        expect(await guard({ canDeactivate })).toBe(false);
+        expect(canDeactivate).toHaveBeenCalledOnce();
+      }
+    }
+  });
+
+  it.each([false, true])(
+    'T114 verwirft nach Speicherfehler nur die Vorschau, vorherige Änderungen %s',
+    async (dirty) => {
+      if (dirty) {
+        const timed = structuredClone(document);
+        timed.quiz.defaultTimer = 30;
+        timed.quiz.questions[0]!.timer = 15;
+        api.getQuiz.query.mockResolvedValueOnce({ ...row, document: timed });
+      }
+      await workspace.open(id);
+      if (dirty)
+        workspace.change(id, (editor) =>
+          editor.updateQuizMetadata(id, { name: 'Vorher', description: 'Behalten' }),
+        );
+      const prior = structuredClone(workspace.quiz()!);
+      const objectives = structuredClone(workspace.objectives(id));
+      const preview = TestBed.createComponent(QuizPreviewComponent).componentInstance;
+      preview.enterInlineEditMode();
+      preview.onQuestionDraftChanged('Nicht übernehmen');
+      preview.inlineQuizDefaultTimerDraft.set(43);
+      preview.inlineQuestionTimerDraft.set(22);
+      preview.onInlineSkipReadingPhaseChange(true);
+      api.saveQuiz.mutate.mockRejectedValueOnce(new Error('offline'));
+      expect(await preview.finishInlineEditMode()).toBe(false);
+      const attempted = api.saveQuiz.mutate.mock.lastCall![0].document.quiz;
+      expect(attempted.questions[0].text).toBe('Nicht übernehmen');
+      expect(attempted.learningObjectives.objectives[0].confirmation.state).toBe('needs-review');
+      expect(preview.inlineEditHasChanges()).toBe(true);
+      preview.cancelInlineEditMode();
+      expect(workspace.quiz()).toEqual(prior);
+      expect(workspace.objectives(id)).toEqual(objectives);
+      expect(workspace.dirty()).toBe(dirty);
+      workspace.change(id, (editor) =>
+        editor.updateQuizMetadata(id, { name: 'Neuer Titel', description: prior.description }),
+      );
+      api.saveQuiz.mutate.mockImplementationOnce(async (input) => ({
+        ...row,
+        revision: 5,
+        document: input.document,
+      }));
+      expect(await workspace.save()).toBe(true);
+      const next = api.saveQuiz.mutate.mock.lastCall![0].document.quiz;
+      expect(next.name).toBe('Neuer Titel');
+      expect(next.description).toBe(prior.description);
+      expect(next.defaultTimer ?? null).toBe(prior.settings.defaultTimer);
+      expect(next.questions[0].text).toBe(prior.questions[0]!.text);
+      expect(next.questions[0].timer ?? null).toBe(prior.questions[0]!.timer);
+      expect(next.questions[0].skipReadingPhase ?? false).toBe(
+        prior.questions[0]!.skipReadingPhase ?? false,
+      );
+      expect(next.learningObjectives).toEqual({
+        ...objectives,
+        quizId: document.quiz.sourceQuizId,
+      });
+    },
+  );
+
+  it('T116 erhält gemischte Antwortreihenfolgen bis zur bewussten globalen Änderung', async () => {
+    const mixed = structuredClone(document);
+    delete mixed.quiz.shuffleAnswerOptions;
+    mixed.quiz.questions[0]!.shuffleAnswerOptions = true;
+    mixed.quiz.questions[1]!.shuffleAnswerOptions = false;
+    const effective = (file: typeof mixed) =>
+      Object.fromEntries(
+        file.quiz.questions
+          .slice()
+          .filter((q) => ['SINGLE_CHOICE', 'SURVEY'].includes(q.type))
+          .map((q) => [
+            q.sourceQuestionId,
+            file.quiz.shuffleAnswerOptions ?? q.shuffleAnswerOptions ?? true,
+          ]),
+      );
+    api.getQuiz.query.mockResolvedValueOnce({ ...row, document: mixed });
+    await workspace.open(id);
+    workspace.change(id, (e) => e.reorderQuestions(id, 0, 2));
+    workspace.change(id, (e) => e.updateQuizSettings(id, { defaultTimer: 32 }));
+    api.saveQuiz.mutate.mockImplementationOnce(async (input) => ({
+      ...row,
+      revision: 5,
+      document: input.document,
+    }));
+    expect(await workspace.save()).toBe(true);
+    const saved = PublisherDraftSchema.parse(api.saveQuiz.mutate.mock.lastCall![0].document);
+    expect(effective(saved)).toEqual(effective(mixed));
+    expect(saved.quiz.shuffleAnswerOptions).toBeUndefined();
+    api.getQuiz.query.mockResolvedValueOnce({ ...row, revision: 5, document: saved });
+    await workspace.open(id);
+    const preview = TestBed.createComponent(QuizPreviewComponent).componentInstance;
+    preview.currentIndex.set(2);
+    preview.enterInlineEditMode();
+    preview.onQuestionDraftChanged('Neu formuliert');
+    api.saveQuiz.mutate.mockImplementationOnce(async (input) => ({
+      ...row,
+      revision: 6,
+      document: input.document,
+    }));
+    expect(await preview.finishInlineEditMode()).toBe(true);
+    expect(effective(api.saveQuiz.mutate.mock.lastCall![0].document)).toEqual(effective(mixed));
+    workspace.change(id, (e) => e.updateQuizSettings(id, { shuffleAnswerOptions: false }));
+    api.saveQuiz.mutate.mockImplementationOnce(async (input) => ({
+      ...row,
+      revision: 7,
+      document: input.document,
+    }));
+    expect(await workspace.save()).toBe(true);
+    const global = api.saveQuiz.mutate.mock.lastCall![0].document;
+    expect(global.quiz.shuffleAnswerOptions).toBe(false);
+    expect(Object.values(effective(global))).toEqual([false, false]);
   });
 
   it('bewahrt Quell-IDs und Zielbezüge beim Umordnen, Speichern und Wiederöffnen', async () => {

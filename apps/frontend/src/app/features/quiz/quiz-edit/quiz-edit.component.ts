@@ -2681,8 +2681,15 @@ export class QuizEditComponent implements OnDestroy {
 
   private commitSettings(): boolean {
     try {
+      const input: Partial<QuizSettings> = this.readSettingsFromForm();
+      if (
+        this.quiz()?.perQuestionShuffle &&
+        !this.settingsForm.controls.shuffleAnswerOptions.dirty &&
+        this.quiz()?.settings.shuffleAnswerOptions === input.shuffleAnswerOptions
+      )
+        delete input.shuffleAnswerOptions;
       const updated = this.workspace.change(this.id, (editor) =>
-        editor.updateQuizSettings(this.id, this.readSettingsFromForm()),
+        editor.updateQuizSettings(this.id, input),
       );
       this.patchSettingsForm(updated);
       this.rememberSyncedSettingsBaseline(updated);
@@ -3236,6 +3243,18 @@ export class QuizEditComponent implements OnDestroy {
     );
   }
 
+  readonly mixedShuffle = computed(() => {
+    const quiz = this.quiz();
+    return (
+      !!quiz?.perQuestionShuffle &&
+      quiz.questions.some(
+        (q) =>
+          questionShufflesParticipantChoiceAnswers(q.type) &&
+          q.shuffleAnswerOptions !== quiz.settings.shuffleAnswerOptions,
+      )
+    );
+  });
+
   private hasUnsavedSettingsChanges(): boolean {
     const quiz = this.quiz();
     if (!quiz) {
@@ -3243,8 +3262,9 @@ export class QuizEditComponent implements OnDestroy {
     }
 
     return (
+      (this.mixedShuffle() && this.settingsForm.controls.shuffleAnswerOptions.dirty) ||
       JSON.stringify(this.toComparableSettings(this.readSettingsFromForm())) !==
-      JSON.stringify(this.toComparableSettings(quiz.settings))
+        JSON.stringify(this.toComparableSettings(quiz.settings))
     );
   }
 

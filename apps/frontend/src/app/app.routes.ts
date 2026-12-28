@@ -16,9 +16,7 @@ import { getSessionEntryCommands } from './core/host-session-token';
 import { localQuizAccess } from './core/local-quiz-access';
 import { localizeCommands } from './core/locale-router';
 import type { SessionHostComponent } from './features/session/session-host/session-host.component';
-import type { QuizEditComponent } from './features/quiz/quiz-edit/quiz-edit.component';
-import type { QuizNewComponent } from './features/quiz/quiz-new/quiz-new.component';
-import type { QuizPreviewComponent } from './features/quiz/quiz-preview/quiz-preview.component';
+import { canDeactivateQuiz } from './core/can-deactivate-quiz';
 import type { NewsArchiveInitialModel } from './features/news-archive/news-archive-initial';
 
 const canDeactivateHost: CanDeactivateFn<SessionHostComponent> = (
@@ -38,15 +36,6 @@ const canDeactivateHost: CanDeactivateFn<SessionHostComponent> = (
       : null;
   return component.canDeactivate(presenterCode);
 };
-
-const canDeactivateQuizEdit: CanDeactivateFn<QuizEditComponent> = (component) =>
-  component.canDeactivate();
-
-const canDeactivateQuizNew: CanDeactivateFn<QuizNewComponent> = (component) =>
-  component.canDeactivate();
-
-const canDeactivateQuizPreview: CanDeactivateFn<QuizPreviewComponent> = (component) =>
-  component.canDeactivate();
 
 function getCodeParamFromRoute(route: Parameters<CanActivateFn>[0]): string | null {
   return (
@@ -187,19 +176,19 @@ const mainRoutes: Routes = [
       },
       {
         path: 'new',
-        canDeactivate: [canDeactivateQuizNew],
+        canDeactivate: [canDeactivateQuiz],
         loadComponent: () =>
           import('./features/quiz/quiz-new/quiz-new.component').then((m) => m.QuizNewComponent),
       },
       {
         path: ':id',
-        canDeactivate: [canDeactivateQuizEdit],
+        canDeactivate: [canDeactivateQuiz],
         loadComponent: () =>
           import('./features/quiz/quiz-edit/quiz-edit.component').then((m) => m.QuizEditComponent),
         children: [
           {
             path: 'preview',
-            canDeactivate: [canDeactivateQuizPreview],
+            canDeactivate: [canDeactivateQuiz],
             loadComponent: () =>
               import('./features/quiz/quiz-preview/quiz-preview.component').then(
                 (m) => m.QuizPreviewComponent,

@@ -14,6 +14,20 @@ const fixture = QuizExportV2Schema.parse(
     ),
   ),
 );
+fixture.quiz.questions[0].shuffleAnswerOptions = true;
+fixture.quiz.questions[1].shuffleAnswerOptions = false;
+delete fixture.quiz.shuffleAnswerOptions;
+
+function answerOrder(quiz) {
+  return Object.fromEntries(
+    quiz.questions
+      .filter((q) => ['SINGLE_CHOICE', 'MULTIPLE_CHOICE', 'SURVEY'].includes(q.type))
+      .map((q) => [
+        q.sourceQuestionId,
+        quiz.shuffleAnswerOptions ?? q.shuffleAnswerOptions ?? true,
+      ]),
+  );
+}
 const denied = (promise) => assert.rejects(promise, (error) => error.data?.code === 'FORBIDDEN');
 const file = (doc) => ({
   name: 'quiz.json',
@@ -174,6 +188,11 @@ async function exercise(browser, instance) {
     await page.locator('app-quiz-edit > button').press('Enter');
     await ensureFocus(page, '.quiz-edit h1');
     await move.press('Enter');
+    await page.locator('.editorial-head a').press('Enter');
+    await page.locator('mat-dialog-container').waitFor();
+    await page.keyboard.press('Escape');
+    await page.locator('mat-dialog-container').waitFor({ state: 'detached' });
+    await title.waitFor();
     let held;
     await page.route(
       '**/trpc/publisher.saveQuiz*',
@@ -210,6 +229,21 @@ async function exercise(browser, instance) {
     await page.locator('.quiz-edit__bottom-actions button').last().press('Enter');
     await page.locator('.quiz-preview').waitFor();
     assert.equal(await page.locator('.quiz-preview__bottom-actions button').count(), 1);
+    const edit = page.locator('.quiz-preview__edit-action');
+    const questionText = page.locator('#quiz-preview-question-text');
+    const actions = page.locator('.quiz-preview-editor__actions button');
+    await edit.press('Enter');
+    const original = await questionText.inputValue();
+    await questionText.fill('Nicht speichern');
+    await page.route('**/trpc/publisher.saveQuiz*', (route) => route.abort(), { times: 1 });
+    await actions.last().press('Enter');
+    await ensureFocus(page, 'app-quiz-edit > [role=alert]');
+    assert.equal(await questionText.inputValue(), 'Nicht speichern');
+    await actions.first().press('Enter');
+    await edit.press('Enter');
+    assert.equal(await questionText.inputValue(), original);
+    await actions.first().press('Enter');
+    console.log('OK ·', locale, 'Vorschau nach Speicherfehler verworfen');
     await list();
     await checkPage(page, locale + ' Liste mit Quiz');
     const download = page.waitForEvent('download');
@@ -217,6 +251,12 @@ async function exercise(browser, instance) {
     const exported = QuizExportV2Schema.parse(
       JSON.parse(readFileSync(await (await download).path(), 'utf8')),
     );
+    const originalOrder = answerOrder(before.document.quiz);
+    assert.deepEqual(Object.values(originalOrder), [true, false]);
+    for (const quiz of [after.document.quiz, exported.quiz]) {
+      assert.deepEqual(answerOrder(quiz), originalOrder);
+      assert.equal(quiz.shuffleAnswerOptions, undefined);
+    }
     assert.deepEqual(exported.quiz, after.document.quiz);
     assert.match(exported.quiz.questions[1].text, /\*\*Sonne\*\*/);
     const secondTab = await context.newPage();
@@ -309,34 +349,98 @@ async function exercise(browser, instance) {
       locale,
       'Neuanlage erst beim Speichern und Weiterarbeit unter der Server-ID',
     );
-    await page.goto(base + '/admin');
-    try {
-      await page.locator('#admin-secret').fill(instance.adminSecret);
-    } catch {
-      throw new Error('Technische Anmeldung nicht möglich');
+    const previewUrl = listUrl + '/' + initial.quizId + '/preview';
+    const adminUrl = base + '/admin';
+    const adminEntry = page.locator('.admin-actions--toolbar a');
+    const technicalLogout = page.locator('.admin-actions--toolbar button');
+    const signIn = root.locator('[name=username]');
+    const epoch = () => page.evaluate(() => performance.timeOrigin);
+    async function technicalLogin() {
+      await page.locator('#admin-secret').waitFor();
+      try {
+        await page.locator('#admin-secret').fill(instance.adminSecret);
+      } catch {
+        throw new Error('Technische Anmeldung nicht möglich');
+      }
+      await page.locator('.admin-card--login button').press('Enter');
+      await adminEntry.waitFor();
     }
-    await page.locator('.admin-card--login button').press('Enter');
-    await page.locator('.admin-actions--toolbar a').press('Enter');
-    await root.locator('[name=username]').waitFor();
-    await login(owner);
-    await page.goBack();
+    // A missing child outlet and a missing parent outlet must both permit navigation.
+    await page.route('**/trpc/publisher.getQuiz*', (route) => route.abort(), { times: 1 });
+    await page.goto(previewUrl);
+    await page.locator('app-quiz-edit [role=alert]').waitFor();
+    const loadingPage = await epoch();
+    await page.locator('.editorial-head a').press('Enter');
     await root.locator('a[href]').waitFor();
-    await page.goBack();
-    await page.locator('.admin-actions--toolbar button').press('Enter');
-    await page.locator('#admin-secret').waitFor();
-    try {
-      await page.locator('#admin-secret').fill(instance.adminSecret);
-    } catch {
-      throw new Error('Zweite technische Anmeldung nicht möglich');
-    }
-    await page.locator('.admin-card--login button').press('Enter');
-    await page.locator('.admin-actions--toolbar a').press('Enter');
-    await root.locator('[name=username]').waitFor();
-    await page.goto(listUrl + '/' + initial.quizId);
-    await root.locator('[name=username]').waitFor();
-    await page.reload();
-    await root.locator('[name=username]').waitFor();
+    assert.equal(await epoch(), loadingPage);
+    await instance.expire(
+      await page.evaluate(() => sessionStorage.getItem('arsnova-publisher-session')),
+    );
+    await page.goto(previewUrl);
+    await page.locator('app-publisher-workspace [role=alert]').waitFor();
     assert.equal(await title.count(), 0);
+    const expiredPage = await epoch();
+    await page.locator('.editorial-head a').press('Enter');
+    await signIn.waitFor();
+    assert.equal(await epoch(), expiredPage);
+    console.log(
+      'OK ·',
+      locale,
+      'Zurück zur Anmeldung ohne Reload bei Ladefehler und abgelaufener Sitzung',
+    );
+
+    for (const entry of ['Direktaufruf', 'Reload', 'Admin-Link']) {
+      await page.goto(adminUrl);
+      if (entry !== 'Direktaufruf') await technicalLogout.press('Enter');
+      await technicalLogin();
+      const samePage = await epoch();
+      await adminEntry.press('Enter');
+      await signIn.waitFor();
+      await login(owner);
+      await library.locator('li h2').first().waitFor();
+      await page.goBack();
+      await root.locator('a[href]').waitFor();
+      await page.goBack();
+      await technicalLogout.press('Enter');
+      await technicalLogin();
+      assert.equal(await epoch(), samePage);
+      const unexpected = [];
+      const record = (request) => {
+        const path = new URL(request.url()).pathname;
+        if (
+          /^\/trpc\/publisher\.(whoami|listQuizzes|getQuiz|saveQuiz|createQuiz|exportQuiz)$/.test(
+            path,
+          )
+        )
+          unexpected.push(path);
+      };
+      page.on('request', record);
+      if (entry === 'Direktaufruf') {
+        // Simulate in-app history navigation before clicking the link or clearing JS memory.
+        await page.evaluate((url) => {
+          history.pushState(null, '', url);
+          dispatchEvent(new PopStateEvent('popstate'));
+        }, previewUrl);
+        await signIn.waitFor();
+        assert.equal(await epoch(), samePage);
+        await page.goto(previewUrl);
+      } else if (entry === 'Reload') {
+        await page.evaluate((url) => history.replaceState(null, '', url), previewUrl);
+        assert.equal(page.url(), previewUrl);
+        await page.reload();
+      } else {
+        await adminEntry.press('Enter');
+      }
+      await signIn.waitFor();
+      assert.equal(page.url(), loginUrl);
+      assert.equal(
+        await page.locator('app-publisher-library,app-quiz-edit,app-quiz-preview').count(),
+        0,
+      );
+      assert.deepEqual(unexpected, []);
+      page.off('request', record);
+      console.log('OK ·', locale, entry, 'nach eigenständigem Wechsel A zu B ohne Übernahme');
+    }
     await login(editor);
     assert.equal(await library.locator('li button').count(), 0);
     await library.locator('li a[href$="' + initial.quizId + '"]').press('Enter');
