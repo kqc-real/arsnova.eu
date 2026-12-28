@@ -271,6 +271,11 @@ const mainRoutes: Routes = [
     loadComponent: () => import('./features/join/join.component').then((m) => m.JoinComponent),
   },
   {
+    path: 'publisher/login',
+    loadComponent: () =>
+      import('./features/publisher/publisher.component').then((m) => m.PublisherComponent),
+  },
+  {
     path: 'admin',
     loadComponent: () => import('./features/admin/admin.component').then((m) => m.AdminComponent),
   },

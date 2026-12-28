@@ -1365,3 +1365,53 @@ model LearningObjectiveJob {
   @@map("learning_objective_job")
   @@ignore
 }
+
+// 0b.1. Ein eigener Datenbestand je Instanz. Ohne aktives Profil kein Zugang.
+model PublisherProfile {
+  version       Int      @id
+  configuration Json
+  activeSlot    Boolean? @unique
+  createdAt     DateTime @default(now())
+}
+
+enum PublisherRole {
+  ADMIN
+  EDITOR
+  READER
+}
+
+model PublisherAccount {
+  id                String                @id @default(uuid()) @db.Uuid
+  username          String                @unique
+  displayName       String
+  passwordHash      String
+  credentialVersion Int                   @default(1)
+  active            Boolean               @default(true)
+  lastLoginAt       DateTime?
+  createdAt         DateTime              @default(now())
+  updatedAt         DateTime              @updatedAt
+  memberships       PublisherMembership[]
+}
+
+model PublisherWorkspace {
+  id          String                @id @default(uuid()) @db.Uuid
+  name        String                @unique
+  active      Boolean               @default(true)
+  createdAt   DateTime              @default(now())
+  updatedAt   DateTime              @updatedAt
+  memberships PublisherMembership[]
+}
+
+model PublisherMembership {
+  workspaceId String             @db.Uuid
+  accountId   String             @db.Uuid
+  workspace   PublisherWorkspace @relation(fields: [workspaceId], references: [id], onDelete: Restrict)
+  account     PublisherAccount   @relation(fields: [accountId], references: [id], onDelete: Restrict)
+  role        PublisherRole
+  grants      String[]           @default([])
+  createdAt   DateTime           @default(now())
+  updatedAt   DateTime           @updatedAt
+
+  @@id([workspaceId, accountId])
+  @@index([accountId])
+}

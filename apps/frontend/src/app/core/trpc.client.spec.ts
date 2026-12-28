@@ -121,6 +121,22 @@ describe('trpc.client host transport', () => {
     }
   });
 
+  it('isoliert die Verlagssitzung von Login, Host, Admin und HTTP-Batches', async () => {
+    const { shouldUseUnbatchedHttpTransport } = await loadClientModule('/de/publisher/login');
+    const { headers } = httpLinkMock.mock.calls[0][0];
+    const context = { publisherToken: 'test-publisher' };
+    expect(shouldUseUnbatchedHttpTransport('publisher.login')).toBe(true);
+    expect(shouldUseUnbatchedHttpTransport('publisher.members')).toBe(true);
+    expect(headers({ op: { path: 'publisher.login', context } })).toEqual({});
+    expect(headers({ op: { path: 'publisher.whoami', context } })).toEqual({
+      'x-publisher-token': 'test-publisher',
+    });
+    expect(headers({ op: { path: 'publisher.logout' } })).toEqual({});
+    expect(headers({ op: { path: 'health.stats', context } })).not.toHaveProperty(
+      'x-publisher-token',
+    );
+  });
+
   it('trennt Modellpfade und Lernzielaufträge von normalen HTTP-Batches', async () => {
     const { shouldUseUnbatchedHttpTransport } = await loadClientModule('/de/quiz');
     const httpSplitOptions = splitLinkMock.mock.calls[0]?.[0] as {

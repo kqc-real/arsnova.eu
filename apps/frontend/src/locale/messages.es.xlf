@@ -2,6 +2,74 @@
 <xliff version="1.2" xmlns="urn:oasis:names:tc:xliff:document:1.2">
   <file source-language="de" target-language="es" datatype="plaintext" original="ng2.template">
     <body>
+      <trans-unit id="publisher.title" datatype="html">
+        <source>Verlagsredaktion</source>
+        <target>Redacción editorial</target>
+      </trans-unit>
+      <trans-unit id="publisher.admin" datatype="html">
+        <source>Administration</source>
+        <target>Administración</target>
+      </trans-unit>
+      <trans-unit id="publisher.editor" datatype="html">
+        <source>Redaktion</source>
+        <target>Edición</target>
+      </trans-unit>
+      <trans-unit id="publisher.reader" datatype="html">
+        <source>Lesezugang</source>
+        <target>Solo lectura</target>
+      </trans-unit>
+      <trans-unit id="publisher.workspace" datatype="html">
+        <source>Arbeitsbereich</source>
+        <target>Espacio de trabajo</target>
+      </trans-unit>
+      <trans-unit id="publisher.members" datatype="html">
+        <source>Mitglieder anzeigen</source>
+        <target>Ver miembros</target>
+      </trans-unit>
+      <trans-unit id="publisher.username" datatype="html">
+        <source>Benutzername</source>
+        <target>Nombre de usuario</target>
+      </trans-unit>
+      <trans-unit id="publisher.password" datatype="html">
+        <source>Passwort</source>
+        <target>Contraseña</target>
+      </trans-unit>
+      <trans-unit id="publisher.login" datatype="html">
+        <source>Anmelden</source>
+        <target>Iniciar sesión</target>
+      </trans-unit>
+      <trans-unit id="publisher.logout" datatype="html">
+        <source>Abmelden</source>
+        <target>Cerrar sesión</target>
+      </trans-unit>
+      <trans-unit id="publisher.pending" datatype="html">
+        <source>Bitte warten …</source>
+        <target>Espera…</target>
+      </trans-unit>
+      <trans-unit id="publisher.cancel" datatype="html">
+        <source>Abbrechen</source>
+        <target>Cancelar</target>
+      </trans-unit>
+      <trans-unit id="publisher.cancelled" datatype="html">
+        <source>Vorgang abgebrochen.</source>
+        <target>Operación cancelada.</target>
+      </trans-unit>
+      <trans-unit id="publisher.expired" datatype="html">
+        <source>Deine Sitzung ist abgelaufen. Melde dich erneut an.</source>
+        <target>Tu sesión ha caducado. Vuelve a iniciar sesión.</target>
+      </trans-unit>
+      <trans-unit id="publisher.loginFailed" datatype="html">
+        <source>Anmeldung fehlgeschlagen. Prüfe deine Zugangsdaten oder versuche es später erneut.</source>
+        <target>No se ha podido iniciar sesión. Revisa tus datos o inténtalo más tarde.</target>
+      </trans-unit>
+      <trans-unit id="publisher.accessFailed" datatype="html">
+        <source>Der Zugriff konnte nicht bestätigt werden. Melde dich erneut an.</source>
+        <target>No se ha podido verificar tu acceso. Vuelve a iniciar sesión.</target>
+      </trans-unit>
+      <trans-unit id="publisher.logoutFailed" datatype="html">
+        <source>Du bist hier abgemeldet. Der Server konnte die Abmeldung nicht bestätigen.</source>
+        <target>Has cerrado la sesión aquí. El servidor no ha podido confirmar el cierre.</target>
+      </trans-unit>
       <trans-unit id="compassVideo.play" datatype="html">
         <source>Video abspielen</source>
         <target>Reproducir vídeo</target>

@@ -1,0 +1,93 @@
+<div class="l-page l-section">
+  <h1 #heading tabindex="-1" i18n="@@publisher.title">Verlagsredaktion</h1>
+  <div role="status" aria-live="polite">
+    @if (pending()) {
+      <span i18n="@@publisher.pending">Bitte warten …</span>
+      <button matButton="text" type="button" (click)="cancel()" i18n="@@publisher.cancel">
+        Abbrechen
+      </button>
+    }
+  </div>
+  @if (error()) {
+    <p class="publisher-error" role="alert">{{ error() }}</p>
+  }
+  @if (identity(); as user) {
+    <h2>{{ user.publisher }}</h2>
+    <p>{{ user.displayName }}</p>
+    <mat-form-field appearance="outline">
+      <mat-label i18n="@@publisher.workspace">Arbeitsbereich</mat-label>
+      <select
+        matNativeControl
+        [value]="selected()"
+        [disabled]="pending()"
+        (change)="selectWorkspace($any($event.target).value)"
+      >
+        @for (item of user.workspaces; track item.workspaceId) {
+          <option [value]="item.workspaceId">{{ item.name }}</option>
+        }
+      </select>
+    </mat-form-field>
+    @if (workspace(); as current) {
+      <p role="status">{{ roles[current.role] }}</p>
+      @if (current.actions.includes('MANAGE_MEMBERS')) {
+        <button
+          matButton="tonal"
+          type="button"
+          [disabled]="pending()"
+          (click)="showMembers()"
+          i18n="@@publisher.members"
+        >
+          Mitglieder anzeigen
+        </button>
+        @if (members(); as list) {
+          <ul>
+            @for (member of list; track member.accountId) {
+              <li>{{ member.displayName }} · {{ roles[member.rights.role] }}</li>
+            }
+          </ul>
+        }
+      }
+    }
+    <button
+      matButton="outlined"
+      type="button"
+      [disabled]="pending()"
+      (click)="logout()"
+      i18n="@@publisher.logout"
+    >
+      Abmelden
+    </button>
+  } @else {
+    <form (submit)="login($event, username, password)" [attr.aria-busy]="pending()">
+      <mat-form-field appearance="outline">
+        <mat-label i18n="@@publisher.username">Benutzername</mat-label>
+        <input
+          matInput
+          #username
+          name="username"
+          autocomplete="username"
+          autocapitalize="none"
+          required
+          maxlength="64"
+          [readOnly]="pending()"
+        />
+      </mat-form-field>
+      <mat-form-field appearance="outline">
+        <mat-label i18n="@@publisher.password">Passwort</mat-label>
+        <input
+          matInput
+          #password
+          name="password"
+          type="password"
+          autocomplete="current-password"
+          required
+          maxlength="256"
+          [readOnly]="pending()"
+        />
+      </mat-form-field>
+      <button matButton="filled" type="submit" [disabled]="pending()" i18n="@@publisher.login">
+        Anmelden
+      </button>
+    </form>
+  }
+</div>

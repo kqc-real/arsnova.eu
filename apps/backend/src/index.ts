@@ -134,6 +134,10 @@ function createTrpcMiddleware(maxBodySize: number) {
   return createExpressMiddleware({
     router: appRouter,
     createContext: async ({ req }) => ({ req }),
+    responseMeta: ({ paths }) =>
+      paths?.some((path) => path.startsWith('publisher.'))
+        ? { headers: { 'cache-control': 'private, no-store' } }
+        : {},
     maxBodySize,
   });
 }
