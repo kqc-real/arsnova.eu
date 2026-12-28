@@ -1,0 +1,268 @@
+import { readFileSync } from 'node:fs';
+import { TestBed } from '@angular/core/testing';
+import { provideRouter, Router, ActivatedRoute } from '@angular/router';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  PublisherDraftSchema,
+  PublisherCreateQuizSchema,
+  QuizExportV2Schema,
+} from '@arsnova/shared-types';
+import { changePublisherSession, forgetPublisherSession } from '../../core/publisher-session';
+import { QUIZ_WORKSPACE, QuizWorkspaceFacade } from '../quiz/data/quiz-workspace';
+import { MemoryQuizDraft, QuizStoreService } from '../quiz/data/quiz-store.service';
+import { PublisherQuizWorkspaceFacade } from './publisher-workspace';
+import { mapPublisherFile } from './publisher-library.component';
+
+const api = vi.hoisted(() => ({
+  presentation: { query: vi.fn() },
+  whoami: { query: vi.fn() },
+  getQuiz: { query: vi.fn() },
+  saveQuiz: { mutate: vi.fn() },
+  createQuiz: { mutate: vi.fn() },
+}));
+vi.mock('../../core/trpc.client', () => ({ trpc: { publisher: api } }));
+
+const document = QuizExportV2Schema.parse(
+  JSON.parse(readFileSync('../../scripts/phase-0b/fixtures/quiz-v2.json', 'utf8')),
+);
+const id = '91000000-0000-4000-8000-000000000001';
+const a = '91000000-0000-4000-8000-000000000002';
+const b = '91000000-0000-4000-8000-000000000003';
+const person = '91000000-0000-4000-8000-000000000004';
+function identity(accountId = person, actions = ['VIEW', 'EDIT']) {
+  return {
+    accountId,
+    workspaces: [a, b].map((workspaceId) => ({ workspaceId, actions })),
+    profileVersion: 2,
+    expiresAt: new Date(Date.now() + 60000).toISOString(),
+  };
+}
+const row = { workspaceId: a, quizId: id, revision: 4, updatedByAccountId: person, document };
+const child = { snapshot: { data: { create: false } } };
+
+describe('0b.3 · Verlagsadapter', () => {
+  let session: PublisherQuizWorkspaceFacade;
+  let workspace: QuizWorkspaceFacade;
+  beforeEach(async () => {
+    vi.resetAllMocks();
+    child.snapshot.data.create = false;
+    changePublisherSession('session-a');
+    api.presentation.query.mockResolvedValue({ editorialAccess: true, version: 2 });
+    api.whoami.query.mockResolvedValue(identity());
+    api.getQuiz.query.mockResolvedValue(row);
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([]),
+        { provide: ActivatedRoute, useValue: { firstChild: child } },
+        {
+          provide: QuizStoreService,
+          useFactory: () => {
+            throw new Error('Zugriff auf lokale Sammlung');
+          },
+        },
+        PublisherQuizWorkspaceFacade,
+        { provide: QUIZ_WORKSPACE, useExisting: PublisherQuizWorkspaceFacade },
+        QuizWorkspaceFacade,
+      ],
+    });
+    session = TestBed.inject(PublisherQuizWorkspaceFacade);
+    workspace = TestBed.inject(QuizWorkspaceFacade);
+    await session.connect(a);
+  });
+  afterEach(() => {
+    forgetPublisherSession();
+    TestBed.resetTestingModule();
+  });
+
+  it('bewahrt Quell-IDs und Zielbezüge beim Umordnen, Speichern und Wiederöffnen', async () => {
+    const initial = JSON.stringify(localStorage);
+    await workspace.open(id);
+    expect(workspace.status()).toBe('ready');
+    expect(workspace.objectives(id).quizId).toBe(id);
+    workspace.change(id, (editor) => editor.reorderQuestions(id, 0, 2));
+    expect(api.saveQuiz.mutate).not.toHaveBeenCalled();
+    api.saveQuiz.mutate.mockImplementation(async (input) => ({
+      ...row,
+      revision: 5,
+      document: input.document,
+    }));
+    expect(await workspace.save()).toBe(true);
+    const [input, options] = api.saveQuiz.mutate.mock.calls[0];
+    expect(input).toMatchObject({ workspaceId: a, quizId: id, expectedRevision: 4 });
+    expect(options.context.publisherToken).toBe('session-a');
+    const saved = PublisherDraftSchema.parse(input.document);
+    expect(saved.quiz.sourceQuizId).toBe(document.quiz.sourceQuizId);
+    expect(saved.quiz.learningObjectives).toEqual(document.quiz.learningObjectives);
+    expect(saved.quiz.questions[2].sourceQuestionId).toBe(
+      document.quiz.questions[0].sourceQuestionId,
+    );
+    api.getQuiz.query.mockResolvedValue({ ...row, revision: 5, document: saved });
+    await workspace.open(id);
+    expect(workspace.quiz()?.questions[2].text).toBe(document.quiz.questions[0].text);
+    expect(JSON.stringify(localStorage)).toEqual(initial);
+  });
+
+  it('T113 ignoriert verspätetes Laden und Speichern beim Konto- und Bereichswechsel', async () => {
+    let finish!: (value: unknown) => void;
+    api.getQuiz.query.mockReturnValueOnce(new Promise((resolve) => (finish = resolve)));
+    const pending = workspace.open(id);
+    await workspace.open(id);
+    finish({ ...row, document: { ...document, quiz: { ...document.quiz, name: 'verspätet' } } });
+    await pending;
+    expect(workspace.quiz()?.name).toBe('Farben');
+    workspace.change(id, (editor) => editor.updateQuizMetadata(id, { name: 'Person A' }));
+    api.saveQuiz.mutate.mockReturnValueOnce(new Promise((resolve) => (finish = resolve)));
+    const save = workspace.save();
+    changePublisherSession('session-b');
+    api.whoami.query.mockResolvedValue(identity('other'));
+    await session.connect(b);
+    api.getQuiz.query.mockResolvedValue({
+      ...row,
+      workspaceId: b,
+      document: { ...document, quiz: { ...document.quiz, name: 'Person B' } },
+    });
+    await workspace.open(id);
+    finish({ ...row, revision: 5 });
+    expect(await save).toBe(false);
+    expect(workspace.status()).toBe('ready');
+    expect(workspace.quiz()?.name).toBe('Person B');
+    expect(api.getQuiz.query.mock.lastCall?.[1].context.publisherToken).toBe('session-b');
+  });
+
+  it('entsperrt nach Abbruch sofort und verwirft verspätete Antworten auch nach erneutem Speichern', async () => {
+    await workspace.open(id);
+    workspace.change(id, (editor) => editor.updateQuizMetadata(id, { name: 'Behalten' }));
+    let finish!: (value: unknown) => void;
+    api.getQuiz.query.mockReturnValueOnce(new Promise((resolve) => (finish = resolve)));
+    const reload = workspace.reload();
+    workspace.cancelRequest();
+    expect(workspace.status()).toBe('ready');
+    finish(row);
+    expect(await reload).toBe(false);
+    expect(workspace.quiz()?.name).toBe('Behalten');
+    api.saveQuiz.mutate.mockReturnValueOnce(new Promise((resolve) => (finish = resolve)));
+    const saving = workspace.save();
+    workspace.cancelRequest();
+    expect(workspace.busy()).toBe(false);
+    expect(workspace.dirty()).toBe(true);
+    api.saveQuiz.mutate.mockResolvedValueOnce({ ...row, revision: 5 });
+    expect(await workspace.save()).toBe(true);
+    finish({ ...row, revision: 5 });
+    expect(await saving).toBe(false);
+    expect(workspace.status()).toBe('ready');
+    expect(workspace.dirty()).toBe(false);
+  });
+
+  it('T114 schützt Änderungen bis zum bewussten Neuladen und verwirft sie bei Entzug', async () => {
+    await workspace.open(id);
+    workspace.change(id, (editor) => editor.updateQuizMetadata(id, { name: 'Eigener Stand' }));
+    api.saveQuiz.mutate
+      .mockRejectedValueOnce(new Error('offline'))
+      .mockRejectedValueOnce({ data: { code: 'CONFLICT' } });
+    expect(await workspace.save()).toBe(false);
+    expect(workspace.status()).toBe('error');
+    expect(await workspace.save()).toBe(false);
+    expect(workspace.status()).toBe('conflict');
+    api.getQuiz.query.mockRejectedValueOnce(new Error('offline'));
+    expect(await workspace.reload()).toBe(false);
+    expect(workspace.quiz()?.name).toBe('Eigener Stand');
+    expect(workspace.dirty()).toBe(true);
+    expect(workspace.save()).toBe(false);
+    api.getQuiz.query.mockResolvedValueOnce({ ...row, revision: 6 });
+    expect(await workspace.reload()).toBe(true);
+    expect(workspace.quiz()?.name).toBe('Farben');
+    workspace.change(id, (editor) => editor.reorderQuestions(id, 2, 1));
+    api.saveQuiz.mutate.mockRejectedValueOnce({ data: { code: 'FORBIDDEN' } });
+    expect(await workspace.save()).toBe(false);
+    expect(workspace.status()).toBe('denied');
+    expect(workspace.quiz()).toBeNull();
+    expect(api.saveQuiz.mutate.mock.lastCall?.[0].expectedRevision).toBe(6);
+  });
+
+  it('lässt die Vorschau bei Leserecht zu und schützt die Arbeitskopie', async () => {
+    api.whoami.query.mockResolvedValue(identity(person, ['VIEW']));
+    await session.connect(a);
+    await workspace.open(id);
+    expect(workspace.readOnly()).toBe(true);
+    expect(() => workspace.change(id, (editor) => editor.deleteQuestion(id, '1'))).toThrow();
+    expect(workspace.save()).toBe(false);
+    child.snapshot.data.create = true;
+    await workspace.open(id);
+    expect(workspace.status()).toBe('denied');
+    expect(api.createQuiz.mutate).not.toHaveBeenCalled();
+  });
+
+  it('sperrt einen fremden Datensatz und späte Antworten nach Abmeldung', async () => {
+    api.getQuiz.query.mockResolvedValueOnce({ ...row, workspaceId: b });
+    await workspace.open(id);
+    expect(workspace.status()).toBe('denied');
+    const loading = workspace.open(id);
+    forgetPublisherSession();
+    await loading;
+    expect(workspace.quiz()).toBeNull();
+    expect(session.scope()).toBeNull();
+  });
+
+  it('T115 erzeugt erst mit einer Frage eine Kopie und wiederholt bei Antwortverlust nicht', async () => {
+    child.snapshot.data.create = true;
+    await workspace.open(id);
+    workspace.change(id, (editor) => editor.updateQuizMetadata(id, { name: 'Neu' }));
+    expect(await workspace.save()).toBe(false);
+    expect(api.createQuiz.mutate).not.toHaveBeenCalled();
+    workspace.change(id, (editor) =>
+      editor.addQuestion(id, { type: 'FREETEXT', text: 'Farbe?', difficulty: 'EASY', answers: [] }),
+    );
+    api.createQuiz.mutate.mockRejectedValue(new Error('timeout'));
+    expect(await workspace.save()).toBe(false);
+    expect(workspace.status()).toBe('uncertain');
+    expect(await workspace.save()).toBe(false);
+    expect(api.createQuiz.mutate).toHaveBeenCalledOnce();
+    expect(workspace.dirty()).toBe(true);
+  });
+
+  it('wechselt nach der ersten Anlage zum vom Server vergebenen Datensatz', async () => {
+    const nav = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    child.snapshot.data.create = true;
+    await workspace.open(id);
+    workspace.change(id, (editor) =>
+      editor.addQuestion(id, { type: 'FREETEXT', text: 'Farbe?', difficulty: 'EASY', answers: [] }),
+    );
+    api.createQuiz.mutate.mockResolvedValue({ ...row, revision: 1, quizId: 'server-id' });
+    expect(await workspace.save()).toBe(true);
+    expect(nav).toHaveBeenCalledWith(['server-id'], expect.objectContaining({ replaceUrl: true }));
+  });
+
+  it('T116 öffnet auch strukturierte Optionen mit ihren ursprünglichen IDs', () => {
+    const copy = structuredClone(document);
+    const q = copy.quiz.questions[2];
+    Object.assign(q, {
+      type: 'ORDERING',
+      orderingItems: [
+        { id: 'one', text: 'A' },
+        { id: 'two', text: 'B' },
+      ],
+    });
+    const editor = new MemoryQuizDraft(id, copy);
+    const exported = editor.toDocument(
+      editor.getQuizById(id)!,
+      editor.getLearningObjectiveBundle(id),
+    );
+    expect(exported.quiz.questions[2].orderingItems).toEqual(q.orderingItems);
+  });
+
+  it('wendet nur die passende Importzuordnung an und lehnt doppelte Angaben ab', () => {
+    const alias = { name: 'x-titel' };
+    const raw = JSON.parse(JSON.stringify(document));
+    raw.quiz['x-titel'] = 'Test';
+    expect(() => mapPublisherFile(raw, alias)).toThrow();
+    delete raw.quiz.name;
+    const valid = (fields: { name: string }) =>
+      PublisherCreateQuizSchema.safeParse({
+        workspaceId: a,
+        document: mapPublisherFile(raw, fields),
+      }).success;
+    expect(valid(alias)).toBe(true);
+    expect(valid({ name: 'x-titre' })).toBe(false);
+    expect(raw.quiz.name).toBeUndefined();
+  });
+});

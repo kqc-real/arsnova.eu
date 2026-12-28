@@ -27,13 +27,43 @@ function matchesInstance(profile: PublisherProfile) {
   return primary === 'https://' + profile.domain || primary === 'https://' + profile.domain + '/';
 }
 
-export async function currentPublisherProfile(db: Prisma.TransactionClient) {
+async function configuredProfile(db: Prisma.TransactionClient) {
   const row = await db.publisherProfile.findUnique({ where: { activeSlot: true } });
-  const parsed = PublisherProfileSchema.safeParse(row?.configuration);
+  if (!row) return null;
+  const parsed = PublisherProfileSchema.safeParse(row.configuration);
   if (!parsed.success || row?.version !== parsed.data.version || !matchesInstance(parsed.data)) {
     throw new TRPCError({ code: 'FORBIDDEN', message: 'Publisher access inactive' });
   }
   return parsed.data;
+}
+
+export async function currentPublisherProfile(db: Prisma.TransactionClient) {
+  const profile = await configuredProfile(db);
+  if (!profile) throw new TRPCError({ code: 'FORBIDDEN', message: 'Publisher access inactive' });
+  return profile;
+}
+
+export async function publisherPresentation() {
+  const profile = await configuredProfile(prisma);
+  if (!profile) return null;
+  const { version, branding, locales, creation, features, integrations } = profile;
+  return {
+    version,
+    branding,
+    locales,
+    creation,
+    editorialAccess: features.editorialAccess,
+    ...(integrations.importFields && { importFields: integrations.importFields }),
+  };
+}
+
+// Die Freigabe und das Schreiben gehören in dieselbe Transaktion. Auch ein
+// gültiger Freischaltcode hebt EDITORIAL nicht auf.
+export async function requireFreeQuizCreation(tx: Prisma.TransactionClient) {
+  await tx.$executeRaw`SELECT pg_advisory_xact_lock_shared(1101, 1)`;
+  if ((await configuredProfile(tx))?.creation === 'EDITORIAL') {
+    throw new TRPCError({ code: 'FORBIDDEN', message: 'Editorial creation required' });
+  }
 }
 
 export function requireEditorialAccess(profile: PublisherProfile) {

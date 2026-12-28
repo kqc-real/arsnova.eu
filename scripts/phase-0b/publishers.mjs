@@ -67,7 +67,7 @@ function profileFor(key) {
       : { retention: '24H', laterExport: true },
     resumeAfterClose: { teacher: !a, participant: !a },
     templateExport: a ? 'ACCOUNT' : 'WORKSPACE',
-    integrations: {},
+    integrations: { importFields: { name: a ? 'x-titel' : 'x-titre' } },
   });
 }
 
@@ -88,6 +88,7 @@ async function startPublisher(key, imageId) {
     'exec redis-server --appendonly yes --appendfsync everysec --requirepass "$REDIS_PASSWORD"',
   ]);
   const env = {
+    ADMIN_SECRET: secret(),
     DATABASE_URL: 'postgresql://postgres:' + pgSecret + '@' + db + ':5432/postgres',
     REDIS_URL: 'redis://:' + redisSecret + '@' + redis + ':6379',
     CAPABILITY_ENVELOPE_KEY_BASE64: randomBytes(32).toString('base64'),
@@ -134,22 +135,24 @@ async function startPublisher(key, imageId) {
     }
     const html = await fetch(origin + '/de/publisher/login').then((r) => r.text());
     assert.ok(html.includes('content="https://' + profile.domain + '"'));
-    function api(token) {
+    function client(token) {
       return createTRPCProxyClient({
         links: [
           httpLink({
             url: origin + '/trpc',
             async fetch(url, init) {
               const response = await fetch(url, init);
-              assert.equal(response.headers.get('cache-control'), 'private, no-store');
+              if (String(url).includes('/trpc/publisher.'))
+                assert.equal(response.headers.get('cache-control'), 'private, no-store');
               return response;
             },
             headers: () => (token ? { [PUBLISHER_TOKEN_HEADER]: token } : {}),
           }),
         ],
-      }).publisher;
+      });
     }
-    apps.push({ origin, api });
+    const api = (token) => client(token).publisher;
+    apps.push({ origin, api, client });
     console.log(profile.domain, 'App', i + 1, 'laufend', running);
   }
   function operate(operation, expectError = false) {
@@ -202,7 +205,16 @@ async function startPublisher(key, imageId) {
     ]);
     console.log(profile.domain, 'OK · Migrationskette ohne Schemaabweichung');
   }
-  return { apps, profile, operate, provision, redis, expire, checkSchema };
+  return {
+    apps,
+    profile,
+    operate,
+    provision,
+    redis,
+    expire,
+    checkSchema,
+    adminSecret: env.ADMIN_SECRET,
+  };
 }
 
 export async function withPublishers(test) {

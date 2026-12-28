@@ -25,6 +25,7 @@ import { Prisma } from '@prisma/client';
 import { type Context, resolveClientIp } from '../trpc';
 import { answerOptionOrderBy } from './answerOptionOrder';
 import { checkQuizUploadStorageRate } from './rateLimit';
+import { requireFreeQuizCreation } from './publisherProfile';
 import { requireInstanceCreateAccess } from './instanceCreateAccess';
 import { calculateQuizUploadComplexity } from './publicCreateCapacity';
 import { buildQuizLearningObjectiveBundleCreate } from './sessionLearningObjectives';
@@ -386,6 +387,7 @@ export async function writeQuizSnapshot(
 
 /** Only an authorized free upload participates in legacy history matching. */
 export async function writeFreeQuiz(tx: Prisma.TransactionClient, input: Upload) {
+  await requireFreeQuizCreation(tx);
   // Old two-step clients still submit the document ID. Keep the upload
   // usable, but rotate its proof just like the migration for existing rows.
   const exposed =

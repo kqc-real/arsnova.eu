@@ -127,13 +127,14 @@ describe('trpc.client host transport', () => {
     const context = { publisherToken: 'test-publisher' };
     expect(shouldUseUnbatchedHttpTransport('publisher.login')).toBe(true);
     expect(shouldUseUnbatchedHttpTransport('publisher.members')).toBe(true);
-    for (const name of ['listQuizzes', 'getQuiz', 'createQuiz', 'saveQuiz']) {
+    for (const name of ['listQuizzes', 'getQuiz', 'createQuiz', 'saveQuiz', 'exportQuiz']) {
       const path = 'publisher.' + name;
       expect(shouldUseUnbatchedHttpTransport(path)).toBe(true);
       expect(headers({ op: { path, context } })).toEqual({ 'x-publisher-token': 'test-publisher' });
       expect(headers({ op: { path } })).toEqual({});
     }
     expect(headers({ op: { path: 'publisher.login', context } })).toEqual({});
+    expect(headers({ op: { path: 'publisher.presentation', context } })).toEqual({});
     expect(headers({ op: { path: 'publisher.whoami', context } })).toEqual({
       'x-publisher-token': 'test-publisher',
     });

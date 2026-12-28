@@ -2,6 +2,98 @@
 <xliff version="1.2" xmlns="urn:oasis:names:tc:xliff:document:1.2">
   <file source-language="de" target-language="it" datatype="plaintext" original="ng2.template">
     <body>
+      <trans-unit id="publisher.adminEntry" datatype="html">
+        <source>Zur Redaktion</source>
+        <target>Vai alla redazione</target>
+      </trans-unit>
+      <trans-unit id="publisher.back" datatype="html">
+        <source>Zur Redaktion</source>
+        <target>Torna alla redazione</target>
+      </trans-unit>
+      <trans-unit id="publisher.openQuizzes" datatype="html">
+        <source>Quizverwaltung öffnen</source>
+        <target>Gestisci i quiz</target>
+      </trans-unit>
+      <trans-unit id="publisher.untitled" datatype="html">
+        <source>Neues Quiz</source>
+        <target>Nuovo quiz</target>
+      </trans-unit>
+      <trans-unit id="publisher.drafts" datatype="html">
+        <source>Quizentwürfe</source>
+        <target>Bozze di quiz</target>
+      </trans-unit>
+      <trans-unit id="publisher.create" datatype="html">
+        <source>Quiz anlegen</source>
+        <target>Crea un quiz</target>
+      </trans-unit>
+      <trans-unit id="publisher.import" datatype="html">
+        <source>JSON als Kopie importieren</source>
+        <target>Importa JSON come copia</target>
+      </trans-unit>
+      <trans-unit id="publisher.search" datatype="html">
+        <source>Entwürfe durchsuchen</source>
+        <target>Cerca nelle bozze</target>
+      </trans-unit>
+      <trans-unit id="publisher.refresh" datatype="html">
+        <source>Liste laden</source>
+        <target>Carica elenco</target>
+      </trans-unit>
+      <trans-unit id="publisher.empty" datatype="html">
+        <source>Keine Entwürfe gefunden.</source>
+        <target>Nessuna bozza trovata.</target>
+      </trans-unit>
+      <trans-unit id="publisher.revision" datatype="html">
+        <source>Revision</source>
+        <target>Revisione</target>
+      </trans-unit>
+      <trans-unit id="publisher.count" datatype="html">
+        <source>Fragen</source>
+        <target>Domande</target>
+      </trans-unit>
+      <trans-unit id="publisher.edit" datatype="html">
+        <source>Bearbeiten</source>
+        <target>Modifica</target>
+      </trans-unit>
+      <trans-unit id="publisher.export" datatype="html">
+        <source>JSON exportieren</source>
+        <target>Esporta JSON</target>
+      </trans-unit>
+      <trans-unit id="publisher.more" datatype="html">
+        <source>Weitere Entwürfe laden</source>
+        <target>Carica altre bozze</target>
+      </trans-unit>
+      <trans-unit id="publisher.saved" datatype="html">
+        <source>Entwurf gespeichert.</source>
+        <target>Bozza salvata.</target>
+      </trans-unit>
+      <trans-unit id="publisher.changed" datatype="html">
+        <source>Das Quiz wurde geändert. Lade die Liste neu.</source>
+        <target>Il quiz è stato modificato. Ricarica l’elenco.</target>
+      </trans-unit>
+      <trans-unit id="publisher.downloaded" datatype="html">
+        <source>Die Quizdatei wurde für den Download bereitgestellt.</source>
+        <target>Il file del quiz è pronto per il download.</target>
+      </trans-unit>
+      <trans-unit id="publisher.fileError" datatype="html">
+        <source>Ungültige Quizdatei. Prüfe Format, Größe, Bildadressen und Lernzielverweise.</source>
+        <target>File del quiz non valido. Controlla formato, dimensioni, indirizzi delle immagini e riferimenti agli obiettivi di apprendimento.</target>
+      </trans-unit>
+      <trans-unit id="publisher.invalid" datatype="html">
+        <source>Prüfe die Fragen, Bildadressen, Alternativtexte und Lernzielverweise. Mindestens eine Frage ist erforderlich.</source>
+        <target>Controlla domande, indirizzi delle immagini, testi alternativi e riferimenti agli obiettivi di apprendimento. È richiesta almeno una domanda.</target>
+      </trans-unit>
+      <trans-unit id="publisher.uncertain" datatype="html">
+        <source>Die Anlage konnte nicht bestätigt werden. Prüfe zuerst die Quizliste, um eine doppelte Kopie zu vermeiden.</source>
+        <target>Impossibile confermare la creazione. Controlla prima l’elenco dei quiz per evitare duplicati.</target>
+      </trans-unit>
+      <trans-unit id="publisher.reloadConfirm" datatype="html">
+        <source>Eigene Änderungen verwerfen und den gespeicherten Stand laden?</source>
+        <target>Vuoi scartare le modifiche e caricare la versione salvata?</target>
+      </trans-unit>
+      <trans-unit id="publisher.reload" datatype="html">
+        <source>Gespeicherten Stand laden</source>
+        <target>Carica versione salvata</target>
+      </trans-unit>
       <trans-unit id="publisher.title" datatype="html">
         <source>Verlagsredaktion</source>
         <target>Redazione editoriale</target>

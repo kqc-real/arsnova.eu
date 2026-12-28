@@ -6,6 +6,7 @@ import {
   Injector,
   afterNextRender,
   computed,
+  effect,
   inject,
   signal,
   viewChild,
@@ -20,27 +21,18 @@ import type {
 } from '@arsnova/shared-types';
 import { trpc } from '../../core/trpc.client';
 
-const storageKey = 'arsnova-publisher-session';
-function storedToken() {
-  try {
-    return sessionStorage.getItem(storageKey);
-  } catch {
-    return null;
-  }
-}
-function saveToken(value: string | null) {
-  try {
-    if (value) sessionStorage.setItem(storageKey, value);
-    else sessionStorage.removeItem(storageKey);
-  } catch {
-    /* Sitzung bleibt auf diese Seite begrenzt. */
-  }
-}
+import { RouterLink } from '@angular/router';
+import { localizePath } from '../../core/locale-router';
+import {
+  publisherToken,
+  changePublisherSession,
+  publisherGeneration,
+} from '../../core/publisher-session';
 
 @Component({
   selector: 'app-publisher',
   standalone: true,
-  imports: [MatButtonModule, MatFormFieldModule, MatInputModule],
+  imports: [RouterLink, MatButtonModule, MatFormFieldModule, MatInputModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './publisher.component.html',
   styleUrl: './publisher.component.scss',
@@ -49,7 +41,17 @@ export class PublisherComponent {
   private readonly injector = inject(Injector);
   private readonly destroy = inject(DestroyRef);
   private readonly heading = viewChild.required<ElementRef<HTMLElement>>('heading');
-  private token = storedToken();
+  private token = publisherToken();
+
+  private generation = publisherGeneration();
+
+  readonly quizCommands = computed(() => localizePath('/publisher/quiz/' + this.selected()));
+
+  private assertCurrent(signal: AbortSignal) {
+    signal.throwIfAborted();
+    if (this.generation !== publisherGeneration()) throw new Error('Session changed');
+  }
+
   private operation: AbortController | null = null;
   private expiry?: ReturnType<typeof setTimeout>;
   readonly identity = signal<PublisherWhoAmI | null>(null);
@@ -71,6 +73,12 @@ export class PublisherComponent {
       this.operation?.abort();
       clearTimeout(this.expiry);
     });
+    effect(() => {
+      if (publisherGeneration() !== this.generation) {
+        this.operation?.abort();
+        this.clear();
+      }
+    });
     if (this.token) void this.open();
   }
 
@@ -88,7 +96,8 @@ export class PublisherComponent {
   private clear() {
     clearTimeout(this.expiry);
     this.token = null;
-    saveToken(null);
+    if (this.generation === publisherGeneration()) changePublisherSession(null);
+    this.generation = publisherGeneration();
     this.identity.set(null);
     this.selectWorkspace('');
   }
@@ -138,17 +147,18 @@ export class PublisherComponent {
         const token = input
           ? (await trpc.publisher.login.mutate(input, { signal })).token
           : this.token;
-        signal.throwIfAborted();
+        this.assertCurrent(signal);
         if (!token) throw new Error();
         const identity = await trpc.publisher.whoami.query(undefined, {
           context: { publisherToken: token },
           signal,
         });
-        signal.throwIfAborted();
+        this.assertCurrent(signal);
         const remaining = Date.parse(identity.expiresAt) - Date.now();
         if (!(remaining > 0)) throw new Error();
         this.token = token;
-        saveToken(token);
+        changePublisherSession(token);
+        this.generation = publisherGeneration();
         this.identity.set(identity);
         this.selectWorkspace(identity.workspaces[0]!.workspaceId);
         this.expiry = setTimeout(() => {
@@ -172,7 +182,7 @@ export class PublisherComponent {
           { workspaceId },
           { context: { publisherToken: this.token }, signal },
         );
-        signal.throwIfAborted();
+        this.assertCurrent(signal);
         if (workspaceId === this.selected()) this.members.set(members);
       },
       $localize`:@@publisher.accessFailed:Der Zugriff konnte nicht bestätigt werden. Melde dich erneut an.`,

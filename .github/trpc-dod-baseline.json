@@ -332,6 +332,11 @@
       "fingerprint": "sha256:4ab48270d85b5dd409d6da8970705a948bc2af03d4aed0469d3dc494a21a8108",
       "missing": []
     },
+    "publisher.exportQuiz": {
+      "kind": "query",
+      "fingerprint": "sha256:1218453d9d6e1d4dfe65a198a950e7b250073bcd6eb3ead67f1c7c7ee1d0530b",
+      "missing": []
+    },
     "publisher.getQuiz": {
       "kind": "query",
       "fingerprint": "sha256:9c199050a35928149a58d623e85b3c387370692e1bbabe7b9e08a1173d3d9b7a",
@@ -355,6 +360,11 @@
     "publisher.members": {
       "kind": "query",
       "fingerprint": "sha256:20aa4d8079da14e6c0f17fff407dbdf198ca948bcb663068ddb0f325a712ab60",
+      "missing": []
+    },
+    "publisher.presentation": {
+      "kind": "query",
+      "fingerprint": "sha256:9ad068b6f8c0fd6e9e16dff7fc08cd19fca2639a0d0aeeae8d7124d8b497af97",
       "missing": []
     },
     "publisher.saveQuiz": {

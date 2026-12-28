@@ -2,6 +2,75 @@
 <xliff version="1.2" xmlns="urn:oasis:names:tc:xliff:document:1.2">
   <file source-language="de" datatype="plaintext" original="ng2.template">
     <body>
+      <trans-unit id="publisher.adminEntry" datatype="html">
+        <source>Zur Redaktion</source>
+      </trans-unit>
+      <trans-unit id="publisher.back" datatype="html">
+        <source>Zur Redaktion</source>
+      </trans-unit>
+      <trans-unit id="publisher.openQuizzes" datatype="html">
+        <source>Quizverwaltung öffnen</source>
+      </trans-unit>
+      <trans-unit id="publisher.untitled" datatype="html">
+        <source>Neues Quiz</source>
+      </trans-unit>
+      <trans-unit id="publisher.drafts" datatype="html">
+        <source>Quizentwürfe</source>
+      </trans-unit>
+      <trans-unit id="publisher.create" datatype="html">
+        <source>Quiz anlegen</source>
+      </trans-unit>
+      <trans-unit id="publisher.import" datatype="html">
+        <source>JSON als Kopie importieren</source>
+      </trans-unit>
+      <trans-unit id="publisher.search" datatype="html">
+        <source>Entwürfe durchsuchen</source>
+      </trans-unit>
+      <trans-unit id="publisher.refresh" datatype="html">
+        <source>Liste laden</source>
+      </trans-unit>
+      <trans-unit id="publisher.empty" datatype="html">
+        <source>Keine Entwürfe gefunden.</source>
+      </trans-unit>
+      <trans-unit id="publisher.revision" datatype="html">
+        <source>Revision</source>
+      </trans-unit>
+      <trans-unit id="publisher.count" datatype="html">
+        <source>Fragen</source>
+      </trans-unit>
+      <trans-unit id="publisher.edit" datatype="html">
+        <source>Bearbeiten</source>
+      </trans-unit>
+      <trans-unit id="publisher.export" datatype="html">
+        <source>JSON exportieren</source>
+      </trans-unit>
+      <trans-unit id="publisher.more" datatype="html">
+        <source>Weitere Entwürfe laden</source>
+      </trans-unit>
+      <trans-unit id="publisher.saved" datatype="html">
+        <source>Entwurf gespeichert.</source>
+      </trans-unit>
+      <trans-unit id="publisher.changed" datatype="html">
+        <source>Das Quiz wurde geändert. Lade die Liste neu.</source>
+      </trans-unit>
+      <trans-unit id="publisher.downloaded" datatype="html">
+        <source>Die Quizdatei wurde für den Download bereitgestellt.</source>
+      </trans-unit>
+      <trans-unit id="publisher.fileError" datatype="html">
+        <source>Ungültige Quizdatei. Prüfe Format, Größe, Bildadressen und Lernzielverweise.</source>
+      </trans-unit>
+      <trans-unit id="publisher.invalid" datatype="html">
+        <source>Prüfe die Fragen, Bildadressen, Alternativtexte und Lernzielverweise. Mindestens eine Frage ist erforderlich.</source>
+      </trans-unit>
+      <trans-unit id="publisher.uncertain" datatype="html">
+        <source>Die Anlage konnte nicht bestätigt werden. Prüfe zuerst die Quizliste, um eine doppelte Kopie zu vermeiden.</source>
+      </trans-unit>
+      <trans-unit id="publisher.reloadConfirm" datatype="html">
+        <source>Eigene Änderungen verwerfen und den gespeicherten Stand laden?</source>
+      </trans-unit>
+      <trans-unit id="publisher.reload" datatype="html">
+        <source>Gespeicherten Stand laden</source>
+      </trans-unit>
       <trans-unit id="publisher.title" datatype="html">
         <source>Verlagsredaktion</source>
       </trans-unit>

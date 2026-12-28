@@ -41,11 +41,30 @@ describe('Publisher Edition V1', () => {
       }).version,
     ).toBe(2);
   });
+  it('erlaubt getrennte JSON-Aliase und lokale Logos ohne externe Ressourcen', () => {
+    const integrations = { importFields: { name: 'x-titel', description: 'x-inhalt' } };
+    const branding = { ...profile.branding, logoPath: '/publisher-assets/abc.webp' };
+    expect(PublisherProfileSchema.parse({ ...profile, branding, integrations })).toMatchObject({
+      branding,
+      integrations,
+    });
+    for (const logoPath of [
+      '//example.org/logo.png',
+      '/publisher-assets/../x.png',
+      '/publisher-assets/a.svg',
+    ])
+      expect(
+        PublisherProfileSchema.safeParse({ ...profile, branding: { ...branding, logoPath } })
+          .success,
+      ).toBe(false);
+  });
   it.each([
     { schemaVersion: 2 },
     { version: 0 },
     { domain: 'https://a.example.test' },
     { integrations: { secret: 'invalid' } },
+    { integrations: { importFields: { name: 'questions' } } },
+    { integrations: { importFields: { name: 'x-a', description: 'x-a' } } },
     { creation: 'PUBLIC' },
     { modes: ['SELF_PACED'] },
     { reveal: 'IMMEDIATE' },

@@ -848,11 +848,19 @@ export class QuizEditComponent implements OnDestroy {
     this.syncUpdateBannerSuppression();
     effect(() => {
       const status = this.workspace.status();
-      if (status !== 'denied' && !(status === 'error' && !this.quiz())) return;
+      if (
+        status !== 'denied' &&
+        !(status === 'error' && !this.quiz()) &&
+        !(this.workspace.editorial() && status !== 'ready' && status !== 'idle')
+      )
+        return;
       afterNextRender(
         () => {
           const message = this.workspaceMessage?.nativeElement;
-          if (message?.isConnected && this.workspace.status() === status) message.focus();
+          if (message?.isConnected && this.workspace.status() === status) {
+            message.scrollIntoView?.({ block: 'center' });
+            message.focus({ preventScroll: true });
+          }
         },
         { injector: this.injector },
       );
@@ -2480,11 +2488,38 @@ export class QuizEditComponent implements OnDestroy {
     );
   }
 
-  saveAll(): boolean | Promise<boolean> {
+  async reloadEditorial() {
+    if (this.workspace.busy()) return;
+    if (
+      this.hasPendingChanges() &&
+      !globalThis.confirm(
+        $localize`:@@publisher.reloadConfirm:Eigene Änderungen verwerfen und den gespeicherten Stand laden?`,
+      )
+    )
+      return;
+    const ok = await this.workspace.reload();
+    afterNextRender(
+      () => {
+        const target = ok
+          ? this.host.nativeElement.querySelector<HTMLElement>('h1')
+          : this.workspaceMessage?.nativeElement;
+        if (target?.isConnected) {
+          target.tabIndex = -1;
+          target.scrollIntoView?.({ block: 'center' });
+          target.focus({ preventScroll: true });
+        }
+      },
+      { injector: this.injector },
+    );
+  }
+
+  saveAll(persist = true): boolean | Promise<boolean> {
     if (
       !this.quiz() ||
       this.workspace.status() === 'saving' ||
-      this.workspace.status() === 'conflict'
+      (persist &&
+        (this.workspace.status() === 'conflict' || this.workspace.status() === 'uncertain')) ||
+      this.workspace.status() === 'loading'
     )
       return false;
     this.metadataSaved.set(false);
@@ -2496,7 +2531,7 @@ export class QuizEditComponent implements OnDestroy {
     const shouldShowSaveConfirmation =
       shouldSaveMetadata || shouldSaveSettings || shouldSaveQuestion;
 
-    if (!shouldShowSaveConfirmation) return this.persistDraft(false);
+    if (!shouldShowSaveConfirmation) return !persist || this.persistDraft(false);
 
     if (shouldSaveMetadata && !this.validateMetadataForm()) {
       return false;
@@ -2553,7 +2588,7 @@ export class QuizEditComponent implements OnDestroy {
 
     this.syncUpdateBannerSuppression();
     if (!saved || this.hasFormChanges()) return false;
-    return this.persistDraft(true);
+    return !persist || this.persistDraft(true);
   }
 
   private persistDraft(showConfirmation: boolean): boolean | Promise<boolean> {
@@ -2562,6 +2597,21 @@ export class QuizEditComponent implements OnDestroy {
       return result.then((ok) => {
         if (!ok) return false;
         this.syncUpdateBannerSuppression();
+        if (this.workspace.editorial()) {
+          this.snackBar.open($localize`:@@publisher.saved:Entwurf gespeichert.`, '', {
+            duration: 4000,
+          });
+          afterNextRender(
+            () => {
+              const save = this.host.nativeElement.querySelector<HTMLElement>(
+                '.quiz-edit__bottom-actions-save',
+              );
+              if (save?.isConnected && this.document.activeElement === this.document.body)
+                save.focus();
+            },
+            { injector: this.injector },
+          );
+        }
         return !this.hasFormChanges();
       });
     if (result && showConfirmation) this.showSaveConfirmation();
@@ -2569,7 +2619,7 @@ export class QuizEditComponent implements OnDestroy {
   }
 
   async openPreview(): Promise<void> {
-    const saved = this.saveAll();
+    const saved = this.saveAll(!this.workspace.editorial());
     if (!(saved instanceof Promise ? await saved : saved)) return;
     // Offenes Fragenformular nicht in die Preview mitnehmen: sonst bleibt nach
     // Preview-Saves ein veralteter Parent-Stand zurück und wirkt wie ein Entwurf.
@@ -2581,7 +2631,7 @@ export class QuizEditComponent implements OnDestroy {
   }
 
   async addAnotherQuestion(): Promise<void> {
-    const saved = this.saveAll();
+    const saved = this.saveAll(!this.workspace.editorial());
     if (!(saved instanceof Promise ? await saved : saved)) return;
 
     this.editingQuestionId.set(null);
@@ -2742,6 +2792,10 @@ export class QuizEditComponent implements OnDestroy {
 
   cancelAllChanges(): void {
     if (this.workspace.status() === 'saving') return;
+    if (this.workspace.editorial()) {
+      void this.reloadEditorial();
+      return;
+    }
     if (this.workspace.dirty()) {
       void this.workspace.open(this.id);
       return;

@@ -12,6 +12,8 @@ const { prismaMock, checkQuizUploadAttemptRateMock, checkQuizUploadStorageRateMo
       quizLearningObjectiveBundle: {
         create: vi.fn(),
       },
+      $executeRaw: vi.fn(),
+      publisherProfile: { findUnique: vi.fn(async () => null) },
       $transaction: vi.fn(),
     },
     checkQuizUploadAttemptRateMock: vi.fn(),

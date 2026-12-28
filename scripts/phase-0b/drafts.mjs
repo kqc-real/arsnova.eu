@@ -135,7 +135,20 @@ await withPublishers(async (a, b) => {
   const before = await read(editor, latest);
   const direct = request(before, 'Verboten');
   const member = { workspaceId, accountId: writer.accountId };
+  const exportRequest = { ...target(before), expectedRevision: before.revision };
+  await denied(editor.exportQuiz.query(exportRequest), 'FORBIDDEN');
+  await admin.changeMembership.mutate({
+    ...member,
+    rights: { role: 'EDITOR', grants: ['EXPORT_QUIZ'] },
+  });
+  await denied(
+    editor.exportQuiz.query({ ...exportRequest, expectedRevision: before.revision - 1 }),
+    'CONFLICT',
+  );
+  assert.deepEqual((await editor.exportQuiz.query(exportRequest)).quiz, before.document.quiz);
   await admin.changeMembership.mutate({ ...member, rights: { role: 'READER', grants: [] } });
+  await denied(editor.exportQuiz.query(exportRequest), 'FORBIDDEN');
+  console.log('OK · V2-Export mit aktuellem Einzelrecht und passender Revision, Entzug wirksam');
   await checkOnly(editor, before);
   await denied(editor.saveQuiz.mutate(direct), 'FORBIDDEN');
   await denied(create(editor, owner, 'Verboten'), 'FORBIDDEN');

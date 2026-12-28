@@ -1,4 +1,7 @@
 import {
+  PublisherPresentationSchema,
+  PublisherExportQuizSchema,
+  QuizExportV2Schema,
   PublisherChangeResultSchema,
   PublisherCreateQuizSchema,
   PublisherGetQuizSchema,
@@ -16,6 +19,7 @@ import {
   PublisherWorkspaceInputSchema,
 } from '@arsnova/shared-types';
 import { publicProcedure, publisherProcedure, publisherSessionProcedure, router } from '../trpc';
+import { publisherPresentation } from '../lib/publisherProfile';
 import { loginPublisher, logoutPublisher } from '../lib/publisherAuth';
 import {
   changePublisherMembership,
@@ -26,11 +30,15 @@ import {
 import {
   createPublisherQuiz,
   getPublisherQuiz,
+  exportPublisherQuiz,
   listPublisherQuizzes,
   savePublisherQuiz,
 } from '../lib/publisherQuiz';
 
 export const publisherRouter = router({
+  presentation: publicProcedure
+    .output(PublisherPresentationSchema)
+    .query(() => publisherPresentation()),
   login: publicProcedure
     .input(PublisherLoginSchema)
     .output(PublisherSessionSchema)
@@ -49,6 +57,10 @@ export const publisherRouter = router({
     .input(PublisherGetQuizSchema)
     .output(PublisherQuizDetailSchema)
     .query(({ input, ctx }) => getPublisherQuiz(ctx.publisher, input)),
+  exportQuiz: publisherProcedure
+    .input(PublisherExportQuizSchema)
+    .output(QuizExportV2Schema)
+    .query(({ input, ctx }) => exportPublisherQuiz(ctx.publisher, input)),
   createQuiz: publisherProcedure
     .input(PublisherCreateQuizSchema)
     .output(PublisherQuizDetailSchema)

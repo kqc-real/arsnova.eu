@@ -445,6 +445,12 @@ export class QuizPreviewComponent implements OnDestroy {
     if (!(await this.prepareLeaveInlineEdit())) return;
     const returnTo = this.route.snapshot.queryParamMap.get('returnTo');
 
+    if (this.workspace.editorial()) {
+      if (returnTo === 'list' || this.workspace.readOnly())
+        void this.router.navigate(['../../'], { relativeTo: this.route });
+      else void this.router.navigate(['../'], { relativeTo: this.route });
+      return;
+    }
     if (returnTo === 'list') {
       void this.router.navigate(localizeCommands(['quiz']));
       return;
@@ -482,6 +488,7 @@ export class QuizPreviewComponent implements OnDestroy {
   }
 
   enterInlineEditMode(): void {
+    if (this.workspace.readOnly() || this.workspace.busy()) return;
     const question = this.currentQuestion();
     const doc = this.quiz();
     if (!question || !doc) return;
@@ -622,7 +629,7 @@ export class QuizPreviewComponent implements OnDestroy {
 
   cancelInlineEditMode(): void {
     if (this.workspace.status() === 'saving') return;
-    if (this.workspace.dirty()) {
+    if (this.workspace.dirty() && !this.workspace.editorial()) {
       void this.workspace.open(this.id);
       return;
     }
@@ -657,7 +664,8 @@ export class QuizPreviewComponent implements OnDestroy {
 
   private async confirmDiscardUnsavedIfNeeded(): Promise<boolean> {
     if (this.workspace.status() === 'saving') return false;
-    if (!this.inlineEditHasChanges() && !this.workspace.dirty()) return true;
+    if (!this.inlineEditHasChanges() && (!this.workspace.dirty() || this.workspace.editorial()))
+      return true;
     if (this.confirmDiscardInFlight) return this.confirmDiscardInFlight;
     const context = this.workspace.context();
     this.confirmDiscardInFlight = confirmDiscardUnsavedChanges(

@@ -36,16 +36,19 @@ export interface QuizDraftSnapshot {
 }
 
 export type QuizSaveResult =
-  | { status: 'saved'; quizId: string; revision: number }
-  | { status: 'conflict' | 'denied' | 'error' };
+  | { status: 'saved'; quizId: string; revision: number; afterSave?: () => void }
+  | { status: 'conflict' | 'denied' | 'error' | 'invalid' | 'uncertain' };
 
 export interface QuizWorkspaceAdapter {
+  readonly editorial?: boolean;
   /** Each load owns a fresh draft. Only the local adapter writes through immediately. */
   load(id: string, signal: AbortSignal): QuizWorkspaceDraft | Promise<QuizWorkspaceDraft>;
 }
 
 export type QuizWorkspaceDraft = {
   editor: QuizDraftEditor;
+  readOnly?: boolean;
+  editorial?: boolean;
 } & (
   | {
       local: LocalQuizTools;
@@ -153,7 +156,16 @@ export const QUIZ_WORKSPACE = new InjectionToken<QuizWorkspaceAdapter>('Quiz wor
   factory: () => inject(LocalQuizWorkspaceFacade),
 });
 
-type WorkspaceStatus = 'idle' | 'loading' | 'ready' | 'saving' | 'error' | 'conflict' | 'denied';
+type WorkspaceStatus =
+  | 'idle'
+  | 'loading'
+  | 'ready'
+  | 'saving'
+  | 'error'
+  | 'conflict'
+  | 'denied'
+  | 'invalid'
+  | 'uncertain';
 
 /** One instance per editor, shared with the nested preview and objective form. */
 @Injectable()
@@ -171,6 +183,12 @@ export class QuizWorkspaceFacade {
   readonly dirty = this.modified.asReadonly();
   readonly previewEditing = signal(false);
   readonly status = this.state.asReadonly();
+  readonly readOnly = computed(() => !!this.current()?.readOnly);
+  readonly editorial = computed(() => this.current()?.editorial ?? !!this.adapter.editorial);
+  readonly busy = computed(() => this.status() === 'saving' || this.status() === 'loading');
+  private reloadRequest?: AbortController;
+  private beforeReload: WorkspaceStatus = 'ready';
+  private saveRequest?: AbortController;
   readonly quiz = computed(() => {
     const draft = this.current();
     const quiz = draft?.editor.getQuizById(this.quizId);
@@ -197,6 +215,9 @@ export class QuizWorkspaceFacade {
   }
 
   close(): void {
+    this.reloadRequest?.abort();
+    this.saveRequest?.abort();
+    this.reloadRequest = this.saveRequest = undefined;
     this.request.abort();
     this.generation.update((value) => value + 1);
     this.previewEditing.set(false);
@@ -236,6 +257,67 @@ export class QuizWorkspaceFacade {
     }
   }
 
+  /** Keep the working copy until a confirmed replacement has actually arrived. */
+  async reload(): Promise<boolean> {
+    const old = this.current();
+    if (!old?.editorial || this.busy()) return false;
+    const id = this.quizId;
+    const request = new AbortController();
+    this.reloadRequest = request;
+    const previous = this.status();
+    this.beforeReload = previous;
+    this.state.set('loading');
+    try {
+      const draft = await this.adapter.load(id, request.signal);
+      if (request.signal.aborted || this.current() !== old) return false;
+      if (
+        !('save' in draft) ||
+        draft.editor.getQuizById(id)?.id !== id ||
+        draft.editor.getLearningObjectiveBundle(id).quizId !== id ||
+        !Number.isSafeInteger(draft.revision) ||
+        draft.revision < this.revision
+      )
+        throw new Error();
+      this.request.abort();
+      this.request = request;
+      this.generation.update((n) => n + 1);
+      this.previewEditing.set(false);
+      this.draft.set(draft);
+      this.revision = draft.revision;
+      this.modified.set(false);
+      this.state.set('ready');
+      return true;
+    } catch (error) {
+      if (!request.signal.aborted && this.current() === old) {
+        if (error instanceof QuizAccessDenied) {
+          this.close();
+          this.state.set('denied');
+        } else
+          this.state.set(previous === 'conflict' || previous === 'uncertain' ? previous : 'error');
+      }
+      return false;
+    } finally {
+      if (this.reloadRequest === request) this.reloadRequest = undefined;
+    }
+  }
+
+  cancelRequest() {
+    if (this.status() === 'saving') {
+      this.saveRequest?.abort();
+      this.saveRequest = undefined;
+      this.state.set(this.revision === 0 ? 'uncertain' : 'error');
+    } else if (this.status() === 'loading') {
+      if (this.reloadRequest) {
+        this.reloadRequest.abort();
+        this.reloadRequest = undefined;
+        this.state.set(this.beforeReload);
+      } else {
+        this.close();
+        this.state.set('error');
+      }
+    }
+  }
+
   /** A synchronized replacement can be adopted while all form baselines are clean. */
   acceptCurrent(): void {
     if (this.previewEditing()) return;
@@ -257,7 +339,13 @@ export class QuizWorkspaceFacade {
 
   change<T>(id: string, apply: (editor: QuizDraftEditor) => T): T {
     const draft = this.current();
-    if (!draft || id !== this.quizId || !this.quiz())
+    if (
+      !draft ||
+      draft.readOnly ||
+      (draft.editorial && this.busy()) ||
+      id !== this.quizId ||
+      !this.quiz()
+    )
       throw new Error($localize`Quiz nicht gefunden.`);
     if ('local' in draft && draft.hasConflict()) {
       this.state.set('conflict');
@@ -272,7 +360,14 @@ export class QuizWorkspaceFacade {
 
   save(): boolean | Promise<boolean> {
     const draft = this.current();
-    if (!draft || this.status() === 'saving' || this.status() === 'conflict') return false;
+    if (
+      !draft ||
+      draft.readOnly ||
+      this.busy() ||
+      this.status() === 'uncertain' ||
+      this.status() === 'conflict'
+    )
+      return false;
     if ('local' in draft || !this.dirty()) return true;
     return this.persist(draft);
   }
@@ -283,14 +378,25 @@ export class QuizWorkspaceFacade {
     const quiz = this.quiz();
     if (!quiz) return false;
     const { signal } = this.request;
+    const operation = new AbortController();
+    this.saveRequest = operation;
     const revision = this.revision;
     const change = this.changeNumber;
     this.state.set('saving');
     try {
       const objectives = this.objectives(quiz.id);
       if (objectives.quizId !== quiz.id) throw new Error();
-      const result = await draft.save(structuredClone({ quiz, objectives, revision }), signal);
-      if (signal.aborted || this.current() !== draft || revision !== this.revision) return false;
+      const result = await draft.save(
+        structuredClone({ quiz, objectives, revision }),
+        operation.signal,
+      );
+      if (
+        signal.aborted ||
+        operation.signal.aborted ||
+        this.current() !== draft ||
+        revision !== this.revision
+      )
+        return false;
       if (result.status === 'denied') throw new QuizAccessDenied();
       if (result.status !== 'saved') {
         this.state.set(result.status);
@@ -305,9 +411,10 @@ export class QuizWorkspaceFacade {
       this.revision = result.revision;
       this.modified.set(change !== this.changeNumber);
       this.state.set('ready');
+      if (!this.dirty()) result.afterSave?.();
       return !this.dirty();
     } catch (error) {
-      if (signal.aborted || this.current() !== draft) return false;
+      if (signal.aborted || operation.signal.aborted || this.current() !== draft) return false;
       if (error instanceof QuizAccessDenied) {
         this.close();
         this.state.set('denied');
@@ -315,6 +422,8 @@ export class QuizWorkspaceFacade {
         this.state.set('error');
       }
       return false;
+    } finally {
+      if (this.saveRequest === operation) this.saveRequest = undefined;
     }
   }
 
@@ -328,6 +437,10 @@ export class QuizWorkspaceFacade {
         return $localize`:@@quizWorkspace.conflict:Das Quiz wurde inzwischen geändert. Dein Entwurf bleibt geöffnet. Sichere deine Änderungen vor dem Neuladen.`;
       case 'denied':
         return $localize`:@@quizWorkspace.denied:Du hast keinen Zugriff mehr auf dieses Quiz.`;
+      case 'invalid':
+        return $localize`:@@publisher.invalid:Prüfe die Fragen, Bildadressen, Alternativtexte und Lernzielverweise. Mindestens eine Frage ist erforderlich.`;
+      case 'uncertain':
+        return $localize`:@@publisher.uncertain:Die Anlage konnte nicht bestätigt werden. Prüfe zuerst die Quizliste, um eine doppelte Kopie zu vermeiden.`;
       case 'error':
         return $localize`:@@quizWorkspace.error:Der Quizspeicher ist nicht verfügbar. Versuche es erneut.`;
       default:

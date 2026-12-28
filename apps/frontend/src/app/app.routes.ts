@@ -13,6 +13,7 @@ import {
   getPreferredJoinLocale,
 } from './core/locale-from-path';
 import { getSessionEntryCommands } from './core/host-session-token';
+import { localQuizAccess } from './core/local-quiz-access';
 import { localizeCommands } from './core/locale-router';
 import type { SessionHostComponent } from './features/session/session-host/session-host.component';
 import type { QuizEditComponent } from './features/quiz/quiz-edit/quiz-edit.component';
@@ -176,6 +177,7 @@ const mainRoutes: Routes = [
   },
   {
     path: 'quiz',
+    canActivateChild: [localQuizAccess],
     loadComponent: () => import('./features/quiz/quiz.component').then((m) => m.QuizComponent),
     children: [
       {
@@ -271,9 +273,9 @@ const mainRoutes: Routes = [
     loadComponent: () => import('./features/join/join.component').then((m) => m.JoinComponent),
   },
   {
-    path: 'publisher/login',
-    loadComponent: () =>
-      import('./features/publisher/publisher.component').then((m) => m.PublisherComponent),
+    path: 'publisher',
+    loadChildren: () =>
+      import('./features/publisher/publisher.routes').then((m) => m.PUBLISHER_ROUTES),
   },
   {
     path: 'admin',

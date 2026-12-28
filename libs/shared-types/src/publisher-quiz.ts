@@ -142,6 +142,11 @@ export const PublisherSaveQuizSchema = PublisherGetQuizSchema.extend({
   document: PublisherDraftSchema,
 });
 
+export const PublisherExportQuizSchema = PublisherGetQuizSchema.extend({
+  expectedRevision: revision,
+});
+export type PublisherExportQuiz = z.infer<typeof PublisherExportQuizSchema>;
+
 export const PublisherQuizSummarySchema = PublisherGetQuizSchema.extend({
   name: z.string().min(1).max(200),
   description: z.string().max(5000).nullable(),

@@ -14,6 +14,7 @@ import {
   PUBLISHER_TOKEN_HEADER,
   type TrpcWebSocketParticipantBinding,
 } from '@arsnova/shared-types';
+import { forgetPublisherSession } from './publisher-session';
 import { getInstanceCreateGrant } from './instance-create-grant';
 import {
   getHostToken,
@@ -162,7 +163,9 @@ function createHttpRequestLink(): TRPCLink<AppRouter> {
       headers({ op }): Record<string, string> {
         if (op.path.startsWith('publisher.')) {
           const token = op.context?.['publisherToken'];
-          return op.path !== 'publisher.login' && typeof token === 'string'
+          return op.path !== 'publisher.login' &&
+            op.path !== 'publisher.presentation' &&
+            typeof token === 'string'
             ? { [PUBLISHER_TOKEN_HEADER]: token }
             : {};
         }
@@ -293,6 +296,7 @@ function setWsState(state: WsConnectionState): void {
 }
 
 export function setAdminToken(token: string | null): void {
+  forgetPublisherSession();
   adminToken = token?.trim() || null;
   if (!isBrowser) return;
   if (adminToken) {

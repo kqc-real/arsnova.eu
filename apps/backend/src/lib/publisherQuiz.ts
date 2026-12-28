@@ -7,6 +7,7 @@ import {
   remapLearningObjectiveBundle,
   type PublisherCreateQuiz,
   type PublisherGetQuiz,
+  type PublisherExportQuiz,
   type PublisherListQuizzes,
   type PublisherSaveQuiz,
   type QuizExport,
@@ -68,9 +69,23 @@ export function listPublisherQuizzes(
   });
 }
 
-export function getPublisherQuiz(ctx: PublisherContext, { workspaceId, quizId }: PublisherGetQuiz) {
+export function getPublisherQuiz(ctx: PublisherContext, input: PublisherGetQuiz) {
+  return readPublisherQuiz(ctx, input, 'VIEW');
+}
+
+export async function exportPublisherQuiz(ctx: PublisherContext, input: PublisherExportQuiz) {
+  const { document, revision } = await readPublisherQuiz(ctx, input, 'EXPORT_QUIZ');
+  if (revision !== input.expectedRevision) throw new TRPCError({ code: 'CONFLICT' });
+  return { ...document, exportedAt: new Date().toISOString() };
+}
+
+function readPublisherQuiz(
+  ctx: PublisherContext,
+  { workspaceId, quizId }: PublisherGetQuiz,
+  action: 'VIEW' | 'EXPORT_QUIZ',
+) {
   return publisherContent(async (tx) => {
-    await requirePublisherAction(tx, ctx, workspaceId, 'VIEW');
+    await requirePublisherAction(tx, ctx, workspaceId, action);
     const row = await tx.publisherQuiz.findFirst({
       where: { workspaceId, id: quizId },
       select: { ...summaryFields, document: true },

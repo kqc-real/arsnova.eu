@@ -29,7 +29,7 @@ vi.mock('../db', () => ({ prisma: db }));
 vi.mock('../redis', () => ({ getRedis: () => redis }));
 import { publisherRouter } from '../routers/publisher';
 import { hashPublisherPassword, authenticatePublisherSession } from '../lib/publisherAuth';
-import { activatePublisherProfile } from '../lib/publisherProfile';
+import { activatePublisherProfile, requireFreeQuizCreation } from '../lib/publisherProfile';
 import { requirePublisherAction } from '../lib/publisherAccess';
 import { prisma } from '../db';
 
@@ -172,6 +172,54 @@ describe('Publisher', () => {
       expect(redis.del).not.toHaveBeenCalled();
     },
   );
+  trpcDodIt(
+    {
+      procedure: 'publisher.presentation',
+      case: 'happy',
+      mode: 'direct',
+      title: 'liefert nur öffentliche Merkmale und erhält den profilfreien Betrieb',
+    },
+    async () => {
+      const api = publisherRouter.createCaller({});
+      expect(await api.presentation()).toEqual({
+        version: 1,
+        branding: profile.branding,
+        locales: ['de'],
+        editorialAccess: true,
+        creation: 'EDITORIAL',
+      });
+      db.publisherProfile.findUnique.mockResolvedValue(null);
+      expect(await api.presentation()).toBeNull();
+      await expect(requireFreeQuizCreation(prisma)).resolves.toBeUndefined();
+    },
+  );
+  trpcDodIt(
+    {
+      procedure: 'publisher.presentation',
+      case: 'error',
+      mode: 'direct',
+      contract: 'FORBIDDEN',
+      title: 'zeigt kein fremdes oder ungültiges Profil',
+    },
+    async () => {
+      vi.stubEnv('PUBLIC_FRONTEND_URL', 'https://b.example.test');
+      await expect(caller.presentation()).rejects.toMatchObject({ code: 'FORBIDDEN' });
+      await expect(requireFreeQuizCreation(prisma)).rejects.toMatchObject({ code: 'FORBIDDEN' });
+    },
+  );
+  it('setzt Erstellrechte auch bei gesperrtem Redaktionszugang durch', async () => {
+    for (const editorialAccess of [false, true]) {
+      const current = { ...profile, features: { ...profile.features, editorialAccess } };
+      db.publisherProfile.findUnique.mockResolvedValue({ version: 1, configuration: current });
+      expect((await caller.presentation())?.editorialAccess).toBe(editorialAccess);
+      await expect(requireFreeQuizCreation(prisma)).rejects.toMatchObject({ code: 'FORBIDDEN' });
+      db.publisherProfile.findUnique.mockResolvedValue({
+        version: 1,
+        configuration: { ...current, creation: 'LOCAL_AND_EDITORIAL' },
+      });
+      await expect(requireFreeQuizCreation(prisma)).resolves.toBeUndefined();
+    }
+  });
   describe('Profilsperre', () => {
     beforeEach(() => {
       db.publisherProfile.findUnique.mockResolvedValue({
@@ -433,6 +481,50 @@ describe('Publisher', () => {
       updatedByAccountId: account.id,
     };
     const source = { sourceQuizId: document.quiz.sourceQuizId };
+    trpcDodIt(
+      {
+        procedure: 'publisher.exportQuiz',
+        case: 'happy',
+        mode: 'direct',
+        title: 'exportiert nur die ausgewählte Revision mit eigenem Einzelrecht',
+      },
+      async () => {
+        db.publisherMembership.findFirst.mockResolvedValue({
+          ...membership,
+          role: 'EDITOR',
+          grants: ['EXPORT_QUIZ'],
+        });
+        db.publisherQuiz.findFirst.mockResolvedValue({ ...row, document });
+        const result = await caller.exportQuiz({ ...target, expectedRevision: 1 });
+        expect(result.quiz).toEqual(document.quiz);
+        expect(result.exportVersion).toBe(2);
+        await expect(caller.exportQuiz({ ...target, expectedRevision: 2 })).rejects.toMatchObject({
+          code: 'CONFLICT',
+        });
+      },
+    );
+    trpcDodIt(
+      {
+        procedure: 'publisher.exportQuiz',
+        case: 'error',
+        mode: 'direct',
+        contract: 'FORBIDDEN',
+        title: 'Leserechte, Gesamtexport und entzogene Rechte erlauben keinen Einzelexport',
+      },
+      async () => {
+        for (const m of [
+          { ...membership, role: 'READER' },
+          { ...membership, role: 'EDITOR', grants: ['EXPORT_WORKSPACE'] },
+          null,
+        ]) {
+          db.publisherMembership.findFirst.mockResolvedValue(m);
+          await expect(caller.exportQuiz({ ...target, expectedRevision: 1 })).rejects.toMatchObject(
+            { code: 'FORBIDDEN' },
+          );
+        }
+        expect(db.publisherQuiz.findFirst).not.toHaveBeenCalled();
+      },
+    );
 
     trpcDodIt(
       {
