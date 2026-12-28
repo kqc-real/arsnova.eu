@@ -73,6 +73,7 @@ import {
   publishSessionPurgeInvalidations,
 } from '../lib/sessionPurgeInvalidation';
 import { protectQuizRun, deleteBoundRoom, holdBoundRoom } from '../lib/quizRunRetention';
+import { rejectPublisherRoom } from '../lib/publisherResults';
 import { runReplica } from '../lib/quizRuns';
 import { resetSessionHostAccess } from '../lib/hostCredentialRecovery';
 
@@ -1164,6 +1165,7 @@ export const adminRouter = router({
     .input(AdminExportInputSchema)
     .output(AdminExportOutputSchema)
     .mutation(async ({ ctx, input }) => {
+      await rejectPublisherRoom(input.sessionId);
       const session = await prisma.session.findUnique({
         where: { id: input.sessionId },
         include: {
@@ -1295,6 +1297,7 @@ export const adminRouter = router({
     .input(AdminGetSessionDetailInputSchema)
     .output(AdminExportOutputSchema)
     .mutation(async ({ ctx, input }) => {
+      await rejectPublisherRoom(input.sessionId);
       const session = await prisma.session.findUnique({
         where: { id: input.sessionId },
         include: {

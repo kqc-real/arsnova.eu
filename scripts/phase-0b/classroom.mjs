@@ -9,7 +9,7 @@ export const classroom = (app, host, participant, gate) =>
     ...(participant && { 'x-participant-capability': participant }),
     ...(gate && { 'x-instance-create-token': gate }),
   });
-export async function publishClassroom(instance) {
+export async function publishClassroom(instance, settings = {}) {
   const [first, second] = instance.apps;
   const { workspaceId, login } = instance.provision(1, 'ADMIN');
   const token = (await first.api().login.mutate(login)).token;
@@ -17,6 +17,7 @@ export async function publishClassroom(instance) {
   const fixture = JSON.parse(
     readFileSync(new URL('./fixtures/quiz-v2.json', import.meta.url), 'utf8'),
   );
+  Object.assign(fixture.quiz, settings);
   fixture.quiz.questions[0].text = instance.profile.branding.name + ' · **Farbe**?';
   const draft = await admin.createQuiz.mutate({ workspaceId, document: fixture });
   const target = { workspaceId, quizId: draft.quizId };
@@ -65,6 +66,7 @@ export async function publishClassroom(instance) {
   assert.equal(count(), 0);
   return {
     admin,
+    login,
     draft,
     version,
     target,

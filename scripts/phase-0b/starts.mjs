@@ -421,6 +421,13 @@ await withPublishers(
     const rejected = await Promise.allSettled(
       Array.from({ length: 61 }, (_, i) => B.preview(undefined, b.apps[i % 2])),
     );
+    const counts = {};
+    for (const result of rejected) {
+      const code = result.status === 'fulfilled' ? 'OK' : result.reason?.data?.code;
+      const key = /^[A-Z_]{1,40}$/.test(code) ? code : 'UNKNOWN';
+      counts[key] = (counts[key] ?? 0) + 1;
+    }
+    console.log('61 Vorschauen', counts);
     assert.ok(rejected.some((r) => r.status === 'fulfilled'));
     assert.ok(rejected.some((r) => r.status === 'rejected'));
     assert.ok(

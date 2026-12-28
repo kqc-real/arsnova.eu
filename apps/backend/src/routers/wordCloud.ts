@@ -48,6 +48,7 @@ import {
 import { buildLexicalWordCloudEntries } from '../lib/wordCloudAnalysis';
 import {
   buildWordCloudSnapshotCacheKey,
+  createNoopWordCloudAnalysisCache,
   getWordCloudAnalysisCache,
   readWordCloudFirstTopicsSnapshot,
   writeWordCloudFirstTopicsSnapshot,
@@ -79,6 +80,7 @@ import {
   resolveTopicLabelPhaseBudgetMs,
   labelSemanticWordCloudSnapshot,
 } from '../lib/wordCloudTopicLabels';
+import { assertPublisherWindow } from '../lib/publisherResults';
 import { hostProcedure, router } from '../trpc';
 import { readSessionPresenterState } from '../lib/sessionPresenterState';
 import {
@@ -639,6 +641,7 @@ async function resolveFirstTopicsSession(code: string, scope: WordCloudFirstTopi
       currentQuestion: true,
       quiz: {
         select: {
+          origin: true,
           questions: {
             where: { id: scope.channel === 'FREETEXT' ? scope.questionId : '', type: 'FREETEXT' },
             select: { order: true },
@@ -649,6 +652,7 @@ async function resolveFirstTopicsSession(code: string, scope: WordCloudFirstTopi
   });
   if (!session) throw new TRPCError({ code: 'NOT_FOUND' });
   if (
+    (session.quiz?.origin === 'PUBLISHER' && scope.channel === 'FREETEXT') ||
     session.hostEnded ||
     session.expiresAt.getTime() <= Date.now() ||
     (scope.channel === 'QA'
@@ -838,11 +842,19 @@ export const wordCloudRouter = router({
       }
       const session = await prisma.session.findUnique({
         where: { code: sessionCode },
-        select: { id: true, createdAt: true },
+        select: {
+          id: true,
+          createdAt: true,
+          currentRun: {
+            select: { origin: true, endedAt: true, publisherBinding: true, awardState: true },
+          },
+        },
       });
       if (!session) {
         throw new TRPCError({ code: 'NOT_FOUND', message: 'Session nicht gefunden.' });
       }
+      const publisher = input.channel === 'FREETEXT' && session.currentRun?.origin === 'PUBLISHER';
+      if (publisher && session.currentRun) await assertPublisherWindow(prisma, session.currentRun);
       const disconnect = createRequestDisconnectSignal(ctx.req);
       const first = input.firstTopics;
       let release: Awaited<ReturnType<typeof acquireQaWordCloudAnalysisLock>> = null;
@@ -860,6 +872,7 @@ export const wordCloudRouter = router({
               analyzedItemCount = items.length;
             },
             cacheScope: { sessionId: session.id },
+            ...(publisher && { cache: createNoopWordCloudAnalysisCache() }),
             signal:
               options.signal && disconnect.signal
                 ? AbortSignal.any([disconnect.signal, options.signal])
@@ -924,6 +937,14 @@ export const wordCloudRouter = router({
           );
         }
         const analysis = await analyze(input);
+        if (publisher) {
+          const fresh = await prisma.session.findUnique({
+            where: { id: session.id },
+            select: { currentRun: true },
+          });
+          if (fresh?.currentRun?.origin !== 'PUBLISHER') throw new TRPCError({ code: 'FORBIDDEN' });
+          await assertPublisherWindow(prisma, fresh.currentRun);
+        }
         return { ...analysis, analyzedItemCount };
       } finally {
         disconnect.cleanup();

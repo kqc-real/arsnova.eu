@@ -1,3 +1,4 @@
+import { runReplica } from './quizRuns';
 import { prisma } from '../db';
 import {
   isExactCorrectSelection,
@@ -268,7 +269,8 @@ export async function loadSharedCompetitionVotes(options: {
       if (rankingCache.get(cacheKey) !== entry) {
         return votes;
       }
-      entry.expiresAt = Date.now() + SESSION_RANKING_CACHE_TTL_MS;
+      if (runReplica) rankingCache.delete(cacheKey);
+      else entry.expiresAt = Date.now() + SESSION_RANKING_CACHE_TTL_MS;
       return votes;
     })
     .catch((error: unknown) => {
@@ -322,7 +324,8 @@ export async function loadSharedScoreRankingPair(options: {
           : null;
       const snapshot = { current, previous };
       if (rankingSnapshotCache.get(snapshotKey) === entry) {
-        entry.expiresAt = Date.now() + SESSION_RANKING_CACHE_TTL_MS;
+        if (runReplica) rankingSnapshotCache.delete(snapshotKey);
+        else entry.expiresAt = Date.now() + SESSION_RANKING_CACHE_TTL_MS;
       }
       return snapshot;
     })

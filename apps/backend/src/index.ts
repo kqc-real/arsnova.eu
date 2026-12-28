@@ -24,7 +24,13 @@ import { shutdownQaApiDiagnostics } from './lib/qaApiDiagnostics';
 import { closeQaSummaryStateRedis } from './lib/qaSummaryStateStore';
 import { pickLocaleFromAcceptLanguage } from './lib/pick-locale-from-accept-language';
 import { includesContactProcedure, TRPC_MAX_BODY_SIZE_BYTES } from './lib/requestLimits';
-import { startSessionCleanupScheduler, stopSessionCleanupScheduler } from './lib/sessionCleanup';
+import { runReplica } from './lib/quizRuns';
+import { cleanupQuizRuns } from './lib/quizRunRetention';
+import {
+  cleanupStaleSessions,
+  startSessionCleanupScheduler,
+  stopSessionCleanupScheduler,
+} from './lib/sessionCleanup';
 import {
   startSessionPurgeInvalidationSubscriber,
   stopSessionPurgeInvalidationSubscriber,
@@ -287,6 +293,25 @@ if (fs.existsSync(frontendDist)) {
 const server = app.listen(PORT, () => {
   logger.info(`🚀 Backend HTTP auf http://localhost:${PORT}`);
   logger.info(`   tRPC: http://localhost:${PORT}/trpc`);
+  // Der isolierte Verlagsversuch hat zwei gleichberechtigte Worker. Die
+  // Raumsperre entscheidet, wer die fällige Arbeit tatsächlich ausführt.
+  if (runReplica && process.env['PUBLISHER_RESULT_SWEEP'] === 'true') {
+    let running = false;
+    const sweep = async () => {
+      if (running) return;
+      running = true;
+      try {
+        await cleanupStaleSessions();
+        await cleanupQuizRuns();
+      } catch {
+        logger.warn('Durchlaufbereinigung pausiert');
+      } finally {
+        running = false;
+      }
+    };
+    void sweep();
+    setInterval(sweep, 5000).unref();
+  }
   startUsageStatisticOutboxScheduler();
   getLearningObjectiveJobQueue().startScheduler(learningObjectiveJobsEnabled());
   if (process.env['SESSION_CLEANUP_SCHEDULER_ENABLED'] !== 'false') {

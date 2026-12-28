@@ -72,7 +72,7 @@ function profileFor(key) {
   });
 }
 
-async function startPublisher(key, imageId, snapshot, runs = false) {
+async function startPublisher(key, imageId, snapshot, runs = false, results = false) {
   const profile = profileFor(key);
   const database = runs ? 'phase0a' : 'postgres';
   const network = prefix + '-' + key + (snapshot ? '-restore' : '');
@@ -161,8 +161,40 @@ async function startPublisher(key, imageId, snapshot, runs = false) {
     env.INSTANCE_CREATE_SECRET = secret();
     env.RATE_LIMIT_SESSION_CREATE_PER_HOUR = '60';
     env.NODE_ENV = 'test';
+    if (results) {
+      env.PUBLISHER_RESULT_SWEEP = 'true';
+      env.PDF_RENDER_MODE = 'local';
+    }
   }
-  if (snapshot) sql(snapshot + '\n');
+  // Daten ausschließlich zwischen diesen beiden Wegwerfclustern übertragen.
+  const backup = () => {
+    assert.ok(results && runs && !snapshot);
+    return docker([
+      'exec',
+      db,
+      'pg_dump',
+      '--data-only',
+      '--no-owner',
+      '--no-acl',
+      '--exclude-table-data=_prisma_migrations',
+      '-U',
+      'postgres',
+      database,
+    ]);
+  };
+  function loadBackup(data) {
+    assert.ok(snapshot && runs && results);
+    sql(`BEGIN;
+      SET LOCAL session_replication_role=replica;
+      DO $$ DECLARE t text; BEGIN
+      FOR t IN SELECT tablename FROM pg_tables WHERE schemaname='public' AND tablename<>'_prisma_migrations' LOOP
+        EXECUTE format('TRUNCATE %I CASCADE',t);
+      END LOOP; END $$;
+      ${data}
+      COMMIT;`);
+  }
+  if (snapshot && runs) loadBackup(snapshot);
+  else if (snapshot) sql(snapshot + '\n');
   async function restore() {
     const dump = docker([
       'exec',
@@ -210,8 +242,10 @@ async function startPublisher(key, imageId, snapshot, runs = false) {
       assert.ok(n < 99, 'Healthcheck fehlgeschlagen');
       await sleep(500);
     }
-    const html = await fetch(origin + '/de/publisher/login').then((r) => r.text());
-    assert.ok(html.includes('content="https://' + profile.domain + '"'));
+    if (!snapshot || !runs) {
+      const html = await fetch(origin + '/de/publisher/login').then((r) => r.text());
+      assert.ok(html.includes('content="https://' + profile.domain + '"'));
+    }
     function client(token, headers = {}) {
       return createTRPCProxyClient({
         links: [
@@ -229,7 +263,15 @@ async function startPublisher(key, imageId, snapshot, runs = false) {
       });
     }
     const api = (token) => client(token).publisher;
-    apps.push({ origin, api, client });
+    apps.push({
+      origin,
+      api,
+      client,
+      stop() {
+        this.stopped = true;
+        docker(['stop', '--time', '3', name]);
+      },
+    });
     console.log(profile.domain, 'App', i + 1, 'laufend', running);
   }
   function operate(operation, expectError = false) {
@@ -269,6 +311,33 @@ async function startPublisher(key, imageId, snapshot, runs = false) {
     assert.equal(changed, '1');
     await sleep(20);
   }
+  function assertEmptyResultCache(sessionId) {
+    assert.ok(results && runs);
+    assert.match(sessionId, /^[a-f0-9-]{36}$/);
+    // Nur im isolierten Redis. Keine Schlüssel oder gespeicherten Werte protokollieren.
+    const count = docker(
+      [
+        'exec',
+        '-i',
+        redis,
+        'sh',
+        '-c',
+        'REDISCLI_AUTH="$REDIS_PASSWORD" redis-cli --raw --eval /dev/stdin',
+      ],
+      {
+        input: `
+      local state=redis.call('GET','session:runtime-data:v1:${sessionId}:presenter')
+      if state and (string.find(state,'freetextProjection') or string.find(state,'freetextWordSelections')) then return -1 end
+      -- Die Löschsperre anderer Räume verhindert ein erneutes Befüllen des Caches.
+      for _,key in ipairs(redis.call('KEYS','nlp:wc:snap*')) do
+        if not string.match(key,'^nlp:wc:snapshot:v2:{[%da-f%-]+}:purged$') or redis.call('GET',key)~='1' then return -2 end
+      end
+      return #redis.call('KEYS','nlp:wc:text:*')
+    `,
+      },
+    );
+    assert.equal(count, '0');
+  }
   function checkSchema() {
     docker([
       'exec',
@@ -291,14 +360,18 @@ async function startPublisher(key, imageId, snapshot, runs = false) {
     redis,
     expire,
     checkSchema,
+    assertEmptyResultCache,
     restore,
     sql,
+    backup,
+    loadBackup,
+    restoreRuns: (data) => startPublisher(key, imageId, data, true, true),
     adminSecret: env.ADMIN_SECRET,
     gate: env.INSTANCE_CREATE_SECRET,
   };
 }
 
-export async function withPublishers(test, { runs = false } = {}) {
+export async function withPublishers(test, { runs = false, results = false } = {}) {
   const imageId = docker(['image', 'inspect', '--format', '{{.Id}}', image]);
   assert.match(imageId, /^sha256:[a-f0-9]{64}$/);
   if (process.env.PUBLISHER_TEST_METADATA) {
@@ -313,12 +386,23 @@ export async function withPublishers(test, { runs = false } = {}) {
     imageId,
   );
   try {
-    const a = await startPublisher('a', imageId, undefined, runs);
-    const b = await startPublisher('b', imageId, undefined, runs);
+    const a = await startPublisher('a', imageId, undefined, runs, results);
+    const b = await startPublisher('b', imageId, undefined, runs, results);
     // Die Testfreigabe verlangt zwei sichtbare Datenbankverbindungen.
     // Auch beim Test des anderen Verlags beide Pools aktiv halten.
     const pulse = () =>
-      Promise.all([...a.apps, ...b.apps].map((app) => app.api().presentation.query()));
+      Promise.all(
+        [...a.apps, ...b.apps].map((app) =>
+          app.stopped
+            ? null
+            : app
+                .api()
+                .presentation.query()
+                .catch((error) => {
+                  if (!app.stopped) throw error;
+                }),
+        ),
+      );
     if (runs) await pulse();
     const heartbeat = runs
       ? setInterval(

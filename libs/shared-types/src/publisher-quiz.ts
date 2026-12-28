@@ -1,6 +1,6 @@
 import { Marked } from 'marked';
 import { z } from 'zod';
-import { PublisherWorkspaceInputSchema } from './publisher';
+import { PublisherWorkspaceInputSchema, PublisherIdentitySchema } from './publisher';
 import {
   QUIZ_UPLOAD_MAX_PAYLOAD_BYTES,
   QUIZ_UPLOAD_MAX_QUESTIONS,
@@ -141,6 +141,13 @@ export const PublisherSaveQuizSchema = PublisherGetQuizSchema.extend({
   expectedRevision: revision,
   document: PublisherDraftSchema,
 });
+
+export const PublisherWorkspaceExportSchema = z.strictObject({
+  publisher: PublisherIdentitySchema,
+  exportedAt: z.iso.datetime(),
+  documents: z.array(QuizExportV2Schema),
+});
+export type PublisherWorkspaceExport = z.infer<typeof PublisherWorkspaceExportSchema>;
 
 export const PublisherExportQuizSchema = PublisherGetQuizSchema.extend({
   expectedRevision: revision,

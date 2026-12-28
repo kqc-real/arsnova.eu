@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { randomUUID } from 'node:crypto';
 import { AxeBuilder } from '@axe-core/playwright';
 import { chromium } from 'playwright';
-import { QuizExportV2Schema } from '@arsnova/shared-types';
+import { QuizExportV2Schema, PublisherWorkspaceExportSchema } from '@arsnova/shared-types';
 import { withPublishers } from '../../../scripts/phase-0b/publishers.mjs';
 
 const fixture = QuizExportV2Schema.parse(
@@ -263,6 +263,32 @@ async function exercise(browser, instance) {
     }
     assert.deepEqual(exported.quiz, after.document.quiz);
     assert.match(exported.quiz.questions[1].text, /\*\*Sonne\*\*/);
+    const bulkButton = library.locator('div.tools button').last();
+    let pendingExport;
+    const pending = new Promise((resolve) => {
+      pendingExport = resolve;
+    });
+    await page.route('**/trpc/publisher.exportWorkspace*', (route) => pendingExport(route), {
+      times: 1,
+    });
+    await bulkButton.press('Enter');
+    const interrupted = await pending;
+    await ensureFocus(page, 'app-publisher-library h1');
+    await library.locator('[role="status"] button').waitFor();
+    assert.ok(await bulkButton.isDisabled());
+    await interrupted.abort();
+    await library.locator('[role="alert"]').waitFor();
+    await ensureFocus(page, 'app-publisher-library h1');
+    assert.ok(await bulkButton.isEnabled());
+    const bulk = page.waitForEvent('download');
+    await bulkButton.press('Enter');
+    const archive = PublisherWorkspaceExportSchema.parse(
+      JSON.parse(readFileSync(await (await bulk).path(), 'utf8')),
+    );
+    assert.deepEqual(archive.publisher, { name: profile.branding.name, domain: profile.domain });
+    assert.ok(archive.documents.some((d) => d.quiz.sourceQuizId === exported.quiz.sourceQuizId));
+    await ensureFocus(page, 'app-publisher-library h1');
+    console.log('OK ·', locale, 'Gesamtexport, Netzwerkfehler, Tastatur, Fokus und JSON-Datei');
     const secondTab = await context.newPage();
     await secondTab.goto(loginUrl);
     const secondLogin = secondTab.locator('app-publisher');

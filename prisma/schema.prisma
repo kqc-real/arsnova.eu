@@ -236,28 +236,29 @@ model Session {
 
 /// One server-owned immutable selection. The Session remains responsible for channels and seats.
 model QuizRun {
-  publisherBinding Json?
-  holdUntil        DateTime?
-  answerWindows    Json?
-  finalScores      Json?
-  bonusTokens      BonusToken[]
-  feedback         SessionFeedback[]
-  id               String               @id @default(uuid())
-  sessionId        String
-  session          Session              @relation("RoomRuns", fields: [sessionId], references: [id], onDelete: Cascade)
-  currentIn        Session?             @relation("CurrentRun")
-  sequence         Int
-  quizId           String
-  quiz             Quiz                 @relation(fields: [quizId], references: [id], onDelete: Restrict)
-  questionIds      String[]
-  origin           String
-  pacingMode       String               @default("SYNC")
-  feedbackMode     String               @default("HOST")
-  startedAt        DateTime             @default(now())
-  endedAt          DateTime?
-  questionProgress Json?
-  awardState       String               @default("OPEN")
-  participants     QuizRunParticipant[]
+  publisherBinding    Json?
+  holdUntil           DateTime?
+  answerWindows       Json?
+  finalScores         Json?
+  bonusTokens         BonusToken[]
+  feedback            SessionFeedback[]
+  id                  String               @id @default(uuid())
+  sessionId           String
+  session             Session              @relation("RoomRuns", fields: [sessionId], references: [id], onDelete: Cascade)
+  currentIn           Session?             @relation("CurrentRun")
+  sequence            Int
+  quizId              String
+  quiz                Quiz                 @relation(fields: [quizId], references: [id], onDelete: Restrict)
+  questionIds         String[]
+  origin              String
+  pacingMode          String               @default("SYNC")
+  feedbackMode        String               @default("HOST")
+  startedAt           DateTime             @default(now())
+  endedAt             DateTime?
+  questionProgress    Json?
+  publisherProjection Json?
+  awardState          String               @default("OPEN")
+  participants        QuizRunParticipant[]
 
   @@unique([sessionId, id])
   @@unique([sessionId, sequence])

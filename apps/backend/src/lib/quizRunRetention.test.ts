@@ -38,6 +38,7 @@ const { db, flags, host, pair, purge, warn } = vi.hoisted(() => {
       productFeedbackInviteJob: removable(),
       sessionLearningObjective: removable(),
       qaQuestion: removable(),
+      hiddenWordCloudEntry: removable(),
       team: removable(),
       sessionQuizAttachReplay: removable(),
       kindergartenNicknameCounter: removable(),
@@ -70,7 +71,7 @@ const room = {
   deletionRequestedAt: null,
 };
 const pending = { ...room, deletionRequestedAt: now };
-const a = { id: 'A', quizId: 'a', held: false, due: true, origin: 'OWN' };
+const a = { id: 'A', quizId: 'a', held: false, due: true, origin: 'OWN', publisherDue: false };
 const b = { ...a, id: 'B', quizId: 'b', due: false };
 const request = { sessionId: id, reason: 'Prüfung' };
 const notReady = { code: 'PRECONDITION_FAILED' };
@@ -253,6 +254,17 @@ describe('Löschen unter erneuter Sperre', () => {
       where: { id: { in: ['a', 'b'] }, runs: { none: {} }, sessions: { none: {} } },
     });
   });
+  it('entfernt die Projektion auch bei geschütztem Verlagsteil', async () => {
+    db.session.findUnique.mockResolvedValueOnce(room).mockResolvedValueOnce(pending);
+    lock();
+    lock([{ ...a, held: true, origin: 'PUBLISHER' }, b]);
+    reply([{ due: false }], []);
+    expect(await deleteBoundRoom(id, actor)).toMatchObject({ remainingHeldRuns: 1 });
+    expect(db.hiddenWordCloudEntry.deleteMany).toHaveBeenCalledWith({ where: { sessionId: id } });
+    expect(db.bonusToken.deleteMany).toHaveBeenCalledWith({
+      where: { sessionId: id, quizRunId: { in: ['B'] } },
+    });
+  });
   it('erhält ausschließlich geschützte Durchläufe samt zugehöriger Teilnahme', async () => {
     db.session.findUnique.mockResolvedValueOnce(room).mockResolvedValueOnce(pending);
     lock();
@@ -280,6 +292,36 @@ describe('Löschen unter erneuter Sperre', () => {
 });
 
 describe('Automatische Bereinigung', () => {
+  it('prüft bei Raum-Hold nur die fällige Projektion unter Sperre', async () => {
+    sweep(false);
+    lock([a, { ...b, origin: 'PUBLISHER', publisherDue: true }], true);
+    reply([{ erased: false }]);
+    expect(await cleanupQuizRuns()).toBe(0);
+    expect(db.$queryRaw.mock.calls.at(-1)?.slice(1)).toEqual([id, 'B']);
+    expect(db.session.delete).not.toHaveBeenCalled();
+    expect(db.bonusToken.deleteMany).not.toHaveBeenCalled();
+    expect(actions()).toEqual([]);
+  });
+  it('bereinigt die aktuelle Verlagskopie ohne den Raum zu löschen', async () => {
+    sweep(false);
+    lock([{ ...b, origin: 'PUBLISHER', publisherDue: true }]);
+    reply([{ due: false }], [{ erased: true }], []);
+    expect(await cleanupQuizRuns()).toBe(1);
+    expect(actions()).toEqual(['PURGED_RESULTS']);
+    expect(db.session.delete).not.toHaveBeenCalled();
+  });
+  it('lässt kein abgelöstes Verlagsfeedback im Langzeitbestand', async () => {
+    sweep(false);
+    lock([{ ...a, origin: 'PUBLISHER' }, b]);
+    reply([{ due: false }], []);
+    expect(await cleanupQuizRuns()).toBe(1);
+    const where = { sessionId: id, quizRunId: { in: ['A'] } };
+    expect(db.bonusToken.deleteMany).toHaveBeenCalledWith({ where });
+    expect(db.sessionFeedback.deleteMany).toHaveBeenCalledWith({ where });
+    expect(db.bonusToken.updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { sessionId: id, quizRunId: { in: [] } } }),
+    );
+  });
   it('trennt abgelaufene Daten von A, während B erreichbar bleibt', async () => {
     sweep(false);
     lock([a, { ...b, due: true }]);

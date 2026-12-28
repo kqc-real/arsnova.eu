@@ -6,6 +6,8 @@ import {
   deniedRun,
   runFeedback,
 } from '../lib/quizRunResults';
+import { publisherWindow, reportIdentity, assertPublisherWindow } from '../lib/publisherResults';
+import { verifyResultDelivery } from '../trpc';
 import { historySelection, historyPage, historyToken, accessible } from '../lib/quizRunHistory';
 import {
   activeRunId,
@@ -41,7 +43,8 @@ import {
   CreateSessionOutputSchema,
   ChangeSessionExpirationInputSchema,
   ConfigureSessionParticipationInputSchema,
-  EndSessionOutputSchema,
+  HostEndOutputSchema,
+  HostNextQuestionOutputSchema,
   GetCurrentQuestionForStudentInputSchema,
   GetPresenterQuizResultInputSchema,
   GetSessionInfoInputSchema,
@@ -53,7 +56,7 @@ import {
   NextQuestionInputSchema,
   SkipQuestionInputSchema,
   ShowQuestionResultInputSchema,
-  SkipQuestionOutputSchema,
+  HostSkipQuestionOutputSchema,
   GetLiveFreetextInputSchema,
   GetLiveFreetextSnapshotInputSchema,
   FreetextWordCloudVisibilitySchema,
@@ -390,6 +393,7 @@ import {
 } from '../lib/sessionLifecycle';
 import { emitQaQuestionsSignal } from '../lib/qaQuestionsSignal';
 import {
+  RunProjectionSchema,
   clearLocalSessionPresenterState,
   readSessionPresenterState,
   updateSessionPresenterState,
@@ -611,6 +615,8 @@ function setCachedValue<T>(
   value: T,
   ttlMs: number,
 ): T {
+  // Im Laufmodell nur gleichzeitig laufende Lesevorgänge zusammenfassen.
+  if (runReplica) return value;
   cache.set(key, {
     expiresAt: Date.now() + ttlMs,
     value,
@@ -1109,6 +1115,7 @@ async function fetchStatusSnapshot(code: string): Promise<StatusSnapshotPayload>
               timerScaleByDifficulty: true,
               enableTimerAccommodation: true,
               enableSessionFeedback: true,
+              publisherBinding: true,
               questions: {
                 orderBy: { order: 'asc' },
                 select: { timer: true, difficulty: true },
@@ -1183,7 +1190,7 @@ async function fetchStatusSnapshot(code: string): Promise<StatusSnapshotPayload>
           timer: currentTimer,
         }),
         enableTimerAccommodation: session.quiz?.enableTimerAccommodation ?? true,
-        enableSessionFeedback: session.quiz?.enableSessionFeedback === true,
+        enableSessionFeedback: allowsRunFeedback(session.quiz),
       };
       return { sessionId: session.id, payload };
     },
@@ -2359,16 +2366,35 @@ function buildMcScOptionDistribution(
   });
 }
 
+async function closingExport(tx: Prisma.TransactionClient, code: string, quizRunId?: string) {
+  if (!quizRunId) return {};
+  const run = await tx.quizRun.findUnique({
+    where: { id: quizRunId },
+    select: { origin: true, publisherBinding: true, endedAt: true },
+  });
+  if (publisherWindow(run)?.policy.laterExport !== false) return {};
+  const closingReport = await loadFinishedQuizSessionExportData(code, { quizRunId, closing: tx });
+  return { closingReport: SessionExportDTOSchema.parse(closingReport) };
+}
+
 async function loadFinishedQuizSessionExportData(
   code: string,
   options: Partial<z.infer<typeof GetExportDataInputSchema>> & {
     requireLearningDebrief?: boolean;
+    closing?: Prisma.TransactionClient;
   } = {},
 ): Promise<SessionExportDTO> {
   const { quizRunId, includeBonus, includeQa, requireLearningDebrief } = options;
   const run = await resultForRun(
     { code, quizRunId },
-    { votes: true, feedback: true, bonus: includeBonus, finished: true },
+    {
+      votes: true,
+      feedback: true,
+      bonus: includeBonus,
+      finished: true,
+      exporting: true,
+      closing: options.closing,
+    },
   );
   const session =
     run ??
@@ -2952,7 +2978,12 @@ async function loadFinishedQuizSessionExportData(
     ...(run
       ? {
           quizRunId: run.quizRunId,
-          origin: 'OWN' as const,
+          ...(run.origin === 'PUBLISHER'
+            ? {
+                origin: 'PUBLISHER' as const,
+                publisher: await reportIdentity(options.closing ?? prisma, run.publisherBinding),
+              }
+            : { origin: 'OWN' as const }),
           pacingMode: 'SYNC' as const,
           feedbackMode: 'HOST' as const,
           completedCount: run.participants.filter((p) => p.completedAt).length,
@@ -3923,7 +3954,17 @@ const SESSION_ONBOARDING_SELECT = {
   },
 } as const;
 
-const presetRun = { select: { origin: true, publisherBinding: true } } as const;
+function allowsRunFeedback(
+  quiz?: { enableSessionFeedback: boolean; publisherBinding?: unknown } | null,
+) {
+  return (
+    quiz?.enableSessionFeedback === true &&
+    (!quiz.publisherBinding ||
+      PublisherBindingSchema.safeParse(quiz.publisherBinding).data?.rules.results.retention ===
+        '24H')
+  );
+}
+const presetRun = { select: { origin: true, publisherBinding: true, endedAt: true } } as const;
 
 function isPresetLocked(session: {
   quizRunId: string | null;
@@ -4135,6 +4176,26 @@ function assertSessionAllowsLiveMutation(status: string | null | undefined): voi
       message: 'Beendete Sessions können nicht mehr verändert werden.',
     });
   }
+}
+
+// Verlagsprojektionen nie im gemeinsamen Raumzustand oder in Redis halten.
+// Der Aufrufer hält bereits die Raumsperre bis zum Commit.
+async function updateProjection<T>(
+  tx: Prisma.TransactionClient,
+  sessionId: string,
+  apply: (state: SessionPresenterState) => T,
+) {
+  if (runReplica) {
+    const run = await tx.quizRun.findFirst({ where: { sessionId, currentIn: { id: sessionId } } });
+    if (run && run.origin !== 'OWN') {
+      await assertPublisherWindow(tx, run);
+      const state = RunProjectionSchema.parse(run.publisherProjection ?? {});
+      const result = apply(state);
+      await tx.quizRun.update({ where: { id: run.id }, data: { publisherProjection: state } });
+      return result;
+    }
+  }
+  return updateSessionPresenterState(sessionId, apply);
 }
 
 // The presenter has one shared projection. In a finished run it belongs to
@@ -5939,6 +6000,7 @@ async function resolvePublicSessionInfo(
                 anonymousMode: true,
                 showLeaderboard: true,
                 enableSessionFeedback: true,
+                publisherBinding: true,
                 enableLearningDebrief: true,
                 enableSoundEffects: true,
                 enableRewardEffects: true,
@@ -5994,6 +6056,9 @@ async function resolvePublicSessionInfo(
           }),
         preset: participantPreset(session, q),
         ...(isPresetLocked(session) && { presetLocked: true as const }),
+        ...(session.currentRun?.origin === 'PUBLISHER' && {
+          publisherResults: publisherWindow(session.currentRun),
+        }),
         quizName: q?.name ?? null,
         quizMotifImageUrl: q?.motifImageUrl ?? null,
         quizMotifImageCredit: q?.motifImageCredit ?? null,
@@ -6023,7 +6088,7 @@ async function resolvePublicSessionInfo(
         teamNames: onboardingProfile.teamMode ? buildEffectiveTeamNames(onboardingProfile) : [],
         ...(q && {
           showLeaderboard: q.showLeaderboard,
-          enableSessionFeedback: q.enableSessionFeedback === true,
+          enableSessionFeedback: allowsRunFeedback(q),
           ...(q.enableLearningDebrief === false && { enableLearningDebrief: false }),
           enableSoundEffects: q.enableSoundEffects,
           enableRewardEffects: q.enableRewardEffects,
@@ -6054,9 +6119,15 @@ async function resolvePublicSessionInfo(
 }
 
 async function attachHostSessionDetails<
-  T extends { id: string; code: string; enableLearningDebrief?: boolean; presetLocked?: true },
+  T extends {
+    id: string;
+    code: string;
+    enableLearningDebrief?: boolean;
+    presetLocked?: true;
+    publisherResults?: ReturnType<typeof publisherWindow>;
+  },
 >(payload: T, ctx: HostTokenContext) {
-  const { enableLearningDebrief, presetLocked, ...publicPayload } = payload;
+  const { enableLearningDebrief, presetLocked, publisherResults, ...publicPayload } = payload;
   const hostToken = extractHostTokenFromContext(ctx);
   if (!hostToken) {
     return publicPayload;
@@ -6073,6 +6144,7 @@ async function attachHostSessionDetails<
     enableLearningDebrief,
     qaPendingQuestionCount,
     ...(presetLocked && { presetLocked }),
+    ...(publisherResults && { publisherResults }),
   };
 }
 
@@ -8944,7 +9016,7 @@ const sessionCoreRouter = router({
         if (!session.quiz?.questions.some(({ order }) => order === session.currentQuestion)) {
           throw new TRPCError({ code: 'BAD_REQUEST' });
         }
-        return updateSessionPresenterState(session.id, (state) => {
+        return updateProjection(tx, session.id, (state) => {
           state.freetextWordSelections = {
             ...state.freetextWordSelections,
             [input.questionId]: input.wordSelection,
@@ -9004,7 +9076,7 @@ const sessionCoreRouter = router({
             ? questions.find((q) => q.id === input.projection.questionId)
             : projectionQuestion(questions, session.currentQuestion, session.currentRun);
         if (question?.id !== input.projection.questionId) throw runConflict();
-        return updateSessionPresenterState(session.id, (state) => {
+        return updateProjection(tx, session.id, (state) => {
           const projection = input.projection;
           const current = state.freetextProjection;
           if (
@@ -9099,6 +9171,7 @@ const sessionCoreRouter = router({
 
   getFreetextWordCloudProjection: publicProcedure
     .input(GetSessionInfoInputSchema)
+    .use(verifyResultDelivery)
     .output(GetFreetextWordCloudProjectionOutputSchema)
     .query(async ({ input }) => {
       const code = input.code.toUpperCase();
@@ -9135,7 +9208,10 @@ const sessionCoreRouter = router({
       if (!revealed) {
         return { projection: null };
       }
-      const projection = state.freetextProjection;
+      const projection =
+        run?.origin === 'PUBLISHER'
+          ? RunProjectionSchema.parse(run.publisherProjection ?? {}).freetextProjection
+          : state.freetextProjection;
       if (
         run &&
         projection &&
@@ -9365,7 +9441,7 @@ const sessionCoreRouter = router({
    * Zusätzlich: ACTIVE + currentQuestion null (z. B. nach Q&A-Start aus der Lobby) erlaubt den Start der ersten Quiz-Frage. */
   nextQuestion: hostProcedure
     .input(NextQuestionInputSchema)
-    .output(SessionStatusUpdateSchema)
+    .output(HostNextQuestionOutputSchema)
     .mutation(async ({ input }) => {
       const code = input.code.toUpperCase();
       const skipCurrentResultQuestion = input.skipCurrentResultQuestion === true;
@@ -9487,6 +9563,7 @@ const sessionCoreRouter = router({
             sessionId: session.id,
             currentQuestionIdToClear: currentQuestionId,
             update: {
+              ...(await closingExport(tx, code, input.quizRunId)),
               status: 'FINISHED' as const,
               currentQuestion: null,
               currentRound: 1,
@@ -9847,7 +9924,7 @@ const sessionCoreRouter = router({
   /** Aktuelle Frage atomar auslassen und die nächste nicht ausgelassene Frage öffnen. */
   skipQuestion: hostProcedure
     .input(SkipQuestionInputSchema)
-    .output(SkipQuestionOutputSchema)
+    .output(HostSkipQuestionOutputSchema)
     .mutation(async ({ input }) => {
       const code = input.code.toUpperCase();
       const identity = await prisma.session.findUnique({
@@ -9965,6 +10042,7 @@ const sessionCoreRouter = router({
             questionSkippedAt: now.toISOString(),
             currentQuestionIdToClear: currentQuestion.id,
             update: {
+              ...(await closingExport(tx, code, input.quizRunId)),
               status: 'FINISHED' as const,
               currentQuestion: null,
               currentRound: 1,
@@ -11160,6 +11238,7 @@ const sessionCoreRouter = router({
   /** Live-Freitextdaten der aktuell aktiven Frage (Story 1.14, polling-ready). */
   getLiveFreetext: hostProcedure
     .input(GetLiveFreetextSnapshotInputSchema)
+    .use(verifyResultDelivery)
     .output(LiveFreetextDTOSchema)
     .query(async ({ input }) => {
       const run = await resultForRun(input, {});
@@ -11226,7 +11305,9 @@ const sessionCoreRouter = router({
         .map((vote) => vote.freeText?.trim() ?? '')
         .filter((value) => value.length > 0);
       const presenterState = input.includeWordCloudProjection
-        ? await readSessionPresenterState(session.id)
+        ? run?.origin === 'PUBLISHER'
+          ? RunProjectionSchema.parse(run.publisherProjection ?? {})
+          : await readSessionPresenterState(session.id)
         : undefined;
       const projection = presenterState?.freetextProjection;
 
@@ -11252,9 +11333,10 @@ const sessionCoreRouter = router({
   /** Aggregierte Freitextdaten über alle Freitextfragen einer Session (Story 1.14). */
   getFreetextSessionExport: hostProcedure
     .input(GetLiveFreetextInputSchema)
+    .use(verifyResultDelivery)
     .output(FreetextSessionExportDTOSchema)
     .query(async ({ input }) => {
-      const run = await resultForRun(input, { ownOnly: true });
+      const run = await resultForRun(input, { exporting: true });
       const session =
         run ??
         (await prisma.session.findUnique({
@@ -11514,6 +11596,7 @@ const sessionCoreRouter = router({
   /** Leaderboard: Ranking aller Teilnehmer nach Gesamtpunktzahl (Story 4.1). */
   getLeaderboard: publicProcedure
     .input(PublicSessionCodeLookupInputSchema)
+    .use(verifyResultDelivery)
     .output(z.array(LeaderboardEntryDTOSchema))
     .query(async ({ input }) => {
       const run = await resultForRun(input, { currentOnly: true });
@@ -11636,6 +11719,7 @@ const sessionCoreRouter = router({
   /** Lernstand der Gruppe nach Quizabschluss. */
   getLearningOverview: hostProcedure
     .input(GetExportDataInputSchema)
+    .use(verifyResultDelivery)
     .output(SessionLearningOverviewDTOSchema)
     .query(async ({ input }) => {
       const run = await resultForRun(input, { finished: true });
@@ -11705,6 +11789,7 @@ const sessionCoreRouter = router({
   /** Team-Leaderboard: Ranking aller Teams nach harmonisierten Team-Punkten (Story 7.1). */
   getTeamLeaderboard: publicProcedure
     .input(PublicSessionCodeLookupInputSchema)
+    .use(verifyResultDelivery)
     .output(z.array(TeamLeaderboardEntryDTOSchema))
     .query(async ({ input }) => {
       const run = await resultForRun(input, { currentOnly: true });
@@ -11738,6 +11823,7 @@ const sessionCoreRouter = router({
   /** Ergänzt die Teamwertung um den Median der Mitgliedspunkte für die Host-Auswertung. */
   getHostTeamLeaderboard: hostProcedure
     .input(GetSessionInfoInputSchema)
+    .use(verifyResultDelivery)
     .output(z.array(HostTeamLeaderboardEntryDTOSchema))
     .query(async ({ input }) => {
       const run = await resultForRun(input, {});
@@ -11774,7 +11860,7 @@ const sessionCoreRouter = router({
   /** Session manuell und idempotent beenden. Setzt FINISHED/endedAt und generiert Bonus-Codes. */
   end: hostProcedure
     .input(GetSessionInfoInputSchema)
-    .output(EndSessionOutputSchema)
+    .output(HostEndOutputSchema)
     .mutation(async ({ input }) => {
       const code = input.code.toUpperCase();
       const identity = await prisma.session.findUnique({
@@ -11869,6 +11955,7 @@ const sessionCoreRouter = router({
         if (!input.quizRunId) await generateBonusTokens(session, tx);
         await enqueueProductFeedbackInviteJob(session.id, tx);
         return {
+          ...(await closingExport(tx, code, input.quizRunId)),
           transitioned: true as const,
           channelsClosed: true as const,
           endedAt: lifecycle.endedAt,
@@ -11898,6 +11985,8 @@ const sessionCoreRouter = router({
         currentQuestion: null,
         currentRound: 1,
         finishProjection: 'leaderboard' as const,
+        ...(outcome.transitioned &&
+          outcome.closingReport && { closingReport: outcome.closingReport }),
         endedAt: canonicalEndedAt.toISOString(),
         hostEnded: true,
         expiresAt: outcome.expiresAt.toISOString(),
@@ -11911,6 +12000,7 @@ const sessionCoreRouter = router({
   /** Bonus-Codes für Dozent abrufen (Story 4.6). Nur bei FINISHED. */
   getBonusTokens: hostProcedure
     .input(GetSessionInfoInputSchema)
+    .use(verifyResultDelivery)
     .output(BonusTokenListDTOSchema)
     .query(async ({ input }) => {
       const run = await resultForRun(input, { bonus: true, finished: true });
@@ -12271,6 +12361,7 @@ const sessionCoreRouter = router({
   /** Persönliche Scorecard nach einer Frage (Story 5.6). Abrufbar bei Status RESULTS oder FINISHED. */
   getPersonalScorecard: publicProcedure
     .input(PersonalScorecardInputSchema)
+    .use(verifyResultDelivery)
     .output(PersonalScorecardDTOSchema)
     .query(async ({ input, ctx }) => {
       const run = await personalRun(input, { ctx, participantId: input.participantId });
@@ -12509,6 +12600,7 @@ const sessionCoreRouter = router({
   /** Persönliches Ergebnis für einen Studenten (Story 4.6: Bonus-Code). */
   getPersonalResult: publicProcedure
     .input(ParticipantRunInputSchema)
+    .use(verifyResultDelivery)
     .output(
       z.object({
         totalScore: z.number(),
@@ -12691,6 +12783,7 @@ const sessionCoreRouter = router({
    */
   getExportData: hostProcedure
     .input(GetExportDataInputSchema)
+    .use(verifyResultDelivery)
     .output(SessionExportDTOSchema)
     .query(async ({ input }) => loadFinishedQuizSessionExportData(input.code, input)),
 
@@ -12699,6 +12792,7 @@ const sessionCoreRouter = router({
    */
   getSessionExportPdf: hostProcedure
     .input(GetSessionExportPdfInputSchema)
+    .use(verifyResultDelivery)
     .output(SessionExportPdfOutputSchema)
     .query(async ({ input }) => {
       const profile = input.profile ?? 'visual';
@@ -12803,6 +12897,7 @@ const sessionCoreRouter = router({
   /** Prüfen, ob dieser Teilnehmer bereits eine Session-Bewertung abgegeben hat (Story 4.8). */
   getHasSubmittedFeedback: publicProcedure
     .input(ParticipantRunInputSchema)
+    .use(verifyResultDelivery)
     .output(z.object({ submitted: z.boolean() }))
     .query(async ({ input, ctx }) => {
       if (await requiresRun(input)) return { submitted: await runFeedback(ctx, input) };
@@ -12834,6 +12929,7 @@ const sessionCoreRouter = router({
    */
   getSessionConfidenceSummary: publicProcedure
     .input(PublicSessionCodeLookupInputSchema)
+    .use(verifyResultDelivery)
     .output(GetSessionConfidenceSummaryOutputSchema)
     .query(async ({ input }) =>
       loadSessionConfidenceSummaryByCode(input.code, input.quizRunId).catch(
@@ -12853,6 +12949,7 @@ const sessionCoreRouter = router({
   /** Aggregierte Session-Bewertung abrufen (Story 4.8). Für Dozent und Teilnehmende. */
   getSessionFeedbackSummary: publicProcedure
     .input(PublicSessionCodeLookupInputSchema)
+    .use(verifyResultDelivery)
     .output(SessionFeedbackSummarySchema)
     .query(async ({ input }) => {
       const run = await resultForRun(input, { feedback: true, finished: true, currentOnly: true });

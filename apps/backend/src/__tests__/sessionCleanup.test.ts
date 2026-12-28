@@ -138,7 +138,7 @@ describe('sessionCleanup', () => {
 
     expect(result).toBe(4);
     expect(prismaMock.sessionFeedback.deleteMany).toHaveBeenCalledWith({
-      where: { createdAt: { lt: expect.any(Date) } },
+      where: { createdAt: { lt: expect.any(Date) }, quizRunId: null },
     });
     expect(loggerMocks.info).toHaveBeenCalledWith(
       expect.stringContaining('SessionFeedback-Cleanup: 4 Bewertung(en)'),

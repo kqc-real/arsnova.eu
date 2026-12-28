@@ -1076,144 +1076,169 @@
                       <ng-container i18n> Session beendet </ng-container>
                     }
                   </h1>
-                  <p class="session-host__finished-sub" i18n>Alle Ergebnisse sind gespeichert.</p>
-                  @if (session()?.quizRunId; as runId) {
-                    <div class="session-host__export-options">
-                      <mat-checkbox
-                        [checked]="selectedBonusRun() === runId"
-                        [disabled]="exportExporting()"
-                        (change)="selectedBonusRun.set($event.checked ? runId : null)"
-                        >{{ runReportLabels.bonus }}</mat-checkbox
-                      >
-                      @if (channels().qa) {
-                        <mat-checkbox
-                          [checked]="selectedQaRun() === runId"
-                          [disabled]="exportExporting()"
-                          (change)="selectedQaRun.set($event.checked ? runId : null)"
-                          >{{ runReportLabels.qa }}</mat-checkbox
+                  @if (session()?.publisherResults; as results) {
+                    <p class="session-host__finished-sub" role="status">
+                      @if (results.policy.retention === 'NONE') {
+                        <span i18n="@@publisher.onlyAtEnd"
+                          >Die CSV-Datei gibt es nur beim Abschluss. Ein späterer Abruf ist
+                          ausgeschlossen.</span
                         >
+                      } @else if (publisherResultsExpired()) {
+                        <span i18n="@@publisher.resultsExpired"
+                          >Die Ergebnisfrist ist abgelaufen.</span
+                        >
+                      } @else if (publisherDeadline(); as deadline) {
+                        <span i18n="@@publisher.until">Ergebnisse verfügbar bis</span>
+                        {{ deadline }}
                       }
-                    </div>
+                    </p>
+                  } @else {
+                    <p class="session-host__finished-sub" i18n>Alle Ergebnisse sind gespeichert.</p>
                   }
-                  <div class="session-host__export-actions">
-                    @if (learningDebriefEnabled()) {
-                      <div class="session-host__export-pdf">
-                        @let exportPdfPriorityCount =
-                          finishedConfidenceSummary()?.priorityQuestionCount ?? 0;
-                        <button
-                          class="session-host__export-pdf-btn"
-                          matButton="filled"
-                          type="button"
-                          (click)="exportSessionResultsPdf()"
+                  @if (
+                    !publisherResultsExpired() &&
+                    session()?.publisherResults?.policy?.laterExport !== false
+                  ) {
+                    @if (session()?.quizRunId; as runId) {
+                      <div class="session-host__export-options">
+                        <mat-checkbox
+                          [checked]="selectedBonusRun() === runId"
                           [disabled]="exportExporting()"
-                          [disabledInteractive]="true"
-                          [attr.aria-busy]="exportExporting()"
-                          [attr.aria-label]="exportPdfButtonAria()"
+                          (change)="selectedBonusRun.set($event.checked ? runId : null)"
+                          >{{ runReportLabels.bonus }}</mat-checkbox
                         >
-                          <mat-icon class="session-host__export-pdf-btn-icon" aria-hidden="true"
-                            >psychology</mat-icon
+                        @if (channels().qa) {
+                          <mat-checkbox
+                            [checked]="selectedQaRun() === runId"
+                            [disabled]="exportExporting()"
+                            (change)="selectedQaRun.set($event.checked ? runId : null)"
+                            >{{ runReportLabels.qa }}</mat-checkbox
                           >
-                          <span i18n="@@sessionHost.exportPdfButton"
-                            >Nachbesprechungsplan herunterladen</span
-                          >
-                          @if (exportPdfPriorityCount > 0) {
-                            &ngsp;<span class="session-host__export-pdf-badge" aria-hidden="true">{{
-                              exportPdfPriorityCount
-                            }}</span>
-                          }
-                        </button>
-
-                        @if (exportPdfPriorityCount > 0) {
-                          <p class="session-host__export-pdf-hint">
-                            {{ exportPdfPriorityHint(exportPdfPriorityCount) }}
-                          </p>
                         }
-                        <app-compass-video topic="report" />
                       </div>
                     }
-                    <button
-                      class="session-host__export-more-btn"
-                      matButton="tonal"
-                      type="button"
-                      [matMenuTriggerFor]="exportExporting() ? null : sessionExportMoreMenu"
-                      [disabled]="exportExporting()"
-                      [disabledInteractive]="true"
-                      [attr.aria-busy]="exportExporting()"
-                      i18n-aria-label="@@sessionHost.exportActions"
-                      aria-label="Exportieren"
-                    >
-                      <mat-icon aria-hidden="true">more_vert</mat-icon>
-                      <span i18n="@@sessionHost.exportActions">Exportieren</span>
-                    </button>
-                    <button matButton type="button" (click)="navigateHomeFromFinishedSession()">
-                      <mat-icon aria-hidden="true">home</mat-icon>
-                      <span i18n>Zur Startseite</span>
-                    </button>
-                    <mat-menu #sessionExportMoreMenu="matMenu">
+                    <div class="session-host__export-actions">
                       @if (learningDebriefEnabled()) {
+                        <div class="session-host__export-pdf">
+                          @let exportPdfPriorityCount =
+                            finishedConfidenceSummary()?.priorityQuestionCount ?? 0;
+                          <button
+                            class="session-host__export-pdf-btn"
+                            matButton="filled"
+                            type="button"
+                            (click)="exportSessionResultsPdf()"
+                            [disabled]="exportExporting()"
+                            [disabledInteractive]="true"
+                            [attr.aria-busy]="exportExporting()"
+                            [attr.aria-label]="exportPdfButtonAria()"
+                          >
+                            <mat-icon class="session-host__export-pdf-btn-icon" aria-hidden="true"
+                              >psychology</mat-icon
+                            >
+                            <span i18n="@@sessionHost.exportPdfButton"
+                              >Nachbesprechungsplan herunterladen</span
+                            >
+                            @if (exportPdfPriorityCount > 0) {
+                              &ngsp;<span
+                                class="session-host__export-pdf-badge"
+                                aria-hidden="true"
+                                >{{ exportPdfPriorityCount }}</span
+                              >
+                            }
+                          </button>
+
+                          @if (exportPdfPriorityCount > 0) {
+                            <p class="session-host__export-pdf-hint">
+                              {{ exportPdfPriorityHint(exportPdfPriorityCount) }}
+                            </p>
+                          }
+                          <app-compass-video topic="report" />
+                        </div>
+                      }
+                      <button
+                        class="session-host__export-more-btn"
+                        matButton="tonal"
+                        type="button"
+                        [matMenuTriggerFor]="exportExporting() ? null : sessionExportMoreMenu"
+                        [disabled]="exportExporting()"
+                        [disabledInteractive]="true"
+                        [attr.aria-busy]="exportExporting()"
+                        i18n-aria-label="@@sessionHost.exportActions"
+                        aria-label="Exportieren"
+                      >
+                        <mat-icon aria-hidden="true">more_vert</mat-icon>
+                        <span i18n="@@sessionHost.exportActions">Exportieren</span>
+                      </button>
+                      <button matButton type="button" (click)="navigateHomeFromFinishedSession()">
+                        <mat-icon aria-hidden="true">home</mat-icon>
+                        <span i18n>Zur Startseite</span>
+                      </button>
+                      <mat-menu #sessionExportMoreMenu="matMenu">
+                        @if (learningDebriefEnabled()) {
+                          <button
+                            mat-menu-item
+                            type="button"
+                            (click)="exportSessionResultsPdf('pdfUa')"
+                            [disabled]="exportExporting()"
+                          >
+                            <mat-icon aria-hidden="true">accessibility</mat-icon>
+                            <span i18n="@@sessionHost.exportPdfMenuPdfUa"
+                              >Barrierefrei (PDF/UA-1)</span
+                            >
+                          </button>
+                        }
+
                         <button
                           mat-menu-item
                           type="button"
-                          (click)="exportSessionResultsPdf('pdfUa')"
+                          (click)="exportSessionResultsCsv()"
                           [disabled]="exportExporting()"
+                          [attr.aria-busy]="exportExporting()"
+                          i18n-matTooltip="@@sessionHost.exportCsvExcelTooltip"
+                          matTooltip="Rohdaten für die Tabellenkalkulation mit weniger Details als im Nachbesprechungsplan."
+                          matTooltipPosition="left"
                         >
-                          <mat-icon aria-hidden="true">accessibility</mat-icon>
-                          <span i18n="@@sessionHost.exportPdfMenuPdfUa"
-                            >Barrierefrei (PDF/UA-1)</span
+                          <mat-icon aria-hidden="true">fact_check</mat-icon>
+                          <span i18n="@@sessionHost.exportCsvExcelMenuItem"
+                            >Rohdaten als CSV exportieren</span
                           >
                         </button>
+                        <button
+                          mat-menu-item
+                          type="button"
+                          (click)="exportQaQuestionsCsv()"
+                          [disabled]="exportExporting()"
+                          [attr.aria-busy]="exportExporting()"
+                        >
+                          <mat-icon aria-hidden="true">download</mat-icon>
+                          <span i18n="@@sessionQa.exportLabel">Fragen exportieren</span>
+                        </button>
+                      </mat-menu>
+                      @if (exportExporting()) {
+                        <div
+                          class="session-host__export-progress"
+                          role="status"
+                          aria-live="polite"
+                          i18n-aria-label="@@sessionHost.exportProgressAria"
+                          aria-label="Export läuft"
+                        >
+                          <p
+                            class="session-host__export-hint"
+                            i18n="@@sessionHost.exportProgressLabel"
+                          >
+                            Wird exportiert…
+                          </p>
+                          <mat-progress-bar
+                            class="session-host__export-progress-bar"
+                            mode="indeterminate"
+                          />
+                        </div>
                       }
-
-                      <button
-                        mat-menu-item
-                        type="button"
-                        (click)="exportSessionResultsCsv()"
-                        [disabled]="exportExporting()"
-                        [attr.aria-busy]="exportExporting()"
-                        i18n-matTooltip="@@sessionHost.exportCsvExcelTooltip"
-                        matTooltip="Rohdaten für die Tabellenkalkulation mit weniger Details als im Nachbesprechungsplan."
-                        matTooltipPosition="left"
-                      >
-                        <mat-icon aria-hidden="true">fact_check</mat-icon>
-                        <span i18n="@@sessionHost.exportCsvExcelMenuItem"
-                          >Rohdaten als CSV exportieren</span
-                        >
-                      </button>
-                      <button
-                        mat-menu-item
-                        type="button"
-                        (click)="exportQaQuestionsCsv()"
-                        [disabled]="exportExporting()"
-                        [attr.aria-busy]="exportExporting()"
-                      >
-                        <mat-icon aria-hidden="true">download</mat-icon>
-                        <span i18n="@@sessionQa.exportLabel">Fragen exportieren</span>
-                      </button>
-                    </mat-menu>
-                    @if (exportExporting()) {
-                      <div
-                        class="session-host__export-progress"
-                        role="status"
-                        aria-live="polite"
-                        i18n-aria-label="@@sessionHost.exportProgressAria"
-                        aria-label="Export läuft"
-                      >
-                        <p
-                          class="session-host__export-hint"
-                          i18n="@@sessionHost.exportProgressLabel"
-                        >
-                          Wird exportiert…
-                        </p>
-                        <mat-progress-bar
-                          class="session-host__export-progress-bar"
-                          mode="indeterminate"
-                        />
-                      </div>
-                    }
-                    @if (exportStatus(); as status) {
-                      <p class="session-host__export-hint" role="status">{{ status }}</p>
-                    }
-                  </div>
+                      @if (exportStatus(); as status) {
+                        <p class="session-host__export-hint" role="status">{{ status }}</p>
+                      }
+                    </div>
+                  }
                   @if (learningDebriefEnabled()) {
                     <app-info-landing-link
                       class="session-host__info-landing session-host__info-landing--finished"

@@ -43,6 +43,16 @@ export const PublisherProfileSchema = z.strictObject({
 });
 export type PublisherProfile = z.infer<typeof PublisherProfileSchema>;
 
+export const PublisherIdentitySchema = z.strictObject({
+  name: label,
+  domain: PublisherProfileSchema.shape.domain,
+});
+export const PublisherResultWindowSchema = z.strictObject({
+  policy: PublisherProfileSchema.shape.results,
+  endsAt: z.iso.datetime().nullable(),
+});
+export type PublisherResultWindow = z.infer<typeof PublisherResultWindowSchema>;
+
 // Öffentliche Oberfläche ohne Zugangsdaten, interne Regeln oder Rechte.
 export const PublisherPresentationSchema = PublisherProfileSchema.pick({
   version: true,

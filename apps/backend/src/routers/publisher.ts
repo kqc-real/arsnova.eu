@@ -16,6 +16,7 @@ import {
   PublisherLaunchInfoSchema,
   PublisherPresentationSchema,
   PublisherExportQuizSchema,
+  PublisherWorkspaceExportSchema,
   QuizExportV2Schema,
   PublisherChangeResultSchema,
   PublisherCreateQuizSchema,
@@ -54,6 +55,7 @@ import {
   createPublisherQuiz,
   getPublisherQuiz,
   exportPublisherQuiz,
+  exportPublisherWorkspace,
   listPublisherQuizzes,
   savePublisherQuiz,
 } from '../lib/publisherQuiz';
@@ -138,6 +140,10 @@ export const publisherRouter = router({
     .input(PublisherGetQuizSchema)
     .output(PublisherQuizDetailSchema)
     .query(({ input, ctx }) => getPublisherQuiz(ctx.publisher, input)),
+  exportWorkspace: publisherProcedure
+    .input(PublisherWorkspaceInputSchema)
+    .output(PublisherWorkspaceExportSchema)
+    .query(({ input, ctx }) => exportPublisherWorkspace(ctx.publisher, input.workspaceId)),
   exportQuiz: publisherProcedure
     .input(PublisherExportQuizSchema)
     .output(QuizExportV2Schema)

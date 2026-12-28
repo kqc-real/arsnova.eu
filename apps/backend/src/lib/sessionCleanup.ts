@@ -102,7 +102,7 @@ export async function cleanupExpiredBonusTokens(): Promise<number> {
   const cutoff = new Date(Date.now() - BONUS_TOKEN_RETENTION_DAYS * 24 * 60 * 60 * 1000);
 
   const result = await prisma.bonusToken.deleteMany({
-    where: { generatedAt: { lt: cutoff } },
+    where: { generatedAt: { lt: cutoff }, quizRunId: null },
   });
 
   if (result.count > 0) {
@@ -118,7 +118,7 @@ export async function cleanupExpiredSessionFeedback(): Promise<number> {
   const cutoff = new Date(Date.now() - SESSION_FEEDBACK_RETENTION_DAYS * 24 * 60 * 60 * 1000);
 
   const result = await prisma.sessionFeedback.deleteMany({
-    where: { createdAt: { lt: cutoff } },
+    where: { createdAt: { lt: cutoff }, quizRunId: null },
   });
 
   if (result.count > 0) {

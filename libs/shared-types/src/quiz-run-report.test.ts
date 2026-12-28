@@ -28,6 +28,11 @@ describe('Durchlaufangaben in Bericht und CSV', () => {
     (locale) => {
       const l = quizRunReportLabels(locale);
       const plain = quizRunCsvRows(data, locale).join('\n');
+      const publisher = { name: 'Schule', domain: 'schule.test' };
+      const report = { ...data, origin: 'PUBLISHER' as const, publisher };
+      expect(quizRunCsvRows(report, locale)).toContain('"Schule";"schule.test"');
+      expect(quizRunReportMetadata(report, locale)).toContainEqual(['Schule', 'schule.test']);
+      expect(plain).not.toContain('schule.test');
       expect(plain).toContain(id);
       expect(plain).toContain("'=Test");
       expect(plain).not.toContain(l.bonus);

@@ -2072,6 +2072,39 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
     fixture.destroy();
   });
 
+  it('zeigt die konkrete Verlagsfrist und sperrt Export und Auswertung am Ende', () => {
+    const fixture = setup();
+    const view = fixture.componentInstance;
+    const session = {
+      ...defaultSession,
+      status: 'FINISHED' as const,
+      quizRunId: '7ca52859-5613-482d-9e79-7deab4ef7b50',
+    };
+    const policy = { retention: '24H' as const, laterExport: true };
+    const show = (endsAt: string) => {
+      view.session.set({ ...session, publisherResults: { endsAt, policy } });
+      fixture.detectChanges();
+      return fixture.nativeElement.querySelector('.session-host__finished-sub')?.textContent;
+    };
+    expect(show(new Date(Date.now() + 3600000).toISOString())).toContain(
+      'Ergebnisse verfügbar bis',
+    );
+    expect(view.publisherDeadline()).toBeTruthy();
+    expect(show(new Date(0).toISOString())).toContain('abgelaufen');
+    expect(view.learningDebriefEnabled()).toBe(false);
+    expect(fixture.nativeElement.querySelector('.session-host__export-actions')).toBeNull();
+    view.session.set({
+      ...session,
+      publisherResults: { endsAt: null, policy: { retention: 'NONE', laterExport: false } },
+    });
+    fixture.detectChanges();
+    expect(
+      fixture.nativeElement.querySelector('.session-host__finished-sub')?.textContent,
+    ).toContain('nur beim Abschluss');
+    expect(fixture.nativeElement.querySelector('.session-host__export-actions')).toBeNull();
+    fixture.destroy();
+  });
+
   it('richtet Q&A nach Quiz-FINISHED ohne bestehende Fragerunde ein', async () => {
     persistInitialHostRecovery({
       code: 'ABC123',

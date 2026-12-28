@@ -13,10 +13,12 @@ import { changePublisherSession, forgetPublisherSession } from '../../core/publi
 import { QUIZ_WORKSPACE, QuizWorkspaceFacade } from '../quiz/data/quiz-workspace';
 import { MemoryQuizDraft, QuizStoreService } from '../quiz/data/quiz-store.service';
 import { PublisherQuizWorkspaceFacade } from './publisher-workspace';
-import { mapPublisherFile } from './publisher-library.component';
+import { mapPublisherFile, PublisherLibraryComponent } from './publisher-library.component';
 
 const api = vi.hoisted(() => ({
   presentation: { query: vi.fn() },
+  listQuizzes: { query: vi.fn() },
+  exportWorkspace: { query: vi.fn() },
   whoami: { query: vi.fn() },
   getQuiz: { query: vi.fn() },
   saveQuiz: { mutate: vi.fn() },
@@ -81,6 +83,37 @@ describe('0b.3 · Verlagsadapter', () => {
   afterEach(() => {
     forgetPublisherSession();
     TestBed.resetTestingModule();
+  });
+
+  it('prüft das Gesamt-Recht getrennt und verwirft die Antwort bei Wechsel', async () => {
+    api.listQuizzes.query.mockResolvedValue({ items: [], nextCursor: null });
+    const fixture = TestBed.createComponent(PublisherLibraryComponent);
+    expect(fixture.componentInstance.canExportWorkspace).toBe(false);
+    await fixture.componentInstance.downloadWorkspace();
+    expect(api.exportWorkspace.query).not.toHaveBeenCalled();
+    fixture.destroy();
+    api.whoami.query.mockResolvedValue(identity(person, ['VIEW', 'EDIT', 'EXPORT_WORKSPACE']));
+    await session.connect(b);
+    const second = TestBed.createComponent(PublisherLibraryComponent);
+    const view = second.componentInstance;
+    second.detectChanges();
+    await second.whenStable();
+    await vi.waitFor(() => expect(view.busy()).toBe(false));
+    expect(view.ready()).toBe(true);
+    expect(view.canExport).toBe(false);
+    expect(view.canExportWorkspace).toBe(true);
+    let resolve!: (v: unknown) => void;
+    api.exportWorkspace.query.mockImplementation(() => new Promise((r) => (resolve = r)));
+    const download = view.downloadWorkspace();
+    expect(view.busy()).toBe(true);
+    expect(api.exportWorkspace.query).toHaveBeenCalledWith({ workspaceId: b }, expect.anything());
+    await view.downloadWorkspace();
+    expect(api.exportWorkspace.query).toHaveBeenCalledTimes(1);
+    await session.connect(a);
+    resolve({ publisher: { domain: 'example.test' }, documents: [] });
+    await download;
+    expect(view.info()).toBe('');
+    expect(view.busy()).toBe(false);
   });
 
   it('prüft beim Verlassen nur tatsächlich vorhandene Editoren und Vorschauen', async () => {

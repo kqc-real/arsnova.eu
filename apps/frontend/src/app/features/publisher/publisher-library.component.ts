@@ -70,6 +70,7 @@ export class PublisherLibraryComponent {
   private search = '';
   private creating = false;
   readonly canEdit = this.scope.workspace.actions.includes('EDIT');
+  readonly canExportWorkspace = this.scope.workspace.actions.includes('EXPORT_WORKSPACE');
   readonly canExport = this.scope.workspace.actions.includes('EXPORT_QUIZ');
   readonly items = signal<PublisherQuizPage['items']>([]);
   readonly cursor = signal<string | null>(null);
@@ -207,6 +208,38 @@ export class PublisherLibraryComponent {
     );
   }
 
+  private saveDownload(payload: unknown, filename: string) {
+    const link = this.document.createElement('a');
+    link.download = filename;
+    const url = URL.createObjectURL(
+      new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' }),
+    );
+    try {
+      link.href = url;
+      link.click();
+    } finally {
+      URL.revokeObjectURL(url);
+    }
+    this.info.set(
+      $localize`:@@publisher.downloaded:Die Quizdatei wurde für den Download bereitgestellt.`,
+    );
+  }
+
+  downloadWorkspace() {
+    if (!this.canExportWorkspace || !this.ready()) return;
+    return this.run(
+      async (options) => {
+        const payload = await trpc.publisher.exportWorkspace.query(
+          { workspaceId: this.scope.workspace.workspaceId },
+          options,
+        );
+        this.session.check(this.scope, options.signal);
+        this.saveDownload(payload, buildQuizExportJsonFilename(payload.publisher.domain));
+      },
+      $localize`:@@quizWorkspace.error:Der Quizspeicher ist nicht verfügbar. Versuche es erneut.`,
+    );
+  }
+
   download(row: PublisherQuizPage['items'][number]) {
     if (!this.canExport || row.workspaceId !== this.scope.workspace.workspaceId) return;
     return this.run(
@@ -216,20 +249,7 @@ export class PublisherLibraryComponent {
           options,
         );
         this.session.check(this.scope, options.signal);
-        const link = this.document.createElement('a');
-        link.download = buildQuizExportJsonFilename(payload.quiz.name);
-        const url = URL.createObjectURL(
-          new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' }),
-        );
-        try {
-          link.href = url;
-          link.click();
-        } finally {
-          URL.revokeObjectURL(url);
-        }
-        this.info.set(
-          $localize`:@@publisher.downloaded:Die Quizdatei wurde für den Download bereitgestellt.`,
-        );
+        this.saveDownload(payload, buildQuizExportJsonFilename(payload.quiz.name));
       },
       $localize`:@@quizWorkspace.error:Der Quizspeicher ist nicht verfügbar. Versuche es erneut.`,
     );

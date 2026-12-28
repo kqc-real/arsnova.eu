@@ -1,10 +1,11 @@
+import { readFileSync } from 'node:fs';
 import { isDeepStrictEqual } from 'node:util';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 import { AxeBuilder } from '@axe-core/playwright';
 import { withPublishers } from '../../../scripts/phase-0b/publishers.mjs';
-import { all, publishClassroom, classroom } from '../../../scripts/phase-0b/classroom.mjs';
-import { ref, reject, enter } from '../../../scripts/phase-0a/run-helpers.mjs';
+import { all, publishClassroom, classroom, request } from '../../../scripts/phase-0b/classroom.mjs';
+import { ref, reject, enter, next } from '../../../scripts/phase-0a/run-helpers.mjs';
 
 const root = 'app-publisher-book';
 async function focused(page) {
@@ -319,6 +320,52 @@ async function run(browser, instance) {
   await pupilContext.close();
   await classroom(first, room.hostToken).session.end.mutate(ref(room));
   await reject(book.start(attempt), 'UNAUTHORIZED');
+  const view = await book.preview();
+  const exam = await book.start(request(view, { selection: [view.questions[0].id] }));
+  const h = classroom(second, exam.hostToken);
+  await next(h, exam);
+  await h.session.revealResults.mutate(ref(exam));
+  const context = await contextFor(browser, instance, 0);
+  const tab = await context.newPage();
+  await tab.addInitScript(
+    ({ code, token }) => sessionStorage.setItem('arsnova-host-token:' + code, token),
+    { code: exam.code, token: exam.hostToken },
+  );
+  await tab.goto(first.origin + '/' + locale + '/session/' + exam.code + '/host');
+  const download = book.secret ? tab.waitForEvent('download') : null;
+  await tab.locator('.session-host__exit-anchor-button--finish-evaluation').press('Enter');
+  const label = tab.locator('.session-host__finished-sub');
+  await label.waitFor();
+  if (download) {
+    const csv = readFileSync(await (await download).path(), 'utf8');
+    assert.ok(
+      csv.includes(exam.quizRunId) &&
+        csv.includes(instance.profile.domain) &&
+        csv.includes(instance.profile.branding.name),
+    );
+    assert.equal(await tab.locator('.session-host__export-actions').count(), 0);
+    assert.match(await label.innerText(), /nur beim Abschluss/);
+  } else {
+    await label.getByText('Résultats disponibles').waitFor();
+    assert.match(await label.innerText(), /\d{2}:\d{2}/);
+    assert.equal(await tab.locator('.session-host__export-actions').count(), 1);
+  }
+  for (const width of [320, 600, 840]) {
+    await tab.setViewportSize({ width, height: 820 });
+    assert.ok(
+      await tab.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+      'Abschlussbreite ' + width,
+    );
+  }
+  const check = await new AxeBuilder({ page: tab })
+    .include('.session-host__finished-sub')
+    .analyze();
+  assert.deepEqual(
+    check.violations.map((v) => v.id),
+    [],
+  );
+  await context.close();
+  console.log('OK', locale, 'Abschlussexport oder Fristanzeige bei 320/600/840 px');
   console.log(
     'OK',
     instance.profile.domain,

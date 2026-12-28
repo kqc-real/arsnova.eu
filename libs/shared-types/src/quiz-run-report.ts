@@ -117,6 +117,7 @@ export function quizRunReportMetadata(data: SessionExportDTO, locale: string) {
   const l = quizRunReportLabels(locale);
   return [
     [l.run, [data.quizRunId, data.origin, data.pacingMode, data.feedbackMode].join(' · ')],
+    ...(data.publisher ? [[data.publisher.name, data.publisher.domain]] : []),
     [l.completed, String(data.completedCount ?? 0)],
     [l.partial, String(data.partialCount ?? 0)],
     [l.competition, String(data.competitionCount ?? 0)],

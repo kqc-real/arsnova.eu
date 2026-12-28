@@ -21,6 +21,17 @@
       >
         JSON als Kopie importieren
       </button>
+      @if (canExportWorkspace) {
+        <button
+          matButton="outlined"
+          type="button"
+          [disabled]="busy() || !ready()"
+          (click)="downloadWorkspace()"
+          i18n="@@publisher.exportAll"
+        >
+          Gesamtexport herunterladen
+        </button>
+      }
     </div>
   }
   <form class="tools" (submit)="$event.preventDefault(); list(filter.value)">

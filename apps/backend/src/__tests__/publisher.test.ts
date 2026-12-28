@@ -928,6 +928,64 @@ describe('Publisher', () => {
     const source = { sourceQuizId: document.quiz.sourceQuizId };
     trpcDodIt(
       {
+        procedure: 'publisher.exportWorkspace',
+        case: 'happy',
+        mode: 'direct',
+        title: 'ordnet die Arbeitskopien nach Profil dem Ersteller oder dem Workspace zu',
+      },
+      async () => {
+        db.publisherMembership.findFirst.mockResolvedValue({
+          ...membership,
+          role: 'EDITOR',
+          grants: ['EXPORT_WORKSPACE'],
+        });
+        db.publisherQuiz.findMany.mockResolvedValue([{ ...row, document }]);
+        for (const templateExport of ['ACCOUNT', 'WORKSPACE']) {
+          db.publisherProfile.findUnique.mockResolvedValue({
+            version: 1,
+            configuration: { ...profile, templateExport },
+          });
+          const result = await caller.exportWorkspace({ workspaceId });
+          expect(result).toEqual({
+            publisher: { name: 'A', domain: profile.domain },
+            exportedAt: expect.any(String),
+            documents: [{ ...document, exportedAt: result.exportedAt }],
+          });
+          expect(db.publisherQuiz.findMany).toHaveBeenLastCalledWith({
+            where: {
+              workspaceId,
+              ...(templateExport === 'ACCOUNT' && { createdByAccountId: account.id }),
+            },
+            select: { document: true },
+            orderBy: { id: 'asc' },
+          });
+        }
+      },
+    );
+    trpcDodIt(
+      {
+        procedure: 'publisher.exportWorkspace',
+        case: 'error',
+        mode: 'direct',
+        contract: 'FORBIDDEN',
+        title: 'Einzelrecht, Leserecht und Entzug verhindern den Gesamtexport vor dem Datenzugriff',
+      },
+      async () => {
+        for (const rights of [
+          { role: 'EDITOR', grants: ['EXPORT_QUIZ'] },
+          { role: 'READER', grants: [] },
+          null,
+        ]) {
+          db.publisherMembership.findFirst.mockResolvedValue(rights);
+          await expect(caller.exportWorkspace({ workspaceId })).rejects.toMatchObject({
+            code: 'FORBIDDEN',
+          });
+        }
+        expect(db.publisherQuiz.findMany).not.toHaveBeenCalled();
+      },
+    );
+    trpcDodIt(
+      {
         procedure: 'publisher.exportQuiz',
         case: 'happy',
         mode: 'direct',

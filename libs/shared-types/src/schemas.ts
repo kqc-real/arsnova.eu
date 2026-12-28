@@ -34,6 +34,7 @@ import {
 } from './learning-objectives';
 import { QUIZ_QUESTION_TEXT_MAX_LENGTH, QUIZ_UPLOAD_MAX_QUESTIONS } from './quiz-contract-limits';
 
+import { PublisherIdentitySchema, PublisherResultWindowSchema } from './publisher';
 export * from './publisher';
 export { QUIZ_QUESTION_TEXT_MAX_LENGTH, QUIZ_UPLOAD_MAX_QUESTIONS } from './quiz-contract-limits';
 
@@ -4426,6 +4427,7 @@ export type AttachQuizToSessionOutput = z.infer<typeof AttachQuizToSessionOutput
 export const SessionInfoDTOSchema = z.object({
   /** Nur für den Host, wenn die gebundene Fassung die Präsentation festlegt. */
   presetLocked: z.literal(true).optional(),
+  publisherResults: PublisherResultWindowSchema.optional(),
   runParticipantCount: z.number().int().nonnegative().optional(),
   ...QuizRunProjection,
   preset: QuizPresetEnum.optional(),
@@ -6515,7 +6517,8 @@ export type SessionFeedbackSummary = z.infer<typeof SessionFeedbackSummarySchema
 /** DTO: Vollständiger Session-Export für Dozenten (CSV/PDF-Generierung) – DSGVO-konform, nur aggregiert */
 export const SessionExportDTOSchema = z.object({
   quizRunId: z.uuid().optional(),
-  origin: z.literal('OWN').optional(),
+  origin: z.enum(['OWN', 'PUBLISHER']).optional(),
+  publisher: PublisherIdentitySchema.optional(),
   pacingMode: z.literal('SYNC').optional(),
   feedbackMode: z.literal('HOST').optional(),
   completedCount: z.number().int().nonnegative().optional(),
@@ -6554,6 +6557,12 @@ export const SessionExportDTOSchema = z.object({
   qaQuestionsTruncated: z.boolean().optional(),
 });
 export type SessionExportDTO = z.infer<typeof SessionExportDTOSchema>;
+
+// Nur die Antwort an den abschließenden Host, niemals Statuskanal oder Replay.
+const closingReport = { closingReport: SessionExportDTOSchema.optional() };
+export const HostSkipQuestionOutputSchema = SkipQuestionOutputSchema.extend(closingReport);
+export const HostNextQuestionOutputSchema = SessionStatusUpdateSchema.extend(closingReport);
+export const HostEndOutputSchema = EndSessionOutputSchema.extend(closingReport);
 
 /** Output: Session-Ergebnisbericht als PDF (Base64 für Download). */
 export const SessionExportPdfOutputSchema = z.object({

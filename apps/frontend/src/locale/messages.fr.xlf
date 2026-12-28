@@ -2,6 +2,22 @@
 <xliff version="1.2" xmlns="urn:oasis:names:tc:xliff:document:1.2">
   <file source-language="de" target-language="fr" datatype="plaintext" original="ng2.template">
     <body>
+      <trans-unit id="publisher.exportAll" datatype="html">
+        <source>Gesamtexport herunterladen</source>
+        <target>Télécharger l’export complet</target>
+      </trans-unit>
+      <trans-unit id="publisher.onlyAtEnd" datatype="html">
+        <source>Die CSV-Datei gibt es nur beim Abschluss. Ein späterer Abruf ist ausgeschlossen.</source>
+        <target>Le fichier CSV est disponible uniquement à la fin du quiz. Vous ne pourrez pas le récupérer plus tard.</target>
+      </trans-unit>
+      <trans-unit id="publisher.resultsExpired" datatype="html">
+        <source>Die Ergebnisfrist ist abgelaufen.</source>
+        <target>Le délai de consultation des résultats a expiré.</target>
+      </trans-unit>
+      <trans-unit id="publisher.until" datatype="html">
+        <source>Ergebnisse verfügbar bis</source>
+        <target>Résultats disponibles jusqu’au</target>
+      </trans-unit>
       <trans-unit id="book.deleted" datatype="html">
         <source>Quiz gelöscht. Die Adresse bleibt dauerhaft gesperrt.</source>
         <target>Quiz supprimé. L’adresse est définitivement bloquée.</target>

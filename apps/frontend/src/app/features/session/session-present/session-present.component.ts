@@ -1,3 +1,4 @@
+import { consumeClosingReport } from '../closing-report';
 import { acceptsRun, runRequest, runUpdate } from '../quiz-run';
 import { getInstanceName } from '../../../core/instance-name';
 import { PrivateInferenceService } from '../../../core/private-inference.service';
@@ -1397,7 +1398,8 @@ export class SessionPresentComponent implements OnInit, OnDestroy {
     afterNextRender(focus, { injector: this.injector });
   }
 
-  private adoptPresenterStatus(update: SessionStatusUpdate): void {
+  private adoptPresenterStatus(response: SessionStatusUpdate): void {
+    const update = consumeClosingReport(this.document, this.localeId, response);
     if (!acceptsRun(this.session(), update)) return;
     if (update.serverTime) {
       recordServerTimeSample(update.serverTime, Date.now());

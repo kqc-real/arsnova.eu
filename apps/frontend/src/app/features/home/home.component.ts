@@ -37,6 +37,7 @@ import {
 import { MatIcon } from '@angular/material/icon';
 import { MatMenu, MatMenuItem, MatMenuTrigger } from '@angular/material/menu';
 import { podcasts } from '../../core/podcast';
+import { consumeClosingReport } from '../session/closing-report';
 import { getEffectiveLocale, localeIdToSupported } from '../../core/locale-from-path';
 import { openVideoDialog, videoDuration } from '../../shared/compass-video/video-dialog.component';
 import { productVideoFor } from './product-video';
@@ -1220,7 +1221,8 @@ export class HomeComponent implements OnInit, AfterViewInit, OnDestroy {
         return false;
       }
       const run = this.hostSessionCtas().find((item) => item.code === code)?.quizRunId;
-      await trpc.session.end.mutate({ code, ...(run ? { quizRunId: run } : {}) });
+      const result = await trpc.session.end.mutate({ code, ...(run ? { quizRunId: run } : {}) });
+      consumeClosingReport(this.document, this.localeId, result);
       return true;
     } catch (error: unknown) {
       this.snackBar.open(

@@ -82,6 +82,32 @@ export async function exportPublisherQuiz(ctx: PublisherContext, input: Publishe
   return { ...document, exportedAt: new Date().toISOString() };
 }
 
+export function exportPublisherWorkspace(ctx: PublisherContext, workspaceId: string) {
+  return publisherContent(async (tx) => {
+    await requirePublisherAction(tx, ctx, workspaceId, 'EXPORT_WORKSPACE');
+    // Wie beim Einzelexport zählt die aktuelle Arbeitskopie, auch im Archiv.
+    // Eine gemeinsame Bearbeitung überträgt die Zuordnung nicht.
+    const { branding, domain, templateExport } = ctx.profile;
+    const rows = await tx.publisherQuiz.findMany({
+      where: {
+        workspaceId,
+        ...(templateExport === 'ACCOUNT' ? { createdByAccountId: ctx.account.id } : {}),
+      },
+      orderBy: { id: 'asc' },
+      select: { document: true },
+    });
+    const exportedAt = new Date().toISOString();
+    return {
+      publisher: { name: branding.name, domain },
+      exportedAt,
+      documents: rows.map(({ document }) => ({
+        ...QuizExportV2Schema.parse(document),
+        exportedAt,
+      })),
+    };
+  });
+}
+
 function readPublisherQuiz(
   ctx: PublisherContext,
   { workspaceId, quizId }: PublisherGetQuiz,
