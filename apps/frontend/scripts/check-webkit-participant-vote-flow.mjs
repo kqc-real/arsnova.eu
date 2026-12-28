@@ -15,6 +15,7 @@ import { join } from 'node:path';
 import { createTRPCProxyClient, httpBatchLink } from '@trpc/client';
 import { webkit } from 'playwright';
 import { configureQaSessionIfNeeded } from '../../../scripts/load/lib/configure-qa-if-needed.mjs';
+import { clickChannelTab } from './lib/session-channel-tabs.mjs';
 
 const BASE_URL = (process.env.BASE_URL || 'http://localhost:4200/de').replace(/\/+$/, '');
 const TRPC_URL = (process.env.TRPC_URL || 'http://localhost:3000/trpc').replace(/\/+$/, '');
@@ -154,21 +155,6 @@ async function waitForChannelTabs(page, expected = 3, timeout = 15_000) {
     expected,
     { timeout },
   );
-}
-
-async function clickChannelTab(page, index) {
-  const labels = page.locator('.session-channel-tabs .session-channel-tabs__label');
-  await labels.nth(index).waitFor({ state: 'visible', timeout: 10_000 });
-  await labels.nth(index).evaluate((element) => {
-    const clickable = element.closest('button, [role="radio"], [role="button"]');
-    if (clickable instanceof HTMLElement) {
-      clickable.click();
-      return;
-    }
-    if (element instanceof HTMLElement) {
-      element.click();
-    }
-  });
 }
 
 async function joinParticipant(page, code) {

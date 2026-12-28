@@ -13,6 +13,7 @@ import assert from 'node:assert/strict';
 import { createTRPCProxyClient, httpBatchLink } from '@trpc/client';
 import { chromium, webkit } from 'playwright';
 import { assertNoBlockingA11y } from './axe-a11y.mjs';
+import { clickChannelTab } from './lib/session-channel-tabs.mjs';
 
 const BASE_URL = process.env.BASE_URL || 'http://localhost:4200/de';
 const TRPC_URL = process.env.TRPC_URL || 'http://localhost:3000/trpc';
@@ -87,6 +88,16 @@ function logWarn(label, detail = '') {
 
 async function scanA11y(page, label) {
   if (A11Y_SCAN_ENABLED) {
+    // Playwright meldet die Q&A-Karten schon während des Einblendens als sichtbar.
+    // axe soll den Kontrast der vollständig eingeblendeten Karten messen.
+    await page.waitForFunction(
+      () =>
+        Array.from(document.querySelectorAll('.session-qa-card')).every(
+          (card) => getComputedStyle(card).opacity === '1',
+        ),
+      null,
+      { timeout: 10_000 },
+    );
     await assertNoBlockingA11y(page, `unified-${label}`);
   }
 }
@@ -136,8 +147,10 @@ async function launchBrowser() {
   }
 }
 
-async function visibleText(page) {
-  return page.locator('body').innerText();
+async function waitForSubmittedQuestions(page) {
+  for (const text of [SMOKE_QUESTIONS.participantFirst, SMOKE_QUESTIONS.participantSecond]) {
+    await waitForVisible(page.locator('.session-qa-card', { hasText: text }));
+  }
 }
 
 async function waitForPathSuffix(page, suffix, timeout = 30_000) {
@@ -245,22 +258,6 @@ async function tryJoinUntilVoteRoute(page, code, attempts = 5) {
   }
 
   return false;
-}
-
-async function clickChannelTab(page, index) {
-  const labels = page.locator('.session-channel-tabs .session-channel-tabs__label');
-  await waitForVisible(labels.nth(index));
-  await labels.nth(index).evaluate((element) => {
-    const clickable = element.closest('button, [role="radio"], [role="button"]');
-    if (clickable instanceof HTMLElement) {
-      clickable.click();
-      return;
-    }
-    if (element instanceof HTMLElement) {
-      element.click();
-    }
-  });
-  await page.waitForTimeout(700);
 }
 
 async function waitForChannelTabs(page, expected = 3, timeout = 15_000) {
@@ -556,7 +553,7 @@ async function joinParticipantSession(participant, code, warnings, hardFailures)
   logStep(false, 'Participant sees all channel tabs', String(participantChannelCount));
 }
 
-async function submitParticipantQuestions(participant, hardFailures, hostTrpc, code) {
+async function submitParticipantQuestions(participant, hostTrpc, code) {
   await clickChannelTab(participant, 1);
   await waitForVisible(participant.locator('#qa-draft'));
   const tools = participant.locator('.session-qa-tools');
@@ -582,37 +579,21 @@ async function submitParticipantQuestions(participant, hardFailures, hostTrpc, c
     return document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2) === target;
   });
   await clickChannelTab(participant, 1);
-  await participant.locator('#qa-draft').fill(SMOKE_QUESTIONS.participantSecond);
+  // Die zweite Frage tippen. Sofortiges Einfügen und Absenden kann in den
+  // 450-ms-Doppelklickschutz von submitQaQuestion fallen.
+  await participant.locator('#qa-draft').pressSequentially(SMOKE_QUESTIONS.participantSecond, {
+    delay: 20,
+  });
   await participant.locator('.session-qa-form__submit').click();
-  await participant.waitForTimeout(1_200);
-
   await hostTrpc.session.setPreferredLiveChannel.mutate({ code, channel: 'qa' });
-  const participantQaText = await visibleText(participant);
-  if (
-    participantQaText.includes(SMOKE_QUESTIONS.participantFirst) &&
-    participantQaText.includes(SMOKE_QUESTIONS.participantSecond)
-  ) {
-    logStep(true, 'Participant sees submitted questions');
-    return;
-  }
-
-  hardFailures.push('Participant does not see the submitted questions in the Q&A list.');
-  logStep(false, 'Participant sees submitted questions');
+  await waitForSubmittedQuestions(participant);
+  logStep(true, 'Participant sees submitted questions');
 }
 
 async function verifyHostQuestions(host, hardFailures) {
   await clickChannelTab(host, 1);
-  await host.waitForTimeout(1_500);
-  const hostQaText = await visibleText(host);
-  if (
-    hostQaText.includes(SMOKE_QUESTIONS.participantFirst) &&
-    hostQaText.includes(SMOKE_QUESTIONS.participantSecond)
-  ) {
-    logStep(true, 'Host sees submitted questions');
-  } else {
-    hardFailures.push('Host does not see the submitted questions in the moderation list.');
-    logStep(false, 'Host sees submitted questions');
-  }
+  await waitForSubmittedQuestions(host);
+  logStep(true, 'Host sees submitted questions');
 
   const highlighted = await promoteQuestion(host, SMOKE_QUESTIONS.participantFirst);
   if (highlighted) {
@@ -766,30 +747,19 @@ async function verifyPresenterView(host, presenter, code, hardFailures) {
 
 async function runQuickFeedbackFlow(host, participant, warnings, hardFailures) {
   await clickChannelTab(host, 2);
-  const hostFeedbackTemplate = host.locator('.feedback-host__template-action').first();
-  if (await hostFeedbackTemplate.isVisible().catch(() => false)) {
-    await clickViaDom(hostFeedbackTemplate);
-    await host.waitForTimeout(1_200);
-  }
-
-  const hostFeedbackReady = await host
-    .locator('.feedback-host__results')
+  await host
+    .getByTestId('feedback-empty-formats')
+    .locator('.feedback-host__template-action')
     .first()
-    .isVisible()
-    .catch(() => false);
-  if (hostFeedbackReady) {
-    logStep(true, 'Host starts quick feedback round');
-  } else {
-    hardFailures.push('Host could not start the quick feedback round.');
-    logStep(false, 'Host starts quick feedback round');
-  }
+    .click({ timeout: 10_000 });
+  await waitForVisible(host.locator('.feedback-host__results'), 10_000);
+  logStep(true, 'Host starts quick feedback round');
 
   await clickChannelTab(participant, 2);
   const feedbackOption = await waitForParticipantFeedbackOptions(participant);
   if (feedbackOption) {
     logStep(true, 'Participant sees active quick feedback round');
     await feedbackOption.click();
-    await participant.waitForTimeout(1_000);
   } else {
     hardFailures.push('Participant does not see the started quick feedback round.');
     logStep(false, 'Participant sees active quick feedback round');
@@ -798,7 +768,8 @@ async function runQuickFeedbackFlow(host, participant, warnings, hardFailures) {
   const feedbackSubmitted = await participant
     .locator('.feedback-vote__status-icon--success')
     .first()
-    .isVisible()
+    .waitFor({ state: 'visible', timeout: 10_000 })
+    .then(() => true)
     .catch(() => false);
   if (feedbackSubmitted) {
     logStep(true, 'Participant can submit quick feedback');
@@ -863,7 +834,15 @@ async function verifyPresenterQuickFeedback(presenter, hardFailures) {
 
 async function verifyPresenterQuizChannel(host, presenter, hardFailures) {
   await clickChannelTab(host, 0);
-  await host.getByTestId('lobby-start-session').click({ timeout: 10000 });
+  // Die lokale Auswahl wird vor der asynchronen Umschaltung der Projektion sichtbar.
+  const start = host.getByTestId('lobby-start-session');
+  await start.waitFor({ state: 'visible', timeout: 10_000 });
+  await presenter.locator('.session-present__lobby-stage').waitFor({
+    state: 'visible',
+    timeout: 10_000,
+  });
+  logStep(true, 'Host and presenter return from quick feedback to the quiz lobby');
+  await start.click({ timeout: 10_000 });
 
   const quizVisible = await presenter
     .locator('.projection-pages__page')
@@ -1112,12 +1091,7 @@ async function main() {
     await scanA11y(host, 'host-qa-empty');
     await joinParticipantSession(participant, code, warnings, hardFailures);
     await scanA11y(participant, 'participant-lobby');
-    await submitParticipantQuestions(
-      participant,
-      hardFailures,
-      createBrowserTrpcClient(hostToken),
-      code,
-    );
+    await submitParticipantQuestions(participant, createBrowserTrpcClient(hostToken), code);
     await scanA11y(participant, 'participant-qa');
     await verifyHostQuestions(host, hardFailures);
     await scanA11y(host, 'host-qa-moderation');

@@ -1173,8 +1173,8 @@ Der Presenter-Smoke legt vorab 50 Personen in einer Lobby an und blockiert bei
 Scroll, Clipping oder Überlappung in 712×1138, 1138×712, 820×1180 und
 1280×720 CSS-Pixeln; Fehlerscreenshots landen im E2E-Artefakt. Der Job
 `webkit-e2e` startet dieselben echten Backend-/Frontend-Services, wählt WebKit
-explizit und führt `e2e:motd-focus` sowie `smoke:webkit-participant-vote` aus.
-Der Test misst den Archivkopf nach der Dialogöffnung bei 1440 und 320 px im
+explizit und führt `e2e:motd-focus`, `smoke:webkit-participant-vote` und
+`smoke:unified-session` aus. Der MOTD-Test misst den Archivkopf nach der Dialogöffnung bei 1440 und 320 px im
 selben Browser-Frame und prüft den Fokus nach Escape.
 Der Required-Check `e2e` wird nur grün, wenn beide
 Browser-Jobs erfolgreich sind; ein abgebrochener Workflow färbt ihn nicht
@@ -1200,6 +1200,14 @@ BASE_URL=http://localhost:4200 PLAYWRIGHT_BROWSER=webkit npm run e2e:motd-focus 
 BASE_URL=http://localhost:4200/de TRPC_URL=http://localhost:3000/trpc npm run smoke:webkit-participant-vote -w @arsnova/frontend
 BASE_URL=http://localhost:4200/de TRPC_URL=http://localhost:3000/trpc PLAYWRIGHT_BROWSER=webkit npm run smoke:unified-session -w @arsnova/frontend
 ```
+
+Bei jedem Kanalwechsel in den beiden Session-Smokes klickt Playwright den
+bedienbaren Schalter und prüft dessen Auswahl über `aria-checked`. Beim
+Wechsel vom Blitzlicht zum Quiz wartet `smoke:unified-session` in WebKit und
+Chromium auf die Startschaltfläche beim Host und die Quiz-Lobby auf der
+Projektion. Erst dann startet der Host die erste Frage. Der Test prüft, dass
+die Frage allein auf der Projektion erscheint. Vor der Kontrastmessung mit
+axe müssen die Q&A-Karten vollständig eingeblendet sein.
 
 Der kombinierte WebKit-Test prüft auch den Fokus beim Kanalwechsel. Während
 eine Person eine Q&A-Frage schreibt, wählt der Host das Quiz als bevorzugten
