@@ -253,7 +253,9 @@ Die Vorlage einschließlich Lösungen verbleibt im Verlagsarbeitsbereich bis zur
 
 ### 1.1 Auth
 
-Neuer Auth-Baustein analog zum Admin-Session-Muster, aber accountbasiert:
+[0b.1 · Zugang und Labor](phase-0b/0b.1-zugang-und-labor.md) beschreibt den implementierten Zugang, den Betriebsweg und die offenen Entscheidungen. Die Übergabe an 0b.2 umfasst die Mitgliedschaftsprüfung für jede neue Aktion. Die Wirkung auf Links und Starts bleibt in 0b.4–0b.5 zu prüfen.
+
+Der Zugang folgt dem Admin-Sitzungsmuster für persönliche Konten.
 
 - neue Datei `apps/backend/src/lib/publisherAuth.ts`
 - Login nicht ueber `ADMIN_SECRET`, sondern ueber persoenliche Accounts

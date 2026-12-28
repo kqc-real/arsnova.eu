@@ -7,6 +7,8 @@ Alle Apps verwenden den bereitgestellten Digest, dasselbe PostgreSQL und
 denselben Redis. Nginx bleibt auf dem Host und terminiert TLS. Die App-Ports
 sind an Loopback gebunden.
 
+Für eine [Verlagsinstanz](../implementation/phase-0b/0b.1-zugang-und-labor.md) gilt diese gemeinsame Datenhaltung nur innerhalb eines Verlags. Jeder weitere Verlag erhält eigene Dienste, Zugangsdaten und Domain. Die erste HTTPS-Adresse in `PUBLIC_FRONTEND_URL` muss auf allen Apps zur aktiven Profilrevision passen. Die Betriebskonsole einmal pro Änderung ausführen. Nach einem Profilwechsel auf beiden Apps die Version über `publisher.whoami` prüfen. Die automatisierte Bereitstellung je Verlag ist für 0c.5 vorgesehen.
+
 Die gemeinsamen NLP-Sidecars verwenden den separaten
 [Sidecar-Rollout](PRODUCTION-TEXT-SIDECARS.md) unter derselben Operationssperre.
 
