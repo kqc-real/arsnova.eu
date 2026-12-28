@@ -1,0 +1,223 @@
+import { isDeepStrictEqual } from 'node:util';
+import assert from 'node:assert/strict';
+import { chromium } from 'playwright';
+import { AxeBuilder } from '@axe-core/playwright';
+import { withPublishers } from '../../../scripts/phase-0b/publishers.mjs';
+import { all, publishClassroom, classroom } from '../../../scripts/phase-0b/classroom.mjs';
+import { ref, reject, enter } from '../../../scripts/phase-0a/run-helpers.mjs';
+
+const root = 'app-publisher-book';
+async function focused(page) {
+  await page.waitForFunction(() => {
+    const el = document.querySelector('app-publisher-book p[role="status"]');
+    if (!el || document.activeElement !== el) return false;
+    const box = el.getBoundingClientRect();
+    return (
+      box.top >= 0 &&
+      box.bottom <= innerHeight &&
+      el.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2))
+    );
+  });
+}
+async function contextFor(browser, instance, index) {
+  const context = await browser.newContext({
+    viewport: { width: 320, height: 820 },
+    serviceWorkers: 'block',
+    reducedMotion: 'reduce',
+    colorScheme: index ? 'light' : 'dark',
+  });
+  context.setDefaultTimeout(12000);
+  // Lokales HTTP auf Loopback. Browser, Dienste und Testdaten bleiben je Verlag getrennt.
+  await context.route('**/*', (route) => {
+    const url = new URL(route.request().url());
+    return url.origin === instance.apps[index].origin ? route.continue() : route.abort();
+  });
+  return context;
+}
+async function layout(page) {
+  for (const width of [840, 600, 320]) {
+    await page.setViewportSize({ width, height: 820 });
+    assert.ok(
+      await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+      'Überbreite ' + width,
+    );
+  }
+  const { violations } = await new AxeBuilder({ page }).include(root).analyze();
+  assert.deepEqual(
+    violations.map((v) => v.id),
+    [],
+  );
+}
+async function run(browser, instance) {
+  const [first, second] = instance.apps;
+  const book = await publishClassroom(instance);
+  const hostContext = await contextFor(browser, instance, 0);
+  const pupilContext = await contextFor(browser, instance, 1);
+  const path = new URL(book.address).pathname;
+  const locale = instance.profile.locales[0];
+  const page = await hostContext.newPage();
+  const bookRoot = page.locator(root);
+  const notice = bookRoot.locator('p').first();
+  const preview = bookRoot.locator('form button');
+  const password = bookRoot.locator('input[type=password]');
+  const start = bookRoot.locator(':scope > section > .actions button').first();
+  const tasks = bookRoot.locator('.question');
+  async function show() {
+    if (book.secret) await password.fill(book.secret);
+    await preview.press('Enter');
+    await tasks.first().waitFor();
+    await focused(page);
+  }
+  for (const language of book.secret ? ['en', 'es', 'it', locale] : [locale]) {
+    await page.goto(first.origin + path.replace('/' + locale + '/', '/' + language + '/'));
+    await preview.waitFor();
+    assert.equal(await tasks.count(), 0);
+    assert.ok(!(await bookRoot.innerText()).includes('Farben'));
+    if (book.secret && language === locale) {
+      await password.fill('ungültiger versuch');
+      await preview.press('Enter');
+      await page.getByText(/Prüfe deinen Zugang/).waitFor();
+      await focused(page);
+      assert.equal(await tasks.count(), 0);
+    }
+    await show();
+    assert.equal(await tasks.count(), 4);
+    await layout(page);
+    console.log('OK', language, 'Tastatur, Fokus, axe und Reflow');
+  }
+  await bookRoot.locator('mat-checkbox input').nth(1).press('Space');
+  await bookRoot.locator('li button').nth(1).press('Enter');
+  await page.waitForFunction(() => {
+    const button = document.querySelectorAll('app-publisher-book li button')[3];
+    if (!button || button !== document.activeElement) return false;
+    const box = button.getBoundingClientRect();
+    return button.contains(
+      document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2),
+    );
+  });
+  await bookRoot.locator('select').first().selectOption({ label: '45 s' });
+  await bookRoot.locator('select').last().selectOption({ value: 'SERIOUS' });
+  await book.configure(undefined, { ...all, timer: false });
+  await start.press('Enter');
+  await preview.waitFor();
+  await focused(page);
+  assert.equal(await tasks.count(), 0);
+  assert.equal(book.count(), 0);
+  await show();
+  assert.equal(await bookRoot.locator('mat-checkbox input:checked').count(), 3);
+  assert.equal(await bookRoot.locator('select').count(), 1);
+  assert.equal(await bookRoot.locator('select').inputValue(), 'SERIOUS');
+  assert.ok((await notice.innerText()).length > 40);
+  const launched = '**/trpc/publisher.startProtectedSession*';
+  let attempt;
+  await page.route(
+    launched,
+    async (route) => {
+      attempt = route.request().postDataJSON();
+      const response = await route.fetch();
+      assert.ok(response.ok());
+      await route.abort();
+    },
+    { times: 1 },
+  );
+  await start.press('Enter');
+  await bookRoot.locator('ol').waitFor({ state: 'detached' });
+  await focused(page);
+  assert.equal(book.count(), 1);
+  await page.reload();
+  const received = page.waitForResponse(launched);
+  await start.press('Enter');
+  const response = await received;
+  assert.ok(isDeepStrictEqual(response.request().postDataJSON(), attempt));
+  assert.ok(response.ok());
+  const room = (await response.json()).result.data;
+  assert.equal(book.count(), 1);
+  const binding = book.binding(room);
+  assert.equal(binding.options.selection.length, 3);
+  assert.equal(binding.options.timer, undefined);
+  assert.equal(binding.options.preset, 'SERIOUS');
+  const { code } = room;
+  await page.locator('app-session-host').waitFor();
+  await page.waitForURL('**/host*');
+  const url = page.url();
+  const pupil = await pupilContext.newPage();
+  await pupil.goto(second.origin + '/' + locale + '/join/' + code);
+  await pupil.locator('#join-nickname-input').fill('Alex');
+  const joined = pupil.waitForResponse((r) => r.url().includes('session.join'));
+  await pupil.locator('.join-card__submit').click();
+  const joinResponse = await joined;
+  assert.ok(joinResponse.ok());
+  const pupilData = (await joinResponse.json()).result.data;
+  await pupil.locator('app-session-vote').waitFor();
+  const voteUrl = pupil.url();
+  const storage = (tab, prefix) =>
+    tab.evaluate(
+      (key) => ({ local: !!localStorage.getItem(key), tab: !!sessionStorage.getItem(key) }),
+      prefix + '-' + code,
+    );
+  const hostKey = 'arsnova-host-browser-capability',
+    pupilKey = 'arsnova-participant-capability';
+  const expected = (role) => ({
+    local: instance.profile.resumeAfterClose[role],
+    tab: !instance.profile.resumeAfterClose[role],
+  });
+  assert.deepEqual(await storage(page, hostKey), expected('teacher'));
+  assert.deepEqual(await storage(pupil, pupilKey), expected('participant'));
+  for (const tab of [page, pupil]) {
+    await tab.context().setOffline(true);
+    assert.equal(await tab.evaluate(() => navigator.onLine), false);
+    await tab.context().setOffline(false);
+    await tab.reload();
+  }
+  await page.locator('app-session-host').waitFor();
+  await pupil.locator('app-session-vote').waitFor();
+  assert.equal(
+    instance.sql(`SELECT count(*) FROM "Participant" WHERE "sessionId"='${room.sessionId}'`),
+    '1',
+  );
+  await page.close();
+  await pupil.close();
+  const hostAgain = await hostContext.newPage();
+  const pupilAgain = await pupilContext.newPage();
+  await hostAgain.goto(url);
+  await pupilAgain.goto(voteUrl);
+  const resume = instance.profile.resumeAfterClose;
+  if (resume.teacher) await hostAgain.locator('app-session-host').waitFor();
+  else await hostAgain.waitForURL('**/host-recovery*');
+  assert.equal((await storage(pupilAgain, pupilKey)).local, resume.participant);
+  assert.ok(!(await storage(pupilAgain, pupilKey)).tab);
+  const identity = await pupilAgain.evaluate(
+    (code) => localStorage.getItem('arsnova-participant-' + code),
+    code,
+  );
+  assert.equal(!!identity, resume.participant);
+  const proof = await pupilAgain.evaluate(
+    (key) => localStorage.getItem(key),
+    pupilKey + '-' + code,
+  );
+  const returning = enter(classroom(first, null, proof), room, pupilData);
+  if (resume.participant) {
+    await returning;
+    assert.equal(identity, pupilData.participantId);
+  } else await reject(returning, 'UNAUTHORIZED');
+  await hostContext.close();
+  await pupilContext.close();
+  await classroom(first, room.hostToken).session.end.mutate(ref(room));
+  await reject(book.start(attempt), 'UNAUTHORIZED');
+  console.log(
+    'OK',
+    instance.profile.domain,
+    'T84, Antwortverlust, Reload, Netzabbruch, Tabende und Abschluss',
+  );
+}
+await withPublishers(
+  async (a, b) => {
+    const browser = await chromium.launch();
+    try {
+      for (const instance of [a, b]) await run(browser, instance);
+    } finally {
+      await browser.close();
+    }
+  },
+  { runs: true },
+);

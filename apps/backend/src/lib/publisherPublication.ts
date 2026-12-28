@@ -14,6 +14,7 @@ import {
 } from '@arsnova/shared-types';
 import { requirePublisherAction } from './publisherAccess';
 import { hashPublisherPassword, type PublisherContext } from './publisherAuth';
+import { runReplica } from './quizRuns';
 import { activePublisherProfile, publisherContent, publisherWrite } from './publisherProfile';
 
 function conflict(): never {
@@ -289,9 +290,8 @@ export function deleteQuiz(ctx: PublisherContext, input: PublisherDeleteQuiz) {
   });
 }
 
-// Ausschließlich eine Momentaufnahme. 0b.5 muss diese Prüfung mit dem
-// persönlichen Startnachweis in der Anlagetransaktion wiederholen.
-export async function resolveBookLink(tx: Prisma.TransactionClient, slug: string) {
+// Alle Aufrufer halten die gemeinsame Sperre gegen Profil-, Rechte- und Linkänderungen.
+export async function resolveLaunchTarget(tx: Prisma.TransactionClient, slug: string) {
   const profile = await activePublisherProfile(tx);
   const row = await tx.publisherQuiz.findFirst({
     where: {
@@ -301,16 +301,32 @@ export async function resolveBookLink(tx: Prisma.TransactionClient, slug: string
       linkEnabled: true,
       publishedVersionId: { not: null },
     },
-    select: policyFields,
+    select: {
+      ...policyFields,
+      id: true,
+      workspaceId: true,
+      allowSelection: true,
+      allowOrder: true,
+      allowTimer: true,
+      allowPresentation: true,
+    },
   });
   if (!row?.publishedVersionId || row.archivedAt || !row.linkEnabled || !ready(row, profile))
     return null;
   return {
-    publishedVersionId: row.publishedVersionId,
-    policyRevision: row.policyRevision,
-    profileVersion: profile.version,
-    mode: requiredMode(profile),
+    row,
+    profile,
+    version: {
+      publishedVersionId: row.publishedVersionId,
+      policyRevision: row.policyRevision,
+      profileVersion: profile.version,
+      mode: requiredMode(profile),
+    },
   };
+}
+export async function resolveBookLink(tx: Prisma.TransactionClient, slug: string) {
+  const target = await resolveLaunchTarget(tx, slug);
+  return target ? { ...target.version, ...(runReplica && { canPreview: true as const }) } : null;
 }
 export function getLaunchInfo(slug: string) {
   return publisherContent((tx) => resolveBookLink(tx, slug));

@@ -148,7 +148,14 @@ describe('trpc.client host transport', () => {
     }
     expect(headers({ op: { path: 'publisher.login', context } })).toEqual({});
     expect(headers({ op: { path: 'publisher.presentation', context } })).toEqual({});
-    expect(headers({ op: { path: 'publisher.getLaunchInfo', context } })).toEqual({});
+    for (const path of [
+      'publisher.getLaunchInfo',
+      'publisher.previewLaunch',
+      'publisher.startProtectedSession',
+    ]) {
+      expect(shouldUseUnbatchedHttpTransport(path)).toBe(true);
+      expect(headers({ op: { path, context } })).toEqual({});
+    }
     expect(headers({ op: { path: 'publisher.whoami', context } })).toEqual({
       'x-publisher-token': 'test-publisher',
     });

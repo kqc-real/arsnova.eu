@@ -93,14 +93,15 @@ export const PublisherPublicationsSchema = PublisherGetQuizSchema.extend({
 });
 export const PublisherLaunchInputSchema = z.strictObject({ slug: z.uuid() });
 // Die Adresse verleiht weder Inhaltszugriff noch Startrecht.
-export const PublisherLaunchInfoSchema = z
-  .strictObject({
-    publishedVersionId: z.uuid(),
-    policyRevision: revision,
-    profileVersion: revision,
-    mode,
-  })
-  .nullable();
+export const PublisherLaunchVersionSchema = z.strictObject({
+  publishedVersionId: z.uuid(),
+  policyRevision: revision,
+  profileVersion: revision,
+  mode,
+});
+export const PublisherLaunchInfoSchema = PublisherLaunchVersionSchema.extend({
+  canPreview: z.literal(true).optional(),
+}).nullable();
 
 export type PublisherPublishQuiz = z.infer<typeof PublisherPublishQuizSchema>;
 export type PublisherRepublishVersion = z.infer<typeof PublisherRepublishVersionSchema>;

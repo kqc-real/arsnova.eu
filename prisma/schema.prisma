@@ -11,6 +11,8 @@ datasource db {
 // Das Meta-Dokument für den Server (Session-Kopie beim Quiz-Upload, Story 2.1a).
 // Kein creatorId/User – die App ist accountfrei (Zero-Account, Local-First).
 model Quiz {
+  origin                     String                       @default("OWN")
+  publisherBinding           Json?
   runs                       QuizRun[]
   id                         String                       @id @default(uuid())
   /// Stable local quiz identity for source-aware session projection; never a capability.
@@ -234,6 +236,7 @@ model Session {
 
 /// One server-owned immutable selection. The Session remains responsible for channels and seats.
 model QuizRun {
+  publisherBinding Json?
   holdUntil        DateTime?
   answerWindows    Json?
   finalScores      Json?
@@ -1491,4 +1494,14 @@ model PublisherPublication {
 
   @@unique([quizId, id])
   @@unique([quizId, number])
+}
+
+/// Kurzlebiger Nachweis für genau eine autorisierte Vorschau, ohne Quizgeheimnis.
+model PublisherLaunchAttempt {
+  operationId String   @id @db.Uuid
+  proofHash   String   @db.Char(64)
+  expiresAt   DateTime
+  consumed    Boolean  @default(false)
+
+  @@index([expiresAt])
 }

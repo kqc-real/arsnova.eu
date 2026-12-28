@@ -1,70 +1,329 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
-import { ActivatedRoute } from '@angular/router';
+import {
+  afterNextRender,
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  DestroyRef,
+  ElementRef,
+  inject,
+  Injector,
+  signal,
+  viewChild,
+} from '@angular/core';
+import { ActivatedRoute, Router } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
-import { trpc } from '../../core/trpc.client';
+import { MatCheckboxModule } from '@angular/material/checkbox';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
+import { FormsModule } from '@angular/forms';
+import {
+  PublisherStartInputSchema,
+  type PublisherPreview,
+  type PublisherLaunchInfo,
+  type PublisherStartInput,
+} from '@arsnova/shared-types';
+import {
+  trpc,
+  setHostToken,
+  setPendingHostSessionCode,
+  clearPendingHostSessionCode,
+} from '../../core/trpc.client';
+import { persistInitialHostRecovery } from '../../core/host-recovery-access';
+import { navigateToHostSession } from '../../core/session-host-navigation';
+import { renderMarkdownWithKatex } from '../../shared/markdown-katex.util';
 
-// 0b.4 zeigt nur den Linkzustand. Ein öffentlicher Start gehört zu 0b.5.
+function errorCode(error: unknown) {
+  return (error as { data?: { code?: string } })?.data?.code;
+}
+
 @Component({
   selector: 'app-publisher-book',
-  imports: [MatButtonModule],
+  imports: [FormsModule, MatButtonModule, MatCheckboxModule, MatFormFieldModule, MatInputModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  styleUrl: './publisher-workspace.component.scss',
-  template: `<section class="l-page l-section library">
-    <h1 i18n="@@book.link">Buchlink</h1>
-    <p role="status" aria-live="polite">
-      @switch (status()) {
-        @case ('pending') {
-          <span i18n="@@publisher.pending">Bitte warten …</span>
-        }
-        @case ('ready') {
-          <span i18n="@@book.wait"
-            >Der Buchlink ist freigegeben. Der Unterrichtsstart ist noch nicht verfügbar.</span
-          >
-        }
-        @case ('blocked') {
-          <span i18n="@@book.unavailable">Dieser Buchlink ist nicht verfügbar.</span>
-        }
-      }
-    </p>
-    <div>
-      <button
-        type="button"
-        matButton="outlined"
-        [attr.aria-disabled]="status() === 'pending'"
-        (click)="refresh()"
-        i18n="@@book.refresh"
-      >
-        Stand laden
-      </button>
-    </div>
-  </section>`,
+  styleUrls: ['./publisher-workspace.component.scss', './publisher-book.component.scss'],
+  templateUrl: './publisher-book.component.html',
 })
 export class PublisherBookComponent {
   private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+  private readonly injector = inject(Injector);
+  private readonly notice = viewChild.required<ElementRef<HTMLElement>>('notice');
   private operation?: AbortController;
+  private slug = '';
+  private previous?: Pick<PublisherPreview, 'objectives' | 'adjustments'>;
   readonly status = signal<'pending' | 'ready' | 'blocked'>('pending');
+  readonly info = signal<PublisherLaunchInfo>(null);
+  readonly preview = signal<PublisherPreview | null>(null);
+  readonly retry = signal<PublisherStartInput | null>(null);
+  readonly message = signal('');
+  readonly secret = signal('');
+  readonly timer = signal<number | null | undefined>(undefined);
+  readonly preset = signal<'SERIOUS' | 'PLAYFUL' | undefined>(undefined);
+  readonly order = signal<string[]>([]);
+  readonly selected = signal<string[]>([]);
+  readonly selection = computed(() => this.order().filter((id) => this.selected().includes(id)));
+  readonly omitted = computed(
+    () =>
+      this.preview()?.objectives.filter((o) =>
+        o.references.some((id) => !this.selected().includes(id)),
+      ).length ?? 0,
+  );
+  private readonly byId = computed(
+    () =>
+      new Map(
+        this.preview()?.questions.map((q) => [
+          q.id,
+          {
+            ...q,
+            html: renderMarkdownWithKatex(q.text, { interactive: false, headingStartLevel: 3 })
+              .html,
+          },
+        ]),
+      ),
+  );
+  readonly questions = computed(() => this.order().map((id) => this.byId().get(id)!));
+  readonly busy = computed(() => this.status() === 'pending');
   constructor() {
     inject(DestroyRef).onDestroy(() => this.operation?.abort());
-    this.route.paramMap.pipe(takeUntilDestroyed()).subscribe(() => void this.load());
+    this.route.paramMap.pipe(takeUntilDestroyed()).subscribe((params) => {
+      this.operation?.abort();
+      this.slug = params.get('slug') ?? '';
+      this.previous = undefined;
+      this.reset();
+      this.retry.set(null);
+      try {
+        const parsed = PublisherStartInputSchema.safeParse(
+          JSON.parse(sessionStorage.getItem(this.key) ?? 'null'),
+        );
+        if (parsed.success && parsed.data.slug === this.slug) this.retry.set(parsed.data);
+      } catch {
+        /* Ein beschädigter Eintrag erteilt keine Rechte. */
+      }
+      if (this.retry()) {
+        this.status.set('ready');
+        return;
+      }
+      void this.load();
+    });
   }
-  refresh() {
-    if (this.status() !== 'pending') void this.load();
+  private get key() {
+    return 'arsnova-book-attempt-' + this.slug;
   }
-  private async load() {
+  private reset() {
+    this.preview.set(null);
+    this.info.set(null);
+    this.secret.set('');
+    this.message.set('');
+    this.order.set([]);
+    this.selected.set([]);
+    this.timer.set(undefined);
+    this.preset.set(undefined);
+  }
+  private begin() {
     this.operation?.abort();
     const controller = (this.operation = new AbortController());
-    const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(10000)]);
     this.status.set('pending');
+    this.message.set('');
+    return { controller, signal: AbortSignal.any([controller.signal, AbortSignal.timeout(15000)]) };
+  }
+  private announce(message: string) {
+    this.message.set(message);
+    const operation = this.operation;
+    afterNextRender(
+      () => {
+        if (operation?.signal.aborted) return;
+        const node = this.notice().nativeElement;
+        if (!node.isConnected || this.busy()) return;
+        node.focus({ preventScroll: true });
+        node.scrollIntoView({ block: 'center', behavior: 'instant' });
+      },
+      { injector: this.injector },
+    );
+  }
+  refresh() {
+    if (this.busy()) return;
+    this.previous = undefined;
+    this.reset();
+    void this.load(true);
+  }
+  private async load(focus = false, failure = '') {
+    const { signal, controller } = this.begin();
     try {
-      const info = await trpc.publisher.getLaunchInfo.query(
-        { slug: this.route.snapshot.paramMap.get('slug') ?? '' },
+      const info = await trpc.publisher.getLaunchInfo.query({ slug: this.slug }, { signal });
+      signal.throwIfAborted();
+      this.info.set(info);
+      this.status.set(info ? 'ready' : 'blocked');
+    } catch {
+      if (controller.signal.aborted) return;
+      this.status.set('blocked');
+    }
+    if (focus)
+      this.announce(
+        failure ||
+          (this.previous && this.info()?.canPreview
+            ? $localize`:@@lesson.changed:Die Freigabe hat sich geändert. Öffne die Vorschau erneut und prüfe deine Auswahl.`
+            : ''),
+      );
+  }
+  async authorize() {
+    if (this.busy() || !this.info()?.canPreview || this.preview() || this.retry()) return;
+    const { controller, signal } = this.begin();
+    try {
+      const preview = await trpc.publisher.previewLaunch.mutate(
+        { slug: this.slug, secret: this.secret() || undefined },
         { signal },
       );
       signal.throwIfAborted();
-      this.status.set(info ? 'ready' : 'blocked');
-    } catch {
-      if (!controller.signal.aborted) this.status.set('blocked');
+      this.secret.set('');
+      this.apply(preview);
+    } catch (error) {
+      if (controller.signal.aborted) return;
+      this.secret.set('');
+      const code = errorCode(error);
+      const failure =
+        code === 'TOO_MANY_REQUESTS'
+          ? this.limit()
+          : $localize`:@@lesson.denied:Vorschau nicht verfügbar. Prüfe deinen Zugang und versuche es erneut.`;
+      if (code === 'CONFLICT' || code === 'UNAUTHORIZED') {
+        await this.load(true, failure);
+        return;
+      }
+      this.status.set('ready');
+      this.announce(failure);
+    }
+  }
+  private apply(preview: PublisherPreview) {
+    const ids = preview.questions.map((q) => q.id);
+    const rights = preview.adjustments;
+    const old = this.previous;
+    const messages: string[] = [];
+    if (old) {
+      if (this.order().some((id) => !ids.includes(id)))
+        messages.push($localize`:@@lesson.removed:Entfallene Fragen wurden entfernt.`);
+      if (JSON.stringify(old.objectives) !== JSON.stringify(preview.objectives))
+        messages.push(
+          $localize`:@@lesson.goals:Lernziele oder ihre Zuordnungen haben sich geändert.`,
+        );
+      if (
+        (Object.keys(rights) as (keyof typeof rights)[]).some(
+          (key) => old.adjustments[key] && !rights[key],
+        )
+      )
+        messages.push(
+          $localize`:@@lesson.rights:Nicht mehr erlaubte Änderungen wurden zurückgesetzt.`,
+        );
+      messages.push(
+        $localize`:@@lesson.confirm:Prüfe die neue Fassung und bestätige den Start erneut.`,
+      );
+    }
+    this.order.set(
+      old && rights.order
+        ? [
+            ...this.order().filter((id) => ids.includes(id)),
+            ...ids.filter((id) => !this.order().includes(id)),
+          ]
+        : ids,
+    );
+    this.selected.set(
+      old && rights.selection ? this.selected().filter((id) => ids.includes(id)) : ids,
+    );
+    if (!rights.timer) this.timer.set(undefined);
+    if (!rights.presentation) this.preset.set(undefined);
+    this.previous = undefined;
+    this.preview.set(preview);
+    this.status.set('ready');
+    this.announce(
+      messages.join(' ') || $localize`:@@lesson.review:Prüfe die Fragen für deine Klasse.`,
+    );
+  }
+  toggle(id: string, checked: boolean) {
+    if (!this.busy() && this.preview()?.adjustments.selection)
+      this.selected.update((ids) => (checked ? [...ids, id] : ids.filter((i) => i !== id)));
+  }
+  move(index: number, delta: number, event?: Event) {
+    const ids = [...this.order()];
+    const next = index + delta;
+    if (this.busy() || !this.preview()?.adjustments.order || next < 0 || next >= ids.length) return;
+    [ids[index], ids[next]] = [ids[next]!, ids[index]!];
+    const button = event?.currentTarget;
+    this.order.set(ids);
+    if (button instanceof HTMLButtonElement) {
+      afterNextRender(
+        () => {
+          if (!button.isConnected || this.busy()) return;
+          button.focus({ preventScroll: true });
+          button.scrollIntoView({ block: 'center', behavior: 'instant' });
+        },
+        { injector: this.injector },
+      );
+    }
+    this.message.set($localize`:@@lesson.moved:Neue Position` + ' ' + (next + 1));
+  }
+  private limit() {
+    return $localize`:@@lesson.limit:Zu viele Versuche. Bitte warte und versuche es später erneut.`;
+  }
+  private clearAttempt() {
+    this.retry.set(null);
+    sessionStorage.removeItem(this.key);
+  }
+  cancel() {
+    if (this.busy()) return;
+    this.clearAttempt();
+    this.refresh();
+  }
+  async start() {
+    if (this.busy()) return;
+    const preview = this.preview();
+    let request = this.retry();
+    if (!request) {
+      if (!preview || !this.selection().length) return;
+      request = {
+        ...preview.attempt,
+        timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC',
+        options: { selection: this.selection(), timer: this.timer(), preset: this.preset() },
+      };
+    }
+    const { controller, signal } = this.begin();
+    try {
+      // Nur der persönliche Versuch überlebt einen Reload im selben Tab.
+      sessionStorage.setItem(this.key, JSON.stringify(request));
+      const room = await trpc.publisher.startProtectedSession.mutate(request, { signal });
+      signal.throwIfAborted();
+      setHostToken(room.code, room.hostToken);
+      persistInitialHostRecovery({
+        code: room.code,
+        browserCapability: room.hostBrowserCapability,
+        recoveryCard: room.hostRecoveryCard,
+        resumeAfterClose: room.resumeAfterClose,
+      });
+      setPendingHostSessionCode(room.code);
+      try {
+        await navigateToHostSession(this.router, room.code, 'quiz');
+        sessionStorage.removeItem('arsnova-book-attempt-' + request.slug);
+      } finally {
+        clearPendingHostSessionCode();
+      }
+    } catch (error) {
+      if (controller.signal.aborted) return;
+      const code = errorCode(error);
+      if (
+        code === 'CONFLICT' ||
+        code === 'UNAUTHORIZED' ||
+        code === 'BAD_REQUEST' ||
+        code === 'FORBIDDEN'
+      ) {
+        this.clearAttempt();
+        if (preview)
+          this.previous = { objectives: preview.objectives, adjustments: preview.adjustments };
+        this.preview.set(null);
+        this.info.set(null);
+        await this.load(true);
+        return;
+      }
+      this.retry.set(request);
+      this.status.set('ready');
+      this.announce(code === 'TOO_MANY_REQUESTS' ? this.limit() : '');
     }
   }
 }

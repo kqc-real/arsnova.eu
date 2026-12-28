@@ -203,6 +203,10 @@ export function clearPendingHostCredentialActivation(supportId: string): void {
 }
 
 export function getHostBrowserCapability(code: string): string | null {
+  const tab =
+    canUseSessionStorage() &&
+    sessionStorage.getItem(`${HOST_BROWSER_CAPABILITY_PREFIX}-${normalizeCode(code)}`);
+  if (tab) return tab;
   if (!canUseLocalStorage()) return null;
   return localStorage.getItem(`${HOST_BROWSER_CAPABILITY_PREFIX}-${normalizeCode(code)}`);
 }
@@ -233,6 +237,8 @@ export function getLastHostedSessionCode(): string | null {
 }
 
 export function clearHostBrowserCapability(code: string): void {
+  if (canUseSessionStorage())
+    sessionStorage.removeItem(`${HOST_BROWSER_CAPABILITY_PREFIX}-${normalizeCode(code)}`);
   if (!canUseLocalStorage()) return;
   localStorage.removeItem(`${HOST_BROWSER_CAPABILITY_PREFIX}-${normalizeCode(code)}`);
 }
@@ -351,10 +357,21 @@ export function clearPendingHostRecoveryCard(code: string): void {
 }
 
 export function persistInitialHostRecovery(params: {
+  resumeAfterClose?: boolean;
   code: string;
   browserCapability?: string;
   recoveryCard?: HostRecoveryCardDTO;
 }): void {
+  if (params.resumeAfterClose === false) {
+    clearHostBrowserCapability(params.code);
+    clearPendingHostRecoveryCard(params.code);
+    if (params.browserCapability && canUseSessionStorage())
+      sessionStorage.setItem(
+        `${HOST_BROWSER_CAPABILITY_PREFIX}-${normalizeCode(params.code)}`,
+        params.browserCapability,
+      );
+    return;
+  }
   if (params.browserCapability) {
     storeHostBrowserCapability(params.code, params.browserCapability);
   }

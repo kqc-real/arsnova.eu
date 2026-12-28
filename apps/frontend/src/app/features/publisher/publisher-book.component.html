@@ -1,0 +1,195 @@
+<section class="l-page l-section library">
+  <h1 i18n="@@book.link">Buchlink</h1>
+  <p #notice role="status" aria-live="polite" tabindex="-1">
+    @if (busy()) {
+      <span i18n="@@publisher.pending">Bitte warten …</span>
+    } @else if (status() === 'blocked') {
+      <span i18n="@@book.unavailable">Dieser Buchlink ist nicht verfügbar.</span>
+    } @else if (retry()) {
+      {{ message() }}
+      <span i18n="@@lesson.uncertain"
+        >Der Start ist unbestätigt. Wiederhole denselben Versuch, um die Klasse
+        wiederzufinden.</span
+      >
+    } @else if (message()) {
+      {{ message() }}
+    } @else if (info()?.canPreview) {
+      <span i18n="@@lesson.available"
+        >Der Buchlink ist freigegeben. Öffne die Vorschau für deine Klasse.</span
+      >
+    } @else {
+      <span i18n="@@book.wait"
+        >Der Buchlink ist freigegeben. Der Unterrichtsstart ist noch nicht verfügbar.</span
+      >
+    }
+  </p>
+  @if (retry()) {
+    <div class="actions">
+      <button
+        matButton="filled"
+        [attr.aria-disabled]="busy()"
+        (click)="start()"
+        i18n="@@lesson.retry"
+      >
+        Start wiederholen
+      </button>
+      <button
+        matButton="outlined"
+        [attr.aria-disabled]="busy()"
+        (click)="cancel()"
+        i18n="@@lesson.dismiss"
+      >
+        Versuch verwerfen
+      </button>
+    </div>
+  } @else if (preview(); as view) {
+    <h2>{{ view.name }}</h2>
+    <ol class="results">
+      @for (q of questions(); track q.id; let i = $index) {
+        <li class="entry">
+          <div class="question" [id]="'task-' + i" [innerHTML]="q.html"></div>
+          @if (view.adjustments.selection) {
+            <mat-checkbox
+              [checked]="selected().includes(q.id)"
+              [disabled]="busy()"
+              (change)="toggle(q.id, $event.checked)"
+              [aria-describedby]="'task-' + i"
+              ><span i18n="@@lesson.include">Frage verwenden</span> {{ i + 1 }}</mat-checkbox
+            >
+          }
+          @if (view.adjustments.order) {
+            <div class="actions">
+              <button
+                matButton="outlined"
+                [attr.aria-disabled]="busy() || $first"
+                [attr.aria-describedby]="'task-' + i"
+                (click)="move(i, -1, $event)"
+                i18n="@@lesson.up"
+              >
+                Nach oben
+              </button>
+              <button
+                matButton="outlined"
+                [attr.aria-disabled]="busy() || $last"
+                [attr.aria-describedby]="'task-' + i"
+                (click)="move(i, 1, $event)"
+                i18n="@@lesson.down"
+              >
+                Nach unten
+              </button>
+            </div>
+          }
+          @if (timer() === undefined && q.timer) {
+            <span>{{ q.timer }} s</span>
+          }
+        </li>
+      }
+    </ol>
+    <div class="tools">
+      @if (view.adjustments.timer) {
+        <mat-form-field subscriptSizing="dynamic">
+          <mat-label i18n="@@lesson.timer">Zeit pro Frage</mat-label>
+          <select
+            matNativeControl
+            [ngModel]="timer()"
+            (ngModelChange)="timer.set($event)"
+            [disabled]="busy()"
+          >
+            <option [ngValue]="undefined" i18n="@@lesson.default">Wie veröffentlicht</option>
+            <option [ngValue]="null" i18n="@@lesson.unlimited">Ohne Zeitlimit</option>
+            @for (t of [15, 30, 45, 60, 90, 120, 180, 300]; track t) {
+              <option [ngValue]="t">{{ t }} s</option>
+            }
+          </select>
+        </mat-form-field>
+      }
+      @if (view.adjustments.presentation) {
+        <mat-form-field subscriptSizing="dynamic">
+          <mat-label i18n="@@lesson.presentation">Präsentation</mat-label>
+          <select
+            matNativeControl
+            [ngModel]="preset()"
+            (ngModelChange)="preset.set($event)"
+            [disabled]="busy()"
+          >
+            <option [ngValue]="undefined" i18n="@@lesson.default">Wie veröffentlicht</option>
+            <option value="SERIOUS" i18n="@@lesson.serious">Seriös</option>
+            <option value="PLAYFUL" i18n="@@lesson.playful">Spielerisch</option>
+          </select>
+        </mat-form-field>
+      }
+    </div>
+    <p role="status">
+      @if (!selection().length) {
+        <span i18n="@@lesson.empty">Wähle mindestens eine Frage.</span>
+      } @else if (omitted()) {
+        <span i18n="@@lesson.omitted">Lernziele ohne alle zugehörigen Fragen entfallen.</span> ({{
+          omitted()
+        }})
+      }
+    </p>
+    <div class="actions">
+      <button
+        matButton="filled"
+        [attr.aria-disabled]="busy() || !selection().length"
+        (click)="start()"
+        i18n="@@lesson.start"
+      >
+        Klasse starten
+      </button>
+      <button
+        matButton="outlined"
+        [attr.aria-disabled]="busy()"
+        (click)="cancel()"
+        i18n="@@lesson.cancel"
+      >
+        Abbrechen
+      </button>
+    </div>
+  } @else {
+    @if (info()?.canPreview) {
+      <form class="tools" (ngSubmit)="authorize()">
+        @if (info()?.mode !== 'NONE') {
+          <mat-form-field subscriptSizing="dynamic">
+            <mat-label>
+              @if (info()?.mode === 'TOKEN') {
+                <span i18n="@@lesson.token">Quiztoken</span>
+              } @else {
+                <span i18n="@@lesson.password">Quizpasswort</span>
+              }
+            </mat-label>
+            <input
+              matInput
+              type="password"
+              name="access"
+              autocomplete="off"
+              required
+              maxlength="256"
+              [readonly]="busy()"
+              [(ngModel)]="secret"
+            />
+          </mat-form-field>
+        }
+        <button
+          matButton="filled"
+          type="submit"
+          [attr.aria-disabled]="busy()"
+          i18n="@@lesson.preview"
+        >
+          Vorschau öffnen
+        </button>
+      </form>
+    }
+    <div>
+      <button
+        type="button"
+        matButton="outlined"
+        [attr.aria-disabled]="busy()"
+        (click)="refresh()"
+        i18n="@@book.refresh"
+      >
+        Stand laden
+      </button>
+    </div>
+  }
+</section>

@@ -1,5 +1,10 @@
 import {
   PublisherPublicationsSchema,
+  PublisherStartInputSchema,
+  PublisherStartOutputSchema,
+  PublisherPreviewInputSchema,
+  PublisherPreviewSchema,
+  RoomCreateInputSchema,
   PublisherPublishQuizSchema,
   PublisherPublicationSchema,
   PublisherRepublishVersionSchema,
@@ -28,7 +33,15 @@ import {
   PublisherWhoAmISchema,
   PublisherWorkspaceInputSchema,
 } from '@arsnova/shared-types';
-import { publicProcedure, publisherProcedure, publisherSessionProcedure, router } from '../trpc';
+import { chargeRoomCreation, createRoom } from './session';
+import { previewLaunch, startProtectedSession } from '../lib/publisherStart';
+import {
+  quizUploadAttemptProcedure,
+  publicProcedure,
+  publisherProcedure,
+  publisherSessionProcedure,
+  router,
+} from '../trpc';
 import { publisherPresentation } from '../lib/publisherProfile';
 import { loginPublisher, logoutPublisher } from '../lib/publisherAuth';
 import {
@@ -84,6 +97,22 @@ export const publisherRouter = router({
     .input(PublisherDeleteQuizSchema)
     .output(PublisherChangeResultSchema)
     .mutation(({ input, ctx }) => deleteQuiz(ctx.publisher, input)),
+  previewLaunch: publicProcedure
+    .input(PublisherPreviewInputSchema)
+    .output(PublisherPreviewSchema)
+    .mutation(({ input }) => previewLaunch(input)),
+  startProtectedSession: quizUploadAttemptProcedure
+    .input(PublisherStartInputSchema)
+    .output(PublisherStartOutputSchema)
+    .mutation(({ ctx, input }) =>
+      startProtectedSession(ctx, input, chargeRoomCreation, (tx, quizId, preset) => {
+        return createRoom(
+          tx,
+          RoomCreateInputSchema.parse({ quizId, preset, timeZone: input.timeZone }),
+          'PUBLISHER',
+        );
+      }),
+    ),
   getLaunchInfo: publicProcedure
     .input(PublisherLaunchInputSchema)
     .output(PublisherLaunchInfoSchema)

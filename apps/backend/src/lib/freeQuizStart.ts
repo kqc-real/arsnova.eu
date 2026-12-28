@@ -1,4 +1,8 @@
-import type { CreateSessionOutput, FreeQuizStart } from '@arsnova/shared-types';
+import type {
+  CreateSessionOutput,
+  FreeQuizStart,
+  PublisherStartInput,
+} from '@arsnova/shared-types';
 import type { Prisma } from '@prisma/client';
 import { TRPCError } from '@trpc/server';
 import {
@@ -9,7 +13,8 @@ import {
 } from './capabilityCrypto';
 import { isSessionEffectivelyFinished } from './sessionLifecycle';
 
-type StartReceipt = Omit<CreateSessionOutput, 'hostToken'>;
+type StartRequest = FreeQuizStart | PublisherStartInput;
+type StartReceipt = Omit<CreateSessionOutput, 'hostToken'> & { resumeAfterClose?: boolean };
 const validityMs = 5 * 60_000;
 
 export async function assertFreeQuizScopeAvailable(
@@ -36,8 +41,11 @@ export async function assertFreeQuizScopeAvailable(
   }
 }
 
-function requestHash(input: FreeQuizStart) {
-  return hashCapabilityIndex(JSON.stringify(input), 'free-quiz-start-v1');
+function requestHash(input: StartRequest) {
+  return hashCapabilityIndex(
+    JSON.stringify(input),
+    'slug' in input ? 'publisher-start-v1' : 'free-quiz-start-v1',
+  );
 }
 
 function envelopeContext(sessionId: string, id: string) {
@@ -47,7 +55,7 @@ function envelopeContext(sessionId: string, id: string) {
 /** Serialize retries before allocating a quiz. Neither an operation ID nor the quiz grants access. */
 export async function resumeFreeQuizStart(
   tx: Prisma.TransactionClient,
-  input: FreeQuizStart,
+  input: StartRequest,
 ): Promise<StartReceipt | null> {
   const operationId = input.operationId.toLowerCase();
   await tx.$executeRaw`SELECT pg_advisory_xact_lock(1,hashtext(${operationId}))`;
@@ -69,6 +77,12 @@ export async function resumeFreeQuizStart(
       status: true,
       endedAt: true,
       expiresAt: true,
+      accessRevokedAt: true,
+      hostEnded: true,
+      ...('slug' in input && {
+        quizRunId: true,
+        currentRun: { select: { origin: true, endedAt: true } },
+      }),
       hostCredentialVersion: true,
       hostCredentials: { where: { generation: 1, status: 'ACTIVE' }, select: { id: true } },
     },
@@ -76,6 +90,8 @@ export async function resumeFreeQuizStart(
   const now = new Date();
   if (
     !session ||
+    session.accessRevokedAt ||
+    session.hostEnded ||
     session.hostCredentialVersion !== 1 ||
     session.hostCredentials.length !== 1 ||
     row.expiresAt <= now ||
@@ -87,12 +103,20 @@ export async function resumeFreeQuizStart(
     envelopeContext(row.sessionId, operationId),
   );
   if (receipt.quizId !== session.quizId || receipt.code !== session.code) throw deny();
+  if (
+    'slug' in input &&
+    (!receipt.quizRunId ||
+      receipt.quizRunId !== session.quizRunId ||
+      session.currentRun?.origin !== 'PUBLISHER' ||
+      session.currentRun.endedAt)
+  )
+    throw deny();
   return { ...receipt, status: session.status, serverNow: now.toISOString() };
 }
 
 export async function rememberFreeQuizStart(
   tx: Prisma.TransactionClient,
-  input: FreeQuizStart,
+  input: StartRequest,
   receipt: StartReceipt,
 ) {
   const operationId = input.operationId.toLowerCase();

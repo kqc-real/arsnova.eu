@@ -1070,3 +1070,15 @@ export function remapLearningObjectiveBundle(
   });
   return parsed.success ? parsed.data : null;
 }
+
+/** Beim Live-Start muss jede Zuordnung und jede Herleitung erhalten bleiben. */
+export function liveObjectiveReferences(objective: QuizLearningObjectiveV1): string[] {
+  return [
+    ...new Set([
+      ...(objective.scope.kind === 'question-set' ? objective.scope.sourceQuestionIds : []),
+      ...(objective.origin.kind === 'model-derived'
+        ? objective.origin.derivedFromSourceQuestionIds
+        : []),
+    ]),
+  ];
+}

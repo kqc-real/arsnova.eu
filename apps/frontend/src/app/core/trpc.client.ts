@@ -21,7 +21,7 @@ import {
   normalizeHostSessionCode,
   setHostToken as storeHostToken,
 } from './host-session-token';
-import { getParticipantCapability } from './participant-session-access';
+import { getParticipantCapability, participantStorage } from './participant-session-access';
 import { getTrpcWsUrl } from './ws-urls';
 
 const isBrowser = globalThis.window !== undefined;
@@ -166,6 +166,8 @@ function createHttpRequestLink(): TRPCLink<AppRouter> {
           return op.path !== 'publisher.login' &&
             op.path !== 'publisher.presentation' &&
             op.path !== 'publisher.getLaunchInfo' &&
+            op.path !== 'publisher.previewLaunch' &&
+            op.path !== 'publisher.startProtectedSession' &&
             typeof token === 'string'
             ? { [PUBLISHER_TOKEN_HEADER]: token }
             : {};
@@ -216,7 +218,7 @@ function resolveWsParticipantBinding(): TrpcWebSocketParticipantBinding | null {
   const sessionCode = hostSessionCode ?? resolveRouteSessionCode();
   const storedParticipantId =
     sessionCode && !hostSessionCode
-      ? globalThis.window.localStorage.getItem(`arsnova-participant-${sessionCode}`)
+      ? participantStorage(sessionCode).getItem(`arsnova-participant-${sessionCode}`)
       : null;
   const participantCapability =
     sessionCode && !hostSessionCode ? getParticipantCapability(sessionCode) : null;

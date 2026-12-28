@@ -37,6 +37,7 @@ import {
   PersonalScorecardInputSchema,
   CreateSessionInputSchema,
   RoomCreateInputSchema,
+  PublisherBindingSchema,
   CreateSessionOutputSchema,
   ChangeSessionExpirationInputSchema,
   ConfigureSessionParticipationInputSchema,
@@ -365,6 +366,7 @@ import {
   issueProductFeedbackInvitesAfterFinishAwait,
 } from '../lib/productFeedbackInvite';
 import { checkSessionCreateRate, shouldBypassSessionCreateRate } from '../lib/rateLimit';
+import { requireFreeQuizCreation } from '../lib/publisherProfile';
 import { chargeFreeQuizStorage, writeFreeQuiz } from '../lib/freeQuiz';
 import {
   rememberFreeQuizStart,
@@ -3272,7 +3274,7 @@ async function assertQuizHistoryAccessAuthorized(
 
 async function resolveQuizHistoryScopeIds(quizId: string, accessProof: string): Promise<string[]> {
   const quiz = await prisma.quiz.findUnique({
-    where: { id: quizId },
+    where: { id: quizId, origin: 'OWN' },
     select: quizHistoryAccessQuizSelect,
   });
 
@@ -3285,14 +3287,14 @@ async function resolveQuizHistoryScopeIds(quizId: string, accessProof: string): 
 
   if (quiz.historyScopeId) {
     const scopedQuizzes = await prisma.quiz.findMany({
-      where: { historyScopeId: quiz.historyScopeId },
+      where: { origin: 'OWN', historyScopeId: quiz.historyScopeId },
       select: { id: true },
     });
     return scopedQuizzes.map((entry) => entry.id);
   }
 
   const candidates = await prisma.quiz.findMany({
-    where: { name: quiz.name },
+    where: { origin: 'OWN', name: quiz.name },
     select: quizHistoryAccessQuizSelect,
   });
 
@@ -3348,7 +3350,7 @@ async function collectAuthorizedQuizHistoryLookups(
 
   const quizIds = [...new Set(entries.map((entry) => entry.quizId))];
   const quizzes = await prisma.quiz.findMany({
-    where: { id: { in: quizIds } },
+    where: { origin: 'OWN', id: { in: quizIds } },
     select: quizHistoryAccessQuizSelect,
   });
 
@@ -3389,7 +3391,7 @@ async function collectAuthorizedQuizHistoryLookups(
   const scopedQuizzes =
     historyScopeIds.length > 0
       ? await prisma.quiz.findMany({
-          where: { historyScopeId: { in: historyScopeIds } },
+          where: { origin: 'OWN', historyScopeId: { in: historyScopeIds } },
           select: { id: true, historyScopeId: true },
         })
       : [];
@@ -3954,6 +3956,7 @@ async function readJoinSession(code: string) {
       quiz: {
         select: {
           ...SESSION_ONBOARDING_SELECT.quiz.select,
+          publisherBinding: true,
           preset: true,
           name: true,
           motifImageUrl: true,
@@ -6051,6 +6054,187 @@ async function attachHostSessionDetails<
   return { ...publicPayload, enableLearningDebrief, qaPendingQuestionCount };
 }
 
+export async function chargeRoomCreation(ctx: Context) {
+  const ip = getClientIp(ctx);
+  if (!shouldBypassSessionCreateRate(ip)) {
+    const limit = await checkSessionCreateRate(ip);
+    if (!limit.allowed) {
+      throw new TRPCError({
+        code: 'TOO_MANY_REQUESTS',
+        message: 'Zu viele Session-Erstellungen. Bitte später erneut versuchen.',
+        cause: { retryAfterSeconds: limit.retryAfterSeconds },
+      });
+    }
+  }
+}
+export async function createRoom(
+  tx: Prisma.TransactionClient,
+  input: ReturnType<typeof RoomCreateInputSchema.parse>,
+  source: 'ROOM' | 'FREE_QUIZ' | 'PUBLISHER',
+) {
+  const code = await ensureUniqueSessionCode(tx);
+  const quiz =
+    input.quizId !== undefined
+      ? await tx.quiz.findUnique({
+          where: { id: input.quizId, origin: source === 'PUBLISHER' ? 'PUBLISHER' : 'OWN' },
+          select: {
+            id: true,
+            name: true,
+            nicknameTheme: true,
+            allowCustomNicknames: true,
+            anonymousMode: true,
+            teamMode: true,
+            teamCount: true,
+            teamAssignment: true,
+            teamNames: true,
+            historyScopeId: true,
+            _count: { select: { questions: true } },
+          },
+        })
+      : null;
+  if (input.quizId && !quiz) {
+    throw new TRPCError({ code: 'NOT_FOUND', message: 'Quiz nicht gefunden.' });
+  }
+  const startQuestionIndex = input.startQuestionIndex ?? 0;
+  if (startQuestionIndex > 0 && !quiz) {
+    throw new TRPCError({
+      code: 'BAD_REQUEST',
+      message: 'Eine Startfrage ist nur für Quiz-Sessions möglich.',
+    });
+  }
+  if (quiz && startQuestionIndex > 0 && startQuestionIndex >= quiz._count.questions) {
+    throw new TRPCError({
+      code: 'BAD_REQUEST',
+      message: 'Startfrage liegt außerhalb des Quiz.',
+    });
+  }
+  const initialCurrentQuestion = startQuestionIndex > 0 ? startQuestionIndex - 1 : null;
+
+  const legacyQaOnlySession = input.type === 'Q_AND_A';
+  const qaEnabled = legacyQaOnlySession || input.qaEnabled === true;
+  const standaloneQaSession =
+    (input.type === 'QUIZ' && !input.quizId && qaEnabled) || legacyQaOnlySession;
+  // Standalone-Q&A übernimmt die INITIAL-Defaults sofort (offen bis Sessionende).
+  // Quiz plus Q&A-Kanal bleibt UNCONFIGURED, bis der Host den Kanal einrichtet.
+  const qaConfiguredAtCreate = standaloneQaSession;
+  const qaOpen = qaConfiguredAtCreate;
+  const qaTitle = qaEnabled
+    ? input.qaTitle?.trim() ||
+      input.title?.trim() ||
+      (standaloneQaSession ? 'Fragen der Teilnehmenden' : null)
+    : null;
+  const qaModerationMode = qaEnabled
+    ? (input.qaModerationMode ?? input.moderationMode ?? true)
+    : false;
+  const quickFeedbackEnabled = input.quickFeedbackEnabled ?? false;
+  const quickFeedbackOpen = quickFeedbackEnabled;
+  const preferredChannel = standaloneQaSession
+    ? 'qa'
+    : input.quizId
+      ? 'quiz'
+      : quickFeedbackEnabled
+        ? 'quickFeedback'
+        : qaEnabled
+          ? 'qa'
+          : 'quiz';
+  const createdAt = new Date();
+  const timeZone = input.timeZone ?? 'UTC';
+  const expiresAt = computeInitialSessionExpiration({
+    createdAt,
+    now: createdAt,
+    timeZone,
+    selection: input.expiration,
+  });
+  const rollbackSafeStartedAt = new Date(
+    Math.max(createdAt.getTime(), expiresAt.getTime() - 24 * 60 * 60 * 1000),
+  );
+  const onboardingProfile = quiz
+    ? buildSessionOnboardingProfileFromQuiz(quiz)
+    : normalizeSessionOnboardingProfile({
+        ...LEGACY_SESSION_ONBOARDING_PROFILE,
+        ...input,
+      });
+  const hostCredentialMaterial = createInitialHostCredentialMaterial(createdAt);
+  await assertFreeQuizScopeAvailable(tx, quiz?.historyScopeId ?? null);
+  const createdSession = await tx.session.create({
+    data: {
+      code,
+      preset: input.preset ?? null,
+      type: input.type ?? 'QUIZ',
+      quizId: input.quizId ?? null,
+      title: standaloneQaSession ? qaTitle : null,
+      moderationMode: standaloneQaSession ? qaModerationMode : false,
+      qaEnabled,
+      qaOpen,
+      qaTitle,
+      qaModerationMode,
+      qaClosesAt: qaConfiguredAtCreate ? expiresAt : null,
+      quickFeedbackEnabled,
+      quickFeedbackOpen,
+      preferredChannel,
+      createdAt,
+      expiresAt,
+      timeZone,
+      startedAt: rollbackSafeStartedAt,
+      ...buildSessionOnboardingUpdate(onboardingProfile),
+      status: 'LOBBY',
+      currentQuestion: initialCurrentQuestion,
+      quizStarted: false,
+      questionProgress: {},
+      questionProgressComplete: true,
+      ...hostCredentialMaterial.credentialData,
+    },
+  });
+  if (quiz) {
+    const configured = await initializeSessionLearningObjectivesFromQuiz(
+      tx,
+      createdSession.id,
+      quiz.id,
+    );
+    if (configured) {
+      await tx.session.update({
+        where: { id: createdSession.id },
+        data: { learningContextConfigured: true },
+      });
+    }
+  }
+
+  if (onboardingProfile.teamMode) {
+    await ensureSessionTeams(
+      createdSession.id,
+      onboardingProfile.teamCount ?? DEFAULT_TEAM_COUNT,
+      onboardingProfile.teamNames,
+      tx,
+    );
+  }
+  if (createdSession.quizRunContract === 1 && quiz && source === 'ROOM') throw runConflict();
+  if (source === 'PUBLISHER' && (createdSession.quizRunContract !== 1 || !createdSession.quizRunId))
+    throw runConflict();
+  const initial = {
+    ...runProjection(createdSession),
+    ...(source !== 'ROOM' ? { quizId: input.quizId } : {}),
+    sessionId: createdSession.id,
+    code: createdSession.code,
+    status: createdSession.status,
+    quizName: quiz?.name ?? null,
+    hostBrowserCapability: hostCredentialMaterial.browserCapability,
+    hostRecoveryCard: hostCredentialMaterial.recoveryCard,
+    createdAt: createdAt.toISOString(),
+    expiresAt: expiresAt.toISOString(),
+    timeZone,
+    sessionLifecycleRevision: 0,
+    serverNow: new Date().toISOString(),
+  };
+  return initial;
+}
+async function issueRoomAccess<T extends { code: string }>(receipt: T) {
+  const issuedHostToken = await createCredentialBoundHostToken({
+    sessionCode: receipt.code,
+    credentialVersion: 1,
+  });
+  return { ...receipt, hostToken: issuedHostToken.token };
+}
+
 const sessionCoreRouter = router({
   enterQuizRun: publicProcedure
     .input(QuizRunEntryInputSchema)
@@ -6073,20 +6257,7 @@ const sessionCoreRouter = router({
     .mutation(async ({ ctx, input: request }) => {
       const prepared = request.type === 'FREE_QUIZ' ? request : null;
       await requireInstanceCreateAccess(ctx.req);
-      const chargeCreation = async () => {
-        const ip = getClientIp(ctx);
-        if (!shouldBypassSessionCreateRate(ip)) {
-          const limit = await checkSessionCreateRate(ip);
-          if (!limit.allowed) {
-            throw new TRPCError({
-              code: 'TOO_MANY_REQUESTS',
-              message: 'Zu viele Session-Erstellungen. Bitte später erneut versuchen.',
-              cause: { retryAfterSeconds: limit.retryAfterSeconds },
-            });
-          }
-        }
-      };
-      if (!prepared) await chargeCreation();
+      if (!prepared) await chargeRoomCreation(ctx);
       const receipt = await prisma.$transaction(async (tx) => {
         if (prepared) {
           const replay = await resumeFreeQuizStart(tx, prepared);
@@ -6094,9 +6265,8 @@ const sessionCoreRouter = router({
           // The attempt budget and instance gate apply to every request.
           // Only new work consumes storage and room capacity.
           await chargeFreeQuizStorage(ctx, prepared.upload);
-          await chargeCreation();
+          await chargeRoomCreation(ctx);
         }
-        const code = await ensureUniqueSessionCode(tx);
         const input =
           request.type === 'FREE_QUIZ'
             ? RoomCreateInputSchema.parse({
@@ -6106,164 +6276,12 @@ const sessionCoreRouter = router({
                 startQuestionIndex: request.startQuestionIndex,
               })
             : request;
-        const quiz =
-          input.quizId !== undefined
-            ? await tx.quiz.findUnique({
-                where: { id: input.quizId },
-                select: {
-                  id: true,
-                  name: true,
-                  nicknameTheme: true,
-                  allowCustomNicknames: true,
-                  anonymousMode: true,
-                  teamMode: true,
-                  teamCount: true,
-                  teamAssignment: true,
-                  teamNames: true,
-                  historyScopeId: true,
-                  _count: { select: { questions: true } },
-                },
-              })
-            : null;
-        if (input.quizId && !quiz) {
-          throw new TRPCError({ code: 'NOT_FOUND', message: 'Quiz nicht gefunden.' });
-        }
-        const startQuestionIndex = input.startQuestionIndex ?? 0;
-        if (startQuestionIndex > 0 && !quiz) {
-          throw new TRPCError({
-            code: 'BAD_REQUEST',
-            message: 'Eine Startfrage ist nur für Quiz-Sessions möglich.',
-          });
-        }
-        if (quiz && startQuestionIndex > 0 && startQuestionIndex >= quiz._count.questions) {
-          throw new TRPCError({
-            code: 'BAD_REQUEST',
-            message: 'Startfrage liegt außerhalb des Quiz.',
-          });
-        }
-        const initialCurrentQuestion = startQuestionIndex > 0 ? startQuestionIndex - 1 : null;
-
-        const legacyQaOnlySession = input.type === 'Q_AND_A';
-        const qaEnabled = legacyQaOnlySession || input.qaEnabled === true;
-        const standaloneQaSession =
-          (input.type === 'QUIZ' && !input.quizId && qaEnabled) || legacyQaOnlySession;
-        // Standalone-Q&A übernimmt die INITIAL-Defaults sofort (offen bis Sessionende).
-        // Quiz plus Q&A-Kanal bleibt UNCONFIGURED, bis der Host den Kanal einrichtet.
-        const qaConfiguredAtCreate = standaloneQaSession;
-        const qaOpen = qaConfiguredAtCreate;
-        const qaTitle = qaEnabled
-          ? input.qaTitle?.trim() ||
-            input.title?.trim() ||
-            (standaloneQaSession ? 'Fragen der Teilnehmenden' : null)
-          : null;
-        const qaModerationMode = qaEnabled
-          ? (input.qaModerationMode ?? input.moderationMode ?? true)
-          : false;
-        const quickFeedbackEnabled = input.quickFeedbackEnabled ?? false;
-        const quickFeedbackOpen = quickFeedbackEnabled;
-        const preferredChannel = standaloneQaSession
-          ? 'qa'
-          : input.quizId
-            ? 'quiz'
-            : quickFeedbackEnabled
-              ? 'quickFeedback'
-              : qaEnabled
-                ? 'qa'
-                : 'quiz';
-        const createdAt = new Date();
-        const timeZone = input.timeZone ?? 'UTC';
-        const expiresAt = computeInitialSessionExpiration({
-          createdAt,
-          now: createdAt,
-          timeZone,
-          selection: input.expiration,
-        });
-        const rollbackSafeStartedAt = new Date(
-          Math.max(createdAt.getTime(), expiresAt.getTime() - 24 * 60 * 60 * 1000),
-        );
-        const onboardingProfile = quiz
-          ? buildSessionOnboardingProfileFromQuiz(quiz)
-          : normalizeSessionOnboardingProfile({
-              ...LEGACY_SESSION_ONBOARDING_PROFILE,
-              ...input,
-            });
-        const hostCredentialMaterial = createInitialHostCredentialMaterial(createdAt);
-        await assertFreeQuizScopeAvailable(tx, quiz?.historyScopeId ?? null);
-        const createdSession = await tx.session.create({
-          data: {
-            code,
-            preset: input.preset ?? null,
-            type: input.type ?? 'QUIZ',
-            quizId: input.quizId ?? null,
-            title: standaloneQaSession ? qaTitle : null,
-            moderationMode: standaloneQaSession ? qaModerationMode : false,
-            qaEnabled,
-            qaOpen,
-            qaTitle,
-            qaModerationMode,
-            qaClosesAt: qaConfiguredAtCreate ? expiresAt : null,
-            quickFeedbackEnabled,
-            quickFeedbackOpen,
-            preferredChannel,
-            createdAt,
-            expiresAt,
-            timeZone,
-            startedAt: rollbackSafeStartedAt,
-            ...buildSessionOnboardingUpdate(onboardingProfile),
-            status: 'LOBBY',
-            currentQuestion: initialCurrentQuestion,
-            quizStarted: false,
-            questionProgress: {},
-            questionProgressComplete: true,
-            ...hostCredentialMaterial.credentialData,
-          },
-        });
-        if (quiz) {
-          const configured = await initializeSessionLearningObjectivesFromQuiz(
-            tx,
-            createdSession.id,
-            quiz.id,
-          );
-          if (configured) {
-            await tx.session.update({
-              where: { id: createdSession.id },
-              data: { learningContextConfigured: true },
-            });
-          }
-        }
-
-        if (onboardingProfile.teamMode) {
-          await ensureSessionTeams(
-            createdSession.id,
-            onboardingProfile.teamCount ?? DEFAULT_TEAM_COUNT,
-            onboardingProfile.teamNames,
-            tx,
-          );
-        }
-        if (createdSession.quizRunContract === 1 && quiz && !prepared) throw runConflict();
-        const initial = {
-          ...runProjection(createdSession),
-          ...(prepared ? { quizId: input.quizId } : {}),
-          sessionId: createdSession.id,
-          code: createdSession.code,
-          status: createdSession.status,
-          quizName: quiz?.name ?? null,
-          hostBrowserCapability: hostCredentialMaterial.browserCapability,
-          hostRecoveryCard: hostCredentialMaterial.recoveryCard,
-          createdAt: createdAt.toISOString(),
-          expiresAt: expiresAt.toISOString(),
-          timeZone,
-          sessionLifecycleRevision: 0,
-          serverNow: new Date().toISOString(),
-        };
+        if (!prepared && input.quizId) await requireFreeQuizCreation(tx);
+        const initial = await createRoom(tx, input, prepared ? 'FREE_QUIZ' : 'ROOM');
         if (prepared) await rememberFreeQuizStart(tx, prepared, initial);
         return initial;
       });
-      const issuedHostToken = await createCredentialBoundHostToken({
-        sessionCode: receipt.code,
-        credentialVersion: 1,
-      });
-      return { ...receipt, hostToken: issuedHostToken.token };
+      return issueRoomAccess(receipt);
     }),
 
   /** Stellt aus einer persistenten Browser-Capability ausschließlich ein kurzlebiges Host-Token aus. */
@@ -7377,10 +7395,11 @@ const sessionCoreRouter = router({
           });
         }
 
+        if (!upload) await requireFreeQuizCreation(tx);
         const quizId =
           'upload' in input ? (await writeFreeQuiz(tx, input.upload)).id : input.quizId;
         const quiz = await tx.quiz.findUnique({
-          where: { id: quizId },
+          where: { id: quizId, origin: 'OWN' },
           select: {
             id: true,
             historyScopeId: true,
@@ -11210,7 +11229,7 @@ const sessionCoreRouter = router({
     .input(GetLiveFreetextInputSchema)
     .output(FreetextSessionExportDTOSchema)
     .query(async ({ input }) => {
-      const run = await resultForRun(input, {});
+      const run = await resultForRun(input, { ownOnly: true });
       const session =
         run ??
         (await prisma.session.findUnique({
@@ -11454,6 +11473,10 @@ const sessionCoreRouter = router({
         participantNumber: preparedJoin.participantNumber,
         participantNickname: preparedJoin.nickname,
         kindergartenAnimalId: preparedJoin.kindergartenAnimalId,
+        ...(session.quiz?.publisherBinding && {
+          resumeAfterClose: PublisherBindingSchema.parse(session.quiz.publisherBinding).rules
+            .resumeAfterClose.participant,
+        }),
         rejoinToken: preparedJoin.rejoinCapability,
         productFeedbackClaimToken,
         teamId: assignedTeamId ?? null,
@@ -11992,7 +12015,7 @@ const sessionCoreRouter = router({
     .output(BindQuizHistoryScopeOutputSchema)
     .mutation(async ({ input }) => {
       const quiz = await prisma.quiz.findUnique({
-        where: { id: input.quizId },
+        where: { id: input.quizId, origin: 'OWN' },
         select: quizHistoryAccessQuizSelect,
       });
 

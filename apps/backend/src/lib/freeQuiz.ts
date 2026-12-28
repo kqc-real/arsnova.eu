@@ -5,6 +5,7 @@ import {
   NUMERIC_DEFAULT_UNIT_FAMILY,
   SHORT_TEXT_DEFAULT_EVALUATION_KIND,
   type QuizUploadInputSchema,
+  type PublisherBinding,
   SHORT_TEXT_DEFAULT_EVALUATION_MODE,
   SHORT_TEXT_DEFAULT_TOLERANCE_LEVEL,
   createLegacyQuizHistoryAccessProof,
@@ -231,6 +232,7 @@ export async function writeQuizSnapshot(
   tx: Prisma.TransactionClient,
   input: Upload,
   legacyHistoryScopeId?: string,
+  publisherBinding?: PublisherBinding,
 ) {
   const historyScopeId = input.historyScopeId ?? null;
   const questionsWithServerIds = input.questions.map((question) => ({
@@ -244,6 +246,7 @@ export async function writeQuizSnapshot(
   );
   const createdQuiz = await tx.quiz.create({
     data: {
+      ...(publisherBinding && { origin: 'PUBLISHER', publisherBinding }),
       sourceQuizId: input.sourceQuizId ?? null,
       historyScopeId,
       ...(legacyHistoryScopeId ? { legacyHistoryScopeId } : {}),

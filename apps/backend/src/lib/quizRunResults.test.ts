@@ -278,6 +278,14 @@ describe('Ergebnisstand und Wertung', () => {
     });
     await expect(resultForRun(input, { currentOnly: true })).rejects.toMatchObject(forbidden);
   });
+  it('erlaubt für Verlagskopien nur die laufende Anzeige und keinen eigenen Export', async () => {
+    const publisher = { ...run, origin: 'PUBLISHER', endedAt: null, participants: [member] };
+    db.quizRun.findFirst.mockResolvedValue(publisher);
+    expect(await resultForRun(input)).toMatchObject({ status: 'ACTIVE' });
+    await expect(resultForRun(input, { ownOnly: true })).rejects.toMatchObject(forbidden);
+    db.quizRun.findFirst.mockResolvedValue({ ...publisher, endedAt: now });
+    await expect(resultForRun(input)).rejects.toMatchObject(forbidden);
+  });
   it('liest bei laufendem Quiz den Raumstand ohne Stimmen, Feedback oder Bonuscodes', async () => {
     db.quizRun.findFirst.mockResolvedValue({ ...run, endedAt: null, participants: [member] });
     expect(await resultForRun(input)).toMatchObject({

@@ -187,6 +187,7 @@ import {
   getOrCreateJoinIdempotencyKey,
   getParticipantCapability,
   storeParticipantCapability,
+  participantStorage,
   readParticipantAnimalId,
   storeParticipantAnimalId,
 } from '../../../core/participant-session-access';
@@ -1073,7 +1074,7 @@ export class SessionVoteComponent implements OnInit, OnDestroy {
         } else if (join.timerAccommodation) {
           this.applyTimerAccommodation(join.timerAccommodation, { restartCountdown: false });
         }
-        storeParticipantCapability(this.code, join.rejoinToken);
+        storeParticipantCapability(this.code, join.rejoinToken, join.resumeAfterClose);
         storeParticipantAnimalId(this.code, join.kindergartenAnimalId);
         this.playerAnimalId.set(join.kindergartenAnimalId);
         clearJoinIdempotencyKey(this.code);
@@ -2341,7 +2342,9 @@ export class SessionVoteComponent implements OnInit, OnDestroy {
     }
 
     const participantId =
-      this.participantId() || localStorage.getItem(`${PARTICIPANT_STORAGE_KEY}-${this.code}`) || '';
+      this.participantId() ||
+      participantStorage(this.code).getItem(`${PARTICIPANT_STORAGE_KEY}-${this.code}`) ||
+      '';
     if (!participantId) {
       return null;
     }
@@ -4147,7 +4150,9 @@ export class SessionVoteComponent implements OnInit, OnDestroy {
 
     if (typeof localStorage !== 'undefined') {
       this.participantId.set(this.readStoredParticipantId());
-      this.playerNickname.set(localStorage.getItem(`${NICKNAME_STORAGE_KEY}-${this.code}`) ?? null);
+      this.playerNickname.set(
+        participantStorage(this.code).getItem(`${NICKNAME_STORAGE_KEY}-${this.code}`) ?? null,
+      );
       this.playerAnimalId.set(readParticipantAnimalId(this.code));
       this.liveScorePreviewVisible.set(
         localStorage.getItem(LIVE_SCORE_PREVIEW_STORAGE_KEY) !== 'false',
@@ -5880,12 +5885,13 @@ export class SessionVoteComponent implements OnInit, OnDestroy {
     if (typeof localStorage === 'undefined' || !this.code) {
       return '';
     }
-    const raw = localStorage.getItem(`${PARTICIPANT_STORAGE_KEY}-${this.code}`) ?? '';
+    const raw =
+      participantStorage(this.code).getItem(`${PARTICIPANT_STORAGE_KEY}-${this.code}`) ?? '';
     if (isParticipantUuid(raw)) {
       return raw;
     }
     if (raw) {
-      localStorage.removeItem(`${PARTICIPANT_STORAGE_KEY}-${this.code}`);
+      participantStorage(this.code).removeItem(`${PARTICIPANT_STORAGE_KEY}-${this.code}`);
     }
     return '';
   }
@@ -5898,9 +5904,9 @@ export class SessionVoteComponent implements OnInit, OnDestroy {
     if (typeof localStorage === 'undefined' || !this.code) {
       return;
     }
-    localStorage.setItem(`${PARTICIPANT_STORAGE_KEY}-${this.code}`, participantId);
+    participantStorage(this.code).setItem(`${PARTICIPANT_STORAGE_KEY}-${this.code}`, participantId);
     if (nickname) {
-      localStorage.setItem(`${NICKNAME_STORAGE_KEY}-${this.code}`, nickname);
+      participantStorage(this.code).setItem(`${NICKNAME_STORAGE_KEY}-${this.code}`, nickname);
     }
     refreshTrpcWsBinding();
   }

@@ -31,7 +31,7 @@ $$;
 CREATE OR REPLACE FUNCTION phase0a_quiz_visible(qid text) RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER
  SET search_path = pg_catalog, public AS $$
  SELECT public.phase0a_maintenance() OR (public.phase0a_ready() AND NOT EXISTS (
-   SELECT FROM public."QuizRun" r WHERE r."quizId"=qid AND r.origin='OWN'
+   SELECT FROM public."QuizRun" r WHERE r."quizId"=qid
      AND NOT public.phase0a_visible(r."sessionId")))
 $$;
 ALTER TABLE "Session" ENABLE ROW LEVEL SECURITY;

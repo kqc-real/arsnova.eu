@@ -4503,6 +4503,7 @@ export type SessionInfoDTO = z.infer<typeof SessionInfoDTOSchema>;
 
 /** Output: Nach Join (Session-Info + eigene Participant-ID für vote.submit). */
 export const JoinSessionOutputSchema = SessionInfoDTOSchema.extend({
+  resumeAfterClose: z.boolean().optional(),
   participantId: z.uuid(),
   participantNumber: z.number().int().positive(),
   participantNickname: z.string().min(1).max(30),

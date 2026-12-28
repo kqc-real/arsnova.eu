@@ -72,8 +72,9 @@ function profileFor(key) {
   });
 }
 
-async function startPublisher(key, imageId, snapshot) {
+async function startPublisher(key, imageId, snapshot, runs = false) {
   const profile = profileFor(key);
+  const database = runs ? 'phase0a' : 'postgres';
   const network = prefix + '-' + key + (snapshot ? '-restore' : '');
   docker(['network', 'create', network]);
   networks.push(network);
@@ -81,7 +82,9 @@ async function startPublisher(key, imageId, snapshot) {
     redisSecret = secret();
   const db = network + '-db',
     redis = network + '-redis';
-  start(network, db, [], { POSTGRES_PASSWORD: pgSecret }, ['postgres:16-alpine']);
+  start(network, db, [], { POSTGRES_PASSWORD: pgSecret, POSTGRES_DB: database }, [
+    'postgres:16-alpine',
+  ]);
   start(network, redis, [], { REDIS_PASSWORD: redisSecret }, [
     'redis:7.4-alpine',
     'sh',
@@ -90,7 +93,7 @@ async function startPublisher(key, imageId, snapshot) {
   ]);
   const env = {
     ADMIN_SECRET: secret(),
-    DATABASE_URL: 'postgresql://postgres:' + pgSecret + '@' + db + ':5432/postgres',
+    DATABASE_URL: 'postgresql://postgres:' + pgSecret + '@' + db + ':5432/' + database,
     REDIS_URL: 'redis://:' + redisSecret + '@' + redis + ':6379',
     CAPABILITY_ENVELOPE_KEY_BASE64: randomBytes(32).toString('base64'),
     YJS_SHARE_TOKEN_SECRET: secret(),
@@ -111,9 +114,53 @@ async function startPublisher(key, imageId, snapshot) {
   // Ausschließlich synthetische Daten. Sicherung im Arbeitsspeicher belassen.
   function sql(input) {
     return docker(
-      ['exec', '-i', db, 'psql', '-X', '-qAt', '-v', 'ON_ERROR_STOP=1', '-U', 'postgres'],
+      [
+        'exec',
+        '-i',
+        db,
+        'psql',
+        '-X',
+        '-qAt',
+        '-v',
+        'ON_ERROR_STOP=1',
+        '-U',
+        'postgres',
+        '-d',
+        database,
+      ],
       { input },
     );
+  }
+  if (runs) {
+    // Dieselbe Testrolle, Zeilensicht und Replikatfreigabe wie in 0a.4.
+    docker(
+      [
+        'run',
+        '--rm',
+        '--pull=never',
+        '--network',
+        network,
+        '--entrypoint',
+        '/app/node_modules/.bin/prisma',
+        '-e',
+        'DATABASE_URL',
+        imageId,
+        'migrate',
+        'deploy',
+      ],
+      { env: { DATABASE_URL: env.DATABASE_URL } },
+    );
+    const pw = secret();
+    sql(
+      readFileSync(new URL('../phase-0a/isolated.sql', import.meta.url), 'utf8') +
+        "\nALTER ROLE phase0a_app PASSWORD '" +
+        pw +
+        '\'; UPDATE "QuizRunControl" SET enabled=true WHERE id=1;',
+    );
+    env.DATABASE_URL = 'postgresql://phase0a_app:' + pw + '@' + db + ':5432/phase0a';
+    env.INSTANCE_CREATE_SECRET = secret();
+    env.RATE_LIMIT_SESSION_CREATE_PER_HOUR = '60';
+    env.NODE_ENV = 'test';
   }
   if (snapshot) sql(snapshot + '\n');
   async function restore() {
@@ -131,11 +178,18 @@ async function startPublisher(key, imageId, snapshot) {
     return startPublisher(key, imageId, dump);
   }
   const apps = [];
-  for (let i = 0; i < (key === 'a' ? 2 : 1); i++) {
+  for (let i = 0; i < (runs || key === 'a' ? 2 : 1); i++) {
     const name = network + '-app-' + i;
     const options = ['--publish', '127.0.0.1::3000', '--network-alias', profile.domain];
-    if (i) options.push('--entrypoint', 'node');
-    start(network, name, options, env, i ? [imageId, 'apps/backend/dist/index.js'] : [imageId]);
+    if (runs) env.PHASE0A_REPLICA = String(i + 1);
+    if (runs || i) options.push('--entrypoint', 'node');
+    start(
+      network,
+      name,
+      options,
+      env,
+      runs || i ? [imageId, 'apps/backend/dist/index.js'] : [imageId],
+    );
     const running = docker(['inspect', '--format', '{{.Image}}', name]);
     assert.equal(running, imageId);
     const origin = 'http://' + docker(['port', name, '3000/tcp']);
@@ -158,7 +212,7 @@ async function startPublisher(key, imageId, snapshot) {
     }
     const html = await fetch(origin + '/de/publisher/login').then((r) => r.text());
     assert.ok(html.includes('content="https://' + profile.domain + '"'));
-    function client(token) {
+    function client(token, headers = {}) {
       return createTRPCProxyClient({
         links: [
           httpLink({
@@ -169,7 +223,7 @@ async function startPublisher(key, imageId, snapshot) {
                 assert.equal(response.headers.get('cache-control'), 'private, no-store');
               return response;
             },
-            headers: () => (token ? { [PUBLISHER_TOKEN_HEADER]: token } : {}),
+            headers: () => ({ ...headers, ...(token && { [PUBLISHER_TOKEN_HEADER]: token }) }),
           }),
         ],
       });
@@ -240,10 +294,11 @@ async function startPublisher(key, imageId, snapshot) {
     restore,
     sql,
     adminSecret: env.ADMIN_SECRET,
+    gate: env.INSTANCE_CREATE_SECRET,
   };
 }
 
-export async function withPublishers(test) {
+export async function withPublishers(test, { runs = false } = {}) {
   const imageId = docker(['image', 'inspect', '--format', '{{.Id}}', image]);
   assert.match(imageId, /^sha256:[a-f0-9]{64}$/);
   if (process.env.PUBLISHER_TEST_METADATA) {
@@ -258,13 +313,31 @@ export async function withPublishers(test) {
     imageId,
   );
   try {
-    const a = await startPublisher('a', imageId);
-    const b = await startPublisher('b', imageId);
-    await test(a, b, () => docker(['stop', a.redis]));
+    const a = await startPublisher('a', imageId, undefined, runs);
+    const b = await startPublisher('b', imageId, undefined, runs);
+    // Die Testfreigabe verlangt zwei sichtbare Datenbankverbindungen.
+    // Auch beim Test des anderen Verlags beide Pools aktiv halten.
+    const pulse = () =>
+      Promise.all([...a.apps, ...b.apps].map((app) => app.api().presentation.query()));
+    if (runs) await pulse();
+    const heartbeat = runs
+      ? setInterval(
+          () =>
+            void pulse().catch(() => {
+              process.exitCode = 1;
+            }),
+          2000,
+        )
+      : undefined;
+    try {
+      await test(a, b, () => docker(['stop', a.redis]));
+    } finally {
+      clearInterval(heartbeat);
+    }
   } catch (error) {
     // tRPC-Fehler können HTTP-Metadaten enthalten. Nur den Fehlercode übernehmen.
     if (error?.name !== 'TRPCClientError') throw error;
-    console.error('Laboraufruf fehlgeschlagen: ' + (error.data?.code ?? 'Transport'));
+    console.error('Laboraufruf fehlgeschlagen', error.data?.path, error.data?.code ?? 'Transport');
     process.exitCode = 1;
   } finally {
     const failures = [];

@@ -198,6 +198,122 @@
         <source>Endgültig löschen</source>
         <target>Eliminar definitivamente</target>
       </trans-unit>
+      <trans-unit id="lesson.changed" datatype="html">
+        <source>Die Freigabe hat sich geändert. Öffne die Vorschau erneut und prüfe deine Auswahl.</source>
+        <target>El acceso ha cambiado. Vuelve a abrir la vista previa y revisa la selección.</target>
+      </trans-unit>
+      <trans-unit id="lesson.denied" datatype="html">
+        <source>Vorschau nicht verfügbar. Prüfe deinen Zugang und versuche es erneut.</source>
+        <target>Vista previa no disponible. Revisa tu acceso e inténtalo de nuevo.</target>
+      </trans-unit>
+      <trans-unit id="lesson.removed" datatype="html">
+        <source>Entfallene Fragen wurden entfernt.</source>
+        <target>Se han retirado las preguntas que ya no están disponibles.</target>
+      </trans-unit>
+      <trans-unit id="lesson.goals" datatype="html">
+        <source>Lernziele oder ihre Zuordnungen haben sich geändert.</source>
+        <target>Han cambiado los objetivos de aprendizaje o sus preguntas asociadas.</target>
+      </trans-unit>
+      <trans-unit id="lesson.rights" datatype="html">
+        <source>Nicht mehr erlaubte Änderungen wurden zurückgesetzt.</source>
+        <target>Se han descartado los cambios que ya no se permiten.</target>
+      </trans-unit>
+      <trans-unit id="lesson.confirm" datatype="html">
+        <source>Prüfe die neue Fassung und bestätige den Start erneut.</source>
+        <target>Revisa la nueva versión y vuelve a confirmar el inicio.</target>
+      </trans-unit>
+      <trans-unit id="lesson.review" datatype="html">
+        <source>Prüfe die Fragen für deine Klasse.</source>
+        <target>Revisa las preguntas para tu clase.</target>
+      </trans-unit>
+      <trans-unit id="lesson.moved" datatype="html">
+        <source>Neue Position</source>
+        <target>Nueva posición</target>
+      </trans-unit>
+      <trans-unit id="lesson.limit" datatype="html">
+        <source>Zu viele Versuche. Bitte warte und versuche es später erneut.</source>
+        <target>Demasiados intentos. Espera y vuelve a intentarlo más tarde.</target>
+      </trans-unit>
+      <trans-unit id="lesson.uncertain" datatype="html">
+        <source>Der Start ist unbestätigt. Wiederhole denselben Versuch, um die Klasse wiederzufinden.</source>
+        <target>No se ha confirmado el inicio. Repite el mismo intento para recuperar tu clase.</target>
+      </trans-unit>
+      <trans-unit id="lesson.available" datatype="html">
+        <source>Der Buchlink ist freigegeben. Öffne die Vorschau für deine Klasse.</source>
+        <target>El enlace del libro está activo. Abre la vista previa para tu clase.</target>
+      </trans-unit>
+      <trans-unit id="lesson.retry" datatype="html">
+        <source>Start wiederholen</source>
+        <target>Reintentar el inicio</target>
+      </trans-unit>
+      <trans-unit id="lesson.dismiss" datatype="html">
+        <source>Versuch verwerfen</source>
+        <target>Descartar intento</target>
+      </trans-unit>
+      <trans-unit id="lesson.include" datatype="html">
+        <source>Frage verwenden</source>
+        <target>Usar pregunta</target>
+      </trans-unit>
+      <trans-unit id="lesson.up" datatype="html">
+        <source>Nach oben</source>
+        <target>Subir</target>
+      </trans-unit>
+      <trans-unit id="lesson.down" datatype="html">
+        <source>Nach unten</source>
+        <target>Bajar</target>
+      </trans-unit>
+      <trans-unit id="lesson.timer" datatype="html">
+        <source>Zeit pro Frage</source>
+        <target>Tiempo por pregunta</target>
+      </trans-unit>
+      <trans-unit id="lesson.default" datatype="html">
+        <source>Wie veröffentlicht</source>
+        <target>Según la publicación</target>
+      </trans-unit>
+      <trans-unit id="lesson.unlimited" datatype="html">
+        <source>Ohne Zeitlimit</source>
+        <target>Sin límite de tiempo</target>
+      </trans-unit>
+      <trans-unit id="lesson.presentation" datatype="html">
+        <source>Präsentation</source>
+        <target>Presentación</target>
+      </trans-unit>
+      <trans-unit id="lesson.serious" datatype="html">
+        <source>Seriös</source>
+        <target>Serio</target>
+      </trans-unit>
+      <trans-unit id="lesson.playful" datatype="html">
+        <source>Spielerisch</source>
+        <target>Lúdico</target>
+      </trans-unit>
+      <trans-unit id="lesson.empty" datatype="html">
+        <source>Wähle mindestens eine Frage.</source>
+        <target>Selecciona al menos una pregunta.</target>
+      </trans-unit>
+      <trans-unit id="lesson.omitted" datatype="html">
+        <source>Lernziele ohne alle zugehörigen Fragen entfallen.</source>
+        <target>Se omiten los objetivos si falta alguna pregunta asociada.</target>
+      </trans-unit>
+      <trans-unit id="lesson.start" datatype="html">
+        <source>Klasse starten</source>
+        <target>Iniciar clase</target>
+      </trans-unit>
+      <trans-unit id="lesson.cancel" datatype="html">
+        <source>Abbrechen</source>
+        <target>Cancelar</target>
+      </trans-unit>
+      <trans-unit id="lesson.token" datatype="html">
+        <source>Quiztoken</source>
+        <target>Token del cuestionario</target>
+      </trans-unit>
+      <trans-unit id="lesson.password" datatype="html">
+        <source>Quizpasswort</source>
+        <target>Contraseña del cuestionario</target>
+      </trans-unit>
+      <trans-unit id="lesson.preview" datatype="html">
+        <source>Vorschau öffnen</source>
+        <target>Abrir vista previa</target>
+      </trans-unit>
       <trans-unit id="book.wait" datatype="html">
         <source>Der Buchlink ist freigegeben. Der Unterrichtsstart ist noch nicht verfügbar.</source>
         <target>El enlace del libro está activo. El inicio de la clase aún no está disponible.</target>

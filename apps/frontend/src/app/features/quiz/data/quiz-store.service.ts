@@ -1,3 +1,4 @@
+import { liveObjectiveReferences } from '@arsnova/shared-types';
 import {
   Injectable,
   InjectionToken,
@@ -7113,13 +7114,7 @@ export function prepareLiveQuizUpload(
   const activeQuestionIds = new Set(activeQuestions.map((question) => question.id));
 
   const uploadObjectives = sourceBundle?.objectives.filter((objective) => {
-    const scopedIds =
-      objective.scope.kind === 'question-set' ? objective.scope.sourceQuestionIds : [];
-    const derivationIds =
-      objective.origin.kind === 'model-derived'
-        ? objective.origin.derivedFromSourceQuestionIds
-        : [];
-    const refs = [...scopedIds, ...derivationIds];
+    const refs = liveObjectiveReferences(objective);
     if (refs.some((id) => !byId.has(id)) && objective.confirmation.state !== 'needs-review')
       throw invalid();
     return refs.every((id) => activeQuestionIds.has(id));

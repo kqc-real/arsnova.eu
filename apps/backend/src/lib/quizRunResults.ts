@@ -22,7 +22,7 @@ export function checkRunWindow(
   now = new Date(),
 ) {
   if (
-    run.origin !== 'OWN' ||
+    (run.origin !== 'OWN' && !(run.origin === 'PUBLISHER' && run.endedAt === null)) ||
     run.pacingMode !== 'SYNC' ||
     run.feedbackMode !== 'HOST' ||
     (run.endedAt && getPostProcessingEndsAt(run.endedAt) <= now)
@@ -161,6 +161,7 @@ export async function resultForRun(
     feedback?: boolean;
     currentOnly?: boolean;
     finished?: boolean;
+    ownOnly?: boolean;
   } = {},
 ) {
   if (!(await requiresRun(input))) return null;
@@ -202,6 +203,7 @@ export async function resultForRun(
       });
       if (
         !run ||
+        (options.ownOnly && run.origin !== 'OWN') ||
         (options.finished && !run.endedAt) ||
         ((!run.endedAt || options.currentOnly) && run.session.quizRunId !== run.id)
       )
