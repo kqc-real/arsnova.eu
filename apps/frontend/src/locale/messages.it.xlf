@@ -2,6 +2,206 @@
 <xliff version="1.2" xmlns="urn:oasis:names:tc:xliff:document:1.2">
   <file source-language="de" target-language="it" datatype="plaintext" original="ng2.template">
     <body>
+      <trans-unit id="book.deleted" datatype="html">
+        <source>Quiz gelöscht. Die Adresse bleibt dauerhaft gesperrt.</source>
+        <target>Quiz eliminato. L’indirizzo è bloccato definitivamente.</target>
+      </trans-unit>
+      <trans-unit id="book.saved" datatype="html">
+        <source>Änderung bestätigt. Du siehst den aktuellen Stand.</source>
+        <target>Modifica confermata. È visualizzato lo stato attuale.</target>
+      </trans-unit>
+      <trans-unit id="book.conflict" datatype="html">
+        <source>Der Stand hat sich geändert. Lade die Daten neu und prüfe sie vor der Freigabe.</source>
+        <target>I dati sono cambiati. Ricaricali e verificali prima di confermare.</target>
+      </trans-unit>
+      <trans-unit id="book.unknown" datatype="html">
+        <source>Die Veröffentlichung wurde nicht bestätigt. Wiederhole denselben Auftrag oder prüfe den Verlauf.</source>
+        <target>Pubblicazione non confermata. Ripeti la stessa richiesta o controlla la cronologia.</target>
+      </trans-unit>
+      <trans-unit id="book.failed" datatype="html">
+        <source>Der aktuelle Stand ist unklar. Lade die Daten neu.</source>
+        <target>Stato attuale sconosciuto. Ricarica i dati.</target>
+      </trans-unit>
+      <trans-unit id="book.confirmAgain" datatype="html">
+        <source>Diese frühere Fassung erneut veröffentlichen? Entwurf und Startschutz bleiben unverändert.</source>
+        <target>Ripubblicare questa versione precedente? La bozza e la protezione di avvio resteranno invariate.</target>
+      </trans-unit>
+      <trans-unit id="book.confirmDelete" datatype="html">
+        <source>Entwurf und alle Veröffentlichungen endgültig löschen? Gedruckte Links werden dauerhaft unbrauchbar.</source>
+        <target>Eliminare definitivamente la bozza e tutte le pubblicazioni? I link stampati non funzioneranno più.</target>
+      </trans-unit>
+      <trans-unit id="book.invalid" datatype="html">
+        <source>Prüfe Länge und Zeichen des Startschutzes.</source>
+        <target>Verifica la lunghezza e i caratteri del codice di avvio.</target>
+      </trans-unit>
+      <trans-unit id="book.copied" datatype="html">
+        <source>Adresse kopiert.</source>
+        <target>Indirizzo copiato.</target>
+      </trans-unit>
+      <trans-unit id="book.manual" datatype="html">
+        <source>Markiere und kopiere die angezeigte Adresse.</source>
+        <target>Seleziona e copia l’indirizzo visualizzato.</target>
+      </trans-unit>
+      <trans-unit id="book.refresh" datatype="html">
+        <source>Stand laden</source>
+        <target>Aggiorna stato</target>
+      </trans-unit>
+      <trans-unit id="book.title" datatype="html">
+        <source>Veröffentlichung und Buchlink</source>
+        <target>Pubblicazione e link del libro</target>
+      </trans-unit>
+      <trans-unit id="book.retry" datatype="html">
+        <source>Auftrag wiederholen</source>
+        <target>Ripeti richiesta</target>
+      </trans-unit>
+      <trans-unit id="book.draft" datatype="html">
+        <source>Gespeicherter Entwurf</source>
+        <target>Bozza salvata</target>
+      </trans-unit>
+      <trans-unit id="book.archived" datatype="html">
+        <source>Archiviert. Der Link bleibt bis zur erneuten Freigabe gesperrt.</source>
+        <target>Archiviato. Il link rimane bloccato fino alla riattivazione.</target>
+      </trans-unit>
+      <trans-unit id="book.publish" datatype="html">
+        <source>Entwurf veröffentlichen</source>
+        <target>Pubblica bozza</target>
+      </trans-unit>
+      <trans-unit id="book.link" datatype="html">
+        <source>Buchlink</source>
+        <target>Link del libro</target>
+      </trans-unit>
+      <trans-unit id="book.copy" datatype="html">
+        <source>Adresse kopieren</source>
+        <target>Copia indirizzo</target>
+      </trans-unit>
+      <trans-unit id="book.print" datatype="html">
+        <source>QR-Code drucken</source>
+        <target>Stampa codice QR</target>
+      </trans-unit>
+      <trans-unit id="book.enabled" datatype="html">
+        <source>Link freigegeben</source>
+        <target>Link attivo</target>
+      </trans-unit>
+      <trans-unit id="book.blocked" datatype="html">
+        <source>Link gesperrt</source>
+        <target>Link bloccato</target>
+      </trans-unit>
+      <trans-unit id="book.policy" datatype="html">
+        <source>Richtlinie</source>
+        <target>Regole</target>
+      </trans-unit>
+      <trans-unit id="book.setup" datatype="html">
+        <source>Vor der Freigabe den Startschutz einrichten.</source>
+        <target>Configura la protezione di avvio prima di attivare il link.</target>
+      </trans-unit>
+      <trans-unit id="book.block" datatype="html">
+        <source>Link sperren</source>
+        <target>Blocca link</target>
+      </trans-unit>
+      <trans-unit id="book.enable" datatype="html">
+        <source>Link freigeben</source>
+        <target>Attiva link</target>
+      </trans-unit>
+      <trans-unit id="book.rules" datatype="html">
+        <source>Startschutz und Anpassungen</source>
+        <target>Protezione di avvio e impostazioni</target>
+      </trans-unit>
+      <trans-unit id="book.open" datatype="html">
+        <source>Dieses Profil erlaubt den offenen Start.</source>
+        <target>Questo profilo consente l’avvio libero.</target>
+      </trans-unit>
+      <trans-unit id="book.token" datatype="html">
+        <source>Neues Quiztoken</source>
+        <target>Nuovo token del quiz</target>
+      </trans-unit>
+      <trans-unit id="book.password" datatype="html">
+        <source>Neues Quizpasswort</source>
+        <target>Nuova password del quiz</target>
+      </trans-unit>
+      <trans-unit id="book.tokenHelp" datatype="html">
+        <source>32 bis 128 Zeichen aus A–Z, a–z, 0–9, Bindestrich und Unterstrich.</source>
+        <target>Da 32 a 128 caratteri tra A–Z, a–z, 0–9, trattino e trattino basso.</target>
+      </trans-unit>
+      <trans-unit id="book.passwordHelp" datatype="html">
+        <source>Mindestens 12 Zeichen.</source>
+        <target>Almeno 12 caratteri.</target>
+      </trans-unit>
+      <trans-unit id="book.keep" datatype="html">
+        <source>Leer lassen, um den bisherigen Schutz zu behalten.</source>
+        <target>Lascia vuoto per mantenere la protezione attuale.</target>
+      </trans-unit>
+      <trans-unit id="book.permit" datatype="html">
+        <source>Lehrkräfte dürfen ändern</source>
+        <target>I docenti possono modificare</target>
+      </trans-unit>
+      <trans-unit id="book.selection" datatype="html">
+        <source>Fragenauswahl</source>
+        <target>Selezione delle domande</target>
+      </trans-unit>
+      <trans-unit id="book.order" datatype="html">
+        <source>Reihenfolge</source>
+        <target>Ordine</target>
+      </trans-unit>
+      <trans-unit id="book.timer" datatype="html">
+        <source>Zeitvorgaben</source>
+        <target>Limiti di tempo</target>
+      </trans-unit>
+      <trans-unit id="book.presentation" datatype="html">
+        <source>Präsentation</source>
+        <target>Presentazione</target>
+      </trans-unit>
+      <trans-unit id="book.save" datatype="html">
+        <source>Regeln speichern</source>
+        <target>Salva regole</target>
+      </trans-unit>
+      <trans-unit id="book.revoke" datatype="html">
+        <source>Zugang widerrufen und Link sperren</source>
+        <target>Revoca accesso e blocca link</target>
+      </trans-unit>
+      <trans-unit id="book.history" datatype="html">
+        <source>Verlauf</source>
+        <target>Cronologia</target>
+      </trans-unit>
+      <trans-unit id="book.version" datatype="html">
+        <source>Fassung</source>
+        <target>Versione</target>
+      </trans-unit>
+      <trans-unit id="book.current" datatype="html">
+        <source>Aktuell veröffentlicht</source>
+        <target>Versione pubblicata attuale</target>
+      </trans-unit>
+      <trans-unit id="book.source" datatype="html">
+        <source>Übernommen aus Fassung</source>
+        <target>Basata sulla versione</target>
+      </trans-unit>
+      <trans-unit id="book.again" datatype="html">
+        <source>Erneut veröffentlichen</source>
+        <target>Ripubblica</target>
+      </trans-unit>
+      <trans-unit id="book.none" datatype="html">
+        <source>Erst nach der Veröffentlichung kannst du die Adresse drucken. Gib den Link anschließend separat frei.</source>
+        <target>Puoi stampare l’indirizzo dopo la pubblicazione. Attiva poi il link separatamente.</target>
+      </trans-unit>
+      <trans-unit id="book.restore" datatype="html">
+        <source>Aus Archiv holen</source>
+        <target>Ripristina dall’archivio</target>
+      </trans-unit>
+      <trans-unit id="book.archive" datatype="html">
+        <source>Archivieren</source>
+        <target>Archivia</target>
+      </trans-unit>
+      <trans-unit id="book.delete" datatype="html">
+        <source>Endgültig löschen</source>
+        <target>Elimina definitivamente</target>
+      </trans-unit>
+      <trans-unit id="book.wait" datatype="html">
+        <source>Der Buchlink ist freigegeben. Der Unterrichtsstart ist noch nicht verfügbar.</source>
+        <target>Il link del libro è attivo. L’avvio della lezione non è ancora disponibile.</target>
+      </trans-unit>
+      <trans-unit id="book.unavailable" datatype="html">
+        <source>Dieser Buchlink ist nicht verfügbar.</source>
+        <target>Questo link del libro non è disponibile.</target>
+      </trans-unit>
       <trans-unit id="publisher.adminEntry" datatype="html">
         <source>Zur Redaktion</source>
         <target>Vai alla redazione</target>

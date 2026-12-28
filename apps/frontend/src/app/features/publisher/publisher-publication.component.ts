@@ -1,0 +1,312 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  ElementRef,
+  Injector,
+  LOCALE_ID,
+  afterNextRender,
+  inject,
+  signal,
+  viewChild,
+} from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, RouterLink } from '@angular/router';
+import { MatButtonModule } from '@angular/material/button';
+import { MatCheckboxModule } from '@angular/material/checkbox';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
+import qrcode from 'qrcode-generator';
+import {
+  PublisherLaunchPolicySchema,
+  type PublisherAction,
+  type PublisherLaunchPolicy,
+  type PublisherPublications,
+  type PublisherPublishQuiz,
+  type PublisherRepublishVersion,
+} from '@arsnova/shared-types';
+import { trpc } from '../../core/trpc.client';
+import { generateUuid } from '../quiz/data/quiz-store.service';
+import { codeOf, PublisherQuizWorkspaceFacade, revoked } from './publisher-workspace';
+import { focusVisible } from './publisher-workspace.component';
+
+type Order = PublisherPublishQuiz | PublisherRepublishVersion;
+type Options = ReturnType<PublisherQuizWorkspaceFacade['options']>;
+type State = PublisherPublications;
+
+@Component({
+  selector: 'app-publisher-publication',
+  imports: [RouterLink, MatButtonModule, MatCheckboxModule, MatFormFieldModule, MatInputModule],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  styleUrls: ['./publisher-workspace.component.scss', './publisher-publication.component.scss'],
+  templateUrl: './publisher-publication.component.html',
+})
+export class PublisherPublicationComponent {
+  private readonly session = inject(PublisherQuizWorkspaceFacade);
+  private readonly scope = this.session.scope()!;
+  private readonly injector = inject(Injector);
+  private readonly destroy = inject(DestroyRef);
+  private readonly heading = viewChild.required<ElementRef<HTMLElement>>('heading');
+  private readonly alert = viewChild<ElementRef<HTMLElement>>('alert');
+  private readonly date = new Intl.DateTimeFormat(inject(LOCALE_ID), {
+    dateStyle: 'medium',
+    timeStyle: 'medium',
+  });
+  private controller?: AbortController;
+  private quizId = '';
+  readonly data = signal<State | null>(null);
+  readonly busy = signal(false);
+  readonly error = signal('');
+  readonly info = signal('');
+  readonly retry = signal<Order | null>(null);
+  readonly deleted = signal(false);
+  readonly printReady = signal(false);
+  sourceNumber(row: State, id: string) {
+    return row.history.find((v) => v.id === id)?.number;
+  }
+  readonly qr = signal('');
+  readonly can = (action: PublisherAction) => this.scope.workspace.actions.includes(action);
+
+  constructor() {
+    this.destroy.onDestroy(() => this.controller?.abort());
+    inject(ActivatedRoute)
+      .paramMap.pipe(takeUntilDestroyed())
+      .subscribe((params) => {
+        this.controller?.abort();
+        this.quizId = params.get('id') ?? '';
+        this.busy.set(false);
+        this.deleted.set(false);
+        this.data.set(null);
+        this.qr.set('');
+        void this.refresh();
+      });
+  }
+  time(iso: string) {
+    return this.date.format(new Date(iso));
+  }
+  private focus(target?: HTMLElement) {
+    afterNextRender(
+      () => {
+        if (!this.destroy.destroyed)
+          focusVisible(target ?? this.alert()?.nativeElement ?? this.heading().nativeElement);
+      },
+      { injector: this.injector },
+    );
+  }
+  private valid(state: State, action: PublisherAction) {
+    return (
+      !this.busy() &&
+      this.data() === state &&
+      this.session.scope() === this.scope &&
+      this.can(action)
+    );
+  }
+  private current(row: State) {
+    return {
+      workspaceId: row.workspaceId,
+      quizId: row.quizId,
+      expectedRevision: row.revision,
+      expectedPublishedVersionId: row.publishedVersionId,
+    };
+  }
+  private policy(row: State) {
+    return {
+      workspaceId: row.workspaceId,
+      quizId: row.quizId,
+      expectedProfileVersion: row.profileVersion,
+      expectedPolicyRevision: row.policyRevision,
+    };
+  }
+  private async run(task?: (opt: Options) => Promise<unknown>, order?: Order, remove = false) {
+    if (this.busy() || this.session.scope() !== this.scope) return;
+    const controller = (this.controller = new AbortController());
+    const target = { workspaceId: this.scope.workspace.workspaceId, quizId: this.quizId };
+    this.error.set('');
+    this.info.set('');
+    this.busy.set(true);
+    this.retry.set(null);
+    this.focus();
+    try {
+      const options = this.session.options(this.scope, controller.signal);
+      if (task) {
+        await task(options);
+        this.session.check(this.scope, options.signal);
+        if (remove) {
+          this.data.set(null);
+          this.qr.set('');
+          this.deleted.set(true);
+          this.info.set(
+            $localize`:@@book.deleted:Quiz gelöscht. Die Adresse bleibt dauerhaft gesperrt.`,
+          );
+          return;
+        }
+      }
+      const row = await trpc.publisher.listPublications.query(target, options);
+      this.session.check(this.scope, options.signal);
+      if (
+        row.quizId !== target.quizId ||
+        row.workspaceId !== target.workspaceId ||
+        row.profileVersion !== this.scope.profile.version
+      ) {
+        this.session.deny(this.scope);
+        return;
+      }
+      this.qr.set('');
+      this.printReady.set(false);
+      if (row.address) {
+        const code = qrcode(0, 'Q');
+        code.addData(row.address);
+        code.make();
+        this.qr.set(code.createDataURL(10, 40));
+      }
+      this.data.set(row);
+      if (task)
+        this.info.set($localize`:@@book.saved:Änderung bestätigt. Du siehst den aktuellen Stand.`);
+    } catch (e) {
+      if (
+        controller.signal.aborted ||
+        this.destroy.destroyed ||
+        this.scope !== this.session.scope()
+      )
+        return;
+      this.data.set(null);
+      this.qr.set('');
+      if (revoked(e)) {
+        this.session.deny(this.scope);
+        return;
+      }
+      if (codeOf(e) === 'CONFLICT') {
+        this.error.set(
+          $localize`:@@book.conflict:Der Stand hat sich geändert. Lade die Daten neu und prüfe sie vor der Freigabe.`,
+        );
+      } else if (order && !codeOf(e)) {
+        this.retry.set(order);
+        this.error.set(
+          $localize`:@@book.unknown:Die Veröffentlichung wurde nicht bestätigt. Wiederhole denselben Auftrag oder prüfe den Verlauf.`,
+        );
+      } else {
+        this.error.set(
+          $localize`:@@book.failed:Der aktuelle Stand ist unklar. Lade die Daten neu.`,
+        );
+      }
+    } finally {
+      if (!this.destroy.destroyed && this.controller === controller) {
+        this.busy.set(false);
+        this.focus();
+      }
+    }
+  }
+  refresh() {
+    return this.run();
+  }
+  publish(row: State, sourceVersionId?: string) {
+    if (!this.valid(row, sourceVersionId ? 'REPUBLISH' : 'PUBLISH') || row.archived) return;
+    const input = { ...this.current(row), requestId: generateUuid() };
+    if (sourceVersionId) {
+      if (
+        !row.publishedVersionId ||
+        !row.history.some((v) => v.id === sourceVersionId) ||
+        !globalThis.confirm(
+          $localize`:@@book.confirmAgain:Diese frühere Fassung erneut veröffentlichen? Entwurf und Startschutz bleiben unverändert.`,
+        )
+      )
+        return;
+      return this.submit({
+        ...input,
+        expectedPublishedVersionId: row.publishedVersionId,
+        sourceVersionId,
+      });
+    }
+    return this.submit(input);
+  }
+  repeat() {
+    const order = this.retry();
+    if (order) return this.submit(order);
+  }
+  private submit(order: Order) {
+    return this.run(
+      (opt) =>
+        'sourceVersionId' in order
+          ? trpc.publisher.republishVersion.mutate(order, opt)
+          : trpc.publisher.publishQuiz.mutate(order, opt),
+      order,
+    );
+  }
+  toggle(row: State) {
+    if (
+      !this.valid(row, 'MANAGE_LINK') ||
+      row.archived ||
+      !row.publishedVersionId ||
+      (!row.linkEnabled && !row.protectionReady)
+    )
+      return;
+    const input = {
+      ...this.policy(row),
+      expectedPublishedVersionId: row.publishedVersionId,
+      enabled: !row.linkEnabled,
+    };
+    return this.run((opt) => trpc.publisher.setLinkEnabled.mutate(input, opt));
+  }
+  archive(row: State) {
+    if (!this.valid(row, 'ARCHIVE')) return;
+    const input = {
+      ...this.current(row),
+      expectedPolicyRevision: row.policyRevision,
+      archived: !row.archived,
+    };
+    return this.run((opt) => trpc.publisher.archiveQuiz.mutate(input, opt));
+  }
+  remove(row: State) {
+    if (
+      !this.valid(row, 'DELETE') ||
+      !globalThis.confirm(
+        $localize`:@@book.confirmDelete:Entwurf und alle Veröffentlichungen endgültig löschen? Gedruckte Links werden dauerhaft unbrauchbar.`,
+      )
+    )
+      return;
+    const input = { ...this.current(row), expectedPolicyRevision: row.policyRevision };
+    return this.run((opt) => trpc.publisher.deleteQuiz.mutate(input, opt), undefined, true);
+  }
+  saveRules(
+    row: State,
+    adjustments: State['adjustments'],
+    secret: HTMLInputElement,
+    revoke = false,
+  ) {
+    if (!this.valid(row, 'CHANGE_PROTECTION') || row.archived) return;
+    const mode = row.requiredMode;
+    let protection: PublisherLaunchPolicy['protection'];
+    if (revoke) protection = { mode: 'REVOKE' };
+    else if (mode === 'NONE') protection = { mode };
+    else if (secret.value || !row.protectionReady) protection = { mode, secret: secret.value };
+    const input = PublisherLaunchPolicySchema.safeParse({
+      ...this.policy(row),
+      protection,
+      adjustments,
+    });
+    if (!input.success) {
+      this.info.set('');
+      this.error.set($localize`:@@book.invalid:Prüfe Länge und Zeichen des Startschutzes.`);
+      this.focus(secret);
+      return;
+    }
+    secret.value = '';
+    return this.run((opt) => trpc.publisher.updateLaunchPolicy.mutate(input.data, opt));
+  }
+  async copy(row: State) {
+    if (!this.valid(row, 'VIEW') || !row.address) return;
+    this.info.set('');
+    this.error.set('');
+    try {
+      await navigator.clipboard.writeText(row.address);
+      if (this.valid(row, 'VIEW')) this.info.set($localize`:@@book.copied:Adresse kopiert.`);
+    } catch {
+      if (this.valid(row, 'VIEW'))
+        this.error.set($localize`:@@book.manual:Markiere und kopiere die angezeigte Adresse.`);
+    }
+  }
+  print(row: State) {
+    if (this.valid(row, 'VIEW') && row.address && this.qr() && this.printReady())
+      globalThis.print();
+  }
+}

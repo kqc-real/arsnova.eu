@@ -165,6 +165,7 @@ function createHttpRequestLink(): TRPCLink<AppRouter> {
           const token = op.context?.['publisherToken'];
           return op.path !== 'publisher.login' &&
             op.path !== 'publisher.presentation' &&
+            op.path !== 'publisher.getLaunchInfo' &&
             typeof token === 'string'
             ? { [PUBLISHER_TOKEN_HEADER]: token }
             : {};

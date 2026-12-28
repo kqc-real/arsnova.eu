@@ -24,6 +24,7 @@ const summaryFields = {
   description: true,
   questionCount: true,
   revision: true,
+  archivedAt: true,
   createdAt: true,
   updatedAt: true,
   createdByAccountId: true,
@@ -34,11 +35,13 @@ function summary({
   id,
   createdAt,
   updatedAt,
+  archivedAt,
   ...fields
 }: Pick<PublisherQuiz, keyof typeof summaryFields>) {
   return {
     ...fields,
     quizId: id,
+    archived: !!archivedAt,
     createdAt: createdAt.toISOString(),
     updatedAt: updatedAt.toISOString(),
   };
@@ -191,7 +194,7 @@ export function savePublisherQuiz(
       throw new TRPCError({ code: 'BAD_REQUEST', message: 'Source quiz mismatch' });
     // Die Revision im UPDATE prüfen. Zwei Replikate können dieselbe Fassung gelesen haben.
     const [saved] = await tx.publisherQuiz.updateManyAndReturn({
-      where: { ...target, revision: expectedRevision },
+      where: { ...target, revision: expectedRevision, archivedAt: null },
       data: { ...changes(ctx, document), revision: { increment: 1 } },
       select: summaryFields,
     });

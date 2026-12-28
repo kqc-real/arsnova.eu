@@ -1381,18 +1381,19 @@ enum PublisherRole {
 }
 
 model PublisherAccount {
-  id                String                @id @default(uuid()) @db.Uuid
-  username          String                @unique
+  id                String                 @id @default(uuid()) @db.Uuid
+  username          String                 @unique
   displayName       String
   passwordHash      String
-  credentialVersion Int                   @default(1)
-  active            Boolean               @default(true)
+  credentialVersion Int                    @default(1)
+  active            Boolean                @default(true)
   lastLoginAt       DateTime?
-  createdAt         DateTime              @default(now())
-  updatedAt         DateTime              @updatedAt
+  createdAt         DateTime               @default(now())
+  updatedAt         DateTime               @updatedAt
   memberships       PublisherMembership[]
-  createdQuizzes    PublisherQuiz[]       @relation("PublisherQuizCreator")
-  updatedQuizzes    PublisherQuiz[]       @relation("PublisherQuizEditor")
+  createdQuizzes    PublisherQuiz[]        @relation("PublisherQuizCreator")
+  updatedQuizzes    PublisherQuiz[]        @relation("PublisherQuizEditor")
+  publications      PublisherPublication[]
 }
 
 model PublisherWorkspace {
@@ -1419,7 +1420,7 @@ model PublisherMembership {
   @@index([accountId])
 }
 
-/// Nur der bearbeitbare Entwurf. Veröffentlichungen erhalten eigene Versionen.
+/// Entwurf, aktueller Veröffentlichungszeiger und unabhängig versionierte Richtlinie.
 model PublisherQuiz {
   id                 String             @id @default(uuid()) @db.Uuid
   workspaceId        String             @db.Uuid
@@ -1437,5 +1438,57 @@ model PublisherQuiz {
   createdBy          PublisherAccount   @relation("PublisherQuizCreator", fields: [createdByAccountId], references: [id], onDelete: Restrict)
   updatedBy          PublisherAccount   @relation("PublisherQuizEditor", fields: [updatedByAccountId], references: [id], onDelete: Restrict)
 
+  publishedVersionId String?                @db.Uuid
+  currentPublication PublisherPublication?  @relation("CurrentPublication", fields: [id, publishedVersionId], references: [quizId, id], onDelete: NoAction, onUpdate: NoAction)
+  publications       PublisherPublication[] @relation("PublicationHistory")
+  bookLink           PublisherBookLink?
+  archivedAt         DateTime?
+  policyRevision     Int                    @default(1)
+  linkEnabled        Boolean                @default(false)
+  launchAccessMode   PublisherLaunchMode?
+  launchSecretHash   String?
+  allowSelection     Boolean                @default(false)
+  allowOrder         Boolean                @default(false)
+  allowTimer         Boolean                @default(false)
+  allowPresentation  Boolean                @default(false)
+
   @@index([workspaceId, id])
+}
+
+enum PublisherLaunchMode {
+  NONE
+  PASSWORD
+  TOKEN
+}
+
+/// Nur die Kennung bleibt nach Löschung als unzugeordnete Reservierung bestehen.
+model PublisherBookLink {
+  slug   String         @id @default(uuid()) @db.Uuid
+  quizId String?        @unique @db.Uuid
+  quiz   PublisherQuiz? @relation(fields: [quizId], references: [id], onDelete: SetNull, onUpdate: Restrict)
+  locale String
+  domain String
+}
+
+/// Die Zeile ist zugleich die Quittung für genau einen Freigabeauftrag.
+model PublisherPublication {
+  id                   String           @id @default(uuid()) @db.Uuid
+  quizId               String           @db.Uuid
+  quiz                 PublisherQuiz    @relation("PublicationHistory", fields: [quizId], references: [id], onDelete: Cascade, onUpdate: Restrict)
+  currentFor           PublisherQuiz[]  @relation("CurrentPublication")
+  number               Int
+  revision             Int
+  name                 String
+  document             Json
+  publishedByAccountId String           @db.Uuid
+  publishedBy          PublisherAccount @relation(fields: [publishedByAccountId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  publishedByName      String
+  publishedAt          DateTime         @default(now())
+  sourceVersionId      String?          @db.Uuid
+  requestId            String           @unique @db.Uuid
+  expectedRevision     Int
+  previousVersionId    String?          @db.Uuid
+
+  @@unique([quizId, id])
+  @@unique([quizId, number])
 }

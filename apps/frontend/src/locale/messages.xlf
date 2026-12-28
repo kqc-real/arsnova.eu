@@ -2,6 +2,156 @@
 <xliff version="1.2" xmlns="urn:oasis:names:tc:xliff:document:1.2">
   <file source-language="de" datatype="plaintext" original="ng2.template">
     <body>
+      <trans-unit id="book.deleted" datatype="html">
+        <source>Quiz gelöscht. Die Adresse bleibt dauerhaft gesperrt.</source>
+      </trans-unit>
+      <trans-unit id="book.saved" datatype="html">
+        <source>Änderung bestätigt. Du siehst den aktuellen Stand.</source>
+      </trans-unit>
+      <trans-unit id="book.conflict" datatype="html">
+        <source>Der Stand hat sich geändert. Lade die Daten neu und prüfe sie vor der Freigabe.</source>
+      </trans-unit>
+      <trans-unit id="book.unknown" datatype="html">
+        <source>Die Veröffentlichung wurde nicht bestätigt. Wiederhole denselben Auftrag oder prüfe den Verlauf.</source>
+      </trans-unit>
+      <trans-unit id="book.failed" datatype="html">
+        <source>Der aktuelle Stand ist unklar. Lade die Daten neu.</source>
+      </trans-unit>
+      <trans-unit id="book.confirmAgain" datatype="html">
+        <source>Diese frühere Fassung erneut veröffentlichen? Entwurf und Startschutz bleiben unverändert.</source>
+      </trans-unit>
+      <trans-unit id="book.confirmDelete" datatype="html">
+        <source>Entwurf und alle Veröffentlichungen endgültig löschen? Gedruckte Links werden dauerhaft unbrauchbar.</source>
+      </trans-unit>
+      <trans-unit id="book.invalid" datatype="html">
+        <source>Prüfe Länge und Zeichen des Startschutzes.</source>
+      </trans-unit>
+      <trans-unit id="book.copied" datatype="html">
+        <source>Adresse kopiert.</source>
+      </trans-unit>
+      <trans-unit id="book.manual" datatype="html">
+        <source>Markiere und kopiere die angezeigte Adresse.</source>
+      </trans-unit>
+      <trans-unit id="book.refresh" datatype="html">
+        <source>Stand laden</source>
+      </trans-unit>
+      <trans-unit id="book.title" datatype="html">
+        <source>Veröffentlichung und Buchlink</source>
+      </trans-unit>
+      <trans-unit id="book.retry" datatype="html">
+        <source>Auftrag wiederholen</source>
+      </trans-unit>
+      <trans-unit id="book.draft" datatype="html">
+        <source>Gespeicherter Entwurf</source>
+      </trans-unit>
+      <trans-unit id="book.archived" datatype="html">
+        <source>Archiviert. Der Link bleibt bis zur erneuten Freigabe gesperrt.</source>
+      </trans-unit>
+      <trans-unit id="book.publish" datatype="html">
+        <source>Entwurf veröffentlichen</source>
+      </trans-unit>
+      <trans-unit id="book.link" datatype="html">
+        <source>Buchlink</source>
+      </trans-unit>
+      <trans-unit id="book.copy" datatype="html">
+        <source>Adresse kopieren</source>
+      </trans-unit>
+      <trans-unit id="book.print" datatype="html">
+        <source>QR-Code drucken</source>
+      </trans-unit>
+      <trans-unit id="book.enabled" datatype="html">
+        <source>Link freigegeben</source>
+      </trans-unit>
+      <trans-unit id="book.blocked" datatype="html">
+        <source>Link gesperrt</source>
+      </trans-unit>
+      <trans-unit id="book.policy" datatype="html">
+        <source>Richtlinie</source>
+      </trans-unit>
+      <trans-unit id="book.setup" datatype="html">
+        <source>Vor der Freigabe den Startschutz einrichten.</source>
+      </trans-unit>
+      <trans-unit id="book.block" datatype="html">
+        <source>Link sperren</source>
+      </trans-unit>
+      <trans-unit id="book.enable" datatype="html">
+        <source>Link freigeben</source>
+      </trans-unit>
+      <trans-unit id="book.rules" datatype="html">
+        <source>Startschutz und Anpassungen</source>
+      </trans-unit>
+      <trans-unit id="book.open" datatype="html">
+        <source>Dieses Profil erlaubt den offenen Start.</source>
+      </trans-unit>
+      <trans-unit id="book.token" datatype="html">
+        <source>Neues Quiztoken</source>
+      </trans-unit>
+      <trans-unit id="book.password" datatype="html">
+        <source>Neues Quizpasswort</source>
+      </trans-unit>
+      <trans-unit id="book.tokenHelp" datatype="html">
+        <source>32 bis 128 Zeichen aus A–Z, a–z, 0–9, Bindestrich und Unterstrich.</source>
+      </trans-unit>
+      <trans-unit id="book.passwordHelp" datatype="html">
+        <source>Mindestens 12 Zeichen.</source>
+      </trans-unit>
+      <trans-unit id="book.keep" datatype="html">
+        <source>Leer lassen, um den bisherigen Schutz zu behalten.</source>
+      </trans-unit>
+      <trans-unit id="book.permit" datatype="html">
+        <source>Lehrkräfte dürfen ändern</source>
+      </trans-unit>
+      <trans-unit id="book.selection" datatype="html">
+        <source>Fragenauswahl</source>
+      </trans-unit>
+      <trans-unit id="book.order" datatype="html">
+        <source>Reihenfolge</source>
+      </trans-unit>
+      <trans-unit id="book.timer" datatype="html">
+        <source>Zeitvorgaben</source>
+      </trans-unit>
+      <trans-unit id="book.presentation" datatype="html">
+        <source>Präsentation</source>
+      </trans-unit>
+      <trans-unit id="book.save" datatype="html">
+        <source>Regeln speichern</source>
+      </trans-unit>
+      <trans-unit id="book.revoke" datatype="html">
+        <source>Zugang widerrufen und Link sperren</source>
+      </trans-unit>
+      <trans-unit id="book.history" datatype="html">
+        <source>Verlauf</source>
+      </trans-unit>
+      <trans-unit id="book.version" datatype="html">
+        <source>Fassung</source>
+      </trans-unit>
+      <trans-unit id="book.current" datatype="html">
+        <source>Aktuell veröffentlicht</source>
+      </trans-unit>
+      <trans-unit id="book.source" datatype="html">
+        <source>Übernommen aus Fassung</source>
+      </trans-unit>
+      <trans-unit id="book.again" datatype="html">
+        <source>Erneut veröffentlichen</source>
+      </trans-unit>
+      <trans-unit id="book.none" datatype="html">
+        <source>Erst nach der Veröffentlichung kannst du die Adresse drucken. Gib den Link anschließend separat frei.</source>
+      </trans-unit>
+      <trans-unit id="book.restore" datatype="html">
+        <source>Aus Archiv holen</source>
+      </trans-unit>
+      <trans-unit id="book.archive" datatype="html">
+        <source>Archivieren</source>
+      </trans-unit>
+      <trans-unit id="book.delete" datatype="html">
+        <source>Endgültig löschen</source>
+      </trans-unit>
+      <trans-unit id="book.wait" datatype="html">
+        <source>Der Buchlink ist freigegeben. Der Unterrichtsstart ist noch nicht verfügbar.</source>
+      </trans-unit>
+      <trans-unit id="book.unavailable" datatype="html">
+        <source>Dieser Buchlink ist nicht verfügbar.</source>
+      </trans-unit>
       <trans-unit id="publisher.adminEntry" datatype="html">
         <source>Zur Redaktion</source>
       </trans-unit>

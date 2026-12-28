@@ -52,13 +52,18 @@
       <li class="entry">
         <div>
           <h2 [id]="'name-' + item.quizId">{{ item.name }}</h2>
+          @if (item.archived) {
+            <span i18n="@@book.archived"
+              >Archiviert. Der Link bleibt bis zur erneuten Freigabe gesperrt.</span
+            >
+          }
           <p>
             <span i18n="@@publisher.revision">Revision</span> {{ item.revision }} ·
             <span i18n="@@publisher.count">Fragen</span> {{ item.questionCount }}
           </p>
         </div>
         <div class="actions">
-          @if (canEdit) {
+          @if (canEdit && !item.archived) {
             <a
               matButton="tonal"
               [attr.aria-describedby]="'name-' + item.quizId"
@@ -74,6 +79,13 @@
             [queryParams]="{ returnTo: 'list' }"
             i18n="@@quiz.previewSaveAndOpen"
             >Vorschau</a
+          >
+          <a
+            matButton="outlined"
+            [attr.aria-describedby]="'name-' + item.quizId"
+            [routerLink]="busy() ? null : [item.quizId, 'release']"
+            i18n="@@book.title"
+            >Veröffentlichung und Buchlink</a
           >
           @if (canExport) {
             <button

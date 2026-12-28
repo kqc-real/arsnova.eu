@@ -17,6 +17,7 @@ function docker(args, { env = {}, input, expectError = false } = {}) {
     input,
     encoding: 'utf8',
     timeout: 90_000,
+    maxBuffer: 16 * 1024 * 1024,
     env: { ...process.env, ...env },
   });
   if (result.error || (expectError ? result.status !== 1 : result.status !== 0)) {
@@ -71,9 +72,9 @@ function profileFor(key) {
   });
 }
 
-async function startPublisher(key, imageId) {
+async function startPublisher(key, imageId, snapshot) {
   const profile = profileFor(key);
-  const network = prefix + '-' + key;
+  const network = prefix + '-' + key + (snapshot ? '-restore' : '');
   docker(['network', 'create', network]);
   networks.push(network);
   const pgSecret = secret(),
@@ -106,6 +107,28 @@ async function startPublisher(key, imageId) {
     )
       break;
     await sleep(500);
+  }
+  // Ausschließlich synthetische Daten. Sicherung im Arbeitsspeicher belassen.
+  function sql(input) {
+    return docker(
+      ['exec', '-i', db, 'psql', '-X', '-qAt', '-v', 'ON_ERROR_STOP=1', '-U', 'postgres'],
+      { input },
+    );
+  }
+  if (snapshot) sql(snapshot + '\n');
+  async function restore() {
+    const dump = docker([
+      'exec',
+      db,
+      'pg_dump',
+      '--no-owner',
+      '--no-acl',
+      '-U',
+      'postgres',
+      'postgres',
+    ]);
+    assert.ok(dump.includes('PublisherBookLink'));
+    return startPublisher(key, imageId, dump);
   }
   const apps = [];
   for (let i = 0; i < (key === 'a' ? 2 : 1); i++) {
@@ -162,7 +185,8 @@ async function startPublisher(key, imageId) {
     );
     if (!expectError) return JSON.parse(value);
   }
-  operate({ operation: 'activate', profile });
+  if (!snapshot) operate({ operation: 'activate', profile });
+  else console.log(profile.domain, 'Restore in frischer Datenbank mit eigenem Redis');
   console.log(profile.domain, 'Profil', profile.version);
   function provision(index, role, workspace = 'Team') {
     const login = { username: 'test-' + index, password: secret() };
@@ -213,6 +237,8 @@ async function startPublisher(key, imageId) {
     redis,
     expire,
     checkSchema,
+    restore,
+    sql,
     adminSecret: env.ADMIN_SECRET,
   };
 }

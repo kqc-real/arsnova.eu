@@ -148,6 +148,7 @@ export const PublisherExportQuizSchema = PublisherGetQuizSchema.extend({
 export type PublisherExportQuiz = z.infer<typeof PublisherExportQuizSchema>;
 
 export const PublisherQuizSummarySchema = PublisherGetQuizSchema.extend({
+  archived: z.boolean(),
   name: z.string().min(1).max(200),
   description: z.string().max(5000).nullable(),
   questionCount: z.int().min(1).max(QUIZ_UPLOAD_MAX_QUESTIONS),

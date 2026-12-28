@@ -2944,3 +2944,16 @@ html.preset-playful
     min-height: 0;
   }
 }
+
+// Auf dem Buchausdruck erscheinen ausschließlich QR-Code und Klartextadresse.
+@media print {
+  body:has(app-publisher-publication .printable-book)
+    :has(.printable-book)
+    > :not(:has(.printable-book), .printable-book),
+  body:has(app-publisher-publication .printable-book) > :not(:has(.printable-book)) {
+    display: none;
+  }
+  body:has(app-publisher-publication .printable-book) :has(.printable-book) {
+    display: contents;
+  }
+}

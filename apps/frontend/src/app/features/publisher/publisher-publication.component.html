@@ -1,0 +1,276 @@
+<section class="library">
+  <div class="tools">
+    <a matButton="outlined" routerLink=".." i18n="@@publisher.drafts">Quizentwürfe</a>
+    @if (!deleted()) {
+      <button
+        type="button"
+        matButton="text"
+        [disabled]="busy()"
+        (click)="refresh()"
+        i18n="@@book.refresh"
+      >
+        Stand laden
+      </button>
+    }
+  </div>
+  <h1 #heading tabindex="-1" i18n="@@book.title">Veröffentlichung und Buchlink</h1>
+  <div role="status" aria-live="polite">
+    @if (busy()) {
+      <span i18n="@@publisher.pending">Bitte warten …</span>
+    } @else {
+      {{ info() }}
+    }
+  </div>
+  @if (error()) {
+    <p role="alert" #alert tabindex="-1">{{ error() }}</p>
+  }
+  @if (retry()) {
+    <button type="button" matButton="filled" (click)="repeat()" i18n="@@book.retry">
+      Auftrag wiederholen
+    </button>
+  }
+  @for (row of data() ? [data()!] : []; track row) {
+    <div class="library" [attr.inert]="busy() ? '' : null" [attr.aria-busy]="busy()">
+      <section class="entry">
+        <div>
+          <h2>{{ row.name }}</h2>
+          <p>
+            <span i18n="@@book.draft">Gespeicherter Entwurf</span> ·
+            <span i18n="@@publisher.revision">Revision</span> {{ row.revision }}
+          </p>
+          @if (row.archived) {
+            <p i18n="@@book.archived">
+              Archiviert. Der Link bleibt bis zur erneuten Freigabe gesperrt.
+            </p>
+          }
+        </div>
+        @if (can('PUBLISH') && !row.archived) {
+          <button
+            type="button"
+            class="publish"
+            matButton="filled"
+            (click)="publish(row)"
+            i18n="@@book.publish"
+          >
+            Entwurf veröffentlichen
+          </button>
+        }
+      </section>
+      @if (row.address; as address) {
+        <section class="entry">
+          <div class="library">
+            <h2 i18n="@@book.link">Buchlink</h2>
+            <div class="printable-book">
+              <img [src]="qr()" alt="" width="212" height="212" (load)="printReady.set(true)" />
+              <p class="address">{{ address }}</p>
+            </div>
+            <div class="actions">
+              <button
+                class="copy"
+                matButton="outlined"
+                type="button"
+                (click)="copy(row)"
+                i18n="@@book.copy"
+              >
+                Adresse kopieren
+              </button>
+              <button
+                matButton="outlined"
+                type="button"
+                class="print"
+                [disabled]="!printReady()"
+                (click)="print(row)"
+                i18n="@@book.print"
+              >
+                QR-Code drucken
+              </button>
+            </div>
+            <p class="link-state">
+              @if (row.linkEnabled && row.protectionReady) {
+                <strong i18n="@@book.enabled">Link freigegeben</strong>
+              } @else {
+                <strong i18n="@@book.blocked">Link gesperrt</strong>
+              }
+              · <span i18n="@@book.policy">Richtlinie</span> {{ row.policyRevision }}
+            </p>
+            @if (!row.protectionReady) {
+              <p i18n="@@book.setup">Vor der Freigabe den Startschutz einrichten.</p>
+            }
+            @if (can('MANAGE_LINK') && !row.archived) {
+              <div class="actions">
+                <button
+                  matButton="tonal"
+                  type="button"
+                  class="toggle"
+                  [disabled]="!row.linkEnabled && !row.protectionReady"
+                  (click)="toggle(row)"
+                >
+                  @if (row.linkEnabled) {
+                    <span i18n="@@book.block">Link sperren</span>
+                  } @else {
+                    <span i18n="@@book.enable">Link freigeben</span>
+                  }
+                </button>
+              </div>
+            }
+          </div>
+        </section>
+        @if (can('CHANGE_PROTECTION') && !row.archived) {
+          <section class="entry">
+            <form
+              class="library"
+              (submit)="
+                $event.preventDefault();
+                saveRules(
+                  row,
+                  {
+                    selection: selection.checked,
+                    order: order.checked,
+                    timer: timer.checked,
+                    presentation: presentation.checked,
+                  },
+                  secret
+                )
+              "
+            >
+              <h2 i18n="@@book.rules">Startschutz und Anpassungen</h2>
+              @if (row.requiredMode === 'NONE') {
+                <p i18n="@@book.open">Dieses Profil erlaubt den offenen Start.</p>
+              }
+              <mat-form-field [hidden]="row.requiredMode === 'NONE'" appearance="outline">
+                <mat-label>
+                  @if (row.requiredMode === 'TOKEN') {
+                    <span i18n="@@book.token">Neues Quiztoken</span>
+                  } @else {
+                    <span i18n="@@book.password">Neues Quizpasswort</span>
+                  }
+                </mat-label>
+                <input
+                  matInput
+                  type="password"
+                  #secret
+                  autocomplete="new-password"
+                  maxlength="256"
+                  aria-describedby="secret-help"
+                />
+              </mat-form-field>
+              <div id="secret-help">
+                @if (row.requiredMode === 'TOKEN') {
+                  <p i18n="@@book.tokenHelp">
+                    32 bis 128 Zeichen aus A–Z, a–z, 0–9, Bindestrich und Unterstrich.
+                  </p>
+                }
+                @if (row.requiredMode === 'PASSWORD') {
+                  <p i18n="@@book.passwordHelp">Mindestens 12 Zeichen.</p>
+                }
+                @if (row.protectionReady && row.requiredMode !== 'NONE') {
+                  <p i18n="@@book.keep">Leer lassen, um den bisherigen Schutz zu behalten.</p>
+                }
+              </div>
+              <fieldset class="library">
+                <legend i18n="@@book.permit">Lehrkräfte dürfen ändern</legend>
+                <mat-checkbox
+                  #selection
+                  [checked]="row.adjustments.selection"
+                  i18n="@@book.selection"
+                  >Fragenauswahl</mat-checkbox
+                >
+                <mat-checkbox #order [checked]="row.adjustments.order" i18n="@@book.order"
+                  >Reihenfolge</mat-checkbox
+                >
+                <mat-checkbox #timer [checked]="row.adjustments.timer" i18n="@@book.timer"
+                  >Zeitvorgaben</mat-checkbox
+                >
+                <mat-checkbox
+                  #presentation
+                  [checked]="row.adjustments.presentation"
+                  i18n="@@book.presentation"
+                  >Präsentation</mat-checkbox
+                >
+              </fieldset>
+              <div class="actions">
+                <button type="submit" matButton="tonal" i18n="@@book.save">Regeln speichern</button>
+                @if (row.protectionReady && row.requiredMode !== 'NONE') {
+                  <button
+                    type="button"
+                    matButton="outlined"
+                    class="revoke"
+                    (click)="saveRules(row, row.adjustments, secret, true)"
+                    i18n="@@book.revoke"
+                  >
+                    Zugang widerrufen und Link sperren
+                  </button>
+                }
+              </div>
+            </form>
+          </section>
+        }
+        <h2 i18n="@@book.history">Verlauf</h2>
+        <ol class="results">
+          @for (version of row.history; track version.id) {
+            <li class="entry">
+              <div>
+                <h3>
+                  <span i18n="@@book.version">Fassung</span> {{ version.number }} ·
+                  {{ version.name }}
+                </h3>
+                @if (version.id === row.publishedVersionId) {
+                  <strong i18n="@@book.current">Aktuell veröffentlicht</strong>
+                }
+                <p>
+                  <span i18n="@@publisher.revision">Revision</span> {{ version.revision }} ·
+                  {{ version.publishedByName }} ·
+                  <time [attr.datetime]="version.publishedAt">{{ time(version.publishedAt) }}</time>
+                </p>
+                @if (version.sourceVersionId) {
+                  <p>
+                    <span i18n="@@book.source">Übernommen aus Fassung</span>
+                    {{ sourceNumber(row, version.sourceVersionId) }}
+                  </p>
+                }
+              </div>
+              @if (can('REPUBLISH') && !row.archived && version.id !== row.publishedVersionId) {
+                <button
+                  type="button"
+                  class="again"
+                  matButton="outlined"
+                  (click)="publish(row, version.id)"
+                  i18n="@@book.again"
+                >
+                  Erneut veröffentlichen
+                </button>
+              }
+            </li>
+          }
+        </ol>
+      } @else {
+        <p i18n="@@book.none">
+          Erst nach der Veröffentlichung kannst du die Adresse drucken. Gib den Link anschließend
+          separat frei.
+        </p>
+      }
+      <div class="actions">
+        @if (can('ARCHIVE')) {
+          <button type="button" class="archive" matButton="outlined" (click)="archive(row)">
+            @if (row.archived) {
+              <span i18n="@@book.restore">Aus Archiv holen</span>
+            } @else {
+              <span i18n="@@book.archive">Archivieren</span>
+            }
+          </button>
+        }
+        @if (can('DELETE')) {
+          <button
+            matButton="text"
+            class="delete"
+            type="button"
+            (click)="remove(row)"
+            i18n="@@book.delete"
+          >
+            Endgültig löschen
+          </button>
+        }
+      </div>
+    </div>
+  }
+</section>

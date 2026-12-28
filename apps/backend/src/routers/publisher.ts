@@ -1,4 +1,14 @@
 import {
+  PublisherPublicationsSchema,
+  PublisherPublishQuizSchema,
+  PublisherPublicationSchema,
+  PublisherRepublishVersionSchema,
+  PublisherLinkEnabledSchema,
+  PublisherLaunchPolicySchema,
+  PublisherArchiveQuizSchema,
+  PublisherDeleteQuizSchema,
+  PublisherLaunchInputSchema,
+  PublisherLaunchInfoSchema,
   PublisherPresentationSchema,
   PublisherExportQuizSchema,
   QuizExportV2Schema,
@@ -35,7 +45,49 @@ import {
   savePublisherQuiz,
 } from '../lib/publisherQuiz';
 
+import {
+  listPublications,
+  publishQuiz,
+  setLinkEnabled,
+  updateLaunchPolicy,
+  archiveQuiz,
+  deleteQuiz,
+  getLaunchInfo,
+} from '../lib/publisherPublication';
+
 export const publisherRouter = router({
+  listPublications: publisherProcedure
+    .input(PublisherGetQuizSchema)
+    .output(PublisherPublicationsSchema)
+    .query(({ input, ctx }) => listPublications(ctx.publisher, input)),
+  publishQuiz: publisherProcedure
+    .input(PublisherPublishQuizSchema)
+    .output(PublisherPublicationSchema)
+    .mutation(({ input, ctx }) => publishQuiz(ctx.publisher, input)),
+  republishVersion: publisherProcedure
+    .input(PublisherRepublishVersionSchema)
+    .output(PublisherPublicationSchema)
+    .mutation(({ input, ctx }) => publishQuiz(ctx.publisher, input)),
+  setLinkEnabled: publisherProcedure
+    .input(PublisherLinkEnabledSchema)
+    .output(PublisherChangeResultSchema)
+    .mutation(({ input, ctx }) => setLinkEnabled(ctx.publisher, input)),
+  updateLaunchPolicy: publisherProcedure
+    .input(PublisherLaunchPolicySchema)
+    .output(PublisherChangeResultSchema)
+    .mutation(({ input, ctx }) => updateLaunchPolicy(ctx.publisher, input)),
+  archiveQuiz: publisherProcedure
+    .input(PublisherArchiveQuizSchema)
+    .output(PublisherChangeResultSchema)
+    .mutation(({ input, ctx }) => archiveQuiz(ctx.publisher, input)),
+  deleteQuiz: publisherProcedure
+    .input(PublisherDeleteQuizSchema)
+    .output(PublisherChangeResultSchema)
+    .mutation(({ input, ctx }) => deleteQuiz(ctx.publisher, input)),
+  getLaunchInfo: publicProcedure
+    .input(PublisherLaunchInputSchema)
+    .output(PublisherLaunchInfoSchema)
+    .query(({ input }) => getLaunchInfo(input.slug)),
   presentation: publicProcedure
     .output(PublisherPresentationSchema)
     .query(() => publisherPresentation()),

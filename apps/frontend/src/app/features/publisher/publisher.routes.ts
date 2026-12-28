@@ -38,6 +38,10 @@ const editor = (path: string, create = false): Routes[number] => ({
 
 export const PUBLISHER_ROUTES: Routes = [
   {
+    path: 'book/:slug',
+    loadComponent: () => import('./publisher-book.component').then((m) => m.PublisherBookComponent),
+  },
+  {
     path: 'login',
     canActivate: [requireProfile],
     loadComponent: () => import('./publisher.component').then((m) => m.PublisherComponent),
@@ -69,6 +73,13 @@ export const PUBLISHER_ROUTES: Routes = [
           },
           { path: 'new', pathMatch: 'full', redirectTo: '' },
           editor('new/:id', true),
+          {
+            path: ':id/release',
+            loadComponent: () =>
+              import('./publisher-publication.component').then(
+                (m) => m.PublisherPublicationComponent,
+              ),
+          },
           editor(':id'),
         ],
       },

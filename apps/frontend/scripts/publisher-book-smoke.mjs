@@ -1,0 +1,347 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { randomUUID } from 'node:crypto';
+import { execFileSync } from 'node:child_process';
+import { AxeBuilder } from '@axe-core/playwright';
+import { chromium } from 'playwright';
+import sharp from 'sharp';
+import jsQR from 'jsqr';
+import { withPublishers } from '../../../scripts/phase-0b/publishers.mjs';
+
+const fixture = JSON.parse(
+  readFileSync(new URL('../../../scripts/phase-0b/fixtures/quiz-v2.json', import.meta.url), 'utf8'),
+);
+const root = 'app-publisher-publication';
+const focus = async (page, selector = 'h1') =>
+  page.waitForFunction(
+    (selector) => {
+      const el = document.querySelector(selector);
+      if (!el || document.activeElement !== el) return false;
+      const rect = el.getBoundingClientRect();
+      return (
+        rect.top >= 0 &&
+        rect.bottom <= innerHeight &&
+        el.contains(document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2))
+      );
+    },
+    root + ' ' + selector,
+  );
+
+async function printCode(page, expected) {
+  const print = page.locator(root + ' .print');
+  await page.locator(root + ' .print:enabled').waitFor();
+  await print.press('Enter');
+  assert.ok(await page.evaluate(() => window.printRequested));
+  const pdf = await page.pdf({ format: 'A4', printBackground: true });
+  const text = execFileSync('pdftotext', ['-', '-'], { input: pdf, encoding: 'utf8' });
+  assert.equal(text.replace(/\s/g, ''), expected);
+  const png = execFileSync('pdftoppm', ['-singlefile', '-scale-to', '1500', '-png', '-'], {
+    input: pdf,
+    maxBuffer: 8 * 1024 * 1024,
+  });
+  const { data, info } = await sharp(png).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+  const decoded = jsQR(new Uint8ClampedArray(data), info.width, info.height);
+  assert.equal(decoded?.data, expected);
+  return decoded.data;
+}
+
+// Virtuelle HTTPS-Domains ausschließlich zu den eigenen Loopback-Ports führen.
+// Keine Verlagszugangsdaten an andere Ursprünge oder in den Testbericht geben.
+async function contextFor(browser, instance, index = 0) {
+  const origin = 'https://' + instance.profile.domain;
+  const context = await browser.newContext({
+    serviceWorkers: 'block',
+    reducedMotion: 'reduce',
+    colorScheme: instance.profile.locales[0] === 'de' ? 'dark' : 'light',
+    viewport: { width: 320, height: 820 },
+  });
+  await context.routeWebSocket('**/*', (ws) => ws.close());
+  await context.route('**/*', async (route) => {
+    const url = new URL(route.request().url());
+    if (url.origin !== origin) return route.abort();
+    const response = await route.fetch({
+      url: instance.apps[index].origin + url.pathname + url.search,
+      maxRedirects: 0,
+    });
+    return route.fulfill({ response });
+  });
+  return context;
+}
+
+async function checkPrints(browser, instance, prints) {
+  for (const [index, app] of instance.apps.entries()) {
+    const context = await contextFor(browser, instance, index);
+    const page = await context.newPage();
+    page.setDefaultTimeout(12000);
+    try {
+      for (const { address, expected } of prints) {
+        const response = page.waitForResponse(
+          (r) => new URL(r.url()).pathname === '/trpc/publisher.getLaunchInfo',
+        );
+        await page.goto(address);
+        const res = await response;
+        assert.equal(res.headers()['cache-control'], 'private, no-store');
+        assert.equal(res.request().headers()['x-publisher-token'], undefined);
+        assert.ok(res.ok());
+        const slug = new URL(address).pathname.split('/').at(-1);
+        assert.deepEqual(await app.api().getLaunchInfo.query({ slug }), expected);
+        const publicView = page.locator('app-publisher-book');
+        await publicView.locator('[role=status] span').waitFor();
+        assert.equal(page.url(), address);
+        assert.equal(await publicView.locator('form,a,input').count(), 0);
+        assert.ok(!(await page.locator('body').innerText()).includes(fixture.quiz.name));
+      }
+    } finally {
+      await context.close();
+    }
+  }
+}
+
+async function exercise(browser, instance) {
+  const { profile, apps } = instance;
+  const [locale] = profile.locales;
+  const base = 'https://' + profile.domain + '/' + locale + '/publisher';
+  const owner = instance.provision(0, 'ADMIN'),
+    author = instance.provision(1, 'EDITOR');
+  const { workspaceId } = owner;
+  const token = (await apps[0].api().login.mutate(owner.login)).token;
+  const admin = apps.at(-1).api(token);
+  await admin.changeMembership.mutate({
+    workspaceId,
+    accountId: author.accountId,
+    rights: { role: 'EDITOR', grants: ['PUBLISH', 'REPUBLISH'] },
+  });
+  const prepare = async () => {
+    const { quizId } = await admin.createQuiz.mutate({ workspaceId, document: fixture });
+    return { workspaceId, quizId };
+  };
+  const target = await prepare();
+  const state = (t = target) => admin.listPublications.query(t);
+  const prints = [];
+  const context = await contextFor(browser, instance);
+  const errors = [];
+  context.on('weberror', (e) => errors.push(e.error().name));
+  await context.addInitScript(() => {
+    Object.defineProperty(navigator, 'clipboard', {
+      value: {
+        writeText: async (text) => {
+          window.bookCopy = text;
+        },
+      },
+    });
+    window.print = () => {
+      window.printRequested = true;
+    };
+  });
+  const page = await context.newPage();
+  page.setDefaultTimeout(12000);
+  const panel = page.locator(root);
+  const url = (t) => base + '/quiz/' + workspaceId + '/' + t.quizId + '/release';
+  async function login(person) {
+    await page.goto(base + '/login');
+    await page.locator('app-publisher [name=username]').fill(person.login.username);
+    const field = page.locator('app-publisher [name=password]');
+    try {
+      await field.fill(person.login.password);
+    } catch {
+      throw new Error('Testanmeldung fehlgeschlagen');
+    }
+    await field.press('Enter');
+    await page.locator('app-publisher a[href]').press('Enter');
+    await page.locator('app-publisher-library li a[href$="/release"]').first().press('Enter');
+    await panel.locator('.publish').waitFor();
+    await focus(page);
+  }
+  async function action(selector, dialog = false) {
+    const button = panel.locator(selector);
+    if (dialog) page.once('dialog', (d) => d.accept());
+    const loaded = page.waitForResponse(
+      (r) => new URL(r.url()).pathname === '/trpc/publisher.listPublications',
+    );
+    await button.press('Enter');
+    await loaded;
+    await focus(page);
+    await panel.locator('[aria-busy=false]').waitFor();
+  }
+  async function checkLayout() {
+    for (const width of [320, 600, 840]) {
+      await page.setViewportSize({ width, height: 820 });
+      assert.ok(
+        await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+        'Überbreite ' + width,
+      );
+    }
+    await page.setViewportSize({ width: 320, height: 820 });
+    const result = await new AxeBuilder({ page })
+      .include(root)
+      .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+      .analyze();
+    assert.deepEqual(
+      result.violations.map((v) => v.id),
+      [],
+    );
+  }
+  try {
+    await login(author);
+    assert.equal(await panel.locator('.address,.toggle,.delete,.archive').count(), 0);
+    let resolve;
+    const hold = new Promise((done) => {
+      resolve = done;
+    });
+    let committed;
+    const done = new Promise((finish) => {
+      committed = finish;
+    });
+    const orders = [];
+    page.on('request', (req) => {
+      if (new URL(req.url()).pathname === '/trpc/publisher.publishQuiz')
+        orders.push(req.postDataJSON().requestId);
+    });
+    await page.route(
+      '**/trpc/publisher.publishQuiz',
+      async (route) => {
+        const response = await route.fetch({ url: apps[0].origin + '/trpc/publisher.publishQuiz' });
+        assert.ok(response.ok());
+        committed();
+        await hold;
+        await route.abort();
+      },
+      { times: 1 },
+    );
+    await panel.locator('.publish').press('Enter');
+    await Promise.race([
+      done,
+      page.waitForTimeout(10000).then(() => {
+        throw new Error('Freigabe nicht bestätigt');
+      }),
+    ]);
+    await focus(page);
+    assert.equal(await panel.locator('[inert] .publish').count(), 1);
+    resolve();
+    await focus(page, '[role=alert]');
+    await action('section.library > button');
+    assert.ok(orders[0]);
+    assert.equal(orders[0], orders[1]);
+    assert.equal((await state()).history.length, 1);
+    assert.equal(await panel.locator('.toggle,.delete,.archive,form').count(), 0);
+    const first = await state();
+    assert.equal(first.linkEnabled, false);
+    const address = first.address;
+    assert.equal(new URL(address).origin, 'https://' + profile.domain);
+    await panel.locator('.copy').press('Enter');
+    assert.equal(await page.evaluate(() => window.bookCopy), address);
+    const printed = await printCode(page, address);
+    await checkLayout();
+    console.log(
+      'OK ·',
+      locale,
+      'Antwortverlust, identischer Auftrag, Einzelrechte, Kopieren und PDF-Druck vor Freigabe',
+    );
+    // Neue Anmeldung nach explizitem Sitzungswechsel im selben Tab.
+    await page.evaluate(() => sessionStorage.clear());
+    await login(owner);
+    if (profile.startProtection === 'PASSWORD') {
+      assert.equal(await panel.locator('.toggle').isDisabled(), true);
+      const field = panel.locator('input[type=password]');
+      await field.fill('kurz');
+      await panel.locator('[type=submit]').press('Enter');
+      await focus(page, 'input[type=password]');
+      await field.fill(randomUUID());
+      await action('[type=submit]');
+    }
+    await checkLayout();
+    await action('.toggle');
+    const slug = new URL(address).pathname.split('/').at(-1);
+    const firstInfo = await apps[0].api().getLaunchInfo.query({ slug });
+    assert.equal(firstInfo.publishedVersionId, first.publishedVersionId);
+    const source = await admin.getQuiz.query(target);
+    const document = structuredClone(source.document);
+    document.quiz.name = 'Revision 2';
+    await admin.saveQuiz.mutate({ ...target, document, expectedRevision: source.revision });
+    await panel.locator('.publish').press('Enter');
+    await focus(page, '[role=alert]');
+    await action('.tools button');
+    assert.deepEqual(await apps[0].api().getLaunchInfo.query({ slug }), firstInfo);
+    await action('.toggle');
+    await action('.publish');
+    await action('.again', true);
+    const back = await state();
+    assert.equal(back.history[0].sourceVersionId, first.publishedVersionId);
+    assert.equal(back.linkEnabled, false);
+    assert.equal(await apps[0].api().getLaunchInfo.query({ slug }), null);
+    assert.equal(await panel.locator('.address').innerText(), printed);
+    await action('.toggle');
+    const expected = {
+      publishedVersionId: back.publishedVersionId,
+      profileVersion: 1,
+      policyRevision: back.policyRevision + 1,
+      mode: back.requiredMode,
+    };
+    prints.push({ address: printed, expected });
+    for (const operation of ['archive', 'delete']) {
+      const next = await prepare();
+      await page.goto(url(next));
+      await panel.locator('.publish').waitFor();
+      await action('.publish');
+      const saved = await state(next);
+      const sealed = await printCode(page, saved.address);
+      if (profile.startProtection === 'PASSWORD') {
+        await panel.locator('input[type=password]').fill(randomUUID());
+        await action('[type=submit]');
+      }
+      await action('.toggle');
+      if (operation === 'archive') {
+        await action('.archive');
+        assert.equal(await panel.locator('.address').innerText(), sealed);
+        assert.equal(await panel.locator('.toggle,.publish').count(), 0);
+        await action('.archive');
+        assert.equal((await state(next)).linkEnabled, false);
+        await action('.archive');
+      } else {
+        page.once('dialog', (d) => d.accept());
+        await panel.locator('.delete').press('Enter');
+        await panel.locator('.address').waitFor({ state: 'detached' });
+        await focus(page);
+        assert.equal(await panel.locator('img').count(), 0);
+      }
+      prints.push({ address: sealed, expected: null });
+    }
+    assert.deepEqual(errors, []);
+    console.log(
+      'OK ·',
+      locale,
+      '320/600/840 px, axe, Konflikt, Fokus, Sperre nach Freigabe, Archiv und Löschen',
+    );
+  } finally {
+    await context.close();
+  }
+  await checkPrints(browser, instance, prints);
+  const restored = await instance.restore();
+  restored.checkSchema();
+  await checkPrints(browser, restored, prints);
+  await assert.rejects(
+    restored.apps[0].api(token).whoami.query(),
+    (e) => e.data?.code === 'UNAUTHORIZED',
+  );
+  assert.equal(
+    restored.sql('SELECT count(*) FROM "PublisherBookLink" WHERE "quizId" IS NULL'),
+    '1',
+  );
+  const newSession = await restored.apps[0].api().login.mutate(owner.login);
+  const recovered = await restored.apps.at(-1).api(newSession.token).listPublications.query(target);
+  assert.deepEqual(recovered, await state());
+  console.log(
+    'OK ·',
+    profile.domain,
+    'drei alte QR-Drucke nach Übertragung, Vorgängersitzung ungültig, Verlauf und Kennungsreserve erhalten',
+  );
+}
+await withPublishers(async (a, b) => {
+  const browser = await chromium.launch();
+  try {
+    await exercise(browser, a);
+    await exercise(browser, b);
+  } finally {
+    await browser.close();
+  }
+});

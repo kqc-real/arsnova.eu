@@ -133,8 +133,8 @@ export class PublisherQuizWorkspaceFacade implements QuizWorkspaceAdapter {
     if (!scope) throw new QuizAccessDenied();
     const target = { workspaceId: scope.workspace.workspaceId, quizId: id };
     const create = this.route.firstChild?.snapshot.data['create'] === true;
-    const readOnly = !scope.workspace.actions.includes('EDIT');
-    if (!PublisherGetQuizSchema.safeParse(target).success || (readOnly && create))
+    const canEdit = scope.workspace.actions.includes('EDIT');
+    if (!PublisherGetQuizSchema.safeParse(target).success || (!canEdit && create))
       throw new QuizAccessDenied();
     const options = this.options(scope, signal);
     try {
@@ -142,6 +142,7 @@ export class PublisherQuizWorkspaceFacade implements QuizWorkspaceAdapter {
       this.check(scope, options.signal);
       if (row && (row.workspaceId !== target.workspaceId || row.quizId !== id))
         throw new QuizAccessDenied();
+      const readOnly = !canEdit || !!row?.archived;
       const editor = new MemoryQuizDraft(id, row?.document);
       let submitted = false;
       return {

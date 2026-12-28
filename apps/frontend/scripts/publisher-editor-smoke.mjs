@@ -237,7 +237,11 @@ async function exercise(browser, instance) {
     await questionText.fill('Nicht speichern');
     await page.route('**/trpc/publisher.saveQuiz*', (route) => route.abort(), { times: 1 });
     await actions.last().press('Enter');
-    await ensureFocus(page, 'app-quiz-edit > [role=alert]');
+    const saveError = 'app-quiz-edit > [role=alert]';
+    await page.locator(saveError).waitFor();
+    // Erst nach den verzögerten Scrollkorrekturen (280 ms + 200 ms) prüfen.
+    await page.waitForTimeout(600);
+    await ensureFocus(page, saveError);
     assert.equal(await questionText.inputValue(), 'Nicht speichern');
     await actions.first().press('Enter');
     await edit.press('Enter');
