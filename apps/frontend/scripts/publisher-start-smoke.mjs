@@ -145,10 +145,12 @@ async function run(browser, instance) {
   await pupil.locator('#join-nickname-input').fill('Alex');
   const joined = pupil.waitForResponse((r) => r.url().includes('session.join'));
   await pupil.locator('.join-card__submit').click();
-  const joinResponse = await joined;
-  assert.ok(joinResponse.ok());
-  const pupilData = (await joinResponse.json()).result.data;
+  assert.ok((await joined).ok());
   await pupil.locator('app-session-vote').waitFor();
+  const participantId = instance.sql(
+    `SELECT id FROM "Participant" WHERE "sessionId"='${room.sessionId}'`,
+  );
+  assert.ok(participantId);
   const voteUrl = pupil.url();
   const storage = (tab, prefix) =>
     tab.evaluate(
@@ -195,10 +197,10 @@ async function run(browser, instance) {
     (key) => localStorage.getItem(key),
     pupilKey + '-' + code,
   );
-  const returning = enter(classroom(first, null, proof), room, pupilData);
+  const returning = enter(classroom(first, null, proof), room, { participantId });
   if (resume.participant) {
     await returning;
-    assert.equal(identity, pupilData.participantId);
+    assert.equal(identity, participantId);
   } else await reject(returning, 'UNAUTHORIZED');
   await hostContext.close();
   await pupilContext.close();

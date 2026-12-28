@@ -387,6 +387,11 @@
       "fingerprint": "sha256:9ad068b6f8c0fd6e9e16dff7fc08cd19fca2639a0d0aeeae8d7124d8b497af97",
       "missing": []
     },
+    "publisher.previewLaunch": {
+      "kind": "mutation",
+      "fingerprint": "sha256:0a7334ce1bc509207b411783a7ae832600b331db7b0b37af22fde231825b11e7",
+      "missing": []
+    },
     "publisher.publishQuiz": {
       "kind": "mutation",
       "fingerprint": "sha256:fd0cc02b1a4f7a2f65b82eb6d3195b090e649337e16241d14ea71d88176690ae",
@@ -405,6 +410,11 @@
     "publisher.setLinkEnabled": {
       "kind": "mutation",
       "fingerprint": "sha256:9e415b42bf08e4b2023e60c30b500b62b60c4d40b3fe4ec84a12759898f49b5d",
+      "missing": []
+    },
+    "publisher.startProtectedSession": {
+      "kind": "mutation",
+      "fingerprint": "sha256:768a2d831a5f7de36a41c6ca2802fee3955ca47402e74df209556991c2bcf18e",
       "missing": []
     },
     "publisher.transferAdministration": {
@@ -714,12 +724,12 @@
     },
     "session.attachQuizToSession": {
       "kind": "mutation",
-      "fingerprint": "sha256:1634ef4a498de98d0e7f9ca0ef065b0f109dfd5803ba3f9d6f9aa35435b9058f",
+      "fingerprint": "sha256:b85f902df4583983ddac86b8af4f7deb40f8a7c0c7f4d6e198a6ebd67045f5dc",
       "missing": []
     },
     "session.bindQuizHistoryScope": {
       "kind": "mutation",
-      "fingerprint": "sha256:859f35a97d24f5832b4ed769895ef03e70eb086dd24e2d1a1f7b6f1842af05b6",
+      "fingerprint": "sha256:2a85f9c324335d4f79005547143949aa2c029bedc88b238908f28be523a58390",
       "missing": []
     },
     "session.changeExpiration": {
@@ -759,7 +769,7 @@
     },
     "session.create": {
       "kind": "mutation",
-      "fingerprint": "sha256:c1eab0a3785464b334448ef0cc91042328f516e36cac605f184051eacb61f09e",
+      "fingerprint": "sha256:c34d93a15c14ff08810f01e74ee479e6430c8f150a8e36d2b8c5b7e54a90ddfb",
       "missing": []
     },
     "session.createHostPairingInvite": {
@@ -834,7 +844,7 @@
     },
     "session.getFreetextSessionExport": {
       "kind": "query",
-      "fingerprint": "sha256:414626fc12f99ff440e2c6a8ddd4393cb525be39c470ac2630c661f466497246",
+      "fingerprint": "sha256:521fd2ec3df190396713a61c210f969eb704a397810b9619cac1b32df5750bbf",
       "missing": []
     },
     "session.getFreetextWordCloudProjection": {
@@ -1004,7 +1014,7 @@
     },
     "session.join": {
       "kind": "mutation",
-      "fingerprint": "sha256:bf9259eff866878be621d9150594c035ef8650ce6116346542ea23d78b2c9e69",
+      "fingerprint": "sha256:84c68e9baa922c6dc198bd29e011665fa09f257d7d6333da7f9850bea686617f",
       "missing": []
     },
     "session.listPairedHosts": {
