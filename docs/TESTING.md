@@ -164,6 +164,12 @@ Die [Übergabe](implementation/PHASE-0A-UEBERGABE.md) nennt Reihenfolge, Version
 - Mit Docker Desktop anschließend `node scripts/phase-0a/load.mjs --nat` ausführen. Voraussetzung sind das lokal vorhandene Image `node:24-alpine` oder ein lokales Node-24-Image über `PHASE0A_NODE_IMAGE` und die Erreichbarkeit der Loopback-Ports über `host.docker.internal`. Die [zwei schreibgeschützten Container](../scripts/phase-0a/nat.mjs) nutzen je 250 Clients aus [demselben Profil](../scripts/phase-0a/load-clients.mjs) wie die Referenz ohne NAT. Der Test verlangt zwei verschiedene interne IPv4-Adressen und an beiden Apps zusammen genau eine abweichende WebSocket-Quelladresse. Er prüft die aktiven Abos auf beiden Apps, den Wechsel binnen 30 Sekunden, die Stimmen in Gruppen von fünf pro Container und alle vier Abfragewellen. Die Serverseite erhält keine weitergereichten IP-Header. Der Nachweis gilt für diesen Laboraufbau.
 - `node --test scripts/phase-0a/handover.test.mjs` mit vollständiger Git-Historie und aktualisiertem `origin/main` prüft die Matrix und die veränderten Testkopien. Die Prüfung erwartet offene fachliche Bestätigungen und trennt sie von den synthetischen Testkopien. Die [Wiederholung auf dem integrierten Stand](implementation/PHASE-0A-UEBERGABE.md#integrierter-stand) belegt die technischen Fälle separat. Bei fachlicher Bestätigung die erwarteten Zuordnungen und Nachweise erneut prüfen. Kein automatischer Freigabeschritt.
 
+### Publisher Edition · Geplanter Architekturtest ab 0b.1
+
+Für den [Test mit zwei Verlagen](implementation/PHASE-0B-IMPLEMENTATION-PLAN.md#testverlage) zwei isolierte Instanzen mit synthetischen Daten und identischem Image-Digest vorsehen. Der [Dual-Staging-Test](operations/STAGING-COMPOSE.md) prüft dagegen Replikate einer Instanz mit gemeinsamem PostgreSQL und Redis. Beide Prüfungen getrennt protokollieren. Die Skripte für 0a belegen keine Trennung zwischen Verlagen.
+
+Den Test je Paket erweitern. In 0b.7 die Profile, die beidseitige Zugriffstrennung und den unabhängigen Betrieb im Labor prüfen. Vor der ersten Auslieferung in 0c.5 alle Fälle über die automatisierte Bereitstellung wiederholen. Je Lauf Befehl, Image-Digests, Profilversionen, Soll, Ist und bereinigte Belege in der [Abnahmematrix](implementation/PHASE-0B-IMPLEMENTATION-PLAN.md#abnahmematrix) verlinken.
+
 ### Absoluter Session-Lebenszyklus und Retention (PostgreSQL)
 
 Der Migration-Job führt die opt-in Tests für #407 und #409 gegen die

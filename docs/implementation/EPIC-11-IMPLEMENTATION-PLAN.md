@@ -1,14 +1,13 @@
 <!-- markdownlint-disable MD013 -->
 
-# Epic 11 - Implementierungsplan: Verlagszugaenge und Redaktionsbackend (Westermann)
+# Epic 11 · Publisher Edition und Redaktionsbackend
 
-**Epic 11 - Verlagszugaenge & Redaktionsbackend (Westermann)**  
-**Ziel:** Ein serverseitig geschützter Redaktionsbereich mit personalisierten Westermann-Verlagsaccounts, der sich beim Erstellen und Verwalten von Quizzen am bestehenden `/quiz`-Ablauf orientiert. Der Plan setzt auf die Wiederverwendung bestehender Funktionen und eine messbare Performance-Abnahme im Live-Betrieb.
+**Ziel.** Ein serverseitig geschützter Redaktionsbereich je Verlag mit persönlichen Konten und dem bestehenden `/quiz`-Ablauf. Westermann ist die erste Referenzimplementierung der [Publisher Edition](PHASE-0B-IMPLEMENTATION-PLAN.md#publisher-edition). Jeder Verlag betreibt eine isolierte Instanz derselben Anwendung. Die Fachlogik prüft Funktionen und Rechte unabhängig vom Verlagsnamen.
 
 **Backlog-Bezug:** `Epic 11` in [`../../Backlog.md`](../../Backlog.md)  
 **Status.** Beauftragung für Januar 2027 vorgesehen. Leistungsumfang und Zusatzpakete sind noch abzustimmen.
 
-**Abgrenzung:** Kein technischer Plattform-Admin (Epic 9), kein Lizenz-/Signaturmodell fuer geschuetzte Einzelimporte, keine zweite Live-Quiz-Infrastruktur.
+**Abgrenzung:** Kein technischer Plattform-Admin (Epic 9), kein Lizenz-/Signaturmodell fuer geschuetzte Einzelimporte, keine zweite Implementierung des Live-Quiz.
 
 ---
 
@@ -37,7 +36,7 @@ Die **Abnahmekonfiguration** umfasst zwei App-Replikate (A und B) hinter Nginx m
 
 ### Übergabe von Phase 0a an Phase 0b
 
-Die gemeinsame Plattformarbeit aus [Phase 0a](../../ROADMAP.md#phase-0a) ist mit #896 in `main` integriert. Die [Arbeitspakete und Startprompts für 0b](PHASE-0B-IMPLEMENTATION-PLAN.md) ordnen die technischen Phasen 1–6 den einzelnen PRs zu. Für jeden PR den gelieferten Stand und die zugehörigen Prüfungen abgleichen. Nur fachlich bestätigte Vorleistungen anrechnen.
+Die gemeinsame Plattformarbeit aus [Phase 0a](../../ROADMAP.md#phase-0a) ist mit #896 in `main` integriert. Die [Arbeitspakete und Startprompts für 0b](PHASE-0B-IMPLEMENTATION-PLAN.md) ordnen die technischen Phasen 1–6 den einzelnen PRs zu. Für jeden PR den gelieferten Stand und die zugehörigen Prüfungen abgleichen. Nur fachlich bestätigte Vorleistungen anrechnen. Den Mehraufwand für Profilvarianten, Trennung der Verlagsinstanzen und automatisierte Bereitstellung vor der Vergabe abgleichen. Die bisherigen Vergleichswerte sind keine Zusage für diesen Umfang.
 
 | Arbeitspaket              | 0a · Plattformteam                                                                                                            | 0b · Verlagsauftrag                                                                                            |
 | ------------------------- | ----------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
@@ -220,7 +219,7 @@ Die bestehenden Quiz-Komponenten werden auf einen schmalen `QuizWorkspaceFacade`
 
 ### Gemeinsames Durchlaufmodell als Voraussetzung
 
-Ab 0a den [gemeinsamen Vertrag mit Story 2.9](STORY-2.9-IMPLEMENTATION-PLAN.md#gemeinsames-durchlaufmodell) für `QuizRun` zugrunde legen. Der Verlagsstart legt den ersten Durchlauf zusammen mit der Live-Kopie an. Der Durchlauf trägt Herkunft, Fragenumfang, Aufbewahrungsregel und kanonischen Abschlusszeitpunkt. Ein späterer zulässiger Quizwechsel im selben Raum legt einen neuen Durchlauf an. Die Verlagsfristen laufen weiter für den ursprünglichen Durchlauf, auch bei erneut geöffneter Session oder einem Folgedurchlauf mit anderer Herkunft.
+Ab 0a den [gemeinsamen Vertrag mit Story 2.9](STORY-2.9-IMPLEMENTATION-PLAN.md#gemeinsames-durchlaufmodell) für `QuizRun` zugrunde legen. Der Verlagsstart legt den ersten Durchlauf zusammen mit der Live-Kopie an. Der Durchlauf trägt Herkunft, Fragenumfang, Profilversion, wirksame Durchlaufregeln einschließlich Aufbewahrung und kanonischen Abschlusszeitpunkt. Ein späterer zulässiger Quizwechsel im selben Raum legt einen neuen Durchlauf an. Die Verlagsfristen laufen weiter für den ursprünglichen Durchlauf, auch bei erneut geöffneter Session oder einem Folgedurchlauf mit anderer Herkunft.
 
 **Bonus-Codes und Migration (T26).** Die [Vergabe je Durchlauf](STORY-2.9-IMPLEMENTATION-PLAN.md#bonusnachweise-je-durchlauf-t26) ist Teil des gemeinsamen Arbeitspakets. `BonusToken` additiv um die Durchlaufreferenz erweitern. Neue Nachweise mit durchlaufbezogener Eindeutigkeit pro Teilnahme speichern. Nur eindeutige Altdaten zuordnen. Andere Altcodes bleiben im bisherigen autorisierten Pfad. Beim globalen Durchlaufabschluss auch ohne Session-Ende den Wertungsstand und die einmalige Codevergabe sichern. Vorhandene Codes eines anderen Durchlaufs dürfen die Vergabe nicht blockieren. Persönliche Anzeige, Host-Liste, Codeprüfung und Export an den angeforderten Durchlauf und dessen Fristen binden. Keine Weitergabe über das jeweils aktive Quiz.
 
@@ -325,7 +324,7 @@ Bei der Erstveröffentlichung die Linkaktivierung separat autorisieren. Spätere
 
 `name`, `description` und `questionCount` werden fuer Listen und Suche denormalisiert mitgefuehrt, damit Listenansichten keine grossen JSON-Dokumente laden muessen.
 
-PostgreSQL erzwingt eindeutige Anmeldenamen und Link-Slugs. Lesen, Ändern, Löschen und Exportieren beschränken die Datenbankabfrage auf die aktive Mitgliedschaft des authentifizierten Kontos im betroffenen Arbeitsbereich und die erforderliche Berechtigung. Beim Speichern wird die erwartete Revision atomar geprüft und hochgezählt. Bei einem Konflikt bleibt der neuere Serverstand erhalten und die Redaktion kann ihn neu laden.
+PostgreSQL erzwingt je Instanz eindeutige Anmeldenamen und Link-Slugs. Lesen, Ändern, Löschen und Exportieren beschränken die Datenbankabfrage auf die aktive Mitgliedschaft des authentifizierten Kontos im betroffenen Arbeitsbereich und die erforderliche Berechtigung. Beim Gesamtexport je Konto zusätzlich die festgelegte Zuordnung der Vorlagen zum angemeldeten Konto serverseitig prüfen. Ein direkter Aufruf darf den Exportumfang des Profils nicht erweitern. Beim Speichern wird die erwartete Revision atomar geprüft und hochgezählt. Bei einem Konflikt bleibt der neuere Serverstand erhalten und die Redaktion kann ihn neu laden.
 
 Die Verlagsvorlage liegt dauerhaft in `PublisherQuiz`. Beim Live-Start entsteht eine eigene Quizkopie mit einem `QuizRun`, dessen Herkunft der Server aus der Vorlage bestimmt. Der Durchlauf bindet seine Kopie und Ergebnisdaten über den Quizwechsel hinaus. Die Migration ergänzt das Schema additiv. Bestehende Sessions ohne Durchlaufreferenz folgen ihrem bisherigen Pfad.
 
@@ -391,6 +390,8 @@ Auch bei gemeinsamer Infrastruktur bleiben Verlagsstart und Online-Veröffentlic
 
 ### 1.5 Wiedereinstieg in ein laufendes Verlagsquiz
 
+Die folgenden Anforderungen beschreiben das Profil mit Wiederaufnahme. Für das Profil ohne Rückkehr nach Schließen im [Test mit zwei Verlagen](PHASE-0B-IMPLEMENTATION-PLAN.md#testverlage) die Ablehnung nach erneutem Öffnen für beide Rollen prüfen. Den Verlust der Netzverbindung gesondert behandeln.
+
 Nach einem WLAN-Ausfall oder versehentlichen Schliessen des Browsers kehren Lehrkraft und Schueler:innen in denselben laufenden Quizraum zurueck. Die Lehrkraft erhaelt ihre Host-Steuerung zurueck. Schueler:innen behalten ihre bestehende Teilnahme und ihre bereits abgegebenen Antworten. Nach dem Wiederverbinden zeigt die App den vom Server bestaetigten aktuellen Quizstand.
 
 - Fuer Lehrkraefte vorhandene Host-Berechtigung und Host-Wiederherstellung wiederverwenden. Fuer Schueler:innen den bestehenden teilnehmergebundenen Nachweis fuer den Wiederbeitritt ueber `session.join` nutzen. Die Nachweise fuer den Wiedereinstieg muessen auch nach erneutem Oeffnen des Browsers nutzbar sein.
@@ -402,11 +403,11 @@ Nach einem WLAN-Ausfall oder versehentlichen Schliessen des Browsers kehren Lehr
 
 Den aktuellen Hold-Umfang innerhalb der Löschtransaktion gegen konkurrierende Änderungen sperren und erneut prüfen. Bei teilweise gehaltenem Lauf A nur die erfassten Originaldaten mit notwendigen Bezügen isolieren. Unabhängige Daten von B entfernen. Falls sich der Bestand nicht sicher trennen lässt, die physische Löschung zurückrollen, Zugriffe gesperrt halten und Klärung auslösen. Keine automatische Hold-Aufhebung. Die Bestandsprüfung in 0a.1 erfasst bereits manuelle und automatische Löschung mit konkurrierenden Holds. 0a.6 übernimmt die bestätigten Ergebnisse und erweitert die Abnahme auf mehrere Durchläufe und T123. Teilbereinigung und Abschluss getrennt auditieren. Nach Aufhebung oder Ablauf fällige Reste wiederholbar bereinigen. Nach Restore vor Freigabe dieselben Sperren und Löschstände anwenden.
 
-Maßgeblich ist der unveränderliche Abschlusszeitpunkt des einzelnen Verlagsdurchlaufs. Die folgenden Grenzen gelten unabhängig vom Zustand des Raums und von Folgedurchläufen.
+Maßgeblich ist der unveränderliche Abschlusszeitpunkt des einzelnen Verlagsdurchlaufs. Die folgenden Grenzen gelten im Fristmodell unabhängig vom Zustand des Raums und von Folgedurchläufen. Die zusätzliche Variante aus 0b.6-15 erlaubt nur den Export bei Abschluss. Danach bleiben außerhalb dokumentierter Holds keine Ergebnisse auf dem Server. Die [Entscheidung für Westermann](../../Backlog.md#westermann-0c) steht aus.
 
 - **Bis 24 Stunden nach Quizende.** Berechtigte Lehrkräfte können die Ergebnis-CSV aus dem Durchlauf erzeugen. Die Ergebnisansicht zeigt die konkrete Frist. Die gleiche Grenze gilt für bestehende reguläre Ergebnisansichten und weitere Ergebnisformate mit Daten dieses Durchlaufs. Dazu gehören persönliche Auswertungen, Ranglisten und Bonusdaten, Host-Daten über `getExportData`, PDF-Ergebnisberichte sowie Ergebniszugriffe aus der Quiz-Historie. Der Server prüft die Frist auf jedem dieser Pfade einschließlich Weitergabe aus einem Cache oder durch einen Exportjob. Ein zusammengesetzter Export kann nach Fristablauf keine Ergebnisdaten dieses Durchlaufs liefern. Der Export der Quizvorlagen aus dem Redaktionsaccount folgt weiterhin seinem eigenen Vertrag.
 - **Spätestens 25 Stunden nach Quizende.** Ein wiederholbarer, durchlaufbezogener Löschlauf entfernt Antworten, ergebnisbezogene Namen und Teilnahmezuordnungen, Punkte, Ranglisten, Bonusdaten, Quizbewertungen samt Aggregaten nach M5, abgeleitete Ergebnisprojektionen, Historieneinträge mit Ergebnisdaten und Ergebnis-Caches. Der Lauf entfernt die Zuordnung zum alten Ergebnis, wenn Teilnehmer- oder Raumdaten für ein laufendes Quiz oder für Q&A noch gebraucht werden. Quizvorlage, Folgedurchläufe und Q&A folgen ihren eigenen Lebenszyklen. Bei einer Wiederherstellung aus Sicherungen gelten die ursprünglichen Fristen und der aktuell gültige Hold-Stand. Abgelaufene Ergebnisdaten und Projektionen vor erneuter Freigabe bereinigen oder bei aktivem Hold ausschließlich für den Hold geschützt halten.
-- **Vorrang bei Nachbereitung und Legal Hold.** Die Westermann-Fristen gehen der allgemeinen 14-tägigen Nachbereitung für Quiz-Ergebnisse vor. Ein aktiver, dokumentierter Legal Hold des berechtigten Plattformbetriebs hat für die von ihm erfassten Daten Vorrang vor der physischen Löschung. Er verlängert weder die 24-Stunden-Frist für regulären Ergebniszugriff noch die Laufzeit von Zugangsdaten, Exportartefakten oder Caches. Nur die autoritativen Daten im dokumentierten Umfang bleiben geschützt für den Hold-Zweck erhalten. Reguläre Host-, Historien- und Teilnahmezugriffe bleiben nach 24 Stunden gesperrt. Admin-Inspektion und Behördenexport können diese Sperre nicht als reguläre Ergebniswege umgehen. Ein Zugriff auf gehaltene Daten setzt die bestehende separate Admin-Berechtigung und den dokumentierten Hold-Zweck voraus. Nach Ablauf oder Aufhebung des Holds bereinigt der nächste Löschlauf bereits fällige Daten. Hold und Löschlauf prüfen die betroffenen Durchläufe und den aktuellen Hold-Stand atomar. Maßgeblich für den Plattformbetrieb ist der [Lifecycle-Vertrag](../features/session-lifecycle.md#nachbereitung-und-technische-löschung).
+- **Vorrang bei Nachbereitung und Legal Hold.** Die Fristen des jeweiligen Verlagsdurchlaufs gehen der allgemeinen 14-tägigen Nachbereitung für Quiz-Ergebnisse vor. Ein aktiver, dokumentierter Legal Hold des berechtigten Plattformbetriebs hat für die von ihm erfassten Daten Vorrang vor der physischen Löschung. Er verlängert weder die 24-Stunden-Frist für regulären Ergebniszugriff noch die Laufzeit von Zugangsdaten, Exportartefakten oder Caches. Nur die autoritativen Daten im dokumentierten Umfang bleiben geschützt für den Hold-Zweck erhalten. Reguläre Host-, Historien- und Teilnahmezugriffe bleiben nach 24 Stunden gesperrt. Admin-Inspektion und Behördenexport können diese Sperre nicht als reguläre Ergebniswege umgehen. Ein Zugriff auf gehaltene Daten setzt die bestehende separate Admin-Berechtigung und den dokumentierten Hold-Zweck voraus. Nach Ablauf oder Aufhebung des Holds bereinigt der nächste Löschlauf bereits fällige Daten. Hold und Löschlauf prüfen die betroffenen Durchläufe und den aktuellen Hold-Stand atomar. Maßgeblich für den Plattformbetrieb ist der [Lifecycle-Vertrag](../features/session-lifecycle.md#nachbereitung-und-technische-löschung).
 
 ---
 
@@ -489,13 +490,15 @@ Minimaler v1-Schnitt:
 
 **Statistik (11.5, T85–T86).** Erst nach Freigabe für Zweck, Rollen, Mindestgruppen und Löschung erfassen. Je Aufgabe alle bereitgestellten Durchläufe der Fassung, tatsächliche Öffnungen je Lauf, erreichte Teilnahmen, gültige Antworten und korrekte Antworten getrennt zählen. Einsatzquote auf bereitgestellte Läufe und Lösungsquote auf gültige bewertbare Antworten beziehen. Bei fehlendem Nenner keine Quote bilden. Distraktoren und sicher falsche Antworten mit eigener Bezugszahl ausweisen. R1, R2 und Transfer sowie tatsächliche Timer einschließlich Abweichung vom Original trennen. Bei anderer Inhaltsversion, Bewertungsregel oder Schwierigkeit eine eigene Reihe beginnen. Mindestgröße und Differenzschutz auch über Filter und Exporte anwenden. Nach Ergebnisfrist ausschließlich eigens freigegebene Gruppenaggregate ohne Personen- oder Laufkennungen bis zur vereinbarten Löschung aufbewahren. Rohdaten unterliegen weiterhin den 24-/25-Stunden-Regeln einschließlich Hold.
 
-**Getrennter Statistikbestand (T89–T90).** Die 24-/25-Stunden-Fristen ab `QuizRun.endedAt` gelten für Rohdaten und alle durchlaufbezogenen Projektionen einschließlich M5. Für 11.5 nur bei gesondertem Auftrag und gültiger Freigabe vor Ende des Ergebniszugriffs ausreichend große, gegen Differenzbildung geschützte Gruppenwerte ohne Personen- oder Laufkennungen bilden. Getrennt speichern und zum eigenen Löschtermin entfernen. Ohne Freigabe keine Bildung oder Speicherung. Bei Widerruf auf allen Replikaten sofort Bildung, Abruf und Export sperren, betroffene Aggregate samt Caches löschen und nach Restore nicht neu erzeugen. Ein dokumentierter Hold verschiebt nur die physische Löschung erfasster Originaldaten und gewährt keinen Statistikzugriff.
+**Getrennter Statistikbestand (T89–T90).** Die Speicherregel des Durchlaufs gilt für Rohdaten und alle durchlaufbezogenen Projektionen einschließlich M5. Im Fristmodell gelten die 24-/25-Stunden-Fristen ab `QuizRun.endedAt`. Für 11.5 nur bei gesondertem Auftrag und gültiger Freigabe vor Ende des Ergebniszugriffs ausreichend große, gegen Differenzbildung geschützte Gruppenwerte ohne Personen- oder Laufkennungen bilden. Getrennt speichern und zum eigenen Löschtermin entfernen. Ohne Freigabe keine Bildung oder Speicherung. Bei Widerruf auf allen Replikaten sofort Bildung, Abruf und Export sperren, betroffene Aggregate samt Caches löschen und nach Restore nicht neu erzeugen. Ein dokumentierter Hold verschiebt nur die physische Löschung erfasster Originaldaten und gewährt keinen Statistikzugriff.
 
 **Getrennte Zugänge (T87–T88).** Portalstart (11.6a) mit kurzlebigem, widerrufbarem Nachweis für Quiz, Ziel und Zweck liefern. Lizenzierte Übung (11.6b) bei jedem Abruf unabhängig auf Inhalt, Laufzeit und Widerruf prüfen. M4 bleibt der Standard. Bedarf und Pilotplanung (13.1), LTI-Kursstart (13.2), Deep Linking (13.3) und Rollen (13.4) getrennt außerhalb des Verlagsauftrags abnehmen. Keine Rechteübernahme zwischen Portal, Übung und LMS. Keine automatische Notenrückgabe.
 
 **Optionale Startmodi (T91–T92).** 11.6a ergänzt die Modi »nur Portal« und »Portal oder Passwort«. Nur im zweiten Fall ist das aktuelle Passwort eine eigenständige Alternative. Bei reinem Passwort- oder Token-Schutz genügt kein Portalnachweis. Aussteller, Ziel, Quiz, Zweck, Gültigkeitsfrist und Widerruf serverseitig prüfen. Unbekannte Modi und ungültige Nachweise ablehnen. Für jeden neuen Start auf beiden Apps einen aktiven Arbeitsbereich, eine veröffentlichte, weder archivierte noch gelöschte Vorlage und einen aktiven Link verlangen. Die Wiederherstellung bestätigter Starts nach T18 und T29 bleibt getrennt. `PORTAL_ONLY` und `PORTAL_OR_PASSWORD` erst mit 11.6a aktivieren. Auch beim Wechsel der Modi die Richtlinienrevision erhöhen.
 
 **Adresse und Aktivierung (T93–T94).** Vor der ersten Veröffentlichung darf die Kennung intern reserviert sein. Erst danach kann die berechtigte Redaktion die Adresse auch bei inaktivem Link für den Druck kopieren. Der Link bleibt zunächst aus, außer bei ausdrücklich angeforderter und separat autorisierter Aktivierung. Spätere Entwürfe ändern die öffentliche Fassung nicht. Im Archiv bleibt die Adresse sichtbar, der Start bis zur erneuten Freigabe gesperrt. Nach Löschung die Kennung weder anzeigen noch neu vergeben.
+
+**Gedruckte Buchlinks.** Für fünf bis acht Jahre den Betrieb von Domain und Weiterleitungen zuordnen. Bei Migration und Betreiberwechsel Kennungen, Zuordnungen und Sperrstände übernehmen. Nach jedem Release und jeder Wiederherstellung die alten Drucke gemäß 0b.4-05 prüfen.
 
 **Lebenszyklus des Links.** Die zuständige Redaktion kann die Freigabe aufheben und für dieselbe Vorlage wieder einschalten. Eine Arbeitsbereichssperre blockiert alle zugehörigen Links, ohne die individuelle Einstellung zu überschreiben. Entsperren reaktiviert nur zuvor freigegebene Links. Beim Löschen die Kennung dauerhaft gegen Wiedervergabe reservieren, ohne das Quizdokument dafür aufzubewahren. Auch bei deaktiviertem Startschutz müssen `publisher.getLaunchInfo` und jeder neue Start den aktuellen Status prüfen. Gesperrte oder gelöschte Links liefern weder Quizmetadaten noch Startrecht. Veraltete Startseiten und Caches dürfen das auf keiner App umgehen. Bestehende Durchläufe und ihre Fristen bleiben unabhängig.
 
@@ -547,6 +550,8 @@ Explizit wiederzuverwenden statt neu zu schreiben:
 - Admin-/Host-Token-Muster in Redis
 
 ### 4.4 Funktionsabnahme mit zwei App-Replikaten
+
+Die 23 Fälle prüfen eine Instanz mit Wiederaufnahme, Arbeitsbereichsexport und Fristmodell. Den [Architekturtest mit zwei Verlagen](PHASE-0B-IMPLEMENTATION-PLAN.md#testverlage) zusätzlich ausführen. Seine beiden Instanzen haben getrennte PostgreSQL-Datenbanken und Redis-Umgebungen.
 
 Den Release-Kandidaten nach dem [Staging-Runbook](../operations/STAGING-COMPOSE.md) im Modus `dual` prüfen. App A und B verwenden denselben Image-Digest, gemeinsames PostgreSQL und Redis, Nginx für HTTP und tRPC-WebSockets sowie den dedizierten Yjs-Relay. Für beide Apps gelten die regulären Pools mit je 30 Datenbankverbindungen. Die Anzahl der Apps wird über das Betriebsprofil festgelegt. Die Verlagsfunktionen verwenden PostgreSQL und Redis des gewählten Profils für gemeinsame Zustände und Budgets. Das [Produktions-Runbook](../operations/PRODUCTION-REPLICAS.md) beschreibt den Einzelbetrieb und die zuschaltbare App C mit eigener Betriebsabnahme.
 
@@ -608,7 +613,7 @@ Das Zielprofil umfasst **100 gleichzeitig laufende Quizze mit je 30 Schueler:inn
 
 ## Implementierungsphasen
 
-Die folgenden Phasen gruppieren technische Aufgaben. Für die PR-Reihenfolge gilt der [Paketplan 0b](PHASE-0B-IMPLEMENTATION-PLAN.md). Insbesondere erfolgt die Modellierung aus 1.1–1.2 je fachlichem Schritt. 0b.1 liefert Zugänge und Mitgliedschaften, 0b.2 die Entwürfe und 0b.4 die Veröffentlichungen. Prüfungen begleiten jedes Paket.
+Die folgenden Phasen gruppieren technische Aufgaben. Für die PR-Reihenfolge gilt der [Paketplan 0b](PHASE-0B-IMPLEMENTATION-PLAN.md). Insbesondere erfolgt die Modellierung aus 1.1–1.2 je fachlichem Schritt. 0b.1 liefert Instanzprofil, Zugänge und Mitgliedschaften, 0b.2 die Entwürfe und 0b.4 die Veröffentlichungen. Prüfungen begleiten jedes Paket.
 
 **Voraussetzung für Phase 1:** Das gemeinsame Durchlaufmodell und den Vertrag für Ergebnisfristen aus Abschnitt 1 in Schema, Migration und Abnahme zugrunde legen.
 
@@ -618,7 +623,7 @@ Ziel: persoenliche Verlagsaccounts koennen sich anmelden; bestehende App-Pfade b
 
 | #   | Task                           | Beschreibung                                                                                                                                                                    | Hauptorte                                                                           |
 | --- | ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
-| 1.1 | Shared Types erweitern         | Schemas fuer `PublisherLogin`, `PublisherWhoAmI`, `PublisherQuizSummary`, `PublisherQuizDetail`, `PublisherWorkspaceExport`                                                     | `libs/shared-types/src/schemas.ts`                                                  |
+| 1.1 | Shared Types erweitern         | Versioniertes Zod-Instanzprofil und Schemas für `PublisherLogin`, `PublisherWhoAmI`, `PublisherQuizSummary`, `PublisherQuizDetail`, `PublisherWorkspaceExport`                  | `libs/shared-types/src/schemas.ts`                                                  |
 | 1.2 | Prisma-Modelle anlegen         | `PublisherAccount`, `PublisherWorkspace`, `PublisherMembership`, `PublisherQuiz`, `PublisherPublication`                                                                        | `prisma/schema.prisma`                                                              |
 | 1.3 | Passwort-Hashing               | Passwort je Konto mit eigenem Salt hashen und bei der Anmeldung prüfen, bevorzugt mit `crypto.scrypt`                                                                           | `apps/backend/src/lib/publisherAuth.ts`                                             |
 | 1.4 | Konto-Bereitstellung           | Erstausstattung und weitere Konten über denselben Seed-/Ops-Pfad mit generierten Passworthashes bereitstellen                                                                   | `apps/backend/scripts/*` oder DB-Provisioning                                       |
@@ -721,7 +726,7 @@ Ziel: arbeitsbereichsbezogener Export der Quizdokumente, fristgebundener CSV-Erg
 
 | #   | Task                          | Beschreibung                                                                                                              | Hauptorte                                        |
 | --- | ----------------------------- | ------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------ |
-| 6.1 | Gesamtexport                  | alle Quizdokumente eines Arbeitsbereichs mit Exportrecht gesammelt exportieren                                            | `apps/backend/src/routers/publisher.ts`          |
+| 6.1 | Gesamtexport                  | je nach Profil die zugeordneten Vorlagen des Kontos oder den Arbeitsbereich mit aktuellem Exportrecht exportieren         | `apps/backend/src/routers/publisher.ts`          |
 | 6.2 | Frontend-Exportaktion         | klar sichtbarer Gesamtexport im Redaktionsbereich                                                                         | `quiz-list` oder kleiner Publisher-Header        |
 | 6.3 | Router- und Auth-Tests        | Login, Guard, Tokenablauf, Rollen und Arbeitsbereichstrennung                                                             | Backend + Frontend Specs                         |
 | 6.4 | Workspace-Regressionstests    | lokaler `/quiz`-Flow darf nicht brechen                                                                                   | bestehende Quiz-Specs plus neue Fassade-Specs    |
@@ -735,7 +740,7 @@ Ziel: arbeitsbereichsbezogener Export der Quizdokumente, fristgebundener CSV-Erg
 
 - **Basis (6.1–6.5 und 6.9).** Arbeitsbereichsexport, Rechte, lokaler Editor, Dokumentation und Funktionsnachweise auf zwei Apps. Bei 6.9 die Basis-Migration, den normalen Rollback und die Wiederherstellung der Zugriffsregeln nach T29 und T30 prüfen.
 - **Durchlaufmodell (Anteil 6.9).** Migration und Rollback mit bestehenden Sessions, durchlaufgebundenen Antworten, Bonusnachweisen (T26), Quizwechsel, Wiederanlauf (T34–T36), Export, Historie und Quizbewertung (T41–T44) sowie Exportgrenzen, Bonusliste und M6 (T49–T54) einmal projektübergreifend abnehmen.
-- **Verlagsfristen (6.6 und 6.7).** Für den produktiven Funktionsumfang sind die Grenzen aus 1.6 einschließlich der Fälle 6–8 und 10 aus 4.4 erforderlich.
+- **Verlagsfristen (6.6 und 6.7).** Das Fristmodell nach 1.6 einschließlich der Fälle 6–8 und 10 aus 4.4 und den Abschlussexport ohne Aufbewahrung nach 0b.6-15 jeweils separat nachweisen.
 - **Zielbetrieb (6.8).** Bei Beauftragung des Sechs-App-Pakets den Kapazitätsnachweis aus 4.5 verlangen. Die Abnahme mit zwei Apps bleibt davon unabhängig.
 
 **Übergreifende Abnahme**
@@ -850,13 +855,13 @@ Die folgenden Angaben dokumentieren frühere Annahmen. Für die Vergabe gilt aus
 
 Historischer Stand vor M7–M12. Die Schätzung setzt die damalige erste Ausbaustufe mit JSON, bestehendem Quiz-Editor, stabilem Link, optionalem Startschutz und manuellem Gesamtexport voraus. Sie enthält Implementierung, Lokalisierung, Tests und die technische Abnahme mit zwei Apps. Gemeinsame Änderungen am Backend und der gemeinsame Staging-Lauf sind in der Summe einmal enthalten.
 
-| Story                                     |       Spanne |  Planwert | Schwerpunkt                                                                                                         |
-| ----------------------------------------- | -----------: | --------: | ------------------------------------------------------------------------------------------------------------------- |
-| 11.1 · Personalisierte Redaktionsaccounts |       6–8 PT |      7 PT | Konten, Login, Redis-Sitzungen, Zugriff und Widerruf auf beiden Apps                                                |
-| 11.2 · Quizverwaltung                     |      9–15 PT |     12 PT | Verlagsspeicher, getrennte Entwürfe, stabile Fragen-IDs und JSON-Austausch                                          |
-| 11.3 · Veröffentlichung und Quizlink      |      7–11 PT |      9 PT | Gemeinsamer Live-Start, Historienkontext, Wiederholung, Quizwechsel und Lasttest paralleler Starts                  |
-| 11.4 · Startschutz und Gesamtexport       |       6–9 PT |      7 PT | Damals Startschutz und Export je Konto, heute Gesamtexport je Arbeitsbereich. Abnahme des Deploy- und Rollbackpfads |
-| **Gesamt**                                | **28–43 PT** | **35 PT** | **Inklusive 4–6 PT für Replikatbetrieb und die zusätzlichen Backend-Vertragstests**                                 |
+| Story                                     |       Spanne |  Planwert | Schwerpunkt                                                                                        |
+| ----------------------------------------- | -----------: | --------: | -------------------------------------------------------------------------------------------------- |
+| 11.1 · Personalisierte Redaktionsaccounts |       6–8 PT |      7 PT | Konten, Login, Redis-Sitzungen, Zugriff und Widerruf auf beiden Apps                               |
+| 11.2 · Quizverwaltung                     |      9–15 PT |     12 PT | Verlagsspeicher, getrennte Entwürfe, stabile Fragen-IDs und JSON-Austausch                         |
+| 11.3 · Veröffentlichung und Quizlink      |      7–11 PT |      9 PT | Gemeinsamer Live-Start, Historienkontext, Wiederholung, Quizwechsel und Lasttest paralleler Starts |
+| 11.4 · Startschutz und Gesamtexport       |       6–9 PT |      7 PT | Damals Startschutz und Export je Konto. Abnahme des Deploy- und Rollbackpfads                      |
+| **Gesamt**                                | **28–43 PT** | **35 PT** | **Inklusive 4–6 PT für Replikatbetrieb und die zusätzlichen Backend-Vertragstests**                |
 
 Die vorliegende Basis umfasst den Replikatwechsel und den Lastvergleich mit zwei Apps. Excel, Audio und Video sowie eine Exportschnittstelle sind optionale Angebotspositionen mit eigener Schätzung.
 
