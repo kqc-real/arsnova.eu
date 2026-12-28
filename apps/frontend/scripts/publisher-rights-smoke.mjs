@@ -1,0 +1,217 @@
+import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
+import { AxeBuilder } from '@axe-core/playwright';
+import { chromium } from 'playwright';
+import { PublisherActionSchema, PublisherGrantSchema } from '@arsnova/shared-types';
+import { withPublishers } from '../../../scripts/phase-0b/publishers.mjs';
+import { publishClassroom, all } from '../../../scripts/phase-0b/classroom.mjs';
+import { reject } from '../../../scripts/phase-0a/run-helpers.mjs';
+
+const matrix = [
+  ['READER', []],
+  ['EDITOR', []],
+  ...PublisherGrantSchema.options.map((grant) => ['EDITOR', [grant]]),
+  ['ADMIN', []],
+];
+
+async function layout(page, selector) {
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  const result = await new AxeBuilder({ page })
+    .include(selector)
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+    .analyze();
+  assert.deepEqual(
+    result.violations.map((v) => v.id),
+    [],
+  );
+}
+
+async function visible(page, root, allowed, selectors) {
+  for (const [action, selector] of Object.entries(selectors)) {
+    assert.equal(
+      (await page.locator(root).locator(selector).count()) > 0,
+      allowed.includes(action),
+      action,
+    );
+  }
+}
+
+async function exercise(browser, instance, locales) {
+  const [a, b] = instance.apps;
+  const book = await publishClassroom(instance);
+  const target = book.target;
+  const { workspaceId } = target;
+  const editor = instance.provision(2, 'READER');
+  const admin = a.api((await a.api().login.mutate(book.login)).token);
+  const person = b.api((await b.api().login.mutate(editor.login)).token);
+  const change = (role, grants = []) =>
+    admin.changeMembership.mutate({
+      workspaceId,
+      accountId: editor.accountId,
+      rights: { role, grants },
+    });
+  const doc = structuredClone(book.draft.document);
+  doc.quiz.name = 'Revision 2';
+  await admin.saveQuiz.mutate({ ...target, document: doc, expectedRevision: 1 });
+  await book.publish();
+  const origin = b.origin.replace('127.0.0.1', instance.profile.domain);
+  const context = await browser.newContext({
+    serviceWorkers: 'block',
+    reducedMotion: 'reduce',
+    viewport: { width: 320, height: 780 },
+  });
+  await context.route('**/*', (route) =>
+    new URL(route.request().url()).origin === origin ? route.continue() : route.abort(),
+  );
+  await context.routeWebSocket('**/*', (ws) => ws.close());
+  const page = await context.newPage();
+  page.setDefaultTimeout(12000);
+  try {
+    await page.goto(origin + '/' + locales[0] + '/publisher/login');
+    const root = page.locator('app-publisher');
+    await root.locator('[name=username]').fill(editor.login.username);
+    await root.locator('[name=password]').fill(editor.login.password);
+    await root.locator('[name=password]').press('Enter');
+    await root.locator('a[href]').waitFor();
+    for (const [index, [role, grants]] of matrix.entries()) {
+      const locale = locales[index % locales.length];
+      await change(role, grants);
+      const allowed =
+        role === 'ADMIN'
+          ? PublisherActionSchema.options
+          : role === 'READER'
+            ? ['VIEW']
+            : ['VIEW', 'EDIT', ...grants];
+      assert.deepEqual((await person.whoami.query()).workspaces[0].actions, allowed);
+      await page.goto(origin + '/' + locale + '/publisher/login');
+      await root.locator('a[href]').waitFor();
+      await visible(page, 'app-publisher', allowed, {
+        MANAGE_MEMBERS: 'button[matbutton="tonal"]',
+      });
+      if (role === 'ADMIN') {
+        await root.locator('button[matbutton="tonal"]').press('Enter');
+        await root.locator('li').first().waitFor();
+      }
+      await root.locator('a[href]').press('Enter');
+      const library = 'app-publisher-library';
+      await page.locator(library + ' .entry a[href$="/release"]').waitFor();
+      await visible(page, library, allowed, {
+        VIEW: '.entry a[href*="/preview?"]',
+        EDIT: '.entry a[href$="/' + target.quizId + '"]',
+        EXPORT_QUIZ: '.entry button',
+        EXPORT_WORKSPACE: 'div.tools button:nth-of-type(3)',
+      });
+      if (index < locales.length) await layout(page, library);
+      await page.locator(library + ' .entry a[href$="/release"]').press('Enter');
+      const panel = 'app-publisher-publication';
+      await page.locator(panel + ' .print').waitFor();
+      await visible(page, panel, allowed, {
+        PUBLISH: '.publish',
+        REPUBLISH: '.again',
+        CHANGE_PROTECTION: 'form',
+        MANAGE_LINK: '.toggle',
+        ARCHIVE: '.archive',
+        DELETE: '.delete',
+      });
+      if (index < locales.length) await layout(page, panel);
+      await direct(person, book, allowed);
+      await change('READER');
+      await page.reload();
+      await page.locator(panel + ' .print').waitFor();
+      assert.equal(
+        await page.locator(panel + ' :is(.publish,.again,form,.toggle,.archive,.delete)').count(),
+        0,
+      );
+      await direct(person, book, ['VIEW']);
+      console.log('OK T76', locale, role, ...grants, 'UI und API, Entzug 1 → 2');
+    }
+  } finally {
+    await context.close();
+  }
+}
+
+async function direct(person, book, allowed) {
+  const before = await book.state();
+  const { target } = book;
+  const { workspaceId } = target;
+  const expectedRevision = before.revision;
+  const current = {
+    ...target,
+    expectedRevision,
+    expectedPublishedVersionId: before.publishedVersionId,
+  };
+  const order = { ...current, requestId: randomUUID() };
+  const expectedPolicyRevision = before.policyRevision;
+  const lock = { ...current, expectedPolicyRevision };
+  const rules = {
+    ...target,
+    expectedPolicyRevision,
+    expectedProfileVersion: before.profileVersion,
+  };
+  const actions = {
+    VIEW: () => person.getQuiz.query(target),
+    EDIT: () =>
+      person.saveQuiz.mutate({ ...target, expectedRevision, document: book.draft.document }),
+    PUBLISH: () => person.publishQuiz.mutate(order),
+    REPUBLISH: () =>
+      person.republishVersion.mutate({ ...order, sourceVersionId: before.history.at(-1).id }),
+    CHANGE_PROTECTION: () =>
+      person.updateLaunchPolicy.mutate({
+        ...rules,
+        adjustments: { ...all, timer: false },
+        protection: book.secret ? { mode: 'PASSWORD', secret: randomUUID() } : { mode: 'NONE' },
+      }),
+    MANAGE_LINK: () =>
+      person.setLinkEnabled.mutate({
+        ...rules,
+        enabled: false,
+        expectedPublishedVersionId: before.publishedVersionId,
+      }),
+    ARCHIVE: () => person.archiveQuiz.mutate({ ...lock, archived: true }),
+    DELETE: () => person.deleteQuiz.mutate(lock),
+    EXPORT_QUIZ: () => person.exportQuiz.query({ ...target, expectedRevision }),
+    EXPORT_WORKSPACE: () => person.exportWorkspace.query({ workspaceId }),
+    MANAGE_MEMBERS: () => person.members.query({ workspaceId }),
+  };
+  assert.deepEqual(Object.keys(actions).sort(), [...PublisherActionSchema.options].sort());
+  for (const [action, call] of Object.entries(actions)) {
+    if (!allowed.includes(action)) await reject(call(), 'FORBIDDEN');
+    else if (['VIEW', 'EXPORT_QUIZ', 'EXPORT_WORKSPACE', 'MANAGE_MEMBERS'].includes(action))
+      await call();
+  }
+  assert.deepEqual(await book.state(), before);
+  // One write per isolated grant. Roll back archive to keep the same target for the next row.
+  if (allowed.length === 3) {
+    const grant = allowed[2];
+    if (!grant.startsWith('EXPORT_')) await actions[grant]();
+    if (grant === 'ARCHIVE') {
+      const state = await book.state();
+      await book.admin.archiveQuiz.mutate({
+        ...lock,
+        expectedPolicyRevision: state.policyRevision,
+        archived: false,
+      });
+    }
+  }
+  if (allowed.includes('EDIT')) {
+    const draft = await person.getQuiz.query(target);
+    draft.document.quiz.name = 'Revision ' + (expectedRevision + 1);
+    await person.saveQuiz.mutate({ ...target, expectedRevision, document: draft.document });
+  }
+}
+
+assert.equal(process.env.PUBLISHER_DUAL, '1');
+await withPublishers(
+  async (a, b) => {
+    const browser = await chromium.launch({
+      args: ['--host-resolver-rules=MAP a.example.test 127.0.0.1, MAP b.example.test 127.0.0.1'],
+    });
+    try {
+      await exercise(browser, a, ['de', 'en', 'es', 'it']);
+      await exercise(browser, b, ['fr']);
+    } finally {
+      await browser.close();
+    }
+  },
+  { runs: true, results: true },
+);

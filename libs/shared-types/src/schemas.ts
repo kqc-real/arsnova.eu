@@ -3937,6 +3937,9 @@ export const SessionConfidenceSummaryDTOSchema = z.object({
 });
 export type SessionConfidenceSummaryDTO = z.infer<typeof SessionConfidenceSummaryDTOSchema>;
 
+/** Bei Durchläufen ist die vollständige Gruppenauswertung nur mit Host-Nachweis verfügbar. */
+export const GetSessionConfidenceSummaryInputSchema = PublicSessionCodeLookupInputSchema.strict();
+
 /** Aggregierte Confidence-Auswertung einer beendeten Quiz-Session (Story 1.2i). */
 export const GetSessionConfidenceSummaryOutputSchema = SessionConfidenceSummaryDTOSchema.nullable();
 export type GetSessionConfidenceSummaryOutput = z.infer<

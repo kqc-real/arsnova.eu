@@ -28190,6 +28190,25 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
     fixture.destroy();
   });
 
+  it('T33 fragt die Gruppenauswertung für den abgeschlossenen Lauf an', async () => {
+    const quizRunId = crypto.randomUUID();
+    getInfoQueryMock.mockResolvedValue({
+      ...defaultSession,
+      status: 'FINISHED',
+      quizRunId,
+      quizRunSequence: 1,
+    });
+    const fixture = setup();
+    fixture.detectChanges();
+    await vi.waitFor(() => {
+      expect(getSessionConfidenceSummaryQueryMock).toHaveBeenCalledWith(
+        expect.objectContaining({ code: 'ABC123', quizRunId }),
+        expect.objectContaining({ signal: expect.anything() }),
+      );
+    });
+    fixture.destroy();
+  });
+
   it('behält die Gesamtauswertung bei wiederholten Abschlussmeldungen sichtbar', async () => {
     getInfoQueryMock.mockResolvedValue({ ...defaultSession, status: 'FINISHED', teamMode: true });
     getSessionConfidenceSummaryQueryMock.mockResolvedValue(null);

@@ -146,6 +146,7 @@ import {
   GetLastSessionExportPdfForQuizInputSchema,
   SubmitSessionFeedbackInputSchema,
   SessionFeedbackSummarySchema,
+  GetSessionConfidenceSummaryInputSchema,
   GetSessionConfidenceSummaryOutputSchema,
   PersonalScorecardDTOSchema,
   ReadingReadyStatusDTOSchema,
@@ -2294,11 +2295,20 @@ function buildConfidenceSummaryForSession(
 }
 
 async function loadSessionConfidenceSummaryByCode(
+  ctx: HostTokenContext,
   code: string,
   quizRunId?: string,
 ): Promise<SessionConfidenceSummary | null> {
+  // Der DTO enthält absolute Häufigkeiten und Fehlvorstellungen. Ein Lauf
+  // darf auch nach dem Quizwechsel nur im berechtigten Host-Kontext erscheinen.
+  if (quizRunId) {
+    const token = extractHostTokenFromContext(ctx);
+    if (!token || !(await isHostSessionTokenValid(code.toUpperCase(), token))) {
+      throw new TRPCError({ code: 'UNAUTHORIZED' });
+    }
+  }
   const session =
-    (await resultForRun({ code, quizRunId }, { votes: true, currentOnly: true, finished: true })) ??
+    (await resultForRun({ code, quizRunId }, { votes: true, finished: true })) ??
     (await prisma.session.findUnique({
       where: { code: code.toUpperCase() },
       include: {
@@ -2320,6 +2330,7 @@ async function loadSessionConfidenceSummaryByCode(
   if (!session) {
     throw new TRPCError({ code: 'NOT_FOUND', message: 'Session nicht gefunden.' });
   }
+  if (session.quizRunId && !quizRunId) throw deniedRun();
   if (
     session.status !== 'FINISHED' ||
     session.type !== 'QUIZ' ||
@@ -12936,16 +12947,13 @@ const sessionCoreRouter = router({
       return { submitted: !!existing };
     }),
 
-  /**
-   * Aggregierte Confidence-Auswertung abrufen (Story 1.2i).
-   * Öffentlich wie Session-Feedback: nur aggregierte Daten, kein Host-Token nötig.
-   */
+  /** Nur ungebundene Altquizze behalten den öffentlichen Gruppenabruf. */
   getSessionConfidenceSummary: publicProcedure
-    .input(PublicSessionCodeLookupInputSchema)
+    .input(GetSessionConfidenceSummaryInputSchema)
     .use(verifyResultDelivery)
     .output(GetSessionConfidenceSummaryOutputSchema)
-    .query(async ({ input }) =>
-      loadSessionConfidenceSummaryByCode(input.code, input.quizRunId).catch(
+    .query(async ({ input, ctx }) =>
+      loadSessionConfidenceSummaryByCode(ctx, input.code, input.quizRunId).catch(
         async (error: unknown) => {
           if (error instanceof TRPCError && error.code === 'NOT_FOUND') {
             await rejectInvalidSessionCode(

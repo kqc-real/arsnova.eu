@@ -984,7 +984,7 @@
     },
     "session.getSessionConfidenceSummary": {
       "kind": "query",
-      "fingerprint": "sha256:e8ae3b15cf1f7708537968195698c669c4b31133369c25e2ec96f859dd33668e",
+      "fingerprint": "sha256:cce1c0c2ecadae8f70ac16ec00c9ef749b5660bb9f1ffb5bf584deb8e9af7a71",
       "missing": []
     },
     "session.getSessionExportPdf": {

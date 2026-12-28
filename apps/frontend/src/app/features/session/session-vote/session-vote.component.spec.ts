@@ -4926,14 +4926,34 @@ describe('SessionVoteComponent', { timeout: 30_000 }, () => {
       '.vote-page__bottom-actions .vote-feedback-card__submit',
     );
     expect(feedbackSubmit?.textContent).toMatch(/Absenden!|Bewertung absenden/);
+    inst.setFeedbackOverall(5);
+    fixture.detectChanges();
+    feedbackSubmit.focus();
+    submitSessionFeedbackMutateMock.mockRejectedValueOnce(new Error('Netz'));
+    await inst.submitFeedback();
+    await flushComponentAfterStable(fixture, 40);
+    expect(document.activeElement).toBe(feedbackSubmit);
+    expect(feedbackSubmit.disabled).toBe(false);
+    await inst.submitFeedback();
+    await flushComponentAfterStable(fixture, 40);
+    expect(document.activeElement).toBe(
+      bottomActions.querySelector('.vote-session-end-gate__continue'),
+    );
     expect(navSpy).not.toHaveBeenCalled();
     fixture.destroy();
   });
 
-  it.each([true, false, undefined])(
-    'zeigt das Gesamtergebnis bei offenem Q&A mit Bewertungsoption %s',
-    async (enableSessionFeedback) => {
+  it.each([
+    [true, undefined],
+    [false, undefined],
+    [undefined, undefined],
+    [true, '6359ca88-f334-4baa-b4ea-c7e12b23525e'],
+    [false, '6359ca88-f334-4baa-b4ea-c7e12b23525e'],
+  ] as const)(
+    'T44 zeigt das Gesamtergebnis bei offenem Q&A mit Bewertungsoption %s und Durchlauf %s',
+    async (enableSessionFeedback, quizRunId) => {
       getInfoQueryMock.mockResolvedValue({
+        ...(quizRunId && { quizRunId, quizRunSequence: 2 }),
         id: '6a8edced-5f8f-4cfa-9176-454fac9570ad',
         serverTime: MOCK_SERVER_TIME,
         code: 'ABC123',
@@ -4977,6 +4997,11 @@ describe('SessionVoteComponent', { timeout: 30_000 }, () => {
       expect(inst.sessionFeedbackAvailable()).toBe(shouldShowFeedback);
       expect(host.querySelector('.vote-feedback-card') !== null).toBe(shouldShowFeedback);
       expect(host.querySelector('.vote-feedback-card__submit') !== null).toBe(shouldShowFeedback);
+      if (quizRunId && shouldShowFeedback) {
+        expect(getHasSubmittedFeedbackQueryMock).toHaveBeenCalledWith(
+          expect.objectContaining({ quizRunId }),
+        );
+      }
       if (!shouldShowFeedback) {
         expect(getHasSubmittedFeedbackQueryMock).not.toHaveBeenCalled();
         inst.setFeedbackOverall(4);

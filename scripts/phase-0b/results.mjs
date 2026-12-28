@@ -3,6 +3,8 @@ import { randomUUID } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { setTimeout as delay } from 'node:timers/promises';
 import { quizRunCsvRows, PublisherWorkspaceExportSchema } from '@arsnova/shared-types';
+import { createPublicWsTrpc, createHostWsTrpc } from '../load/lib/trpc-runtime.mjs';
+import { reconcile } from './reconcile.mjs';
 import { withPublishers } from './publishers.mjs';
 import { publishClassroom, classroom, request } from './classroom.mjs';
 import {
@@ -808,70 +810,10 @@ async function controls(ctx) {
   assert.ok(record(restored, erased.A));
   // Nur die isolierte, ruhende Quelle kann den aktuellen Stand liefern.
   // Keine Übernahme des alten Redis und keine Freigabe über alte Zugangsdaten.
-  const tables = [
-    'PublisherWorkspace',
-    'PublisherAccount',
-    'PublisherMembership',
-    'PublisherProfile',
-    'PublisherQuiz',
-    'PublisherPublication',
-    'PublisherLaunchAttempt',
-    'PublisherBookLink',
-    'QuizRunAudit',
-    'Session',
-    'QuizRunControl',
-    'QuizRun',
-    'QuizRunParticipant',
-    'Participant',
-    'Team',
-    'Quiz',
-    'Question',
-    'AnswerOption',
-    'Vote',
-    'VoteAnswer',
-    'BonusToken',
-    'SessionFeedback',
-    'QaQuestion',
-    'QaUpvote',
-    'HiddenWordCloudEntry',
-    'QuizLearningObjectiveBundle',
-    'QuizLearningObjective',
-    'QuizLearningObjectiveReference',
-    'SessionLearningObjective',
-    'SessionLearningObjectiveReference',
-    'HostCredential',
-    'HostCredentialExchange',
-    'HostAdminHandoff',
-    'FreeQuizStartReplay',
-    'SessionQuizAttachReplay',
-    'ParticipantJoinReplay',
-  ];
-  const manifest = tables
-    .map(
-      (t) =>
-        `SELECT '${t}' AS rel,encode(sha256(convert_to(coalesce(string_agg(to_jsonb(x)::text,',' ORDER BY to_jsonb(x)::text),''),'UTF8')),'hex') AS digest FROM "${t}" x`,
-    )
-    .join(' UNION ALL ');
-  const expected = instance.sql(manifest);
-  assert.notEqual(restored.sql(manifest), expected);
-  restored.loadBackup(instance.backup());
-  await checkUnavailable();
-  assert.equal(instance.sql(manifest), expected);
-  assert.equal(restored.sql(manifest), expected);
-  const checks = expected
-    .split('\n')
-    .map((line) => line.split('|'))
-    .map(([name, value]) => `('${name}','${value}')`)
-    .join(',');
-  assert.match(checks, /^[A-Za-z0-9(),' ]+$/);
-  assert.deepEqual(record(restored, historic.A), completed);
-  clock(restored, historic.A, '24 hours 30 minutes');
-  const activated = restored.sql(`BEGIN;
- LOCK TABLE ${tables.map((t) => '"' + t + '"').join(',')} IN SHARE ROW EXCLUSIVE MODE;
- UPDATE "QuizRunControl" SET "clusterIdentity"=(SELECT system_identifier::text FROM pg_control_system())
- WHERE id=1 AND NOT phase0a_ready() AND NOT EXISTS ((${manifest}) EXCEPT (VALUES ${checks})) RETURNING 1;
- COMMIT;`);
-  assert.equal(activated, '1');
+  await reconcile(instance, restored, checkUnavailable, () => {
+    assert.deepEqual(record(restored, historic.A), completed);
+    clock(restored, historic.A, '24 hours 30 minutes');
+  });
   for (const app of restored.apps) {
     await reject((await access(app)).exportWorkspace.query(workspace), 'FORBIDDEN');
     assert.equal(await app.api().getLaunchInfo.query({ slug: book.slug }), null);
@@ -917,6 +859,37 @@ async function controls(ctx) {
   );
 }
 
+async function checkConnections(app, room, person) {
+  const pupil = createPublicWsTrpc(app.ws, {
+    sessionCode: room.code,
+    participantId: person.participantId,
+    participantCapability: person.rejoinToken,
+  });
+  const host = createHostWsTrpc(app.ws, room.hostToken, room.code);
+  const subs = [];
+  try {
+    const observe = (path) =>
+      new Promise((resolve, reject) => {
+        subs.push(path.subscribe(ref(room), { onData: resolve, onError: reject }));
+      });
+    const [status, progress] = await Promise.race([
+      Promise.all([
+        observe(pupil.trpc.session.onStatusChanged),
+        observe(host.trpc.session.onHostVoteProgressChanged),
+      ]),
+      new Promise((_, reject) =>
+        setTimeout(() => reject(new Error('WebSocket snapshot timeout')), 12000).unref(),
+      ),
+    ]);
+    assert.equal(status.quizRunId, room.quizRunId);
+    assert.equal(status.status, 'ACTIVE');
+    assert.equal(progress.totalVotes, 1);
+  } finally {
+    for (const sub of subs) sub.unsubscribe();
+    await Promise.all([host.wsClient.close(), pupil.wsClient.close()]);
+  }
+}
+
 async function outage(ctx) {
   const { instance, host } = ctx;
   const normal = await play(ctx, { text: 'Grenze' });
@@ -927,11 +900,38 @@ async function outage(ctx) {
   const end = record(instance, automatic.A).end;
   const B = await follow(ctx, normal.A);
   await next(host(B), B);
+  if (instance.balanced) {
+    const { person, player } = normal;
+    await enter(player(0), B, person);
+    const q = await player(0).session.getCurrentQuestionForStudent.query(member(B, person));
+    await player(0).vote.submit.mutate({
+      sessionId: B.sessionId,
+      quizRunId: B.quizRunId,
+      participantId: person.participantId,
+      questionId: q.id,
+      answerIds: [q.answers[0].id],
+      round: 1,
+    });
+    await checkConnections(instance.apps[0], B, person);
+  }
   const state = record(instance, B);
   const read = async (r) => host(r, 1).session.getExportData.query(ref(r));
   for (const { A } of all) assert.equal((await read(A)).origin, 'PUBLISHER');
   clock(instance, normal.A, '23 hours 59 minutes 59.999 seconds');
   instance.apps[0].stop();
+  if (instance.balanced) {
+    const { person, player } = normal;
+    const resumed = await classroom(instance.apps[1]).session.join.mutate({
+      code: B.code,
+      nickname: person.participantNickname,
+      rejoinToken: person.rejoinToken,
+      anonymousClientId: randomUUID(),
+      joinIdempotencyKey: randomUUID(),
+    });
+    assert.equal(resumed.participantId, person.participantId);
+    await enter(player(1), B, person);
+    await checkConnections(instance.apps[1], B, person);
+  }
   for (const data of all) {
     clock(instance, data.A, '23 hours 59 minutes 59.999 seconds');
     assert.equal((await read(data.A)).participantCount, 1);
@@ -974,6 +974,14 @@ async function outage(ctx) {
   absent(instance, held.A);
   await eventually(() => record(instance, automaticHeld.A).award === 'PURGED');
   absent(instance, automaticHeld.A);
+  if (instance.balanced) {
+    await instance.apps[0].replace();
+    await checkConnections(instance.apps[0], B, normal.person);
+    await host(B, 1).session.revealResults.mutate(ref(B));
+    console.log(
+      'OK Rejoin und Host/Teilnahme über WebSocket App 1 → 2 → 1, eine Stimme, Freigabe auf App 2',
+    );
+  }
   console.log(
     'OK T54 App A gestoppt, App B 24 h Sperre, 24 h 30 physisch gelöscht, 25 h, automatisches Ende und Hold-Ablauf',
   );

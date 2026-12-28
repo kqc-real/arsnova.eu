@@ -3812,7 +3812,9 @@ export class SessionVoteComponent implements OnInit, OnDestroy {
     void this.refreshQaQuestions();
     void this.refreshQuickFeedbackResult();
     void this.loadPersonalResult();
-    if (this.sessionFeedbackAvailable()) {
+    // A quiz may finish while another channel keeps the room open.
+    // The server check itself grants permission to display the form for this run.
+    if (this.feedbackConfigured()) {
       void this.refreshFeedbackSubmittedForGate();
     }
   }
@@ -7739,6 +7741,10 @@ export class SessionVoteComponent implements OnInit, OnDestroy {
     ) {
       return;
     }
+    const host = this.el.nativeElement as HTMLElement;
+    const owner = host.ownerDocument;
+    const submitter = host.querySelector<HTMLButtonElement>('.vote-feedback-card__submit');
+    const keepKeyboardFocus = !!submitter && owner.activeElement === submitter;
     const epoch = ++this.feedbackEpoch;
     this.feedbackSubmitting.set(true);
     const requestedIdentity = this.resultIdentity();
@@ -7775,7 +7781,25 @@ export class SessionVoteComponent implements OnInit, OnDestroy {
         );
       }
     } finally {
-      if (this.isFeedbackCurrent(requestedIdentity, epoch)) this.feedbackSubmitting.set(false);
+      if (this.isFeedbackCurrent(requestedIdentity, epoch)) {
+        this.feedbackSubmitting.set(false);
+        if (keepKeyboardFocus) {
+          afterNextRender(
+            () => {
+              if (!this.isFeedbackCurrent(requestedIdentity, epoch)) return;
+              // Do not steal focus if the participant has moved on during submission.
+              if (owner.activeElement !== owner.body && owner.activeElement !== submitter) return;
+              const target = this.feedbackSubmitted()
+                ? host.querySelector<HTMLButtonElement>('.vote-session-end-gate__continue')
+                : submitter;
+              if (target?.isConnected && !target.disabled) {
+                scrollAndFocusInAppMain(target, { block: 'nearest', behavior: 'instant' });
+              }
+            },
+            { injector: this.injector },
+          );
+        }
+      }
     }
   }
 

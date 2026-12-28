@@ -46,6 +46,123 @@ function start(network, name, options, env, command) {
   containers.push(id);
 }
 
+// Disposable dual staging. Route one loopback port per upstream for deterministic
+// cross-replica checks and keep the regular least-connection pool on a third.
+function proxy(network, env, imageId) {
+  const file = (name) =>
+    readFileSync(new URL('../../deploy/staging/nginx/' + name, import.meta.url), 'utf8');
+  const relay = network + '-relay';
+  start(
+    network,
+    relay,
+    ['--entrypoint', 'node', '--network-alias', 'yjs-relay'],
+    {
+      NODE_ENV: 'test',
+      REDIS_URL: env.REDIS_URL,
+      YJS_SHARE_TOKEN_SECRET: env.YJS_SHARE_TOKEN_SECRET,
+      JWT_SECRET: env.JWT_SECRET,
+      YJS_WS_HOST: '0.0.0.0',
+      YJS_WS_PORT: '3002',
+    },
+    [imageId, 'apps/backend/dist/yjsRelayMain.js'],
+  );
+  const ports = [8080, 8081, 8082];
+  const pinned = ['a', 'b'].flatMap((letter) =>
+    [3000, 3001].map(
+      (port) =>
+        'upstream pinned_' +
+        letter +
+        port +
+        ' { zone pinned_' +
+        letter +
+        port +
+        ' 64k; server app-' +
+        letter +
+        ':' +
+        port +
+        ' resolve; keepalive 128; }',
+    ),
+  );
+  const servers = ports.map((port, i) => {
+    const target = (n) =>
+      i === 2 ? (n === 3000 ? 'app_http' : 'app_ws') : 'pinned_' + (i ? 'b' : 'a') + n;
+    return `server {
+      listen ${port};
+      add_header X-Lab-Upstream $upstream_addr always;
+      add_header X-Lab-Client $remote_addr always;
+      location / {
+        ${file('proxy-headers.conf')}
+        proxy_set_header Connection "";
+        proxy_read_timeout 150s;
+        proxy_pass http://${target(3000)};
+      }
+      location = /trpc-ws {
+        ${file('proxy-headers.conf')}
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection upgrade;
+        proxy_read_timeout 75s;
+        proxy_pass http://${target(3001)}/;
+      }
+      location ^~ /yjs-ws/ {
+        ${file('proxy-headers.conf')}
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection upgrade;
+        proxy_pass http://app_yjs/;
+      }
+    }`;
+  });
+  const conf = `worker_processes 2;
+    error_log /dev/null crit;
+    events { worker_connections 8192; }
+    http {
+      resolver 127.0.0.11 valid=1s ipv6=off;
+      ${file('pools-dual.conf')}
+      upstream app_yjs { zone app_yjs 64k; server yjs-relay:3002 resolve; }
+      ${pinned.join('\n')}
+      log_format lab '$msec $status $server_port $upstream_addr $request_time';
+      access_log /dev/stdout lab;
+      proxy_http_version 1.1;
+      proxy_next_upstream off;
+      client_max_body_size 8m;
+      ${servers.join('\n')}
+    }`;
+  const name = network + '-proxy';
+  start(
+    network,
+    name,
+    ports.flatMap((port) => ['--publish', '127.0.0.1::' + port]),
+    { LAB_CONFIG: conf },
+    [
+      'nginx:1.28-alpine',
+      'sh',
+      '-c',
+      'printf "%s" "$LAB_CONFIG" >/etc/nginx/nginx.conf && exec nginx -g "daemon off;"',
+    ],
+  );
+  const urls = ports.map((port) => 'http://' + docker(['port', name, port + '/tcp']));
+  console.log('Nginx dual, PostgreSQL 2 × 30, gemeinsames Redis und eigener Yjs-Relay');
+  return urls;
+}
+
+// Only the test process loads this module. Record time to a pool checkout,
+// including opening a new connection. Never log queries or credentials.
+const measurePool =
+  'data:text/javascript;base64,' +
+  Buffer.from(
+    `
+  import { pgPool } from 'file:///app/apps/backend/dist/db.js';
+  const get=pgPool.connect.bind(pgPool);
+  let samples=[];
+  pgPool.connect=(callback)=>{
+    const start=performance.now();
+    const record=()=>samples.push(Math.round(1000*(performance.now()-start)));
+    if (callback) return get((...args)=>{record();callback(...args)});
+    return get().finally(record);
+  };
+  setInterval(()=>{if(samples.length) console.log('LAB_POOL '+JSON.stringify([Date.now(),samples.splice(0)]));},500).unref();
+`,
+  ).toString('base64');
+
 function profileFor(key) {
   const a = key === 'a';
   return PublisherProfileSchema.parse({
@@ -209,43 +326,75 @@ async function startPublisher(key, imageId, snapshot, runs = false, results = fa
     assert.ok(dump.includes('PublisherBookLink'));
     return startPublisher(key, imageId, dump);
   }
+  const dual = process.env.PUBLISHER_DUAL === '1';
+  const measure = dual && process.env.PUBLISHER_POOL_TIMES === '1';
+  if (dual)
+    Object.assign(env, {
+      JWT_SECRET: secret(),
+      YJS_RELAY_MODE: 'external',
+      WS_HOST: '0.0.0.0',
+      WS_PORT: '3001',
+      TRUST_PROXY_HOPS: '1',
+      DATABASE_POOL_MAX: '30',
+      TRPC_WS_SHARED_LIMITS_ENABLED: 'true',
+      REDIS_RECONNECT_CONTINUOUS: 'true',
+    });
+  const urls = dual ? proxy(network, env, imageId) : null;
   const apps = [];
-  for (let i = 0; i < (runs || key === 'a' ? 2 : 1); i++) {
+  const clients = new Set();
+  for (let i = 0; i < (dual || runs || key === 'a' ? 2 : 1); i++) {
     const name = network + '-app-' + i;
-    const options = ['--publish', '127.0.0.1::3000', '--network-alias', profile.domain];
+    const options = dual
+      ? ['--network-alias', i ? 'app-b' : 'app-a']
+      : ['--publish', '127.0.0.1::3000', '--network-alias', profile.domain];
     if (runs) env.PHASE0A_REPLICA = String(i + 1);
     if (runs || i) options.push('--entrypoint', 'node');
-    start(
-      network,
-      name,
-      options,
-      env,
-      runs || i ? [imageId, 'apps/backend/dist/index.js'] : [imageId],
-    );
-    const running = docker(['inspect', '--format', '{{.Image}}', name]);
-    assert.equal(running, imageId);
-    const origin = 'http://' + docker(['port', name, '3000/tcp']);
-    assert.match(origin, /^http:\/\/127\.0\.0\.1:\d+$/);
-    for (let n = 0; n < 100; n++) {
-      if (
-        await fetch(origin + '/trpc/health.check').then(
-          (r) => r.ok,
-          () => false,
-        )
-      )
-        break;
-      assert.equal(
-        docker(['inspect', '--format', '{{.State.Running}}', name]),
-        'true',
-        name + ' beendet',
+    const replicaEnv = { ...env };
+    let ip;
+    let origin;
+    const launch = async (target) => {
+      start(
+        network,
+        name,
+        options,
+        replicaEnv,
+        runs || i
+          ? [target, ...(measure ? ['--import', measurePool] : []), 'apps/backend/dist/index.js']
+          : [target],
       );
-      assert.ok(n < 99, 'Healthcheck fehlgeschlagen');
-      await sleep(500);
-    }
-    if (!snapshot || !runs) {
-      const html = await fetch(origin + '/de/publisher/login').then((r) => r.text());
-      assert.ok(html.includes('content="https://' + profile.domain + '"'));
-    }
+      const running = docker(['inspect', '--format', '{{.Image}}', name]);
+      assert.equal(running, target);
+      ip = docker([
+        'inspect',
+        '--format',
+        '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}',
+        name,
+      ]);
+      origin = urls?.[i] ?? 'http://' + docker(['port', name, '3000/tcp']);
+      assert.match(origin, /^http:\/\/127\.0\.0\.1:\d+$/);
+      for (let n = 0; n < 100; n++) {
+        if (
+          await fetch(origin + '/trpc/health.check').then(
+            (r) => r.ok && (!dual || r.headers.get('x-lab-upstream') === ip + ':3000'),
+            () => false,
+          )
+        )
+          break;
+        assert.equal(
+          docker(['inspect', '--format', '{{.State.Running}}', name]),
+          'true',
+          name + ' beendet',
+        );
+        assert.ok(n < 99, 'Healthcheck fehlgeschlagen');
+        await sleep(500);
+      }
+      if (!snapshot || !runs) {
+        const html = await fetch(origin + '/de/publisher/login').then((r) => r.text());
+        assert.ok(html.includes('content="https://' + profile.domain + '"'));
+      }
+      console.log(profile.domain, 'App', i + 1, 'laufend', running);
+    };
+    await launch(imageId);
     function client(token, headers = {}) {
       return createTRPCProxyClient({
         links: [
@@ -253,6 +402,13 @@ async function startPublisher(key, imageId, snapshot, runs = false, results = fa
             url: origin + '/trpc',
             async fetch(url, init) {
               const response = await fetch(url, init);
+              if (dual) {
+                assert.equal(response.headers.get('x-lab-upstream'), ip + ':3000');
+                const address = response.headers.get('x-lab-client');
+                assert.ok(address);
+                clients.add(address);
+                assert.equal(clients.size, 1, 'Expected one shared client address');
+              }
               if (String(url).includes('/trpc/publisher.'))
                 assert.equal(response.headers.get('cache-control'), 'private, no-store');
               return response;
@@ -265,6 +421,34 @@ async function startPublisher(key, imageId, snapshot, runs = false, results = fa
     const api = (token) => client(token).publisher;
     apps.push({
       origin,
+      url: origin + '/trpc',
+      ws: origin.replace(/^http/, 'ws') + '/trpc-ws',
+      poolTimes(since) {
+        assert.ok(measure);
+        return docker(['logs', name])
+          .split('\n')
+          .filter((line) => line.startsWith('LAB_POOL '))
+          .map((line) => JSON.parse(line.slice(9)))
+          .filter(([time]) => time >= since)
+          .flatMap(([, values]) => values.map((us) => us / 1000));
+      },
+      async replace(previous = false) {
+        assert.ok(dual && runs);
+        const target = previous
+          ? (process.env.PUBLISHER_PREVIOUS_ID ??
+            'sha256:b1e7d0b3a7f89e7d602924c8edef77a12597fa79e9adeaae9f67805b8a171445')
+          : imageId;
+        assert.match(target, /^sha256:[a-f0-9]{64}$/);
+        if (previous) {
+          assert.notEqual(target, imageId);
+          const arch = (id) => docker(['image', 'inspect', '--format', '{{.Architecture}}', id]);
+          assert.equal(arch(target), arch(imageId));
+        }
+        if (!this.stopped) this.stop();
+        docker(['rename', name, name + '-' + randomUUID().slice(0, 8)]);
+        await launch(target);
+        this.stopped = false;
+      },
       api,
       client,
       stop() {
@@ -272,7 +456,19 @@ async function startPublisher(key, imageId, snapshot, runs = false, results = fa
         docker(['stop', '--time', '3', name]);
       },
     });
-    console.log(profile.domain, 'App', i + 1, 'laufend', running);
+  }
+  if (dual) {
+    const relay = await fetch(urls[2] + '/yjs-ws/');
+    assert.equal(relay.status, 200);
+    assert.equal(await relay.text(), 'okay');
+    const replicas = await Promise.all(
+      Array.from({ length: 8 }, async () => {
+        const health = await fetch(urls[2] + '/trpc/health.check');
+        assert.ok(health.ok);
+        return health.headers.get('x-lab-upstream');
+      }),
+    );
+    assert.equal(new Set(replicas).size, 2, 'Nginx must reach both apps');
   }
   function operate(operation, expectError = false) {
     const value = docker(
@@ -354,6 +550,7 @@ async function startPublisher(key, imageId, snapshot, runs = false, results = fa
   }
   return {
     apps,
+    balanced: urls?.[2],
     profile,
     operate,
     provision,

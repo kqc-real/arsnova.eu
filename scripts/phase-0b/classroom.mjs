@@ -22,16 +22,16 @@ export async function publishClassroom(instance, settings = {}) {
   const draft = await admin.createQuiz.mutate({ workspaceId, document: fixture });
   const target = { workspaceId, quizId: draft.quizId };
   const state = () => admin.listPublications.query(target);
-  const publish = async () => {
+  const publish = async (app = second) => {
     const before = await state();
-    return admin.publishQuiz.mutate({
+    return app.api(token).publishQuiz.mutate({
       ...target,
       expectedRevision: before.revision,
       expectedPublishedVersionId: before.publishedVersionId,
       requestId: randomUUID(),
     });
   };
-  const version = await publish();
+  const version = await publish(first);
   const rules = (row) => ({
     ...target,
     expectedPolicyRevision: row.policyRevision,

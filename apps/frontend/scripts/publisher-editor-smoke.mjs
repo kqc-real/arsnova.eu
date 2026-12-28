@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { randomUUID } from 'node:crypto';
 import { AxeBuilder } from '@axe-core/playwright';
+import { Doc, encodeStateAsUpdate } from 'yjs';
 import { chromium } from 'playwright';
 import { QuizExportV2Schema, PublisherWorkspaceExportSchema } from '@arsnova/shared-types';
 import { withPublishers } from '../../../scripts/phase-0b/publishers.mjs';
@@ -62,6 +63,59 @@ async function ensureFocus(page, selector) {
       node.contains(document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2))
     );
   }, selector);
+}
+
+// Same library, room and Yjs keys as QuizStoreService. A distinct local quiz
+// shares only the title with the editorial import below.
+async function seedLocalLibrary(page) {
+  const room = randomUUID();
+  const local = JSON.stringify([
+    { ...fixture.quiz, id: randomUUID(), updatedAt: new Date().toISOString() },
+  ]);
+  const doc = new Doc();
+  doc.getMap('quiz-library').set('quizzes', local);
+  const bytes = Array.from(encodeStateAsUpdate(doc));
+  doc.destroy();
+  const read = (seed) =>
+    page.evaluate(
+      async ({ room, local, bytes, seed }) => {
+        const key = 'quiz-library-v1:' + room;
+        const sync = 'quiz-sync-room-id';
+        const db = await new Promise((resolve, reject) => {
+          const open = indexedDB.open('arsnova-' + key);
+          open.onupgradeneeded = () => {
+            open.result.createObjectStore('updates', { autoIncrement: true });
+            open.result.createObjectStore('custom');
+          };
+          open.onsuccess = () => resolve(open.result);
+          open.onerror = () => reject(open.error);
+        });
+        try {
+          if (seed) {
+            localStorage.setItem(sync, room);
+            localStorage.setItem(key, local);
+            const tx = db.transaction('updates', 'readwrite');
+            tx.objectStore('updates').add(new Uint8Array(bytes));
+            await new Promise((resolve, reject) => {
+              tx.oncomplete = () => resolve();
+              tx.onabort = () => reject(tx.error);
+            });
+          }
+          const all = db.transaction('updates').objectStore('updates').getAll();
+          const updates = await new Promise((resolve, reject) => {
+            all.onsuccess = () => resolve(all.result.map((item) => Array.from(item)));
+            all.onerror = () => reject(all.error);
+          });
+          return { room: localStorage.getItem(sync), local: localStorage.getItem(key), updates };
+        } finally {
+          db.close();
+        }
+      },
+      { room, local, bytes, seed },
+    );
+  const expected = { room, local, updates: [bytes] };
+  assert.deepEqual(await read(true), expected);
+  return async () => assert.deepEqual(await read(false), expected);
 }
 
 async function exercise(browser, instance) {
@@ -140,6 +194,7 @@ async function exercise(browser, instance) {
     await page.goto(base + '/quiz/new');
     await root.locator('[name=username]').waitFor();
     assert.equal(page.url(), loginUrl);
+    const checkLocal = await seedLocalLibrary(page);
     await login(owner);
     const brand = page.locator('.brand');
     assert.equal(
@@ -542,6 +597,12 @@ async function exercise(browser, instance) {
     await library.locator('li a').first().press('Enter');
     await page.locator('.quiz-preview').waitFor();
     assert.equal(await page.locator('.quiz-preview__edit-action').count(), 0);
+    await checkLocal();
+    console.log(
+      'OK T13',
+      locale,
+      'gleichnamiges Quiz in lokaler Bibliothek und Yjs nach Personenwechsel und Entzug unverändert',
+    );
     instance.operate({
       operation: 'activate',
       profile: {
