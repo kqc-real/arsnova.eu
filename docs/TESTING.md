@@ -162,7 +162,14 @@ Die [Übergabe](implementation/PHASE-0A-UEBERGABE.md) nennt Reihenfolge, Version
 - Für `node scripts/phase-0a/upgrade.mjs` ein **zusätzliches leeres** PostgreSQL/Redis-Paar verwenden. Das Skript spielt den Stand vor der Durchlaufmigration ein, erzeugt Bestandsdaten mit dem Altbuild, führt die restlichen Migrationen aus und prüft zwei Apps samt Rücknahme. T116 prüft die Rotation der bisherigen Dokument-ID als Nachweis, den Wechsel mit dem lokal gespeicherten Serverpaar und den fehlenden Zugriff einer wiederhergestellten Kopie auf Ergebnis und Bonus. Bei Wiederholung wieder ein leeres Paar anlegen. Den Stand abschließend mit `npx prisma migrate diff --from-config-datasource --to-schema prisma/schema.prisma --exit-code` prüfen.
 - Auf dem vollständig migrierten Testpaar nach den Funktionsproben nacheinander `node scripts/phase-0a/artillery.mjs --previous`, `node scripts/phase-0a/artillery.mjs` und `node scripts/phase-0a/load.mjs` ausführen. Die ersten beiden Aufrufe starten je einen Prozess für die beiden 500er-Profile mit 60 Sekunden Anstieg. Der dritte Aufruf verwendet die zwei kompatiblen Prozesse, einen gebundenen Lauf und 500 gleichzeitige WebSockets. Nach dem Reconnect prüft der Lauf für jede Person den Wiedereinstieg mit Frage und Punktestand, den separaten Wiedereintritt, die erneute Abfrage des Punktestands sowie das persönliche Endergebnis einschließlich Rang. Alle vier Wellen müssen jeweils 500 korrekte Antworten liefern. Den Test nach weiteren Sitzungen auf derselben befüllten Labordatenbank wiederholen. Die Zugriffsregeln für abhängige Zeilen nutzen die per Raumregel sichtbare Menge je Anweisung. `runs.mjs` prüft dazu den Zugriff der alten und der gebundenen App auf identische Datensätze. Die Skripte starten ihre Server selbst auf Loopback. Lokale Berichte und Hilfsdateien unter `tmp/phase0a` vertraulich behandeln und nicht einchecken. Nach dem Test die eigens gestarteten Testdienste beenden.
 - Mit Docker Desktop anschließend `node scripts/phase-0a/load.mjs --nat` ausführen. Voraussetzung sind das lokal vorhandene Image `node:24-alpine` oder ein lokales Node-24-Image über `PHASE0A_NODE_IMAGE` und die Erreichbarkeit der Loopback-Ports über `host.docker.internal`. Die [zwei schreibgeschützten Container](../scripts/phase-0a/nat.mjs) nutzen je 250 Clients aus [demselben Profil](../scripts/phase-0a/load-clients.mjs) wie die Referenz ohne NAT. Der Test verlangt zwei verschiedene interne IPv4-Adressen und an beiden Apps zusammen genau eine abweichende WebSocket-Quelladresse. Er prüft die aktiven Abos auf beiden Apps, den Wechsel binnen 30 Sekunden, die Stimmen in Gruppen von fünf pro Container und alle vier Abfragewellen. Die Serverseite erhält keine weitergereichten IP-Header. Der Nachweis gilt für diesen Laboraufbau.
-- `node --test scripts/phase-0a/handover.test.mjs` mit vollständiger Git-Historie und aktualisiertem `origin/main` prüft die Matrix und die veränderten Testkopien. Die Prüfung bildet den dokumentierten Vorabstand ab. Nach Integration oder fachlicher Bestätigung den neuen Vergleichsstand und die Nachweise erneut prüfen. Kein automatischer Freigabeschritt.
+- `node --test scripts/phase-0a/handover.test.mjs` mit vollständiger Git-Historie und aktualisiertem `origin/main` prüft die Matrix und die veränderten Testkopien. Die Prüfung erwartet offene fachliche Bestätigungen und trennt sie von den synthetischen Testkopien. Die [Wiederholung auf dem integrierten Stand](implementation/PHASE-0A-UEBERGABE.md#integrierter-stand) belegt die technischen Fälle separat. Bei fachlicher Bestätigung die erwarteten Zuordnungen und Nachweise erneut prüfen. Kein automatischer Freigabeschritt.
+
+### Publisher Edition · Zwei getrennte Abnahmestufen
+
+1. **[Zwei Testverlage im Labor](implementation/PHASE-0B-IMPLEMENTATION-PLAN.md#testverlage).** Identischer Image-Digest auf derselben Architektur, getrennte Dienste und synthetische Daten. Ab 0b.1 erweitern, in 0b.7 vollständig durchführen und vor der ersten Auslieferung in 0c.5 automatisiert wiederholen. Last-, Ausfall- und Restore-Versuche bleiben im isolierten Labor.
+2. **[ARM64 und AMD64](implementation/PHASE-0B-IMPLEMENTATION-PLAN.md#release-architekturen).** Je Server das native Image desselben Commits aus demselben CI-Lauf prüfen. Nur das Testsystem aktualisieren und zurücksetzen. Die vorübergehende Abweichung und die Rückkehr zum gemeinsamen Release protokollieren. Auf arsnova.eu nur reguläre Funktionsprüfungen und vorhandene Betriebsdaten nutzen.
+
+Je Stufe ein eigenes Soll-/Ist-Protokoll mit bereinigten Belegen in der [Abnahmematrix](implementation/PHASE-0B-IMPLEMENTATION-PLAN.md#abnahmematrix) verlinken. Der [Dual-Staging-Test](operations/STAGING-COMPOSE.md) prüft separat die Replikate einer Instanz mit gemeinsamem PostgreSQL und Redis. Die Skripte für 0a belegen keine Trennung zwischen Verlagen.
 
 ### Absoluter Session-Lebenszyklus und Retention (PostgreSQL)
 
@@ -415,6 +422,10 @@ Artifacts findest du in einem Run unter: **Actions → CI-Run öffnen → Artifa
 `python3 scripts/videos.py --check` vergleicht das Manifest mit Untertiteln und Postern. `python3 -B scripts/test_videos.py` prüft den Abgleich, die Übertragung an zwei lokale Testziele, Wiederholungen, abgebrochene und beschädigte Uploads und den lokalen Probelauf. Die Tests prüfen in temporären Verzeichnissen auch die 30-Tage-Frist, die numerische Versionsfolge, den Rollback-Schutz und die Sperre bei parallelen Uploads. Sie benötigen keinen SSH-Zugang. `node --test scripts/deploy/deploy-by-digest.test.mjs` prüft die Bereinigung im Release-Ablauf beider Architekturen einschließlich fehlgeschlagener Freigaben. Die Frontend-Tests prüfen die Zuordnung aller Filme und bei lokalen MP4s deren Prüfsummen. Ohne MP4s müssen Tests und lokalisierter Build ebenfalls bestehen. Der Backend-Test `frontendStaticFiles.test.ts` prüft GET mit Bytebereich, HEAD und 404 unter allen fünf Sprachpräfixen sowie am Root. Der Container-Test in CI verwendet eine temporäre Datei im schreibgeschützten Volume. Für die Prüfung mit echten Filmen gilt die [Anleitung zum Video-Deployment](operations/VIDEO-DEPLOYMENT.md).
 
 ### Produktions-/Deploy-Checks
+
+`node --test scripts/ci/*.test.mjs scripts/deploy/*.test.mjs` prüft unter anderem die Zielauswahl, die Bindung der nativen Image-Referenzen und die Rücknahme bei falschem Digest. Der lokale HTTP-Test simuliert beide HTTPS-Ziele und prüft falsche Instanzkennungen, eine statische Exportseite sowie Weiterleitungen bei HTML, API und Manifesten. Nach `npm run build:prod` prüft `node scripts/ci/check-frontend-instance-build.mjs` die Instanzkennung der erzeugten Seiten in allen fünf Sprachen. Beide Prüfungen verlangen genau ein passendes Meta-Element und lehnen jeden Exportmarker ab. Der Regressionstest führt das Skript wie im Container über die Standardeingabe aus und variiert Attributreihenfolge, Schreibweise und Anführungszeichen. Eine zweite, anders geschriebene Kennung darf die erste nicht verdecken.
+
+Der Release-Test erwartet auf ARM64 `https://arsnova.eu` und auf AMD64 `https://arsnova.click`. Die erste Origin aus `PUBLIC_FRONTEND_URL` liefert die HTML-Kennung `arsnova-instance-url`, anhand derer Angular den Testserver markiert. Jeder HTTP-Redirect ist ein Fehler. Der Release-Runner prüft zusätzlich mit `--verify-instance-create-policy` den Erstellschutz aus der Containerkonfiguration.
 
 Der HTTP-Smoke `npm run verify:production-serving -- https://<domain>` erwartet
 für die unveröffentlichten ARD-Manifeste `/.well-known/ard.json` und
@@ -1162,8 +1173,8 @@ Der Presenter-Smoke legt vorab 50 Personen in einer Lobby an und blockiert bei
 Scroll, Clipping oder Überlappung in 712×1138, 1138×712, 820×1180 und
 1280×720 CSS-Pixeln; Fehlerscreenshots landen im E2E-Artefakt. Der Job
 `webkit-e2e` startet dieselben echten Backend-/Frontend-Services, wählt WebKit
-explizit und führt `e2e:motd-focus` sowie `smoke:webkit-participant-vote` aus.
-Der Test misst den Archivkopf nach der Dialogöffnung bei 1440 und 320 px im
+explizit und führt `e2e:motd-focus`, `smoke:webkit-participant-vote` und
+`smoke:unified-session` aus. Der MOTD-Test misst den Archivkopf nach der Dialogöffnung bei 1440 und 320 px im
 selben Browser-Frame und prüft den Fokus nach Escape.
 Der Required-Check `e2e` wird nur grün, wenn beide
 Browser-Jobs erfolgreich sind; ein abgebrochener Workflow färbt ihn nicht
@@ -1189,6 +1200,14 @@ BASE_URL=http://localhost:4200 PLAYWRIGHT_BROWSER=webkit npm run e2e:motd-focus 
 BASE_URL=http://localhost:4200/de TRPC_URL=http://localhost:3000/trpc npm run smoke:webkit-participant-vote -w @arsnova/frontend
 BASE_URL=http://localhost:4200/de TRPC_URL=http://localhost:3000/trpc PLAYWRIGHT_BROWSER=webkit npm run smoke:unified-session -w @arsnova/frontend
 ```
+
+Bei jedem Kanalwechsel in den beiden Session-Smokes klickt Playwright den
+bedienbaren Schalter und prüft dessen Auswahl über `aria-checked`. Beim
+Wechsel vom Blitzlicht zum Quiz wartet `smoke:unified-session` in WebKit und
+Chromium auf die Startschaltfläche beim Host und die Quiz-Lobby auf der
+Projektion. Erst dann startet der Host die erste Frage. Der Test prüft, dass
+die Frage allein auf der Projektion erscheint. Vor der Kontrastmessung mit
+axe müssen die Q&A-Karten vollständig eingeblendet sein.
 
 Der kombinierte WebKit-Test prüft auch den Fokus beim Kanalwechsel. Während
 eine Person eine Q&A-Frage schreibt, wählt der Host das Quiz als bevorzugten

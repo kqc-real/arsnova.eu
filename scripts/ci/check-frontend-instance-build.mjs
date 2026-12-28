@@ -5,9 +5,11 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { APP_LOCALES, INFO_LANDING_ORIGIN_META_NAME } from '@arsnova/shared-types';
 import { prepareFrontendInstanceDist } from '../../apps/backend/dist/lib/frontendInstanceDist.js';
+import { matchesInstanceProfile } from '../verify-production-serving.mjs';
 
 const frontendDist = fileURLToPath(new URL('../../apps/frontend/dist/browser', import.meta.url));
 const instances = [
+  ['https://arsnova.eu', undefined, 'https://info.arsnova.eu'],
   ['https://arsnova.click', undefined, 'https://info.arsnova.click'],
   ['https://training.example.org', undefined, 'https://info.arsnova.eu'],
   ['https://training.example.org', 'https://guide.example.org', 'https://guide.example.org'],
@@ -23,6 +25,10 @@ for (const [appOrigin, configuredInfoOrigin, infoOrigin] of instances) {
     const href = footer?.match(/\shref="([^"]+)"/)?.[1];
     const label = `${appOrigin} → ${infoOrigin}, ${appShell}`;
 
+    assert.ok(
+      matchesInstanceProfile(html, appOrigin),
+      `${label}: genau eine passende Instanzkennung und kein Exportmarker`,
+    );
     assert.match(
       footer ?? '',
       /\sdata-instance-info-link(?=[\s=>])/,
@@ -45,4 +51,6 @@ for (const [appOrigin, configuredInfoOrigin, infoOrigin] of instances) {
   }
 }
 
-console.log('Info-Links und PWA-App-Shell-Prüfsummen für alle fünf Sprachversionen geprüft.');
+console.log(
+  'Instanzkennungen, Info-Links und PWA-App-Shell-Prüfsummen für alle fünf Sprachversionen geprüft.',
+);

@@ -223,12 +223,14 @@ const arm64 = {
   arch: 'arm64',
   environment: 'production',
   secret_suffix: '',
+  smoke_host: 'arsnova.eu',
   disable_private_llm: false,
 };
 const amd64 = {
   arch: 'amd64',
   environment: 'production-amd64',
   secret_suffix: '_AMD64',
+  smoke_host: 'arsnova.click',
   disable_private_llm: false,
 };
 

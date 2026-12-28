@@ -15,6 +15,13 @@ if [[ -n "$run_key" && ! "$run_key" =~ ^[0-9]+-[0-9]+$ ]]; then
   echo 'DEPLOY_RUN_KEY muss aus Lauf-ID und Versuch bestehen.' >&2
   exit 1
 fi
+# Ein technisch erreichbares Produktionssystem darf keinen AMD64-Test bestätigen.
+if [[ -n "$run_key" ]]; then
+  case "${ARSNOVA_REQUIRED_DEPLOY_ARCH:-}:${DEPLOY_SMOKE_URL:-}" in
+    arm64:https://arsnova.eu|amd64:https://arsnova.click) ;;
+    *) echo 'HTTPS-Testziel passt nicht zur CI-Architektur.' >&2; exit 1 ;;
+  esac
+fi
 lock_lib=$(git show "$DEPLOY_SHA:scripts/deploy/lib-operation-lock.sh")
 # shellcheck disable=SC1091
 source /dev/stdin <<<"$lock_lib"
@@ -54,11 +61,12 @@ require_valid_deploy_sha "$initial_sha" 'Last-known-good-SHA'
 release_tmp=$(mktemp -d)
 # shellcheck disable=SC2317,SC2329 # EXIT trap
 cleanup_release() {
-  rm -f -- "$release_tmp/operator" "$release_tmp/nginx-pools" "$release_tmp/operation-lock"
+  rm -f -- "$release_tmp/operator" "$release_tmp/nginx-pools" "$release_tmp/operation-lock" "$release_tmp/smoke.mjs"
   rmdir -- "$release_tmp"
   unlock_operation
 }
 trap cleanup_release EXIT
+cp -- "$root/scripts/verify-production-serving.mjs" "$release_tmp/smoke.mjs"
 cp -- "$root/scripts/prod-replicas.sh" "$release_tmp/operator"
 cp -- "$root/deploy/production/nginx-pools.sh" "$release_tmp/nginx-pools"
 printf '%s\n' "$lock_lib" >"$release_tmp/operation-lock"
@@ -71,8 +79,16 @@ replicas() {
 }
 
 smoke() {
+  local expected="$1" running
+  running=$(docker inspect --format '{{.Config.Image}}' arsnova-v3-app) || return 1
+  echo "HTTPS-Smoke $DEPLOY_SMOKE_URL (CI-Lauf ${run_key:-manuell}, Architektur ${ARSNOVA_REQUIRED_DEPLOY_ARCH:-Host})"
+  echo "App-Image erwartet: $expected, laufend: $running"
+  if [[ "$running" != "$expected" ]]; then
+    echo 'Der laufende App-Digest weicht vom freigegebenen Image ab.' >&2
+    return 1
+  fi
   docker exec -i arsnova-v3-app node --input-type=module - "$DEPLOY_SMOKE_URL" --verify-instance-create-policy \
-    <"$root/scripts/verify-production-serving.mjs"
+    <"$release_tmp/smoke.mjs"
 }
 
 record_public_smoke() {
@@ -103,7 +119,7 @@ check_replica_encoders() {
 
 check_release_smoke() {
   local outcome=failure status=0
-  if smoke; then
+  if smoke "$DEPLOY_IMAGE"; then
     outcome=success
   else
     status=$?
@@ -141,7 +157,7 @@ restore_release() {
     bash "$root/scripts/deploy.sh" "$action" &&
     replicas "$restore_topology" || return 1
   echo 'Vorheriger Digest und Topologie sind wieder bereit.'
-  smoke
+  smoke "$initial_image"
 }
 
 replicas check

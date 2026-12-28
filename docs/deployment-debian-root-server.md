@@ -1,6 +1,6 @@
 # Deployment: arsnova.eu auf Debian Root-Server
 
-Für den amd64-Testserver gilt der [Umzug auf staging.arsnova.eu](../deploy/staging/domain/README.md) mit zweimonatiger Exportfrist für arsnova.click. Die folgenden Beispiele beziehen sich auf die reguläre Installation.
+**Feste Ziele der Release-Matrix.** `arsnova.eu` ist das Produktivsystem auf ARM64 im GitHub-Environment `production`. `arsnova.click` bleibt das Testsystem auf AMD64 in `production-amd64`. Datenbanken, Redis-Umgebungen und Zugangsdaten je Ziel getrennt einrichten. Die folgenden Beispiele beziehen sich auf die reguläre Installation.
 
 > **Abgleich vom 2. Dezember 2026** mit `docker-compose.prod.yml`, der Env-Vorlage und den Release-Skripten. Der [lokale Installationstest](#81-lokaler-installationstest) umfasst Erstdeploy, Replikatfreigabe und Wiederherstellung.
 >
@@ -15,7 +15,7 @@ Für den amd64-Testserver gilt der [Umzug auf staging.arsnova.eu](../deploy/stag
 > die passend gebrandeten Beispielberichte beim ersten Abruf pro Replik. Ist der
 > gemeinsame Render-Slot belegt, kann dieser Abruf HTTP 429 liefern. PWA-Screenshots
 > werden weiterhin beim ersten Abruf pro Replik erzeugt. Für den GitHub-Deploy
-> muss `DEPLOY_HOST` ein öffentlich über HTTPS erreichbarer Hostname sein.
+> ist das öffentliche HTTPS-Ziel in der [Deploy-Matrix](../scripts/ci/resolve-deploy-targets.sh) festgelegt. Die SSH-Secrets bestimmen nur das Verbindungsziel für SSH.
 >
 > Die Info-Links von `arsnova.click` führen zu `https://info.arsnova.click/`.
 > `arsnova.eu` und Eigeninstallationen behalten standardmäßig
@@ -1055,11 +1055,10 @@ andernfalls schlagen diese Pfade in Produktion fail-closed fehl. Der globale
 Sweep setzt den einzelnen Redis-Primary aus `docker-compose.prod.yml` voraus;
 Redis Cluster wird nicht unterstützt.
 
-Den öffentlichen HTTP-Smoke aus dem App-Container ausführen. Die URL
-gegebenenfalls durch die eigene Produktionsdomain ersetzen.
+Den öffentlichen HTTPS-Test aus dem App-Container ausführen. Je nach Ziel `https://arsnova.eu` oder `https://arsnova.click` verwenden. Die erste Origin in `PUBLIC_FRONTEND_URL` muss zum Ziel passen. Bei Eigeninstallationen die eigene Domain einsetzen.
 
 ```bash
-docker exec -i arsnova-v3-app node --input-type=module - https://arsnova.eu \
+docker exec -i arsnova-v3-app node --input-type=module - https://arsnova.eu --verify-instance-create-policy \
   < scripts/verify-production-serving.mjs
 ```
 
@@ -1365,7 +1364,7 @@ Einzelbetrieb wechselt der automatische Release in den Standardmodus
    mit `sudo` verwenden. `./scripts/prod-replicas.sh check` anschließend
    als `deploy` im Checkout ausführen.
 3. Den öffentlichen HTTPS-Smoke aus Abschnitt 7 ausführen. Der spätere
-   CI-Job verwendet dafür `https://` plus `DEPLOY_HOST`.
+   CI-Job prüft die der Architektur zugeordnete öffentliche Domain.
 4. Erst dann die SSH-Secrets in `production` (ARM64) beziehungsweise
    `production-amd64` setzen. Den geprüften Host in `DEPLOY_TARGETS` wählen
    und den automatischen Deploy mit `DEPLOY_ENABLED=true` freigeben.
@@ -1380,10 +1379,13 @@ Einzelbetrieb wechselt der automatische Release in den Standardmodus
 | Secrets in `production`       | `DEPLOY_HOST`, `DEPLOY_USER`, `DEPLOY_SSH_KEY`                   | SSH-Zugang für den ARM64-Server.                                                                                          |
 | Secrets in `production-amd64` | `DEPLOY_HOST_AMD64`, `DEPLOY_USER_AMD64`, `DEPLOY_SSH_KEY_AMD64` | Eigener SSH-Zugang für den amd64-Server.                                                                                  |
 
-Je Host einen öffentlichen DNS-Namen mit gültigem TLS-Zertifikat für SSH und
-HTTPS-Smoke angeben. Der Standard-Account ist `deploy` mit Docker-, Git- und
+Je HTTPS-Ziel einen öffentlichen DNS-Namen mit gültigem TLS-Zertifikat einrichten. Der Standard-Account ist `deploy` mit Docker-, Git- und
 der geprüften Nginx-Freigabe. Den zugehörigen öffentlichen Schlüssel in
 `authorized_keys` des jeweiligen Hosts hinterlegen.
+
+Der [Release-Runner](../scripts/deploy/release.sh) vergleicht das laufende App-Image mit der freigegebenen Referenz `image_ref_arm64` bzw. `image_ref_amd64`. Für ein gemeinsames Release müssen Commit und CI-Lauf übereinstimmen. Die beiden nativen Digests dürfen sich unterscheiden. Der [HTTPS-Test](../scripts/verify-production-serving.mjs) folgt auf beiden Zielen keiner Weiterleitung. Auf `/de/` muss genau die zugehörige Instanzkennung im HTML stehen. Auf AMD64 ist das `https://arsnova.click`, die Kennung für das Testabzeichen und den Tab-Titel `[TEST]`. Das öffentliche Erstellrecht muss zur jeweiligen Containerkonfiguration passen. Auch bei einer Rücknahme dieselbe Prüfung gegen das vorige Image ausführen.
+
+Für die [getrennte Auslieferungsprobe](implementation/PHASE-0B-IMPLEMENTATION-PLAN.md#release-architekturen) im freigegebenen Fenster die bisherige Zielauswahl notieren und ausschließlich `DEPLOY_TARGETS=amd64` für den nächsten Release wählen. Das Ändern der Variable allein startet keinen Deploy. Vor Update und Rücknahme die Kompatibilität der Datenbankmigrationen prüfen. Den gemeinsamen Ausgangsstand nach der Probe je Ziel verifizieren und die vorherige Auswahl wieder einsetzen.
 
 Die LLM-Abschaltung greift beim nächsten Deploy des jeweiligen Ziels. Zum
 Beispiel setzt `DEPLOY_LLM_DISABLED_TARGETS=amd64` bei gleichzeitigem Deploy

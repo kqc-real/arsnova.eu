@@ -119,8 +119,7 @@ sudo install -o root -g root -m 0440 deploy/production/arsnova-nginx-pools.sudoe
 ./scripts/prod-replicas.sh check
 ```
 
-Die GitHub-Umgebung `production` und `DEPLOY_ENABLED=true` bleiben
-Voraussetzungen. Für einen eingerichteten Host mit verifiziertem
+Die [Zielauswahl](../../scripts/ci/resolve-deploy-targets.sh) ordnet ARM64 der GitHub-Umgebung `production` mit `arsnova.eu` und AMD64 der Umgebung `production-amd64` mit `arsnova.click` zu. Voraussetzung ist `DEPLOY_ENABLED=true`. Für einen eingerichteten Host mit verifiziertem
 `current.state` führt der Release-Runner die gesamte Sequenz im selben
 SSH-Job und unter derselben Produktionssperre aus:
 
@@ -135,8 +134,7 @@ SSH-Job und unter derselben Produktionssperre aus:
    erfolgreichem DB-, HTTP-, WebSocket-, Yjs- und Redis-Readiness-Check
    auf zwei Apps mit je 30 DB-Verbindungen schalten. Ein zuvor bewusst
    aktivierter `triple`-Modus wird mit 3 × 20 wieder aktiviert.
-4. Die öffentliche HTTPS-Adresse über Nginx mit dem bestehenden
-   Production-Serve-Smoke prüfen. Scheitert ein Schritt nach Wechselbeginn,
+4. Das laufende App-Image mit der nativen CI-Referenz vergleichen. Die öffentliche HTTPS-Adresse über Nginx ohne Weiterleitung prüfen. Die ausgelieferte Instanzkennung und der Erstellschutz müssen dem Ziel entsprechen. Beim Rückweg prüft derselbe Test die zuvor bestätigte Version. Scheitert ein Schritt nach Wechselbeginn,
    den vorigen Digest und die vor dem Release aktive Topologie wiederherstellen.
    Der Job bleibt bei einem zurückgerollten Release rot. Ein unterbrochener
    Wechsel im Modus `primary` wird zum Standardmodus `dual` vervollständigt.
