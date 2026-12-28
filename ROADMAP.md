@@ -6,6 +6,7 @@
 | ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------- |
 | [0a · Gemeinsame Plattformgrundlagen](#phase-0a)  | Eigenentwicklung vor der Vergabe von Epic 11                                                                                         | Bestehende Quiz und spätere Lernmodi nutzen dieselbe Durchlaufverwaltung        |
 | [0b · Redaktion und Verlagsbetrieb](#phase-0b)    | Stories 11.1–11.4 mit M9, M10, M12 und M14, Vergabe für Januar 2027 vorgesehen                                                       | Vorlagen zentral pflegen und getrennte Unterrichtsrunden starten                |
+| [0c · Auslieferung an Westermann](#phase-0c)      | Anforderungen parallel zu 0b klären, Instanz nach 0b ausliefern                                                                      | Altbestand übernehmen, beide Unterrichtsmodi abnehmen und Betrieb übergeben     |
 | [1 · Live-Lehre und nächste Sitzung](#phase-1)    | **1.2 + 1.3** Q&A, parallel **2.1** als Pilot, dann **1.1** Antworttexte und **1.5** Diskussionstimer                                | Rückfragen abschließen, Diskussion erleichtern und Vorbereitungszeit sparen     |
 | [2 · Verständnis gezielt prüfen](#phase-2)        | **2.3** persönlich üben, **2.5** Ideen priorisieren, **2.6** Skala, **4.4** als Pilot, **1.4** Stimmenzähler, **1.6** Vorschau       | Lehrentscheidungen aus Rückmeldungen ableiten und Gruppenentwicklung beobachten |
 | [3 · Nachhaltiges Üben und Teamarbeit](#phase-3)  | **4.2** minimaler lokaler Lernstand, **4.3** zeitversetzte Wiederholung, **2.4** Lernkarten, **3.6** Bedarfsprüfung für Geräterollen | Über mehrere Termine üben und große Gruppen gemeinsam moderieren                |
@@ -13,7 +14,7 @@
 
 ## Phase 0 – Plattformgrundlagen und Redaktionsbackend
 
-Phase 0 zieht Epic 11 und die gemeinsamen Arbeiten mit Story 2.9 vor. Die Nummern und die Reihenfolge der 21 didaktischen Vorhaben bleiben erhalten. Die Bezeichnungen 0a und 0b beschreiben Lieferabschnitte. Das bestehende Epic 0 bleibt unverändert.
+Phase 0 zieht Epic 11 und die gemeinsamen Arbeiten mit Story 2.9 vor. Die Nummern und die Reihenfolge der 21 didaktischen Vorhaben bleiben erhalten. Die Bezeichnungen 0a, 0b und 0c beschreiben Lieferabschnitte. Das bestehende Epic 0 bleibt unverändert.
 
 <a id="phase-0a"></a>
 
@@ -47,11 +48,27 @@ Das Plattformteam trennt Editor und Speicher und vereinheitlicht Validierung und
 
 Die Redaktion erhält persönliche Zugänge zu gemeinsamen Arbeitsbereichen, getrennte Entwürfe und Veröffentlichungen sowie einen berechtigungsgesteuerten Vorlagenexport. Lehrkräfte starten über stabile Links mit optionalem Startschutz. Für den Unterrichtsbetrieb sind das gemeinsame Durchlaufmodell und die Verlagsfristen erforderlich. Den Zielbetrieb mit 100 parallelen Klassen separat abnehmen. Die Vergabe im Januar ist geplant. Ein Liefertermin steht noch aus.
 
-Vor der Vergabe abgenommene Leistungen dokumentieren und offene Arbeiten mit Zuständigkeit und Aufwand in den Auftrag aufnehmen. Die [Kalkulation für Epic 11](docs/implementation/EPIC-11-IMPLEMENTATION-PLAN.md#vergabeumfang) unterscheidet Neulieferung und Restaufwand. Self-Paced, Zeitsteuerung und Selbststudium bleiben eigenständige Vorhaben. Für den Verlagsstart genügt das synchrone Quiz.
+Vor der Vergabe abgenommene Leistungen dokumentieren und offene Arbeiten mit Zuständigkeit und Aufwand in den Auftrag aufnehmen. Die [Kalkulation für Epic 11](docs/implementation/EPIC-11-IMPLEMENTATION-PLAN.md#vergabeumfang) unterscheidet Neulieferung und Restaufwand. Self-Paced, Zeitsteuerung und Selbststudium bleiben eigenständige Vorhaben. Für den Pilot in 0b genügt das synchrone Quiz.
 
 **Vertragsanlage (T97).** Vor Vergabe den 0a-Stand mit Versionen der Zod-Verträge und des Prisma-Schemas, Migration und Rückfallprüfung fixieren. Für T41–T44 und T49–T54 Nachweise auf zwei Apps oder einen verbindlich finanzierten Restauftrag mit Verantwortlichen und Termin dokumentieren. Jede Leistung nur einmal ansetzen. Die [Story-Übersicht](Backlog.md) wird in der CI gegen ihre Statistik geprüft.
 
 **Pilot vor Betriebsfreigabe (T104).** Für den synchronen Kern 11.1–11.4 mit einer Fachredaktion und 5–8 Lehrkräften den Weg vom gedruckten QR-Code bis zum Bericht erproben. Keine Daten- oder Rechtefehler, mindestens 80 % Anpassungen unter zwei Minuten und mindestens 90 % selbstständige Berichtssicherungen innerhalb der Frist. Die [Abnahme von Epic 11](Backlog.md#redaktion-2027) trennt diesen Pilot vom Kapazitätsnachweis und den Optionen 11.5 und 11.6a/b.
+
+<a id="phase-0c"></a>
+
+### 0c · Auslieferung an Westermann
+
+**Planungsvorschlag.** 0b liefert den gemeinsamen Verlagskern. Für die Westermann-Instanz die [vier offenen Entscheidungen](Backlog.md#westermann-0c) einzeln mit dem Verlag abstimmen. Nur passende Nachweise aus 0a und 0b übernehmen und den zusätzlichen Aufwand getrennt kalkulieren.
+
+| Paket                        | Ziel                                                                                                                                                                                                                                                                         |
+| ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **0c.0 · Anforderungen**     | Parallel zur Planung von 0b jede Anforderung einem Nachweis oder einer offenen Aufgabe mit Zuständigkeit und Prüffall zuordnen. Erstellrechte und Exportumfang früh mit 0b.1, 0b.3 und 0b.6 abgleichen.                                                                      |
+| **0c.1 · Instanz**           | Logo, Farben und Bedienung für Redaktion, Lehrkräfte, Projektion und Teilnahme einrichten. Nur berechtigte Redaktionskonten dürfen Quizze erstellen und veröffentlichen. Direkte Aufrufe und freie Uploads prüfen. Die lokale Quizverwaltung auf arsnova.eu bleibt erhalten. |
+| **0c.2 · Altbestand**        | Anhand einer Stichprobe aus arsnova.click die Zuordnung zum Zielformat festlegen und den vorhandenen Import erproben. Quellbestand mit übernommenen Quizzen und begründeten Ausnahmen abgleichen. Den Migrationslauf ohne Duplikate wiederholen können.                      |
+| **0c.3 · Eigenes Tempo**     | Den benötigten Teil von [Story 2.9](Backlog.md#story-29) gesondert vereinbaren. Nach Freigabe durch die Lehrkraft arbeiten zwei Lernende unterschiedlich schnell. Fortschritt, Rückmeldung und Abschluss getrennt prüfen. 2.9a–e bleiben eigenständig.                       |
+| **0c.4 · Fachliche Abnahme** | Mit zwei Konten den vereinbarten Umfang des Vorlagenexports prüfen. Ein importiertes Quiz synchron und im eigenen Tempo bis zum Ergebnisexport durchspielen. Passende Pilotnachweise aus 0b.7 nutzen. Der Kapazitätsnachweis für 100 Klassen bleibt bei 0b.8.                |
+| **0c.5 · Installation**      | Auf der Westermann-Infrastruktur installieren und testen. Anpassungen und Konfiguration ohne Geheimnisse in ein von Westermann verwaltetes Repository spiegeln. Ein zweites Team erprobt Update, Wiederherstellung und Rücknahme anhand der Anleitung.                       |
+| **0c.6 · Betriebsübergabe**  | Fachliche Abnahme, offene Risiken und Betriebsfreigabe getrennt dokumentieren. Nach Freigabe die produktive Instanz prüfen, die Übergabe protokollieren und Zuständigkeiten für Störungen, Sicherheitsupdates und Änderungen aus dem Kern festlegen.                         |
 
 ## Ergänzungen A–I nach Lieferphase
 
