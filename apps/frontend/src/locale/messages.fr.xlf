@@ -10,6 +10,10 @@
         <source>Änderung bestätigt. Du siehst den aktuellen Stand.</source>
         <target>Modification confirmée. L’état actuel est affiché.</target>
       </trans-unit>
+      <trans-unit id="book.checkQuestions" datatype="html">
+        <source>Prüfe die Fassung vor dem Veröffentlichen. Mindestens eine Frage muss aktiv sein.</source>
+        <target>Vérifiez la version avant de la publier. Au moins une question doit être active.</target>
+      </trans-unit>
       <trans-unit id="book.conflict" datatype="html">
         <source>Der Stand hat sich geändert. Lade die Daten neu und prüfe sie vor der Freigabe.</source>
         <target>Les données ont changé. Recharge-les et vérifie-les avant de valider.</target>

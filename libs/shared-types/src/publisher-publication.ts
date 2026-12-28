@@ -1,5 +1,12 @@
 import { z } from 'zod';
-import { PublisherGetQuizSchema } from './publisher-quiz';
+import { PublisherDraftSchema, PublisherGetQuizSchema } from './publisher-quiz';
+
+// Ein Entwurf darf vorübergehend keine aktiven Fragen enthalten.
+// Eine freigegebene Fassung muss die Live-Auswahl dagegen überstehen.
+export const PublisherPublicationDocumentSchema = PublisherDraftSchema.refine(
+  ({ quiz }) => quiz.questions.some((question) => question.enabled !== false),
+  { path: ['quiz', 'questions'], message: 'Publication requires an active question' },
+);
 
 const revision = z.int().positive().max(2147483647);
 const version = z.uuid().nullable();

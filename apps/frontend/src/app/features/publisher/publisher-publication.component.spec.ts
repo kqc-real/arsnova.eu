@@ -99,6 +99,21 @@ describe('0b.4 · Veröffentlichung', () => {
     component.toggle(component.data()!);
     expect(api.setLinkEnabled.mutate).not.toHaveBeenCalled();
   });
+  it('meldet eine fehlende aktive Frage und bietet keine Wiederholung desselben Auftrags an', async () => {
+    const { component, root, fixture } = await setup('PUBLISH');
+    api.publishQuiz.mutate.mockRejectedValueOnce({ data: { code: 'PRECONDITION_FAILED' } });
+    await component.publish(component.data()!);
+    fixture.detectChanges();
+    expect(root.querySelector('[role=alert]')?.textContent).toContain(
+      'Mindestens eine Frage muss aktiv sein.',
+    );
+    expect(component.retry()).toBeNull();
+    expect(root.querySelector('.publish')).toBeNull();
+    await component.refresh();
+    fixture.detectChanges();
+    expect(root.querySelector('[role=alert]')).toBeNull();
+    expect(root.querySelector('.publish')).toBeTruthy();
+  });
   it('T82 sperrt Doppelklicks, meldet Antwortverlust und wiederholt dieselbe Kennung', async () => {
     const { component, root, fixture } = await setup('PUBLISH');
     let fail!: () => void;

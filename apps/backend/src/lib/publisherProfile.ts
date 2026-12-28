@@ -85,6 +85,20 @@ export async function activatePublisherProfile(input: unknown) {
     const stored = await tx.publisherProfile.findUnique({ where });
     if (stored && !isDeepStrictEqual(stored.configuration, profile))
       throw new Error('Profile version conflict');
+    const current = await tx.publisherProfile.findUnique({
+      where: { activeSlot: true },
+      select: { configuration: true },
+    });
+    const previous = PublisherProfileSchema.safeParse(current?.configuration);
+    if (!previous.success || previous.data.startProtection !== profile.startProtection) {
+      // Eine Rücknahme des Profils darf keine alte Freigabe wiederbeleben.
+      // Nur aktive Links ändern. SQL erhält das Bearbeitungsdatum des Entwurfs (@updatedAt).
+      await tx.$executeRaw`
+        UPDATE "PublisherQuiz"
+        SET "linkEnabled" = false, "policyRevision" = "policyRevision" + 1
+        WHERE "linkEnabled" = true
+      `;
+    }
     await tx.publisherProfile.updateMany({
       where: { activeSlot: true },
       data: { activeSlot: null },

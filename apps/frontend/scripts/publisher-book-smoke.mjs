@@ -68,7 +68,21 @@ async function contextFor(browser, instance, index = 0) {
   return context;
 }
 
+const bookMessages = {
+  de: {
+    ready: 'Der Buchlink ist freigegeben. Der Unterrichtsstart ist noch nicht verfügbar.',
+    blocked: 'Dieser Buchlink ist nicht verfügbar.',
+    invalid: 'Prüfe die Fassung vor dem Veröffentlichen. Mindestens eine Frage muss aktiv sein.',
+  },
+  fr: {
+    ready: 'Le lien du livre est activé. Le lancement d’un cours n’est pas encore disponible.',
+    blocked: 'Ce lien du livre est indisponible.',
+    invalid: 'Vérifiez la version avant de la publier. Au moins une question doit être active.',
+  },
+};
+
 async function checkPrints(browser, instance, prints) {
+  const messages = bookMessages[instance.profile.locales[0]];
   for (const [index, app] of instance.apps.entries()) {
     const context = await contextFor(browser, instance, index);
     const page = await context.newPage();
@@ -86,10 +100,16 @@ async function checkPrints(browser, instance, prints) {
         const slug = new URL(address).pathname.split('/').at(-1);
         assert.deepEqual(await app.api().getLaunchInfo.query({ slug }), expected);
         const publicView = page.locator('app-publisher-book');
-        await publicView.locator('[role=status] span').waitFor();
+        const status = publicView.getByRole('status');
+        const message = expected === null ? messages.blocked : messages.ready;
+        await status.getByText(message, { exact: true }).waitFor({ state: 'visible' });
+        assert.equal((await status.innerText()).trim(), message);
         assert.equal(page.url(), address);
         assert.equal(await publicView.locator('form,a,input').count(), 0);
-        assert.ok(!(await page.locator('body').innerText()).includes(fixture.quiz.name));
+        const body = await page.locator('body').innerText();
+        for (const content of [fixture.quiz.name, 'Revision 2', 'Welche Farbe hat die', 'Gelb']) {
+          assert.ok(!body.includes(content));
+        }
       }
     } finally {
       await context.close();
@@ -257,13 +277,24 @@ async function exercise(browser, instance) {
     const source = await admin.getQuiz.query(target);
     const document = structuredClone(source.document);
     document.quiz.name = 'Revision 2';
+    for (const question of document.quiz.questions) question.enabled = false;
     await admin.saveQuiz.mutate({ ...target, document, expectedRevision: source.revision });
     await panel.locator('.publish').press('Enter');
     await focus(page, '[role=alert]');
     await action('.tools button');
-    assert.deepEqual(await apps[0].api().getLaunchInfo.query({ slug }), firstInfo);
+    const inactive = await state();
+    await panel.locator('.publish').press('Enter');
+    await focus(page, '[role=alert]');
+    assert.equal((await panel.getByRole('alert').innerText()).trim(), bookMessages[locale].invalid);
+    assert.deepEqual(await state(), inactive);
+    assert.deepEqual(await apps.at(-1).api().getLaunchInfo.query({ slug }), firstInfo);
+    await checkLayout();
+    document.quiz.questions[1].enabled = true;
+    await admin.saveQuiz.mutate({ ...target, document, expectedRevision: inactive.revision });
+    await action('.tools button');
     await action('.toggle');
     await action('.publish');
+    assert.equal((await state()).history[0].revision, inactive.revision + 1);
     await action('.again', true);
     const back = await state();
     assert.equal(back.history[0].sourceVersionId, first.publishedVersionId);
@@ -315,7 +346,47 @@ async function exercise(browser, instance) {
   } finally {
     await context.close();
   }
+  const [live] = prints;
+  const before = await state();
+  const draft = await admin.getQuiz.query(target);
+  const activate = (next) => instance.operate({ operation: 'activate', profile: next });
+  // Nur die Marke ändern. Die bestehende Freigabe und Revision müssen gültig bleiben.
+  activate({ ...profile, version: 3, branding: { ...profile.branding, name: 'Neue Marke' } });
+  await checkPrints(browser, instance, [
+    { ...live, expected: { ...live.expected, profileVersion: 3 } },
+  ]);
+  activate(profile);
+  assert.deepEqual(await state(), before);
+  // Kein Schreiben am Quiz zwischen Profilwechsel und Rücknahme.
+  activate({ ...profile, version: 2, startProtection: 'TOKEN' });
+  const blocked = { ...live, expected: null };
+  await checkPrints(browser, instance, [blocked]);
+  activate(profile);
+  await checkPrints(browser, instance, [blocked]);
+  const after = await state();
+  assert.deepEqual(after, {
+    ...before,
+    linkEnabled: false,
+    policyRevision: before.policyRevision + 1,
+  });
+  assert.deepEqual(await admin.getQuiz.query(target), draft);
+  const release = (row) =>
+    admin.setLinkEnabled.mutate({
+      ...target,
+      expectedPublishedVersionId: row.publishedVersionId,
+      expectedPolicyRevision: row.policyRevision,
+      expectedProfileVersion: row.profileVersion,
+      enabled: true,
+    });
+  await assert.rejects(release(before), (e) => e.data?.code === 'CONFLICT');
+  await release(after);
+  live.expected.policyRevision = after.policyRevision + 1;
   await checkPrints(browser, instance, prints);
+  console.log(
+    'OK ·',
+    profile.domain,
+    'Marke, Startschutz, Rücknahme, alte Revision und ausdrückliche Freigabe',
+  );
   const restored = await instance.restore();
   restored.checkSchema();
   await checkPrints(browser, restored, prints);

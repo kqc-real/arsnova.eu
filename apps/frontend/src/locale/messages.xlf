@@ -8,6 +8,9 @@
       <trans-unit id="book.saved" datatype="html">
         <source>Änderung bestätigt. Du siehst den aktuellen Stand.</source>
       </trans-unit>
+      <trans-unit id="book.checkQuestions" datatype="html">
+        <source>Prüfe die Fassung vor dem Veröffentlichen. Mindestens eine Frage muss aktiv sein.</source>
+      </trans-unit>
       <trans-unit id="book.conflict" datatype="html">
         <source>Der Stand hat sich geändert. Lade die Daten neu und prüfe sie vor der Freigabe.</source>
       </trans-unit>

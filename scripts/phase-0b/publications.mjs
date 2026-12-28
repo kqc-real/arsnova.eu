@@ -246,6 +246,8 @@ await withPublishers(async (a, b) => {
   });
   assert.equal(await resolve(app, publicId), null);
   const changed = await state(policyOnly, book);
+  assert.equal(changed.linkEnabled, false);
+  assert.equal(changed.policyRevision, open.policyRevision + 1);
   await policyOnly.updateLaunchPolicy.mutate({
     ...rules(changed),
     adjustments,

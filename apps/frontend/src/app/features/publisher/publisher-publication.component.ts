@@ -175,7 +175,11 @@ export class PublisherPublicationComponent {
         this.session.deny(this.scope);
         return;
       }
-      if (codeOf(e) === 'CONFLICT') {
+      if (order && codeOf(e) === 'PRECONDITION_FAILED') {
+        this.error.set(
+          $localize`:@@book.checkQuestions:Prüfe die Fassung vor dem Veröffentlichen. Mindestens eine Frage muss aktiv sein.`,
+        );
+      } else if (codeOf(e) === 'CONFLICT') {
         this.error.set(
           $localize`:@@book.conflict:Der Stand hat sich geändert. Lade die Daten neu und prüfe sie vor der Freigabe.`,
         );

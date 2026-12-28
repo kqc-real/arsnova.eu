@@ -1,7 +1,7 @@
 import type { Prisma, PublisherQuiz } from '@prisma/client';
 import { TRPCError } from '@trpc/server';
 import {
-  PublisherDraftSchema,
+  PublisherPublicationDocumentSchema,
   type PublisherArchiveQuiz,
   type PublisherDeleteQuiz,
   type PublisherGetQuiz,
@@ -157,7 +157,9 @@ export function publishQuiz(
         })
       : quiz;
     if (!source) missing();
-    const document = PublisherDraftSchema.parse(source.document);
+    const parsed = PublisherPublicationDocumentSchema.safeParse(source.document);
+    if (!parsed.success) throw new TRPCError({ code: 'PRECONDITION_FAILED' });
+    const document = parsed.data;
     const published = await tx.publisherPublication.create({
       data: {
         quizId: quiz.id,

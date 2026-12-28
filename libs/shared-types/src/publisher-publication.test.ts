@@ -1,6 +1,9 @@
 import { randomUUID } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import { PublisherDraftSchema } from './publisher-quiz';
 import { describe, expect, it } from 'vitest';
 import {
+  PublisherPublicationDocumentSchema,
   PublisherPublishQuizSchema,
   PublisherRepublishVersionSchema,
   PublisherLinkEnabledSchema,
@@ -18,6 +21,16 @@ const order = {
 const policy = { ...target, expectedPolicyRevision: 1, expectedProfileVersion: 1 };
 const adjustments = { selection: true, order: false, timer: false, presentation: false };
 describe('0b.4 · Buchlinks', () => {
+  it('erlaubt vollständig deaktivierte Entwürfe und verlangt eine aktive Frage zur Veröffentlichung', () => {
+    const draft = JSON.parse(readFileSync('../../scripts/phase-0b/fixtures/quiz-v2.json', 'utf8'));
+    for (const question of draft.quiz.questions) question.enabled = false;
+    expect(PublisherDraftSchema.safeParse(draft).success).toBe(true);
+    expect(PublisherPublicationDocumentSchema.safeParse(draft).success).toBe(false);
+    draft.quiz.questions[1].enabled = true;
+    expect(PublisherPublicationDocumentSchema.safeParse(draft).success).toBe(true);
+    delete draft.quiz.questions[1].enabled;
+    expect(PublisherPublicationDocumentSchema.safeParse(draft).success).toBe(true);
+  });
   it('bindet Freigabe und Rückkehr an den geprüften Stand und trennt Aktivierung', () => {
     expect(PublisherPublishQuizSchema.parse(order)).toEqual(order);
     for (const extra of [

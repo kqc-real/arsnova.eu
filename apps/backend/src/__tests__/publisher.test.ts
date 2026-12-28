@@ -457,6 +457,24 @@ describe('Publisher', () => {
     db.publisherProfile.findUnique.mockResolvedValue(null);
     await expect(caller.login(login)).rejects.toMatchObject({ code: 'FORBIDDEN' });
   });
+  it('sperrt aktive Links beim Wechsel des Startschutzes vor der Profilumschaltung', async () => {
+    db.publisherProfile.findUnique.mockResolvedValueOnce(null);
+    await activatePublisherProfile({ ...profile, version: 2, startProtection: 'TOKEN' });
+    expect(db.$executeRaw).toHaveBeenCalledTimes(2);
+    expect(db.$executeRaw.mock.calls[1][0].join('')).toMatch(/UPDATE "PublisherQuiz"/);
+    expect(db.$executeRaw.mock.invocationCallOrder[1]).toBeLessThan(
+      db.publisherProfile.updateMany.mock.invocationCallOrder[0],
+    );
+  });
+  it('belässt die Freigabe bei einer reinen Änderung der Marke', async () => {
+    db.publisherProfile.findUnique.mockResolvedValueOnce(null);
+    await activatePublisherProfile({
+      ...profile,
+      version: 2,
+      branding: { ...profile.branding, name: 'B' },
+    });
+    expect(db.$executeRaw).toHaveBeenCalledTimes(1);
+  });
   it('stoppt bei Anmeldelimit vor dem Vergleich und bei ausgefallenem Redis', async () => {
     redis.eval.mockResolvedValueOnce([0, 0, 30]).mockRejectedValue(new Error('offline'));
     await expect(caller.login(login)).rejects.toMatchObject({ code: 'TOO_MANY_REQUESTS' });
@@ -553,6 +571,28 @@ describe('Publisher', () => {
         expect(db.publisherPublication.findUnique).not.toHaveBeenCalled();
       },
     );
+    it('verwirft inaktive Entwürfe und Altversionen vor jedem Schreibzugriff', async () => {
+      const inactive = structuredClone(document);
+      for (const question of inactive.quiz.questions) question.enabled = false;
+      db.publisherQuiz.findFirst.mockResolvedValueOnce({
+        ...row,
+        document: inactive,
+        linkEnabled: true,
+      });
+      await expect(caller.publishQuiz({ ...current, requestId })).rejects.toMatchObject({
+        code: 'PRECONDITION_FAILED',
+      });
+      db.publisherPublication.findUnique.mockResolvedValueOnce(null).mockResolvedValueOnce({
+        document: inactive,
+        revision: 1,
+      });
+      await expect(caller.republishVersion(again)).rejects.toMatchObject({
+        code: 'PRECONDITION_FAILED',
+      });
+      expect(db.publisherPublication.create).not.toHaveBeenCalled();
+      expect(db.publisherQuiz.update).not.toHaveBeenCalled();
+      expect(db.publisherBookLink.create).not.toHaveBeenCalled();
+    });
     trpcDodIt(
       {
         procedure: 'publisher.publishQuiz',
