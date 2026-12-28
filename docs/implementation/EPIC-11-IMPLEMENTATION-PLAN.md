@@ -7,7 +7,7 @@
 **Backlog-Bezug:** `Epic 11` in [`../../Backlog.md`](../../Backlog.md)  
 **Status.** Beauftragung für Januar 2027 vorgesehen. Leistungsumfang und Zusatzpakete sind noch abzustimmen.
 
-**Abgrenzung:** Kein technischer Plattform-Admin (Epic 9), kein Lizenz-/Signaturmodell fuer geschuetzte Einzelimporte, keine zweite Implementierung des Live-Quiz.
+**Abgrenzung.** Die [zentrale Instanzverwaltung](ADMIN-FLOW.md#instanzverwaltung) gehört zur Plattform (Epic 9). In 0b.3 führt »Zur Redaktion« aus dem bestehenden Adminbereich zum persönlichen Verlagszugang. Redaktionelle Aktionen bleiben an die Mitgliedschaft nach M10 gebunden. Lizenz- und Signaturmodelle für geschützte Einzelimporte sowie eine zweite Live-Quiz-Implementierung gehören nicht zu Epic 11.
 
 ---
 
