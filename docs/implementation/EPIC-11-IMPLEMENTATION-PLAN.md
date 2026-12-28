@@ -364,7 +364,7 @@ Neuer Router `apps/backend/src/routers/publisher.ts` mit drei Ebenen:
 
 ### 1.4 Live-Start ueber bestehende Infrastruktur
 
-1. `publisher.startProtectedSession` löst den Link serverseitig zur freigegebenen Veröffentlichung auf und prüft bei jedem neuen Start Arbeitsbereichsstatus, Linkfreigabe und aktuellen Startschutz. Der Client übermittelt den Link und bei aktivem Schutz den Nachweis. Die Freigabe gilt für den Start dieser Vorlage.
+1. `publisher.startProtectedSession` löst den Link serverseitig zur freigegebenen Veröffentlichung auf und prüft bei jedem neuen Start Arbeitsbereichsstatus, Linkfreigabe und aktuellen Startschutz. Der Client übermittelt die Linkkennung und den persönlichen Versuchsnachweis aus der autorisierten Vorschau. Die Freigabe gilt für den Start dieser Vorlage.
 2. Die reine Abbildung nach `QuizUploadInput` aus `QuizStoreService.getUploadPayload(...)` extrahieren. Sie übernimmt stabile Quellfragen-IDs und die bestehenden Regeln zum Filtern deaktivierter Fragen und betroffener Lernziele. Der freie Start liefert sein lokal aufbereitetes Dokument, der Verlagsstart seine veröffentlichte Fassung und den serverseitig bestimmten Historienkontext.
 3. Validierung, Anlegen der Live-Kopie und Session-Erstellung aus [`quiz.upload`](../../apps/backend/src/routers/quiz.ts#L390) und [`session.create`](../../apps/backend/src/routers/session.ts#L5844) als gemeinsame interne Funktionen verwenden. Die öffentlichen tRPC-Einstiege behalten ihre Instanzprüfung nach [ADR-0037](../architecture/decisions/0037-optional-instance-create-gate.md#3-start-über-einen-verlagslink-und-späterer-quizwechsel). Der Verlagseinstieg verwendet seine eigene Linkfreigabe. Beide Wege erhalten die clusterweiten Budgets für Upload-Versuche, Upload-Größe und -Komplexität sowie Session-Erstellung mit Shared NAT.
 4. Beim Anlegen der Live-Kopie ordnet der Server stabile Quellfragen-IDs den Fragen-IDs der Live-Kopie zu und übernimmt die Lernzielreferenzen entsprechend. Die Session übernimmt die aktuellen Teilnahmevorgaben, Teams, Ablaufregeln und Host-Zugangsdaten.
@@ -715,6 +715,8 @@ Ziel: pro veröffentlichtem Verlagsquiz existiert ein direkter Link mit optional
 | 5.6 | Quizwechsel absichern        | Host-Token, gegebenenfalls Instanzfreigabe sowie Lernkontext-Revision und Transaktion erhalten                                     | `apps/backend/src/routers/session.ts`        |
 | 5.7 | Parallele Starts und Retry   | Unabhängige Starts trennen, Wiederholungen und Teilfehler behandeln                                                                | Backend-Helper, Prisma und Integrationstests |
 | 5.8 | Wiedereinstieg anbinden      | Vorhandene Host-Wiederherstellung und teilnehmergebundenen Wiederbeitritt für Verlagsstarts nutzen                                 | Session-Router, Host- und Teilnahme-UI       |
+
+**Technischer Stand.** [0b.5 · Unterrichtsstart](phase-0b/0b.5-unterrichtsstart.md) ergänzt die Buchadresse um `publisher.previewLaunch` und `publisher.startProtectedSession` im isolierten Labor. Das Geheimnis wird ausschließlich bei der Vorschau geprüft. Die Anlage prüft den daraus erteilten Nachweis samt aktuellem Freigabestand unter der gemeinsamen Sperre. `Quiz` und `QuizRun` tragen die unveränderliche Herkunft und Regeln. Der spätere Ergebniszugriff, die Löschfristen und der Betrieb bleiben offen.
 
 **Akzeptanz fuer Phase 5**
 
