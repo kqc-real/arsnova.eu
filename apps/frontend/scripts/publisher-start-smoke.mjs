@@ -165,6 +165,15 @@ async function run(browser, instance) {
   });
   assert.deepEqual(await storage(page, hostKey), expected('teacher'));
   assert.deepEqual(await storage(pupil, pupilKey), expected('participant'));
+  if (!instance.profile.resumeAfterClose.teacher) {
+    const saved = await page.evaluate((key) => sessionStorage.getItem(key), hostKey + '-' + code);
+    assert.ok(saved?.startsWith('v1.') && !saved.includes(room.hostBrowserCapability));
+    // Reload muss die versiegelte Capability auch ohne kurzlebiges Token verwenden können.
+    await page.evaluate((code) => sessionStorage.removeItem('arsnova-host-token:' + code), code);
+  }
+  const renewal = !instance.profile.resumeAfterClose.teacher
+    ? page.waitForResponse((r) => r.url().includes('session.issueHostAccessToken'))
+    : undefined;
   for (const tab of [page, pupil]) {
     await tab.context().setOffline(true);
     assert.equal(await tab.evaluate(() => navigator.onLine), false);
@@ -173,10 +182,26 @@ async function run(browser, instance) {
   }
   await page.locator('app-session-host').waitFor();
   await pupil.locator('app-session-vote').waitFor();
+  if (renewal) assert.ok((await renewal).ok());
   assert.equal(
     instance.sql(`SELECT count(*) FROM "Participant" WHERE "sessionId"='${room.sessionId}'`),
     '1',
   );
+  if (!instance.profile.resumeAfterClose.teacher) {
+    await page.evaluate(
+      ({ key, code }) => {
+        const stored = sessionStorage.getItem(key);
+        sessionStorage.setItem(
+          key,
+          stored.slice(0, 5) + (stored[5] === 'A' ? 'B' : 'A') + stored.slice(6),
+        );
+        sessionStorage.removeItem('arsnova-host-token:' + code);
+      },
+      { key: hostKey + '-' + code, code },
+    );
+    await page.reload();
+    await page.waitForURL('**/host-recovery*');
+  }
   await page.close();
   await pupil.close();
   const hostAgain = await hostContext.newPage();

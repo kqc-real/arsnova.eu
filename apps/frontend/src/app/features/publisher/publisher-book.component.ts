@@ -290,13 +290,14 @@ export class PublisherBookComponent {
       sessionStorage.setItem(this.key, JSON.stringify(request));
       const room = await trpc.publisher.startProtectedSession.mutate(request, { signal });
       signal.throwIfAborted();
-      setHostToken(room.code, room.hostToken);
-      persistInitialHostRecovery({
+      await persistInitialHostRecovery({
         code: room.code,
         browserCapability: room.hostBrowserCapability,
         recoveryCard: room.hostRecoveryCard,
         resumeAfterClose: room.resumeAfterClose,
       });
+      signal.throwIfAborted();
+      setHostToken(room.code, room.hostToken);
       setPendingHostSessionCode(room.code);
       try {
         await navigateToHostSession(this.router, room.code, 'quiz');

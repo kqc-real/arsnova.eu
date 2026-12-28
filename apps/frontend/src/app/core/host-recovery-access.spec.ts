@@ -5,6 +5,8 @@ import {
   discardExpiredPreparedRecovery,
   findUnambiguousHostRecoveryResume,
   getHostBrowserCapability,
+  restoreTabHostCapability,
+  clearHostBrowserCapability,
   getHostRecoveryCandidate,
   getOrCreateRecoveryExchangeId,
   getPendingHostCredentialActivation,
@@ -37,6 +39,38 @@ describe('host-recovery-access', () => {
 
   afterEach(() => {
     vi.useRealTimers();
+  });
+
+  it('behält ohne IndexedDB den Zugang nur im Arbeitsspeicher und verwirft ihn beim Vergessen', async () => {
+    const key = 'arsnova-host-browser-capability-ABC123';
+    vi.stubGlobal('indexedDB', undefined);
+    try {
+      storeHostBrowserCapability('ABC123', 'previous');
+      await persistInitialHostRecovery({
+        code: 'ABC123',
+        browserCapability: 'tab-only',
+        resumeAfterClose: false,
+        recoveryCard: CARD,
+      });
+      expect(localStorage.getItem(key)).toBeNull();
+      expect(sessionStorage.getItem(key)).toBe('memory');
+      expect(getStagedHostRecoveryCard('ABC123')).toBeNull();
+      expect(getHostBrowserCapability('abc123')).toBe('tab-only');
+      forgetHostedSessionOnThisDevice('ABC123');
+      expect(sessionStorage.getItem(key)).toBeNull();
+      expect(getHostBrowserCapability('ABC123')).toBeNull();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+  it('verwendet weder Klartextreste noch beschädigte Daten als tabgebundenen Host-Zugang', async () => {
+    const key = 'arsnova-host-browser-capability-ABC123';
+    for (const invalid of ['untrusted', 'v1.invalid!']) {
+      sessionStorage.setItem(key, invalid);
+      await restoreTabHostCapability('ABC123');
+      expect(getHostBrowserCapability('ABC123')).toBeNull();
+    }
+    clearHostBrowserCapability('ABC123');
   });
 
   it('persistiert Browser-Capability dauerhaft und die einmalige Karte nur tablokal', () => {
