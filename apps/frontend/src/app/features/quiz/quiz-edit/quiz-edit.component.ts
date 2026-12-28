@@ -37,6 +37,7 @@ import {
 } from '@angular/forms';
 import { ActivatedRoute, NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
 import { filter, map, startWith } from 'rxjs/operators';
+import type { QuizPreviewComponent } from '../quiz-preview/quiz-preview.component';
 import {
   CdkDrag,
   CdkDragDrop,
@@ -467,6 +468,7 @@ export class QuizEditComponent implements OnDestroy {
   private previewTimer: ReturnType<typeof setTimeout> | null = null;
   private feedbackTimer: ReturnType<typeof setTimeout> | null = null;
   private lastQuestionTypeForConfidence: SupportedQuestionType = 'SINGLE_CHOICE';
+  @ViewChild(RouterOutlet) private previewOutlet?: RouterOutlet;
   @ViewChild('workspaceMessage') private workspaceMessage?: ElementRef<HTMLElement>;
   @ViewChild('metadataFormElement') private metadataFormElement?: ElementRef<HTMLFormElement>;
   @ViewChild('settingsFormElement') private settingsFormElement?: ElementRef<HTMLFormElement>;
@@ -2490,8 +2492,12 @@ export class QuizEditComponent implements OnDestroy {
 
   async reloadEditorial() {
     if (this.workspace.busy()) return;
+    // A failed save rolls back the shared draft, but the open preview keeps its form.
+    const preview = this.previewOutlet?.isActivated
+      ? (this.previewOutlet.component as QuizPreviewComponent)
+      : null;
     if (
-      this.hasPendingChanges() &&
+      (this.hasPendingChanges() || preview?.inlineEditHasChanges()) &&
       !globalThis.confirm(
         $localize`:@@publisher.reloadConfirm:Eigene Änderungen verwerfen und den gespeicherten Stand laden?`,
       )

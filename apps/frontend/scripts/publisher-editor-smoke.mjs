@@ -326,6 +326,50 @@ async function exercise(browser, instance) {
     await page.locator('app-quiz-edit > button').first().press('Enter');
     await ensureFocus(page, '.quiz-edit h1');
     console.log('OK ·', locale, 'Revisionskonflikt, Fokus und bewusstes Neuladen');
+    await page.locator('.quiz-edit__bottom-actions button').last().press('Enter');
+    await edit.press('Enter');
+    const pendingText = 'Nur in der Vorschau geändert';
+    await questionText.fill(pendingText);
+    await api.saveQuiz.mutate({ ...target, document: after.document, expectedRevision: 3 });
+    await actions.last().press('Enter');
+    await ensureFocus(page, 'app-quiz-edit > [role=alert]');
+    const reload = page.locator('app-quiz-edit > button');
+    async function confirmReload(accept) {
+      await Promise.all([
+        page.waitForEvent('dialog').then((dialog) => (accept ? dialog.accept() : dialog.dismiss())),
+        reload.press('Enter'),
+      ]);
+    }
+    let reads = 0;
+    const countReads = (request) => {
+      if (new URL(request.url()).pathname === '/trpc/publisher.getQuiz') reads++;
+    };
+    page.on('request', countReads);
+    await confirmReload(false);
+    assert.equal(await questionText.inputValue(), pendingText);
+    assert.equal(reads, 0);
+    await page.route('**/trpc/publisher.getQuiz*', (route) => route.abort(), { times: 1 });
+    const failedLoad = page.waitForEvent('requestfailed', {
+      predicate: (request) => new URL(request.url()).pathname === '/trpc/publisher.getQuiz',
+    });
+    await confirmReload(true);
+    await failedLoad;
+    await ensureFocus(page, 'app-quiz-edit > [role=alert]');
+    assert.equal(await questionText.inputValue(), pendingText);
+    assert.equal(reads, 1);
+    await confirmReload(true);
+    await edit.waitFor();
+    await ensureFocus(page, '.quiz-preview h1');
+    assert.equal(reads, 2);
+    page.off('request', countReads);
+    await edit.press('Enter');
+    assert.equal(await questionText.inputValue(), original);
+    await actions.first().press('Enter');
+    console.log(
+      'OK ·',
+      locale,
+      'Vorschautext nach Konflikt bis zum bestätigten, erfolgreichen Laden geschützt',
+    );
     await list();
     await library.locator('.tools button').first().press('Enter');
     await title.waitFor();
