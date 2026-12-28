@@ -174,15 +174,16 @@ async function templates({ instance, book, profile }) {
   );
 }
 
-const analyze = (h, A, text) =>
-  h.wordCloud.analyze.mutate({
-    sessionCode: A.code,
-    channel: 'FREETEXT',
-    locale: 'de',
-    metric: 'TOP',
-    mode: 'LEXICAL',
-    items: ['one', 'two'].map((id) => ({ id, text: text + ' Regression berechnen', weight: 1 })),
-  });
+const analysisInput = (A, questionId, text) => ({
+  quizRunId: A.quizRunId,
+  questionId,
+  sessionCode: A.code,
+  channel: 'FREETEXT',
+  locale: 'de',
+  metric: 'TOP',
+  mode: 'LEXICAL',
+  items: ['one', 'two'].map((id) => ({ id, text: text + ' Regression berechnen', weight: 1 })),
+});
 
 async function play(ctx, { text, hold = false, active = false, auto = false } = {}) {
   const { start, host, protect, instance } = ctx;
@@ -228,7 +229,7 @@ async function play(ctx, { text, hold = false, active = false, auto = false } = 
       smoothingActive: false,
       entries: [{ key: text.toLowerCase(), label: text, count: 1 }],
     };
-    assert.ok((await analyze(h, A, text)).entries.length);
+    assert.ok((await h.wordCloud.analyze.mutate(analysisInput(A, q.id, text))).entries.length);
     await h.session.setFreetextWordCloudProjection.mutate({ ...ref(A), projection });
     assert.deepEqual(
       (await other.session.getFreetextWordCloudProjection.query(ref(A))).projection,
@@ -260,14 +261,16 @@ async function play(ctx, { text, hold = false, active = false, auto = false } = 
   }
   return { A, person, player, closing, vote };
 }
-async function follow(ctx, A, individual = true) {
+async function follow(ctx, A, individual = true, freeText = false) {
   const h = ctx.host(A, 1);
   const snap = await h.session.getLearningObjectives.query({ code: A.code });
   const copy = upload('Folge', {
     learningObjectives: undefined,
     motifImageUrl: undefined,
     bonusTokenCount: 1,
-    questions: upload().questions.slice(0, 1),
+    questions: freeText
+      ? [{ ...upload().questions[0], type: 'FREETEXT', text: 'Folgeseite', answers: [] }]
+      : upload().questions.slice(0, 1),
     teamMode: !individual,
     ...(!individual ? { teamCount: 3, teamNames: ['Rot', 'Gelb', 'Blau'] } : {}),
   });
@@ -334,6 +337,35 @@ function resetClock(instance) {
   );
 }
 
+async function delayedAnalysis(ctx) {
+  const { instance, host } = ctx;
+  const { A, vote } = await play(ctx, { text: 'Verspätet' });
+  const request = analysisInput(A, vote.questionId, 'Verspätet');
+  absent(instance, A);
+  const B = await follow(ctx, A, true, true);
+  await next(host(B), B);
+  const q = await host(B).session.getCurrentQuestionForHost.query(ref(B));
+  assert.equal(q.type, 'FREETEXT');
+  const current = analysisInput(B, q.questionId, 'EigenesQuiz');
+  for (const i of [0, 1]) {
+    for (const input of [
+      request,
+      { ...request, quizRunId: B.quizRunId },
+      { ...current, quizRunId: undefined },
+      { ...current, questionId: undefined },
+      { ...current, quizRunId: undefined, questionId: undefined },
+    ]) {
+      await reject(host(B, i).wordCloud.analyze.mutate(input), 'FORBIDDEN');
+    }
+    instance.assertEmptyResultCache(A.sessionId);
+  }
+  for (const i of [0, 1])
+    assert.ok((await host(B, i).wordCloud.analyze.mutate(current)).entries.length);
+  console.log(
+    'OK T50 verspätete Analyse nach NONE und Wechsel gesperrt, kein Cacheeintrag, neue Frage auf beiden Apps verfügbar',
+  );
+}
+
 async function immediate(ctx) {
   const { instance, host, protect, book, profile } = ctx;
   const data = await play(ctx, { text: 'EigenerBeitrag' });
@@ -344,7 +376,11 @@ async function immediate(ctx) {
   assert.ok(JSON.stringify(closing.questions).includes('EigenerBeitrag'));
   assert.ok(quizRunCsvRows(closing, 'de').join('').includes(profile.domain));
   absent(instance, A);
-  for (const i of [0, 1]) await reject(analyze(host(A, i), A, 'EigenerBeitrag'), 'FORBIDDEN');
+  for (const i of [0, 1])
+    await reject(
+      host(A, i).wordCloud.analyze.mutate(analysisInput(A, data.vote.questionId, 'EigenerBeitrag')),
+      'FORBIDDEN',
+    );
   instance.assertEmptyResultCache(A.sessionId);
   assert.ok(!JSON.stringify(await host(A, 1).session.end.mutate(ref(A))).includes('closingReport'));
   await closed(ctx, data);
@@ -948,6 +984,7 @@ await withPublishers(async (a, b) => {
   await templates(first);
   await templates(second);
   await immediate(first);
+  await delayedAnalysis(first);
   await rounds(second, true);
   await rounds(second, false);
   await team(second, false);

@@ -1101,6 +1101,10 @@ export class SessionHostComponent implements OnInit, OnDestroy {
   /** Serverautoritativen Einstiegskanal nur beim ersten Session-Snapshot wiederherstellen. */
   private initialPreferredChannelApplied = false;
   readonly freetextResponses = signal<string[]>([]);
+  // Auch eine verzögert gestartete Analyse bleibt an die gelesenen Antworten gebunden.
+  private readonly freetextSource = signal<Pick<AnalyzeWordCloudInput, 'quizRunId' | 'questionId'>>(
+    {},
+  );
   readonly wordCloudExpanded = signal(false);
   readonly wordCloudInfo = signal($localize`Warte auf Live-Freitextdaten …`);
   readonly wordCloudFrozen = signal(false);
@@ -6812,6 +6816,7 @@ export class SessionHostComponent implements OnInit, OnDestroy {
     this.feedbackSummary.set(null);
     this.selectedBonusRun.set(null);
     this.selectedQaRun.set(null);
+    this.freetextSource.set({});
     this.freetextResponses.set([]);
     this.currentQuestionLabel.set(null);
     this.wordCloudExpanded.set(false);
@@ -14479,6 +14484,7 @@ export class SessionHostComponent implements OnInit, OnDestroy {
       const result = await trpc.session.getPresenterQuizResult.query(
         {
           code: this.code.toUpperCase(),
+          ...runRequest(this.session()),
           liveQuestionId: live.questionId,
           fromQuestionId: current?.question.questionId,
           direction,
@@ -16558,6 +16564,7 @@ export class SessionHostComponent implements OnInit, OnDestroy {
       locale,
       metric: 'TOP',
       channel: 'FREETEXT',
+      ...this.freetextSource(),
       wordSelection: this.freetextWordSelection(),
       normalization: 'NONE',
       items,
@@ -17030,6 +17037,7 @@ export class SessionHostComponent implements OnInit, OnDestroy {
       locale,
       metric: 'TOP',
       channel: 'FREETEXT',
+      ...this.freetextSource(),
       wordSelection: this.freetextWordSelection(),
       normalization: this.freetextWordCloudLemmaPreferred() ? 'LEMMA' : 'NONE',
       items,
@@ -18279,6 +18287,11 @@ export class SessionHostComponent implements OnInit, OnDestroy {
         selectionRead,
         data.questionId,
         data.wordCloudWordSelection,
+      );
+      this.freetextSource.set(
+        data.quizRunId && data.questionId
+          ? { quizRunId: data.quizRunId, questionId: data.questionId }
+          : {},
       );
       this.freetextResponses.set(data.responses);
 

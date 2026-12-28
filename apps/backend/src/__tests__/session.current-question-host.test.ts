@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { publisherBinding } from './test-utils/publisher-binding';
 import { trpcDodIt } from './test-utils/trpc-dod-evidence';
 
 const { prismaMock, hostAuthMocks } = vi.hoisted(() => ({
@@ -16,6 +17,8 @@ const { prismaMock, hostAuthMocks } = vi.hoisted(() => ({
     participant: {
       groupBy: vi.fn(),
     },
+    quizRun: { findFirst: vi.fn(), findUnique: vi.fn() },
+    quizRunParticipant: { count: vi.fn() },
     hiddenWordCloudEntry: {
       findMany: vi.fn(),
     },
@@ -230,6 +233,46 @@ describe('session.getPresenterQuizResult', () => {
     });
   });
 
+  it('T50 liest die frühere Wortauswahl am Verlagslauf und lehnt fremde Laufkennungen ab', async () => {
+    const quizRunId = '91000000-0000-4000-8000-000000000001';
+    const target = questionIds[2];
+    prismaMock.session.findUnique.mockResolvedValue({
+      ...active,
+      quizRunId,
+      quiz: {
+        questions: active.quiz.questions.map((q) =>
+          q.id === target ? { ...q, type: 'FREETEXT' } : q,
+        ),
+      },
+    });
+    prismaMock.quizRun.findUnique.mockResolvedValue({
+      origin: 'PUBLISHER',
+      publisherBinding,
+      endedAt: null,
+    });
+    prismaMock.quizRunParticipant.count.mockResolvedValue(1);
+    prismaMock.quizRun.findFirst.mockResolvedValue({
+      origin: 'PUBLISHER',
+      endedAt: null,
+      publisherBinding,
+      questionIds,
+      publisherProjection: {
+        freetextWordSelections: { [target]: 'ACTIVITIES', [questionIds[0]]: 'CONCEPTS' },
+      },
+    });
+    prismaMock.vote.findFirst.mockResolvedValue(null);
+    prismaMock.vote.findMany.mockResolvedValue([{ freeText: 'Ergebnis, üben, hilfreich' }]);
+    prismaMock.hiddenWordCloudEntry.findMany.mockResolvedValue([]);
+    await expect(caller.getPresenterQuizResult(input)).rejects.toMatchObject({ code: 'CONFLICT' });
+    await expect(
+      caller.getPresenterQuizResult({ ...input, quizRunId: questionIds[0] }),
+    ).rejects.toMatchObject({ code: 'CONFLICT' });
+    await expect(caller.getPresenterQuizResult({ ...input, quizRunId })).resolves.toMatchObject({
+      question: { questionId: target, freeTextResponses: ['Ergebnis, üben, hilfreich'] },
+      wordCloudUnavailable: false,
+      wordCloudWordSelection: 'ACTIVITIES',
+    });
+  });
   it('liefert für eine moderierte Freitext-Wortwolke keine Rohantworten im Rückblick', async () => {
     prismaMock.session.findUnique.mockResolvedValue({
       ...active,

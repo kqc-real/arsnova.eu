@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { publisherBinding as binding } from '../__tests__/test-utils/publisher-binding';
 import { hashCapability } from './capabilityCrypto';
 import { SESSION_POST_PROCESSING_DURATION_MS } from './sessionLifecycle';
 import {
@@ -34,25 +35,6 @@ const db = vi.hoisted(() => {
 vi.mock('../db', () => ({
   prisma: { ...db, $transaction: (fn: (tx: typeof db) => unknown) => fn(db) },
 }));
-const id = '91000000-0000-4000-8000-000000000001';
-const binding = {
-  publishedVersionId: id,
-  quizId: id,
-  workspaceId: id,
-  policyRevision: 1,
-  profileVersion: 1,
-  revision: 1,
-  mode: 'NONE',
-  rules: {
-    results: { retention: 'NONE', laterExport: false },
-    resumeAfterClose: { teacher: false, participant: false },
-    features: { peerInstruction: true, editorialAccess: true },
-    reveal: 'HOST',
-    creation: 'EDITORIAL',
-  },
-  adjustments: { selection: true, order: true, timer: true, presentation: true },
-  options: { selection: [id] },
-};
 const code = 'ABCDEF',
   quizRunId = 'A',
   participantId = 'p';

@@ -4678,6 +4678,9 @@ export const WordCloudAnalysisChannelEnum = z.enum(WORD_CLOUD_ANALYSIS_CHANNEL_V
 
 /** Input: Analyseauftrag für Word Cloud 3.x inklusive optionaler Glättung (1.14b). */
 export const AnalyzeWordCloudInputSchema = z.object({
+  /** Bei laufgebundenem Freitext gehören beide IDs zur Quelle der Texte. */
+  quizRunId: z.uuid().optional(),
+  questionId: z.uuid().optional(),
   sessionCode: z.string().length(6, { error: 'Session-Code muss 6 Zeichen lang sein' }),
   mode: WordCloudAnalysisVariantEnum,
   locale: WordCloudAnalysisLocaleEnum,
@@ -4828,6 +4831,8 @@ export type QaListPageSize = (typeof QA_LIST_PAGE_SIZE_OPTIONS)[number];
 export const QA_LIST_DEFAULT_PAGE_SIZE: QaListPageSize = 100;
 
 export const AnalyzeQaWordCloudInputSchema = AnalyzeWordCloudInputSchema.omit({
+  quizRunId: true,
+  questionId: true,
   items: true,
   channel: true,
   wordSelection: true,

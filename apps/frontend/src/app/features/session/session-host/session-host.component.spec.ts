@@ -4691,6 +4691,8 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
       deliver();
       await late;
       expect(component.freetextResponses()).toEqual(['B']);
+      const request = component['buildFreetextWordCloudLemmaAnalysisRequest']();
+      expect(request).toMatchObject({ quizRunId: next.quizRunId, questionId: 'B' });
       fixture.destroy();
     },
   );

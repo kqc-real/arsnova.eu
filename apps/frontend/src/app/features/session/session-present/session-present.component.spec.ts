@@ -1529,7 +1529,12 @@ describe('SessionPresentComponent', () => {
         );
       });
       expect(analyzeWordCloudMutateMock).toHaveBeenCalledWith(
-        expect.objectContaining({ mode: 'SEMANTIC', wordSelection: selection }),
+        expect.objectContaining({
+          mode: 'SEMANTIC',
+          wordSelection: selection,
+          quizRunId: run.quizRunId,
+          questionId: liveFreetext.questionId,
+        }),
       );
       expect(component.freetextStageAnalysisEntries()?.map((entry) => entry.label)).toEqual([
         label,

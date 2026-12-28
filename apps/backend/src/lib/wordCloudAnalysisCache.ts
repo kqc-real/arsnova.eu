@@ -162,6 +162,7 @@ function snapshotCacheKeyParts(input: AnalyzeWordCloudInput): readonly string[] 
   const snapshotHash = buildWordCloudSnapshotHash(input);
   return [
     input.sessionCode.toUpperCase(),
+    ...(input.quizRunId && input.questionId ? [input.quizRunId, input.questionId] : []),
     input.mode,
     input.metric,
     input.normalization,

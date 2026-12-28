@@ -1019,6 +1019,7 @@ export class SessionPresentComponent implements OnInit, OnDestroy {
       const result = await trpc.session.getPresenterQuizResult.query(
         {
           code: this.sessionCode,
+          ...runRequest(this.session()),
           liveQuestionId: live.questionId,
           fromQuestionId: current?.question.questionId,
           direction,
@@ -3864,6 +3865,12 @@ export class SessionPresentComponent implements OnInit, OnDestroy {
     return isWordCloudLemmaLocale(locale) ? locale : null;
   }
 
+  private freetextSource() {
+    const quizRunId = this.session()?.quizRunId;
+    const questionId = this.freetextQuestionId();
+    return quizRunId && questionId ? { quizRunId, questionId } : {};
+  }
+
   private presenterFreetextAnalysisItems(): AnalyzeWordCloudInput['items'] {
     return this.presenterFreetextDisplayedResponses()
       .map((response) => response.trim())
@@ -3901,6 +3908,7 @@ export class SessionPresentComponent implements OnInit, OnDestroy {
       locale,
       metric: 'TOP',
       channel: 'FREETEXT',
+      ...this.freetextSource(),
       wordSelection: this.freetextWordSelection(),
       normalization: 'NONE',
       items,
@@ -4079,6 +4087,7 @@ export class SessionPresentComponent implements OnInit, OnDestroy {
         mode: 'LEXICAL',
         metric: 'TOP',
         channel: 'FREETEXT',
+        ...this.freetextSource(),
         wordSelection,
         normalization: 'NONE',
         maxEntries: 80,
@@ -4122,6 +4131,7 @@ export class SessionPresentComponent implements OnInit, OnDestroy {
         locale,
         metric: 'TOP',
         channel: 'FREETEXT',
+        ...this.freetextSource(),
         wordSelection: this.freetextWordSelection(),
         normalization: 'LEMMA',
         items,

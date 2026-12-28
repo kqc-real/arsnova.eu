@@ -924,7 +924,7 @@
     },
     "session.getLiveFreetext": {
       "kind": "query",
-      "fingerprint": "sha256:712ffd2fc771b22ef14ca162454d1789ec05471756e21ac75fda6073894f4a5d",
+      "fingerprint": "sha256:769240ac91cc7cce09e012995abbccfa072baff8972512becd54e869ce3e0cd8",
       "missing": []
     },
     "session.getParticipantNicknames": {
@@ -964,7 +964,7 @@
     },
     "session.getPresenterQuizResult": {
       "kind": "query",
-      "fingerprint": "sha256:650968b83aa6b1f023132a3d10294b3ee099c6dc658e7e95b56ca0e052eeb3f4",
+      "fingerprint": "sha256:a8e0bf10555e59f9e7ebe1d00c9a74abf4086794b8941919918963306377ba0c",
       "missing": []
     },
     "session.getQaWordCloudProjection": {
@@ -1229,7 +1229,7 @@
     },
     "wordCloud.analyze": {
       "kind": "mutation",
-      "fingerprint": "sha256:930eba5dc960af4edb39e67718cf61a51bdc2589a0295166316acb369d8bb9e5",
+      "fingerprint": "sha256:8077ab2ad506cb4a4d967adcf06da944b98f48a2fc773570ddf499dd3fe61a2c",
       "missing": []
     },
     "wordCloud.analyzeQa": {

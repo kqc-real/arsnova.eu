@@ -294,6 +294,7 @@ import {
   markSessionQuestionOpened,
   markSessionQuestionSkipped,
   parseSessionQuestionProgress,
+  projectionQuestion,
   serializeSessionQuestionProgress,
 } from '../lib/sessionQuestionProgress';
 
@@ -4178,6 +4179,15 @@ function assertSessionAllowsLiveMutation(status: string | null | undefined): voi
   }
 }
 
+function readFreetextProjection(
+  sessionId: string,
+  run?: { origin: string; publisherProjection: unknown } | null,
+) {
+  return run?.origin === 'PUBLISHER'
+    ? RunProjectionSchema.parse(run.publisherProjection ?? {})
+    : readSessionPresenterState(sessionId);
+}
+
 // Verlagsprojektionen nie im gemeinsamen Raumzustand oder in Redis halten.
 // Der Aufrufer hält bereits die Raumsperre bis zum Commit.
 async function updateProjection<T>(
@@ -4196,22 +4206,6 @@ async function updateProjection<T>(
     }
   }
   return updateSessionPresenterState(sessionId, apply);
-}
-
-// The presenter has one shared projection. In a finished run it belongs to
-// the last conducted freetext question, even when later questions were skipped.
-function projectionQuestion<Q extends { id: string; order: number; type: string }>(
-  questions: readonly Q[],
-  currentQuestion: number | null,
-  run?: { endedAt: Date | null; questionProgress: Prisma.JsonValue } | null,
-) {
-  if (!run?.endedAt) return questions.find((q) => q.order === currentQuestion);
-  const included = getIncludedSessionQuestionIds(
-    questions,
-    parseSessionQuestionProgress(run.questionProgress),
-    true,
-  );
-  return questions.filter((q) => q.type === 'FREETEXT' && included.has(q.id)).at(-1);
 }
 
 function assertSessionAllowsProjectionMutation(
@@ -10510,6 +10504,7 @@ const sessionCoreRouter = router({
 
   getPresenterQuizResult: hostProcedure
     .input(GetPresenterQuizResultInputSchema)
+    .use(verifyResultDelivery)
     .output(PresenterQuizResultSchema.nullable())
     .query(async ({ input }) => {
       const session = await loadHostQuestionSession(input.code);
@@ -10521,6 +10516,7 @@ const sessionCoreRouter = router({
       ) {
         return null;
       }
+      assertRunBinding(session.quizRunId, input.quizRunId);
       const { questions } = session.quiz;
       const liveIndex = session.currentQuestion;
       if (questions[liveIndex]?.id !== input.liveQuestionId) return null;
@@ -10535,8 +10531,27 @@ const sessionCoreRouter = router({
       if (index === undefined) return null;
 
       const target = questions[index];
+      const run = session.quizRunId
+        ? await prisma.quizRun.findFirst({
+            where: { id: session.quizRunId, currentIn: { id: session.id }, endedAt: null },
+            select: {
+              origin: true,
+              endedAt: true,
+              publisherBinding: true,
+              awardState: true,
+              publisherProjection: true,
+              questionIds: true,
+            },
+          })
+        : null;
+      if (session.quizRunId && !run?.questionIds.includes(target.id)) throw deniedRun();
+      if (run) await assertPublisherWindow(prisma, run);
       const latestVote = await prisma.vote.findFirst({
-        where: { sessionId: session.id, questionId: target.id },
+        where: {
+          sessionId: session.id,
+          questionId: target.id,
+          ...(session.quizRunId && { quizRunId: session.quizRunId }),
+        },
         orderBy: { round: 'desc' },
         select: { round: true },
       });
@@ -10551,7 +10566,7 @@ const sessionCoreRouter = router({
           currentRound,
         }),
         target.type === 'FREETEXT' ? readFreetextWordCloudVisibility(session.id, target.id) : null,
-        target.type === 'FREETEXT' ? readSessionPresenterState(session.id) : null,
+        target.type === 'FREETEXT' ? readFreetextProjection(session.id, run) : null,
       ]);
       if (!question) return null;
       // The live projection can hide phrases or themes that a newly generated word cloud
@@ -11305,9 +11320,7 @@ const sessionCoreRouter = router({
         .map((vote) => vote.freeText?.trim() ?? '')
         .filter((value) => value.length > 0);
       const presenterState = input.includeWordCloudProjection
-        ? run?.origin === 'PUBLISHER'
-          ? RunProjectionSchema.parse(run.publisherProjection ?? {})
-          : await readSessionPresenterState(session.id)
+        ? await readFreetextProjection(session.id, run)
         : undefined;
       const projection = presenterState?.freetextProjection;
 

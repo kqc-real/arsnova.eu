@@ -5,7 +5,7 @@ import { chromium } from 'playwright';
 import { AxeBuilder } from '@axe-core/playwright';
 import { withPublishers } from '../../../scripts/phase-0b/publishers.mjs';
 import { all, publishClassroom, classroom, request } from '../../../scripts/phase-0b/classroom.mjs';
-import { ref, reject, enter, next } from '../../../scripts/phase-0a/run-helpers.mjs';
+import { ref, reject, enter, next, join, member } from '../../../scripts/phase-0a/run-helpers.mjs';
 
 const root = 'app-publisher-book';
 async function focused(page) {
@@ -49,6 +49,71 @@ async function layout(page) {
     [],
   );
 }
+async function historySelection(browser, instance, book) {
+  const [a, b] = instance.apps;
+  const view = await book.preview();
+  const room = await book.start(
+    request(view, { selection: [view.questions[2].id, view.questions[3].id] }),
+  );
+  const host = classroom(a, room.hostToken);
+  const user = await join(classroom(b), room.code);
+  const student = classroom(b, null, user.rejoinToken);
+  await enter(student, room, user);
+  await next(host, room);
+  const question = await student.session.getCurrentQuestionForStudent.query(member(room, user));
+  await student.vote.submit.mutate({
+    sessionId: room.sessionId,
+    quizRunId: room.quizRunId,
+    questionId: question.id,
+    participantId: user.participantId,
+    round: 1,
+    freeText: 'Ergebnis, üben, hilfreich',
+  });
+  await host.session.revealResults.mutate(ref(room));
+  await host.session.setFreetextWordCloudWordSelection.mutate({
+    ...ref(room),
+    questionId: question.id,
+    wordSelection: 'ACTIVITIES',
+  });
+  await next(host, room);
+  const live = await host.session.getCurrentQuestionForHost.query(ref(room));
+  for (const index of [1, 0]) {
+    const app = instance.apps[index];
+    const query = { ...ref(room), liveQuestionId: live.questionId, direction: 'previous' };
+    const earlier = await classroom(app, room.hostToken).session.getPresenterQuizResult.query(
+      query,
+    );
+    assert.equal(earlier.question.questionId, question.id);
+    assert.equal(earlier.wordCloudWordSelection, 'ACTIVITIES');
+    assert.equal(earlier.wordCloudUnavailable, false);
+    const context = await contextFor(browser, instance, index);
+    try {
+      const tab = await context.newPage();
+      await tab.setViewportSize({ width: 1280, height: 800 });
+      await tab.addInitScript(
+        ({ code, token }) => sessionStorage.setItem('arsnova-host-token:' + code, token),
+        { code: room.code, token: room.hostToken },
+      );
+      await tab.goto(app.origin + '/de/session/' + room.code + '/present');
+      await tab.getByTestId('presenter-quiz-history-previous').click();
+      await tab.getByTestId('presenter-quiz-history-status').waitFor({ state: 'attached' });
+      const words = tab.locator('app-word-cloud .word-cloud__word:visible');
+      await words.filter({ hasText: /^\s*üben\s*$/i }).waitFor();
+      assert.deepEqual(
+        (await words.allInnerTexts()).map((word) => word.trim().toLowerCase()),
+        ['üben'],
+      );
+    } finally {
+      await context.close();
+    }
+  }
+  console.log(
+    'OK T50',
+    instance.profile.domain,
+    'frischer Presenter auf beiden Apps zeigt nach Rückblick nur die gewählte Tätigkeit',
+  );
+}
+
 async function run(browser, instance) {
   const [first, second] = instance.apps;
   const book = await publishClassroom(instance);
@@ -366,6 +431,7 @@ async function run(browser, instance) {
   );
   await context.close();
   console.log('OK', locale, 'Abschlussexport oder Fristanzeige bei 320/600/840 px');
+  await historySelection(browser, instance, book);
   console.log(
     'OK',
     instance.profile.domain,
