@@ -14,6 +14,49 @@ import {
   ref,
 } from '../phase-0a/run-helpers.mjs';
 
+async function verifyPresentation(book, secret, one, two, gate, allowed) {
+  // Das Verlagsrecht des gestarteten Laufs bleibt auch bei späterer Lockerung maßgeblich.
+  await book.configure(undefined, { ...all, timer: false, presentation: false });
+  const locked = await book.start(request(await book.preview(secret)));
+  const { code } = locked;
+  await book.configure(undefined, { ...all, timer: false });
+  const host = classroom(one, locked.hostToken, undefined, gate);
+  const before = await host.session.getInfo.query({ code });
+  assert.equal(before.presetLocked, true);
+  assert.equal(before.preset, 'PLAYFUL');
+  assert.equal((await classroom(one).session.getInfo.query({ code })).presetLocked, undefined);
+  await reject(
+    classroom(two, locked.hostToken).session.setPreset.mutate({ code, preset: 'SERIOUS' }),
+    'FORBIDDEN',
+  );
+  const joined = await join(classroom(two), code);
+  assert.equal(joined.preset, 'PLAYFUL');
+  assert.equal(joined.sessionLifecycleRevision, before.sessionLifecycleRevision);
+  assert.equal(joined.presetLocked, undefined);
+  const free = await classroom(one, allowed.hostToken).session.setPreset.mutate({
+    code: allowed.code,
+    preset: 'SERIOUS',
+  });
+  assert.equal(free.preset, 'SERIOUS');
+  assert.equal((await join(classroom(two), allowed.code)).preset, 'SERIOUS');
+  const snap = await host.session.getLearningObjectives.query({ code });
+  const own = await host.session.attachQuizToSession.mutate(
+    attach(locked, upload(), snap.learningContextRevision),
+  );
+  assert.equal(book.binding(own), null);
+  const after = await host.session.getInfoForReconnect.query({ code });
+  assert.equal(after.quizRunId, own.quizRunId);
+  assert.equal(after.presetLocked, undefined);
+  const change = await host.session.setPreset.mutate({
+    code,
+    preset: 'SERIOUS',
+    expectedLifecycleRevision: after.sessionLifecycleRevision,
+  });
+  assert.equal(change.sessionLifecycleRevision, after.sessionLifecycleRevision + 1);
+  assert.equal((await join(classroom(two), code, 'Neu')).preset, 'SERIOUS');
+  console.log('OK M12 feste Präsentation, Beitritt, erlaubter Wechsel und eigener Nachfolger');
+}
+
 async function withoutProof(start, input) {
   await reject(start({ ...input, retryProof: undefined }), 'BAD_REQUEST');
   await reject(start({ ...input, retryProof: randomUUID() }), 'UNAUTHORIZED');
@@ -258,6 +301,7 @@ await withPublishers(
       assert.deepEqual(B.binding(foreign.room), foreign.source);
       assert.deepEqual((await B.preview()).attempt.version, bBefore.attempt.version);
       if (patch.creation) {
+        await verifyPresentation(A, newSecret, one, two, gate, newer);
         await reject(permitted.session.create.mutate({ quizId: room.quizId }), 'NOT_FOUND');
         await reject(
           permitted.session.bindQuizHistoryScope.mutate({

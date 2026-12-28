@@ -230,6 +230,14 @@
         <source>Neue Position</source>
         <target>Nuova posizione</target>
       </trans-unit>
+      <trans-unit id="lesson.locked" datatype="html">
+        <source>Die Präsentation ist für dieses Quiz festgelegt.</source>
+        <target>Lo stile di presentazione è fisso per questo quiz.</target>
+      </trans-unit>
+      <trans-unit id="lesson.storage" datatype="html">
+        <source>Der Tab konnte den Versuch nicht speichern. Gib Speicherplatz frei oder erlaube die Speicherung und starte erneut.</source>
+        <target>Questa scheda non ha potuto salvare il tentativo. Libera spazio o consenti il salvataggio e riprova ad avviare la lezione.</target>
+      </trans-unit>
       <trans-unit id="lesson.limit" datatype="html">
         <source>Zu viele Versuche. Bitte warte und versuche es später erneut.</source>
         <target>Troppi tentativi. Attendi e riprova più tardi.</target>

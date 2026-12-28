@@ -825,6 +825,9 @@
             @if (sessionHeading(); as heading) {
               <section class="session-lobby__hero-card">
                 <h1 class="session-lobby__hero-title">{{ heading }}</h1>
+                @if (session()?.presetLocked) {
+                  <p i18n="@@lesson.locked">Die Präsentation ist für dieses Quiz festgelegt.</p>
+                }
                 @if (activeChannel() === 'quiz' && session()?.quizMotifImageUrl; as motifUrl) {
                   <figure class="session-lobby__quiz-motif-wrap">
                     <img

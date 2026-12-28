@@ -8262,6 +8262,41 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
     fixture.destroy();
   });
 
+  it('zeigt die feste Präsentation in der Lobby und gibt den Wechsel beim eigenen Nachfolger frei', async () => {
+    const room = {
+      ...defaultSession,
+      status: 'LOBBY' as const,
+      preset: 'PLAYFUL' as const,
+      sessionLifecycleRevision: 1,
+    };
+    getInfoQueryMock.mockResolvedValue({
+      ...room,
+      quizRunId: crypto.randomUUID(),
+      presetLocked: true,
+    });
+    const fixture = setup();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const theme = TestBed.inject(ThemePresetService);
+    expect(theme.presetLocked()).toBe(true);
+    expect(fixture.nativeElement.textContent).toContain(
+      'Die Präsentation ist für dieses Quiz festgelegt.',
+    );
+    theme.setPreset('serious');
+    expect(setPresetMutateMock).not.toHaveBeenCalled();
+    fixture.componentInstance.session.set({ ...room, quizRunId: crypto.randomUUID() });
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).not.toContain(
+      'Die Präsentation ist für dieses Quiz festgelegt.',
+    );
+    expect(theme.presetLocked()).toBe(false);
+    theme.setPreset('serious');
+    expect(setPresetMutateMock).toHaveBeenCalledOnce();
+    await fixture.whenStable();
+    fixture.destroy();
+  });
+
   it('sperrt den Preset-Wechsel bis zur Bestätigung und erlaubt nach Fehler einen neuen Versuch', async () => {
     getInfoQueryMock.mockResolvedValue({
       ...defaultSession,

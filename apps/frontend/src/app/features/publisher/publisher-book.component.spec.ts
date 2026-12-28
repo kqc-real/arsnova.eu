@@ -149,6 +149,135 @@ it('holt nach Transportfehler und Reload nur den ursprünglichen Auftrag zurück
   );
   expect(sessionStorage.getItem('arsnova-book-attempt-' + slug)).toBeNull();
 });
+it('T83/T84 erhält nach Antwortverlust, Reload und Konflikt nur weiter erlaubte Optionen', async () => {
+  const { fixture, component } = await open();
+  component.secret.set('nur zur Freigabe');
+  await component.authorize();
+  component.move(2, -1);
+  component.toggle(a!, false);
+  component.timer.set(45);
+  component.preset.set('SERIOUS');
+  api.startProtectedSession.mutate.mockRejectedValueOnce(new Error('Netz'));
+  await component.start();
+  const key = 'arsnova-book-attempt-' + slug;
+  const stored = sessionStorage.getItem(key)!;
+  expect(stored).not.toMatch(/nur zur Freigabe|Frage|objectives|adjustments|Schule/);
+  fixture.destroy();
+  const reopened = await open();
+  const next = reopened.component;
+  api.startProtectedSession.mutate.mockRejectedValueOnce({ data: { code: 'CONFLICT' } });
+  await next.start();
+  reopened.fixture.detectChanges();
+  expect(reopened.root.textContent).toContain('Freigabe hat sich geändert');
+  expect(reopened.root.textContent).not.toContain('Frage A');
+  expect(sessionStorage.getItem(key)).toBeNull();
+  const attempt = {
+    ...view.attempt,
+    operationId: crypto.randomUUID(),
+    retryProof: crypto.randomUUID(),
+    version: { ...info, policyRevision: 2 },
+  };
+  api.previewLaunch.mutate.mockResolvedValueOnce({
+    ...view,
+    attempt,
+    adjustments: { ...adjustments, timer: false },
+  });
+  await next.authorize();
+  reopened.fixture.detectChanges();
+  expect(next.selection()).toEqual([c, b]);
+  expect(next.timer()).toBeUndefined();
+  expect(next.preset()).toBe('SERIOUS');
+  expect(reopened.root.textContent).toContain('zurückgesetzt');
+  expect(reopened.root.textContent).toContain('bestätige den Start erneut');
+  expect(api.startProtectedSession.mutate).toHaveBeenCalledTimes(2);
+  expect(go).not.toHaveBeenCalled();
+  await next.start();
+  expect(api.startProtectedSession.mutate.mock.calls[2][0]).toMatchObject({
+    ...attempt,
+    options: { selection: [c, b], preset: 'SERIOUS' },
+  });
+  expect(go).toHaveBeenCalledOnce();
+});
+
+it('verwirft nach Reload entfernte IDs und gesperrte Anpassungen und behält die erlaubte Zeit', async () => {
+  sessionStorage.setItem(
+    'arsnova-book-attempt-' + slug,
+    JSON.stringify({
+      ...view.attempt,
+      timeZone: 'UTC',
+      options: { selection: [c, b, a], timer: null, preset: 'SERIOUS' },
+    }),
+  );
+  const { fixture, component, root } = await open();
+  api.startProtectedSession.mutate.mockRejectedValueOnce({ data: { code: 'CONFLICT' } });
+  await component.start();
+  api.previewLaunch.mutate.mockResolvedValueOnce({
+    ...view,
+    questions: questions.slice(1),
+    adjustments: { ...adjustments, order: false, presentation: false },
+  });
+  await component.authorize();
+  fixture.detectChanges();
+  expect(component.selection()).toEqual([b, c]);
+  expect(component.preset()).toBeUndefined();
+  expect(component.timer()).toBeNull();
+  expect(root.textContent).toContain('Entfallene Fragen');
+  expect(root.textContent).toContain('zurückgesetzt');
+  expect(api.startProtectedSession.mutate).toHaveBeenCalledOnce();
+});
+
+it('behält bei vollem Tabspeicher die Vorschau und sendet erst nach erfolgreichem Speichern', async () => {
+  const { fixture, component, root } = await open();
+  await component.authorize();
+  component.toggle(a!, false);
+  component.timer.set(45);
+  fixture.detectChanges();
+  const store = vi.spyOn(Storage.prototype, 'setItem').mockImplementationOnce(() => {
+    throw new DOMException('voll', 'QuotaExceededError');
+  });
+  try {
+    await component.start();
+    fixture.detectChanges();
+    expect(api.startProtectedSession.mutate).not.toHaveBeenCalled();
+    expect(component.retry()).toBeNull();
+    expect(component.selection()).toEqual([b, c]);
+    expect(component.timer()).toBe(45);
+    expect(root.textContent).toContain('Frage B');
+    expect(root.textContent).toContain('Gib Speicherplatz frei');
+    expect(root.textContent).not.toContain('Start wiederholen');
+    expect(document.activeElement).toBe(root.querySelector('[role=status]'));
+  } finally {
+    store.mockRestore();
+  }
+  await component.start();
+  expect(api.startProtectedSession.mutate).toHaveBeenCalledOnce();
+  expect(go).toHaveBeenCalledOnce();
+});
+
+it('sendet den unbestätigten Auftrag auch bei nun vollem Speicher ohne erneutes Schreiben', async () => {
+  const { component } = await open();
+  await component.authorize();
+  api.startProtectedSession.mutate.mockRejectedValue(new Error('Netz'));
+  await component.start();
+  const key = 'arsnova-book-attempt-' + slug;
+  const saved = sessionStorage.getItem(key);
+  const store = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+    throw new DOMException('voll', 'QuotaExceededError');
+  });
+  try {
+    await component.start();
+    expect(store).not.toHaveBeenCalled();
+    expect(api.startProtectedSession.mutate).toHaveBeenCalledTimes(2);
+    expect(api.startProtectedSession.mutate.mock.calls[1][0]).toEqual(
+      api.startProtectedSession.mutate.mock.calls[0][0],
+    );
+    expect(sessionStorage.getItem(key)).toEqual(saved);
+    expect(component.retry()).toBeTruthy();
+  } finally {
+    store.mockRestore();
+  }
+});
+
 it.each([true, false])(
   'behält nach Tabwechsel nur zugelassene persönliche Zugänge (%s)',
   async (resumeAfterClose) => {

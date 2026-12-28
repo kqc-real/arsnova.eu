@@ -3923,6 +3923,21 @@ const SESSION_ONBOARDING_SELECT = {
   },
 } as const;
 
+const presetRun = { select: { origin: true, publisherBinding: true } } as const;
+
+function isPresetLocked(session: {
+  quizRunId: string | null;
+  currentRun: { origin: string; publisherBinding: unknown } | null;
+}): boolean {
+  if (!session.quizRunId) return false;
+  const run = session.currentRun;
+  if (run?.origin === 'OWN') return run.publisherBinding !== null;
+  if (run?.origin !== 'PUBLISHER') return true;
+  return (
+    PublisherBindingSchema.safeParse(run.publisherBinding).data?.adjustments.presentation !== true
+  );
+}
+
 function participantPreset(session: { preset: string | null }, quiz: { preset: string } | null) {
   return QuizPresetEnum.safeParse(session.preset ?? quiz?.preset).data;
 }
@@ -5885,6 +5900,7 @@ async function resolvePublicSessionInfo(
       const session = await prisma.session.findUnique({
         where: { code },
         include: {
+          currentRun: presetRun,
           _count: {
             select: {
               participants: true,
@@ -5977,6 +5993,7 @@ async function resolvePublicSessionInfo(
             questionSkippedAt: session.lastQuestionSkippedAt.toISOString(),
           }),
         preset: participantPreset(session, q),
+        ...(isPresetLocked(session) && { presetLocked: true as const }),
         quizName: q?.name ?? null,
         quizMotifImageUrl: q?.motifImageUrl ?? null,
         quizMotifImageCredit: q?.motifImageCredit ?? null,
@@ -6037,9 +6054,9 @@ async function resolvePublicSessionInfo(
 }
 
 async function attachHostSessionDetails<
-  T extends { id: string; code: string; enableLearningDebrief?: boolean },
+  T extends { id: string; code: string; enableLearningDebrief?: boolean; presetLocked?: true },
 >(payload: T, ctx: HostTokenContext) {
-  const { enableLearningDebrief, ...publicPayload } = payload;
+  const { enableLearningDebrief, presetLocked, ...publicPayload } = payload;
   const hostToken = extractHostTokenFromContext(ctx);
   if (!hostToken) {
     return publicPayload;
@@ -6051,7 +6068,12 @@ async function attachHostSessionDetails<
   const qaPendingQuestionCount = await prisma.qaQuestion.count({
     where: { sessionId: payload.id, status: 'PENDING' },
   });
-  return { ...publicPayload, enableLearningDebrief, qaPendingQuestionCount };
+  return {
+    ...publicPayload,
+    enableLearningDebrief,
+    qaPendingQuestionCount,
+    ...(presetLocked && { presetLocked }),
+  };
 }
 
 export async function chargeRoomCreation(ctx: Context) {
@@ -8493,6 +8515,8 @@ const sessionCoreRouter = router({
             endedAt: true,
             expiresAt: true,
             preset: true,
+            quizRunId: true,
+            currentRun: presetRun,
             sessionLifecycleRevision: true,
           },
         });
@@ -8501,6 +8525,7 @@ const sessionCoreRouter = router({
         if (session.preset === input.preset) {
           return { changed: false, sessionLifecycleRevision: session.sessionLifecycleRevision };
         }
+        if (isPresetLocked(session)) throw new TRPCError({ code: 'FORBIDDEN' });
         if (
           input.expectedLifecycleRevision !== undefined &&
           session.sessionLifecycleRevision !== input.expectedLifecycleRevision

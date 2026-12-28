@@ -97,7 +97,38 @@ async function run(browser, instance) {
   });
   await bookRoot.locator('select').first().selectOption({ label: '45 s' });
   await bookRoot.locator('select').last().selectOption({ value: 'SERIOUS' });
-  await book.configure(undefined, { ...all, timer: false });
+  const launched = '**/trpc/publisher.startProtectedSession*';
+  let sent = 0;
+  page.on('request', (req) => {
+    if (req.url().includes('publisher.startProtectedSession')) sent++;
+  });
+  // Der erste Schreibversuch scheitert noch vor jedem Versand.
+  await page.evaluate(() => {
+    const store = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (key, value) {
+      if (this === sessionStorage && key.startsWith('arsnova-book-attempt-')) {
+        Storage.prototype.setItem = store;
+        throw new DOMException('full', 'QuotaExceededError');
+      }
+      return store.call(this, key, value);
+    };
+  });
+  await start.press('Enter');
+  await focused(page);
+  assert.equal(sent, 0);
+  assert.equal(await tasks.count(), 4);
+  assert.equal(await bookRoot.locator('mat-checkbox input:checked').count(), 3);
+  if (book.secret) assert.match(await notice.innerText(), /Speicherplatz/);
+  // Kein Serverkontakt vor dem Reload. Erst die Wiederholung sieht den Konflikt.
+  await page.route(launched, (route) => route.abort(), { times: 1 });
+  await start.press('Enter');
+  await bookRoot.locator('ol').waitFor({ state: 'detached' });
+  await focused(page);
+  assert.equal(sent, 1);
+  await page.reload();
+  await start.waitFor();
+  const fixed = !book.secret;
+  await book.configure(undefined, { ...all, timer: false, presentation: !fixed });
   await start.press('Enter');
   await preview.waitFor();
   await focused(page);
@@ -105,10 +136,11 @@ async function run(browser, instance) {
   assert.equal(book.count(), 0);
   await show();
   assert.equal(await bookRoot.locator('mat-checkbox input:checked').count(), 3);
-  assert.equal(await bookRoot.locator('select').count(), 1);
-  assert.equal(await bookRoot.locator('select').inputValue(), 'SERIOUS');
+  assert.equal(await bookRoot.locator('select').count(), fixed ? 0 : 1);
+  if (!fixed) assert.equal(await bookRoot.locator('select').inputValue(), 'SERIOUS');
   assert.ok((await notice.innerText()).length > 40);
-  const launched = '**/trpc/publisher.startProtectedSession*';
+  assert.equal(sent, 2);
+  assert.equal(book.count(), 0);
   let attempt;
   await page.route(
     launched,
@@ -135,10 +167,28 @@ async function run(browser, instance) {
   const binding = book.binding(room);
   assert.equal(binding.options.selection.length, 3);
   assert.equal(binding.options.timer, undefined);
-  assert.equal(binding.options.preset, 'SERIOUS');
+  assert.equal(binding.options.preset, fixed ? undefined : 'SERIOUS');
   const { code } = room;
   await page.locator('app-session-host').waitFor();
   await page.waitForURL('**/host*');
+  if (fixed) {
+    await page
+      .locator('.session-lobby__hero-card p')
+      .filter({ hasText: 'Le style de présentation' })
+      .waitFor();
+    await page.setViewportSize({ width: 1200, height: 820 });
+    const closeJoin = page.locator('.session-host__join-viewport-overlay__close');
+    await closeJoin.click();
+    await closeJoin.waitFor({ state: 'hidden' });
+    await page.getByTestId('host-more-actions').click();
+    await page.locator('.session-host__view-toggle--frame').click();
+    const toggles = page.locator(
+      '.top-toolbar__toggles--preset:visible button[aria-disabled=true]',
+    );
+    await toggles.first().waitFor();
+    assert.equal(await toggles.count(), 2);
+    await page.setViewportSize({ width: 320, height: 820 });
+  }
   const url = page.url();
   const pupil = await pupilContext.newPage();
   await pupil.goto(second.origin + '/' + locale + '/join/' + code);
@@ -234,7 +284,7 @@ async function run(browser, instance) {
   console.log(
     'OK',
     instance.profile.domain,
-    'T84, Antwortverlust, Reload, Netzabbruch, Tabende und Abschluss',
+    'M12, T84, Speicherfehler, Konflikt nach Reload, Antwortverlust, Netzabbruch, Tabende und Abschluss',
   );
 }
 await withPublishers(

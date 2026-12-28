@@ -173,6 +173,12 @@
       <trans-unit id="lesson.moved" datatype="html">
         <source>Neue Position</source>
       </trans-unit>
+      <trans-unit id="lesson.locked" datatype="html">
+        <source>Die Präsentation ist für dieses Quiz festgelegt.</source>
+      </trans-unit>
+      <trans-unit id="lesson.storage" datatype="html">
+        <source>Der Tab konnte den Versuch nicht speichern. Gib Speicherplatz frei oder erlaube die Speicherung und starte erneut.</source>
+      </trans-unit>
       <trans-unit id="lesson.limit" datatype="html">
         <source>Zu viele Versuche. Bitte warte und versuche es später erneut.</source>
       </trans-unit>

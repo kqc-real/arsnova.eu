@@ -1164,7 +1164,7 @@
     },
     "session.setPreset": {
       "kind": "mutation",
-      "fingerprint": "sha256:46ff5658b0c9729f0d5f128cf0ebf2806ae1f7d25a1bec54fbff7963ca4f0906",
+      "fingerprint": "sha256:9dfbef66c1f334c19e6dd3cce00ce7b1f8056e78dcf6c4ea3d002e118d8fd96d",
       "missing": []
     },
     "session.setQaWordCloudProjection": {

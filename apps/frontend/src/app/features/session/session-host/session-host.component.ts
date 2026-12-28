@@ -5013,7 +5013,10 @@ export class SessionHostComponent implements OnInit, OnDestroy {
   constructor() {
     this.themePreset.bindSessionPreset(() => this.session()?.preset, {
       locked: () =>
-        !this.session() || this.presetPending() || this.effectiveStatus() === 'FINISHED',
+        !this.session() ||
+        !!this.session()?.presetLocked ||
+        this.presetPending() ||
+        this.effectiveStatus() === 'FINISHED',
       change: (preset) => void this.changeSessionPreset(preset),
     });
     afterRenderEffect(() => {

@@ -51,7 +51,11 @@ export class PublisherBookComponent {
   private readonly notice = viewChild.required<ElementRef<HTMLElement>>('notice');
   private operation?: AbortController;
   private slug = '';
-  private previous?: Pick<PublisherPreview, 'objectives' | 'adjustments'>;
+  private previous?: {
+    options: PublisherStartInput['options'];
+    adjustments?: PublisherPreview['adjustments'];
+    objectives?: PublisherPreview['objectives'];
+  };
   readonly status = signal<'pending' | 'ready' | 'blocked'>('pending');
   readonly info = signal<PublisherLaunchInfo>(null);
   readonly preview = signal<PublisherPreview | null>(null);
@@ -199,16 +203,27 @@ export class PublisherBookComponent {
     const old = this.previous;
     const messages: string[] = [];
     if (old) {
+      // Nach einem Reload enthält nur der Auftrag noch die gewählten IDs und Optionen.
+      const options = old.options;
+      if (!old.adjustments) this.order.set(options.selection);
+      this.selected.set(options.selection);
+      this.timer.set(options.timer);
+      this.preset.set(options.preset);
       if (this.order().some((id) => !ids.includes(id)))
         messages.push($localize`:@@lesson.removed:Entfallene Fragen wurden entfernt.`);
-      if (JSON.stringify(old.objectives) !== JSON.stringify(preview.objectives))
+      if (old.objectives && JSON.stringify(old.objectives) !== JSON.stringify(preview.objectives))
         messages.push(
           $localize`:@@lesson.goals:Lernziele oder ihre Zuordnungen haben sich geändert.`,
         );
+      const retained = options.selection.filter((id) => ids.includes(id));
+      const prior = old.adjustments ?? {
+        timer: options.timer !== undefined,
+        presentation: options.preset !== undefined,
+        selection: retained.length !== ids.length,
+        order: retained.some((id, i) => i > 0 && ids.indexOf(id) < ids.indexOf(retained[i - 1]!)),
+      };
       if (
-        (Object.keys(rights) as (keyof typeof rights)[]).some(
-          (key) => old.adjustments[key] && !rights[key],
-        )
+        (Object.keys(rights) as (keyof typeof rights)[]).some((key) => prior[key] && !rights[key])
       )
         messages.push(
           $localize`:@@lesson.rights:Nicht mehr erlaubte Änderungen wurden zurückgesetzt.`,
@@ -283,11 +298,18 @@ export class PublisherBookComponent {
         timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC',
         options: { selection: this.selection(), timer: this.timer(), preset: this.preset() },
       };
+      // Erst versenden, wenn genau dieser Versuch im Tab wiederholbar ist.
+      try {
+        sessionStorage.setItem(this.key, JSON.stringify(request));
+      } catch {
+        this.announce(
+          $localize`:@@lesson.storage:Der Tab konnte den Versuch nicht speichern. Gib Speicherplatz frei oder erlaube die Speicherung und starte erneut.`,
+        );
+        return;
+      }
     }
     const { controller, signal } = this.begin();
     try {
-      // Nur der persönliche Versuch überlebt einen Reload im selben Tab.
-      sessionStorage.setItem(this.key, JSON.stringify(request));
       const room = await trpc.publisher.startProtectedSession.mutate(request, { signal });
       signal.throwIfAborted();
       await persistInitialHostRecovery({
@@ -315,8 +337,11 @@ export class PublisherBookComponent {
         code === 'FORBIDDEN'
       ) {
         this.clearAttempt();
-        if (preview)
-          this.previous = { objectives: preview.objectives, adjustments: preview.adjustments };
+        this.previous = {
+          options: request.options,
+          objectives: preview?.objectives,
+          adjustments: preview?.adjustments,
+        };
         this.preview.set(null);
         this.info.set(null);
         await this.load(true);

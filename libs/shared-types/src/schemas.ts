@@ -4424,6 +4424,8 @@ export const AttachQuizToSessionOutputSchema = SessionChannelsDTOSchema.extend({
 export type AttachQuizToSessionOutput = z.infer<typeof AttachQuizToSessionOutputSchema>;
 
 export const SessionInfoDTOSchema = z.object({
+  /** Nur für den Host, wenn die gebundene Fassung die Präsentation festlegt. */
+  presetLocked: z.literal(true).optional(),
   runParticipantCount: z.number().int().nonnegative().optional(),
   ...QuizRunProjection,
   preset: QuizPresetEnum.optional(),
