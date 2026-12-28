@@ -57,20 +57,41 @@ async function progress(apps, room) {
 }
 async function reconnect(apps, book) {
   const room = await startOne(book, apps[0]);
-  const clients = loadClients({ apps, room });
+  const samples = new Map();
+  let measuring;
+  let sent;
+  const clients = loadClients({
+    apps,
+    room,
+    onStatus(i, status) {
+      if (status === measuring && !samples.has(i)) samples.set(i, performance.now() - sent);
+    },
+  });
+  async function measure(status, send, step) {
+    samples.clear();
+    measuring = status;
+    sent = performance.now();
+    await send();
+    await clients.step(step);
+    measuring = undefined;
+    assert.equal(samples.size, size);
+    const values = [...samples.values()];
+    const p95 = p(values),
+      p99 = p(values, 99);
+    console.log('Status ms', status, p95, p99);
+    assert.ok(p95 <= 1500 && p99 <= 3000, 'Status-Fan-out zu langsam');
+  }
   const host = classroom(apps[1], room.hostToken);
   try {
     await clients.step('join');
-    await next(host, room);
-    await clients.step('active');
+    await measure('ACTIVE', () => next(host, room), 'active');
     await clients.step('close');
     const start = performance.now();
     await clients.step('reconnect');
     const elapsed = Math.ceil(performance.now() - start);
     assert.ok(elapsed <= 30000);
     await trackProgress(apps, room, () => clients.step('vote'));
-    await host.session.revealResults.mutate(ref(room));
-    await clients.step('results');
+    await measure('RESULTS', () => host.session.revealResults.mutate(ref(room)), 'results');
     await finish(host, room);
     await clients.step('personal');
     const result = await host.session.getExportData.query(ref(room));

@@ -104,7 +104,9 @@ async function exercise(browser, instance) {
     await quizTab.waitFor();
     await quizTab.press('Space');
     await card.waitFor();
-    await card.locator('[data-star="5"]').first().press('Enter');
+    await card.locator('[data-star="1"]').first().press('End');
+    await card.locator('[aria-checked=true][data-star="5"]').waitFor();
+    await page.locator('.vote-feedback-card__submit:enabled').waitFor();
     const focus = async (selector) =>
       page.waitForFunction((target) => {
         const button = document.querySelector(target);
@@ -131,7 +133,9 @@ async function exercise(browser, instance) {
       },
       { times: 1 },
     );
-    await submitted.press('Enter');
+    await submitted.focus();
+    await focus('.vote-feedback-card__submit');
+    await page.keyboard.press('Enter');
     try {
       await Promise.race([
         intercepted.promise,
@@ -146,7 +150,7 @@ async function exercise(browser, instance) {
     await page.locator('mat-snack-bar-container').waitFor();
     await focus('.vote-feedback-card__submit');
     const save = page.waitForResponse((r) => r.url().includes('submitSessionFeedback'));
-    await submitted.press('Enter');
+    await page.keyboard.press('Enter');
     assert.ok((await save).ok());
     await card.waitFor({ state: 'hidden' });
     await focus('.vote-session-end-gate__continue');
