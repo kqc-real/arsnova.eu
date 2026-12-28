@@ -6,7 +6,7 @@
 >
 > **Roadmap-Planung.** Die Erweiterungen in Epic 1, 2, 4 und 8 ergänzen die datierten Bestandsaufnahmen. Für den jeweiligen Status gilt die folgende Story-Übersicht. Siehe [Modellentscheidungen](#modellentscheidungen-für-die-roadmap) und [Entwicklungspakete](ROADMAP.md#entwicklungspakete).
 >
-> **Nächster Fokus.** [Phase 0b](ROADMAP.md#phase-0b) mit Epic 11. Die [integrierte Übergabe aus 0a](docs/implementation/PHASE-0A-UEBERGABE.md#integrierter-stand) bildet die Grundlage. Nach [0b.1 · Zugang und Rechte](docs/implementation/phase-0b/0b.1-zugang-und-labor.md) folgt [0b.2 · Entwürfe und Revisionen](docs/implementation/phase-0b/startprompts/0b.2-entwuerfe-und-revisionen.md). Parallel in [0c.0](#westermann-0c) die Anforderungen mit Westermann abstimmen.
+> **Nächster Fokus.** [Phase 0b](ROADMAP.md#phase-0b) mit Epic 11. Die [integrierte Übergabe aus 0a](docs/implementation/PHASE-0A-UEBERGABE.md#integrierter-stand) bildet die Grundlage. Nach [0b.2 · Entwürfe und Revisionen](docs/implementation/phase-0b/0b.2-entwuerfe-und-revisionen.md) folgt [0b.3 · Editor und Import](docs/implementation/phase-0b/startprompts/0b.3-editor-und-import.md). Parallel in [0c.0](#westermann-0c) die Anforderungen mit Westermann abstimmen.
 >
 > **Weitere offene Stories und bisherige Ergebnisse.** **1.2ec–1.2ed** (Kurzantwort-Ausbau) und **2.9** (asynchrone Quiz-Modi, noch nicht beauftragt, kein Produktcode). **2.10**, **1.6c** und **8.10** sind abgeschlossen ✅. Die UX-Abnahme von **2.10** erfolgt durch den Product Owner — **1.14c**, **1.14d**, **8.9c**, **8.9d** und **Issue #456** sind einschließlich Multi-Cluster-Batching (`schemaVersion: 2`), `sessionClustersCache`, `sessionItemEmbeddingsCache`, Hintergrund-Pre-Warming, `clusterTopicLabelCache` und realer Produktionsmessungen auf der Zwei-Host-Architektur (`arsnova` + `arsnova-privat`) abgeschlossen ✅; **Epic 6** ist einschließlich der formalen WCAG-2.2-AA-Abnahme von **6.5** und der abgeschlossenen UX-Testreihen **6.6** umgesetzt ✅. **Lehre:** Greenfield-Demo **1.7a** in **3×45 Min.** — [`docs/didaktik/greenfield-demo-1-7a-vorlesung.md`](docs/didaktik/greenfield-demo-1-7a-vorlesung.md).
 >
@@ -161,7 +161,7 @@
 | 10   | 10.7  | MOTD: Header-Icon, Archiv, Lazy Load, i18n-Inhalte                                 | 🟡   | ✅ Fertig      |
 | 10   | 10.8  | MOTD: Härtung (Sanitize, A11y, Audit, Tests)                                       | 🟡   | ✅ Fertig      |
 | 11   | 11.1  | Verlagszugänge: personalisierte Redaktionsaccounts                                 | 🔴   | 🔨 In Arbeit   |
-| 11   | 11.2  | Redaktionsbackend: Quizverwaltung (erstellen, speichern, importieren, exportieren) | 🔴   | ⬜ Offen       |
+| 11   | 11.2  | Redaktionsbackend: Quizverwaltung (erstellen, speichern, importieren, exportieren) | 🔴   | 🔨 In Arbeit   |
 | 11   | 11.3  | Redaktionsbackend: Veröffentlichung & Quizlink                                     | 🔴   | ⬜ Offen       |
 | 11   | 11.4  | Redaktionsbackend: Passwort/Token-Schutz & Gesamtexport                            | 🔴   | ⬜ Offen       |
 | 11   | 11.5  | Optionale Verlagsstatistik                                                         | 🟡   | ⬜ Offen       |
@@ -192,7 +192,7 @@
 >
 > **Legende Status:** ⬜ Offen · 🔨 In Arbeit · ✅ Fertig (DoD erfüllt) · 🚫 Geschlossen (nicht umgesetzt) · ❌ Blockiert
 >
-> **Statistik:** 🔴 Must 42 · 🟡 Should 97 · 🟢 Could 18 = **157 Stories gesamt** (**115** ✅ Fertig · **1** 🔨 In Arbeit · **38** ⬜ Offen · **3** 🚫 Geschlossen · **0** ❌ Blockiert)
+> **Statistik:** 🔴 Must 42 · 🟡 Should 97 · 🟢 Could 18 = **157 Stories gesamt** (**115** ✅ Fertig · **2** 🔨 In Arbeit · **37** ⬜ Offen · **3** 🚫 Geschlossen · **0** ❌ Blockiert)
 
 Maßgeblich ist die Übersicht mit einer Zeile je Story einschließlich Teilstorys. `node .github/scripts/check-backlog.mjs` prüft Kennungen, Prioritäten und Statuszahlen auch in der CI.
 
@@ -2849,6 +2849,8 @@ Die Stories 11.1–11.4 bleiben offen, bis ihre jeweiligen Kriterien erfüllt si
     - Serverseitig je Aktion aktive Mitgliedschaft und Rechte nach M10 prüfen. Entzug auf beiden Apps sofort durchsetzen. Letzte Administration erst nach gesicherter Übergabe entfernen. Personensperre erhält Bestände und aktive Links. Arbeitsbereichssperre verhindert neue Starts.
     - Lehrkräfte und Teilnehmende haben keinen Zugriff auf den Redaktionsbereich.
     - Aktionen im Redaktionsbereich sind mindestens fachlich einem konkreten Verlagsaccount zuordenbar.
+
+[Stand zu 11.2](docs/implementation/phase-0b/0b.2-entwuerfe-und-revisionen.md) · Anlage, JSON-Import, Liste, Detail und Speichern sind serverseitig geprüft. Editoranbindung und Einzelexport mit eigenem Recht folgen in 0b.3. Die fachliche Bestätigung steht aus.
 
 - **Story 11.2 (Redaktionsbackend: Quizverwaltung):** 🔴 Als Westermann-Redakteur:in möchte ich Quizze im Redaktionsbereich **erstellen, bearbeiten, speichern, importieren und exportieren** können, damit ich Verlagsinhalte eigenständig pflegen und wiederverwenden kann.
   - **Akzeptanzkriterien:**

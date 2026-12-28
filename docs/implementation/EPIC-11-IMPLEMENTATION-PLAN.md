@@ -253,7 +253,7 @@ Die Vorlage einschließlich Lösungen verbleibt im Verlagsarbeitsbereich bis zur
 
 ### 1.1 Auth
 
-[0b.1 · Zugang und Labor](phase-0b/0b.1-zugang-und-labor.md) beschreibt den implementierten Zugang, den Betriebsweg und die offenen Entscheidungen. Die Übergabe an 0b.2 umfasst die Mitgliedschaftsprüfung für jede neue Aktion. Die Wirkung auf Links und Starts bleibt in 0b.4–0b.5 zu prüfen.
+[0b.1 · Zugang und Labor](phase-0b/0b.1-zugang-und-labor.md) beschreibt den implementierten Zugang, den Betriebsweg und die offenen Entscheidungen. [0b.2 · Entwürfe und Revisionen](phase-0b/0b.2-entwuerfe-und-revisionen.md) prüft die Mitgliedschaft für Liste, Detail, Anlage, Import und Speichern. Die Wirkung auf Links und Starts bleibt in 0b.4–0b.5 zu prüfen.
 
 Der Zugang folgt dem Admin-Sitzungsmuster für persönliche Konten.
 
@@ -298,6 +298,8 @@ Bei der Erstveröffentlichung die Linkaktivierung separat autorisieren. Spätere
 **Drei Versionsstände (T77).** `revision` schützt nur das Entwurfsdokument. `publishedVersionId` bezeichnet den freigegebenen Inhalt einschließlich öffentlicher Metadaten. `policyRevision` schützt Linkstatus, Startschutz und erlaubte Anpassungen. Diese Richtlinie getrennt mit erwarteter Revision und passendem Einzelrecht aktualisieren. Nur Änderungen an autorisierten Feldern zulassen. Jede Änderung erhöht die Richtlinienrevision und gilt sofort für neue Starts. Die erste Veröffentlichung aktiviert den Link nur auf ausdrücklichen Wunsch mit entsprechender Berechtigung und aktualisiert die Richtlinie atomar. Eine bereits gesetzte Sperre bleibt bestehen. Passwortrotation, Sperre und Rechteänderungen erfordern keine Veröffentlichung. Speichern eines Entwurfs verändert keine Richtlinie.
 
 #### `PublisherQuiz`
+
+[0b.2](phase-0b/0b.2-entwuerfe-und-revisionen.md) liefert den Entwurf mit einer eigenen, eindeutigen `sourceQuizId` für das V2-Dokument. Die folgende Liste beschreibt den Zielausbau. Die Felder für Veröffentlichung, Link, Archivierung und Startschutz kommen mit den jeweiligen Folgepaketen hinzu.
 
 - `id`
 - `workspaceId`
@@ -643,12 +645,12 @@ Ziel: persoenliche Verlagsaccounts koennen sich anmelden; bestehende App-Pfade b
 
 ## Phase 2 - Serverseitiger Verlagsspeicher (Story 11.2)
 
-Ziel: Quizdokumente koennen serverseitig je Arbeitsbereich gelistet, geladen, gespeichert und geloescht werden.
+Der [Speichervertrag für 0b.3](phase-0b/0b.2-entwuerfe-und-revisionen.md#speichervertrag-für-0b3) umfasst die vier Entwurfsoperationen aus 0b.2. `createQuiz` verarbeitet auch V1- und V2-Importe als neue Kopien. `deleteQuiz` bleibt offen. Vor einer Löschung die Regeln für veröffentlichte und archivierte Quizze berücksichtigen.
 
 | #   | Task                      | Beschreibung                                                                                                      | Hauptorte                                   |
 | --- | ------------------------- | ----------------------------------------------------------------------------------------------------------------- | ------------------------------------------- |
-| 2.1 | Dokumentformat festziehen | Server speichert validiertes `QuizExport` als JSON                                                                | `apps/backend/src/routers/publisher.ts`     |
-| 2.2 | Summary-Felder pflegen    | Name, Beschreibung, Frageanzahl aus Dokument ableiten                                                             | `apps/backend/src/routers/publisher.ts`     |
+| 2.1 | Dokumentformat festziehen | Server speichert validiertes `QuizExport` V2 als JSON                                                             | `apps/backend/src/routers/publisher.ts`     |
+| 2.2 | Summary-Felder pflegen    | Name, Beschreibung, Frageanzahl aus Dokument ableiten                                                             | `apps/backend/src/lib/publisherQuiz.ts`     |
 | 2.3 | CRUD-APIs                 | `listQuizzes`, `getQuiz`, `createQuiz`, `saveQuiz`, `deleteQuiz`; Liste nur als Summary-Endpunkt mit Paging/Suche | `apps/backend/src/routers/publisher.ts`     |
 | 2.4 | Paralleles Speichern      | Erwartete Revision beim Update atomar prüfen und bei Konflikt den neueren Stand erhalten                          | `prisma/schema.prisma` und Publisher-Router |
 
