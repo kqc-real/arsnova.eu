@@ -1,7 +1,17 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { execFileSync } from 'node:child_process';
+import {
+  existsSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  unlinkSync,
+  writeFileSync,
+} from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { parse } from 'yaml';
 import { verifyCandidate, verifyTarget } from './check-candidate.mjs';
 
@@ -86,6 +96,123 @@ test('Zielprobe lehnt fehlende, abweichende und mehrfache Auswahl vor jedem Schr
   ])
     assert.throws(() => verifyTarget({ ...target, ...bad }));
 });
+test('CLI bindet Update und Rücknahme an einen vorab bestätigten AMD64-Wechsel', (t) => {
+  const dir = mkdtempSync(fileURLToPath(new URL('./.candidate-test-', import.meta.url)));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const cli = fileURLToPath(new URL('./check-candidate.mjs', import.meta.url));
+  const image = (c) => 'ghcr.io/kqc-real/arsnova.eu@sha256:' + c.repeat(64);
+  const marker = join(dir, 'contacted');
+  // Keine echte API, keine geerbten Zugangsdaten. Auch ein erfolgloser Zugriff hinterlässt eine Spur.
+  writeFileSync(
+    join(dir, 'gh'),
+    `#!/bin/sh
+echo hit >> "$MARKER"
+case "$2" in
+${Object.entries(responses())
+  .map(
+    ([key, data]) =>
+      '  repos/kqc-real/arsnova.eu/' + key + ") echo '" + JSON.stringify(data) + "' ;;",
+  )
+  .join('\n')}
+  *) exit 1 ;;
+esac
+`,
+    { mode: 0o700 },
+  );
+  const current = {
+    PATH: dir,
+    MARKER: marker,
+    ...env,
+    AMD64_PLAN_PATH: join(dir, 'approved.json'),
+    DEPLOY_TARGETS: 'amd64',
+    DEPLOY_HOST: 'arsnova.click',
+    DEPLOY_ENVIRONMENT: 'production-amd64',
+    RUNNING_IMAGE: image('a'),
+    RUNNING_PROFILE: '7',
+    DEPLOY_IMAGE: image('b'),
+    DEPLOY_PROFILE: '9',
+    APPROVED_AMD64_IMAGE: image('b'),
+    ROLLBACK_COMPATIBLE: 'true',
+  };
+  function run(mode, vars, expected) {
+    const child = spawnSync(process.execPath, [cli, mode], { env: vars, encoding: 'utf8' });
+    assert.equal(child.status, expected, mode + ' ' + child.stderr);
+    return child.stdout.trim();
+  }
+  for (const bad of [
+    { ROLLBACK_COMPATIBLE: 'false' },
+    { RUNNING_PROFILE: '' },
+    { RUNNING_IMAGE: image('b') },
+  ])
+    run('prepare', { ...current, ...bad }, 1);
+  assert.equal(existsSync(current.AMD64_PLAN_PATH), false);
+  const pin = run('prepare', current, 0);
+  assert.match(pin, /^[a-f0-9]{64}$/);
+  assert.equal(statSync(current.AMD64_PLAN_PATH).mode & 0o777, 0o400);
+  run('prepare', current, 1);
+  const update = { ...current, APPROVED_PLAN_SHA256: pin };
+  run('update', update, 0);
+  run('target', update, 1);
+  for (const bad of [
+    { ROLLBACK_COMPATIBLE: 'false' },
+    { RUNNING_PROFILE: '6' },
+    { DEPLOY_PROFILE: '8' },
+    { RUNNING_IMAGE: image('c') },
+    { DEPLOY_IMAGE: image('c'), APPROVED_AMD64_IMAGE: image('c') },
+    { APPROVED_PLAN_SHA256: '0'.repeat(64) },
+  ])
+    run('update', { ...update, ...bad }, 1);
+
+  const rollback = {
+    PATH: dir,
+    MARKER: marker,
+    AMD64_PLAN_PATH: current.AMD64_PLAN_PATH,
+    APPROVED_PLAN_SHA256: pin,
+    DEPLOY_TARGETS: 'amd64',
+    DEPLOY_HOST: 'arsnova.click',
+    DEPLOY_ENVIRONMENT: 'production-amd64',
+    RUNNING_IMAGE: image('b'),
+    RUNNING_PROFILE: '9',
+    DEPLOY_IMAGE: image('a'),
+    DEPLOY_PROFILE: '7',
+  };
+  unlinkSync(marker);
+  const gh = join(dir, 'gh');
+  const original = readFileSync(gh, 'utf8');
+  for (const stub of [
+    original.replace('"sha":"' + env.REVIEWED_SHA + '"', '"sha":"' + '8'.repeat(40) + '"'),
+    original.replace('"state":"open"', '"state":"closed"'),
+    '#!/bin/sh\necho hit >> "$MARKER"\nexit 1\n',
+  ]) {
+    writeFileSync(gh, stub);
+    run('update', update, 1);
+    assert.ok(existsSync(marker));
+    unlinkSync(marker);
+    run('rollback', rollback, 0);
+    assert.equal(existsSync(marker), false);
+  }
+  for (const bad of [
+    { DEPLOY_TARGETS: '' },
+    { DEPLOY_TARGETS: 'amd64,arm64' },
+    { DEPLOY_HOST: 'arsnova.eu' },
+    { DEPLOY_ENVIRONMENT: 'production' },
+    { RUNNING_IMAGE: image('c') },
+    { RUNNING_PROFILE: '8' },
+    { DEPLOY_IMAGE: image('c'), APPROVED_AMD64_IMAGE: image('c') },
+    { DEPLOY_PROFILE: '8' },
+    { APPROVED_PLAN_SHA256: '' },
+    { APPROVED_PLAN_SHA256: '0'.repeat(64) },
+  ])
+    run('rollback', { ...rollback, ...bad }, 1);
+  run('rollback', update, 1);
+  const changed = join(dir, 'changed.json');
+  writeFileSync(
+    changed,
+    readFileSync(current.AMD64_PLAN_PATH, 'utf8').replace(image('a'), image('c')),
+  );
+  run('rollback', { ...rollback, AMD64_PLAN_PATH: changed, DEPLOY_IMAGE: image('c') }, 1);
+});
+
 test('manuelle Vorlage verwendet das geprüfte CI-Artefakt ohne Zielzugang oder Ausführung des PR', () => {
   const source = readFileSync(new URL('./rc-images.yml', import.meta.url), 'utf8');
   const workflow = parse(source);

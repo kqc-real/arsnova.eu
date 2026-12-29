@@ -168,6 +168,26 @@ test('Stufe 2 vergleicht architektureigene Referenzen und erkennt Drift zwischen
     assert.throws(() => evaluateRelease(sample));
   }
 });
+test('Stufe 2 lehnt einen Ausgangsdigest als Kandidaten der jeweils anderen Architektur ab', () => {
+  for (const [candidate, other] of [
+    ['arm64', 'amd64'],
+    ['amd64', 'arm64'],
+  ]) {
+    const sample = example();
+    const wrong = sample.initial[other].running;
+    sample.candidate[candidate] = wrong;
+    // Alle Beobachtungen in sich konsistent halten, damit nur die Architekturprüfung greift.
+    if (candidate === 'amd64') {
+      for (const state of [sample.duringUpdate, sample.duringRollback]) {
+        state.amd64.expected = state.amd64.running = wrong;
+      }
+    }
+    const result = evaluateRelease(sample);
+    assert.equal(result.verifiedCandidate, false, candidate);
+    assert.equal(result.passed, false, candidate);
+  }
+});
+
 test('CI löst AMD64 für die Einzelprobe ausschließlich nach arsnova.click auf', () => {
   const resolve = (targets) =>
     JSON.parse(

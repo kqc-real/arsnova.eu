@@ -253,12 +253,14 @@
                       }}</span>
                     }
                   </div>
-                  <p
-                    class="session-projection-quiz__waiting"
-                    i18n="@@sessionPresent.quizRatingWaiting"
-                  >
-                    Auf der nächsten Seite siehst du die Verteilung live.
-                  </p>
+                  @if (hasLiveRatingPages()) {
+                    <p
+                      class="session-projection-quiz__waiting"
+                      i18n="@@sessionPresent.quizRatingWaiting"
+                    >
+                      Auf der nächsten Seite siehst du die Verteilung live.
+                    </p>
+                  }
                 }
               </div>
             } @else if (q.type === 'NUMERIC_ESTIMATE') {

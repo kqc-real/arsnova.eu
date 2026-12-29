@@ -194,6 +194,17 @@ describe('SessionProjectionQuizComponent', () => {
       expect([root.textContent, ...labels].join(' ')).not.toMatch(
         /\b(37|19)\b|hat bewertet|haben bewertet|Stimmen|abgestimmt/,
       );
+      expect(fixture.componentInstance.hasLiveRatingPages()).toBe(false);
+      expect(fixture.componentInstance.showLiveRatingDistribution()).toBe(false);
+      expect(root.textContent).not.toContain(
+        'Auf der nächsten Seite siehst du die Verteilung live.',
+      );
+      if (phase === 'ACTIVE') {
+        expect(root.querySelectorAll('.session-projection-quiz__rating-scale-value')).toHaveLength(
+          5,
+        );
+        expect(root.querySelector('.session-projection-quiz__bar-fill')).toBeNull();
+      }
       if (phase === 'RESULTS') expect(root.textContent).toMatch(/40\s*%[\s\S]*60\s*%/);
     }
   });
@@ -480,6 +491,7 @@ describe('SessionProjectionQuizComponent', () => {
     expect(poles[0]?.querySelector('.session-projection-quiz__rating-pole-icon')).toBeNull();
     expect(poles[0]?.textContent).toContain('Sehr unwahrscheinlich');
     expect(poles[1]?.textContent).toContain('Sehr wahrscheinlich');
+    expect(fixture.componentInstance.hasLiveRatingPages()).toBe(true);
     expect(fixture.nativeElement.textContent).toContain(
       'Auf der nächsten Seite siehst du die Verteilung live.',
     );

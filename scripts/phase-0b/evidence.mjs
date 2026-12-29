@@ -119,6 +119,7 @@ export function evaluateRelease(data) {
     updated.attempt === rc.attempt &&
     updated.running === rc.amd64 &&
     rc.arm64 !== rc.amd64 &&
+    rc.arm64 !== amd64.running &&
     rc.amd64 !== arm64.running &&
     rc.run !== amd64.run;
   const amdChanged =
