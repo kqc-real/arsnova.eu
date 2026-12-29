@@ -1,0 +1,48 @@
+name: Private Redaktion auf AMD64 · 3104a43b
+on:
+  push:
+    branches: [ops/amd64-916-staging-3104a43b]
+    paths: [.github/workflows/click-preview.yml, 'scripts/ci/click-preview/**']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  preview:
+    name: Getrenntes Staging · zwei Apps · nur Loopback
+    if: github.repository == 'kqc-real/arsnova.eu' && github.actor == github.repository_owner && vars.DEPLOY_TARGETS == 'amd64'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    environment:
+      name: production-amd64
+      deployment: false
+    concurrency:
+      group: deploy-main-amd64
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          run-id: '52499228048'
+          name: production-image-61ffb0e0e7673f96de8f2c2298b1fde55134af58-amd64
+          path: ${{ runner.temp }}/bridge
+      - name: Kompatible Zwischenfassung nur für die isolierte Testdatenbank prüfen
+        run: |
+          set -euo pipefail
+          cd "$GITHUB_WORKSPACE"
+          jq -e '.archiveFile=="arsnova-eu-production.tar.gz" and .localTag=="arsnova-eu:production" and
+            .imageId=="sha256:1bb5accc34fb296d47f513f724445cdb2bcca0e4be3fe9a7a008656578d8bf58" and
+            .archiveSha256=="52369b56b08279b9fb6b0aafb0b0f867f982f816818c61aabd75c5db0a0e29a1"' \
+            "$RUNNER_TEMP/bridge/arsnova-eu-production.meta.json"
+          bash scripts/ci/load-production-image.sh "$RUNNER_TEMP/bridge" 61ffb0e0e7673f96de8f2c2298b1fde55134af58 linux/amd64
+          docker tag sha256:1bb5accc34fb296d47f513f724445cdb2bcca0e4be3fe9a7a008656578d8bf58 staging-916-3104:bridge
+      - name: Separates Compose-Projekt mit eigenen Volumes bereitstellen
+        env:
+          HOST_KEY: ${{ vars.MOTD_HOST_KEY }}
+          HOST: ${{ secrets.DEPLOY_HOST_AMD64 }}
+          ACCOUNT: ${{ secrets.DEPLOY_USER_AMD64 }}
+          SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY_AMD64 }}
+          TEST_PEOPLE: ${{ secrets.CLICK_STAGING_916_3104_82F34B9C }}
+        run: bash scripts/ci/click-preview/upload.sh

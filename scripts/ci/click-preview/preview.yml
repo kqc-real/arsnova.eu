@@ -1,0 +1,36 @@
+x-private: &private
+  DATABASE_URL: ${RUN_URL:?}
+  PUBLISHER_RUNS_ENABLED: '${RUNS:?}'
+  PUBLISHER_RUNS_DATABASE_URL: ${RUN_URL:?}
+  INSTANCE_CREATE_SECRET: ${CREATE_GATE:?}
+  ADMIN_SECRET: ${STAGING_ADMIN:?}
+  REDIS_URL: redis://:${STAGE_REDIS:?}@redis:6379
+services:
+  app-a:
+    environment:
+      <<: *private
+      PUBLISHER_RUN_REPLICA: '1'
+  app-b:
+    environment:
+      <<: *private
+      PUBLISHER_RUN_REPLICA: '2'
+  yjs-relay:
+    environment:
+      REDIS_URL: redis://:${STAGE_REDIS:?}@redis:6379
+  redis:
+    environment:
+      REDIS_PASSWORD: ${STAGE_REDIS:?}
+    command:
+      [
+        'sh',
+        '-ec',
+        'exec redis-server --appendonly yes --appendfsync everysec --requirepass "$$REDIS_PASSWORD"',
+      ]
+    healthcheck:
+      test: ['CMD-SHELL', 'REDISCLI_AUTH="$$REDIS_PASSWORD" redis-cli ping | grep -q PONG']
+  nginx:
+    networks: [default, ingress]
+networks:
+  default:
+    internal: true
+  ingress: {}
