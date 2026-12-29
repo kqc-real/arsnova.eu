@@ -292,8 +292,13 @@ async function exercise(browser, instance) {
     assert.equal(await page.locator('.quiz-preview__bottom-actions button').count(), 1);
     const edit = page.locator('.quiz-preview__edit-action');
     const questionText = page.locator('#quiz-preview-question-text');
+    async function editQuestion() {
+      // Erst nach dem Layoutwechsel die Tastaturaktion auslösen. Der Probelauf klickt nicht.
+      await edit.click({ trial: true });
+      await edit.press('Enter');
+    }
     const actions = page.locator('.quiz-preview-editor__actions button');
-    await edit.press('Enter');
+    await editQuestion();
     const original = await questionText.inputValue();
     await questionText.fill('Nicht speichern');
     await page.route('**/trpc/publisher.saveQuiz*', (route) => route.abort(), { times: 1 });
@@ -305,7 +310,7 @@ async function exercise(browser, instance) {
     await ensureFocus(page, saveError);
     assert.equal(await questionText.inputValue(), 'Nicht speichern');
     await actions.first().press('Enter');
-    await edit.press('Enter');
+    await editQuestion();
     assert.equal(await questionText.inputValue(), original);
     await actions.first().press('Enter');
     console.log('OK ·', locale, 'Vorschau nach Speicherfehler verworfen');
@@ -419,7 +424,7 @@ async function exercise(browser, instance) {
     console.log('OK ·', locale, 'Revisionskonflikt, Fokus und bewusstes Neuladen');
     await page.locator('.quiz-edit__bottom-actions button').last().press('Enter');
     await page.locator('.quiz-preview').waitFor();
-    await edit.press('Enter');
+    await editQuestion();
     const pendingText = 'Nur in der Vorschau geändert';
     await questionText.fill(pendingText);
     await api.saveQuiz.mutate({ ...target, document: after.document, expectedRevision: 3 });
@@ -454,7 +459,7 @@ async function exercise(browser, instance) {
     await ensureFocus(page, '.quiz-preview h1');
     assert.equal(reads, 2);
     page.off('request', countReads);
-    await edit.press('Enter');
+    await editQuestion();
     assert.equal(await questionText.inputValue(), original);
     await actions.first().press('Enter');
     console.log(
