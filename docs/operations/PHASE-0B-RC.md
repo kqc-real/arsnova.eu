@@ -1,6 +1,6 @@
-# Ausnahmeantrag für den Imagebau vor dem Abschluss von 0b
+# Geprüfte Kandidaten-Images vor dem Abschluss von 0b
 
-[Anlass und Grenzen](https://github.com/kqc-real/arsnova.eu/pull/916#pullrequestreview-6542032582). Beantragt ist ausschließlich die vorgezogene Bereitstellung des manuellen Workflows und seiner Prüfungen auf dem vertrauenswürdigen `main`. Die Anwendung verbleibt in #916. Die Ausnahme ist noch nicht freigegeben. Kein Teil-PR, Infrastruktur-PR oder Anwendungsstand darf aufgrund dieser Anleitung automatisch übernommen werden.
+[Anlass und Grenzen](https://github.com/kqc-real/arsnova.eu/pull/916#pullrequestreview-6542032582). Die einmalige Ausnahme galt ausschließlich für den manuellen Workflow und seine Prüfungen aus [#917](https://github.com/kqc-real/arsnova.eu/pull/917). Nach dem [Abschlussreview](https://github.com/kqc-real/arsnova.eu/pull/917#pullrequestreview-6542541537) bestanden [WebKit](https://github.com/kqc-real/arsnova.eu/actions/runs/52484837225/job/162380692448) und der [gemeinsame Browsercheck](https://github.com/kqc-real/arsnova.eu/actions/runs/52484837225/job/162383722859) im zweiten PR-Versuch am unveränderten Kopf. Der [Infrastrukturstand](https://github.com/kqc-real/arsnova.eu/commit/3a5f25fd336c05936b662513057c8f8f54d2973d) wurde am 29.12.2026 bei bestätigtem `DEPLOY_ENABLED=false` auf `main` übernommen. Der [reguläre Push-Lauf](https://github.com/kqc-real/arsnova.eu/actions/runs/52490816481) ist vom manuellen Kandidatenlauf getrennt. Die Anwendung verbleibt in #916. Das Fenster gibt weder einen RC-Dispatch noch eine Zielprobe oder ein Anwendungsrelease frei. Kein Teil-PR, Infrastruktur-PR oder Anwendungsstand darf aufgrund dieser Anleitung automatisch übernommen werden.
 
 ## Vor dem Infrastruktur-Merge
 
