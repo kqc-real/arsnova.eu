@@ -1,0 +1,95 @@
+name: 0b · Redaktion aus dem AMD64-Archiv im Wegwerflabor
+on:
+  push:
+    branches: [ops/amd64-0b-labor-916]
+    paths: [.github/workflows/amd64-0b-labor.yml]
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  labor:
+    name: 0b · AMD64 · ${{ matrix.group }}
+    if: github.repository == 'kqc-real/arsnova.eu' && github.actor == github.repository_owner
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        group: [Redaktion, Unterricht, Ergebnisse]
+    env:
+      CANDIDATE: 61ffb0e0e7673f96de8f2c2298b1fde55134af58
+      PUBLISHER_DUAL: '1'
+      PUBLISHER_TEST_IMAGE: arsnova-eu:production
+    steps:
+      - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd
+        with:
+          ref: ${{ env.CANDIDATE }}
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          run-id: '52499228048'
+          name: production-image-${{ env.CANDIDATE }}-amd64
+          path: ${{ runner.temp }}/labor
+      - name: Native App und Archiv aus dem ersten manuellen CI-Versuch abgleichen
+        run: |
+          set -euo pipefail
+          [[ "$(git rev-parse HEAD)" == "$CANDIDATE" && "$(uname -m)" == x86_64 ]]
+          jq -e --arg tag "$PUBLISHER_TEST_IMAGE" \
+            '.localTag==$tag and .archiveFile=="arsnova-eu-production.tar.gz" and .imageId=="sha256:1bb5accc34fb296d47f513f724445cdb2bcca0e4be3fe9a7a008656578d8bf58" and .archiveSha256=="52369b56b08279b9fb6b0aafb0b0f867f982f816818c61aabd75c5db0a0e29a1"' \
+            "$RUNNER_TEMP/labor/arsnova-eu-production.meta.json"
+          bash scripts/ci/load-production-image.sh "$RUNNER_TEMP/labor" "$CANDIDATE" linux/amd64
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - name: Werkzeuge für isolierte Testverlage
+        run: |
+          set -euo pipefail
+          mkdir -p tmp
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm run build -w @arsnova/shared-types
+          npm run build -w @arsnova/session-export-report
+          bash scripts/ci/playwright-install.sh chromium
+          if ! command -v pdftotext || ! command -v pdftoppm; then
+            sudo apt-get install -y --no-install-recommends poppler-utils
+          fi
+          for image in postgres:16-alpine redis:7.4-alpine nginx:1.28-alpine; do
+            docker pull "$image"
+          done
+      - name: Zwei Verlage mit je zwei Apps und eigenen Datenbanken auf Loopback
+        env:
+          GROUP: ${{ matrix.group }}
+        run: |
+          set -euo pipefail
+          # Keine Einzelantworten, Sitzungsdaten oder Browser-Traces in öffentliche Logs schreiben.
+          check() {
+            local task=$1
+            local log="$RUNNER_TEMP/labor-test.log"
+            echo "Prüfe $task"
+            if node "$task" >"$log" 2>&1; then
+              echo "Bestanden $task"
+            else
+              grep -Eo '(scripts/phase-0[ab]/[a-z0-9-]+|apps/frontend/scripts/publisher-[a-z0-9-]+)\.mjs:[0-9]+:[0-9]+' "$log" | head -8 || true
+              echo "::error::Fehlgeschlagen $task"
+              failures=$((failures+1))
+            fi
+          }
+          failures=0
+          case "$GROUP" in
+            Redaktion) api=(access drafts); browser=(access rights) ;;
+            Unterricht) api=(publications starts); browser=(book start) ;;
+            Ergebnisse) api=(results); browser=(feedback) ;;
+            *) exit 1 ;;
+          esac
+          for task in "${api[@]}"; do check "scripts/phase-0b/$task.mjs"; done
+          for task in "${browser[@]}"; do check "apps/frontend/scripts/publisher-$task-smoke.mjs"; done
+          if [[ "$GROUP" == Redaktion ]]; then
+            for pair in de,fr en,es it,de; do
+              echo "Editor $pair"
+              PUBLISHER_UI_PAIR="$pair" check apps/frontend/scripts/publisher-editor-smoke.mjs
+            done
+          fi
+          [[ "$failures" == 0 ]]
