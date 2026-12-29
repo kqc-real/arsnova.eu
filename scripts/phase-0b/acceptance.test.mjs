@@ -66,7 +66,7 @@ test('M17 führt jedes Kriterium einmal mit Nachweis, Stand, Zuständigkeit und 
 test('Teilfristen behalten alle fünf Sprachen und drei Rollen für beide Bediennachweise', () => {
   const manual = read('phase-0b/0b.7-nachtrag.md');
   for (const heading of [
-    'Gemeinsame Bedienwege vor dem Merge',
+    'Gemeinsame Bedienwege vor dem produktiven Einsatz',
     'Verlagswege vor der ersten realen Nutzung',
   ]) {
     const section = manual.split('### ' + heading + '\n')[1]?.split('\n### ')[0];
