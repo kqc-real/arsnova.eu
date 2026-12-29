@@ -169,7 +169,13 @@ export type PublisherMember = z.infer<typeof PublisherMemberSchema>;
 // Direkter Betrieb ausschließlich über die Konsole, keine tRPC-Eingabe.
 const account = z.strictObject({ username: PublisherLoginSchema.shape.username });
 export const PublisherOperationSchema = z.discriminatedUnion('operation', [
-  z.strictObject({ operation: z.literal('activate'), profile: PublisherProfileSchema }),
+  z.strictObject({ operation: z.literal('preview'), profile: PublisherProfileSchema }),
+  z.strictObject({
+    operation: z.literal('activate'),
+    profile: PublisherProfileSchema,
+    // null bestätigt die erstmalige Einrichtung. Alte Betriebsaufträge haben keine Vorbedingung.
+    expectedActiveVersion: PublisherProfileSchema.shape.version.nullable().optional(),
+  }),
   PublisherProvisionSchema.extend({ operation: z.literal('provision') }),
   account.extend({ operation: z.literal('link'), workspace: label, rights: PublisherRightsSchema }),
   account.extend({ operation: z.literal('account'), active: z.boolean() }),

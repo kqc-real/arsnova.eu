@@ -222,10 +222,24 @@ async function independence(a, b, first, second, source) {
   }
   await pulse('Ausgang');
   const initial = first.binding(source.first);
+  function checkedChange(from, to, field) {
+    const plan = a.operate({ operation: 'preview', profile: to });
+    assert.deepEqual(plan, {
+      domain: a.profile.domain,
+      activeVersion: from.version,
+      proposedVersion: to.version,
+      disableEnabledLinks: field === 'startProtection',
+      changes: [{ field, before: from[field], after: to[field] }],
+    });
+    assert.deepEqual(
+      a.operate({ operation: 'activate', profile: to, expectedActiveVersion: plan.activeVersion }),
+      { version: to.version },
+    );
+  }
   let version = 2;
   for (const delta of [
     { branding: { ...a.profile.branding, name: 'Alternative' } },
-    { locales: ['en'] },
+    { locales: [a.profile.locales[0] === 'en' ? 'de' : 'en'] },
     { templateExport: 'WORKSPACE' },
     { integrations: { importFields: { name: 'x-neu' } } },
     { resumeAfterClose: { teacher: true, participant: false } },
@@ -238,7 +252,19 @@ async function independence(a, b, first, second, source) {
   ]) {
     const pre = await first.start(request(await first.preview()));
     const nextProfile = { ...a.profile, ...delta, version: version++ };
-    first.activate(nextProfile);
+    const field = Object.keys(delta)[0];
+    checkedChange(a.profile, nextProfile, field);
+    if (delta.branding) {
+      // Eine zweite Änderung auf der inzwischen überholten Basis darf keine Links sperren.
+      a.operate(
+        {
+          operation: 'activate',
+          profile: { ...a.profile, version: 3, startProtection: 'OPEN' },
+          expectedActiveVersion: a.profile.version,
+        },
+        true,
+      );
+    }
     if (delta.startProtection) {
       await reject(first.preview(), 'UNAUTHORIZED');
       await first.configure({ mode: 'NONE' });
@@ -275,12 +301,12 @@ async function independence(a, b, first, second, source) {
         }
       };
       await check();
-      first.activate(a.profile);
+      checkedChange(nextProfile, a.profile, field);
       await check();
       console.log(
         'OK 24H ohne späteren Export, Ergebnis bleibt vor und nach Rücknahme auf beiden Apps verfügbar',
       );
-    } else first.activate(a.profile);
+    } else checkedChange(nextProfile, a.profile, field);
     if (delta.startProtection) {
       await first.configure({ mode: 'PASSWORD', secret: first.secret });
       await first.enable();
@@ -290,7 +316,7 @@ async function independence(a, b, first, second, source) {
     assert.deepEqual(first.binding(restored).rules, initial.rules);
     assert.deepEqual(first.binding(source.first), initial);
     assert.deepEqual(first.binding(now), after);
-    await pulse(Object.keys(delta)[0] + ' ' + nextProfile.version + ' → 1');
+    await pulse('Vorschau und Rücknahme ' + field + ' ' + nextProfile.version + ' → 1');
   }
   first.activate({
     ...a.profile,

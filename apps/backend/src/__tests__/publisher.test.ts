@@ -34,6 +34,7 @@ vi.mock('../redis', () => ({ getRedis: () => redis }));
 import { publisherRouter } from '../routers/publisher';
 import { hashPublisherPassword, authenticatePublisherSession } from '../lib/publisherAuth';
 import { activatePublisherProfile, requireFreeQuizCreation } from '../lib/publisherProfile';
+import { runPublisherOperation } from '../lib/publisherOperations';
 import { requirePublisherAction } from '../lib/publisherAccess';
 import { prisma } from '../db';
 
@@ -442,6 +443,64 @@ describe('Publisher', () => {
         else await expect(check).rejects.toMatchObject({ code: 'FORBIDDEN' });
       }
     }
+  });
+  it('zeigt nur validierte Änderungen und die Folge für aktive Links ohne Schreibzugriff', async () => {
+    const next = { ...profile, version: 2, startProtection: 'OPEN' };
+    db.publisherProfile.findUnique.mockResolvedValueOnce(null);
+    await expect(runPublisherOperation({ operation: 'preview', profile: next })).resolves.toEqual({
+      domain: profile.domain,
+      activeVersion: 1,
+      proposedVersion: 2,
+      disableEnabledLinks: true,
+      changes: [{ field: 'startProtection', before: 'PASSWORD', after: 'OPEN' }],
+    });
+    await expect(runPublisherOperation({ operation: 'preview', profile })).resolves.toMatchObject({
+      changes: [],
+      disableEnabledLinks: false,
+    });
+    expect(db.publisherProfile.updateMany).not.toHaveBeenCalled();
+    expect(db.publisherProfile.upsert).not.toHaveBeenCalled();
+    expect(db.$executeRaw).toHaveBeenCalledTimes(2);
+    for (const [sql] of db.$executeRaw.mock.calls)
+      expect(sql.join('')).toContain('pg_advisory_xact_lock_shared');
+  });
+  it('prüft Ziel, unveränderliche Revision und aktive Daten auch für die Vorschau', async () => {
+    for (const patch of [{ domain: 'b.example.test' }, { creation: 'LOCAL_AND_EDITORIAL' }]) {
+      await expect(
+        runPublisherOperation({ operation: 'preview', profile: { ...profile, ...patch } }),
+      ).rejects.toThrow();
+    }
+    db.publisherProfile.findUnique.mockResolvedValueOnce(null).mockResolvedValue({
+      version: 1,
+      configuration: { ...profile, password: 'invalid' },
+    });
+    const next = { ...profile, version: 2 };
+    await expect(
+      runPublisherOperation({ operation: 'preview', profile: next }),
+    ).rejects.toMatchObject({ code: 'FORBIDDEN' });
+    db.publisherProfile.findUnique.mockResolvedValueOnce(null);
+    await expect(
+      runPublisherOperation({ operation: 'activate', profile: next, expectedActiveVersion: 1 }),
+    ).rejects.toMatchObject({ code: 'FORBIDDEN' });
+    expect(db.publisherProfile.updateMany).not.toHaveBeenCalled();
+  });
+  it('unterscheidet Ersteinrichtung von einer zwischenzeitlich geänderten Basis', async () => {
+    db.publisherProfile.findUnique.mockResolvedValue(null);
+    await expect(runPublisherOperation({ operation: 'preview', profile })).resolves.toMatchObject({
+      activeVersion: null,
+      proposedVersion: 1,
+      changes: expect.arrayContaining([{ field: 'creation', before: null, after: 'EDITORIAL' }]),
+    });
+    const initial = { operation: 'activate', profile, expectedActiveVersion: null };
+    await expect(runPublisherOperation({ ...initial, expectedActiveVersion: 1 })).rejects.toThrow(
+      'Active profile changed',
+    );
+    db.publisherProfile.findUnique.mockResolvedValue({ version: 1, configuration: profile });
+    await expect(runPublisherOperation(initial)).rejects.toThrow('Active profile changed');
+    expect(db.publisherProfile.updateMany).not.toHaveBeenCalled();
+    expect(db.publisherProfile.upsert).not.toHaveBeenCalled();
+    db.publisherProfile.findUnique.mockResolvedValue(null);
+    await expect(runPublisherOperation(initial)).resolves.toEqual({ version: 1 });
   });
   it('weist unbekannte Profile, Domainwechsel und überschriebene Versionen vor Aktivierung ab', async () => {
     for (const patch of [

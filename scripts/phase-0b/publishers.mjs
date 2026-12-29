@@ -191,9 +191,9 @@ const observeWordCloud =
 `,
   ).toString('base64');
 
-function profileFor(key) {
+export function profileFor(key, pair = process.env.PUBLISHER_UI_PAIR ?? 'de,fr') {
   const a = key === 'a';
-  const languages = (process.env.PUBLISHER_UI_PAIR ?? 'de,fr').split(',');
+  const languages = pair.split(',');
   assert.equal(languages.length, 2);
   return PublisherProfileSchema.parse({
     schemaVersion: 1,

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   PublisherActionSchema,
+  PublisherOperationSchema,
   PublisherGrantSchema,
   PublisherProfileSchema,
   PublisherRightsSchema,
@@ -26,6 +27,31 @@ const profile = {
 };
 
 describe('Publisher Edition V1', () => {
+  it('trennt reine Vorschau, Ersteinrichtung und Bestätigung der aktiven Revision', () => {
+    const preview = { operation: 'preview', profile };
+    expect(PublisherOperationSchema.parse(preview)).toEqual(preview);
+    expect(PublisherOperationSchema.safeParse({ ...preview, password: 'secret' }).success).toBe(
+      false,
+    );
+    const activation = { operation: 'activate', profile };
+    expect(PublisherOperationSchema.parse(activation)).toEqual(activation);
+    for (const expectedActiveVersion of [null, 1]) {
+      const confirmed = { ...activation, expectedActiveVersion };
+      expect(PublisherOperationSchema.parse(confirmed)).toEqual(confirmed);
+    }
+    for (const expectedActiveVersion of [0, -1, 1.5, '1']) {
+      expect(
+        PublisherOperationSchema.safeParse({ ...activation, expectedActiveVersion }).success,
+      ).toBe(false);
+    }
+    expect(
+      PublisherOperationSchema.safeParse({
+        ...preview,
+        profile: { ...profile, reveal: 'IMMEDIATE' },
+      }).success,
+    ).toBe(false);
+  });
+
   it('trennt Profilversion und Format sowie die Einstellungen der Testverlage', () => {
     expect(PublisherProfileSchema.parse(profile)).toEqual(profile);
     expect(

@@ -77,20 +77,60 @@ export async function activePublisherProfile(db: Prisma.TransactionClient) {
   return requireEditorialAccess(await currentPublisherProfile(db));
 }
 
-export async function activatePublisherProfile(input: unknown) {
-  const profile = PublisherProfileSchema.parse(input);
+async function checkProfileChange(
+  tx: Prisma.TransactionClient,
+  profile: PublisherProfile,
+  requireValidBase: boolean,
+) {
   if (!matchesInstance(profile)) throw new Error('Publisher domain mismatch');
+  const stored = await tx.publisherProfile.findUnique({ where: { version: profile.version } });
+  if (stored && !isDeepStrictEqual(stored.configuration, profile))
+    throw new Error('Profile version conflict');
+
+  if (requireValidBase) return configuredProfile(tx);
+  // Der bestehende Wartungsweg kann auch eine ungültige aktive Konfiguration ersetzen.
+  const current = await tx.publisherProfile.findUnique({ where: { activeSlot: true } });
+  const previous = PublisherProfileSchema.safeParse(current?.configuration);
+  return previous.success ? previous.data : null;
+}
+
+function disablesLinks(previous: PublisherProfile | null, profile: PublisherProfile) {
+  return previous?.startProtection !== profile.startProtection;
+}
+
+export function previewPublisherProfile(profile: PublisherProfile) {
+  return publisherContent(async (tx) => {
+    const current = await checkProfileChange(tx, profile, true);
+    // Nur validierte Profilfelder ausgeben, niemals den ungeprüften Datenbankinhalt.
+    const changes = PublisherProfileSchema.keyof()
+      .options.filter(
+        (field) => field !== 'version' && !isDeepStrictEqual(current?.[field], profile[field]),
+      )
+      .map((field) => ({ field, before: current?.[field] ?? null, after: profile[field] }));
+    return {
+      domain: profile.domain,
+      activeVersion: current?.version ?? null,
+      proposedVersion: profile.version,
+      changes,
+      disableEnabledLinks: disablesLinks(current, profile),
+    };
+  });
+}
+
+export async function activatePublisherProfile(
+  input: unknown,
+  expectedActiveVersion?: number | null,
+) {
+  const profile = PublisherProfileSchema.parse(input);
   return publisherWrite(async (tx) => {
     const where = { version: profile.version };
-    const stored = await tx.publisherProfile.findUnique({ where });
-    if (stored && !isDeepStrictEqual(stored.configuration, profile))
-      throw new Error('Profile version conflict');
-    const current = await tx.publisherProfile.findUnique({
-      where: { activeSlot: true },
-      select: { configuration: true },
-    });
-    const previous = PublisherProfileSchema.safeParse(current?.configuration);
-    if (!previous.success || previous.data.startProtection !== profile.startProtection) {
+    const previous = await checkProfileChange(tx, profile, expectedActiveVersion !== undefined);
+    if (
+      expectedActiveVersion !== undefined &&
+      (previous?.version ?? null) !== expectedActiveVersion
+    )
+      throw new Error('Active profile changed');
+    if (disablesLinks(previous, profile)) {
       // Eine Rücknahme des Profils darf keine alte Freigabe wiederbeleben.
       // Nur aktive Links ändern. SQL erhält das Bearbeitungsdatum des Entwurfs (@updatedAt).
       await tx.$executeRaw`
