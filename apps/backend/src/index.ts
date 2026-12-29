@@ -25,6 +25,7 @@ import { closeQaSummaryStateRedis } from './lib/qaSummaryStateStore';
 import { pickLocaleFromAcceptLanguage } from './lib/pick-locale-from-accept-language';
 import { includesContactProcedure, TRPC_MAX_BODY_SIZE_BYTES } from './lib/requestLimits';
 import { runReplica } from './lib/quizRuns';
+import { productionRuns } from './lib/publisherRuntime';
 import { startSessionCleanupScheduler, stopSessionCleanupScheduler } from './lib/sessionCleanup';
 import {
   startSessionPurgeInvalidationSubscriber,
@@ -292,7 +293,7 @@ const server = app.listen(PORT, () => {
   getLearningObjectiveJobQueue().startScheduler(learningObjectiveJobsEnabled());
   if (process.env['SESSION_CLEANUP_SCHEDULER_ENABLED'] !== 'false') {
     startSessionCleanupScheduler();
-  } else if (runReplica && process.env['PUBLISHER_RESULT_SWEEP'] === 'true') {
+  } else if (productionRuns || (runReplica && process.env['PUBLISHER_RESULT_SWEEP'] === 'true')) {
     // Die zweite App übernimmt nur die durch die Datenbank koordinierten Fristen.
     startSessionCleanupScheduler('runs');
   }

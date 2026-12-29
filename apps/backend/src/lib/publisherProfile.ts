@@ -117,6 +117,35 @@ export function previewPublisherProfile(profile: PublisherProfile) {
   });
 }
 
+export function publisherProfileStatus() {
+  return publisherContent(async (tx) => ({
+    version: (await configuredProfile(tx))?.version ?? null,
+  }));
+}
+
+async function suspendLinks(tx: Prisma.TransactionClient) {
+  // Auch eine spätere Aktivierung darf keine frühere Freigabe wiederbeleben.
+  await tx.$executeRaw`
+    UPDATE "PublisherQuiz"
+    SET "linkEnabled" = false, "policyRevision" = "policyRevision" + 1
+    WHERE "linkEnabled" = true
+  `;
+}
+
+export function deactivatePublisherProfile(expected: number) {
+  return publisherWrite(async (tx) => {
+    const current = await configuredProfile(tx);
+    if (!current || current.version !== expected) throw new Error('Active profile changed');
+    await suspendLinks(tx);
+    const changed = await tx.publisherProfile.updateMany({
+      where: { activeSlot: true, version: expected },
+      data: { activeSlot: null },
+    });
+    if (changed.count !== 1) throw new Error('Active profile changed');
+    return { version: null };
+  });
+}
+
 export async function activatePublisherProfile(
   input: unknown,
   expectedActiveVersion?: number | null,
@@ -131,13 +160,7 @@ export async function activatePublisherProfile(
     )
       throw new Error('Active profile changed');
     if (disablesLinks(previous, profile)) {
-      // Eine Rücknahme des Profils darf keine alte Freigabe wiederbeleben.
-      // Nur aktive Links ändern. SQL erhält das Bearbeitungsdatum des Entwurfs (@updatedAt).
-      await tx.$executeRaw`
-        UPDATE "PublisherQuiz"
-        SET "linkEnabled" = false, "policyRevision" = "policyRevision" + 1
-        WHERE "linkEnabled" = true
-      `;
+      await suspendLinks(tx);
     }
     await tx.publisherProfile.updateMany({
       where: { activeSlot: true },

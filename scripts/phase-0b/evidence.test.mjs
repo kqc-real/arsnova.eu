@@ -112,6 +112,18 @@ function example() {
     referenceChecks: {
       domain: 'arsnova.click',
       testProfile: true,
+      syntheticAccounts: 8,
+      allRoles: true,
+      locales: true,
+      testLabel: true,
+      importAndEdit: true,
+      printedQr: true,
+      independentRevisions: true,
+      rightsRevoked: true,
+      resultVisibility: true,
+      csvAndPdf: true,
+      retentionVariants: true,
+      redirectsRejected: true,
       branding: true,
       creationRights: true,
       qr: true,
@@ -127,6 +139,10 @@ test('Stufe 2 vergleicht architektureigene Referenzen und erkennt Drift zwischen
   for (const key of ['initial', 'duringUpdate', 'duringRollback', 'final'])
     general[key].arm64.profile = null;
   assert.equal(evaluateRelease(general).passed, true);
+  general.initial.amd64.profile = general.final.amd64.profile = null;
+  assert.equal(evaluateRelease(general).passed, true);
+  general.final.amd64.profile = 1;
+  assert.equal(evaluateRelease(general).passed, false);
   for (const change of [
     (x) => x.initial.amd64.attempt++,
     (x) => (x.candidate.head = x.initial.arm64.commit),
@@ -153,6 +169,9 @@ test('Stufe 2 vergleicht architektureigene Referenzen und erkennt Drift zwischen
     (x) => (x.updateTargets = 'arm64,amd64'),
     (x) => (x.rollbackTargets = 'arm64'),
     (x) => (x.referenceChecks.export = false),
+    (x) => (x.referenceChecks.syntheticAccounts = 7),
+    (x) => (x.referenceChecks.independentRevisions = false),
+    (x) => (x.referenceChecks.redirectsRejected = false),
     (x) => (x.candidate.rollbackCompatible = false),
     (x) => (x.candidate.ciPassed = false),
     (x) => (x.candidate.migrationChecked = false),

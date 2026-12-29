@@ -3,12 +3,17 @@ import { ensurePublisherAdmin } from './publisherAccess';
 import { hashPublisherPassword } from './publisherAuth';
 import {
   activatePublisherProfile,
+  deactivatePublisherProfile,
+  publisherProfileStatus,
   previewPublisherProfile,
   publisherWrite,
 } from './publisherProfile';
 
 export async function runPublisherOperation(raw: unknown) {
   const input = PublisherOperationSchema.parse(raw);
+  if (input.operation === 'status') return publisherProfileStatus();
+  if (input.operation === 'deactivate')
+    return deactivatePublisherProfile(input.expectedActiveVersion);
   if (input.operation === 'preview') return previewPublisherProfile(input.profile);
   if (input.operation === 'activate')
     return activatePublisherProfile(input.profile, input.expectedActiveVersion);

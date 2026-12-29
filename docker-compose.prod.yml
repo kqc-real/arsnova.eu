@@ -214,6 +214,7 @@ services:
       WS_PORT: '3001'
       YJS_WS_PORT: '3002'
       NODE_ENV: 'production'
+      PUBLISHER_RUN_REPLICA: '1'
       PDF_RENDER_MODE: worker
       PDF_WORKER_SOCKET_PATH: /run/pdf-worker/render.sock
       NLP_SOCKET_PATH: /run/spacy/nlp.sock
@@ -273,8 +274,9 @@ services:
     ports:
       - '127.0.0.1:13100:3000'
       - '127.0.0.1:13101:3001'
-    environment:
+    environment: &production-secondary-env
       <<: *production-app-env
+      PUBLISHER_RUN_REPLICA: '2'
       DATABASE_POOL_MAX: ${ARSNOVA_REPLICA_POOL_MAX:-30}
       SESSION_STATUS_PUBSUB_ENABLED: 'true'
       TRPC_WS_SHARED_LIMITS_ENABLED: 'true'
@@ -289,6 +291,9 @@ services:
     <<: *production-replica
     profiles: ['app-third']
     container_name: arsnova-v3-app-c
+    environment:
+      <<: *production-secondary-env
+      PUBLISHER_RUN_REPLICA: '3'
     ports:
       - '127.0.0.1:13300:3000'
       - '127.0.0.1:13301:3001'

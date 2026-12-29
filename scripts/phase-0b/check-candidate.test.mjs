@@ -2,6 +2,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   existsSync,
+  copyFileSync,
+  mkdirSync,
+  symlinkSync,
   mkdtempSync,
   readFileSync,
   rmSync,
@@ -11,14 +14,13 @@ import {
 } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { execFileSync, spawnSync } from 'node:child_process';
-import { parse } from 'yaml';
+import { spawnSync } from 'node:child_process';
 import { verifyCandidate, verifyTarget } from './check-candidate.mjs';
 
 const env = {
   REVIEWED_SHA: '9'.repeat(40),
   CI_RUN: '41',
-  CI_ATTEMPT: '2',
+  CI_ATTEMPT: '1',
   CODEQL_RUN: '42',
   GITHUB_REPOSITORY: 'kqc-real/arsnova.eu',
   GITHUB_REF: 'refs/heads/main',
@@ -26,48 +28,81 @@ const env = {
 const repo = { full_name: env.GITHUB_REPOSITORY };
 function responses() {
   const common = {
+    head_branch: 'codex/phase-0b7-abschluss-und-pilot',
     head_sha: env.REVIEWED_SHA,
     head_repository: repo,
     status: 'completed',
     conclusion: 'success',
   };
   return {
-    'pulls/916': { head: { repo, sha: env.REVIEWED_SHA }, base: { ref: 'main' }, state: 'open' },
+    'actions/variables/PHASE_0B_REVIEWED_SHA': { value: env.REVIEWED_SHA },
+    'pulls/916': {
+      head: { ref: common.head_branch, repo, sha: env.REVIEWED_SHA },
+      base: { ref: 'main' },
+      state: 'open',
+    },
     'actions/runs/41': {
       ...common,
       path: '.github/workflows/ci.yml',
       event: 'workflow_dispatch',
-      run_attempt: 2,
+      run_attempt: 1,
     },
-    'actions/runs/42': { ...common, path: '.github/workflows/codeql.yml', event: 'pull_request' },
-    'actions/runs/41/attempts/2/jobs?per_page=100': {
-      jobs: ['arm64', 'amd64'].flatMap((arch) =>
-        ['Docker Build', 'Trivy Image Scan'].map((name) => ({
-          name: name + ' (' + arch + ')',
-          conclusion: 'success',
-          steps: [{ name: 'Docs-only fast pass', conclusion: 'skipped' }],
-        })),
-      ),
+    'actions/runs/42': {
+      ...common,
+      path: '.github/workflows/codeql.yml',
+      event: 'workflow_dispatch',
+    },
+    'actions/runs/41/attempts/1/jobs?per_page=100': {
+      jobs: ['arm64', 'amd64']
+        .flatMap((arch) =>
+          ['Docker Build', 'Trivy Image Scan'].map((name) => ({
+            name: name + ' (' + arch + ')',
+            conclusion: 'success',
+            steps: [
+              { name: 'Docs-only fast pass', conclusion: 'skipped' },
+              ...(name === 'Docker Build'
+                ? ['Upload production image artifact']
+                : ['Run Trivy image scan', 'Run Trivy spaCy image scan', 'Run Trivy E5 image scan']
+              ).map((name) => ({ name, conclusion: 'success' })),
+            ],
+          })),
+        )
+        .concat({ name: 'k6 Load Test', conclusion: 'skipped' }),
     },
   };
 }
 
 test('nur geprüfter Kopf, erfolgreicher vollständiger Versuch und beide nativen Scans', () => {
   verifyCandidate(env, (key) => responses()[key]);
+  const jobs = (x) => x['actions/runs/41/attempts/1/jobs?per_page=100'].jobs;
   for (const change of [
+    (x) => delete x['actions/variables/PHASE_0B_REVIEWED_SHA'],
+    (x) => (x['actions/variables/PHASE_0B_REVIEWED_SHA'].value = 'a'.repeat(40)),
+    (x) => (x['actions/runs/42'].event = 'pull_request'),
+    (x) => (x['actions/runs/42'].head_branch = 'main'),
+    (x) => (jobs(x).at(-1).conclusion = 'success'),
+    (x) => jobs(x)[0].steps.pop(),
+    (x) => jobs(x)[1].steps.pop(),
+    (x) => (jobs(x)[3].steps.at(-1).conclusion = 'skipped'),
+    (x) => (jobs(x)[1].steps[1].conclusion = 'skipped'),
     (x) => (x['pulls/916'].head.sha = 'a'.repeat(40)),
     (x) => (x['actions/runs/41'].event = 'pull_request'),
     (x) => x['actions/runs/41'].run_attempt++,
     (x) => (x['actions/runs/42'].conclusion = 'failure'),
     (x) => (x['actions/runs/42'].head_sha = 'b'.repeat(40)),
-    (x) => x['actions/runs/41/attempts/2/jobs?per_page=100'].jobs.pop(),
+    (x) => x['actions/runs/41/attempts/1/jobs?per_page=100'].jobs.pop(),
     (x) =>
-      (x['actions/runs/41/attempts/2/jobs?per_page=100'].jobs[0].steps[0].conclusion = 'success'),
+      (x['actions/runs/41/attempts/1/jobs?per_page=100'].jobs[0].steps[0].conclusion = 'success'),
   ]) {
     const data = responses();
     change(data);
     assert.throws(() => verifyCandidate(env, (key) => data[key]));
   }
+  const retried = responses();
+  retried['actions/runs/41'].run_attempt = 2;
+  retried['actions/runs/41/attempts/2/jobs?per_page=100'] =
+    retried['actions/runs/41/attempts/1/jobs?per_page=100'];
+  assert.throws(() => verifyCandidate({ ...env, CI_ATTEMPT: '2' }, (key) => retried[key]));
   for (const bad of [
     { REVIEWED_SHA: 'deadbeef' },
     { GITHUB_REF: 'refs/heads/pr' },
@@ -81,6 +116,8 @@ test('Zielprobe lehnt fehlende, abweichende und mehrfache Auswahl vor jedem Schr
     DEPLOY_TARGETS: 'amd64',
     DEPLOY_HOST: 'arsnova.click',
     DEPLOY_ENVIRONMENT: 'production-amd64',
+    ARSNOVA_REQUIRED_DEPLOY_ARCH: 'amd64',
+    DEPLOY_SMOKE_URL: 'https://arsnova.click',
     DEPLOY_IMAGE: ref,
     APPROVED_AMD64_IMAGE: ref,
   };
@@ -90,6 +127,8 @@ test('Zielprobe lehnt fehlende, abweichende und mehrfache Auswahl vor jedem Schr
       (DEPLOY_TARGETS) => ({ DEPLOY_TARGETS }),
     ),
     { DEPLOY_ENVIRONMENT: 'production' },
+    { ARSNOVA_REQUIRED_DEPLOY_ARCH: 'arm64' },
+    { DEPLOY_SMOKE_URL: 'https://arsnova.eu' },
     { DEPLOY_HOST: 'arsnova.eu' },
     { DEPLOY_IMAGE: 'latest' },
     { APPROVED_AMD64_IMAGE: ref.replace(/1/g, '2') },
@@ -124,9 +163,19 @@ esac
     MARKER: marker,
     ...env,
     AMD64_PLAN_PATH: join(dir, 'approved.json'),
+    AMD64_PROFILES_SHA256: '5'.repeat(64),
+    PILOT_TOPOLOGY: 'triple',
     DEPLOY_TARGETS: 'amd64',
     DEPLOY_HOST: 'arsnova.click',
     DEPLOY_ENVIRONMENT: 'production-amd64',
+    ARSNOVA_REQUIRED_DEPLOY_ARCH: 'amd64',
+    DEPLOY_SMOKE_URL: 'https://arsnova.click',
+    RUNNING_SHA: 'a'.repeat(40),
+    DEPLOY_SHA: env.REVIEWED_SHA,
+    RUNNING_SPACY_IMAGE: image('c'),
+    RUNNING_ENCODER_IMAGE: image('d'),
+    DEPLOY_SPACY_IMAGE: image('e'),
+    DEPLOY_ENCODER_IMAGE: image('f'),
     RUNNING_IMAGE: image('a'),
     RUNNING_PROFILE: '7',
     DEPLOY_IMAGE: image('b'),
@@ -157,6 +206,9 @@ esac
     { ROLLBACK_COMPATIBLE: 'false' },
     { RUNNING_PROFILE: '6' },
     { DEPLOY_PROFILE: '8' },
+    { DEPLOY_SHA: 'b'.repeat(40) },
+    { DEPLOY_ENCODER_IMAGE: image('7') },
+    { RUNNING_SPACY_IMAGE: image('7') },
     { RUNNING_IMAGE: image('c') },
     { DEPLOY_IMAGE: image('c'), APPROVED_AMD64_IMAGE: image('c') },
     { APPROVED_PLAN_SHA256: '0'.repeat(64) },
@@ -167,15 +219,40 @@ esac
     PATH: dir,
     MARKER: marker,
     AMD64_PLAN_PATH: current.AMD64_PLAN_PATH,
+    AMD64_PROFILES_SHA256: current.AMD64_PROFILES_SHA256,
+    PILOT_TOPOLOGY: current.PILOT_TOPOLOGY,
     APPROVED_PLAN_SHA256: pin,
     DEPLOY_TARGETS: 'amd64',
     DEPLOY_HOST: 'arsnova.click',
     DEPLOY_ENVIRONMENT: 'production-amd64',
+    ARSNOVA_REQUIRED_DEPLOY_ARCH: 'amd64',
+    DEPLOY_SMOKE_URL: 'https://arsnova.click',
+    RUNNING_SHA: current.DEPLOY_SHA,
+    DEPLOY_SHA: current.RUNNING_SHA,
+    RUNNING_SPACY_IMAGE: current.DEPLOY_SPACY_IMAGE,
+    RUNNING_ENCODER_IMAGE: current.DEPLOY_ENCODER_IMAGE,
+    DEPLOY_SPACY_IMAGE: current.RUNNING_SPACY_IMAGE,
+    DEPLOY_ENCODER_IMAGE: current.RUNNING_ENCODER_IMAGE,
     RUNNING_IMAGE: image('b'),
     RUNNING_PROFILE: '9',
     DEPLOY_IMAGE: image('a'),
     DEPLOY_PROFILE: '7',
   };
+  const noProfile = {
+    ...current,
+    AMD64_PLAN_PATH: join(dir, 'no-profile.json'),
+    RUNNING_PROFILE: 'none',
+  };
+  const noProfilePin = run('prepare', noProfile, 0);
+  run('update', { ...noProfile, APPROVED_PLAN_SHA256: noProfilePin }, 0);
+  const restoreEmpty = {
+    ...rollback,
+    AMD64_PLAN_PATH: noProfile.AMD64_PLAN_PATH,
+    APPROVED_PLAN_SHA256: noProfilePin,
+    DEPLOY_PROFILE: 'none',
+  };
+  run('rollback', restoreEmpty, 0);
+  run('rollback', { ...restoreEmpty, DEPLOY_PROFILE: '1' }, 1);
   unlinkSync(marker);
   const gh = join(dir, 'gh');
   const original = readFileSync(gh, 'utf8');
@@ -196,10 +273,17 @@ esac
     { DEPLOY_TARGETS: 'amd64,arm64' },
     { DEPLOY_HOST: 'arsnova.eu' },
     { DEPLOY_ENVIRONMENT: 'production' },
+    { ARSNOVA_REQUIRED_DEPLOY_ARCH: 'arm64' },
+    { DEPLOY_SMOKE_URL: 'https://arsnova.eu' },
     { RUNNING_IMAGE: image('c') },
     { RUNNING_PROFILE: '8' },
+    { AMD64_PROFILES_SHA256: '6'.repeat(64) },
+    { PILOT_TOPOLOGY: 'dual' },
     { DEPLOY_IMAGE: image('c'), APPROVED_AMD64_IMAGE: image('c') },
     { DEPLOY_PROFILE: '8' },
+    { DEPLOY_SHA: 'b'.repeat(40) },
+    { DEPLOY_ENCODER_IMAGE: image('7') },
+    { RUNNING_SPACY_IMAGE: image('7') },
     { APPROVED_PLAN_SHA256: '' },
     { APPROVED_PLAN_SHA256: '0'.repeat(64) },
   ])
@@ -212,15 +296,188 @@ esac
   );
   run('rollback', { ...rollback, AMD64_PLAN_PATH: changed, DEPLOY_IMAGE: image('c') }, 1);
 });
-
-test('manuelle Vorlage verwendet das geprüfte CI-Artefakt ohne Zielzugang oder Ausführung des PR', () => {
-  const source = readFileSync(new URL('./rc-images.yml', import.meta.url), 'utf8');
-  const workflow = parse(source);
-  assert.deepEqual(Object.keys(workflow.on), ['workflow_dispatch']);
-  assert.deepEqual(Object.keys(workflow.jobs), ['images']);
-  assert.doesNotMatch(source, /secrets\.|production-amd64|ssh |docker (build |run )/);
-  for (const step of workflow.jobs.images.steps) {
-    if (step.uses) assert.match(step.uses, /@[a-f0-9]{40}$/);
-    if (step.run) execFileSync('bash', ['-n'], { input: step.run });
-  }
+test('manueller AMD64-Job prüft lokalen Zustand unter Sperre, wechselt und kehrt ohne API zum leeren Profil zurück', (t) => {
+  const dir = mkdtempSync(fileURLToPath(new URL('./.candidate-test-', import.meta.url)));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const root = join(dir, 'target');
+  const bin = join(dir, 'bin');
+  const trusted = join(dir, 'trusted');
+  for (const path of [
+    bin,
+    join(root, 'scripts'),
+    join(root, '.deploy-state'),
+    join(trusted, 'deploy'),
+    join(trusted, 'phase-0b'),
+  ])
+    mkdirSync(path, { recursive: true });
+  for (const file of [
+    'deploy/amd64-pilot.sh',
+    'deploy/lib-operation-lock.sh',
+    'deploy/lib-deploy-state.sh',
+    'deploy/lib-arch.sh',
+    'deploy/lib-image-ref.sh',
+    'phase-0b/pilot-profile.mjs',
+    'phase-0b/check-candidate.mjs',
+  ])
+    copyFileSync(new URL('../' + file, import.meta.url), join(trusted, file));
+  const image = (c) => 'ghcr.io/kqc-real/arsnova.eu@sha256:' + c.repeat(64);
+  const initial = {
+    DEPLOY_SHA: 'a'.repeat(40),
+    DEPLOY_IMAGE: image('a'),
+    DEPLOY_SPACY_IMAGE: image('c'),
+    DEPLOY_ENCODER_IMAGE: image('d'),
+    DEPLOY_PROFILE: 'none',
+  };
+  const desired = {
+    DEPLOY_SHA: env.REVIEWED_SHA,
+    DEPLOY_IMAGE: image('b'),
+    DEPLOY_SPACY_IMAGE: image('e'),
+    DEPLOY_ENCODER_IMAGE: image('f'),
+    DEPLOY_PROFILE: '9',
+  };
+  const state = join(root, '.deploy-state/current.state');
+  const profile = join(dir, 'profiles.json');
+  const candidate = {
+    version: 9,
+    domain: 'arsnova.click',
+    branding: { name: 'Beispiel (Test)' },
+    features: { editorialAccess: true },
+  };
+  writeFileSync(profile, JSON.stringify({ initial: null, candidate }));
+  const version = join(root, 'version');
+  writeFileSync(version, 'null');
+  writeFileSync(
+    state,
+    ['IMAGE', 'SHA', 'SPACY_IMAGE', 'ENCODER_IMAGE']
+      .map((k) => k + '=' + initial['DEPLOY_' + k])
+      .join('\n') + '\n',
+  );
+  const original = readFileSync(state, 'utf8');
+  const log = join(root, 'calls');
+  const stub = (name, body) =>
+    writeFileSync(join(bin, name), '#!/bin/bash\nset -eu\n' + body + '\n', { mode: 0o700 });
+  symlinkSync(process.execPath, join(bin, 'node'));
+  stub(
+    'gh',
+    `echo api >> calls
+case "$2" in
+${Object.entries(responses())
+  .map(
+    ([key, data]) =>
+      '  repos/kqc-real/arsnova.eu/' + key + ") echo '" + JSON.stringify(data) + "' ;;",
+  )
+  .join('\n')}
+  *) exit 1 ;;
+esac`,
+  );
+  stub(
+    'git',
+    `test -f .arsnova-prod-operation.lock/release-pid
+case "$1" in
+  rev-parse) sed -n 's/^SHA=//p' .deploy-state/current.state ;;
+  checkout|update-ref) echo "$1" >>calls ;;
+  grep|cat-file|diff) ;;
+  *) exit 1 ;;
+esac`,
+  );
+  stub(
+    'docker',
+    `if [[ "$1" == info ]]; then echo amd64;exit;fi
+test -f .arsnova-prod-operation.lock/release-pid
+source .deploy-state/current.state
+case "$1" in
+  image) if [[ "$*" == *Architecture* ]]; then echo amd64; else echo local; fi ;;
+  create) echo pin >>calls ;;
+  inspect)
+    case "\${!#}" in
+      *-spacy) IMAGE=$SPACY_IMAGE ;;
+      *-encoder) IMAGE=$ENCODER_IMAGE ;;
+    esac
+    echo "true $IMAGE local" ;;
+  exec)
+    if [[ "$*" == *publisherOperator.js* ]];then
+      node -e '
+      const fs=require("fs"),req=JSON.parse(fs.readFileSync(0)),version=JSON.parse(fs.readFileSync("version"));
+      if(["activate","deactivate"].includes(req.operation)){
+        if(req.expectedActiveVersion!==version)process.exit(1);
+        fs.writeFileSync("version",JSON.stringify(req.profile?.version??null));
+      }
+      console.log(JSON.stringify({version:JSON.parse(fs.readFileSync("version")),activeVersion:version,proposedVersion:req.profile?.version}))'
+    fi ;;
+  *) exit 1 ;;
+esac`,
+  );
+  writeFileSync(
+    join(trusted, 'prod-replicas.sh'),
+    `test -f .arsnova-prod-operation.lock/release-pid || exit 1
+case "$1" in mode) echo triple ;; check) ;; *) echo "$1" >>calls ;; esac`,
+  );
+  writeFileSync(join(trusted, 'verify-production-serving.mjs'), '');
+  writeFileSync(
+    join(root, 'scripts/deploy.sh'),
+    `set -eu
+read -r owner < .arsnova-prod-operation.lock/release-pid
+[[ "$owner" == "$PPID" && "$ARSNOVA_PILOT_OFFLINE" == true ]]
+echo "deploy $*" >>calls
+cp .deploy-state/current.state .deploy-state/previous.state
+printf 'IMAGE=%s\\nSHA=%s\\nSPACY_IMAGE=%s\\nENCODER_IMAGE=%s\\n' "$DEPLOY_IMAGE" "$DEPLOY_SHA" "$DEPLOY_SPACY_IMAGE" "$DEPLOY_ENCODER_IMAGE" > .deploy-state/current.state`,
+  );
+  const exec = (action, extra = {}) =>
+    spawnSync('bash', [join(trusted, 'deploy/amd64-pilot.sh'), action], {
+      encoding: 'utf8',
+      env: {
+        PATH: bin + ':/usr/bin:/bin',
+        ...env,
+        DEPLOY_DIR: root,
+        DEPLOY_TARGETS: 'amd64',
+        DEPLOY_HOST: 'arsnova.click',
+        DEPLOY_ENVIRONMENT: 'production-amd64',
+        ARSNOVA_REQUIRED_DEPLOY_ARCH: 'amd64',
+        DEPLOY_SMOKE_URL: 'https://arsnova.click',
+        PILOT_APPROVED_ACTION: action,
+        AMD64_PROFILES_PATH: profile,
+        AMD64_PLAN_PATH: join(dir, 'plan'),
+        ROLLBACK_COMPATIBLE: 'true',
+        APPROVED_AMD64_IMAGE: desired.DEPLOY_IMAGE,
+        ...(action === 'rollback' ? initial : desired),
+        ...extra,
+      },
+    });
+  for (const extra of [
+    { DEPLOY_HOST: 'arsnova.eu' },
+    { DEPLOY_TARGETS: '' },
+    { DEPLOY_TARGETS: 'amd64,arm64' },
+    { PILOT_APPROVED_ACTION: '' },
+    { DEPLOY_SMOKE_URL: 'https://arsnova.eu' },
+  ])
+    assert.equal(exec('prepare', extra).status, 2);
+  assert.equal(existsSync(log), false);
+  const prep = exec('prepare');
+  assert.equal(prep.status, 0, prep.stderr);
+  const pin = { APPROVED_PLAN_SHA256: prep.stdout.trim() };
+  assert.match(pin.APPROVED_PLAN_SHA256, /^[a-f0-9]{64}$/);
+  assert.equal(readFileSync(log, 'utf8').match(/^pin$/gm).length, 6);
+  assert.notEqual(exec('update', { ...pin, DEPLOY_ENCODER_IMAGE: image('7') }).status, 0);
+  writeFileSync(
+    profile,
+    JSON.stringify({
+      initial: null,
+      candidate: { ...candidate, branding: { name: 'Falsch (Test)' } },
+    }),
+  );
+  assert.notEqual(exec('update', pin).status, 0);
+  assert.equal(readFileSync(state, 'utf8'), original);
+  assert.doesNotMatch(readFileSync(log, 'utf8'), /drain|deploy/);
+  writeFileSync(profile, JSON.stringify({ initial: null, candidate }));
+  const update = exec('update', pin);
+  assert.equal(update.status, 0, update.stderr);
+  assert.equal(readFileSync(version, 'utf8'), '9');
+  assert.match(readFileSync(state, 'utf8'), new RegExp(desired.DEPLOY_IMAGE));
+  writeFileSync(log, '');
+  stub('gh', 'echo api >>calls; exit 1');
+  const rollback = exec('rollback', pin);
+  assert.equal(rollback.status, 0, rollback.stderr);
+  assert.equal(readFileSync(state, 'utf8'), original);
+  assert.equal(readFileSync(version, 'utf8'), 'null');
+  assert.equal(readFileSync(log, 'utf8'), 'drain\ndeploy --rollback\nenable-third\n');
 });

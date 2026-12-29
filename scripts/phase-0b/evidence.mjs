@@ -59,7 +59,7 @@ const release = (arch, domain) =>
       expected: image,
       running: image,
       // Ein ausdrücklich bestätigter allgemeiner Betrieb kann ohne Profil laufen.
-      profile: arch === 'arm64' ? positive.nullable() : positive,
+      profile: positive.nullable(),
     })
     .refine((value) => value.expected === value.running);
 const observation = z.strictObject({
@@ -88,13 +88,25 @@ const proof = z.strictObject({
   initial: observation,
   updateTargets: z.literal('amd64'),
   rollbackTargets: z.literal('amd64'),
-  duringUpdate: observation,
+  duringUpdate: observation.refine((x) => x.amd64.profile !== null),
   duringRollback: observation,
   final: observation,
   selectionRestored: z.literal(true),
   referenceChecks: z.strictObject({
     domain: z.literal('arsnova.click'),
     testProfile: z.literal(true),
+    syntheticAccounts: z.literal(8),
+    allRoles: z.literal(true),
+    locales: z.literal(true),
+    testLabel: z.literal(true),
+    importAndEdit: z.literal(true),
+    printedQr: z.literal(true),
+    independentRevisions: z.literal(true),
+    rightsRevoked: z.literal(true),
+    resultVisibility: z.literal(true),
+    csvAndPdf: z.literal(true),
+    retentionVariants: z.literal(true),
+    redirectsRejected: z.literal(true),
     branding: z.literal(true),
     creationRights: z.literal(true),
     qr: z.literal(true),

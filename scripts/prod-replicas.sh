@@ -16,10 +16,16 @@ nginx_pools() {
 }
 
 base() {
+  if [[ "${ARSNOVA_PILOT_OFFLINE:-false}" == true && "$1" == up ]]; then
+    set -- up --pull never "${@:2}"
+  fi
   COMPOSE_FILE=docker-compose.prod.yml "$root/scripts/prod-compose.sh" "$@"
 }
 
 replicas() {
+  if [[ "${ARSNOVA_PILOT_OFFLINE:-false}" == true && "$1" == up ]]; then
+    set -- up --pull never "${@:2}"
+  fi
   base -f docker-compose.prod.replicas.yml --profile app-replicas --profile app-third "$@"
 }
 

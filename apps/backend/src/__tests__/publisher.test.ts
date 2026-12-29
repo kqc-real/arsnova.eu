@@ -484,6 +484,28 @@ describe('Publisher', () => {
     ).rejects.toMatchObject({ code: 'FORBIDDEN' });
     expect(db.publisherProfile.updateMany).not.toHaveBeenCalled();
   });
+  it('bestätigt die Rückkehr zur allgemeinen Instanz nur bei passender Version und sperrt Links', async () => {
+    db.publisherProfile.findUnique.mockResolvedValue({ version: 1, configuration: profile });
+    expect(await runPublisherOperation({ operation: 'status' })).toEqual({ version: 1 });
+    await expect(
+      runPublisherOperation({ operation: 'deactivate', expectedActiveVersion: 2 }),
+    ).rejects.toThrow('Active profile changed');
+    expect(db.publisherProfile.updateMany).not.toHaveBeenCalled();
+    db.publisherProfile.updateMany.mockResolvedValueOnce({ count: 1 });
+    expect(
+      await runPublisherOperation({ operation: 'deactivate', expectedActiveVersion: 1 }),
+    ).toEqual({ version: null });
+    expect(
+      db.$executeRaw.mock.calls.some(([query]) =>
+        query.join('').includes('UPDATE "PublisherQuiz"'),
+      ),
+    ).toBe(true);
+    db.publisherProfile.findUnique.mockResolvedValue(null);
+    expect(await runPublisherOperation({ operation: 'status' })).toEqual({ version: null });
+    await expect(
+      runPublisherOperation({ operation: 'deactivate', expectedActiveVersion: 1 }),
+    ).rejects.toThrow();
+  });
   it('unterscheidet Ersteinrichtung von einer zwischenzeitlich geänderten Basis', async () => {
     db.publisherProfile.findUnique.mockResolvedValue(null);
     await expect(runPublisherOperation({ operation: 'preview', profile })).resolves.toMatchObject({

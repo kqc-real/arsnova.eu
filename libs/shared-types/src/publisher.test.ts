@@ -35,6 +35,14 @@ describe('Publisher Edition V1', () => {
     );
     const activation = { operation: 'activate', profile };
     expect(PublisherOperationSchema.parse(activation)).toEqual(activation);
+    expect(PublisherOperationSchema.parse({ operation: 'status' })).toEqual({
+      operation: 'status',
+    });
+    for (const expectedActiveVersion of [null, undefined, 0, '1'])
+      expect(
+        PublisherOperationSchema.safeParse({ operation: 'deactivate', expectedActiveVersion })
+          .success,
+      ).toBe(false);
     for (const expectedActiveVersion of [null, 1]) {
       const confirmed = { ...activation, expectedActiveVersion };
       expect(PublisherOperationSchema.parse(confirmed)).toEqual(confirmed);

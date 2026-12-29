@@ -6,6 +6,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { createTRPCProxyClient, httpLink } from '@trpc/client';
 import { PUBLISHER_TOKEN_HEADER, PublisherProfileSchema } from '@arsnova/shared-types';
 
+const runtime = process.argv.includes('--runtime');
 const secret = () => randomBytes(32).toString('hex');
 const image = process.env.PUBLISHER_TEST_IMAGE ?? 'arsnova-0b1:checked';
 const prefix = 'arsnova-b1-' + randomUUID().slice(0, 8);
@@ -65,7 +66,7 @@ function proxy(network, env, imageId) {
       'wget -qO- http://127.0.0.1:3002/ || exit 1',
     ],
     {
-      NODE_ENV: 'test',
+      NODE_ENV: env.NODE_ENV ?? 'test',
       REDIS_URL: env.REDIS_URL,
       YJS_SHARE_TOKEN_SECRET: env.YJS_SHARE_TOKEN_SECRET,
       JWT_SECRET: env.JWT_SECRET,
@@ -305,7 +306,8 @@ async function startPublisher(
   observe = false,
 ) {
   const profile = profileFor(key);
-  const database = runs ? 'phase0a' : 'postgres';
+  if (runtime) assert.ok(runs && results && !snapshot && process.env.PUBLISHER_DUAL === '1');
+  const database = runtime ? 'publisher_runtime' : runs ? 'phase0a' : 'postgres';
   const network = prefix + '-' + key + (snapshot ? '-restore' : '');
   docker(['network', 'create', network]);
   networks.push(network);
@@ -363,7 +365,7 @@ async function startPublisher(
     );
   }
   if (runs) {
-    // Dieselbe Testrolle, Zeilensicht und Replikatfreigabe wie in 0a.4.
+    // Ausschließlich frisch migrierte, eigene Datenbanken.
     docker(
       [
         'run',
@@ -382,20 +384,35 @@ async function startPublisher(
       { env: { DATABASE_URL: env.DATABASE_URL } },
     );
     const pw = secret();
-    sql(
-      readFileSync(new URL('../phase-0a/isolated.sql', import.meta.url), 'utf8') +
-        "\nALTER ROLE phase0a_app PASSWORD '" +
-        pw +
-        '\'; UPDATE "QuizRunControl" SET enabled=true WHERE id=1;',
-    );
-    env.DATABASE_URL = 'postgresql://phase0a_app:' + pw + '@' + db + ':5432/phase0a';
+    if (runtime) {
+      sql(
+        "CREATE ROLE arsnova_publisher_app LOGIN NOSUPERUSER NOBYPASSRLS NOINHERIT PASSWORD '" +
+          pw +
+          "';\n" +
+          readFileSync(new URL('../deploy/publisher-runs.sql', import.meta.url), 'utf8') +
+          '\nUPDATE "QuizRunControl" SET enabled=true WHERE id=1;',
+      );
+      env.NODE_ENV = 'production';
+      env.PUBLISHER_RUNS_ENABLED = 'true';
+      env.DATABASE_URL =
+        'postgresql://arsnova_publisher_app:' + pw + '@' + db + ':5432/' + database;
+      env.PUBLISHER_RUNS_DATABASE_URL = env.DATABASE_URL;
+    } else {
+      sql(
+        readFileSync(new URL('../phase-0a/isolated.sql', import.meta.url), 'utf8') +
+          "\nALTER ROLE phase0a_app PASSWORD '" +
+          pw +
+          '\'; UPDATE "QuizRunControl" SET enabled=true WHERE id=1;',
+      );
+      env.DATABASE_URL = 'postgresql://phase0a_app:' + pw + '@' + db + ':5432/phase0a';
+      env.NODE_ENV = 'test';
+      if (results) {
+        env.PUBLISHER_RESULT_SWEEP = 'true';
+        env.PDF_RENDER_MODE = 'local';
+      }
+    }
     env.INSTANCE_CREATE_SECRET = secret();
     env.RATE_LIMIT_SESSION_CREATE_PER_HOUR = '60';
-    env.NODE_ENV = 'test';
-    if (results) {
-      env.PUBLISHER_RESULT_SWEEP = 'true';
-      env.PDF_RENDER_MODE = 'local';
-    }
   }
   // Daten ausschließlich zwischen diesen beiden Wegwerfclustern übertragen.
   const backup = () => {
@@ -464,7 +481,8 @@ async function startPublisher(
       ? ['--network-alias', i ? 'app-b' : 'app-a']
       : ['--publish', '127.0.0.1::3000', '--network-alias', profile.domain];
     if (worker) options.push('--volume', worker.mount);
-    if (runs) env.PHASE0A_REPLICA = String(i + 1);
+    if (runtime) env.PUBLISHER_RUN_REPLICA = String(i + 1);
+    else if (runs) env.PHASE0A_REPLICA = String(i + 1);
     if (runs || i) options.push('--entrypoint', 'node');
     const replicaEnv = { ...env };
     // Für die Ergebnisprobe App 1 mit dem regulären Scheduler betreiben.
@@ -625,7 +643,22 @@ async function startPublisher(
     );
     if (!expectError) return JSON.parse(value);
   }
-  if (!snapshot) operate({ operation: 'activate', profile });
+  if (runtime) {
+    assert.equal(
+      sql(
+        `SELECT has_column_privilege('arsnova_publisher_app','"QuizRunControl"','enabled','UPDATE')`,
+      ),
+      'f',
+    );
+    const status = () => operate({ operation: 'status' }).version;
+    assert.equal(status(), null);
+    operate({ operation: 'activate', profile, expectedActiveVersion: null });
+    assert.equal(status(), 1);
+    operate({ operation: 'deactivate', expectedActiveVersion: 1 });
+    assert.equal(status(), null);
+    operate({ operation: 'activate', profile, expectedActiveVersion: null });
+    console.log(profile.domain, 'OK Betriebsrolle und kein Profil → Testprofil → kein Profil');
+  } else if (!snapshot) operate({ operation: 'activate', profile });
   else console.log(profile.domain, 'Restore in frischer Datenbank mit eigenem Redis');
   console.log(profile.domain, 'Profil', profile.version);
   function provision(index, role, workspace = 'Team') {

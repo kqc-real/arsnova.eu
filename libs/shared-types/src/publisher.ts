@@ -170,6 +170,11 @@ export type PublisherMember = z.infer<typeof PublisherMemberSchema>;
 const account = z.strictObject({ username: PublisherLoginSchema.shape.username });
 export const PublisherOperationSchema = z.discriminatedUnion('operation', [
   z.strictObject({ operation: z.literal('preview'), profile: PublisherProfileSchema }),
+  z.strictObject({ operation: z.literal('status') }),
+  z.strictObject({
+    operation: z.literal('deactivate'),
+    expectedActiveVersion: PublisherProfileSchema.shape.version,
+  }),
   z.strictObject({
     operation: z.literal('activate'),
     profile: PublisherProfileSchema,

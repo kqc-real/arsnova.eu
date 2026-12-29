@@ -111,6 +111,13 @@ done
 
 # shellcheck disable=SC1091
 source "${SCRIPT_DIR}/deploy/lib-operation-lock.sh"
+offline=${ARSNOVA_PILOT_OFFLINE:-false}
+if [[ "$offline" != false ]]; then
+  [[ "$offline" == true && "${DEPLOY_TARGETS:-}" == amd64 && "${DEPLOY_HOST:-}" == arsnova.click &&
+    "${DEPLOY_ENVIRONMENT:-}" == production-amd64 && "${ARSNOVA_REQUIRED_DEPLOY_ARCH:-}" == amd64 &&
+    "${DEPLOY_SMOKE_URL:-}" == https://arsnova.click && "$(docker_host_architecture)" == amd64 ]] || exit 1
+  export GIT_NO_LAZY_FETCH=1
+fi
 lock_operation "$REPO_ROOT"
 
 STATE_DIR="$(deploy_state_dir "$REPO_ROOT" "$DEPLOY_DIR")"
@@ -256,6 +263,9 @@ compose_for_image() {
   fi
   if [[ -f "$IMAGE_ENV_FILE" ]]; then
     env_args+=("--env-file" "$IMAGE_ENV_FILE")
+  fi
+  if [[ "$offline" == true && ( "$1" == run || "$1" == up ) ]]; then
+    set -- "$1" --pull never "${@:2}"
   fi
   ARSNOVA_IMAGE="$image" docker compose -f "$COMPOSE_FILE" "${env_args[@]}" "$@"
 }
@@ -502,11 +512,11 @@ if [[ "$DEPLOY_MODE" == "normal" && -f scripts/videos.py ]]; then
   python3 scripts/videos.py --server
 fi
 
-echo ">>> Schritt 0: Ziel-Image vor Git-Checkout pullen und sicherheitsprüfen …"
+echo ">>> Schritt 0: Ziel-Image vor Git-Checkout prüfen …"
 # Diese Prüfung muss mit der aktuell installierten, kompatiblen Deploy-Logik
 # laufen. Ein Legacy-Rollback wird so abgelehnt, bevor sein alter Working Tree
 # das sichere Skript ersetzen könnte.
-compose pull app pdf-worker
+if [[ "$offline" != true ]]; then compose pull app pdf-worker; fi
 require_image_compatible_with_host "$ARSNOVA_IMAGE" || exit 1
 TARGET_HAS_PURGE_RUNNER=0
 if probe_wordcloud_purge_runner "$ARSNOVA_IMAGE"; then
@@ -523,10 +533,11 @@ else
 fi
 
 echo ">>> Schritt 1: Ziel-Commit holen und exakt auschecken (Branch: $DEPLOY_BRANCH) …"
-git fetch --prune origin "$DEPLOY_BRANCH"
+if [[ "$offline" != true ]]; then git fetch --prune origin "$DEPLOY_BRANCH"; fi
 
 if ! git cat-file -e "${DEPLOY_SHA}^{commit}" 2>/dev/null; then
-  echo ">>> Ziel-Commit ist lokal noch nicht vorhanden; hole ihn explizit …"
+  echo ">>> Ziel-Commit fehlt lokal."
+  [[ "$offline" != true ]] || exit 1
   git fetch origin "$DEPLOY_SHA"
 fi
 
@@ -634,7 +645,7 @@ if [[ "$resolved_nlp" == true && "$TARGET_SPACY_IMAGE" != absent ]]; then
 
   if [[ -n "$TARGET_SPACY_IMAGE" && "$TARGET_SPACY_IMAGE" != absent ]]; then
     if is_canonical_deploy_image "$TARGET_SPACY_IMAGE"; then
-      docker pull "$TARGET_SPACY_IMAGE"
+      if [[ "$offline" != true ]]; then docker pull "$TARGET_SPACY_IMAGE"; fi
     elif [[ "$DEPLOY_MODE" == normal || ! "$TARGET_SPACY_IMAGE" =~ ^sha256:[0-9a-f]{64}$ ]]; then
       echo 'Fehler: Gespeicherter spaCy-Image-Digest ist ungültig.' >&2
       exit 1
@@ -683,7 +694,7 @@ elif [[ -n "$TARGET_ENCODER_IMAGE" ]]; then
     exit 1
   fi
   if is_canonical_deploy_image "$TARGET_ENCODER_IMAGE"; then
-    docker pull "$TARGET_ENCODER_IMAGE"
+    if [[ "$offline" != true ]]; then docker pull "$TARGET_ENCODER_IMAGE"; fi
   elif [[ ! "$TARGET_ENCODER_IMAGE" =~ ^sha256:[0-9a-f]{64}$ ]]; then
     echo 'Fehler: Gespeicherter Encoder-Image-Digest ist ungültig.' >&2
     exit 1

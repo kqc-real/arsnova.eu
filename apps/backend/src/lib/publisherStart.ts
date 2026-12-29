@@ -21,6 +21,7 @@ import { capabilityHashesEqual, hashCapabilityIndex } from './capabilityCrypto';
 import { chargeFreeQuizStorage, writeQuizSnapshot } from './freeQuiz';
 import { resumeFreeQuizStart, rememberFreeQuizStart } from './freeQuizStart';
 import { runReplica } from './quizRuns';
+import { productionRuns } from './publisherRuntime';
 import { createCredentialBoundHostToken } from './hostAuth';
 
 type Tx = Prisma.TransactionClient;
@@ -33,11 +34,15 @@ function changed(): never {
   throw new TRPCError({ code: 'CONFLICT', message: 'Publisher launch changed' });
 }
 
-async function requireLab(tx: Tx) {
+async function requireLaunchRuntime(tx: Tx) {
   if (!runReplica) deny();
-  const [state] = await tx.$queryRaw<
-    { ready: boolean }[]
-  >`SELECT arsnova_run_contract()=1 AND phase0a_ready() AS ready`;
+  const [state] = productionRuns
+    ? await tx.$queryRaw<
+        { ready: boolean }[]
+      >`SELECT public.arsnova_run_contract()=1 AND public.arsnova_publisher_ready() AS ready`
+    : await tx.$queryRaw<
+        { ready: boolean }[]
+      >`SELECT arsnova_run_contract()=1 AND phase0a_ready() AS ready`;
   if (!state?.ready) throw new TRPCError({ code: 'SERVICE_UNAVAILABLE' });
 }
 
@@ -100,7 +105,7 @@ export async function previewLaunch(input: PublisherPreviewInput): Promise<Publi
   )
     deny();
   return publisherContent(async (tx) => {
-    await requireLab(tx);
+    await requireLaunchRuntime(tx);
     const target = await resolveLaunchTarget(tx, input.slug);
     if (
       !target ||
@@ -221,7 +226,7 @@ export function startProtectedSession(
     // Vorschau bleibt auch nach Löschung oder Quarantäne der Quittung gesperrt.
     const replay = await resumeFreeQuizStart(tx, input);
     if (replay) return grant(tx, replay);
-    await requireLab(tx);
+    await requireLaunchRuntime(tx);
     const where = { operationId: input.operationId };
     const attempt = await tx.publisherLaunchAttempt.findUnique({ where });
     if (

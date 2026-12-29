@@ -953,7 +953,77 @@ async function checkConnections(app, room, person) {
   }
 }
 
+async function runtimeTrial(instance) {
+  instance.operate({ operation: 'deactivate', expectedActiveVersion: 1 });
+  const gate = (
+    await classroom(instance.apps[0]).instance.unlockCreates.mutate({ secret: instance.gate })
+  ).token;
+  const free = await startOwn(classroom(instance.apps[1], null, null, gate));
+  assert.ok(free.code && !free.quizRunId);
+  instance.operate({
+    operation: 'activate',
+    profile: instance.profile,
+    expectedActiveVersion: null,
+  });
+  const ctx = await prepare(instance);
+  const { host } = ctx;
+  if (ctx.profile.results.retention === 'NONE') {
+    const immediateRun = await play(ctx);
+    assert.ok(
+      quizRunCsvRows(immediateRun.closing, 'de').join('').includes(instance.profile.domain),
+    );
+    absent(instance, immediateRun.A);
+    await closed(ctx, immediateRun);
+    ctx.book.activate({
+      ...ctx.profile,
+      version: 3,
+      results: { retention: '24H', laterExport: true },
+    });
+  }
+  const live = await play(ctx, { active: true });
+  const { A } = await play(ctx);
+  const state = record(instance, live.A);
+  const saved = record(instance, A);
+  const data = await host(A).session.getExportData.query(ref(A));
+  const rendered = await pdf(host(A, 1), A);
+  assert.ok(rendered.length > 0);
+  for (const previous of [true, false]) {
+    for (const app of instance.apps) await app.replace(previous);
+    assert.deepEqual(record(instance, live.A), state);
+    assert.deepEqual(record(instance, A), saved);
+    for (const i of [0, 1]) {
+      const q = await live
+        .player(i)
+        .session.getCurrentQuestionForStudent.query(member(live.A, live.person));
+      assert.equal(q.id, live.vote.questionId);
+      assert.deepEqual(await host(A, i).session.getExportData.query(ref(A)), data);
+      assert.equal(await pdf(host(A, i), A), rendered);
+      await reject(classroom(instance.apps[i]).session.getExportData.query(ref(A)), 'UNAUTHORIZED');
+    }
+    console.log(
+      instance.profile.domain,
+      'OK lokaler Imagewechsel',
+      previous ? 'Rücknahme' : 'erneute Aktualisierung',
+      'laufende Klasse, Rechte, Export und PDF',
+    );
+  }
+  await host(live.A, 1).session.revealResults.mutate(ref(live.A));
+  assert.equal(
+    instance.operate({ operation: 'status' }).version,
+    ctx.profile.results.retention === 'NONE' ? 3 : 2,
+  );
+  assert.equal(
+    instance.sql(`BEGIN;
+    UPDATE "QuizRunControl" SET "clusterIdentity"='other' WHERE id=1;
+    SET LOCAL SESSION AUTHORIZATION arsnova_publisher_app;
+    SET LOCAL application_name='arsnova-publisher-v1:1';
+    SELECT arsnova_run_contract(), count(*), (SELECT count(*) FROM "PublisherProfile") FROM "Session";
+    ROLLBACK;`),
+    '0|0|0',
+  );
+}
 async function outage(ctx) {
+  const role = process.argv.includes('--runtime') ? 'arsnova_publisher_app' : 'phase0a_app';
   const { instance, host } = ctx;
   const normal = await play(ctx, { text: 'Grenze' });
   const held = await play(ctx, { hold: true });
@@ -1013,7 +1083,7 @@ async function outage(ctx) {
   const cycles = standby.cleanupCycles();
   // Unabhängiger Beleg direkt aus der Löschtransaktion, nur im Wegwerfcluster.
   instance.sql(`CREATE TABLE lab_removals (run text PRIMARY KEY, worker text, elapsed interval);
-    GRANT INSERT ON lab_removals TO phase0a_app;
+    GRANT INSERT ON lab_removals TO ${role};
     CREATE FUNCTION lab_observe_purge() RETURNS trigger LANGUAGE plpgsql AS $$
     BEGIN
       INSERT INTO lab_removals VALUES (NEW.id, current_setting('application_name'), arsnova_result_now() - NEW."endedAt");
@@ -1044,7 +1114,7 @@ async function outage(ctx) {
   // Der Bericht startet im erlaubten Fenster. Vor der zweiten Datenabfrage
   // nach dem Rendern meldet die kontrollierte Datenbankuhr exakt die Grenze.
   instance.sql(`CREATE SEQUENCE render_reads;
-    GRANT USAGE ON SEQUENCE render_reads TO phase0a_app;
+    GRANT USAGE ON SEQUENCE render_reads TO ${role};
     CREATE OR REPLACE FUNCTION arsnova_result_now() RETURNS timestamp LANGUAGE plpgsql VOLATILE AS $$
     BEGIN
       IF current_query() LIKE '%SELECT arsnova_result_now() AS now%' THEN
@@ -1066,7 +1136,7 @@ async function outage(ctx) {
   for (const { A } of [normal, automatic]) {
     assert.equal(
       instance.sql(`SELECT count(*) FROM lab_removals
-      WHERE run='${A.quizRunId}' AND worker='arsnova-run-v1:2'
+      WHERE run='${A.quizRunId}' AND worker='${role === 'phase0a_app' ? 'arsnova-run-v1:2' : 'arsnova-publisher-v1:2'}'
       AND elapsed >= interval '24 hours' AND elapsed < interval '25 hours'`),
       '1',
     );
@@ -1112,6 +1182,11 @@ await withPublishers(async (a, b) => {
   if (process.argv.includes('--outage')) {
     assert.ok(b.balanced);
     await outage(await prepare(b));
+    return;
+  }
+  if (process.argv.includes('--runtime')) {
+    await runtimeTrial(a);
+    await runtimeTrial(b);
     return;
   }
   const first = await prepare(a);

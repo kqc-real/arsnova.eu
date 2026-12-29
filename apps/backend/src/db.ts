@@ -10,6 +10,7 @@
 import { PrismaClient } from '@prisma/client';
 import { PrismaPg } from '@prisma/adapter-pg';
 import pg from 'pg';
+import { productionRuns, assertPublisherConnection } from './lib/publisherRuntime';
 import {
   resolveDatabasePoolConnectionTimeoutMs,
   resolveDatabasePoolMax,
@@ -17,12 +18,18 @@ import {
 import { serializeQueriesOnClient } from './lib/serializePgClientQueries';
 
 const connectionString =
+  productionRuns?.connectionString ??
   process.env['DATABASE_URL'] ??
   'postgresql://arsnova_user:secretpassword@localhost:5432/arsnova_v3_dev?schema=public';
 
 function createPgPool(): pg.Pool {
   const pool = new pg.Pool({
     connectionString,
+    ...(productionRuns && {
+      application_name: productionRuns.name,
+      min: 1,
+      onConnect: assertPublisherConnection,
+    }),
     ...(process.env['NODE_ENV'] === 'test' && /^\d+$/.test(process.env['PHASE0A_REPLICA'] ?? '')
       ? { application_name: 'arsnova-run-v1:' + process.env['PHASE0A_REPLICA'] }
       : {}),

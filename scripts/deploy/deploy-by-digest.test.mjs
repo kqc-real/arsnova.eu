@@ -499,6 +499,13 @@ fi
 
 if [[ "$1" == "compose" ]]; then
   args="$*"
+  if [[ "\${ARSNOVA_PILOT_OFFLINE:-false}" == true ]]; then
+    [[ "$args" != *" pull "* ]] || exit 91
+    if [[ "$args" == *" up "* || "$args" == *" run "* ]]; then
+      [[ "$args" == *" --pull never "* ]] || exit 92
+      args="\${args/ up --pull never / up }"
+    fi
+  fi
   if [[ -n "$MOCK_LEGACY_E5_CHECKOUT" && " $args " == *" config "* ]]; then
     exec "$MOCK_REAL_DOCKER" "$@"
   fi
@@ -1386,6 +1393,43 @@ function assertLegacyEncoderSettings(work, expected) {
     assert.equal(services[app].environment.WORD_CLOUD_SEMANTIC_ENABLED, expected, app);
   }
 }
+
+test('lokale AMD64-Rücknahme ohne Git- oder Registry-Zugriff', (t) => {
+  const local = {
+    ARSNOVA_PILOT_OFFLINE: 'true',
+    DEPLOY_TARGETS: 'amd64',
+    DEPLOY_HOST: 'arsnova.click',
+    DEPLOY_ENVIRONMENT: 'production-amd64',
+    DEPLOY_SMOKE_URL: 'https://arsnova.click',
+  };
+  const { result, log, work, runDeploy } = runSpacyDeploy({
+    mode: 'rollback',
+    hostArch: 'amd64',
+    requiredArch: 'amd64',
+    deployOverrides: local,
+    previous: {
+      image: RUNNER_IMAGE_A,
+      sha: RUNNER_SHA_A,
+      spacy: SPACY_RELEASE,
+      encoder: ENCODER_RELEASE,
+    },
+    current: {
+      image: RUNNER_IMAGE_C,
+      sha: RUNNER_SHA_C,
+      spacy: SPACY_RELEASE,
+      encoder: ENCODER_RELEASE,
+    },
+    encoderImage: ENCODER_RELEASE,
+    encoderEnabled: true,
+    runningEncoder: ENCODER_RELEASE,
+    activeImage: RUNNER_IMAGE_C,
+  });
+  t.after(() => rmSync(work, { recursive: true, force: true }));
+  assert.equal(result.status, 0, result.stdout + result.stderr);
+  assert.match(log, new RegExp('^START ' + RUNNER_IMAGE_A + '$', 'm'));
+  assert.doesNotMatch(log, /^GIT fetch | PULL /m);
+  assert.notEqual(runDeploy('rollback', { ...local, DEPLOY_TARGETS: 'amd64,arm64' }).status, 0);
+});
 
 function runEncoderDeploy(overrides = {}) {
   return runSpacyDeploy({

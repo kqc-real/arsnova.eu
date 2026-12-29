@@ -6,6 +6,7 @@ import { createHash } from 'node:crypto';
 import { prisma } from '../db';
 import { logger } from './logger';
 import { runReplica } from './quizRuns';
+import { productionRuns } from './publisherRuntime';
 import { invalidateHostSessionToken } from './hostAuth';
 import { invalidateHostPairingForSession } from './hostPairing';
 import { publishSessionPurgeInvalidation } from './sessionPurgeInvalidation';
@@ -37,9 +38,11 @@ function audit(tx: Tx, id: string, actor: string, action: string, reason?: strin
 // The recovery worker can sweep a verified replacement while it is still offline.
 async function maintenance(tx: Tx, offline = false) {
   if (!runReplica) throw new TRPCError({ code: 'FORBIDDEN' });
-  const [state] = await tx.$queryRaw<
-    { allowed: boolean }[]
-  >`SELECT current_database()='phase0a' AND current_user='phase0a_app' AND (phase0a_ready() OR ${offline}) AS allowed`;
+  const [state] = productionRuns
+    ? await tx.$queryRaw<{ allowed: boolean }[]>`SELECT public.arsnova_publisher_ready() AS allowed`
+    : await tx.$queryRaw<
+        { allowed: boolean }[]
+      >`SELECT current_database()='phase0a' AND current_user='phase0a_app' AND (phase0a_ready() OR ${offline}) AS allowed`;
   if (!state?.allowed) throw new TRPCError({ code: 'PRECONDITION_FAILED' });
   await tx.$executeRaw`SET LOCAL arsnova.run_maintenance='on'`;
 }

@@ -1,6 +1,7 @@
 import { createHash, createHmac, randomUUID } from 'node:crypto';
 import { setTimeout as sleep } from 'node:timers/promises';
 import pg from 'pg';
+import { productionRuns, assertPublisherConnection } from './publisherRuntime';
 import {
   LEARNING_OBJECTIVE_DERIVATION_SCHEMA_VERSION,
   LearningObjectiveDerivationProgressSchema,
@@ -519,12 +520,13 @@ let queue: LearningObjectiveJobQueue | undefined;
 export function getLearningObjectiveJobQueue(): LearningObjectiveJobQueue {
   if (!queue) {
     pool = new pg.Pool({
-      connectionString: process.env['DATABASE_URL'],
+      connectionString: productionRuns?.connectionString ?? process.env['DATABASE_URL'],
+      ...(productionRuns && { onConnect: assertPublisherConnection }),
       max: 3,
       connectionTimeoutMillis: 1000,
       idleTimeoutMillis: 10_000,
       statement_timeout: 1500,
-      application_name: 'arsnova-learning-objective-jobs',
+      application_name: productionRuns?.name ?? 'arsnova-learning-objective-jobs',
     });
     pool.on('error', () => logger.warn('learning_objective_jobs:storage_unavailable'));
     queue = new LearningObjectiveJobQueue(pool);
