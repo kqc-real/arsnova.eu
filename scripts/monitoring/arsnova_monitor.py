@@ -280,6 +280,50 @@ def probe_failure_result() -> dict[str, Any]:
     }
 
 
+def retention_result(raw: str, now: int, last_sample: int) -> tuple[dict[str, Any], int]:
+    """Accept only a new, complete aggregate from retention-status.sql."""
+    def unique_fields(items):
+        data = dict(items)
+        if len(data) != len(items):
+            raise ValueError
+        return data
+
+    try:
+        sample = json.loads(raw, object_pairs_hook=unique_fields)
+        if (
+            len(raw) > 4096
+            or not isinstance(sample, dict)
+            or set(sample) != {"measuredAt", "late", "pending", "held", "invalid", "projections"}
+            or any(type(n) is not int or n < 0 for n in sample.values())
+        ):
+            raise ValueError
+        measured = sample["measuredAt"]
+        if measured <= last_sample or not 0 <= now - measured <= MAX_CONSECUTIVE_SAMPLE_GAP_SECONDS:
+            raise ValueError
+    except (ValueError, RecursionError):
+        failed = probe_failure_result()
+        failed["alerts"][0]["label"] = "Abfrage der Verlagsfristen"
+        return failed, last_sample
+
+    # A hold protects the original, never the projection. Allow one cleanup cycle.
+    alerts = [
+        {"id": "retention_" + key, "level": level, "observed": sample[key],
+         "threshold": 0, "label": label}
+        for key, level, label in [
+            ("invalid", "critical", "Unbekannte Verlagsfrist"),
+            ("late", "critical", "Löschung mindestens eine Stunde überfällig"),
+            ("pending", "warning", "Ausstehende Löschung"),
+            ("projections", "warning", "Ausstehende Löschung einer Projektion"),
+        ]
+        if sample[key] > 0
+    ]
+    return {
+        "level": max((a["level"] for a in alerts), key=LEVEL_ORDER.get, default="ok"),
+        "alerts": alerts,
+        "telemetryAvailable": True,
+    }, measured
+
+
 def fetch_live_result(diagnostic_secret: str) -> dict[str, Any]:
     with concurrent.futures.ThreadPoolExecutor(max_workers=3) as executor:
         security_future = executor.submit(
@@ -576,7 +620,10 @@ def test_result() -> dict[str, Any]:
 
 def parse_args(argv: Iterable[str]) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--test-alert", action="store_true", help="Sendet einen synthetischen Alarm.")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--test-alert", action="store_true", help="Sendet einen synthetischen Alarm.")
+    mode.add_argument("--publisher-retention", action="store_true",
+                      help="Liest eine frische Fristmessung als JSON von der Standardeingabe.")
     parser.add_argument("--dry-run", action="store_true", help="Wertet aus, sendet aber keinen Webhook.")
     return parser.parse_args(list(argv))
 
@@ -601,7 +648,20 @@ def run(argv: Iterable[str]) -> int:
         validate_https_url(webhook_url, "MONITORING_WEBHOOK_URL")
     if heartbeat_url:
         validate_https_url(heartbeat_url, "MONITORING_HEARTBEAT_URL")
-    if len(diagnostic_secret) < 32:
+    if args.publisher_retention:
+        if not os.environ.get("MONITORING_INSTANCE"):
+            raise MonitorError("Für die Fristprüfung fehlt MONITORING_INSTANCE.")
+        state_file = state_file.with_name(f"publisher-retention-{instance}.json")
+        # No database credentials and no diagnostic calls in this mode.
+        try:
+            raw = sys.stdin.read(4097)
+        except (OSError, UnicodeError):
+            raw = ""
+        if args.dry_run:
+            result, _ = retention_result(raw, int(time.time()), 0)
+            print(json.dumps(result, ensure_ascii=False))
+            return 0 if result["telemetryAvailable"] else 1
+    elif len(diagnostic_secret) < 32:
         raise MonitorError("ADMIN_DIAGNOSTIC_SECRET fehlt oder ist kürzer als 32 Zeichen.")
 
     if args.test_alert:
@@ -622,13 +682,21 @@ def run(argv: Iterable[str]) -> int:
         except BlockingIOError as error:
             raise MonitorError("Ein anderer Monitoring-Lauf ist noch aktiv.") from error
 
-        try:
-            result = fetch_live_result(diagnostic_secret)
-        except MonitorError as error:
-            print(f"Monitoring-Abfrage fehlgeschlagen: {error}", file=sys.stderr)
-            result = probe_failure_result()
-
         state = load_state(state_file)
+        if args.publisher_retention:
+            last_sample = state.get("measuredAt", 0)
+            if type(last_sample) is not int or last_sample < 0:
+                raise MonitorError("Ungültige Messzeit im Zustand der Fristprüfung.")
+            result, measured = retention_result(raw, int(time.time()), last_sample)
+            observed_at = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+            state["measuredAt"] = measured
+        else:
+            try:
+                result = fetch_live_result(diagnostic_secret)
+            except MonitorError as error:
+                print(f"Monitoring-Abfrage fehlgeschlagen: {error}", file=sys.stderr)
+                result = probe_failure_result()
+
         event, next_state, notification = notification_decision(
             state,
             result,

@@ -441,6 +441,26 @@ Probe-Ausfall darf sie nicht als behoben melden. Ein fehlgeschlagener
 Webhook-Lauf schreibt den neuen Alarmzustand nicht fest und versucht die
 Zustellung beim nächsten Minutenlauf erneut.
 
+### Verlagsfristen
+
+Der optionale Aufruf `--publisher-retention` wertet eine einzelne frische Ausgabe von [retention-status.sql](../../scripts/phase-0b/retention-status.sql) auf der Standardeingabe aus. Der bestehende W3.7-Timer bleibt unverändert. Kein automatischer Start durch Compose, Deployment oder Aktivierung eines Verlagsprofils. Der Monitor benötigt für diesen Aufruf keine Datenbankzugänge und kein Diagnose-Secret. Für einen isolierten Probelauf mit einem bereits eingerichteten, rein lesenden lokalen PostgreSQL-Dienst aus dem Repository ausführen.
+
+```bash
+set -o pipefail
+PGSERVICE=publisher_readonly PGCONNECT_TIMEOUT=5 \
+  PGOPTIONS='-c default_transaction_read_only=on -c statement_timeout=10000' \
+  psql -X -w -qAt -v ON_ERROR_STOP=1 -f scripts/phase-0b/retention-status.sql |
+  MONITORING_INSTANCE=verlag-test python3 scripts/monitoring/arsnova_monitor.py --publisher-retention --dry-run
+```
+
+Der Probelauf gibt den aktuellen Befund ohne Versand und ohne Änderung der Zustandsdatei aus. Bei fehlender Messung ist sein Rückgabewert 1. Bei gültigen Daten das Feld `level` prüfen. Ausschließlich die aggregierte Ausgabe mit Messzeit übergeben. Vollständige Sicht und Leserecht auf die benötigten Spalten sowie Ausführungsrecht auf die Zeitfunktion separat bestätigen. Die Abfrage verweigert bei aktiver Zeilenfilterung eine Erfolgsmeldung. Weder die eingeschränkte App-Rolle noch einen administrativen Zugang als Ersatz verwenden.
+
+Vor einem Einsatz einen eigenen minütlichen Auftrag je Instanz mit begrenzter Laufzeit und extern überwachtem Ausbleiben einrichten. Ein Fehlschlag des Lesers muss den Monitor mit leerer Eingabe erreichen. Getrennte Kennung `MONITORING_INSTANCE`, geschützten Webhook und eigenen Heartbeat verwenden. Die Sicherheitsüberwachung unverändert weiterbetreiben. Ohne `--dry-run` gelten die Zustellregeln oben. Der Zustand liegt je Kennung unter `/var/lib/arsnova-monitoring/publisher-retention-<Kennung>.json`.
+
+- Messzeit in UTC als Unix-Sekunden. Uhren synchronisieren. Bei fehlenden Feldern, ungültigen Werten, Zukunftszeit, mehr als 150 Sekunden Alter oder wiederholter beziehungsweise rückläufiger Messzeit sofort `monitor_probe_failed` untersuchen. Bestehende Fristalarme bleiben aktiv.
+- `retention_invalid` und `retention_late` sind sofort kritisch. Fristregel beziehungsweise eine Überschreitung um mindestens eine Stunde prüfen. Bei `retention_pending` und `retention_projections` nach zwei aufeinanderfolgenden Messungen die Bereinigung und den Ersatzdienst kontrollieren. Ein Hold allein ist kein Rückstand. Projektionen auch bei Hold prüfen.
+- Vor der Freigabe den tatsächlichen Empfang, die Wiederholung bei Zustellfehler, die Entwarnung nach zwei gesunden Proben und den Ausfall des Auftrags separat belegen. Bei Rücknahme laufende Fristen weiter überwachen. Den Auftrag erst nach belegter Übernahme oder Wegfall aller Fristen abschalten.
+
 ## Log-Minimierung und Aufbewahrung
 
 `rate_limit_429` protokolliert bewusst keine Client-IP und keine Redis-Keys,
