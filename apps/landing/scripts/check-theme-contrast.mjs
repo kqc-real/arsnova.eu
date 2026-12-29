@@ -441,9 +441,11 @@ async function checkDomPairs(page, mode) {
 }
 
 function parseAlpha(color) {
-  const m = String(color)
-    .trim()
-    .match(/^rgba?\(\s*[\d.]+\s*,\s*[\d.]+\s*,\s*[\d.]+(?:\s*,\s*([\d.]+))?\s*\)$/i);
+  // Chromium serializes Tailwind 4 color-mix() opacity utilities as oklab().
+  const value = String(color).trim();
+  const oklab = value.match(/^oklab\([^/()]+\/\s*(\d*\.?\d+)\)$/i);
+  if (oklab) return Number(oklab[1]);
+  const m = value.match(/^rgba?\(\s*[\d.]+\s*,\s*[\d.]+\s*,\s*[\d.]+(?:\s*,\s*([\d.]+))?\s*\)$/i);
   if (!m) return null;
   return m[1] == null ? 1 : Number(m[1]);
 }

@@ -28,6 +28,7 @@
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.9",
+    "@tailwindcss/postcss": "^4.3.5",
     "astro": "^7.4.7",
     "autoprefixer": "^10.5.4",
     "tailwindcss": "^4.3.5",
