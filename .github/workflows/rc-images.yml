@@ -8,10 +8,10 @@ on:
         description: Manueller CI-Lauf für den bestätigten Commit
         required: true
       attempt:
-        description: Vollständiger Build- und Scan-Versuch
+        description: Erster Versuch eines frischen CI-Laufs ohne Produktionslast
         required: true
       codeql_run:
-        description: Erfolgreicher CodeQL-Lauf
+        description: Manueller CodeQL-Lauf auf demselben Paketbranch
         required: true
 permissions:
   contents: read
@@ -21,6 +21,10 @@ permissions:
 jobs:
   images:
     if: github.ref == 'refs/heads/main' && github.repository == 'kqc-real/arsnova.eu'
+    environment: phase-0b-rc
+    concurrency:
+      group: phase-0b-rc-images
+      cancel-in-progress: false
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     env:
@@ -35,6 +39,7 @@ jobs:
       - name: PR-Kopf und beide nativen CI-Builds prüfen
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_APPROVAL_TOKEN: ${{ secrets.PHASE_0B_VARIABLES_READ }}
         run: node scripts/ci/check-rc-images.mjs
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
@@ -68,9 +73,11 @@ jobs:
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_APPROVAL_TOKEN: ${{ secrets.PHASE_0B_VARIABLES_READ }}
         run: |
           set -euo pipefail
           repo=ghcr.io/kqc-real/arsnova.eu
+          : > "$RUNNER_TEMP/rc-report"
           for arch in arm64 amd64; do
             for part in app spacy encoder; do
               tag="$repo:rc-916-$REVIEWED_SHA-$CI_RUN-$CI_ATTEMPT-$arch-$part"
