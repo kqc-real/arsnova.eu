@@ -1427,7 +1427,8 @@ test('lokale AMD64-Rücknahme ohne Git- oder Registry-Zugriff', (t) => {
   t.after(() => rmSync(work, { recursive: true, force: true }));
   assert.equal(result.status, 0, result.stdout + result.stderr);
   assert.match(log, new RegExp('^START ' + RUNNER_IMAGE_A + '$', 'm'));
-  assert.doesNotMatch(log, /^GIT fetch | PULL /m);
+  assert.doesNotMatch(log, /^GIT fetch /m);
+  assert.doesNotMatch(log, / PULL /);
   assert.notEqual(runDeploy('rollback', { ...local, DEPLOY_TARGETS: 'amd64,arm64' }).status, 0);
 });
 

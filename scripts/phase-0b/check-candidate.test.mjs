@@ -1,14 +1,15 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  existsSync,
+  closeSync,
   copyFileSync,
   mkdirSync,
   symlinkSync,
   mkdtempSync,
   readFileSync,
   rmSync,
-  statSync,
+  fstatSync,
+  openSync,
   unlinkSync,
   writeFileSync,
 } from 'node:fs';
@@ -194,10 +195,17 @@ esac
     { RUNNING_IMAGE: image('b') },
   ])
     run('prepare', { ...current, ...bad }, 1);
-  assert.equal(existsSync(current.AMD64_PLAN_PATH), false);
+  assert.throws(() => readFileSync(current.AMD64_PLAN_PATH), { code: 'ENOENT' });
   const pin = run('prepare', current, 0);
   assert.match(pin, /^[a-f0-9]{64}$/);
-  assert.equal(statSync(current.AMD64_PLAN_PATH).mode & 0o777, 0o400);
+  const fd = openSync(current.AMD64_PLAN_PATH, 'r');
+  let approvedPlan;
+  try {
+    assert.equal(fstatSync(fd).mode & 0o777, 0o400);
+    approvedPlan = readFileSync(fd, 'utf8');
+  } finally {
+    closeSync(fd);
+  }
   run('prepare', current, 1);
   const update = { ...current, APPROVED_PLAN_SHA256: pin };
   run('update', update, 0);
@@ -263,10 +271,10 @@ esac
   ]) {
     writeFileSync(gh, stub);
     run('update', update, 1);
-    assert.ok(existsSync(marker));
+    assert.match(readFileSync(marker, 'utf8'), /^hit$/m);
     unlinkSync(marker);
     run('rollback', rollback, 0);
-    assert.equal(existsSync(marker), false);
+    assert.throws(() => readFileSync(marker), { code: 'ENOENT' });
   }
   for (const bad of [
     { DEPLOY_TARGETS: '' },
@@ -290,10 +298,7 @@ esac
     run('rollback', { ...rollback, ...bad }, 1);
   run('rollback', update, 1);
   const changed = join(dir, 'changed.json');
-  writeFileSync(
-    changed,
-    readFileSync(current.AMD64_PLAN_PATH, 'utf8').replace(image('a'), image('c')),
-  );
+  writeFileSync(changed, approvedPlan.replace(image('a'), image('c')));
   run('rollback', { ...rollback, AMD64_PLAN_PATH: changed, DEPLOY_IMAGE: image('c') }, 1);
 });
 function exerciseJob(t, { first = false, base = null, fail }) {
@@ -504,11 +509,11 @@ printf 'IMAGE=%s\\nSHA=%s\\nSPACY_IMAGE=%s\\nENCODER_IMAGE=%s\\n' "$DEPLOY_IMAGE
     { DEPLOY_SMOKE_URL: 'https://arsnova.eu' },
   ])
     assert.equal(exec('prepare', extra).status, 2);
-  assert.equal(existsSync(log), false);
+  assert.throws(() => readFileSync(log), { code: 'ENOENT' });
   if (first) {
     assert.notEqual(exec('prepare').status, 0);
     assert.equal(readFileSync(state, 'utf8'), legacyState);
-    assert.equal(existsSync(log), false);
+    assert.throws(() => readFileSync(log), { code: 'ENOENT' });
     writeFileSync(baseline, JSON.stringify({ ...snapshot, arm64: { ...snapshot.arm64, run: 99 } }));
     assert.notEqual(exec('prepare-first').status, 0);
     writeFileSync(baseline, JSON.stringify(snapshot));
