@@ -22,6 +22,7 @@ import {
   setHostToken as storeHostToken,
 } from './host-session-token';
 import { getParticipantCapability, participantStorage } from './participant-session-access';
+import { discardCopiedLessonAccess } from './lesson-tab-access';
 import { getTrpcWsUrl } from './ws-urls';
 
 const isBrowser = globalThis.window !== undefined;
@@ -263,6 +264,10 @@ function createWsConnectionParams(): Record<string, string> | null {
 }
 
 if (isBrowser) {
+  // Vor dem ersten WebSocket-Binding, das bereits beim Modulimport den
+  // Host-Token zwischenspeichert. Beim Angular-Bootstrap wäre es zu spät.
+  const [navigation] = window.performance.getEntriesByType?.('navigation') ?? [];
+  discardCopiedLessonAccess((navigation as PerformanceNavigationTiming | undefined)?.type);
   adminToken = globalThis.window.sessionStorage.getItem(ADMIN_TOKEN_STORAGE_KEY);
 }
 

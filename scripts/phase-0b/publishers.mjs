@@ -193,6 +193,8 @@ const observeWordCloud =
 
 function profileFor(key) {
   const a = key === 'a';
+  const languages = (process.env.PUBLISHER_UI_PAIR ?? 'de,fr').split(',');
+  assert.equal(languages.length, 2);
   return PublisherProfileSchema.parse({
     schemaVersion: 1,
     version: 1,
@@ -202,7 +204,7 @@ function profileFor(key) {
       logoKey: key,
       primaryColor: a ? '#2255aa' : '#117744',
     },
-    locales: [a ? 'de' : 'fr'],
+    locales: [languages[a ? 0 : 1]],
     creation: 'EDITORIAL',
     modes: ['LIVE'],
     startProtection: a ? 'PASSWORD' : 'OPEN',
@@ -385,6 +387,9 @@ async function startPublisher(
     if (runs) env.PHASE0A_REPLICA = String(i + 1);
     if (runs || i) options.push('--entrypoint', 'node');
     const replicaEnv = { ...env };
+    // Für die Ergebnisprobe App 1 mit dem regulären Scheduler betreiben.
+    // Auf einem gesperrten Ersatzcluster nur die Fristen prüfen.
+    if (observe && !snapshot && i === 0) replicaEnv.SESSION_CLEANUP_SCHEDULER_ENABLED = 'true';
     let ip;
     let origin;
     const launch = async (target) => {
@@ -463,6 +468,12 @@ async function startPublisher(
       origin,
       url: origin + '/trpc',
       ws: origin.replace(/^http/, 'ws') + '/trpc-ws',
+      cleanupCycles() {
+        assert.ok(results);
+        return docker(['logs', name])
+          .split('\n')
+          .filter((line) => line.startsWith('Durchlaufbereinigung ausgeführt')).length;
+      },
       cacheCalls() {
         assert.ok(observe);
         return docker(['logs', name])
@@ -508,14 +519,24 @@ async function startPublisher(
     const relay = await fetch(urls[2] + '/yjs-ws/');
     assert.equal(relay.status, 200);
     assert.equal(await relay.text(), 'okay');
-    const replicas = await Promise.all(
-      Array.from({ length: 8 }, async () => {
-        const health = await fetch(urls[2] + '/trpc/health.check');
-        assert.ok(health.ok);
-        return health.headers.get('x-lab-upstream');
-      }),
-    );
-    assert.equal(new Set(replicas).size, 2, 'Nginx must reach both apps');
+    const probe = async (url) => {
+      const health = await fetch(url + '/trpc/health.check');
+      assert.ok(health.ok);
+      const upstream = health.headers.get('x-lab-upstream');
+      await health.arrayBuffer();
+      assert.ok(upstream);
+      return upstream;
+    };
+    const expected = new Set(await Promise.all(urls.slice(0, 2).map(probe)));
+    assert.equal(expected.size, 2);
+    // Beim Start kann die DNS-Auflösung der zweiten App noch ausstehen.
+    const replicas = new Set();
+    for (let i = 0; i < 20 && replicas.size < 2; i++) {
+      if (i) await sleep(500);
+      for (const upstream of await Promise.all(Array.from({ length: 8 }, () => probe(urls[2]))))
+        replicas.add(upstream);
+    }
+    assert.deepEqual(replicas, expected, 'Nginx must reach both apps');
   }
   function operate(operation, expectError = false) {
     const value = docker(

@@ -5,6 +5,7 @@ import { AxeBuilder } from '@axe-core/playwright';
 import { Doc, encodeStateAsUpdate } from 'yjs';
 import { chromium } from 'playwright';
 import { QuizExportV2Schema, PublisherWorkspaceExportSchema } from '@arsnova/shared-types';
+import { message, assertLanguage } from './publisher-language.mjs';
 import { withPublishers } from '../../../scripts/phase-0b/publishers.mjs';
 
 const fixture = QuizExportV2Schema.parse(
@@ -209,6 +210,11 @@ async function exercise(browser, instance) {
     );
     assert.ok((await brand.innerText()).includes(profile.branding.name));
     await ensureFocus(page, 'app-publisher-library h1');
+    assert.equal(page.url(), listUrl);
+    await assertLanguage(page, locale);
+    await library
+      .getByRole('heading', { name: message(locale, 'publisher.drafts'), exact: true })
+      .waitFor();
     await checkPage(page, locale + ' Liste');
     const mapped = structuredClone(fixture);
     const alias = profile.integrations.importFields.name;
@@ -412,6 +418,7 @@ async function exercise(browser, instance) {
     await ensureFocus(page, '.quiz-edit h1');
     console.log('OK ·', locale, 'Revisionskonflikt, Fokus und bewusstes Neuladen');
     await page.locator('.quiz-edit__bottom-actions button').last().press('Enter');
+    await page.locator('.quiz-preview').waitFor();
     await edit.press('Enter');
     const pendingText = 'Nur in der Vorschau geändert';
     await questionText.fill(pendingText);

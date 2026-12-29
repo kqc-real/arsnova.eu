@@ -48,21 +48,28 @@ export async function reconcile(instance, restored, checkUnavailable, beforeActi
     .join(' UNION ALL ');
   const expected = instance.sql(manifest);
   assert.notEqual(restored.sql(manifest), expected);
-  restored.loadBackup(instance.backup());
-  await checkUnavailable();
-  assert.equal(instance.sql(manifest), expected);
-  assert.equal(restored.sql(manifest), expected);
   const checks = expected
     .split('\n')
     .map((line) => line.split('|'))
     .map(([name, value]) => `('${name}','${value}')`)
     .join(',');
   assert.match(checks, /^[A-Za-z0-9(),' ]+$/);
-  beforeActivation();
-  const activated = restored.sql(`BEGIN;
+  const activate = () =>
+    restored.sql(`BEGIN;
  LOCK TABLE ${tables.map((t) => '"' + t + '"').join(',')} IN SHARE ROW EXCLUSIVE MODE;
  UPDATE "QuizRunControl" SET "clusterIdentity"=(SELECT system_identifier::text FROM pg_control_system())
  WHERE id=1 AND NOT phase0a_ready() AND NOT EXISTS ((${manifest}) EXCEPT (VALUES ${checks})) RETURNING 1;
  COMMIT;`);
-  assert.equal(activated, '1');
+  // Mit der alten Sicherung muss die echte Freigabe an derselben
+  // Transaktionsbedingung scheitern, auch bei erreichbarer Datenbank.
+  assert.equal(activate(), '');
+  assert.equal(restored.sql('SELECT phase0a_ready()'), 'f');
+  await checkUnavailable();
+  restored.loadBackup(instance.backup());
+  await checkUnavailable();
+  assert.equal(instance.sql(manifest), expected);
+  assert.equal(restored.sql(manifest), expected);
+  beforeActivation();
+  assert.equal(instance.sql(manifest), expected);
+  assert.equal(activate(), '1');
 }

@@ -70,7 +70,8 @@ function absent(instance, room) {
   );
 }
 async function eventually(check) {
-  for (let n = 0; n < 40; n++) {
+  // Ein reguläres Minutenintervall plus Spielraum für die Datenbankarbeit.
+  for (let n = 0; n < 180; n++) {
     if (check()) return;
     await delay(500);
   }
@@ -892,7 +893,8 @@ async function controls(ctx) {
   await eventually(() => !record(restored, partial.A));
   const deletes = () => restored.sql(`SELECT count(*) FROM "QuizRunAudit" WHERE action='DELETED'`);
   const after = deletes();
-  await delay(5500);
+  const cycles = restored.apps[1].cleanupCycles();
+  await eventually(() => restored.apps[1].cleanupCycles() > cycles);
   assert.equal(deletes(), after);
   await protect(partial.A, 'RELEASE_HOLD', 1);
   await eventually(() => !record(instance, partial.A));
@@ -962,6 +964,19 @@ async function outage(ctx) {
   for (const { A } of all) assert.equal((await read(A)).origin, 'PUBLISHER');
   clock(instance, normal.A, '23 hours 59 minutes 59.999 seconds');
   instance.apps[0].stop();
+  const standby = instance.apps[1];
+  const cycles = standby.cleanupCycles();
+  // Unabhängiger Beleg direkt aus der Löschtransaktion, nur im Wegwerfcluster.
+  instance.sql(`CREATE TABLE lab_removals (run text PRIMARY KEY, worker text, elapsed interval);
+    GRANT INSERT ON lab_removals TO phase0a_app;
+    CREATE FUNCTION lab_observe_purge() RETURNS trigger LANGUAGE plpgsql AS $$
+    BEGIN
+      INSERT INTO lab_removals VALUES (NEW.id, current_setting('application_name'), arsnova_result_now() - NEW."endedAt");
+      RETURN NEW;
+    END $$;
+    CREATE TRIGGER lab_purge AFTER UPDATE OF "awardState" ON "QuizRun"
+    FOR EACH ROW WHEN (OLD."awardState" IS DISTINCT FROM NEW."awardState" AND NEW."awardState"='PURGED')
+    EXECUTE FUNCTION lab_observe_purge();`);
   if (instance.balanced) {
     const { person, player } = normal;
     const resumed = await classroom(instance.apps[1]).session.join.mutate({
@@ -1002,6 +1017,21 @@ async function outage(ctx) {
       absent(instance, data.A);
     } else assert.equal(record(instance, data.A).votes, 1);
   }
+  await eventually(() => standby.cleanupCycles() > cycles);
+  for (const { A } of [normal, automatic]) {
+    assert.equal(
+      instance.sql(`SELECT count(*) FROM lab_removals
+      WHERE run='${A.quizRunId}' AND worker='arsnova-run-v1:2'
+      AND elapsed >= interval '24 hours' AND elapsed < interval '25 hours'`),
+      '1',
+    );
+  }
+  for (const { A } of [held, automaticHeld]) {
+    assert.equal(instance.sql(`SELECT count(*) FROM lab_removals WHERE run='${A.quizRunId}'`), '0');
+  }
+  console.log(
+    'OK regulärer Minutentakt, App 2 hat beide Löschungen vor 25 h verbucht, beide Holds erhalten',
+  );
   clock(instance, automaticHeld.A, '25 hours 1 minute');
   instance.assertEmptyResultCache(normal.A.sessionId);
   assert.equal(record(instance, automatic.A).end, end);

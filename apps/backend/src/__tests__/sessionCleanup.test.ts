@@ -81,7 +81,12 @@ vi.mock('../lib/productFeedbackCleanup', () => ({
   cleanupProductFeedbackInviteJobs: vi.fn(async () => 0),
 }));
 
+vi.mock('../lib/quizRunRetention', () => ({ cleanupQuizRuns: vi.fn() }));
+import { cleanupQuizRuns } from '../lib/quizRunRetention';
+
 import {
+  startSessionCleanupScheduler,
+  stopSessionCleanupScheduler,
   cleanupExpiredAdminAuditLogs,
   cleanupExpiredFinishedSessions,
   cleanupExpiredSessionFeedback,
@@ -105,6 +110,38 @@ describe('sessionCleanup', () => {
     prismaMock.$executeRaw.mockResolvedValue(2);
     prismaMock.productFeedbackInviteJob.deleteMany.mockResolvedValue({ count: 0 });
     prismaMock.quiz.deleteMany.mockResolvedValue({ count: 0 });
+  });
+
+  it('übernimmt nur Fristen, überlappt keinen Lauf und setzt nach Fehlern fort', async () => {
+    vi.useFakeTimers();
+    let fail!: (error: Error) => void;
+    const waiting = new Promise<number>((_, reject) => {
+      fail = reject;
+    });
+    prismaMock.$queryRaw.mockRejectedValueOnce(new Error('offline')).mockResolvedValue([]);
+    vi.mocked(cleanupQuizRuns).mockReturnValueOnce(waiting).mockResolvedValue(2);
+    try {
+      startSessionCleanupScheduler('runs');
+      startSessionCleanupScheduler('runs');
+      await vi.advanceTimersByTimeAsync(60_000);
+      expect(cleanupQuizRuns).toHaveBeenCalledTimes(1);
+      expect(loggerMocks.warn).toHaveBeenCalledWith('Automatisches Sessionende fehlgeschlagen');
+      fail(new Error('unavailable'));
+      await vi.advanceTimersByTimeAsync(60_000);
+      expect(loggerMocks.warn).toHaveBeenCalledWith('Durchlaufbereinigung pausiert');
+      expect(cleanupQuizRuns).toHaveBeenCalledTimes(2);
+      expect(loggerMocks.info).toHaveBeenCalledWith('Durchlaufbereinigung ausgeführt', {
+        removed: 2,
+      });
+      expect(prismaMock.bonusToken.deleteMany).not.toHaveBeenCalled();
+      expect(prismaMock.sessionFeedback.deleteMany).not.toHaveBeenCalled();
+      stopSessionCleanupScheduler();
+      await vi.advanceTimersByTimeAsync(60_000);
+      expect(cleanupQuizRuns).toHaveBeenCalledTimes(2);
+    } finally {
+      stopSessionCleanupScheduler();
+      vi.useRealTimers();
+    }
   });
 
   it('inkrementiert den completedSessionsCounter fuer automatisch beendete verwaiste Sessions', async () => {

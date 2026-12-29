@@ -109,6 +109,26 @@ describe('trpc.client host transport', () => {
     globalThis.window.history.replaceState({}, '', '/');
   });
 
+  it('entfernt kopierte Zugänge vor dem ersten Lesen für das WebSocket-Binding', async () => {
+    const reads: (string | null)[] = [];
+    const key = 'arsnova-host-token:ABC123';
+    getHostTokenMock.mockImplementation((code: string) => {
+      const current = sessionStorage.getItem('arsnova-host-token:' + code);
+      reads.push(current);
+      return current;
+    });
+    try {
+      await loadClientModule('/de/session/ABC123/host', () => {
+        sessionStorage.setItem('arsnova-host-browser-capability-ABC123', 'tab');
+        sessionStorage.setItem(key, 'copy');
+      });
+      expect(reads.length).toBeGreaterThan(0);
+      expect(reads.every((value) => value === null)).toBe(true);
+    } finally {
+      getHostTokenMock.mockReset();
+    }
+  });
+
   it('initialisiert ohne WebSocket die HTTP-Funktionen für Startseite und Gerätehilfe', async () => {
     vi.stubGlobal('WebSocket', undefined);
     try {

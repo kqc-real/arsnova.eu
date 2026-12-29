@@ -347,6 +347,14 @@ async function independence(a, b, first, second, source) {
     await verify(a);
     a.checkSchema();
   }
+  // Kein laufender Schreibverkehr auf der Vergleichsquelle. B läuft weiter.
+  const ownerSession = (await a.apps[0].api().login.mutate(first.login)).token;
+  const operator = (await classroom(a.apps[0]).admin.login.mutate({ secret: a.adminSecret })).token;
+  const openAttempt = request(
+    await a.apps[1].api().previewLaunch.mutate({ slug: first.slug, secret: password }),
+  );
+  for (const app of a.apps) app.stop();
+  assert.equal(a.sql(`SELECT count(*) FROM pg_stat_activity WHERE usename='phase0a_app'`), '0');
   const recovered = await a.restoreRuns(before);
   const unavailable = async () => {
     for (const app of recovered.apps) {
@@ -360,6 +368,38 @@ async function independence(a, b, first, second, source) {
   await pulse('Ersatzcluster gesperrt');
   await reconcile(a, recovered, unavailable, () => assert.equal(readEnd(recovered), original));
   await verify(recovered);
+  const runsBefore = recovered.sql('SELECT count(*) FROM "QuizRun"');
+  for (const app of recovered.apps) {
+    const client = classroom(app);
+    await reject(app.api(ownerSession).whoami.query(), 'UNAUTHORIZED');
+    await reject(
+      app.client(null, { 'x-admin-token': operator }).admin.whoami.query(),
+      'UNAUTHORIZED',
+    );
+    await reject(client.admin.login.mutate({ secret: a.adminSecret }), 'UNAUTHORIZED');
+    await reject(client.instance.unlockCreates.mutate({ secret: a.gate }), 'UNAUTHORIZED');
+    await reject(app.api().startProtectedSession.mutate(openAttempt), 'UNAUTHORIZED');
+    const fresh = (await client.admin.login.mutate({ secret: recovered.adminSecret })).token;
+    assert.equal(
+      (await app.client(null, { 'x-admin-token': fresh }).admin.whoami.query()).authenticated,
+      true,
+    );
+    assert.ok((await client.instance.unlockCreates.mutate({ secret: recovered.gate })).token);
+    const current = (await app.api().login.mutate(first.login)).token;
+    assert.equal((await app.api(current).whoami.query()).profileVersion, 1);
+  }
+  assert.equal(recovered.sql('SELECT count(*) FROM "QuizRun"'), runsBefore);
+  const newView = await recovered.apps[0]
+    .api()
+    .previewLaunch.mutate({ slug: first.slug, secret: password });
+  const replacement = await recovered.apps[1].api().startProtectedSession.mutate(request(newView));
+  assert.equal(
+    recovered.sql(`SELECT count(*) FROM "QuizRun" WHERE id='${replacement.quizRunId}'`),
+    '1',
+  );
+  console.log(
+    'OK Freigabe mit Altdaten abgewiesen, Schlüsselwechsel, Anmeldungen und neuer Start auf Ersatzcluster',
+  );
   await pulse('Wiederanlauf');
   await finish(classroom(b.apps[1], live.hostToken), live);
   assert.equal(

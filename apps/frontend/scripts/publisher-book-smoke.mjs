@@ -6,6 +6,7 @@ import { AxeBuilder } from '@axe-core/playwright';
 import { chromium } from 'playwright';
 import sharp from 'sharp';
 import jsQR from 'jsqr';
+import { message, assertLanguage } from './publisher-language.mjs';
 import { withPublishers } from '../../../scripts/phase-0b/publishers.mjs';
 
 const fixture = JSON.parse(
@@ -68,21 +69,8 @@ async function contextFor(browser, instance, index = 0) {
   return context;
 }
 
-const bookMessages = {
-  de: {
-    ready: 'Der Buchlink ist freigegeben. Der Unterrichtsstart ist noch nicht verfügbar.',
-    blocked: 'Dieser Buchlink ist nicht verfügbar.',
-    invalid: 'Prüfe die Fassung vor dem Veröffentlichen. Mindestens eine Frage muss aktiv sein.',
-  },
-  fr: {
-    ready: 'Le lien du livre est activé. Le lancement d’un cours n’est pas encore disponible.',
-    blocked: 'Ce lien du livre est indisponible.',
-    invalid: 'Vérifiez la version avant de la publier. Au moins une question doit être active.',
-  },
-};
-
 async function checkPrints(browser, instance, prints) {
-  const messages = bookMessages[instance.profile.locales[0]];
+  const [locale] = instance.profile.locales;
   for (const [index, app] of instance.apps.entries()) {
     const context = await contextFor(browser, instance, index);
     const page = await context.newPage();
@@ -101,9 +89,13 @@ async function checkPrints(browser, instance, prints) {
         assert.deepEqual(await app.api().getLaunchInfo.query({ slug }), expected);
         const publicView = page.locator('app-publisher-book');
         const status = publicView.getByRole('status');
-        const message = expected === null ? messages.blocked : messages.ready;
-        await status.getByText(message, { exact: true }).waitFor({ state: 'visible' });
-        assert.equal((await status.innerText()).trim(), message);
+        await assertLanguage(page, locale);
+        const expectedStatus = message(
+          locale,
+          expected === null ? 'book.unavailable' : 'book.wait',
+        );
+        await status.getByText(expectedStatus, { exact: true }).waitFor({ state: 'visible' });
+        assert.equal((await status.innerText()).trim(), expectedStatus);
         assert.equal(page.url(), address);
         assert.equal(await publicView.locator('form,a,input').count(), 0);
         const body = await page.locator('body').innerText();
@@ -250,6 +242,8 @@ async function exercise(browser, instance) {
     assert.equal(new URL(address).origin, 'https://' + profile.domain);
     await panel.locator('.copy').press('Enter');
     assert.equal(await page.evaluate(() => window.bookCopy), address);
+    assert.equal(new URL(address).pathname.split('/')[1], locale);
+    await assertLanguage(page, locale);
     const printed = await printCode(page, address);
     await checkLayout();
     console.log(
@@ -285,7 +279,10 @@ async function exercise(browser, instance) {
     const inactive = await state();
     await panel.locator('.publish').press('Enter');
     await focus(page, '[role=alert]');
-    assert.equal((await panel.getByRole('alert').innerText()).trim(), bookMessages[locale].invalid);
+    assert.equal(
+      (await panel.getByRole('alert').innerText()).trim(),
+      message(locale, 'book.checkQuestions'),
+    );
     assert.deepEqual(await state(), inactive);
     assert.deepEqual(await apps.at(-1).api().getLaunchInfo.query({ slug }), firstInfo);
     await checkLayout();
@@ -401,10 +398,26 @@ async function exercise(browser, instance) {
   const newSession = await restored.apps[0].api().login.mutate(owner.login);
   const recovered = await restored.apps.at(-1).api(newSession.token).listPublications.query(target);
   assert.deepEqual(recovered, await state());
+  const successor = restored.provision(4, 'ADMIN');
+  assert.equal(successor.workspaceId, workspaceId);
+  restored.operate({ operation: 'account', username: owner.login.username, active: false });
+  for (const app of restored.apps) {
+    await assert.rejects(
+      app.api().login.mutate(owner.login),
+      (e) => e.data?.code === 'UNAUTHORIZED',
+    );
+    await assert.rejects(
+      app.api(newSession.token).whoami.query(),
+      (e) => e.data?.code === 'UNAUTHORIZED',
+    );
+    const session = await app.api().login.mutate(successor.login);
+    assert.deepEqual(await app.api(session.token).listPublications.query(target), recovered);
+  }
+  await checkPrints(browser, restored, prints);
   console.log(
     'OK ·',
     profile.domain,
-    'drei alte QR-Drucke nach Übertragung, Vorgängersitzung ungültig, Verlauf und Kennungsreserve erhalten',
+    'drei alte QR-Drucke nach Restore und Adminwechsel, Vorgängersitzung ungültig, Verlauf und Kennungsreserve erhalten',
   );
 }
 await withPublishers(async (a, b) => {

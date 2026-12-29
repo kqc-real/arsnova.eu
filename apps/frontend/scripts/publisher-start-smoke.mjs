@@ -3,6 +3,7 @@ import { isDeepStrictEqual } from 'node:util';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 import { AxeBuilder } from '@axe-core/playwright';
+import { message, assertLanguage } from './publisher-language.mjs';
 import { withPublishers } from '../../../scripts/phase-0b/publishers.mjs';
 import { all, publishClassroom, classroom, request } from '../../../scripts/phase-0b/classroom.mjs';
 import { ref, reject, enter, next, join, member } from '../../../scripts/phase-0a/run-helpers.mjs';
@@ -51,6 +52,13 @@ async function layout(page) {
 }
 async function historySelection(browser, instance, book) {
   const [a, b] = instance.apps;
+  const sample = {
+    de: ['Ergebnis', 'üben', 'hilfreich'],
+    en: ['result', 'discuss', 'helpful'],
+    fr: ['résultat', 'discuter', 'utile'],
+    es: ['resultado', 'discutir', 'útil'],
+    it: ['risultato', 'discutere', 'utile'],
+  }[instance.profile.locales[0]];
   const view = await book.preview();
   const room = await book.start(
     request(view, { selection: [view.questions[2].id, view.questions[3].id] }),
@@ -67,7 +75,7 @@ async function historySelection(browser, instance, book) {
     questionId: question.id,
     participantId: user.participantId,
     round: 1,
-    freeText: 'Ergebnis, üben, hilfreich',
+    freeText: sample.join(', '),
   });
   await host.session.revealResults.mutate(ref(room));
   await host.session.setFreetextWordCloudWordSelection.mutate({
@@ -94,14 +102,16 @@ async function historySelection(browser, instance, book) {
         ({ code, token }) => sessionStorage.setItem('arsnova-host-token:' + code, token),
         { code: room.code, token: room.hostToken },
       );
-      await tab.goto(app.origin + '/de/session/' + room.code + '/present');
+      await tab.goto(
+        app.origin + '/' + instance.profile.locales[0] + '/session/' + room.code + '/present',
+      );
       await tab.getByTestId('presenter-quiz-history-previous').click();
       await tab.getByTestId('presenter-quiz-history-status').waitFor({ state: 'attached' });
       const words = tab.locator('app-word-cloud .word-cloud__word:visible');
-      await words.filter({ hasText: /^\s*üben\s*$/i }).waitFor();
+      await words.filter({ hasText: sample[1] }).first().waitFor();
       assert.deepEqual(
         (await words.allInnerTexts()).map((word) => word.trim().toLowerCase()),
-        ['üben'],
+        [sample[1]],
       );
     } finally {
       await context.close();
@@ -134,7 +144,7 @@ async function run(browser, instance) {
     await tasks.first().waitFor();
     await focused(page);
   }
-  for (const language of book.secret ? ['en', 'es', 'it', locale] : [locale]) {
+  for (const language of book.secret && locale === 'de' ? ['en', 'es', 'it', locale] : [locale]) {
     await page.goto(first.origin + path.replace('/' + locale + '/', '/' + language + '/'));
     await preview.waitFor();
     assert.equal(await tasks.count(), 0);
@@ -142,12 +152,14 @@ async function run(browser, instance) {
     if (book.secret && language === locale) {
       await password.fill('ungültiger versuch');
       await preview.press('Enter');
-      await page.getByText(/Prüfe deinen Zugang/).waitFor();
+      await page.getByText(message(locale, 'lesson.denied')).waitFor();
       await focused(page);
       assert.equal(await tasks.count(), 0);
     }
     await show();
     assert.equal(await tasks.count(), 4);
+    await assertLanguage(page, language);
+    assert.equal((await start.innerText()).trim(), message(language, 'lesson.start'));
     await layout(page);
     console.log('OK', language, 'Tastatur, Fokus, axe und Reflow');
   }
@@ -184,7 +196,7 @@ async function run(browser, instance) {
   assert.equal(sent, 0);
   assert.equal(await tasks.count(), 4);
   assert.equal(await bookRoot.locator('mat-checkbox input:checked').count(), 3);
-  if (book.secret) assert.match(await notice.innerText(), /Speicherplatz/);
+  assert.ok((await notice.innerText()).includes(message(locale, 'lesson.storage')));
   // Kein Serverkontakt vor dem Reload. Erst die Wiederholung sieht den Konflikt.
   await page.route(launched, (route) => route.abort(), { times: 1 });
   await start.press('Enter');
@@ -249,15 +261,10 @@ async function run(browser, instance) {
     assert.equal(confirmed.quizRunId, confirmedRun);
     await focused(page);
     const feedback = await notice.innerText();
-    assert.match(
-      feedback,
-      book.secret ? /Die Klasse wurde gestartet.*Speicherplatz/s : /La classe a démarré.*espace/s,
-    );
-    assert.doesNotMatch(feedback, /unbestätigt|non confirmé/);
-    assert.equal(
-      (await start.innerText()).trim(),
-      book.secret ? 'Klasse fortsetzen' : 'Reprendre la classe',
-    );
+    assert.ok(feedback.includes(message(locale, 'lesson.started')));
+    assert.ok(feedback.includes(message(locale, 'lesson.accessStorage')));
+    assert.ok(!feedback.includes(message(locale, 'lesson.uncertain')));
+    assert.equal((await start.innerText()).trim(), message(locale, 'lesson.continue'));
     assert.equal(book.count(), 1);
   }
   const received = page.waitForResponse(launched);
@@ -278,7 +285,7 @@ async function run(browser, instance) {
   if (fixed) {
     await page
       .locator('.session-lobby__hero-card p')
-      .filter({ hasText: 'Le style de présentation' })
+      .filter({ hasText: message(locale, 'lesson.locked') })
       .waitFor();
     await page.setViewportSize({ width: 1200, height: 820 });
     const closeJoin = page.locator('.session-host__join-viewport-overlay__close');
@@ -401,6 +408,7 @@ async function run(browser, instance) {
   await tab.locator('.session-host__exit-anchor-button--finish-evaluation').press('Enter');
   const label = tab.locator('.session-host__finished-sub');
   await label.waitFor();
+  await assertLanguage(tab, locale);
   if (download) {
     const csv = readFileSync(await (await download).path(), 'utf8');
     assert.ok(
@@ -409,9 +417,9 @@ async function run(browser, instance) {
         csv.includes(instance.profile.branding.name),
     );
     assert.equal(await tab.locator('.session-host__export-actions').count(), 0);
-    assert.match(await label.innerText(), /nur beim Abschluss/);
+    assert.ok((await label.innerText()).includes(message(locale, 'publisher.onlyAtEnd')));
   } else {
-    await label.getByText('Résultats disponibles').waitFor();
+    await label.getByText(message(locale, 'publisher.until')).waitFor();
     assert.match(await label.innerText(), /\d{2}:\d{2}/);
     assert.equal(await tab.locator('.session-host__export-actions').count(), 1);
   }
