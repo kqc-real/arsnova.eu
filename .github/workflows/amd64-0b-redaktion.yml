@@ -1,0 +1,51 @@
+name: 0b · Redaktion auf arsnova.click prüfen
+on:
+  push:
+    branches: [ops/amd64-0b-redaktion-916]
+    paths:
+      - .github/workflows/amd64-0b-redaktion.yml
+      - scripts/ci/amd64-0b-redaktion*.mjs
+
+permissions:
+  contents: read
+
+jobs:
+  redaktion:
+    name: AMD64 · Testarbeitsbereich, Browser und sieben Einzelrechte
+    if: github.repository == 'kqc-real/arsnova.eu' && github.actor == github.repository_owner && vars.DEPLOY_TARGETS == 'amd64'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    environment:
+      name: production-amd64
+      deployment: false
+    concurrency:
+      group: deploy-main-amd64
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: bash scripts/ci/playwright-install.sh chromium
+      - name: Getrennte Redaktionsprobe mit kontrollierter Bereinigung
+        timeout-minutes: 6
+        env:
+          HOST_KEY: ${{ vars.MOTD_HOST_KEY }}
+          HOST: ${{ secrets.DEPLOY_HOST_AMD64 }}
+          ACCOUNT: ${{ secrets.DEPLOY_USER_AMD64 }}
+          SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY_AMD64 }}
+        run: |
+          set -euo pipefail
+          [[ "$ACCOUNT" == deploy && "$HOST" =~ ^[a-zA-Z0-9.:-]+$ ]]
+          [[ "$HOST_KEY" =~ ^[A-Za-z0-9+/]{68}$ && -n "$SSH_KEY" ]]
+          umask 077
+          dir=$(mktemp -d)
+          trap 'rm -f -- "$dir/key" "$dir/hosts"; rmdir -- "$dir"' EXIT
+          printf '%s\n' "$SSH_KEY" > "$dir/key"
+          unset SSH_KEY
+          printf 'amd64-test ssh-ed25519 %s\n' "$HOST_KEY" > "$dir/hosts"
+          node scripts/ci/amd64-0b-redaktion.mjs "$dir"
