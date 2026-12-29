@@ -969,11 +969,66 @@ async function firstTrial(instance) {
   const free = await startOwn(classroom(one, null, null, gate));
   assert.ok(!free.quizRunId);
   const old = classroom(one, free.hostToken, null, gate);
+  const learner = await join(classroom(two), free.code, 'Bestandsklasse');
   await next(old, free);
   const current = () => old.session.getCurrentQuestionForHost.query(ref(free));
   const question = (await current()).questionId;
   assert.ok(question);
+  const pupil = classroom(two, null, learner.rejoinToken);
+  const q = await pupil.session.getCurrentQuestionForStudent.query(member(free, learner));
+  assert.equal(q.id, question);
+  await pupil.vote.submit.mutate({
+    sessionId: free.sessionId,
+    participantId: learner.participantId,
+    questionId: q.id,
+    answerIds: [q.answers[0].id],
+    round: 1,
+  });
+  const accounts = instance.startingProfile
+    ? ['ADMIN', 'EDITOR', 'READER'].flatMap((role, i) =>
+        ['Bestand A', 'Bestand B'].map((team, j) => ({
+          ...instance.provision(30 + i * 2 + j, role, team),
+          role,
+        })),
+      )
+    : [];
+  const verifyAccounts = async () => {
+    for (const { login, workspaceId, role } of accounts) {
+      const session = await one.api().login.mutate(login);
+      const api = two.api(session.token);
+      try {
+        const identity = await api.whoami.query();
+        assert.deepEqual(
+          identity.workspaces.map((w) => [w.workspaceId, w.role]),
+          [[workspaceId, role]],
+        );
+      } finally {
+        await api.logout.mutate();
+      }
+    }
+  };
+  await verifyAccounts();
+  const migrationCount = () =>
+    Number(
+      instance.sql(
+        'SELECT count(*) FROM _prisma_migrations WHERE finished_at IS NOT NULL AND rolled_back_at IS NULL',
+      ),
+    );
+  const before = migrationCount();
+  assert.equal(instance.sql(`SELECT to_regclass('public."PublisherQuiz"') IS NULL`), 't');
+  const snapshot = () =>
+    instance.sql(`
+    SELECT json_build_array(p.id,p.nickname,v.id,v."questionId",v."participantId",v.round,
+      (SELECT json_agg(a."answerOptionId" ORDER BY a."answerOptionId") FROM "VoteAnswer" a WHERE a."voteId"=v.id))
+    FROM "Participant" p JOIN "Vote" v ON p.id=v."participantId"
+    WHERE p."sessionId"='${free.sessionId}' AND v."sessionId"=p."sessionId"`);
+  const original = JSON.parse(snapshot());
+  assert.equal(original[0], learner.participantId);
+  assert.equal(original[3], q.id);
+  assert.deepEqual(original.at(-1), [q.answers[0].id]);
   const compare = async () => {
+    assert.equal(migrationCount(), before + 4);
+    assert.deepEqual(JSON.parse(snapshot()), original);
     assert.equal((await current()).questionId, question);
     assert.equal(
       (
@@ -986,6 +1041,7 @@ async function firstTrial(instance) {
   };
   await instance.bridge();
   await compare();
+  await verifyAccounts();
   const ctx = await prepare(instance, { firstRelease: true });
   instance.sql('UPDATE "QuizRunControl" SET enabled=true WHERE id=1');
   instance.guard(false, false, true);
@@ -1029,6 +1085,11 @@ async function firstTrial(instance) {
   await ctx.remove(live.A);
   await instance.restoreOriginal();
   await compare();
+  await verifyAccounts();
+  console.log(
+    'OK Vier additive Migrationen, Originalstimme, Teilnahme und Rechte nach lokaler Rückkehr, Konten',
+    accounts.length,
+  );
   console.log(
     instance.profile.domain,
     'OK Original → Brücke → RC → Brücke → Original, Startblockade, Bestandsklasse, Ergebnisfrist und Profil',
@@ -1234,6 +1295,14 @@ async function outage(ctx) {
   assert.ok(observed.held >= 2);
   assert.equal(observed.pending + observed.late + observed.projections + observed.invalid, 0);
   console.log('OK Fristüberwachung erkennt simulierten Rückstand und trennt Holds');
+  if (process.argv.includes('--runtime') && process.argv.includes('--outage')) {
+    const confirmation = execFileSync('python3', ['-B', 'scripts/phase-0b/retention-delivery.py'], {
+      input: JSON.stringify({ overdue, recovered: observed }),
+      encoding: 'utf8',
+      timeout: 30000,
+    });
+    console.log(confirmation.trim());
+  }
   instance.assertEmptyResultCache(normal.A.sessionId);
   assert.equal(record(instance, automatic.A).end, end);
   for (const data of [normal, automatic]) absent(instance, data.A);

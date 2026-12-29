@@ -143,8 +143,13 @@ function proxy(network, env, imageId) {
       ${servers.join('\n')}
     }`;
   const name = network + '-proxy';
+  const ingress = runtime ? network + '-ingress' : network;
+  if (runtime) {
+    docker(['network', 'create', ingress]);
+    networks.push(ingress);
+  }
   start(
-    network,
+    ingress,
     name,
     ports.flatMap((port) => ['--publish', '127.0.0.1::' + port]),
     { LAB_CONFIG: conf },
@@ -155,6 +160,7 @@ function proxy(network, env, imageId) {
       'printf "%s" "$LAB_CONFIG" >/etc/nginx/nginx.conf && exec nginx -g "daemon off;"',
     ],
   );
+  if (runtime) docker(['network', 'connect', network, name]);
   const urls = ports.map((port) => 'http://' + docker(['port', name, port + '/tcp']));
   console.log('Nginx dual, PostgreSQL 2 × 30, gemeinsames Redis und eigener Yjs-Relay');
   return urls;
@@ -322,7 +328,10 @@ async function startPublisher(
   if (runtime) assert.ok(runs && results && !snapshot && process.env.PUBLISHER_DUAL === '1');
   const database = runtime ? 'publisher_runtime' : runs ? 'phase0a' : 'postgres';
   const network = prefix + '-' + key + (snapshot ? '-restore' : '');
-  docker(['network', 'create', network]);
+  // Ausschließlich im Wegwerflabor. Die Apps und Migrationsjobs dürfen beim
+  // Hin- und Rückwechsel weder Registry noch GitHub erreichen.
+  docker(['network', 'create', ...(runtime ? ['--internal'] : []), network]);
+  if (runtime) assert.equal(docker(['network', 'inspect', '-f', '{{.Internal}}', network]), 'true');
   networks.push(network);
   const pgSecret = secret(),
     redisSecret = secret();
@@ -531,6 +540,12 @@ async function startPublisher(
       );
       const running = docker(['inspect', '--format', '{{.Image}}', name]);
       assert.equal(running, target);
+      if (runtime) {
+        const networksOfApp = JSON.parse(
+          docker(['inspect', '-f', '{{json .NetworkSettings.Networks}}', name]),
+        );
+        assert.deepEqual(Object.keys(networksOfApp), [network]);
+      }
       ip = docker([
         'inspect',
         '--format',
