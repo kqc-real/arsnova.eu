@@ -84,6 +84,7 @@ for ref in "${refs[@]}"; do
 done
 for ref in postgres:16-alpine redis:7.4-alpine; do require_image_compatible_with_host "$ref"; done
 if [[ "$action" == rollback ]]; then
+  old_image='' old_sha='' old_spacy='' old_encoder=''
   read_snapshot "$state/previous.state" old_image old_sha old_spacy old_encoder
   [[ "$old_image" == "$DEPLOY_IMAGE" && "$old_sha" == "$DEPLOY_SHA" &&
      "$old_spacy" == "$DEPLOY_SPACY_IMAGE" && "$old_encoder" == "$DEPLOY_ENCODER_IMAGE" ]]
