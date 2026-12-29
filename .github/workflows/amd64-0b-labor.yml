@@ -17,9 +17,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        group: [Redaktion, Unterricht, Ergebnisse]
+        group: [Redaktion, Editor, Unterricht, Ergebnisse]
     env:
-      CANDIDATE: 61ffb0e0e7673f96de8f2c2298b1fde55134af58
+      CANDIDATE: 3104a43b46909c0119707d52a3084cc52103d009
       PUBLISHER_DUAL: '1'
       PUBLISHER_TEST_IMAGE: arsnova-eu:production
     steps:
@@ -30,7 +30,7 @@ jobs:
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
           github-token: ${{ github.token }}
-          run-id: '52499228048'
+          run-id: '52509592495'
           name: production-image-${{ env.CANDIDATE }}-amd64
           path: ${{ runner.temp }}/labor
       - name: Native App und Archiv aus dem ersten manuellen CI-Versuch abgleichen
@@ -38,7 +38,7 @@ jobs:
           set -euo pipefail
           [[ "$(git rev-parse HEAD)" == "$CANDIDATE" && "$(uname -m)" == x86_64 ]]
           jq -e --arg tag "$PUBLISHER_TEST_IMAGE" \
-            '.localTag==$tag and .archiveFile=="arsnova-eu-production.tar.gz" and .imageId=="sha256:1bb5accc34fb296d47f513f724445cdb2bcca0e4be3fe9a7a008656578d8bf58" and .archiveSha256=="52369b56b08279b9fb6b0aafb0b0f867f982f816818c61aabd75c5db0a0e29a1"' \
+            '.localTag==$tag and .archiveFile=="arsnova-eu-production.tar.gz" and .imageId=="sha256:be94d5724b4bd4209c0901e43f5808adba0a1038a85209f23288953fd753f855" and .archiveSha256=="0cbf45be3f3315b80610c9519c259c734f2f716e70ca3f40301b96f378db987d"' \
             "$RUNNER_TEMP/labor/arsnova-eu-production.meta.json"
           bash scripts/ci/load-production-image.sh "$RUNNER_TEMP/labor" "$CANDIDATE" linux/amd64
       - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444
@@ -80,13 +80,14 @@ jobs:
           failures=0
           case "$GROUP" in
             Redaktion) api=(access drafts); browser=(access rights) ;;
+            Editor) api=(); browser=() ;;
             Unterricht) api=(publications starts); browser=(book start) ;;
             Ergebnisse) api=(results); browser=(feedback) ;;
             *) exit 1 ;;
           esac
           for task in "${api[@]}"; do check "scripts/phase-0b/$task.mjs"; done
           for task in "${browser[@]}"; do check "apps/frontend/scripts/publisher-$task-smoke.mjs"; done
-          if [[ "$GROUP" == Redaktion ]]; then
+          if [[ "$GROUP" == Editor ]]; then
             for pair in de,fr en,es it,de; do
               echo "Editor $pair"
               PUBLISHER_UI_PAIR="$pair" check apps/frontend/scripts/publisher-editor-smoke.mjs
