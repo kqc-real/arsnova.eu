@@ -103,7 +103,7 @@ Die Kennbuchstaben ergänzen die bisherigen Vorhabennummern. Die [Entscheidungen
 
 **H · Unterricht und Rechte.** Lehrkräfte können die laufbezogene Auswahl, Reihenfolge, Zeit- und Präsentationsoptionen im freigegebenen Rahmen anpassen. Bei geänderter Fassung oder Richtlinie die Auswahl neu bestätigen lassen. Die Statistik trennt Bereitstellung, tatsächlichen Einsatz, Reichweite, Antworten und Erfolg nach Fassung, Zeitbedingungen und Messart. Eine spätere Ergänzung eigener Fragen, geschützte Übungen, externe Startnachweise und eine verlagsweite Aufgabenstatistik sind getrennte Entscheidungen. Der Ergebniszugang endet weiterhin nach 24 Stunden, die Löschung erfolgt spätestens nach 25 Stunden vorbehaltlich Hold.
 
-**Vom Druck zum Start.** Nach der Veröffentlichung kann die Redaktion die Adresse für den QR-Code kopieren. Erst die separat autorisierte Aktivierung öffnet den Zugang. Im Kern gelten offener Start, Passwort oder Quiztoken. Optional kommen »nur Portal« und »Portal oder Passwort« hinzu. Keine Variante umgeht Sperren oder Archivierung.
+**Vom Druck zum Start.** Die Redaktion veröffentlicht das Quiz und gibt den Buchlink separat frei. Erst dann kann sie die Adresse kopieren und den QR-Code drucken. Im Kern gelten offener Start, Passwort oder Quiztoken. Optional kommen »nur Portal« und »Portal oder Passwort« hinzu. Keine Variante umgeht Sperren oder Archivierung.
 
 **Ergebnisdaten und Statistik.** Die Verlagsfristen umfassen alle laufbezogenen Projektionen. Nur vorab genehmigte, ausreichend große und gegen Rückschlüsse geschützte Gruppenwerte ohne Personen- oder Laufbezug haben eine eigene Löschfrist. Widerruf stoppt Bildung und Nutzung und löst die Löschung dieser Werte aus.
 
@@ -686,7 +686,7 @@ Die [Testmatrix T01–T124](docs/implementation/STORY-2.9-IMPLEMENTATION-PLAN.md
 | T87–T88   | Portal, Übungslizenz und LMS-Start unabhängig autorisieren.                                                                                                                                        |
 | T89–T90   | Ergebnislöschung, eigene Statistikfrist und Widerruf auf beiden Apps prüfen.                                                                                                                       |
 | T91–T92   | Portalmodi und Sperren bei gültigem Nachweis prüfen.                                                                                                                                               |
-| T93–T94   | Adresse vorab drucken und unverändert aktivieren.                                                                                                                                                  |
+| T93–T94   | Adresse und QR-Code erst nach Freigabe anzeigen. Nach Sperre und erneuter Freigabe dieselbe Adresse prüfen.                                                                                        |
 | T95–T96   | Dauerhafte Pakete und abgelaufene Online-Freigaben beim Gerätewechsel unterscheiden.                                                                                                               |
 | T97       | Übergabe und einmalige Kalkulation der Plattformleistungen.                                                                                                                                        |
 | T98–T100  | Kleine Gruppen, Differenzbildung und administrative Eingriffe.                                                                                                                                     |

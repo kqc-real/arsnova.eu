@@ -114,6 +114,10 @@
         <source>Vor der Freigabe den Startschutz einrichten.</source>
         <target>Configura la protezione di avvio prima di attivare il link.</target>
       </trans-unit>
+      <trans-unit id="book.afterRelease" datatype="html">
+        <source>Buchlink und QR-Code erscheinen erst nach der Freigabe.</source>
+        <target>Il link del libro e il codice QR appaiono solo dopo l’attivazione del link.</target>
+      </trans-unit>
       <trans-unit id="book.block" datatype="html">
         <source>Link sperren</source>
         <target>Blocca link</target>
@@ -199,8 +203,8 @@
         <target>Ripubblica</target>
       </trans-unit>
       <trans-unit id="book.none" datatype="html">
-        <source>Erst nach der Veröffentlichung kannst du die Adresse drucken. Gib den Link anschließend separat frei.</source>
-        <target>Puoi stampare l’indirizzo dopo la pubblicazione. Attiva poi il link separatamente.</target>
+        <source>Nach der Veröffentlichung gibt die Redaktion den Buchlink separat frei.</source>
+        <target>Dopo la pubblicazione, la redazione attiva il link del libro separatamente.</target>
       </trans-unit>
       <trans-unit id="book.restore" datatype="html">
         <source>Aus Archiv holen</source>
