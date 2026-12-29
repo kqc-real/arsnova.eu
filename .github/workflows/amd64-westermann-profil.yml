@@ -1,0 +1,46 @@
+name: Westermann-Testprofil auf arsnova.click
+on:
+  push:
+    branches: [ops/amd64-westermann-profil-916]
+    paths:
+      - .github/workflows/amd64-westermann-profil.yml
+      - scripts/ci/amd64-westermann-profil.sh
+
+permissions:
+  contents: read
+
+jobs:
+  profile:
+    name: Ziel prüfen, Profil aktivieren und auf allen Apps bestätigen
+    if: github.repository == 'kqc-real/arsnova.eu' && vars.DEPLOY_TARGETS == 'amd64'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    environment: production-amd64
+    concurrency:
+      group: deploy-main-amd64
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd
+        with:
+          persist-credentials: false
+      - name: Einmaliger Auftrag für die laufende App auf arsnova.click
+        env:
+          HOST_KEY: ${{ vars.MOTD_HOST_KEY }}
+          HOST: ${{ secrets.DEPLOY_HOST_AMD64 }}
+          ACCOUNT: ${{ secrets.DEPLOY_USER_AMD64 }}
+          SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY_AMD64 }}
+        run: |
+          set -euo pipefail
+          [[ "$ACCOUNT" == deploy && "$HOST" =~ ^[a-zA-Z0-9.:-]+$ ]]
+          [[ "$HOST_KEY" =~ ^[A-Za-z0-9+/]{68}$ && -n "$SSH_KEY" ]]
+          umask 077
+          dir=$(mktemp -d)
+          trap 'rm -f -- "$dir/key" "$dir/hosts"; rmdir -- "$dir"' EXIT
+          printf '%s\n' "$SSH_KEY" > "$dir/key"
+          unset SSH_KEY
+          printf 'amd64-test ssh-ed25519 %s\n' "$HOST_KEY" > "$dir/hosts"
+          ssh -T -F /dev/null -o BatchMode=yes -o IdentitiesOnly=yes -i "$dir/key" \
+            -o StrictHostKeyChecking=yes -o HostKeyAlias=amd64-test \
+            -o UserKnownHostsFile="$dir/hosts" -o GlobalKnownHostsFile=/dev/null \
+            -o ConnectTimeout=15 "deploy@$HOST" 'bash -s' \
+            < scripts/ci/amd64-westermann-profil.sh
