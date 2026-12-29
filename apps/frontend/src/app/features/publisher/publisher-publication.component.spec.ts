@@ -104,7 +104,7 @@ describe('0b.4 · Veröffentlichung', () => {
       expectedPublishedVersionId: null,
     });
     expectHidden(root, component);
-    expect(root.querySelector('.link-state')?.textContent).toContain('Link gesperrt');
+    expect(root.querySelector('.link-state')?.textContent?.trim()).toBe('Link gesperrt');
     expect(root.querySelectorAll('li')).toHaveLength(1);
     expect(root.querySelector('.toggle, .archive, .delete, form')).toBeNull();
     component.toggle(component.data()!);
@@ -143,6 +143,7 @@ describe('0b.4 · Veröffentlichung', () => {
     confirmRelease(enabled);
     await release;
     fixture.detectChanges();
+    expect(root.querySelector('.link-state')?.textContent?.trim()).toBe('Link freigegeben');
     expect(root.querySelector('.address')?.textContent).toContain(address);
     const image = root.querySelector('img')!;
     expect(image.src).toMatch(/^data:image/);
