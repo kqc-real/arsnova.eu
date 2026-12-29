@@ -12,23 +12,38 @@ exec 8>.private/setup.lock
 flock -n 8
 exec 2>.private/diagnosis
 stage=Vorbereitung
+diagnosis() {
+  printf 'Testaufbau angehalten: %s, Zeile %s\n' "$stage" "$1" >&7
+  grep -Eo 'permission denied|no such image|No such image|unhealthy|unknown flag|Cannot connect to the Docker daemon|port is already allocated|no matching manifest|role does not exist|not found|Testprofil oder Rollenprüfung fehlgeschlagen|healthcheck|connection refused|read-only file system|P[0-9]{4}' .private/diagnosis | sort -u | head -8 >&7 || true
+}
 exec 7>&1
-trap 'printf "Testaufbau angehalten: %s, Zeile %s\n" "$stage" "$LINENO" >&7' ERR
+trap 'diagnosis "$LINENO"' ERR
 app=ghcr.io/kqc-real/arsnova.eu@sha256:4902edca0dc84db237ce6242da07295a6341e1b9f8000ce0ff55d5d4c4976aa0
 original=ghcr.io/kqc-real/arsnova.eu@sha256:5549b44852e109fa7ebce1fb7595523e19c0932e4f24daeaf6322ec4f0e72fa4
 spacy=ghcr.io/kqc-real/arsnova.eu@sha256:ff3ebf7a9c854979a32de22139574478b89ec38e9bc9b004cd0d5b467814362e
 encoder=ghcr.io/kqc-real/arsnova.eu@sha256:1f1d7823cd09df35ef1076f032a7283c211a5f8f1367f93c43ade0f0e4896937
 bridge=staging-916-3104:bridge
 image_id() { docker image inspect --format '{{.Id}}' "$1"; }
-[[ "$(image_id "$bridge")" == sha256:1bb5accc34fb296d47f513f724445cdb2bcca0e4be3fe9a7a008656578d8bf58 ]]
+verify_image() {
+  local ref=$1 expected=$2 actual
+  actual=$(image_id "$ref")
+  [[ "$actual" =~ ^sha256:[0-9a-f]{64}$ ]]
+  printf 'Docker-ID %s, CI-Konfiguration %s\n' "$actual" "$expected"
+  [[ "$(docker image inspect --format '{{.Os}}/{{.Architecture}}' "$ref")" == linux/amd64 ]]
+  if [[ "$actual" != "$expected" ]]; then
+    docker image save "$ref" | python3 scripts/ci/click-preview/verify.py "${expected#sha256:}"
+    [[ "$(image_id "$ref")" == "$actual" ]]
+  fi
+}
+verify_image "$bridge" sha256:1bb5accc34fb296d47f513f724445cdb2bcca0e4be3fe9a7a008656578d8bf58
 [[ "$(image_id "$original")" == "$(docker inspect --format '{{.Image}}' arsnova-v3-app)" ]]
 for ref in "$app" "$spacy" "$encoder" nginx:1.28-alpine redis:7.4-alpine postgres:16-alpine; do
   docker image inspect "$ref" >/dev/null 2>/dev/null || docker pull --platform linux/amd64 "$ref" >/dev/null
   [[ "$(docker image inspect --format '{{.Os}}/{{.Architecture}}' "$ref")" == linux/amd64 ]]
 done
-[[ "$(image_id "$app")" == sha256:be94d5724b4bd4209c0901e43f5808adba0a1038a85209f23288953fd753f855 ]]
-[[ "$(image_id "$spacy")" == sha256:4350b739b345ce7cb7238f1e6cb7721633c5011d1fb79b586469e915a31ea903 ]]
-[[ "$(image_id "$encoder")" == sha256:95c85f0dcf51462e093d2fa48aafa2733a55434d92e6f7338ca4531b19ca6590 ]]
+verify_image "$app" sha256:be94d5724b4bd4209c0901e43f5808adba0a1038a85209f23288953fd753f855
+verify_image "$spacy" sha256:4350b739b345ce7cb7238f1e6cb7721633c5011d1fb79b586469e915a31ea903
+verify_image "$encoder" sha256:95c85f0dcf51462e093d2fa48aafa2733a55434d92e6f7338ca4531b19ca6590
 echo 'OK native AMD64-Referenzen und lokales Original'
 openssl req -x509 -newkey rsa:2048 -nodes -days 7 -subj '/CN=arsnova.click/O=Isolated preview 916' \
   -addext 'subjectAltName=DNS:arsnova.click' -keyout .private/tls/privkey.pem -out .private/tls/fullchain.pem
