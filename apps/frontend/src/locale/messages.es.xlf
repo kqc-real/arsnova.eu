@@ -106,10 +106,6 @@
         <source>Link gesperrt</source>
         <target>Enlace bloqueado</target>
       </trans-unit>
-      <trans-unit id="book.policy" datatype="html">
-        <source>Richtlinie</source>
-        <target>Política</target>
-      </trans-unit>
       <trans-unit id="book.setup" datatype="html">
         <source>Vor der Freigabe den Startschutz einrichten.</source>
         <target>Configura la protección de inicio antes de activar el enlace.</target>
