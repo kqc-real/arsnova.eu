@@ -75,6 +75,7 @@ test('nur geprüfter Kopf, erfolgreicher vollständiger Versuch und beide native
     (x) => jobs(x)[1].steps.pop(),
     (x) => (jobs(x)[3].steps.at(-1).conclusion = 'skipped'),
     (x) => (jobs(x)[1].steps[1].conclusion = 'skipped'),
+    (x) => (x['pulls/916'].state = 'closed'),
     (x) => (x['pulls/916'].head.sha = 'a'.repeat(40)),
     (x) => (x['actions/runs/41'].event = 'pull_request'),
     (x) => x['actions/runs/41'].run_attempt++,

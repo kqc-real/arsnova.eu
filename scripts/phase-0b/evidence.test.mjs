@@ -170,6 +170,8 @@ test('Stufe 2 vergleicht architektureigene Referenzen und erkennt Drift zwischen
     (x) => (x.updateTargets = 'arm64,amd64'),
     (x) => (x.rollbackTargets = 'arm64'),
     (x) => (x.referenceChecks.export = false),
+    (x) => (x.referenceChecks.printedQr = false),
+    (x) => delete x.referenceChecks.printedQr,
     (x) => (x.referenceChecks.syntheticAccounts = 7),
     (x) => (x.referenceChecks.independentRevisions = false),
     (x) => (x.referenceChecks.redirectsRejected = false),
