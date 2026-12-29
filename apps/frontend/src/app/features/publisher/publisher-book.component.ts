@@ -10,6 +10,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
+import { DomSanitizer } from '@angular/platform-browser';
 import { ActivatedRoute, Router } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
@@ -46,6 +47,7 @@ function errorCode(error: unknown) {
 })
 export class PublisherBookComponent {
   private readonly route = inject(ActivatedRoute);
+  private readonly sanitizer = inject(DomSanitizer);
   private readonly router = inject(Router);
   private readonly injector = inject(Injector);
   private readonly notice = viewChild.required<ElementRef<HTMLElement>>('notice');
@@ -83,8 +85,10 @@ export class PublisherBookComponent {
           q.id,
           {
             ...q,
-            html: renderMarkdownWithKatex(q.text, { interactive: false, headingStartLevel: 3 })
-              .html,
+            // Nur die bereinigte Renderer-Ausgabe übernehmen. Angular entfernt sonst KaTeX-Layout und MathML.
+            html: this.sanitizer.bypassSecurityTrustHtml(
+              renderMarkdownWithKatex(q.text, { interactive: false, headingStartLevel: 3 }).html,
+            ),
           },
         ]),
       ),
