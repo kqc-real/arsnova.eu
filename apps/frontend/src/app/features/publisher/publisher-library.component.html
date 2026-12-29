@@ -1,0 +1,128 @@
+<section class="library">
+  <h1 tabindex="-1" #heading i18n="@@publisher.drafts">Quizentwürfe</h1>
+  @if (canEdit) {
+    <div class="tools">
+      <button
+        matButton="filled"
+        type="button"
+        [disabled]="busy()"
+        (click)="create()"
+        i18n="@@publisher.create"
+      >
+        Quiz anlegen
+      </button>
+      <input hidden #file type="file" accept=".json,application/json" (change)="importFile(file)" />
+      <button
+        matButton="outlined"
+        type="button"
+        [disabled]="busy() || !ready()"
+        (click)="file.click()"
+        i18n="@@publisher.import"
+      >
+        JSON als Kopie importieren
+      </button>
+      @if (canExportWorkspace) {
+        <button
+          matButton="outlined"
+          type="button"
+          [disabled]="busy() || !ready()"
+          (click)="downloadWorkspace()"
+          i18n="@@publisher.exportAll"
+        >
+          Gesamtexport herunterladen
+        </button>
+      }
+    </div>
+  }
+  <form class="tools" (submit)="$event.preventDefault(); list(filter.value)">
+    <mat-form-field appearance="outline" subscriptSizing="dynamic">
+      <mat-label i18n="@@publisher.search">Entwürfe durchsuchen</mat-label>
+      <input matInput #filter type="search" maxlength="200" [readOnly]="busy()" />
+    </mat-form-field>
+    <button matButton="tonal" type="submit" [disabled]="busy()" i18n="@@publisher.refresh">
+      Liste laden
+    </button>
+  </form>
+  <div role="status" aria-live="polite">
+    @if (busy()) {
+      <span i18n="@@publisher.pending">Bitte warten …</span>
+      <button matButton="text" type="button" (click)="cancel()" i18n="@@publisher.cancel">
+        Abbrechen
+      </button>
+    } @else if (info()) {
+      {{ info() }}
+    } @else if (ready() && !items().length && !error()) {
+      <span i18n="@@publisher.empty">Keine Entwürfe gefunden.</span>
+    }
+  </div>
+  @if (error()) {
+    <p role="alert">{{ error() }}</p>
+  }
+  <ul class="results" [attr.aria-busy]="busy()">
+    @for (item of items(); track item.quizId) {
+      <li class="entry">
+        <div>
+          <h2 [id]="'name-' + item.quizId">{{ item.name }}</h2>
+          @if (item.archived) {
+            <span i18n="@@book.archived"
+              >Archiviert. Der Link bleibt bis zur erneuten Freigabe gesperrt.</span
+            >
+          }
+          <p>
+            <span i18n="@@publisher.revision">Revision</span> {{ item.revision }} ·
+            <span i18n="@@publisher.count">Fragen</span> {{ item.questionCount }}
+          </p>
+        </div>
+        <div class="actions">
+          @if (canEdit && !item.archived) {
+            <a
+              matButton="tonal"
+              [attr.aria-describedby]="'name-' + item.quizId"
+              [routerLink]="busy() ? null : [item.quizId]"
+              i18n="@@publisher.edit"
+              >Bearbeiten</a
+            >
+          }
+          <a
+            matButton="outlined"
+            [attr.aria-describedby]="'name-' + item.quizId"
+            [routerLink]="busy() ? null : [item.quizId, 'preview']"
+            [queryParams]="{ returnTo: 'list' }"
+            i18n="@@quiz.previewSaveAndOpen"
+            >Vorschau</a
+          >
+          <a
+            matButton="outlined"
+            [attr.aria-describedby]="'name-' + item.quizId"
+            [routerLink]="busy() ? null : [item.quizId, 'release']"
+            i18n="@@book.title"
+            >Veröffentlichung und Buchlink</a
+          >
+          @if (canExport) {
+            <button
+              matButton="text"
+              type="button"
+              [attr.aria-describedby]="'name-' + item.quizId"
+              [disabled]="busy()"
+              (click)="download(item)"
+              i18n="@@publisher.export"
+            >
+              JSON exportieren
+            </button>
+          }
+        </div>
+      </li>
+    }
+  </ul>
+  @if (cursor()) {
+    <button
+      matButton="outlined"
+      type="button"
+      [disabled]="busy()"
+      (click)="list('', true)"
+      i18n="@@publisher.more"
+    >
+      Weitere Entwürfe laden
+    </button>
+  }
+</section>

@@ -9,6 +9,7 @@ const { prismaMock, hostAuthMocks, learningObjectivesMocks } = vi.hoisted(() => 
       findUnique: vi.fn(),
       update: vi.fn(),
     },
+    publisherProfile: { findUnique: vi.fn(async () => null) },
     quiz: {
       findUnique: vi.fn(),
     },

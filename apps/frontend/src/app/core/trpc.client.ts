@@ -14,13 +14,15 @@ import {
   PUBLISHER_TOKEN_HEADER,
   type TrpcWebSocketParticipantBinding,
 } from '@arsnova/shared-types';
+import { forgetPublisherSession } from './publisher-session';
 import { getInstanceCreateGrant } from './instance-create-grant';
 import {
   getHostToken,
   normalizeHostSessionCode,
   setHostToken as storeHostToken,
 } from './host-session-token';
-import { getParticipantCapability } from './participant-session-access';
+import { getParticipantCapability, participantStorage } from './participant-session-access';
+import { discardCopiedLessonAccess } from './lesson-tab-access';
 import { getTrpcWsUrl } from './ws-urls';
 
 const isBrowser = globalThis.window !== undefined;
@@ -162,7 +164,12 @@ function createHttpRequestLink(): TRPCLink<AppRouter> {
       headers({ op }): Record<string, string> {
         if (op.path.startsWith('publisher.')) {
           const token = op.context?.['publisherToken'];
-          return op.path !== 'publisher.login' && typeof token === 'string'
+          return op.path !== 'publisher.login' &&
+            op.path !== 'publisher.presentation' &&
+            op.path !== 'publisher.getLaunchInfo' &&
+            op.path !== 'publisher.previewLaunch' &&
+            op.path !== 'publisher.startProtectedSession' &&
+            typeof token === 'string'
             ? { [PUBLISHER_TOKEN_HEADER]: token }
             : {};
         }
@@ -212,7 +219,7 @@ function resolveWsParticipantBinding(): TrpcWebSocketParticipantBinding | null {
   const sessionCode = hostSessionCode ?? resolveRouteSessionCode();
   const storedParticipantId =
     sessionCode && !hostSessionCode
-      ? globalThis.window.localStorage.getItem(`arsnova-participant-${sessionCode}`)
+      ? participantStorage(sessionCode).getItem(`arsnova-participant-${sessionCode}`)
       : null;
   const participantCapability =
     sessionCode && !hostSessionCode ? getParticipantCapability(sessionCode) : null;
@@ -257,6 +264,10 @@ function createWsConnectionParams(): Record<string, string> | null {
 }
 
 if (isBrowser) {
+  // Vor dem ersten WebSocket-Binding, das bereits beim Modulimport den
+  // Host-Token zwischenspeichert. Beim Angular-Bootstrap wäre es zu spät.
+  const [navigation] = window.performance.getEntriesByType?.('navigation') ?? [];
+  discardCopiedLessonAccess((navigation as PerformanceNavigationTiming | undefined)?.type);
   adminToken = globalThis.window.sessionStorage.getItem(ADMIN_TOKEN_STORAGE_KEY);
 }
 
@@ -293,6 +304,7 @@ function setWsState(state: WsConnectionState): void {
 }
 
 export function setAdminToken(token: string | null): void {
+  forgetPublisherSession();
   adminToken = token?.trim() || null;
   if (!isBrowser) return;
   if (adminToken) {

@@ -1,5 +1,7 @@
+import { provideRouter } from '@angular/router';
 import { TestBed } from '@angular/core/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { forgetPublisherSession } from '../../core/publisher-session';
 import { PublisherComponent } from './publisher.component';
 
 const api = vi.hoisted(() => ({
@@ -44,6 +46,7 @@ function setup() {
 describe('Verlagszugang', () => {
   beforeEach(() => {
     sessionStorage.clear();
+    TestBed.configureTestingModule({ providers: [provideRouter([])] });
     vi.resetAllMocks();
     api.login.mutate.mockResolvedValue({ token: 'test-session' });
     api.whoami.query.mockResolvedValue(identity());
@@ -144,6 +147,19 @@ describe('Verlagszugang', () => {
     await component.logout();
     fixture.detectChanges();
     expect(root.textContent).toContain('nicht bestätigen');
+    expect(sessionStorage.getItem(key)).toBeNull();
+  });
+  it('verwirft eine alte Verlagssitzung samt verspäteter Bestätigung nach technischem Wechsel', async () => {
+    sessionStorage.setItem(key, 'person-a');
+    let resolve!: (value: unknown) => void;
+    api.whoami.query.mockReturnValueOnce(new Promise((done) => (resolve = done)));
+    const { fixture, settled, root } = setup();
+    forgetPublisherSession();
+    fixture.detectChanges();
+    resolve(identity());
+    await settled();
+    expect(root.textContent).not.toContain('Mara');
+    expect(root.querySelector('form')).toBeTruthy();
     expect(sessionStorage.getItem(key)).toBeNull();
   });
   it('entfernt die Identität nach Ablauf auch auf einer ruhenden Seite', async () => {

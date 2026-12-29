@@ -1,3 +1,4 @@
+import { consumeClosingReport } from '../closing-report';
 import { acceptsRun, runRequest, runUpdate } from '../quiz-run';
 import { describeQuizTeams, sameQuizTeams, type QuizTeamProfile } from '../quiz-teams';
 import { CompassVideoComponent } from '../../../shared/compass-video/compass-video.component';
@@ -1100,6 +1101,10 @@ export class SessionHostComponent implements OnInit, OnDestroy {
   /** Serverautoritativen Einstiegskanal nur beim ersten Session-Snapshot wiederherstellen. */
   private initialPreferredChannelApplied = false;
   readonly freetextResponses = signal<string[]>([]);
+  // Auch eine verzögert gestartete Analyse bleibt an die gelesenen Antworten gebunden.
+  private readonly freetextSource = signal<Pick<AnalyzeWordCloudInput, 'quizRunId' | 'questionId'>>(
+    {},
+  );
   readonly wordCloudExpanded = signal(false);
   readonly wordCloudInfo = signal($localize`Warte auf Live-Freitextdaten …`);
   readonly wordCloudFrozen = signal(false);
@@ -1403,6 +1408,15 @@ export class SessionHostComponent implements OnInit, OnDestroy {
   readonly exportExporting = signal(false);
   readonly selectedBonusRun = signal<string | null>(null);
   readonly selectedQaRun = signal<string | null>(null);
+  readonly publisherResultsExpired = signal(false);
+  readonly publisherDeadline = computed(() => {
+    const endsAt = this.session()?.publisherResults?.endsAt;
+    return endsAt
+      ? new Intl.DateTimeFormat(this.localeId, { dateStyle: 'medium', timeStyle: 'long' }).format(
+          new Date(endsAt),
+        )
+      : null;
+  });
   readonly runReportLabels = quizRunReportLabels(this.localeId);
   private exportSelection() {
     const quizRunId = this.session()?.quizRunId;
@@ -1466,7 +1480,9 @@ export class SessionHostComponent implements OnInit, OnDestroy {
   readonly finishedConfidenceLoading = signal(false);
   private finishedConfidenceRequest: AbortController | null = null;
   private finishedConfidenceLoadState: 'initial' | 'failed' | 'loaded' = 'initial';
-  readonly learningDebriefEnabled = computed(() => this.session()?.enableLearningDebrief !== false);
+  readonly learningDebriefEnabled = computed(
+    () => this.session()?.enableLearningDebrief !== false && !this.publisherResultsExpired(),
+  );
   private readonly finishedConfidenceSession = computed(() =>
     this.effectiveStatus() === 'FINISHED' &&
     this.learningDebriefEnabled() &&
@@ -5011,9 +5027,39 @@ export class SessionHostComponent implements OnInit, OnDestroy {
   }
 
   constructor() {
+    let requestedDeadline: string | undefined;
+    effect((onCleanup) => {
+      const results = this.session()?.publisherResults;
+      this.publisherResultsExpired.set(false);
+      if (!results || this.effectiveStatus() !== 'FINISHED') return;
+      if (results.policy.retention === 'NONE') {
+        this.publisherResultsExpired.set(true);
+        return;
+      }
+      if (!results.endsAt) {
+        const run = this.session()?.quizRunId;
+        if (requestedDeadline !== run) {
+          requestedDeadline = run;
+          untracked(
+            () => void this.reloadSessionInfo().catch(() => this.burstHostFallbackAfterWsGap()),
+          );
+        }
+        return;
+      }
+      const remaining = Date.parse(results.endsAt) - getSkewAdjustedNow();
+      if (remaining <= 0) {
+        this.publisherResultsExpired.set(true);
+        return;
+      }
+      const timer = setTimeout(() => this.publisherResultsExpired.set(true), remaining);
+      onCleanup(() => clearTimeout(timer));
+    });
     this.themePreset.bindSessionPreset(() => this.session()?.preset, {
       locked: () =>
-        !this.session() || this.presetPending() || this.effectiveStatus() === 'FINISHED',
+        !this.session() ||
+        !!this.session()?.presetLocked ||
+        this.presetPending() ||
+        this.effectiveStatus() === 'FINISHED',
       change: (preset) => void this.changeSessionPreset(preset),
     });
     afterRenderEffect(() => {
@@ -5464,6 +5510,13 @@ export class SessionHostComponent implements OnInit, OnDestroy {
     effect((onCleanup) => {
       const status = this.effectiveStatus();
       const session = this.session();
+      if (this.publisherResultsExpired()) {
+        this.leaderboard.set([]);
+        this.teamLeaderboard.set([]);
+        this.feedbackSummary.set(null);
+        leaderboardScope = null;
+        return;
+      }
       if (status !== 'FINISHED' && status !== 'RESULTS') {
         leaderboardScope = null;
         return;
@@ -6763,6 +6816,7 @@ export class SessionHostComponent implements OnInit, OnDestroy {
     this.feedbackSummary.set(null);
     this.selectedBonusRun.set(null);
     this.selectedQaRun.set(null);
+    this.freetextSource.set({});
     this.freetextResponses.set([]);
     this.currentQuestionLabel.set(null);
     this.wordCloudExpanded.set(false);
@@ -7249,6 +7303,7 @@ export class SessionHostComponent implements OnInit, OnDestroy {
             this.applyHostSession({
               ...currentSession,
               ...runUpdate(data),
+              publisherResults: undefined,
               status: data.status,
               endedAt: data.endedAt ?? null,
               currentQuestion: data.currentQuestion ?? null,
@@ -9237,7 +9292,11 @@ export class SessionHostComponent implements OnInit, OnDestroy {
         $localize`:@@sessionHost.leaveConsequenceWaitingCount:${participants}:participantCount: Teilnehmende sind noch in der Session.`,
       );
     }
-    if (canShowQuizResults) {
+    if (this.session()?.publisherResults?.policy.laterExport === false) {
+      consequences.push(
+        $localize`:@@publisher.onlyAtEnd:Die CSV-Datei gibt es nur beim Abschluss. Ein späterer Abruf ist ausgeschlossen.`,
+      );
+    } else if (canShowQuizResults) {
       consequences.push(
         $localize`:@@sessionHost.leaveConsequenceExportAfterEnd:Wenn Ergebnisse vorliegen, kannst du sie nach dem Beenden in der Abschlussansicht exportieren oder Feedback ansehen.`,
       );
@@ -9333,9 +9392,10 @@ export class SessionHostComponent implements OnInit, OnDestroy {
 
   private async requestSessionEnd(code: string) {
     try {
-      return await withSessionEndDeadline((signal) =>
+      const response = await withSessionEndDeadline((signal) =>
         trpc.session.end.mutate({ ...runRequest(this.session()), code }, { signal }),
       );
+      return consumeClosingReport(this.document, this.localeId, response);
     } catch (error) {
       if (!this.isSessionAlreadyFinishedError(error)) {
         throw error;
@@ -14191,11 +14251,15 @@ export class SessionHostComponent implements OnInit, OnDestroy {
       this.clearEmojiNewBadge();
       this.clearCountdownClock();
       this.countdownSeconds.set(null);
-      const result = await trpc.session.nextQuestion.mutate({
-        ...runRequest(this.session()),
-        code: this.code.toUpperCase(),
-        ...(this.shouldSkipCurrentResultQuestionOnNext() && { skipCurrentResultQuestion: true }),
-      });
+      const result = consumeClosingReport(
+        this.document,
+        this.localeId,
+        await trpc.session.nextQuestion.mutate({
+          ...runRequest(this.session()),
+          code: this.code.toUpperCase(),
+          ...(this.shouldSkipCurrentResultQuestionOnNext() && { skipCurrentResultQuestion: true }),
+        }),
+      );
       if (!acceptsRun(this.session(), result)) return;
       if (this.freetextWordCloudMaximized()) {
         this.closeFreetextWordCloudMaximize();
@@ -14300,11 +14364,15 @@ export class SessionHostComponent implements OnInit, OnDestroy {
       this.clearEmojiNewBadge();
       this.clearCountdownClock();
       this.countdownSeconds.set(null);
-      const result = await trpc.session.skipQuestion.mutate({
-        ...runRequest(this.session()),
-        code: this.code.toUpperCase(),
-        questionId,
-      });
+      const result = consumeClosingReport(
+        this.document,
+        this.localeId,
+        await trpc.session.skipQuestion.mutate({
+          ...runRequest(this.session()),
+          code: this.code.toUpperCase(),
+          questionId,
+        }),
+      );
       if (!acceptsRun(this.session(), result)) return;
       this.statusUpdate.set(result);
       this.steppedBackToPreviousResult.set(false);
@@ -14416,6 +14484,7 @@ export class SessionHostComponent implements OnInit, OnDestroy {
       const result = await trpc.session.getPresenterQuizResult.query(
         {
           code: this.code.toUpperCase(),
+          ...runRequest(this.session()),
           liveQuestionId: live.questionId,
           fromQuestionId: current?.question.questionId,
           direction,
@@ -16495,6 +16564,7 @@ export class SessionHostComponent implements OnInit, OnDestroy {
       locale,
       metric: 'TOP',
       channel: 'FREETEXT',
+      ...this.freetextSource(),
       wordSelection: this.freetextWordSelection(),
       normalization: 'NONE',
       items,
@@ -16967,6 +17037,7 @@ export class SessionHostComponent implements OnInit, OnDestroy {
       locale,
       metric: 'TOP',
       channel: 'FREETEXT',
+      ...this.freetextSource(),
       wordSelection: this.freetextWordSelection(),
       normalization: this.freetextWordCloudLemmaPreferred() ? 'LEMMA' : 'NONE',
       items,
@@ -17643,12 +17714,16 @@ export class SessionHostComponent implements OnInit, OnDestroy {
     try {
       const requestedRun = this.session()?.quizRunId;
       const summary = await trpc.session.getSessionFeedbackSummary.query({
+        hostView: true,
         ...runRequest(this.session()),
         code: this.code.toUpperCase(),
         anonymousClientId: getAnonymousClientId(),
       });
       if (requestedRun !== this.session()?.quizRunId || this.destroyRef.destroyed) return;
-      this.feedbackSummary.set(summary.totalResponses > 0 ? summary : null);
+      if (!this.publisherResultsExpired())
+        this.feedbackSummary.set(
+          'totalResponses' in summary && summary.totalResponses > 0 ? summary : null,
+        );
     } catch {
       /* noop */
     }
@@ -18034,7 +18109,9 @@ export class SessionHostComponent implements OnInit, OnDestroy {
       this.markSessionFinishedLocally(result);
       this.dismissHostSteeringCallout();
       const showResults =
-        canShowQuizResults && (await this.hasExportableResultsAfterSessionEnd(code));
+        canShowQuizResults &&
+        (this.session()?.publisherResults?.policy.laterExport === false ||
+          (await this.hasExportableResultsAfterSessionEnd(code)));
       if (!isCurrent()) return;
       if (showResults) {
         this.initialUrlTabApplied = true;
@@ -18213,6 +18290,11 @@ export class SessionHostComponent implements OnInit, OnDestroy {
         selectionRead,
         data.questionId,
         data.wordCloudWordSelection,
+      );
+      this.freetextSource.set(
+        data.quizRunId && data.questionId
+          ? { quizRunId: data.quizRunId, questionId: data.questionId }
+          : {},
       );
       this.freetextResponses.set(data.responses);
 

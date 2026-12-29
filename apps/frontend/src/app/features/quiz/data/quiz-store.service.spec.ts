@@ -560,6 +560,23 @@ describe('QuizStoreService', () => {
     expect(question?.answers).toEqual([]);
   });
 
+  it('übernimmt beim Typwechsel keine fremde Mischoption in eine Schätzfrage', () => {
+    const service = TestBed.inject(QuizStoreService);
+    const { id } = service.createQuiz({ name: 'Typwechsel' });
+    expect(() =>
+      service.addQuestion(id, {
+        type: 'NUMERIC_ESTIMATE',
+        text: 'Wie viele?',
+        difficulty: 'MEDIUM',
+        answers: [],
+        numericIntervalLeft: 1,
+        numericIntervalRight: 3,
+        matchingShuffleRight: false,
+      }),
+    ).toThrow();
+    expect(service.getQuizById(id)?.questions).toEqual([]);
+  });
+
   it('bewahrt numericToleranceMode fuer NUMERIC_ESTIMATE in Store, Export und Upload', () => {
     const service = TestBed.inject(QuizStoreService);
     const created = service.createQuiz({ name: 'Schätzfragen Quiz' });

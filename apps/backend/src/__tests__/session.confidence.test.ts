@@ -699,6 +699,22 @@ describe('Confidence-Auswertung (Story 1.2i)', () => {
     expect(result.confidenceSummary).toBeUndefined();
   });
 
+  it('T33 schützt die Gruppenauswertung vor Abrufen ohne gültigen Host-Nachweis', async () => {
+    const input = { code: CODE, quizRunId: QUESTION_ID };
+    for (const token of [null, 'invalid']) {
+      hostAuthMocks.extractHostTokenMock.mockReturnValue(token);
+      hostAuthMocks.isHostSessionTokenValidMock.mockResolvedValue(false);
+      await expect(caller.getSessionConfidenceSummary(input)).rejects.toMatchObject({
+        code: 'UNAUTHORIZED',
+      });
+    }
+    expect(prismaMock.$transaction).not.toHaveBeenCalled();
+    prismaMock.session.findUnique.mockResolvedValueOnce(input);
+    await expect(caller.getSessionConfidenceSummary({ code: CODE })).rejects.toMatchObject({
+      code: 'FORBIDDEN',
+    });
+  });
+
   trpcDodIt(
     {
       procedure: 'session.getSessionConfidenceSummary',

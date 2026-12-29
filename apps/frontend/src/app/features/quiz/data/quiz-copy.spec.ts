@@ -5,6 +5,7 @@ import * as Y from 'yjs';
 import v2Example from '../../../../../../../docs/examples/quiz-import/quiz-lernziel-v2.json';
 import { QuizExportV2Schema, QuizExportV1Schema } from '@arsnova/shared-types';
 import {
+  MemoryQuizDraft,
   prepareLiveQuizUpload,
   QuizStoreService,
   DEMO_QUIZ_ID,
@@ -125,6 +126,27 @@ describe('Kopien und Sammlungssicherung – T20, T115, T116', () => {
     vi.restoreAllMocks();
     TestBed.resetTestingModule();
     localStorage.clear();
+  });
+
+  it('T13 trennt zwei gleichnamige Arbeitskopien selbst bei derselben ID vom aktiven Yjs-Dokument', () => {
+    const sync = attach(store);
+    sync.sync();
+    const local = store.importQuiz(source.v2).quiz;
+    const before = store.exportQuiz(local.id);
+    const yjs = Y.encodeStateAsUpdate(sync.doc);
+    const storage = JSON.stringify(localStorage);
+    const left = new MemoryQuizDraft(local.id, QuizExportV2Schema.parse(before));
+    const right = new MemoryQuizDraft(local.id, QuizExportV2Schema.parse(before));
+    left.reorderQuestions(local.id, 0, 1);
+    right.updateQuizMetadata(local.id, { name: 'Rechts' });
+    expect(left.getQuizById(local.id)?.name).toBe(local.name);
+    expect(right.getQuizById(local.id)?.questions[0].id).toBe(local.questions[0].id);
+    expect(store.exportQuiz(local.id).quiz).toEqual(before.quiz);
+    expect(Y.encodeStateAsUpdate(sync.doc)).toEqual(yjs);
+    expect(JSON.stringify(localStorage)).toEqual(storage);
+    store.updateQuizMetadata(local.id, { name: 'Lokal' });
+    expect(Y.encodeStateAsUpdate(sync.doc)).not.toEqual(yjs);
+    expect(left.getQuizById(local.id)?.name).toBe(local.name);
   });
 
   it('wiederholt nur denselben offenen Startversuch innerhalb von fünf Minuten', () => {

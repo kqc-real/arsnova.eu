@@ -37,3 +37,6 @@ export * from './legacy-kindergarten-nicknames';
 
 export * from './word-cloud-word-selection';
 export * from './quiz-run-report';
+export * from './publisher-quiz';
+export * from './publisher-publication';
+export * from './publisher-start';

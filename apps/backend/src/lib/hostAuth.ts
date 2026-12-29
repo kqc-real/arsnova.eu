@@ -124,12 +124,15 @@ export async function createHostSessionToken(sessionCode: string): Promise<strin
   return token;
 }
 
-export async function createCredentialBoundHostToken(params: {
-  sessionCode: string;
-  credentialVersion: number;
-}): Promise<IssuedHostAccessToken> {
+export async function createCredentialBoundHostToken(
+  params: {
+    sessionCode: string;
+    credentialVersion: number;
+  },
+  db: Pick<typeof prisma, 'session' | 'hostCredential'> = prisma,
+): Promise<IssuedHostAccessToken> {
   const code = normalizeSessionCode(params.sessionCode);
-  const session = await prisma.session.findUnique({
+  const session = await db.session.findUnique({
     where: { code },
     select: {
       hostCredentialVersion: true,
@@ -140,7 +143,7 @@ export async function createCredentialBoundHostToken(params: {
   });
   const activeCredential =
     session && session.hostCredentialVersion === params.credentialVersion
-      ? await prisma.hostCredential.findFirst({
+      ? await db.hostCredential.findFirst({
           where: {
             session: { code },
             generation: params.credentialVersion,

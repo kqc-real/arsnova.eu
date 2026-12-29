@@ -1,6 +1,8 @@
 /**
  * tRPC-Initialisierung (Story 0.5: Context mit req für Rate-Limit-IP).
  */
+import { GetSessionInfoInputSchema } from '@arsnova/shared-types';
+import { checkDelivery } from './lib/publisherResults';
 import { initTRPC, TRPCError } from '@trpc/server';
 import type { IncomingMessage } from 'node:http';
 import { authenticatePublisherSession } from './lib/publisherAuth';
@@ -171,7 +173,13 @@ const telemetryProcedure = t.procedure.use(async ({ ctx, path, type, next }) => 
   return result;
 });
 
-/** tRPC Router Builder */
+/** Nach der Ausgabevalidierung noch einmal den Zugriff prüfen. */
+export const verifyResultDelivery = t.middleware(async ({ input, next }) => {
+  const result = await next();
+  if (result.ok) await checkDelivery(GetSessionInfoInputSchema.parse(input));
+  return result;
+});
+
 export const router = t.router;
 export const mergeRouters = t.mergeRouters;
 

@@ -5,6 +5,7 @@ import {
   AnswerOptionStudentDTOSchema,
   JoinSessionInputSchema,
   PublicSessionCodeLookupInputSchema,
+  GetSessionConfidenceSummaryInputSchema,
   previewMaxCorrectScoreAtElapsedSeconds,
   QUIZ_UPLOAD_MAX_OPTIONS_PER_QUESTION,
   SHORT_TEXT_MAX_SOLUTIONS,
@@ -703,6 +704,14 @@ describe('öffentliche Contract-Schemas', () => {
         joinIdempotencyKey: anonymousClientId,
       }).success,
     ).toBe(false);
+  });
+
+  it('T33 akzeptiert nur die Laufzuordnung, keine vom Client behauptete Hostrolle', () => {
+    const input = { code: 'ABC123', quizRunId: anonymousClientId };
+    expect(GetSessionConfidenceSummaryInputSchema.parse(input)).toEqual(input);
+    expect(GetSessionConfidenceSummaryInputSchema.safeParse({ ...input, host: true }).success).toBe(
+      false,
+    );
   });
 
   it('akzeptiert die optionale Throttle-ID nur als UUID', () => {

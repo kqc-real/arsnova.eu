@@ -29,6 +29,13 @@
     </mat-form-field>
     @if (workspace(); as current) {
       <p role="status">{{ roles[current.role] }}</p>
+      <a
+        matButton="filled"
+        [routerLink]="pending() ? null : quizCommands()"
+        [attr.aria-disabled]="pending()"
+        i18n="@@publisher.openQuizzes"
+        >Quizverwaltung öffnen</a
+      >
       @if (current.actions.includes('MANAGE_MEMBERS')) {
         <button
           matButton="tonal"

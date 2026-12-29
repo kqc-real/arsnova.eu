@@ -109,6 +109,26 @@ describe('trpc.client host transport', () => {
     globalThis.window.history.replaceState({}, '', '/');
   });
 
+  it('entfernt kopierte Zugänge vor dem ersten Lesen für das WebSocket-Binding', async () => {
+    const reads: (string | null)[] = [];
+    const key = 'arsnova-host-token:ABC123';
+    getHostTokenMock.mockImplementation((code: string) => {
+      const current = sessionStorage.getItem('arsnova-host-token:' + code);
+      reads.push(current);
+      return current;
+    });
+    try {
+      await loadClientModule('/de/session/ABC123/host', () => {
+        sessionStorage.setItem('arsnova-host-browser-capability-ABC123', 'tab');
+        sessionStorage.setItem(key, 'copy');
+      });
+      expect(reads.length).toBeGreaterThan(0);
+      expect(reads.every((value) => value === null)).toBe(true);
+    } finally {
+      getHostTokenMock.mockReset();
+    }
+  });
+
   it('initialisiert ohne WebSocket die HTTP-Funktionen für Startseite und Gerätehilfe', async () => {
     vi.stubGlobal('WebSocket', undefined);
     try {
@@ -127,7 +147,35 @@ describe('trpc.client host transport', () => {
     const context = { publisherToken: 'test-publisher' };
     expect(shouldUseUnbatchedHttpTransport('publisher.login')).toBe(true);
     expect(shouldUseUnbatchedHttpTransport('publisher.members')).toBe(true);
+    for (const name of [
+      'listQuizzes',
+      'getQuiz',
+      'createQuiz',
+      'saveQuiz',
+      'exportQuiz',
+      'listPublications',
+      'publishQuiz',
+      'republishVersion',
+      'archiveQuiz',
+      'deleteQuiz',
+      'setLinkEnabled',
+      'updateLaunchPolicy',
+    ]) {
+      const path = 'publisher.' + name;
+      expect(shouldUseUnbatchedHttpTransport(path)).toBe(true);
+      expect(headers({ op: { path, context } })).toEqual({ 'x-publisher-token': 'test-publisher' });
+      expect(headers({ op: { path } })).toEqual({});
+    }
     expect(headers({ op: { path: 'publisher.login', context } })).toEqual({});
+    expect(headers({ op: { path: 'publisher.presentation', context } })).toEqual({});
+    for (const path of [
+      'publisher.getLaunchInfo',
+      'publisher.previewLaunch',
+      'publisher.startProtectedSession',
+    ]) {
+      expect(shouldUseUnbatchedHttpTransport(path)).toBe(true);
+      expect(headers({ op: { path, context } })).toEqual({});
+    }
     expect(headers({ op: { path: 'publisher.whoami', context } })).toEqual({
       'x-publisher-token': 'test-publisher',
     });

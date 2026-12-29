@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { WORD_CLOUD_LEXICAL_ANALYSIS_VERSION } from '@arsnova/shared-types';
 import { trpcDodIt } from './test-utils/trpc-dod-evidence';
+import { publisherBinding } from './test-utils/publisher-binding';
 import { SpacyClientError } from '../lib/spacyClient';
 import * as spacyClient from '../lib/spacyClient';
 
@@ -38,6 +39,75 @@ describe('wordCloud.analyze', () => {
     prismaMock.session.findUnique.mockResolvedValue({
       id: '11111111-1111-4111-8111-111111111111',
     });
+  });
+
+  it('T50 bindet die Freitextanalyse vor Verarbeitung und Rückgabe an denselben Lauf und dieselbe Frage', async () => {
+    const quizRunId = '91000000-0000-4000-8000-000000000001';
+    const questionId = '91000000-0000-4000-8000-000000000002';
+    const other = '91000000-0000-4000-8000-000000000003';
+    const input = {
+      sessionCode: 'ABC123',
+      quizRunId,
+      questionId,
+      channel: 'FREETEXT',
+      locale: 'de',
+      metric: 'TOP',
+      mode: 'LEXICAL',
+      items: [{ id: 'one', text: 'Regression', weight: 2 }],
+    } as const;
+    const run = {
+      id: quizRunId,
+      origin: 'PUBLISHER',
+      publisherBinding,
+      endedAt: null,
+      pacingMode: 'SYNC',
+      feedbackMode: 'HOST',
+      awardState: 'OPEN',
+      questionIds: [questionId, other],
+      quiz: {
+        questions: [
+          { id: questionId, order: 0, type: 'FREETEXT' },
+          { id: other, order: 1, type: 'FREETEXT' },
+        ],
+      },
+    };
+    const room = {
+      id: 'room',
+      quizRunContract: 1,
+      quizRunId,
+      currentQuestion: 0,
+      currentRun: run,
+      expiresAt: new Date(Date.now() + 300000),
+    };
+    const analyze = (
+      change: Partial<{ quizRunId: string | undefined; questionId: string | undefined }> = {},
+    ) => hostCaller.analyze({ ...input, items: [...input.items], ...change });
+    prismaMock.session.findUnique.mockResolvedValue(room);
+    const denied = { code: 'FORBIDDEN' };
+    for (const change of [
+      { quizRunId: undefined },
+      { questionId: undefined },
+      { quizRunId: other },
+      { questionId: other },
+    ]) {
+      await expect(analyze(change)).rejects.toMatchObject(denied);
+    }
+    await expect(analyze()).resolves.toMatchObject({ mode: 'LEXICAL' });
+    for (const fresh of [
+      { ...room, quizRunId: other, currentRun: { ...run, id: other } },
+      { ...room, currentQuestion: 1 },
+      { ...room, currentRun: { ...run, endedAt: new Date(), awardState: 'PURGED' } },
+    ]) {
+      prismaMock.session.findUnique.mockResolvedValueOnce(room).mockResolvedValueOnce(fresh);
+      await expect(analyze()).rejects.toMatchObject(denied);
+    }
+    prismaMock.session.findUnique.mockResolvedValue({
+      ...room,
+      quizRunId: other,
+      currentRun: { ...run, id: other, origin: 'OWN', publisherBinding: null },
+    });
+    await expect(analyze()).rejects.toMatchObject(denied);
+    await expect(analyze({ quizRunId: other })).resolves.toMatchObject({ mode: 'LEXICAL' });
   });
 
   trpcDodIt(

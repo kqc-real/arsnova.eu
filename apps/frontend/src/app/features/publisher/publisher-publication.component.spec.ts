@@ -1,0 +1,230 @@
+import { TestBed } from '@angular/core/testing';
+import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
+import { of, Subject } from 'rxjs';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { PublisherQuizWorkspaceFacade } from './publisher-workspace';
+import { PublisherPublicationComponent } from './publisher-publication.component';
+import { PublisherBookComponent } from './publisher-book.component';
+
+const api = vi.hoisted(() => ({
+  listPublications: { query: vi.fn() },
+  publishQuiz: { mutate: vi.fn() },
+  republishVersion: { mutate: vi.fn() },
+  setLinkEnabled: { mutate: vi.fn() },
+  updateLaunchPolicy: { mutate: vi.fn() },
+  archiveQuiz: { mutate: vi.fn() },
+  deleteQuiz: { mutate: vi.fn() },
+  getLaunchInfo: { query: vi.fn() },
+}));
+vi.mock('../../core/trpc.client', () => ({ trpc: { publisher: api } }));
+const quizId = '61000000-0000-4000-8000-000000000001';
+const workspaceId = '61000000-0000-4000-8000-000000000002';
+const id = '61000000-0000-4000-8000-000000000003';
+const address = 'https://a.example.test/de/publisher/book/' + id;
+const draft = {
+  quizId,
+  workspaceId,
+  name: 'Kapitel 1',
+  revision: 2,
+  publishedVersionId: null,
+  history: [],
+  address: null,
+  archived: false,
+  linkEnabled: false,
+  policyRevision: 1,
+  profileVersion: 1,
+  requiredMode: 'PASSWORD',
+  protectionReady: false,
+  adjustments: { order: false, selection: false, timer: false, presentation: false },
+};
+const entry = {
+  id,
+  number: 1,
+  revision: 1,
+  sourceVersionId: null,
+  publishedAt: new Date().toISOString(),
+  publishedByName: 'Mara',
+  name: 'Kapitel 1',
+};
+const published = { ...draft, history: [entry], publishedVersionId: id, address };
+const scope = { workspace: { workspaceId, actions: ['VIEW'] }, profile: { version: 1 } };
+const session = { scope: () => scope, options: vi.fn(), check: vi.fn(), deny: vi.fn() };
+async function setup(...actions: string[]) {
+  scope.workspace.actions = ['VIEW', ...actions];
+  const fixture = TestBed.createComponent(PublisherPublicationComponent);
+  const component = fixture.componentInstance;
+  const root = fixture.nativeElement as HTMLElement;
+  fixture.detectChanges();
+  await vi.waitFor(() => expect(component.busy()).toBe(false));
+  fixture.detectChanges();
+  return { fixture, component, root };
+}
+describe('0b.4 · Veröffentlichung', () => {
+  beforeEach(() => {
+    vi.resetAllMocks();
+    session.options.mockImplementation((_: unknown, signal: AbortSignal) => ({ signal }));
+    api.listPublications.query.mockResolvedValue(draft);
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([]),
+        { provide: PublisherQuizWorkspaceFacade, useValue: session },
+        {
+          provide: ActivatedRoute,
+          useValue: {
+            paramMap: of(convertToParamMap({ id: quizId })),
+            snapshot: { paramMap: convertToParamMap({ slug: id }) },
+          },
+        },
+      ],
+    });
+  });
+  afterEach(() => vi.restoreAllMocks());
+  it('T93 gibt vor Veröffentlichung keine Adresse aus und trennt das Publizieren vom Aktivieren', async () => {
+    const { component, root, fixture } = await setup('PUBLISH');
+    expect(root.querySelector('.publish')).toBeTruthy();
+    expect(root.querySelector('.address')).toBeNull();
+    api.listPublications.query.mockResolvedValue(published);
+    await component.publish(component.data()!);
+    fixture.detectChanges();
+    expect(api.publishQuiz.mutate.mock.calls[0][0]).toEqual({
+      workspaceId,
+      quizId,
+      requestId: expect.any(String),
+      expectedRevision: 2,
+      expectedPublishedVersionId: null,
+    });
+    expect(root.querySelector('.address')?.textContent).toContain(address);
+    expect(root.querySelector('img')?.src).toMatch(/^data:image/);
+    expect(root.querySelector('.toggle, .archive, .delete, form')).toBeNull();
+    component.toggle(component.data()!);
+    expect(api.setLinkEnabled.mutate).not.toHaveBeenCalled();
+  });
+  it('meldet eine fehlende aktive Frage und bietet keine Wiederholung desselben Auftrags an', async () => {
+    const { component, root, fixture } = await setup('PUBLISH');
+    api.publishQuiz.mutate.mockRejectedValueOnce({ data: { code: 'PRECONDITION_FAILED' } });
+    await component.publish(component.data()!);
+    fixture.detectChanges();
+    expect(root.querySelector('[role=alert]')?.textContent).toContain(
+      'Mindestens eine Frage muss aktiv sein.',
+    );
+    expect(component.retry()).toBeNull();
+    expect(root.querySelector('.publish')).toBeNull();
+    await component.refresh();
+    fixture.detectChanges();
+    expect(root.querySelector('[role=alert]')).toBeNull();
+    expect(root.querySelector('.publish')).toBeTruthy();
+  });
+  it('T82 sperrt Doppelklicks, meldet Antwortverlust und wiederholt dieselbe Kennung', async () => {
+    const { component, root, fixture } = await setup('PUBLISH');
+    let fail!: () => void;
+    api.publishQuiz.mutate.mockImplementationOnce(
+      () =>
+        new Promise((_, reject) => {
+          fail = () => reject(new Error('offline'));
+        }),
+    );
+    const row = component.data()!;
+    const result = component.publish(row);
+    fixture.detectChanges();
+    expect(root.querySelector('[inert]')).toBeTruthy();
+    component.publish(row);
+    expect(api.publishQuiz.mutate).toHaveBeenCalledTimes(1);
+    fail();
+    await result;
+    fixture.detectChanges();
+    expect(root.querySelector('[role=alert]')).toBeTruthy();
+    expect(root.querySelector('.publish')).toBeNull();
+    api.listPublications.query.mockResolvedValue(published);
+    await component.repeat();
+    fixture.detectChanges();
+    expect(api.publishQuiz.mutate.mock.calls[1][0]).toEqual(
+      api.publishQuiz.mutate.mock.calls[0][0],
+    );
+    expect(root.querySelector('[role=alert]')).toBeNull();
+    expect(root.querySelectorAll('li')).toHaveLength(1);
+  });
+  it('T66 übernimmt nur die Quell-ID. Ein Konflikt verlangt erneutes Laden', async () => {
+    const second = { ...entry, id: quizId, number: 2 };
+    api.listPublications.query.mockResolvedValue({
+      ...published,
+      publishedVersionId: second.id,
+      history: [second, entry],
+    });
+    const { component, root, fixture } = await setup('REPUBLISH');
+    vi.spyOn(globalThis, 'confirm').mockReturnValueOnce(false).mockReturnValue(true);
+    const row = component.data()!;
+    component.publish(row, id);
+    expect(api.republishVersion.mutate).not.toHaveBeenCalled();
+    api.republishVersion.mutate.mockRejectedValue({ data: { code: 'CONFLICT' } });
+    await component.publish(row, id);
+    fixture.detectChanges();
+    expect(api.republishVersion.mutate.mock.calls[0][0]).toEqual({
+      workspaceId,
+      quizId,
+      requestId: expect.any(String),
+      expectedRevision: 2,
+      expectedPublishedVersionId: second.id,
+      sourceVersionId: id,
+    });
+    expect(component.retry()).toBeNull();
+    expect(root.querySelector('.address')).toBeNull();
+    await component.refresh();
+    expect(component.data()?.history).toHaveLength(2);
+  });
+  it('T94 zeigt die Adresse im Archiv und erlaubt weder Bearbeitung der Regeln noch Aktivierung', async () => {
+    api.listPublications.query.mockResolvedValue({ ...published, archived: true });
+    const { root, component, fixture } = await setup(
+      'ARCHIVE',
+      'CHANGE_PROTECTION',
+      'MANAGE_LINK',
+      'PUBLISH',
+      'DELETE',
+    );
+    expect(root.querySelector('.address')?.textContent).toContain(address);
+    expect(root.querySelector('.publish,.toggle,form')).toBeNull();
+    vi.spyOn(globalThis, 'confirm').mockReturnValueOnce(false).mockReturnValue(true);
+    component.remove(component.data()!);
+    expect(api.deleteQuiz.mutate).not.toHaveBeenCalled();
+    await component.remove(component.data()!);
+    fixture.detectChanges();
+    expect(api.deleteQuiz.mutate.mock.calls[0][0]).toEqual({
+      quizId,
+      workspaceId,
+      expectedRevision: 2,
+      expectedPublishedVersionId: id,
+      expectedPolicyRevision: 1,
+    });
+    expect(root.querySelector('.address,.delete')).toBeNull();
+    expect(component.qr()).toBe('');
+  });
+  it('T76 nimmt beim Entzug die Anzeige zurück', async () => {
+    api.listPublications.query.mockResolvedValue({ ...published, protectionReady: true });
+    const { component } = await setup('MANAGE_LINK');
+    api.setLinkEnabled.mutate.mockRejectedValue({ data: { code: 'FORBIDDEN' } });
+    await component.toggle(component.data()!);
+    expect(component.data()).toBeNull();
+    expect(session.deny).toHaveBeenCalledWith(scope);
+  });
+  it('T19 verwirft verspätete Antworten des vorigen Buchlinks', async () => {
+    const params = new Subject<ReturnType<typeof convertToParamMap>>();
+    const route = { paramMap: params, snapshot: { paramMap: convertToParamMap({ slug: id }) } };
+    TestBed.overrideProvider(ActivatedRoute, { useValue: route });
+    let finish!: (value: unknown) => void;
+    api.getLaunchInfo.query
+      .mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            finish = resolve;
+          }),
+      )
+      .mockResolvedValue(null);
+    const fixture = TestBed.createComponent(PublisherBookComponent);
+    params.next(route.snapshot.paramMap);
+    route.snapshot.paramMap = convertToParamMap({ slug: quizId });
+    params.next(route.snapshot.paramMap);
+    await vi.waitFor(() => expect(fixture.componentInstance.status()).toBe('blocked'));
+    finish({ publishedVersionId: id });
+    await Promise.resolve();
+    expect(fixture.componentInstance.status()).toBe('blocked');
+  });
+});

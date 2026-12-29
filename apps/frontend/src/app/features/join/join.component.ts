@@ -68,6 +68,7 @@ import {
   getParticipantCapability,
   storeParticipantAnimalId,
   storeParticipantCapability,
+  participantStorage,
 } from '../../core/participant-session-access';
 
 const PARTICIPANT_STORAGE_KEY = 'arsnova-participant';
@@ -632,9 +633,15 @@ export class JoinComponent implements OnInit, OnDestroy {
       });
       recordServerTimeIso(result.serverTime);
       if (typeof localStorage !== 'undefined') {
-        localStorage.setItem(`${PARTICIPANT_STORAGE_KEY}-${this.code}`, result.participantId);
-        localStorage.setItem(`${NICKNAME_STORAGE_KEY}-${this.code}`, result.participantNickname);
-        storeParticipantCapability(this.code, result.rejoinToken);
+        storeParticipantCapability(this.code, result.rejoinToken, result.resumeAfterClose);
+        participantStorage(this.code).setItem(
+          `${PARTICIPANT_STORAGE_KEY}-${this.code}`,
+          result.participantId,
+        );
+        participantStorage(this.code).setItem(
+          `${NICKNAME_STORAGE_KEY}-${this.code}`,
+          result.participantNickname,
+        );
         storeParticipantAnimalId(this.code, result.kindergartenAnimalId);
         clearJoinIdempotencyKey(this.code);
         storeProductFeedbackParticipantClaimToken(this.code, result.productFeedbackClaimToken);
@@ -684,9 +691,15 @@ export class JoinComponent implements OnInit, OnDestroy {
       });
       recordServerTimeIso(result.serverTime);
       if (typeof localStorage !== 'undefined') {
-        localStorage.setItem(`${PARTICIPANT_STORAGE_KEY}-${this.code}`, result.participantId);
-        localStorage.setItem(`${NICKNAME_STORAGE_KEY}-${this.code}`, result.participantNickname);
-        storeParticipantCapability(this.code, result.rejoinToken);
+        storeParticipantCapability(this.code, result.rejoinToken, result.resumeAfterClose);
+        participantStorage(this.code).setItem(
+          `${PARTICIPANT_STORAGE_KEY}-${this.code}`,
+          result.participantId,
+        );
+        participantStorage(this.code).setItem(
+          `${NICKNAME_STORAGE_KEY}-${this.code}`,
+          result.participantNickname,
+        );
         storeParticipantAnimalId(this.code, result.kindergartenAnimalId);
         clearJoinIdempotencyKey(this.code);
         storeProductFeedbackParticipantClaimToken(this.code, result.productFeedbackClaimToken);

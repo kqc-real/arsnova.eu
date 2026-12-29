@@ -187,6 +187,7 @@ import {
   getOrCreateJoinIdempotencyKey,
   getParticipantCapability,
   storeParticipantCapability,
+  participantStorage,
   readParticipantAnimalId,
   storeParticipantAnimalId,
 } from '../../../core/participant-session-access';
@@ -1073,7 +1074,7 @@ export class SessionVoteComponent implements OnInit, OnDestroy {
         } else if (join.timerAccommodation) {
           this.applyTimerAccommodation(join.timerAccommodation, { restartCountdown: false });
         }
-        storeParticipantCapability(this.code, join.rejoinToken);
+        storeParticipantCapability(this.code, join.rejoinToken, join.resumeAfterClose);
         storeParticipantAnimalId(this.code, join.kindergartenAnimalId);
         this.playerAnimalId.set(join.kindergartenAnimalId);
         clearJoinIdempotencyKey(this.code);
@@ -1144,9 +1145,9 @@ export class SessionVoteComponent implements OnInit, OnDestroy {
   readonly feedbackSubmitted = signal(false);
   readonly feedbackSubmitting = signal(false);
   readonly feedbackSummary = signal<{
-    totalResponses: number;
+    totalResponses?: number;
     overallAverage: number;
-    overallDistribution: Record<string, number>;
+    overallDistribution?: Record<string, number>;
   } | null>(null);
   private readonly markdownCache = new Map<string, SafeHtml>();
   private feedbackStateLoaded = '';
@@ -2341,7 +2342,9 @@ export class SessionVoteComponent implements OnInit, OnDestroy {
     }
 
     const participantId =
-      this.participantId() || localStorage.getItem(`${PARTICIPANT_STORAGE_KEY}-${this.code}`) || '';
+      this.participantId() ||
+      participantStorage(this.code).getItem(`${PARTICIPANT_STORAGE_KEY}-${this.code}`) ||
+      '';
     if (!participantId) {
       return null;
     }
@@ -3809,7 +3812,9 @@ export class SessionVoteComponent implements OnInit, OnDestroy {
     void this.refreshQaQuestions();
     void this.refreshQuickFeedbackResult();
     void this.loadPersonalResult();
-    if (this.sessionFeedbackAvailable()) {
+    // A quiz may finish while another channel keeps the room open.
+    // The server check itself grants permission to display the form for this run.
+    if (this.feedbackConfigured()) {
       void this.refreshFeedbackSubmittedForGate();
     }
   }
@@ -4147,7 +4152,9 @@ export class SessionVoteComponent implements OnInit, OnDestroy {
 
     if (typeof localStorage !== 'undefined') {
       this.participantId.set(this.readStoredParticipantId());
-      this.playerNickname.set(localStorage.getItem(`${NICKNAME_STORAGE_KEY}-${this.code}`) ?? null);
+      this.playerNickname.set(
+        participantStorage(this.code).getItem(`${NICKNAME_STORAGE_KEY}-${this.code}`) ?? null,
+      );
       this.playerAnimalId.set(readParticipantAnimalId(this.code));
       this.liveScorePreviewVisible.set(
         localStorage.getItem(LIVE_SCORE_PREVIEW_STORAGE_KEY) !== 'false',
@@ -5880,12 +5887,13 @@ export class SessionVoteComponent implements OnInit, OnDestroy {
     if (typeof localStorage === 'undefined' || !this.code) {
       return '';
     }
-    const raw = localStorage.getItem(`${PARTICIPANT_STORAGE_KEY}-${this.code}`) ?? '';
+    const raw =
+      participantStorage(this.code).getItem(`${PARTICIPANT_STORAGE_KEY}-${this.code}`) ?? '';
     if (isParticipantUuid(raw)) {
       return raw;
     }
     if (raw) {
-      localStorage.removeItem(`${PARTICIPANT_STORAGE_KEY}-${this.code}`);
+      participantStorage(this.code).removeItem(`${PARTICIPANT_STORAGE_KEY}-${this.code}`);
     }
     return '';
   }
@@ -5898,9 +5906,9 @@ export class SessionVoteComponent implements OnInit, OnDestroy {
     if (typeof localStorage === 'undefined' || !this.code) {
       return;
     }
-    localStorage.setItem(`${PARTICIPANT_STORAGE_KEY}-${this.code}`, participantId);
+    participantStorage(this.code).setItem(`${PARTICIPANT_STORAGE_KEY}-${this.code}`, participantId);
     if (nickname) {
-      localStorage.setItem(`${NICKNAME_STORAGE_KEY}-${this.code}`, nickname);
+      participantStorage(this.code).setItem(`${NICKNAME_STORAGE_KEY}-${this.code}`, nickname);
     }
     refreshTrpcWsBinding();
   }
@@ -7733,6 +7741,10 @@ export class SessionVoteComponent implements OnInit, OnDestroy {
     ) {
       return;
     }
+    const host = this.el.nativeElement as HTMLElement;
+    const owner = host.ownerDocument;
+    const submitter = host.querySelector<HTMLButtonElement>('.vote-feedback-card__submit');
+    const keepKeyboardFocus = !!submitter && owner.activeElement === submitter;
     const epoch = ++this.feedbackEpoch;
     this.feedbackSubmitting.set(true);
     const requestedIdentity = this.resultIdentity();
@@ -7769,7 +7781,25 @@ export class SessionVoteComponent implements OnInit, OnDestroy {
         );
       }
     } finally {
-      if (this.isFeedbackCurrent(requestedIdentity, epoch)) this.feedbackSubmitting.set(false);
+      if (this.isFeedbackCurrent(requestedIdentity, epoch)) {
+        this.feedbackSubmitting.set(false);
+        if (keepKeyboardFocus) {
+          afterNextRender(
+            () => {
+              if (!this.isFeedbackCurrent(requestedIdentity, epoch)) return;
+              // Do not steal focus if the participant has moved on during submission.
+              if (owner.activeElement !== owner.body && owner.activeElement !== submitter) return;
+              const target = this.feedbackSubmitted()
+                ? host.querySelector<HTMLButtonElement>('.vote-session-end-gate__continue')
+                : submitter;
+              if (target?.isConnected && !target.disabled) {
+                scrollAndFocusInAppMain(target, { block: 'nearest', behavior: 'instant' });
+              }
+            },
+            { injector: this.injector },
+          );
+        }
+      }
     }
   }
 
@@ -7782,8 +7812,12 @@ export class SessionVoteComponent implements OnInit, OnDestroy {
         anonymousClientId: getAnonymousClientId(),
       });
       if (requestedIdentity !== this.resultIdentity() || this.destroyRef.destroyed) return;
-      if (summary.totalResponses > 0) {
-        this.feedbackSummary.set(summary);
+      if ('votesHidden' in summary) {
+        this.feedbackSummary.set(
+          summary.overallAverage === null ? null : { overallAverage: summary.overallAverage },
+        );
+      } else {
+        this.feedbackSummary.set(summary.totalResponses > 0 ? summary : null);
       }
     } catch {
       /* noop */

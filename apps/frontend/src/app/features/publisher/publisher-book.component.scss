@@ -1,0 +1,14 @@
+.library {
+  max-width: 46rem;
+}
+.question {
+  width: 100%;
+  overflow: auto;
+}
+[tabindex]:focus {
+  outline: 2px solid var(--mat-sys-primary);
+  outline-offset: 0.25rem;
+}
+button[aria-disabled='true'] {
+  opacity: 0.6;
+}

@@ -143,6 +143,7 @@ describe('Bonuscode und Löschschutz', () => {
     ['verwaist', { ...entry, session: null }],
     ['fehlender Durchlauf', { ...entry, quizRun: null }],
     ['fremder Raum', { ...entry, quizRun: { ...run, sessionId: 'other' } }],
+    ['Verlagslauf', { ...entry, quizRun: { ...run, origin: 'PUBLISHER' } }],
     ['fremde Herkunft', { ...entry, quizRun: { ...run, origin: 'LEGACY' } }],
     ['fremdes Quiz', { ...entry, quizRun: { ...run, quizId: 'next' } }],
     ['ohne Quiz', { ...entry, quizRun: { ...run, quizId: null } }],

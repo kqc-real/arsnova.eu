@@ -58,7 +58,7 @@ export type ModerationCompassQuizQuestion = {
   readonly voteDistribution?: readonly {
     readonly text: string;
     readonly isCorrect: boolean;
-    readonly voteCount: number;
+    readonly voteCount?: number;
   }[];
   readonly numericReferenceValue?: number | null;
   readonly numericIntervalLeft?: number | null;
@@ -167,11 +167,18 @@ export function collectModerationQuizFacts(
   return collectScorableQuizFacts(question);
 }
 
+type DistributionOption = NonNullable<ModerationCompassQuizQuestion['voteDistribution']>[number];
+function hasVotes(
+  option: DistributionOption,
+): option is DistributionOption & { voteCount: number } {
+  return option.voteCount !== undefined && option.voteCount > 0;
+}
+
 function topVoteDistributionOption(
   voteDistribution: ModerationCompassQuizQuestion['voteDistribution'],
 ): { text: string; voteCount: number } | null {
   const top = [...(voteDistribution ?? [])]
-    .filter((option) => option.voteCount > 0)
+    .filter(hasVotes)
     .sort((left, right) => right.voteCount - left.voteCount)[0];
   return top ?? null;
 }
@@ -331,7 +338,8 @@ function collectScorableQuizFacts(question: ModerationCompassQuizQuestion): Mode
   }
 
   const wrongOption = [...(question.voteDistribution ?? [])]
-    .filter((option) => !option.isCorrect && option.voteCount > 0)
+    .filter(hasVotes)
+    .filter((option) => !option.isCorrect)
     .sort((left, right) => right.voteCount - left.voteCount)[0];
   if (wrongOption && wrongOption.text.trim() !== misconception?.option) {
     facts.push({ type: 'wrong-option', option: wrongOption.text });

@@ -1,11 +1,22 @@
 import { PublisherOperationSchema } from '@arsnova/shared-types';
 import { ensurePublisherAdmin } from './publisherAccess';
 import { hashPublisherPassword } from './publisherAuth';
-import { activatePublisherProfile, publisherWrite } from './publisherProfile';
+import {
+  activatePublisherProfile,
+  deactivatePublisherProfile,
+  publisherProfileStatus,
+  previewPublisherProfile,
+  publisherWrite,
+} from './publisherProfile';
 
 export async function runPublisherOperation(raw: unknown) {
   const input = PublisherOperationSchema.parse(raw);
-  if (input.operation === 'activate') return activatePublisherProfile(input.profile);
+  if (input.operation === 'status') return publisherProfileStatus();
+  if (input.operation === 'deactivate')
+    return deactivatePublisherProfile(input.expectedActiveVersion);
+  if (input.operation === 'preview') return previewPublisherProfile(input.profile);
+  if (input.operation === 'activate')
+    return activatePublisherProfile(input.profile, input.expectedActiveVersion);
   const passwordHash =
     input.operation === 'provision' ? await hashPublisherPassword(input.password) : null;
   return publisherWrite(async (tx) => {

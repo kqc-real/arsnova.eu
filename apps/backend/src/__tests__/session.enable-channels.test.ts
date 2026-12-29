@@ -658,6 +658,23 @@ describe('session.enable channel mutations', () => {
     },
   );
 
+  it.each([
+    null,
+    { origin: 'UNKNOWN', publisherBinding: null },
+    { origin: 'PUBLISHER', publisherBinding: { adjustments: { presentation: true } } },
+  ])('sperrt den Preset-Wechsel bei unklarer Laufbindung (%j)', async (currentRun) => {
+    prismaMock.session.findUnique.mockResolvedValue({
+      ...ACTIVE_SESSION,
+      preset: 'PLAYFUL',
+      quizRunId: SESSION_ID,
+      currentRun,
+    });
+    await expect(caller.setPreset({ code: 'ABC123', preset: 'SERIOUS' })).rejects.toMatchObject({
+      code: 'FORBIDDEN',
+    });
+    expect(prismaMock.session.update).not.toHaveBeenCalled();
+  });
+
   it('ändert das Preset abgelaufener Sessions nicht', async () => {
     prismaMock.session.findUnique.mockResolvedValue({ ...ACTIVE_SESSION, expiresAt: new Date(0) });
     await expect(caller.setPreset({ code: 'ABC123', preset: 'PLAYFUL' })).rejects.toMatchObject({

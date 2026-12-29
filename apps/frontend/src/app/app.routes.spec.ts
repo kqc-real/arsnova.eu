@@ -60,6 +60,7 @@ vi.mock('./core/host-recovery-access', () => ({
   clearHostBrowserCapability: clearHostBrowserCapabilityMock,
   clearRecoveryExchangeId: clearRecoveryExchangeIdMock,
   getHostBrowserCapability: getHostBrowserCapabilityMock,
+  restoreTabHostCapability: vi.fn(),
   getHostRecoveryCandidate: getHostRecoveryCandidateMock,
   getOrCreateRecoveryExchangeId: getOrCreateRecoveryExchangeIdMock,
   getStagedHostRecoveryCard: getStagedHostRecoveryCardMock,

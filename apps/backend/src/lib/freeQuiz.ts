@@ -5,6 +5,7 @@ import {
   NUMERIC_DEFAULT_UNIT_FAMILY,
   SHORT_TEXT_DEFAULT_EVALUATION_KIND,
   type QuizUploadInputSchema,
+  type PublisherBinding,
   SHORT_TEXT_DEFAULT_EVALUATION_MODE,
   SHORT_TEXT_DEFAULT_TOLERANCE_LEVEL,
   createLegacyQuizHistoryAccessProof,
@@ -25,6 +26,7 @@ import { Prisma } from '@prisma/client';
 import { type Context, resolveClientIp } from '../trpc';
 import { answerOptionOrderBy } from './answerOptionOrder';
 import { checkQuizUploadStorageRate } from './rateLimit';
+import { requireFreeQuizCreation } from './publisherProfile';
 import { requireInstanceCreateAccess } from './instanceCreateAccess';
 import { calculateQuizUploadComplexity } from './publicCreateCapacity';
 import { buildQuizLearningObjectiveBundleCreate } from './sessionLearningObjectives';
@@ -230,6 +232,7 @@ export async function writeQuizSnapshot(
   tx: Prisma.TransactionClient,
   input: Upload,
   legacyHistoryScopeId?: string,
+  publisherBinding?: PublisherBinding,
 ) {
   const historyScopeId = input.historyScopeId ?? null;
   const questionsWithServerIds = input.questions.map((question) => ({
@@ -243,6 +246,7 @@ export async function writeQuizSnapshot(
   );
   const createdQuiz = await tx.quiz.create({
     data: {
+      ...(publisherBinding && { origin: 'PUBLISHER', publisherBinding }),
       sourceQuizId: input.sourceQuizId ?? null,
       historyScopeId,
       ...(legacyHistoryScopeId ? { legacyHistoryScopeId } : {}),
@@ -386,6 +390,7 @@ export async function writeQuizSnapshot(
 
 /** Only an authorized free upload participates in legacy history matching. */
 export async function writeFreeQuiz(tx: Prisma.TransactionClient, input: Upload) {
+  await requireFreeQuizCreation(tx);
   // Old two-step clients still submit the document ID. Keep the upload
   // usable, but rotate its proof just like the migration for existing rows.
   const exposed =

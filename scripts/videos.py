@@ -45,6 +45,8 @@ def snapshot_reader(snapshot):
                 check=False,
             ).returncode
         ):
+            if os.environ.get('ARSNOVA_PILOT_OFFLINE') == 'true':
+                raise ValueError('Lokaler Video-Stand fehlt, kein Netzabruf in der Zielprobe.')
             print(f'Videoarchiv: hole einmalig den ursprünglichen Stand {snapshot}.', flush=True)
             fetch = subprocess.run(
                 ['git', 'fetch', '--no-tags', '--no-write-fetch-head', 'origin', snapshot],

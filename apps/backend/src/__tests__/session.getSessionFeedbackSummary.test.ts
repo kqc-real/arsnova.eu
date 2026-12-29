@@ -77,7 +77,7 @@ describe('session.getSessionFeedbackSummary', () => {
       const result = await caller.getSessionFeedbackSummary({ code: 'ABC123' });
 
       expect(result.questionQualityAverage).toBeNull();
-      expect(result.questionQualityDistribution).toBeNull();
+      expect(result).toHaveProperty('questionQualityDistribution', null);
     },
   );
 });

@@ -31,7 +31,7 @@ $$;
 CREATE OR REPLACE FUNCTION phase0a_quiz_visible(qid text) RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER
  SET search_path = pg_catalog, public AS $$
  SELECT public.phase0a_maintenance() OR (public.phase0a_ready() AND NOT EXISTS (
-   SELECT FROM public."QuizRun" r WHERE r."quizId"=qid AND r.origin='OWN'
+   SELECT FROM public."QuizRun" r WHERE r."quizId"=qid
      AND NOT public.phase0a_visible(r."sessionId")))
 $$;
 ALTER TABLE "Session" ENABLE ROW LEVEL SECURITY;
@@ -61,6 +61,16 @@ BEGIN
     )',table_name);
  END LOOP;
 END $$;
+-- Die gesicherte Instanz darf auch keine veralteten Redaktionsrechte liefern.
+DO $$
+DECLARE t text;
+BEGIN
+ FOR t IN SELECT tablename FROM pg_tables WHERE schemaname='public' AND tablename LIKE 'Publisher%' LOOP
+   EXECUTE format('ALTER TABLE %I ENABLE ROW LEVEL SECURITY',t);
+   EXECUTE format('DROP POLICY IF EXISTS phase0a_publisher ON %I',t);
+   EXECUTE format('CREATE POLICY phase0a_publisher ON %I TO phase0a_app USING ((SELECT public.phase0a_ready()))',t);
+ END LOOP;
+END $$;
 -- Remove the current pointer only on an irrevocably quarantined room. All
 -- ordinary changes continue to use the immutable binding trigger.
 CREATE OR REPLACE FUNCTION phase0a_detach() RETURNS trigger LANGUAGE plpgsql AS $$
@@ -79,6 +89,8 @@ ON CONFLICT(id) DO UPDATE SET enabled=false,replicas=excluded.replicas;
 -- irrevocable quarantine cannot restart a session or change its deadline.
 CREATE OR REPLACE TRIGGER "Session_enforce_lifecycle" BEFORE UPDATE ON "Session"
  FOR EACH ROW WHEN (NOT (
+   (OLD."quizRunContract"=1 AND OLD."endedAt" IS NOT NULL AND NEW."questionProgress" IS NULL
+    AND (to_jsonb(OLD)-'questionProgress')=(to_jsonb(NEW)-'questionProgress')) OR
    phase0a_maintenance() AND OLD."quizRunContract"=1 AND NEW."accessRevokedAt" IS NOT NULL
    AND OLD."endedAt" IS NOT NULL AND NEW."endedAt" IS NOT DISTINCT FROM OLD."endedAt"
    AND NEW."expiresAt"=OLD."expiresAt" AND NEW."createdAt"=OLD."createdAt"

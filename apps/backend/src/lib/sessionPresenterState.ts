@@ -52,6 +52,10 @@ const SessionPresenterStateSchema = z.strictObject({
   wordCloudFirstTopicsOwner: WordCloudFirstTopicsOwnerSchema.optional(),
 });
 
+export const RunProjectionSchema = SessionPresenterStateSchema.pick({
+  freetextProjection: true,
+  freetextWordSelections: true,
+});
 export type SessionPresenterState = z.infer<typeof SessionPresenterStateSchema>;
 const localStates = new Map<string, SessionPresenterState>();
 const MAX_UPDATE_ATTEMPTS = 16;

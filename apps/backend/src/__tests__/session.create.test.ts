@@ -26,6 +26,7 @@ const {
       findMany: vi.fn(),
       createMany: vi.fn(),
     },
+    publisherProfile: { findUnique: vi.fn(async () => null) },
     $executeRaw: vi.fn(),
     $transaction: vi.fn(async (fn: (tx: unknown) => unknown) => fn(prismaMock)),
   },

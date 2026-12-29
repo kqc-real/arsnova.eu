@@ -102,7 +102,7 @@ export async function cleanupExpiredBonusTokens(): Promise<number> {
   const cutoff = new Date(Date.now() - BONUS_TOKEN_RETENTION_DAYS * 24 * 60 * 60 * 1000);
 
   const result = await prisma.bonusToken.deleteMany({
-    where: { generatedAt: { lt: cutoff } },
+    where: { generatedAt: { lt: cutoff }, quizRunId: null },
   });
 
   if (result.count > 0) {
@@ -118,7 +118,7 @@ export async function cleanupExpiredSessionFeedback(): Promise<number> {
   const cutoff = new Date(Date.now() - SESSION_FEEDBACK_RETENTION_DAYS * 24 * 60 * 60 * 1000);
 
   const result = await prisma.sessionFeedback.deleteMany({
-    where: { createdAt: { lt: cutoff } },
+    where: { createdAt: { lt: cutoff }, quizRunId: null },
   });
 
   if (result.count > 0) {
@@ -504,11 +504,39 @@ export async function runAllCleanups(): Promise<void> {
   });
 }
 
-export function startSessionCleanupScheduler(): void {
+// Kein zweiter Durchgang für Feedback oder Uploads. Die Raumsperren
+// koordinieren diese beiden Aufgaben mit dem Hauptdienst.
+async function runDeadlineCleanups(): Promise<void> {
+  try {
+    await cleanupStaleSessions();
+  } catch {
+    logger.warn('Automatisches Sessionende fehlgeschlagen');
+  }
+  // Ein Fehler beim automatischen Ende darf fällige Löschungen nicht verzögern.
+  try {
+    const removed = await cleanupQuizRuns();
+    logger.info('Durchlaufbereinigung ausgeführt', { removed });
+  } catch {
+    logger.warn('Durchlaufbereinigung pausiert');
+  }
+}
+
+export function startSessionCleanupScheduler(scope: 'all' | 'runs' = 'all'): void {
   if (cleanupTimer) return;
-  runAllCleanups();
-  cleanupTimer = setInterval(runAllCleanups, CLEANUP_INTERVAL_MS);
-  logger.info(`Cleanup-Scheduler gestartet (alle ${CLEANUP_INTERVAL_MS / 60000} Min).`);
+  let running = false;
+  const deadlines = async () => {
+    if (running) return;
+    running = true;
+    try {
+      await runDeadlineCleanups();
+    } finally {
+      running = false;
+    }
+  };
+  const tick = scope === 'runs' ? deadlines : runAllCleanups;
+  void tick();
+  cleanupTimer = setInterval(tick, CLEANUP_INTERVAL_MS);
+  logger.info(`Cleanup-Scheduler gestartet (alle ${CLEANUP_INTERVAL_MS / 60000} Min).`, { scope });
 }
 
 export function stopSessionCleanupScheduler(): void {

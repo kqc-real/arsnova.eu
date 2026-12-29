@@ -3,6 +3,7 @@ import type { z } from 'zod';
 import type { QuizRunEntryInputSchema } from '@arsnova/shared-types';
 import { TRPCError } from '@trpc/server';
 import { prisma } from '../db';
+import { productionRuns } from './publisherRuntime';
 import type { Context } from '../trpc';
 import { extractParticipantCapability } from './participantAuth';
 import { hashCapability } from './capabilityCrypto';
@@ -112,10 +113,11 @@ function entryReceipt(
   };
 }
 
-// Test-only admission is decided by PostgreSQL under a control row lock.
+// PostgreSQL entscheidet unter Sperre der Kontrollzeile über neue Durchläufe.
 // An old process cannot set a compatible application name by receiving a room ID.
 export const runReplica =
-  process.env['NODE_ENV'] === 'test' && /^\d+$/.test(process.env['PHASE0A_REPLICA'] ?? '');
+  productionRuns !== null ||
+  (process.env['NODE_ENV'] === 'test' && /^\d+$/.test(process.env['PHASE0A_REPLICA'] ?? ''));
 
 export async function activeRunId(code: string) {
   if (!runReplica) return undefined;

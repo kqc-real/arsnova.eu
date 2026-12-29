@@ -1009,7 +1009,7 @@
           </button>
         </div>
 
-        @if (!inlineEditMode()) {
+        @if (!inlineEditMode() && !workspace.readOnly()) {
           <div class="quiz-preview__bottom-actions">
             <button
               mat-button

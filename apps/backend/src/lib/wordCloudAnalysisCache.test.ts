@@ -223,6 +223,15 @@ describe('wordCloudAnalysisCache', () => {
       key,
     );
     expect(buildWordCloudSnapshotCacheKey(input, otherScope)).not.toBe(key);
+    const bound = { ...input, quizRunId: 'run-a', questionId: 'question-a' };
+    const boundKey = buildWordCloudSnapshotCacheKey(bound, scope);
+    expect(boundKey).not.toBe(key);
+    expect(buildWordCloudSnapshotCacheKey({ ...bound, quizRunId: 'run-b' }, scope)).not.toBe(
+      boundKey,
+    );
+    expect(buildWordCloudSnapshotCacheKey({ ...bound, questionId: 'question-b' }, scope)).not.toBe(
+      boundKey,
+    );
     expect(buildWordCloudSnapshotIndexKey(scope.sessionId)).toContain(`{${scope.sessionId}}:index`);
     expect(buildWordCloudSnapshotPurgeFenceKey(scope.sessionId)).toContain(
       `{${scope.sessionId}}:purged`,

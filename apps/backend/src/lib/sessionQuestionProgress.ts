@@ -6,6 +6,22 @@ import {
 
 export type SessionQuestionRef = { id: string; order: number };
 
+// The presenter has one shared projection. In a finished run it belongs to
+// the last conducted freetext question, even when later questions were skipped.
+export function projectionQuestion<Q extends { id: string; order: number; type: string }>(
+  questions: readonly Q[],
+  currentQuestion: number | null,
+  run?: { endedAt: Date | null; questionProgress: Prisma.JsonValue } | null,
+) {
+  if (!run?.endedAt) return questions.find((q) => q.order === currentQuestion);
+  const included = getIncludedSessionQuestionIds(
+    questions,
+    parseSessionQuestionProgress(run.questionProgress),
+    true,
+  );
+  return questions.filter((q) => q.type === 'FREETEXT' && included.has(q.id)).at(-1);
+}
+
 /**
  * Persistierte JSON-Werte werden defensiv gelesen. Ungültige oder fehlende Legacy-Daten
  * ergeben eine leere Map; `questionProgressComplete` entscheidet separat über den Fallback.

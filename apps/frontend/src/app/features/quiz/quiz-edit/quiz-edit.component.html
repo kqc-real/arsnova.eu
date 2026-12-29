@@ -9,6 +9,20 @@
     {{ message }}
   </p>
 }
+@if (workspace.busy() && workspace.editorial()) {
+  <button mat-button type="button" (click)="workspace.cancelRequest()" i18n="@@publisher.cancel">
+    Abbrechen
+  </button>
+}
+@if (
+  quiz() &&
+  workspace.editorial() &&
+  (workspace.status() === 'conflict' || workspace.status() === 'error')
+) {
+  <button mat-button type="button" (click)="reloadEditorial()" i18n="@@publisher.reload">
+    Gespeicherten Stand laden
+  </button>
+}
 @if (workspace.message() && !quiz()) {
   @if (workspace.status() === 'error') {
     <button mat-button type="button" (click)="retryLoad()" i18n="@@quizWorkspace.retry">
@@ -16,9 +30,19 @@
     </button>
   }
 } @else if (isPreviewActive()) {
-  <router-outlet />
+  @if (workspace.editorial()) {
+    <div [attr.inert]="workspace.busy() ? '' : null"><router-outlet /></div>
+  } @else {
+    <router-outlet />
+  }
+} @else if (workspace.readOnly()) {
+  <a mat-button [routerLink]="['preview']" i18n="@@quiz.previewSaveAndOpen">Vorschau</a>
 } @else if (quiz(); as quizData) {
-  <section class="quiz-edit l-stack l-stack--md" appMarkdownImageLightbox>
+  <section
+    class="quiz-edit l-stack l-stack--md"
+    appMarkdownImageLightbox
+    [attr.inert]="workspace.editorial() && workspace.busy() ? '' : null"
+  >
     <header class="quiz-edit__page-head dialog-title-header dialog-title-header--page">
       <span class="dialog-title-header__icon" aria-hidden="true">
         <mat-icon>edit_square</mat-icon>
@@ -432,6 +456,9 @@
               <legend class="quiz-edit-form__legend" i18n>Ablauf &amp; Zeit</legend>
               <mat-checkbox
                 formControlName="shuffleAnswerOptions"
+                [indeterminate]="
+                  mixedShuffle() && !settingsForm.controls.shuffleAnswerOptions.dirty
+                "
                 i18n="@@quizSettings.shuffleAnswerOptions"
               >
                 Antwortoptionen auf den Geräten der Teilnehmenden mischen
@@ -2368,7 +2395,8 @@
           [attr.aria-disabled]="
             !hasPendingChanges() ||
             workspace.status() === 'saving' ||
-            workspace.status() === 'conflict'
+            workspace.status() === 'conflict' ||
+            workspace.status() === 'uncertain'
           "
           i18n-aria-label="@@quiz.edit.saveAllButton"
           aria-label="Änderungen speichern"

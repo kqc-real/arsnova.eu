@@ -1,0 +1,52 @@
+.printable-book {
+  display: grid;
+  gap: 1rem;
+  justify-items: start;
+}
+.printable-book img {
+  max-inline-size: 100%;
+  block-size: auto;
+  image-rendering: pixelated;
+}
+.address {
+  user-select: all;
+  font: var(--mat-sys-body-large);
+  line-height: 1.5;
+}
+h3 {
+  font: var(--mat-sys-title-medium);
+  margin: 0;
+}
+.entry form,
+fieldset,
+mat-form-field {
+  min-width: 0;
+  max-width: 100%;
+}
+form {
+  width: 100%;
+}
+[hidden] {
+  display: none;
+}
+fieldset {
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+legend {
+  font: var(--mat-sys-title-medium);
+  padding: 0 0 0.75rem;
+}
+.delete {
+  color: var(--mat-sys-error);
+}
+@media print {
+  .printable-book img {
+    width: 50mm;
+    height: 50mm;
+  }
+  .printable-book {
+    break-inside: avoid;
+  }
+}

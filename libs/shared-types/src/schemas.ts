@@ -34,6 +34,7 @@ import {
 } from './learning-objectives';
 import { QUIZ_QUESTION_TEXT_MAX_LENGTH, QUIZ_UPLOAD_MAX_QUESTIONS } from './quiz-contract-limits';
 
+import { PublisherIdentitySchema, PublisherResultWindowSchema } from './publisher';
 export * from './publisher';
 export { QUIZ_QUESTION_TEXT_MAX_LENGTH, QUIZ_UPLOAD_MAX_QUESTIONS } from './quiz-contract-limits';
 
@@ -2031,6 +2032,29 @@ export const AddQuestionInputSchema = z
       value.numericTwoRounds !== undefined;
     const hasNumericToleranceMode = value.numericToleranceMode !== undefined;
 
+    const hasMatchingConfig =
+      value.matchingPairs !== undefined || value.matchingShuffleRight !== undefined;
+    const hasOrderingConfig = value.orderingItems !== undefined;
+    const hasCategorizationConfig =
+      value.categories !== undefined ||
+      value.categorizationItems !== undefined ||
+      value.categorizationShuffleItems !== undefined;
+
+    // Vor typabhängigen Rückgaben prüfen, auch bei explizit deaktivierter Mischung.
+    if (
+      value.type !== 'MATCHING' &&
+      value.type !== 'ORDERING' &&
+      value.type !== 'CATEGORIZATION' &&
+      (hasMatchingConfig || hasOrderingConfig || hasCategorizationConfig)
+    ) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['type'],
+        message:
+          'Matching-/Ordering-/Kategorisierungs-Konfiguration ist für diesen Fragetyp nicht erlaubt.',
+      });
+    }
+
     if (value.type === 'NUMERIC_ESTIMATE') {
       if (hasShortTextConfig || hasShortTextNumericConfig) {
         ctx.addIssue({
@@ -2123,14 +2147,6 @@ export const AddQuestionInputSchema = z
 
       return;
     }
-
-    const hasMatchingConfig =
-      value.matchingPairs !== undefined || value.matchingShuffleRight !== undefined;
-    const hasOrderingConfig = value.orderingItems !== undefined;
-    const hasCategorizationConfig =
-      value.categories !== undefined ||
-      value.categorizationItems !== undefined ||
-      value.categorizationShuffleItems !== undefined;
 
     if (value.type === 'MATCHING') {
       if (
@@ -2358,15 +2374,6 @@ export const AddQuestionInputSchema = z
         });
       }
       return;
-    }
-
-    if (hasMatchingConfig || hasOrderingConfig || hasCategorizationConfig) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        path: ['type'],
-        message:
-          'Matching-/Ordering-/Kategorisierungs-Konfiguration ist für diesen Fragetyp nicht erlaubt.',
-      });
     }
 
     if (value.type !== 'SHORT_TEXT') {
@@ -3170,6 +3177,10 @@ export const GetSessionInfoInputSchema = z.object({
   quizRunId: z.uuid().optional(),
   code: z.string().length(6, { error: 'Session-Code muss 6 Zeichen lang sein' }),
 });
+/** Einschränkung eines bereits autorisierten Host-Abrufs für den Beamer. */
+export const HostQuestionViewInputSchema = GetSessionInfoInputSchema.extend({
+  presenter: z.literal(true).optional(),
+});
 export const ParticipantRunInputSchema = GetSessionInfoInputSchema.extend({
   participantId: z.uuid(),
 });
@@ -3930,6 +3941,9 @@ export const SessionConfidenceSummaryDTOSchema = z.object({
 });
 export type SessionConfidenceSummaryDTO = z.infer<typeof SessionConfidenceSummaryDTOSchema>;
 
+/** Bei Durchläufen ist die vollständige Gruppenauswertung nur mit Host-Nachweis verfügbar. */
+export const GetSessionConfidenceSummaryInputSchema = PublicSessionCodeLookupInputSchema.strict();
+
 /** Aggregierte Confidence-Auswertung einer beendeten Quiz-Session (Story 1.2i). */
 export const GetSessionConfidenceSummaryOutputSchema = SessionConfidenceSummaryDTOSchema.nullable();
 export type GetSessionConfidenceSummaryOutput = z.infer<
@@ -3938,6 +3952,8 @@ export type GetSessionConfidenceSummaryOutput = z.infer<
 
 /** DTO: Aktuelle Frage für Host-Ansicht (Story 2.3, 3.5) – Text + Antwortoptionen inkl. isCorrect + Timer. */
 export const HostCurrentQuestionDTOSchema = z.object({
+  votesHidden: z.literal(true).optional(),
+  ratingPercentages: z.record(z.string(), z.number().min(0).max(100)).optional(),
   runParticipantCount: z.number().int().nonnegative().optional(),
   ...QuizRunProjection,
   questionId: z.string().uuid(),
@@ -4010,7 +4026,7 @@ export const HostCurrentQuestionDTOSchema = z.object({
         id: z.uuid(),
         text: z.string(),
         isCorrect: z.boolean(),
-        voteCount: z.number().int(),
+        voteCount: z.number().int().optional(),
         votePercentage: z.number().int(),
       }),
     )
@@ -4181,7 +4197,7 @@ export const AnswerOptionRevealedDTOSchema = z.object({
   id: z.uuid(),
   text: z.string(),
   isCorrect: z.boolean(),
-  voteCount: z.number(), // Anzahl Votes für diese Option
+  voteCount: z.number().optional(), // Nur bei sichtbarer Beteiligung
   votePercentage: z.number(), // Prozentualer Anteil (0–100)
 });
 export type AnswerOptionRevealedDTO = z.infer<typeof AnswerOptionRevealedDTOSchema>;
@@ -4222,7 +4238,7 @@ export const QuestionRevealedDTOSchema = z.object({
   numericUnitFamily: NumericUnitFamilyEnum.optional(),
   correctVoterCount: z.number().int().optional(),
   incorrectVoterCount: z.number().int().optional(),
-  totalVotes: z.number(),
+  totalVotes: z.number().optional(),
   // Story 1.2d: Numerische Schätzfrage – aufgelöste Konfiguration + Statistik
   numericToleranceMode: QuestionNumericToleranceModeSchema.optional(),
   numericReferenceValue: z.number().nullable().optional(),
@@ -4418,6 +4434,9 @@ export const AttachQuizToSessionOutputSchema = SessionChannelsDTOSchema.extend({
 export type AttachQuizToSessionOutput = z.infer<typeof AttachQuizToSessionOutputSchema>;
 
 export const SessionInfoDTOSchema = z.object({
+  /** Nur für den Host, wenn die gebundene Fassung die Präsentation festlegt. */
+  presetLocked: z.literal(true).optional(),
+  publisherResults: PublisherResultWindowSchema.optional(),
   runParticipantCount: z.number().int().nonnegative().optional(),
   ...QuizRunProjection,
   preset: QuizPresetEnum.optional(),
@@ -4497,6 +4516,7 @@ export type SessionInfoDTO = z.infer<typeof SessionInfoDTOSchema>;
 
 /** Output: Nach Join (Session-Info + eigene Participant-ID für vote.submit). */
 export const JoinSessionOutputSchema = SessionInfoDTOSchema.extend({
+  resumeAfterClose: z.boolean().optional(),
   participantId: z.uuid(),
   participantNumber: z.number().int().positive(),
   participantNickname: z.string().min(1).max(30),
@@ -4533,6 +4553,7 @@ export const GetLiveFreetextInputSchema = z.object({
 export type GetLiveFreetextInput = z.infer<typeof GetLiveFreetextInputSchema>;
 
 export const GetLiveFreetextSnapshotInputSchema = GetLiveFreetextInputSchema.extend({
+  presenter: z.literal(true).optional(),
   visibilityOnly: z.literal(true).optional(),
   includeWordCloudProjection: z.literal(true).optional(),
 });
@@ -4667,6 +4688,9 @@ export const WordCloudAnalysisChannelEnum = z.enum(WORD_CLOUD_ANALYSIS_CHANNEL_V
 
 /** Input: Analyseauftrag für Word Cloud 3.x inklusive optionaler Glättung (1.14b). */
 export const AnalyzeWordCloudInputSchema = z.object({
+  /** Bei laufgebundenem Freitext gehören beide IDs zur Quelle der Texte. */
+  quizRunId: z.uuid().optional(),
+  questionId: z.uuid().optional(),
   sessionCode: z.string().length(6, { error: 'Session-Code muss 6 Zeichen lang sein' }),
   mode: WordCloudAnalysisVariantEnum,
   locale: WordCloudAnalysisLocaleEnum,
@@ -4817,6 +4841,8 @@ export type QaListPageSize = (typeof QA_LIST_PAGE_SIZE_OPTIONS)[number];
 export const QA_LIST_DEFAULT_PAGE_SIZE: QaListPageSize = 100;
 
 export const AnalyzeQaWordCloudInputSchema = AnalyzeWordCloudInputSchema.omit({
+  quizRunId: true,
+  questionId: true,
   items: true,
   channel: true,
   wordSelection: true,
@@ -6503,10 +6529,29 @@ export const SessionFeedbackSummarySchema = z.object({
 });
 export type SessionFeedbackSummary = z.infer<typeof SessionFeedbackSummarySchema>;
 
+// Keine absoluten Werte oder impliziten Nenner im öffentlichen M5-Ergebnis.
+const percentage = z.number().min(0).max(100);
+export const RelativeSessionFeedbackSchema = z.strictObject({
+  votesHidden: z.literal(true),
+  overallAverage: z.number().nullable(),
+  overallPercentages: z.record(z.string(), percentage),
+  questionQualityAverage: z.number().nullable(),
+  questionQualityPercentages: z.record(z.string(), percentage),
+  wouldRepeatPercent: percentage.nullable(),
+});
+export const SessionFeedbackViewSchema = z.union([
+  RelativeSessionFeedbackSchema,
+  SessionFeedbackSummarySchema,
+]);
+export const SessionFeedbackViewInputSchema = PublicSessionCodeLookupInputSchema.extend({
+  hostView: z.literal(true).optional(),
+});
+
 /** DTO: Vollständiger Session-Export für Dozenten (CSV/PDF-Generierung) – DSGVO-konform, nur aggregiert */
 export const SessionExportDTOSchema = z.object({
   quizRunId: z.uuid().optional(),
-  origin: z.literal('OWN').optional(),
+  origin: z.enum(['OWN', 'PUBLISHER']).optional(),
+  publisher: PublisherIdentitySchema.optional(),
   pacingMode: z.literal('SYNC').optional(),
   feedbackMode: z.literal('HOST').optional(),
   completedCount: z.number().int().nonnegative().optional(),
@@ -6545,6 +6590,12 @@ export const SessionExportDTOSchema = z.object({
   qaQuestionsTruncated: z.boolean().optional(),
 });
 export type SessionExportDTO = z.infer<typeof SessionExportDTOSchema>;
+
+// Nur die Antwort an den abschließenden Host, niemals Statuskanal oder Replay.
+const closingReport = { closingReport: SessionExportDTOSchema.optional() };
+export const HostSkipQuestionOutputSchema = SkipQuestionOutputSchema.extend(closingReport);
+export const HostNextQuestionOutputSchema = SessionStatusUpdateSchema.extend(closingReport);
+export const HostEndOutputSchema = EndSessionOutputSchema.extend(closingReport);
 
 /** Output: Session-Ergebnisbericht als PDF (Base64 für Download). */
 export const SessionExportPdfOutputSchema = z.object({

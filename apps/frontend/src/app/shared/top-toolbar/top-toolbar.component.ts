@@ -183,16 +183,7 @@ export class TopToolbarComponent {
     const doRedirect = (): void => {
       // Nur von der Startseite: MOTD-Overlay einmal unterdrücken + Fokus „Code eingeben“.
       markHomeLocaleReloadSideEffects(window.location.pathname);
-      const pathname = window.location.pathname;
-      const hasLocale = /^\/(de|en|fr|it|es)(?:\/|$)/.test(pathname);
-      if (hasLocale) {
-        const newPath = pathname.replace(/^\/(de|en|fr|it|es)(?=\/|$)/, `/${code}`);
-        window.location.href = newPath + window.location.search + window.location.hash;
-      } else {
-        const rest = pathname === '/' ? '' : pathname;
-        window.location.href =
-          `/${code}${rest || '/'}` + window.location.search + window.location.hash;
-      }
+      this.localeGuard.reloadInLocale(code);
     };
 
     if (this.localeGuard.hasUnsavedChanges()) {
@@ -212,11 +203,7 @@ export class TopToolbarComponent {
         autoFocus: 'dialog',
       });
       firstValueFrom(dialogRef.afterClosed()).then((confirmed) => {
-        if (confirmed === true) {
-          // App-Dialog bereits bestätigt: keinen zweiten nativen beforeunload-Dialog.
-          this.localeGuard.confirmFullPageUnload();
-          doRedirect();
-        }
+        if (confirmed === true) doRedirect();
       });
     } else {
       doRedirect();

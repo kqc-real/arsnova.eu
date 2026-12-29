@@ -11,6 +11,8 @@ datasource db {
 // Das Meta-Dokument für den Server (Session-Kopie beim Quiz-Upload, Story 2.1a).
 // Kein creatorId/User – die App ist accountfrei (Zero-Account, Local-First).
 model Quiz {
+  origin                     String                       @default("OWN")
+  publisherBinding           Json?
   runs                       QuizRun[]
   id                         String                       @id @default(uuid())
   /// Stable local quiz identity for source-aware session projection; never a capability.
@@ -234,27 +236,29 @@ model Session {
 
 /// One server-owned immutable selection. The Session remains responsible for channels and seats.
 model QuizRun {
-  holdUntil        DateTime?
-  answerWindows    Json?
-  finalScores      Json?
-  bonusTokens      BonusToken[]
-  feedback         SessionFeedback[]
-  id               String               @id @default(uuid())
-  sessionId        String
-  session          Session              @relation("RoomRuns", fields: [sessionId], references: [id], onDelete: Cascade)
-  currentIn        Session?             @relation("CurrentRun")
-  sequence         Int
-  quizId           String
-  quiz             Quiz                 @relation(fields: [quizId], references: [id], onDelete: Restrict)
-  questionIds      String[]
-  origin           String
-  pacingMode       String               @default("SYNC")
-  feedbackMode     String               @default("HOST")
-  startedAt        DateTime             @default(now())
-  endedAt          DateTime?
-  questionProgress Json?
-  awardState       String               @default("OPEN")
-  participants     QuizRunParticipant[]
+  publisherBinding    Json?
+  holdUntil           DateTime?
+  answerWindows       Json?
+  finalScores         Json?
+  bonusTokens         BonusToken[]
+  feedback            SessionFeedback[]
+  id                  String               @id @default(uuid())
+  sessionId           String
+  session             Session              @relation("RoomRuns", fields: [sessionId], references: [id], onDelete: Cascade)
+  currentIn           Session?             @relation("CurrentRun")
+  sequence            Int
+  quizId              String
+  quiz                Quiz                 @relation(fields: [quizId], references: [id], onDelete: Restrict)
+  questionIds         String[]
+  origin              String
+  pacingMode          String               @default("SYNC")
+  feedbackMode        String               @default("HOST")
+  startedAt           DateTime             @default(now())
+  endedAt             DateTime?
+  questionProgress    Json?
+  publisherProjection Json?
+  awardState          String               @default("OPEN")
+  participants        QuizRunParticipant[]
 
   @@unique([sessionId, id])
   @@unique([sessionId, sequence])
@@ -1381,16 +1385,19 @@ enum PublisherRole {
 }
 
 model PublisherAccount {
-  id                String                @id @default(uuid()) @db.Uuid
-  username          String                @unique
+  id                String                 @id @default(uuid()) @db.Uuid
+  username          String                 @unique
   displayName       String
   passwordHash      String
-  credentialVersion Int                   @default(1)
-  active            Boolean               @default(true)
+  credentialVersion Int                    @default(1)
+  active            Boolean                @default(true)
   lastLoginAt       DateTime?
-  createdAt         DateTime              @default(now())
-  updatedAt         DateTime              @updatedAt
+  createdAt         DateTime               @default(now())
+  updatedAt         DateTime               @updatedAt
   memberships       PublisherMembership[]
+  createdQuizzes    PublisherQuiz[]        @relation("PublisherQuizCreator")
+  updatedQuizzes    PublisherQuiz[]        @relation("PublisherQuizEditor")
+  publications      PublisherPublication[]
 }
 
 model PublisherWorkspace {
@@ -1400,6 +1407,7 @@ model PublisherWorkspace {
   createdAt   DateTime              @default(now())
   updatedAt   DateTime              @updatedAt
   memberships PublisherMembership[]
+  quizzes     PublisherQuiz[]
 }
 
 model PublisherMembership {
@@ -1414,4 +1422,87 @@ model PublisherMembership {
 
   @@id([workspaceId, accountId])
   @@index([accountId])
+}
+
+/// Entwurf, aktueller Veröffentlichungszeiger und unabhängig versionierte Richtlinie.
+model PublisherQuiz {
+  id                 String             @id @default(uuid()) @db.Uuid
+  workspaceId        String             @db.Uuid
+  workspace          PublisherWorkspace @relation(fields: [workspaceId], references: [id], onDelete: Restrict)
+  sourceQuizId       String             @unique @db.Uuid
+  name               String
+  description        String?
+  questionCount      Int
+  document           Json
+  revision           Int                @default(1)
+  createdAt          DateTime           @default(now())
+  updatedAt          DateTime           @updatedAt
+  createdByAccountId String             @db.Uuid
+  updatedByAccountId String             @db.Uuid
+  createdBy          PublisherAccount   @relation("PublisherQuizCreator", fields: [createdByAccountId], references: [id], onDelete: Restrict)
+  updatedBy          PublisherAccount   @relation("PublisherQuizEditor", fields: [updatedByAccountId], references: [id], onDelete: Restrict)
+
+  publishedVersionId String?                @db.Uuid
+  currentPublication PublisherPublication?  @relation("CurrentPublication", fields: [id, publishedVersionId], references: [quizId, id], onDelete: NoAction, onUpdate: NoAction)
+  publications       PublisherPublication[] @relation("PublicationHistory")
+  bookLink           PublisherBookLink?
+  archivedAt         DateTime?
+  policyRevision     Int                    @default(1)
+  linkEnabled        Boolean                @default(false)
+  launchAccessMode   PublisherLaunchMode?
+  launchSecretHash   String?
+  allowSelection     Boolean                @default(false)
+  allowOrder         Boolean                @default(false)
+  allowTimer         Boolean                @default(false)
+  allowPresentation  Boolean                @default(false)
+
+  @@index([workspaceId, id])
+}
+
+enum PublisherLaunchMode {
+  NONE
+  PASSWORD
+  TOKEN
+}
+
+/// Nur die Kennung bleibt nach Löschung als unzugeordnete Reservierung bestehen.
+model PublisherBookLink {
+  slug   String         @id @default(uuid()) @db.Uuid
+  quizId String?        @unique @db.Uuid
+  quiz   PublisherQuiz? @relation(fields: [quizId], references: [id], onDelete: SetNull, onUpdate: Restrict)
+  locale String
+  domain String
+}
+
+/// Die Zeile ist zugleich die Quittung für genau einen Freigabeauftrag.
+model PublisherPublication {
+  id                   String           @id @default(uuid()) @db.Uuid
+  quizId               String           @db.Uuid
+  quiz                 PublisherQuiz    @relation("PublicationHistory", fields: [quizId], references: [id], onDelete: Cascade, onUpdate: Restrict)
+  currentFor           PublisherQuiz[]  @relation("CurrentPublication")
+  number               Int
+  revision             Int
+  name                 String
+  document             Json
+  publishedByAccountId String           @db.Uuid
+  publishedBy          PublisherAccount @relation(fields: [publishedByAccountId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  publishedByName      String
+  publishedAt          DateTime         @default(now())
+  sourceVersionId      String?          @db.Uuid
+  requestId            String           @unique @db.Uuid
+  expectedRevision     Int
+  previousVersionId    String?          @db.Uuid
+
+  @@unique([quizId, id])
+  @@unique([quizId, number])
+}
+
+/// Kurzlebiger Nachweis für genau eine autorisierte Vorschau, ohne Quizgeheimnis.
+model PublisherLaunchAttempt {
+  operationId String   @id @db.Uuid
+  proofHash   String   @db.Char(64)
+  expiresAt   DateTime
+  consumed    Boolean  @default(false)
+
+  @@index([expiresAt])
 }

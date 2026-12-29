@@ -50,6 +50,15 @@
           </p>
         </div>
         <div class="admin-actions admin-actions--toolbar">
+          @if (showEditorial()) {
+            <a
+              matButton="outlined"
+              [routerLink]="publisherCommands"
+              (click)="forgetPublisherSession()"
+              i18n="@@publisher.adminEntry"
+              >Zur Redaktion</a
+            >
+          }
           <button matButton="tonal" type="button" (click)="logout()" i18n="@@admin.logoutButton">
             Abmelden
           </button>

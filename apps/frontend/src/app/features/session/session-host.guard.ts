@@ -17,6 +17,7 @@ import {
   getOrCreateRecoveryExchangeId,
   persistInitialHostRecovery,
   promoteHostRecoveryCandidate,
+  restoreTabHostCapability,
 } from '../../core/host-recovery-access';
 import { localizeCommands } from '../../core/locale-router';
 import { trpc } from '../../core/trpc.client';
@@ -37,6 +38,7 @@ export async function resolveHostRouteAccess(route: ActivatedRouteSnapshot, rout
   // Während des Guards zeigt location noch auf die bisherige Route. Der Token
   // für die Zielsession gehört ausschließlich zu diesem einzelnen Request.
   const hostRequest = { context: { hostSessionCode: code } };
+  await restoreTabHostCapability(code);
   const activeCapability = getHostBrowserCapability(code);
   const candidateCapability = getHostRecoveryCandidate(code);
 

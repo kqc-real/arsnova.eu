@@ -161,6 +161,54 @@ describe('SessionProjectionQuizComponent', () => {
     );
   });
 
+  it('zeigt bei verborgener Beteiligung auch im zugänglichen Text keine Zähler oder Ersatzzahlen', () => {
+    const question = choiceQuestion({
+      votesHidden: true,
+      type: 'RATING',
+      answers: [],
+      ratingMin: 1,
+      ratingMax: 5,
+    });
+    fixture.componentRef.setInput('question', question);
+    fixture.componentRef.setInput('participantCount', 37);
+    fixture.componentRef.setInput('voteProgress', {
+      questionId: question.questionId,
+      questionOrder: 0,
+      round: 1,
+      totalVotes: 19,
+    });
+    for (const phase of ['ACTIVE', 'PAUSED', 'DISCUSSION', 'RESULTS']) {
+      fixture.componentRef.setInput('status', phase);
+      if (phase === 'RESULTS')
+        fixture.componentRef.setInput('question', {
+          ...question,
+          ratingPercentages: { '3': 40, '5': 60 },
+          ratingAvg: 4.2,
+        });
+      fixture.detectChanges();
+      const root = fixture.nativeElement as HTMLElement;
+      expect(root.querySelector('.session-projection-quiz__progress')).toBeNull();
+      const labels = Array.from(root.querySelectorAll('[aria-label],[title]'), (element) =>
+        [element.getAttribute('aria-label'), element.getAttribute('title')].join(' '),
+      );
+      expect([root.textContent, ...labels].join(' ')).not.toMatch(
+        /\b(37|19)\b|hat bewertet|haben bewertet|Stimmen|abgestimmt/,
+      );
+      expect(fixture.componentInstance.hasLiveRatingPages()).toBe(false);
+      expect(fixture.componentInstance.showLiveRatingDistribution()).toBe(false);
+      expect(root.textContent).not.toContain(
+        'Auf der nächsten Seite siehst du die Verteilung live.',
+      );
+      if (phase === 'ACTIVE') {
+        expect(root.querySelectorAll('.session-projection-quiz__rating-scale-value')).toHaveLength(
+          5,
+        );
+        expect(root.querySelector('.session-projection-quiz__bar-fill')).toBeNull();
+      }
+      if (phase === 'RESULTS') expect(root.textContent).toMatch(/40\s*%[\s\S]*60\s*%/);
+    }
+  });
+
   it('zeigt in der Lesephase den Fragetext ohne Antwortoptionen', () => {
     fixture.componentRef.setInput('question', choiceQuestion());
     fixture.componentRef.setInput('status', 'QUESTION_OPEN');
@@ -443,6 +491,7 @@ describe('SessionProjectionQuizComponent', () => {
     expect(poles[0]?.querySelector('.session-projection-quiz__rating-pole-icon')).toBeNull();
     expect(poles[0]?.textContent).toContain('Sehr unwahrscheinlich');
     expect(poles[1]?.textContent).toContain('Sehr wahrscheinlich');
+    expect(fixture.componentInstance.hasLiveRatingPages()).toBe(true);
     expect(fixture.nativeElement.textContent).toContain(
       'Auf der nächsten Seite siehst du die Verteilung live.',
     );

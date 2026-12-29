@@ -131,7 +131,10 @@ export class SessionProjectionQuizComponent {
   } | null>(null);
   private emittedPageCount = '';
   readonly hasLiveRatingPages = computed(
-    () => this.question()?.type === 'RATING' && this.status() === 'ACTIVE',
+    () =>
+      !this.question()?.votesHidden &&
+      this.question()?.type === 'RATING' &&
+      this.status() === 'ACTIVE',
   );
   readonly currentContentPageCount = computed(() => {
     if (this.hasLiveRatingPages()) {
@@ -294,7 +297,7 @@ export class SessionProjectionQuizComponent {
     presenterAllSessionReady(this.status(), this.readingReady(), this.participantCount()),
   );
   readonly readingProgressLabel = computed(() => {
-    if (!this.isReadingPhase() || this.allSessionReady()) {
+    if (this.question()?.votesHidden || !this.isReadingPhase() || this.allSessionReady()) {
       return null;
     }
     const ready = this.readingReady();
@@ -744,6 +747,8 @@ export class SessionProjectionQuizComponent {
   }
 
   ratingBarPercent(value: number): number {
+    if (this.question()?.votesHidden)
+      return this.question()?.ratingPercentages?.[String(value)] ?? 0;
     const total = this.displayedRatingCount();
     if (total <= 0) {
       return 0;
@@ -783,7 +788,7 @@ export class SessionProjectionQuizComponent {
 
   evaluationHeadline(): string | null {
     const question = this.question();
-    if (!this.isResults() || !question) {
+    if (!this.isResults() || !question || question.votesHidden) {
       return null;
     }
     if (question.type === 'NUMERIC_ESTIMATE') {

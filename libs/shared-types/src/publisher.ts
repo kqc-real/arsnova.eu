@@ -5,6 +5,12 @@ const label = z.string().trim().min(1).max(100);
 const key = z.string().regex(/^[a-z][a-z0-9-]{0,62}$/);
 const unique = (values: string[]) => new Set(values).size === values.length;
 
+// Nur explizite Zusatzfelder im JSON-Quiz, keine Pfade oder ausführbaren Ausdrücke.
+const alias = z.string().regex(/^x-[a-z][a-z0-9-]{0,62}$/);
+const importFields = z
+  .strictObject({ name: alias, description: alias.optional() })
+  .refine((fields) => fields.name !== fields.description);
+
 // Profilrevision und Schemaformat sind unabhängig. V1 beschreibt die beiden
 // synchronen Referenzfälle. Weitere Varianten erst mit ihrer Umsetzung zulassen.
 export const PublisherProfileSchema = z.strictObject({
@@ -14,6 +20,11 @@ export const PublisherProfileSchema = z.strictObject({
   branding: z.strictObject({
     name: label,
     logoKey: key,
+    // Instanzlokale Bilddatei, auch bei einem Profilwechsel ohne Frontend-Build.
+    logoPath: z
+      .string()
+      .regex(/^\/publisher-assets\/[a-z0-9-]{1,64}\.(?:png|webp)$/)
+      .optional(),
     primaryColor: z.string().regex(/^#[0-9a-f]{6}$/i),
   }),
   locales: z.array(z.enum(APP_LOCALES)).nonempty().refine(unique),
@@ -28,9 +39,33 @@ export const PublisherProfileSchema = z.strictObject({
   ]),
   resumeAfterClose: z.strictObject({ teacher: z.boolean(), participant: z.boolean() }),
   templateExport: z.enum(['ACCOUNT', 'WORKSPACE']),
-  integrations: z.strictObject({}),
+  integrations: z.strictObject({ importFields: importFields.optional() }),
 });
 export type PublisherProfile = z.infer<typeof PublisherProfileSchema>;
+
+export const PublisherIdentitySchema = z.strictObject({
+  name: label,
+  domain: PublisherProfileSchema.shape.domain,
+});
+export const PublisherResultWindowSchema = z.strictObject({
+  policy: PublisherProfileSchema.shape.results,
+  endsAt: z.iso.datetime().nullable(),
+});
+export type PublisherResultWindow = z.infer<typeof PublisherResultWindowSchema>;
+
+// Öffentliche Oberfläche ohne Zugangsdaten, interne Regeln oder Rechte.
+export const PublisherPresentationSchema = PublisherProfileSchema.pick({
+  version: true,
+  branding: true,
+  locales: true,
+  creation: true,
+})
+  .extend({
+    editorialAccess: z.boolean(),
+    importFields: importFields.optional(),
+  })
+  .nullable();
+export type PublisherPresentation = NonNullable<z.infer<typeof PublisherPresentationSchema>>;
 
 export const PublisherRoleSchema = z.enum(['ADMIN', 'EDITOR', 'READER']);
 export const PublisherGrantSchema = z.enum([
@@ -134,7 +169,18 @@ export type PublisherMember = z.infer<typeof PublisherMemberSchema>;
 // Direkter Betrieb ausschließlich über die Konsole, keine tRPC-Eingabe.
 const account = z.strictObject({ username: PublisherLoginSchema.shape.username });
 export const PublisherOperationSchema = z.discriminatedUnion('operation', [
-  z.strictObject({ operation: z.literal('activate'), profile: PublisherProfileSchema }),
+  z.strictObject({ operation: z.literal('preview'), profile: PublisherProfileSchema }),
+  z.strictObject({ operation: z.literal('status') }),
+  z.strictObject({
+    operation: z.literal('deactivate'),
+    expectedActiveVersion: PublisherProfileSchema.shape.version,
+  }),
+  z.strictObject({
+    operation: z.literal('activate'),
+    profile: PublisherProfileSchema,
+    // null bestätigt die erstmalige Einrichtung. Alte Betriebsaufträge haben keine Vorbedingung.
+    expectedActiveVersion: PublisherProfileSchema.shape.version.nullable().optional(),
+  }),
   PublisherProvisionSchema.extend({ operation: z.literal('provision') }),
   account.extend({ operation: z.literal('link'), workspace: label, rights: PublisherRightsSchema }),
   account.extend({ operation: z.literal('account'), active: z.boolean() }),

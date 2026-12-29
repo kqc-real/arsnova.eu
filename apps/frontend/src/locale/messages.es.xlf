@@ -2,6 +2,470 @@
 <xliff version="1.2" xmlns="urn:oasis:names:tc:xliff:document:1.2">
   <file source-language="de" target-language="es" datatype="plaintext" original="ng2.template">
     <body>
+      <trans-unit id="publisher.exportAll" datatype="html">
+        <source>Gesamtexport herunterladen</source>
+        <target>Descargar la exportación completa</target>
+      </trans-unit>
+      <trans-unit id="publisher.onlyAtEnd" datatype="html">
+        <source>Die CSV-Datei gibt es nur beim Abschluss. Ein späterer Abruf ist ausgeschlossen.</source>
+        <target>El archivo CSV solo está disponible al finalizar el cuestionario. No podrás recuperarlo más tarde.</target>
+      </trans-unit>
+      <trans-unit id="publisher.resultsExpired" datatype="html">
+        <source>Die Ergebnisfrist ist abgelaufen.</source>
+        <target>El plazo para consultar los resultados ha vencido.</target>
+      </trans-unit>
+      <trans-unit id="publisher.until" datatype="html">
+        <source>Ergebnisse verfügbar bis</source>
+        <target>Resultados disponibles hasta el</target>
+      </trans-unit>
+      <trans-unit id="book.deleted" datatype="html">
+        <source>Quiz gelöscht. Die Adresse bleibt dauerhaft gesperrt.</source>
+        <target>Cuestionario eliminado. La dirección queda bloqueada para siempre.</target>
+      </trans-unit>
+      <trans-unit id="book.saved" datatype="html">
+        <source>Änderung bestätigt. Du siehst den aktuellen Stand.</source>
+        <target>Cambio confirmado. Estás viendo el estado actual.</target>
+      </trans-unit>
+      <trans-unit id="book.checkQuestions" datatype="html">
+        <source>Prüfe die Fassung vor dem Veröffentlichen. Mindestens eine Frage muss aktiv sein.</source>
+        <target>Revisa la versión antes de publicarla. Al menos una pregunta debe estar activa.</target>
+      </trans-unit>
+      <trans-unit id="book.conflict" datatype="html">
+        <source>Der Stand hat sich geändert. Lade die Daten neu und prüfe sie vor der Freigabe.</source>
+        <target>Los datos han cambiado. Vuelve a cargarlos y revísalos antes de confirmar.</target>
+      </trans-unit>
+      <trans-unit id="book.unknown" datatype="html">
+        <source>Die Veröffentlichung wurde nicht bestätigt. Wiederhole denselben Auftrag oder prüfe den Verlauf.</source>
+        <target>Publicación sin confirmar. Repite la misma solicitud o revisa el historial.</target>
+      </trans-unit>
+      <trans-unit id="book.failed" datatype="html">
+        <source>Der aktuelle Stand ist unklar. Lade die Daten neu.</source>
+        <target>Se desconoce el estado actual. Vuelve a cargar los datos.</target>
+      </trans-unit>
+      <trans-unit id="book.confirmAgain" datatype="html">
+        <source>Diese frühere Fassung erneut veröffentlichen? Entwurf und Startschutz bleiben unverändert.</source>
+        <target>¿Volver a publicar esta versión anterior? El borrador y la protección de inicio se mantendrán.</target>
+      </trans-unit>
+      <trans-unit id="book.confirmDelete" datatype="html">
+        <source>Entwurf und alle Veröffentlichungen endgültig löschen? Gedruckte Links werden dauerhaft unbrauchbar.</source>
+        <target>¿Eliminar definitivamente el borrador y todas las publicaciones? Los enlaces impresos dejarán de funcionar para siempre.</target>
+      </trans-unit>
+      <trans-unit id="book.invalid" datatype="html">
+        <source>Prüfe Länge und Zeichen des Startschutzes.</source>
+        <target>Comprueba la longitud y los caracteres de la clave de inicio.</target>
+      </trans-unit>
+      <trans-unit id="book.copied" datatype="html">
+        <source>Adresse kopiert.</source>
+        <target>Dirección copiada.</target>
+      </trans-unit>
+      <trans-unit id="book.manual" datatype="html">
+        <source>Markiere und kopiere die angezeigte Adresse.</source>
+        <target>Selecciona y copia la dirección que aparece.</target>
+      </trans-unit>
+      <trans-unit id="book.refresh" datatype="html">
+        <source>Stand laden</source>
+        <target>Actualizar estado</target>
+      </trans-unit>
+      <trans-unit id="book.title" datatype="html">
+        <source>Veröffentlichung und Buchlink</source>
+        <target>Publicación y enlace del libro</target>
+      </trans-unit>
+      <trans-unit id="book.retry" datatype="html">
+        <source>Auftrag wiederholen</source>
+        <target>Repetir solicitud</target>
+      </trans-unit>
+      <trans-unit id="book.draft" datatype="html">
+        <source>Gespeicherter Entwurf</source>
+        <target>Borrador guardado</target>
+      </trans-unit>
+      <trans-unit id="book.archived" datatype="html">
+        <source>Archiviert. Der Link bleibt bis zur erneuten Freigabe gesperrt.</source>
+        <target>Archivado. El enlace seguirá bloqueado hasta que se reactive.</target>
+      </trans-unit>
+      <trans-unit id="book.publish" datatype="html">
+        <source>Entwurf veröffentlichen</source>
+        <target>Publicar borrador</target>
+      </trans-unit>
+      <trans-unit id="book.link" datatype="html">
+        <source>Buchlink</source>
+        <target>Enlace del libro</target>
+      </trans-unit>
+      <trans-unit id="book.copy" datatype="html">
+        <source>Adresse kopieren</source>
+        <target>Copiar dirección</target>
+      </trans-unit>
+      <trans-unit id="book.print" datatype="html">
+        <source>QR-Code drucken</source>
+        <target>Imprimir código QR</target>
+      </trans-unit>
+      <trans-unit id="book.enabled" datatype="html">
+        <source>Link freigegeben</source>
+        <target>Enlace activado</target>
+      </trans-unit>
+      <trans-unit id="book.blocked" datatype="html">
+        <source>Link gesperrt</source>
+        <target>Enlace bloqueado</target>
+      </trans-unit>
+      <trans-unit id="book.policy" datatype="html">
+        <source>Richtlinie</source>
+        <target>Política</target>
+      </trans-unit>
+      <trans-unit id="book.setup" datatype="html">
+        <source>Vor der Freigabe den Startschutz einrichten.</source>
+        <target>Configura la protección de inicio antes de activar el enlace.</target>
+      </trans-unit>
+      <trans-unit id="book.block" datatype="html">
+        <source>Link sperren</source>
+        <target>Bloquear enlace</target>
+      </trans-unit>
+      <trans-unit id="book.enable" datatype="html">
+        <source>Link freigeben</source>
+        <target>Activar enlace</target>
+      </trans-unit>
+      <trans-unit id="book.rules" datatype="html">
+        <source>Startschutz und Anpassungen</source>
+        <target>Protección de inicio y ajustes</target>
+      </trans-unit>
+      <trans-unit id="book.open" datatype="html">
+        <source>Dieses Profil erlaubt den offenen Start.</source>
+        <target>Este perfil permite el inicio abierto.</target>
+      </trans-unit>
+      <trans-unit id="book.token" datatype="html">
+        <source>Neues Quiztoken</source>
+        <target>Nuevo token del cuestionario</target>
+      </trans-unit>
+      <trans-unit id="book.password" datatype="html">
+        <source>Neues Quizpasswort</source>
+        <target>Nueva contraseña del cuestionario</target>
+      </trans-unit>
+      <trans-unit id="book.tokenHelp" datatype="html">
+        <source>32 bis 128 Zeichen aus A–Z, a–z, 0–9, Bindestrich und Unterstrich.</source>
+        <target>De 32 a 128 caracteres entre A–Z, a–z, 0–9, guion y guion bajo.</target>
+      </trans-unit>
+      <trans-unit id="book.passwordHelp" datatype="html">
+        <source>Mindestens 12 Zeichen.</source>
+        <target>Al menos 12 caracteres.</target>
+      </trans-unit>
+      <trans-unit id="book.keep" datatype="html">
+        <source>Leer lassen, um den bisherigen Schutz zu behalten.</source>
+        <target>Deja el campo en blanco para mantener la protección actual.</target>
+      </trans-unit>
+      <trans-unit id="book.permit" datatype="html">
+        <source>Lehrkräfte dürfen ändern</source>
+        <target>El profesorado puede cambiar</target>
+      </trans-unit>
+      <trans-unit id="book.selection" datatype="html">
+        <source>Fragenauswahl</source>
+        <target>Selección de preguntas</target>
+      </trans-unit>
+      <trans-unit id="book.order" datatype="html">
+        <source>Reihenfolge</source>
+        <target>Orden</target>
+      </trans-unit>
+      <trans-unit id="book.timer" datatype="html">
+        <source>Zeitvorgaben</source>
+        <target>Límites de tiempo</target>
+      </trans-unit>
+      <trans-unit id="book.presentation" datatype="html">
+        <source>Präsentation</source>
+        <target>Presentación</target>
+      </trans-unit>
+      <trans-unit id="book.save" datatype="html">
+        <source>Regeln speichern</source>
+        <target>Guardar reglas</target>
+      </trans-unit>
+      <trans-unit id="book.revoke" datatype="html">
+        <source>Zugang widerrufen und Link sperren</source>
+        <target>Revocar acceso y bloquear enlace</target>
+      </trans-unit>
+      <trans-unit id="book.history" datatype="html">
+        <source>Verlauf</source>
+        <target>Historial</target>
+      </trans-unit>
+      <trans-unit id="book.version" datatype="html">
+        <source>Fassung</source>
+        <target>Versión</target>
+      </trans-unit>
+      <trans-unit id="book.current" datatype="html">
+        <source>Aktuell veröffentlicht</source>
+        <target>Versión publicada actualmente</target>
+      </trans-unit>
+      <trans-unit id="book.source" datatype="html">
+        <source>Übernommen aus Fassung</source>
+        <target>Basada en la versión</target>
+      </trans-unit>
+      <trans-unit id="book.again" datatype="html">
+        <source>Erneut veröffentlichen</source>
+        <target>Volver a publicar</target>
+      </trans-unit>
+      <trans-unit id="book.none" datatype="html">
+        <source>Erst nach der Veröffentlichung kannst du die Adresse drucken. Gib den Link anschließend separat frei.</source>
+        <target>Podrás imprimir la dirección tras publicar. Activa después el enlace por separado.</target>
+      </trans-unit>
+      <trans-unit id="book.restore" datatype="html">
+        <source>Aus Archiv holen</source>
+        <target>Desarchivar</target>
+      </trans-unit>
+      <trans-unit id="book.archive" datatype="html">
+        <source>Archivieren</source>
+        <target>Archivar</target>
+      </trans-unit>
+      <trans-unit id="book.delete" datatype="html">
+        <source>Endgültig löschen</source>
+        <target>Eliminar definitivamente</target>
+      </trans-unit>
+      <trans-unit id="lesson.changed" datatype="html">
+        <source>Die Freigabe hat sich geändert. Öffne die Vorschau erneut und prüfe deine Auswahl.</source>
+        <target>El acceso ha cambiado. Vuelve a abrir la vista previa y revisa la selección.</target>
+      </trans-unit>
+      <trans-unit id="lesson.denied" datatype="html">
+        <source>Vorschau nicht verfügbar. Prüfe deinen Zugang und versuche es erneut.</source>
+        <target>Vista previa no disponible. Revisa tu acceso e inténtalo de nuevo.</target>
+      </trans-unit>
+      <trans-unit id="lesson.removed" datatype="html">
+        <source>Entfallene Fragen wurden entfernt.</source>
+        <target>Se han retirado las preguntas que ya no están disponibles.</target>
+      </trans-unit>
+      <trans-unit id="lesson.goals" datatype="html">
+        <source>Lernziele oder ihre Zuordnungen haben sich geändert.</source>
+        <target>Han cambiado los objetivos de aprendizaje o sus preguntas asociadas.</target>
+      </trans-unit>
+      <trans-unit id="lesson.rights" datatype="html">
+        <source>Nicht mehr erlaubte Änderungen wurden zurückgesetzt.</source>
+        <target>Se han descartado los cambios que ya no se permiten.</target>
+      </trans-unit>
+      <trans-unit id="lesson.confirm" datatype="html">
+        <source>Prüfe die neue Fassung und bestätige den Start erneut.</source>
+        <target>Revisa la nueva versión y vuelve a confirmar el inicio.</target>
+      </trans-unit>
+      <trans-unit id="lesson.review" datatype="html">
+        <source>Prüfe die Fragen für deine Klasse.</source>
+        <target>Revisa las preguntas para tu clase.</target>
+      </trans-unit>
+      <trans-unit id="lesson.moved" datatype="html">
+        <source>Neue Position</source>
+        <target>Nueva posición</target>
+      </trans-unit>
+      <trans-unit id="lesson.locked" datatype="html">
+        <source>Die Präsentation ist für dieses Quiz festgelegt.</source>
+        <target>El estilo de presentación está fijado para este cuestionario.</target>
+      </trans-unit>
+      <trans-unit id="lesson.storage" datatype="html">
+        <source>Der Tab konnte den Versuch nicht speichern. Gib Speicherplatz frei oder erlaube die Speicherung und starte erneut.</source>
+        <target>Esta pestaña no ha podido guardar el intento. Libera espacio o permite el almacenamiento y vuelve a iniciar la clase.</target>
+      </trans-unit>
+      <trans-unit id="lesson.started" datatype="html">
+        <source>Die Klasse wurde gestartet.</source>
+        <target>La clase ha comenzado.</target>
+      </trans-unit>
+      <trans-unit id="lesson.continue" datatype="html">
+        <source>Klasse fortsetzen</source>
+        <target>Continuar la clase</target>
+      </trans-unit>
+      <trans-unit id="lesson.accessStorage" datatype="html">
+        <source>Der Host-Zugang konnte nicht gespeichert werden. Gib Speicherplatz frei oder erlaube die Speicherung und setze dieselbe Klasse fort.</source>
+        <target>No se pudo guardar el acceso de anfitrión. Libera espacio o permite el almacenamiento y continúa la misma clase.</target>
+      </trans-unit>
+      <trans-unit id="lesson.expired" datatype="html">
+        <source>Die Klasse wurde gestartet. Mit diesem Versuch lässt sie sich nicht mehr öffnen.</source>
+        <target>La clase ha comenzado. Ya no puedes abrirla con este intento.</target>
+      </trans-unit>
+      <trans-unit id="lesson.limit" datatype="html">
+        <source>Zu viele Versuche. Bitte warte und versuche es später erneut.</source>
+        <target>Demasiados intentos. Espera y vuelve a intentarlo más tarde.</target>
+      </trans-unit>
+      <trans-unit id="lesson.uncertain" datatype="html">
+        <source>Der Start ist unbestätigt. Wiederhole denselben Versuch, um die Klasse wiederzufinden.</source>
+        <target>No se ha confirmado el inicio. Repite el mismo intento para recuperar tu clase.</target>
+      </trans-unit>
+      <trans-unit id="lesson.available" datatype="html">
+        <source>Der Buchlink ist freigegeben. Öffne die Vorschau für deine Klasse.</source>
+        <target>El enlace del libro está activo. Abre la vista previa para tu clase.</target>
+      </trans-unit>
+      <trans-unit id="lesson.retry" datatype="html">
+        <source>Start wiederholen</source>
+        <target>Reintentar el inicio</target>
+      </trans-unit>
+      <trans-unit id="lesson.dismiss" datatype="html">
+        <source>Versuch verwerfen</source>
+        <target>Descartar intento</target>
+      </trans-unit>
+      <trans-unit id="lesson.include" datatype="html">
+        <source>Frage verwenden</source>
+        <target>Usar pregunta</target>
+      </trans-unit>
+      <trans-unit id="lesson.up" datatype="html">
+        <source>Nach oben</source>
+        <target>Subir</target>
+      </trans-unit>
+      <trans-unit id="lesson.down" datatype="html">
+        <source>Nach unten</source>
+        <target>Bajar</target>
+      </trans-unit>
+      <trans-unit id="lesson.timer" datatype="html">
+        <source>Zeit pro Frage</source>
+        <target>Tiempo por pregunta</target>
+      </trans-unit>
+      <trans-unit id="lesson.default" datatype="html">
+        <source>Wie veröffentlicht</source>
+        <target>Según la publicación</target>
+      </trans-unit>
+      <trans-unit id="lesson.unlimited" datatype="html">
+        <source>Ohne Zeitlimit</source>
+        <target>Sin límite de tiempo</target>
+      </trans-unit>
+      <trans-unit id="lesson.presentation" datatype="html">
+        <source>Präsentation</source>
+        <target>Presentación</target>
+      </trans-unit>
+      <trans-unit id="lesson.presenterVotes" datatype="html">
+        <source>Stimmenzahl auf der Präsentation</source>
+        <target>Número de votos en la presentación</target>
+      </trans-unit>
+      <trans-unit id="lesson.participantVotes" datatype="html">
+        <source>Stimmenzahl bei Teilnehmenden</source>
+        <target>Número de votos en los dispositivos de los participantes</target>
+      </trans-unit>
+      <trans-unit id="lesson.voteHint" datatype="html">
+        <source>Auch Prozentwerte können die Gruppengröße erkennen lassen. Die Lehrkraft sieht alle Stimmenzahlen.</source>
+        <target>Los porcentajes también pueden revelar el tamaño del grupo. El docente ve todos los recuentos.</target>
+      </trans-unit>
+      <trans-unit id="lesson.serious" datatype="html">
+        <source>Seriös</source>
+        <target>Serio</target>
+      </trans-unit>
+      <trans-unit id="lesson.playful" datatype="html">
+        <source>Spielerisch</source>
+        <target>Lúdico</target>
+      </trans-unit>
+      <trans-unit id="lesson.empty" datatype="html">
+        <source>Wähle mindestens eine Frage.</source>
+        <target>Selecciona al menos una pregunta.</target>
+      </trans-unit>
+      <trans-unit id="lesson.omitted" datatype="html">
+        <source>Lernziele ohne alle zugehörigen Fragen entfallen.</source>
+        <target>Se omiten los objetivos si falta alguna pregunta asociada.</target>
+      </trans-unit>
+      <trans-unit id="lesson.start" datatype="html">
+        <source>Klasse starten</source>
+        <target>Iniciar clase</target>
+      </trans-unit>
+      <trans-unit id="lesson.cancel" datatype="html">
+        <source>Abbrechen</source>
+        <target>Cancelar</target>
+      </trans-unit>
+      <trans-unit id="lesson.token" datatype="html">
+        <source>Quiztoken</source>
+        <target>Token del cuestionario</target>
+      </trans-unit>
+      <trans-unit id="lesson.password" datatype="html">
+        <source>Quizpasswort</source>
+        <target>Contraseña del cuestionario</target>
+      </trans-unit>
+      <trans-unit id="lesson.preview" datatype="html">
+        <source>Vorschau öffnen</source>
+        <target>Abrir vista previa</target>
+      </trans-unit>
+      <trans-unit id="book.wait" datatype="html">
+        <source>Der Buchlink ist freigegeben. Der Unterrichtsstart ist noch nicht verfügbar.</source>
+        <target>El enlace del libro está activo. El inicio de la clase aún no está disponible.</target>
+      </trans-unit>
+      <trans-unit id="book.unavailable" datatype="html">
+        <source>Dieser Buchlink ist nicht verfügbar.</source>
+        <target>Este enlace del libro no está disponible.</target>
+      </trans-unit>
+      <trans-unit id="publisher.adminEntry" datatype="html">
+        <source>Zur Redaktion</source>
+        <target>Ir a redacción</target>
+      </trans-unit>
+      <trans-unit id="publisher.back" datatype="html">
+        <source>Zur Redaktion</source>
+        <target>Volver a redacción</target>
+      </trans-unit>
+      <trans-unit id="publisher.openQuizzes" datatype="html">
+        <source>Quizverwaltung öffnen</source>
+        <target>Gestionar cuestionarios</target>
+      </trans-unit>
+      <trans-unit id="publisher.untitled" datatype="html">
+        <source>Neues Quiz</source>
+        <target>Nuevo cuestionario</target>
+      </trans-unit>
+      <trans-unit id="publisher.drafts" datatype="html">
+        <source>Quizentwürfe</source>
+        <target>Borradores de cuestionarios</target>
+      </trans-unit>
+      <trans-unit id="publisher.create" datatype="html">
+        <source>Quiz anlegen</source>
+        <target>Crear cuestionario</target>
+      </trans-unit>
+      <trans-unit id="publisher.import" datatype="html">
+        <source>JSON als Kopie importieren</source>
+        <target>Importar JSON como copia</target>
+      </trans-unit>
+      <trans-unit id="publisher.search" datatype="html">
+        <source>Entwürfe durchsuchen</source>
+        <target>Buscar borradores</target>
+      </trans-unit>
+      <trans-unit id="publisher.refresh" datatype="html">
+        <source>Liste laden</source>
+        <target>Cargar lista</target>
+      </trans-unit>
+      <trans-unit id="publisher.empty" datatype="html">
+        <source>Keine Entwürfe gefunden.</source>
+        <target>No se han encontrado borradores.</target>
+      </trans-unit>
+      <trans-unit id="publisher.revision" datatype="html">
+        <source>Revision</source>
+        <target>Revisión</target>
+      </trans-unit>
+      <trans-unit id="publisher.count" datatype="html">
+        <source>Fragen</source>
+        <target>Preguntas</target>
+      </trans-unit>
+      <trans-unit id="publisher.edit" datatype="html">
+        <source>Bearbeiten</source>
+        <target>Editar</target>
+      </trans-unit>
+      <trans-unit id="publisher.export" datatype="html">
+        <source>JSON exportieren</source>
+        <target>Exportar JSON</target>
+      </trans-unit>
+      <trans-unit id="publisher.more" datatype="html">
+        <source>Weitere Entwürfe laden</source>
+        <target>Cargar más borradores</target>
+      </trans-unit>
+      <trans-unit id="publisher.saved" datatype="html">
+        <source>Entwurf gespeichert.</source>
+        <target>Borrador guardado.</target>
+      </trans-unit>
+      <trans-unit id="publisher.changed" datatype="html">
+        <source>Das Quiz wurde geändert. Lade die Liste neu.</source>
+        <target>El cuestionario ha cambiado. Vuelve a cargar la lista.</target>
+      </trans-unit>
+      <trans-unit id="publisher.downloaded" datatype="html">
+        <source>Die Quizdatei wurde für den Download bereitgestellt.</source>
+        <target>El archivo del cuestionario está listo para descargar.</target>
+      </trans-unit>
+      <trans-unit id="publisher.fileError" datatype="html">
+        <source>Ungültige Quizdatei. Prüfe Format, Größe, Bildadressen und Lernzielverweise.</source>
+        <target>Archivo de cuestionario no válido. Comprueba el formato, el tamaño, las direcciones de las imágenes y las referencias a los objetivos de aprendizaje.</target>
+      </trans-unit>
+      <trans-unit id="publisher.invalid" datatype="html">
+        <source>Prüfe die Fragen, Bildadressen, Alternativtexte und Lernzielverweise. Mindestens eine Frage ist erforderlich.</source>
+        <target>Comprueba las preguntas, las direcciones de las imágenes, los textos alternativos y las referencias a los objetivos de aprendizaje. Se requiere al menos una pregunta.</target>
+      </trans-unit>
+      <trans-unit id="publisher.uncertain" datatype="html">
+        <source>Die Anlage konnte nicht bestätigt werden. Prüfe zuerst die Quizliste, um eine doppelte Kopie zu vermeiden.</source>
+        <target>No se ha podido confirmar la creación. Revisa primero la lista de cuestionarios para evitar duplicados.</target>
+      </trans-unit>
+      <trans-unit id="publisher.reloadConfirm" datatype="html">
+        <source>Eigene Änderungen verwerfen und den gespeicherten Stand laden?</source>
+        <target>¿Descartar tus cambios y cargar la versión guardada?</target>
+      </trans-unit>
+      <trans-unit id="publisher.reload" datatype="html">
+        <source>Gespeicherten Stand laden</source>
+        <target>Cargar versión guardada</target>
+      </trans-unit>
       <trans-unit id="publisher.title" datatype="html">
         <source>Verlagsredaktion</source>
         <target>Redacción editorial</target>

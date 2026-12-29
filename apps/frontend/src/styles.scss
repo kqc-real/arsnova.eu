@@ -784,6 +784,13 @@ html {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
+
+  // Im Redaktionsbereich wird die Schaltfläche sofort aktiv. Auch ihre
+  // Beschriftung muss sofort die neue Textfarbe erben. Schon 0,01 ms
+  // lassen sonst für ein Bild die deaktivierte Farbe stehen.
+  :is(app-publisher, app-publisher-workspace, app-publisher-book) [matbutton] .mdc-button__label {
+    transition-property: none;
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -2942,5 +2949,18 @@ html.preset-playful
   }
   .session-host__exit-clearance {
     min-height: 0;
+  }
+}
+
+// Auf dem Buchausdruck erscheinen ausschließlich QR-Code und Klartextadresse.
+@media print {
+  body:has(app-publisher-publication .printable-book)
+    :has(.printable-book)
+    > :not(:has(.printable-book), .printable-book),
+  body:has(app-publisher-publication .printable-book) > :not(:has(.printable-book)) {
+    display: none;
+  }
+  body:has(app-publisher-publication .printable-book) :has(.printable-book) {
+    display: contents;
   }
 }

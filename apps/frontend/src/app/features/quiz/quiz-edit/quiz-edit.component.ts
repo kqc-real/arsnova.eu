@@ -37,6 +37,7 @@ import {
 } from '@angular/forms';
 import { ActivatedRoute, NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
 import { filter, map, startWith } from 'rxjs/operators';
+import type { QuizPreviewComponent } from '../quiz-preview/quiz-preview.component';
 import {
   CdkDrag,
   CdkDragDrop,
@@ -467,6 +468,7 @@ export class QuizEditComponent implements OnDestroy {
   private previewTimer: ReturnType<typeof setTimeout> | null = null;
   private feedbackTimer: ReturnType<typeof setTimeout> | null = null;
   private lastQuestionTypeForConfidence: SupportedQuestionType = 'SINGLE_CHOICE';
+  @ViewChild(RouterOutlet) private previewOutlet?: RouterOutlet;
   @ViewChild('workspaceMessage') private workspaceMessage?: ElementRef<HTMLElement>;
   @ViewChild('metadataFormElement') private metadataFormElement?: ElementRef<HTMLFormElement>;
   @ViewChild('settingsFormElement') private settingsFormElement?: ElementRef<HTMLFormElement>;
@@ -848,11 +850,19 @@ export class QuizEditComponent implements OnDestroy {
     this.syncUpdateBannerSuppression();
     effect(() => {
       const status = this.workspace.status();
-      if (status !== 'denied' && !(status === 'error' && !this.quiz())) return;
+      if (
+        status !== 'denied' &&
+        !(status === 'error' && !this.quiz()) &&
+        !(this.workspace.editorial() && status !== 'ready' && status !== 'idle')
+      )
+        return;
       afterNextRender(
         () => {
           const message = this.workspaceMessage?.nativeElement;
-          if (message?.isConnected && this.workspace.status() === status) message.focus();
+          if (message?.isConnected && this.workspace.status() === status) {
+            message.scrollIntoView?.({ block: 'center' });
+            message.focus({ preventScroll: true });
+          }
         },
         { injector: this.injector },
       );
@@ -2480,11 +2490,42 @@ export class QuizEditComponent implements OnDestroy {
     );
   }
 
-  saveAll(): boolean | Promise<boolean> {
+  async reloadEditorial() {
+    if (this.workspace.busy()) return;
+    // A failed save rolls back the shared draft, but the open preview keeps its form.
+    const preview = this.previewOutlet?.isActivated
+      ? (this.previewOutlet.component as QuizPreviewComponent)
+      : null;
+    if (
+      (this.hasPendingChanges() || preview?.inlineEditHasChanges()) &&
+      !globalThis.confirm(
+        $localize`:@@publisher.reloadConfirm:Eigene Änderungen verwerfen und den gespeicherten Stand laden?`,
+      )
+    )
+      return;
+    const ok = await this.workspace.reload();
+    afterNextRender(
+      () => {
+        const target = ok
+          ? this.host.nativeElement.querySelector<HTMLElement>('h1')
+          : this.workspaceMessage?.nativeElement;
+        if (target?.isConnected) {
+          target.tabIndex = -1;
+          target.scrollIntoView?.({ block: 'center' });
+          target.focus({ preventScroll: true });
+        }
+      },
+      { injector: this.injector },
+    );
+  }
+
+  saveAll(persist = true): boolean | Promise<boolean> {
     if (
       !this.quiz() ||
       this.workspace.status() === 'saving' ||
-      this.workspace.status() === 'conflict'
+      (persist &&
+        (this.workspace.status() === 'conflict' || this.workspace.status() === 'uncertain')) ||
+      this.workspace.status() === 'loading'
     )
       return false;
     this.metadataSaved.set(false);
@@ -2496,7 +2537,7 @@ export class QuizEditComponent implements OnDestroy {
     const shouldShowSaveConfirmation =
       shouldSaveMetadata || shouldSaveSettings || shouldSaveQuestion;
 
-    if (!shouldShowSaveConfirmation) return this.persistDraft(false);
+    if (!shouldShowSaveConfirmation) return !persist || this.persistDraft(false);
 
     if (shouldSaveMetadata && !this.validateMetadataForm()) {
       return false;
@@ -2553,7 +2594,7 @@ export class QuizEditComponent implements OnDestroy {
 
     this.syncUpdateBannerSuppression();
     if (!saved || this.hasFormChanges()) return false;
-    return this.persistDraft(true);
+    return !persist || this.persistDraft(true);
   }
 
   private persistDraft(showConfirmation: boolean): boolean | Promise<boolean> {
@@ -2562,6 +2603,21 @@ export class QuizEditComponent implements OnDestroy {
       return result.then((ok) => {
         if (!ok) return false;
         this.syncUpdateBannerSuppression();
+        if (this.workspace.editorial()) {
+          this.snackBar.open($localize`:@@publisher.saved:Entwurf gespeichert.`, '', {
+            duration: 4000,
+          });
+          afterNextRender(
+            () => {
+              const save = this.host.nativeElement.querySelector<HTMLElement>(
+                '.quiz-edit__bottom-actions-save',
+              );
+              if (save?.isConnected && this.document.activeElement === this.document.body)
+                save.focus();
+            },
+            { injector: this.injector },
+          );
+        }
         return !this.hasFormChanges();
       });
     if (result && showConfirmation) this.showSaveConfirmation();
@@ -2569,7 +2625,7 @@ export class QuizEditComponent implements OnDestroy {
   }
 
   async openPreview(): Promise<void> {
-    const saved = this.saveAll();
+    const saved = this.saveAll(!this.workspace.editorial());
     if (!(saved instanceof Promise ? await saved : saved)) return;
     // Offenes Fragenformular nicht in die Preview mitnehmen: sonst bleibt nach
     // Preview-Saves ein veralteter Parent-Stand zurück und wirkt wie ein Entwurf.
@@ -2581,7 +2637,7 @@ export class QuizEditComponent implements OnDestroy {
   }
 
   async addAnotherQuestion(): Promise<void> {
-    const saved = this.saveAll();
+    const saved = this.saveAll(!this.workspace.editorial());
     if (!(saved instanceof Promise ? await saved : saved)) return;
 
     this.editingQuestionId.set(null);
@@ -2631,8 +2687,15 @@ export class QuizEditComponent implements OnDestroy {
 
   private commitSettings(): boolean {
     try {
+      const input: Partial<QuizSettings> = this.readSettingsFromForm();
+      if (
+        this.quiz()?.perQuestionShuffle &&
+        !this.settingsForm.controls.shuffleAnswerOptions.dirty &&
+        this.quiz()?.settings.shuffleAnswerOptions === input.shuffleAnswerOptions
+      )
+        delete input.shuffleAnswerOptions;
       const updated = this.workspace.change(this.id, (editor) =>
-        editor.updateQuizSettings(this.id, this.readSettingsFromForm()),
+        editor.updateQuizSettings(this.id, input),
       );
       this.patchSettingsForm(updated);
       this.rememberSyncedSettingsBaseline(updated);
@@ -2742,6 +2805,10 @@ export class QuizEditComponent implements OnDestroy {
 
   cancelAllChanges(): void {
     if (this.workspace.status() === 'saving') return;
+    if (this.workspace.editorial()) {
+      void this.reloadEditorial();
+      return;
+    }
     if (this.workspace.dirty()) {
       void this.workspace.open(this.id);
       return;
@@ -3182,6 +3249,18 @@ export class QuizEditComponent implements OnDestroy {
     );
   }
 
+  readonly mixedShuffle = computed(() => {
+    const quiz = this.quiz();
+    return (
+      !!quiz?.perQuestionShuffle &&
+      quiz.questions.some(
+        (q) =>
+          questionShufflesParticipantChoiceAnswers(q.type) &&
+          q.shuffleAnswerOptions !== quiz.settings.shuffleAnswerOptions,
+      )
+    );
+  });
+
   private hasUnsavedSettingsChanges(): boolean {
     const quiz = this.quiz();
     if (!quiz) {
@@ -3189,8 +3268,9 @@ export class QuizEditComponent implements OnDestroy {
     }
 
     return (
+      (this.mixedShuffle() && this.settingsForm.controls.shuffleAnswerOptions.dirty) ||
       JSON.stringify(this.toComparableSettings(this.readSettingsFromForm())) !==
-      JSON.stringify(this.toComparableSettings(quiz.settings))
+        JSON.stringify(this.toComparableSettings(quiz.settings))
     );
   }
 

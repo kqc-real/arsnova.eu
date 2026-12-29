@@ -9,7 +9,7 @@ import {
 } from '../load/lib/trpc-runtime.mjs';
 import { enter, join, member, ref } from './run-helpers.mjs';
 
-export function loadClients({ apps, room, index: group = 0, groups = 1 }) {
+export function loadClients({ apps, room, index: group = 0, groups = 1, onStatus }) {
   const size = 500 / groups;
   const route = (i) => apps[(i + group) % 2];
   const client = (i, cap) => createHttpTrpcSingle(route(i).url, null, null, null, cap);
@@ -48,6 +48,7 @@ export function loadClients({ apps, room, index: group = 0, groups = 1 }) {
       onData: (data) => {
         if (data.quizRunId !== room.quizRunId) peer.error = true;
         peer.status = data.status;
+        onStatus?.(i, data.status);
       },
       onError: () => {
         peer.error = true;

@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { publisherBinding as binding } from '../__tests__/test-utils/publisher-binding';
 import { hashCapability } from './capabilityCrypto';
 import { SESSION_POST_PROCESSING_DURATION_MS } from './sessionLifecycle';
 import {
@@ -123,9 +124,19 @@ describe('Bindung an den Durchlauf', () => {
       select: { joinedAt: true },
     });
     db.quizRunParticipant.count.mockResolvedValue(3);
+    db.quizRun.findUnique.mockResolvedValueOnce(run);
     expect(await confirmedCount(quizRunId)).toEqual({ runParticipantCount: 3 });
     expect(db.quizRunParticipant.count).toHaveBeenCalledWith({ where: { quizRunId } });
     expect(await confirmedCount(null)).toEqual({});
+    db.quizRun.findUnique.mockResolvedValueOnce(null).mockResolvedValueOnce({
+      ...run,
+      origin: 'PUBLISHER',
+      publisherBinding: binding,
+      awardState: 'PURGED',
+    });
+    expect(await confirmedCount(quizRunId)).toEqual({});
+    expect(await confirmedCount(quizRunId)).toEqual({});
+    expect(db.quizRunParticipant.count).toHaveBeenCalledTimes(1);
   });
   it('verweigert den Eintritt ohne Nachweis sowie ohne Bestätigung unter der Sperre', async () => {
     await expect(enterQuizRun({}, input)).rejects.toMatchObject(unauthorized);
@@ -277,6 +288,46 @@ describe('Ergebnisstand und Wertung', () => {
       include: { bonusTokens: { where: { revokedAt: null } }, feedback: { where: {} } },
     });
     await expect(resultForRun(input, { currentOnly: true })).rejects.toMatchObject(forbidden);
+  });
+  it('erlaubt für Verlagskopien nur die laufende Anzeige und keinen eigenen Export', async () => {
+    const publisher = {
+      ...run,
+      origin: 'PUBLISHER',
+      publisherBinding: binding,
+      endedAt: null,
+      participants: [member],
+    };
+    db.quizRun.findFirst.mockResolvedValue(publisher);
+    expect(await resultForRun(input)).toMatchObject({ status: 'ACTIVE' });
+    await expect(resultForRun(input, { exporting: true })).rejects.toMatchObject(forbidden);
+    db.$queryRaw.mockResolvedValueOnce([{ now }]);
+    db.quizRun.findFirst.mockResolvedValue({ ...publisher, endedAt: now });
+    await expect(resultForRun(input)).rejects.toMatchObject(forbidden);
+    const closing = db as unknown as Parameters<typeof assertLockedRun>[0];
+    expect(await resultForRun(input, { closing })).toMatchObject({ origin: 'PUBLISHER' });
+    db.quizRun.findFirst.mockResolvedValue({ ...publisher, endedAt: now, awardState: 'PURGED' });
+    await expect(resultForRun(input, { closing })).rejects.toMatchObject(forbidden);
+  });
+  it('bindet den Bericht an das ursprüngliche Zeitfenster und scheitert geschlossen', async () => {
+    const publisher = { ...run, origin: 'PUBLISHER' };
+    db.quizRun.findFirst.mockResolvedValue(publisher);
+    await expect(resultForRun(input)).rejects.toMatchObject(forbidden);
+    const set = (laterExport: boolean) =>
+      db.quizRun.findFirst.mockResolvedValue({
+        ...publisher,
+        publisherBinding: {
+          ...binding,
+          rules: { ...binding.rules, results: { retention: '24H', laterExport } },
+        },
+      });
+    set(false);
+    await expect(resultForRun(input, { exporting: true })).rejects.toMatchObject(forbidden);
+    set(true);
+    db.$queryRaw
+      .mockResolvedValueOnce([{ now: new Date(+now + 86400000 - 1) }])
+      .mockResolvedValueOnce([{ now: new Date(+now + 86400000) }]);
+    expect(await resultForRun(input, { exporting: true })).toMatchObject({ origin: 'PUBLISHER' });
+    await expect(resultForRun(input)).rejects.toMatchObject(forbidden);
   });
   it('liest bei laufendem Quiz den Raumstand ohne Stimmen, Feedback oder Bonuscodes', async () => {
     db.quizRun.findFirst.mockResolvedValue({ ...run, endedAt: null, participants: [member] });

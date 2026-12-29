@@ -19,6 +19,35 @@ Der Flow ist als **Shared-Secret-Login** umgesetzt:
 - danach tokenbasierter Zugriff auf `admin.*`-Prozeduren
 - Tokenablage im Browser in `sessionStorage`
 
+<a id="instanzverwaltung"></a>
+
+## Planungsentscheidung vom 28. Dezember 2026 · Eine Verwaltung für alle Instanzen
+
+Der Plattformbetreiber und Product Owner verwaltet alle von ihm betriebenen Instanzen über den bestehenden Bereich `/admin`. Dazu gehören arsnova.eu, arsnova.click und jede von ihm betreute Verlagsinstanz. Er wählt die Instanz einmal aus und nutzt dort die vertrauten Verwaltungsfunktionen. Ein weiterer Verlag erscheint als weiterer Eintrag in derselben Auswahl. Die Apps A und B eines Verlags sind Replikate desselben Ziels.
+
+**Heute** prüft [adminAuth.ts](../../apps/backend/src/lib/adminAuth.ts) den Schlüssel der jeweiligen Installation und erstellt eine Sitzung in deren Redis. [0b.1](phase-0b/0b.1-zugang-und-labor.md) hat einen separaten persönlichen Verlagszugang eingeführt. [0b.3](phase-0b/0b.3-editor-und-import.md) ergänzt den Einstieg für das aktive Instanzprofil. Die zentrale Auswahl und die persönliche Betreiberidentität stehen noch aus.
+
+**Bedienung.** Im Kopf der Verwaltung bleiben Name, Domain und Umgebung des aktiven Ziels sichtbar. Die Auswahl zeigt nur berechtigte Instanzen. Für einen Löschauftrag oder eine Änderung des Instanzprofils zeigt die Bestätigung das konkrete Ziel erneut an. Jeder Zielwechsel verwirft offene Bestätigungen endgültig, auch bei sofortiger Rückkehr. Ein bereits versandter Auftrag bleibt an sein ursprüngliches Ziel gebunden. Seine verspätete Antwort darf die Ansicht einer anderen Instanz nicht verändern. Bei einem Ausfall bleibt das Ziel als nicht erreichbar gekennzeichnet. Die übrigen Instanzen bleiben bedienbar.
+
+**Profiländerung in 0c.5.** Vor der Bestätigung Ziel und Umgebung, aktive und vorgeschlagene Revision, Vorher- und Nachherwerte sowie Folgen für freigegebene Buchlinks zeigen. Bei Wechsel von Ziel, Entwurf, Berechtigung oder aktiver Revision neu prüfen. Die [lokale Vorschau](phase-0b/0b.1-zugang-und-labor.md#profilvorschau) liefert die V1-Fachdaten. Im späteren Adminbereich Vorschau und Bestätigung serverseitig an dieselbe Person, dasselbe Ziel und denselben geprüften Entwurf binden. Keine Betriebsbefehle aus dem Browser entgegennehmen.
+
+**Betreiberzugriff.** Das persönliche Betreiberkonto erhält bei der Einrichtung und bei jeder weiteren Aufnahme technischen Zugriff auf alle betreuten Instanzen. Die Zuordnung wird je Ziel eingerichtet, geprüft und protokolliert. Weitere Personen sehen nur ihre ausdrücklich zugewiesenen Ziele. Jeder Auftrag wird serverseitig an Person, Instanz und Aktion gebunden. Die Zielauswahl allein erteilt kein Recht. Ein lokaler Admin-Schlüssel oder ein Sitzungstoken einer Installation darf in keiner anderen gelten. Zugangsdaten bleiben außerhalb von URLs, Instanzprofilen und Protokollen. Für den Nachweis genügen Person, Ziel, Aktion, Zeitpunkt und Ergebnis.
+
+**Redaktion.** Ist die Redaktion für das gewählte Ziel freigeschaltet, führt »Zur Redaktion« zum bestehenden Verlagszugang. Für den Betreiber einen persönlichen Zugang in den benötigten Arbeitsbereichen vorsehen. Für Quizpflege genügt `EDITOR`. Für die Verwaltung von Mitgliedschaften ist `ADMIN` im jeweiligen Arbeitsbereich erforderlich. Für arsnova.eu lässt sich ein eigener Beispielarbeitsbereich verwenden. Die [Rechte nach M10](../../Backlog.md#verlagsrechte) bleiben maßgeblich. Technische Administration allein öffnet keine Entwürfe. Der direkte Einstieg der Redaktion bleibt erhalten.
+
+**Personenwechsel im selben Tab.** Ein technischer Schlüssel identifiziert die Person nicht eindeutig. Deshalb verwirft der [Adminbereich](../../apps/frontend/src/app/features/admin/admin.component.ts) bei der Anmeldung, beim Abmelden und beim Einstieg über »Zur Redaktion« den bisherigen [Verlagsnachweis im Tab](../../apps/frontend/src/app/core/publisher-session.ts). Auch das Entfernen oder Ersetzen des Admin-Tokens entwertet ausstehende Antworten. Bei gleichzeitiger technischer Anmeldung bleibt der persönliche Nachweis nur im Arbeitsspeicher. Nach einem Reload ist eine neue persönliche Anmeldung nötig. Ohne technische Anmeldung prüft `publisher.whoami` die eigene Sitzung beim Wiederöffnen. Das gilt auch beim direkten Aufruf und beim Neuladen. Eine eigenständige Redaktionsanmeldung bleibt ohne Admin-Konto möglich.
+
+**Betreiberwechsel.** Die aktuelle [Prüfung einer lokalen Admin-Sitzung](../../apps/backend/src/trpc.ts) fragt in Redis nur den bestehenden Sitzungsnachweis ab. Ein Schlüsselwechsel allein beendet ihn nicht. Für die spätere Übergabe den zentralen Zugriff und den lokalen Rückweg je abgegebenem Ziel getrennt entziehen und prüfen. Einen gemeinsam genutzten lokalen Schlüssel wechseln und alle davon betroffenen Sitzungen entwerten. Nach erneuter Einrichtung dürfen frühere Nachweise keinen Zugriff zurückgeben. Die Nachfolge muss das Ziel über beide Wege verwalten können. Die Rechte an anderen Zielen bleiben erhalten.
+
+| Zeitpunkt                                               | Lieferumfang und Prüfung                                                                                                                                                                                                         |
+| ------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [0b.3](phase-0b/startprompts/0b.3-editor-und-import.md) | »Zur Redaktion« in der vorhandenen Verwaltung der aktuellen Instanz. Sitzung nur bei gesicherter Personenzuordnung übernehmen. Personenwechsel, gesperrtes Profil und fehlende Mitgliedschaft prüfen.                            |
+| [0b.7](phase-0b/startprompts/0b.7-abnahme-und-pilot.md) | Den Übergang mit zwei getrennten Verlagen und Rechteentzug über zwei Apps prüfen.                                                                                                                                                |
+| [0c.5](phase-0c/startprompts/0c.5-instanzverwaltung.md) | Das Plattformteam liefert die gemeinsame Auswahl, den persönlichen Betreiberzugriff und die automatische Zuordnung weiterer Ziele vor der ersten Auslieferung. Aufnahme, Wechsel, Ausfall und Entzug im isolierten Labor prüfen. |
+| [0c.6](../../ROADMAP.md#phase-0c)                       | Betrieb und Product Owner gleichen die Liste aller betreuten Ziele und die tatsächlich wirksamen Rechte ab. Übergabe und Entzug für zentrale Zuweisung und lokalen Rückweg getrennt dokumentieren.                               |
+
+Die Entscheidung für einen gemeinsamen Einstieg und den Zugriff des Betreibers auf alle betreuten Instanzen steht fest. Das technische Anmeldeverfahren über mehrere Domains und die Art der Verbindung zu den Zielsystemen sind vor Umsetzung in 0c.5 festzulegen. Die folgenden Abschnitte beschreiben den bisherigen instanzlokalen Ablauf.
+
 ## 2. Voraussetzungen (lokal)
 
 ### 2.1 Umgebungsvariablen

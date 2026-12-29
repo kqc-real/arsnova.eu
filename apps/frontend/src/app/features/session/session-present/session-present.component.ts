@@ -1,3 +1,4 @@
+import { consumeClosingReport } from '../closing-report';
 import { acceptsRun, runRequest, runUpdate } from '../quiz-run';
 import { getInstanceName } from '../../../core/instance-name';
 import { PrivateInferenceService } from '../../../core/private-inference.service';
@@ -396,10 +397,10 @@ export class SessionPresentComponent implements OnInit, OnDestroy {
   private readonly presenterLeaderboardScope = computed(() => {
     const session = this.session();
     if (session?.status === 'FINISHED' && session.finishProjection !== 'idle') {
-      return `${session.id}:finished`;
+      return `${session.id}:${session.quizRunId ?? ''}:finished`;
     }
     if (session?.status === 'RESULTS' && session.showLeaderboard !== false) {
-      return `${session.id}:results:${session.currentQuestion}:${session.currentRound ?? 1}`;
+      return `${session.id}:${session.quizRunId ?? ''}:results:${session.currentQuestion}:${session.currentRound ?? 1}`;
     }
     return null;
   });
@@ -1018,6 +1019,7 @@ export class SessionPresentComponent implements OnInit, OnDestroy {
       const result = await trpc.session.getPresenterQuizResult.query(
         {
           code: this.sessionCode,
+          ...runRequest(this.session()),
           liveQuestionId: live.questionId,
           fromQuestionId: current?.question.questionId,
           direction,
@@ -1397,7 +1399,8 @@ export class SessionPresentComponent implements OnInit, OnDestroy {
     afterNextRender(focus, { injector: this.injector });
   }
 
-  private adoptPresenterStatus(update: SessionStatusUpdate): void {
+  private adoptPresenterStatus(response: SessionStatusUpdate): void {
+    const update = consumeClosingReport(this.document, this.localeId, response);
     if (!acceptsRun(this.session(), update)) return;
     if (update.serverTime) {
       recordServerTimeSample(update.serverTime, Date.now());
@@ -2421,13 +2424,14 @@ export class SessionPresentComponent implements OnInit, OnDestroy {
     }
     return this.presentedQuizQuestion() === null;
   });
-  readonly presentedParticipantCount = computed(
-    () =>
-      this.hostVoteProgress()?.runParticipantCount ??
-      this.hostQuestion()?.runParticipantCount ??
-      this.quizAudience()?.participantCount ??
-      this.session()?.participantCount ??
-      0,
+  readonly presentedParticipantCount = computed(() =>
+    this.presentedQuizQuestion()?.votesHidden
+      ? 0
+      : (this.hostVoteProgress()?.runParticipantCount ??
+        this.hostQuestion()?.runParticipantCount ??
+        this.quizAudience()?.participantCount ??
+        this.session()?.participantCount ??
+        0),
   );
   readonly presentedReadingReady = computed(() =>
     this.session()?.status === 'QUESTION_OPEN' ? (this.quizAudience()?.readingReady ?? null) : null,
@@ -3246,7 +3250,8 @@ export class SessionPresentComponent implements OnInit, OnDestroy {
   private applyPresenterSession(next: SessionInfoDTO): void {
     const previous = this.session();
     this.session.set(next);
-    if (previous?.quizRunId === next.quizRunId) return;
+    if (previous?.quizRunId === next.quizRunId && previous?.id === next.id) return;
+    this.resetPresenterLeaderboards(this.presenterLeaderboardScope());
     this.presentHostQuestionRefreshEpoch++;
     this.currentQuestionSub?.unsubscribe();
     this.currentQuestionSub = null;
@@ -3281,7 +3286,7 @@ export class SessionPresentComponent implements OnInit, OnDestroy {
           this.sessionDeadline.isExpired() &&
           session.sessionLifecycleRevision === this.sessionDeadline.currentRevision()
         ) {
-          this.session.set({
+          this.applyPresenterSession({
             ...session,
             status: 'FINISHED',
             currentQuestion: null,
@@ -3408,36 +3413,34 @@ export class SessionPresentComponent implements OnInit, OnDestroy {
     void this.loadPresenterLeaderboards();
   }
 
+  private resetPresenterLeaderboards(scope: string | null): void {
+    this.leaderboardScope = scope;
+    this.leaderboardRefresh = null;
+    this.finishBoardsResolved.set(false);
+    this.personalLeaderboard.set([]);
+    this.teamLeaderboard.set([]);
+    this.syncBoardPageTimer();
+  }
+
   private async loadPresenterLeaderboards(): Promise<void> {
     if (this.destroyRef.destroyed) return;
     const scope = this.presenterLeaderboardScope();
-    if (scope !== this.leaderboardScope) {
-      this.leaderboardScope = scope;
-      this.leaderboardRefresh = null;
-      this.finishBoardsResolved.set(false);
-      this.personalLeaderboard.set([]);
-      this.teamLeaderboard.set([]);
-      this.syncBoardPageTimer();
-    }
+    if (scope !== this.leaderboardScope) this.resetPresenterLeaderboards(scope);
     if (scope === null) return;
     if (this.leaderboardRefresh) return this.leaderboardRefresh;
 
     const code = this.code.toUpperCase();
     const anonymousClientId = getAnonymousClientId();
     const signal = AbortSignal.timeout(10_000);
+    const run = runRequest(this.session());
     const isCurrent = () =>
       !this.destroyRef.destroyed &&
+      this.session()?.quizRunId === run.quizRunId &&
       this.leaderboardRefresh === refresh &&
       this.presenterLeaderboardScope() === scope;
     const refresh = Promise.all([
-      trpc.session.getLeaderboard.query(
-        { ...runRequest(this.session()), code, anonymousClientId },
-        { signal },
-      ),
-      trpc.session.getTeamLeaderboard.query(
-        { ...runRequest(this.session()), code, anonymousClientId },
-        { signal },
-      ),
+      trpc.session.getLeaderboard.query({ ...run, code, anonymousClientId }, { signal }),
+      trpc.session.getTeamLeaderboard.query({ ...run, code, anonymousClientId }, { signal }),
     ])
       .then(([personal, teams]) => {
         if (!isCurrent()) return;
@@ -3445,7 +3448,7 @@ export class SessionPresentComponent implements OnInit, OnDestroy {
         this.teamLeaderboard.set(teams);
       })
       .catch(() => {
-        // Bei einem fehlgeschlagenen Abruf bleibt der letzte Stand sichtbar.
+        // Nur innerhalb desselben Durchlaufs und derselben Phase bleibt der letzte Stand sichtbar.
       })
       .finally(() => {
         if (isCurrent()) {
@@ -3531,6 +3534,7 @@ export class SessionPresentComponent implements OnInit, OnDestroy {
     const selectionRead = this.freetextWordSelectionState.beginRead();
     try {
       const data = await trpc.session.getLiveFreetext.query({
+        presenter: true,
         ...runRequest(this.session()),
         code: this.code.toUpperCase(),
         includeWordCloudProjection: true,
@@ -3862,6 +3866,12 @@ export class SessionPresentComponent implements OnInit, OnDestroy {
     return isWordCloudLemmaLocale(locale) ? locale : null;
   }
 
+  private freetextSource() {
+    const quizRunId = this.session()?.quizRunId;
+    const questionId = this.freetextQuestionId();
+    return quizRunId && questionId ? { quizRunId, questionId } : {};
+  }
+
   private presenterFreetextAnalysisItems(): AnalyzeWordCloudInput['items'] {
     return this.presenterFreetextDisplayedResponses()
       .map((response) => response.trim())
@@ -3899,6 +3909,7 @@ export class SessionPresentComponent implements OnInit, OnDestroy {
       locale,
       metric: 'TOP',
       channel: 'FREETEXT',
+      ...this.freetextSource(),
       wordSelection: this.freetextWordSelection(),
       normalization: 'NONE',
       items,
@@ -4077,6 +4088,7 @@ export class SessionPresentComponent implements OnInit, OnDestroy {
         mode: 'LEXICAL',
         metric: 'TOP',
         channel: 'FREETEXT',
+        ...this.freetextSource(),
         wordSelection,
         normalization: 'NONE',
         maxEntries: 80,
@@ -4120,6 +4132,7 @@ export class SessionPresentComponent implements OnInit, OnDestroy {
         locale,
         metric: 'TOP',
         channel: 'FREETEXT',
+        ...this.freetextSource(),
         wordSelection: this.freetextWordSelection(),
         normalization: 'LEMMA',
         items,
@@ -4386,7 +4399,7 @@ export class SessionPresentComponent implements OnInit, OnDestroy {
     const refreshEpoch = ++this.presentHostQuestionRefreshEpoch;
     try {
       const question = await trpc.session.getCurrentQuestionForHost.query(
-        { code: this.code.toUpperCase() },
+        { code: this.code.toUpperCase(), presenter: true },
         { signal: AbortSignal.timeout(10000) },
       );
       if (question && question.quizRunId !== this.session()?.quizRunId) return;
@@ -4463,6 +4476,7 @@ export class SessionPresentComponent implements OnInit, OnDestroy {
     }
     try {
       const progress = await trpc.session.getHostVoteProgress.query({
+        presenter: true,
         code: this.code.toUpperCase(),
       });
       if (this.presentDeadlineClosed) return;
@@ -4481,7 +4495,7 @@ export class SessionPresentComponent implements OnInit, OnDestroy {
     const boundId = this.session()?.quizRunId;
     if (!this.presentDeadlineClosed && !this.showQaWordCloud()) {
       this.currentQuestionSub ??= trpc.session.onCurrentQuestionForHostChanged.subscribe(
-        { ...runRequest(this.session()), code },
+        { ...runRequest(this.session()), code, presenter: true },
         {
           onData: (data) => {
             if (boundId !== this.session()?.quizRunId || (data && data.quizRunId !== boundId))
@@ -4510,7 +4524,7 @@ export class SessionPresentComponent implements OnInit, OnDestroy {
         },
       );
       this.voteProgressSub ??= trpc.session.onHostVoteProgressChanged.subscribe(
-        { ...runRequest(this.session()), code },
+        { ...runRequest(this.session()), code, presenter: true },
         {
           onData: (data) => {
             if (boundId !== this.session()?.quizRunId || (data && data.quizRunId !== boundId))

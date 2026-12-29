@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   PublisherActionSchema,
+  PublisherOperationSchema,
   PublisherGrantSchema,
   PublisherProfileSchema,
   PublisherRightsSchema,
@@ -26,6 +27,39 @@ const profile = {
 };
 
 describe('Publisher Edition V1', () => {
+  it('trennt reine Vorschau, Ersteinrichtung und Bestätigung der aktiven Revision', () => {
+    const preview = { operation: 'preview', profile };
+    expect(PublisherOperationSchema.parse(preview)).toEqual(preview);
+    expect(PublisherOperationSchema.safeParse({ ...preview, password: 'secret' }).success).toBe(
+      false,
+    );
+    const activation = { operation: 'activate', profile };
+    expect(PublisherOperationSchema.parse(activation)).toEqual(activation);
+    expect(PublisherOperationSchema.parse({ operation: 'status' })).toEqual({
+      operation: 'status',
+    });
+    for (const expectedActiveVersion of [null, undefined, 0, '1'])
+      expect(
+        PublisherOperationSchema.safeParse({ operation: 'deactivate', expectedActiveVersion })
+          .success,
+      ).toBe(false);
+    for (const expectedActiveVersion of [null, 1]) {
+      const confirmed = { ...activation, expectedActiveVersion };
+      expect(PublisherOperationSchema.parse(confirmed)).toEqual(confirmed);
+    }
+    for (const expectedActiveVersion of [0, -1, 1.5, '1']) {
+      expect(
+        PublisherOperationSchema.safeParse({ ...activation, expectedActiveVersion }).success,
+      ).toBe(false);
+    }
+    expect(
+      PublisherOperationSchema.safeParse({
+        ...preview,
+        profile: { ...profile, reveal: 'IMMEDIATE' },
+      }).success,
+    ).toBe(false);
+  });
+
   it('trennt Profilversion und Format sowie die Einstellungen der Testverlage', () => {
     expect(PublisherProfileSchema.parse(profile)).toEqual(profile);
     expect(
@@ -41,11 +75,30 @@ describe('Publisher Edition V1', () => {
       }).version,
     ).toBe(2);
   });
+  it('erlaubt getrennte JSON-Aliase und lokale Logos ohne externe Ressourcen', () => {
+    const integrations = { importFields: { name: 'x-titel', description: 'x-inhalt' } };
+    const branding = { ...profile.branding, logoPath: '/publisher-assets/abc.webp' };
+    expect(PublisherProfileSchema.parse({ ...profile, branding, integrations })).toMatchObject({
+      branding,
+      integrations,
+    });
+    for (const logoPath of [
+      '//example.org/logo.png',
+      '/publisher-assets/../x.png',
+      '/publisher-assets/a.svg',
+    ])
+      expect(
+        PublisherProfileSchema.safeParse({ ...profile, branding: { ...branding, logoPath } })
+          .success,
+      ).toBe(false);
+  });
   it.each([
     { schemaVersion: 2 },
     { version: 0 },
     { domain: 'https://a.example.test' },
     { integrations: { secret: 'invalid' } },
+    { integrations: { importFields: { name: 'questions' } } },
+    { integrations: { importFields: { name: 'x-a', description: 'x-a' } } },
     { creation: 'PUBLIC' },
     { modes: ['SELF_PACED'] },
     { reveal: 'IMMEDIATE' },

@@ -17,22 +17,42 @@ function createCsprngCapability(): string {
   return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/u, '');
 }
 
+// Auch Identität und Name eines nur im aktuellen Tab nutzbaren Zugangs
+// dürfen nach dem Schließen keinen Wiedereinstieg vortäuschen.
+export function participantStorage(code: string): Storage {
+  return typeof sessionStorage !== 'undefined' &&
+    sessionStorage.getItem(`${PARTICIPANT_CAPABILITY_PREFIX}-${normalizeCode(code)}`)
+    ? sessionStorage
+    : localStorage;
+}
 export function getParticipantCapability(code: string): string | null {
   if (typeof localStorage === 'undefined') return null;
-  return localStorage.getItem(`${PARTICIPANT_CAPABILITY_PREFIX}-${normalizeCode(code)}`);
+  return participantStorage(code).getItem(
+    `${PARTICIPANT_CAPABILITY_PREFIX}-${normalizeCode(code)}`,
+  );
 }
 
-export function storeParticipantCapability(code: string, capability: string): void {
+export function storeParticipantCapability(
+  code: string,
+  capability: string,
+  resumeAfterClose = true,
+): void {
   if (typeof localStorage === 'undefined') return;
-  localStorage.setItem(
-    `${PARTICIPANT_CAPABILITY_PREFIX}-${normalizeCode(code)}`,
-    capability.trim(),
-  );
+  const key = `${PARTICIPANT_CAPABILITY_PREFIX}-${normalizeCode(code)}`;
+  if (typeof sessionStorage !== 'undefined') sessionStorage.removeItem(key);
+  if (!resumeAfterClose) {
+    localStorage.removeItem(key);
+    for (const prefix of ['arsnova-participant', 'arsnova-nickname'])
+      localStorage.removeItem(prefix + '-' + normalizeCode(code));
+    sessionStorage.setItem(key, capability.trim());
+  } else localStorage.setItem(key, capability.trim());
 }
 
 export function clearParticipantCapability(code: string): void {
   if (typeof localStorage === 'undefined') return;
-  localStorage.removeItem(`${PARTICIPANT_CAPABILITY_PREFIX}-${normalizeCode(code)}`);
+  const key = `${PARTICIPANT_CAPABILITY_PREFIX}-${normalizeCode(code)}`;
+  if (typeof sessionStorage !== 'undefined') sessionStorage.removeItem(key);
+  localStorage.removeItem(key);
   storeParticipantAnimalId(code);
 }
 

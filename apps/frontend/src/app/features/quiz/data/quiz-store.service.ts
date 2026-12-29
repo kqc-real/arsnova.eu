@@ -1,3 +1,4 @@
+import { liveObjectiveReferences } from '@arsnova/shared-types';
 import {
   Injectable,
   InjectionToken,
@@ -33,6 +34,7 @@ import {
   SHORT_TEXT_DEFAULT_TOLERANCE_LEVEL,
   isNumericToleranceMode,
   normalizeShortTextValue,
+  remapLearningObjectiveBundle,
   resolveNumericEstimateToleranceMode,
   resolveNumericQuestionEvaluationSettings,
   resolveShortAnswerEvaluationSettings,
@@ -50,6 +52,7 @@ import {
   type QuestionNumericToleranceMode,
   type QuizPreset,
   type QuizExport,
+  type QuizExportV2,
   type QuizLearningObjectiveBundleV1,
   type LearningObjectiveDerivedDraft,
   type LearningObjectiveNeedsReviewReason,
@@ -196,6 +199,8 @@ export interface QuizSettings {
 }
 
 export interface QuizDocument {
+  /** An editorial V2 file can specify the order separately for each question. */
+  perQuestionShuffle?: boolean;
   id: string;
   name: string;
   description: string | null;
@@ -1187,283 +1192,22 @@ interface QuizReadIssues {
 
 export const LOCAL_EXPORT_ONLY = new InjectionToken<boolean>('Local quiz export only');
 
-@Injectable({ providedIn: 'root' })
-export class QuizStoreService implements OnDestroy {
-  private readonly platformId = inject(PLATFORM_ID);
-  private readonly localExportOnly = inject(LOCAL_EXPORT_ONLY, { optional: true });
-  private readonly exportRestore = signal<'loading' | 'ready' | 'fallback'>('ready');
-  readonly localExportState = this.exportRestore.asReadonly();
-  private readonly exportReadIssues: QuizReadIssues = { discarded: 0, incomplete: new WeakSet() };
-  private exportRestoreTimer?: ReturnType<typeof setTimeout>;
-  private readonly quizDocuments = signal<QuizDocument[]>([]);
-  private readonly learningObjectiveBundles = signal<
+/** Gemeinsame, synchrone Bearbeitung. Nur der lokale Store bindet Browserdaten und Yjs an. */
+abstract class QuizDraftModel {
+  protected readonly quizDocuments = signal<QuizDocument[]>([]);
+  protected readonly learningObjectiveBundles = signal<
     Readonly<Record<string, QuizLearningObjectiveBundleV1>>
   >({});
-  readonly syncRoomId = signal('');
-  readonly syncConnectionState = signal<SyncConnectionState>('disconnected');
-  readonly librarySharingMode = signal<LibrarySharingMode>('local');
-  /** Signiertes Share-Token für den Yjs-Relay (nie loggen). */
-  readonly syncShareToken = signal<string | null>(null);
-  /** True, wenn dieses Gerät die Rotations-Capability hält (Ursprung). */
-  readonly canInvalidateSyncLink = signal(false);
-  /** Origin-Share-Registrierung: pending bis Token da ist; Copy erst bei ready. */
-  readonly syncShareStatus = signal<'idle' | 'pending' | 'ready' | 'error' | 'legacy'>('idle');
-  readonly syncShareError = signal<string | null>(null);
-  readonly lastConnectedAt = signal<string | null>(null);
-  readonly lastLocalChangeAt = signal<string | null>(null);
-  readonly lastRemoteSyncAt = signal<string | null>(null);
-  readonly lastRemoteChangedQuizName = signal<string | null>(null);
-  readonly lastRemoteChangedQuizUpdatedAt = signal<string | null>(null);
-  readonly lastRemoteChangedByDeviceLabel = signal<string | null>(null);
-  readonly lastRemoteChangedByBrowserLabel = signal<string | null>(null);
-  readonly originSharedAt = signal<string | null>(null);
-  readonly originDeviceLabel = signal<string | null>(null);
-  readonly originBrowserLabel = signal<string | null>(null);
-  readonly currentDeviceLabel = signal('Dieses Gerät');
-  readonly currentBrowserLabel = signal('');
-  readonly syncPeerInfos = signal<SyncPeerInfo[]>([]);
-  private yDoc: YDoc | null = null;
-  private yRoot: YMapDoc<string> | null = null;
-  private yLearningObjectivesRoot: YMapDoc<string> | null = null;
-  private yPersistence: IndexedDbPersistenceInstance | null = null;
-  private pendingImportedPersistenceSyncTimeoutId: ReturnType<typeof setTimeout> | null = null;
-  private yProvider: WebsocketProviderInstance | null = null;
-  private yjsModulePromise: Promise<YjsModule> | null = null;
-  private indexedDbPersistencePromise: Promise<IndexedDbPersistenceCtor> | null = null;
-  private websocketProviderPromise: Promise<WebsocketProviderCtor> | null = null;
-  private securedShareCreationPromise: Promise<string> | null = null;
-  private pendingImportedShareToken: {
-    roomId: string;
-    token: string;
-    previousToken: string | null;
-  } | null = null;
-  private pendingImportedQuizRestore: {
-    roomId: string;
-    baselineSerialized: string;
-    latestSerialized: string;
-    persistenceStarted: boolean;
-    persistenceSynced: boolean;
-    providerSynced: boolean;
-    providerPresetSerialized: string | null;
-    providerSerialized: string | null;
-  } | null = null;
-  private yjsInitGeneration = 0;
-  private yjsProviderAttachGeneration = 0;
-  private hostLibraryStarted = false;
-  /** Absichern als Origin nur nach explizitem secureAsOrigin (nie aus fehlendem Share-Token). */
-  private pendingSecureAsOrigin = false;
-  private isApplyingYjsSnapshot = false;
-  private hasStoredSyncRoomId = false;
-  private lastSerializedQuizDocuments = '[]';
-  private lastSerializedRoomId = '';
-  private lastSerializedLearningObjectives = '[]';
-  private lastSerializedLearningObjectivesRoomId = '';
-  private malformedLearningObjectiveKeys = new Set<string>();
-  private isWritingYjsSnapshot = false;
-  private learningObjectiveYjsRestoreRoomId: string | null = null;
-  private learningObjectiveYjsRestorePending = false;
-  private pendingInitialLearningObjectiveMirror: Record<
-    string,
-    QuizLearningObjectiveBundleV1
-  > | null = null;
-  private pendingInitialLearningObjectiveOperations: PendingInitialLearningObjectiveOperation[] =
-    [];
-  private readonly pendingLearningObjectiveDeleteSettlements = new Map<
-    string,
-    ReturnType<typeof setTimeout>
-  >();
-  private pendingSyncMetadataRoomId: string | null = null;
-  private pendingSyncMetadataSnapshot: SyncMetadataSnapshot | null = null;
-  private hasPendingSyncMetadataFlush = false;
-  private readonly currentSyncDeviceId = this.localExportOnly
-    ? ''
-    : this.resolveCurrentSyncDeviceId();
-  private readonly localeId = inject(LOCALE_ID);
-  private readonly router = inject(Router);
-  private routerEventsSub: Subscription | null = null;
-  private readonly onPresetUpdated = (): void => {
-    this.writePresetSnapshotToYjs();
-  };
-  private readonly onStorageChanged = (event: StorageEvent): void => {
-    const roomId = this.syncRoomId();
-    const journal = new QuizCopyJournal(roomId);
-    if (
-      ((event.key?.startsWith(journal.prefix) && event.newValue?.startsWith('1')) ||
-        (event.key?.startsWith(journal.deletionPrefix) && event.newValue)) &&
-      !this.localExportOnly
-    ) {
-      try {
-        this.readCopyJournal(roomId);
-      } catch {
-        this.learningObjectiveSyncError.set(copyStorageError().message);
-      }
-      return;
-    }
-    if (
-      event.key !== this.shareTokenStorageKey(roomId) ||
-      !event.newValue ||
-      (event.storageArea && event.storageArea !== localStorage)
-    ) {
-      return;
-    }
-    const changed = this.acceptShareTokenMonotonically(roomId, event.newValue, 'storage');
-    if (changed) {
-      this.teardownYjsProvider();
-      void this.attachYjsWebSocketProviderIfNeeded(this.yjsInitGeneration, roomId);
-    }
-  };
-
-  readonly quizzes: Signal<QuizSummary[]> = computed(() =>
-    this.quizDocuments().map((quiz) => ({
-      id: quiz.id,
-      name: quiz.name,
-      description: quiz.description,
-      createdAt: quiz.createdAt,
-      updatedAt: quiz.updatedAt,
-      questionCount: quiz.questions.length,
-      teamMode: quiz.settings.teamMode === true,
-      teamCount: quiz.settings.teamCount,
-      teamAssignment: quiz.settings.teamAssignment,
-      teamNames: [...quiz.settings.teamNames],
-      hasBonus:
-        quiz.settings.bonusTokenCount !== null &&
-        quiz.settings.bonusTokenCount !== undefined &&
-        quiz.settings.bonusTokenCount > 0,
-      lastServerQuizId: quiz.lastServerQuizId ?? null,
-      lastServerQuizAccessProof: quiz.lastServerQuizAccessProof ?? null,
-    })),
-  );
-
-  /** Warning produced while preparing a live upload with omitted learning objectives. */
-  readonly uploadLearningObjectiveWarning = signal<string | null>(null);
-  /** Concurrent same-revision CRDT branches retained until a deliberate next revision resolves them. */
+  protected malformedLearningObjectiveKeys = new Set<string>();
   readonly learningObjectiveSyncConflicts = signal<QuizLearningObjectiveSyncConflict[]>([]);
-  /** Corrupt or over-limit sidecars stay untouched and keep the last validated local snapshot. */
-  readonly learningObjectiveSyncError = signal<string | null>(null);
 
-  constructor() {
-    const roomId = this.resolveInitialSyncRoomId();
-    const currentClient = readCurrentSyncClientPresence();
-    this.currentDeviceLabel.set(currentClient.deviceLabel);
-    this.currentBrowserLabel.set(currentClient.browserLabel);
-    this.librarySharingMode.set(this.resolveInitialLibrarySharingMode());
-    this.syncRoomId.set(roomId);
-    this.loadSyncMetadata(roomId);
-    if (this.localExportOnly) {
-      this.librarySharingMode.set('local');
-      this.loadFromStorage(roomId, !this.hasStoredSyncRoomId);
-      if (this.hasStoredSyncRoomId) {
-        this.exportRestore.set('loading');
-        // A blocked IndexedDB open may never emit synced. Keep the mirror usable.
-        this.exportRestoreTimer = setTimeout(() => this.finishExportRestore('fallback'), 10000);
-        void this.initYjsPersistence(roomId);
-      } else if (this.exportReadIssues?.discarded) {
-        this.finishExportRestore('fallback');
-      }
-      return;
-    }
-    this.loadShareSecrets(roomId);
-    if (this.librarySharingMode() === 'shared') {
-      this.syncShareStatus.set(this.syncShareToken() ? 'ready' : 'legacy');
-    }
-    if (this.shouldRestoreHostLibraryImmediately()) {
-      this.ensureHostLibraryReady();
-    }
-  }
-
-  /**
-   * Startet Demo, lokale Persistenz und Yjs erst bei Hostabsicht oder vorhandener Bibliothek.
-   * Der reine Teilnahmeweg auf der Startseite bleibt davon unberührt.
-   */
-  ensureHostLibraryReady(): void {
-    if (this.localExportOnly || this.hostLibraryStarted) {
-      return;
-    }
-    this.hostLibraryStarted = true;
-    let roomId = this.syncRoomId().trim();
-    if (!roomId) {
-      roomId = this.resolveInitialSyncRoomId();
-      this.syncRoomId.set(roomId);
-      this.loadSyncMetadata(roomId);
-      this.loadShareSecrets(roomId);
-    }
-    const allowLegacyFallback = !this.hasStoredSyncRoomId;
-    if (isPlatformBrowser(this.platformId) && !this.hasStoredSyncRoomId) {
-      this.storeSyncRoomId(roomId);
-      this.hasStoredSyncRoomId = true;
-    }
-    this.loadFromStorage(roomId, allowLegacyFallback);
-    this.ensureDemoQuiz();
-    void this.initYjsPersistence(roomId);
-    this.attachHostLibraryBrowserListeners();
-  }
-
-  private attachHostLibraryBrowserListeners(): void {
-    if (!isPlatformBrowser(this.platformId) || this.routerEventsSub) {
-      return;
-    }
-    globalThis.addEventListener(PRESET_UPDATED_EVENT, this.onPresetUpdated);
-    globalThis.addEventListener('storage', this.onStorageChanged);
-    this.routerEventsSub = this.router.events
-      .pipe(filter((event): event is NavigationEnd => event instanceof NavigationEnd))
-      .subscribe(() => {
-        this.ensureDemoQuiz();
-      });
-  }
-
-  private shouldRestoreHostLibraryImmediately(): boolean {
-    if (!isPlatformBrowser(this.platformId)) {
-      return false;
-    }
-    if (this.hasStoredSyncRoomId || this.librarySharingMode() === 'shared') {
-      return true;
-    }
-    try {
-      const storedLibrary = localStorage.getItem(QUIZ_STORAGE_KEY);
-      if (storedLibrary && storedLibrary !== '[]') {
-        return true;
-      }
-    } catch {
-      return false;
-    }
-    return this.hasExplicitSyncLink();
-  }
-
-  private hasExplicitSyncLink(): boolean {
-    try {
-      const params = new URLSearchParams(globalThis.location?.search ?? '');
-      return params.has('sync') || params.has('room') || params.has('share');
-    } catch {
-      return false;
-    }
-  }
-
-  ngOnDestroy(): void {
-    clearTimeout(this.exportRestoreTimer);
-    this.routerEventsSub?.unsubscribe();
-    this.routerEventsSub = null;
-    if (isPlatformBrowser(this.platformId)) {
-      globalThis.removeEventListener(PRESET_UPDATED_EVENT, this.onPresetUpdated);
-      globalThis.removeEventListener('storage', this.onStorageChanged);
-    }
-    this.teardownYjs();
-  }
-
-  getDemoQuizId(): string | null {
-    return this.getQuizById(DEMO_QUIZ_ID) ? DEMO_QUIZ_ID : null;
-  }
-
-  learningObjectivesForQuiz(quizId: string): Signal<QuizLearningObjectiveBundleV1> {
-    return computed(
-      () =>
-        this.learningObjectiveBundles()[quizId] ?? {
-          schemaVersion: 1,
-          quizId,
-          revision: 0,
-          objectives: [],
-        },
-    );
-  }
+  abstract ensureHostLibraryReady(): void;
+  protected abstract currentQuizUpdateSource(): Pick<
+    QuizDocument,
+    'updatedByDeviceId' | 'updatedByDeviceLabel' | 'updatedByBrowserLabel'
+  >;
+  protected abstract markDemoQuizUserModified(quizId: string): void;
+  protected abstract persistToStorage(): void;
 
   getLearningObjectiveBundle(quizId: string): QuizLearningObjectiveBundleV1 {
     return (
@@ -1578,6 +1322,1038 @@ export class QuizStoreService implements OnDestroy {
     this.markDemoQuizUserModified(quizId);
     this.persistToStorage();
     return objective;
+  }
+
+  deleteQuizLearningObjective(quizId: string, objectiveId: string, expectedRevision: number): void {
+    if (
+      this.learningObjectiveSyncConflicts().some(
+        (conflict) => conflict.quizId === quizId && conflict.objectiveId === objectiveId,
+      )
+    ) {
+      throw new Error(
+        $localize`:@@learningObjectives.syncConflictMustResolve:Wähle zuerst bewusst eine der synchronisierten Fassungen aus.`,
+      );
+    }
+    const bundle = this.getLearningObjectiveBundle(quizId);
+    const objective = bundle.objectives.find((candidate) => candidate.id === objectiveId);
+    if (!objective) {
+      throw new Error($localize`:@@learningObjectives.objectiveMissing:Lernziel nicht gefunden.`);
+    }
+    if (objective.revision !== expectedRevision) {
+      throw new Error(
+        $localize`:@@learningObjectives.localConflict:Das Lernziel wurde inzwischen geändert. Lade den aktuellen Stand und versuche es erneut.`,
+      );
+    }
+    const nextBundle = QuizLearningObjectiveBundleV1Schema.parse({
+      ...bundle,
+      revision: bundle.revision + 1,
+      objectives: bundle.objectives.filter((candidate) => candidate.id !== objectiveId),
+    });
+    this.malformedLearningObjectiveKeys.delete(quizId);
+    this.learningObjectiveBundles.update((current) => ({ ...current, [quizId]: nextBundle }));
+    this.markDemoQuizUserModified(quizId);
+    this.persistToStorage();
+  }
+
+  updateQuizMetadata(
+    quizId: string,
+    input: {
+      name: string;
+      description?: string | null;
+      motifImageUrl?: string | null;
+      motifImageCredit?: string | null;
+    },
+  ): QuizDocument {
+    const parsed = QuizMetadataSchema.safeParse({
+      name: input.name.trim(),
+      description: normalizeDescription(input.description),
+      motifImageUrl: normalizeMotifImageUrlInput(input.motifImageUrl),
+      motifImageCredit: normalizeMotifImageCreditInput(input.motifImageCredit),
+    });
+    if (!parsed.success) {
+      const message = parsed.error.issues[0]?.message ?? $localize`Ungültige Quiz-Metadaten.`;
+      throw new Error(message);
+    }
+
+    const document = this.getQuizById(quizId);
+    if (!document) {
+      throw new Error('Quiz nicht gefunden.');
+    }
+    this.markDemoQuizUserModified(quizId);
+
+    const updatedAt = new Date().toISOString();
+    const updated: QuizDocument = {
+      ...document,
+      name: parsed.data.name,
+      description: parsed.data.description ?? null,
+      motifImageUrl: parsed.data.motifImageUrl ?? null,
+      motifImageCredit: parsed.data.motifImageCredit ?? null,
+      updatedAt,
+      ...this.currentQuizUpdateSource(),
+    };
+
+    this.quizDocuments.update((current) =>
+      current.map((quiz) => (quiz.id === quizId ? updated : quiz)),
+    );
+    this.persistToStorage();
+    return updated;
+  }
+
+  updateQuizSettings(quizId: string, input: UpdateQuizSettingsInput): QuizSettings {
+    const document = this.getQuizById(quizId);
+    if (!document) {
+      throw new Error('Quiz nicht gefunden.');
+    }
+    this.markDemoQuizUserModified(quizId);
+
+    const keepIndividual = document.perQuestionShuffle && input.shuffleAnswerOptions === undefined;
+    const nextSettings = parseQuizSettings({
+      ...document.settings,
+      ...input,
+    });
+    const updatedAt = new Date().toISOString();
+
+    this.quizDocuments.update((current) =>
+      current.map((quiz) =>
+        quiz.id === quizId
+          ? {
+              ...quiz,
+              settings: nextSettings,
+              ...(quiz.perQuestionShuffle && { perQuestionShuffle: keepIndividual }),
+              questions: keepIndividual
+                ? quiz.questions
+                : quiz.questions.map((question) =>
+                    questionShufflesParticipantChoiceAnswers(question.type)
+                      ? {
+                          ...question,
+                          shuffleAnswerOptions: nextSettings.shuffleAnswerOptions,
+                        }
+                      : question,
+                  ),
+              updatedAt,
+              ...this.currentQuizUpdateSource(),
+            }
+          : quiz,
+      ),
+    );
+    this.persistToStorage();
+    return nextSettings;
+  }
+
+  addQuestion(quizId: string, input: AddQuizQuestionInput): QuizQuestion {
+    const parsed = validateQuestionInput(input);
+    const shortTextSettings = resolveQuestionShortTextSettings(parsed);
+
+    const document = this.getQuizById(quizId);
+    if (!document) {
+      throw new Error('Quiz nicht gefunden.');
+    }
+    this.markDemoQuizUserModified(quizId);
+
+    const question: QuizQuestion = {
+      id: generateUuid(),
+      text: parsed.text,
+      type: parsed.type,
+      difficulty: parsed.difficulty,
+      order: document.questions.length,
+      enabled: true,
+      timer: parsed.timer,
+      answers: parsed.answers.map((answer) => ({
+        id: generateUuid(),
+        text: answer.text,
+        isCorrect: answer.isCorrect,
+      })),
+      skipReadingPhase: parsed.skipReadingPhase,
+      ratingMin: parsed.ratingMin,
+      ratingMax: parsed.ratingMax,
+      ratingLabelMin: parsed.ratingLabelMin,
+      ratingLabelMax: parsed.ratingLabelMax,
+      ...resolveQuestionConfidenceSettings(parsed),
+      ...shortTextSettings,
+      numericToleranceMode:
+        parsed.type === 'NUMERIC_ESTIMATE'
+          ? resolveNumericEstimateToleranceMode(parsed.numericToleranceMode)
+          : shortTextSettings.numericToleranceMode,
+      numericReferenceValue: parsed.numericReferenceValue,
+      numericTolerancePercent: parsed.numericTolerancePercent,
+      numericIntervalLeft: parsed.numericIntervalLeft,
+      numericIntervalRight: parsed.numericIntervalRight,
+      numericInputType: parsed.numericInputType,
+      numericDecimalPlaces: parsed.numericDecimalPlaces,
+      numericMin: parsed.numericMin,
+      numericMax: parsed.numericMax,
+      numericTwoRounds: parsed.numericTwoRounds,
+      shuffleAnswerOptions: questionShufflesParticipantChoiceAnswers(parsed.type)
+        ? document.settings.shuffleAnswerOptions
+        : undefined,
+      matchingPairs: parsed.type === 'MATCHING' ? (parsed.matchingPairs ?? undefined) : undefined,
+      matchingShuffleRight:
+        parsed.type === 'MATCHING' ? (parsed.matchingShuffleRight ?? true) : undefined,
+      orderingItems: parsed.type === 'ORDERING' ? (parsed.orderingItems ?? undefined) : undefined,
+      categories: parsed.type === 'CATEGORIZATION' ? (parsed.categories ?? undefined) : undefined,
+      categorizationItems:
+        parsed.type === 'CATEGORIZATION' ? (parsed.categorizationItems ?? undefined) : undefined,
+      categorizationShuffleItems:
+        parsed.type === 'CATEGORIZATION' ? (parsed.categorizationShuffleItems ?? true) : undefined,
+    };
+
+    const updatedAt = new Date().toISOString();
+    this.quizDocuments.update((current) =>
+      current.map((quiz) =>
+        quiz.id === quizId
+          ? {
+              ...quiz,
+              updatedAt,
+              ...this.currentQuizUpdateSource(),
+              questions: [...quiz.questions, question],
+            }
+          : quiz,
+      ),
+    );
+    this.persistToStorage();
+
+    return question;
+  }
+
+  updateQuestion(quizId: string, questionId: string, input: AddQuizQuestionInput): QuizQuestion {
+    const parsed = validateQuestionInput(input);
+    const shortTextSettings = resolveQuestionShortTextSettings(parsed);
+
+    const document = this.getQuizById(quizId);
+    if (!document) {
+      throw new Error('Quiz nicht gefunden.');
+    }
+
+    const questionIndex = document.questions.findIndex((question) => question.id === questionId);
+    if (questionIndex < 0) {
+      throw new Error('Frage nicht gefunden.');
+    }
+    this.markDemoQuizUserModified(quizId);
+
+    const existingQuestion = document.questions[questionIndex]!;
+    const updatedQuestion: QuizQuestion = {
+      ...existingQuestion,
+      text: parsed.text,
+      type: parsed.type,
+      difficulty: parsed.difficulty,
+      timer: parsed.timer,
+      answers: parsed.answers.map((answer, index) => ({
+        id: existingQuestion.answers[index]?.id ?? generateUuid(),
+        text: answer.text,
+        isCorrect: answer.isCorrect,
+      })),
+      skipReadingPhase: parsed.skipReadingPhase,
+      ratingMin: parsed.ratingMin,
+      ratingMax: parsed.ratingMax,
+      ratingLabelMin: parsed.ratingLabelMin,
+      ratingLabelMax: parsed.ratingLabelMax,
+      ...resolveQuestionConfidenceSettings(parsed),
+      ...shortTextSettings,
+      numericToleranceMode:
+        parsed.type === 'NUMERIC_ESTIMATE'
+          ? resolveNumericEstimateToleranceMode(parsed.numericToleranceMode)
+          : shortTextSettings.numericToleranceMode,
+      numericReferenceValue: parsed.numericReferenceValue,
+      numericTolerancePercent: parsed.numericTolerancePercent,
+      numericIntervalLeft: parsed.numericIntervalLeft,
+      numericIntervalRight: parsed.numericIntervalRight,
+      numericInputType: parsed.numericInputType,
+      numericDecimalPlaces: parsed.numericDecimalPlaces,
+      numericMin: parsed.numericMin,
+      numericMax: parsed.numericMax,
+      numericTwoRounds: parsed.numericTwoRounds,
+      shuffleAnswerOptions: questionShufflesParticipantChoiceAnswers(parsed.type)
+        ? document.perQuestionShuffle && existingQuestion.shuffleAnswerOptions !== undefined
+          ? existingQuestion.shuffleAnswerOptions
+          : document.settings.shuffleAnswerOptions
+        : undefined,
+      matchingPairs: parsed.type === 'MATCHING' ? (parsed.matchingPairs ?? undefined) : undefined,
+      matchingShuffleRight:
+        parsed.type === 'MATCHING' ? (parsed.matchingShuffleRight ?? true) : undefined,
+      orderingItems: parsed.type === 'ORDERING' ? (parsed.orderingItems ?? undefined) : undefined,
+      categories: parsed.type === 'CATEGORIZATION' ? (parsed.categories ?? undefined) : undefined,
+      categorizationItems:
+        parsed.type === 'CATEGORIZATION' ? (parsed.categorizationItems ?? undefined) : undefined,
+      categorizationShuffleItems:
+        parsed.type === 'CATEGORIZATION' ? (parsed.categorizationShuffleItems ?? true) : undefined,
+    };
+
+    if (
+      questionSemanticFingerprint(existingQuestion) !== questionSemanticFingerprint(updatedQuestion)
+    ) {
+      this.markLearningObjectivesForQuestion(quizId, questionId, 'source-content-changed');
+    }
+
+    const updatedAt = new Date().toISOString();
+    this.quizDocuments.update((current) =>
+      current.map((quiz) => {
+        if (quiz.id !== quizId) return quiz;
+        const questions = [...quiz.questions];
+        questions[questionIndex] = updatedQuestion;
+        return { ...quiz, updatedAt, ...this.currentQuizUpdateSource(), questions };
+      }),
+    );
+    this.persistToStorage();
+
+    return updatedQuestion;
+  }
+
+  reorderQuestions(quizId: string, previousIndex: number, currentIndex: number): void {
+    const document = this.getQuizById(quizId);
+    if (!document) {
+      throw new Error('Quiz nicht gefunden.');
+    }
+    if (previousIndex === currentIndex) return;
+    this.markDemoQuizUserModified(quizId);
+
+    const updatedAt = new Date().toISOString();
+    this.quizDocuments.update((current) =>
+      current.map((quiz) => {
+        if (quiz.id !== quizId) return quiz;
+        const questions = [...quiz.questions];
+        const [moved] = questions.splice(previousIndex, 1);
+        questions.splice(currentIndex, 0, moved);
+        return {
+          ...quiz,
+          updatedAt,
+          ...this.currentQuizUpdateSource(),
+          questions: questions.map((q, i) => ({ ...q, order: i })),
+        };
+      }),
+    );
+    this.persistToStorage();
+  }
+
+  deleteQuestion(quizId: string, questionId: string): void {
+    const document = this.getQuizById(quizId);
+    if (!document) {
+      throw new Error('Quiz nicht gefunden.');
+    }
+
+    const hasQuestion = document.questions.some((question) => question.id === questionId);
+    if (!hasQuestion) {
+      throw new Error('Frage nicht gefunden.');
+    }
+    this.markDemoQuizUserModified(quizId);
+    this.markLearningObjectivesForQuestion(quizId, questionId, 'source-reference-removed');
+
+    const updatedAt = new Date().toISOString();
+    this.quizDocuments.update((current) =>
+      current.map((quiz) => {
+        if (quiz.id !== quizId) return quiz;
+        const questions = quiz.questions
+          .filter((question) => question.id !== questionId)
+          .map((question, index) => ({ ...question, order: index }));
+        return { ...quiz, updatedAt, ...this.currentQuizUpdateSource(), questions };
+      }),
+    );
+    this.persistToStorage();
+  }
+
+  setQuestionEnabled(quizId: string, questionId: string, enabled: boolean): void {
+    const document = this.getQuizById(quizId);
+    if (!document) {
+      throw new Error('Quiz nicht gefunden.');
+    }
+
+    const questionIndex = document.questions.findIndex((question) => question.id === questionId);
+    if (questionIndex < 0) {
+      throw new Error('Frage nicht gefunden.');
+    }
+    this.markDemoQuizUserModified(quizId);
+
+    const updatedAt = new Date().toISOString();
+    this.quizDocuments.update((current) =>
+      current.map((quiz) => {
+        if (quiz.id !== quizId) return quiz;
+        const questions = [...quiz.questions];
+        const q = questions[questionIndex]!;
+        questions[questionIndex] = { ...q, enabled };
+        return { ...quiz, updatedAt, ...this.currentQuizUpdateSource(), questions };
+      }),
+    );
+    this.persistToStorage();
+  }
+
+  protected markLearningObjectivesForQuestion(
+    quizId: string,
+    questionId: string,
+    reason: LearningObjectiveNeedsReviewReason,
+  ): void {
+    const bundle = this.learningObjectiveBundles()[quizId];
+    if (!bundle) return;
+    let changed = false;
+    const objectives = bundle.objectives.map((objective) => {
+      const isDerivedFromQuestion =
+        objective.origin.kind === 'model-derived' &&
+        objective.origin.derivedFromSourceQuestionIds.includes(questionId);
+      const isScopedToQuestion =
+        objective.scope.kind === 'question-set' &&
+        objective.scope.sourceQuestionIds.includes(questionId);
+      const isAffected =
+        reason === 'source-reference-removed'
+          ? isScopedToQuestion || isDerivedFromQuestion
+          : isDerivedFromQuestion;
+      if (!isAffected) {
+        return objective;
+      }
+      if (
+        objective.confirmation.state === 'needs-review' &&
+        (objective.confirmation.reason === reason ||
+          objective.confirmation.reason === 'source-reference-removed')
+      ) {
+        return objective;
+      }
+
+      const nextRevision = objective.revision + 1;
+      const previousConfirmation =
+        objective.confirmation.state === 'confirmed'
+          ? {
+              state: 'confirmed' as const,
+              revision: objective.confirmation.confirmedRevision,
+              confirmedAt: objective.confirmation.confirmedAt,
+            }
+          : objective.confirmation.state === 'draft'
+            ? { state: 'draft' as const, revision: objective.revision }
+            : objective.confirmation.previousConfirmation;
+      changed = true;
+      const updatedAt = monotoneLearningObjectiveTimestamp(objective);
+      return {
+        ...objective,
+        revision: nextRevision,
+        updatedAt,
+        confirmation: {
+          state: 'needs-review' as const,
+          previousConfirmation,
+          currentRevision: nextRevision,
+          reason,
+        },
+      };
+    });
+    if (!changed) return;
+
+    const nextBundle = QuizLearningObjectiveBundleV1Schema.parse({
+      ...bundle,
+      revision: bundle.revision + 1,
+      objectives,
+    });
+    this.learningObjectiveBundles.update((current) => ({ ...current, [quizId]: nextBundle }));
+  }
+
+  getQuizById(id: string): QuizDocument | null {
+    this.ensureHostLibraryReady();
+    return this.quizDocuments().find((quiz) => quiz.id === id) ?? null;
+  }
+
+  protected buildExport(
+    document: QuizDocument,
+    objectives: QuizLearningObjectiveBundleV1,
+  ): QuizExport {
+    const exportPayload: QuizExport = {
+      exportVersion: QUIZ_EXPORT_VERSION,
+      exportedAt: new Date().toISOString(),
+      quiz: {
+        sourceQuizId: document.id,
+        name: document.name,
+        ...(document.description ? { description: document.description } : {}),
+        ...(document.motifImageUrl ? { motifImageUrl: document.motifImageUrl } : {}),
+        ...(document.motifImageCredit ? { motifImageCredit: document.motifImageCredit } : {}),
+        showLeaderboard: document.settings.showLeaderboard,
+        ...(document.settings.enableSessionFeedback && { enableSessionFeedback: true }),
+        enableLearningDebrief: document.settings.enableLearningDebrief,
+        enablePeerInstruction: document.settings.enablePeerInstruction,
+        allowCustomNicknames: document.settings.allowCustomNicknames,
+        defaultTimer: document.settings.defaultTimer,
+        timerScaleByDifficulty: document.settings.timerScaleByDifficulty ?? true,
+        enableTimerAccommodation: document.settings.enableTimerAccommodation ?? true,
+        enableSoundEffects: document.settings.enableSoundEffects,
+        enableRewardEffects: document.settings.enableRewardEffects,
+        enableMotivationMessages: document.settings.enableMotivationMessages,
+        enableEmojiReactions: document.settings.enableEmojiReactions,
+        showQuestionTypeIndicators: document.settings.showQuestionTypeIndicators,
+        anonymousMode: document.settings.anonymousMode,
+        teamMode: document.settings.teamMode,
+        teamCount: document.settings.teamCount,
+        teamAssignment: document.settings.teamAssignment,
+        teamNames: document.settings.teamNames,
+        backgroundMusic: document.settings.backgroundMusic,
+        nicknameTheme: document.settings.nicknameTheme,
+        bonusTokenCount: document.settings.bonusTokenCount,
+        readingPhaseEnabled: document.settings.readingPhaseEnabled,
+        ...(!document.perQuestionShuffle && {
+          shuffleAnswerOptions: document.settings.shuffleAnswerOptions,
+        }),
+        learningObjectives: objectives,
+        questions: document.questions.map((question) => {
+          const shortTextSettings = resolveQuestionShortTextSettings(question);
+          return {
+            sourceQuestionId: question.id,
+            text: question.text,
+            type: question.type,
+            difficulty: question.difficulty,
+            order: question.order,
+            ...(typeof question.timer === 'number' ? { timer: question.timer } : {}),
+            answers: question.answers.map((answer) => ({
+              text: answer.text,
+              isCorrect: answer.isCorrect,
+            })),
+            skipReadingPhase: question.skipReadingPhase,
+            ratingMin: question.ratingMin,
+            ratingMax: question.ratingMax,
+            ratingLabelMin: question.ratingLabelMin,
+            ratingLabelMax: question.ratingLabelMax,
+            confidenceEnabled: question.confidenceEnabled,
+            confidenceLabelLow: question.confidenceLabelLow,
+            confidenceLabelHigh: question.confidenceLabelHigh,
+            ...(question.type === 'SHORT_TEXT'
+              ? {
+                  shortTextEvaluationKind: shortTextSettings.shortTextEvaluationKind ?? undefined,
+                  shortTextMaxLength: shortTextSettings.shortTextMaxLength ?? undefined,
+                  shortTextCaseSensitive: shortTextSettings.shortTextCaseSensitive ?? undefined,
+                  shortTextEvaluationMode: shortTextSettings.shortTextEvaluationMode ?? undefined,
+                  shortTextToleranceLevel: shortTextSettings.shortTextToleranceLevel ?? undefined,
+                  shortTextAllowPartialCredit:
+                    shortTextSettings.shortTextAllowPartialCredit ?? undefined,
+                  shortTextTrimWhitespace: shortTextSettings.shortTextTrimWhitespace ?? undefined,
+                  shortTextNormalizeWhitespace:
+                    shortTextSettings.shortTextNormalizeWhitespace ?? undefined,
+                  numericInputKind: shortTextSettings.numericInputKind ?? undefined,
+                  numericToleranceMode: shortTextSettings.numericToleranceMode ?? undefined,
+                  numericAbsoluteTolerance: shortTextSettings.numericAbsoluteTolerance ?? undefined,
+                  numericRelativeTolerancePercent:
+                    shortTextSettings.numericRelativeTolerancePercent ?? undefined,
+                  numericUnitFamily: shortTextSettings.numericUnitFamily ?? undefined,
+                  numericRequireUnit: shortTextSettings.numericRequireUnit ?? undefined,
+                  numericAcceptEquivalentUnits:
+                    shortTextSettings.numericAcceptEquivalentUnits ?? undefined,
+                }
+              : {}),
+            ...(question.type === 'NUMERIC_ESTIMATE'
+              ? {
+                  numericToleranceMode: resolveNumericEstimateToleranceMode(
+                    question.numericToleranceMode,
+                  ),
+                  numericReferenceValue: question.numericReferenceValue ?? undefined,
+                  numericTolerancePercent: question.numericTolerancePercent ?? undefined,
+                  numericIntervalLeft: question.numericIntervalLeft ?? undefined,
+                  numericIntervalRight: question.numericIntervalRight ?? undefined,
+                  numericInputType: question.numericInputType ?? undefined,
+                  numericDecimalPlaces: question.numericDecimalPlaces ?? undefined,
+                  numericMin: question.numericMin ?? undefined,
+                  numericMax: question.numericMax ?? undefined,
+                  numericTwoRounds: question.numericTwoRounds ?? undefined,
+                }
+              : {}),
+            ...(questionShufflesParticipantChoiceAnswers(question.type)
+              ? { shuffleAnswerOptions: question.shuffleAnswerOptions ?? true }
+              : {}),
+            ...(question.type === 'MATCHING'
+              ? {
+                  matchingPairs: question.matchingPairs ?? undefined,
+                  matchingShuffleRight: question.matchingShuffleRight ?? true,
+                }
+              : {}),
+            ...(question.type === 'ORDERING'
+              ? { orderingItems: question.orderingItems ?? undefined }
+              : {}),
+            ...(question.type === 'CATEGORIZATION'
+              ? {
+                  categories: question.categories ?? undefined,
+                  categorizationItems: question.categorizationItems ?? undefined,
+                  categorizationShuffleItems: question.categorizationShuffleItems ?? true,
+                }
+              : {}),
+            enabled: question.enabled !== false,
+          };
+        }),
+      },
+    };
+
+    const parsed = QuizExportSchema.safeParse(exportPayload);
+    if (!parsed.success) {
+      const message = parsed.error.issues[0]?.message ?? 'Quiz konnte nicht exportiert werden.';
+      throw new Error(message);
+    }
+    return parsed.data;
+  }
+
+  /** Nur Kopien vergeben IDs neu. Beim Öffnen bleiben auch strukturierte Optionen stabil. */
+  protected decodeQuiz(
+    quizData: QuizExport['quiz'],
+    metadata: Pick<
+      QuizExport['quiz'],
+      'name' | 'description' | 'motifImageUrl' | 'motifImageCredit'
+    >,
+    importedQuizId: string,
+    now: string,
+    importedQuestionIdMap?: Map<string, string>,
+  ): QuizDocument {
+    const perQuestionShuffle =
+      !importedQuestionIdMap && quizData.shuffleAnswerOptions === undefined;
+    const importedChoiceQuestions = quizData.questions.filter((question) =>
+      questionShufflesParticipantChoiceAnswers(question.type),
+    );
+    const importedShuffleAnswerOptions =
+      quizData.shuffleAnswerOptions ??
+      (importedChoiceQuestions.length > 0 &&
+        importedChoiceQuestions.every((question) => question.shuffleAnswerOptions ?? true));
+    return {
+      id: importedQuizId,
+      ...(perQuestionShuffle && { perQuestionShuffle: true }),
+      name: metadata.name,
+      description: metadata.description ?? null,
+      motifImageUrl: metadata.motifImageUrl ?? null,
+      motifImageCredit: metadata.motifImageCredit ?? null,
+      createdAt: now,
+      updatedAt: now,
+      ...this.currentQuizUpdateSource(),
+      settings: parseQuizSettings({
+        showLeaderboard: quizData.showLeaderboard,
+        enableSessionFeedback: quizData.enableSessionFeedback,
+        enableLearningDebrief: quizData.enableLearningDebrief,
+        enablePeerInstruction: quizData.enablePeerInstruction,
+        allowCustomNicknames: quizData.allowCustomNicknames,
+        defaultTimer: quizData.defaultTimer ?? null,
+        timerScaleByDifficulty: quizData.timerScaleByDifficulty ?? true,
+        enableTimerAccommodation: quizData.enableTimerAccommodation ?? true,
+        enableSoundEffects: quizData.enableSoundEffects,
+        enableRewardEffects: quizData.enableRewardEffects,
+        enableMotivationMessages: quizData.enableMotivationMessages,
+        enableEmojiReactions: quizData.enableEmojiReactions,
+        showQuestionTypeIndicators: quizData.showQuestionTypeIndicators ?? true,
+        anonymousMode: quizData.anonymousMode,
+        teamMode: quizData.teamMode,
+        teamCount: quizData.teamCount ?? null,
+        teamAssignment: quizData.teamAssignment,
+        teamNames: quizData.teamNames ?? [],
+        backgroundMusic: quizData.backgroundMusic ?? null,
+        nicknameTheme: quizData.nicknameTheme,
+        bonusTokenCount: quizData.bonusTokenCount ?? null,
+        readingPhaseEnabled: quizData.readingPhaseEnabled ?? true,
+        shuffleAnswerOptions: importedShuffleAnswerOptions,
+        preset: ((quizData as Record<string, unknown>)['preset'] as QuizPreset) ?? 'PLAYFUL',
+      }),
+      questions: [...quizData.questions]
+        .sort((a, b) => a.order - b.order)
+        .map((question, index) => {
+          const importedQuestionId =
+            !importedQuestionIdMap && 'sourceQuestionId' in question
+              ? question.sourceQuestionId
+              : generateUuid();
+          if ('sourceQuestionId' in question) {
+            importedQuestionIdMap?.set(question.sourceQuestionId, importedQuestionId);
+          }
+          const shortTextSettings = resolveQuestionShortTextSettings(question);
+          const confidenceSettings = resolveQuestionConfidenceSettings(question);
+          const isNumericEstimate = question.type === 'NUMERIC_ESTIMATE';
+          const isMatching = question.type === 'MATCHING';
+          const isOrdering = question.type === 'ORDERING';
+          const isCategorization = question.type === 'CATEGORIZATION';
+          return {
+            id: importedQuestionId,
+            text: question.text,
+            type: question.type,
+            difficulty: question.difficulty,
+            order: index,
+            enabled: question.enabled !== false,
+            timer: question.timer === undefined || question.timer === null ? null : question.timer,
+            answers: question.answers.map((answer) => ({
+              id: generateUuid(),
+              text: answer.text,
+              isCorrect: answer.isCorrect,
+            })),
+            skipReadingPhase: question.skipReadingPhase ?? false,
+            ratingMin: question.type === 'RATING' ? (question.ratingMin ?? 1) : null,
+            ratingMax: question.type === 'RATING' ? (question.ratingMax ?? 5) : null,
+            ratingLabelMin:
+              question.type === 'RATING'
+                ? (normalizeNullableLabel(question.ratingLabelMin) ?? null)
+                : null,
+            ratingLabelMax:
+              question.type === 'RATING'
+                ? (normalizeNullableLabel(question.ratingLabelMax) ?? null)
+                : null,
+            ...confidenceSettings,
+            ...shortTextSettings,
+            numericToleranceMode: isNumericEstimate
+              ? resolveNumericEstimateToleranceMode(question.numericToleranceMode)
+              : shortTextSettings.numericToleranceMode,
+            numericReferenceValue: isNumericEstimate
+              ? (question.numericReferenceValue ?? null)
+              : null,
+            numericTolerancePercent: isNumericEstimate
+              ? (question.numericTolerancePercent ?? null)
+              : null,
+            numericIntervalLeft: isNumericEstimate ? (question.numericIntervalLeft ?? null) : null,
+            numericIntervalRight: isNumericEstimate
+              ? (question.numericIntervalRight ?? null)
+              : null,
+            numericInputType: isNumericEstimate ? (question.numericInputType ?? 'DECIMAL') : null,
+            numericDecimalPlaces: isNumericEstimate
+              ? (question.numericDecimalPlaces ?? null)
+              : null,
+            numericMin: isNumericEstimate ? (question.numericMin ?? null) : null,
+            numericMax: isNumericEstimate ? (question.numericMax ?? null) : null,
+            numericTwoRounds: isNumericEstimate ? (question.numericTwoRounds ?? false) : false,
+            shuffleAnswerOptions: questionShufflesParticipantChoiceAnswers(question.type)
+              ? perQuestionShuffle
+                ? (question.shuffleAnswerOptions ?? true)
+                : importedShuffleAnswerOptions
+              : undefined,
+            ...(importedQuestionIdMap ? copyQuestionOptions : structuredClone)({
+              matchingPairs: isMatching ? (question.matchingPairs ?? undefined) : undefined,
+              orderingItems: isOrdering ? (question.orderingItems ?? undefined) : undefined,
+              categories: isCategorization ? (question.categories ?? undefined) : undefined,
+              categorizationItems: isCategorization
+                ? (question.categorizationItems ?? undefined)
+                : undefined,
+            }),
+            matchingShuffleRight: isMatching ? (question.matchingShuffleRight ?? true) : undefined,
+            categorizationShuffleItems: isCategorization
+              ? (question.categorizationShuffleItems ?? true)
+              : undefined,
+          };
+        }),
+    };
+  }
+}
+
+/** Eine Arbeitskopie. Kein lokaler Speicher, keine Synchronisation und kein Gerätekontext. */
+export class MemoryQuizDraft extends QuizDraftModel {
+  private readonly sourceId: string;
+
+  constructor(id: string, source?: QuizExportV2) {
+    super();
+    const now = new Date().toISOString();
+    this.sourceId = source?.quiz.sourceQuizId ?? id;
+    if (source) {
+      this.quizDocuments.set([this.decodeQuiz(source.quiz, source.quiz, id, now)]);
+      this.learningObjectiveBundles.set({
+        [id]: { ...structuredClone(source.quiz.learningObjectives), quizId: id },
+      });
+    } else {
+      this.quizDocuments.set([
+        {
+          id,
+          name: $localize`:@@publisher.untitled:Neues Quiz`,
+          description: null,
+          motifImageUrl: null,
+          motifImageCredit: null,
+          createdAt: now,
+          updatedAt: now,
+          settings: parseQuizSettings({}),
+          questions: [],
+        },
+      ]);
+    }
+  }
+
+  /** Inline changes replace immutable documents and objective bundles in lockstep. */
+  checkpoint() {
+    const quizzes = this.quizDocuments();
+    const objectives = this.learningObjectiveBundles();
+    return () => {
+      this.quizDocuments.set(quizzes);
+      this.learningObjectiveBundles.set(objectives);
+    };
+  }
+
+  toDocument(quiz: QuizDocument, objectives: QuizLearningObjectiveBundleV1): QuizExportV2 {
+    if (quiz.id !== this.quizDocuments()[0]?.id || objectives.quizId !== quiz.id)
+      throw new Error('Invalid draft');
+    const payload = this.buildExport(
+      { ...quiz, id: this.sourceId },
+      { ...objectives, quizId: this.sourceId },
+    );
+    if (payload.exportVersion !== 2) throw new Error('Invalid draft version');
+    return payload;
+  }
+
+  ensureHostLibraryReady() {
+    /* No local library. */
+  }
+  protected currentQuizUpdateSource() {
+    return {};
+  }
+  protected markDemoQuizUserModified() {
+    /* No demo. */
+  }
+  protected persistToStorage() {
+    /* Explicit save by the workspace only. */
+  }
+}
+
+@Injectable({ providedIn: 'root' })
+export class QuizStoreService extends QuizDraftModel implements OnDestroy {
+  private readonly platformId = inject(PLATFORM_ID);
+  private readonly localExportOnly = inject(LOCAL_EXPORT_ONLY, { optional: true });
+  private readonly exportRestore = signal<'loading' | 'ready' | 'fallback'>('ready');
+  readonly localExportState = this.exportRestore.asReadonly();
+  private readonly exportReadIssues: QuizReadIssues = { discarded: 0, incomplete: new WeakSet() };
+  private exportRestoreTimer?: ReturnType<typeof setTimeout>;
+  readonly syncRoomId = signal('');
+  readonly syncConnectionState = signal<SyncConnectionState>('disconnected');
+  readonly librarySharingMode = signal<LibrarySharingMode>('local');
+  /** Signiertes Share-Token für den Yjs-Relay (nie loggen). */
+  readonly syncShareToken = signal<string | null>(null);
+  /** True, wenn dieses Gerät die Rotations-Capability hält (Ursprung). */
+  readonly canInvalidateSyncLink = signal(false);
+  /** Origin-Share-Registrierung: pending bis Token da ist; Copy erst bei ready. */
+  readonly syncShareStatus = signal<'idle' | 'pending' | 'ready' | 'error' | 'legacy'>('idle');
+  readonly syncShareError = signal<string | null>(null);
+  readonly lastConnectedAt = signal<string | null>(null);
+  readonly lastLocalChangeAt = signal<string | null>(null);
+  readonly lastRemoteSyncAt = signal<string | null>(null);
+  readonly lastRemoteChangedQuizName = signal<string | null>(null);
+  readonly lastRemoteChangedQuizUpdatedAt = signal<string | null>(null);
+  readonly lastRemoteChangedByDeviceLabel = signal<string | null>(null);
+  readonly lastRemoteChangedByBrowserLabel = signal<string | null>(null);
+  readonly originSharedAt = signal<string | null>(null);
+  readonly originDeviceLabel = signal<string | null>(null);
+  readonly originBrowserLabel = signal<string | null>(null);
+  readonly currentDeviceLabel = signal('Dieses Gerät');
+  readonly currentBrowserLabel = signal('');
+  readonly syncPeerInfos = signal<SyncPeerInfo[]>([]);
+  private yDoc: YDoc | null = null;
+  private yRoot: YMapDoc<string> | null = null;
+  private yLearningObjectivesRoot: YMapDoc<string> | null = null;
+  private yPersistence: IndexedDbPersistenceInstance | null = null;
+  private pendingImportedPersistenceSyncTimeoutId: ReturnType<typeof setTimeout> | null = null;
+  private yProvider: WebsocketProviderInstance | null = null;
+  private yjsModulePromise: Promise<YjsModule> | null = null;
+  private indexedDbPersistencePromise: Promise<IndexedDbPersistenceCtor> | null = null;
+  private websocketProviderPromise: Promise<WebsocketProviderCtor> | null = null;
+  private securedShareCreationPromise: Promise<string> | null = null;
+  private pendingImportedShareToken: {
+    roomId: string;
+    token: string;
+    previousToken: string | null;
+  } | null = null;
+  private pendingImportedQuizRestore: {
+    roomId: string;
+    baselineSerialized: string;
+    latestSerialized: string;
+    persistenceStarted: boolean;
+    persistenceSynced: boolean;
+    providerSynced: boolean;
+    providerPresetSerialized: string | null;
+    providerSerialized: string | null;
+  } | null = null;
+  private yjsInitGeneration = 0;
+  private yjsProviderAttachGeneration = 0;
+  private hostLibraryStarted = false;
+  /** Absichern als Origin nur nach explizitem secureAsOrigin (nie aus fehlendem Share-Token). */
+  private pendingSecureAsOrigin = false;
+  private isApplyingYjsSnapshot = false;
+  private hasStoredSyncRoomId = false;
+  private lastSerializedQuizDocuments = '[]';
+  private lastSerializedRoomId = '';
+  private lastSerializedLearningObjectives = '[]';
+  private lastSerializedLearningObjectivesRoomId = '';
+  private isWritingYjsSnapshot = false;
+  private learningObjectiveYjsRestoreRoomId: string | null = null;
+  private learningObjectiveYjsRestorePending = false;
+  private pendingInitialLearningObjectiveMirror: Record<
+    string,
+    QuizLearningObjectiveBundleV1
+  > | null = null;
+  private pendingInitialLearningObjectiveOperations: PendingInitialLearningObjectiveOperation[] =
+    [];
+  private readonly pendingLearningObjectiveDeleteSettlements = new Map<
+    string,
+    ReturnType<typeof setTimeout>
+  >();
+  private pendingSyncMetadataRoomId: string | null = null;
+  private pendingSyncMetadataSnapshot: SyncMetadataSnapshot | null = null;
+  private hasPendingSyncMetadataFlush = false;
+  private readonly currentSyncDeviceId = this.localExportOnly
+    ? ''
+    : this.resolveCurrentSyncDeviceId();
+  private readonly localeId = inject(LOCALE_ID);
+  private readonly router = inject(Router);
+  private routerEventsSub: Subscription | null = null;
+  private readonly onPresetUpdated = (): void => {
+    this.writePresetSnapshotToYjs();
+  };
+  private readonly onStorageChanged = (event: StorageEvent): void => {
+    const roomId = this.syncRoomId();
+    const journal = new QuizCopyJournal(roomId);
+    if (
+      ((event.key?.startsWith(journal.prefix) && event.newValue?.startsWith('1')) ||
+        (event.key?.startsWith(journal.deletionPrefix) && event.newValue)) &&
+      !this.localExportOnly
+    ) {
+      try {
+        this.readCopyJournal(roomId);
+      } catch {
+        this.learningObjectiveSyncError.set(copyStorageError().message);
+      }
+      return;
+    }
+    if (
+      event.key !== this.shareTokenStorageKey(roomId) ||
+      !event.newValue ||
+      (event.storageArea && event.storageArea !== localStorage)
+    ) {
+      return;
+    }
+    const changed = this.acceptShareTokenMonotonically(roomId, event.newValue, 'storage');
+    if (changed) {
+      this.teardownYjsProvider();
+      void this.attachYjsWebSocketProviderIfNeeded(this.yjsInitGeneration, roomId);
+    }
+  };
+
+  readonly quizzes: Signal<QuizSummary[]> = computed(() =>
+    this.quizDocuments().map((quiz) => ({
+      id: quiz.id,
+      name: quiz.name,
+      description: quiz.description,
+      createdAt: quiz.createdAt,
+      updatedAt: quiz.updatedAt,
+      questionCount: quiz.questions.length,
+      teamMode: quiz.settings.teamMode === true,
+      teamCount: quiz.settings.teamCount,
+      teamAssignment: quiz.settings.teamAssignment,
+      teamNames: [...quiz.settings.teamNames],
+      hasBonus:
+        quiz.settings.bonusTokenCount !== null &&
+        quiz.settings.bonusTokenCount !== undefined &&
+        quiz.settings.bonusTokenCount > 0,
+      lastServerQuizId: quiz.lastServerQuizId ?? null,
+      lastServerQuizAccessProof: quiz.lastServerQuizAccessProof ?? null,
+    })),
+  );
+
+  /** Warning produced while preparing a live upload with omitted learning objectives. */
+  readonly uploadLearningObjectiveWarning = signal<string | null>(null);
+  /** Concurrent same-revision CRDT branches retained until a deliberate next revision resolves them. */
+  /** Corrupt or over-limit sidecars stay untouched and keep the last validated local snapshot. */
+  readonly learningObjectiveSyncError = signal<string | null>(null);
+
+  constructor() {
+    super();
+    const roomId = this.resolveInitialSyncRoomId();
+    const currentClient = readCurrentSyncClientPresence();
+    this.currentDeviceLabel.set(currentClient.deviceLabel);
+    this.currentBrowserLabel.set(currentClient.browserLabel);
+    this.librarySharingMode.set(this.resolveInitialLibrarySharingMode());
+    this.syncRoomId.set(roomId);
+    this.loadSyncMetadata(roomId);
+    if (this.localExportOnly) {
+      this.librarySharingMode.set('local');
+      this.loadFromStorage(roomId, !this.hasStoredSyncRoomId);
+      if (this.hasStoredSyncRoomId) {
+        this.exportRestore.set('loading');
+        // A blocked IndexedDB open may never emit synced. Keep the mirror usable.
+        this.exportRestoreTimer = setTimeout(() => this.finishExportRestore('fallback'), 10000);
+        void this.initYjsPersistence(roomId);
+      } else if (this.exportReadIssues?.discarded) {
+        this.finishExportRestore('fallback');
+      }
+      return;
+    }
+    this.loadShareSecrets(roomId);
+    if (this.librarySharingMode() === 'shared') {
+      this.syncShareStatus.set(this.syncShareToken() ? 'ready' : 'legacy');
+    }
+    if (this.shouldRestoreHostLibraryImmediately()) {
+      this.ensureHostLibraryReady();
+    }
+  }
+
+  /**
+   * Startet Demo, lokale Persistenz und Yjs erst bei Hostabsicht oder vorhandener Bibliothek.
+   * Der reine Teilnahmeweg auf der Startseite bleibt davon unberührt.
+   */
+  override ensureHostLibraryReady(): void {
+    if (this.localExportOnly || this.hostLibraryStarted) {
+      return;
+    }
+    this.hostLibraryStarted = true;
+    let roomId = this.syncRoomId().trim();
+    if (!roomId) {
+      roomId = this.resolveInitialSyncRoomId();
+      this.syncRoomId.set(roomId);
+      this.loadSyncMetadata(roomId);
+      this.loadShareSecrets(roomId);
+    }
+    const allowLegacyFallback = !this.hasStoredSyncRoomId;
+    if (isPlatformBrowser(this.platformId) && !this.hasStoredSyncRoomId) {
+      this.storeSyncRoomId(roomId);
+      this.hasStoredSyncRoomId = true;
+    }
+    this.loadFromStorage(roomId, allowLegacyFallback);
+    this.ensureDemoQuiz();
+    void this.initYjsPersistence(roomId);
+    this.attachHostLibraryBrowserListeners();
+  }
+
+  private attachHostLibraryBrowserListeners(): void {
+    if (!isPlatformBrowser(this.platformId) || this.routerEventsSub) {
+      return;
+    }
+    globalThis.addEventListener(PRESET_UPDATED_EVENT, this.onPresetUpdated);
+    globalThis.addEventListener('storage', this.onStorageChanged);
+    this.routerEventsSub = this.router.events
+      .pipe(filter((event): event is NavigationEnd => event instanceof NavigationEnd))
+      .subscribe(() => {
+        this.ensureDemoQuiz();
+      });
+  }
+
+  private shouldRestoreHostLibraryImmediately(): boolean {
+    if (!isPlatformBrowser(this.platformId)) {
+      return false;
+    }
+    if (this.hasStoredSyncRoomId || this.librarySharingMode() === 'shared') {
+      return true;
+    }
+    try {
+      const storedLibrary = localStorage.getItem(QUIZ_STORAGE_KEY);
+      if (storedLibrary && storedLibrary !== '[]') {
+        return true;
+      }
+    } catch {
+      return false;
+    }
+    return this.hasExplicitSyncLink();
+  }
+
+  private hasExplicitSyncLink(): boolean {
+    try {
+      const params = new URLSearchParams(globalThis.location?.search ?? '');
+      return params.has('sync') || params.has('room') || params.has('share');
+    } catch {
+      return false;
+    }
+  }
+
+  ngOnDestroy(): void {
+    clearTimeout(this.exportRestoreTimer);
+    this.routerEventsSub?.unsubscribe();
+    this.routerEventsSub = null;
+    if (isPlatformBrowser(this.platformId)) {
+      globalThis.removeEventListener(PRESET_UPDATED_EVENT, this.onPresetUpdated);
+      globalThis.removeEventListener('storage', this.onStorageChanged);
+    }
+    this.teardownYjs();
+  }
+
+  getDemoQuizId(): string | null {
+    return this.getQuizById(DEMO_QUIZ_ID) ? DEMO_QUIZ_ID : null;
+  }
+
+  learningObjectivesForQuiz(quizId: string): Signal<QuizLearningObjectiveBundleV1> {
+    return computed(
+      () =>
+        this.learningObjectiveBundles()[quizId] ?? {
+          schemaVersion: 1,
+          quizId,
+          revision: 0,
+          objectives: [],
+        },
+    );
   }
 
   /**
@@ -1703,37 +2479,6 @@ export class QuizStoreService implements OnDestroy {
     return objectives;
   }
 
-  deleteQuizLearningObjective(quizId: string, objectiveId: string, expectedRevision: number): void {
-    if (
-      this.learningObjectiveSyncConflicts().some(
-        (conflict) => conflict.quizId === quizId && conflict.objectiveId === objectiveId,
-      )
-    ) {
-      throw new Error(
-        $localize`:@@learningObjectives.syncConflictMustResolve:Wähle zuerst bewusst eine der synchronisierten Fassungen aus.`,
-      );
-    }
-    const bundle = this.getLearningObjectiveBundle(quizId);
-    const objective = bundle.objectives.find((candidate) => candidate.id === objectiveId);
-    if (!objective) {
-      throw new Error($localize`:@@learningObjectives.objectiveMissing:Lernziel nicht gefunden.`);
-    }
-    if (objective.revision !== expectedRevision) {
-      throw new Error(
-        $localize`:@@learningObjectives.localConflict:Das Lernziel wurde inzwischen geändert. Lade den aktuellen Stand und versuche es erneut.`,
-      );
-    }
-    const nextBundle = QuizLearningObjectiveBundleV1Schema.parse({
-      ...bundle,
-      revision: bundle.revision + 1,
-      objectives: bundle.objectives.filter((candidate) => candidate.id !== objectiveId),
-    });
-    this.malformedLearningObjectiveKeys.delete(quizId);
-    this.learningObjectiveBundles.update((current) => ({ ...current, [quizId]: nextBundle }));
-    this.markDemoQuizUserModified(quizId);
-    this.persistToStorage();
-  }
-
   resolveQuizLearningObjectiveSyncConflict(
     quizId: string,
     objectiveId: string,
@@ -1827,7 +2572,7 @@ export class QuizStoreService implements OnDestroy {
     return warning;
   }
 
-  private currentQuizUpdateSource(): Pick<
+  protected override currentQuizUpdateSource(): Pick<
     QuizDocument,
     'updatedByDeviceId' | 'updatedByDeviceLabel' | 'updatedByBrowserLabel'
   > {
@@ -1874,87 +2619,6 @@ export class QuizStoreService implements OnDestroy {
     return created;
   }
 
-  updateQuizMetadata(
-    quizId: string,
-    input: {
-      name: string;
-      description?: string | null;
-      motifImageUrl?: string | null;
-      motifImageCredit?: string | null;
-    },
-  ): QuizDocument {
-    const parsed = QuizMetadataSchema.safeParse({
-      name: input.name.trim(),
-      description: normalizeDescription(input.description),
-      motifImageUrl: normalizeMotifImageUrlInput(input.motifImageUrl),
-      motifImageCredit: normalizeMotifImageCreditInput(input.motifImageCredit),
-    });
-    if (!parsed.success) {
-      const message = parsed.error.issues[0]?.message ?? $localize`Ungültige Quiz-Metadaten.`;
-      throw new Error(message);
-    }
-
-    const document = this.getQuizById(quizId);
-    if (!document) {
-      throw new Error('Quiz nicht gefunden.');
-    }
-    this.markDemoQuizUserModified(quizId);
-
-    const updatedAt = new Date().toISOString();
-    const updated: QuizDocument = {
-      ...document,
-      name: parsed.data.name,
-      description: parsed.data.description ?? null,
-      motifImageUrl: parsed.data.motifImageUrl ?? null,
-      motifImageCredit: parsed.data.motifImageCredit ?? null,
-      updatedAt,
-      ...this.currentQuizUpdateSource(),
-    };
-
-    this.quizDocuments.update((current) =>
-      current.map((quiz) => (quiz.id === quizId ? updated : quiz)),
-    );
-    this.persistToStorage();
-    return updated;
-  }
-
-  updateQuizSettings(quizId: string, input: UpdateQuizSettingsInput): QuizSettings {
-    const document = this.getQuizById(quizId);
-    if (!document) {
-      throw new Error('Quiz nicht gefunden.');
-    }
-    this.markDemoQuizUserModified(quizId);
-
-    const nextSettings = parseQuizSettings({
-      ...document.settings,
-      ...input,
-    });
-    const updatedAt = new Date().toISOString();
-
-    this.quizDocuments.update((current) =>
-      current.map((quiz) =>
-        quiz.id === quizId
-          ? {
-              ...quiz,
-              settings: nextSettings,
-              questions: quiz.questions.map((question) =>
-                questionShufflesParticipantChoiceAnswers(question.type)
-                  ? {
-                      ...question,
-                      shuffleAnswerOptions: nextSettings.shuffleAnswerOptions,
-                    }
-                  : question,
-              ),
-              updatedAt,
-              ...this.currentQuizUpdateSource(),
-            }
-          : quiz,
-      ),
-    );
-    this.persistToStorage();
-    return nextSettings;
-  }
-
   duplicateQuiz(quizId: string): QuizDocument {
     const document = this.getQuizById(quizId);
     if (!document) {
@@ -1992,7 +2656,13 @@ export class QuizStoreService implements OnDestroy {
     };
 
     const source = this.getLearningObjectiveBundle(quizId);
-    const objectives = remapLearningObjectiveBundle(source, copiedQuizId, questionIdMap, now);
+    const objectives = remapLearningObjectiveBundle(
+      source,
+      copiedQuizId,
+      questionIdMap,
+      now,
+      generateUuid,
+    );
     if (!objectives || source.quizId !== quizId) throw copyStorageError();
     this.publishCopies([{ document: copy, objectives }]);
     return copy;
@@ -2096,136 +2766,6 @@ export class QuizStoreService implements OnDestroy {
     }
 
     return this.buildExport(document, this.getLearningObjectiveBundle(document.id));
-  }
-
-  private buildExport(
-    document: QuizDocument,
-    objectives: QuizLearningObjectiveBundleV1,
-  ): QuizExport {
-    const exportPayload: QuizExport = {
-      exportVersion: QUIZ_EXPORT_VERSION,
-      exportedAt: new Date().toISOString(),
-      quiz: {
-        sourceQuizId: document.id,
-        name: document.name,
-        ...(document.description ? { description: document.description } : {}),
-        ...(document.motifImageUrl ? { motifImageUrl: document.motifImageUrl } : {}),
-        ...(document.motifImageCredit ? { motifImageCredit: document.motifImageCredit } : {}),
-        showLeaderboard: document.settings.showLeaderboard,
-        ...(document.settings.enableSessionFeedback && { enableSessionFeedback: true }),
-        enableLearningDebrief: document.settings.enableLearningDebrief,
-        enablePeerInstruction: document.settings.enablePeerInstruction,
-        allowCustomNicknames: document.settings.allowCustomNicknames,
-        defaultTimer: document.settings.defaultTimer,
-        timerScaleByDifficulty: document.settings.timerScaleByDifficulty ?? true,
-        enableTimerAccommodation: document.settings.enableTimerAccommodation ?? true,
-        enableSoundEffects: document.settings.enableSoundEffects,
-        enableRewardEffects: document.settings.enableRewardEffects,
-        enableMotivationMessages: document.settings.enableMotivationMessages,
-        enableEmojiReactions: document.settings.enableEmojiReactions,
-        showQuestionTypeIndicators: document.settings.showQuestionTypeIndicators,
-        anonymousMode: document.settings.anonymousMode,
-        teamMode: document.settings.teamMode,
-        teamCount: document.settings.teamCount,
-        teamAssignment: document.settings.teamAssignment,
-        teamNames: document.settings.teamNames,
-        backgroundMusic: document.settings.backgroundMusic,
-        nicknameTheme: document.settings.nicknameTheme,
-        bonusTokenCount: document.settings.bonusTokenCount,
-        readingPhaseEnabled: document.settings.readingPhaseEnabled,
-        shuffleAnswerOptions: document.settings.shuffleAnswerOptions,
-        learningObjectives: objectives,
-        questions: document.questions.map((question) => {
-          const shortTextSettings = resolveQuestionShortTextSettings(question);
-          return {
-            sourceQuestionId: question.id,
-            text: question.text,
-            type: question.type,
-            difficulty: question.difficulty,
-            order: question.order,
-            ...(typeof question.timer === 'number' ? { timer: question.timer } : {}),
-            answers: question.answers.map((answer) => ({
-              text: answer.text,
-              isCorrect: answer.isCorrect,
-            })),
-            skipReadingPhase: question.skipReadingPhase,
-            ratingMin: question.ratingMin,
-            ratingMax: question.ratingMax,
-            ratingLabelMin: question.ratingLabelMin,
-            ratingLabelMax: question.ratingLabelMax,
-            confidenceEnabled: question.confidenceEnabled,
-            confidenceLabelLow: question.confidenceLabelLow,
-            confidenceLabelHigh: question.confidenceLabelHigh,
-            ...(question.type === 'SHORT_TEXT'
-              ? {
-                  shortTextEvaluationKind: shortTextSettings.shortTextEvaluationKind ?? undefined,
-                  shortTextMaxLength: shortTextSettings.shortTextMaxLength ?? undefined,
-                  shortTextCaseSensitive: shortTextSettings.shortTextCaseSensitive ?? undefined,
-                  shortTextEvaluationMode: shortTextSettings.shortTextEvaluationMode ?? undefined,
-                  shortTextToleranceLevel: shortTextSettings.shortTextToleranceLevel ?? undefined,
-                  shortTextAllowPartialCredit:
-                    shortTextSettings.shortTextAllowPartialCredit ?? undefined,
-                  shortTextTrimWhitespace: shortTextSettings.shortTextTrimWhitespace ?? undefined,
-                  shortTextNormalizeWhitespace:
-                    shortTextSettings.shortTextNormalizeWhitespace ?? undefined,
-                  numericInputKind: shortTextSettings.numericInputKind ?? undefined,
-                  numericToleranceMode: shortTextSettings.numericToleranceMode ?? undefined,
-                  numericAbsoluteTolerance: shortTextSettings.numericAbsoluteTolerance ?? undefined,
-                  numericRelativeTolerancePercent:
-                    shortTextSettings.numericRelativeTolerancePercent ?? undefined,
-                  numericUnitFamily: shortTextSettings.numericUnitFamily ?? undefined,
-                  numericRequireUnit: shortTextSettings.numericRequireUnit ?? undefined,
-                  numericAcceptEquivalentUnits:
-                    shortTextSettings.numericAcceptEquivalentUnits ?? undefined,
-                }
-              : {}),
-            ...(question.type === 'NUMERIC_ESTIMATE'
-              ? {
-                  numericToleranceMode: resolveNumericEstimateToleranceMode(
-                    question.numericToleranceMode,
-                  ),
-                  numericReferenceValue: question.numericReferenceValue ?? undefined,
-                  numericTolerancePercent: question.numericTolerancePercent ?? undefined,
-                  numericIntervalLeft: question.numericIntervalLeft ?? undefined,
-                  numericIntervalRight: question.numericIntervalRight ?? undefined,
-                  numericInputType: question.numericInputType ?? undefined,
-                  numericDecimalPlaces: question.numericDecimalPlaces ?? undefined,
-                  numericMin: question.numericMin ?? undefined,
-                  numericMax: question.numericMax ?? undefined,
-                  numericTwoRounds: question.numericTwoRounds ?? undefined,
-                }
-              : {}),
-            ...(questionShufflesParticipantChoiceAnswers(question.type)
-              ? { shuffleAnswerOptions: question.shuffleAnswerOptions ?? true }
-              : {}),
-            ...(question.type === 'MATCHING'
-              ? {
-                  matchingPairs: question.matchingPairs ?? undefined,
-                  matchingShuffleRight: question.matchingShuffleRight ?? true,
-                }
-              : {}),
-            ...(question.type === 'ORDERING'
-              ? { orderingItems: question.orderingItems ?? undefined }
-              : {}),
-            ...(question.type === 'CATEGORIZATION'
-              ? {
-                  categories: question.categories ?? undefined,
-                  categorizationItems: question.categorizationItems ?? undefined,
-                  categorizationShuffleItems: question.categorizationShuffleItems ?? true,
-                }
-              : {}),
-            enabled: question.enabled !== false,
-          };
-        }),
-      },
-    };
-
-    const parsed = QuizExportSchema.safeParse(exportPayload);
-    if (!parsed.success) {
-      const message = parsed.error.issues[0]?.message ?? 'Quiz konnte nicht exportiert werden.';
-      throw new Error(message);
-    }
-    return parsed.data;
   }
 
   /** Liest ein normalisiertes Quiz aus dem Browser-Spiegel (gleicher Sync-Raum). */
@@ -2714,126 +3254,13 @@ export class QuizStoreService implements OnDestroy {
     const now = new Date().toISOString();
     const importedQuizId = overrideId ?? generateUuid();
     const importedQuestionIdMap = new Map<string, string>();
-    const importedChoiceQuestions = quizData.questions.filter((question) =>
-      questionShufflesParticipantChoiceAnswers(question.type),
+    const imported = this.decodeQuiz(
+      quizData,
+      metadata.data,
+      importedQuizId,
+      now,
+      importedQuestionIdMap,
     );
-    const importedShuffleAnswerOptions =
-      quizData.shuffleAnswerOptions ??
-      (importedChoiceQuestions.length > 0 &&
-        importedChoiceQuestions.every((question) => question.shuffleAnswerOptions ?? true));
-    const imported: QuizDocument = {
-      id: importedQuizId,
-      name: metadata.data.name,
-      description: metadata.data.description ?? null,
-      motifImageUrl: metadata.data.motifImageUrl ?? null,
-      motifImageCredit: metadata.data.motifImageCredit ?? null,
-      createdAt: now,
-      updatedAt: now,
-      ...this.currentQuizUpdateSource(),
-      settings: parseQuizSettings({
-        showLeaderboard: quizData.showLeaderboard,
-        enableSessionFeedback: quizData.enableSessionFeedback,
-        enableLearningDebrief: quizData.enableLearningDebrief,
-        enablePeerInstruction: quizData.enablePeerInstruction,
-        allowCustomNicknames: quizData.allowCustomNicknames,
-        defaultTimer: quizData.defaultTimer ?? null,
-        timerScaleByDifficulty: quizData.timerScaleByDifficulty ?? true,
-        enableTimerAccommodation: quizData.enableTimerAccommodation ?? true,
-        enableSoundEffects: quizData.enableSoundEffects,
-        enableRewardEffects: quizData.enableRewardEffects,
-        enableMotivationMessages: quizData.enableMotivationMessages,
-        enableEmojiReactions: quizData.enableEmojiReactions,
-        showQuestionTypeIndicators: quizData.showQuestionTypeIndicators ?? true,
-        anonymousMode: quizData.anonymousMode,
-        teamMode: quizData.teamMode,
-        teamCount: quizData.teamCount ?? null,
-        teamAssignment: quizData.teamAssignment,
-        teamNames: quizData.teamNames ?? [],
-        backgroundMusic: quizData.backgroundMusic ?? null,
-        nicknameTheme: quizData.nicknameTheme,
-        bonusTokenCount: quizData.bonusTokenCount ?? null,
-        readingPhaseEnabled: quizData.readingPhaseEnabled ?? true,
-        shuffleAnswerOptions: importedShuffleAnswerOptions,
-        preset: ((quizData as Record<string, unknown>)['preset'] as QuizPreset) ?? 'PLAYFUL',
-      }),
-      questions: [...quizData.questions]
-        .sort((a, b) => a.order - b.order)
-        .map((question, index) => {
-          const importedQuestionId = generateUuid();
-          if ('sourceQuestionId' in question) {
-            importedQuestionIdMap.set(question.sourceQuestionId, importedQuestionId);
-          }
-          const shortTextSettings = resolveQuestionShortTextSettings(question);
-          const confidenceSettings = resolveQuestionConfidenceSettings(question);
-          const isNumericEstimate = question.type === 'NUMERIC_ESTIMATE';
-          const isMatching = question.type === 'MATCHING';
-          const isOrdering = question.type === 'ORDERING';
-          const isCategorization = question.type === 'CATEGORIZATION';
-          return {
-            id: importedQuestionId,
-            text: question.text,
-            type: question.type,
-            difficulty: question.difficulty,
-            order: index,
-            enabled: question.enabled !== false,
-            timer: question.timer === undefined || question.timer === null ? null : question.timer,
-            answers: question.answers.map((answer) => ({
-              id: generateUuid(),
-              text: answer.text,
-              isCorrect: answer.isCorrect,
-            })),
-            skipReadingPhase: question.skipReadingPhase ?? false,
-            ratingMin: question.type === 'RATING' ? (question.ratingMin ?? 1) : null,
-            ratingMax: question.type === 'RATING' ? (question.ratingMax ?? 5) : null,
-            ratingLabelMin:
-              question.type === 'RATING'
-                ? (normalizeNullableLabel(question.ratingLabelMin) ?? null)
-                : null,
-            ratingLabelMax:
-              question.type === 'RATING'
-                ? (normalizeNullableLabel(question.ratingLabelMax) ?? null)
-                : null,
-            ...confidenceSettings,
-            ...shortTextSettings,
-            numericToleranceMode: isNumericEstimate
-              ? resolveNumericEstimateToleranceMode(question.numericToleranceMode)
-              : shortTextSettings.numericToleranceMode,
-            numericReferenceValue: isNumericEstimate
-              ? (question.numericReferenceValue ?? null)
-              : null,
-            numericTolerancePercent: isNumericEstimate
-              ? (question.numericTolerancePercent ?? null)
-              : null,
-            numericIntervalLeft: isNumericEstimate ? (question.numericIntervalLeft ?? null) : null,
-            numericIntervalRight: isNumericEstimate
-              ? (question.numericIntervalRight ?? null)
-              : null,
-            numericInputType: isNumericEstimate ? (question.numericInputType ?? 'DECIMAL') : null,
-            numericDecimalPlaces: isNumericEstimate
-              ? (question.numericDecimalPlaces ?? null)
-              : null,
-            numericMin: isNumericEstimate ? (question.numericMin ?? null) : null,
-            numericMax: isNumericEstimate ? (question.numericMax ?? null) : null,
-            numericTwoRounds: isNumericEstimate ? (question.numericTwoRounds ?? false) : false,
-            shuffleAnswerOptions: questionShufflesParticipantChoiceAnswers(question.type)
-              ? importedShuffleAnswerOptions
-              : undefined,
-            ...copyQuestionOptions({
-              matchingPairs: isMatching ? (question.matchingPairs ?? undefined) : undefined,
-              orderingItems: isOrdering ? (question.orderingItems ?? undefined) : undefined,
-              categories: isCategorization ? (question.categories ?? undefined) : undefined,
-              categorizationItems: isCategorization
-                ? (question.categorizationItems ?? undefined)
-                : undefined,
-            }),
-            matchingShuffleRight: isMatching ? (question.matchingShuffleRight ?? true) : undefined,
-            categorizationShuffleItems: isCategorization
-              ? (question.categorizationShuffleItems ?? true)
-              : undefined,
-          };
-        }),
-    };
-
     let importedBundle: QuizLearningObjectiveBundleV1 | null = null;
     if ('learningObjectives' in quizData) {
       importedBundle = remapLearningObjectiveBundle(
@@ -2841,6 +3268,7 @@ export class QuizStoreService implements OnDestroy {
         importedQuizId,
         importedQuestionIdMap,
         now,
+        generateUuid,
       );
       if (!importedBundle) {
         throw new Error(
@@ -2876,304 +3304,6 @@ export class QuizStoreService implements OnDestroy {
       quiz: imported,
       warnings,
     };
-  }
-
-  addQuestion(quizId: string, input: AddQuizQuestionInput): QuizQuestion {
-    const parsed = validateQuestionInput(input);
-    const shortTextSettings = resolveQuestionShortTextSettings(parsed);
-
-    const document = this.getQuizById(quizId);
-    if (!document) {
-      throw new Error('Quiz nicht gefunden.');
-    }
-    this.markDemoQuizUserModified(quizId);
-
-    const question: QuizQuestion = {
-      id: generateUuid(),
-      text: parsed.text,
-      type: parsed.type,
-      difficulty: parsed.difficulty,
-      order: document.questions.length,
-      enabled: true,
-      timer: parsed.timer,
-      answers: parsed.answers.map((answer) => ({
-        id: generateUuid(),
-        text: answer.text,
-        isCorrect: answer.isCorrect,
-      })),
-      skipReadingPhase: parsed.skipReadingPhase,
-      ratingMin: parsed.ratingMin,
-      ratingMax: parsed.ratingMax,
-      ratingLabelMin: parsed.ratingLabelMin,
-      ratingLabelMax: parsed.ratingLabelMax,
-      ...resolveQuestionConfidenceSettings(parsed),
-      ...shortTextSettings,
-      numericToleranceMode:
-        parsed.type === 'NUMERIC_ESTIMATE'
-          ? resolveNumericEstimateToleranceMode(parsed.numericToleranceMode)
-          : shortTextSettings.numericToleranceMode,
-      numericReferenceValue: parsed.numericReferenceValue,
-      numericTolerancePercent: parsed.numericTolerancePercent,
-      numericIntervalLeft: parsed.numericIntervalLeft,
-      numericIntervalRight: parsed.numericIntervalRight,
-      numericInputType: parsed.numericInputType,
-      numericDecimalPlaces: parsed.numericDecimalPlaces,
-      numericMin: parsed.numericMin,
-      numericMax: parsed.numericMax,
-      numericTwoRounds: parsed.numericTwoRounds,
-      shuffleAnswerOptions: questionShufflesParticipantChoiceAnswers(parsed.type)
-        ? document.settings.shuffleAnswerOptions
-        : undefined,
-      matchingPairs: parsed.type === 'MATCHING' ? (parsed.matchingPairs ?? undefined) : undefined,
-      matchingShuffleRight:
-        parsed.type === 'MATCHING' ? (parsed.matchingShuffleRight ?? true) : undefined,
-      orderingItems: parsed.type === 'ORDERING' ? (parsed.orderingItems ?? undefined) : undefined,
-      categories: parsed.type === 'CATEGORIZATION' ? (parsed.categories ?? undefined) : undefined,
-      categorizationItems:
-        parsed.type === 'CATEGORIZATION' ? (parsed.categorizationItems ?? undefined) : undefined,
-      categorizationShuffleItems:
-        parsed.type === 'CATEGORIZATION' ? (parsed.categorizationShuffleItems ?? true) : undefined,
-    };
-
-    const updatedAt = new Date().toISOString();
-    this.quizDocuments.update((current) =>
-      current.map((quiz) =>
-        quiz.id === quizId
-          ? {
-              ...quiz,
-              updatedAt,
-              ...this.currentQuizUpdateSource(),
-              questions: [...quiz.questions, question],
-            }
-          : quiz,
-      ),
-    );
-    this.persistToStorage();
-
-    return question;
-  }
-
-  updateQuestion(quizId: string, questionId: string, input: AddQuizQuestionInput): QuizQuestion {
-    const parsed = validateQuestionInput(input);
-    const shortTextSettings = resolveQuestionShortTextSettings(parsed);
-
-    const document = this.getQuizById(quizId);
-    if (!document) {
-      throw new Error('Quiz nicht gefunden.');
-    }
-
-    const questionIndex = document.questions.findIndex((question) => question.id === questionId);
-    if (questionIndex < 0) {
-      throw new Error('Frage nicht gefunden.');
-    }
-    this.markDemoQuizUserModified(quizId);
-
-    const existingQuestion = document.questions[questionIndex]!;
-    const updatedQuestion: QuizQuestion = {
-      ...existingQuestion,
-      text: parsed.text,
-      type: parsed.type,
-      difficulty: parsed.difficulty,
-      timer: parsed.timer,
-      answers: parsed.answers.map((answer, index) => ({
-        id: existingQuestion.answers[index]?.id ?? generateUuid(),
-        text: answer.text,
-        isCorrect: answer.isCorrect,
-      })),
-      skipReadingPhase: parsed.skipReadingPhase,
-      ratingMin: parsed.ratingMin,
-      ratingMax: parsed.ratingMax,
-      ratingLabelMin: parsed.ratingLabelMin,
-      ratingLabelMax: parsed.ratingLabelMax,
-      ...resolveQuestionConfidenceSettings(parsed),
-      ...shortTextSettings,
-      numericToleranceMode:
-        parsed.type === 'NUMERIC_ESTIMATE'
-          ? resolveNumericEstimateToleranceMode(parsed.numericToleranceMode)
-          : shortTextSettings.numericToleranceMode,
-      numericReferenceValue: parsed.numericReferenceValue,
-      numericTolerancePercent: parsed.numericTolerancePercent,
-      numericIntervalLeft: parsed.numericIntervalLeft,
-      numericIntervalRight: parsed.numericIntervalRight,
-      numericInputType: parsed.numericInputType,
-      numericDecimalPlaces: parsed.numericDecimalPlaces,
-      numericMin: parsed.numericMin,
-      numericMax: parsed.numericMax,
-      numericTwoRounds: parsed.numericTwoRounds,
-      shuffleAnswerOptions: questionShufflesParticipantChoiceAnswers(parsed.type)
-        ? document.settings.shuffleAnswerOptions
-        : undefined,
-      matchingPairs: parsed.type === 'MATCHING' ? (parsed.matchingPairs ?? undefined) : undefined,
-      matchingShuffleRight:
-        parsed.type === 'MATCHING' ? (parsed.matchingShuffleRight ?? true) : undefined,
-      orderingItems: parsed.type === 'ORDERING' ? (parsed.orderingItems ?? undefined) : undefined,
-      categories: parsed.type === 'CATEGORIZATION' ? (parsed.categories ?? undefined) : undefined,
-      categorizationItems:
-        parsed.type === 'CATEGORIZATION' ? (parsed.categorizationItems ?? undefined) : undefined,
-      categorizationShuffleItems:
-        parsed.type === 'CATEGORIZATION' ? (parsed.categorizationShuffleItems ?? true) : undefined,
-    };
-
-    if (
-      questionSemanticFingerprint(existingQuestion) !== questionSemanticFingerprint(updatedQuestion)
-    ) {
-      this.markLearningObjectivesForQuestion(quizId, questionId, 'source-content-changed');
-    }
-
-    const updatedAt = new Date().toISOString();
-    this.quizDocuments.update((current) =>
-      current.map((quiz) => {
-        if (quiz.id !== quizId) return quiz;
-        const questions = [...quiz.questions];
-        questions[questionIndex] = updatedQuestion;
-        return { ...quiz, updatedAt, ...this.currentQuizUpdateSource(), questions };
-      }),
-    );
-    this.persistToStorage();
-
-    return updatedQuestion;
-  }
-
-  reorderQuestions(quizId: string, previousIndex: number, currentIndex: number): void {
-    const document = this.getQuizById(quizId);
-    if (!document) {
-      throw new Error('Quiz nicht gefunden.');
-    }
-    if (previousIndex === currentIndex) return;
-    this.markDemoQuizUserModified(quizId);
-
-    const updatedAt = new Date().toISOString();
-    this.quizDocuments.update((current) =>
-      current.map((quiz) => {
-        if (quiz.id !== quizId) return quiz;
-        const questions = [...quiz.questions];
-        const [moved] = questions.splice(previousIndex, 1);
-        questions.splice(currentIndex, 0, moved);
-        return {
-          ...quiz,
-          updatedAt,
-          ...this.currentQuizUpdateSource(),
-          questions: questions.map((q, i) => ({ ...q, order: i })),
-        };
-      }),
-    );
-    this.persistToStorage();
-  }
-
-  deleteQuestion(quizId: string, questionId: string): void {
-    const document = this.getQuizById(quizId);
-    if (!document) {
-      throw new Error('Quiz nicht gefunden.');
-    }
-
-    const hasQuestion = document.questions.some((question) => question.id === questionId);
-    if (!hasQuestion) {
-      throw new Error('Frage nicht gefunden.');
-    }
-    this.markDemoQuizUserModified(quizId);
-    this.markLearningObjectivesForQuestion(quizId, questionId, 'source-reference-removed');
-
-    const updatedAt = new Date().toISOString();
-    this.quizDocuments.update((current) =>
-      current.map((quiz) => {
-        if (quiz.id !== quizId) return quiz;
-        const questions = quiz.questions
-          .filter((question) => question.id !== questionId)
-          .map((question, index) => ({ ...question, order: index }));
-        return { ...quiz, updatedAt, ...this.currentQuizUpdateSource(), questions };
-      }),
-    );
-    this.persistToStorage();
-  }
-
-  setQuestionEnabled(quizId: string, questionId: string, enabled: boolean): void {
-    const document = this.getQuizById(quizId);
-    if (!document) {
-      throw new Error('Quiz nicht gefunden.');
-    }
-
-    const questionIndex = document.questions.findIndex((question) => question.id === questionId);
-    if (questionIndex < 0) {
-      throw new Error('Frage nicht gefunden.');
-    }
-    this.markDemoQuizUserModified(quizId);
-
-    const updatedAt = new Date().toISOString();
-    this.quizDocuments.update((current) =>
-      current.map((quiz) => {
-        if (quiz.id !== quizId) return quiz;
-        const questions = [...quiz.questions];
-        const q = questions[questionIndex]!;
-        questions[questionIndex] = { ...q, enabled };
-        return { ...quiz, updatedAt, ...this.currentQuizUpdateSource(), questions };
-      }),
-    );
-    this.persistToStorage();
-  }
-
-  private markLearningObjectivesForQuestion(
-    quizId: string,
-    questionId: string,
-    reason: LearningObjectiveNeedsReviewReason,
-  ): void {
-    const bundle = this.learningObjectiveBundles()[quizId];
-    if (!bundle) return;
-    let changed = false;
-    const objectives = bundle.objectives.map((objective) => {
-      const isDerivedFromQuestion =
-        objective.origin.kind === 'model-derived' &&
-        objective.origin.derivedFromSourceQuestionIds.includes(questionId);
-      const isScopedToQuestion =
-        objective.scope.kind === 'question-set' &&
-        objective.scope.sourceQuestionIds.includes(questionId);
-      const isAffected =
-        reason === 'source-reference-removed'
-          ? isScopedToQuestion || isDerivedFromQuestion
-          : isDerivedFromQuestion;
-      if (!isAffected) {
-        return objective;
-      }
-      if (
-        objective.confirmation.state === 'needs-review' &&
-        (objective.confirmation.reason === reason ||
-          objective.confirmation.reason === 'source-reference-removed')
-      ) {
-        return objective;
-      }
-
-      const nextRevision = objective.revision + 1;
-      const previousConfirmation =
-        objective.confirmation.state === 'confirmed'
-          ? {
-              state: 'confirmed' as const,
-              revision: objective.confirmation.confirmedRevision,
-              confirmedAt: objective.confirmation.confirmedAt,
-            }
-          : objective.confirmation.state === 'draft'
-            ? { state: 'draft' as const, revision: objective.revision }
-            : objective.confirmation.previousConfirmation;
-      changed = true;
-      const updatedAt = monotoneLearningObjectiveTimestamp(objective);
-      return {
-        ...objective,
-        revision: nextRevision,
-        updatedAt,
-        confirmation: {
-          state: 'needs-review' as const,
-          previousConfirmation,
-          currentRevision: nextRevision,
-          reason,
-        },
-      };
-    });
-    if (!changed) return;
-
-    const nextBundle = QuizLearningObjectiveBundleV1Schema.parse({
-      ...bundle,
-      revision: bundle.revision + 1,
-      objectives,
-    });
-    this.learningObjectiveBundles.update((current) => ({ ...current, [quizId]: nextBundle }));
   }
 
   readPersistedQuizForLearningObjectiveJob(quizId: string): QuizDocument | null {
@@ -3218,11 +3348,6 @@ export class QuizStoreService implements OnDestroy {
     if (raw !== null && raw !== this.lastSerializedLearningObjectives) {
       this.loadLearningObjectivesFromStorage(roomId);
     }
-  }
-
-  getQuizById(id: string): QuizDocument | null {
-    this.ensureHostLibraryReady();
-    return this.quizDocuments().find((quiz) => quiz.id === id) ?? null;
   }
 
   /**
@@ -3344,7 +3469,7 @@ export class QuizStoreService implements OnDestroy {
     }
   }
 
-  private markDemoQuizUserModified(quizId: string): void {
+  protected override markDemoQuizUserModified(quizId: string): void {
     if (quizId !== DEMO_QUIZ_ID || !isPlatformBrowser(this.platformId)) return;
     try {
       localStorage.setItem(this.demoQuizUserModifiedStorageKey(), '1');
@@ -3645,7 +3770,7 @@ export class QuizStoreService implements OnDestroy {
     }
   }
 
-  private persistToStorage(removedIds?: ReadonlySet<string>): void {
+  protected override persistToStorage(removedIds?: ReadonlySet<string>): void {
     this.recordLocalChange();
     const serialized = this.serializeQuizDocuments();
     const serializedLearningObjectives = this.serializeLearningObjectiveBundles();
@@ -6936,96 +7061,7 @@ function copyQuestionOptions(
   };
 }
 
-function remapLearningObjectiveBundle(
-  source: QuizLearningObjectiveBundleV1,
-  quizId: string,
-  questionIdMap: ReadonlyMap<string, string>,
-  now: string,
-): QuizLearningObjectiveBundleV1 | null {
-  const orphanIdMap = new Map<string, string>();
-  const remapIds = (ids: readonly string[], allowOrphans: boolean): string[] | null => {
-    const mapped = ids.map((id) => {
-      const questionId = questionIdMap.get(id);
-      if (questionId) return questionId;
-      if (!allowOrphans) return undefined;
-      const existingOrphanId = orphanIdMap.get(id);
-      if (existingOrphanId) return existingOrphanId;
-      const orphanId = generateUuid();
-      orphanIdMap.set(id, orphanId);
-      return orphanId;
-    });
-    return mapped.every((id): id is string => typeof id === 'string') ? mapped : null;
-  };
-
-  const objectives: QuizLearningObjectiveV1[] = [];
-  for (const objective of source.objectives) {
-    const allowOrphans =
-      objective.confirmation.state === 'needs-review' &&
-      objective.confirmation.reason === 'source-reference-removed';
-    const scopedIds =
-      objective.scope.kind === 'question-set'
-        ? remapIds(objective.scope.sourceQuestionIds, allowOrphans)
-        : undefined;
-    const derivedIds =
-      objective.origin.kind === 'model-derived'
-        ? remapIds(objective.origin.derivedFromSourceQuestionIds, allowOrphans)
-        : undefined;
-    if (scopedIds === null || derivedIds === null) return null;
-
-    const revision = 1;
-    const confirmation =
-      objective.confirmation.state === 'confirmed'
-        ? {
-            state: 'confirmed' as const,
-            confirmedAt: now,
-            confirmedRevision: revision,
-          }
-        : objective.confirmation.state === 'needs-review'
-          ? {
-              state: 'needs-review' as const,
-              previousConfirmation:
-                objective.confirmation.previousConfirmation.state === 'confirmed'
-                  ? {
-                      state: 'confirmed' as const,
-                      revision: 0,
-                      confirmedAt: now,
-                    }
-                  : { state: 'draft' as const, revision: 0 },
-              currentRevision: revision,
-              reason: objective.confirmation.reason,
-            }
-          : { state: 'draft' as const };
-    objectives.push({
-      ...objective,
-      id: generateUuid(),
-      revision,
-      scope:
-        objective.scope.kind === 'question-set'
-          ? { kind: 'question-set', sourceQuestionIds: scopedIds! }
-          : { kind: 'quiz-wide' },
-      origin:
-        objective.origin.kind === 'model-derived'
-          ? {
-              ...objective.origin,
-              derivedFromSourceQuestionIds: derivedIds!,
-            }
-          : { kind: 'manual' },
-      confirmation,
-      createdAt: now,
-      updatedAt: now,
-    });
-  }
-
-  const parsed = QuizLearningObjectiveBundleV1Schema.safeParse({
-    schemaVersion: 1,
-    quizId,
-    revision: source.objectives.length > 0 ? 1 : 0,
-    objectives,
-  });
-  return parsed.success ? parsed.data : null;
-}
-
-function generateUuid(): string {
+export function generateUuid(): string {
   if (typeof globalThis.crypto?.randomUUID === 'function') {
     return globalThis.crypto.randomUUID();
   }
@@ -7078,13 +7114,7 @@ export function prepareLiveQuizUpload(
   const activeQuestionIds = new Set(activeQuestions.map((question) => question.id));
 
   const uploadObjectives = sourceBundle?.objectives.filter((objective) => {
-    const scopedIds =
-      objective.scope.kind === 'question-set' ? objective.scope.sourceQuestionIds : [];
-    const derivationIds =
-      objective.origin.kind === 'model-derived'
-        ? objective.origin.derivedFromSourceQuestionIds
-        : [];
-    const refs = [...scopedIds, ...derivationIds];
+    const refs = liveObjectiveReferences(objective);
     if (refs.some((id) => !byId.has(id)) && objective.confirmation.state !== 'needs-review')
       throw invalid();
     return refs.every((id) => activeQuestionIds.has(id));

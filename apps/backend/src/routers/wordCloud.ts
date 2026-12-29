@@ -48,6 +48,7 @@ import {
 import { buildLexicalWordCloudEntries } from '../lib/wordCloudAnalysis';
 import {
   buildWordCloudSnapshotCacheKey,
+  createNoopWordCloudAnalysisCache,
   getWordCloudAnalysisCache,
   readWordCloudFirstTopicsSnapshot,
   writeWordCloudFirstTopicsSnapshot,
@@ -79,6 +80,9 @@ import {
   resolveTopicLabelPhaseBudgetMs,
   labelSemanticWordCloudSnapshot,
 } from '../lib/wordCloudTopicLabels';
+import { assertPublisherWindow } from '../lib/publisherResults';
+import { checkRunWindow } from '../lib/quizRunResults';
+import { projectionQuestion } from '../lib/sessionQuestionProgress';
 import { hostProcedure, router } from '../trpc';
 import { readSessionPresenterState } from '../lib/sessionPresenterState';
 import {
@@ -639,6 +643,7 @@ async function resolveFirstTopicsSession(code: string, scope: WordCloudFirstTopi
       currentQuestion: true,
       quiz: {
         select: {
+          origin: true,
           questions: {
             where: { id: scope.channel === 'FREETEXT' ? scope.questionId : '', type: 'FREETEXT' },
             select: { order: true },
@@ -649,6 +654,7 @@ async function resolveFirstTopicsSession(code: string, scope: WordCloudFirstTopi
   });
   if (!session) throw new TRPCError({ code: 'NOT_FOUND' });
   if (
+    (session.quiz?.origin === 'PUBLISHER' && scope.channel === 'FREETEXT') ||
     session.hostEnded ||
     session.expiresAt.getTime() <= Date.now() ||
     (scope.channel === 'QA'
@@ -783,7 +789,73 @@ async function withFirstTopicsEncoderLock<T>(
   }
 }
 
-/** Host analysis for words, phrases and semantic groups. */
+// Der Host sendet die Texte selbst. Ein später zugestellter Auftrag darf nicht
+// die Speicherregel des inzwischen angehängten Quiz übernehmen.
+async function analysisSession(code: string, input: AnalyzeWordCloudInput) {
+  const session = await prisma.session.findUnique({
+    where: { code },
+    select: {
+      id: true,
+      createdAt: true,
+      expiresAt: true,
+      quizRunContract: true,
+      quizRunId: true,
+      currentQuestion: true,
+      currentRun: {
+        select: {
+          id: true,
+          origin: true,
+          endedAt: true,
+          publisherBinding: true,
+          awardState: true,
+          pacingMode: true,
+          feedbackMode: true,
+          questionProgress: true,
+          questionIds: true,
+          quiz: {
+            select: {
+              questions: {
+                orderBy: { order: 'asc' },
+                select: { id: true, type: true, order: true },
+              },
+            },
+          },
+        },
+      },
+    },
+  });
+  if (!session) throw new TRPCError({ code: 'NOT_FOUND' });
+  if (input.channel === 'QA' && !input.quizRunId && !input.questionId) return session;
+  const run = session.currentRun;
+  if (
+    !session.quizRunId &&
+    !run &&
+    !input.quizRunId &&
+    !input.questionId &&
+    session.quizRunContract !== 1
+  )
+    return session;
+  if (
+    input.channel !== 'FREETEXT' ||
+    !run ||
+    run.id !== input.quizRunId ||
+    session.quizRunId !== run.id ||
+    !input.questionId ||
+    !run.questionIds.includes(input.questionId) ||
+    (input.firstTopics &&
+      (input.firstTopics.scope.channel !== 'FREETEXT' ||
+        input.firstTopics.scope.questionId !== input.questionId)) ||
+    (!run.endedAt && session.expiresAt <= new Date())
+  )
+    throw new TRPCError({ code: 'FORBIDDEN' });
+  checkRunWindow(run);
+  await assertPublisherWindow(prisma, run);
+  const target = projectionQuestion(run.quiz.questions, session.currentQuestion, run);
+  if (target?.type !== 'FREETEXT' || target.id !== input.questionId)
+    throw new TRPCError({ code: 'FORBIDDEN' });
+  return session;
+}
+
 export const wordCloudRouter = router({
   firstTopicsState: hostProcedure
     .input(WordCloudFirstTopicsInputSchema)
@@ -836,30 +908,34 @@ export const wordCloudRouter = router({
           message: 'Host-Token und Session-Code passen nicht zusammen.',
         });
       }
-      const session = await prisma.session.findUnique({
-        where: { code: sessionCode },
-        select: { id: true, createdAt: true },
-      });
-      if (!session) {
-        throw new TRPCError({ code: 'NOT_FOUND', message: 'Session nicht gefunden.' });
-      }
+      const session = await analysisSession(sessionCode, input);
+      const publisher = input.channel === 'FREETEXT' && session.currentRun?.origin === 'PUBLISHER';
+      const recheck = async () => {
+        if (!input.quizRunId) return;
+        const fresh = await analysisSession(sessionCode, input);
+        if (fresh.id !== session.id || fresh.currentRun?.origin !== session.currentRun?.origin)
+          throw new TRPCError({ code: 'FORBIDDEN' });
+      };
       const disconnect = createRequestDisconnectSignal(ctx.req);
       const first = input.firstTopics;
       let release: Awaited<ReturnType<typeof acquireQaWordCloudAnalysisLock>> = null;
       try {
         let analyzedItemCount = 0;
-        const analyze = (
+        const analyze = async (
           request: AnalyzeWordCloudInput,
           options: {
             signal?: AbortSignal;
             waitForCapacity?: SemanticAnalyzeOptions['waitForCapacity'];
           } = {},
-        ) =>
-          analyzeWordCloudSnapshot(request, {
+        ) => {
+          // Eine asynchrone Sperre oder Quellenauswahl kann einen Wechsel überdauern.
+          if (first || release) await recheck();
+          return analyzeWordCloudSnapshot(request, {
             onResolvedInput: ({ items }) => {
               analyzedItemCount = items.length;
             },
             cacheScope: { sessionId: session.id },
+            ...(publisher && { cache: createNoopWordCloudAnalysisCache() }),
             signal:
               options.signal && disconnect.signal
                 ? AbortSignal.any([disconnect.signal, options.signal])
@@ -868,6 +944,7 @@ export const wordCloudRouter = router({
             isCurrent: async () =>
               !!ctx.hostToken && isHostSessionTokenValid(sessionCode, ctx.hostToken),
           });
+        };
         if (
           !first &&
           input.channel === 'FREETEXT' &&
@@ -893,13 +970,14 @@ export const wordCloudRouter = router({
             const analysis = await analyze({ ...input, items: await readItems() });
             await resolveFirstTopicsSession(sessionCode, scope);
             await readItems();
+            await recheck();
             return { ...analysis, analyzedItemCount };
           }
           if (input.topicLabels !== 'preview') throw new TRPCError({ code: 'BAD_REQUEST' });
           const items = (await readFirstTopicsFreetext(session.id, scope.questionId)).filter(
             isAnalyzableWordCloudItem,
           );
-          return await withFirstTopicsAttempt(
+          const preview = await withFirstTopicsAttempt(
             session,
             first,
             items,
@@ -922,8 +1000,11 @@ export const wordCloudRouter = router({
               AnalyzeWordCloudOutputSchema,
             ),
           );
+          await recheck();
+          return preview;
         }
         const analysis = await analyze(input);
+        await recheck();
         return { ...analysis, analyzedItemCount };
       } finally {
         disconnect.cleanup();

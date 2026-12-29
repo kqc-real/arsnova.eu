@@ -6,7 +6,7 @@
 >
 > **Roadmap-Planung.** Die Erweiterungen in Epic 1, 2, 4 und 8 ergänzen die datierten Bestandsaufnahmen. Für den jeweiligen Status gilt die folgende Story-Übersicht. Siehe [Modellentscheidungen](#modellentscheidungen-für-die-roadmap) und [Entwicklungspakete](ROADMAP.md#entwicklungspakete).
 >
-> **Nächster Fokus.** [Phase 0b](ROADMAP.md#phase-0b) mit Epic 11. Die [integrierte Übergabe aus 0a](docs/implementation/PHASE-0A-UEBERGABE.md#integrierter-stand) bildet die Grundlage. Nach [0b.1 · Zugang und Rechte](docs/implementation/phase-0b/0b.1-zugang-und-labor.md) folgt [0b.2 · Entwürfe und Revisionen](docs/implementation/phase-0b/startprompts/0b.2-entwuerfe-und-revisionen.md). Parallel in [0c.0](#westermann-0c) die Anforderungen mit Westermann abstimmen.
+> **Nächster Fokus.** [Phase 0b](ROADMAP.md#phase-0b) mit Epic 11. Die [integrierte Übergabe aus 0a](docs/implementation/PHASE-0A-UEBERGABE.md#integrierter-stand) bildet die Grundlage. Auf [0b.5 · Unterrichtsstart im Labor](docs/implementation/phase-0b/0b.5-unterrichtsstart.md) folgt [0b.6 · Export und Fristen](docs/implementation/phase-0b/startprompts/0b.6-export-und-fristen.md). Die Einzel-PRs bleiben bis zur gemeinsamen Abnahme offen. Parallel in [0c.0](#westermann-0c) die Anforderungen mit Westermann abstimmen.
 >
 > **Weitere offene Stories und bisherige Ergebnisse.** **1.2ec–1.2ed** (Kurzantwort-Ausbau) und **2.9** (asynchrone Quiz-Modi, noch nicht beauftragt, kein Produktcode). **2.10**, **1.6c** und **8.10** sind abgeschlossen ✅. Die UX-Abnahme von **2.10** erfolgt durch den Product Owner — **1.14c**, **1.14d**, **8.9c**, **8.9d** und **Issue #456** sind einschließlich Multi-Cluster-Batching (`schemaVersion: 2`), `sessionClustersCache`, `sessionItemEmbeddingsCache`, Hintergrund-Pre-Warming, `clusterTopicLabelCache` und realer Produktionsmessungen auf der Zwei-Host-Architektur (`arsnova` + `arsnova-privat`) abgeschlossen ✅; **Epic 6** ist einschließlich der formalen WCAG-2.2-AA-Abnahme von **6.5** und der abgeschlossenen UX-Testreihen **6.6** umgesetzt ✅. **Lehre:** Greenfield-Demo **1.7a** in **3×45 Min.** — [`docs/didaktik/greenfield-demo-1-7a-vorlesung.md`](docs/didaktik/greenfield-demo-1-7a-vorlesung.md).
 >
@@ -161,7 +161,7 @@
 | 10   | 10.7  | MOTD: Header-Icon, Archiv, Lazy Load, i18n-Inhalte                                 | 🟡   | ✅ Fertig      |
 | 10   | 10.8  | MOTD: Härtung (Sanitize, A11y, Audit, Tests)                                       | 🟡   | ✅ Fertig      |
 | 11   | 11.1  | Verlagszugänge: personalisierte Redaktionsaccounts                                 | 🔴   | 🔨 In Arbeit   |
-| 11   | 11.2  | Redaktionsbackend: Quizverwaltung (erstellen, speichern, importieren, exportieren) | 🔴   | ⬜ Offen       |
+| 11   | 11.2  | Redaktionsbackend: Quizverwaltung (erstellen, speichern, importieren, exportieren) | 🔴   | 🔨 In Arbeit   |
 | 11   | 11.3  | Redaktionsbackend: Veröffentlichung & Quizlink                                     | 🔴   | ⬜ Offen       |
 | 11   | 11.4  | Redaktionsbackend: Passwort/Token-Schutz & Gesamtexport                            | 🔴   | ⬜ Offen       |
 | 11   | 11.5  | Optionale Verlagsstatistik                                                         | 🟡   | ⬜ Offen       |
@@ -192,7 +192,7 @@
 >
 > **Legende Status:** ⬜ Offen · 🔨 In Arbeit · ✅ Fertig (DoD erfüllt) · 🚫 Geschlossen (nicht umgesetzt) · ❌ Blockiert
 >
-> **Statistik:** 🔴 Must 42 · 🟡 Should 97 · 🟢 Could 18 = **157 Stories gesamt** (**115** ✅ Fertig · **1** 🔨 In Arbeit · **38** ⬜ Offen · **3** 🚫 Geschlossen · **0** ❌ Blockiert)
+> **Statistik:** 🔴 Must 42 · 🟡 Should 97 · 🟢 Could 18 = **157 Stories gesamt** (**115** ✅ Fertig · **2** 🔨 In Arbeit · **37** ⬜ Offen · **3** 🚫 Geschlossen · **0** ❌ Blockiert)
 
 Maßgeblich ist die Übersicht mit einer Zeile je Story einschließlich Teilstorys. `node .github/scripts/check-backlog.mjs` prüft Kennungen, Prioritäten und Statuszahlen auch in der CI.
 
@@ -303,6 +303,8 @@ Speichern aktualisiert den versionierten Entwurf. Nur ausdrückliches Veröffent
 ### M10 · Gemeinsamer Verlagsarbeitsbereich (G)
 
 Der Arbeitsbereich trägt Vorlagen, Veröffentlichungen und Links. Persönliche Logins ordnen Aktionen zu. Technische Administration nach Epic 9 verleiht keine Verlagsrolle. Die letzte aktive Verwaltung muss vor Entzug oder Sperre übergeben werden (11.1, T67–T68).
+
+Der [gemeinsame Einstieg über die Instanzverwaltung](docs/implementation/ADMIN-FLOW.md#instanzverwaltung) führt zum persönlichen Redaktionszugang der ausgewählten Instanz. Auch für den Plattformbetreiber gelten die folgenden Rechte je Arbeitsbereich.
 
 <a id="verlagsrechte"></a>
 
@@ -1456,6 +1458,7 @@ Eine Story gilt als **fertig**, wenn **alle** folgenden Kriterien erfüllt sind:
     - Statuswechsel via tRPC-Subscription; die Lehrperson kann F11 für Browser-Vollbild nutzen.
 - **Story 2.5a (Sichtbarkeit von Beteiligung und Ergebnissen)** · 🟡 ⬜ Offen. Als Lehrperson möchte ich die Beteiligung je Publikum ausblenden, damit ich sensible Abstimmungen ohne sichtbaren Gruppendruck durchführen kann.
   - <a id="story-25a"></a>**Bezug.** [Roadmap 1.4](ROADMAP.md#vorhaben-14) · 2.5, 2.7 und 4.4.
+  - **Teilstand 0b.** Beim [Unterrichtsstart aus einem Buch](docs/implementation/phase-0b/0b.7-nachtrag.md) lassen sich absolute Stimmenzahlen für die Präsentation und die Teilnahme getrennt ausblenden. Die Wahl gilt für den ganzen Lauf. Die übergreifende Story bleibt für freie Quizze, Blitzlicht, spätere Formate und Lernmodi offen.
   - **Akzeptanzkriterien:**
     - Bei vertraulichen Auswertungen gilt M13 vor allen folgenden Sichtbarkeitsregeln, auch für Host und Export. Öffentliches Live-Ergebnis und interner Beteiligungszähler bleiben getrennt (T98).
     - Für Quiz und Blitzlicht getrennte Schalter für die Stimmenzahl auf Projektion und Teilnehmendengeräten anbieten. Vorhandene Voreinstellungen übernehmen. Der Host behält die Beteiligungsanzeige.
@@ -2650,6 +2653,12 @@ ist abgeschlossen ✅. Damit ist Epic 6 geschlossen.
 - **Ablauf für den Admin:** Beim Aufruf von `/admin` erscheint eine **Login-Seite** (kein öffentliches Dashboard). Der Admin gibt den ihm mitgeteilten **Admin-Schlüssel** ein. Das Frontend sendet ihn an das Backend (z. B. tRPC `admin.login` oder `admin.verifySecret`); das Backend vergleicht mit dem konfigurierten Wert. Bei Übereinstimmung erhält der Admin ein **Session-Token** (z. B. kurzlebiges JWT oder opaker Token in Redis mit TTL), das im Frontend (z. B. sessionStorage) gespeichert und bei jedem Admin-tRPC-Aufruf mitgeschickt wird. So ist der Admin „eingeloggt“, ohne dass die App ein eigenes Benutzerkonto für ihn anlegt.
 - **Zusammenfassung:** Der Admin bekommt seine Credentials **vom Betreiber** (out-of-band). Technisch reicht ein gemeinsamer geheimer Schlüssel in der Server-Config; keine Datenbank für Admin-Benutzer nötig. Optional später: mehrere Schlüssel oder einfache Admin-Tabelle (Name, Hash des Passworts) für bessere Nachvollziehbarkeit im Audit-Log.
 
+<a id="betreiberzugriff"></a>
+
+### Betreiberzugriff über alle Instanzen · geplant
+
+Der Plattformbetreiber und Product Owner benötigt im bestehenden Adminbereich Zugriff auf alle von ihm betreuten Instanzen. Ein persönliches Betreiberkonto, eine Instanzauswahl und dieselben Verwaltungsfunktionen für jedes Ziel. Bei Aufnahme eines weiteren Verlags die Berechtigung einrichten und einzeln prüfen. Eine Freigabe für eine andere Person bleibt auf deren zugewiesene Ziele begrenzt. Der bisherige lokale Admin-Schlüssel gilt nur innerhalb der jeweiligen Installation. Der [Umsetzungsplan](docs/implementation/ADMIN-FLOW.md#instanzverwaltung) trennt technische Verwaltung und persönliche Verlagsrechte nach [M10](#modell-m10).
+
 ### Admin-Recherchefenster (verbindlich)
 
 - **Fenster A – Laufende Session (`status != FINISHED`):**
@@ -2850,6 +2859,8 @@ Die Stories 11.1–11.4 bleiben offen, bis ihre jeweiligen Kriterien erfüllt si
     - Lehrkräfte und Teilnehmende haben keinen Zugriff auf den Redaktionsbereich.
     - Aktionen im Redaktionsbereich sind mindestens fachlich einem konkreten Verlagsaccount zuordenbar.
 
+[Stand zu 11.2](docs/implementation/phase-0b/0b.2-entwuerfe-und-revisionen.md) · Anlage, JSON-Import, Liste, Detail und Speichern sind serverseitig geprüft. [0b.3](docs/implementation/phase-0b/0b.3-editor-und-import.md) bindet den Editor an und ergänzt den V2-Einzelexport mit eigenem Recht. Die fachliche Bestätigung steht aus.
+
 - **Story 11.2 (Redaktionsbackend: Quizverwaltung):** 🔴 Als Westermann-Redakteur:in möchte ich Quizze im Redaktionsbereich **erstellen, bearbeiten, speichern, importieren und exportieren** können, damit ich Verlagsinhalte eigenständig pflegen und wiederverwenden kann.
   - **Akzeptanzkriterien:**
     - Quizze können neu angelegt, bearbeitet und gespeichert werden. Verlagsentwürfe sind von der lokalen Quizbibliothek getrennt. Fragen-IDs und Lernzielreferenzen bleiben beim Bearbeiten, Umordnen, Speichern und erneuten Öffnen stabil.
@@ -2859,6 +2870,8 @@ Die Stories 11.1–11.4 bleiben offen, bis ihre jeweiligen Kriterien erfüllt si
     - Der Editor unterstützt das **Einfügen von Bildern**.
     - Im Basisumfang externe HTTPS-Adressen mit Alternativtext gemäß 1.7a verwenden. Vorschau, Speicherung, erneutes Öffnen, Export und Live-Start mit gültiger und unzulässiger URL prüfen. Eine Medienverwaltung separat beauftragen.
     - **Audio- und Video-Inhalte** sind als optionale Erweiterung fachlich vorgesehen, aber nicht automatisch Pflichtumfang der ersten Ausbaustufe.
+
+[Stand zu 11.3](docs/implementation/phase-0b/0b.4-veroeffentlichung-und-link.md) · Der offene Entwurf liefert Verlauf, Druckadresse und Richtlinie. [0b.5](docs/implementation/phase-0b/0b.5-unterrichtsstart.md) ergänzt im isolierten Labor die autorisierte Vorschau, die Live-Kopie pro Klasse und den persönlichen Wiederholungsnachweis. Fachliche Abnahme und Vergabe bleiben offen.
 
 - **Story 11.3 (Redaktionsbackend: Veröffentlichung & Quizlink):** 🔴 Als Westermann-Redakteur:in möchte ich nach der Veröffentlichung eines Quiz **direkt einen Quizlink** erhalten, damit das Quiz in den jeweiligen Verlagsprodukten verwendet werden kann.
   - **Akzeptanzkriterien:**
@@ -2906,7 +2919,7 @@ Die Stories 11.1–11.4 bleiben offen, bis ihre jeweiligen Kriterien erfüllt si
 
 ### Phase 0c · Offene Entscheidungen für Westermann
 
-**0c.0 · Abstimmung parallel zu 0b.** Die [sieben Pakete](ROADMAP.md#phase-0c) sind ein Vorschlag. Vor der Umsetzung von 0b.5 und 0b.6 für jede Regel das mit Westermann vereinbarte Verhalten, die zuständige Person, den Prüffall und die betroffenen Kriterien in [0b](docs/implementation/PHASE-0B-IMPLEMENTATION-PLAN.md#abnahmematrix) und 0c festhalten. Ohne Bestätigung bleibt der Punkt offen. Die vereinbarte Auswahl für die Instanz getrennt von der gemeinsamen Funktionsabnahme prüfen. Die beiden fiktiven Verlagsprofile nehmen keine Entscheidung für Westermann vorweg.
+**0c.0 · Auswahl für Westermann.** Die [sieben Pakete](ROADMAP.md#phase-0c) sind ein Vorschlag. Im [Einstellungskatalog](docs/implementation/phase-0c/0c.0-instanzprofile.md#auswahl-je-instanz) für jede Regel Quelle, verantwortliche Ebene, Standard, erlaubte Abweichungen, Wirksamkeit, Zustand und Prüffall mit Zuständigkeit festhalten. Je Entscheidung die Nachweise aus [0b](docs/implementation/PHASE-0B-IMPLEMENTATION-PLAN.md#abnahmematrix) prüfen und den vereinbarten Lieferumfang getrennt abnehmen. Ohne Bestätigung bleibt der Punkt offen. Die beiden fiktiven Verlagsprofile nehmen keine Entscheidung für Westermann vorweg.
 
 | Entscheidung                    | Bisheriger Referenzfall                                                                                                              | Mit Westermann zu klären                                                                                                                                                                                                                          |
 | ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -2917,7 +2930,11 @@ Die Stories 11.1–11.4 bleiben offen, bis ihre jeweiligen Kriterien erfüllt si
 
 **Änderungen je Instanz.** Jede Regel im Instanzprofil unabhängig von den anderen ohne Codeänderung anpassen und zurücknehmen können. Nur freigegebene Varianten vorsehen, Änderungen versionieren und unzulässige Kombinationen serverseitig ablehnen. Beim Start die geltenden Durchlaufregeln festhalten. Ein Profilwechsel verändert weder bestehende Läufe noch deren Fristen. Bei jedem Export Umfang und aktuelle Rechte prüfen. [M14](#modell-m14) und Holds haben Vorrang. Ein Rückwechsel stellt weder entzogene Rechte noch gelöschte Daten wieder her.
 
+**0c.5 und 0c.6 · Betreiberzugriff.** Bei der Installation den [Plattformanteil der Instanzverwaltung](docs/implementation/phase-0c/startprompts/0c.5-instanzverwaltung.md) für alle bestehenden und neuen Ziele umsetzen. Vor Übergabe die Berechtigungen mit der vollständigen Liste der betreuten Instanzen abgleichen. Die zentrale Zuweisung, offene lokale Admin-Sitzungen, frühere lokale Schlüssel und den Rückweg der Nachfolge je Ziel auch nach erneuter Einrichtung prüfen. Verlagsmitgliedschaften getrennt ausweisen.
+
 **0c.5 · Voraussetzung für die erste Auslieferung.** Beide Testverlage im Labor auf derselben Architektur automatisiert aus demselben freigegebenen Image mit getrennten Profilen, Gestaltungselementen und separat bereitgestellten Geheimnissen installieren. Den vollständigen Architekturtest einschließlich der Betriebsprobe aus 0b.7-10 wiederholen. Je Instanz Update, Sicherung, Wiederherstellung auf einem Ersatzhost und Rücknahme belegen. Bei Betreiberwechsel und Migration die ursprünglichen Buchlinks samt Zuordnungen und Sperren übernehmen. Die Nachweise für die beiden Testverlage, die getrennte Auslieferung auf ARM64 und AMD64 und die Replikate innerhalb einer Instanz getrennt führen.
+
+**0c.1 bis 0c.6 · Erweiterungen im gemeinsamen Kern.** Die [neun Arbeitsbereiche](docs/implementation/phase-0c/0c.0-instanzprofile.md#neun-arbeitsbereiche) pro Auftrag einzeln auswählen. Für geeignete Optionen »Gesperrt«, »Voreingestellt« und »Verbindlich« getrennt über Oberfläche, Import und API nachweisen. Technische Verfügbarkeit und persönliche Berechtigung bleiben eigenständig. Unveränderte Installationen ohne Verlagsprofil mitprüfen.
 
 **Prüffälle für 0c.3 und 0c.4**
 

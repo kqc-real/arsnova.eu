@@ -1,3 +1,4 @@
+import { LocaleSwitchGuardService } from '../../../core/locale-switch-guard.service';
 import { PrivateInferenceService } from '../../../core/private-inference.service';
 import localeDe from '@angular/common/locales/de';
 import { SessionMusicService } from '../session-music.service';
@@ -2069,6 +2070,39 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
       }),
     );
     expect(startQaMutateMock).toHaveBeenCalledWith({ code: 'ABC123' });
+    fixture.destroy();
+  });
+
+  it('zeigt die konkrete Verlagsfrist und sperrt Export und Auswertung am Ende', () => {
+    const fixture = setup();
+    const view = fixture.componentInstance;
+    const session = {
+      ...defaultSession,
+      status: 'FINISHED' as const,
+      quizRunId: '7ca52859-5613-482d-9e79-7deab4ef7b50',
+    };
+    const policy = { retention: '24H' as const, laterExport: true };
+    const show = (endsAt: string) => {
+      view.session.set({ ...session, publisherResults: { endsAt, policy } });
+      fixture.detectChanges();
+      return fixture.nativeElement.querySelector('.session-host__finished-sub')?.textContent;
+    };
+    expect(show(new Date(Date.now() + 3600000).toISOString())).toContain(
+      'Ergebnisse verfügbar bis',
+    );
+    expect(view.publisherDeadline()).toBeTruthy();
+    expect(show(new Date(0).toISOString())).toContain('abgelaufen');
+    expect(view.learningDebriefEnabled()).toBe(false);
+    expect(fixture.nativeElement.querySelector('.session-host__export-actions')).toBeNull();
+    view.session.set({
+      ...session,
+      publisherResults: { endsAt: null, policy: { retention: 'NONE', laterExport: false } },
+    });
+    fixture.detectChanges();
+    expect(
+      fixture.nativeElement.querySelector('.session-host__finished-sub')?.textContent,
+    ).toContain('nur beim Abschluss');
+    expect(fixture.nativeElement.querySelector('.session-host__export-actions')).toBeNull();
     fixture.destroy();
   });
 
@@ -4658,6 +4692,8 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
       deliver();
       await late;
       expect(component.freetextResponses()).toEqual(['B']);
+      const request = component['buildFreetextWordCloudLemmaAnalysisRequest']();
+      expect(request).toMatchObject({ quizRunId: next.quizRunId, questionId: 'B' });
       fixture.destroy();
     },
   );
@@ -8161,6 +8197,17 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
     fixture.destroy();
   });
 
+  it('behält die Schließwarnung bis zum bestätigten Sprachwechsel', () => {
+    const fixture = setup();
+    const warning = TestBed.inject(SessionUnloadWarningService);
+    Object.defineProperty(warning, 'enabled', { value: true });
+    warning.sync('ABC123', 'ACTIVE');
+    expect(window.dispatchEvent(new Event('beforeunload', { cancelable: true }))).toBe(false);
+    TestBed.inject(LocaleSwitchGuardService).confirmFullPageUnload();
+    expect(window.dispatchEvent(new Event('beforeunload', { cancelable: true }))).toBe(true);
+    fixture.destroy();
+  });
+
   it('warnt während der Abstimmung und räumt den Schutz beim Widerruf auf', async () => {
     getInfoQueryMock.mockResolvedValue({ ...defaultSession, status: 'ACTIVE' });
     const fixture = setup();
@@ -8259,6 +8306,41 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
     await vi.waitFor(() => expect(theme.presetLocked()).toBe(false));
     theme.setPreset('serious');
     expect(setPresetMutateMock).toHaveBeenCalledTimes(1);
+    fixture.destroy();
+  });
+
+  it('zeigt die feste Präsentation in der Lobby und gibt den Wechsel beim eigenen Nachfolger frei', async () => {
+    const room = {
+      ...defaultSession,
+      status: 'LOBBY' as const,
+      preset: 'PLAYFUL' as const,
+      sessionLifecycleRevision: 1,
+    };
+    getInfoQueryMock.mockResolvedValue({
+      ...room,
+      quizRunId: crypto.randomUUID(),
+      presetLocked: true,
+    });
+    const fixture = setup();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const theme = TestBed.inject(ThemePresetService);
+    expect(theme.presetLocked()).toBe(true);
+    expect(fixture.nativeElement.textContent).toContain(
+      'Die Präsentation ist für dieses Quiz festgelegt.',
+    );
+    theme.setPreset('serious');
+    expect(setPresetMutateMock).not.toHaveBeenCalled();
+    fixture.componentInstance.session.set({ ...room, quizRunId: crypto.randomUUID() });
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).not.toContain(
+      'Die Präsentation ist für dieses Quiz festgelegt.',
+    );
+    expect(theme.presetLocked()).toBe(false);
+    theme.setPreset('serious');
+    expect(setPresetMutateMock).toHaveBeenCalledOnce();
+    await fixture.whenStable();
     fixture.destroy();
   });
 
@@ -28117,6 +28199,25 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
       fixture.nativeElement.querySelector('td.session-host__lb-col--name')?.textContent ?? '',
     ).toContain('Team A');
     expect(getHostTeamLeaderboardQueryMock).toHaveBeenCalledWith({ code: 'ABC123' });
+    fixture.destroy();
+  });
+
+  it('T33 fragt die Gruppenauswertung für den abgeschlossenen Lauf an', async () => {
+    const quizRunId = crypto.randomUUID();
+    getInfoQueryMock.mockResolvedValue({
+      ...defaultSession,
+      status: 'FINISHED',
+      quizRunId,
+      quizRunSequence: 1,
+    });
+    const fixture = setup();
+    fixture.detectChanges();
+    await vi.waitFor(() => {
+      expect(getSessionConfidenceSummaryQueryMock).toHaveBeenCalledWith(
+        expect.objectContaining({ code: 'ABC123', quizRunId }),
+        expect.objectContaining({ signal: expect.anything() }),
+      );
+    });
     fixture.destroy();
   });
 

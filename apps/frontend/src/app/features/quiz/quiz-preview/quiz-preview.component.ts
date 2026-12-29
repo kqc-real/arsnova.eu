@@ -445,6 +445,12 @@ export class QuizPreviewComponent implements OnDestroy {
     if (!(await this.prepareLeaveInlineEdit())) return;
     const returnTo = this.route.snapshot.queryParamMap.get('returnTo');
 
+    if (this.workspace.editorial()) {
+      if (returnTo === 'list' || this.workspace.readOnly())
+        void this.router.navigate(['../../'], { relativeTo: this.route });
+      else void this.router.navigate(['../'], { relativeTo: this.route });
+      return;
+    }
     if (returnTo === 'list') {
       void this.router.navigate(localizeCommands(['quiz']));
       return;
@@ -482,6 +488,7 @@ export class QuizPreviewComponent implements OnDestroy {
   }
 
   enterInlineEditMode(): void {
+    if (this.workspace.readOnly() || this.workspace.busy()) return;
     const question = this.currentQuestion();
     const doc = this.quiz();
     if (!question || !doc) return;
@@ -526,6 +533,16 @@ export class QuizPreviewComponent implements OnDestroy {
     this.scrollInlineEditorIntoView();
   }
 
+  private canScrollInlineEditor(): boolean {
+    // Die Redaktionsmeldung erhält bei Speichern, Fehler und Konflikt den
+    // Fokus. Nachlaufende Layoutkorrekturen dürfen sie nicht verdecken.
+    return (
+      !this.destroyRef.destroyed &&
+      this.inlineEditMode() &&
+      (!this.workspace.editorial() || this.workspace.status() === 'ready')
+    );
+  }
+
   /**
    * Scroll-Ziel: Bearbeitungsblock unterhalb der fixierten App-Toolbar — `#main-content` hat dafür
    * `padding-top` (siehe `app-main--toolbar-fixed`). Diesen Abstand in der Formel abziehen, sonst
@@ -535,7 +552,7 @@ export class QuizPreviewComponent implements OnDestroy {
     if (!isPlatformBrowser(this.platformId)) return;
 
     const run = (): void => {
-      if (this.destroyRef.destroyed || !this.inlineEditMode()) return;
+      if (!this.canScrollInlineEditor()) return;
       const el = this.document.getElementById('quiz-preview-inline-editor') as HTMLElement | null;
       if (el) {
         this.scrollElementIntoAppShell(el);
@@ -544,12 +561,12 @@ export class QuizPreviewComponent implements OnDestroy {
 
     afterNextRender(
       () => {
-        if (this.destroyRef.destroyed || !this.inlineEditMode()) return;
+        if (!this.canScrollInlineEditor()) return;
         run();
         queueMicrotask(run);
         setTimeout(run, 0);
         requestAnimationFrame(() => {
-          if (this.destroyRef.destroyed || !this.inlineEditMode()) return;
+          if (!this.canScrollInlineEditor()) return;
           run();
           requestAnimationFrame(run);
         });
@@ -574,7 +591,7 @@ export class QuizPreviewComponent implements OnDestroy {
       (el.closest('.app-main') as HTMLElement | null) ?? this.findScrollableOverflowParent(el);
 
     const applyToRoot = (root: HTMLElement, b: ScrollBehavior): void => {
-      if (this.destroyRef.destroyed || !this.inlineEditMode() || !el.isConnected) return;
+      if (!this.canScrollInlineEditor() || !el.isConnected) return;
       const rootRect = root.getBoundingClientRect();
       const elRect = el.getBoundingClientRect();
       /** Entspricht dem freien Streifen unter der Toolbar (Layout-Padding von `.app-main--toolbar-fixed`). */
@@ -622,10 +639,11 @@ export class QuizPreviewComponent implements OnDestroy {
 
   cancelInlineEditMode(): void {
     if (this.workspace.status() === 'saving') return;
-    if (this.workspace.dirty()) {
+    if (this.workspace.dirty() && !this.workspace.editorial()) {
       void this.workspace.open(this.id);
       return;
     }
+    this.workspace.rollbackPreview();
     this.resetInlineEditState();
     this.workspace.acceptCurrent();
     this.focusEditActionAfterInlineClose();
@@ -657,7 +675,8 @@ export class QuizPreviewComponent implements OnDestroy {
 
   private async confirmDiscardUnsavedIfNeeded(): Promise<boolean> {
     if (this.workspace.status() === 'saving') return false;
-    if (!this.inlineEditHasChanges() && !this.workspace.dirty()) return true;
+    if (!this.inlineEditHasChanges() && (!this.workspace.dirty() || this.workspace.editorial()))
+      return true;
     if (this.confirmDiscardInFlight) return this.confirmDiscardInFlight;
     const context = this.workspace.context();
     this.confirmDiscardInFlight = confirmDiscardUnsavedChanges(
@@ -1229,14 +1248,20 @@ export class QuizPreviewComponent implements OnDestroy {
   }
 
   private commitInlineEdits(): boolean | Promise<boolean> {
-    if (this.workspace.status() === 'saving' || this.workspace.status() === 'conflict')
+    if (
+      this.workspace.busy() ||
+      this.workspace.status() === 'conflict' ||
+      this.workspace.status() === 'uncertain'
+    )
       return false;
     if (!this.inlineEditMode()) return true;
     const shouldShowSaveConfirmation = this.inlineEditHasChanges();
     if (shouldShowSaveConfirmation) {
       try {
+        this.workspace.beginPreviewSave();
         this.persistInlineEditsNow();
       } catch (error) {
+        this.workspace.rollbackPreview();
         this.snackBar.open(
           localizeKnownServerError(
             error,

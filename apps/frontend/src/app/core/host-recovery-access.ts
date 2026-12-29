@@ -202,13 +202,51 @@ export function clearPendingHostCredentialActivation(supportId: string): void {
   if (canUseLocalStorage()) localStorage.removeItem(key);
 }
 
+const tabAccess = new Map<string, { sealed: string; capability: string }>();
+
+async function keepTabAccess(key: string, capability: string) {
+  const entry = { sealed: 'memory', capability };
+  sessionStorage.setItem(key, entry.sealed);
+  tabAccess.set(key, entry);
+  try {
+    const { sealHostAccess } = await import('./host-tab-seal');
+    const sealed = await sealHostAccess(key, capability);
+    if (tabAccess.get(key) !== entry || sessionStorage.getItem(key) !== entry.sealed) return;
+    sessionStorage.setItem(key, sealed);
+    entry.sealed = sealed;
+  } catch {
+    // Ohne Web Crypto oder IndexedDB bleibt der Zugang nur im Arbeitsspeicher.
+  }
+}
+
+export async function restoreTabHostCapability(code: string): Promise<void> {
+  if (!canUseSessionStorage()) return;
+  const key = `${HOST_BROWSER_CAPABILITY_PREFIX}-${normalizeCode(code)}`;
+  const sealed = sessionStorage.getItem(key);
+  if (!sealed?.startsWith('v1.') || tabAccess.get(key)?.sealed === sealed) return;
+  try {
+    const { openHostAccess } = await import('./host-tab-seal');
+    const capability = await openHostAccess(key, sealed);
+    if (sessionStorage.getItem(key) === sealed) tabAccess.set(key, { sealed, capability });
+  } catch {
+    // Ungültige oder nicht lesbare Daten dürfen nie als Capability gesendet werden.
+  }
+}
+
 export function getHostBrowserCapability(code: string): string | null {
+  const key = `${HOST_BROWSER_CAPABILITY_PREFIX}-${normalizeCode(code)}`;
+  const stored = canUseSessionStorage() && sessionStorage.getItem(key);
+  if (stored) {
+    const entry = tabAccess.get(key);
+    return entry?.sealed === stored ? entry.capability : null;
+  }
   if (!canUseLocalStorage()) return null;
   return localStorage.getItem(`${HOST_BROWSER_CAPABILITY_PREFIX}-${normalizeCode(code)}`);
 }
 
 export function storeHostBrowserCapability(code: string, capability: string): void {
   if (!canUseLocalStorage()) return;
+  clearTabHostAccess(code);
   // Persistente Host-Browser-Capability laut #408; der Server speichert nur Hashes.
   localStorage.setItem(
     `${HOST_BROWSER_CAPABILITY_PREFIX}-${normalizeCode(code)}`,
@@ -232,7 +270,14 @@ export function getLastHostedSessionCode(): string | null {
   return typeof stored?.code === 'string' && stored.code.trim() ? normalizeCode(stored.code) : null;
 }
 
+function clearTabHostAccess(code: string) {
+  const key = `${HOST_BROWSER_CAPABILITY_PREFIX}-${normalizeCode(code)}`;
+  tabAccess.delete(key);
+  if (canUseSessionStorage()) sessionStorage.removeItem(key);
+}
+
 export function clearHostBrowserCapability(code: string): void {
+  clearTabHostAccess(code);
   if (!canUseLocalStorage()) return;
   localStorage.removeItem(`${HOST_BROWSER_CAPABILITY_PREFIX}-${normalizeCode(code)}`);
 }
@@ -351,10 +396,22 @@ export function clearPendingHostRecoveryCard(code: string): void {
 }
 
 export function persistInitialHostRecovery(params: {
+  resumeAfterClose?: boolean;
   code: string;
   browserCapability?: string;
   recoveryCard?: HostRecoveryCardDTO;
-}): void {
+}): void | Promise<void> {
+  if (params.resumeAfterClose === false) {
+    clearHostBrowserCapability(params.code);
+    clearPendingHostRecoveryCard(params.code);
+    clearStagedHostRecoveryCard(params.code);
+    if (params.browserCapability && canUseSessionStorage())
+      return keepTabAccess(
+        `${HOST_BROWSER_CAPABILITY_PREFIX}-${normalizeCode(params.code)}`,
+        params.browserCapability,
+      );
+    return;
+  }
   if (params.browserCapability) {
     storeHostBrowserCapability(params.code, params.browserCapability);
   }

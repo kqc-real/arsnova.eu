@@ -36,7 +36,7 @@ export async function hashPublisherPassword(password: string): Promise<string> {
   const hash = await derive(password, salt);
   return ['scrypt-v1', salt.toString('hex'), hash.toString('hex')].join('$');
 }
-async function matchesPassword(password: string, encoded?: string) {
+export async function matchesPassword(password: string, encoded?: string) {
   const parts = /^scrypt-v1\$([a-f0-9]{32})\$([a-f0-9]{64})$/.exec(encoded ?? '');
   const hash = await derive(password, parts ? Buffer.from(parts[1]!, 'hex') : Buffer.alloc(16));
   return !!parts && timingSafeEqual(hash, Buffer.from(parts[2]!, 'hex'));

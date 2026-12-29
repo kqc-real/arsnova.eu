@@ -30,6 +30,7 @@ function deferred<T>() {
 
 // The fixture owns its data. It does not construct a local store, a Y.Doc or a job client.
 class MemoryWorkspace implements QuizWorkspaceAdapter {
+  editorial = false;
   storedObjectives?: QuizDraftSnapshot['objectives'];
   revision = 1;
   allowed = true;
@@ -80,7 +81,16 @@ class MemoryWorkspace implements QuizWorkspaceAdapter {
       saveQuizLearningObjective: vi.fn(),
       deleteQuizLearningObjective: vi.fn(),
     };
-    return { editor, revision: this.revision, save: this.save.bind(this) };
+    return {
+      editor,
+      editorial: this.editorial,
+      revision: this.revision,
+      save: this.save.bind(this),
+      checkpoint: () => {
+        const prior = model();
+        return () => model.set(prior);
+      },
+    };
   }
 
   async save(snapshot: QuizDraftSnapshot, signal: AbortSignal): Promise<QuizSaveResult> {
@@ -264,6 +274,68 @@ describe('QuizWorkspaceFacade – T113 und T114', () => {
     expect(workspace.status()).toBe('conflict');
     expect(workspace.quiz()?.name).toBe('Neu');
   });
+
+  it.each(['conflict', 'error', 'cancel'] as const)(
+    'T114 schützt alleinige Vorschau-Eingaben nach %s bis zum bestätigten, erfolgreichen Neuladen',
+    async (failure) => {
+      const memory = new MemoryWorkspace(quiz);
+      memory.editorial = true;
+      const loads = vi.spyOn(memory, 'load');
+      TestBed.resetTestingModule();
+      configure(memory);
+      const harness = await RouterTestingHarness.create();
+      const page = await harness.navigateByUrl('/quiz/' + quiz.id + '/preview', QuizEditComponent);
+      harness.detectChanges();
+      const preview: QuizPreviewComponent = harness.routeDebugElement!.query(
+        By.directive(QuizPreviewComponent),
+      ).componentInstance;
+      preview.enterInlineEditMode();
+      preview.questionDraftText.set('Offener Vorschautext');
+      const write = deferred<void>();
+      memory.saveGate = write.promise;
+      const saving = preview.finishInlineEditMode();
+      if (failure === 'cancel') page.workspace.cancelRequest();
+      if (failure === 'conflict') memory.revision++;
+      if (failure === 'error') write.reject(new Error('offline'));
+      else write.resolve();
+      expect(await saving).toBe(false);
+      harness.detectChanges();
+      expect(page.workspace.status()).toBe(failure === 'conflict' ? 'conflict' : 'error');
+      expect(page.hasPendingChanges()).toBe(false);
+      expect(preview.inlineEditHasChanges()).toBe(true);
+      const confirm = vi
+        .spyOn(globalThis, 'confirm')
+        .mockReturnValueOnce(false)
+        .mockReturnValue(true);
+      try {
+        loads.mockClear();
+        await page.reloadEditorial();
+        expect(confirm).toHaveBeenCalledOnce();
+        expect(loads).not.toHaveBeenCalled();
+        expect(preview.questionDraftText()).toBe('Offener Vorschautext');
+        memory.loadGate = Promise.reject(new Error('offline'));
+        await page.reloadEditorial();
+        harness.detectChanges();
+        expect(loads).toHaveBeenCalledTimes(1);
+        expect(preview.questionDraftText()).toBe('Offener Vorschautext');
+        const read = deferred<void>();
+        memory.loadGate = read.promise;
+        const loading = page.reloadEditorial();
+        harness.detectChanges();
+        expect(preview.questionDraftText()).toBe('Offener Vorschautext');
+        expect(confirm).toHaveBeenCalledTimes(3);
+        read.resolve();
+        await loading;
+        harness.detectChanges();
+        expect(page.workspace.status()).toBe('ready');
+        expect(preview.inlineEditMode()).toBe(false);
+        expect(preview.questionDraftText()).toBe('');
+        expect(preview.currentQuestion()?.text).toBe(quiz.questions[0]!.text);
+      } finally {
+        confirm.mockRestore();
+      }
+    },
+  );
 
   it('übernimmt während einer Schnellkorrektur keine neue lokale Basis', async () => {
     const harness = await RouterTestingHarness.create();

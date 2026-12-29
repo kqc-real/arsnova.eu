@@ -388,6 +388,34 @@ describe('QuizPreviewComponent', () => {
     );
   });
 
+  it.each(['saving', 'error', 'conflict'] as const)(
+    'T114 belässt die Meldung bei %s im sichtbaren Bereich',
+    async (status) => {
+      vi.useFakeTimers();
+      const fixture = TestBed.createComponent(QuizPreviewComponent);
+      fixture.nativeElement.classList.add('app-main');
+      const scrollTo = vi.fn();
+      fixture.nativeElement.scrollTo = scrollTo;
+      fixture.detectChanges();
+      const preview = fixture.componentInstance;
+      preview.enterInlineEditMode();
+      fixture.detectChanges();
+      TestBed.inject(ApplicationRef).tick();
+      expect(scrollTo).toHaveBeenCalled();
+      const editorial = vi.spyOn(preview.workspace, 'editorial').mockReturnValue(true);
+      const state = vi.spyOn(preview.workspace, 'status').mockReturnValue(status);
+      try {
+        scrollTo.mockClear();
+        await vi.advanceTimersByTimeAsync(600);
+        expect(scrollTo).not.toHaveBeenCalled();
+      } finally {
+        editorial.mockRestore();
+        state.mockRestore();
+        fixture.destroy();
+      }
+    },
+  );
+
   it.each(['destroy', 'close'] as const)(
     'beendet verzögerte Editor-Scrolls nach %s',
     async (action) => {

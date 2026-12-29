@@ -1,9 +1,11 @@
 import { randomUUID } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import type { IncomingMessage } from 'node:http';
 import {
   PUBLISHER_TOKEN_HEADER,
   PublisherActionSchema,
   PublisherGrantSchema,
+  QuizExportV2Schema,
   type PublisherProfile,
 } from '@arsnova/shared-types';
 import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest';
@@ -13,6 +15,16 @@ const redis = vi.hoisted(() => ({ eval: vi.fn(), get: vi.fn(), set: vi.fn(), del
 const db = vi.hoisted(() => ({
   $transaction: vi.fn(),
   $executeRaw: vi.fn(),
+  publisherBookLink: { create: vi.fn() },
+  publisherPublication: { create: vi.fn(), findUnique: vi.fn() },
+  publisherQuiz: {
+    update: vi.fn(),
+    delete: vi.fn(),
+    findFirst: vi.fn(),
+    findMany: vi.fn(),
+    create: vi.fn(),
+    updateManyAndReturn: vi.fn(),
+  },
   publisherProfile: { findUnique: vi.fn(), updateMany: vi.fn(), upsert: vi.fn() },
   publisherAccount: { findFirst: vi.fn(), findUnique: vi.fn(), updateMany: vi.fn() },
   publisherMembership: { findFirst: vi.fn(), findMany: vi.fn(), delete: vi.fn(), update: vi.fn() },
@@ -21,7 +33,8 @@ vi.mock('../db', () => ({ prisma: db }));
 vi.mock('../redis', () => ({ getRedis: () => redis }));
 import { publisherRouter } from '../routers/publisher';
 import { hashPublisherPassword, authenticatePublisherSession } from '../lib/publisherAuth';
-import { activatePublisherProfile } from '../lib/publisherProfile';
+import { activatePublisherProfile, requireFreeQuizCreation } from '../lib/publisherProfile';
+import { runPublisherOperation } from '../lib/publisherOperations';
 import { requirePublisherAction } from '../lib/publisherAccess';
 import { prisma } from '../db';
 
@@ -64,7 +77,7 @@ const change = { workspaceId, accountId, rights: null };
 const transfer = { workspaceId, successorId: accountId };
 const adminToken = 'a'.repeat(43);
 
-describe('Publisher · 0b.1', () => {
+describe('Publisher', () => {
   beforeEach(async () => {
     vi.resetAllMocks();
     vi.stubEnv('PUBLIC_FRONTEND_URL', 'https://a.example.test');
@@ -164,6 +177,54 @@ describe('Publisher · 0b.1', () => {
       expect(redis.del).not.toHaveBeenCalled();
     },
   );
+  trpcDodIt(
+    {
+      procedure: 'publisher.presentation',
+      case: 'happy',
+      mode: 'direct',
+      title: 'liefert nur öffentliche Merkmale und erhält den profilfreien Betrieb',
+    },
+    async () => {
+      const api = publisherRouter.createCaller({});
+      expect(await api.presentation()).toEqual({
+        version: 1,
+        branding: profile.branding,
+        locales: ['de'],
+        editorialAccess: true,
+        creation: 'EDITORIAL',
+      });
+      db.publisherProfile.findUnique.mockResolvedValue(null);
+      expect(await api.presentation()).toBeNull();
+      await expect(requireFreeQuizCreation(prisma)).resolves.toBeUndefined();
+    },
+  );
+  trpcDodIt(
+    {
+      procedure: 'publisher.presentation',
+      case: 'error',
+      mode: 'direct',
+      contract: 'FORBIDDEN',
+      title: 'zeigt kein fremdes oder ungültiges Profil',
+    },
+    async () => {
+      vi.stubEnv('PUBLIC_FRONTEND_URL', 'https://b.example.test');
+      await expect(caller.presentation()).rejects.toMatchObject({ code: 'FORBIDDEN' });
+      await expect(requireFreeQuizCreation(prisma)).rejects.toMatchObject({ code: 'FORBIDDEN' });
+    },
+  );
+  it('setzt Erstellrechte auch bei gesperrtem Redaktionszugang durch', async () => {
+    for (const editorialAccess of [false, true]) {
+      const current = { ...profile, features: { ...profile.features, editorialAccess } };
+      db.publisherProfile.findUnique.mockResolvedValue({ version: 1, configuration: current });
+      expect((await caller.presentation())?.editorialAccess).toBe(editorialAccess);
+      await expect(requireFreeQuizCreation(prisma)).rejects.toMatchObject({ code: 'FORBIDDEN' });
+      db.publisherProfile.findUnique.mockResolvedValue({
+        version: 1,
+        configuration: { ...current, creation: 'LOCAL_AND_EDITORIAL' },
+      });
+      await expect(requireFreeQuizCreation(prisma)).resolves.toBeUndefined();
+    }
+  });
   describe('Profilsperre', () => {
     beforeEach(() => {
       db.publisherProfile.findUnique.mockResolvedValue({
@@ -383,6 +444,86 @@ describe('Publisher · 0b.1', () => {
       }
     }
   });
+  it('zeigt nur validierte Änderungen und die Folge für aktive Links ohne Schreibzugriff', async () => {
+    const next = { ...profile, version: 2, startProtection: 'OPEN' };
+    db.publisherProfile.findUnique.mockResolvedValueOnce(null);
+    await expect(runPublisherOperation({ operation: 'preview', profile: next })).resolves.toEqual({
+      domain: profile.domain,
+      activeVersion: 1,
+      proposedVersion: 2,
+      disableEnabledLinks: true,
+      changes: [{ field: 'startProtection', before: 'PASSWORD', after: 'OPEN' }],
+    });
+    await expect(runPublisherOperation({ operation: 'preview', profile })).resolves.toMatchObject({
+      changes: [],
+      disableEnabledLinks: false,
+    });
+    expect(db.publisherProfile.updateMany).not.toHaveBeenCalled();
+    expect(db.publisherProfile.upsert).not.toHaveBeenCalled();
+    expect(db.$executeRaw).toHaveBeenCalledTimes(2);
+    for (const [sql] of db.$executeRaw.mock.calls)
+      expect(sql.join('')).toContain('pg_advisory_xact_lock_shared');
+  });
+  it('prüft Ziel, unveränderliche Revision und aktive Daten auch für die Vorschau', async () => {
+    for (const patch of [{ domain: 'b.example.test' }, { creation: 'LOCAL_AND_EDITORIAL' }]) {
+      await expect(
+        runPublisherOperation({ operation: 'preview', profile: { ...profile, ...patch } }),
+      ).rejects.toThrow();
+    }
+    db.publisherProfile.findUnique.mockResolvedValueOnce(null).mockResolvedValue({
+      version: 1,
+      configuration: { ...profile, password: 'invalid' },
+    });
+    const next = { ...profile, version: 2 };
+    await expect(
+      runPublisherOperation({ operation: 'preview', profile: next }),
+    ).rejects.toMatchObject({ code: 'FORBIDDEN' });
+    db.publisherProfile.findUnique.mockResolvedValueOnce(null);
+    await expect(
+      runPublisherOperation({ operation: 'activate', profile: next, expectedActiveVersion: 1 }),
+    ).rejects.toMatchObject({ code: 'FORBIDDEN' });
+    expect(db.publisherProfile.updateMany).not.toHaveBeenCalled();
+  });
+  it('bestätigt die Rückkehr zur allgemeinen Instanz nur bei passender Version und sperrt Links', async () => {
+    db.publisherProfile.findUnique.mockResolvedValue({ version: 1, configuration: profile });
+    expect(await runPublisherOperation({ operation: 'status' })).toEqual({ version: 1 });
+    await expect(
+      runPublisherOperation({ operation: 'deactivate', expectedActiveVersion: 2 }),
+    ).rejects.toThrow('Active profile changed');
+    expect(db.publisherProfile.updateMany).not.toHaveBeenCalled();
+    db.publisherProfile.updateMany.mockResolvedValueOnce({ count: 1 });
+    expect(
+      await runPublisherOperation({ operation: 'deactivate', expectedActiveVersion: 1 }),
+    ).toEqual({ version: null });
+    expect(
+      db.$executeRaw.mock.calls.some(([query]) =>
+        query.join('').includes('UPDATE "PublisherQuiz"'),
+      ),
+    ).toBe(true);
+    db.publisherProfile.findUnique.mockResolvedValue(null);
+    expect(await runPublisherOperation({ operation: 'status' })).toEqual({ version: null });
+    await expect(
+      runPublisherOperation({ operation: 'deactivate', expectedActiveVersion: 1 }),
+    ).rejects.toThrow();
+  });
+  it('unterscheidet Ersteinrichtung von einer zwischenzeitlich geänderten Basis', async () => {
+    db.publisherProfile.findUnique.mockResolvedValue(null);
+    await expect(runPublisherOperation({ operation: 'preview', profile })).resolves.toMatchObject({
+      activeVersion: null,
+      proposedVersion: 1,
+      changes: expect.arrayContaining([{ field: 'creation', before: null, after: 'EDITORIAL' }]),
+    });
+    const initial = { operation: 'activate', profile, expectedActiveVersion: null };
+    await expect(runPublisherOperation({ ...initial, expectedActiveVersion: 1 })).rejects.toThrow(
+      'Active profile changed',
+    );
+    db.publisherProfile.findUnique.mockResolvedValue({ version: 1, configuration: profile });
+    await expect(runPublisherOperation(initial)).rejects.toThrow('Active profile changed');
+    expect(db.publisherProfile.updateMany).not.toHaveBeenCalled();
+    expect(db.publisherProfile.upsert).not.toHaveBeenCalled();
+    db.publisherProfile.findUnique.mockResolvedValue(null);
+    await expect(runPublisherOperation(initial)).resolves.toEqual({ version: 1 });
+  });
   it('weist unbekannte Profile, Domainwechsel und überschriebene Versionen vor Aktivierung ab', async () => {
     for (const patch of [
       { domain: 'b.example.test' },
@@ -397,6 +538,24 @@ describe('Publisher · 0b.1', () => {
     db.publisherProfile.findUnique.mockResolvedValue(null);
     await expect(caller.login(login)).rejects.toMatchObject({ code: 'FORBIDDEN' });
   });
+  it('sperrt aktive Links beim Wechsel des Startschutzes vor der Profilumschaltung', async () => {
+    db.publisherProfile.findUnique.mockResolvedValueOnce(null);
+    await activatePublisherProfile({ ...profile, version: 2, startProtection: 'TOKEN' });
+    expect(db.$executeRaw).toHaveBeenCalledTimes(2);
+    expect(db.$executeRaw.mock.calls[1][0].join('')).toMatch(/UPDATE "PublisherQuiz"/);
+    expect(db.$executeRaw.mock.invocationCallOrder[1]).toBeLessThan(
+      db.publisherProfile.updateMany.mock.invocationCallOrder[0],
+    );
+  });
+  it('belässt die Freigabe bei einer reinen Änderung der Marke', async () => {
+    db.publisherProfile.findUnique.mockResolvedValueOnce(null);
+    await activatePublisherProfile({
+      ...profile,
+      version: 2,
+      branding: { ...profile.branding, name: 'B' },
+    });
+    expect(db.$executeRaw).toHaveBeenCalledTimes(1);
+  });
   it('stoppt bei Anmeldelimit vor dem Vergleich und bei ausgefallenem Redis', async () => {
     redis.eval.mockResolvedValueOnce([0, 0, 30]).mockRejectedValue(new Error('offline'));
     await expect(caller.login(login)).rejects.toMatchObject({ code: 'TOO_MANY_REQUESTS' });
@@ -404,5 +563,744 @@ describe('Publisher · 0b.1', () => {
     expect(db.publisherAccount.findUnique).not.toHaveBeenCalled();
     redis.get.mockRejectedValue(new Error('offline'));
     await expect(caller.whoami()).rejects.toMatchObject({ code: 'SERVICE_UNAVAILABLE' });
+  });
+
+  describe('0b.4 · Veröffentlichung und Richtlinie', () => {
+    const document = QuizExportV2Schema.parse(
+      JSON.parse(readFileSync('../../scripts/phase-0b/fixtures/quiz-v2.json', 'utf8')),
+    );
+    const quizId = randomUUID(),
+      id = randomUUID(),
+      slug = randomUUID(),
+      requestId = randomUUID();
+    const target = { workspaceId, quizId };
+    const current = { ...target, expectedRevision: 2, expectedPublishedVersionId: id };
+    const first = { ...current, expectedPublishedVersionId: null, requestId };
+    const again = { ...current, sourceVersionId: id, requestId };
+    const policy = { ...target, expectedProfileVersion: 1, expectedPolicyRevision: 3 };
+    const adjustments = { selection: true, order: false, timer: false, presentation: false };
+    const protect = { ...policy, adjustments };
+    const enable = { ...policy, expectedPublishedVersionId: id, enabled: true };
+    const remove = { ...current, expectedPolicyRevision: 3 };
+    const archive = { ...remove, archived: true };
+    const version = {
+      id,
+      number: 1,
+      revision: 1,
+      sourceVersionId: null,
+      name: document.quiz.name,
+      publishedAt: new Date(),
+      publishedByAccountId: account.id,
+      publishedByName: account.displayName,
+    };
+    const row = {
+      ...target,
+      id: quizId,
+      document,
+      name: document.quiz.name,
+      revision: 2,
+      publishedVersionId: id,
+      currentPublication: { number: 1 },
+      publications: [version],
+      updatedAt: new Date(),
+      archivedAt: null,
+      bookLink: { slug, domain: profile.domain, locale: 'de' },
+      launchAccessMode: 'PASSWORD',
+      launchSecretHash: 'server-only',
+      linkEnabled: false,
+      policyRevision: 3,
+      allowSelection: false,
+      allowOrder: false,
+      allowTimer: false,
+      allowPresentation: false,
+    };
+    beforeEach(() => {
+      db.publisherQuiz.findFirst.mockResolvedValue(row);
+      db.publisherPublication.findUnique.mockResolvedValue(null);
+      db.publisherPublication.create.mockResolvedValue(version);
+    });
+    trpcDodIt(
+      {
+        procedure: 'publisher.listPublications',
+        case: 'happy',
+        mode: 'direct',
+        title: 'liefert Verlauf und Druckadresse ohne Geheimnis oder Dokument',
+      },
+      async () => {
+        const result = await caller.listPublications(target);
+        expect(result.address).toBe('https://a.example.test/de/publisher/book/' + slug);
+        expect(result.history[0]).toMatchObject({
+          publishedByName: account.displayName,
+          publishedAt: version.publishedAt.toISOString(),
+        });
+        expect(result).not.toHaveProperty('launchSecretHash');
+        expect(db.publisherQuiz.findFirst.mock.calls[0][0].select).not.toHaveProperty('document');
+      },
+    );
+    trpcDodIt(
+      {
+        procedure: 'publisher.listPublications',
+        case: 'error',
+        mode: 'direct',
+        contract: 'FORBIDDEN',
+        title: 'verweigert listPublications bei fehlender Mitgliedschaft',
+      },
+      async () => {
+        db.publisherMembership.findFirst.mockResolvedValue(null);
+        await expect(caller.listPublications(target)).rejects.toMatchObject({ code: 'FORBIDDEN' });
+        expect(db.publisherQuiz.findFirst).not.toHaveBeenCalled();
+        expect(db.publisherPublication.findUnique).not.toHaveBeenCalled();
+      },
+    );
+    it('verwirft inaktive Entwürfe und Altversionen vor jedem Schreibzugriff', async () => {
+      const inactive = structuredClone(document);
+      for (const question of inactive.quiz.questions) question.enabled = false;
+      db.publisherQuiz.findFirst.mockResolvedValueOnce({
+        ...row,
+        document: inactive,
+        linkEnabled: true,
+      });
+      await expect(caller.publishQuiz({ ...current, requestId })).rejects.toMatchObject({
+        code: 'PRECONDITION_FAILED',
+      });
+      db.publisherPublication.findUnique.mockResolvedValueOnce(null).mockResolvedValueOnce({
+        document: inactive,
+        revision: 1,
+      });
+      await expect(caller.republishVersion(again)).rejects.toMatchObject({
+        code: 'PRECONDITION_FAILED',
+      });
+      expect(db.publisherPublication.create).not.toHaveBeenCalled();
+      expect(db.publisherQuiz.update).not.toHaveBeenCalled();
+      expect(db.publisherBookLink.create).not.toHaveBeenCalled();
+    });
+    trpcDodIt(
+      {
+        procedure: 'publisher.publishQuiz',
+        case: 'happy',
+        mode: 'direct',
+        title:
+          'reserviert erst bei Veröffentlichung eine inaktive Adresse, bestätigt denselben Auftrag nach Zeigerwechsel',
+      },
+      async () => {
+        db.publisherQuiz.findFirst.mockResolvedValueOnce({
+          ...row,
+          publishedVersionId: null,
+          currentPublication: null,
+          bookLink: null,
+        });
+        const result = await caller.publishQuiz(first);
+        expect(db.publisherBookLink.create).toHaveBeenCalledOnce();
+        expect(db.publisherQuiz.update.mock.calls[0][0].data).not.toHaveProperty('linkEnabled');
+        db.publisherPublication.findUnique.mockResolvedValue({
+          ...version,
+          quizId,
+          expectedRevision: 2,
+          previousVersionId: null,
+        });
+        expect(await caller.publishQuiz(first)).toEqual(result);
+        await expect(caller.publishQuiz({ ...first, expectedRevision: 3 })).rejects.toMatchObject({
+          code: 'CONFLICT',
+        });
+        expect(db.publisherPublication.create).toHaveBeenCalledOnce();
+      },
+    );
+    trpcDodIt(
+      {
+        procedure: 'publisher.publishQuiz',
+        case: 'error',
+        mode: 'direct',
+        contract: 'FORBIDDEN',
+        title: 'verweigert publishQuiz bei fehlender Mitgliedschaft',
+      },
+      async () => {
+        db.publisherMembership.findFirst.mockResolvedValue(null);
+        await expect(caller.publishQuiz(first)).rejects.toMatchObject({ code: 'FORBIDDEN' });
+        expect(db.publisherQuiz.findFirst).not.toHaveBeenCalled();
+        expect(db.publisherPublication.findUnique).not.toHaveBeenCalled();
+      },
+    );
+    trpcDodIt(
+      {
+        procedure: 'publisher.republishVersion',
+        case: 'happy',
+        mode: 'direct',
+        title: 'kopiert nur die Quellfassung unter Wahrung von Sperre und Richtlinie',
+      },
+      async () => {
+        db.publisherPublication.findUnique
+          .mockResolvedValueOnce(null)
+          .mockResolvedValueOnce({ document, revision: 1 });
+        const next = { ...version, id: randomUUID(), number: 2, sourceVersionId: id };
+        db.publisherPublication.create.mockResolvedValue(next);
+        expect(await caller.republishVersion(again)).toMatchObject({
+          id: next.id,
+          sourceVersionId: id,
+        });
+        expect(db.publisherPublication.create.mock.calls[0][0].data).toMatchObject({
+          document,
+          revision: 1,
+          expectedRevision: 2,
+          sourceVersionId: id,
+          number: 2,
+        });
+        expect(db.publisherQuiz.update.mock.calls[0][0].data).toEqual({
+          publishedVersionId: next.id,
+          updatedAt: row.updatedAt,
+        });
+        expect(db.publisherBookLink.create).not.toHaveBeenCalled();
+      },
+    );
+    trpcDodIt(
+      {
+        procedure: 'publisher.republishVersion',
+        case: 'error',
+        mode: 'direct',
+        contract: 'FORBIDDEN',
+        title: 'verweigert republishVersion bei fehlender Mitgliedschaft',
+      },
+      async () => {
+        db.publisherMembership.findFirst.mockResolvedValue(null);
+        await expect(caller.republishVersion(again)).rejects.toMatchObject({ code: 'FORBIDDEN' });
+        expect(db.publisherQuiz.findFirst).not.toHaveBeenCalled();
+        expect(db.publisherPublication.findUnique).not.toHaveBeenCalled();
+      },
+    );
+    trpcDodIt(
+      {
+        procedure: 'publisher.setLinkEnabled',
+        case: 'happy',
+        mode: 'direct',
+        title: 'prüft Schutz, Zeiger und Profil vor Aktivierung',
+      },
+      async () => {
+        for (const stale of [
+          { expectedPolicyRevision: 1 },
+          { expectedPublishedVersionId: randomUUID() },
+          { expectedProfileVersion: 2 },
+        ]) {
+          await expect(caller.setLinkEnabled({ ...enable, ...stale })).rejects.toMatchObject({
+            code: 'CONFLICT',
+          });
+        }
+        db.publisherQuiz.findFirst.mockResolvedValueOnce({ ...row, launchSecretHash: null });
+        await expect(caller.setLinkEnabled(enable)).rejects.toMatchObject({ code: 'CONFLICT' });
+        expect(await caller.setLinkEnabled(enable)).toEqual({ changed: true });
+        expect(db.publisherQuiz.update).toHaveBeenCalledOnce();
+      },
+    );
+    trpcDodIt(
+      {
+        procedure: 'publisher.setLinkEnabled',
+        case: 'error',
+        mode: 'direct',
+        contract: 'FORBIDDEN',
+        title: 'verweigert setLinkEnabled bei fehlender Mitgliedschaft',
+      },
+      async () => {
+        db.publisherMembership.findFirst.mockResolvedValue(null);
+        await expect(caller.setLinkEnabled(enable)).rejects.toMatchObject({ code: 'FORBIDDEN' });
+        expect(db.publisherQuiz.findFirst).not.toHaveBeenCalled();
+        expect(db.publisherPublication.findUnique).not.toHaveBeenCalled();
+      },
+    );
+    it('T76 kann einen offenen Link ohne Geheimnis nicht über Widerruf sperren', async () => {
+      db.publisherMembership.findFirst.mockResolvedValue({
+        ...membership,
+        role: 'EDITOR',
+        grants: ['CHANGE_PROTECTION'],
+      });
+      db.publisherProfile.findUnique.mockResolvedValue({
+        version: 1,
+        configuration: { ...profile, startProtection: 'OPEN' },
+      });
+      db.publisherQuiz.findFirst.mockResolvedValue({
+        ...row,
+        linkEnabled: true,
+        launchAccessMode: 'NONE',
+        launchSecretHash: null,
+      });
+      await expect(
+        caller.updateLaunchPolicy({ ...protect, protection: { mode: 'REVOKE' } }),
+      ).rejects.toMatchObject({ code: 'CONFLICT' });
+      expect(db.publisherQuiz.update).not.toHaveBeenCalled();
+    });
+
+    trpcDodIt(
+      {
+        procedure: 'publisher.updateLaunchPolicy',
+        case: 'happy',
+        mode: 'direct',
+        title: 'passt die erlaubte Auswahl ohne Linkrecht an und sperrt bei Widerruf',
+      },
+      async () => {
+        await expect(
+          caller.updateLaunchPolicy({ ...protect, protection: { mode: 'NONE' } }),
+        ).rejects.toMatchObject({ code: 'CONFLICT' });
+        expect(await caller.updateLaunchPolicy(protect)).toEqual({ changed: true });
+        expect(db.publisherQuiz.update.mock.calls[0][0].data).toMatchObject({
+          allowSelection: true,
+          policyRevision: { increment: 1 },
+        });
+        expect(db.publisherQuiz.update.mock.calls[0][0].data).not.toHaveProperty('linkEnabled');
+        await caller.updateLaunchPolicy({ ...protect, protection: { mode: 'REVOKE' } });
+        expect(db.publisherQuiz.update.mock.calls[1][0].data).toMatchObject({
+          linkEnabled: false,
+          launchSecretHash: null,
+        });
+      },
+    );
+    trpcDodIt(
+      {
+        procedure: 'publisher.updateLaunchPolicy',
+        case: 'error',
+        mode: 'direct',
+        contract: 'FORBIDDEN',
+        title: 'verweigert updateLaunchPolicy bei fehlender Mitgliedschaft',
+      },
+      async () => {
+        db.publisherMembership.findFirst.mockResolvedValue(null);
+        await expect(caller.updateLaunchPolicy(protect)).rejects.toMatchObject({
+          code: 'FORBIDDEN',
+        });
+        expect(db.publisherQuiz.findFirst).not.toHaveBeenCalled();
+        expect(db.publisherPublication.findUnique).not.toHaveBeenCalled();
+      },
+    );
+    trpcDodIt(
+      {
+        procedure: 'publisher.archiveQuiz',
+        case: 'happy',
+        mode: 'direct',
+        title: 'sperrt bei Archivierung und schaltet beim Zurückholen nicht frei',
+      },
+      async () => {
+        expect(await caller.archiveQuiz(archive)).toEqual({ changed: true });
+        db.publisherQuiz.findFirst.mockResolvedValue({ ...row, archivedAt: new Date() });
+        await expect(caller.publishQuiz({ ...current, requestId })).rejects.toMatchObject({
+          code: 'CONFLICT',
+        });
+        await caller.archiveQuiz({ ...archive, archived: false });
+        for (const [query] of db.publisherQuiz.update.mock.calls)
+          expect(query.data.linkEnabled).toBe(false);
+      },
+    );
+    trpcDodIt(
+      {
+        procedure: 'publisher.archiveQuiz',
+        case: 'error',
+        mode: 'direct',
+        contract: 'FORBIDDEN',
+        title: 'verweigert archiveQuiz bei fehlender Mitgliedschaft',
+      },
+      async () => {
+        db.publisherMembership.findFirst.mockResolvedValue(null);
+        await expect(caller.archiveQuiz(archive)).rejects.toMatchObject({ code: 'FORBIDDEN' });
+        expect(db.publisherQuiz.findFirst).not.toHaveBeenCalled();
+        expect(db.publisherPublication.findUnique).not.toHaveBeenCalled();
+      },
+    );
+    trpcDodIt(
+      {
+        procedure: 'publisher.deleteQuiz',
+        case: 'happy',
+        mode: 'direct',
+        title: 'löscht nur nach Prüfung aller drei Versionsstände',
+      },
+      async () => {
+        for (const stale of [
+          { expectedPolicyRevision: 1 },
+          { expectedRevision: 1 },
+          { expectedPublishedVersionId: null },
+        ]) {
+          await expect(caller.deleteQuiz({ ...remove, ...stale })).rejects.toMatchObject({
+            code: 'CONFLICT',
+          });
+        }
+        expect(await caller.deleteQuiz(remove)).toEqual({ changed: true });
+        expect(db.publisherQuiz.delete).toHaveBeenCalledOnce();
+      },
+    );
+    trpcDodIt(
+      {
+        procedure: 'publisher.deleteQuiz',
+        case: 'error',
+        mode: 'direct',
+        contract: 'FORBIDDEN',
+        title: 'verweigert deleteQuiz bei fehlender Mitgliedschaft',
+      },
+      async () => {
+        db.publisherMembership.findFirst.mockResolvedValue(null);
+        await expect(caller.deleteQuiz(remove)).rejects.toMatchObject({ code: 'FORBIDDEN' });
+        expect(db.publisherQuiz.findFirst).not.toHaveBeenCalled();
+        expect(db.publisherPublication.findUnique).not.toHaveBeenCalled();
+      },
+    );
+    trpcDodIt(
+      {
+        procedure: 'publisher.getLaunchInfo',
+        case: 'happy',
+        mode: 'direct',
+        title: 'gibt nur den aktiven Verweis ohne Unterrichtsinhalte aus',
+      },
+      async () => {
+        const publicCaller = publisherRouter.createCaller({
+          req: { headers: {} } as IncomingMessage,
+        });
+        db.publisherQuiz.findFirst.mockResolvedValue({ ...row, linkEnabled: true });
+        expect(await publicCaller.getLaunchInfo({ slug })).toEqual({
+          publishedVersionId: id,
+          policyRevision: 3,
+          profileVersion: 1,
+          mode: 'PASSWORD',
+        });
+        expect(db.publisherQuiz.findFirst.mock.calls[0][0].where).toMatchObject({
+          workspace: { active: true },
+          bookLink: { slug },
+          archivedAt: null,
+          linkEnabled: true,
+        });
+      },
+    );
+    trpcDodIt(
+      {
+        procedure: 'publisher.getLaunchInfo',
+        case: 'error',
+        mode: 'direct',
+        contract: 'BAD_REQUEST',
+        title: 'verweigert ungültige, gesperrte und nicht konfigurierte Ziele',
+      },
+      async () => {
+        await expect(caller.getLaunchInfo({ slug: 'invalid' })).rejects.toMatchObject({
+          code: 'BAD_REQUEST',
+        });
+        for (const blocked of [
+          row,
+          null,
+          { ...row, linkEnabled: true, launchSecretHash: null },
+          { ...row, linkEnabled: true, archivedAt: new Date() },
+          { ...row, linkEnabled: true, launchAccessMode: 'NONE', launchSecretHash: null },
+        ]) {
+          db.publisherQuiz.findFirst.mockResolvedValueOnce(blocked);
+          expect(await caller.getLaunchInfo({ slug })).toBeNull();
+        }
+      },
+    );
+  });
+  describe('0b.2 · Entwürfe', () => {
+    const document = QuizExportV2Schema.parse(
+      JSON.parse(readFileSync('../../scripts/phase-0b/fixtures/quiz-v2.json', 'utf8')),
+    );
+    const quizId = randomUUID();
+    const target = { workspaceId, quizId };
+    const save = { ...target, expectedRevision: 1, document };
+    const row = {
+      workspaceId,
+      id: quizId,
+      name: document.quiz.name,
+      description: document.quiz.description,
+      questionCount: document.quiz.questions.length,
+      revision: 1,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+      createdByAccountId: account.id,
+      updatedByAccountId: account.id,
+    };
+    const source = { sourceQuizId: document.quiz.sourceQuizId };
+    trpcDodIt(
+      {
+        procedure: 'publisher.exportWorkspace',
+        case: 'happy',
+        mode: 'direct',
+        title: 'ordnet die Arbeitskopien nach Profil dem Ersteller oder dem Workspace zu',
+      },
+      async () => {
+        db.publisherMembership.findFirst.mockResolvedValue({
+          ...membership,
+          role: 'EDITOR',
+          grants: ['EXPORT_WORKSPACE'],
+        });
+        db.publisherQuiz.findMany.mockResolvedValue([{ ...row, document }]);
+        for (const templateExport of ['ACCOUNT', 'WORKSPACE']) {
+          db.publisherProfile.findUnique.mockResolvedValue({
+            version: 1,
+            configuration: { ...profile, templateExport },
+          });
+          const result = await caller.exportWorkspace({ workspaceId });
+          expect(result).toEqual({
+            publisher: { name: 'A', domain: profile.domain },
+            exportedAt: expect.any(String),
+            documents: [{ ...document, exportedAt: result.exportedAt }],
+          });
+          expect(db.publisherQuiz.findMany).toHaveBeenLastCalledWith({
+            where: {
+              workspaceId,
+              ...(templateExport === 'ACCOUNT' && { createdByAccountId: account.id }),
+            },
+            select: { document: true },
+            orderBy: { id: 'asc' },
+          });
+        }
+      },
+    );
+    trpcDodIt(
+      {
+        procedure: 'publisher.exportWorkspace',
+        case: 'error',
+        mode: 'direct',
+        contract: 'FORBIDDEN',
+        title: 'Einzelrecht, Leserecht und Entzug verhindern den Gesamtexport vor dem Datenzugriff',
+      },
+      async () => {
+        for (const rights of [
+          { role: 'EDITOR', grants: ['EXPORT_QUIZ'] },
+          { role: 'READER', grants: [] },
+          null,
+        ]) {
+          db.publisherMembership.findFirst.mockResolvedValue(rights);
+          await expect(caller.exportWorkspace({ workspaceId })).rejects.toMatchObject({
+            code: 'FORBIDDEN',
+          });
+        }
+        expect(db.publisherQuiz.findMany).not.toHaveBeenCalled();
+      },
+    );
+    trpcDodIt(
+      {
+        procedure: 'publisher.exportQuiz',
+        case: 'happy',
+        mode: 'direct',
+        title: 'exportiert nur die ausgewählte Revision mit eigenem Einzelrecht',
+      },
+      async () => {
+        db.publisherMembership.findFirst.mockResolvedValue({
+          ...membership,
+          role: 'EDITOR',
+          grants: ['EXPORT_QUIZ'],
+        });
+        db.publisherQuiz.findFirst.mockResolvedValue({ ...row, document });
+        const result = await caller.exportQuiz({ ...target, expectedRevision: 1 });
+        expect(result.quiz).toEqual(document.quiz);
+        expect(result.exportVersion).toBe(2);
+        await expect(caller.exportQuiz({ ...target, expectedRevision: 2 })).rejects.toMatchObject({
+          code: 'CONFLICT',
+        });
+      },
+    );
+    trpcDodIt(
+      {
+        procedure: 'publisher.exportQuiz',
+        case: 'error',
+        mode: 'direct',
+        contract: 'FORBIDDEN',
+        title: 'Leserechte, Gesamtexport und entzogene Rechte erlauben keinen Einzelexport',
+      },
+      async () => {
+        for (const m of [
+          { ...membership, role: 'READER' },
+          { ...membership, role: 'EDITOR', grants: ['EXPORT_WORKSPACE'] },
+          null,
+        ]) {
+          db.publisherMembership.findFirst.mockResolvedValue(m);
+          await expect(caller.exportQuiz({ ...target, expectedRevision: 1 })).rejects.toMatchObject(
+            { code: 'FORBIDDEN' },
+          );
+        }
+        expect(db.publisherQuiz.findFirst).not.toHaveBeenCalled();
+      },
+    );
+
+    trpcDodIt(
+      {
+        procedure: 'publisher.listQuizzes',
+        case: 'happy',
+        mode: 'direct',
+        title: 'liest eine begrenzte Seite ohne Dokumente',
+      },
+      async () => {
+        db.publisherQuiz.findMany.mockResolvedValue([row, { ...row, id: randomUUID() }]);
+        const page = await caller.listQuizzes({ workspaceId, limit: 1 });
+        expect(page.items).toHaveLength(1);
+        expect(page.nextCursor).toBe(quizId);
+        expect(page.items[0]).not.toHaveProperty('document');
+        const [query] = db.publisherQuiz.findMany.mock.calls[0];
+        expect(query).toMatchObject({ where: { workspaceId }, orderBy: { id: 'asc' }, take: 2 });
+        expect(query.select).not.toHaveProperty('document');
+      },
+    );
+    trpcDodIt(
+      {
+        procedure: 'publisher.listQuizzes',
+        case: 'error',
+        mode: 'direct',
+        contract: 'FORBIDDEN',
+        title: 'unterbindet fremde Listen',
+      },
+      async () => {
+        db.publisherMembership.findFirst.mockResolvedValue(null);
+        await expect(caller.listQuizzes({ workspaceId })).rejects.toMatchObject({
+          code: 'FORBIDDEN',
+        });
+        expect(db.publisherQuiz.findMany).not.toHaveBeenCalled();
+      },
+    );
+    trpcDodIt(
+      {
+        procedure: 'publisher.getQuiz',
+        case: 'happy',
+        mode: 'direct',
+        title: 'öffnet ein Dokument ohne neue IDs',
+      },
+      async () => {
+        db.publisherMembership.findFirst.mockResolvedValue({ ...membership, role: 'READER' });
+        db.publisherQuiz.findFirst.mockResolvedValue({ ...row, document });
+        expect((await caller.getQuiz(target)).document).toEqual(document);
+        expect(db.publisherQuiz.findFirst).toHaveBeenCalledWith(
+          expect.objectContaining({ where: { workspaceId, id: quizId } }),
+        );
+      },
+    );
+    trpcDodIt(
+      {
+        procedure: 'publisher.getQuiz',
+        case: 'error',
+        mode: 'direct',
+        contract: 'NOT_FOUND',
+        title: 'zeigt keine Fremdtreffer über eine direkte ID',
+      },
+      async () => {
+        db.publisherQuiz.findFirst.mockResolvedValue(null);
+        await expect(caller.getQuiz(target)).rejects.toMatchObject({ code: 'NOT_FOUND' });
+      },
+    );
+    trpcDodIt(
+      {
+        procedure: 'publisher.createQuiz',
+        case: 'happy',
+        mode: 'direct',
+        title: 'vergibt pro Import eigene IDs für Fragen und Lernziele',
+      },
+      async () => {
+        db.publisherQuiz.create.mockResolvedValue(row);
+        const a = await caller.createQuiz({ workspaceId, document });
+        const b = await caller.createQuiz({ workspaceId, document });
+        const all = [a.document.quiz, b.document.quiz, document.quiz];
+        expect(new Set(all.map((q) => q.sourceQuizId)).size).toBe(3);
+        expect(new Set(all.map((q) => q.learningObjectives.objectives[0].id)).size).toBe(3);
+        expect(
+          new Set(all.flatMap((q) => q.questions.map((item) => item.sourceQuestionId))).size,
+        ).toBe(12);
+        for (const q of all) {
+          const [first, , third] = q.questions.map((item) => item.sourceQuestionId);
+          expect(q.learningObjectives).toMatchObject({
+            quizId: q.sourceQuizId,
+            objectives: [
+              {
+                scope: { sourceQuestionIds: [first, third] },
+                origin: { derivedFromSourceQuestionIds: [third, first] },
+              },
+            ],
+          });
+        }
+        expect(db.publisherQuiz.create.mock.calls[0][0].data).toMatchObject({
+          workspaceId,
+          document: a.document,
+          createdByAccountId: account.id,
+          updatedByAccountId: account.id,
+        });
+      },
+    );
+    trpcDodIt(
+      {
+        procedure: 'publisher.createQuiz',
+        case: 'error',
+        mode: 'direct',
+        contract: 'FORBIDDEN',
+        title: 'Lesezugriff gestattet keinen Import',
+      },
+      async () => {
+        db.publisherMembership.findFirst.mockResolvedValue({ ...membership, role: 'READER' });
+        await expect(caller.createQuiz({ workspaceId, document })).rejects.toMatchObject({
+          code: 'FORBIDDEN',
+        });
+        expect(db.publisherQuiz.create).not.toHaveBeenCalled();
+      },
+    );
+    trpcDodIt(
+      {
+        procedure: 'publisher.saveQuiz',
+        case: 'happy',
+        mode: 'direct',
+        title: 'bindet Schreiben an Ziel, Revision und angemeldete Person',
+      },
+      async () => {
+        db.publisherQuiz.findFirst.mockResolvedValue(source);
+        db.publisherQuiz.updateManyAndReturn.mockResolvedValue([{ ...row, revision: 2 }]);
+        const result = await caller.saveQuiz(save);
+        expect(result).toMatchObject({ revision: 2, document });
+        expect(db.publisherQuiz.updateManyAndReturn.mock.calls[0][0]).toMatchObject({
+          where: { workspaceId, id: quizId, revision: 1 },
+          data: { revision: { increment: 1 }, updatedByAccountId: account.id, document },
+        });
+      },
+    );
+    trpcDodIt(
+      {
+        procedure: 'publisher.saveQuiz',
+        case: 'error',
+        mode: 'direct',
+        contract: 'CONFLICT',
+        title: 'meldet den verlorenen Revisionsvergleich ohne zweiten Schreibversuch',
+      },
+      async () => {
+        db.publisherQuiz.findFirst.mockResolvedValue(source);
+        db.publisherQuiz.updateManyAndReturn.mockResolvedValue([]);
+        await expect(caller.saveQuiz(save)).rejects.toMatchObject({ code: 'CONFLICT' });
+        expect(db.publisherQuiz.updateManyAndReturn).toHaveBeenCalledTimes(1);
+      },
+    );
+    it.each([true, false])(
+      'verwirft fremde Schätzfragedaten vor jeder Änderung (enabled=%s)',
+      async (enabled) => {
+        const fields = JSON.parse(
+          readFileSync('../../scripts/phase-0b/fixtures/estimate-foreign-fields.json', 'utf8'),
+        );
+        for (const [field, value] of Object.entries(fields)) {
+          const bad = structuredClone(document);
+          Object.assign(bad.quiz.questions[2], {
+            type: 'NUMERIC_ESTIMATE',
+            numericIntervalLeft: 1,
+            numericIntervalRight: 3,
+            enabled,
+            [field]: value,
+          });
+          await expect(caller.createQuiz({ workspaceId, document: bad })).rejects.toMatchObject({
+            code: 'BAD_REQUEST',
+          });
+          await expect(caller.saveQuiz({ ...save, document: bad })).rejects.toMatchObject({
+            code: 'BAD_REQUEST',
+          });
+        }
+        expect(db.publisherQuiz.create).not.toHaveBeenCalled();
+        expect(db.publisherQuiz.updateManyAndReturn).not.toHaveBeenCalled();
+      },
+    );
+    it('verweigert fremde Quell-IDs, ungültige Medien und nachträglich entzogene Rechte', async () => {
+      db.publisherQuiz.findFirst.mockResolvedValue({ sourceQuizId: randomUUID() });
+      await expect(caller.saveQuiz(save)).rejects.toMatchObject({ code: 'BAD_REQUEST' });
+      const invalid = structuredClone(document);
+      invalid.quiz.questions[0].text = '![](data:image/png;base64,QQ==)';
+      await expect(caller.createQuiz({ workspaceId, document: invalid })).rejects.toMatchObject({
+        code: 'BAD_REQUEST',
+      });
+      await expect(caller.saveQuiz({ ...save, document: invalid })).rejects.toMatchObject({
+        code: 'BAD_REQUEST',
+      });
+      db.publisherMembership.findFirst.mockResolvedValue(null);
+      await expect(caller.saveQuiz(save)).rejects.toMatchObject({ code: 'FORBIDDEN' });
+      await expect(caller.getQuiz(target)).rejects.toMatchObject({ code: 'FORBIDDEN' });
+      expect(db.publisherQuiz.updateManyAndReturn).not.toHaveBeenCalled();
+      expect(db.publisherQuiz.create).not.toHaveBeenCalled();
+    });
   });
 });

@@ -27,8 +27,9 @@ import { MatTab, MatTabContent, MatTabGroup } from '@angular/material/tabs';
 import { RouterLink } from '@angular/router';
 import { parseAdminSessionLookup } from '@arsnova/shared-types';
 import { formatLocaleCount } from '../../core/locale-number.util';
-import { localizeCommands, resolveLocalizedAppUrl } from '../../core/locale-router';
+import { localizeCommands, localizePath, resolveLocalizedAppUrl } from '../../core/locale-router';
 import { localizeKnownServerError } from '../../core/localize-known-server-message';
+import { forgetPublisherSession } from '../../core/publisher-session';
 import { trpc } from '../../core/trpc.client';
 import {
   classifyAdminHostResetError,
@@ -152,6 +153,18 @@ export class AdminComponent implements OnInit {
   readonly hostResetBusy = computed(() => this.hostResetLoadingSessionId() !== null);
   readonly hostResetCopied = signal(false);
   readonly hostRecoveryUrl = resolveLocalizedAppUrl('/host-recovery');
+  readonly showEditorial = signal(false);
+  readonly publisherCommands = localizePath('/publisher/login');
+  readonly forgetPublisherSession = forgetPublisherSession;
+  private async checkEditorial() {
+    this.showEditorial.set(false);
+    try {
+      const profile = await trpc.publisher.presentation.query();
+      this.showEditorial.set(!!profile?.editorialAccess && this.authenticated());
+    } catch {
+      /* Die technische Verwaltung bleibt unabhängig nutzbar. */
+    }
+  }
   readonly hostRecoveryCommands = localizeCommands(['host-recovery']);
   private adminUiEpoch = 0;
 
@@ -374,6 +387,7 @@ export class AdminComponent implements OnInit {
     if (!this.adminSecret().trim() || this.loginLoading()) {
       return;
     }
+    forgetPublisherSession();
     this.loginLoading.set(true);
     this.loginError.set(null);
     try {
@@ -381,6 +395,7 @@ export class AdminComponent implements OnInit {
       setAdminToken(result.token);
       this.adminSecret.set('');
       this.authenticated.set(true);
+      void this.checkEditorial();
       await this.loadSessions();
     } catch (error) {
       this.loginError.set(
@@ -394,6 +409,7 @@ export class AdminComponent implements OnInit {
   }
 
   async logout(): Promise<void> {
+    forgetPublisherSession();
     try {
       await trpc.admin.logout.mutate();
     } catch {
@@ -865,6 +881,7 @@ export class AdminComponent implements OnInit {
     try {
       await trpc.admin.whoami.query();
       this.authenticated.set(true);
+      void this.checkEditorial();
       await this.loadSessions();
     } catch {
       setAdminToken(null);
