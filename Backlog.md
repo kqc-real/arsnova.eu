@@ -1458,6 +1458,7 @@ Eine Story gilt als **fertig**, wenn **alle** folgenden Kriterien erfüllt sind:
     - Statuswechsel via tRPC-Subscription; die Lehrperson kann F11 für Browser-Vollbild nutzen.
 - **Story 2.5a (Sichtbarkeit von Beteiligung und Ergebnissen)** · 🟡 ⬜ Offen. Als Lehrperson möchte ich die Beteiligung je Publikum ausblenden, damit ich sensible Abstimmungen ohne sichtbaren Gruppendruck durchführen kann.
   - <a id="story-25a"></a>**Bezug.** [Roadmap 1.4](ROADMAP.md#vorhaben-14) · 2.5, 2.7 und 4.4.
+  - **Teilstand 0b.** Beim [Unterrichtsstart aus einem Buch](docs/implementation/phase-0b/0b.7-nachtrag.md) lassen sich absolute Stimmenzahlen für die Präsentation und die Teilnahme getrennt ausblenden. Die Wahl gilt für den ganzen Lauf. Die übergreifende Story bleibt für freie Quizze, Blitzlicht, spätere Formate und Lernmodi offen.
   - **Akzeptanzkriterien:**
     - Bei vertraulichen Auswertungen gilt M13 vor allen folgenden Sichtbarkeitsregeln, auch für Host und Export. Öffentliches Live-Ergebnis und interner Beteiligungszähler bleiben getrennt (T98).
     - Für Quiz und Blitzlicht getrennte Schalter für die Stimmenzahl auf Projektion und Teilnehmendengeräten anbieten. Vorhandene Voreinstellungen übernehmen. Der Host behält die Beteiligungsanzeige.
