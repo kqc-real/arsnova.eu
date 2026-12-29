@@ -86,6 +86,9 @@
       <trans-unit id="book.setup" datatype="html">
         <source>Vor der Freigabe den Startschutz einrichten.</source>
       </trans-unit>
+      <trans-unit id="book.afterRelease" datatype="html">
+        <source>Buchlink und QR-Code erscheinen erst nach der Freigabe.</source>
+      </trans-unit>
       <trans-unit id="book.block" datatype="html">
         <source>Link sperren</source>
       </trans-unit>
@@ -150,7 +153,7 @@
         <source>Erneut veröffentlichen</source>
       </trans-unit>
       <trans-unit id="book.none" datatype="html">
-        <source>Erst nach der Veröffentlichung kannst du die Adresse drucken. Gib den Link anschließend separat frei.</source>
+        <source>Nach der Veröffentlichung gibt die Redaktion den Buchlink separat frei.</source>
       </trans-unit>
       <trans-unit id="book.restore" datatype="html">
         <source>Aus Archiv holen</source>

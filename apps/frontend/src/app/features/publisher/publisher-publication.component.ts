@@ -6,6 +6,7 @@ import {
   Injector,
   LOCALE_ID,
   afterNextRender,
+  computed,
   inject,
   signal,
   viewChild,
@@ -64,7 +65,24 @@ export class PublisherPublicationComponent {
   sourceNumber(row: State, id: string) {
     return row.history.find((v) => v.id === id)?.number;
   }
-  readonly qr = signal('');
+  readonly releasedAddress = computed(() => {
+    const row = this.data();
+    return !this.busy() &&
+      row?.publishedVersionId &&
+      !row.archived &&
+      row.linkEnabled &&
+      row.protectionReady
+      ? row.address
+      : null;
+  });
+  readonly qr = computed(() => {
+    const address = this.releasedAddress();
+    if (!address) return '';
+    const code = qrcode(0, 'Q');
+    code.addData(address);
+    code.make();
+    return code.createDataURL(10, 40);
+  });
   readonly can = (action: PublisherAction) => this.scope.workspace.actions.includes(action);
 
   constructor() {
@@ -77,7 +95,6 @@ export class PublisherPublicationComponent {
         this.busy.set(false);
         this.deleted.set(false);
         this.data.set(null);
-        this.qr.set('');
         void this.refresh();
       });
   }
@@ -124,6 +141,7 @@ export class PublisherPublicationComponent {
     this.error.set('');
     this.info.set('');
     this.busy.set(true);
+    this.printReady.set(false);
     this.retry.set(null);
     this.focus();
     try {
@@ -133,7 +151,6 @@ export class PublisherPublicationComponent {
         this.session.check(this.scope, options.signal);
         if (remove) {
           this.data.set(null);
-          this.qr.set('');
           this.deleted.set(true);
           this.info.set(
             $localize`:@@book.deleted:Quiz gelöscht. Die Adresse bleibt dauerhaft gesperrt.`,
@@ -151,14 +168,6 @@ export class PublisherPublicationComponent {
         this.session.deny(this.scope);
         return;
       }
-      this.qr.set('');
-      this.printReady.set(false);
-      if (row.address) {
-        const code = qrcode(0, 'Q');
-        code.addData(row.address);
-        code.make();
-        this.qr.set(code.createDataURL(10, 40));
-      }
       this.data.set(row);
       if (task)
         this.info.set($localize`:@@book.saved:Änderung bestätigt. Du siehst den aktuellen Stand.`);
@@ -170,7 +179,6 @@ export class PublisherPublicationComponent {
       )
         return;
       this.data.set(null);
-      this.qr.set('');
       if (revoked(e)) {
         this.session.deny(this.scope);
         return;
@@ -298,11 +306,12 @@ export class PublisherPublicationComponent {
     return this.run((opt) => trpc.publisher.updateLaunchPolicy.mutate(input.data, opt));
   }
   async copy(row: State) {
-    if (!this.valid(row, 'VIEW') || !row.address) return;
+    const address = this.releasedAddress();
+    if (!this.valid(row, 'VIEW') || !address) return;
     this.info.set('');
     this.error.set('');
     try {
-      await navigator.clipboard.writeText(row.address);
+      await navigator.clipboard.writeText(address);
       if (this.valid(row, 'VIEW')) this.info.set($localize`:@@book.copied:Adresse kopiert.`);
     } catch {
       if (this.valid(row, 'VIEW'))
@@ -310,7 +319,6 @@ export class PublisherPublicationComponent {
     }
   }
   print(row: State) {
-    if (this.valid(row, 'VIEW') && row.address && this.qr() && this.printReady())
-      globalThis.print();
+    if (this.valid(row, 'VIEW') && this.releasedAddress() && this.printReady()) globalThis.print();
   }
 }
