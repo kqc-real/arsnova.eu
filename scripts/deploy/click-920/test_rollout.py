@@ -3,6 +3,7 @@
 import io
 import json
 import os
+import subprocess
 import tempfile
 import unittest
 from contextlib import ExitStack, redirect_stdout
@@ -115,6 +116,47 @@ class PlanTest(unittest.TestCase):
                 r.idle({"postgres": "db"})
             self.assertEqual(cmd.call_count, 1)
             self.assertIn("BEGIN READ ONLY", cmd.call_args.kwargs["stdin"])
+
+    def test_loopback_readiness_and_external_connections(self):
+        # Exakt die JavaScript-Prüfung aus dem Container auf Linux-Socketzeilen ausführen.
+        subprocess.run(
+            ["node", "--input-type=module", "-"],
+            input=r.SOCKET_CHECK
+            + """
+import assert from "node:assert/strict";
+for (const port of ["0BB9", "0BBA"]) {
+  for (const ip of ["0100007F", "00000000000000000000000001000000", "0000000000000000FFFF00000100007F"]) {
+    assert.equal(activeConnection("1: " + ip + ":" + port + " " + ip + ":BB00 01"), false);
+  }
+  const proxy = "2: 030012AC:" + port + " 040012AC:BB00 ";
+  assert.equal(activeConnection(proxy + "01"), true);
+  assert.equal(activeConnection(proxy + "06"), false);
+  assert.equal(activeConnection("3: 0100007F:" + port + " 040012AC:BB00 01"), true);
+  assert.equal(activeConnection("4: 030012AC:" + port + " 0100007F:BB00 01"), true);
+}
+assert.equal(activeConnection("5: 030012AC:0BB8 040012AC:BB00 01"), false);
+""",
+            text=True,
+            check=True,
+        )
+
+    def test_database_probe_must_disappear_before_switch(self):
+        ids = {key: key for key in ("postgres", *r.APPS, "yjs-relay")}
+        for result in ("t", "f", "probe", ""):
+            with (
+                self.subTest(result=result),
+                patch.object(r, "database_status", side_effect=["probe", result]) as status,
+                patch.object(r.time, "sleep"),
+                patch.object(r, "command") as command,
+            ):
+                if result == "t":
+                    r.idle(ids)
+                    self.assertEqual(command.call_count, 3)
+                else:
+                    with self.assertRaises(RuntimeError):
+                        r.idle(ids)
+                    command.assert_not_called()
+                self.assertEqual(status.call_count, 2)
 
     def test_shared_network_or_volume_fails(self):
         for volume, network, valid in [

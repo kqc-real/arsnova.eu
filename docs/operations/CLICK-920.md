@@ -60,8 +60,12 @@ Die Zuordnung folgt dem [geprüften Testbestand](https://github.com/kqc-real/ars
 Der lokale Job hält dessen exklusive Sperre. Er prüft Besitzer, Gateway-ID,
 stillgelegte Originalcontainer, Konfigurationsdateien, getrennte Datenvolumes
 und Netzwerke, laufende Image-IDs, Replikate, Profil, laufende Klassen,
-eigenständiges Feedback und WebSocket-Verbindungen. Bei Abweichung die Ursache
-klären. Keine Sperrdatei entfernen und keine Klasse beenden.
+eigenständiges Feedback und WebSocket-Verbindungen. Die lokalen Gesundheitsproben
+von App und Relay zählen nur bei beidseitigem Loopback als intern. Bei einer
+zusätzlichen unbenannten Datenbankverbindung prüft der Job nach einer Sekunde
+erneut. Er fährt nur fort, wenn ausschließlich die beiden erwarteten
+Replikate verbunden sind und weiterhin keine Klasse aktiv ist. Bei Abweichung
+die Ursache klären. Keine Sperrdatei entfernen und keine Klasse beenden.
 
 ## Umschalten und prüfen
 

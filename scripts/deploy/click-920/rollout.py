@@ -219,29 +219,49 @@ def services(sha):
     return result
 
 
-# Nur Metadaten des aktiven Profils und boolesche Belegungsinformationen abfragen.
+# Nur den Freigabestatus abfragen. Die Readiness öffnet kurz einen unbenannten
+# pg.Client. Nur in diesem Fall einmal neu prüfen und stets exakte Übereinstimmung fordern.
 IDLE_SQL = """
 BEGIN READ ONLY;
 SET LOCAL statement_timeout = '5s';
-SELECT current_database()='arsnova_staging'
- AND NOT EXISTS (SELECT FROM "Session" WHERE status <> 'FINISHED')
- AND EXISTS (SELECT FROM "PublisherProfile" WHERE "activeSlot" IS TRUE AND version = 2)
- AND EXISTS (SELECT FROM "QuizRunControl" c WHERE id=1 AND enabled AND
-   (SELECT array_agg(DISTINCT application_name ORDER BY application_name) FROM pg_stat_activity
-    WHERE datname=current_database() AND usename='arsnova_publisher_app')=c.replicas);
+WITH connected AS (
+  SELECT array_agg(DISTINCT application_name ORDER BY application_name) AS names FROM pg_stat_activity
+  WHERE datname=current_database() AND usename='arsnova_publisher_app'
+)
+SELECT CASE
+  WHEN EXISTS (SELECT FROM "Session" WHERE status <> 'FINISHED') THEN 'f'
+  WHEN names=replicas THEN 't'
+  WHEN names=array_prepend(''::text, replicas) THEN 'probe'
+  ELSE 'f'
+END
+FROM "QuizRunControl", connected
+WHERE id=1 AND enabled AND current_database()='arsnova_staging'
+ AND replicas=ARRAY['arsnova-publisher-v1:1','arsnova-publisher-v1:2']
+ AND EXISTS (SELECT FROM "PublisherProfile" WHERE "activeSlot" IS TRUE AND version = 2);
 COMMIT;
 """
 
-CONNECTIONS = """
+# /proc/net/tcp{,6} auf AMD64. Nur reine Loopback-Paare innerhalb desselben
+# Containers sind lokal. Verbindungen über den Proxy kommen aus dem Docker-Netz.
+SOCKET_CHECK = r"""
+const loopback = new Set(["0100007F", "00000000000000000000000001000000", "0000000000000000FFFF00000100007F"]);
+function activeConnection(row) {
+  const [, local, remote, state] = row.trim().split(/\s+/);
+  const [addr, port] = local.split(":");
+  if (state !== "01" || ![3001, 3002].includes(parseInt(port, 16))) return false;
+  return !(loopback.has(addr) && addr === remote.split(":")[0]);
+}
+"""
+CONNECTIONS = (
+    SOCKET_CHECK
+    + """
 import {readFileSync,existsSync} from "node:fs";
 for (const tab of ["/proc/net/tcp", "/proc/net/tcp6"]) {
   if (tab.endsWith("6") && !existsSync(tab)) continue;
-  for (const row of readFileSync(tab,"ascii").trim().split("\\n").slice(1)) {
-    const [,address,,state]=row.trim().split(/\\s+/);
-    if (state==="01" && [3001,3002].includes(parseInt(address.split(":").at(-1),16))) process.exit(1);
-  }
+  if (readFileSync(tab,"ascii").trim().split("\\n").slice(1).some(activeConnection)) process.exit(1);
 }
 """
+)
 FEEDBACK = """
 import Redis from "ioredis";
 const redis=new Redis(process.env.REDIS_URL,{connectTimeout:3000,maxRetriesPerRequest:1,retryStrategy:()=>null});
@@ -260,12 +280,12 @@ try {
 """
 
 
-def idle(ids):
-    ok = command(
+def database_status(postgres):
+    return command(
         "docker",
         "exec",
         "-i",
-        ids["postgres"],
+        postgres,
         "psql",
         "-X",
         "-qAt",
@@ -277,6 +297,13 @@ def idle(ids):
         "arsnova_staging",
         stdin=IDLE_SQL,
     )
+
+
+def idle(ids):
+    ok = database_status(ids["postgres"])
+    if ok == "probe":
+        time.sleep(1)
+        ok = database_status(ids["postgres"])
     require(ok == "t", "Klasse aktiv oder Profil bzw. Replikate abweichend")
     for service in (*APPS, "yjs-relay"):
         script = CONNECTIONS + (FEEDBACK if service == "app-a" else "")
