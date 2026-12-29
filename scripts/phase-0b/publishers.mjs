@@ -7,6 +7,13 @@ import { createTRPCProxyClient, httpLink } from '@trpc/client';
 import { PUBLISHER_TOKEN_HEADER, PublisherProfileSchema } from '@arsnova/shared-types';
 
 const runtime = process.argv.includes('--runtime');
+const firstRelease = process.argv.includes('--first-release');
+const originalImage = firstRelease ? process.env.PUBLISHER_ORIGINAL_ID : null;
+if (firstRelease) {
+  assert.ok(runtime);
+  assert.match(originalImage, /^sha256:[0-9a-f]{64}$/);
+  assert.match(process.env.PUBLISHER_PREVIOUS_ID, /^sha256:[0-9a-f]{64}$/);
+}
 const secret = () => randomBytes(32).toString('hex');
 const image = process.env.PUBLISHER_TEST_IMAGE ?? 'arsnova-0b1:checked';
 const prefix = 'arsnova-b1-' + randomUUID().slice(0, 8);
@@ -306,6 +313,12 @@ async function startPublisher(
   observe = false,
 ) {
   const profile = profileFor(key);
+  if (firstRelease) {
+    assert.equal(new Set([imageId, originalImage, process.env.PUBLISHER_PREVIOUS_ID]).size, 3);
+    profile.integrations = {};
+    profile.creation = 'LOCAL_AND_EDITORIAL';
+  }
+  const startingProfile = firstRelease && key === 'b' ? null : profile;
   if (runtime) assert.ok(runs && results && !snapshot && process.env.PUBLISHER_DUAL === '1');
   const database = runtime ? 'publisher_runtime' : runs ? 'phase0a' : 'postgres';
   const network = prefix + '-' + key + (snapshot ? '-restore' : '');
@@ -364,8 +377,8 @@ async function startPublisher(
       { input },
     );
   }
-  if (runs) {
-    // Ausschließlich frisch migrierte, eigene Datenbanken.
+  const owner = env.DATABASE_URL;
+  const migrate = (target) =>
     docker(
       [
         'run',
@@ -377,21 +390,25 @@ async function startPublisher(
         '/app/node_modules/.bin/prisma',
         '-e',
         'DATABASE_URL',
-        imageId,
+        target,
         'migrate',
         'deploy',
       ],
-      { env: { DATABASE_URL: env.DATABASE_URL } },
+      { env: { DATABASE_URL: owner } },
     );
-    const pw = secret();
+  const pw = secret();
+  const provisionRole = () =>
+    sql(
+      "CREATE ROLE arsnova_publisher_app LOGIN NOSUPERUSER NOBYPASSRLS NOINHERIT PASSWORD '" +
+        pw +
+        "';\n" +
+        readFileSync(new URL('../deploy/publisher-runs.sql', import.meta.url), 'utf8') +
+        (firstRelease ? '' : '\nUPDATE "QuizRunControl" SET enabled=true WHERE id=1;'),
+    );
+  if (runs) {
+    migrate(originalImage ?? imageId);
     if (runtime) {
-      sql(
-        "CREATE ROLE arsnova_publisher_app LOGIN NOSUPERUSER NOBYPASSRLS NOINHERIT PASSWORD '" +
-          pw +
-          "';\n" +
-          readFileSync(new URL('../deploy/publisher-runs.sql', import.meta.url), 'utf8') +
-          '\nUPDATE "QuizRunControl" SET enabled=true WHERE id=1;',
-      );
+      if (!firstRelease) provisionRole();
       env.NODE_ENV = 'production';
       env.PUBLISHER_RUNS_ENABLED = 'true';
       env.DATABASE_URL =
@@ -491,11 +508,18 @@ async function startPublisher(
     let ip;
     let origin;
     const launch = async (target) => {
+      const appEnv = { ...replicaEnv };
+      if (target === originalImage) {
+        delete appEnv.PUBLISHER_RUNS_ENABLED;
+        delete appEnv.PUBLISHER_RUN_REPLICA;
+        delete appEnv.PUBLISHER_RUNS_DATABASE_URL;
+      }
+      if (firstRelease) appEnv.DATABASE_URL = owner;
       start(
         network,
         name,
         options,
-        replicaEnv,
+        appEnv,
         runs || i
           ? [
               target,
@@ -537,7 +561,7 @@ async function startPublisher(
       }
       console.log(profile.domain, 'App', i + 1, 'laufend', running);
     };
-    await launch(imageId);
+    await launch(originalImage ?? imageId);
     function client(token, headers = {}) {
       return createTRPCProxyClient({
         links: [
@@ -590,10 +614,13 @@ async function startPublisher(
       },
       async replace(previous = false) {
         assert.ok(dual && runs);
-        const target = previous
-          ? (process.env.PUBLISHER_PREVIOUS_ID ??
-            'sha256:b1e7d0b3a7f89e7d602924c8edef77a12597fa79e9adeaae9f67805b8a171445')
-          : imageId;
+        const target =
+          previous === 'original' && firstRelease
+            ? originalImage
+            : previous
+              ? (process.env.PUBLISHER_PREVIOUS_ID ??
+                'sha256:b1e7d0b3a7f89e7d602924c8edef77a12597fa79e9adeaae9f67805b8a171445')
+              : imageId;
         assert.match(target, /^sha256:[a-f0-9]{64}$/);
         if (previous) {
           assert.notEqual(target, imageId);
@@ -643,7 +670,30 @@ async function startPublisher(
     );
     if (!expectError) return JSON.parse(value);
   }
-  if (runtime) {
+  const guard = (legacy, restoring = false, expectError = false, initial = startingProfile) => {
+    assert.ok(firstRelease);
+    const code = readFileSync(new URL('./pilot-guard.mjs', import.meta.url), 'utf8');
+    const result = docker(
+      ['exec', '-i', network + '-app-0', 'node', '--input-type=module', '-e', code, 'pilotGuard'],
+      {
+        input: JSON.stringify({
+          legacy,
+          initial,
+          restoring,
+          uninstalled: legacy && !restoring,
+        }),
+        expectError,
+      },
+    );
+    if (!expectError) assert.equal(result, 'locked');
+  };
+  if (firstRelease) {
+    if (startingProfile) operate({ operation: 'activate', profile });
+    operate({ operation: 'status' }, true);
+    guard(true);
+    guard(true, false, true, startingProfile ? null : profile);
+    console.log(profile.domain, 'OK 0b.1 ohne status, Profil lesend bestätigt');
+  } else if (runtime) {
     assert.equal(
       sql(
         `SELECT has_column_privilege('arsnova_publisher_app','"QuizRunControl"','enabled','UPDATE')`,
@@ -660,7 +710,7 @@ async function startPublisher(
     console.log(profile.domain, 'OK Betriebsrolle und kein Profil → Testprofil → kein Profil');
   } else if (!snapshot) operate({ operation: 'activate', profile });
   else console.log(profile.domain, 'Restore in frischer Datenbank mit eigenem Redis');
-  console.log(profile.domain, 'Profil', profile.version);
+  console.log(profile.domain, 'Profil', startingProfile?.version ?? 'keines');
   function provision(index, role, workspace = 'Team') {
     const login = { username: 'test-' + index, password: secret() };
     const ids = operate({
@@ -731,6 +781,28 @@ async function startPublisher(
   }
   return {
     apps,
+    startingProfile,
+    guard,
+    async restoreOriginal() {
+      assert.ok(firstRelease);
+      guard(false, true);
+      migrate(originalImage);
+      for (const app of apps) await app.replace('original');
+      guard(true, true);
+      operate({ operation: 'status' }, true);
+    },
+    async bridge() {
+      assert.ok(firstRelease);
+      migrate(process.env.PUBLISHER_PREVIOUS_ID);
+      provisionRole();
+      guard(true, true);
+      for (const app of apps) await app.replace(true);
+      guard(false);
+      assert.equal(operate({ operation: 'status' }).version, startingProfile?.version ?? null);
+      migrate(imageId);
+      for (const app of apps) await app.replace();
+      guard(false);
+    },
     worker,
     balanced: urls?.[2],
     profile,
@@ -786,20 +858,21 @@ export async function withPublishers(
                 }),
         ),
       );
-    if (runs) await pulse();
-    const heartbeat = runs
-      ? setInterval(
-          () =>
-            void pulse().catch((error) => {
-              console.error(
-                'Labor-Verbindungsprüfung fehlgeschlagen',
-                error?.data?.code ?? 'Transport',
-              );
-              process.exitCode = 1;
-            }),
-          2000,
-        )
-      : undefined;
+    if (runs && !firstRelease) await pulse();
+    const heartbeat =
+      runs && !firstRelease
+        ? setInterval(
+            () =>
+              void pulse().catch((error) => {
+                console.error(
+                  'Labor-Verbindungsprüfung fehlgeschlagen',
+                  error?.data?.code ?? 'Transport',
+                );
+                process.exitCode = 1;
+              }),
+            2000,
+          )
+        : undefined;
     try {
       await test(a, b, () => docker(['stop', a.redis]));
     } finally {

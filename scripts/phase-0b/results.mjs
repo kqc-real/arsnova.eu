@@ -78,11 +78,20 @@ async function eventually(check) {
   }
   assert.fail('Automatische Bereinigung nicht beobachtet');
 }
-async function prepare(instance) {
+async function prepare(instance, { firstRelease = false } = {}) {
   const [a, b] = instance.apps;
-  const book = await publishClassroom(instance, settings);
   const profile = { ...instance.profile, creation: 'LOCAL_AND_EDITORIAL', version: 2 };
-  book.activate(profile);
+  if (firstRelease) {
+    profile.branding = { ...profile.branding, name: profile.branding.name + ' (Test)' };
+    const expectedActiveVersion = instance.startingProfile?.version ?? null;
+    const preview = instance.operate({ operation: 'preview', profile });
+    assert.equal(preview.activeVersion, expectedActiveVersion);
+    assert.equal(preview.proposedVersion, profile.version);
+    instance.operate({ operation: 'activate', profile, expectedActiveVersion });
+    assert.equal(instance.operate({ operation: 'status' }).version, profile.version);
+  }
+  const book = await publishClassroom(instance, settings);
+  if (!firstRelease) book.activate(profile);
   const gate = (await classroom(a).instance.unlockCreates.mutate({ secret: instance.gate })).token;
   const login = await classroom(a).admin.login.mutate({ secret: instance.adminSecret });
   const admin = (i = 1) => instance.apps[i].client(null, { 'x-admin-token': login.token }).admin;
@@ -953,6 +962,79 @@ async function checkConnections(app, room, person) {
   }
 }
 
+async function firstTrial(instance) {
+  const [one, two] = instance.apps;
+  const gate = (await classroom(one).instance.unlockCreates.mutate({ secret: instance.gate }))
+    .token;
+  const free = await startOwn(classroom(one, null, null, gate));
+  assert.ok(!free.quizRunId);
+  const old = classroom(one, free.hostToken, null, gate);
+  await next(old, free);
+  const current = () => old.session.getCurrentQuestionForHost.query(ref(free));
+  const question = (await current()).questionId;
+  assert.ok(question);
+  const compare = async () => {
+    assert.equal((await current()).questionId, question);
+    assert.equal(
+      (
+        await classroom(two, free.hostToken, null, gate).session.getCurrentQuestionForHost.query(
+          ref(free),
+        )
+      ).questionId,
+      question,
+    );
+  };
+  await instance.bridge();
+  await compare();
+  const ctx = await prepare(instance, { firstRelease: true });
+  instance.sql('UPDATE "QuizRunControl" SET enabled=true WHERE id=1');
+  instance.guard(false, false, true);
+  const live = await play(ctx, { active: true });
+  const report = await play(ctx);
+  const delayed = ctx.profile.results.retention === '24H';
+  if (!delayed) assert.equal(report.closing?.origin, 'PUBLISHER');
+  const exportResult = () => ctx.host(report.A, 1).session.getExportData.query(ref(report.A));
+  const data = delayed ? await exportResult() : null;
+  if (!delayed) await closed(ctx, report);
+  const state = record(instance, live.A);
+  const saved = record(instance, report.A);
+  const ends = async () =>
+    (await ctx.host(report.A).session.getInfo.query({ code: report.A.code })).publisherResults
+      ?.endsAt;
+  const deadline = delayed ? await ends() : null;
+  instance.sql('UPDATE "QuizRunControl" SET enabled=false WHERE id=1');
+  await reject(ctx.book.preview(), 'SERVICE_UNAVAILABLE');
+  instance.guard(false);
+  for (const app of instance.apps) await app.replace(true);
+  if (instance.startingProfile)
+    instance.operate({
+      operation: 'activate',
+      profile: instance.startingProfile,
+      expectedActiveVersion: 2,
+    });
+  else instance.operate({ operation: 'deactivate', expectedActiveVersion: 2 });
+  instance.guard(false, true, true);
+  await compare();
+  assert.deepEqual(record(instance, live.A), state);
+  assert.deepEqual(record(instance, report.A), saved);
+  if (delayed) {
+    assert.ok(deadline);
+    assert.equal(await ends(), deadline);
+    assert.deepEqual(await exportResult(), data);
+  } else await closed(ctx, report);
+  await ctx.host(live.A, 1).session.revealResults.mutate(ref(live.A));
+  await next(ctx.host(live.A), live.A);
+  // Nur die eigens erzeugten synthetischen Testklassen nach Abschluss löschen.
+  await ctx.remove(report.A);
+  await ctx.remove(live.A);
+  await instance.restoreOriginal();
+  await compare();
+  console.log(
+    instance.profile.domain,
+    'OK Original → Brücke → RC → Brücke → Original, Startblockade, Bestandsklasse, Ergebnisfrist und Profil',
+  );
+}
+
 async function runtimeTrial(instance) {
   instance.operate({ operation: 'deactivate', expectedActiveVersion: 1 });
   const gate = (
@@ -1182,6 +1264,11 @@ await withPublishers(async (a, b) => {
   if (process.argv.includes('--outage')) {
     assert.ok(b.balanced);
     await outage(await prepare(b));
+    return;
+  }
+  if (process.argv.includes('--first-release')) {
+    await firstTrial(a);
+    await firstTrial(b);
     return;
   }
   if (process.argv.includes('--runtime')) {

@@ -68,6 +68,7 @@ const observation = z.strictObject({
   armSessionsUnchanged: z.literal(true),
 });
 const candidate = z.strictObject({
+  profile: positive,
   reviewed: z.string().regex(/^[a-f0-9]{40}$/),
   head: z.string().regex(/^[a-f0-9]{40}$/),
   run: positive,
@@ -128,7 +129,10 @@ export function evaluateRelease(data) {
     rc.head === rc.reviewed &&
     updated.commit === rc.reviewed &&
     updated.run === rc.run &&
+    rc.attempt === 1 &&
     updated.attempt === rc.attempt &&
+    updated.profile === rc.profile &&
+    updated.profile !== amd64.profile &&
     updated.running === rc.amd64 &&
     rc.arm64 !== rc.amd64 &&
     rc.arm64 !== amd64.running &&

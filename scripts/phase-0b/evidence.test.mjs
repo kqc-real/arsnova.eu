@@ -84,10 +84,11 @@ function example() {
     amd64: release('amd64', 'b'),
     armSessionsUnchanged: true,
   };
-  const update = { ...initial, amd64: release('amd64', 'c', 2) };
+  const update = { ...initial, amd64: { ...release('amd64', 'c', 2), profile: 2 } };
   return {
     initial,
     candidate: {
+      profile: 2,
       reviewed: update.amd64.commit,
       head: update.amd64.commit,
       run: 2,
@@ -187,6 +188,34 @@ test('Stufe 2 vergleicht architektureigene Referenzen und erkennt Drift zwischen
     assert.throws(() => evaluateRelease(sample));
   }
 });
+test('RC braucht Versuch 1 und eine eigene, freigegebene Profilrevision', () => {
+  for (const start of [1, null]) {
+    const sample = example();
+    for (const state of [sample.initial, sample.final]) {
+      state.amd64.profile = start;
+      state.arm64.attempt = state.amd64.attempt = 3;
+    }
+    sample.duringUpdate.arm64.attempt = sample.duringRollback.arm64.attempt = 3;
+    assert.equal(evaluateRelease(sample).passed, true);
+    const retry = structuredClone(sample);
+    retry.candidate.attempt =
+      retry.duringUpdate.amd64.attempt =
+      retry.duringRollback.amd64.attempt =
+        2;
+    assert.equal(evaluateRelease(retry).passed, false);
+    const wrong = structuredClone(sample);
+    wrong.duringUpdate.amd64.profile = wrong.duringRollback.amd64.profile = 3;
+    assert.equal(evaluateRelease(wrong).passed, false);
+    if (start !== null) {
+      sample.candidate.profile =
+        sample.duringUpdate.amd64.profile =
+        sample.duringRollback.amd64.profile =
+          start;
+      assert.equal(evaluateRelease(sample).passed, false);
+    }
+  }
+});
+
 test('Stufe 2 lehnt einen Ausgangsdigest als Kandidaten der jeweils anderen Architektur ab', () => {
   for (const [candidate, other] of [
     ['arm64', 'amd64'],

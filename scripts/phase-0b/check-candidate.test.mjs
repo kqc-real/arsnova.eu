@@ -14,7 +14,7 @@ import {
 } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { spawnSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { verifyCandidate, verifyTarget } from './check-candidate.mjs';
 
 const env = {
@@ -296,7 +296,12 @@ esac
   );
   run('rollback', { ...rollback, AMD64_PLAN_PATH: changed, DEPLOY_IMAGE: image('c') }, 1);
 });
-test('manueller AMD64-Job prüft lokalen Zustand unter Sperre, wechselt und kehrt ohne API zum leeren Profil zurück', (t) => {
+function exerciseJob(t, { first = false, base = null, fail }) {
+  const legacySha = '5751a4a4acbae158e14b08d97c9c10a13ae8abfe';
+  if (first && spawnSync('git', ['cat-file', '-e', legacySha + '^{commit}']).status !== 0) {
+    t.skip('Historischer Commit im flachen CI-Checkout nicht enthalten');
+    return;
+  }
   const dir = mkdtempSync(fileURLToPath(new URL('./.candidate-test-', import.meta.url)));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   const root = join(dir, 'target');
@@ -317,6 +322,7 @@ test('manueller AMD64-Job prüft lokalen Zustand unter Sperre, wechselt und kehr
     'deploy/lib-arch.sh',
     'deploy/lib-image-ref.sh',
     'phase-0b/pilot-profile.mjs',
+    'phase-0b/pilot-guard.mjs',
     'phase-0b/check-candidate.mjs',
   ])
     copyFileSync(new URL('../' + file, import.meta.url), join(trusted, file));
@@ -326,8 +332,10 @@ test('manueller AMD64-Job prüft lokalen Zustand unter Sperre, wechselt und kehr
     DEPLOY_IMAGE: image('a'),
     DEPLOY_SPACY_IMAGE: image('c'),
     DEPLOY_ENCODER_IMAGE: image('d'),
-    DEPLOY_PROFILE: 'none',
+    DEPLOY_PROFILE: base === null ? 'none' : String(base),
   };
+  const legacy = { ...initial, DEPLOY_IMAGE: image('3'), DEPLOY_SHA: legacySha };
+  const baseProfile = base === null ? null : { version: base, domain: 'arsnova.click' };
   const desired = {
     DEPLOY_SHA: env.REVIEWED_SHA,
     DEPLOY_IMAGE: image('b'),
@@ -343,9 +351,9 @@ test('manueller AMD64-Job prüft lokalen Zustand unter Sperre, wechselt und kehr
     branding: { name: 'Beispiel (Test)' },
     features: { editorialAccess: true },
   };
-  writeFileSync(profile, JSON.stringify({ initial: null, candidate }));
+  writeFileSync(profile, JSON.stringify({ initial: baseProfile, candidate }));
   const version = join(root, 'version');
-  writeFileSync(version, 'null');
+  writeFileSync(version, JSON.stringify(base));
   writeFileSync(
     state,
     ['IMAGE', 'SHA', 'SPACY_IMAGE', 'ENCODER_IMAGE']
@@ -353,6 +361,34 @@ test('manueller AMD64-Job prüft lokalen Zustand unter Sperre, wechselt und kehr
       .join('\n') + '\n',
   );
   const original = readFileSync(state, 'utf8');
+  const legacyState = original
+    .replace(initial.DEPLOY_IMAGE, legacy.DEPLOY_IMAGE)
+    .replace(initial.DEPLOY_SHA, legacySha);
+  const baseline = join(dir, 'baseline');
+  const obs = (arch, digest) => ({
+    arch,
+    commit: legacySha,
+    run: 35,
+    attempt: 2,
+    domain: arch === 'arm64' ? 'arsnova.eu' : 'arsnova.click',
+    expected: digest,
+    running: digest,
+    profile: arch === 'arm64' ? null : base,
+  });
+  const snapshot = {
+    armSessionsUnchanged: true,
+    arm64: obs('arm64', image('8')),
+    amd64: obs('amd64', legacy.DEPLOY_IMAGE),
+  };
+  writeFileSync(baseline, JSON.stringify(snapshot));
+  if (first) {
+    writeFileSync(state, legacyState);
+    for (const file of ['scripts/deploy.sh', 'scripts/videos.py']) {
+      const source = execFileSync('git', ['show', legacySha + ':' + file], { encoding: 'utf8' });
+      assert.doesNotMatch(source, /ARSNOVA_PILOT_OFFLINE/);
+      writeFileSync(join(root, file + '.old'), source);
+    }
+  }
   const log = join(root, 'calls');
   const stub = (name, body) =>
     writeFileSync(join(bin, name), '#!/bin/bash\nset -eu\n' + body + '\n', { mode: 0o700 });
@@ -376,7 +412,9 @@ esac`,
 case "$1" in
   rev-parse) sed -n 's/^SHA=//p' .deploy-state/current.state ;;
   checkout|update-ref) echo "$1" >>calls ;;
-  grep|cat-file|diff) ;;
+  grep)
+    if [[ "$4" == ${legacySha} ]]; then grep -q "$3" "$6.old"; else grep -q "$3" "$SOURCES/$6"; fi ;;
+  cat-file|diff) ;;
   *) exit 1 ;;
 esac`,
   );
@@ -395,12 +433,17 @@ case "$1" in
     esac
     echo "true $IMAGE local" ;;
   exec)
-    if [[ "$*" == *publisherOperator.js* ]];then
+    if [[ "$*" == *pilotGuard* ]]; then
+      [[ "\${STARTS:-}" != open && "\${ACTIVE_RUNS:-}" != yes ]] || exit 1
+      echo locked
+    elif [[ "$*" == *publisherOperator.js* ]];then
+      [[ "$SHA" != ${legacySha} ]] || exit 1
       node -e '
       const fs=require("fs"),req=JSON.parse(fs.readFileSync(0)),version=JSON.parse(fs.readFileSync("version"));
       if(["activate","deactivate"].includes(req.operation)){
-        if(req.expectedActiveVersion!==version)process.exit(1);
+        if(req.expectedActiveVersion!==version||process.env.PILOT_FAILURE==="before")process.exit(1);
         fs.writeFileSync("version",JSON.stringify(req.profile?.version??null));
+        if(process.env.PILOT_FAILURE==="after")process.exit(1);
       }
       console.log(JSON.stringify({version:JSON.parse(fs.readFileSync("version")),activeVersion:version,proposedVersion:req.profile?.version}))'
     fi ;;
@@ -419,7 +462,7 @@ case "$1" in mode) echo triple ;; check) ;; *) echo "$1" >>calls ;; esac`,
 read -r owner < .arsnova-prod-operation.lock/release-pid
 [[ "$owner" == "$PPID" && "$ARSNOVA_PILOT_OFFLINE" == true ]]
 echo "deploy $*" >>calls
-cp .deploy-state/current.state .deploy-state/previous.state
+if [[ "\${1:-}" != --rollback ]];then cp .deploy-state/current.state .deploy-state/previous.state;fi
 printf 'IMAGE=%s\\nSHA=%s\\nSPACY_IMAGE=%s\\nENCODER_IMAGE=%s\\n' "$DEPLOY_IMAGE" "$DEPLOY_SHA" "$DEPLOY_SPACY_IMAGE" "$DEPLOY_ENCODER_IMAGE" > .deploy-state/current.state`,
   );
   const exec = (action, extra = {}) =>
@@ -439,7 +482,17 @@ printf 'IMAGE=%s\\nSHA=%s\\nSPACY_IMAGE=%s\\nENCODER_IMAGE=%s\\n' "$DEPLOY_IMAGE
         AMD64_PLAN_PATH: join(dir, 'plan'),
         ROLLBACK_COMPATIBLE: 'true',
         APPROVED_AMD64_IMAGE: desired.DEPLOY_IMAGE,
-        ...(action === 'rollback' ? initial : desired),
+        SOURCES: fileURLToPath(new URL('../../', import.meta.url)),
+        AMD64_BASELINE_PATH: baseline,
+        BRIDGE_IMAGE: initial.DEPLOY_IMAGE,
+        BRIDGE_SHA: initial.DEPLOY_SHA,
+        BRIDGE_SPACY_IMAGE: initial.DEPLOY_SPACY_IMAGE,
+        BRIDGE_ENCODER_IMAGE: initial.DEPLOY_ENCODER_IMAGE,
+        ...(action === 'restore'
+          ? legacy
+          : ['bridge', 'rollback', 'rollback-images'].includes(action)
+            ? initial
+            : desired),
         ...extra,
       },
     });
@@ -452,11 +505,27 @@ printf 'IMAGE=%s\\nSHA=%s\\nSPACY_IMAGE=%s\\nENCODER_IMAGE=%s\\n' "$DEPLOY_IMAGE
   ])
     assert.equal(exec('prepare', extra).status, 2);
   assert.equal(existsSync(log), false);
-  const prep = exec('prepare');
+  if (first) {
+    assert.notEqual(exec('prepare').status, 0);
+    assert.equal(readFileSync(state, 'utf8'), legacyState);
+    assert.equal(existsSync(log), false);
+    writeFileSync(baseline, JSON.stringify({ ...snapshot, arm64: { ...snapshot.arm64, run: 99 } }));
+    assert.notEqual(exec('prepare-first').status, 0);
+    writeFileSync(baseline, JSON.stringify(snapshot));
+  }
+  const prep = exec(first ? 'prepare-first' : 'prepare');
   assert.equal(prep.status, 0, prep.stderr);
   const pin = { APPROVED_PLAN_SHA256: prep.stdout.trim() };
   assert.match(pin.APPROVED_PLAN_SHA256, /^[a-f0-9]{64}$/);
-  assert.equal(readFileSync(log, 'utf8').match(/^pin$/gm).length, 6);
+  assert.equal(readFileSync(log, 'utf8').match(/^pin$/gm).length, first ? 9 : 6);
+  if (first) {
+    assert.notEqual(exec('update', pin).status, 0);
+    assert.notEqual(exec('bridge', { ...pin, DEPLOY_IMAGE: image('7') }).status, 0);
+    const bridge = exec('bridge', pin);
+    assert.equal(bridge.status, 0, bridge.stderr);
+    assert.equal(readFileSync(state, 'utf8'), original);
+    writeFileSync(log, '');
+  }
   assert.notEqual(exec('update', { ...pin, DEPLOY_ENCODER_IMAGE: image('7') }).status, 0);
   writeFileSync(
     profile,
@@ -468,16 +537,60 @@ printf 'IMAGE=%s\\nSHA=%s\\nSPACY_IMAGE=%s\\nENCODER_IMAGE=%s\\n' "$DEPLOY_IMAGE
   assert.notEqual(exec('update', pin).status, 0);
   assert.equal(readFileSync(state, 'utf8'), original);
   assert.doesNotMatch(readFileSync(log, 'utf8'), /drain|deploy/);
-  writeFileSync(profile, JSON.stringify({ initial: null, candidate }));
-  const update = exec('update', pin);
-  assert.equal(update.status, 0, update.stderr);
-  assert.equal(readFileSync(version, 'utf8'), '9');
+  writeFileSync(profile, JSON.stringify({ initial: baseProfile, candidate }));
+  const fault = fail ? { PILOT_FAILURE: fail } : {};
+  const update = exec('update', { ...pin, ...fault });
+  const recovery = fail === 'before' ? 'rollback-images' : 'rollback';
+  assert.equal(update.status, fail ? 1 : 0, update.stderr);
+  if (fail) assert.ok(update.stderr.includes(recovery + ' benötigt eine getrennte Freigabe.'));
+  const active = fail === 'before' ? JSON.stringify(baseProfile?.version ?? null) : '9';
+  assert.equal(readFileSync(version, 'utf8'), active);
   assert.match(readFileSync(state, 'utf8'), new RegExp(desired.DEPLOY_IMAGE));
   writeFileSync(log, '');
   stub('gh', 'echo api >>calls; exit 1');
-  const rollback = exec('rollback', pin);
+  const current = readFileSync(state, 'utf8');
+  const previous = join(root, '.deploy-state/previous.state');
+  const backed = readFileSync(previous, 'utf8');
+  writeFileSync(state, current.replace(desired.DEPLOY_IMAGE, image('7')));
+  assert.notEqual(exec(recovery, pin).status, 0);
+  writeFileSync(state, current);
+  writeFileSync(previous, backed.replace(initial.DEPLOY_IMAGE, image('7')));
+  assert.notEqual(exec(recovery, pin).status, 0);
+  writeFileSync(previous, backed);
+  writeFileSync(version, '17');
+  assert.notEqual(exec(recovery, pin).status, 0);
+  writeFileSync(version, active);
+  assert.notEqual(exec(recovery === 'rollback' ? 'rollback-images' : 'rollback', pin).status, 0);
+  assert.notEqual(exec(recovery, { ...pin, STARTS: 'open' }).status, 0);
+  assert.equal(readFileSync(log, 'utf8'), '');
+  const rollback = exec(recovery, pin);
   assert.equal(rollback.status, 0, rollback.stderr);
   assert.equal(readFileSync(state, 'utf8'), original);
-  assert.equal(readFileSync(version, 'utf8'), 'null');
+  assert.equal(readFileSync(version, 'utf8'), JSON.stringify(baseProfile?.version ?? null));
   assert.equal(readFileSync(log, 'utf8'), 'drain\ndeploy --rollback\nenable-third\n');
-});
+  if (first) {
+    writeFileSync(log, '');
+    assert.notEqual(exec('restore', { ...pin, ACTIVE_RUNS: 'yes' }).status, 0);
+    assert.equal(readFileSync(log, 'utf8'), '');
+    const restored = exec('restore', pin);
+    assert.equal(restored.status, 0, restored.stderr);
+    assert.equal(readFileSync(state, 'utf8'), legacyState);
+    assert.equal(readFileSync(version, 'utf8'), JSON.stringify(baseProfile?.version ?? null));
+    assert.equal(readFileSync(log, 'utf8'), 'drain\ndeploy --rollback\nenable-third\n');
+  }
+}
+test('manueller AMD64-Job prüft lokalen Zustand unter Sperre und kehrt ohne API zum leeren Profil zurück', (t) =>
+  exerciseJob(t, {}));
+for (const base of [1, null])
+  for (const fail of ['before', 'after']) {
+    test(
+      'Profil ' +
+        (base ?? 'fehlt') +
+        ' · ' +
+        (fail === 'before' ? 'Ablehnung vor dem Schreiben' : 'Antwortverlust nach dem Schreiben') +
+        ' erlaubt nur den bestätigten Rückweg',
+      (t) => exerciseJob(t, { base, fail }),
+    );
+  }
+test('Erstwechsel prüft die Originalskripte 5751a4a4, Brücke und vollständigen lokalen Rückweg', (t) =>
+  exerciseJob(t, { base: 1, first: true }));
