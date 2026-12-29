@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { setTimeout as delay } from 'node:timers/promises';
 import { quizRunCsvRows, PublisherWorkspaceExportSchema } from '@arsnova/shared-types';
@@ -93,9 +94,9 @@ async function prepare(instance) {
       ...(['HOLD', 'RELEASE_HOLD'].includes(action) ? { quizRunId: r.quizRunId } : {}),
       ...(action === 'HOLD' ? { holdDays: 2 } : {}),
     });
-  const start = async (index = 0) => {
+  const start = async (index = 0, options = {}) => {
     const view = await book.preview();
-    return book.start(request(view, { selection: [view.questions[index].id] }), b);
+    return book.start(request(view, { selection: [view.questions[index].id], ...options }), b);
   };
   const host = (room, i = 0) => classroom(instance.apps[i], room.hostToken, null, gate);
   return {
@@ -225,9 +226,12 @@ async function cacheControl({ instance, gate, host, remove }) {
   );
 }
 
-async function play(ctx, { text, hold = false, active = false, auto = false } = {}) {
+async function play(
+  ctx,
+  { text, hold = false, active = false, auto = false, hideParticipantVotes = false } = {},
+) {
   const { start, host, protect, instance } = ctx;
-  const A = await start(text ? 2 : 0);
+  const A = await start(text ? 2 : 0, hideParticipantVotes ? { hideParticipantVotes: true } : {});
   const h = host(A),
     other = host(A, 1);
   await openQa(h, A.code);
@@ -279,6 +283,20 @@ async function play(ctx, { text, hold = false, active = false, auto = false } = 
     assert.deepEqual(cacheCalls(), before, 'Verlagslauf darf den Redis-Adapter nicht aufrufen');
     instance.assertEmptyResultCache(A.sessionId);
     await h.session.setFreetextWordCloudProjection.mutate({ ...ref(A), projection });
+    if (hideParticipantVotes) {
+      for (const app of instance.apps) {
+        for (const token of [null, 'invalid']) {
+          const view = await classroom(app, token).session.getFreetextWordCloudProjection.query(
+            ref(A),
+          );
+          assert.equal(view.projection, null);
+        }
+      }
+      const revealed = await p.session.getCurrentQuestionForStudent.query(member(A, person));
+      assert.ok(revealed.id);
+      assert.equal('freeTextResponses' in revealed, false);
+      assert.equal('totalVotes' in revealed, false);
+    }
     assert.deepEqual(
       (await other.session.getFreetextWordCloudProjection.query(ref(A))).projection,
       projection,
@@ -691,7 +709,7 @@ async function rounds({ instance, host, start }, second) {
 
 async function words(ctx) {
   const { host, instance, book, profile, protect } = ctx;
-  const data = await play(ctx, { text: 'Palme' });
+  const data = await play(ctx, { text: 'Palme', hideParticipantVotes: true });
   const { A } = data;
   const deadline = Date.parse(record(instance, A).end + 'Z') + 86400000;
   const report = await host(A).session.getExportData.query(ref(A));
@@ -965,6 +983,33 @@ async function outage(ctx) {
   clock(instance, normal.A, '23 hours 59 minutes 59.999 seconds');
   instance.apps[0].stop();
   const standby = instance.apps[1];
+  if (instance.balanced) {
+    assert.ok(instance.worker);
+    const report = await pdf(host(normal.A, 1), normal.A);
+    assert.ok(report.length > 0);
+    instance.worker.stop();
+    await reject(
+      host(normal.A, 1).session.getSessionExportPdf.query(ref(normal.A)),
+      'INTERNAL_SERVER_ERROR',
+    );
+    assert.equal((await read(normal.A)).participantCount, 1);
+    await instance.worker.restart();
+    assert.equal(await pdf(host(normal.A, 1), normal.A), report);
+    console.log(
+      'OK App 2 ohne App 1: separater PDF-Worker, Ausfall ohne lokalen Ersatz, Wiederanlauf',
+    );
+  }
+  const monitor = readFileSync(new URL('./retention-status.sql', import.meta.url), 'utf8');
+  // Rückstand in einer privaten Transaktion simulieren. Der Scheduler sieht den Zeitsprung nie.
+  const overdue = JSON.parse(
+    instance.sql(`BEGIN;
+    CREATE OR REPLACE FUNCTION arsnova_result_now() RETURNS timestamp LANGUAGE SQL VOLATILE AS $$
+      SELECT timestamp '${query(automaticHeld.A, '"endedAt"', instance)}' + interval '25 hours 10 minutes' $$;
+    ${monitor}
+    ROLLBACK;`),
+  );
+  assert.ok(overdue.late >= 2 && overdue.held >= 2 && overdue.pending >= 2);
+  assert.equal(overdue.invalid, 0);
   const cycles = standby.cleanupCycles();
   // Unabhängiger Beleg direkt aus der Löschtransaktion, nur im Wegwerfcluster.
   instance.sql(`CREATE TABLE lab_removals (run text PRIMARY KEY, worker text, elapsed interval);
@@ -1033,6 +1078,10 @@ async function outage(ctx) {
     'OK regulärer Minutentakt, App 2 hat beide Löschungen vor 25 h verbucht, beide Holds erhalten',
   );
   clock(instance, automaticHeld.A, '25 hours 1 minute');
+  const observed = JSON.parse(instance.sql(monitor));
+  assert.ok(observed.held >= 2);
+  assert.equal(observed.pending + observed.late + observed.projections + observed.invalid, 0);
+  console.log('OK Fristüberwachung erkennt simulierten Rückstand und trennt Holds');
   instance.assertEmptyResultCache(normal.A.sessionId);
   assert.equal(record(instance, automatic.A).end, end);
   for (const data of [normal, automatic]) absent(instance, data.A);
@@ -1060,6 +1109,11 @@ async function outage(ctx) {
   );
 }
 await withPublishers(async (a, b) => {
+  if (process.argv.includes('--outage')) {
+    assert.ok(b.balanced);
+    await outage(await prepare(b));
+    return;
+  }
   const first = await prepare(a);
   const second = await prepare(b);
   await templates(first);

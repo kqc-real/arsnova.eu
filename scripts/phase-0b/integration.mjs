@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
+import { createHostWsTrpc } from '../load/lib/trpc-runtime.mjs';
 import { withPublishers } from './publishers.mjs';
 import { publishClassroom, classroom, request } from './classroom.mjs';
 import {
@@ -108,9 +109,11 @@ async function revisions(instance, book) {
   return { first, fresh, outsider, foreign, lookup, user };
 }
 
-async function startQuestion(instance, book, index = 0) {
+async function startQuestion(instance, book, index = 0, options = {}) {
   const view = await book.preview();
-  const room = await book.start(request(view, { selection: [view.questions[index].id] }));
+  const room = await book.start(
+    request(view, { selection: [view.questions[index].id], ...options }),
+  );
   const host = classroom(instance.apps[0], room.hostToken);
   await openQa(host, room.code);
   await next(host, room);
@@ -138,29 +141,138 @@ async function cast(instance, room, number, confidence = false) {
   });
   return person;
 }
+const noCounts =
+  /"(?:totalVotes|participantCount|runParticipantCount|voteCount|correctVoterCount|incorrectVoterCount|confidenceResult|highConfidenceWrongCount|priorityQuestionCount|responseCount|roundComparison|totalResponses|overallDistribution|wouldRepeatYes|wouldRepeatNo)"\s*:/;
+
+async function projectionStream(app, room) {
+  const host = createHostWsTrpc(app.ws, room.hostToken, room.code);
+  const subs = [];
+  try {
+    const read = (path) =>
+      new Promise((resolve, reject) => {
+        subs.push(
+          path.subscribe({ ...ref(room), presenter: true }, { onData: resolve, onError: reject }),
+        );
+      });
+    const [question, progress] = await Promise.race([
+      Promise.all([
+        read(host.trpc.session.onCurrentQuestionForHostChanged),
+        read(host.trpc.session.onHostVoteProgressChanged),
+      ]),
+      new Promise((_, reject) =>
+        setTimeout(() => reject(new Error('Beamer-Abo ohne Antwort')), 12000).unref(),
+      ),
+    ]);
+    assert.ok(question.votesHidden);
+    assert.doesNotMatch(JSON.stringify(question), noCounts);
+    assert.equal(progress, null);
+  } finally {
+    for (const sub of subs) sub.unsubscribe();
+    await host.wsClient.close();
+  }
+}
+
+async function visibility(instance, book, hidePresenterVotes, hideParticipantVotes) {
+  const room = await startQuestion(instance, book, 0, {
+    ...(hidePresenterVotes && { hidePresenterVotes: true }),
+    ...(hideParticipantVotes && { hideParticipantVotes: true }),
+  });
+  const one = instance.apps[0];
+  const host = classroom(one, room.hostToken);
+  const screen = { ...ref(room), presenter: true };
+  const participants = [];
+  for (let i = 0; i < 5; i++) {
+    if (i === 0 || i === 1) {
+      const progress = await host.session.getHostVoteProgress.query(screen);
+      if (hidePresenterVotes) assert.equal(progress, null);
+      else assert.equal(progress.totalVotes, i);
+    }
+    participants.push(await cast(instance, room, i, true));
+  }
+  const sample = participants[0];
+  if (hidePresenterVotes) await projectionStream(one, room);
+  for (const app of instance.apps) {
+    const player = classroom(app, null, sample.rejoinToken);
+    const question = await player.session.getCurrentQuestionForStudent.query(member(room, sample));
+    assert.ok(question.id);
+    assert.equal('totalVotes' in question, !hideParticipantVotes);
+    assert.doesNotMatch(JSON.stringify(question), /isCorrect/);
+    if (hideParticipantVotes) assert.doesNotMatch(JSON.stringify(question), noCounts);
+  }
+  await host.session.revealResults.mutate(ref(room));
+  for (const app of instance.apps) {
+    const control = classroom(app, room.hostToken);
+    const player = classroom(app, null, sample.rejoinToken);
+    const question = await player.session.getCurrentQuestionForStudent.query(member(room, sample));
+    const beamer = await control.session.getCurrentQuestionForHost.query(screen);
+    assert.doesNotMatch(
+      JSON.stringify(question),
+      /confidenceResult|highConfidenceWrongCount|priorityQuestionCount/,
+    );
+    const full = await control.session.getCurrentQuestionForHost.query(ref(room));
+    assert.equal(full.totalVotes, 5);
+    for (const [data, options, hidden] of [
+      [question, question.answers, hideParticipantVotes],
+      [beamer, beamer.voteDistribution, hidePresenterVotes],
+    ]) {
+      assert.deepEqual(options.map((x) => x.votePercentage).sort(), [20, 80]);
+      if (hidden) assert.doesNotMatch(JSON.stringify(data), noCounts);
+      else assert.deepEqual(options.map((x) => x.voteCount).sort(), [1, 4]);
+    }
+  }
+  if (hidePresenterVotes) await projectionStream(instance.apps[1], room);
+  await finish(host, room);
+  const feedback = host.session.getSessionFeedbackSummary;
+  const empty = await feedback.query(ref(room));
+  assert.equal(empty.overallAverage, hideParticipantVotes ? null : 0);
+  await classroom(one, null, sample.rejoinToken).session.submitSessionFeedback.mutate({
+    ...member(room, sample),
+    overallRating: 4,
+  });
+  for (const app of instance.apps) {
+    const visitor = classroom(app).session;
+    const summary = await visitor.getSessionFeedbackSummary.query(ref(room));
+    assert.equal(summary.overallAverage, 4);
+    if (hideParticipantVotes) {
+      assert.doesNotMatch(JSON.stringify(summary), noCounts);
+      assert.deepEqual(summary.overallPercentages, { 4: 100 });
+    } else assert.equal(summary.totalResponses, 1);
+    await reject(
+      visitor.getSessionFeedbackSummary.query({ ...ref(room), hostView: true }),
+      'UNAUTHORIZED',
+    );
+    assert.equal(
+      (
+        await classroom(app, room.hostToken).session.getSessionFeedbackSummary.query({
+          ...ref(room),
+          hostView: true,
+        })
+      ).totalResponses,
+      1,
+    );
+  }
+  console.log(
+    'OK T17 T33 T55 verborgen auf Beamer / Teilnahme',
+    hidePresenterVotes,
+    hideParticipantVotes,
+  );
+  return room;
+}
+
 async function group(instance, book) {
   const document = structuredClone(book.draft.document);
   document.quiz.questions[0].confidenceEnabled = true;
+  document.quiz.enableSessionFeedback = true;
   await book.admin.saveQuiz.mutate({ ...book.target, expectedRevision: 2, document });
   await book.publish();
-  const a = await startQuestion(instance, book);
-  const participants = [];
-  for (let i = 0; i < 5; i++) participants.push(await cast(instance, a, i, true));
+  await visibility(instance, book, false, false);
+  await visibility(instance, book, false, true);
+  await visibility(instance, book, true, false);
+  const a = await visibility(instance, book, true, true);
   const [one, two] = instance.apps;
   const gate = (await classroom(one).instance.unlockCreates.mutate({ secret: instance.gate }))
     .token;
   const host = classroom(two, a.hostToken, null, gate);
-  await host.session.revealResults.mutate(ref(a));
-  const sample = participants[0];
-  for (const app of instance.apps) {
-    const student = classroom(app, null, sample.rejoinToken);
-    const payload = await student.session.getCurrentQuestionForStudent.query(member(a, sample));
-    assert.doesNotMatch(
-      JSON.stringify(payload),
-      /confidenceResult|highConfidenceWrongCount|priorityQuestionCount/,
-    );
-  }
-  await finish(host, a);
   const check = async (expired = false) => {
     for (const app of instance.apps) {
       for (const token of [null, 'invalid']) {

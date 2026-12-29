@@ -64,6 +64,8 @@ export class PublisherBookComponent {
   readonly message = signal('');
   readonly secret = signal('');
   readonly timer = signal<number | null | undefined>(undefined);
+  readonly showPresenterVotes = signal(true);
+  readonly showParticipantVotes = signal(true);
   readonly preset = signal<'SERIOUS' | 'PLAYFUL' | undefined>(undefined);
   readonly order = signal<string[]>([]);
   readonly selected = signal<string[]>([]);
@@ -125,6 +127,8 @@ export class PublisherBookComponent {
     this.selected.set([]);
     this.timer.set(undefined);
     this.preset.set(undefined);
+    this.showParticipantVotes.set(true);
+    this.showPresenterVotes.set(true);
   }
   private begin() {
     this.operation?.abort();
@@ -211,6 +215,8 @@ export class PublisherBookComponent {
       this.selected.set(options.selection);
       this.timer.set(options.timer);
       this.preset.set(options.preset);
+      this.showPresenterVotes.set(!options.hidePresenterVotes);
+      this.showParticipantVotes.set(!options.hideParticipantVotes);
       if (this.order().some((id) => !ids.includes(id)))
         messages.push($localize`:@@lesson.removed:Entfallene Fragen wurden entfernt.`);
       if (old.objectives && JSON.stringify(old.objectives) !== JSON.stringify(preview.objectives))
@@ -220,7 +226,10 @@ export class PublisherBookComponent {
       const retained = options.selection.filter((id) => ids.includes(id));
       const prior = old.adjustments ?? {
         timer: options.timer !== undefined,
-        presentation: options.preset !== undefined,
+        presentation:
+          options.preset !== undefined ||
+          !!options.hidePresenterVotes ||
+          !!options.hideParticipantVotes,
         selection: retained.length !== ids.length,
         order: retained.some((id, i) => i > 0 && ids.indexOf(id) < ids.indexOf(retained[i - 1]!)),
       };
@@ -246,7 +255,11 @@ export class PublisherBookComponent {
       old && rights.selection ? this.selected().filter((id) => ids.includes(id)) : ids,
     );
     if (!rights.timer) this.timer.set(undefined);
-    if (!rights.presentation) this.preset.set(undefined);
+    if (!rights.presentation) {
+      this.preset.set(undefined);
+      this.showParticipantVotes.set(true);
+      this.showPresenterVotes.set(true);
+    }
     this.previous = undefined;
     this.preview.set(preview);
     this.status.set('ready');
@@ -299,7 +312,13 @@ export class PublisherBookComponent {
       request = {
         ...preview.attempt,
         timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC',
-        options: { selection: this.selection(), timer: this.timer(), preset: this.preset() },
+        options: {
+          selection: this.selection(),
+          timer: this.timer(),
+          preset: this.preset(),
+          ...(!this.showPresenterVotes() && { hidePresenterVotes: true as const }),
+          ...(!this.showParticipantVotes() && { hideParticipantVotes: true as const }),
+        },
       };
       // Erst versenden, wenn genau dieser Versuch im Tab wiederholbar ist.
       try {

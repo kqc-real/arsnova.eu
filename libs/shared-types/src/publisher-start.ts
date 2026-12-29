@@ -46,6 +46,8 @@ export const PublisherOptionsSchema = z.strictObject({
   selection,
   timer: timer.optional(),
   preset: QuizPresetEnum.optional(),
+  hidePresenterVotes: z.literal(true).optional(),
+  hideParticipantVotes: z.literal(true).optional(),
 });
 export const PublisherStartInputSchema = attempt
   .extend({

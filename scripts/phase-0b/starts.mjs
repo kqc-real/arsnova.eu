@@ -17,7 +17,11 @@ import {
 async function verifyPresentation(book, secret, one, two, gate, allowed) {
   // Das Verlagsrecht des gestarteten Laufs bleibt auch bei späterer Lockerung maßgeblich.
   await book.configure(undefined, { ...all, timer: false, presentation: false });
-  const locked = await book.start(request(await book.preview(secret)));
+  const restricted = await book.preview(secret);
+  for (const key of ['hidePresenterVotes', 'hideParticipantVotes']) {
+    await reject(book.start(request(restricted, { [key]: true })), 'BAD_REQUEST');
+  }
+  const locked = await book.start(request(restricted));
   const { code } = locked;
   await book.configure(undefined, { ...all, timer: false });
   const host = classroom(one, locked.hostToken, undefined, gate);

@@ -1145,9 +1145,9 @@ export class SessionVoteComponent implements OnInit, OnDestroy {
   readonly feedbackSubmitted = signal(false);
   readonly feedbackSubmitting = signal(false);
   readonly feedbackSummary = signal<{
-    totalResponses: number;
+    totalResponses?: number;
     overallAverage: number;
-    overallDistribution: Record<string, number>;
+    overallDistribution?: Record<string, number>;
   } | null>(null);
   private readonly markdownCache = new Map<string, SafeHtml>();
   private feedbackStateLoaded = '';
@@ -7812,8 +7812,12 @@ export class SessionVoteComponent implements OnInit, OnDestroy {
         anonymousClientId: getAnonymousClientId(),
       });
       if (requestedIdentity !== this.resultIdentity() || this.destroyRef.destroyed) return;
-      if (summary.totalResponses > 0) {
-        this.feedbackSummary.set(summary);
+      if ('votesHidden' in summary) {
+        this.feedbackSummary.set(
+          summary.overallAverage === null ? null : { overallAverage: summary.overallAverage },
+        );
+      } else {
+        this.feedbackSummary.set(summary.totalResponses > 0 ? summary : null);
       }
     } catch {
       /* noop */

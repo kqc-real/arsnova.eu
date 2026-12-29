@@ -318,6 +318,18 @@
         <source>Präsentation</source>
         <target>Presentazione</target>
       </trans-unit>
+      <trans-unit id="lesson.presenterVotes" datatype="html">
+        <source>Stimmenzahl auf der Präsentation</source>
+        <target>Numero di voti nella presentazione</target>
+      </trans-unit>
+      <trans-unit id="lesson.participantVotes" datatype="html">
+        <source>Stimmenzahl bei Teilnehmenden</source>
+        <target>Numero di voti sui dispositivi dei partecipanti</target>
+      </trans-unit>
+      <trans-unit id="lesson.voteHint" datatype="html">
+        <source>Auch Prozentwerte können die Gruppengröße erkennen lassen. Die Lehrkraft sieht alle Stimmenzahlen.</source>
+        <target>Anche le percentuali possono rivelare le dimensioni del gruppo. Il docente vede tutti i conteggi.</target>
+      </trans-unit>
       <trans-unit id="lesson.serious" datatype="html">
         <source>Seriös</source>
         <target>Serio</target>

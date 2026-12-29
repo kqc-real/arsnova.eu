@@ -6,6 +6,12 @@ import {
   deniedRun,
   runFeedback,
 } from '../lib/quizRunResults';
+import {
+  hidesVotes,
+  relativeAnswers,
+  relativeFeedback,
+  relativeProjection,
+} from '../lib/voteVisibility';
 import { publisherWindow, reportIdentity, assertPublisherWindow } from '../lib/publisherResults';
 import { verifyResultDelivery } from '../trpc';
 import { historySelection, historyPage, historyToken, accessible } from '../lib/quizRunHistory';
@@ -48,6 +54,9 @@ import {
   GetCurrentQuestionForStudentInputSchema,
   GetPresenterQuizResultInputSchema,
   GetSessionInfoInputSchema,
+  HostQuestionViewInputSchema,
+  SessionFeedbackViewInputSchema,
+  SessionFeedbackViewSchema,
   PresenterQuizResultSchema,
   PublicSessionCodeLookupInputSchema,
   SessionStatusSubscriptionInputSchema,
@@ -5524,6 +5533,8 @@ function loadHostQuestionSession(code: string) {
       questionProgressComplete: true,
       quiz: {
         select: {
+          origin: true,
+          publisherBinding: true,
           enablePeerInstruction: true,
           questions: {
             orderBy: { order: 'asc' },
@@ -5591,21 +5602,27 @@ function loadHostQuestionSession(code: string) {
 
 async function fetchHostCurrentQuestionEnvelope(
   code: string,
+  presenter = false,
 ): Promise<HostCurrentQuestionEnvelope> {
   const session = await loadHostQuestionSession(code);
   if (session && isSessionEffectivelyFinished(session, new Date())) {
     return { status: 'FINISHED', payload: null };
   }
+  const question = await buildHostCurrentQuestionDto(session);
   return {
     status: session?.status ?? null,
-    payload: await buildHostCurrentQuestionDto(session),
+    payload:
+      presenter && question && hidesVotes(session?.quiz, 'presenter')
+        ? relativeProjection(question)
+        : question,
   };
 }
 
 async function fetchHostCurrentQuestion(
   code: string,
+  presenter = false,
 ): Promise<z.infer<typeof HostCurrentQuestionDTOSchema> | null> {
-  const envelope = await fetchHostCurrentQuestionEnvelope(code);
+  const envelope = await fetchHostCurrentQuestionEnvelope(code, presenter);
   return envelope.payload;
 }
 
@@ -5727,7 +5744,10 @@ async function assertPersonalTimerGate(
   });
 }
 
-async function fetchHostVoteProgress(code: string): Promise<HostVoteProgressDTO | null> {
+async function fetchHostVoteProgress(
+  code: string,
+  presenter = false,
+): Promise<HostVoteProgressDTO | null> {
   const normalizedCode = code.toUpperCase();
   const loadHostVoteProgressSession = () =>
     prisma.session.findUnique({
@@ -5745,6 +5765,8 @@ async function fetchHostVoteProgress(code: string): Promise<HostVoteProgressDTO 
           select: {
             defaultTimer: true,
             timerScaleByDifficulty: true,
+            origin: true,
+            publisherBinding: true,
             enableTimerAccommodation: true,
             enablePeerInstruction: true,
             questions: {
@@ -5821,7 +5843,11 @@ async function fetchHostVoteProgress(code: string): Promise<HostVoteProgressDTO 
     }
   }
 
-  if (!session?.quiz || session.status !== 'ACTIVE') {
+  if (
+    !session?.quiz ||
+    session.status !== 'ACTIVE' ||
+    (presenter && hidesVotes(session.quiz, 'presenter'))
+  ) {
     return null;
   }
   const questionIndex = session.currentQuestion;
@@ -9178,9 +9204,15 @@ const sessionCoreRouter = router({
     .input(GetSessionInfoInputSchema)
     .use(verifyResultDelivery)
     .output(GetFreetextWordCloudProjectionOutputSchema)
-    .query(async ({ input }) => {
+    .query(async ({ input, ctx }) => {
       const code = input.code.toUpperCase();
       const run = await resultForRun(input, { currentOnly: true });
+      if (hidesVotes(run, 'presenter')) return { projection: null };
+      // Der öffentliche Abruf darf die Teilnahmeregel nicht über die Wortwolke umgehen.
+      if (hidesVotes(run, 'participant')) {
+        const token = extractHostTokenFromContext(ctx);
+        if (!token || !(await isHostSessionTokenValid(code, token))) return { projection: null };
+      }
       const session = await prisma.session.findUnique({
         where: { code },
         select: {
@@ -10505,10 +10537,10 @@ const sessionCoreRouter = router({
 
   /** Aktuelle Frage für Host-Ansicht (Story 2.3): Text + Antwortoptionen inkl. isCorrect. */
   getCurrentQuestionForHost: hostProcedure
-    .input(GetSessionInfoInputSchema)
+    .input(HostQuestionViewInputSchema)
     .output(HostCurrentQuestionDTOSchema.nullable())
     .query(async ({ input }) => {
-      const data = await fetchHostCurrentQuestion(input.code);
+      const data = await fetchHostCurrentQuestion(input.code, input.presenter);
       if (input.quizRunId && data) assertRunBinding(data.quizRunId, input.quizRunId);
       return data;
     }),
@@ -10582,9 +10614,15 @@ const sessionCoreRouter = router({
       if (!question) return null;
       // The live projection can hide phrases or themes that a newly generated word cloud
       // would expand into different labels. Historical projections have no saved layout.
-      const wordCloudUnavailable = (visibility?.hiddenLabels.length ?? 0) > 0;
+      const hidden = hidesVotes(run, 'presenter');
+      const wordCloudUnavailable =
+        (visibility?.hiddenLabels.length ?? 0) > 0 || (hidden && target.type === 'FREETEXT');
       return {
-        question: wordCloudUnavailable ? { ...question, freeTextResponses: undefined } : question,
+        question: hidden
+          ? relativeProjection(question)
+          : wordCloudUnavailable
+            ? { ...question, freeTextResponses: undefined }
+            : question,
         hasPrevious: position > 0,
         hasNext: position < indices.length - 1,
         wordCloudUnavailable,
@@ -10593,23 +10631,23 @@ const sessionCoreRouter = router({
     }),
 
   getHostVoteProgress: hostProcedure
-    .input(GetSessionInfoInputSchema)
+    .input(HostQuestionViewInputSchema)
     .output(HostVoteProgressDTOSchema.nullable())
     .query(async ({ input }) => {
-      const data = await fetchHostVoteProgress(input.code);
+      const data = await fetchHostVoteProgress(input.code, input.presenter);
       if (input.quizRunId && data) assertRunBinding(data.quizRunId, input.quizRunId);
       return data;
     }),
 
   onCurrentQuestionForHostChanged: hostProcedure
-    .input(GetSessionInfoInputSchema)
+    .input(HostQuestionViewInputSchema)
     .subscription(async function* ({ input, ctx }) {
       const code = input.code.toUpperCase();
       const token = ctx.hostToken;
       let lastJson = '';
       while (true) {
         const currentVersion = getSessionCurrentQuestionSignalVersion(code);
-        const envelope = await fetchHostCurrentQuestionEnvelope(code);
+        const envelope = await fetchHostCurrentQuestionEnvelope(code, input.presenter);
         const payload = envelope.payload;
         if (input.quizRunId && input.quizRunId !== (await activeRunId(code))) return;
         const json = buildHostCurrentQuestionSubscriptionKey(envelope);
@@ -10624,14 +10662,14 @@ const sessionCoreRouter = router({
     }),
 
   onHostVoteProgressChanged: hostProcedure
-    .input(GetSessionInfoInputSchema)
+    .input(HostQuestionViewInputSchema)
     .subscription(async function* ({ input, ctx }) {
       const code = input.code.toUpperCase();
       const token = ctx.hostToken;
       let lastJson = '';
       while (true) {
         const currentVersion = getSessionVoteProgressSignalVersion(code);
-        const payload = await fetchHostVoteProgress(code);
+        const payload = await fetchHostVoteProgress(code, input.presenter);
         if (input.quizRunId && input.quizRunId !== (await activeRunId(code))) return;
         const json = JSON.stringify(payload);
         if (json !== lastJson) {
@@ -10672,6 +10710,8 @@ const sessionCoreRouter = router({
                 defaultTimer: true,
                 timerScaleByDifficulty: true,
                 enableTimerAccommodation: true,
+                origin: true,
+                publisherBinding: true,
                 showQuestionTypeIndicators: true,
                 preset: true,
               },
@@ -10872,12 +10912,10 @@ const sessionCoreRouter = router({
       }
 
       if (session.status === 'ACTIVE') {
-        const totalVotes = await getVoteCountCached(
-          code,
-          session.id,
-          question.id,
-          session.currentRound,
-        );
+        const hidden = hidesVotes(quiz, 'participant');
+        const totalVotes = hidden
+          ? undefined
+          : await getVoteCountCached(code, session.id, question.id, session.currentRound);
         const baseDto = (await getOrComputeCached(
           currentQuestionCache,
           currentQuestionInFlight,
@@ -10922,10 +10960,12 @@ const sessionCoreRouter = router({
               numericMin: question.numericMin ?? null,
               numericMax: question.numericMax ?? null,
               numericTwoRounds: question.numericTwoRounds ?? false,
-              participantCount:
-                (await confirmedCount(session.quizRunId)).runParticipantCount ??
-                session._count.participants,
-              totalVotes,
+              ...(!hidden && {
+                participantCount:
+                  (await confirmedCount(session.quizRunId)).runParticipantCount ??
+                  session._count.participants,
+                totalVotes,
+              }),
               currentRound: session.currentRound,
               // Unshuffled prompts are cached once; personal shuffle happens after the cache hit.
               matchingLeftOptions,
@@ -11101,7 +11141,7 @@ const sessionCoreRouter = router({
                 ? ((question.categorizationItems as CategorizationItemInput[] | null) ?? [])
                 : null;
 
-            return QuestionRevealedDTOSchema.parse({
+            const result = QuestionRevealedDTOSchema.parse({
               ...runProjection(session),
               id: question.id,
               text: question.text,
@@ -11188,6 +11228,7 @@ const sessionCoreRouter = router({
                     )
                   : undefined,
             });
+            return hidesVotes(quiz, 'participant') ? relativeAnswers(result) : result;
           },
         )) as z.infer<typeof QuestionRevealedDTOSchema>;
         return {
@@ -11298,7 +11339,11 @@ const sessionCoreRouter = router({
         session.currentQuestion,
         run,
       );
-      if (!question || question.type !== 'FREETEXT') {
+      if (
+        !question ||
+        question.type !== 'FREETEXT' ||
+        (input.presenter && hidesVotes(run, 'presenter'))
+      ) {
         return {
           sessionId: session.id,
           ...(run ? runProjection(run) : {}),
@@ -12969,10 +13014,15 @@ const sessionCoreRouter = router({
 
   /** Aggregierte Session-Bewertung abrufen (Story 4.8). Für Dozent und Teilnehmende. */
   getSessionFeedbackSummary: publicProcedure
-    .input(PublicSessionCodeLookupInputSchema)
+    .input(SessionFeedbackViewInputSchema)
     .use(verifyResultDelivery)
-    .output(SessionFeedbackSummarySchema)
-    .query(async ({ input }) => {
+    .output(SessionFeedbackViewSchema)
+    .query(async ({ input, ctx }) => {
+      if (input.hostView) {
+        const token = extractHostTokenFromContext(ctx);
+        if (!token || !(await isHostSessionTokenValid(input.code.toUpperCase(), token)))
+          throw new TRPCError({ code: 'UNAUTHORIZED' });
+      }
       const run = await resultForRun(input, { feedback: true, finished: true, currentOnly: true });
       const session =
         run ??
@@ -12995,7 +13045,10 @@ const sessionCoreRouter = router({
           where: { sessionId: session.id },
         }));
 
-      return buildSessionFeedbackSummaryFromRows(feedbacks);
+      const summary = buildSessionFeedbackSummaryFromRows(feedbacks);
+      return !input.hostView && hidesVotes(run, 'participant')
+        ? relativeFeedback(summary)
+        : summary;
     }),
 
   /** Emoji-Reaktion senden (Story 5.8). Max 1 pro Teilnehmer pro Frage. */

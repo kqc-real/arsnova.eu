@@ -157,6 +157,7 @@ it('T83/T84 erhält nach Antwortverlust, Reload und Konflikt nur weiter erlaubte
   component.toggle(a!, false);
   component.timer.set(45);
   component.preset.set('SERIOUS');
+  component.showParticipantVotes.set(false);
   api.startProtectedSession.mutate.mockRejectedValueOnce(new Error('Netz'));
   await component.start();
   const key = 'arsnova-book-attempt-' + slug;
@@ -187,6 +188,8 @@ it('T83/T84 erhält nach Antwortverlust, Reload und Konflikt nur weiter erlaubte
   expect(next.selection()).toEqual([c, b]);
   expect(next.timer()).toBeUndefined();
   expect(next.preset()).toBe('SERIOUS');
+  expect(next.showPresenterVotes()).toBe(true);
+  expect(next.showParticipantVotes()).toBe(false);
   expect(reopened.root.textContent).toContain('zurückgesetzt');
   expect(reopened.root.textContent).toContain('bestätige den Start erneut');
   expect(api.startProtectedSession.mutate).toHaveBeenCalledTimes(2);
@@ -194,7 +197,7 @@ it('T83/T84 erhält nach Antwortverlust, Reload und Konflikt nur weiter erlaubte
   await next.start();
   expect(api.startProtectedSession.mutate.mock.calls[2][0]).toMatchObject({
     ...attempt,
-    options: { selection: [c, b], preset: 'SERIOUS' },
+    options: { selection: [c, b], preset: 'SERIOUS', hideParticipantVotes: true },
   });
   expect(go).toHaveBeenCalledOnce();
 });
@@ -205,7 +208,7 @@ it('verwirft nach Reload entfernte IDs und gesperrte Anpassungen und behält die
     JSON.stringify({
       ...view.attempt,
       timeZone: 'UTC',
-      options: { selection: [c, b, a], timer: null, preset: 'SERIOUS' },
+      options: { selection: [c, b, a], timer: null, preset: 'SERIOUS', hidePresenterVotes: true },
     }),
   );
   const { fixture, component, root } = await open();
@@ -220,6 +223,7 @@ it('verwirft nach Reload entfernte IDs und gesperrte Anpassungen und behält die
   fixture.detectChanges();
   expect(component.selection()).toEqual([b, c]);
   expect(component.preset()).toBeUndefined();
+  expect(component.showPresenterVotes()).toBe(true);
   expect(component.timer()).toBeNull();
   expect(root.textContent).toContain('Entfallene Fragen');
   expect(root.textContent).toContain('zurückgesetzt');

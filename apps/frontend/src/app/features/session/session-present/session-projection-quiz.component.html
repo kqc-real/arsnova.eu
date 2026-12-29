@@ -66,7 +66,7 @@
                 >2. Runde</span
               >
             }
-            @if (isActive() && participantCount() > 0) {
+            @if (!q.votesHidden && isActive() && participantCount() > 0) {
               <span class="session-projection-quiz__progress" role="status">
                 <mat-icon aria-hidden="true">how_to_vote</mat-icon>
                 {{ voteProgressPercent() }}&nbsp;%
@@ -85,7 +85,7 @@
                 {{ readingProgress }}
               </span>
             }
-            @if (allSessionReady()) {
+            @if (!q.votesHidden && allSessionReady()) {
               <span
                 class="session-projection-quiz__pill session-projection-quiz__pill--complete"
                 role="status"
@@ -94,7 +94,7 @@
                 >Alle sind bereit</span
               >
             }
-            @if (allHaveVoted()) {
+            @if (!q.votesHidden && allHaveVoted()) {
               <span
                 class="session-projection-quiz__pill session-projection-quiz__pill--complete"
                 role="status"
@@ -206,10 +206,21 @@
                           [style.width.%]="ratingBarPercent(value)"
                         ></div>
                       </div>
-                      <span>{{ ratingCount(value) }}</span>
+                      @if (q.votesHidden) {
+                        <span>{{ ratingBarPercent(value) }}&nbsp;%</span>
+                      } @else {
+                        <span>{{ ratingCount(value) }}</span>
+                      }
                     </div>
                   }
-                  @if (showRatingStatistics()) {
+                  @if (q.votesHidden && q.ratingAvg != null) {
+                    <dl class="session-projection-quiz__rating-statistics">
+                      <div>
+                        <dt i18n="@@sessionReport.numericComparisonMean">Mittelwert</dt>
+                        <dd>{{ formatRatingStatistic(q.ratingAvg) }}</dd>
+                      </div>
+                    </dl>
+                  } @else if (!q.votesHidden && showRatingStatistics()) {
                     <dl class="session-projection-quiz__rating-statistics" aria-live="polite">
                       <div>
                         <dt i18n="@@sessionPresent.quickFeedbackVotes">Stimmen</dt>
@@ -376,9 +387,11 @@
                         class="session-projection-quiz__pair-to markdown-body"
                         [innerHTML]="pair.to | projectionMarkdown: 'option'"
                       ></span>
-                      <span class="session-projection-quiz__pair-score"
-                        >{{ pair.percent }}&nbsp;%</span
-                      >
+                      @if (!q.votesHidden) {
+                        <span class="session-projection-quiz__pair-score"
+                          >{{ pair.percent }}&nbsp;%</span
+                        >
+                      }
                     </li>
                   }
                 </ul>
@@ -426,9 +439,11 @@
                         class="session-projection-quiz__pair-to markdown-body"
                         [innerHTML]="pair.to | projectionMarkdown: 'option'"
                       ></span>
-                      <span class="session-projection-quiz__pair-score"
-                        >{{ pair.percent }}&nbsp;%</span
-                      >
+                      @if (!q.votesHidden) {
+                        <span class="session-projection-quiz__pair-score"
+                          >{{ pair.percent }}&nbsp;%</span
+                        >
+                      }
                     </li>
                   }
                 </ul>
@@ -466,9 +481,11 @@
                         class="session-projection-quiz__pair-to markdown-body"
                         [innerHTML]="pair.to | projectionMarkdown: 'option'"
                       ></span>
-                      <span class="session-projection-quiz__pair-score"
-                        >{{ pair.percent }}&nbsp;%</span
-                      >
+                      @if (!q.votesHidden) {
+                        <span class="session-projection-quiz__pair-score"
+                          >{{ pair.percent }}&nbsp;%</span
+                        >
+                      }
                     </li>
                   }
                 </ul>

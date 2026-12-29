@@ -834,12 +834,12 @@
     },
     "session.getCurrentQuestionForHost": {
       "kind": "query",
-      "fingerprint": "sha256:f3dbd10b5626bac89e03e1464f259e3be6d76fc38a905e68bf3cc9e07c5adc38",
+      "fingerprint": "sha256:bcf0a056ceee29a40b31595ba485aebe58fa064c3945d58506869f5955f28ea3",
       "missing": []
     },
     "session.getCurrentQuestionForStudent": {
       "kind": "query",
-      "fingerprint": "sha256:0f6190fd85d2f98b9ff95a339110e3cfee98f2088430d36b7790f0fd86bd7c9e",
+      "fingerprint": "sha256:f2d727e8108cbc5069001ed3cac5da74b09e788e184db9dcea58135a76bcbf9b",
       "missing": []
     },
     "session.getExportData": {
@@ -854,7 +854,7 @@
     },
     "session.getFreetextWordCloudProjection": {
       "kind": "query",
-      "fingerprint": "sha256:14b80c44faa9cfc78555e27ee49b97079d8936fbb734e96c2cdc0279a9f1e0d1",
+      "fingerprint": "sha256:2b5a78a8ce0e90676759888bb7a37771c3eed570dbf187949b357b8f7e7df22c",
       "missing": []
     },
     "session.getHasSubmittedFeedback": {
@@ -874,7 +874,7 @@
     },
     "session.getHostVoteProgress": {
       "kind": "query",
-      "fingerprint": "sha256:e5ffc4bb4c6c8368a55103f24ac18c350a0ed2efcc588b52cdd8221485ee59d2",
+      "fingerprint": "sha256:cd8d1166500bdded184b7143b4069f8b3d70fe347be0bff2b6c8db76cc76fa21",
       "missing": []
     },
     "session.getInfo": {
@@ -924,7 +924,7 @@
     },
     "session.getLiveFreetext": {
       "kind": "query",
-      "fingerprint": "sha256:769240ac91cc7cce09e012995abbccfa072baff8972512becd54e869ce3e0cd8",
+      "fingerprint": "sha256:25647b8e049d5b29641bd98ae635b4dadf729b3d640df3b4145d75d04bd482a1",
       "missing": []
     },
     "session.getParticipantNicknames": {
@@ -964,7 +964,7 @@
     },
     "session.getPresenterQuizResult": {
       "kind": "query",
-      "fingerprint": "sha256:a8e0bf10555e59f9e7ebe1d00c9a74abf4086794b8941919918963306377ba0c",
+      "fingerprint": "sha256:1d7a0b47130a36c037bb34779ac0cdc0d3689ae3b8b78e801b028fd6c2c2df38",
       "missing": []
     },
     "session.getQaWordCloudProjection": {
@@ -994,7 +994,7 @@
     },
     "session.getSessionFeedbackSummary": {
       "kind": "query",
-      "fingerprint": "sha256:22dde9d113ceed973adb53883dfa47861367ac737115a97f02aa65ae1e51576c",
+      "fingerprint": "sha256:2e2327feb9da455e318b85a930ff00536ca620675dd297e4612d39ebbaffccf5",
       "missing": []
     },
     "session.getTeamLeaderboard": {
@@ -1039,12 +1039,12 @@
     },
     "session.onCurrentQuestionForHostChanged": {
       "kind": "subscription",
-      "fingerprint": "sha256:57a479f396f97137e5c63f73a244b6e78426b5b2351be439b98fcb3421ba06fb",
+      "fingerprint": "sha256:c88a98fa9d1e78c7609b2b4d45874bc8fba5b33295b4398fd18095f60343be47",
       "missing": []
     },
     "session.onHostVoteProgressChanged": {
       "kind": "subscription",
-      "fingerprint": "sha256:7d0d1e762d85c7359407d71efba1befbef20857f402a769511d1346175ecc657",
+      "fingerprint": "sha256:a0d8afedd974f374e72ef0818f974ef42bab21ff3e7f15a2e929106adcd014a3",
       "missing": []
     },
     "session.onParticipantJoined": {

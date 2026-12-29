@@ -121,6 +121,28 @@
         </mat-form-field>
       }
     </div>
+    @if (view.adjustments.presentation) {
+      <div class="tools">
+        <mat-checkbox
+          [checked]="showPresenterVotes()"
+          (change)="showPresenterVotes.set($event.checked)"
+          [disabled]="busy()"
+          i18n="@@lesson.presenterVotes"
+          >Stimmenzahl auf der Präsentation</mat-checkbox
+        >
+        <mat-checkbox
+          [checked]="showParticipantVotes()"
+          (change)="showParticipantVotes.set($event.checked)"
+          [disabled]="busy()"
+          i18n="@@lesson.participantVotes"
+          >Stimmenzahl bei Teilnehmenden</mat-checkbox
+        >
+      </div>
+      <p i18n="@@lesson.voteHint">
+        Auch Prozentwerte können die Gruppengröße erkennen lassen. Die Lehrkraft sieht alle
+        Stimmenzahlen.
+      </p>
+    }
     <p role="status">
       @if (!selection().length) {
         <span i18n="@@lesson.empty">Wähle mindestens eine Frage.</span>

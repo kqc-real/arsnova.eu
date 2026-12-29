@@ -30,6 +30,17 @@ describe('Unterrichtsstart', () => {
       expect(PublisherStartInputSchema.safeParse({ ...start, ...extra }).success).toBe(false);
     }
   });
+  it('bewahrt beide voneinander unabhängigen Einschränkungen im Startauftrag', () => {
+    for (const presenter of [false, true])
+      for (const player of [false, true]) {
+        const options = {
+          ...start.options,
+          ...(presenter && { hidePresenterVotes: true }),
+          ...(player && { hideParticipantVotes: true }),
+        };
+        expect(PublisherStartInputSchema.parse({ ...start, options }).options).toEqual(options);
+      }
+  });
   it.each([
     { selection: [] },
     { selection: [id, id] },
@@ -37,6 +48,8 @@ describe('Unterrichtsstart', () => {
     { timer: 301 },
     { questions: [] },
     { preset: 'OTHER' },
+    { hidePresenterVotes: 'yes' },
+    { hideParticipantVotes: false },
   ])('weist %j ab', (extra) => {
     expect(
       PublisherStartInputSchema.safeParse({ ...start, options: { ...start.options, ...extra } })

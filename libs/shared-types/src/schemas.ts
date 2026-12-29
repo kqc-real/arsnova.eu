@@ -3177,6 +3177,10 @@ export const GetSessionInfoInputSchema = z.object({
   quizRunId: z.uuid().optional(),
   code: z.string().length(6, { error: 'Session-Code muss 6 Zeichen lang sein' }),
 });
+/** Einschränkung eines bereits autorisierten Host-Abrufs für den Beamer. */
+export const HostQuestionViewInputSchema = GetSessionInfoInputSchema.extend({
+  presenter: z.literal(true).optional(),
+});
 export const ParticipantRunInputSchema = GetSessionInfoInputSchema.extend({
   participantId: z.uuid(),
 });
@@ -3948,6 +3952,8 @@ export type GetSessionConfidenceSummaryOutput = z.infer<
 
 /** DTO: Aktuelle Frage für Host-Ansicht (Story 2.3, 3.5) – Text + Antwortoptionen inkl. isCorrect + Timer. */
 export const HostCurrentQuestionDTOSchema = z.object({
+  votesHidden: z.literal(true).optional(),
+  ratingPercentages: z.record(z.string(), z.number().min(0).max(100)).optional(),
   runParticipantCount: z.number().int().nonnegative().optional(),
   ...QuizRunProjection,
   questionId: z.string().uuid(),
@@ -4020,7 +4026,7 @@ export const HostCurrentQuestionDTOSchema = z.object({
         id: z.uuid(),
         text: z.string(),
         isCorrect: z.boolean(),
-        voteCount: z.number().int(),
+        voteCount: z.number().int().optional(),
         votePercentage: z.number().int(),
       }),
     )
@@ -4191,7 +4197,7 @@ export const AnswerOptionRevealedDTOSchema = z.object({
   id: z.uuid(),
   text: z.string(),
   isCorrect: z.boolean(),
-  voteCount: z.number(), // Anzahl Votes für diese Option
+  voteCount: z.number().optional(), // Nur bei sichtbarer Beteiligung
   votePercentage: z.number(), // Prozentualer Anteil (0–100)
 });
 export type AnswerOptionRevealedDTO = z.infer<typeof AnswerOptionRevealedDTOSchema>;
@@ -4232,7 +4238,7 @@ export const QuestionRevealedDTOSchema = z.object({
   numericUnitFamily: NumericUnitFamilyEnum.optional(),
   correctVoterCount: z.number().int().optional(),
   incorrectVoterCount: z.number().int().optional(),
-  totalVotes: z.number(),
+  totalVotes: z.number().optional(),
   // Story 1.2d: Numerische Schätzfrage – aufgelöste Konfiguration + Statistik
   numericToleranceMode: QuestionNumericToleranceModeSchema.optional(),
   numericReferenceValue: z.number().nullable().optional(),
@@ -4547,6 +4553,7 @@ export const GetLiveFreetextInputSchema = z.object({
 export type GetLiveFreetextInput = z.infer<typeof GetLiveFreetextInputSchema>;
 
 export const GetLiveFreetextSnapshotInputSchema = GetLiveFreetextInputSchema.extend({
+  presenter: z.literal(true).optional(),
   visibilityOnly: z.literal(true).optional(),
   includeWordCloudProjection: z.literal(true).optional(),
 });
@@ -6521,6 +6528,24 @@ export const SessionFeedbackSummarySchema = z.object({
   wouldRepeatNo: z.number(),
 });
 export type SessionFeedbackSummary = z.infer<typeof SessionFeedbackSummarySchema>;
+
+// Keine absoluten Werte oder impliziten Nenner im öffentlichen M5-Ergebnis.
+const percentage = z.number().min(0).max(100);
+export const RelativeSessionFeedbackSchema = z.strictObject({
+  votesHidden: z.literal(true),
+  overallAverage: z.number().nullable(),
+  overallPercentages: z.record(z.string(), percentage),
+  questionQualityAverage: z.number().nullable(),
+  questionQualityPercentages: z.record(z.string(), percentage),
+  wouldRepeatPercent: percentage.nullable(),
+});
+export const SessionFeedbackViewSchema = z.union([
+  RelativeSessionFeedbackSchema,
+  SessionFeedbackSummarySchema,
+]);
+export const SessionFeedbackViewInputSchema = PublicSessionCodeLookupInputSchema.extend({
+  hostView: z.literal(true).optional(),
+});
 
 /** DTO: Vollständiger Session-Export für Dozenten (CSV/PDF-Generierung) – DSGVO-konform, nur aggregiert */
 export const SessionExportDTOSchema = z.object({

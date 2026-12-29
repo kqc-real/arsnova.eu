@@ -160,10 +160,17 @@ async function run(browser, instance) {
     assert.equal(await tasks.count(), 4);
     await assertLanguage(page, language);
     assert.equal((await start.innerText()).trim(), message(language, 'lesson.start'));
+    for (const key of ['lesson.presenterVotes', 'lesson.participantVotes']) {
+      const field = bookRoot.getByRole('checkbox', { name: message(language, key) });
+      assert.ok(await field.isChecked());
+    }
     await layout(page);
     console.log('OK', language, 'Tastatur, Fokus, axe und Reflow');
   }
-  await bookRoot.locator('mat-checkbox input').nth(1).press('Space');
+  await bookRoot
+    .getByRole('checkbox', { name: message(locale, 'lesson.participantVotes') })
+    .press('Space');
+  await bookRoot.locator('li mat-checkbox input').nth(1).press('Space');
   await bookRoot.locator('li button').nth(1).press('Enter');
   await page.waitForFunction(() => {
     const button = document.querySelectorAll('app-publisher-book li button')[3];
@@ -195,7 +202,7 @@ async function run(browser, instance) {
   await focused(page);
   assert.equal(sent, 0);
   assert.equal(await tasks.count(), 4);
-  assert.equal(await bookRoot.locator('mat-checkbox input:checked').count(), 3);
+  assert.equal(await bookRoot.locator('li mat-checkbox input:checked').count(), 3);
   assert.ok((await notice.innerText()).includes(message(locale, 'lesson.storage')));
   // Kein Serverkontakt vor dem Reload. Erst die Wiederholung sieht den Konflikt.
   await page.route(launched, (route) => route.abort(), { times: 1 });
@@ -213,7 +220,7 @@ async function run(browser, instance) {
   assert.equal(await tasks.count(), 0);
   assert.equal(book.count(), 0);
   await show();
-  assert.equal(await bookRoot.locator('mat-checkbox input:checked').count(), 3);
+  assert.equal(await bookRoot.locator('li mat-checkbox input:checked').count(), 3);
   assert.equal(await bookRoot.locator('select').count(), fixed ? 0 : 1);
   if (!fixed) assert.equal(await bookRoot.locator('select').inputValue(), 'SERIOUS');
   assert.ok((await notice.innerText()).length > 40);
@@ -277,6 +284,8 @@ async function run(browser, instance) {
   assert.equal(book.count(), 1);
   const binding = book.binding(room);
   assert.equal(binding.options.selection.length, 3);
+  assert.equal(binding.options.hideParticipantVotes, fixed ? undefined : true);
+  assert.equal(binding.options.hidePresenterVotes, undefined);
   assert.equal(binding.options.timer, undefined);
   assert.equal(binding.options.preset, fixed ? undefined : 'SERIOUS');
   const { code } = room;

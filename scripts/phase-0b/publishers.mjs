@@ -11,6 +11,7 @@ const image = process.env.PUBLISHER_TEST_IMAGE ?? 'arsnova-0b1:checked';
 const prefix = 'arsnova-b1-' + randomUUID().slice(0, 8);
 const containers = [];
 const networks = [];
+const volumes = [];
 
 function docker(args, { env = {}, input, expectError = false } = {}) {
   const result = spawnSync('docker', args, {
@@ -55,7 +56,14 @@ function proxy(network, env, imageId) {
   start(
     network,
     relay,
-    ['--entrypoint', 'node', '--network-alias', 'yjs-relay'],
+    [
+      '--entrypoint',
+      'node',
+      '--network-alias',
+      'yjs-relay',
+      '--health-cmd',
+      'wget -qO- http://127.0.0.1:3002/ || exit 1',
+    ],
     {
       NODE_ENV: 'test',
       REDIS_URL: env.REDIS_URL,
@@ -219,6 +227,75 @@ export function profileFor(key, pair = process.env.PUBLISHER_UI_PAIR ?? 'de,fr')
   });
 }
 
+// Produktionsweg ohne Netz, Zugangsdaten oder gemeinsame Volumes der Verlage.
+async function isolatedPdfWorker(prefix, imageId) {
+  const name = prefix + '-pdf';
+  const volume = docker(['volume', 'create', name]);
+  volumes.push(volume);
+  const mount = volume + ':/run/pdf-worker';
+  start(
+    'none',
+    name,
+    [
+      '--entrypoint',
+      'node',
+      '--read-only',
+      '--health-cmd',
+      'node /app/scripts/pdf-worker-healthcheck.mjs',
+      '--health-interval',
+      '10s',
+      '--health-timeout',
+      '3s',
+      '--health-retries',
+      '5',
+      '--init',
+      '--cap-drop',
+      'ALL',
+      '--security-opt',
+      'no-new-privileges:true',
+      '--pids-limit',
+      '256',
+      '--memory',
+      '1g',
+      '--cpus',
+      '1',
+      '--tmpfs',
+      '/tmp:rw,noexec,nosuid,nodev,size=256m,mode=1777',
+      '--volume',
+      mount,
+    ],
+    {
+      NODE_ENV: 'production',
+      HOME: '/tmp',
+      PDF_WORKER_SOCKET_PATH: '/run/pdf-worker/render.sock',
+      PDF_WORKER_RENDER_TIMEOUT_MS: '60000',
+    },
+    [imageId, 'apps/backend/dist/pdf-worker.js'],
+  );
+  const ready = async () => {
+    for (let i = 0; i < 30; i++) {
+      if (
+        spawnSync('docker', ['exec', name, 'node', '/app/scripts/pdf-worker-healthcheck.mjs'], {
+          stdio: 'ignore',
+          timeout: 5000,
+        }).status === 0
+      )
+        return;
+      await sleep(500);
+    }
+    throw new Error('PDF-Worker nicht bereit');
+  };
+  await ready();
+  return {
+    mount: mount + ':ro',
+    stop: () => docker(['stop', '--time', '15', name]),
+    async restart() {
+      docker(['start', name]);
+      await ready();
+    },
+  };
+}
+
 async function startPublisher(
   key,
   imageId,
@@ -364,6 +441,8 @@ async function startPublisher(
     return startPublisher(key, imageId, dump);
   }
   const dual = process.env.PUBLISHER_DUAL === '1';
+  const worker = dual && results ? await isolatedPdfWorker(network, imageId) : null;
+  if (worker) env.PDF_RENDER_MODE = 'worker';
   const measure = dual && process.env.PUBLISHER_POOL_TIMES === '1';
   if (dual)
     Object.assign(env, {
@@ -384,6 +463,7 @@ async function startPublisher(
     const options = dual
       ? ['--network-alias', i ? 'app-b' : 'app-a']
       : ['--publish', '127.0.0.1::3000', '--network-alias', profile.domain];
+    if (worker) options.push('--volume', worker.mount);
     if (runs) env.PHASE0A_REPLICA = String(i + 1);
     if (runs || i) options.push('--entrypoint', 'node');
     const replicaEnv = { ...env };
@@ -618,6 +698,7 @@ async function startPublisher(
   }
   return {
     apps,
+    worker,
     balanced: urls?.[2],
     profile,
     operate,
@@ -676,7 +757,11 @@ export async function withPublishers(
     const heartbeat = runs
       ? setInterval(
           () =>
-            void pulse().catch(() => {
+            void pulse().catch((error) => {
+              console.error(
+                'Labor-Verbindungsprüfung fehlgeschlagen',
+                error?.data?.code ?? 'Transport',
+              );
               process.exitCode = 1;
             }),
           2000,
@@ -699,6 +784,13 @@ export async function withPublishers(
         docker(['rm', '-fv', id]);
       } catch {
         failures.push(id);
+      }
+    }
+    for (const volume of volumes) {
+      try {
+        docker(['volume', 'rm', volume]);
+      } catch {
+        failures.push(volume);
       }
     }
     for (const network of networks) {

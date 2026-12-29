@@ -164,7 +164,8 @@ export function preparePublisherUpload(
     (!adjustments.selection && ordered.length !== questions.length) ||
     (!adjustments.order && ordered.some((q, i) => q.sourceQuestionId !== selection[i])) ||
     (!adjustments.timer && timer !== undefined) ||
-    (!adjustments.presentation && preset !== undefined)
+    (!adjustments.presentation &&
+      (preset !== undefined || options.hidePresenterVotes || options.hideParticipantVotes))
   ) {
     throw new TRPCError({ code: 'BAD_REQUEST', message: 'Invalid publisher selection' });
   }

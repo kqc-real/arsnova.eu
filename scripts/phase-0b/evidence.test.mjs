@@ -87,6 +87,19 @@ function example() {
   const update = { ...initial, amd64: release('amd64', 'c', 2) };
   return {
     initial,
+    candidate: {
+      reviewed: update.amd64.commit,
+      head: update.amd64.commit,
+      run: 2,
+      attempt: 1,
+      arm64: release('arm64', 'd', 2).running,
+      amd64: update.amd64.running,
+      ciPassed: true,
+      codeqlPassed: true,
+      migrationChecked: true,
+      rollbackCompatible: true,
+      bothProfilesChecked: true,
+    },
     updateTargets: 'amd64',
     rollbackTargets: 'amd64',
     selectionRestored: true,
@@ -110,8 +123,20 @@ function example() {
 
 test('Stufe 2 vergleicht architektureigene Referenzen und erkennt Drift zwischen den Endpunkten', () => {
   assert.equal(evaluateRelease(example()).passed, true);
+  const general = example();
+  for (const key of ['initial', 'duringUpdate', 'duringRollback', 'final'])
+    general[key].arm64.profile = null;
+  assert.equal(evaluateRelease(general).passed, true);
   for (const change of [
     (x) => x.initial.amd64.attempt++,
+    (x) => (x.candidate.head = x.initial.arm64.commit),
+    (x) => x.candidate.attempt++,
+    (x) => x.candidate.run++,
+    (x) => (x.candidate.arm64 = x.candidate.amd64),
+    (x) => (x.candidate.amd64 = x.initial.amd64.expected),
+    (x) => {
+      x.initial.amd64.expected = x.initial.amd64.running = x.initial.arm64.running;
+    },
     (x) => x.duringRollback.arm64.profile++,
     (x) => x.duringUpdate.arm64.run++,
     (x) => (x.duringUpdate.amd64 = x.initial.amd64),
@@ -128,6 +153,12 @@ test('Stufe 2 vergleicht architektureigene Referenzen und erkennt Drift zwischen
     (x) => (x.updateTargets = 'arm64,amd64'),
     (x) => (x.rollbackTargets = 'arm64'),
     (x) => (x.referenceChecks.export = false),
+    (x) => (x.candidate.rollbackCompatible = false),
+    (x) => (x.candidate.ciPassed = false),
+    (x) => (x.candidate.migrationChecked = false),
+    (x) => (x.candidate.bothProfilesChecked = false),
+    (x) => (x.candidate.codeqlPassed = false),
+    (x) => (x.duringUpdate.amd64.profile = null),
     (x) => (x.duringRollback.armSessionsUnchanged = false),
     (x) => (x.separateRedis = false),
     (x) => (x.selectionRestored = false),

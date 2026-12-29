@@ -1,0 +1,79 @@
+# Vorlage zur separaten Prüfung auf dem vertrauenswürdigen Betriebsstand.
+# Kein SSH, kein Deployment und kein Checkout des Kandidaten in diesem Job.
+name: 0b · geprüfte Kandidaten-Images
+on:
+  workflow_dispatch:
+    inputs:
+      ci_run:
+        description: Manueller CI-Lauf für den bestätigten Commit
+        required: true
+      attempt:
+        description: Vollständiger Build- und Scan-Versuch
+        required: true
+      codeql_run:
+        description: Erfolgreicher CodeQL-Lauf
+        required: true
+permissions:
+  contents: read
+  actions: read
+  pull-requests: read
+  packages: write
+jobs:
+  images:
+    if: github.ref == 'refs/heads/main' && github.repository == 'kqc-real/arsnova.eu'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      REVIEWED_SHA: ${{ vars.PHASE_0B_REVIEWED_SHA }}
+      CI_RUN: ${{ inputs.ci_run }}
+      CI_ATTEMPT: ${{ inputs.attempt }}
+      CODEQL_RUN: ${{ inputs.codeql_run }}
+    steps:
+      - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd
+        with:
+          persist-credentials: false
+      - name: PR-Kopf und beide nativen CI-Builds prüfen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/phase-0b/check-candidate.mjs images
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ inputs.ci_run }}
+          pattern: production-image-${{ env.REVIEWED_SHA }}-*
+          path: ${{ runner.temp }}/rc-images
+      - name: Beide Archive prüfen, nur unveränderliche Image-IDs vormerken
+        shell: bash
+        run: |
+          set -euo pipefail
+          for arch in arm64 amd64; do
+            dir="$RUNNER_TEMP/rc-images/production-image-$REVIEWED_SHA-$arch"
+            jq -e '.localTag=="arsnova-eu:production" and .archiveFile=="arsnova-eu-production.tar.gz"' "$dir/arsnova-eu-production.meta.json"
+            bash scripts/ci/load-production-image.sh "$dir" "$REVIEWED_SHA" "linux/$arch"
+            docker image inspect --format '{{.Id}}' arsnova-eu:production > "$RUNNER_TEMP/id-$arch"
+          done
+      - uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+      - name: Kandidaten getrennt kennzeichnen und Registry-Digests protokollieren
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          repo=ghcr.io/kqc-real/arsnova.eu
+          for arch in arm64 amd64; do
+            tag="$repo:rc-916-$REVIEWED_SHA-$CI_RUN-$CI_ATTEMPT-$arch"
+            id="$(cat "$RUNNER_TEMP/id-$arch")"
+            docker tag "$id" "$tag"
+            node scripts/phase-0b/check-candidate.mjs images
+            docker push "$tag" | tee "$RUNNER_TEMP/push-$arch"
+            ref="$(bash scripts/ci/resolve-pushed-image-ref.sh "$repo" "$tag" "$RUNNER_TEMP/push-$arch")"
+            docker buildx imagetools inspect --raw "$ref" | jq -e --arg id "$id" '.config.digest==$id'
+            echo "$arch $ref" >> "$RUNNER_TEMP/rc-report"
+          done
+          node scripts/phase-0b/check-candidate.mjs images
+          echo "$REVIEWED_SHA · CI $CI_RUN · Versuch $CI_ATTEMPT · CodeQL $CODEQL_RUN" >> "$GITHUB_STEP_SUMMARY"
+          cat "$RUNNER_TEMP/rc-report" >> "$GITHUB_STEP_SUMMARY"

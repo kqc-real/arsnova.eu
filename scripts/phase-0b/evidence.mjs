@@ -58,7 +58,8 @@ const release = (arch, domain) =>
       attempt: positive,
       expected: image,
       running: image,
-      profile: positive,
+      // Ein ausdrücklich bestätigter allgemeiner Betrieb kann ohne Profil laufen.
+      profile: arch === 'arm64' ? positive.nullable() : positive,
     })
     .refine((value) => value.expected === value.running);
 const observation = z.strictObject({
@@ -66,7 +67,21 @@ const observation = z.strictObject({
   amd64: release('amd64', 'arsnova.click'),
   armSessionsUnchanged: z.literal(true),
 });
+const candidate = z.strictObject({
+  reviewed: z.string().regex(/^[a-f0-9]{40}$/),
+  head: z.string().regex(/^[a-f0-9]{40}$/),
+  run: positive,
+  attempt: positive,
+  arm64: image,
+  amd64: image,
+  ciPassed: z.literal(true),
+  codeqlPassed: z.literal(true),
+  migrationChecked: z.literal(true),
+  rollbackCompatible: z.literal(true),
+  bothProfilesChecked: z.literal(true),
+});
 const proof = z.strictObject({
+  candidate,
   separateDatabase: z.literal(true),
   separateRedis: z.literal(true),
   separateCredentials: z.literal(true),
@@ -88,23 +103,35 @@ const proof = z.strictObject({
   }),
 });
 export function evaluateRelease(data) {
-  const { initial, duringUpdate, duringRollback, final } = proof.parse(data);
+  const { initial, duringUpdate, duringRollback, final, candidate: rc } = proof.parse(data);
   const { arm64, amd64 } = initial;
-  const commonBuild = ['commit', 'run', 'attempt'].every((k) => arm64[k] === amd64[k]);
+  const commonBuild =
+    arm64.running !== amd64.running &&
+    ['commit', 'run', 'attempt'].every((k) => arm64[k] === amd64[k]);
   const armStable = [duringUpdate, duringRollback, final].every((x) =>
     isDeepStrictEqual(x.arm64, arm64),
   );
   const updated = duringUpdate.amd64;
+  const verifiedCandidate =
+    rc.head === rc.reviewed &&
+    updated.commit === rc.reviewed &&
+    updated.run === rc.run &&
+    updated.attempt === rc.attempt &&
+    updated.running === rc.amd64 &&
+    rc.arm64 !== rc.amd64 &&
+    rc.amd64 !== arm64.running &&
+    rc.run !== amd64.run;
   const amdChanged =
     updated.running !== amd64.running &&
     [amd64, updated].some((state) => isDeepStrictEqual(state, duringRollback.amd64));
   const restored = isDeepStrictEqual(initial, final);
   return {
     commonBuild,
+    verifiedCandidate,
     armStable,
     amdChanged,
     restored,
-    passed: commonBuild && armStable && amdChanged && restored,
+    passed: commonBuild && verifiedCandidate && armStable && amdChanged && restored,
   };
 }
 

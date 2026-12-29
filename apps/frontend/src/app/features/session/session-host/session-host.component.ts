@@ -17714,13 +17714,16 @@ export class SessionHostComponent implements OnInit, OnDestroy {
     try {
       const requestedRun = this.session()?.quizRunId;
       const summary = await trpc.session.getSessionFeedbackSummary.query({
+        hostView: true,
         ...runRequest(this.session()),
         code: this.code.toUpperCase(),
         anonymousClientId: getAnonymousClientId(),
       });
       if (requestedRun !== this.session()?.quizRunId || this.destroyRef.destroyed) return;
       if (!this.publisherResultsExpired())
-        this.feedbackSummary.set(summary.totalResponses > 0 ? summary : null);
+        this.feedbackSummary.set(
+          'totalResponses' in summary && summary.totalResponses > 0 ? summary : null,
+        );
     } catch {
       /* noop */
     }
