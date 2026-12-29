@@ -11,7 +11,7 @@ permissions:
 
 jobs:
   click:
-    name: AMD64 · getrennte Testinstanz und Rückweg
+    name: AMD64 · öffentlicher Test von PR 916 · Versionsprüfung
     if: github.repository == 'kqc-real/arsnova.eu' && github.actor == github.repository_owner && vars.DEPLOY_TARGETS == 'amd64'
     runs-on: ubuntu-24.04
     timeout-minutes: 8
@@ -48,13 +48,12 @@ jobs:
               -o ConnectTimeout=15 -o ServerAliveInterval=10 "deploy@$HOST" "$@"
           }
           path=/home/deploy/arsnova-staging-916-3104/.private
-          # Betreiberfreigabe für den öffentlichen Test nach Vorprobe 52526491702.
-          op=on
-          if [[ "$op" == off ]]; then
-            remote "cd $path && bash public-916/switch.sh off"
-            exit
+          # Nur Vorbereitung und Aktualisierung des bereits öffentlichen Testbestands.
+          action=inspect
+          folder=scripts/ci/click-public
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          if [[ "$action" == inspect ]]; then
+            cat "$folder/common.sh" "$folder/release.sh" | remote 'bash -s -- inspect'
+          else
+            exit 1
           fi
-          remote 'bash -s' < scripts/ci/click-public/compare.sh
-          target="$path/test-$GITHUB_SHA"
-          tar -C scripts/ci/click-public -cf - switch.sh | remote "set -eu; umask 077; cd $path; test ! -e public-916; mkdir -m 700 $target; tar -C $target -xf -"
-          remote "cd $target && bash switch.sh $op"
