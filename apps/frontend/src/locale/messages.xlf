@@ -80,9 +80,6 @@
       <trans-unit id="book.blocked" datatype="html">
         <source>Link gesperrt</source>
       </trans-unit>
-      <trans-unit id="book.policy" datatype="html">
-        <source>Richtlinie</source>
-      </trans-unit>
       <trans-unit id="book.setup" datatype="html">
         <source>Vor der Freigabe den Startschutz einrichten.</source>
       </trans-unit>
