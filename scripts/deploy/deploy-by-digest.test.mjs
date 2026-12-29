@@ -1427,7 +1427,8 @@ test('lokale AMD64-Rücknahme ohne Git- oder Registry-Zugriff', (t) => {
   t.after(() => rmSync(work, { recursive: true, force: true }));
   assert.equal(result.status, 0, result.stdout + result.stderr);
   assert.match(log, new RegExp('^START ' + RUNNER_IMAGE_A + '$', 'm'));
-  assert.doesNotMatch(log, /^GIT fetch | PULL /m);
+  assert.doesNotMatch(log, /^GIT fetch /m);
+  assert.doesNotMatch(log, / PULL /);
   assert.notEqual(runDeploy('rollback', { ...local, DEPLOY_TARGETS: 'amd64,arm64' }).status, 0);
 });
 
@@ -2592,8 +2593,8 @@ test('bootstrap regression: old checkout with compose build is not executed', ()
     `#!/usr/bin/env bash
 set -euo pipefail
 echo "OLD_1B_SCRIPT"
-# forbidden legacy path
-docker compose build
+# Simulate the legacy command. Compose can discover a real project above TMPDIR.
+echo "docker compose build"
 `,
   );
   chmodSync(join(work, 'scripts', 'deploy.sh'), 0o755);
@@ -2615,7 +2616,8 @@ echo "compose pull app pdf-worker"
     encoding: 'utf8',
     cwd: work,
   });
-  assert.match(without.stdout + without.stderr, /OLD_1B_SCRIPT/);
+  assert.equal(without.status, 0, without.stderr);
+  assert.match(without.stdout, /OLD_1B_SCRIPT\ndocker compose build/);
 
   // With bootstrap-equivalent swap (checkout replaces tree), new script runs
   unlinkSync(join(work, 'scripts', 'deploy.sh'));

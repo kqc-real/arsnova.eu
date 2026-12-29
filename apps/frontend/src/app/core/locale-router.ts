@@ -7,7 +7,7 @@ import {
 
 type RouterCommand = string | number | boolean | Record<string, unknown>;
 
-function stripLeadingLocaleFromPath(path: string): string {
+export function stripLeadingLocaleFromPath(path: string): string {
   const without = path.replace(new RegExp(`^/(?:${SUPPORTED_LOCALES.join('|')})(?=/|$)`), '');
   if (without === '') return '/';
   return without.startsWith('/') ? without : `/${without}`;

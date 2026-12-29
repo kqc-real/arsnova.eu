@@ -26,6 +26,69 @@ async function layout(page, selector) {
   );
 }
 
+// Auch im ersten aktiven Bild muss die Beschriftung die neue Farbe
+// erben. Eine spätere axe-Messung kann den Zustandswechsel verpassen.
+async function checkButtonColors(page) {
+  // Die Antwort erst nach einem gezeichneten Ladezustand zustellen.
+  await page.route(
+    '**/trpc/publisher.listQuizzes*',
+    async (route) => {
+      await page.evaluate(
+        () =>
+          new Promise((resolve) =>
+            requestAnimationFrame(() => requestAnimationFrame(() => resolve(true))),
+          ),
+      );
+      await route.continue();
+    },
+    { times: 1 },
+  );
+  const samples = await page.locator('app-publisher-library').evaluate((root) => {
+    const reload = root.querySelector('button[type="submit"]');
+    const buttons = [root.querySelector('button[matbutton="filled"]'), reload];
+    const labels = buttons.map((button) => {
+      const walker = document.createTreeWalker(button, NodeFilter.SHOW_TEXT);
+      for (let text = walker.nextNode(); text; text = walker.nextNode()) {
+        if (text.textContent.trim()) return text.parentElement;
+      }
+      throw new Error('Beschriftung fehlt');
+    });
+    const read = () =>
+      buttons.map((button, i) => ({
+        disabled: button.disabled,
+        ink: getComputedStyle(button).color,
+        label: getComputedStyle(labels[i]).color,
+      }));
+    const before = read();
+    return new Promise((resolve, reject) => {
+      const timer = setTimeout(() => {
+        observer.disconnect();
+        reject(new Error('Statuswechsel der Liste fehlt'));
+      }, 8000);
+      let pending;
+      const observer = new MutationObserver(() => {
+        if (reload.disabled) pending = read();
+        else if (pending) {
+          const active = read();
+          observer.disconnect();
+          clearTimeout(timer);
+          resolve({ before, pending, active });
+        }
+      });
+      observer.observe(reload, { attributes: true, attributeFilter: ['disabled'] });
+      reload.click();
+    });
+  });
+  assert.ok(samples.pending.every((button) => button.disabled));
+  for (const [i, button] of samples.active.entries()) {
+    assert.equal(button.disabled, false);
+    assert.notEqual(button.ink, samples.pending[i].ink);
+    assert.equal(button.ink, samples.before[i].ink);
+    assert.equal(button.label, button.ink);
+  }
+  await page.locator('app-publisher-library .entry a[href$="/release"]').waitFor();
+}
+
 async function visible(page, root, allowed, selectors) {
   for (const [action, selector] of Object.entries(selectors)) {
     assert.equal(
@@ -129,6 +192,7 @@ async function exercise(browser, instance, locales) {
         EXPORT_QUIZ: '.entry button',
         EXPORT_WORKSPACE: 'div.tools button:nth-of-type(3)',
       });
+      if (role === 'EDITOR' && !grants.length) await checkButtonColors(page);
       if (index < locales.length) await layout(page, library);
       await page.locator(library + ' .entry a[href$="/release"]').press('Enter');
       await language(page, locale, releasePath, panel + ' .tools a');

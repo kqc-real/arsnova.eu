@@ -273,6 +273,29 @@ async function exercise(instance, book, policy, context, copy, wholeWindow = fal
     await page.bringToFront();
     await page.reload();
     await verify(page, teacher, true);
+    if (teacher) {
+      await page.getByTestId('host-more-actions').press('Enter');
+      await page.locator('.session-host__view-toggle--frame').press('Enter');
+    }
+    await page.locator('.top-toolbar__menu-btn:visible').press('Enter');
+    await page.locator('.top-toolbar__lang-btn:visible').press('Enter');
+    const english = new URL(page.url()).pathname.startsWith('/en/');
+    const name = english ? 'Deutsch' : 'English';
+    let warned = false;
+    const onDialog = async (dialog) => {
+      warned = true;
+      await dialog.dismiss();
+    };
+    page.on('dialog', onDialog);
+    await Promise.all([
+      page.waitForEvent('load'),
+      page.getByRole('menuitem', { name, exact: true }).press('Enter'),
+    ]);
+    page.off('dialog', onDialog);
+    assert.equal(warned, false);
+    assert.ok(new URL(page.url()).pathname.startsWith(english ? '/de/' : '/en/'));
+    assert.equal(await page.locator('html').getAttribute('lang'), english ? 'de' : 'en-GB');
+    await verify(page, teacher, true);
     const duplicate = await copy(page, false);
     await verify(duplicate, teacher, allowed);
     await duplicate.close();
@@ -282,7 +305,7 @@ async function exercise(instance, book, policy, context, copy, wholeWindow = fal
     await verify(restored, teacher, allowed);
     await restored.close();
     console.log(
-      'OK Reload, Duplikat und Wiederherstellung',
+      'OK Reload, Sprachwechsel, Duplikat und Wiederherstellung',
       wholeWindow ? 'Fenster' : 'Tab',
       teacher ? 'Host' : 'Teilnahme',
       allowed,

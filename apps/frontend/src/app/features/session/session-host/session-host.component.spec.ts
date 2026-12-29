@@ -1,3 +1,4 @@
+import { LocaleSwitchGuardService } from '../../../core/locale-switch-guard.service';
 import { PrivateInferenceService } from '../../../core/private-inference.service';
 import localeDe from '@angular/common/locales/de';
 import { SessionMusicService } from '../session-music.service';
@@ -8193,6 +8194,17 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
     ).not.toBeNull();
     expect(fixture.nativeElement.querySelector('.session-host__live-status-dot')).not.toBeNull();
     expect(fixture.nativeElement.querySelector('[data-testid="host-access-revoked"]')).toBeNull();
+    fixture.destroy();
+  });
+
+  it('behält die Schließwarnung bis zum bestätigten Sprachwechsel', () => {
+    const fixture = setup();
+    const warning = TestBed.inject(SessionUnloadWarningService);
+    Object.defineProperty(warning, 'enabled', { value: true });
+    warning.sync('ABC123', 'ACTIVE');
+    expect(window.dispatchEvent(new Event('beforeunload', { cancelable: true }))).toBe(false);
+    TestBed.inject(LocaleSwitchGuardService).confirmFullPageUnload();
+    expect(window.dispatchEvent(new Event('beforeunload', { cancelable: true }))).toBe(true);
     fixture.destroy();
   });
 

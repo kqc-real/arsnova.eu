@@ -784,6 +784,13 @@ html {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
+
+  // Im Redaktionsbereich wird die Schaltfläche sofort aktiv. Auch ihre
+  // Beschriftung muss sofort die neue Textfarbe erben. Schon 0,01 ms
+  // lassen sonst für ein Bild die deaktivierte Farbe stehen.
+  :is(app-publisher, app-publisher-workspace, app-publisher-book) [matbutton] .mdc-button__label {
+    transition-property: none;
+  }
 }
 
 // ---------------------------------------------------------------------------

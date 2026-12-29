@@ -1,5 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { Router } from '@angular/router';
+import type { SupportedLocale } from './locale-from-path';
+import { stripLeadingLocaleFromPath } from './locale-router';
 
 /**
  * Service für den Sprachwechsel: Quiz Edit/New/Preview melden ungespeicherte Änderungen.
@@ -31,6 +33,18 @@ export class LocaleSwitchGuardService {
    */
   confirmFullPageUnload(): void {
     this.confirmedFullPageUnload = true;
+  }
+
+  /**
+   * Erst nach der Prüfung ungespeicherter Änderungen aufrufen. Ein echter Reload
+   * erhält tabgebundene Unterrichtszugänge, ohne Nachweise in die URL zu kopieren.
+   */
+  reloadInLocale(locale: SupportedLocale): void {
+    const { history, location } = window;
+    const path = stripLeadingLocaleFromPath(location.pathname);
+    history.replaceState(history.state, '', `/${locale}${path}${location.search}${location.hash}`);
+    this.confirmFullPageUnload();
+    location.reload();
   }
 
   isFullPageUnloadConfirmed(): boolean {

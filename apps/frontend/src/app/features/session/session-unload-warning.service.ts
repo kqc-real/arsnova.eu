@@ -1,17 +1,21 @@
 import { DOCUMENT } from '@angular/common';
 import { Injectable, OnDestroy, inject, isDevMode } from '@angular/core';
 import type { SessionInfoDTO } from '@arsnova/shared-types';
+import { LocaleSwitchGuardService } from '../../core/locale-switch-guard.service';
 import { normalizeHostSessionCode } from '../../core/host-session-token';
 
 /** Holds the unload warning across navigation between the two live views. */
 @Injectable()
 export class SessionUnloadWarningService implements OnDestroy {
   private readonly document = inject(DOCUMENT);
+  private readonly localeGuard = inject(LocaleSwitchGuardService);
   private readonly enabled =
     !isDevMode() || !['localhost', '127.0.0.1'].includes(this.document.location?.hostname ?? '');
   private guardedCode: string | null = null;
 
   private readonly warn = (event: BeforeUnloadEvent): void => {
+    // Der bestätigte Sprachwechsel lädt dieselbe Klasse im selben Tab neu.
+    if (this.localeGuard.isFullPageUnloadConfirmed()) return;
     event.preventDefault();
     event.returnValue = '';
   };
