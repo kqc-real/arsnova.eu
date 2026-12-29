@@ -75,6 +75,7 @@ async function open() {
   const component = fixture.componentInstance;
   const root = fixture.nativeElement as HTMLElement;
   fixture.detectChanges();
+  root.querySelector<HTMLElement>('[role=status]')!.scrollIntoView = vi.fn();
   await vi.waitFor(() => expect(component.busy()).toBe(false));
   fixture.detectChanges();
   return { fixture, component, root };
@@ -103,6 +104,30 @@ it('schützt die Inhalte und verweigert leere Auswahl sowie Doppelklick', async 
   expect(getHostBrowserCapability(room.code)).toBe('abc');
   sessionStorage.clear();
   expect(getHostBrowserCapability(room.code)).toBeNull();
+});
+it('behält KaTeX-Layout und MathML in der bereinigten, nicht interaktiven Buchvorschau', async () => {
+  const { fixture, component, root } = await open();
+  api.previewLaunch.mutate.mockResolvedValueOnce({
+    ...view,
+    questions: [
+      {
+        ...questions[0],
+        text: String.raw`**Regression** $R^2 = r^2$
+
+$$\sqrt{2}$$
+
+[Link](https://example.org) ![Bild](https://example.org/a.png) <img src=x onerror=alert(1)>`,
+      },
+    ],
+  });
+  await component.authorize();
+  fixture.detectChanges();
+  const question = root.querySelector('.question')!;
+  expect(question.querySelector('strong')?.textContent).toBe('Regression');
+  expect(question.querySelectorAll('.katex math msup')).toHaveLength(2);
+  expect(question.querySelector('.katex-html .msupsub .vlist > span[style*="top"]')).toBeTruthy();
+  expect(question.querySelector('.katex-display svg path')).toBeTruthy();
+  expect(question.querySelector('a, img, button, script, [onerror]')).toBeNull();
 });
 it('T83/T84 erhält die erlaubte Auswahl und meldet Wegfall von Frage, Ziel und Timerrecht', async () => {
   const { fixture, component, root } = await open();

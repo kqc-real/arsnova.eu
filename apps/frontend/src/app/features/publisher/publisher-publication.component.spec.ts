@@ -47,6 +47,13 @@ const entry = {
   name: 'Kapitel 1',
 };
 const published = { ...draft, history: [entry], publishedVersionId: id, address };
+const ready = { ...published, protectionReady: true };
+const enabled = { ...ready, linkEnabled: true };
+function expectHidden(root: HTMLElement, component: PublisherPublicationComponent) {
+  expect(root.textContent).not.toContain(address);
+  expect(root.querySelector('.printable-book, .address, img, .copy, .print')).toBeNull();
+  expect(component.qr()).toBe('');
+}
 const scope = { workspace: { workspaceId, actions: ['VIEW'] }, profile: { version: 1 } };
 const session = { scope: () => scope, options: vi.fn(), check: vi.fn(), deny: vi.fn() };
 async function setup(...actions: string[]) {
@@ -78,11 +85,14 @@ describe('0b.4 · Veröffentlichung', () => {
       ],
     });
   });
-  afterEach(() => vi.restoreAllMocks());
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
   it('T93 gibt vor Veröffentlichung keine Adresse aus und trennt das Publizieren vom Aktivieren', async () => {
     const { component, root, fixture } = await setup('PUBLISH');
     expect(root.querySelector('.publish')).toBeTruthy();
-    expect(root.querySelector('.address')).toBeNull();
+    expectHidden(root, component);
     api.listPublications.query.mockResolvedValue(published);
     await component.publish(component.data()!);
     fixture.detectChanges();
@@ -93,11 +103,85 @@ describe('0b.4 · Veröffentlichung', () => {
       expectedRevision: 2,
       expectedPublishedVersionId: null,
     });
-    expect(root.querySelector('.address')?.textContent).toContain(address);
-    expect(root.querySelector('img')?.src).toMatch(/^data:image/);
+    expectHidden(root, component);
+    expect(root.querySelector('.link-state')?.textContent).toContain('Link gesperrt');
+    expect(root.querySelectorAll('li')).toHaveLength(1);
     expect(root.querySelector('.toggle, .archive, .delete, form')).toBeNull();
     component.toggle(component.data()!);
     expect(api.setLinkEnabled.mutate).not.toHaveBeenCalled();
+  });
+  it('T94 zeigt Adresse und QR erst nach bestätigter Freigabe und entfernt sie beim Sperren', async () => {
+    api.listPublications.query.mockResolvedValue(published);
+    const { component, fixture, root } = await setup('MANAGE_LINK', 'CHANGE_PROTECTION');
+    const toggle = () => root.querySelector<HTMLButtonElement>('.toggle')!;
+    expectHidden(root, component);
+    expect(toggle().disabled).toBe(true);
+    const secret = root.querySelector<HTMLInputElement>('input[type=password]')!;
+    secret.value = 'Beispielpasswort';
+    api.listPublications.query.mockResolvedValue(ready);
+    await component.saveRules(component.data()!, ready.adjustments, secret);
+    fixture.detectChanges();
+    expectHidden(root, component);
+    expect(toggle().disabled).toBe(false);
+
+    const writeText = vi.fn();
+    const print = vi.spyOn(globalThis, 'print').mockImplementation(() => {});
+    vi.stubGlobal('navigator', { clipboard: { writeText } });
+    await component.copy(component.data()!);
+    expect(writeText).not.toHaveBeenCalled();
+    let confirmRelease!: (row: typeof enabled) => void;
+    api.listPublications.query.mockReturnValueOnce(
+      new Promise((resolve) => {
+        confirmRelease = resolve;
+      }),
+    );
+    const release = component.toggle(component.data()!);
+    await Promise.resolve();
+    fixture.detectChanges();
+    expectHidden(root, component);
+    expect(root.querySelector('[inert]')).toBeTruthy();
+    confirmRelease(enabled);
+    await release;
+    fixture.detectChanges();
+    expect(root.querySelector('.address')?.textContent).toContain(address);
+    const image = root.querySelector('img')!;
+    expect(image.src).toMatch(/^data:image/);
+    const button = root.querySelector<HTMLButtonElement>('.print')!;
+    expect(button.disabled).toBe(true);
+    image.dispatchEvent(new Event('load'));
+    fixture.detectChanges();
+    button.click();
+    expect(print).toHaveBeenCalledOnce();
+    root.querySelector<HTMLButtonElement>('.copy')!.click();
+    expect(writeText).toHaveBeenCalledWith(address);
+
+    const previous = component.data()!;
+    const lock = component.toggle(previous);
+    fixture.detectChanges();
+    expectHidden(root, component);
+    await lock;
+    fixture.detectChanges();
+    expectHidden(root, component);
+    expect(component.printReady()).toBe(false);
+    await component.copy(previous);
+    component.print(previous);
+    expect(writeText).toHaveBeenCalledOnce();
+    expect(print).toHaveBeenCalledOnce();
+  });
+  it('verbirgt die Adresse bei fehlendem Startschutz und einem fehlgeschlagenen Neuladen', async () => {
+    api.listPublications.query
+      .mockResolvedValueOnce(enabled)
+      .mockResolvedValueOnce({ ...enabled, protectionReady: false })
+      .mockRejectedValueOnce(new Error('offline'));
+    const { component, fixture, root } = await setup();
+    expect(root.querySelector('.address')?.textContent).toContain(address);
+    await component.refresh();
+    fixture.detectChanges();
+    expectHidden(root, component);
+    await component.refresh();
+    fixture.detectChanges();
+    expectHidden(root, component);
+    expect(root.querySelector('[role=alert]')).toBeTruthy();
   });
   it('meldet eine fehlende aktive Frage und bietet keine Wiederholung desselben Auftrags an', async () => {
     const { component, root, fixture } = await setup('PUBLISH');
@@ -171,7 +255,7 @@ describe('0b.4 · Veröffentlichung', () => {
     await component.refresh();
     expect(component.data()?.history).toHaveLength(2);
   });
-  it('T94 zeigt die Adresse im Archiv und erlaubt weder Bearbeitung der Regeln noch Aktivierung', async () => {
+  it('T94 verbirgt die Adresse im Archiv und erlaubt weder Bearbeitung der Regeln noch Aktivierung', async () => {
     api.listPublications.query.mockResolvedValue({ ...published, archived: true });
     const { root, component, fixture } = await setup(
       'ARCHIVE',
@@ -180,7 +264,7 @@ describe('0b.4 · Veröffentlichung', () => {
       'PUBLISH',
       'DELETE',
     );
-    expect(root.querySelector('.address')?.textContent).toContain(address);
+    expectHidden(root, component);
     expect(root.querySelector('.publish,.toggle,form')).toBeNull();
     vi.spyOn(globalThis, 'confirm').mockReturnValueOnce(false).mockReturnValue(true);
     component.remove(component.data()!);

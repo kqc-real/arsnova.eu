@@ -56,45 +56,53 @@
           </button>
         }
       </section>
-      @if (row.address; as address) {
+      @if (row.publishedVersionId) {
         <section class="entry">
           <div class="library">
             <h2 i18n="@@book.link">Buchlink</h2>
-            <div class="printable-book">
-              <img [src]="qr()" alt="" width="212" height="212" (load)="printReady.set(true)" />
-              <p class="address">{{ address }}</p>
-            </div>
-            <div class="actions">
-              <button
-                class="copy"
-                matButton="outlined"
-                type="button"
-                (click)="copy(row)"
-                i18n="@@book.copy"
-              >
-                Adresse kopieren
-              </button>
-              <button
-                matButton="outlined"
-                type="button"
-                class="print"
-                [disabled]="!printReady()"
-                (click)="print(row)"
-                i18n="@@book.print"
-              >
-                QR-Code drucken
-              </button>
-            </div>
-            <p class="link-state">
-              @if (row.linkEnabled && row.protectionReady) {
-                <strong i18n="@@book.enabled">Link freigegeben</strong>
-              } @else {
-                <strong i18n="@@book.blocked">Link gesperrt</strong>
+            @if (!busy()) {
+              <p class="link-state">
+                @if (releasedAddress()) {
+                  <strong i18n="@@book.enabled">Link freigegeben</strong>
+                } @else {
+                  <strong i18n="@@book.blocked">Link gesperrt</strong>
+                }
+                · <span i18n="@@book.policy">Richtlinie</span> {{ row.policyRevision }}
+              </p>
+              @if (releasedAddress(); as address) {
+                <div class="printable-book">
+                  <img [src]="qr()" alt="" width="212" height="212" (load)="printReady.set(true)" />
+                  <p class="address">{{ address }}</p>
+                </div>
+                <div class="actions">
+                  <button
+                    class="copy"
+                    matButton="outlined"
+                    type="button"
+                    (click)="copy(row)"
+                    i18n="@@book.copy"
+                  >
+                    Adresse kopieren
+                  </button>
+                  <button
+                    matButton="outlined"
+                    type="button"
+                    class="print"
+                    [disabled]="!printReady()"
+                    (click)="print(row)"
+                    i18n="@@book.print"
+                  >
+                    QR-Code drucken
+                  </button>
+                </div>
+              } @else if (!row.archived) {
+                @if (!row.protectionReady) {
+                  <p i18n="@@book.setup">Vor der Freigabe den Startschutz einrichten.</p>
+                }
+                <p i18n="@@book.afterRelease">
+                  Buchlink und QR-Code erscheinen erst nach der Freigabe.
+                </p>
               }
-              · <span i18n="@@book.policy">Richtlinie</span> {{ row.policyRevision }}
-            </p>
-            @if (!row.protectionReady) {
-              <p i18n="@@book.setup">Vor der Freigabe den Startschutz einrichten.</p>
             }
             @if (can('MANAGE_LINK') && !row.archived) {
               <div class="actions">
@@ -245,8 +253,7 @@
         </ol>
       } @else {
         <p i18n="@@book.none">
-          Erst nach der Veröffentlichung kannst du die Adresse drucken. Gib den Link anschließend
-          separat frei.
+          Nach der Veröffentlichung gibt die Redaktion den Buchlink separat frei.
         </p>
       }
       <div class="actions">

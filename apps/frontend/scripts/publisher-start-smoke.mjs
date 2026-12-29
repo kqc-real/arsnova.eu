@@ -37,7 +37,7 @@ async function contextFor(browser, instance, index) {
   return context;
 }
 async function layout(page) {
-  for (const width of [840, 600, 320]) {
+  for (const width of [1280, 840, 600, 320]) {
     await page.setViewportSize({ width, height: 820 });
     assert.ok(
       await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
@@ -127,6 +127,14 @@ async function historySelection(browser, instance, book) {
 async function run(browser, instance) {
   const [first, second] = instance.apps;
   const book = await publishClassroom(instance);
+  const draft = structuredClone(book.draft.document);
+  draft.quiz.questions[1].text = '**Regression** $R^2 = r^2$';
+  await book.admin.saveQuiz.mutate({
+    ...book.target,
+    document: draft,
+    expectedRevision: book.draft.revision,
+  });
+  await book.publish();
   const hostContext = await contextFor(browser, instance, 0);
   const pupilContext = await contextFor(browser, instance, 1);
   const path = new URL(book.address).pathname;
@@ -158,6 +166,18 @@ async function run(browser, instance) {
     }
     await show();
     assert.equal(await tasks.count(), 4);
+    const regression = tasks.nth(1);
+    assert.equal(await regression.locator('strong').innerText(), 'Regression');
+    assert.equal(await regression.locator('.katex math msup').count(), 2);
+    const raised = await regression.locator('.katex-html .msupsub').evaluateAll(async (powers) => {
+      await document.fonts.ready;
+      return powers.map((power) => {
+        const base = power.previousElementSibling.getBoundingClientRect();
+        const exponent = power.querySelector('.mord').getBoundingClientRect();
+        return exponent.top < base.top && exponent.bottom < base.bottom;
+      });
+    });
+    assert.deepEqual(raised, [true, true]);
     await assertLanguage(page, language);
     assert.equal((await start.innerText()).trim(), message(language, 'lesson.start'));
     for (const key of ['lesson.presenterVotes', 'lesson.participantVotes']) {
@@ -165,7 +185,7 @@ async function run(browser, instance) {
       assert.ok(await field.isChecked());
     }
     await layout(page);
-    console.log('OK', language, 'Tastatur, Fokus, axe und Reflow');
+    console.log('OK', language, 'Markdown, KaTeX-Hochzahlen, Tastatur, Fokus, axe und Reflow');
   }
   await bookRoot
     .getByRole('checkbox', { name: message(locale, 'lesson.participantVotes') })
