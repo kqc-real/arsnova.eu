@@ -48,7 +48,8 @@ jobs:
               -o ConnectTimeout=15 -o ServerAliveInterval=10 "deploy@$HOST" "$@"
           }
           path=/home/deploy/arsnova-staging-916-3104/.private
-          op=check
+          # Betreiberfreigabe für den öffentlichen Test nach Vorprobe 52526491702.
+          op=on
           if [[ "$op" == off ]]; then
             remote "cd $path && bash public-916/switch.sh off"
             exit
