@@ -207,6 +207,24 @@ node --test scripts/phase-0a/handover.test.mjs scripts/phase-0b/acceptance.test.
 - Nur `results` aktiviert in den Wegwerf-Apps über einen Node-Import den realen Redis-Adapter für die Wortwolke. Das Protokoll enthält ausschließlich Aufrufarten. Beim eigenen Quiz auf App 1 schreiben, auf App 2 den Treffer belegen und die Daten entfernen. Bei Verlagsläufen vor dem Abschluss auf beiden Apps analysieren. Schon ein Snapshot-Abruf, ein Schreibversuch für Text oder Snapshot oder ein gespeicherter Ergebnisschlüssel lässt die Probe scheitern. Produktionskonfiguration und reguläre Testvorgaben bleiben unverändert.
 - `rights` prüft die Umleitung im eingeschränkten Profil und danach die erlaubten Sprachen. Vor Reflow und axe auf Liste und Freigabe den tatsächlichen Pfad, `html[lang]` und die sichtbare Übersetzung kontrollieren.
 
+**[Nachprüfung G4](implementation/phase-0b/0b.7-nachpruefung.md).** Nach obigem Build im selben isolierten Aufbau je Befehl einen frischen Bestand verwenden. Der Browserlauf `tabs` benötigt die vollständige Playwright-Installation von Chromium mit Erweiterungen. Er erzeugt unter `tmp/` ein leeres Profil und eine lokale Erweiterung für Duplizieren, Wiederöffnen und Zoom. Ohne Benutzerprofil ausführen. Für die automatischen Löschzyklen mehrere Minuten einplanen. Den Imagebau und die folgenden Docker-Läufe nacheinander ausführen.
+
+```bash
+set -e
+node scripts/phase-0b/integration.mjs
+node scripts/phase-0b/results.mjs
+for pair in de,fr en,es it,de; do
+  for task in editor book start tabs; do
+    PUBLISHER_UI_PAIR=$pair node "apps/frontend/scripts/publisher-$task-smoke.mjs"
+  done
+done
+node --test scripts/phase-0a/handover.test.mjs scripts/phase-0b/acceptance.test.mjs scripts/phase-0b/evidence.test.mjs scripts/ci/{image-artifact-meta,resolve-pushed-image-ref}.test.mjs
+```
+
+`results` aktiviert auf der ersten App den vollständigen Scheduler und auf der zweiten ausschließlich die Fristprüfung für Durchläufe. Im Ersatzcluster laufen nur die Fristprüfungen. Der normale Takt beträgt 60 Sekunden. Eine Kontrolltabelle im flüchtigen Cluster protokolliert die ausführende Verbindung und das Alter seit Laufende. Ausbleibende Löschungen, falsche Ausführende und vorzeitige Löschungen unter Hold müssen den Test stoppen. Die Ergebnisuhr wird simuliert. Für den Produktivbetrieb bleibt die zweite App ohne diese Aufgabe.
+
+Die Eingaben für `node scripts/phase-0b/evidence.mjs` sind im [Protokoll](implementation/phase-0b/0b.7-nachpruefung.md#was-noch-eine-entscheidung-erfordert) beschrieben. Die dort aufgeführten Auswertungen laufen offline. Keine Zugangsdaten, individuellen Versuchsdaten oder Betriebsdateien einchecken.
+
 Der Lastlauf braucht den Rechner für sich. Die Poolinstrumentierung misst ausschließlich die Dauer bis zur Zuteilung einer Verbindung einschließlich eines möglichen Neuaufbaus. `--reconnect-only` und `--waves-only` helfen bei der Fehlersuche. Für den Gesamtbeleg beide Teile ausführen und mit `--starts-first` die Reihenfolge der Vergleichswellen umkehren. Die sieben 0a-Proben oben in eigenen leeren PostgreSQL-/Redis-Paaren mit lokalem Produktionsbuild wiederholen. Die Testschalter für Replikate, Uhr und Bereinigung bleiben auf das Labor beschränkt. Keine Aussage über die reale Auslieferung oder die [Kapazität für 100 Klassen](implementation/phase-0b/0b.8-kapazitaetsnachweis.md).
 
 1. **[Zwei Testverlage im Labor](implementation/PHASE-0B-IMPLEMENTATION-PLAN.md#testverlage).** Identischer Image-Digest auf derselben Architektur, getrennte Dienste und synthetische Daten. Ab 0b.1 erweitern, in 0b.7 vollständig durchführen und vor der ersten Auslieferung in 0c.5 automatisiert wiederholen. Last-, Ausfall- und Restore-Versuche bleiben im isolierten Labor.
