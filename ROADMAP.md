@@ -44,7 +44,7 @@ Das Plattformteam trennt Editor und Speicher und vereinheitlicht Validierung und
 
 ### 0b · Verlagsauftrag für Januar 2027
 
-**[Gemeinsamer Abschluss von 0b](docs/implementation/PHASE-0B-IMPLEMENTATION-PLAN.md#gemeinsamer-abschluss).** Ab 0b.2 bleiben die Einzel-PRs samt Planung offen. Nur der gemeinsame Abschluss-PR aus 0b.7 darf nach finaler Abnahme und ausdrücklicher Betriebsfreigabe nach `main`. Ein Push dorthin kann auch bei reinen Dokumentationsänderungen beide Server aktualisieren.
+**[Gemeinsamer Abschluss von 0b](docs/implementation/PHASE-0B-IMPLEMENTATION-PLAN.md#gemeinsamer-abschluss).** Ab 0b.2 bleiben die Einzel-PRs samt Planung offen. Nur der gemeinsame Abschluss-PR aus 0b.7 darf nach Abnahme des Integrationsumfangs und ausdrücklicher Betriebsfreigabe nach `main`. Für die Vergabe, die erste reale Nutzung und die produktive Verlagsfreischaltung gelten [getrennte Nachweisfristen](docs/implementation/PHASE-0B-IMPLEMENTATION-PLAN.md#nachweise-vor-der-produktiven-verlagsfreischaltung). Ein Push dorthin kann auch bei reinen Dokumentationsänderungen beide Server aktualisieren.
 
 **[Publisher Edition](docs/implementation/PHASE-0B-IMPLEMENTATION-PLAN.md#publisher-edition).** Ein gemeinsamer Kern, eine isolierte Instanz je Verlag. Ab 0b.1 bestimmen versionierte Profile und austauschbare Gestaltungselemente die Unterschiede. Zwei fiktive Verlage nutzen im Labor auf derselben Architektur denselben Digest. Für [ARM64 und AMD64](docs/implementation/PHASE-0B-IMPLEMENTATION-PLAN.md#release-architekturen) gelten die nativen Images desselben Commits aus demselben freigegebenen CI-Lauf. Westermann ist die erste Referenzimplementierung.
 

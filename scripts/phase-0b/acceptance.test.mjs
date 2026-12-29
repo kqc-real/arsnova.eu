@@ -63,6 +63,44 @@ test('M17 führt jedes Kriterium einmal mit Nachweis, Stand, Zuständigkeit und 
   }
 });
 
+test('Teilfristen behalten alle fünf Sprachen und drei Rollen für beide Bediennachweise', () => {
+  const manual = read('phase-0b/0b.7-nachtrag.md');
+  for (const heading of [
+    'Gemeinsame Bedienwege vor dem Merge',
+    'Verlagswege vor der ersten realen Nutzung',
+  ]) {
+    const section = manual.split('### ' + heading + '\n')[1]?.split('\n### ')[0];
+    assert.ok(section, heading);
+    const [header, , ...entries] = rows(section);
+    assert.deepEqual(header, [
+      'Sprache',
+      'Redaktion',
+      'Lehrkraft beim Start',
+      'Lehrkraft beim Bericht',
+    ]);
+    assert.deepEqual(
+      entries.map(([name]) => name),
+      ['Deutsch', 'Englisch', 'Französisch', 'Spanisch', 'Italienisch'],
+    );
+    for (const row of entries) {
+      assert.equal(row.length, 4);
+      assert.ok(row.every(Boolean));
+    }
+  }
+  const split = rows(plan).filter(([id]) => /^0b\.\d-\d\d$/.test(id));
+  assert.deepEqual(
+    split.map(([id]) => id),
+    ['0b.0-02', '0b.4-05', '0b.7-06'],
+  );
+  for (const [id, before, later] of split) {
+    assert.ok(before && later, id);
+    assert.match(
+      criteria.find((row) => row[1] === id)[8],
+      /#nachweise-vor-der-produktiven-verlagsfreischaltung/,
+    );
+  }
+});
+
 test('alle nummerierten Fälle aus Epic 11 §4.4 haben eine eigene Belegzeile', () => {
   const section = epic.slice(
     epic.indexOf('1. **Redaktion und Export (11.1'),
