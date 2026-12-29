@@ -23635,14 +23635,6 @@
           <context context-type="linenumber">5427</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="sessionHost.skipQuestionAria" datatype="html">
-        <source>Aktuelle Frage auslassen</source>
-        <target>Omitir la pregunta actual</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/session/session-host/session-host.component.html</context>
-          <context context-type="linenumber">5378</context>
-        </context-group>
-      </trans-unit>
       <trans-unit id="sessionHost.skipQuestion" datatype="html">
         <source>Frage auslassen</source>
         <target>Omitir pregunta</target>
@@ -37757,10 +37749,6 @@
       <trans-unit id="sessionPresent.returnToHost" datatype="html">
         <source>Zurück zur Host-Ansicht</source>
         <target>Volver a moderación</target>
-        </trans-unit>
-      <trans-unit id="sessionPresent.returnToHostAria" datatype="html">
-        <source>Zur Host-Ansicht zurückkehren</source>
-        <target>Volver a la vista de moderación</target>
         </trans-unit>
       <trans-unit id="sessionPresent.hostAnalysisConfidence" datatype="html">
         <source>Antwortsicherheit im Detail ansehen</source>

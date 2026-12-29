@@ -20426,6 +20426,8 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
       '[data-testid="host-quiz-skip-question"]',
     );
     expect(skipButton).not.toBeNull();
+    expect(skipButton?.hasAttribute('aria-label')).toBe(false);
+    expect(skipButton?.querySelector('kbd')?.getAttribute('aria-hidden')).toBe('true');
     expect(skipButton?.getAttribute('aria-keyshortcuts')).toBe('S');
     expect(skipButton?.querySelector('mat-icon')).toBeNull();
     expect(skipButton?.querySelector('kbd')?.textContent).toBe('S');
