@@ -196,7 +196,7 @@ async function exercise(browser, instance, locales) {
       if (index < locales.length) await layout(page, library);
       await page.locator(library + ' .entry a[href$="/release"]').press('Enter');
       await language(page, locale, releasePath, panel + ' .tools a');
-      await page.locator(panel + ' .print').waitFor();
+      await page.locator(panel + ' .link-state').waitFor();
       await visible(page, panel, allowed, {
         PUBLISH: '.publish',
         REPUBLISH: '.again',
@@ -209,7 +209,7 @@ async function exercise(browser, instance, locales) {
       await direct(person, book, allowed);
       await change('READER');
       await page.reload();
-      await page.locator(panel + ' .print').waitFor();
+      await page.locator(panel + ' .link-state').waitFor();
       assert.equal(
         await page.locator(panel + ' :is(.publish,.again,form,.toggle,.archive,.delete)').count(),
         0,
