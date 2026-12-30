@@ -1,4 +1,4 @@
-import { readFile, stat } from 'node:fs/promises';
+import { createReadStream } from 'node:fs';
 import { join } from 'node:path';
 import type { PublisherPresentation } from '@arsnova/shared-types';
 
@@ -36,8 +36,18 @@ async function reportLogo(path?: string) {
   for (const directory of publisherAssetDirs) {
     const file = join(directory, match[1]!);
     try {
-      if ((await stat(file)).size > 256 * 1024) return;
-      return 'data:image/' + match[2] + ';base64,' + (await readFile(file)).toString('base64');
+      // end ist inklusiv. Ein zusätzliches Byte unterscheidet zu große Dateien
+      // vom exakten Grenzwert, auch bei einem Austausch des Logos im Betrieb.
+      const limit = 256 * 1024;
+      const chunks: Buffer[] = [];
+      let size = 0;
+      for await (const chunk of createReadStream(file, { end: limit })) {
+        size += chunk.length;
+        if (size > limit) return;
+        chunks.push(chunk);
+      }
+      if (!size) return;
+      return 'data:image/' + match[2] + ';base64,' + Buffer.concat(chunks).toString('base64');
     } catch (error) {
       if ((error as NodeJS.ErrnoException).code !== 'ENOENT') return;
     }
