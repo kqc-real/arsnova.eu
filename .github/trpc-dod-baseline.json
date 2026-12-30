@@ -579,7 +579,7 @@
     },
     "quickFeedback.create": {
       "kind": "mutation",
-      "fingerprint": "sha256:6d684d216d4d3436a348eb19959ea6917c97726a4f56c83cc0fac8d47217b3a9",
+      "fingerprint": "sha256:ff8ef951ce450910a61036e085c47245834a9532cebeae3a6b984aa61997733e",
       "missing": []
     },
     "quickFeedback.end": {
@@ -604,7 +604,7 @@
     },
     "quickFeedback.leaveTempo": {
       "kind": "mutation",
-      "fingerprint": "sha256:68073a058d6d78364af73fa41d563abeaed67a847d813edabbccee54a29cb160",
+      "fingerprint": "sha256:1f71e425daa3f4cbb11e6ed353f6e3d873ede60cdfb3faf95b568f13648b96b0",
       "missing": []
     },
     "quickFeedback.onHostResults": {
@@ -659,7 +659,7 @@
     },
     "quickFeedback.vote": {
       "kind": "mutation",
-      "fingerprint": "sha256:890a5ec8d4e4a88c22934cf7975d751932f1518e9d681a73f6933365343b96c4",
+      "fingerprint": "sha256:e9fd1b638058d2d42a8ec7be18f319b76808c476e94004f2e8d536be66632de6",
       "missing": []
     },
     "quiz.acknowledgeLearningObjectiveJob": {
@@ -734,7 +734,7 @@
     },
     "session.attachQuizToSession": {
       "kind": "mutation",
-      "fingerprint": "sha256:b85f902df4583983ddac86b8af4f7deb40f8a7c0c7f4d6e198a6ebd67045f5dc",
+      "fingerprint": "sha256:460da24750afc1227bf1fbb2d388cefc3567cc1f7687630738f93ead33a49604",
       "missing": []
     },
     "session.bindQuizHistoryScope": {
@@ -769,7 +769,7 @@
     },
     "session.configureQaChannel": {
       "kind": "mutation",
-      "fingerprint": "sha256:d92413386027e243b1b21298fe591a0ab00a917b1d964174dc44f9a002c4f053",
+      "fingerprint": "sha256:5c648852468f6715428db34d77c3b93218f658227c856595f0850abff02c9b50",
       "missing": []
     },
     "session.confirmReadingReady": {
@@ -809,7 +809,7 @@
     },
     "session.enableQuickFeedbackChannel": {
       "kind": "mutation",
-      "fingerprint": "sha256:9f70955271af423609a2d110a579cc6d796cf40219e514a4efd9b5adc56c184f",
+      "fingerprint": "sha256:847993ef2dacebe9fe800cd01df3a899ab9ff981b52abf4b2b59ed7558a356d0",
       "missing": []
     },
     "session.end": {
@@ -904,7 +904,7 @@
     },
     "session.getLastSessionExportPdfForQuiz": {
       "kind": "query",
-      "fingerprint": "sha256:7c4ed6a6d5bc6e6bd7b252d54b230efa8e58ced6deb10ef9a50d6c5698ce5114",
+      "fingerprint": "sha256:7c84d3d715ef7036c035808d3326be74193a842264f42baa97f32358f6bdef86",
       "missing": []
     },
     "session.getLeaderboard": {
@@ -994,7 +994,7 @@
     },
     "session.getSessionExportPdf": {
       "kind": "query",
-      "fingerprint": "sha256:73d1a11e8b73222545abe366909d5ae1787db312e54e78393ccdd0298e73e159",
+      "fingerprint": "sha256:6f49a7cd7b4eda0177886b1fe99031f61d9aebdb819b2b77a74a9f2f38eabd2b",
       "missing": []
     },
     "session.getSessionFeedbackSummary": {
@@ -1104,12 +1104,12 @@
     },
     "session.reopenQaChannel": {
       "kind": "mutation",
-      "fingerprint": "sha256:6cb1f9a29161af0a6a13f7c1fedc69693fda3edb83147f6f3f91f06122c6bb79",
+      "fingerprint": "sha256:c11b045aa82c753aed71d08f2ee197e995812a76455fe32b5621ba939fabfe73",
       "missing": []
     },
     "session.reopenQuickFeedbackChannel": {
       "kind": "mutation",
-      "fingerprint": "sha256:e0906d96be8cbde5dbcc8a7777c8ca7340464b5c4828adbd3e4632288a1a7024",
+      "fingerprint": "sha256:e7d32d1ff344efacd639aaba3f865df3a66931ced2dd0f0115bdd53d82b7e1b4",
       "missing": []
     },
     "session.requestHostPairing": {
