@@ -177,10 +177,10 @@ async function exercise(browser, instance, locales) {
       await page.goto(origin + '/' + locale + '/publisher/login');
       await root.locator('a[href]').waitFor();
       await visible(page, 'app-publisher', allowed, {
-        MANAGE_MEMBERS: 'button[matbutton="tonal"]',
+        MANAGE_MEMBERS: 'button[matbutton="tonal"]:not([name="changeButton"])',
       });
       if (role === 'ADMIN') {
-        await root.locator('button[matbutton="tonal"]').press('Enter');
+        await root.locator('button[matbutton="tonal"]:not([name="changeButton"])').press('Enter');
         await root.locator('li').first().waitFor();
       }
       await root.locator('a[href]').press('Enter');
