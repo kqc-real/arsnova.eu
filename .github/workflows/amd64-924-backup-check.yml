@@ -1,0 +1,55 @@
+name: AMD64 · Sicherungsprüfung für PR 924
+on:
+  push:
+    branches: [ops/924-amd64-backup-check]
+    paths:
+      - .github/workflows/amd64-924-backup-check.yml
+      - scripts/deploy/click-test/**
+
+permissions:
+  contents: read
+
+jobs:
+  click:
+    name: AMD64 · Bestände und Sicherungsweg prüfen
+    if: github.repository == 'kqc-real/arsnova.eu' && github.actor == github.repository_owner && vars.DEPLOY_TARGETS == 'arm64,amd64'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    environment:
+      name: production-amd64
+      deployment: false
+    concurrency:
+      group: deploy-main-amd64
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd
+        with:
+          persist-credentials: false
+      - name: Ausschließlich arsnova.click über gepinnten Deploy-Zugang
+        env:
+          HOST_KEY: ${{ vars.MOTD_HOST_KEY }}
+          HOST: ${{ secrets.DEPLOY_HOST_AMD64 }}
+          ACCOUNT: ${{ secrets.DEPLOY_USER_AMD64 }}
+          SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY_AMD64 }}
+        run: |
+          set -euo pipefail
+          [[ "$ACCOUNT" == deploy && "$HOST" =~ ^[a-zA-Z0-9.:-]+$ ]]
+          [[ "$HOST_KEY" =~ ^[A-Za-z0-9+/]{68}$ && -n "$SSH_KEY" ]]
+          umask 077
+          dir=$(mktemp -d)
+          trap 'rm -f -- "$dir/key" "$dir/hosts"; rmdir -- "$dir"' EXIT
+          printf '%s\n' "$SSH_KEY" > "$dir/key"
+          unset SSH_KEY
+          printf 'amd64-test ssh-ed25519 %s\n' "$HOST_KEY" > "$dir/hosts"
+          remote() {
+            ssh -T -F /dev/null -o BatchMode=yes -o IdentitiesOnly=yes -i "$dir/key" \
+              -o StrictHostKeyChecking=yes -o HostKeyAlias=amd64-test \
+              -o UserKnownHostsFile="$dir/hosts" -o GlobalKnownHostsFile=/dev/null \
+              -o ConnectTimeout=15 -o ServerAliveInterval=10 "deploy@$HOST" "$@"
+          }
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          remote 'bash -se' < scripts/deploy/click-test/check-backup-access.sh
+          sed '/^if __name__ == "__main__":/,$d' scripts/deploy/click-test/rollout.py > "$dir/check.py"
+          cat scripts/deploy/click-test/check-active.py >> "$dir/check.py"
+          trap 'rm -f -- "$dir/key" "$dir/hosts" "$dir/check.py"; rmdir -- "$dir"' EXIT
+          remote 'python3 -IB -' < "$dir/check.py"
