@@ -502,6 +502,58 @@
         <source>Anmelden</source>
         <target>Sign in</target>
       </trans-unit>
+      <trans-unit id="publisher.passwordTitle" datatype="html">
+        <source>Passwort ändern</source>
+        <target>Change password</target>
+      </trans-unit>
+      <trans-unit id="publisher.passwordRules" datatype="html">
+        <source>Wähle ein neues Passwort mit 15 bis 256 Zeichen. Danach musst du dich auf allen Geräten neu anmelden.</source>
+        <target>Choose a new password with 15 to 256 characters. You’ll need to sign in again on all devices.</target>
+      </trans-unit>
+      <trans-unit id="publisher.currentPassword" datatype="html">
+        <source>Bisheriges Passwort</source>
+        <target>Current password</target>
+      </trans-unit>
+      <trans-unit id="publisher.newPassword" datatype="html">
+        <source>Neues Passwort</source>
+        <target>New password</target>
+      </trans-unit>
+      <trans-unit id="publisher.passwordConfirm" datatype="html">
+        <source>Passwort wiederholen</source>
+        <target>Confirm new password</target>
+      </trans-unit>
+      <trans-unit id="publisher.passwordSave" datatype="html">
+        <source>Passwort speichern</source>
+        <target>Save password</target>
+      </trans-unit>
+      <trans-unit id="publisher.passwordWrong" datatype="html">
+        <source>Prüfe dein bisheriges Passwort.</source>
+        <target>Check your current password.</target>
+      </trans-unit>
+      <trans-unit id="publisher.passwordLength" datatype="html">
+        <source>Verwende 15 bis 256 Zeichen.</source>
+        <target>Use 15 to 256 characters.</target>
+      </trans-unit>
+      <trans-unit id="publisher.passwordSame" datatype="html">
+        <source>Wähle ein anderes Passwort als bisher.</source>
+        <target>Choose a different password from your current one.</target>
+      </trans-unit>
+      <trans-unit id="publisher.passwordMismatch" datatype="html">
+        <source>Die neuen Passwörter stimmen nicht überein.</source>
+        <target>The new passwords don’t match.</target>
+      </trans-unit>
+      <trans-unit id="publisher.passwordLimit" datatype="html">
+        <source>Zu viele Versuche. Warte eine Minute und versuche es erneut.</source>
+        <target>Too many attempts. Wait a minute and try again.</target>
+      </trans-unit>
+      <trans-unit id="publisher.passwordChanged" datatype="html">
+        <source>Passwort geändert. Melde dich mit deinem neuen Passwort an.</source>
+        <target>Password changed. Sign in with your new password.</target>
+      </trans-unit>
+      <trans-unit id="publisher.passwordUnknown" datatype="html">
+        <source>Die Änderung konnte nicht bestätigt werden. Melde dich erneut an und versuche zuerst das neue Passwort.</source>
+        <target>We couldn’t confirm the change. Sign in again and try the new password first.</target>
+      </trans-unit>
       <trans-unit id="publisher.logout" datatype="html">
         <source>Abmelden</source>
         <target>Sign out</target>

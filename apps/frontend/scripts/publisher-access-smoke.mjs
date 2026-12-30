@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
 import { AxeBuilder } from '@axe-core/playwright';
 import { chromium } from 'playwright';
 import { withPublishers } from '../../../scripts/phase-0b/publishers.mjs';
@@ -80,6 +81,83 @@ async function visit(browser, publisher, locale) {
     await user.waitFor();
     assert.equal(await heading.textContent(), titles[locale]);
     await checkPage(page, locale + ' · Login');
+    const index = 30 + Object.keys(titles).indexOf(locale);
+    const test = publisher.provision(index, 'ADMIN', 'Kennwort ' + locale);
+    await login(test.login);
+    await signedIn(index);
+    const change = root.locator('[name=changeButton]');
+    await change.press('Enter');
+    const current = root.locator('[name=currentPassword]');
+    const next = root.locator('[name=newPassword]');
+    const repeat = root.locator('[name=confirmation]');
+    await current.waitFor();
+    assert.ok(await current.evaluate((el) => el === document.activeElement));
+    await checkPage(page, locale + ' · Passwort');
+    if (locale === 'de') {
+      for (const width of [600, 840, 1280]) {
+        await page.setViewportSize({ width, height: 900 });
+        await checkPage(page, 'Passwort ' + width);
+      }
+      await page.setViewportSize({ width: 640, height: 900 });
+      await page.evaluate(() => (document.documentElement.style.zoom = '200%'));
+      await checkPage(page, 'Passwort 200 %');
+      await page.evaluate(() => (document.documentElement.style.zoom = ''));
+      await page.setViewportSize({ width: 320, height: 640 });
+    }
+    const replacement = randomUUID();
+    const enter = async (value, confirmation) => {
+      try {
+        await current.fill(value);
+        await next.fill(replacement);
+        await repeat.fill(confirmation);
+      } catch {
+        throw new Error('Passwortformular nicht bedienbar');
+      }
+      await repeat.press('Enter');
+    };
+    await enter('invalid', 'invalid');
+    await root.locator('[role=alert]').waitFor();
+    assert.ok(await repeat.evaluate((el) => el === document.activeElement));
+    const failed = page.waitForResponse('**/trpc/publisher.changePassword*');
+    await enter('invalid', replacement);
+    assert.equal((await failed).status(), 400);
+    await page.waitForFunction(
+      () => document.activeElement?.getAttribute('name') === 'currentPassword',
+    );
+    assert.ok((await next.inputValue()) === '');
+    await enter(test.login.password, replacement);
+    await user.waitFor();
+    await focused(page);
+    assert.equal(await root.locator('[role=alert]').count(), 0);
+    assert.ok(await root.locator('[role=status] p').count());
+    await page.reload();
+    await user.waitFor();
+    await login({ username: test.login.username, password: replacement });
+    await signedIn(index);
+    if (locale === 'de') {
+      publisher.operate({
+        operation: 'activate',
+        profile: {
+          ...publisher.profile,
+          version: 3,
+          branding: { ...publisher.profile.branding, logoKey: 'arsnova-eu' },
+        },
+      });
+      await root.locator('a').press('Enter');
+      const brand = page.locator('app-publisher-workspace .brand');
+      const icon = brand.locator('img[src="assets/icons/favicon.svg"]');
+      await icon.waitFor();
+      await icon.evaluate((el) => el.decode());
+      assert.ok(await icon.evaluate((el) => el.naturalWidth > 0 && el.alt === ''));
+      assert.equal(await brand.locator('.mark').count(), 0);
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+      await page.getByRole('link', { name: 'Zur Redaktion' }).press('Enter');
+      await signedIn(index);
+      publisher.operate({ operation: 'activate', profile: publisher.profile });
+    }
+    await root.locator('button').last().press('Enter');
+    await user.waitFor();
+    await focused(page);
     if (locale !== 'de' && locale !== 'fr') return;
     const owner = publisher.provision(0, 'ADMIN');
     const reader = publisher.provision(1, 'READER');
@@ -160,7 +238,8 @@ async function visit(browser, publisher, locale) {
     ]) {
       await login(account.login);
       await signedIn(index);
-      assert.equal(await root.locator('button').count(), 1);
+      assert.equal(await root.locator('button').count(), 2);
+      assert.equal(await change.count(), 1);
       assert.equal(await root.locator('li').count(), 0);
       assert.equal(await root.getByText('Person 0').count(), 0);
       const admin = publisher.apps.at(-1);

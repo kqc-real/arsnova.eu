@@ -332,6 +332,11 @@
       "fingerprint": "sha256:80b63402fead94664ea33a1e7439666d3722db404c527d54f8031e1cdb1f1e66",
       "missing": []
     },
+    "publisher.changePassword": {
+      "kind": "mutation",
+      "fingerprint": "sha256:5a3f3dc139c6069cfa6d46fe8afe9c064ff24e4062234ca1f783a2e1f2f5f6cc",
+      "missing": []
+    },
     "publisher.createQuiz": {
       "kind": "mutation",
       "fingerprint": "sha256:4ab48270d85b5dd409d6da8970705a948bc2af03d4aed0469d3dc494a21a8108",

@@ -7,6 +7,7 @@ import { PublisherComponent } from './publisher.component';
 const api = vi.hoisted(() => ({
   login: { mutate: vi.fn() },
   logout: { mutate: vi.fn() },
+  changePassword: { mutate: vi.fn() },
   whoami: { query: vi.fn() },
   members: { query: vi.fn() },
 }));
@@ -95,6 +96,111 @@ describe('Verlagszugang', () => {
     expect(root.textContent).toContain('Lea');
     expect(root.textContent).not.toContain('Mara');
   });
+  async function passwordForm() {
+    const group = setup();
+    group.submit();
+    await group.settled();
+    const { fixture, root } = group;
+    group.component.selectWorkspace('b');
+    fixture.detectChanges();
+    const open = () => {
+      root.querySelector<HTMLButtonElement>('[name=changeButton]')!.click();
+      fixture.detectChanges();
+    };
+    open();
+    const field = (name: string) => root.querySelector<HTMLInputElement>(`[name="${name}"]`)!;
+    const save = (current = 'old-value', next = 'a-new-long-password', repeat = next) => {
+      field('currentPassword').value = current;
+      field('newPassword').value = next;
+      field('confirmation').value = repeat;
+      root.querySelector('form')!.dispatchEvent(new Event('submit', { cancelable: true }));
+      fixture.detectChanges();
+    };
+    return { ...group, field, open, save };
+  }
+
+  it('ändert auch mit Lesezugang das eigene Passwort und verlangt eine neue Anmeldung', async () => {
+    const { field, root, save, settled, component } = await passwordForm();
+    expect(field('currentPassword').autocomplete).toBe('current-password');
+    expect(field('newPassword').autocomplete).toBe('new-password');
+    let complete!: () => void;
+    api.changePassword.mutate.mockReturnValue(
+      new Promise<void>((resolve) => {
+        complete = resolve;
+      }),
+    );
+    save();
+    expect(field('currentPassword').value).toBe('');
+    expect(field('newPassword').value).toBe('');
+    expect(field('confirmation').value).toBe('');
+    expect(field('newPassword').readOnly).toBe(true);
+    expect(root.querySelector<HTMLButtonElement>('button[type=submit]')!.disabled).toBe(true);
+    root.querySelector('form')!.dispatchEvent(new Event('submit', { cancelable: true }));
+    expect(api.changePassword.mutate).toHaveBeenCalledTimes(1);
+    expect(api.changePassword.mutate).toHaveBeenCalledWith(
+      { currentPassword: 'old-value', newPassword: 'a-new-long-password' },
+      expect.objectContaining({ context: { publisherToken: 'test-session' } }),
+    );
+    complete();
+    await settled();
+    expect(sessionStorage.getItem(key)).toBeNull();
+    expect(component.identity()).toBeNull();
+    expect(root.querySelector('[name=username]')).toBeTruthy();
+    expect(root.querySelector('[role=status]')!.textContent).toContain('Passwort geändert');
+    expect(document.activeElement).toBe(root.querySelector('h1'));
+  });
+
+  it('fokussiert das erste ungültige Feld, prüft die Wiederholung und verwirft den Abbruch', async () => {
+    const { field, root, fixture, save, open } = await passwordForm();
+    expect(document.activeElement).toBe(field('currentPassword'));
+    save('test', 'kurz');
+    expect(document.activeElement).toBe(field('newPassword'));
+    save('a-new-long-password');
+    expect(root.textContent).toContain('anderes Passwort');
+    save('test', 'a-new-long-password', 'anderes Passwort');
+    expect(document.activeElement).toBe(field('confirmation'));
+    expect(root.querySelector('[role=alert]')!.textContent).toContain('nicht überein');
+    expect(api.changePassword.mutate).not.toHaveBeenCalled();
+    root.querySelector<HTMLButtonElement>('form button[type=button]')!.click();
+    fixture.detectChanges();
+    expect(document.activeElement).toBe(field('changeButton'));
+    open();
+    expect(field('newPassword').value).toBe('');
+  });
+
+  it('erlaubt nach falschem Passwort eine neue Eingabe und verwirft abgelaufene Sitzungen', async () => {
+    const { root, field, save, settled } = await passwordForm();
+    api.changePassword.mutate
+      .mockRejectedValueOnce({ data: { code: 'BAD_REQUEST' } })
+      .mockRejectedValueOnce({ data: { code: 'TOO_MANY_REQUESTS' } })
+      .mockRejectedValueOnce({ data: { code: 'UNAUTHORIZED' } });
+    save();
+    await settled();
+    expect(field('currentPassword').value).toBe('');
+    expect(document.activeElement).toBe(field('currentPassword'));
+    expect(root.textContent).toContain('bisheriges Passwort');
+    save();
+    await settled();
+    expect(root.textContent).toContain('Zu viele Versuche');
+    expect(sessionStorage.getItem(key)).toBe('test-session');
+    save();
+    await settled();
+    expect(sessionStorage.getItem(key)).toBeNull();
+    expect(root.querySelector('[name=username]')).toBeTruthy();
+    expect(root.textContent).toContain('abgelaufen');
+  });
+
+  it('behauptet bei ungewissem Ausgang keinen Erfolg und lässt keine Sitzung zurück', async () => {
+    const { root, save, settled } = await passwordForm();
+    api.changePassword.mutate.mockRejectedValue(new Error('intern'));
+    save();
+    await settled();
+    expect(root.textContent).toContain('nicht bestätigt');
+    expect(root.textContent).not.toContain('intern');
+    expect(sessionStorage.getItem(key)).toBeNull();
+    expect(document.activeElement).toBe(root.querySelector('h1'));
+  });
+
   it('lehnt ein falsches Passwort ab und erlaubt eine Wiederholung', async () => {
     api.login.mutate.mockRejectedValueOnce(new Error('intern'));
     const { submit, root, settled } = setup();

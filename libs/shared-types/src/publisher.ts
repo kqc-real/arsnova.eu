@@ -115,6 +115,15 @@ export const PublisherLoginSchema = z.strictObject({
     .toLowerCase(),
   password: z.string().min(1).max(256),
 });
+const newPublisherPassword = z.string().min(15).max(256);
+export const PublisherChangePasswordSchema = z
+  .strictObject({
+    currentPassword: PublisherLoginSchema.shape.password,
+    newPassword: newPublisherPassword,
+  })
+  .refine((input) => input.currentPassword !== input.newPassword, { path: ['newPassword'] });
+export type PublisherChangePassword = z.infer<typeof PublisherChangePasswordSchema>;
+
 export const PublisherSessionSchema = z.strictObject({
   token: PublisherTokenSchema,
   expiresAt: z.iso.datetime(),
@@ -151,7 +160,7 @@ export type PublisherHandover = z.infer<typeof PublisherHandoverSchema>;
 
 // Nur für die Betriebskonsole. Keine öffentliche Registrierung.
 export const PublisherProvisionSchema = PublisherLoginSchema.extend({
-  password: z.string().min(15).max(256),
+  password: newPublisherPassword,
   displayName: label,
   workspace: label,
   rights: PublisherRightsSchema,
@@ -182,6 +191,7 @@ export const PublisherOperationSchema = z.discriminatedUnion('operation', [
     expectedActiveVersion: PublisherProfileSchema.shape.version.nullable().optional(),
   }),
   PublisherProvisionSchema.extend({ operation: z.literal('provision') }),
+  account.extend({ operation: z.literal('resetPassword'), newPassword: newPublisherPassword }),
   account.extend({ operation: z.literal('link'), workspace: label, rights: PublisherRightsSchema }),
   account.extend({ operation: z.literal('account'), active: z.boolean() }),
   z.strictObject({ operation: z.literal('workspace'), workspace: label, active: z.boolean() }),

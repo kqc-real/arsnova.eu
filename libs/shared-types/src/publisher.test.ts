@@ -6,6 +6,7 @@ import {
   PublisherProfileSchema,
   PublisherRightsSchema,
   PublisherLoginSchema,
+  PublisherChangePasswordSchema,
   publisherActions,
 } from './publisher';
 
@@ -27,6 +28,29 @@ const profile = {
 };
 
 describe('Publisher Edition V1', () => {
+  it('trennt persönlichen Passwortwechsel und Zurücksetzen im Betrieb', () => {
+    const currentPassword = ' bisheriges Passwort ';
+    const change = { currentPassword, newPassword: 'a'.repeat(15) };
+    const reset = { operation: 'resetPassword', username: 'User-1', newPassword: 'b'.repeat(256) };
+    expect(PublisherChangePasswordSchema.parse(change)).toEqual(change);
+    expect(PublisherOperationSchema.parse(reset)).toEqual({ ...reset, username: 'user-1' });
+    for (const newPassword of ['a'.repeat(14), 'a'.repeat(257)]) {
+      expect(PublisherChangePasswordSchema.safeParse({ ...change, newPassword }).success).toBe(
+        false,
+      );
+      expect(PublisherOperationSchema.safeParse({ ...reset, newPassword }).success).toBe(false);
+    }
+    for (const extra of [
+      { username: 'other' },
+      { accountId: 'other' },
+      { newPassword: currentPassword },
+      { currentPassword: '' },
+    ]) {
+      expect(PublisherChangePasswordSchema.safeParse({ ...change, ...extra }).success).toBe(false);
+    }
+    expect(PublisherOperationSchema.safeParse({ ...reset, currentPassword }).success).toBe(false);
+    expect(PublisherOperationSchema.safeParse({ ...reset, username: '' }).success).toBe(false);
+  });
   it('trennt reine Vorschau, Ersteinrichtung und Bestätigung der aktiven Revision', () => {
     const preview = { operation: 'preview', profile };
     expect(PublisherOperationSchema.parse(preview)).toEqual(preview);

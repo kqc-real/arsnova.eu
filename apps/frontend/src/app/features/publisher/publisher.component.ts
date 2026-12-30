@@ -62,6 +62,9 @@ export class PublisherComponent {
   readonly members = signal<PublisherMember[] | null>(null);
   readonly pending = signal(false);
   readonly error = signal('');
+  readonly notice = signal('');
+  readonly changingPassword = signal(false);
+  readonly invalidField = signal('');
   readonly roles: Record<PublisherWorkspaceInfo['role'], string> = {
     ADMIN: $localize`:@@publisher.admin:Administration`,
     EDITOR: $localize`:@@publisher.editor:Redaktion`,
@@ -82,10 +85,15 @@ export class PublisherComponent {
     if (this.token) void this.open();
   }
 
-  private focusHeading() {
+  private focusAfterRender(name?: string) {
     afterNextRender(
       () => {
-        const target = this.heading().nativeElement;
+        if (this.destroy.destroyed) return;
+        const heading = this.heading().nativeElement;
+        const field = name
+          ? heading.parentElement?.querySelector<HTMLElement>(`[name="${name}"]`)
+          : null;
+        const target = field && !field.matches(':disabled') ? field : heading;
         target.scrollIntoView?.({ block: 'center' });
         target.focus({ preventScroll: true });
       },
@@ -98,6 +106,9 @@ export class PublisherComponent {
     this.token = null;
     if (this.generation === publisherGeneration()) changePublisherSession(null);
     this.generation = publisherGeneration();
+    this.changingPassword.set(false);
+    this.invalidField.set('');
+    this.notice.set('');
     this.identity.set(null);
     this.selectWorkspace('');
   }
@@ -113,7 +124,8 @@ export class PublisherComponent {
     this.operation = controller;
     this.pending.set(true);
     this.error.set('');
-    this.focusHeading();
+    this.notice.set('');
+    this.focusAfterRender();
     const timeout = setTimeout(() => controller.abort(), 15_000);
     try {
       await action(controller.signal);
@@ -129,7 +141,7 @@ export class PublisherComponent {
       clearTimeout(timeout);
       this.operation = null;
       this.pending.set(false);
-      if (!this.destroy.destroyed) this.focusHeading();
+      if (!this.destroy.destroyed) this.focusAfterRender(this.invalidField());
     }
   }
 
@@ -167,10 +179,95 @@ export class PublisherComponent {
           this.error.set(
             $localize`:@@publisher.expired:Deine Sitzung ist abgelaufen. Melde dich erneut an.`,
           );
-          this.focusHeading();
+          this.focusAfterRender();
         }, remaining);
       },
       $localize`:@@publisher.loginFailed:Anmeldung fehlgeschlagen. Prüfe deine Zugangsdaten oder versuche es später erneut.`,
+    );
+  }
+
+  clearFieldError() {
+    this.error.set('');
+    this.invalidField.set('');
+  }
+
+  togglePassword(open: boolean) {
+    if (this.pending()) return;
+    this.clearFieldError();
+    this.changingPassword.set(open);
+    this.focusAfterRender(open ? 'currentPassword' : 'changeButton');
+  }
+
+  async changePassword(
+    event: SubmitEvent,
+    current: HTMLInputElement,
+    next: HTMLInputElement,
+    repeat: HTMLInputElement,
+  ) {
+    event.preventDefault();
+    if (this.pending() || !this.changingPassword() || !this.token) return;
+    this.clearFieldError();
+    const invalid = (field: HTMLInputElement, message: string) => {
+      this.invalidField.set(field.name);
+      this.error.set(message);
+      this.focusAfterRender(field.name);
+    };
+    if (!current.value || current.value.length > 256)
+      return invalid(
+        current,
+        $localize`:@@publisher.passwordWrong:Prüfe dein bisheriges Passwort.`,
+      );
+    if (next.value.length < 15 || next.value.length > 256)
+      return invalid(next, $localize`:@@publisher.passwordLength:Verwende 15 bis 256 Zeichen.`);
+    if (next.value === current.value)
+      return invalid(
+        next,
+        $localize`:@@publisher.passwordSame:Wähle ein anderes Passwort als bisher.`,
+      );
+    if (next.value !== repeat.value)
+      return invalid(
+        repeat,
+        $localize`:@@publisher.passwordMismatch:Die neuen Passwörter stimmen nicht überein.`,
+      );
+    const input = { currentPassword: current.value, newPassword: next.value };
+    current.value = next.value = repeat.value = '';
+    await this.request(
+      async (signal) => {
+        try {
+          await trpc.publisher.changePassword.mutate(input, {
+            context: { publisherToken: this.token },
+            signal,
+          });
+        } catch (error) {
+          this.assertCurrent(signal);
+          const code = (error as { data?: { code?: string } } | null)?.data?.code;
+          if (code === 'BAD_REQUEST') {
+            this.invalidField.set('currentPassword');
+            this.error.set($localize`:@@publisher.passwordWrong:Prüfe dein bisheriges Passwort.`);
+            return;
+          }
+          if (code === 'TOO_MANY_REQUESTS') {
+            this.error.set(
+              $localize`:@@publisher.passwordLimit:Zu viele Versuche. Warte eine Minute und versuche es erneut.`,
+            );
+            return;
+          }
+          if (code === 'UNAUTHORIZED' || code === 'FORBIDDEN') {
+            this.clear();
+            this.error.set(
+              $localize`:@@publisher.expired:Deine Sitzung ist abgelaufen. Melde dich erneut an.`,
+            );
+            return;
+          }
+          throw error;
+        }
+        this.assertCurrent(signal);
+        this.clear();
+        this.notice.set(
+          $localize`:@@publisher.passwordChanged:Passwort geändert. Melde dich mit deinem neuen Passwort an.`,
+        );
+      },
+      $localize`:@@publisher.passwordUnknown:Die Änderung konnte nicht bestätigt werden. Melde dich erneut an und versuche zuerst das neue Passwort.`,
     );
   }
 

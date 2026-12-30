@@ -1,4 +1,6 @@
 import { readFileSync } from 'node:fs';
+import { of } from 'rxjs';
+import { PublisherWorkspaceComponent } from './publisher-workspace.component';
 import { TestBed } from '@angular/core/testing';
 import { QuizPreviewComponent } from '../quiz/quiz-preview/quiz-preview.component';
 import { PUBLISHER_ROUTES } from './publisher.routes';
@@ -43,6 +45,49 @@ function identity(accountId = person, actions = ['VIEW', 'EDIT']) {
 }
 const row = { workspaceId: a, quizId: id, revision: 4, updatedByAccountId: person, document };
 const child = { snapshot: { data: { create: false } } };
+
+describe('Kennzeichnung des Arbeitsbereichs', () => {
+  afterEach(() => {
+    forgetPublisherSession();
+    TestBed.resetTestingModule();
+  });
+  it.each([
+    ['arsnova-eu', undefined, 'assets/icons/favicon.svg'],
+    ['arsnova-eu', '/assets/instance-branding/custom.svg', '/assets/instance-branding/custom.svg'],
+    ['verlag', undefined, null],
+  ])('wählt für %s mit Logo %s das passende Bild', async (logoKey, logoPath, expected) => {
+    changePublisherSession('session-a');
+    const paramMap = convertToParamMap({ workspaceId: a });
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([]),
+        { provide: ActivatedRoute, useValue: { paramMap: of(paramMap), snapshot: { paramMap } } },
+      ],
+    });
+    api.whoami.query.mockResolvedValue(identity());
+    api.presentation.query.mockResolvedValue({
+      editorialAccess: true,
+      version: 2,
+      locales: ['de', 'en', 'fr', 'it', 'es'],
+      branding: { name: 'Beispiel', logoKey, logoPath, primaryColor: '#002395' },
+    });
+    const fixture = TestBed.createComponent(PublisherWorkspaceComponent);
+    fixture.detectChanges();
+    await vi.waitFor(() => expect(fixture.componentInstance.session.scope()).toBeTruthy());
+    fixture.detectChanges();
+    const brand = fixture.nativeElement.querySelector('.brand') as HTMLElement;
+    expect(brand.textContent).toContain('Beispiel');
+    if (expected) {
+      const image = brand.querySelector('img')!;
+      expect(image.getAttribute('src')).toBe(expected);
+      expect(image.alt).toBe('');
+      expect(brand.querySelector('.mark')).toBeNull();
+    } else {
+      expect(brand.querySelector('img')).toBeNull();
+      expect(brand.querySelector('.mark')!.textContent).toContain('VE');
+    }
+  });
+});
 
 describe('0b.3 · Verlagsadapter', () => {
   let session: PublisherQuizWorkspaceFacade;

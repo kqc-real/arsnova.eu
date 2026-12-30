@@ -2,11 +2,19 @@ import { createHash, randomBytes, scrypt, timingSafeEqual } from 'node:crypto';
 import type { IncomingMessage } from 'node:http';
 import { z } from 'zod';
 import { TRPCError } from '@trpc/server';
-import { PUBLISHER_TOKEN_HEADER, PublisherTokenSchema } from '@arsnova/shared-types';
+import {
+  PUBLISHER_TOKEN_HEADER,
+  PublisherTokenSchema,
+  type PublisherChangePassword,
+} from '@arsnova/shared-types';
 import { prisma } from '../db';
 import { getRedis } from '../redis';
 import { checkSharedSecretLoginAttempt } from './adminLoginProtection';
-import { activePublisherProfile, currentPublisherProfile } from './publisherProfile';
+import {
+  activePublisherProfile,
+  currentPublisherProfile,
+  publisherWrite,
+} from './publisherProfile';
 
 const sessionRecord = z.strictObject({
   accountId: z.uuid(),
@@ -137,6 +145,57 @@ export async function authenticatePublisherSession(req?: IncomingMessage) {
   return { account, profile, key, expiresAt: session.expiresAt };
 }
 export type PublisherContext = Awaited<ReturnType<typeof authenticatePublisherSession>>;
+
+type PasswordRequest =
+  | { session: PublisherContext; input: PublisherChangePassword }
+  | { username: string; newPassword: string };
+
+// Nur die Betriebskonsole darf ein Zielkonto vorgeben. Die Router-Mutation
+// bindet den Wechsel an die bereits geprüfte Sitzung, unabhängig von der Rolle.
+export async function rotatePublisherPassword(request: PasswordRequest) {
+  const session = 'session' in request ? request.session : null;
+  const account = await prisma.publisherAccount.findUnique({
+    where:
+      'session' in request ? { id: request.session.account.id } : { username: request.username },
+    select: { id: true, username: true, active: true, passwordHash: true, credentialVersion: true },
+  });
+  if (!account?.active) throw denied();
+  if ('session' in request) {
+    if (account.credentialVersion !== request.session.account.credentialVersion) throw denied();
+    await reserveLogin(request.session.profile.domain, account.username);
+    if (!(await matchesPassword(request.input.currentPassword, account.passwordHash))) {
+      throw new TRPCError({ code: 'BAD_REQUEST', message: 'Current password incorrect' });
+    }
+  } else if (await matchesPassword(request.newPassword, account.passwordHash)) {
+    throw new TRPCError({ code: 'BAD_REQUEST', message: 'Choose a different password' });
+  }
+
+  // Die teure Ableitung darf parallele Redaktionsarbeit nicht blockieren.
+  const passwordHash = await hashPublisherPassword(
+    'session' in request ? request.input.newPassword : request.newPassword,
+  );
+  return publisherWrite(async (tx) => {
+    const profile = await activePublisherProfile(tx);
+    if (
+      session &&
+      (profile.domain !== session.profile.domain ||
+        !(await redisOperation(() => getRedis().get(session.key))) ||
+        Date.parse(session.expiresAt) <= Date.now())
+    )
+      throw denied();
+    const updated = await tx.publisherAccount.updateMany({
+      where: {
+        id: account.id,
+        active: true,
+        credentialVersion: account.credentialVersion,
+        memberships: { some: { workspace: { active: true } } },
+      },
+      data: { passwordHash, credentialVersion: { increment: 1 } },
+    });
+    if (updated.count !== 1) throw denied();
+    return { changed: true as const };
+  });
+}
 
 export async function logoutPublisher(ctx: PublisherContext) {
   await redisOperation(() => getRedis().del(ctx.key));

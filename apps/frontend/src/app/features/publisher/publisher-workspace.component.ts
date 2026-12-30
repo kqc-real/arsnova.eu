@@ -33,6 +33,8 @@ import { PublisherQuizWorkspaceFacade } from './publisher-workspace';
         <div class="brand" [style.--publisher-accent]="current.profile.branding.primaryColor">
           @if (current.profile.branding.logoPath; as path) {
             <img [src]="path" width="48" height="48" alt="" />
+          } @else if (current.profile.branding.logoKey === 'arsnova-eu') {
+            <img src="assets/icons/favicon.svg" width="48" height="48" alt="" />
           } @else {
             <span class="mark" aria-hidden="true">{{
               current.profile.branding.logoKey.slice(0, 2).toUpperCase()
