@@ -1511,28 +1511,35 @@ describe('session.attachQuizToSession', () => {
     );
   });
 
-  it('lehnt Attach nach Quiz-FINISHED ab, wenn Q&A geschlossen ist', async () => {
-    prismaMock.session.findUnique.mockResolvedValue({
-      id: SESSION_ID,
-      type: 'QUIZ',
-      status: 'FINISHED',
-      currentQuestion: null,
-      quizId: 'old-quiz',
-      qaEnabled: true,
-      qaOpen: false,
-      qaClosesAt: new Date('2026-09-19T06:00:00.000Z'),
-      endedAt: new Date('2026-09-19T06:00:00.000Z'),
-      expiresAt: new Date('2099-01-02T00:00:00.000Z'),
-      firstParticipantJoinedAt: new Date('2026-09-15T08:00:00.000Z'),
-      _count: { participants: 4 },
-    });
+  it.each([
+    { hostEnded: true, qaClosesAt: null },
+    { hostEnded: false, qaClosesAt: new Date('2026-09-19T06:00:00.000Z') },
+  ])(
+    'lehnt Attach nach Raumende oder geschlossenem Q&A ab ($hostEnded)',
+    async ({ hostEnded, qaClosesAt }) => {
+      prismaMock.session.findUnique.mockResolvedValue({
+        id: SESSION_ID,
+        type: 'QUIZ',
+        status: 'FINISHED',
+        currentQuestion: null,
+        quizId: 'old-quiz',
+        qaEnabled: true,
+        qaOpen: false,
+        hostEnded,
+        qaClosesAt,
+        endedAt: new Date('2026-09-19T06:00:00.000Z'),
+        expiresAt: new Date('2099-01-02T00:00:00.000Z'),
+        firstParticipantJoinedAt: new Date('2026-09-15T08:00:00.000Z'),
+        _count: { participants: 4 },
+      });
 
-    await expect(
-      caller.attachQuizToSession({ code: 'ABC123', quizId: QUIZ_ID }),
-    ).rejects.toMatchObject({
-      code: 'BAD_REQUEST',
-      message: 'Beendete Sessions können nicht mehr verändert werden.',
-    });
-    expect(prismaMock.session.update).not.toHaveBeenCalled();
-  });
+      await expect(
+        caller.attachQuizToSession({ code: 'ABC123', quizId: QUIZ_ID }),
+      ).rejects.toMatchObject({
+        code: 'BAD_REQUEST',
+        message: 'Beendete Sessions können nicht mehr verändert werden.',
+      });
+      expect(prismaMock.session.update).not.toHaveBeenCalled();
+    },
+  );
 });

@@ -212,6 +212,63 @@ describe('session.enable channel mutations', () => {
     },
   );
 
+  it.each(['enableQuickFeedbackChannel', 'reopenQuickFeedbackChannel'] as const)(
+    '%s respektiert ein Raumende während des Wartens auf die Sessionsperre',
+    async (action) => {
+      const row = {
+        ...ACTIVE_SESSION,
+        type: 'QUIZ',
+        qaClosesAt: null,
+        quickFeedbackEnabled: action === 'reopenQuickFeedbackChannel',
+        quickFeedbackOpen: false,
+        hostEnded: false,
+      };
+      prismaMock.session.findUnique.mockResolvedValue(row);
+      prismaMock.$executeRaw.mockImplementationOnce(async () => {
+        prismaMock.session.findUnique.mockResolvedValue({
+          ...row,
+          hostEnded: true,
+          status: 'FINISHED',
+          endedAt: new Date(),
+        });
+      });
+      await expect(caller[action]({ code: 'ABC123' })).rejects.toMatchObject({
+        code: 'BAD_REQUEST',
+      });
+      expect(prismaMock.$executeRaw.mock.calls[0][0].join('')).toContain('FOR UPDATE');
+      expect(prismaMock.session.findUnique).toHaveBeenLastCalledWith({
+        where: { id: SESSION_ID },
+        select: expect.objectContaining({ hostEnded: true }),
+      });
+      expect(prismaMock.session.update).not.toHaveBeenCalled();
+    },
+  );
+
+  it('erlaubt nach regulärem Quizende ein erstes Blitzlicht ohne geplantes Q&A', async () => {
+    const row = {
+      ...ACTIVE_SESSION,
+      type: 'QUIZ',
+      status: 'FINISHED',
+      endedAt: new Date(),
+      hostEnded: false,
+      qaClosesAt: null,
+      quickFeedbackEnabled: false,
+      quickFeedbackOpen: false,
+    };
+    prismaMock.session.findUnique.mockResolvedValue(row);
+    prismaMock.session.update.mockResolvedValue({
+      ...row,
+      quickFeedbackEnabled: true,
+      quickFeedbackOpen: true,
+    });
+    const result = await caller.enableQuickFeedbackChannel({ code: 'ABC123' });
+    expect(result.quickFeedback.open).toBe(true);
+    expect(prismaMock.session.update.mock.calls[0][0].data).toMatchObject({
+      status: 'LOBBY',
+      endedAt: null,
+    });
+  });
+
   it('öffnet Blitzlicht nach Quiz-FINISHED, solange Q&A offen ist', async () => {
     prismaMock.session.findUnique.mockResolvedValue({
       ...ACTIVE_SESSION,
@@ -439,6 +496,7 @@ describe('session.enable channel mutations', () => {
           quickFeedbackEnabled: true,
           quickFeedbackOpen: true,
         })
+        .mockResolvedValueOnce({ id: SESSION_ID })
         .mockResolvedValueOnce({
           id: SESSION_ID,
           type: 'QUIZ',

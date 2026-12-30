@@ -4272,9 +4272,11 @@ function sessionAllowsFollowUpLiveChannel(
     qaClosesAt?: Date | string | null;
     expiresAt?: Date | null;
     endedAt?: Date | null;
+    hostEnded: boolean;
   },
   now = new Date(),
 ): boolean {
+  if (session.hostEnded) return false;
   const finished = session.status === 'FINISHED' || session.endedAt instanceof Date;
   if (!finished) {
     return true;
@@ -4332,9 +4334,14 @@ function assertSessionAllowsFollowUpLiveChannel(
 }
 
 async function openQuickFeedbackChannel(code: string, action: 'enable' | 'reopen') {
+  const identity = await prisma.session.findUnique({ where: { code }, select: { id: true } });
+  if (!identity) {
+    throw new TRPCError({ code: 'NOT_FOUND', message: 'Session nicht gefunden.' });
+  }
   const channels = await prisma.$transaction(async (tx) => {
+    await lockSessionRow(tx, identity.id);
     const session = await tx.session.findUnique({
-      where: { code },
+      where: { id: identity.id },
       select: {
         id: true,
         status: true,
@@ -4344,6 +4351,7 @@ async function openQuickFeedbackChannel(code: string, action: 'enable' | 'reopen
         qaOpen: true,
         qaClosesAt: true,
         endedAt: true,
+        hostEnded: true,
         expiresAt: true,
         qaTitle: true,
         qaModerationMode: true,
@@ -7433,6 +7441,7 @@ const sessionCoreRouter = router({
             onboardingNicknameTheme: true,
             firstParticipantJoinedAt: true,
             endedAt: true,
+            hostEnded: true,
             expiresAt: true,
             qaClosesAt: true,
             learningContextRevision: true,
@@ -7513,10 +7522,8 @@ const sessionCoreRouter = router({
             message: 'Nur Live-Sessions können ein Quiz nachträglich anhängen.',
           });
         }
-        const finishedFollowUp = sessionAllowsFollowUpLiveChannel(session);
-        if (session.status === 'FINISHED' || session.endedAt instanceof Date) {
-          assertSessionAllowsFollowUpLiveChannel(session);
-        }
+        assertSessionAllowsFollowUpLiveChannel(session);
+        const finishedFollowUp = session.status === 'FINISHED' || session.endedAt instanceof Date;
         const voteCountForSession =
           session.quizId !== null
             ? await tx.vote.count({
@@ -7524,9 +7531,7 @@ const sessionCoreRouter = router({
               })
             : 0;
         const canReplaceExistingQuiz =
-          (session.status === 'FINISHED' || session.endedAt instanceof Date
-            ? finishedFollowUp
-            : false) ||
+          finishedFollowUp ||
           (session.quizId !== null &&
             session.status === 'LOBBY' &&
             session.currentQuestion === null &&
@@ -7629,10 +7634,7 @@ const sessionCoreRouter = router({
             currentRound: 1,
             answerDisplayOrder: Prisma.JsonNull,
             learningContextRevision: currentLearningContextRevision + 1,
-            ...((session.status === 'FINISHED' || session.endedAt instanceof Date) &&
-            finishedFollowUp
-              ? finishedSessionReopenData()
-              : {}),
+            ...(finishedFollowUp ? finishedSessionReopenData() : {}),
             ...buildSessionOnboardingUpdate(onboardingForUpdate),
           },
           select: {

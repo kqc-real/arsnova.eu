@@ -3,6 +3,7 @@ import { Prisma, type PublisherLaunchMode } from '@prisma/client';
 import { TRPCError } from '@trpc/server';
 import {
   PublisherProfileSchema,
+  PublisherProtectionSchema,
   publisherProtectionRule,
   publisherLiveChannels,
   type PublisherLiveChannels,
@@ -143,7 +144,11 @@ function affectedPolicies(previous: PublisherProfile | null, profile: PublisherP
   const old = previous && publisherProtectionRule(previous);
   const next = publisherProtectionRule(profile);
   const reset = !old || old.default !== next.default;
-  const removed = old?.allowed.filter((value) => !next.allowed.includes(value)) ?? [];
+  // Nach einer Deaktivierung ist die frühere Auswahl unbekannt. Auch bereits
+  // gesperrte Links können noch ein Geheimnis für eine entfallene Wahl haben.
+  const removed = (old?.allowed ?? PublisherProtectionSchema.options).filter(
+    (value) => !next.allowed.includes(value),
+  );
   if (!reset && !removed.length) return null;
   const affected = [
     ...(reset ? [Prisma.sql`"launchOverride" IS NULL`] : []),

@@ -147,6 +147,38 @@ describe('0b.4 · Veröffentlichung', () => {
       protection: { mode: 'PASSWORD' },
     });
   });
+  it('0c.1 · übernimmt im festen Profil den Standard und behält den freigegebenen Passwortlink', async () => {
+    const status = {
+      rule: { default: 'PASSWORD', allowed: ['PASSWORD'] },
+      choice: 'PASSWORD',
+      blocked: false,
+    };
+    api.listPublications.query
+      .mockResolvedValueOnce({ ...enabled, startProtection: status })
+      .mockResolvedValue({ ...enabled, startProtection: { ...status, choice: null } });
+    const { fixture, component, root } = await setup('CHANGE_PROTECTION');
+    const radios = root.querySelectorAll<HTMLInputElement>('input[type=radio]');
+    expect(radios).toHaveLength(2);
+    expect(radios[1].checked).toBe(true);
+    expect(root.textContent).toContain('Instanzstandard übernehmen');
+    radios[0].click();
+    fixture.detectChanges();
+    expect(component.changedMode()).toBe(false);
+    expect(root.textContent).toContain('Die Schutzart bleibt gleich');
+    await component.saveRules(
+      component.data()!,
+      enabled.adjustments,
+      root.querySelector<HTMLInputElement>('input[type=password]')!,
+    );
+    fixture.detectChanges();
+    const [request] = api.updateLaunchPolicy.mutate.mock.calls[0];
+    expect(request.choice).toBeNull();
+    expect(request.protection).toBeUndefined();
+    expect(api.setLinkEnabled.mutate).not.toHaveBeenCalled();
+    expect(component.releasedAddress()).toBe(address);
+    expect(root.querySelector('input[type=radio]')).toBeNull();
+    expect(root.textContent).toContain('Von der Instanz festgelegt');
+  });
   it('0c.1 · Linkrecht allein zeigt die Vorgabe ohne Schutzwahl', async () => {
     api.listPublications.query.mockResolvedValue({
       ...ready,

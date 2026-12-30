@@ -585,20 +585,23 @@ def replace_services(release, previous):
     return current
 
 
+def close_idle_gateway(edge, ids, raw):
+    # Hinter dem geschlossenen Zugang auch inzwischen gestartete Klassen erkennen.
+    command("docker", "stop", "-t", "15", edge)
+    require(inspect(edge, "State.Running") is False, "Zugang noch offen")
+    idle(ids)
+    require(read_env() == raw and fixed_files() == edge, "Konfiguration geändert")
+
+
 def transition(source, target, edge, ids, raw, extended):
     replacement = change_env(raw, source, target)
     require(
         read_env() == raw and fixed_files() == edge and services(source) == ids, "Ausgangslage geändert"
     )
     idle(ids)
-    # Nur das Test-Gateway im bestätigten Wartungsfenster schließen. Die Prüfung
-    # dahinter wiederholen, damit eine inzwischen gestartete Klasse erhalten bleibt.
     recovery = "reopen"
     try:
-        command("docker", "stop", "-t", "15", edge)
-        require(inspect(edge, "State.Running") is False, "Zugang noch offen")
-        idle(ids)
-        require(read_env() == raw and fixed_files() == edge, "Konfiguration geändert")
+        close_idle_gateway(edge, ids, raw)
         if extended:
             migrate_quiz(ids["postgres"], target.image)
         recovery = "restore"
@@ -627,7 +630,7 @@ def transition(source, target, edge, ids, raw, extended):
 def start_gateway(edge, release):
     command("docker", "start", edge)
     time.sleep(5)
-    public(release)
+    return public(release)
 
 
 def profile_request(container, operation, profile):
@@ -640,7 +643,7 @@ def profile_request(container, operation, profile):
     ))
 
 
-def switch_profile(action, release, ids, profile):
+def switch_profile(action, release, ids, profile, edge, raw):
     require(profile["domain"] == "arsnova.click" and profile["version"] == 8
             and profile["schemaVersion"] == 2, "Falsches Zielprofil")
     preview = profile_request(ids["app-a"], "preview", profile)
@@ -662,8 +665,16 @@ def switch_profile(action, release, ids, profile):
         return
     require(action == "profile-activate", "Ungültiger Profilauftrag")
     idle(ids)
-    result = profile_request(ids["app-a"], "activate", profile)
-    require(result["version"] == 8 and public(release) == 8, "Profilwechsel nicht bestätigt")
+    try:
+        close_idle_gateway(edge, ids, raw)
+        result = profile_request(ids["app-a"], "activate", profile)
+    finally:
+        # Der Profilauftrag ersetzt keine Dienste. Auch bei einer inzwischen
+        # gestarteten Klasse den unveränderten Zugang wieder öffnen.
+        require(read_env() == raw and fixed_files() == edge,
+                "Manuelle Prüfung erforderlich, Testzugang geschlossen lassen")
+        active = start_gateway(edge, release)
+    require(result["version"] == 8 and active == 8, "Profilwechsel nicht bestätigt")
 
 
 def operate_profile(action):
@@ -682,7 +693,7 @@ def operate_profile(action):
     require(quiz_ready(ids["postgres"]), "Zielschema fehlt")
     public(source)
     require(read_env() == raw and fixed_files() == edge, "Testziel geändert")
-    switch_profile(action, source, ids, json.loads(data))
+    switch_profile(action, source, ids, json.loads(data), edge, raw)
 
 
 def operate(action):

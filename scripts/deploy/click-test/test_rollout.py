@@ -9,7 +9,7 @@ import tempfile
 import unittest
 from contextlib import ExitStack, redirect_stdout
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import call, patch
 
 import rollout as r
 
@@ -19,6 +19,16 @@ TARGET = r.Release("a" * 40, r.REGISTRY + "b" * 64)
 
 def line(release):
     return f"STAGING_IMAGE={release.image}\n".encode()
+
+
+def profile_change():
+    profile = {"domain": "arsnova.click", "version": 8, "schemaVersion": 2}
+    preview = {
+        "domain": profile["domain"], "proposedVersion": 8, "activeVersion": 2,
+        "affectedEnabledLinks": 0, "disableEnabledLinks": False,
+        "changes": [{"field": "startProtection", "before": "PASSWORD", "after": {"default": "PASSWORD"}}],
+    }
+    return profile, preview
 
 
 class PlanTest(unittest.TestCase):
@@ -90,30 +100,18 @@ class PlanTest(unittest.TestCase):
         self.assertEqual(compose.call_count, 1)
 
     def test_profile_requires_clean_preview_and_live_revision(self):
-        profile = {"domain": "arsnova.click", "version": 8, "schemaVersion": 2}
+        profile, preview = profile_change()
         ids = {"app-a": "a"}
-        preview = {
-            "domain": profile["domain"], "proposedVersion": 8, "activeVersion": 2,
-            "affectedEnabledLinks": 0, "disableEnabledLinks": False,
-            "changes": [{"field": "startProtection", "before": "PASSWORD", "after": {"default": "PASSWORD"}}],
-        }
         with patch.object(r, "profile_request", return_value=preview) as op:
-            r.switch_profile("profile-preview", TARGET, ids, profile)
+            r.switch_profile("profile-preview", TARGET, ids, profile, "gateway-id", line(TARGET))
             op.assert_called_once_with("a", "preview", profile)
         for bad in ({"activeVersion": 1}, {"affectedEnabledLinks": 1}, {"disableEnabledLinks": True}):
             with patch.object(r, "profile_request", return_value={**preview, **bad}) as op, self.assertRaises(RuntimeError):
-                r.switch_profile("profile-activate", TARGET, ids, profile)
+                r.switch_profile("profile-activate", TARGET, ids, profile, "gateway-id", line(TARGET))
             op.assert_called_once_with("a", "preview", profile)
-        with patch.object(r, "command", side_effect=[json.dumps(preview), '{"version":8}']) as cmd, patch.object(
-            r, "idle"
-        ) as idle, patch.object(r, "public", return_value=8):
-            r.switch_profile("profile-activate", TARGET, ids, profile)
-            idle.assert_called_once_with(ids)
-            self.assertEqual(json.loads(cmd.call_args.kwargs["stdin"]),
-                             {"operation": "activate", "profile": profile, "expectedActiveVersion": 2})
         done = {**preview, "activeVersion": 8, "changes": []}
         with patch.object(r, "profile_request", return_value=done) as op, patch.object(r, "public", return_value=8):
-            r.switch_profile("profile-activate", TARGET, ids, profile)
+            r.switch_profile("profile-activate", TARGET, ids, profile, "gateway-id", line(TARGET))
             op.assert_called_once_with("a", "preview", profile)
 
     def test_existing_release_requires_unique_immutable_reference(self):
@@ -452,6 +450,54 @@ class SwitchTest(unittest.TestCase):
             self.run_approved()
         self.command.assert_called_once_with("docker", "pull", "--platform", "linux/amd64", TARGET.image, timeout=600)
         self.replace_services.assert_not_called()
+
+    def test_profile_activation_only_behind_closed_gateway(self):
+        profile, preview = profile_change()
+        ids = self.services.return_value
+        self.read_env.return_value = line(TARGET)
+        self.inspect.side_effect = [False]
+        self.public.return_value = 8
+        self.command.side_effect = [json.dumps(preview), "", '{"version":8}', ""]
+        r.switch_profile("profile-activate", TARGET, ids, profile, "gateway-id", line(TARGET))
+        self.assertEqual(self.idle.call_args_list, [call(ids), call(ids)])
+        self.assertEqual(self.command.call_args_list[1], call("docker", "stop", "-t", "15", "gateway-id"))
+        self.inspect.assert_called_once_with("gateway-id", "State.Running")
+        self.assertEqual(json.loads(self.command.call_args_list[2].kwargs["stdin"]),
+                         {"operation": "activate", "profile": profile, "expectedActiveVersion": 2})
+        self.command.assert_called_with("docker", "start", "gateway-id")
+        self.public.assert_called_once_with(TARGET)
+
+    def test_class_started_between_profile_checks(self):
+        profile, preview = profile_change()
+        self.read_env.return_value = line(TARGET)
+        self.inspect.side_effect = [False]
+        self.idle.side_effect = [None, RuntimeError("busy")]
+        with patch.object(r, "profile_request", return_value=preview) as op, self.assertRaisesRegex(RuntimeError, "busy"):
+            r.switch_profile("profile-activate", TARGET, self.services.return_value, profile, "gateway-id", line(TARGET))
+        op.assert_called_once_with("a", "preview", profile)
+        self.assertEqual(self.command.call_args_list, [
+            call("docker", "stop", "-t", "15", "gateway-id"), call("docker", "start", "gateway-id")
+        ])
+        self.public.assert_called_once_with(TARGET)
+
+    def test_profile_change_with_open_gateway_is_rejected(self):
+        profile, preview = profile_change()
+        self.read_env.return_value = line(TARGET)
+        self.inspect.side_effect = [True]
+        with patch.object(r, "profile_request", return_value=preview) as op, self.assertRaisesRegex(RuntimeError, "offen"):
+            r.switch_profile("profile-activate", TARGET, self.services.return_value, profile, "gateway-id", line(TARGET))
+        op.assert_called_once_with("a", "preview", profile)
+        self.idle.assert_called_once()
+        self.command.assert_called_with("docker", "start", "gateway-id")
+
+    def test_profile_operator_error_reopens_unchanged_gateway(self):
+        profile, preview = profile_change()
+        self.read_env.return_value = line(TARGET)
+        self.inspect.side_effect = [False]
+        with patch.object(r, "profile_request", side_effect=[preview, RuntimeError("conflict")]), self.assertRaisesRegex(RuntimeError, "conflict"):
+            r.switch_profile("profile-activate", TARGET, self.services.return_value, profile, "gateway-id", line(TARGET))
+        self.command.assert_called_with("docker", "start", "gateway-id")
+        self.public.assert_called_once_with(TARGET)
 
     def test_class_started_between_checks(self):
         self.idle.side_effect = [None, RuntimeError("busy")]

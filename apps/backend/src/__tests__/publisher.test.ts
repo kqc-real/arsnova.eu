@@ -918,6 +918,19 @@ describe('Publisher', () => {
           linkEnabled: false,
         });
       });
+      it('behält Link und Passwort bei gleichbleibendem Schutz im festen Profil', async () => {
+        useRule({ default: 'PASSWORD', allowed: ['PASSWORD'] });
+        db.publisherQuiz.findFirst.mockResolvedValue({
+          ...row,
+          launchOverride: 'PASSWORD',
+          linkEnabled: true,
+        });
+        await caller.updateLaunchPolicy({ ...protect, choice: null });
+        const data = db.publisherQuiz.update.mock.calls[0][0].data;
+        expect(data.launchOverride).toBeNull();
+        expect(data).not.toHaveProperty('launchSecretHash');
+        expect(data).not.toHaveProperty('linkEnabled');
+      });
       it('trennt Rechte und verlangt eine eigene Freigabe nach offenem Start', async () => {
         const open = { ...protect, choice: 'OPEN' as const, protection: { mode: 'NONE' as const } };
         db.publisherMembership.findFirst.mockResolvedValue({

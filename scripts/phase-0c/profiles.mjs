@@ -131,30 +131,40 @@ async function protection(instance, lesson) {
   await rejected(lesson.start(request(stale), second), 'CONFLICT');
   await rejected(preview(), 'UNAUTHORIZED');
   await preview(access);
-  activate(
-    instance,
-    {
-      ...instance.profile,
-      version: open.version + 1,
-      startProtection: { default: 'PASSWORD', allowed: ['PASSWORD'] },
-    },
-    1,
-  );
-  assert.equal((await state()).startProtection.blocked, true);
-  assert.equal((await lesson.state()).linkEnabled, true);
-  await rejected(enable(), 'CONFLICT');
-  activate(instance, instance.profile, 0);
-  assert.equal((await state()).protectionReady, false);
-  await rejected(enable(), 'CONFLICT');
-  const replacement = randomUUID();
-  await other.updateLaunchPolicy.mutate({
-    ...(await policy()),
-    protection: { mode: 'TOKEN', secret: replacement },
-    adjustments: all,
-  });
-  await enable();
-  await rejected(preview(access), 'UNAUTHORIZED');
-  const confirmed = await preview(replacement);
+  const fixed = {
+    ...instance.profile,
+    version: open.version + 1,
+    startProtection: { default: 'PASSWORD', allowed: ['PASSWORD'] },
+  };
+  let currentToken = access;
+  for (const deactivate of [false, true]) {
+    if (deactivate) {
+      instance.operate({
+        operation: 'deactivate',
+        expectedActiveVersion: instance.profile.version,
+      });
+    }
+    activate(instance, fixed, deactivate ? 0 : 1);
+    assert.equal((await state()).startProtection.blocked, true);
+    assert.equal((await lesson.state()).linkEnabled, !deactivate);
+    await rejected(enable(), 'CONFLICT');
+    activate(instance, instance.profile, 0);
+    assert.equal((await state()).protectionReady, false);
+    await rejected(enable(), 'CONFLICT');
+    const replacement = randomUUID();
+    await other.updateLaunchPolicy.mutate({
+      ...(await policy()),
+      protection: { mode: 'TOKEN', secret: replacement },
+      adjustments: all,
+    });
+    await enable();
+    await rejected(preview(currentToken), 'UNAUTHORIZED');
+    await preview(replacement);
+    currentToken = replacement;
+  }
+  await lesson.configure({ mode: 'PASSWORD', secret: randomUUID() });
+  await lesson.enable();
+  const confirmed = await preview(currentToken);
   await other.updateLaunchPolicy.mutate({
     ...(await policy()),
     protection: { mode: 'REVOKE' },
@@ -165,7 +175,7 @@ async function protection(instance, lesson) {
   assert.equal((await lesson.state()).address, lesson.address);
   assert.deepEqual(lesson.binding(room), binding);
   console.log(
-    'OK · Vererbung, Wahl, Wechsel, Rücknahme, paralleler Start, Widerruf, laufende Klasse',
+    'OK · Vererbung, Wahl, Wechsel mit und ohne Deaktivierung, Rücknahme, paralleler Start, Widerruf, laufende Klasse',
   );
 }
 
